@@ -20,8 +20,6 @@ const BoardMeet = {
     D.agenda = kind === 'renew' ? ['renew', 'sign'] : ['goal', 'wage', 'transfer', 'years', 'sign'];
     D.log.push({ who: 'b', text: this.hello(t, T, kind, extra) });
     this.say();
-    Inbox.push({ from: { name: `${t.short} 이사회`, role: 'board' }, subject: kind === 'renew' ? `${t.short} 이사회 — 재계약 회의 요청` : `${t.short} 이사회 — 회의실로 와 주십시오`, priority: 'urgent', link: 'club-meeting',
-      body: kind === 'renew' ? '이사회가 감독님 재계약을 논의하려고 회의실에서 기다리고 있습니다.' : '대표이사와 이사진이 감독 계약 조건을 논의하려고 회의실에서 기다리고 있습니다.' });
   },
   hello(t, T, kind, x) {
     const name = UI.esc((App.state.manager || {}).name || '');
@@ -196,6 +194,16 @@ Board.meetRenew = yrs => BoardMeet.open('renew', { yrs });
   // 새 커리어 첫 화면: 회의실로 바로
   const home = Views['portal-overview'];
   if (home) Views['portal-overview'] = el => { if (BoardMeet.pending() && !BoardMeet._shown) { BoardMeet._shown = true; return Router.go('club-meeting'); } return home(el); };
+  // 홈 대시보드 맨 위: 회의 안내 (메시지 대신)
+  const pr = Portal.render.bind(Portal);
+  Portal.render = async el => {
+    await pr(el);
+    if (!BoardMeet.pending() || !el.firstElementChild) return;
+    const box = document.createElement('div');
+    box.className = 'card bm-banner on bm-home';
+    box.innerHTML = `<div><b>이사회가 회의실에서 기다리고 있습니다</b><span>${BoardMeet.st().kind === 'renew' ? '재계약 조건을 논의합니다.' : '감독 계약 조건을 정해야 날짜를 넘길 수 있습니다.'}</span></div><button class="btn-primary" onclick="Router.go('club-meeting')">회의실로</button>`;
+    el.firstElementChild.prepend(box);
+  };
   // 이사회 화면 위에 회의 안내 · 계약 요약
   const brd = Club.board.bind(Club);
   Club.board = async el => {

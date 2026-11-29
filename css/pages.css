@@ -877,3 +877,4 @@ button.nw-card { width: 100%; text-align: left; font: inherit; cursor: pointer; 
 .pc-li span { color: var(--muted); font-size: 12.5px; } .pc-li i { font-style: normal; text-align: center; } .pc-li em { font-style: normal; font-size: 12px; color: var(--muted); }
 .pc-li.worlds b, .pc-li.intl b, .pc-li.league b { color: var(--gold-2, #e8c872); }
 .pc-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 60px 0; color: var(--muted); } .pc-empty b { font-size: 40px; opacity: .5; } .pc-empty span { color: var(--text); }
+.bm-home { grid-column: 1 / -1; margin: 0 0 14px; }
