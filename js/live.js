@@ -1,7 +1,7 @@
 // 경기 관전: 옵저버 중계 화면 (엔진은 js/matchsim.js)
 // 화면 전체를 덮는 오버레이로 띄우고, 창 크기에 맞춰 맵 크기를 정한다 (태블릿에서도 스크롤 없이 한 화면).
 const Live = {
-  g: null, speed: 1,
+  g: null, speed: 1, tab: (() => { try { return localStorage.getItem('lm27.lvtab') || 'comm'; } catch (e) { return 'comm'; } })(),
   // 마지막으로 고른 배속 (다음 경기에도 유지 — 베타 피드백: 매 경기 2배속을 다시 눌러야 했다)
   prefSpeed() { try { const v = +localStorage.getItem('lm27.lvspeed'); return this.SPEEDS && this.SPEEDS.includes(v) ? v : 1; } catch (e) { return 1; } }, timer: null, raf: null, tickAt: 0, feedSeen: 0, banners: [], bannerOn: false,
   SPEEDS: [1, 2, 4, 8],
@@ -83,12 +83,13 @@ const Live = {
           </div>
           <div class="seg lv-mode" title="하이라이트: 평소에는 빠르게 넘기고, 교전 · 오브젝트 · 순간이동 때는 느리게 보여 주며 한타는 확대합니다">${[['hl', '하이라이트'], ['full', '전체 보기']].map(([m, n]) => `<button class="${this.mode === m ? 'on' : ''}" data-m="${m}">${n}</button>`).join('')}</div>
           <div class="lv-visrow"><div class="seg lv-vis" title="시야 보기: 와드와 시야가 닿는 곳. 한 팀을 고르면 그 팀이 못 보는 곳은 어둡게, 안 보이는 상대는 숨깁니다">${[['off', '시야 끄기'], ['all', '양 팀'], ['B', B.short], ['R', R.short]].map(([m, n]) => `<button class="${this.vmode === m ? 'on' : ''}" data-v="${m}">${UI.esc(n)}</button>`).join('')}</div><span class="lv-vispct"></span></div>
-          <div class="lv-info">${S.series.bo > 1 ? `${Season.tag(S.series, S.game)}세트` : '단판'} · ${S.official ? '공식 경기' : '연습 경기'}</div>
+          <div class="lv-info">${S.series.bo > 1 ? Season.tag(S.series, S.game) : '단판'} · ${S.official ? '공식 경기' : S.scrim ? '스크림' : '연습 경기'}</div>
           <div class="lv-graph" title="골드 차이 흐름 (위 = 블루 우세, 아래 = 레드 우세) · 점: 드래곤 · 바론 · 큰 한타"></div>
-          <div class="lv-evs"></div>
-          <div class="lv-comm"></div>
+          <div class="seg lv-tabs">${[['comm', '해설'], ['evs', '기록']].map(([v, n]) => `<button class="${(this.tab || 'comm') === v ? 'on' : ''}" data-tab="${v}">${n}</button>`).join('')}</div>
+          <div class="lv-feedbox t-${this.tab || 'comm'}"><div class="lv-evs"></div><div class="lv-comm"></div></div>
         </div>
       </div></div>`;
+    $('.lv-tabs', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.tab = b.dataset.tab; try { localStorage.setItem('lm27.lvtab', this.tab); } catch (x) {} $$('.lv-tabs button', el).forEach(x => x.classList.toggle('on', x === b)); $('.lv-feedbox', el).className = 'lv-feedbox t-' + this.tab; const c = $('.lv-comm', el); c.scrollTop = c.scrollHeight; };
     $('.lv-speed', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.acc = this.acc * this.speed / +b.dataset.s; this.speed = +b.dataset.s; try { localStorage.setItem('lm27.lvspeed', String(this.speed)); } catch (x) {} $$('.lv-speed button', el).forEach(x => x.classList.toggle('on', x === b)); };
     $('.lv-mode', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.mode = b.dataset.m; try { localStorage.setItem('lm27.lvmode', this.mode); } catch (x) {} $$('.lv-mode button', el).forEach(x => x.classList.toggle('on', x === b)); };
     $('.lv-vis', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.vmode = b.dataset.v; try { localStorage.setItem('lm27.lvvis', this.vmode); } catch (x) {} $$('.lv-vis button', el).forEach(x => x.classList.toggle('on', x === b)); };
@@ -493,13 +494,14 @@ const Live = {
         $('.lv-side.' + k.toLowerCase(), el).innerHTML = g.pl.filter(p => p.side === k).map(p => `
           <div class="lv-pl" data-i="${g.pl.indexOf(p)}">
             <div class="lv-pic">${SoloQ.ic(p.c)}<i></i><em></em></div><div class="lv-ss"></div>
-            <div class="lv-pi"><small><em class="lv-tsh">${UI.esc(g.side[k].t.short)} </em>${UI.esc(p.name)}</small><div class="lv-hp"><i></i><b></b></div><div class="lv-mp"><i></i></div><div class="lv-items"></div></div>
+            <div class="lv-pi"><small>${G.pos(p.role)}<em class="lv-tsh">${UI.esc(g.side[k].t.short)} </em>${UI.esc(p.name)}<span class="lv-kd"></span></small><div class="lv-hp"><i></i><b></b></div><div class="lv-mp"><i></i></div><div class="lv-items"></div></div>
           </div>`).join('');
       });
     }
     $$('.lv-pl', el).forEach(row => {
       const p = g.pl[row.dataset.i];
       row.classList.toggle('dead', !!p.dead); row.querySelector('.lv-pic i').textContent = p.lvl;
+      const kd = row.querySelector('.lv-kd'); if (kd) { const t = `${p.k}/${p.d}/${p.a} · ${Math.round(p.cs)}`; if (kd.textContent !== t) kd.textContent = t; }
       row.querySelector('.lv-pic em').textContent = p.dead ? Math.max(0, p.dead - g.t) : '';
       // 보호막은 체력 뒤에 흰색으로 (체력 + 보호막이 넘치면 막대를 그만큼 줄여 그린다)
       const shv = p.sh && p.sh.until > g.t ? p.sh.v : 0, hs = Math.max(1, p.hp + shv);
