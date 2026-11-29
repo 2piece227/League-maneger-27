@@ -1070,6 +1070,30 @@
    "traits": [],
    "head": false
   },
+  "yondaime": {
+   "draft": 8,
+   "manage": 14,
+   "tactic": 12,
+   "develop": 9,
+   "traits": [],
+   "head": false
+  },
+  "screamm": {
+   "draft": 18,
+   "manage": 7,
+   "tactic": 10,
+   "develop": 10,
+   "traits": [],
+   "head": false
+  },
+  "yuzhang": {
+   "draft": 11,
+   "manage": 14,
+   "tactic": 14,
+   "develop": 10,
+   "traits": [],
+   "head": true
+  },
   "key": {
    "draft": 10,
    "manage": 8,
