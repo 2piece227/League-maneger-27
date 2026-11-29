@@ -47,7 +47,7 @@ const Hotkeys = {
     if (e.altKey) {
       if (k === 'ArrowLeft') return go(() => this.click('#nav-back'));
       if (k === 'ArrowRight') return go(() => this.click('#nav-fwd'));
-      if (/^[1-7]$/.test(k)) return go(() => { const m = NAV[+k - 1]; if (m) Router.go(m.id + '-' + m.tabs.find(t => t[2] !== 'hidden')[0]); });
+      if (/^[1-7]$/.test(k)) return go(() => { const m = NAV[+k - 1]; if (m) Router.go(m.id + '-' + m.tabs.find(t => !t[2])[0]); });
       return;
     }
     // 화면별
@@ -77,8 +77,8 @@ const Hotkeys = {
   },
 
   tab(d) {
-    const r = Router.current(), m = NAV.find(x => r.startsWith(x.id + '-')); if (!m) return;
-    const tabs = m.tabs.filter(t => t[2] !== 'hidden').map(t => m.id + '-' + t[0]), i = tabs.indexOf(r);
+    const hit = Nav.parse(Router.current()); if (!hit) return; const m = hit.menu;
+    const tabs = m.tabs.filter(t => !t[2]).map(t => m.id + '-' + t[0]), i = tabs.indexOf(hit.tab.key);
     Router.go(tabs[(i + d + tabs.length) % tabs.length] || tabs[0]);
   },
   quickSave() {

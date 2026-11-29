@@ -1,13 +1,27 @@
-// 메인 게임 화면의 상단 바: 대메뉴 7개 + 하위 탭
+// 메인 게임 화면 메뉴 (PC 기준 왼쪽 사이드바): 대메뉴 7개 → 탭. 탭: [id, 이름, 'hidden'?, 세그먼트?]
+//   세그먼트: 한 탭 안에서 기존 화면 여럿을 버튼으로 바꿔 본다 ([[라우트, 이름], …]). 예전 라우트(#roster-challengers 등)로 와도 해당 탭 · 세그먼트가 열린다
+//   메뉴에서 뺀 화면: 챔피언 · 스카우트 리포트 · 스카우트 배정 → 가까운 화면으로 돌린다. 상대 분석(팀 상세) · 이적 제안은 숨김 (팀 클릭 · 메시지 바로가기용)
 const NAV = [
-  { id: 'portal', label: '포털', tabs: [['overview', '개요'], ['messages', '메시지'], ['calendar', '캘린더'], ['news', '뉴스'], ['fixtures', '경기 일정'], ['opponent-report', '상대 분석 리포트']] },
-  { id: 'roster', label: '로스터', tabs: [['first-team', '1군'], ['challengers', '챌린저스'], ['academy', '아카데미'], ['compare', '선수 비교'], ['mastery', '챔피언 숙련도'], ['condition', '컨디션·폼'], ['relations', '선수 관계'], ['contracts', '계약 현황']] },
-  { id: 'recruit', label: '영입', tabs: [['search', '스카우트 검색'], ['teams', '팀 검색'], ['shortlist', '관심 목록'], ['reports', '스카우트 리포트'], ['fa', 'FA 시장'], ['youth', '유망주'], ['offers', '이적 제안'], ['assignments', '스카우트 배정']] },
-  { id: 'match', label: '경기', tabs: [['next', '다음 경기'], ['draft', '밴픽', 'hidden'], ['live', '경기', 'hidden'], ['opponent', '상대 분석'], ['history', '경기 기록'], ['results', '대회 결과'], ['stats', '선수 통계'], ['champ-stats', '챔피언 통계'], ['event', '대회'], ['register', '국제대회 등록', 'hidden'], ['locker', '라커룸', 'hidden'], ['cupdraft', 'LCK컵 그룹', 'hidden'], ['meta', '메타'], ['champions', '챔피언'], ['standings', '순위표']] },
-  { id: 'training', label: '훈련', tabs: [['schedule', '팀 훈련 일정'], ['individual', '개인 훈련'], ['soloq', '솔랭 순위'], ['scrims', '스크림']] },
-  { id: 'club', label: '구단', tabs: [['finance', '재정'], ['salary-cap', '샐러리캡'], ['staff', '코칭스태프'], ['sponsors', '스폰서'], ['board', '이사회 기대치'], ['history', '구단 역사']] },
-  { id: 'career', label: '커리어', tabs: [['profile', '감독 프로필'], ['reputation', '평판'], ['record', '커리어 기록'], ['other-teams', '다른 팀 보기'], ['settings', '설정·저장'], ['updates', '업데이트 노트']] },
+  { id: 'portal', label: '홈', icon: 'home', tabs: [['overview', '대시보드'], ['messages', '메시지'], ['schedule', '일정', 0, [['portal-calendar', '캘린더'], ['portal-fixtures', '경기 일정']]], ['news', '뉴스']] },
+  { id: 'roster', label: '선수단', icon: 'squad', tabs: [['squad', '선수단', 0, [['roster-first-team', '1군'], ['roster-challengers', '챌린저스'], ['roster-academy', '아카데미'], ['roster-compare', '선수 비교']]], ['status', '선수 상태', 0, [['roster-condition', '컨디션·폼'], ['roster-relations', '선수 관계']]], ['contracts', '계약'], ['mastery', '챔피언 숙련도']] },
+  { id: 'recruit', label: '영입', icon: 'search', tabs: [['find', '선수 찾기', 0, [['recruit-search', '전체 선수'], ['recruit-fa', 'FA 시장'], ['recruit-youth', '유망주'], ['recruit-teams', '팀별']]], ['shortlist', '관심 목록'], ['offers', '이적 제안', 'hidden']] },
+  { id: 'match', label: '경기', icon: 'trophy', tabs: [['comp', '대회', 0, [['match-next', '다음 경기'], ['match-event', '대회'], ['match-standings', '순위표']]], ['records', '기록·통계', 0, [['match-history', '경기 기록'], ['match-results', '대회 결과'], ['match-stats', '선수 통계'], ['match-champ-stats', '챔피언 통계']]], ['meta', '메타'],
+    ['draft', '밴픽', 'hidden'], ['live', '경기', 'hidden'], ['opponent', '팀 정보', 'hidden'], ['register', '국제대회 등록', 'hidden'], ['locker', '라커룸', 'hidden'], ['cupdraft', 'LCK컵 그룹', 'hidden']] },
+  { id: 'training', label: '훈련', icon: 'train', tabs: [['schedule', '팀 훈련 일정'], ['personal', '개인 훈련', 0, [['training-individual', '개인 훈련'], ['training-soloq', '솔랭 순위']]], ['scrims', '스크림']] },
+  { id: 'club', label: '구단', icon: 'club', tabs: [['money', '재정', 0, [['club-finance', '재정'], ['club-salary-cap', '샐러리캡'], ['club-sponsors', '스폰서']]], ['staff', '코칭스태프'], ['board', '이사회'], ['history', '구단 역사']] },
+  { id: 'career', label: '커리어', icon: 'career', tabs: [['me', '감독', 0, [['career-profile', '프로필'], ['career-reputation', '평판'], ['career-record', '커리어 기록']]], ['other-teams', '다른 팀 보기'], ['settings', '설정·저장'], ['updates', '업데이트 노트']] },
 ];
+// 메뉴에서 뺀 화면 → 갈 곳
+const NAV_GONE = { 'match-champions': 'match-meta', 'recruit-reports': 'recruit-shortlist', 'recruit-assignments': 'recruit-shortlist', 'portal-opponent-report': 'match-opponent' };
+const NAV_ICON = {
+  home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  squad: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 10v-1a6 6 0 0 1 12 0v1M17 11a3 3 0 1 0 0-6M22 21v-1a5 5 0 0 0-4-4.9',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm10 3l-5-5',
+  trophy: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M9 17h6',
+  train: 'M6 9v6M18 9v6M3 11v2M21 11v2M6 12h12',
+  club: 'M4 21V8l8-5 8 5v13M9 21v-6h6v6M4 21h16',
+  career: 'M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 7h18v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 12h18',
+};
 
 // 경기 중 잠금 (FM 방식): 경기로·스크림으로 들어가면 그 시리즈가 끝날 때까지 밴픽 · 경기 · 라커룸 화면만 쓴다.
 // 잠금 여부는 저장 상태에서 계산한다(진행 중인 오늘의 공식전 또는 스크림 밴픽이 있으면 잠김). 저장을 불러와도 이어진다.
@@ -48,38 +62,35 @@ const MatchLock = {
 
 const Nav = {
   DEFAULT: 'portal-overview',
+  seg: {},   // 탭마다 마지막으로 본 세그먼트
 
-  // "roster-first-team" → { menu, tab }
+  // 라우트 → { menu, tab, seg(세그먼트 라우트 | null), view(실제로 그릴 화면 라우트) }
   parse(route) {
-    const menu = NAV.find(m => route.startsWith(m.id + '-'));
-    if (!menu) return null;
-    const tabId = route.slice(menu.id.length + 1);
-    const tab = menu.tabs.find(t => t[0] === tabId);
-    return tab ? { menu, tab: { id: tab[0], label: tab[1] } } : null;
+    for (const menu of NAV) for (const t of menu.tabs) {
+      const tab = { id: t[0], label: t[1], hidden: !!t[2], group: t[3] || null, key: menu.id + '-' + t[0] };
+      if (route === tab.key) { const seg = tab.group ? (this.seg[tab.key] && tab.group.some(g => g[0] === this.seg[tab.key]) ? this.seg[tab.key] : tab.group[0][0]) : null; return { menu, tab, seg, view: seg || route }; }
+      if (tab.group && tab.group.some(g => g[0] === route)) return { menu, tab, seg: route, view: route };
+    }
+    return null;
   },
+  icon(k) { return `<svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_ICON[k] || ''}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`; },
 
   init() {
-    const caret = '<svg class="caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
-    $('#tb-menu').innerHTML = NAV.map(m => `
-      <div class="tb-item" data-menu="${m.id}">
-        <a class="tb-link" href="#${m.id}-${m.tabs[0][0]}">${m.label}${caret}</a>
-        <div class="tb-drop">${m.tabs.filter(t => !t[2]).map(([id, label]) => `<a href="#${m.id}-${id}">${label}</a>`).join('')}</div>
-      </div>`).join('');
-
+    this.drawMenu();
     $('#nav-back').onclick = () => Router.back();
     $('#nav-fwd').onclick = () => Router.forward();
     $('#nav-burger').onclick = () => $('#screen-game').classList.toggle('menu-open');
-    $('#tb-menu').addEventListener('click', e => {
-      if (!e.target.closest('a')) return;
-      $('#screen-game').classList.remove('menu-open');
-      // 클릭 직후에는 호버 드롭다운을 닫아 하위 탭 줄을 가리지 않게 한다
-      const item = e.target.closest('.tb-item');
-      item.classList.add('no-drop');
-      item.addEventListener('mouseleave', () => item.classList.remove('no-drop'), { once: true });
-    });
+    $('#tb-menu').addEventListener('click', e => { if (e.target.closest('a')) $('#screen-game').classList.remove('menu-open'); });
+    const sc = $('.sb-scrim'); if (sc) sc.onclick = () => $('#screen-game').classList.remove('menu-open');
     $$('.btn-continue').forEach(b => b.onclick = () => Engine.continue());
-
     Router.onRoute(route => this.render(route));
+  },
+  drawMenu(cur) {
+    $('#tb-menu').innerHTML = NAV.map(m => `
+      <div class="tb-item ${cur && cur.menu.id === m.id ? 'on' : ''}" data-menu="${m.id}">
+        <a class="tb-link" href="#${m.id}-${m.tabs[0][0]}">${this.icon(m.icon)}<span>${m.label}</span></a>
+        <div class="sb-tabs">${m.tabs.filter(t => !t[2]).map(([id, label]) => `<a href="#${m.id}-${id}" class="${cur && cur.tab.key === m.id + '-' + id ? 'on' : ''}">${label}</a>`).join('')}</div>
+      </div>`).join('');
   },
 
   // 경기날이면 계속 버튼이 "경기로"가 된다
@@ -92,6 +103,7 @@ const Nav = {
   },
   render(route) {
     if (!App.current || App.current.id !== 'screen-game') return;
+    if (NAV_GONE[route]) { history.replaceState(null, '', '#' + NAV_GONE[route]); Router.onChange(); return; }
     const hit = this.parse(route);
     if (!hit) { Router.go(this.DEFAULT); return; }
     // 경기 중에는 밴픽 · 경기 · 라커룸 밖으로 나갈 수 없다
@@ -100,40 +112,37 @@ const Nav = {
       if (Router.pos > 0) UI.toast('경기가 끝날 때까지 다른 화면으로 이동할 수 없습니다');
       history.replaceState(null, '', '#' + MatchLock.home()); Router.onChange(); return;
     }
-    // 밴픽 · 경기 · 라커룸은 진행 중인 경기(공식전 · 스크림)가 있을 때만. 새로고침으로 주소만 남은 경우 등에는 포털로 (예전 '밴픽 준비' 화면이 다시 뜨던 문제)
+    // 밴픽 · 경기 · 라커룸은 진행 중인 경기(공식전 · 스크림)가 있을 때만
     if (!lock && MatchLock.ROUTES.includes(route) && !(typeof Live !== 'undefined' && Live.g && !Live.g.over && route === 'match-live') && !(route === 'match-draft' && (() => { try { return Season.today(); } catch (e) { return null; } })())) {
       history.replaceState(null, '', '#' + this.DEFAULT); Router.onChange(); return;
     }
     $('#screen-game').classList.toggle('locked', lock);
     $('#screen-game').classList.remove('menu-open');
-    const { menu, tab } = hit;
+    const { menu, tab, seg, view } = hit;
+    if (seg) this.seg[tab.key] = seg;
 
-    $$('.tb-item').forEach(el => el.classList.toggle('on', el.dataset.menu === menu.id));
+    this.drawMenu(hit);
+    const t = Roster.team && Roster.team(), nm = $('#sb-tname'); if (nm) nm.innerHTML = t ? `<b>${UI.esc(t.name)}</b><small>${UI.esc(t.league || '')}</small>` : '';
+    $('#tb-crumb').innerHTML = `<span>${menu.label}</span><svg viewBox="0 0 10 10"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><b>${tab.label}</b>`;
     this.continueLabel();
-    if (lock) $('#subtabs').innerHTML = MatchLock.bar(route);
-    else $('#subtabs').innerHTML = menu.tabs.filter(t => !t[2] || t[0] === tab.id).map(([id, label]) =>
-      `<a href="#${menu.id}-${id}" class="${id === tab.id ? 'on' : ''}">${label}</a>`).join('');
-    const active = $('#subtabs a.on');
-    if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const sub = $('#subtabs');
+    if (lock) { sub.innerHTML = MatchLock.bar(route); sub.hidden = false; }
+    else if (tab.group) { sub.innerHTML = tab.group.map(([r, l]) => `<a href="#${r}" class="${r === seg ? 'on' : ''}">${l}</a>`).join(''); sub.hidden = false; }
+    else { sub.innerHTML = ''; sub.hidden = true; }
 
     $('#nav-back').disabled = !Router.canBack();
     $('#nav-fwd').disabled = !Router.canForward();
 
-    const view = Views[route];
+    const fn = Views[view];
     const body = $('#game-body');
     body.scrollTop = 0;
-    // 무직이면 구단 운영 화면(로스터 · 훈련 · 구단)은 볼 수 없다. 옛 구단은 이미 다른 감독이 맡고 있다
+    // 무직이면 구단 운영 화면(선수단 · 훈련 · 구단)은 볼 수 없다
     if (App.state.unemployed && ['roster', 'training', 'club'].includes(menu.id)) {
       body.innerHTML = `<div class="cr-page"><div class="card fx-empty"><b>무직 — 맡은 구단이 없습니다</b><span>${menu.label} 화면은 새 팀에 부임하면 다시 열립니다.</span><a class="btn-primary" href="#career-other-teams">다른 팀 보기</a></div></div>`;
       return;
     }
-    if (view) view(body);
-    else body.innerHTML = `
-      <div class="placeholder-view">
-        <div class="ph-crumb">${menu.label} › ${tab.label}</div>
-        <h2>${tab.label}</h2>
-        <p>준비 중인 화면입니다.</p>
-      </div>`;
+    if (fn) fn(body);
+    else body.innerHTML = `<div class="placeholder-view"><div class="ph-crumb">${menu.label} › ${tab.label}</div><h2>${tab.label}</h2><p>준비 중인 화면입니다.</p></div>`;
   },
 };
 
@@ -164,7 +173,7 @@ Screens.game = {
   continueLabelLater() {
     Promise.resolve(typeof Results !== 'undefined' && Results.load ? Results.load() : null).finally(() => {
       Nav.continueLabel();
-      if (MatchLock.on()) $('#subtabs').innerHTML = MatchLock.bar(Router.current());
+      if (MatchLock.on()) { $('#subtabs').innerHTML = MatchLock.bar(Router.current()); $('#subtabs').hidden = false; }
     });
   },
 
