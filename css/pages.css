@@ -847,3 +847,33 @@ button.nw-card { width: 100%; text-align: left; font: inherit; cursor: pointer; 
 .bm-fin.sad b { color: var(--text); } .bm-fin.out { opacity: 0; transition: opacity .4s; }
 @keyframes bmIn { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 980px) { .bm { height: auto; padding: 14px 16px; } .bm-body { grid-template-columns: 1fr; } .bm-room { min-height: 520px; } .bm-steps { display: none; } .bm-say p { max-width: 88%; } }
+
+/* ---------- 선수 프로필 탭 (js/ppcareer.js) ---------- */
+.pc-tabs { display: flex; gap: 4px; padding: 0 24px; border-bottom: 1px solid var(--line); }
+.pc-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 12px 14px 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pc-tabs button:hover { color: var(--text); } .pc-tabs button.on { color: var(--gold); border-bottom-color: var(--gold); }
+.pc-tabs small { font-size: 11px; background: rgba(200, 162, 74, .18); color: var(--gold); border-radius: 99px; padding: 1px 7px; margin-left: 3px; }
+.pc-pane { display: none; } .pc-pane.on { display: block; }
+.pc-pane[data-tab="car"], .pc-pane[data-tab="cup"] { padding: 18px 24px 22px; min-height: 320px; }
+.pc-tl { position: relative; display: flex; flex-direction: column; gap: 10px; }
+.pc-tl::before { content: ''; position: absolute; left: 6px; top: 18px; bottom: 18px; width: 2px; background: #22304e; }
+.pc-row { position: relative; display: grid; grid-template-columns: 14px 44px 1fr auto; align-items: center; gap: 12px; padding: 12px 14px 12px 0; }
+.pc-row > .pc-logo, .pc-row > .pc-main, .pc-row > .pc-side { } .pc-row { background: none; }
+.pc-row .pc-main, .pc-row .pc-side, .pc-row .pc-logo { position: relative; }
+.pc-row::after { content: ''; position: absolute; left: 26px; right: 0; top: 0; bottom: 0; border: 1px solid #1d2840; border-radius: 10px; background: #0f1628; z-index: 0; }
+.pc-row > * { z-index: 1; } .pc-row.now::after { border-color: rgba(200, 162, 74, .45); background: linear-gradient(90deg, rgba(200, 162, 74, .08), #0f1628 60%); }
+.pc-dot { width: 14px; height: 14px; border-radius: 50%; background: #2a3758; border: 3px solid #0b1120; } .pc-row.now .pc-dot { background: var(--gold); }
+.pc-logo { padding-left: 12px; } .pc-logo .team-logo img, .pc-logo .team-logo { width: 32px; height: 32px; object-fit: contain; }
+.pc-main { display: flex; flex-direction: column; gap: 2px; } .pc-main b { font-size: 15px; } .pc-main span { font-size: 12.5px; color: var(--muted); }
+.pc-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; } .pc-side b { font-size: 14px; }
+.pc-side em { font-style: normal; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #1c2742; color: var(--muted); } .pc-side em.g { background: rgba(200, 162, 74, .15); color: var(--gold); }
+.pc-note { margin: 14px 0 0; font-size: 12px; color: var(--muted); }
+.pc-case { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.pc-cup { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 10px; border: 1px solid #1d2840; border-radius: 12px; background: radial-gradient(ellipse at 50% 0%, #1a2440, #0f1628 70%); text-align: center; }
+.pc-cup i { font-style: normal; font-size: 32px; } .pc-cup b { font-size: 13px; } .pc-cup span { font-size: 18px; font-weight: 800; color: var(--gold); }
+.pc-cup.worlds { border-color: rgba(200, 162, 74, .55); background: radial-gradient(ellipse at 50% 0%, rgba(200, 162, 74, .2), #0f1628 70%); }
+.pc-pane h4 { font-size: 13px; margin: 18px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.pc-li { display: grid; grid-template-columns: 48px 24px 1fr auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid #172036; font-size: 13.5px; }
+.pc-li span { color: var(--muted); font-size: 12.5px; } .pc-li i { font-style: normal; text-align: center; } .pc-li em { font-style: normal; font-size: 12px; color: var(--muted); }
+.pc-li.worlds b, .pc-li.intl b, .pc-li.league b { color: var(--gold-2, #e8c872); }
+.pc-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 60px 0; color: var(--muted); } .pc-empty b { font-size: 40px; opacity: .5; } .pc-empty span { color: var(--text); }
