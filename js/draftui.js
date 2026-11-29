@@ -10,7 +10,7 @@ Object.assign(Draft, {
   pick1(S, key, arr) { return arr[Math.floor(G.rand(S.id + ':' + key, 'nt') * arr.length) % arr.length]; },
   // 두 장 연속 차례 (블루 2·3픽 · 레드 1·2픽 등): 실제 대회처럼 두 챔피언을 같이 고르고 한 번에 확정한다
   pairAt(S, i = S.step) { const a = this.ORDER[i], b = this.ORDER[i + 1]; return !!(a && b && a[1] === 'pick' && b[1] === 'pick' && a[0] === b[0] && !(this.ORDER[i - 1] && this.ORDER[i - 1][0] === a[0] && this.ORDER[i - 1][1] === 'pick')); },
-  pairTurn(S) { return this.ourTurn(S) && this.pairAt(S); },
+  pairTurn(S) { return false; },   // 직접 할 때는 연속 픽도 한 장씩 고르고 확정한다 (AI · 위임 코치의 연속 픽은 두 장을 같이 공개)
   sels: [],
   // 코치의 두 장 추천: 1순위를 고른 셈 치고 그다음 1순위
   pairSuggest(S, k) {
@@ -55,12 +55,19 @@ Object.assign(Draft, {
       const tg = this.openRoles(S, o).map(r => { const p = line[G.ROLES.indexOf(r)]; if (!p) return null; const e = Mastery.pool(p.id).filter(x => !taken.has(x.c)).sort((a, b) => (b.m + (b.sig ? 4 : 0)) - (a.m + (a.sig ? 4 : 0)))[0]; return e ? { p, r, c: e.c, m: e.m } : null; }).filter(Boolean).sort((a, b) => b.m - a.m).slice(0, 2);
       if (tg.length) this.addNote(S, { t: 'warn', when: '2차 밴 대비', x: (() => { const rs = tg.map(t => G.ROLE_KO[t.r]).join('·'), last = this.nm(tg[tg.length - 1].c); return `상대는 ${rs}${this.J(rs, '이', '가')} 남았습니다. ${tg.map(t => `${UI.esc(t.p.name)} 선수의 <b>${this.nm(t.c)}</b>`).join(', ')}${this.J(last, '이', '가')} 아직 열려 있습니다.`; })(), chips: tg.map(t => t.c) });
     }
+    if (k === S.us && kind === 'pick' && prev && prev[0] === k && prev[1] === 'pick' && this.pairAt(S, S.step - 1)) {   // 연속 픽의 두 번째: 조합 마무리
+      const last = (S.notes || []).slice().reverse().find(n => n.pair), followed = last && S.picks[k].some(x => x.c === last.pair[0]), want = followed && last.pair[1], taken = this.taken(S);
+      const c2 = want && !taken.has(want) ? want : (this.suggest(S, k, 1)[0] || {}).c; if (!c2) return;
+      const nm2 = this.nm(c2), alt = this.suggest(S, k, 3).map(x => x.c).filter(c => c !== c2).slice(0, 2);
+      this.addNote(S, { t: 'rec', when: `우리 ${S.picks[k].length + 1}픽`, x: want && c2 === want ? `이어서 <b>${nm2}</b>${this.J(nm2, '으로', '로')} 조합을 마무리하죠.` : followed ? `생각했던 카드가 막혔습니다. 대신 <b>${nm2}</b>${this.J(nm2, '을', '를')} 권합니다.` : `두 번째 픽은 <b>${nm2}</b>${this.J(nm2, '이', '가')} 지금 고른 챔피언과 잘 어울립니다.`, chips: [c2, ...alt] });
+      return;
+    }
     if (k !== S.us || (prev && prev[0] === k && prev[1] === kind)) return;   // 연속 차례의 첫 번째에만
     if (kind === 'pick' && this.pairAt(S)) {
       const P = this.pairSuggest(S, k); if (!P) return;
       const n = S.picks[k].length + 1, a = this.nm(P.c1), b = this.nm(P.c2);
       this.addNote(S, { t: 'rec', when: `우리 ${n}·${n + 1}픽`, x: this.pick1(S, 'pp' + S.step, [
-        `이번엔 두 장을 같이 가져옵니다. <b>${a}</b> + <b>${b}</b> 조합을 권합니다. ${UI.esc(P.why1[0] || '')}${P.why2[0] ? ', ' + UI.esc(P.why2[0]) : ''}.`,
+        `연속 픽입니다. 먼저 <b>${a}</b>, 이어서 <b>${b}</b>${this.J(b, '을', '를')} 가져오는 조합을 권합니다. ${UI.esc(P.why1[0] || '')}${P.why2[0] ? ', ' + UI.esc(P.why2[0]) : ''}.`,
         `연속 픽입니다. <b>${a}</b>${this.J(a, '과', '와')} <b>${b}</b>${this.J(b, '을', '를')} 함께 묶는 그림이 좋아 보입니다. ${UI.esc(P.why1[0] || '')}.`]),
         pair: [P.c1, P.c2], chips: P.alt });
       return;
@@ -76,7 +83,7 @@ Object.assign(Draft, {
   noteHtml(S) {
     const L = { guess: '추측', rec: '추천', react: '반응', warn: '주의' };
     const ns = (S.notes || []).slice().reverse(), taken = this.taken(S);
-    return ns.length ? ns.map(n => `<div class="dn-note"><div class="dn-k ${n.t}"><i>${L[n.t]}</i><small>${UI.esc(n.when || '')}</small></div><p>${n.x}</p>${n.pair ? `<button class="dn-pair ${n.pair.some(c => taken.has(c)) ? 'off' : ''}" data-pair="${n.pair.join(',')}">${n.pair.map(c => SoloQ.ic(c) + UI.esc(this.nm(c))).join('<i>+</i>')}<em>이 조합으로</em></button>` : ''}${n.chips ? `<div class="dn-chips">${n.chips.map(c => Champions.byId[c] ? `<button class="dn-chip ${taken.has(c) ? 'off' : ''}" data-c="${c}">${SoloQ.ic(c)}${UI.esc(this.nm(c))}</button>` : '').join('')}</div>` : ''}</div>`).join('')
+    return ns.length ? ns.map(n => `<div class="dn-note"><div class="dn-k ${n.t}"><i>${L[n.t]}</i><small>${UI.esc(n.when || '')}</small></div><p>${n.x}</p>${n.pair ? `<button class="dn-pair ${n.pair.some(c => taken.has(c)) ? 'off' : ''}" data-pair="${n.pair.join(',')}">${n.pair.map(c => SoloQ.ic(c) + UI.esc(this.nm(c))).join('<i>+</i>')}<em>${S.picks[S.us] && this.ourTurn(S) ? '첫 장 고르기' : '추천 조합'}</em></button>` : ''}${n.chips ? `<div class="dn-chips">${n.chips.map(c => Champions.byId[c] ? `<button class="dn-chip ${taken.has(c) ? 'off' : ''}" data-c="${c}">${SoloQ.ic(c)}${UI.esc(this.nm(c))}</button>` : '').join('')}</div>` : ''}</div>`).join('')
       : '<p class="dn-empty">밴픽이 시작되면 코치가 상대 의도와 추천을 여기에 적습니다.</p>';
   },
 
@@ -172,7 +179,7 @@ Object.assign(Draft, {
     $('.d2-sort', el).onchange = e => { this.sort = e.target.value; this.drawGrid(S); };
     const choose = c => { if (this.pairTurn(S)) { const i = this.sels.indexOf(c); if (i >= 0) this.sels.splice(i, 1); else { this.sels.push(c); if (this.sels.length > 2) this.sels.shift(); } } this.sel = c; this.reboard(el, S); };
     $('.d2-grid', el).onclick = e => { const b = e.target.closest('[data-c]'); if (!b || b.classList.contains('off')) return; choose(b.dataset.c); };   // 상대 차례에도 눌러서 정보를 볼 수 있다 (확정은 우리 차례만)
-    $('.d2-feed', el).onclick = e => { const pb = e.target.closest('[data-pair]'); if (pb && !pb.classList.contains('off') && this.pairTurn(S)) { this.sels = pb.dataset.pair.split(','); this.sel = this.sels[1]; return this.reboard(el, S); }
+    $('.d2-feed', el).onclick = e => { const pb = e.target.closest('[data-pair]'); if (pb && mine) { const c = pb.dataset.pair.split(',').find(x => !this.taken(S).has(x)); if (c) { this.sel = c; return this.reboard(el, S); } return; }
       const b = e.target.closest('[data-c]'); if (!b || b.classList.contains('off')) return; choose(b.dataset.c); };
     const lk = $('.dr-lockin', el); if (lk) lk.onclick = () => {
       if (this.pairTurn(S)) { const [a, b] = this.sels; if (!a || !b || this.taken(S).has(a) || this.taken(S).has(b)) return; this.act(S, a); this.act(S, b); return this.next(el, S); }
