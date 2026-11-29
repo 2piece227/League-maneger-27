@@ -158,6 +158,10 @@ const Season = {
   get WIRE() { return (this._wire ||= { ...(typeof BRACKETS !== 'undefined' ? BRACKETS : {}), ...this.WIRE_EXTRA }); },
   // 수집 데이터에 없는 대회의 연결표 (Road to EWC 2026 실제 대진). seedFrom: 시드 = 그 대회의 지금까지 순위, 디펜딩 챔피언(전년도 EWC 우승팀)은 뺀다
   WIRE_EXTRA: {
+    // LCK 플레이-인 (실제 규정): 1라운드 레전드 5위 vs 라이즈 1위(승자 플레이오프) · 라이즈 2위 vs 3위, 2라운드 1경기 패자 vs 2경기 승자. 시드는 pool()의 그룹 순서
+    'lck-playin': { m: [['R5', 'R6'], ['R7', 'R8'], ['L0', 'W1']], adv: ['W2', 'W0'] },
+    // LPL 지역 결승 (실제: 챔피언십 포인트 상위 4팀, 이미 진출한 팀 제외 → 게임: 그랜드 파이널 3~6위). 1경기 승자 진출, 1경기 패자 vs 2경기 승자
+    'lpl-rf': { m: [['R1', 'R2'], ['R3', 'R4'], ['L0', 'W1']], adv: ['W0', 'W2'] },
     'lck-ewcq': { seedFrom: 'lck-r12', exclude: 'ewc', n: 9, adv: ['W11', 'W13', 'L13'],
       m: [['R8', 'R9'], ['R2', 'R7'], ['R3', 'R6'], ['R1', 'W0'], ['R4', 'R5'], ['W1', 'W2'], ['W3', 'W4'], ['L1', 'L2'], ['L3', 'L4'], ['L6', 'W7'], ['L5', 'W8'], ['W5', 'W6'], ['W9', 'W10'], ['L11', 'W12']] },
   },
@@ -279,7 +283,10 @@ const Season = {
   // 리그의 최근 성적 순위 (국제대회 진출용): 그해 date 전에 끝난 마지막 단계의 순위, 나머지는 전력순
   leagueRank(league, Y, date) {
     const e = Schedule.events.filter(x => x.league === league && x.year === Y && ['regular', 'playoffs'].includes(x.kind) && x.end < date && this.done(x.id)).sort((a, b) => a.end.localeCompare(b.end)).at(-1);
-    const r = e ? this.ranking(e) : [];
+    let r = e ? this.ranking(e) : [];
+    // LPL 월즈 시드: 그랜드 파이널 우승 · 준우승, 그다음 지역 결승 진출 2팀 (예전에는 지역 결승 우승팀이 1시드가 됐다)
+    if (e && e.base === 'lpl-rf') { const gf = Schedule.events.find(x => x.base === 'lpl-gf' && x.year === Y), G = gf ? this.ranking(gf) : [], ms = this.byTime(this.bracket(e.id)), q = ['W0', 'W2'].map(s => ms.length === 3 ? this.wireAt(ms, s) : null).filter(Boolean);
+      r = [...new Set([...G.slice(0, 2), ...q, ...r, ...G])]; }
     return [...r, ...this.byPower(league).filter(id => !r.includes(id))];
   },
   // 바로 다음 대회로 이어지는 플레이-인 (같은 리그, 열흘 안에 이어짐. LCK 플레이-인 → 플레이오프, 월즈 플레이-인 → 월즈)
@@ -297,8 +304,14 @@ const Season = {
     if (e.kind === 'event') return this.byPower(e.league);
     const regs = Schedule.events.filter(x => x.league === e.league && x.year === Y && x.kind === 'regular' && x.end <= e.start).sort((a, b) => a.end.localeCompare(b.end));
     const last = regs.at(-1); if (!last) return this.byPower(e.league);
+    // LPL 지역 결승: 그랜드 파이널 3위부터 (1 · 2위는 이미 월즈 진출 — 실제 챔피언십 포인트 대신)
+    if (e.base === 'lpl-rf') { const gf = Schedule.events.find(x => x.base === 'lpl-gf' && x.year === Y); if (gf && this.done(gf.id)) return this.ranking(gf).slice(2); }
     const src = [last, regs.find(x => x.id === last.dependsOn)].filter(Boolean);
-    return this.standings(src.flatMap(x => this.evMatches(x.id).filter(m => !m.dead)), e.league);
+    const all = this.standings(src.flatMap(x => this.evMatches(x.id).filter(m => !m.dead)), e.league);
+    // LCK 3~4라운드: 레전드 그룹(1~2라운드 1~5위)이 먼저, 그다음 라이즈 그룹 — 그룹 안에서 1~4라운드 합산 성적 순 (실제 규정)
+    //   예전에는 10팀 전체 승수 순이라 라이즈 그룹 팀이 플레이오프에 직행하거나 플레이-인 대진이 실제와 달랐다
+    if (last.base === 'lck-r34' && src[1]) { const leg = new Set(this.standings(this.evMatches(src[1].id).filter(m => !m.dead), e.league).slice(0, 5)); return [...all.filter(id => leg.has(id)), ...all.filter(id => !leg.has(id))]; }
+    return all;
   },
   sourcesDone(e) {
     if (e.kind === 'event') return true;
