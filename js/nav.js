@@ -76,7 +76,7 @@ const Nav = {
   icon(k) { return `<svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_ICON[k] || ''}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`; },
 
   // 메뉴 모양: side(왼쪽 사이드바) | top(위쪽 툴바). 마지막 선택을 기억한다
-  mode() { try { return localStorage.getItem('lm27.navmode') || 'side'; } catch (e) { return 'side'; } },
+  mode() { try { return localStorage.getItem('lm27.navmode') || 'top'; } catch (e) { return 'top'; } },   // 기본값: 위쪽 툴바
   setMode(m) { try { localStorage.setItem('lm27.navmode', m); } catch (e) {} $('#screen-game').classList.toggle('nav-top', m === 'top'); },
   init() {
     this.setMode(this.mode());
