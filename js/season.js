@@ -316,6 +316,7 @@ const Season = {
   sourcesDone(e) {
     if (e.kind === 'event') return true;
     const before = Schedule.events.filter(x => x.year === e.year && x.kind !== 'event' && x.kind !== 'stove' && !x.past && x.end <= e.start && (e.league === 'INTL' ? x.league !== 'INTL' : x.league === e.league && x.kind === 'regular'));
+    if (e.base === 'lpl-rf') { const gf = Schedule.events.find(x => x.base === 'lpl-gf' && x.year === e.year); if (gf && !this.done(gf.id)) return false; }   // 지역 결승 시드는 그랜드 파이널 순위로 — 끝난 뒤에 정한다
     return before.every(x => this.done(x.id));
   },
   // 진출팀 (정해지면 고정)
