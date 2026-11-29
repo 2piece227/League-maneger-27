@@ -99,7 +99,14 @@ const Draft = {
     return this._meta;
   },
   meta(c) { return this.metaMap()[c] || 0; },
-  tier(c) { const m = this.meta(c); return m >= .8 ? 'S' : m >= .55 ? 'A' : m >= .3 ? 'B' : 'C'; },
+  // 메타 등급: 지금 패치 메타(metaNow) 순위 상위 5% S · 15% A · 35% B (메타 탭과 같은 기준)
+  tierMap() {
+    const day = Clock.today(); if (this._tier && this._tier.day === day) return this._tier.m;
+    const r = Champions.list.map(ch => [ch.id, this.M ? this.metaNow(ch.id) : this.meta(ch.id)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), m = {};
+    r.forEach(([c], i) => { m[c] = i < r.length * .05 ? 'S' : i < r.length * .15 ? 'A' : i < r.length * .35 ? 'B' : 'C'; });
+    this._tier = { day, m }; return m;
+  },
+  tier(c) { return this.tierMap()[c] || 'C'; },
   mast(p, c) { const e = p && Mastery.pool(p.id).find(x => x.c === c); return e ? { m: e.m, sig: e.sig } : { m: 0, sig: false }; },
   fits(c, r) { const ch = Champions.byId[c]; return !ch || !(ch.positions || []).length || ch.positions.includes(r); },
   taken(S) { return new Set([...S.bans.B, ...S.bans.R, ...S.picks.B.map(x => x.c), ...S.picks.R.map(x => x.c), ...(S.fearless || [])].filter(Boolean)); },
@@ -257,9 +264,27 @@ const Draft = {
       const r = role && this.openRoles(S, k).includes(role) ? role : this.openRoles(S, k).find(x => this.fits(c, x)) || this.openRoles(S, k)[0];
       const p = this.lineup(this.side(S, k))[G.ROLES.indexOf(r)];
       S.picks[k].push({ c, role: r, pid: p ? p.id : null });
+      this.assign(S, k);
     }
     S.step++; this.sel = null; this.selRole = null; this.left = this.TIME;
     if (S.step >= this.ORDER.length) { S.done = true; S.phase = 'tactics'; this.initTactics(S); }
+  },
+  // 픽은 포지션 없이 고른다. 고를 때마다 지금까지 고른 챔피언을 가장 그럴듯한 포지션에 다시 배치한다
+  //   (챔피언 포지션 비율 × 3 + 그 자리 선수 숙련 / 20 의 합이 가장 큰 배치). 상대 AI도 같은 식으로 우리 포지션을 짐작한다.
+  //   최종 배치는 밴픽이 끝난 뒤 전술 화면에서 감독이 바꿀 수 있다 (픽창 스왑)
+  assign(S, k) {
+    const P = S.picks[k]; if (!P.length) return;
+    const line = this.lineup(this.side(S, k)), R = G.ROLES;
+    const sc = P.map(x => { const sh = this.M ? this.share(x.c) : Object.fromEntries(((Champions.byId[x.c] || {}).positions || []).map(r => [r, 1])); return R.map((r, j) => (sh[r] || 0) * 3 + this.mast(line[j], x.c).m / 20); });
+    let best = null, bs = -1;
+    const go = (i, used, acc, v) => { if (i === P.length) { if (v > bs) { bs = v; best = acc.slice(); } return; } for (let j = 0; j < 5; j++) if (!(used & 1 << j)) { acc.push(j); go(i + 1, used | 1 << j, acc, v + sc[i][j]); acc.pop(); } };
+    go(0, 0, [], 0);
+    P.forEach((x, i) => { const p = line[best[i]]; x.role = R[best[i]]; x.pid = p ? p.id : null; });
+  },
+  // 이 챔피언이 갈 수 있는 (아직 비어 있는) 포지션 후보 — 코치 노트의 포지션 추측에 쓴다
+  roleGuess(S, k, c) {
+    const taken = S.picks[k].filter(x => x.c !== c).map(x => x.role), sh = this.share(c);
+    return Object.entries(sh).filter(([r, v]) => v >= .15 && !taken.includes(r)).sort((a, b) => b[1] - a[1]).map(([r]) => r);
   },
   // AI(상대 코치, 위임 시 우리 코치): 1순위 추천을 고른다. 밴은 가끔 2순위
   aiAct(S) {
@@ -588,9 +613,9 @@ const Draft = {
     const played = (S.series.games.find(x => x.game === S.game) || {}).result || null;
     // 우리 조합: 픽창 스왑 — 챔피언 둘을 차례로 누르면 서로 바뀐다 (선수 · 라인은 그대로, 챔피언만). 선수 이름과 그 챔피언 숙련도를 보여 준다
     const line = this.lineup(my), canSwap = k => k === us && !ready && !played;
-    const champRow = k => `<div class="dr-picks-row${canSwap(k) ? ' dr-swap' : ''}">${S.picks[k].slice().sort((a, b) => G.ROLES.indexOf(a.role) - G.ROLES.indexOf(b.role)).map(x => { const pl = k === us ? line[G.ROLES.indexOf(x.role)] : null, ms = pl ? this.mast(pl, x.c) : null, off = !this.fits(x.c, x.role);
+    const champRow = k => `<div class="dr-picks-row${canSwap(k) ? ' dr-swap' : ''}">${S.picks[k].slice().sort((a, b) => k === us ? G.ROLES.indexOf(a.role) - G.ROLES.indexOf(b.role) : 0).map(x => {   /* 상대는 픽 순서대로 (포지션은 경기 시작 직전 공개) */ const pl = k === us ? line[G.ROLES.indexOf(x.role)] : null, ms = pl ? this.mast(pl, x.c) : null, off = !this.fits(x.c, x.role);
       return canSwap(k) ? `<button class="dr-pk${this._swap === x.role ? ' on' : ''}${off ? ' off-role' : ''}" data-swap="${x.role}" title="눌러서 다른 챔피언과 바꾸기">${SoloQ.ic(x.c)}<small>${G.pos(x.role)} ${UI.esc(pl ? pl.name : '공석')}</small><em class="dr-ms">${ms && ms.m ? `숙련 ${ms.m}${ms.sig ? ' ★' : ''}` : '기록 없음'}</em></button>`
-        : `<div class="dr-pk">${SoloQ.ic(x.c)}<small>${G.pos(x.role)}</small></div>`; }).join('')}<span class="dr-bn">${S.bans[k].map(c => SoloQ.ic(c, 'ban')).join('')}</span></div>`;
+        : `<div class="dr-pk">${SoloQ.ic(x.c)}<small>${k === us ? G.pos(x.role) : UI.esc((Champions.byId[x.c] || {}).name || '')}</small></div>`; }).join('')}<span class="dr-bn">${S.bans[k].map(c => SoloQ.ic(c, 'ban')).join('')}</span></div>`;
     const star = on => on ? ' <i class="dr-star">★</i>' : '';
     const adv = this.advice(S, us);
     el.innerHTML = `
