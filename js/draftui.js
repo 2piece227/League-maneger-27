@@ -8,6 +8,17 @@ Object.assign(Draft, {
   nm(c) { return (Champions.byId[c] || {}).name || c; },
   J(w, a, b) { return Sim.josa(w, a, b).slice(String(w).length); },   // 조사만 (은/는 · 을/를 · 이/가 · 으로/로)
   pick1(S, key, arr) { return arr[Math.floor(G.rand(S.id + ':' + key, 'nt') * arr.length) % arr.length]; },
+  // 두 장 연속 차례 (블루 2·3픽 · 레드 1·2픽 등): 실제 대회처럼 두 챔피언을 같이 고르고 한 번에 확정한다
+  pairAt(S, i = S.step) { const a = this.ORDER[i], b = this.ORDER[i + 1]; return !!(a && b && a[1] === 'pick' && b[1] === 'pick' && a[0] === b[0] && !(this.ORDER[i - 1] && this.ORDER[i - 1][0] === a[0] && this.ORDER[i - 1][1] === 'pick')); },
+  pairTurn(S) { return this.ourTurn(S) && this.pairAt(S); },
+  sels: [],
+  // 코치의 두 장 추천: 1순위를 고른 셈 치고 그다음 1순위
+  pairSuggest(S, k) {
+    const a = this.suggest(S, k, 4); if (!a.length) return null;
+    const c1 = a[0].c, S2 = { ...S, step: S.step + 1, picks: { ...S.picks, [k]: [...S.picks[k], { c: c1, role: a[0].role || this.bestRole(S, k, c1) }] } };
+    const b = this.suggest(S2, k, 3).filter(x => x.c !== c1);
+    return b.length ? { c1, c2: b[0].c, why1: a[0].why, why2: b[0].why, alt: [...a.slice(1, 3).map(x => x.c), ...b.slice(1, 2).map(x => x.c)].filter(c => c !== b[0].c) } : null;
+  },
   addNote(S, n) { (S.notes ||= []).push(n); if (S.notes.length > 30) S.notes.shift(); },
   opp(S) { return S.us === 'B' ? 'R' : 'B'; },
   // 이 팀 선수 중 이 챔피언을 가장 잘 다루는 사람
@@ -45,6 +56,15 @@ Object.assign(Draft, {
       if (tg.length) this.addNote(S, { t: 'warn', when: '2차 밴 대비', x: (() => { const rs = tg.map(t => G.ROLE_KO[t.r]).join('·'), last = this.nm(tg[tg.length - 1].c); return `상대는 ${rs}${this.J(rs, '이', '가')} 남았습니다. ${tg.map(t => `${UI.esc(t.p.name)} 선수의 <b>${this.nm(t.c)}</b>`).join(', ')}${this.J(last, '이', '가')} 아직 열려 있습니다.`; })(), chips: tg.map(t => t.c) });
     }
     if (k !== S.us || (prev && prev[0] === k && prev[1] === kind)) return;   // 연속 차례의 첫 번째에만
+    if (kind === 'pick' && this.pairAt(S)) {
+      const P = this.pairSuggest(S, k); if (!P) return;
+      const n = S.picks[k].length + 1, a = this.nm(P.c1), b = this.nm(P.c2);
+      this.addNote(S, { t: 'rec', when: `우리 ${n}·${n + 1}픽`, x: this.pick1(S, 'pp' + S.step, [
+        `이번엔 두 장을 같이 가져옵니다. <b>${a}</b> + <b>${b}</b> 조합을 권합니다. ${UI.esc(P.why1[0] || '')}${P.why2[0] ? ', ' + UI.esc(P.why2[0]) : ''}.`,
+        `연속 픽입니다. <b>${a}</b>${this.J(a, '과', '와')} <b>${b}</b>${this.J(b, '을', '를')} 함께 묶는 그림이 좋아 보입니다. ${UI.esc(P.why1[0] || '')}.`]),
+        pair: [P.c1, P.c2], chips: P.alt });
+      return;
+    }
     const sug = this.suggest(S, k, 3); if (!sug.length) return;
     const n = kind === 'ban' ? S.bans[k].length + 1 : S.picks[k].length + 1;
     const f = this.nm(sug[0].c), eul = this.J(f, '을', '를'), ga = this.J(f, '이', '가');
@@ -56,15 +76,16 @@ Object.assign(Draft, {
   noteHtml(S) {
     const L = { guess: '추측', rec: '추천', react: '반응', warn: '주의' };
     const ns = (S.notes || []).slice().reverse(), taken = this.taken(S);
-    return ns.length ? ns.map(n => `<div class="dn-note"><div class="dn-k ${n.t}"><i>${L[n.t]}</i><small>${UI.esc(n.when || '')}</small></div><p>${n.x}</p>${n.chips ? `<div class="dn-chips">${n.chips.map(c => Champions.byId[c] ? `<button class="dn-chip ${taken.has(c) ? 'off' : ''}" data-c="${c}">${SoloQ.ic(c)}${UI.esc(this.nm(c))}</button>` : '').join('')}</div>` : ''}</div>`).join('')
+    return ns.length ? ns.map(n => `<div class="dn-note"><div class="dn-k ${n.t}"><i>${L[n.t]}</i><small>${UI.esc(n.when || '')}</small></div><p>${n.x}</p>${n.pair ? `<button class="dn-pair ${n.pair.some(c => taken.has(c)) ? 'off' : ''}" data-pair="${n.pair.join(',')}">${n.pair.map(c => SoloQ.ic(c) + UI.esc(this.nm(c))).join('<i>+</i>')}<em>이 조합으로</em></button>` : ''}${n.chips ? `<div class="dn-chips">${n.chips.map(c => Champions.byId[c] ? `<button class="dn-chip ${taken.has(c) ? 'off' : ''}" data-c="${c}">${SoloQ.ic(c)}${UI.esc(this.nm(c))}</button>` : '').join('')}</div>` : ''}</div>`).join('')
       : '<p class="dn-empty">밴픽이 시작되면 코치가 상대 의도와 추천을 여기에 적습니다.</p>';
   },
 
   // ---------- 칸 · 밴 ----------
   slot(S, k, i) {
     const t = this.side(S, k), x = S.picks[k][i], p = this.lineup(t)[i];
-    const cur = !S.done && this.ORDER[S.step][0] === k && this.ORDER[S.step][1] === 'pick' && S.picks[k].length === i;
-    const hover = cur && this.sel && k === S.us ? this.sel : null, c = x ? x.c : hover, ch = c && Champions.byId[c];
+    const st = this.ORDER[S.step], len = S.picks[k].length, pair = !S.done && this.pairAt(S);
+    const cur = !S.done && st[0] === k && st[1] === 'pick' && (len === i || (pair && len + 1 === i));
+    const hover = cur && k === S.us && this.ourTurn(S) ? (pair ? this.sels[i - len] : this.sel) || null : null, c = x ? x.c : hover, ch = c && Champions.byId[c];
     const who = x && Player.find(x.pid)?.p, ms = x && who ? this.mast(who, x.c) : null;
     return `<div class="d2-slot ${cur ? 'cur' : ''} ${x ? '' : 'empty'} ${hover ? 'hover' : ''}">${ch ? `<div class="d2-art" style="background-image:url('${new URL(ch.splash, location.href).href}')"></div>` : ''}
       ${x && k === S.us && ms ? `<span class="d2-m ${ms.sig ? 'sig' : ''}" title="${UI.esc(who.name)} 숙련">${ms.sig ? 'SIG' : '숙련 ' + ms.m}</span>` : ''}
@@ -85,7 +106,7 @@ Object.assign(Draft, {
     const roles = Object.entries(this.share(c)).filter(([, v]) => v >= .15).sort((a, b) => b[1] - a[1]).map(([r]) => G.ROLE_KO[r]).join(' · ') || '-';
     const list = k => this.lineup(this.side(S, k)).map((p, i) => p ? { p, r: G.ROLES[i], ...this.mast(p, c) } : null).filter(Boolean).sort((a, b) => b.m + (b.sig ? 5 : 0) - a.m - (a.sig ? 5 : 0));
     const row = (x, th, x3) => `<div class="d2-who ${th ? 'th' : ''} ${x3 ? 'x3' : ''}"><span class="d2-ps">${G.ROLE_KO[x.r]}</span><span>${UI.esc(x.p.name)}<div class="d2-mb"><i style="width:${x.m * 5}%"></i></div></span><b class="${x.sig ? 'sig' : ''}">${x.sig ? 'SIG ' : ''}${x.m}</b></div>`;
-    const mine = this.ourTurn(S), kind = this.ORDER[S.step] ? this.ORDER[S.step][1] : 'pick', avail = !this.taken(S).has(c);
+    const mine = this.ourTurn(S), kind = this.ORDER[S.step] ? this.ORDER[S.step][1] : 'pick', avail = !this.taken(S).has(c), pair = this.pairTurn(S), ok2 = pair && this.sels.length === 2 && !this.sels.some(x => this.taken(S).has(x));
     return `<div class="d2-card">
       <div class="d2-cart" style="background-image:url('${new URL(ch.splash, location.href).href}')"><div><b>${UI.esc(ch.name)}</b><em>${tr !== 'C' ? tr + '급 메타' : '비주류'} · 프로 승률 ${Math.round(wr * 100)}%</em></div></div>
       <div class="d2-col"><h5>메타 · 이번 패치</h5>
@@ -94,7 +115,7 @@ Object.assign(Draft, {
         <h5>갈 수 있는 포지션</h5><div class="d2-roles">${roles}</div></div>
       <div class="d2-col"><h5>우리 팀 — 누가 할 수 있나</h5>${S.us ? list(S.us).slice(0, 3).map((x, i) => row(x, 0, i === 2)).join('') : ''}
         <h5>상대 — 위협</h5>${S.us ? list(o).slice(0, 2).map(x => row(x, 1)).join('') : ''}</div>
-      <div class="d2-go"><button class="btn-primary dr-lockin" ${mine && this.sel && avail ? '' : 'disabled'}>${kind === 'ban' ? '밴 확정' : '픽 확정'}</button><small>${mine ? (this.sel ? (avail ? '확정하면 되돌릴 수 없습니다' : '이미 나온 챔피언입니다') : '추천 챔피언입니다. 목록에서 고르세요') : S.mode === 'delegate' && S.us ? '코치에게 맡긴 상태입니다' : '상대 차례입니다'}</small></div></div>`;
+      <div class="d2-go">${pair ? `<div class="d2-two">${[0, 1].map(j => this.sels[j] ? `<span>${SoloQ.ic(this.sels[j])}</span>` : '<span class="e">?</span>').join('')}</div><button class="btn-primary dr-lockin" ${ok2 ? '' : 'disabled'}>두 장 확정</button><small>${this.sels.length < 2 ? `챔피언 두 개를 고르세요 (${this.sels.length}/2)` : '다시 누르면 빠집니다'}</small>` : `<button class="btn-primary dr-lockin" ${mine && this.sel && avail ? '' : 'disabled'}>${kind === 'ban' ? '밴 확정' : '픽 확정'}</button><small>${mine ? (this.sel ? (avail ? '확정하면 되돌릴 수 없습니다' : '이미 나온 챔피언입니다') : '추천 챔피언입니다. 목록에서 고르세요') : S.mode === 'delegate' && S.us ? '코치에게 맡긴 상태입니다' : '상대 차례입니다'}</small>`}</div></div>`;
   },
 
   // ---------- 보드 ----------
@@ -143,15 +164,19 @@ Object.assign(Draft, {
           </aside>
         </main>
       </div>`;
-    if (this._intro) this.overlay(this.introHtml(S), 2600); else if (this._reveal) this.overlay(this.revealHtml(S), 1900);
+    if (this._intro) this.overlay(this.introHtml(S), 2600); else if (this._reveal) this.overlay(this.revealHtml(S), this._reveal.length > 1 ? 2400 : 1900);
     this._reveal = null; this._intro = null;
     this.drawGrid(S); $('.d2-grid', el).scrollTop = keep; $('.d2-feed', el).scrollTop = feedKeep;
     $('.d2-tabs', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.roleF = b.dataset.r; this.reboard(el, S); };
     $('.d2-q', el).oninput = e => { this.q = e.target.value; this.drawGrid(S); };
     $('.d2-sort', el).onchange = e => { this.sort = e.target.value; this.drawGrid(S); };
-    $('.d2-grid', el).onclick = e => { const b = e.target.closest('[data-c]'); if (!b || b.classList.contains('off')) return; this.sel = b.dataset.c; this.reboard(el, S); };   // 상대 차례에도 눌러서 정보를 볼 수 있다 (확정은 우리 차례만)
-    $('.d2-feed', el).onclick = e => { const b = e.target.closest('[data-c]'); if (!b || b.classList.contains('off')) return; this.sel = b.dataset.c; this.reboard(el, S); };
-    const lk = $('.dr-lockin', el); if (lk) lk.onclick = () => { if (!mine || !this.sel || this.taken(S).has(this.sel)) return; this.act(S, this.sel); this.next(el, S); };
+    const choose = c => { if (this.pairTurn(S)) { const i = this.sels.indexOf(c); if (i >= 0) this.sels.splice(i, 1); else { this.sels.push(c); if (this.sels.length > 2) this.sels.shift(); } } this.sel = c; this.reboard(el, S); };
+    $('.d2-grid', el).onclick = e => { const b = e.target.closest('[data-c]'); if (!b || b.classList.contains('off')) return; choose(b.dataset.c); };   // 상대 차례에도 눌러서 정보를 볼 수 있다 (확정은 우리 차례만)
+    $('.d2-feed', el).onclick = e => { const pb = e.target.closest('[data-pair]'); if (pb && !pb.classList.contains('off') && this.pairTurn(S)) { this.sels = pb.dataset.pair.split(','); this.sel = this.sels[1]; return this.reboard(el, S); }
+      const b = e.target.closest('[data-c]'); if (!b || b.classList.contains('off')) return; choose(b.dataset.c); };
+    const lk = $('.dr-lockin', el); if (lk) lk.onclick = () => {
+      if (this.pairTurn(S)) { const [a, b] = this.sels; if (!a || !b || this.taken(S).has(a) || this.taken(S).has(b)) return; this.act(S, a); this.act(S, b); return this.next(el, S); }
+      if (!mine || !this.sel || this.taken(S).has(this.sel)) return; this.act(S, this.sel); this.next(el, S); };
     $('.d2-tseg', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; const nx = +b.dataset.v; this.timerOn = nx > 0; if (nx) this.TIME = nx; try { localStorage.setItem('lm27.drtime', String(nx)); } catch (x) {} this.left = this.TIME; this.board(el, S); };
     const dg = $('.dr-deleg', el); if (dg) dg.onclick = () => { S.mode = 'delegate'; this.next(el, S); };
     const tk = $('.dr-take', el); if (tk) tk.onclick = () => { clearTimeout(this._ai); S.mode = 'direct'; S.mode0 = 'direct'; this.left = this.TIME; this.next(el, S); };
@@ -183,17 +208,26 @@ Object.assign(Draft, {
       .map(c => ({ c, t: this.tier(c.id), u: best(lu, c.id), o: best(lo, c.id), off: taken.has(c.id) }));
     const by = { meta: (a, b) => TO[a.t] - TO[b.t] || (this.M ? this.metaNow(b.c.id) - this.metaNow(a.c.id) : 0), us: (a, b) => b.u.m + (b.u.sig ? 5 : 0) - a.u.m - (a.u.sig ? 5 : 0), opp: (a, b) => b.o.m + (b.o.sig ? 5 : 0) - a.o.m - (a.o.sig ? 5 : 0), name: () => 0 }[this.sort] || (() => 0);
     rows.sort((a, b) => (a.off - b.off) || by(a, b) || a.c.name.localeCompare(b.c.name, 'ko'));
-    $('.d2-grid', this.el).innerHTML = rows.map(x => `<button class="d2-c ${x.off ? 'off' : ''} ${this.sel === x.c.id ? 'sel' : ''}" data-c="${x.c.id}" title="${UI.esc(x.c.name)} · ${x.t}등급${x.u.m ? ` · 우리 최고 숙련 ${x.u.m}` : ''}${x.o.m ? ` · 상대 최고 숙련 ${x.o.m}` : ''}">
+    $('.d2-grid', this.el).innerHTML = rows.map(x => `<button class="d2-c ${x.off ? 'off' : ''} ${(this.pairTurn(S) ? this.sels.includes(x.c.id) : this.sel === x.c.id) ? 'sel' : ''}" data-c="${x.c.id}" title="${UI.esc(x.c.name)} · ${x.t}등급${x.u.m ? ` · 우리 최고 숙련 ${x.u.m}` : ''}${x.o.m ? ` · 상대 최고 숙련 ${x.o.m}` : ''}">
       <img src="${x.c.icon}" alt="" loading="lazy">${x.t !== 'C' ? `<i class="d2-t ${x.t}">${x.t}</i>` : ''}${S.us && x.u.sig ? '<i class="d2-s">SIG</i>' : ''}${S.us && (x.o.sig || x.o.m >= 14) ? '<i class="d2-o"></i>' : ''}<span>${UI.esc(x.c.name)}</span></button>`).join('');
   },
 
   // ---------- 픽 연출 ----------
   revealHtml(S) {
-    const { c, k } = this._reveal, ch = Champions.byId[c]; if (!ch) return '';
-    const pr = Math.round((this.M ? this.metaNow(c) : this.meta(c)) * 100), wr = Math.round((typeof Stats !== 'undefined' ? Stats.wr(c) : .5) * 100), t = this.side(S, k);
-    return `<div class="d2-reveal"><div class="d2-rv ${k === 'B' ? 'b' : 'r'}" style="background-image:url('${new URL(ch.splash, location.href).href}')"><div class="d2-rvt"><small>${UI.esc(t.short)} ${S.picks[k].length}픽</small><b>${UI.esc(ch.name)}</b>
+    const L = this._reveal, two = L.length > 1;
+    return `<div class="d2-reveal ${two ? 'two' : ''}">${L.map(({ c, k, n }) => { const ch = Champions.byId[c]; if (!ch) return '';
+      const pr = Math.round((this.M ? this.metaNow(c) : this.meta(c)) * 100), wr = Math.round((typeof Stats !== 'undefined' ? Stats.wr(c) : .5) * 100), t = this.side(S, k);
+      return `<div class="d2-rv ${k === 'B' ? 'b' : 'r'}" style="background-image:url('${new URL(ch.splash, location.href).href}')"><div class="d2-rvt"><small>${UI.esc(t.short)} ${n}픽</small><b>${UI.esc(ch.name)}</b>
       <div class="d2-rr">밴픽률<div class="d2-rbb"><i style="--w:${pr}%"></i></div><span>${pr}%</span></div>
-      <div class="d2-rr">프로 승률<div class="d2-rbb wr"><i style="--w:${wr}%"></i></div><span>${wr}%</span></div></div></div></div>`;
+      <div class="d2-rr">프로 승률<div class="d2-rbb wr"><i style="--w:${wr}%"></i></div><span>${wr}%</span></div></div></div>`; }).join('')}</div>`;
+  },
+  // ---------- 밴픽 완료 → 전술 회의 ----------
+  doneHtml(S) {
+    const row = k => { const t = this.side(S, k), mine = k === S.us, L = mine ? S.picks[k].slice().sort((a, b) => G.ROLES.indexOf(a.role) - G.ROLES.indexOf(b.role)) : S.picks[k];
+      return `<div class="d2-dn-row ${k === 'B' ? 'b' : 'r'}"><div class="d2-dn-tm">${G.team(t, 'lg')}<b>${UI.esc(t.name)}</b><small>${k === 'B' ? '블루' : '레드'}${mine ? ' · 우리' : ''}</small></div>
+        <div class="d2-dn-cards">${L.map((x, i) => { const ch = Champions.byId[x.c] || {}, p = mine && Player.find(x.pid)?.p;
+          return `<div class="d2-dn-c" style="background-image:url('${new URL(ch.splash || '', location.href).href}');animation-delay:${(k === 'B' ? 0 : .35) + i * .08}s"><span>${mine ? G.pos(x.role) + UI.esc(p ? p.name : '') : '포지션 비공개'}</span><b>${UI.esc(ch.name || x.c)}</b></div>`; }).join('')}</div></div>`; };
+    return `<div class="d2-done"><div class="d2-dn-h"><small>${S.series.bo > 1 ? UI.esc(Season.tag(S.series, S.game)) : '단판'}</small><b>밴픽 완료</b></div>${row('B')}${row('R')}<div class="d2-dn-f">전술 회의로 넘어갑니다…</div></div>`;
   },
   // ---------- 로딩 전환 (세트 시작) ----------
   introHtml(S) {
@@ -213,8 +247,16 @@ Object.assign(Draft, {
   Draft.act = function (S, c, role) {
     const st = this.ORDER[S.step]; act0.call(this, S, c, role);
     if (!S.us || !st || S !== this.st()) return;   // 화면에 띄운 밴픽만 (결과만 보기 · AI 경기는 그대로)
-    if (st[1] === 'pick') { this._reveal = { c, k: st[0] }; this.hold(1900); }
+    this.sels = [];
+    if (st[1] === 'pick') { (this._reveal ||= []).push({ c, k: st[0], n: S.picks[st[0]].length }); this.hold(this._reveal.length > 1 ? 2400 : 1900); }
     try { this.afterAct(S, st[0], st[1], c); } catch (e) { console.warn(e); }
+  };
+  // AI(상대 · 위임한 우리 코치)의 두 장 연속 픽도 한 번에 공개한다
+  const ai0 = Draft.aiAct;
+  Draft.aiAct = function (S) {
+    const first = S.us && S === this.st() && this.pairAt(S);
+    ai0.call(this, S);
+    if (first && !S.done && !this.ourTurn(S)) ai0.call(this, S);
   };
   // 연출이 떠 있는 동안 AI가 기다리도록 drive의 상대 차례 예약을 늦춘다
   const drive0 = Draft.drive;
@@ -231,10 +273,14 @@ Object.assign(Draft, {
     return render0.call(this, el);
   };
   // 밴픽이 끝나면 (전술 화면으로 넘어가기 전) 마지막 픽 연출이 끝날 때까지 기다린다
+  // 밴픽이 끝나면: 마지막 픽 연출 → 밴픽 완료 화면(양 팀 조합) → 전술 화면
   const next0 = Draft.next;
   Draft.next = function (el, S) {
+    if (!S.done || !S.us || S.doneShown) return next0.call(this, el, S);
+    S.doneShown = true;
+    const go = () => { if (this.st() !== S || !document.body.contains(el)) return; this.overlay(this.doneHtml(S), 3000); setTimeout(() => { if (this.st() === S && document.body.contains(el)) next0.call(this, el, S); }, 900); };
     const wait = (this._holdUntil || 0) - Date.now();
-    if (S.done && wait > 0) { this.board(el, S); setTimeout(() => { if (this.st() === S && document.body.contains(el)) next0.call(this, el, S); }, wait); return; }
-    next0.call(this, el, S);
+    this.board(el, S);
+    if (wait > 0) setTimeout(go, wait); else go();
   };
 })();
