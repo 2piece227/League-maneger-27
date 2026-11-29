@@ -373,6 +373,10 @@ const Season = {
         const l = this.evMatches(e.id);
         // 저장된 결과의 팀이 우선
         l.forEach(m => { const r = this.rec(m); if (r && r.t1 && (!m.t1 || !m.t2)) { m.t1 = r.t1; m.t2 = r.t2; } });
+        // 스위스 (월즈 · LCS Lock-In): 매 라운드 추첨 (js/swiss.js). 이미 예전 방식으로 치르던 대회는 예전 연결표 그대로
+        // KeSPA컵: 실제 2026 진행 방식 (js/kespa.js). 이미 예전 방식으로 치르던 대회는 그대로
+        if (e.base === 'kespa' && typeof KeSPA !== 'undefined' && (KeSPA.st()[e.id] || !l.some(m => this.rec(m)))) { if (KeSPA.process(e, l)) changed = true; continue; }
+        if (typeof Swiss !== 'undefined' && Swiss.CFG[e.base] && (Swiss.st()[e.id] || !l.some(m => this.rec(m)))) { if (Swiss.process(e, l)) changed = true; continue; }
         // 'S:n' → 앞 단계 n위
         const sd = l.filter(m => m.seeds && (!m.t1 || !m.t2) && !m.dead);
         if (sd.length && e.dependsOn && this.done(e.dependsOn)) {
