@@ -366,3 +366,37 @@
 .l4-right .lk-skip { margin-top: auto; }
 @media (max-width: 1100px) { .l4 { overflow: auto; grid-template-rows: 64px auto; } .l4-main { grid-template-columns: 1fr; } .l4-mid { min-height: 520px; } }
 .l4-right { padding-bottom: 70px; }
+
+/* ---------- 라커룸 팀 토크 ---------- */
+.l4-mid.t4 { padding: 14px 18px; gap: 12px; overflow: auto; }
+.t4-coach { display: flex; gap: 10px; align-items: flex-start; }
+.t4-coach > div:last-child { flex: 1; } .t4-coach small { color: var(--muted); font-size: 11.5px; }
+.t4-coach p { margin: 4px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); font-size: 13.5px; line-height: 1.5; }
+.t4-coach p.adv { border-color: rgba(63, 191, 127, .45); background: rgba(63, 191, 127, .08); }
+.t4-coach p.adv b { color: #7ee0ad; }
+.t4-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.t4-pc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); text-align: center; min-width: 0; }
+.t4-pc .lk-av { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+.t4-pc.on { border-color: var(--gold-2); box-shadow: 0 0 0 1px var(--gold-2); }
+.t4-pc:hover { border-color: #4a5a80; }
+.t4-nm { display: flex; flex-direction: column; align-items: center; gap: 1px; } .t4-nm .pos-ic { width: 14px; height: 14px; } .t4-nm b { font-size: 13.5px; } .t4-nm small { color: var(--muted); font-size: 11px; }
+.t4-st { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.t4-st s { opacity: .6; font-weight: 400; }
+.t4-st.g { background: rgba(63, 191, 127, .18); color: #7ee0ad; } .t4-st.n { background: #22304d; color: #c7d0e3; }
+.t4-st.w { background: rgba(240, 180, 60, .18); color: #ffcf6b; } .t4-st.b { background: rgba(226, 87, 92, .2); color: #ff9a9e; }
+.t4-pc p { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--text); } .t4-pc p.e { color: var(--muted); }
+.t4-n { position: absolute; top: 6px; right: 8px; font-style: normal; font-size: 8px; color: var(--gold); letter-spacing: 1px; }
+.t4-comp { border: 1px solid var(--line); border-radius: 12px; background: rgba(15, 22, 38, .6); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.t4-row { display: grid; grid-template-columns: 70px 1fr; gap: 10px; align-items: start; } .t4-row > span { color: var(--muted); font-size: 12.5px; padding-top: 7px; }
+.t4-row .seg { flex-wrap: wrap; } .t4-row .seg button { flex: 1 1 auto; }
+.t4-msgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
+.t4-msgs button { text-align: left; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); font-size: 13px; }
+.t4-msgs button:hover { border-color: var(--gold); }
+.t4-msgs button.rec { border-color: rgba(63, 191, 127, .6); } .t4-msgs button.rec::after { content: ' · 코치 추천'; color: #7ee0ad; font-size: 11px; }
+.t4-log { flex: 1; min-height: 120px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.t4-lg { padding: 6px 10px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); }
+.t4-lg small { color: var(--muted); font-size: 11px; display: flex; align-items: center; gap: 5px; } .t4-lg p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.45; }
+.t4-lg.me { background: rgba(200, 162, 74, .1); border-color: rgba(200, 162, 74, .35); } .t4-lg.me p { color: var(--gold-2); }
+.t4-side h5 { margin: 0 0 6px; font-size: 12px; color: var(--muted); } .t4-side .seg { width: 100%; } .t4-side .seg button { flex: 1; }
+.t4-go { display: flex; gap: 8px; } .t4-go button { flex: 1; }
+.l4-right .lk-skip { margin-top: 0; }
