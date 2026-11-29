@@ -16,7 +16,7 @@ const Swiss = {
 
   // 참가팀 (시드 순): 월즈는 리그별 1~4시드, Lock-In은 LCS 팀 (지난 시즌 순)
   entrants(e) {
-    if (e.base === 'worlds') { if (!Season.sourcesDone(e)) return null; const out = []; [1, 2, 3, 4].forEach(s => ['LCK', 'LPL', 'LEC', 'LCS'].forEach(L => { const id = Season.leagueRank(L, e.year, e.start).filter(x => !out.includes(x))[0]; if (id) out.push({ id, seed: s, lg: L }); })); return out; }
+    if (e.base === 'worlds') { if (!Season.sourcesDone(e)) return null; const out = []; [1, 2, 3, 4].forEach(s => ['LCK', 'LPL', 'LEC', 'LCS'].forEach(L => { const id = Season.leagueRank(L, e.year, e.start).filter(x => !out.some(o => o.id === x))[0];   /* 이미 뽑은 팀 제외 (예전에는 팀 객체와 id를 비교해 같은 팀이 4번 들어갔다) */ if (id) out.push({ id, seed: s, lg: L }); })); return out; }
     if (e.base === 'lcs-lockin') return Season.byPower('LCS').slice(0, 8).map((id, i) => ({ id, seed: i + 1, lg: 'LCS' }));
     return null;
   },
