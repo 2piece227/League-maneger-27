@@ -16,9 +16,9 @@ const Persona = {
     career: { tag: 'career', w: { money: .3, play: .5, win: .55, home: .3, loyal: 0 }, release: { by: 'dplus-kia', on: '2026-11-17' } },
     siwoo: { tag: 'career', release: { by: 'dplus-kia', on: '2026-11-17' }, w: { money: .3, play: .5, win: .6, home: .3, loyal: 0 } },
     'lucid-choi-yong-hyeok': { tag: 'career', release: { by: 'dplus-kia', on: '2026-11-17' }, w: { money: .3, play: .5, win: .6, home: .3, loyal: 0 } },
-    zeus: { tag: 'homecoming', fav: ['t1'], w: { money: .15, play: .3, win: .65, home: .5, loyal: .1 } },
-    'cloud-moon-hyeon-ho': { tag: 'play', fav: ['hanwha-life-esports'], w: { money: .15, play: .85, win: .35, home: .5, loyal: .05 } },   // 클라우드 — T1 아카데미에서 1군 기회를 찾아 한화생명 주전으로 (2027)
-    'doran-choi-hyeon-jun': { tag: 'coach', favCoach: ['cvmax'], w: { money: .15, play: .45, win: .35, home: .5, loyal: .1 } },
+    zeus: { until: '2027-03-31', tag: 'homecoming', fav: ['t1'], w: { money: .15, play: .3, win: .65, home: .5, loyal: .1 } },
+    'cloud-moon-hyeon-ho': { until: '2027-03-31', tag: 'play', fav: ['hanwha-life-esports'], w: { money: .15, play: .85, win: .35, home: .5, loyal: .05 } },   // 클라우드 — T1 아카데미에서 1군 기회를 찾아 한화생명 주전으로 (2027)
+    'doran-choi-hyeon-jun': { until: '2027-03-31', tag: 'coach', favCoach: ['cvmax'], w: { money: .15, play: .45, win: .35, home: .5, loyal: .1 } },
   },
   LABEL: { oneclub: '원클럽맨', loyal: '의리파', career: '커리어 우선', homecoming: '친정팀 선호', coach: '감독을 따라가는 선수', money: '연봉 우선', win: '우승 우선', play: '출전 우선', abroad: '해외 진출 의향', stay: '익숙한 리그 선호' },
   hid(p, k) { return ((p.attributes || {}).hidden || {})[k] ?? 11; },
@@ -26,8 +26,11 @@ const Persona = {
 
   of(p) {
     if (!p) return null;
-    const F = this.FIX[p.id], r = k => G.rand(p.id, 'ps' + k), loy = this.hid(p, 'loyalty'), amb = this.hid(p, 'ambition'), yrs = this.years(p);
+    const r = k => G.rand(p.id, 'ps' + k), loy = this.hid(p, 'loyalty'), amb = this.hid(p, 'ambition'), yrs = this.years(p);
     const team = (Player.find(p.id) || {}).t;
+    // 실제 이적시장에서 드러난 성향(FIX): 기한이 있는 건 그때 한 번만 (제우스의 T1 복귀 등). 원클럽맨 · 의리는 그 팀에 있는 동안만
+    let F = this.FIX[p.id];
+    if (F && ((F.until && Clock.today() > F.until) || (F.club && team && !p.free && team.id !== F.club))) F = null;
     // 연봉은 중하위 선수일수록, 우승은 최상위 선수일수록, 출전은 중상위(주전 경쟁) 선수가 더 원한다
     const ov = p.ovr || 60;
     let w = {
@@ -46,7 +49,55 @@ const Persona = {
       else if (w.home <= .25 && p.nation === 'South Korea') tag = 'abroad';
       else { const top = ['money', 'win', 'play'].sort((a, b) => w[b] - w[a])[0]; tag = w[top] >= .38 ? top : (w.home >= .48 ? 'stay' : null); }
     }
-    return { w, tag, label: tag ? this.LABEL[tag] : '', fav: (F && F.fav) || [], favCoach: (F && F.favCoach) || [], club: (F && F.club) || (tag === 'oneclub' && team ? team.id : null), cut: (F && F.cut) || (tag === 'oneclub' ? .9 : 1) };
+    // 경력에서 생긴 관계: 친정팀(지금 팀이 아니고 오래 뛰다 좋게 떠난 팀) · 피하는 팀(방출 · 트레이드로 내보낸 팀)
+    const H = this.hist(p), cur = team && !p.free ? team.id : null;
+    let fav = ((F && F.fav) || []).filter(id => id !== cur);
+    const home = H.filter(h => h.team !== cur && ['expired', 'moved'].includes(h.how) && h.yrs >= 1.5).sort((a, b) => b.yrs - a.yrs)[0];
+    if (home && w.loyal >= .3 && !fav.includes(home.team)) fav.push(home.team);
+    if (tag === 'homecoming' && !fav.length) tag = null;                      // 친정팀에 돌아와 있으면 '복귀 희망'은 사라진다
+    if (!tag && home && home.yrs >= 3 && w.loyal >= .45) tag = 'homecoming';
+    const avoid = H.filter(h => ['released', 'traded'].includes(h.how) && h.team !== cur && Fmt.daysBetween(h.to, Clock.today()) < 365 * 3).map(h => h.team);
+    return { w, tag, label: tag ? this.LABEL[tag] : '', fav, avoid, favCoach: (F && F.favCoach) || [], club: (F && F.club) || (tag === 'oneclub' && team ? team.id : null), cut: (F && F.cut) || (tag === 'oneclub' ? .9 : 1) };
+  },
+  // ---------- 경력 기록: 팀을 떠날 때 남긴다 (how: expired 계약 만료 · released 방출 · moved 바이아웃/이적 · traded 트레이드) ----------
+  hist(p) { return ((App.state || {}).careerT || {})[p.id] || []; },
+  leave(p, t, how) {
+    if (!p || !t || t.id === 'free' || p.role === 'COACH') return;
+    const j = typeof Fame !== 'undefined' ? Fame.joined(p) : null, yrs = j ? Math.max(0, Fmt.daysBetween(j, Clock.today()) / 365) : 0;
+    const L = ((App.state.careerT ||= {})[p.id] ||= []); L.push({ team: t.id, to: Clock.today(), yrs: Math.round(yrs * 10) / 10, how }); if (L.length > 8) L.shift();
+  },
+  // ---------- 재계약 입장 (매년 새로 판단: 계약 만료 1년 안쪽) ----------
+  //   early 조기 재계약 · cond 조건부 잔류 · market 시장 평가 원함 · leave 떠날 생각 · retire 은퇴 · 병역 고민
+  //   사유는 실제 데이터에서: 팀 성적 · 출전 기회 · 감독과 관계 · 연봉 불만 · 우승 욕심 · 해외 진출 · 병역 · 나이
+  STANCE: { early: ['조기 재계약 의향', 'g'], cond: ['조건부 잔류', 'n'], market: ['시장 평가 원함', 'w'], leave: ['떠날 생각', 'b'], retire: ['은퇴 · 병역 고민', 'w'] },
+  REASON: { team: '팀 성적', play: '출전 기회', rel: '감독과 관계', money: '연봉', win: '우승 욕심', abroad: '해외 진출', military: '병역', age: '나이', loyal: '팀에 대한 애정', fav: '친정팀', core: '핵심 대우' },
+  stance(p, t) {
+    if (!p || !t || p.free || p.role === 'COACH') return null;
+    const P = this.of(p), w = P.w, c = Contract.of(p, t), mkt = Contract.pay(p, Contract.score(p, t), t.league), yr = (c.end || Clock.today()).slice(0, 4);
+    const rk = this.rank(t), rel = typeof Rel !== 'undefined' ? Rel.of(p.id) : 50, mine = t.id === App.state.teamId, age = p.age || 22;
+    const neg = [], pos = [];
+    let v = .55 + w.loyal * .45 + (G.rand(p.id + yr, 'stn') - .5) * .2;
+    if (P.tag === 'oneclub' && P.club === t.id) { v += .5; pos.push('loyal'); }
+    if (rk >= .6) { v -= .12 + w.win * .2; neg.push('team'); } else if (rk <= .2) { v += .08; pos.push('team'); }
+    if ((p.sub || p.level === 'cl') && (p.ovr || 0) >= 72) { v -= .1 + w.play * .25; neg.push('play'); }
+    if (mine && rel < 35) { v -= .2; neg.push('rel'); } else if (mine && rel >= 70) { v += .08; pos.push('rel'); }
+    if ((c.salary || 0) < mkt * .8) { v -= .08 + w.money * .25; neg.push('money'); }
+    if (w.win >= .55 && rk >= .4) { v -= .1; if (!neg.includes('team')) neg.push('win'); }
+    if (P.tag === 'abroad') { v -= .12; neg.push('abroad'); }
+    if (P.fav.length && !P.fav.includes(t.id)) { v -= .15; neg.push('fav'); }
+    if (P.avoid && P.avoid.includes(t.id)) v -= .3;
+    if (c.core) { v += .05; pos.push('core'); }
+    const mil = typeof Life !== 'undefined' && Life.maxYears ? Life.maxYears(p) : null;
+    let k = v >= .85 ? 'early' : v >= .58 ? 'cond' : v >= .45 ? ((p.ovr || 0) >= 78 ? 'market' : 'cond') : 'leave';
+    if ((mil != null && mil <= 0) || (age >= 30 && (p.ovr || 0) < 78)) { k = 'retire'; neg.unshift(mil != null && mil <= 0 ? 'military' : 'age'); }
+    // 조건부 잔류의 조건: 가장 큰 불만부터
+    const cond = k === 'cond' ? (neg[0] === 'play' ? { promise: 'starter' } : neg[0] === 'money' || !neg.length ? { salary: Contract.r1(Math.max(mkt, c.salary || 0) * 1.1) } : neg[0] === 'rel' ? { rel: true } : { salary: Contract.r1(Math.max(mkt, c.salary || 0) * 1.05) }) : null;
+    return { k, label: this.STANCE[k][0], cls: this.STANCE[k][1], why: (k === 'early' ? pos : neg).slice(0, 3).map(x => this.REASON[x]), cond, v };
+  },
+  stanceText(S) {
+    if (!S) return '';
+    const c = S.cond, cw = c ? (c.promise ? '주전 보장이 있으면 남겠다' : c.salary ? `연봉 ${Player.money(c.salary)} 원 이상이면 남겠다` : c.rel ? '감독과 먼저 이야기하고 싶다' : '') : '';
+    return `${S.label}${S.why.length ? ` · ${S.why.join(' · ')}` : ''}${cw ? ` — ${cw}` : ''}`;
   },
   // 이 팀이 선호 구단이거나 선호 코치가 있는 팀인가
   likes(p, t) {
@@ -74,6 +125,7 @@ const Persona = {
       if (open) { this._fav = open; return 'homecoming'; }
     }
     if (P.tag === 'oneclub' && P.club && P.club !== t.id && day < 30) return 'oneclub';
+    if (P.avoid && P.avoid.includes(t.id) && day < 60) return 'avoid';   // 자기를 방출 · 트레이드한 팀
     const homeLg = p.nation === 'South Korea' ? 'LCK' : p.nation === 'China' ? 'LPL' : null;
     if (homeLg && t.league !== homeLg && P.w.home >= .45 && day < 45) return 'home';
     if ((p.ovr || 0) >= 85 && (P.tag === 'win' || P.w.win >= .55) && this.rank(t) >= .7 && day < 30) return 'win';   // 하위권 팀은 스토브 첫 30일 거절, 그 뒤엔 웃돈 (js/negotiate.js)
@@ -86,12 +138,15 @@ const Persona = {
     return L.length > 1 ? L.indexOf(Season.power(t)) / (L.length - 1) : 0;
   },
   // 계약이 끝날 때 지금 팀에 남을 마음이 있나 (AI 구단 재계약 · 우리 팀 표준 조건 제안 · 선수 옵션 모두 이 기준)
+  //   재계약 입장으로 판단: 조기 재계약은 남고, 조건부는 대체로(구단이 조건을 맞춰 주면) 남고, 시장 평가 · 떠날 생각 · 은퇴는 일단 나간다
   stays(p, t, key = '') {
     const P = this.of(p); if (!P || !t) return false;
     if (P.tag === 'oneclub' && P.club === t.id) return true;
-    if (P.tag === 'career' || (P.tag === 'homecoming' && !P.fav.includes(t.id)) || (P.tag === 'coach' && !this.likes(p, t))) return false;
-    const cl = p.level === 'cl', r = G.rand(p.id + key, 'stay');
-    return r < (cl ? .85 : (Coach.has(t, 'network') ? .08 : 0) + .55 + P.w.loyal * .45 + ((t.rep || 2) - 3) * .05 - (P.w.win > .5 && (t.rep || 2) <= 3 ? .2 : 0));
+    if (P.tag === 'career' || (P.tag === 'coach' && !this.likes(p, t))) return false;
+    const S = this.stance(p, t); if (!S) return false;
+    if (p.level === 'cl') return S.k !== 'leave' && G.rand(p.id + key, 'stay') < .85;
+    const r = G.rand(p.id + key, 'stay') - (Coach.has(t, 'network') ? .08 : 0);
+    return S.k === 'early' ? true : S.k === 'cond' ? r < .75 : S.k === 'market' ? r < .25 : false;
   },
   // 스카우트 보고 한 줄 (숫자 없이)
   line(p) {

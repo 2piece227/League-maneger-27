@@ -47,18 +47,21 @@ const Market = {
     if (sty === 'austerity') return (a, b) => b.s / Math.max(.3, Contract.pay(b.p, b.s, t.league)) - a.s / Math.max(.3, Contract.pay(a.p, a.s, t.league));
     return (a, b) => b.s - a.s;
   },
-  // 우승 도전 팀: FA에 쓸 만한 선수가 없으면 명성이 낮은 다른 AI 팀 주전을 이적료로 데려온다 (팔린 팀은 다시 FA · 2군으로 채운다)
+  // 우승 도전 팀: FA에 쓸 만한 선수가 없으면 다른 AI 팀의 바이아웃 조항이 있는 선수(후보 · 2군 · 아카데미)를 바이아웃 금액에 데려온다
+  //   핵심 플랜 계약 선수는 데려갈 수 없다. 선수가 거절하기도 한다 (우리 팀에서 주전이 되는지 · 성향)
   poach(t, g, today) {
     if (this.rnd(t.id, today, 'poach') > .3) return false;
-    const my = App.state.teamId, M = Contract.st();
-    const cands = App.db.teams.filter(x => x.id !== t.id && x.id !== my && (x.rep || 2) < (t.rep || 2) && (x.league === t.league || ['LCK', 'LPL'].includes(t.league)))
-      .flatMap(x => x.players.filter(p => p.role === g.role && !p.free && !(M.contracts[p.id] && M.contracts[p.id].signed > Store.addDays(today, -90))).map(p => ({ p, x, s: Contract.score(p, t) })))
-      .filter(({ p, x, s }) => s > g.cur + 6 && (p.nation === 'South Korea' || t.league !== 'LCK' || this.rnd(p.id, t.id, 'imp') < .15) && this.affords(t, p, Contract.pay(p, s, t.league) * 1.1))
+    const my = App.state.teamId, M = Contract.st(), bal = typeof Fin !== 'undefined' ? Fin.bal(t) : 50;
+    const cands = App.db.teams.filter(x => x.id !== t.id && x.id !== my && (x.league === t.league || ['LCK', 'LPL'].includes(t.league)))
+      .flatMap(x => [...x.players, ...(x.cl || [])].filter(p => p.role === g.role && !p.free && !(M.contracts[p.id] && M.contracts[p.id].signed > Store.addDays(today, -90))).map(p => ({ p, x, s: Contract.score(p, t), c: Contract.of(p, x) })))
+      .filter(({ p, s, c }) => c.buyout && !c.core && c.buyout <= bal * .6 && s > g.cur + 6 && (p.nation === 'South Korea' || t.league !== 'LCK' || this.rnd(p.id, t.id, 'imp') < .15) && this.affords(t, p, Contract.pay(p, s, t.league) * 1.1)
+        && this.rnd(p.id, t.id, today, 'ok') < .55 + ((t.rep || 2) - (x => x.rep || 2)(Player.find(p.id).t)) * .1)   // 선수 동의: 더 큰 팀 · 주전 자리면 대체로 응한다
       .sort((a, b) => b.s - a.s);
     const c = cands[0]; if (!c) return false;
-    const fee = typeof Transfer !== 'undefined' && Transfer.price ? Transfer.price(c.p, c.x).v : 5;
+    const fee = c.c.buyout;
+    if (typeof Fin !== 'undefined') { Fin.add(t, 'transfer', -fee); Fin.add(c.x, 'transfer', fee); }
     this.write(c.p, t, this.deal(c.p, t, 1.1));
-    this.post(`[오피셜] ${c.p.name}, ${c.x.short} → ${t.short} 이적 (이적료 ${Player.money(fee)})`, `${Sim.josa(t.name, '이', '가')} ${c.x.name}의 ${G.ROLE_KO[g.role]} ${Sim.josa(c.p.name, '을', '를')} 이적료 ${Player.money(fee)} 원에 영입했습니다. ${t.short}의 ${G.ROLE_KO[g.role]} 공백을 메우기 위한 선택입니다.`, c.p.id);
+    this.post(`[오피셜] ${c.p.name}, 바이아웃으로 ${c.x.short} → ${t.short}`, `${Sim.josa(t.name, '이', '가')} ${c.x.name}의 ${G.ROLE_KO[g.role]} ${c.p.name}의 바이아웃 ${Player.money(fee)} 원을 지급하고 영입했습니다. ${t.short}의 ${G.ROLE_KO[g.role]} 공백을 메우기 위한 선택입니다.`, c.p.id);
     return true;
   },
   best(t, role, except) { return t.players.filter(x => x.role === role && x !== except).reduce((b, x) => Math.max(b, Contract.score(x, t)), 0); },
@@ -69,8 +72,11 @@ const Market = {
   free(p) { const M = Contract.st(); M.moves[p.id] = 'free'; delete M.contracts[p.id]; },
   deal(p, t, mult = 1) {
     const s = Contract.score(p, t), mx = typeof Life !== 'undefined' ? Life.maxYears(p) : null, yrs = Math.max(1, Math.min(mx ?? 9, s >= 80 ? 2 + (this.rnd(p.id, 'y') > .5 ? 1 : 0) : 1 + (this.rnd(p.id, 'y') > .55 ? 1 : 0)));   // 입대 기한까지
-    const r = this.rnd(p.id, 'o');
-    return { salary: Contract.r1(Contract.pay(p, s, t.league) * mult), end: Contract.addYears(Contract.seasonEnd(t), yrs), years: yrs, option: r < .2 ? (s >= 78 ? 'player' : 'team') : null, bonus: [] };
+    const r = this.rnd(p.id, 'o'), o = { salary: Contract.r1(Contract.pay(p, s, t.league) * mult), end: Contract.addYears(Contract.seasonEnd(t), yrs), years: yrs, option: r < .2 ? (s >= 78 ? 'player' : 'team') : null, bonus: [] };
+    // 계약 종류: 그 팀에서 주전으로 쓸 선수(포지션 최고에 가깝거나 빈자리)면 핵심 플랜, 아니면 바이아웃을 대부분 넣는다
+    const core = p.level !== 'cl' && p.level !== 'academy' && s >= this.best(t, p.role, p) - 3;
+    o.core = core; o.buyout = core ? null : this.rnd(p.id, t.id, 'bo') < .8 ? Contract.boSuggest(p, t, o) : null;
+    return o;
   },
 
   // ---------- 만료일: 재계약 or FA ----------

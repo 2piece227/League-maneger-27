@@ -730,3 +730,27 @@ button.nw-card { width: 100%; text-align: left; font: inherit; cursor: pointer; 
 .sw-rec { display: flex; flex-wrap: wrap; gap: 6px; }
 .sw-r { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 8px; background: var(--panel-2); font-size: 13px; }
 .sw-r i { font-style: normal; color: var(--gold-2); font-weight: 700; } .sw-r.q { box-shadow: inset 0 0 0 1px #3fbf7f; } .sw-r.x { opacity: .5; }
+
+/* ---------- 계약 현황 (개편) ---------- */
+.ct2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; margin-top: 12px; }
+.ct2 { display: flex; flex-direction: column; gap: 7px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
+.ct2:hover { border-color: #3a4a6c; }
+.ct2.risk { border-color: rgba(226, 87, 92, .55); background: linear-gradient(180deg, rgba(226, 87, 92, .08), var(--panel)); }
+.ct2-h { display: flex; align-items: center; gap: 10px; }
+.ct2-h .pl-ph { width: 40px; height: 40px; }
+.ct2-n { display: flex; flex-direction: column; min-width: 0; flex: 1; } .ct2-n b { font-size: 15px; } .ct2-n small { color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 4px; } .ct2-n .pos-ic { width: 13px; height: 13px; }
+.ct2-type { font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.ct2-type.core { background: rgba(200, 162, 74, .2); color: var(--gold-2); } .ct2-type.rot { background: #22304d; color: #c7d0e3; }
+.ct2-row { display: grid; grid-template-columns: auto 1fr auto auto; gap: 4px 10px; align-items: baseline; font-size: 13px; }
+.ct2-row span { color: var(--muted); font-size: 12px; } .ct2-row b.warn { color: #ff9a9e; } .ct2-row b.ok { color: #7ee0ad; }
+.ct2-row:first-of-type { grid-template-columns: auto 1fr; }
+.ct2-st { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.ct2-st i { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.ct2-st i.g { background: rgba(63, 191, 127, .18); color: #7ee0ad; } .ct2-st i.n { background: #22304d; color: #c7d0e3; } .ct2-st i.w { background: rgba(240, 180, 60, .18); color: #ffcf6b; } .ct2-st i.b { background: rgba(226, 87, 92, .2); color: #ff9a9e; }
+.ct2-st span { color: var(--muted); }
+.ct2-cond { margin: -2px 0 0; font-size: 12px; color: #ffcf6b; }
+.ct2-warn { margin: 0; font-size: 12px; color: #ff9a9e; line-height: 1.45; }
+.ct2-act { display: flex; gap: 6px; margin-top: 2px; }
+.ct2-staff { display: flex; flex-direction: column; }
+.ct2-sr { display: grid; grid-template-columns: 34px 1fr 90px 100px auto; gap: 10px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 13px; cursor: pointer; }
+.ct2-sr .pl-ph { width: 30px; height: 30px; } .ct2-sr span { color: var(--muted); }

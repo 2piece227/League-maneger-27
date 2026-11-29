@@ -57,7 +57,7 @@ const Contract = {
   // 계약서: 저장된 새 계약 > 데이터 원본(+선수별 고정 옵션)
   base(p, t) {
     const s = this.score(p, t), r = G.rand(p.id, 'opt');
-    return { salary: this.pay(p, s, t.league), end: p.contractEnd, option: this.tier(p) === 'first' && p.role !== 'COACH' && r < .22 ? (s >= 78 ? 'player' : 'team') : null, buyout: null, promise: null, bonus: [] };
+    return { salary: this.pay(p, s, t.league), end: p.contractEnd, option: this.tier(p) === 'first' && p.role !== 'COACH' && r < .22 ? (s >= 78 ? 'player' : 'team') : null, promise: null, bonus: [] };
   },
   // 부임 유예: 새로 맡은 팀에서 계약이 이미 끝났거나 곧 끝나는 선수 · 코치는 부임일 + days까지 늘려 둔다
   // (커리어 첫날이 스토브리그 첫날이라 예전에는 하루 만에 주전이 FA로 나갔다)
@@ -69,11 +69,29 @@ const Contract = {
     if (!t) { const hit = Player.find(p.id); t = hit ? hit.t : { league: 'LCK' }; }
     const c = this.st().contracts[p.id];
     if (p.free) return { salary: 0, end: null, option: null, bonus: [] };
-    return c ? { ...this.base(p, t), ...c } : this.base(p, t);
+    const o = c ? { ...this.base(p, t), ...c } : this.base(p, t);
+    // 계약 종류 · 바이아웃: 계약서에 적힌 대로. 예전 계약(종류가 없는 것)은 그 팀에서 처음 볼 때 한 번 정해 두고 갱신 전까지 그대로 쓴다
+    if (o.core === undefined) {
+      if (c && c.buyout) { o.core = false; }
+      else { const B = (this.st().bo ||= {}); let b = B[p.id]; if (!b || b.team !== t.id) b = B[p.id] = { team: t.id, ...this.clause(p, t, o) }; o.core = b.core; o.buyout = b.buyout; }
+    }
+    if (o.core) o.buyout = null;
+    return o;
   },
+  // ---------- 계약 종류 · 바이아웃 ----------
+  // 핵심 플랜(1군 주전) 계약에는 바이아웃이 없다. 후보 · 2군 · 아카데미 계약은 바이아웃을 넣을지 계약 때 정한다 (AI 구단은 대부분 넣는다)
+  //   바이아웃 기준 금액: 시장 가치 × (1군 후보 2 · 2군 1.5 · 아카데미 1.2). 계약을 갱신하지 않는 한 콜업 · 주전 승격 뒤에도 그대로
+  BO_MULT: { first: 2, cl: 1.5, academy: 1.2 },
+  starter(p) { return this.tier(p) === 'first' && !p.sub; },
+  BO_MIN: { first: 3, cl: 1.5, academy: 1 },   // 최소 금액 (2군 유망주를 헐값에 빼 가지 못하게)
+  boSuggest(p, t, c) { const tr = this.tier(p); return Math.max(this.BO_MIN[tr] || 1, Math.round(this.value(p, t, c) * (this.BO_MULT[tr] || 1.5) * 2) / 2 + Math.max(0, ((p.ovr || 60) - 70) * .15)); },
+  clause(p, t, c) {
+    if (p.role === 'COACH' || this.starter(p)) return { core: true, buyout: null };
+    return { core: false, buyout: G.rand(p.id + ':' + t.id, 'bo') < .8 ? this.boSuggest(p, t, c) : null };
+  },
+  clauseText(c) { return c.core ? '핵심 플랜 · 바이아웃 없음' : c.buyout ? `바이아웃 ${Player.money(c.buyout)}` : '바이아웃 없음'; },
   // 이적 시장 가치: 연봉 × 남은 기간 × 나이
-  value(p, t) {
-    const c = this.of(p, t);
+  value(p, t, c = this.of(p, t)) {
     const s = this.score(p, t), age = p.age || 22;
     const yrs = c.end ? Math.max(0, Fmt.daysBetween(Clock.today(), c.end) / 365) : 0;
     const am = age <= 21 ? 1.4 : age <= 24 ? 1.2 : age <= 27 ? 1 : .7;
@@ -153,7 +171,7 @@ Engine.on(today => {
   });
   // 2군 선수도 계약이 끝나면 같은 조건으로 1년 연장 (만료일이 지난 날짜로 남아 있던 문제). 내보내려면 방출을 쓴다.
   // 단, 1군 계약(연봉 1억 넘게)으로 챌린저스에 내려간 선수는 자동 연장하지 않는다 → 아래 1군과 똑같이 만료 안내 · FA
-  const big = p => Contract.of(p, t).salary > 1;
+  const big = p => Contract.of(p, t).salary > 1 || (typeof Persona !== 'undefined' && (Persona.stance(p, t) || {}).k === 'leave');   // 1군급 연봉이거나 떠날 생각인 2군 선수는 자동 연장하지 않는다
   const clRenew = [];
   (t.cl || []).forEach(p => {
     const c = Contract.of(p, t);
@@ -170,7 +188,7 @@ Engine.on(today => {
       choices: [{ label: '옵션 행사 (1년 연장)', act: 'optExercise', reply: '옵션 행사를 선수 측에 통보했습니다.' }, { label: '옵션 포기', act: 'optDecline', reply: '옵션을 행사하지 않기로 했습니다. 재계약하지 않으면 만료일에 FA가 됩니다.' }] });
     // 미리 알림 (60일 · 30일 전) + 14일 전에 '재계약 의사 확인': 다른 팀이 만료 때 하는 판정과 같은 조건 · 같은 기준으로 붙잡아 볼 수 있다
     if ((d === 60 || d === 30) && Engine.once(`exp${d}:` + p.id + c.end)) Inbox.push({ from: board, subject: `${p.name} 계약 만료 ${d}일 전`, link: 'roster-contracts', ctx: { pid: p.id },
-      body: `${p.name}(${G.ROLE_KO[p.role] || '코치'})의 계약이 ${Fmt.dayLabel(c.end)}에 끝납니다. 붙잡으려면 미리 재계약 협상을 시작하는 게 좋습니다.` });
+      body: `${p.name}(${G.ROLE_KO[p.role] || '코치'})의 계약이 ${Fmt.dayLabel(c.end)}에 끝납니다. 붙잡으려면 미리 재계약 협상을 시작하는 게 좋습니다.${p.role !== 'COACH' && Persona.stance(p, t) ? `\n\n선수 측 입장: ${Persona.stanceText(Persona.stance(p, t))}` : ''}` });
     if (d === 14 && p.role !== 'COACH' && Engine.once('exp14:' + p.id + c.end)) {
       const o = Contract.stdOffer(p, t);
       Inbox.push({ from: board, subject: `${p.name} 재계약 의사 확인`, priority: 'todo', link: 'roster-contracts', ctx: { pid: p.id, player: p.name },

@@ -25,10 +25,15 @@ const Fame = {
   // ---------- 선수 ----------
   icon(p) { return !!p && this.cfg.icon.includes(p.id); },
   // 지금 팀 입단일: 게임 중 옮겼으면 그 계약일, 아니면 실제 기록
+  //   팀을 옮길 때 한 번만 기록한다 (예전에는 계약서 서명일을 써서, 재계약하면 입단일이 그날로 바뀌어 팀합 · 프랜차이즈가 0부터 다시 쌓였다)
   joined(p) {
     if (!p || p.free) return null;
-    if (p._o && p._o.team !== p.team) { const c = Contract.st().contracts[p.id]; return (c && c.signed) || Clock.today(); }
-    return this.join[p.id] || null;
+    const J = (App.state.joinT ||= {}), r = J[p.id]; if (r && r.team === p.team) return r.date;
+    let d;
+    if (!p._o || p._o.team === p.team) d = this.join[p.id] || Clock.START;   // 원래 팀: 실제 기록 (없으면 게임 시작일)
+    else { const c = Contract.st().contracts[p.id]; d = (c && c.signed) || Clock.today(); }   // 게임 중 옮김: 옮긴 날
+    if (App.state.teamId) J[p.id] = { team: p.team, date: d };
+    return d;
   },
   // 프랜차이즈 점수: 지금 팀에서 뛴 1년마다 +3, 최대 +15
   franchise(p, date) {
