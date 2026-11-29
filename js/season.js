@@ -304,6 +304,7 @@ const Season = {
     if (e.kind === 'event') return this.byPower(e.league);
     const regs = Schedule.events.filter(x => x.league === e.league && x.year === Y && x.kind === 'regular' && x.end <= e.start).sort((a, b) => a.end.localeCompare(b.end));
     const last = regs.at(-1); if (!last) return this.byPower(e.league);
+    if (e.base === 'lpl-gf' && typeof LPL !== 'undefined') { const o = LPL.order(e); if (o) return o; }   // 그랜드 파이널: 어센드 1~8위 + 너바나 1 · 2위 (js/lpl.js)
     // LPL 지역 결승: 그랜드 파이널 3위부터 (1 · 2위는 이미 월즈 진출 — 실제 챔피언십 포인트 대신)
     if (e.base === 'lpl-rf') { const gf = Schedule.events.find(x => x.base === 'lpl-gf' && x.year === Y); if (gf && this.done(gf.id)) return this.ranking(gf).slice(2); }
     const src = [last, regs.find(x => x.id === last.dependsOn)].filter(Boolean);
@@ -374,13 +375,16 @@ const Season = {
         // 저장된 결과의 팀이 우선
         l.forEach(m => { const r = this.rec(m); if (r && r.t1 && (!m.t1 || !m.t2)) { m.t1 = r.t1; m.t2 = r.t2; } });
         // 스위스 (월즈 · LCS Lock-In): 매 라운드 추첨 (js/swiss.js). 이미 예전 방식으로 치르던 대회는 예전 연결표 그대로
+        // LPL 1 · 2스플릿 플레이오프: 그룹별 시드 · 상대 지목 (js/lpl.js). 이미 예전 방식으로 치르던 대회는 그대로
+        if (['lpl-s1po', 'lpl-s2po'].includes(e.base) && typeof LPL !== 'undefined' && ((App.state.lplpo || {})[e.id] || !l.some(m => this.rec(m)))) { if (LPL.process(e, l)) changed = true; continue; }
         // KeSPA컵: 실제 2026 진행 방식 (js/kespa.js). 이미 예전 방식으로 치르던 대회는 그대로
         if (e.base === 'kespa' && typeof KeSPA !== 'undefined' && (KeSPA.st()[e.id] || !l.some(m => this.rec(m)))) { if (KeSPA.process(e, l)) changed = true; continue; }
         if (typeof Swiss !== 'undefined' && Swiss.CFG[e.base] && (Swiss.st()[e.id] || !l.some(m => this.rec(m)))) { if (Swiss.process(e, l)) changed = true; continue; }
         // 'S:n' → 앞 단계 n위
         const sd = l.filter(m => m.seeds && (!m.t1 || !m.t2) && !m.dead);
-        if (sd.length && e.dependsOn && this.done(e.dependsOn)) {
-          const rank = this.standings(this.evMatches(e.dependsOn).filter(m => !m.dead), e.league);
+        const lplSeeds = sd.length && typeof LPL !== 'undefined' ? LPL.seeds(e) : null;   // LPL 2 · 3스플릿: 앞 플레이오프 결과로 그룹 (js/lpl.js)
+        if (sd.length && e.dependsOn && this.done(e.dependsOn) && lplSeeds !== 'wait') {
+          const rank = lplSeeds || this.standings(this.evMatches(e.dependsOn).filter(m => !m.dead), e.league);
           sd.forEach(m => { m.t1 = rank[m.seeds[0] - 1]; m.t2 = rank[m.seeds[1] - 1]; if (!m.t1 || !m.t2) m.dead = true; });
           changed = true;
         }
