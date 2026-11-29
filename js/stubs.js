@@ -7,6 +7,7 @@ const Data = {
     try {
       const get = f => fetch('data/' + f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
       const [t, p, h, o, c, cl, at, au, rp, ra, tn, cm, ca2, spn] = await Promise.all([get('teams.json'), get('players.json'), get('history.json'), get('overrides.json').catch(() => ({})), get('custom.json').catch(() => ({})), get('cl.json').catch(() => ({ teams: [], players: [] })), get('attributes.json').catch(() => ({ players: {} })), get('attributes-auto.json').catch(() => ({ players: {} })), get('reputation.json').catch(() => ({})), get('reputation-auto.json').catch(() => ({ players: {} })), get('tenures.json').catch(() => ({ join: {} })), get('coaches.json').catch(() => ({})), get('coaches-auto.json').catch(() => ({})), get('sponsors.json').catch(() => ({}))]);
+      { const R = c.roles || {}; [...(p.players || []), ...((cl && cl.players) || [])].forEach(x => { if (R[x.id] && x.role !== 'COACH') x.role = R[x.id]; }); }   // 포지션 보정 (data/custom.json roles)
       Fame.load(rp, ra, tn); Coach.load(cm, ca2); Fin.load(spn);   // 실제 스폰서 명단 (js/finance.js)   // 코치 능력치 · 특성 (js/coaches.js)
       this.sheet = { ...(au.players || {}), ...(at.players || {}) }; // 수동 산정표가 자동 산정보다 우선
       db.teams = this.mergeTeams(t.teams, p.players, o.teams || {});

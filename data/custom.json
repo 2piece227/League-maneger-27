@@ -130,5 +130,10 @@
     "kingen": 80,
     "smash-shin-geum-jae": 80,
     "clozer": 80
+  },
+  "roles": {
+    "_note": "포지션 보정 (수집 데이터의 대회 등록 포지션이 실제와 다를 때). 데이터를 다시 받아도 유지된다. 키: 선수 id",
+    "eclipse-kim-min-jun": "BOT",
+    "valiant-han-kang-hyun": "MID"
   }
 }
