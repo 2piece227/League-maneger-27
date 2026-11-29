@@ -84,7 +84,7 @@ Object.assign(Draft, {
     const pr = this.M ? this.metaNow(c) : this.meta(c), wr = typeof Stats !== 'undefined' ? Stats.wr(c) : .5, tr = this.tier(c), o = this.opp(S);
     const roles = Object.entries(this.share(c)).filter(([, v]) => v >= .15).sort((a, b) => b[1] - a[1]).map(([r]) => G.ROLE_KO[r]).join(' · ') || '-';
     const list = k => this.lineup(this.side(S, k)).map((p, i) => p ? { p, r: G.ROLES[i], ...this.mast(p, c) } : null).filter(Boolean).sort((a, b) => b.m + (b.sig ? 5 : 0) - a.m - (a.sig ? 5 : 0));
-    const row = (x, th) => `<div class="d2-who ${th ? 'th' : ''}"><span class="d2-ps">${G.ROLE_KO[x.r]}</span><span>${UI.esc(x.p.name)}<div class="d2-mb"><i style="width:${x.m * 5}%"></i></div></span><b class="${x.sig ? 'sig' : ''}">${x.sig ? 'SIG ' : ''}${x.m}</b></div>`;
+    const row = (x, th, x3) => `<div class="d2-who ${th ? 'th' : ''} ${x3 ? 'x3' : ''}"><span class="d2-ps">${G.ROLE_KO[x.r]}</span><span>${UI.esc(x.p.name)}<div class="d2-mb"><i style="width:${x.m * 5}%"></i></div></span><b class="${x.sig ? 'sig' : ''}">${x.sig ? 'SIG ' : ''}${x.m}</b></div>`;
     const mine = this.ourTurn(S), kind = this.ORDER[S.step] ? this.ORDER[S.step][1] : 'pick', avail = !this.taken(S).has(c);
     return `<div class="d2-card">
       <div class="d2-cart" style="background-image:url('${new URL(ch.splash, location.href).href}')"><div><b>${UI.esc(ch.name)}</b><em>${tr !== 'C' ? tr + '급 메타' : '비주류'} · 프로 승률 ${Math.round(wr * 100)}%</em></div></div>
@@ -92,7 +92,7 @@ Object.assign(Draft, {
         <div class="d2-rate">밴픽률<div class="d2-bb"><i style="width:${Math.round(pr * 100)}%"></i></div><b>${Math.round(pr * 100)}%</b></div>
         <div class="d2-rate">승률<div class="d2-bb wr"><i style="width:${Math.round(wr * 100)}%"></i></div><b>${Math.round(wr * 100)}%</b></div>
         <h5>갈 수 있는 포지션</h5><div class="d2-roles">${roles}</div></div>
-      <div class="d2-col"><h5>우리 팀 — 누가 할 수 있나</h5>${S.us ? list(S.us).slice(0, 3).map(x => row(x)).join('') : ''}
+      <div class="d2-col"><h5>우리 팀 — 누가 할 수 있나</h5>${S.us ? list(S.us).slice(0, 3).map((x, i) => row(x, 0, i === 2)).join('') : ''}
         <h5>상대 — 위협</h5>${S.us ? list(o).slice(0, 2).map(x => row(x, 1)).join('') : ''}</div>
       <div class="d2-go"><button class="btn-primary dr-lockin" ${mine && this.sel && avail ? '' : 'disabled'}>${kind === 'ban' ? '밴 확정' : '픽 확정'}</button><small>${mine ? (this.sel ? (avail ? '확정하면 되돌릴 수 없습니다' : '이미 나온 챔피언입니다') : '추천 챔피언입니다. 목록에서 고르세요') : S.mode === 'delegate' && S.us ? '코치에게 맡긴 상태입니다' : '상대 차례입니다'}</small></div></div>`;
   },
