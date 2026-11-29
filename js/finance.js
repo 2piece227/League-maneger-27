@@ -10,7 +10,19 @@ const Fin = {
   OWNER_KO: { parent: '대기업 지원형', investor: '투자 유치형', self: '자립형' },
   LG: { LCK: 1, LPL: 1.1, LEC: .7, LCS: .8 },
   SHARE: { LCK: 8, LPL: 9, LEC: 5, LCS: 5 },
-  SLOTS: [['메인 파트너', '통신·금융'], ['유니폼 스폰서', '자동차·식품'], ['장비 파트너', '주변기기'], ['음료 파트너', '에너지 음료'], ['가구 파트너', '게이밍 의자'], ['디지털 파트너', '플랫폼·앱']],
+  SLOTS: [['메인 파트너', '통신·금융'], ['유니폼 스폰서', '자동차·식품·의류'], ['장비 파트너', '주변기기'], ['음료 파트너', '에너지 음료'], ['가구 파트너', '게이밍 의자'], ['디지털 파트너', '플랫폼·앱'],
+    ['기타 파트너', '기타'], ['기타 파트너', '기타'], ['기타 파트너', '기타'], ['기타 파트너', '기타'], ['기타 파트너', '기타'], ['기타 파트너', '기타']],
+  CORE: 6,   // 앞 6칸은 업종 슬롯, 뒤는 실제 명단에 남는 스폰서를 담는 기타 파트너 (AI가 임의로 채우지 않는다)
+  // 실제 스폰서를 업종으로 나눈다 (예전에는 명단 순서대로 넣어 SK텔레콤이 유니폼, SOOP이 음료 칸에 들어가고 9번째 레드불은 빠졌다)
+  CAT: [
+    [0, /SK Telecom|^kt$|Hanwha Life|BNK|Woori|Kbank|Bank|Financial|DN Solutions|HANJIN|nongshim$|Kiwoom|Kia|Weibo$|Bilibili$|JD\.com|Orange|Movistar|Credit Agricole|Audi|Hycan|DreamSmart|Ninebot/i],
+    [1, /Nike|Adidas|Puma|Descente|GOALSTUDIO|Brooks Brothers|Rockport|Millet|FCMM|Red Sea Global|Air Busan|Cruise|Otoki|Shin Ramyun|Nongshim Mall|bread|Chevrolet|CUPRA|Mercedes|BMW|Topsports|Celio|Charal|SAUCONY|Lilbetter|W\.Y\.W\.K|DIOR|Aldi|Denglao|Mahou/i],
+    [2, /Logitech|Razer|SteelSeries|Corsair|HyperX|Zowie|Samsung|LG UltraGear|Klevv|MSI|ASUS|ROG|Intel|GIGABYTE|Xtrfy|Redmi|iQOO|TCL|Philips|EVNIA|iGame|ZOTAC|Starforge|i-Rocks|NETGEAR|RhinoShield|Fulllife/i],
+    [3, /Red\s?Bull|MONSTER|Cider|Baeksansoo|Coca-Cola|Mirinda|NOCCO|luckin|coffee|Exxon/i],
+    [4, /Secretlab|DXRacer|Anda Seat|BACKFORCE/i],
+    [5, /SOOP|CHZZK|Huya|Douyu|Kuaishou|Spotify|ABLY|Twitch|YOUR\.GG|LOLQ|WILLBE|TapTap|Zhanqi|Bixin|Qiyou|KT_Y|Socios|Tradeit|white\.market/i],
+  ],
+  OWNER_SPON: { 'dplus-kia': 'Kia', 'kiwoom-drx': 'Kiwoom Securities' },   // 실제 명단이 비어 있는 팀: 팀 이름에 들어 있는 네이밍 스폰서만
   names: {},
   st() { const s = (App.state.fin ||= {}); ['bal', 'last', 'neg', 'spon', 'srch'].forEach(k => s[k] ||= {}); return s; },
   r(...k) { return G.rand((App.state.seed || '') + ':fin:' + k.join(':'), 'fn'); },
@@ -62,9 +74,19 @@ const Fin = {
   money(v) { return (v < 0 ? '−' : '') + Player.money(Math.abs(v)); },
 
   // ---------- 스폰서 ----------
-  load(d) { this.names = Object.fromEntries(Object.entries((d && d.teams) || {}).map(([id, v]) => [id, (v.sponsors || []).map(x => x.name)])); },
+  load(d) { this.names = Object.fromEntries(Object.entries((d && d.teams) || {}).map(([id, v]) => [id, (v.sponsors || []).map(x => String(x.name || '').replace(/[\[\]]|https?:\/\/\S+\s?/g, '').replace(/\u202f/g, ' ').trim()).filter(n => n && !/^Inc\.?$/.test(n))])); },
+  // 실제 명단 → 슬롯 배치: 업종이 맞는 첫 스폰서를 그 칸에, 메인은 모기업(팀 이름과 겹치는 회사) 우선, 남는 스폰서는 기타 파트너
+  arrange(t) {
+    const real = [...(this.names[t.id] || [])]; if (!real.length && this.OWNER_SPON[t.id]) real.push(this.OWNER_SPON[t.id]);
+    const out = Array(this.SLOTS.length).fill(null), used = new Set();
+    const tw = (t.name + ' ' + t.short).toLowerCase(), owner = real.find(n => !n.toLowerCase().startsWith(t.short.toLowerCase() + ' ') && n.toLowerCase().split(/\s+/).some(w => w.length >= 2 && tw.includes(w.toLowerCase())));   // 구단 자체 브랜드(T1 Esports Academy 등)는 제외
+    if (owner) { out[0] = owner; used.add(owner); }
+    this.CAT.forEach(([i, re]) => { if (out[i]) return; const n = real.find(x => !used.has(x) && re.test(x)); if (n) { out[i] = n; used.add(n); } });
+    let k = this.CORE; real.filter(n => !used.has(n)).forEach(n => { if (k < this.SLOTS.length) out[k++] = n; });
+    return out;
+  },
   appeal(t) { return this.fame(t); },
-  slotValue(t, i, perf = 1) { const f = this.appeal(t), L = this.LG[t.league] || 1; return Math.round((i === 0 ? 2 + f * .09 : .4 + f * .025) * L * perf * 10) / 10; },
+  slotValue(t, i, perf = 1) { const f = this.appeal(t), L = this.LG[t.league] || 1; return Math.round((i === 0 ? 2 + f * .09 : i >= this.CORE ? .15 + f * .008 : .4 + f * .025) * L * perf * 10) / 10; },   // 기타 파트너는 작은 금액
   // 성과 지수: 올해 국제대회 진출 · 우승
   perf(t, Y) {
     const b = App.state.brk || {}, intl = Object.entries(b).some(([id, l]) => id.startsWith(Y + ':') && (Schedule.byEvent[id] || {}).league === 'INTL' && l.includes(t.id));
@@ -77,10 +99,15 @@ const Fin = {
   },
   // 처음: 실제 명단을 슬롯 순서대로, 없으면 업종명. 실제 명단이 적은 팀은 빈 슬롯이 조금 있다
   ensure(t) {
-    const s = this.st(); if (s.spon[t.id]) return s.spon[t.id];
-    const real = this.names[t.id] || [], start = Clock.START;
-    s.spon[t.id] = this.SLOTS.map(([, cat], i) => {
-      const nm = real[i] || null; if (!nm && i >= 2 && this.r('vac', t.id, i) < .15) return null;
+    const s = this.st();
+    // 예전 세이브(순서대로 배치)는 한 번 다시 배치한다: 같은 칸의 금액 · 기간은 그대로 두고 이름만 업종에 맞게, 늘어난 기타 파트너 칸은 새 계약
+    if (s.spon[t.id] && s.sponV !== 2) { s.sponV2 ||= {}; if (!s.sponV2[t.id]) { const names = this.arrange(t), old = s.spon[t.id]; s.spon[t.id] = this.SLOTS.map((_, i) => { const nm = names[i]; if (i < this.CORE) return old[i] ? { ...old[i], name: nm || null } : nm ? this.mkDeal(t, i, nm, Clock.today()) : null; return nm ? this.mkDeal(t, i, nm, Clock.today()) : null; }); s.sponV2[t.id] = 1; } }
+    if (s.spon[t.id]) return s.spon[t.id];
+    const names = this.arrange(t), start = Clock.START; (s.sponV2 ||= {})[t.id] = 1;
+    s.spon[t.id] = this.SLOTS.map((_, i) => {
+      const nm = names[i] || null;
+      if (i >= this.CORE) return nm ? this.mkDeal(t, i, nm, start) : null;
+      if (!nm && i >= 2 && this.r('vac', t.id, i) < .15) return null;
       return this.mkDeal(t, i, nm, start);
     });
     return s.spon[t.id];
@@ -103,7 +130,7 @@ const Fin = {
         } else L[i] = nd;
       });
       // AI 구단은 빈 슬롯을 가끔 채운다
-      if (t.id !== my) L.forEach((d, i) => { if (!d && this.r('fill', t.id, i, today) < .5) L[i] = this.mkDeal(t, i, null, Store.addDays(today, 1)); });
+      if (t.id !== my) L.forEach((d, i) => { if (!d && i < this.CORE && this.r('fill', t.id, i, today) < .5) L[i] = this.mkDeal(t, i, null, Store.addDays(today, 1)); });
     });
   },
   seasonBonus(Y) {

@@ -490,7 +490,7 @@ Engine.on(today => {
 
 Engine.on(today => Events.run(today));
 
-const KEEP_ACTS = ['optExercise', 'optDecline', 'negSign', 'interview', 'declineJob', 'takeJob', 'mgrExtend'];
+const KEEP_ACTS = ['optExercise', 'optDecline', 'negSign', 'interview', 'declineJob', 'takeJob', 'mgrExtend', 'mgrSign', 'mgrRenew', 'mgrLeave'];
 // 답하지 않은 제안은 기한이 지나면 넘어간다 (날짜가 있는 요청은 그날이 지나면, 이벤트·이적 제안은 7일 뒤).
 // 꼭 답해야 하는 메시지(required)와 계약 옵션·구직처럼 자기 기한이 따로 있는 메시지는 건드리지 않는다.
 Engine.on(today => {

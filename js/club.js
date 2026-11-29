@@ -27,6 +27,7 @@ const Club = {
           <div class="rs-title"><h2>재정 <small>${UI.esc(t.name)}</small></h2><span>${Fin.OWNER_KO[Fin.owner(t)]} · 금액은 억 원 환산 · 매달 1일 정산</span></div>
           <div class="rs-stats">
             <div><span class="k">구단 잔고</span><b class="${bal < 0 ? 'warn' : ''}">${Fin.money(bal)}</b></div>
+            ${(c => c && c.budget ? `<div><span class="k">남은 영입 예산</span><b>${Fin.money(Board.transferLeft())}</b></div><div><span class="k">감독 계약</span><b>${c.to.replace(/-/g, '.')}까지</b></div>` : '')(Board.contract())}
             <div><span class="k">연 예상 수입</span><b>${this.money(A.ti)}</b></div>
             <div><span class="k">연 예상 지출</span><b>${this.money(A.te)}</b></div>
             <div><span class="k">연 예상 수지</span><b class="${net < 0 ? 'warn' : ''}">${net >= 0 ? '+' : '−'}${this.money(Math.abs(net))}</b></div>
