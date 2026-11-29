@@ -16,35 +16,62 @@ const Club = {
   },
 
   // ---------- 재정 ---------- (js/finance.js)
+  //   위: 잔고(큰 숫자) · 연봉 예산 사용률 · 영입 예산 · 감독 계약 / 가운데: 수입 · 지출 구성(비중) · 잔고 추이(정산 기록, 없으면 12개월 예상)
+  //   아래: 월별 수지 · 주요 스폰서 · 최근 큰 거래(장부)
   async finance(el) {
     await Promise.all([Portal.ready, Mastery.load()]);
-    const t = this.team(), A = Fin.annual(t), bal = Fin.bal(t), S = Fin.st(), hist = (S.hist || []).slice(-12), net = A.ti - A.te;
-    const bars = hist.length ? hist : [{ m: Clock.today().slice(0, 7), net: net / 12 }];
-    const max = Math.max(...bars.map(x => Math.abs(x.net))) || 1;
+    const t = this.team(), A = Fin.annual(t), bal = Fin.bal(t), S = Fin.st(), hist = (S.hist || []).slice(-12), net = A.ti - A.te, M = v => Fin.money(Math.round(v * 10) / 10);
+    const c = Board.contract(), wageLim = Club.budget(t) * .65, wage = this.payroll(t), tLeft = Board.transferLeft(), tTot = c && c.budget ? c.budget.transfer : null;
+    const lastNet = hist.length ? hist.at(-1).net : net / 12, negN = S.neg[t.id] || 0;
+    // 잔고 추이: 정산 기록 + 앞으로 12개월 예상 (지금 수지 그대로 가면)
+    const past = hist.map(x => ({ m: x.m, v: x.bal, real: true })), start = past.length ? past.at(-1) : { m: Clock.today().slice(0, 7), v: bal, real: true };
+    const fut = Array.from({ length: 12 }, (_, k) => { const d = new Date(start.m + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + k + 1); return { m: d.toISOString().slice(0, 7), v: start.v + net / 12 * (k + 1), real: false }; });
+    const pts = [...(past.length ? past : [start]), ...fut], lo = Math.min(0, ...pts.map(x => x.v)), hi = Math.max(1, ...pts.map(x => x.v)), W = 600, H = 170, P = 8;
+    const X = i => P + i / Math.max(1, pts.length - 1) * (W - P * 2), Y = v => P + (hi - v) / (hi - lo || 1) * (H - P * 2);
+    const realN = past.length ? past.length : 1, path = (a, b) => pts.slice(a, b).map((x, k) => `${k ? 'L' : 'M'}${X(a + k).toFixed(1)},${Y(x.v).toFixed(1)}`).join(' ');
+    const zeroY = Y(0).toFixed(1), endV = pts.at(-1).v;
+    const part = (o, tot, ko, cls) => Object.entries(o).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="fn2-row"><span>${ko[k] || k}</span><div class="fn2-bar ${cls}"><i style="width:${Math.max(1.5, v / tot * 100)}%"></i></div><b>${M(v)}</b><em>${Math.round(v / tot * 100)}%</em></div>`).join('');
+    const mb = hist.length ? hist : [{ m: Clock.today().slice(0, 7), net: net / 12, est: true }], mx = Math.max(...mb.map(x => Math.abs(x.net))) || 1;
+    const spon = Fin.ensure(t).filter(Boolean).sort((a, b) => b.value - a.value).slice(0, 5);
+    const led = (World.ledger() || []).slice(-6).reverse();
+    const gauge = (v, max, warn) => `<div class="fn2-gauge ${warn ? 'warn' : ''}"><i style="width:${Math.min(100, v / (max || 1) * 100)}%"></i></div>`;
     el.innerHTML = `
-      <div class="cr-page">
-        <div class="card rs-head">
-          <div class="rs-title"><h2>재정 <small>${UI.esc(t.name)}</small></h2><span>${Fin.OWNER_KO[Fin.owner(t)]} · 금액은 억 원 환산 · 매달 1일 정산</span></div>
-          <div class="rs-stats">
-            <div><span class="k">구단 잔고</span><b class="${bal < 0 ? 'warn' : ''}">${Fin.money(bal)}</b></div>
-            ${(c => c && c.budget ? `<div><span class="k">남은 영입 예산</span><b>${Fin.money(Board.transferLeft())}</b></div><div><span class="k">감독 계약</span><b>${c.to.replace(/-/g, '.')}까지</b></div>` : '')(Board.contract())}
-            <div><span class="k">연 예상 수입</span><b>${this.money(A.ti)}</b></div>
-            <div><span class="k">연 예상 지출</span><b>${this.money(A.te)}</b></div>
-            <div><span class="k">연 예상 수지</span><b class="${net < 0 ? 'warn' : ''}">${net >= 0 ? '+' : '−'}${this.money(Math.abs(net))}</b></div>
+      <div class="cr-page fn2">
+        <div class="fn2-top">
+          <div class="card fn2-hero"><small>구단 잔고 · ${Fin.OWNER_KO[Fin.owner(t)]}</small><b class="${bal < 0 ? 'neg' : ''}">${Fin.money(bal)}</b>
+            <span class="${lastNet < 0 ? 'neg' : 'pos'}">${lastNet >= 0 ? '▲' : '▼'} ${M(Math.abs(lastNet))} ${hist.length ? `지난달(${hist.at(-1).m.slice(5)}월) 정산` : '한 달 예상'}</span>
+            <p>연 예상 수지 <b class="${net < 0 ? 'neg' : 'pos'}">${net >= 0 ? '+' : '−'}${M(Math.abs(net))}</b>${negN ? ` · <em class="neg">적자 ${negN}개월째</em>` : ''}</p></div>
+          <div class="card fn2-kpi"><small>선수 연봉 예산</small><b>${M(wage)} <i>/ ${M(wageLim)}</i></b>${gauge(wage, wageLim, wage > wageLim)}<p>${wage > wageLim ? `예산보다 ${M(wage - wageLim)} 많습니다` : `여유 ${M(wageLim - wage)}`}</p></div>
+          <div class="card fn2-kpi"><small>이번 시즌 영입 예산 <span>바이아웃 · 이적</span></small>${tTot != null ? `<b>${M(Math.max(0, tLeft))} <i>남음 / ${M(tTot)}</i></b>${gauge(tTot - Math.max(0, tLeft), tTot, tLeft < 0)}<p>스토브리그마다 이사회가 새로 정합니다</p>` : '<b>-</b><p>이사회 미팅 뒤 정해집니다</p>'}</div>
+          <div class="card fn2-kpi"><small>감독 계약 · 시즌 목표</small><b>${c && c.to ? c.to.replace(/-/g, '.') : '-'}<i>까지</i></b><p>${c && c.goal ? `${UI.esc(c.goal.text)} (리그 ${c.goal.rank}위 안)` : '목표 미정'}</p><p>이사회 신뢰 <b>${Math.round(World.rel().board)}</b></p></div>
+        </div>
+        <div class="fn2-mid">
+          <div class="card fn2-split">
+            <div><h3>수입 <small>연 ${M(A.ti)}</small></h3>${part(A.inc, A.ti, Fin.INC_KO, 'inc')}</div>
+            <div><h3>지출 <small>연 ${M(A.te)}</small></h3>${part(A.exp, A.te, Fin.EXP_KO, 'exp')}</div>
+          </div>
+          <div class="card fn2-trend"><h3>잔고 추이 <small>${past.length ? `실제 정산 ${past.length}개월` : '첫 정산 전'} · 점선은 지금 수지 그대로 갈 때 12개월 예상</small></h3>
+            <div class="fn2-svgw"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="fn2-svg">
+              <line x1="${P}" x2="${W - P}" y1="${zeroY}" y2="${zeroY}" class="zero"/>
+              ${realN > 1 ? `<path d="${path(0, realN)}" class="real"/>` : ''}
+              <path d="${path(realN - 1, pts.length)}" class="proj ${endV < 0 ? 'neg' : ''}"/>
+              ${pts.map((x, i) => `<rect x="${(X(i) - (W / pts.length) / 2).toFixed(1)}" y="0" width="${(W / pts.length).toFixed(1)}" height="${H}" class="hit" data-tip="${x.m.replace('-', '.')} ${x.real ? '잔고' : '예상'} ${Fin.money(Math.round(x.v * 10) / 10)}" data-x="${X(i).toFixed(1)}" data-y="${Y(x.v).toFixed(1)}"/>`).join('')}
+              <circle class="dot" r="4" cx="-10" cy="-10"/>
+            </svg><div class="fn2-tip"></div></div>
+            <div class="fn2-axis"><span>${pts[0].m.replace('-', '.')}</span><span>0억 선</span><span>${pts.at(-1).m.replace('-', '.')} 예상 ${Fin.money(Math.round(endV))}</span></div>
           </div>
         </div>
-        <div class="cr-grid">
-          <div class="card"><div class="card-head"><h3>수입 <small>연간 예상 · 상금 · 보너스 · 이적료는 생길 때</small></h3></div>${Object.entries(A.inc).map(([k, v]) => this.bar(Fin.INC_KO[k], v, A.ti, '#3fbf7f')).join('')}</div>
-          <div class="card"><div class="card-head"><h3>지출 <small>연간 예상</small></h3></div>${Object.entries(A.exp).filter(([, v]) => v > 0).map(([k, v]) => this.bar(Fin.EXP_KO[k], v, A.te, '#e2575c')).join('')}</div>
-        </div>
-        <div class="card"><div class="card-head"><h3>월별 수지 <small>${hist.length ? `최근 ${hist.length}개월 실제 정산` : '첫 정산 전 · 예상치'}${S.neg[t.id] ? ` · 적자 ${S.neg[t.id]}개월째` : ''}</small></h3></div>
-          <svg class="fn-chart" viewBox="0 0 240 80" preserveAspectRatio="none">
-            <line x1="0" y1="40" x2="240" y2="40" stroke="#2a3550"/>
-            ${bars.map((x, i) => { const h = Math.abs(x.net) / max * 36, w = 240 / Math.max(12, bars.length); return `<rect x="${i * w + w * .2}" y="${x.net >= 0 ? 40 - h : 40}" width="${w * .6}" height="${Math.max(.5, h)}" fill="${x.net >= 0 ? '#3fbf7f' : '#e2575c'}"><title>${x.m} ${Fin.money(x.net)}</title></rect>`; }).join('')}
-          </svg>
-          ${hist.length ? `<p class="cr-dim">최근 정산 ${hist.at(-1).m}: ${Fin.money(hist.at(-1).net)} → 잔고 ${Fin.money(hist.at(-1).bal)}</p>` : ''}
+        <div class="fn2-bot">
+          <div class="card"><h3>월별 수지 <small>${hist.length ? `최근 ${hist.length}개월 정산` : '첫 정산 전 · 예상'}</small></h3>
+            <div class="fn2-months">${mb.map(x => `<div class="fn2-mo" title="${x.m} ${Fin.money(Math.round(x.net * 10) / 10)}"><div class="up">${x.net >= 0 ? `<i style="height:${x.net / mx * 80}%"><em>+${M(x.net)}</em></i>` : ''}</div><div class="dn">${x.net < 0 ? `<i style="height:${-x.net / mx * 80}%"><em>−${M(-x.net)}</em></i>` : ''}</div><small>${x.est ? '예상' : x.m.slice(5) + '월'}</small></div>`).join('')}</div></div>
+          <div class="card"><h3>주요 스폰서 <a class="fn2-link" href="#club-sponsors">전체 →</a></h3>${spon.map(d => `<div class="fn2-sp"><b>${UI.esc(Fin.label(t, d))}</b><span>${Fin.SLOTS[d.slot][0]}</span><em>연 ${Fin.money(d.value)}</em></div>`).join('') || '<p class="cr-dim">스폰서가 없습니다</p>'}</div>
+          <div class="card"><h3>최근 큰 거래 <small>이적료 · 바이아웃 · 계약금 · 추가 예산</small></h3>${led.length ? led.map(x => `<div class="fn2-led"><span>${(x.date || '').replace(/-/g, '.').slice(2)}</span><b>${UI.esc(x.label || '기타 지출입')}</b><em class="${x.amount < 0 ? 'neg' : 'pos'}">${x.amount >= 0 ? '+' : '−'}${Fin.money(Math.abs(x.amount) / 1e8)}</em></div>`).join('') : '<p class="cr-dim">아직 기록이 없습니다</p>'}</div>
         </div>
       </div>`;
+    // 잔고 추이 마우스 오버: 세로 영역 전체가 맞는 자리 (선이 얇아도 잡히게)
+    const svg = $('.fn2-svg', el), tip = $('.fn2-tip', el), dot = $('.fn2-svg .dot', el);
+    svg.onmousemove = e => { const r = e.target.closest('.hit'); if (!r) return; dot.setAttribute('cx', r.dataset.x); dot.setAttribute('cy', r.dataset.y); const box = svg.getBoundingClientRect(); tip.textContent = r.dataset.tip; tip.style.left = Math.min(box.width - 150, Math.max(0, r.dataset.x / W * box.width - 70)) + 'px'; tip.style.top = Math.max(0, r.dataset.y / H * box.height - 34) + 'px'; tip.classList.add('on'); };
+    svg.onmouseleave = () => { tip.classList.remove('on'); dot.setAttribute('cx', -10); };
   },
 
   // ---------- 샐러리캡 ----------
