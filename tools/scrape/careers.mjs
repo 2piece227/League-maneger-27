@@ -87,6 +87,9 @@ for (const w of wins) {
     if (!L.some(x => x.label === w.Event)) L.push({ y: +String(w.Date).slice(0, 4), k: kind(w.Event), label: w.Event, team: teamId(w.Team), teamName: fam(w.Team), real: true });
   });
 }
+// 초기 기록 (Leaguepedia 분류가 달라 위 조회에 안 잡힘): 2013 월즈 · OGN 챔피언스 서머 2013 · 윈터 2013-14 — SK Telecom T1 (K)
+const EARLY = [[2013, 'worlds', 'Worlds 2013'], [2013, 'league', 'OGN Champions Summer 2013'], [2014, 'league', 'OGN Champions Winter 2013-14']];
+['faker', 'impact'].forEach(pid => { if (!players.some(p => p.id === pid)) return; const L = (titles[pid] ||= []); EARLY.forEach(([y, k, label]) => { if (!L.some(x => x.label === label)) L.push({ y, k, label, team: 't1', teamName: 'SK Telecom T1', real: true }); }); });
 Object.values(titles).forEach(L => L.sort((a, b) => b.y - a.y));
 await writeFile(path.join(OUT, 'careers.json'), JSON.stringify({ meta: { source: 'Leaguepedia Tenures · TournamentResults · TournamentPlayers', scrapedAt: new Date().toISOString(), players: Object.keys(teams).length, withTitles: Object.keys(titles).length }, teams, titles }));
 log(`경력 ${Object.keys(teams).length}명 · 우승 기록 ${Object.keys(titles).length}명`);

@@ -8,7 +8,7 @@ const PPCareer = {
   ym(d) { return d ? d.slice(0, 7).replace('-', '.') : '?'; },
   // 실제 경력 (data/careers.json, tools/scrape/careers.mjs) — 처음 프로필을 열 때 한 번 읽는다
   data: null,
-  async load() { if (this.data) return this.data; try { this.data = await (await fetch('data/careers.json?v=1')).json(); } catch (e) { this.data = { teams: {}, titles: {} }; } return this.data; },
+  async load() { if (this.data) return this.data; try { this.data = await (await fetch('data/careers.json?v=2')).json(); } catch (e) { this.data = { teams: {}, titles: {} }; } return this.data; },
   real(p) { return ((this.data || {}).teams || {})[p.id] || []; },
   realTitles(p) { return ((this.data || {}).titles || {})[p.id] || []; },
   titles(p) { const G2 = Awards.of(p.id), R = this.realTitles(p).filter(x => !G2.some(h => h.label === x.label)); return [...G2, ...R].sort((a, b) => b.y - a.y); },
