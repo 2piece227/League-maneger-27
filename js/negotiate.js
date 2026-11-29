@@ -78,7 +78,7 @@ const Neg = {
           early: `계약이 아직 ${Math.round(left / 30)}개월 남았는데 벌써 연장 이야기라니 반갑네요. 선수는 지금 계약에 불만이 없어서 서두를 생각은 없습니다. 미리 묶어 두시려면 그만한 대우가 필요합니다. `,
           mid: `선수는 ${my.short}에 남는 걸 긍정적으로 보고 있습니다. 시즌 중이라 차분히 이야기할 수 있겠네요. 다만 활약에 맞는 대우는 원합니다. `,
           late: rivals ? `계약 만료가 얼마 안 남아서 다른 팀들도 연락을 해 오고 있습니다. 선수는 ${my.short}에 남는 쪽을 먼저 생각하고 있지만, 시간이 많지는 않습니다. ` : `계약 만료가 얼마 안 남았습니다. 선수는 ${my.short}에 남는 걸 긍정적으로 보고 있지만, 그에 맞는 대우를 원합니다. `,
-        })[phase] : mode === 'fa' && phase === 'season' ? `시즌 중이라 선수도 빨리 뛸 팀을 정하고 싶어 합니다. ` : mode === 'fa' && rivals ? `스토브리그라 여러 팀이 선수에게 관심을 보이고 있습니다. ` : mode === 'transfer' ? `구단 간 합의 소식 들었습니다. 선수도 ${my.short} 이적에 관심이 있습니다. ` : `선수는 새 팀을 찾고 있고, ${rivals}개 팀과 이야기 중입니다. `)
+        })[phase] : mode === 'fa' && phase === 'season' ? `시즌 중이라 선수도 빨리 뛸 팀을 정하고 싶어 합니다. ` : mode === 'fa' && rivals ? `스토브리그라 여러 팀이 선수에게 관심을 보이고 있습니다. ` : mode === 'transfer' ? `바이아웃 조항 이야기는 들었습니다. 선수도 ${my.short} 이적에 관심이 있습니다. ${my.short}에서 뛸 수 있다면 연봉은 어느 정도 양보할 수 있습니다. ` : `선수는 새 팀을 찾고 있고, ${rivals}개 팀과 이야기 중입니다. `)
       + (disc >= .03 ? `${my.short}에서 뛸 수 있다면 연봉은 어느 정도 양보할 수 있습니다. ` : '')
       + (likes ? (P.favCoach.length && !P.fav.includes(my.id) ? '선수가 이 팀 코치진과 꼭 함께하고 싶어 합니다. ' : P.tag === 'oneclub' ? `선수는 ${my.short}에서 커리어를 끝내고 싶어 합니다. ` : `선수에게 ${my.short}는 특별한 팀입니다. `) : '')
       + (hon ? `선수는 ${hon.label} 경력이 있습니다. 그에 맞는 대우를 기대합니다. ` : '')
@@ -204,7 +204,7 @@ const Neg = {
   open(pid, mode = 'renew') {
     const hit = Player.find(pid); if (!hit) return;
     const { p, t } = hit;
-    if (!Contract.agent(p)) return this.sheet(pid, mode);   // 1군 · OVR 75 이상은 에이전트 (js/contract.js agent)
+    if (!Contract.agent(p) && mode !== 'transfer') return this.sheet(pid, mode);   // 1군 · OVR 75 이상은 에이전트 (js/contract.js agent). 바이아웃 영입은 2군 · 아카데미 선수라도 에이전트와 개인 조건부터
     const no = this.can(p, mode); if (no) { UI.toast(no, 3200); return; }
     const S = this.session(p, mode), A = this.agent(p), my = Roster.team();
     const cur = !p.free ? Contract.of(p, t) : null;
