@@ -130,7 +130,20 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px 4px 4px; border-radius: 999px; background: #0b1120; border: 1px solid var(--line); font-size: 12px; }
 .chip img { width: 22px; height: 22px; border-radius: 50%; }
 .chip:hover { border-color: var(--gold); }
-.coach .ft { padding: 10px 14px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.coach .ft { padding: 12px 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.coach .ft p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.tools { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { padding: 5px 10px; border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--panel-2); color: var(--gold-2); }
+.deleg { display: flex; gap: 8px; }
+.deleg button { flex: 1; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--line); background: #10192c; font-size: 13px; font-weight: 700; }
+.deleg button.pri { border-color: rgba(200, 162, 74, .6); color: var(--gold-2); }
+.deleg button:hover { border-color: var(--gold); }
+.dbanner { display: none; margin: 10px 14px 0; padding: 8px 12px; border-radius: 9px; background: rgba(200, 162, 74, .14); border: 1px solid rgba(200, 162, 74, .45); color: var(--gold-2); font-size: 12.5px; font-weight: 700; }
+.coach.dg .dbanner { display: block; }
+.timer.off { color: #4d5a78; font-size: 18px; }
 
 /* ---------- 픽 연출 ---------- */
 .reveal { position: fixed; inset: 0; z-index: 50; display: none; place-items: center; background: rgba(4, 7, 14, .55); backdrop-filter: blur(3px); }
@@ -207,8 +220,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
     <aside class="coach">
       <div class="hd"><div class="av">T</div><div><b>Tom 코치의 노트</b><small>밴픽 담당 · 밴픽 18</small></div><span class="tr">주사위</span></div>
+      <div class="dbanner">위임 중 · Tom 코치가 우리 차례를 고르고, 전술도 추천대로 채워 둡니다.</div>
       <div class="feed" id="feed"></div>
-      <div class="ft">추천 칩을 누르면 그 챔피언을 고릅니다. 코치의 밴픽 능력치가 낮을수록 추측이 틀릴 때가 많습니다.</div>
+      <div class="ft">
+        <div class="tools">밴픽 타이머<div class="seg" id="tseg"><button data-v="30">30초</button><button data-v="60">60초</button><button data-v="90" class="on">90초</button><button data-v="0">없음</button></div></div>
+        <div class="deleg"><button class="pri" id="dgb">Tom 코치에게 맡기기</button><button>결과만 보기</button></div>
+        <p id="ftp">추천 칩을 누르면 그 챔피언을 고릅니다. 코치의 밴픽 능력치가 낮을수록 추측이 틀릴 때가 많습니다.</p>
+      </div>
     </aside>
   </main>
 </div>
@@ -245,7 +263,7 @@ document.getElementById('steps').innerHTML = ORD.map((s, i) => `<i class="${i < 
 // 픽 칸: 탑~서폿 라벨, 픽 순서대로 채움
 const slotHtml = (k, i) => { const r = Object.keys(POS)[i], p = PICKS[k][i], now = k === 'R' && i === PICKS.R.length;
   return `<div class="slot ${p ? '' : 'empty'} ${now ? 'now' : ''}">${p ? `<div class="art" style="background-image:url(${SP(p.c)})"></div>` : ''}
-    ${p && p.q ? `<span class="q">${p.q}</span>` : ''}${p ? `<span class="m ${p.m >= 18 ? 'sig' : ''}">숙련 ${p.m}</span>` : ''}
+    ${p ? `<span class="m ${p.m >= 18 ? 'sig' : ''}">숙련 ${p.m}</span>` : ''}
     <div class="info"><span class="pl">${PL[k][i]}</span><span class="ch">${p ? p.c : now ? '고르는 중…' : '대기'}</span></div></div>`; };
 ['B', 'R'].forEach(k => { document.getElementById('slot' + k).innerHTML = [0, 1, 2, 3, 4].map(i => slotHtml(k, i)).join(''); });
 // 포지션 탭(거르기)
@@ -292,7 +310,15 @@ function reveal(c, who) {
 }
 function loading() { const l = document.getElementById('load'); l.classList.remove('on'); void l.offsetWidth; l.classList.add('on'); clearTimeout(l._t); l._t = setTimeout(() => l.classList.remove('on'), 2800); }
 // 남은 시간
-let t = 24; setInterval(() => { t = t > 0 ? t - 1 : 30; document.getElementById('timer').textContent = `0:${String(t).padStart(2, '0')}`; }, 1000);
+// 타이머 30 · 60 · 90 · 없음 (고른 값은 다음 밴픽에도 유지)
+let T = 90, t = 84; const tEl = document.getElementById('timer');
+const showT = () => { tEl.classList.toggle('off', !T); tEl.textContent = T ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : '시간 제한 없음'; };
+document.querySelectorAll('#tseg button').forEach(b => b.onclick = () => { T = +b.dataset.v; t = T; document.querySelectorAll('#tseg button').forEach(x => x.classList.toggle('on', x === b)); showT(); });
+setInterval(() => { if (!T) return; t = t > 0 ? t - 1 : T; showT(); }, 1000); showT();
+// 코치 위임 ↔ 직접 하기
+let dg = false; document.getElementById('dgb').onclick = () => { dg = !dg; document.querySelector('.coach').classList.toggle('dg', dg);
+  document.getElementById('dgb').textContent = dg ? '직접 하기' : 'Tom 코치에게 맡기기';
+  document.getElementById('ftp').textContent = dg ? '위임 중에도 언제든 직접 하기로 돌아올 수 있습니다. 경기 전 전술은 감독이 고칠 수 있습니다.' : '추천 칩을 누르면 그 챔피언을 고릅니다. 코치의 밴픽 능력치가 낮을수록 추측이 틀릴 때가 많습니다.'; };
 tabs(); grid(); card();
 </script>
 </body>
