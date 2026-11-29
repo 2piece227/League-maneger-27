@@ -210,9 +210,9 @@ Engine.on(today => {
       }
       Inbox.push({ from: board, subject: `${p.name}, 선수 옵션 포기 — FA 시장으로`, priority: 'urgent', link: 'recruit-fa', body: `${Sim.josa(p.name, '이', '가')} 선수 옵션을 쓰지 않고 FA 시장에 나가기로 했습니다.\n\n다시 데려오려면 FA 시장에서 새 계약을 제시해야 합니다.` });
     } else Inbox.push({ from: board, subject: `${p.name}, 계약 만료`, priority: 'urgent', link: 'roster-contracts',
-      body: `${p.name}의 계약이 끝났습니다. 계약 현황의 '계약 만료 선수'에 남아 있습니다.\n\n${Persona.stays(p, t, c.end) ? `선수는 ${t.short}에 남는 쪽을 먼저 생각하고 있어 열흘 동안은 우리 제안을 기다립니다.` : '선수는 다른 팀 제안도 들어 보고 싶어 합니다. 서두르지 않으면 다른 팀이 먼저 데려갈 수 있습니다.'} 재계약하려면 재계약 협상을, 보내려면 Thank you를 눌러 작별 인사를 전하세요.` });
+      body: `${p.name}의 계약이 끝났습니다. 계약 현황의 '계약 만료 선수'에 남아 있습니다.\n\n${(p._stay = Persona.stays(p, t, c.end)) ? `선수는 ${t.short}에 남는 쪽을 먼저 생각하고 있어 열흘 동안은 우리 제안을 기다립니다.` : '선수는 다른 팀 제안도 들어 보고 싶어 합니다. 서두르지 않으면 다른 팀이 먼저 데려갈 수 있습니다.'} 재계약하려면 재계약 협상을, 보내려면 Thank you를 눌러 작별 인사를 전하세요.` });
     Market.post(`[FA] ${p.name}, ${Sim.josa(t.short, '과', '와')} 계약 만료 — FA 시장으로`, `${t.name}의 ${G.ROLE_KO[p.role] || ''} ${p.name}(${p.age || '-'}세)이(가) 재계약하지 않고 FA 시장에 나왔습니다.`, p.id);
-    Contract.release(p.id); Lapse.add(p, t);
+    Contract.release(p.id); Lapse.add(p, t, p._stay ?? (c.option === 'player' ? false : undefined)); delete p._stay;   // 선수 옵션을 버리고 나간 선수는 기다리지 않는다   // 메시지에서 말한 것과 같은 판정으로 기다린다
   });
 });
 
@@ -288,7 +288,7 @@ Engine.ACTS.none ||= () => {};
 const Lapse = {
   WAIT: 10,
   st() { return (Contract.st().lapsed ||= {}); },
-  add(p, t) { this.st()[p.id] = { team: t.id, date: Clock.today() }; },
+  add(p, t, stay) { this.st()[p.id] = { team: t.id, date: Clock.today(), ...(stay != null ? { stay: !!stay } : {}) }; },
   of(pid) { return this.st()[pid] || null; },
   mine() { const me = App.state.teamId; return Object.entries(this.st()).filter(([, v]) => v.team === me && !v.thanked).map(([pid, v]) => ({ p: (Player.find(pid) || {}).p, ...v })).filter(x => x.p && x.p.free); },
   // 원 소속팀 제안을 기다리나: 만료 열흘 안 · 작별 전 · 남을 마음이 있거나 그 팀과 협상 중
@@ -296,7 +296,7 @@ const Lapse = {
     const L = this.of(p.id); if (!L || L.thanked || Fmt.daysBetween(L.date, Clock.today()) > this.WAIT) return false;
     const t = App.db.teams.find(x => x.id === L.team), S = Contract.st().neg[p.id];
     const talking = S && !S.done && !(S.cool && S.cool > Clock.today()) && Fmt.daysBetween(S.date, Clock.today()) <= 3;
-    return !!t && (talking || (typeof Persona !== 'undefined' && Persona.stays(p, t, L.date)));
+    return !!t && (talking || (L.stay != null ? L.stay : typeof Persona !== 'undefined' && Persona.stays(p, t, L.date)));   // 만료 때 정한 것과 같은 판정
   },
   thank(pid, silent) {
     const L = this.of(pid), hit = Player.find(pid); if (!L || !hit) return;

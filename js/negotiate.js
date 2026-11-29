@@ -42,7 +42,7 @@ const Neg = {
     const hit = Player.find(p.id), cur = hit && !p.free ? Contract.of(p, hit.t) : null;
     // 시기: 계약이 많이 남은 재계약은 급할 게 없고, 다른 팀이 계약 기간 중인 선수에게 제안할 수는 없다 (만료 60일 안 · 스토브리그에만 관심이 붙는다)
     const left = mode === 'renew' && cur && cur.end ? Fmt.daysBetween(Clock.today(), cur.end) : null, stove = Market.stove(Clock.today());
-    const phase = mode === 'renew' ? (left == null || left <= 60 || stove ? 'late' : left > 400 ? 'early' : 'mid') : mode === 'fa' ? (stove ? 'stove' : 'season') : 'transfer';
+    const phase = mode === 'renew' ? (left == null || left <= 90 ? 'late' : left > 400 ? 'early' : 'mid') : mode === 'fa' ? (stove ? 'stove' : 'season') : 'transfer';   // 만료 임박은 남은 기간으로만 (예전에는 스토브리그면 2년 남은 계약도 '만료가 얼마 안 남았다'고 했다)
     const rivals = mode === 'transfer' ? 0 : mode === 'fa' && Market.rivals(p.id) ? Market.rivals(p.id) : mode === 'renew' ? (phase === 'late' ? Math.floor(G.rand(p.id + Clock.year(), 'riv') * (W.s >= 75 ? 4 : 2)) : 0) : 1 + Math.floor(G.rand(p.id + Clock.year(), 'riv') * (W.s >= 75 ? 4 : 2));
     let ask = Contract.pay(p, W.s, my.league) * (1 + K[2] * 3 + .12 + rivals * .04) * (phase === 'early' ? 1.06 : phase === 'season' ? .94 : 1);   // 한참 남은 연장은 웃돈, 시즌 중 FA는 협상력이 약하다
     const disc = mode === 'renew' ? 0 : Fame.discount(my, p);                                   // 명문 할인: 팀 평판이 선수보다 높으면
@@ -75,16 +75,29 @@ const Neg = {
     const S = M.neg[p.id] = { pid: p.id, mode, date: Clock.today(), patience: K[1], max: K[1], ask, ask0: ask, rivals, asked: {}, log: [], rounds: 0 };
     const opening = `${my.name} 측 연락 감사합니다. ${p.name} 선수 에이전트 ${A.name}(${A.agency})입니다.\n\n`
       + (mode === 'renew' ? ({
-          early: `계약이 아직 ${Math.round(left / 30)}개월 남았는데 벌써 연장 이야기라니 반갑네요. 선수는 지금 계약에 불만이 없어서 서두를 생각은 없습니다. 미리 묶어 두시려면 그만한 대우가 필요합니다. `,
-          mid: `선수는 ${my.short}에 남는 걸 긍정적으로 보고 있습니다. 시즌 중이라 차분히 이야기할 수 있겠네요. 다만 활약에 맞는 대우는 원합니다. `,
-          late: rivals ? `계약 만료가 얼마 안 남아서 다른 팀들도 연락을 해 오고 있습니다. 선수는 ${my.short}에 남는 쪽을 먼저 생각하고 있지만, 시간이 많지는 않습니다. ` : `계약 만료가 얼마 안 남았습니다. 선수는 ${my.short}에 남는 걸 긍정적으로 보고 있지만, 그에 맞는 대우를 원합니다. `,
-        })[phase] : mode === 'fa' && phase === 'season' ? `시즌 중이라 선수도 빨리 뛸 팀을 정하고 싶어 합니다. ` : mode === 'fa' && rivals ? `스토브리그라 여러 팀이 선수에게 관심을 보이고 있습니다. ` : mode === 'transfer' ? `바이아웃 조항 이야기는 들었습니다. 선수도 ${my.short} 이적에 관심이 있습니다. ` : `선수는 새 팀을 찾고 있고, ${rivals}개 팀과 이야기 중입니다. `)
+          early: `계약이 아직 ${Math.round(left / 30)}개월 남았는데 벌써 연장 이야기라니 반갑네요. 서두를 이유는 없으니, 미리 묶어 두시려면 그만한 대우가 필요합니다. `,
+          mid: `계약이 ${left != null ? `${Math.max(1, Math.round(left / 30))}개월` : ''} 남아 있어서 ${stove ? '스토브리그라도 ' : ''}차분히 이야기할 수 있겠네요. `,
+          late: (left != null && left <= 0 ? '계약이 오늘 끝납니다. ' : `계약 만료가 ${left != null ? `${left}일` : '얼마 안'} 남았습니다. `) + (rivals ? '다른 팀들도 연락을 해 오고 있어서 시간이 많지는 않습니다. ' : ''),
+        })[phase] + this.stanceLine(p, my) : mode === 'fa' && phase === 'season' ? `시즌 중이라 선수도 빨리 뛸 팀을 정하고 싶어 합니다. ` : mode === 'fa' && rivals ? `스토브리그라 여러 팀이 선수에게 관심을 보이고 있습니다. ` : mode === 'transfer' ? `바이아웃 조항 이야기는 들었습니다. 선수도 ${my.short} 이적에 관심이 있습니다. ` : `선수는 새 팀을 찾고 있고, ${rivals}개 팀과 이야기 중입니다. `)
       + (disc >= .03 ? `${my.short}에서 뛸 수 있다면 연봉은 어느 정도 양보할 수 있습니다. ` : '')
       + (likes ? (P.favCoach.length && !P.fav.includes(my.id) ? '선수가 이 팀 코치진과 꼭 함께하고 싶어 합니다. ' : P.tag === 'oneclub' ? `선수는 ${my.short}에서 커리어를 끝내고 싶어 합니다. ` : `선수에게 ${my.short}는 특별한 팀입니다. `) : '')
       + (hon ? `선수는 ${hon.label} 경력이 있습니다. 그에 맞는 대우를 기대합니다. ` : '')
       + `연봉은 최소 ${Player.money(ask)} 원, 계약 기간은 ${W.years}년을 생각하고 있습니다.${W.role === 'starter' && W.s >= 65 ? ' 주전으로 뛰는 것도 중요합니다.' : ''}`;
     S.log.push({ who: 'agent', text: opening });
     return S;
+  },
+
+  // 재계약 첫마디의 선수 입장: 실제 재계약 입장(js/persona.js stance)과 같은 말 (예전에는 늘 '남는 쪽을 먼저 생각'이라고 했다)
+  stanceLine(p, my) {
+    const st = Persona.stance(p, my); if (!st) return '';
+    const why = st.why.length ? st.why.join(', ') : '';
+    return ({
+      early: `선수는 ${my.short}에 남고 싶어 합니다. 조건만 무난하면 오래 끌 생각은 없습니다. `,
+      cond: st.cond && st.cond.promise ? `선수는 남을 생각이 있지만, 주전으로 뛰는 게 보장돼야 합니다. ` : st.cond && st.cond.rel ? '선수가 남기 전에 감독님과 먼저 이야기를 나누고 싶어 합니다. ' : `선수는 남을 생각이 있습니다. 다만 그에 맞는 대우를 원합니다. `,
+      market: `솔직히 말씀드리면, 선수는 계약이 끝나면 시장에서 평가를 받아 보고 싶어 합니다${why ? ` (${why})` : ''}. 지금 붙잡으시려면 웃돈이 필요합니다. `,
+      leave: `돌려 말하지 않겠습니다. 선수는 이번 계약을 끝으로 떠날 생각이 큽니다${why ? ` (${why})` : ''}. 그 부분이 풀리지 않으면 재계약은 어렵습니다. `,
+      retire: `선수가 ${st.why.includes('병역') ? '병역 문제로' : '은퇴를 두고'} 고민하고 있습니다. 긴 계약은 부담스러워합니다. `,
+    })[st.k] || '';
   },
 
   // 제안 평가: 1.0 = 요구를 딱 맞춤
@@ -181,7 +194,7 @@ const Neg = {
     const W = this.wants(p), A = this.agent(p);
     S.asked[q] = true;
     S.log.push({ who: 'me', text: this.QUESTIONS.find(x => x[0] === q)[1] });
-    const top = Object.entries(W.w).sort((a, b) => b[1] - a[1]);
+    const top = Object.entries(W.w).filter(([k]) => S.mode === 'renew' || k !== 'loyal').sort((a, b) => b[1] - a[1]);   // 다른 팀 선수에게 '지금 팀과의 의리'가 제일 중요하다고 하면 모순
     const txt = {
       top: `선수가 가장 중요하게 보는 건 ${this.TOP[top[0][0]]}이고, 그다음은 ${this.TOP[top[1][0]]}입니다.`,
       rivals: S.mode === 'renew' && !S.rivals && !Market.stove(Clock.today()) ? '계약 기간 중이라 다른 팀이 정식으로 제안할 수는 없죠. 관심을 보인다는 이야기는 들립니다만.' : S.rivals ? (A.kind === 'tough' ? `${S.rivals + 1}개 팀이 구체적인 조건을 보내왔습니다. 시간이 많지 않습니다.` : `${S.rivals}개 팀이 관심을 보이고 있습니다.`) : (A.kind === 'tough' ? '그건 말씀드리기 곤란합니다.' : '아직 구체적인 제안은 없습니다.'),
@@ -235,7 +248,7 @@ const Neg = {
           <div class="ng-qs"></div>
           <form class="ng-form">
             <label><span>연봉 (억 원)</span><input name="salary" type="number" step="0.1" min="0.1"></label>
-            <label><span>보장 기간${typeof Life !== 'undefined' && Life.maxYears(p) != null ? ` <small>입대 기한까지 최대 ${Math.max(1, Life.maxYears(p))}년</small>` : ''}</span><select name="years">${[1, 2, 3].filter(y => y === 1 || typeof Life === 'undefined' || Life.maxYears(p) == null || y <= Life.maxYears(p)).map(y => `<option value="${y}">${y}년</option>`).join('')}</select></label>
+            <label><span>보장 기간${typeof Life !== 'undefined' && Life.maxYears(p) != null && Life.maxYears(p) <= 3 ? ` <small>입대 기한까지 최대 ${Math.max(1, Life.maxYears(p))}년</small>` : ''}</span><select name="years">${[1, 2, 3].filter(y => y === 1 || typeof Life === 'undefined' || Life.maxYears(p) == null || y <= Life.maxYears(p)).map(y => `<option value="${y}">${y}년</option>`).join('')}</select></label>
             <label><span>+1년 연장 옵션</span><select name="option"><option value="">없음</option><option value="player">+1년 · 선수가 결정</option><option value="team">+1년 · 구단이 결정</option></select></label>
             <div class="ng-term"><span>계약 형태</span><b></b></div>
             <label><span>계약금 (억 원)</span><input name="signing" type="number" step="0.1" min="0" value="0"></label>
