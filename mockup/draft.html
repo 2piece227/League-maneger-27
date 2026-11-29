@@ -53,8 +53,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .slot .pos { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: .05em; }
 .slot .pos img { width: 14px; height: 14px; filter: invert(1); opacity: .7; }
 .slot .ch { font-family: var(--ui); font-size: 22px; font-weight: 700; line-height: 1.05; }
-.slot .pl { font-size: 12px; color: var(--muted); }
-.slot .pl b { color: var(--text); }
+.slot .pl { font-size: 13px; font-weight: 700; color: var(--text); letter-spacing: .02em; }
 .slot.empty .ch { color: #4d5a78; font-size: 16px; }
 .slot.now { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(200, 162, 74, .4), 0 0 26px rgba(200, 162, 74, .18) inset; }
 .slot.now .ch { color: var(--gold-2); }
@@ -247,7 +246,7 @@ document.getElementById('steps').innerHTML = ORD.map((s, i) => `<i class="${i < 
 const slotHtml = (k, i) => { const r = Object.keys(POS)[i], p = PICKS[k][i], now = k === 'R' && i === PICKS.R.length;
   return `<div class="slot ${p ? '' : 'empty'} ${now ? 'now' : ''}">${p ? `<div class="art" style="background-image:url(${SP(p.c)})"></div>` : ''}
     ${p && p.q ? `<span class="q">${p.q}</span>` : ''}${p ? `<span class="m ${p.m >= 18 ? 'sig' : ''}">숙련 ${p.m}</span>` : ''}
-    <div class="info"><span class="pos"><img src="../assets/positions/${POS[r]}.svg">${KO[r]} 자리</span><span class="ch">${p ? p.c : now ? '고르는 중…' : '대기'}</span><span class="pl">${k === 'B' || p ? `<b>${PL[k][i]}</b>` : '?'}</span></div></div>`; };
+    <div class="info"><span class="pl">${PL[k][i]}</span><span class="ch">${p ? p.c : now ? '고르는 중…' : '대기'}</span></div></div>`; };
 ['B', 'R'].forEach(k => { document.getElementById('slot' + k).innerHTML = [0, 1, 2, 3, 4].map(i => slotHtml(k, i)).join(''); });
 // 포지션 탭(거르기)
 let tab = 'ALL', sel = 'Azir';
