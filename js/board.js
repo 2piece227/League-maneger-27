@@ -47,9 +47,7 @@ const Board = {
       if (left <= 60 && left > 0 && !c.renewed && !c.leaving) {
         if (r >= 65 && Engine.once('mgrRenewAsk:' + c.to)) {
           const yrs = r >= 85 ? 3 : 2;
-          Inbox.push({ from: board, subject: `이사회, ${yrs}년 재계약 제안`, priority: 'todo', ctx: { yrs },
-            body: `감독님 계약이 ${Fmt.dayLabel(c.to)}에 끝납니다. 이사회는 지금까지의 성과에 만족하고 있어 ${yrs}년 재계약을 제안합니다.\n\n거절하시면 계약 만료와 함께 다른 팀 제안을 기다리시게 됩니다.`,
-            choices: [{ label: `${yrs}년 재계약에 서명한다`, act: 'mgrRenew', arg: yrs, reply: '재계약에 서명했습니다.' }, { label: '거절하고 다른 팀 제안을 기다린다', act: 'mgrLeave', reply: '재계약을 거절했습니다. 계약이 끝날 때까지는 지금 팀을 맡습니다.' }] });
+          Board.meetRenew(yrs);   // 재계약 회의 (js/boardmeet.js)
         } else if (r >= 45 && r < 65 && Engine.once('mgrRenewWait:' + c.to)) {
           Inbox.push({ from: board, subject: '감독 재계약은 시즌을 보고 결정', body: `감독님 계약이 ${Fmt.dayLabel(c.to)}에 끝납니다. 이사회는 남은 시즌 결과를 보고 재계약 여부를 정하겠습니다.` });
         }
