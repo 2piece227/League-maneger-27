@@ -19,7 +19,7 @@ const NAV_ICON = {
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm10 3l-5-5',
   trophy: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M9 17h6',
   train: 'M6 9v6M18 9v6M3 11v2M21 11v2M6 12h12',
-  club: 'M4 21V8l8-5 8 5v13M9 21v-6h6v6M4 21h16',
+  club: 'M3 21h18M5 21V11M10 21V11M14 21V11M19 21V11M2 11l10-6 10 6z',
   career: 'M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 7h18v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 12h18',
 };
 
@@ -75,7 +75,12 @@ const Nav = {
   },
   icon(k) { return `<svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_ICON[k] || ''}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`; },
 
+  // 메뉴 모양: side(왼쪽 사이드바) | top(위쪽 툴바). 마지막 선택을 기억한다
+  mode() { try { return localStorage.getItem('lm27.navmode') || 'side'; } catch (e) { return 'side'; } },
+  setMode(m) { try { localStorage.setItem('lm27.navmode', m); } catch (e) {} $('#screen-game').classList.toggle('nav-top', m === 'top'); },
   init() {
+    this.setMode(this.mode());
+    $('#nav-mode').onclick = () => { this.setMode(this.mode() === 'top' ? 'side' : 'top'); UI.toast(this.mode() === 'top' ? '위쪽 툴바 메뉴' : '왼쪽 사이드바 메뉴', 1500); };
     this.drawMenu();
     $('#nav-back').onclick = () => Router.back();
     $('#nav-fwd').onclick = () => Router.forward();
@@ -123,6 +128,7 @@ const Nav = {
 
     this.drawMenu(hit);
     const t = Roster.team && Roster.team(), nm = $('#sb-tname'); if (nm) nm.innerHTML = t ? `<b>${UI.esc(t.name)}</b><small>${UI.esc(t.league || '')}</small>` : '';
+    $('#tb-tabs').innerHTML = menu.tabs.filter(x => !x[2] || menu.id + '-' + x[0] === tab.key).map(([id, label]) => `<a href="#${menu.id}-${id}" class="${menu.id + '-' + id === tab.key ? 'on' : ''}">${label}</a>`).join('');
     $('#tb-crumb').innerHTML = `<span>${menu.label}</span><svg viewBox="0 0 10 10"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><b>${tab.label}</b>`;
     this.continueLabel();
     const sub = $('#subtabs');
