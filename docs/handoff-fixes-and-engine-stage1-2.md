@@ -9,7 +9,7 @@
 - 엔진을 고칠 때마다 `tools/validate-engine.md` 표와 비교한다(수십 판, `Sim.audit` 0건).
 - `Live`가 기대하는 상태 필드와 `Season.gameResult(g)` 형식, `App.state.season` / `App.state.plans` 저장 구조는 유지한다(기존 문서 7절).
 - JS·CSS를 고치면 `index.html`의 `?v=`를 바꾼다.
-- 사용자는 아이패드 Safari(가로 약 1000px)로 플레이한다. 스크롤 없이 한 화면.
+- **화면 기준은 데스크톱(PC)이다.** 레이아웃은 PC 화면(1920×1080 · 1440×900)을 기준으로 만들고, 태블릿 · 모바일은 깨지지 않게 최적화만 한다. 무거운 DOM 갱신을 피한다.
 
 ---
 
