@@ -246,15 +246,15 @@ const Neg = {
           <div class="ng-head">${({ renew: '재계약 협상', fa: 'FA 계약 협상', transfer: `바이아웃 영입 · 개인 조건 협상 <small>합의하면 바이아웃 ${Player.money((Transfer.open$(p.id) || {}).fee || 0)} 원 지급</small>` })[mode]} <small>${UI.esc(my.name)}</small></div>
           <div class="ng-log"></div>
           <div class="ng-qs"></div>
-          <form class="ng-form">
-            <label><span>연봉 (억 원)</span><input name="salary" type="number" step="0.1" min="0.1"></label>
+          <form class="ng-form" novalidate>
+            <label><span>연봉 (억 원)</span><input name="salary" type="number" step="any" min="0.1"></label>
             <label><span>보장 기간${typeof Life !== 'undefined' && Life.maxYears(p) != null && Life.maxYears(p) <= 3 ? ` <small>입대 기한까지 최대 ${Math.max(1, Life.maxYears(p))}년</small>` : ''}</span><select name="years">${[1, 2, 3].filter(y => y === 1 || typeof Life === 'undefined' || Life.maxYears(p) == null || y <= Life.maxYears(p)).map(y => `<option value="${y}">${y}년</option>`).join('')}</select></label>
             <label><span>+1년 연장 옵션</span><select name="option"><option value="">없음</option><option value="player">+1년 · 선수가 결정</option><option value="team">+1년 · 구단이 결정</option></select></label>
             <div class="ng-term"><span>계약 형태</span><b></b></div>
-            <label><span>계약금 (억 원)</span><input name="signing" type="number" step="0.1" min="0" value="0"></label>
+            <label><span>계약금 (억 원)</span><input name="signing" type="number" step="any" min="0" value="0"></label>
             <label><span>역할 약속</span><select name="promise">${opts(Contract.PROMISE, 'none')}</select></label>
             <label><span>계약 종류</span><select name="core"><option value="1">핵심 플랜 · 바이아웃 없음</option><option value="0">로테이션 · 바이아웃 조항</option></select></label>
-            <label class="ng-bo"><span>바이아웃 (억 원) <small>낮을수록 선수가 좋아합니다</small></span><input name="buyout" type="number" step="0.5" min="0.5"></label>
+            <label class="ng-bo"><span>바이아웃 (억 원) <small>낮을수록 선수가 좋아합니다</small></span><input name="buyout" type="number" step="any" min="0.5"></label>
             <div class="ng-bonus"><span>성과 보너스</span>${Object.entries(Contract.BONUS).map(([k, l]) => `<label><input type="checkbox" name="bonus" value="${k}"> ${l}</label>`).join('')}</div>
             <div class="ng-act"><button type="button" class="btn-ghost ng-quit">협상 종료</button><button type="submit" class="btn-primary ng-send">제안 보내기</button></div>
           </form>
