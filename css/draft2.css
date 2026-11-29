@@ -400,3 +400,9 @@
 .t4-side h5 { margin: 0 0 6px; font-size: 12px; color: var(--muted); } .t4-side .seg { width: 100%; } .t4-side .seg button { flex: 1; }
 .t4-go { display: flex; gap: 8px; } .t4-go button { flex: 1; }
 .l4-right .lk-skip { margin-top: 0; }
+
+/* 화면이 낮을 때(브라우저 확대 등): 칸이 잘리지 않고 화면 전체가 스크롤된다 */
+.d2 { overflow-y: auto; overflow-x: hidden; grid-template-rows: 64px 70px minmax(520px, 1fr); }
+.d3 { grid-template-rows: 64px minmax(500px, 1fr) 60px; }
+.l4 { grid-template-rows: 64px minmax(500px, 1fr); }
+@media (max-height: 820px) { .d2:not(.d3):not(.l4) { grid-template-rows: 56px 58px minmax(480px, 1fr); } }
