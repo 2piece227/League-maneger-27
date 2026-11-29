@@ -183,6 +183,7 @@ const Season = {
     const fixed = l.filter(m => !m.open || m.seeds);
     if (fixed.length ? !fixed.every(m => m.dead || this.rec(m)) : !this.sourcesDone(e)) return null;
     let order = fixed.length ? this.standings(fixed, e.league === 'INTL' ? null : e.league) : this.pool(e);
+    { const co = fixed.length && typeof CupDraft !== 'undefined' ? CupDraft.order(e, fixed) : null; if (co) order = co; }   // LCK컵 그룹 대항전 (js/cupdraft.js)
     if (Wd.seedFrom && Clock.today() < e.start) return null;   // 시드는 대회가 시작되는 날의 순위로 (그 전에 고정되지 않게)
     if (Wd.seedFrom) { const src = Schedule.events.find(x => x.base === Wd.seedFrom && x.year === e.year), def = Wd.exclude && this.defender(e, Wd.exclude);
       order = this.standings(Schedule.all.filter(m => src && m.event === src.id && m.t.slice(0, 10) < e.start), e.league).filter(t => t !== def).slice(0, Wd.n); }

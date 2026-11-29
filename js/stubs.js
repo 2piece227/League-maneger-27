@@ -115,6 +115,7 @@ const Game = {
   start(manager, team) {
     const fresh = { settings: App.state.settings, manager, leagueId: App.state.leagueId || team.league, teamId: team.id };
     fresh.seed = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
+    fresh.cupV2 = true;   // LCK컵 새 그룹 드래프트 · 그룹 대항전 (js/cupdraft.js). 예전 세이브는 예전 방식
     if (App.careerActive) return SaveSystem.restart({ state: fresh });
     App.state = fresh;
     App.careerActive = true;

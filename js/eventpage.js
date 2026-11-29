@@ -28,7 +28,9 @@ const EventPage = {
   tname(id, cls = '') { const t = this.T(id); return t ? `<span class="fx-team ${cls}">${G.team(t, 'xs')}<b>${UI.esc(t.short)}</b></span>` : `<span class="fx-team tbd ${cls}"><i class="fx-tbd">?</i><b>미정</b></span>`; },
   // 지난 우승팀: 이 커리어에서 같은 대회의 이전 해 우승
   past(e) { return Object.entries(App.state.champs || {}).filter(([id]) => id !== e.id && (Schedule.byEvent[id] || {}).base === e.base).map(([id, tid]) => [Schedule.byEvent[id].year, tid]).sort((a, b) => b[0] - a[0]); },
-  cupGroups(e) { if (e.base !== 'lck-cup' || typeof CupDraft === 'undefined') return null; try { const d = CupDraft.get(e.year); return d && d.A && d.B ? { '바론 그룹': d.A, '장로 그룹': d.B } : null; } catch (x) { return null; } },
+  cupGroups(e) { if (e.base !== 'lck-cup' || typeof CupDraft === 'undefined') return null; try { const d = CupDraft.get(e.year); if (!d || !d.A || !d.B) return null; if (!CupDraft.v2()) return { '바론 그룹': d.A, '장로 그룹': d.B };
+    const ms = Schedule.all.filter(m => m.event === e.id && !m.open), B = CupDraft.battle(e.year, ms), tag = g => ms.some(m => Season.rec(m)) ? ` · 승점 ${B.P[g]}${B.win === g ? ' (승리 그룹)' : ''}` : '';
+    return { ['바론 그룹' + tag('A')]: d.A, ['장로 그룹' + tag('B')]: d.B }; } catch (x) { return null; } },
   champion(e) { return (App.state.champs || {})[e.id] || null; },
   format(e, ms) {
     const tabs = [...new Set(ms.map(m => m.tab))], ko = tabs.filter(t => this.knock(e, t)), grp = tabs.filter(t => !this.knock(e, t)), bo = [...new Set(ms.map(m => m.bo))].sort();

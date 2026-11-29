@@ -691,3 +691,21 @@ button.nw-card { width: 100%; text-align: left; font: inherit; cursor: pointer; 
 .co-team { margin-bottom: 10px; }
 .co-team .co-row { grid-template-columns: 70px 1fr 44px 90px; font-size: 12px; }
 .pp-col .co-row { grid-template-columns: 64px 1fr auto; font-size: 12px; }
+
+/* LCK컵 그룹 드래프트 (js/cupdraft.js) */
+.cd-board { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.cd-group.turn { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(200, 162, 74, .35), 0 0 24px rgba(200, 162, 74, .12); }
+.cd-pw { color: var(--muted); font-size: 12px; } .cd-pw b { color: var(--gold-2); font-size: 15px; margin-left: 4px; }
+.cd-slot { display: flex; align-items: center; gap: 10px; padding: 9px 6px; border-top: 1px solid var(--line); min-height: 46px; }
+.cd-slot b { font-size: 14.5px; } .cd-slot small { margin-left: auto; color: var(--muted); font-size: 12px; }
+.cd-slot.me { background: rgba(200, 162, 74, .1); } .cd-slot.empty i { color: var(--muted); font-style: normal; font-size: 13px; }
+.cd-n { width: 38px; flex: none; color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .03em; }
+.cd-mine { margin-top: 8px; text-align: right; color: var(--gold-2); font-size: 12px; font-weight: 700; }
+.cd-left { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.cd-card { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); }
+.cd-card > :first-child { grid-row: 1 / 3; } .cd-card small { grid-column: 2; color: var(--muted); font-size: 12px; } .cd-card small em { color: #f08a8a; font-style: normal; }
+.cd-card .btn-primary { grid-row: 1 / 3; grid-column: 3; pointer-events: none; }
+.cd-card:not(.off):hover { border-color: var(--gold); cursor: pointer; } .cd-card.off { opacity: .75; cursor: default; }
+.cd-call { color: var(--gold-2); font-size: 15px; }
+.cd-log { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-size: 13.5px; } .cd-log small { color: var(--muted); margin-left: 6px; }
+@media (max-width: 900px) { .cd-board { grid-template-columns: 1fr; } }

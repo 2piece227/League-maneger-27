@@ -103,8 +103,8 @@ const Nav = {
     const lock = typeof MatchLock !== 'undefined' && MatchLock.on();
     document.querySelectorAll('.btn-continue').forEach(b => { b.classList.toggle('locked', lock); b.disabled = lock; });
     if (lock) { document.querySelectorAll('.btn-continue').forEach(b => { b.classList.remove('match'); b.firstChild.textContent = '경기 중 '; }); return; }
-    const day = typeof Season !== 'undefined' && App.state.teamId && Season.today(), scr = !day && typeof Scrim !== 'undefined' && App.state.teamId && Scrim.today();
-    document.querySelectorAll('.btn-continue').forEach(b => { b.classList.toggle('match', !!(day || scr)); b.firstChild.textContent = day ? '경기로 ' : scr ? '스크림으로 ' : '계속 '; });
+    const cd = typeof CupDraft !== 'undefined' && CupDraft.todayLive(), day = !cd && typeof Season !== 'undefined' && App.state.teamId && Season.today(), scr = !cd && !day && typeof Scrim !== 'undefined' && App.state.teamId && Scrim.today();
+    document.querySelectorAll('.btn-continue').forEach(b => { b.classList.toggle('match', !!(cd || day || scr)); b.firstChild.textContent = cd ? '드래프트로 ' : day ? '경기로 ' : scr ? '스크림으로 ' : '계속 '; });
   },
   render(route) {
     if (!App.current || App.current.id !== 'screen-game') return;

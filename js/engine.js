@@ -109,6 +109,8 @@ const Engine = {
       Router.go('portal-messages');
       return;
     }
+    // LCK컵 그룹 드래프트 날: 날짜를 넘기지 않고 드래프트 화면으로
+    if (typeof CupDraft !== 'undefined' && CupDraft.todayLive()) { Router.go('match-cupdraft'); return; }
     // 경기날: 계속을 누르면 날짜를 넘기지 않고 경기(밴픽) 화면으로 간다
     if (Season.today()) { Draft.matchDay(); return; }
     if (Scrim.today()) { Scrim.go(); return; }
@@ -136,6 +138,7 @@ const Engine = {
     await Portal.setTeam(Roster.team());
     Nav.render(Router.current());
     // 경기날·스크림 날에는 멈추기만 한다. 경기 준비를 마치고 [경기로]를 누르면 시작 (그때부터 경기가 끝날 때까지 잠김)
+    if (typeof CupDraft !== 'undefined' && CupDraft.todayLive()) { UI.toast('오늘은 LCK컵 그룹 드래프트 날입니다', 3500); Router.go('match-cupdraft'); return; }
     if (Season.today()) { UI.toast(`${reason || '오늘은 경기날입니다'} · 준비가 끝나면 [경기로]를 누르세요`, 4000); return; }
     if (Scrim.today()) { UI.toast('오늘은 스크림 날입니다 · 준비가 끝나면 [스크림으로]를 누르세요', 4000); return; }
     UI.toast(reason || (this.stopReq ? '진행을 멈췄습니다' : `${days}일이 지났습니다`));
