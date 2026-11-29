@@ -661,7 +661,7 @@ const Sim2 = {
         const cost = tf * pick.length * (eta > 35 ? 1.6 : 1) * (1 - this.A(pick[0] || {}, 'mapAwareness') * .15);
         if (pick.length && (pw >= .45 || base) && (val * 1.6 >= cost || base)) {   /* 본진은 무조건 */
           pick.forEach(q => { used.add(q); s.asg[q.p.id] = { lane, kind: 'def', until: g.t + 15 }; q.goal = this.defSpot(g, q, lane); q.hold = null; });
-          if (!prev[pick[0].p.id] && g.t - (s.defSay || -99) > 180 && g.r() < .5) { s.defSay = g.t; const n = pick[0].name; S.say(g, 'cast', g.r() < .5 ? `${S.josa(n, '이', '가')} ${S.laneKo(lane)} 포탑을 막으러 가는 것 같습니다.` : `${g.side[k].t.short}, ${S.laneKo(lane)} 포탑을 그냥 주지 않습니다. ${n} 이동합니다.`); }
+          if (!prev[pick[0].p.id] && g.t - (s.defSay || -99) > 180 && g.t - (g.waveG || -99) > 45 && g.r() < .5) { s.defSay = g.t; g.waveG = g.t; const n = pick[0].name; S.say(g, 'cast', g.r() < .5 ? `${S.josa(n, '이', '가')} ${S.laneKo(lane)} 포탑을 막으러 가는 것 같습니다.` : `${g.side[k].t.short}, ${S.laneKo(lane)} 포탑을 그냥 주지 않습니다. ${n} 이동합니다.`); }
           continue;
         }
         // 막을 수 없으면 반대편에서 이득 (교환): 스플릿 하나가 빠진 만큼 나머지가 숫자에서 앞설 때
@@ -724,7 +724,7 @@ const Sim2 = {
         if (enemies.length && this.pWin(g, pick, enemies, j.inner ? .4 : 0) < (j.inner ? .3 : .45)) continue;
         pick.forEach(q => { used.add(q); s.wasg[q.p.id] = { lane: j.lane, kind: 'wave', until: g.t + 12 }; q.goal = this.waveSpot(g, q, j.w, j.lane); q.hold = null; q.gl = null; });
         s.waveN = (s.waveN || 0) + 1;
-        if (j.must && !prev[pick[0].p.id] && g.t - (s.waveSay || -99) > 150 && g.r() < .35) { s.waveSay = g.t; S.say(g, 'cast', `${S.josa(pick[0].name, '이', '가')} ${S.laneKo(j.lane)} 웨이브를 정리하러 갑니다.`); }
+        if (j.must && !prev[pick[0].p.id] && g.t - (s.waveSay || -99) > 150 && g.t - (g.waveG || -99) > 45 && g.r() < .35) { s.waveSay = g.t; g.waveG = g.t; S.say(g, 'cast', `${S.josa(pick[0].name, '이', '가')} ${S.laneKo(j.lane)} 웨이브를 정리하러 갑니다.`); }
       }
     });
   },
