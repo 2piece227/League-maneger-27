@@ -90,6 +90,9 @@ Engine.on(today => { try { if (App.state.teamId) Away.daily(today); } catch (e) 
   // 스크림: 팀 일정 날은 잡을 수 없다 · 그날 스크림이 있으면 막는다
   const days = Scrim.days.bind(Scrim);
   Scrim.days = oppId => days(oppId).filter(d => !Away.teamOn(d));
+  // 선수단 일정(스폰서 행사 · 초청전) 날 잡혀 있던 스크림은 취소한다. 예전에는 '오늘 스크림'으로 남아 진행이 막히고 스크림도 못 해 게임이 멈췄다
+  const today0 = Scrim.today.bind(Scrim);
+  Scrim.today = function () { const d = Clock.today(), ev = Away.teamOn(d); if (!ev) return today0(); (App.state.scrims || []).forEach(s => { if (s.on === d && !s.result && s.status === 'accepted') { s.status = 'cancelled'; s.why = ev; } }); return null; };
   const go = Scrim.go.bind(Scrim);
   Scrim.go = function (s) { const ev = Away.teamOn(); if (ev) { UI.toast(`오늘은 선수단 일정(${ev})이 있어 스크림을 할 수 없습니다.`, 3500); return; } return go(s); };
   // 훈련: 팀 일정 날은 훈련 없음, 휴가 · 일정 중인 선수는 훈련 효과를 받지 않는다
