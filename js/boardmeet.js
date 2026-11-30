@@ -172,7 +172,7 @@ const BoardMeet = {
             <div class="bm-card"><h4>${D.kind === 'renew' ? '재계약 조건' : '계약 조건'}</h4>${terms}</div>
             ${D.kind === 'first' && !D.done ? `<div class="bm-card bm-split"><h4>예산 조율 <small>연봉 ↔ 영입</small></h4>
               <div class="bm-sv"><div><small>선수 연봉 예산</small><b class="bm-w">연 ${this.money(wageV)}</b></div><div><small>영입 예산</small><b class="bm-t">${this.money(trV)}</b></div></div>
-              <input type="range" class="bm-slide" min="${this.range(t)[0]}" max="${this.range(t)[1]}" step="1" value="${sh}">
+              <input type="range" class="bm-slide" min="${-this.range(t)[1]}" max="${-this.range(t)[0]}" step="1" value="${-sh}">
               <div class="bm-sl"><span>← 연봉에 더</span><span>영입에 더 →</span></div>
               <p>영입 예산을 연봉으로 돌리면 선수단 연봉 한도가 늘고, 반대로 하면 바이아웃·이적에 쓸 돈이 늘어납니다. 서명 전까지 바꿀 수 있습니다.</p></div>` : ''}
             <div class="bm-card"><h4>참고</h4>
@@ -183,7 +183,7 @@ const BoardMeet = {
       </div>`;
     el.querySelectorAll('.bm-opt').forEach(b => b.onclick = () => this.pick(+b.dataset.i));
     const sl = el.querySelector('.bm-slide');
-    if (sl) { sl.oninput = () => { d.shift = +sl.value; const v = this.shift(t); el.querySelector('.bm-w').textContent = `연 ${this.money(lim + v)}`; el.querySelector('.bm-t').textContent = this.money(d.transfer - v); }; sl.onchange = () => this.paint(); }
+    if (sl) { sl.oninput = () => { d.shift = -sl.value;   /* 막대 오른쪽(+)이 '영입에 더' — 내부 shift는 + 가 연봉 쪽이라 부호를 뒤집는다 */ const v = this.shift(t); el.querySelector('.bm-w').textContent = `연 ${this.money(lim + v)}`; el.querySelector('.bm-t').textContent = this.money(d.transfer - v); }; sl.onchange = () => this.paint(); }
     const s = el.querySelector('.bm-sign'); if (s) s.onclick = () => this.sign();
     const lg = el.querySelector('.bm-log'); if (lg) lg.scrollTop = lg.scrollHeight;
   },
