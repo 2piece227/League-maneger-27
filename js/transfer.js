@@ -32,6 +32,7 @@ const Transfer = {
     const hit = Player.find(pid); if (!hit) return;
     const { p, t } = hit, my = Roster.team();
     if (p.free || Player.days(p) < 0) { Neg.open(pid, 'fa'); return; }
+    if (p.role === 'COACH') { const e = Contract.of(p, t).end; UI.toast(`코치는 FA로만 영입할 수 있습니다. ${p.name} 코치는 ${e ? Fmt.dayLabel(e) + ' ' : ''}계약이 끝나면 FA가 됩니다.`, 3500); return; }
     const c = Contract.of(p, t);
     if (!c.buyout) {
       const listed = Player.shortlist().includes(pid);

@@ -30,7 +30,8 @@ const Prospect = {
   // 계약 조회: 보호 대상이면 바이아웃을 보호 금액으로 (핵심 플랜이 아니라 고액 바이아웃)
   const of0 = Contract.of.bind(Contract);
   Contract.of = function (p, t) {
-    const c = of0(p, t); if (Prospect._in || !p || p.free) return c;
+    const c = of0(p, t); if (p && p.role === 'COACH' && !p.free) return { ...c, core: true, buyout: null };   // 0.3.7: 코치는 바이아웃 없음 (FA로만 옮긴다)
+    if (Prospect._in || !p || p.free) return c;
     const T = t || (Player.find(p.id) || {}).t; if (!T || !Prospect.on(p, T)) return c;
     Prospect._in = true; try { return { ...c, core: false, protect: true, buyout: Prospect.fee(p, T, c) }; } finally { Prospect._in = false; }
   };
