@@ -48,7 +48,7 @@ const Talk = {
         ] });
     }
     // 3. 스폰서 촬영 (두 달에 한 번쯤)
-    if (this.r(today + 'spon') < .018 && Engine.once('talk:sponsor:' + today.slice(0, 7))) {
+    if (false && this.r(today + 'spon') < .018 && Engine.once('talk:sponsor:' + today.slice(0, 7))) {   // 실제 스폰서 행사로 바뀜 (js/finance2.js SponEv)
       const pay = Math.round((2 + (t.rep || 2)) * 1e7);
       this.push({ from: { name: '구단 마케팅팀', role: 'board' }, subject: '스폰서 광고 촬영 요청', due: 3, ctx: { ledger: '스폰서 촬영' },
         body: `스폰서가 선수단 광고 촬영을 요청했습니다. 하루 일정이 통째로 빠집니다. 촬영비는 약 ${Player.money(pay / 1e8)} 원입니다.`,

@@ -62,4 +62,47 @@
     pEl.innerHTML = `<small>선수 굿즈 상위</small> ${top.map(([p, v]) => `<b>${UI.esc(p.name)}</b> ${Fin.money(Math.round(v * 10) / 10)}`).join(' · ')}`;
     box.appendChild(pEl);
   };
+
+  // ---------- 스폰서 행사 ----------
+  //   실제 스폰서 이름으로 행사 요청이 온다 (업종별 내용). 전원 참석 · 대표 선수만 · 거절
+  //   행사비는 스폰서 연간 계약액에 비례. 응한 만큼 그 스폰서의 '관계'가 쌓여 재계약 금액에 반영된다 (거절하면 깎인다)
+  const EV = {
+    0: ['브랜드 팬 사인회', '본사 홍보관에서 팬 사인회를 열고 싶어 합니다'], 1: ['새 유니폼 화보 촬영', '다음 시즌 유니폼 화보와 광고 촬영을 요청했습니다'],
+    2: ['신제품 체험 콘텐츠', '신제품을 써 보는 체험 영상 촬영을 요청했습니다'], 3: ['TV 광고 촬영', 'TV · 온라인 광고 촬영을 요청했습니다'],
+    4: ['게이밍 의자 홍보 콘텐츠', '숙소에서 제품을 쓰는 홍보 콘텐츠를 찍고 싶어 합니다'], 5: ['라이브 방송 이벤트', '플랫폼에서 선수단 라이브 방송 이벤트를 열고 싶어 합니다'],
+    x: ['SNS 홍보 콘텐츠', '짧은 SNS 홍보 콘텐츠 촬영을 요청했습니다'],
+  };
+  const SponEv = {
+    mood() { return (Fin.st().sponMood ||= {}); },
+    daily(today) {
+      const t = Roster.team(); if (!t || App.state.unemployed || (typeof MatchLock !== 'undefined' && MatchLock.on())) return;
+      const off = Market.stove(today), r = Fin.r('sev', today);
+      if (r > (off ? .045 : .022) || !Engine.once('sponEv:' + today.slice(0, 7) + (r < .011 ? 'b' : ''))) return;
+      const L = Fin.ensure(t).map((d, i) => d && d.name ? [d, i] : null).filter(Boolean); if (!L.length) return;
+      const [d, i] = L[Math.floor(Fin.r('sevp', today) * L.length)], [name, what] = EV[i] || EV.x, nm = Fin.label(t, d);
+      const fee = Math.max(.1, Math.round(d.value * (i === 0 ? .1 : .07) * 10) / 10);
+      const star = t.players.filter(p => p.role !== 'COACH' && !p.sub).sort((a, b) => (Fame.icon(b) ? 200 : Fame.player(b)) - (Fame.icon(a) ? 200 : Fame.player(a)))[0];
+      Inbox.push({ from: { name: `${nm} 마케팅팀`, role: 'board' }, subject: `${nm} — ${name} 요청`, priority: 'todo', ctx: { slot: i, ledger: `${nm} ${name}`, pid: star && star.id, on: Store.addDays(today, 4) },
+        body: `${nm}(${Fin.SLOTS[i][0]})이 ${what}. 하루 일정이 빠집니다.\n\n행사비: 전원 참석 ${Fin.money(fee)} · ${star ? `${star.name}만 참석 ${Fin.money(Math.round(fee * .6 * 10) / 10)}` : ''}\n스폰서와의 관계는 다음 재계약 금액에 반영됩니다.`,
+        choices: [
+          { label: '선수단 전원 참석', act: 'sponEv', arg: 'all', fx: { money: Math.round(fee * 1e8), board: 1, fans: 1 }, reply: '행사를 마쳤습니다. 스폰서가 만족했고, 선수들은 조금 지쳤습니다.' },
+          star && { label: `${star.name}만 보낸다`, act: 'sponEv', arg: 'star', fx: { money: Math.round(fee * .6 * 1e8) }, reply: `${star.name}이(가) 대표로 참석했습니다.` },
+          { label: '일정상 거절한다', act: 'sponEv', arg: 'no', fx: { board: -1 }, reply: '스폰서가 아쉬워했습니다. 다음 재계약 때 영향이 있을 수 있습니다.' },
+        ].filter(Boolean) });
+    },
+  };
+  Engine.ACTS.sponEv = (m, how) => {
+    const M = SponEv.mood(), k = m.ctx.slot, t = Roster.team();
+    M[k] = Math.max(-5, Math.min(5, (M[k] || 0) + ({ all: 1, star: .5, no: -1 })[how]));
+    if (how === 'all') Engine.ACTS.condAll(m, -.4);
+    if (how === 'star' && m.ctx.pid && typeof Cond !== 'undefined') { const S = Cond.st(), p = t.players.find(x => x.id === m.ctx.pid); if (p) S.f[p.id] = Math.max(-Cond.amp(p), (S.f[p.id] || 0) - .6); }
+  };
+  // 재계약 금액: 관계 1당 ±3% (최대 ±15%), 재계약하면 관계는 새로 쌓는다
+  const mk = Fin.mkDeal.bind(Fin);
+  Fin.mkDeal = function (t, i, name, start, perf = 1, salt = '') {
+    if (salt === 'renew' && t.id === App.state.teamId) { const M = SponEv.mood(), v = M[i] || 0; perf *= 1 + Math.max(-.15, Math.min(.15, v * .03)); M[i] = 0; }
+    return mk(t, i, name, start, perf, salt);
+  };
+  Engine.on(today => { try { if (App.state.teamId) SponEv.daily(today); } catch (e) { console.warn('[sponEv]', e); } });
+  window.SponEv = SponEv;
 })();
