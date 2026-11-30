@@ -81,5 +81,19 @@ const Prospect = {
     };
   }
 
+  // 0.3.3~0.3.7 세이브: 1군 주전이 됐다는 이유로 지워진 보호를 되살린다 (그 뒤로 재계약하지 않았으면). '유망주 보호 해제' 메시지로 찾는다 (한 번)
+  const restore = () => {
+    if (App.state.protFix1 || !App.state.teamId || typeof Inbox === 'undefined' || !App.db) return; App.state.protFix1 = true;
+    const t = Roster.team(); if (!t) return; const back = [];
+    Inbox.list().filter(m => / 유망주 보호 해제$/.test(m.subject || '') && /1군 주전이 되어/.test(m.body || '')).forEach(m => {
+      const name = m.subject.replace(/ 유망주 보호 해제$/, ''), p = [...t.players, ...(t.cl || []), ...(t.academy || [])].find(x => x.name === name);
+      if (!p || Prospect.st()[p.id]) return;
+      const c = Contract.st().contracts[p.id]; if (c && c.signed && m.date && c.signed > m.date) return;   // 그 뒤 재계약했으면 그대로
+      Prospect.lock(p); back.push(p.name);
+    });
+    if (back.length) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `유망주 보호 복구 — ${back.join(', ')}`, body: `${back.join(', ')} 선수의 유망주 보호 바이아웃을 되살렸습니다.\n\n보호는 계약 조항이라 1군 주전이 돼도 풀리지 않고, 재계약 · 만료 · 이적 때 끝납니다. 예전 버전에서 잘못 풀렸던 것을 바로잡았습니다.` });
+  };
+  const ap = Squad.apply.bind(Squad);
+  Squad.apply = function (...a) { const r = ap(...a); try { restore(); } catch (e) { console.warn('[protFix]', e); } return r; };
   // (0.3.8) 보호는 계약 조항이라 1군 주전 · 21세가 돼도 풀지 않는다 — 재계약 · 만료 · 이적 때 끝난다
 })();
