@@ -349,7 +349,7 @@ const Neg = {
     Contract.sign(p.id, my.id, { salary: o.salary, end, option: o.option, core: o.core !== false, buyout: o.core === false ? (o.buyout || (o.prot ? Contract.boSuggest(p, my, { salary: o.salary, end }) : null)) : null, promise: o.promise, bonus: o.bonus, signing: o.signing, years: o.years });
     if (mode === 'transfer') { const from = App.db.teams.find(x => x.id === t.id); Inbox.push({ from: { name: `${t.short} 단장`, role: 'board' }, subject: `${t.short}: ${p.name} 바이아웃 수령 확인`, body: `바이아웃 ${Player.money(fee || 0)} 원을 받았습니다. 계약서 조항대로 이적을 허락합니다. ${p.name} 선수의 앞날을 응원합니다.` }); void from; }
     if (p.gen && Squad.gen()[p.id]) { Squad.gen()[p.id].contractEnd = end; Squad.apply(); }   // 아카데미 출신(생성 유스): 계약 만료일은 유스 기록에
-    if (typeof Prospect !== 'undefined' && mode === 'renew') { if (o.prot) { if (!Prospect.st()[p.id] && typeof Rel !== 'undefined') Rel.add(p.id, 3, '유망주 보호 계약'); Prospect.st()[p.id] = true; } else delete Prospect.st()[p.id]; }
+    if (typeof Prospect !== 'undefined' && mode === 'renew') { if (o.prot) { if (!Prospect.st()[p.id] && typeof Rel !== 'undefined') Rel.add(p.id, 3, '유망주 보호 계약'); Prospect.lock(p); } else delete Prospect.st()[p.id]; }
     if (o.signing) World.ledger().push({ date: Clock.today(), label: `${p.name} 계약금`, amount: -Math.round(o.signing * 1e8) });
     if (o.promise === 'starter' || o.promise === 'rotation') (App.state.promises ||= []).push({ pid: p.id, kind: o.promise, date: Clock.today(), due: end, src: 'contract' });
     S.done = true; S.signed = true;
@@ -397,7 +397,7 @@ const Neg = {
           const end = p.gen ? Store.addDays(Clock.today(), 365 * yrs) : Contract.addYears(start, yrs);
           if (p.gen) { Squad.gen()[p.id].contractEnd = end; Squad.apply(); }
           else Contract.sign(p.id, my.id, { salary: sal, end, years: yrs, option: null, bonus: [], core, buyout: bo || (prot ? Contract.boSuggest(p, my, { salary: sal, end }) : null) });
-          if (typeof Prospect !== 'undefined' && t.id === my.id) { if (prot) { if (!Prospect.st()[p.id] && typeof Rel !== 'undefined') Rel.add(p.id, 3, '유망주 보호 계약'); Prospect.st()[p.id] = true; } else delete Prospect.st()[p.id]; }
+          if (typeof Prospect !== 'undefined' && t.id === my.id) { if (prot) { if (!Prospect.st()[p.id] && typeof Rel !== 'undefined') Rel.add(p.id, 3, '유망주 보호 계약'); Prospect.lock(p); } else delete Prospect.st()[p.id]; }
           Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} ${mode === 'renew' ? '재계약' : '계약'} 완료`, body: `${Sim.josa(p.name, '과', '와')} 연봉 ${Player.money(sal)} 원, ${yrs}년 계약을 맺었습니다.${p.gen ? '' : ' 오피셜은 내일 발표됩니다.'}` });
           if (!p.gen) Market.post(mode === 'renew' ? `[오피셜] ${my.short}, ${Sim.josa(p.name, '과', '와')} 재계약` : `[오피셜] ${p.name}, ${my.short} 입단`, `${Sim.josa(my.name, '이', '가')} ${p.role === 'COACH' ? '코치' : `${Squad.LV[tier] || '1군'} ${G.ROLE_KO[p.role] || ''}`} ${Sim.josa(p.name, '과', '와')} ${yrs}년 계약을 맺었습니다.`, p.id, 1);
           UI.toast('계약을 마쳤습니다'); Router.go(Router.current());

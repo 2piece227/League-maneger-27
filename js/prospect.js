@@ -1,39 +1,51 @@
 // 유망주 보호 바이아웃 ('구단의 미래') (0.3.3)
 //  핵심 유망주에게 붙는 아주 높은 바이아웃: 팔 생각은 없지만, 거액을 내면 데려갈 수는 있다
-//   대상: 만 20세 이하 · 예상 최고 OVR 85 이상 · 아카데미 · 2군(또는 1군 후보). 팀당 최대 2명. 1군 주전이 되거나 21세가 되면 풀린다
+//   대상(계약할 때): 만 20세 이하 · 예상 최고 OVR 85 이상 · 아카데미 · 2군(또는 1군 후보). 팀당 최대 2명
+//   계약 조항이라 계약할 때 정해지면 갱신 · 만료 전까지 그대로 (0.3.8: 예전에는 1군 주전이 되거나 21세가 되면 바로 풀렸다 — 베타 제보 '갱신도 안 했는데 계약이 바뀌었다')
 //   금액: 시장 가치 × 4, 최소 5억
-//   다른 팀: 조건에 맞는 상위 2명을 자동으로 보호 (저장하지 않고 그때그때 계산 → 예전 세이브도 그대로 적용)
+//   다른 팀: 조건에 맞는 상위 2명을 자동으로 보호. 한 번 붙으면 그 계약이 끝날 때까지 고정 (금액도)
 //   우리 팀: 2군 · 아카데미 계약서에서 '유망주 보호'를 고른다 (요구 연봉 +10%, 선수는 인정받았다고 기뻐한다)
 //  예전에는 아카데미 영입 제안은 '핵심 유망주라 안 판다'로 무조건 거절하면서, 관심 목록 → 바이아웃으로는 싼 기본 바이아웃에 살 수 있었다 (베타 제보)
 const Prospect = {
   MAX: 2, MUL: 4, MIN: 5, AGE: 20, TOP: 85, RAISE: 1.1,
-  st() { return (App.state.prot ||= {}); },
+  st() { return (App.state.prot ||= {}); },        // 우리 팀: pid → { team, end, fee }
+  ai() { return (App.state.protAI ||= {}); },      // 다른 팀: pid → { team, end, fee }
   top(p) { return Squad.toOvr(p.pa ?? p.ca ?? 0, p.role); },
   elig(p) {
     if (!p || p.role === 'COACH' || p.free || (p.age || 99) > this.AGE) return false;
     if ((p.level || 'first') === 'first' && !p.sub) return false;
     return this.top(p) >= this.TOP;
   },
-  // 다른 팀: 조건에 맞는 상위 2명 (하루 캐시)
+  // 그 계약에 붙은 보호인가: 같은 팀 · 같은 계약(만료일)일 때만. 재계약 · 이적 · 만료면 끝
+  rec(p, t) { const r = (t.id === App.state.teamId ? this.st() : this.ai())[p.id]; if (!r || r === true) return r === true ? { legacy: true } : null; return r.team === t.id && r.end === (this._of0(p, t).end || null) ? r : null; },
+  // 다른 팀: 이미 붙은 보호는 그대로, 2명이 안 되면 지금 조건에 맞는 선수를 새로 보호 (하루 한 번)
   aiSet(t) {
     const d = Clock.today(), C = (this._c ||= {}); if (C[t.id] && C[t.id].d === d) return C[t.id].s;
-    const s = new Set([...t.players, ...(t.cl || []), ...(t.academy || [])].filter(p => this.elig(p)).sort((a, b) => this.top(b) - this.top(a)).slice(0, this.MAX).map(p => p.id));
+    const all = [...t.players, ...(t.cl || []), ...(t.academy || [])], A = this.ai();
+    const kept = all.filter(p => this.rec(p, t)), s = new Set(kept.map(p => p.id));
+    all.filter(p => !s.has(p.id) && this.elig(p)).sort((a, b) => this.top(b) - this.top(a)).slice(0, Math.max(0, this.MAX - s.size)).forEach(p => {
+      const c = this._of0(p, t); this._in = true; try { A[p.id] = { team: t.id, end: c.end || null, fee: this.fee(p, t, c) }; } finally { this._in = false; } s.add(p.id);
+    });
     C[t.id] = { d, s }; return s;
   },
-  on(p, t) { if (!p || !t || !t.players) return false; return t.id === App.state.teamId ? !!this.st()[p.id] && this.elig(p) : this.aiSet(t).has(p.id); },
-  mine() { return Object.keys(this.st()).filter(pid => { const h = Player.find(pid); return h && h.t.id === App.state.teamId && this.elig(h.p); }); },
+  on(p, t) { if (!p || !t || !t.players) return false; return t.id === App.state.teamId ? !!this.rec(p, t) : this.aiSet(t).has(p.id); },
+  mine() { const t = Roster.team(); return t ? Object.keys(this.st()).filter(pid => { const h = Player.find(pid); return h && h.t.id === t.id && this.rec(h.p, t); }) : []; },
   can(p) { return this.elig(p) && (this.st()[p.id] || this.mine().length < this.MAX); },
+  // 계약할 때 보호를 건다 (금액 고정)
+  lock(p) { const t = Roster.team(), c = this._of0(p, t); this._in = true; try { this.st()[p.id] = { team: t.id, end: c.end || null, fee: this.fee(p, t, c) }; } finally { this._in = false; } },
   fee(p, t, c) { let v = 1; try { v = Contract.value(p, t, c) || 1; } catch (e) { /* 값이 없으면 최소 금액 */ } return Contract.r1(Math.max(this.MIN, v * this.MUL)); },
 };
 
 (() => {
   // 계약 조회: 보호 대상이면 바이아웃을 보호 금액으로 (핵심 플랜이 아니라 고액 바이아웃)
-  const of0 = Contract.of.bind(Contract);
+  const of0 = Contract.of.bind(Contract); Prospect._of0 = of0;
   Contract.of = function (p, t) {
     const c = of0(p, t); if (p && p.role === 'COACH' && !p.free) return { ...c, core: true, buyout: null };   // 0.3.7: 코치는 바이아웃 없음 (FA로만 옮긴다)
     if (Prospect._in || !p || p.free) return c;
     const T = t || (Player.find(p.id) || {}).t; if (!T || !Prospect.on(p, T)) return c;
-    Prospect._in = true; try { return { ...c, core: false, protect: true, buyout: Prospect.fee(p, T, c) }; } finally { Prospect._in = false; }
+    const r = Prospect.rec(p, T) || {};
+    if (r.legacy) { Prospect._in = true; try { Prospect.st()[p.id] = { team: T.id, end: c.end || null, fee: Prospect.fee(p, T, c) }; } finally { Prospect._in = false; } return Contract.of(p, T); }   // 0.3.3~0.3.7 세이브: 지금 계약에 고정
+    return { ...c, core: false, protect: true, buyout: r.fee || Prospect.MIN };
   };
   const ct0 = Contract.clauseText.bind(Contract);
   Contract.clauseText = function (c) { return c && c.protect ? `유망주 보호 · 바이아웃 ${Player.money(c.buyout)}` : ct0(c); };
@@ -69,16 +81,5 @@ const Prospect = {
     };
   }
 
-  // 보호가 풀리면(1군 주전 · 21세) 알린다
-  Engine.on(() => {
-    if (!App.state.teamId) return;
-    for (const pid of Object.keys(Prospect.st())) {
-      const h = Player.find(pid);
-      if (!h || h.t.id !== App.state.teamId) { delete Prospect.st()[pid]; continue; }
-      if (!Prospect.elig(h.p)) {
-        delete Prospect.st()[pid];
-        Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${h.p.name} 유망주 보호 해제`, body: `${Sim.josa(h.p.name, '이', '가')} ${(h.p.age || 0) > Prospect.AGE ? '만 21세가 되어' : '1군 주전이 되어'} 유망주 보호 바이아웃이 풀렸습니다. 다음 재계약 때 핵심 플랜이나 로테이션 계약으로 정해 주세요.` });
-      }
-    }
-  });
+  // (0.3.8) 보호는 계약 조항이라 1군 주전 · 21세가 돼도 풀지 않는다 — 재계약 · 만료 · 이적 때 끝난다
 })();

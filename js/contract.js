@@ -69,7 +69,11 @@ const Contract = {
     if (!t) { const hit = Player.find(p.id); t = hit ? hit.t : { league: 'LCK' }; }
     const c = this.st().contracts[p.id];
     if (p.free) return { salary: 0, end: null, option: null, bonus: [] };
-    const o = c ? { ...this.base(p, t), ...c } : this.base(p, t);
+    // 계약서가 없는 기본 계약(게임 시작 때부터 있던 계약): 연봉 · 옵션도 그 팀에서 처음 볼 때 고정한다.
+    //   예전에는 매번 능력치 · 1군/2군으로 다시 계산해, 1군 주전으로 한 번 뛰게 하면 갱신도 안 했는데 계약이 바뀌었다 (베타 제보)
+    let o;
+    if (c) o = { ...this.base(p, t), ...c };
+    else { const F = (this.st().b0 ||= {}); let f = F[p.id]; if (!f || f.team !== t.id || !t.id) { const b = this.base(p, t); f = { team: t.id, salary: b.salary, option: b.option }; if (t.id) F[p.id] = f; } o = { ...this.base(p, t), salary: f.salary, option: f.option }; }
     // 계약 종류 · 바이아웃: 계약서에 적힌 대로. 예전 계약(종류가 없는 것)은 그 팀에서 처음 볼 때 한 번 정해 두고 갱신 전까지 그대로 쓴다
     if (o.core === undefined) {
       if (c && c.buyout) { o.core = false; }
