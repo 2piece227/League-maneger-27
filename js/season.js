@@ -73,7 +73,8 @@ const Season = {
   fakeMvp(res) {
     const wk = res.side === 'B' ? res.stats.slice(0, 5) : res.stats.slice(5);
     const tot = wk.reduce((s, x) => s + (x[7] || 0), 0) || 1;
-    return wk.map(x => [x[0], this.perf(x[2], x[3], x[4], (x[7] || 0) / tot)]).sort((a, b) => b[1] - a[1])[0][0];
+    const tk = Math.max(1, res.kills[res.side] || wk.reduce((s, x) => s + x[2], 0)), role = pid => ((Player.find(pid) || {}).p || {}).role;
+    return wk.map(x => [x[0], role(x[0]) ? this.perfR(role(x[0]), x[2], x[3], x[4], (x[7] || 0) / tot, (x[2] + x[4]) / tk) : this.perf(x[2], x[3], x[4], (x[7] || 0) / tot)]).sort((a, b) => b[1] - a[1])[0][0];
   },
   // 오늘 아직 치르지 않은 우리 경기
   today() { const my = App.state.teamId, d = Clock.today(); return Schedule.matches.find(m => (m.t1 === my || m.t2 === my) && m.t1 && m.t2 && m.t.slice(0, 10) === d && !this.st()[m.id]) || null; },
@@ -109,14 +110,22 @@ const Season = {
   },
   // 경기 평점 (1~10): 정식 엔진 경기는 KDA·승패·POG로, 경량 시뮬은 승패와 약간의 편차로. 선수마다 최근 5경기만 둔다
   // 한 경기 평점. 보통 승리 7점대 · 캐리 8~9 · 패배 4~5 (예전 식은 이긴 팀 대부분이 10점 상한에 걸렸다)
-  rating(k, d, a, won, mvp) { return 5.5 + (won ? .5 : -.4) + this.perf(k, d, a) + (mvp ? .7 : 0); },
+  rating(k, d, a, won, mvp, role, share, kp) { return 5.5 + (won ? .5 : -.4) + (role ? this.perfR(role, k, d, a, share, kp) : this.perf(k, d, a)) + (mvp ? .7 : 0); },
+  // 포지션 기준 활약 (POG · 평점): 포지션 평균(엔진 측정값)과 비교한다. 서폿 · 정글은 어시 · 킬 관여, 원딜 · 미드 · 탑은 킬 · 피해 비중을 더 본다
+  //   예전 식은 포지션 구분 없이 킬 · 딜 위주라 POG가 원딜 33% · 서폿 8%로 쏠렸다 (베타 제보)
+  PB: { TOP: { k: 3, d: 2.6, a: 4.1, sh: .2 }, JGL: { k: 3, d: 4.3, a: 4.9, sh: .17 }, MID: { k: 4.5, d: 3.1, a: 4, sh: .26 }, BOT: { k: 3.6, d: 2.8, a: 4.8, sh: .26 }, SUP: { k: 1.5, d: 2.9, a: 5.9, sh: .11 } },
+  PW: { TOP: { k: .22, a: .1, d: .32, sh: 5, kp: .7 }, JGL: { k: .21, a: .15, d: .26, sh: 3.5, kp: 1.5 }, MID: { k: .21, a: .1, d: .3, sh: 5, kp: .6 }, BOT: { k: .16, a: .07, d: .3, sh: 3.4, kp: .4 }, SUP: { k: .2, a: .16, d: .3, sh: 3, kp: 1.25 } },
+  perfR(role, k, d, a, share, kp) {
+    const B = this.PB[role] || this.PB.MID, W = this.PW[role] || this.PW.MID;
+    return .35 + W.k * (k - B.k) + W.a * (a - B.a) - W.d * (d - B.d) + (share != null ? W.sh * (share - B.sh) : 0) + (kp != null ? W.kp * (kp - .55) : 0);
+  },
   // 한 세트 활약 점수: 평점과 POG가 같은 기준을 쓴다 (예전에는 POG가 킬 위주라 데스가 많은 선수가 평점 1위 선수 대신 POG를 받았다 — 베타 제보). dmgShare: 팀 피해량 중 비율(동점 정리용)
   perf(k, d, a, dmgShare = 0) { return k * .22 + a * .09 - d * .3 + dmgShare * .5; },
   rate(series, m) {
     const R = (App.state.ratings ||= {}), push = (id, v) => { if (!id) return; const l = R[id] ||= []; l.push(Math.round(Math.max(3, Math.min(10, v)) * 10) / 10); if (l.length > 5) l.shift(); };
     series.games.forEach((x, gi) => {
       const res = x.result; if (!res) return;
-      if (res.stats && res.stats.length) res.stats.forEach(([pid, , k, d, a]) => { const t = Player.find(pid), won = t && t.t.id === res.win; push(pid, Season.rating(k, d, a, won, res.mvp === pid)); });
+      if (res.stats && res.stats.length) { const tk = { B: 0, R: 0 }, td = { B: 0, R: 0 }; res.stats.forEach((x, i) => { const k0 = i < 5 ? 'B' : 'R'; tk[k0] += x[2]; td[k0] += x[7] || 0; }); res.stats.forEach(([pid, , k, d, a, , , dm], i) => { const t = Player.find(pid), won = t && t.t.id === res.win, sd = i < 5 ? 'B' : 'R'; push(pid, Season.rating(k, d, a, won, res.mvp === pid, t && t.p.role, (dm || 0) / Math.max(1, td[sd]), (k + a) / Math.max(1, tk[sd]))); }); }
       else [m.t1, m.t2].forEach(tid => { const t = Schedule.team(tid); if (!t) return; Draft.lineup(t).forEach((p, i) => { if (p) push(p.id, 6.3 + (tid === res.win ? .6 : -.5) + (G.rand(p.id + m.id + gi, 'rt') - .5) * 2 + (res.mvp === p.id ? .9 : 0)); }); });
     });
   },

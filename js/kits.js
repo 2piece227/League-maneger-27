@@ -107,7 +107,7 @@ const Kits = {
     const myT = Sim.structOf(g, p.side, lane), behind = ew && D(ew.p, myT.pos) < 12;
     const ctxs = [];
     if (behind) ctxs.push('farm');
-    if (foe && p.hp > .45 && g.r() < (this.custom(p.c) ? .3 : .15)) ctxs.push('poke');   // 자동 키트는 견제를 덜 (170명 모두가 견제하면 라인 킬이 너무 늘었다)
+    if (foe && p.hp > .45 && g.r() < .15) ctxs.push('poke');   // 직접 설계한 키트도 같은 비율 (예전 30% — 럼블 15분 전 솔킬이 탑 평균의 6배였다)   // 자동 키트는 견제를 덜 (170명 모두가 견제하면 라인 킬이 너무 늘었다)
     if (ew && ew.n > 1.2) ctxs.push('clear');
     if (p.c === 'Rumble' && k.heat < 50 && (foe || ew) && g.r() < .5) ctxs.push('heat');   // 위험 상태 유지 (넘치지는 않게)
     for (const ctx of ctxs) {
@@ -190,11 +190,11 @@ const Kits = {
     let miss = [];
     if (hit.length && shape !== 'target' && shape !== 'self') { const dg = Skills.dodge(g, p, fxD, hit); hit = dg.hit; miss = dg.miss; }
     // ----- 챔피언별 효과 -----
-    const mul = this.hot(p) && key !== 'R' ? 1.3 : 1;                     // 럼블 위험 상태: 스킬 강화 (실제 50%, 다른 챔피언과 맞춰 30%)
+    const mul = this.hot(p) && key !== 'R' ? 1.2 : 1;                     // 럼블 위험 상태: 스킬 강화 (실제 50%, 다른 챔피언과 맞춰 30%)
     if (p.c === 'Rumble') {
-      if (key !== 'R') { k.heat = Math.min(100, k.heat + 20); if (k.heat >= 100 && !k.over) { k.over = g.t + 2; p.km = { v: 1.35, until: g.t + 2 }; this.say(g, p, Sim.lt(g, 'heat', { p: p.name })); } }
+      if (key !== 'R') { k.heat = Math.min(100, k.heat + 20); if (k.heat >= 100 && !k.over) { k.over = g.t + 2; p.km = { v: 1.15, until: g.t + 2 }; this.say(g, p, Sim.lt(g, 'heat', { p: p.name })); } }
       if (this.hot(p) && s.colHot) col = s.colHot;
-      if (key === 'E') hit.forEach(v => { const twice = (v.slow || 0) > g.t; v.slow = g.t + 2; v.vuln = { v: 1 + .06 * (twice ? 2 : 1) * mul, until: g.t + 3 }; }), cc = 'slow';
+      if (key === 'E') hit.forEach(v => { const twice = (v.slow || 0) > g.t; v.slow = g.t + 2; v.vuln = { v: 1 + .04 * (twice ? 2 : 1) * mul, until: g.t + 2 }; }), cc = 'slow';
       if (key === 'W') { p.dash = g.t + 1; }
       if (key === 'R') {
         // 이지선다: 불길을 피해 진형이 무너지거나(물러남), 맞으면서 싸운다(큰 피해). 숙련도가 높을수록 잘 깐다
