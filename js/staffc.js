@@ -14,10 +14,16 @@ const StaffC = {
   NICK: ['Ares', 'Bean', 'Cain', 'Daeny', 'Edge', 'Flame', 'Ghost', 'Hope', 'Ian', 'Joker', 'Kane', 'Lilac', 'Moon', 'Nova', 'Orca', 'Pilot', 'Quill', 'Rookie', 'Sage', 'Tiger', 'Umbra', 'Vex', 'Wolf', 'Xeno', 'Yeti', 'Zest', 'Blank', 'Crow', 'Dove', 'Ember', 'Frost', 'Glow', 'Haze', 'Iris', 'Jade', 'Kite', 'Lumen', 'Mist', 'Nimbus', 'Onyx'],
   apply() {
     const s = this.st();
+    // 처음 한 번: FA 코치 8명 (2군 코치 출신 · 은퇴 선수 출신 — 스토브리그에 데려올 수 있게)
+    if (!s.seeded && App.state && App.state.teamId && typeof Clock !== 'undefined') {
+      s.seeded = 1; const F = ['draft', 'tactic', 'develop', 'manage'];
+      for (let i = 0; i < 8; i++) { const c = this.gen(F[i % 4], 8 + (i % 4) * 1.6 + (i >= 4 ? 1.5 : 0), 'seed' + (App.state.seed || '') + i); s.stats[c.id] = c.stats; const { stats, ...o } = c; s.pool.push(o); }
+    }
     App.db.teams.forEach(t => {
       const rem = s.rem[t.id] || {}; t.staff = (t.staff || []).filter(x => !rem[x.id]);
       (s.add[t.id] || []).forEach(o => { if (!t.staff.some(x => x.id === o.id)) t.staff.push({ ...o, team: t.id }); });
     });
+    if (App.db.free && s.rem.free) App.db.free.players = App.db.free.players.filter(x => !s.rem.free[x.id]);   // FA 목록에서 데려간 코치
     Object.entries(s.stats).forEach(([id, v]) => { Coach.data[id] = v; });
     Coach._c = {};
   },
@@ -163,3 +169,55 @@ Engine.ACTS.sxPoach = (m, how) => {
     const b = document.createElement('button'); b.className = 'btn-ghost'; b.textContent = '해임'; b.onclick = () => StaffC.fire(h.p); foot.insertBefore(b, foot.firstChild);
   };
 })();
+
+// ---------- 코치 검색 (영입 › 선수 찾기 › 코치) ----------
+//   FA 코치(무소속 · 해임 · 은퇴 후 대기)는 바로 계약, 다른 팀 코치는 보상금을 주고 영입 제안 (코치가 거절할 수 있다 — 팀 명성 차이)
+const CoachFind = {
+  filter: 'all', sort: 'sum',
+  list() {
+    const my = App.state.teamId, S = StaffC.st(), out = [];
+    ((App.db.free || {}).players || []).filter(p => p.role === 'COACH').forEach(p => out.push({ c: p, t: null, from: 'free' }));
+    S.pool.filter(p => !out.some(x => x.c.id === p.id)).forEach(p => out.push({ c: p, t: null, from: null }));
+    App.db.teams.filter(t => t.id !== my).forEach(t => (t.staff || []).forEach(p => out.push({ c: p, t, from: t.id })));
+    return out.map(x => { const st = S.stats[x.c.id] || Coach.of(x.c, x.t || Roster.team()); return { ...x, st, sum: StaffC.sum(st), head: x.t && Coach.headOf(x.t) === x.c }; });
+  },
+  render(el) {
+    const L0 = this.list(), my = Roster.team();
+    const L = L0.filter(x => this.filter === 'all' || (this.filter === 'fa' ? !x.t : x.t)).sort((a, b) => this.sort === 'sum' ? b.sum - a.sum : (b.st[this.sort] || 0) - (a.st[this.sort] || 0));
+    const pay = x => x.t ? Contract.of(x.c, x.t).salary : StaffC.salaryFor(x.st, my);
+    el.innerHTML = `<div class="cr-page">
+      ${Career.head('코치 찾기', `FA 코치는 바로 계약하고, 다른 팀 코치는 보상금을 주고 데려옵니다. 우리 코칭스태프 ${(my.staff || []).length}/${StaffC.MAX}명`)}
+      <div class="ch-bar"><div class="seg cf-f">${[['all', `전체 ${L0.length}`], ['fa', `FA ${L0.filter(x => !x.t).length}`], ['team', `다른 팀 ${L0.filter(x => x.t).length}`]].map(([k, l]) => `<button class="${this.filter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
+        <select class="ch-sort cf-s">${[['sum', '능력치 합'], ...Coach.STATS].map(([k, l]) => `<option value="${k}" ${this.sort === k ? 'selected' : ''}>${l} 순</option>`).join('')}</select></div>
+      <div class="card rs-table-wrap" style="padding:0"><table class="rs-table cf-table"><thead><tr><th>코치</th><th>소속</th>${Coach.STATS.map(([, l]) => `<th class="num">${l}</th>`).join('')}<th>특성</th><th class="num">연봉</th><th></th></tr></thead><tbody>
+      ${L.map((x, i) => `<tr><td><div class="pl-cell">${G.face(x.c, 'pl-ph')}<div><b>${UI.esc(x.c.name)}</b><small class="pl-real">${UI.esc(x.c.nativeName || x.c.realName || '')}</small></div></div></td>
+        <td>${x.t ? `<span class="fx-team">${G.team(x.t, 'xs')}<b>${UI.esc(x.t.short)}</b>${x.head ? '<small class="rc-lv">헤드</small>' : ''}</span>` : '<span class="ct-st ok">FA</span>'}</td>
+        ${Coach.STATS.map(([k]) => `<td class="num"><b class="${x.st[k] >= 16 ? 'cf-hi' : ''}">${x.st[k]}</b></td>`).join('')}
+        <td>${(x.st.traits || []).map(k => `<i class="cf-tr" title="${UI.esc((Coach.TRAITS[k] || [])[1] || '')}">${UI.esc((Coach.TRAITS[k] || [k])[0])}</i>`).join('') || '<span class="cr-dim">-</span>'}</td>
+        <td class="num">${Player.money(pay(x))}</td>
+        <td><button class="btn-${x.t ? 'ghost' : 'primary'} btn-sm cf-go" data-i="${L0.indexOf(x)}">${x.t ? '영입 제안' : '계약'}</button></td></tr>`).join('') || '<tr><td colspan="9" class="ms-none" style="text-align:center;padding:30px">해당하는 코치가 없습니다.</td></tr>'}
+      </tbody></table></div></div>`;
+    el.querySelector('.cf-f').onclick = e => { const b = e.target.closest('button'); if (!b) return; this.filter = b.dataset.f; this.render(el); };
+    el.querySelector('.cf-s').onchange = e => { this.sort = e.target.value; this.render(el); };
+    el.querySelectorAll('.cf-go').forEach(b => b.onclick = () => this.offer(L0[+b.dataset.i], el));
+  },
+  offer(x, el) {
+    const my = Roster.team(), S = StaffC.st();
+    if ((my.staff || []).length >= StaffC.MAX) { UI.toast(`코칭스태프는 ${StaffC.MAX}명까지입니다. 먼저 한 명을 내보내세요.`, 3500); return; }
+    if ((S.cool || {})[x.c.id] > Clock.today()) { UI.toast(`${x.c.name} 코치는 최근 제안을 거절했습니다. ${Fmt.dayLabel(S.cool[x.c.id])}부터 다시 제안할 수 있습니다.`, 3500); return; }
+    const ask = Contract.r1((x.t ? Contract.of(x.c, x.t).salary * 1.2 : StaffC.salaryFor(x.st, my))), fee = x.t ? Contract.r1(Math.max(.5, Contract.of(x.c, x.t).salary * 1.5)) : 0;
+    const p = x.t ? Math.max(.1, Math.min(.9, .45 + ((my.rep || 2) - (x.t.rep || 2)) * .15 - (x.head ? .25 : 0))) : 1;
+    UI.modal({ title: `${x.c.name} 코치 ${x.t ? '영입 제안' : '계약'}`, body: `<p>${x.t ? `${UI.esc(x.t.name)} 소속${x.head ? ' 헤드 코치' : ''} · 보상금 <b>${Player.money(fee)} 원</b> · ` : 'FA · '}요구 연봉 <b>${Player.money(ask)} 원</b></p>
+      <label class="rg-row"><span>계약 기간</span><select class="ch-sort cf-yrs"><option value="1">1년</option><option value="2" selected>2년</option><option value="3">3년</option></select></label>
+      ${x.t ? `<p class="cr-dim">코치가 거절할 수도 있습니다 (팀 명성 차이${x.head ? ' · 지금 헤드 코치라 떠나기 어려워합니다' : ''}). 거절하면 30일 동안 다시 제안할 수 없습니다.</p>` : ''}`,
+      actions: [{ label: '취소' }, { label: x.t ? '제안 보내기' : '계약', primary: true, onClick: () => {
+        const y = +(document.querySelector('.cf-yrs') || {}).value || 2;
+        if (x.t && G.rand((App.state.seed || '') + x.c.id + Clock.today(), 'cfo') > p) { (S.cool ||= {})[x.c.id] = Store.addDays(Clock.today(), 30); Inbox.push({ from: { name: x.c.name, role: 'coach' }, subject: `${x.c.name} 코치, 제안을 거절했습니다`, body: `${x.t.short}에서 하던 일을 마무리하고 싶다며 정중히 거절했습니다.` }); UI.toast(`${x.c.name} 코치가 거절했습니다`); this.render(el); return; }
+        if (fee) World.ledger().push({ date: Clock.today(), label: `${x.c.name} 코치 영입 보상금`, amount: -Math.round(fee * 1e8) });
+        S.stats[x.c.id] = x.st; StaffC.move(x.c, x.from, my.id, { salary: ask, end: Contract.addYears(Contract.seasonEnd(my), y), years: y });
+        Market.post(`[오피셜] ${my.short}, ${x.c.name} 코치 영입`, `${Sim.josa(my.name, '이', '가')} ${x.t ? `${x.t.short}의 ` : 'FA '}${Sim.josa(x.c.name, '과', '와')} ${y}년 계약을 맺었습니다.`, null);
+        UI.toast(`${x.c.name} 코치와 계약했습니다`); this.render(el);
+      } }] });
+  },
+};
+Views['recruit-coaches'] = el => CoachFind.render(el);

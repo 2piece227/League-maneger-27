@@ -4,7 +4,7 @@
 const NAV = [
   { id: 'portal', label: '홈', icon: 'home', tabs: [['overview', '대시보드'], ['messages', '메시지'], ['schedule', '일정', 0, [['portal-calendar', '캘린더'], ['portal-fixtures', '경기 일정']]], ['news', '뉴스']] },
   { id: 'roster', label: '선수단', icon: 'squad', tabs: [['squad', '선수단', 0, [['roster-first-team', '1군'], ['roster-challengers', '챌린저스'], ['roster-academy', '아카데미'], ['roster-compare', '선수 비교']]], ['status', '선수 상태', 0, [['roster-condition', '컨디션·폼'], ['roster-relations', '선수 관계']]], ['contracts', '계약'], ['mastery', '챔피언 숙련도']] },
-  { id: 'recruit', label: '영입', icon: 'search', tabs: [['find', '선수 찾기', 0, [['recruit-search', '전체 선수'], ['recruit-fa', 'FA 시장'], ['recruit-youth', '유망주'], ['recruit-teams', '팀별']]], ['shortlist', '관심 목록'], ['offers', '이적 제안', 'hidden']] },
+  { id: 'recruit', label: '영입', icon: 'search', tabs: [['find', '선수 찾기', 0, [['recruit-search', '전체 선수'], ['recruit-fa', 'FA 시장'], ['recruit-youth', '유망주'], ['recruit-teams', '팀별'], ['recruit-coaches', '코치']]], ['shortlist', '관심 목록'], ['offers', '이적 제안', 'hidden']] },
   { id: 'match', label: '경기', icon: 'trophy', tabs: [['comp', '대회', 0, [['match-next', '다음 경기'], ['match-event', '대회'], ['match-standings', '순위표'], ['match-swiss', '스위스 추첨']]], ['records', '기록·통계', 0, [['match-history', '경기 기록'], ['match-results', '대회 결과'], ['match-stats', '선수 통계'], ['match-champ-stats', '챔피언 통계']]], ['meta', '메타'],
     ['draft', '밴픽', 'hidden'], ['live', '경기', 'hidden'], ['opponent', '팀 정보', 'hidden'], ['register', '국제대회 등록', 'hidden'], ['locker', '라커룸', 'hidden'], ['cupdraft', 'LCK컵 그룹', 'hidden']] },
   { id: 'training', label: '훈련', icon: 'train', tabs: [['schedule', '팀 훈련 일정'], ['personal', '개인 훈련', 0, [['training-individual', '개인 훈련'], ['training-soloq', '솔랭 순위']]], ['scrims', '스크림']] },
