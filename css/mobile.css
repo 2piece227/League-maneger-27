@@ -79,3 +79,48 @@
   .bm .bm-side { display: flex; flex-direction: column; flex-wrap: nowrap; } .bm .bm-side > .bm-card { flex: none; width: auto; }
   .bm .bm-room { grid-template-rows: auto auto auto; } .bm .bm-log { min-height: 180px; max-height: 50vh; }
 }
+
+/* ---------- 밴픽 · 전술 · 라커룸: 휴대폰 (0.3.1) ----------
+   예전에는 데스크톱 4열(블루 · 챔피언 · 레드 · 코치)을 그대로 줄여 레드 팀이 화면 밖으로 밀리고 챔피언이 한 줄에 2개만 보였다 */
+@media (max-width: 760px) {
+  .d2, .d2:not(.d3):not(.l4) { display: block; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  .d2-main, .t3-main, .l4-main { min-height: auto; } .d2-main > *, .t3-main > *, .l4-main > * { min-height: auto; }
+  .d3:not(.l4) { grid-template-rows: auto auto auto; } .l4 { grid-template-rows: auto auto; }
+  .d2-top { padding: 6px 44px 6px 8px; min-height: 56px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .d2-tm { gap: 4px; } .d2-tm b, .d2-tm small { display: none; } .d2-tm .team-logo img, .d2-tm .team-badge { width: 28px; height: 28px; }
+  .d2-sc { font-size: 20px; margin: 0 2px; }
+  .d2-mid { padding: 0 4px; min-width: 0; } .d2-ev { font-size: 10.5px; }
+  .d2-ph { font-size: 13px; gap: 6px; flex-wrap: wrap; } .d2-ph b { font-size: 11.5px; padding: 0 6px; }
+  .d2 .dr-timer { font-size: 18px; min-width: 26px; }
+  .d2-steps i { width: 7px; } .d2-exit { right: 6px; width: 28px; height: 28px; }
+  .d2-bans { padding: 6px 8px; gap: 4px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .d2-bside { gap: 3px; } .d2-ban { width: 26px; height: 26px; border-radius: 5px; } .d2-ban.gap { margin-right: 4px; } .d2-bside.r .d2-ban.gap { margin-left: 4px; }
+  .d2-lock { padding: 0 4px; font-size: 10px; } .d2-lock b { font-size: 13px; }
+  /* 본문: 블루 | 레드를 위에 나란히, 챔피언 목록 · 코치 노트는 아래 전체 폭 */
+  .d2-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: auto; }
+  .d2-team { padding: 8px; gap: 5px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .d2-team.b { grid-column: 1; grid-row: 1; border-right: 1px solid var(--line); } .d2-team.r { grid-column: 2; grid-row: 1; }
+  .d2-team h4 { font-size: 12px; }
+  .d2-slot { flex: none; min-height: 44px; max-height: 48px; height: 46px; } .d2-in { padding: 4px 8px; } .d2-pl { font-size: 11.5px; } .d2-ch { font-size: 13.5px; } .d2-slot.empty .d2-ch { font-size: 11.5px; }
+  .d2-m { top: 3px; right: 5px; font-size: 9.5px; padding: 0 5px; }
+  .d2-pool { grid-column: 1 / -1; grid-row: 2; padding: 8px; border-right: 0; min-height: 0 !important; }
+  .d2-tabs button { padding: 4px 9px; font-size: 11.5px; } .d2-q { min-width: 0; padding: 6px 9px; } .d2-sort { padding: 6px 7px; font-size: 12px; }
+  .d2-legend, .d2-hint { display: none; }
+  .d2-grid { flex: none; max-height: 48vh; min-height: 0; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 5px; }
+  .d2-c span { opacity: 1; font-size: 9px; padding-top: 6px; }
+  .d2-card { height: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .d2-card .d2-cart { display: block; min-height: 76px; } .d2-card .d2-cart b { font-size: 17px; } .d2-card .d2-col { display: none; }
+  .d2-go { border-left: 0; padding: 8px; } .d2-go .btn-primary { padding: 11px 8px; }
+  .d2-coach { grid-column: 1 / -1; grid-row: 3; max-height: none; border-top: 1px solid var(--line); }
+  .d2-reveal.two { grid-auto-flow: row; } .d2-reveal.two .d2-rv { width: 86vw; }
+  .d2-done { padding: 0 12px; gap: 12px; overflow-y: auto; } .d2-dn-h b { font-size: 26px; }
+  .d2-dn-row { grid-template-columns: 1fr; gap: 6px; } .d2-dn-tm { flex-direction: row; justify-content: center; } .d2-dn-tm .team-logo img, .d2-dn-tm .team-badge { width: 30px; height: 30px; }
+  .d2-dn-cards { gap: 4px; } .d2-dn-c { height: 90px; min-height: 0; padding: 5px; } .d2-dn-c b { font-size: 12px; } .d2-dn-c span { font-size: 10px; }
+  /* 전술 · 라커룸: 한 열로 */
+  .d3 { grid-template-rows: auto auto auto; } .t3-main { grid-template-columns: minmax(0, 1fr); } .t3-left { border-right: 0; border-bottom: 1px solid var(--line); flex-direction: row; flex-wrap: wrap; } .t3-left h4 { width: 100%; }
+  .t3-pc { flex: 1 1 30%; min-height: 54px; max-height: 70px; padding: 6px 8px; } .t3-pc b { font-size: 14px; }
+  .t3-center { padding: 10px; border-right: 0; } .t3-row2 { grid-template-columns: minmax(0, 1fr); gap: 12px; } .t3-wins { grid-template-columns: minmax(0, 1fr); }
+  .t3-detail .dr-ins { grid-template-columns: minmax(0, 1fr); } .t3-detail .dr-rt-row { grid-template-columns: 1fr !important; }
+  .t3-foot { padding: 8px 10px; padding-right: 10px; flex-wrap: wrap; } .t3-foot .cr-dim { width: 100%; }
+  .l4 { overflow-y: auto; grid-template-rows: auto auto; } .l4-main { grid-template-columns: minmax(0, 1fr); } .l4-left { border-right: 0; } .l4-mid { min-height: 420px; }
+}

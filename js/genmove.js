@@ -20,6 +20,13 @@
   };
 
   // 예전 세이브: 바이아웃을 받고도 남아 있던 생성 선수는 사 간 팀으로 보낸다 (한 번)
+  // 예전 세이브: 재계약이 남은 계약 끝에 덧붙어 생긴 지나치게 긴 계약(시즌 끝 + 4년 넘게)을 줄인다 (한 번)
+  const fixLong = () => {
+    if (App.state.ctFix1) return; const t = App.db.teams.find(x => x.id === App.state.teamId); if (!t) return; App.state.ctFix1 = true;
+    const cap = Contract.addYears(Contract.seasonEnd(t), 4), M = Contract.st().contracts || {};
+    Object.values(M).forEach(c => { if (c && c.end && c.end > cap) c.end = cap; });
+    Object.values(gen()).forEach(g => { if (g.contractEnd && g.contractEnd > cap) g.contractEnd = cap; });
+  };
   const fixOld = () => {
     if (App.state.genFix1 || typeof Transfer === 'undefined') return; App.state.genFix1 = true;
     Transfer.bids().filter(b => b.dir === 'out' && b.status === 'done' && gen()[b.pid] && gen()[b.pid].org === my()).forEach(b => { const g = gen()[b.pid]; g.org = b.to; g.pro = 'first'; delete Squad.moves()[b.pid]; });
@@ -28,7 +35,7 @@
   // 명단 다시 짤 때: 다른 팀 소속 생성 선수를 그 팀 1군 · 2군에 넣는다
   const apply0 = Squad.apply.bind(Squad);
   Squad.apply = function () {
-    if (App.db && App.state && App.state.teamId) fixOld();
+    if (App.db && App.state && App.state.teamId) { fixOld(); try { fixLong(); } catch (e) { console.warn('[ctFix]', e); } }
     apply0();
     if (!App.db) return;
     const touched = new Set();

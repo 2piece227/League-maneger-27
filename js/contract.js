@@ -275,7 +275,7 @@ Engine.ACTS.stdRenew = m => {
   const over = Club.wageRoom(t) + cur - o.salary < 0 && o.salary > cur && World.rel().board < 55;
   if (over) { m.choices[0].reply = '이사회가 연봉 예산 초과를 이유로 승인하지 않았습니다. 다른 지출을 줄이거나 직접 협상해 보세요.'; return; }
   if (!Persona.stays(p, t, Contract.of(p, t).end)) { m.choices[0].reply = `${Sim.josa(p.name, '이', '가')} 표준 조건을 거절했습니다. ${Persona.line(p)} 직접 협상하면 마음을 돌릴 수도 있습니다.`; return; }
-  const c = Contract.of(p, t), end = Contract.addYears(c.end, o.years);
+  const c = Contract.of(p, t), end = [Contract.addYears(Contract.seasonEnd(t), o.years), c.end || ''].sort().at(-1);   // 이번 시즌부터 센다 (남은 계약 끝에 덧붙이지 않는다)
   Contract.sign(p.id, t.id, { salary: o.salary, end, option: o.option, years: o.years, bonus: [] });
   m.choices[0].reply = `${Sim.josa(p.name, '이', '가')} 표준 조건을 받아들였습니다. 연봉 ${Player.money(o.salary)} 원 · ${Contract.label({ end, option: o.option })}까지.`;
   Market.post(`[오피셜] ${t.short}, ${Sim.josa(p.name, '과', '와')} 재계약`, `${Sim.josa(t.name, '이', '가')} ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '과', '와')} 재계약했습니다. 계약은 ${Contract.label({ end, option: o.option })}까지입니다.`, p.id);

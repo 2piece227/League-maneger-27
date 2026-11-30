@@ -330,8 +330,9 @@ const Neg = {
     }
     const my = Roster.team(), o = S.deal, cur = !p.free ? Contract.of(p, t) : null;
     const fee = mode === 'transfer' ? (Transfer.open$(p.id) || {}).fee : 0;
-    const startEnd = mode === 'renew' && cur && cur.end && cur.end >= Clock.today() ? cur.end : Contract.seasonEnd(my);
-    const end = Contract.addYears(startEnd, o.years);
+    // 계약 기간은 이번 시즌부터 센다 (예전에는 재계약 때 남은 계약 끝에 덧붙여, 여러 번 재계약하면 2035년처럼 끝없이 늘었다). 남은 기간보다 짧아지지는 않는다
+    const startEnd = Contract.seasonEnd(my);
+    let end = Contract.addYears(startEnd, o.years); if (mode === 'renew' && cur && cur.end && cur.end > end) end = cur.end;
     if (S._overBudget) { World.apply({ board: -S._overBudget }, {}); Inbox.push({ from: { name: '이사회', role: 'board' }, subject: '예산 초과 계약 승인', body: `${Sim.josa(p.name, '과', '와')}의 계약은 연봉 예산을 넘지만 이번에는 승인했습니다. 앞으로 지출을 줄여 주시기 바랍니다.` }); S._overBudget = 0; }
     if (mode === 'transfer') Transfer.complete(p.id);
     Contract.sign(p.id, my.id, { salary: o.salary, end, option: o.option, core: o.core !== false, buyout: o.core === false ? o.buyout : null, promise: o.promise, bonus: o.bonus, signing: o.signing, years: o.years });
