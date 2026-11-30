@@ -22,7 +22,7 @@ const Market = {
     for (const role of G.ROLES) {
       if (t.players.filter(x => x.role === role).length >= 2) continue;
       const st = t.players.filter(x => x.role === role).sort((a, b) => (b.ovr || 0) - (a.ovr || 0))[0]; if (!st) continue;
-      const c = free.filter(p => p.role === role && (p.ovr || 0) >= (st.ovr || 0) + (sty === 'develop' && (p.age || 30) <= 21 ? 2 : 4) && !this.resting(p.id, today) && !(F[p.id] || []).some(o => o.team === t.id)
+      const c = free.filter(p => p.role === role && (p.ovr || 0) >= (st.ovr || 0) + ((st.ovr || 0) >= 85 ? 9 : sty === 'develop' && (p.age || 30) <= 21 ? 2 : 4) && !this.resting(p.id, today) && !(F[p.id] || []).some(o => o.team === t.id)
         && (t.league !== 'LCK' || p.nation === 'South Korea') && !Persona.refuses(p, t, today) && this.affords(t, p, Contract.pay(p, Contract.score(p, t), t.league)))
         .sort((a, b) => (b.ovr || 0) + Persona.likes(b, t) * 6 - (a.ovr || 0) - Persona.likes(a, t) * 6)[0];
       if (!c) continue;
@@ -136,7 +136,7 @@ const Market = {
       let room = Club.wageRoom(t) + (empty ? 3 : 0);
       const cands = free.filter(p => p.role === g.role && !this.resting(p.id, today) && !(F[p.id] || []).some(o => o.team === t.id)).map(p => ({ p, s: Contract.score(p, t) }))
         .map(x => ({ ...x, s: x.s + (typeof Persona !== 'undefined' ? Persona.likes(x.p, t) * 15 : 0) }))
-        .filter(({ p, s }) => s > g.cur + 4 && (s < 85 || (t.rep || 2) >= 3 || (typeof Persona !== 'undefined' && Persona.likes(p, t)))
+        .filter(({ p, s }) => s > g.cur + (g.cur >= 80 ? 9 : 4) && (s < 85 || (t.rep || 2) >= 3 || (typeof Persona !== 'undefined' && Persona.likes(p, t)))
           && (p.nation !== 'South Korea' || t.league === 'LCK' || this.rnd(p.id, t.id, 'ko') < .35 + (s >= 80 ? .2 : 0))
           && (t.league !== 'LCK' || p.nation === 'South Korea' || this.rnd(p.id, t.id, 'imp') < .15)
           && Contract.pay(p, s, t.league) <= room && this.affords(t, p, Contract.pay(p, s, t.league)))   // 샐러리캡 기준으로도 감당되는 선수만
@@ -307,3 +307,24 @@ Engine.on(today => {
   if (t) s[`recap:${t.id}:${Schedule.BASE}`] ||= today;
 });
 Engine.ACTS.negOpen = m => { if (m.ctx && m.ctx.pid) setTimeout(() => Neg.open(m.ctx.pid, (Contract.st().neg[m.ctx.pid] || {}).mode || 'fa'), 50); };
+
+// 벤치에 묶인 1군급 선수 정리 (베타 제보: 한화가 캐니언을 사고 카나비를 벤치에, T1이 캐니언을 사고 오너를 벤치에 수납)
+//   스토브리그 동안 AI 팀은 같은 포지션 주전에게 밀린 OVR 84+ 선수를 상호 해지로 풀어 준다 → FA로 나와 주전 자리를 찾는다
+Engine.on(today => {
+  try {
+    if (!App.state.teamId || !Market.stove(today)) return;
+    let changed = false;
+    Market.ai().forEach(t => {
+      G.ROLES.forEach(r => {
+        const L = t.players.filter(x => x.role === r).sort((a, b) => (b.ovr || 0) - (a.ovr || 0)); if (L.length < 2) return;
+        L.slice(1).forEach(p => {
+          if ((p.ovr || 0) < 84 || (L[0].ovr || 0) < (p.ovr || 0) || Contract.st().contracts[p.id]?.signed > Store.addDays(today, -7)) return;
+          if (Market.rnd(p.id, today, 'unload') > .12) return;
+          Market.free(p); changed = true;
+          Market.post(`[오피셜] ${t.short}, ${Sim.josa(p.name, '과', '와')} 상호 해지`, `${Sim.josa(t.name, '이', '가')} 주전 경쟁에서 밀린 ${G.ROLE_KO[r]} ${Sim.josa(p.name, '과', '와')} 계약을 정리했습니다. ${Sim.josa(p.name, '은', '는')} FA로 주전 자리를 찾습니다.`, p.id);
+        });
+      });
+    });
+    if (changed) Squad.apply();
+  } catch (e) { console.warn('[unload]', e); }
+});

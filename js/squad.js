@@ -226,7 +226,7 @@ const Squad = {
     });
     Contract.applyWorld();
     // 다른 팀은 포지션별로 가치가 높은 선수가 주전
-    App.db.teams.filter(t => t.id !== App.state.teamId).forEach(t => { t.players.sort((a, b) => Contract.score(b, t) - Contract.score(a, t)); MOCK.markSubs(t.players); });
+    App.db.teams.filter(t => t.id !== App.state.teamId).forEach(t => { t.players.sort((a, b) => ((b.ovr || 0) - (a.ovr || 0)) || (Contract.score(b, t) - Contract.score(a, t))); MOCK.markSubs(t.players); });   // 실력(OVR)순 — 예전에는 가치 점수(후보면 -12)로 정해 한 번 후보가 되면 OVR 92가 84에게 계속 밀렸다
     // 모든 팀 선수: 현재 기량은 능력치에서, 잠재력은 없으면 나이 · 아카데미 수준으로 (1군 선수는 보통 수준 50)
     { const dev = this.dev(); App.db.teams.forEach(x => [...x.players, ...(x.cl || [])].forEach(p => { if (dev[p.id] && !p.gen) Object.assign(p, dev[p.id]); })); }   // 성장 · 노쇠 기록 (모든 팀)
     App.db.teams.forEach(x => { x.players.forEach(p => this.rate(p)); (x.cl || []).forEach(p => this.rate(p, this.q(x.id))); });
