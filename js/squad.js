@@ -230,6 +230,7 @@ const Squad = {
     // 모든 팀 선수: 현재 기량은 능력치에서, 잠재력은 없으면 나이 · 아카데미 수준으로 (1군 선수는 보통 수준 50)
     { const dev = this.dev(); App.db.teams.forEach(x => [...x.players, ...(x.cl || [])].forEach(p => { if (dev[p.id] && !p.gen) Object.assign(p, dev[p.id]); })); }   // 성장 · 노쇠 기록 (모든 팀)
     App.db.teams.forEach(x => { x.players.forEach(p => this.rate(p)); (x.cl || []).forEach(p => this.rate(p, this.q(x.id))); });
+    ((App.db.free || {}).players || []).forEach(p => this.rate(p));   // FA도
     const t = this.team(); if (!t) return;
     this.migrate(); this.ageGen(Clock.today());   // 예전 저장의 생성 선수에게도 생년월일 · 본명을 붙이고 나이를 오늘 기준으로
     Object.values(this.gen()).forEach(g => { g.org ||= t.id; });           // 예전 저장의 연습생은 지금 팀 소속

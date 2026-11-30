@@ -33,6 +33,7 @@ const Player = {
     const hit = this.find(id);
     if (!hit) return;
     const { p, t } = hit;
+    if (p.pa == null && p.attributes && p.role !== 'COACH') Squad.rate(p);   // FA · 무소속 선수도 잠재력 (팀 선수만 계산해서 FA는 평가 칸이 비었다)
     const st = p.role !== 'COACH' ? Roster.status(p) : null;
     const pool = Mastery.pool(p.id);
     const sq = (SoloQ.cache || SoloQ.build()).ladder.find(a => a.player && a.player.id === p.id);
