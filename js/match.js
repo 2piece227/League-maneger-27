@@ -207,7 +207,7 @@ const Match = {
     Champions.list.forEach(ch => { const nm = ch.nameEn, p = pro[nm] || 0, s = sq ? ((sq.champs[nm] || {}).presence || 0) : 0; agg[ch.id] = { c: ch.id, pro: p, sq: s, base: Draft.blend(nm), v: Draft.metaNow(ch.id), g: 0, sig: [] }; });   /* 밴픽 AI가 쓰는 지금 값 (패치 반영). 예전에는 시즌 기본값이라 시즌 내내 같았다 */
     Object.entries(Mastery.pools).forEach(([pid, l]) => l.forEach(e => { const x = agg[e.c]; if (!x) return; x.g += e.g26 || 0; if (e.sig) x.sig.push(pid); }));
     const ranked = Object.values(agg).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
-    const tier = i => i < ranked.length * .05 ? 'S' : i < ranked.length * .15 ? 'A' : i < ranked.length * .35 ? 'B' : 'C';
+    const tier = i => Draft.tier(ranked[i].c);   /* 밴픽 화면과 같은 등급 */
     const role = x => { const sh = Draft.share(x.c); return Object.entries(sh).sort((a, b) => b[1] - a[1])[0]?.[0]; };
     const byRole = r => ranked.filter(x => role(x) === r).slice(0, 6);
     const pc = v => Math.round(v * 100) + '%';

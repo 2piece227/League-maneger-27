@@ -150,7 +150,7 @@ const Career = {
     const next = lv.find(([min]) => min > m.reputation);
     // 평판 변화 기록. TODO: 기능 연결 — 경기 결과·우승·인터뷰·이적 등으로 쌓기
     const log = [[m.createdAt || Clock.START, `${t.name} 감독 부임`, +2]];
-    if (m.background.type === 'ex-pro') log.push(['경력', `선수 시절 ${(Manager.PRO_PEAK[m.background.peak] || ['선수 출신'])[0]}`, Manager.PRO_PEAK[m.background.peak][1]]);
+    if (m.background.type === 'ex-pro') log.push(['경력', `선수 시절 ${(Manager.PRO_PEAK[m.background.peak] || ['선수 출신'])[0]}`, (Manager.PRO_PEAK[m.background.peak] || [0, 0])[1]]);
     if (m.coachYears) log.push(['경력', `지도자 경력 ${m.coachYears}년`, Math.min(10, m.coachYears * 2)]);
     log.push(['경력', Manager.BACKGROUNDS[m.background.type].label, Manager.BACKGROUNDS[m.background.type].rep]);
 
@@ -197,8 +197,8 @@ const Career = {
       return [`${this.ymd(x.from)} – ${x.to ? this.ymd(x.to) : ''}`, tm, '감독', x.to ? `${Math.max(1, Math.round(Fmt.daysBetween(x.from, x.to) / 30))}개월` : '현재', `${w}승 ${g.length - w}패${ti.length ? ' · ' + ti.map(q => q.e.name).join(', ') + ' 우승' : ''}`]; });
     if (m.coachYears) rows.push([`${y - m.coachYears} – ${y}`, null, '코칭스태프', `${m.coachYears}년`, '-']);
     if (m.background.type === 'ex-pro') {
-      const end = y - (m.coachYears || 0) - 1, start = end - m.background.years + 1;
-      rows.push([`${start} – ${end}`, Schedule.team(m.background.formerTeam), `프로게이머 (${G.ROLE_KO[m.background.role]})`, `${m.background.years}년`, Manager.PRO_PEAK[m.background.peak][0]]);
+      const end = y - (m.coachYears || 0) - 1, start = end - (m.background.years || 1) + 1;
+      rows.push([`${start} – ${end}`, Schedule.team(m.background.formerTeam), `프로게이머 (${G.ROLE_KO[m.background.role]})`, `${m.background.years || '-'}년`, (Manager.PRO_PEAK[m.background.peak] || ['선수 출신'])[0]]);
     }
     const TROPHIES = [['worlds', '월드 챔피언십'], ['msi', 'MSI'], ['fs', '퍼스트 스탠드'], ['ewc', 'e스포츠 월드컵'], ['league', `${t.league} 우승`], ['cup', { LCK: 'LCK컵', LPL: '스플릿 우승', LEC: 'Versus 우승', LCS: 'Lock-In 우승' }[t.league]], ['kespa', 'KeSPA컵']];
     const won = k => S.titles.filter(x => x.kind === k);

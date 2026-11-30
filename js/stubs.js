@@ -6,8 +6,9 @@ const Data = {
     const db = { leagues: MOCK.leagues, teams: MOCK.teams, history: { worlds: MOCK.worldsHistory }, source: 'mock' };
     try {
       const get = f => fetch('data/' + f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
-      const [t, p, h, o, c, cl, at, au, rp, ra, tn] = await Promise.all([get('teams.json'), get('players.json'), get('history.json'), get('overrides.json').catch(() => ({})), get('custom.json').catch(() => ({})), get('cl.json').catch(() => ({ teams: [], players: [] })), get('attributes.json').catch(() => ({ players: {} })), get('attributes-auto.json').catch(() => ({ players: {} })), get('reputation.json').catch(() => ({})), get('reputation-auto.json').catch(() => ({ players: {} })), get('tenures.json').catch(() => ({ join: {} }))]);
-      Fame.load(rp, ra, tn);
+      const [t, p, h, o, c, cl, at, au, rp, ra, tn, cm, ca2, spn] = await Promise.all([get('teams.json'), get('players.json'), get('history.json'), get('overrides.json').catch(() => ({})), get('custom.json').catch(() => ({})), get('cl.json').catch(() => ({ teams: [], players: [] })), get('attributes.json').catch(() => ({ players: {} })), get('attributes-auto.json').catch(() => ({ players: {} })), get('reputation.json').catch(() => ({})), get('reputation-auto.json').catch(() => ({ players: {} })), get('tenures.json').catch(() => ({ join: {} })), get('coaches.json').catch(() => ({})), get('coaches-auto.json').catch(() => ({})), get('sponsors.json').catch(() => ({}))]);
+      { const R = c.roles || {}; [...(p.players || []), ...((cl && cl.players) || [])].forEach(x => { if (R[x.id] && x.role !== 'COACH') x.role = R[x.id]; }); }   // 포지션 보정 (data/custom.json roles)
+      Fame.load(rp, ra, tn); Coach.load(cm, ca2); Fin.load(spn);   // 실제 스폰서 명단 (js/finance.js)   // 코치 능력치 · 특성 (js/coaches.js)
       this.sheet = { ...(au.players || {}), ...(at.players || {}) }; // 수동 산정표가 자동 산정보다 우선
       db.teams = this.mergeTeams(t.teams, p.players, o.teams || {});
       db.free = this.freeTeam(c.freeAgents || []);
@@ -47,10 +48,10 @@ const Data = {
       };
       team.boardGoal = MOCK.boardGoals[team.rep];
       team.budget = MOCK.budgetLabel(team.league, team.fin);
-      const people = players.filter(p => p.team === t.id).map(p => ({
+      const people = players.filter(p => p.team === t.id).map(p => Ident.fill({ ...p }, { level: 'first', league: t.league })).map(p => ({   // 생년월일 · 본명이 없으면 가상 신상 (js/identity.js)
         ...p,
         contractEnd: p.contractEnd || this.guessContract(p, t),
-        age: p.birthdate ? this.ageOn(p.birthdate, Clock.today()) : null,
+        age: this.ageOn(p.birthdate, Clock.today()),
         sub: false,
       }));
       team.staff = people.filter(p => p.role === 'COACH');
@@ -69,7 +70,7 @@ const Data = {
       t.clTeam = { ...ct, color: t.color };
       const seen = new Set();
       cl.players.filter(p => p.team === ct.id && !main.has(p.id) && !seen.has(p.id) && seen.add(p.id)).forEach(p => {
-        const q = { ...p, team: t.id, contractEnd: p.contractEnd || this.guessContract(p, t), age: p.birthdate ? this.ageOn(p.birthdate, Clock.today()) : null, sub: false, level: 'cl' };
+        const q = Ident.fill({ ...p, team: t.id, contractEnd: p.contractEnd || this.guessContract(p, t), sub: false, level: 'cl' }, { level: 'cl', league: t.league }); q.age = this.ageOn(q.birthdate, Clock.today());
         (q.role === 'COACH' ? t.clStaff : t.cl).push(q);
       });
     });
@@ -77,16 +78,18 @@ const Data = {
 
   // 소속팀 없는 선수(직접 추가). 팀 목록에는 넣지 않고 '무소속' 가상 팀으로 묶는다.
   freeTeam(list) {
-    const people = list.map(p => ({ ...p, team: 'free', free: true, contractEnd: null, age: p.birthdate ? this.ageOn(p.birthdate, Clock.today()) : null, sub: false }));
+    const people = list.map(p => Ident.fill({ ...p, team: 'free', free: true, contractEnd: null, sub: false })).map(p => ({ ...p, age: this.ageOn(p.birthdate, Clock.today()) }));
     return { id: 'free', name: '무소속', short: '무소속', league: null, color: '#4a5568', rep: 1, fin: 2, tags: [], players: people.filter(p => p.role !== 'COACH'), staff: people.filter(p => p.role === 'COACH') };
   },
 
-  // 한국 선수 병역: exempt(혜택) / served(군필) / none(미필)
+  // 한국 선수 병역: exempt(면제 — why: ag2022 · ag2026 아시안게임, special 특수 사유, abroad 해외 리그 5년) / served(군필) / none(미필)
+  //   예전에는 2군(t.cl) 선수를 빠뜨려 2군 한국 선수에게 병역 정보가 없었다
   applyMilitary(teams, m) {
-    const ex = new Set(m.exempt || []), sv = new Set(m.served || []);
-    teams.forEach(t => [...t.players, ...(t.staff || [])].forEach(p => {
+    const ex = new Set(m.exempt || []), sv = new Set(m.served || []), why = m.why || {};
+    teams.forEach(t => [...t.players, ...(t.cl || []), ...(t.staff || [])].forEach(p => {
       if (p.nation !== 'South Korea' || p.role === 'COACH') return;
       p.military = ex.has(p.id) ? 'exempt' : sv.has(p.id) ? 'served' : 'none';
+      if (why[p.id]) p.militaryWhy = why[p.id];
     }));
   },
 
@@ -112,6 +115,7 @@ const Game = {
   start(manager, team) {
     const fresh = { settings: App.state.settings, manager, leagueId: App.state.leagueId || team.league, teamId: team.id };
     fresh.seed = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
+    fresh.cupV2 = true;   // LCK컵 새 그룹 드래프트 · 그룹 대항전 (js/cupdraft.js). 예전 세이브는 예전 방식
     if (App.careerActive) return SaveSystem.restart({ state: fresh });
     App.state = fresh;
     App.careerActive = true;

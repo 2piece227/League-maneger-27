@@ -30,7 +30,7 @@ const Music = {
     ] },
   },
   KEY: 'lm27.music',
-  pref: { on: true, vol: 50, open: true, hide: false },   // hide: 재생기 자체를 숨긴다 (휴대폰에서 화면을 가린다 — 베타 건의). 숨기면 음악도 끈다
+  pref: { on: true, vol: 50, open: false, hide: false },   // open: 처음에는 접어 둔다 (화면 구석을 가리지 않게 — UI 개편)   // hide: 재생기 자체를 숨긴다 (휴대폰에서 화면을 가린다 — 베타 건의). 숨기면 음악도 끈다
   list: null, idx: 0, order: [], w: null, audio: null, ready: false, playing: false, unlocked: false, duck: 1, bad: new Set(), art: {},
 
   init() {

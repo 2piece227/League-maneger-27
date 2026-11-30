@@ -37,7 +37,7 @@ const Community = {
   nick(seed, k) { const n = this.pick(seed, k + 'a', this.NICK_A) + this.pick(seed, k + 'b', this.NICK_B); return this.r(seed, k + 'n') < .3 ? n + Math.floor(this.r(seed, k + 'd') * 99 + 1) : n; },
   // 기사에서 팀 · 선수 찾기 (제목에 나오는 순서대로. 결과 기사는 앞 팀 점수가 앞)
   find(x) {
-    const txt = x.title + ' ' + (x.body || ''), at = t => { const i = [txt.indexOf(t.short + ' '), txt.indexOf(t.short + ','), txt.indexOf(t.short + '·'), txt.indexOf(t.name)].filter(v => v >= 0); return i.length ? Math.min(...i) : -1; };
+    const txt = x.title + ' ' + (x.body || ''), at = t => { const re = new RegExp(`(^|[^A-Za-z0-9가-힣])${t.short.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])`), m = txt.match(re), i = [m ? m.index + m[1].length : -1, t.name ? txt.indexOf(t.name) : -1].filter(v => v >= 0); return i.length ? Math.min(...i) : -1; };   // 약칭 앞뒤가 다른 글자면 안 된다 (DNS 안의 NS 제외)
     const teams = App.db.teams.filter(t => at(t) >= 0).sort((a, b) => at(a) - at(b)), hit = x.pid && Player.find(x.pid);
     return { teams, p: hit ? hit.p : null, pt: hit ? hit.t : null };
   },
@@ -85,75 +85,77 @@ const Community = {
   // 필요한 빈칸을 채울 값이 없으면 그 문장은 쓰지 않는다 (예전에는 '거기' · '그 선수' 같은 말로 채워져 어색했다)
   POOLS: {
     win: {
-      neutral: ['{w} 운영 깔끔하네', '오늘 경기 재밌었다', '{l} 밴픽부터 말렸다', '{w} 정글 동선 좋더라', '{l} 한타 집중력 문제 있음', '이 정도면 {w} 우승 후보 맞다', '{l} 바텀 라인전 너무 말림', '{w} 후반 운영은 교과서네', '오브젝트 싸움에서 갈렸다', '{l} 초반 주도권은 좋았는데 굴리질 못하네', '용 앞 한타 하나로 끝났네', '{w} 밴픽 준비 잘해 왔다', '{l} 요즘 폼이 확실히 떨어졌다', '해설진 예상이 다 빗나갔네 ㅋㅋ', '{w} 미드 주도권이 컸다'],
-      fanW: ['이게 {w}지 ㅋㅋㅋ', '{w} 폼 미쳤다 진짜', '오늘 치킨 시킨다', '{w} 팬이라 행복하다', '역시 믿고 보는 {w}', '이 기세로 끝까지 가자', '{w} 경기는 보는 맛이 있다', '오늘 하이라이트 몇 번째 돌려 보는지 모름', '다음 경기도 이렇게만 하자'],
-      fanL: ['{l} 팬인데 오늘은 인정한다', '{l} 밴픽 누가 하냐', '{l} 정글 동선 누가 짰냐', '다음 경기 기대 안 함…', '{l} 오늘 커뮤 못 들어가겠다', '그래도 응원한다 {l}', '오늘 경기 다시 보기 싫다', '{l} 피드백 제대로 하고 와라', '이번 주는 그냥 잊자'],
-      sweep: ['{sc} 완승이네', '{l} 한 세트도 못 따냈네', '{w} 상대로 실력 차이가 너무 났다', '깔끔한 {sc}'],
-      close: ['풀세트 명경기였다', '마지막 세트 한타 하나로 갈렸네', '{l} 진짜 아깝다', '심장 쫄깃했다 오늘', '이 정도면 진 팀도 박수 받아야 함'],
-      pog: ['POG {pog} 납득', '{pog} 오늘 미쳤다', '오늘은 {pog} 경기였다', '{pog} 폼 올라온 게 보인다', '{pog} 없었으면 졌다'],
-      upset: ['이걸 {w}가 잡네 ㄷㄷ', '오늘 이변 맞지?', '{l} 순위 생각하면 충격패', '{w} 무시하면 안 되겠다'],
+      neutral: ['오늘은 그냥 {gap} 차이였음', '{gap} 차이 너무 심하게 났다', '{l} 밴픽부터 지고 들어갔다', '{w} 운영 교과서네 그냥', '{min}분 만에 끝나는 게 말이 되냐', '{l} 한타 각을 못 보더라', '{w} 스노우볼 굴리는 거 무슨 기계임', '{l} 오브젝트 앞에서 매번 말리네', '이 경기 다시보기 필수', '중계진 목 다 나갔겠다 ㅋㅋ', '{l} 감코진 밴픽 보고 한숨 나옴', '{w} 지금 폼이면 누가 잡냐'],
+      fanW: ['이게 {w}지 ㅋㅋㅋㅋ', '{w} 폼 미쳤다 진짜로', '오늘 저녁은 치킨이다', '가보자고!!!', '{w} 경기는 보는 맛이 있음', '감다살 그 자체', '하이라이트 10번 돌려봄', '이 기세 그대로 끝까지 간다', '오늘 {w} 응원한 사람 다 승리자'],
+      fanL: ['{l} 팬인데 오늘은 할 말이 없다', '밴픽 누가 했냐 진짜', '{l} 정글 동선 누가 짰냐', '커뮤 안 들어오려고 했는데 결국 들어옴', '그래도 응원은 한다 {l}', '감다뒤 그 자체', '노트북 덮는다', '{gap}만 버텼어도…', '중꺾마 하자 제발'],
+      sweep: ['{sc} 셧아웃 ㄷㄷ', '{l} 한 세트도 못 따냈네', '이건 그냥 체급 차이', '{sc}는 좀 맵다'],
+      close: ['풀세트 명경기 인정', '마지막 세트 한타 하나로 갈렸다', '심장 쫄려서 혼났다', '진 팀도 박수 받을 경기', '{l} 이걸 지네 아까비'],
+      comeback: ['1세트 내주고 뒤집는 게 근본이지', '역스윕 각 나올 때 소름 돋았다', '{w} 멘탈 뭐임 ㄷㄷ'],
+      pog: ['POG {pog} 납득', '{pog} {pogc} 미쳤다', '{pog} {kda} 실화냐', '오늘은 {pog} 원맨쇼', '{pog} 폼 돌아왔다', '{pog} 없었으면 졌다 ㄹㅇ'],
+      upset: ['이걸 {w}가 잡네 ㄷㄷ', '오늘 이변 맞지?', '{l} 순위 생각하면 충격패', '{w} 이제 무시 못 한다', '업셋 ㅋㅋㅋㅋ 롤 몰라요'],
+      streakW: ['{w} {ws}연승 ㄷㄷ', '{w} 요즘 지는 법을 까먹었네'],
+      streakL: ['{l} {ls}연패… 탈출구가 안 보인다', '{l} 이러다 하위권 고정이다'],
     },
-    rivalWin: ['{rv} 승자는 {w}', '{rv} 이겼으면 이번 주는 행복하다 ㅋㅋ', '{l} 팬들 오늘 조용하네 ㅋㅋㅋ', '{rv} 승리 기념 짤 만든다', '이래서 {rv}를 기다린다', '{l} 상대로는 지면 안 되지', '{rv} 직관 간 사람 부럽다', '오늘 {rv} 레전드 경기였음'],
-    rivalLose: ['{rv}에서 지는 건 진짜 못 참겠다', '다른 경기는 몰라도 {rv}는 이겨야지', '{w} 팬들 신났네 아…', '{rv} 패배는 일주일 간다', '복수전 언제냐'],
+    rivalWin: ['{rv} 이겼다 이번 주는 행복', '{l} 팬들 오늘 조용하네 ㅋㅋㅋ', '{rv}는 이겨야 제맛', '{rv} 승리 짤 만들러 간다', '{l} 상대로는 절대 지면 안 되지'],
+    rivalLose: ['{rv} 지는 건 진짜 못 참지', '다른 건 몰라도 {rv}는 이겨야지', '{w} 팬들 신났네 아…', '{rv} 패배는 일주일 간다', '복수전 언제냐'],
     fmvp: {
-      neutral: ['{p} 파엠 받을 만했다', '결승 {p} 미쳤다 진짜', '{p} 커리어 하이 찍었네', '파엠 이견 없음', '{p} 결승 체질이다', '{t} 우승 일등공신 {p}', '결승에서 저렇게 하는 게 진짜 클래스다'],
-      fanW: ['{p} 사랑한다', '우리 {p} 파엠 ㅠㅠ', '{p} 연봉 올려 줘라 프런트야', '{p} 영구결번 가자'],
-      fanL: ['{p} 결승에서 너무 잘하더라', '인정할 건 인정한다 {p} 잘했다'],
+      neutral: ['{p} 파엠 이견 없음', '결승 {p} 미쳤다 진짜', '{p} 결승 체질이다', '{t} 우승 일등공신 {p}', '큰 경기에서 저렇게 하는 게 클래스지'],
+      fanW: ['{p} 사랑한다', '우리 {p} 파엠 ㅠㅠ', '{p} 영구결번 가자'],
+      fanL: ['인정할 건 인정한다 {p} 잘했다', '{p} 하나를 못 막았다'],
     },
     allpro: {
-      neutral: ['{p} 1st 팀 당연하지', '올프로 이번엔 납득된다', '3rd 팀 선정은 좀 의문인데', '{role} 1st는 이견 없음', '올프로 뽑힌 애들 월즈에서도 보자', '{p} 시즌 내내 잘했다', '내 기준 1st는 따로 있다'],
-      fanW: ['우리 팀 올프로 몇 명이냐 ㅋㅋ', '{p} 1st 팀 축하한다', '{t} 올프로 싹쓸이 가자'],
+      neutral: ['{p} 1st 팀 당연하지', '{role} 1st는 이견 없음', '3rd 팀은 좀 의문인데', '올프로 애들 국제전에서도 보자', '{p} 시즌 내내 꾸준했다'],
+      fanW: ['우리 팀 올프로 몇 명이냐 ㅋㅋ', '{p} 1st 축하한다'],
       fanL: ['우리 애들은 왜 없냐', '올프로 투표 다시 해라'],
     },
     gala: {
-      neutral: ['올해의 선수 {p} 납득', '{p} 올해 진짜 미쳤었지', '신인상 누구냐 기대된다', '시상식 정장 다들 멋있네 ㅋㅋ', '올해 LCK 재밌었다', '내년에도 이런 시즌 보자', '올해의 감독상은 좀 의외다'],
+      neutral: ['올해의 선수 {p} 납득', '{p} 올해 진짜 미쳤었지', '시상식 정장 다들 멋있네 ㅋㅋ', '내년에도 이런 시즌 보자'],
       fanW: ['{p} 상 받는 거 보니 뿌듯하다', '{t} 올해 최고의 해였다'],
       fanL: ['내년엔 우리 차례다'],
     },
     title: {
-      neutral: ['{t} 우승 ㅊㅊ!!!', '이번 시즌 MVP는 누구냐', '우승 축하합니다 고생했다', '솔직히 {t} 우승 예상한 사람?', '결승 진짜 명경기였다', '{t} 이번 시즌 내내 강했지', '이번 우승은 감독 공이 크다', '국제대회 가서도 이렇게만 하자'],
-      fanW: ['{t} 왕조 다시 시작이다', '{t} 팬들 오늘 잠 못 잔다 ㅋㅋ', '눈물 난다 진짜', '{t} 응원한 보람 있다', '우승 굿즈 언제 나오냐'],
-      fanL: ['준우승도 잘했다', '다음엔 우리 차례다', '결승 한타 하나가 아쉽다'],
+      neutral: ['{t} 우승 ㅊㅊ!!', '{t} 이번 시즌은 인정할 수밖에', '결승 진짜 역대급이었다', '{t} 왕조 다시 시작하냐', '시즌 내내 제일 꾸준했던 팀', '감코진도 같이 고생했다'],
+      fanW: ['울었다 진짜', '{t} 응원한 보람 있다', '우승 굿즈 언제 나오냐 지갑 열려 있다', '오늘 잠 못 잔다 ㅋㅋㅋ', '중꺾마가 이거지'],
+      fanL: ['준우승도 잘했다 고생했어', '결승 한타 하나가 너무 아쉽다', '다음엔 우리 차례다'],
     },
-    join: ['{p} {t} 간다고? 개추', '{p} 연봉 얼마냐 ㄷㄷ', '{t} 이번 오프시즌 잘했다', '{p} 폼 돌아오면 무섭지', '이 영입 맞냐…', '{t} 팬인데 기대된다', '{role} 보강 제대로 했네', '{p} {t}랑 합 잘 맞을 듯', '{t} 프런트 일 잘하네', '{p}면 바로 주전이지', '{t} 이제 {role} 걱정은 끝', '{p} 이번 시즌 증명해야 한다', '{p} 어서 와라 환영한다'],
-    stay: ['{p} 잔류 다행이다', '{t} 프런트 일 잘했다', '{p} 연봉 얼마 올려 줬냐 ㄷㄷ', '역시 {p}는 {t}에 있어야지', '{p} 남아 줘서 고맙다', '재계약 기간 길게 잡았네', '{t} 팬들 한숨 돌렸다'],
-    // 작별 인사 (Thank you): 떠나는 선수에게 고마움 · 아쉬움 · 다음 행선지 궁금증. 그 팀 팬은 더 짠하게
+    join: ['{p} {t} 오피셜 떴다!!', '{p} {t} 유니폼 상상하니까 어색하네 ㅋㅋ', '{t} 이번 스토브리그 승자다', '{p} 폼만 돌아오면 무섭지', '{t} {role} 걱정 끝났다', '{t} 팬인데 기대 미쳤다', '{p} 데려온 건 진짜 잘했다', '이 영입 맞냐… 일단 지켜본다', '{p} {t}랑 합 잘 맞을 것 같음'],
+    stay: ['{p} 잔류 ㄹㅇ 다행이다', '{t} 프런트 일 좀 하네', '역시 {p}는 {t}에 있어야지', '{p} 남아줘서 고맙다', '{t} 팬들 한숨 돌렸다'],
     thanks: {
-      neutral: ['{p} 고생 많았다', '{t}에서 보여 준 거 잊지 않는다', '{p} 다음 팀 어디 가려나', '{p} 실력이면 새 팀 금방 찾는다', 'Thank you 글 보니까 찡하네', '이별은 늘 아쉽다', '{p} 어디서든 응원한다', 'FA 시장에서 {p} 행선지가 제일 궁금함', '{p} 커리어 이제부터다', '{t} 작별 영상 잘 만들었더라', '{p} 데려갈 팀 줄 섰을 듯'],
-      fanW: ['{p} 그동안 고마웠다 진짜…', '{t} 유니폼 입은 {p} 못 보는 거 실화냐', '{p} 덕분에 행복했다', '보내 주기 싫다 ㅠㅠ', '{p} 나중에 꼭 돌아와라', '{t} 프런트 대체자 제대로 구해라', '{p} 우리 상대로만 살살 해 줘', '{p}랑 같이 본 경기들 다 기억한다', '오늘은 {t} 팬 갤 조용하다…'],
+      neutral: ['{p} 고생 많았다', '{t}에서 보여준 거 안 잊는다', '{p} 다음 팀 어디 가려나', '{p} 실력이면 새 팀 금방 찾는다', 'Thank you 글 보니까 찡하네'],
+      fanW: ['{p} 그동안 고마웠다 진짜…', '{t} 유니폼 입은 {p} 못 보는 거 실화냐', '{p} 덕분에 행복했다', '보내주기 싫다 ㅠㅠ', '{p} 나중에 꼭 돌아와라', '{t} 프런트 대체자 제대로 구해라'],
     },
-    // 핵심 선수 · 프랜차이즈 스타를 놓쳤을 때: 그 팀 팬이 프런트에 화낸다
-    thanksStar: ['프런트 뭐 하냐 {p}를 보내?', '{p} 못 잡은 건 프런트 책임이다', '{t}의 상징을 이렇게 보내냐', '{p} 없는 {t}는 상상이 안 된다', '연봉 아끼다 팀 망한다', '단장 나와라 진짜', '이건 납득 못 함', '{t}에서 몇 년을 뛰었는데 이런 이별이냐', '{p}는 {t} 그 자체였다'],
-    // 팀이 지난 시즌 부진했을 때: 떠나는 걸 이해하고, 따라가겠다는 팬도
-    thanksWeak: ['솔직히 {t} 성적 보면 떠나는 게 맞다', '{p} 더 좋은 팀 가서 우승해라', '{p} 커리어 생각하면 이해한다', '{p} 가는 팀 응원하러 간다', '나도 {p} 따라 응원 팀 옮긴다 ㅋㅋ', '{t}에서 고생만 했다 이제 꽃길 걷자', '{p} 재능이 아까웠지', '{p} 탓 아니다 팀이 문제였다'],
-    THANKS_REPLY: ['ㅠㅠ', '진짜 고마웠다', '인정', '좋은 데 가라', '눈물 난다', '잘 가라', '어디서든 응원한다', '이별은 언제나 싫다'],
-    leave: ['{p} 잘 가라… 고마웠다', '{p} 떠나는 건 좀 슬프다', '{t} 팬인데 보내 주자', '{p} 새 팀에서 잘하길', '이적료 대박이네', '{t} 이제 {role}는 어쩌냐', '{p} 응원은 계속한다'],
-    fa: ['{p} 어디 가냐 진짜', '제발 우리 팀 와라 {p}', '{p} 몸값 감당 가능한 팀 있나', '{p} 은퇴만 하지 마라', '{p} 데려오는 팀이 이번 시즌 무섭다', '{t}가 {p}를 잡았어야지', '{role} 급한 팀들 줄 서겠네', '{p} 해외 가는 거 아님?', '{t} 재정 문제인가'],
-    rumor: ['찌라시 아니냐', '{p} 가면 진짜 슬플 듯', '이번엔 진짜일 것 같은데', '{t} 오피셜 언제 뜸?', '{p} 본인 방송에서 부정했다던데', '출처가 어디냐', '이런 소문 나오면 보통 진짜더라', '{t} 팬들 멘붕 오겠다', '기자 이름 보고 걸러라'],
-    trade: ['{p} 맞교환이라니 충격', '양쪽 다 이득인 트레이드 같은데', '{t} 이번 트레이드 이해 안 됨', '트레이드 승자는 누구냐', '{p} 새 팀에서 잘하길', '이런 트레이드 오랜만이네', '{role} 맞교환이면 팀 색깔 바뀌겠다'],
-    trashWin: ['말한 대로 했네 ㅋㅋㅋ', '도발하고 이기는 게 낭만이지', '{w} 티저 맛집', '상대 팀 팬들 조용하다 ㅋㅋ', '이래서 이스포츠 보는 거지', '{w} 선수들 입담도 실력이네'],
-    trashLose: ['도발하고 졌네 ㅋㅋㅋㅋ', '티저 찍은 사람 반성해라', '이래서 입 털면 안 된다', '{l} 오늘 커뮤 못 들어가겠다', '다음엔 조용히 이기자', '상대 팀 선수 인터뷰 기대된다 ㅋㅋ'],
-    rest: ['{p} 휴식이라니 아쉽다', '쉬고 와서 더 잘하면 됨', '{p} 이대로 은퇴는 아니겠지?', '제안이 마음에 안 들었나 보네', '{p} 정도면 기다려도 됨', '휴식기에 방송이라도 해 줘라'],
-    release: ['{p} 방출이라니…', '{t} 결단 내렸네', '{p} 새 팀 금방 찾을 듯', '이건 좀 아쉽다', '{p} 그동안 고마웠다'],
+    thanksStar: ['프런트 뭐 하냐 {p}를 보내?', '{p} 못 잡은 건 프런트 책임이다', '{t}의 상징을 이렇게 보내냐', '{p} 없는 {t}는 상상이 안 된다', '단장 나와라 진짜'],
+    thanksWeak: ['솔직히 {t} 성적 보면 떠나는 게 맞다', '{p} 더 좋은 팀 가서 우승해라', '{p} 커리어 생각하면 이해한다', '나도 {p} 따라 응원 팀 옮긴다 ㅋㅋ'],
+    THANKS_REPLY: ['ㅠㅠ', '진짜 고마웠다', '좋은 데 가라', '눈물 난다', '어디서든 응원한다'],
+    leave: ['{p} 잘 가라… 고마웠다', '{t} 팬인데 보내주자', '{p} 새 팀에서 잘하길', '{t} 이제 {role}는 어쩌냐', '{p} 응원은 계속한다'],
+    fa: ['{p} 어디 가냐 진짜', '제발 우리 팀 와라 {p}', '{p} 데려가는 팀이 다음 시즌 다크호스', '{p} 은퇴만 하지 마라', '{role} 급한 팀들 지금 전화 돌리는 중일 듯'],
+    rumor: ['찌라시 아니냐', '{p} 진짜 가면 슬플 듯', '출처 어디냐', '이런 소문 나오면 보통 진짜더라', '{t} 오피셜 언제 뜸', '오피셜 뜰 때까지 안 믿는다'],
+    trade: ['{p} 트레이드라니 충격', '양쪽 다 이득인 트레이드 같은데', '{t} 이번 트레이드 이해 안 됨', '트레이드 승자는 누구냐', '{p} 새 팀에서 잘하길'],
+    trashWin: ['말한 대로 했네 ㅋㅋㅋ', '도발하고 이기는 게 낭만이지', '{w} 티저 맛집', '상대 팀 팬들 조용하다 ㅋㅋ', '이래서 이스포츠 보는 거지'],
+    trashLose: ['도발하고 졌네 ㅋㅋㅋㅋ', '티저 찍은 사람 반성해라', '이래서 입 털면 안 된다', '{l} 오늘 커뮤 못 들어가겠다', '다음엔 조용히 이기자'],
+    rest: ['{p} 휴식이라니 아쉽다', '쉬고 와서 더 잘하면 된다', '{p} 이대로 은퇴는 아니겠지?', '{p} 정도면 기다려도 됨'],
+    release: ['{p} 방출이라니…', '{t} 결단 내렸네', '{p} 새 팀 금방 찾을 듯', '{p} 그동안 고마웠다'],
     fire: ['감독 교체 타이밍 늦었다', '{t} 프런트 조급하다', '새 감독은 누구냐', '감독만의 문제는 아니었는데', '이번엔 제대로 된 사람 데려와라'],
-    patch: ['{nerf} 너프 드디어 ㅋㅋ', '{nerf} 장인들 곡소리 들린다', '{nerf} 이제 대회에서 덜 보이겠네', '{buff} 버프면 대회에서 나오겠다', '{buff} 장인 행복회로 돌린다', '이번 패치 메타 바뀌겠다', '라이엇 밸런스팀 일 좀 해라', '버프 받은 챔프들 대회에서 나오나 보자', '이번 패치 프로들 반응 궁금하다', '패치 노트 짧네'],
-    soloq: ['{p} 솔랭 1위 실화냐', '솔랭이랑 대회는 다르지', '{p} 폼 올라왔네', '방송 켜면 보러 간다', '솔랭 1위 지키는 게 제일 어렵다', '대회 앞두고 손 풀린 듯'],
+    patch: ['{nerf} 너프 드디어 ㅋㅋ', '{nerf} 장인들 곡소리 들린다', '{nerf} 이제 대회에서 덜 보이겠네', '{buff} 버프면 대회에서 나오겠다', '{buff} 장인 행복회로 돌린다'],
+    soloq: ['{p} 솔랭 1위 ㄷㄷ', '솔랭이랑 대회는 다르다 ㅋㅋ', '{p} 손 풀렸네', '대회 앞두고 폼 올라온 듯', '방송 켜면 보러 간다'],
     soloqAm: ['저 정도면 프로팀 데려가야지', '이 사람 누구냐 프로 지망생?', '아마추어가 1위면 프로들 뭐 하냐 ㅋㅋ'],
-    analysis: ['{p} {c} 장인 인정', '{c} 밴 안 하면 진다', '이 통계 보니까 {p} 무섭다', '{c} 꺼내면 그 판은 끝', '상대 팀들 밴카드 하나 날아가겠다', '{p} {c}는 믿고 본다'],
-    streakW: ['{t} 지금 폼이면 아무도 못 막는다', '{t} 연승 어디까지 가냐', '이 기세면 우승 각이다', '{t} 운영이 완성됐다', '연승 중인데 경기력 기복도 없네', '다음 경기까지 이기면 진짜 인정', '{t} 팬들 요즘 행복하겠다', '상대 팀들 {t} 분석 빡세게 해야 할 듯'],
-    streakL: ['{t} 무슨 일 있냐', '{t} 감독 교체 얘기 나오겠다', '연패 끊을 방법이 안 보인다', '{t} 팬들 오늘도 한숨', '라인전부터 다 밀리네', '분위기 반전이 필요하다', '그래도 응원한다 {t}', '로스터 변화 없이는 힘들 듯'],
-    preview: ['이 경기 무조건 본다', '{t} 이긴다에 한 표', '{o} 업셋 각 나온다', '밴픽 싸움이 관건이다', '미드 싸움에서 갈린다', '이번 주 최고의 빅매치', '예측: 2:1 접전', '바텀 맞대결이 제일 기대된다', '{t} 팬인데 솔직히 불안하다'],
-    final: ['결승 직관 간다', '{t} 우승 가자', '{o} 우승 가자', '역대급 결승 나올 듯', '바텀 싸움에서 갈린다', '이번 결승 3:2 본다', '누가 이기든 명경기 예약', '결승은 경험 많은 팀이 이긴다', '밴픽 준비 잘 한 쪽이 가져간다'],
-    opening: ['드디어 개막이다', '이번 시즌 우승은 {t}', '다크호스 기대된다', '개막전부터 빅매치네', '로스터만 보면 {t} 압도적', '올해는 판도가 다를 것 같다', '우리 팀 플옵만 가자', '스토브리그 결과가 어떻게 나올지 궁금하다'],
-    power: ['순위 납득', '{t} 1위는 인정', '이 순위는 너무 후하게 줬다', '{o} 저평가됐다', '파워랭킹은 경기로 보여 줘라', '시즌 끝나면 완전 바뀔 듯', '하위권 반란 한 번 보고 싶다'],
-    weekly: ['이번 주 경기 다 재밌었다', '{t} 기세 무섭다', '이번 주 POG 납득', '순위 싸움 치열하네', '다음 주가 진짜 빅매치', '하위권 반등이 필요하다', '이번 주 최고 경기는 그거였지'],
-    standing: ['최종 순위 납득', '{t} 1위 축하한다', '이제 플레이오프가 진짜 시작', '막판에 순위 많이 바뀌었네', '이 대진이면 결승은 정해진 듯', '하위권 팀들 다음 시즌 기대한다'],
-    regional: ['역시 국제대회는 재밌다', '{t} 믿고 있었다', '이번엔 지역 대결 판도가 바뀌었다', '다른 지역도 많이 올라왔네', '내년엔 더 잘하자', '국제대회 우승은 아무나 못 한다'],
-    generic: ['오 이건 몰랐네', '기대된다', '이번 시즌 재밌겠다', '롤판 오늘도 평화롭다', '흠…', '정리 깔끔하다', '기사 빠르네'],
+    analysis: ['{p} {c} 장인 인정', '{c} 밴 안 하면 진다', '{c} 꺼내면 그 판은 끝', '상대 팀들 밴카드 하나 날아가겠다', '{p} {c}는 믿고 본다'],
+    streakW: ['{t} 지금 폼이면 아무도 못 막는다', '{t} 연승 어디까지 가냐', '{t} 요즘 지는 법을 까먹었네', '상대 팀들 {t} 분석 빡세게 해야 할 듯', '{t} 팬들 요즘 행복하겠다'],
+    streakL: ['{t} 무슨 일 있냐', '{t} 감독 교체 얘기 나오겠다', '연패 끊을 방법이 안 보인다', '라인전부터 다 밀리네', '그래도 응원한다 {t}', '로스터 변화 없이는 힘들 듯'],
+    preview: ['이 경기 무조건 본다', '{t} 이긴다에 한 표', '{o} 업셋 각 나온다', '밴픽 싸움에서 갈린다', '예측: 2:1 접전', '{t} 팬인데 솔직히 불안하다'],
+    final: ['결승 직관 간다', '{t} 우승 가자', '{o} 우승 가자', '역대급 결승 나올 듯', '이번 결승 3:2 본다', '누가 이기든 명경기 예약'],
+    opening: ['드디어 개막이다', '이번 시즌 우승은 {t}', '다크호스 누가 될지 궁금하다', '로스터만 보면 {t} 압도적', '올해는 판도가 다를 것 같다', '우리 팀 플옵만 가자'],
+    power: ['순위 납득', '{t} 1위는 인정', '이 순위는 너무 후하다', '{o} 저평가됐다', '파워랭킹은 경기로 보여줘라'],
+    weekly: ['이번 주 경기 다 재밌었다', '{t} 기세 무섭다', '순위 싸움 치열하네', '다음 주가 진짜 빅매치', '하위권 반등 좀 보고 싶다'],
+    standing: ['최종 순위 납득', '{t} 1위 축하한다', '이제 플레이오프가 진짜다', '막판에 순위 많이 바뀌었네'],
+    regional: ['역시 국제전이 제맛', '{t} 믿고 있었다', '이번엔 지역 판도가 바뀌었다', '다른 지역도 많이 올라왔네', '국제전 우승은 아무나 못 한다'],
+    generic: ['정리 깔끔하네', '오 몰랐던 내용이다'],
     hire: [],
   },
-  // 대댓글: 어느 글에 달려도 어색하지 않은 맞장구 위주
-  REPLY: ['ㄹㅇ', '인정', 'ㅋㅋㅋㅋㅋ', '반박 불가', '나도 그렇게 생각함', '이게 맞다', '좀 더 지켜보자', '결과로 증명하겠지', '추천 누르고 간다', '이 댓글 박제', '그건 좀 아닌 듯', '이 말이 정답'],
+  // 대댓글: 원글 시점에 맞춰 (중립 글에는 맞장구, 팬 글에는 상대 팬의 반박 · 드립)
+  REPLY: ['ㄹㅇㅋㅋ', '인정', '이게 맞다', '반박 불가', 'ㅇㅈ', '나도 그렇게 봄'],
+  REPLY_VS: ['응 아니야', '결과 보고 말해라 ㅋㅋ', '그건 좀 아니지', '행복회로 그만 돌려라', '그래서 몇 등?', 'ㅋㅋ 이건 좀'],
+  REPLY_FUN: ['ㅋㅋㅋㅋㅋㅋㅋ', '개웃기네 ㅋㅋ', '이 댓글 박제', '드립 미쳤네', '아 ㅋㅋ 이건 인정'],
   AGO: ['방금', '3분 전', '12분 전', '27분 전', '1시간 전', '2시간 전', '5시간 전'],
 
   // 이적 기사 종류: 들어옴 · 남음 · 떠남
@@ -161,12 +163,25 @@ const Community = {
   // 우리 경기 결과 기사면 저장된 경기 기록에서 POG · 순위 차이를 찾는다
   resultInfo(x, w, l) {
     const S = App.state.season || {}; if (!w || !l) return {};
-    const hit = Object.values(S).find(r => r && [r.t1, r.t2].includes(w.id) && [r.t1, r.t2].includes(l.id) && (Schedule.all || []).some(m => m.t1 === r.t1 && m.t2 === r.t2 && m.t.slice(0, 10) === x.date));
-    let pog = null;
-    if (hit) { const c = {}; hit.games.forEach(g => { if (g.mvp) c[g.mvp] = (c[g.mvp] || 0) + 1; }); const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; const p = top && Player.find(top[0]); if (p) pog = p.p.name; }
+    const hit = Object.values(S).find(r => r && [r.t1, r.t2].includes(w.id) && [r.t1, r.t2].includes(l.id) && (Schedule.all || []).some(m => m.t1 === r.t1 && m.t2 === r.t2 && [x.date, Store.addDays(x.date, -1)].includes(m.t.slice(0, 10))));   // 기사는 경기 당일이나 다음 날
+    let pog = null, pogc = null, kda = null, min = null, gap = null, comeback = false;
+    if (hit) {
+      const c = {}; hit.games.forEach(g => { if (g.mvp) c[g.mvp] = (c[g.mvp] || 0) + 1; }); const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; const p = top && Player.find(top[0]); if (p) pog = p.p.name;
+      // POG의 챔피언 · KDA (가장 많이 쓴 챔피언, 시리즈 합계)
+      const ps = top ? hit.games.flatMap(g => (g.s || g.stats || []).filter(r => r[0] === top[0])) : [];
+      if (ps.length) { const cc = {}; ps.forEach(r => { cc[r[1]] = (cc[r[1]] || 0) + 1; }); const ch = Champions.byId[Object.entries(cc).sort((a, b) => b[1] - a[1])[0][0]]; pogc = ch ? ch.name : null; const K = ps.reduce((a, r) => [a[0] + r[2], a[1] + r[3], a[2] + r[4]], [0, 0, 0]); kda = `${K[0]}/${K[1]}/${K[2]}`; }
+      // 가장 짧은 승리 세트 (25분 안쪽일 때만 말한다)
+      const wins = hit.games.filter(g => g.win === w.id && g.t); const m = wins.length ? Math.min(...wins.map(g => g.t)) / 60 : 99; if (m < 25) min = Math.round(m);
+      // '○○ 차이': 이긴 팀과 진 팀의 포지션별 (킬+어시−데스) 차이가 가장 큰 라인
+      const diff = [0, 0, 0, 0, 0]; hit.games.forEach(g => { const st = g.s || g.stats || [], wb = (g.teams || {}).B === w.id; if (st.length !== 10) return; for (let r = 0; r < 5; r++) { const a = st[wb ? r : r + 5], b = st[wb ? r + 5 : r], v = q => q[2] + q[4] * .6 - q[3]; diff[r] += v(a) - v(b); } });
+      const gi = diff.indexOf(Math.max(...diff)); if (diff[gi] >= 6) gap = ['탑', '정글', '미드', '바텀', '서폿'][gi];
+      comeback = hit.games.length >= 3 && hit.games[0].win && hit.games[0].win !== w.id;
+    }
+    const strk = id => { try { const L = Results.forTeam(id); let n = 0, sgn = 0; for (let i = L.length - 1; i >= 0; i--) { const v = Results.won(L[i], id) ? 1 : -1; if (!sgn) sgn = v; if (v !== sgn) break; n++; } return sgn * n; } catch (e) { return 0; } };
+    const sw = strk(w.id), sl = strk(l.id);
     let upset = false;
     try { const cur = Results.current(w.league), rows = Results.table(w.league, cur.ids), iw = rows.findIndex(r => r.t.id === w.id), il = rows.findIndex(r => r.t.id === l.id); upset = iw >= 0 && il >= 0 && iw - il >= 4; } catch (e) {}
-    return { pog, upset };
+    return { pog, pogc, kda, min, gap, comeback, upset, ws: sw >= 3 ? sw : null, ls: sl <= -3 ? -sl : null };
   },
   comments(x) {
     const seed = x.title + x.date; let k = this.kind(x); const F = this.find(x);
@@ -178,7 +193,7 @@ const Community = {
     const txt = x.title + ' ' + (x.body || '');
     const nerf = (Champions.list || []).find(c => txt.includes(c.name + ' ▼')), buff = (Champions.list || []).find(c => txt.includes(c.name + ' ▲')), cAny = (Champions.list || []).find(c => txt.includes(c.name));
     const R = k === 'win' ? this.resultInfo(x, w, l) : {}, n1 = sc ? Math.max(+sc[1], +sc[2]) : 0, n2 = sc ? Math.min(+sc[1], +sc[2]) : 0;
-    const V = { w: w && w.short, l: l && l.short, t: t && t.short, o: o && o.short, p: F.p ? F.p.name : (x.title.match(/'([^']+)'/) || [])[1], role: F.p ? G.ROLE_KO[F.p.role] : null, rv: rv ? rv.name : null, c: cAny ? cAny.name : null, nerf: nerf && nerf.name, buff: buff && buff.name, pog: R.pog, sc: sc ? `${n1}:${n2}` : null };
+    const V = { w: w && w.short, l: l && l.short, t: t && t.short, o: o && o.short, p: F.p ? F.p.name : (x.title.match(/'([^']+)'/) || [])[1], role: F.p ? G.ROLE_KO[F.p.role] : null, rv: rv ? rv.name : null, c: cAny ? cAny.name : null, nerf: nerf && nerf.name, buff: buff && buff.name, pog: R.pog, sc: sc ? `${n1}:${n2}` : null, pogc: R.pogc, kda: R.kda, min: R.min, gap: R.gap, ws: R.ws, ls: R.ls };
     // 빈칸 바로 뒤 조사는 채운 값에 맞춘다 ({t}가 → T1이 · GEN이 / {rv}는 → 통신사 대전은)
     const J = { 은: ['은', '는'], 는: ['은', '는'], 이: ['이', '가'], 가: ['이', '가'], 을: ['을', '를'], 를: ['을', '를'], 과: ['과', '와'], 와: ['과', '와'], 이랑: ['이랑', '랑'], 랑: ['이랑', '랑'], 으로: ['으로', '로'], 로: ['으로', '로'] };
     const ok = s => [...s.matchAll(/\{(\w+)\}/g)].every(m => V[m[1]]);
@@ -186,12 +201,13 @@ const Community = {
     // 문장 고르기: 종류별 풀 + 시점(중립 · 이긴 팀 팬 · 진 팀 팬) + 경기 사실(완승 · 풀세트 · POG · 이변) + 라이벌전이면 라이벌 팬 반응
     const P = this.POOLS[k] || this.POOLS.generic, lines = [];
     // 겹치지 않게: 풀을 기사마다 정해진 순서로 섞어 앞에서부터 n개
-    const add = (arr, who, n) => { const cand = (arr || []).filter(ok).map((x, i) => [this.r(seed, who + 'o' + i), x]).sort((a, b) => a[0] - b[0]).map(e => e[1]); cand.slice(0, n).forEach(text => lines.push({ text, who })); };
+    const theme = {}, once = x => { const m = x.match(/\{(gap|min|kda|pogc|sc|ws|ls)\}/); if (!m) return true; if (theme[m[1]]) return false; theme[m[1]] = 1; return true; };   // 같은 사실(○○ 차이 · 경기 시간 …)은 한 번만
+    const add = (arr, who, n) => { const cand = (arr || []).filter(ok).map((x, i) => [this.r(seed, who + 'o' + i), x]).sort((a, b) => a[0] - b[0]).map(e => e[1]); let c = 0; for (const text of cand) { if (c >= n) break; if (!once(text)) continue; lines.push({ text, who }); c++; } };
     const heat = (rv ? 3 : 0) + (k === 'title' ? 3 : 0) + (F.p && (F.p.ovr || 0) >= 88 ? 2 : 0) + (Rivalry.mine().some(id => F.teams.some(y => y.id === id)) ? 1 : 0);
     const n = 6 + Math.min(6, heat) + Math.floor(this.r(seed, 'n') * 3);
     if (Array.isArray(P)) add(P, 'n', n);
     else { add(P.neutral, 'n', Math.ceil(n * .4)); add(P.fanW, 'w', Math.ceil(n * .25)); if (k !== 'title' || l) add(P.fanL, 'l', Math.ceil(n * .2)); }   // 우승 기사에 준우승 팀이 안 나오면 '준우승' 팬 글은 뺀다
-    if (k === 'win') { if (sc && n2 === 0) add(P.sweep, 'sw', 1); if (sc && n2 > 0 && n1 - n2 === 1) add(P.close, 'cl', 2); if (R.pog) add(P.pog, 'pg', 2); if (R.upset) add(P.upset, 'up', 2); }
+    if (k === 'win') { if (sc && n2 === 0) add(P.sweep, 'sw', 1); if (sc && n2 > 0 && n1 - n2 === 1) add(P.close, 'cl', 2); if (R.pog) add(P.pog, 'pg', 2); if (R.upset) add(P.upset, 'up', 2); if (R.comeback) add(P.comeback, 'cb', 1); if (R.ws) add(P.streakW, 'w', 1); if (R.ls) add(P.streakL, 'l', 1); }
     if (k === 'soloq' && !F.p) add(this.POOLS.soloqAm, 'am', 2);
     if (k === 'thanks' && F.p && w) {   // 작별: 핵심 선수였나 · 팀이 부진했나
       const j = Fame.join && Fame.join[F.p.id], yrs = j ? Fmt.daysBetween(j, Clock.today()) / 365 : 0;
@@ -208,7 +224,8 @@ const Community = {
       const site = fanT && this.r(seed, 'fs' + i) < .55 ? [`${fanT.short} 팬 갤러리`, 'fan'] : this.pick(seed, 's' + i, this.SITES);
       const up = Math.floor(this.r(seed, 'u' + i) ** 2 * (300 + heat * 180)), reps = [];
       const nr = up > 200 ? Math.floor(this.r(seed, 'r' + i) * 3) : this.r(seed, 'r' + i) < .2 ? 1 : 0;
-      for (let j = 0; j < nr; j++) reps.push({ nick: this.nick(seed, 'rn' + i + j), text: this.pick(seed, 'rp' + i + j, k === 'thanks' ? this.POOLS.THANKS_REPLY : this.REPLY), up: Math.floor(this.r(seed, 'ru' + i + j) * up * .4) });
+      const fan = ['w', 'l', 'rw', 'rl'].includes(L.who), pool = j => k === 'thanks' ? this.POOLS.THANKS_REPLY : fan && this.r(seed, 'rv' + i + j) < .6 ? this.REPLY_VS : /ㅋㅋ|드립|짤/.test(text) && this.r(seed, 'rf' + i + j) < .5 ? this.REPLY_FUN : this.REPLY;
+      for (let j = 0; j < nr; j++) reps.push({ nick: this.nick(seed, 'rn' + i + j), text: this.pick(seed, 'rp' + i + j, pool(j)), up: Math.floor(this.r(seed, 'ru' + i + j) * up * .4) });
       out.push({ site: site[0], cls: site[1], nick: this.nick(seed, 'nk' + i), text, up, ago: this.pick(seed, 'ag' + i, this.AGO), replies: reps });
     });
     return out.sort((a, b) => b.up - a.up);
@@ -218,7 +235,7 @@ const Community = {
     const m = App.state.manager, t = Roster.team(); if (!m || !t) return null;
     const legend = m.background && m.background.formerTeam === t.id, rep = m.reputation || 50, nm = m.displayName || m.name;
     const lines = legend ? [`${Sim.josa(nm, '이', '가')} 다시 온다니 ㄷㄷ 기대되면 개추`, `레전드의 귀환이다`, `${t.short}의 피가 흐르는 감독`, `선수 때처럼만 해 줘라 ${nm}`, `이건 낭만이다`, `${t.short} 프런트 이번엔 잘했다`]
-      : rep >= 75 ? [`${nm} 감독이면 무조건 우승 후보`, `${t.short} 이번엔 진심이네`, `명장 모셔 왔다 ㅋㅋ`, `연봉 얼마 줬냐`, `선수 영입도 따라오겠네`, `이 감독 밴픽 스타일 좋아함`]
+      : rep >= 75 ? [`${nm} 감독이면 무조건 우승 후보`, `${t.short} 이번엔 진심이네`, `명장 모셔 왔다 ㅋㅋ`, `선수 영입도 따라오겠네`, `이 감독 밴픽 스타일 좋아함`]
       : rep >= 45 ? [`${nm}? 누구지 찾아보는 중`, `일단 지켜보자`, `${t.short} 프런트 믿어 본다`, `첫 시즌 성적 보고 판단함`, `코치 시절 평판은 좋았다던데`, `밴픽만 잘하면 된다`]
       : [`${Sim.josa(nm, '이', '가')} 누군데;;`, `${t.short} 프런트 정신 차려라`, `이거 맞냐…`, `신인 감독 키운다고 생각하자`, `기대는 안 하는데 잘하면 사과함`, `시즌 끝나고 다시 얘기하자`];
     const seed = 'hire' + nm + t.id;

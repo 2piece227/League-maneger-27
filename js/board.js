@@ -10,20 +10,57 @@ const Board = {
   EXP: { 5: 2, 4: 4, 3: 6, 2: 8, 1: 9 },
   contract() {
     const m = App.state.manager || {}, t = Roster.team();
-    if (!App.state.mgrContract && t) { const from = (m.createdAt || Clock.START).slice(0, 10); App.state.mgrContract = { team: t.id, from, to: `${Clock.year(from) + 2}-11-30` }; }
+    if (!App.state.mgrContract && t) { const from = (m.createdAt || Clock.START).slice(0, 10); App.state.mgrContract = { team: t.id, from, to: `${Clock.year(from) + 2}-11-30`, met: from < Store.addDays(Clock.today(), -7) }; }
     return App.state.mgrContract;
   },
+  // ---------- 감독 계약 (이사회 미팅) ----------
+  //   부임하면 이사회와 첫 미팅: 내 평판이 구단 평판보다 높을수록 긴 계약(3년), 비슷하면 2년, 낮으면 1년(결과를 보고 결정).
+  //   시즌 목표 · 선수 연봉 예산 · 영입(바이아웃) 예산을 제시하고, 감독은 그대로 받거나 기간 · 예산을 더 요구할 수 있다 (실패하면 신뢰가 깎인다)
+  gap(t) { const m = App.state.manager || {}, need = [0, 8, 20, 35, 52, 68][t.rep || 2]; return (Manager.regionRep(m)[t.league] || 0) - need; },
+  terms(t) {
+    const d = this.gap(t), years = d >= 12 ? 3 : d >= 0 ? 2 : 1, rep = t.rep || 2;
+    const goal = { rank: this.EXP[rep] || 6, text: rep >= 5 ? '리그 우승 · 월즈 진출' : rep >= 4 ? '국제대회 진출' : rep >= 3 ? '플레이오프 진출' : rep >= 2 ? '중위권 도약' : '꼴찌 탈출' };
+    const transfer = Math.max(2, Math.round((typeof Fin !== 'undefined' ? Math.max(0, Fin.bal(t)) * .3 : 10) + (t.fin || 2) * 2));
+    return { years, goal, wage: Club.budget(t), transfer, d };
+  },
+  meet() {
+    const t = Roster.team(); if (!t || App.state.unemployed) return;
+    const c = this.contract(), T = this.terms(t), today = Clock.today();
+    c.offer = T;
+    Inbox.push({ from: { name: `${t.short} 이사회`, role: 'board' }, subject: `${t.short} 이사회 첫 미팅 — 감독 계약 조건`, priority: 'urgent', stop: true, ctx: {},
+      body: `${t.name} 감독 부임을 환영합니다. 이사회가 생각하는 조건입니다.\n\n계약 기간: ${T.years}년${T.years === 1 ? ' (첫 시즌 결과를 보고 다음을 결정합니다)' : ''}\n시즌 목표: ${T.goal.text} (리그 ${T.goal.rank}위 안)\n선수 연봉 예산: ${Player.money(T.wage)} 원\n영입 예산(바이아웃 · 이적): ${Player.money(T.transfer)} 원\n\n${T.d >= 12 ? '감독님의 경력이라면 길게 함께하고 싶습니다.' : T.d >= 0 ? '감독님께 충분한 시간을 드리겠습니다.' : '솔직히 말씀드리면 아직 검증이 필요합니다. 첫 시즌이 중요합니다.'}`,
+      choices: [{ label: '이 조건으로 서명한다', act: 'mgrSign', reply: '계약서에 서명했습니다.' },
+        { label: '계약 기간을 1년 더 요구한다', act: 'mgrSign', arg: 'years', reply: '이사회에 계약 기간 연장을 요청했습니다.' },
+        { label: '영입 예산을 더 요구한다', act: 'mgrSign', arg: 'budget', reply: '이사회에 영입 예산 증액을 요청했습니다.' }] });
+    c.met = today;
+  },
+  // 영입 예산: 시즌마다 (스토브리그 시작에 새로) — 바이아웃 지급이 넘으면 이사회 신뢰가 있어야 승인
+  transferLeft() { const c = this.contract(); if (!c || !c.budget) return Infinity; return c.budget.transfer - (c.spent || 0); },
   played(t) { const Y = String(Schedule.season()); return Results.list.filter(m => m.cur && String(m.e).startsWith(Y) && (m.t1 === t.id || m.t2 === t.id)).length; },
   monthly(today) {
     const t = Roster.team(); if (!t || App.state.unemployed) return;
     const board = { name: '이사회', role: 'board' }, c = this.contract();
-    // 계약 만료
-    if (c && today >= c.to && Engine.once('mgrEnd:' + c.to)) {
-      const r = World.rel().board;
-      if (r < 45) { this.fire(today, `계약이 ${Fmt.dayLabel(c.to)}에 끝났습니다. 이사회는 재계약하지 않기로 했습니다.`); return; }
-      App.state.mgrContract = { team: t.id, from: today, to: Store.addDays(c.to, 730) };
-      Inbox.push({ from: board, subject: '감독 재계약', body: `이사회가 감독님과 2년 재계약을 결정했습니다. 새 계약은 ${Fmt.dayLabel(App.state.mgrContract.to)}까지입니다.` });
+    if (c && !c.met) this.meet();
+    // 재계약: 만료 60일 전부터. 신뢰가 높으면 이사회가 먼저 제안, 애매하면 시즌을 보고 결정, 낮으면 재계약 없음. 그동안 다른 팀 제안이 올 수 있다
+    if (c && c.to) {
+      const left = Fmt.daysBetween(today, c.to), r = World.rel().board;
+      if (left <= 60 && left > 0 && !c.renewed && !c.leaving) {
+        if (r >= 65 && Engine.once('mgrRenewAsk:' + c.to)) {
+          const yrs = r >= 85 ? 3 : 2;
+          Board.meetRenew(yrs);   // 재계약 회의 (js/boardmeet.js)
+        } else if (r >= 45 && r < 65 && Engine.once('mgrRenewWait:' + c.to)) {
+          Inbox.push({ from: board, subject: '감독 재계약은 시즌을 보고 결정', body: `감독님 계약이 ${Fmt.dayLabel(c.to)}에 끝납니다. 이사회는 남은 시즌 결과를 보고 재계약 여부를 정하겠습니다.` });
+        }
+        if (left <= 45 && !c.renewed) this.offersIn(today);
+      }
+      if (today >= c.to && Engine.once('mgrEnd:' + c.to)) {
+        if (c.renewed) { /* 이미 재계약 */ }
+        else if (c.leaving || r < 50) { this.fire(today, c.leaving ? `감독님 계약이 ${Fmt.dayLabel(c.to)}에 끝났습니다. 재계약 대신 새 도전을 택하셨습니다.` : `계약이 ${Fmt.dayLabel(c.to)}에 끝났습니다. 이사회는 재계약하지 않기로 했습니다.`, true); return; }
+        else { App.state.mgrContract = { team: t.id, from: today, to: Store.addDays(c.to, 365), met: today, budget: c.budget }; Inbox.push({ from: board, subject: '감독 1년 재계약', body: `이사회가 감독님과 1년 재계약을 결정했습니다. 다음 시즌 결과가 중요합니다. 새 계약은 ${Fmt.dayLabel(App.state.mgrContract.to)}까지입니다.` }); }
+      }
     }
+    // 스토브리그 시작: 영입 예산 새로
+    if (c && c.budget && Schedule.events.some(e => e.kind === 'stove' && e.start === today)) { c.spent = 0; c.budget.transfer = Math.max(0, this.terms(t).transfer * (c.budgetMul || 1) - (c.budget.wageAdd || 0)); }
     if (today.slice(8) !== '01') return;
     const n = this.played(t); if (n < 4) return;
     const cur = Results.current(t.league), rows = Results.table(t.league, cur.ids), rank = rows.findIndex(x => x.t.id === t.id) + 1 || rows.length;
@@ -38,18 +75,41 @@ const Board = {
       body: `이사회가 감독님의 성과에 매우 만족하고 있습니다. 계약 기간이 남아 있지만, 지금 2년 연장 계약을 맺고 싶어 합니다.`,
       choices: [{ label: '연장 계약에 서명한다', act: 'mgrExtend', fx: { board: 3 }, reply: '연장 계약을 맺었습니다.' }, { label: '시즌이 끝나고 이야기하자고 한다', fx: { board: -2 }, reply: '이사회가 조금 아쉬워합니다.' }] });
   },
-  fire(today, why) {
+  // 계약 만료가 다가오면 감독 자리가 빈 · 찾는 팀이 먼저 면접을 제안해 온다 (평판이 맞는 팀만, 며칠에 한 번)
+  offersIn(today) {
+    const A = Career.apps(), m = App.state.manager; if (!m) return;
+    App.db.teams.filter(t => t.id !== App.state.teamId && Manager.canApply(Manager.jobStatus(t, today)) && ['hi', 'mid'].includes(Manager.chance(m, t)[1]) && !A[t.id]).forEach(t => {
+      if (G.rand((App.state.seed || '') + t.id + today, 'mgrOffer') > .04) return;
+      A[t.id] = { status: '면접 제안', date: today, offer: true };
+      Inbox.push({ from: { name: `${t.short} 사무국`, role: 'board' }, subject: `${t.name}, 감독직 면접 제안`, priority: 'todo', ctx: { tid: t.id },
+        body: `감독님 계약이 곧 끝난다는 소식을 들었습니다. ${t.name}의 다음 시즌을 맡아 주실 수 있을지 이야기를 나누고 싶습니다.`,
+        choices: [{ label: '면접에 응한다', act: 'interview', reply: '면접 일정을 확정했습니다.' }, { label: '정중히 사양한다', act: 'declineJob', reply: '면접을 사양한다고 회신했습니다.' }] });
+    });
+  },
+  fire(today, why, expired) {
     const t = Roster.team();
     App.state.unemployed = { since: today, from: t.id };
     if (App.state.manager) App.state.manager.reputation = Math.max(0, (App.state.manager.reputation || 50) - 5);
     App.state.draft = null; App.state.locker = null;
     (App.state.scrims || []).forEach(s => { if (!s.result && s.status !== 'declined') s.status = 'cancelled'; });
     Inbox.list().forEach(x => { if (x.choices && x.answered == null && !x.expired && !x.choices.some(c => ['interview', 'takeJob', 'declineJob'].includes(c.act))) { x.expired = true; x.done = true; } });
-    Inbox.push({ from: { name: '이사회', role: 'board' }, subject: `${t.short} 감독직 해임`, priority: 'urgent', stop: true, link: 'career-other-teams', body: `${why}\n\n이제 무직입니다. 커리어 › 다른 팀 보기에서 지금 평판으로 이력서를 낼 수 있습니다.` });
-    Market.post(`[오피셜] ${t.short}, ${(App.state.manager || {}).name || ''} 감독과 결별`, `${Sim.josa(t.name, '이', '가')} 성적 부진을 이유로 감독과 계약을 해지했습니다.`, null);
+    Inbox.push({ from: { name: '이사회', role: 'board' }, subject: expired ? `${t.short} 감독 계약 만료` : `${t.short} 감독직 해임`, priority: 'urgent', stop: true, link: 'career-other-teams', body: `${why}\n\n이제 무직입니다. 커리어 › 다른 팀 보기에서 지금 평판으로 이력서를 낼 수 있습니다.` });
+    Market.post(`[오피셜] ${t.short}, ${(App.state.manager || {}).name || ''} 감독과 결별`, expired ? `${Sim.josa(t.name, '이', '가')} 계약이 끝난 감독과 작별했습니다.` : `${Sim.josa(t.name, '이', '가')} 성적 부진을 이유로 감독과 계약을 해지했습니다.`, null);
   },
 };
-Engine.ACTS.mgrExtend = () => { const c = Board.contract(); c.to = Store.addDays(c.to, 730); };
+Engine.ACTS.mgrExtend = () => { const c = Board.contract(); c.to = Store.addDays(c.to, 730); c.renewed = true; };
+// 첫 미팅 서명: 그대로 · 기간 1년 더 · 영입 예산 더 (요구는 평판 차이에 따라 될 수도 안 될 수도)
+Engine.ACTS.mgrSign = (m, ask) => {
+  const c = Board.contract(), T = c.offer || Board.terms(Roster.team()), r = G.rand((App.state.seed || '') + c.team + Clock.today(), 'mgrAsk');
+  let years = T.years, transfer = T.transfer, goal = T.goal, note = '';
+  if (ask === 'years') { if (r < Math.max(.1, Math.min(.8, .35 + T.d / 40))) { years++; note = `이사회가 ${years}년 계약을 받아들였습니다.`; } else { World.apply({ board: -3 }, {}); note = `이사회가 기간 연장은 어렵다고 했습니다. ${years}년 계약으로 서명합니다.`; } }
+  if (ask === 'budget') { if (r < .5) { transfer = Math.round(transfer * 1.3); goal = { ...goal, rank: Math.max(1, goal.rank - 1) }; c.budgetMul = 1.3; note = `영입 예산을 ${Player.money(transfer)} 원으로 늘리는 대신, 목표를 리그 ${goal.rank}위 안으로 올렸습니다.`; } else { World.apply({ board: -2 }, {}); note = '이사회가 예산 증액은 어렵다고 했습니다. 제시한 예산으로 시작합니다.'; } }
+  const from = Clock.today(), Y = Clock.year(from) + (from.slice(5) >= '11-01' ? 0 : -1) + years;
+  Object.assign(c, { from, to: `${Y}-11-30`, years, goal, budget: { wage: T.wage, transfer }, spent: 0, signed: from });
+  if (note) m.choices.find(x => x.arg === ask).reply = note;
+};
+Engine.ACTS.mgrRenew = (m, yrs) => { const c = Board.contract(); c.to = `${+c.to.slice(0, 4) + (yrs || 2)}-11-30`; c.renewed = true; Market.post(`[오피셜] ${Roster.team().short}, ${(App.state.manager || {}).name || ''} 감독과 재계약`, `${Sim.josa(Roster.team().name, '이', '가')} 감독과 ${yrs || 2}년 재계약했습니다.`, null); };
+Engine.ACTS.mgrLeave = () => { const c = Board.contract(); c.leaving = true; };
 // 무직이면: 우리 경기 없음(그 팀 경기는 AI가 치른다), 새 팀에 부임하면 풀린다
 (() => {
   const today = Season.today.bind(Season); Season.today = () => App.state.unemployed ? null : today();
@@ -57,7 +117,7 @@ Engine.ACTS.mgrExtend = () => { const c = Board.contract(); c.to = Store.addDays
     const un = App.state.unemployed; App.state.unemployed = null; sw(t);
     // 무직이었으면 옛 구단 재임 기간은 해임일까지. 상단 배지·포털도 새 팀으로
     if (un) { const j = (App.state.jobs || []).at(-1); if (j && j.team === un.from) j.until = un.since; }
-    if (typeof Portal !== 'undefined') Portal.setTeam(Roster.team()); App.state.mgrContract = { team: t.id, from: Clock.today(), to: `${Clock.year(Clock.today()) + 2}-11-30` }; };
+    if (typeof Portal !== 'undefined') Portal.setTeam(Roster.team()); App.state.mgrContract = { team: t.id, from: Clock.today(), to: `${Clock.year(Clock.today()) + 2}-11-30`, met: false }; Board.meet(); };   // 새 팀: 이사회 첫 미팅
 })();
 Engine.on(today => { if (App.state.teamId && Results.list) Board.monthly(today); });
 
@@ -139,3 +199,14 @@ Engine.ACTS.rumorTalk = (m, arg) => {
   else Rel.add(pid, ours ? -3 : -1, '트레이드설: 답을 피함');
 };
 Engine.on(today => { if (App.state.teamId && App.db.free) Trade.daily(today); });
+
+// 새 커리어: 부임하자마자 이사회 첫 미팅
+(() => { const gs = Game.start.bind(Game); Game.start = (...a) => { const r = gs(...a); try { App.state.mgrContract = null; Board.contract().met = false; Board.meet(); } catch (e) { console.warn('[board]', e); } return r; }; })();
+// 바이아웃 지급은 영입 예산에서: 넘으면 이사회 신뢰 60 이상이어야 승인 (승인되면 신뢰 -2)
+(() => {
+  const ok = fee => { const left = Board.transferLeft(); if (fee <= left) return true; if (World.rel().board >= 60) { World.apply({ board: -2 }, {}); UI.toast(`영입 예산(남은 ${Player.money(Math.max(0, left))} 원)을 넘지만 이사회가 승인했습니다`, 3500); return true; } UI.toast(`이사회가 승인하지 않았습니다. 이번 시즌 남은 영입 예산은 ${Player.money(Math.max(0, left))} 원입니다.`, 4000); return false; };
+  const fin0 = Neg.finish;
+  Neg.finish = function (p, t, S, mode) { if (mode === 'transfer') { const b = Transfer.open$(p.id); if (b && !ok(b.fee)) return false; } return fin0.call(this, p, t, S, mode); };
+  const comp0 = Transfer.complete.bind(Transfer);
+  Transfer.complete = pid => { const b = Transfer.open$(pid), c = Board.contract(); if (b && c) c.spent = (c.spent || 0) + b.fee; return comp0(pid); };
+})();

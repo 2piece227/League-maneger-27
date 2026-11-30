@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>밴픽 시안</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #070b14; --panel: #0f1626; --panel-2: #151e33; --line: #24304a; --text: #e6ebf5; --muted: #8a96ad; --gold: #c8a24a; --gold-2: #f0d58a; --blue: #3a8dff; --red: #e2575c; --ui: "Rajdhani", "Noto Sans KR", sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50% -10%, #142040, var(--bg) 60%); color: var(--text); font-family: "Noto Sans KR", sans-serif; font-size: 14px; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.app { height: 100vh; display: grid; grid-template-rows: 64px 74px 1fr; }
+
+/* ---------- 위: 대회 · 단계 · 시간 ---------- */
+.top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 22px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #0d1528, #0a101e); }
+.tm { display: flex; align-items: center; gap: 12px; font-family: var(--ui); font-size: 22px; font-weight: 700; }
+.tm.r { justify-content: flex-end; }
+.tm .lg { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; color: #fff; }
+.tm .sc { font-size: 28px; color: var(--gold-2); margin: 0 6px; }
+.tm small { font-family: "Noto Sans KR"; font-size: 12px; color: var(--muted); font-weight: 500; }
+.mid { text-align: center; }
+.mid .ev { font-size: 12px; color: var(--muted); letter-spacing: .04em; }
+.mid .ph { font-family: var(--ui); font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 12px; justify-content: center; }
+.mid .ph b { padding: 2px 10px; border-radius: 6px; background: rgba(226, 87, 92, .18); color: #ff9a9e; font-size: 15px; }
+.timer { font-family: var(--ui); font-size: 30px; color: var(--gold-2); min-width: 64px; }
+.steps { display: flex; gap: 3px; justify-content: center; margin-top: 3px; }
+.steps i { width: 14px; height: 4px; border-radius: 2px; background: #26324d; }
+.steps i.b { background: var(--blue); } .steps i.r { background: var(--red); } .steps i.now { background: var(--gold-2); box-shadow: 0 0 8px var(--gold); }
+
+/* ---------- 밴 줄 ---------- */
+.bans { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 22px; border-bottom: 1px solid var(--line); background: rgba(8, 12, 22, .6); }
+.bans .side { display: flex; gap: 8px; } .bans .side.r { justify-content: flex-end; }
+.ban { width: 52px; height: 52px; border-radius: 8px; border: 1px solid var(--line); background: #0b1120 center/cover; position: relative; filter: grayscale(1) brightness(.6); }
+.ban::after { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, transparent 47%, rgba(226, 87, 92, .9) 48%, rgba(226, 87, 92, .9) 52%, transparent 53%); border-radius: 8px; }
+.ban.empty { filter: none; } .ban.empty::after { display: none; }
+.bans .lock { text-align: center; font-size: 12px; color: var(--muted); padding: 0 18px; }
+.bans .lock b { display: block; font-family: var(--ui); font-size: 20px; color: var(--text); }
+
+/* ---------- 본문 ---------- */
+.main { display: grid; grid-template-columns: 300px 1fr 300px 380px; min-height: 0; }
+.team { padding: 14px 12px; display: flex; flex-direction: column; gap: 8px; border-right: 1px solid var(--line); }
+.team.r { border-right: 1px solid var(--line); }
+.team h4 { margin: 0 0 2px; font-family: var(--ui); font-size: 15px; letter-spacing: .06em; display: flex; justify-content: space-between; }
+.team.b h4 { color: #8fbaff; } .team.r h4 { color: #ff9a9e; }
+.slot { position: relative; height: 104px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: var(--panel); display: flex; align-items: flex-end; }
+.slot .art { position: absolute; inset: 0; background: center 22%/cover no-repeat; opacity: .85; }
+.slot .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7, 11, 20, .92) 0%, rgba(7, 11, 20, .25) 70%); }
+.team.r .slot .art::after { background: linear-gradient(270deg, rgba(7, 11, 20, .92) 0%, rgba(7, 11, 20, .25) 70%); }
+.slot .info { position: relative; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; width: 100%; }
+.team.r .slot .info { align-items: flex-end; text-align: right; }
+.slot .pos { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: .05em; }
+.slot .pos img { width: 14px; height: 14px; filter: invert(1); opacity: .7; }
+.slot .ch { font-family: var(--ui); font-size: 22px; font-weight: 700; line-height: 1.05; }
+.slot .pl { font-size: 13px; font-weight: 700; color: var(--text); letter-spacing: .02em; }
+.slot.empty .ch { color: #4d5a78; font-size: 16px; }
+.slot.now { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(200, 162, 74, .4), 0 0 26px rgba(200, 162, 74, .18) inset; }
+.slot.now .ch { color: var(--gold-2); }
+.slot .m { position: absolute; top: 8px; right: 10px; font-size: 11px; padding: 1px 7px; border-radius: 6px; background: rgba(0, 0, 0, .5); }
+.team.r .slot .m { right: auto; left: 10px; }
+.slot .m.sig { background: rgba(200, 162, 74, .85); color: #1a1306; font-weight: 700; }
+.slot .q { position: absolute; top: 8px; left: 10px; font-size: 11px; color: #ffcf6b; background: rgba(0,0,0,.55); padding: 1px 7px; border-radius: 6px; }
+.team.r .slot .q { left: auto; right: 10px; }
+.swaphint { font-size: 11.5px; color: var(--muted); padding: 2px 4px; line-height: 1.5; }
+
+/* ---------- 가운데: 챔피언 ---------- */
+.pick { display: flex; flex-direction: column; min-height: 0; padding: 12px 16px 14px; gap: 10px; }
+.bar { display: flex; gap: 8px; align-items: center; }
+.tabs { display: flex; gap: 4px; }
+.tabs button { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; }
+.tabs button img { width: 14px; height: 14px; filter: invert(1); opacity: .75; }
+.tabs button.on { background: var(--gold-2); color: #1a1306; border-color: var(--gold-2); }
+.tabs button.on img { filter: none; opacity: .9; }
+.bar input { flex: 1; min-width: 120px; background: #0a101d; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; color: var(--text); }
+.bar select { background: #0a101d; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: var(--text); }
+.grid { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; align-content: start; padding-right: 4px; }
+.c { position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: #0b1120; aspect-ratio: 1; cursor: pointer; transition: transform .1s, border-color .1s; }
+.c img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.c:hover { transform: translateY(-2px); border-color: #4a5a80; }
+.c.sel { border-color: var(--gold-2); box-shadow: 0 0 0 2px var(--gold-2); }
+.c.off { filter: grayscale(1) brightness(.35); cursor: default; }
+.c .t { position: absolute; top: 3px; left: 3px; font-family: var(--ui); font-size: 12px; font-weight: 700; padding: 0 5px; border-radius: 4px; line-height: 16px; }
+.t.S { background: #f0d58a; color: #1a1306; } .t.A { background: #8fbaff; color: #071228; } .t.B { background: #3d4a66; color: #dfe6f5; } .t.C { display: none; }
+.c .s { position: absolute; bottom: 3px; left: 3px; font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: 3px; background: rgba(200, 162, 74, .92); color: #1a1306; }
+.c .o { position: absolute; bottom: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px rgba(0, 0, 0, .6); }
+.c .nm { position: absolute; left: 0; right: 0; bottom: 0; font-size: 10px; text-align: center; background: linear-gradient(transparent, rgba(0,0,0,.85)); padding: 10px 2px 2px; opacity: 0; transition: opacity .1s; }
+.c:hover .nm { opacity: 1; }
+.legend { display: flex; gap: 14px; font-size: 11.5px; color: var(--muted); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+
+/* 정보 카드 */
+.card { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); display: grid; grid-template-columns: 250px 1fr 1fr auto; overflow: hidden; min-height: 168px; }
+.card .ban2 { position: relative; background: center 20%/cover no-repeat; }
+.card .ban2::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 40%, var(--panel)); }
+.card .ban2 div { position: absolute; left: 12px; bottom: 10px; z-index: 1; }
+.card .ban2 b { display: block; font-family: var(--ui); font-size: 26px; text-shadow: 0 2px 8px #000; }
+.card .ban2 em { font-style: normal; font-size: 12px; color: var(--gold-2); }
+.card .col { padding: 12px 14px; display: flex; flex-direction: column; gap: 7px; }
+.card h5 { margin: 0; font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: .04em; }
+.rate { display: grid; grid-template-columns: 54px 1fr 40px; align-items: center; gap: 8px; font-size: 12px; }
+.rate .bb { height: 6px; border-radius: 3px; background: #22304d; overflow: hidden; } .rate .bb i { display: block; height: 100%; }
+.who { display: grid; grid-template-columns: 42px 1fr 70px; align-items: center; gap: 8px; font-size: 12.5px; }
+.who .ps { color: var(--muted); font-size: 11px; font-weight: 700; }
+.who .mb { height: 6px; border-radius: 3px; background: #22304d; overflow: hidden; } .who .mb i { display: block; height: 100%; background: var(--gold); }
+.who.th .mb i { background: var(--red); }
+.who .v { text-align: right; font-weight: 700; } .who .v.sig { color: var(--gold-2); }
+.go { padding: 14px; display: flex; flex-direction: column; justify-content: center; gap: 8px; border-left: 1px solid var(--line); }
+.go button { padding: 12px 22px; border-radius: 10px; border: 0; background: linear-gradient(180deg, #f0d58a, #c8a24a); color: #1a1306; font-weight: 900; font-size: 15px; }
+.go small { color: var(--muted); font-size: 11px; text-align: center; }
+
+/* ---------- 코치 노트 ---------- */
+.coach { border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: linear-gradient(180deg, #0c1322, #0a0f1b); }
+.coach .hd { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.coach .av { width: 44px; height: 44px; border-radius: 50%; background: #1e2a44; display: grid; place-items: center; font-family: var(--ui); font-weight: 700; font-size: 18px; color: var(--gold-2); }
+.coach .hd b { display: block; font-size: 15px; } .coach .hd small { color: var(--muted); font-size: 12px; }
+.coach .hd .tr { margin-left: auto; font-size: 11px; padding: 2px 8px; border-radius: 9px; background: rgba(200, 162, 74, .2); color: var(--gold-2); }
+.feed { flex: 1; overflow: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.note { border-radius: 10px; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--line); animation: in .35s; }
+@keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.note .k { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; margin-bottom: 4px; }
+.note .k i { font-style: normal; padding: 1px 7px; border-radius: 5px; }
+.note .k small { margin-left: auto; color: var(--muted); font-weight: 500; }
+.k.guess i { background: rgba(58, 141, 255, .2); color: #8fbaff; }
+.k.rec i { background: rgba(63, 191, 127, .2); color: #7ee0ad; }
+.k.react i { background: rgba(226, 87, 92, .2); color: #ff9a9e; }
+.k.warn i { background: rgba(240, 180, 60, .2); color: #ffcf6b; }
+.note p { margin: 0; line-height: 1.55; font-size: 13.5px; }
+.chips { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px 4px 4px; border-radius: 999px; background: #0b1120; border: 1px solid var(--line); font-size: 12px; }
+.chip img { width: 22px; height: 22px; border-radius: 50%; }
+.chip:hover { border-color: var(--gold); }
+.coach .ft { padding: 12px 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.coach .ft p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.tools { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { padding: 5px 10px; border: 0; background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--panel-2); color: var(--gold-2); }
+.deleg { display: flex; gap: 8px; }
+.deleg button { flex: 1; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--line); background: #10192c; font-size: 13px; font-weight: 700; }
+.deleg button.pri { border-color: rgba(200, 162, 74, .6); color: var(--gold-2); }
+.deleg button:hover { border-color: var(--gold); }
+.dbanner { display: none; margin: 10px 14px 0; padding: 8px 12px; border-radius: 9px; background: rgba(200, 162, 74, .14); border: 1px solid rgba(200, 162, 74, .45); color: var(--gold-2); font-size: 12.5px; font-weight: 700; }
+.coach.dg .dbanner { display: block; }
+.timer.off { color: #4d5a78; font-size: 18px; }
+
+/* ---------- 픽 연출 ---------- */
+.reveal { position: fixed; inset: 0; z-index: 50; display: none; place-items: center; background: rgba(4, 7, 14, .55); backdrop-filter: blur(3px); }
+.reveal.on { display: grid; }
+.rv { width: min(1100px, 80vw); aspect-ratio: 16 / 7; border-radius: 16px; overflow: hidden; position: relative; background: center 20%/cover no-repeat; box-shadow: 0 30px 80px rgba(0, 0, 0, .7); animation: rv 2.6s ease forwards; }
+@keyframes rv { 0% { opacity: 0; transform: scale(1.06); } 12% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+.rv::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7, 11, 20, .9), transparent 60%); }
+.rv .tx { position: absolute; left: 40px; bottom: 34px; z-index: 1; }
+.rv .tx small { color: #8fbaff; font-weight: 700; letter-spacing: .08em; }
+.rv .tx b { display: block; font-family: var(--ui); font-size: 64px; line-height: 1; margin: 4px 0 14px; }
+.rv .rr { display: grid; grid-template-columns: 70px 260px 50px; gap: 10px; align-items: center; font-size: 13px; margin-top: 6px; }
+.rv .rr .bb { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .15); overflow: hidden; }
+.rv .rr .bb i { display: block; height: 100%; width: 0; animation: grow 1s .4s ease forwards; }
+@keyframes grow { to { width: var(--w); } }
+
+/* ---------- 로딩 전환 ---------- */
+.load { position: fixed; inset: 0; z-index: 60; display: none; background: radial-gradient(ellipse at center, #16233f, #05080f 70%); }
+.load.on { display: grid; place-items: center; animation: fade 2.8s ease forwards; }
+@keyframes fade { 0% { opacity: 0; } 10% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
+.vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 70px; width: min(1200px, 90vw); }
+.vs .s { display: flex; flex-direction: column; align-items: center; gap: 12px; animation: slideL .8s ease; }
+.vs .s.r { animation-name: slideR; }
+@keyframes slideL { from { transform: translateX(-80px); opacity: 0; } } @keyframes slideR { from { transform: translateX(80px); opacity: 0; } }
+.vs .bl { width: 160px; height: 160px; border-radius: 50%; display: grid; place-items: center; font-family: var(--ui); font-size: 44px; font-weight: 700; color: #fff; box-shadow: 0 0 60px rgba(255, 255, 255, .08); }
+.vs .s b { font-family: var(--ui); font-size: 30px; }
+.vs .c0 { text-align: center; } .vs .c0 b { font-family: var(--ui); font-size: 72px; color: var(--gold-2); display: block; line-height: 1; }
+.vs .c0 small { color: var(--muted); letter-spacing: .12em; }
+.vs .c0 em { display: block; margin-top: 14px; font-style: normal; color: #ff9a9e; font-weight: 700; }
+.lbar { position: absolute; bottom: 70px; left: 50%; width: 360px; transform: translateX(-50%); height: 3px; background: #1b2640; border-radius: 2px; overflow: hidden; }
+.lbar i { display: block; height: 100%; width: 0; background: var(--gold-2); animation: lb 2.4s ease forwards; }
+@keyframes lb { to { width: 100%; } }
+.lt { position: absolute; bottom: 86px; width: 100%; text-align: center; color: var(--muted); font-size: 12px; letter-spacing: .1em; }
+
+.demo { position: fixed; left: 14px; bottom: 14px; z-index: 70; display: flex; gap: 6px; }
+.demo button { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: #10192c; font-size: 12px; }
+.demo button:hover { border-color: var(--gold); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="tm"><span class="lg" style="background:#e4002b">T1</span>T1 <small>블루</small><span class="sc">1</span></div>
+    <div class="mid">
+      <div class="ev">2027 LCK 정규시즌 · 2라운드 · 2세트 · 피어리스</div>
+      <div class="ph"><span>2차 픽</span><b>GEN 차례</b><span class="timer" id="timer">0:24</span></div>
+      <div class="steps" id="steps"></div>
+    </div>
+    <div class="tm r"><span class="sc">0</span><small>레드</small>Gen.G <span class="lg" style="background:#aa8a00">GEN</span></div>
+  </header>
+
+  <div class="bans">
+    <div class="side" id="banB"></div>
+    <div class="lock"><b>14</b>피어리스로 잠김</div>
+    <div class="side r" id="banR"></div>
+  </div>
+
+  <main class="main">
+    <section class="team b"><h4><span>T1 · 블루</span><span>숙련도</span></h4><div id="slotB" style="display:contents"></div>
+      <div class="swaphint">포지션은 드래프트가 끝난 뒤 전술 화면에서 바꿀 수 있습니다.</div></section>
+
+    <section class="pick">
+      <div class="bar">
+        <div class="tabs" id="tabs"></div>
+        <input placeholder="챔피언 검색 (초성 가능)">
+        <select><option>정렬: 메타 등급</option><option>정렬: 우리 숙련도</option><option>정렬: 상대 숙련도</option></select>
+      </div>
+      <div class="legend"><span><i class="t S" style="position:static">S</i> 메타 등급</span><span><i class="s" style="position:static">SIG</i> 우리 시그니처</span><span><i class="o" style="position:static"></i> 상대가 잘함</span><span>어두운 칸 = 밴 · 픽 · 피어리스</span></div>
+      <div class="grid" id="grid"></div>
+      <div class="card" id="card"></div>
+    </section>
+
+    <section class="team r"><h4><span>숙련도</span><span>레드 · Gen.G</span></h4><div id="slotR" style="display:contents"></div>
+      <div class="swaphint" style="text-align:right">상대 포지션은 경기 시작 직전에 공개됩니다. 지금은 픽 순서대로 놓여 있습니다.</div></section>
+
+    <aside class="coach">
+      <div class="hd"><div class="av">T</div><div><b>Tom 코치의 노트</b><small>밴픽 담당 · 밴픽 18</small></div><span class="tr">주사위</span></div>
+      <div class="dbanner">위임 중 · Tom 코치가 우리 차례를 고르고, 전술도 추천대로 채워 둡니다.</div>
+      <div class="feed" id="feed"></div>
+      <div class="ft">
+        <div class="tools">밴픽 타이머<div class="seg" id="tseg"><button data-v="30">30초</button><button data-v="60">60초</button><button data-v="90" class="on">90초</button><button data-v="0">없음</button></div></div>
+        <div class="deleg"><button class="pri" id="dgb">Tom 코치에게 맡기기</button><button>결과만 보기</button></div>
+        <p id="ftp">추천 칩을 누르면 그 챔피언을 고릅니다. 코치의 밴픽 능력치가 낮을수록 추측이 틀릴 때가 많습니다.</p>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="reveal" id="reveal"></div>
+<div class="load" id="load">
+  <div class="vs">
+    <div class="s"><div class="bl" style="background:#e4002b">T1</div><b>T1</b><small style="color:var(--muted)">2027 LCK 2라운드 2위</small></div>
+    <div class="c0"><small>2세트 · BO3</small><b>1 : 0</b><em>Faker vs Chovy · 미드 맞대결 주목</em></div>
+    <div class="s r"><div class="bl" style="background:#aa8a00">GEN</div><b>Gen.G</b><small style="color:var(--muted)">2027 LCK 2라운드 1위</small></div>
+  </div>
+  <div class="lt">밴픽 준비 중…</div><div class="lbar"><i></i></div>
+</div>
+
+<div class="demo"><button onclick="reveal('Azir','GEN 2픽')">▶ 픽 연출 미리보기</button><button onclick="loading()">▶ 로딩 전환 미리보기</button></div>
+
+<script>
+// ---------- 시안용 고정 데이터 (실제 게임 데이터 아님) ----------
+const IC = n => `../assets/champions/icon/${n}.webp`, SP = n => `../assets/champions/splash/${n}.webp`, POS = { TOP: 'top', JGL: 'jungle', MID: 'middle', BOT: 'bottom', SUP: 'utility' }, KO = { TOP: '탑', JGL: '정글', MID: '미드', BOT: '원딜', SUP: '서포터' };
+const ALL = 'Aatrox Ahri Akali Alistar Ambessa Anivia Annie Aphelios Ashe AurelionSol Aurora Azir Bard Belveth Blitzcrank Braum Briar Caitlyn Camille Cassiopeia Corki Diana Draven Ekko Elise Ezreal Galio Gnar Gragas Graves Gwen Hwei Ivern Jax Jayce Jhin Jinx KSante Kaisa Kalista Karma Kennen Kindred LeeSin Leona Lillia Lissandra Lucian Lulu Malphite Maokai Mel Milio Nautilus Neeko Nidalee Orianna Ornn Pantheon Poppy Pyke Rakan Rell Renata Renekton Rumble Ryze Sejuani Senna Seraphine Sion Skarner Smolder Syndra TahmKench Taliyah Thresh TwistedFate Varus Vi Viego Viktor Wukong Xayah XinZhao Yone Yunara Zeri Ziggs Zyra'.split(' ').map(n => n === 'Wukong' ? 'MonkeyKing' : n);
+const ROLE = { TOP: 'Aatrox Ambessa Camille Gnar Gwen Jax Jayce KSante Kennen Ornn Renekton Rumble Sion Skarner Poppy Gragas Yone Aurora Malphite'.split(' '), JGL: 'Belveth Briar Diana Elise Graves Ivern Kindred LeeSin Lillia Maokai Nidalee Pantheon Sejuani Skarner Vi Viego XinZhao Poppy Taliyah Wukong MonkeyKing Gragas Rumble'.split(' '), MID: 'Ahri Akali Anivia Annie AurelionSol Aurora Azir Cassiopeia Corki Galio Hwei Lissandra Mel Neeko Orianna Ryze Syndra Taliyah TwistedFate Viktor Yone Ziggs Seraphine Ekko'.split(' '), BOT: 'Aphelios Ashe Caitlyn Corki Draven Ezreal Jhin Jinx Kaisa Kalista Lucian Senna Smolder Varus Xayah Yunara Zeri Ziggs Seraphine'.split(' '), SUP: 'Alistar Bard Blitzcrank Braum Karma Leona Lulu Milio Nautilus Pyke Rakan Rell Renata Senna Seraphine TahmKench Thresh Zyra Poppy Neeko'.split(' ') };
+const TIER = { Azir: 'S', Skarner: 'S', Taliyah: 'S', Rell: 'S', Yunara: 'S', Varus: 'A', Orianna: 'A', Rumble: 'A', Vi: 'A', KSante: 'A', Ambessa: 'A', Poppy: 'A', Corki: 'A', Ezreal: 'A', Rakan: 'A', Neeko: 'B', Jayce: 'B', Sejuani: 'B', Kaisa: 'B', Alistar: 'B', Aurora: 'B', Viktor: 'B', Gnar: 'B', Xayah: 'B', Nautilus: 'B', Syndra: 'B', Kalista: 'B' };
+const SIG = new Set(['Azir', 'Ryze', 'Galio', 'Rakan', 'Thresh', 'Varus', 'Lillia']), OPP = new Set(['Taliyah', 'Corki', 'Jax', 'Rell', 'Sejuani', 'Senna', 'Neeko']);
+const BANS = { B: ['Yunara', 'Rumble', 'Poppy', '', ''], R: ['Orianna', 'Ezreal', 'KSante', '', ''] };
+const FEAR = new Set(['Viego', 'Ahri', 'Jinx', 'Leona', 'Renekton', 'Kalista', 'Gragas', 'Aatrox', 'Nautilus', 'Hwei', 'Lucian', 'Braum', 'Ziggs', 'MonkeyKing']);
+const PICKS = { B: [{ c: 'Skarner', pl: 'Doran', m: 12, q: '정글로 쓸 예정' }, { c: 'Rakan', pl: 'Oner', m: 9 }], R: [{ c: 'Taliyah', pl: 'Kiin', m: 8, q: '포지션 미공개' }, { c: 'Vi', pl: 'Canyon', m: 17 }] };
+const PL = { B: ['Doran', 'Oner', 'Faker', 'Peyz', 'Keria'], R: ['Kiin', 'Canyon', 'Chovy', 'Ruler', 'Duro'] };
+
+// 단계 표시 (20단계: 밴 6 · 픽 6 · 밴 4 · 픽 4)
+const ORD = 'B R B R B R B R R B B R R B R B R B B R'.split(' ');
+document.getElementById('steps').innerHTML = ORD.map((s, i) => `<i class="${i < 9 ? s.toLowerCase() : i === 9 ? 'now' : ''}"></i>`).join('');
+// 밴
+['B', 'R'].forEach(k => { document.getElementById('ban' + k).innerHTML = BANS[k].map(c => `<div class="ban ${c ? '' : 'empty'}" ${c ? `style="background-image:url(${IC(c)})" title="${c}"` : ''}></div>`).join(''); });
+// 픽 칸: 탑~서폿 라벨, 픽 순서대로 채움
+const slotHtml = (k, i) => { const r = Object.keys(POS)[i], p = PICKS[k][i], now = k === 'R' && i === PICKS.R.length;
+  return `<div class="slot ${p ? '' : 'empty'} ${now ? 'now' : ''}">${p ? `<div class="art" style="background-image:url(${SP(p.c)})"></div>` : ''}
+    ${p ? `<span class="m ${p.m >= 18 ? 'sig' : ''}">숙련 ${p.m}</span>` : ''}
+    <div class="info"><span class="pl">${PL[k][i]}</span><span class="ch">${p ? p.c : now ? '고르는 중…' : '대기'}</span></div></div>`; };
+['B', 'R'].forEach(k => { document.getElementById('slot' + k).innerHTML = [0, 1, 2, 3, 4].map(i => slotHtml(k, i)).join(''); });
+// 포지션 탭(거르기)
+let tab = 'ALL', sel = 'Azir';
+const tabs = () => { document.getElementById('tabs').innerHTML = [['ALL', '전체'], ...Object.entries(KO)].map(([r, l]) => `<button class="${tab === r ? 'on' : ''}" data-r="${r}">${r !== 'ALL' ? `<img src="../assets/positions/${POS[r]}.svg">` : ''}${l}</button>`).join(''); document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { tab = b.dataset.r; tabs(); grid(); }); };
+const taken = c => FEAR.has(c) || [...BANS.B, ...BANS.R].includes(c) || [...PICKS.B, ...PICKS.R].some(p => p.c === c);
+const order = { S: 0, A: 1, B: 2, C: 3 };
+const grid = () => { const L = ALL.filter(c => tab === 'ALL' || (ROLE[tab] || []).includes(c)).sort((a, b) => order[TIER[a] || 'C'] - order[TIER[b] || 'C'] || a.localeCompare(b));
+  document.getElementById('grid').innerHTML = L.map(c => `<div class="c ${taken(c) ? 'off' : ''} ${sel === c ? 'sel' : ''}" data-c="${c}"><img src="${IC(c)}" loading="lazy"><span class="t ${TIER[c] || 'C'}">${TIER[c] || ''}</span>${SIG.has(c) ? '<span class="s">SIG</span>' : ''}${OPP.has(c) ? '<span class="o"></span>' : ''}<span class="nm">${c}</span></div>`).join('');
+  document.querySelectorAll('.c:not(.off)').forEach(e => e.onclick = () => { sel = e.dataset.c; grid(); card(); }); };
+// 정보 카드
+const rnd = (c, s) => { let h = 0; for (const ch of c + s) h = (h * 31 + ch.charCodeAt(0)) % 997; return h / 997; };
+const card = () => { const c = sel, pr = Math.round(12 + rnd(c, 'p') * 40), br = Math.round(8 + rnd(c, 'b') * 50), wr = Math.round(44 + rnd(c, 'w') * 12);
+  const us = PL.B.map((p, i) => ({ p, ps: Object.values(KO)[i], m: Math.round(rnd(c, p) * 20) })).sort((a, b) => b.m - a.m).slice(0, 3);
+  const op = PL.R.map((p, i) => ({ p, ps: Object.values(KO)[i], m: Math.round(rnd(c, p + 'o') * 20) })).sort((a, b) => b.m - a.m).slice(0, 3);
+  if (SIG.has(c)) { const f = us.findIndex(x => x.p === 'Faker'); if (f >= 0) us.splice(f, 1); us.unshift({ p: 'Faker', ps: '미드', m: 20 }); us.length = 3; }
+  document.getElementById('card').innerHTML = `<div class="ban2" style="background-image:url(${SP(c)})"><div><b>${c}</b><em>${TIER[c] ? TIER[c] + '급 메타' : '비주류'} · 프로 승률 ${wr}%</em></div></div>
+    <div class="col"><h5>메타 · 이번 패치</h5>
+      <div class="rate">픽률<div class="bb"><i style="width:${pr}%;background:#3fbf7f"></i></div><b>${pr}%</b></div>
+      <div class="rate">밴률<div class="bb"><i style="width:${br}%;background:var(--red)"></i></div><b>${br}%</b></div>
+      <div class="rate">밴픽률<div class="bb"><i style="width:${Math.min(100, pr + br)}%;background:var(--gold)"></i></div><b>${Math.min(100, pr + br)}%</b></div>
+      <h5 style="margin-top:4px">갈 수 있는 포지션</h5><div style="font-size:12.5px">${Object.entries(ROLE).filter(([, l]) => l.includes(c)).map(([r]) => KO[r]).join(' · ') || '-'}</div></div>
+    <div class="col"><h5>우리 팀 — 누가 할 수 있나</h5>${us.map(x => `<div class="who"><span class="ps">${x.ps}</span><span>${x.p}<div class="mb"><i style="width:${x.m * 5}%"></i></div></span><span class="v ${x.m >= 18 ? 'sig' : ''}">${x.m >= 18 ? 'SIG ' : ''}${x.m}</span></div>`).join('')}
+      <h5 style="margin-top:4px">상대 — 위협</h5>${op.slice(0, 2).map(x => `<div class="who th"><span class="ps">${x.ps}</span><span>${x.p}<div class="mb"><i style="width:${x.m * 5}%"></i></div></span><span class="v">${x.m}</span></div>`).join('')}</div>
+    <div class="go"><button onclick="reveal('${c}','T1 3픽')">픽 확정</button><small>지금은 상대 차례입니다<br>(시안: 눌러서 연출 보기)</small></div>`; };
+// 코치 노트
+const chip = c => `<span class="chip"><img src="${IC(c)}">${c}</span>`;
+const notes = [
+  ['guess', '추측', '1차 픽', `상대가 첫 픽으로 <b>탈리야</b>를 가져갔습니다. Kiin 선수 숙련도가 낮아 탑은 아닐 겁니다. <b>Canyon 정글 아니면 Chovy 미드</b> 둘 중 하나로 봅니다.`],
+  ['rec', '추천', '우리 2픽', `탈리야가 미드라면 상대 정글 자리가 비어 있습니다. 교전형 정글을 먼저 묶어 두는 게 좋겠습니다.`, ['Sejuani', 'Maokai']],
+  ['react', '반응', '상대 2픽', `<b>바이</b>를 가져갔네요. 그러면 탈리야는 미드 쪽이 확실해졌습니다. 예상했던 그림이라 크게 흔들릴 필요는 없습니다.`],
+  ['rec', '추천', '우리 3픽', `Faker 선수의 <b>아지르(SIG)</b>가 아직 열려 있습니다. 2차 밴에서 잘리기 전에 지금 가져가는 걸 권합니다.`, ['Azir', 'Ryze']],
+  ['warn', '주의', '2차 밴 대비', `상대 Chovy 선수가 <b>코르키</b>와 <b>니코</b>에 강합니다. 아지르를 가져간다면 2차 밴은 이 둘 중 하나를 쓰는 게 좋겠습니다.`, ['Corki', 'Neeko']],
+];
+document.getElementById('feed').innerHTML = notes.map(([k, l, when, t, ch]) => `<div class="note"><div class="k ${k}"><i>${l}</i><small>${when}</small></div><p>${t}</p>${ch ? `<div class="chips">${ch.map(chip).join('')}</div>` : ''}</div>`).join('');
+// 픽 연출
+function reveal(c, who) {
+  const r = document.getElementById('reveal'), pr = Math.round(12 + rnd(c, 'p') * 40), br = Math.round(8 + rnd(c, 'b') * 50);
+  r.innerHTML = `<div class="rv" style="background-image:url(${SP(c)})"><div class="tx"><small>${who}</small><b>${c}</b>
+    <div class="rr">픽률<div class="bb"><i style="--w:${pr}%;background:#3fbf7f"></i></div><span>${pr}%</span></div>
+    <div class="rr">밴률<div class="bb"><i style="--w:${br}%;background:#e2575c"></i></div><span>${br}%</span></div>
+    <div class="rr">밴픽률<div class="bb"><i style="--w:${Math.min(100, pr + br)}%;background:#c8a24a"></i></div><span>${Math.min(100, pr + br)}%</span></div></div></div>`;
+  r.classList.remove('on'); void r.offsetWidth; r.classList.add('on'); clearTimeout(r._t); r._t = setTimeout(() => r.classList.remove('on'), 2600);
+}
+function loading() { const l = document.getElementById('load'); l.classList.remove('on'); void l.offsetWidth; l.classList.add('on'); clearTimeout(l._t); l._t = setTimeout(() => l.classList.remove('on'), 2800); }
+// 남은 시간
+// 타이머 30 · 60 · 90 · 없음 (고른 값은 다음 밴픽에도 유지)
+let T = 90, t = 84; const tEl = document.getElementById('timer');
+const showT = () => { tEl.classList.toggle('off', !T); tEl.textContent = T ? `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` : '시간 제한 없음'; };
+document.querySelectorAll('#tseg button').forEach(b => b.onclick = () => { T = +b.dataset.v; t = T; document.querySelectorAll('#tseg button').forEach(x => x.classList.toggle('on', x === b)); showT(); });
+setInterval(() => { if (!T) return; t = t > 0 ? t - 1 : T; showT(); }, 1000); showT();
+// 코치 위임 ↔ 직접 하기
+let dg = false; document.getElementById('dgb').onclick = () => { dg = !dg; document.querySelector('.coach').classList.toggle('dg', dg);
+  document.getElementById('dgb').textContent = dg ? '직접 하기' : 'Tom 코치에게 맡기기';
+  document.getElementById('ftp').textContent = dg ? '위임 중에도 언제든 직접 하기로 돌아올 수 있습니다. 경기 전 전술은 감독이 고칠 수 있습니다.' : '추천 칩을 누르면 그 챔피언을 고릅니다. 코치의 밴픽 능력치가 낮을수록 추측이 틀릴 때가 많습니다.'; };
+tabs(); grid(); card();
+</script>
+</body>
+</html>

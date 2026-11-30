@@ -119,7 +119,7 @@ const SoloQ = {
     }));
     const n = 130 - out.length;
     for (let i = 0; i < n; i++) {
-      const type = this.weighted(r, [['amateur', 55], ['streamer', 25], ['otp', 20]]);
+      const type = this.weighted(r, [['amateur', 66], ['streamer', 26], ['otp', 8]]);
       const role = this.pick(r, G.ROLES);
       const cands = byPos(role);
       const main = this.pick(r, cands);

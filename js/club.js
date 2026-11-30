@@ -6,7 +6,7 @@ const Club = {
   r(t, k) { return G.rand(t.id, k); },
   // 시즌 예산(억 원): 재정 등급·리그 기준, 시작 시점 선수 연봉의 1.5배 이상
   // 재정 등급이 기준. 시작 연봉이 그보다 크면 그 연봉의 1.1배까지만 인정한다 (예전에는 1.5배라 연봉이 큰 팀일수록 예산도 커졌다)
-  budget(t) { return Math.round(Math.max(((t.fin || 2) * 40 + 30) * ({ LCK: 1, LPL: 1.3, LEC: .6, LCS: .7 }[t.league] || 1), (t._pay0 ||= (t._base ? t._base.players : t.players).reduce((s, p) => s + Contract.base(p, t).salary, 0)) / .65 * 1.02)); },
+  budget(t) { return Math.round((Math.round(Math.max(((t.fin || 2) * 40 + 30) * ({ LCK: 1, LPL: 1.3, LEC: .6, LCS: .7 }[t.league] || 1), (t._pay0 ||= (t._base ? t._base.players : t.players).reduce((s, p) => s + Contract.base(p, t).salary, 0)) / .65 * 1.02))) * (typeof Fin !== 'undefined' ? Fin.budgetMul(t) : 1)); },   // 잔고 배율 (js/finance.js): 적자면 줄고 넉넉하면 는다
   wageRoom(t) { return this.budget(t) * .65 - this.payroll(t); },
   payroll(t) { return t.players.reduce((s, p) => s + Player.salary(p, t), 0); },
   staffPay(t) { return (t.staff || []).reduce((s, p) => s + Player.salary(p, t), 0); },
@@ -15,40 +15,63 @@ const Club = {
     return `<div class="cr-meter"><span>${label}</span><div class="cr-bar"><i style="width:${Math.min(100, v / max * 100)}%;background:${color}"></i></div><b class="num">${Player.money(v)}</b></div>`;
   },
 
-  // ---------- 재정 ----------
+  // ---------- 재정 ---------- (js/finance.js)
+  //   위: 잔고(큰 숫자) · 연봉 예산 사용률 · 영입 예산 · 감독 계약 / 가운데: 수입 · 지출 구성(비중) · 잔고 추이(정산 기록, 없으면 12개월 예상)
+  //   아래: 월별 수지 · 주요 스폰서 · 최근 큰 거래(장부)
   async finance(el) {
     await Promise.all([Portal.ready, Mastery.load()]);
-    const t = this.team(), B = this.budget(t);
-    const inc = [['리그 분배금', B * .28], ['스폰서', this.sponsorIncome(t)], ['스트리밍·굿즈', B * (.08 + (t.rep || 2) * .03)], ['상금', B * .04 * (t.rep || 2)]];
-    const exp = [['선수 연봉', this.payroll(t)], ['스태프 인건비', this.staffPay(t)], ['숙소·운영', B * .12], ['마케팅·콘텐츠', B * .06]];
-    const ti = inc.reduce((s, x) => s + x[1], 0), te = exp.reduce((s, x) => s + x[1], 0);
-    // 월별 수지: 시즌 예상 수지를 12로 나눈 기본값 + 장부(이적료 · 계약금 · 부담금 · 이벤트 수입)를 그 달에 더한다
-    const [cy, cm] = this.today().split('-').map(Number), led = World.ledger(), base = (ti - te) / 12;
-    const mk = Array.from({ length: 12 }, (_, i) => { const d = new Date(cy, cm - 12 + i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
-    const months = mk.map((k, i) => base * (.85 + this.r(t, 'm' + k) * .3) + led.filter(x => (x.date || '').slice(0, 7) === k).reduce((s, x) => s + x.amount / 1e8, 0));
-    const max = Math.max(...months.map(Math.abs)) || 1;
+    const t = this.team(), A = Fin.annual(t), bal = Fin.bal(t), S = Fin.st(), hist = (S.hist || []).slice(-12), net = A.ti - A.te, M = v => Fin.money(Math.round(v * 10) / 10);
+    const c = Board.contract(), wageLim = Club.budget(t) * .65, wage = this.payroll(t), tLeft = Board.transferLeft(), tTot = c && c.budget ? c.budget.transfer : null;
+    const lastNet = hist.length ? hist.at(-1).net : net / 12, negN = S.neg[t.id] || 0;
+    // 잔고 추이: 정산 기록 + 앞으로 12개월 예상 (지금 수지 그대로 가면)
+    const past = hist.map(x => ({ m: x.m, v: x.bal, real: true })), start = past.length ? past.at(-1) : { m: Clock.today().slice(0, 7), v: bal, real: true };
+    const fut = Array.from({ length: 12 }, (_, k) => { const d = new Date(start.m + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + k + 1); return { m: d.toISOString().slice(0, 7), v: start.v + net / 12 * (k + 1), real: false }; });
+    const pts = [...(past.length ? past : [start]), ...fut], lo = Math.min(0, ...pts.map(x => x.v)), hi = Math.max(1, ...pts.map(x => x.v)), W = 600, H = 170, P = 8;
+    const X = i => P + i / Math.max(1, pts.length - 1) * (W - P * 2), Y = v => P + (hi - v) / (hi - lo || 1) * (H - P * 2);
+    const realN = past.length ? past.length : 1, path = (a, b) => pts.slice(a, b).map((x, k) => `${k ? 'L' : 'M'}${X(a + k).toFixed(1)},${Y(x.v).toFixed(1)}`).join(' ');
+    const zeroY = Y(0).toFixed(1), endV = pts.at(-1).v;
+    const part = (o, tot, ko, cls) => Object.entries(o).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="fn2-row"><span>${ko[k] || k}</span><div class="fn2-bar ${cls}"><i style="width:${Math.max(1.5, v / tot * 100)}%"></i></div><b>${M(v)}</b><em>${Math.round(v / tot * 100)}%</em></div>`).join('');
+    const mb = hist.length ? hist : [{ m: Clock.today().slice(0, 7), net: net / 12, est: true }], mx = Math.max(...mb.map(x => Math.abs(x.net))) || 1;
+    const spon = Fin.ensure(t).filter(Boolean).sort((a, b) => b.value - a.value).slice(0, 5);
+    const led = (World.ledger() || []).slice(-6).reverse();
+    const gauge = (v, max, warn) => `<div class="fn2-gauge ${warn ? 'warn' : ''}"><i style="width:${Math.min(100, v / (max || 1) * 100)}%"></i></div>`;
     el.innerHTML = `
-      <div class="cr-page">
-        <div class="card rs-head">
-          <div class="rs-title"><h2>재정 <small>${UI.esc(t.name)}</small></h2><span>금액은 모두 억 원 환산 · 시즌 기준</span></div>
-          <div class="rs-stats">
-            <div><span class="k">시즌 예산</span><b>${this.money(B)}</b></div>
-            <div><span class="k">예상 수입</span><b>${this.money(ti)}</b></div>
-            <div><span class="k">예상 지출</span><b>${this.money(te)}</b></div>
-            <div><span class="k">예상 수지</span><b class="${ti - te < 0 ? 'warn' : ''}">${ti - te >= 0 ? '+' : '−'}${this.money(Math.abs(ti - te))}</b></div>
+      <div class="cr-page fn2">
+        <div class="fn2-top">
+          <div class="card fn2-hero"><small>구단 잔고 · ${Fin.OWNER_KO[Fin.owner(t)]}</small><b class="${bal < 0 ? 'neg' : ''}">${Fin.money(bal)}</b>
+            <span class="${lastNet < 0 ? 'neg' : 'pos'}">${lastNet >= 0 ? '▲' : '▼'} ${M(Math.abs(lastNet))} ${hist.length ? `지난달(${hist.at(-1).m.slice(5)}월) 정산` : '한 달 예상'}</span>
+            <p>연 예상 수지 <b class="${net < 0 ? 'neg' : 'pos'}">${net >= 0 ? '+' : '−'}${M(Math.abs(net))}</b>${negN ? ` · <em class="neg">적자 ${negN}개월째</em>` : ''}</p></div>
+          <div class="card fn2-kpi"><small>선수 연봉 예산</small><b>${M(wage)} <i>/ ${M(wageLim)}</i></b>${gauge(wage, wageLim, wage > wageLim)}<p>${wage > wageLim ? `예산보다 ${M(wage - wageLim)} 많습니다` : `여유 ${M(wageLim - wage)}`}</p></div>
+          <div class="card fn2-kpi"><small>이번 시즌 영입 예산 <span>바이아웃 · 이적</span></small>${tTot != null ? `<b>${M(Math.max(0, tLeft))} <i>남음 / ${M(tTot)}</i></b>${gauge(tTot - Math.max(0, tLeft), tTot, tLeft < 0)}<p>스토브리그마다 이사회가 새로 정합니다</p>` : '<b>-</b><p>이사회 미팅 뒤 정해집니다</p>'}</div>
+          <div class="card fn2-kpi"><small>감독 계약 · 시즌 목표</small><b>${c && c.to ? c.to.replace(/-/g, '.') : '-'}<i>까지</i></b><p>${c && c.goal ? `${UI.esc(c.goal.text)} (리그 ${c.goal.rank}위 안)` : '목표 미정'}</p><p>이사회 신뢰 <b>${Math.round(World.rel().board)}</b></p></div>
+        </div>
+        <div class="fn2-mid">
+          <div class="card fn2-split">
+            <div><h3>수입 <small>연 ${M(A.ti)}</small></h3>${part(A.inc, A.ti, Fin.INC_KO, 'inc')}</div>
+            <div><h3>지출 <small>연 ${M(A.te)}</small></h3>${part(A.exp, A.te, Fin.EXP_KO, 'exp')}</div>
+          </div>
+          <div class="card fn2-trend"><h3>잔고 추이 <small>${past.length ? `실제 정산 ${past.length}개월` : '첫 정산 전'} · 점선은 지금 수지 그대로 갈 때 12개월 예상</small></h3>
+            <div class="fn2-svgw"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="fn2-svg">
+              <line x1="${P}" x2="${W - P}" y1="${zeroY}" y2="${zeroY}" class="zero"/>
+              ${realN > 1 ? `<path d="${path(0, realN)}" class="real"/>` : ''}
+              <path d="${path(realN - 1, pts.length)}" class="proj ${endV < 0 ? 'neg' : ''}"/>
+              ${pts.map((x, i) => `<rect x="${(X(i) - (W / pts.length) / 2).toFixed(1)}" y="0" width="${(W / pts.length).toFixed(1)}" height="${H}" class="hit" data-tip="${x.m.replace('-', '.')} ${x.real ? '잔고' : '예상'} ${Fin.money(Math.round(x.v * 10) / 10)}" data-x="${X(i).toFixed(1)}" data-y="${Y(x.v).toFixed(1)}"/>`).join('')}
+              <circle class="dot" r="4" cx="-10" cy="-10"/>
+            </svg><div class="fn2-tip"></div></div>
+            <div class="fn2-axis"><span>${pts[0].m.replace('-', '.')}</span><span>0억 선</span><span>${pts.at(-1).m.replace('-', '.')} 예상 ${Fin.money(Math.round(endV))}</span></div>
           </div>
         </div>
-        <div class="cr-grid">
-          <div class="card"><div class="card-head"><h3>수입 <small>시즌 예상</small></h3></div>${inc.map(([l, v]) => this.bar(l, v, ti, '#3fbf7f')).join('')}</div>
-          <div class="card"><div class="card-head"><h3>지출 <small>시즌 예상</small></h3></div>${exp.map(([l, v]) => this.bar(l, v, te, '#e2575c')).join('')}</div>
-        </div>
-        <div class="card"><div class="card-head"><h3>월별 수지 <small>지난 12개월 · 이적료·계약금 등 장부 반영</small></h3></div>
-          <svg class="fn-chart" viewBox="0 0 240 80" preserveAspectRatio="none">
-            <line x1="0" y1="40" x2="240" y2="40" stroke="#2a3550"/>
-            ${months.map((v, i) => { const h = Math.abs(v) / max * 36; return `<rect x="${i * 20 + 4}" y="${v >= 0 ? 40 - h : 40}" width="12" height="${Math.max(.5, h)}" fill="${v >= 0 ? '#3fbf7f' : '#e2575c'}" rx="1.5"><title>${mk[i].replace('-', '년 ')}월 ${v >= 0 ? '+' : '−'}${this.money(Math.abs(v))}</title></rect>`; }).join('')}
-          </svg>
+        <div class="fn2-bot">
+          <div class="card"><h3>월별 수지 <small>${hist.length ? `최근 ${hist.length}개월 정산` : '첫 정산 전 · 예상'}</small></h3>
+            <div class="fn2-months">${mb.map(x => `<div class="fn2-mo" title="${x.m} ${Fin.money(Math.round(x.net * 10) / 10)}"><div class="up">${x.net >= 0 ? `<i style="height:${x.net / mx * 80}%"><em>+${M(x.net)}</em></i>` : ''}</div><div class="dn">${x.net < 0 ? `<i style="height:${-x.net / mx * 80}%"><em>−${M(-x.net)}</em></i>` : ''}</div><small>${x.est ? '예상' : x.m.slice(5) + '월'}</small></div>`).join('')}</div></div>
+          <div class="card"><h3>주요 스폰서 <a class="fn2-link" href="#club-sponsors">전체 →</a></h3>${spon.map(d => `<div class="fn2-sp"><b>${UI.esc(Fin.label(t, d))}</b><span>${Fin.SLOTS[d.slot][0]}</span><em>연 ${Fin.money(d.value)}</em></div>`).join('') || '<p class="cr-dim">스폰서가 없습니다</p>'}</div>
+          <div class="card"><h3>최근 큰 거래 <small>이적료 · 바이아웃 · 계약금 · 추가 예산</small></h3>${led.length ? led.map(x => `<div class="fn2-led"><span>${(x.date || '').replace(/-/g, '.').slice(2)}</span><b>${UI.esc(x.label || '기타 지출입')}</b><em class="${x.amount < 0 ? 'neg' : 'pos'}">${x.amount >= 0 ? '+' : '−'}${Fin.money(Math.abs(x.amount) / 1e8)}</em></div>`).join('') : '<p class="cr-dim">아직 기록이 없습니다</p>'}</div>
         </div>
       </div>`;
+    // 잔고 추이 마우스 오버: 세로 영역 전체가 맞는 자리 (선이 얇아도 잡히게)
+    const svg = $('.fn2-svg', el), tip = $('.fn2-tip', el), dot = $('.fn2-svg .dot', el);
+    svg.onmousemove = e => { const r = e.target.closest('.hit'); if (!r) return; dot.setAttribute('cx', r.dataset.x); dot.setAttribute('cy', r.dataset.y); const box = svg.getBoundingClientRect(); tip.textContent = r.dataset.tip; tip.style.left = Math.min(box.width - 150, Math.max(0, r.dataset.x / W * box.width - 70)) + 'px'; tip.style.top = Math.max(0, r.dataset.y / H * box.height - 34) + 'px'; tip.classList.add('on'); };
+    svg.onmouseleave = () => { tip.classList.remove('on'); dot.setAttribute('cx', -10); };
   },
 
   // ---------- 샐러리캡 ----------
@@ -97,12 +120,13 @@ const Club = {
     const t = this.team(), m = Career.m();
     el.innerHTML = `
       <div class="cr-page">
-        ${Career.head('코칭스태프', `${UI.esc(t.name)} 스태프 · 실제 코칭스태프 명단 기준`)}
+        ${Career.head('코칭스태프', `${UI.esc(t.name)} 스태프 · 능력치마다 가장 뛰어난 코치가 맡습니다 · 특성은 코치 전원 것을 모두 적용`)}
+        ${Coach.teamHtml(t)}
         <div class="sf-grid">
           <div class="card sf-card me"><div class="sf-av">${Faces.manager(m)}</div><b>${UI.esc(m.displayName || m.name)}</b><span>감독 (나)</span><small>${Career.contract(m, t).from.replace(/-/g, '.')} 부임</small></div>
-          ${(t.staff || []).map(s => { const [cs, cc] = Player.contractState(s); return `
-            <div class="card sf-card" data-pid="${s.id}">${G.face(s, 'sf-photo')}<b>${UI.esc(s.name)}</b><span>코치${Draft.coach(t).p === s ? ' · 밴픽 담당' : ''}</span>
-              <span class="sf-draft">밴픽 역량 <b>${Draft.coachRating(s, t)}</b>/20 · ${Draft.grade(Draft.coachRating(s, t))}</span>
+          ${(t.staff || []).map(s => { const [cs, cc] = Player.contractState(s), CT = Coach.team(t), lead = Coach.STATS.filter(([k]) => CT.by[k] === s).map(([, l]) => l); return `
+            <div class="card sf-card" data-pid="${s.id}">${G.face(s, 'sf-photo')}<b>${UI.esc(s.name)}</b><span>${CT.head === s ? '헤드 코치' : '코치'}${lead.length ? ' · ' + lead.join('·') + ' 담당' : ''}</span>
+              ${Coach.statsHtml(s, t)}
               <small>${G.flag(s.nation)} ${UI.esc(s.nativeName || s.realName || '')}</small>
               <span class="ct-st ${cc}">${cs}</span></div>`; }).join('')}
           ${this.VACANT.map(([r, d]) => `<div class="card sf-card empty"><div class="sf-photo pl-ph-empty">+</div><b>${r}</b><span>${d}</span><button class="btn-ghost sf-hire">채용 공고</button></div>`).join('')}
@@ -114,36 +138,35 @@ const Club = {
     });
   },
 
-  // ---------- 스폰서 ----------
-  SLOTS: [['메인 파트너', '통신·금융'], ['유니폼 스폰서', '자동차·식품'], ['장비 파트너', '주변기기'], ['음료 파트너', '에너지 음료'], ['가구 파트너', '게이밍 의자'], ['디지털 파트너', '플랫폼·앱']],
-  // 스폰서 목록 (재정 화면의 스폰서 수입도 여기서 계산한다). 재계약 협상 중인 곳도 아직 계약 기간이라 수입에 넣는다
-  sponsorRows(t) {
-    const B = this.budget(t);
-    return this.SLOTS.map(([slot, cat], i) => {
-      const r = this.r(t, 'spn' + i), st = r < .12 ? 'vacant' : r < .3 ? 'talk' : 'ok';
-      return { slot, cat, st, value: B * (i === 0 ? .14 : .05) * (.7 + r * .6), end: `${Clock.year() + 1 + (i % 2)}-12-31` };
-    });
-  },
-  sponsorIncome(t) { return this.sponsorRows(t).filter(x => x.st !== 'vacant').reduce((s, x) => s + x.value, 0); },
+  // ---------- 스폰서 ---------- (js/finance.js)
+  get SLOTS() { return Fin.SLOTS; },
+  sponsorRows(t) { return Fin.ensure(t).map((d, i) => d ? { slot: Fin.SLOTS[i][0], cat: Fin.SLOTS[i][1], st: d.end.slice(0, 4) <= Clock.today().slice(0, 4) ? 'talk' : 'ok', value: d.value, end: d.end, name: Fin.label(t, d), d } : { slot: Fin.SLOTS[i][0], cat: Fin.SLOTS[i][1], st: 'vacant', value: 0 }); },
+  sponsorIncome(t) { return Fin.sponsorIncome(t); },
   async sponsors(el) {
     await Portal.ready;
-    const t = this.team(), rows = this.sponsorRows(t);
-    const total = this.sponsorIncome(t);
-    const ST = { ok: ['계약 중', 'stable'], talk: ['재계약 협상', 'unstable'], vacant: ['공석', 'vacant'] };
+    const t = this.team(), rows = this.sponsorRows(t), total = this.sponsorIncome(t), pend = Fin.st().pend || {};
+    const ST = { ok: ['계약 중', 'stable'], talk: ['올해 만료', 'unstable'], vacant: ['공석', 'vacant'] };
     el.innerHTML = `
       <div class="cr-page">
         <div class="card rs-head">
-          <div class="rs-title"><h2>스폰서</h2><span>스폰서 금액은 구단 평판·성적에 따라 달라집니다</span></div>
+          <div class="rs-title"><h2>스폰서</h2><span>금액은 구단 명성 · 성적에 따라 정해지고, 국제대회 진출 · 우승 때 성과 보너스가 나옵니다</span></div>
           <div class="rs-stats"><div><span class="k">연간 스폰서 수입</span><b>${this.money(total)}</b></div><div><span class="k">스폰서</span><b>${rows.filter(x => x.st !== 'vacant').length}/${rows.length}</b></div></div>
         </div>
-        <div class="sp-grid">${rows.map(x => `
+        <div class="sp-grid">${rows.map((x, i) => `
           <div class="card sp-card ${x.st}">
-            <span class="ot-st ${ST[x.st][1]}">${ST[x.st][0]}</span>
-            <b>${x.slot}</b><span class="sp-cat">${x.cat}</span>
-            ${x.st === 'vacant' ? '<button class="btn-ghost sp-btn">스폰서 찾기</button>' : `<div class="sp-val"><b>${this.money(x.value)}</b><small>연 · ${x.end.slice(0, 4)}년 말까지</small></div>`}
+            <span class="ot-st ${ST[x.st][1]}">${pend[i] ? '재계약 제안 도착' : ST[x.st][0]}</span>
+            <b>${UI.esc(x.st === 'vacant' ? x.slot : x.name)}</b><span class="sp-cat">${x.st === 'vacant' ? x.cat : x.slot}</span>
+            ${x.st === 'vacant' ? `<button class="btn-ghost sp-btn" data-slot="${i}">스폰서 찾기</button>` : `<div class="sp-val"><b>${this.money(x.value)}</b><small>연 · ${x.end.slice(0, 4)}년 말까지</small><small>보너스 국제대회 ${this.money(x.d.bonus.intl)} · 우승 ${this.money(x.d.bonus.won)}</small></div>`}
           </div>`).join('')}</div>
       </div>`;
-    el.addEventListener('click', e => { if (e.target.closest('.sp-btn')) UI.toast('스폰서 협상 기능 준비 중'); }); // TODO: 기능 연결 — 스폰서 협상
+    el.onclick = e => {
+      const b = e.target.closest('.sp-btn'); if (!b) return;
+      const i = +b.dataset.slot, L = Fin.offers(t, i);
+      if (!L) { UI.toast('이 자리는 최근에 알아봤습니다. 30일 뒤 다시 찾을 수 있습니다'); return; }
+      UI.modal({ title: `${Fin.SLOTS[i][0]} 스폰서 제안`, body: `<p class="cr-dim">${Fin.SLOTS[i][1]} 업계에서 제안 ${L.length}건이 왔습니다. 하나를 고르세요.</p>
+        <div class="ln-list">${L.map((d, k) => `<label class="ln-row"><input type="radio" name="sp" value="${k}" ${k ? '' : 'checked'}><b>연 ${this.money(d.value)}</b><small>${d.end.slice(0, 4)}년 말까지 · 보너스 국제대회 ${this.money(d.bonus.intl)} · 우승 ${this.money(d.bonus.won)}</small></label>`).join('')}</div>`,
+        actions: [{ label: '나중에' }, { label: '계약', primary: true, onClick: back => { const k = +(($('input[name="sp"]:checked', back) || {}).value || 0); Fin.ensure(t)[i] = L[k]; UI.toast('스폰서 계약을 맺었습니다'); this.sponsors(el); } }] });
+    };
   },
 
   // ---------- 이사회 기대치 ----------

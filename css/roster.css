@@ -44,7 +44,7 @@
 .ovr-v { font-family: var(--f-ui); font-size: 16px; color: var(--gold-2); }
 
 .nat { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
-.flag { width: 20px; height: 14px; border-radius: 2px; object-fit: cover; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); flex: none; }
+img.flag, .flag.none { width: 20px; height: 14px; border-radius: 2px; object-fit: cover; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); flex: none; }
 .flag.none { display: inline-block; background: #26324d; }
 
 .cond { display: inline-flex; align-items: center; gap: 8px; }

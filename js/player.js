@@ -3,7 +3,8 @@
 const Player = {
   all() { return [...App.db.teams, ...(App.db.free ? [App.db.free] : [])].flatMap(t => [...t.players, ...(t.cl || []), ...(t.academy || []), ...(t.staff || [])].map(p => ({ p, t }))); },
   MILITARY: { exempt: ['병역 혜택', 'ok'], served: ['군필', 'ok'], none: ['미필', 'soon'] },
-  military(p) { const m = this.MILITARY[p.military]; return m ? `<span class="ct-st ${m[1]}">${m[0]}</span>` : ''; },
+  MIL_WHY: { ag2022: '2022 아시안게임', ag2026: '2026 아시안게임', special: '특수 사유', abroad: '해외 리그 5년 이상' },
+  military(p) { const m = this.MILITARY[p.military], D = typeof Life !== 'undefined' ? Life.deadline(p) : null; return m ? `<span class="ct-st ${m[1]}">${p.military === 'exempt' && this.MIL_WHY[p.militaryWhy] ? `면제 · ${this.MIL_WHY[p.militaryWhy]}` : D ? `미필 · ${D} 시즌 뒤 입대${(Life.st().mil[p.id] || {}).ext ? ' (연기)' : ''}` : m[0]}</span>` : ''; },
   find(id) { return this.all().find(x => x.p.id === id) || null; },
   team() { return Roster.team(); },
   today() { return Clock.today(); },
@@ -32,6 +33,7 @@ const Player = {
     const hit = this.find(id);
     if (!hit) return;
     const { p, t } = hit;
+    if (p.pa == null && p.attributes && p.role !== 'COACH') Squad.rate(p);   // FA · 무소속 선수도 잠재력 (팀 선수만 계산해서 FA는 평가 칸이 비었다)
     const st = p.role !== 'COACH' ? Roster.status(p) : null;
     const pool = Mastery.pool(p.id);
     const sq = (SoloQ.cache || SoloQ.build()).ladder.find(a => a.player && a.player.id === p.id);
@@ -60,6 +62,8 @@ const Player = {
               <dt>소속</dt><dd>${UI.esc(t.name)}${t.league ? ` (${t.league})` : ''}</dd>
               <dt>계약 만료</dt><dd>${Contract.label(Contract.of(p, t))} <span class="ct-st ${cc}">${cs}</span></dd>
               <dt>연봉</dt><dd>${this.money(this.salary(p, t))} 원</dd>
+              ${!p.free && p.role !== 'COACH' ? `<dt>계약 종류</dt><dd>${UI.esc(Contract.clauseText(Contract.of(p, t)))}</dd>` : ''}
+              ${!p.free && p.role !== 'COACH' && Persona.stance(p, t) && this.days(p) != null && this.days(p) <= 365 ? `<dt>재계약 입장</dt><dd>${UI.esc(Persona.stanceText(Persona.stance(p, t)))}</dd>` : ''}
               ${p.role !== 'COACH' ? `<dt>평판</dt><dd>${Fame.label(p)}${Fame.icon(p) ? ' <span class="ch-tag">종목 간판</span>' : ''}</dd>` : ''}
               <dt>생년월일</dt><dd>${p.birthdate ? p.birthdate.replace(/-/g, '.') : '-'}</dd>
               ${p.military ? `<dt>병역</dt><dd>${this.military(p)}</dd>` : ''}
@@ -80,7 +84,7 @@ const Player = {
             ${p.role !== 'COACH' ? `<h4>특성</h4>${Traits.rows(p.id)}` : ''}
             ${p.role !== 'COACH' ? `<h4>챔피언 폭 <small>최근 3시즌 프로 경기</small></h4>
               ${pool.length ? `<div class="ms-sigs pp-pool">${pool.slice(0, 8).map(e => Mastery.chip(e, true)).join('')}</div>` : '<p class="ms-none">프로 경기 기록이 없습니다.</p>'}
-              <a class="pp-link" href="#roster-mastery">숙련도 자세히 →</a>` : `<h4>코칭 정보</h4><p class="ms-none">직책 구분 정보가 아직 없습니다.</p>`}
+              <a class="pp-link" href="#roster-mastery">숙련도 자세히 →</a>` : `<h4>코칭 정보</h4>${Coach.statsHtml(p, t, true)}`}
           </div>
         </div>
         ${p.attributes && p.role !== 'COACH' ? `<div class="pp-attrs"><h4>능력치 <small>OVR ${p.ovr} · 기술 40% 운영 30% 멘탈 10% 특화 20%</small></h4>${Attributes.table(p.attributes, p.role)}</div>` : ''}
@@ -88,7 +92,7 @@ const Player = {
           ${this.isMine(t) && p.role !== 'COACH' ? `<span class="pp-mv" data-pid="${p.id}">${Squad.buttons(p)}</span>` : ''}
           ${this.isMine(t) && p.role !== 'COACH' ? '<button class="btn-ghost pp-meet">면담</button><button class="btn-ghost pp-mutual" title="양쪽이 모두 동의해야 해지됩니다">상호 해지</button>' : ''}
           <button class="btn-ghost pp-list">${listed ? '관심 목록에서 빼기' : '관심 목록에 추가'}</button>
-          ${!this.isMine(t) && p.gen && p.level === 'academy' ? '<button class="btn-primary pp-poach">유망주 영입 제안</button>' : this.isMine(t) ? '<button class="btn-primary pp-talk">재계약 협상</button>' : (p.free || this.days(p) < 0 ? '<button class="btn-primary pp-ask">계약 협상</button>' : '<button class="btn-ghost pp-trade">트레이드 제안</button><button class="btn-primary pp-ask">영입 문의</button>')}
+          ${!this.isMine(t) && p.gen && p.level === 'academy' ? '<button class="btn-primary pp-poach">유망주 영입 제안</button>' : this.isMine(t) ? '<button class="btn-primary pp-talk">재계약 협상</button>' : (p.free || this.days(p) < 0 ? '<button class="btn-primary pp-ask">계약 협상</button>' : `<button class="btn-ghost pp-trade">트레이드 제안</button>${(c => c.buyout ? `<button class="btn-primary pp-ask">바이아웃 영입 (${this.money(c.buyout)})</button>` : '<button class="btn-ghost pp-ask" title="바이아웃 조항이 없는 선수입니다">영입 문의</button>')(Contract.of(p, t))}`)}
         </div>
       </div>`;
     document.body.appendChild(back);
@@ -117,7 +121,7 @@ const Player = {
 
   // 재계약 협상 → js/negotiate.js (1군급은 에이전트 채팅, 2군·아카데미는 계약서)
   contractModal(id) { Neg.open(id, 'renew'); },
-  // 영입 문의: FA는 바로 협상, 계약 중이면 원 소속 구단과 이적료 협상 (js/transfer.js)
+  // 영입 문의: FA는 바로 협상, 계약 중이면 바이아웃이 있을 때만 (선수와 합의 → 바이아웃 지급, js/transfer.js)
   inquiryModal(id) { Transfer.open(id); },
 
   // ---------- 로스터 > 선수 비교 ----------
@@ -169,53 +173,49 @@ const Player = {
   },
 
   // ---------- 로스터 > 계약 현황 ----------
+  //   선수 카드: 계약 종류(핵심 플랜 / 로테이션) · 바이아웃 · 만료 · 연봉 · 재계약 입장과 사유. 위험한 것부터 (주전인데 바이아웃 있음 → 만료 임박)
   async contracts(el) {
     await Promise.all([Portal.ready, Mastery.load(), Traits.load()]);
-    const t = this.team();
-    const rows = [...t.players, ...(t.staff || [])].sort((a, b) => (a.contractEnd || '9').localeCompare(b.contractEnd || '9'));
+    const t = this.team(), ps = [...t.players, ...(t.cl || [])], staff = t.staff || [];
     const total = t.players.reduce((s, p) => s + this.salary(p, t), 0);
-    const soon = rows.filter(p => { const d = this.days(p); return d != null && d <= 60; });
+    const info = p => { const c = Contract.of(p, t), d = this.days(p), st = Persona.stance(p, t), risk = Contract.starter(p) && c.buyout ? 2 : c.buyout && (p.ovr || 0) >= 75 ? 1 : 0; return { p, c, d, st, risk }; };
+    const L = ps.map(info).sort((a, b) => b.risk - a.risk || (a.d ?? 9999) - (b.d ?? 9999));
+    const soon = L.filter(x => x.d != null && x.d <= 60).length, exposed = L.filter(x => x.risk === 2).length;
+    const card = x => { const { p, c, d, st, risk } = x, pct = d == null ? 0 : Math.max(2, Math.min(100, d / 1095 * 100)), lvl = p.level === 'cl' ? '2군' : p.sub ? '1군 후보' : '1군 주전';
+      return `<div class="ct2 ${risk === 2 ? 'risk' : ''}" data-id="${p.id}">
+        <div class="ct2-h">${G.face(p, 'pl-ph')}<div class="ct2-n">${G.ovr(p)}<b>${UI.esc(p.name)}</b><small>${G.pos(p.role)} ${lvl}${p.age ? ` · ${p.age}세` : ''}</small></div><span class="ct2-type ${c.core ? 'core' : 'rot'}">${c.core ? '핵심 플랜' : '로테이션'}</span></div>
+        <div class="ct2-row"><span>바이아웃</span><b class="${c.buyout ? (risk === 2 ? 'warn' : '') : 'ok'}">${c.core ? '없음 (핵심 플랜)' : c.buyout ? this.money(c.buyout) : '없음'}</b></div>
+        <div class="ct2-row"><span>연봉</span><b>${this.money(this.salary(p, t))}</b><span>만료</span><b>${c.end ? c.end.replace(/-/g, '.') : '-'}${c.option ? ` <small>+1 ${Contract.OPT[c.option]}</small>` : ''}</b></div>
+        <div class="ct-bar"><i class="${d != null && d <= 60 ? 'warn' : ''}" style="width:${pct}%"></i></div>
+        ${st ? `<div class="ct2-st"><i class="${st.cls}">${UI.esc(st.label)}</i><span>${UI.esc(st.why.join(' · ') || (st.k === 'early' ? '만족' : ''))}</span></div>${st.cond ? `<p class="ct2-cond">${UI.esc(Persona.stanceText(st).split(' — ')[1] || '')}</p>` : ''}` : ''}
+        ${risk === 2 ? '<p class="ct2-warn">주전인데 바이아웃 조항이 있습니다. 다른 구단이 바이아웃을 내면 막을 수 없습니다.</p>' : ''}
+        <div class="ct2-act"><button class="btn-primary btn-sm" data-neg="${p.id}">${risk === 2 ? '재계약 (바이아웃 없애기)' : d != null && d < 0 ? '재계약 제안' : '재계약 협상'}</button><button class="btn-ghost btn-sm" data-prof="${p.id}">프로필</button></div>
+      </div>`; };
     el.innerHTML = `
       <div class="cr-page">
         <div class="card rs-head">
-          <div class="rs-title"><h2>계약 현황 <small>${UI.esc(t.name)}</small></h2><span>1군급은 에이전트와 협상, 2군·아카데미·코칭스태프는 계약서로 처리합니다</span></div>
+          <div class="rs-title"><h2>계약 현황 <small>${UI.esc(t.name)}</small></h2><span>계약 중인 선수는 바이아웃 조항이 있을 때만 다른 구단이 데려갈 수 있습니다. 핵심 플랜 계약은 바이아웃이 없고, 로테이션 계약의 바이아웃은 재계약 전까지 그대로입니다.</span></div>
           <div class="rs-stats">
             <div><span class="k">선수 연봉 합계</span><b>${this.money(total)}</b></div>
-            <div><span class="k">60일 내 만료</span><b class="${soon.length ? 'warn' : ''}">${soon.length}</b></div>
-            <div><span class="k">계약 인원</span><b>${rows.length}</b></div>
+            <div><span class="k">60일 내 만료</span><b class="${soon ? 'warn' : ''}">${soon}</b></div>
+            <div><span class="k">바이아웃 노출 주전</span><b class="${exposed ? 'warn' : ''}">${exposed}</b></div>
+            <div><span class="k">계약 인원</span><b>${ps.length + staff.length}</b></div>
           </div>
         </div>
-        ${(L => L.length ? `<div class="card ct-lapsed"><div class="card-head"><h3>계약 만료 선수 <small>FA가 됐지만 아직 다른 팀과 계약하지 않았습니다</small></h3></div>
-          ${L.map(x => `<div class="ct-lp" data-id="${x.p.id}">${G.face(x.p, 'pl-ph')}<div class="ct-lp-n">${G.ovr(x.p)}<b>${UI.esc(x.p.name)}</b><small>${G.ROLE_KO[x.p.role] || ''} · ${Fmt.dayLabel(x.date)} 만료 · ${Lapse.waits(x.p) ? '우리 제안을 기다리는 중' : '다른 팀 제안도 듣는 중'}</small></div>
+        ${(LP => LP.length ? `<div class="card ct-lapsed"><div class="card-head"><h3>계약 만료 선수 <small>FA가 됐지만 아직 다른 팀과 계약하지 않았습니다</small></h3></div>
+          ${LP.map(x => `<div class="ct-lp" data-id="${x.p.id}">${G.face(x.p, 'pl-ph')}<div class="ct-lp-n">${G.ovr(x.p)}<b>${UI.esc(x.p.name)}</b><small>${G.ROLE_KO[x.p.role] || ''} · ${Fmt.dayLabel(x.date)} 만료 · ${Lapse.waits(x.p) ? '우리 제안을 기다리는 중' : '다른 팀 제안도 듣는 중'}</small></div>
             <button class="btn-primary btn-sm" data-re="${x.p.id}">재계약 협상</button><button class="btn-ghost btn-sm" data-ty="${x.p.id}">Thank you</button></div>`).join('')}</div>` : '')(Lapse.mine())}
-        <div class="card rs-table-wrap" style="padding:0">
-          <table class="rs-table ct-table">
-            <thead><tr><th>이름</th><th>역할</th><th>계약 만료</th><th>옵션</th><th>상태</th><th class="num">연봉</th><th>남은 기간</th><th></th></tr></thead>
-            <tbody>${rows.map(p => {
-              const d = this.days(p), [cs, cc] = this.contractState(p);
-              const pct = d == null ? 0 : Math.max(2, Math.min(100, d / 1095 * 100));
-              return `<tr data-id="${p.id}">
-                <td><div class="pl-cell">${G.face(p, 'pl-ph')}<div>${G.ovr(p)}<b>${UI.esc(p.name)}</b><small class="pl-real">${p.made ? '가상 선수' : UI.esc(p.nativeName || p.realName || '')}</small></div></div></td>
-                <td>${p.role === 'COACH' ? '코칭스태프' : G.pos(p.role, true)}</td>
-                <td class="num">${p.contractEnd ? p.contractEnd.replace(/-/g, '.') : '-'}</td>
-                <td>${(o => o.option ? `+1년 ${Contract.OPT[o.option]}` : '-')(Contract.of(p, t))}</td>
-                <td><span class="ct-st ${cc}">${cs}</span></td>
-                <td class="num">${this.money(this.salary(p, t))}</td>
-                <td><div class="ct-bar"><i class="${cc}" style="width:${pct}%"></i></div></td>
-                <td><button class="btn-ghost ct-btn" data-id="${p.id}">${d != null && d < 0 ? '재계약 제안' : '협상'}</button></td>
-              </tr>`;
-            }).join('')}</tbody>
-          </table>
-        </div>
+        <div class="ct2-grid">${L.map(card).join('')}</div>
+        ${staff.length ? `<div class="card" style="margin-top:14px"><div class="card-head"><h3>코칭스태프 <small>계약이 끝나면 사무국이 1년씩 연장합니다</small></h3></div>
+          <div class="ct2-staff">${staff.map(p => { const c = Contract.of(p, t); return `<div class="ct2-sr" data-prof="${p.id}">${G.face(p, 'pl-ph')}<b>${UI.esc(p.name)}</b><span>${this.money(c.salary)}</span><span>${c.end ? c.end.replace(/-/g, '.') : '-'}</span><button class="btn-ghost btn-sm" data-neg="${p.id}">재계약</button></div>`; }).join('')}</div></div>` : ''}
       </div>`;
     el.querySelectorAll('[data-re]').forEach(b => b.onclick = () => Neg.open(b.dataset.re, 'fa'));
     el.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => UI.modal({ title: 'Thank you', body: `${UI.esc((Player.find(b.dataset.ty) || { p: {} }).p.name)} 선수에게 작별 인사를 전하고 보냅니다. 이후에는 원 소속팀으로서 기다려 주지 않습니다.`,
       actions: [{ label: '취소' }, { label: '작별 인사', primary: true, onClick: () => { Lapse.thank(b.dataset.ty); this.contracts(el); } }] }));
-    $('.ct-table tbody', el).onclick = e => {
-      const b = e.target.closest('.ct-btn');
-      if (b) { this.contractModal(b.dataset.id); return; }
-      const tr = e.target.closest('tr[data-id]');
-      if (tr) this.open(tr.dataset.id);
+    el.onclick = e => {
+      const n = e.target.closest('[data-neg]'); if (n) { e.stopPropagation(); this.contractModal(n.dataset.neg); return; }
+      const pr = e.target.closest('[data-prof]'); if (pr) { this.open(pr.dataset.prof); return; }
+      const cd = e.target.closest('.ct2[data-id]'); if (cd && !e.target.closest('button')) this.open(cd.dataset.id);
     };
   },
 

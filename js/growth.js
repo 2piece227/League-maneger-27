@@ -35,8 +35,7 @@ const Growth = {
         // 연습은 지정한 다음 날부터 SoloQ.PRACTICE_DAYS일만 효과가 있다
         const c = Champions.byId[cm.c], nm = c ? c.name : cm.c, x = (App.state.practice || {})[p.id] || {}, end = Store.addDays(x.from || today, SoloQ.PRACTICE_DAYS);
         const from = pm && pm.c === cm.c ? pm.v : null, gain = from != null ? `숙련 ${from} → ${cm.v}` : `숙련 ${cm.v}`;
-        if (today <= end) prac.push(`• ${p.name} — ${nm} 연습 중 (${Fmt.daysBetween(x.from, today)}/${SoloQ.PRACTICE_DAYS}일) · ${gain}`);
-        else if (Fmt.daysBetween(end, today) <= 7) prac.push(`• ${p.name} — ${nm} 연습 기간이 끝났습니다 · ${gain}. 더 올리려면 개인 훈련에서 다시 지정하세요`);
+        prac.push(`• ${p.name} — ${nm} 연습 ${Math.max(1, Fmt.daysBetween(x.from || today, today))}일째 · ${gain}`);   // 연습은 바꿀 때까지 계속 (js/practice.js)
       }
       const left = (p.pa || 0) - (p.ca || 0);
       if ((p.age || 30) <= 23 && left > .3 && Fmt.daysBetween(S.up[p.id], today) >= 28) stall.push(`• ${p.name} (${lv}) — 4주 넘게 성장이 없습니다. ${lv === '1군' && p.sub ? '벤치에서는 성장이 느립니다. 출전 기회나 2군 경기가 필요합니다.' : '출전 시간을 늘려 보세요.'}`);

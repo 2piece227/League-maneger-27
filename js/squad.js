@@ -102,6 +102,7 @@ const Squad = {
         ca: this.round(ca), pa: this.round(pa), attributes: Attributes.generate(role, ca, pa, r),
       };
       if (p.nation === 'South Korea') p.military = 'none';
+      Ident.fill(p, { ref: Clock.START }); p.age = Data.ageOn(p.birthdate, Clock.today());   // 가상 생년월일 · 본명 (커리어 시작일 기준으로 고정 — 불러올 때마다 같다)
       p.ovr = Attributes.overall(p.attributes, p.role); delete p.pa; this.rate(p, this.q(t.id));
       t.cl.push(p);
     });
@@ -117,6 +118,7 @@ const Squad = {
       attributes: acc.attrs || Attributes.create(acc.role), grade: acc.grade || '',
       joined: acc.date || today, contractEnd: Store.addDays(today, 730), military: 'none', org: App.state.teamId,
     };
+    Ident.fill(this.gen()[id], { ref: acc.date || today, age: acc.age });   // 입단일에 그 나이가 되는 가상 생년월일 · 본명 (예전에는 나이가 입단 나이에서 멈춰 있었다)
     this.gen()[id].ovr = Attributes.overall(this.gen()[id].attributes, acc.role);
     this.moves()[id] = level;
     return id;
@@ -131,6 +133,7 @@ const Squad = {
     const age = ages[0] + Math.floor(r() * (ages[1] - ages[0] + 1)), ca = Attributes.caFor(ovr[0] + r() * (ovr[1] - ovr[0]), role), id = `gen-ac-${t.id}-${key}-${Math.floor(r() * 1e6)}`;
     const g = { id, gen: true, org: t.id, name: this.uniqueName(r, t.league), role, age, age0: age, nation: this.NATION[t.league || 'LCK'][0], photo: null,
       attributes: Attributes.generate(role, ca, ca, r), grade: '', joined: Clock.today(), contractEnd: Store.addDays(Clock.today(), 730), military: 'none' };
+    Ident.fill(g, { ref: Clock.today(), age });   // 가상 생년월일 · 본명
     g.ovr = Attributes.overall(g.attributes, role); this.rate(g, q); g.ca0 = g.ca; g.evalCa = g.ca;
     this.gen()[id] = g; if (t.id === App.state.teamId) this.moves()[id] = 'academy';
     return g;
@@ -150,7 +153,7 @@ const Squad = {
     App.db.teams.filter(t => t.league === 'LCK' || t.id === App.state.teamId).forEach(t => {
       this.seedAcademy(t);
       const mine = t.id === App.state.teamId, list = () => Object.values(G2).filter(g => g.org === t.id && (!mine || (this.moves()[g.id] || 'academy') === 'academy'));
-      const n = 1 + (G.rand(t.id + today, 'yn') < .35 + this.q(t.id) / 400 ? 1 : 0);    // 수준 높은 아카데미는 2명 들어올 때가 많다
+      const n = 1 + (G.rand(t.id + today, 'yn') < .35 + this.q(t.id) / 400 + (Coach.has(t, 'scout-eye') ? .3 : 0) ? 1 : 0);   // 유망주 감별사: 유스가 더 자주    // 수준 높은 아카데미는 2명 들어올 때가 많다
       const added = Array.from({ length: n }, (_, i) => this.youth(t, today + i, [16, 17], [40, 55]));
       // 정리: 20세 이상인데 OVR 60 미만 · 18세 이상인데 성장이 멈췄고 OVR 58 미만 · 계약 만료(OVR 62 미만) · 정원(8명) 초과는 잠재력 낮은 순
       const out = [];
@@ -169,8 +172,13 @@ const Squad = {
   },
   drop(g, out) { delete this.gen()[g.id]; delete this.moves()[g.id]; if (out) out.push(g); },
   // 생일이 지나면 나이를 올린다 (생성 선수는 입단일 기준 1년마다)
+  //   예전 저장의 생성 선수(생년월일 없음)는 입단일에 입단 나이였던 것으로 보고 생년월일을 만든다 — 테스트 합격자는 age0가 없어 나이가 멈춰 있었다 (베타 제보: 2027년에 16세로 뽑은 선수가 2031년에도 16세)
   ageGen(today) {
-    Object.values(this.gen()).forEach(g => { if (g.joined && g.age0 != null) { const a = g.age0 + Math.floor(Fmt.daysBetween(g.joined, today) / 365); if (a !== g.age) g.age = a; } });
+    Object.values(this.gen()).forEach(g => {
+      if (!g.birthdate) Ident.fill(g, { ref: g.joined || today, age: g.age0 ?? g.age ?? 17 });
+      else if (!g.realName && !g.nativeName) Ident.fill(g);
+      const a = Data.ageOn(g.birthdate, today); if (a !== g.age) g.age = a;
+    });
   },
 
   // 다른 팀 아카데미 유망주 영입: 육성 보상금을 내고 데려온다.
@@ -218,12 +226,13 @@ const Squad = {
     });
     Contract.applyWorld();
     // 다른 팀은 포지션별로 가치가 높은 선수가 주전
-    App.db.teams.filter(t => t.id !== App.state.teamId).forEach(t => { t.players.sort((a, b) => Contract.score(b, t) - Contract.score(a, t)); MOCK.markSubs(t.players); });
+    App.db.teams.filter(t => t.id !== App.state.teamId).forEach(t => { t.players.sort((a, b) => ((b.ovr || 0) - (a.ovr || 0)) || (Contract.score(b, t) - Contract.score(a, t))); MOCK.markSubs(t.players); });   // 실력(OVR)순 — 예전에는 가치 점수(후보면 -12)로 정해 한 번 후보가 되면 OVR 92가 84에게 계속 밀렸다
     // 모든 팀 선수: 현재 기량은 능력치에서, 잠재력은 없으면 나이 · 아카데미 수준으로 (1군 선수는 보통 수준 50)
     { const dev = this.dev(); App.db.teams.forEach(x => [...x.players, ...(x.cl || [])].forEach(p => { if (dev[p.id] && !p.gen) Object.assign(p, dev[p.id]); })); }   // 성장 · 노쇠 기록 (모든 팀)
     App.db.teams.forEach(x => { x.players.forEach(p => this.rate(p)); (x.cl || []).forEach(p => this.rate(p, this.q(x.id))); });
+    ((App.db.free || {}).players || []).forEach(p => this.rate(p));   // FA도
     const t = this.team(); if (!t) return;
-    this.migrate();
+    this.migrate(); this.ageGen(Clock.today());   // 예전 저장의 생성 선수에게도 생년월일 · 본명을 붙이고 나이를 오늘 기준으로
     Object.values(this.gen()).forEach(g => { g.org ||= t.id; });           // 예전 저장의 연습생은 지금 팀 소속
     this.seedAcademy(t);
     // 다른 LCK 팀 아카데미 (생성 유스): 화면 · 영입 제안용
@@ -284,7 +293,7 @@ const Squad = {
   // 우리 코치는 ±3 안팎(폭 5), 다른 팀 선수는 스카우트 추정이라 폭이 넓다(10). FM처럼 정확한 잠재력 숫자는 보여 주지 않는다
   potRange(p, wide) {
     if (p.pa == null) return '-';
-    const v = Math.min(99, this.toOvr(p.pa, p.role)), w = wide ? 10 : 5, lo = Math.max(p.ovr || 0, v - Math.round(w * .6) - Math.round(G.rand(p.id, 'pe')));   // 실제 최고치를 가운데쯤 감싼다 (예전엔 위로 치우쳐 최고치보다 3~4 높게 보였다)
+    const v = Math.min(99, this.toOvr(p.pa, p.role)), w = wide ? 10 : Coach.has(Coach.teamOf(p), 'scout-eye') ? 2 : 5, lo = Math.max(p.ovr || 0, v - Math.round(w * .6) - Math.round(G.rand(p.id, 'pe')));   // 실제 최고치를 가운데쯤 감싼다 (예전엔 위로 치우쳐 최고치보다 3~4 높게 보였다)
     return lo >= 99 ? '99' : `${lo}~${Math.min(99, lo + w)}`;
   },
   stars(p) { return p.ca != null ? `${UI.stars(Attributes.stars(p.ca))}` : '-'; },
@@ -385,7 +394,7 @@ const Squad = {
   grow(p, lv, mult = 1) {
     if (p.ca == null || p.pa == null || !p.attributes) return;
     const ageMul = (p.age || 20) <= 18 ? 1.25 : (p.age || 20) <= 21 ? 1 : (p.age || 20) <= 24 ? .6 : (p.age || 20) <= 26 ? .3 : 0;
-    const d = Math.max(0, p.pa - p.ca) * (mult === 1 ? this.GROW[lv] * (.5 + G.rand(p.id + Clock.today(), 'grow')) : mult) * ageMul;
+    const d = Math.max(0, p.pa - p.ca) * (mult === 1 ? this.GROW[lv] * (.5 + G.rand(p.id + Clock.today(), 'grow')) : mult) * ageMul * Coach.devMul(p, lv);   // 육성 능력치 · 특성 (js/coaches.js)
     if (d <= 0) return;
     p.ca = Math.min(p.pa, p.ca + d);
     ['physical', 'macro', 'mental', 'role'].forEach(g => Object.keys(p.attributes[g] || {}).forEach(k => {
@@ -407,7 +416,7 @@ const Squad = {
     return lv === 'first' ? .5 : 1;                                                             // 1군 벤치는 느리다 (2군은 2군 경기로)
   },
   ageReal(p, age) {
-    const down = Math.min(1.2, (age - 26) * .3) / 365, up = age <= 31 ? .25 / 365 : 0;
+    const down = Math.min(1.2, (age - 26) * .3) / 365 * (Coach.has(Coach.teamOf(p), 'veteran-care') ? .6 : 1), up = age <= 31 ? .25 / 365 : 0;
     Attributes.AGE_DOWN.forEach(k => { if (p.attributes.physical && k in p.attributes.physical) p.attributes.physical[k] = Math.max(1, p.attributes.physical[k] - down); });
     if (up) Attributes.AGE_UP.forEach(k => { if (p.attributes.macro && k in p.attributes.macro) p.attributes.macro[k] = Math.min(20, p.attributes.macro[k] + up); });
     p.ovr = Attributes.overall(p.attributes, p.role); p.ca = this.round(Attributes.raw(p.attributes, p.role));

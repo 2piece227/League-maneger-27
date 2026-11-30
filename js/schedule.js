@@ -133,7 +133,8 @@ const Schedule = {
       const ids = App.db.teams.filter(t => t.league === e.league).map(t => t.id).sort();
       const perm = this.shuffle(ids, this.rng(`perm:${seed}:${Y}:${e.id}`));
       // LCK컵: 전년도 시드 주장의 그룹 드래프트 결과로 (js/cupdraft.js)
-      const cup = e.id === 'lck-cup' && typeof CupDraft !== 'undefined' && App.state.teamId ? CupDraft.map(e, Y) : null;
+      const cup = e.id === 'lck-cup' && typeof CupDraft !== 'undefined' && App.state.teamId ? CupDraft.map(e, Y)
+        : e.id === 'lpl-s1' && typeof LPL !== 'undefined' && App.state.teamId ? LPL.mapS1(e, Y) : null;   // LPL 1스플릿: 전 시즌 성적 그룹 (js/lpl.js)
       const map = tok => {
         if (!tok) return null;
         if (cup && cup[tok]) return cup[tok];

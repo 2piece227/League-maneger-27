@@ -69,8 +69,8 @@ const World = {
       if (k in this.KEYS) { r[k] = clamp(r[k] + v); out.push(`${this.KEYS[k]} ${sign}${v}`); }
       else if (k === 'rep' && App.state.manager) { App.state.manager.reputation = clamp(App.state.manager.reputation + v); out.push(`감독 평판 ${sign}${v}`); }
       else if (k === 'money') { this.ledger().push({ date: Clock.today(), label: ctx.ledger || '기타', amount: v }); out.push(`구단 수입 ${sign}${Player.money(v / 1e8)} 원`); }
-      else if (k === 'morale' && ctx.pid) { const m = this.morale(); m[ctx.pid] = (m[ctx.pid] || 0) + v; out.push(`${ctx.player} 사기 ${sign}${v}`); }
-      else if (k === 'moraleAll') { const m = this.morale(); Roster.team().players.forEach(p => m[p.id] = (m[p.id] || 0) + v); out.push(`선수단 사기 ${sign}${v}`); }
+      else if (k === 'morale' && ctx.pid) { const m = this.morale(); m[ctx.pid] = (m[ctx.pid] || 0) + v * Coach.moraleMul(Roster.team(), v);   /* 선수 관리 · 정신적 지주 */ out.push(`${ctx.player} 사기 ${sign}${v}`); }
+      else if (k === 'moraleAll') { const m = this.morale(), f = Coach.moraleMul(Roster.team(), v); Roster.team().players.forEach(p => m[p.id] = (m[p.id] || 0) + v * f); out.push(`선수단 사기 ${sign}${v}`); }
     });
     return out.join(' · ');
   },
@@ -109,6 +109,8 @@ const Engine = {
       Router.go('portal-messages');
       return;
     }
+    // LCK컵 그룹 드래프트 날: 날짜를 넘기지 않고 드래프트 화면으로
+    if (typeof CupDraft !== 'undefined' && CupDraft.todayLive()) { Router.go('match-cupdraft'); return; }
     // 경기날: 계속을 누르면 날짜를 넘기지 않고 경기(밴픽) 화면으로 간다
     if (Season.today()) { Draft.matchDay(); return; }
     if (Scrim.today()) { Scrim.go(); return; }
@@ -136,6 +138,7 @@ const Engine = {
     await Portal.setTeam(Roster.team());
     Nav.render(Router.current());
     // 경기날·스크림 날에는 멈추기만 한다. 경기 준비를 마치고 [경기로]를 누르면 시작 (그때부터 경기가 끝날 때까지 잠김)
+    if (typeof CupDraft !== 'undefined' && CupDraft.todayLive()) { UI.toast('오늘은 LCK컵 그룹 드래프트 날입니다', 3500); Router.go('match-cupdraft'); return; }
     if (Season.today()) { UI.toast(`${reason || '오늘은 경기날입니다'} · 준비가 끝나면 [경기로]를 누르세요`, 4000); return; }
     if (Scrim.today()) { UI.toast('오늘은 스크림 날입니다 · 준비가 끝나면 [스크림으로]를 누르세요', 4000); return; }
     UI.toast(reason || (this.stopReq ? '진행을 멈췄습니다' : `${days}일이 지났습니다`));
@@ -487,7 +490,7 @@ Engine.on(today => {
 
 Engine.on(today => Events.run(today));
 
-const KEEP_ACTS = ['optExercise', 'optDecline', 'negSign', 'interview', 'declineJob', 'takeJob', 'mgrExtend'];
+const KEEP_ACTS = ['optExercise', 'optDecline', 'negSign', 'interview', 'declineJob', 'takeJob', 'mgrExtend', 'mgrSign', 'mgrRenew', 'mgrLeave'];
 // 답하지 않은 제안은 기한이 지나면 넘어간다 (날짜가 있는 요청은 그날이 지나면, 이벤트·이적 제안은 7일 뒤).
 // 꼭 답해야 하는 메시지(required)와 계약 옵션·구직처럼 자기 기한이 따로 있는 메시지는 건드리지 않는다.
 Engine.on(today => {

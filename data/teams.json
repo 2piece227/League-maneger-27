@@ -444,6 +444,28 @@
       "photo": null,
       "sourcePage": "Team Liquid",
       "rosterFrom": "LCS/2026 Season/Summer Season"
+    },
+    {
+      "id": "oh-my-god",
+      "league": "LPL",
+      "name": "Oh My God",
+      "short": "OMG",
+      "city": "China",
+      "logo": "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/0/0d/Oh_My_Godlogo_square.png/revision/latest?cb=20260109133750",
+      "photo": "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/9/92/OMG_2025_Split_1.jpg/revision/latest?cb=20250110182334",
+      "sourcePage": "Oh My God",
+      "rosterFrom": "LPL/2026 Season/Split 2"
+    },
+    {
+      "id": "ultra-prime",
+      "league": "LPL",
+      "name": "Ultra Prime",
+      "short": "UP",
+      "city": "China",
+      "logo": "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/e/e8/Ultra_Primelogo_profile.png/revision/latest?cb=20260109073324",
+      "photo": "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/0/02/UP_2025_Split_1.jpg/revision/latest?cb=20250110182332",
+      "sourcePage": "Ultra Prime",
+      "rosterFrom": "LPL/2026 Season/Split 2"
     }
   ]
 }

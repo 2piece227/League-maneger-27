@@ -1,0 +1,62 @@
+/* ---------- 경기 화면 (디자인 개편): 밴픽 · 전술 · 라커룸과 같은 톤 ---------- */
+.lv-full { background: radial-gradient(ellipse at 50% -10%, #142040, #05080f 60%); }
+.lv-wrap { grid-template-columns: minmax(0, 1fr) clamp(290px, 19vw, 360px); gap: 10px; padding: 10px; }
+.lv-bc { background: #070b14; border-color: #1d2840; border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, .35); }
+/* 점수판 */
+.lv-top { background: linear-gradient(180deg, #0d1528, #0a101e); border-bottom-color: #1d2840; padding: 8px 18px; }
+.lv-tm b { font-size: 24px; }
+.lv-tm .team-logo img, .lv-tm .team-badge { width: 34px; height: 34px; }
+.lv-ms { font: 700 30px var(--f-ui) !important; color: var(--gold-2) !important; }
+.lv-row .lv-k { font-size: 28px; }
+.lv-clock { font: 700 16px var(--f-ui); color: var(--gold-2); letter-spacing: .04em; }
+/* 양옆 선수 카드 */
+.lv-mid { grid-template-columns: clamp(170px, 13vw, 250px) minmax(0, 1fr) clamp(170px, 13vw, 250px); background: transparent; }
+.lv-side { justify-content: stretch; gap: 6px; padding: 8px; }
+.lv-pl { flex: 1 1 0; max-height: 120px; align-items: center; gap: 9px; padding: 6px 9px; border-radius: 10px; background: linear-gradient(90deg, rgba(59, 140, 255, .1), rgba(15, 22, 38, .85) 60%); border: 1px solid #1d2840; border-left: 3px solid var(--dr-b, #3b8cff); }
+.lv-side.r .lv-pl { background: linear-gradient(270deg, rgba(239, 75, 95, .1), rgba(15, 22, 38, .85) 60%); border-left: 1px solid #1d2840; border-right: 3px solid var(--dr-r, #ef4b5f); }
+.lv-pic .sq-ic { width: clamp(38px, 3vw, 54px); height: clamp(38px, 3vw, 54px); border-radius: 8px; border-width: 2px; }
+.lv-pic > i { bottom: -5px; left: -5px; width: 20px; height: 17px; font-size: 11px; line-height: 17px; border-radius: 5px; background: #0b111d; border-color: #3a4866; color: var(--gold-2); }
+.lv-pic em { font-size: 20px; }
+.lv-pl.dead { opacity: .75; } .lv-pl.dead .lv-pi small { color: var(--muted); }
+.lv-pi small { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--text); }
+.lv-side.r .lv-pi small { flex-direction: row-reverse; }
+.lv-pi small .pos-ic { width: 12px; height: 12px; flex: none; opacity: .8; }
+.lv-tsh { display: none; }
+.lv-kd { margin-left: auto; font: 600 11px var(--f-ui); color: var(--muted); white-space: nowrap; }
+.lv-side.r .lv-kd { margin-left: 0; margin-right: auto; }
+.lv-hp { height: 6px; border-radius: 3px; margin-top: 4px; background: #1b2640; }
+.lv-mp { height: 3px; border-radius: 2px; margin-top: 2px; }
+.lv-items { gap: 2px; margin-top: 4px; }
+.lv-items .it-ic, .lv-items img { width: clamp(15px, 1.15vw, 21px); height: clamp(15px, 1.15vw, 21px); border-radius: 4px; }
+/* 맵 */
+.lv-map { border-radius: 10px; box-shadow: 0 0 0 1px #1d2840, 0 0 40px rgba(0, 0, 0, .5); }
+/* 아래: 선수 캠 · 라인별 비교 */
+.lv-bot { background: linear-gradient(180deg, #0a101e, #070b14); border-top-color: #1d2840; height: 132px; }
+.lv-cam { background: #0d1422; }
+.lv-cam-empty { font-size: 44px; background: radial-gradient(circle at 50% 40%, #16233f, #0b111d 70%); color: #3a4866; }
+.lv-st { font-size: 13px; padding: 1px 0; border-radius: 6px; }
+.lv-st:nth-child(odd) { background: rgba(255, 255, 255, .025); }
+.lv-st .sq-ic { width: 22px; height: 22px; border-radius: 5px; }
+.lv-st em { font-weight: 700; }
+/* 오른쪽 패널 */
+.lv-panel { gap: 8px; }
+.lv-ctrl { background: #0f1626; border-color: #1d2840; border-radius: 10px; padding: 7px; }
+.lv-ctrl .lv-skip { margin-left: auto; }
+.lv-mode, .lv-visrow { background: #0f1626; border: 1px solid #1d2840; border-radius: 10px; padding: 5px; }
+.lv-visrow { display: flex; flex-direction: column; gap: 4px; } .lv-vis { display: flex; } .lv-vis button { flex: 1; }
+.lv-vispct { font-size: 11.5px; color: var(--muted); padding: 0 4px; }
+.lv-info { font-size: 12px; padding: 0 4px; }
+.lv-graph { background: #0f1626; border: 1px solid #1d2840; border-radius: 10px; padding: 8px 10px 6px; margin: 0; }
+.lv-graph svg { height: clamp(70px, 9vh, 120px); }
+.lv-tabs { display: flex; } .lv-tabs button { flex: 1; }
+.lv-feedbox { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.lv-feedbox .lv-evs, .lv-feedbox .lv-comm { flex: 1; min-height: 0; overflow-y: auto; background: #0f1626; border: 1px solid #1d2840; border-radius: 10px; }
+.lv-feedbox .lv-evs { align-content: start; padding: 8px 10px; gap: 5px; }
+.lv-feedbox.t-comm .lv-evs, .lv-feedbox.t-evs .lv-comm { display: none; }
+.lv-ev { padding: 4px 6px; border-radius: 6px; background: rgba(255, 255, 255, .025); }
+.lv-line { padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, .025); }
+.lv-comm { padding-right: 46px; }
+.lv-pi small { flex-wrap: wrap; row-gap: 0; }
+.lv-kd { flex-basis: 100%; margin: 1px 0 0 !important; font-weight: 600; }
+.lv-side.r .lv-kd { text-align: right; }
+.lv-vis button, .lv-mode button, .lv-tabs button { white-space: nowrap; font-size: 12px; padding-left: 6px; padding-right: 6px; }

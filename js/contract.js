@@ -16,6 +16,9 @@ const Contract = {
   // 계약 기간 계산 기준일: 9월 이후(오프시즌) 계약은 올해 만료일부터, 시즌 중 계약은 작년 만료일부터 센다 → 1년 계약 = 다음 만료일까지
   seasonEnd(t) { const e = `${Clock.year()}-${this.endDay(t)}`; return +Clock.today().slice(5, 7) >= 9 ? e : this.addYears(e, -1); },
   addYears(ymd, n) { return `${+ymd.slice(0, 4) + n}${ymd.slice(4)}`; },
+  // 실제로 만료 처리하는 날의 기준: 가을(10월 이후) 만료 계약은 그 해 월즈 결승이 끝날 때까지 유지된다 (결승 다음 날 처리).
+  //   경기 일정은 요일을 맞추느라 해마다 밀려 결승이 11/12~11/18인데, 만료일은 매년 같은 날짜라 결승 전에 선수가 FA로 풀렸다 (베타 제보: 2030 월즈 결승 당일 로스터 공중분해)
+  due(end) { if (!end || end.slice(5) < '10-01' || typeof Schedule === 'undefined' || !Schedule.worldsEnd) return end; const w = Schedule.worldsEnd(+end.slice(0, 4)); return w > end ? w : end; },
 
   // ---------- 가치 ----------
   // 0~100 점수. 1군 주전 평균 60~70, 리그 정상급 85+, 페이커급 95+
@@ -24,7 +27,7 @@ const Contract = {
     let s;
     if (this.stars[p.id]) s = this.stars[p.id];
     else if (p.ca != null || p.level === 'cl' || p.level === 'academy' || p.gen || p.made) s = 26 + (p.ca || 8) * 2.2; // 2군 출신은 현재 기량으로
-    else if (p.role === 'COACH') s = 52 + ((t.rep || 2) - 2) * 5;
+    else if (p.role === 'COACH') { const c = Coach.of(p, t); s = 22 + (c.draft + c.manage + c.tactic + c.develop) / 4 * 2.6 + (c.head ? 5 : 0) + (c.traits || []).length * 1.5; }   // 코치 가치: 능력치 · 헤드 · 특성 (계약은 추후 개편)
     else {
       const pool = (typeof Mastery !== 'undefined' && Mastery.pools) ? Mastery.pool(p.id) : [];
       const g = pool.reduce((a, e) => a + e.g, 0), sig = pool.filter(e => e.sig).length;
@@ -54,7 +57,7 @@ const Contract = {
   // 계약서: 저장된 새 계약 > 데이터 원본(+선수별 고정 옵션)
   base(p, t) {
     const s = this.score(p, t), r = G.rand(p.id, 'opt');
-    return { salary: this.pay(p, s, t.league), end: p.contractEnd, option: this.tier(p) === 'first' && p.role !== 'COACH' && r < .22 ? (s >= 78 ? 'player' : 'team') : null, buyout: null, promise: null, bonus: [] };
+    return { salary: this.pay(p, s, t.league), end: p.contractEnd, option: this.tier(p) === 'first' && p.role !== 'COACH' && r < .22 ? (s >= 78 ? 'player' : 'team') : null, promise: null, bonus: [] };
   },
   // 부임 유예: 새로 맡은 팀에서 계약이 이미 끝났거나 곧 끝나는 선수 · 코치는 부임일 + days까지 늘려 둔다
   // (커리어 첫날이 스토브리그 첫날이라 예전에는 하루 만에 주전이 FA로 나갔다)
@@ -66,11 +69,29 @@ const Contract = {
     if (!t) { const hit = Player.find(p.id); t = hit ? hit.t : { league: 'LCK' }; }
     const c = this.st().contracts[p.id];
     if (p.free) return { salary: 0, end: null, option: null, bonus: [] };
-    return c ? { ...this.base(p, t), ...c } : this.base(p, t);
+    const o = c ? { ...this.base(p, t), ...c } : this.base(p, t);
+    // 계약 종류 · 바이아웃: 계약서에 적힌 대로. 예전 계약(종류가 없는 것)은 그 팀에서 처음 볼 때 한 번 정해 두고 갱신 전까지 그대로 쓴다
+    if (o.core === undefined) {
+      if (c && c.buyout) { o.core = false; }
+      else { const B = (this.st().bo ||= {}); let b = B[p.id]; if (!b || b.team !== t.id) b = B[p.id] = { team: t.id, ...this.clause(p, t, o) }; o.core = b.core; o.buyout = b.buyout; }
+    }
+    if (o.core) o.buyout = null;
+    return o;
   },
+  // ---------- 계약 종류 · 바이아웃 ----------
+  // 핵심 플랜(1군 주전) 계약에는 바이아웃이 없다. 후보 · 2군 · 아카데미 계약은 바이아웃을 넣을지 계약 때 정한다 (AI 구단은 대부분 넣는다)
+  //   바이아웃 기준 금액: 시장 가치 × (1군 후보 2 · 2군 1.5 · 아카데미 1.2). 계약을 갱신하지 않는 한 콜업 · 주전 승격 뒤에도 그대로
+  BO_MULT: { first: 2, cl: 1.5, academy: 1.2 },
+  starter(p) { return this.tier(p) === 'first' && !p.sub; },
+  BO_MIN: { first: 3, cl: 1.5, academy: 1 },   // 최소 금액 (2군 유망주를 헐값에 빼 가지 못하게)
+  boSuggest(p, t, c) { const tr = this.tier(p); return Math.max(this.BO_MIN[tr] || 1, Math.round(this.value(p, t, c) * (this.BO_MULT[tr] || 1.5) * 2) / 2 + Math.max(0, ((p.ovr || 60) - 70) * .15)); },
+  clause(p, t, c) {
+    if (p.role === 'COACH' || this.starter(p)) return { core: true, buyout: null };
+    return { core: false, buyout: G.rand(p.id + ':' + t.id, 'bo') < .8 ? this.boSuggest(p, t, c) : null };
+  },
+  clauseText(c) { return c.core ? '핵심 플랜 · 바이아웃 없음' : c.buyout ? `바이아웃 ${Player.money(c.buyout)}` : '바이아웃 없음'; },
   // 이적 시장 가치: 연봉 × 남은 기간 × 나이
-  value(p, t) {
-    const c = this.of(p, t);
+  value(p, t, c = this.of(p, t)) {
     const s = this.score(p, t), age = p.age || 22;
     const yrs = c.end ? Math.max(0, Fmt.daysBetween(Clock.today(), c.end) / 365) : 0;
     const am = age <= 21 ? 1.4 : age <= 24 ? 1.2 : age <= 27 ? 1 : .7;
@@ -109,7 +130,7 @@ const Contract = {
   // 계약 확정 (재계약 · FA 영입 · 이적)
   sign(pid, teamId, c) {
     const M = this.st(), hit = Player.find(pid);
-    M.contracts[pid] = { ...c, signed: Clock.today() };
+    M.contracts[pid] = { ...c, end: hit && typeof Life !== 'undefined' ? Life.capEnd(hit.p, c.end) : c.end, signed: Clock.today() };   // 계약은 입대 시점을 넘길 수 없다 (js/life.js)
     if (hit && hit.t.id !== teamId) M.moves[pid] = teamId;
     if (hit && hit.p._o && hit.p._o.team === teamId) delete M.moves[pid];
     if (teamId !== App.state.teamId) delete Squad.moves()[pid];
@@ -143,31 +164,32 @@ Engine.on(today => {
   // 코칭스태프는 사무국이 1년씩 자동 연장한다 (코치 영입·해임은 추후)
   (t.staff || []).forEach(p => {
     const c = Contract.of(p, t);
-    if (!c.end || c.end >= today) return;
+    if (!c.end || Contract.due(c.end) >= today) return;
+    if (typeof StaffC !== 'undefined' && StaffC.st().renew['let:' + p.id]) return;   // 내보내기로 정한 코치 (js/staffc.js)
     const end = Contract.addYears(c.end, 1);
     Contract.st().contracts[p.id] = { ...c, end, signed: today }; p.contractEnd = end;
     Inbox.push({ from: board, subject: `${p.name} 코치 계약 1년 연장`, link: 'club-staff', body: `${p.name} 코치의 계약이 끝나 사무국이 같은 조건으로 1년 연장했습니다. 새 만료일은 ${Fmt.dayLabel(end)}입니다.` });
   });
   // 2군 선수도 계약이 끝나면 같은 조건으로 1년 연장 (만료일이 지난 날짜로 남아 있던 문제). 내보내려면 방출을 쓴다.
   // 단, 1군 계약(연봉 1억 넘게)으로 챌린저스에 내려간 선수는 자동 연장하지 않는다 → 아래 1군과 똑같이 만료 안내 · FA
-  const big = p => Contract.of(p, t).salary > 1;
+  const big = p => Contract.of(p, t).salary > 1 || (typeof Persona !== 'undefined' && (Persona.stance(p, t) || {}).k === 'leave');   // 1군급 연봉이거나 떠날 생각인 2군 선수는 자동 연장하지 않는다
   const clRenew = [];
   (t.cl || []).forEach(p => {
     const c = Contract.of(p, t);
-    if (!c.end || c.end >= today || big(p)) return;
+    if (!c.end || Contract.due(c.end) >= today || big(p)) return;
     let end = Contract.addYears(c.end, 1); while (end < today) end = Contract.addYears(end, 1);
     Contract.st().contracts[p.id] = { ...c, end, signed: today }; p.contractEnd = end; clRenew.push(p.name);
   });
   if (clRenew.length) Inbox.push({ from: board, subject: `2군 계약 1년 연장 (${clRenew.length}명)`, link: 'roster-challengers', body: `계약이 끝난 2군 선수 ${clRenew.join(', ')}의 계약을 같은 조건으로 1년 연장했습니다.\n\n내보낼 선수는 챌린저스 화면에서 방출할 수 있습니다.` });
   [...t.players, ...(t.cl || []).filter(big)].forEach(p => {
-    const c = Contract.of(p, t), d = c.end ? Fmt.daysBetween(today, c.end) : null;
+    const c = Contract.of(p, t), d = c.end ? Fmt.daysBetween(today, Contract.due(c.end)) : null;   // 남은 날 = 실제 처리일(월즈 결승) 기준
     if (d == null) return;
     if (c.option === 'team' && d <= 7 && d >= 0 && Engine.once('topt:' + p.id + c.end)) Inbox.push({ from: board, subject: `${p.name} 구단 옵션 행사 여부`, priority: 'todo', ctx: { pid: p.id, player: p.name },
       body: `${p.name}의 계약(${c.end.replace(/-/g, '.')} 만료)에는 1년 연장 구단 옵션이 있습니다.\n\n옵션을 행사하면 지금 연봉(${Player.money(c.salary)} 원) 그대로 1년 더 함께합니다. 포기하면 계약 만료일에 FA로 풀립니다.`,
       choices: [{ label: '옵션 행사 (1년 연장)', act: 'optExercise', reply: '옵션 행사를 선수 측에 통보했습니다.' }, { label: '옵션 포기', act: 'optDecline', reply: '옵션을 행사하지 않기로 했습니다. 재계약하지 않으면 만료일에 FA가 됩니다.' }] });
     // 미리 알림 (60일 · 30일 전) + 14일 전에 '재계약 의사 확인': 다른 팀이 만료 때 하는 판정과 같은 조건 · 같은 기준으로 붙잡아 볼 수 있다
     if ((d === 60 || d === 30) && Engine.once(`exp${d}:` + p.id + c.end)) Inbox.push({ from: board, subject: `${p.name} 계약 만료 ${d}일 전`, link: 'roster-contracts', ctx: { pid: p.id },
-      body: `${p.name}(${G.ROLE_KO[p.role] || '코치'})의 계약이 ${Fmt.dayLabel(c.end)}에 끝납니다. 붙잡으려면 미리 재계약 협상을 시작하는 게 좋습니다.` });
+      body: `${p.name}(${G.ROLE_KO[p.role] || '코치'})의 계약이 ${Fmt.dayLabel(c.end)}에 끝납니다. 붙잡으려면 미리 재계약 협상을 시작하는 게 좋습니다.${p.role !== 'COACH' && Persona.stance(p, t) ? `\n\n선수 측 입장: ${Persona.stanceText(Persona.stance(p, t))}` : ''}` });
     if (d === 14 && p.role !== 'COACH' && Engine.once('exp14:' + p.id + c.end)) {
       const o = Contract.stdOffer(p, t);
       Inbox.push({ from: board, subject: `${p.name} 재계약 의사 확인`, priority: 'todo', link: 'roster-contracts', ctx: { pid: p.id, player: p.name },
@@ -189,9 +211,9 @@ Engine.on(today => {
       }
       Inbox.push({ from: board, subject: `${p.name}, 선수 옵션 포기 — FA 시장으로`, priority: 'urgent', link: 'recruit-fa', body: `${Sim.josa(p.name, '이', '가')} 선수 옵션을 쓰지 않고 FA 시장에 나가기로 했습니다.\n\n다시 데려오려면 FA 시장에서 새 계약을 제시해야 합니다.` });
     } else Inbox.push({ from: board, subject: `${p.name}, 계약 만료`, priority: 'urgent', link: 'roster-contracts',
-      body: `${p.name}의 계약이 끝났습니다. 계약 현황의 '계약 만료 선수'에 남아 있습니다.\n\n${Persona.stays(p, t, c.end) ? `선수는 ${t.short}에 남는 쪽을 먼저 생각하고 있어 열흘 동안은 우리 제안을 기다립니다.` : '선수는 다른 팀 제안도 들어 보고 싶어 합니다. 서두르지 않으면 다른 팀이 먼저 데려갈 수 있습니다.'} 재계약하려면 재계약 협상을, 보내려면 Thank you를 눌러 작별 인사를 전하세요.` });
+      body: `${p.name}의 계약이 끝났습니다. 계약 현황의 '계약 만료 선수'에 남아 있습니다.\n\n${(p._stay = Persona.stays(p, t, c.end)) ? `선수는 ${t.short}에 남는 쪽을 먼저 생각하고 있어 열흘 동안은 우리 제안을 기다립니다.` : '선수는 다른 팀 제안도 들어 보고 싶어 합니다. 서두르지 않으면 다른 팀이 먼저 데려갈 수 있습니다.'} 재계약하려면 재계약 협상을, 보내려면 Thank you를 눌러 작별 인사를 전하세요.` });
     Market.post(`[FA] ${p.name}, ${Sim.josa(t.short, '과', '와')} 계약 만료 — FA 시장으로`, `${t.name}의 ${G.ROLE_KO[p.role] || ''} ${p.name}(${p.age || '-'}세)이(가) 재계약하지 않고 FA 시장에 나왔습니다.`, p.id);
-    Contract.release(p.id); Lapse.add(p, t);
+    Contract.release(p.id); Lapse.add(p, t, p._stay ?? (c.option === 'player' ? false : undefined)); delete p._stay;   // 선수 옵션을 버리고 나간 선수는 기다리지 않는다   // 메시지에서 말한 것과 같은 판정으로 기다린다
   });
 });
 
@@ -267,7 +289,7 @@ Engine.ACTS.none ||= () => {};
 const Lapse = {
   WAIT: 10,
   st() { return (Contract.st().lapsed ||= {}); },
-  add(p, t) { this.st()[p.id] = { team: t.id, date: Clock.today() }; },
+  add(p, t, stay) { this.st()[p.id] = { team: t.id, date: Clock.today(), ...(stay != null ? { stay: !!stay } : {}) }; },
   of(pid) { return this.st()[pid] || null; },
   mine() { const me = App.state.teamId; return Object.entries(this.st()).filter(([, v]) => v.team === me && !v.thanked).map(([pid, v]) => ({ p: (Player.find(pid) || {}).p, ...v })).filter(x => x.p && x.p.free); },
   // 원 소속팀 제안을 기다리나: 만료 열흘 안 · 작별 전 · 남을 마음이 있거나 그 팀과 협상 중
@@ -275,7 +297,7 @@ const Lapse = {
     const L = this.of(p.id); if (!L || L.thanked || Fmt.daysBetween(L.date, Clock.today()) > this.WAIT) return false;
     const t = App.db.teams.find(x => x.id === L.team), S = Contract.st().neg[p.id];
     const talking = S && !S.done && !(S.cool && S.cool > Clock.today()) && Fmt.daysBetween(S.date, Clock.today()) <= 3;
-    return !!t && (talking || (typeof Persona !== 'undefined' && Persona.stays(p, t, L.date)));
+    return !!t && (talking || (L.stay != null ? L.stay : typeof Persona !== 'undefined' && Persona.stays(p, t, L.date)));   // 만료 때 정한 것과 같은 판정
   },
   thank(pid, silent) {
     const L = this.of(pid), hit = Player.find(pid); if (!L || !hit) return;
