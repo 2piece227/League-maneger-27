@@ -498,7 +498,7 @@ const SquadView = {
     el.innerHTML = `
       <div class="cr-page">
         <div class="card rs-head">
-          <div class="rs-title"><h2>${ct ? `${G.team({ ...ct, color: t.color }, 'xs')} ${UI.esc(ct.name)}` : '챌린저스'}</h2><span>2군입니다. 경기는 2군 코치가 맡고, 결과와 내부 평가만 보고받습니다.</span></div>
+          <div class="rs-title"><h2>${ct ? `${G.team({ ...ct, color: t.color }, 'xs')} ${UI.esc(ct.name)}` : '챌린저스'}</h2><span>2군입니다. 경기는 2군 코치가 맡고, 결과와 내부 평가만 보고받습니다.</span>${typeof ClAuto !== 'undefined' ? ClAuto.btn() : ''}</div>
           <div class="rs-stats"><div><span class="k">인원</span><b>${t.cl.length}/${Squad.CL_MAX}</b></div><div><span class="k">CL 순위</span><b>${ct && st.length && (st[0].w + st[0].l) ? (st.findIndex(r => r.id === t.id) + 1) + '위' : '-'}</b></div><div><span class="k">2군 코치</span><b>${UI.esc(Squad.coach())}</b></div></div>
         </div>
         ${t.league !== 'LCK' ? `<div class="card ac-empty"><p class="ms-none">${ct.made ? '실제 2군 데이터가 없어 생성 선수로 꾸린 2군입니다.' : `최근 출전 대회: ${UI.esc(ct.circuit || '-')}`} 매월 2군 대회 순위가 메시지로 옵니다.</p>${(App.state.secResults || []).slice(-6).reverse().map(r => `<div class="sqv-res ${r.place <= 3 ? 'w' : ''}"><span>${r.d.slice(0, 7).replace('-', '.')}</span><b>${r.place}위</b><span>10팀 중</span></div>`).join('')}</div>` : ''}

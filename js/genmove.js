@@ -59,6 +59,30 @@
     touched.forEach(t => { t.players.sort((a, b) => (b.ovr || 0) - (a.ovr || 0)); if (typeof MOCK !== 'undefined') MOCK.markSubs(t.players); });
   };
 
+  // 우리 2군 자동 충원 (0.3.5): 선수가 팀을 떠나 2군 포지션이 비면(바이아웃 · 만료 · 해지 · 방출) 바로 아카데미에서 그 포지션 최고 OVR을 올린다.
+  //   아카데미에 없으면 유스를 새로 뽑아 올린다. 감독이 직접 콜업 · 강등한 경우는 건드리지 않는다. 2군 화면에서 끌 수 있다
+  const fillMine = () => {
+    const t = App.db.teams.find(x => x.id === my()); if (!t || App.state.unemployed) return false;
+    const cur = (t.cl || []).map(p => p.id), seen = App.state.clSeen;
+    App.state.clSeen = cur; if (App.state.clAuto === false) return false;
+    const onTeam = id => [...t.players, ...(t.cl || []), ...(t.academy || [])].some(p => p.id === id);
+    const gone = !seen ? G.ROLES.filter(r => !(t.cl || []).some(p => p.role === r)) : seen.filter(id => !cur.includes(id) && !onTeam(id)).map(id => { const g = gen()[id], h = Player.find(id); return (g || (h && h.p) || {}).role; }).filter(r => G.ROLES.includes(r));   // 처음(예전 세이브 · 새 커리어)에는 지금 빈 포지션을 한 번 채운다
+    let did = false;
+    [...new Set(gone)].forEach(role => {
+      if ((t.cl || []).some(p => p.role === role)) return;
+      let g = (t.academy || []).filter(x => x.role === role).sort((a, b) => (b.ovr || 0) - (a.ovr || 0))[0], fresh = false;
+      if (!g) { g = Squad.youth(t, `mycl-${Clock.today()}-${role}`, [17, 20], [52, 66], role); fresh = true; }
+      Squad.moves()[g.id] = 'cl'; did = true;
+      Inbox.push({ from: { name: '2군 코치', role: 'coach' }, subject: `2군 ${G.ROLE_KO[role] || role} 공백 — ${g.name} 콜업`, body: `2군 ${G.ROLE_KO[role] || role} 자리가 비어 ${fresh ? `새로 뽑은 유스 ${g.name}(${g.age}세)` : `아카데미의 ${g.name}(${g.age}세)`} 선수를 올렸습니다.\n\n(2군 화면의 '자동 충원'으로 끌 수 있습니다)` });
+    });
+    return did;
+  };
+  window.ClAuto = {
+    btn() { const on = App.state.clAuto !== false; return `<button class="btn-ghost btn-sm" style="margin-left:10px" onclick="App.state.clAuto=${on ? 'false' : 'true'};Router.go(Router.current())" title="2군 선수가 팀을 떠나 포지션이 비면 아카데미에서 바로 올립니다">자동 충원 ${on ? '켜짐' : '꺼짐'}</button>`; },
+  };
+  const apply1 = Squad.apply;
+  Squad.apply = function () { apply1.call(this); if (this._fill || !App.db || !App.state.teamId) return; this._fill = true; try { if (fillMine()) apply1.call(this); App.state.clSeen = ((App.db.teams.find(x => x.id === my()) || {}).cl || []).map(p => p.id); } catch (e) { console.warn('[clAuto]', e); } finally { this._fill = false; } };
+
   // 다른 팀 2군 충원: 비는 포지션은 그 팀 아카데미에서 같은 포지션 최고 OVR을 올리고, 없으면 유스를 새로 뽑는다
   Engine.on(today => {
     if (!App.db || !App.state.teamId) return;
