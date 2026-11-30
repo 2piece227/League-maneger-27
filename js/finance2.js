@@ -29,7 +29,7 @@
   Object.assign(Fin.INC_KO, { goodsTeam: '팀 굿즈·중계', goodsPlayer: '선수 굿즈', skin: '월즈 스킨 정산' });
 
   // ---------- 월즈 우승 스킨 ----------
-  Fin.SKIN_SEED = { 2025: 't1' };   // 게임 시작 전 우승 (스킨 정산이 게임 중에 들어온다)
+  Fin.SKIN_SEED = { 2025: 't1', 2026: 'bilibili-gaming' };   // 게임 시작 전 우승 (스킨 정산이 게임 중에 들어온다)
   Fin.worldsWinner = Y => {
     if (Fin.SKIN_SEED[Y]) return Fin.SKIN_SEED[Y];
     const hit = Object.entries(App.state.champs || {}).find(([id]) => id.startsWith(Y + ':') && /worlds/.test(typeof Awards !== 'undefined' ? Awards.base(id) : id));
