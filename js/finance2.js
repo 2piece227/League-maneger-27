@@ -1,0 +1,65 @@
+// 재정 2단계
+//   1) 굿즈·스트리밍 수입을 팀 명성 몫과 선수 명성 몫으로 나눈다 — 스타를 데려오면 굿즈 매출이 오른다 (종목 간판은 따로 크게)
+//   2) 모기업 지원: 고정액이 아니라 '이사회가 승인한 예산 안에서 실제 적자를 메우는 돈' (대기업형은 연 2억 정도 남게).
+//      예산 안에서 쓰면 잔고가 유지되고, 넘게 쓰면 그만큼 잔고가 준다. 투자 유치형은 조금 덜 메운다, 자립형은 없음
+//   3) 월즈 우승 스킨 정산: 우승 다음 해에 스킨이 나오고, 그해 연말(12/31)에 판매 정산금이 들어온다 (2025 우승 T1 → 2026년 말)
+(() => {
+  const base = Fin.annual.bind(Fin);
+  Fin.COVER = { parent: .86, investor: .78, self: 0 };
+  Fin.goods = p => {
+    if (!p || p.role === 'COACH' || p.level === 'cl' || p.level === 'academy') return 0;
+    if (Fame.icon(p)) return 9;   // 종목 간판
+    return Math.round(Math.pow(Math.max(0, Fame.player(p) - 40) / 60, 2) * 3 * 10) / 10;
+  };
+  Fin.annual = function (t) {
+    const A = base(t), L = this.LG[t.league] || 1, f = this.fame(t), own = this.owner(t);
+    delete A.inc.stream;
+    A.inc.goodsTeam = (Math.pow(f / 100, 1.5) * 12 + 2) * L;
+    A.inc.goodsPlayer = t.players.reduce((s, p) => s + this.goods(p), 0) * L;
+    const other = A.inc.league + A.inc.sponsor + A.inc.goodsTeam + A.inc.goodsPlayer;
+    let approved;
+    if (this._inA) approved = A.te;   // Club.budget → budgetMul → annual 재귀 방지 (지출만 쓰는 호출)
+    else { this._inA = true; try { approved = Club.budget(t); } finally { this._inA = false; } }
+    const cov = this.COVER[own] || 0;
+    // 실제 적자만큼만 메운다 (이사회 승인 예산 × 보전율이 한도). 예산을 넘게 쓰면 넘은 만큼은 구단 잔고에서 나간다
+    A.inc.parent = cov ? Math.max(own === 'parent' ? 6 : 3, Math.min(A.te - other + (own === 'parent' ? 2 : 0), approved * cov - other)) : 0;
+    A.ti = Object.values(A.inc).reduce((a, b) => a + b, 0);
+    return A;
+  };
+  Object.assign(Fin.INC_KO, { goodsTeam: '팀 굿즈·중계', goodsPlayer: '선수 굿즈', skin: '월즈 스킨 정산' });
+
+  // ---------- 월즈 우승 스킨 ----------
+  Fin.SKIN_SEED = { 2025: 't1' };   // 게임 시작 전 우승 (스킨 정산이 게임 중에 들어온다)
+  Fin.worldsWinner = Y => {
+    if (Fin.SKIN_SEED[Y]) return Fin.SKIN_SEED[Y];
+    const hit = Object.entries(App.state.champs || {}).find(([id]) => id.startsWith(Y + ':') && /worlds/.test(typeof Awards !== 'undefined' ? Awards.base(id) : id));
+    return hit ? hit[1] : null;
+  };
+  Fin.skinValue = t => {
+    const top = t.players.filter(p => p.role !== 'COACH').map(p => Fame.icon(p) ? 130 : Fame.player(p)).sort((a, b) => b - a).slice(0, 5);
+    return Math.round((12 + Fin.fame(t) * .08 + top.reduce((s, v) => s + v / 100 * 2.5, 0)) * 10) / 10;
+  };
+  const ye = Fin.yearEnd.bind(Fin);
+  Fin.yearEnd = function (today) {
+    ye(today);
+    const s = this.st(), Y = +today.slice(0, 4), wY = Y - 1;
+    if ((s.skin ||= {})[wY]) return;
+    const id = this.worldsWinner(wY), t = id && App.db.teams.find(x => x.id === id); if (!t) return;
+    s.skin[wY] = 1;
+    const v = this.skinValue(t); this.add(t, 'skin', v);
+    if (t.id === App.state.teamId && !App.state.unemployed) Inbox.push({ from: { name: '마케팅 담당', role: 'board' }, subject: `${wY} 월즈 우승 스킨 판매 정산 ${this.money(v)}`, link: 'club-finance',
+      body: `${wY} 월즈 우승 기념 스킨의 ${Y}년 판매 정산금 ${this.money(v)}이(가) 다음 달 정산에 들어옵니다.\n\n스킨 판매는 팀 명성과 우승 멤버들의 인기에 따라 달라집니다.` });
+  };
+
+  // 재정 화면: 선수 굿즈 매출 상위
+  const fin = Club.finance.bind(Club);
+  Club.finance = async el => {
+    await fin(el);
+    const t = Club.team(), box = el.querySelector('.fn2-split > div'); if (!box || !t) return;
+    const L = Fin.LG[t.league] || 1, top = t.players.map(p => [p, Fin.goods(p) * L]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    if (!top.length) return;
+    const pEl = document.createElement('p'); pEl.className = 'fn2-goods';
+    pEl.innerHTML = `<small>선수 굿즈 상위</small> ${top.map(([p, v]) => `<b>${UI.esc(p.name)}</b> ${Fin.money(Math.round(v * 10) / 10)}`).join(' · ')}`;
+    box.appendChild(pEl);
+  };
+})();

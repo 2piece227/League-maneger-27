@@ -11,11 +11,11 @@
  ],
  "salary": {
   "_note": "실력 연봉 = top × e^(curve·(OVR−99)), 최저 floor. 평판 배수 = 1 + repA·(평판/100)^1.5. cap: 리그별 개인 연봉 상한(억)",
-  "top": 20,
-  "curve": 0.0976,
+  "top": 21,
+  "curve": 0.11,
   "floor": 0.6,
-  "repA": 0.45,
-  "iconRep": 300,
+  "repA": 0.3,
+  "iconRep": 360,
   "cap": {
    "LPL": 20
   }
