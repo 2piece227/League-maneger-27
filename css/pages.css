@@ -878,3 +878,7 @@ button.nw-card { width: 100%; text-align: left; font: inherit; cursor: pointer; 
 .pc-li.worlds b, .pc-li.intl b, .pc-li.league b { color: var(--gold-2, #e8c872); }
 .pc-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 60px 0; color: var(--muted); } .pc-empty b { font-size: 40px; opacity: .5; } .pc-empty span { color: var(--text); }
 .bm-home { grid-column: 1 / -1; margin: 0 0 14px; }
+.bm.bm-full { position: fixed; inset: 0; z-index: 70; max-width: none; height: auto; min-height: 0; background: radial-gradient(ellipse at 50% -10%, #142040, var(--bg, #0a0f1c) 60%); overflow-y: auto; padding: 22px max(26px, calc((100vw - 1500px) / 2)); }
+.bm-split .bm-sv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; } .bm-sv small { display: block; font-size: 11.5px; color: var(--muted); } .bm-sv b { font-size: 17px; } .bm-sv > div:last-child { text-align: right; }
+.bm-slide { width: 100%; accent-color: var(--gold); direction: rtl; } .bm-sl { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin: 2px 0 8px; }
+.bm-card h4 small { color: var(--muted); font-weight: 400; margin-left: 4px; }

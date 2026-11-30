@@ -60,7 +60,7 @@ const Board = {
       }
     }
     // 스토브리그 시작: 영입 예산 새로
-    if (c && c.budget && Schedule.events.some(e => e.kind === 'stove' && e.start === today)) { c.spent = 0; c.budget.transfer = this.terms(t).transfer * (c.budgetMul || 1); }
+    if (c && c.budget && Schedule.events.some(e => e.kind === 'stove' && e.start === today)) { c.spent = 0; c.budget.transfer = Math.max(0, this.terms(t).transfer * (c.budgetMul || 1) - (c.budget.wageAdd || 0)); }
     if (today.slice(8) !== '01') return;
     const n = this.played(t); if (n < 4) return;
     const cur = Results.current(t.league), rows = Results.table(t.league, cur.ids), rank = rows.findIndex(x => x.t.id === t.id) + 1 || rows.length;

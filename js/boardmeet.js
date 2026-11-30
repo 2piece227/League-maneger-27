@@ -32,7 +32,7 @@ const BoardMeet = {
   item() { const D = this.st(); return D.agenda[D.step]; },
   say() {
     const D = this.st(), d = D.deal, t = Roster.team(), k = this.item();
-    const lim = Club.budget(t) / (Club._bmMul ? Club._bmMul(t) : 1) * .65, pay = Club.payroll(t);
+    const lim = this.baseLim(t), pay = Club.payroll(t);
     const L = {
       goal: `먼저 시즌 목표입니다. 이번 시즌 이사회의 기대는 <b>${d.goalText}</b>, 리그 <b>${d.rank}위 안</b>입니다.`,
       wage: `선수 연봉 예산은 연 <b>${this.money(lim)}</b>로 잡았습니다. 지금 선수단 연봉이 ${this.money(pay)}이니 ${pay > lim ? `<b>${this.money(pay - lim)}</b> 넘쳐 있습니다.` : `여유는 ${this.money(lim - pay)}입니다.`}`,
@@ -103,11 +103,11 @@ const BoardMeet = {
       Market.post(`[오피셜] ${t.short}, ${(App.state.manager || {}).name || ''} 감독과 재계약`, `${Sim.josa(t.name, '이', '가')} 감독과 ${d.years}년 재계약했습니다.`, null);
     } else {
       const T = c.offer || Board.terms(t), Y = Clock.year(from) + (from.slice(5) >= '11-01' ? 0 : -1) + d.years;
-      Object.assign(c, { from, to: `${Y}-11-30`, years: d.years, goal: { rank: d.rank, text: d.goalText }, budget: { wage: T.wage, transfer: d.transfer, wageMul: d.wageMul }, budgetMul: d.budgetMul, spent: 0, signed: from, met: from });
+      Object.assign(c, { from, to: `${Y}-11-30`, years: d.years, goal: { rank: d.rank, text: d.goalText }, budget: { wage: T.wage, transfer: d.transfer - this.shift(t), wageMul: d.wageMul, wageAdd: this.shift(t) }, budgetMul: d.budgetMul, spent: 0, signed: from, met: from });
     }
     World.apply({ board: D.mood }, {});
     D.done = true; D.signed = from;
-    this.finale(D.kind === 'renew' ? `${d.years}년 재계약` : '감독 계약 체결', D.kind === 'renew' ? `새 계약은 ${Fmt.dayLabel(c.to)}까지입니다.` : `${Fmt.dayLabel(c.to)}까지 · 목표 리그 ${d.rank}위 안 · 영입 예산 ${this.money(d.transfer)}`);
+    this.finale(D.kind === 'renew' ? `${d.years}년 재계약` : '감독 계약 체결', D.kind === 'renew' ? `새 계약은 ${Fmt.dayLabel(c.to)}까지입니다.` : `${Fmt.dayLabel(c.to)}까지 · 목표 리그 ${d.rank}위 안 · 영입 예산 ${this.money(c.budget.transfer)}`);
   },
   leave() {
     const D = this.st(), c = Board.contract();
@@ -121,8 +121,13 @@ const BoardMeet = {
     o.className = 'bm-fin' + (sad ? ' sad' : '');
     o.innerHTML = `<div><i>${sad ? '' : '✍'}</i><b>${UI.esc(title)}</b><span>${UI.esc(sub)}</span></div>`;
     document.body.appendChild(o);
-    setTimeout(() => { o.classList.add('out'); setTimeout(() => o.remove(), 400); if (Router.current() === 'club-meeting') Router.go('club-board'); }, 2200);
+    setTimeout(() => { o.classList.add('out'); setTimeout(() => o.remove(), 400); if (Router.current() === 'club-meeting') Router.go(this.st() && this.st().kind === 'first' && this.st().signed ? 'portal-overview' : 'club-board'); }, 2200);
   },
+
+  // 예산 조율 (연봉 ↔ 영입): 부호 + 는 영입 예산을 연봉으로, − 는 연봉을 영입 예산으로
+  baseLim(t) { return (Club._bud0 ? Club._bud0(t) : Club.budget(t)) * .65; },
+  range(t) { const d = this.st().deal; return [-Math.round(this.baseLim(t) * (d.wageMul || 1) * .15), Math.round(d.transfer * .8)]; },
+  shift(t) { const d = this.st().deal, [a, b] = this.range(t); return Math.max(a, Math.min(b, d.shift || 0)); },
 
   // ---------- 화면 ----------
   render(el) {
@@ -135,17 +140,17 @@ const BoardMeet = {
     const el = this.el, D = this.st(); if (!el || !D || !el.isConnected) return;
     const t = App.db.teams.find(x => x.id === D.team), d = D.deal, k = this.item(), c = Board.contract(), trust = Math.round(World.rel().board);
     const mood = D.mood >= 3 ? ['만족', 'good'] : D.mood <= -5 ? ['불편', 'bad'] : D.mood < 0 ? ['신중', 'warn'] : ['보통', ''];
-    const lim = Club.budget(t) / (Club._bmMul ? Club._bmMul(t) : 1) * .65 * (d.wageMul || 1);
+    const lim = this.baseLim(t) * (d.wageMul || 1), sh = this.shift(t), wageV = lim + sh, trV = d.transfer - sh;
     const NAMES = { goal: '시즌 목표', wage: '연봉 예산', transfer: '영입 예산', years: '계약 기간', renew: '재계약 기간', sign: '서명' };
     const row = (key, label, val) => { const i = D.agenda.indexOf(key), st = D.agreed[key] ? 'ok' : i === D.step ? 'now' : ''; return `<div class="bm-term ${st}"><span>${label}</span><b>${val}</b><em>${st === 'ok' ? '합의' : st === 'now' ? '논의 중' : '대기'}</em></div>`; };
     const terms = D.kind === 'renew'
       ? row('renew', '재계약 기간', `${d.years}년 · ${+c.to.slice(0, 4) + d.years}.11.30까지`)
-      : [row('goal', '시즌 목표', `${d.goalText} <small>리그 ${d.rank}위 안</small>`), row('wage', '선수 연봉 예산', `연 ${this.money(lim)}${d.wageMul > 1 ? ' <small>+10%</small>' : ''}`), row('transfer', '영입 예산', this.money(d.transfer)), row('years', '계약 기간', `${d.years}년${d.years === 1 ? ' <small>결과를 보고 결정</small>' : ''}`)].join('');
+      : [row('goal', '시즌 목표', `${d.goalText} <small>리그 ${d.rank}위 안</small>`), row('wage', '선수 연봉 예산', `연 ${this.money(wageV)}${d.wageMul > 1 ? ' <small>+10%</small>' : ''}${sh ? ` <small>조율 ${sh > 0 ? '+' : '−'}${this.money(Math.abs(sh))}</small>` : ''}`), row('transfer', '영입 예산', this.money(trV)), row('years', '계약 기간', `${d.years}년${d.years === 1 ? ' <small>결과를 보고 결정</small>' : ''}`)].join('');
     const opts = D.done || D.busy ? [] : this.opts();
     const name = UI.esc((App.state.manager || {}).name || '감독');
     el.innerHTML = `
-      <div class="bm">
-        <header class="bm-hd">${G.team(t, 'bm-logo')}<div><b>이사회 회의실</b><span>${UI.esc(t.name)} · ${D.kind === 'renew' ? '감독 재계약' : '감독 계약 조건'}</span></div>
+      <div class="bm ${D.kind === 'first' && !D.done ? 'bm-full' : ''}">
+        <header class="bm-hd">${G.team(t, 'bm-logo')}<div><b>${D.kind === 'first' ? '부임 첫 이사회 미팅' : '이사회 회의실'}</b><span>${UI.esc(t.name)} · ${D.kind === 'renew' ? '감독 재계약' : '감독 계약 조건'}</span></div>
           <div class="bm-steps">${D.agenda.map((a, i) => `<i class="${D.agreed[a] || (a === 'sign' && D.done) ? 'ok' : i === D.step && !D.done ? 'now' : ''}">${NAMES[a]}</i>`).join('')}</div>
           <div class="bm-trust"><small>이사회 신뢰</small><b>${trust}</b>${D.mood ? `<em class="${D.mood > 0 ? 'pos' : 'neg'}">${D.mood > 0 ? '+' : ''}${D.mood}</em>` : ''}</div></header>
         <div class="bm-body">
@@ -161,6 +166,11 @@ const BoardMeet = {
           </section>
           <aside class="bm-side">
             <div class="bm-card"><h4>${D.kind === 'renew' ? '재계약 조건' : '계약 조건'}</h4>${terms}</div>
+            ${D.kind === 'first' && !D.done ? `<div class="bm-card bm-split"><h4>예산 조율 <small>연봉 ↔ 영입</small></h4>
+              <div class="bm-sv"><div><small>선수 연봉 예산</small><b class="bm-w">연 ${this.money(wageV)}</b></div><div><small>영입 예산</small><b class="bm-t">${this.money(trV)}</b></div></div>
+              <input type="range" class="bm-slide" min="${this.range(t)[0]}" max="${this.range(t)[1]}" step="1" value="${sh}">
+              <div class="bm-sl"><span>← 연봉에 더</span><span>영입에 더 →</span></div>
+              <p>영입 예산을 연봉으로 돌리면 선수단 연봉 한도가 늘고, 반대로 하면 바이아웃·이적에 쓸 돈이 늘어납니다. 서명 전까지 바꿀 수 있습니다.</p></div>` : ''}
             <div class="bm-card"><h4>참고</h4>
               <p>이사회는 감독 평판과 구단 위상을 보고 조건을 정합니다. 무리한 요구는 거절될 수 있고, 거절되면 신뢰가 깎입니다.</p>
               ${D.kind === 'renew' ? '<p>재계약을 거절하면 계약이 끝날 때까지 팀을 맡고, 그 사이 다른 팀의 면접 제안을 기다립니다.</p>' : '<p>시즌 목표를 크게 밑돌면 신뢰가 떨어지고, 바닥나면 경질될 수 있습니다.</p>'}</div>
@@ -168,6 +178,8 @@ const BoardMeet = {
         </div>
       </div>`;
     el.querySelectorAll('.bm-opt').forEach(b => b.onclick = () => this.pick(+b.dataset.i));
+    const sl = el.querySelector('.bm-slide');
+    if (sl) { sl.oninput = () => { d.shift = +sl.value; const v = this.shift(t); el.querySelector('.bm-w').textContent = `연 ${this.money(lim + v)}`; el.querySelector('.bm-t').textContent = this.money(d.transfer - v); }; sl.onchange = () => this.paint(); }
     const s = el.querySelector('.bm-sign'); if (s) s.onclick = () => this.sign();
     const lg = el.querySelector('.bm-log'); if (lg) lg.scrollTop = lg.scrollHeight;
   },
@@ -184,7 +196,9 @@ Board.meetRenew = yrs => BoardMeet.open('renew', { yrs });
 // 연봉 예산 증액(+10%)은 우리 팀 예산에 반영
 (() => {
   Club._bmMul = t => { const c = App.state.mgrContract; return t && t.id === App.state.teamId && c && c.team === t.id && c.budget && c.budget.wageMul ? c.budget.wageMul : 1; };
-  const bud = Club.budget.bind(Club); Club.budget = t => Math.round(bud(t) * Club._bmMul(t));
+  const bud = Club.budget.bind(Club); Club._bud0 = bud;
+  Club._bmAdd = t => { const c = App.state.mgrContract; return t && t.id === App.state.teamId && c && c.team === t.id && c.budget && c.budget.wageAdd ? c.budget.wageAdd : 0; };
+  Club.budget = t => Math.round(bud(t) * Club._bmMul(t) + Club._bmAdd(t) / .65);   // 연봉 한도(65%)가 조율한 만큼 늘거나 준다
   // 회의가 남아 있으면 날짜를 넘기기 전에 회의실로
   const go = Engine.continue.bind(Engine);
   Engine.continue = function () {
@@ -193,7 +207,7 @@ Board.meetRenew = yrs => BoardMeet.open('renew', { yrs });
   };
   // 새 커리어 첫 화면: 회의실로 바로
   const home = Views['portal-overview'];
-  if (home) Views['portal-overview'] = el => { if (BoardMeet.pending() && !BoardMeet._shown) { BoardMeet._shown = true; return Router.go('club-meeting'); } return home(el); };
+  if (home) Views['portal-overview'] = el => { if (BoardMeet.pending() && (BoardMeet.st().kind === 'first' || !BoardMeet._shown)) { BoardMeet._shown = true; return Router.go('club-meeting'); } return home(el); };
   // 홈 대시보드 맨 위: 회의 안내 (메시지 대신)
   const pr = Portal.render.bind(Portal);
   Portal.render = async el => {
