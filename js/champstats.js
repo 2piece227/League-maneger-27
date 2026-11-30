@@ -91,7 +91,7 @@ const CStats = {
   // 보호막: 그 스킬이 주는 보호막 (받는 사람 최대 체력 대비 비율) · 지속(초). 없으면 null
   shields: {}, fx: {}, dmg: {},
   // 데이터에 '지속시간 동안 전부 맞았을 때 합계'로 들어 있는 스킬: 한 교전에서 실제로 맞는 비율 (베타 제보: 직스 · 럼블 · 레넥톤 · 사이온 · 오른 딜이 비정상적으로 높았다)
-  ADJ: { Ziggs: { Q: .6, E: .25, W: .5 }, Renekton: { R: .3 }, Rumble: { Q: .24, E: .55, R: .5 }, Ornn: { W: .6 }, Sion: { Q: .65, W: .6, R: .75 }, Jhin: { R: .45 } },
+  ADJ: { Ziggs: { Q: .6, E: .25, W: .5 }, Renekton: { R: .3 }, Rumble: { Q: .24, E: .55, R: .5 }, Ornn: { Q: .5, W: .3, E: .55, R: .45 }, Sion: { Q: .3, W: .3, E: .55, R: .35 }, Jhin: { R: .45 } },
   // 스킬 한 방의 피해 (data/skill-dmg.json, 현재 랭크 · 스탯 · 대상 체력으로): { p 물리, m 마법, t 고정 } (실제 수치)
   skillDmg(p, key, v) {
     const d = (this.dmg[p.c] || {})[key], A = this.now(p), V = this.now(v), b = this.of(p.c); if (!d || !A || !V || !b) return null;
