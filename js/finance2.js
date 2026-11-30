@@ -81,12 +81,13 @@
       const L = Fin.ensure(t).map((d, i) => d && d.name ? [d, i] : null).filter(Boolean); if (!L.length) return;
       const [d, i] = L[Math.floor(Fin.r('sevp', today) * L.length)], [name, what] = EV[i] || EV.x, nm = Fin.label(t, d);
       const fee = Math.max(.1, Math.round(d.value * (i === 0 ? .1 : .07) * 10) / 10);
+      const day = Away.nextFree(today, 3), dl = Fmt.dayLabel(day);
       const star = t.players.filter(p => p.role !== 'COACH' && !p.sub).sort((a, b) => (Fame.icon(b) ? 200 : Fame.player(b)) - (Fame.icon(a) ? 200 : Fame.player(a)))[0];
-      Inbox.push({ from: { name: `${nm} 마케팅팀`, role: 'board' }, subject: `${nm} — ${name} 요청`, priority: 'todo', ctx: { slot: i, ledger: `${nm} ${name}`, pid: star && star.id, on: Store.addDays(today, 4) },
-        body: `${nm}(${Fin.SLOTS[i][0]})이 ${what}. 하루 일정이 빠집니다.\n\n행사비: 전원 참석 ${Fin.money(fee)} · ${star ? `${star.name}만 참석 ${Fin.money(Math.round(fee * .6 * 10) / 10)}` : ''}\n스폰서와의 관계는 다음 재계약 금액에 반영됩니다.`,
+      Inbox.push({ from: { name: `${nm} 마케팅팀`, role: 'board' }, subject: `${nm} — ${name} 참석 요청 (${dl})`, priority: 'todo', ctx: { slot: i, ledger: `${nm} ${name}`, ev: `${nm} ${name}`, date: day, pid: star && star.id, on: Store.addDays(day, -1) },
+        body: `${nm}(${Fin.SLOTS[i][0]})이 ${what}.\n\n일정: ${dl} 하루 — 전원 참석이면 그날은 훈련 · 스크림이 없습니다.\n행사비: 전원 참석 ${Fin.money(fee)} · ${star ? `${star.name}만 참석 ${Fin.money(Math.round(fee * .6 * 10) / 10)}` : ''}\n스폰서와의 관계는 다음 재계약 금액에 반영됩니다.`,
         choices: [
-          { label: '선수단 전원 참석', act: 'sponEv', arg: 'all', fx: { money: Math.round(fee * 1e8), board: 1, fans: 1 }, reply: '행사를 마쳤습니다. 스폰서가 만족했고, 선수들은 조금 지쳤습니다.' },
-          star && { label: `${star.name}만 보낸다`, act: 'sponEv', arg: 'star', fx: { money: Math.round(fee * .6 * 1e8) }, reply: `${star.name}이(가) 대표로 참석했습니다.` },
+          { label: '선수단 전원 참석', act: 'sponEv', arg: 'all', fx: { money: Math.round(fee * 1e8), board: 1, fans: 1 }, reply: `${dl} 선수단 일정으로 잡았습니다. 스폰서가 반가워합니다.` },
+          star && { label: `${star.name}만 보낸다`, act: 'sponEv', arg: 'star', fx: { money: Math.round(fee * .6 * 1e8) }, reply: `${dl}에 ${star.name}이(가) 대표로 참석합니다.` },
           { label: '일정상 거절한다', act: 'sponEv', arg: 'no', fx: { board: -1 }, reply: '스폰서가 아쉬워했습니다. 다음 재계약 때 영향이 있을 수 있습니다.' },
         ].filter(Boolean) });
     },
@@ -94,8 +95,9 @@
   Engine.ACTS.sponEv = (m, how) => {
     const M = SponEv.mood(), k = m.ctx.slot, t = Roster.team();
     M[k] = Math.max(-5, Math.min(5, (M[k] || 0) + ({ all: 1, star: .5, no: -1 })[how]));
-    if (how === 'all') Engine.ACTS.condAll(m, -.4);
-    if (how === 'star' && m.ctx.pid && typeof Cond !== 'undefined') { const S = Cond.st(), p = t.players.find(x => x.id === m.ctx.pid); if (p) S.f[p.id] = Math.max(-Cond.amp(p), (S.f[p.id] || 0) - .6); }
+    const d = m.ctx.date || Clock.today();
+    if (how === 'all') { Away.teamEvent(d, m.ctx.ev || '스폰서 행사'); Engine.ACTS.condAll(m, -.3); }
+    if (how === 'star' && m.ctx.pid) Away.set(m.ctx.pid, 'event', d, d, m.ctx.ev || '스폰서 행사');
   };
   // 재계약 금액: 관계 1당 ±3% (최대 ±15%), 재계약하면 관계는 새로 쌓는다
   const mk = Fin.mkDeal.bind(Fin);
@@ -115,13 +117,13 @@
       const L = Fin.ensure(t), i = L.findIndex(d => d && RB.test(d.name || '')); if (i < 0 || !Engine.once('rbInv:' + today.slice(0, 4))) return;
       const pool = App.db.teams.filter(x => x.league !== t.league && ['LPL', 'LEC', 'LCK'].includes(x.league)).sort((a, b) => Season.power(b) - Season.power(a)).slice(0, 4);
       const o = pool[Math.floor(Fin.r('rbo', today) * pool.length)] || App.db.teams.find(x => x.id !== t.id);
-      const p = Math.max(.2, Math.min(.8, .5 + (Season.power(t) - Season.power(o)) / 40)), fee = 1, prize = 1.5;
-      Inbox.push({ from: { name: 'Red Bull 이스포츠', role: 'board' }, subject: `Red Bull League of Its Own ${today.slice(0, 4)} 초청`, priority: 'todo', ctx: { slot: i, ledger: 'Red Bull 초청전', on: Store.addDays(today, 5) },
-        body: `레드불이 주관하는 초청전 'Red Bull League of Its Own'에 ${Sim.josa(t.name, '을', '를')} 초대합니다.\n\n상대: ${o.name} (${o.league})\n출전료 ${Fin.money(fee)} · 승리 상금 ${Fin.money(prize)}\n\n쇼매치라 순위에는 영향이 없지만, 팬들과 스폰서가 크게 주목하는 무대입니다. 선수들은 조금 지칩니다.`,
+      const p = Math.max(.2, Math.min(.8, .5 + (Season.power(t) - Season.power(o)) / 40)), fee = 1, prize = 1.5, day = Away.nextFree(today, 6), dl = Fmt.dayLabel(day);
+      Inbox.push({ from: { name: 'Red Bull 이스포츠', role: 'board' }, subject: `Red Bull League of Its Own ${today.slice(0, 4)} 초청`, priority: 'todo', ctx: { slot: i, ledger: 'Red Bull 초청전', date: day, on: Store.addDays(day, -1) },
+        body: `레드불이 주관하는 초청전 'Red Bull League of Its Own'에 ${Sim.josa(t.name, '을', '를')} 초대합니다.\n\n일정: ${dl} (그날은 선수단 전원 일정 — 훈련 · 스크림 없음)\n상대: ${o.name} (${o.league})\n출전료 ${Fin.money(fee)} · 승리 상금 ${Fin.money(prize)}\n\n쇼매치라 순위에는 영향이 없지만, 팬들과 스폰서가 크게 주목하는 무대입니다. 선수들은 조금 지칩니다.`,
         choices: [
           { label: '참가한다', odds: p, outcomes: [
-            { act: 'rbEv', arg: 'win', fx: { money: Math.round((fee + prize) * 1e8), fans: 4, board: 2, moraleAll: 1 }, reply: `${Sim.josa(o.short, '을', '를')} 꺾었습니다! 레드불 무대에서 이겨 팬들이 열광합니다.` },
-            { act: 'rbEv', arg: 'lose', fx: { money: Math.round(fee * 1e8), fans: 1 }, reply: `${o.short}에 졌습니다. 그래도 팬들은 즐거운 쇼매치였다고 합니다.` }] },
+            { act: 'rbEv', arg: 'win', fx: { money: Math.round((fee + prize) * 1e8), fans: 4, board: 2, moraleAll: 1 }, reply: `${dl} 초청전에서 ${Sim.josa(o.short, '을', '를')} 꺾었습니다! 레드불 무대에서 이겨 팬들이 열광합니다.` },
+            { act: 'rbEv', arg: 'lose', fx: { money: Math.round(fee * 1e8), fans: 1 }, reply: `${dl} 초청전에서 ${o.short}에 졌습니다. 그래도 팬들은 즐거운 쇼매치였다고 합니다.` }] },
           { label: '이번에는 사양한다', act: 'rbEv', arg: 'no', fx: { board: -1 }, reply: '레드불이 아쉬워했습니다.' },
         ] });
     } catch (e) { console.warn('[rb]', e); }
@@ -129,6 +131,6 @@
   Engine.ACTS.rbEv = (m, how) => {
     const M = SponEv.mood(), k = m.ctx.slot;
     M[k] = Math.max(-5, Math.min(5, (M[k] || 0) + (how === 'no' ? -2 : 2)));
-    if (how !== 'no') Engine.ACTS.condAll(m, -.4);
+    if (how !== 'no') { Away.teamEvent(m.ctx.date || Clock.today(), 'Red Bull 초청전'); Engine.ACTS.condAll(m, -.3); }
   };
 })();
