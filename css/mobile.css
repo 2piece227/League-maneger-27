@@ -1,0 +1,81 @@
+/* 화면 크기별 조정 — 휴대폰(≤760px) · 태블릿(761~1100px). 맨 마지막에 읽는다 */
+
+/* ---------- 태블릿 ---------- */
+@media (max-width: 1100px) {
+  .fn2-split { gap: 14px; }
+  .pc2-cards { grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); }
+  .bm { padding: 14px 16px; }
+  .bm-body { grid-template-columns: 1fr; }
+  .bm-side { flex-direction: row; flex-wrap: wrap; } .bm-side > .bm-card { flex: 1 1 280px; }
+  .bm.bm-full { padding: 14px 16px; }
+  .sq2-mine { grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
+  .sx-cands { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
+}
+
+/* ---------- 휴대폰 ---------- */
+@media (max-width: 760px) {
+  /* 타이틀: 로고 · 이어하기 · 메뉴가 화면 위로 밀려 안 보이던 문제 → 위에서부터 쌓고 스크롤 */
+  #screen-title.t2 .title-layout { position: absolute; inset: 0; display: block; overflow-y: auto; padding: 28px 18px 40px; -webkit-overflow-scrolling: touch; }
+  #screen-title.t2 .logo-main { font-size: 56px; }
+  #screen-title.t2 .logo-sub { font-size: 11.5px; letter-spacing: .2em; }
+  #screen-title.t2 .t2-cont { margin-top: 22px; }
+  #screen-title.t2 .main-menu { margin-top: 12px; gap: 6px; }
+  #screen-title.t2 .main-menu button { padding: 12px 16px; } #screen-title.t2 .main-menu button b { font-size: 18px; }
+  #screen-title.t2 .t2-sub .t2-mini { min-width: 0; padding: 9px 10px; } #screen-title.t2 .t2-sub .t2-mini span { display: none; }
+  #screen-title.t2 .t2-info { font-size: 11px; gap: 6px; }
+  #screen-title.t2 .winners-strip, #screen-title.t2 .ceremony-cap { display: none; }
+  body.on-title .mu { bottom: calc(var(--footer-h, 34px) + 14px); }
+  .t2-resume { padding: 12px; gap: 10px; } .t2-logo { width: 44px; height: 44px; } .t2-rt b { font-size: 16px; }
+
+  /* 이사회 회의실 */
+  .bm, .bm.bm-full { padding: 10px; gap: 10px; }
+  .bm-hd { padding: 10px 12px; gap: 10px; } .bm-hd > div:nth-child(2) b { font-size: 16px; } .bm-hd .bm-logo { width: 32px; height: 32px; }
+  .bm-trust small { display: none; } .bm-trust b { font-size: 18px; }
+  .bm-table { padding: 10px 12px; } .bm-av { width: 38px; height: 38px; font-size: 11px; } .bm-seat b { font-size: 13px; } .bm-seat small { display: none; } .bm-mood { margin-left: 2px; }
+  .bm-room { min-height: 0; } .bm-log { max-height: 46vh; padding: 12px; } .bm-say p { max-width: 92%; font-size: 13.5px; padding: 9px 12px; }
+  .bm-act { grid-template-columns: 1fr; padding: 10px 12px 14px; } .bm-opt { padding: 10px 12px; }
+  .bm-side { flex-direction: column; }
+
+  /* 재정 */
+  .fn2-top { grid-template-columns: 1fr 1fr; gap: 8px; } .fn2-hero { grid-column: 1 / -1; }
+  .fn2-split { grid-template-columns: 1fr; }
+  .fn2-row { grid-template-columns: 88px 1fr auto 34px; gap: 6px; font-size: 12.5px; }
+  .fn2-led { grid-template-columns: 48px 1fr auto; } .fn2-sp span { display: none; }
+
+  /* 팀 훈련: 7일 격자가 화면 밖으로 넘치던 문제 */
+  .tr2-head { gap: 10px; } .tr2-tools { width: 100%; } .tr2-tools .tr-preset { flex: 1; min-width: 0; } .tr2-auto { white-space: nowrap; padding: 7px 11px; font-size: 13px; }
+  .tr2-board { padding: 12px 10px; }
+  .tr2-pal { gap: 5px; } .tr2-pal button { padding: 5px 8px; font-size: 12px; gap: 5px; } .tr2-pal button small { display: none; }
+  .tr2-grid { grid-template-columns: 26px repeat(7, minmax(0, 1fr)); gap: 3px; }
+  .tr2-slot { font-size: 10px; writing-mode: vertical-rl; justify-content: center; }
+  .tr2-day small { font-size: 9.5px; } .tr2-day i { display: none; } .tr2-day b { font-size: 12px; }
+  .tr2-cell { height: 42px; font-size: 10.5px; padding: 0 1px; border-radius: 6px; word-break: keep-all; line-height: 1.15; }
+
+  /* 개인 훈련 카드 */
+  .pc2-cards { grid-template-columns: 1fr; gap: 10px; }
+  .pc2-card { padding: 12px; } .pc2-row { grid-template-columns: 64px 1fr; gap: 8px; }
+  .pc2-chips button { padding: 4px 8px; font-size: 11.5px; } .pc2-int button { padding: 5px 8px; font-size: 12px; }
+  .pc2-grid { min-width: 0; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); } .pc2-ch img { width: 42px; height: 42px; }
+
+  /* 솔랭 · 코치 · 기타 */
+  .sq2-mine { grid-template-columns: 1fr 1fr; gap: 8px; } .sq2-p { padding: 10px; } .sq2-top .pl-ph { display: none; } .sq2-rank b { font-size: 18px; }
+  .sq2-p .pc2-slot img { width: 32px; height: 32px; } .sq2-p .pc2-slot small { display: none; }
+  .cf-table th:nth-child(6), .cf-table td:nth-child(6) { display: none; }
+  .sx-st { grid-template-columns: repeat(2, 1fr); }
+  .pc-pane[data-tab="car"], .pc-pane[data-tab="cup"] { padding: 14px; }
+  .pc-row { grid-template-columns: 12px 36px 1fr auto; gap: 8px; } .pc-main b { font-size: 13.5px; } .pc-side b { font-size: 12.5px; }
+  .pc-case { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  .bm-banner { flex-direction: column; align-items: stretch; }
+}
+
+/* 격자 칸이 내용 폭 때문에 화면보다 넓어지지 않게 (grid 기본 min-width: auto) */
+.tr2-main > *, .pc2-cards > *, .sq2-mine > *, .bm-body > *, .bm-side > *, .fn2-top > *, .fn2-mid > *, .fn2-bot > *, .sx-cands > * { min-width: 0; }
+.pc2-slot > div, .pc2-slot span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) { .sq2-mine { grid-template-columns: 1fr; } .tr2-head > div:first-child { min-width: 0; } }
+.bm-card { min-width: 0; max-width: 100%; box-sizing: border-box; } .bm-side { min-width: 0; max-width: 100%; }
+.pc2-who > div:nth-child(2) { min-width: 0; } .pc2-who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) { .bm-body { grid-template-columns: minmax(0, 1fr); } .bm-side { width: 100%; } }
+@media (max-width: 760px) {
+  .bm .bm-side { display: flex; flex-direction: column; flex-wrap: nowrap; } .bm .bm-side > .bm-card { flex: none; width: auto; }
+  .bm .bm-room { grid-template-rows: auto auto auto; } .bm .bm-log { min-height: 180px; max-height: 50vh; }
+}
