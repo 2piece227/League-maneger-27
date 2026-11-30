@@ -48,7 +48,7 @@ const Data = {
       };
       team.boardGoal = MOCK.boardGoals[team.rep];
       team.budget = MOCK.budgetLabel(team.league, team.fin);
-      const people = players.filter(p => p.team === t.id).map(p => Ident.fill({ ...p }, { level: 'first' })).map(p => ({   // 생년월일 · 본명이 없으면 가상 신상 (js/identity.js)
+      const people = players.filter(p => p.team === t.id).map(p => Ident.fill({ ...p }, { level: 'first', league: t.league })).map(p => ({   // 생년월일 · 본명이 없으면 가상 신상 (js/identity.js)
         ...p,
         contractEnd: p.contractEnd || this.guessContract(p, t),
         age: this.ageOn(p.birthdate, Clock.today()),
@@ -70,7 +70,7 @@ const Data = {
       t.clTeam = { ...ct, color: t.color };
       const seen = new Set();
       cl.players.filter(p => p.team === ct.id && !main.has(p.id) && !seen.has(p.id) && seen.add(p.id)).forEach(p => {
-        const q = Ident.fill({ ...p, team: t.id, contractEnd: p.contractEnd || this.guessContract(p, t), sub: false, level: 'cl' }, { level: 'cl' }); q.age = this.ageOn(q.birthdate, Clock.today());
+        const q = Ident.fill({ ...p, team: t.id, contractEnd: p.contractEnd || this.guessContract(p, t), sub: false, level: 'cl' }, { level: 'cl', league: t.league }); q.age = this.ageOn(q.birthdate, Clock.today());
         (q.role === 'COACH' ? t.clStaff : t.cl).push(q);
       });
     });

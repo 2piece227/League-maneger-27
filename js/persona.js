@@ -64,7 +64,7 @@ const Persona = {
   leave(p, t, how) {
     if (!p || !t || t.id === 'free' || p.role === 'COACH') return;
     const j = typeof Fame !== 'undefined' ? Fame.joined(p) : null, yrs = j ? Math.max(0, Fmt.daysBetween(j, Clock.today()) / 365) : 0;
-    const L = ((App.state.careerT ||= {})[p.id] ||= []); L.push({ team: t.id, to: Clock.today(), yrs: Math.round(yrs * 10) / 10, how }); if (L.length > 8) L.shift();
+    const L = ((App.state.careerT ||= {})[p.id] ||= []); L.push({ team: t.id, lvl: p.level === 'cl' || p.level === 'academy' ? p.level : undefined, sub: p.level === 'cl' && t.clTeam ? t.clTeam.name : p.level === 'academy' ? t.name + ' 아카데미' : undefined, from: j || undefined, to: Clock.today(), yrs: Math.round(yrs * 10) / 10, how }); if (L.length > 8) L.shift();
   },
   // ---------- 재계약 입장 (매년 새로 판단: 계약 만료 1년 안쪽) ----------
   //   early 조기 재계약 · cond 조건부 잔류 · market 시장 평가 원함 · leave 떠날 생각 · retire 은퇴 · 병역 고민

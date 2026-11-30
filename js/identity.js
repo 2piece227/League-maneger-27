@@ -71,6 +71,23 @@ const Ident = {
     const t = new Date(base + Math.floor(r() * 364) * 86400000);
     return t.toISOString().slice(0, 10);
   },
+  // 국적이 빈 선수: Leaguepedia 문서 이름의 본명 "Lime (Zhang Xing-Che)" → 본명 · 성으로 국적, 없으면 소속 리그(LPL 중국 · LCK 한국)
+  //   (예전에는 국적이 비면 영어 가상 이름이 붙었다 — 베타 제보: AL 2군 Lime이 'Ethan Mitchell')
+  guess(p, league) {
+    if (p.nation) return;
+    const m = /\(([^)]+)\)\s*$/.exec(p.sourcePage || '');
+    if (m && /^[A-Z][a-z]+ [A-Z][a-z]+(-[A-Za-z]+)?$/.test(m[1])) {
+      const fam = m[1].split(' ')[0];
+      if (!p.realName) p.realName = m[1];
+      if (this.KO.fam.some(f => f[0] === fam)) p.nation = 'South Korea'; else if (this.CN.fam.some(f => f[0] === fam)) p.nation = 'China';
+    }
+    if (!p.nation) {
+      const tid = p.team || '', t = (typeof App !== 'undefined' && App.db && App.db.teams || []).find(x => x.id === tid || tid.startsWith(x.id + '-') || tid.replace(/-(young|youth-team|academy)$/, '') === x.id);
+      const lg = league || (t ? t.league : /young|youth/.test(tid) ? 'LPL' : '');
+      if (lg === 'LPL') p.nation = 'China'; else if (lg === 'LCK') p.nation = 'South Korea';
+    }
+    if (p.nation) p.nationGuess = true;
+  },
   // 빈 칸만 채운다. opt: { ref: 기준일, age: 기준일 나이, level: 'first' | 'cl' }. 실명 선수는 Clock.START 기준으로 고정
   fill(p, opt = {}) {
     if (!p) return p;
@@ -79,6 +96,7 @@ const Ident = {
       const age = opt.age ?? p.age0 ?? p.age ?? (p.role === 'COACH' ? 27 + Math.floor(r() * 11) : opt.level === 'cl' ? 17 + Math.floor(r() * 4) : 19 + Math.floor(r() * 5));
       p.birthdate = this.birth(age, opt.ref || Clock.START, r); p.synth = true;
     }
+    this.guess(p, opt.league);
     if (!p.realName && !p.nativeName) { Object.assign(p, this.name(p.nation, this.rng('nm:' + p.id + ':' + (p.nation || '')))); p.synthName = true; }
     return p;
   },

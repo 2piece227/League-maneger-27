@@ -8,7 +8,7 @@ const PPCareer = {
   ym(d) { return d ? d.slice(0, 7).replace('-', '.') : '?'; },
   // 실제 경력 (data/careers.json, tools/scrape/careers.mjs) — 처음 프로필을 열 때 한 번 읽는다
   data: null,
-  async load() { if (this.data) return this.data; try { this.data = await (await fetch('data/careers.json?v=2')).json(); } catch (e) { this.data = { teams: {}, titles: {} }; } return this.data; },
+  async load() { if (this.data) return this.data; try { this.data = await (await fetch('data/careers.json?v=3')).json(); } catch (e) { this.data = { teams: {}, titles: {} }; } return this.data; },
   real(p) { return ((this.data || {}).teams || {})[p.id] || []; },
   realTitles(p) { return ((this.data || {}).titles || {})[p.id] || []; },
   titles(p) { const G2 = Awards.of(p.id), R = this.realTitles(p).filter(x => !G2.some(h => h.label === x.label)); return [...G2, ...R].sort((a, b) => b.y - a.y); },
@@ -19,10 +19,10 @@ const PPCareer = {
   },
   rows(p, t) {
     const R = [];
-    if (!p.free && t && t.id !== 'free') R.push({ t, from: Fame.joined(p), to: null, now: true });
+    if (!p.free && t && t.id !== 'free') R.push({ t, sub: p.level === 'cl' && t.clTeam ? t.clTeam.name : p.level === 'academy' ? t.name + ' 아카데미' : undefined, from: Fame.joined(p), to: null, now: true });
     const H = Persona.hist(p).slice().reverse();
     let next = R.length ? R[0].from : Clock.today();
-    H.forEach(h => { const tt = this.team(h.team), from = h.yrs ? Store.addDays(h.to, -Math.round(h.yrs * 365)) : null; R.push({ t: tt, name: tt ? null : h.team, from, to: h.to, how: this.HOW[h.how] || '' }); next = from; });
+    H.forEach(h => { const tt = this.team(h.team), from = h.from || (h.yrs ? Store.addDays(h.to, -Math.round(h.yrs * 365)) : null); R.push({ t: tt, name: h.sub || (tt ? null : h.team), sub: h.sub, from, to: h.to, how: this.HOW[h.how] || '' }); next = from; });
     const real = this.real(p), cur = R.find(r => r.now), rc = real.find(x => !x.to);
     if (cur && rc && rc.team === cur.t.id && rc.from < (cur.from || '9')) cur.from = rc.from;   // 실제 기록의 입단일이 더 이르면 그걸로
     const edge = R.length ? R.at(-1).from || Clock.START : Clock.START;
@@ -36,7 +36,7 @@ const PPCareer = {
     return `<div class="pc-tl">${R.map(r => `<div class="pc-row ${r.now ? 'now' : ''}">
         <i class="pc-dot"></i>
         <div class="pc-logo">${r.t ? G.team(r.t, 'sm') : `<span class="team-badge sm" style="--c:#2a3758">${UI.esc((r.name || '?').replace(/[^A-Za-z0-9가-힣 ]/g, '').split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 3).toUpperCase() || '?')}</span>`}</div>
-        <div class="pc-main"><b>${UI.esc(r.t ? r.t.name : r.name || '알 수 없음')}</b><span>${this.ym(r.from)} ~ ${r.now ? '현재' : this.ym(r.to)}${r.t && r.t.league ? ` · ${r.t.league}` : ''}</span></div>
+        <div class="pc-main"><b>${UI.esc(r.sub || (r.t ? r.t.name : r.name || '알 수 없음'))}</b><span>${r.from ? this.ym(r.from) : '게임 시작 전'} ~ ${r.now ? '현재' : this.ym(r.to)}${r.t && r.t.league ? ` · ${r.t.league}` : ''}</span></div>
         <div class="pc-side"><b>${this.yrs(r.from, r.to)}</b>${r.now ? '<em class="g">소속</em>' : r.how ? `<em>${r.how}</em>` : ''}</div>
       </div>`).join('')}</div>
       <p class="pc-note">게임 시작 전 경력: Leaguepedia 기록 · 2군·아카데미 포함</p>`;

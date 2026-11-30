@@ -6,7 +6,9 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { init, api, inList, OUT, log } from './lp.mjs';
 
-const players = JSON.parse(await readFile(path.join(OUT, 'players.json'), 'utf8')).players.filter(p => p.role !== 'COACH' && p.sourcePage);
+const first = JSON.parse(await readFile(path.join(OUT, 'players.json'), 'utf8')).players;
+const cl = JSON.parse(await readFile(path.join(OUT, 'cl.json'), 'utf8')).players;   // 2군 선수도 (베타 제보: 2군 선수 경력이 비어 있었다)
+const players = [...first, ...cl.filter(c => !first.some(f => f.id === c.id))].filter(p => p.role !== 'COACH' && p.sourcePage);
 const teamList = JSON.parse(await readFile(path.join(OUT, 'teams.json'), 'utf8')).teams;
 const FAMILY = [
   ['T1', 'SK Telecom T1', 'SK Telecom T1 K'], ['Dplus Kia', 'DWG KIA', 'DAMWON Gaming'], ['Kiwoom DRX', 'DRX'], ['Gen.G', 'KSV', 'KSV eSports', 'Samsung Galaxy', 'Samsung Galaxy White', 'Samsung Galaxy Blue'],
