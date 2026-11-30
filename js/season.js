@@ -59,7 +59,10 @@ const Season = {
       for (let i = 0; i < res.kills[k]; i++) { const j = pickW(ps, 'k'); kk[j]++; ps.forEach((p, q) => { if (q !== j && r() < F.a[p.role]) aa[q]++; }); }
       for (let i = 0; i < res.kills[o]; i++) dd[pickW(ps, 'd')]++;
       ps.forEach((p, j) => {
-        const mains = typeof Mastery !== 'undefined' && Mastery.mains ? Mastery.mains(p).filter(e => !used.has(e[0])) : [];
+        // 주력 챔피언 중 그 포지션 챔피언 · 지금 메타 가중 (베타 제보: AI끼리 경기에서 엉뚱한 픽 — 솔랭에서 한 다른 포지션 챔피언까지 골랐고, 피어리스로 다 쓰면 챔피언이 비었다)
+        const T = { S: 2.2, A: 1.5, B: 1, C: .7, D: .45 }, mw = c => T[Draft.tier ? Draft.tier(c) : 'C'] || .7;
+        let mains = typeof Mastery !== 'undefined' && Mastery.mains ? Mastery.mains(p).filter(e => !used.has(e[0]) && Draft.fits(e[0], p.role)).map(([c, w]) => [c, w * mw(c)]) : [];
+        if (!mains.length) mains = Champions.list.filter(c => (c.positions || []).includes(p.role) && !used.has(c.id)).map(c => [c.id, mw(c.id)]).sort((a, b) => b[1] - a[1]).slice(0, 12);   // 주력을 다 쓰면 그 포지션 메타 챔피언
         const c = mains.length ? Mastery.wpick(mains, r()) : null; if (c) used.add(c);
         const q = .9 + ((p.ovr || 70) - 70) / 150, wf = won ? 1.05 : .95, n = () => .85 + r() * .3;
         out.push([p.id, c, kk[j], dd[j], aa[j], Math.round(F.cs[p.role] * min * q * wf * n()), 0, Math.round(F.dpm[p.role] * min * q * wf * n() * (1 + (kk[j] - 2) * .02))]);
