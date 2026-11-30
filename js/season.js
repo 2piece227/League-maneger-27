@@ -92,8 +92,8 @@ const Season = {
     this.st()[id] = { t1: m.t1, t2: m.t2, s1, s2, w: s1 > s2 ? 1 : 2, games: series.games.filter(x => x.result).map(x => ({ win: x.result.win, t: x.result.t, k: x.result.kills, mvp: x.result.mvp, teams: x.result.teams, ...(x.result.stats && x.result.stats.length ? { s: x.result.stats } : { picks: { B: (x.picks.B || []).map(p => p.c), R: (x.picks.R || []).map(p => p.c) } }) })) };
     this.rate(series, m);
     if (typeof Mastery !== 'undefined' && Mastery.base) Mastery.fromSeries(series, m);   // 공식전 숙련도
-    if (typeof Cond !== 'undefined') Cond.after(m, series);
-    if (typeof Talk !== 'undefined') Talk.after(m, series);
+    if (typeof Cond !== 'undefined' && !this._stale) Cond.after(m, series);
+    if (typeof Talk !== 'undefined' && !this._stale) Talk.after(m, series);
     if (typeof Rivalry !== 'undefined') Rivalry.after(m, series);
     this.resolve();
     this.inject();
@@ -138,8 +138,11 @@ const Season = {
       const m = Schedule.all.find(m => m.t1 && m.t2 && m.t.slice(0, 10) < today && !this.st()[m.id]); if (!m) break;
       const plan = (App.state.plans || {})[m.id], mine = !App.state.unemployed && (m.t1 === my || m.t2 === my);
       // 우리 경기를 직접 치르지 않고 넘겼으면 코치가 정식 엔진으로 대신 치른다. 나머지는 경량 시뮬
-      const series = mine ? this.autoSeries(m, plan ? plan.series : null) : this.lightSeries(m);
-      this.recordSeries(m.id, series);
+      // 사흘 넘게 지난 경기가 이제야 처리되면(예전 버전 세이브의 대진 · 늦게 채워진 슬롯) 우리 경기도 조용히 결과만 — 라커룸 한마디 · 컨디션 변화 없이
+      //   (베타 제보: LCK 정규 시즌 중에 이미 끝난 퍼스트 스탠드의 G2전 패배 라커룸 메시지가 떴다)
+      const stale = m.t.slice(0, 10) < Store.addDays(today, -3);
+      const series = mine && !stale ? this.autoSeries(m, plan ? plan.series : null) : this.lightSeries(m);
+      this._stale = stale; try { this.recordSeries(m.id, series); } finally { this._stale = false; }
     }
     // 같은 날 앞 경기 결과로 그날 다음 대진이 정해지는 대회(EWC · 퍼스트 스탠드 조별, KeSPA컵, MSI 플레이인 등):
     //   오늘 경기 중 '우리 경기 또는 아직 대진이 비어 있는 경기'보다 앞 시간의 다른 팀 경기는 오늘 미리 처리한다.
