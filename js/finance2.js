@@ -105,4 +105,30 @@
   };
   Engine.on(today => { try { if (App.state.teamId) SponEv.daily(today); } catch (e) { console.warn('[sponEv]', e); } });
   window.SponEv = SponEv;
+
+  // ---------- 스폰서 주관 대회: 레드불 (Red Bull League of Its Own) ----------
+  //   레드불이 스폰서인 팀은 매년 스토브리그(12월 초)에 초청전 초대를 받는다. 다른 리그 강팀과 한 판 — 출전료 + 승리 상금, 레드불과의 관계
+  const RB = /Red\s?Bull/i;
+  Engine.on(today => {
+    try {
+      const t = Roster.team(); if (!t || App.state.unemployed || today.slice(5) !== '12-05') return;
+      const L = Fin.ensure(t), i = L.findIndex(d => d && RB.test(d.name || '')); if (i < 0 || !Engine.once('rbInv:' + today.slice(0, 4))) return;
+      const pool = App.db.teams.filter(x => x.league !== t.league && ['LPL', 'LEC', 'LCK'].includes(x.league)).sort((a, b) => Season.power(b) - Season.power(a)).slice(0, 4);
+      const o = pool[Math.floor(Fin.r('rbo', today) * pool.length)] || App.db.teams.find(x => x.id !== t.id);
+      const p = Math.max(.2, Math.min(.8, .5 + (Season.power(t) - Season.power(o)) / 40)), fee = 1, prize = 1.5;
+      Inbox.push({ from: { name: 'Red Bull 이스포츠', role: 'board' }, subject: `Red Bull League of Its Own ${today.slice(0, 4)} 초청`, priority: 'todo', ctx: { slot: i, ledger: 'Red Bull 초청전', on: Store.addDays(today, 5) },
+        body: `레드불이 주관하는 초청전 'Red Bull League of Its Own'에 ${Sim.josa(t.name, '을', '를')} 초대합니다.\n\n상대: ${o.name} (${o.league})\n출전료 ${Fin.money(fee)} · 승리 상금 ${Fin.money(prize)}\n\n쇼매치라 순위에는 영향이 없지만, 팬들과 스폰서가 크게 주목하는 무대입니다. 선수들은 조금 지칩니다.`,
+        choices: [
+          { label: '참가한다', odds: p, outcomes: [
+            { act: 'rbEv', arg: 'win', fx: { money: Math.round((fee + prize) * 1e8), fans: 4, board: 2, moraleAll: 1 }, reply: `${Sim.josa(o.short, '을', '를')} 꺾었습니다! 레드불 무대에서 이겨 팬들이 열광합니다.` },
+            { act: 'rbEv', arg: 'lose', fx: { money: Math.round(fee * 1e8), fans: 1 }, reply: `${o.short}에 졌습니다. 그래도 팬들은 즐거운 쇼매치였다고 합니다.` }] },
+          { label: '이번에는 사양한다', act: 'rbEv', arg: 'no', fx: { board: -1 }, reply: '레드불이 아쉬워했습니다.' },
+        ] });
+    } catch (e) { console.warn('[rb]', e); }
+  });
+  Engine.ACTS.rbEv = (m, how) => {
+    const M = SponEv.mood(), k = m.ctx.slot;
+    M[k] = Math.max(-5, Math.min(5, (M[k] || 0) + (how === 'no' ? -2 : 2)));
+    if (how !== 'no') Engine.ACTS.condAll(m, -.4);
+  };
 })();
