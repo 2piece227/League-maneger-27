@@ -369,20 +369,23 @@ const Neg = {
         <div class="neg-row"><span>요구 연봉</span><b>${Player.money(ask)} 원</b></div>
         <label class="field"><span>제시 연봉 (억 원)</span><input class="sh-sal" type="number" step="0.05" min="0.05" value="${ask.toFixed(1)}"></label>
         <label class="field"><span>계약 기간</span><select class="sh-yrs"><option value="1">1년</option><option value="2" selected>2년</option><option value="3">3년</option></select></label>
-        ${coach ? '' : `<label class="field"><span>계약 종류</span><select class="sh-core"><option value="1" ${defCore ? 'selected' : ''}>핵심 플랜 · 바이아웃 없음</option><option value="0" ${defCore ? '' : 'selected'}>로테이션 · 바이아웃 조항</option></select></label>
+        ${coach ? '' : `<label class="field"><span>계약 종류</span><select class="sh-core"><option value="1" ${defCore ? 'selected' : ''}>핵심 플랜 · 바이아웃 없음</option><option value="0" ${defCore ? '' : 'selected'}>로테이션 · 바이아웃 조항</option>${typeof Prospect !== 'undefined' && t.id === my.id && Prospect.can(p) ? `<option value="2" ${Prospect.st()[p.id] ? 'selected' : ''}>유망주 보호 · 고액 바이아웃 (요구 연봉 +10%)</option>` : ''}</select></label>
         <label class="field"><span>바이아웃 (억 원)</span><input class="sh-bo" type="number" step="0.5" min="0.5" value="${sug}"></label>`}
         ${bid ? `<p class="cr-note">계약서에 사인하면 ${UI.esc(t.short)}에 바이아웃 ${Player.money(bid.fee)} 원을 지급합니다.</p>` : ''}
         <p class="cr-note">${Sim.josa(p.role === 'COACH' ? '코칭스태프' : '2군·아카데미 선수', '은', '는')} 계약서 한 장으로 처리합니다. 요구 연봉 이상이면 사인합니다.</p></div>`,
       actions: [{ label: '취소' }, {
         label: '계약서 보내기', primary: true, onClick: back => {
           const sal = Contract.r1(+$('.sh-sal', back).value || 0), yrs = +$('.sh-yrs', back).value;
-          const core = coach || ($('.sh-core', back) || {}).value !== '0', bo = core ? null : (+($('.sh-bo', back) || {}).value || null);
+          const prot = !coach && ($('.sh-core', back) || {}).value === '2';   // 유망주 보호: 요구 연봉 +10% (js/prospect.js)
+          const core = coach || (!prot && ($('.sh-core', back) || {}).value !== '0'), bo = core || prot ? null : (+($('.sh-bo', back) || {}).value || null);
+          if (prot && sal < ask * Prospect.RAISE * .97) { UI.toast(`${p.name} 측이 유망주 보호 계약이면 ${Player.money(Contract.r1(ask * Prospect.RAISE))} 원은 받아야 한다고 합니다.`, 3400); return false; }
           if (sal < ask * .97 * (bo && bo < sug ? .97 : 1)) { UI.toast(`${p.name} 측이 거절했습니다. ${Player.money(ask)} 원은 받아야 한다고 합니다.`, 3200); return false; }
           if (bid) { const bal = typeof Fin !== 'undefined' ? Fin.bal(my) : 999; if (bid.fee > bal + Club.budget(my) * .1) { UI.toast(`구단 잔고로는 바이아웃 ${Player.money(bid.fee)} 원을 낼 수 없습니다.`, 3500); return false; } if (!confirm(`${t.short}에 바이아웃 ${Player.money(bid.fee)} 원을 지급하고 영입을 확정할까요?`)) return false; Transfer.complete(p.id); }
           const start = mode === 'renew' && cur && cur.end && cur.end >= Clock.today() ? cur.end : Contract.seasonEnd(my);
           const end = p.gen ? Store.addDays(Clock.today(), 365 * yrs) : Contract.addYears(start, yrs);
           if (p.gen) { Squad.gen()[p.id].contractEnd = end; Squad.apply(); }
-          else Contract.sign(p.id, my.id, { salary: sal, end, years: yrs, option: null, bonus: [], core, buyout: bo });
+          else Contract.sign(p.id, my.id, { salary: sal, end, years: yrs, option: null, bonus: [], core, buyout: bo || (prot ? Contract.boSuggest(p, my, { salary: sal, end }) : null) });
+          if (typeof Prospect !== 'undefined' && t.id === my.id) { if (prot) { if (!Prospect.st()[p.id] && typeof Rel !== 'undefined') Rel.add(p.id, 3, '유망주 보호 계약'); Prospect.st()[p.id] = true; } else delete Prospect.st()[p.id]; }
           Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} ${mode === 'renew' ? '재계약' : '계약'} 완료`, body: `${Sim.josa(p.name, '과', '와')} 연봉 ${Player.money(sal)} 원, ${yrs}년 계약을 맺었습니다.${p.gen ? '' : ' 오피셜은 내일 발표됩니다.'}` });
           if (!p.gen) Market.post(mode === 'renew' ? `[오피셜] ${my.short}, ${Sim.josa(p.name, '과', '와')} 재계약` : `[오피셜] ${p.name}, ${my.short} 입단`, `${Sim.josa(my.name, '이', '가')} ${p.role === 'COACH' ? '코치' : `${Squad.LV[tier] || '1군'} ${G.ROLE_KO[p.role] || ''}`} ${Sim.josa(p.name, '과', '와')} ${yrs}년 계약을 맺었습니다.`, p.id, 1);
           UI.toast('계약을 마쳤습니다'); Router.go(Router.current());
