@@ -14,6 +14,7 @@ const BoardMeet = {
     const t = Roster.team(); if (!t) return;
     const T = Board.terms(t), c = Board.contract();
     c.offer = T;
+    if (kind === 'first') { const f = (c.from || Clock.START); extra.legacy = f < Store.addDays(Clock.today(), -7); }   // 이미 진행 중인 커리어(예전 세이브)는 '부임' 대신 정기 회의로
     const deal = kind === 'renew' ? { years: extra.yrs || 2 } : { years: T.years, rank: T.goal.rank, goalText: T.goal.text, wageMul: 1, transfer: T.transfer, budgetMul: 1 };
     App.state.boardMeet = { kind, team: t.id, date: Clock.today(), step: 0, log: [], deal, mood: 0, done: false, agreed: {}, ...extra };
     const D = this.st();
@@ -24,6 +25,7 @@ const BoardMeet = {
   hello(t, T, kind, x) {
     const name = UI.esc((App.state.manager || {}).name || '');
     if (kind === 'renew') return `${name} 감독님, 와 주셔서 감사합니다. 감독님 계약이 ${Fmt.dayLabel(Board.contract().to)}에 끝나는데, 이사회는 지금까지의 성과에 만족하고 있습니다. 오늘은 다음 계약 이야기를 하고 싶습니다.`;
+    if (x && x.legacy) return `${name} 감독님, 바쁘신 중에 와 주셔서 감사합니다. 구단 운영 체계를 새로 정비하면서 감독님 계약 조건 — 시즌 목표 · 연봉 예산 · 영입 예산 · 계약 기간 — 을 다시 정리하려고 합니다.`;
     return `${name} 감독님, ${t.name}에 오신 것을 환영합니다. ${T.d >= 12 ? '감독님 같은 분을 모시게 되어 이사진 모두 기대가 큽니다.' : T.d >= 0 ? '이사회는 감독님께 충분한 시간을 드릴 생각입니다.' : '솔직히 말씀드리면, 이사진 사이에서는 아직 검증이 필요하다는 의견도 있습니다.'} 계약 조건을 하나씩 정리해 보죠.`;
   },
 
@@ -103,11 +105,13 @@ const BoardMeet = {
       Market.post(`[오피셜] ${t.short}, ${(App.state.manager || {}).name || ''} 감독과 재계약`, `${Sim.josa(t.name, '이', '가')} 감독과 ${d.years}년 재계약했습니다.`, null);
     } else {
       const T = c.offer || Board.terms(t), Y = Clock.year(from) + (from.slice(5) >= '11-01' ? 0 : -1) + d.years;
+      const prevTo = D.legacy ? c.to : null;
       Object.assign(c, { from, to: `${Y}-11-30`, years: d.years, goal: { rank: d.rank, text: d.goalText }, budget: { wage: T.wage, transfer: d.transfer - this.shift(t), wageMul: d.wageMul, wageAdd: this.shift(t) }, budgetMul: d.budgetMul, spent: 0, signed: from, met: from });
+      if (prevTo && prevTo > c.to) c.to = prevTo;   // 예전 세이브: 원래 계약보다 짧아지지 않게
     }
     World.apply({ board: D.mood }, {});
     D.done = true; D.signed = from;
-    this.finale(D.kind === 'renew' ? `${d.years}년 재계약` : '감독 계약 체결', D.kind === 'renew' ? `새 계약은 ${Fmt.dayLabel(c.to)}까지입니다.` : `${Fmt.dayLabel(c.to)}까지 · 목표 리그 ${d.rank}위 안 · 영입 예산 ${this.money(c.budget.transfer)}`);
+    this.finale(D.kind === 'renew' ? `${d.years}년 재계약` : D.legacy ? '계약 조건 정리' : '감독 계약 체결', D.kind === 'renew' ? `새 계약은 ${Fmt.dayLabel(c.to)}까지입니다.` : `${Fmt.dayLabel(c.to)}까지 · 목표 리그 ${d.rank}위 안 · 영입 예산 ${this.money(c.budget.transfer)}`);
   },
   leave() {
     const D = this.st(), c = Board.contract();
@@ -150,7 +154,7 @@ const BoardMeet = {
     const name = UI.esc((App.state.manager || {}).name || '감독');
     el.innerHTML = `
       <div class="bm ${D.kind === 'first' && !D.done ? 'bm-full' : ''}">
-        <header class="bm-hd">${G.team(t, 'bm-logo')}<div><b>${D.kind === 'first' ? '부임 첫 이사회 미팅' : '이사회 회의실'}</b><span>${UI.esc(t.name)} · ${D.kind === 'renew' ? '감독 재계약' : '감독 계약 조건'}</span></div>
+        <header class="bm-hd">${G.team(t, 'bm-logo')}<div><b>${D.kind === 'first' ? (D.legacy ? '이사회 정기 회의' : '부임 첫 이사회 미팅') : '이사회 회의실'}</b><span>${UI.esc(t.name)} · ${D.kind === 'renew' ? '감독 재계약' : '감독 계약 조건'}</span></div>
           <div class="bm-steps">${D.agenda.map((a, i) => `<i class="${D.agreed[a] || (a === 'sign' && D.done) ? 'ok' : i === D.step && !D.done ? 'now' : ''}">${NAMES[a]}</i>`).join('')}</div>
           <div class="bm-trust"><small>이사회 신뢰</small><b>${trust}</b>${D.mood ? `<em class="${D.mood > 0 ? 'pos' : 'neg'}">${D.mood > 0 ? '+' : ''}${D.mood}</em>` : ''}</div></header>
         <div class="bm-body">
