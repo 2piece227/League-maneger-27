@@ -5,7 +5,9 @@ const Faces = {
   apply() {
     if (!App.db || typeof Player === 'undefined' || !Player.all) return;
     const F = this.st();
-    Player.all().forEach(({ p }) => { if (!('_ph0' in p)) Object.defineProperty(p, '_ph0', { value: p.photo || null, writable: true, enumerable: false }); p.photo = F[p.id] || p._ph0; });
+    const put = p => { if (!p || !p.id) return; if (!('_ph0' in p)) Object.defineProperty(p, '_ph0', { value: p.photo || null, writable: true, enumerable: false }); p.photo = F[p.id] || p._ph0; };
+    Player.all().forEach(({ p }) => put(p));
+    if (typeof StaffC !== 'undefined' && StaffC.st) (StaffC.st().pool || []).forEach(put);   // 코치 찾기의 FA 코치 후보도 (코칭스태프 사진 바꾸기, 0.3.9)
   },
   set(pid, url) { const F = this.st(); if (url) F[pid] = url; else delete F[pid]; this.apply(); },
   // 파일 → 160px 정사각 JPEG (data URL)

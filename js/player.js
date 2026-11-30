@@ -46,7 +46,7 @@ const Player = {
       <div class="pp" role="dialog" aria-modal="true">
         <button class="pp-x" aria-label="닫기">×</button>
         <div class="pp-head" style="--c:${t.color || '#555'}">
-          <div class="pp-photo-wrap">${G.face(p, 'pp-photo')}${p.role !== 'COACH' ? '<button class="pp-photo-edit" title="사진 바꾸기 (이미지 주소 · 파일)">사진 바꾸기</button>' : ''}</div>
+          <div class="pp-photo-wrap">${G.face(p, 'pp-photo')}<button class="pp-photo-edit" title="사진 바꾸기 (이미지 주소 · 파일)">사진 바꾸기</button></div>
           <div class="pp-id">
             <div class="pp-team">${G.team(p.level === 'cl' && t.clTeam ? { ...t.clTeam, color: t.color } : t, 'xs')}<span>${UI.esc(p.level === 'cl' && t.clTeam ? t.clTeam.name : p.level === 'academy' ? t.name + ' 아카데미' : t.name)}</span>${p.sub ? '<i class="sub-tag">후보</i>' : ''}</div>
             <h2>${G.ovr(p, 'xl')}${UI.esc(p.name)}</h2>
