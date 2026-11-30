@@ -189,8 +189,14 @@ Views['club-meeting'] = el => BoardMeet.render(el);
 // 첫 미팅 · 재계약 제안을 메시지 대신 회의로
 Board.meet = function () {
   const t = Roster.team(); if (!t || App.state.unemployed) return;
-  const c = this.contract(); c.met = Clock.today();
-  BoardMeet.open('first');
+  const c = this.contract();
+  try { BoardMeet.open('first'); c.met = Clock.today(); } catch (e) { console.warn('[boardmeet]', e); }   // 실패하면 met을 남기지 않아 다음에 다시 연다
+};
+// 새 커리어(불러오기 뒤 새로 시작하면 페이지를 다시 읽는다)에서 첫 미팅이 아직 안 열렸으면 지금 연다
+BoardMeet.ensure = () => {
+  if (!App.state || !App.state.teamId || App.state.unemployed || !Roster.team()) return;
+  const c = Board.contract(), D = BoardMeet.st();
+  if (c && !c.signed && !c.met && !(D && D.team === App.state.teamId)) Board.meet();
 };
 Board.meetRenew = yrs => BoardMeet.open('renew', { yrs });
 // 연봉 예산 증액(+10%)은 우리 팀 예산에 반영
@@ -202,12 +208,13 @@ Board.meetRenew = yrs => BoardMeet.open('renew', { yrs });
   // 회의가 남아 있으면 날짜를 넘기기 전에 회의실로
   const go = Engine.continue.bind(Engine);
   Engine.continue = function () {
+    BoardMeet.ensure();
     if (!this.busy && BoardMeet.pending() && !MatchLock.on()) { UI.toast('이사회가 회의실에서 기다리고 있습니다'); Router.go('club-meeting'); return; }
     return go();
   };
   // 새 커리어 첫 화면: 회의실로 바로
   const home = Views['portal-overview'];
-  if (home) Views['portal-overview'] = el => { if (BoardMeet.pending() && (BoardMeet.st().kind === 'first' || !BoardMeet._shown)) { BoardMeet._shown = true; return Router.go('club-meeting'); } return home(el); };
+  if (home) Views['portal-overview'] = el => { BoardMeet.ensure(); if (BoardMeet.pending() && (BoardMeet.st().kind === 'first' || !BoardMeet._shown)) { BoardMeet._shown = true; return Router.go('club-meeting'); } return home(el); };
   // 홈 대시보드 맨 위: 회의 안내 (메시지 대신)
   const pr = Portal.render.bind(Portal);
   Portal.render = async el => {
