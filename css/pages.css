@@ -915,3 +915,28 @@ button.nw-card { width: 100%; text-align: left; font: inherit; cursor: pointer; 
 .tr2-fx { display: grid; grid-template-columns: 10px 72px 1fr; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid #172036; font-size: 12.5px; } .tr2-fx i { width: 10px; height: 10px; border-radius: 3px; } .tr2-fx span { color: var(--muted); }
 .tr2-indbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
 @media (max-width: 1100px) { .tr2-main { grid-template-columns: 1fr; } }
+
+/* ---------- 개인 훈련 · 연습 챔피언 (js/practice.js) ---------- */
+.pc2-auto { font-size: 12.5px; color: var(--muted); margin: 12px 0 0; }
+.pc2-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; margin-top: 16px; }
+.pc2-card { display: flex; flex-direction: column; gap: 12px; }
+.pc2-who { display: flex; align-items: center; gap: 12px; } .pc2-who > div:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 3px; } .pc2-who b { font-size: 15px; display: flex; align-items: center; gap: 6px; } .pc2-who span { display: flex; align-items: center; gap: 4px; }
+.pc2-cond { text-align: right; } .pc2-cond small { display: block; font-size: 11px; color: var(--muted); } .pc2-cond b { font-size: 18px; } .pc2-cond b.neg { color: #ff9a9e; }
+.pc2-row { display: grid; grid-template-columns: 76px 1fr; gap: 10px; align-items: center; } .pc2-row > span { font-size: 12px; color: var(--muted); }
+.pc2-chips { display: flex; flex-wrap: wrap; gap: 6px; } .pc2-chips button { padding: 5px 10px; border-radius: 99px; border: 1px solid #253150; background: #111a2e; color: var(--text); font-size: 12px; cursor: pointer; }
+.pc2-chips button.on { border-color: var(--gold); color: var(--gold); background: rgba(200, 162, 74, .12); }
+.pc2-chips.dis, .pc2-int.dis { opacity: .55; } .pc2-intnote { grid-column: 2; font-size: 11px; color: var(--muted); margin-top: -4px; }
+.pc2-slot { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid #253150; background: #0f1628; color: var(--text); cursor: pointer; text-align: left; }
+.pc2-slot:hover { border-color: var(--gold); } .pc2-slot img { width: 40px; height: 40px; border-radius: 8px; } .pc2-slot > div { flex: 1; min-width: 0; }
+.pc2-slot b { font-size: 13.5px; display: flex; align-items: center; gap: 6px; } .pc2-slot b i, .pc2-ch i { font-style: normal; font-size: 11px; font-weight: 800; padding: 0 5px; border-radius: 4px; background: #1c2742; }
+.pc2-slot small { font-size: 11px; color: var(--muted); } .pc2-prog { height: 5px; border-radius: 99px; background: #1c2742; margin: 5px 0 3px; overflow: hidden; } .pc2-prog i { display: block; height: 100%; background: var(--gold); }
+.pc2-slot.empty { border-style: dashed; color: var(--muted); } .pc2-slot.empty i { font-style: normal; width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; background: #1c2742; font-size: 18px; }
+.pc2-note { margin: 8px 0; font-size: 12px; } .pc2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; max-height: 52vh; overflow-y: auto; padding: 2px; min-width: min(640px, 80vw); }
+.pc2-ch { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; border-radius: 8px; border: 1px solid transparent; background: #111a2e; color: var(--text); cursor: pointer; }
+.pc2-ch img { width: 48px; height: 48px; border-radius: 8px; } .pc2-ch b { font-size: 11px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.pc2-ch i { position: absolute; top: 4px; right: 6px; } .pc2-ch.off { opacity: .7; } .pc2-ch.on, .pc2-ch:hover { border-color: var(--gold); opacity: 1; }
+.sq2-mine { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 12px 0; }
+.sq2-p { display: flex; flex-direction: column; gap: 8px; padding: 12px; cursor: pointer; } .sq2-p.out { opacity: .75; }
+.sq2-top { display: flex; align-items: center; gap: 10px; } .sq2-top > div:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 2px; } .sq2-top b { font-size: 14px; }
+.sq2-rank { text-align: right; } .sq2-rank b { font-size: 22px; color: var(--gold); } .sq2-rank small { font-size: 11px; color: var(--muted); }
+.sq2-mid { display: flex; gap: 10px; font-size: 12px; color: var(--muted); } .sq2-mid em { font-style: normal; } .sq2-mid em.pos { color: #7ee0ad; } .sq2-mid em.neg { color: #ff9a9e; }
