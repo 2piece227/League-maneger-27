@@ -107,7 +107,7 @@ const BoardMeet = {
       const T = c.offer || Board.terms(t), Y = Clock.year(from) + (from.slice(5) >= '11-01' ? 0 : -1) + d.years;
       const prevTo = D.legacy ? c.to : null;
       Object.assign(c, { from, to: `${Y}-11-30`, years: d.years, goal: { rank: d.rank, text: d.goalText }, budget: { wage: T.wage, transfer: d.transfer - this.shift(t), wageMul: d.wageMul, wageAdd: this.shift(t) }, budgetMul: d.budgetMul, spent: 0, signed: from, met: from });
-      if (prevTo && prevTo > c.to) c.to = prevTo;   // 예전 세이브: 원래 계약보다 짧아지지 않게
+      if (prevTo && prevTo > c.to) { c.to = prevTo; c.years = Math.max(1, Math.round(Fmt.daysBetween(from, prevTo) / 365)); }   // 예전 세이브: 원래 계약보다 짧아지지 않게 (기간 표시도 남은 기간으로)
     }
     World.apply({ board: D.mood }, {});
     D.done = true; D.signed = from;

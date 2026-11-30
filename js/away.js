@@ -47,7 +47,7 @@ const Away = {
   daily(today) {
     const t = Roster.team(); if (!t || App.state.unemployed) return;
     // 공식전 날: 휴가 중인 선수는 돌아온다
-    if (this.matchDay(today)) Object.entries(this.st().p).forEach(([pid, r]) => { if (r.from <= today && today <= r.to) r.to = Store.addDays(today, -1); });
+    if (this.matchDay(today)) Object.entries(this.st().p).forEach(([pid, r]) => { if (r.kind === 'leave' && r.from <= today && today <= r.to) r.to = Store.addDays(today, -1); });   // 휴가만 (국가대표 소집 · 행사 일정은 그대로)
     // 휴가 중: 컨디션 회복 · 사기 조금
     const S = typeof Cond !== 'undefined' ? Cond.st() : null;
     t.players.forEach(p => { const r = this.on(p.id, today); if (r && r.kind === 'leave' && S) S.f[p.id] = Math.min(Cond.amp(p), (S.f[p.id] || 0) + .25); });
