@@ -126,13 +126,13 @@ const Neg = {
       if (st) {
         if (st.k === 'early') u += .06;
         else if (st.k === 'cond' && st.cond) { const met = st.cond.promise ? o.promise === 'starter' : st.cond.salary ? o.salary >= st.cond.salary : true; u += met ? .04 : -.05; if (!met) why.push(st.cond.promise ? 'role' : 'money'); }
-        else if (st.k === 'market') u -= Player.days(p) > 0 ? .08 : .02;
-        else if (st.k === 'leave') u -= st.why.includes('출전 기회') && o.promise === 'starter' ? .08 : .25;
-        else if (st.k === 'retire') u -= .3;
+        else if (st.k === 'market') { u -= Player.days(p) > 0 ? .08 : .02; why.push('market'); }
+        else if (st.k === 'leave') { u -= st.why.includes('출전 기회') && o.promise === 'starter' ? .08 : .25; why.push('leave'); }
+        else if (st.k === 'retire') { u -= .3; why.push('retire'); }
       }
     }
     const need = 1 + K[2];
-    return { u, money, need, why };
+    return { u, money, need, why, st: S.mode === 'renew' ? Persona.stance(p, my) : null };
   },
 
   say: {
@@ -146,6 +146,10 @@ const Neg = {
       teamopt: () => '구단 옵션은 선수에게 불리해서 받기 어렵습니다.',
       wantopt: (a, W) => `${W.years}+1년처럼 1년 연장 선수 옵션을 넣어 주셨으면 합니다.`,
       role: () => '주전 보장 없이는 선수가 망설입니다.',
+      // 재계약 입장: 예전에는 감점만 하고 이유를 말하지 않아, 에이전트가 같은 연봉만 되풀이했다 (베타 제보)
+      market: () => '선수가 시장에서 평가를 받아 보고 싶어 합니다. 조건이 확실히 좋아야 남습니다.',
+      leave: (a, W, st) => `솔직히 선수가 팀을 떠날 생각이 큽니다${st && st.why ? ` (${st.why})` : ''}.${st && st.why && st.why.includes('출전 기회') ? ' 주전 보장을 약속하시면 이야기가 달라질 수 있습니다.' : ' 연봉을 꽤 올려야 마음을 돌릴 수 있습니다.'}`,
+      retire: () => '선수가 은퇴를 고민하고 있습니다. 연봉으로 마음을 돌리기는 어렵습니다.',
     },
   },
 
@@ -176,10 +180,17 @@ const Neg = {
       return 'quit';
     }
     if (low) { S.log.push({ who: 'agent', text: this.pick(this.say.low, r) + (this.agent(p).kind === 'tough' ? ' 요구 조건을 다시 생각해 봐야겠군요.' : '') }); if (this.agent(p).kind === 'tough') S.ask = Contract.r1(S.ask * 1.03); return 'low'; }
-    const eff = o.salary + (o.signing || 0) / o.years;
-    S.ask = Contract.r1(Math.max(eff, S.ask - (S.ask - eff) * K[3]));
-    const lines = R.why.slice(0, 2).map(k => this.say.why[k](S.ask, W));
-    S.log.push({ who: 'agent', text: `${this.pick(this.say.counter, r)}\n\n${lines.join('\n') || `연봉을 ${Player.money(S.ask)} 원으로 맞춰 주시면 됩니다.`}` });
+    // 요구 연봉은 S.ask(기본)에 두고, 유망주 보호면 그 위에 +10%를 얹어 비교한다.
+    //   예전에는 깎인 요구액(= 제시액)을 S.ask에 넣은 뒤 다시 +10%를 얹어, 말한 금액을 맞춰도 계속 거절했다 (베타 제보: "2.5억으로 맞춰 주시면" → 2.5억 제시 → 같은 답)
+    const eff = o.salary + (o.signing || 0) / o.years, mul = o.prot && typeof Prospect !== 'undefined' ? Prospect.RAISE : 1, A = S.ask * mul;
+    let A2 = Contract.r1(Math.max(eff, A - (A - eff) * K[3]));
+    const short = Math.max(0, R.need - R.u);   // 연봉 말고 모자란 몫: 연봉을 그만큼 더 올리면 된다
+    const bump = !R.why.includes('money') && A2 <= eff + .05;
+    if (bump) A2 = Contract.r1(Math.max(eff + .1, eff + A * Math.min(.5, short + .02)));   // 연봉은 맞았는데 다른 조건(재계약 입장 등)이 모자라면: 그만큼 연봉을 더 올리면 된다고 분명히 말한다
+    S.ask = Contract.r1(Math.min(S.ask, A2 / mul));   // 기본 요구액은 양보만 한다 (올라가면 연봉을 올려도 '요구액 대비'가 그대로라 협상이 끝나지 않는다)
+    const lines = R.why.filter(k => this.say.why[k]).slice(0, 2).map(k => this.say.why[k](A2, W, R.st));
+    if (bump) lines.push(`연봉을 ${Player.money(A2)} 원까지 올려 주시면 사인하겠습니다.${mul > 1 ? ' (유망주 보호 계약 포함)' : ''}`);
+    S.log.push({ who: 'agent', text: `${this.pick(this.say.counter, r)}\n\n${lines.join('\n') || `연봉을 ${Player.money(A2)} 원까지 올려 주시면 됩니다.${mul > 1 ? ' (유망주 보호 계약 포함)' : ''}`}` });
     return 'counter';
   },
   offerText(o) {
