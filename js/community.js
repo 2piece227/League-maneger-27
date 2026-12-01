@@ -38,7 +38,9 @@ const Community = {
   // 기사에서 팀 · 선수 찾기 (제목에 나오는 순서대로. 결과 기사는 앞 팀 점수가 앞)
   find(x) {
     const txt = x.title + ' ' + (x.body || ''), at = t => { const re = new RegExp(`(^|[^A-Za-z0-9가-힣])${t.short.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])`), m = txt.match(re), i = [m ? m.index + m[1].length : -1, t.name ? txt.indexOf(t.name) : -1].filter(v => v >= 0); return i.length ? Math.min(...i) : -1; };   // 약칭 앞뒤가 다른 글자면 안 된다 (DNS 안의 NS 제외)
-    const teams = App.db.teams.filter(t => at(t) >= 0).sort((a, b) => at(a) - at(b)), hit = x.pid && Player.find(x.pid);
+    // 은퇴 · 입대한 선수는 로스터에서 빠져 Player.find로 안 나온다 → 생애 기록(js/life.js)에서 이름 · 포지션 · 원 소속 팀
+    const life = pid => { const L = typeof Life !== 'undefined' && App.state.life, r = L && ((L.retired || {})[pid] || (L.service || {})[pid]); return r ? { p: { id: pid, name: r.name, role: r.role, ovr: r.ovr || r.ovr0 || 0 }, t: App.db.teams.find(y => y.id === r.team) || { id: 'free' } } : null; };
+    const teams = App.db.teams.filter(t => at(t) >= 0).sort((a, b) => at(a) - at(b)), hit = x.pid && (Player.find(x.pid) || life(x.pid));
     return { teams, p: hit ? hit.p : null, pt: hit ? hit.t : null };
   },
   // 지난 1년 리그 경기 승률이 리그 하위 절반이면 '부진'
@@ -52,7 +54,16 @@ const Community = {
   kind(x) {
     const t = x.title;
     if (x.hire) return 'hire';
-    if (/^\[Thank you\]/.test(t)) return 'thanks';   // 계약 만료 작별 인사 (js/contract.js Lapse)
+    if (/^\[Thank you\]/.test(t)) return 'thanks';
+    // 은퇴 · 병역 · 코치 (js/life.js · js/staffc.js): '결별' · '떠나' 같은 단어보다 먼저 본다
+    if (/코치로 새 출발/.test(t)) return 'toCoach';
+    if (/전역 후 현역 복귀/.test(t)) return 'svcBack';
+    if (/^\[병역\].*입영 연기/.test(t)) return 'milDelay';
+    if (/^\[병역\].*군 입대/.test(t)) return 'enlist';
+    if (/^\[병역\].*마지막 시즌/.test(t)) return 'dance';
+    if (/^\[병역\].*면제/.test(t)) return 'milFree';
+    if (/현역 은퇴|전역 후 은퇴/.test(t)) return /입대를 앞두고/.test(x.body || '') ? 'retireMil' : 'retire';
+    if (/코치/.test(t) && /결별|해임|영입|개편|빼가|헤드 코치/.test(t)) return 'staff';   // 계약 만료 작별 인사 (js/contract.js Lapse)
     if (/^\[패치\]/.test(t)) return 'patch';
     if (/^\[우승\]/.test(t)) return 'title';
     if (/^\[파이널 MVP\]/.test(t)) return 'fmvp';
@@ -150,6 +161,16 @@ const Community = {
     standing: ['최종 순위 납득', '{t} 1위 축하한다', '이제 플레이오프가 진짜다', '막판에 순위 많이 바뀌었네'],
     regional: ['역시 국제전이 제맛', '{t} 믿고 있었다', '이번엔 지역 판도가 바뀌었다', '다른 지역도 많이 올라왔네', '국제전 우승은 아무나 못 한다'],
     generic: ['정리 깔끔하네', '오 몰랐던 내용이다'],
+    retire: ['{p} 고생 많았다 진짜', '{p} 은퇴라니 시간 참 빠르다', '{p} 경기 보면서 롤 봤었는데', '{p} 제2의 인생 응원한다', '{p} 방송으로라도 자주 보자', '{t} 시절 {p} 잊지 못한다', '한 시대가 또 저무는구나', '{p} 은퇴 경기라도 한 번 해 주지'],
+    retireStar: ['{p} 같은 선수 다시 나올까', '{p} 은퇴는 진짜 아니지… 레전드 하나 간다', '{p} 영구결번 가자', '{role} 역대 몇 손가락 안에 드는 선수였다', '{p} 전성기 보던 때가 엊그제 같은데'],
+    retireMil: ['{p} 입대 앞두고 은퇴구나… 아쉽다', '병역 문제만 없었으면 더 뛰었을 텐데', '{p} 고생했다 군 생활 잘 하고', '이래서 아시안게임 금메달이 크다', '{p} 이제 진짜 못 보는 거냐'],
+    enlist: ['{p} 군대 잘 다녀와라', '{p} 전역하고 꼭 돌아와라', '18개월 금방 간다', '{t} {role} 공백 어쩌냐', '{p} 입대라니 실감이 안 난다', '전역하면 피지컬이 문제긴 한데… 그래도 기다린다', '충성! {p}'],
+    milDelay: ['{p} 연기 신의 한 수', '{p} 30살까지 불태우자', '연기했으면 이제 결과로 보여줘야지', '{p} 남은 2년 전성기 맞는 거냐', '{t} 팬들 한숨 돌렸다', '아시안게임 노리는 거 아님?'],
+    dance: ['{p} 라스트 댄스 꼭 우승으로 끝내자', '{p} 마지막 시즌이라니 벌써…', '올해 {p} 경기는 무조건 본다', '{t} {p} 보내기 전에 트로피 하나 들어라', '{p} 입대 전 시즌 응원한다'],
+    milFree: ['{p} 면제 축하한다', '{p} 이제 걱정 없이 뛰겠네', '{t} 팬들 오늘 잔치다', '{p} 롱런 확정 ㄷㄷ'],
+    svcBack: ['{p} 돌아왔다!!', '전역하고 복귀하는 거 낭만 있다', '{p} 폼 돌아오는 데 얼마나 걸릴까', '{p} 데려가는 팀 어디냐', '피지컬 떨어진 건 연습으로 메우면 된다', '{p} 다시 보니까 반갑다'],
+    toCoach: ['{p} 코치 잘 어울린다', '{p} 밴픽 기대된다', '선수 때 운영 좋았으니 코치도 잘할 듯', '{t} 코칭스태프 든든해졌네', '{p} 코치님 ㅋㅋ 아직 어색하다'],
+    staff: ['코치진 개편이라니 다음 시즌 기대된다', '코치 바뀌면 밴픽 색깔도 바뀌겠네', '{t} 스태프 보강 잘했다', '코치 교체가 답일까', '선수만큼 코치도 중요하다'],
     hire: [],
   },
   // 대댓글: 원글 시점에 맞춰 (중립 글에는 맞장구, 팬 글에는 상대 팬의 반박 · 드립)
@@ -209,6 +230,7 @@ const Community = {
     else { add(P.neutral, 'n', Math.ceil(n * .4)); add(P.fanW, 'w', Math.ceil(n * .25)); if (k !== 'title' || l) add(P.fanL, 'l', Math.ceil(n * .2)); }   // 우승 기사에 준우승 팀이 안 나오면 '준우승' 팬 글은 뺀다
     if (k === 'win') { if (sc && n2 === 0) add(P.sweep, 'sw', 1); if (sc && n2 > 0 && n1 - n2 === 1) add(P.close, 'cl', 2); if (R.pog) add(P.pog, 'pg', 2); if (R.upset) add(P.upset, 'up', 2); if (R.comeback) add(P.comeback, 'cb', 1); if (R.ws) add(P.streakW, 'w', 1); if (R.ls) add(P.streakL, 'l', 1); }
     if (k === 'soloq' && !F.p) add(this.POOLS.soloqAm, 'am', 2);
+    if ((k === 'retire' || k === 'retireMil') && F.p && (F.p.ovr || 0) >= 85) add(this.POOLS.retireStar, 'n', 3);
     if (k === 'thanks' && F.p && w) {   // 작별: 핵심 선수였나 · 팀이 부진했나
       const j = Fame.join && Fame.join[F.p.id], yrs = j ? Fmt.daysBetween(j, Clock.today()) / 365 : 0;
       const ov = F.p.ovr || 0, weak = this.weakLast(w), star = ov >= 88 || (yrs >= 3 && ov >= 80);

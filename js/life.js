@@ -24,10 +24,19 @@ const Life = {
     return Math.max(this.year(p.birthdate) + (ext || 28), this.ENLIST_MIN);
   },
   // 연기 사유: 28세 해에 한 번만 (이미 30세 기준이면 없음)
-  canDelay(p, cy) { if ((this.st().mil[p.id] || {}).ext || this.year(p.birthdate) + 30 <= cy) return false; const amb = ((p.attributes || {}).hidden || {}).ambition || 11; return (p.ovr || 0) >= 85 || ((p.ovr || 0) >= 80 && amb >= 14); },
+  canDelay(p, cy) { if ((this.st().mil[p.id] || {}).ext || this.year(p.birthdate) + 30 <= cy) return false; const amb = ((p.attributes || {}).hidden || {}).ambition || 11; return (p.ovr || 0) >= 85 || ((p.ovr || 0) >= 80 && amb >= 14) || this.agHope(p, cy); },
+  // 아시안게임 대표 후보: 30세 해까지 아시안게임이 있고 대표급(OVR 80+)이거나, 올해 대표 로스터에 이미 뽑혔다
+  agHope(p, cy) {
+    if (typeof AG === 'undefined') return false;
+    if (AG.year(`${cy}-01-01`) && AG.called(cy).includes(p.id)) return true;
+    if ((p.ovr || 0) < 80) return false;
+    for (let y = cy; y <= this.year(p.birthdate) + 30; y++) if (AG.year(`${y}-01-01`)) return true;
+    return false;
+  },
+  delayWhy(p, cy) { return (p.ovr || 0) >= 85 || ((p.ovr || 0) >= 80 && ((((p.attributes || {}).hidden || {}).ambition || 11) >= 14)) ? 'top' : 'ag'; },
   delay(p, t, why) {
     this.st().mil[p.id] = { v: 'none', ext: 30, why };
-    Market.post(`[병역] ${p.name}, 입영 연기`, `${Sim.josa(p.name, '이', '가')} 입영을 연기했습니다. ${this.year(p.birthdate) + 30}년 시즌까지 현역으로 뜁니다.`, p.id);
+    Market.post(`[병역] ${p.name}, 입영 연기`, `${Sim.josa(p.name, '이', '가')} 입영을 연기했습니다. ${this.year(p.birthdate) + 30}년 시즌까지 현역으로 뜁니다.${why === 'ag' ? ' 아시안게임 대표 발탁을 노린다는 관측입니다.' : ''}`, p.id);
     if (t && t.id === App.state.teamId) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 입영 연기`, body: `${Sim.josa(p.name, '이', '가')} 입영을 연기했습니다 (만 30세 상한). 입대 기한은 ${this.year(p.birthdate) + 30}년 시즌 뒤입니다.` });
   },
   // 계약 가능 최대 연수 (입대 시즌까지). 기한이 없으면 null
@@ -62,7 +71,7 @@ const Life = {
   daily(today) {
     const s = this.st(), cy = this.year(today);
     if (today === Store.addDays(Schedule.worldsEnd(cy), 1)) this.close(cy, today);
-    if (today.slice(5) === '01-02') { this.lastDance(cy); this.special(cy, today); }
+    if (today.slice(5) === '01-02') { this.delays(cy); this.lastDance(cy); this.special(cy, today); }
     const stv = Schedule.events.find(e => e.kind === 'stove' && e.end === today); if (stv) this.unsigned(today);
     Object.entries(s.service).forEach(([pid, x]) => { if (x.until <= today) this.discharge(pid, x, today); });
     Object.entries(s.ask).forEach(([pid, a]) => { if (a.due <= today) { delete s.ask[pid]; const h = Player.find(pid); if (h) this.retire(h.p, h.t, 'age'); } });
@@ -75,7 +84,8 @@ const Life = {
     all.forEach(({ p, t }) => {
       const lg = t.league || (App.db.teams.find(x => x.id === p.team) || {}).league || 'FA';
       // 병역: 기한이 된 미필
-      if (this.deadline(p) === cy && this.canDelay(p, cy)) { this.delay(p, t, 'top'); return; }
+      // 연기는 1월 2일에 정한다(라스트 댄스 전에). 여기서는 그 뒤 아시안게임 대표로 뽑힌 선수 · 1월 2일을 지나 시작한 예전 세이브만
+      if (this.deadline(p) === cy && this.canDelay(p, cy) && (!s.dance[p.id] || (typeof AG !== 'undefined' && AG.year(`${cy}-01-01`) && AG.called(cy).includes(p.id)))) { this.delay(p, t, this.delayWhy(p, cy)); return; }
       if (this.deadline(p) === cy) {
         const age = p.age || 28, pr = Math.max(.2, Math.min(.9, .35 + (age - 27) * .1 + (80 - (p.ovr || 70)) * .02));
         if (this.r('enl', p.id, cy) < pr) this.retire(p, t, 'military', true);
@@ -138,6 +148,8 @@ const Life = {
     }
     Market.post(`[복귀] ${x.name}, 전역 후 현역 복귀 선언`, `${Sim.josa(x.name, '이', '가')} 전역 후 현역 복귀를 선언했습니다. FA 시장에서 새 팀을 찾습니다.${h ? ` (OVR ${h.p.ovr})` : ''}`, pid);
   },
+  // 1월 2일: 올해가 입대 기한인 선수 중 연기 사유가 있으면 먼저 연기 (그래야 '마지막 시즌' 기사가 엇갈리지 않는다)
+  delays(cy) { Player.all().forEach(({ p, t }) => { if (this.deadline(p) === cy && this.canDelay(p, cy)) this.delay(p, t, this.delayWhy(p, cy)); }); },
   // 1월 2일: 올해 입대하는 선수의 라스트 댄스
   lastDance(cy) {
     const s = this.st();
@@ -146,7 +158,7 @@ const Life = {
       const H = (p.attributes || {}).hidden || {}, fire = (H.ambition || 11) + (H.loyalty || 11) * .5 + this.r('dance', p.id) * 8 > 18;
       s.dance[p.id] = { y: cy, type: fire ? 'fire' : 'fade' };
       const m = World.morale(); m[p.id] = (m[p.id] || 0) + (fire ? 2 : -2);
-      if ((p.ovr || 0) >= 80 || t.id === App.state.teamId) Market.post(`${p.name}, 입대 전 마지막 시즌`, fire ? `${Sim.josa(p.name, '이', '가')} 입대 전 마지막 시즌을 맞아 "후회 없이 불태우겠다"고 각오를 밝혔습니다.` : `${p.name}에게 올해는 입대 전 마지막 시즌입니다. 주변에서는 마음이 조금 떠난 것 같다는 이야기도 나옵니다.`, p.id);
+      if ((p.ovr || 0) >= 80 || t.id === App.state.teamId) Market.post(`[병역] ${p.name}, 입대 전 마지막 시즌`, fire ? `${Sim.josa(p.name, '이', '가')} 입대 전 마지막 시즌을 맞아 "후회 없이 불태우겠다"고 각오를 밝혔습니다.` : `${p.name}에게 올해는 입대 전 마지막 시즌입니다. 주변에서는 마음이 조금 떠난 것 같다는 이야기도 나옵니다.`, p.id);
       if (t.id === App.state.teamId) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name}, 입대 전 마지막 시즌`, link: 'roster-first-team', body: `${p.name}은(는) 올해 시즌이 끝나면 입대해야 합니다.\n\n${fire ? '마지막 불꽃을 태우겠다며 의욕이 넘칩니다 (사기 상승).' : '마지막이라는 생각에 마음이 조금 떠난 듯합니다 (사기 하락).'}\n계약은 입대 시점을 넘길 수 없습니다.` });
     });
   },
