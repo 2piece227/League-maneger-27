@@ -262,7 +262,7 @@ const Squad = {
     if (lv === 'cl' && t.cl.length >= this.CL_MAX) { UI.toast(`챌린저스 정원(${this.CL_MAX}명)이 찼습니다`); return false; }
     const p = [...t.players, ...t.cl, ...t.academy].find(x => x.id === pid);
     if (!p) return false;
-    if (lv === 'out' && p.gen) { delete this.gen()[pid]; delete this.moves()[pid]; this.apply(); }
+    if (lv === 'out' && p.gen && p.level === 'academy') { delete this.gen()[pid]; delete this.moves()[pid]; this.apply(); }   // 아카데미(3군) 생성 선수만 방출하면 사라진다. 1군 · 2군에 올린 생성 선수는 실명 선수처럼 FA로 (0.3.12, js/genmove.js)
     else if (lv === 'out') { Contract.release(pid); Market.post(`[오피셜] ${t.short}, ${p.name} 방출`, `${Sim.josa(t.name, '이', '가')} ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '과', '와')} 계약을 해지했습니다. ${Sim.josa(p.name, '은', '는')} FA 시장에 나옵니다.`, pid, 1); } // 실명 선수 방출 → FA 시장으로
     else { this.moves()[pid] = lv; this.apply(); }
     UI.toast(lv === 'out' ? `${p.name} 선수를 방출했습니다` : `${p.name} → ${this.LV[lv]}`);
