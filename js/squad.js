@@ -170,6 +170,22 @@ const Squad = {
     });
     this.apply();
   },
+  // 아카데미 자동 충원 (0.3.16): 포지션이 빈 아카데미에 그 포지션 유스를 새로 뽑는다 (매주 월요일 · 1월 · 7월 정리 직후, 정원 8명 안)
+  //   예전에는 처음 6명 + 반년마다 1~2명뿐이라, 2군 자동 충원 · 콜업 · 방출 · 정리로 아카데미가 점점 비었다 (베타 제보)
+  //   우리 팀과 LCK 팀 모두 같은 규칙. 우리 팀은 메시지로 알린다
+  fillAcademy(today, force) {
+    if (!force && Fmt.daysBetween('2026-11-16', today) % 7 !== 0) return;   // 2026-11-16 = 월요일
+    const G2 = this.gen(), my = App.state.teamId;
+    App.db.teams.filter(t => t.league === 'LCK' || (t.id === my && !App.state.unemployed)).forEach(t => {
+      const mine = t.id === my, list = Object.values(G2).filter(g => g.org === t.id && (mine ? (this.moves()[g.id] || 'academy') === 'academy' : !g.pro));
+      const miss = G.ROLES.filter(r => !list.some(g => g.role === r)).slice(0, Math.max(0, this.ACADEMY_MAX - list.length));
+      if (!miss.length) return;
+      const added = miss.map(role => this.youth(t, `af-${today}-${role}`, [16, 18], [42, 56], role));
+      if (mine) Inbox.push({ from: { name: `${this.coach()} 코치`, role: 'coach' }, subject: `아카데미 충원 — ${added.map(g => G.ROLE_KO[g.role]).join(' · ')}`, link: 'roster-academy',
+        body: `아카데미에 비어 있던 포지션을 채우려고 유스를 새로 뽑았습니다.\n\n${added.map(g => `■ ${g.name} (${G.ROLE_KO[g.role]} · ${g.age}세) 현재 ${Attributes.starText(g.ca)} · 잠재력 ${Attributes.starText(g.pa)}`).join('\n')}` });
+    });
+    this.apply();
+  },
   drop(g, out) { delete this.gen()[g.id]; delete this.moves()[g.id]; if (out) out.push(g); },
   // 생일이 지나면 나이를 올린다 (생성 선수는 입단일 기준 1년마다)
   //   예전 저장의 생성 선수(생년월일 없음)는 입단일에 입단 나이였던 것으로 보고 생년월일을 만든다 — 테스트 합격자는 age0가 없어 나이가 멈춰 있었다 (베타 제보: 2027년에 16세로 뽑은 선수가 2031년에도 16세)
@@ -458,7 +474,7 @@ Engine.on(today => {
   const me = Squad.team(); if (!me || App.state.unemployed) return;
   me.academy.forEach(p => Squad.grow(p, 'academy'));
   App.db.teams.forEach(x => { if (x !== me) (x.academy || []).forEach(p => Squad.grow(p, 'academy')); });   // 다른 팀 유스도 같은 속도로 자란다
-  Squad.ageGen(today); Squad.intake(today);
+  Squad.ageGen(today); Squad.intake(today); Squad.fillAcademy(today, ['01-10', '07-10'].includes(today.slice(5)));
   me.cl.filter(p => p.gen).forEach(p => Squad.grow(p, 'cl'));
   Squad.growReal(today);   // 모든 팀 실제 선수 성장 · 노쇠
   me.players.filter(p => p.gen).forEach(p => Squad.grow(p, 'first'));
