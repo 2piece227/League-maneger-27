@@ -13,7 +13,8 @@ const AG = {
   host(y) { return this.HOST[y] || ''; },
   label(y) { return `${y} ${this.host(y) ? this.host(y) + ' ' : ''}아시안게임`; },
   r(k) { return G.rand((App.state.seed || '') + ':ag:' + k, 'ag'); },
-  all() { return [...App.db.teams.flatMap(t => [...t.players, ...(t.cl || [])].map(p => [p, t])), ...((App.db.free || {}).players || []).map(p => [p, App.db.free])].filter(([p]) => p.role !== 'COACH' && !p.gen); },
+  // 후보: 1군 · 2군 · 아카데미 · FA 모두 (0.3.11: 예전에는 생성 유스 · 아카데미가 빠져 2030년쯤 최상위권 유스가 뽑히지 않았다)
+  all() { return [...App.db.teams.flatMap(t => [...t.players, ...(t.cl || []), ...(t.academy || [])].map(p => [p, t])), ...((App.db.free || {}).players || []).map(p => [p, App.db.free])].filter(([p]) => p.role !== 'COACH' && p.nation); },
   // 나라별 대표: 포지션마다 가장 잘하는 선수 + 후보 1명. 모자라면 가상 선수
   // 선발 점수: OVR + 한국 미필 가산 (금메달이면 병역 면제라 미필 선수를 우대한다)
   MIL_BONUS: 3,
