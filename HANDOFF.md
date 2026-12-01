@@ -107,6 +107,18 @@ python3 tools/serve.py 5527
   - 감독 계약 길이는 평판에 따라 정해지고, 영입 예산도 이사회가 정한다(`js/board.js`).
 - **재정 화면:** 개편(`Club.finance` in `js/club.js`, `.fn2-*` in `css/pages.css`). 구성은 KPI, 수입/지출 구성, 잔고 추이와 12개월 예상, 월별 수지, 스폰서, 큰 거래.
 
+## 4-1. 계약 시스템 개편 (0.3.13 ~ 0.3.15, 베타)
+
+- **0.3.13 버그 수정 모음:** 병역 기한이 지난 선수의 계약 만료일이 과거로 잘리던 문제(`js/life.js` `nextClose`), 생성 선수에게 이동 기록(트레이드 · AI 콜업 · 방출 · AI 바이아웃)이 적용되지 않던 문제(`js/genmove.js` `genMoves`), 재계약 기준점(`Contract.renewEnd`), 다른 팀 기준 평가가 고정 계약값을 덮어쓰던 문제, 유망주 보호 누수, 패치 당일 메타 등급, 예전 세이브 월즈 스위스(`Swiss.adopt`), AI 코치 FA, 바이아웃 지급 한도 등
+- **0.3.14 협상 테이블** (`js/negotiate2.js`, `css/nego.css`): FM식 전체 화면. 1군 · 2군 · 아카데미 공통(코치는 계약서 한 장 `Neg.sheet` 유지). 2군 · 아카데미 요구 연봉은 OVR 70부터 1군 시세가 섞인다(`Contract.pay`)
+- **0.3.15 협상 엔진 · 비전 · 사전 계약 · 관심 문의** (`js/negotiate3.js`)
+  - `Neg.judge` 보정(기간 허용 범위 · 바이아웃 선호 · 비전 효과), `Neg.offer` 대체(A안/B안 역제안 `S.counter`/`S.counterB`, 인내심, 상황별 대사 `L`), `Neg.needSalary`(조건표 기준 필요 연봉)
+  - 비전 제시 `Neg.Pitch` (`App.state.pitch`, 약속은 `App.state.promises`에 `src: 'vision'` · `kind: title/partners` 또는 계약 약속)
+  - 사전 계약 `Neg.Pre` (`App.state.pre` 우리 → 다른 팀 선수, `App.state.preAI` 다른 팀 → 우리 선수). 만료 처리는 `Engine.daily.unshift`로 그날 다른 처리보다 먼저
+  - 관심 문의 `Neg.Inq` (`App.state.inq`, `inqT`, `inqBan`)
+- **다음 단계(미착수):** 계약 기반 재건축 — 계약서 저장소 하나(실제 · 생성 선수 · 코치), 몸값 공식 하나, 모든 이동 한 통로, 세이브 변환 1회. 계약 현황 화면 개편, 코치 협상을 협상 테이블로
+- 구단 간 이적료 협상은 예전에 있다가 지운 기능이라 넣지 않았다 (저장소 주인 결정)
+
 ## 5. 남은 할 일 (우선순위 순)
 
 1. **재정 밸런스:**
