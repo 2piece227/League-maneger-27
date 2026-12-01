@@ -61,12 +61,12 @@ const Transfer = {
     const my = Roster.team(), stove = Schedule.events.some(e => e.kind === 'stove' && e.start <= today && today <= e.end);
     const listed = Contract.st().listed || {};
     if (Engine.rnd('bid') > (stove ? .06 : .015) + (Object.keys(listed).length ? .1 : 0)) return;
-    const cands = [...my.players, ...(my.cl || [])].filter(p => !p.free && Contract.of(p, my).buyout && Player.days(p) > 30 && !(Contract.st().contracts[p.id]?.signed > Store.addDays(today, -60)) && !this.bids().some(b => b.pid === p.id && b.dir === 'out' && b.date > Store.addDays(today, -30)));
+    const cands = [...my.players, ...(my.cl || [])].filter(p => !p.free && Contract.of(p, my).buyout && Player.days(p) > 30 && !(Contract.st().contracts[p.id]?.signed > Store.addDays(today, -60)) && !this.bids().some(b => b.pid === p.id && b.dir === 'out' && b.date > Store.addDays(today, b.status === 'rejected' ? -90 : -30)));
     if (!cands.length) return;
     const req = cands.filter(p => listed[p.id]);
     const p = (req.length ? req : cands)[Math.floor(Engine.rnd('who') * (req.length || cands.length))], s = Contract.score(p, my), c = Contract.of(p, my);
     const buyers = App.db.teams.filter(t => t.id !== my.id && ((t.rep || 2) >= (my.rep || 2) - 1 || t.players.filter(x => x.role === p.role).every(x => Contract.score(x, t) < s)) && (p.nation !== 'South Korea' || ['LCK', 'LPL'].includes(t.league)) && t.players.filter(x => x.role === p.role).every(x => Contract.score(x, t) < s + 4)
-      && Club.wageRoom(t) > Contract.pay(p, s, t.league) * .5 && (typeof Fin === 'undefined' || Fin.bal(t) >= c.buyout * 1.2));
+      && Club.wageRoom(t) > Contract.pay(p, s, t.league) * .5 && (typeof Fin === 'undefined' || c.buyout <= Fin.bal(t) * .6));   // 잔고의 60% 안에서만 (AI끼리 바이아웃과 같은 기준). 예전에는 잔고가 1.2배만 되면 80억 바이아웃도 바로 냈다
     if (!buyers.length) return;
     const t = buyers[Math.floor(Engine.rnd('buyer') * buyers.length)], fee = c.buyout;
     const starterThere = t.players.filter(x => x.role === p.role).every(x => Contract.score(x, t) < s), rel = typeof Rel !== 'undefined' ? Rel.of(p.id) : 50, mor = (World.morale()[p.id] || 0);

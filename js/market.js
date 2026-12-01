@@ -83,7 +83,13 @@ const Market = {
   expire(today) {
     let changed = false;
     this.ai().forEach(t => {
-      (t.staff || []).forEach(p => { const c = Contract.of(p, t); if (c.end && Contract.due(c.end) < today) { const end = Contract.addYears(c.end, 1); Contract.st().contracts[p.id] = { ...c, end, signed: today }; p.contractEnd = end; } });
+      // 코치: 계약이 끝나면 대부분 1년 연장, 일부(헤드 코치 제외 · 3명 이상일 때)는 FA 코치 시장으로 (0.3.11)
+      //   0.3.7부터 코치는 FA로만 옮기는데 AI 코치는 늘 연장돼, 다른 팀 코치는 영입할 길이 없었다 (화면의 '계약이 끝나면 FA' 안내와도 달랐다)
+      const goFA = [];
+      (t.staff || []).forEach((p, i) => { const c = Contract.of(p, t); if (!c.end || Contract.due(c.end) >= today) return;
+        if (i > 0 && t.staff.length - goFA.length >= 3 && typeof StaffC !== 'undefined' && this.rnd(p.id, c.end, 'cfa') < .35) { goFA.push(p); return; }
+        const end = Contract.addYears(c.end, 1); Contract.st().contracts[p.id] = { ...c, end, signed: today }; p.contractEnd = end; });
+      goFA.forEach(p => { delete Contract.st().contracts[p.id]; StaffC.move(p, t.id, null); this.post(`[FA] ${p.name} 코치, ${Sim.josa(t.short, '과', '와')} 계약 만료`, `${t.name}의 ${p.name} 코치가 재계약하지 않고 FA 코치 시장에 나왔습니다.`, null); });
       [...t.players, ...(t.cl || [])].forEach(p => {
         const c = Contract.of(p, t); if (!c.end || Contract.due(c.end) >= today) return;   // 월즈 결승이 끝난 다음 날부터 (Contract.due)
         changed = true;

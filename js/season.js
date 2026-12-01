@@ -394,7 +394,7 @@ const Season = {
         if (['lpl-s1po', 'lpl-s2po'].includes(e.base) && typeof LPL !== 'undefined' && ((App.state.lplpo || {})[e.id] || !l.some(m => this.rec(m)))) { if (LPL.process(e, l)) changed = true; continue; }
         // KeSPA컵: 실제 2026 진행 방식 (js/kespa.js). 이미 예전 방식으로 치르던 대회는 그대로
         if (e.base === 'kespa' && typeof KeSPA !== 'undefined' && (KeSPA.st()[e.id] || !l.some(m => this.rec(m)))) { if (KeSPA.process(e, l)) changed = true; continue; }
-        if (typeof Swiss !== 'undefined' && Swiss.CFG[e.base] && (Swiss.st()[e.id] || !l.some(m => this.rec(m)))) { if (Swiss.process(e, l)) changed = true; continue; }
+        if (typeof Swiss !== 'undefined' && Swiss.CFG[e.base] && (Swiss.st()[e.id] || !l.some(m => this.rec(m)) || Swiss.adopt(e, l))) { if (Swiss.process(e, l)) changed = true; continue; }
         // 'S:n' → 앞 단계 n위
         const sd = l.filter(m => m.seeds && (!m.t1 || !m.t2) && !m.dead);
         const lplSeeds = sd.length && typeof LPL !== 'undefined' ? LPL.seeds(e) : null;   // LPL 2 · 3스플릿: 앞 플레이오프 결과로 그룹 (js/lpl.js)

@@ -30,7 +30,7 @@ const Prospect = {
   },
   on(p, t) { if (!p || !t || !t.players) return false; return t.id === App.state.teamId ? !!this.rec(p, t) : this.aiSet(t).has(p.id); },
   mine() { const t = Roster.team(); return t ? Object.keys(this.st()).filter(pid => { const h = Player.find(pid); return h && h.t.id === t.id && this.rec(h.p, t); }) : []; },
-  can(p) { return this.elig(p) && (this.st()[p.id] || this.mine().length < this.MAX); },
+  can(p) { const t = Roster.team(); return this.elig(p) && ((t && this.rec(p, t)) || this.mine().length < this.MAX); },   // 지금 계약에 붙은 보호만 (끝난 계약의 기록으로 2명 제한을 넘지 않게)
   // 계약할 때 보호를 건다 (금액 고정)
   lock(p) { const t = Roster.team(), c = this._of0(p, t); this._in = true; try { this.st()[p.id] = { team: t.id, end: c.end || null, fee: this.fee(p, t, c) }; } finally { this._in = false; } },
   fee(p, t, c) { let v = 1; try { v = Contract.value(p, t, c) || 1; } catch (e) { /* 값이 없으면 최소 금액 */ } return Contract.r1(Math.max(this.MIN, v * this.MUL)); },
@@ -40,6 +40,9 @@ const Prospect = {
   // 계약 조회: 보호 대상이면 바이아웃을 보호 금액으로 (핵심 플랜이 아니라 고액 바이아웃)
   const of0 = Contract.of.bind(Contract); Prospect._of0 = of0;
   Contract.of = function (p, t) {
+    // 보호 조항이 계약서 기록에 새어 들어간 경우(옵션 행사 · 2군 자동 연장 · AI 계약이 조회 결과를 그대로 저장) 지운다:
+    //   보호는 그 계약에만 붙는다. 남아 있으면 갱신 · 만료 뒤에도 보호 표시와 예전 금액이 이어지고 AI는 3명 이상을 보호했다
+    const raw = p && Contract.st().contracts[p.id]; if (raw && raw.protect) { delete raw.protect; delete raw.core; delete raw.buyout; }
     const c = of0(p, t); if (p && p.role === 'COACH' && !p.free) return { ...c, core: true, buyout: null };   // 0.3.7: 코치는 바이아웃 없음 (FA로만 옮긴다)
     if (Prospect._in || !p || p.free) return c;
     const T = t || (Player.find(p.id) || {}).t; if (!T || !Prospect.on(p, T)) return c;
@@ -83,12 +86,12 @@ const Prospect = {
 
   // 0.3.3~0.3.7 세이브: 1군 주전이 됐다는 이유로 지워진 보호를 되살린다 (그 뒤로 재계약하지 않았으면). '유망주 보호 해제' 메시지로 찾는다 (한 번)
   const restore = () => {
-    if (App.state.protFix1 || !App.state.teamId || typeof Inbox === 'undefined' || !App.db) return; App.state.protFix1 = true;
+    if (App.state.protFix2 || !App.state.teamId || typeof Inbox === 'undefined' || !App.db) return; App.state.protFix1 = App.state.protFix2 = true;   // 0.3.11: 만 21세로 풀린 보호까지 (0.3.10에서 이미 돌았던 세이브도 한 번 더)
     const t = Roster.team(); if (!t) return; const back = [];
-    Inbox.list().filter(m => / 유망주 보호 해제$/.test(m.subject || '') && /1군 주전이 되어/.test(m.body || '')).forEach(m => {
+    Inbox.list().filter(m => / 유망주 보호 해제$/.test(m.subject || '') && /1군 주전이 되어|만 21세가 되어/.test(m.body || '')).forEach(m => {
       const name = m.subject.replace(/ 유망주 보호 해제$/, ''), p = [...t.players, ...(t.cl || []), ...(t.academy || [])].find(x => x.name === name);
       if (!p || Prospect.st()[p.id]) return;
-      const c = Contract.st().contracts[p.id]; if (c && c.signed && m.date && c.signed > m.date) return;   // 그 뒤 재계약했으면 그대로
+      const c = Contract.st().contracts[p.id]; if (c && c.signed && m.date && c.signed >= m.date) return;   // 그 뒤 재계약했으면 그대로
       Prospect.lock(p); back.push(p.name);
     });
     if (back.length) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `유망주 보호 복구 — ${back.join(', ')}`, body: `${back.join(', ')} 선수의 유망주 보호 바이아웃을 되살렸습니다.\n\n보호는 계약 조항이라 1군 주전이 돼도 풀리지 않고, 재계약 · 만료 · 이적 때 끝납니다. 예전 버전에서 잘못 풀렸던 것을 바로잡았습니다.` });

@@ -55,6 +55,24 @@ const Swiss = {
     const keys = Object.keys(by).sort((x, y) => { const [aw, al] = x.split('-').map(Number), [bw, bl] = y.split('-').map(Number); return (bw - bl) - (aw - al) || bw - aw; });
     return { pools: keys.map(k => { const m = this.match(by[k], (a, b) => R[a].opp.has(b), rng) || this.match(by[k], () => false, rng); return { key: k, ...m, why: '이미 맞붙음' }; }) };
   },
+  // 예전 세이브 (0.3.11): 스위스 추첨이 생기기 전에 결과가 저장된 대회는 예전 고정 대진표로 이어져, 결과에 따라 이미 맞붙은 팀과 다시 만났다
+  //   (베타 제보: 1R GIANTX → 2R T1 → 3R GIANTX). 토너먼트에 들어가기 전이면 치른 라운드는 그대로 두고, 아직 한 경기도 안 치른 라운드부터 추첨으로 짠다
+  adopt(e, l) {
+    const C = this.CFG[e.base]; if (!C || this.st()[e.id]) return false;
+    const sw = new Set(Array.from({ length: C.rounds }, (_, i) => C.tab(i + 1)));
+    if (l.some(m => Season.rec(m) && !sw.has(m.tab || ''))) return false;   // 토너먼트까지 치렀으면 예전 대진표 그대로
+    const rounds = [];
+    for (let r = 1; r <= C.rounds; r++) {
+      const ms = Season.byTime(l.filter(m => m.tab === C.tab(r) && !m.dead && m.t1 && m.t2));
+      if (!ms.some(m => Season.rec(m))) break;
+      rounds.push({ pools: [{ key: r + '라운드 (예전 대진표)', why: '', steps: [], pairs: ms.map(m => Season.pair(m)) }], pairs: ms.map(m => Season.pair(m)), mid: ms.map(m => m.id), date: Clock.today() });
+    }
+    if (!rounds.length) return false;
+    const seeds = Object.fromEntries((this.entrants(e) || []).map(t => [t.id, t]));
+    const ids = [...new Set(rounds[0].pairs.flat())];
+    this.st()[e.id] = { teams: ids.map(id => seeds[id] || { id, seed: 0, lg: this.lg(id) }), rounds };
+    return true;
+  },
   // ---------- Season.process 에서 부른다 ----------
   process(e, l) {
     const C = this.CFG[e.base], S = (this.st()[e.id] ||= { rounds: [] }); let ch = false;

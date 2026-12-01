@@ -15,6 +15,9 @@ const Contract = {
   endDay(t) { return t && t.league === 'LPL' ? '11-17' : '11-16'; },
   // 계약 기간 계산 기준일: 9월 이후(오프시즌) 계약은 올해 만료일부터, 시즌 중 계약은 작년 만료일부터 센다 → 1년 계약 = 다음 만료일까지
   seasonEnd(t) { const e = `${Clock.year()}-${this.endDay(t)}`; return +Clock.today().slice(5, 7) >= 9 ? e : this.addYears(e, -1); },
+  // 재계약 기준점 (0.3.11): 이번 시즌 끝(그해 11월 16일)부터 N년. 9월 전 재계약도 이번 시즌 끝부터 센다
+  //   (예전에는 지난 시즌 끝부터 세어 3월에 1년 재계약을 하면 만료일이 그대로였다). 남은 계약 끝에 덧붙이지는 않는다 (2035년 문제)
+  renewEnd(t, years, cur) { const e = this.addYears(`${Clock.year()}-${this.endDay(t)}`, years); return cur && cur > e ? cur : e; },
   addYears(ymd, n) { return `${+ymd.slice(0, 4) + n}${ymd.slice(4)}`; },
   // 실제로 만료 처리하는 날의 기준: 가을(10월 이후) 만료 계약은 그 해 월즈 결승이 끝날 때까지 유지된다 (결승 다음 날 처리).
   //   경기 일정은 요일을 맞추느라 해마다 밀려 결승이 11/12~11/18인데, 만료일은 매년 같은 날짜라 결승 전에 선수가 FA로 풀렸다 (베타 제보: 2030 월즈 결승 당일 로스터 공중분해)
@@ -72,12 +75,15 @@ const Contract = {
     // 계약서가 없는 기본 계약(게임 시작 때부터 있던 계약): 연봉 · 옵션도 그 팀에서 처음 볼 때 고정한다.
     //   예전에는 매번 능력치 · 1군/2군으로 다시 계산해, 1군 주전으로 한 번 뛰게 하면 갱신도 안 했는데 계약이 바뀌었다 (베타 제보)
     let o;
+    // 다른 팀 기준으로 값을 매길 때(트레이드 평가 등)는 고정값을 읽기만 하고 덮어쓰지 않는다
+    //   (예전에는 AI 트레이드가 우리 선수를 상대 팀 기준으로 평가하면 고정값이 그 팀 것으로 바뀌어, 갱신도 안 했는데 연봉 · 옵션 · 바이아웃이 다시 정해졌다)
+    const own = () => !t.id || ((Player.find(p.id) || {}).t || t).id === t.id;   // 고정값을 새로 쓸 때만 확인 (Player.find는 전체 검색)
     if (c) o = { ...this.base(p, t), ...c };
-    else { const F = (this.st().b0 ||= {}); let f = F[p.id]; if (!f || f.team !== t.id || !t.id) { const b = this.base(p, t); f = { team: t.id, salary: b.salary, option: b.option }; if (t.id) F[p.id] = f; } o = { ...this.base(p, t), salary: f.salary, option: f.option }; }
+    else { const F = (this.st().b0 ||= {}); let f = F[p.id]; if (!f || f.team !== t.id || !t.id) { const b = this.base(p, t); f = { team: t.id, salary: b.salary, option: b.option }; if (t.id && own()) F[p.id] = f; } o = { ...this.base(p, t), salary: f.salary, option: f.option }; }
     // 계약 종류 · 바이아웃: 계약서에 적힌 대로. 예전 계약(종류가 없는 것)은 그 팀에서 처음 볼 때 한 번 정해 두고 갱신 전까지 그대로 쓴다
     if (o.core === undefined) {
       if (c && c.buyout) { o.core = false; }
-      else { const B = (this.st().bo ||= {}); let b = B[p.id]; if (!b || b.team !== t.id) b = B[p.id] = { team: t.id, ...this.clause(p, t, o) }; o.core = b.core; o.buyout = b.buyout; }
+      else { const B = (this.st().bo ||= {}); let b = B[p.id]; if (!b || b.team !== t.id) { b = { team: t.id, ...this.clause(p, t, o) }; if (own()) B[p.id] = b; } o.core = b.core; o.buyout = b.buyout; }
     }
     if (o.core) o.buyout = null;
     return o;
@@ -279,7 +285,7 @@ Engine.ACTS.stdRenew = m => {
   const over = Club.wageRoom(t) + cur - o.salary < 0 && o.salary > cur && World.rel().board < 55;
   if (over) { m.choices[0].reply = '이사회가 연봉 예산 초과를 이유로 승인하지 않았습니다. 다른 지출을 줄이거나 직접 협상해 보세요.'; return; }
   if (!Persona.stays(p, t, Contract.of(p, t).end)) { m.choices[0].reply = `${Sim.josa(p.name, '이', '가')} 표준 조건을 거절했습니다. ${Persona.line(p)} 직접 협상하면 마음을 돌릴 수도 있습니다.`; return; }
-  const c = Contract.of(p, t), end = [Contract.addYears(Contract.seasonEnd(t), o.years), c.end || ''].sort().at(-1);   // 이번 시즌부터 센다 (남은 계약 끝에 덧붙이지 않는다)
+  const c = Contract.of(p, t), end = Contract.renewEnd(t, o.years, c.end);   // 이번 시즌 끝부터 센다 (남은 계약 끝에 덧붙이지 않는다)
   Contract.sign(p.id, t.id, { salary: o.salary, end, option: o.option, years: o.years, bonus: [] });
   m.choices[0].reply = `${Sim.josa(p.name, '이', '가')} 표준 조건을 받아들였습니다. 연봉 ${Player.money(o.salary)} 원 · ${Contract.label({ end, option: o.option })}까지.`;
   Market.post(`[오피셜] ${t.short}, ${Sim.josa(p.name, '과', '와')} 재계약`, `${Sim.josa(t.name, '이', '가')} ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '과', '와')} 재계약했습니다. 계약은 ${Contract.label({ end, option: o.option })}까지입니다.`, p.id);

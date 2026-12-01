@@ -152,7 +152,7 @@ const Squad = {
     const me = this.team(), G2 = this.gen();
     App.db.teams.filter(t => t.league === 'LCK' || t.id === App.state.teamId).forEach(t => {
       this.seedAcademy(t);
-      const mine = t.id === App.state.teamId, list = () => Object.values(G2).filter(g => g.org === t.id && (!mine || (this.moves()[g.id] || 'academy') === 'academy'));
+      const mine = t.id === App.state.teamId, list = () => Object.values(G2).filter(g => g.org === t.id && (mine ? (this.moves()[g.id] || 'academy') === 'academy' : !g.pro));   // 다른 팀: 1군 · 2군에 올라간 생성 선수는 아카데미 정리 대상이 아니다 (예전에는 사 간 유망주가 정리되며 게임에서 사라졌다)
       const n = 1 + (G.rand(t.id + today, 'yn') < .35 + this.q(t.id) / 400 + (Coach.has(t, 'scout-eye') ? .3 : 0) ? 1 : 0);   // 유망주 감별사: 유스가 더 자주    // 수준 높은 아카데미는 2명 들어올 때가 많다
       const added = Array.from({ length: n }, (_, i) => this.youth(t, today + i, [16, 17], [40, 55]));
       // 정리: 20세 이상인데 OVR 60 미만 · 18세 이상인데 성장이 멈췄고 OVR 58 미만 · 계약 만료(OVR 62 미만) · 정원(8명) 초과는 잠재력 낮은 순
@@ -236,7 +236,7 @@ const Squad = {
     Object.values(this.gen()).forEach(g => { g.org ||= t.id; });           // 예전 저장의 연습생은 지금 팀 소속
     this.seedAcademy(t);
     // 다른 LCK 팀 아카데미 (생성 유스): 화면 · 영입 제안용
-    App.db.teams.filter(x => x !== t && x.league === 'LCK').forEach(x => { this.seedAcademy(x); x.academy = Object.values(this.gen()).filter(g => g.org === x.id); x.academy.forEach(g => { g.level = 'academy'; }); });
+    App.db.teams.filter(x => x !== t && x.league === 'LCK').forEach(x => { this.seedAcademy(x); x.academy = Object.values(this.gen()).filter(g => g.org === x.id && !g.pro); x.academy.forEach(g => { g.level = 'academy'; }); });
     const dev = this.dev();
     const all = [...t.players.map(p => [p, 'first']), ...t.cl.map(p => [p, 'cl']), ...Object.values(this.gen()).filter(g => g.org === t.id).map(p => [p, 'academy'])];
     t.players = []; t.cl = []; t.academy = [];

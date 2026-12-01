@@ -42,9 +42,22 @@
   };
 
   // 명단 다시 짤 때: 다른 팀 소속 생성 선수를 그 팀 1군 · 2군에 넣는다
+  // 이동 기록(Contract.moves)을 생성 선수에게도 적용 (0.3.11): 트레이드 · AI 2군 콜업 · AI 만료 방출 · AI끼리 바이아웃은 이동 기록만 남기는데,
+  //   이 기록은 실제 선수 명단(Contract.applyWorld)에만 적용돼 생성 선수는 움직이지 않았다
+  //   (베타 제보: 트레이드하면 상대 선수만 오고 우리 생성 선수는 그대로 남음 · AI 팀 콜업 뉴스가 매일 반복되고 자리는 계속 빔)
+  const genMoves = () => {
+    const M = Contract.st().moves || {}, G2 = gen();
+    Object.keys(M).forEach(pid => {
+      const g = G2[pid]; if (!g) return;
+      const to = M[pid]; delete M[pid];
+      if (to === 'free') { delete G2[pid]; delete Squad.moves()[pid]; delete (Contract.st().contracts || {})[pid]; return; }   // 생성 선수는 FA 명단이 없다: 방출과 같다
+      if (to === my()) { g.org = to; delete g.pro; Squad.moves()[pid] = 'first'; }
+      else { g.org = to; g.pro = 'first'; delete Squad.moves()[pid]; }
+    });
+  };
   const apply0 = Squad.apply.bind(Squad);
   Squad.apply = function () {
-    if (App.db && App.state && App.state.teamId) { fixOld(); try { fixIn(); fixLong(); } catch (e) { console.warn('[ctFix]', e); } }
+    if (App.db && App.state && App.state.teamId) { fixOld(); try { fixIn(); fixLong(); genMoves(); } catch (e) { console.warn('[ctFix]', e); } }
     apply0();
     if (!App.db) return;
     const touched = new Set();
@@ -63,10 +76,12 @@
   //   아카데미에 없으면 유스를 새로 뽑아 올린다. 감독이 직접 콜업 · 강등한 경우는 건드리지 않는다. 2군 화면에서 끌 수 있다
   const fillMine = () => {
     const t = App.db.teams.find(x => x.id === my()); if (!t || App.state.unemployed) return false;
-    const cur = (t.cl || []).map(p => p.id), seen = App.state.clSeen;
-    App.state.clSeen = cur; if (App.state.clAuto === false) return false;
+    const cur = (t.cl || []).map(p => p.id), moved = App.state.clSeenTeam && App.state.clSeenTeam !== t.id, seen = moved ? cur : App.state.clSeen;   // 팀을 옮긴 직후에는 옛 팀 명단과 비교하지 않는다
+    const R = (App.state.clSeenRole ||= {}), R0 = { ...R };   // 방출한 생성 선수도 포지션을 알 수 있게 (기록이 지워져도). 지난번 2군 명단의 포지션
+    Object.keys(R).forEach(id => { if (!cur.includes(id)) delete R[id]; }); (t.cl || []).forEach(p => { R[p.id] = p.role; });
+    App.state.clSeen = cur; App.state.clSeenTeam = t.id; if (App.state.clAuto === false) return false;
     const onTeam = id => [...t.players, ...(t.cl || []), ...(t.academy || [])].some(p => p.id === id);
-    const gone = !seen ? G.ROLES.filter(r => !(t.cl || []).some(p => p.role === r)) : seen.filter(id => !cur.includes(id) && !onTeam(id)).map(id => { const g = gen()[id], h = Player.find(id); return (g || (h && h.p) || {}).role; }).filter(r => G.ROLES.includes(r));   // 처음(예전 세이브 · 새 커리어)에는 지금 빈 포지션을 한 번 채운다
+    const gone = !seen ? G.ROLES.filter(r => !(t.cl || []).some(p => p.role === r)) : seen.filter(id => !cur.includes(id) && !onTeam(id)).map(id => { const g = gen()[id], h = Player.find(id); return (g || (h && h.p) || {}).role || R0[id]; }).filter(r => G.ROLES.includes(r));   // 처음(예전 세이브 · 새 커리어)에는 지금 빈 포지션을 한 번 채운다
     let did = false;
     [...new Set(gone)].forEach(role => {
       if ((t.cl || []).some(p => p.role === role)) return;

@@ -21,7 +21,14 @@ const Life = {
   deadline(p) {
     if (!p || p.role === 'COACH' || p.nation !== 'South Korea' || this.mil(p) !== 'none' || !p.birthdate) return null;
     const ext = (this.st().mil[p.id] || {}).ext;   // 입영 연기 (만 30세까지)
-    return Math.max(this.year(p.birthdate) + (ext || 28), this.ENLIST_MIN);
+    return Math.max(this.year(p.birthdate) + (ext || 28), this.ENLIST_MIN, this.nextClose());
+  },
+  // 다음 결산(월즈 다음 날) 연도. 기한이 이미 지났는데 결산을 거치지 않은 선수(예전 세이브 · 결산일을 건너뜀)는 다음 결산에서 처리한다.
+  //   예전에는 기한 연도가 지난 채로 남아, 계약할 때마다 만료일이 과거(기한 해 11월)로 잘려 다음 날 바로 '계약 만료'가 됐다 (베타 제보: Teddy)
+  nextClose() {
+    if (typeof Schedule === 'undefined' || !Schedule.worldsEnd) return 0;
+    const today = Clock.today(), y = this.year(today);
+    return today <= Store.addDays(Schedule.worldsEnd(y), 1) ? y : y + 1;
   },
   // 연기 사유: 28세 해에 한 번만 (이미 30세 기준이면 없음)
   canDelay(p, cy) { if ((this.st().mil[p.id] || {}).ext || this.year(p.birthdate) + 30 <= cy) return false; const amb = ((p.attributes || {}).hidden || {}).ambition || 11; return (p.ovr || 0) >= 85 || ((p.ovr || 0) >= 80 && amb >= 14); },

@@ -5,7 +5,13 @@ const Faces = {
   apply() {
     if (!App.db || typeof Player === 'undefined' || !Player.all) return;
     const F = this.st();
-    const put = p => { if (!p || !p.id) return; if (!('_ph0' in p)) Object.defineProperty(p, '_ph0', { value: p.photo || null, writable: true, enumerable: false }); p.photo = F[p.id] || p._ph0; };
+    // 원래 사진은 따로 적어 둔다 (0.3.11): 코치 풀 · 이적한 코치는 저장 파일에 든 객체라, 바꾼 사진이 그대로 저장돼
+    //   다시 불러오면 바꾼 사진을 원래 사진으로 알아 '원래대로'가 듣지 않았다
+    const O = (App.state.faces0 ||= {});
+    const put = p => { if (!p || !p.id) return;
+      if (!('_ph0' in p)) { let ph = p.photo || null; if (F[p.id] && ph === F[p.id]) ph = O[p.id] ?? null; Object.defineProperty(p, '_ph0', { value: ph, writable: true, enumerable: false }); }
+      if (F[p.id] && !(p.id in O)) O[p.id] = p._ph0;
+      p.photo = F[p.id] || p._ph0; };
     Player.all().forEach(({ p }) => put(p));
     if (typeof StaffC !== 'undefined' && StaffC.st) (StaffC.st().pool || []).forEach(put);   // 코치 찾기의 FA 코치 후보도 (코칭스태프 사진 바꾸기, 0.3.9)
   },

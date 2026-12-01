@@ -39,7 +39,7 @@ const Patch = {
     if (!changes.length) return;   // 바꿀 챔피언이 없으면(메타 자료를 아직 못 읽었을 때 등) 빈 패치를 내지 않는다
     changes.forEach(x => { S.adj[x.c] = Math.max(-4, Math.min(4, (S.adj[x.c] || 0) + x.d)); x.txt = this.line(x.c, x.d > 0, R('t' + x.c)); });
     S.list.push({ v, y: Y, date: today, big, changes });
-    if (Draft) Draft._meta = null;
+    if (Draft) { Draft._meta = null; Draft._tier = null; }   // 등급도 바로 다시 (예전에는 날짜가 바뀔 때만 다시 계산해 패치 날에는 밴픽률과 등급이 어긋났다)
     const nm = c => Champions.byId[c].name, up = changes.filter(x => x.d > 0), dn = changes.filter(x => x.d < 0);
     Market.post(`[패치] ${v} ${big ? '대규모 ' : ''}패치 — ${dn.slice(0, 3).map(x => nm(x.c)).join('·')} 너프${up.length ? `, ${up.slice(0, 3).map(x => nm(x.c)).join('·')} 버프` : ''}`,
       `패치 ${Sim.josa(v, '이', '가')} 적용됐습니다. ${changes.map(x => `${nm(x.c)} ${x.d > 0 ? '▲' : '▼'} ${x.txt}`).join(' / ')}`, null);
