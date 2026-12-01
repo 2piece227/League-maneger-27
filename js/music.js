@@ -64,7 +64,7 @@ const Music = {
     this.el.classList.toggle('out', !this.inGame());   // 게임 밖(메인 화면): 아래 날짜 바가 없다
     this.layout(r); this.duck = r === 'match-live' ? .35 : 1; this.applyVol();
     if (!this.pref.on || !this.unlocked) return;
-    const w = this.want(r); if (w !== this.list) this.fade(() => this.use(w)); else if (!this.playing && !this.held) this.play();
+    const w = this.want(r); if (w !== this.list) this.fade(() => { if (this.want() === w) this.use(w); else this.applyVol(); }); else if (!this.playing && !this.held) this.play();
   },
   // ---------- 음원 폴더 ----------
   EXT: /\.(mp3|m4a|aac|ogg|opus|wav|flac)$/i,
@@ -146,7 +146,7 @@ const Music = {
     $('.mu-fab', el).onclick = () => { const open = !this.el.classList.contains('open'); if (this.el.classList.contains('busy')) this._userOpen = open; else { this.pref.open = open; this.save(); } this.layout(); };
     const vol = $('#mu-vol', el); vol.value = this.pref.vol; vol.oninput = () => { this.pref.vol = +vol.value; this.applyVol(); this.save(); };
     const on = $('#mu-on', el); on.checked = this.pref.on; on.onchange = () => this.setOn(on.checked);
-    $('.mu-tracks', el).onclick = e => { const li = e.target.closest('[data-i]'); if (!li) return; if (!this.pref.on) this.setOn(true); this.idx = this.order.indexOf(+li.dataset.i); this.load(true); };
+    $('.mu-tracks', el).onclick = e => { const li = e.target.closest('[data-i]'); if (!li) return; if (!this.pref.on) this.setOn(true); this.held = false; this.stopShot(false); this.idx = this.order.indexOf(+li.dataset.i); this.load(true); };
     document.addEventListener('pointerdown', e => { if (!el.contains(e.target)) $('.mu-pop', el).hidden = true; });
     this.layout(); this.paint();
   },
@@ -166,13 +166,14 @@ const Music = {
   },
   paint() {
     if (!this.el) return;
-    const t = this.track(), L = this.LISTS[this.list || this.want()], el = this.el;
+    const t = this.track(), L = this.LISTS[this.list || this.want()], el = this.el, sh = this.vAudio && this.shotT, on = this.playing || !!sh;
     el.classList.toggle('off', !this.pref.on);
-    el.classList.toggle('on', this.playing);
-    $('.mu-t', el).textContent = !this.pref.on ? '음악 꺼짐' : t ? t.title : '월즈 플레이리스트';
-    $('.mu-a', el).textContent = !this.pref.on ? '재생 버튼을 누르면 켜집니다' : t ? `${t.artist}${t.year ? ' · ' + t.year : ''}` : (this.unlocked ? '불러오는 중…' : '화면을 누르면 시작합니다');
-    const pb = $('.mu-play', el); pb.innerHTML = this.ic(this.playing ? 'pause' : 'play'); pb.setAttribute('aria-label', this.playing ? '일시정지' : '재생');
-    const img = $('.mu-art img', el), a = t && this.art[this.url(t)];
+    el.classList.toggle('on', on);
+    // 승리 · 입장 음악이 나오는 동안에는 재생기도 그 곡을 보여 준다 (예전에는 멈춘 원래 곡이 '재생' 상태로 보였다)
+    $('.mu-t', el).textContent = !this.pref.on ? '음악 꺼짐' : sh ? sh.title : t ? t.title : '월즈 플레이리스트';
+    $('.mu-a', el).textContent = !this.pref.on ? '재생 버튼을 누르면 켜집니다' : sh ? (this.shotKind === 'victory' ? '승리 음악' : '마지막 세트 입장') : t ? `${t.artist}${t.year ? ' · ' + t.year : ''}` : (this.unlocked ? '불러오는 중…' : '화면을 누르면 시작합니다');
+    const pb = $('.mu-play', el); pb.innerHTML = this.ic(on ? 'pause' : 'play'); pb.setAttribute('aria-label', on ? '일시정지' : '재생');
+    const img = $('.mu-art img', el), a = sh ? this.art[sh.src] : t && this.art[this.url(t)];
     img.style.visibility = a ? '' : 'hidden'; if (a && img.src !== a) img.src = a;
     $('.mu-list', el).textContent = L ? L.name : '';
     $('.mu-src', el).hidden = !!(t && t.src);
@@ -199,24 +200,39 @@ const Music = {
   },
   shot(list, lim) {
     const L = this.LISTS[list].tracks; if (!L.length || !this.pref.on || this.pref.hide || this.held || !this.unlocked) return;
-    const t = L[Math.floor(Math.random() * L.length)], was = this.playing;
-    if (this.vAudio) { this.vAudio.pause(); clearInterval(this._vf); }
-    if (was) this.pause();
-    this._resume = false; this.shotKind = list;
-    const a = this.vAudio = new Audio(t.src), vol = (this.pref.vol / 100) * .9;
-    const t0 = t.start || 0;
-    a.volume = vol; if (t0) { a.currentTime = t0; a.addEventListener('loadedmetadata', () => { if (a.currentTime < t0) a.currentTime = t0; }, { once: true }); } a.play().catch(() => {});
-    const done = () => { clearInterval(this._vf); a.pause(); if (this.vAudio !== a) return; this.vAudio = null; this.endShot = null; if ((was || this._resume) && !this.held) this.play(); };
+    const t = L[Math.floor(Math.random() * L.length)];
+    // 승리 음악 바로 뒤에 입장 음악이 오는 식으로 겹치면: 처음 멈춘 원래 음악을 마지막에 이어서 튼다 (예전에는 두 번째 음악이 끝나면 조용해졌다)
+    const was = this.playing || (this.vAudio ? this._shotWas : false) || this._resume;
+    this.stopShot(false);
+    if (this.playing) this.pause();
+    this._shotWas = was; this._resume = false; this.shotKind = list; this.shotT = t;
+    const a = this.vAudio = this.mkShot(), tok = this._shotTok = (this._shotTok || 0) + 1, t0 = t.start || 0, base = () => (this.pref.vol / 100) * .9;
+    a.onended = () => { if (this._shotTok === tok) this.stopShot(true); };
+    a.src = t.src; a.volume = base();
+    if (t0) { a.currentTime = t0; a.addEventListener('loadedmetadata', () => { if (this._shotTok === tok && a.currentTime < t0) a.currentTime = t0; }, { once: true }); }
+    a.play().catch(() => {});
     this.endShot = () => { lim = Math.min(lim, a.currentTime - t0 + 3); };   // 3초에 걸쳐 줄이고 끝
-    a.onended = done;
-    this._vf = setInterval(() => { const left = lim - (a.currentTime - t0); if (left <= 3) a.volume = Math.max(0, vol * left / 3); if (left <= 0) done(); }, 200);
+    clearInterval(this._vf);
+    this._vf = setInterval(() => { const left = lim - (a.currentTime - t0); a.volume = Math.max(0, base() * Math.min(1, left / 3)); if (left <= 0) this.stopShot(true); }, 200);   // 음량 막대를 바꾸면 바로 따라간다
+    this.paint();
   },
+  // 승리 · 입장 음악 끝내기. resume: 원래 음악을 이어서 (사용자가 직접 멈추거나 끄면 이어 틀지 않는다)
+  stopShot(resume) {
+    const a = this.vAudio; if (!a) return;
+    clearInterval(this._vf); this._shotTok = (this._shotTok || 0) + 1; a.onended = null; a.pause();
+    const r = this._shotWas || this._resume;
+    this.vAudio = null; this.endShot = null; this.shotKind = null; this.shotT = null; this._shotWas = false; this._resume = false;
+    this.paint();
+    if (resume && r && !this.held && this.pref.on) this.play();
+  },
+  // 승리 · 입장 음악용 오디오 하나를 계속 쓴다 (아이폰은 첫 터치 때 한 번 열어 둔 오디오만 나중에 소리를 낸다)
+  mkShot() { return this.sAudio ||= Object.assign(new Audio(), { preload: 'auto' }); },
   setHidden(h) {
     this.pref.hide = h; this.save(); if (this.el) this.el.style.display = h ? 'none' : '';
     if (h) this.setOn(false); else if (!this.pref.on) this.setOn(true);
   },
   setOn(on) {
-    this.pref.on = on; this.save(); $('#mu-on', this.el).checked = on;
+    this.pref.on = on; this.save(); $('#mu-on', this.el).checked = on; if (on) this.held = false;   // 다시 켜면 '직접 멈춤'도 풀린다
     if (on) { this.unlocked = true; this.start(); } else this.pause();
     this.paint();
   },
@@ -233,17 +249,19 @@ const Music = {
     if (!this.pref.on || !this.unlocked) return;
     if (this.endShot && this.shotKind === 'decider' && r !== 'match-draft') this.endShot();
     if (this.endShot && this.shotKind === 'victory' && !/^match-(live|locker|draft)$/.test(r)) this.endShot();   // 승리 음악이 메인 화면까지 따라오지 않게
-    const w = this.want(r); if (w !== this.list) this.fade(() => this.use(w));
+    const w = this.want(r); if (w !== this.list) this.fade(() => { if (this.want() === w) this.use(w); else this.applyVol(); });   // 줄이는 사이 다른 화면으로 돌려보내졌으면 바꾸지 않는다
   },
   async use(name) {
+    this.list = name;   // 먼저 정해 둔다: 곡 목록을 읽는 사이 화면이 또 바뀌면(돌려보내기 등) 나중 것이 이긴다
     await this.files;
-    const L = this.LISTS[name]; this.list = name;
+    if (this.list !== name) return;
+    const L = this.LISTS[name];
     this.order = L.tracks.map((_, i) => i);
     for (let i = this.order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.order[i], this.order[j]] = [this.order[j], this.order[i]]; }   // 매번 다른 순서
     this.idx = 0; this.load(!this.held);   // 일시정지해 둔 상태면 목록만 바꾸고 멈춘 채로
   },
   step(d) {
-    this.held = false;
+    this.held = false; this.stopShot(false);   // 승리 음악 중에 다음 곡을 누르면 승리 음악을 끝내고 그 곡으로
     if (!this.pref.on) return this.setOn(true);
     if (!this.list) return this.start();
     const n = this.order.length; this.idx = (this.idx + d + n) % n; this.load(true);
@@ -271,6 +289,7 @@ const Music = {
   mkAudio() { return this.audio ||= Object.assign(new Audio(), { preload: 'auto', onended: () => { if (!this.audio.src.startsWith('data:')) this.step(1); }, onerror: () => { if (this.audio.src.startsWith('data:')) return; this.skip(this.track()); }, onplay: () => { if (!this.audio.src.startsWith('data:')) this.set(true); }, onpause: () => { if (!this.audio.src.startsWith('data:')) this.set(false); } }); },   // 무음(잠금 풀기)은 재생으로 치지 않는다
   // 아이폰 사파리는 사용자가 누른 그 순간에 한 번 재생해 둔 오디오만 나중에 틀 수 있다: 첫 터치에서 무음으로 한 번 열어 둔다
   unlockAudio() {
+    const s = this.mkShot(); if (!s.src) { s.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; const q = s.play(); if (q) q.then(() => s.pause()).catch(() => {}); }
     const a = this.mkAudio(); if (a.src) return;
     a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
     const p = a.play(); if (p) p.then(() => { a.pause(); }).catch(() => {});
@@ -281,9 +300,9 @@ const Music = {
     this.step(1);
   },
   play() { const t = this.track(); if (!t) return; if (t.src && this.audio) this.audio.play().catch(() => {}); else this.withSC(() => this.w.play()); },
-  pause() { if (this.audio) this.audio.pause(); if (this.w && this.ready) this.w.pause(); this.set(false); },
+  pause() { this.stopShot(false); if (this.audio) this.audio.pause(); if (this.w && this.ready) this.w.pause(); this.set(false); },
   // 사용자가 직접 일시정지하면 화면을 옮겨도 다시 켜지 않는다 (베타 건의). 다시 재생 · 다음 곡을 누르면 풀린다
-  toggle() { if (!this.pref.on) return this.setOn(true); this.unlocked = true; if (this.playing) { this.held = true; this.pause(); } else { this.held = false; if (!this.list) this.start(); else this.play(); } },
+  toggle() { if (!this.pref.on) return this.setOn(true); this.unlocked = true; if (this.vAudio) { this.held = true; this.stopShot(false); return; } if (this.playing) { this.held = true; this.pause(); } else { this.held = false; if (!this.list) this.start(); else this.play(); } },
   set(p) { this.playing = p; if (p) { clearTimeout(this._to); if (this._unkick) { this._unkick(); this._unkick = null; } } this.paint(); },
   vol() { return Math.round(this.pref.vol * this.duck * (this.fadeK ?? 1)); },
   applyVol() { const v = this.vol(); if (this.audio) this.audio.volume = v / 100; if (this.w && this.ready) this.w.setVolume(v); },
