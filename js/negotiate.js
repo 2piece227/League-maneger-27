@@ -71,7 +71,8 @@ const Neg = {
       return S;
     }
     const hon = typeof Awards !== 'undefined' ? Awards.best(p) : null; if (hon) ask *= 1 + Awards.bump(p);   // 최근 2년 수상 경력 (파이널 MVP · 올프로 · 우승)
-    ask = Contract.r1(Math.min(Fame.cap(my.league), Math.max(Contract.MIN.first, ask)));   // LPL 개인 연봉 상한
+    { const tr = Contract.tier(p), fl = tr === 'first' ? Contract.MIN.first : Contract.MIN[tr] * (Contract.LG[my.league] || .8);   // 최저 연봉은 1군 · 2군 · 아카데미별 (2군 · 아카데미도 같은 협상 화면을 쓴다)
+      ask = Contract.r1(Math.min(Fame.cap(my.league), Math.max(fl, ask))); }   // LPL 개인 연봉 상한
     const S = M.neg[p.id] = { pid: p.id, mode, date: Clock.today(), patience: K[1], max: K[1], ask, ask0: ask, rivals, asked: {}, log: [], rounds: 0 };
     const opening = `${my.name} 측 연락 감사합니다. ${p.name} 선수 에이전트 ${A.name}(${A.agency})입니다.\n\n`
       + (mode === 'renew' ? ({

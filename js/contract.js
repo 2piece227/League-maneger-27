@@ -55,7 +55,11 @@ const Contract = {
     if (p.role === 'COACH') v *= .5;
     if (tier !== 'first') v *= this.LG[league] || .8;
     v *= .88 + G.rand(p.id, 'pay') * .24;
-    return this.r1(Math.max(this.MIN[tier] * (this.LG[league] || .8), v));
+    v = Math.max(this.MIN[tier] * (this.LG[league] || .8), v);
+    // 실력이 1군급인 2군 · 아카데미 선수는 1군 시세를 요구한다 (OVR 70부터 섞여 80 이상이면 1군과 같다).
+    //   예전에는 2군으로 내린 뒤 재계약하면 OVR 88 선수가 22.8억 대신 2.4억을 요구했다 (베타 제보)
+    if (tier !== 'first' && p.role !== 'COACH' && p.ovr != null && p.ovr > 70) { const w = Math.min(1, (p.ovr - 70) / 10); v = Math.max(v, v * (1 - w) + Math.max(this.MIN.first, Fame.pay(p, league)) * w); }
+    return this.r1(v);
   },
   // 계약서: 저장된 새 계약 > 데이터 원본(+선수별 고정 옵션)
   base(p, t) {
