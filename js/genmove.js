@@ -41,14 +41,39 @@
     Transfer.bids().filter(b => b.dir === 'out' && b.status === 'done' && gen()[b.pid] && gen()[b.pid].org === my()).forEach(b => { const g = gen()[b.pid]; g.org = b.to; g.pro = 'first'; delete Squad.moves()[b.pid]; });
   };
 
-  // 명단 다시 짤 때: 다른 팀 소속 생성 선수를 그 팀 1군 · 2군에 넣는다
+  // 생성 선수 FA (0.3.12): 1군 · 2군 생성 선수의 계약이 끝나거나(만료 · 해지 · 상호 해지 · 방출) 풀리면 선수 기록을 지우지 않고 FA 시장으로 보낸다.
+  //   예전에는 아카데미(3군) 방출 규칙(방출하면 사라짐)이 모든 생성 선수에게 적용돼, 키운 유망주를 내보내면 데이터가 통째로 지워졌다 (베타 제보)
+  //   소속(org)을 'free'로 두고 명단 다시 짤 때 FA 명단에 넣는다. 다른 팀이 FA로 데려가면(Market.write → 이동 기록) 그 팀 1군으로 옮긴다
+  const rel0 = Contract.release;
+  Contract.release = function (pid) {
+    const g = gen()[pid];
+    if (g && g.org === my()) { g.org = 'free'; delete g.pro; g.contractEnd = null; }
+    return rel0.call(this, pid);
+  };
+  const signedFa = () => {
+    const M = Contract.st().moves || {};
+    Object.values(gen()).forEach(g => {
+      if (g.org !== 'free') return;
+      const to = M[g.id]; if (!to || to === 'free') return;
+      if (to === my()) { g.org = my(); delete g.pro; Squad.moves()[g.id] = 'first'; }
+      else if (App.db.teams.some(x => x.id === to)) { g.org = to; g.pro = 'first'; }
+    });
+  };
+
+  // 명단 다시 짤 때: 다른 팀 소속 생성 선수를 그 팀 1군 · 2군에 넣는다 · FA 생성 선수는 FA 명단에
   const apply0 = Squad.apply.bind(Squad);
   Squad.apply = function () {
-    if (App.db && App.state && App.state.teamId) { fixOld(); try { fixIn(); fixLong(); } catch (e) { console.warn('[ctFix]', e); } }
+    if (App.db && App.state && App.state.teamId) { fixOld(); try { fixIn(); fixLong(); signedFa(); } catch (e) { console.warn('[ctFix]', e); } }
     apply0();
     if (!App.db) return;
-    const touched = new Set();
+    const touched = new Set(), F = App.db.free;
     Object.values(gen()).forEach(g => {
+      if (g.org === 'free') {
+        if (!F || (typeof Life !== 'undefined' && Life.gone(g.id))) return;
+        g.team = 'free'; g.free = true; g.level = 'first'; g.sub = false; g.contractEnd = null;
+        if (!F.players.includes(g)) F.players.push(g);
+        return;
+      }
       if (!g.pro || g.org === my()) return;
       const t = App.db.teams.find(x => x.id === g.org); if (!t) return;
       t.academy = (t.academy || []).filter(x => x.id !== g.id);
