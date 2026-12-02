@@ -150,7 +150,7 @@
     if (S === before || S.v2) return S;
     S.v2 = true; S.pitches = { ...((Pitch.open(p) || {}).pitches || {}) }; S.pitchU = (Pitch.open(p) || {}).u || 0;
     const A = this.agent(p), W = this.wants(p), my = Roster.team(), t = (Player.find(p.id) || {}).t;
-    if (S.refused) { if (S.refused === 'win') S.log[0].text += '\n\n(우승 가능성을 걱정하는 선수입니다. 오른쪽 아래 비전 제시로 프로젝트를 설득해 볼 수 있습니다)'; return S; }
+    if (S.refused) { if (S.refused === 'win') S.log[0].text += '\n\n(우승 가능성을 걱정하는 선수입니다. 아래 「비전 제시」로 프로젝트를 설득해 볼 수 있습니다)'; return S; }
     const head = say(p, S, 'hi', { p: p.name, a: A.name, ag: A.agency, my: my.short });
     // 예전 첫인사에서 상황 설명(남은 기간 · 입장 · 명문 할인 · 수상 경력)만 살리고, 요구 조건 문장은 새로 쓴다
     const body = (S.log[0].text.split('\n\n')[1] || '').replace(/연봉은 최소 .*?생각하고 있습니다\.( 주전으로 뛰는 것도 중요합니다\.)?/, '').replace(/바이아웃 조항 이야기는 들었습니다\. 선수도 [^.]*\. /, mode === 'transfer' ? '바이아웃 조항 이야기는 들었습니다. ' : '').trim();
@@ -179,32 +179,52 @@
   const Pitch = {
     st() { return (App.state.pitch ||= {}); },
     open(p) { const x = this.st()[p.id]; return x && x.team === App.state.teamId && x.until >= today() ? x : null; },
-    cards(p) {
+    // 카드별 감독 대사 · 에이전트 반응 (통함 / 선수가 신경 쓰는 부분이 아님 / 믿기 어려움)
+    TALK: {
+      core: { me: '{p} 선수를 우리 팀의 중심으로 만들겠습니다. 경기 운영도, 밴픽도 선수를 기준으로 짭니다.',
+        ok: ['에이스 대우라는 말에 선수 눈빛이 달라졌습니다. 진지하게 생각해 보겠답니다.', '선수는 팀의 중심이 되는 걸 원해 왔습니다. 그 약속이라면 이야기가 달라집니다.'],
+        fit: ['선수가 바라는 건 그쪽이 아닌 것 같습니다. 중심이 되는 것보다 다른 걸 더 봅니다.'], cred: ['같은 포지션에 더 좋은 선수가 있는데 팀의 중심이라는 말을 믿기는 어렵다고 합니다.', '말씀은 좋지만, 지금 팀 사정으로는 그 약속이 와닿지 않는다고 합니다.'] },
+      partners: { me: '{mates} 함께 뜁니다. 이 선수들과 같은 팀이면 어떤 그림이 나올지 생각해 보십시오.',
+        ok: ['그 이름들은 선수에게도 크게 와닿았습니다. 함께 뛰는 그림을 그려 보는 것 같습니다.', '선수가 그 동료들을 높게 평가합니다. 이야기가 달라질 수 있겠네요.'],
+        fit: ['동료가 누군지는 선수에게 큰 기준이 아닌 것 같습니다.'], cred: ['솔직히 그 라인업으로 우승을 다투기는 어렵다고 봅니다.', '좋은 선수들이지만 선수가 기대하는 수준과는 거리가 있다고 합니다.'] },
+      title: { me: '2년 안에 우승에 도전하는 팀을 만들겠습니다. 그 중심에 {p} 선수가 있어야 합니다.',
+        ok: ['우승이라는 말에 선수가 크게 반응했습니다. 감독님 계획을 믿어 보겠답니다.', '선수가 가장 원하는 게 우승입니다. 그 약속이라면 진지하게 듣겠습니다.'],
+        fit: ['선수는 당장의 우승보다 다른 걸 더 중요하게 봅니다.'], cred: ['지금 전력과 구단 사정을 보면 2년 안에 우승은 어렵다고 봅니다. 약속만으로는 부족합니다.', '감독님 말씀을 믿고 싶지만, 아직은 근거가 부족하다고 합니다.'] },
+      growth: { me: '{p} 선수에게 충분한 출전 기회를 주겠습니다. 여기서 한 단계 더 성장할 수 있습니다.',
+        ok: ['출전 기회가 선수에게는 제일 중요합니다. 그 약속이면 마음이 움직일 겁니다.', '선수가 더 성장하고 싶어 합니다. 좋은 제안이네요.'],
+        fit: ['선수는 이미 경험이 많아서 성장 이야기보다는 다른 조건을 봅니다.'], cred: ['같은 포지션 경쟁이 치열한데 출전을 보장한다는 말은 믿기 어렵다고 합니다.'] },
+      project: { me: '우리는 새 팀을 만드는 중입니다. {p} 선수가 그 첫 번째 퍼즐이 되어 주십시오.',
+        ok: ['새 팀을 처음부터 함께 만든다는 이야기에 선수가 관심을 보였습니다.', '선수가 감독님 계획에 흥미를 느낍니다. 이야기를 더 들어 보겠답니다.'],
+        fit: ['선수는 리빌딩 팀보다는 당장 결과를 낼 수 있는 팀을 원합니다.'], cred: ['감독님 이름만으로는 그 계획을 믿기 어렵다고 합니다.'] },
+    },
+    cards(p, mode) {
       const my = Roster.team(), P = Persona.of(p), w = P.w, amb = (((p.attributes || {}).hidden || {}).ambition || 11) / 20, rep = ((App.state.manager || {}).reputation || 40) / 100;
       const mates = [...my.players].filter(x => x.id !== p.id && x.role !== p.role && x.role !== 'COACH').sort((a, b) => (b.ovr || 0) - (a.ovr || 0)).slice(0, 2);
       const bestHere = !my.players.some(x => x.id !== p.id && x.role === p.role && (x.ovr || 0) > (p.ovr || 0) + 1);
       const avgMate = mates.length ? mates.reduce((s, x) => s + (x.ovr || 70), 0) / mates.length : 70, rk = Persona.rank(my), young = (p.age || 22) <= 22;
       return [
         { k: 'core', label: '팀의 중심으로 만들겠다', sub: bestHere ? '에이스 대우 · 주전 보장 약속' : '이 포지션에 더 좋은 선수가 있어 설득력이 떨어집니다', fit: w.win * .3 + w.play * .5 + amb * .4, cred: bestHere ? .95 : .35 },
-        { k: 'partners', label: `${mates.map(x => x.name).join(' · ') || '동료들'}과 함께 뛴다`, sub: '이미 함께하는 핵심 선수 (떠나보내면 약속 위반)', fit: w.win * .9 + .1, cred: Math.max(.1, Math.min(1, (avgMate - 70) / 22)), mates: mates.map(x => x.id) },
+        { k: 'partners', label: mates.length ? `${Sim.josa(mates.map(x => x.name).join(' · '), '과', '와')} 함께 뛴다` : '좋은 동료들과 함께 뛴다', sub: '이미 함께하는 핵심 선수 (떠나보내면 약속 위반)', fit: w.win * .9 + .1, cred: Math.max(.1, Math.min(1, (avgMate - 70) / 22)), mates: mates.map(x => x.id) },
         { k: 'title', label: '2년 안에 우승에 도전하겠다', sub: '두 시즌 안에 리그 3위 안 (못 지키면 선수 신뢰 ↓)', fit: w.win * 1.1, cred: Math.max(.15, Math.min(1, rep * .6 + (1 - rk) * .5)) },
         { k: 'growth', label: '출전 기회와 성장을 보장한다', sub: young ? '젊은 선수에게 잘 통합니다 · 로테이션 이상 약속' : '경력 선수에게는 덜 와닿습니다', fit: w.play * .9 + (young ? .35 : 0), cred: bestHere ? 1 : .7 },
-        { k: 'project', label: '리빌딩의 첫 번째 퍼즐이 되어 달라', sub: '감독 평판이 높을수록 설득력이 있습니다', fit: amb * .5 + w.loyal * .4 + (rk >= .5 ? .25 : 0), cred: Math.max(.15, rep) },
+        ...(mode === 'renew' ? [] : [{ k: 'project', label: '리빌딩의 첫 번째 퍼즐이 되어 달라', sub: '감독 평판이 높을수록 설득력이 있습니다', fit: amb * .5 + w.loyal * .4 + (rk >= .5 ? .25 : 0), cred: Math.max(.15, rep) }]),
       ];
     },
     // 하나 제시: 성공하면 협상 만족도 ↑ (거절 상태였으면 대화가 열린다), 실패하면 인내심 −1. 협상마다 두 번까지
     pitch(p, S, k) {
-      const c = this.cards(p).find(x => x.k === k); if (!c || S.pitches[k] || Object.keys(S.pitches).length >= 2) return null;
+      const c = this.cards(p, S.mode).find(x => x.k === k); if (!c || S.pitches[k] || Object.keys(S.pitches).length >= 2) return null;
+      const T = this.TALK[k], my = Roster.team(), mates = (c.mates || []).map(id => (Player.find(id) || { p: { name: id } }).p.name);
       const sc = c.fit * c.cred, r = G.rand(p.id + S.date + k, 'pch'), ok = sc + r * .22 > .3;
       S.pitches[k] = ok ? { ok: true, mates: c.mates } : { ok: false };
-      S.log.push({ who: 'me', text: `[비전 제시] ${c.label}` });
+      S.log.push({ who: 'me', text: `✦ ${fill(T.me, { p: p.name, mates: mates.length ? Sim.josa(mates.join(' · '), '과', '와') : '좋은 동료들과' })}`, pitch: k });   // 감독의 말
+      void my;
       if (ok) {
         const u = Math.min(.12, .03 + sc * .14); S.pitchU = Math.min(.18, (S.pitchU || 0) + u);
         this.st()[p.id] = { team: App.state.teamId, until: Store.addDays(today(), 30), u: S.pitchU, pitches: S.pitches };
-        S.log.push({ who: 'agent', text: pick(['선수에게 그대로 전했더니 꽤 흔들리더군요. 진지하게 생각해 보겠답니다.', '그 말은 선수에게 크게 와닿았습니다. 이야기가 달라질 수 있겠네요.', '좋습니다. 그 계획이라면 선수도 관심을 보일 겁니다.'], p.id + k + 'ok') });
+        S.log.push({ who: 'agent', text: pick(T.ok, p.id + k + 'ok') });
       } else {
         S.patience = Math.max(S.refused ? 0 : 1, S.patience - 1);
-        S.log.push({ who: 'agent', text: pick(['말씀은 감사하지만 선수에게 크게 와닿지는 않는 것 같습니다.', '솔직히 그 약속을 믿기는 어렵다고 합니다.', '선수가 원하는 그림과는 조금 다르네요.'], p.id + k + 'no') });
+        S.log.push({ who: 'agent', text: pick(c.fit < c.cred * .6 || c.fit < .3 ? T.fit : T.cred, p.id + k + 'no') });   // 선수가 원하는 게 아니었나, 믿기 어려웠나
       }
       return ok;
     },

@@ -132,7 +132,7 @@
       // 비전 제시: 협상마다 두 번까지 (대화를 거절한 우승 지향 선수에게도)
       const PT = this.Pitch, used = S.pitches || {}, nUsed = Object.keys(used).length, canPitch = PT && !S.cool && !(S.done && !S.refused) && !S.pending && (!S.refused || S.refused === 'win');
       $b('.nx-pitch').innerHTML = canPitch ? `<details class="nx-pt" ${this._ptOpen || S.refused ? 'open' : ''}><summary>비전 제시 <small>${2 - nUsed}번 남음 · 선수 성향에 맞는 약속일수록 효과가 큽니다</small></summary>
-        <div class="nx-pt-list">${PT.cards(p).map(c => { const u = used[c.k]; return `<button type="button" data-pitch="${c.k}" ${u || nUsed >= 2 ? 'disabled' : ''} class="${u ? (u.ok ? 'ok' : 'no') : ''}"><b>${esc(c.label)}</b><small>${esc(c.sub)}</small><i>설득력 ${'●'.repeat(Math.max(1, Math.round(c.cred * 3)))}${'○'.repeat(3 - Math.max(1, Math.round(c.cred * 3)))}${u ? (u.ok ? ' · 통했다' : ' · 안 통했다') : ''}</i></button>`; }).join('')}</div></details>` : '';
+        <div class="nx-pt-list">${PT.cards(p, S.mode).map(c => { const u = used[c.k]; return `<button type="button" data-pitch="${c.k}" ${u || nUsed >= 2 ? 'disabled' : ''} class="${u ? (u.ok ? 'ok' : 'no') : ''}"><b>${esc(c.label)}</b><small>${esc(c.sub)}</small><i>설득력 ${'●'.repeat(Math.max(1, Math.round(c.cred * 3)))}${'○'.repeat(3 - Math.max(1, Math.round(c.cred * 3)))}${u ? (u.ok ? ' · 통했다' : ' · 안 통했다') : ''}</i></button>`; }).join('')}</div></details>` : '';
       { const dt = $b('.nx-pt'); if (dt) dt.ontoggle = () => { this._ptOpen = dt.open; }; }
       $b('.nx-qs').innerHTML = over || S.pending ? '' : this.QUESTIONS.filter(([k]) => !S.asked[k]).map(([k, l]) => `<button type="button" data-ask="${k}">${l}</button>`).join('');
       $b('.nx-pips').innerHTML = Array.from({ length: S.max }, (_, i) => `<i class="${i < S.patience ? 'on' : ''}"></i>`).join('');
