@@ -412,7 +412,10 @@ const Career = {
       $('#st-skip', el).onchange = e => { s.skipIntro = e.target.checked; persist(); };
       $('#st-speed', el).onchange = e => { s.simSpeed = e.target.value; persist(); };
       $('#st-vol', el).onchange = e => { s.volume = +e.target.value; persist(); };
-      $('#st-title', el).onclick = () => App.show('title');
+      // 메인 화면으로: 페이지를 새로 읽어 원본 데이터로 돌아간다 (예전에는 화면만 바꿔, 새 게임 팀 선택에 불러온 세이브의 로스터가 그대로 보였다 — 베타 제보)
+      $('#st-title', el).onclick = () => UI.modal({ title: '메인 화면으로', body: '저장하지 않은 진행은 사라집니다. 메인 화면으로 갈까요?', actions: [{ label: '취소' }, { label: '메인 화면으로', primary: true, onClick: () => {
+        try { sessionStorage.removeItem(SaveSystem.TAB); sessionStorage.removeItem(SaveSystem.PENDING); sessionStorage.setItem('lm27.toTitle', '1'); } catch (e) {}
+        App.careerActive = false; location.reload(); } }] });
       $('#st-tut', el).onclick = () => Tutorial.reset();
       $('#st-muhide', el).onchange = e => { if (typeof Music !== 'undefined') Music.setHidden(e.target.checked); const m = $('#st-music', el); if (m) m.checked = !e.target.checked; UI.toast(e.target.checked ? '음악 재생기를 숨겼습니다' : '음악 재생기를 다시 보여 줍니다'); };
       $('#st-music', el).onchange = e => { if (typeof Music !== 'undefined') Music.setOn(e.target.checked); UI.toast(e.target.checked ? '배경 음악 켜짐' : '배경 음악 꺼짐'); };

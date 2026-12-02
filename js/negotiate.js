@@ -44,18 +44,13 @@ const Neg = {
     const left = mode === 'renew' && cur && cur.end ? Fmt.daysBetween(Clock.today(), cur.end) : null, stove = Market.stove(Clock.today());
     const phase = mode === 'renew' ? (left == null || left <= 90 ? 'late' : left > 400 ? 'early' : 'mid') : mode === 'fa' ? (stove ? 'stove' : 'season') : 'transfer';   // 만료 임박은 남은 기간으로만 (예전에는 스토브리그면 2년 남은 계약도 '만료가 얼마 안 남았다'고 했다)
     const rivals = mode === 'transfer' ? 0 : mode === 'fa' && Market.rivals(p.id) ? Market.rivals(p.id) : mode === 'renew' ? (phase === 'late' ? Math.floor(G.rand(p.id + Clock.year(), 'riv') * (W.s >= 75 ? 4 : 2)) : 0) : 1 + Math.floor(G.rand(p.id + Clock.year(), 'riv') * (W.s >= 75 ? 4 : 2));
-    let ask = Contract.pay(p, W.s, my.league) * (1 + K[2] * 3 + .12 + rivals * .04) * (phase === 'early' ? 1.06 : phase === 'season' ? .94 : 1);   // 한참 남은 연장은 웃돈, 시즌 중 FA는 협상력이 약하다
-    const disc = mode === 'renew' ? 0 : Fame.discount(my, p);                                   // 명문 할인: 팀 평판이 선수보다 높으면
-    ask *= 1 - disc;
-    if (p.nation === 'South Korea' && my.league !== 'LCK') ask *= 1 + W.w.home * .8;           // 한국 선수가 해외로 가려면 더 받아야
-    if (mode === 'renew') ask *= 1 - W.w.loyal * .15 - Fame.franchise(p) * .01;                  // 재계약 의리 할인 + 프랜차이즈 점수 1당 1%
+    // 요구 연봉: 계약 엔진(js/deal.js Deal.ask) — AI 구단과 같은 계산 (명성 · 리그 · 전력 · 선호 구단 · 의리 · 수상 경력)
+    let ask = Deal.ask(p, my, mode === 'renew' ? 'renew' : 'fa', { phase, cur });
+    // 실제 경쟁 제안이 있으면(FA · 사전 계약) 최고 제안 × (1.04 + 강경 웃돈 + 경쟁 수 최대 +6%)보다는 낮추지 않는다
+    { const R0 = (mode === 'fa' || mode === 'pre') && typeof Market !== 'undefined' ? (Market.fa()[p.id] || []).map(o => Market.pay(p, o)).filter(v => v > 0) : [];
+      if (R0.length) ask = Math.max(ask, Math.max(...R0) * (1.04 + Math.max(0, K[2]) * 2 + .02 * Math.min(3, R0.length))); }
+    const disc = mode === 'renew' ? 0 : Fame.discount(my, p);                                   // (첫인사 문구용) 명문 할인
     const P = typeof Persona !== 'undefined' ? Persona.of(p) : null, likes = P && Persona.likes(p, my);
-    if (likes) ask *= .85;                                                                      // 선호 구단 · 선호 코치가 있는 팀: 연봉 양보
-    if (mode === 'renew' && P && P.tag === 'oneclub' && P.club === my.id) ask *= P.cut;          // 원클럽맨 재계약: 연봉을 깎아서라도 남는다
-    else if (mode === 'renew' && cur && (p.age || 22) < 28) ask = Math.max(ask, cur.salary * 1.05);    // 젊은 선수는 연봉 삭감을 받지 않는다
-    if (mode !== 'renew' && P && P.tag === 'career' && my.rep < 4) ask *= 1.15;                 // 커리어 우선: 약팀이면 더 달라고 한다
-    const rank = Persona.rank(my);
-    if (mode !== 'renew' && !likes && W.w.win >= .4 && rank >= .5) ask *= 1 + (W.w.win - .3) * .6 * rank;   // 우승을 원하는 선수가 하위권 팀으로 가려면 웃돈
     // 아예 이야기하지 않는 경우 (AI 구단도 같은 기준: js/persona.js refuses)
     const no = mode !== 'renew' ? Persona.refuses(p, my) : null;
     if (no) {
@@ -70,8 +65,9 @@ const Neg = {
       S.log.push({ who: 'agent', text: `${my.name} 측 연락 감사합니다. ${p.name} 선수 에이전트 ${A.name}(${A.agency})입니다.\n\n${txt}` });
       return S;
     }
-    const hon = typeof Awards !== 'undefined' ? Awards.best(p) : null; if (hon) ask *= 1 + Awards.bump(p);   // 최근 2년 수상 경력 (파이널 MVP · 올프로 · 우승)
-    ask = Contract.r1(Math.min(Fame.cap(my.league), Math.max(Contract.MIN.first, ask)));   // LPL 개인 연봉 상한
+    const hon = typeof Awards !== 'undefined' ? Awards.best(p) : null;   // (첫인사 문구용) 수상 경력 — 연봉 보정은 Deal.ask
+    { const tr = Contract.tier(p), fl = tr === 'first' ? Contract.MIN.first : Contract.MIN[tr] * (Contract.LG[my.league] || .8);   // 최저 연봉은 1군 · 2군 · 아카데미별 (2군 · 아카데미도 같은 협상 화면을 쓴다)
+      ask = Contract.r1(Math.min(Fame.cap(my.league), Math.max(fl, ask))); }   // LPL 개인 연봉 상한
     const S = M.neg[p.id] = { pid: p.id, mode, date: Clock.today(), patience: K[1], max: K[1], ask, ask0: ask, rivals, asked: {}, log: [], rounds: 0 };
     const opening = `${my.name} 측 연락 감사합니다. ${p.name} 선수 에이전트 ${A.name}(${A.agency})입니다.\n\n`
       + (mode === 'renew' ? ({
@@ -184,6 +180,8 @@ const Neg = {
     //   예전에는 깎인 요구액(= 제시액)을 S.ask에 넣은 뒤 다시 +10%를 얹어, 말한 금액을 맞춰도 계속 거절했다 (베타 제보: "2.5억으로 맞춰 주시면" → 2.5억 제시 → 같은 답)
     const eff = o.salary + (o.signing || 0) / o.years, mul = o.prot && typeof Prospect !== 'undefined' ? Prospect.RAISE : 1, A = S.ask * mul;
     let A2 = Contract.r1(Math.max(eff, A - (A - eff) * K[3]));
+    // 조건부 잔류(연봉 조건)를 못 맞췄으면 그 조건 금액을 분명히 말한다 (예전에는 '방금 부른 금액은 돼야 한다'만 되풀이해 협상이 맴돌았다)
+    const cs = R.st && R.st.k === 'cond' && R.st.cond && R.st.cond.salary; if (cs && o.salary < cs) A2 = Contract.r1(Math.max(A2, cs + (o.signing || 0) / o.years));
     const short = Math.max(0, R.need - R.u);   // 연봉 말고 모자란 몫: 연봉을 그만큼 더 올리면 된다
     const bump = !R.why.includes('money') && A2 <= eff + .05;
     if (bump) A2 = Contract.r1(Math.max(eff + .1, eff + A * Math.min(.5, short + .02)));   // 연봉은 맞았는데 다른 조건(재계약 입장 등)이 모자라면: 그만큼 연봉을 더 올리면 된다고 분명히 말한다
@@ -342,8 +340,7 @@ const Neg = {
     const my = Roster.team(), o = S.deal, cur = !p.free ? Contract.of(p, t) : null;
     const fee = mode === 'transfer' ? (Transfer.open$(p.id) || {}).fee : 0;
     // 계약 기간은 이번 시즌부터 센다 (예전에는 재계약 때 남은 계약 끝에 덧붙여, 여러 번 재계약하면 2035년처럼 끝없이 늘었다). 남은 기간보다 짧아지지는 않는다
-    const startEnd = Contract.seasonEnd(my);
-    let end = Contract.addYears(startEnd, o.years); if (mode === 'renew' && cur && cur.end && cur.end > end) end = cur.end;
+    const end = mode === 'renew' ? Contract.renewEnd(my, o.years, cur && cur.end) : Contract.addYears(Contract.seasonEnd(my), o.years);
     if (S._overBudget) { World.apply({ board: -S._overBudget }, {}); Inbox.push({ from: { name: '이사회', role: 'board' }, subject: '예산 초과 계약 승인', body: `${Sim.josa(p.name, '과', '와')}의 계약은 연봉 예산을 넘지만 이번에는 승인했습니다. 앞으로 지출을 줄여 주시기 바랍니다.` }); S._overBudget = 0; }
     if (mode === 'transfer') Transfer.complete(p.id);
     Contract.sign(p.id, my.id, { salary: o.salary, end, option: o.option, core: o.core !== false, buyout: o.core === false ? (o.buyout || (o.prot ? Contract.boSuggest(p, my, { salary: o.salary, end }) : null)) : null, promise: o.promise, bonus: o.bonus, signing: o.signing, years: o.years });
@@ -393,8 +390,8 @@ const Neg = {
           if (prot && sal < ask * Prospect.RAISE * .97) { UI.toast(`${p.name} 측이 유망주 보호 계약이면 ${Player.money(Contract.r1(ask * Prospect.RAISE))} 원은 받아야 한다고 합니다.`, 3400); return false; }
           if (sal < ask * .97 * (bo && bo < sug ? .97 : 1)) { UI.toast(`${p.name} 측이 거절했습니다. ${Player.money(ask)} 원은 받아야 한다고 합니다.`, 3200); return false; }
           if (bid) { const bal = typeof Fin !== 'undefined' ? Fin.bal(my) : 999; if (bid.fee > bal + Club.budget(my) * .1) { UI.toast(`구단 잔고로는 바이아웃 ${Player.money(bid.fee)} 원을 낼 수 없습니다.`, 3500); return false; } if (!confirm(`${t.short}에 바이아웃 ${Player.money(bid.fee)} 원을 지급하고 영입을 확정할까요?`)) return false; Transfer.complete(p.id); }
-          const start = mode === 'renew' && cur && cur.end && cur.end >= Clock.today() ? cur.end : Contract.seasonEnd(my);
-          const end = p.gen ? Store.addDays(Clock.today(), 365 * yrs) : Contract.addYears(start, yrs);
+          // 2군 · 아카데미 · 코치 재계약도 1군과 같은 기준 (예전에는 남은 계약 끝에 덧붙어 계속 길어졌다)
+          const end = p.gen ? Store.addDays(Clock.today(), 365 * yrs) : mode === 'renew' ? Contract.renewEnd(my, yrs, cur && cur.end) : Contract.addYears(Contract.seasonEnd(my), yrs);
           if (p.gen) { Squad.gen()[p.id].contractEnd = end; Squad.apply(); }
           else Contract.sign(p.id, my.id, { salary: sal, end, years: yrs, option: null, bonus: [], core, buyout: bo || (prot ? Contract.boSuggest(p, my, { salary: sal, end }) : null) });
           if (typeof Prospect !== 'undefined' && t.id === my.id) { if (prot) { if (!Prospect.st()[p.id] && typeof Rel !== 'undefined') Rel.add(p.id, 3, '유망주 보호 계약'); Prospect.lock(p); } else delete Prospect.st()[p.id]; }

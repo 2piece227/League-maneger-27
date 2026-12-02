@@ -61,17 +61,19 @@ const Transfer = {
     const my = Roster.team(), stove = Schedule.events.some(e => e.kind === 'stove' && e.start <= today && today <= e.end);
     const listed = Contract.st().listed || {};
     if (Engine.rnd('bid') > (stove ? .06 : .015) + (Object.keys(listed).length ? .1 : 0)) return;
-    const cands = [...my.players, ...(my.cl || [])].filter(p => !p.free && Contract.of(p, my).buyout && Player.days(p) > 30 && !(Contract.st().contracts[p.id]?.signed > Store.addDays(today, -60)) && !this.bids().some(b => b.pid === p.id && b.dir === 'out' && b.date > Store.addDays(today, -30)));
+    const cands = [...my.players, ...(my.cl || [])].filter(p => !p.free && Contract.of(p, my).buyout && Player.days(p) > 30 && !(Contract.st().contracts[p.id]?.signed > Store.addDays(today, -60)) && !this.bids().some(b => b.pid === p.id && b.dir === 'out' && b.date > Store.addDays(today, b.status === 'rejected' ? -90 : -30)));
     if (!cands.length) return;
     const req = cands.filter(p => listed[p.id]);
     const p = (req.length ? req : cands)[Math.floor(Engine.rnd('who') * (req.length || cands.length))], s = Contract.score(p, my), c = Contract.of(p, my);
     const buyers = App.db.teams.filter(t => t.id !== my.id && ((t.rep || 2) >= (my.rep || 2) - 1 || t.players.filter(x => x.role === p.role).every(x => Contract.score(x, t) < s)) && (p.nation !== 'South Korea' || ['LCK', 'LPL'].includes(t.league)) && t.players.filter(x => x.role === p.role).every(x => Contract.score(x, t) < s + 4)
-      && Club.wageRoom(t) > Contract.pay(p, s, t.league) * .5 && (typeof Fin === 'undefined' || Fin.bal(t) >= c.buyout * 1.2));
+      && Market.importOk(t, p, 'bo') && Club.wageRoom(t) > Contract.pay(p, s, t.league) * .5 && (typeof Fin === 'undefined' || c.buyout <= Fin.bal(t) * .6));   // 잔고의 60% 안에서만 (AI끼리 바이아웃과 같은 기준). 예전에는 잔고가 1.2배만 되면 80억 바이아웃도 바로 냈다
     if (!buyers.length) return;
     const t = buyers[Math.floor(Engine.rnd('buyer') * buyers.length)], fee = c.buyout;
     const starterThere = t.players.filter(x => x.role === p.role).every(x => Contract.score(x, t) < s), rel = typeof Rel !== 'undefined' ? Rel.of(p.id) : 50, mor = (World.morale()[p.id] || 0);
-    const P = Persona.of(p), stayW = (Contract.starter(p) ? .25 : 0) + (rel - 50) / 120 + mor * .04 + P.w.loyal * .35 + (listed[p.id] ? -.4 : 0) - (starterThere ? .2 : 0) - ((t.rep || 2) - (my.rep || 2)) * .08;
-    const agree = Engine.rnd('agree') > .35 + stayW;
+    // 선수의 선택 = 계약 엔진: 새 팀 제안의 만족도 vs 지금 계약으로 남는 만족도 (+ 주전 · 관계 · 사기, 이적 요청 선수는 떠나는 쪽)
+    const go = Deal.rate(p, t, Market.deal(p, t, 1.05)), cc = Contract.of(p, my);
+    const stayR = Deal.rate(p, my, { ...cc, promise: cc.promise || 'none' }, 'renew') + (Contract.starter(p) ? .05 : 0) + (rel - 50) / 400 + mor * .01 - (listed[p.id] ? .25 : 0) - (starterThere ? .03 : 0);
+    const agree = go > stayR + (Engine.rnd('agree') - .5) * .1;
     const b = { id: 'b' + Date.now().toString(36) + p.id, dir: 'out', pid: p.id, from: my.id, to: t.id, fee, status: agree ? 'pending' : 'rejected', date: today, buyout: true };
     this.bids().push(b);
     if (agree) {
@@ -90,8 +92,7 @@ const Transfer = {
     const { p } = hit, t = App.db.teams.find(x => x.id === b.to);
     b.fee = Contract.r1(b.fee * mult); b.status = 'done'; b.done = Clock.today();
     World.ledger().push({ date: Clock.today(), label: `${p.name} 이적료 수입`, amount: Math.round(b.fee * 1e8) });
-    const s = Contract.score(p, t), yrs = 1 + Math.floor(G.rand(p.id + b.id, 'y') * 2);
-    Contract.sign(p.id, t.id, { salary: Contract.r1(Contract.pay(p, s, t.league) * 1.1), end: Contract.addYears(Contract.seasonEnd(t), yrs), years: yrs, option: null, bonus: [] });
+    Contract.sign(p.id, t.id, Market.deal(p, t, 1.05));   // 새 팀 계약도 계약 엔진의 표준 제안
     if (typeof Fin !== 'undefined') Fin.add(t, 'transfer', -b.fee);
     if (!b.buyout) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name}, ${Sim.josa(t.short, '으로', '로')} 이적 확정`, body: `${Sim.josa(p.name, '이', '가')} 이적료 ${Player.money(b.fee)} 원에 ${Sim.josa(t.name, '으로', '로')} 떠납니다. 오피셜은 내일 발표됩니다.` });
     const my = Roster.team();

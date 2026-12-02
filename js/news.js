@@ -72,7 +72,7 @@ const News = {
   article(x) {
     const k = Community.kind(x), F = Community.find(x), paras = [x.body || ''], facts = [];
     const p = F.p, t1 = F.teams[0], t2 = F.teams[1];
-    const rank = t => { if (!t) return null; const cur = Results.current(t.league), rows = Results.table(t.league, cur.ids), i = rows.findIndex(r => r.t.id === t.id); return i >= 0 ? { n: i + 1, name: cur.name, r: rows[i] } : null; };
+    const rank = t => { if (!t) return null; const cur = Results.current(t.league), rows = Results.officialTable(t.league, cur.ids), i = rows.findIndex(r => r.t.id === t.id); return i >= 0 ? { n: i + 1, name: cur.name, r: rows[i] } : null; };
     const rv = t1 && t2 ? Rivalry.of(t1.id, t2.id) : null;
     if (k === 'win' && t1 && t2) {
       const a = rank(t1), b = rank(t2);

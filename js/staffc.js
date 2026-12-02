@@ -34,7 +34,7 @@ const StaffC = {
     const s = this.st(), clean = { id: c.id, name: c.name, realName: c.realName || '', nativeName: c.nativeName || '', nation: c.nation || '', photo: c.photo || null, role: 'COACH', age: c.age, made: c.made };
     if (fromId) { (s.rem[fromId] ||= {})[c.id] = 1; s.add[fromId] = (s.add[fromId] || []).filter(x => x.id !== c.id); }
     if (!s.stats[c.id]) s.stats[c.id] = c.stats || Coach.of(c, App.db.teams.find(x => x.id === fromId) || this.my());
-    if (toId) { if (s.rem[toId]) delete s.rem[toId][c.id]; (s.add[toId] ||= []).push({ ...clean, team: toId }); s.pool = s.pool.filter(x => x.id !== c.id); if (contract) Contract.st().contracts[c.id] = { ...contract, signed: Clock.today() }; }
+    if (toId) { if (s.rem[toId]) delete s.rem[toId][c.id]; (s.add[toId] ||= []).push({ ...clean, team: toId }); s.pool = s.pool.filter(x => x.id !== c.id); if (contract) Contract.put(c.id, { ...contract, team: toId }, 'sign'); }
     else if (!s.pool.some(x => x.id === c.id)) s.pool.push(clean);
     this.apply();
   },
@@ -94,7 +94,7 @@ const StaffC = {
       }
     }
     // AI 구단 코치 교체 (스토브리그)
-    if (stove && this.r(today + 'ai') < .05) {
+    if (false && stove && this.r(today + 'ai') < .05) {   // 0.4.0: 코치 스토브리그(js/coachmkt.js)로 옮겼다
       const ai = App.db.teams.filter(x => x.id !== t.id && (x.staff || []).length >= 2 && ['LCK', 'LPL'].includes(x.league)), x = ai[Math.floor(this.r(today + 'ax') * ai.length)];
       if (x && Engine.once('sxAi:' + x.id + ':' + today.slice(0, 4))) {
         const worst = x.staff.slice().sort((a, b) => this.sum(Coach.of(a, x)) - this.sum(Coach.of(b, x)))[0];
@@ -129,13 +129,13 @@ const StaffC = {
       } }] });
   },
 };
-Engine.ACTS.sxRenew = (m, y) => { const h = Player.find(m.ctx.pid); if (!h) return; const c = Contract.of(h.p, h.t); Contract.st().contracts[h.p.id] = { ...c, salary: m.ctx.raise, end: Contract.addYears(c.end, y || 1), years: y || 1, signed: Clock.today() }; h.p.contractEnd = Contract.st().contracts[h.p.id].end; };
+Engine.ACTS.sxRenew = (m, y) => { const h = Player.find(m.ctx.pid); if (!h) return; const c = Contract.of(h.p, h.t); Contract.put(h.p.id, { ...c, salary: m.ctx.raise, end: Contract.addYears(c.end, y || 1), years: y || 1 }, 'renew'); h.p.contractEnd = Contract.st().contracts[h.p.id].end; };
 Engine.ACTS.sxLet = m => { StaffC.st().renew['let:' + m.ctx.pid] = 1; };
 Engine.ACTS.sxPoach = (m, how) => {
   const h = Player.find(m.ctx.pid), to = App.db.teams.find(x => x.id === m.ctx.to); if (!h || !to) return;
   const go = () => { StaffC.st().stats[h.p.id] = { ...Coach.of(h.p, h.t), head: true }; StaffC.move(h.p, h.t.id, to.id, { salary: Contract.r1(Contract.of(h.p, h.t).salary * 1.4), end: Contract.addYears(Contract.seasonEnd(to), 2), years: 2 }); Market.post(`[오피셜] ${to.short}, ${h.p.name} 헤드 코치 선임`, `${Sim.josa(to.name, '이', '가')} ${h.t.short}의 ${Sim.josa(h.p.name, '을', '를')} 헤드 코치로 데려왔습니다.`, null); };
   if (how === 'go') { go(); return; }
-  if (G.rand(m.id, 'keep') < .6) { const c = Contract.of(h.p, h.t); Contract.st().contracts[h.p.id] = { ...c, salary: Contract.r1(c.salary * 1.3), signed: Clock.today() }; Inbox.push({ from: { name: h.p.name, role: 'coach' }, subject: `${h.p.name} 코치, 남기로 했습니다`, body: '좋은 제안이었지만, 이 팀에서 하던 일을 마무리하고 싶습니다.' }); }
+  if (G.rand(m.id, 'keep') < .6) { const c = Contract.of(h.p, h.t); Contract.put(h.p.id, { ...c, salary: Contract.r1(c.salary * 1.3) }, 'renew'); Inbox.push({ from: { name: h.p.name, role: 'coach' }, subject: `${h.p.name} 코치, 남기로 했습니다`, body: '좋은 제안이었지만, 이 팀에서 하던 일을 마무리하고 싶습니다.' }); }
   else { go(); Inbox.push({ from: { name: h.p.name, role: 'coach' }, subject: `${h.p.name} 코치, 결국 떠납니다`, body: '감독님 배려는 감사합니다. 그래도 헤드 코치로 도전해 보고 싶습니다. 보상금 없이 떠나게 되어 죄송합니다.' }); }
 };
 ['sxRenew', 'sxLet'].forEach(a => { if (typeof KEEP_ACTS !== 'undefined' && !KEEP_ACTS.includes(a)) KEEP_ACTS.push(a); });

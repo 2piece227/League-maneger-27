@@ -107,6 +107,31 @@ python3 tools/serve.py 5527
   - 감독 계약 길이는 평판에 따라 정해지고, 영입 예산도 이사회가 정한다(`js/board.js`).
 - **재정 화면:** 개편(`Club.finance` in `js/club.js`, `.fn2-*` in `css/pages.css`). 구성은 KPI, 수입/지출 구성, 잔고 추이와 12개월 예상, 월별 수지, 스폰서, 큰 거래.
 
+## 4-1. 계약 시스템 개편 (0.3.13 ~ 0.3.15, 베타)
+
+- **0.3.13 버그 수정 모음:** 병역 기한이 지난 선수의 계약 만료일이 과거로 잘리던 문제(`js/life.js` `nextClose`), 생성 선수에게 이동 기록(트레이드 · AI 콜업 · 방출 · AI 바이아웃)이 적용되지 않던 문제(`js/genmove.js` `genMoves`), 재계약 기준점(`Contract.renewEnd`), 다른 팀 기준 평가가 고정 계약값을 덮어쓰던 문제, 유망주 보호 누수, 패치 당일 메타 등급, 예전 세이브 월즈 스위스(`Swiss.adopt`), AI 코치 FA, 바이아웃 지급 한도 등
+- **0.3.14 협상 테이블** (`js/negotiate2.js`, `css/nego.css`): FM식 전체 화면. 1군 · 2군 · 아카데미 공통(코치는 계약서 한 장 `Neg.sheet` 유지). 2군 · 아카데미 요구 연봉은 OVR 70부터 1군 시세가 섞인다(`Contract.pay`)
+- **0.3.15 협상 엔진 · 비전 · 사전 계약 · 관심 문의** (`js/negotiate3.js`)
+  - `Neg.judge` 보정(기간 허용 범위 · 바이아웃 선호 · 비전 효과), `Neg.offer` 대체(A안/B안 역제안 `S.counter`/`S.counterB`, 인내심, 상황별 대사 `L`), `Neg.needSalary`(조건표 기준 필요 연봉)
+  - 비전 제시 `Neg.Pitch` (`App.state.pitch`, 약속은 `App.state.promises`에 `src: 'vision'` · `kind: title/partners` 또는 계약 약속)
+  - 사전 계약 `Neg.Pre` (`App.state.pre` 우리 → 다른 팀 선수, `App.state.preAI` 다른 팀 → 우리 선수). 만료 처리는 `Engine.daily.unshift`로 그날 다른 처리보다 먼저
+  - 관심 문의 `Neg.Inq` (`App.state.inq`, `inqT`, `inqBan`)
+- **0.3.18 계약 시스템 v2** (설계서 `docs/contract-v2-design.md`, 추천안 그대로 적용)
+  - 계약 장부: 모든 쓰기는 `Contract.put(pid, c, why, keep)` 하나(사인일 · 생성 선수 만료일 · 계약 이력 `App.state.chist`). 모든 선수 · 코치 계약서는 `Contract.materialize()`로 만든다(처음 불러올 때 한 번 `App.state.cv = 2`, 이후 매일 새 선수). 생성 선수 만료일은 아직 생성 선수 기록(`contractEnd`)에 있다
+  - 이동 통로: `Contract.moveTo(pid, to)` (트레이드 · 콜업 · 이적 · 방출 · 입대). 같은 팀 안 2군 → 1군 콜업은 기록을 남긴다
+  - 협상 판정 `Neg.judge`를 조건별로 새로 계산(`R.terms`). AI FA 제안도 `Neg.aiAccepts` 통과해야 선택 후보
+  - 화면: 계약 현황 `js/contracts-ui.js`(`CView`), 받은 제안 보드(협상 테이블), 코치 재계약 테이블
+- **0.3.20~0.3.22 계약 엔진 하나로 (0.4 준비)**
+  - `js/deal.js` (`Deal`): ask(팀별 요구 연봉) · judge(조건별 만족도) · offer(구단 표준 제안) · rate(만족도 ÷ 기준) · stance(재계약 입장, 매일 · 약속 위반/우승 반영) · stays · refuses · appeal. `Persona.stance/stays/refuses/appeal`, `Neg.judge/wants`는 여기로 연결
+  - `js/market.js` 전면 재작성: AI 제안 = `Deal.offer`(조건표 전체 저장), FA 선택 = `Deal.rate` 최고(0.9 미만 거절, FA 기간이 길면 눈높이 ↓), AI 재계약 = 구단 의사 + 선수 `rate ≥ 1`, `importOk`(LCK 용병: 팀 1명 · 리그 3명 · OVR 80+ · +8 · 12%)
+  - 바이아웃 수락(`Transfer.bidFor`) · 상호 해지 의향(`Mutual.want`)도 엔진 보정
+  - 비전: 페이컷 카드(sacrifice → 약속 `title1`), 비전 계약 2년 상한, 위반 시 `App.state.visionBroken` → 2년 재계약 거부, 남발 제한
+  - b0 · bo 제거(`App.state.cv = 3`)
+- **다음 단계(미착수):** 유망주 보호를 계약서 종류로(지금은 `prospect.js` 덧씌우기), 생성 선수 만료일을 계약서로(지금은 `put`이 동기화), `contract2.js` · `genmove.js` 연결 코드를 이동 통로(`moveTo`)로 합치기
+- **(이전 메모) 다음 단계:** 예전 계약 코드 정리(b0 · bo · prot 구조 · contract2 · genmove 덧씌우기 제거), 유망주 보호를 계약서 종류로 합치기, 생성 선수 만료일을 계약서로 옮기기
+- **(예전 계획)** 계약 기반 재건축 — 계약서 저장소 하나(실제 · 생성 선수 · 코치), 몸값 공식 하나, 모든 이동 한 통로, 세이브 변환 1회. 계약 현황 화면 개편, 코치 협상을 협상 테이블로
+- 구단 간 이적료 협상은 예전에 있다가 지운 기능이라 넣지 않았다 (저장소 주인 결정)
+
 ## 5. 남은 할 일 (우선순위 순)
 
 1. **재정 밸런스:**

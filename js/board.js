@@ -63,7 +63,7 @@ const Board = {
     if (c && c.budget && Schedule.events.some(e => e.kind === 'stove' && e.start === today)) { c.spent = 0; c.budget.transfer = Math.max(0, this.terms(t).transfer * (c.budgetMul || 1) - (c.budget.wageAdd || 0)); }
     if (today.slice(8) !== '01') return;
     const n = this.played(t); if (n < 4) return;
-    const cur = Results.current(t.league), rows = Results.table(t.league, cur.ids), rank = rows.findIndex(x => x.t.id === t.id) + 1 || rows.length;
+    const cur = Results.current(t.league), rows = Results.officialTable(t.league, cur.ids), rank = rows.findIndex(x => x.t.id === t.id) + 1 || rows.length;
     const exp = this.EXP[t.rep || 2] || 6, d = Math.max(-8, Math.min(6, (exp - rank) * 2));
     const won = Object.entries(App.state.champs || {}).filter(([id, w]) => w === t.id && !(App.state.boardSeen || {})[id]);
     won.forEach(([id]) => { (App.state.boardSeen ||= {})[id] = 1; });
@@ -128,7 +128,7 @@ const Trade = {
   swap(a, b) {
     const A = Player.find(a.id).t, B = Player.find(b.id).t, M = Contract.st(), my = Roster.team();
     [a, b].forEach(x => { if (Player.find(x.id).t === my && typeof Meet !== 'undefined') Meet.traded(x.id); });   // '사실무근'이라 해 놓고 보내면
-    M.moves[a.id] = B.id; M.moves[b.id] = A.id; Squad.apply();
+    Contract.moveTo(a.id, B.id); Contract.moveTo(b.id, A.id); void M; Squad.apply();
     Market.post(`[오피셜] ${A.short}·${B.short} 트레이드 — ${a.name} ↔ ${b.name}`, `${A.name}의 ${Sim.josa(a.name, '과', '와')} ${B.name}의 ${Sim.josa(b.name, '이', '가')} 맞교환됐습니다.`, a.id);
   },
   rumor(p, other, ours = true) {

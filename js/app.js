@@ -34,6 +34,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (nav) App.show(nav.dataset.nav);
   });
 
+  { let t = null; try { t = sessionStorage.getItem('lm27.toTitle'); sessionStorage.removeItem('lm27.toTitle'); } catch (e) {} if (t) { App.show('title'); return; } }   // 설정의 '메인 화면으로' (js/career.js)
   if (SaveSystem.resume()) return;      // 커리어를 바꾸느라 새로 읽은 페이지
   App.show(App.state.settings.skipIntro ? 'title' : 'intro');
 });

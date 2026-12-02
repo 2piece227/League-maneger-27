@@ -152,7 +152,7 @@ const Squad = {
     const me = this.team(), G2 = this.gen();
     App.db.teams.filter(t => t.league === 'LCK' || t.id === App.state.teamId).forEach(t => {
       this.seedAcademy(t);
-      const mine = t.id === App.state.teamId, list = () => Object.values(G2).filter(g => g.org === t.id && (!mine || (this.moves()[g.id] || 'academy') === 'academy'));
+      const mine = t.id === App.state.teamId, list = () => Object.values(G2).filter(g => g.org === t.id && (mine ? (this.moves()[g.id] || 'academy') === 'academy' : !g.pro));   // 다른 팀: 1군 · 2군에 올라간 생성 선수는 아카데미 정리 대상이 아니다 (예전에는 사 간 유망주가 정리되며 게임에서 사라졌다)
       const n = 1 + (G.rand(t.id + today, 'yn') < .35 + this.q(t.id) / 400 + (Coach.has(t, 'scout-eye') ? .3 : 0) ? 1 : 0);   // 유망주 감별사: 유스가 더 자주    // 수준 높은 아카데미는 2명 들어올 때가 많다
       const added = Array.from({ length: n }, (_, i) => this.youth(t, today + i, [16, 17], [40, 55]));
       // 정리: 20세 이상인데 OVR 60 미만 · 18세 이상인데 성장이 멈췄고 OVR 58 미만 · 계약 만료(OVR 62 미만) · 정원(8명) 초과는 잠재력 낮은 순
@@ -170,6 +170,26 @@ const Squad = {
     });
     this.apply();
   },
+  // 아카데미 자동 충원 (0.3.16): 포지션이 빈 아카데미에 그 포지션 유스를 새로 뽑는다 (매주 월요일 · 1월 · 7월 정리 직후, 정원 8명 안)
+  //   예전에는 처음 6명 + 반년마다 1~2명뿐이라, 2군 자동 충원 · 콜업 · 방출 · 정리로 아카데미가 점점 비었다 (베타 제보)
+  //   우리 팀과 LCK 팀 모두 같은 규칙. 우리 팀은 메시지로 알린다
+  fillAcademy(today, force) {
+    if (!force && Fmt.daysBetween('2026-11-16', today) % 7 !== 0) return;   // 2026-11-16 = 월요일
+    const G2 = this.gen(), my = App.state.teamId;
+    App.db.teams.filter(t => t.league === 'LCK' || (t.id === my && !App.state.unemployed)).forEach(t => {
+      const mine = t.id === my, list = Object.values(G2).filter(g => g.org === t.id && (mine ? (this.moves()[g.id] || 'academy') === 'academy' : !g.pro));
+      const miss = G.ROLES.filter(r => !list.some(g => g.role === r)).slice(0, Math.max(0, this.ACADEMY_MAX - list.length));
+      if (!miss.length) return;
+      const added = miss.map(role => this.youth(t, `af-${today}-${role}`, [16, 18], [42, 56], role));
+      if (mine) Inbox.push({ from: { name: `${this.coach()} 코치`, role: 'coach' }, subject: `아카데미 충원 — ${added.map(g => G.ROLE_KO[g.role]).join(' · ')}`, link: 'roster-academy',
+        body: `아카데미에 비어 있던 포지션을 채우려고 유스를 새로 뽑았습니다.\n\n${added.map(g => `■ ${g.name} (${G.ROLE_KO[g.role]} · ${g.age}세) 현재 ${Attributes.starText(g.ca)} · 잠재력 ${Attributes.starText(g.pa)}`).join('\n')}` });
+    });
+    this.apply();
+  },
+  // 방출 · 계약 해지 때 사라지는 생성 선수: OVR 55 이하 (0.4.0 — 예전에는 아카데미 소속이면 OVR과 상관없이 사라지고, 1군 · 2군이면 OVR 40대도 FA 명단에 쌓였다)
+  GONE_OVR: 55,
+  relCost(p) { return typeof Mutual !== 'undefined' ? Mutual.left(p) : 0; },   // 방출 비용: 남은 연봉 전액 (억)
+  vanish(p) { return !!(p && p.gen && (p.ovr || 0) <= this.GONE_OVR); },
   drop(g, out) { delete this.gen()[g.id]; delete this.moves()[g.id]; if (out) out.push(g); },
   // 생일이 지나면 나이를 올린다 (생성 선수는 입단일 기준 1년마다)
   //   예전 저장의 생성 선수(생년월일 없음)는 입단일에 입단 나이였던 것으로 보고 생년월일을 만든다 — 테스트 합격자는 age0가 없어 나이가 멈춰 있었다 (베타 제보: 2027년에 16세로 뽑은 선수가 2031년에도 16세)
@@ -236,7 +256,7 @@ const Squad = {
     Object.values(this.gen()).forEach(g => { g.org ||= t.id; });           // 예전 저장의 연습생은 지금 팀 소속
     this.seedAcademy(t);
     // 다른 LCK 팀 아카데미 (생성 유스): 화면 · 영입 제안용
-    App.db.teams.filter(x => x !== t && x.league === 'LCK').forEach(x => { this.seedAcademy(x); x.academy = Object.values(this.gen()).filter(g => g.org === x.id); x.academy.forEach(g => { g.level = 'academy'; }); });
+    App.db.teams.filter(x => x !== t && x.league === 'LCK').forEach(x => { this.seedAcademy(x); x.academy = Object.values(this.gen()).filter(g => g.org === x.id && !g.pro); x.academy.forEach(g => { g.level = 'academy'; }); });
     const dev = this.dev();
     const all = [...t.players.map(p => [p, 'first']), ...t.cl.map(p => [p, 'cl']), ...Object.values(this.gen()).filter(g => g.org === t.id).map(p => [p, 'academy'])];
     t.players = []; t.cl = []; t.academy = [];
@@ -262,20 +282,26 @@ const Squad = {
     if (lv === 'cl' && t.cl.length >= this.CL_MAX) { UI.toast(`챌린저스 정원(${this.CL_MAX}명)이 찼습니다`); return false; }
     const p = [...t.players, ...t.cl, ...t.academy].find(x => x.id === pid);
     if (!p) return false;
-    if (lv === 'out' && p.gen && p.level === 'academy') { delete this.gen()[pid]; delete this.moves()[pid]; this.apply(); }   // 아카데미(3군) 생성 선수만 방출하면 사라진다. 1군 · 2군에 올린 생성 선수는 실명 선수처럼 FA로 (0.3.12, js/genmove.js)
-    else if (lv === 'out') { Contract.release(pid); Market.post(`[오피셜] ${t.short}, ${p.name} 방출`, `${Sim.josa(t.name, '이', '가')} ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '과', '와')} 계약을 해지했습니다. ${Sim.josa(p.name, '은', '는')} FA 시장에 나옵니다.`, pid, 1); } // 실명 선수 방출 → FA 시장으로
+    if (lv === 'out' && (p.level || 'first') === 'first' && !t.players.some(x => x !== p && x.role === p.role) && !t.cl.some(x => x.role === p.role)) { UI.toast(`${G.ROLE_KO[p.role] || p.role} 자리를 맡을 선수가 없어집니다. 대신할 선수를 먼저 구하세요`, 3500); return false; }
+    const pay = lv === 'out' ? this.relCost(p) : 0;   // 방출 = 구단이 일방적으로 계약을 끝낸다 → 남은 연봉 전액 지급 (0.4.0 · 상호 해지는 선수 동의가 필요한 대신 정산을 줄일 수 있다)
+    if (pay > 0) World.ledger().push({ date: Clock.today(), label: `${p.name} 방출 (남은 연봉 지급)`, amount: -Math.round(pay * 1e8) });
+    if (lv === 'out' && this.vanish(p)) { delete this.gen()[pid]; delete this.moves()[pid]; this.apply(); }   // OVR 55 이하 생성 선수는 방출하면 사라진다 (0.4.0). 그보다 나은 생성 선수는 소속(1군 · 2군 · 아카데미)과 상관없이 실명 선수처럼 FA로 (js/genmove.js)
+    else if (lv === 'out') { Contract.release(pid); Market.post(`[오피셜] ${t.short}, ${p.name} 방출`, `${Sim.josa(t.name, '이', '가')} ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '과', '와')} 계약을 해지했습니다.${pay >= .1 ? ` 남은 연봉(${Player.money(pay)})은 모두 지급합니다.` : ''} ${Sim.josa(p.name, '은', '는')} FA 시장에 나옵니다.`, pid, 1); } // 실명 선수 방출 → FA 시장으로
     else { this.moves()[pid] = lv; this.apply(); }
-    UI.toast(lv === 'out' ? `${p.name} 선수를 방출했습니다` : `${p.name} → ${this.LV[lv]}`);
+    UI.toast(lv === 'out' ? `${p.name} 선수를 방출했습니다${pay >= .1 ? ` (남은 연봉 ${Player.money(pay)} 지급)` : ''}` : `${p.name} → ${this.LV[lv]}`);
     return true;
   },
   confirmRelease(p, done) {
-    UI.modal({ title: '방출', body: `<p><b>${UI.esc(p.name)}</b> 선수를 방출합니다. 되돌릴 수 없습니다.</p>`,
-      actions: [{ label: '취소' }, { label: '방출', primary: true, onClick: () => { if (this.move(p.id, 'out')) done && done(); } }] });
+    const pay = this.relCost(p), first = (p.level || 'first') === 'first';
+    UI.modal({ title: '방출', body: `<p><b>${UI.esc(p.name)}</b> 선수와의 계약을 구단이 일방적으로 끝냅니다. 되돌릴 수 없습니다.</p>
+      <p>남은 연봉 <b>${pay >= .1 ? '약 ' + Player.money(pay) + ' 원' : '거의 없음'}</b>을 모두 지급합니다.</p>
+      <p class="muted">${this.vanish(p) ? `OVR ${this.GONE_OVR} 이하 선수라 방출하면 명단에서 사라집니다.` : 'FA 시장에 나가 다른 팀과 계약할 수 있습니다.'}${pay >= .1 ? ' 정산을 줄이고 싶다면 선수 프로필의 <b>상호 해지</b>로 동의를 구해 보세요.' : ''}</p>`,
+      actions: [{ label: '취소' }, { label: first && pay >= .1 ? `방출 (${Player.money(pay)} 지급)` : '방출', primary: true, onClick: () => { if (this.move(p.id, 'out')) done && done(); } }] });
   },
   // 프로필·목록에서 쓰는 이동 버튼 (data-mv)
   buttons(p) {
     const lv = p.level || 'first', b = (to, l, cls = 'btn-ghost') => `<button class="${cls} btn-sm" data-mv="${to}">${l}</button>`;
-    if (lv === 'first') return (p.sub ? b('starter', '주전으로', 'btn-primary') : '') + b('cl', '챌린저스로');
+    if (lv === 'first') return (p.sub ? b('starter', '주전으로', 'btn-primary') : '') + b('cl', '챌린저스로') + b('out', '방출');
     if (lv === 'cl') return b('first', '1군 콜업', 'btn-primary') + b('academy', '아카데미로') + b('out', '방출');
     return b('cl', '챌린저스 콜업', 'btn-primary') + b('out', '방출');
   },
@@ -458,7 +484,7 @@ Engine.on(today => {
   const me = Squad.team(); if (!me || App.state.unemployed) return;
   me.academy.forEach(p => Squad.grow(p, 'academy'));
   App.db.teams.forEach(x => { if (x !== me) (x.academy || []).forEach(p => Squad.grow(p, 'academy')); });   // 다른 팀 유스도 같은 속도로 자란다
-  Squad.ageGen(today); Squad.intake(today);
+  Squad.ageGen(today); Squad.intake(today); Squad.fillAcademy(today, ['01-10', '07-10'].includes(today.slice(5)));
   me.cl.filter(p => p.gen).forEach(p => Squad.grow(p, 'cl'));
   Squad.growReal(today);   // 모든 팀 실제 선수 성장 · 노쇠
   me.players.filter(p => p.gen).forEach(p => Squad.grow(p, 'first'));

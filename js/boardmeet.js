@@ -52,7 +52,7 @@ const BoardMeet = {
       goal: [
         { label: '그 목표에 맞추겠습니다', fn: () => ({ reply: '좋습니다. 그 정도면 이사진도 만족할 겁니다.' }) },
         d.rank > 1 && { label: `더 높게 잡겠습니다 — 리그 ${d.rank - 1}위 안`, sub: '이사회 신뢰 ↑, 기대도 ↑', fn: () => { d.rank--; d.goalText = this.rankText(d.rank); return { reply: '자신감이 마음에 드는군요. 그 약속, 이사회 기록에 남겨 두겠습니다.', mood: 4 }; } },
-        d.rank < 10 && { label: `목표를 낮춰 주십시오 — 리그 ${d.rank + 1}위 안`, sub: '거절되면 신뢰 ↓', fn: () => this.r('goal') < chance(.3 + T.d / 50, .1, .7)
+        d.rank < Math.min(8, ((T.goal || {}).rank || d.rank) + 2) && { label: `목표를 낮춰 주십시오 — 리그 ${d.rank + 1}위 안`   /* 처음 기대보다 2단계까지 · 8위 안까지만 (예전에는 10위 = 꼴찌까지 받아들였다 — 베타 제보) */, sub: '거절되면 신뢰 ↓', fn: () => this.r('goal') < chance(.3 + T.d / 50, .1, .7)
           ? (d.rank++, d.goalText = this.rankText(d.rank), { reply: '…현실적인 판단일 수도 있겠죠. 이번만 받아들이겠습니다.', mood: -2 })
           : { reply: `그건 어렵습니다. ${t.short}의 위상을 생각해 주십시오. 목표는 그대로 가겠습니다.`, mood: -4 } },
       ],

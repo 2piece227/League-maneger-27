@@ -13,7 +13,7 @@ const Talk = {
     const e = Schedule.eventOf(m); if (e && (e.kind === 'playoffs' || e.kind === 'intl')) return true;
     if (typeof Rivalry !== 'undefined' && Rivalry.ofMatch(m)) return true;
     const o = Schedule.opponent(m, App.state.teamId); if (!o) return false;
-    const rows = Results.table(o.league, Results.current(o.league).ids); return rows.slice(0, 3).some(x => x.t.id === o.id);
+    const rows = Results.officialTable(o.league, Results.current(o.league).ids); return rows.slice(0, 3).some(x => x.t.id === o.id);
   },
   push(msg) { const { due, ...m } = msg; if (due != null) m.ctx = { ...(m.ctx || {}), on: typeof due === 'string' ? due : Store.addDays(Clock.today(), due) }; Inbox.push({ priority: 'todo', ...m }); },   // due: 답변 기한 (일 수 또는 날짜). 지나면 답할 수 없다
 

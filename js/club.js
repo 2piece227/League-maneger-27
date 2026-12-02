@@ -174,7 +174,7 @@ const Club = {
   boardStatus(t) {
     const Y = Schedule.season(), mine = Results.list.filter(m => m.cur && String(m.e).startsWith(Y + ':') && (m.t1 === t.id || m.t2 === t.id));
     if (!mine.length) return null;
-    const cur = Results.current(t.league), rows = Results.table(t.league, cur.ids), i = rows.findIndex(r => r.t.id === t.id), r = rows[i];
+    const cur = Results.current(t.league), rows = Results.officialTable(t.league, cur.ids), i = rows.findIndex(r => r.t.id === t.id), r = rows[i];
     const n = rows.length, cut = Math.ceil(n * .6);
     const league = !r ? ['기록 없음', 'stable'] : [`${i + 1}위 · ${r.w}승 ${r.l}패 (${cur.name.replace(/ \d{4}$/, '')})`, i < Math.ceil(n * .3) ? 'seeking' : i < cut ? 'stable' : i < n - 2 ? 'unstable' : 'vacant'];
     const intl = Object.entries(App.state.brk || {}).filter(([id, l]) => id.startsWith(Y + ':') && (Schedule.byEvent[id] || {}).league === 'INTL' && l.includes(t.id)).map(([id]) => Schedule.byEvent[id].name);
