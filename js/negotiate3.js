@@ -251,7 +251,7 @@
     const ids = new Set([...t.players, ...(t.cl || [])].map(x => x.id)), mor = World.morale();
     (App.state.promises || []).filter(x => x.src === 'vision' && !x.over && x.team === t.id).forEach(pr => {
       const hit = Player.find(pr.pid); if (!hit || hit.t.id !== t.id) { pr.over = true; return; }
-      const broke = why => { pr.over = true; mor[pr.pid] = (mor[pr.pid] || 0) - 4; if (typeof Rel !== 'undefined') Rel.add(pr.pid, -10, '비전 약속 위반'); World.apply({ squad: -2 }, {});
+      const broke = why => { pr.over = true; pr.broken = true; mor[pr.pid] = (mor[pr.pid] || 0) - 4; if (typeof Rel !== 'undefined') Rel.add(pr.pid, -10, '비전 약속 위반'); World.apply({ squad: -2 }, {});
         Inbox.push({ from: { name: hit.p.name, role: 'player', photo: hit.p.photo }, subject: `${hit.p.name}, 약속이 지켜지지 않았습니다`, priority: 'urgent', link: 'roster-first-team', body: `감독님, 계약할 때 ${why}\n\n솔직히 실망했습니다. 이 팀에서의 미래를 다시 생각해 보겠습니다.` }); };
       if (pr.kind === 'partners') { if (pr.due < d) { pr.over = true; return; } const gone = (pr.mates || []).filter(id => !ids.has(id)).map(id => (Player.find(id) || { p: { name: id } }).p.name); if (gone.length) broke(`${gone.join(', ')} 선수와 함께 뛴다고 하셨는데 이미 팀을 떠났습니다.`); }
       if (pr.kind === 'title' && Schedule.worldsEnd && d === Store.addDays(Schedule.worldsEnd(+pr.due), 2)) {

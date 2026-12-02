@@ -11,14 +11,20 @@ const Mutual = {
   played(p) { const lp = (App.state.lp || {})[p.id]; return lp && Fmt.daysBetween(lp, Clock.today()) <= 30; },
   // 선수가 팀을 떠나고 싶은 정도 (0~1). 숫자는 화면에 직접 보여 주지 않는다
   want(p) {
+    // 해지를 원하는 정도: 출전 상황(후보 · 2군이면 크게, 주전이면 거의 없음) + 성향 + 계약 엔진 보정(시장에서 받을 만한 만족도 − 지금 계약 만족도)
     const P = Persona.of(p) || { w: { play: .3, loyal: .3 } }, lv = p.level || 'first', amb = ((p.attributes || {}).hidden || {}).ambition || 11, rel = typeof Rel !== 'undefined' ? Rel.of(p.id) : 50;
     let v = .1;
     if (lv !== 'first' || p.sub) v += .3 + P.w.play * .35; else v -= .3;
     if (!this.played(p) && App.state.lpAny && Fmt.daysBetween(App.state.lpAny, Clock.today()) <= 14) v += .12;   // 시즌 중인데 못 뛰고 있다
     v += (amb - 11) * .02 - P.w.loyal * .35 + (rel < 40 ? .15 : rel > 70 ? -.1 : 0);
     v += (p.ovr || 60) >= 75 ? .1 : (p.ovr || 60) < 62 ? -.2 : 0;   // 다른 팀을 구할 자신이 있나
+    { const t = this.team(), c = Contract.of(p, t); v += Math.max(-.15, Math.min(.15, (Mutual._alt(p) - Deal.rate(p, t, { ...c, promise: c.promise || 'none' }, 'renew')) * .6)); }
     return Math.max(0, Math.min(1, v));
   },
+  // 시장 대안: 그 포지션 주전 자리가 아쉬운 다른 구단 중 매력이 가장 큰 곳 (하루 한 번 계산)
+  _alt(p) { const k = p.id + Clock.today(); this._ac ||= {}; if (this._ac[k] != null) return this._ac[k];
+    const L = Market.ai().filter(t => Market.bestOvr(t, p.role) < (p.ovr || 0) && Market.importOk(t, p, 'mu')).slice(0, 12).map(t => Deal.appeal(p, t));
+    return (this._ac[k] = L.length ? Math.max(...L) : .6); },
   odds(p, pct) { return Math.max(.03, Math.min(.95, this.want(p) + pct * .45 - .12)); },
   hint(o) { return o >= .7 ? ['받아들일 가능성 높음', 'good'] : o >= .4 ? ['반반', 'mid'] : ['거절할 가능성 높음', 'bad']; },
 

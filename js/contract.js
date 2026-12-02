@@ -280,7 +280,7 @@ Engine.on(today => {
 
 다음 달에도 이대로라면 저도 다른 길을 생각해 볼 수밖에 없습니다.` });
     else {
-      pr.over = true; mor[p.id] -= 3; World.apply({ squad: -3 }, {});
+      pr.over = true; pr.broken = true; mor[p.id] -= 3; World.apply({ squad: -3 }, {});
       Inbox.push({ from: { name: p.name, role: 'player' }, subject: `${p.name}, 이적 요청`, priority: 'urgent', link: 'recruit-offers',
         body: `약속이 지켜지지 않아 이적을 요청합니다. 에이전트에게 다른 팀을 알아보라고 했습니다.
 

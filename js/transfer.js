@@ -70,8 +70,10 @@ const Transfer = {
     if (!buyers.length) return;
     const t = buyers[Math.floor(Engine.rnd('buyer') * buyers.length)], fee = c.buyout;
     const starterThere = t.players.filter(x => x.role === p.role).every(x => Contract.score(x, t) < s), rel = typeof Rel !== 'undefined' ? Rel.of(p.id) : 50, mor = (World.morale()[p.id] || 0);
-    const P = Persona.of(p), stayW = (Contract.starter(p) ? .25 : 0) + (rel - 50) / 120 + mor * .04 + P.w.loyal * .35 + (listed[p.id] ? -.4 : 0) - (starterThere ? .2 : 0) - ((t.rep || 2) - (my.rep || 2)) * .08;
-    const agree = Engine.rnd('agree') > .35 + stayW;
+    // 선수의 선택 = 계약 엔진: 새 팀 제안의 만족도 vs 지금 계약으로 남는 만족도 (+ 주전 · 관계 · 사기, 이적 요청 선수는 떠나는 쪽)
+    const go = Deal.rate(p, t, Market.deal(p, t, 1.05)), cc = Contract.of(p, my);
+    const stayR = Deal.rate(p, my, { ...cc, promise: cc.promise || 'none' }, 'renew') + (Contract.starter(p) ? .05 : 0) + (rel - 50) / 400 + mor * .01 - (listed[p.id] ? .25 : 0) - (starterThere ? .03 : 0);
+    const agree = go > stayR + (Engine.rnd('agree') - .5) * .1;
     const b = { id: 'b' + Date.now().toString(36) + p.id, dir: 'out', pid: p.id, from: my.id, to: t.id, fee, status: agree ? 'pending' : 'rejected', date: today, buyout: true };
     this.bids().push(b);
     if (agree) {

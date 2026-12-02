@@ -39,14 +39,18 @@ const Market = {
     if (sty === 'austerity') return (a, b) => b.s / Math.max(.3, Contract.pay(b.p, b.s, t.league)) - a.s / Math.max(.3, Contract.pay(a.p, a.s, t.league));
     return (a, b) => b.s - a.s;
   },
-  // LCK 구단의 외국인 선수 (용병 비선호): 한 팀 1명까지, 그 포지션 선수보다 OVR 8 이상 확실히 나을 때만(15%) · 빈 포지션이면 30%
+  // LCK 구단의 외국인 선수 (용병 비선호): 한 팀 1명 · 리그 전체 3명까지, OVR 80 이상이면서 그 포지션 선수(비었으면 FA 한국 선수)보다 8 이상 나을 때만, 그래도 12%
   //   (예전에는 경로마다 달라 업그레이드는 금지 · FA 15% · 사전 계약과 바이아웃은 제한이 없었다)
   importOk(t, p, k = '') {
     if (t.league !== 'LCK' || p.nation === 'South Korea' || !p.nation) return true;
-    if (t.players.some(x => x !== p && x.role !== 'COACH' && x.nation && x.nation !== 'South Korea')) return false;
-    const cur = this.bestOvr(t, p.role, p);
-    if (cur && (p.ovr || 0) < cur + 8) return false;
-    return this.rnd(p.id, t.id, 'imp' + k) < (cur ? .15 : .3);
+    const imp = x => x.role !== 'COACH' && x.nation && x.nation !== 'South Korea';
+    if (t.players.some(x => x !== p && imp(x))) return false;                                                       // 한 팀 1명
+    if (App.db.teams.filter(x => x.league === 'LCK').reduce((s, x) => s + x.players.filter(y => y !== p && imp(y)).length, 0) >= 3) return false;   // 리그 전체 3명까지
+    if ((p.ovr || 0) < 80) return false;
+    // 비교 대상: 그 포지션 지금 선수, 비어 있으면 FA 시장의 가장 나은 한국 선수 (스토브 초반 빈자리에 용병이 몰리지 않게)
+    const cur = this.bestOvr(t, p.role, p) || Math.max(0, ...((App.db.free || {}).players || []).filter(x => x.role === p.role && x.nation === 'South Korea').map(x => x.ovr || 0));
+    if ((p.ovr || 0) < cur + 8) return false;
+    return this.rnd(p.id, t.id, 'imp' + k) < .12;
   },
   // 이 팀과 이야기할 수 있나 (거절 · 용병) + 감당되나
   can(t, p, salary, today) { return !(typeof Persona !== 'undefined' && Persona.refuses(p, t, today)) && this.importOk(t, p) && this.affords(t, p, salary); },
@@ -163,7 +167,8 @@ const Market = {
           // 2군도 없으면 그 포지션 FA 중 감당되는 가장 나은 선수와 바로 계약 (주전 없이 공식전에 나가지 않게 — 이때는 용병 비선호를 따지지 않는다)
           const pool = free.filter(p => p.role === g.role && !Neg.held(Contract.st().neg[p.id])), fit = pool.filter(p => this.affords(t, p, Deal.ask(p, t)));
           const loc = x => t.league === 'LCK' && x.nation && x.nation !== 'South Korea' ? 1 : 0;   // LCK는 한국 선수 먼저
-          const fb = (fit.length ? fit.sort((a, b) => loc(a) - loc(b) || Contract.score(b, t) - Contract.score(a, t)) : pool.sort((a, b) => loc(a) - loc(b) || Deal.ask(a, t) - Deal.ask(b, t)))[0];
+          const kor = pool.filter(x => !loc(x)), fitK = fit.filter(x => !loc(x));   // 한국 선수가 있으면 감당되는 한국 선수 → 가장 싼 한국 선수 → 그다음 용병
+          const fb = fitK.length ? fitK.sort((a, b) => Contract.score(b, t) - Contract.score(a, t))[0] : kor.length ? kor.sort((a, b) => Deal.ask(a, t) - Deal.ask(b, t))[0] : (fit.length ? fit.sort((a, b) => Contract.score(b, t) - Contract.score(a, t)) : pool.sort((a, b) => Deal.ask(a, t) - Deal.ask(b, t)))[0];
           if (fb) { this.write(fb, t, this.deal(fb, t)); changed = true; this.post(`[오피셜] ${fb.name}, ${t.short} 입단`, `${Sim.josa(t.name, '이', '가')} 비어 있던 ${G.ROLE_KO[g.role]} 자리에 FA ${Sim.josa(fb.name, '을', '를')} 영입했습니다.`, fb.id); }
         }
       }

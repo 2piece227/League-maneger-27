@@ -91,3 +91,73 @@ const Deal = {
   // 이 팀에서 FA · 이적 제안이 이 선수에게 통하는가 (거절 사유 · 받아들일 만한 수준)
   ok(p, t, o, mode = 'fa') { return !(typeof Persona !== 'undefined' && Persona.refuses(p, t)) && this.rate(p, t, o, mode) >= .9; },
 };
+
+// ---------- 재계약 입장 · 남을 마음 · 대화 거절 · 팀 매력 (계약 v2 2단계) ----------
+//   선수 성향 재료(Persona.of: 가중치 · 꼬리표 · 친정 · 피하는 팀)는 그대로 쓰고, 판단은 여기서 한다
+Object.assign(Deal, {
+  STANCE: { early: ['조기 재계약 의향', 'g'], cond: ['조건부 잔류', 'n'], market: ['시장 평가 원함', 'w'], leave: ['떠날 생각', 'b'], retire: ['은퇴 · 병역 고민', 'w'] },
+  REASON: { team: '팀 성적', play: '출전 기회', rel: '감독과 관계', money: '연봉', win: '우승 욕심', abroad: '해외 진출', military: '병역', age: '나이', loyal: '팀에 대한 애정', fav: '친정팀', core: '핵심 대우', promise: '지켜지지 않은 약속', title: '우승' },
+  _st: {},
+  // 재계약 입장: 매일 다시 본다 (팀 성적 · 출전 · 감독 관계 · 연봉 · 약속 · 우승이 바뀌면 입장도 바뀐다)
+  stance(p, t) {
+    if (!p || !t || p.free || p.role === 'COACH') return null;
+    const key = p.id + '|' + t.id + '|' + Clock.today(); if (this._st[key] !== undefined) return this._st[key];
+    if (Object.keys(this._st).length > 3000) this._st = {};
+    const P = Persona.of(p), w = P.w, c = Contract.of(p, t), mkt = Contract.pay(p, Contract.score(p, t), t.league), yr = (c.end || Clock.today()).slice(0, 4);
+    const rk = Persona.rank(t), rel = typeof Rel !== 'undefined' ? Rel.of(p.id) : 50, mine = t.id === App.state.teamId, age = p.age || 22;
+    const neg = [], pos = [];
+    let v = .55 + w.loyal * .45 + (G.rand(p.id + yr, 'stn') - .5) * .2;
+    if (P.tag === 'oneclub' && P.club === t.id) { v += .5; pos.push('loyal'); }
+    if (rk >= .6) { v -= .12 + w.win * .2; neg.push('team'); } else if (rk <= .2) { v += .08; pos.push('team'); }
+    if ((p.sub || p.level === 'cl') && (p.ovr || 0) >= 72) { v -= .1 + w.play * .25; neg.push('play'); }
+    if (mine && rel < 35) { v -= .2; neg.push('rel'); } else if (mine && rel >= 70) { v += .08; pos.push('rel'); }
+    if ((c.salary || 0) < mkt * .8) { v -= .08 + w.money * .25; neg.push('money'); }
+    if (w.win >= .55 && rk >= .4) { v -= .1; if (!neg.includes('team')) neg.push('win'); }
+    if (P.tag === 'abroad') { v -= .12; neg.push('abroad'); }
+    if (P.fav.length && !P.fav.includes(t.id)) { v -= .15; neg.push('fav'); }
+    if (P.avoid && P.avoid.includes(t.id)) v -= .3;
+    if (c.core) { v += .05; pos.push('core'); }
+    // 사건: 지키지 않은 약속(경고 · 위반) · 올해 우승
+    const broken = (App.state.promises || []).some(x => x.pid === p.id && (x.strikes || (x.over && x.broken)));
+    if (broken) { v -= .2; neg.unshift('promise'); }
+    const Y = String(Schedule.season ? Schedule.season() : Clock.year()), won = Object.entries(App.state.champs || {}).some(([id, w2]) => id.startsWith(Y + ':') && w2 === t.id);
+    if (won) { v += .06 + w.win * .1; pos.push('title'); }
+    const mil = typeof Life !== 'undefined' && Life.maxYears ? Life.maxYears(p) : null;
+    let k = v >= .85 ? 'early' : v >= .58 ? 'cond' : v >= .45 ? ((p.ovr || 0) >= 78 ? 'market' : 'cond') : 'leave';
+    if ((mil != null && mil <= 0) || (age >= 30 && (p.ovr || 0) < 78)) { k = 'retire'; neg.unshift(mil != null && mil <= 0 ? 'military' : 'age'); }
+    const cond = k === 'cond' ? (neg[0] === 'play' ? { promise: 'starter' } : neg[0] === 'money' || !neg.length ? { salary: Contract.r1(Math.max(mkt, c.salary || 0) * 1.1) } : neg[0] === 'rel' ? { rel: true } : { salary: Contract.r1(Math.max(mkt, c.salary || 0) * 1.05) }) : null;
+    return (this._st[key] = { k, label: this.STANCE[k][0], cls: this.STANCE[k][1], why: (k === 'early' ? pos : neg).slice(0, 3).map(x => this.REASON[x]), cond, v });
+  },
+  // 계약이 끝날 때 이 팀에 남을 마음: 이 팀의 재계약 표준 제안에 만족하나 (재계약 입장 포함) — AI 재계약 · 우리 표준 조건 · 사전 계약 · 만료 뒤 기다림 모두 이것
+  stays(p, t) {
+    const P = Persona.of(p); if (!P || !t) return false;
+    if (P.tag === 'oneclub' && P.club === t.id) return true;
+    if (P.tag === 'career' || (P.tag === 'coach' && !Persona.likes(p, t))) return false;
+    const o = this.offer(p, t, 1.03, 'renew');
+    return this.rate(p, t, { ...o, promise: o.promise || 'none' }, 'renew') >= 1;
+  },
+  // 이 팀과는 이야기조차 하지 않는다 (이유 키 또는 null): 친정팀 복귀 우선 · 원클럽맨(스토브 30일) · 자기를 내보낸 팀(60일) · 고향 리그(45일) · 우승 지향 스타가 하위권 팀(30일)
+  refuses(p, t, today = Clock.today()) {
+    const P = Persona.of(p); if (!P || !t || Persona.likes(p, t)) return null;
+    const stv = Schedule.events.find(e => e.kind === 'stove' && e.start <= today && today <= e.end), day = stv ? Fmt.daysBetween(stv.start, today) : 999;
+    if (P.tag === 'homecoming' && stv) {
+      const open = P.fav.map(id => App.db.teams.find(x => x.id === id)).filter(Boolean).find(f => !f.players.some(x => !x.free && x.id !== p.id && x.role === p.role && Contract.score(x, f) >= (p.ovr || 0) - 2));
+      if (open) { Persona._fav = open; return 'homecoming'; }
+    }
+    if (P.tag === 'oneclub' && P.club && P.club !== t.id && day < 30) return 'oneclub';
+    if (P.avoid && P.avoid.includes(t.id) && day < 60) return 'avoid';
+    const hl = this.homeLg(p);
+    if (hl && t.league !== hl && P.w.home >= .45 && day < 45) return 'home';
+    if ((p.ovr || 0) >= 85 && (P.tag === 'win' || P.w.win >= .55) && Persona.rank(t) >= .7 && day < 30) return 'win';
+    return null;
+  },
+  // 팀 매력: 이 팀의 표준 FA 제안에 대한 만족도 (예전 Persona.appeal의 연봉 · 우승 · 리그 · 선호 구단 · 의리 저울을 계약 엔진으로)
+  appeal(p, t) { const o = this.offer(p, t, 1, 'fa'); return this.rate(p, t, { ...o, promise: o.promise || 'none' }, 'fa'); },
+});
+if (typeof Persona !== 'undefined') {
+  Persona.STANCE = Deal.STANCE; Persona.REASON = Deal.REASON;
+  Persona.stance = (p, t) => Deal.stance(p, t);
+  Persona.stays = (p, t) => Deal.stays(p, t);
+  Persona.refuses = (p, t, today) => Deal.refuses(p, t, today);
+  Persona.appeal = (p, t) => Deal.appeal(p, t);
+}
