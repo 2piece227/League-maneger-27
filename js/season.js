@@ -468,6 +468,38 @@ const Season = {
   Results.load = () => load().then(() => Season.inject());
   const ev = Results.ev.bind(Results);
   Results.ev = id => (Results.meta.events || {})[id] || (Schedule.byEvent && Schedule.byEvent[id] ? { name: Schedule.byEvent[id].label, league: Schedule.byEvent[id].league, kind: Schedule.byEvent[id].kind } : ev(id));
+  // 공식 순위 (0.4): 그룹으로 나뉜 정규 단계는 위 그룹 팀이 먼저 (그룹 안에서는 승 → 세트 득실)
+  //   LCK 3·4라운드: 레전드 그룹(1·2라운드 1~5위)이 1~5위, 라이즈 그룹이 6~10위 — 성적은 1~4라운드 합산 (실제 규정)
+  //   LPL 스플릿 1: 어센드 → 중위 → 너바나 그룹 / 스플릿 2 · 3: 상위 → 하위 그룹
+  //   예전에는 그룹을 무시한 승수 순이라, 레전드 5위 팀이 승수가 적으면 10위로 잡혀 이사회 목표 · 대시보드 · 뉴스가 어긋났다 (베타 제보)
+  Results.groups = e => {
+    if (!e) return null;
+    try {
+      if (e.base === 'lck-r34') {
+        const r12 = Schedule.events.find(x => x.base === 'lck-r12' && x.year === e.year); if (!r12) return null;
+        const leg = Season.standings(Season.evMatches(r12.id).filter(m => !m.dead), e.league).slice(0, 5); if (leg.length < 5) return null;
+        const all = App.db.teams.filter(t => t.league === e.league).map(t => t.id);
+        return { stats: [r12.id, e.id], list: [['레전드 그룹', leg], ['라이즈 그룹', all.filter(id => !leg.includes(id))]] };
+      }
+      if (typeof LPL !== 'undefined' && e.base === 'lpl-s1') { const G = LPL.s1(e.year); return G ? { stats: [e.id], list: [['어센드 그룹', G.asc], ['중위 그룹', G.per], ['너바나 그룹', G.nir]] } : null; }
+      if (typeof LPL !== 'undefined' && (e.base === 'lpl-s2' || e.base === 'lpl-s3')) { const G = LPL.groups(e.year, e.base === 'lpl-s2' ? 's2' : 's3'); return G ? { stats: [e.id], list: [['상위 그룹', G.asc], ['하위 그룹', G.nir]] } : null; }
+    } catch (x) { return null; }
+    return null;
+  };
+  // ids가 그룹 단계 하나면(또는 '정규 시즌 종합'에 LCK 3·4라운드가 진행 중이면) 그룹 순서 · 그룹 표시(r.g), 아니면 예전 승수 순 그대로
+  Results.officialTable = (league, ids) => {
+    const evOf = id => Schedule.byEvent && Schedule.byEvent[id];
+    const played = id => Results.list.some(m => m.e === id && m.league === league);
+    const gid = ids.length === 1 ? ids[0] : ids.filter(id => played(id)).map(evOf).filter(e => e && e.base === 'lck-r34').map(e => e.id)[0];
+    const G = gid && Results.groups(evOf(gid));
+    if (!G) return Results.table(league, ids);
+    const statIds = ids.length === 1 ? G.stats : [...new Set([...ids, ...G.stats])];
+    const rows = Results.table(league, statIds), by = Object.fromEntries(rows.map(r => [r.t.id, r])), out = [];
+    G.list.forEach(([name, teams]) => teams.map(id => by[id]).filter(Boolean).sort((a, b) => b.w - a.w || (b.sw - b.sl) - (a.sw - a.sl) || b.sw - a.sw).forEach(r => out.push({ ...r, g: name })));
+    rows.filter(r => !out.some(x => x.t.id === r.t.id)).forEach(r => out.push(r));
+    return out;
+  };
+  Results.rankOf = (league, id) => { const cur = Results.current(league), rows = Results.officialTable(league, cur.ids), i = rows.findIndex(r => r.t.id === id); return { rank: i >= 0 ? i + 1 : rows.length || null, rows, cur, row: rows[i] || null }; };
   const reg = Results.regularEvents.bind(Results);
   Results.regularEvents = league => {
     return Object.values(Schedule.byEvent || {}).filter(e => e.league === league && e.kind === 'regular' && e.year === Schedule.season()).sort((a, b) => a.start.localeCompare(b.start)).map(e => e.id);

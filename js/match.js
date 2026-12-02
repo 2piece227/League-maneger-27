@@ -136,7 +136,7 @@ const Match = {
     if (!this.oppId || !App.db.teams.some(x => x.id === this.oppId)) this.oppId = (nm && Schedule.opponent(nm, t.id) || Results.table(t.league, Results.regularEvents(t.league)).map(r => r.t).find(x => x.id !== t.id) || league[0]).id;
     const o = App.db.teams.find(x => x.id === this.oppId);
     const rec = this.record(o.id), h = Results.h2h(t.id, o.id), hw = h.filter(m => Results.won(m, t.id)).length;
-    const rank = Results.table(o.league, Results.current(o.league).ids).findIndex(r => r.t.id === o.id) + 1;
+    const rank = Results.officialTable(o.league, Results.current(o.league).ids).findIndex(r => r.t.id === o.id) + 1;
     const sq = (SoloQ.cache || SoloQ.build()).ladder.filter(a => a.team && a.team.id === o.id);
     const roleScore = G.ROLES.map(r => { const p = o.players.find(x => !x.sub && x.role === r); return [r, p ? Mastery.pool(p.id).filter(e => e.m >= 15).length : 0]; }).sort((a, b) => b[1] - a[1]);
     el.innerHTML = `
@@ -239,7 +239,7 @@ const Match = {
     this.stLeague ||= t.league;
     const evs = Results.regularEvents(this.stLeague);
     const ids = this.stEvent === 'all' || !evs.includes(this.stEvent) ? Results.mainEvents(this.stLeague) : [this.stEvent];
-    const rows = Results.table(this.stLeague, ids);
+    const rows = Results.officialTable(this.stLeague, ids);   // 그룹 단계는 위 그룹 먼저 (레전드 · 라이즈, LPL 상위 · 하위)
     const first = Schedule.firstEvent(this.stLeague);
     el.innerHTML = `
       <div class="cr-page">
@@ -250,7 +250,7 @@ const Match = {
         </div>
         <div class="card rs-table-wrap" style="padding:0">
           <table class="rs-table st-table"><thead><tr><th class="num">#</th><th>팀</th><th class="num">승</th><th class="num">패</th><th class="num">승률</th><th class="num">세트 득실</th><th>최근 5경기</th></tr></thead>
-          <tbody>${rows.map((r, i) => `<tr class="${r.t.id === t.id ? 'mine' : ''}"><td class="num"><b>${i + 1}</b></td><td><span class="fx-team">${G.team(r.t, 'xs')}<b>${UI.esc(r.t.name)}</b></span></td><td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${Math.round(r.w / (r.w + r.l) * 100)}%</td><td class="num ${r.sw - r.sl > 0 ? 'good' : r.sw - r.sl < 0 ? 'bad' : ''}">${r.sw - r.sl > 0 ? '+' : ''}${r.sw - r.sl}</td><td>${this.formDots(this.form(r.t.id))}</td></tr>`).join('') || '<tr><td colspan="7" class="ms-none" style="text-align:center;padding:30px">기록 없음</td></tr>'}</tbody></table>
+          <tbody>${rows.map((r, i) => `${r.g && (i === 0 || rows[i - 1].g !== r.g) ? `<tr class="st-grp"><td colspan="7">${UI.esc(r.g)}</td></tr>` : ''}<tr class="${r.t.id === t.id ? 'mine' : ''}"><td class="num"><b>${i + 1}</b></td><td><span class="fx-team">${G.team(r.t, 'xs')}<b>${UI.esc(r.t.name)}</b></span></td><td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${Math.round(r.w / (r.w + r.l) * 100)}%</td><td class="num ${r.sw - r.sl > 0 ? 'good' : r.sw - r.sl < 0 ? 'bad' : ''}">${r.sw - r.sl > 0 ? '+' : ''}${r.sw - r.sl}</td><td>${this.formDots(this.form(r.t.id))}</td></tr>`).join('') || '<tr><td colspan="7" class="ms-none" style="text-align:center;padding:30px">기록 없음</td></tr>'}</tbody></table>
         </div>
       </div>`;
     $('.st-lg', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.stLeague = b.dataset.l; this.stEvent = 'all'; this.standings(el); };

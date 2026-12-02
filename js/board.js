@@ -63,7 +63,7 @@ const Board = {
     if (c && c.budget && Schedule.events.some(e => e.kind === 'stove' && e.start === today)) { c.spent = 0; c.budget.transfer = Math.max(0, this.terms(t).transfer * (c.budgetMul || 1) - (c.budget.wageAdd || 0)); }
     if (today.slice(8) !== '01') return;
     const n = this.played(t); if (n < 4) return;
-    const cur = Results.current(t.league), rows = Results.table(t.league, cur.ids), rank = rows.findIndex(x => x.t.id === t.id) + 1 || rows.length;
+    const cur = Results.current(t.league), rows = Results.officialTable(t.league, cur.ids), rank = rows.findIndex(x => x.t.id === t.id) + 1 || rows.length;
     const exp = this.EXP[t.rep || 2] || 6, d = Math.max(-8, Math.min(6, (exp - rank) * 2));
     const won = Object.entries(App.state.champs || {}).filter(([id, w]) => w === t.id && !(App.state.boardSeen || {})[id]);
     won.forEach(([id]) => { (App.state.boardSeen ||= {})[id] = 1; });

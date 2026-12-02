@@ -180,7 +180,7 @@ const Community = {
     const strk = id => { try { const L = Results.forTeam(id); let n = 0, sgn = 0; for (let i = L.length - 1; i >= 0; i--) { const v = Results.won(L[i], id) ? 1 : -1; if (!sgn) sgn = v; if (v !== sgn) break; n++; } return sgn * n; } catch (e) { return 0; } };
     const sw = strk(w.id), sl = strk(l.id);
     let upset = false;
-    try { const cur = Results.current(w.league), rows = Results.table(w.league, cur.ids), iw = rows.findIndex(r => r.t.id === w.id), il = rows.findIndex(r => r.t.id === l.id); upset = iw >= 0 && il >= 0 && iw - il >= 4; } catch (e) {}
+    try { const cur = Results.current(w.league), rows = Results.officialTable(w.league, cur.ids), iw = rows.findIndex(r => r.t.id === w.id), il = rows.findIndex(r => r.t.id === l.id); upset = iw >= 0 && il >= 0 && iw - il >= 4; } catch (e) {}
     return { pog, pogc, kda, min, gap, comeback, upset, ws: sw >= 3 ? sw : null, ls: sl <= -3 ? -sl : null };
   },
   comments(x) {
