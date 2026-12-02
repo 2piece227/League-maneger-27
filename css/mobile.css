@@ -111,6 +111,10 @@
   .d2-card { height: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .d2-card .d2-cart { display: block; min-height: 76px; } .d2-card .d2-cart b { font-size: 17px; } .d2-card .d2-col { display: none; }
   .d2-go { border-left: 0; padding: 8px; } .d2-go .btn-primary { padding: 11px 8px; }
+  /* 고른 챔피언 + 확정 버튼은 화면 아래에 붙여 둔다 (0.4.3: 폰에서 확정 버튼이 화면 밖 아래에 있어, 30초 안에 챔피언을 고르고 스크롤해서 찾아 눌러야 했다) */
+  .d2-card { position: sticky; bottom: 0; z-index: 6; background: var(--panel, #111a2c); box-shadow: 0 -8px 18px rgba(0, 0, 0, .45); }
+  .d2-card .d2-cart { min-height: 58px; } .d2-go small { display: none; }
+  .d2-grid { max-height: 40vh; }
   .d2-coach { grid-column: 1 / -1; grid-row: 3; max-height: none; border-top: 1px solid var(--line); }
   .d2-reveal.two { grid-auto-flow: row; } .d2-reveal.two .d2-rv { width: 86vw; }
   .d2-done { padding: 0 12px; gap: 12px; overflow-y: auto; } .d2-dn-h b { font-size: 26px; }
@@ -123,4 +127,34 @@
   .t3-detail .dr-ins { grid-template-columns: minmax(0, 1fr); } .t3-detail .dr-rt-row { grid-template-columns: 1fr !important; }
   .t3-foot { padding: 8px 10px; padding-right: 10px; flex-wrap: wrap; } .t3-foot .cr-dim { width: 100%; }
   .l4 { overflow-y: auto; grid-template-rows: auto auto; } .l4-main { grid-template-columns: minmax(0, 1fr); } .l4-left { border-right: 0; } .l4-mid { min-height: 420px; }
+}
+/* 아주 작은 폰 (iPhone SE 등): 밴픽 상단 점수 · 단계 · 타이머가 겹치지 않게 (0.4.3) */
+@media (max-width: 360px) {
+  .d2-top { padding-right: 38px; }
+  .d2-sc { font-size: 16px; margin: 0; }
+  .d2-ph { font-size: 11.5px; } .d2-ph b { display: none; }
+  .d2 .dr-timer { font-size: 15px; }
+}
+/* 폰: 아래 고지 문구가 34px 띠를 넘쳐 화면 아래(확정 버튼 · 일시정지 등)를 덮었다 (0.4.3) */
+@media (max-width: 760px) {
+  :root { --footer-h: 28px; }
+  .legal { font-size: 8px; line-height: 1.15; padding: 0 8px; overflow: hidden; }
+  /* 경기 화면 위: 팀 이름이 세로로 깨져 세트 점수와 겹치던 문제 */
+  .lv-tm b { font-size: 14px !important; white-space: nowrap; }
+  .lv-tm .lv-pips { display: none; }
+  .lv-ms { min-width: 22px; height: 26px; font-size: 17px !important; }
+}
+@media (max-width: 360px) {
+  .lv-tm b { font-size: 11.5px !important; }
+  .lv-sc .lv-gd, .lv-sc .lv-tw { display: none; }
+}
+@media (max-width: 760px) { .seg { flex-wrap: wrap; max-width: 100%; } }   /* 전술 회의의 선택 버튼이 작은 폰에서 화면 밖으로 나가던 문제 (0.4.3) */
+@media (max-width: 400px) {
+  .dr-ins-row { flex-wrap: wrap; gap: 4px; } .dr-ins-row > span { width: 100%; }
+  .dr-ins-row .seg { min-width: 0; flex-basis: 100%; } .dr-ins-row .seg button { min-width: 0; white-space: normal; }
+}
+/* 작은 폰: 시작 고지 화면의 '눌러서 계속' 안내가 화면 아래로 잘리던 문제 (0.4.3) */
+@media (max-width: 400px) and (max-height: 700px) {
+  #screen-intro { overflow-y: auto; }
+  .intro-head { font-size: 24px; } .intro-lines li { font-size: 13px; line-height: 1.55; } .intro-en { font-size: 10px; }
 }
