@@ -186,6 +186,7 @@ const Player = {
         <div class="ct2-h">${G.face(p, 'pl-ph')}<div class="ct2-n">${G.ovr(p)}<b>${UI.esc(p.name)}</b><small>${G.pos(p.role)} ${lvl}${p.age ? ` · ${p.age}세` : ''}</small></div><span class="ct2-type ${c.core ? 'core' : 'rot'}">${c.core ? '핵심 플랜' : '로테이션'}</span></div>
         <div class="ct2-row"><span>바이아웃</span><b class="${c.buyout ? (risk === 2 ? 'warn' : '') : 'ok'}">${c.core ? '없음 (핵심 플랜)' : c.buyout ? this.money(c.buyout) : '없음'}</b></div>
         <div class="ct2-row"><span>연봉</span><b>${this.money(this.salary(p, t))}</b><span>만료</span><b>${c.end ? c.end.replace(/-/g, '.') : '-'}${c.option ? ` <small>+1 ${Contract.OPT[c.option]}</small>` : ''}</b></div>
+        ${(c.bonus || []).length ? `<div class="ct2-row"><span>성과 보너스</span><b>${c.bonus.map(k => typeof Bonus !== 'undefined' ? `${Contract.BONUS[k]} ${this.money(Bonus.amount(c.salary, k))}` : Contract.BONUS[k]).join(' · ')}</b></div>` : ''}
         <div class="ct-bar"><i class="${d != null && d <= 60 ? 'warn' : ''}" style="width:${pct}%"></i></div>
         ${st ? `<div class="ct2-st"><i class="${st.cls}">${UI.esc(st.label)}</i><span>${UI.esc(st.why.join(' · ') || (st.k === 'early' ? '만족' : ''))}</span></div>${st.cond ? `<p class="ct2-cond">${UI.esc(Persona.stanceText(st).split(' — ')[1] || '')}</p>` : ''}` : ''}
         ${risk === 2 ? '<p class="ct2-warn">주전인데 바이아웃 조항이 있습니다. 다른 구단이 바이아웃을 내면 막을 수 없습니다.</p>' : ''}
