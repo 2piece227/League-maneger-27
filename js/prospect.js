@@ -14,6 +14,7 @@ const Prospect = {
   elig(p) {
     if (!p || p.role === 'COACH' || p.free || (p.age || 99) > this.AGE) return false;
     if ((p.level || 'first') === 'first' && !p.sub) return false;
+    if ((p.ovr || 0) >= 85) return false;   // 이미 정상급(OVR 85 이상)은 유망주가 아니다 (0.3.25: AI가 벤치의 OVR 90대 선수를 보호해 묵혀 두었다)
     return this.top(p) >= this.TOP;
   },
   // 그 계약에 붙은 보호인가: 같은 팀 · 같은 계약(만료일)일 때만. 재계약 · 이적 · 만료면 끝

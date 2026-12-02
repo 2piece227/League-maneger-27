@@ -2,7 +2,7 @@
 //   예전 문제 (측정): AI 팀이 더 좋은 선수를 데려와도 원래 주전을 내보내지 않아, OVR 80~90 선수가 한 시즌 내내 벤치에 묵혔다
 //     (TES ZUIAN 90 · JDG Xiaoxu 83 · iG TheShy 83 등). 핵심 플랜 계약이면 바이아웃도 없어 다른 팀이 데려갈 길이 없었다
 //   이제 (다른 구단만 · 우리 팀 선수는 그대로):
-//   ① 잉여 선수: 같은 포지션 주전보다 OVR 5 이상 낮은 OVR 80 이상 후보 → 구단이 이적료(바이아웃)를 붙여 시장에 내놓는다
+//   ① 잉여 선수: OVR 85 이상 후보(차이 상관없이) · OVR 80~84는 주전보다 3 이상 낮을 때 (0.3.25) → 구단이 이적료(바이아웃)를 붙여 시장에 내놓는다
 //   ② 이적 요청: 출전을 중시하는 OVR 72 이상 선수가 두 달 넘게 후보 → 선수가 이적을 요청하고 구단이 시장에 내놓는다
 //   ③ 밀려난 주전: 스토브리그에 주전 자리를 잃은 OVR 75 이상 선수 → 시장에 내놓는다
 //   내놓은 선수는 계약서에 이적료가 붙어, 우리도 프로필의 바이아웃 영입으로 데려올 수 있다
@@ -34,7 +34,7 @@ const Surplus = {
           if (S[p.id] || (typeof Prospect !== 'undefined' && Prospect.on(p, t))) return;
           const sold = (App.state.surplusSold || {})[p.id]; if (sold && Fmt.daysBetween(sold, today) < 180) return;   // 이적한 지 180일 안에는 다시 내놓지 않는다
           const benched = Fmt.daysBetween(B[p.id], today), P0 = Persona.of(p);
-          if ((p.ovr || 0) >= 80 && st && (st.ovr || 0) >= (p.ovr || 0) + 5) this.list(p, t, 'surplus', today);
+          if (st && ((p.ovr || 0) >= 85 || ((p.ovr || 0) >= 80 && (st.ovr || 0) >= (p.ovr || 0) + 3)))   /* 0.3.25: OVR 85 이상 후보는 차이와 상관없이 · 80~84는 주전보다 3 이상 낮으면 (예전 5 — BLG가 Flandre 93을 Bin 96 뒤에 두 시즌 묵혔다) */ this.list(p, t, 'surplus', today);
           else if ((p.ovr || 0) >= 72 && benched >= 60 && P0 && P0.w.play >= .35) this.list(p, t, 'request', today);
           else if (stove && prev === p.id && (p.ovr || 0) >= 75) this.list(p, t, 'displaced', today);
         });
@@ -53,7 +53,9 @@ const Surplus = {
       const { p, t: from } = hit;
       if (!p.sub) { delete S[pid]; return; }                                     // 다시 주전이 됐다 (이적료 조항은 계약서에 남는다)
       if (G.rand((App.state.seed || '') + pid + today, 'spl') > (stove ? .25 : .06)) return;
-      const fee = (Contract.of(p, from).buyout) || x.fee;
+      // 안 팔리면 이적료를 내린다: 30일마다 20%씩, 최저 처음의 40% (예전에는 정상급 선수의 이적료가 너무 커 살 팀이 없었다)
+      const cut = Math.max(.4, 1 - .2 * Math.floor(Fmt.daysBetween(x.date, today) / 30)), fee = Math.max(Contract.BO_MIN.first, Math.round(x.fee * cut * 2) / 2);
+      if (fee !== (Contract.of(p, from).buyout)) { const c = Contract.of(p, from); Contract.put(pid, { ...c, core: false, buyout: fee }, 'listed', true); }
       const buyers = Market.ai().filter(t => t.id !== from.id && t.id !== my && (p.nation !== 'South Korea' || ['LCK', 'LPL'].includes(t.league)) && Market.importOk(t, p, 'sp')
         && t.players.filter(y => y.role === p.role).length < 2 && Math.max(0, ...t.players.filter(y => y.role === p.role && !y.free).map(y => y.ovr || 0)) < (p.ovr || 0) - 2   // 그 팀에서 바로 주전이 될 때만 (실력 기준 — 예전에는 평판이 섞인 점수로 봐 벤치에 앉을 팀으로 팔려 가 다시 매물이 됐다)
         && Market.affords(t, p, Contract.pay(p, Contract.score(p, t), t.league)) && (typeof Fin === 'undefined' || fee <= Fin.bal(t) * .6) && !Persona.refuses(p, t, today));
