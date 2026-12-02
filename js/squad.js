@@ -186,6 +186,9 @@ const Squad = {
     });
     this.apply();
   },
+  // 방출 · 계약 해지 때 사라지는 생성 선수: OVR 55 이하 (0.4.0 — 예전에는 아카데미 소속이면 OVR과 상관없이 사라지고, 1군 · 2군이면 OVR 40대도 FA 명단에 쌓였다)
+  GONE_OVR: 55,
+  vanish(p) { return !!(p && p.gen && (p.ovr || 0) <= this.GONE_OVR); },
   drop(g, out) { delete this.gen()[g.id]; delete this.moves()[g.id]; if (out) out.push(g); },
   // 생일이 지나면 나이를 올린다 (생성 선수는 입단일 기준 1년마다)
   //   예전 저장의 생성 선수(생년월일 없음)는 입단일에 입단 나이였던 것으로 보고 생년월일을 만든다 — 테스트 합격자는 age0가 없어 나이가 멈춰 있었다 (베타 제보: 2027년에 16세로 뽑은 선수가 2031년에도 16세)
@@ -278,14 +281,14 @@ const Squad = {
     if (lv === 'cl' && t.cl.length >= this.CL_MAX) { UI.toast(`챌린저스 정원(${this.CL_MAX}명)이 찼습니다`); return false; }
     const p = [...t.players, ...t.cl, ...t.academy].find(x => x.id === pid);
     if (!p) return false;
-    if (lv === 'out' && p.gen && p.level === 'academy') { delete this.gen()[pid]; delete this.moves()[pid]; this.apply(); }   // 아카데미(3군) 생성 선수만 방출하면 사라진다. 1군 · 2군에 올린 생성 선수는 실명 선수처럼 FA로 (0.3.12, js/genmove.js)
+    if (lv === 'out' && this.vanish(p)) { delete this.gen()[pid]; delete this.moves()[pid]; this.apply(); }   // OVR 55 이하 생성 선수는 방출하면 사라진다 (0.4.0). 그보다 나은 생성 선수는 소속(1군 · 2군 · 아카데미)과 상관없이 실명 선수처럼 FA로 (js/genmove.js)
     else if (lv === 'out') { Contract.release(pid); Market.post(`[오피셜] ${t.short}, ${p.name} 방출`, `${Sim.josa(t.name, '이', '가')} ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '과', '와')} 계약을 해지했습니다. ${Sim.josa(p.name, '은', '는')} FA 시장에 나옵니다.`, pid, 1); } // 실명 선수 방출 → FA 시장으로
     else { this.moves()[pid] = lv; this.apply(); }
     UI.toast(lv === 'out' ? `${p.name} 선수를 방출했습니다` : `${p.name} → ${this.LV[lv]}`);
     return true;
   },
   confirmRelease(p, done) {
-    UI.modal({ title: '방출', body: `<p><b>${UI.esc(p.name)}</b> 선수를 방출합니다. 되돌릴 수 없습니다.</p>`,
+    UI.modal({ title: '방출', body: `<p><b>${UI.esc(p.name)}</b> 선수를 방출합니다. 되돌릴 수 없습니다.</p><p class="muted">${this.vanish(p) ? `OVR ${this.GONE_OVR} 이하 선수라 방출하면 명단에서 사라집니다.` : 'FA 시장에 나가 다른 팀과 계약할 수 있습니다.'}</p>`,
       actions: [{ label: '취소' }, { label: '방출', primary: true, onClick: () => { if (this.move(p.id, 'out')) done && done(); } }] });
   },
   // 프로필·목록에서 쓰는 이동 버튼 (data-mv)

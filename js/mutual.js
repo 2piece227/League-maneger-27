@@ -52,7 +52,7 @@ const Mutual = {
     const t = this.team(), pay = Math.round(this.left(p) * pct * 10) / 10;
     if (pay > 0) World.ledger().push({ date: Clock.today(), label: `${p.name} 상호 해지 정산금`, amount: -Math.round(pay * 1e8) });
     delete this.st().cd[p.id];
-    if (p.gen && p.level === 'academy') { delete Squad.gen()[p.id]; delete Squad.moves()[p.id]; Squad.apply(); } else Contract.release(p.id);   // 1군 · 2군 생성 선수는 FA로 (0.3.12)
+    if (Squad.vanish(p)) { delete Squad.gen()[p.id]; delete Squad.moves()[p.id]; Squad.apply(); } else Contract.release(p.id);   // OVR 55 이하 생성 선수는 사라지고 나머지는 FA로 (0.4.0)
     Market.post(`[오피셜] ${t.short}, ${Sim.josa(p.name, '과', '와')} 상호 합의로 계약 해지`, `${Sim.josa(t.name, '이', '가')} ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '과', '와')} ${by === 'player' ? '선수 측 요청에 따라' : '논의 끝에'} 상호 합의로 계약을 해지했습니다.${pay ? ` 남은 연봉 일부(${Player.money(pay)})를 정산했습니다.` : ''} ${Sim.josa(p.name, '은', '는')} FA 신분이 됩니다.`, p.id);
     Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 상호 계약 해지 완료`, body: `${Sim.josa(p.name, '과', '와')}의 계약을 상호 합의로 해지했습니다.${pay ? `\n정산금 ${Player.money(pay)} 원을 지급했습니다.` : '\n정산금은 없습니다.'}\n\n선수는 FA 시장으로 나갑니다.` });
     UI.toast(`${p.name}와 상호 합의로 계약을 해지했습니다`, 3000);

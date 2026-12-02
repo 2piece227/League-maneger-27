@@ -82,6 +82,7 @@
     const touched = new Set(), F = App.db.free;
     Object.values(gen()).forEach(g => {
       if (g.org === 'free') {
+        if (Squad.vanish(g)) { if (F) F.players = F.players.filter(x => x.id !== g.id); delete gen()[g.id]; delete Squad.moves()[g.id]; delete (Contract.st().contracts || {})[g.id]; return; }   // 계약이 풀린 OVR 55 이하 생성 선수는 FA 명단에 남기지 않는다 (0.4.0: 만료 · 해지 · AI 방출 모두)
         if (!F || (typeof Life !== 'undefined' && Life.gone(g.id))) return;
         g.team = 'free'; g.free = true; g.level = 'first'; g.sub = false; g.contractEnd = null;
         if (!F.players.includes(g)) F.players.push(g);
