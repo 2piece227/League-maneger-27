@@ -112,7 +112,7 @@ const Neg = {
       if (o.promise === 'starter') u += .06 + W.w.play * .1;
       else { u -= (o.promise === 'rotation' ? .06 : .03) + (better ? .08 : 0) + W.w.play * .05; why.push('role'); }
     } else if (o.promise === 'starter' || o.promise === 'rotation') u += .03;
-    u += Math.min(.06, (o.bonus || []).length * .02);
+    u += Math.min(.06, (o.bonus || []).reduce((x, k) => x + ((typeof Bonus !== 'undefined' && Bonus.RATE[k]) || .1) * .18, 0));   // 성과 보너스: 비율이 큰 보너스일수록 (실제로 지급된다, js/bonus.js)
     if (!o.core && o.buyout) { const sug = Contract.boSuggest(p, my, { salary: o.salary, end: Contract.addYears(Contract.seasonEnd(my), o.years) }); u += .02 + Math.max(0, Math.min(.05, (1 - o.buyout / sug) * .08)); }   // 바이아웃은 선수에게 이적의 길: 낮을수록 좋아한다
     u += ((my.rep || 2) - 3) * .02 * (1 + W.w.win);
     u += Math.min(.04, S.rounds * .01);                         // 오래 이야기할수록 조금씩 누그러진다
@@ -194,7 +194,7 @@ const Neg = {
   offerText(o) {
     return [`연봉 ${Player.money(o.salary)} 원 · ${Contract.term(o.years, o.option)}`,
       o.signing ? `계약금 ${Player.money(o.signing)} 원` : '', o.promise && o.promise !== 'none' ? Contract.PROMISE[o.promise] : '',
-      (o.bonus || []).length ? `보너스: ${o.bonus.map(b => Contract.BONUS[b]).join(', ')}` : '', o.prot ? '유망주 보호 · 고액 바이아웃' : o.core ? '핵심 플랜 계약 (바이아웃 없음)' : o.buyout ? `바이아웃 ${Player.money(o.buyout)} 원` : '바이아웃 없음'].filter(Boolean).join('\n');
+      (o.bonus || []).length ? `보너스: ${o.bonus.map(b => typeof Bonus !== 'undefined' ? `${Bonus.label(b)} ${Player.money(Bonus.amount(o.salary, b))} 원` : Contract.BONUS[b]).join(', ')}` : '', o.prot ? '유망주 보호 · 고액 바이아웃' : o.core ? '핵심 플랜 계약 (바이아웃 없음)' : o.buyout ? `바이아웃 ${Player.money(o.buyout)} 원` : '바이아웃 없음'].filter(Boolean).join('\n');
   },
 
   // 질문 (협상마다 한 번씩)
@@ -264,7 +264,7 @@ const Neg = {
             <label><span>역할 약속</span><select name="promise">${opts(Contract.PROMISE, 'none')}</select></label>
             <label><span>계약 종류</span><select name="core"><option value="1">핵심 플랜 · 바이아웃 없음</option><option value="0">로테이션 · 바이아웃 조항</option>${typeof Prospect !== 'undefined' && mode === 'renew' && Prospect.can(p) ? '<option value="2">유망주 보호 · 고액 바이아웃 (요구 연봉 +10%)</option>' : ''}</select></label>
             <label class="ng-bo"><span>바이아웃 (억 원) <small>낮을수록 선수가 좋아합니다</small></span><input name="buyout" type="number" step="any" min="0.5"></label>
-            <div class="ng-bonus"><span>성과 보너스</span>${Object.entries(Contract.BONUS).map(([k, l]) => `<label><input type="checkbox" name="bonus" value="${k}"> ${l}</label>`).join('')}</div>
+            <div class="ng-bonus"><span>성과 보너스</span>${Object.entries(Contract.BONUS).map(([k, l]) => `<label title="조건을 이루면 그해 연봉의 이 비율을 보너스로 지급합니다"><input type="checkbox" name="bonus" value="${k}"> ${typeof Bonus !== 'undefined' ? Bonus.label(k) : l}</label>`).join('')}</div>
             <div class="ng-act"><button type="button" class="btn-ghost ng-quit">협상 종료</button><button type="submit" class="btn-primary ng-send">제안 보내기</button></div>
           </form>
         </section>

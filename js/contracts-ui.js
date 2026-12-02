@@ -36,7 +36,7 @@ const CView = {
     const row = x => { const { p, c, d, st } = x, pct = d == null ? 0 : Math.max(2, Math.min(100, d / 1095 * 100));
       return `<tr class="r${x.risk}" data-id="${p.id}"><td><div class="cv-p">${G.face(p, 'pl-ph')}${p.role !== 'COACH' ? G.ovr(p) : ''}<b>${esc(p.name)}</b>${p.role !== 'COACH' ? G.pos(p.role) : ''}</div></td>
         <td>${this.lvl(p)}</td><td>${kind(x)}</td><td class="num">${M(x.sal)}</td>
-        <td><div class="cv-end"><span>${c.end ? c.end.replace(/-/g, '.') : '-'}${c.option ? ` <small>+1 ${esc(Contract.OPT[c.option])}</small>` : ''}</span><i><b class="${d != null && d <= 60 ? 'warn' : ''}" style="width:${pct}%"></b></i></div></td>
+        <td><div class="cv-end"><span>${c.end ? c.end.replace(/-/g, '.') : '-'}${c.option ? ` <small>+1 ${esc(Contract.OPT[c.option])}</small>` : ''}${(c.bonus || []).length && typeof Bonus !== 'undefined' ? ` <small title="${esc(c.bonus.map(k => `${Contract.BONUS[k]} ${Player.money(Bonus.amount(c.salary, k))}`).join(' · '))}">보너스 ${c.bonus.length}</small>` : ''}</span><i><b class="${d != null && d <= 60 ? 'warn' : ''}" style="width:${pct}%"></b></i></div></td>
         <td class="num">${p.role === 'COACH' || c.core ? '<small class="cr-dim">없음</small>' : c.buyout ? M(c.buyout) : '-'}</td>
         <td>${x.pre ? '<span class="cv-st b">사전 계약 · 떠남</span>' : st ? `<span class="cv-st ${st.cls}" title="${esc(Persona.stanceText(st))}">${esc(st.label)}</span><small>${esc(st.why.slice(0, 2).join(' · '))}</small>` : ''}</td>
         <td><button class="btn-ghost btn-sm" data-neg="${p.id}" ${x.pre ? 'disabled' : ''}>재계약</button></td></tr>`; };

@@ -60,7 +60,7 @@ const Deal = {
     const better = t.players.some(x => x !== p && x.role === p.role && !x.sub && Contract.score(x, t) > W.s + 3);
     if (W.role === 'starter' && W.s >= 65) { if (o.promise === 'starter') T.role = .06 + w.play * .1; else { T.role = -((o.promise === 'rotation' ? .06 : .03) + (better ? .08 : 0) + w.play * .05); why.push('role'); } }
     else T.role = o.promise === 'starter' || o.promise === 'rotation' ? .03 : 0;
-    T.bonus = Math.min(.06, (o.bonus || []).length * .02);
+    T.bonus = Math.min(.06, (o.bonus || []).reduce((x, k) => x + ((typeof Bonus !== 'undefined' && Bonus.RATE[k]) || .1) * .18, 0));   // 성과 보너스: 실제로 지급되니(js/bonus.js) 비율이 큰 보너스일수록 반긴다
     if (!o.core && !o.prot && o.buyout) { const sug = Contract.boSuggest(p, t, { salary: o.salary, end: Contract.addYears(Contract.seasonEnd(t), o.years) }); T.buyout = .02 + Math.max(0, Math.min(.05, (1 - o.buyout / sug) * .08)); }
     else { const bc = this.buyCare(p); T.buyout = bc && o.core ? -bc * .06 : 0; if (T.buyout < 0) why.push('buyout'); }
     T.team = ((t.rep || 2) - 3) * .02 * (1 + w.win);

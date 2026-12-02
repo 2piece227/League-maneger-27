@@ -583,7 +583,8 @@ const Sim2 = {
     const S = Sim, m = S.min(g);
     ['B', 'R'].forEach(k => {
       const s = g.side[k], us = S.alive(g, k).filter(p => !p.recall && S.dist(p.pos, S.fountain(k)) > 20);
-      s.plan = S.threat(g, k) ? 'DEFEND' : S.finish(g, k) ? 'END' : s.push && s.push.until > g.t ? 'SIEGE' : 'MAP';
+      const was = s.plan; s.plan = S.threat(g, k) ? 'DEFEND' : S.finish(g, k) ? 'END' : s.push && s.push.until > g.t ? 'SIEGE' : 'MAP';
+      if (s.plan === 'DEFEND' && was !== 'DEFEND') S.alive(g, k).forEach(p => { if (p.recall || p.tpCh || (p.hold && p.hold.until > g.t)) return; p.goal = S.target(g, p, m); p.gl = null; });   // 본진 위기가 시작되면 하던 일(포탑 수비 배정 · 웨이브)을 그 자리에서 접고 돌아온다 (0.3.13)
       // 억제기가 열린 뒤: 앞서 있고 인원이 밀리지 않으면 열린 라인으로 다시 밀고 들어간다 (1분에 한 번 · 바론이 곧 나오면 그쪽 먼저).
       //   예전에는 억제기를 깨고도 절반의 시간 동안 아무도 상대 본진 근처에 없어, 억제기가 다시 살아나고 경기가 40분을 넘겼다
       if (s.plan === 'MAP' && m >= 24 && g.t - (s.openT || -99) > 60 && !S.objUp(g, 'baron')) {
@@ -692,6 +693,9 @@ const Sim2 = {
   //   가장 알맞은 선수(가까움 · 라인 클리어 · 그 라인 담당 · 서폿은 마지막)를 보낸다. 내부 포탑 · 억제기 · 본진 쪽 웨이브는 오브젝트 · 대치보다 먼저.
   //   예전에는 팀 운영이 상대 챔피언만 보고 웨이브는 보지 않아, 라인전 뒤 미드에 모여 있는 동안 사이드 웨이브가 쌓여 억제기 · 넥서스를 미니언이 깨는 경기가 많았다 (베타 피드백)
   WAVE_R: 34,          // 우리 맨 앞 건물에서 이 거리 안으로 들어온 웨이브를 본다
+  // 본진 위기 중 웨이브 일: 위협받는 건물(쌍둥이 · 넥서스) 곁의 웨이브만. 넥서스 · 쌍둥이는 세 라인이 같은 건물을 가리켜
+  //   예전에는 '위협 라인 == 웨이브 라인'으로만 걸러, 넥서스가 맞는 동안 멀쩡한 선수가 같은 이름의 라인 바깥 웨이브를 지우러 나갔다 (0.3.13, 베타 제보)
+  waveOk(g, k, w) { const th = Sim.threat(g, k); return !th || (w && Sim.dist(w.p, th.st.pos) < 16); },
   waveSpot(g, p, w, lane) { const L = Rift.L[lane].len, sg = p.side === 'B' ? -1 : 1; return Sim.clampP(Rift.lane(lane, w.s + sg * 2.4 / L)); },
   waveDuty(g) {
     const S = Sim, m = S.min(g); if (m < 12) return;
@@ -708,6 +712,7 @@ const Sim2 = {
         const on = S.alive(g, k).filter(q => !q.recall && !q.tpCh && !busy.has(q) && S.dist(q.pos, w.p) <= 9);
         const clr = on.reduce((a, q) => a + S.pushRate(g, q, m), 0);
         if (clr * 12 >= size) continue;   // 12초 안에 지울 수 있으면 충분
+        if (!this.waveOk(g, k, w)) continue;   // 본진 위기면 본진 앞 웨이브만
         const must = inner || w.sup || size >= 9;   // 안쪽 건물 · 슈퍼 미니언 · 쌓인 웨이브는 반드시
         jobs.push({ lane, w, st, inner, size, must, need: size - clr * 12, pri: this.structVal(st) * (1 + size / 8) * (1 + Math.max(0, this.WAVE_R - d) / this.WAVE_R) });
       }
@@ -744,7 +749,7 @@ const Sim2 = {
     const wv = (g.side[p.side].wasg || {})[p.p.id];
     if (wv && wv.until > g.t) {
       const th = Sim.threat(g, p.side), w = Sim.frontW(g, wv.lane, Sim.other(p.side));
-      if (w && w.n > .5 && (!th || th.lane === wv.lane)) return this.waveSpot(g, p, w, wv.lane);
+      if (w && w.n > .5 && (!th || this.waveOk(g, p.side, w))) return this.waveSpot(g, p, w, wv.lane);
     }
     const amb = g.side[p.side].amb; if (amb && amb.id === p.p.id && amb.until > g.t && !Sim.threat(g, p.side)) return amb.at;
     return old(g, p, m);
@@ -914,8 +919,8 @@ const Sim2 = {
     ['B', 'R'].forEach(k => { const W = g.side[k].wasg; if (!W) return;
       for (const id in W) { const a = W[id]; if (a.until <= g.t) continue;
         const p = g.pl.find(q => q.p.id === id && q.side === k); if (!p || p.dead || p.recall || p.tpCh || (p.hold && p.hold.until > g.t)) continue;
-        const th = Sim.threat(g, k); if (th && th.lane !== a.lane) continue;
         const w = Sim.frontW(g, a.lane, Sim.other(k)); if (!w || w.n <= .5) { delete W[id]; continue; }
+        if (!this.waveOk(g, k, w)) { delete W[id]; p.goal = Sim.target(g, p, Sim.min(g)); p.gl = null; continue; }   // 본진이 맞기 시작하면 바깥 웨이브는 버리고 바로 돌아온다 (다음 10초 판단까지 기다리지 않는다)
         p.goal = this.waveSpot(g, p, w, a.lane); p.gl = null; } });
   },
   tick(g) { this.see(g); this.waveFollow(g); this.towerEscape(g); this.ambushTick(g); this.contact(g); this.objFight(g); if (g.t % 5 === 0) { this.brain(g); this.macro(g); this.waveDuty(g); this.ambushPlan(g); } },

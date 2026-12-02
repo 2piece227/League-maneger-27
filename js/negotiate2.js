@@ -80,7 +80,7 @@
       promise: () => W.role === 'starter' && W.s >= 65 ? (st && st.cond && st.cond.promise ? '<b class="must">주전 보장 필수</b>' : '주전 보장 원함') : '상관없음',
       kind: () => '바이아웃이 낮을수록 선호',
       signing: () => '<small>있으면 연봉 부담을 덜 수 있습니다</small>',
-      bonus: () => '<small>하나당 조금씩 만족</small>',
+      bonus: () => '<small>조건을 이루면 연봉의 비율만큼 지급 · 클수록 만족</small>',
     };
     const okOf = {
       salary: () => (this.needSalary ? o.salary >= this.needSalary(p, S, { ...o, buyout: o.core || o.prot ? null : o.buyout }) - .05 : o.salary + (o.signing || 0) / o.years >= S.ask * mul() * .97) && !(st && st.k === 'cond' && st.cond && st.cond.salary && o.salary < st.cond.salary),
@@ -103,7 +103,7 @@
         row('kind', '계약 종류', `<div class="nx-seg" data-k="kind">${[...(canCore ? [['core', '핵심 플랜']] : []), ['rot', '로테이션 · 바이아웃'], ...(canProt ? [['prot', '유망주 보호']] : [])].map(([v, l]) => `<button type="button" data-v="${v}" class="${kind() === v ? 'on' : ''}">${l}</button>`).join('')}</div>`
           + `<div class="nx-kind-note">${!canCore && kind() === 'rot' ? '<small>핵심 플랜은 1군 선수만 맺을 수 있습니다' + (canProt ? ' · 유망주는 유망주 보호로 지키세요' : '') + '</small> ' : ''}${kind() === 'core' ? '바이아웃 없음 — 다른 구단이 데려갈 수 없습니다 (1군에서 빠져 두 달이 지나면 선수가 바이아웃 조항을 요구합니다)' : kind() === 'prot' ? '고액 보호 바이아웃 (요구 연봉 +10%, 팀당 2명)' : `바이아웃 ${num('buyout', .5, .5)}<small>권장 ${M(sug())} 원</small>`}</div>`),
         row('signing', '계약금 <small>억 원</small>', num('signing', .5, 0)),
-        row('bonus', '성과 보너스', `<div class="nx-chips">${Object.entries(Contract.BONUS).map(([k, l]) => `<button type="button" data-b="${k}" class="${o.bonus.includes(k) ? 'on' : ''}">${l}</button>`).join('')}</div>`),
+        row('bonus', '성과 보너스', `<div class="nx-chips">${Object.entries(Contract.BONUS).map(([k, l]) => `<button type="button" data-b="${k}" class="${o.bonus.includes(k) ? 'on' : ''}" title="조건을 이루면 연봉의 ${typeof Bonus !== 'undefined' ? Math.round(Bonus.RATE[k] * 100) : 0}%를 지급합니다">${l}${typeof Bonus !== 'undefined' ? ` <small>${Math.round(Bonus.RATE[k] * 100)}% · ${Player.money(Bonus.amount(o.salary, k))}</small>` : ''}</button>`).join('')}</div>`),
       ].join('');
       back.querySelectorAll('.nx-rows button, .nx-rows input').forEach(x => { x.disabled = x.disabled || over; });
     };
