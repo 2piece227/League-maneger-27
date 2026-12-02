@@ -94,7 +94,7 @@ const StaffC = {
       }
     }
     // AI 구단 코치 교체 (스토브리그)
-    if (stove && this.r(today + 'ai') < .05) {
+    if (false && stove && this.r(today + 'ai') < .05) {   // 0.4.0: 코치 스토브리그(js/coachmkt.js)로 옮겼다
       const ai = App.db.teams.filter(x => x.id !== t.id && (x.staff || []).length >= 2 && ['LCK', 'LPL'].includes(x.league)), x = ai[Math.floor(this.r(today + 'ax') * ai.length)];
       if (x && Engine.once('sxAi:' + x.id + ':' + today.slice(0, 4))) {
         const worst = x.staff.slice().sort((a, b) => this.sum(Coach.of(a, x)) - this.sum(Coach.of(b, x)))[0];
