@@ -121,7 +121,14 @@ python3 tools/serve.py 5527
   - 이동 통로: `Contract.moveTo(pid, to)` (트레이드 · 콜업 · 이적 · 방출 · 입대). 같은 팀 안 2군 → 1군 콜업은 기록을 남긴다
   - 협상 판정 `Neg.judge`를 조건별로 새로 계산(`R.terms`). AI FA 제안도 `Neg.aiAccepts` 통과해야 선택 후보
   - 화면: 계약 현황 `js/contracts-ui.js`(`CView`), 받은 제안 보드(협상 테이블), 코치 재계약 테이블
-- **다음 단계(미착수):** 예전 계약 코드 정리(b0 · bo · prot 구조 · contract2 · genmove 덧씌우기 제거), 유망주 보호를 계약서 종류로 합치기, 생성 선수 만료일을 계약서로 옮기기
+- **0.3.20~0.3.22 계약 엔진 하나로 (0.4 준비)**
+  - `js/deal.js` (`Deal`): ask(팀별 요구 연봉) · judge(조건별 만족도) · offer(구단 표준 제안) · rate(만족도 ÷ 기준) · stance(재계약 입장, 매일 · 약속 위반/우승 반영) · stays · refuses · appeal. `Persona.stance/stays/refuses/appeal`, `Neg.judge/wants`는 여기로 연결
+  - `js/market.js` 전면 재작성: AI 제안 = `Deal.offer`(조건표 전체 저장), FA 선택 = `Deal.rate` 최고(0.9 미만 거절, FA 기간이 길면 눈높이 ↓), AI 재계약 = 구단 의사 + 선수 `rate ≥ 1`, `importOk`(LCK 용병: 팀 1명 · 리그 3명 · OVR 80+ · +8 · 12%)
+  - 바이아웃 수락(`Transfer.bidFor`) · 상호 해지 의향(`Mutual.want`)도 엔진 보정
+  - 비전: 페이컷 카드(sacrifice → 약속 `title1`), 비전 계약 2년 상한, 위반 시 `App.state.visionBroken` → 2년 재계약 거부, 남발 제한
+  - b0 · bo 제거(`App.state.cv = 3`)
+- **다음 단계(미착수):** 유망주 보호를 계약서 종류로(지금은 `prospect.js` 덧씌우기), 생성 선수 만료일을 계약서로(지금은 `put`이 동기화), `contract2.js` · `genmove.js` 연결 코드를 이동 통로(`moveTo`)로 합치기
+- **(이전 메모) 다음 단계:** 예전 계약 코드 정리(b0 · bo · prot 구조 · contract2 · genmove 덧씌우기 제거), 유망주 보호를 계약서 종류로 합치기, 생성 선수 만료일을 계약서로 옮기기
 - **(예전 계획)** 계약 기반 재건축 — 계약서 저장소 하나(실제 · 생성 선수 · 코치), 몸값 공식 하나, 모든 이동 한 통로, 세이브 변환 1회. 계약 현황 화면 개편, 코치 협상을 협상 테이블로
 - 구단 간 이적료 협상은 예전에 있다가 지운 기능이라 넣지 않았다 (저장소 주인 결정)
 

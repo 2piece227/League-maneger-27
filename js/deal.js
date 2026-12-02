@@ -123,7 +123,9 @@ Object.assign(Deal, {
     const Y = String(Schedule.season ? Schedule.season() : Clock.year()), won = Object.entries(App.state.champs || {}).some(([id, w2]) => id.startsWith(Y + ':') && w2 === t.id);
     if (won) { v += .06 + w.win * .1; pos.push('title'); }
     const mil = typeof Life !== 'undefined' && Life.maxYears ? Life.maxYears(p) : null;
-    let k = v >= .85 ? 'early' : v >= .58 ? 'cond' : v >= .45 ? ((p.ovr || 0) >= 78 ? 'market' : 'cond') : 'leave';
+    const vb = (App.state.visionBroken || {})[p.id], burnt = mine && vb && Fmt.daysBetween(vb, Clock.today()) < 730;   // 비전 약속을 어긴 감독과는 2년 동안 재계약하지 않는다
+    if (burnt && !neg.includes('promise')) neg.unshift('promise');
+    let k = burnt ? 'leave' : v >= .85 ? 'early' : v >= .58 ? 'cond' : v >= .45 ? ((p.ovr || 0) >= 78 ? 'market' : 'cond') : 'leave';
     if ((mil != null && mil <= 0) || (age >= 30 && (p.ovr || 0) < 78)) { k = 'retire'; neg.unshift(mil != null && mil <= 0 ? 'military' : 'age'); }
     const cond = k === 'cond' ? (neg[0] === 'play' ? { promise: 'starter' } : neg[0] === 'money' || !neg.length ? { salary: Contract.r1(Math.max(mkt, c.salary || 0) * 1.1) } : neg[0] === 'rel' ? { rel: true } : { salary: Contract.r1(Math.max(mkt, c.salary || 0) * 1.05) }) : null;
     return (this._st[key] = { k, label: this.STANCE[k][0], cls: this.STANCE[k][1], why: (k === 'early' ? pos : neg).slice(0, 3).map(x => this.REASON[x]), cond, v });

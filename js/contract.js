@@ -76,18 +76,15 @@ const Contract = {
     if (!t) { const hit = Player.find(p.id); t = hit ? hit.t : { league: 'LCK' }; }
     const c = this.st().contracts[p.id];
     if (p.free) return { salary: 0, end: null, option: null, bonus: [] };
-    // 계약서가 없는 기본 계약(게임 시작 때부터 있던 계약): 연봉 · 옵션도 그 팀에서 처음 볼 때 고정한다.
-    //   예전에는 매번 능력치 · 1군/2군으로 다시 계산해, 1군 주전으로 한 번 뛰게 하면 갱신도 안 했는데 계약이 바뀌었다 (베타 제보)
+    // 계약서가 있으면 계약서 그대로. 없으면(새로 생긴 선수 · 예전 세이브 변환 전) 지금 보이는 기본 계약 — 계약 장부(materialize)가 그날 계약서로 옮긴다
+    //   예전의 '처음 볼 때 고정(b0 · bo)'은 쓰지 않는다 (0.4). 변환 전 세이브의 고정값은 읽기만 한다
+    const F = this.st().b0 || {}, B = this.st().bo || {};
     let o;
-    // 다른 팀 기준으로 값을 매길 때(트레이드 평가 등)는 고정값을 읽기만 하고 덮어쓰지 않는다
-    //   (예전에는 AI 트레이드가 우리 선수를 상대 팀 기준으로 평가하면 고정값이 그 팀 것으로 바뀌어, 갱신도 안 했는데 연봉 · 옵션 · 바이아웃이 다시 정해졌다)
-    const own = () => !t.id || ((Player.find(p.id) || {}).t || t).id === t.id;   // 고정값을 새로 쓸 때만 확인 (Player.find는 전체 검색)
     if (c) o = { ...this.base(p, t), ...c };
-    else { const F = (this.st().b0 ||= {}); let f = F[p.id]; if (!f || f.team !== t.id || !t.id) { const b = this.base(p, t); f = { team: t.id, salary: b.salary, option: b.option }; if (t.id && own()) F[p.id] = f; } o = { ...this.base(p, t), salary: f.salary, option: f.option }; }
-    // 계약 종류 · 바이아웃: 계약서에 적힌 대로. 예전 계약(종류가 없는 것)은 그 팀에서 처음 볼 때 한 번 정해 두고 갱신 전까지 그대로 쓴다
+    else { const f = F[p.id] && F[p.id].team === t.id ? F[p.id] : null; o = { ...this.base(p, t), ...(f ? { salary: f.salary, option: f.option } : {}) }; }
     if (o.core === undefined) {
-      if (c && c.buyout) { o.core = false; }
-      else { const B = (this.st().bo ||= {}); let b = B[p.id]; if (!b || b.team !== t.id) { b = { team: t.id, ...this.clause(p, t, o) }; if (own()) B[p.id] = b; } o.core = b.core; o.buyout = b.buyout; }
+      if (c && c.buyout) o.core = false;
+      else { const b = B[p.id] && B[p.id].team === t.id ? B[p.id] : this.clause(p, t, o); o.core = b.core; o.buyout = b.buyout; }
     }
     if (o.core) o.buyout = null;
     return o;
@@ -375,12 +372,14 @@ Engine.on(today => { if (App.state.teamId) Lapse.daily(today); });
     if (!App.db || !App.state || !App.state.teamId) return;
     const n = Contract.materialize();
     if (first) {
-      App.state.cv = 2;
+      const isNew = !App.state.cv; App.state.cv = 3;
+      const M = Contract.st(); delete M.b0; delete M.bo;   // 예전 고정값은 계약서로 옮겼으니 지운다 (0.4)
+      if (!isNew) return;
       if (n && typeof Inbox !== 'undefined' && App.state.date && App.state.date > Clock.START) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: '계약 장부 정리 완료', body: `계약 시스템이 바뀌어 리그 전체 선수 · 코치 ${n}명의 지금 계약을 계약서로 옮겼습니다. 연봉 · 만료일 · 옵션 · 바이아웃은 그대로입니다.` });
     }
   };
   const ap = Squad.apply.bind(Squad);
-  Squad.apply = function (...a) { const r = ap(...a); try { if (App.state && App.state.teamId && App.state.cv !== 2) run(true); } catch (e) { console.warn('[cbook]', e); } return r; };
+  Squad.apply = function (...a) { const r = ap(...a); try { if (App.state && App.state.teamId && App.state.cv !== 3) run(true); } catch (e) { console.warn('[cbook]', e); } return r; };
   Engine.on(() => { try { run(false); } catch (e) { console.warn('[cbook]', e); } });
 })();
 

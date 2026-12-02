@@ -63,7 +63,12 @@
   const buyCare0 = p => { const P = typeof Persona !== 'undefined' ? Persona.of(p) : null, amb = ((p.attributes || {}).hidden || {}).ambition || 11; return P && (P.tag === 'career' || P.tag === 'abroad') ? .7 : amb >= 15 ? .5 : 0; };
   // 판정 · 선수의 바람: 계약 엔진(js/deal.js) 그대로 — 우리 팀 기준. AI 구단도 같은 함수로 판단한다 (0.4)
   Neg.wants = function (p) { return Deal.wants(p, Roster.team()); };
-  Neg.judge = function (p, S, o) { return Deal.judge(p, Roster.team(), o, { mode: S.mode === 'renew' ? 'renew' : 'fa', ask: S.ask, rounds: S.rounds, pitchU: S.pitchU }); };
+  Neg.judge = function (p, S, o) {
+    const R = Deal.judge(p, Roster.team(), o, { mode: S.mode === 'renew' ? 'renew' : 'fa', ask: S.ask, rounds: S.rounds, pitchU: S.pitchU });
+    // 비전으로 마음을 돌린 계약은 2년까지: 선수는 약속이 지켜지는지 보고 다시 정하고 싶어 한다
+    if (S.pitches && Object.values(S.pitches).some(x => x.ok) && o.years > 2) { R.u -= .15; R.terms.vision = -.15; if (!R.why.includes('years')) R.why.push('years'); }
+    return R;
+  };
 
 
 
@@ -76,11 +81,12 @@
     const W = Neg.wants(p), Y = yrsRange(p, W), st = S.mode === 'renew' && typeof Persona !== 'undefined' ? Persona.stance(p, Roster.team()) : null;
     const a = { ...o, bonus: [...(o.bonus || [])] };
     if (a.years < Y.lo || a.years > Y.hi) a.years = Y.pref;
+    const vis = S.pitches && Object.values(S.pitches).some(x => x.ok); if (vis && a.years > 2) a.years = 2;   // 비전 계약은 2년까지
     if (W.opt === 'player' && a.option !== 'player') a.option = 'player'; else if (a.option === 'team' && W.opt !== 'any') a.option = null;
     if ((W.role === 'starter' && W.s >= 65) || (st && st.cond && st.cond.promise)) a.promise = 'starter';
     if (buyCare(p) && a.core && !a.prot) { a.core = false; a.buyout = Contract.boSuggest(p, Roster.team(), { salary: a.salary, end: Contract.addYears(Contract.seasonEnd(Roster.team()), a.years) }); }
     a.salary = salaryFor(p, S, a); if (st && st.cond && st.cond.salary) a.salary = Math.max(a.salary, st.cond.salary);
-    const b = { ...o, bonus: [...(o.bonus || [])] }; b.salary = salaryFor(p, S, b); if (st && st.cond && st.cond.salary) b.salary = Math.max(b.salary, st.cond.salary);
+    const b = { ...o, bonus: [...(o.bonus || [])] }; if (vis && b.years > 2) b.years = 2; b.salary = salaryFor(p, S, b); if (st && st.cond && st.cond.salary) b.salary = Math.max(b.salary, st.cond.salary);
     const same = a.years === b.years && a.option === b.option && a.promise === b.promise && a.core === b.core;
     return { a, b: same ? null : b };
   };
@@ -190,6 +196,9 @@
       growth: { me: '{p} 선수에게 충분한 출전 기회를 주겠습니다. 여기서 한 단계 더 성장할 수 있습니다.',
         ok: ['출전 기회가 선수에게는 제일 중요합니다. 그 약속이면 마음이 움직일 겁니다.', '선수가 더 성장하고 싶어 합니다. 좋은 제안이네요.'],
         fit: ['선수는 이미 경험이 많아서 성장 이야기보다는 다른 조건을 봅니다.'], cred: ['같은 포지션 경쟁이 치열한데 출전을 보장한다는 말은 믿기 어렵다고 합니다.'] },
+      sacrifice: { me: '{p} 선수, 우리는 올해 우승을 노립니다. 그러려면 모두가 조금씩 양보해야 합니다. 연봉을 함께 낮춰 주시면, 그만큼 우승할 수 있는 선수단을 지키겠습니다.',
+        ok: ['선수가 우승을 위해서라면 양보하겠다고 합니다. 대신 약속은 꼭 지켜 달라고 합니다.', '쉽지 않은 결정이지만, 선수도 이 팀으로 우승하고 싶어 합니다. 받아들이겠답니다.'],
+        fit: ['선수는 우승보다 자기 몫을 더 중요하게 봅니다. 연봉 양보는 어렵다고 합니다.'], cred: ['솔직히 이 전력으로 올해 우승을 장담하긴 어렵다고 봅니다. 연봉을 깎을 이유가 없다고 합니다.'] },
       project: { me: '우리는 새 팀을 만드는 중입니다. {p} 선수가 그 첫 번째 퍼즐이 되어 주십시오.',
         ok: ['새 팀을 처음부터 함께 만든다는 이야기에 선수가 관심을 보였습니다.', '선수가 감독님 계획에 흥미를 느낍니다. 이야기를 더 들어 보겠답니다.'],
         fit: ['선수는 리빌딩 팀보다는 당장 결과를 낼 수 있는 팀을 원합니다.'], cred: ['감독님 이름만으로는 그 계획을 믿기 어렵다고 합니다.'] },
@@ -199,24 +208,28 @@
       const mates = [...my.players].filter(x => x.id !== p.id && x.role !== p.role && x.role !== 'COACH').sort((a, b) => (b.ovr || 0) - (a.ovr || 0)).slice(0, 2);
       const bestHere = !my.players.some(x => x.id !== p.id && x.role === p.role && (x.ovr || 0) > (p.ovr || 0) + 1);
       const avgMate = mates.length ? mates.reduce((s, x) => s + (x.ovr || 70), 0) / mates.length : 70, rk = Persona.rank(my), young = (p.age || 22) <= 22;
-      return [
+      // 남발 제한: 아직 지키는 중인 비전 약속이 많을수록 설득력이 떨어진다 ('말만 많은 감독') — 약속 하나당 −12%, 최저 40%
+      const ids = new Set([...my.players, ...(my.cl || [])].map(x => x.id)), act = (App.state.promises || []).filter(x => !x.over && ids.has(x.pid) && (x.src === 'vision' || x.vision)).length, ov = Math.max(.4, 1 - act * .12);
+      const L0 = [
         { k: 'core', label: '팀의 중심으로 만들겠다', sub: bestHere ? '에이스 대우 · 주전 보장 약속' : '이 포지션에 더 좋은 선수가 있어 설득력이 떨어집니다', fit: w.win * .3 + w.play * .5 + amb * .4, cred: bestHere ? .95 : .35 },
         { k: 'partners', label: mates.length ? `${Sim.josa(mates.map(x => x.name).join(' · '), '과', '와')} 함께 뛴다` : '좋은 동료들과 함께 뛴다', sub: '이미 함께하는 핵심 선수 (떠나보내면 약속 위반)', fit: w.win * .9 + .1, cred: Math.max(.1, Math.min(1, (avgMate - 70) / 22)), mates: mates.map(x => x.id) },
         { k: 'title', label: '2년 안에 우승에 도전하겠다', sub: '두 시즌 안에 리그 3위 안 (못 지키면 선수 신뢰 ↓)', fit: w.win * 1.1, cred: Math.max(.15, Math.min(1, rep * .6 + (1 - rk) * .5)) },
         { k: 'growth', label: '출전 기회와 성장을 보장한다', sub: young ? '젊은 선수에게 잘 통합니다 · 로테이션 이상 약속' : '경력 선수에게는 덜 와닿습니다', fit: w.play * .9 + (young ? .35 : 0), cred: bestHere ? 1 : .7 },
         ...(mode === 'renew' ? [] : [{ k: 'project', label: '리빌딩의 첫 번째 퍼즐이 되어 달라', sub: '감독 평판이 높을수록 설득력이 있습니다', fit: amb * .5 + w.loyal * .4 + (rk >= .5 ? .25 : 0), cred: Math.max(.15, rep) }]),
+        ...(mode === 'renew' && rk <= .35 ? [{ k: 'sacrifice', label: '우승을 위해 연봉을 함께 양보해 달라', sub: '강팀 재계약 전용 · 올해 우승 또는 리그 1위를 못 하면 선수가 재계약을 거부합니다', fit: w.win * .9 + w.loyal * .6, cred: Math.min(1, (1 - rk) * .6 + rep * .4), big: true }] : []),
       ];
+      return L0.map(c => ({ ...c, cred: c.cred * ov, sub: act >= 2 ? `${c.sub} · 지키는 중인 약속이 ${act}개라 설득력이 떨어집니다` : c.sub }));
     },
     // 하나 제시: 성공하면 협상 만족도 ↑ (거절 상태였으면 대화가 열린다), 실패하면 인내심 −1. 협상마다 두 번까지
     pitch(p, S, k) {
       const c = this.cards(p, S.mode).find(x => x.k === k); if (!c || S.pitches[k] || Object.keys(S.pitches).length >= 2) return null;
       const T = this.TALK[k], my = Roster.team(), mates = (c.mates || []).map(id => (Player.find(id) || { p: { name: id } }).p.name);
-      const sc = c.fit * c.cred, r = G.rand(p.id + S.date + k, 'pch'), ok = sc + r * .22 > .3;
+      const sc = c.fit * c.cred, r = G.rand(p.id + S.date + k, 'pch'), ok = S.refused ? sc + r * .15 > .36 : sc + r * .22 > .3;   // 대화를 거절한 스타의 마음을 돌리기는 더 어렵다
       S.pitches[k] = ok ? { ok: true, mates: c.mates } : { ok: false };
       S.log.push({ who: 'me', text: `✦ ${fill(T.me, { p: p.name, mates: mates.length ? Sim.josa(mates.join(' · '), '과', '와') : '좋은 동료들과' })}`, pitch: k });   // 감독의 말
       void my;
       if (ok) {
-        const u = Math.min(.12, .03 + sc * .14); S.pitchU = Math.min(.18, (S.pitchU || 0) + u);
+        const u = Math.min(c.big ? .15 : .12, .03 + sc * .14); S.pitchU = Math.min(.18, (S.pitchU || 0) + u);
         this.st()[p.id] = { team: App.state.teamId, until: Store.addDays(today(), 30), u: S.pitchU, pitches: S.pitches };
         S.log.push({ who: 'agent', text: pick(T.ok, p.id + k + 'ok') });
       } else {
@@ -234,6 +247,7 @@
         if (k === 'core') P.push({ pid: p.id, kind: 'starter', date: today(), due: end, src: 'contract', vision: 'core' });
         else if (k === 'growth') P.push({ pid: p.id, kind: 'rotation', date: today(), due: end, src: 'contract', vision: 'growth' });
         else if (k === 'title') P.push({ pid: p.id, kind: 'title', date: today(), due: String(Schedule.season() + 1), src: 'vision', team: my.id });
+        else if (k === 'sacrifice') P.push({ pid: p.id, kind: 'title1', date: today(), due: String(Schedule.season()), src: 'vision', team: my.id });
         else if (k === 'partners') P.push({ pid: p.id, kind: 'partners', mates: x.mates || [], date: today(), due: Store.addDays(today(), 365), src: 'vision', team: my.id });
       });
       delete this.st()[p.id];
@@ -251,9 +265,15 @@
     const ids = new Set([...t.players, ...(t.cl || [])].map(x => x.id)), mor = World.morale();
     (App.state.promises || []).filter(x => x.src === 'vision' && !x.over && x.team === t.id).forEach(pr => {
       const hit = Player.find(pr.pid); if (!hit || hit.t.id !== t.id) { pr.over = true; return; }
-      const broke = why => { pr.over = true; pr.broken = true; mor[pr.pid] = (mor[pr.pid] || 0) - 4; if (typeof Rel !== 'undefined') Rel.add(pr.pid, -10, '비전 약속 위반'); World.apply({ squad: -2 }, {});
+      const broke = why => { pr.over = true; pr.broken = true; (App.state.visionBroken ||= {})[pr.pid] = d;   // 비전 약속을 어기면 2년 동안 재계약을 거부한다 (Deal.stance)
+ mor[pr.pid] = (mor[pr.pid] || 0) - 4; if (typeof Rel !== 'undefined') Rel.add(pr.pid, -10, '비전 약속 위반'); World.apply({ squad: -2 }, {});
         Inbox.push({ from: { name: hit.p.name, role: 'player', photo: hit.p.photo }, subject: `${hit.p.name}, 약속이 지켜지지 않았습니다`, priority: 'urgent', link: 'roster-first-team', body: `감독님, 계약할 때 ${why}\n\n솔직히 실망했습니다. 이 팀에서의 미래를 다시 생각해 보겠습니다.` }); };
       if (pr.kind === 'partners') { if (pr.due < d) { pr.over = true; return; } const gone = (pr.mates || []).filter(id => !ids.has(id)).map(id => (Player.find(id) || { p: { name: id } }).p.name); if (gone.length) broke(`${gone.join(', ')} 선수와 함께 뛴다고 하셨는데 이미 팀을 떠났습니다.`); }
+      if (pr.kind === 'title1' && Schedule.worldsEnd && d === Store.addDays(Schedule.worldsEnd(+pr.due), 2)) {   // 연봉 양보: 그 시즌 우승(아무 대회) 또는 리그 1위
+        let first = false; try { first = Season.leagueRank(t.league, +pr.due, d).indexOf(t.id) === 0; } catch (e) { first = false; }
+        const won = Object.entries(App.state.champs || {}).some(([id, w2]) => id.startsWith(pr.due + ':') && w2 === t.id);
+        if (first || won) { pr.over = true; if (typeof Rel !== 'undefined') Rel.add(pr.pid, 8, '연봉 양보에 보답 (우승)'); } else broke('올해 우승을 위해 연봉을 양보해 달라고 하셨습니다. 결과가 이렇다면 다음 계약은 생각해 봐야겠습니다.');
+      }
       if (pr.kind === 'title' && Schedule.worldsEnd && d === Store.addDays(Schedule.worldsEnd(+pr.due), 2)) {
         let rank = 99; try { rank = Season.leagueRank(t.league, +pr.due, d).indexOf(t.id); } catch (e) { /* 순위를 못 구하면 지킨 것으로 */ rank = 0; }
         if (rank >= 0 && rank <= 2) { pr.over = true; if (typeof Rel !== 'undefined') Rel.add(pr.pid, 6, '우승 도전 약속을 지킴'); } else broke('2년 안에 우승에 도전하는 팀을 만들겠다고 하셨습니다.');
