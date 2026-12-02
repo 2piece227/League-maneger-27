@@ -56,6 +56,7 @@
           </section>
           <section class="nx-talk">
             <div class="nx-log"></div>
+            <div class="nx-offers"></div>
             <div class="nx-ctr"></div>
             <div class="nx-qs"></div>
             <div class="nx-pitch"></div>
@@ -124,6 +125,14 @@
       log.innerHTML = S.log.map(m => `<div class="nx-say ${m.who === 'me' ? 'm' : 'a'}">${m.who === 'me' ? '' : `<i class="nx-av sm">${esc(A.name.slice(0, 1))}</i>`}<p>${esc(m.text).replace(/\n/g, '<br>')}</p></div>`).join('');
       log.scrollTop = 1e6;
       const over = S.done || S.cool;
+      // 받은 제안 (FA · 사전 계약): 에이전트 성격에 따라 보이는 정도가 다르다 — 강경: 구단 · 연봉 / 무난: 수 · 대략 최고액 / 우호: 수만
+      if (mode === 'fa' || mode === 'pre') {
+        const RL = ((typeof Market !== 'undefined' && Market.fa()[p.id]) || []).map(x => ({ t: App.db.teams.find(y => y.id === x.team), v: Contract.r1(Market.pay(p, x)) })).filter(x => x.t).sort((a, b) => b.v - a.v);
+        const dl = (typeof Market !== 'undefined' && Market.dls()[p.id]) || null;
+        $b('.nx-offers').innerHTML = RL.length || S.pending ? `<div class="nx-of"><small>이 선수가 받은 제안${dl ? ` · 결정 ${esc(Fmt.dayLabel(dl))}` : ''}</small>
+          ${A.kind === 'tough' ? RL.map(x => `<span>${G.team(x.t, 'xs')} ${esc(x.t.short)} <b>${M(x.v)}</b></span>`).join('') : A.kind === 'normal' ? `<span>${RL.length}개 구단 · 최고 <b>${M(Math.max(1, Math.round(RL[0] ? RL[0].v : 0)))}</b> 안팎</span>` : `<span>${RL.length}개 구단에서 제안 <small>(금액은 말하지 않습니다)</small></span>`}
+          ${S.pending ? `<span class="me">우리 제안 <b>${M((S.bid || {}).salary || 0)}</b> · 검토 중</span>` : ''}</div>` : '';
+      }
       // 에이전트 역제안 (A안: 선수가 원하는 조건표 · B안: 우리 조건 그대로 + 필요한 연봉)
       const sheet = x => [`연봉 <b>${M(x.salary)}</b>`, `${x.years}년${x.option ? ' + ' + esc(Contract.OPT[x.option]) : ''}`, x.promise && x.promise !== 'none' ? esc(Contract.PROMISE[x.promise]) : '', x.prot ? '유망주 보호' : x.core ? '핵심 플랜' : x.buyout ? `바이아웃 ${M(x.buyout)}` : '', x.signing ? `계약금 ${M(x.signing)}` : ''].filter(Boolean).join(' · ');
       $b('.nx-ctr').innerHTML = S.counter && !over && !S.pending ? `<div class="nx-cc"><small>에이전트 역제안</small>

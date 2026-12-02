@@ -116,7 +116,13 @@ python3 tools/serve.py 5527
   - 비전 제시 `Neg.Pitch` (`App.state.pitch`, 약속은 `App.state.promises`에 `src: 'vision'` · `kind: title/partners` 또는 계약 약속)
   - 사전 계약 `Neg.Pre` (`App.state.pre` 우리 → 다른 팀 선수, `App.state.preAI` 다른 팀 → 우리 선수). 만료 처리는 `Engine.daily.unshift`로 그날 다른 처리보다 먼저
   - 관심 문의 `Neg.Inq` (`App.state.inq`, `inqT`, `inqBan`)
-- **다음 단계(미착수):** 계약 기반 재건축 — 계약서 저장소 하나(실제 · 생성 선수 · 코치), 몸값 공식 하나, 모든 이동 한 통로, 세이브 변환 1회. 계약 현황 화면 개편, 코치 협상을 협상 테이블로
+- **0.3.18 계약 시스템 v2** (설계서 `docs/contract-v2-design.md`, 추천안 그대로 적용)
+  - 계약 장부: 모든 쓰기는 `Contract.put(pid, c, why, keep)` 하나(사인일 · 생성 선수 만료일 · 계약 이력 `App.state.chist`). 모든 선수 · 코치 계약서는 `Contract.materialize()`로 만든다(처음 불러올 때 한 번 `App.state.cv = 2`, 이후 매일 새 선수). 생성 선수 만료일은 아직 생성 선수 기록(`contractEnd`)에 있다
+  - 이동 통로: `Contract.moveTo(pid, to)` (트레이드 · 콜업 · 이적 · 방출 · 입대). 같은 팀 안 2군 → 1군 콜업은 기록을 남긴다
+  - 협상 판정 `Neg.judge`를 조건별로 새로 계산(`R.terms`). AI FA 제안도 `Neg.aiAccepts` 통과해야 선택 후보
+  - 화면: 계약 현황 `js/contracts-ui.js`(`CView`), 받은 제안 보드(협상 테이블), 코치 재계약 테이블
+- **다음 단계(미착수):** 예전 계약 코드 정리(b0 · bo · prot 구조 · contract2 · genmove 덧씌우기 제거), 유망주 보호를 계약서 종류로 합치기, 생성 선수 만료일을 계약서로 옮기기
+- **(예전 계획)** 계약 기반 재건축 — 계약서 저장소 하나(실제 · 생성 선수 · 코치), 몸값 공식 하나, 모든 이동 한 통로, 세이브 변환 1회. 계약 현황 화면 개편, 코치 협상을 협상 테이블로
 - 구단 간 이적료 협상은 예전에 있다가 지운 기능이라 넣지 않았다 (저장소 주인 결정)
 
 ## 5. 남은 할 일 (우선순위 순)

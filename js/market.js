@@ -68,8 +68,8 @@ const Market = {
   stove(today) { return Schedule.events.some(e => e.kind === 'stove' && e.start <= today && today <= e.end); },
 
   // 계약을 새로 쓰되 Squad.apply 는 나중에 한 번만
-  write(p, t, c) { const M = Contract.st(); M.contracts[p.id] = { ...c, signed: Clock.today() }; if (p._o && p._o.team === t.id && !p.free) delete M.moves[p.id]; else M.moves[p.id] = t.id; },
-  free(p) { const M = Contract.st(); M.moves[p.id] = 'free'; delete M.contracts[p.id]; },
+  write(p, t, c) { const M = Contract.st(); Contract.put(p.id, { ...c, team: t.id }, (Player.find(p.id) || {}).t === t ? 'renew' : 'sign'); Contract.moveTo(p.id, t.id); void M; },
+  free(p) { const M = Contract.st(); Contract.moveTo(p.id, 'free'); delete M.contracts[p.id]; },
   deal(p, t, mult = 1) {
     const s = Contract.score(p, t), mx = typeof Life !== 'undefined' ? Life.maxYears(p) : null, yrs = Math.max(1, Math.min(mx ?? 9, s >= 80 ? 2 + (this.rnd(p.id, 'y') > .5 ? 1 : 0) : 1 + (this.rnd(p.id, 'y') > .55 ? 1 : 0)));   // 입대 기한까지
     const r = this.rnd(p.id, 'o'), o = { salary: Contract.r1(Contract.pay(p, s, t.league) * mult), end: Contract.addYears(Contract.seasonEnd(t), yrs), years: yrs, option: r < .2 ? (s >= 78 ? 'player' : 'team') : null, bonus: [] };
@@ -88,16 +88,16 @@ const Market = {
       const goFA = [];
       (t.staff || []).forEach((p, i) => { const c = Contract.of(p, t); if (!c.end || Contract.due(c.end) >= today) return;
         if (i > 0 && t.staff.length - goFA.length >= 3 && typeof StaffC !== 'undefined' && this.rnd(p.id, c.end, 'cfa') < .35) { goFA.push(p); return; }
-        const end = Contract.addYears(c.end, 1); Contract.st().contracts[p.id] = { ...c, end, signed: today }; p.contractEnd = end; });
+        const end = Contract.addYears(c.end, 1); Contract.put(p.id, { ...c, end }, 'auto'); p.contractEnd = end; });
       goFA.forEach(p => { delete Contract.st().contracts[p.id]; StaffC.move(p, t.id, null); this.post(`[FA] ${p.name} 코치, ${Sim.josa(t.short, '과', '와')} 계약 만료`, `${t.name}의 ${p.name} 코치가 재계약하지 않고 FA 코치 시장에 나왔습니다.`, null); });
       [...t.players, ...(t.cl || [])].forEach(p => {
         const c = Contract.of(p, t); if (!c.end || Contract.due(c.end) >= today) return;   // 월즈 결승이 끝난 다음 날부터 (Contract.due)
         changed = true;
-        if (p.made) { Contract.st().contracts[p.id] = { ...c, end: Contract.addYears(c.end, 1 + (this.rnd(p.id, 'm') > .5 ? 1 : 0)) }; return; }
+        if (p.made) { Contract.put(p.id, { ...c, end: Contract.addYears(c.end, 1 + (this.rnd(p.id, 'm') > .5 ? 1 : 0)) }, 'auto', true); return; }
         const s = Contract.score(p, t), cl = p.level === 'cl', top = !cl && s >= this.best(t, p.role, p) - 3;
         const P0 = Persona.of(p);
-        if (c.option === 'player' && P0.tag !== 'career' && this.rnd(p.id, c.end, 'po') < .3 + P0.w.loyal * .4 + ((t.rep || 2) - 3) * .1) { Contract.st().contracts[p.id] = { ...c, end: Contract.addYears(c.end, 1), option: null }; return; }
-        if (c.option === 'team' && top && P0.tag !== 'career' && this.affords(t, p, c.salary)) { Contract.st().contracts[p.id] = { ...c, end: Contract.addYears(c.end, 1), option: null }; return; }
+        if (c.option === 'player' && P0.tag !== 'career' && this.rnd(p.id, c.end, 'po') < .3 + P0.w.loyal * .4 + ((t.rep || 2) - 3) * .1) { Contract.put(p.id, { ...c, end: Contract.addYears(c.end, 1), option: null }, 'option', true); return; }
+        if (c.option === 'team' && top && P0.tag !== 'career' && this.affords(t, p, c.salary)) { Contract.put(p.id, { ...c, end: Contract.addYears(c.end, 1), option: null }, 'option', true); return; }
         // 구단: 붙잡고 싶은가 + 돈이 되는가 (상위 5인 연봉이 재정 등급에 맞는 선을 넘으면 비싼 선수는 놓아준다 — 샐러리캡에 막힌 GEN처럼)
         // 선수: 성향 (원클럽맨은 연봉을 깎고서라도 남고, 커리어 우선은 떠나고, 의리가 클수록 남는다)
         const P = Persona.of(p), one = P.tag === 'oneclub' && P.club === t.id;
@@ -159,7 +159,7 @@ const Market = {
       }
       if (empty) {
         const up = (t.cl || []).filter(p => p.role === g.role).sort((a, b) => (b.ca || 0) - (a.ca || 0))[0];
-        if (up) { Contract.st().moves[up.id] = t.id; changed = true; this.post(`${t.short}, 2군 ${up.name} 1군 콜업`, `${Sim.josa(t.name, '이', '가')} 비어 있던 ${G.ROLE_KO[g.role]} 자리에 2군 ${Sim.josa(up.name, '을', '를')} 올렸습니다.`, up.id); }
+        if (up) { Contract.moveTo(up.id, t.id); changed = true; this.post(`${t.short}, 2군 ${up.name} 1군 콜업`, `${Sim.josa(t.name, '이', '가')} 비어 있던 ${G.ROLE_KO[g.role]} 자리에 2군 ${Sim.josa(up.name, '을', '를')} 올렸습니다.`, up.id); }
         else if (!stove || stale || (st && Fmt.daysBetween(st.start, today) >= 14)) {   // 스토브 2주는 정상 경쟁(고민 기간)을 거친다. 그 뒤에도 비어 있으면 바로 계약
           // 2군도 없으면 그 포지션 FA 중 가장 나은 선수와 바로 계약 (주전 없이 공식전에 나가지 않게)
           // 연봉 여력 안에서 가장 나은 선수 (예전에는 연봉을 보지 않아, 돈 때문에 놓아준 선수를 바로 다시 데려왔다). 그런 선수가 없으면 가장 싼 선수
@@ -183,7 +183,7 @@ const Market = {
       if (typeof Lapse !== 'undefined' && Lapse.waits(Player.find(pid).p) && Lapse.of(pid).team === App.state.teamId) return;   // 만료 열흘: 원 소속팀(우리) 제안을 기다린다
       const p = hit.p;
       // 아직 자리가 있고 선수가 이야기할 마음이 있는 팀의 제안만 · 우리 입찰도 같은 저울 (js/persona.js appeal)
-      const ok = this.ranked(p).filter(({ o }) => { if (o.mine) return true; const t = App.db.teams.find(y => y.id === o.team); return t && (t.players.length < 6 || !t.players.some(y => y.role === p.role)) && t.players.filter(y => y.role === p.role).length < 2 && !Persona.refuses(p, t, today); });   /* 빈 포지션은 인원과 상관없이 (예전에는 6명인 팀의 빈자리 제안이 늘 무효라, 한 시즌 내내 공석이었다 — 베타 제보) */
+      const ok = this.ranked(p).filter(({ o }) => { if (o.mine) return true; const t = App.db.teams.find(y => y.id === o.team); return t && (t.players.length < 6 || !t.players.some(y => y.role === p.role)) && t.players.filter(y => y.role === p.role).length < 2 && !Persona.refuses(p, t, today) && (typeof Neg === 'undefined' || !Neg.aiAccepts || Neg.aiAccepts(p, t, o)); });   /* 빈 포지션은 인원과 상관없이 (예전에는 6명인 팀의 빈자리 제안이 늘 무효라, 한 시즌 내내 공석이었다 — 베타 제보) */
       const o = ok.length ? ok[0].o : null, n = ok.length;
       delete F[pid]; delete D[pid];
       if (mine) {

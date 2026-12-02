@@ -26,7 +26,7 @@ const Life = {
   // 다음 결산(월즈 다음 날) 연도. 기한이 이미 지났는데 결산을 거치지 않은 선수(예전 세이브 · 결산일을 건너뜀)는 다음 결산에서 처리한다.
   //   예전에는 기한 연도가 지난 채로 남아, 계약할 때마다 만료일이 과거(기한 해 11월)로 잘려 다음 날 바로 '계약 만료'가 됐다 (베타 제보: Teddy)
   nextClose() {
-    if (typeof Schedule === 'undefined' || !Schedule.worldsEnd) return 0;
+    if (typeof Schedule === 'undefined' || !Schedule.worldsEnd || !Schedule.events || !Schedule.tpl) return 0;   // 일정을 읽기 전 (게임 시작 · 불러오기 직후)
     const today = Clock.today(), y = this.year(today);
     return today <= Store.addDays(Schedule.worldsEnd(y), 1) ? y : y + 1;
   },
@@ -136,7 +136,7 @@ const Life = {
     const back = this.r('back', pid) < this.BACK[x.ovr0 >= 85 ? 1 : 0];
     if (!back) { s.retired[pid] = { date: today, why: 'service', name: x.name, role: x.role, team: x.team }; Market.post(`[오피셜] ${x.name}, 전역 후 은퇴`, `${Sim.josa(x.name, '이', '가')} 전역과 함께 선수 생활을 마무리합니다.`, pid); Squad.apply(); return; }
     s.mil[pid] = { v: 'served' };
-    Contract.st().moves[pid] = 'free'; delete Contract.st().contracts[pid];
+    Contract.moveTo(pid, 'free'); delete Contract.st().contracts[pid];
     Squad.apply();
     const h = Player.find(pid);
     if (h && h.p.attributes) {   // 복무 공백: 피지컬 · 반응이 떨어져 돌아온다

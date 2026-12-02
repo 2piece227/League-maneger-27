@@ -141,14 +141,47 @@ const Contract = {
     });
     Object.entries(M.contracts).forEach(([pid, c]) => { const hit = byId.get(pid); if (hit && !hit[0].free) hit[0].contractEnd = c.end; });
   },
+  // ---------- 계약 장부 (계약 v2 1단계, 0.3.18) ----------
+  //   모든 계약서 쓰기는 put 하나로 (예전에는 13곳에서 기록을 직접 덮어써, 보호 조항이 새거나 생성 선수 만료일이 따로 놀았다)
+  //   계약서: 연봉 · 만료 · 옵션 · 종류(핵심 플랜 core / 로테이션 바이아웃) · 약속 · 보너스 · 계약금 · 기간 · 사인일 · 구단
+  put(pid, c, why, keep) {   // why: 사인 사유(있으면 오늘 사인으로 기록) · keep: 사인일을 그대로 둔다 (옵션 정리 등)
+    const M = this.st(), hit = Player.find(pid), p = hit && hit.p;
+    const r = { salary: c.salary, end: p && typeof Life !== 'undefined' ? Life.capEnd(p, c.end) : c.end, option: c.option || null, promise: c.promise || null, bonus: c.bonus || [],
+      signing: c.signing || 0, years: c.years || null, core: c.core, buyout: c.core ? null : (c.buyout ?? null), signed: why && !keep ? Clock.today() : (c.signed ?? null), team: c.team || (hit && hit.t && hit.t.id) || null };   // 계약은 입대 시점을 넘길 수 없다 (js/life.js)
+    if (r.core === undefined) delete r.core;
+    M.contracts[pid] = r;
+    if (p && p.gen && typeof Squad !== 'undefined' && Squad.gen()[pid]) Squad.gen()[pid].contractEnd = r.end;   // 생성 선수 만료일도 같이
+    if (why) { const H = ((App.state.chist ||= {})[pid] ||= []); H.push({ d: Clock.today(), why, team: r.team, salary: r.salary, end: r.end }); if (H.length > 12) H.shift(); }
+    return r;
+  },
+  rec(pid) { return this.st().contracts[pid] || null; },
+  // 계약서가 없는 선수 · 코치에게 지금 보이는 계약 그대로 계약서를 만들어 둔다 (게임 시작 · 예전 세이브 한 번 · 새로 생긴 선수)
+  //   예전에는 계약서가 없으면 볼 때마다 다시 계산하고 '처음 볼 때 고정(b0 · bo)'으로 땜질했다
+  materialize() {
+    if (!App.db || !App.state.teamId) return 0;
+    const M = this.st(), of0 = typeof Prospect !== 'undefined' && Prospect._of0 ? Prospect._of0 : this.of.bind(this);
+    let n = 0;
+    App.db.teams.forEach(t => [...t.players, ...(t.cl || []), ...(t.academy || []), ...(t.staff || [])].forEach(p => {
+      if (!p || p.free || p.gen || M.contracts[p.id]) return;   // 생성 선수의 만료일은 생성 선수 기록(contractEnd)에 있다 (재계약하면 put이 함께 맞춘다)
+      const c = of0(p, t); if (!c || !c.end) return;
+      this.put(p.id, { ...c, team: t.id, signed: null }); n++;
+    }));
+    return n;
+  },
   // 계약 확정 (재계약 · FA 영입 · 이적)
   sign(pid, teamId, c) {
     const M = this.st(), hit = Player.find(pid);
-    M.contracts[pid] = { ...c, end: hit && typeof Life !== 'undefined' ? Life.capEnd(hit.p, c.end) : c.end, signed: Clock.today() };   // 계약은 입대 시점을 넘길 수 없다 (js/life.js)
-    if (hit && hit.t.id !== teamId) M.moves[pid] = teamId;
-    if (hit && hit.p._o && hit.p._o.team === teamId) delete M.moves[pid];
+    this.put(pid, { ...c, team: teamId }, hit && hit.t.id === teamId ? 'renew' : 'sign');
+    if (hit && hit.t.id !== teamId) this.moveTo(pid, teamId);
+    else if (hit && hit.p._o && hit.p._o.team === teamId) delete M.moves[pid];
     if (teamId !== App.state.teamId) delete Squad.moves()[pid];
     Squad.apply();
+  },
+  // 이동 통로: 선수를 다른 구단 · FA로 옮긴다 (트레이드 · 콜업 · 이적 · 방출이 모두 이것만 쓴다). 생성 선수는 js/genmove.js의 genMoves가 소속을 옮긴다
+  moveTo(pid, to) {
+    const M = this.st(), hit = Player.find(pid);
+    // 원래 팀으로 돌아가면 이동 기록을 지운다. 같은 팀 안(2군 → 1군 콜업)은 기록을 남겨야 applyWorld가 콜업으로 처리한다
+    if (hit && hit.t.id !== to && hit.p._o && hit.p._o.team === to && !hit.p._o.free && !hit.p.gen) delete M.moves[pid]; else M.moves[pid] = to;
   },
   // 구단 표준 조건: 다른 구단이 만료 선수에게 주는 조건과 같다 (Market.deal, 원클럽맨은 연봉을 깎는다)
   stdOffer(p, t) {
@@ -157,21 +190,21 @@ const Contract = {
   },
   release(pid) {
     const M = this.st();
-    M.moves[pid] = 'free'; delete M.contracts[pid];
+    this.moveTo(pid, 'free'); delete M.contracts[pid];
     delete Squad.moves()[pid];
     Squad.apply();
   },
   exercise(pid) {
     const hit = Player.find(pid); if (!hit) return;
     const c = this.of(hit.p, hit.t);
-    this.st().contracts[pid] = { ...c, end: this.addYears(c.end, 1), option: null, signed: Clock.today() };
+    this.put(pid, { ...c, end: this.addYears(c.end, 1), option: null }, 'option');
     Squad.apply();
   },
 };
 
 // 계약 만료 처리 (우리 팀): 구단 옵션은 7일 전에 묻고, 선수 옵션은 만료일에 선수가 정한다. 그 외에는 FA.
 Engine.ACTS.optExercise = m => Contract.exercise(m.ctx.pid);
-Engine.ACTS.optDecline = m => { const M = Contract.st(); M.contracts[m.ctx.pid] = { ...Contract.of(Player.find(m.ctx.pid).p), option: null }; };
+Engine.ACTS.optDecline = m => { const h = Player.find(m.ctx.pid); if (h) Contract.put(m.ctx.pid, { ...Contract.of(h.p, h.t), option: null }, 'option', true); };
 Engine.on(today => {
   const t = Roster.team(); if (!t || App.state.unemployed) return;   // 무직이면 옛 구단 계약은 AI가 처리한다 (Market.ai)
   const board = { name: '사무국장', role: 'board' };
@@ -181,7 +214,7 @@ Engine.on(today => {
     if (!c.end || Contract.due(c.end) >= today) return;
     if (typeof StaffC !== 'undefined' && StaffC.st().renew['let:' + p.id]) return;   // 내보내기로 정한 코치 (js/staffc.js)
     const end = Contract.addYears(c.end, 1);
-    Contract.st().contracts[p.id] = { ...c, end, signed: today }; p.contractEnd = end;
+    Contract.put(p.id, { ...c, end }, 'auto'); p.contractEnd = end;
     Inbox.push({ from: board, subject: `${p.name} 코치 계약 1년 연장`, link: 'club-staff', body: `${p.name} 코치의 계약이 끝나 사무국이 같은 조건으로 1년 연장했습니다. 새 만료일은 ${Fmt.dayLabel(end)}입니다.` });
   });
   // 2군 선수도 계약이 끝나면 같은 조건으로 1년 연장 (만료일이 지난 날짜로 남아 있던 문제). 내보내려면 방출을 쓴다.
@@ -192,7 +225,7 @@ Engine.on(today => {
     const c = Contract.of(p, t);
     if (!c.end || Contract.due(c.end) >= today || big(p)) return;
     let end = Contract.addYears(c.end, 1); while (end < today) end = Contract.addYears(end, 1);
-    Contract.st().contracts[p.id] = { ...c, end, signed: today }; p.contractEnd = end; clRenew.push(p.name);
+    Contract.put(p.id, { ...c, end }, 'auto'); p.contractEnd = end; clRenew.push(p.name);
   });
   if (clRenew.length) Inbox.push({ from: board, subject: `2군 계약 1년 연장 (${clRenew.length}명)`, link: 'roster-challengers', body: `계약이 끝난 2군 선수 ${clRenew.join(', ')}의 계약을 같은 조건으로 1년 연장했습니다.\n\n내보낼 선수는 챌린저스 화면에서 방출할 수 있습니다.` });
   [...t.players, ...(t.cl || []).filter(big)].forEach(p => {
@@ -336,3 +369,19 @@ const Lapse = {
 Engine.on(today => { if (App.state.teamId) Lapse.daily(today); });
 // 계약이 생기면 만료 명단에서 뺀다
 (() => { const sign = Contract.sign.bind(Contract); Contract.sign = (pid, teamId, c) => { Lapse.signed(pid); delete (Contract.st().fadl || {})[pid]; delete Market.fa()[pid]; return sign(pid, teamId, c); }; })();
+
+// 계약 장부 채우기 (0.3.18): 처음 불러올 때 한 번(예전 세이브 변환) + 매일 새로 생긴 선수 · 코치
+(() => {
+  const run = first => {
+    if (!App.db || !App.state || !App.state.teamId) return;
+    const n = Contract.materialize();
+    if (first) {
+      App.state.cv = 2;
+      if (n && typeof Inbox !== 'undefined' && App.state.date && App.state.date > Clock.START) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: '계약 장부 정리 완료', body: `계약 시스템이 바뀌어 리그 전체 선수 · 코치 ${n}명의 지금 계약을 계약서로 옮겼습니다. 연봉 · 만료일 · 옵션 · 바이아웃은 그대로입니다.` });
+    }
+  };
+  const ap = Squad.apply.bind(Squad);
+  Squad.apply = function (...a) { const r = ap(...a); try { if (App.state && App.state.teamId && App.state.cv !== 2) run(true); } catch (e) { console.warn('[cbook]', e); } return r; };
+  Engine.on(() => { try { run(false); } catch (e) { console.warn('[cbook]', e); } });
+})();
+

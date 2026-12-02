@@ -128,7 +128,7 @@ const Trade = {
   swap(a, b) {
     const A = Player.find(a.id).t, B = Player.find(b.id).t, M = Contract.st(), my = Roster.team();
     [a, b].forEach(x => { if (Player.find(x.id).t === my && typeof Meet !== 'undefined') Meet.traded(x.id); });   // '사실무근'이라 해 놓고 보내면
-    M.moves[a.id] = B.id; M.moves[b.id] = A.id; Squad.apply();
+    Contract.moveTo(a.id, B.id); Contract.moveTo(b.id, A.id); void M; Squad.apply();
     Market.post(`[오피셜] ${A.short}·${B.short} 트레이드 — ${a.name} ↔ ${b.name}`, `${A.name}의 ${Sim.josa(a.name, '과', '와')} ${B.name}의 ${Sim.josa(b.name, '이', '가')} 맞교환됐습니다.`, a.id);
   },
   rumor(p, other, ours = true) {

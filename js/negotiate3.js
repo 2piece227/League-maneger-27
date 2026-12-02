@@ -60,18 +60,47 @@
   const yrsRange = (p, W) => { const mx = typeof Life !== 'undefined' && Life.maxYears(p) != null ? Math.max(1, Math.min(3, Life.maxYears(p))) : 3; const pref = Math.min(mx, W.years); return { pref, lo: Math.max(1, pref - ((p.age || 22) >= 27 ? 0 : 1)), hi: Math.min(mx, pref + 1), mx }; };
   // 바이아웃을 원하는 선수: 야망이 크거나 커리어 우선 · 해외 진출 의향
   const buyCare = p => { const P = typeof Persona !== 'undefined' ? Persona.of(p) : null, amb = ((p.attributes || {}).hidden || {}).ambition || 11; return P && (P.tag === 'career' || P.tag === 'abroad') ? .7 : amb >= 15 ? .5 : 0; };
-  const judge0 = Neg.judge.bind(Neg);
+  // 판정 (계약 v2 2단계, 0.3.18): 조건마다 만족도를 따로 계산해 더한다. 합계(u)가 기준(need)을 넘으면 합의
+  //   조건별 값(R.terms)은 화면에서 '이 조건이 얼마나 도움이 되는지' 보여 줄 때 쓴다
+  //   기준: 강경 1.03 · 무난 1.00 · 우호 0.96 / 연봉은 요구액 대비 비율 그대로 (1.0 = 요구액)
   Neg.judge = function (p, S, o) {
-    const R = judge0(p, S, o), W = this.wants(p), Y = yrsRange(p, W);
-    // 기간: 허용 범위 안이면 예전 감점(1년당 0.04)을 되돌리고, 범위 밖이면 그만큼만
-    const dy = Math.abs(o.years - W.years), out = o.years < Y.lo ? Y.lo - o.years : o.years > Y.hi ? o.years - Y.hi : 0;
-    R.u += dy * .04 - out * .05; R.why = R.why.filter(k => k !== 'years'); if (out) R.why.push('years');
-    // 바이아웃을 원하는 선수에게 핵심 플랜(바이아웃 없음)은 감점
-    const bc = buyCare(p); if (bc && o.core && !o.prot) { R.u -= bc * .06; R.why.push('buyout'); }
-    // 비전 제시 효과
-    R.u += S.pitchU || 0;
-    return R;
+    const W = this.wants(p), my = Roster.team(), K = this.KIND[this.agent(p).kind], Y = yrsRange(p, W), w = W.w, why = [], T = {};
+    const mul = o.prot && typeof Prospect !== 'undefined' ? Prospect.RAISE : 1;
+    // 연봉 (계약금은 연수로 나눠 연봉처럼)
+    const money = (o.salary + (o.signing || 0) / (o.years || 1)) / ((S.ask || 1) * mul);
+    T.salary = money; if (money < .97) why.push('money');
+    if (o.prot) T.prot = .03;
+    // 기간: 허용 범위 밖 1년당 −0.05
+    const out = o.years < Y.lo ? Y.lo - o.years : o.years > Y.hi ? o.years - Y.hi : 0; T.years = -out * .05; if (out) why.push('years');
+    // +1년 옵션
+    T.option = o.option === 'player' ? (W.opt === 'player' ? .08 : .04) : o.option === 'team' ? -(W.opt === 'player' ? .12 : W.opt === 'any' ? .01 : .05) : 0;
+    if (o.option === 'team' && W.opt !== 'any') why.push('teamopt');
+    if (W.opt === 'player' && o.option !== 'player') why.push('wantopt');
+    // 역할: 주전급이면 주전 보장을 원한다 (출전 가중치만큼 크게). 같은 포지션에 더 나은 주전이 있으면 약속이 없을 때 더 망설인다
+    const better = my.players.some(x => x !== p && x.role === p.role && !x.sub && Contract.score(x, my) > W.s + 3);
+    if (W.role === 'starter' && W.s >= 65) { if (o.promise === 'starter') T.role = .06 + w.play * .1; else { T.role = -((o.promise === 'rotation' ? .06 : .03) + (better ? .08 : 0) + w.play * .05); why.push('role'); } }
+    else T.role = o.promise === 'starter' || o.promise === 'rotation' ? .03 : 0;
+    // 보너스 · 바이아웃 (바이아웃은 선수에게 이적의 길: 낮을수록 좋아한다. 바이아웃을 원하는 선수에게 핵심 플랜은 감점)
+    T.bonus = Math.min(.06, (o.bonus || []).length * .02);
+    if (!o.core && !o.prot && o.buyout) { const sug = Contract.boSuggest(p, my, { salary: o.salary, end: Contract.addYears(Contract.seasonEnd(my), o.years) }); T.buyout = .02 + Math.max(0, Math.min(.05, (1 - o.buyout / sug) * .08)); }
+    else { const bc = buyCare(p); T.buyout = bc && o.core ? -bc * .06 : 0; if (T.buyout < 0) why.push('buyout'); }
+    // 팀: 구단 위상(우승 욕심만큼) · 협상이 길어지면 조금 누그러짐 · 비전 제시
+    T.team = ((my.rep || 2) - 3) * .02 * (1 + w.win);
+    T.talk = Math.min(.04, (S.rounds || 0) * .01);
+    T.pitch = S.pitchU || 0;
+    // 재계약 입장
+    const st = S.mode === 'renew' && typeof Persona !== 'undefined' ? Persona.stance(p, my) : null; T.stance = 0;
+    if (st) {
+      if (st.k === 'early') T.stance = .06;
+      else if (st.k === 'cond' && st.cond) { const met = st.cond.promise ? o.promise === 'starter' : st.cond.salary ? o.salary >= st.cond.salary : true; T.stance = met ? .04 : -.05; if (!met) why.push(st.cond.promise ? 'role' : 'money'); }
+      else if (st.k === 'market') { T.stance = Player.days(p) > 0 ? -.08 : -.02; why.push('market'); }
+      else if (st.k === 'leave') { T.stance = st.why.includes('출전 기회') && o.promise === 'starter' ? -.08 : -.25; why.push('leave'); }
+      else if (st.k === 'retire') { T.stance = -.3; why.push('retire'); }
+    }
+    const u = Object.values(T).reduce((a, b) => a + b, 0);
+    return { u, money, need: 1 + K[2], why, st, terms: T };
   };
+
 
   // 이 조건표에서 합의에 필요한 연봉 (다른 조건은 그대로)
   // 지금 조건표 기준으로 실제 필요한 연봉 (화면의 '에이전트 요구'): 다른 조건을 맞추면 내려가고, 모자라면 올라간다
@@ -138,6 +167,14 @@
     S.log.push({ who: 'agent', text: lines.filter(Boolean).join('\n'), counter: true });
     void st;
     return 'counter';
+  };
+  // AI 구단 제안도 선수가 받아들일 만한지 같은 기준으로 본다 (계약 v2 3단계): 선수의 최저선 = 시장 연봉 × 리그 · 우승 웃돈 × (1 − 양보 폭)
+  Neg.aiAccepts = function (p, t, o) {
+    const W = this.wants(p), K = this.KIND[this.agent(p).kind], w = W.w, s = Contract.score(p, t);
+    let d = Contract.pay(p, s, t.league);
+    if (p.nation === 'South Korea' && t.league !== 'LCK') d *= 1 + w.home * .8;
+    const rk = Persona.rank(t); if (w.win >= .4 && rk >= .5) d *= 1 + (w.win - .3) * .6 * rk;
+    return Market.pay(p, o) >= d * (1 - K[3]);
   };
   // 경쟁 구단 최고 제안 (FA): 실제로 들어와 있는 AI 제안
   const rivalBest = p => { const L2 = (Market.fa()[p.id] || []).map(o => ({ t: App.db.teams.find(x => x.id === o.team), v: Contract.r1(Market.pay(p, o)) })).filter(x => x.t).sort((a, b) => b.v - a.v); return L2[0] || null; };
