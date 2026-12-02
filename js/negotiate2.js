@@ -30,7 +30,9 @@
     if (o.years > maxY) o.years = maxY;
     const kind = () => o.prot ? 'prot' : o.core ? 'core' : 'rot';
     const sug = () => Contract.r1(Contract.boSuggest(p, my, { salary: o.salary || 1, end: Contract.addYears(Contract.seasonEnd(my), o.years || 1) }));
-    if (this._preProt === p.id && canProt && !prev) { o.prot = true; o.core = false; }   // 계약 현황의 '보호 계약' 버튼으로 열면 유망주 보호를 미리 고른다
+    if (this._preProt === p.id && canProt && !prev) { o.prot = true; o.core = false; }
+    const canCore = p.free || mode !== 'renew' || (p.level || 'first') === 'first';   // 핵심 플랜은 1군 선수만 (0.4.0: 2군 · 아카데미에 핵심 플랜을 걸어 바이아웃을 막는 꼼수 — 2군 유망주는 유망주 보호로)
+    if (!canCore && o.core) { o.core = false; if (!o.prot && !o.buyout) o.buyout = sug(); }   // 계약 현황의 '보호 계약' 버튼으로 열면 유망주 보호를 미리 고른다
     this._preProt = null;
     if (!o.core && !o.prot && !o.buyout) o.buyout = sug();
 
@@ -98,8 +100,8 @@
         row('years', '계약 기간', seg('years', [1, 2, 3].map(y => [y, y + '년', y > maxY]))),
         row('option', '+1년 옵션', seg('option', [['', '없음'], ['player', '선수 옵션'], ['team', '구단 옵션']])),
         row('promise', '팀 내 역할', seg('promise', [['none', ROLE_ASK.none], ['rotation', ROLE_ASK.rotation], ['starter', ROLE_ASK.starter]])),
-        row('kind', '계약 종류', `<div class="nx-seg" data-k="kind">${[['core', '핵심 플랜'], ['rot', '로테이션 · 바이아웃'], ...(canProt ? [['prot', '유망주 보호']] : [])].map(([v, l]) => `<button type="button" data-v="${v}" class="${kind() === v ? 'on' : ''}">${l}</button>`).join('')}</div>`
-          + `<div class="nx-kind-note">${kind() === 'core' ? '바이아웃 없음 — 다른 구단이 데려갈 수 없습니다' : kind() === 'prot' ? '고액 보호 바이아웃 (요구 연봉 +10%, 팀당 2명)' : `바이아웃 ${num('buyout', .5, .5)}<small>권장 ${M(sug())} 원</small>`}</div>`),
+        row('kind', '계약 종류', `<div class="nx-seg" data-k="kind">${[...(canCore ? [['core', '핵심 플랜']] : []), ['rot', '로테이션 · 바이아웃'], ...(canProt ? [['prot', '유망주 보호']] : [])].map(([v, l]) => `<button type="button" data-v="${v}" class="${kind() === v ? 'on' : ''}">${l}</button>`).join('')}</div>`
+          + `<div class="nx-kind-note">${!canCore && kind() === 'rot' ? '<small>핵심 플랜은 1군 선수만 맺을 수 있습니다' + (canProt ? ' · 유망주는 유망주 보호로 지키세요' : '') + '</small> ' : ''}${kind() === 'core' ? '바이아웃 없음 — 다른 구단이 데려갈 수 없습니다 (1군에서 빠져 두 달이 지나면 선수가 바이아웃 조항을 요구합니다)' : kind() === 'prot' ? '고액 보호 바이아웃 (요구 연봉 +10%, 팀당 2명)' : `바이아웃 ${num('buyout', .5, .5)}<small>권장 ${M(sug())} 원</small>`}</div>`),
         row('signing', '계약금 <small>억 원</small>', num('signing', .5, 0)),
         row('bonus', '성과 보너스', `<div class="nx-chips">${Object.entries(Contract.BONUS).map(([k, l]) => `<button type="button" data-b="${k}" class="${o.bonus.includes(k) ? 'on' : ''}">${l}</button>`).join('')}</div>`),
       ].join('');

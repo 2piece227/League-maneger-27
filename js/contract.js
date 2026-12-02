@@ -287,6 +287,31 @@ Engine.on(today => {
   });
 });
 
+// 핵심 플랜인데 1군에서 빠진 선수 (0.4.0): 핵심 플랜은 '1군 핵심'이라는 약속이다.
+//   2군 · 아카데미로 내려간 지 30일이면 면담 요청(사기 ↓), 60일이면 핵심 플랜이 풀리고 바이아웃 조항이 생긴다 (사기 ↓ · 이적 요청)
+//   (베타 제보: 아카데미 유망주를 1군에 올려 핵심 플랜 장기 계약을 걸고 다시 내려 바이아웃을 막는 꼼수)
+Engine.on(today => {
+  const t = Roster.team(); if (!t || App.state.unemployed) return;
+  const D = (App.state.coreDown ||= {}), mor = World.morale(), all = [...(t.cl || []), ...(t.academy || [])], here = new Set(all.map(p => p.id));
+  Object.keys(D).forEach(id => { if (!here.has(id)) delete D[id]; });   // 1군으로 돌아왔거나 팀을 떠났다
+  all.forEach(p => {
+    const c = Contract.st().contracts[p.id]; if (!c || !c.core || c.prot) { delete D[p.id]; return; }
+    const d = (D[p.id] ||= { since: today }), n = Fmt.daysBetween(d.since, today);
+    if (n >= 30 && !d.warn) {
+      d.warn = 1; mor[p.id] = (mor[p.id] || 0) - 2;
+      Inbox.push({ from: { name: p.name, role: 'player' }, subject: `${p.name}, 계약 때 이야기와 다릅니다`, priority: 'todo', link: 'roster-contracts', ctx: { pid: p.id },
+        body: `감독님, 저는 핵심 플랜으로 계약했는데 한 달째 ${p.level === 'academy' ? '아카데미' : '2군'}에 있습니다.\n\n한 달 안에 1군으로 돌아가지 못하면 에이전트를 통해 바이아웃 조항을 요구하겠습니다.` });
+    }
+    if (n >= 60) {
+      const bo = Contract.r1(Contract.boSuggest(p, t, c));
+      Contract.put(p.id, { ...c, core: false, buyout: bo }, 'auto', true); delete D[p.id];
+      mor[p.id] = (mor[p.id] || 0) - 3; (Contract.st().listed ||= {})[p.id] = today;
+      Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name}, 핵심 플랜 해제 · 바이아웃 ${Player.money(bo)} 원`, priority: 'urgent', link: 'roster-contracts', ctx: { pid: p.id },
+        body: `${Sim.josa(p.name, '이', '가')} 두 달 넘게 1군에서 빠져 있어 에이전트가 계약서의 핵심 플랜 조항을 문제 삼았습니다. 계약은 그대로지만 이제 바이아웃 ${Player.money(bo)} 원이 붙고, 선수는 이적을 원합니다.\n\n(유망주는 계약 현황의 유망주 보호로 지킬 수 있습니다)` });
+    }
+  });
+});
+
 // LCK 균형 지출 제도: 상위 5인 연봉 합산이 상한을 넘으면 11월 1일에 부담금을 낸다. 6월 1일에 예상액을 알린다.
 Engine.on(today => {
   const t = Roster.team(); if (!t || t.league !== 'LCK' || App.state.unemployed) return;
