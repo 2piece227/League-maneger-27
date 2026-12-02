@@ -160,7 +160,7 @@ const Squad = {
       list().forEach(g => {
         const stall = g.pa - g.ca < .3, exp = g.contractEnd && g.contractEnd < today;
         if ((g.age >= 20 && g.ovr < 60) || (g.age >= 18 && stall && g.ovr < 58) || (exp && g.ovr < 62) || (!mine && g.age >= 21)) out.push(g);
-        else if (exp) g.contractEnd = Store.addDays(today, 365);
+        else if (exp) this.extend(g, today);
       });
       out.forEach(g => this.drop(g));
       const rest = list().sort((a, b) => a.pa - b.pa); while (rest.length > this.ACADEMY_MAX) this.drop(rest.shift(), out);
@@ -190,6 +190,25 @@ const Squad = {
   GONE_OVR: 55,
   relCost(p) { return typeof Mutual !== 'undefined' ? Mutual.left(p) : 0; },   // 방출 비용: 남은 연봉 전액 (억)
   vanish(p) { return !!(p && p.gen && (p.ovr || 0) <= this.GONE_OVR); },
+  // 생성 선수 계약 1년 연장: 계약 장부에 기록이 있으면 장부도 같이 (0.4.2: 생성 선수 기록만 고쳐 장부의 옛 만료일이 그대로 보였다)
+  extend(g, today) {
+    const r = Contract.rec(g.id); let end = Store.addDays(today, 365);
+    g.contractEnd = end; if (r) Contract.put(g.id, { ...r, end }, 'auto', true);
+  },
+  // 아카데미 계약 만료 (매일): 예전에는 유스 입단일(1/10 · 7/10)에만 처리해, 11월에 끝난 계약이 두 달 넘게 '계약 만료'로 남았다
+  //   다른 팀: OVR 62 미만이면 내보내고 나머지는 1년 연장 · 우리 팀: 1년 연장 (내보낼 선수는 아카데미 화면에서 방출)
+  academyExpire(today) {
+    const my = App.state.teamId, mine = [], out = []; let n = 0;
+    Object.values(this.gen()).forEach(g => {
+      const t = g.org && App.db.teams.find(x => x.id === g.org); if (!t) return;
+      const me = t.id === my; if (me ? (this.moves()[g.id] || 'academy') !== 'academy' : g.pro) return;
+      const end = (Contract.rec(g.id) || {}).end || g.contractEnd; if (!end || end >= today) return;
+      if (!me && (g.ovr || 0) < 62) { this.drop(g, out); return; }
+      this.extend(g, today); n++; if (me) mine.push(g.name);
+    });
+    if (out.length || n) this.apply();   // 로스터의 선수 사본에도 새 만료일을 반영
+    if (mine.length) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `아카데미 계약 1년 연장 (${mine.length}명)`, link: 'roster-academy', body: `계약이 끝난 아카데미 선수 ${mine.join(', ')}의 계약을 1년 연장했습니다.\n\n내보낼 선수는 아카데미 화면에서 방출할 수 있습니다.` });
+  },
   drop(g, out) { delete this.gen()[g.id]; delete this.moves()[g.id]; if (out) out.push(g); },
   // 생일이 지나면 나이를 올린다 (생성 선수는 입단일 기준 1년마다)
   //   예전 저장의 생성 선수(생년월일 없음)는 입단일에 입단 나이였던 것으로 보고 생년월일을 만든다 — 테스트 합격자는 age0가 없어 나이가 멈춰 있었다 (베타 제보: 2027년에 16세로 뽑은 선수가 2031년에도 16세)
@@ -484,7 +503,7 @@ Engine.on(today => {
   const me = Squad.team(); if (!me || App.state.unemployed) return;
   me.academy.forEach(p => Squad.grow(p, 'academy'));
   App.db.teams.forEach(x => { if (x !== me) (x.academy || []).forEach(p => Squad.grow(p, 'academy')); });   // 다른 팀 유스도 같은 속도로 자란다
-  Squad.ageGen(today); Squad.intake(today); Squad.fillAcademy(today, ['01-10', '07-10'].includes(today.slice(5)));
+  Squad.ageGen(today); try { Squad.academyExpire(today); } catch (e) { console.warn('[acx]', e); } Squad.intake(today); Squad.fillAcademy(today, ['01-10', '07-10'].includes(today.slice(5)));
   me.cl.filter(p => p.gen).forEach(p => Squad.grow(p, 'cl'));
   Squad.growReal(today);   // 모든 팀 실제 선수 성장 · 노쇠
   me.players.filter(p => p.gen).forEach(p => Squad.grow(p, 'first'));
