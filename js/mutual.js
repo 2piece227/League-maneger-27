@@ -67,7 +67,7 @@ const Mutual = {
         choices: [
           { label: '수락 (정산 없이 해지)', act: 'mutualOk', reply: '요청을 받아들였습니다. 선수는 FA가 됩니다.' },
           { label: '설득해서 남긴다 (거절)', act: 'mutualNo', reply: '조금만 더 기다려 달라고 설득했습니다. 선수는 아쉬워합니다.' },
-          { label: '이적 시장에 내놓는다', act: 'mutualList', reply: '이적 제안을 받아 보기로 했습니다. 좋은 제안이 오면 보내 줍니다.' }] });
+          (Contract.of(p, t) || {}).buyout && { label: '바이아웃 영입을 기다린다', act: 'mutualList', reply: '바이아웃을 내고 데려갈 팀을 찾아보라고 했습니다. 바이아웃이 지급되면 이적합니다.' }].filter(Boolean) });   // 이적료 흥정이 없는 시장: 바이아웃이 없으면 내놓을 방법이 없다
     });
   },
 };

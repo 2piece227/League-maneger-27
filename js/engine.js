@@ -331,6 +331,8 @@ const Events = {
     expiring: (r, t) => t.players.filter(p => { const x = Player.days(p); return x != null && x >= 0 && x <= 30; }),
     sub: (r, t) => t.players.filter(p => p.sub),
     star: (r, t) => [...t.players.filter(p => !p.sub)].sort((a, b) => Player.value(b, t) - Player.value(a, t)).slice(0, 2),
+    // 영입설이 말이 되는 주전: 계약이 8개월 안에 끝나거나(FA 예정) 바이아웃 조항이 있다 (FA 중심 이적 시장 — 그 밖의 선수는 데려갈 방법이 없다)
+    starSoon: (r, t) => [...t.players.filter(p => !p.sub)].sort((a, b) => Player.value(b, t) - Player.value(a, t)).slice(0, 3).filter(p => { const d = Player.days(p); return (d != null && d >= 0 && d <= 240) || (Contract.of(p, t) || {}).buyout; }),
   },
 
   ctx(def, today) {

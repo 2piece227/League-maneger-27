@@ -235,10 +235,11 @@ Engine.on(today => {
 다음 달에도 이대로라면 저도 다른 길을 생각해 볼 수밖에 없습니다.` });
     else {
       pr.over = true; mor[p.id] -= 3; World.apply({ squad: -3 }, {});
-      Inbox.push({ from: { name: p.name, role: 'player' }, subject: `${p.name}, 이적 요청`, priority: 'urgent', link: 'recruit-offers',
+      const bo = (Contract.of(p, Roster.team()) || {}).buyout;
+      Inbox.push({ from: { name: p.name, role: 'player' }, subject: `${p.name}, 이적 요청`, priority: 'urgent', link: 'roster-contracts',
         body: `약속이 지켜지지 않아 이적을 요청합니다. 에이전트에게 다른 팀을 알아보라고 했습니다.
 
-(선수단 신뢰가 떨어졌고, 다른 구단의 이적 제안이 늘어납니다)` });
+(선수단 신뢰가 떨어졌습니다. ${bo ? `바이아웃 조항(${Player.money(bo)})이 있어 다른 구단이 바이아웃을 내고 데려갈 가능성이 커집니다` : '바이아웃 조항이 없어 당장 떠나지는 않지만, 계약이 끝나면 재계약하기 어렵습니다'})` });
       (Contract.st().listed ||= {})[p.id] = today;
     }
   });

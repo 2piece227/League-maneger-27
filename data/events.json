@@ -52,17 +52,17 @@
     },
     {
       "id": "rumor-poach",
-      "pick": "star",
+      "pick": "starSoon",
       "team": true,
       "chance": 0.04,
       "cooldown": 25,
       "from": { "name": "{media} 기자", "role": "media" },
-      "subject": "[{media}] {teamShort}의 {player} 영입 관심설, 입장이 궁금합니다",
+      "subject": "[{media}] {teamShort}, 계약 만료 앞둔 {player} 노린다? 입장이 궁금합니다",
       "priority": "todo",
-      "body": "{team}이(가) {player} 선수에게 관심을 보이고 있다는 이야기가 업계에 돌고 있습니다.\n\n구단과 감독님의 입장을 듣고 싶습니다.",
+      "body": "{team}이(가) 계약 만료를 앞둔 {player} 선수에게 관심을 보이고 있다는 이야기가 업계에 돌고 있습니다. FA가 되면 바로 영입에 나설 거라는 관측입니다.\n\n구단과 감독님의 입장을 듣고 싶습니다.",
       "choices": [
-        { "label": "\"{player}은(는) 이적 불가입니다\"", "fx": { "morale": 4, "media": -1 }, "reply": "단호한 입장이 기사로 나갔고 {player}이(가) 고마워했습니다." },
-        { "label": "\"좋은 제안이라면 들어볼 수는 있다\"", "fx": { "morale": -6, "board": 1 }, "reply": "{player}이(가) 기사를 보고 서운해한다는 이야기가 들립니다." },
+        { "label": "\"{player}과(와)는 재계약할 겁니다. 떠날 일 없습니다\"", "fx": { "morale": 4, "media": -1 }, "reply": "단호한 입장이 기사로 나갔고 {player}이(가) 고마워했습니다. 이제 재계약으로 보여 줘야 합니다." },
+        { "label": "\"선수의 선택을 존중하겠습니다\"", "fx": { "morale": -5, "board": 1 }, "reply": "{player}이(가) 기사를 보고 구단이 자신을 잡을 생각이 없는 것 같다며 서운해한다는 이야기가 들립니다." },
         { "label": "\"루머에는 답하지 않겠습니다\"", "reply": "기사는 짧게 나가고 묻혔습니다." }
       ]
     },
