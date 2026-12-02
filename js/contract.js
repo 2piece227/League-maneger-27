@@ -288,15 +288,18 @@ Engine.on(today => {
 });
 
 // 핵심 플랜인데 1군에서 빠진 선수 (0.4.0): 핵심 플랜은 '1군 핵심'이라는 약속이다.
-//   2군 · 아카데미로 내려간 지 30일이면 면담 요청(사기 ↓), 60일이면 핵심 플랜이 풀리고 바이아웃 조항이 생긴다 (사기 ↓ · 이적 요청)
+//   2군 · 아카데미에 있던 날이 (누적) 30일이면 면담 요청(사기 ↓), 60일이면 핵심 플랜이 풀리고 바이아웃 조항이 생긴다 (사기 ↓ · 이적 요청). 1군에서 연속 30일을 뛰어야 초기화
 //   (베타 제보: 아카데미 유망주를 1군에 올려 핵심 플랜 장기 계약을 걸고 다시 내려 바이아웃을 막는 꼼수)
 Engine.on(today => {
   const t = Roster.team(); if (!t || App.state.unemployed) return;
-  const D = (App.state.coreDown ||= {}), mor = World.morale(), all = [...(t.cl || []), ...(t.academy || [])], here = new Set(all.map(p => p.id));
-  Object.keys(D).forEach(id => { if (!here.has(id)) delete D[id]; });   // 1군으로 돌아왔거나 팀을 떠났다
+  const D = (App.state.coreDown ||= {}), mor = World.morale(), all = [...(t.cl || []), ...(t.academy || [])];
+  // 1군에 있는 날: 연속 30일을 채워야 기록이 지워진다 (하루만 올렸다 내려 기간을 초기화하던 구멍)
+  Object.keys(D).forEach(id => { const d = D[id]; if (!d.days) { d.days = d.since ? Fmt.daysBetween(d.since, today) : 0; delete d.since; }   // 예전 기록(시작일) → 누적 일수
+    d.up ||= 0; if (!t.players.some(p => p.id === id) && !all.some(p => p.id === id)) { delete D[id]; return; }   // 팀을 떠났다
+    if (t.players.some(p => p.id === id) && ++d.up >= 30) delete D[id]; });
   all.forEach(p => {
     const c = Contract.st().contracts[p.id]; if (!c || !c.core || c.prot) { delete D[p.id]; return; }
-    const d = (D[p.id] ||= { since: today }), n = Fmt.daysBetween(d.since, today);
+    const d = (D[p.id] ||= { days: 0, up: 0 }); d.up = 0; const n = ++d.days;   // 2군 · 아카데미에 있던 날을 누적
     if (n >= 30 && !d.warn) {
       d.warn = 1; mor[p.id] = (mor[p.id] || 0) - 2;
       Inbox.push({ from: { name: p.name, role: 'player' }, subject: `${p.name}, 계약 때 이야기와 다릅니다`, priority: 'todo', link: 'roster-contracts', ctx: { pid: p.id },
