@@ -71,6 +71,12 @@ const CView = {
           <div class="card-head"><h3>계약</h3><div class="seg cv-f">${[['all', '전체'], ['first', '1군'], ['cl', '2군'], ['staff', '코치']].map(([k, l]) => `<button data-f="${k}" class="${this.f === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
           <div class="rs-table-wrap"><table class="rs-table"><thead><tr>${th('name', '이름')}<th>위치</th><th>종류</th>${th('sal', '연봉', 'num')}${th('end', '만료')}<th class="num">바이아웃</th>${th('risk', '입장')}<th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>
         </div>
+        ${(() => { if (typeof Prospect === 'undefined') return '';
+          const mine = Prospect.mine(), cand = [...t.players, ...(t.cl || []), ...(t.academy || [])].filter(p => p.role !== 'COACH' && Prospect.elig(p) && !mine.includes(p.id));
+          if (!mine.length && !cand.length) return '';
+          const row = (p, on) => { const c = Contract.of(p, t); return `<div class="cv-pr">${G.face(p, 'pl-ph')}<b>${esc(p.name)}</b><span>${this.lvl(p)} · ${p.age}세 · 예상 최고 OVR ${Prospect.top(p)}${on ? ` · 보호 바이아웃 <b>${M(c.buyout)}</b>` : ''}</span>${on ? '<small>보호 중 — 재계약 · 만료 · 이적 때까지</small>' : `<button class="btn-primary btn-sm" data-prot="${p.id}" ${mine.length >= Prospect.MAX ? 'disabled' : ''}>보호 계약</button>`}</div>`; };
+          return `<div class="card cv-prom"><div class="card-head"><h3>유망주 보호 <small>${mine.length}/${Prospect.MAX} · 만 20세 이하 · 예상 최고 OVR 85 이상 · 2군 · 아카데미 · 1군 후보. 재계약 때 '유망주 보호'를 고르면 고액 보호 바이아웃이 붙습니다 (요구 연봉 +10%)</small></h3></div>
+            ${mine.map(id => Player.find(id)).filter(Boolean).map(h => row(h.p, true)).join('')}${cand.map(p => row(p, false)).join('')}</div>`; })()}
         <div class="card cv-prom"><div class="card-head"><h3>지켜야 할 약속 <small>계약 때 한 약속 · 비전 제시</small></h3></div>
           ${proms.length ? proms.map(x => { const h = Player.find(x.pid); return `<div class="cv-pr ${x.strikes ? 'warn' : ''}">${h ? G.face(h.p, 'pl-ph') : ''}<b>${esc(h ? h.p.name : x.pid)}</b><span>${PK[x.kind] || x.kind}${x.kind === 'partners' ? ` — ${esc((x.mates || []).map(id => (Player.find(id) || { p: { name: id } }).p.name).join(', '))}` : ''}</span><small>${x.kind === 'title' ? `${x.due} 시즌까지 리그 3위 안` : x.due ? `${String(x.due).replace(/-/g, '.')}까지` : ''}${x.strikes ? ' · 경고 ' + x.strikes + '회' : ''}</small></div>`; }).join('') : '<p class="cr-dim cv-none">지금 지켜야 할 약속이 없습니다.</p>'}
         </div>
@@ -80,6 +86,7 @@ const CView = {
     el.onclick = e => {
       const b = e.target.closest('button');
       if (b && b.dataset.neg) { e.stopPropagation(); Neg.open(b.dataset.neg, 'renew'); return; }
+      if (b && b.dataset.prot) { e.stopPropagation(); Neg._preProt = b.dataset.prot; Neg.open(b.dataset.prot, 'renew'); return; }
       if (b && b.dataset.re) { Neg.open(b.dataset.re, 'fa'); return; }
       if (b && b.dataset.sign) { const S = Contract.st().neg[b.dataset.sign], h = Player.find(b.dataset.sign); if (S && h && Neg.finish(h.p, h.t, S, S.mode)) this.render(el); return; }
       if (b && b.dataset.ty) { Lapse.thank(b.dataset.ty); this.render(el); return; }

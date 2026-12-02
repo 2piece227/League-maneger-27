@@ -30,6 +30,8 @@
     if (o.years > maxY) o.years = maxY;
     const kind = () => o.prot ? 'prot' : o.core ? 'core' : 'rot';
     const sug = () => Contract.r1(Contract.boSuggest(p, my, { salary: o.salary || 1, end: Contract.addYears(Contract.seasonEnd(my), o.years || 1) }));
+    if (this._preProt === p.id && canProt && !prev) { o.prot = true; o.core = false; }   // 계약 현황의 '보호 계약' 버튼으로 열면 유망주 보호를 미리 고른다
+    this._preProt = null;
     if (!o.core && !o.prot && !o.buyout) o.buyout = sug();
 
     document.querySelectorAll('.ng-back, .nx-back').forEach(x => x.remove());
