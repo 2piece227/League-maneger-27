@@ -65,10 +65,10 @@ const Data = {
   attachCl(teams, cl) {
     const main = new Set(teams.flatMap(t => [...t.players, ...(t.staff || [])].map(p => p.id)));
     teams.forEach(t => { t.cl = []; t.clStaff = []; });
+    const seen = new Set();   // 한 선수는 한 팀 2군에만 (0.4.2: 데이터에 두 팀 2군으로 겹친 선수가 있으면 계약 장부가 한 명만 처리해, 다른 팀 쪽은 '계약 만료'인 채로 몇 년씩 남았다 — fishone · 0909)
     (cl.teams || []).forEach(ct => {
       const t = teams.find(x => x.id === ct.parent); if (!t) return;
       t.clTeam = { ...ct, color: t.color };
-      const seen = new Set();
       cl.players.filter(p => p.team === ct.id && !main.has(p.id) && !seen.has(p.id) && seen.add(p.id)).forEach(p => {
         const q = Ident.fill({ ...p, team: t.id, contractEnd: p.contractEnd || this.guessContract(p, t), sub: false, level: 'cl' }, { level: 'cl', league: t.league }); q.age = this.ageOn(q.birthdate, Clock.today());
         (q.role === 'COACH' ? t.clStaff : t.cl).push(q);

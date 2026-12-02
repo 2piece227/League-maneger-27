@@ -1806,19 +1806,6 @@
       "sourcePage": "Cyku"
     },
     {
-      "id": "fishone",
-      "team": "lng-academy",
-      "name": "fishone",
-      "realName": "Yu Yi",
-      "nativeName": "于義",
-      "role": "BOT",
-      "nation": "China",
-      "birthdate": null,
-      "contractEnd": null,
-      "photo": "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/9/9b/LNG_fishone_2025_Split_3.png/revision/latest?cb=20250805161759",
-      "sourcePage": "fishone"
-    },
-    {
       "id": "ovo",
       "team": "lng-academy",
       "name": "OvO",
@@ -2077,19 +2064,6 @@
       "contractEnd": null,
       "photo": "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/f/f0/WE.A_Yanxiang_2025_Split_1.png/revision/latest?cb=20250605163354",
       "sourcePage": "Yanxiang"
-    },
-    {
-      "id": "0909",
-      "team": "thundertalk-gaming-young",
-      "name": "0909",
-      "realName": "Chi Zhi-Hong",
-      "nativeName": "池治宏",
-      "role": "MID",
-      "nation": "China",
-      "birthdate": "2003-09-09",
-      "contractEnd": null,
-      "photo": "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/5/5d/EDG_0909_2024_Split_1.png/revision/latest?cb=20240514142857",
-      "sourcePage": "0909"
     },
     {
       "id": "jiux",
