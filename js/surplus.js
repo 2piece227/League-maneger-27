@@ -54,7 +54,7 @@ const Surplus = {
       if (!p.sub) { delete S[pid]; return; }                                     // 다시 주전이 됐다 (이적료 조항은 계약서에 남는다)
       if (G.rand((App.state.seed || '') + pid + today, 'spl') > (stove ? .25 : .06)) return;
       const fee = (Contract.of(p, from).buyout) || x.fee;
-      const buyers = Market.ai().filter(t => t.id !== from.id && t.id !== my && (p.nation !== 'South Korea' || ['LCK', 'LPL'].includes(t.league)) && (t.league !== 'LCK' || p.nation === 'South Korea' || G.rand(pid + t.id, 'imp') < .15)
+      const buyers = Market.ai().filter(t => t.id !== from.id && t.id !== my && (p.nation !== 'South Korea' || ['LCK', 'LPL'].includes(t.league)) && Market.importOk(t, p, 'sp')
         && t.players.filter(y => y.role === p.role).length < 2 && Math.max(0, ...t.players.filter(y => y.role === p.role && !y.free).map(y => y.ovr || 0)) < (p.ovr || 0) - 2   // 그 팀에서 바로 주전이 될 때만 (실력 기준 — 예전에는 평판이 섞인 점수로 봐 벤치에 앉을 팀으로 팔려 가 다시 매물이 됐다)
         && Market.affords(t, p, Contract.pay(p, Contract.score(p, t), t.league)) && (typeof Fin === 'undefined' || fee <= Fin.bal(t) * .6) && !Persona.refuses(p, t, today));
       if (!buyers.length) return;

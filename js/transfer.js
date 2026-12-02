@@ -66,7 +66,7 @@ const Transfer = {
     const req = cands.filter(p => listed[p.id]);
     const p = (req.length ? req : cands)[Math.floor(Engine.rnd('who') * (req.length || cands.length))], s = Contract.score(p, my), c = Contract.of(p, my);
     const buyers = App.db.teams.filter(t => t.id !== my.id && ((t.rep || 2) >= (my.rep || 2) - 1 || t.players.filter(x => x.role === p.role).every(x => Contract.score(x, t) < s)) && (p.nation !== 'South Korea' || ['LCK', 'LPL'].includes(t.league)) && t.players.filter(x => x.role === p.role).every(x => Contract.score(x, t) < s + 4)
-      && Club.wageRoom(t) > Contract.pay(p, s, t.league) * .5 && (typeof Fin === 'undefined' || c.buyout <= Fin.bal(t) * .6));   // 잔고의 60% 안에서만 (AI끼리 바이아웃과 같은 기준). 예전에는 잔고가 1.2배만 되면 80억 바이아웃도 바로 냈다
+      && Market.importOk(t, p, 'bo') && Club.wageRoom(t) > Contract.pay(p, s, t.league) * .5 && (typeof Fin === 'undefined' || c.buyout <= Fin.bal(t) * .6));   // 잔고의 60% 안에서만 (AI끼리 바이아웃과 같은 기준). 예전에는 잔고가 1.2배만 되면 80억 바이아웃도 바로 냈다
     if (!buyers.length) return;
     const t = buyers[Math.floor(Engine.rnd('buyer') * buyers.length)], fee = c.buyout;
     const starterThere = t.players.filter(x => x.role === p.role).every(x => Contract.score(x, t) < s), rel = typeof Rel !== 'undefined' ? Rel.of(p.id) : 50, mor = (World.morale()[p.id] || 0);
@@ -90,8 +90,7 @@ const Transfer = {
     const { p } = hit, t = App.db.teams.find(x => x.id === b.to);
     b.fee = Contract.r1(b.fee * mult); b.status = 'done'; b.done = Clock.today();
     World.ledger().push({ date: Clock.today(), label: `${p.name} 이적료 수입`, amount: Math.round(b.fee * 1e8) });
-    const s = Contract.score(p, t), yrs = 1 + Math.floor(G.rand(p.id + b.id, 'y') * 2);
-    Contract.sign(p.id, t.id, { salary: Contract.r1(Contract.pay(p, s, t.league) * 1.1), end: Contract.addYears(Contract.seasonEnd(t), yrs), years: yrs, option: null, bonus: [] });
+    Contract.sign(p.id, t.id, Market.deal(p, t, 1.05));   // 새 팀 계약도 계약 엔진의 표준 제안
     if (typeof Fin !== 'undefined') Fin.add(t, 'transfer', -b.fee);
     if (!b.buyout) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name}, ${Sim.josa(t.short, '으로', '로')} 이적 확정`, body: `${Sim.josa(p.name, '이', '가')} 이적료 ${Player.money(b.fee)} 원에 ${Sim.josa(t.name, '으로', '로')} 떠납니다. 오피셜은 내일 발표됩니다.` });
     const my = Roster.team();

@@ -185,8 +185,7 @@ const Contract = {
   },
   // 구단 표준 조건: 다른 구단이 만료 선수에게 주는 조건과 같다 (Market.deal, 원클럽맨은 연봉을 깎는다)
   stdOffer(p, t) {
-    const P = typeof Persona !== 'undefined' ? Persona.of(p) : null, one = P && P.tag === 'oneclub' && P.club === t.id;
-    return Market.deal(p, t, one ? P.cut : 1.08);
+    return Market.deal(p, t, 1.03, 'renew');   // 계약 엔진의 재계약 표준 제안 (원클럽맨 할인 · 의리 할인은 요구액에 들어 있다)
   },
   release(pid) {
     const M = this.st();
@@ -321,7 +320,7 @@ Engine.ACTS.stdRenew = m => {
   const p = hit.p, o = Contract.stdOffer(p, t), cur = Contract.of(p, t).salary || 0;
   const over = Club.wageRoom(t) + cur - o.salary < 0 && o.salary > cur && World.rel().board < 55;
   if (over) { m.choices[0].reply = '이사회가 연봉 예산 초과를 이유로 승인하지 않았습니다. 다른 지출을 줄이거나 직접 협상해 보세요.'; return; }
-  if (!Persona.stays(p, t, Contract.of(p, t).end)) { m.choices[0].reply = `${Sim.josa(p.name, '이', '가')} 표준 조건을 거절했습니다. ${Persona.line(p)} 직접 협상하면 마음을 돌릴 수도 있습니다.`; return; }
+  if (Deal.rate(p, t, { ...o, promise: o.promise || 'none' }, 'renew') < 1) { m.choices[0].reply = `${Sim.josa(p.name, '이', '가')} 표준 조건을 거절했습니다. ${Persona.line(p)} 직접 협상하면 마음을 돌릴 수도 있습니다.`; return; }
   const c = Contract.of(p, t), end = Contract.renewEnd(t, o.years, c.end);   // 이번 시즌 끝부터 센다 (남은 계약 끝에 덧붙이지 않는다)
   Contract.sign(p.id, t.id, { salary: o.salary, end, option: o.option, years: o.years, bonus: [] });
   m.choices[0].reply = `${Sim.josa(p.name, '이', '가')} 표준 조건을 받아들였습니다. 연봉 ${Player.money(o.salary)} 원 · ${Contract.label({ end, option: o.option })}까지.`;

@@ -44,22 +44,13 @@ const Neg = {
     const left = mode === 'renew' && cur && cur.end ? Fmt.daysBetween(Clock.today(), cur.end) : null, stove = Market.stove(Clock.today());
     const phase = mode === 'renew' ? (left == null || left <= 90 ? 'late' : left > 400 ? 'early' : 'mid') : mode === 'fa' ? (stove ? 'stove' : 'season') : 'transfer';   // 만료 임박은 남은 기간으로만 (예전에는 스토브리그면 2년 남은 계약도 '만료가 얼마 안 남았다'고 했다)
     const rivals = mode === 'transfer' ? 0 : mode === 'fa' && Market.rivals(p.id) ? Market.rivals(p.id) : mode === 'renew' ? (phase === 'late' ? Math.floor(G.rand(p.id + Clock.year(), 'riv') * (W.s >= 75 ? 4 : 2)) : 0) : 1 + Math.floor(G.rand(p.id + Clock.year(), 'riv') * (W.s >= 75 ? 4 : 2));
-    let ask = Contract.pay(p, W.s, my.league) * (1 + K[2] * 3 + .12 + rivals * .04) * (phase === 'early' ? 1.06 : phase === 'season' ? .94 : 1);   // 한참 남은 연장은 웃돈, 시즌 중 FA는 협상력이 약하다
-    // 실제 경쟁 제안이 있으면(FA · 사전 계약) 요구액을 그 금액에 맞춘다 (0.3.19): 최고 제안 × (1.04 + 강경 웃돈 + 경쟁 수 최대 +6%)
-    //   예전에는 경쟁 구단 수마다 +4%를 붙여, 다른 팀이 15억대를 제시했는데 24억을 요구하는 일이 생겼다 (베타 제보: Oner)
+    // 요구 연봉: 계약 엔진(js/deal.js Deal.ask) — AI 구단과 같은 계산 (명성 · 리그 · 전력 · 선호 구단 · 의리 · 수상 경력)
+    let ask = Deal.ask(p, my, mode === 'renew' ? 'renew' : 'fa', { phase, cur });
+    // 실제 경쟁 제안이 있으면(FA · 사전 계약) 최고 제안 × (1.04 + 강경 웃돈 + 경쟁 수 최대 +6%)보다는 낮추지 않는다
     { const R0 = (mode === 'fa' || mode === 'pre') && typeof Market !== 'undefined' ? (Market.fa()[p.id] || []).map(o => Market.pay(p, o)).filter(v => v > 0) : [];
-      if (R0.length) ask = Math.max(Contract.pay(p, W.s, my.league) * (1 + K[2] * 3 + .06), Math.max(...R0) * (1.04 + Math.max(0, K[2]) * 2 + .02 * Math.min(3, R0.length))) * (phase === 'season' ? .94 : 1); }
-    const disc = mode === 'renew' ? 0 : Fame.discount(my, p);                                   // 명문 할인: 팀 평판이 선수보다 높으면
-    ask *= 1 - disc;
-    if (p.nation === 'South Korea' && my.league !== 'LCK') ask *= 1 + W.w.home * .8;           // 한국 선수가 해외로 가려면 더 받아야
-    if (mode === 'renew') ask *= 1 - W.w.loyal * .15 - Fame.franchise(p) * .01;                  // 재계약 의리 할인 + 프랜차이즈 점수 1당 1%
+      if (R0.length) ask = Math.max(ask, Math.max(...R0) * (1.04 + Math.max(0, K[2]) * 2 + .02 * Math.min(3, R0.length))); }
+    const disc = mode === 'renew' ? 0 : Fame.discount(my, p);                                   // (첫인사 문구용) 명문 할인
     const P = typeof Persona !== 'undefined' ? Persona.of(p) : null, likes = P && Persona.likes(p, my);
-    if (likes) ask *= .85;                                                                      // 선호 구단 · 선호 코치가 있는 팀: 연봉 양보
-    if (mode === 'renew' && P && P.tag === 'oneclub' && P.club === my.id) ask *= P.cut;          // 원클럽맨 재계약: 연봉을 깎아서라도 남는다
-    else if (mode === 'renew' && cur && (p.age || 22) < 28) ask = Math.max(ask, cur.salary * 1.05);    // 젊은 선수는 연봉 삭감을 받지 않는다
-    if (mode !== 'renew' && P && P.tag === 'career' && my.rep < 4) ask *= 1.15;                 // 커리어 우선: 약팀이면 더 달라고 한다
-    const rank = Persona.rank(my);
-    if (mode !== 'renew' && !likes && W.w.win >= .4 && rank >= .5) ask *= 1 + (W.w.win - .3) * .6 * rank;   // 우승을 원하는 선수가 하위권 팀으로 가려면 웃돈
     // 아예 이야기하지 않는 경우 (AI 구단도 같은 기준: js/persona.js refuses)
     const no = mode !== 'renew' ? Persona.refuses(p, my) : null;
     if (no) {
@@ -74,7 +65,7 @@ const Neg = {
       S.log.push({ who: 'agent', text: `${my.name} 측 연락 감사합니다. ${p.name} 선수 에이전트 ${A.name}(${A.agency})입니다.\n\n${txt}` });
       return S;
     }
-    const hon = typeof Awards !== 'undefined' ? Awards.best(p) : null; if (hon) ask *= 1 + Awards.bump(p);   // 최근 2년 수상 경력 (파이널 MVP · 올프로 · 우승)
+    const hon = typeof Awards !== 'undefined' ? Awards.best(p) : null;   // (첫인사 문구용) 수상 경력 — 연봉 보정은 Deal.ask
     { const tr = Contract.tier(p), fl = tr === 'first' ? Contract.MIN.first : Contract.MIN[tr] * (Contract.LG[my.league] || .8);   // 최저 연봉은 1군 · 2군 · 아카데미별 (2군 · 아카데미도 같은 협상 화면을 쓴다)
       ask = Contract.r1(Math.min(Fame.cap(my.league), Math.max(fl, ask))); }   // LPL 개인 연봉 상한
     const S = M.neg[p.id] = { pid: p.id, mode, date: Clock.today(), patience: K[1], max: K[1], ask, ask0: ask, rivals, asked: {}, log: [], rounds: 0 };
