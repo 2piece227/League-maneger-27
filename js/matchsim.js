@@ -501,12 +501,15 @@ const Sim = {
   },
 
   // ---------- 처치 · 교전 ----------
+  // 부활 시간: 실제 규칙 (레벨별 기본 시간 × 15분부터 늘어나는 시간 보정). 예전 '8 + 분 × 1.3'은 중후반에 실제보다 20~25% 짧아, 한타를 이기고도 끝낼 시간이 모자랐다
+  BRW: [10, 10, 12, 12, 14, 16, 20, 25, 28, 32.5, 35, 37.5, 40, 42.5, 45, 47.5, 50, 52.5],
+  deathT(g, p) { const m = this.min(g), tif = m < 15 ? 0 : Math.min(.5, Math.min(m - 15, 15) * .0085 + Math.max(0, Math.min(m - 30, 15)) * .006 + Math.max(0, m - 45) * .029); return Math.round(this.BRW[Math.max(0, Math.min(17, (p.lvl || 1) - 1))] * (1 + tif)); },
   kill(g, killer, victim, assists = [], far = false) {
     if (victim.dead) return;
     if (this.audit && !far && this.dist(killer.pos, victim.pos) > 22) this.audit.push(`${this.clock(g.t)} 먼 거리 처치 ${killer.name}(${killer.pos.map(Math.round)}) → ${victim.name}(${victim.pos.map(Math.round)})`);
     const first = !g.kills.length;
     victim.baronUntil = 0;   // 죽으면 바론 버프가 사라진다
-    victim.dead = g.t + Math.round(8 + this.min(g) * 1.3); victim.d++; victim.hp = 0; victim.recall = 0; victim.jq = []; victim.tpCh = null; victim.hold = null; victim.fled = 0;
+    victim.dead = g.t + this.deathT(g, victim); victim.d++; victim.hp = 0; victim.recall = 0; victim.jq = []; victim.tpCh = null; victim.hold = null; victim.fled = 0;
     // 처치 골드 (실제 규칙): 300 + 현상금(2킬 이상 앞서 있던 상대부터, 최대 700) + 첫 킬 100. 어시스트는 150을 나눠 갖는다 (예전에는 한 명당 120이라 초반 골드가 실제의 약 2배로 벌어졌다 — 베타 피드백)
     killer.k++; killer.gold += 300 + Math.min(700, Math.max(0, victim.k - victim.d - 1) * 100) + (first ? 100 : 0);
     { const as = assists.filter(a => a !== killer && !a.dead); as.forEach(a => { a.a++; a.gold += Math.max(50, 150 / as.length); }); }
@@ -799,7 +802,12 @@ const Sim = {
     const res = { wk, n: f.kills[wk], t: f.kills[this.other(wk)], ace, big: f.size >= 6, size: f.size, at: f.at };
     // 이긴 쪽이 숫자가 남으면 가장 가까운 라인으로 밀고 들어간다
     const wl = this.alive(g, wk).filter(p => this.dist(p.pos, f.at) < 30).length, deadL = g.pl.filter(p => p.side !== wk && p.dead).length;
-    if (wl >= 3 && deadL >= 2 && this.min(g) >= 10) { const lane = ['top', 'mid', 'bot'].sort((a, b) => this.distLane(f.at, a) - this.distLane(f.at, b))[0]; g.side[wk].push = { lane, until: g.t + (ace ? 110 : 70) }; }
+    if (wl >= 3 && deadL >= 2 && this.min(g) >= 10) {
+      // 상대가 셋 이상 죽었고 억제기가 열린 라인이 있으면 그 라인으로 (넥서스까지). 예전에는 늘 가장 가까운 라인이라 외곽 포탑을 치다 시간이 다 갔다
+      const o = this.other(wk), open = deadL >= 3 ? ['mid', 'bot', 'top'].filter(l => g.side[o].ihp[l] <= 0 || /nexus/.test(this.structOf(g, o, l).kind)) : [];
+      const lane = open.length ? open.sort((a, b) => this.dist(f.at, this.structOf(g, o, a).pos) - this.dist(f.at, this.structOf(g, o, b).pos))[0] : ['top', 'mid', 'bot'].sort((a, b) => this.distLane(f.at, a) - this.distLane(f.at, b))[0];
+      g.side[wk].push = { lane, until: g.t + (ace ? 110 : 70) };
+    }
     if (f.onEnd) f.onEnd(res); else this.sayFight(g, res, f.where);
     this.sayWhy(g, f, res);
     if (f.size >= 6 && res.n + res.t >= 2 && g.r() < .25) this.line(g, 'killScore', { Bs: g.side.B.t.short, bk: g.side.B.kills, Rs: g.side.R.t.short, rk: g.side.R.kills });

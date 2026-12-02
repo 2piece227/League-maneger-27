@@ -584,6 +584,15 @@ const Sim2 = {
     ['B', 'R'].forEach(k => {
       const s = g.side[k], us = S.alive(g, k).filter(p => !p.recall && S.dist(p.pos, S.fountain(k)) > 20);
       s.plan = S.threat(g, k) ? 'DEFEND' : S.finish(g, k) ? 'END' : s.push && s.push.until > g.t ? 'SIEGE' : 'MAP';
+      // 억제기가 열린 뒤: 앞서 있고 인원이 밀리지 않으면 열린 라인으로 다시 밀고 들어간다 (1분에 한 번 · 바론이 곧 나오면 그쪽 먼저).
+      //   예전에는 억제기를 깨고도 절반의 시간 동안 아무도 상대 본진 근처에 없어, 억제기가 다시 살아나고 경기가 40분을 넘겼다
+      if (s.plan === 'MAP' && m >= 24 && g.t - (s.openT || -99) > 60 && !S.objUp(g, 'baron')) {
+        const o = S.other(k), open = S.LANES3.filter(l => g.side[o].ihp[l] <= 0);
+        if (open.length && S.lead(g, k) >= 1500 && S.alive(g, k).length >= S.alive(g, o).length) {
+          const c = this.cen(S.alive(g, k)), lane = open.sort((a, b) => S.dist(c, S.structOf(g, o, a).pos) - S.dist(c, S.structOf(g, o, b).pos))[0];
+          s.openT = g.t; s.push = { lane, until: g.t + 45 }; s.plan = 'SIEGE';
+        }
+      }
       if (us.length < 2 || s.plan !== 'MAP' || g.fights.some(f => us.some(p => f.mem.has(p)))) return;
       const hp = us.reduce((a, p) => a + p.hp, 0) / us.length, oom = us.filter(p => p.mpMax && p.mpCur < p.mpMax * .2).length;
       const soon = ['drag', 'baron', 'herald'].some(o => { const ob = g.obj[o]; return ob && ob.at && (!ob.until || g.t < ob.until) && ob.at - g.t < 40 && ob.at - g.t > -60; });
