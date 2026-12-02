@@ -25,15 +25,15 @@ const Mutual = {
   _alt(p) { const k = p.id + Clock.today(); this._ac ||= {}; if (this._ac[k] != null) return this._ac[k];
     const L = Market.ai().filter(t => Market.bestOvr(t, p.role) < (p.ovr || 0) && Market.importOk(t, p, 'mu')).slice(0, 12).map(t => Deal.appeal(p, t));
     return (this._ac[k] = L.length ? Math.max(...L) : .6); },
-  odds(p, pct) { return Math.max(.03, Math.min(.95, this.want(p) + pct * .45 - .12)); },
+  odds(p, pct) { return Math.max(.03, Math.min(.95, this.want(p) + pct * .8 - .12)); },   // 정산 50%면 예전 100%와 비슷하게
   hint(o) { return o >= .7 ? ['받아들일 가능성 높음', 'good'] : o >= .4 ? ['반반', 'mid'] : ['거절할 가능성 높음', 'bad']; },
 
   // ---------- 우리가 제안 ----------
   ask(p) {
     if (App.state.unemployed) return;
     if (this.cool(p.id)) { UI.toast(`${p.name} 측과는 ${this.st().cd[p.id].slice(5).replace('-', '.')} 이후에 다시 이야기할 수 있습니다`, 3000); return; }
-    const left = this.left(p), opts = [[0, '정산 없음'], [.5, '남은 연봉 50% 정산'], [1, '남은 연봉 100% 정산']];
-    UI.modal({ title: `${UI.esc(p.name)} 상호 계약 해지 제안`, body: `<p class="cr-dim">양쪽이 모두 동의해야 해지됩니다. 선수가 거절하면 관계가 조금 나빠지고 30일 동안 다시 제안할 수 없습니다. 해지되면 선수는 FA가 됩니다.</p>
+    const left = this.left(p), opts = [[0, '정산 없음'], [.25, '남은 연봉 25% 정산'], [.5, '남은 연봉 50% 정산']];   // 100%는 방출과 같다 (0.4.0: 방출 = 동의 없이 남은 연봉 전액)
+    UI.modal({ title: `${UI.esc(p.name)} 상호 계약 해지 제안`, body: `<p class="cr-dim">양쪽이 모두 동의해야 해지됩니다. 선수가 거절하면 관계가 조금 나빠지고 30일 동안 다시 제안할 수 없습니다. 해지되면 선수는 FA가 됩니다. (동의 없이 바로 끝내려면 <b>방출</b> — 남은 연봉을 모두 지급합니다)</p>
       <div class="mu-info"><span>계약 ${UI.esc(Contract.label(Contract.of(p, this.team())))}</span><span>남은 연봉 약 ${Player.money(left)}</span><span>${p.sub || (p.level || 'first') !== 'first' ? '최근 출전 ' + (this.played(p) ? '있음' : '없음') : '주전'}</span></div>
       <div class="ln-list">${opts.map(([v, l], i) => { const [h, cls] = this.hint(this.odds(p, v) + (G.rand(p.id + v, 'mh') - .5) * .15); return `<label class="ln-row"><input type="radio" name="mu" value="${v}" ${i === 1 ? 'checked' : ''}><b>${l}</b><small>${v ? '약 ' + Player.money(left * v) : '0원'}</small><em class="ln-c ${cls}" title="코치진 예상">${h}</em></label>`; }).join('')}</div>`,
       actions: [{ label: '취소' }, { label: '제안하기', primary: true, onClick: back => { const v = +($('input[name="mu"]:checked', back) || {}).value || 0; setTimeout(() => this.propose(p, v), 50); } }] });
@@ -43,7 +43,7 @@ const Mutual = {
     if (ok) { this.done(p, pct, 'club'); return; }
     this.st().cd[p.id] = Store.addDays(Clock.today(), 30);
     if (typeof Rel !== 'undefined') Rel.add(p.id, -6, '상호 해지 제안');
-    const why = p.sub || (p.level || 'first') !== 'first' ? (pct < 1 ? '정산 조건이 충분하지 않다고 합니다.' : '아직 이 팀에서 자리를 잡고 싶다고 합니다.') : '주전으로 뛰고 있는 지금 팀을 떠날 생각이 없다고 합니다.';
+    const why = p.sub || (p.level || 'first') !== 'first' ? (pct < .5 ? '정산 조건이 충분하지 않다고 합니다.' : '아직 이 팀에서 자리를 잡고 싶다고 합니다.') : '주전으로 뛰고 있는 지금 팀을 떠날 생각이 없다고 합니다.';
     Inbox.push({ from: { name: `${ag} (${p.name} 에이전트)`, role: 'agent' }, subject: `${p.name}, 상호 해지 제안 거절`, ctx: { pid: p.id }, body: `${p.name} 측이 상호 계약 해지 제안을 거절했습니다. ${why}\n\n선수는 계약대로 팀에 남습니다. 30일 뒤에 다시 이야기할 수 있습니다.` });
     UI.toast(`${p.name} 측이 제안을 거절했습니다`, 3000);
   },

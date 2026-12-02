@@ -188,6 +188,7 @@ const Squad = {
   },
   // 방출 · 계약 해지 때 사라지는 생성 선수: OVR 55 이하 (0.4.0 — 예전에는 아카데미 소속이면 OVR과 상관없이 사라지고, 1군 · 2군이면 OVR 40대도 FA 명단에 쌓였다)
   GONE_OVR: 55,
+  relCost(p) { return typeof Mutual !== 'undefined' ? Mutual.left(p) : 0; },   // 방출 비용: 남은 연봉 전액 (억)
   vanish(p) { return !!(p && p.gen && (p.ovr || 0) <= this.GONE_OVR); },
   drop(g, out) { delete this.gen()[g.id]; delete this.moves()[g.id]; if (out) out.push(g); },
   // 생일이 지나면 나이를 올린다 (생성 선수는 입단일 기준 1년마다)
@@ -281,20 +282,26 @@ const Squad = {
     if (lv === 'cl' && t.cl.length >= this.CL_MAX) { UI.toast(`챌린저스 정원(${this.CL_MAX}명)이 찼습니다`); return false; }
     const p = [...t.players, ...t.cl, ...t.academy].find(x => x.id === pid);
     if (!p) return false;
+    if (lv === 'out' && (p.level || 'first') === 'first' && !t.players.some(x => x !== p && x.role === p.role) && !t.cl.some(x => x.role === p.role)) { UI.toast(`${G.ROLE_KO[p.role] || p.role} 자리를 맡을 선수가 없어집니다. 대신할 선수를 먼저 구하세요`, 3500); return false; }
+    const pay = lv === 'out' ? this.relCost(p) : 0;   // 방출 = 구단이 일방적으로 계약을 끝낸다 → 남은 연봉 전액 지급 (0.4.0 · 상호 해지는 선수 동의가 필요한 대신 정산을 줄일 수 있다)
+    if (pay > 0) World.ledger().push({ date: Clock.today(), label: `${p.name} 방출 (남은 연봉 지급)`, amount: -Math.round(pay * 1e8) });
     if (lv === 'out' && this.vanish(p)) { delete this.gen()[pid]; delete this.moves()[pid]; this.apply(); }   // OVR 55 이하 생성 선수는 방출하면 사라진다 (0.4.0). 그보다 나은 생성 선수는 소속(1군 · 2군 · 아카데미)과 상관없이 실명 선수처럼 FA로 (js/genmove.js)
-    else if (lv === 'out') { Contract.release(pid); Market.post(`[오피셜] ${t.short}, ${p.name} 방출`, `${Sim.josa(t.name, '이', '가')} ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '과', '와')} 계약을 해지했습니다. ${Sim.josa(p.name, '은', '는')} FA 시장에 나옵니다.`, pid, 1); } // 실명 선수 방출 → FA 시장으로
+    else if (lv === 'out') { Contract.release(pid); Market.post(`[오피셜] ${t.short}, ${p.name} 방출`, `${Sim.josa(t.name, '이', '가')} ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '과', '와')} 계약을 해지했습니다.${pay >= .1 ? ` 남은 연봉(${Player.money(pay)})은 모두 지급합니다.` : ''} ${Sim.josa(p.name, '은', '는')} FA 시장에 나옵니다.`, pid, 1); } // 실명 선수 방출 → FA 시장으로
     else { this.moves()[pid] = lv; this.apply(); }
-    UI.toast(lv === 'out' ? `${p.name} 선수를 방출했습니다` : `${p.name} → ${this.LV[lv]}`);
+    UI.toast(lv === 'out' ? `${p.name} 선수를 방출했습니다${pay >= .1 ? ` (남은 연봉 ${Player.money(pay)} 지급)` : ''}` : `${p.name} → ${this.LV[lv]}`);
     return true;
   },
   confirmRelease(p, done) {
-    UI.modal({ title: '방출', body: `<p><b>${UI.esc(p.name)}</b> 선수를 방출합니다. 되돌릴 수 없습니다.</p><p class="muted">${this.vanish(p) ? `OVR ${this.GONE_OVR} 이하 선수라 방출하면 명단에서 사라집니다.` : 'FA 시장에 나가 다른 팀과 계약할 수 있습니다.'}</p>`,
-      actions: [{ label: '취소' }, { label: '방출', primary: true, onClick: () => { if (this.move(p.id, 'out')) done && done(); } }] });
+    const pay = this.relCost(p), first = (p.level || 'first') === 'first';
+    UI.modal({ title: '방출', body: `<p><b>${UI.esc(p.name)}</b> 선수와의 계약을 구단이 일방적으로 끝냅니다. 되돌릴 수 없습니다.</p>
+      <p>남은 연봉 <b>${pay >= .1 ? '약 ' + Player.money(pay) + ' 원' : '거의 없음'}</b>을 모두 지급합니다.</p>
+      <p class="muted">${this.vanish(p) ? `OVR ${this.GONE_OVR} 이하 선수라 방출하면 명단에서 사라집니다.` : 'FA 시장에 나가 다른 팀과 계약할 수 있습니다.'}${pay >= .1 ? ' 정산을 줄이고 싶다면 선수 프로필의 <b>상호 해지</b>로 동의를 구해 보세요.' : ''}</p>`,
+      actions: [{ label: '취소' }, { label: first && pay >= .1 ? `방출 (${Player.money(pay)} 지급)` : '방출', primary: true, onClick: () => { if (this.move(p.id, 'out')) done && done(); } }] });
   },
   // 프로필·목록에서 쓰는 이동 버튼 (data-mv)
   buttons(p) {
     const lv = p.level || 'first', b = (to, l, cls = 'btn-ghost') => `<button class="${cls} btn-sm" data-mv="${to}">${l}</button>`;
-    if (lv === 'first') return (p.sub ? b('starter', '주전으로', 'btn-primary') : '') + b('cl', '챌린저스로');
+    if (lv === 'first') return (p.sub ? b('starter', '주전으로', 'btn-primary') : '') + b('cl', '챌린저스로') + b('out', '방출');
     if (lv === 'cl') return b('first', '1군 콜업', 'btn-primary') + b('academy', '아카데미로') + b('out', '방출');
     return b('cl', '챌린저스 콜업', 'btn-primary') + b('out', '방출');
   },
