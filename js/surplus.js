@@ -44,6 +44,20 @@ const Surplus = {
     });
     this.sell(today, stove);
   },
+  // 우승 도전 팀이 그 포지션 매물을 바로 산다 (minOvr 이상 · 그 팀에서 주전 · 감당되는 이적료와 연봉)
+  buyFor(t, role, minOvr, today) {
+    const S = this.st(), my = App.state.teamId, bal = typeof Fin !== 'undefined' ? Fin.bal(t) : 50;
+    const c = Object.entries(S).map(([pid, x]) => ({ pid, x, h: Player.find(pid) })).filter(({ x, h }) => h && h.t.id === x.team && h.t.id !== t.id && h.t.id !== my && h.p.role === role && (h.p.ovr || 0) >= minOvr && (h.p.ovr || 0) > Market.bestOvr(t, role) + 2)
+      .map(o => ({ ...o, fee: Contract.of(o.h.p, o.h.t).buyout || o.x.fee })).filter(o => o.fee <= bal * .6 && Market.importOk(t, o.h.p, 'sb') && !Persona.refuses(o.h.p, t, today))
+      .map(o => ({ ...o, deal: Market.deal(o.h.p, t, 1.05) })).filter(o => Market.affords(t, o.h.p, o.deal.salary)).sort((a, b) => (b.h.p.ovr || 0) - (a.h.p.ovr || 0))[0];
+    if (!c) return false;
+    const { p, t: from } = c.h;
+    if (typeof Fin !== 'undefined') { Fin.add(t, 'transfer', -c.fee); Fin.add(from, 'transfer', c.fee); }
+    if (typeof Persona !== 'undefined') Persona.leave(p, from, 'moved');
+    Market.write(p, t, c.deal); delete S[c.pid]; (App.state.surplusSold ||= {})[c.pid] = today;
+    Market.post(`[오피셜] ${p.name}, ${from.short} → ${t.short} (이적료 ${Player.money(c.fee)} 원)`, `${Sim.josa(t.name, '이', '가')} ${from.name}의 ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '을', '를')} 이적료 ${Player.money(c.fee)} 원에 데려왔습니다. 주전 자리를 맡습니다.`, c.pid);
+    return true;
+  },
   // 다른 AI 구단이 사 간다: 그 포지션이 비었거나 확실히 나아지는 팀 · 연봉 여유 · 이적료는 잔고의 60% 안 · 선수가 거절하지 않는 팀
   sell(today, stove) {
     const S = this.st(), my = App.state.teamId; let changed = false;

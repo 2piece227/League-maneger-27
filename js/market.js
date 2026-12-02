@@ -31,6 +31,7 @@ const Market = {
   STYLE_KO: { contend: '우승 도전', stable: '안정', develop: '육성', austerity: '긴축' },
   GEN: { contend: 1.08, stable: 1, develop: .97, austerity: .93 },                                  // 구단 씀씀이 (요구 연봉 대비)
   gen(t, p, k) { return this.GEN[this.style(t)] * (.96 + this.rnd(p.id, t.id, k || 'g') * .12); },
+  bestBuyout(t, role) { const my = App.state.teamId, bal = typeof Fin !== 'undefined' ? Fin.bal(t) : 50; return Math.max(0, ...App.db.teams.filter(x => x.id !== t.id && x.id !== my).flatMap(x => x.players.filter(p => p.role === role && !p.free).map(p => ({ p, c: Contract.of(p, x) }))).filter(({ c }) => c.buyout && !c.core && c.buyout <= bal * .6).map(({ p }) => p.ovr || 0)); },
   best(t, role, except) { return t.players.filter(x => x.role === role && x !== except).reduce((b, x) => Math.max(b, Contract.score(x, t)), 0); },
   bestOvr(t, role, except) { return t.players.filter(x => x.role === role && x !== except && !x.free).reduce((b, x) => Math.max(b, x.ovr || 0), 0); },
   level(t) { const v = G.ROLES.map(r => this.best(t, r)).filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 70; },
@@ -157,8 +158,11 @@ const Market = {
         .sort(this.order(sty, t));
       const st = this.stoveOf(today);
       const late = !st || Fmt.daysBetween(st.start, today) >= { contend: 21, stable: 10, develop: 4, austerity: 6 }[sty];
-      if (!cands.some(x => !Persona.refuses(x.p, t, today)) && stove && (empty || g.weak) && sty === 'contend' && this.poach(t, g, today)) { changed = true; return; }
+      const bestFa = Math.max(0, ...cands.filter(x => !Persona.refuses(x.p, t, today)).map(x => x.p.ovr || 0));
+      if (stove && (empty || g.weak) && sty === 'contend' && (!bestFa || bestFa < this.bestBuyout(t, g.role) - 5) && this.poach(t, g, today)) { changed = true; return; }   // FA가 없거나 확실히 처지면 바이아웃 선수
       const pick = stale || (empty && late && (t.cl || []).some(p => p.role === g.role)) ? null : cands.find(x => !Persona.refuses(x.p, t, today));
+      // 우승 도전 팀: 시장에 나온 잉여 선수(이적료)가 FA 후보보다 확실히 나으면 그쪽을 산다 (0.3.26)
+      if (stove && sty === 'contend' && (empty || g.weak) && typeof Surplus !== 'undefined' && Surplus.buyFor(t, g.role, ((pick && pick.p.ovr) || 0) + 4, today)) { changed = true; return; }
       if (pick) { this.bidAdd(pick.p, t, today); return; }
       if (empty) {
         const up = (t.cl || []).filter(p => p.role === g.role).sort((a, b) => (b.ca || 0) - (a.ca || 0))[0];
@@ -189,10 +193,10 @@ const Market = {
       if (Neg.held(S)) return;
       const dl = this.deadline(hit.p, today);
       if (mine) this.nudge(hit.p, S, dl, today);
-      if (dl > today) { this.eve(hit.p, dl, today); return; }
+      if (dl > today) { this.raise(hit.p, today); this.eve(hit.p, dl, today); return; }
       if (Lapse.waits(hit.p) && Lapse.of(pid).team === App.state.teamId) return;   // 만료 열흘: 원 소속팀(우리) 제안을 기다린다
       const p = hit.p, fl = this.floor(p, today);
-      const ok = this.ranked(p).filter(({ o, u }) => { if (o.mine) return u >= fl; const t = App.db.teams.find(y => y.id === o.team); return t && u >= fl && (t.players.length < 6 || !t.players.some(y => y.role === p.role)) && t.players.filter(y => y.role === p.role).length < 2 && !Persona.refuses(p, t, today); });
+      const ok = this.ranked(p).filter(({ o, u }) => { if (o.mine) return u >= fl; const t = App.db.teams.find(y => y.id === o.team); return t && u >= fl && (t.players.length < 6 || !t.players.some(y => y.role === p.role) || (t.players.length < 8 && this.need(t, p))) && t.players.filter(y => y.role === p.role).length < 2 && !Persona.refuses(p, t, today); });   // 그 자리 선수보다 확실히 나은 보강이면 로스터가 6명 이상이어도 유효 (0.3.26: 2군에서 올린 선수가 있다고 한화의 Kiin 제안이 계속 무효가 됐다)
       const o = ok.length ? ok[0].o : null, n = ok.length;
       delete F[pid]; delete D[pid];
       if (mine) {
@@ -236,6 +240,23 @@ const Market = {
     return changed;
   },
 
+  // ---------- AI 입찰 경쟁 (0.3.26) ----------
+  //   결정일 전에 자기 제안이 1순위가 아니고 그 자리가 급하면(빈자리 · 확실한 보강) 제안을 올린다: 하루 한 번 +8%, 최대 2번
+  //   상한 = 이 팀에서의 요구액 × 구단 성향 · 재정 (우승 도전 · 재정 5가 가장 높다). 감당되는 연봉 안에서만
+  //   예전에는 처음 금액을 끝까지 고수해, 돈 많은 팀이 경쟁에서 밀리고 남은 선수(Morgan · Soboro급)로 빈자리를 채웠다 (베타 제보)
+  CAP: { contend: 1.3, stable: 1.18, develop: 1.08, austerity: 1.04 },
+  need(t, p) { const cur = this.bestOvr(t, p.role, p); return !cur || cur < (p.ovr || 0) - 3; },
+  raise(p, today) {
+    const L = this.fa()[p.id] || []; if (L.length + (this.offersFor(p).some(o => o.mine) ? 1 : 0) < 2) return;
+    const R = this.ranked(p), top = R[0]; if (!top) return;
+    L.forEach(o => {
+      if (o === top.o || (o.raised || 0) >= 2 || o.lastRaise === today) return;
+      const t = App.db.teams.find(x => x.id === o.team); if (!t || !this.need(t, p)) return;
+      const cap = Deal.ask(p, t) * (this.CAP[this.style(t)] || 1.1) * (1 + Math.max(0, (t.fin || 2) - 3) * .05), nx = Contract.r1(Math.min(cap, o.salary * 1.08));
+      if (nx <= o.salary + .05 || !this.affords(t, p, nx)) return;
+      o.salary = nx; o.raised = (o.raised || 0) + 1; o.lastRaise = today;
+    });
+  },
   // ---------- FA 경쟁 정보 ----------
   rivals(pid) { return (this.fa()[pid] || []).length; },
   buzz(p, t, today) {
