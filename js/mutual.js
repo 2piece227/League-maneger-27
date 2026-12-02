@@ -62,11 +62,17 @@ const Mutual = {
   day(today) {
     if (App.state.unemployed) return;
     const t = this.team(); if (!t) return;
-    const A = this.st().asked;
-    [...t.players.filter(p => p.sub), ...(t.cl || [])].forEach(p => {
-      if (p.role === 'COACH' || this.cool(p.id) || (A[p.id] && Fmt.daysBetween(A[p.id], today) < 90) || (Player.days(p) ?? 0) < 60) return;
-      const w = this.want(p); if (w < .55 || G.rand(p.id + today, 'mreq') > .006 + (w - .55) * .02) return;
-      A[p.id] = today;
+    const S = this.st(), A = S.asked, L = (S.lv ||= {});
+    // 지금 자리(1군 후보 · 2군)에 온 날을 기록한다: 콜업 · 강등 직후에는 요청하지 않는다 (0.4.2: 아카데미에서 막 올라온 선수가 다음 날 해지를 요청하던 문제)
+    const cur = [...t.players.filter(p => p.sub), ...(t.cl || [])], lvOf = p => (p.level || 'first') + (p.sub ? 's' : '');
+    cur.forEach(p => { if (!L[p.id] || L[p.id][0] !== lvOf(p)) L[p.id] = [lvOf(p), today]; });
+    Object.keys(L).forEach(id => { if (!cur.some(p => p.id === id)) delete L[id]; });
+    if (S.lastAsk && Fmt.daysBetween(S.lastAsk, today) < 90) return;   // 팀 전체에서 90일에 한 번까지 (같은 선수는 180일)
+    cur.forEach(p => {
+      if (S.lastAsk === today) return;
+      if (p.role === 'COACH' || this.cool(p.id) || (A[p.id] && Fmt.daysBetween(A[p.id], today) < 180) || (Player.days(p) ?? 0) < 60 || Fmt.daysBetween(L[p.id][1], today) < 60) return;
+      const w = this.want(p); if (w < .6 || G.rand(p.id + today, 'mreq') > .002 + (w - .6) * .01) return;
+      A[p.id] = today; S.lastAsk = today;
       const ag = Neg.agent(p).name, why = !this.played(p) ? '최근 공식전에 나서지 못하고 있어' : '더 많은 출전 기회를 원해';
       Inbox.push({ from: { name: `${ag} (${p.name} 에이전트)`, role: 'agent' }, subject: `${p.name} 측, 상호 계약 해지 요청`, priority: 'todo', ctx: { pid: p.id, player: p.name },
         body: `${p.name} 측에서 연락이 왔습니다. ${why} 상호 합의로 계약을 해지하고 새 팀을 찾고 싶다고 합니다.\n\n남은 연봉(약 ${Player.money(this.left(p))})은 받지 않겠다고 합니다.`,
