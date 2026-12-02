@@ -45,6 +45,10 @@ const Neg = {
     const phase = mode === 'renew' ? (left == null || left <= 90 ? 'late' : left > 400 ? 'early' : 'mid') : mode === 'fa' ? (stove ? 'stove' : 'season') : 'transfer';   // 만료 임박은 남은 기간으로만 (예전에는 스토브리그면 2년 남은 계약도 '만료가 얼마 안 남았다'고 했다)
     const rivals = mode === 'transfer' ? 0 : mode === 'fa' && Market.rivals(p.id) ? Market.rivals(p.id) : mode === 'renew' ? (phase === 'late' ? Math.floor(G.rand(p.id + Clock.year(), 'riv') * (W.s >= 75 ? 4 : 2)) : 0) : 1 + Math.floor(G.rand(p.id + Clock.year(), 'riv') * (W.s >= 75 ? 4 : 2));
     let ask = Contract.pay(p, W.s, my.league) * (1 + K[2] * 3 + .12 + rivals * .04) * (phase === 'early' ? 1.06 : phase === 'season' ? .94 : 1);   // 한참 남은 연장은 웃돈, 시즌 중 FA는 협상력이 약하다
+    // 실제 경쟁 제안이 있으면(FA · 사전 계약) 요구액을 그 금액에 맞춘다 (0.3.19): 최고 제안 × (1.04 + 강경 웃돈 + 경쟁 수 최대 +6%)
+    //   예전에는 경쟁 구단 수마다 +4%를 붙여, 다른 팀이 15억대를 제시했는데 24억을 요구하는 일이 생겼다 (베타 제보: Oner)
+    { const R0 = (mode === 'fa' || mode === 'pre') && typeof Market !== 'undefined' ? (Market.fa()[p.id] || []).map(o => Market.pay(p, o)).filter(v => v > 0) : [];
+      if (R0.length) ask = Math.max(Contract.pay(p, W.s, my.league) * (1 + K[2] * 3 + .06), Math.max(...R0) * (1.04 + Math.max(0, K[2]) * 2 + .02 * Math.min(3, R0.length))) * (phase === 'season' ? .94 : 1); }
     const disc = mode === 'renew' ? 0 : Fame.discount(my, p);                                   // 명문 할인: 팀 평판이 선수보다 높으면
     ask *= 1 - disc;
     if (p.nation === 'South Korea' && my.league !== 'LCK') ask *= 1 + W.w.home * .8;           // 한국 선수가 해외로 가려면 더 받아야
