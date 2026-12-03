@@ -113,9 +113,15 @@ const Patch = {
     (typeof Meta2 !== 'undefined' ? Meta2.nerfDue(date) : []).forEach(x => { changes.push({ c: x.c, d: -3.5, big: true, sleeper: x.role, note: `${G.ROLE_KO[x.role]} 기용을 겨냥한 대폭 하향입니다` }); });
     const last = (S.list.at(-1) || { changes: [] }).changes.filter(x => x.d < 0).map(x => x.c);
     ranked.slice(0, big ? 7 : 4).forEach(([c, p]) => { if (has(c) || R('n' + c) > .78 - (p > .45 ? .3 : 0) + (last.includes(c) ? .25 : 0)) return; changes.push({ c, d: -Math.min(2.5, Math.round((.6 + p * 2.2 + R('s' + c)) * 10) / 10) }); });
-    const mid = ranked.slice(8, 45).filter(([c]) => !has(c)), nb = big ? 5 : 3;
-    for (let i = 0; i < nb && mid.length; i++) { const j = Math.floor(R('b' + i) * mid.length), [c] = mid.splice(j, 1)[0]; changes.push({ c, d: Math.round((.6 + R('bs' + c) * 1.2) * 10) / 10 }); }
-    if (R('god') < .18) { const [c] = ranked[4 + Math.floor(R('gi') * 6)] || []; if (c && !has(c)) changes.push({ c, d: 1.8, big: true }); }
+    // 상향: 포지션별로 (프리시즌 5개 포지션 모두 · 평소 3개 포지션). 그 포지션 존재감 5위 아래에서 고르고, 35%는 거의 안 쓰이는 하위권에서 (돌고 도는 메타)
+    const roles = G.ROLES.map(r => [r, R('rl' + r)]).sort((a, b) => a[1] - b[1]).map(x => x[0]).slice(0, big ? 5 : 3);
+    roles.forEach(r => {
+      const L = Champions.list.filter(ch => (Draft.share(ch.id)[r] || 0) >= .15).map(ch => [ch.id, pres[ch.id] || 0]).sort((a, b) => b[1] - a[1]).slice(5).filter(([c]) => !has(c)); if (!L.length) return;
+      const deep = R('dp' + r) < .35, half = Math.floor(L.length / 2), pool = deep ? L.slice(half) : L.slice(0, Math.max(1, half));
+      const [c] = pool[Math.floor(R('b' + r) * pool.length)];
+      changes.push({ c, d: Math.round(((deep ? 1.3 : .6) + R('bs' + c) * 1.2) * 10) / 10 });
+    });
+    if (R('god') < .18) { const L = Champions.list.map(ch => [ch.id, pres[ch.id] || 0]).filter(([c]) => !has(c)).sort((a, b) => b[1] - a[1]).slice(10), [c] = L[Math.floor(R('gi') * L.length)] || []; if (c) changes.push({ c, d: 2.2, big: true }); }   // 가끔 하나는 크게 (어느 순위든)
     changes.forEach(x => { x.lines = this.lines(x.c, x.d, k => R(x.c + k), x.big ? 2 : Math.abs(x.d) >= 1.6 ? 2 : 1); x.note ||= this.noteFor(x, R('nt' + x.c)); });
     return { v, y: Y, date, big: !!big, worlds: !!worlds, changes: changes.filter(x => x.lines.length) };
   },
@@ -123,6 +129,7 @@ const Patch = {
   apply(P) {
     const S = this.st();
     if (typeof Meta2 !== 'undefined') Meta2.snapshot();   // 지난 패치 대비 등급 변화용
+    if (P.big && typeof Meta2 !== 'undefined') Meta2.rebase(P.y);   // 시즌 기본 메타 갱신
     if (P.big) { Object.keys(S.adj).forEach(c => { S.adj[c] = Math.round(S.adj[c] * .5 * 10) / 10; if (Math.abs(S.adj[c]) < .2) delete S.adj[c]; }); Object.values(S.data).forEach(m => Object.keys(m).forEach(f => { m[f] *= .5; })); }   // 프리시즌: 지난 조정을 절반 되돌린다
     P.changes.forEach(x => {
       S.adj[x.c] = Math.max(-4, Math.min(4, (S.adj[x.c] || 0) + x.d));

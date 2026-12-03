@@ -6,11 +6,25 @@
 //     이기면 퍼진다 → 필밴 → 4주 넘게 지배하면 다음 패치 예고에 대폭 너프 → 사라진다. 월즈 패치 고정 기간에 정점이면 그대로 월즈 메타
 //   기록: 공식전 세트마다 패치 · 리그별 픽 · 밴 · 승 (메타 화면 '기록' 탭)
 const Meta2 = {
-  st() { const s = (App.state.meta2 ||= {}); s.cons ||= {}; s.know ||= {}; s.rec ||= {}; s.n ||= {}; s.sleep ||= []; s.snap ||= {}; return s; },
+  st() { const s = (App.state.meta2 ||= {}); s.cons ||= {}; s.know ||= {}; s.rec ||= {}; s.n ||= {}; s.sleep ||= []; s.snap ||= {}; s.base ||= null; return s; },
   my() { return Roster.team(); },
   key(c, r) { return c + '@' + r; },
-  base(c) { return Draft.blend(Stats.name(c)); },
-  target(c) { return Math.min(.9, this.base(c) * Math.exp(Patch.adj(c) * .3)); },
+  // 기본 메타: 처음엔 2026 프로 + 솔랭 픽밴률. 시즌이 끝날 때마다(프리시즌 대규모 패치) 지난 기본값 50% + 그 시즌 실제 공식전 픽밴률 50%로 바뀐다
+  //   → 한 해 지배한 챔피언은 다음 해에도 강하게 시작하지만, 안 쓰이면 점점 내려온다 (2026 메타에 영원히 묶이지 않게)
+  base(c) { const b = this.st().base; return b && c in b ? b[c] : Draft.blend(Stats.name(c)); },
+  // 실제 강도: 기본값 × 패치 보정 + 상향 덧셈 (기본값이 0이어도 크게 상향되면 메타에 들어올 수 있다)
+  target(c) { const a = Patch.adj(c); return Math.min(.9, this.base(c) * Math.exp(a * .3) + Math.max(0, a) * .025); },
+  // 지난 시즌 실제 픽밴률 (모든 리그 · 국제전 합산)
+  seasonPresence(Y) {
+    const s = this.st(), y = String(Y % 100), pb = {}; let games = 0;
+    Object.entries(s.rec).filter(([v]) => v.split('.')[0] === y).forEach(([v, L]) => Object.entries(L).forEach(([lg, A]) => { games += (s.n[v] || {})[lg] || 0; Object.entries(A).forEach(([k, a]) => { if (k.startsWith('b|')) pb[k.slice(2)] = (pb[k.slice(2)] || 0) + a; else { const c = k.split('|')[0]; pb[c] = (pb[c] || 0) + a[0]; } }); }));
+    return { games, pb };
+  },
+  rebase(Y) {
+    const { games, pb } = this.seasonPresence(Y - 1); if (games < 300) return false;
+    const s = this.st(), nb = {}; Champions.list.forEach(ch => { nb[ch.id] = Math.round((this.base(ch.id) * .5 + Math.min(1, (pb[ch.id] || 0) / games) * .5) * 1e4) / 1e4; });
+    s.base = nb; (s.hist ||= []).push({ y: Y, games }); return true;
+  },
   // 분석력 0~0.85
   iq(t) {
     if (!t) return .1;
@@ -149,6 +163,10 @@ const Meta2 = {
       const t = T[i], sx = this.live().find(x => x.role === p.role && !out.has(x.c) && x.stage !== 'nerfed' && this.seenKey(t, x) >= .15);
       let c = null;
       if (sx && r() < Math.min(.7, this.seenKey(t, sx) * 1.2)) c = sx.c;
+      if (!c && r() < .25) {   // 메타 챔피언을 따라 새로 꺼내기 (주력이 아니어도) — 이렇게 쓰인 판이 숙련도로 쌓인다
+        const L2 = Champions.list.filter(ch => !out.has(ch.id) && (Draft.share(ch.id)[p.role] || 0) >= .15).map(ch => [ch.id, this.seen(t, ch.id)]).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        if (L2.length) c = Mastery.wpick(L2, r());
+      }
       if (!c) {
         let mains = Mastery.mains ? Mastery.mains(p).filter(e => !out.has(e[0]) && Draft.fits(e[0], p.role)).map(([c2, w]) => [c2, w * (.4 + this.seen(t, c2) * 3)]) : [];
         if (!mains.length) mains = Champions.list.filter(ch => (ch.positions || []).includes(p.role) && !out.has(ch.id)).map(ch => [ch.id, this.seen(t, ch.id)]).sort((a, b) => b[1] - a[1]).slice(0, 12);
