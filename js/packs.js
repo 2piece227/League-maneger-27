@@ -1,0 +1,108 @@
+// 판타지 모드 미리보기 (0.5.1 베타): 팩 상점 · 팩깡 · 전광판 연출
+//   판타지 모드 본편 전에 연출만 먼저 — 코인은 무제한, 뽑은 카드는 저장하지 않는다 (커리어 › 팩 미리보기)
+//   전광판: 좋은 카드(OVR 86+ · ICON)는 국적 → 포지션 → 팀(ICON은 리그) → 카드 순서로 한 단계씩 뜬다. 화면을 누르면 다음 단계, '건너뛰기'는 바로 카드
+//   효과음 · 브금: PackFX.SOUND / PackFX.BGM 에 파일 경로를 넣으면 그 순간에 재생된다 (지금은 비어 있어 소리 없음)
+const PackFX = {
+  // 효과음 자리 (키 → 파일 경로). 예: open: 'audio/pack/open.mp3'
+  SOUND: { shop: '', open: '', shake: '', flare: '', nation: '', role: '', team: '', card: '', walkout: '', icon: '', reveal: '' },
+  BGM: { shop: '', walkout: '' },
+  vol: .8, _bgm: null,
+  sfx(k) { const u = this.SOUND[k]; if (!u) return; try { const a = new Audio(u); a.volume = this.vol; a.play().catch(() => {}); } catch (e) {} },
+  bgm(k) {
+    const u = this.BGM[k]; if (this._bgm && this._bgm.k === k) return; this.stopBgm(); if (!u) return;
+    try { const a = new Audio(u); a.loop = true; a.volume = this.vol * .6; a.play().catch(() => {}); this._bgm = { k, a }; if (typeof Music !== 'undefined' && Music.pause) Music.pause(); } catch (e) {}
+  },
+  stopBgm() { if (this._bgm) { this._bgm.a.pause(); this._bgm = null; } },
+};
+
+const Packs = {
+  // ICON (LCK 우선, OVR은 임시 — 직접 정할 값)
+  ICONS: [
+    { id: 'icon-faker', name: 'Faker', role: 'MID', nation: 'South Korea', league: 'LCK', ovr: 103 },
+    { id: 'icon-bengi', name: 'Bengi', role: 'JGL', nation: 'South Korea', league: 'LCK', ovr: 100 },
+    { id: 'icon-wolf', name: 'Wolf', role: 'SUP', nation: 'South Korea', league: 'LCK', ovr: 100 },
+    { id: 'icon-bang', name: 'Bang', role: 'BOT', nation: 'South Korea', league: 'LCK', ovr: 101 },
+    { id: 'icon-pray', name: 'PraY', role: 'BOT', nation: 'South Korea', league: 'LCK', ovr: 100 },
+    { id: 'icon-smeb', name: 'Smeb', role: 'TOP', nation: 'South Korea', league: 'LCK', ovr: 101 },
+    { id: 'icon-pawn', name: 'PawN', role: 'MID', nation: 'South Korea', league: 'LCK', ovr: 100 },
+    { id: 'icon-cuvee', name: 'CuVee', role: 'TOP', nation: 'South Korea', league: 'LCK', ovr: 100 },
+  ],
+  // 팩: 장수 · 가격 · 등급별 확률 (bronze < 75 · silver 75~81 · gold 82~87 · elite 88+ · icon)
+  LIST: [
+    { id: 'bronze', name: '브론즈 팩', n: 3, price: 2000, odds: { bronze: .75, silver: .22, gold: .03 } },
+    { id: 'silver', name: '실버 팩', n: 5, price: 7500, odds: { bronze: .3, silver: .55, gold: .14, elite: .01 } },
+    { id: 'gold', name: '골드 팩', n: 5, price: 25000, odds: { silver: .4, gold: .5, elite: .095, icon: .005 } },
+    { id: 'premium', name: '프리미엄 골드 팩', n: 7, price: 60000, odds: { silver: .2, gold: .6, elite: .18, icon: .02 }, sure: 'gold' },
+    { id: 'icon', name: 'ICON 팩', n: 1, price: 300000, odds: { icon: 1 } },
+  ],
+  tierOf(o) { return o >= 99 ? 'icon' : o >= 88 ? 'elite' : o >= 82 ? 'gold' : o >= 75 ? 'silver' : 'bronze'; },
+  TIER_KO: { bronze: '브론즈', silver: '실버', gold: '골드', elite: '엘리트', icon: 'ICON' },
+  coins: 500000, opened: [], tab: 'shop',
+  pool() {
+    if (this._pool) return this._pool;
+    const L = ['LCK', 'LPL', 'LEC', 'LCS'], out = { bronze: [], silver: [], gold: [], elite: [], icon: [] };
+    App.db.teams.filter(t => L.includes(t.league)).forEach(t => t.players.forEach(p => { if (!p.ovr || p.role === 'COACH') return; out[this.tierOf(Math.min(98, p.ovr))].push({ id: p.id, name: p.name, role: p.role, nation: p.nation, ovr: p.ovr, photo: p.photo, team: t, league: t.league }); }));
+    out.icon = this.ICONS.map(x => ({ ...x, icon: true }));
+    return (this._pool = out);
+  },
+  roll(pk, r) { let v = r, last = null; for (const [k, w] of Object.entries(pk.odds)) { last = k; v -= w; if (v <= 0) return k; } return last; },
+  open(pk) {
+    const P = this.pool(), cards = [];
+    for (let i = 0; i < pk.n; i++) {
+      let k = this.roll(pk, Math.random()); if (i === 0 && pk.sure && ['bronze', 'silver'].includes(k)) k = pk.sure;
+      const L = P[k].length ? P[k] : P.gold; cards.push(L[Math.floor(Math.random() * L.length)]);
+    }
+    return cards.sort((a, b) => b.ovr - a.ovr);
+  },
+  // ---------- 카드 ----------
+  flagUrl(n, w = 320) { const h = G.NATION[n]; return h ? `https://flagcdn.com/w${w}/${h[0]}.png` : ''; },
+  card(c, cls = '') {
+    const tr = c.icon ? 'icon' : this.tierOf(c.ovr), f = this.flagUrl(c.nation, 80);
+    return `<div class="pk-card t-${tr} ${cls}">
+      <div class="pk-ovr"><b>${c.ovr}</b><span>${G.ROLE_KO[c.role]}</span></div>
+      <div class="pk-art">${c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
+      <div class="pk-name">${UI.esc(c.name)}</div>
+      <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${c.icon ? `<span class="pk-lg">${UI.esc(c.league)}</span><span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}<span class="pk-lg">${UI.esc(c.league)}</span>`}</div>
+    </div>`;
+  },
+  // ---------- 상점 ----------
+  render(el) {
+    this.el = el; PackFX.bgm('shop');
+    el.innerHTML = `<div class="cr-page pk-page">
+      <div class="card pk-head"><div><h2>판타지 팩 <small>미리보기</small></h2><p>판타지 모드 본편 전에 팩깡 · 전광판 연출을 먼저 체험하는 화면입니다. 코인은 무제한이고 뽑은 카드는 저장되지 않습니다. ICON OVR은 임시 값입니다.</p></div><div class="pk-coins">🪙 ${this.coins.toLocaleString()}</div></div>
+      <div class="pk-shop">${this.LIST.map(pk => `<button class="pk-pack p-${pk.id}" data-pack="${pk.id}"><div class="pk-box"><span>${UI.esc(pk.name)}</span><small>${pk.n}장</small></div>
+        <div class="pk-odds">${Object.entries(pk.odds).map(([k, w]) => `<span class="t-${k}">${this.TIER_KO[k]} ${w * 100 < 1 ? (w * 100).toFixed(1) : Math.round(w * 100)}%</span>`).join('')}</div><b class="pk-price">🪙 ${pk.price.toLocaleString()}</b></button>`).join('')}</div>
+      ${this.opened.length ? `<div class="card"><div class="card-head"><h3>방금 뽑은 카드 <small>${this.opened.length}장</small></h3></div><div class="pk-grid">${this.opened.slice(0, 40).map(c => this.card(c, 'sm')).join('')}</div></div>` : ''}
+    </div>`;
+    el.onclick = e => { const b = e.target.closest('[data-pack]'); if (!b) return; const pk = this.LIST.find(x => x.id === b.dataset.pack); this.coins = Math.max(0, this.coins - pk.price) || 500000; PackFX.sfx('open'); this.play(pk, this.open(pk)); };
+  },
+  // ---------- 팩깡 · 전광판 ----------
+  play(pk, cards) {
+    const best = cards[0], walk = best.icon || best.ovr >= 86, tr = best.icon ? 'icon' : this.tierOf(best.ovr);
+    const ov = document.createElement('div'); ov.className = `pk-stage f-${walk ? tr : 'none'}`; document.body.appendChild(ov);
+    const S = { i: 0, done: false }, steps = [];
+    const flag = this.flagUrl(best.nation);
+    // 1) 팩 흔들림 → 2) 불꽃(등급 색) → 3) 국적 → 4) 포지션 → 5) 팀 / 리그 → 6) 카드 → 7) 나머지 카드
+    steps.push(() => { PackFX.sfx('shake'); return `<div class="pk-big-pack p-${pk.id} shake"><span>${UI.esc(pk.name)}</span></div><p class="pk-tap">화면을 눌러 열기</p>`; });
+    if (walk) {
+      steps.push(() => { PackFX.sfx('flare'); PackFX.bgm('walkout'); return `<div class="pk-flare"></div><div class="pk-beams">${'<i></i>'.repeat(9)}</div>`; });
+      steps.push(() => { PackFX.sfx('nation'); return `<div class="pk-beams">${'<i></i>'.repeat(9)}</div><div class="pk-board"><div class="pk-step in">${flag ? `<img class="pk-bflag" src="${flag}" alt="">` : ''}<b>${UI.esc(G.nationName(best.nation))}</b></div></div>`; });
+      steps.push(() => { PackFX.sfx('role'); return `<div class="pk-beams">${'<i></i>'.repeat(9)}</div><div class="pk-board"><div class="pk-step in">${G.pos(best.role, true)}<b class="pk-role">${best.role}</b><small>${G.ROLE_KO[best.role]}</small></div></div>`; });
+      steps.push(() => { PackFX.sfx(best.icon ? 'icon' : 'team'); return `<div class="pk-beams">${'<i></i>'.repeat(9)}</div><div class="pk-board"><div class="pk-step in">${best.icon ? `<b class="pk-lgbig">${UI.esc(best.league)}</b><small class="pk-ic">ICON</small>` : `${G.team(best.team, 'pk-logo')}<b>${UI.esc(best.team.short)}</b><small>${UI.esc(best.league)}</small>`}</div></div>`; });
+    }
+    const rv = steps.length;
+    steps.push(() => { PackFX.sfx(walk ? 'walkout' : 'card'); return `${walk ? `<div class="pk-beams">${'<i></i>'.repeat(9)}</div>` : ''}<div class="pk-reveal">${this.card(best, 'big in')}</div>`; });
+    if (cards.length > 1) steps.push(() => { PackFX.sfx('reveal'); return `<div class="pk-rest"><h3>${UI.esc(pk.name)} — ${cards.length}장</h3><div class="pk-grid">${cards.map((c, i) => this.card(c, `sm in d${Math.min(i, 9)}`)).join('')}</div></div>`; });
+    const draw = () => {
+      ov.innerHTML = `<div class="pk-scene">${steps[S.i]()}</div><div class="pk-ctl">${S.i < steps.length - 1 ? '<button class="pk-skip">건너뛰기</button>' : ''}<button class="pk-close">${S.i < steps.length - 1 ? '닫기' : '확인'}</button></div>`;
+    };
+    const close = () => { this.opened = [...cards, ...this.opened].slice(0, 80); PackFX.stopBgm(); PackFX.bgm('shop'); ov.remove(); if (this.el && Router.current() === 'career-packs') this.render(this.el); };
+    ov.onclick = e => {
+      if (e.target.closest('.pk-close')) return close();
+      if (e.target.closest('.pk-skip')) { S.i = S.i < rv ? rv : steps.length - 1; return draw(); }
+      if (S.i < steps.length - 1) { S.i++; draw(); }
+    };
+    draw();
+  },
+};
+Views['career-packs'] = el => Packs.render(el);
