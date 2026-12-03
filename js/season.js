@@ -37,11 +37,12 @@ const Season = {
     const p1 = this.power(t1) + cx(t1) + (r() - .5) * 5, p2 = this.power(t2) + cx(t2) + (r() - .5) * 5, series = { key: m.id, bo: m.bo || 1, games: [] };
     let guard = 0;
     while (!this.seriesOver(series) && guard++ < 7) {
-      const w1 = r() < 1 / (1 + Math.exp(-(p1 - p2 + (r() - .5) * 4) / 8)), win = w1 ? m.t1 : m.t2, wt = w1 ? t1 : t2;
+      const pre = typeof Meta2 !== 'undefined' && App.state.meta2 ? Meta2.lightDraft(t1, t2, r, series.games) : null;   // 팀 메타 인식으로 밴픽 → 챔피언 실제 강도(패치 · 숨은 카드)가 승부에 조금
+      const w1 = r() < 1 / (1 + Math.exp(-(p1 - p2 + (pre ? pre.edge : 0) + (r() - .5) * 4) / 8)), win = w1 ? m.t1 : m.t2, wt = w1 ? t1 : t2;
       const kw = 14 + Math.floor(r() * 12), kl = Math.floor(kw * (.4 + r() * .45)),   /* 정밀 엔진 평균(이긴 팀 약 20 · 진 팀 약 13킬)에 맞춤 — 예전에는 빠른 시뮬 킬이 적어 우리 팀(정밀 엔진) 선수만 통계 상위에 몰렸다 */ mvp = Draft.lineup(wt).filter(Boolean)[Math.floor(r() * 5)] || {};
       const res = { win, side: w1 ? 'B' : 'R', t: 1500 + Math.floor(r() * 900), kills: { B: w1 ? kw : kl, R: w1 ? kl : kw }, mvp: mvp.id || null, teams: { B: m.t1, R: m.t2 }, stats: [] };
-      res.stats = this.fakeStats(res, t1, t2, r, series.games); if (res.stats.length) res.mvp = this.fakeMvp(res);
-      series.games.push({ game: series.games.length + 1, picks: { B: res.stats.slice(0, 5).map(x => ({ c: x[1], pid: x[0] })), R: res.stats.slice(5).map(x => ({ c: x[1], pid: x[0] })) }, result: res });
+      res.stats = this.fakeStats(res, t1, t2, r, series.games, pre); if (res.stats.length) res.mvp = this.fakeMvp(res);
+      series.games.push({ game: series.games.length + 1, ...(pre ? { bans: pre.bans } : {}), picks: { B: res.stats.slice(0, 5).map(x => ({ c: x[1], pid: x[0] })), R: res.stats.slice(5).map(x => ({ c: x[1], pid: x[0] })) }, result: res });
     }
     return series;
   },
@@ -49,7 +50,7 @@ const Season = {
   //   챔피언은 그 선수의 주력 챔피언에서 (같은 세트 · 같은 매치에서 겹치지 않게)
   FK: { k: { TOP: 1, JGL: .85, MID: 1.1, BOT: 1.7, SUP: .35 }, d: { TOP: .9, JGL: 1.3, MID: 1, BOT: .9, SUP: .8 }, a: { TOP: .42, JGL: .62, MID: .55, BOT: .5, SUP: .78 },   // 정밀 엔진 비중에 맞춤 (킬: 원딜 약 35% · 미드 22% · 탑 20% · 정글 16% · 서폿 8%)
     cs: { TOP: 8.2, JGL: 6.1, MID: 8.7, BOT: 9.5, SUP: 1.3 }, dpm: { TOP: 480, JGL: 400, MID: 580, BOT: 640, SUP: 210 } },   // 정밀 엔진 평균(탑 470 · 정글 420 · 미드 570 · 원딜 670 · 서폿 200)에 맞춤
-  fakeStats(res, t1, t2, r, prev = []) {
+  fakeStats(res, t1, t2, r, prev = [], pre = null) {
     const L = [Draft.lineup(t1), Draft.lineup(t2)]; if (L.some(l => l.filter(Boolean).length < 5)) return [];
     const used = new Set(prev.flatMap(x => [...(x.picks.B || []), ...(x.picks.R || [])].map(p => p.c))), F = this.FK, min = res.t / 60;
     const pickW = (ps, key) => { const w = ps.map(p => F[key][p.role] * Math.pow((p.ovr || 70) / 80, key === 'd' ? -2 : 2)); let x = r() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < ps.length; i++) { x -= w[i]; if (x <= 0) return i; } return ps.length - 1; };
@@ -63,7 +64,7 @@ const Season = {
         const T = { S: 2.2, A: 1.5, B: 1, C: .7, D: .45 }, mw = c => T[Draft.tier ? Draft.tier(c) : 'C'] || .7;
         let mains = typeof Mastery !== 'undefined' && Mastery.mains ? Mastery.mains(p).filter(e => !used.has(e[0]) && Draft.fits(e[0], p.role)).map(([c, w]) => [c, w * mw(c)]) : [];
         if (!mains.length) mains = Champions.list.filter(c => (c.positions || []).includes(p.role) && !used.has(c.id)).map(c => [c.id, mw(c.id)]).sort((a, b) => b[1] - a[1]).slice(0, 12);   // 주력을 다 쓰면 그 포지션 메타 챔피언
-        const c = mains.length ? Mastery.wpick(mains, r()) : null; if (c) used.add(c);
+        const c = pre && pre.picks[k][j] && pre.picks[k][j].c ? pre.picks[k][j].c : mains.length ? Mastery.wpick(mains, r()) : null; if (c) used.add(c);
         const q = .9 + ((p.ovr || 70) - 70) / 150, wf = won ? 1.05 : .95, n = () => .85 + r() * .3;
         out.push([p.id, c, kk[j], dd[j], aa[j], Math.round(F.cs[p.role] * min * q * wf * n()), 0, Math.round(F.dpm[p.role] * min * q * wf * n() * (1 + (kk[j] - 2) * .02))]);
       });

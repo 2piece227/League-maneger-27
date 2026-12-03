@@ -53,7 +53,7 @@ const Community = {
     const t = x.title;
     if (x.hire) return 'hire';
     if (/^\[Thank you\]/.test(t)) return 'thanks';   // 계약 만료 작별 인사 (js/contract.js Lapse)
-    if (/^\[패치\]/.test(t)) return 'patch';
+    if (/^\[(패치|패치 예고|메타)\]/.test(t)) return 'patch';
     if (/^\[우승\]/.test(t)) return 'title';
     if (/^\[파이널 MVP\]/.test(t)) return 'fmvp';
     if (/^\[올프로\]/.test(t)) return 'allpro';
