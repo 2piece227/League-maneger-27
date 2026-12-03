@@ -82,7 +82,8 @@ const Patch = {
   make(date, big, worlds) {
     const S = this.st(), Y = Schedule.season(), n = S.list.filter(p => p.y === Y).length + 1, v = this.label(Y, n), R = k => this.R(v + ':' + k);
     const pres = this.presence(), ranked = Object.entries(pres).filter(([, x]) => x > .01).sort((a, b) => b[1] - a[1]);
-    const changes = [], has = c => changes.some(x => x.c === c);
+    const hot = new Set(typeof Meta2 !== 'undefined' ? Meta2.live().filter(x => x.stage !== 'hidden').map(x => x.c) : []);   // 퍼지고 있는 숨은 카드는 버프하지 않는다
+    const changes = [], has = c => changes.some(x => x.c === c) || hot.has(c);
     // 숨은 카드 대폭 너프: 4주 넘게 판을 지배했으면
     (typeof Meta2 !== 'undefined' ? Meta2.nerfDue(date) : []).forEach(x => { changes.push({ c: x.c, d: -3.5, big: true, sleeper: x.role, note: `${G.ROLE_KO[x.role]} 기용을 겨냥한 대폭 하향입니다` }); });
     const last = (S.list.at(-1) || { changes: [] }).changes.filter(x => x.d < 0).map(x => x.c);
