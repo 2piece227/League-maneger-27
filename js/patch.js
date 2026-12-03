@@ -22,12 +22,12 @@ const Patch = {
   // 이 날 국제대회 고정 기간인가 (그 대회)
   locked(d) { return Schedule.events.find(e => e.league === 'INTL' && e.base !== 'worlds' && d >= Store.addDays(e.start, -7) && d <= e.end) || null; },
   plan(Y) {
-    const c = (this._cal ||= {}); if (c[Y]) return c[Y];
+    const c = (this._cal ||= {}), key = Y + ':' + Schedule.events.length; if (c[key]) return c[key];   // 다음 해 일정이 나중에 생기면 다시 계산 (예전: 일정이 생기기 전 달력이 굳어 3년 차부터 프리시즌 패치 · 월즈 고정이 빠졌다)
     const out = [], stove = Schedule.events.find(e => e.kind === 'stove' && e.year === Y), W = this.worlds(Y), last = W ? Store.addDays(W.start, -28) : `${Y}-09-25`;
     if (stove) out.push({ date: Store.addDays(stove.start, 21), big: true });
     for (let d = `${Y}-01-07`; d <= last; d = Store.addDays(d, 14)) if (!this.locked(d)) out.push({ date: d });
     const lastI = out.map(x => x.date).filter(d => d <= last).length - 1; if (lastI > 0) out[lastI].worlds = true;
-    return (c[Y] = out);
+    return (c[key] = out);
   },
   nextDate(today) { for (const Y of [Schedule.season(), Schedule.season() + 1]) { const n = this.plan(Y).find(x => x.date > today); if (n) return { ...n, Y }; } return null; },
   state(today = Clock.today()) {
