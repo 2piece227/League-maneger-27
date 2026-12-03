@@ -16,6 +16,8 @@ const PackFX = {
 };
 
 const Packs = {
+  // 카드 종류: 라이브(지금 선수) · 시즌 카드("15 Faker" · "20 Faker" · "22 Faker", data/past — 준비 중) · ICON(연도와 상관없이 각 리그를 빛낸 레전드)
+  ICON_DESC: '각 리그를 빛낸 레전드들',
   // ICON (LCK 우선, OVR은 임시 — 직접 정할 값)
   ICONS: [
     { id: 'icon-faker', name: 'Faker', role: 'MID', nation: 'South Korea', league: 'LCK', ovr: 103 },
@@ -33,7 +35,7 @@ const Packs = {
     { id: 'silver', name: '실버 팩', n: 5, price: 7500, odds: { bronze: .3, silver: .55, gold: .14, elite: .01 } },
     { id: 'gold', name: '골드 팩', n: 5, price: 25000, odds: { silver: .4, gold: .5, elite: .095, icon: .005 } },
     { id: 'premium', name: '프리미엄 골드 팩', n: 7, price: 60000, odds: { silver: .2, gold: .6, elite: .18, icon: .02 }, sure: 'gold' },
-    { id: 'icon', name: 'ICON 팩', n: 1, price: 300000, odds: { icon: 1 } },
+    { id: 'icon', name: 'ICON 팩', n: 1, price: 300000, odds: { icon: 1 }, desc: '각 리그를 빛낸 레전드들' },
   ],
   tierOf(o) { return o >= 99 ? 'icon' : o >= 88 ? 'elite' : o >= 82 ? 'gold' : o >= 75 ? 'silver' : 'bronze'; },
   TIER_KO: { bronze: '브론즈', silver: '실버', gold: '골드', elite: '엘리트', icon: 'ICON' },
@@ -61,7 +63,7 @@ const Packs = {
     return `<div class="pk-card t-${tr} ${cls}">
       <div class="pk-ovr"><b>${c.ovr}</b><span>${G.ROLE_KO[c.role]}</span></div>
       <div class="pk-art">${c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
-      <div class="pk-name">${UI.esc(c.name)}</div>
+      <div class="pk-name">${c.season ? `<small class="pk-yy">${UI.esc(c.season)}</small>` : ''}${UI.esc(c.name)}</div>
       <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${c.icon ? `<span class="pk-lg">${UI.esc(c.league)}</span><span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}<span class="pk-lg">${UI.esc(c.league)}</span>`}</div>
     </div>`;
   },
@@ -70,7 +72,7 @@ const Packs = {
     this.el = el; PackFX.bgm('shop');
     el.innerHTML = `<div class="cr-page pk-page">
       <div class="card pk-head"><div><h2>판타지 팩 <small>미리보기</small></h2><p>판타지 모드 본편 전에 팩깡 · 전광판 연출을 먼저 체험하는 화면입니다. 코인은 무제한이고 뽑은 카드는 저장되지 않습니다. ICON OVR은 임시 값입니다.</p></div><div class="pk-coins">🪙 ${this.coins.toLocaleString()}</div></div>
-      <div class="pk-shop">${this.LIST.map(pk => `<button class="pk-pack p-${pk.id}" data-pack="${pk.id}"><div class="pk-box"><span>${UI.esc(pk.name)}</span><small>${pk.n}장</small></div>
+      <div class="pk-shop">${this.LIST.map(pk => `<button class="pk-pack p-${pk.id}" data-pack="${pk.id}"><div class="pk-box"><span>${UI.esc(pk.name)}</span><small>${pk.n}장</small>${pk.desc ? `<em>${UI.esc(pk.desc)}</em>` : ''}</div>
         <div class="pk-odds">${Object.entries(pk.odds).map(([k, w]) => `<span class="t-${k}">${this.TIER_KO[k]} ${w * 100 < 1 ? (w * 100).toFixed(1) : Math.round(w * 100)}%</span>`).join('')}</div><b class="pk-price">🪙 ${pk.price.toLocaleString()}</b></button>`).join('')}</div>
       ${this.opened.length ? `<div class="card"><div class="card-head"><h3>방금 뽑은 카드 <small>${this.opened.length}장</small></h3></div><div class="pk-grid">${this.opened.slice(0, 40).map(c => this.card(c, 'sm')).join('')}</div></div>` : ''}
     </div>`;
