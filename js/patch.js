@@ -77,7 +77,32 @@ const Patch = {
 
   // ---------- 패치 내용 정하기 (예고 때) ----------
   presence() { return typeof Meta2 !== 'undefined' ? Meta2.presence() : {}; },
+  // 패치 한 줄 설명: 그 챔피언의 주 포지션(숨은 카드면 그 포지션) · 바뀐 수치 종류에 맞춘다 (예전: 포지션 상관없이 무작위 — 정글 바이에 '라인전 부담')
   NOTE_UP: ['교전 능력을 끌어올립니다', '라인전 부담을 덜어 줍니다', '중반 이후 존재감을 살립니다'],
+
+  NOTE_ROLE: {
+    up: { TOP: ['라인전 부담을 덜어 줍니다', '스플릿 푸시 위협을 살립니다', '한타에서 버티는 힘을 높입니다'],
+      JGL: ['초반 정글링 속도를 높입니다', '갱킹 위협을 살립니다', '오브젝트 싸움에서 힘을 실어 줍니다'],
+      MID: ['라인전 부담을 덜어 줍니다', '로밍 영향력을 살립니다', '한타 영향력을 높입니다'],
+      BOT: ['라인전 부담을 덜어 줍니다', '후반 화력을 살립니다', '교전 지속 피해를 높입니다'],
+      SUP: ['봇 2:2 주도권을 높입니다', '교전 개시 능력을 살립니다', '아군 보호 능력을 높입니다'] },
+    dn: { TOP: ['라인전에서 지나치게 강합니다', '혼자서 게임을 너무 쉽게 풀어 갑니다', '프로 무대에서 지나치게 자주 등장합니다'],
+      JGL: ['초반 갱킹 압박이 지나치게 강합니다', '정글 장악력을 낮춥니다', '오브젝트 싸움에서 지나치게 강합니다'],
+      MID: ['라인전에서 지나치게 강합니다', '로밍 압박이 지나치게 강합니다', '너무 안정적인 성능을 낮춥니다'],
+      BOT: ['라인전에서 지나치게 강합니다', '후반 화력이 지나치게 강합니다', '너무 안정적인 성능을 낮춥니다'],
+      SUP: ['봇 주도권이 지나치게 강합니다', '교전 개시가 지나치게 쉽습니다', '프로 무대에서 지나치게 자주 등장합니다'] },
+  },
+  roleOf(x) { if (x.sleeper) return x.sleeper; const sh = Draft.share(x.c); return Object.entries(sh).sort((a, b) => b[1] - a[1])[0]?.[0] || ((Champions.byId[x.c] || {}).positions || [])[0] || 'MID'; },
+  noteFor(x, r) {
+    const up = x.d > 0, f = (x.lines || []).map(l => l.f), tank = f.length && f.every(k => ['hp', 'arm', 'mr', 'hpL'].includes(k)), late = f.length && f.every(k => ['adL', 'hpL'].includes(k));
+    if (x.sleeper) return `${G.ROLE_KO[x.sleeper]} 기용을 겨냥한 대폭 하향입니다`;
+    if (tank) return up ? '생존력을 높입니다' : '초반 생존력을 낮춥니다';
+    if (late) return up ? '성장 이후 힘을 살립니다' : '후반 성장 폭을 줄입니다';
+    const L = this.NOTE_ROLE[up ? 'up' : 'dn'][this.roleOf(x)] || (up ? this.NOTE_UP : this.NOTE_DN);
+    return L[Math.floor(r * L.length)];
+  },
+  // 예전 세이브의 무작위 설명은 보여 줄 때 다시 맞춘다
+  noteOf(x) { return !x.note || this.NOTE_UP.includes(x.note) || this.NOTE_DN.includes(x.note) ? this.noteFor(x, G.rand(x.c + (x.lines || []).length, 'nt')) : x.note; },
   NOTE_DN: ['너무 안정적인 성능을 낮춥니다', '초반 압박이 지나치게 강합니다', '프로 무대에서 지나치게 자주 등장합니다'],
   make(date, big, worlds) {
     const S = this.st(), Y = Schedule.season(), n = S.list.filter(p => p.y === Y).length + 1, v = this.label(Y, n), R = k => this.R(v + ':' + k);
@@ -91,7 +116,7 @@ const Patch = {
     const mid = ranked.slice(8, 45).filter(([c]) => !has(c)), nb = big ? 5 : 3;
     for (let i = 0; i < nb && mid.length; i++) { const j = Math.floor(R('b' + i) * mid.length), [c] = mid.splice(j, 1)[0]; changes.push({ c, d: Math.round((.6 + R('bs' + c) * 1.2) * 10) / 10 }); }
     if (R('god') < .18) { const [c] = ranked[4 + Math.floor(R('gi') * 6)] || []; if (c && !has(c)) changes.push({ c, d: 1.8, big: true }); }
-    changes.forEach(x => { x.lines = this.lines(x.c, x.d, k => R(x.c + k), x.big ? 2 : Math.abs(x.d) >= 1.6 ? 2 : 1); x.note ||= (x.d > 0 ? this.NOTE_UP : this.NOTE_DN)[Math.floor(R('nt' + x.c) * 3)]; });
+    changes.forEach(x => { x.lines = this.lines(x.c, x.d, k => R(x.c + k), x.big ? 2 : Math.abs(x.d) >= 1.6 ? 2 : 1); x.note ||= this.noteFor(x, R('nt' + x.c)); });
     return { v, y: Y, date, big: !!big, worlds: !!worlds, changes: changes.filter(x => x.lines.length) };
   },
   // ---------- 적용 ----------

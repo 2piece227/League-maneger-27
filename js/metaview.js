@@ -59,7 +59,7 @@ const MetaView = {
     const cur = L.find(x => x.v === this.sel) || L[0];
     const tag = x => `${x.pre ? '<i class="mv-tag pre">예고</i>' : ''}${x.big ? '<i class="mv-tag big">프리시즌</i>' : ''}${x.worlds ? '<i class="mv-tag w">월즈</i>' : ''}`;
     const ch = x => `<div class="mv-chg ${x.d > 0 ? 'up' : 'dn'}">${SoloQ.ic(x.c)}<div><b>${UI.esc(this.nm(x.c))} <span>${x.d > 0 ? '상향' : '하향'}${x.big ? ' (대폭)' : ''}${x.sleeper ? ` · ${G.ROLE_KO[x.sleeper]}` : ''}</span></b>
-        <ul>${x.lines.map(l => `<li>${UI.esc(l.txt)}</li>`).join('')}</ul>${x.note ? `<p>${UI.esc(x.note)}</p>` : ''}</div></div>`;
+        <ul>${x.lines.map(l => `<li>${UI.esc(l.txt)}</li>`).join('')}</ul><p>${UI.esc(Patch.noteOf(x))}</p></div></div>`;
     const dn = cur.changes.filter(x => x.d < 0), up = cur.changes.filter(x => x.d > 0);
     return `<div class="mv-notes">
       <div class="mv-plist">${L.map(x => `<button class="${x === cur ? 'on' : ''}" data-sel="${UI.esc(x.v)}"><b>${UI.esc(x.v)}</b>${tag(x)}<small>${Fmt.dayLabel(x.date)} · ${x.changes.length}건</small></button>`).join('')}</div>
