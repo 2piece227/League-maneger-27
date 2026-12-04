@@ -2,7 +2,7 @@
 //   localStorage · sessionStorage 키 앞에 'beta:'를 붙이고, IndexedDB 이름 뒤에 '-beta'를 붙인다. 화면 구석에 BETA 표시
 //   실제 사이트 경로에서는 아무 일도 하지 않는다. 다른 모든 스크립트보다 먼저 읽어야 한다.
 (() => {
-  // 새 주소(lm27.party · workers.dev 미리보기): 베타 기능은 켜되 저장소는 그 주소 전용이라 'beta:'로 나눌 필요가 없다 (나중에 정식 출시 때 키를 옮길 일도 없게)
+  // 베타 주소(beta.lm27.party · workers.dev 미리보기): 베타 기능은 켜되 저장소는 그 주소 전용이라 'beta:'로 나눌 필요가 없다 (나중에 정식 출시 때 키를 옮길 일도 없게)
   const own = /(^|\.)lm27\.party$|\.workers\.dev$/.test(location.hostname);
   if (!own && !/\/beta-[a-z0-9]+\//.test(location.pathname)) return;
   window.LM_BETA = true;
