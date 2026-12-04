@@ -65,7 +65,7 @@ const Packs = {
       <div class="pk-ovr"${c.tmp ? ' title="OVR 미정 (임시)"' : ''}><b>${c.ovr}${c.tmp ? '<sup>*</sup>' : ''}</b><span>${G.ROLE_KO[c.role]}</span></div>
       <div class="pk-art">${full ? '' : c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${c.season ? `<small class="pk-yy">${UI.esc(c.season)}</small>` : ''}${UI.esc(c.name)}</div>
-      ${c.trait && c.trait.name ? `<div class="pk-trait" title="${UI.esc(c.trait.desc || '')}">✦ ${UI.esc(c.trait.name)}</div>` : ''}
+      ${!c.icon && c.trait && c.trait.name ? `<div class="pk-trait" title="${UI.esc(c.trait.desc || '')}">✦ ${UI.esc(c.trait.name)}</div>` : ''}
       <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${c.icon ? `<span class="pk-lg">${UI.esc(c.league)}</span><span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}<span class="pk-lg">${UI.esc(c.league)}</span>`}</div>
     </div>`;
   },
