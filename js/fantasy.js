@@ -90,12 +90,14 @@ const Fantasy = {
   //   게이지 기준 = 지금 OVR(기본 + 강화) — 낮은 카드를 높게 올릴수록 더 비싼 재료가 든다
   UP: [0, 1, 2, 4, 6, 8, 11, 14, 17, 21, 25],
   RATE: [0, 100, 95, 90, 80, 70, 55, 45, 35, 25, 15],
-  MAXLV: 10, MATS: 5,
+  MAXLV: 10, MATS: 3,
   cur(c) { return (c.ovr || 0) + this.UP[c.lv || 0]; },
   //   기준 상한 REF: 지금 OVR이 95를 넘는 카드(ICON · 고강화)도 95짜리 재료면 된다 — 114 ICON이 재료가 없어 못 키우는 일이 없게
   REF: 95,
   need(c) { return Math.min(this.REF, this.cur(c)); },
-  fill(mat, tgt) { const d = this.cur(mat) - this.need(tgt); return d >= 0 ? Math.min(40, 20 + d) : d > -5 ? 20 + 3 * d : d > -10 ? 10 + d : 1; },
+  // 재료 1장: 기준 이상 34% (+2%/1, 최대 50) · -1 29% · -4 14% · -5 10% · -9 2% · -10 이하 1% → 기준 OVR 3장이면 풀게이지
+  fill(mat, tgt) { const d = this.cur(mat) - this.need(tgt); return d >= 0 ? Math.min(50, 34 + 2 * d) : d > -5 ? 34 + 5 * d : d > -10 ? 20 + 2 * d : 1; },
+  chance(c, sel) { const lv = c.lv || 0; return !lv ? (sel.length ? 100 : 0) : this.gauge(c, sel.map(u => this.card(u))) * this.RATE[lv + 1] / 100; },   // +0 → +1은 확정 (실패가 곧 하락이 되게)
   gauge(tgt, mats) { return Math.min(100, mats.reduce((a, m) => a + this.fill(m, tgt), 0)); },
   // 강화가 반영된 능력치 (모든 능력치를 같은 비율로 — 상한 없음)
   attrOf(c) {
@@ -159,7 +161,7 @@ const Fantasy = {
     p.attributes = this.attrOf(c);   // 카드 능력치 그대로 (노쇠 · 성장 없음) + 강화
     p.team = this.F().team; p.level = 'first'; p.age = Data.ageOn(p.birthdate, Clock.today()); p.lv = c.lv || 0;
     const b0 = Attributes.ovrFree(c.attr, c.role);   // OVR 상한 없음 (판타지)
-    p.ovr = (c.icon ? c.ovr : b0) + this.UP[c.lv || 0];   // ICON은 카드에 적힌 OVR 그대로
+    p.ovr = (c.icon ? Math.max(c.ovr, b0) : b0) + this.UP[c.lv || 0];   // ICON: 카드 OVR + 전용 특성 보너스(능력치 분류 +n)
     Squad.rate(p); p.pa = p.ca;   // 카드는 자라지 않는다 (뽑은 시즌 능력치)
     return p;
   },
@@ -250,18 +252,18 @@ const Fantasy = {
     const ov = document.createElement('div'); ov.className = 'ug-stage'; document.body.appendChild(ov);
     let sel = [], busy = 0, res = null;
     const draw = () => {
-      const lv = c.lv || 0, nx = lv + 1, g = this.gauge(c, sel.map(u => this.card(u))), p = Math.round(g * this.RATE[nx]) / 100;
+      const lv = c.lv || 0, nx = lv + 1, g = this.gauge(c, sel.map(u => this.card(u))), p = this.chance(c, sel);
       const pool = F.cards.filter(x => x.uid !== uid && !x.staff && !used(x.uid)).sort((a, b) => (!!a.icon - !!b.icon) || (this.cur(a) - this.cur(b)));   // 싼 재료부터 · ICON은 맨 뒤 (실수로 갈지 않게)
       ov.innerHTML = `<div class="ug-box">
         <div class="ug-top"><h3>카드 강화</h3><button class="ug-x" data-u="close">닫기</button></div>
         <div class="ug-main">
-          <div class="ug-card${res ? ' ' + res : ''}">${Packs.card(this.view(c), 'in')}${res ? `<b class="ug-res">${res === 'ok' ? `성공! +${c.lv}` : `실패 · +${c.lv}`}</b>` : ''}</div>
+          <div class="ug-card${res ? ' ' + res : ''}">${Packs.card(this.view(c), 'in')}${res === 'no' ? '<i class="ug-boom"></i>' : ''}${res ? `<b class="ug-res">${res === 'ok' ? `성공! +${c.lv}` : `강화 실패 → +${c.lv}`}</b>` : ''}</div>
           <div class="ug-info">${lv >= this.MAXLV ? '<p class="ug-big">최대 강화 (+10)</p>' : `
             <p class="ug-big">+${lv} → <b>+${nx}</b></p>
             <p>OVR <b>${this.cur(c)}</b> → <b class="up">${c.ovr + this.UP[nx]}</b> <small>(+${this.UP[nx] - this.UP[lv]})</small></p>
             <div class="ug-gauge"><i style="width:${g}%"></i><span>게이지 ${g}%</span></div>
-            <p>성공 확률 <b class="ug-p">${p.toFixed(p < 10 ? 1 : 0)}%</b> <small>· 풀게이지 ${this.RATE[nx]}%</small></p>
-            <p class="ug-note">실패하면 ${lv ? `<b>+${lv - 1}</b>로 한 단계 내려갑니다` : '그대로입니다'}. 재료는 성공 · 실패 모두 사라집니다.<br>재료 OVR이 <b>${this.need(c)}</b>${this.cur(c) > this.REF ? ` (지금 OVR ${this.cur(c)} — 기준은 ${this.REF}까지만)` : ''} 이상이면 1장에 20% 이상 찹니다.</p>
+            <p>성공 확률 <b class="ug-p">${p.toFixed(p < 10 ? 1 : 0)}%</b> <small>· ${lv ? `풀게이지 ${this.RATE[nx]}%` : '첫 강화는 재료 1장이면 확정'}</small></p>
+            <p class="ug-note">${lv ? `실패하면 <b>+${lv - 1}</b>로 떨어집니다.` : ''} 재료는 성공 · 실패 모두 사라집니다.<br>재료 OVR이 <b>${this.need(c)}</b>${this.cur(c) > this.REF ? ` (지금 OVR ${this.cur(c)} — 기준은 ${this.REF}까지만)` : ''} 이상이면 1장에 34% 이상 — 3장이면 풀게이지.</p>
             <button class="ug-go" data-u="go"${sel.length && !busy ? '' : ' disabled'}>강화하기</button>`}</div>
         </div>
         <h4>재료 <small>${sel.length}/${this.MATS} · 주전 · 배치된 카드는 쓸 수 없습니다</small></h4>
@@ -275,12 +277,12 @@ const Fantasy = {
       if (u && u.dataset.u === 'close' || e.target === ov) { ov.remove(); Squad.apply(); if (this._el && this._el.isConnected && Router.current() === 'fantasy-club') this.club(this._el); return; }
       if (m) { const x = +m.dataset.m; res = null; sel = sel.includes(x) ? sel.filter(y => y !== x) : sel.length < this.MATS ? [...sel, x] : sel; return draw(); }
       if (u && u.dataset.u === 'go' && sel.length && (c.lv || 0) < this.MAXLV) {
-        const nx = (c.lv || 0) + 1, p = this.gauge(c, sel.map(y => this.card(y))) * this.RATE[nx] / 100, ok = Math.random() * 100 < p;
+        const nx = (c.lv || 0) + 1, ok = Math.random() * 100 < this.chance(c, sel);
         busy = 1; res = null; draw(); ov.querySelector('.ug-card').classList.add('spin'); PackFX.sfx('shake');
         setTimeout(() => {
           F.cards = F.cards.filter(x => !sel.includes(x.uid)); sel.forEach(y => delete this._cl['fz-' + y]); sel = [];
           c.lv = ok ? nx : Math.max(0, (c.lv || 0) - 1); if (!c.lv) delete c.lv;
-          res = ok ? 'ok' : 'no'; busy = 0; PackFX.sfx(ok ? 'reveal' : 'card'); if (ok && nx >= 7) PackFX.cheer(); draw();
+          res = ok ? 'ok' : 'no'; busy = 0; PackFX.sfx(ok ? 'reveal' : 'shake'); if (ok && nx >= 7) PackFX.cheer(); draw();
         }, 1400);
       }
     };

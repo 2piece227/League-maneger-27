@@ -70,7 +70,11 @@
 .fz-slot.fz-staff3 { flex-direction: row !important; align-items: center; gap: 4px; width: auto !important; min-width: 0; } .fz-staff3 .pk-card.xs { margin: -46px -31px; }
 
 /* ---------- 강화 (+1~+10) ---------- */
-.pk-card .pk-lv { display: block; font-style: normal; font-weight: 900; font-size: 14px; line-height: 1; margin-top: 2px; color: #ffd76a; text-shadow: 0 0 6px rgba(255, 190, 60, .8), 0 1px 0 #000; }
+.pk-card .pk-lv { position: absolute; left: 50%; top: 44%; transform: translateX(-50%); z-index: 3; font-style: normal; font-weight: 900; font-size: 22px; line-height: 1; padding: 4px 12px 5px; border-radius: 6px; color: #fff; letter-spacing: .02em; box-shadow: 0 2px 8px rgba(0, 0, 0, .55); border: 1px solid rgba(255, 255, 255, .45); text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.pk-card .pk-lv.l1 { background: linear-gradient(180deg, #c98a55, #7a4a26); }
+.pk-card .pk-lv.l2 { background: linear-gradient(180deg, #dfe6f0, #8792a6); color: #1a2030; text-shadow: none; }
+.pk-card .pk-lv.l3 { background: linear-gradient(180deg, #ffe58a, #c48a12); color: #2a1d00; text-shadow: none; box-shadow: 0 0 14px rgba(255, 200, 60, .8); }
+.pk-card.sm .pk-lv { font-size: 15px; padding: 3px 8px; } .pk-card.xs .pk-lv { font-size: 11px; padding: 2px 6px; }
 .ug-stage { position: fixed; inset: 0; z-index: 9000; background: rgba(6, 8, 14, .86); display: flex; align-items: center; justify-content: center; padding: 16px; }
 .ug-box { width: min(860px, 100%); max-height: 100%; overflow: auto; background: linear-gradient(160deg, #1b2233, #10141f); border: 1px solid #3a4560; border-radius: 14px; padding: 16px 18px; color: #e8ecf5; }
 .ug-top { display: flex; justify-content: space-between; align-items: center; }
@@ -81,9 +85,12 @@
 .ug-card.spin .pk-card { animation: ug-spin 1.4s ease-in-out; }
 @keyframes ug-spin { 0% { transform: scale(1); filter: brightness(1); } 40% { transform: scale(1.06) rotateY(180deg); filter: brightness(1.6); } 100% { transform: scale(1) rotateY(360deg); filter: brightness(1); } }
 .ug-card.ok .pk-card { box-shadow: 0 0 0 3px #ffd76a, 0 0 40px rgba(255, 200, 80, .7); }
-.ug-card.no .pk-card { filter: grayscale(.6) brightness(.8); }
+.ug-card.no .pk-card { animation: ug-crack .6s ease-out; filter: grayscale(.5) brightness(.75); }
+@keyframes ug-crack { 0%, 100% { transform: translate(0); } 15% { transform: translate(-10px, 4px) rotate(-3deg); } 30% { transform: translate(9px, -5px) rotate(3deg); } 45% { transform: translate(-7px, 3px) rotate(-2deg); } 60% { transform: translate(5px, -2px); } 80% { transform: translate(-2px, 1px); } }
+.ug-boom { position: absolute; inset: -30%; z-index: 4; pointer-events: none; border-radius: 50%; background: radial-gradient(circle, rgba(255, 245, 220, .95) 0, rgba(255, 120, 40, .8) 22%, rgba(200, 30, 20, .45) 45%, transparent 68%); animation: ug-boom .7s ease-out forwards; }
+@keyframes ug-boom { 0% { transform: scale(.2); opacity: 1; } 100% { transform: scale(1.4); opacity: 0; } }
 .ug-res { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); white-space: nowrap; padding: 4px 12px; border-radius: 99px; font-size: 15px; background: #ffd76a; color: #2a1d00; }
-.ug-card.no .ug-res { background: #5b6478; color: #fff; }
+.ug-card.no .ug-res { background: #c0392b; color: #fff; z-index: 5; }
 .ug-info { flex: 1; min-width: 240px; }
 .ug-info p { margin: 6px 0; }
 .ug-big { font-size: 22px; font-weight: 800; }
