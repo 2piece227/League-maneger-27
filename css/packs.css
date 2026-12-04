@@ -305,3 +305,59 @@
 /* Leaguepedia 프로필 사진(얼굴 위주 · 배경 투명)은 꽉 채우면 얼굴이 너무 커진다 → 상반신이 이름 위에 서 있게 작게 · 뒤에는 금빛 조명 */
 .pk-card.art.head { background: radial-gradient(ellipse at 50% 38%, #fff3c8 0%, #d9b45a 38%, #6b4a12 75%, #2a1c06); }
 .pk-card.art.head .pk-photo { background: linear-gradient(180deg, rgba(0,0,0,0) 52%, rgba(20,13,2,.94) 80%), var(--art) center bottom 62px / auto 150px no-repeat; }   /* 높이 기준: 세로로 긴 사진도 머리가 카드 위로 잘리지 않게 */
+
+/* ---------- 전광판 무대: 등급별 (STAR 초록 경기장 · ELITE 보라 불꽃 · ICON 금빛 터널) ---------- */
+.pk-stage.f-star { background: radial-gradient(ellipse at 50% 45%, #0f3a26, #03100a 62%, #010403); }
+.pk-stage.f-elite { background: radial-gradient(ellipse at 50% 45%, #2c1660, #0b0520 60%, #030108); }
+.pk-stage.f-icon { background: radial-gradient(ellipse at 50% 45%, #4a3610, #140d02 60%, #050301); }
+.pk-arena .pv-wall { position: absolute; left: -4%; right: -4%; top: 9%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 14px; opacity: .5; transform: perspective(900px) rotateX(8deg); }
+.pv-wall span { padding: 10px 6px; text-align: center; font: 800 11px/1 var(--f-ui); letter-spacing: .22em; color: var(--fc); white-space: nowrap; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--fc) 55%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--fc) 16%, transparent), transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--fc) 25%, transparent); }
+.pv-wall span:nth-child(4n+2), .pv-wall span:nth-child(4n+3) { opacity: .45; }
+.v-star .pv-wall span { border-radius: 2px; }
+.v-elite .pv-wall span { transform: skewX(-14deg); }
+.v-icon .pv-wall { display: none; }
+.pk-arena .pv-floor { position: absolute; left: -30%; right: -30%; bottom: 8%; height: 34%; transform: perspective(380px) rotateX(62deg); transform-origin: 50% 100%;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--fc) 30%, transparent) 0 2px, transparent 2px 70px), repeating-linear-gradient(0deg, color-mix(in srgb, var(--fc) 22%, transparent) 0 2px, transparent 2px 60px);
+  -webkit-mask: linear-gradient(to top, #000, transparent); mask: linear-gradient(to top, #000, transparent); animation: pvFloor 2.4s linear infinite; }
+@keyframes pvFloor { to { background-position: 0 0, 0 60px; } }
+/* ICON: 금빛 터널 — 양쪽 벽 조명 줄 · 끝에 빛 */
+.pv-tunnel { position: absolute; inset: 0; background: radial-gradient(ellipse 18% 26% at 50% 50%, #fff4cf, #e8b84e 40%, transparent 72%); }
+.pv-tunnel::before, .pv-tunnel::after { content: ''; position: absolute; top: 0; bottom: 0; width: 42%;
+  background: repeating-linear-gradient(90deg, transparent 0 34px, #ffd773 34px 38px, transparent 38px 70px), linear-gradient(90deg, #1b1204, #6b4b14); box-shadow: inset 0 0 80px #000; opacity: .9; }
+.pv-tunnel::before { left: 0; clip-path: polygon(0 0, 100% 34%, 100% 66%, 0 100%); }
+.pv-tunnel::after { right: 0; clip-path: polygon(0 34%, 100% 0, 100% 100%, 0 66%); transform: scaleX(-1); clip-path: polygon(0 0, 100% 34%, 100% 66%, 0 100%); }
+.v-icon .sl { opacity: .24; }
+/* ICON 방패 엠블럼 — 터널 끝에서 다가온다 */
+.pv-shield { position: relative; z-index: 2; width: 210px; height: 250px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #3a2705; font-family: var(--f-ui);
+  clip-path: polygon(50% 0, 100% 12%, 100% 55%, 50% 100%, 0 55%, 0 12%); background: radial-gradient(circle at 50% 30%, #fff8dc, #f0d58a 45%, #b8862b 100%);
+  filter: drop-shadow(0 0 30px #ffd773); animation: pvShield 2.3s cubic-bezier(.5, 0, .7, 1) forwards; }
+.pv-shield i { font-style: normal; font-size: 22px; letter-spacing: .3em; } .pv-shield b { font-size: 46px; letter-spacing: .14em; } .pv-shield small { font-size: 11px; letter-spacing: .24em; font-weight: 700; }
+@keyframes pvShield { 0% { transform: scale(.2); opacity: 0; } 25% { transform: scale(.85); opacity: 1; } 65% { transform: scale(1); } 100% { transform: scale(6); opacity: 1; } }
+/* 마지막: 양옆 OVR 기둥 · 불꽃 기둥 */
+.pv-side { position: absolute; z-index: 1; top: 50%; width: 150px; height: 310px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-family: var(--f-ui); color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fc) 22%, #070a12), #05070c 80%); border: 2px solid var(--fc); border-radius: 8px;
+  box-shadow: 0 0 40px color-mix(in srgb, var(--fc) 45%, transparent), inset 0 0 30px #000; transform: translateY(-50%); animation: pvSide .8s .35s cubic-bezier(.2, 1.3, .4, 1) both; }
+.pv-side.l { left: 7%; } .pv-side.r { right: 7%; --dx: 60px; }
+.pv-side b { font-size: 70px; line-height: 1; text-shadow: 0 0 20px var(--fc); }
+.pv-side small { font-size: 13px; font-weight: 800; letter-spacing: .22em; color: var(--fc); }
+.pv-side .pv-flag { width: 72px; height: 48px; object-fit: cover; border-radius: 3px; margin-top: 8px; }
+.pv-side .lg-logo.side { width: 70px; height: 70px; object-fit: contain; margin-top: 6px; }
+.pv-side .pv-tm, .pv-side .pv-tm img { width: 60px; height: 60px; margin-top: 6px; }
+@keyframes pvSide { from { transform: translate(var(--dx, -60px), -50%); opacity: 0; } to { transform: translate(0, -50%); opacity: 1; } }
+.pv-pyro { position: absolute; bottom: 6%; width: 70px; height: 62%; opacity: .85;
+  background: radial-gradient(2px 2px at 30% 20%, #fff, transparent), radial-gradient(2px 3px at 60% 45%, var(--fc), transparent), radial-gradient(2px 2px at 45% 70%, #fff, transparent), radial-gradient(3px 3px at 70% 85%, var(--fc), transparent), radial-gradient(2px 2px at 20% 60%, var(--fc), transparent);
+  background-size: 100% 90px; -webkit-mask: linear-gradient(to top, #000 30%, transparent); mask: linear-gradient(to top, #000 30%, transparent); filter: drop-shadow(0 0 6px var(--fc)); animation: pvPyro .5s linear infinite; }
+.pv-pyro::after { content: ''; position: absolute; left: 25%; right: 25%; bottom: 0; height: 100%; background: linear-gradient(to top, color-mix(in srgb, var(--fc) 70%, #fff), transparent 80%); filter: blur(10px); opacity: .6; }
+.pv-pyro.l { left: 2%; } .pv-pyro.r { right: 2%; }
+.v-star .pv-pyro { display: none; }
+@keyframes pvPyro { to { background-position: 0 -90px; } }
+@media (max-width: 640px) {
+  .pv-side { top: 14%; width: 86px; height: 120px; gap: 2px; transform: none; animation-name: pvSideS; } .pv-side.l { left: 4%; } .pv-side.r { right: 4%; }
+  .pv-side b { font-size: 34px; } .pv-side small { font-size: 9px; } .pv-side .pv-flag { width: 36px; height: 24px; margin-top: 2px; } .pv-side .lg-logo.side, .pv-side .pv-tm, .pv-side .pv-tm img { width: 34px; height: 34px; margin-top: 2px; }
+  .pv-wall { grid-template-columns: repeat(2, 1fr) !important; } .pv-wall span:nth-child(n+5) { display: none; }
+  .pv-shield { width: 160px; height: 190px; } .pv-shield b { font-size: 34px; }
+}
+@keyframes pvSideS { from { opacity: 0; transform: translateY(-20px); } }
+@media (prefers-reduced-motion: reduce) { .pv-floor, .pv-pyro { animation: none; } }
+.pk-stage.f-icon .pk-flash { animation-duration: 2.3s; }

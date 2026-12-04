@@ -4,8 +4,9 @@
 //   효과음 · 브금: PackFX.SOUND / PackFX.BGM 에 파일 경로를 넣으면 그 파일이 우선. 효과음이 비어 있으면 Web Audio로 만든 기본음(라이저 · 쿵 · 환호성 등)을 쓴다
 const PackFX = {
   // 효과음 자리 (키 → 파일 경로). 예: open: 'audio/pack/open.mp3'
-  SOUND: { shop: '', open: '', shake: '', monitor: '', flare: '', nation: '', role: '', team: '', card: '', cheer: '', walkout: '', icon: '', reveal: '' },
-  BGM: { shop: '', walkout: '' },
+  SOUND: { shop: '', open: '', shake: '', monitor: '', flare: '', nation: '', role: '', team: '', card: '', cheer: 'assets/sfx/packs/cheer.mp3', walkout: '', icon: '', reveal: '' },
+  // shop: 상점 · 창단 내내 / icon: ICON 전광판 (일반 전광판은 상점 브금이 이어진다)
+  BGM: { shop: 'assets/sfx/packs/shop-worlds26.mp3', icon: 'assets/sfx/packs/icon-hof.mp3' },
   // 파일이 없을 때 쓰는 기본음
   SYN: { shake: 'rumble', monitor: 'riser', flare: 'riser', nation: 'boom', role: 'boom', team: 'boom', icon: 'boom', card: 'boom', walkout: 'boom', cheer: 'cheer', reveal: 'whoosh', open: 'whoosh' },
   vol: .8, _bgm: null,
@@ -15,10 +16,12 @@ const PackFX = {
     try { const a = new Audio(u); a.volume = this.vol; a.play().catch(() => {}); } catch (e) {}
   },
   bgm(k) {
-    const u = this.BGM[k]; if (this._bgm && this._bgm.k === k) return; this.stopBgm(); if (!u) return;
+    const u = this.BGM[k]; if (!u || (this._bgm && this._bgm.k === k)) return; this.stopBgm();
     try { const a = new Audio(u); a.loop = true; a.volume = this.vol * .6; a.play().catch(() => {}); this._bgm = { k, a }; if (typeof Music !== 'undefined' && Music.pause) Music.pause(); } catch (e) {}
   },
   stopBgm() { if (this._bgm) { this._bgm.a.pause(); this._bgm = null; } },
+  // 팩 화면을 떠나면 브금도 끈다 (판타지 창단 화면은 라우트가 그대로라 예외)
+  watch() { if (this._w) return; this._w = 1; window.addEventListener('hashchange', () => { if (Router.current() !== 'career-packs' && !document.querySelector('.fz-stage')) this.stopBgm(); }); },
   // ---------- Web Audio 기본음 ----------
   ac() { try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; this._ac ||= new C(); if (this._ac.state === 'suspended') this._ac.resume(); return this._ac; } catch (e) { return null; } },
   noise(ac, sec) { const b = ac.createBuffer(1, Math.ceil(ac.sampleRate * sec), ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = ac.createBufferSource(); n.buffer = b; return n; },
@@ -277,7 +280,7 @@ const Packs = {
   PROMO: [['아이언', '-'], ['브론즈', '프로 팩 ×3'], ['실버', '프로 플러스 팩'], ['골드', '하이라이트 팩'], ['플래티넘', '스카우트 팩'], ['다이아', '메가 팩'], ['마스터', 'ELITE 선택 (90+ 3장 중 1장)'], ['챌린저', 'ICON 확정 팩']],
   async render(el) {
     await this.load(); if (typeof Traits !== 'undefined') Traits.load();
-    this.el = el; PackFX.bgm('shop');
+    this.el = el; PackFX.watch(); PackFX.bgm('shop');
     const P = this.PITY, up = this.pickups().map(id => this.pool().live.find(c => c.id === id)).filter(Boolean), pkp = this.LIST.find(x => x.id === 'pickup');
     const days = 7 - ((new Date((Schedule.today ? Schedule.today() : '2027-01-04') + 'T00:00:00Z').getUTCDay() + 6) % 7);
     const bar = (v, m, lb) => `<div class="pk-pity"><span>${lb}</span><div><i style="width:${Math.min(100, v / m * 100)}%"></i></div><b>${m - v}</b></div>`;
@@ -334,12 +337,18 @@ const Packs = {
     if (pk.scout) return this.scout(pk, cards, done);
     const best = cards[0], walk = best.icon || best.ovr >= 80, tr = best.icon ? 'icon' : this.tierOf(best.ovr);
     const ov = document.createElement('div'); ov.className = `pk-stage f-${walk ? tr : 'none'}`; document.body.appendChild(ov);
-    const S = { i: 0, timer: null }, steps = [], flag = this.flagUrl(best.nation), beams = `<div class="pk-arena"><i class="sl l"></i><i class="sl r"></i><div class="pk-crowd"></div></div>`;
+    const S = { i: 0, timer: null }, steps = [], flag = this.flagUrl(best.nation);
+    // 등급별 무대: STAR 초록 경기장 · ELITE 보라 불꽃 · ICON 금빛 터널 / 뒤 배너 · 바닥 조명 · 마지막엔 양옆 OVR 기둥 + 불꽃
+    const TT = { base: 'LIVE BASE', star: 'LIVE STAR', elite: 'LIVE ELITE', icon: 'ICON' }[tr] || '', ban = best.icon ? 'ICON · HALL OF LEGENDS' : `${TT} · LIVE ${this.yy() % 100}`;
+    const venue = fin => `<div class="pk-arena v-${tr}${fin ? ' fin' : ''}"><div class="pv-wall">${Array.from({ length: 8 }, () => `<span>${ban}</span>`).join('')}</div>${tr === 'icon' ? '<div class="pv-tunnel"></div>' : ''}<i class="sl l"></i><i class="sl r"></i>${fin ? '<i class="pv-pyro l"></i><i class="pv-pyro r"></i>' : ''}<div class="pv-floor"></div><div class="pk-crowd"></div></div>`;
+    const beams = venue(0), emb = best.icon ? this.lgLogo(best.league, 'side') : flag ? `<img class="pv-flag" src="${flag}" alt="" onerror="this.remove()">` : (best.team ? G.team(best.team, 'pv-tm') : '');
+    const side = s => `<div class="pv-side ${s}"><b>${best.ovr}</b><small>${best.icon ? 'ICON' : TT.replace('LIVE ', '')}</small>${emb}</div>`;
     // 단계: { html, ms(이 시간이 지나면 저절로 다음), scr(모니터 속 화면 질감) }
     // 1) 팩 흔들림 → 2) 모니터 속으로 → 3) 국적 → 4) 포지션 → 5) 팀 / 리그 → 6) 카드 + 환호 → 7) 나머지 카드
     steps.push({ ms: walk ? 1300 : 1000, run: () => { PackFX.sfx('shake'); return this.packArt(pk, 'big shake'); } });
     if (walk) {
-      steps.push({ ms: 1900, run: () => { PackFX.sfx('monitor'); PackFX.bgm('walkout'); return `<div class="pk-mon"><div class="pk-mon-scr"><b>LM 27</b><small>LIVE</small></div><div class="pk-mon-stand"></div></div><div class="pk-flash"></div>`; } });
+      if (best.icon) steps.push({ ms: 2300, run: () => { PackFX.sfx('monitor'); PackFX.bgm('icon'); return `${beams}<div class="pv-shield"><i>★ ★ ★</i><b>ICON</b><small>HALL OF LEGENDS</small></div><div class="pk-flash"></div>`; } });
+      else steps.push({ ms: 1900, run: () => { PackFX.sfx('monitor'); return `<div class="pk-mon"><div class="pk-mon-scr"><b>LM 27</b><small>LIVE</small></div><div class="pk-mon-stand"></div></div><div class="pk-flash"></div>`; } });
       steps.push({ ms: 1700, scr: 1, run: () => { PackFX.sfx('nation'); return `<div class="pk-unflash"></div>${beams}<div class="pk-board"><div class="pk-step in">${flag ? `<img class="pk-bflag" src="${flag}" alt="">` : ''}<b>${UI.esc(G.nationName(best.nation))}</b></div></div>`; } });
       steps.push({ ms: 1500, scr: 1, run: () => { PackFX.sfx('role'); return `${beams}<div class="pk-board"><div class="pk-step in">${best.staff ? `<b class="pk-role">COACH</b><small>${best.head ? '헤드 코치' : '코칭스태프'}</small>` : `${G.pos(best.role)}<b class="pk-role">${best.role}</b><small>${G.ROLE_KO[best.role]}</small>`}</div></div>`; } });
       steps.push({ ms: 1800, scr: 1, run: () => { PackFX.sfx(best.icon ? 'icon' : 'team'); return `${beams}<div class="pk-board"><div class="pk-step in">${best.icon ? `${this.lgLogo(best.league, 'board')}<small class="pk-ic">ICON</small>` : `${G.team(best.team, 'pk-logo')}<b>${UI.esc(best.team.short)}</b><small>${UI.esc(best.league)}</small>`}</div></div>`; } });
@@ -347,7 +356,7 @@ const Packs = {
     const rv = steps.length, conf = () => Array.from({ length: 34 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * .12}s;animation-duration:${2.2 + (i % 5) * .35}s;--r:${(i * 53) % 360}deg"></i>`).join('');
     steps.push({ ms: cards.length > 1 ? (walk ? 4200 : 2600) : 0, run: () => {
       PackFX.sfx(walk ? 'walkout' : 'card'); if (walk) setTimeout(() => PackFX.sfx('cheer'), 120);
-      return walk ? `<div class="pk-burst"></div><div class="pk-ring"></div>${beams}<div class="pk-conf">${conf()}</div><div class="pk-reveal">${this.card(best, 'big in')}</div>` : `<div class="pk-reveal">${this.card(best, 'big in')}</div>`;
+      return walk ? `<div class="pk-burst"></div><div class="pk-ring"></div>${venue(1)}${side('l')}${side('r')}<div class="pk-conf">${conf()}</div><div class="pk-reveal">${this.card(best, 'big in')}</div>` : `<div class="pk-reveal">${this.card(best, 'big in')}</div>`;
     } });
     if (cards.length > 1) steps.push({ ms: 0, run: () => { PackFX.sfx('reveal'); return `<div class="pk-rest"><h3>${this.title(pk)} — ${cards.length}장</h3><div class="pk-grid">${cards.map((c, i) => this.card(c, `sm in d${Math.min(i, 9)}`)).join('')}</div></div>`; } });
     const last = () => S.i >= steps.length - 1;
@@ -357,7 +366,7 @@ const Packs = {
       ov.innerHTML = `<div class="pk-scene">${st.run()}</div><div class="pk-ctl">${!last() ? '<button class="pk-skip">건너뛰기</button>' : ''}<button class="pk-close">${!last() ? '닫기' : '확인'}</button></div>`;
       if (st.ms && !last()) S.timer = setTimeout(() => { if (ov.isConnected) { S.i++; draw(); } }, st.ms);   // 전광판은 누르지 않아도 저절로 넘어간다
     };
-    const close = () => { clearTimeout(S.timer); this.opened = [...cards, ...this.opened].slice(0, 80); PackFX.stopBgm(); ov.remove(); if (done) return done(cards); PackFX.bgm('shop'); if (this.el && Router.current() === 'career-packs') this.render(this.el); };
+    const close = () => { clearTimeout(S.timer); this.opened = [...cards, ...this.opened].slice(0, 80); if (PackFX._bgm && PackFX._bgm.k !== 'shop') PackFX.stopBgm(); ov.remove(); if (done) return done(cards); PackFX.bgm('shop'); if (this.el && Router.current() === 'career-packs') this.render(this.el); };
     ov.onclick = e => {
       if (e.target.closest('.pk-close')) return close();
       if (e.target.closest('.pk-skip')) { S.i = S.i < rv ? rv : steps.length - 1; return draw(); }
