@@ -55,7 +55,7 @@ const Away = {
     const r = G.rand((App.state.seed || '') + today, 'awq');
     if (r > (Market.stove(today) ? .035 : .015)) return;
     const ps = t.players.filter(p => p.role !== 'COACH' && !this.on(p.id, today)); if (!ps.length) return;
-    const p = ps[Math.floor(G.rand(today, 'awp') * ps.length)], [why, line, days] = this.REASONS[Math.floor(G.rand(today + p.id, 'awr') * this.REASONS.length)];
+    const p = ps[Math.floor(G.rand(today, 'awp') * ps.length)], RS = this.REASONS.filter(x => x[0] !== '병역 서류' || ((p.nation || 'South Korea') === 'South Korea' && !['exempt', 'served'].includes(p.military))), [why, line, days] = RS[Math.floor(G.rand(today + p.id, 'awr') * RS.length)];   // 병역 서류: 병역이 남은 한국 선수만 (대만 선수 HongQ가 병무청에 가던 문제)
     const from = this.nextFree(today, 1), to = this.clip(from, days); if (!to) return;
     if (!Engine.once('awReq:' + p.id + ':' + today.slice(0, 7))) return;
     const n = Fmt.daysBetween(from, to) + 1;
