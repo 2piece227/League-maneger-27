@@ -360,3 +360,6 @@
 .ip-acts button.pri { background: var(--ia, #f0d58a); border-color: var(--ia, #f0d58a); color: #0a0d14; font-weight: 700; }
 .pk-card[data-live], .pk-card[data-icon], .pk-card[data-staff] { cursor: pointer; }
 .pk-stage .pk-card { cursor: inherit; }
+/* 카드 포지션: 영문 (TOP · JGL · MID · BOT · SUP · COACH) */
+.pk-ovr .pk-pos { font-weight: 800; letter-spacing: .06em; text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
+.pk-card.art .pk-ovr .pk-pos { text-shadow: 0 0 4px #000, 0 1px 6px #000c; }
