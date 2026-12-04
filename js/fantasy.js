@@ -208,12 +208,12 @@ const Fantasy = {
   },
   // ---------- 메뉴: 판타지 탭 추가 · 커리어 전용 화면 끄기 ----------
   GONE: { 'roster-challengers': 'fantasy-club', 'roster-academy': 'fantasy-club', 'roster-contracts': 'fantasy-club', 'recruit-search': 'fantasy-shop', 'recruit-fa': 'fantasy-shop', 'recruit-youth': 'fantasy-shop',
-    'recruit-teams': 'fantasy-shop', 'recruit-coaches': 'fantasy-shop', 'recruit-shortlist': 'fantasy-shop', 'recruit-offers': 'fantasy-club', 'career-packs': 'fantasy-shop', 'club-staff': 'fantasy-club', 'club-salary-cap': 'fantasy-club', 'club-finance': 'fantasy-club', 'club-sponsors': 'fantasy-club', 'club-board': 'club-history', 'club-meeting': 'club-history' },
+    'recruit-teams': 'fantasy-shop', 'recruit-coaches': 'fantasy-shop', 'recruit-shortlist': 'fantasy-shop', 'recruit-offers': 'fantasy-club', 'career-packs': 'fantasy-shop', 'club-staff': 'fantasy-club', 'club-salary-cap': 'fantasy-club', 'club-finance': 'fantasy-club', 'club-sponsors': 'fantasy-club', 'club-board': 'club-history', 'club-meeting': 'club-history', 'roster-relations': 'roster-condition' },
   nav() {
     if (!this.on() || this._nav) return; this._nav = 1;
     NAV_ICON.cards = 'M4 7h11v14H4zM9 3h11v14';
     NAV.splice(1, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['shop', '팩 상점']] });
-    const R = NAV.find(m => m.id === 'roster'); R.tabs = R.tabs.filter(t => t[0] !== 'contracts'); R.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => !['roster-challengers', 'roster-academy'].includes(g[0])); });
+    const R = NAV.find(m => m.id === 'roster'); R.tabs = R.tabs.filter(t => t[0] !== 'contracts'); R.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => !['roster-challengers', 'roster-academy', 'roster-relations'].includes(g[0])); });   // 선수 관계 · 팀합 화면도 없음
     const i = NAV.findIndex(m => m.id === 'recruit'); if (i >= 0) NAV.splice(i, 1);
     const C = NAV.find(m => m.id === 'club'); C.tabs = C.tabs.filter(t => !['money', 'staff', 'board', 'meeting'].includes(t[0]));   // 재정 · 스폰서 · 샐러리캡도 없음 (코인만) C.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => g[0] !== 'club-salary-cap'); });
     const K = NAV.find(m => m.id === 'career'); K.tabs = K.tabs.filter(t => t[0] !== 'packs');
@@ -319,6 +319,14 @@ document.addEventListener('DOMContentLoaded', () => {
     return ip.call(this, m, ...a);
   };
   const mv = Contract.moveTo; Contract.moveTo = function (pid, to) { if (Fantasy.on() && String(pid).startsWith('fz-')) return; return mv.call(this, pid, to); };   // 카드 클론은 어디로도 이적하지 않는다
+  // 판타지 카드: 감독 관계 · 팀합(호흡) · 언어 소통이 없다 — 팀합은 모든 카드 조합이 같은 중간값(같이 1년 뛴 수준)으로 고정
+  const fz = p => Fantasy.on() && p && String(p.id).startsWith('fz-');
+  if (typeof Cond !== 'undefined') {
+    const cp = Cond.parts; Cond.parts = function (p, ...a) { const r = cp.call(this, p, ...a); if (fz(p)) { r.total -= r.rel; r.rel = 0; } return r; };
+    const ch = Cond.chem; Cond.chem = function (line, ...a) { return (line || []).some(fz) ? 7 : ch.call(this, line, ...a); };
+    const cm = Cond.comm; Cond.comm = function (t, line, ...a) { return (line || []).some(fz) ? 0 : cm.call(this, t, line, ...a); };
+  }
+  if (typeof Rel !== 'undefined') { const ra = Rel.add; Rel.add = function (pid, ...a) { if (Fantasy.on() && String(pid).startsWith('fz-')) return; return ra.call(this, pid, ...a); }; }
   const nr = Nav.render; Nav.render = function (...a) { Fantasy.nav(); return nr.apply(this, a); };
   // 팩 상점의 코인 · 천장 · 주간 한도는 판타지 저장에 (미리보기는 메모리)
   ['coins', 'pity', 'used'].forEach(k => { let v = Packs[k]; Object.defineProperty(Packs, k, { get() { return Fantasy.on() ? Fantasy.F()[k] : v; }, set(x) { if (Fantasy.on()) Fantasy.F()[k] = x; else v = x; } }); });
