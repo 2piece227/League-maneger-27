@@ -60,7 +60,7 @@ const Packs = {
   flagUrl(n, w = 320) { const h = G.NATION[n]; return h ? `https://flagcdn.com/w${w}/${h[0]}.png` : ''; },
   card(c, cls = '') {
     const tr = c.icon ? 'icon' : this.tierOf(c.ovr), f = this.flagUrl(c.nation, 80);
-    return `<div class="pk-card t-${tr} ${cls}">
+    return `<div class="pk-card t-${tr} ${cls}"${c.icon ? ` data-icon="${c.id}"` : ''}>
       <div class="pk-ovr"${c.tmp ? ' title="OVR 미정 (임시)"' : ''}><b>${c.ovr}${c.tmp ? '<sup>*</sup>' : ''}</b><span>${G.ROLE_KO[c.role]}</span></div>
       <div class="pk-art">${c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${c.season ? `<small class="pk-yy">${UI.esc(c.season)}</small>` : ''}${UI.esc(c.name)}</div>
@@ -73,23 +73,56 @@ const Packs = {
   load() { return this._ld ||= fetch('data/icons.json').then(r => r.ok ? r.json() : null).then(d => { if (d && d.icons) { this.iconData = d.icons; this._pool = null; } }).catch(() => {}); },
   // ICON 세부 능력치: OVR에 맞춰 포지션 기준값을 고르게 올린다 (ICON은 능력치 상한 22 — 99를 넘는 OVR을 위해). 판타지 모드 경기에서 쓴다
   iconAttrs(x) {
-    const ca = Attributes.caFor(x.ovr || 95, x.role), r = Sim.rng('icon:' + x.id);
-    const a = Attributes.generate(x.role, Math.min(22, ca), 20, r), cap = v => Math.max(1, Math.min(22, v));
-    ['physical', 'macro', 'mental', 'role'].forEach(g => Object.keys(a[g]).forEach(k => { a[g][k] = cap(a[g][k]); }));
-    const raw = Attributes.raw(a, x.role), k = ca / (raw || 1);   // 흩뿌린 뒤 평균을 목표에 맞춘다
-    ['physical', 'macro', 'mental', 'role'].forEach(g => Object.keys(a[g]).forEach(q => { a[g][q] = Math.round(cap(a[g][q] * k) * 10) / 10; }));
+    // ICON은 능력치 상한 25 (OVR 99를 넘기 위해). 포지션 목표 평균 주변으로 흩뿌린 뒤 평균을 OVR에 맞춘다
+    const MAX = 25, ca = Attributes.caFor(x.ovr || 95, x.role), r = Sim.rng('icon:' + x.id), cap = v => Math.max(1, Math.min(MAX, v));
+    const spread = keys => Object.fromEntries(Object.keys(keys).map(k => [k, cap(ca + (r() - .5) * 5)]));
+    const a = { physical: spread(Attributes.groups.physical.keys), macro: spread(Attributes.groups.macro.keys), mental: spread(Attributes.groups.mental.keys), role: spread(Attributes.role[x.role] || {}), hidden: {} };
+    for (let i = 0; i < 4; i++) { const k = ca / (Attributes.raw(a, x.role) || 1); ['physical', 'macro', 'mental', 'role'].forEach(g => Object.keys(a[g]).forEach(q => { a[g][q] = cap(a[g][q] * k); })); }
+    ['physical', 'macro', 'mental', 'role'].forEach(g => Object.keys(a[g]).forEach(q => { a[g][q] = Math.round(a[g][q] * 10) / 10; }));
+    const up = x.trait && x.trait.fx && x.trait.fx.attrGroup;   // 전용 특성: 능력치 분류 전체 +n (예: 고전파 = 기술 전부 +2)
+    if (up && a[up[0]]) Object.keys(a[up[0]]).forEach(q => { a[up[0]][q] = Math.round(cap(a[up[0]][q] + up[1]) * 10) / 10; });
     return a;
   },
+  // ---------- ICON 프로필 ----------
+  profile(x) {
+    const a = this.iconAttrs(x), up = x.trait && x.trait.fx && x.trait.fx.attrGroup, live = x.photoOf && Player.find(x.photoOf);
+    const card = { ...x, icon: true, photo: x.photo || (live && live.p.photo) };
+    const G2 = Attributes.groups, skip = Attributes.SKIP[x.role] || [];
+    const bar = (g, k, label) => { const v = a[g][k], boost = up && up[0] === g; return `<div class="ip-attr${boost ? ' up' : ''}"><span>${label}</span><i><b style="width:${Math.min(100, v / 25 * 100)}%"></b></i><em>${Math.round(v)}${boost ? `<small>+${up[1]}</small>` : ''}</em></div>`; };
+    const grp = (g, label, keys) => `<div class="ip-grp"><h4>${label}${up && up[0] === g ? ' <small>✦ ' + UI.esc(x.trait.name) + '</small>' : ''}</h4>${Object.entries(keys).filter(([k]) => !skip.includes(k)).map(([k, l]) => bar(g, k, l)).join('')}</div>`;
+    const tr = (x.traits || []).map(id => Traits.byId && Traits.byId[id]).filter(Boolean);
+    const pool = x.champs && x.champs.length ? x.champs.map(c => ({ c })) : live ? Mastery.pool(live.p.id).slice().sort((p, q) => (q.g || 0) - (p.g || 0)).slice(0, 5) : [];
+    const flag = this.flagUrl(x.nation, 80);
+    const ov = document.createElement('div'); ov.className = 'ip-stage';
+    ov.innerHTML = `<div class="ip-box">
+      <div class="ip-left">${this.card(card, 'big2 in')}<p class="ip-tag">각 리그를 빛낸 레전드들</p></div>
+      <div class="ip-right">
+        <div class="ip-head"><div><span class="ip-icon">ICON</span><span class="ip-lg">${UI.esc(x.league)} 레전드</span>
+          <h2>${UI.esc(x.name)}</h2><p>${flag ? `<img src="${flag}" alt="">` : ''}${UI.esc(G.nationName(x.nation))} · ${G.ROLE_KO[x.role]}</p></div>
+          <div class="ip-ovr"><b>${x.ovr}</b><small>OVR</small></div></div>
+        <div class="ip-attrs">${grp('physical', G2.physical.label, G2.physical.keys)}${grp('macro', G2.macro.label, G2.macro.keys)}${grp('mental', G2.mental.label, G2.mental.keys)}${grp('role', '포지션 특화', Attributes.role[x.role])}</div>
+        <h4 class="ip-h">특성</h4>
+        <div class="ip-traits">${tr.map(t => `<div class="ip-tr"><span>${t.icon || '★'}</span><div><b>${UI.esc(t.name)}</b><p>${UI.esc(t.desc)}</p></div></div>`).join('')}
+          ${x.trait ? `<div class="ip-tr ex"><span>✦</span><div><b>${UI.esc(x.trait.name)} <i>ICON 전용</i></b><p>${UI.esc(x.trait.desc || '')}</p></div></div>` : ''}</div>
+        ${pool.length ? `<h4 class="ip-h">대표 챔피언</h4><div class="ip-champs">${pool.map(e => `<div>${SoloQ.ic(e.c)}<small>${UI.esc((Champions.byId[e.c] || {}).name || e.c)}</small></div>`).join('')}</div>` : ''}
+      </div>
+      <div class="ip-foot"><button class="ip-close">닫기</button><span>LM 27 · 판타지 모드 — 개발 중</span></div>
+    </div>`;
+    document.body.appendChild(ov);
+    ov.onclick = e => { if (e.target === ov || e.target.closest('.ip-close')) ov.remove(); };
+  },
   async render(el) {
-    await this.load();
+    await this.load(); if (typeof Traits !== 'undefined') Traits.load();
     this.el = el; PackFX.bgm('shop');
     el.innerHTML = `<div class="cr-page pk-page">
       <div class="card pk-head"><div><h2>판타지 팩 <small>미리보기</small></h2><p>판타지 모드 본편 전에 팩깡 · 전광판 연출을 먼저 체험하는 화면입니다. 코인은 무제한이고 뽑은 카드는 저장되지 않습니다. ICON OVR은 임시 값입니다.</p></div><div class="pk-coins">🪙 ${this.coins.toLocaleString()}</div></div>
       <div class="pk-shop">${this.LIST.map(pk => `<button class="pk-pack p-${pk.id}" data-pack="${pk.id}"><div class="pk-box"><span>${UI.esc(pk.name)}</span><small>${pk.n}장</small>${pk.desc ? `<em>${UI.esc(pk.desc)}</em>` : ''}</div>
         <div class="pk-odds">${Object.entries(pk.odds).map(([k, w]) => `<span class="t-${k}">${this.TIER_KO[k]} ${w * 100 < 1 ? (w * 100).toFixed(1) : Math.round(w * 100)}%</span>`).join('')}</div><b class="pk-price">🪙 ${pk.price.toLocaleString()}</b></button>`).join('')}</div>
+      <div class="card"><div class="card-head"><h3>ICON <small>각 리그를 빛낸 레전드들 · 카드를 누르면 프로필</small></h3></div>
+        ${['LCK', 'LPL', 'LEC', 'LCS'].map(lg => `<div class="pk-iclg"><b>${lg}</b><div class="pk-grid">${this.pool().icon.filter(x => x.league === lg).sort((a, b) => b.ovr - a.ovr).map(c => this.card(c, 'xs')).join('')}</div></div>`).join('')}</div>
       ${this.opened.length ? `<div class="card"><div class="card-head"><h3>방금 뽑은 카드 <small>${this.opened.length}장</small></h3></div><div class="pk-grid">${this.opened.slice(0, 40).map(c => this.card(c, 'sm')).join('')}</div></div>` : ''}
     </div>`;
-    el.onclick = e => { const b = e.target.closest('[data-pack]'); if (!b) return; const pk = this.LIST.find(x => x.id === b.dataset.pack); this.coins = Math.max(0, this.coins - pk.price) || 500000; PackFX.sfx('open'); this.play(pk, this.open(pk)); };
+    el.onclick = e => { const ic = e.target.closest('[data-icon]'); if (ic) { const x = this.pool().icon.find(y => y.id === ic.dataset.icon); if (x) this.profile(x); return; } const b = e.target.closest('[data-pack]'); if (!b) return; const pk = this.LIST.find(x => x.id === b.dataset.pack); this.coins = Math.max(0, this.coins - pk.price) || 500000; PackFX.sfx('open'); this.play(pk, this.open(pk)); };
   },
   // ---------- 팩깡 · 전광판 ----------
   play(pk, cards) {

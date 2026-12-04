@@ -1,5 +1,5 @@
 {
- "_설명": "ICON 카드 (연도와 상관없이 각 리그를 빛낸 레전드). ovr: 90~110 (100 넘는 건 ICON 중에서도 최상위만). trait: 전용 특성 {name, desc, fx} — fx는 아래 _fx 목록에서 골라 숫자를 넣는다 (기존 특성보다 조금 세게 해도 됨). 세부 능력치는 ovr에 맞춰 자동으로 만든다. check가 붙은 선수는 현역 · 은퇴 여부 확인 뒤 남기거나 지우면 된다. ovr이 null이면 미리보기에서 임시 95",
+ "_설명": "ICON 카드 (연도와 상관없이 각 리그를 빛낸 레전드). ovr: 90~110 (100 넘는 건 ICON 중에서도 최상위만). trait: 전용 특성 {name, desc, fx} — fx는 아래 _fx 목록에서 골라 숫자를 넣는다 (기존 특성보다 조금 세게 해도 됨). 세부 능력치는 ovr에 맞춰 자동으로 만든다. check가 붙은 선수는 현역 · 은퇴 여부 확인 뒤 남기거나 지우면 된다. ovr이 null이면 미리보기에서 임시 95 · traits: 기존 특성 id 목록(예: [\"immortal\"]) · trait: ICON 전용 신규 특성. fx에 attrGroup: [\"physical\", 2] 처럼 쓰면 그 분류 능력치가 모두 오른다 (physical=기술 · macro=운영 · mental=멘탈 · role=포지션 특화) · champs: 대표 챔피언 id 목록 (비우면 지금 선수 기록에서)",
  "_예시": {
   "name": "Faker",
   "ovr": 105,
@@ -43,7 +43,8 @@
   "floor": "컨디션이 한 번은 바닥까지 안 떨어짐 (1)",
   "ironMind": "연패에도 사기 유지 (1)",
   "lossDrop": "패배 뒤 컨디션 하락 배율 (0.8)",
-  "worldsForm": "월즈 기간 컨디션 최상 (1)"
+  "worldsForm": "월즈 기간 컨디션 최상 (1)",
+  "attrGroup": "능력치 분류 전체 +n (예: [\"physical\", 2] = 피지컬 · 라인전 · 성장 · 반응속도 모두 +2)"
  },
  "icons": [
   {
@@ -106,9 +107,29 @@
    "league": "LCK",
    "role": "MID",
    "nation": "South Korea",
-   "ovr": null,
-   "trait": null,
-   "memo": "현역 예외 — LCK의 얼굴"
+   "ovr": 110,
+   "trait": {
+    "name": "고전파",
+    "desc": "기본기의 정점. 피지컬 · 라인전 · 성장 · 반응속도가 모두 오릅니다.",
+    "fx": {
+     "attrGroup": [
+      "physical",
+      2
+     ]
+    }
+   },
+   "memo": "현역 예외 — LCK의 얼굴",
+   "traits": [
+    "immortal"
+   ],
+   "photoOf": "faker",
+   "champs": [
+    "Ryze",
+    "Leblanc",
+    "Zed",
+    "Azir",
+    "Orianna"
+   ]
   },
   {
    "id": "icon-kuro",
