@@ -286,7 +286,9 @@ const Fantasy = {
       </div>`;
   },
   // ---------- 강화 화면 ----------
-  SKIP_KEY: 'lm27.fzUgSkip', SORT_KEY: 'lm27.fzUgSort',
+  SKIP_KEY: 'lm27.fzUgSkip', SORT_KEY: 'lm27.fzUgSort', WARN_KEY: 'lm27.fzUgNoWarn',
+  // 재료로 갈면 아까운 카드: ICON · 강화된 카드 · OVR 80 이상
+  precious(x) { return !!(x && (x.icon || x.lv || (x.ovr || 0) >= 80)); },
   // 강화 전후 능력치 차이 (이름 · 전 · 후 · 차이), 많이 바뀐 순
   attrDiff(A0, A1) {
     const lab = this._lab ||= Object.assign({}, ...Object.values(Attributes.groups).map(g => g.keys), ...Object.values(Attributes.role));
@@ -337,11 +339,12 @@ const Fantasy = {
     const used = u => Object.values(F.lineup).includes(u) || F.staff.includes(u);
     const ov = document.createElement('div'); ov.className = 'ug-stage'; document.body.appendChild(ov);
     let sel = [], busy = 0, res = null, guard = false, last = null, skip = false;
-    try { skip = !!Store.get(this.SKIP_KEY); } catch (e) {}
-    // 재료 정렬 (기억함). ICON은 어느 정렬이든 맨 뒤 — 실수로 갈지 않게
+    let warn = null, noWarn = false;
+    try { skip = !!Store.get(this.SKIP_KEY); noWarn = !!Store.get(this.WARN_KEY); } catch (e) {}
+    // 재료 정렬 (기억함). ICON도 똑같이 정렬 — 대신 아까운 카드를 갈 때 경고
     const SORTS = [['cheap', '싼 재료 먼저'], ['fill', '게이지 많이 차는 순'], ['ovrD', 'OVR 높은 순'], ['ovrA', 'OVR 낮은 순'], ['role', '같은 포지션 먼저'], ['new', '최근 얻은 순']];
     let sort = 'cheap'; try { const v = Store.get(this.SORT_KEY); if (SORTS.some(x => x[0] === v)) sort = v; } catch (e) {}
-    const cmp = (a, b) => (!!a.icon - !!b.icon) || ({
+    const cmp = (a, b) => ({
       cheap: () => this.cur(a) - this.cur(b), fill: () => this.fill(b, c) - this.fill(a, c) || this.cur(a) - this.cur(b), ovrD: () => this.cur(b) - this.cur(a), ovrA: () => this.cur(a) - this.cur(b),
       role: () => (b.role === c.role) - (a.role === c.role) || this.cur(a) - this.cur(b), new: () => b.uid - a.uid })[sort]();
     const draw = () => {
@@ -365,7 +368,13 @@ const Fantasy = {
         </div>
         <div class="ug-mh"><h4>재료 <small>${sel.length}/${this.MATS} · 주전 · 배치된 카드는 쓸 수 없습니다</small></h4>
           <select class="ug-sort" data-u="sort" aria-label="재료 정렬">${SORTS.map(([k, l]) => `<option value="${k}"${k === sort ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
-        <div class="ug-pool">${pool.map(x => `<div data-m="${x.uid}" class="${sel.includes(x.uid) ? 'on' : ''}">${Packs.card(this.view(x), 'xs')}<small>${this.fill(x, c)}%</small></div>`).join('') || '<p class="pk-note">재료로 쓸 카드가 없습니다. 팩에서 카드를 더 모으세요.</p>'}</div>
+        <div class="ug-pool">${pool.map(x => `<div data-m="${x.uid}" class="${sel.includes(x.uid) ? 'on' : ''}">${Packs.card(this.view(x), 'xs')}<small>${this.precious(x) ? '<b class="ug-warn-i" title="중요 카드">⚠</b>' : ''}${this.fill(x, c)}%</small></div>`).join('') || '<p class="pk-note">재료로 쓸 카드가 없습니다. 팩에서 카드를 더 모으세요.</p>'}</div>
+        ${warn ? `<div class="ug-warn"><div><h4>⚠ 중요 카드가 재료에 있습니다</h4>
+          <p>${warn.map(x => `<b>${x.icon ? 'ICON ' : ''}${UI.esc(x.name || x.nick || '')}</b> <small>OVR ${this.cur(x)}${x.lv ? ` · ${x.lv}강` : ''}</small>`).join('<br>')}</p>
+          <p class="ug-note">재료로 쓴 카드는 성공 · 실패와 상관없이 사라집니다.</p>
+          <label><input type="checkbox" data-u="nowarn"> 다시 묻지 않기 <small>(설정은 이 창에서 바꿀 수 있습니다)</small></label>
+          <div class="ug-warn-b"><button data-u="wno">취소</button><button class="ug-go" data-u="wyes">그래도 강화</button></div></div></div>` : ''}
+        <label class="ug-skipc"><input type="checkbox" data-u="warnopt"${noWarn ? '' : ' checked'}> 중요 카드(ICON · 강화된 카드 · OVR 80+)를 재료로 쓸 때 경고</label>
       </div>`;
       const box1 = ov.querySelector('.ug-box'); if (box1) box1.scrollTop = y0; ov.scrollTop = py0;
     };
@@ -377,8 +386,14 @@ const Fantasy = {
       if (u && u.dataset.u === 'close' || e.target === ov) { ov.remove(); Squad.apply(); if (this._el && this._el.isConnected && Router.current() === 'fantasy-club') this.club(this._el); return; }
       if (u && u.dataset.u === 'prot') { guard = !!u.checked; return draw(); }
       if (u && u.dataset.u === 'skip') { skip = !!u.checked; try { Store.set(this.SKIP_KEY, skip ? 1 : 0); } catch (e) {} return; }
+      if (u && u.dataset.u === 'warnopt') { noWarn = !u.checked; try { Store.set(this.WARN_KEY, noWarn ? 1 : 0); } catch (e) {} return; }
+      if (u && u.dataset.u === 'nowarn') return;
+      if (u && u.dataset.u === 'wno') { warn = null; return draw(); }
+      if (u && u.dataset.u === 'wyes') { const nw = ov.querySelector('[data-u="nowarn"]'); if (nw && nw.checked) { noWarn = true; try { Store.set(this.WARN_KEY, 1); } catch (e) {} } warn = null; }
+      else if (warn) return;
       if (m) { const x = +m.dataset.m; res = null; sel = sel.includes(x) ? sel.filter(y => y !== x) : sel.length < this.MATS ? [...sel, x] : sel; return draw(); }
-      if (u && u.dataset.u === 'go' && sel.length && (c.lv || 0) < this.MAXLV) {
+      if (u && (u.dataset.u === 'go' || u.dataset.u === 'wyes') && sel.length && (c.lv || 0) < this.MAXLV) {
+        if (u.dataset.u === 'go' && !noWarn) { const pr = sel.map(y => this.card(y)).filter(x => this.precious(x)); if (pr.length) { warn = pr; return draw(); } }
         const lv0 = c.lv || 0, nx = lv0 + 1, ok = Math.random() * 100 < this.chance(c, sel);
         const A0 = this.attrOf(c), o0 = this.cur(c), pre = Packs.card(this.view(c), 'in'), mats = sel.map(y => this.card(y)).filter(Boolean).map(x => Packs.card(this.view(x), 'xs'));
         // 결과는 먼저 정한다 (연출 도중 닫아도 결과는 그대로)
