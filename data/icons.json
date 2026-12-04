@@ -129,7 +129,7 @@
    "suggest": 103,
    "photo": "assets/icons/peanut.webp",
    "bio": "Peanut은 10년 넘게 정상급 기량을 지킨 정글러다. ROX 타이거즈, SK텔레콤 T1, 킹존 드래곤X, 젠지 등 여러 팀에서 LCK 우승을 거뒀고 2017 MSI 정상에도 올랐다. 시즌이 바뀌어도 흔들리지 않는 꾸준함으로 'LCK 10년의 탁월함'을 보여준 선수다.",
-   "photoFit": "head"
+   "photoBy": "user"
   },
   {
    "id": "icon-faker",
@@ -199,7 +199,7 @@
    "suggest": 102,
    "photo": "assets/icons/bang.webp",
    "bio": "Bang은 SK텔레콤 T1 전성기의 원딜이다. 2015 · 2016 월드 챔피언십 2연패를 함께했고 MSI 우승도 거뒀다. 한타에서 실수하지 않는 안정감으로 '원딜의 정석'이라 불렸다.",
-   "photoFit": "head"
+   "photoBy": "user"
   },
   {
    "id": "icon-pray",
@@ -219,7 +219,7 @@
    "suggest": 101,
    "photo": "assets/icons/pray.webp",
    "bio": "PraY는 '신궁'이라는 별명으로 기억되는 원딜이다. 나진 시절부터 정상급 원딜로 꼽혔고, 롱주 · 킹존에서 2017 서머와 2018 스프링 LCK 우승을 거뒀다. GorillA와의 바텀 듀오는 LCK 역사상 최고의 호흡 중 하나로 남아 있다.",
-   "photoFit": "head"
+   "photoBy": "user"
   },
   {
    "id": "icon-deft",
@@ -231,7 +231,8 @@
    "trait": null,
    "suggest": 103,
    "photo": "assets/icons/deft.webp",
-   "bio": "Deft는 10년 넘게 최정상을 지킨 원딜이다. EDG에서 2015 MSI 우승, KT에서 2018 LCK 서머 우승을 거뒀고, 2022년 DRX에서 마침내 월드 챔피언십 우승을 차지했다. 그해 그의 인터뷰는 '중꺾마(중요한 건 꺾이지 않는 마음)'라는 말로 남았다."
+   "bio": "Deft는 10년 넘게 최정상을 지킨 원딜이다. EDG에서 2015 MSI 우승, KT에서 2018 LCK 서머 우승을 거뒀고, 2022년 DRX에서 마침내 월드 챔피언십 우승을 차지했다. 그해 그의 인터뷰는 '중꺾마(중요한 건 꺾이지 않는 마음)'라는 말로 남았다.",
+   "photoBy": "user"
   },
   {
    "id": "icon-wolf",
@@ -244,7 +245,7 @@
    "suggest": 102,
    "photo": "assets/icons/wolf.webp",
    "bio": "Wolf는 SK텔레콤 T1의 서포터로 2015 · 2016 월드 챔피언십 우승을 함께했다. Bang과 함께 전성기 T1의 바텀을 책임졌다. 경기 밖에서는 특유의 입담과 유쾌함으로 팬들의 사랑을 받았다.",
-   "photoFit": "head"
+   "photoBy": "user"
   },
   {
    "id": "icon-madlife",
@@ -436,7 +437,7 @@
    "suggest": 100,
    "photo": "assets/icons/uzi.webp",
    "bio": "Uzi는 LPL을 넘어 세계 최고의 원딜로 불린 선수다. 2013 · 2014 월드 챔피언십 준우승, 2018 MSI 우승, 2018 아시안게임 금메달을 차지했다. 미친 듯한 공격성으로 '광견'이라 불렸고, 그의 이름은 지금도 원딜의 상징이다.",
-   "photoFit": "head"
+   "photoBy": "user"
   },
   {
    "id": "icon-jackeylove",
@@ -565,7 +566,7 @@
    "suggest": 101,
    "photo": "assets/icons/caps.webp",
    "bio": "Caps는 덴마크 출신 미드 라이너로 유럽 최고의 미드로 꼽힌다. 프나틱에서 2018 월드 챔피언십 준우승, G2에서 2019 MSI 우승과 월드 챔피언십 준우승을 거뒀다. LEC 우승을 여러 차례 차지한 유럽 롤의 상징이다.",
-   "photoFit": "head"
+   "photoBy": "user"
   },
   {
    "id": "icon-xpeke",
