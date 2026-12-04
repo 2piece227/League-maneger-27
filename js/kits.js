@@ -244,7 +244,7 @@ const Kits = {
       const zone = p.c === 'Rumble' && key === 'R' ? .5 : 1;
       // 직접 설계 키트의 추가 효과(연계 · 강화 · 고유 자원)가 많아 같은 눈금으로 맞춘다: 연계 추가타는 절반, 전체 CUSTOM_K (자동 키트 챔피언과 비교 측정으로)
       const ck = this.custom(p.c) ? this.CUSTOM_K * (o.follow ? .5 : 1) : 1;
-      hit.forEach(v => this.deal(g, p, v, CStats.skillDmg(p, key, v), o.f, mul * zone * ck, o.lane ? .15 : 0));   // 라인 견제로는 죽이지 않는다
+      hit.forEach(v => this.deal(g, p, v, CStats.skillDmg(p, key, v), o.f, mul * zone * ck * (typeof Sim2 !== 'undefined' ? Sim2.sx(p) : 1), o.lane ? .15 : 0));   // 라인 견제로는 죽이지 않는다
     }
     // 클리어 (한타 밖): 웨이브를 깎고 CS
     if (o.lane) {

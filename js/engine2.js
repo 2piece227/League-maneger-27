@@ -16,6 +16,15 @@ const Sim2 = {
   G: 1.6,             // 예측 승률의 날카로움 (힘 비율^G)
   CC: { stun: 1.25, up: 1, pull: .75, back: .6 },
   HIT0: { line: .66, cone: .86, circle: .6, global: .5, target: 1, '': 1 },
+  // 채널링 피해 (1.0 전 점검 — 미스 포츈 궁 제보): 시전 순간 합계가 다 들어가고 끊기지도 않던 것을 0.25초마다 나눠 넣는다.
+  //   시전자가 묶이거나 죽으면 끊기고, 맞는 쪽은 묶여 있지 않으면 범위 밖으로 빠져나간다 (반응속도↑ 빨리 · 시전자 피지컬 · 숙련도↑ 오래 붙잡음)
+  TICK: { MissFortune: 'R', Lucian: 'R', Jhin: 'R', Velkoz: 'R', Xerath: 'R', Katarina: 'R', Fiddlesticks: 'W', Yuumi: 'R', Malzahar: 'R' },
+  LEAVE: .6,          // 초당 빠져나갈 확률 (보통 선수)
+  CH_OFF: .5,         // 싸움 밖(전역 궁 판단)에서 쓴 채널링 스킬: 평균적으로 맞는 몫
+  // 숙련도(0~20) → 0~1
+  mz(p) { return Math.min(1, Math.max(0, (p.m || 0) / 20)); },
+  // 스킬 수행 (1.0 전 점검 — '비숙련자가 잡아도 뜬다' 제보): 챔피언 숙련도 · 피지컬 · OVR이 스킬 피해에 직접 닿는다. 보통 선수 ≈ 1, 0.8 ~ 1.15
+  sx(p) { return Math.max(.8, Math.min(1.15, .93 + (this.mz(p) - .5) * .2 + this.A(p, 'mechanics') * .08 + ((p.ovr || 80) - 80) * .003)); },
   on() { return typeof Sim.V2 === 'boolean' ? Sim.V2 : true; },
 
   // ---------- 준비 ----------
@@ -155,7 +164,7 @@ const Sim2 = {
     if (base >= 1 || (q.cc || 0) > t || a.flashEng === g.t) return 1;
     const du = Sim.dist(a.pos, q.pos) * 150, tt = fx && fx.spd ? du / fx.spd : fx && fx.s === 'circle' ? .5 : .25;
     let h = base - Math.min(.32, tt * .28) + (fx ? Math.min(.15, Math.max(0, ((fx.w || fx.rad || 90) - 90) / 600)) : 0)
-      + ((a.ovr || 70) - (q.ovr || 70)) / 200 + this.A(a, 'mechanics') * .08 - this.A(q, 'reflex') * .07 + Math.min(1, (a.m || 0) / 30) * .05
+      + ((a.ovr || 70) - (q.ovr || 70)) / 200 + this.A(a, 'mechanics') * .1 - this.A(q, 'reflex') * .07 + (this.mz(a) - .5) * .16
       + ((q.slow || 0) > g.t ? .15 : 0) + (q.fled ? .05 : 0) - (q.kind === 'dive' || q.kind === 'adc' ? .04 : q.kind === 'tank' ? -.05 : 0);
     return Math.max(.12, Math.min(.97, h));
   },
@@ -248,8 +257,21 @@ const Sim2 = {
     g.fights.filter(f => f.done).forEach(f => S.fightEnd(g, f));
     g.fights = g.fights.filter(f => !f.done);
   },
+  // 채널링 한 틱: 아직 범위 안에 남은 대상에게 합계의 1/n씩. 묶이지 않은 대상은 틱마다 빠져나갈 수 있다
+  chanTick(g, a) {
+    const c = a.chan, D = Sim.dist;
+    c.hit = c.hit.filter(q => {
+      if (q.dead || q.recall || D(q.pos, a.pos) > c.R) return false;
+      if ((q.cc || 0) > g.tt) return true;
+      const lv = this.DT * Math.max(.15, this.LEAVE + this.A(q, 'reflex') * .15 - this.A(a, 'mechanics') * .1 - (this.mz(a) - .5) * .3);
+      return g.r() >= lv;
+    });
+    c.hit.forEach(q => { const d = CStats.skillDmg(a, c.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) / c.n * this.mul(g, a, q, true) * this.sx(a), c.f, { far: c.far }); });
+    if (--c.left <= 0 || !c.hit.length) { a.chan = null; if (!c.hit.length) a.castUntil = Math.min(a.castUntil || 0, g.tt + this.DT); }
+  },
   // 한 선수의 0.25초: 스킬 하나(준비된 것 중 가치가 가장 큰 것) + 평타
   act(g, f, a, chasing) {
+    if (a.chan) { if (a.dead || (a.cc || 0) > g.tt || a.chan.f !== f) { a.chan = null; if (!a.dead) a.castUntil = 0; } else this.chanTick(g, a); }   // 묶이면 채널링이 끊긴다
     if (a.dead || a.recall || a.tpCh || (a.cc || 0) > g.tt) return;
     const foes = g.pl.filter(q => q.side !== a.side && !q.dead && !q.recall && !q.tpCh && (f.mem.has(q) || q.fled === f.id));
     if (!foes.length) return;
@@ -318,7 +340,7 @@ const Sim2 = {
         const ph = this.hitP(g, a, fx, q, s);
         let dv = 0;
         if (s.oh && A) { const d = CStats.skillDmg(a, s.key, q); if (d) dv = this.frac(a, q, d) * A.as * s.oh.e * Math.max(2, (s.oh.d || 3) * 2) * .6 * this.mul(g, a, q, true); }
-        else if (s.dmg) { const d = CStats.skillDmg(a, s.key, q), fr = d ? this.frac(a, q, d) * this.mul(g, a, q, true) : 0; dv = Math.min(fr, Math.max(0, q.hp)) * (fr >= q.hp ? 1.6 : 1); }
+        else if (s.dmg) { const d = CStats.skillDmg(a, s.key, q), fr = d ? this.frac(a, q, d) * this.mul(g, a, q, true) * this.sx(a) * (this.TICK[a.c] === s.key ? .55 : 1) : 0; dv = Math.min(fr, Math.max(0, q.hp)) * (fr >= q.hp ? 1.6 : 1); }
         const cc = this.CC[s.cc] ? this.CC[s.cc] * (s.key === 'R' ? 1.4 : 1) * .2 * (this.isCarry(q) ? 1.2 : 1) * (us.length >= 2 ? 1.15 : .8) : s.cc === 'slow' ? .03 : 0;
         v += ph * (dv * (1 + this.A(a, 'teamfight') * (this.isCarry(q) ? .15 : 0)) + cc);
       }
@@ -344,11 +366,18 @@ const Sim2 = {
     const hit = [], miss = [];
     (o.hits || []).forEach(q => (g.r() < this.hitP(g, a, fx, q, s) ? hit : miss).push(q));
     if (s.oh) (a.oh ||= {})[s.key] = g.t + Math.max(2, Math.round((s.oh.d || 3) * 2));
-    else if (s.dmg) hit.forEach(q => { const d = CStats.skillDmg(a, s.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) * this.mul(g, a, q, true), f || g.fights.find(x => x.mem.has(q)), { far }); });
+    else if (s.dmg && this.TICK[a.c] === s.key && fx && fx.ch && f) {
+      // 채널링: 다음 0.25초부터 나눠 넣는다 (act → chanTick). 제압(말자하 궁)은 끝까지 붙잡는다
+      a.chan = { key: s.key, hit: hit.filter(q => !q.dead), n: Math.max(1, Math.round(fx.ch / this.DT)), left: Math.max(1, Math.round(fx.ch / this.DT)), f, far, R: this.range(a, s) + 1.5 };
+      if (a.c === 'Malzahar') hit.forEach(q => { q.cc = Math.max(q.cc || 0, t + fx.ch); });
+    }
+    else if (s.dmg) hit.forEach(q => { const d = CStats.skillDmg(a, s.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) * this.mul(g, a, q, true) * this.sx(a) * (this.TICK[a.c] === s.key ? this.CH_OFF : 1), f || g.fights.find(x => x.mem.has(q)), { far }); });
     // 묶기: 실제로 행동을 막는다 (궁은 더 길게). 끌기 · 밀기는 자리도 바꾼다
     const ccd = this.CC[s.cc];
     if (ccd) hit.forEach(q => {
       if (q.dead) return;
+      // 조이 E(수면): 바로 잠들지 않고 졸음 뒤에 잠든다 — 그 사이 빠져나가면 둔화만 (반응속도↑ 잘 피함 · 시전자 숙련도↑ 잘 재움)
+      if (a.c === 'Zoe' && s.key === 'E' && g.r() > .5 + (this.mz(a) - .5) * .3 - this.A(q, 'reflex') * .15) { q.slow = Math.max(q.slow || 0, g.t + 2); return; }
       q.cc = Math.max(q.cc || 0, t + ccd * (s.key === 'R' ? 1.4 : 1));
       if (s.cc === 'pull') this.moveToward(g, q, a.pos, Math.min(2.5, D(q.pos, a.pos) - 1.5));
       else if (s.cc === 'back') { const dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], L = Math.hypot(dx, dy) || 1; this.move(g, q, [q.pos[0] + dx / L * 2, q.pos[1] + dy / L * 2]); }
@@ -454,9 +483,10 @@ const Sim2 = {
       if (!foes.length) continue;
       let best = null;
       for (const tg of foes) {
-        const hits = fx.w ? foes.filter(q => this.seg(a.pos, this.past(a.pos, tg.pos, R), q.pos) < fx.w / 300 + .8) : foes;
+        // 맞는 대상: 직선(폭)이면 그 선 위, 범위(반경)면 떨어진 자리 둘레만 — 전역(이름 그대로 모두)만 전원 (예전에는 직스 · 제라스 궁 같은 원형도 보이는 적 전원이 맞았다)
+        const hits = fx.w ? foes.filter(q => this.seg(a.pos, this.past(a.pos, tg.pos, R), q.pos) < fx.w / 300 + .8) : fx.s === 'global' ? foes : foes.filter(q => Sim.dist(q.pos, tg.pos) < (fx.rad || 200) / 150 + .8);
         let v = 0;
-        for (const q of hits) { const d = CStats.skillDmg(a, 'R', q); if (!d) continue; const fr = this.frac(a, q, d) * this.mul(g, a, q, true), ph = this.hitP(g, a, fx, q, s); v += ph * (fr >= q.hp ? 1 + q.hp : fr * .4); }
+        for (const q of hits) { const d = CStats.skillDmg(a, 'R', q); if (!d) continue; const fr = this.frac(a, q, d) * this.mul(g, a, q, true) * this.sx(a) * (this.TICK[a.c] === 'R' ? this.CH_OFF : 1), ph = this.hitP(g, a, fx, q, s); v += ph * (fr >= q.hp ? 1 + q.hp : fr * .4); }
         if (!best || v > best.v) best = { s, v, tg, to: [...tg.pos], hits };
       }
       if (!best || best.v < .5 - this.A(a, 'crack') * .05) continue;
@@ -550,7 +580,7 @@ const Sim2 = {
       if (s) {
         a.cd2[s.key] = g.t + this.cdReal(a, s.key); if (a.mpMax) a.mpCur = Math.max(0, a.mpCur - CStats.cost(a, s.key));
         const hits = Skills.hits(a, s, s.fx, [...v.pos], v, foes, this.seg).filter(q => g.r() < this.hitP(g, a, s.fx, q, s)), ix = q => g.pl.indexOf(q);
-        hits.forEach(q => { const d = CStats.skillDmg(a, s.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) * this.mul(g, a, q, true), null, { floor: .18 }); });
+        hits.forEach(q => { const d = CStats.skillDmg(a, s.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) * this.mul(g, a, q, true) * this.sx(a), null, { floor: .18 }); });
         g.sk.push({ t: g.t, i: ix(a), key: s.key, kind: s.kind, shape: s.shape, cc: '', name: s.name, icon: s.icon, form: '', fx: s.fx, from: [...a.pos], to: [...v.pos], hit: hits.map(ix), miss: [], ally: [], big: false, kit: true });
       } else if (S.dist(a.pos, v.pos) <= a.rng + .3) {
         this.deal(g, a, v, this.frac(a, v, this.autoRaw(a, v)) * .9 * this.mul(g, a, v), null, { floor: .18 }); a.hitTo = v; a.hitAt = g.t;
