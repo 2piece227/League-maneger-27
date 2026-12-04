@@ -130,7 +130,7 @@ const Packs = {
   tierOf(o) { return o >= 90 ? 'elite' : o >= 71 ? 'star' : 'base'; },   // 현역 카드 (ICON은 c.icon으로 따로)
   TIER_KO: { base: '베이스', star: '스타', elite: '엘리트', icon: 'ICON' },
   // 시즌 카드: 연도마다 무늬 · 모양이 바뀐다 (4가지가 돌아가며) · 'LIVE 27'
-  yy() { const y = typeof Schedule !== 'undefined' && Schedule.season ? +Schedule.season() : 0; return y > 2000 ? y : 2027; },
+  yy() { let y = 0; try { y = typeof Schedule !== 'undefined' && Schedule.season ? +Schedule.season() : 0; } catch (e) {} return y > 2000 ? y : 2027; },
   pool() {
     if (this._pool) return this._pool;
     const out = { base: [], star: [], elite: [], icon: [], live: [] };
@@ -313,7 +313,7 @@ const Packs = {
   },
   title(pk) { return `${pk.role ? this.RK[pk.role] + ' ' : ''}${pk.league && !pk.iconOnly ? pk.league + ' ' : ''}${UI.esc(pk.name)}${pk.bulkOf ? ' ×' + pk.bulkOf + (pk.bonusName ? ' + ' + UI.esc(pk.bonusName) : '') : ''}`; },
   // 스카우트 (3장 중 1장 선택): 팩 흔들림 → 뒤집힌 3장 → 고르면 그 카드만 남는다
-  scout(pk, cards) {
+  scout(pk, cards, done) {
     const ov = document.createElement('div'); ov.className = 'pk-stage f-none'; document.body.appendChild(ov);
     let pick = -1;
     const draw = st => {
@@ -324,13 +324,14 @@ const Packs = {
     PackFX.sfx('shake'); draw(0);
     const t = setTimeout(() => { PackFX.sfx('reveal'); draw(1); }, 1000);
     ov.onclick = e => {
-      if (e.target.closest('.pk-close')) { clearTimeout(t); if (pick >= 0) this.opened = [cards[pick], ...this.opened].slice(0, 80); ov.remove(); if (this.el && Router.current() === 'career-packs') this.render(this.el); return; }
+      if (e.target.closest('.pk-close')) { clearTimeout(t); if (pick >= 0) this.opened = [cards[pick], ...this.opened].slice(0, 80); ov.remove(); if (done) return done(pick >= 0 ? [cards[pick]] : []); if (this.el && Router.current() === 'career-packs') this.render(this.el); return; }
       const p = e.target.closest('[data-pick]'); if (p && pick < 0) { pick = +p.dataset.pick; const c = cards[pick]; PackFX.sfx(c.icon || c.ovr >= 90 ? 'walkout' : 'card'); if (c.icon || c.ovr >= 90) setTimeout(() => PackFX.sfx('cheer'), 120); draw(1); }
     };
   },
   // ---------- 팩깡 · 전광판 ----------
-  play(pk, cards) {
-    if (pk.scout) return this.scout(pk, cards);
+  // done(받은 카드들): 판타지 창단처럼 상점 밖에서 열 때 — 닫으면 호출
+  play(pk, cards, done) {
+    if (pk.scout) return this.scout(pk, cards, done);
     const best = cards[0], walk = best.icon || best.ovr >= 80, tr = best.icon ? 'icon' : this.tierOf(best.ovr);
     const ov = document.createElement('div'); ov.className = `pk-stage f-${walk ? tr : 'none'}`; document.body.appendChild(ov);
     const S = { i: 0, timer: null }, steps = [], flag = this.flagUrl(best.nation), beams = `<div class="pk-arena"><i class="sl l"></i><i class="sl r"></i><div class="pk-crowd"></div></div>`;
@@ -356,7 +357,7 @@ const Packs = {
       ov.innerHTML = `<div class="pk-scene">${st.run()}</div><div class="pk-ctl">${!last() ? '<button class="pk-skip">건너뛰기</button>' : ''}<button class="pk-close">${!last() ? '닫기' : '확인'}</button></div>`;
       if (st.ms && !last()) S.timer = setTimeout(() => { if (ov.isConnected) { S.i++; draw(); } }, st.ms);   // 전광판은 누르지 않아도 저절로 넘어간다
     };
-    const close = () => { clearTimeout(S.timer); this.opened = [...cards, ...this.opened].slice(0, 80); PackFX.stopBgm(); PackFX.bgm('shop'); ov.remove(); if (this.el && Router.current() === 'career-packs') this.render(this.el); };
+    const close = () => { clearTimeout(S.timer); this.opened = [...cards, ...this.opened].slice(0, 80); PackFX.stopBgm(); ov.remove(); if (done) return done(cards); PackFX.bgm('shop'); if (this.el && Router.current() === 'career-packs') this.render(this.el); };
     ov.onclick = e => {
       if (e.target.closest('.pk-close')) return close();
       if (e.target.closest('.pk-skip')) { S.i = S.i < rv ? rv : steps.length - 1; return draw(); }

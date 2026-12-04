@@ -5,6 +5,8 @@ Screens.title = {
   init() {
     this.el = $('#screen-title');
     this.renderWinners();
+    // 베타: 판타지 모드 미리보기 (새 게임 아래)
+    if (window.LM_BETA && !$('.main-menu [data-action="fantasy"]', this.el)) $('.main-menu [data-action="new"]', this.el).insertAdjacentHTML('afterend', '<button data-action="fantasy"><b>판타지 모드 <small>미리보기</small></b><span>팀을 골라 선수 전원을 내보내고, 카드로 다시 꾸립니다</span></button>');
     $$('.main-menu button', this.el).forEach(b => {
       b.addEventListener('click', () => this.actions[b.dataset.action].call(this));
     });
@@ -91,6 +93,7 @@ Screens.title = {
     new() {
       App.show('profile');
     },
+    fantasy() { Fantasy.start(); },
 
     load() {
       const all = [...SaveSystem.list().map((d, i) => [SaveSystem.SLOTS[i], `슬롯 ${i + 1}`, d]), ['auto', '자동 저장', SaveSystem.auto()]];

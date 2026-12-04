@@ -1,0 +1,53 @@
+/* 판타지 모드 시작 (미리보기) */
+.fz-stage { position: fixed; inset: 0; z-index: 8500; display: flex; flex-direction: column; color: var(--text); overflow: hidden;
+  background: radial-gradient(ellipse at 20% -10%, #3a2a6a66, transparent 55%), radial-gradient(ellipse at 90% 110%, #6b4a1266, transparent 55%), linear-gradient(160deg, #0b0f1d, #05070d); }
+.fz-top { display: flex; align-items: center; gap: 20px; padding: 14px 24px; border-bottom: 1px solid #ffffff14; }
+.fz-brand { display: flex; align-items: baseline; gap: 10px; } .fz-brand b { font-family: var(--f-ui); font-size: 24px; letter-spacing: .24em; background: linear-gradient(90deg, #d3aaff, #f0d58a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.fz-brand span { color: var(--muted); font-size: 13px; } .fz-brand small { font-size: 11px; }
+.fz-steps { display: flex; gap: 18px; margin: 0 auto; } .fz-steps span { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.fz-steps i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1px solid #ffffff33; font-size: 11px; }
+.fz-steps .on { color: #fff; } .fz-steps .on i { background: #f0d58a; color: #2a1c03; border-color: #f0d58a; } .fz-steps .done i { background: #ffffff22; }
+.fz-x { font: inherit; font-size: 12px; padding: 5px 14px; background: transparent; color: var(--text); border: 1px solid #ffffff33; border-radius: 6px; cursor: pointer; }
+.fz-body { flex: 1; overflow: auto; padding: 20px 24px; }
+/* 1) 팀 선택 */
+.fz-pick { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 20px; max-width: 1400px; margin: 0 auto; }
+@media (max-width: 900px) { .fz-pick { grid-template-columns: 1fr; } .fz-steps { display: none; } }
+.fz-lgs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+.fz-lgs button { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; background: #ffffff08; border: 1px solid #ffffff1a; border-radius: 10px; color: var(--text); cursor: pointer; }
+.fz-lgs button.on { border-color: #f0d58a; background: #f0d58a14; } .fz-lgs .lg-logo { height: 40px; width: 64px; } .fz-lgs span { font-family: var(--f-ui); font-weight: 700; } .fz-lgs small { font-size: 11px; color: var(--muted); }
+.fz-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.fz-teams button { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 18%, #0d1220), #0a0e18); border: 1px solid #ffffff14; border-radius: 10px; color: var(--text); cursor: pointer; transition: transform .15s, border-color .15s; }
+.fz-teams button:hover { transform: translateY(-2px); } .fz-teams button.on { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 18px color-mix(in srgb, var(--c) 40%, transparent); }
+.fz-teams small { font-size: 10px; color: var(--muted); text-align: center; line-height: 1.2; }
+.fz-tlogo, .fz-tlogo img { width: 48px; height: 48px; } .fz-biglogo, .fz-biglogo img { width: 84px; height: 84px; }
+.team-badge.fz-tlogo, .team-badge.fz-biglogo { display: grid; place-items: center; font-weight: 700; }
+.fz-detail { background: #ffffff06; border: 1px solid #ffffff14; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 10px; min-height: 420px; }
+.fz-empty { margin: auto; text-align: center; max-width: 380px; color: var(--muted); font-size: 13px; line-height: 1.7; } .fz-empty > b { display: block; font-size: 18px; color: var(--text); margin-bottom: 8px; }
+.fz-th { display: flex; gap: 16px; align-items: center; padding-bottom: 12px; border-bottom: 1px solid #ffffff14; } .fz-th h2 { margin: 2px 0; } .fz-th small { color: var(--c); font-weight: 700; letter-spacing: .1em; } .fz-th p { margin: 0; font-size: 12px; color: var(--muted); } .fz-th p b { color: #f0d58a; }
+.fz-detail h4 { margin: 6px 0 0; font-size: 13px; } .fz-detail h4 small { color: var(--muted); font-weight: 400; }
+.fz-leave { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; overflow: auto; max-height: 46vh; }
+.fz-leave div { display: grid; grid-template-columns: 34px 1fr 26px 14px 20px 44px; align-items: center; gap: 6px; font-size: 12px; padding: 4px 6px; background: #ffffff08; border-radius: 5px; }
+.fz-leave .fz-r { font-size: 10px; color: var(--muted); } .fz-leave em { font-style: normal; font-family: var(--f-ui); color: var(--muted); } .fz-leave i { font-style: normal; color: var(--muted); } .fz-leave small { color: var(--muted); }
+.fz-leave .team-logo img, .fz-leave .team-badge { width: 18px; height: 18px; }
+.fz-go { font: inherit; font-weight: 700; font-size: 15px; margin-top: auto; padding: 12px; border: 0; border-radius: 8px; cursor: pointer; color: #2a1c03; background: linear-gradient(90deg, #f0d58a, #c8a24a); box-shadow: 0 6px 20px #c8a24a44; }
+.fz-go:hover { filter: brightness(1.08); }
+/* 2) 창단 */
+.fz-build { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.fz-bh { display: flex; align-items: center; gap: 14px; } .fz-bh h2 { margin: 0; } .fz-bh p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.fz-all { margin-left: auto; font: inherit; font-size: 13px; padding: 8px 14px; background: #ffffff10; color: var(--text); border: 1px solid #ffffff2a; border-radius: 6px; cursor: pointer; }
+.fz-slots { display: flex; gap: 14px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+.fz-sep { width: 1px; align-self: stretch; background: #ffffff1a; margin: 0 6px; }
+.fz-slot { width: 150px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.fz-slot .pk-card.sm { margin: -20px -14px; }
+.fz-ph { width: 140px; height: 198px; border: 2px dashed #ffffff26; border-radius: 12px 12px 34px 34px / 12px 12px 22px 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.fz-ph svg { width: 40px; height: 40px; opacity: .6; } .fz-ph b { font-family: var(--f-ui); letter-spacing: .1em; }
+.fz-slot > button { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; color: #f0d58a; cursor: pointer; font-size: 12px; font-weight: 700; }
+.fz-slot > button:hover .pk-box { transform: translateY(-3px); }
+.pk-box.mini { width: 96px; height: 70px; gap: 2px; transition: transform .15s; } .pk-box.mini .pk-tag, .pk-box.mini .pk-n, .pk-box.mini .pk-bn small { display: none; }
+.pk-box.mini .pk-em { width: 30px; height: 30px; font-size: 8px; border-width: 1px; } .pk-box.mini .pk-em svg { width: 18px; height: 18px; } .pk-box.mini .pk-bn { font-size: 10px; }
+.pk-box.mini::before, .pk-box.mini::after { height: 6px; }
+.fz-sum { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 12px; align-items: center; padding: 16px 18px; border-radius: 12px; background: linear-gradient(90deg, #f0d58a14, #8a4dff14); border: 1px solid #f0d58a44; animation: pkIn .6s ease-out; }
+.fz-sum > div { display: flex; flex-direction: column; } .fz-sum small { color: var(--muted); font-size: 11px; } .fz-sum b { font-family: var(--f-ui); font-size: 22px; } .fz-sum em { font-style: normal; color: var(--muted); font-size: 12px; }
+.fz-sum .fz-go { margin: 0; padding: 12px 26px; }
+@media (max-width: 900px) { .fz-sum { grid-template-columns: 1fr 1fr; } .fz-leave { grid-template-columns: 1fr; } }
+.main-menu [data-action="fantasy"] b small { font-size: 11px; font-weight: 400; opacity: .7; }
