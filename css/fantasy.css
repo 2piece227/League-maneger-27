@@ -70,7 +70,7 @@
 .fz-slot.fz-staff3 { flex-direction: row !important; align-items: center; gap: 4px; width: auto !important; min-width: 0; } .fz-staff3 .pk-card.xs { margin: -46px -31px; }
 
 /* ---------- 강화 (+1~+10) ---------- */
-.pk-card .pk-lv { display: block; margin-top: 5px; font-style: normal; font-weight: 900; font-size: 15px; line-height: 1; padding: 3px 8px 4px; border-radius: 5px; color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .5); border: 1px solid rgba(255, 255, 255, .45); text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.pk-card .pk-lv { display: block; min-width: 1.7em; text-align: center; box-sizing: border-box; margin-top: 5px; font-style: normal; font-weight: 900; font-size: 15px; line-height: 1; padding: 3px 8px 4px; border-radius: 5px; color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .5); border: 1px solid rgba(255, 255, 255, .45); text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
 .pk-card .pk-lv.l1 { background: linear-gradient(180deg, #c98a55, #7a4a26); }
 .pk-card .pk-lv.l2 { background: linear-gradient(180deg, #dfe6f0, #8792a6); color: #1a2030; text-shadow: none; }
 .pk-card .pk-lv.l3 { background: linear-gradient(180deg, #ffe58a, #c48a12); color: #2a1d00; text-shadow: none; box-shadow: 0 0 14px rgba(255, 200, 60, .8); }

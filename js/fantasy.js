@@ -95,10 +95,11 @@ const Fantasy = {
   //   기준 상한 REF: 지금 OVR이 95를 넘는 카드(ICON · 고강화)도 95짜리 재료면 된다 — 114 ICON이 재료가 없어 못 키우는 일이 없게
   REF: 95,
   need(c) { return Math.min(this.REF, this.cur(c)); },
-  // 재료 1장: 기준 이상 34% (+2%/1, 최대 50) · -1 29% · -4 14% · -5 10% · -9 2% · -10 이하 1% → 기준 OVR 3장이면 풀게이지
-  fill(mat, tgt) { const d = this.cur(mat) - this.need(tgt); return d >= 0 ? Math.min(50, 34 + 2 * d) : d > -5 ? 34 + 5 * d : d > -10 ? 20 + 2 * d : 1; },
-  chance(c, sel) { const lv = c.lv || 0; return !lv ? (sel.length ? 100 : 0) : this.gauge(c, sel.map(u => this.card(u))) * this.RATE[lv + 1] / 100; },   // +0 → +1은 확정 (실패가 곧 하락이 되게)
-  gauge(tgt, mats) { return Math.min(100, mats.reduce((a, m) => a + this.fill(m, tgt), 0)); },
+  // 재료 1장: 기준 이상 34% (+2%/1, 최대 50) · 낮으면 1 낮을 때마다 ×0.8 (−1 27% · −3 17% · −5 11% · −10 3.7% · −15 1.2%) → 기준 OVR 3장이면 풀게이지
+  //   예전에는 −10 아래가 모두 1%라 70대 · 80대 재료가 똑같았다
+  fill(mat, tgt) { const d = this.cur(mat) - this.need(tgt); return d >= 0 ? Math.min(50, 34 + 2 * d) : Math.round(34 * Math.pow(.8, -d) * 10) / 10; },
+  chance(c, sel) { return this.gauge(c, sel.map(u => this.card(u))) * this.RATE[(c.lv || 0) + 1] / 100; },   // +0 → +1도 게이지대로 (실패하면 재료만 사라짐)
+  gauge(tgt, mats) { return Math.min(100, Math.round(mats.reduce((a, m) => a + this.fill(m, tgt), 0) * 10) / 10); },
   // 강화가 반영된 능력치 (모든 능력치를 같은 비율로 — 상한 없음)
   attrOf(c) {
     const a = JSON.parse(JSON.stringify(c.attr || {})); if (!c.lv || c.staff) return a;
@@ -145,7 +146,7 @@ const Fantasy = {
     const F = this.F(), base = c.icon ? (Packs.pool().icon.find(x => x.id === c.id) || {}) : {}, on = Object.values(F.lineup).includes(c.uid) || F.staff.includes(c.uid);
     const b = (a, l, p) => `<button data-ipa="${a}" class="${p ? 'pri' : ''}">${l}</button>`;
     const acts = (c.staff ? (F.staff.includes(c.uid) ? b('unstaff', '배치 해제') : b('staff', '스태프로 배치', 1)) : F.lineup[c.role] === c.uid ? '<em>주전</em>' : b('start', `${G.ROLE_KO[c.role]} 주전으로`, 1))
-      + (c.staff ? '' : (c.lv || 0) < this.MAXLV ? b('up', `강화 +${(c.lv || 0) + 1}`) : '<em>최대 강화</em>')
+      + (c.staff ? '' : (c.lv || 0) < this.MAXLV ? b('up', `${(c.lv || 0) + 1}강 도전`) : '<em>최대 강화</em>')
       + (on ? '' : b('sell', `판매 🪙 ${this.SELL(c).toLocaleString()}`));
     Packs.profile({ ...base, ...this.view(c), traits: c.icon ? base.traits : c.traits }, { attr: this.attrOf(c), acts, onAct: a => this.act(this._el, a, c.uid) });
   },
@@ -257,17 +258,17 @@ const Fantasy = {
       ov.innerHTML = `<div class="ug-box">
         <div class="ug-top"><h3>카드 강화</h3><button class="ug-x" data-u="close">닫기</button></div>
         <div class="ug-main">
-          <div class="ug-card${res ? ' ' + res : ''}">${Packs.card(this.view(c), 'in')}${res === 'no' ? '<i class="ug-boom"></i>' : ''}${res ? `<b class="ug-res">${res === 'ok' ? `성공! +${c.lv}` : `강화 실패 → +${c.lv}`}</b>` : ''}</div>
-          <div class="ug-info">${lv >= this.MAXLV ? '<p class="ug-big">최대 강화 (+10)</p>' : `
-            <p class="ug-big">+${lv} → <b>+${nx}</b></p>
+          <div class="ug-card${res ? ' ' + res : ''}">${Packs.card(this.view(c), 'in')}${res === 'no' ? '<i class="ug-boom"></i>' : ''}${res ? `<b class="ug-res">${res === 'ok' ? `성공! ${c.lv}강` : `강화 실패 → ${c.lv}강`}</b>` : ''}</div>
+          <div class="ug-info">${lv >= this.MAXLV ? '<p class="ug-big">최대 강화 (10강)</p>' : `
+            <p class="ug-big">${lv}강 → <b>${nx}강</b></p>
             <p>OVR <b>${this.cur(c)}</b> → <b class="up">${c.ovr + this.UP[nx]}</b> <small>(+${this.UP[nx] - this.UP[lv]})</small></p>
             <div class="ug-gauge"><i style="width:${g}%"></i><span>게이지 ${g}%</span></div>
-            <p>성공 확률 <b class="ug-p">${p.toFixed(p < 10 ? 1 : 0)}%</b> <small>· ${lv ? `풀게이지 ${this.RATE[nx]}%` : '첫 강화는 재료 1장이면 확정'}</small></p>
-            <p class="ug-note">${lv ? `실패하면 <b>+${lv - 1}</b>로 떨어집니다.` : ''} 재료는 성공 · 실패 모두 사라집니다.<br>재료 OVR이 <b>${this.need(c)}</b>${this.cur(c) > this.REF ? ` (지금 OVR ${this.cur(c)} — 기준은 ${this.REF}까지만)` : ''} 이상이면 1장에 34% 이상 — 3장이면 풀게이지.</p>
+            <p>성공 확률 <b class="ug-p">${p.toFixed(p < 10 ? 1 : 0)}%</b> <small>· 풀게이지 ${this.RATE[nx]}%</small></p>
+            <p class="ug-note">${lv ? `실패하면 <b>${lv - 1}강</b>으로 떨어집니다.` : '실패하면 재료만 사라집니다.'} 재료는 성공 · 실패 모두 사라집니다.<br>재료 OVR이 <b>${this.need(c)}</b>${this.cur(c) > this.REF ? ` (지금 OVR ${this.cur(c)} — 기준은 ${this.REF}까지만)` : ''} 이상이면 1장에 34% 이상 — 3장이면 풀게이지. 1 낮을 때마다 게이지가 20%씩 줄어듭니다.</p>
             <button class="ug-go" data-u="go"${sel.length && !busy ? '' : ' disabled'}>강화하기</button>`}</div>
         </div>
         <h4>재료 <small>${sel.length}/${this.MATS} · 주전 · 배치된 카드는 쓸 수 없습니다</small></h4>
-        <div class="ug-pool">${pool.map(x => `<div data-m="${x.uid}" class="${sel.includes(x.uid) ? 'on' : ''}">${Packs.card(this.view(x), 'xs')}<small>+${this.fill(x, c)}%</small></div>`).join('') || '<p class="pk-note">재료로 쓸 카드가 없습니다. 팩에서 카드를 더 모으세요.</p>'}</div>
+        <div class="ug-pool">${pool.map(x => `<div data-m="${x.uid}" class="${sel.includes(x.uid) ? 'on' : ''}">${Packs.card(this.view(x), 'xs')}<small>${this.fill(x, c)}%</small></div>`).join('') || '<p class="pk-note">재료로 쓸 카드가 없습니다. 팩에서 카드를 더 모으세요.</p>'}</div>
       </div>`;
     };
     ov.onclick = e => {
