@@ -188,7 +188,7 @@ const Fantasy = {
       t.cl = []; t.academy = [];
       const st = App.state.starters = {};
       this.ROLES.forEach(r => { const u = F.lineup[r]; if (u && this.card(u)) st[r] = 'fz-' + u; });
-      t.players = F.cards.filter(c => !c.staff).map(c => this.clone(c));
+      t.players = this.ROLES.map(r => this.card(F.lineup[r])).filter(Boolean).map(c => this.clone(c));   // 팀 선수는 주전 5명뿐 — 후보는 카드로만 (선수 상태 · 관계 · 숙련도 같은 화면에 안 나온다)
       t.players.sort((a, b) => ((st[b.role] === b.id) - (st[a.role] === a.id)) || (b.ovr - a.ovr)); MOCK.markSubs(t.players);
       t.staff = F.staff.map(u => this.card(u)).filter(Boolean).map(c => this.staffClone(c));
       if (typeof Traits !== 'undefined') Traits.cache = null;
