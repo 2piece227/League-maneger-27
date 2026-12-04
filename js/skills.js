@@ -105,6 +105,20 @@ const Skills = {
     Kled: 'atk.line.pull self dash.line init.line',
   },
   KEYS: ['Q', 'W', 'E', 'R'],
+  // 데이터 판정 보정 (1.0 전 점검, 베타 제보): 원본 수치에서 다른 숫자(탐지 · 보너스 범위)가 판정 범위로 들어가 '주변 전원'에게 맞던 스킬들
+  //   fx: 판정 수치 덮어쓰기 · b: 종류 · 모양 · 군중 제어 덮어쓰기
+  FIX: {
+    Zoe: { Q: { b: { kind: 'atk' } }, W: { fx: { s: 'target', r: 550, rad: 0, cc: '', n: 0, z: 0 }, b: { kind: 'atk', shape: 'target', cc: '' } } },   // W: 반경 2200 전원 기절 → 가까운 적 하나에 구체 (기절 없음)
+    Volibear: { Q: { fx: { s: 'target', r: 250, rad: 0 }, b: { kind: 'atk', shape: 'target' } } },   // 반경 2000 전원 기절 → 다음 평타 한 명
+    RekSai: { W: { fx: { rad: 200, r: 200 } } },                                                       // 반경 1500 전원 띄움 → 바로 옆
+    Xerath: { R: { fx: { s: 'circle', rad: 200 }, b: { shape: 'circle' } } },                          // 자기 주변 전원 → 먼 곳 원형 포격
+    MissFortune: { R: { fx: { r: 1450 } } },                                                           // 사거리 3500 → 1450 (부채꼴 길이)
+    Pyke: { Q: { fx: { s: 'line', r: 1100, w: 140, rad: 0, stop: 1 }, b: { shape: 'line' } } },        // 주변 전원 끌기 → 직선 갈고리
+    Hecarim: { W: { fx: { cc: '' }, b: { cc: '' } } },
+    Poppy: { W: { fx: { cc: '' }, b: { cc: '' } } },                                                   // 돌진만 막는 스킬 — 주변 전원 띄움 아님
+    Aatrox: { R: { fx: { cc: '' }, b: { kind: 'self', cc: '' } } },                                    // 공포는 미니언에게만
+    Milio: { R: { fx: { cc: '' }, b: { kind: 'ally', cc: '' } } },                                     // 회복 · 정화
+  },
   cache: {},
   // 설명 문장으로 자동 분류 (T에 없는 챔피언)
   auto(sp, key) {
@@ -130,9 +144,10 @@ const Skills = {
       if (cc === 'global') { shape = 'global'; cc = ''; }   // 'atk.line.global' = 맵 전체를 가로지르는 직선 궁
       const names = (s.name || key).split(' / ');
       // 수치 연출(data/skill-fx.json): 모양 · 사거리 · 폭 · 반경 · 각도 · 속도 · 발사 수 · 채널링. 변신 챔피언은 두 번째 형태(fx2)
-      const F = typeof CStats !== 'undefined' && CStats.fx[c] && CStats.fx[c][key] || [], fx = F[0] || null, fx2 = F[1] || null;
+      const F = typeof CStats !== 'undefined' && CStats.fx[c] && CStats.fx[c][key] || [], P = (this.FIX[c] || {})[key] || {}, fx = F[0] ? (P.fx ? { ...F[0], ...P.fx } : F[0]) : null, fx2 = F[1] || null;
       const base = t ? { kind, shape: shape === 'self' ? '' : shape, cc } : this.auto(s, key);
       if (fx) { const SH = { line: 'line', cone: 'cone', circle: 'circle', target: 'target', global: 'global', aura: 'circle', wall: 'line' }; if (SH[fx.s]) base.shape = SH[fx.s]; if (fx.cc && !base.cc) base.cc = fx.cc; if ((fx.s === 'dash' || fx.s === 'blink') && base.kind === 'atk') base.kind = 'dash'; }
+      if (P.b) Object.assign(base, P.b);
       return { key, name: names[0], mega: names[1] || null, icon: s.icon || ch.icon, fx, fx2, ...base };
     }));
   },
