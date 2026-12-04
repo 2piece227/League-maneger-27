@@ -116,7 +116,7 @@ const Schedule = {
   EXTRA: [{ id: 'lck-ewcq', league: 'LCK', name: 'Road to EWC', kind: 'playoffs', start: '2026-05-04', end: '2026-05-26', published: '2026-04-20T00:00:00Z', dependsOn: null,
     slots: [{ t: '2026-05-04T07:00:00Z', bo: 3, tab: 'Play-In', a: null, b: null }, { t: '2026-05-04T09:00:00Z', bo: 3, tab: 'Round 1', a: null, b: null }, { t: '2026-05-04T11:00:00Z', bo: 3, tab: 'Round 1', a: null, b: null }, { t: '2026-05-05T08:00:00Z', bo: 3, tab: 'Round 1', a: null, b: null }, { t: '2026-05-05T10:00:00Z', bo: 3, tab: 'Round 1', a: null, b: null }, { t: '2026-05-12T08:00:00Z', bo: 3, tab: 'Round 2', a: null, b: null }, { t: '2026-05-12T10:00:00Z', bo: 3, tab: 'Round 2', a: null, b: null }, { t: '2026-05-18T08:00:00Z', bo: 3, tab: 'Round 1', a: null, b: null }, { t: '2026-05-18T10:00:00Z', bo: 3, tab: 'Round 1', a: null, b: null }, { t: '2026-05-19T08:00:00Z', bo: 3, tab: 'Round 2', a: null, b: null }, { t: '2026-05-19T10:00:00Z', bo: 3, tab: 'Round 2', a: null, b: null }, { t: '2026-05-25T07:00:00Z', bo: 5, tab: 'Round 4', a: null, b: null }, { t: '2026-05-25T10:00:00Z', bo: 3, tab: 'Round 3', a: null, b: null }, { t: '2026-05-26T07:00:00Z', bo: 5, tab: 'Round 4', a: null, b: null }] }],
   // 대회 안에서 치르지 않는 단계: MSI 플레이-인 (본선 8팀을 리그별 2팀으로 바로 채운다)
-  DROPTAB: { msi: /^Play-In/ },
+  DROPTAB: { msi: /^Play-In/, 'lpl-s1': /^Tiebreak/ },   // LPL 1스플릿 순위 결정전: 동률이 아니어도 매번 두 팀이 한 경기 더 치러 11경기가 되던 문제 (순위는 승 · 세트 득실 · 전력으로 가린다)
   buildSeason(seed, Y) {
     const shift = this.shiftFor(Y), tpl = this.tpl.events.filter(e => !this.DROP.includes(e.id));
     const evs = tpl.map(e => this.meta(e, Y, shift));
