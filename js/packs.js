@@ -169,7 +169,7 @@ const Packs = {
     if (c.staff) return this.staffCard(c, cls);
     const tr = c.icon ? 'icon' : this.tierOf(c.ovr), f = this.flagUrl(c.nation, 80);
     const full = c.icon && c.photo, Y = this.yy() % 100;   // ICON 사진은 카드 전체 배경으로
-    return `<div class="pk-card t-${tr} ${c.icon ? '' : `live sz${this.yy() % 4} `}${cls}${full ? ' art' : ''}"${c.icon ? ` data-icon="${c.id}"` : ''}${full ? ` style="--art:url('${UI.esc(new URL(c.photo, location.href).href)}')"` : ''}>
+    return `<div class="pk-card t-${tr} ${c.icon ? '' : `live sz${this.yy() % 4} `}${cls}${full ? ' art' : ''}${full && c.photoFit === 'head' ? ' head' : ''}"${c.icon ? ` data-icon="${c.id}"` : ''}${full ? ` style="--art:url('${UI.esc(new URL(c.photo, location.href).href)}')"` : ''}>
       ${c.icon ? '' : `<span class="pk-wm">${Y}</span>`}<span class="pk-ed">${c.icon ? 'ICON' : `LIVE <b>${Y}</b>`}</span>
       ${full ? '<i class="pk-photo"></i>' : ''}<div class="pk-ovr"${c.tmp ? ' title="OVR 미정 (임시)"' : ''}><b>${c.ovr}${c.tmp ? '<sup>*</sup>' : ''}</b><span>${G.ROLE_KO[c.role]}</span></div>
       <div class="pk-art">${full ? '' : c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>

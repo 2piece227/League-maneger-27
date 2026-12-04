@@ -302,3 +302,6 @@
 .pk-cst span { display: flex; flex-direction: column; align-items: center; line-height: 1.05; } .pk-cst small { font-size: 9px; opacity: .75; } .pk-cst b { font-family: var(--f-ui); font-size: 15px; }
 .pk-card.staff .pk-trait { font-size: 10px; margin-top: 3px; }
 .pk-card.staff .pk-meta { margin-top: 3px; }
+/* Leaguepedia 프로필 사진(얼굴 위주 · 배경 투명)은 꽉 채우면 얼굴이 너무 커진다 → 상반신이 이름 위에 서 있게 작게 · 뒤에는 금빛 조명 */
+.pk-card.art.head { background: radial-gradient(ellipse at 50% 38%, #fff3c8 0%, #d9b45a 38%, #6b4a12 75%, #2a1c06); }
+.pk-card.art.head .pk-photo { background: linear-gradient(180deg, rgba(0,0,0,0) 52%, rgba(20,13,2,.94) 80%), var(--art) center bottom 62px / 112% auto no-repeat; }
