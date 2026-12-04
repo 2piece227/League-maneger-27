@@ -159,11 +159,11 @@ const Packs = {
     const full = c.icon && c.photo, Y = this.yy() % 100;   // ICON 사진은 카드 전체 배경으로
     return `<div class="pk-card t-${tr} ${c.icon ? '' : `live sz${this.yy() % 4} `}${cls}${full ? ' art' : ''}"${c.icon ? ` data-icon="${c.id}"` : ''}${full ? ` style="--art:url('${UI.esc(new URL(c.photo, location.href).href)}')"` : ''}>
       ${c.icon ? '' : `<span class="pk-wm">${Y}</span>`}<span class="pk-ed">${c.icon ? 'ICON' : `LIVE <b>${Y}</b>`}</span>
-      <div class="pk-ovr"${c.tmp ? ' title="OVR 미정 (임시)"' : ''}><b>${c.ovr}${c.tmp ? '<sup>*</sup>' : ''}</b><span>${G.ROLE_KO[c.role]}</span></div>
+      ${full ? '<i class="pk-photo"></i>' : ''}<div class="pk-ovr"${c.tmp ? ' title="OVR 미정 (임시)"' : ''}><b>${c.ovr}${c.tmp ? '<sup>*</sup>' : ''}</b><span>${G.ROLE_KO[c.role]}</span></div>
       <div class="pk-art">${full ? '' : c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${c.season ? `<small class="pk-yy">${UI.esc(c.season)}</small>` : ''}${UI.esc(c.name)}</div>
       ${!c.icon && c.trait && c.trait.name ? `<div class="pk-trait" title="${UI.esc(c.trait.desc || '')}">✦ ${UI.esc(c.trait.name)}</div>` : ''}
-      <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${c.icon ? `<span class="pk-lg">${UI.esc(c.league)}</span><span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}<span class="pk-lg">${UI.esc(c.league)}</span>`}</div>
+      <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${c.icon ? `${this.lgLogo(c.league, 'sm')}<span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}<span class="pk-lg">${UI.esc(c.league)}</span>`}</div>
     </div>`;
   },
   // ---------- 상점 ----------
@@ -214,10 +214,12 @@ const Packs = {
     document.body.appendChild(ov);
     ov.onclick = e => { if (e.target === ov || e.target.closest('.ip-close')) return ov.remove(); const f = e.target.closest('.ip-flip'); if (f) f.classList.toggle('flip'); };
   },
+  // 리그 로고 (assets/leagues) — 어두운 로고는 CSS에서 밝게
+  lgLogo(lg, cls = '') { return this.LGS.includes(lg) ? `<img class="lg-logo lg-${lg.toLowerCase()} ${cls}" src="assets/leagues/${lg.toLowerCase()}.png" alt="${lg}" title="${lg}">` : `<b>${UI.esc(lg || '')}</b>`; },
   // ---------- 팩 디자인 ----------
   skin(pk) { return pk.g === 'start' ? 'k-start' : pk.choose === 'league' && !pk.iconOnly ? 'k-lg lg-' + pk.league : pk.skin || ''; },
   packArt(pk, cls = '') {
-    const em = pk.iconOnly ? (pk.league ? `<b>${pk.league}</b>` : '<b>ICON</b>') : pk.role ? G.pos(pk.role) : pk.league ? `<b>${pk.league}</b>` : `<b>${{ rookie: 'ROOKIE', pro: 'PRO', plus: 'PRO+', highlight: 'HL', mega: 'MEGA', pickup: 'PICK<br>UP' }[pk.id] || 'LM'}</b>`;
+    const em = pk.iconOnly ? (pk.league ? this.lgLogo(pk.league) : '<b>ICON</b>') : pk.role ? G.pos(pk.role) : pk.league ? this.lgLogo(pk.league) : `<b>${{ rookie: 'ROOKIE', pro: 'PRO', plus: 'PRO+', highlight: 'HL', mega: 'MEGA', pickup: 'PICK<br>UP' }[pk.id] || 'LM'}</b>`;
     const tag = { start: 'STARTER', shop: 'SEASON 27', prem: 'PREMIUM', pickup: 'PICK UP', special: 'REWARD' }[pk.g];
     return `<div class="pk-box ${this.skin(pk)} ${cls}"><span class="pk-tag">${tag}</span><span class="pk-n">${pk.n}장</span><div class="pk-em">${em}</div>
       <div class="pk-bn">${pk.role && pk.g !== 'start' ? this.RK[pk.role] + ' ' : pk.g === 'start' ? this.RK[pk.role] + ' ' : ''}${pk.league && !pk.iconOnly ? pk.league + ' ' : ''}${UI.esc(pk.name)}${pk.desc ? `<small>${UI.esc(pk.desc)}</small>` : ''}</div></div>`;
@@ -225,7 +227,7 @@ const Packs = {
   chooser(pk) {
     if (!pk.choose) return '';
     const L = pk.choose === 'role' ? Object.keys(this.RK) : this.LGS;
-    return `<div class="pk-roles">${L.map(v => `<button data-sel="${pk.id}" data-v="${v}" class="${pk.role === v || pk.league === v ? 'on' : ''}" title="${this.RK[v] || v}">${pk.choose === 'role' ? G.pos(v) : `<b>${v}</b>`}</button>`).join('')}</div>`;
+    return `<div class="pk-roles">${L.map(v => `<button data-sel="${pk.id}" data-v="${v}" class="${pk.role === v || pk.league === v ? 'on' : ''}" title="${this.RK[v] || v}">${pk.choose === 'role' ? G.pos(v) : this.lgLogo(v)}</button>`).join('')}</div>`;
   },
   packCard(base) {
     const pk = this.mk(base.id) || base, n = pk.limit ? this.usedN(pk) : 0, out = pk.limit && n >= pk.limit;
@@ -268,7 +270,7 @@ const Packs = {
       </div>
       ${this.GROUPS.map(([g, h, d]) => `<div class="pk-sec"><h3>${h} <small>${d}</small></h3><div class="pk-shop">${this.LIST.filter(pk => pk.g === g).map(pk => this.packCard(pk)).join('')}</div></div>`).join('')}
       <div class="card"><div class="card-head"><h3>ICON <small>각 리그를 빛낸 레전드들 · 카드를 누르면 프로필</small></h3></div>
-        ${this.LGS.map(lg => `<div class="pk-iclg"><b>${lg}</b><div class="pk-grid">${this.pool().icon.filter(x => x.league === lg).sort((a, b) => b.ovr - a.ovr).map(c => this.card(c, 'xs')).join('')}</div></div>`).join('')}</div>
+        ${this.LGS.map(lg => `<div class="pk-iclg">${this.lgLogo(lg, 'big')}<div class="pk-grid">${this.pool().icon.filter(x => x.league === lg).sort((a, b) => b.ovr - a.ovr).map(c => this.card(c, 'xs')).join('')}</div></div>`).join('')}</div>
       ${this.opened.length ? `<div class="card"><div class="card-head"><h3>방금 뽑은 카드 <small>${this.opened.length}장</small></h3></div><div class="pk-grid">${this.opened.slice(0, 40).map(c => this.card(c, 'sm')).join('')}</div></div>` : ''}
     </div>`;
     el.onclick = e => {
@@ -316,7 +318,7 @@ const Packs = {
       steps.push({ ms: 1900, run: () => { PackFX.sfx('monitor'); PackFX.bgm('walkout'); return `<div class="pk-mon"><div class="pk-mon-scr"><b>LM 27</b><small>LIVE</small></div><div class="pk-mon-stand"></div></div><div class="pk-flash"></div>`; } });
       steps.push({ ms: 1700, scr: 1, run: () => { PackFX.sfx('nation'); return `<div class="pk-unflash"></div>${beams}<div class="pk-board"><div class="pk-step in">${flag ? `<img class="pk-bflag" src="${flag}" alt="">` : ''}<b>${UI.esc(G.nationName(best.nation))}</b></div></div>`; } });
       steps.push({ ms: 1500, scr: 1, run: () => { PackFX.sfx('role'); return `${beams}<div class="pk-board"><div class="pk-step in">${G.pos(best.role)}<b class="pk-role">${best.role}</b><small>${G.ROLE_KO[best.role]}</small></div></div>`; } });
-      steps.push({ ms: 1800, scr: 1, run: () => { PackFX.sfx(best.icon ? 'icon' : 'team'); return `${beams}<div class="pk-board"><div class="pk-step in">${best.icon ? `<b class="pk-lgbig">${UI.esc(best.league)}</b><small class="pk-ic">ICON</small>` : `${G.team(best.team, 'pk-logo')}<b>${UI.esc(best.team.short)}</b><small>${UI.esc(best.league)}</small>`}</div></div>`; } });
+      steps.push({ ms: 1800, scr: 1, run: () => { PackFX.sfx(best.icon ? 'icon' : 'team'); return `${beams}<div class="pk-board"><div class="pk-step in">${best.icon ? `${this.lgLogo(best.league, 'board')}<small class="pk-ic">ICON</small>` : `${G.team(best.team, 'pk-logo')}<b>${UI.esc(best.team.short)}</b><small>${UI.esc(best.league)}</small>`}</div></div>`; } });
     }
     const rv = steps.length, conf = () => Array.from({ length: 34 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * .12}s;animation-duration:${2.2 + (i % 5) * .35}s;--r:${(i * 53) % 360}deg"></i>`).join('');
     steps.push({ ms: cards.length > 1 ? (walk ? 4200 : 2600) : 0, run: () => {

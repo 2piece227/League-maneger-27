@@ -19,7 +19,10 @@
 .pk-card.t-star { --c1: #23c47c; --c2: #052e1c; --tx: #eafff3; --ac: #6dffb4; box-shadow: inset 0 0 0 2px #6dffb4aa, 0 0 16px #2fd38a44, 0 10px 22px #000a; }
 .pk-card.t-elite { --c1: #7a3cff; --c2: #12052a; --tx: #f5ebff; --ac: #d3aaff; box-shadow: inset 0 0 0 2px #c08cff, 0 0 22px #8a4dff77, 0 10px 22px #000a; }
 .pk-card.t-icon { --c1: #fff2c4; --c2: #b98a2c; --tx: #2a1c03; box-shadow: inset 0 0 0 2px #fff1c2, 0 0 28px #f0d58a99, 0 10px 22px #000a; }
-.pk-card.art { background: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(20,13,2,.92) 78%), var(--art) center 20% / cover, linear-gradient(160deg, var(--c1), var(--c2)); --tx: #fff6dc; }
+.pk-card.art { background: linear-gradient(160deg, var(--c1), var(--c2)); --tx: #fff6dc; }
+/* ICON 사진: 살짝 흑백 (레전드 · 지나간 시절 느낌) — 사진 층에만 걸어서 글자 · 금색 테두리는 그대로 */
+.pk-photo { position: absolute; inset: 0; border-radius: inherit; z-index: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(20,13,2,.92) 78%), var(--art) center 20% / cover; filter: grayscale(.55) sepia(.12) contrast(1.06); }
+.pk-card.art > :not(.pk-photo) { z-index: 1; } .pk-card.art > :not(.pk-photo):not(.pk-ovr):not(.pk-ed) { position: relative; }
 .pk-card.art::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px #f0d58a, inset 0 0 30px rgba(240,213,138,.35); pointer-events: none; }
 .pk-card.art .pk-ovr b, .pk-card.art .pk-name { text-shadow: 0 2px 6px #000c; }
 .pk-card.art .pk-art { visibility: hidden; }
@@ -279,3 +282,13 @@
 .pk-scout { gap: 26px; } .pk-sc { display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; transition: transform .2s, opacity .2s; }
 .pk-sc:hover { transform: translateY(-4px); } .pk-sc.off { opacity: .3; filter: grayscale(1); } .pk-sc.on { transform: scale(1.08); } .pk-sc.on .pk-card { box-shadow: 0 0 0 3px #f0d58a, 0 0 40px #f0d58a88; }
 .pk-sc button { font: inherit; font-size: 12px; padding: 4px 12px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 5px; cursor: pointer; }
+/* 리그 로고 */
+.lg-logo { display: inline-block; object-fit: contain; vertical-align: middle; }
+.lg-logo.lg-lck, .lg-logo.lg-lec { filter: brightness(0) invert(1); }   /* 원본이 남색 · 검정 → 어두운 화면에서는 흰색 */
+.lg-logo.sm { height: 16px; width: auto; max-width: 34px; }
+.pk-card.t-icon:not(.art) .lg-logo.sm.lg-lck, .pk-card.t-icon:not(.art) .lg-logo.sm.lg-lec { filter: none; }
+.lg-logo.big { width: 54px; height: 44px; flex: none; }
+.lg-logo.board { height: 110px; width: auto; max-width: 220px; filter: drop-shadow(0 0 18px var(--fc)); }
+.lg-logo.board.lg-lck, .lg-logo.board.lg-lec { filter: brightness(0) invert(1) drop-shadow(0 0 18px var(--fc)); }
+.pk-em .lg-logo { width: 64%; height: 64%; } .pk-box.big .pk-em .lg-logo { width: 66%; height: 66%; }
+.pk-roles .lg-logo { height: 18px; width: 30px; }
