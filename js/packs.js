@@ -60,9 +60,10 @@ const Packs = {
   flagUrl(n, w = 320) { const h = G.NATION[n]; return h ? `https://flagcdn.com/w${w}/${h[0]}.png` : ''; },
   card(c, cls = '') {
     const tr = c.icon ? 'icon' : this.tierOf(c.ovr), f = this.flagUrl(c.nation, 80);
-    return `<div class="pk-card t-${tr} ${cls}"${c.icon ? ` data-icon="${c.id}"` : ''}>
+    const full = c.icon && c.photo;   // ICON 사진은 카드 전체 배경으로
+    return `<div class="pk-card t-${tr} ${cls}${full ? ' art' : ''}"${c.icon ? ` data-icon="${c.id}"` : ''}${full ? ` style="--art:url('${UI.esc(new URL(c.photo, location.href).href)}')"` : ''}>
       <div class="pk-ovr"${c.tmp ? ' title="OVR 미정 (임시)"' : ''}><b>${c.ovr}${c.tmp ? '<sup>*</sup>' : ''}</b><span>${G.ROLE_KO[c.role]}</span></div>
-      <div class="pk-art">${c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
+      <div class="pk-art">${full ? '' : c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${c.season ? `<small class="pk-yy">${UI.esc(c.season)}</small>` : ''}${UI.esc(c.name)}</div>
       ${c.trait && c.trait.name ? `<div class="pk-trait" title="${UI.esc(c.trait.desc || '')}">✦ ${UI.esc(c.trait.name)}</div>` : ''}
       <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${c.icon ? `<span class="pk-lg">${UI.esc(c.league)}</span><span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}<span class="pk-lg">${UI.esc(c.league)}</span>`}</div>
@@ -88,14 +89,19 @@ const Packs = {
     const a = this.iconAttrs(x), up = x.trait && x.trait.fx && x.trait.fx.attrGroup, live = x.photoOf && Player.find(x.photoOf);
     const card = { ...x, icon: true, photo: x.photo || (live && live.p.photo) };
     const G2 = Attributes.groups, skip = Attributes.SKIP[x.role] || [];
-    const bar = (g, k, label) => { const v = a[g][k], boost = up && up[0] === g; return `<div class="ip-attr${boost ? ' up' : ''}"><span>${label}</span><i><b style="width:${Math.min(100, v / 25 * 100)}%"></b></i><em>${Math.round(v)}${boost ? `<small>+${up[1]}</small>` : ''}</em></div>`; };
-    const grp = (g, label, keys) => `<div class="ip-grp"><h4>${label}${up && up[0] === g ? ' <small>✦ ' + UI.esc(x.trait.name) + '</small>' : ''}</h4>${Object.entries(keys).filter(([k]) => !skip.includes(k)).map(([k, l]) => bar(g, k, l)).join('')}</div>`;
+    const bar = (g, k, label) => { const v = a[g][k]; return `<div class="ip-attr"><span>${label}</span><i><b style="width:${Math.min(100, v / 25 * 100)}%"></b></i><em>${Math.round(v)}</em></div>`; };
+    const grp = (g, label, keys) => `<div class="ip-grp"><h4>${label}</h4>${Object.entries(keys).filter(([k]) => !skip.includes(k)).map(([k, l]) => bar(g, k, l)).join('')}</div>`;
     const tr = (x.traits || []).map(id => Traits.byId && Traits.byId[id]).filter(Boolean);
     const pool = x.champs && x.champs.length ? x.champs.map(c => ({ c })) : live ? Mastery.pool(live.p.id).slice().sort((p, q) => (q.g || 0) - (p.g || 0)).slice(0, 5) : [];
     const flag = this.flagUrl(x.nation, 80);
     const ov = document.createElement('div'); ov.className = 'ip-stage';
     ov.innerHTML = `<div class="ip-box">
-      <div class="ip-left">${this.card(card, 'big2 in')}<p class="ip-tag">각 리그를 빛낸 레전드들</p></div>
+      <div class="ip-left"><div class="ip-flip" title="카드를 눌러 뒤집기"><div class="ip-in">
+          <div class="ip-front">${this.card(card, 'big2 in')}</div>
+          <div class="ip-back"><div class="ip-bk"><span class="ip-icon">ICON</span><h3>${UI.esc(x.name)}</h3><small>${UI.esc(x.league)} 레전드 · ${G.ROLE_KO[x.role]}</small>
+            <p class="ip-desc">ICON — 각 리그를 빛낸 레전드들. 한 시즌이 아니라 커리어 전체를 기리는 카드입니다.</p>
+            ${x.bio ? `<p class="ip-bio">${UI.esc(x.bio)}</p>` : '<p class="ip-bio">약력 준비 중</p>'}</div></div>
+        </div></div><p class="ip-tag">카드를 눌러 뒤집기</p></div>
       <div class="ip-right">
         <div class="ip-head"><div><span class="ip-icon">ICON</span><span class="ip-lg">${UI.esc(x.league)} 레전드</span>
           <h2>${UI.esc(x.name)}</h2><p>${flag ? `<img src="${flag}" alt="">` : ''}${UI.esc(G.nationName(x.nation))} · ${G.ROLE_KO[x.role]}</p></div>
@@ -103,13 +109,13 @@ const Packs = {
         <div class="ip-attrs">${grp('physical', G2.physical.label, G2.physical.keys)}${grp('macro', G2.macro.label, G2.macro.keys)}${grp('mental', G2.mental.label, G2.mental.keys)}${grp('role', '포지션 특화', Attributes.role[x.role])}</div>
         <h4 class="ip-h">특성</h4>
         <div class="ip-traits">${tr.map(t => `<div class="ip-tr"><span>${t.icon || '★'}</span><div><b>${UI.esc(t.name)}</b><p>${UI.esc(t.desc)}</p></div></div>`).join('')}
-          ${x.trait ? `<div class="ip-tr ex"><span>✦</span><div><b>${UI.esc(x.trait.name)} <i>ICON 전용</i></b><p>${UI.esc(x.trait.desc || '')}</p></div></div>` : ''}</div>
+          ${x.trait ? `<div class="ip-tr"><span>${x.trait.icon || '✦'}</span><div><b>${UI.esc(x.trait.name)}</b><p>${UI.esc(x.trait.desc || '')}</p></div></div>` : ''}</div>
         ${pool.length ? `<h4 class="ip-h">대표 챔피언</h4><div class="ip-champs">${pool.map(e => `<div>${SoloQ.ic(e.c)}<small>${UI.esc((Champions.byId[e.c] || {}).name || e.c)}</small></div>`).join('')}</div>` : ''}
       </div>
       <div class="ip-foot"><button class="ip-close">닫기</button><span>LM 27 · 판타지 모드 — 개발 중</span></div>
     </div>`;
     document.body.appendChild(ov);
-    ov.onclick = e => { if (e.target === ov || e.target.closest('.ip-close')) ov.remove(); };
+    ov.onclick = e => { if (e.target === ov || e.target.closest('.ip-close')) return ov.remove(); const f = e.target.closest('.ip-flip'); if (f) f.classList.toggle('flip'); };
   },
   async render(el) {
     await this.load(); if (typeof Traits !== 'undefined') Traits.load();

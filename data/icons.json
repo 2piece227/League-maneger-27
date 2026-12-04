@@ -1,5 +1,5 @@
 {
- "_설명": "ICON 카드 (연도와 상관없이 각 리그를 빛낸 레전드). ovr: 90~110 (100 넘는 건 ICON 중에서도 최상위만). trait: 전용 특성 {name, desc, fx} — fx는 아래 _fx 목록에서 골라 숫자를 넣는다 (기존 특성보다 조금 세게 해도 됨). 세부 능력치는 ovr에 맞춰 자동으로 만든다. check가 붙은 선수는 현역 · 은퇴 여부 확인 뒤 남기거나 지우면 된다. ovr이 null이면 미리보기에서 임시 95 · traits: 기존 특성 id 목록(예: [\"immortal\"]) · trait: ICON 전용 신규 특성. fx에 attrGroup: [\"physical\", 2] 처럼 쓰면 그 분류 능력치가 모두 오른다 (physical=기술 · macro=운영 · mental=멘탈 · role=포지션 특화) · champs: 대표 챔피언 id 목록 (비우면 지금 선수 기록에서)",
+ "_설명": "ICON 카드 (연도와 상관없이 각 리그를 빛낸 레전드). ovr: 90~110 (100 넘는 건 ICON 중에서도 최상위만). trait: 전용 특성 {name, desc, fx} — fx는 아래 _fx 목록에서 골라 숫자를 넣는다 (기존 특성보다 조금 세게 해도 됨). 세부 능력치는 ovr에 맞춰 자동으로 만든다. check가 붙은 선수는 현역 · 은퇴 여부 확인 뒤 남기거나 지우면 된다. ovr이 null이면 미리보기에서 임시 95 · traits: 기존 특성 id 목록(예: [\"immortal\"]) · trait: ICON 전용 신규 특성. fx에 attrGroup: [\"physical\", 2] 처럼 쓰면 그 분류 능력치가 모두 오른다 (physical=기술 · macro=운영 · mental=멘탈 · role=포지션 특화) · champs: 대표 챔피언 id 목록 (비우면 지금 선수 기록에서) · photo: 카드 사진 (assets/icons/...) · bio: 카드 뒷면 선수 약력 (카드를 누르면 뒤집힌다)",
  "_예시": {
   "name": "Faker",
   "ovr": 105,
@@ -122,14 +122,15 @@
    "traits": [
     "immortal"
    ],
-   "photoOf": "faker",
    "champs": [
     "Ryze",
     "Leblanc",
     "Zed",
     "Azir",
     "Orianna"
-   ]
+   ],
+   "photo": "assets/icons/faker.jpg",
+   "bio": "Faker는 명실상부 리그 오브 레전드 역사상 최고의 선수이며, e스포츠 그 자체를 상징하는 이름이다. 2013년 데뷔해 지금까지 단 한 팀, T1에서만 뛰었다. 데뷔 시즌부터 세계 정상에 올랐고, 월드 챔피언십 최다 우승 기록을 가진 유일무이한 미드 라이너다. 전성기가 끝났다는 말이 나올 때마다 다시 정상으로 돌아왔고, 그래서 그는 \"불사대마왕\"이라 불린다."
   },
   {
    "id": "icon-kuro",
