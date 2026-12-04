@@ -3,6 +3,8 @@
 //   실제 사이트 경로에서는 아무 일도 하지 않는다. 다른 모든 스크립트보다 먼저 읽어야 한다.
 (() => {
   // 베타 주소(beta.lm27.party · workers.dev 미리보기): 베타 기능은 켜되 저장소는 그 주소 전용이라 'beta:'로 나눌 필요가 없다 (나중에 정식 출시 때 키를 옮길 일도 없게)
+  // 정식 주소(lm27.party): 같은 빌드를 BETA 표시 · '베타' 꼬리표 없이 (판타지 포함). 저장소도 그 주소 전용
+  if (/^(www\.)?lm27\.party$/.test(location.hostname)) { window.LM_BETA = true; window.LM_SITE = true; return; }
   const own = /^beta\.lm27\.party$|\.workers\.dev$/.test(location.hostname);
   if (!own && !/\/beta-[a-z0-9]+\//.test(location.pathname)) return;
   window.LM_BETA = true;

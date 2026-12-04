@@ -893,10 +893,10 @@ const Updates = {
     const btn = document.querySelector('#screen-title [data-action="updates"]');
     if (btn && this.isNew() && !btn.querySelector('.upd-new')) btn.querySelector('b').insertAdjacentHTML('beforeend', ' <em class="upd-new">NEW</em>');
     const ver = document.querySelector('#screen-title .version');
-    if (ver) { ver.textContent = `v${this.latest().v} · 베타 · 업데이트 노트`; ver.onclick = () => this.open(); }
+    if (ver) { ver.textContent = `v${this.latest().v}${window.LM_SITE ? "" : " · 베타"} · 업데이트 노트`; ver.onclick = () => this.open(); }
     if (this.isNew() && !this._shown && this.returning()) { this._shown = true; setTimeout(() => { if (!document.querySelector('.modal-back') && document.querySelector('#screen-title.active, #screen-title.play')) this.open(); }, 1200); }   // 그사이 불러오기 등 다른 창을 열었으면 띄우지 않는다 (NEW 표시는 남는다)
   },
 };
 Views['career-updates'] = el => Updates.view(el);
 // 타이틀 버전 표시는 업데이트 노트 맨 앞 버전을 따른다 (index.html 고정값을 덮어쓴다)
-document.querySelectorAll('.version').forEach(e => { e.textContent = `v${Updates.LIST[0].v}${window.LM_BETA ? " · 베타" : ""}`; });
+document.querySelectorAll('.version').forEach(e => { e.textContent = `v${Updates.LIST[0].v}${window.LM_BETA && !window.LM_SITE ? " · 베타" : ""}`; });

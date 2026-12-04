@@ -6,3 +6,4 @@ wrangler.jsonc
 tools
 node_modules
 *.md
+worker.js
