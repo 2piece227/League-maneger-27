@@ -143,7 +143,7 @@ const Patch = {
     Market.post(`[패치] ${P.v} ${P.big ? '프리시즌 대규모 ' : P.worlds ? '월즈 ' : ''}패치 적용 — ${dn.slice(0, 3).map(x => nm(x.c)).join('·')}${dn.length ? ' 너프' : ''}${up.length ? `, ${up.slice(0, 3).map(x => nm(x.c)).join('·')} 버프` : ''}`,
       `패치 ${Sim.josa(P.v, '이', '가')} 적용됐습니다.${P.worlds ? ' 월드 챔피언십은 이 패치로 치러집니다.' : ''} 메타가 자리 잡기까지는 1~2주가 걸릴 전망입니다. ${P.changes.map(x => `${nm(x.c)} ${x.d > 0 ? '▲' : '▼'} ${x.lines.map(l => l.txt).join(', ')}`).join(' / ')}`, null);
     const t = Roster.team(); if (!t || App.state.unemployed) return;
-    const tips = up.map(x => { const ch = Champions.byId[x.c], r = (ch.positions || [])[0], p = t.players.find(q => q.role === r && !q.sub); if (!p) return null; const e = Mastery.pool(p.id).find(q => q.c === x.c); return (!e || e.m < 12) ? { p: p.name, c: ch.name } : null; }).filter(Boolean);
+    const tips = up.map(x => { const ch = Champions.byId[x.c], r = this.roleOf(x), p = t.players.find(q => q.role === r && !q.sub); if (!p) return null; const e = Mastery.pool(p.id).find(q => q.c === x.c); return (!e || e.m < 12) ? { p: p.name, c: ch.name } : null; }).filter(Boolean);
     if (tips.length) Inbox.push({ from: { name: '코칭스태프', role: 'coach' }, subject: `패치 ${P.v} — 연습이 필요한 챔피언`, link: 'training-individual', body: `이번 패치로 ${Sim.josa(tips.map(x => x.c).join(', '), '이', '가')} 좋아졌는데, ${tips.map(x => `${x.p}의 ${x.c}`).join(', ')} 숙련도가 아직 낮습니다.\n\n개인 훈련에서 연습 챔피언으로 지정하는 걸 추천합니다.` });
   },
   preview(P) {

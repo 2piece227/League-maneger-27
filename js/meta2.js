@@ -110,7 +110,7 @@ const Meta2 = {
       const win = g.result.win, st = g.result.stats || [], teams = g.result.teams || {};
       const rows = st.length ? st.map((x, i) => ({ c: x[1], pid: x[0], k: i < 5 ? 'B' : 'R' })) : ['B', 'R'].flatMap(k => ((g.picks || {})[k] || []).map(x => ({ c: x.c, pid: x.pid, role: x.role, k })));
       rows.forEach(x => {
-        if (!x.c) return; const role = x.role || rm.get(x.pid) || ((Champions.byId[x.c] || {}).positions || [])[0] || 'MID', key = x.c + '|' + role, won = teams[x.k] === win;
+        if (!x.c) return; const role = x.role || rm.get(x.pid) || Patch.roleOf({ c: x.c }) || 'MID', key = x.c + '|' + role, won = teams[x.k] === win;
         const a = (A[key] ||= [0, 0]); a[0]++; if (won) a[1]++;
         const sx = this.sl(x.c, role);
         if (sx) {
@@ -139,7 +139,7 @@ const Meta2 = {
     vs.forEach(v => Object.entries(s.rec[v] || {}).forEach(([l, A]) => { if (lg !== 'ALL' && l !== lg) return; games += (s.n[v] || {})[l] || 0;
       Object.entries(A).forEach(([k, a]) => { if (k.startsWith('b|')) { ban[k.slice(2)] = (ban[k.slice(2)] || 0) + a; return; } const [c, r] = k.split('|'); const x = (rows[c] ||= { c, p: 0, w: 0, roles: {} }); x.p += a[0]; x.w += a[1]; x.roles[r] = (x.roles[r] || 0) + a[0]; }); }));
     Object.keys(ban).forEach(c => { rows[c] ||= { c, p: 0, w: 0, roles: {} }; });
-    return { games, list: Object.values(rows).map(x => ({ ...x, b: ban[x.c] || 0, role: Object.entries(x.roles).sort((a, b) => b[1] - a[1])[0]?.[0] || ((Champions.byId[x.c] || {}).positions || [])[0] })) };
+    return { games, list: Object.values(rows).map(x => ({ ...x, b: ban[x.c] || 0, role: Object.entries(x.roles).sort((a, b) => b[1] - a[1])[0]?.[0] || Patch.roleOf({ c: x.c }) }  /* 밴만 된 챔피언: 실제 프로 기록상 주 포지션 (럼블 = 탑) */)) };
   },
   // 떠오르는 픽: 이번 패치 픽률이 지난 패치의 1.8배 이상 (4픽 이상) · 퍼지는 숨은 카드
   rising() {
