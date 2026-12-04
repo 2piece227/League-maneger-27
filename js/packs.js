@@ -87,7 +87,7 @@ const Packs = {
     if (this._pool) return this._pool;
     const L = ['LCK', 'LPL', 'LEC', 'LCS'], out = { bronze: [], silver: [], gold: [], elite: [], icon: [] };
     App.db.teams.filter(t => L.includes(t.league)).forEach(t => t.players.forEach(p => { if (!p.ovr || p.role === 'COACH') return; out[this.tierOf(Math.min(98, p.ovr))].push({ id: p.id, name: p.name, role: p.role, nation: p.nation, ovr: p.ovr, photo: p.photo, team: t, league: t.league }); }));
-    out.icon = (this.iconData || this.ICONS).map(x => ({ ...x, ovr: x.ovr || 95, tmp: !x.ovr, icon: true }));   // ovr을 아직 안 정한 ICON은 임시 95
+    out.icon = (this.iconData || this.ICONS).map(x => ({ ...x, ovr: x.ovr || x.suggest || 95, tmp: !x.ovr, icon: true }));   // ovr을 아직 안 정한 ICON은 커리어 기록 참고값(suggest) · 없으면 95
     return (this._pool = out);
   },
   roll(pk, r) { let v = r, last = null; for (const [k, w] of Object.entries(pk.odds)) { last = k; v -= w; if (v <= 0) return k; } return last; },
@@ -113,13 +113,13 @@ const Packs = {
     </div>`;
   },
   // ---------- 상점 ----------
-  // ICON 데이터: data/icons.json (ovr 90~110 · 전용 특성). 없으면 위 임시 목록
+  // ICON 데이터: data/icons.json (ovr 95~114 · 전용 특성). 없으면 위 임시 목록
   load() { return this._ld ||= fetch('data/icons.json').then(r => r.ok ? r.json() : null).then(d => { if (d && d.icons) { this.iconData = d.icons; this._pool = null; } }).catch(() => {}); },
   // ICON 세부 능력치: OVR에 맞춰 포지션 기준값을 고르게 올린다 (ICON은 능력치 상한 22 — 99를 넘는 OVR을 위해). 판타지 모드 경기에서 쓴다
   iconAttrs(x) {
-    // ICON은 능력치 상한 25 (OVR 99를 넘기 위해). 포지션 목표 평균 주변으로 흩뿌린 뒤 평균을 OVR에 맞춘다
-    const MAX = 25, ca = Attributes.caFor(x.ovr || 95, x.role), r = Sim.rng('icon:' + x.id), cap = v => Math.max(1, Math.min(MAX, v));
-    const spread = keys => Object.fromEntries(Object.keys(keys).map(k => [k, cap(ca + (r() - .5) * 5)]));
+    // ICON은 능력치 상한 30 (현역은 20 · OVR 99를 크게 넘기 위해). 포지션 목표 평균 주변으로 넓게 흩뿌려 강점이 드러나게 한 뒤 평균을 OVR에 맞춘다
+    const MAX = 30, ca = Attributes.caFor(x.ovr || x.suggest || 95, x.role), r = Sim.rng('icon:' + x.id), cap = v => Math.max(1, Math.min(MAX, v));
+    const spread = keys => Object.fromEntries(Object.keys(keys).map(k => [k, cap(ca + (r() - .5) * 8)]));
     const a = { physical: spread(Attributes.groups.physical.keys), macro: spread(Attributes.groups.macro.keys), mental: spread(Attributes.groups.mental.keys), role: spread(Attributes.role[x.role] || {}), hidden: {} };
     for (let i = 0; i < 4; i++) { const k = ca / (Attributes.raw(a, x.role) || 1); ['physical', 'macro', 'mental', 'role'].forEach(g => Object.keys(a[g]).forEach(q => { a[g][q] = cap(a[g][q] * k); })); }
     ['physical', 'macro', 'mental', 'role'].forEach(g => Object.keys(a[g]).forEach(q => { a[g][q] = Math.round(a[g][q] * 10) / 10; }));
@@ -132,7 +132,7 @@ const Packs = {
     const a = this.iconAttrs(x), up = x.trait && x.trait.fx && x.trait.fx.attrGroup, live = x.photoOf && Player.find(x.photoOf);
     const card = { ...x, icon: true, photo: x.photo || (live && live.p.photo) };
     const G2 = Attributes.groups, skip = Attributes.SKIP[x.role] || [];
-    const bar = (g, k, label) => { const v = a[g][k]; return `<div class="ip-attr"><span>${label}</span><i><b style="width:${Math.min(100, v / 25 * 100)}%"></b></i><em>${Math.round(v)}</em></div>`; };
+    const bar = (g, k, label) => { const v = a[g][k]; return `<div class="ip-attr"><span>${label}</span><i><b style="width:${Math.min(100, v / 30 * 100)}%"></b></i><em>${Math.round(v)}</em></div>`; };
     const grp = (g, label, keys) => `<div class="ip-grp"><h4>${label}</h4>${Object.entries(keys).filter(([k]) => !skip.includes(k)).map(([k, l]) => bar(g, k, l)).join('')}</div>`;
     const tr = (x.traits || []).map(id => Traits.byId && Traits.byId[id]).filter(Boolean);
     const pool = x.champs && x.champs.length ? x.champs.map(c => ({ c })) : live ? Mastery.pool(live.p.id).slice().sort((p, q) => (q.g || 0) - (p.g || 0)).slice(0, 5) : [];

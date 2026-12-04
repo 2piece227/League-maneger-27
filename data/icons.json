@@ -1,5 +1,5 @@
 {
- "_설명": "ICON 카드 (연도와 상관없이 각 리그를 빛낸 레전드). ovr: 90~110 (100 넘는 건 ICON 중에서도 최상위만). trait: 전용 특성 {name, desc, fx} — fx는 아래 _fx 목록에서 골라 숫자를 넣는다 (기존 특성보다 조금 세게 해도 됨). 세부 능력치는 ovr에 맞춰 자동으로 만든다. check가 붙은 선수는 현역 · 은퇴 여부 확인 뒤 남기거나 지우면 된다. ovr이 null이면 미리보기에서 임시 95 · traits: 기존 특성 id 목록(예: [\"immortal\"]) · trait: ICON 전용 신규 특성. fx에 attrGroup: [\"physical\", 2] 처럼 쓰면 그 분류 능력치가 모두 오른다 (physical=기술 · macro=운영 · mental=멘탈 · role=포지션 특화) · champs: 대표 챔피언 id 목록 (비우면 지금 선수 기록에서) · photo: 카드 사진 (assets/icons/...) · bio: 카드 뒷면 선수 약력 (카드를 누르면 뒤집힌다)",
+ "_설명": "ICON 카드 (연도와 상관없이 각 리그를 빛낸 레전드). ovr: 95~114 (현역 최상위 99보다 높게 · 100 넘는 건 ICON 중에서도 최상위만) · suggest: 커리어 기록 참고값 (data/icon-career.json, ovr이 없으면 이 값). trait: 전용 특성 {name, desc, fx} — fx는 아래 _fx 목록에서 골라 숫자를 넣는다 (기존 특성보다 조금 세게 해도 됨). 세부 능력치는 ovr에 맞춰 자동으로 만든다. check가 붙은 선수는 현역 · 은퇴 여부 확인 뒤 남기거나 지우면 된다. ovr이 null이면 미리보기에서 suggest(없으면 95) · traits: 기존 특성 id 목록(예: [\"immortal\"]) · trait: ICON 전용 신규 특성. fx에 attrGroup: [\"physical\", 2] 처럼 쓰면 그 분류 능력치가 모두 오른다 (physical=기술 · macro=운영 · mental=멘탈 · role=포지션 특화) · champs: 대표 챔피언 id 목록 (비우면 지금 선수 기록에서) · photo: 카드 사진 (assets/icons/...) · bio: 카드 뒷면 선수 약력 (카드를 누르면 뒤집힌다)",
  "_예시": {
   "name": "Faker",
   "ovr": 105,
@@ -54,7 +54,8 @@
    "role": "TOP",
    "nation": "South Korea",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 99
   },
   {
    "id": "icon-cuvee",
@@ -63,7 +64,8 @@
    "role": "TOP",
    "nation": "South Korea",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 97
   },
   {
    "id": "icon-khan",
@@ -72,7 +74,8 @@
    "role": "TOP",
    "nation": "South Korea",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 101
   },
   {
    "id": "icon-bengi",
@@ -81,7 +84,8 @@
    "role": "JGL",
    "nation": "South Korea",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 101
   },
   {
    "id": "icon-score",
@@ -90,7 +94,8 @@
    "role": "JGL",
    "nation": "South Korea",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 99
   },
   {
    "id": "icon-peanut",
@@ -98,12 +103,15 @@
    "league": "LCK",
    "role": "JGL",
    "nation": "South Korea",
-   "ovr": null,
+   "ovr": 102,
    "trait": {
     "name": "탁월함",
     "desc": "10년의 탁월함. 어느 시즌에도 기량이 흔들리지 않습니다 (컨디션 기복이 적음).",
-    "fx": { "formAmp": 0.6 }
-   }
+    "fx": {
+     "formAmp": 0.6
+    }
+   },
+   "suggest": 103
   },
   {
    "id": "icon-faker",
@@ -111,7 +119,7 @@
    "league": "LCK",
    "role": "MID",
    "nation": "South Korea",
-   "ovr": 110,
+   "ovr": 114,
    "trait": {
     "name": "고전파",
     "desc": "기본기의 정점. 피지컬 · 라인전 · 성장 · 반응속도가 모두 오릅니다.",
@@ -143,7 +151,8 @@
    "role": "MID",
    "nation": "South Korea",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 99
   },
   {
    "id": "icon-pawn",
@@ -152,7 +161,8 @@
    "role": "MID",
    "nation": "South Korea",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 101
   },
   {
    "id": "icon-bang",
@@ -160,8 +170,9 @@
    "league": "LCK",
    "role": "BOT",
    "nation": "South Korea",
-   "ovr": null,
-   "trait": null
+   "ovr": 104,
+   "trait": null,
+   "suggest": 102
   },
   {
    "id": "icon-pray",
@@ -169,8 +180,16 @@
    "league": "LCK",
    "role": "BOT",
    "nation": "South Korea",
-   "ovr": null,
-   "trait": null
+   "ovr": 107,
+   "trait": {
+    "name": "신궁",
+    "desc": "한 발도 허투루 쏘지 않는 정확함. 교전 피해와 마무리 능력이 오릅니다.",
+    "fx": {
+     "dmg": 1.05,
+     "finish": 1.2
+    }
+   },
+   "suggest": 100
   },
   {
    "id": "icon-deft",
@@ -178,8 +197,9 @@
    "league": "LCK",
    "role": "BOT",
    "nation": "South Korea",
-   "ovr": null,
-   "trait": null
+   "ovr": 102,
+   "trait": null,
+   "suggest": 103
   },
   {
    "id": "icon-wolf",
@@ -188,7 +208,8 @@
    "role": "SUP",
    "nation": "South Korea",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 101
   },
   {
    "id": "icon-madlife",
@@ -197,7 +218,8 @@
    "role": "SUP",
    "nation": "South Korea",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 97
   },
   {
    "id": "icon-gorilla",
@@ -206,7 +228,8 @@
    "role": "SUP",
    "nation": "South Korea",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 100
   },
   {
    "id": "icon-mata",
@@ -215,7 +238,8 @@
    "role": "SUP",
    "nation": "South Korea",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 101
   },
   {
    "id": "icon-beryl",
@@ -224,7 +248,8 @@
    "role": "SUP",
    "nation": "South Korea",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 101
   },
   {
    "id": "icon-theshy",
@@ -232,8 +257,9 @@
    "league": "LPL",
    "role": "TOP",
    "nation": "South Korea",
-   "ovr": null,
-   "trait": null
+   "ovr": 105,
+   "trait": null,
+   "suggest": 101
   },
   {
    "id": "icon-369",
@@ -241,9 +267,10 @@
    "league": "LPL",
    "role": "TOP",
    "nation": "China",
-   "ovr": null,
+   "ovr": 99,
    "trait": null,
-   "memo": "현역 예외"
+   "memo": "현역 예외",
+   "suggest": 102
   },
   {
    "id": "icon-clearlove",
@@ -252,7 +279,8 @@
    "role": "JGL",
    "nation": "China",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 100
   },
   {
    "id": "icon-mlxg",
@@ -261,7 +289,8 @@
    "role": "JGL",
    "nation": "China",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 98
   },
   {
    "id": "icon-karsa",
@@ -271,7 +300,8 @@
    "nation": "Taiwan",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 99
   },
   {
    "id": "icon-rookie",
@@ -281,7 +311,8 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "memo": "현역 예외"
+   "memo": "현역 예외",
+   "suggest": 101
   },
   {
    "id": "icon-doinb",
@@ -291,7 +322,8 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "memo": "현역 예외"
+   "memo": "현역 예외",
+   "suggest": 100
   },
   {
    "id": "icon-scout",
@@ -301,7 +333,8 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 101
   },
   {
    "id": "icon-cool",
@@ -310,7 +343,8 @@
    "role": "MID",
    "nation": "China",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 97
   },
   {
    "id": "icon-uzi",
@@ -318,8 +352,16 @@
    "league": "LPL",
    "role": "BOT",
    "nation": "China",
-   "ovr": null,
-   "trait": null
+   "ovr": 108,
+   "trait": {
+    "name": "광견",
+    "desc": "물러서지 않는 공격성. 라인전 딜교환과 교전 화력이 오릅니다.",
+    "fx": {
+     "trade": 1.2,
+     "dmg": 1.04
+    }
+   },
+   "suggest": 100
   },
   {
    "id": "icon-jackeylove",
@@ -329,7 +371,8 @@
    "nation": "China",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 102
   },
   {
    "id": "icon-ming",
@@ -339,7 +382,8 @@
    "nation": "China",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 101
   },
   {
    "id": "icon-meiko",
@@ -349,7 +393,8 @@
    "nation": "China",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 103
   },
   {
    "id": "icon-soaz",
@@ -358,7 +403,8 @@
    "role": "TOP",
    "nation": "France",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 99
   },
   {
    "id": "icon-odoamne",
@@ -368,7 +414,8 @@
    "nation": "Romania",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 98
   },
   {
    "id": "icon-wunder",
@@ -378,7 +425,8 @@
    "nation": "Denmark",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 100
   },
   {
    "id": "icon-jankos",
@@ -388,7 +436,8 @@
    "nation": "Poland",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 101
   },
   {
    "id": "icon-diamondprox",
@@ -397,7 +446,8 @@
    "role": "JGL",
    "nation": "Russia",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 95
   },
   {
    "id": "icon-caps",
@@ -405,9 +455,16 @@
    "league": "LEC",
    "role": "MID",
    "nation": "Denmark",
-   "ovr": null,
-   "trait": null,
-   "memo": "현역 예외 — LEC의 얼굴"
+   "ovr": 101,
+   "trait": {
+    "name": "유체롤",
+    "desc": "유럽 체고 롤러. 큰 무대일수록 더 강해집니다.",
+    "fx": {
+     "bigOvr": 2
+    }
+   },
+   "memo": "현역 예외 — LEC의 얼굴",
+   "suggest": 103
   },
   {
    "id": "icon-xpeke",
@@ -416,7 +473,8 @@
    "role": "MID",
    "nation": "Spain",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 97
   },
   {
    "id": "icon-froggen",
@@ -425,7 +483,8 @@
    "role": "MID",
    "nation": "Denmark",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 97
   },
   {
    "id": "icon-powerofevil",
@@ -435,7 +494,8 @@
    "nation": "Germany",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 96
   },
   {
    "id": "icon-rekkles",
@@ -445,7 +505,8 @@
    "nation": "Sweden",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 100
   },
   {
    "id": "icon-perkz",
@@ -455,7 +516,8 @@
    "nation": "Croatia",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 101
   },
   {
    "id": "icon-upset",
@@ -465,7 +527,8 @@
    "nation": "Germany",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 97
   },
   {
    "id": "icon-yellowstar",
@@ -474,7 +537,8 @@
    "role": "SUP",
    "nation": "France",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 98
   },
   {
    "id": "icon-mikyx",
@@ -484,7 +548,8 @@
    "nation": "Slovenia",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 101
   },
   {
    "id": "icon-hylissang",
@@ -494,7 +559,8 @@
    "nation": "Bulgaria",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 99
   },
   {
    "id": "icon-dyrus",
@@ -503,7 +569,8 @@
    "role": "TOP",
    "nation": "United States",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 97
   },
   {
    "id": "icon-hauntzer",
@@ -512,7 +579,8 @@
    "role": "TOP",
    "nation": "United States",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 98
   },
   {
    "id": "icon-licorice",
@@ -522,7 +590,8 @@
    "nation": "Canada",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 98
   },
   {
    "id": "icon-meteos",
@@ -531,7 +600,8 @@
    "role": "JGL",
    "nation": "United States",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 99
   },
   {
    "id": "icon-svenskeren",
@@ -540,7 +610,8 @@
    "role": "JGL",
    "nation": "Denmark",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 99
   },
   {
    "id": "icon-xmithie",
@@ -549,7 +620,8 @@
    "role": "JGL",
    "nation": "United States",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 99
   },
   {
    "id": "icon-bjergsen",
@@ -558,7 +630,8 @@
    "role": "MID",
    "nation": "Denmark",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 100
   },
   {
    "id": "icon-jensen",
@@ -568,7 +641,8 @@
    "nation": "Denmark",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 99
   },
   {
    "id": "icon-doublelift",
@@ -577,7 +651,8 @@
    "role": "BOT",
    "nation": "United States",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 100
   },
   {
    "id": "icon-sneaky",
@@ -586,7 +661,8 @@
    "role": "BOT",
    "nation": "United States",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 100
   },
   {
    "id": "icon-zven",
@@ -596,7 +672,8 @@
    "nation": "Denmark",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 100
   },
   {
    "id": "icon-aphromoo",
@@ -606,7 +683,8 @@
    "nation": "United States",
    "ovr": null,
    "trait": null,
-   "check": "현역 · 은퇴 여부 확인 필요"
+   "check": "현역 · 은퇴 여부 확인 필요",
+   "suggest": 97
   },
   {
    "id": "icon-xpecial",
@@ -615,7 +693,8 @@
    "role": "SUP",
    "nation": "United States",
    "ovr": null,
-   "trait": null
+   "trait": null,
+   "suggest": 97
   }
  ]
 }
