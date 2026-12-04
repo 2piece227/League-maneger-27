@@ -282,11 +282,58 @@ const Fantasy = {
       </div>`;
   },
   // ---------- 강화 화면 ----------
+  SKIP_KEY: 'lm27.fzUgSkip',
+  // 강화 전후 능력치 차이 (이름 · 전 · 후 · 차이), 많이 바뀐 순
+  attrDiff(A0, A1) {
+    const lab = this._lab ||= Object.assign({}, ...Object.values(Attributes.groups).map(g => g.keys), ...Object.values(Attributes.role));
+    const out = [];
+    ['physical', 'macro', 'mental', 'role'].forEach(g => Object.keys({ ...(A0[g] || {}), ...(A1[g] || {}) }).forEach(k => {
+      const a = (A0[g] || {})[k] || 0, b = (A1[g] || {})[k] || 0; if (Math.abs(b - a) >= .05) out.push({ n: lab[k] || k, a, b, d: b - a });
+    }));
+    return out.sort((x, y) => Math.abs(y.d) - Math.abs(x.d));
+  },
+  f1(v) { return (Math.round(v * 10) / 10).toFixed(1); },
+  rowsHtml(L) {
+    const sg = v => (v > 0 ? '+' : '') + this.f1(v);
+    return `<div class="ua-row ovr" style="--i:0"><span>OVR</span><b>${L.o0}</b><em>→</em><b>${L.o1}</b><small class="${L.o1 > L.o0 ? 'up' : L.o1 < L.o0 ? 'dn' : ''}">${L.o1 === L.o0 ? '±0' : (L.o1 > L.o0 ? '+' : '') + (L.o1 - L.o0)}</small></div>`
+      + (L.rows.length ? L.rows.map((r, i) => `<div class="ua-row" style="--i:${i + 1}"><span>${r.n}</span><b>${this.f1(r.a)}</b><em>→</em><b>${this.f1(r.b)}</b><small class="${r.d > 0 ? 'up' : 'dn'}">${sg(r.d)}</small></div>`).join('') : '<p class="ua-none">능력치 변화 없음</p>');
+  },
+  // 결과 요약 (강화 창 오른쪽): OVR 변화 + 많이 바뀐 능력치
+  lastHtml(L) {
+    const t = L.res === 'ok' ? `성공 · ${L.lv}강` : L.res === 'kept' ? `실패 · 보호권으로 ${L.lv}강 유지` : `실패 · ${L.lv0}강 → ${L.lv}강`;
+    return `<div class="ug-last ${L.res}"><b>${t}</b> <span>OVR ${L.o0} → ${L.o1}</span>${L.rows.length ? `<div>${L.rows.slice(0, 8).map(r => `<i class="${r.d > 0 ? 'up' : 'dn'}">${r.n} ${r.d > 0 ? '+' : ''}${this.f1(r.d)}</i>`).join('')}${L.rows.length > 8 ? `<i>외 ${L.rows.length - 8}개</i>` : ''}</div>` : ''}</div>`;
+  },
+  // 강화 연출: 재료가 빨려 들어감 → 충전 → 결과(성공 빛 · 실패 균열 · 보호막) → 오른 능력치. 건너뛰기 가능
+  ugPlay(ov, d, sfx, done) {
+    const L = d.last, el = document.createElement('div'), T = [], at = (ms, f) => T.push(setTimeout(f, ms)), n = d.mats.length;
+    el.className = 'ug-anim';
+    el.innerHTML = `<div class="ua-sky"></div><div class="ua-core"><i class="ua-ring"></i><i class="ua-ring r2"></i><i class="ua-rays"></i>
+        <div class="ua-card">${d.pre}</div>${d.mats.map((h, i) => `<div class="ua-mat" style="--a:${Math.round(i * 360 / n + (n === 2 ? 0 : -90))}deg;--d:${i * .12}s">${h}</div>`).join('')}
+        ${Array.from({ length: 14 }, (_, i) => `<i class="ua-spark" style="--a:${i * 360 / 14}deg;--l:${90 + (i % 3) * 40}px"></i>`).join('')}</div>
+      <p class="ua-cap">${L.nx}강 도전</p><div class="ua-out"></div><button class="ua-skip">건너뛰기 ▶▶</button>`;
+    ov.appendChild(el);
+    const card = el.querySelector('.ua-card'), cap = el.querySelector('.ua-cap'), out = el.querySelector('.ua-out'), btn = el.querySelector('.ua-skip');
+    let shown = false, ended = false;
+    const reveal = () => {
+      if (shown) return; shown = true;
+      el.classList.add('reveal', L.res); card.innerHTML = d.post + (L.res === 'no' ? '<i class="ug-boom"></i>' : '');
+      cap.textContent = L.res === 'ok' ? `강화 성공! ${L.lv}강` : L.res === 'kept' ? `실패 · 보호권으로 ${L.lv}강 유지` : `강화 실패 · ${L.lv}강`;
+      sfx();
+    };
+    const stats = () => { reveal(); if (ended) return; ended = true; out.innerHTML = this.rowsHtml(L); el.classList.add('done'); btn.textContent = '확인'; };
+    const close = () => { T.forEach(clearTimeout); el.remove(); done(); };
+    el.onclick = e => { e.stopPropagation(); if (e.target.closest('.ua-skip')) { if (ended) close(); else { T.forEach(clearTimeout); el.classList.add('fast'); stats(); } } };
+    at(60, () => el.classList.add('feed'));
+    at(950, () => { el.classList.add('charge'); cap.textContent = '강화 중…'; PackFX.sfx('shake'); });
+    at(2400, reveal);
+    at(3000, stats);
+  },
   upgrade(uid) {
     const F = this.F(), c = this.card(uid); if (!c || c.staff) return;
     const used = u => Object.values(F.lineup).includes(u) || F.staff.includes(u);
     const ov = document.createElement('div'); ov.className = 'ug-stage'; document.body.appendChild(ov);
-    let sel = [], busy = 0, res = null, guard = false;
+    let sel = [], busy = 0, res = null, guard = false, last = null, skip = false;
+    try { skip = !!Store.get(this.SKIP_KEY); } catch (e) {}
     const draw = () => {
       const lv = c.lv || 0, nx = lv + 1, g = this.gauge(c, sel.map(u => this.card(u))), p = this.chance(c, sel);
       const pool = F.cards.filter(x => x.uid !== uid && !x.staff && !used(x.uid)).sort((a, b) => (!!a.icon - !!b.icon) || (this.cur(a) - this.cur(b)));   // 싼 재료부터 · ICON은 맨 뒤 (실수로 갈지 않게)
@@ -294,14 +341,15 @@ const Fantasy = {
         <div class="ug-top"><h3>카드 강화</h3><button class="ug-x" data-u="close">닫기</button></div>
         <div class="ug-main">
           <div class="ug-card${res ? ' ' + res : ''}">${Packs.card(this.view(c), 'in')}${res === 'no' ? '<i class="ug-boom"></i>' : ''}${res ? `<b class="ug-res">${res === 'ok' ? `성공! ${c.lv}강` : res === 'kept' ? `실패 · 보호권으로 ${c.lv || 0}강 유지` : `강화 실패 → ${c.lv}강`}</b>` : ''}</div>
-          <div class="ug-info">${lv >= this.MAXLV ? '<p class="ug-big">최대 강화 (10강)</p>' : `
+          <div class="ug-info">${res && last ? this.lastHtml(last) : ''}${lv >= this.MAXLV ? '<p class="ug-big">최대 강화 (10강)</p>' : `
             <p class="ug-big">${lv}강 → <b>${nx}강</b></p>
             <p>OVR <b>${this.cur(c)}</b> → <b class="up">${c.ovr + this.UP[nx]}</b> <small>(+${this.UP[nx] - this.UP[lv]})</small></p>
             <div class="ug-gauge"><i style="width:${g}%"></i><span>게이지 ${g}%</span></div>
             <p>성공 확률 <b class="ug-p">${p.toFixed(p < 10 ? 1 : 0)}%</b> <small>· 풀게이지 ${this.RATE[nx]}%</small></p>
             ${lv ? `<label class="ug-prot${F.prot ? '' : ' off'}"><input type="checkbox" data-u="prot"${guard && F.prot ? ' checked' : ''}${F.prot ? '' : ' disabled'}> 🛡 강화 보호권 사용 <small>보유 ${F.prot || 0}장 · 실패해도 단계 유지 · 쓰면 성공 · 실패 모두 1장 소모</small></label>` : ''}
             <p class="ug-note">${lv ? (guard && F.prot ? '실패해도 <b>단계가 그대로</b>입니다 (보호권).' : `실패하면 <b>${lv - 1}강</b>으로 떨어집니다.`) : '실패하면 재료만 사라집니다.'} 재료는 성공 · 실패 모두 사라집니다.<br>재료 기본 OVR이 <b>${this.need(c)}</b>${this.STEP[nx] ? ` (기본 ${Math.min(this.REF, c.ovr)} + ${nx}강 도전 +${this.STEP[nx]})` : ''}${c.ovr > this.REF ? ` · 기본 OVR ${c.ovr}이지만 기준은 ${this.REF}까지만` : ''} 이상이면 1장에 34% 이상 — 3장이면 풀게이지. 1 낮을 때마다 20%씩 줄고 11 낮은 데서 멈춥니다. 같은 선수 카드는 +${this.SAME}로 칩니다. 강화로 오른 OVR은 보지 않습니다.</p>
-            <button class="ug-go" data-u="go"${sel.length && !busy ? '' : ' disabled'}>강화하기</button>`}</div>
+            <button class="ug-go" data-u="go"${sel.length && !busy ? '' : ' disabled'}>강화하기</button>
+            <label class="ug-skipc"><input type="checkbox" data-u="skip"${skip ? ' checked' : ''}> 애니메이션 스킵 <small>결과와 오른 능력치만 바로 봅니다</small></label>`}</div>
         </div>
         <h4>재료 <small>${sel.length}/${this.MATS} · 주전 · 배치된 카드는 쓸 수 없습니다</small></h4>
         <div class="ug-pool">${pool.map(x => `<div data-m="${x.uid}" class="${sel.includes(x.uid) ? 'on' : ''}">${Packs.card(this.view(x), 'xs')}<small>${this.fill(x, c)}%</small></div>`).join('') || '<p class="pk-note">재료로 쓸 카드가 없습니다. 팩에서 카드를 더 모으세요.</p>'}</div>
@@ -313,16 +361,21 @@ const Fantasy = {
       const u = e.target.closest('[data-u]'), m = e.target.closest('[data-m]');
       if (u && u.dataset.u === 'close' || e.target === ov) { ov.remove(); Squad.apply(); if (this._el && this._el.isConnected && Router.current() === 'fantasy-club') this.club(this._el); return; }
       if (u && u.dataset.u === 'prot') { guard = !!u.checked; return draw(); }
+      if (u && u.dataset.u === 'skip') { skip = !!u.checked; try { Store.set(this.SKIP_KEY, skip ? 1 : 0); } catch (e) {} return; }
       if (m) { const x = +m.dataset.m; res = null; sel = sel.includes(x) ? sel.filter(y => y !== x) : sel.length < this.MATS ? [...sel, x] : sel; return draw(); }
       if (u && u.dataset.u === 'go' && sel.length && (c.lv || 0) < this.MAXLV) {
-        const nx = (c.lv || 0) + 1, ok = Math.random() * 100 < this.chance(c, sel);
-        busy = 1; res = null; draw(); ov.querySelector('.ug-card').classList.add('spin'); PackFX.sfx('shake');
-        setTimeout(() => {
-          F.cards = F.cards.filter(x => !sel.includes(x.uid)); sel.forEach(y => delete this._cl['fz-' + y]); sel = [];
-          const keep = guard && F.prot > 0 && (c.lv || 0) > 0; if (keep) { F.prot--; if (!F.prot) guard = false; }
-          c.lv = ok ? nx : keep ? c.lv : Math.max(0, (c.lv || 0) - 1); if (!c.lv) delete c.lv;
-          res = ok ? 'ok' : keep ? 'kept' : 'no'; busy = 0; PackFX.sfx(ok ? 'upgrade' : 'shake');   // 성공: 넘어가는 소리 (whoosh) if (ok && nx >= 7) PackFX.cheer(); draw();
-        }, 1400);
+        const lv0 = c.lv || 0, nx = lv0 + 1, ok = Math.random() * 100 < this.chance(c, sel);
+        const A0 = this.attrOf(c), o0 = this.cur(c), pre = Packs.card(this.view(c), 'in'), mats = sel.map(y => this.card(y)).filter(Boolean).map(x => Packs.card(this.view(x), 'xs'));
+        // 결과는 먼저 정한다 (연출 도중 닫아도 결과는 그대로)
+        F.cards = F.cards.filter(x => !sel.includes(x.uid)); sel.forEach(y => delete this._cl['fz-' + y]); sel = [];
+        const keep = !ok && guard && F.prot > 0 && lv0 > 0; if (guard && F.prot > 0 && lv0 > 0) { F.prot--; if (!F.prot) guard = false; }
+        c.lv = ok ? nx : keep ? lv0 : Math.max(0, lv0 - 1); if (!c.lv) delete c.lv;
+        res = ok ? 'ok' : keep ? 'kept' : 'no';
+        last = { res, nx, lv0, lv: c.lv || 0, o0, o1: this.cur(c), rows: this.attrDiff(A0, this.attrOf(c)) };
+        const fin = () => { PackFX.sfx(ok ? 'upgrade' : 'shake'); if (ok && nx >= 7) PackFX.cheer(); };
+        if (skip) { fin(); return draw(); }
+        busy = 1; draw();
+        this.ugPlay(ov, { pre, post: Packs.card(this.view(c), 'in'), mats, last }, fin, () => { busy = 0; draw(); });
       }
     };
     draw();
