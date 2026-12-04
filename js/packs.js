@@ -44,7 +44,7 @@ const Packs = {
     if (this._pool) return this._pool;
     const L = ['LCK', 'LPL', 'LEC', 'LCS'], out = { bronze: [], silver: [], gold: [], elite: [], icon: [] };
     App.db.teams.filter(t => L.includes(t.league)).forEach(t => t.players.forEach(p => { if (!p.ovr || p.role === 'COACH') return; out[this.tierOf(Math.min(98, p.ovr))].push({ id: p.id, name: p.name, role: p.role, nation: p.nation, ovr: p.ovr, photo: p.photo, team: t, league: t.league }); }));
-    out.icon = this.ICONS.map(x => ({ ...x, icon: true }));
+    out.icon = (this.iconData || this.ICONS).map(x => ({ ...x, ovr: x.ovr || 95, tmp: !x.ovr, icon: true }));   // ovr을 아직 안 정한 ICON은 임시 95
     return (this._pool = out);
   },
   roll(pk, r) { let v = r, last = null; for (const [k, w] of Object.entries(pk.odds)) { last = k; v -= w; if (v <= 0) return k; } return last; },
@@ -61,14 +61,27 @@ const Packs = {
   card(c, cls = '') {
     const tr = c.icon ? 'icon' : this.tierOf(c.ovr), f = this.flagUrl(c.nation, 80);
     return `<div class="pk-card t-${tr} ${cls}">
-      <div class="pk-ovr"><b>${c.ovr}</b><span>${G.ROLE_KO[c.role]}</span></div>
+      <div class="pk-ovr"${c.tmp ? ' title="OVR 미정 (임시)"' : ''}><b>${c.ovr}${c.tmp ? '<sup>*</sup>' : ''}</b><span>${G.ROLE_KO[c.role]}</span></div>
       <div class="pk-art">${c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${c.season ? `<small class="pk-yy">${UI.esc(c.season)}</small>` : ''}${UI.esc(c.name)}</div>
+      ${c.trait && c.trait.name ? `<div class="pk-trait" title="${UI.esc(c.trait.desc || '')}">✦ ${UI.esc(c.trait.name)}</div>` : ''}
       <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${c.icon ? `<span class="pk-lg">${UI.esc(c.league)}</span><span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}<span class="pk-lg">${UI.esc(c.league)}</span>`}</div>
     </div>`;
   },
   // ---------- 상점 ----------
-  render(el) {
+  // ICON 데이터: data/icons.json (ovr 90~110 · 전용 특성). 없으면 위 임시 목록
+  load() { return this._ld ||= fetch('data/icons.json').then(r => r.ok ? r.json() : null).then(d => { if (d && d.icons) { this.iconData = d.icons; this._pool = null; } }).catch(() => {}); },
+  // ICON 세부 능력치: OVR에 맞춰 포지션 기준값을 고르게 올린다 (ICON은 능력치 상한 22 — 99를 넘는 OVR을 위해). 판타지 모드 경기에서 쓴다
+  iconAttrs(x) {
+    const ca = Attributes.caFor(x.ovr || 95, x.role), r = Sim.rng('icon:' + x.id);
+    const a = Attributes.generate(x.role, Math.min(22, ca), 20, r), cap = v => Math.max(1, Math.min(22, v));
+    ['physical', 'macro', 'mental', 'role'].forEach(g => Object.keys(a[g]).forEach(k => { a[g][k] = cap(a[g][k]); }));
+    const raw = Attributes.raw(a, x.role), k = ca / (raw || 1);   // 흩뿌린 뒤 평균을 목표에 맞춘다
+    ['physical', 'macro', 'mental', 'role'].forEach(g => Object.keys(a[g]).forEach(q => { a[g][q] = Math.round(cap(a[g][q] * k) * 10) / 10; }));
+    return a;
+  },
+  async render(el) {
+    await this.load();
     this.el = el; PackFX.bgm('shop');
     el.innerHTML = `<div class="cr-page pk-page">
       <div class="card pk-head"><div><h2>판타지 팩 <small>미리보기</small></h2><p>판타지 모드 본편 전에 팩깡 · 전광판 연출을 먼저 체험하는 화면입니다. 코인은 무제한이고 뽑은 카드는 저장되지 않습니다. ICON OVR은 임시 값입니다.</p></div><div class="pk-coins">🪙 ${this.coins.toLocaleString()}</div></div>

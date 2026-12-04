@@ -85,3 +85,5 @@
 @keyframes pkCardS { from { transform: scale(.4) rotateY(180deg); opacity: 0; } to { transform: scale(1.2) rotateY(0); opacity: 1; } }
 .pk-box em { font-style: normal; font-size: 11px; font-weight: 500; opacity: .75; }
 .pk-yy { font-size: 13px; margin-right: 4px; opacity: .8; }
+.pk-trait { font-size: 11px; font-weight: 700; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: rgba(0,0,0,.25); }
+.pk-ovr sup { font-size: 12px; opacity: .6; }

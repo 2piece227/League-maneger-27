@@ -1,0 +1,595 @@
+{
+ "_설명": "ICON 카드 (연도와 상관없이 각 리그를 빛낸 레전드). ovr: 90~110 (100 넘는 건 ICON 중에서도 최상위만). trait: 전용 특성 {name, desc, fx} — fx는 아래 _fx 목록에서 골라 숫자를 넣는다 (기존 특성보다 조금 세게 해도 됨). 세부 능력치는 ovr에 맞춰 자동으로 만든다. check가 붙은 선수는 현역 · 은퇴 여부 확인 뒤 남기거나 지우면 된다. ovr이 null이면 미리보기에서 임시 95",
+ "_예시": {
+  "name": "Faker",
+  "ovr": 105,
+  "trait": {
+   "name": "불사대마왕",
+   "desc": "모든 무대에서 기준이 되는 선수. 큰 경기일수록 더 강해집니다.",
+   "fx": {
+    "bigOvr": 4,
+    "mastery": 2,
+    "takeDmg": 0.9
+   }
+  }
+ },
+ "_fx": {
+  "ovr": "항상 OVR +n (예: 1~3)",
+  "bigOvr": "플레이오프 · 국제대회에서 OVR +n",
+  "behindOvr": "팀이 불리할 때 OVR +n",
+  "behindScale": "불리할수록 OVR이 더 오름 (최대 +n)",
+  "decider": "풀세트 마지막 판 OVR +n",
+  "mainOvr": "주력 챔피언일 때 OVR +n",
+  "mastery": "모든 챔피언 숙련도 +n",
+  "duel": "1대1 · 솔로킬 능력 +n",
+  "trade": "라인전 딜교환 배율 (1.2 = 20%)",
+  "dmg": "교전 피해 배율 (1.05 = 5%)",
+  "takeDmg": "받는 피해 배율 (0.9 = 10% 덜 받음)",
+  "teamDmg": "팀 전체 피해 배율",
+  "teamPow": "팀 전체 사기 (0.8~1.2)",
+  "carryTeam": "팀원 컨디션이 나쁠 때 OVR +n",
+  "finish": "낮은 체력 적 마무리 배율",
+  "firstBlood": "퍼스트 블러드 확률 배율",
+  "roam": "로밍 빈도 · 효과 배율",
+  "vision": "시야 +n",
+  "invade": "상대 정글 캠프 뺏기 배율",
+  "steal": "오브젝트 스틸 확률 (0.1 = 10%)",
+  "cs": "CS 배율",
+  "lateGuard": "후반 한타에서 받는 피해 배율",
+  "adcGuard": "(서폿) 우리 원딜이 받는 피해 배율",
+  "enemyBotOvr": "상대 원딜 OVR −n (음수로)",
+  "lckTop": "상대 LCK 탑 OVR −n (음수로)",
+  "formAmp": "컨디션 기복 배율 (0.6 = 기복 적음, 2 = 기복 큼)",
+  "floor": "컨디션이 한 번은 바닥까지 안 떨어짐 (1)",
+  "ironMind": "연패에도 사기 유지 (1)",
+  "lossDrop": "패배 뒤 컨디션 하락 배율 (0.8)",
+  "worldsForm": "월즈 기간 컨디션 최상 (1)"
+ },
+ "icons": [
+  {
+   "id": "icon-smeb",
+   "name": "Smeb",
+   "league": "LCK",
+   "role": "TOP",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-cuvee",
+   "name": "CuVee",
+   "league": "LCK",
+   "role": "TOP",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-khan",
+   "name": "Khan",
+   "league": "LCK",
+   "role": "TOP",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-bengi",
+   "name": "Bengi",
+   "league": "LCK",
+   "role": "JGL",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-score",
+   "name": "Score",
+   "league": "LCK",
+   "role": "JGL",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-peanut",
+   "name": "Peanut",
+   "league": "LCK",
+   "role": "JGL",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-faker",
+   "name": "Faker",
+   "league": "LCK",
+   "role": "MID",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null,
+   "memo": "현역 예외 — LCK의 얼굴"
+  },
+  {
+   "id": "icon-kuro",
+   "name": "Kuro",
+   "league": "LCK",
+   "role": "MID",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-pawn",
+   "name": "PawN",
+   "league": "LCK",
+   "role": "MID",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-bang",
+   "name": "Bang",
+   "league": "LCK",
+   "role": "BOT",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-pray",
+   "name": "PraY",
+   "league": "LCK",
+   "role": "BOT",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-deft",
+   "name": "Deft",
+   "league": "LCK",
+   "role": "BOT",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-wolf",
+   "name": "Wolf",
+   "league": "LCK",
+   "role": "SUP",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-madlife",
+   "name": "MaDLife",
+   "league": "LCK",
+   "role": "SUP",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-gorilla",
+   "name": "GorillA",
+   "league": "LCK",
+   "role": "SUP",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-mata",
+   "name": "Mata",
+   "league": "LCK",
+   "role": "SUP",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-beryl",
+   "name": "BeryL",
+   "league": "LCK",
+   "role": "SUP",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-theshy",
+   "name": "TheShy",
+   "league": "LPL",
+   "role": "TOP",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-369",
+   "name": "369",
+   "league": "LPL",
+   "role": "TOP",
+   "nation": "China",
+   "ovr": null,
+   "trait": null,
+   "memo": "현역 예외"
+  },
+  {
+   "id": "icon-clearlove",
+   "name": "Clearlove",
+   "league": "LPL",
+   "role": "JGL",
+   "nation": "China",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-mlxg",
+   "name": "Mlxg",
+   "league": "LPL",
+   "role": "JGL",
+   "nation": "China",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-karsa",
+   "name": "Karsa",
+   "league": "LPL",
+   "role": "JGL",
+   "nation": "Taiwan",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-rookie",
+   "name": "Rookie",
+   "league": "LPL",
+   "role": "MID",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null,
+   "memo": "현역 예외"
+  },
+  {
+   "id": "icon-doinb",
+   "name": "Doinb",
+   "league": "LPL",
+   "role": "MID",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null,
+   "memo": "현역 예외"
+  },
+  {
+   "id": "icon-scout",
+   "name": "Scout",
+   "league": "LPL",
+   "role": "MID",
+   "nation": "South Korea",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-cool",
+   "name": "Cool",
+   "league": "LPL",
+   "role": "MID",
+   "nation": "China",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-uzi",
+   "name": "Uzi",
+   "league": "LPL",
+   "role": "BOT",
+   "nation": "China",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-jackeylove",
+   "name": "JackeyLove",
+   "league": "LPL",
+   "role": "BOT",
+   "nation": "China",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-ming",
+   "name": "Ming",
+   "league": "LPL",
+   "role": "SUP",
+   "nation": "China",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-meiko",
+   "name": "Meiko",
+   "league": "LPL",
+   "role": "SUP",
+   "nation": "China",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-soaz",
+   "name": "sOAZ",
+   "league": "LEC",
+   "role": "TOP",
+   "nation": "France",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-odoamne",
+   "name": "Odoamne",
+   "league": "LEC",
+   "role": "TOP",
+   "nation": "Romania",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-wunder",
+   "name": "Wunder",
+   "league": "LEC",
+   "role": "TOP",
+   "nation": "Denmark",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-jankos",
+   "name": "Jankos",
+   "league": "LEC",
+   "role": "JGL",
+   "nation": "Poland",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-diamondprox",
+   "name": "Diamondprox",
+   "league": "LEC",
+   "role": "JGL",
+   "nation": "Russia",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-caps",
+   "name": "Caps",
+   "league": "LEC",
+   "role": "MID",
+   "nation": "Denmark",
+   "ovr": null,
+   "trait": null,
+   "memo": "현역 예외 — LEC의 얼굴"
+  },
+  {
+   "id": "icon-xpeke",
+   "name": "xPeke",
+   "league": "LEC",
+   "role": "MID",
+   "nation": "Spain",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-froggen",
+   "name": "Froggen",
+   "league": "LEC",
+   "role": "MID",
+   "nation": "Denmark",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-powerofevil",
+   "name": "PowerOfEvil",
+   "league": "LEC",
+   "role": "MID",
+   "nation": "Germany",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-rekkles",
+   "name": "Rekkles",
+   "league": "LEC",
+   "role": "BOT",
+   "nation": "Sweden",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-perkz",
+   "name": "Perkz",
+   "league": "LEC",
+   "role": "BOT",
+   "nation": "Croatia",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-upset",
+   "name": "Upset",
+   "league": "LEC",
+   "role": "BOT",
+   "nation": "Germany",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-yellowstar",
+   "name": "YellOwStaR",
+   "league": "LEC",
+   "role": "SUP",
+   "nation": "France",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-mikyx",
+   "name": "Mikyx",
+   "league": "LEC",
+   "role": "SUP",
+   "nation": "Slovenia",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-hylissang",
+   "name": "Hylissang",
+   "league": "LEC",
+   "role": "SUP",
+   "nation": "Bulgaria",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-dyrus",
+   "name": "Dyrus",
+   "league": "LCS",
+   "role": "TOP",
+   "nation": "United States",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-hauntzer",
+   "name": "Hauntzer",
+   "league": "LCS",
+   "role": "TOP",
+   "nation": "United States",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-licorice",
+   "name": "Licorice",
+   "league": "LCS",
+   "role": "TOP",
+   "nation": "Canada",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-meteos",
+   "name": "Meteos",
+   "league": "LCS",
+   "role": "JGL",
+   "nation": "United States",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-svenskeren",
+   "name": "Svenskeren",
+   "league": "LCS",
+   "role": "JGL",
+   "nation": "Denmark",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-xmithie",
+   "name": "Xmithie",
+   "league": "LCS",
+   "role": "JGL",
+   "nation": "United States",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-bjergsen",
+   "name": "Bjergsen",
+   "league": "LCS",
+   "role": "MID",
+   "nation": "Denmark",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-jensen",
+   "name": "Jensen",
+   "league": "LCS",
+   "role": "MID",
+   "nation": "Denmark",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-doublelift",
+   "name": "Doublelift",
+   "league": "LCS",
+   "role": "BOT",
+   "nation": "United States",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-sneaky",
+   "name": "Sneaky",
+   "league": "LCS",
+   "role": "BOT",
+   "nation": "United States",
+   "ovr": null,
+   "trait": null
+  },
+  {
+   "id": "icon-zven",
+   "name": "Zven",
+   "league": "LCS",
+   "role": "BOT",
+   "nation": "Denmark",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-aphromoo",
+   "name": "Aphromoo",
+   "league": "LCS",
+   "role": "SUP",
+   "nation": "United States",
+   "ovr": null,
+   "trait": null,
+   "check": "현역 · 은퇴 여부 확인 필요"
+  },
+  {
+   "id": "icon-xpecial",
+   "name": "Xpecial",
+   "league": "LCS",
+   "role": "SUP",
+   "nation": "United States",
+   "ovr": null,
+   "trait": null
+  }
+ ]
+}
