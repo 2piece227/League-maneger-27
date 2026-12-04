@@ -336,27 +336,24 @@ const Packs = {
   play(pk, cards, done) {
     if (pk.scout) return this.scout(pk, cards, done);
     const best = cards[0], walk = best.icon || best.ovr >= 80, tr = best.icon ? 'icon' : this.tierOf(best.ovr);
-    const ov = document.createElement('div'); ov.className = `pk-stage f-${walk ? tr : 'none'}`; document.body.appendChild(ov);
+    const ov = document.createElement('div'); ov.className = `pk-stage f-${walk ? tr : 'none'}${best.icon ? '' : ` sz${this.yy() % 4}`}`; document.body.appendChild(ov);
     const S = { i: 0, timer: null }, steps = [], flag = this.flagUrl(best.nation);
-    // 등급별 무대: STAR 초록 경기장 · ELITE 보라 불꽃 · ICON 금빛 터널 / 뒤 배너 · 바닥 조명 · 마지막엔 양옆 OVR 기둥 + 불꽃
-    const TT = { base: 'LIVE BASE', star: 'LIVE STAR', elite: 'LIVE ELITE', icon: 'ICON' }[tr] || '', ban = best.icon ? 'ICON · HALL OF LEGENDS' : `${TT} · LIVE ${this.yy() % 100}`;
-    const venue = fin => `<div class="pk-arena v-${tr}${fin ? ' fin' : ''}"><div class="pv-wall">${Array.from({ length: 8 }, () => `<span>${ban}</span>`).join('')}</div>${tr === 'icon' ? '<div class="pv-tunnel"></div>' : ''}<i class="sl l"></i><i class="sl r"></i>${fin ? '<i class="pv-pyro l"></i><i class="pv-pyro r"></i>' : ''}<div class="pv-floor"></div><div class="pk-crowd"></div></div>`;
-    const beams = venue(0), emb = best.icon ? this.lgLogo(best.league, 'side') : flag ? `<img class="pv-flag" src="${flag}" alt="" onerror="this.remove()">` : (best.team ? G.team(best.team, 'pv-tm') : '');
-    const side = s => `<div class="pv-side ${s}"><b>${best.ovr}</b><small>${best.icon ? 'ICON' : TT.replace('LIVE ', '')}</small>${emb}</div>`;
+    // 전광판은 뽑힌 카드 디자인을 따라간다: 시즌 무늬 · 모양(연도 % 4) · 등급 색 · 연도 워터마크 · LIVE YY / ICON 칩
+    const Y = this.yy() % 100, beams = `<div class="pk-arena"><i class="sl l"></i><i class="sl r"></i><div class="pk-crowd"></div></div>`;
+    const board = inner => `<div class="pk-board"><i class="pb-pat"></i><span class="pb-wm">${best.icon ? 'ICON' : Y}</span><span class="pb-ed">${best.icon ? 'ICON' : best.staff ? `STAFF <b>${Y}</b>` : `LIVE <b>${Y}</b>`}</span><div class="pk-step in">${inner}</div></div>`;
     // 단계: { html, ms(이 시간이 지나면 저절로 다음), scr(모니터 속 화면 질감) }
     // 1) 팩 흔들림 → 2) 모니터 속으로 → 3) 국적 → 4) 포지션 → 5) 팀 / 리그 → 6) 카드 + 환호 → 7) 나머지 카드
     steps.push({ ms: walk ? 1300 : 1000, run: () => { PackFX.sfx('shake'); return this.packArt(pk, 'big shake'); } });
     if (walk) {
-      if (best.icon) steps.push({ ms: 2300, run: () => { PackFX.sfx('monitor'); PackFX.bgm('icon'); return `${beams}<div class="pv-shield"><i>★ ★ ★</i><b>ICON</b><small>HALL OF LEGENDS</small></div><div class="pk-flash"></div>`; } });
-      else steps.push({ ms: 1900, run: () => { PackFX.sfx('monitor'); return `<div class="pk-mon"><div class="pk-mon-scr"><b>LM 27</b><small>LIVE</small></div><div class="pk-mon-stand"></div></div><div class="pk-flash"></div>`; } });
-      steps.push({ ms: 1700, scr: 1, run: () => { PackFX.sfx('nation'); return `<div class="pk-unflash"></div>${beams}<div class="pk-board"><div class="pk-step in">${flag ? `<img class="pk-bflag" src="${flag}" alt="">` : ''}<b>${UI.esc(G.nationName(best.nation))}</b></div></div>`; } });
-      steps.push({ ms: 1500, scr: 1, run: () => { PackFX.sfx('role'); return `${beams}<div class="pk-board"><div class="pk-step in">${best.staff ? `<b class="pk-role">COACH</b><small>${best.head ? '헤드 코치' : '코칭스태프'}</small>` : `${G.pos(best.role)}<b class="pk-role">${best.role}</b><small>${G.ROLE_KO[best.role]}</small>`}</div></div>`; } });
-      steps.push({ ms: 1800, scr: 1, run: () => { PackFX.sfx(best.icon ? 'icon' : 'team'); return `${beams}<div class="pk-board"><div class="pk-step in">${best.icon ? `${this.lgLogo(best.league, 'board')}<small class="pk-ic">ICON</small>` : `${G.team(best.team, 'pk-logo')}<b>${UI.esc(best.team.short)}</b><small>${UI.esc(best.league)}</small>`}</div></div>`; } });
+      steps.push({ ms: 1900, run: () => { PackFX.sfx('monitor'); if (best.icon) PackFX.bgm('icon'); return `<div class="pk-mon"><div class="pk-mon-scr"><b>LM 27</b><small>LIVE</small></div><div class="pk-mon-stand"></div></div><div class="pk-flash"></div>`; } });
+      steps.push({ ms: 1700, scr: 1, run: () => { PackFX.sfx('nation'); return `<div class="pk-unflash"></div>${beams}${board(`${flag ? `<img class="pk-bflag" src="${flag}" alt="">` : ''}<b>${UI.esc(G.nationName(best.nation))}</b>`)}`; } });
+      steps.push({ ms: 1500, scr: 1, run: () => { PackFX.sfx('role'); return `${beams}${board(`${best.staff ? `<b class="pk-role">COACH</b><small>${best.head ? '헤드 코치' : '코칭스태프'}</small>` : `${G.pos(best.role)}<b class="pk-role">${best.role}</b><small>${G.ROLE_KO[best.role]}</small>`}`)}`; } });
+      steps.push({ ms: 1800, scr: 1, run: () => { PackFX.sfx(best.icon ? 'icon' : 'team'); return `${beams}${board(`${best.icon ? `${this.lgLogo(best.league, 'board')}<small class="pk-ic">ICON</small>` : `${G.team(best.team, 'pk-logo')}<b>${UI.esc(best.team.short)}</b><small>${UI.esc(best.league)}</small>`}`)}`; } });
     }
     const rv = steps.length, conf = () => Array.from({ length: 34 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * .12}s;animation-duration:${2.2 + (i % 5) * .35}s;--r:${(i * 53) % 360}deg"></i>`).join('');
     steps.push({ ms: cards.length > 1 ? (walk ? 4200 : 2600) : 0, run: () => {
       PackFX.sfx(walk ? 'walkout' : 'card'); if (walk) setTimeout(() => PackFX.sfx('cheer'), 120);
-      return walk ? `<div class="pk-burst"></div><div class="pk-ring"></div>${venue(1)}${side('l')}${side('r')}<div class="pk-conf">${conf()}</div><div class="pk-reveal">${this.card(best, 'big in')}</div>` : `<div class="pk-reveal">${this.card(best, 'big in')}</div>`;
+      return walk ? `<div class="pk-burst"></div><div class="pk-ring"></div>${beams}<div class="pk-conf">${conf()}</div><div class="pk-reveal">${this.card(best, 'big in')}</div>` : `<div class="pk-reveal">${this.card(best, 'big in')}</div>`;
     } });
     if (cards.length > 1) steps.push({ ms: 0, run: () => { PackFX.sfx('reveal'); return `<div class="pk-rest"><h3>${this.title(pk)} — ${cards.length}장</h3><div class="pk-grid">${cards.map((c, i) => this.card(c, `sm in d${Math.min(i, 9)}`)).join('')}</div></div>`; } });
     const last = () => S.i >= steps.length - 1;
