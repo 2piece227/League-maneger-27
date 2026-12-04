@@ -363,3 +363,12 @@
 /* 카드 포지션: 영문 (TOP · JGL · MID · BOT · SUP · COACH) */
 .pk-ovr .pk-pos { font-weight: 800; letter-spacing: .06em; text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
 .pk-card.art .pk-ovr .pk-pos { text-shadow: 0 0 4px #000, 0 1px 6px #000c; }
+
+/* 팩 기본 연출: 흔들리던 팩이 하얗게 번쩍 → (다음 단계 pk-unflash로 걷히며) 카드 */
+.pk-whiteout { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 3; animation: pkWhite 1.15s ease-in forwards; }
+@keyframes pkWhite { 0%, 62% { opacity: 0; } 100% { opacity: 1; } }
+/* 전광판 뒷배경: LIVE · STAFF = 소환사의 협곡 / ICON = 명예의 전당 */
+.pk-stage.bgimg { background: linear-gradient(180deg, rgba(3,5,10,.35), rgba(3,5,10,.75)), url(../assets/img/packs/bg-live.webp) center / cover no-repeat; }
+.pk-stage.f-icon.bgimg { background: linear-gradient(180deg, rgba(6,4,1,.2), rgba(6,4,1,.6)), url(../assets/img/packs/bg-icon.webp) 62% 40% / cover no-repeat; }
+.pk-stage.bgimg .pk-crowd { opacity: .55; }
+@media (prefers-reduced-motion: reduce) { .pk-whiteout { animation-duration: .01s; } }
