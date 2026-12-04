@@ -110,10 +110,13 @@ const Fantasy = {
     return a;
   },
   WIN: 6000, LOSS: 2000,
+  ADMIN: '비통한비버통', INF: 999999999,
+  admin() { return this.on() && !!(this.F() || {}).admin; },
   begin() {
     const S = this.S, t = App.db.teams.find(x => x.id === S.team), inp = document.getElementById('fz-mname'), name = ((inp && inp.value) || '').trim();
     if (!name) { S.mname = ''; UI.toast('감독 이름을 입력해 주세요'); inp && inp.focus(); return; }
-    const F = { v: 1, team: t.id, n: 0, cards: [], lineup: {}, staff: [], coins: 50000, pity: { e: 0, i: 0, p: 0 }, used: { wk: null }, paid: {}, W: 0, L: 0, since: Clock.today() };
+    const admin = name === this.ADMIN;   // 관리자용: 감독 이름이 이것이면 코인 · 보호권 무제한, 주간 한도 없음
+    const F = { v: 1, team: t.id, n: 0, cards: [], lineup: {}, staff: [], coins: admin ? this.INF : 50000, ...(admin ? { admin: 1, prot: 999 } : {}), pity: { e: 0, i: 0, p: 0 }, used: { wk: null }, paid: {}, W: 0, L: 0, since: Clock.today() };
     App.state.fantasy = F;   // gain()이 F를 쓴다 — 아래 Game.start가 상태를 새로 만들 때 함께 넘긴다
     [...this.ROLES.map(r => S.slots[r]), ...(S.staff || [])].filter(Boolean).forEach(c => this.gain([c]));
     const m = { name, nick: '', display: 'name', displayName: name, birthdate: '1992-06-15', nation: 'South Korea', birthplace: '', languages: ['ko', 'en'],
@@ -121,6 +124,7 @@ const Fantasy = {
     m.age = Store.ageOn(m.birthdate, Clock.today()); m.reputation = Manager.startRep(m); m.createdAt = Clock.today();
     App.state.manager = m; this.close();
     Game.start(m, t, { fantasy: F }); App.show('game');
+    if (admin) setTimeout(() => UI.toast('관리자 모드: 코인 · 강화 보호권 무제한, 팩 주간 한도 없음', 4000), 800);
   },
   // ---------- 카드 → 저장용 스냅숏 (능력치는 뽑은 날 그대로 고정) ----------
   src(id) { for (const t of [...App.db.teams, App.db.free].filter(Boolean)) for (const p of [...t.players, ...(t.cl || []), ...(t.staff || [])]) if (p.id === id) return [p, t]; return [null, null]; },
@@ -251,7 +255,7 @@ const Fantasy = {
     const avg = this.avg(this.ROLES.map(r => this.card(F.lineup[r])).filter(Boolean).map(c => ({ ovr: this.cur(c) })));
     el.innerHTML = `<div class="cr-page fc-page">
       <div class="card fc-head">${G.team(t, 'fz-tlogo')}<div><h2>${UI.esc(t.name)} <small>판타지</small></h2><p>${F.W}승 ${F.L}패 · 카드 ${mine.length}장 · 스태프 ${staff.length}장 · 주전 평균 OVR <b>${avg.toFixed(1)}</b></p></div>
-        <div class="pk-coins">🪙 ${F.coins.toLocaleString()} <small>🛡 ${F.prot || 0}</small></div><a class="btn-primary" href="#fantasy-shop">팩 상점</a></div>
+        <div class="pk-coins">${F.admin ? '<b class="fz-adm">관리자</b> 🪙 ∞ <small>🛡 ∞</small>' : `🪙 ${F.coins.toLocaleString()} <small>🛡 ${F.prot || 0}</small>`}</div><a class="btn-primary" href="#fantasy-shop">팩 상점</a></div>
       <div class="card"><div class="card-head"><h3>주전 라인업 <small>카드를 누르면 카드 프로필 · 주전 지정 · 판매</small></h3></div>
         <div class="fc-line">${this.ROLES.map(slot).join('')}<div class="fz-sep"></div>${[0, 1, 2].map(i => { const c = this.card(F.staff[i]); return `<div class="fc-slot">${c ? `<div data-uid="${c.uid}">${Packs.card(this.view(c), 'sm')}</div>` : `<div class="fz-ph"><b>COACH</b><small>빈 자리</small></div>`}<b>코치 ${i + 1}</b></div>`; }).join('')}</div>
         <p class="pk-note">승리 🪙 ${this.WIN.toLocaleString()} · 패배 🪙 ${this.LOSS.toLocaleString()} — 경기 결과에 따라 코인이 쌓입니다. 카드는 뽑은 시즌 능력치 그대로이고 자라지 않습니다 — 강화로 올리세요 (카드 → 강화).</p></div>
@@ -368,7 +372,7 @@ const Fantasy = {
         const A0 = this.attrOf(c), o0 = this.cur(c), pre = Packs.card(this.view(c), 'in'), mats = sel.map(y => this.card(y)).filter(Boolean).map(x => Packs.card(this.view(x), 'xs'));
         // 결과는 먼저 정한다 (연출 도중 닫아도 결과는 그대로)
         F.cards = F.cards.filter(x => !sel.includes(x.uid)); sel.forEach(y => delete this._cl['fz-' + y]); sel = [];
-        const keep = !ok && guard && F.prot > 0 && lv0 > 0; if (guard && F.prot > 0 && lv0 > 0) { F.prot--; if (!F.prot) guard = false; }
+        const keep = !ok && guard && F.prot > 0 && lv0 > 0; if (guard && F.prot > 0 && lv0 > 0) { F.prot--; if (F.admin) F.prot = 999; if (!F.prot) guard = false; }
         c.lv = ok ? nx : keep ? lv0 : Math.max(0, lv0 - 1); if (!c.lv) delete c.lv;
         res = ok ? 'ok' : keep ? 'kept' : 'no';
         last = { res, nx, lv0, lv: c.lv || 0, o0, o1: this.cur(c), rows: this.attrDiff(A0, this.attrOf(c)) };
@@ -412,7 +416,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const dl = Engine.delay; Engine.delay = function (k, ...x) { const v = dl.call(this, k, ...x); return Fantasy.on() && k === 'day' ? v * .2 : v; }; }   // 하루 넘기는 연출도 빠르게 (한 달 ≈ 11초)
   const nr = Nav.render; Nav.render = function (...a) { Fantasy.nav(); return nr.apply(this, a); };
   // 팩 상점의 코인 · 천장 · 주간 한도는 판타지 저장에 (미리보기는 메모리)
-  ['coins', 'pity', 'used'].forEach(k => { let v = Packs[k]; Object.defineProperty(Packs, k, { get() { return Fantasy.on() ? Fantasy.F()[k] : v; }, set(x) { if (Fantasy.on()) Fantasy.F()[k] = x; else v = x; } }); });
+  ['coins', 'pity', 'used'].forEach(k => { let v = Packs[k]; Object.defineProperty(Packs, k, { get() { if (k === 'coins' && Fantasy.admin()) Fantasy.F().coins = Fantasy.INF; return Fantasy.on() ? Fantasy.F()[k] : v; }, set(x) { if (Fantasy.on()) Fantasy.F()[k] = x; else v = x; } }); });
+  const un = Packs.usedN; Packs.usedN = function (...a) { return Fantasy.admin() ? 0 : un.apply(this, a); };   // 관리자: 주간 한도 없음
 });
 Views['fantasy-club'] = async el => { await Packs.load(); if (!Fantasy.on()) return Router.go('portal-overview'); Fantasy.club(el); };
 Views['fantasy-shop'] = el => Fantasy.on() ? Packs.render(el) : Router.go('portal-overview');

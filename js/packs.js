@@ -313,7 +313,7 @@ const Packs = {
     const days = 7 - ((new Date((Schedule.today ? Schedule.today() : '2027-01-04') + 'T00:00:00Z').getUTCDay() + 6) % 7);
     const bar = (v, m, lb) => `<div class="pk-pity"><span>${lb}</span><div><i style="width:${Math.min(100, v / m * 100)}%"></i></div><b>${m - v}</b></div>`;
     el.innerHTML = `<div class="cr-page pk-page">
-      <div class="card pk-head"><div>${FZ ? '<h2>팩 상점 <small>판타지</small></h2><p>경기에서 번 코인으로 팩을 삽니다. 뽑은 카드는 <a href="#fantasy-club">내 카드</a>에 쌓이고, 빈 라인은 바로 주전이 됩니다.<br>' : '<h2>판타지 팩 <small>미리보기</small></h2><p>판타지 모드 본편 전에 팩깡 · 전광판 연출을 먼저 체험하는 화면입니다. 코인은 무제한이고 뽑은 카드는 저장되지 않습니다.<br>'}모든 팩은 조건에 맞는 선수가 <b>전부</b> 후보에 있고, OVR이 높을수록 확률이 급격히 낮아집니다. <b>확률</b>을 누르면 선수별 확률이 나옵니다.</p></div><div class="pk-coins">🪙 ${this.coins.toLocaleString()}</div></div>
+      <div class="card pk-head"><div>${FZ ? '<h2>팩 상점 <small>판타지</small></h2><p>경기에서 번 코인으로 팩을 삽니다. 뽑은 카드는 <a href="#fantasy-club">내 카드</a>에 쌓이고, 빈 라인은 바로 주전이 됩니다.<br>' : '<h2>판타지 팩 <small>미리보기</small></h2><p>판타지 모드 본편 전에 팩깡 · 전광판 연출을 먼저 체험하는 화면입니다. 코인은 무제한이고 뽑은 카드는 저장되지 않습니다.<br>'}모든 팩은 조건에 맞는 선수가 <b>전부</b> 후보에 있고, OVR이 높을수록 확률이 급격히 낮아집니다. <b>확률</b>을 누르면 선수별 확률이 나옵니다.</p></div><div class="pk-coins">${FZ && Fantasy.admin() ? '<b class="fz-adm">관리자</b> 🪙 ∞' : `🪙 ${this.coins.toLocaleString()}`}</div></div>
       <div class="pk-top">
         <div class="card pk-banner"><div class="pk-bh"><b>PICK UP</b><span>이번 주 픽업 · ${days}일 남음</span></div>
           <div class="pk-bbody"><div class="pk-grid">${up.map(c => this.card(c, 'sm')).join('')}</div>
