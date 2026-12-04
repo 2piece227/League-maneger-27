@@ -110,7 +110,8 @@ const Roster = {
   },
 
   render(el) {
-    if (this.view === 'contract' && typeof Fantasy !== 'undefined' && Fantasy.on()) this.view = 'general';
+    const FZ = typeof Fantasy !== 'undefined' && Fantasy.on();   // 판타지: 표에는 주전 5명만, 후보 · 코치는 카드로
+    if (FZ) { if (this.view === 'contract') this.view = 'general'; this.filter = 'starters'; }
     const t = this.team();
     if (!t) { el.innerHTML = '<p class="placeholder-view">팀 정보가 없습니다.</p>'; return; }
     if (!t.players.some(p => p.id === this.selId)) this.selId = null;
@@ -134,13 +135,13 @@ const Roster = {
               <div><span class="k">평균 나이</span><b class="num">${avg(ages, p => p.age)}</b></div>
               <div><span class="k">평균 OVR</span><b class="num">${avg(ps, p => p.ovr)}</b></div>
               <div><span class="k">외국인</span><b class="num">${foreign}</b></div>
-              <div><span class="k">FA 예정 (60일 내)</span><b class="num ${expiring ? 'warn' : ''}">${expiring}</b></div>
+              ${FZ ? `<div><span class="k">카드</span><b class="num">${Fantasy.F().cards.length}</b></div>` : `<div><span class="k">FA 예정 (60일 내)</span><b class="num ${expiring ? 'warn' : ''}">${expiring}</b></div>`}
             </div>
           </div>
 
           <div class="rs-bar">
             <div class="seg">${[['general', '일반'], ['attrs', '능력치'], ...(typeof Fantasy !== 'undefined' && Fantasy.on() ? [] : [['contract', '계약']])].map(([k, l]) => `<button class="${this.view === k ? 'on' : ''}" data-view="${k}">${l}</button>`).join('')}</div>
-            <div class="chips">${[['all', `전체 ${ps.length}`], ['starters', `주전 ${ps.filter(p => !p.sub).length}`], ['subs', `후보 ${ps.filter(p => p.sub).length}`]].map(([k, l]) => `<button class="chip ${this.filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}</div>
+            ${FZ ? '<div class="chips"><span class="chip on">주전 5</span></div>' : ''}<div class="chips"${FZ ? ' style="display:none"' : ''}>${[['all', `전체 ${ps.length}`], ['starters', `주전 ${ps.filter(p => !p.sub).length}`], ['subs', `후보 ${ps.filter(p => p.sub).length}`]].map(([k, l]) => `<button class="chip ${this.filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}</div>
             
           </div>
 
@@ -154,7 +155,8 @@ const Roster = {
             </table>
           </div>
 
-          ${(t.staff || []).length ? `
+          ${FZ ? Fantasy.bench() : ''}
+          ${!FZ && (t.staff || []).length ? `
           <div class="panel rs-staff">
             <div class="panel-title">코칭스태프</div>
             <div class="staff-grid">${t.staff.map(s => `

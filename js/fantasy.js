@@ -248,6 +248,15 @@ const Fantasy = {
     if (a === 'start') UI.toast(`${c.name} → ${G.ROLE_KO[c.role]} 주전`);
     Squad.apply(); if (el && el.isConnected && Router.current() === 'fantasy-club') this.club(el); else if (typeof Nav !== 'undefined') Router.go(Router.current());
   },
+  // ---------- 선수단 화면(판타지): 후보 · 코치는 카드로 ----------
+  bench() {
+    const F = this.F(), on = u => Object.values(F.lineup).includes(u), pl = F.cards.filter(c => !c.staff && !on(c.uid)).sort((a, b) => this.cur(b) - this.cur(a));
+    const st = F.staff.map(u => this.card(u)).filter(Boolean), cd = c => `<div data-uid="${c.uid}">${Packs.card(this.view(c), 'sm')}</div>`;
+    return `<div class="panel fz-bench" onclick="const u=event.target.closest('[data-uid]');if(u){const c=Fantasy.card(+u.dataset.uid);if(c)Fantasy.show(c)}">
+        <div class="panel-title">코칭스태프 <small>${st.length}/3</small></div><div class="pk-grid fc-grid">${st.map(cd).join('') || '<p class="pk-note">배치된 코치가 없습니다.</p>'}</div>
+        <div class="panel-title">후보 카드 <small>${pl.length}장 · 누르면 주전 지정 · 강화 · 판매</small></div><div class="pk-grid fc-grid">${pl.map(cd).join('') || '<p class="pk-note">후보 카드가 없습니다.</p>'}</div>
+      </div>`;
+  },
   // ---------- 강화 화면 ----------
   upgrade(uid) {
     const F = this.F(), c = this.card(uid); if (!c || c.staff) return;

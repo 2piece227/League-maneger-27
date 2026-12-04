@@ -109,3 +109,8 @@
 .ug-pool > div.on { border-color: #ffd76a; background: rgba(255, 215, 106, .12); }
 .ug-pool > div small { display: block; font-size: 11px; color: #7cf0a0; font-weight: 700; }
 @media (max-width: 600px) { .ug-main { justify-content: center; } }
+
+/* 선수단 화면(판타지): 후보 · 코치 카드 */
+.fz-bench { margin-top: 14px; padding: 14px 16px; }
+.fz-bench .panel-title { margin: 4px 0 10px; } .fz-bench .panel-title small { font-weight: 400; opacity: .7; margin-left: 6px; }
+.fz-bench .pk-grid + .panel-title { margin-top: 18px; }
