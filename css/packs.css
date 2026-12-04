@@ -292,3 +292,13 @@
 .lg-logo.board.lg-lck, .lg-logo.board.lg-lec { filter: brightness(0) invert(1) drop-shadow(0 0 18px var(--fc)); }
 .pk-em .lg-logo { width: 64%; height: 64%; } .pk-box.big .pk-em .lg-logo { width: 66%; height: 66%; }
 .pk-roles .lg-logo { height: 18px; width: 30px; }
+/* 코칭스태프 카드 · 팩 */
+.pk-box.k-staff { --a: #46505e; --b: #11151c; --ac: #e8c89a; } .pk-box.k-staff2 { --a: #6a4a2a; --b: #1c1007; --ac: #ffd9a3; }
+.pk-box.k-staff3 { --a: #2b3a55; --b: #070b14; --ac: #f0d58a; box-shadow: inset 0 0 0 2px #f0d58a, 0 0 18px #f0d58a44; }
+.pk-card.staff .pk-ed { letter-spacing: .1em; }
+.pk-card.staff .pk-art { width: 92px; height: 92px; margin-top: 14px; } .pk-card.staff .pk-art img { max-width: 92px; max-height: 92px; }
+.pk-card.staff .pk-name { font-size: 18px; margin-top: 4px; }
+.pk-cst { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; width: 100%; margin-top: 4px; }
+.pk-cst span { display: flex; flex-direction: column; align-items: center; line-height: 1.05; } .pk-cst small { font-size: 9px; opacity: .75; } .pk-cst b { font-family: var(--f-ui); font-size: 15px; }
+.pk-card.staff .pk-trait { font-size: 10px; margin-top: 3px; }
+.pk-card.staff .pk-meta { margin-top: 3px; }
