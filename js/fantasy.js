@@ -18,7 +18,7 @@ const Fantasy = {
     await Packs.load(); if (typeof Traits !== 'undefined') Traits.load();
     this.S = { step: 1, lg: 'LCK', team: null, slots: {}, staff: null };
     const ov = document.createElement('div'); ov.className = 'fz-stage'; document.body.appendChild(ov); this.ov = ov;
-    ov.onclick = e => this.click(e); PackFX.bgm('shop'); this.draw();
+    ov.onclick = e => this.click(e); this.draw();
   },
   close() { PackFX.stopBgm(); this.ov && this.ov.remove(); this.ov = null; },
   draw() {
@@ -65,7 +65,7 @@ const Fantasy = {
   },
   open(id, after) {
     const key = id === 'staff-start' ? 'STAFF' : id.slice(6), pk = Packs.mk(id);
-    Packs.play(pk, Packs.open(pk), cards => { const c = cards[0]; if (c) { if (key === 'STAFF') this.S.staff = c; else this.S.slots[key] = c; } if (this.ov) { PackFX.bgm('shop'); this.draw(); } if (after) after(); });
+    Packs.play(pk, Packs.open(pk), cards => { const c = cards[0]; if (c) { if (key === 'STAFF') this.S.staff = c; else this.S.slots[key] = c; } if (this.ov) this.draw(); if (after) after(); });
   },
   click(e) {
     const S = this.S, a = e.target.closest('[data-a]'), act = a && a.dataset.a;
