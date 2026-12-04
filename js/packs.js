@@ -320,7 +320,8 @@ const Packs = {
             <div class="pk-binfo"><p>픽업 팩에서 픽업 선수 확률 <b>×${pkp.pickup}</b> · 다른 팩에서도 <b>×3</b></p>${bar(this.pity.p, P.p, '픽업 천장 (팩)')}<div class="pk-shop one">${this.packCard(pkp)}</div></div></div></div>
         <div class="card pk-side"><h3>천장 <small>고급 · 픽업 팩 카드 장수</small></h3>${bar(this.pity.e, P.e, 'ELITE (90+)')}${bar(this.pity.i, P.i, 'ICON')}
           <p class="pk-note">남은 장수 안에 반드시 나옵니다. ELITE는 천장 80%부터 확률이 조금씩 오릅니다.</p>
-          ${FZ ? `<h3>코인 버는 법</h3><p class="pk-note">공식 경기 승리 🪙 ${Fantasy.WIN.toLocaleString()} · 패배 🪙 ${Fantasy.LOSS.toLocaleString()} · 남는 카드는 <a href="#fantasy-club">내 카드</a>에서 판매</p>` : `<h3>판타지 리그 승급 보상 <small>첫 승급 1회 · 판타지 모드에서</small></h3><div class="pk-promo">${this.PROMO.map(([t, r]) => `<div><b>${t}</b><span>${r}</span></div>`).join('')}</div>`}</div>
+          ${FZ ? `<h3>코인 버는 법</h3><p class="pk-note">공식 경기 승리 🪙 ${Fantasy.WIN.toLocaleString()} · 패배 🪙 ${Fantasy.LOSS.toLocaleString()} · 남는 카드는 <a href="#fantasy-club">내 카드</a>에서 판매</p>
+            <p class="pk-note"><b>대회 순위 보상</b> (코인 · 🛡 강화 보호권) — 정규 시즌 1위 🪙 50,000 + 🛡2 · 플레이오프 우승 🪙 80,000 + 🛡3 · 국제대회 우승 🪙 150,000 + 🛡5. 꼴찌여도 🪙 8,000</p>` : `<h3>판타지 리그 승급 보상 <small>첫 승급 1회 · 판타지 모드에서</small></h3><div class="pk-promo">${this.PROMO.map(([t, r]) => `<div><b>${t}</b><span>${r}</span></div>`).join('')}</div>`}</div>
       </div>
       ${this.GROUPS.filter(([g]) => !FZ || !['start', 'special'].includes(g)).map(([g, h, d]) => `<div class="pk-sec"><h3>${h} <small>${d}</small></h3><div class="pk-shop">${this.LIST.filter(pk => pk.g === g).map(pk => this.packCard(pk)).join('')}</div></div>`).join('')}
       <div class="card"><div class="card-head"><h3>ICON <small>각 리그를 빛낸 레전드들 · 카드를 누르면 프로필</small></h3></div>

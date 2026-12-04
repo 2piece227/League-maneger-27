@@ -114,3 +114,11 @@
 .fz-bench { margin-top: 14px; padding: 14px 16px; }
 .fz-bench .panel-title { margin: 4px 0 10px; } .fz-bench .panel-title small { font-weight: 400; opacity: .7; margin-left: 6px; }
 .fz-bench .pk-grid + .panel-title { margin-top: 18px; }
+
+/* 강화 보호권 */
+.ug-prot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 2px; padding: 8px 10px; border-radius: 8px; background: rgba(124, 200, 255, .1); border: 1px solid rgba(124, 200, 255, .35); cursor: pointer; font-weight: 700; }
+.ug-prot small { font-weight: 400; color: #9aa5bd; }
+.ug-prot.off { opacity: .5; cursor: default; }
+.ug-card.kept .pk-card { box-shadow: 0 0 0 3px #7cc8ff, 0 0 30px rgba(124, 200, 255, .6); }
+.ug-card.kept .ug-res { background: #2b6cb0; color: #fff; }
+.pk-coins small { font-size: .75em; opacity: .85; margin-left: 6px; }

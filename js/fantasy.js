@@ -195,8 +195,32 @@ const Fantasy = {
     } finally { this._inj = 0; }
   },
   // ---------- 경기 보상 (하루가 넘어갈 때) ----------
+  // ---------- 순위 보상: 내 팀이 뛴 대회가 끝나면 순위대로 코인 + 강화 보호권 ----------
+  //   [코인, 보호권] — 정규 시즌: 1 · 2 · 3~4위 · 상위 절반 · 나머지 / 플레이오프 · 컵 · 국제대회: 우승 · 준우승 · 4강 · 나머지
+  PRIZE: {
+    regular: [[50000, 2], [35000, 1], [25000, 1], [15000, 0], [8000, 0]],
+    playoffs: [[80000, 3], [50000, 2], [30000, 1], [20000, 1], [20000, 1]],
+    event: [[40000, 2], [25000, 1], [15000, 0], [10000, 0], [10000, 0]],
+    intl: [[150000, 5], [100000, 3], [60000, 2], [30000, 1], [30000, 1]],
+  },
+  prizeOf(kind, place, n) { const T = this.PRIZE[kind] || this.PRIZE.event; return T[place === 1 ? 0 : place === 2 ? 1 : place <= 4 ? 2 : place <= Math.ceil(n / 2) ? 3 : 4]; },
+  ranks() {
+    const F = this.F(), my = F.team, ev = (F.ev ||= {});
+    (Schedule.events || []).forEach(e => {
+      if (ev[e.id] || e.kind === 'stove' || e.past || e.start < F.since || !Season.done(e.id)) return;
+      const ms = Season.evMatches(e.id); if (!ms.some(m => Season.pair(m).includes(my))) return;
+      const R = Season.ranking(e), place = R.indexOf(my) + 1; if (!place) return;
+      const [c, pr] = this.prizeOf(e.kind, place, R.length); ev[e.id] = { place, c, pr };
+      F.coins += c; F.prot = (F.prot || 0) + pr;
+      const msg = `${e.label || e.name} ${place}위 — 🪙 +${c.toLocaleString()}${pr ? ` · 강화 보호권 +${pr}` : ''}`;
+      UI.toast(`판타지 순위 보상: ${msg}`, 5000);
+      Inbox.push({ from: { name: '판타지', role: 'coach' }, subject: `판타지 순위 보상: ${e.label || e.name} ${place}위`, priority: 'normal', link: 'fantasy-club',
+        body: `${e.label || e.name}이(가) 끝났습니다. 최종 ${place}위 (${R.length}팀).\n\n보상: 🪙 ${c.toLocaleString()}${pr ? `, 강화 보호권 ${pr}장` : ''}\n\n강화 보호권: 강화에 실패해도 단계가 내려가지 않습니다 (강화 화면에서 사용).` });
+    });
+  },
   daily() {
     if (!this.on() || typeof Schedule === 'undefined' || !Schedule.matches) return;
+    try { this.ranks(); } catch (e) { console.warn('[fantasy] 순위 보상', e); }
     const F = this.F(), my = F.team; let got = 0, w = 0, l = 0;
     Schedule.matches.forEach(m => {
       if ((m.t1 !== my && m.t2 !== my) || F.paid[m.id] || !Season.rec(m)) return;
@@ -227,7 +251,7 @@ const Fantasy = {
     const avg = this.avg(this.ROLES.map(r => this.card(F.lineup[r])).filter(Boolean).map(c => ({ ovr: this.cur(c) })));
     el.innerHTML = `<div class="cr-page fc-page">
       <div class="card fc-head">${G.team(t, 'fz-tlogo')}<div><h2>${UI.esc(t.name)} <small>판타지</small></h2><p>${F.W}승 ${F.L}패 · 카드 ${mine.length}장 · 스태프 ${staff.length}장 · 주전 평균 OVR <b>${avg.toFixed(1)}</b></p></div>
-        <div class="pk-coins">🪙 ${F.coins.toLocaleString()}</div><a class="btn-primary" href="#fantasy-shop">팩 상점</a></div>
+        <div class="pk-coins">🪙 ${F.coins.toLocaleString()} <small>🛡 ${F.prot || 0}</small></div><a class="btn-primary" href="#fantasy-shop">팩 상점</a></div>
       <div class="card"><div class="card-head"><h3>주전 라인업 <small>카드를 누르면 카드 프로필 · 주전 지정 · 판매</small></h3></div>
         <div class="fc-line">${this.ROLES.map(slot).join('')}<div class="fz-sep"></div>${[0, 1, 2].map(i => { const c = this.card(F.staff[i]); return `<div class="fc-slot">${c ? `<div data-uid="${c.uid}">${Packs.card(this.view(c), 'sm')}</div>` : `<div class="fz-ph"><b>COACH</b><small>빈 자리</small></div>`}<b>코치 ${i + 1}</b></div>`; }).join('')}</div>
         <p class="pk-note">승리 🪙 ${this.WIN.toLocaleString()} · 패배 🪙 ${this.LOSS.toLocaleString()} — 경기 결과에 따라 코인이 쌓입니다. 카드는 뽑은 시즌 능력치 그대로이고 자라지 않습니다 — 강화로 올리세요 (카드 → 강화).</p></div>
@@ -262,20 +286,21 @@ const Fantasy = {
     const F = this.F(), c = this.card(uid); if (!c || c.staff) return;
     const used = u => Object.values(F.lineup).includes(u) || F.staff.includes(u);
     const ov = document.createElement('div'); ov.className = 'ug-stage'; document.body.appendChild(ov);
-    let sel = [], busy = 0, res = null;
+    let sel = [], busy = 0, res = null, guard = false;
     const draw = () => {
       const lv = c.lv || 0, nx = lv + 1, g = this.gauge(c, sel.map(u => this.card(u))), p = this.chance(c, sel);
       const pool = F.cards.filter(x => x.uid !== uid && !x.staff && !used(x.uid)).sort((a, b) => (!!a.icon - !!b.icon) || (this.cur(a) - this.cur(b)));   // 싼 재료부터 · ICON은 맨 뒤 (실수로 갈지 않게)
       ov.innerHTML = `<div class="ug-box">
         <div class="ug-top"><h3>카드 강화</h3><button class="ug-x" data-u="close">닫기</button></div>
         <div class="ug-main">
-          <div class="ug-card${res ? ' ' + res : ''}">${Packs.card(this.view(c), 'in')}${res === 'no' ? '<i class="ug-boom"></i>' : ''}${res ? `<b class="ug-res">${res === 'ok' ? `성공! ${c.lv}강` : `강화 실패 → ${c.lv}강`}</b>` : ''}</div>
+          <div class="ug-card${res ? ' ' + res : ''}">${Packs.card(this.view(c), 'in')}${res === 'no' ? '<i class="ug-boom"></i>' : ''}${res ? `<b class="ug-res">${res === 'ok' ? `성공! ${c.lv}강` : res === 'kept' ? `실패 · 보호권으로 ${c.lv || 0}강 유지` : `강화 실패 → ${c.lv}강`}</b>` : ''}</div>
           <div class="ug-info">${lv >= this.MAXLV ? '<p class="ug-big">최대 강화 (10강)</p>' : `
             <p class="ug-big">${lv}강 → <b>${nx}강</b></p>
             <p>OVR <b>${this.cur(c)}</b> → <b class="up">${c.ovr + this.UP[nx]}</b> <small>(+${this.UP[nx] - this.UP[lv]})</small></p>
             <div class="ug-gauge"><i style="width:${g}%"></i><span>게이지 ${g}%</span></div>
             <p>성공 확률 <b class="ug-p">${p.toFixed(p < 10 ? 1 : 0)}%</b> <small>· 풀게이지 ${this.RATE[nx]}%</small></p>
-            <p class="ug-note">${lv ? `실패하면 <b>${lv - 1}강</b>으로 떨어집니다.` : '실패하면 재료만 사라집니다.'} 재료는 성공 · 실패 모두 사라집니다.<br>재료 기본 OVR이 <b>${this.need(c)}</b>${this.STEP[nx] ? ` (기본 ${Math.min(this.REF, c.ovr)} + ${nx}강 도전 +${this.STEP[nx]})` : ''}${c.ovr > this.REF ? ` · 기본 OVR ${c.ovr}이지만 기준은 ${this.REF}까지만` : ''} 이상이면 1장에 34% 이상 — 3장이면 풀게이지. 1 낮을 때마다 20%씩 줄고 11 낮은 데서 멈춥니다. 같은 선수 카드는 +${this.SAME}로 칩니다. 강화로 오른 OVR은 보지 않습니다.</p>
+            ${lv ? `<label class="ug-prot${F.prot ? '' : ' off'}"><input type="checkbox" data-u="prot"${guard && F.prot ? ' checked' : ''}${F.prot ? '' : ' disabled'}> 🛡 강화 보호권 사용 <small>보유 ${F.prot || 0}장 · 실패해도 단계 유지 · 쓰면 성공 · 실패 모두 1장 소모</small></label>` : ''}
+            <p class="ug-note">${lv ? (guard && F.prot ? '실패해도 <b>단계가 그대로</b>입니다 (보호권).' : `실패하면 <b>${lv - 1}강</b>으로 떨어집니다.`) : '실패하면 재료만 사라집니다.'} 재료는 성공 · 실패 모두 사라집니다.<br>재료 기본 OVR이 <b>${this.need(c)}</b>${this.STEP[nx] ? ` (기본 ${Math.min(this.REF, c.ovr)} + ${nx}강 도전 +${this.STEP[nx]})` : ''}${c.ovr > this.REF ? ` · 기본 OVR ${c.ovr}이지만 기준은 ${this.REF}까지만` : ''} 이상이면 1장에 34% 이상 — 3장이면 풀게이지. 1 낮을 때마다 20%씩 줄고 11 낮은 데서 멈춥니다. 같은 선수 카드는 +${this.SAME}로 칩니다. 강화로 오른 OVR은 보지 않습니다.</p>
             <button class="ug-go" data-u="go"${sel.length && !busy ? '' : ' disabled'}>강화하기</button>`}</div>
         </div>
         <h4>재료 <small>${sel.length}/${this.MATS} · 주전 · 배치된 카드는 쓸 수 없습니다</small></h4>
@@ -287,14 +312,16 @@ const Fantasy = {
       if (busy) return;
       const u = e.target.closest('[data-u]'), m = e.target.closest('[data-m]');
       if (u && u.dataset.u === 'close' || e.target === ov) { ov.remove(); Squad.apply(); if (this._el && this._el.isConnected && Router.current() === 'fantasy-club') this.club(this._el); return; }
+      if (u && u.dataset.u === 'prot') { guard = !!u.checked; return draw(); }
       if (m) { const x = +m.dataset.m; res = null; sel = sel.includes(x) ? sel.filter(y => y !== x) : sel.length < this.MATS ? [...sel, x] : sel; return draw(); }
       if (u && u.dataset.u === 'go' && sel.length && (c.lv || 0) < this.MAXLV) {
         const nx = (c.lv || 0) + 1, ok = Math.random() * 100 < this.chance(c, sel);
         busy = 1; res = null; draw(); ov.querySelector('.ug-card').classList.add('spin'); PackFX.sfx('shake');
         setTimeout(() => {
           F.cards = F.cards.filter(x => !sel.includes(x.uid)); sel.forEach(y => delete this._cl['fz-' + y]); sel = [];
-          c.lv = ok ? nx : Math.max(0, (c.lv || 0) - 1); if (!c.lv) delete c.lv;
-          res = ok ? 'ok' : 'no'; busy = 0; PackFX.sfx(ok ? 'reveal' : 'shake'); if (ok && nx >= 7) PackFX.cheer(); draw();
+          const keep = guard && F.prot > 0 && (c.lv || 0) > 0; if (keep) { F.prot--; if (!F.prot) guard = false; }
+          c.lv = ok ? nx : keep ? c.lv : Math.max(0, (c.lv || 0) - 1); if (!c.lv) delete c.lv;
+          res = ok ? 'ok' : keep ? 'kept' : 'no'; busy = 0; PackFX.sfx(ok ? 'reveal' : 'shake'); if (ok && nx >= 7) PackFX.cheer(); draw();
         }, 1400);
       }
     };
