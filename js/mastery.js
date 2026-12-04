@@ -1,6 +1,8 @@
 // 로스터 > 챔피언 숙련도: 최근 3시즌 프로 경기 기록 기반 챔피언 폭 + 시그니처
 const Mastery = {
-  pools: null,
+  _pools: null,
+  get pools() { this.sync(); return this._pools; },   // 어디서 읽어도 지금 커리어 기록과 맞춘다
+  set pools(v) { this._pools = v; },
   meta: null,
   selId: null,
   sort: 'm',
@@ -58,9 +60,12 @@ const Mastery = {
         e.solo = (g0 ? MasteryModel.estSoloGames(g0) : 0) + x.s;   // 원본 기록이 있으면 그만큼 추정한 솔랭 + 게임 안 솔랭
       }
     }
-    this.pools = out;
+    this.pools = out; this._st = App.state;
   },
-  refresh() { if (!this.dirty || !this.base) return; this.dirty = false; this.merge(); this.recalc(); if (typeof Contract !== 'undefined') App.db && App.db.teams.forEach(t => t.players.forEach(p => { delete p._sc; })); },
+  // 불러오기 · 새 커리어로 App.state가 통째로 바뀌었으면 게임 기록(mx)을 다시 합친다
+  //   (타이틀 화면에서 이미 계산된 숙련도가 그대로 남아, 불러온 뒤 숙련도가 처음 값으로 보이던 문제 — 새로고침해야 돌아왔다)
+  sync() { if (this.base && this._st !== App.state) { this.merge(); this.recalc(); this.dirty = false; } },
+  refresh() { this.sync(); if (!this.dirty || !this.base) return; this.dirty = false; this.merge(); this.recalc(); if (typeof Contract !== 'undefined') App.db && App.db.teams.forEach(t => t.players.forEach(p => { delete p._sc; })); },
   // 주력 챔피언 (기록이 없는 선수는 포지션 챔피언 6개를 시드로 고정)
   mains(p) {
     const L = this.pool(p.id); if (L.length) return L.map(e => [e.c, e.g + (e.g26 || 0) * 2 + (e.solo || 0) * .05 + 1]);
