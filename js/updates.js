@@ -781,9 +781,9 @@ const Updates = {
   body(list = this.LIST) {
     return list.map((u, i) => `
       <article class="upd ${i ? 'old' : ''}">
-        <header><b>v${u.v}</b><span>${u.date}</span><h3>${u.title}</h3></header>
+        <header><b>v${u.v}</b><span>${u.date}</span><h3>${window.LM_BETA ? u.title : u.title.replace(/ · 판타지 팩 미리보기| \(베타\)/g, '')}</h3></header>
         ${u.intro ? `<p class="upd-intro">${u.intro}</p>` : ''}
-        ${u.sections.map(s => `<section><h4>${s.h}</h4><ul>${s.items.map(x => `<li>${x.replace(/^\[버그\]\s*/, '<i class="upd-bug">버그 수정</i> ')}</li>`).join('')}</ul></section>`).join('')}
+        ${u.sections.filter(s => window.LM_BETA || !/판타지/.test(s.h)).map(s => `<section><h4>${s.h}</h4><ul>${s.items.map(x => `<li>${x.replace(/^\[버그\]\s*/, '<i class="upd-bug">버그 수정</i> ')}</li>`).join('')}</ul></section>`).join('')}
       </article>`).join('');
   },
   open() {

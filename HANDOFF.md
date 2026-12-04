@@ -11,14 +11,14 @@
 | 구분 | 주소 | 내용 |
 |---|---|---|
 | 실제 사이트 | https://2piece227.github.io/League-maneger-27/ | `main` 브랜치 |
-| 베타(숨김 경로) | https://2piece227.github.io/League-maneger-27/beta-lmswurlh/ | 개발 브랜치 `claude/gracious-carson-t4o42k` |
+| 베타(숨김 경로) | https://2piece227.github.io/League-maneger-27/beta-oq5vtb4y/ | 개발 브랜치 `claude/gracious-carson-t4o42k` |
 
 - 호스팅: **GitHub Pages**, 소스는 "GitHub Actions"
 - 워크플로: `.github/workflows/pages.yml`. **`main`에 있는 버전이 실제로 돈다.**
   - 실행 조건: `main`에 push할 때, 또는 Actions 탭에서 수동 실행(workflow_dispatch)할 때
   - build 단계
     1. `main`을 체크아웃해 사이트 루트로 쓴다.
-    2. 개발 브랜치 `claude/gracious-carson-t4o42k`를 `beta-lmswurlh/` 폴더로 한 번 더 체크아웃한다. 브랜치가 없으면 이 단계는 건너뛴다.
+    2. 개발 브랜치 `claude/gracious-carson-t4o42k`를 `beta-oq5vtb4y/` 폴더로 한 번 더 체크아웃한다. 브랜치가 없으면 이 단계는 건너뛴다.
     3. 베타의 `index.html`에 `noindex`를 넣는다.
     4. 전체를 Pages 아티팩트로 올린다.
   - deploy 단계: `actions/deploy-pages@v4`
@@ -186,7 +186,7 @@ python3 tools/serve.py 5527
            continue-on-error: true
            with:
              ref: claude/gracious-carson-t4o42k
-             path: beta-lmswurlh
+             path: beta-oq5vtb4y
          # 이하 기존과 같음 (Prepare beta → configure-pages → upload → deploy)
    ```
    - 첫 체크아웃에 `ref: main`을 꼭 넣어야 한다. 빠지면 브랜치 push 때 개발 중인 코드가 실제 사이트 루트로 올라간다.

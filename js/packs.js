@@ -159,4 +159,4 @@ const Packs = {
     draw();
   },
 };
-Views['career-packs'] = el => Packs.render(el);
+Views['career-packs'] = el => window.LM_BETA ? Packs.render(el) : Router.go('career-profile');   // 판타지 팩은 베타에서만
