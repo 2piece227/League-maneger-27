@@ -187,3 +187,11 @@
 .ug-anim.done .ua-skip { background: linear-gradient(90deg, #f0b43c, #ffd76a); color: #2a1d00; border-color: transparent; }
 @media (prefers-reduced-motion: reduce) { .ug-anim * { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
 .fz-adm { font-size: 11px; padding: 2px 7px; margin-right: 6px; border-radius: 99px; background: #c0392b; color: #fff; vertical-align: middle; }
+
+/* 모바일 (1.0 전 점검) */
+.fz-all { white-space: nowrap; }
+@media (max-width: 640px) {
+  .fz-bh { flex-wrap: wrap; align-items: flex-start; }
+  .fz-bh > div { flex: 1; min-width: 0; }
+  .fz-all { margin-left: 0; width: 100%; padding: 11px; }
+}

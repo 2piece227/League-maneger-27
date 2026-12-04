@@ -101,3 +101,5 @@
 /* 위쪽 툴바 모드: 세로로 쌓이면 본문 영역이 화면 높이를 넘겨 늘어나 스크롤이 안 되던 문제 (flex 자식은 min-height: 0이어야 안쪽에서 스크롤된다) */
 #screen-game.nav-top .gm-main { min-height: 0; }
 #screen-game.nav-top .sidebar { flex: none; }
+/* 작은 폰(400px 이하): 두 번째 줄 탭이 옆 버튼에 가려 잘리지 않게 (1.0 전 점검) */
+@media (max-width: 400px) { #screen-game.nav-top .tb-tabs a { padding: 0 9px; font-size: 13.5px; } #screen-game.nav-top .tb-tabs { margin-left: 2px; } }

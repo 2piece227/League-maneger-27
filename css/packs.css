@@ -372,3 +372,18 @@
 .pk-stage.f-icon.bgimg { background: linear-gradient(180deg, rgba(6,4,1,.2), rgba(6,4,1,.6)), url(../assets/img/packs/bg-icon.webp) 62% 40% / cover no-repeat; }
 .pk-stage.bgimg .pk-crowd { opacity: .55; }
 @media (prefers-reduced-motion: reduce) { .pk-whiteout { animation-duration: .01s; } }
+
+/* 모바일 (1.0 전 점검) */
+/* 카드 프로필: 화면보다 길면 위가 잘려 올라가지 않던 문제 (flex 가운데 정렬 + 넘침) — 여백 auto로 가운데, 넘치면 위부터 */
+.ip-stage { align-items: flex-start; }
+.ip-stage > * { margin-top: auto; margin-bottom: auto; }
+@media (max-width: 640px) {
+  .ip-stage { padding: 14px 10px 70px; }
+  /* 팩 결과 · 스카우트: 아래 버튼에 가리지 않게, 화면 안에서 스크롤 */
+  .pk-rest { max-height: calc(100dvh - 90px); padding: 14px 8px 24px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .pk-scene:has(.pk-rest) { align-items: flex-start; padding-top: 8px; }
+  .pk-scout { gap: 16px; }
+  .pk-ctl { right: 12px; bottom: 12px; }
+}
+/* ICON 전광판 뒷배경: 세로 화면에서는 왼쪽 아래 로고 글자가 잘려 보이지 않게 오른쪽(인물)으로 */
+@media (max-aspect-ratio: 1/1) { .pk-stage.f-icon.bgimg { background-position: 88% 40%, 88% 40%; } }
