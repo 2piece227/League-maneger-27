@@ -279,9 +279,8 @@
    "ovr": null,
    "trait": {"name": "운영의 신", "desc": "판 전체를 읽는 서포터. 운영 능력치가 모두 오르고 시야가 넓어집니다.", "fx": {"attrGroup": ["macro", 2], "vision": 1}},
    "suggest": 102,
-   "photo": "assets/icons/mata.webp",
-   "bio": "Mata는 삼성 화이트의 서포터로 2014 월드 챔피언십 우승을 이끌었다. 시야와 로밍으로 맵 전체를 지휘해 '서포터가 팀의 두뇌가 될 수 있다'는 것을 보여줬다. 그해 삼성 화이트는 역대 최강의 팀 중 하나로 꼽힌다.",
-   "photoFit": "head"
+   "photo": "assets/icons/mata.webp?v=2",
+   "bio": "Mata는 삼성 화이트의 서포터로 2014 월드 챔피언십 우승을 이끌었다. 시야와 로밍으로 맵 전체를 지휘해 '서포터가 팀의 두뇌가 될 수 있다'는 것을 보여줬다. 그해 삼성 화이트는 역대 최강의 팀 중 하나로 꼽힌다."
   },
   {
    "id": "icon-beryl",
@@ -305,9 +304,8 @@
    "ovr": 105,
    "trait": null,
    "suggest": 101,
-   "photo": "assets/icons/theshy.webp",
-   "bio": "TheShy는 LPL에서 뛴 한국인 탑 라이너로, 공격성의 끝을 보여준 선수다. 2018년 인빅터스 게이밍의 월드 챔피언십 우승을 이끌었다. 라인전에서 상대를 무너뜨리는 플레이로 '탑은 TheShy'라는 말을 남겼다.",
-   "photoFit": "head"
+   "photo": "assets/icons/theshy.webp?v=2",
+   "bio": "TheShy는 LPL에서 뛴 한국인 탑 라이너로, 공격성의 끝을 보여준 선수다. 2018년 인빅터스 게이밍의 월드 챔피언십 우승을 이끌었다. 라인전에서 상대를 무너뜨리는 플레이로 '탑은 TheShy'라는 말을 남겼다."
   },
   {
    "id": "icon-369",
@@ -574,7 +572,7 @@
    "ovr": null,
    "trait": null,
    "suggest": 97,
-   "photo": "assets/icons/xpeke.webp",
+   "photo": "assets/icons/xpeke.webp?v=2",
    "bio": "xPeke는 스페인 출신 미드 라이너로 2011년 시즌 1 월드 챔피언십에서 프나틱의 우승을 함께했다. 카사딘으로 혼자 넥서스를 깬 장면은 '엑스페케'라는 말로 남았다. 은퇴 후 오리겐을 창단해 구단주로도 활약했다."
   },
   {
