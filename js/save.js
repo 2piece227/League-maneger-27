@@ -72,7 +72,20 @@ const BigStore = {
 const SaveSystem = {
   SLOTS: ['1', '2', '3'],
   VERSION: 1,
-  key(slot) { return 'lm27.save.' + slot; },
+  // 판타지는 저장 칸이 따로 (f1 · f2 · f3 · fauto). 판타지 진행 중에는 슬롯 '1'이 'f1'을 뜻한다 — 커리어 저장과 섞이지 않게
+  fz() { return typeof Fantasy !== 'undefined' && Fantasy.on(); },
+  key(slot) { const s = String(slot); return 'lm27.save.' + (this.fz() && !s.startsWith('f') ? 'f' + s : s); },
+  rawKey(slot) { return 'lm27.save.' + slot; },
+  // 예전 저장: 판타지 진행이 커리어 칸에 들어가 있으면 판타지 칸으로 옮긴다 (그 판타지 칸이 비어 있을 때만)
+  migrate() {
+    if (this._mig) return; this._mig = 1;
+    [...this.SLOTS, 'auto'].forEach(s => { const d = Store.get(this.rawKey(s)); if (d && d.state && d.state.fantasy && !Store.get(this.rawKey('f' + s))) { if (Store.set(this.rawKey('f' + s), d)) Store.del(this.rawKey(s)); } });
+  },
+  // 타이틀 화면: 두 모드 모두 [칸 id, 이름, 저장]
+  groups() {
+    this.migrate(); const g = (pre, name) => [...this.SLOTS.map((x, i) => [pre + x, `슬롯 ${i + 1}`, Store.get(this.rawKey(pre + x))]), [pre + 'auto', '자동 저장', Store.get(this.rawKey(pre + 'auto'))]].map(r => [...r, name]);
+    return { career: g('', '커리어'), fantasy: g('f', '판타지') };
+  },
 
   // 저장에 넣을 상태 (설정은 제외)
   snapshot() {
@@ -83,13 +96,13 @@ const SaveSystem = {
       version: this.VERSION,
       savedAt: new Date().toISOString(),
       date: Clock.today(),
-      label: `${m.displayName || m.name || '감독'} · ${team ? team.name : '팀 없음'}`,
+      label: `${state.fantasy ? '[판타지] ' : ''}${m.displayName || m.name || '감독'} · ${team ? team.name : '팀 없음'}`, fantasy: !!state.fantasy,
       team: team ? { id: team.id, short: team.short, logo: team.logo, league: team.league } : null,
       state: JSON.parse(JSON.stringify(state)),
     };
   },
 
-  list() { return this.SLOTS.map(s => Store.get(this.key(s))); },
+  list() { this.migrate(); return this.SLOTS.map(s => Store.get(this.key(s))); },
   auto() { return Store.get(this.key('auto')); },
   canSave() { return !!(App.state.manager && App.state.teamId); },
 

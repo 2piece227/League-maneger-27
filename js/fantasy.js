@@ -321,7 +321,7 @@ const Fantasy = {
           F.cards = F.cards.filter(x => !sel.includes(x.uid)); sel.forEach(y => delete this._cl['fz-' + y]); sel = [];
           const keep = guard && F.prot > 0 && (c.lv || 0) > 0; if (keep) { F.prot--; if (!F.prot) guard = false; }
           c.lv = ok ? nx : keep ? c.lv : Math.max(0, (c.lv || 0) - 1); if (!c.lv) delete c.lv;
-          res = ok ? 'ok' : keep ? 'kept' : 'no'; busy = 0; PackFX.sfx(ok ? 'reveal' : 'shake'); if (ok && nx >= 7) PackFX.cheer(); draw();
+          res = ok ? 'ok' : keep ? 'kept' : 'no'; busy = 0; PackFX.sfx(ok ? 'upgrade' : 'shake');   // 성공: 넘어가는 소리 (whoosh) if (ok && nx >= 7) PackFX.cheer(); draw();
         }, 1400);
       }
     };

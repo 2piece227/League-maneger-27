@@ -96,13 +96,13 @@ Screens.title = {
     fantasy() { Fantasy.start(); },
 
     load() {
-      const all = [...SaveSystem.list().map((d, i) => [SaveSystem.SLOTS[i], `슬롯 ${i + 1}`, d]), ['auto', '자동 저장', SaveSystem.auto()]];
-      const back = UI.modal({
-        title: '불러오기',
-        body: all.map(([id, l, d]) => `
+      const G = SaveSystem.groups(), row = ([id, l, d]) => `
           <button class="save-slot ${d ? '' : 'empty'}" data-slot="${id}" ${d ? '' : 'disabled'}>
             <span>${l}</span><span>${d ? `${UI.esc(d.label)} · ${d.date.replace(/-/g, '.')}` : '비어 있음'}</span>
-          </button>`).join(''),
+          </button>`;
+      const back = UI.modal({
+        title: '불러오기',
+        body: `<h4 class="save-grp">커리어</h4>${G.career.map(row).join('')}${G.fantasy.some(r => r[2]) ? `<h4 class="save-grp">판타지</h4>${G.fantasy.map(row).join('')}` : ''}`,
       });
       $$('.save-slot[data-slot]', back).forEach(b => b.onclick = () => { $('.modal-foot button', back).click(); SaveSystem.load(b.dataset.slot); });
     },

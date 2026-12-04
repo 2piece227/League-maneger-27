@@ -387,7 +387,7 @@ const Career = {
           ${this.head('설정·저장', '저장은 이 브라우저에만 남습니다. 브라우저 데이터를 지우면 함께 사라집니다.')}
           <div class="cr-grid">
             <div class="card">
-              <div class="card-head"><h3>저장</h3></div>
+              <div class="card-head"><h3>저장${SaveSystem.fz() ? ' <small>판타지 전용 칸 — 커리어 저장과 따로</small>' : ''}</h3></div>
               <div class="sv-slots">${SaveSystem.list().map((d, i) => slot(d, SaveSystem.SLOTS[i], `슬롯 ${i + 1}`)).join('')}</div>
               <h4 class="sv-h">자동 저장</h4>
               <label class="sv-toggle"><input type="checkbox" id="sv-auto" ${s.autosave ? 'checked' : ''}><span></span><div><b>하루마다 자동 저장</b><small>날짜가 넘어갈 때마다(계속 버튼) 자동 저장 슬롯에 덮어씁니다</small></div></label>

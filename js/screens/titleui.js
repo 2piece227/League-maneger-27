@@ -2,7 +2,7 @@
 (() => {
   const T = Screens.title;
   const latest = () => {
-    const all = [...SaveSystem.list().map((d, i) => [SaveSystem.SLOTS[i], d]), ['auto', SaveSystem.auto()]].filter(([, d]) => d && d.savedAt);
+    const G = SaveSystem.groups(), all = [...G.career, ...G.fantasy].map(([id, , d]) => [id, d]).filter(([, d]) => d && d.savedAt);
     return all.sort((a, b) => b[1].savedAt.localeCompare(a[1].savedAt))[0] || null;
   };
   const ago = iso => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
@@ -30,7 +30,7 @@
     const [slot, d] = L, t = d.team || {};
     box.hidden = false; $('.main-menu [data-action="new"]', this.el)?.classList.remove('t2-pri');
     box.innerHTML = `<button class="t2-resume"><div class="t2-logo">${t.logo ? `<img src="${t.logo}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<b>${UI.esc(t.short || '?')}</b>`}</div>
-      <div class="t2-rt"><small>이어하기 · ${slot === 'auto' ? '자동 저장' : `슬롯 ${slot}`} · ${ago(d.savedAt)}</small><b>${UI.esc(d.label || '')}</b><span>${(d.date || '').replace(/-/g, '.')}${t.league ? ` · ${t.league}` : ''}</span></div><i>▶</i></button>`;
+      <div class="t2-rt"><small>이어하기 · ${/^f/.test(slot) ? '판타지 ' : ''}${/auto$/.test(slot) ? '자동 저장' : `슬롯 ${slot.replace(/^f/, '')}`} · ${ago(d.savedAt)}</small><b>${UI.esc(d.label || '')}</b><span>${(d.date || '').replace(/-/g, '.')}${t.league ? ` · ${t.league}` : ''}</span></div><i>▶</i></button>`;
     box.querySelector('.t2-resume').onclick = () => SaveSystem.load(slot);
   };
   const leave = T.leave.bind(T);

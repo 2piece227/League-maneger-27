@@ -4,7 +4,7 @@
 //   효과음 · 브금: PackFX.SOUND / PackFX.BGM 에 파일 경로를 넣으면 그 파일이 우선. 효과음이 비어 있으면 Web Audio로 만든 기본음(라이저 · 쿵 · 환호성 등)을 쓴다
 const PackFX = {
   // 효과음 자리 (키 → 파일 경로). 예: open: 'audio/pack/open.mp3'
-  SOUND: { shop: '', open: '', shake: '', monitor: '', flare: '', nation: '', role: '', team: '', card: '', cheer: 'assets/sfx/packs/cheer.mp3', walkout: '', icon: '', reveal: '' },
+  SOUND: { shop: '', open: '', shake: '', monitor: '', flare: '', nation: '', role: '', team: '', card: '', cheer: 'assets/sfx/packs/cheer.mp3', upgrade: 'assets/sfx/packs/whoosh.mp3', walkout: '', icon: '', reveal: '' },
   // shop: 팩깡 연출 동안만 (팩을 닫으면 꺼진다) / icon: ICON 전광판
   BGM: { shop: 'assets/sfx/packs/shop-worlds26.mp3', icon: 'assets/sfx/packs/icon-hof.mp3' },
   // 파일이 없을 때 쓰는 기본음

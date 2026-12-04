@@ -668,3 +668,4 @@ kbd { font-family: var(--f-ui); font-size: 12px; padding: 1px 6px; border: 1px s
 .cs-pool span { display: inline-flex; align-items: center; gap: 3px; } .cs-pool small { font-size: 11px; color: var(--text-2, #9aa6bd); white-space: nowrap; }
 .cs-team { padding: 10px 12px 0; }
 .cs-h { cursor: pointer; } .cs-h.on { color: var(--gold, #c8a24a); }
+.save-grp { margin: 10px 0 6px; font-size: 13px; opacity: .75; letter-spacing: .04em; } .save-grp:first-child { margin-top: 0; }
