@@ -1,5 +1,5 @@
 {
- "_설명": "ICON 카드 (연도와 상관없이 각 리그를 빛낸 레전드). ovr: 95~114 (현역 최상위 99보다 높게 · 100 넘는 건 ICON 중에서도 최상위만) · suggest: 커리어 기록 참고값 (data/icon-career.json, ovr이 없으면 이 값). trait: 전용 특성 {name, desc, fx} — fx는 아래 _fx 목록에서 골라 숫자를 넣는다 (기존 특성보다 조금 세게 해도 됨). 세부 능력치는 ovr에 맞춰 자동으로 만든다. check가 붙은 선수는 현역 · 은퇴 여부 확인 뒤 남기거나 지우면 된다. ovr이 null이면 미리보기에서 suggest(없으면 95) · traits: 기존 특성 id 목록(예: [\"immortal\"]) · trait: ICON 전용 신규 특성. fx에 attrGroup: [\"physical\", 2] 처럼 쓰면 그 분류 능력치가 모두 오른다 (physical=기술 · macro=운영 · mental=멘탈 · role=포지션 특화) · champs: 대표 챔피언 id 목록 (비우면 지금 선수 기록에서) · photo: 카드 사진 (assets/icons/...) · bio: 카드 뒷면 선수 약력 (카드를 누르면 뒤집힌다)",
+ "_설명": "ICON 카드 (연도와 상관없이 각 리그를 빛낸 레전드). ovr: 95~114 (현역 최상위 99보다 높게 · 100 넘는 건 ICON 중에서도 최상위만) · suggest: 커리어 기록 참고값 (data/icon-career.json 점수 + 리그 격차 보정 LCK +0.8 · LPL +0.6 · LEC −0.6 · LCS −1.1 → 95~103, ovr이 없으면 이 값). trait: 전용 특성 {name, desc, fx} — fx는 아래 _fx 목록에서 골라 숫자를 넣는다 (기존 특성보다 조금 세게 해도 됨). 세부 능력치는 ovr에 맞춰 자동으로 만든다. check가 붙은 선수는 현역 · 은퇴 여부 확인 뒤 남기거나 지우면 된다. ovr이 null이면 미리보기에서 suggest(없으면 95) · traits: 기존 특성 id 목록(예: [\"immortal\"]) · trait: ICON 전용 신규 특성. fx에 attrGroup: [\"physical\", 2] 처럼 쓰면 그 분류 능력치가 모두 오른다 (physical=기술 · macro=운영 · mental=멘탈 · role=포지션 특화) · champs: 대표 챔피언 id 목록 (비우면 지금 선수 기록에서) · photo: 카드 사진 (assets/icons/...) · bio: 카드 뒷면 선수 약력 (카드를 누르면 뒤집힌다)",
  "_예시": {
   "name": "Faker",
   "ovr": 105,
@@ -55,7 +55,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 99
+   "suggest": 100
   },
   {
    "id": "icon-cuvee",
@@ -65,7 +65,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 97
+   "suggest": 99
   },
   {
    "id": "icon-khan",
@@ -95,7 +95,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 99
+   "suggest": 100
   },
   {
    "id": "icon-peanut",
@@ -152,7 +152,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 99
+   "suggest": 100
   },
   {
    "id": "icon-pawn",
@@ -162,7 +162,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 101
+   "suggest": 102
   },
   {
    "id": "icon-bang",
@@ -189,7 +189,7 @@
      "finish": 1.2
     }
    },
-   "suggest": 100
+   "suggest": 101
   },
   {
    "id": "icon-deft",
@@ -209,7 +209,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 101
+   "suggest": 102
   },
   {
    "id": "icon-madlife",
@@ -219,7 +219,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 97
+   "suggest": 99
   },
   {
    "id": "icon-gorilla",
@@ -229,7 +229,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 100
+   "suggest": 101
   },
   {
    "id": "icon-mata",
@@ -239,7 +239,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 101
+   "suggest": 102
   },
   {
    "id": "icon-beryl",
@@ -249,7 +249,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 101
+   "suggest": 102
   },
   {
    "id": "icon-theshy",
@@ -280,7 +280,7 @@
    "nation": "China",
    "ovr": null,
    "trait": null,
-   "suggest": 100
+   "suggest": 101
   },
   {
    "id": "icon-mlxg",
@@ -290,7 +290,7 @@
    "nation": "China",
    "ovr": null,
    "trait": null,
-   "suggest": 98
+   "suggest": 99
   },
   {
    "id": "icon-karsa",
@@ -301,7 +301,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 99
+   "suggest": 100
   },
   {
    "id": "icon-rookie",
@@ -323,7 +323,7 @@
    "ovr": null,
    "trait": null,
    "memo": "현역 예외",
-   "suggest": 100
+   "suggest": 101
   },
   {
    "id": "icon-scout",
@@ -344,7 +344,7 @@
    "nation": "China",
    "ovr": null,
    "trait": null,
-   "suggest": 97
+   "suggest": 99
   },
   {
    "id": "icon-uzi",
@@ -383,7 +383,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 101
+   "suggest": 102
   },
   {
    "id": "icon-meiko",
@@ -404,7 +404,7 @@
    "nation": "France",
    "ovr": null,
    "trait": null,
-   "suggest": 99
+   "suggest": 98
   },
   {
    "id": "icon-odoamne",
@@ -415,7 +415,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 98
+   "suggest": 97
   },
   {
    "id": "icon-wunder",
@@ -426,7 +426,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 100
+   "suggest": 98
   },
   {
    "id": "icon-jankos",
@@ -437,7 +437,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 101
+   "suggest": 99
   },
   {
    "id": "icon-diamondprox",
@@ -464,7 +464,7 @@
     }
    },
    "memo": "현역 예외 — LEC의 얼굴",
-   "suggest": 103
+   "suggest": 101
   },
   {
    "id": "icon-xpeke",
@@ -484,7 +484,7 @@
    "nation": "Denmark",
    "ovr": null,
    "trait": null,
-   "suggest": 97
+   "suggest": 96
   },
   {
    "id": "icon-powerofevil",
@@ -506,7 +506,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 100
+   "suggest": 98
   },
   {
    "id": "icon-perkz",
@@ -517,7 +517,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 101
+   "suggest": 99
   },
   {
    "id": "icon-upset",
@@ -528,7 +528,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 97
+   "suggest": 96
   },
   {
    "id": "icon-yellowstar",
@@ -538,7 +538,7 @@
    "nation": "France",
    "ovr": null,
    "trait": null,
-   "suggest": 98
+   "suggest": 97
   },
   {
    "id": "icon-mikyx",
@@ -549,7 +549,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 101
+   "suggest": 99
   },
   {
    "id": "icon-hylissang",
@@ -560,7 +560,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 99
+   "suggest": 98
   },
   {
    "id": "icon-dyrus",
@@ -570,7 +570,7 @@
    "nation": "United States",
    "ovr": null,
    "trait": null,
-   "suggest": 97
+   "suggest": 95
   },
   {
    "id": "icon-hauntzer",
@@ -580,7 +580,7 @@
    "nation": "United States",
    "ovr": null,
    "trait": null,
-   "suggest": 98
+   "suggest": 96
   },
   {
    "id": "icon-licorice",
@@ -591,7 +591,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 98
+   "suggest": 96
   },
   {
    "id": "icon-meteos",
@@ -601,7 +601,7 @@
    "nation": "United States",
    "ovr": null,
    "trait": null,
-   "suggest": 99
+   "suggest": 97
   },
   {
    "id": "icon-svenskeren",
@@ -611,7 +611,7 @@
    "nation": "Denmark",
    "ovr": null,
    "trait": null,
-   "suggest": 99
+   "suggest": 97
   },
   {
    "id": "icon-xmithie",
@@ -621,7 +621,7 @@
    "nation": "United States",
    "ovr": null,
    "trait": null,
-   "suggest": 99
+   "suggest": 97
   },
   {
    "id": "icon-bjergsen",
@@ -631,7 +631,7 @@
    "nation": "Denmark",
    "ovr": null,
    "trait": null,
-   "suggest": 100
+   "suggest": 98
   },
   {
    "id": "icon-jensen",
@@ -642,7 +642,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 99
+   "suggest": 97
   },
   {
    "id": "icon-doublelift",
@@ -652,7 +652,7 @@
    "nation": "United States",
    "ovr": null,
    "trait": null,
-   "suggest": 100
+   "suggest": 98
   },
   {
    "id": "icon-sneaky",
@@ -662,7 +662,7 @@
    "nation": "United States",
    "ovr": null,
    "trait": null,
-   "suggest": 100
+   "suggest": 98
   },
   {
    "id": "icon-zven",
@@ -673,7 +673,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 100
+   "suggest": 98
   },
   {
    "id": "icon-aphromoo",
@@ -684,7 +684,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 97
+   "suggest": 96
   },
   {
    "id": "icon-xpecial",
@@ -694,7 +694,7 @@
    "nation": "United States",
    "ovr": null,
    "trait": null,
-   "suggest": 97
+   "suggest": 95
   }
  ]
 }
