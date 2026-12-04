@@ -667,3 +667,16 @@ kbd { font-family: var(--f-ui); font-size: 12px; padding: 1px 6px; border: 1px s
 .cs-pool span { display: inline-flex; align-items: center; gap: 3px; } .cs-pool small { font-size: 11px; color: var(--text-2, #9aa6bd); white-space: nowrap; }
 .cs-team { padding: 10px 12px 0; }
 .cs-h { cursor: pointer; } .cs-h.on { color: var(--gold, #c8a24a); }
+.save-grp { margin: 10px 0 6px; font-size: 13px; opacity: .75; letter-spacing: .04em; } .save-grp:first-child { margin-top: 0; }
+
+/* 세이브 백업 */
+.bk-p { margin: 0 0 12px; line-height: 1.55; font-size: 13.5px; }
+.bk-sec { border-top: 1px solid var(--line, rgba(255,255,255,.1)); padding: 12px 0 4px; }
+.bk-sec h4 { margin: 0 0 8px; font-size: 14px; }
+.bk-sec h4 small { font-weight: 400; opacity: .6; margin-left: 6px; }
+.bk-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.bk-dim { display: block; opacity: .6; font-size: 12px; line-height: 1.5; }
+.bk-ta { background: #0b1120; color: inherit; border: 1px solid #24304a; border-radius: 8px; padding: 8px; width: 100%; min-height: 64px; margin: 6px 0 8px; box-sizing: border-box; font: 12px/1.4 monospace; resize: vertical; }
+.bk-list { margin: 0 0 12px; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+.bk-list small { opacity: .6; }
+.bk-list em { font-style: normal; color: #f0a04b; font-size: 12px; margin-left: 4px; }
