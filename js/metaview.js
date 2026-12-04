@@ -59,7 +59,7 @@ const MetaView = {
     const cur = L.find(x => x.v === this.sel) || L[0];
     const tag = x => `${x.pre ? '<i class="mv-tag pre">예고</i>' : ''}${x.big ? '<i class="mv-tag big">프리시즌</i>' : ''}${x.worlds ? '<i class="mv-tag w">월즈</i>' : ''}`;
     const ch = x => `<div class="mv-chg ${x.d > 0 ? 'up' : 'dn'}">${SoloQ.ic(x.c)}<div><b>${UI.esc(this.nm(x.c))} <span>${x.d > 0 ? '상향' : '하향'}${x.big ? ' (대폭)' : ''}${x.sleeper ? ` · ${G.ROLE_KO[x.sleeper]}` : ''}</span></b>
-        <ul>${x.lines.map(l => `<li>${UI.esc(l.txt)}</li>`).join('')}</ul><p>${UI.esc(Patch.noteOf(x))}</p></div></div>`;
+        <ul>${(x.lines || (x.txt ? [{ txt: x.txt }] : [])).map(l => `<li>${UI.esc(l.txt)}</li>`).join('')}</ul><p>${UI.esc(Patch.noteOf(x))}</p></div></div>`;
     const dn = cur.changes.filter(x => x.d < 0), up = cur.changes.filter(x => x.d > 0);
     return `<div class="mv-notes">
       <div class="mv-plist">${L.map(x => `<button class="${x === cur ? 'on' : ''}" data-sel="${UI.esc(x.v)}"><b>${UI.esc(x.v)}</b>${tag(x)}<small>${Fmt.dayLabel(x.date)} · ${x.changes.length}건</small></button>`).join('')}</div>
@@ -89,9 +89,11 @@ const MetaView = {
   async render(el) {
     await Match.ready(); await Champions.load(); await Stats.load();
     const tabs = [['tier', '티어'], ['rec', '기록'], ['notes', '패치 노트']];
-    el.innerHTML = `<div class="cr-page mv-page">${this.bar()}
+    // 한 부분이 오류가 나도 화면 전체가 멈추지 않게 (예전: 이전 화면이 그대로 남았음)
+    const safe = (f, what) => { try { return f(); } catch (e) { console.error('[meta] ' + what, e); return `<p class="ms-none">${what}을(를) 불러오지 못했습니다.</p>`; } };
+    el.innerHTML = `<div class="cr-page mv-page">${safe(() => this.bar(), '상태 바')}
       <div class="mv-grid"><div class="card mv-main"><div class="mv-tabs">${tabs.map(([k, l]) => `<button class="${this.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
-        <div class="mv-body">${this.tab === 'rec' ? this.recTab() : this.tab === 'notes' ? this.notesTab() : this.tierTab()}</div></div>${this.side()}</div></div>`;
+        <div class="mv-body">${safe(() => this.tab === 'rec' ? this.recTab() : this.tab === 'notes' ? this.notesTab() : this.tierTab(), '내용')}</div></div>${safe(() => this.side(), '주목할 흐름')}</div></div>`;
     el.onclick = e => {
       const b = e.target.closest('[data-tab],[data-lg],[data-scope],[data-role],[data-sort],[data-sel],[data-pv]'); if (!b) return; const d = b.dataset;
       if (d.tab) this.tab = d.tab; if (d.lg) this.lg = d.lg; if (d.scope) this.scope = d.scope; if (d.role) this.role = d.role; if (d.sort) this.sort = d.sort; if (d.sel) this.sel = d.sel;
