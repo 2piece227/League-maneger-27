@@ -99,7 +99,11 @@
    "role": "JGL",
    "nation": "South Korea",
    "ovr": null,
-   "trait": null
+   "trait": {
+    "name": "탁월함",
+    "desc": "10년의 탁월함. 어느 시즌에도 기량이 흔들리지 않습니다 (컨디션 기복이 적음).",
+    "fx": { "formAmp": 0.6 }
+   }
   },
   {
    "id": "icon-faker",

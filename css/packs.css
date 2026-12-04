@@ -65,6 +65,7 @@
 .pk-step small { font-size: 16px; color: var(--fc); letter-spacing: .2em; }
 .pk-bflag { width: 160px; height: 107px; object-fit: cover; border-radius: 4px; box-shadow: 0 0 30px var(--fc); }
 .pk-step .pos-ic, .pk-step img.pos { width: 64px; height: 64px; }
+.pk-step .pos-ic svg { width: 64px; height: 64px; }
 .pk-role { font-size: 64px !important; }
 .pk-step .pk-logo, .pk-step .pk-logo img { width: 110px; height: 110px; }
 .pk-step .team-badge.pk-logo { display: flex; align-items: center; justify-content: center; font-size: 28px; }
@@ -150,3 +151,33 @@
 .ip-bk small { font-size: 7px; color: #cdb98a; letter-spacing: .1em; }
 .ip-desc { margin: 4px 0 2px; font-size: 6.5px; line-height: 1.45; color: #e8d6a8; border-bottom: 1px solid #f0d58a55; padding-bottom: 4px; }
 .ip-bio { margin: 0; font-size: 6.5px; line-height: 1.55; text-align: left; color: #f6ead0; }
+
+/* ---------- 모니터 속으로 (FIFA 라커룸 → 경기장 입장을 롤 식으로: 모니터 화면 안으로 빨려 들어간다) ---------- */
+.pk-mon { position: absolute; width: min(72vw, 640px); aspect-ratio: 16 / 10; animation: pkMon 1.9s cubic-bezier(.6, 0, .9, .45) forwards; }
+.pk-mon-scr { position: absolute; inset: 0; border: 14px solid #10151f; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--fc) 45%, #0a1020), #04060c 75%); box-shadow: 0 0 80px color-mix(in srgb, var(--fc) 45%, transparent), inset 0 0 40px #000; }
+.pk-mon-scr::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.06) 0 1px, transparent 1px 3px); pointer-events: none; }
+.pk-mon-scr b { font-family: var(--f-ui); font-size: clamp(28px, 6vw, 56px); letter-spacing: .12em; color: #fff; text-shadow: 0 0 24px var(--fc); animation: pkBlink 1s infinite; }
+.pk-mon-scr small { padding: 2px 10px; border-radius: 3px; background: #e5484d; color: #fff; font-weight: 700; letter-spacing: .2em; font-size: 12px; }
+.pk-mon-stand { position: absolute; top: 100%; left: 50%; width: 22%; height: 70px; transform: translateX(-50%); background: linear-gradient(#0d121c, #05070c); clip-path: polygon(38% 0, 62% 0, 70% 80%, 100% 80%, 100% 100%, 0 100%, 0 80%, 30% 80%); }
+.pk-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; animation: pkFlash 1.9s forwards; }
+.pk-unflash { position: absolute; inset: 0; background: #fff; pointer-events: none; animation: pkUnflash .55s ease-out forwards; z-index: 3; }
+/* 모니터 속: 주사선 · 가장자리 어둡게 */
+.pk-stage.scr::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 4; background: repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px); box-shadow: inset 0 0 160px rgba(0,0,0,.85); }
+/* 카드 등장: 회전하는 빛 · 충격파 · 꽃가루 */
+.pk-burst { position: absolute; width: 170vmax; height: 170vmax; border-radius: 50%; pointer-events: none; opacity: .55;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--fc) 38%, transparent) 0 6deg, transparent 6deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 8%, transparent 55%); mask: radial-gradient(circle, #000 8%, transparent 55%); animation: pkSpin 16s linear infinite, pkFade .7s ease-out; }
+.pk-ring { position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 4px solid var(--fc); box-shadow: 0 0 40px var(--fc); pointer-events: none; animation: pkRing 1s ease-out forwards; }
+.pk-conf { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pk-conf i { position: absolute; top: -4%; width: 8px; height: 14px; border-radius: 2px; background: var(--fc); transform: rotate(var(--r)); animation: pkFall 2.6s linear forwards; }
+.pk-conf i:nth-child(3n) { background: #fff; } .pk-conf i:nth-child(4n) { width: 6px; height: 6px; border-radius: 50%; }
+.pk-reveal { position: relative; z-index: 2; }
+@keyframes pkMon { 0% { transform: scale(.5) translateY(10%); opacity: 0; } 18% { transform: scale(.58) translateY(6%); opacity: 1; } 55% { transform: scale(.8) translateY(2%); } 100% { transform: scale(7); opacity: 1; } }
+@keyframes pkFlash { 0%, 78% { opacity: 0; } 100% { opacity: .95; } }
+@keyframes pkUnflash { from { opacity: .95; } to { opacity: 0; } }
+@keyframes pkSpin { to { transform: rotate(360deg); } }
+@keyframes pkFade { from { opacity: 0; } }
+@keyframes pkRing { from { transform: scale(.3); opacity: 1; } to { transform: scale(9); opacity: 0; } }
+@keyframes pkFall { 0% { transform: translateY(0) rotate(var(--r)); opacity: 1; } 100% { transform: translateY(110vh) rotate(calc(var(--r) + 540deg)); opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .pk-burst, .pk-conf { display: none; } .pk-mon { animation-duration: .6s; } }
