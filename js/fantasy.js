@@ -286,7 +286,7 @@ const Fantasy = {
       </div>`;
   },
   // ---------- 강화 화면 ----------
-  SKIP_KEY: 'lm27.fzUgSkip',
+  SKIP_KEY: 'lm27.fzUgSkip', SORT_KEY: 'lm27.fzUgSort',
   // 강화 전후 능력치 차이 (이름 · 전 · 후 · 차이), 많이 바뀐 순
   attrDiff(A0, A1) {
     const lab = this._lab ||= Object.assign({}, ...Object.values(Attributes.groups).map(g => g.keys), ...Object.values(Attributes.role));
@@ -338,9 +338,17 @@ const Fantasy = {
     const ov = document.createElement('div'); ov.className = 'ug-stage'; document.body.appendChild(ov);
     let sel = [], busy = 0, res = null, guard = false, last = null, skip = false;
     try { skip = !!Store.get(this.SKIP_KEY); } catch (e) {}
+    // 재료 정렬 (기억함). ICON은 어느 정렬이든 맨 뒤 — 실수로 갈지 않게
+    const SORTS = [['cheap', '싼 재료 먼저'], ['fill', '게이지 많이 차는 순'], ['ovrD', 'OVR 높은 순'], ['ovrA', 'OVR 낮은 순'], ['role', '같은 포지션 먼저'], ['new', '최근 얻은 순']];
+    let sort = 'cheap'; try { const v = Store.get(this.SORT_KEY); if (SORTS.some(x => x[0] === v)) sort = v; } catch (e) {}
+    const cmp = (a, b) => (!!a.icon - !!b.icon) || ({
+      cheap: () => this.cur(a) - this.cur(b), fill: () => this.fill(b, c) - this.fill(a, c) || this.cur(a) - this.cur(b), ovrD: () => this.cur(b) - this.cur(a), ovrA: () => this.cur(a) - this.cur(b),
+      role: () => (b.role === c.role) - (a.role === c.role) || this.cur(a) - this.cur(b), new: () => b.uid - a.uid })[sort]();
     const draw = () => {
+      // 다시 그려도 보던 자리 그대로 (예전에는 재료를 누를 때마다 맨 위로 튀었다 — 베타 제보)
+      const box0 = ov.querySelector('.ug-box'), y0 = box0 ? box0.scrollTop : 0, py0 = ov.scrollTop;
       const lv = c.lv || 0, nx = lv + 1, g = this.gauge(c, sel.map(u => this.card(u))), p = this.chance(c, sel);
-      const pool = F.cards.filter(x => x.uid !== uid && !x.staff && !used(x.uid)).sort((a, b) => (!!a.icon - !!b.icon) || (this.cur(a) - this.cur(b)));   // 싼 재료부터 · ICON은 맨 뒤 (실수로 갈지 않게)
+      const pool = F.cards.filter(x => x.uid !== uid && !x.staff && !used(x.uid)).sort(cmp);
       ov.innerHTML = `<div class="ug-box">
         <div class="ug-top"><h3>카드 강화</h3><button class="ug-x" data-u="close">닫기</button></div>
         <div class="ug-main">
@@ -355,10 +363,13 @@ const Fantasy = {
             <button class="ug-go" data-u="go"${sel.length && !busy ? '' : ' disabled'}>강화하기</button>
             <label class="ug-skipc"><input type="checkbox" data-u="skip"${skip ? ' checked' : ''}> 애니메이션 스킵 <small>결과와 오른 능력치만 바로 봅니다</small></label>`}</div>
         </div>
-        <h4>재료 <small>${sel.length}/${this.MATS} · 주전 · 배치된 카드는 쓸 수 없습니다</small></h4>
+        <div class="ug-mh"><h4>재료 <small>${sel.length}/${this.MATS} · 주전 · 배치된 카드는 쓸 수 없습니다</small></h4>
+          <select class="ug-sort" data-u="sort" aria-label="재료 정렬">${SORTS.map(([k, l]) => `<option value="${k}"${k === sort ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
         <div class="ug-pool">${pool.map(x => `<div data-m="${x.uid}" class="${sel.includes(x.uid) ? 'on' : ''}">${Packs.card(this.view(x), 'xs')}<small>${this.fill(x, c)}%</small></div>`).join('') || '<p class="pk-note">재료로 쓸 카드가 없습니다. 팩에서 카드를 더 모으세요.</p>'}</div>
       </div>`;
+      const box1 = ov.querySelector('.ug-box'); if (box1) box1.scrollTop = y0; ov.scrollTop = py0;
     };
+    ov.onchange = e => { const t = e.target; if (t.dataset && t.dataset.u === 'sort') { sort = t.value; try { Store.set(this.SORT_KEY, sort); } catch (x) {} draw(); } };
     ov.onclick = e => {
       e.stopPropagation();   // 다시 그리면 누른 요소가 떨어져 나가 전역 카드 클릭(프로필)이 열리므로
       if (busy) return;

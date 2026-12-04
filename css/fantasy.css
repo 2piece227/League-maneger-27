@@ -195,3 +195,7 @@
   .fz-bh > div { flex: 1; min-width: 0; }
   .fz-all { margin-left: 0; width: 100%; padding: 11px; }
 }
+/* 강화 재료 정렬 */
+.ug-mh { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 14px 0 6px; }
+.ug-mh h4 { margin: 0; }
+.ug-sort { font: inherit; font-size: 13px; padding: 6px 8px; background: #0d1220; color: #e8ecf5; border: 1px solid #3a4560; border-radius: 6px; }
