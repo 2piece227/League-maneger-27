@@ -267,7 +267,8 @@ const Squad = {
     // 다른 팀은 포지션별로 가치가 높은 선수가 주전
     App.db.teams.filter(t => t.id !== App.state.teamId).forEach(t => { t.players.sort((a, b) => ((b.ovr || 0) - (a.ovr || 0)) || (Contract.score(b, t) - Contract.score(a, t))); MOCK.markSubs(t.players); });   // 실력(OVR)순 — 예전에는 가치 점수(후보면 -12)로 정해 한 번 후보가 되면 OVR 92가 84에게 계속 밀렸다
     // 모든 팀 선수: 현재 기량은 능력치에서, 잠재력은 없으면 나이 · 아카데미 수준으로 (1군 선수는 보통 수준 50)
-    { const dev = this.dev(); App.db.teams.forEach(x => [...x.players, ...(x.cl || [])].forEach(p => { if (dev[p.id] && !p.gen) Object.assign(p, dev[p.id]); })); }   // 성장 · 노쇠 기록 (모든 팀)
+    { const dev = this.dev(), use = p => { if (dev[p.id] && !p.gen) { Object.assign(p, dev[p.id]); if (p.attributes && p.role !== 'COACH') p.ovr = Attributes.overall(p.attributes, p.role); } };
+      App.db.teams.forEach(x => [...x.players, ...(x.cl || [])].forEach(use)); ((App.db.free || {}).players || []).forEach(use); }   // 성장 · 노쇠 기록 (모든 팀 + FA). 예전에는 FA에 빠져 불러온 뒤 FA 목록에 처음 능력치가 보이다가 영입하면 자란 능력치로 튀었고, OVR도 다시 계산하지 않았다
     App.db.teams.forEach(x => { x.players.forEach(p => this.rate(p)); (x.cl || []).forEach(p => this.rate(p, this.q(x.id))); });
     ((App.db.free || {}).players || []).forEach(p => this.rate(p));   // FA도
     const t = this.team(); if (!t) return;

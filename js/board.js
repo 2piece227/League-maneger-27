@@ -149,6 +149,7 @@ const Trade = {
     if (App.state.unemployed) { UI.toast('무직 상태에서는 구단 업무를 볼 수 없습니다. 커리어 › 다른 팀 보기에서 새 팀을 구하세요.', 3500); return; }
     const hit = Player.find(theirId); if (!hit) return;
     const { p, t } = hit, my = Roster.team();
+    if (p.role === 'COACH' || !t.players.includes(p)) { UI.toast('코치는 트레이드할 수 없습니다. 계약이 끝나 FA가 되면 영입할 수 있습니다.', 3500); return; }   // 코치 ↔ 선수 트레이드가 되던 문제
     const mine = my.players.filter(x => x.role !== 'COACH');
     UI.modal({ title: `${p.name} 트레이드 제안`, body: `<p>${UI.esc(t.name)}에 우리 선수 한 명과 ${UI.esc(p.name)}의 맞교환을 제안합니다.</p><label class="rg-row"><span>보낼 선수</span><select class="ch-sort tr-out">${mine.map(x => `<option value="${x.id}">${UI.esc(x.name)} · ${G.ROLE_KO[x.role]} · OVR ${x.ovr || '-'}</option>`).join('')}</select></label><p class="cr-dim">거절당하면 트레이드설이 퍼질 수 있습니다.</p>`,
       actions: [{ label: '취소' }, { label: '제안한다', primary: true, onClick: back => {
@@ -184,7 +185,7 @@ const Trade = {
 // 제안을 받은 뒤 상황이 바뀌었으면(선수가 이미 팀을 옮겼거나 포지션이 비게 되면) 무산
 Engine.ACTS.tradeYes = m => {
   const a = Player.find(m.ctx.a), b = Player.find(m.ctx.b), my = Roster.team();
-  const ok = a && b && a.t === my && b.t !== my && b.t.id !== 'free' && Trade.roleOk(my, a.p, b.p) && Trade.roleOk(b.t, b.p, a.p);
+  const ok = a && b && a.p.role !== 'COACH' && b.p.role !== 'COACH' && a.t === my && b.t !== my && b.t.id !== 'free' && Trade.roleOk(my, a.p, b.p) && Trade.roleOk(b.t, b.p, a.p);
   if (ok) { Trade.swap(a.p, b.p); if (m.ctx.fee) World.ledger().push({ date: Clock.today(), label: `${a.p.name} 트레이드 이적료`, amount: Math.round(m.ctx.fee * 1e8) }); }
   else m.choices[0].reply = '그사이 상황이 바뀌어 트레이드는 무산됐습니다.';
 };

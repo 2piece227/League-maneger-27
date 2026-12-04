@@ -42,6 +42,10 @@ const CoachMkt = {
     s.pool.forEach(c => out.push({ c, from: null }));
     return out;
   },
+  // 막 FA가 된 코치는 며칠 동안 AI 구단이 데려가지 않는다 (만료 다음 날 바로 팔려 우리 구단이 문의조차 못 하던 문제)
+  HOLD: 5,
+  fresh(c, today) { const d = this.st().since[c.id]; return !!d && Fmt.daysBetween(d, today) < this.HOLD;
+  },
   // 코치가 이 구단을 받아들이나: 명성이 실력에 한참 못 미치면 망설인다
   accepts(c, t, v, today) { return this.local(c, t) && (this.q(t) >= v - 2.5 || this.r(c.id + t.id + today + 'ac') < .25); },
   // 지역: LCK는 한국인 코치, LPL은 중국 · 한국 코치를 쓴다 (유럽 코치가 LCK 팀으로 가던 문제)
@@ -67,7 +71,7 @@ const CoachMkt = {
       t.staff ||= [];
       const needHead = !!s.needHead[t.id], short = t.staff.length < this.want(t);
       if (!last && this.r(t.id + today + 'go') > .2) return;              // 스토브리그 동안 고르게
-      const L = this.pool().map(x => ({ ...x, v: this.v(x.c, t) })).filter(x => this.accepts(x.c, t, x.v, today)).sort((a, b) => b.v - a.v);
+      const L = this.pool().map(x => ({ ...x, v: this.v(x.c, t) })).filter(x => !this.fresh(x.c, today) && this.accepts(x.c, t, x.v, today)).sort((a, b) => b.v - a.v);
       if ((needHead || short) && t.staff.length < StaffC.MAX) {
         const pick = needHead ? L[0] : L.find(x => x.v >= this.q(t) - 3) || (last ? L[0] : null);
         if (pick) { this.sign(pick, t, today, needHead); return; }

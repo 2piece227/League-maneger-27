@@ -88,7 +88,8 @@
         if (!F.players.includes(g)) F.players.push(g);
         return;
       }
-      if (!g.pro || g.org === my()) return;
+      if (g.org === my()) { g.free = false; g.team = my(); if (g._o) g._o = { ...g._o, team: my(), free: false }; return; }   // 우리 팀 생성 선수: FA에서 영입한 선수의 무소속 표시가 남아 계약이 '무소속 · 0원'으로 보이던 문제
+      if (!g.pro) return;
       const t = App.db.teams.find(x => x.id === g.org); if (!t) return;
       t.academy = (t.academy || []).filter(x => x.id !== g.id);
       if (t.players.includes(g) || (t.cl || []).includes(g)) return;
