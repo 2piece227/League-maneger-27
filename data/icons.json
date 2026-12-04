@@ -56,9 +56,8 @@
    "ovr": null,
    "trait": null,
    "suggest": 100,
-   "photo": "assets/icons/smeb.webp",
-   "bio": "Smeb은 LCK 탑 라이너의 한 시대를 대표하는 이름이다. ROX 타이거즈 시절 2016 LCK 서머 우승을 차지했고, 그해 월드 챔피언십 4강까지 올랐다. 라인전부터 한타까지 빈틈이 없어 '탑의 교과서'로 불렸다.",
-   "photoFit": "head"
+   "photo": "assets/icons/smeb.webp?v=2",
+   "bio": "Smeb은 LCK 탑 라이너의 한 시대를 대표하는 이름이다. ROX 타이거즈 시절 2016 LCK 서머 우승을 차지했고, 그해 월드 챔피언십 4강까지 올랐다. 라인전부터 한타까지 빈틈이 없어 '탑의 교과서'로 불렸다."
   },
   {
    "id": "icon-cuvee",
@@ -82,9 +81,8 @@
    "ovr": null,
    "trait": null,
    "suggest": 101,
-   "photo": "assets/icons/khan.webp",
-   "bio": "Khan은 공격적인 탑 라이너의 대명사다. 롱주 게이밍, SK텔레콤 T1, 담원 기아에서 LCK 우승을 거뒀다. 상대 탑을 끝까지 몰아붙이는 라인전으로 '칸'이라는 이름만으로도 탑을 긴장하게 만들었다.",
-   "photoFit": "head"
+   "photo": "assets/icons/khan.webp?v=2",
+   "bio": "Khan은 공격적인 탑 라이너의 대명사다. 롱주 게이밍, SK텔레콤 T1, 담원 기아에서 LCK 우승을 거뒀다. 상대 탑을 끝까지 몰아붙이는 라인전으로 '칸'이라는 이름만으로도 탑을 긴장하게 만들었다."
   },
   {
    "id": "icon-bengi",
@@ -93,11 +91,10 @@
    "role": "JGL",
    "nation": "South Korea",
    "ovr": null,
-   "trait": null,
+   "trait": {"name": "더 정글", "desc": "정글 그 자체. 정글 특화 능력치가 모두 크게 오릅니다.", "fx": {"attrGroup": ["role", 4]}},
    "suggest": 101,
-   "photo": "assets/icons/bengi.webp",
-   "bio": "Bengi는 SK텔레콤 T1 왕조의 정글러다. 2013 · 2015 · 2016 세 번의 월드 챔피언십 우승을 함께했다. 화려한 플레이보다 팀을 위한 시야와 판단으로 왕조를 받친 '보이지 않는 손'이었다.",
-   "photoFit": "head"
+   "photo": "assets/icons/bengi.webp?v=2",
+   "bio": "Bengi는 SK텔레콤 T1 왕조의 정글러다. 2013 · 2015 · 2016 세 번의 월드 챔피언십 우승을 함께했다. 화려한 플레이보다 팀을 위한 시야와 판단으로 왕조를 받친 '보이지 않는 손'이었다."
   },
   {
    "id": "icon-score",
@@ -803,9 +800,8 @@
    "ovr": null,
    "trait": null,
    "suggest": 98,
-   "photo": "assets/icons/doublelift.webp",
-   "bio": "Doublelift는 북미를 대표하는 원딜이다. CLG, TSM, 팀 리퀴드에서 북미 리그 우승을 여러 차례 차지했다. 자신감 넘치는 말과 플레이로 북미 롤의 얼굴이 된 선수다.",
-   "photoFit": "head"
+   "photo": "assets/icons/doublelift.webp?v=2",
+   "bio": "Doublelift는 북미를 대표하는 원딜이다. CLG, TSM, 팀 리퀴드에서 북미 리그 우승을 여러 차례 차지했다. 자신감 넘치는 말과 플레이로 북미 롤의 얼굴이 된 선수다."
   },
   {
    "id": "icon-sneaky",
