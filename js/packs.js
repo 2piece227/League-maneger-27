@@ -103,13 +103,14 @@ const Packs = {
     { id: 'icon-sure', g: 'special', iconOnly: 1, name: 'ICON 확정 팩', n: 1, price: 0, mid: 101, k: 3, skin: 'k-icon', desc: '챌린저 첫 승급 · ICON 천장' },
     // 관리자 전용 (비통한비버통): 현역 OVR 상위 N명 중 동일 확률 — 팩 설계 체감용
     ...[50, 100, 200].map(n => ({ id: 'adm-top' + n, g: 'admin', top: n, name: `TOP ${n} 동일 확률 팩`, n: 5, price: 1000, mid: 80, k: 3, skin: 'k-hl', desc: `현역 OVR 상위 ${n}명 · 1장당 각 ${(100 / n).toFixed(n === 50 ? 0 : 1)}%` })),
+    { id: 'adm-icon', g: 'admin', iconOnly: 1, flat: 1, name: 'ICON 동일 확률 팩', n: 5, price: 1000, mid: 101, k: 3, skin: 'k-icon', desc: '모든 ICON 같은 확률' },
     { id: 'icon-pick', g: 'special', iconOnly: 1, choose: 'league', scout: 1, name: 'ICON 선택 팩', n: 3, price: 0, mid: 101, k: 3, skin: 'k-icon', desc: '시즌 최종 챌린저 · 3장 중 1장' },
   ],
   GROUPS: [['start', '스타터', '판타지 모드를 시작하면 라인마다 1개씩 무료로 받습니다 (그 라인 현역 선수만)'],
     ['shop', '상설 팩', '단일 또는 10개 묶음 (10개 값 = 9개 · 루키 · 프로는 윗급 팩 1개 덤)'],
     ['prem', '고급 팩', '단일만 · 주간 한도 · 천장 집계'],
     ['staff', '코칭스태프', '감독 · 코치 카드 — 밴픽 · 선수 관리 · 전술 · 육성 능력치와 특성이 그대로 팀에 적용됩니다'],
-    ['admin', '관리자 테스트', '비통한비버통 전용 — 현역 OVR 상위 N명 안에서 모두 같은 확률 (ICON 제외)'],
+    ['admin', '관리자 테스트', '비통한비버통 전용 — 현역 OVR 상위 N명 · ICON 전원 안에서 모두 같은 확률'],
     ['special', '특별 보상', '상점에서 팔지 않는 팩 — 미리보기에서만 열어볼 수 있습니다']],
   PITY: { e: 120, i: 600, p: 30 },   // ELITE(90+) · ICON 천장 (카드 장수) · 픽업 천장 (픽업 팩 개수)
   coins: 500000, opened: [], sel: { role: 'MID', league: 'LCK', scout: 'MID', 'icon-pick': 'LCK', 'staff-field': 'draft' }, pity: { e: 0, i: 0, p: 0 }, used: { wk: null },
@@ -130,6 +131,7 @@ const Packs = {
   },
   odds(pk) {
     const L = this.cands(pk), up = this.pickups();
+    if (pk.flat) return L.map(c => ({ c, p: 1 / L.length }));   // 관리자: 후보 전원 같은 확률
     if (pk.top) { const T = L.filter(c => !c.icon && !c.staff).sort((a, b) => b.ovr - a.ovr).slice(0, pk.top); return T.map(c => ({ c, p: 1 / T.length })); }
     const w = L.map(c => (c.icon && !pk.iconOnly ? .1 : 1) * (up.includes(c.id) ? pk.pickup || 3 : 1) * (!c.icon && c.ovr >= 90 ? pk.eMul || 1 : 1) / (1 + Math.exp(((pk.field ? 30 + c.st[pk.field] * 3.4 : c.ovr) - pk.mid) / pk.k)));
     const s = w.reduce((a, b) => a + b, 0) || 1;
