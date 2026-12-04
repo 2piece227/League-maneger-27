@@ -94,10 +94,10 @@ const Fantasy = {
   cur(c) { return (c.ovr || 0) + this.UP[c.lv || 0]; },
   //   기준 상한 REF: 지금 OVR이 95를 넘는 카드(ICON · 고강화)도 95짜리 재료면 된다 — 114 ICON이 재료가 없어 못 키우는 일이 없게
   REF: 95,
-  need(c) { return Math.min(this.REF, this.cur(c)); },
-  // 재료 1장: 기준 이상 34% (+2%/1, 최대 50) · 낮으면 1 낮을 때마다 ×0.8 (−1 27% · −3 17% · −5 11% · −10 3.7% · −15 1.2%) → 기준 OVR 3장이면 풀게이지
-  //   예전에는 −10 아래가 모두 1%라 70대 · 80대 재료가 똑같았다
-  fill(mat, tgt) { const d = this.cur(mat) - this.need(tgt); return d >= 0 ? Math.min(50, 34 + 2 * d) : Math.round(34 * Math.pow(.8, -d) * 10) / 10; },
+  need(c) { return Math.min(this.REF, c.ovr || 0); },   // 기본 OVR 기준 (강화로 오른 OVR은 안 봄 — FC 모바일 방식)
+  // 재료 1장: 재료 기본 OVR − 대상 기본 OVR(최대 95). 같으면 34% (+2%/1, 최대 50) · 낮으면 1 낮을 때마다 ×0.8, −11에서 멈춤 (−1 27% · −5 11% · −11 2.9%) → 같은 OVR 3장이면 풀게이지
+  //   양쪽 다 강화로 오른 OVR은 안 본다 (FC 모바일 진화 방식) — 고강화일수록 재료 구하기가 끝없이 어려워지지 않게
+  fill(mat, tgt) { const d = Math.max(-11, (mat.ovr || 0) - this.need(tgt)); return d >= 0 ? Math.min(50, 34 + 2 * d) : Math.round(34 * Math.pow(.8, -d) * 10) / 10; },
   chance(c, sel) { return this.gauge(c, sel.map(u => this.card(u))) * this.RATE[(c.lv || 0) + 1] / 100; },   // +0 → +1도 게이지대로 (실패하면 재료만 사라짐)
   gauge(tgt, mats) { return Math.min(100, Math.round(mats.reduce((a, m) => a + this.fill(m, tgt), 0) * 10) / 10); },
   // 강화가 반영된 능력치 (모든 능력치를 같은 비율로 — 상한 없음)
@@ -264,7 +264,7 @@ const Fantasy = {
             <p>OVR <b>${this.cur(c)}</b> → <b class="up">${c.ovr + this.UP[nx]}</b> <small>(+${this.UP[nx] - this.UP[lv]})</small></p>
             <div class="ug-gauge"><i style="width:${g}%"></i><span>게이지 ${g}%</span></div>
             <p>성공 확률 <b class="ug-p">${p.toFixed(p < 10 ? 1 : 0)}%</b> <small>· 풀게이지 ${this.RATE[nx]}%</small></p>
-            <p class="ug-note">${lv ? `실패하면 <b>${lv - 1}강</b>으로 떨어집니다.` : '실패하면 재료만 사라집니다.'} 재료는 성공 · 실패 모두 사라집니다.<br>재료 OVR이 <b>${this.need(c)}</b>${this.cur(c) > this.REF ? ` (지금 OVR ${this.cur(c)} — 기준은 ${this.REF}까지만)` : ''} 이상이면 1장에 34% 이상 — 3장이면 풀게이지. 1 낮을 때마다 게이지가 20%씩 줄어듭니다.</p>
+            <p class="ug-note">${lv ? `실패하면 <b>${lv - 1}강</b>으로 떨어집니다.` : '실패하면 재료만 사라집니다.'} 재료는 성공 · 실패 모두 사라집니다.<br>재료 기본 OVR이 <b>${this.need(c)}</b>${c.ovr > this.REF ? ` (기본 OVR ${c.ovr} — 기준은 ${this.REF}까지만)` : ''} 이상이면 1장에 34% 이상 — 3장이면 풀게이지. 1 낮을 때마다 20%씩 줄고 11 낮은 데서 멈춥니다. 강화 단계는 기준에 들어가지 않습니다.</p>
             <button class="ug-go" data-u="go"${sel.length && !busy ? '' : ' disabled'}>강화하기</button>`}</div>
         </div>
         <h4>재료 <small>${sel.length}/${this.MATS} · 주전 · 배치된 카드는 쓸 수 없습니다</small></h4>
