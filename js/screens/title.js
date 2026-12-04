@@ -121,7 +121,9 @@ Screens.title = {
           <div class="set-row"><div>효과음 볼륨</div>
             <input type="range" id="set-vol" min="0" max="100" value="${s.volume}"></div>
           <div class="set-row"><div>음악 재생기 숨기기<small>화면 아래 음악 버튼과 재생기를 아예 없앱니다 (음악도 꺼집니다)</small></div>
-            <input type="checkbox" id="set-muhide" ${typeof Music !== 'undefined' && Music.pref.hide ? 'checked' : ''}></div>`,
+            <input type="checkbox" id="set-muhide" ${typeof Music !== 'undefined' && Music.pref.hide ? 'checked' : ''}></div>
+          <div class="set-row"><div>세이브 백업<small>모든 저장을 파일로 내보내거나 다른 기기·주소에서 가져옵니다</small></div>
+            <button class="btn-ghost sm" id="set-backup">내보내기 / 가져오기</button></div>`,
         actions: [
           { label: '취소' },
           {
@@ -137,6 +139,7 @@ Screens.title = {
         ],
       });
       $('#set-speed').value = s.simSpeed;
+      $('#set-backup').onclick = () => Backup.open();
     },
 
     quit() {

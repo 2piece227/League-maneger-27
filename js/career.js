@@ -402,6 +402,7 @@ const Career = {
               <div class="set-row"><div>배경 음악<small>밴픽에서는 밴픽 음악, 그 밖의 화면에서는 월즈 주제가 (상단바 재생기)</small></div><input type="checkbox" id="st-music" ${typeof Music !== 'undefined' && Music.pref.on ? 'checked' : ''}></div>
               <div class="set-row"><div>음악 재생기 숨기기<small>화면 아래 음악 버튼과 재생기를 아예 없앱니다 (음악도 꺼집니다)</small></div><input type="checkbox" id="st-muhide" ${typeof Music !== 'undefined' && Music.pref.hide ? 'checked' : ''}></div>
               <div class="set-row"><div>튜토리얼<small>코치진이 화면마다 처음 들어갈 때 안내합니다</small></div><button class="btn-ghost sm" id="st-tut">처음부터 다시 보기</button></div>
+              <div class="set-row"><div>세이브 백업<small>모든 저장을 파일로 내보내거나 다른 기기·주소에서 가져옵니다</small></div><button class="btn-ghost sm" id="st-backup">내보내기 / 가져오기</button></div>
               <div class="sv-foot"><button class="btn-ghost" id="st-title">메인 화면으로</button></div>
             </div>
           </div>
@@ -417,6 +418,7 @@ const Career = {
         try { sessionStorage.removeItem(SaveSystem.TAB); sessionStorage.removeItem(SaveSystem.PENDING); sessionStorage.setItem('lm27.toTitle', '1'); } catch (e) {}
         App.careerActive = false; location.reload(); } }] });
       $('#st-tut', el).onclick = () => Tutorial.reset();
+      $('#st-backup', el).onclick = () => Backup.open();
       $('#st-muhide', el).onchange = e => { if (typeof Music !== 'undefined') Music.setHidden(e.target.checked); const m = $('#st-music', el); if (m) m.checked = !e.target.checked; UI.toast(e.target.checked ? '음악 재생기를 숨겼습니다' : '음악 재생기를 다시 보여 줍니다'); };
       $('#st-music', el).onchange = e => { if (typeof Music !== 'undefined') Music.setOn(e.target.checked); UI.toast(e.target.checked ? '배경 음악 켜짐' : '배경 음악 꺼짐'); };
       $$('.sv-slot', el).forEach(row => {
