@@ -51,3 +51,18 @@
 .fz-sum .fz-go { margin: 0; padding: 12px 26px; }
 @media (max-width: 900px) { .fz-sum { grid-template-columns: 1fr 1fr; } .fz-leave { grid-template-columns: 1fr; } }
 .main-menu [data-action="fantasy"] b small { font-size: 11px; font-weight: 400; opacity: .7; }
+
+/* ---------- 판타지 본편: 내 카드 ---------- */
+.fz-name { display: flex; flex-direction: column; gap: 4px; } .fz-name small { color: var(--muted); font-size: 12px; }
+.fz-name input { font: inherit; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: #0b1020; color: var(--text); min-width: 160px; }
+.fc-page { display: flex; flex-direction: column; gap: 14px; }
+.fc-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; } .fc-head > div:nth-child(2) { flex: 1; min-width: 200px; } .fc-head h2 { margin: 0; } .fc-head p { margin: 4px 0 0; color: var(--muted); }
+.fc-head .fz-tlogo, .fc-head .fz-tlogo img { width: 48px; height: 48px; }
+.fc-line { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.fc-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; } .fc-slot > b { font-size: 12px; color: var(--muted); }
+.fc-slot .fz-ph { width: 136px; height: 192px; border: 2px dashed #ffffff26; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--muted); }
+.fc-grid > div { cursor: pointer; border-radius: 12px; transition: transform .12s; } .fc-grid > div:hover { transform: translateY(-3px); }
+.fc-grid > .fc-on { outline: 2px solid var(--gold); outline-offset: 2px; } .fc-grid > .fc-sel, .fc-line .fc-sel { outline: 2px solid #8ec0ff; outline-offset: 2px; }
+.fc-detail { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; } .fc-detail h3 { margin: 0 0 6px; } .fc-detail p { margin: 0 0 10px; color: var(--muted); }
+.fc-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .fc-acts button { font: inherit; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer; }
+.fc-acts .btn-primary { background: var(--gold); color: #1a1205; border-color: var(--gold); }

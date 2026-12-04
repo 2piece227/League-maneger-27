@@ -112,8 +112,8 @@ const Game = {
   // TODO: 커리어 생성 → 시즌 캘린더/메인 화면으로 진입
   // 새 커리어: 이전 커리어의 진행 상태(날짜·경기 결과·메시지·이적…)를 모두 비우고 시작한다.
   // 이미 다른 커리어를 한 번 돌린 페이지면 선수 데이터가 메모리에서 바뀌어 있으므로 페이지를 새로 읽고 시작한다.
-  start(manager, team) {
-    const fresh = { settings: App.state.settings, manager, leagueId: App.state.leagueId || team.league, teamId: team.id };
+  start(manager, team, extra) {   // extra: 처음부터 상태에 넣을 값 (판타지 모드: { fantasy })
+    const fresh = { settings: App.state.settings, manager, leagueId: App.state.leagueId || team.league, teamId: team.id, ...(extra || {}) };
     fresh.seed = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
     fresh.cupV2 = true;   // LCK컵 새 그룹 드래프트 · 그룹 대항전 (js/cupdraft.js). 예전 세이브는 예전 방식
     if (App.careerActive) return SaveSystem.restart({ state: fresh });

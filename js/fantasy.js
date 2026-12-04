@@ -1,7 +1,9 @@
-// 판타지 모드 — 시작 흐름 미리보기 (베타 전용)
+// 판타지 모드 (베타 전용)
 //   1) 팀 선택: 고른 팀의 선수 · 코칭스태프는 전원 다른 팀으로 떠난다 (내 카드는 실제 선수와 별개인 클론)
 //   2) 창단: 라인별 스타터 팩 5개 + 스태프 스타터 1개를 열어 빈 자리를 채운다 → 첫 평가 (예상 순위 · 목표)
-//   3) 첫 시즌 시작 — 시즌 진행은 다음 단계 (아직 커리어 세이브와 연결하지 않는다)
+//   3) 첫 시즌 시작: 커리어 엔진 그대로 (일정 · 경기 · 순위) + App.state.fantasy (카드 · 라인업 · 코인 · 천장)
+//      Squad.apply 뒤에 내 팀 1군을 카드 클론으로 바꿔 끼운다 (inject). 커리어 세이브와 섞이지 않는다 — fantasy가 없으면 아무것도 안 함
+//      꺼 두는 것: 2군 · 아카데미 · 계약 · 영입 메뉴 · 이사회 경질 · 감독 이직 제안
 const Fantasy = {
   LGS: ['LCK', 'LPL', 'LEC', 'LCS'], ROLES: ['TOP', 'JGL', 'MID', 'BOT', 'SUP'],
   S: null,
@@ -23,7 +25,7 @@ const Fantasy = {
   close() { PackFX.stopBgm(); this.ov && this.ov.remove(); this.ov = null; },
   draw() {
     const S = this.S, steps = ['팀 선택', '창단', '시즌 준비'];
-    this.ov.innerHTML = `<div class="fz-top"><div class="fz-brand"><b>FANTASY</b><span>판타지 모드 <small>미리보기</small></span></div>
+    this.ov.innerHTML = `<div class="fz-top"><div class="fz-brand"><b>FANTASY</b><span>판타지 모드</span></div>
       <div class="fz-steps">${steps.map((s, i) => `<span class="${S.step === i + 1 ? 'on' : S.step > i + 1 ? 'done' : ''}"><i>${i + 1}</i>${s}</span>`).join('')}</div>
       <button class="fz-x" data-a="close">닫기</button></div>
       <div class="fz-body">${S.step === 1 ? this.stepTeam() : this.stepBuild()}</div>`;
@@ -61,6 +63,7 @@ const Fantasy = {
     const goal = rank <= 2 ? '정규 시즌 우승' : rank <= Math.ceil(n / 2) ? '플레이오프 진출' : rank < n ? '꼴찌 탈출 · 플레이오프 경쟁' : '첫 승 · 꼴찌 탈출';
     return `<div class="fz-sum"><div><small>팀 평균 OVR</small><b>${my.toFixed(1)}</b></div><div><small>예상 순위</small><b>${t.league} ${rank}위</b><em>/ ${n}팀</em></div>
       <div><small>구단 목표</small><b>${goal}</b></div><div><small>시작 코인</small><b>🪙 50,000</b></div>
+      <label class="fz-name"><small>감독 이름</small><input id="fz-mname" maxlength="16" value="${UI.esc(this.S.mname || '')}" placeholder="이름을 입력하세요"></label>
       <button class="fz-go" data-a="season">첫 시즌 시작</button></div>`;
   },
   open(id, after) {
@@ -78,6 +81,164 @@ const Fantasy = {
       const left = [...this.ROLES.filter(r => !S.slots[r]).map(r => 'start-' + r), ...(S.staff ? [] : ['staff-start'])];
       const next = () => { const id = left.shift(); if (id && this.ov) this.open(id, next); }; return next();
     }
-    if (act === 'season') UI.modal({ title: '첫 시즌 시작', body: '시즌 진행(일정 · 경기 · 보상)은 다음 업데이트에서 이어집니다.<br>지금은 팀 선택과 창단까지 미리 체험할 수 있습니다.' });
+    if (act === 'season') return this.begin();
+  },
+
+  // ================= 본편 =================
+  on() { return !!(App.state && App.state.fantasy); },
+  F() { return App.state.fantasy; },
+  SELL: c => Math.max(500, Math.round((c.ovr - 50) * 150 / 100) * 100),
+  WIN: 6000, LOSS: 2000,
+  begin() {
+    const S = this.S, t = App.db.teams.find(x => x.id === S.team), inp = document.getElementById('fz-mname'), name = ((inp && inp.value) || '').trim();
+    if (!name) { S.mname = ''; UI.toast('감독 이름을 입력해 주세요'); inp && inp.focus(); return; }
+    const leave = {}; this.departures(t).forEach(({ p, to }) => { leave[p.id] = to.id; });
+    const F = { v: 1, team: t.id, n: 0, cards: [], lineup: {}, staff: [], coins: 50000, pity: { e: 0, i: 0, p: 0 }, used: { wk: null }, leave, paid: {}, W: 0, L: 0, since: Clock.today() };
+    App.state.fantasy = F;   // gain()이 F를 쓴다 — 아래 Game.start가 상태를 새로 만들 때 함께 넘긴다
+    [...this.ROLES.map(r => S.slots[r]), S.staff].filter(Boolean).forEach(c => this.gain([c]));
+    const m = { name, nick: '', display: 'name', displayName: name, birthdate: '1992-06-15', nation: 'South Korea', birthplace: '', languages: ['ko', 'en'],
+      background: { type: 'coach', role: 'MID', years: 4, peak: 'first', formerTeam: null }, coachYears: 5, avatar: typeof Avatar !== 'undefined' ? Avatar.defaults() : {} };
+    m.age = Store.ageOn(m.birthdate, Clock.today()); m.reputation = Manager.startRep(m); m.createdAt = Clock.today();
+    App.state.manager = m; this.close();
+    Game.start(m, t, { fantasy: F }); App.show('game');
+  },
+  // ---------- 카드 → 저장용 스냅숏 (능력치는 뽑은 날 그대로 고정) ----------
+  src(id) { for (const t of [...App.db.teams, App.db.free].filter(Boolean)) for (const p of [...t.players, ...(t.cl || []), ...(t.staff || [])]) if (p.id === id) return [p, t]; return [null, null]; },
+  // ICON: 능력치 상한 30 — 생성한 뒤 OVR(95~114)에 맞춰 한꺼번에 늘린다
+  iconAttr(c) {
+    const a = Attributes.generate(c.role, Attributes.caFor(95, c.role), 20, Squad.rng('icon:' + c.id)), k = Attributes.caFor(c.ovr, c.role) / Attributes.raw(a, c.role);
+    ['physical', 'macro', 'mental', 'role'].forEach(g => Object.keys(a[g] || {}).forEach(x => { a[g][x] = Math.round(Math.min(30, a[g][x] * k) * 10) / 10; }));
+    return a;
+  },
+  snap(c) {
+    const o = { id: c.id, name: c.name, role: c.role, nation: c.nation, photo: c.photo, league: c.league, tm: c.team && c.team.id, ovr: c.ovr, yy: Packs.yy() % 100 };
+    if (c.icon) { o.icon = 1; o.attr = this.iconAttr(c); o.photoFit = c.photoFit; o.trait = c.trait; }
+    else if (c.staff) { const [s, t] = this.src(c.id); Object.assign(o, { staff: 1, head: c.head, st: c.st, traits: c.traits, birthdate: s && s.birthdate, coach: s ? JSON.parse(JSON.stringify(Coach.of(s, t))) : null }); if (o.coach) o.coach.head = false; }
+    else { const [p] = this.src(c.id); o.attr = p && p.attributes ? JSON.parse(JSON.stringify(p.attributes)) : Attributes.generate(c.role, Attributes.caFor(c.ovr, c.role), 20, Squad.rng('fz:' + c.id)); o.birthdate = p && p.birthdate; }
+    return o;
+  },
+  gain(cards) {
+    const F = this.F(); if (!F) return;
+    cards.forEach(c => {
+      const o = { ...this.snap(c), uid: ++F.n, got: Clock.today() }; F.cards.push(o);
+      if (o.staff) { if (F.staff.length < 3) F.staff.push(o.uid); }
+      else if (!F.lineup[o.role]) F.lineup[o.role] = o.uid;
+    });
+    if (App.careerActive && typeof Squad !== 'undefined') Squad.apply();
+  },
+  card(uid) { return this.F().cards.find(c => c.uid === uid); },
+  // 화면용 카드 (Packs.card가 쓰는 모양)
+  view(c) { return { ...c, team: App.db.teams.find(x => x.id === c.tm) || { short: c.tm || '', league: c.league }, st: c.st || {}, traits: c.traits || [] }; },
+  // ---------- 클론: 경기 엔진이 쓰는 선수 · 코치 객체 ----------
+  _cl: {},
+  clone(c) {
+    const id = 'fz-' + c.uid; let p = this._cl[id];
+    if (!p) {
+      p = this._cl[id] = { id, name: c.name, role: c.role, nation: c.nation, photo: c.photo, birthdate: c.birthdate || '2003-01-01', attributes: JSON.parse(JSON.stringify(c.attr)), contractEnd: '2099-11-16', fz: c.uid, card: true, icon: !!c.icon };
+      const dev = Squad.dev()[id]; if (dev) Object.assign(p, dev);
+    }
+    p.team = this.F().team; p.level = 'first'; p.age = Data.ageOn(p.birthdate, Clock.today());
+    p.ovr = c.icon ? Math.max(c.ovr, Attributes.overall(p.attributes, p.role)) : Attributes.overall(p.attributes, p.role);
+    Squad.rate(p); p.pa = p.ca;   // 카드는 자라지 않는다 (뽑은 시즌 능력치)
+    return p;
+  },
+  staffClone(c) {
+    const id = 'fz-' + c.uid;
+    if (c.coach) Coach.data[id] = { ...c.coach, head: false };
+    return (this._cl[id] ||= { id, name: c.name, role: 'COACH', nation: c.nation, photo: c.photo, birthdate: c.birthdate, fz: c.uid, card: true, team: this.F().team });
+  },
+  _inj: 0,
+  inject() {
+    if (!this.on() || this._inj || !App.db) return; this._inj = 1;
+    try {
+      const F = this.F(), t = App.db.teams.find(x => x.id === F.team); if (!t) return;
+      if (!F.init) {   // 처음 한 번: 실제 선수는 정해 둔 팀으로 (2군은 FA). 이적 기록으로 남아 저장 · 불러오기에도 그대로
+        F.init = 1;
+        t.players.filter(p => !p.fz).forEach(p => Contract.moveTo(p.id, F.leave[p.id] || 'free'));
+        (t.cl || []).forEach(p => Contract.moveTo(p.id, 'free'));
+        Squad.apply();
+      }
+      if (!t._fzStaff) { t._fzStaff = 1; (t.staff || []).filter(s => !s.fz).forEach(s => { const d = App.db.teams.find(x => x.id === F.leave[s.id]); if (d) (d.staff ||= []).push({ ...s, team: d.id }); }); }
+      t.cl = []; t.academy = [];
+      const st = App.state.starters = {};
+      this.ROLES.forEach(r => { const u = F.lineup[r]; if (u && this.card(u)) st[r] = 'fz-' + u; });
+      t.players = F.cards.filter(c => !c.staff).map(c => this.clone(c));
+      t.players.sort((a, b) => ((st[b.role] === b.id) - (st[a.role] === a.id)) || (b.ovr - a.ovr)); MOCK.markSubs(t.players);
+      t.staff = F.staff.map(u => this.card(u)).filter(Boolean).map(c => this.staffClone(c));
+      if (typeof Traits !== 'undefined') Traits.cache = null;
+    } finally { this._inj = 0; }
+  },
+  // ---------- 경기 보상 (하루가 넘어갈 때) ----------
+  daily() {
+    if (!this.on() || typeof Schedule === 'undefined' || !Schedule.matches) return;
+    const F = this.F(), my = F.team; let got = 0, w = 0, l = 0;
+    Schedule.matches.forEach(m => {
+      if ((m.t1 !== my && m.t2 !== my) || F.paid[m.id] || !Season.rec(m)) return;
+      F.paid[m.id] = 1; const won = Season.winner(m) === my; won ? w++ : l++; got += won ? this.WIN : this.LOSS;
+    });
+    if (!got) return;
+    F.coins += got; F.W += w; F.L += l;
+    UI.toast(`판타지 보상: ${w ? `승리 ${w}` : ''}${w && l ? ' · ' : ''}${l ? `패배 ${l}` : ''} → 🪙 +${got.toLocaleString()}`, 3500);
+  },
+  // ---------- 메뉴: 판타지 탭 추가 · 커리어 전용 화면 끄기 ----------
+  GONE: { 'roster-challengers': 'fantasy-club', 'roster-academy': 'fantasy-club', 'roster-contracts': 'fantasy-club', 'recruit-search': 'fantasy-shop', 'recruit-fa': 'fantasy-shop', 'recruit-youth': 'fantasy-shop',
+    'recruit-teams': 'fantasy-shop', 'recruit-coaches': 'fantasy-shop', 'recruit-shortlist': 'fantasy-shop', 'recruit-offers': 'fantasy-club', 'career-packs': 'fantasy-shop', 'club-staff': 'fantasy-club', 'club-salary-cap': 'club-finance' },
+  nav() {
+    if (!this.on() || this._nav) return; this._nav = 1;
+    NAV_ICON.cards = 'M4 7h11v14H4zM9 3h11v14';
+    NAV.splice(1, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['shop', '팩 상점']] });
+    const R = NAV.find(m => m.id === 'roster'); R.tabs = R.tabs.filter(t => t[0] !== 'contracts'); R.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => !['roster-challengers', 'roster-academy'].includes(g[0])); });
+    const i = NAV.findIndex(m => m.id === 'recruit'); if (i >= 0) NAV.splice(i, 1);
+    const C = NAV.find(m => m.id === 'club'); C.tabs = C.tabs.filter(t => t[0] !== 'staff'); C.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => g[0] !== 'club-salary-cap'); });
+    const K = NAV.find(m => m.id === 'career'); K.tabs = K.tabs.filter(t => t[0] !== 'packs');
+    Object.assign(NAV_GONE, this.GONE); Nav.DEFAULT = 'portal-overview';
+  },
+  // ---------- 내 카드 화면 ----------
+  club(el) {
+    const F = this.F(), t = App.db.teams.find(x => x.id === F.team), mine = F.cards.filter(c => !c.staff).sort((a, b) => b.ovr - a.ovr), staff = F.cards.filter(c => c.staff).sort((a, b) => b.ovr - a.ovr);
+    const sel = this._sel && this.card(this._sel), used = u => Object.values(F.lineup).includes(u) || F.staff.includes(u);
+    const slot = r => { const c = this.card(F.lineup[r]); return `<div class="fc-slot">${c ? `<div data-uid="${c.uid}">${Packs.card(this.view(c), 'sm')}</div>` : `<div class="fz-ph">${G.pos(r)}<span>${G.ROLE_KO[r]}</span><small>빈 자리</small></div>`}<b>${G.ROLE_KO[r]}</b></div>`; };
+    const avg = this.avg(this.ROLES.map(r => this.card(F.lineup[r])).filter(Boolean));
+    el.innerHTML = `<div class="cr-page fc-page">
+      <div class="card fc-head">${G.team(t, 'fz-tlogo')}<div><h2>${UI.esc(t.name)} <small>판타지</small></h2><p>${F.W}승 ${F.L}패 · 카드 ${mine.length}장 · 스태프 ${staff.length}장 · 주전 평균 OVR <b>${avg.toFixed(1)}</b></p></div>
+        <div class="pk-coins">🪙 ${F.coins.toLocaleString()}</div><a class="btn-primary" href="#fantasy-shop">팩 상점</a></div>
+      <div class="card"><div class="card-head"><h3>주전 라인업 <small>카드를 누르면 주전 교체 · 판매</small></h3></div>
+        <div class="fc-line">${this.ROLES.map(slot).join('')}<div class="fz-sep"></div>${[0, 1, 2].map(i => { const c = this.card(F.staff[i]); return `<div class="fc-slot">${c ? `<div data-uid="${c.uid}">${Packs.card(this.view(c), 'sm')}</div>` : `<div class="fz-ph"><b>COACH</b><small>빈 자리</small></div>`}<b>코치 ${i + 1}</b></div>`; }).join('')}</div>
+        <p class="pk-note">승리 🪙 ${this.WIN.toLocaleString()} · 패배 🪙 ${this.LOSS.toLocaleString()} — 경기 결과에 따라 코인이 쌓입니다. 카드는 뽑은 시즌 능력치 그대로이고 자라지 않습니다.</p></div>
+      ${sel ? this.detail(sel, used(sel.uid)) : ''}
+      <div class="card"><div class="card-head"><h3>선수 카드 <small>${mine.length}장</small></h3></div><div class="pk-grid fc-grid">${mine.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}${this._sel === c.uid ? ' fc-sel' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('')}</div></div>
+      <div class="card"><div class="card-head"><h3>스태프 카드 <small>${staff.length}장 · 최대 3명 배치</small></h3></div><div class="pk-grid fc-grid">${staff.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}${this._sel === c.uid ? ' fc-sel' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('') || '<p class="pk-note">스태프 팩에서 코치 카드를 뽑을 수 있습니다.</p>'}</div></div>
+    </div>`;
+    el.onclick = e => {
+      const a = e.target.closest('[data-fa]'); if (a) return this.act(el, a.dataset.fa, +a.dataset.u);
+      const u = e.target.closest('[data-uid]'); if (u) { this._sel = this._sel === +u.dataset.uid ? null : +u.dataset.uid; this.club(el); }
+    };
+  },
+  detail(c, on) {
+    const F = this.F(), cur = !c.staff && this.card(F.lineup[c.role]);
+    return `<div class="card fc-detail">${Packs.card(this.view(c), 'sm')}<div><h3>${UI.esc(c.name)} <small>${c.staff ? '코칭스태프' : G.ROLE_KO[c.role]} · OVR ${c.ovr}${c.icon ? ' · ICON' : ` · LIVE ${c.yy}`}</small></h3>
+      ${c.staff ? `<p>${['draft', 'manage', 'tactic', 'develop'].map(k => `${Packs.FIELD[k]} <b>${(c.st || {})[k] ?? '-'}</b>`).join(' · ')}${(c.traits || []).length ? ` · 특성 ${c.traits.map(UI.esc).join(', ')}` : ''}</p>` : cur && cur.uid !== c.uid ? `<p>지금 주전: ${UI.esc(cur.name)} (OVR ${cur.ovr})</p>` : ''}
+      <div class="fc-acts">${c.staff ? (on ? `<button data-fa="unstaff" data-u="${c.uid}">배치 해제</button>` : `<button class="btn-primary" data-fa="staff" data-u="${c.uid}">스태프로 배치</button>`)
+        : (F.lineup[c.role] === c.uid ? '<span class="pk-note">주전</span>' : `<button class="btn-primary" data-fa="start" data-u="${c.uid}">${G.ROLE_KO[c.role]} 주전으로</button>`)}
+        ${on ? '' : `<button data-fa="sell" data-u="${c.uid}">판매 🪙 ${this.SELL(c).toLocaleString()}</button>`}</div></div></div>`;
+  },
+  act(el, a, uid) {
+    const F = this.F(), c = this.card(uid); if (!c) return;
+    if (a === 'start') F.lineup[c.role] = uid;
+    if (a === 'staff') { if (F.staff.length >= 3) return UI.toast('스태프는 3명까지 배치할 수 있습니다. 먼저 한 명을 해제하세요'); F.staff.push(uid); }
+    if (a === 'unstaff') F.staff = F.staff.filter(x => x !== uid);
+    if (a === 'sell') { F.cards = F.cards.filter(x => x.uid !== uid); F.coins += this.SELL(c); delete this._cl['fz-' + uid]; this._sel = null; UI.toast(`${c.name} 카드 판매 · 🪙 +${this.SELL(c).toLocaleString()}`); }
+    Squad.apply(); this.club(el);
   },
 };
+// ---------- 커리어 엔진과 연결 ----------
+document.addEventListener('DOMContentLoaded', () => {
+  const ap = Squad.apply; Squad.apply = function (...a) { const r = ap.apply(this, a); try { Fantasy.inject(); } catch (e) { console.warn('[fantasy]', e); } return r; };
+  if (typeof Engine !== 'undefined') Engine.on(() => { try { Fantasy.daily(); } catch (e) { console.warn('[fantasy]', e); } });
+  ['fire', 'offersIn'].forEach(k => { const f = Board[k]; if (f) Board[k] = function (...a) { return Fantasy.on() ? undefined : f.apply(this, a); }; });   // 판타지: 경질 · 이직 제안 없음
+  const nr = Nav.render; Nav.render = function (...a) { Fantasy.nav(); return nr.apply(this, a); };
+  // 팩 상점의 코인 · 천장 · 주간 한도는 판타지 저장에 (미리보기는 메모리)
+  ['coins', 'pity', 'used'].forEach(k => { let v = Packs[k]; Object.defineProperty(Packs, k, { get() { return Fantasy.on() ? Fantasy.F()[k] : v; }, set(x) { if (Fantasy.on()) Fantasy.F()[k] = x; else v = x; } }); });
+});
+Views['fantasy-club'] = async el => { await Packs.load(); if (!Fantasy.on()) return Router.go('portal-overview'); Fantasy.club(el); };
+Views['fantasy-shop'] = el => Fantasy.on() ? Packs.render(el) : Router.go('portal-overview');

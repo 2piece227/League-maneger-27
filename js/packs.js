@@ -19,9 +19,10 @@ const PackFX = {
     const u = this.BGM[k]; if (!u || (this._bgm && this._bgm.k === k)) return; this.stopBgm();
     try { const a = new Audio(u); a.loop = true; a.volume = this.vol * .5; a.play().catch(() => {}); this._bgm = { k, a }; if (typeof Music !== 'undefined' && Music.playing && Music.pause) { this._mu = 1; Music.pause(); } } catch (e) {}
   },
-  stopBgm() { if (this._bgm) { this._bgm.a.pause(); this._bgm = null; } clearTimeout(this._dk); if (this._mu && typeof Music !== 'undefined' && Music.play) { this._mu = 0; Music.play(); } },
+  stopBgm() { this.stopCheer(); if (this._bgm) { this._bgm.a.pause(); this._bgm = null; } clearTimeout(this._dk); if (this._mu && typeof Music !== 'undefined' && Music.play) { this._mu = 0; Music.play(); } },
   // 환호성: 크게, 그동안 브금은 낮춘다 (팩 소리에 묻히지 않게)
-  cheer() { const b = this._bgm; if (b) { b.a.volume = this.vol * .15; clearTimeout(this._dk); this._dk = setTimeout(() => { if (this._bgm === b) b.a.volume = this.vol * .5; }, 4500); } const u = this.SOUND.cheer; if (!u) return this.synth('cheer'); try { const a = new Audio(u); a.volume = 1; a.play().catch(() => {}); } catch (e) {} },
+  cheer() { const b = this._bgm; if (b) { b.a.volume = this.vol * .15; clearTimeout(this._dk); this._dk = setTimeout(() => { if (this._bgm === b) b.a.volume = this.vol * .5; }, 4500); } const u = this.SOUND.cheer; if (!u) return this.synth('cheer'); try { this.stopCheer(); const a = new Audio(u); a.volume = 1; a.play().catch(() => {}); this._ch = a; } catch (e) {} },
+  stopCheer() { if (this._ch) { this._ch.pause(); this._ch = null; } },
   // 팩 화면을 떠나면 브금도 끈다 (판타지 창단 화면은 라우트가 그대로라 예외)
   // ---------- Web Audio 기본음 ----------
   ac() { try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; this._ac ||= new C(); if (this._ac.state === 'suspended') this._ac.resume(); return this._ac; } catch (e) { return null; } },
@@ -282,20 +283,21 @@ const Packs = {
   async render(el) {
     await this.load(); if (typeof Traits !== 'undefined') Traits.load();
     this.el = el;
+    const FZ = typeof Fantasy !== 'undefined' && Fantasy.on();
     const P = this.PITY, up = this.pickups().map(id => this.pool().live.find(c => c.id === id)).filter(Boolean), pkp = this.LIST.find(x => x.id === 'pickup');
     const days = 7 - ((new Date((Schedule.today ? Schedule.today() : '2027-01-04') + 'T00:00:00Z').getUTCDay() + 6) % 7);
     const bar = (v, m, lb) => `<div class="pk-pity"><span>${lb}</span><div><i style="width:${Math.min(100, v / m * 100)}%"></i></div><b>${m - v}</b></div>`;
     el.innerHTML = `<div class="cr-page pk-page">
-      <div class="card pk-head"><div><h2>판타지 팩 <small>미리보기</small></h2><p>판타지 모드 본편 전에 팩깡 · 전광판 연출을 먼저 체험하는 화면입니다. 코인은 무제한이고 뽑은 카드는 저장되지 않습니다.<br>모든 팩은 조건에 맞는 선수가 <b>전부</b> 후보에 있고, OVR이 높을수록 확률이 급격히 낮아집니다. <b>확률</b>을 누르면 선수별 확률이 나옵니다.</p></div><div class="pk-coins">🪙 ${this.coins.toLocaleString()}</div></div>
+      <div class="card pk-head"><div>${FZ ? '<h2>팩 상점 <small>판타지</small></h2><p>경기에서 번 코인으로 팩을 삽니다. 뽑은 카드는 <a href="#fantasy-club">내 카드</a>에 쌓이고, 빈 라인은 바로 주전이 됩니다.<br>' : '<h2>판타지 팩 <small>미리보기</small></h2><p>판타지 모드 본편 전에 팩깡 · 전광판 연출을 먼저 체험하는 화면입니다. 코인은 무제한이고 뽑은 카드는 저장되지 않습니다.<br>'}모든 팩은 조건에 맞는 선수가 <b>전부</b> 후보에 있고, OVR이 높을수록 확률이 급격히 낮아집니다. <b>확률</b>을 누르면 선수별 확률이 나옵니다.</p></div><div class="pk-coins">🪙 ${this.coins.toLocaleString()}</div></div>
       <div class="pk-top">
         <div class="card pk-banner"><div class="pk-bh"><b>PICK UP</b><span>이번 주 픽업 · ${days}일 남음</span></div>
           <div class="pk-bbody"><div class="pk-grid">${up.map(c => this.card(c, 'sm')).join('')}</div>
             <div class="pk-binfo"><p>픽업 팩에서 픽업 선수 확률 <b>×${pkp.pickup}</b> · 다른 팩에서도 <b>×3</b></p>${bar(this.pity.p, P.p, '픽업 천장 (팩)')}<div class="pk-shop one">${this.packCard(pkp)}</div></div></div></div>
         <div class="card pk-side"><h3>천장 <small>고급 · 픽업 팩 카드 장수</small></h3>${bar(this.pity.e, P.e, 'ELITE (90+)')}${bar(this.pity.i, P.i, 'ICON')}
           <p class="pk-note">남은 장수 안에 반드시 나옵니다. ELITE는 천장 80%부터 확률이 조금씩 오릅니다.</p>
-          <h3>판타지 리그 승급 보상 <small>첫 승급 1회 · 판타지 모드에서</small></h3><div class="pk-promo">${this.PROMO.map(([t, r]) => `<div><b>${t}</b><span>${r}</span></div>`).join('')}</div></div>
+          ${FZ ? `<h3>코인 버는 법</h3><p class="pk-note">공식 경기 승리 🪙 ${Fantasy.WIN.toLocaleString()} · 패배 🪙 ${Fantasy.LOSS.toLocaleString()} · 남는 카드는 <a href="#fantasy-club">내 카드</a>에서 판매</p>` : `<h3>판타지 리그 승급 보상 <small>첫 승급 1회 · 판타지 모드에서</small></h3><div class="pk-promo">${this.PROMO.map(([t, r]) => `<div><b>${t}</b><span>${r}</span></div>`).join('')}</div>`}</div>
       </div>
-      ${this.GROUPS.map(([g, h, d]) => `<div class="pk-sec"><h3>${h} <small>${d}</small></h3><div class="pk-shop">${this.LIST.filter(pk => pk.g === g).map(pk => this.packCard(pk)).join('')}</div></div>`).join('')}
+      ${this.GROUPS.filter(([g]) => !FZ || !['start', 'special'].includes(g)).map(([g, h, d]) => `<div class="pk-sec"><h3>${h} <small>${d}</small></h3><div class="pk-shop">${this.LIST.filter(pk => pk.g === g).map(pk => this.packCard(pk)).join('')}</div></div>`).join('')}
       <div class="card"><div class="card-head"><h3>ICON <small>각 리그를 빛낸 레전드들 · 카드를 누르면 프로필</small></h3></div>
         ${this.LGS.map(lg => `<div class="pk-iclg">${this.lgLogo(lg, 'big')}<div class="pk-grid">${this.pool().icon.filter(x => x.league === lg).sort((a, b) => b.ovr - a.ovr).map(c => this.card(c, 'xs')).join('')}</div></div>`).join('')}</div>
       ${this.opened.length ? `<div class="card"><div class="card-head"><h3>방금 뽑은 카드 <small>${this.opened.length}장</small></h3></div><div class="pk-grid">${this.opened.slice(0, 40).map(c => this.card(c, 'sm')).join('')}</div></div>` : ''}
@@ -307,12 +309,16 @@ const Packs = {
       const b = e.target.closest('[data-buy]'); if (!b || b.disabled) return;
       const pk = this.mk(b.dataset.buy), x = +b.dataset.x || 1; if (!pk) return;
       if (pk.limit && this.usedN(pk) >= pk.limit) return;
+      const cost = pk.price * (x === 10 ? 9 : 1);
+      if (FZ) { if (!pk.price) return; if (this.coins < cost) return UI.toast(`코인이 부족합니다 (🪙 ${(cost - this.coins).toLocaleString()} 더 필요)`); }
       if (pk.limit) this.used[pk.id] = this.usedN(pk) + 1;
-      this.coins = Math.max(0, this.coins - pk.price * (x === 10 ? 9 : 1)) || 500000; PackFX.sfx('open');
+      this.coins = FZ ? this.coins - cost : Math.max(0, this.coins - cost) || 500000; PackFX.sfx('open');
+      const got = cards => { if (FZ) Fantasy.gain(cards); return cards; };
       if (x === 10) { const bonus = typeof pk.bulk === 'string' ? this.mk(pk.bulk) : null, cards = [];
         for (let i = 0; i < 10; i++) cards.push(...this.open(pk)); if (bonus) cards.push(...this.open(bonus));
-        return this.play({ ...pk, bulkOf: 10, bonusName: bonus && bonus.name }, cards.sort((a, c) => c.ovr - a.ovr)); }
-      this.play(pk, this.open(pk));
+        return this.play({ ...pk, bulkOf: 10, bonusName: bonus && bonus.name }, got(cards.sort((a, c) => c.ovr - a.ovr))); }
+      if (pk.scout && FZ) return this.play(pk, this.open(pk), cs => { Fantasy.gain(cs); this.render(el); });   // 스카우트: 고른 1장만
+      this.play(pk, got(this.open(pk)));
     };
   },
   title(pk) { return `${pk.role ? this.RK[pk.role] + ' ' : ''}${pk.league && !pk.iconOnly ? pk.league + ' ' : ''}${UI.esc(pk.name)}${pk.bulkOf ? ' ×' + pk.bulkOf + (pk.bonusName ? ' + ' + UI.esc(pk.bonusName) : '') : ''}`; },
@@ -328,7 +334,7 @@ const Packs = {
     PackFX.sfx('shake'); PackFX.bgm('shop'); draw(0);
     const t = setTimeout(() => { PackFX.sfx('reveal'); draw(1); }, 1000);
     ov.onclick = e => {
-      if (e.target.closest('.pk-close')) { clearTimeout(t); PackFX.stopBgm(); if (pick >= 0) this.opened = [cards[pick], ...this.opened].slice(0, 80); ov.remove(); if (done) return done(pick >= 0 ? [cards[pick]] : []); if (this.el && Router.current() === 'career-packs') this.render(this.el); return; }
+      if (e.target.closest('.pk-close')) { clearTimeout(t); PackFX.stopBgm(); if (pick >= 0) this.opened = [cards[pick], ...this.opened].slice(0, 80); ov.remove(); if (done) return done(pick >= 0 ? [cards[pick]] : []); if (this.el && ['career-packs', 'fantasy-shop'].includes(Router.current())) this.render(this.el); return; }
       const p = e.target.closest('[data-pick]'); if (p && pick < 0) { pick = +p.dataset.pick; const c = cards[pick]; PackFX.sfx(c.icon || c.ovr >= 90 ? 'walkout' : 'card'); if (c.icon || c.ovr >= 90) setTimeout(() => PackFX.cheer(), 350); draw(1); }
     };
   },
@@ -364,7 +370,7 @@ const Packs = {
       ov.innerHTML = `<div class="pk-scene">${st.run()}</div><div class="pk-ctl">${!last() ? '<button class="pk-skip">건너뛰기</button>' : ''}<button class="pk-close">${!last() ? '닫기' : '확인'}</button></div>`;
       if (st.ms && !last()) S.timer = setTimeout(() => { if (ov.isConnected) { S.i++; draw(); } }, st.ms);   // 전광판은 누르지 않아도 저절로 넘어간다
     };
-    const close = () => { clearTimeout(S.timer); this.opened = [...cards, ...this.opened].slice(0, 80); PackFX.stopBgm(); ov.remove(); if (done) return done(cards); if (this.el && Router.current() === 'career-packs') this.render(this.el); };
+    const close = () => { clearTimeout(S.timer); this.opened = [...cards, ...this.opened].slice(0, 80); PackFX.stopBgm(); ov.remove(); if (done) return done(cards); if (this.el && ['career-packs', 'fantasy-shop'].includes(Router.current())) this.render(this.el); };
     ov.onclick = e => {
       if (e.target.closest('.pk-close')) return close();
       if (e.target.closest('.pk-skip')) { S.i = S.i < rv ? rv : steps.length - 1; return draw(); }
