@@ -4,6 +4,15 @@ const Updates = {
   KEY: 'lm27.updSeen',
   LIST: [
     {
+      v: '0.5.3', date: '2026.12.04', title: '메타 화면 오류 수정',
+      sections: [
+        { h: '🛠 수정', items: [
+          '[버그] 업데이트 전 세이브에서 메타 › 패치 노트를 누르면 열리지 않던 문제 (이전 버전에서 적용된 패치는 변경 내용 한 줄로 표시됩니다)',
+          '[버그] 그 뒤로 메타 화면이 열리지 않고 이전 화면(대회 결과 · 통계 등)이 그대로 남던 문제',
+        ] },
+      ],
+    },
+    {
       v: '0.5.2', date: '2026.12.04', title: '돌고 도는 메타 (베타)',
       sections: [
         { h: '🧠 메타', items: [
@@ -806,4 +815,4 @@ const Updates = {
 };
 Views['career-updates'] = el => Updates.view(el);
 // 타이틀 버전 표시는 업데이트 노트 맨 앞 버전을 따른다 (index.html 고정값을 덮어쓴다)
-document.querySelectorAll('.version').forEach(e => { e.textContent = `v${Updates.LIST[0].v} · 베타`; });
+document.querySelectorAll('.version').forEach(e => { e.textContent = `v${Updates.LIST[0].v}${window.LM_BETA ? " · 베타" : ""}`; });
