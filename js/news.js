@@ -23,7 +23,7 @@ const News = {
     const rumorDay = p => Store.addDays(p.contractEnd, -(10 + Math.floor(G.rand(p.id + p.contractEnd, 'rd') * 21)));
     App.db.teams.flatMap(x => x.players.map(p => ({ p, t: x }))).filter(({ p, t: x }) => x.id !== t.id && !p.free && p.contractEnd && p.contractEnd > today && rumorDay(p) <= today)
       .sort((a, b) => Player.value(b.p, b.t) - Player.value(a.p, a.t)).slice(0, 6).forEach(({ p, t: x }) => {
-        const to = App.db.teams.filter(y => y.id !== x.id && (y.rep || 2) >= (x.rep || 2) - 1)[Math.floor(G.rand(p.id, 'rumor') * 6)] || App.db.teams[0];
+        const to = App.db.teams.filter(y => y.id !== x.id && !(typeof Fantasy !== 'undefined' && Fantasy.on() && y.id === App.state.teamId) && (y.rep || 2) >= (x.rep || 2) - 1)[Math.floor(G.rand(p.id, 'rumor') * 6)] || App.db.teams[0];
         out.push({ cat: 'transfer', date: rumorDay(p), title: `[이적설] ${p.name}, ${Sim.josa(x.short, '과', '와')} 계약 만료 앞두고 ${to.short} 관심설`, body: `${x.name}의 ${G.ROLE_KO[p.role]} ${p.name}(${p.age}세)의 계약이 ${p.contractEnd.replace(/-/g, '.')}에 끝납니다. 업계에서는 ${Sim.josa(to.name, '이', '가')} 영입을 검토하고 있다는 이야기가 나옵니다.`, pid: p.id, link: '#recruit-fa' });
       });
     // 이적시장 오피셜 (다른 구단 AI 결과, 최근 30일)

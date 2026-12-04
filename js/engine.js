@@ -364,7 +364,8 @@ const Events = {
     if (App.state.unemployed) return;                             // 무직이면 구단 이벤트는 오지 않는다
     if (!this.defs) { this.load(); return; }                     // 이벤트 목록을 아직 못 읽었으면 오늘은 건너뛴다
     const last = (App.state.evLast ||= {});
-    const ok = this.defs.filter(d => (d.cond || []).every(c => this.COND[c](today))
+    const FZ = typeof Fantasy !== 'undefined' && Fantasy.on(), FZ_OFF = ['player-contract-talk', 'board-checkin', 'rumor-poach'];   // 판타지: 계약 · 이사회 · 영입설 이벤트 없음
+    const ok = this.defs.filter(d => !(FZ && FZ_OFF.includes(d.id)) && (d.cond || []).every(c => this.COND[c](today))
       && (!d.once || !last[d.id]) && (!last[d.id] || Fmt.daysBetween(last[d.id], today) >= (d.cooldown || 14)));
     for (const def of ok) {
       if (Engine.rnd(def.id) >= def.chance) continue;

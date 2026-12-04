@@ -92,7 +92,7 @@ const Player = {
           ${this.isMine(t) && p.role !== 'COACH' ? `<span class="pp-mv" data-pid="${p.id}">${Squad.buttons(p)}</span>` : ''}
           ${this.isMine(t) && p.role !== 'COACH' ? '<button class="btn-ghost pp-meet">면담</button><button class="btn-ghost pp-mutual" title="양쪽이 모두 동의해야 해지됩니다">상호 해지</button>' : ''}
           <button class="btn-ghost pp-list">${listed ? '관심 목록에서 빼기' : '관심 목록에 추가'}</button>
-          ${!this.isMine(t) && p.gen && p.level === 'academy' ? '<button class="btn-primary pp-poach">유망주 영입 제안</button>' : this.isMine(t) ? '<button class="btn-primary pp-talk">재계약 협상</button>' : (p.free || this.days(p) < 0 ? '<button class="btn-primary pp-ask">계약 협상</button>' : `<button class="btn-ghost pp-trade">트레이드 제안</button>${(c => c.buyout ? `<button class="btn-primary pp-ask">바이아웃 영입 (${this.money(c.buyout)})</button>` : '<button class="btn-ghost pp-ask" title="바이아웃 조항이 없는 선수입니다">영입 문의</button>')(Contract.of(p, t))}`)}
+          ${typeof Fantasy !== 'undefined' && Fantasy.on() ? '' : !this.isMine(t) && p.gen && p.level === 'academy' ? '<button class="btn-primary pp-poach">유망주 영입 제안</button>' : this.isMine(t) ? '<button class="btn-primary pp-talk">재계약 협상</button>' : (p.free || this.days(p) < 0 ? '<button class="btn-primary pp-ask">계약 협상</button>' : `<button class="btn-ghost pp-trade">트레이드 제안</button>${(c => c.buyout ? `<button class="btn-primary pp-ask">바이아웃 영입 (${this.money(c.buyout)})</button>` : '<button class="btn-ghost pp-ask" title="바이아웃 조항이 없는 선수입니다">영입 문의</button>')(Contract.of(p, t))}`)}
         </div>
       </div>`;
     document.body.appendChild(back);

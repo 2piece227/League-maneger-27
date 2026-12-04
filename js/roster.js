@@ -110,6 +110,7 @@ const Roster = {
   },
 
   render(el) {
+    if (this.view === 'contract' && typeof Fantasy !== 'undefined' && Fantasy.on()) this.view = 'general';
     const t = this.team();
     if (!t) { el.innerHTML = '<p class="placeholder-view">팀 정보가 없습니다.</p>'; return; }
     if (!t.players.some(p => p.id === this.selId)) this.selId = null;
@@ -138,7 +139,7 @@ const Roster = {
           </div>
 
           <div class="rs-bar">
-            <div class="seg">${[['general', '일반'], ['attrs', '능력치'], ['contract', '계약']].map(([k, l]) => `<button class="${this.view === k ? 'on' : ''}" data-view="${k}">${l}</button>`).join('')}</div>
+            <div class="seg">${[['general', '일반'], ['attrs', '능력치'], ...(typeof Fantasy !== 'undefined' && Fantasy.on() ? [] : [['contract', '계약']])].map(([k, l]) => `<button class="${this.view === k ? 'on' : ''}" data-view="${k}">${l}</button>`).join('')}</div>
             <div class="chips">${[['all', `전체 ${ps.length}`], ['starters', `주전 ${ps.filter(p => !p.sub).length}`], ['subs', `후보 ${ps.filter(p => p.sub).length}`]].map(([k, l]) => `<button class="chip ${this.filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}</div>
             
           </div>
