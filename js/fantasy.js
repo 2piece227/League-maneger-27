@@ -340,9 +340,9 @@ document.addEventListener('DOMContentLoaded', () => {
   off(typeof Transfer !== 'undefined' && Transfer, ['bidFor']);
   off(typeof Neg !== 'undefined' && Neg, ['open'], '판타지 모드에서는 계약 협상이 없습니다 — 카드는 팩으로 모읍니다');
   const po = Player.open; Player.open = function (id, ...a) { if (Fantasy.on() && String(id).startsWith('fz-')) { const c = Fantasy.card(+String(id).slice(3)); if (c) return Fantasy.show(c); } return po.call(this, id, ...a); };   // 내 카드 선수를 누르면 카드 프로필
-  // 판타지에서 오지 않는 메시지: 이사회 · 재무 · 스폰서 · 에이전트(계약) · 2군 · 아카데미 · 유망주
+  // 판타지에서 오지 않는 메시지: 이사회 · 재무 · 스폰서 · 에이전트(계약) · 선수 개인 요청(휴가 · 불만 — 카드는 사람이 아니다) · 2군 · 아카데미 · 유망주
   const ip = Inbox.push; Inbox.push = function (m, ...a) {
-    if (Fantasy.on() && m && ((m.from && ['board', 'agent'].includes(m.from.role)) || /\[CL\]|2군|콜업|아카데미|유망주|챌린저스|연습생|스폰서|예산|연봉|재계약|계약 만료/.test(m.subject || ''))) return m;
+    if (Fantasy.on() && m && ((m.from && ['board', 'agent', 'player'].includes(m.from.role)) || /\[CL\]|2군|콜업|아카데미|유망주|챌린저스|연습생|스폰서|예산|연봉|재계약|계약 만료/.test(m.subject || ''))) return m;
     return ip.call(this, m, ...a);
   };
   const mv = Contract.moveTo; Contract.moveTo = function (pid, to) { if (Fantasy.on() && String(pid).startsWith('fz-')) return; return mv.call(this, pid, to); };   // 카드 클론은 어디로도 이적하지 않는다
@@ -354,6 +354,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const cm = Cond.comm; Cond.comm = function (t, line, ...a) { return (line || []).some(fz) ? 0 : cm.call(this, t, line, ...a); };
   }
   if (typeof Rel !== 'undefined') { const ra = Rel.add; Rel.add = function (pid, ...a) { if (Fantasy.on() && String(pid).startsWith('fz-')) return; return ra.call(this, pid, ...a); }; }
+  // 계속: 판타지는 계약 · 이적 같은 끊김이 없으니 한 번에 최대 한 달 (경기날 · 답해야 하는 메시지에서는 그대로 멈춘다)
+  if (typeof Engine !== 'undefined') { const md = Engine.MAX_DAYS; Object.defineProperty(Engine, 'MAX_DAYS', { get() { return Fantasy.on() ? 30 : md; }, configurable: true }); 
+    const dl = Engine.delay; Engine.delay = function (k, ...x) { const v = dl.call(this, k, ...x); return Fantasy.on() && k === 'day' ? v * .2 : v; }; }   // 하루 넘기는 연출도 빠르게 (한 달 ≈ 11초)
   const nr = Nav.render; Nav.render = function (...a) { Fantasy.nav(); return nr.apply(this, a); };
   // 팩 상점의 코인 · 천장 · 주간 한도는 판타지 저장에 (미리보기는 메모리)
   ['coins', 'pity', 'used'].forEach(k => { let v = Packs[k]; Object.defineProperty(Packs, k, { get() { return Fantasy.on() ? Fantasy.F()[k] : v; }, set(x) { if (Fantasy.on()) Fantasy.F()[k] = x; else v = x; } }); });
