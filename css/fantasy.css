@@ -68,3 +68,37 @@
 .fc-acts .btn-primary { background: var(--gold); color: #1a1205; border-color: var(--gold); }
 .fz-fa { padding: 1px 6px; border-radius: 3px; background: #ffffff14; color: var(--muted); font-weight: 700; }
 .fz-slot.fz-staff3 { flex-direction: row !important; align-items: center; gap: 4px; width: auto !important; min-width: 0; } .fz-staff3 .pk-card.xs { margin: -46px -31px; }
+
+/* ---------- 강화 (+1~+10) ---------- */
+.pk-card .pk-lv { display: block; font-style: normal; font-weight: 900; font-size: 14px; line-height: 1; margin-top: 2px; color: #ffd76a; text-shadow: 0 0 6px rgba(255, 190, 60, .8), 0 1px 0 #000; }
+.ug-stage { position: fixed; inset: 0; z-index: 9000; background: rgba(6, 8, 14, .86); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.ug-box { width: min(860px, 100%); max-height: 100%; overflow: auto; background: linear-gradient(160deg, #1b2233, #10141f); border: 1px solid #3a4560; border-radius: 14px; padding: 16px 18px; color: #e8ecf5; }
+.ug-top { display: flex; justify-content: space-between; align-items: center; }
+.ug-top h3 { margin: 0; }
+.ug-x { background: #2a3248; color: #fff; border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.ug-main { display: flex; gap: 22px; align-items: center; margin: 12px 0 8px; flex-wrap: wrap; }
+.ug-card { position: relative; flex: none; }
+.ug-card.spin .pk-card { animation: ug-spin 1.4s ease-in-out; }
+@keyframes ug-spin { 0% { transform: scale(1); filter: brightness(1); } 40% { transform: scale(1.06) rotateY(180deg); filter: brightness(1.6); } 100% { transform: scale(1) rotateY(360deg); filter: brightness(1); } }
+.ug-card.ok .pk-card { box-shadow: 0 0 0 3px #ffd76a, 0 0 40px rgba(255, 200, 80, .7); }
+.ug-card.no .pk-card { filter: grayscale(.6) brightness(.8); }
+.ug-res { position: absolute; left: 50%; bottom: -10px; transform: translateX(-50%); white-space: nowrap; padding: 4px 12px; border-radius: 99px; font-size: 15px; background: #ffd76a; color: #2a1d00; }
+.ug-card.no .ug-res { background: #5b6478; color: #fff; }
+.ug-info { flex: 1; min-width: 240px; }
+.ug-info p { margin: 6px 0; }
+.ug-big { font-size: 22px; font-weight: 800; }
+.ug-big b, .ug-info .up { color: #ffd76a; }
+.ug-gauge { position: relative; height: 22px; background: #0b0f18; border: 1px solid #3a4560; border-radius: 99px; overflow: hidden; margin: 10px 0; }
+.ug-gauge i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #3b82f6, #ffd76a); transition: width .25s; }
+.ug-gauge span { position: relative; display: block; text-align: center; font-size: 12px; line-height: 22px; font-weight: 700; text-shadow: 0 1px 2px #000; }
+.ug-p { font-size: 20px; color: #7cf0a0; }
+.ug-note { font-size: 12px; color: #9aa5bd; }
+.ug-go { margin-top: 8px; width: 100%; padding: 11px; border: 0; border-radius: 10px; font-weight: 800; font-size: 16px; background: linear-gradient(90deg, #f0b43c, #ffd76a); color: #2a1d00; cursor: pointer; }
+.ug-go:disabled { opacity: .4; cursor: default; }
+.ug-box h4 { margin: 14px 0 6px; }
+.ug-box h4 small { color: #9aa5bd; font-weight: 400; }
+.ug-pool { display: flex; flex-wrap: wrap; gap: 6px; }
+.ug-pool > div { position: relative; cursor: pointer; border-radius: 8px; padding: 2px; border: 2px solid transparent; text-align: center; }
+.ug-pool > div.on { border-color: #ffd76a; background: rgba(255, 215, 106, .12); }
+.ug-pool > div small { display: block; font-size: 11px; color: #7cf0a0; font-weight: 700; }
+@media (max-width: 600px) { .ug-main { justify-content: center; } }

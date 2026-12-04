@@ -84,7 +84,26 @@ const Fantasy = {
   // ================= 본편 =================
   on() { return !!(App.state && App.state.fantasy); },
   F() { return App.state.fantasy; },
-  SELL: c => Math.max(500, Math.round((c.ovr - 50) * 150 / 100) * 100),
+  SELL: c => Math.max(500, Math.round((Fantasy.cur(c) - 50) * 150 / 100) * 100),
+  // ---------- 강화 (+1~+10) ----------
+  //   누적 OVR: UP[lv] · 풀게이지 성공 확률: RATE[목표 단계] · 실패하면 항상 -1 (0 아래로는 안 내려감) · 재료는 성공 · 실패 모두 사라진다
+  //   게이지 기준 = 지금 OVR(기본 + 강화) — 낮은 카드를 높게 올릴수록 더 비싼 재료가 든다
+  UP: [0, 1, 2, 4, 6, 8, 11, 14, 17, 21, 25],
+  RATE: [0, 100, 95, 90, 80, 70, 55, 45, 35, 25, 15],
+  MAXLV: 10, MATS: 5,
+  cur(c) { return (c.ovr || 0) + this.UP[c.lv || 0]; },
+  //   기준 상한 REF: 지금 OVR이 95를 넘는 카드(ICON · 고강화)도 95짜리 재료면 된다 — 114 ICON이 재료가 없어 못 키우는 일이 없게
+  REF: 95,
+  need(c) { return Math.min(this.REF, this.cur(c)); },
+  fill(mat, tgt) { const d = this.cur(mat) - this.need(tgt); return d >= 0 ? Math.min(40, 20 + d) : d > -5 ? 20 + 3 * d : d > -10 ? 10 + d : 1; },
+  gauge(tgt, mats) { return Math.min(100, mats.reduce((a, m) => a + this.fill(m, tgt), 0)); },
+  // 강화가 반영된 능력치 (모든 능력치를 같은 비율로 — 상한 없음)
+  attrOf(c) {
+    const a = JSON.parse(JSON.stringify(c.attr || {})); if (!c.lv || c.staff) return a;
+    const b = Attributes.ovrFree(a, c.role), k = (b + this.UP[c.lv]) / (b || 1);
+    ['physical', 'macro', 'mental', 'role'].forEach(g => Object.keys(a[g] || {}).forEach(q => { a[g][q] = Math.round(a[g][q] * k * 10) / 10; }));
+    return a;
+  },
   WIN: 6000, LOSS: 2000,
   begin() {
     const S = this.S, t = App.db.teams.find(x => x.id === S.team), inp = document.getElementById('fz-mname'), name = ((inp && inp.value) || '').trim();
@@ -124,21 +143,23 @@ const Fantasy = {
     const F = this.F(), base = c.icon ? (Packs.pool().icon.find(x => x.id === c.id) || {}) : {}, on = Object.values(F.lineup).includes(c.uid) || F.staff.includes(c.uid);
     const b = (a, l, p) => `<button data-ipa="${a}" class="${p ? 'pri' : ''}">${l}</button>`;
     const acts = (c.staff ? (F.staff.includes(c.uid) ? b('unstaff', '배치 해제') : b('staff', '스태프로 배치', 1)) : F.lineup[c.role] === c.uid ? '<em>주전</em>' : b('start', `${G.ROLE_KO[c.role]} 주전으로`, 1))
+      + (c.staff ? '' : (c.lv || 0) < this.MAXLV ? b('up', `강화 +${(c.lv || 0) + 1}`) : '<em>최대 강화</em>')
       + (on ? '' : b('sell', `판매 🪙 ${this.SELL(c).toLocaleString()}`));
-    Packs.profile({ ...base, ...this.view(c), traits: c.icon ? base.traits : c.traits }, { attr: c.attr, acts, onAct: a => this.act(this._el, a, c.uid) });
+    Packs.profile({ ...base, ...this.view(c), traits: c.icon ? base.traits : c.traits }, { attr: this.attrOf(c), acts, onAct: a => this.act(this._el, a, c.uid) });
   },
   // 화면용 카드 (Packs.card가 쓰는 모양)
-  view(c) { return { ...c, team: App.db.teams.find(x => x.id === c.tm) || { short: c.tm || '', league: c.league }, st: c.st || {}, traits: c.traits || [] }; },
+  view(c) { return { ...c, ovr: this.cur(c), team: App.db.teams.find(x => x.id === c.tm) || { short: c.tm || '', league: c.league }, st: c.st || {}, traits: c.traits || [] }; },
   // ---------- 클론: 경기 엔진이 쓰는 선수 · 코치 객체 ----------
   _cl: {},
   clone(c) {
     const id = 'fz-' + c.uid; let p = this._cl[id];
     if (!p) {
-      p = this._cl[id] = { id, name: c.name, role: c.role, nation: c.nation, photo: c.photo, birthdate: c.birthdate || '2003-01-01', attributes: JSON.parse(JSON.stringify(c.attr)), contractEnd: '2099-11-16', fz: c.uid, card: true, icon: !!c.icon };
-      const dev = Squad.dev()[id]; if (dev) Object.assign(p, dev);
+      p = this._cl[id] = { id, name: c.name, role: c.role, nation: c.nation, photo: c.photo, birthdate: c.birthdate || '2003-01-01', contractEnd: '2099-11-16', fz: c.uid, card: true, icon: !!c.icon };
     }
-    p.team = this.F().team; p.level = 'first'; p.age = Data.ageOn(p.birthdate, Clock.today());
-    p.ovr = c.icon ? Math.max(c.ovr, Attributes.overall(p.attributes, p.role)) : Attributes.overall(p.attributes, p.role);
+    p.attributes = this.attrOf(c);   // 카드 능력치 그대로 (노쇠 · 성장 없음) + 강화
+    p.team = this.F().team; p.level = 'first'; p.age = Data.ageOn(p.birthdate, Clock.today()); p.lv = c.lv || 0;
+    const b0 = Attributes.ovrFree(c.attr, c.role);   // OVR 상한 없음 (판타지)
+    p.ovr = (c.icon ? c.ovr : b0) + this.UP[c.lv || 0];   // ICON은 카드에 적힌 OVR 그대로
     Squad.rate(p); p.pa = p.ca;   // 카드는 자라지 않는다 (뽑은 시즌 능력치)
     return p;
   },
@@ -195,16 +216,16 @@ const Fantasy = {
   },
   // ---------- 내 카드 화면 ----------
   club(el) {
-    const F = this.F(), t = App.db.teams.find(x => x.id === F.team), mine = F.cards.filter(c => !c.staff).sort((a, b) => b.ovr - a.ovr), staff = F.cards.filter(c => c.staff).sort((a, b) => b.ovr - a.ovr);
+    const F = this.F(), t = App.db.teams.find(x => x.id === F.team), mine = F.cards.filter(c => !c.staff).sort((a, b) => this.cur(b) - this.cur(a)), staff = F.cards.filter(c => c.staff).sort((a, b) => b.ovr - a.ovr);
     const used = u => Object.values(F.lineup).includes(u) || F.staff.includes(u);
     const slot = r => { const c = this.card(F.lineup[r]); return `<div class="fc-slot">${c ? `<div data-uid="${c.uid}">${Packs.card(this.view(c), 'sm')}</div>` : `<div class="fz-ph">${G.pos(r)}<span>${G.ROLE_KO[r]}</span><small>빈 자리</small></div>`}<b>${G.ROLE_KO[r]}</b></div>`; };
-    const avg = this.avg(this.ROLES.map(r => this.card(F.lineup[r])).filter(Boolean));
+    const avg = this.avg(this.ROLES.map(r => this.card(F.lineup[r])).filter(Boolean).map(c => ({ ovr: this.cur(c) })));
     el.innerHTML = `<div class="cr-page fc-page">
       <div class="card fc-head">${G.team(t, 'fz-tlogo')}<div><h2>${UI.esc(t.name)} <small>판타지</small></h2><p>${F.W}승 ${F.L}패 · 카드 ${mine.length}장 · 스태프 ${staff.length}장 · 주전 평균 OVR <b>${avg.toFixed(1)}</b></p></div>
         <div class="pk-coins">🪙 ${F.coins.toLocaleString()}</div><a class="btn-primary" href="#fantasy-shop">팩 상점</a></div>
       <div class="card"><div class="card-head"><h3>주전 라인업 <small>카드를 누르면 카드 프로필 · 주전 지정 · 판매</small></h3></div>
         <div class="fc-line">${this.ROLES.map(slot).join('')}<div class="fz-sep"></div>${[0, 1, 2].map(i => { const c = this.card(F.staff[i]); return `<div class="fc-slot">${c ? `<div data-uid="${c.uid}">${Packs.card(this.view(c), 'sm')}</div>` : `<div class="fz-ph"><b>COACH</b><small>빈 자리</small></div>`}<b>코치 ${i + 1}</b></div>`; }).join('')}</div>
-        <p class="pk-note">승리 🪙 ${this.WIN.toLocaleString()} · 패배 🪙 ${this.LOSS.toLocaleString()} — 경기 결과에 따라 코인이 쌓입니다. 카드는 뽑은 시즌 능력치 그대로이고 자라지 않습니다.</p></div>
+        <p class="pk-note">승리 🪙 ${this.WIN.toLocaleString()} · 패배 🪙 ${this.LOSS.toLocaleString()} — 경기 결과에 따라 코인이 쌓입니다. 카드는 뽑은 시즌 능력치 그대로이고 자라지 않습니다 — 강화로 올리세요 (카드 → 강화).</p></div>
       <div class="card"><div class="card-head"><h3>선수 카드 <small>${mine.length}장</small></h3></div><div class="pk-grid fc-grid">${mine.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('')}</div></div>
       <div class="card"><div class="card-head"><h3>스태프 카드 <small>${staff.length}장 · 최대 3명 배치</small></h3></div><div class="pk-grid fc-grid">${staff.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('') || '<p class="pk-note">스태프 팩에서 코치 카드를 뽑을 수 있습니다.</p>'}</div></div>
     </div>`;
@@ -214,12 +235,56 @@ const Fantasy = {
   act(el, a, uid) {
     const F = this.F(), c = this.card(uid); if (!c) return;
     if (a === 'view') return this.show(c);
+    if (a === 'up') { document.querySelectorAll('.ip-stage').forEach(x => x.remove()); return this.upgrade(uid); }
     if (a === 'start') F.lineup[c.role] = uid;
     if (a === 'staff') { if (F.staff.length >= 3) return UI.toast('스태프는 3명까지 배치할 수 있습니다. 먼저 한 명을 해제하세요'); F.staff.push(uid); }
     if (a === 'unstaff') F.staff = F.staff.filter(x => x !== uid);
     if (a === 'sell') { F.cards = F.cards.filter(x => x.uid !== uid); F.coins += this.SELL(c); delete this._cl['fz-' + uid]; UI.toast(`${c.name} 카드 판매 · 🪙 +${this.SELL(c).toLocaleString()}`); }
     if (a === 'start') UI.toast(`${c.name} → ${G.ROLE_KO[c.role]} 주전`);
     Squad.apply(); if (el && el.isConnected && Router.current() === 'fantasy-club') this.club(el); else if (typeof Nav !== 'undefined') Router.go(Router.current());
+  },
+  // ---------- 강화 화면 ----------
+  upgrade(uid) {
+    const F = this.F(), c = this.card(uid); if (!c || c.staff) return;
+    const used = u => Object.values(F.lineup).includes(u) || F.staff.includes(u);
+    const ov = document.createElement('div'); ov.className = 'ug-stage'; document.body.appendChild(ov);
+    let sel = [], busy = 0, res = null;
+    const draw = () => {
+      const lv = c.lv || 0, nx = lv + 1, g = this.gauge(c, sel.map(u => this.card(u))), p = Math.round(g * this.RATE[nx]) / 100;
+      const pool = F.cards.filter(x => x.uid !== uid && !x.staff && !used(x.uid)).sort((a, b) => (!!a.icon - !!b.icon) || (this.cur(a) - this.cur(b)));   // 싼 재료부터 · ICON은 맨 뒤 (실수로 갈지 않게)
+      ov.innerHTML = `<div class="ug-box">
+        <div class="ug-top"><h3>카드 강화</h3><button class="ug-x" data-u="close">닫기</button></div>
+        <div class="ug-main">
+          <div class="ug-card${res ? ' ' + res : ''}">${Packs.card(this.view(c), 'in')}${res ? `<b class="ug-res">${res === 'ok' ? `성공! +${c.lv}` : `실패 · +${c.lv}`}</b>` : ''}</div>
+          <div class="ug-info">${lv >= this.MAXLV ? '<p class="ug-big">최대 강화 (+10)</p>' : `
+            <p class="ug-big">+${lv} → <b>+${nx}</b></p>
+            <p>OVR <b>${this.cur(c)}</b> → <b class="up">${c.ovr + this.UP[nx]}</b> <small>(+${this.UP[nx] - this.UP[lv]})</small></p>
+            <div class="ug-gauge"><i style="width:${g}%"></i><span>게이지 ${g}%</span></div>
+            <p>성공 확률 <b class="ug-p">${p.toFixed(p < 10 ? 1 : 0)}%</b> <small>· 풀게이지 ${this.RATE[nx]}%</small></p>
+            <p class="ug-note">실패하면 ${lv ? `<b>+${lv - 1}</b>로 한 단계 내려갑니다` : '그대로입니다'}. 재료는 성공 · 실패 모두 사라집니다.<br>재료 OVR이 <b>${this.need(c)}</b>${this.cur(c) > this.REF ? ` (지금 OVR ${this.cur(c)} — 기준은 ${this.REF}까지만)` : ''} 이상이면 1장에 20% 이상 찹니다.</p>
+            <button class="ug-go" data-u="go"${sel.length && !busy ? '' : ' disabled'}>강화하기</button>`}</div>
+        </div>
+        <h4>재료 <small>${sel.length}/${this.MATS} · 주전 · 배치된 카드는 쓸 수 없습니다</small></h4>
+        <div class="ug-pool">${pool.map(x => `<div data-m="${x.uid}" class="${sel.includes(x.uid) ? 'on' : ''}">${Packs.card(this.view(x), 'xs')}<small>+${this.fill(x, c)}%</small></div>`).join('') || '<p class="pk-note">재료로 쓸 카드가 없습니다. 팩에서 카드를 더 모으세요.</p>'}</div>
+      </div>`;
+    };
+    ov.onclick = e => {
+      e.stopPropagation();   // 다시 그리면 누른 요소가 떨어져 나가 전역 카드 클릭(프로필)이 열리므로
+      if (busy) return;
+      const u = e.target.closest('[data-u]'), m = e.target.closest('[data-m]');
+      if (u && u.dataset.u === 'close' || e.target === ov) { ov.remove(); Squad.apply(); if (this._el && this._el.isConnected && Router.current() === 'fantasy-club') this.club(this._el); return; }
+      if (m) { const x = +m.dataset.m; res = null; sel = sel.includes(x) ? sel.filter(y => y !== x) : sel.length < this.MATS ? [...sel, x] : sel; return draw(); }
+      if (u && u.dataset.u === 'go' && sel.length && (c.lv || 0) < this.MAXLV) {
+        const nx = (c.lv || 0) + 1, p = this.gauge(c, sel.map(y => this.card(y))) * this.RATE[nx] / 100, ok = Math.random() * 100 < p;
+        busy = 1; res = null; draw(); ov.querySelector('.ug-card').classList.add('spin'); PackFX.sfx('shake');
+        setTimeout(() => {
+          F.cards = F.cards.filter(x => !sel.includes(x.uid)); sel.forEach(y => delete this._cl['fz-' + y]); sel = [];
+          c.lv = ok ? nx : Math.max(0, (c.lv || 0) - 1); if (!c.lv) delete c.lv;
+          res = ok ? 'ok' : 'no'; busy = 0; PackFX.sfx(ok ? 'reveal' : 'card'); if (ok && nx >= 7) PackFX.cheer(); draw();
+        }, 1400);
+      }
+    };
+    draw();
   },
 };
 // ---------- 커리어 엔진과 연결 ----------

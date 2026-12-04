@@ -80,8 +80,10 @@ const Attributes = {
   // OVR = 원점수 / 포지션 1위 원점수 × 99
   overall(a, role) {
     const ref = this.REF[role] || 19.5;
-    return Math.max(1, Math.min(99, Math.round(this.raw(a, role) / ref * 99)));
+    return Math.max(1, Math.min(99, this.ovrFree(a, role)));
   },
+  // 상한 없는 OVR (판타지 카드: 강화 · ICON으로 99를 넘을 수 있다)
+  ovrFree(a, role) { return Math.max(1, Math.round(this.raw(a, role) / (this.REF[role] || 19.5) * 99)); },
   // OVR 목표값 → 그 근처 현재 기량(1~20). 기록이 없는 실명 선수 능력치를 만들 때 쓴다
   caFor(ovr, role) { return (this.REF[role] || 19.5) * ovr / 99; },
 
