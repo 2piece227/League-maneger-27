@@ -66,3 +66,4 @@
 .fc-detail { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; } .fc-detail h3 { margin: 0 0 6px; } .fc-detail p { margin: 0 0 10px; color: var(--muted); }
 .fc-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .fc-acts button { font: inherit; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer; }
 .fc-acts .btn-primary { background: var(--gold); color: #1a1205; border-color: var(--gold); }
+.fz-fa { padding: 1px 6px; border-radius: 3px; background: #ffffff14; color: var(--muted); font-weight: 700; }
