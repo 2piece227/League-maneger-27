@@ -57,6 +57,14 @@ const G = {
     'United Kingdom': ['gb', '영국'], 'United States': ['us', '미국'], Canada: ['ca', '캐나다'],
     Ukraine: ['ua', '우크라이나'], Turkey: ['tr', '튀르키예'], Poland: ['pl', '폴란드'], Slovenia: ['si', '슬로베니아'],
     Norway: ['no', '노르웨이'], Lithuania: ['lt', '리투아니아'], Australia: ['au', '호주'], Japan: ['jp', '일본'], Argentina: ['ar', '아르헨티나'],
+    // 국기가 안 뜨던 국적 (데이터에는 있는데 표에 없던 것 — 1.0 전 점검)
+    Belgium: ['be', '벨기에'], Netherlands: ['nl', '네덜란드'], Italy: ['it', '이탈리아'], Algeria: ['dz', '알제리'], Jordan: ['jo', '요르단'],
+    Brazil: ['br', '브라질'], Russia: ['ru', '러시아'], Bulgaria: ['bg', '불가리아'], Thailand: ['th', '태국'], Mexico: ['mx', '멕시코'],
+    Philippines: ['ph', '필리핀'], 'New Zealand': ['nz', '뉴질랜드'], Armenia: ['am', '아르메니아'], Belarus: ['by', '벨라루스'], Chile: ['cl', '칠레'],
+    'Dominican Republic': ['do', '도미니카 공화국'], Estonia: ['ee', '에스토니아'], Finland: ['fi', '핀란드'], Hungary: ['hu', '헝가리'], Serbia: ['rs', '세르비아'],
+    Slovakia: ['sk', '슬로바키아'], Switzerland: ['ch', '스위스'], Venezuela: ['ve', '베네수엘라'], Austria: ['at', '오스트리아'], Ireland: ['ie', '아일랜드'],
+    Latvia: ['lv', '라트비아'], Israel: ['il', '이스라엘'], Morocco: ['ma', '모로코'], Egypt: ['eg', '이집트'], Peru: ['pe', '페루'], Colombia: ['co', '콜롬비아'],
+    Malaysia: ['my', '말레이시아'], Singapore: ['sg', '싱가포르'], Indonesia: ['id', '인도네시아'], Kazakhstan: ['kz', '카자흐스탄'], Mongolia: ['mn', '몽골'], Macau: ['mo', '마카오'],
   },
   nationName(n) { return (this.NATION[n] || [null, n || '-'])[1]; },
   // 팀 연고 국가 (데이터의 city 칸은 국가명, 비어 있으면 리그 기준)
