@@ -334,3 +334,7 @@
 .pk-stage.f-icon .pk-mon-scr { filter: sepia(.5); }
 .pk-board .pk-step { position: relative; z-index: 1; }
 @media (max-width: 640px) { .pk-board .pb-wm { font-size: 120px; } }
+/* iPad 사파리 글자 자동 확대로 확률 줄이 카드 밖으로 넘치던 문제 */
+.pk-page, .pk-stage, .fz-stage { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.pk-pack { min-width: 0; } .pk-odds { min-width: 0; overflow: hidden; } .pk-odds span { font-size: 11px; line-height: 1.5; }
+.pk-buy button { min-width: 0; overflow-wrap: anywhere; }
