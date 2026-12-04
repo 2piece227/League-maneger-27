@@ -95,7 +95,7 @@ const Packs = {
     { id: 'mega', g: 'prem', name: '메가 팩', n: 12, price: 150000, mid: 82, k: 3, sure: [80, 80, 80], limit: 2, pity: 1, skin: 'k-mega', desc: '80+ 3장 확정' },
     { id: 'pickup', g: 'pickup', name: '픽업 팩', n: 3, price: 60000, mid: 84, k: 3, sure: [85], limit: 10, pity: 1, pickup: 25, skin: 'k-pick', desc: '85+ 1장 · 픽업 확률 업' },
     // 코칭스태프 카드: 실제 코치 능력치(밴픽 · 관리 · 전술 · 육성 1~20)와 특성을 그대로 가져온다 · OVR = 30 + 평균 × 3.4 (+헤드 2 · 특성당 1)
-    { id: 'staff-start', g: 'staff', staff: 1, name: '스태프 스타터', n: 1, price: 0, mid: 70, k: 3, skin: 'k-staff', desc: '판타지 시작 시 1개 무료' },
+    { id: 'staff-start', g: 'staff', staff: 1, name: '스태프 스타터', n: 3, price: 0, mid: 70, k: 3, skin: 'k-staff', desc: '판타지 시작 시 1개 무료 · 코치 3명' },
     { id: 'staff', g: 'staff', staff: 1, name: '스태프 팩', n: 1, price: 8000, mid: 76, k: 3, bulk: 1, skin: 'k-staff' },
     { id: 'staff-field', g: 'staff', staff: 1, choose: 'field', name: '분야 스태프 팩', n: 1, price: 15000, mid: 80, k: 3, bulk: 1, skin: 'k-staff2', desc: '고른 분야 능력치가 높을수록 확률 업' },
     { id: 'staff-prem', g: 'staff', staff: 1, name: '스태프 프리미엄 팩', n: 3, price: 40000, mid: 82, k: 3, sure: [80], limit: 5, skin: 'k-staff3', desc: '80+ 1장 확정' },
@@ -185,7 +185,7 @@ const Packs = {
   },
   staffCard(c, cls = '') {
     const tr = this.tierOf(c.ovr), f = this.flagUrl(c.nation, 80), Y = this.yy() % 100;
-    return `<div class="pk-card t-${tr} live staff sz${this.yy() % 4} ${cls}"><span class="pk-wm">${Y}</span><span class="pk-ed">STAFF <b>${Y}</b></span>
+    return `<div class="pk-card t-${tr} live staff sz${this.yy() % 4} ${cls}" data-staff="${c.id}"><span class="pk-wm">${Y}</span><span class="pk-ed">STAFF <b>${Y}</b></span>
       <div class="pk-ovr"><b>${c.ovr}</b><span>${c.head ? '헤드' : '코치'}</span></div>
       <div class="pk-art">${c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${UI.esc(c.name)}</div>
@@ -212,6 +212,7 @@ const Packs = {
   // ---------- ICON 프로필 ----------
   // 카드 프로필: ICON · 현역(LIVE) 모두. o.attr: 판타지 카드처럼 고정해 둔 능력치
   profile(x, o = {}) {
+    if (x.staff) return this.staffProfile(x, o);
     const IC = !!x.icon, real = !IC && Player.find(x.id), live = IC ? x.photoOf && Player.find(x.photoOf) : real;
     const a = o.attr || (IC ? this.iconAttrs(x) : real && real.p.attributes); if (!a) return;
     const MAXV = IC ? 30 : 20, YY = x.yy || this.yy() % 100;
@@ -222,7 +223,7 @@ const Packs = {
     const tr = IC ? (x.traits || []).map(id => Traits.byId && Traits.byId[id]).filter(Boolean) : (typeof Traits !== 'undefined' ? Traits.of(x.id) : []).filter(Boolean);
     const pool = x.champs && x.champs.length ? x.champs.map(c => ({ c })) : live ? Mastery.pool(live.p.id).slice().sort((p, q) => (q.g || 0) - (p.g || 0)).slice(0, 5) : [];
     const flag = this.flagUrl(x.nation, 80);
-    const ov = document.createElement('div'); ov.className = 'ip-stage';
+    const ov = document.createElement('div'); ov.className = `ip-stage${IC ? '' : ` t-${this.tierOf(x.ovr)} sz${(x.yy || this.yy()) % 4}`}`;   // 현역 카드: 등급 색 · 시즌 무늬
     ov.innerHTML = `<div class="ip-box">
       <div class="ip-left"><div class="ip-flip" title="카드를 눌러 뒤집기"><div class="ip-in">
           <div class="ip-front">${this.card(card, 'big2 in')}</div>
@@ -240,10 +241,31 @@ const Packs = {
           ${x.trait ? `<div class="ip-tr"><span>${x.trait.icon || '✦'}</span><div><b>${UI.esc(x.trait.name)}</b><p>${UI.esc(x.trait.desc || '')}</p></div></div>` : ''}</div>
         ${pool.length ? `<h4 class="ip-h">대표 챔피언</h4><div class="ip-champs">${pool.map(e => `<div>${SoloQ.ic(e.c)}<small>${UI.esc((Champions.byId[e.c] || {}).name || e.c)}</small></div>`).join('')}</div>` : ''}
       </div>
-      <div class="ip-foot"><button class="ip-close">닫기</button><span>LM 27 · 판타지 카드</span></div>
+      <div class="ip-foot"><button class="ip-close">닫기</button>${o.acts ? `<div class="ip-acts">${o.acts}</div>` : ''}<span>LM 27 · 판타지 카드</span></div>
     </div>`;
     document.body.appendChild(ov);
-    ov.onclick = e => { if (e.target === ov || e.target.closest('.ip-close')) return ov.remove(); const f = e.target.closest('.ip-flip'); if (f) f.classList.toggle('flip'); };
+    ov.onclick = e => { if (e.target === ov || e.target.closest('.ip-close')) return ov.remove(); const ia = e.target.closest('[data-ipa]'); if (ia) { ov.remove(); return o.onAct && o.onAct(ia.dataset.ipa); } const f = e.target.closest('.ip-flip'); if (f) f.classList.toggle('flip'); };
+  },
+  // 코치 카드 프로필
+  staffProfile(x, o = {}) {
+    const tr = this.tierOf(x.ovr), Y = x.yy || this.yy() % 100, st = x.st || {}, flag = this.flagUrl(x.nation, 80);
+    const desc = typeof Coach !== 'undefined' ? (x.traits || []).map(n => Object.values(Coach.TRAITS).find(t => t[0] === n)).filter(Boolean) : [];
+    const ov = document.createElement('div'); ov.className = `ip-stage t-${tr} sz${(x.yy || this.yy()) % 4}`;
+    ov.innerHTML = `<div class="ip-box"><div class="ip-left"><div class="ip-front">${this.card(x, 'big2 in')}</div></div>
+      <div class="ip-right"><div class="ip-head"><div><span class="ip-icon">STAFF ${Y}</span><span class="ip-lg">${UI.esc((x.team || {}).short || '')} · ${UI.esc(x.league || '')}</span>
+        <h2>${UI.esc(x.name)}</h2><p>${flag ? `<img src="${flag}" alt="">` : ''}${UI.esc(G.nationName(x.nation))} · ${x.head ? '헤드 코치' : '코치'}</p></div><div class="ip-ovr"><b>${x.ovr}</b><small>OVR</small></div></div>
+        <div class="ip-attrs"><div class="ip-grp"><h4>코칭 능력치</h4>${Object.entries(this.FIELD).map(([k, l]) => `<div class="ip-attr"><span>${l}</span><i><b style="width:${Math.min(100, (st[k] || 0) / 20 * 100)}%"></b></i><em>${st[k] ?? '-'}</em></div>`).join('')}</div></div>
+        <h4 class="ip-h">특성</h4><div class="ip-traits">${desc.map(t => `<div class="ip-tr"><span>✦</span><div><b>${UI.esc(t[0])}</b><p>${UI.esc(t[1] || '')}</p></div></div>`).join('') || '<p class="pk-note">특성 없음</p>'}</div></div>
+      <div class="ip-foot"><button class="ip-close">닫기</button>${o.acts ? `<div class="ip-acts">${o.acts}</div>` : ''}<span>LM 27 · 판타지 카드</span></div></div>`;
+    document.body.appendChild(ov);
+    ov.onclick = e => { if (e.target === ov || e.target.closest('.ip-close')) return ov.remove(); const ia = e.target.closest('[data-ipa]'); if (ia) { ov.remove(); return o.onAct && o.onAct(ia.dataset.ipa); } };
+  },
+  // 어느 화면이든 카드를 누르면 프로필 (팩깡 연출 · 프로필 창 안은 제외). 판타지 내 카드는 Fantasy가 먼저 처리한다
+  openAny(el) {
+    const P = this.pool();
+    if (el.dataset.icon) { const x = P.icon.find(y => y.id === el.dataset.icon); return x && this.profile(x); }
+    if (el.dataset.live) { const x = P.live.find(y => y.id === el.dataset.live); return x && this.profile(x); }
+    if (el.dataset.staff) { const x = P.staff.find(y => y.id === el.dataset.staff); return x && this.profile(x); }
   },
   // 리그 로고 (assets/leagues) — 어두운 로고는 CSS에서 밝게
   lgLogo(lg, cls = '') { return this.LGS.includes(lg) ? `<img class="lg-logo lg-${lg.toLowerCase()} ${cls}" src="assets/leagues/${lg.toLowerCase()}.png" alt="${lg}" title="${lg}">` : `<b>${UI.esc(lg || '')}</b>`; },
@@ -306,8 +328,7 @@ const Packs = {
       ${this.opened.length ? `<div class="card"><div class="card-head"><h3>방금 뽑은 카드 <small>${this.opened.length}장</small></h3></div><div class="pk-grid">${this.opened.slice(0, 40).map(c => this.card(c, 'sm')).join('')}</div></div>` : ''}
     </div>`;
     el.onclick = e => {
-      const ic = e.target.closest('[data-icon]'); if (ic) { const x = this.pool().icon.find(y => y.id === ic.dataset.icon); if (x) this.profile(x); return; }
-      const lv = e.target.closest('[data-live]'); if (lv) { const x = this.pool().live.find(y => y.id === lv.dataset.live); if (x) this.profile(x); return; }
+      if (e.target.closest('[data-icon],[data-live],[data-staff]')) return;   // 카드 → 프로필 (전역)
       const sl = e.target.closest('[data-sel]'); if (sl) { this.sel[sl.dataset.sel] = sl.dataset.v; return this.render(el); }
       const ob = e.target.closest('[data-odds]'); if (ob) return this.showOdds(this.mk(ob.dataset.odds));
       const b = e.target.closest('[data-buy]'); if (!b || b.disabled) return;
@@ -384,3 +405,9 @@ const Packs = {
   },
 };
 Views['career-packs'] = el => window.LM_BETA ? Packs.render(el) : Router.go('career-profile');   // 판타지 팩은 베타에서만
+
+document.addEventListener('click', e => {
+  if (e.defaultPrevented || e.target.closest('.pk-stage, .ip-stage, button, a, [data-uid]')) return;
+  const el = e.target.closest('.pk-card[data-icon], .pk-card[data-live], .pk-card[data-staff]'); if (!el) return;
+  Packs.load().then(() => Packs.openAny(el));
+});

@@ -67,3 +67,4 @@
 .fc-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .fc-acts button { font: inherit; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer; }
 .fc-acts .btn-primary { background: var(--gold); color: #1a1205; border-color: var(--gold); }
 .fz-fa { padding: 1px 6px; border-radius: 3px; background: #ffffff14; color: var(--muted); font-weight: 700; }
+.fz-slot.fz-staff3 { flex-direction: row !important; align-items: center; gap: 4px; width: auto !important; min-width: 0; } .fz-staff3 .pk-card.xs { margin: -46px -31px; }

@@ -338,3 +338,25 @@
 .pk-page, .pk-stage, .fz-stage { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .pk-pack { min-width: 0; } .pk-odds { min-width: 0; overflow: hidden; } .pk-odds span { font-size: 11px; line-height: 1.5; }
 .pk-buy button { min-width: 0; overflow-wrap: anywhere; }
+/* 카드 프로필: 현역 카드는 등급 색 · 시즌 무늬로 (ICON은 금색 그대로) */
+.ip-stage.t-base { --ia: #dfe5ee; --ib: #2a3140; } .ip-stage.t-star { --ia: #4fe39a; --ib: #0c3a26; } .ip-stage.t-elite { --ia: #b67dff; --ib: #2a1260; }
+.ip-stage[class*=" t-"] { background: radial-gradient(ellipse at 30% 40%, var(--ib) 0%, #040509 72%); }
+.ip-stage.sz3 { --pat: linear-gradient(115deg, transparent 52%, rgba(255,255,255,.06) 52% 64%, transparent 64%), repeating-linear-gradient(60deg, transparent 0 17px, rgba(255,255,255,.05) 17px 18px), repeating-linear-gradient(-60deg, transparent 0 17px, rgba(255,255,255,.05) 17px 18px); }
+.ip-stage.sz0 { --pat: radial-gradient(rgba(255,255,255,.1) 1.3px, transparent 1.7px) 0 0 / 9px 9px; }
+.ip-stage.sz1 { --pat: repeating-radial-gradient(circle at 50% 115%, rgba(255,255,255,.06) 0 2px, transparent 2px 13px); }
+.ip-stage.sz2 { --pat: repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 5px, transparent 5px 13px); }
+.ip-stage[class*=" t-"]::before { content: ''; position: fixed; inset: 0; background: var(--pat, none); pointer-events: none; -webkit-mask: radial-gradient(ellipse at 40% 45%, #000, transparent 75%); mask: radial-gradient(ellipse at 40% 45%, #000, transparent 75%); }
+.ip-stage[class*=" t-"] .ip-box { background: linear-gradient(135deg, color-mix(in srgb, var(--ia) 12%, transparent), rgba(255,255,255,.015)); border-color: color-mix(in srgb, var(--ia) 45%, transparent); box-shadow: 0 0 60px color-mix(in srgb, var(--ia) 12%, transparent), 0 30px 80px #000c; }
+.ip-stage[class*=" t-"] .ip-box::before { background: radial-gradient(circle at 18% 30%, color-mix(in srgb, var(--ia) 22%, transparent), transparent 45%); }
+.ip-stage[class*=" t-"] .ip-icon { background: var(--ia); color: #0a0d14; }
+.ip-stage[class*=" t-"] .ip-head h2 { text-shadow: 0 0 24px color-mix(in srgb, var(--ia) 40%, transparent); }
+.ip-stage[class*=" t-"] .ip-ovr b { background: linear-gradient(180deg, #fff, var(--ia) 55%, color-mix(in srgb, var(--ia) 60%, #000)); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--ia) 40%, transparent)); }
+.ip-stage[class*=" t-"] .ip-attr i b { background: linear-gradient(90deg, color-mix(in srgb, var(--ia) 55%, #000), var(--ia)); }
+.ip-stage[class*=" t-"] .ip-grp h4, .ip-stage[class*=" t-"] .ip-h { color: var(--ia); }
+.ip-stage[class*=" t-"] .ip-tr { border-color: color-mix(in srgb, var(--ia) 30%, transparent); }
+.ip-foot { display: flex; align-items: center; gap: 12px; }
+.ip-acts { display: flex; gap: 8px; flex-wrap: wrap; } .ip-acts em { font-style: normal; color: var(--muted); font-size: 13px; padding: 6px 4px; }
+.ip-acts button { font: inherit; font-size: 13px; padding: 7px 14px; border-radius: 6px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.35); color: #fff; cursor: pointer; }
+.ip-acts button.pri { background: var(--ia, #f0d58a); border-color: var(--ia, #f0d58a); color: #0a0d14; font-weight: 700; }
+.pk-card[data-live], .pk-card[data-icon], .pk-card[data-staff] { cursor: pointer; }
+.pk-stage .pk-card { cursor: inherit; }
