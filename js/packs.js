@@ -107,8 +107,8 @@ const Packs = {
     { id: 'elite-pick', g: 'special', live: 1, min: 90, flat: 1, scout: 1, name: 'ELITE 선택 팩', n: 3, price: 0, mid: 95, k: 3, skin: 'k-elite', desc: '현역 90+ · 3장 중 1장' },
     // 관리자 전용 (비통한비버통): 현역 OVR 상위 N명 중 동일 확률 — 팩 설계 체감용
     // 모든 선수 카드(현역 + ICON, 앞으로 나올 시즌 카드도) OVR 상위 N장 — TOP 1000은 사실상 전체
-    ...[50, 100, 200, 1000].map(n => ({ id: 'adm-top' + n, g: 'admin', top: n, name: `TOP ${n} 동일 확률 팩`, n: 5, price: 1000, mid: 80, k: 3, skin: 'k-hl', desc: `모든 카드 OVR 상위 ${n}장 · 같은 확률` })),
-    { id: 'adm-icon', g: 'admin', iconOnly: 1, flat: 1, name: 'ICON 동일 확률 팩', n: 5, price: 1000, mid: 101, k: 3, skin: 'k-icon', desc: '모든 ICON 같은 확률' },
+    ...[50, 100, 200, 1000].map(n => ({ id: 'adm-top' + n, g: 'admin', top: n, name: `TOP ${n} 동일 확률 팩`, n: 1, price: 1000, mid: 80, k: 3, skin: 'k-hl', desc: `모든 카드 OVR 상위 ${n}장 · 같은 확률` })),
+    { id: 'adm-icon', g: 'admin', iconOnly: 1, flat: 1, name: 'ICON 동일 확률 팩', n: 1, price: 1000, mid: 101, k: 3, skin: 'k-icon', desc: '모든 ICON 같은 확률' },
     // 재료 카드: 경기에 못 나가는 강화 전용 카드. 등급(브론즈 · 실버 · 골드 · 다이아)이 강화 게이지 기준값 — OVR 숫자 대신 등급만 보인다
     { id: 'mat', g: 'mat', mat: { bronze: .7, silver: .25, gold: .045, dia: .005 }, name: '재료 팩', n: 3, price: 6000, bulk: 1, skin: 'k-mat', desc: '강화 재료 3장' },
     { id: 'mat-gold', g: 'mat', mat: { gold: .9, dia: .1 }, name: '골드 재료 팩', n: 1, price: 15000, limit: 5, skin: 'k-mat2', desc: '골드 이상 1장 확정' },
