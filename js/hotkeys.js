@@ -6,7 +6,7 @@ const Hotkeys = {
   slot() { try { return localStorage.getItem(this.SLOT) || '1'; } catch (e) { return '1'; } },
 
   HELP: [
-    ['전체', [['Space', '계속 (하루 진행)'], ['Backspace · Alt+←', '뒤로'], ['Alt+→', '앞으로'], ['Ctrl+S', '빠른 저장 (마지막에 쓴 슬롯)'], ['Ctrl+L', '불러오기'],
+    ['전체', [['Space', '계속 (하루 진행)'], ['Backspace · Alt+←', '뒤로'], ['Alt+→', '앞으로'], ['Ctrl+S', '빠른 저장 (이 커리어의 저장 칸)'], ['Ctrl+L', '불러오기'],
       ['Alt+1~7', '메뉴: 포털 · 로스터 · 영입 · 경기 · 훈련 · 구단 · 커리어'], ['[ · ]', '하위 탭 이전 · 다음'], ['/', '선수 · 팀 검색'], ['M', '메시지'], ['?', '이 도움말'], ['Esc', '창 · 메뉴 닫기']]],
     ['밴픽', [['글자 입력', '챔피언 검색'], ['Enter', '밴 · 픽 확정'], ['0~5', '포지션 필터 (0 전체 · 1 탑 … 5 서폿)'], ['T', '타이머 바꾸기']]],
     ['경기 중계', [['Space', '일시정지 · 재생'], ['+ · −', '배속 올리기 · 내리기'], ['S', '결과로 (건너뛰기)']]],
@@ -15,9 +15,6 @@ const Hotkeys = {
 
   init() {
     document.addEventListener('keydown', e => this.key(e));
-    // 저장할 때 그 슬롯을 기억 (Ctrl+S 빠른 저장용)
-    const save = SaveSystem.save.bind(SaveSystem);
-    SaveSystem.save = slot => { const ok = save(slot); if (ok && slot !== 'auto') try { localStorage.setItem(this.SLOT, slot); } catch (e) {} return ok; };
   },
   vis(el) { return !!el && !el.disabled && el.offsetParent !== null; },
   click(sel, root = document) { const b = typeof sel === 'string' ? $(sel, root) : sel; if (this.vis(b)) { b.click(); return true; } return false; },
@@ -82,8 +79,8 @@ const Hotkeys = {
     Router.go(tabs[(i + d + tabs.length) % tabs.length] || tabs[0]);
   },
   quickSave() {
-    const s = this.slot();
-    if (SaveSystem.save(s)) UI.toast(`슬롯 ${s}에 저장했습니다 (Ctrl+S)`, 2200); else UI.toast('지금은 저장할 수 없습니다 (경기 중 등)', 2600);
+    if (SaveSystem.fz()) return UI.toast(SaveSystem.commit() ? '판타지는 진행이 바로바로 저장됩니다' : '지금은 저장할 수 없습니다', 2200);
+    if (SaveSystem.save('main')) UI.toast('저장했습니다 (Ctrl+S)', 2200); else UI.toast('지금은 저장할 수 없습니다 (경기 중 등)', 2600);
   },
 
   // / : 선수 · 팀 검색 → Enter 또는 클릭으로 이동

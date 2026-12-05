@@ -1,4 +1,4 @@
-// 저장: 브라우저 localStorage에 슬롯 3개 + 자동 저장 1개. 설정은 따로 저장.
+// 저장: 커리어별 저장 칸 · 판타지 1칸 (아래 SaveSystem). 설정은 따로 저장.
 const Store = {
   // 세이브 슬롯은 압축해서 둔다 (localStorage는 사이트당 약 5MB: 슬롯 3개 + 자동 저장이 시즌이 길어지면 넘칠 수 있었다)
   LZ: 'LZ1:',
@@ -69,10 +69,67 @@ const BigStore = {
   del(k) { try { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); } catch (e) {} },
 };
 
+// 저장 구조 (0.6): 커리어마다 저장 칸이 따로 — lm27.save.c.<커리어 id>.<칸>
+//   칸: main(직접 저장) · auto(자동 저장) · p1~p3(따로 남긴 시점) · s1~s3(예전 슬롯에서 옮겨 온 것)
+//   예전에는 모든 커리어가 슬롯 1~3 + 자동 저장 1칸을 같이 써서, 커리어를 여러 개 하면 자동 저장이 서로 덮어썼다
+//   판타지: 저장 1칸(lm27.save.fz), 진행할 때마다 바로 저장 — 팩 · 강화 결과를 불러오기로 되돌릴 수 없게 (무한 리세마라 방지)
 const SaveSystem = {
-  SLOTS: ['1', '2', '3'],
+  PRE: 'lm27.save.', FZ: 'lm27.save.fz', META: 'lm27.saveMeta', EXTRA: ['p1', 'p2', 'p3'],
   VERSION: 1,
-  key(slot) { return 'lm27.save.' + slot; },
+  TAG: { main: '저장', auto: '자동 저장', p1: '저장 시점 1', p2: '저장 시점 2', p3: '저장 시점 3', s1: '예전 슬롯 1', s2: '예전 슬롯 2', s3: '예전 슬롯 3' },
+  fz() { return typeof Fantasy !== 'undefined' && Fantasy.on(); },
+  cid(st = App.state) { return st && (st.cid ||= String(st.seed || Date.now().toString(36)).replace(/[^\w-]/g, '')); },
+  ckey(cid, tag) { return `${this.PRE}c.${cid}.${tag}`; },
+  parse(k) { const m = /^lm27\.save\.c\.([\w-]+)\.(\w+)$/.exec(k); return m ? { cid: m[1], tag: m[2] } : k === this.FZ ? { fz: 1 } : null; },
+  // 저장 키 목록 (IndexedDB + localStorage)
+  keys() {
+    const s = new Set(); if (BigStore.ok) Object.keys(BigStore.cache).forEach(k => k.startsWith(this.PRE) && s.add(k));
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(this.PRE)) s.add(k); } } catch (e) {}
+    return [...s];
+  },
+  has(k) { return BigStore.ok ? k in BigStore.cache || localStorage.getItem(k) != null : localStorage.getItem(k) != null; },
+  // 목록 화면용 요약 (큰 저장을 매번 풀지 않게 따로 둔다)
+  metas() { if (!this._meta) { try { this._meta = JSON.parse(localStorage.getItem(this.META)) || {}; } catch (e) { this._meta = {}; } } return this._meta; },
+  metaSave() { try { localStorage.setItem(this.META, JSON.stringify(this._meta || {})); } catch (e) {} },
+  sum(d) { return d ? { label: d.label, date: d.date, savedAt: d.savedAt, team: d.team, fantasy: !!d.fantasy } : null; },
+  meta(k) { const M = this.metas(); if (!M[k] && this.has(k)) { M[k] = this.sum(Store.get(k)); this.metaSave(); } return M[k] || null; },
+  put(k, d) { if (!Store.set(k, d)) return false; this.metas()[k] = this.sum(d); this.metaSave(); return true; },
+  drop(k) { Store.del(k); delete this.metas()[k]; this.metaSave(); },
+  // 예전 저장 옮기기: 슬롯 1~3 · 자동 저장 → 그 커리어의 칸 (커리어는 시드로 구분), 판타지 칸 f1~f3 · fauto → 가장 최근 것 하나만
+  migrate() {
+    if (this._mig) return; this._mig = 1;
+    const M = this.metas(); Object.keys(M).forEach(k => { if (!this.has(k)) delete M[k]; }); this.metaSave();
+    const raw = s => this.PRE + s;
+    [['1', 's1'], ['2', 's2'], ['3', 's3'], ['auto', 'auto']].forEach(([o, tag]) => {
+      const d = Store.get(raw(o)); if (!d || !d.state) return;
+      if (d.state.fantasy) { if (!Store.get(raw('f' + o))) Store.set(raw('f' + o), d); Store.del(raw(o)); return; }
+      const k = this.ckey(this.cid(d.state), tag), cur = this.meta(k);
+      if (!cur || (cur.savedAt || '') < (d.savedAt || '')) { if (!this.put(k, d)) return; }
+      Store.del(raw(o));
+    });
+    const old = ['f1', 'f2', 'f3', 'fauto'].map(s => [raw(s), Store.get(raw(s))]).filter(([, d]) => d && d.state);
+    if (old.length) {
+      const best = old.sort((a, b) => (b[1].savedAt || '').localeCompare(a[1].savedAt || ''))[0][1], cur = this.meta(this.FZ);
+      if (!cur || (cur.savedAt || '') < (best.savedAt || '')) { if (!this.put(this.FZ, best)) return; }
+      old.forEach(([k]) => Store.del(k));
+    }
+  },
+  // 커리어 목록: [{ cid, saves: [{ k, tag, d }], last }] — 최근 순
+  careers() {
+    this.migrate(); const C = {};
+    this.keys().forEach(k => { const p = this.parse(k); if (!p || !p.cid) return; const d = this.meta(k); if (!d) return; (C[p.cid] ||= { cid: p.cid, saves: [] }).saves.push({ k, tag: p.tag, d }); });
+    return Object.values(C).map(c => { c.saves.sort((a, b) => (b.d.savedAt || '').localeCompare(a.d.savedAt || '')); c.last = c.saves[0]; return c; })
+      .sort((a, b) => (b.last.d.savedAt || '').localeCompare(a.last.d.savedAt || ''));
+  },
+  fantasy() { this.migrate(); return this.meta(this.FZ); },
+  // 가장 최근 저장 (타이틀 '이어하기'): { k, d }
+  latest() {
+    const c = this.careers()[0], f = this.fantasy(), a = c && c.last, b = f && { k: this.FZ, d: f };
+    return !a ? b || null : !b ? a : (b.d.savedAt || '') > (a.d.savedAt || '') ? b : a;
+  },
+  any() { return !!this.latest(); },
+  // 지금 커리어의 저장 칸
+  mine() { const id = this.cid(); return this.careers().find(c => c.cid === id) || { cid: id, saves: [] }; },
 
   // 저장에 넣을 상태 (설정은 제외)
   snapshot() {
@@ -83,21 +140,29 @@ const SaveSystem = {
       version: this.VERSION,
       savedAt: new Date().toISOString(),
       date: Clock.today(),
-      label: `${m.displayName || m.name || '감독'} · ${team ? team.name : '팀 없음'}`,
+      label: `${state.fantasy ? '[판타지] ' : ''}${m.displayName || m.name || '감독'} · ${team ? team.name : '팀 없음'}`, fantasy: !!state.fantasy,
       team: team ? { id: team.id, short: team.short, logo: team.logo, league: team.league } : null,
       state: JSON.parse(JSON.stringify(state)),
     };
   },
-
-  list() { return this.SLOTS.map(s => Store.get(this.key(s))); },
-  auto() { return Store.get(this.key('auto')); },
   canSave() { return !!(App.state.manager && App.state.teamId); },
-
-  save(slot) {
+  // 커리어: 칸(tag)에 저장. 판타지: 하나뿐인 칸에 (tag는 무시)
+  save(tag = 'main') {
     if (!this.canSave()) return false;
-    return Store.set(this.key(slot), this.snapshot());
+    if (this.fz()) return this.commit();
+    this.cid(); return this.put(this.ckey(this.cid(), tag), this.snapshot());
   },
-  remove(slot) { Store.del(this.key(slot)); },
+  // 판타지 진행 확정: 팩 · 강화 결과가 나오는 순간과 날짜가 넘어갈 때. 새로고침 대비 사본도 같이 (사본이 더 예전 상태로 되돌리지 않게)
+  commit() {
+    if (!this.fz() || !this.canSave()) return false;
+    const d = this.snapshot(); if (!this.put(this.FZ, d)) return false;
+    if (App.careerActive) { Store.set(this.RESUME, d); try { sessionStorage.setItem(this.TAB, '1'); } catch (e) {} }
+    return true;
+  },
+  remove(k) { this.drop(k); },
+  removeCareer(cid) { this.keys().filter(k => (this.parse(k) || {}).cid === cid).forEach(k => this.drop(k)); },
+  // 새 판타지를 시작하면 예전 판타지는 바로 지운다 (되살려 두고 새 판으로 스타터를 다시 뽑지 못하게)
+  dropFantasy() { this.drop(this.FZ); try { localStorage.removeItem('lm27.fzSetup'); } catch (e) {} },
 
   // 커리어를 바꿀 때(불러오기 · 새 커리어)는 페이지를 새로 읽어 메모리의 선수 데이터까지 원본으로 되돌린 뒤 그 상태로 들어간다
   PENDING: 'lm27.pending',
@@ -106,29 +171,36 @@ const SaveSystem = {
   // ── 갑작스런 새로고침 대비 ──
   // 게임 화면에 있는 동안 이 탭에 표시(sessionStorage)를 남기고, 화면이 가려지거나 페이지가 내려갈 때 · 날짜가 넘어갈 때(20초에 한 번까지) 진행을 RESUME 키에 저장한다.
   // 같은 탭이 다시 열리면(당겨서 새로고침 · 메모리 부족으로 브라우저가 다시 읽음) 그 진행으로 바로 들어간다. 메인 화면으로 직접 나가면 표시를 지운다
+  //   판타지는 RESUME 대신 하나뿐인 저장 칸에 바로 쓴다
   RESUME: 'lm27.resume', TAB: 'lm27.tab',
   keep(force) {
     if (!App.careerActive || !this.canSave() || !document.querySelector('#screen-game.active')) return;
     const now = Date.now(); if (!force && now - (this._kept || 0) < 20000) return; this._kept = now;
+    if (this.fz()) { this.commit(); return; }
     if (!Store.set(this.RESUME, this.snapshot())) { Store.del(this.RESUME); }
     try { sessionStorage.setItem(this.TAB, '1'); } catch (e) {}
   },
   // 새로 읽은 페이지에서: 미뤄 둔 커리어로 바로 들어간다
   resume() {
     let p = null; try { p = Store.unpack(sessionStorage.getItem(this.PENDING)); sessionStorage.removeItem(this.PENDING); } catch {}
-    if (!p) { let tab = null; try { tab = sessionStorage.getItem(this.TAB); } catch (e) {} const r = tab && Store.get(this.RESUME); if (r && r.state) { p = { state: r.state }; setTimeout(() => UI.toast('페이지가 새로 열려서, 직전 진행 상태에서 이어 갑니다', 4000), 800); } }
+    if (!p) { let tab = null; try { tab = sessionStorage.getItem(this.TAB); } catch (e) {} let r = tab && Store.get(this.RESUME);
+      if (r && r.state && r.state.fantasy) { const f = Store.get(this.FZ); r = f && f.state && f.state.fantasy ? f : null; }   // 판타지: 저장 칸이 언제나 가장 새것
+      if (r && r.state) { p = { state: r.state }; setTimeout(() => UI.toast('페이지가 새로 열려서, 직전 진행 상태에서 이어 갑니다', 4000), 800); } }
     if (!p || !p.state) return false;
     App.state = { ...p.state, settings: App.state.settings };
     App.careerActive = true;
     App.show('game');
     return true;
   },
-  load(slot) {
-    const s = Store.get(this.key(slot));
+  // k: 저장 키 (예전처럼 '1' · 'auto' 같은 칸 이름이면 지금 커리어의 칸)
+  load(k) {
+    k = String(k); if (!k.startsWith(this.PRE)) k = this.fz() ? this.FZ : this.ckey(this.cid(), k);
+    const s = Store.get(k);
     if (!s) return false;
     if (App.careerActive) { this.restart({ state: s.state }); return true; }
     const settings = App.state.settings;
     App.state = { ...s.state, settings };      // 합치지 않고 통째로 바꾼다 (이전 커리어 값이 남지 않게)
+    this.cid();
     App.careerActive = true;
     SoloQ.cache = null;
     // 이미 게임 화면이면 App.show가 아무것도 하지 않으므로 직접 다시 진입
@@ -137,9 +209,11 @@ const SaveSystem = {
     return true;
   },
 
-  // 날짜가 하루 넘어갈 때 호출
+  // 날짜가 하루 넘어갈 때 호출. 판타지는 설정과 상관없이 언제나
   autosave() {
-    if (!App.state.settings.autosave || !this.canSave()) return false;
+    if (!this.canSave()) return false;
+    if (this.fz()) return this.commit();
+    if (!App.state.settings.autosave) return false;
     return this.save('auto');
   },
 

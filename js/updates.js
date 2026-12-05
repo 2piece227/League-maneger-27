@@ -4,6 +4,22 @@ const Updates = {
   KEY: 'lm27.updSeen',
   LIST: [
     {
+      v: '0.6.0', date: '2026.12.05', title: '저장 방식 개편 · 버그 수정',
+      sections: [
+        { h: '✨ 새 기능', items: [
+          '커리어별 저장 — 저장이 커리어마다 따로 묶입니다. 다른 커리어를 시작해도 기존 저장을 덮어쓰지 않습니다. 커리어마다 "저장" 1칸 · 자동 저장 1칸 · 따로 남긴 시점 최대 3개',
+          '타이틀 화면에 커리어 카드 — 새 커리어 · 불러오기를 바로 고릅니다',
+          '불러오기 창은 커리어 목록 → 누르면 그 커리어의 저장 시점이 펼쳐집니다. 커리어 통째로 삭제도 여기서',
+        ] },
+        { h: '🛠 수정', items: [
+          '예전 슬롯 1~3 · 자동 저장은 각자의 커리어 아래 "예전 슬롯"으로 자동으로 옮겨집니다',
+          '[버그] 경기(스크림 · 공식전) 중 갑자기 메타 화면으로 바뀌고 빠져나올 수 없던 문제 — 늦게 그려진 이전 화면이 밴픽 화면을 덮어쓰던 것',
+          '[버그] Road to MSI 1위가 우승으로 기록되고, 선수 우승 경력에서 MSI 우승으로 묶이던 문제 — 선발전(Road to MSI · 지역 결승 · 플레이인)은 우승 기록에서 뺍니다',
+          '[버그] 국제대회 로스터 자동 등록 때 휴가 중인 주전이 후보로 들어가던 문제. 등록한 선수끼리는 마감 뒤에도 선수단 화면에서 주전을 바꾸면 그대로 출전합니다',
+        ] },
+      ],
+    },
+    {
       v: '0.5.9', date: '2026.12.05', title: '다른 리그 팀이 플레이오프에 나오던 문제 수정',
       sections: [
         { h: '🛠 수정', items: [
@@ -840,7 +856,7 @@ const Updates = {
   ],
   latest() { return this.LIST[0]; },
   // 처음 온 사람에게는 자동으로 띄우지 않는다 (저장된 커리어가 있는 사람만)
-  returning() { try { return SaveSystem.list().some(Boolean) || !!SaveSystem.auto(); } catch (e) { return false; } },
+  returning() { try { return SaveSystem.any(); } catch (e) { return false; } },
   seen() { try { return localStorage.getItem(this.KEY); } catch (e) { return null; } },
   isNew() { return this.seen() !== this.latest().v; },
   mark() { try { localStorage.setItem(this.KEY, this.latest().v); } catch (e) {} document.querySelectorAll('.upd-new').forEach(x => x.remove()); },

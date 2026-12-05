@@ -368,30 +368,44 @@ const Career = {
   async settings(el) {
     await Portal.ready;
     const s = App.state.settings;
-    const slot = (data, id, label) => `
-      <div class="sv-slot ${data ? '' : 'empty'}" data-slot="${id}">
-        <div class="sv-slot-ic">${data && data.team && data.team.logo ? `<img src="${data.team.logo}" alt="" referrerpolicy="no-referrer">` : `<span>${id === 'auto' ? 'A' : id}</span>`}</div>
+    // 저장 칸 한 줄: k = 저장 키 (없으면 빈 칸), tag = main · auto · p1~p3 · s1~s3
+    const slot = (data, k, tag) => `
+      <div class="sv-slot ${data ? '' : 'empty'}" data-k="${k}" data-tag="${tag}">
+        <div class="sv-slot-ic">${data && data.team && data.team.logo ? `<img src="${data.team.logo}" alt="" referrerpolicy="no-referrer">` : `<span>${tag === 'auto' ? 'A' : tag === 'main' ? 'S' : tag.slice(-1)}</span>`}</div>
         <div class="sv-slot-main">
-          <b>${label}${data ? ` · ${UI.esc(data.label)}` : ''}</b>
+          <b>${SaveSystem.TAG[tag] || tag}${data ? ` · ${UI.esc(data.label)}` : ''}</b>
           <small>${data ? `게임 날짜 ${this.ymd(data.date)} · 저장 ${SaveSystem.when(data.savedAt)}` : '비어 있음'}</small>
         </div>
         <div class="sv-slot-act">
-          ${id !== 'auto' ? `<button class="btn-ghost sv-save">저장</button>` : ''}
+          ${tag !== 'auto' && !/^s/.test(tag) ? `<button class="btn-ghost sv-save">${tag === 'main' ? '지금 저장' : '저장'}</button>` : ''}
           <button class="btn-ghost sv-load" ${data ? '' : 'disabled'}>불러오기</button>
-          ${data ? `<button class="btn-ghost sv-del" aria-label="삭제">삭제</button>` : ''}
+          ${data && tag !== 'main' ? `<button class="btn-ghost sv-del" aria-label="삭제">삭제</button>` : ''}
         </div>
       </div>`;
+    const saveCard = () => {
+      if (SaveSystem.fz()) { const d = SaveSystem.fantasy();
+        return `<div class="card-head"><h3>저장 <small>판타지</small></h3></div>
+          <p class="sv-note">판타지는 저장 칸이 <b>하나</b>이고, 카드를 뽑거나 강화하는 순간 · 날짜가 넘어갈 때마다 <b>바로 저장</b>됩니다. 예전 시점으로 되돌리는 불러오기는 없습니다.</p>
+          <div class="sv-slots"><div class="sv-slot"><div class="sv-slot-ic"><span>F</span></div><div class="sv-slot-main"><b>판타지${d ? ` · ${UI.esc(d.label)}` : ''}</b><small>${d ? `게임 날짜 ${this.ymd(d.date)} · 저장 ${SaveSystem.when(d.savedAt)}` : '아직 저장 전'}</small></div></div></div>`; }
+      const mine = SaveSystem.mine(), by = Object.fromEntries(mine.saves.map(x => [x.tag, x])), cid = mine.cid;
+      const row = tag => slot(by[tag] && by[tag].d, by[tag] ? by[tag].k : SaveSystem.ckey(cid, tag), tag);
+      const extra = SaveSystem.EXTRA.filter(t => by[t]), next = SaveSystem.EXTRA.find(t => !by[t]), old = ['s1', 's2', 's3'].filter(t => by[t]);
+      return `<div class="card-head"><h3>저장 <small>이 커리어 전용 — 다른 커리어의 저장과 섞이지 않습니다</small></h3></div>
+        <div class="sv-slots">${row('main')}</div>
+        <h4 class="sv-h">자동 저장</h4>
+        <label class="sv-toggle"><input type="checkbox" id="sv-auto" ${s.autosave ? 'checked' : ''}><span></span><div><b>하루마다 자동 저장</b><small>날짜가 넘어갈 때마다 이 커리어의 자동 저장 칸에 덮어씁니다</small></div></label>
+        <div class="sv-slots">${row('auto')}</div>
+        <h4 class="sv-h">따로 남긴 시점 <small>중요한 순간을 최대 3개까지</small></h4>
+        <div class="sv-slots">${extra.map(row).join('')}${old.map(row).join('')}</div>
+        ${next ? `<button class="btn-ghost sv-add" data-tag="${next}">+ 지금 시점 따로 남기기</button>` : ''}`;
+    };
     const draw = () => {
       el.innerHTML = `
         <div class="cr-page sv-page">
           ${this.head('설정·저장', '저장은 이 브라우저에만 남습니다. 브라우저 데이터를 지우면 함께 사라집니다.')}
           <div class="cr-grid">
             <div class="card">
-              <div class="card-head"><h3>저장</h3></div>
-              <div class="sv-slots">${SaveSystem.list().map((d, i) => slot(d, SaveSystem.SLOTS[i], `슬롯 ${i + 1}`)).join('')}</div>
-              <h4 class="sv-h">자동 저장</h4>
-              <label class="sv-toggle"><input type="checkbox" id="sv-auto" ${s.autosave ? 'checked' : ''}><span></span><div><b>하루마다 자동 저장</b><small>날짜가 넘어갈 때마다(계속 버튼) 자동 저장 슬롯에 덮어씁니다</small></div></label>
-              <div class="sv-slots">${slot(SaveSystem.auto(), 'auto', '자동 저장')}</div>
+              ${saveCard()}
             </div>
             <div class="card">
               <div class="card-head"><h3>게임 설정</h3></div>
@@ -409,7 +423,7 @@ const Career = {
         </div>`;
       $('#st-speed', el).value = s.simSpeed;
       const persist = () => Settings.save(s);
-      $('#sv-auto', el).onchange = e => { s.autosave = e.target.checked; persist(); UI.toast(s.autosave ? '자동 저장 켜짐' : '자동 저장 꺼짐'); };
+      const au = $('#sv-auto', el); if (au) au.onchange = e => { s.autosave = e.target.checked; persist(); UI.toast(s.autosave ? '자동 저장 켜짐' : '자동 저장 꺼짐'); };
       $('#st-skip', el).onchange = e => { s.skipIntro = e.target.checked; persist(); };
       $('#st-speed', el).onchange = e => { s.simSpeed = e.target.value; persist(); };
       $('#st-vol', el).onchange = e => { s.volume = +e.target.value; persist(); };
@@ -421,21 +435,23 @@ const Career = {
       $('#st-backup', el).onclick = () => Backup.open();
       $('#st-muhide', el).onchange = e => { if (typeof Music !== 'undefined') Music.setHidden(e.target.checked); const m = $('#st-music', el); if (m) m.checked = !e.target.checked; UI.toast(e.target.checked ? '음악 재생기를 숨겼습니다' : '음악 재생기를 다시 보여 줍니다'); };
       $('#st-music', el).onchange = e => { if (typeof Music !== 'undefined') Music.setOn(e.target.checked); UI.toast(e.target.checked ? '배경 음악 켜짐' : '배경 음악 꺼짐'); };
-      $$('.sv-slot', el).forEach(row => {
-        const id = row.dataset.slot;
-        const data = id === 'auto' ? SaveSystem.auto() : SaveSystem.list()[SaveSystem.SLOTS.indexOf(id)];
+      const name = tag => SaveSystem.TAG[tag] || tag;
+      const doSave = (k, tag) => { if (SaveSystem.put(k, SaveSystem.snapshot())) { UI.toast(`${name(tag)}에 저장했습니다`); draw(); } else UI.toast('저장하지 못했습니다'); };
+      const add = $('.sv-add', el); if (add) add.onclick = () => { if (!SaveSystem.canSave()) return UI.toast('지금은 저장할 수 없습니다'); doSave(SaveSystem.ckey(SaveSystem.cid(), add.dataset.tag), add.dataset.tag); };
+      $$('.sv-slot[data-k]', el).forEach(row => {
+        const k = row.dataset.k, tag = row.dataset.tag, data = SaveSystem.meta(k);
         const save = $('.sv-save', row), load = $('.sv-load', row), del = $('.sv-del', row);
         if (save) save.onclick = () => {
-          const go = () => { if (SaveSystem.save(id)) { UI.toast(`슬롯 ${id}에 저장했습니다`); draw(); } else UI.toast('저장하지 못했습니다'); };
-          data ? UI.modal({ title: '덮어쓰기', body: `슬롯 ${id}의 저장을 지금 상태로 덮어씁니다.`, actions: [{ label: '취소' }, { label: '덮어쓰기', primary: true, onClick: go }] }) : go();
+          if (!SaveSystem.canSave()) return UI.toast('지금은 저장할 수 없습니다');
+          data ? UI.modal({ title: '덮어쓰기', body: `${Sim.josa(name(tag), '을', '를')} 지금 상태로 덮어씁니다.`, actions: [{ label: '취소' }, { label: '덮어쓰기', primary: true, onClick: () => doSave(k, tag) }] }) : doSave(k, tag);
         };
         if (load && data) load.onclick = () => UI.modal({
-          title: '불러오기', body: `<b>${UI.esc(data.label)}</b> (${this.ymd(data.date)})을 불러옵니다. 저장하지 않은 진행은 사라집니다.`,
-          actions: [{ label: '취소' }, { label: '불러오기', primary: true, onClick: () => { SaveSystem.load(id); UI.toast('불러왔습니다'); } }],
+          title: '불러오기', body: `<b>${UI.esc(data.label)}</b> (${this.ymd(data.date)} · ${name(tag)})을 불러옵니다. 저장하지 않은 진행은 사라집니다.`,
+          actions: [{ label: '취소' }, { label: '불러오기', primary: true, onClick: () => { SaveSystem.load(k); UI.toast('불러왔습니다'); } }],
         });
         if (del) del.onclick = () => UI.modal({
-          title: '저장 삭제', body: `${Sim.josa(id === 'auto' ? '자동 저장' : '슬롯 ' + id, '을', '를')} 삭제합니다. 되돌릴 수 없습니다.`,
-          actions: [{ label: '취소' }, { label: '삭제', primary: true, onClick: () => { SaveSystem.remove(id); draw(); } }],
+          title: '저장 삭제', body: `${Sim.josa(name(tag), '을', '를')} 삭제합니다. 되돌릴 수 없습니다.`,
+          actions: [{ label: '취소' }, { label: '삭제', primary: true, onClick: () => { SaveSystem.remove(k); draw(); } }],
         });
       });
     };

@@ -156,3 +156,7 @@ button.save-slot:disabled { cursor: default; opacity: .6; }
   .sv-slot { flex-wrap: wrap; }
   .sv-slot-act { margin-left: 50px; }
 }
+
+.sv-note { font-size: 13px; color: var(--muted); line-height: 1.55; margin: 0 0 12px; }
+.sv-h small { font-weight: 400; color: var(--muted); font-size: 11.5px; margin-left: 6px; }
+.sv-add { margin-top: 8px; width: 100%; border-style: dashed; }
