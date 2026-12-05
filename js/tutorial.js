@@ -4,6 +4,10 @@
    진행: App.state.tut.seen[route] = 1 (저장 파일에 남는다). 위쪽 ? 단추 = 지금 화면 안내 다시 보기, 커리어 › 설정 = 처음부터 다시 */
 const Tutorial = {
   GM: { name: '한서진', role: '사무국장', id: null },   // 가상 인물
+  FZG: { name: '윤하람', role: '판타지 매니저', id: null },   // 판타지 모드 안내인 (가상 인물)
+  FZ_CHAIN: [['portal-overview', '대시보드'], ['fantasy-club', '내 카드'], ['fantasy-shop', '팩 상점'], ['fantasy-collection', '컬렉션'], ['fantasy-online', '온라인 대련']],
+  fz() { return typeof Fantasy !== 'undefined' && Fantasy.on && Fantasy.on(); },
+  chain() { return this.fz() ? this.FZ_CHAIN : this.CHAIN; },
   // 차례대로 보기(all)에서 다음으로 데려가는 순서
   CHAIN: [['portal-overview', '포털'], ['roster-first-team', '로스터'], ['training-schedule', '훈련 일정'], ['training-scrims', '스크림'], ['match-next', '다음 경기'], ['recruit-search', '영입'], ['club-finance', '구단 재정'], ['club-board', '이사회'], ['career-settings', '저장']],
 
@@ -18,9 +22,9 @@ const Tutorial = {
     const ops = take(typeof Locker !== 'undefined' ? Locker.coach() : null) || take(staff.find(s => !used.has(s)));
     const ana = take(staff.find(s => !used.has(s)));
     const fake = n => ({ name: n, id: null });
-    return { head: head || fake('수석 코치'), ops: ops || head || fake('코치'), ana: ana || ops || head || fake('분석 코치'), cap: this.captain(t) || fake('주장'), gm: this.GM };
+    return { fz: this.FZG, head: head || fake('수석 코치'), ops: ops || head || fake('코치'), ana: ana || ops || head || fake('분석 코치'), cap: this.captain(t) || fake('주장'), gm: this.GM };
   },
-  ROLE: { head: '수석 코치 · 밴픽 담당', ops: '코치 · 선수단 관리', ana: '코치 · 분석 · 영입', cap: '주장', gm: '사무국장' },
+  ROLE: { fz: '판타지 매니저', head: '수석 코치 · 밴픽 담당', ops: '코치 · 선수단 관리', ana: '코치 · 분석 · 영입', cap: '주장', gm: '사무국장' },
   // 주장: 주전 중 리더십 특성이 있는 선수, 없으면 팀에 오래 있었고 나이 · 실력이 높은 선수
   // 팀별로 직접 정한 주장 (선수 id). 여기 없는 팀은 아래 자동 계산
   CAPTAIN: { t1: 'faker' },
@@ -67,7 +71,46 @@ const Tutorial = {
 
   // ---------- 화면별 안내 ----------
   // who: 말하는 사람 · at: 비출 곳(쉼표로 여러 후보, 처음 찾은 것) · text: 문장(함수면 그때 계산)
-  scenes() {
+  scenes() { const all = this.scenes0(); if (!this.fz()) return all; const k = ['match-draft', 'match-tactics', 'match-live', 'match-locker']; return { ...Object.fromEntries(k.filter(x => all[x]).map(x => [x, all[x]])), ...this.fzScenes() }; },
+  // 판타지 모드 전용 안내 (커리어 안내 — 부임 · 훈련 · 이사회 · 영입 — 는 띄우지 않는다)
+  fzScenes() {
+    const P = this.people(), F = Fantasy.F ? Fantasy.F() : {}, t = (App.db.teams || []).find(x => x.id === F.team) || this.team() || {}, me = UI.esc(P.fz.name);
+    return {
+      intro: [
+        { who: 'fz', text: `판타지 모드에 오신 걸 환영합니다. 저는 판타지 매니저 ${me}입니다. 여기서는 선수와 계약하지 않습니다. <b>카드</b>를 모아 ${UI.esc(t.name || '우리 팀')}을 꾸려요.` },
+        { who: 'fz', text: '일정은 실제 시즌 그대로 흘러갑니다. 경기에서 이기면 코인 🪙과 재료 카드를, 대회 순위에 따라 보상 팩과 강화 보호권 🛡을 받습니다.' },
+        { who: 'fz', text: '할 일은 세 가지예요. <b>팩 상점</b>에서 카드를 뽑고, <b>내 카드</b>에서 주전과 코치를 정하고, <b>강화</b>로 카드 OVR을 올립니다.' },
+        { who: 'fz', choose: true, text: '안내는 어떻게 해 드릴까요? 언제든 위쪽 <b>?</b> 단추로 그 화면 안내를 다시 볼 수 있습니다.' },
+      ],
+      returning: [
+        { who: 'fz', choose: true, text: '판타지 화면마다 안내를 준비했습니다. 보시겠어요? 위쪽 <b>?</b> 단추로 언제든 다시 볼 수 있습니다.' },
+      ],
+      'portal-overview': [
+        { who: 'fz', at: '#tb-menu', text: '위쪽 메뉴입니다. 판타지에서는 선수단 · 영입 대신 <b>카드</b> 메뉴(내 카드 · 컬렉션 · 팩 상점 · 온라인 대련)를 씁니다.' },
+        { who: 'fz', at: '.msg-panel', text: '경기 결과, 대회 순위 보상, 받은 팩 소식은 메시지로 옵니다.' },
+        { who: 'fz', at: '.btn-continue', text: '준비가 되면 <b>계속</b>을 누르세요. 경기 날에는 밴픽과 경기를 직접 하거나 코치에게 맡길 수 있습니다.' },
+      ],
+      'fantasy-club': [
+        { who: 'fz', at: '.fc-head', text: '내 카드 화면입니다. 위에 팀 전적, 가진 코인 🪙, 강화 보호권 🛡이 보여요.' },
+        { who: 'fz', at: '.fc-line', text: '주전 라인업입니다. 포지션마다 선수 카드 한 장, 코치 카드는 세 장까지. 경기에는 여기 놓인 카드가 나갑니다.' },
+        { who: 'fz', at: '.fc-grid', text: '가진 카드입니다. 카드를 누르면 프로필 · 주전 지정 · 판매 · <b>강화</b>를 할 수 있어요.' },
+        { who: 'fz', text: '카드는 뽑은 시즌 능력치 그대로이고 자라지 않습니다. 강화는 재료 카드로 게이지를 채워 도전하고, 실패하면 재료가 사라지거나 단계가 내려갈 수 있어요. 🛡 보호권이 있으면 단계를 지킵니다.' },
+      ],
+      'fantasy-shop': [
+        { who: 'fz', at: '.pk-head', text: '팩 상점입니다. 경기에서 번 코인으로 팩을 삽니다. 뽑은 카드는 바로 내 카드에 들어가요.' },
+        { who: 'fz', at: '.pk-sec', text: '팩마다 나오는 카드 조건이 다릅니다. 팩을 누르면 확률을 볼 수 있어요. 픽업 팩은 그 주 픽업 선수가 잘 나오고, 천장을 채우면 확정입니다.' },
+        { who: 'fz', text: '대회 우승 · 순위 보상으로 받은 팩은 이 화면 <b>받은 보상 팩</b>에 쌓입니다. 눌러서 여세요.' },
+      ],
+      'fantasy-collection': [
+        { who: 'fz', at: '.fz-colg, .fc-page, .cr-page', text: '컬렉션(도감)입니다. 한 번이라도 뽑은 카드는 팔거나 강화 재료로 써도 여기 남습니다. 시즌별로 채워 보세요.' },
+      ],
+      'fantasy-online': [
+        { who: 'fz', at: '.ol-entry', text: '온라인 대련입니다. 친구와 방 코드로 만나 서로의 판타지 팀끼리 겨룹니다 (lm27.party에서만).' },
+        { who: 'fz', text: '방장이 룰(세트 수 · 피어리스 · 강화 적용 · 픽 시간)을 정하고, 둘 다 준비하면 메타 확인 → 밴픽 → 경기 순서로 진행됩니다. 코인 보상 없이 전적만 남아요.' },
+      ],
+    };
+  },
+  scenes0() {
     const P = this.people(), t = this.team(), N = s => UI.esc(s.name), cap = N(P.cap);
     return {
       intro: [
@@ -190,7 +233,7 @@ const Tutorial = {
     if (document.querySelector('#modal-root') && document.querySelector('#modal-root').children.length) { if (n < 40) this._t = setTimeout(() => this.auto(route, n + 1), 500); return; }   // 다른 창이 떠 있으면 닫힐 때까지 기다린다
     if (typeof Traits !== 'undefined' && !Traits.cfg) { Traits.load().then(() => this.auto(route, n)); return; }   // 주장(리더십 특성)을 정하려면 특성이 먼저 읽혀야 한다
     const st = this.st(), sc = this.scenes();
-    if (!st.mode) { if (route !== 'portal-overview' && !this.played()) return; return this.run(this.played() ? 'returning' : 'intro', route); }
+    if (!st.mode) { if (route !== 'portal-overview' && !(this.fz() && /^fantasy-/.test(route)) && !this.played()) return; return this.run(this.played() ? 'returning' : 'intro', route); }
     const key = this.keyOf(route);
     if (st.mode === 'off' || st.seen[key] || !sc[key]) return;
     this.run(key);
@@ -223,7 +266,7 @@ const Tutorial = {
   close() { if (this.box) { this.box.remove(); this.box = null; } window.removeEventListener('resize', this._rs); document.removeEventListener('keydown', this._kd); },
 
   // 다음 화면 (차례대로 보기)
-  nextScene() { const i = this.CHAIN.findIndex(c => c[0] === this.key), st = this.st(); for (let k = i + 1; k < this.CHAIN.length; k++) if (!st.seen[this.CHAIN[k][0]]) return this.CHAIN[k]; return null; },
+  nextScene() { const C = this.chain(), i = C.findIndex(c => c[0] === this.key), st = this.st(); for (let k = i + 1; k < C.length; k++) if (!st.seen[C[k][0]]) return C[k]; return null; },
 
   // 안내를 그리다 오류가 나면 어두운 막만 남아 모든 클릭을 막았다 (디스코드 제보) — 오류가 나면 안내를 닫는다
   show() { try { this.show0(); } catch (e) { console.error('[tutorial]', e); this.close(); } },
