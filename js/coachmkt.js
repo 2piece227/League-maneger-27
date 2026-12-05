@@ -13,11 +13,39 @@ const CoachMkt = {
   want(t) { return Fame.team(t) >= 70 ? 4 : 3; },                            // 구단이 두고 싶은 코치 수
   head(t, c) { return Coach.headOf(t) === c; },
 
+  // ---------- 사전 계약 (0.6.0): 계약 만료 90일 안의 다른 팀 코치와 미리 합의 → 만료되면 바로 우리 팀으로 ----------
+  PRE_DAYS: 90,
+  pre(id) { const x = (this.st().pre ||= {})[id]; return x && x.team === App.state.teamId ? x : null; },
+  pending() { return Object.values(this.st().pre || {}).filter(x => x.team === App.state.teamId).length; },
+  preJoin(p, from, today) {
+    const s = this.st(), x = this.pre(p.id); if (!x) { if (s.pre) delete s.pre[p.id]; return false; }
+    const my = Roster.team(); delete s.pre[p.id];
+    if (!my || App.state.unemployed || (my.staff || []).length >= StaffC.MAX) {
+      Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 코치 사전 계약 무산`, body: `코칭스태프가 이미 ${StaffC.MAX}명이라 ${p.name} 코치가 합류하지 못했습니다. 코치는 FA 시장에 나옵니다.` });
+      return false;
+    }
+    const head = from && Coach.headOf(from) === p;
+    if (from) { delete Contract.st().contracts[p.id]; if (head) s.needHead[from.id] = 1; }
+    StaffC.move(p, from ? from.id : x.fromFree || null, my.id, { salary: x.salary, end: Contract.addYears(Contract.seasonEnd(my), x.years), years: x.years });
+    delete s.since[p.id];
+    Market.post(`[오피셜] ${my.short}, ${p.name} 코치 합류 (사전 계약)`, `${from ? `${from.name}과의 계약이 끝난 ` : ''}${p.name} 코치가 사전 계약대로 ${my.name}에 합류했습니다. 계약 ${x.years}년.`, null);
+    Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 코치가 합류했습니다`, link: 'club-staff', body: `사전 계약한 ${p.name} 코치가 오늘 코칭스태프에 합류했습니다.` });
+    return true;
+  },
+  // 사전 계약한 코치가 만료 전에 소속 팀에서 풀렸으면(코칭스태프 개편 등) 바로 데려온다
+  preSweep(today) {
+    Object.keys(this.st().pre || {}).forEach(id => {
+      if (App.db.teams.some(t => (t.staff || []).some(c => c.id === id))) return;
+      const c = this.pool().find(x => x.c.id === id); if (c) { this.st().pre[id].fromFree = c.from; this.preJoin(c.c, null, today); } else delete this.st().pre[id];
+    });
+  },
+
   // ---------- 만료: 재계약 or 결별 ----------
   expire(today) {
     const s = this.st();
     this.ai().forEach(t => { const H = Coach.headOf(t); [...t.staff].forEach(p => {
       const c = Contract.of(p, t); if (!c.end || Contract.due(c.end) >= today) return;
+      if (this.preJoin(p, t, today)) return;   // 우리와 사전 계약한 코치: 재계약 없이 바로 합류
       const v = this.v(p, t), q = this.q(t), head = H === p;   // 헤드 코치는 처리 전에 정한다 (한 명이 떠나면 다음 코치가 헤드로 잡혀 줄줄이 '헤드 코치 결별'이 되던 문제)
       let keep = .75 + Math.max(-.3, Math.min(.15, (v - q) * .08));
       if (head) keep += .1;
@@ -47,7 +75,7 @@ const CoachMkt = {
   fresh(c, today) { const d = this.st().since[c.id]; return !!d && Fmt.daysBetween(d, today) < this.HOLD;
   },
   // 코치가 이 구단을 받아들이나: 명성이 실력에 한참 못 미치면 망설인다
-  accepts(c, t, v, today) { return this.local(c, t) && (this.q(t) >= v - 2.5 || this.r(c.id + t.id + today + 'ac') < .25); },
+  accepts(c, t, v, today) { return !this.pre(c.id) && this.local(c, t) && (this.q(t) >= v - 2.5 || this.r(c.id + t.id + today + 'ac') < .25); },
   // 지역: LCK는 한국인 코치, LPL은 중국 · 한국 코치를 쓴다 (유럽 코치가 LCK 팀으로 가던 문제)
   local(c, t) { const n = c.nation || 'South Korea'; return t.league === 'LCK' ? n === 'South Korea' : t.league === 'LPL' ? ['China', 'South Korea', 'Taiwan'].includes(n) : true; },
   sign(x, t, today, head) {
@@ -65,7 +93,7 @@ const CoachMkt = {
     // 스토브리그가 열리면 새 FA 코치가 시장에 나온다 (2군 코치 출신 · 은퇴 선수 출신) — 없으면 몇 년 뒤 FA 코치가 바닥난다
     if (Engine.once('cmSeed:' + today.slice(0, 4) + (+today.slice(5, 7) >= 9 ? 'b' : 'a'))) {
       const F = ['draft', 'tactic', 'develop', 'manage', 'any'];
-      for (let i = 0; i < 8; i++) { const c = StaffC.gen(F[i % 5], 8 + this.r(today + 'sq' + i) * 3.5, 'cms' + today + i); if (i % 4 === 3) c.nation = 'China'; else c.nation = 'South Korea'; s.stats[c.id] = c.stats; const { stats, kind, ...o } = c; s.pool.push(o); s.since[c.id] = today; }
+      for (let i = 0; i < 8; i++) { const c = StaffC.gen(F[i % 5], i === 0 ? 13.5 + this.r(today + 'sq' + i) * 2.5 : 9.5 + this.r(today + 'sq' + i) * 4, 'cms' + today + i); /* 0.6.0: 실제 LCK 코치 평균(능력치 14 안팎)에 견줄 만하게 — 예전 8~11.5는 쓸 데가 없었다. 한 명은 상위권 */ if (i % 4 === 3) c.nation = 'China'; else c.nation = 'South Korea'; s.stats[c.id] = c.stats; const { stats, kind, ...o } = c; s.pool.push(o); s.since[c.id] = today; }
     }
     this.ai().concat(App.db.teams.filter(t => t.id !== App.state.teamId && !(t.staff || []).length && ['LCK', 'LPL', 'LEC', 'LCS'].includes(t.league))).forEach(t => {
       t.staff ||= [];
@@ -96,5 +124,5 @@ const CoachMkt = {
 (() => {
   const ex0 = Market.expire.bind(Market);
   Market.expire = function (today) { try { CoachMkt.expire(today); } catch (e) { console.warn('[cm]', e); } return ex0(today); };   // 만료된 AI 코치를 먼저 처리 (예전 자동 1년 연장은 남은 코치가 없어 건너뛴다)
-  Engine.on(today => { if (!App.db || !App.db.free) return; try { CoachMkt.shop(today); } catch (e) { console.warn('[cm]', e); } });
+  Engine.on(today => { if (!App.db || !App.db.free) return; try { CoachMkt.preSweep(today); CoachMkt.shop(today); } catch (e) { console.warn('[cm]', e); } });
 })();
