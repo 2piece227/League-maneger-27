@@ -86,12 +86,13 @@ const Online = {
     const ok = !!this.server(), F = Fantasy.F(), ready = Fantasy.ROLES.every(r => Fantasy.card(F.lineup[r]));
     el.innerHTML = `<div class="cr-page ol-page">
       <div class="card pk-head"><div><h2>온라인 대련 <small>베타</small></h2><p>친구와 방 코드로 만나 내 판타지 팀끼리 겨룹니다. 방장이 룰을 정하고, 둘 다 준비하면 메타 확인 → 밴픽 → 경기를 같이 봅니다. 승패는 코인 보상 없이 전적만 남습니다.</p></div></div>
+      ${typeof Cloud !== 'undefined' ? Cloud.box() : ''}
       ${!ok ? '<div class="card ol-warn">온라인 대련은 <b>lm27.party</b>에서만 할 수 있습니다.</div>' : !ready ? '<div class="card ol-warn">주전 다섯 자리를 모두 채워야 대련에 나갈 수 있습니다 (<a href="#fantasy-club">내 카드</a>).</div>' : ''}
       <div class="ol-entry">
         <div class="card"><h3>방 만들기</h3><p class="pk-note">코드를 친구에게 알려 주세요. 방을 만든 사람이 1P(방장)입니다.</p><button class="btn-primary" data-o="make"${ok && ready ? '' : ' disabled'}>방 만들기</button></div>
         <div class="card"><h3>코드로 입장</h3><div class="ol-join"><input id="ol-code" maxlength="6" placeholder="6자리 코드" autocomplete="off"><button class="btn-primary" data-o="join"${ok && ready ? '' : ' disabled'}>입장</button></div></div>
       </div></div>`;
-    this.bind();
+    this.bind(); if (typeof Cloud !== 'undefined') Cloud.bind(el);
     const inp = el.querySelector('#ol-code'); if (inp) inp.onkeydown = e => { if (e.key === 'Enter') this.join(inp.value); };
   },
   seat(n) {

@@ -1,0 +1,51 @@
+# Supabase 연동 (온라인 계정 · 토큰 · 이적시장) — 준비 단계
+
+지금 저장소에 들어 있는 것과, 실제로 켜려면 해야 할 일을 적어 둡니다.
+`js/cloud.js`의 `URL` · `KEY`가 비어 있는 동안 게임에서는 아무것도 바뀌지 않습니다.
+
+## 구조 (B 단계)
+
+거래되는 카드와 토큰만 서버가 보증합니다. 커리어 · 판타지 저장은 지금처럼 브라우저에 남습니다.
+
+| 무엇 | 어디 | 쓰기 권한 |
+|---|---|---|
+| 프로필 (이름) | `profiles` | 가입할 때 자동 생성 · `set_name()` |
+| 토큰 | `wallets` | `claim_daily()` (출석 1,000 · 한국 날짜 하루 1번) · 거래 · 팩 |
+| 온라인 카드 | `cards` | Edge Function `open-pack`만 만든다 (`grant_pack`, service_role 전용) |
+| 시장 | `listings` · `trades` | `list_card()` · `cancel_listing()` · `buy_listing()` (수수료 5% 소멸) |
+
+- 브라우저(공개 키)는 어떤 테이블에도 직접 쓰지 못합니다. 행 보안(RLS)은 읽기만 엽니다.
+- `buy_listing()`은 토큰 이동과 카드 이동을 한 트랜잭션에서 처리합니다. 이중 구매는 막힙니다.
+- 토큰을 실제 돈으로 사고팔게 하지 않습니다 (Riot "Legal Jibber Jabber" 정책 — 팬 프로젝트).
+
+로컬 Postgres에서 확인한 것:
+- 가입하면 지갑이 생깁니다.
+- 출석은 두 번째부터 막힙니다.
+- 지갑을 직접 수정하거나 카드를 직접 넣으면 거부됩니다. 로그인 사용자의 `grant_pack` 호출도 거부됩니다.
+- 시장 등록 → 토큰이 모자라면 구매 실패 → 구매 성공 → 다시 사면 "이미 팔림"까지 확인했습니다.
+
+## 켜는 순서
+
+1. [supabase.com](https://supabase.com)에서 새 프로젝트를 만듭니다. 지역은 Northeast Asia (Seoul)을 고릅니다.
+2. 대시보드 → **SQL Editor**에 `supabase/migrations/20261205000000_cloud_init.sql`을 통째로 붙여 실행합니다.
+3. **Authentication → Sign In / Providers → Discord**를 켭니다.
+   - Discord 개발자 포털에서 앱을 만들고 Client ID · Secret을 넣습니다.
+   - 포털의 Redirect에는 Supabase가 보여 주는 콜백 주소를 넣습니다.
+4. **Authentication → URL Configuration**의 Redirect URLs에 다음을 넣습니다.
+   - `https://lm27.party/play/`
+   - `https://beta.lm27.party/play/`
+5. **Project Settings → API**에서 Project URL과 공개 키(anon / publishable)를 저에게 주세요. `js/cloud.js`의 `URL` · `KEY`에 넣습니다. 공개 키는 브라우저에 나가도 되는 값입니다.
+6. **비밀 키(service_role / secret)는 채팅에 붙이지 마세요.** Edge Function은 Supabase가 자동으로 넣어 주는 값을 씁니다.
+7. Edge Function을 배포합니다: `supabase functions deploy open-pack`. 대시보드의 Edge Functions → Deploy new function에 `supabase/functions/open-pack/index.ts` 내용을 붙여도 됩니다.
+
+## 남은 일 (다음 단계)
+
+- 카드 풀 JSON 만들기: `data/cloud-pool.json` — `[{ key, season, ovr, icon }]`.
+  - 게임의 `Packs.pool()`과 같은 목록을 내보내야 합니다.
+  - `open-pack`이 이 파일을 읽어 서버에서 뽑습니다.
+- 게임 화면 만들기:
+  - 계정 줄은 이미 있습니다 (온라인 대련 화면 위, 켜져 있을 때만 보임).
+  - 더 만들 화면: 온라인 보관함 · 시장 목록 · 등록 · 구매 화면.
+- 온라인 카드를 판타지에서 쓰는 방법 정하기.
+  - 제안: 판타지 저장으로 복사해 쓸 수 있되, 저장 쪽 카드를 시장으로 보낼 수는 없게 합니다.
+- 경매 방식은 나중에. 마감 처리(예약 작업)가 필요합니다.

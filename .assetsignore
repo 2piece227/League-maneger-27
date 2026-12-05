@@ -8,3 +8,4 @@ node_modules
 *.md
 worker.js
 .wrangler
+supabase
