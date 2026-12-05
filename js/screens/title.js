@@ -98,16 +98,29 @@ Screens.title = {
     },
     fantasy() { Fantasy.start(); },
 
+    // 불러오기: 커리어마다 한 줄(가장 최근 저장) → 누르면 그 커리어의 저장 시점(저장 · 자동 저장 · 따로 남긴 시점)
     load() {
-      const G = SaveSystem.groups(), row = ([id, l, d]) => `
-          <button class="save-slot ${d ? '' : 'empty'}" data-slot="${id}" ${d ? '' : 'disabled'}>
-            <span>${l}</span><span>${d ? `${UI.esc(d.label)} · ${d.date.replace(/-/g, '.')}` : '비어 있음'}</span>
-          </button>`;
-      const back = UI.modal({
-        title: '불러오기',
-        body: `<h4 class="save-grp">커리어</h4>${G.career.map(row).join('')}${G.fantasy.some(r => r[2]) ? `<h4 class="save-grp">판타지</h4>${G.fantasy.map(row).join('')}` : ''}`,
-      });
-      $$('.save-slot[data-slot]', back).forEach(b => b.onclick = () => { $('.modal-foot button', back).click(); SaveSystem.load(b.dataset.slot); });
+      const ymd = d => (d || '').replace(/-/g, '.'), logo = t => t && t.logo ? `<img src="${t.logo}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<b>${UI.esc((t && t.short) || '?')}</b>`;
+      const F = window.LM_BETA || SaveSystem.fantasy() ? SaveSystem.fantasy() : null;
+      const back = UI.modal({ title: '불러오기', body: '<div class="ld-list"></div>' }), box = $('.ld-list', back);
+      const close = () => $('.modal-foot button', back).click();
+      const draw = open => {
+        const C = SaveSystem.careers();
+        box.innerHTML = `${C.length ? '' : '<p class="ld-empty">저장된 커리어가 없습니다.</p>'}${C.map(c => { const d = c.last.d;
+          return `<div class="ld-car${open === c.cid ? ' on' : ''}">
+            <button class="ld-row" data-cid="${c.cid}"><span class="ld-logo">${logo(d.team)}</span><span class="ld-t"><b>${UI.esc(d.label || '')}</b><small>게임 날짜 ${ymd(d.date)} · ${SaveSystem.when(d.savedAt)} · 저장 ${c.saves.length}개</small></span><i>${open === c.cid ? '▴' : '▾'}</i></button>
+            ${open === c.cid ? `<div class="ld-saves">${c.saves.map(x => `<button class="ld-save" data-k="${x.k}"><b>${SaveSystem.TAG[x.tag] || x.tag}</b><span>${ymd(x.d.date)}</span><small>${SaveSystem.when(x.d.savedAt)}</small></button>`).join('')}
+              <button class="ld-del" data-del="${c.cid}">이 커리어 삭제</button></div>` : ''}</div>`; }).join('')}
+          ${F ? `<h4 class="save-grp">판타지</h4><button class="ld-row ld-fz" data-k="${SaveSystem.FZ}"><span class="ld-logo">${logo(F.team)}</span><span class="ld-t"><b>${UI.esc(F.label || '')}</b><small>게임 날짜 ${ymd(F.date)} · ${SaveSystem.when(F.savedAt)}</small></span></button>` : ''}`;
+      };
+      box.onclick = e => {
+        const r = e.target.closest('[data-cid]'), s = e.target.closest('[data-k]'), del = e.target.closest('[data-del]');
+        if (s) { close(); return SaveSystem.load(s.dataset.k); }
+        if (del) { const c = SaveSystem.careers().find(x => x.cid === del.dataset.del); if (!c) return;
+          return UI.modal({ title: '커리어 삭제', body: `<b>${UI.esc(c.last.d.label || '')}</b>의 저장 ${c.saves.length}개를 모두 삭제합니다. 되돌릴 수 없습니다.`, actions: [{ label: '취소' }, { label: '삭제', primary: true, onClick: () => { SaveSystem.removeCareer(c.cid); draw(null); this.modes && this.modes(); } }] }); }
+        if (r) return draw(box.querySelector(`.ld-car.on [data-cid="${r.dataset.cid}"]`) ? null : r.dataset.cid);
+      };
+      draw(SaveSystem.careers().length === 1 ? SaveSystem.careers()[0].cid : null);
     },
 
     settings() {

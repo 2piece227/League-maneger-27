@@ -350,7 +350,7 @@ const Packs = {
       if (x === 10) { const bonus = typeof pk.bulk === 'string' ? this.mk(pk.bulk) : null, cards = [];
         for (let i = 0; i < 10; i++) cards.push(...this.open(pk)); if (bonus) cards.push(...this.open(bonus));
         return this.play({ ...pk, bulkOf: 10, bonusName: bonus && bonus.name }, got(cards.sort((a, c) => c.ovr - a.ovr))); }
-      if (pk.scout && FZ) return this.play(pk, this.open(pk), cs => { Fantasy.gain(cs); this.render(el); });   // 스카우트: 고른 1장만
+      if (pk.scout && FZ) { const cs = this.open(pk); Fantasy.pendScout(pk, cs); return this.play(pk, cs, sel => { Fantasy.gain(sel); Fantasy.pendScout(null); this.render(el); }); }   // 스카우트: 고른 1장만 (고르기 전 3장은 저장해 둔다)
       this.play(pk, got(this.open(pk)));
     };
   },

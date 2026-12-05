@@ -15,12 +15,27 @@ const Fantasy = {
   departures(t) { return [...t.players.filter(p => p.role !== 'COACH').map(p => ({ p })), ...(t.staff || []).map(s => ({ p: { ...s, role: 'COACH' } }))]; },
   async start() {
     await Packs.load(); if (typeof Traits !== 'undefined') Traits.load();
-    this.S = { step: 1, lg: 'LCK', team: null, slots: {}, staff: null, lucky: this.ROLES[Math.floor(Math.random() * 5)] };   // lucky: 스타터 5개 중 한 라인은 OVR 80+ 확정 (어느 라인인지는 비밀)
+    this.S = this.setupLoad() || { step: 1, lg: 'LCK', team: null, slots: {}, staff: null, lucky: this.ROLES[Math.floor(Math.random() * 5)] };   // lucky: 스타터 5개 중 한 라인은 OVR 80+ 확정 (어느 라인인지는 비밀)
     const ov = document.createElement('div'); ov.className = 'fz-stage'; document.body.appendChild(ov); this.ov = ov;
     ov.onclick = e => this.click(e); this.draw();
   },
   close() { PackFX.stopBgm(); this.ov && this.ov.remove(); this.ov = null; },
+  // 창단 진행은 브라우저에 남긴다: 스타터 팩 결과가 마음에 안 든다고 닫거나 새로고침해서 다시 뽑지 못하게 (무한 리세마라 방지)
+  //   카드는 id만 — 다시 열 때 팩 후보에서 찾는다
+  SETUP: 'lm27.fzSetup',
+  setupSave() {
+    const S = this.S; if (!S) return; const id = c => c && { id: c.id, icon: c.icon ? 1 : 0, staff: c.staff ? 1 : 0 };
+    try { localStorage.setItem(this.SETUP, JSON.stringify({ step: S.step, lg: S.lg, team: S.team, lucky: S.lucky, slots: Object.fromEntries(Object.entries(S.slots).map(([r, c]) => [r, id(c)])), staff: S.staff ? S.staff.map(id) : null })); } catch (e) {}
+  },
+  findCard(x) { if (!x) return null; const P = Packs.pool(); return (x.staff ? P.staff : x.icon ? P.icon : P.live).find(c => c.id === x.id) || P.all.find(c => c.id === x.id) || null; },
+  setupLoad() {
+    let o = null; try { o = JSON.parse(localStorage.getItem(this.SETUP)); } catch (e) {} if (!o || !o.lucky) return null;
+    const slots = {}; Object.entries(o.slots || {}).forEach(([r, x]) => { const c = this.findCard(x); if (c) slots[r] = c; });
+    const staff = o.staff ? o.staff.map(x => this.findCard(x)).filter(Boolean) : null;
+    return { step: o.step || 1, lg: o.lg || 'LCK', team: o.team || null, lucky: o.lucky, slots, staff: staff && staff.length ? staff : null };
+  },
   draw() {
+    this.setupSave();
     const S = this.S, steps = ['팀 선택', '창단', '시즌 준비'];
     this.ov.innerHTML = `<div class="fz-top"><div class="fz-brand"><b>FANTASY</b><span>판타지 모드</span></div>
       <div class="fz-steps">${steps.map((s, i) => `<span class="${S.step === i + 1 ? 'on' : S.step > i + 1 ? 'done' : ''}"><i>${i + 1}</i>${s}</span>`).join('')}</div>
@@ -65,7 +80,8 @@ const Fantasy = {
   },
   open(id, after) {
     const key = id === 'staff-start' ? 'STAFF' : id.slice(6), pk = { ...Packs.mk(id), ...(key === this.S.lucky ? { sure: [80] } : {}) };
-    Packs.play(pk, Packs.open(pk), cards => { const c = cards[0]; if (c) { if (key === 'STAFF') this.S.staff = cards; else this.S.slots[key] = c; } if (this.ov) this.draw(); if (after) after(); });
+    const got = Packs.open(pk); if (got[0]) { if (key === 'STAFF') this.S.staff = got; else this.S.slots[key] = got[0]; } this.setupSave();   // 결과는 연출 전에 확정 · 저장
+    Packs.play(pk, got, () => { if (this.ov) this.draw(); if (after) after(); });
   },
   click(e) {
     const S = this.S, a = e.target.closest('[data-a]'), act = a && a.dataset.a;
@@ -115,6 +131,7 @@ const Fantasy = {
   begin() {
     const S = this.S, t = App.db.teams.find(x => x.id === S.team), inp = document.getElementById('fz-mname'), name = ((inp && inp.value) || '').trim();
     if (!name) { S.mname = ''; UI.toast('감독 이름을 입력해 주세요'); inp && inp.focus(); return; }
+    SaveSystem.dropFantasy();   // 판타지는 저장 1칸 — 새로 시작하면 예전 판타지는 지운다 (타이틀에서 확인을 받는다)
     const admin = name === this.ADMIN;   // 관리자용: 감독 이름이 이것이면 코인 · 보호권 무제한, 주간 한도 없음
     const F = { v: 1, team: t.id, n: 0, cards: [], lineup: {}, staff: [], coins: admin ? this.INF : 50000, ...(admin ? { admin: 1, prot: 999 } : {}), pity: { e: 0, i: 0, p: 0 }, used: { wk: null }, paid: {}, W: 0, L: 0, since: Clock.today() };
     App.state.fantasy = F;   // gain()이 F를 쓴다 — 아래 Game.start가 상태를 새로 만들 때 함께 넘긴다
@@ -123,7 +140,7 @@ const Fantasy = {
       background: { type: 'coach', role: 'MID', years: 4, peak: 'first', formerTeam: null }, coachYears: 5, avatar: typeof Avatar !== 'undefined' ? Avatar.defaults() : {} };
     m.age = Store.ageOn(m.birthdate, Clock.today()); m.reputation = Manager.startRep(m); m.createdAt = Clock.today();
     App.state.manager = m; this.close();
-    Game.start(m, t, { fantasy: F }); App.show('game');
+    Game.start(m, t, { fantasy: F }); App.show('game'); SaveSystem.commit();
     if (admin) setTimeout(() => UI.toast('관리자 모드: 코인 · 강화 보호권 무제한, 팩 주간 한도 없음', 4000), 800);
   },
   // ---------- 카드 → 저장용 스냅숏 (능력치는 뽑은 날 그대로 고정) ----------
@@ -144,6 +161,18 @@ const Fantasy = {
       else if (!F.lineup[o.role]) F.lineup[o.role] = o.uid;
     });
     if (App.careerActive && typeof Squad !== 'undefined') Squad.apply();
+    if (App.careerActive) SaveSystem.commit();   // 뽑은 카드는 바로 저장 (불러오기로 되돌릴 수 없게)
+  },
+  // 스카우트 팩(3장 중 1장): 고르기 전에 닫거나 새로고침해도 같은 3장이 다시 나온다
+  pendScout(pk, cards) {
+    const F = this.F(); if (!F) return;
+    if (pk) F.scout = { pk: JSON.parse(JSON.stringify(pk)), ids: cards.map(c => ({ id: c.id, icon: c.icon ? 1 : 0, staff: c.staff ? 1 : 0 })) }; else delete F.scout;
+    SaveSystem.commit();
+  },
+  resumeScout(after) {
+    const F = this.F(); if (!F || !F.scout || document.querySelector('.pk-stage')) return false;
+    const pk = F.scout.pk, cs = F.scout.ids.map(x => this.findCard(x)).filter(Boolean); if (cs.length !== F.scout.ids.length) { this.pendScout(null); return false; }
+    Packs.play(pk, cs, sel => { this.gain(sel); this.pendScout(null); if (after) after(); }); return true;
   },
   card(uid) { return this.F().cards.find(c => c.uid === uid); },
   // 카드 프로필 (ICON은 원래 ICON 정보 — 특성 · 약력 · 대표 챔피언 — 에 이 카드의 능력치)
@@ -401,6 +430,7 @@ const Fantasy = {
         const keep = !ok && guard && F.prot > 0 && lv0 > 0; if (guard && F.prot > 0 && lv0 > 0) { F.prot--; if (F.admin) F.prot = 999; if (!F.prot) guard = false; }
         c.lv = ok ? nx : keep ? lv0 : Math.max(0, lv0 - 1); if (!c.lv) delete c.lv;
         res = ok ? 'ok' : keep ? 'kept' : 'no';
+        SaveSystem.commit();   // 강화 결과는 연출 전에 저장
         last = { res, nx, lv0, lv: c.lv || 0, o0, o1: this.cur(c), rows: this.attrDiff(A0, this.attrOf(c)) };
         const fin = () => { PackFX.sfx(ok ? 'upgrade' : 'shake'); if (ok && nx >= 7) PackFX.cheer(); };
         if (skip) { fin(); return draw(); }
@@ -445,5 +475,5 @@ document.addEventListener('DOMContentLoaded', () => {
   ['coins', 'pity', 'used'].forEach(k => { let v = Packs[k]; Object.defineProperty(Packs, k, { get() { if (k === 'coins' && Fantasy.admin()) Fantasy.F().coins = Fantasy.INF; return Fantasy.on() ? Fantasy.F()[k] : v; }, set(x) { if (Fantasy.on()) Fantasy.F()[k] = x; else v = x; } }); });
   const un = Packs.usedN; Packs.usedN = function (...a) { return Fantasy.admin() ? 0 : un.apply(this, a); };   // 관리자: 주간 한도 없음
 });
-Views['fantasy-club'] = async el => { await Packs.load(); if (!Fantasy.on()) return Router.go('portal-overview'); Fantasy.club(el); };
-Views['fantasy-shop'] = el => Fantasy.on() ? Packs.render(el) : Router.go('portal-overview');
+Views['fantasy-club'] = async el => { await Packs.load(); if (!Fantasy.on()) return Router.go('portal-overview'); Fantasy.club(el); Fantasy.resumeScout(() => Fantasy.club(el)); };
+Views['fantasy-shop'] = el => { if (!Fantasy.on()) return Router.go('portal-overview'); Packs.render(el); Fantasy.resumeScout(() => Packs.render(el)); };

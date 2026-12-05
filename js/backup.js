@@ -4,7 +4,7 @@
 //   새로고침 대비 사본(lm27.resume)은 넣지 않는다. 가져오면 백업에 든 칸만 덮어쓰고 나머지 칸은 그대로 둔다
 const Backup = {
   PRE: 'LM27B1:',
-  SKIP: ['lm27.resume', 'lm27.tab', 'lm27.pending'],
+  SKIP: ['lm27.resume', 'lm27.tab', 'lm27.pending', 'lm27.saveMeta', 'lm27.fzSetup'],
   keys() {
     const s = new Set();
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('lm27.')) s.add(k); } } catch (e) {}
@@ -24,7 +24,10 @@ const Backup = {
   },
   // 백업에 든 저장 목록 (화면 표시용)
   slots(o) {
-    const name = k => { const s = k.slice('lm27.save.'.length), fz = s.startsWith('f'), b = fz ? s.slice(1) : s; return `${fz ? '판타지' : '커리어'} ${b === 'auto' ? '자동 저장' : '슬롯 ' + b}`; };
+    // 예전 형식(슬롯 1~3 · auto · f1~f3 · fauto)도 그대로 읽힌다 — 불러온 뒤 SaveSystem.migrate가 새 칸으로 옮긴다
+    const name = k => { const s = k.slice('lm27.save.'.length), p = SaveSystem.parse(k);
+      if (p && p.fz) return '판타지'; if (p && p.cid) return '커리어 · ' + (SaveSystem.TAG[p.tag] || p.tag);
+      const fz = s.startsWith('f'), b = fz ? s.slice(1) : s; return `${fz ? '판타지' : '커리어'} ${b === 'auto' ? '자동 저장' : '슬롯 ' + b}`; };
     return Object.keys(o.items).filter(k => k.startsWith('lm27.save.')).sort().map(k => { const d = (o.items[k] || {}).j || {}; return { k, name: name(k), label: d.label || '', date: d.date || '' }; });
   },
   file() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `lm27-backup-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.lm27`; },
@@ -47,6 +50,7 @@ const Backup = {
       } else { try { localStorage.setItem(k, x.r); } catch (e) { return -1; } }
       n++;
     }
+    try { localStorage.removeItem(SaveSystem.META); } catch (e) {} SaveSystem._meta = null; SaveSystem._mig = 0;   // 저장 목록 요약은 다시 만든다
     return n;
   },
 

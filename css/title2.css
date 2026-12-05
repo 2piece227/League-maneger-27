@@ -33,3 +33,35 @@ body.on-title .mu { bottom: calc(var(--footer-h, 34px) + 196px); }
   #screen-title.t2 .vignette { background: linear-gradient(180deg, rgba(3, 5, 10, .6), rgba(3, 5, 10, .85)); }
   #screen-title.t2 .ceremony-cap { display: none; }
 }
+
+/* 모드 카드 (커리어 · 판타지) */
+.t2-modes { display: flex; flex-direction: column; gap: 10px; }
+.t2-mode { border-radius: 12px; border: 1px solid rgba(255, 255, 255, .08); border-left: 3px solid var(--gold); background: rgba(10, 14, 24, .6); backdrop-filter: blur(6px); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.t2-mode.fz { border-left-color: #b07cff; }
+.t2-mh { display: flex; flex-direction: column; gap: 3px; }
+.t2-mh b { font-size: 20px; letter-spacing: .02em; display: flex; align-items: center; gap: 8px; } .t2-mh b em { font-style: normal; font-size: 10px; letter-spacing: .1em; padding: 2px 6px; border-radius: 4px; background: #b07cff; color: #120a22; }
+.t2-mh span { font-size: 12px; color: var(--muted); }
+.t2-mb { display: flex; gap: 8px; }
+#screen-title.t2 .t2-mb button { flex: 1 1 0; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .04); color: var(--text); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; transition: background .15s, border-color .15s; }
+#screen-title.t2 .t2-mb button:hover:not(:disabled) { border-color: var(--gold); background: rgba(200, 162, 74, .14); }
+#screen-title.t2 .t2-mb button.pri { border-color: rgba(200, 162, 74, .6); background: linear-gradient(90deg, rgba(200, 162, 74, .3), rgba(200, 162, 74, .12)); color: var(--gold-2, #e8c872); }
+#screen-title.t2 .t2-mb button:disabled { opacity: .4; cursor: default; }
+.t2-mb button small { font-size: 11px; padding: 1px 6px; border-radius: 99px; background: rgba(255, 255, 255, .1); margin-left: 4px; }
+.t2-mode.fz .t2-mb button:hover:not(:disabled) { border-color: #b07cff; background: rgba(176, 124, 255, .14); }
+/* 불러오기: 커리어 목록 */
+.ld-list { display: flex; flex-direction: column; gap: 8px; max-height: min(60vh, 520px); overflow-y: auto; }
+.ld-empty { color: var(--muted); font-size: 13px; }
+.ld-car { border: 1px solid rgba(255, 255, 255, .08); border-radius: 10px; overflow: hidden; } .ld-car.on { border-color: rgba(200, 162, 74, .5); }
+.ld-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: rgba(255, 255, 255, .03); border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ld-row:hover { background: rgba(200, 162, 74, .1); } .ld-row > i { font-style: normal; color: var(--muted); }
+.ld-fz { border: 1px solid rgba(176, 124, 255, .35); border-radius: 10px; }
+.ld-logo { width: 38px; height: 38px; border-radius: 8px; background: rgba(0, 0, 0, .35); display: grid; place-items: center; flex: none; overflow: hidden; } .ld-logo img { width: 30px; height: 30px; object-fit: contain; } .ld-logo b { font-size: 11px; }
+.ld-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .ld-t b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ld-t small { font-size: 11.5px; color: var(--muted); }
+.ld-saves { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px 10px; background: rgba(0, 0, 0, .2); }
+.ld-save { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .03); color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.ld-save:hover { border-color: var(--gold); background: rgba(200, 162, 74, .12); } .ld-save span { font-variant-numeric: tabular-nums; } .ld-save small { color: var(--muted); font-size: 11px; }
+.ld-del { align-self: flex-end; margin-top: 4px; padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(226, 87, 92, .4); background: transparent; color: #f08a8e; font: inherit; font-size: 12px; cursor: pointer; }
+@media (max-width: 640px) { .ld-save { grid-template-columns: 1fr auto; } .ld-save small { display: none; } .t2-mh b { font-size: 18px; } }
+#screen-title .main-menu button[hidden] { display: none; }
+.t2-modes { margin-top: 18px; }
+#screen-title.play .t2-modes { opacity: 0; animation: rise .6s ease 2.2s forwards; }

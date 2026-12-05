@@ -4,6 +4,20 @@ const Updates = {
   KEY: 'lm27.updSeen',
   LIST: [
     {
+      v: '0.6.0', date: '2026.12.05', title: '저장 방식 개편 · 타이틀 모드 선택',
+      sections: [
+        { h: '✨ 새 기능', items: [
+          '타이틀 화면이 커리어 · 판타지 모드 카드로 바뀌었습니다. 각 카드에서 새로 시작 · 불러오기 · 이어하기를 바로 고릅니다',
+          '커리어별 저장 — 저장이 커리어마다 따로 묶입니다. 다른 커리어를 시작해도 기존 저장을 덮어쓰지 않습니다. 커리어마다 "저장" 1칸 · 자동 저장 1칸 · 따로 남긴 시점 최대 3개',
+          '불러오기 창은 커리어 목록 → 누르면 그 커리어의 저장 시점이 펼쳐집니다. 커리어 통째로 삭제도 여기서',
+        ] },
+        { h: '🛠 바뀐 점', items: [
+          '판타지 모드는 저장 칸이 하나뿐이고, 카드를 뽑거나 강화하는 순간 · 날짜가 넘어갈 때마다 바로 저장됩니다 (되돌리기 불가). 창단 화면의 스타터 팩도 열자마자 결과가 고정되어, 새로고침으로 다시 뽑을 수 없습니다',
+          '예전 슬롯 1~3 · 자동 저장은 각자의 커리어 아래 "예전 슬롯"으로 자동으로 옮겨집니다. 판타지 저장이 여러 개였다면 가장 최근 것 하나만 남습니다',
+        ] },
+      ],
+    },
+    {
       v: '0.5.9', date: '2026.12.05', title: '다른 리그 팀이 플레이오프에 나오던 문제 수정',
       sections: [
         { h: '🛠 수정', items: [
@@ -875,7 +889,7 @@ const Updates = {
   ],
   latest() { return this.LIST[0]; },
   // 처음 온 사람에게는 자동으로 띄우지 않는다 (저장된 커리어가 있는 사람만)
-  returning() { try { return SaveSystem.list().some(Boolean) || !!SaveSystem.auto(); } catch (e) { return false; } },
+  returning() { try { return SaveSystem.any(); } catch (e) { return false; } },
   seen() { try { return localStorage.getItem(this.KEY); } catch (e) { return null; } },
   isNew() { return this.seen() !== this.latest().v; },
   mark() { try { localStorage.setItem(this.KEY, this.latest().v); } catch (e) {} document.querySelectorAll('.upd-new').forEach(x => x.remove()); },
