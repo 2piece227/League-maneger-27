@@ -90,6 +90,7 @@ Screens.title = {
   },
 
   actions: {
+    ranking() { if (typeof Ranking !== 'undefined') Ranking.open(); },
     discord() { window.open(G.DISCORD, '_blank', 'noopener'); },
     home() { location.href = '/'; },
     updates() { Updates.open(); },

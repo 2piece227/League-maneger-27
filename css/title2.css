@@ -20,7 +20,7 @@
 .t2-rt small { font-size: 11.5px; color: var(--gold); letter-spacing: .04em; } .t2-rt b { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .t2-rt span { font-size: 12.5px; color: var(--muted); }
 .t2-resume > i { font-style: normal; color: var(--gold-2, #e8c872); font-size: 16px; }
 .t2-sub { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-.t2-sub .t2-mini { flex: 1 1 0; min-width: 110px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 10px; cursor: pointer; text-align: left; color: var(--text);
+.t2-sub .t2-mini { flex: 1 1 calc(50% - 4px); min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 10px; cursor: pointer; text-align: left; color: var(--text);
   border: 1px solid rgba(255, 255, 255, .07); background: rgba(10, 14, 24, .5); backdrop-filter: blur(6px); transition: border-color .15s, background .15s; }
 .t2-sub .t2-mini b { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; } .t2-sub .t2-mini span { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .t2-sub .t2-mini:hover { border-color: rgba(200, 162, 74, .6); background: rgba(200, 162, 74, .1); }

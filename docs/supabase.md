@@ -1,4 +1,21 @@
-# Supabase 연동 (온라인 계정 · 토큰 · 이적시장) — 준비 단계
+# Supabase 연동
+
+## 지금 켜져 있는 것: 랭킹 (2026-12-07)
+
+프로젝트: `https://hehqavwgpeuwlzehwtst.supabase.co` (서울). 공개 키는 `js/cloud.js`에 들어 있습니다.
+
+1. 대시보드 → **SQL Editor**에 `supabase/migrations/20261207000000_rankings.sql`을 통째로 붙여 실행합니다. 여러 번 실행해도 됩니다.
+2. **Authentication → Sign In / Providers**에서 **Allow anonymous sign-ins**를 켭니다. 랭킹 참여자는 가입 없이 익명 계정을 씁니다.
+3. 끝. 게임 타이틀 → **랭킹**, 판타지 → 온라인 대련 화면 위쪽 → **랭킹 보기**.
+
+- 랭킹 3종: 판타지 구단 가치 (`fz_value`) · 판타지 대련 (`fz_duel`) · 커리어 감독 점수 (`career`). 계산은 `js/ranking.js`.
+- 쓰기는 `submit_score()` · `rename_ranker()` · `leave_ranking()` 함수로만 됩니다 (자기 줄만, 20초에 한 번).
+- 부정 기록은 대시보드 → Table Editor → `rankings`에서 줄을 지우면 됩니다.
+- 디스코드 로그인은 아직 꺼져 있습니다 (`Cloud.DISCORD = false`).
+
+---
+
+# (보류) 온라인 계정 · 토큰 · 이적시장
 
 지금 저장소에 들어 있는 것과, 실제로 켜려면 해야 할 일을 적어 둡니다.
 `js/cloud.js`의 `URL` · `KEY`가 비어 있는 동안 게임에서는 아무것도 바뀌지 않습니다.

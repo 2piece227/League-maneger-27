@@ -10,7 +10,7 @@
     el.classList.add('t2');
     // 보조 메뉴(설정 · 업데이트 노트 · 디스코드)는 아래 한 줄로
     const sub = document.createElement('div'); sub.className = 't2-sub';
-    ['settings', 'updates', 'discord', 'home'].forEach(k => { const b = menu.querySelector(`[data-action="${k}"]`); if (b) { b.classList.add('t2-mini'); sub.appendChild(b); } });
+    ['settings', 'updates', 'ranking', 'discord', 'home'].forEach(k => { const b = menu.querySelector(`[data-action="${k}"]`); if (b) { b.classList.add('t2-mini'); sub.appendChild(b); } });
     menu.after(sub);
     const cont = document.createElement('div'); cont.className = 't2-cont'; menu.before(cont);
     // 모드 선택: 커리어 · 판타지 카드 (각각 새로 시작 · 불러오기). 예전 목록 버튼(새 게임 · 불러오기 · 판타지)은 숨긴다

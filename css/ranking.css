@@ -1,0 +1,35 @@
+/* 랭킹 (js/ranking.js) */
+.modal.rk-modal { width: min(640px, calc(100vw - 24px)); max-width: none; }
+.rk-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.rk-tabs button { flex: 1 1 0; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-tabs button.on { color: var(--gold-2); border-color: rgba(200, 162, 74, .7); background: rgba(200, 162, 74, .12); }
+.rk-desc { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+.rk-load { padding: 28px 8px; text-align: center; color: var(--muted); font-size: 13px; }
+.rk-list { list-style: none; margin: 0; padding: 0; max-height: min(52vh, 460px); overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
+.rk-list li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto minmax(0, auto); align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid rgba(255, 255, 255, .04); font-size: 13px; }
+.rk-list li:first-child { border-top: 0; }
+.rk-list li.me { background: rgba(58, 160, 255, .12); box-shadow: inset 3px 0 0 var(--accent); }
+.rk-n { font-family: var(--f-ui, inherit); font-size: 15px; color: var(--muted); text-align: center; }
+.rk-list li.top1 .rk-n { color: #f0d58a; } .rk-list li.top2 .rk-n { color: #cfd8e6; } .rk-list li.top3 .rk-n { color: #d49a6a; }
+.rk-name { font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-team { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.rk-team img { width: 18px; height: 18px; object-fit: contain; }
+.rk-sc { display: flex; flex-direction: column; align-items: flex-end; text-align: right; min-width: 0; }
+.rk-sc b { color: var(--gold-2); font-size: 13px; white-space: nowrap; }
+.rk-sc small { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+.rk-mine { margin-top: 6px; }
+.rk-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.rk-foot b { color: var(--text); } .rk-foot small { display: block; margin-top: 2px; }
+.rk-btns { display: flex; gap: 6px; }
+.rk-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+@media (max-width: 520px) {
+  .rk-list li { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; padding: 8px 10px; }
+  .rk-list li .rk-team { display: none; }
+  .rk-sc small { max-width: 140px; }
+}
+.rk-tabs button small { font-size: inherit; color: inherit; }
+@media (max-width: 520px) {
+  .rk-tabs button small { display: none; }
+  .rk-list { max-height: 42vh; }
+  .rk-foot { margin-top: 8px; }
+}
