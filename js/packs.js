@@ -90,11 +90,11 @@ const Packs = {
     { id: 'pro', g: 'shop', name: '프로 팩', n: 5, price: 10000, mid: 80, k: 3, bulk: 'plus', skin: 'k-pro' },
     { id: 'role', g: 'shop', choose: 'role', name: '라인 팩', n: 3, price: 15000, mid: 80, k: 3, bulk: 1, skin: 'k-role' },
     { id: 'league', g: 'shop', choose: 'league', name: '리그 팩', n: 5, price: 20000, mid: 80, k: 3, bulk: 1 },
-    { id: 'plus', g: 'prem', name: '프로 플러스 팩', n: 5, price: 40000, mid: 82, k: 3, sure: [80], limit: 10, pity: 1, skin: 'k-plus', desc: '80+ 1장 확정' },
-    { id: 'highlight', g: 'prem', name: '하이라이트 팩', n: 3, price: 70000, mid: 84, k: 3, sure: [85], limit: 5, pity: 1, skin: 'k-hl', desc: '85+ 1장 확정' },
-    { id: 'scout', g: 'prem', choose: 'role', scout: 1, name: '스카우트 팩', n: 3, price: 50000, min: 80, mid: 86, k: 3, limit: 3, pity: 1, skin: 'k-scout', desc: '3장 중 1장 선택' },
-    { id: 'mega', g: 'prem', name: '메가 팩', n: 12, price: 150000, mid: 82, k: 3, sure: [80, 80, 80], limit: 2, pity: 1, skin: 'k-mega', desc: '80+ 3장 확정' },
-    { id: 'pickup', g: 'pickup', name: '픽업 팩', n: 3, price: 60000, mid: 84, k: 3, sure: [85], limit: 10, pity: 1, pickup: 25, skin: 'k-pick', desc: '85+ 1장 · 픽업 확률 업' },
+    { id: 'plus', g: 'prem', name: '프로 플러스 팩', n: 5, price: 40000, mid: 82, k: 3, sure: [80], limit: 10, pity: 1, eMul: 2, skin: 'k-plus', desc: '80+ 1장 확정' },
+    { id: 'highlight', g: 'prem', name: '하이라이트 팩', n: 3, price: 70000, mid: 84, k: 3, sure: [85], limit: 5, pity: 1, eMul: 2, skin: 'k-hl', desc: '85+ 1장 확정' },
+    { id: 'scout', g: 'prem', choose: 'role', scout: 1, name: '스카우트 팩', n: 3, price: 50000, min: 80, mid: 86, k: 3, limit: 3, pity: 1, eMul: 2, skin: 'k-scout', desc: '3장 중 1장 선택' },
+    { id: 'mega', g: 'prem', name: '메가 팩', n: 12, price: 150000, mid: 82, k: 3, sure: [80, 80, 80], limit: 2, pity: 1, eMul: 2, skin: 'k-mega', desc: '80+ 3장 확정' },
+    { id: 'pickup', g: 'pickup', name: '픽업 팩', n: 3, price: 60000, mid: 84, k: 3, sure: [85], limit: 10, pity: 1, eMul: 2, pickup: 25, skin: 'k-pick', desc: '85+ 1장 · 픽업 확률 업' },
     // 코칭스태프 카드: 실제 코치 능력치(밴픽 · 관리 · 전술 · 육성 1~20)와 특성을 그대로 가져온다 · OVR = 30 + 평균 × 3.4 (+헤드 2 · 특성당 1)
     { id: 'staff-start', g: 'staff', staff: 1, name: '스태프 스타터', n: 3, price: 0, mid: 70, k: 3, skin: 'k-staff', desc: '판타지 시작 시 1개 무료 · 코치 3명' },
     { id: 'staff', g: 'staff', staff: 1, name: '스태프 팩', n: 1, price: 8000, mid: 76, k: 3, bulk: 1, skin: 'k-staff' },
@@ -155,7 +155,7 @@ const Packs = {
   },
   tierP(pk) { if (pk.mat) return Object.entries(pk.mat).map(([t, p]) => ['m-' + t, p]); const o = {}; this.odds(pk).forEach(({ c, p }) => { const t = c.icon ? 'icon' : this.tierOf(c.ovr); o[t] = (o[t] || 0) + p; }); return ['base', 'star', 'elite', 'icon'].filter(t => o[t] > 0).map(t => [t, o[t]]); },
   pct(p) { const v = p * 100; return v >= 10 ? v.toFixed(0) + '%' : v >= 1 ? v.toFixed(1) + '%' : v >= .01 ? v.toFixed(2) + '%' : v > 0 ? v.toPrecision(2).replace(/e-(\d+)/, (m, e) => '×10⁻' + e) + '%' : '0%'; },
-  tierOf(o) { return o >= 90 ? 'elite' : o >= 71 ? 'star' : 'base'; },   // 현역 카드 (ICON은 c.icon으로 따로)
+  tierOf(o) { return o >= 90 ? 'elite' : o >= 80 ? 'star' : 'base'; },   // 현역 카드 (ICON은 c.icon으로 따로) · 스타 기준 71 → 80 (스타가 너무 흔했다 — 베타 피드백)
   TIER_KO: { base: '베이스', star: '스타', elite: '엘리트', icon: 'ICON', 'm-bronze': '브론즈', 'm-silver': '실버', 'm-gold': '골드', 'm-dia': '다이아' },
   // 시즌 카드: 연도마다 무늬 · 모양이 바뀐다 (4가지가 돌아가며) · 'LIVE 27'
   yy() { let y = 0; try { y = typeof Schedule !== 'undefined' && Schedule.season ? +Schedule.season() : 0; } catch (e) {} return y > 2000 ? y : 2027; },
@@ -186,7 +186,7 @@ const Packs = {
       if (pk.pity) {
         if (this.pity.i >= P.i - 1) q = { ...q, iconOnly: 1, min: 0 };
         else if (this.pity.e >= P.e - 1) q.min = 90;
-        else if (this.pity.e > P.e * .8) q.eMul = 1 + 4 * (this.pity.e - P.e * .8) / (P.e * .2);
+        else if (this.pity.e > P.e * .8) q.eMul = (pk.eMul || 1) + 4 * (this.pity.e - P.e * .8) / (P.e * .2);
       }
       if (forcePick && i === 0) q = { ...q, only: up, min: 0 };
       const c = this.draw(this.odds(q)); cards.push(c);

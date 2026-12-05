@@ -107,9 +107,10 @@ const Fantasy = {
     (F.cards || []).forEach(c => { if (!c.icon) return; const x = Packs.pool().icon.find(i => i.id === c.id); if (x) { c.ovr = x.ovr; c.attr = Packs.iconAttrs(x); } else c.ovr = (c.ovr || 95) + 5; });
     F.icv = 2; this._cl = {};
   },
-  MAT_SELL: { bronze: 1000, silver: 2000, gold: 5000, dia: 12000 },
+  MAT_SELL: { bronze: 1000, silver: 2000, gold: 3500, dia: 6000 },
   MAT_WIN: { bronze: .75, silver: .22, gold: .03 },   // 승리할 때마다 재료 카드 1장
-  SELL: c => c.mat ? Fantasy.MAT_SELL[c.mat] || 500 : Math.max(500, Math.round((Fantasy.cur(c) - 50) * 150 / 100) * 100),
+  // 판매가: OVR 6마다 2배 (60 → 100 · 70 → 300 · 80 → 1,000 · 90 → 3,200 · 100 → 10,200). 예전 값(70 → 3,000)은 루키 팩을 사서 팔기만 해도 4배가 남았다 — 베타 제보
+  SELL: c => c.mat ? Fantasy.MAT_SELL[c.mat] || 500 : Math.max(100, Math.round(Math.pow(2, (Fantasy.cur(c) - 60) / 6)) * 100),
   // ---------- 강화 (+1~+10) ----------
   //   누적 OVR: UP[lv] · 풀게이지 성공 확률: RATE[목표 단계] · 실패하면 항상 -1 (0 아래로는 안 내려감) · 재료는 성공 · 실패 모두 사라진다
   //   게이지 기준 = 지금 OVR(기본 + 강화) — 낮은 카드를 높게 올릴수록 더 비싼 재료가 든다
