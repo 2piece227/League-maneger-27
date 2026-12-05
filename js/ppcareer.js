@@ -11,7 +11,7 @@ const PPCareer = {
   async load() { if (this.data) return this.data; try { this.data = await (await fetch('data/careers.json?v=3')).json(); } catch (e) { this.data = { teams: {}, titles: {} }; } return this.data; },
   real(p) { return ((this.data || {}).teams || {})[p.id] || []; },
   realTitles(p) { return ((this.data || {}).titles || {})[p.id] || []; },
-  titles(p) { const G2 = Awards.of(p.id), R = this.realTitles(p).filter(x => !G2.some(h => h.label === x.label)); return [...G2, ...R].sort((a, b) => b.y - a.y); },
+  titles(p) { const G2 = Awards.of(p.id).filter(h => !Awards.QUAL_RE.test(h.label || '')), R = this.realTitles(p).filter(x => !G2.some(h => h.label === x.label)); return [...G2, ...R].sort((a, b) => b.y - a.y); },
   gname(l) {
     const M = [[/월즈|Worlds|World Championship/, '월즈'], [/MSI|Mid-Season/, 'MSI'], [/First Stand|퍼스트/, '퍼스트 스탠드'], [/Esports World Cup|EWC/, 'EWC'], [/Asian Games|아시안/, '아시안게임'],
       [/KeSPA/, 'KeSPA컵'], [/LCK Cup|LCK컵/, 'LCK컵'], [/Demacia/, '데마시아컵'], [/LCK|Champions/, 'LCK'], [/LPL/, 'LPL'], [/LEC|EU LCS/, 'LEC'], [/LCS/, 'LCS']];
