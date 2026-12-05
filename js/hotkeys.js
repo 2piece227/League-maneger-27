@@ -25,7 +25,7 @@ const Hotkeys = {
     if (e.key === '?' && !this.typing(e.target)) { e.preventDefault(); return this.help(); }
     if (!this.on() || e.isComposing) return;
     const k = e.key, r = this.inGame() ? Router.current() : '', modal = $$('.modal-back').pop();
-    if (!modal && $$('.ug-stage, .pk-stage, .ip-stage, .proc-back').length && !this.typing(e.target)) return;   // 판타지 강화 · 팩 · 카드 화면 위에서는 단축키가 뒤 화면을 건드리지 않게
+    if (!modal && $$('.ug-stage, .pk-stage, .ip-stage, .proc-back, .ol-stage').length && !this.typing(e.target)) return;   // 판타지 강화 · 팩 · 카드 화면 위에서는 단축키가 뒤 화면을 건드리지 않게
     if (this.typing(e.target)) {
       if (k === 'Enter' && e.target.classList.contains('dr-q') && this.click('.dr-lockin')) e.preventDefault();
       return;

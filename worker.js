@@ -48,7 +48,7 @@ const IDLE_MS = 2 * 60 * 60 * 1000;   // 2시간 아무 일 없으면 방을 지
 export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.ctx.blockConcurrencyWhile(async () => { this.room = (await this.ctx.storage.get('room')) || null; this.log = (await this.ctx.storage.get('log')) || []; });
+    this.ctx.blockConcurrencyWhile(async () => { this.room = (await this.ctx.storage.get('room')) || null; this.log = (await this.ctx.storage.get('log')) || []; this.rl = (await this.ctx.storage.get('rl')) || []; });
   }
   fresh() { return { host: null, seats: { 1: null, 2: null }, rules: { ...DEF }, phase: 'lobby', seed: null, n: 0 }; }
   async fetch(req) {
@@ -58,7 +58,7 @@ export class Room extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
   async save() { await this.ctx.storage.put('room', this.room); await this.ctx.storage.setAlarm(Date.now() + IDLE_MS); }
-  async alarm() { await this.ctx.storage.deleteAll(); this.room = null; this.log = []; this.ctx.getWebSockets().forEach(ws => { try { ws.close(1000, 'expired'); } catch (e) {} }); }
+  async alarm() { await this.ctx.storage.deleteAll(); this.room = null; this.log = []; this.rl = []; this.ctx.getWebSockets().forEach(ws => { try { ws.close(1000, 'expired'); } catch (e) {} }); }
   send(ws, o) { try { ws.send(JSON.stringify(o)); } catch (e) {} }
   all(o) { const s = JSON.stringify(o); this.ctx.getWebSockets().forEach(ws => { try { ws.send(s); } catch (e) {} }); }
   online() { const on = new Set(this.ctx.getWebSockets().filter(ws => ws.readyState === 1).map(ws => (ws.deserializeAttachment() || {}).id).filter(Boolean)); return on; }
@@ -78,7 +78,7 @@ export class Room extends DurableObject {
       if (!R.host) R.host = id;
       ws.serializeAttachment({ id, last: 0 });
       await this.save();
-      this.send(ws, { t: 'hi', slot: s, chat: this.log.slice(-40) });
+      this.send(ws, { t: 'hi', slot: s, chat: this.log.slice(-40), relays: R.phase === 'lobby' ? [] : this.rl });   // 다시 들어오면 이번 대련의 밴픽 · 결과를 처음부터 다시 맞춘다
       return this.all({ t: 'state', room: this.view() });
     }
     const s = this.slotOf(at.id), R = this.room; if (!s || !R) return;
@@ -97,16 +97,18 @@ export class Room extends DurableObject {
     }
     if (m.t === 'start' && R.phase === 'lobby' && R.host === at.id) {
       if (!R.seats[1] || !R.seats[2] || !R.seats[1].ready || !R.seats[2].ready) return this.send(ws, { t: 'err', msg: '두 사람 모두 준비해야 시작할 수 있습니다' });
-      R.phase = 'meta'; R.seed = crypto.randomUUID(); R.n = 0; R.startAt = Date.now();
+      R.phase = 'meta'; R.seed = crypto.randomUUID(); R.n = 0; R.startAt = Date.now(); this.rl = []; await this.ctx.storage.put('rl', this.rl);
       await this.save(); return this.all({ t: 'state', room: this.view() });
     }
     if (m.t === 'phase' && R.host === at.id && ['lobby', 'meta', 'draft', 'match', 'result'].includes(m.v)) {
-      R.phase = m.v; if (m.v === 'lobby') { R.seats[1] && (R.seats[1].ready = false); R.seats[2] && (R.seats[2].ready = false); }
+      R.phase = m.v; if (m.v === 'lobby') { R.seats[1] && (R.seats[1].ready = false); R.seats[2] && (R.seats[2].ready = false); this.rl = []; await this.ctx.storage.put('rl', this.rl); }
       await this.save(); return this.all({ t: 'state', room: this.view() });
     }
     if (m.t === 'relay') {   // 밴픽 한 수 · 관전 조작: 서버가 번호를 매겨 두 화면이 같은 순서로 처리한다
       R.n++; await this.ctx.storage.put('room', this.room);
-      return this.all({ t: 'relay', from: s, n: R.n, kind: String(m.kind || '').slice(0, 20), data: m.data ?? null });
+      const out = { t: 'relay', from: s, n: R.n, kind: String(m.kind || '').slice(0, 20), data: m.data ?? null };
+      if (['meta', 'mv', 'res', 'nx'].includes(out.kind) && this.rl.length < 600) { this.rl.push(out); await this.ctx.storage.put('rl', this.rl); }   // 다시 접속한 사람에게 보낼 기록
+      return this.all(out);
     }
     if (m.t === 'leave') {
       R.seats[s] = null; if (R.host === at.id) R.host = (R.seats[1] || R.seats[2] || {}).id || null;

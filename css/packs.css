@@ -531,3 +531,58 @@ body.ol-live { overflow: hidden; }
   .ols-title h1 { font-size: 34px; } .ols-cb .ol-log { max-height: 140px; min-height: 80px; }
 }
 .ol-rule select { max-width: 60%; }
+
+/* ---------- 온라인 대련: 밴픽 · 경기 · 세트 결과 ---------- */
+.ol-stage.s-draft .ols-body, .ol-stage.s-live .ols-body { padding: 0; align-items: stretch; }
+.ol-stage.s-draft .ols-body > *, .ol-stage.s-live .ols-body > * { margin: 0; }
+.ols-chat { z-index: 80; }
+.od { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; padding: 12px 16px; gap: 10px; font-family: "Noto Sans KR", sans-serif; }
+.od-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.od-ph small { display: block; color: #9aa4ba; font-size: 12px; letter-spacing: .08em; } .od-ph b { font-size: 20px; } .od-ph b.b { color: #6fa8ff; } .od-ph b.r { color: #ff6f7d; }
+.od-time { font-size: 30px; min-width: 56px; text-align: center; padding: 2px 10px; border-radius: 8px; background: #ffffff0d; border: 1px solid #ffffff1f; } .od-time.low { color: #ff6f7d; border-color: #ff6f7d88; }
+.od-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr) 230px; gap: 12px; }
+.od-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; } .od-side h4 { margin: 0; font-size: 16px; } .od-side h4 small { display: block; font-size: 11px; letter-spacing: .2em; }
+.od-side.b h4 small { color: #6fa8ff; } .od-side.r h4 small { color: #ff6f7d; } .od-side.r { text-align: right; } .od-side.me h4 { color: #f0d58a; }
+.od-bans { display: flex; gap: 4px; } .od-side.r .od-bans { justify-content: flex-end; }
+.od-bans i { width: 34px; height: 34px; border-radius: 6px; background: #ffffff0a; border: 1px solid #ffffff14; overflow: hidden; } .od-bans img { width: 100%; height: 100%; filter: grayscale(1) brightness(.7); }
+.od-slots { display: flex; flex-direction: column; gap: 6px; }
+.od-slot { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: #ffffff08; border: 1px solid #ffffff12; min-width: 0; } .od-side.r .od-slot { flex-direction: row-reverse; }
+.od-slot.on { border-color: #ffffff30; } .od-side.b .od-slot.on { background: #3b7bff1f; } .od-side.r .od-slot.on { background: #e2575c1f; }
+.od-r svg, .od-r img { width: 16px; height: 16px; opacity: .8; }
+.od-pc { width: 40px; height: 40px; border-radius: 6px; overflow: hidden; background: #0005; flex: none; } .od-pc img { width: 100%; height: 100%; }
+.od-slot b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .od-slot small { color: #9aa4ba; font-size: 11.5px; }
+.od-slot > div:last-child { min-width: 0; }
+.od-pool { display: flex; flex-direction: column; min-height: 0; gap: 8px; background: #ffffff05; border: 1px solid #ffffff12; border-radius: 10px; padding: 10px; }
+.od-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.od-q { flex: 1 1 160px; min-width: 0; font: inherit; padding: 7px 10px; background: #0b1120; color: #eef1f7; border: 1px solid #ffffff26; border-radius: 6px; }
+.od-rf { display: flex; gap: 4px; flex-wrap: wrap; } .od-rf button, .od-roles button { font: inherit; font-size: 12.5px; padding: 5px 9px; border-radius: 14px; background: transparent; color: #9aa4ba; border: 1px solid #ffffff26; cursor: pointer; }
+.od-rf button.on, .od-roles button.on { color: #120d02; background: #f0d58a; border-color: #f0d58a; }
+.od-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; align-content: start; }
+.od-c { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; background: transparent; border: 1px solid transparent; border-radius: 6px; color: #dfe5f2; cursor: pointer; font: inherit; }
+.od-c img { width: 52px; height: 52px; border-radius: 6px; } .od-c span { font-size: 11px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.od-c:hover:not(:disabled) { border-color: #ffffff40; } .od-c.on { border-color: #f0d58a; background: #f0d58a1a; } .od-c:disabled { cursor: default; } .od-c.used { opacity: .25; filter: grayscale(1); }
+.od-t { position: absolute; top: 2px; left: 4px; font-style: normal; font-size: 10px; font-weight: 800; padding: 0 4px; border-radius: 3px; background: #000a; } .od-t.t-S { color: #ff8f5a; } .od-t.t-A { color: #f0d58a; } .od-t.t-B { color: #8fd18f; } .od-t.t-C { color: #9aa4ba; }
+.od-go { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .od-sel { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; } .od-sel img { width: 40px; height: 40px; border-radius: 6px; } .od-sel.e { color: #9aa4ba; }
+.od-roles { display: flex; gap: 4px; flex-wrap: wrap; }
+.od-lock { min-width: 120px; }
+.od-ready .od-sum { margin: 10px auto; max-width: 760px; } .od-sum h4 { margin: 0 0 6px; } .od-sum.b h4 { color: #6fa8ff; } .od-sum.r h4 { color: #ff6f7d; }
+.od-sum > div { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; } .od-sum span { display: flex; flex-direction: column; align-items: center; width: 96px; animation: olsUp .4s both; } .od-sum img { width: 64px; height: 64px; border-radius: 8px; } .od-sum b { font-size: 13px; } .od-sum small { color: #9aa4ba; font-size: 11px; }
+.ol-live-host { position: relative; flex: 1; min-height: 0; display: flex; }
+.ol-stage .lv-full { position: absolute; inset: 0; z-index: 5; }
+.od-ovr { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: #04070cb3; } .od-ovr.solo { position: relative; flex: 1; background: none; }
+.od-res { text-align: center; padding: 24px 32px; border-radius: 14px; background: #0b1120f2; border: 1px solid #ffffff26; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: min(420px, 90vw); }
+.od-res > small { color: #9aa4ba; letter-spacing: .2em; } .od-res > b { font-size: 40px; letter-spacing: .06em; } .od-res.win > b { color: #f0d58a; } .od-res.lose > b { color: #9aa4ba; }
+.od-sc { display: flex; align-items: center; gap: 14px; font-size: 15px; } .od-sc em { font-style: normal; font-size: 26px; font-weight: 800; } .od-sc span:first-child { color: #6fa8ff; } .od-sc span:last-child { color: #ff6f7d; }
+.od-nx { color: #9aa4ba; } .od-diff { color: #ffb36b; font-size: 12.5px; margin: 0; }
+@media (max-width: 900px) {
+  .od { padding: 8px 10px; gap: 6px; } .od-ph b { font-size: 16px; } .od-time { font-size: 22px; }
+  .od-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 6px; }
+  .od-pool { grid-column: 1 / -1; grid-row: 2; padding: 8px; } .od-side.b { grid-row: 1; grid-column: 1; } .od-side.r { grid-row: 1; grid-column: 2; }
+  .od-side h4 { font-size: 13px; } .od-bans i { width: 22px; height: 22px; } .od-slots { gap: 3px; }
+  .od-slot { padding: 3px 5px; gap: 5px; } .od-pc { width: 26px; height: 26px; } .od-slot b { font-size: 11.5px; } .od-slot small { font-size: 10px; } .od-r { display: none; }
+  .od-grid { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 4px; } .od-c img { width: 42px; height: 42px; } .od-c span { font-size: 10px; }
+  .od-lock { min-width: 96px; } .od-res > b { font-size: 30px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .od-main { grid-template-columns: 150px minmax(0, 1fr) 150px; grid-template-rows: minmax(0, 1fr); } .od-side.b, .od-side.r, .od-pool { grid-row: 1; } .od-side.b { grid-column: 1; } .od-pool { grid-column: 2; } .od-side.r { grid-column: 3; }
+}
