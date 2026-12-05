@@ -1,5 +1,5 @@
 {
- "_설명": "ICON 카드 (연도와 상관없이 각 리그를 빛낸 레전드). ovr: 95~114 (현역 최상위 99보다 높게 · 100 넘는 건 ICON 중에서도 최상위만) · suggest: 커리어 기록 참고값 (data/icon-career.json 점수 + 리그 격차 보정 LCK +0.8 · LPL +0.6 · LEC −0.6 · LCS −1.1 → 95~103, ovr이 없으면 이 값). trait: 전용 특성 {name, desc, fx} — fx는 아래 _fx 목록에서 골라 숫자를 넣는다 (기존 특성보다 조금 세게 해도 됨). 세부 능력치는 ovr에 맞춰 자동으로 만든다. check가 붙은 선수는 현역 · 은퇴 여부 확인 뒤 남기거나 지우면 된다. ovr이 null이면 미리보기에서 suggest(없으면 95) · traits: 기존 특성 id 목록(예: [\"immortal\"]) · trait: ICON 전용 신규 특성. fx에 attrGroup: [\"physical\", 2] 처럼 쓰면 그 분류 능력치가 모두 오른다 (physical=기술 · macro=운영 · mental=멘탈 · role=포지션 특화) · champs: 대표 챔피언 id 목록 (비우면 지금 선수 기록에서) · photo: 카드 사진 (assets/icons/...) · bio: 카드 뒷면 선수 약력 (카드를 누르면 뒤집힌다)",
+ "_설명": "ICON 카드 (연도와 상관없이 각 리그를 빛낸 레전드). ovr: 100~119 (ICON 최저 100 · 현역 최상위 99보다 항상 높게) · suggest: 커리어 기록 참고값 (data/icon-career.json 점수 + 리그 격차 보정 LCK +0.8 · LPL +0.6 · LEC −0.6 · LCS −1.1 + 5 → 100~108, ovr이 없으면 이 값). trait: 전용 특성 {name, desc, fx} — fx는 아래 _fx 목록에서 골라 숫자를 넣는다 (기존 특성보다 조금 세게 해도 됨). 세부 능력치는 ovr에 맞춰 자동으로 만든다. check가 붙은 선수는 현역 · 은퇴 여부 확인 뒤 남기거나 지우면 된다. ovr이 null이면 미리보기에서 suggest(없으면 100) · traits: 기존 특성 id 목록(예: [\"immortal\"]) · trait: ICON 전용 신규 특성. fx에 attrGroup: [\"physical\", 2] 처럼 쓰면 그 분류 능력치가 모두 오른다 (physical=기술 · macro=운영 · mental=멘탈 · role=포지션 특화) · champs: 대표 챔피언 id 목록 (비우면 지금 선수 기록에서) · photo: 카드 사진 (assets/icons/...) · bio: 카드 뒷면 선수 약력 (카드를 누르면 뒤집힌다)",
  "_예시": {
   "name": "Faker",
   "ovr": 105,
@@ -56,7 +56,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 100,
+   "suggest": 105,
    "photo": "assets/icons/smeb.webp?v=2",
    "bio": "Smeb은 LCK 탑 라이너의 한 시대를 대표하는 이름이다. ROX 타이거즈 시절 2016 LCK 서머 우승을 차지했고, 그해 월드 챔피언십 4강까지 올랐다. 라인전부터 한타까지 빈틈이 없어 '탑의 교과서'로 불렸다."
   },
@@ -68,7 +68,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 99,
+   "suggest": 104,
    "photo": "assets/icons/cuvee.webp",
    "bio": "CuVee는 삼성 갤럭시에서 오래 뛴 탑 라이너다. 2017 월드 챔피언십에서 팀의 우승을 이끌며 세계 정상에 섰다. 화려함보다 단단함으로 팀의 기둥 역할을 한 선수다.",
    "photoFit": "head"
@@ -81,7 +81,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 101,
+   "suggest": 106,
    "photo": "assets/icons/khan.webp?v=2",
    "bio": "Khan은 공격적인 탑 라이너의 대명사다. 롱주 게이밍, SK텔레콤 T1, 담원 기아에서 LCK 우승을 거뒀다. 상대 탑을 끝까지 몰아붙이는 라인전으로 '칸'이라는 이름만으로도 탑을 긴장하게 만들었다."
   },
@@ -93,7 +93,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": {"name": "더 정글", "desc": "정글 그 자체. 정글 특화 능력치가 모두 크게 오릅니다.", "fx": {"attrGroup": ["role", 4]}},
-   "suggest": 101,
+   "suggest": 106,
    "photo": "assets/icons/bengi.webp?v=2",
    "bio": "Bengi는 SK텔레콤 T1 왕조의 정글러다. 2013 · 2015 · 2016 세 번의 월드 챔피언십 우승을 함께했다. 화려한 플레이보다 팀을 위한 시야와 판단으로 왕조를 받친 '보이지 않는 손'이었다."
   },
@@ -105,7 +105,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 100,
+   "suggest": 105,
    "photo": "assets/icons/score.webp",
    "bio": "Score는 KT 롤스터 한 팀에서만 뛴 원클럽맨이다. 원딜로 데뷔해 정글러로 전향했고, 오랜 기다림 끝에 2018 LCK 서머에서 우승을 차지했다. 은퇴 후에도 KT에 남아 지도자의 길을 걸었다.",
    "photoFit": "head"
@@ -116,7 +116,7 @@
    "league": "LCK",
    "role": "JGL",
    "nation": "South Korea",
-   "ovr": 102,
+   "ovr": 107,
    "trait": {
     "name": "탁월함",
     "desc": "10년의 탁월함. 어느 시즌에도 기량이 흔들리지 않습니다 (컨디션 기복이 적음).",
@@ -124,7 +124,7 @@
      "formAmp": 0.6
     }
    },
-   "suggest": 103,
+   "suggest": 108,
    "photo": "assets/icons/peanut.webp",
    "bio": "Peanut은 10년 넘게 정상급 기량을 지킨 정글러다. ROX 타이거즈, SK텔레콤 T1, 킹존 드래곤X, 젠지 등 여러 팀에서 LCK 우승을 거뒀고 2017 MSI 정상에도 올랐다. 시즌이 바뀌어도 흔들리지 않는 꾸준함으로 'LCK 10년의 탁월함'을 보여준 선수다.",
    "photoBy": "user"
@@ -135,7 +135,7 @@
    "league": "LCK",
    "role": "MID",
    "nation": "South Korea",
-   "ovr": 114,
+   "ovr": 119,
    "trait": {
     "name": "고전파",
     "desc": "기본기의 정점. 피지컬 · 라인전 · 성장 · 반응속도가 모두 오릅니다.",
@@ -168,7 +168,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 100,
+   "suggest": 105,
    "photo": "assets/icons/kuro.webp",
    "bio": "Kuro는 ROX 타이거즈의 미드 라이너로 2016 LCK 서머 우승을 이끌었다. 넓은 챔피언 폭과 침착한 운영으로 팀의 중심을 잡았다. 화려한 슈퍼플레이보다 실수하지 않는 미드의 정석에 가까웠다.",
    "photoFit": "head"
@@ -181,7 +181,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 102,
+   "suggest": 107,
    "photo": "assets/icons/pawn.webp",
    "bio": "PawN은 삼성 화이트의 미드 라이너로 2014 월드 챔피언십 우승을 차지했다. 이후 중국 EDG로 건너가 2015 MSI 우승을 거뒀고, KT 롤스터에서 2018 LCK 서머 우승을 더했다. 한·중 무대를 모두 정복한 미드 라이너다.",
    "photoFit": "head"
@@ -192,9 +192,9 @@
    "league": "LCK",
    "role": "BOT",
    "nation": "South Korea",
-   "ovr": 104,
+   "ovr": 109,
    "trait": null,
-   "suggest": 102,
+   "suggest": 107,
    "photo": "assets/icons/bang.webp",
    "bio": "Bang은 SK텔레콤 T1 전성기의 원딜이다. 2015 · 2016 월드 챔피언십 2연패를 함께했고 MSI 우승도 거뒀다. 한타에서 실수하지 않는 안정감으로 '원딜의 정석'이라 불렸다.",
    "photoBy": "user"
@@ -205,7 +205,7 @@
    "league": "LCK",
    "role": "BOT",
    "nation": "South Korea",
-   "ovr": 107,
+   "ovr": 112,
    "trait": {
     "name": "신궁",
     "desc": "한 발도 허투루 쏘지 않는 정확함. 교전 피해와 마무리 능력이 오릅니다.",
@@ -214,7 +214,7 @@
      "finish": 1.2
     }
    },
-   "suggest": 101,
+   "suggest": 106,
    "photo": "assets/icons/pray.webp",
    "bio": "PraY는 '신궁'이라는 별명으로 기억되는 원딜이다. 나진 시절부터 정상급 원딜로 꼽혔고, 롱주 · 킹존에서 2017 서머와 2018 스프링 LCK 우승을 거뒀다. GorillA와의 바텀 듀오는 LCK 역사상 최고의 호흡 중 하나로 남아 있다.",
    "photoBy": "user"
@@ -225,9 +225,9 @@
    "league": "LCK",
    "role": "BOT",
    "nation": "South Korea",
-   "ovr": 102,
+   "ovr": 107,
    "trait": null,
-   "suggest": 103,
+   "suggest": 108,
    "photo": "assets/icons/deft.webp",
    "bio": "Deft는 10년 넘게 최정상을 지킨 원딜이다. EDG에서 2015 MSI 우승, KT에서 2018 LCK 서머 우승을 거뒀고, 2022년 DRX에서 마침내 월드 챔피언십 우승을 차지했다. 그해 그의 인터뷰는 '중꺾마(중요한 건 꺾이지 않는 마음)'라는 말로 남았다.",
    "photoBy": "user"
@@ -240,7 +240,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 102,
+   "suggest": 107,
    "photo": "assets/icons/wolf.webp",
    "bio": "Wolf는 SK텔레콤 T1의 서포터로 2015 · 2016 월드 챔피언십 우승을 함께했다. Bang과 함께 전성기 T1의 바텀을 책임졌다. 경기 밖에서는 특유의 입담과 유쾌함으로 팬들의 사랑을 받았다.",
    "photoBy": "user"
@@ -253,7 +253,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": {"name": "황금손", "desc": "그랩 한 번으로 판을 뒤집는 손. 첫 킬과 로밍이 잘 풀리고 원딜을 지켜 줍니다.", "fx": {"firstBlood": 1.3, "roam": 1.3, "adcGuard": 0.9}},
-   "suggest": 99,
+   "suggest": 104,
    "photo": "assets/icons/madlife.webp",
    "bio": "MaDLife는 초창기 LCK를 상징하는 서포터다. CJ 엔투스에서 그랩 · 갈고리 챔피언으로 보여준 예측 플레이는 '매드라이프의 갈고리'라는 말을 남겼다. 서포터도 경기를 지배할 수 있다는 것을 처음 보여준 선수다.",
    "photoFit": "head"
@@ -266,7 +266,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": null,
-   "suggest": 101,
+   "suggest": 106,
    "photo": "assets/icons/gorilla.webp",
    "bio": "GorillA는 노련한 운영과 판단으로 유명한 서포터다. ROX 타이거즈에서 2016 LCK 서머 우승, 킹존에서 2018 LCK 스프링 우승을 거뒀다. PraY와 오랫동안 바텀을 함께하며 최고의 듀오로 불렸다.",
    "photoFit": "head"
@@ -279,7 +279,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": {"name": "운영의 신", "desc": "판 전체를 읽는 서포터. 운영 능력치가 모두 오르고 시야가 넓어집니다.", "fx": {"attrGroup": ["macro", 2], "vision": 1}},
-   "suggest": 102,
+   "suggest": 107,
    "photo": "assets/icons/mata.webp?v=2",
    "bio": "Mata는 삼성 화이트의 서포터로 2014 월드 챔피언십 우승을 이끌었다. 시야와 로밍으로 맵 전체를 지휘해 '서포터가 팀의 두뇌가 될 수 있다'는 것을 보여줬다. 그해 삼성 화이트는 역대 최강의 팀 중 하나로 꼽힌다."
   },
@@ -291,7 +291,7 @@
    "nation": "South Korea",
    "ovr": null,
    "trait": {"icon": "🧙", "name": "도사", "desc": "엄청난 줄타기 생존. 죽을 피해를 받아도 한 싸움에 두 번까지 체력 몇 %로 버텨 내고, 교전에서도 한 끗 더 강합니다.", "fx": {"edge": 0.55, "dmg": 1.06}},
-   "suggest": 102,
+   "suggest": 107,
    "photo": "assets/icons/beryl-2.webp",
    "bio": "BeryL은 두 번의 월드 챔피언십 우승을 차지한 서포터다. 2020년 담원, 2022년 DRX에서 세계 정상에 올랐다. 남들이 생각하지 못한 챔피언과 판짜기로 경기 흐름을 바꾸는 승부사다.",
    "photoBy": "user"
@@ -302,9 +302,9 @@
    "league": "LPL",
    "role": "TOP",
    "nation": "South Korea",
-   "ovr": 105,
+   "ovr": 110,
    "trait": null,
-   "suggest": 101,
+   "suggest": 106,
    "photo": "assets/icons/theshy.webp?v=2",
    "bio": "TheShy는 LPL에서 뛴 한국인 탑 라이너로, 공격성의 끝을 보여준 선수다. 2018년 인빅터스 게이밍의 월드 챔피언십 우승을 이끌었다. 라인전에서 상대를 무너뜨리는 플레이로 '탑은 TheShy'라는 말을 남겼다."
   },
@@ -314,10 +314,10 @@
    "league": "LPL",
    "role": "TOP",
    "nation": "China",
-   "ovr": 99,
+   "ovr": 104,
    "trait": null,
    "memo": "현역 예외",
-   "suggest": 102,
+   "suggest": 107,
    "photo": "assets/icons/369.webp",
    "bio": "369는 LPL 최고의 탑 라이너 중 하나다. JDG에서 LPL 우승과 2023 MSI 우승을 거두며 정점에 섰다. 탱커와 딜러를 가리지 않는 넓은 챔피언 폭이 강점이다.",
    "photoFit": "head"
@@ -330,7 +330,7 @@
    "nation": "China",
    "ovr": null,
    "trait": null,
-   "suggest": 101,
+   "suggest": 106,
    "photo": "assets/icons/clearlove.webp",
    "bio": "Clearlove는 LPL 초창기부터 EDG를 이끈 정글러다. LPL 우승을 여러 차례 차지했고 2015 MSI 우승도 거뒀다. 오랫동안 '중국 정글의 아버지'로 불린 LPL의 상징이다."
   },
@@ -342,7 +342,7 @@
    "nation": "China",
    "ovr": null,
    "trait": null,
-   "suggest": 99,
+   "suggest": 104,
    "photo": "assets/icons/mlxg.webp",
    "bio": "Mlxg는 공격적인 침투로 유명한 RNG의 정글러다. 2018년 LPL 스프링과 MSI 우승을 함께했다. 상대 정글을 끝까지 파고드는 대담한 플레이로 팬들을 열광시켰다.",
    "photoFit": "head"
@@ -356,7 +356,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 100,
+   "suggest": 105,
    "photo": "assets/icons/karsa.webp",
    "bio": "Karsa는 대만 출신 정글러로 플래시 울브스, RNG, TES 등에서 활약했다. RNG의 2018 MSI 우승을 함께했고 TES에서도 LPL 우승을 거뒀다. 넓은 시야와 계산된 동선으로 팀의 판을 짜는 정글러다.",
    "photoFit": "head"
@@ -370,7 +370,7 @@
    "ovr": null,
    "trait": null,
    "memo": "현역 예외",
-   "suggest": 101,
+   "suggest": 106,
    "photo": "assets/icons/rookie.webp",
    "bio": "Rookie는 LPL에서 오래 활약한 한국인 미드 라이너다. 2018년 인빅터스 게이밍의 월드 챔피언십 우승을 이끌었다. 라인전과 한타 모두에서 압도적인 '미드 장인'으로 LPL 최고의 미드로 꼽혔다.",
    "photoFit": "head"
@@ -384,7 +384,7 @@
    "ovr": null,
    "trait": null,
    "memo": "현역 예외",
-   "suggest": 101,
+   "suggest": 106,
    "photo": "assets/icons/doinb.webp",
    "bio": "Doinb는 FPX의 미드 라이너로 2019 LPL 서머와 월드 챔피언십을 연달아 우승했다. 미드에서 로밍과 오더로 판 전체를 움직이는 독특한 스타일로 유명하다. 한국인으로서 LPL의 중심에 선 대표적인 선수다.",
    "photoFit": "head"
@@ -398,7 +398,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 101,
+   "suggest": 106,
    "photo": "assets/icons/scout.webp",
    "bio": "Scout는 EDG의 미드 라이너로 2021 월드 챔피언십 우승을 차지했다. 오랜 기간 LPL 정상급 미드로 활약했다. 꾸준함과 침착함으로 큰 경기에서 팀을 지탱했다.",
    "photoFit": "head"
@@ -411,7 +411,7 @@
    "nation": "China",
    "ovr": null,
    "trait": null,
-   "suggest": 99,
+   "suggest": 104,
    "photo": "assets/icons/cool.webp",
    "bio": "Cool은 LPL 초창기 OMG의 미드 라이너다. 2014년 전후 OMG를 국제무대 강호로 이끌며 중국 미드의 간판으로 활약했다. 초창기 LPL 팬들에게 오래 기억되는 이름이다."
   },
@@ -421,7 +421,7 @@
    "league": "LPL",
    "role": "BOT",
    "nation": "China",
-   "ovr": 108,
+   "ovr": 113,
    "trait": {
     "name": "광견",
     "desc": "물러서지 않는 공격성. 라인전 딜교환과 교전 화력이 오릅니다.",
@@ -430,7 +430,7 @@
      "dmg": 1.04
     }
    },
-   "suggest": 100,
+   "suggest": 105,
    "photo": "assets/icons/uzi.webp",
    "bio": "Uzi는 LPL을 넘어 세계 최고의 원딜로 불린 선수다. 2013 · 2014 월드 챔피언십 준우승, 2018 MSI 우승, 2018 아시안게임 금메달을 차지했다. 미친 듯한 공격성으로 '광견'이라 불렸고, 그의 이름은 지금도 원딜의 상징이다.",
    "photoBy": "user"
@@ -444,7 +444,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 102,
+   "suggest": 107,
    "photo": "assets/icons/jackeylove.webp",
    "bio": "JackeyLove는 2018년 인빅터스 게이밍에서 10대의 나이로 월드 챔피언십 우승을 차지한 원딜이다. 이후 TES에서도 LPL 우승을 거뒀다. 망설임 없이 파고드는 공격적인 플레이가 그의 상징이다.",
    "photoFit": "head"
@@ -458,7 +458,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 102,
+   "suggest": 107,
    "photo": "assets/icons/ming.webp",
    "bio": "Ming은 RNG의 서포터로 2018 · 2021 · 2022 세 번의 MSI 우승을 함께했다. 오랫동안 LPL 최고의 서포터로 꼽혔다. 침착한 운영과 시야 장악으로 팀의 중심을 잡았다.",
    "photoFit": "head"
@@ -472,7 +472,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 103,
+   "suggest": 108,
    "photo": "assets/icons/meiko.webp",
    "bio": "Meiko는 EDG 한 팀에서 10년 가까이 뛴 원클럽 서포터다. 2015 MSI 우승과 2021 월드 챔피언십 우승을 차지했다. EDG의 오랜 역사를 처음부터 끝까지 함께한 상징적인 선수다."
   },
@@ -484,7 +484,7 @@
    "nation": "France",
    "ovr": null,
    "trait": null,
-   "suggest": 98,
+   "suggest": 103,
    "photo": "assets/icons/soaz.webp",
    "bio": "sOAZ는 프랑스 출신 탑 라이너로 프나틱 전성기를 함께했다. 프나틱에서 유럽 리그 우승을 여러 차례 차지했고 2015 월드 챔피언십 4강에도 올랐다. 유럽 탑 라이너의 1세대를 대표하는 이름이다.",
    "photoFit": "head"
@@ -498,7 +498,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 97,
+   "suggest": 102,
    "photo": "assets/icons/odoamne.webp",
    "bio": "Odoamne은 루마니아 출신으로 10년 넘게 유럽 무대를 지킨 탑 라이너다. H2K, 스플라이스, 로그 등에서 활약했고 로그에서 LEC 우승을 거뒀다. 꾸준함과 성실함의 상징 같은 선수다.",
    "photoFit": "head"
@@ -512,7 +512,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 98,
+   "suggest": 103,
    "photo": "assets/icons/wunder.webp",
    "bio": "Wunder는 덴마크 출신 탑 라이너로 G2 e스포츠 전성기의 핵심이었다. 2019 MSI 우승과 월드 챔피언십 준우승을 함께했다. 어떤 챔피언이든 소화하는 넓은 챔피언 폭이 강점이다.",
    "photoFit": "head"
@@ -526,7 +526,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 99,
+   "suggest": 104,
    "photo": "assets/icons/jankos.webp",
    "bio": "Jankos는 폴란드 출신 정글러로 G2 e스포츠 전성기를 이끌었다. 2019 MSI 우승과 월드 챔피언십 준우승을 함께했고 LEC 우승을 여러 차례 거뒀다. 초반 개입으로 첫 킬을 만들어 내는 '퍼스트 블러드 킹'으로 유명하다.",
    "photoFit": "head"
@@ -539,7 +539,7 @@
    "nation": "Russia",
    "ovr": null,
    "trait": null,
-   "suggest": 95,
+   "suggest": 100,
    "photo": "assets/icons/diamondprox.webp",
    "bio": "Diamondprox는 러시아 출신 정글러로 모스크바 파이브와 감빗 게이밍에서 활약했다. 초창기 유럽 무대에서 공격적인 초반 개입으로 이름을 날렸다. 2012년 전후 유럽 정글의 대표 주자였다.",
    "photoFit": "head"
@@ -550,7 +550,7 @@
    "league": "LEC",
    "role": "MID",
    "nation": "Denmark",
-   "ovr": 101,
+   "ovr": 106,
    "trait": {
     "name": "유체롤",
     "desc": "유럽 체고 롤러. 큰 무대일수록 더 강해집니다.",
@@ -559,7 +559,7 @@
     }
    },
    "memo": "현역 예외 — LEC의 얼굴",
-   "suggest": 101,
+   "suggest": 106,
    "photo": "assets/icons/caps.webp",
    "bio": "Caps는 덴마크 출신 미드 라이너로 유럽 최고의 미드로 꼽힌다. 프나틱에서 2018 월드 챔피언십 준우승, G2에서 2019 MSI 우승과 월드 챔피언십 준우승을 거뒀다. LEC 우승을 여러 차례 차지한 유럽 롤의 상징이다.",
    "photoBy": "user"
@@ -572,7 +572,7 @@
    "nation": "Spain",
    "ovr": null,
    "trait": null,
-   "suggest": 97,
+   "suggest": 102,
    "photo": "assets/icons/xpeke.webp?v=2",
    "bio": "xPeke는 스페인 출신 미드 라이너로 2011년 시즌 1 월드 챔피언십에서 프나틱의 우승을 함께했다. 카사딘으로 혼자 넥서스를 깬 장면은 '엑스페케'라는 말로 남았다. 은퇴 후 오리겐을 창단해 구단주로도 활약했다."
   },
@@ -584,7 +584,7 @@
    "nation": "Denmark",
    "ovr": null,
    "trait": null,
-   "suggest": 96,
+   "suggest": 101,
    "photo": "assets/icons/froggen.webp",
    "bio": "Froggen은 덴마크 출신 미드 라이너로 초창기 유럽 최고의 미드로 불렸다. 압도적인 CS와 라인전, 특히 애니비아로 유명하다. 얼라이언스에서 유럽 리그 우승을 거뒀다.",
    "photoFit": "head"
@@ -598,7 +598,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 96,
+   "suggest": 101,
    "photo": "assets/icons/powerofevil.webp",
    "bio": "PowerOfEvil은 독일 출신 미드 라이너다. 오리겐에서 2015 월드 챔피언십 4강에 올랐고 이후 유럽과 북미 여러 팀에서 활약했다. 메이지 챔피언 장인으로 오래 기억되는 선수다.",
    "photoFit": "head"
@@ -612,7 +612,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 98,
+   "suggest": 103,
    "photo": "assets/icons/rekkles.webp",
    "bio": "Rekkles는 스웨덴 출신 원딜로 프나틱의 상징이다. 유럽 리그 우승을 여러 차례 차지했고 2018 월드 챔피언십 준우승을 함께했다. 죽지 않는 안정적인 플레이로 유명하다.",
    "photoFit": "head"
@@ -626,7 +626,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 99,
+   "suggest": 104,
    "photo": "assets/icons/perkz.webp",
    "bio": "Perkz는 크로아티아 출신으로 미드와 원딜을 모두 정상급으로 소화한 선수다. G2에서 2019 MSI 우승과 월드 챔피언십 준우승을 거뒀고, 클라우드9에서는 북미 리그 우승도 차지했다. 유럽 리그 최다 우승 선수 중 한 명이다.",
    "photoFit": "head"
@@ -640,7 +640,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 96,
+   "suggest": 101,
    "photo": "assets/icons/upset.webp",
    "bio": "Upset은 독일 출신 원딜이다. 샬케 04, 오리겐, 프나틱 등에서 꾸준히 활약하며 유럽 정상급 원딜로 자리를 지켰다. 안정적인 딜링과 포지셔닝이 강점이다.",
    "photoFit": "head"
@@ -653,7 +653,7 @@
    "nation": "France",
    "ovr": null,
    "trait": null,
-   "suggest": 97,
+   "suggest": 102,
    "photo": "assets/icons/yellowstar.webp",
    "bio": "YellOwStaR는 프랑스 출신으로 프나틱의 원딜과 서포터를 맡았다. 유럽 리그 우승을 여러 차례 차지했고, 2015년 서머 18전 전승과 월드 챔피언십 4강을 이끌었다. 오더와 리더십으로 유명한 유럽 1세대 스타다.",
    "photoFit": "head"
@@ -667,7 +667,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 99,
+   "suggest": 104,
    "photo": "assets/icons/mikyx.webp",
    "bio": "Mikyx는 슬로베니아 출신 서포터로 G2 e스포츠 전성기를 함께했다. 2019 MSI 우승과 월드 챔피언십 준우승을 거뒀고 LEC 우승을 여러 차례 차지했다. 과감한 이니시에이팅이 강점이다.",
    "photoFit": "head"
@@ -681,7 +681,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 98,
+   "suggest": 103,
    "photo": "assets/icons/hylissang.webp",
    "bio": "Hylissang은 불가리아 출신 서포터로 프나틱에서 오래 활약했다. 2018 월드 챔피언십 준우승을 함께했다. 위험을 두려워하지 않는 과감한 이니시에이팅으로 유명하다.",
    "photoFit": "head"
@@ -694,7 +694,7 @@
    "nation": "United States",
    "ovr": null,
    "trait": null,
-   "suggest": 95,
+   "suggest": 100,
    "photo": "assets/icons/dyrus.webp",
    "bio": "Dyrus는 TSM 초창기의 탑 라이너로 북미 리그 우승을 여러 차례 함께했다. 북미 1세대 스타로 큰 사랑을 받았다. 2015 월드 챔피언십을 마지막으로 은퇴하며 많은 팬들을 울렸다."
   },
@@ -706,7 +706,7 @@
    "nation": "United States",
    "ovr": null,
    "trait": null,
-   "suggest": 96,
+   "suggest": 101,
    "photo": "assets/icons/hauntzer.webp",
    "bio": "Hauntzer는 TSM의 탑 라이너로 2016 서머부터 북미 리그 우승을 연달아 거뒀다. 탱커와 딜러를 모두 소화하는 안정적인 탑으로 TSM 전성기를 받쳤다.",
    "photoFit": "head"
@@ -720,7 +720,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 96,
+   "suggest": 101,
    "photo": "assets/icons/licorice.webp",
    "bio": "Licorice는 캐나다 출신 탑 라이너다. 클라우드9에서 2018 월드 챔피언십 4강을 함께했다. 이후 여러 북미 팀에서 꾸준히 활약했다.",
    "photoFit": "head"
@@ -733,7 +733,7 @@
    "nation": "United States",
    "ovr": null,
    "trait": null,
-   "suggest": 97,
+   "suggest": 102,
    "photo": "assets/icons/meteos.webp",
    "bio": "Meteos는 클라우드9 초창기의 정글러다. 2013년 북미 리그 데뷔 시즌부터 우승을 휩쓸며 클라우드9 왕조를 열었다. 성장을 중시하는 독특한 정글 스타일로 유명하다."
   },
@@ -745,7 +745,7 @@
    "nation": "Denmark",
    "ovr": null,
    "trait": null,
-   "suggest": 97,
+   "suggest": 102,
    "photo": "assets/icons/svenskeren.webp",
    "bio": "Svenskeren은 덴마크 출신 정글러로 TSM, 클라우드9 등에서 활약했다. 북미 리그 우승을 여러 차례 차지했다. 공격적인 초반 개입이 강점이다.",
    "photoFit": "head"
@@ -758,7 +758,7 @@
    "nation": "United States",
    "ovr": null,
    "trait": null,
-   "suggest": 97,
+   "suggest": 102,
    "photo": "assets/icons/xmithie.webp",
    "bio": "Xmithie는 CLG와 팀 리퀴드에서 활약한 정글러다. 북미 리그 우승을 여러 차례 거뒀고 CLG에서 2016 MSI 준우승을 함께했다. 팀을 위한 희생과 안정감으로 '우승 청부사'라 불렸다.",
    "photoFit": "head"
@@ -771,7 +771,7 @@
    "nation": "Denmark",
    "ovr": null,
    "trait": null,
-   "suggest": 98,
+   "suggest": 103,
    "photo": "assets/icons/bjergsen.webp",
    "bio": "Bjergsen은 덴마크 출신으로 TSM의 상징이 된 미드 라이너다. 북미 리그 우승을 여러 차례 차지했다. 북미 최고의 미드로 오래 군림했고 이후 감독으로도 활동했다.",
    "photoFit": "head"
@@ -785,7 +785,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 97,
+   "suggest": 102,
    "photo": "assets/icons/jensen.webp",
    "bio": "Jensen은 덴마크 출신 미드 라이너다. 클라우드9에서 2018 월드 챔피언십 4강에 올랐고 이후 팀 리퀴드에서도 활약했다. 정교한 라인전과 딜링이 강점이다.",
    "photoFit": "head"
@@ -798,7 +798,7 @@
    "nation": "United States",
    "ovr": null,
    "trait": null,
-   "suggest": 98,
+   "suggest": 103,
    "photo": "assets/icons/doublelift.webp?v=2",
    "bio": "Doublelift는 북미를 대표하는 원딜이다. CLG, TSM, 팀 리퀴드에서 북미 리그 우승을 여러 차례 차지했다. 자신감 넘치는 말과 플레이로 북미 롤의 얼굴이 된 선수다."
   },
@@ -810,7 +810,7 @@
    "nation": "United States",
    "ovr": null,
    "trait": null,
-   "suggest": 98,
+   "suggest": 103,
    "photo": "assets/icons/sneaky.webp",
    "bio": "Sneaky는 클라우드9의 원클럽 원딜로 오래 활약했다. 북미 리그 우승을 함께했고 2018 월드 챔피언십 4강에도 올랐다. 안정적인 플레이와 특유의 유쾌함으로 사랑받았다.",
    "photoFit": "head"
@@ -824,7 +824,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 98,
+   "suggest": 103,
    "photo": "assets/icons/zven.webp",
    "bio": "Zven은 덴마크 출신 원딜로 유럽과 북미 무대에서 모두 우승을 거뒀다. G2에서 유럽 리그 우승, 클라우드9에서 북미 리그 우승을 차지했다. 꾸준함이 강점인 원딜이다.",
    "photoFit": "head"
@@ -838,7 +838,7 @@
    "ovr": null,
    "trait": null,
    "check": "현역 · 은퇴 여부 확인 필요",
-   "suggest": 96,
+   "suggest": 101,
    "photo": "assets/icons/aphromoo.webp",
    "bio": "Aphromoo는 CLG의 서포터로 북미 리그 우승을 거뒀고 2016 MSI 준우승을 함께했다. 노련한 오더와 리더십으로 팀을 이끈 북미 대표 서포터다.",
    "photoFit": "head"
@@ -851,7 +851,7 @@
    "nation": "United States",
    "ovr": null,
    "trait": null,
-   "suggest": 95,
+   "suggest": 100,
    "photo": "assets/icons/xpecial.webp",
    "bio": "Xpecial은 TSM 초창기의 서포터로 북미 리그 우승을 함께했다. 오더와 이니시에이팅으로 팀을 이끈 북미 1세대 서포터다."
   }

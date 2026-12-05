@@ -99,7 +99,13 @@ const Fantasy = {
 
   // ================= 본편 =================
   on() { return !!(App.state && App.state.fantasy); },
-  F() { return App.state.fantasy; },
+  F() { const F = App.state.fantasy; if (F && F.icv !== 2) this.icUp(F); return F; },
+  // ICON OVR 개편 (최저 95 → 100, 전원 +5): 이미 뽑은 ICON 카드도 지금 ICON 데이터의 OVR · 능력치로 맞춘다
+  icUp(F) {
+    if (typeof Packs === 'undefined' || !Packs.iconData) return;   // ICON 데이터를 읽은 뒤에 한 번
+    (F.cards || []).forEach(c => { if (!c.icon) return; const x = Packs.pool().icon.find(i => i.id === c.id); if (x) { c.ovr = x.ovr; c.attr = Packs.iconAttrs(x); } else c.ovr = (c.ovr || 95) + 5; });
+    F.icv = 2; this._cl = {};
+  },
   SELL: c => Math.max(500, Math.round((Fantasy.cur(c) - 50) * 150 / 100) * 100),
   // ---------- 강화 (+1~+10) ----------
   //   누적 OVR: UP[lv] · 풀게이지 성공 확률: RATE[목표 단계] · 실패하면 항상 -1 (0 아래로는 안 내려감) · 재료는 성공 · 실패 모두 사라진다

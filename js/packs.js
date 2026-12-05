@@ -147,7 +147,7 @@ const Packs = {
     if (this._pool) return this._pool;
     const out = { base: [], star: [], elite: [], icon: [], live: [] };
     App.db.teams.filter(t => this.LGS.includes(t.league)).forEach(t => t.players.forEach(p => { if (!p.ovr || p.role === 'COACH') return; const c = { id: p.id, name: p.name, role: p.role, nation: p.nation, ovr: p.ovr, photo: p.photo, team: t, league: t.league }; out[this.tierOf(p.ovr)].push(c); out.live.push(c); }));
-    out.icon = (this.iconData || this.ICONS).map(x => ({ ...x, ovr: x.ovr || x.suggest || 95, tmp: !x.ovr, icon: true }));   // ovr을 아직 안 정한 ICON은 커리어 기록 참고값(suggest) · 없으면 95
+    out.icon = (this.iconData || this.ICONS).map(x => ({ ...x, ovr: x.ovr || x.suggest || 100, tmp: !x.ovr, icon: true }));   // ovr을 아직 안 정한 ICON은 커리어 기록 참고값(suggest) · 없으면 100
     out.all = [...out.live, ...out.icon];
     out.staff = [];
     App.db.teams.filter(t => this.LGS.includes(t.league)).forEach(t => (t.staff || []).forEach(s => { const c = typeof Coach !== 'undefined' ? Coach.of(s, t) : null; if (!c) return;
@@ -202,12 +202,12 @@ const Packs = {
     </div>`;
   },
   // ---------- 상점 ----------
-  // ICON 데이터: data/icons.json (ovr 95~114 · 전용 특성). 없으면 위 임시 목록
+  // ICON 데이터: data/icons.json (ovr 100~119 · 전용 특성). 없으면 위 임시 목록
   load() { return this._ld ||= fetch('data/icons.json').then(r => r.ok ? r.json() : null).then(d => { if (d && d.icons) { this.iconData = d.icons; this._pool = null; } }).catch(() => {}); },
   // ICON 세부 능력치: OVR에 맞춰 포지션 기준값을 고르게 올린다 (ICON은 능력치 상한 22 — 99를 넘는 OVR을 위해). 판타지 모드 경기에서 쓴다
   iconAttrs(x) {
     // ICON은 능력치 상한 30 (현역은 20 · OVR 99를 크게 넘기 위해). 포지션 목표 평균 주변으로 넓게 흩뿌려 강점이 드러나게 한 뒤 평균을 OVR에 맞춘다
-    const MAX = 30, ca = Attributes.caFor(x.ovr || x.suggest || 95, x.role), r = Sim.rng('icon:' + x.id), cap = v => Math.max(1, Math.min(MAX, v));
+    const MAX = 30, ca = Attributes.caFor(x.ovr || x.suggest || 100, x.role), r = Sim.rng('icon:' + x.id), cap = v => Math.max(1, Math.min(MAX, v));
     const spread = keys => Object.fromEntries(Object.keys(keys).map(k => [k, cap(ca + (r() - .5) * 8)]));
     const a = { physical: spread(Attributes.groups.physical.keys), macro: spread(Attributes.groups.macro.keys), mental: spread(Attributes.groups.mental.keys), role: spread(Attributes.role[x.role] || {}), hidden: {} };
     for (let i = 0; i < 4; i++) { const k = ca / (Attributes.raw(a, x.role) || 1); ['physical', 'macro', 'mental', 'role'].forEach(g => Object.keys(a[g]).forEach(q => { a[g][q] = cap(a[g][q] * k); })); }
