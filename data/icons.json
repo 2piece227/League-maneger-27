@@ -290,11 +290,11 @@
    "role": "SUP",
    "nation": "South Korea",
    "ovr": null,
-   "trait": {"icon": "🧙", "name": "도사", "desc": "엄청난 줄타기 생존. 죽을 피해를 받아도 한 싸움에 두 번까지 체력 몇 %로 버텨 내고, 교전에서도 한 끗 더 강합니다 (역시 온신 상위 버전).", "fx": {"edge": 0.55, "dmg": 1.06}},
+   "trait": {"icon": "🧙", "name": "도사", "desc": "엄청난 줄타기 생존. 죽을 피해를 받아도 한 싸움에 두 번까지 체력 몇 %로 버텨 내고, 교전에서도 한 끗 더 강합니다.", "fx": {"edge": 0.55, "dmg": 1.06}},
    "suggest": 102,
-   "photo": "assets/icons/beryl.webp",
+   "photo": "assets/icons/beryl-2.webp",
    "bio": "BeryL은 두 번의 월드 챔피언십 우승을 차지한 서포터다. 2020년 담원, 2022년 DRX에서 세계 정상에 올랐다. 남들이 생각하지 못한 챔피언과 판짜기로 경기 흐름을 바꾸는 승부사다.",
-   "photoFit": "head"
+   "photoBy": "user"
   },
   {
    "id": "icon-theshy",
