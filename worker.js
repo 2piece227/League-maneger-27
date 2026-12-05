@@ -113,7 +113,7 @@ export class Room extends DurableObject {
     if (m.t === 'relay') {   // 밴픽 한 수 · 관전 조작: 서버가 번호를 매겨 두 화면이 같은 순서로 처리한다
       R.n++; await this.ctx.storage.put('room', this.room);
       const out = { t: 'relay', from: s, n: R.n, kind: String(m.kind || '').slice(0, 20), data: m.data ?? null };
-      if (['meta', 'mv', 'res', 'nx'].includes(out.kind) && this.rl.length < 600) { this.rl.push(out); await this.ctx.storage.put('rl', this.rl); }   // 다시 접속한 사람에게 보낼 기록
+      if (['meta', 'mv', 'tac', 'res', 'nx'].includes(out.kind) && this.rl.length < 600) { this.rl.push(out); await this.ctx.storage.put('rl', this.rl); }   // 다시 접속한 사람에게 보낼 기록
       return this.all(out);
     }
     if (m.t === 'leave') {

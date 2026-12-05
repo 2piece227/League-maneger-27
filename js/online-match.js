@@ -23,6 +23,8 @@
       const pp = Patch.pow; if (pp) Patch.pow = function (c, r) { return Online.simOn ? +((Online.pow || {})[c + '|' + r] || 0) : pp.apply(this, arguments); };
       const pa = Patch.adj; Patch.adj = function (c) { return Online.simOn ? +((Online.pow || {})[c + '|'] || 0) : pa.apply(this, arguments); };
     }
+    const tv = Draft.tacticsView; Draft.tacticsView = function (el, S) { if (!S || !S.online) return tv.apply(this, arguments); Online.sim(() => tv.call(this, el, S)); Online.tacPost(el); };
+    const cr = Draft.coachR; Draft.coachR = function (S, k) { return S && S.online ? 10 : cr.apply(this, arguments); };   // 온라인: 코치 없이 같은 기준
     const lf = Live.finish; Live.finish = function () { const g = this.g; if (g && g.S && g.S.online) return Online.liveOver(g); return lf.apply(this, arguments); };
   };
 
@@ -75,6 +77,7 @@
       if (m.kind === 'meta') { this.meta = d.tiers || d; this.pow = d.pow || this.pow || {}; return; }
       if (!M) return;
       if (m.kind === 'mv') return this.move(d);
+      if (m.kind === 'tac') return this.tacIn(d);
       if (m.kind === 'res' && d.set) { M.hostRes[d.set] = d; return; }
       if (m.kind === 'nx' && d.set === M.set) { M.nx[m.from] = 1; if (M.nx[1] && M.nx[2] && M.sub === 'res') this.setStart(); else this.resDraw(); }
     },
@@ -107,7 +110,8 @@
     },
     lock(c, role, by) { const S = this.M.S; if (!c) return; this.send({ t: 'relay', kind: 'mv', data: { set: this.M.set, step: S.step, c, role: role || null, by: by || null } }); },
     tick() {
-      const M = this.M; if (!M || M.sub !== 'draft' || !M.S || M.S.done) return;
+      const M = this.M; if (M && M.sub === 'tac' && M.S) return this.tacTick();
+      if (!M || M.sub !== 'draft' || !M.S || M.S.done) return;
       const lim = +this.room.rules.timer || 0, el = this.stage && this.stage.querySelector('.od-time'); if (!lim) { if (el) el.textContent = '∞'; return; }
       const left = Math.ceil((this.turnAt + lim * 1000 - Date.now()) / 1000); if (el) { el.textContent = Math.max(0, left); el.classList.toggle('low', left <= 10); }
       const S = M.S, k = Draft.ORDER[S.step][0];
@@ -196,9 +200,53 @@
       b.addEventListener('dblclick', e => { const c = e.target.closest('.d2-grid [data-c]'); if (c && !c.classList.contains('off') && this.myTurn()) { Draft.sel = c.dataset.c; this.lockSel(); } });
     },
     // ---------- 밴픽 끝 → 경기 ----------
+    // ---------- 밴픽 끝 → 전술 회의 (60초) → 경기 ----------
+    //   커리어 전술 화면(tacticsui.js)을 그대로 쓴다. 확정하면 relay 'tac' { set, k, T, picks } — 픽 스왑까지 담는다
+    //   두 진영이 다 오면 같은 입력으로 경기를 계산한다. 시간이 지나면 지금 고른 전술로 자동 확정, 상대가 끝내 안 보내면 상대 코치 추천으로
+    TAC_TIME: 60,
     draftDone() {
       const M = this.M, S = M.S;
-      S.tactics = { B: { team: 'bal', roles: {}, ins: { ...Draft.PRESET.bal, focus: 'none' } }, R: { team: 'bal', roles: {}, ins: { ...Draft.PRESET.bal, focus: 'none' } } }; S.phase = 'ready';
+      if (!S.tactics || !S.tactics[S.us] || !S.tactics[S.us].plan) this.sim(() => Draft.initTactics(S));
+      M.tac = {}; M.tacAt = Date.now(); M.tacSent = false; Draft._swap = null;
+      try { const t0 = Draft.st; Draft.st = () => S; try { Draft.overlay(Draft.doneHtml(S).replace('전술 회의로 넘어갑니다…', `전술 회의 ${this.TAC_TIME}초`), 2600); } finally { Draft.st = t0; } } catch (e) {}
+      M.sub = 'tac'; this.stageDraw(true);
+      const early = M.tacEarly && M.tacEarly[M.set]; if (early) Object.values(early).forEach(d => this.tacIn(d));
+    },
+    tacDraw() { const b = this.stage && this.stage.querySelector('.ols-body'); if (!b || !this.M || this.M.sub !== 'tac') return; Draft.tacticsView(b, this.M.S); },
+    // 커리어 전술 화면을 온라인에 맞게: 타이머 · 확정 버튼 · 코치 이름 · 팀 툴팁
+    tacPost(el) {
+      const M = this.M; if (!M || M.sub !== 'tac') return;
+      el.querySelectorAll('[data-tt]').forEach(x => x.removeAttribute('data-tt'));
+      const ph = el.querySelector('.d2-ph'); if (ph) ph.innerHTML = `<span>전술 회의</span><em class="dr-timer od-tac-time on">${Math.max(0, Math.ceil((M.tacAt + this.TAC_TIME * 1000 - Date.now()) / 1000))}</em>`;
+      const ch = el.querySelector('.t3-right .d2-ch-h'); if (ch) ch.innerHTML = '<div><b>전술 분석</b><small>두 조합을 비교한 조언입니다</small></div>';
+      const ft = el.querySelector('.dr-tac-foot'), opp = M.S.us === 'B' ? 'R' : 'B';
+      if (ft) ft.innerHTML = M.tacSent
+        ? `<span class="cr-dim">전술을 확정했습니다. ${M.tac[opp] ? '' : UI.esc(this.seatName(opp)) + ' 님의 전술을 기다리는 중…'}</span><button class="btn-primary" disabled>확정 완료</button>`
+        : `<span class="cr-dim">★ 추천 · ${this.TAC_TIME}초 안에 확정하지 않으면 지금 고른 전술로 시작합니다${M.tac[opp] ? ' · 상대는 확정했습니다' : ''}</span><button class="btn-ghost dr-rec">추천대로</button><button class="btn-primary od-tac-ok">전술 확정 ▶</button>`;
+      if (M.tacSent) el.querySelectorAll('.t3-main button').forEach(x => { x.disabled = true; });
+      if (!el._olTac) { el._olTac = 1; el.addEventListener('click', e => { if (e.target.closest('.od-tac-ok')) { e.stopPropagation(); this.tacSend(); } }, true); }
+    },
+    tacPack(k, T) { const S = this.M.S; return { set: this.M.set, k, T: JSON.parse(JSON.stringify({ ...T, ins: Draft.insOf(T) })), picks: S.picks[k].map(x => ({ c: x.c, role: x.role, pid: x.pid })) }; },
+    tacSend(by) {
+      const M = this.M, S = M && M.S; if (!S || M.sub !== 'tac' || M.tacSent) return;
+      const T = S.tactics[S.us]; if (G.ROLES.some(r => !T.roles[r])) T.roles = { ...(S.rec || {}).roles, ...T.roles };
+      M.tacSent = true; this.send({ t: 'relay', kind: 'tac', data: { ...this.tacPack(S.us, T), by: by || null } }); this.tacDraw();
+    },
+    tacIn(d) {
+      const M = this.M; if (!M || !d || !d.k) return;
+      if (d.set !== M.set || M.sub !== 'tac') { if (d.set >= M.set) ((M.tacEarly ||= {})[d.set] ||= {})[d.k] = d; return; }   // 아직 밴픽 연출 중이면 받아 둔다
+      if (M.tac[d.k]) return;   // 먼저 온 것만 (서버 순서)
+      M.tac[d.k] = d;
+      if (M.tac.B && M.tac.R) return this.tacGo(); this.tacDraw();
+    },
+    // 상대가 응답이 없을 때: 상대 코치 추천 전술 (두 화면이 같은 값을 계산한다)
+    tacAway(k) { const S = this.M.S; return this.sim(() => Draft.applyPlan(S, k, Draft.recPlan(S, k))); },
+    tacGo() {
+      const M = this.M, S = M.S;
+      ['B', 'R'].forEach(k => { const d = M.tac[k]; const ok = (d.picks || []).length === 5 && d.picks.every(x => Champions.byId[x.c] && G.ROLES.includes(x.role)) && new Set(d.picks.map(x => x.c)).size === 5 && d.picks.every(x => S.picks[k].some(y => y.c === x.c));
+        if (ok) S.picks[k] = d.picks.map(x => ({ c: x.c, role: x.role, pid: x.pid }));
+        S.tactics[k] = d.T && d.T.roles ? d.T : this.tacAway(k); S.tactics[k].ins = Draft.insOf(S.tactics[k]); });
+      S.phase = 'ready';
       M.series.games.push({ game: S.game, teams: S.teams, bans: S.bans, picks: S.picks, tactics: S.tactics });
       // 결과를 먼저 끝까지 계산해 둔다 (방장 결과를 점수 기준으로 보낸다)
       let res = null; try { res = this.sim(() => { const g = Sim.create(S, S.game); let n = 0; while (!g.over && n++ < 6000) Sim.step(g); return g.over ? { win: g.over.win, t: g.t, k: [g.side.B.kills, g.side.R.kills] } : null; }); } catch (e) { console.error('[online sim]', e); }
@@ -206,6 +254,12 @@
       if (this.host() && res) this.send({ t: 'relay', kind: 'res', data: { set: M.set, win: +S.teams[res.win].slice(3), t: res.t, k: res.k } });
       M.sub = 'ready'; this.stageDraw(true);
       clearTimeout(this._go); this._go = setTimeout(() => this.liveStart(), 3800);
+    },
+    tacTick() {
+      const M = this.M, S = M.S, left = Math.ceil((M.tacAt + this.TAC_TIME * 1000 - Date.now()) / 1000), opp = S.us === 'B' ? 'R' : 'B';
+      const el = this.stage && this.stage.querySelector('.od-tac-time'); if (el) { el.textContent = Math.max(0, left); el.classList.toggle('low', left <= 10); }
+      if (left <= 0 && !M.tacSent) this.tacSend('time');
+      if (left <= -8 && !M.tac[opp] && M.awayTac !== M.set) { M.awayTac = M.set; this.send({ t: 'relay', kind: 'tac', data: { ...this.tacPack(opp, this.tacAway(opp)), by: 'away' } }); }
     },
     readyBody() {
       const S = this.M.S, row = k => { const t = Draft.side(S, k); return `<div class="od-sum ${k === 'B' ? 'b' : 'r'}"><h4>${UI.esc((this.room.seats[+t.id.slice(3)] || {}).name || t.short)} <small>${k === 'B' ? 'BLUE' : 'RED'}</small></h4><div>${S.picks[k].slice().sort((a, b) => G.ROLES.indexOf(a.role) - G.ROLES.indexOf(b.role)).map(x => { const ch = Champions.byId[x.c] || {}, p = Player.find(x.pid); return `<span><img src="${ch.icon}" alt=""><b>${UI.esc(ch.name || x.c)}</b><small>${UI.esc(p ? p.p.name : '')}</small></span>`; }).join('')}</div></div>`; };
@@ -302,6 +356,7 @@
     if (force || fresh || key !== this._bodyKey) {
       this._bodyKey = key; const b = st.querySelector('.ols-body');
       if (sub === 'draft' && this.M) this.draftDraw();
+      else if (sub === 'tac') this.tacDraw();
       else if (sub === 'ready') b.innerHTML = this.readyBody();
       else if (sub === 'live') { /* liveStart가 채운다 */ }
       else if (sub === 'res') this.resDraw();

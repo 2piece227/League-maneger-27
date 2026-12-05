@@ -497,13 +497,16 @@ input:focus, select:focus { outline: none; border-color: var(--gold); }
   -webkit-mask-image: linear-gradient(90deg, transparent 18%, rgba(0, 0, 0, .55) 42%, #000 62%);
 }
 .cer-slide {
-  position: absolute; inset: 0; opacity: 0;
+  position: absolute; inset: 0; opacity: 0; display: none;
   background-size: cover; background-position: center 30%;
   transform: scale(1.04);
   transition: opacity 2.2s ease;
-  filter: saturate(.85) brightness(.55);
 }
-.cer-slide.on { opacity: 1; animation: kenburns 9s ease-out forwards; }
+/* 어둡게: 사진마다 filter를 걸지 않고 위에 검은 막 한 장 (아이폰 사파리 그래픽 메모리) */
+.cer-slide::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .45); }
+.cer-slide.on { display: block; opacity: 1; animation: cerIn 2.2s ease both, kenburns 9s ease-out forwards; }
+.cer-slide.off { display: block; opacity: 0; transform: scale(1.12) translateX(-1.2%); }
+@keyframes cerIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes kenburns { from { transform: scale(1.04); } to { transform: scale(1.14) translateX(-1.5%); } }
 .ceremony::after { /* 트로피 쪽 빛 + 아래쪽 어둡게 */
   content: ""; position: absolute; inset: 0;
@@ -520,7 +523,7 @@ input:focus, select:focus { outline: none; border-color: var(--gold); }
 .ceremony-cap.hide { opacity: 0; }
 @media (max-width: 767px) {
   .ceremony { mask-image: none; -webkit-mask-image: none; }
-  .cer-slide { filter: saturate(.8) brightness(.32); }
+  .cer-slide::after { background: rgba(0, 0, 0, .68); }
   .ceremony-cap { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .cer-slide.on { animation: none; } }
@@ -681,3 +684,5 @@ kbd { font-family: var(--f-ui); font-size: 12px; padding: 1px 6px; border: 1px s
 .bk-list { margin: 0 0 12px; padding-left: 18px; font-size: 13px; line-height: 1.7; }
 .bk-list small { opacity: .6; }
 .bk-list em { font-style: normal; color: #f0a04b; font-size: 12px; margin-left: 4px; }
+/* 터치 기기: 블러(backdrop-filter)를 모두 끈다 — 아이폰 사파리에서 그래픽 메모리 부족으로 "문제가 반복적으로 발생" 후 탭이 다시 열리던 원인 후보 */
+@media (hover: none) { * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }

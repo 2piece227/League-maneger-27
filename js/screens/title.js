@@ -49,7 +49,10 @@ Screens.title = {
     }
     const slides = [...box.children];
     const show = i => {
-      slides.forEach((s, j) => s.classList.toggle('on', j === i));
+      // 휴대폰(특히 아이폰 사파리) 그래픽 메모리: 지금 사진과 막 사라지는 사진 두 장만 그린다 (나머지는 display:none)
+      const prev = slides.findIndex(x => x.classList.contains('on'));
+      slides.forEach((s, j) => { s.classList.toggle('on', j === i); s.classList.toggle('off', j === prev && j !== i); });
+      clearTimeout(this._cerOff); this._cerOff = setTimeout(() => slides.forEach(s => s.classList.remove('off')), 2500);
       const [, year, team, mvp] = this.CEREMONY[i];
       cap.classList.add('hide');
       setTimeout(() => {
