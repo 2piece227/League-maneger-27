@@ -396,6 +396,6 @@
 .pk-scene:has(.pk-box.idle) { flex-direction: column; }
 
 /* 카드 뒷면: 카드 시즌 효과 */
-.ip-sfx { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 3px; margin: 0 0 4px; padding-bottom: 4px; border-bottom: 1px solid #f0d58a55; }
+.ip-sfx { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 3px; margin: auto 0 0; padding-top: 4px; border-top: 1px solid #f0d58a55; }
 .ip-sfx b { width: 100%; font-size: 6px; letter-spacing: .12em; color: #f0d58a; }
 .ip-sfx span { font-size: 6px; padding: 1px 4px; border-radius: 3px; background: #f0d58a22; border: 1px solid #f0d58a55; color: #fff1c2; }

@@ -221,7 +221,7 @@ const Packs = {
   },
   // 카드 시즌별 효과 (카드 뒷면에 표시). 새 시즌 카드가 생기면 여기에 더한다
   SEASON_FX: {
-    icon: ['모든 챔피언 숙련도 20', 'OVR 100 이상', 'ICON 전용 특성'],
+    icon: ['모든 챔피언 숙련도 20'],
     live: ['실제 선수의 챔피언 숙련도 · 특성', 'OVR은 강화로만 오름'],
   },
   // ---------- ICON 프로필 ----------
@@ -244,8 +244,8 @@ const Packs = {
           <div class="ip-front">${this.card(card, 'big2 in')}</div>
           <div class="ip-back"><div class="ip-bk"><span class="ip-icon">${IC ? 'ICON' : `LIVE ${YY}`}</span><h3>${UI.esc(x.name)}</h3><small>${IC ? `${UI.esc(x.league)} 레전드` : `${UI.esc((x.team || {}).name || x.league || '')}`} · ${G.ROLE_KO[x.role]}</small>
             <p class="ip-desc">${IC ? 'ICON — 각 리그를 빛낸 레전드들. 한 시즌이 아니라 커리어 전체를 기리는 카드입니다.' : `LIVE ${YY} — 20${YY} 시즌 능력치를 담은 카드입니다. 판타지 카드는 뽑은 날 능력치 그대로 고정됩니다.`}</p>
-            <div class="ip-sfx"><b>카드 시즌 효과</b>${(IC ? this.SEASON_FX.icon : this.SEASON_FX.live).map(t => `<span>${t}</span>`).join('')}</div>
-            ${IC ? (x.bio ? `<p class="ip-bio">${UI.esc(x.bio)}</p>` : '<p class="ip-bio">약력 준비 중</p>') : `<p class="ip-bio">${UI.esc(G.nationName(x.nation))} · ${UI.esc(x.league || '')} · OVR ${x.ovr} · ${this.TIER_KO[this.tierOf(x.ovr)]}</p>`}</div></div>
+            ${IC ? (x.bio ? `<p class="ip-bio">${UI.esc(x.bio)}</p>` : '<p class="ip-bio">약력 준비 중</p>') : `<p class="ip-bio">${UI.esc(G.nationName(x.nation))} · ${UI.esc(x.league || '')} · OVR ${x.ovr} · ${this.TIER_KO[this.tierOf(x.ovr)]}</p>`}
+            <div class="ip-sfx"><b>카드 시즌 효과</b>${(IC ? this.SEASON_FX.icon : this.SEASON_FX.live).map(t => `<span>${t}</span>`).join('')}</div></div></div>
         </div></div><p class="ip-tag">카드를 눌러 뒤집기</p></div>
       <div class="ip-right">
         <div class="ip-head"><div><span class="ip-icon">${IC ? 'ICON' : `LIVE ${YY}`}</span><span class="ip-lg">${IC ? `${UI.esc(x.league)} 레전드` : `${UI.esc((x.team || {}).short || '')} · ${UI.esc(x.league || '')}`}</span>
