@@ -3,7 +3,7 @@
 //   lm27.party에서만 된다 (github.io에는 서버가 없다). 로컬 시험: localStorage 'lm27.oserver' = 'http://127.0.0.1:8787'
 //   단계: 1) 방 · 코드 · 대기실 · 준비 · 룰 · 채팅 · 메타 확인 (지금)  2) 밴픽 실시간  3) 경기 같이 보기  4) 결과 · 다음 세트 · 끊김 처리
 const Online = {
-  ws: null, code: null, slot: 0, room: null, chat: [], meta: null, el: null, tries: 0, want: false,
+  ws: null, code: null, slot: 0, room: null, chat: [], meta: null, el: null, tries: 0, want: false, stage: null, chatOpen: false, unread: 0, sub: null,
   RULES: {
     sets: { label: '세트', opts: [[1, '단판'], [3, '3판 2선승'], [5, '5판 3선승']] },
     fearless: { label: '피어리스 드래프트', opts: [[false, '끄기'], [true, '켜기']] },
@@ -38,7 +38,10 @@ const Online = {
   on(m) {
     if (m.t === 'hi') { this.slot = m.slot; this.chat = m.chat || []; }
     else if (m.t === 'state') { const was = this.room && this.room.phase; this.room = m.room; if (m.room.phase === 'meta' && was !== 'meta') this.metaStart(); }
-    else if (m.t === 'chat') { this.chat.push(m); if (this.chat.length > 80) this.chat.shift(); if (!this.here() && m.slot !== this.slot) UI.toast(`💬 ${m.name}: ${m.text}`, 3000); return this.chatDraw(); }
+    else if (m.t === 'chat') { this.chat.push(m); if (this.chat.length > 80) this.chat.shift();
+      const live = this.stage && document.body.contains(this.stage);
+      if (m.slot !== this.slot) { if (live && !this.chatOpen) { this.unread++; const u = this.stage.querySelector('.ols-unread'); if (u) { u.textContent = this.unread; u.hidden = false; } } else if (!live && !this.here()) UI.toast(`💬 ${m.name}: ${m.text}`, 3000); }
+      return this.chatDraw(); }
     else if (m.t === 'relay') { if (m.kind === 'meta') { this.meta = m.data; } }
     else if (m.t === 'err') { UI.toast(m.msg); if (m.full) { this.want = false; this.code = null; } }
     this.draw();
@@ -48,12 +51,25 @@ const Online = {
   // ---------- 메타 확인: 방장 화면의 메타(포지션별 상위 챔피언)를 둘이 같이 본다 ----------
   metaStart() {
     if (this.host()) { const T = MetaView.roleTiers(); const meta = Object.fromEntries(Object.entries(T).map(([r, L]) => [r, L.slice(0, 8).map(x => [x.c, x.t])])); this.meta = meta; this.send({ t: 'relay', kind: 'meta', data: meta }); }
-    clearInterval(this._mt); this._left = 12;
-    this._mt = setInterval(() => { this._left--; const n = this.el && this.el.querySelector('.ol-left'); if (n) n.textContent = this._left; if (this._left <= 0) { clearInterval(this._mt); if (this.host()) this.send({ t: 'phase', v: 'draft' }); } }, 1000);
+    this.timeline(Date.now());
+  },
+  // 경기 입장 연출: VS (3초) → "메타를 확인하세요" (1.6초) → 메타 (12초) → 방장이 밴픽으로 넘긴다
+  T: { vs: 3000, title: 4600, end: 16600 },
+  timeline(t0) {
+    clearInterval(this._mt); this._t0 = t0; let last = null;
+    const tick = () => {
+      const e = Date.now() - this._t0, sub = e < this.T.vs ? 'vs' : e < this.T.title ? 'title' : 'meta';
+      this._left = Math.max(0, Math.ceil((this.T.end - e) / 1000));
+      if (sub !== last) { last = sub; this.sub = sub; this.draw(); } else { const n = this.stage && this.stage.querySelector('.ols-left'); if (n) n.textContent = this._left; }
+      if (e >= this.T.end) { clearInterval(this._mt); if (this.host() && this.room && this.room.phase === 'meta') this.send({ t: 'phase', v: 'draft' }); }
+    };
+    this._mt = setInterval(tick, 200); tick();
   },
   // ---------- 화면 ----------
   view(el) { this.el = el; this.draw(); },
   draw() {
+    const R = this.room, live = !!(this.code && R && R.phase !== 'lobby');
+    if (live) { if (R.phase === 'meta' && !this._t0) this.timeline(Date.now() - this.T.title); this.stageDraw(); } else this.stageOff();
     const el = this.el; if (!this.here()) return;
     const inp = el.querySelector('#ol-msg'), keep = inp ? [inp.value, document.activeElement === inp] : null;   // 다시 그려도 쓰던 채팅은 남긴다
     this.draw0(el);
@@ -63,8 +79,7 @@ const Online = {
     if (!this.code) return this.entry(el);
     const R = this.room;
     if (!R) { el.innerHTML = `<div class="cr-page ol-page"><div class="card ol-wait"><h2>방 ${this.code}</h2><p>${this.ws ? '연결하는 중…' : '연결이 끊겼습니다. 다시 연결하는 중…'}</p><button class="btn-ghost" data-o="leave">나가기</button></div></div>`; return this.bind(); }
-    if (R.phase === 'meta') return this.metaView(el);
-    if (R.phase !== 'lobby') { el.innerHTML = `<div class="cr-page ol-page"><div class="card ol-wait"><h2>밴픽 <small>준비 중</small></h2><p>실시간 밴픽 · 경기 같이 보기는 다음 업데이트에서 이어집니다.</p>${this.host() ? '<button class="btn-primary" data-o="lobby">대기실로</button>' : '<p class="pk-note">방장이 대기실로 돌아가면 함께 돌아갑니다.</p>'}</div>${this.chatBox()}</div>`; return this.bind(); }
+    if (R.phase !== 'lobby') { el.innerHTML = `<div class="cr-page ol-page"><div class="card ol-wait"><h2>대련 진행 중</h2></div></div>`; return; }
     this.lobby(el);
   },
   entry(el) {
@@ -101,20 +116,42 @@ const Online = {
       </div></div>`;
     this.bind();
   },
-  metaView(el) {
-    const M = this.meta, CH = r => (M && M[r] || []).map(([c, t]) => `<div class="ol-mc t-${t}">${MetaView.ic(c)}<span>${UI.esc(MetaView.nm(c))}</span><b>${t}</b></div>`).join('');
-    el.innerHTML = `<div class="cr-page ol-page"><div class="card ol-meta"><div class="card-head"><h3>메타를 확인하세요 <small>방장 패치 기준 · 포지션별 상위 챔피언</small></h3><b class="ol-left">${this._left ?? 12}</b></div>
-      ${M ? `<div class="ol-mgrid">${G.ROLES.map(r => `<div><h4>${G.pos(r)} ${G.ROLE_KO[r]}</h4>${CH(r)}</div>`).join('')}</div>` : '<p class="pk-note">방장 화면에서 메타를 받는 중…</p>'}
-      <p class="pk-note">잠시 후 밴픽으로 넘어갑니다.</p></div>${this.chatBox()}</div>`;
-    this.bind();
+  // ---------- 경기 화면: 대련이 시작되면 게임 화면 전체를 덮는다 (메뉴 · 상단 바 없이) ----------
+  stageOff() { clearInterval(this._mt); this._t0 = null; if (this.stage) { this.stage.remove(); this.stage = null; } document.body.classList.remove('ol-live'); },
+  stageDraw() {
+    let st = this.stage; if (!st || !document.body.contains(st)) { st = this.stage = document.createElement('div'); st.className = 'ol-stage'; document.body.appendChild(st); document.body.classList.add('ol-live'); }
+    const inp = st.querySelector('#ol-msg'), keep = inp ? [inp.value, document.activeElement === inp] : null;
+    const R = this.room, S = R.seats, rules = this.RULES, rn = k => (rules[k].opts.find(([v]) => v === R.rules[k]) || [0, ''])[1];
+    const nm = n => S[n] ? UI.esc(S[n].name) : '-', sub = R.phase === 'meta' ? this.sub || 'meta' : R.phase;
+    st.className = `ol-stage s-${sub}`;
+    st.innerHTML = `<div class="ols-top"><b class="ols-brand">LM 27<span>RANKED DUEL</span></b>
+        <div class="ols-score"><span class="b">${nm(1)}</span><b>0 : 0</b><span class="r">${nm(2)}</span></div>
+        <div class="ols-info">SET 1 · ${rn('sets')}${R.rules.fearless ? ' · 피어리스' : ''}</div><button class="ols-x" data-o="forfeit">나가기</button></div>
+      <div class="ols-body">${this.stageBody(sub)}</div>
+      <div class="ols-chat${this.chatOpen ? ' open' : ''}"><button class="ols-ct" data-o="chat">채팅 <b class="ols-unread"${this.unread ? '' : ' hidden'}>${this.unread}</b></button>
+        <div class="ols-cb"><div class="ol-log">${this.chatHtml()}</div><div class="ol-say"><input id="ol-msg" maxlength="200" placeholder="메시지 입력 (Enter)" autocomplete="off"><button class="btn-ghost" data-o="say">보내기</button></div></div></div>`;
+    this.bind(st);
+    const ni = keep && st.querySelector('#ol-msg'); if (ni) { ni.value = keep[0]; if (keep[1]) ni.focus(); }
+  },
+  side(n, cls) { const s = this.room.seats[n]; if (!s) return ''; const avg = s.cards.length ? s.cards.reduce((a, c) => a + (c.ovr || 0), 0) / s.cards.length : 0;
+    return `<div class="ols-team ${cls}"><small>${n}P${n === 1 ? ' · BLUE' : ' · RED'}</small><h2>${UI.esc(s.name)}</h2><p>${UI.esc(s.team)} · 평균 OVR <b>${avg.toFixed(1)}</b></p><div class="ols-cards">${s.cards.map((c, i) => `<div style="--d:${i * 90}ms">${Packs.card(c, 'xs')}</div>`).join('')}</div></div>`; },
+  stageBody(sub) {
+    if (sub === 'vs') return `<div class="ols-vs">${this.side(1, 'b')}<div class="ols-vsm"><b>VS</b><small>SET 1</small></div>${this.side(2, 'r')}</div>`;
+    if (sub === 'title') return `<div class="ols-title"><small>PRE-GAME</small><h1>메타를 확인하세요</h1><p>방장 패치 기준 · 포지션별 상위 챔피언</p></div>`;
+    if (sub === 'meta') {
+      const M = this.meta, CH = r => (M && M[r] || []).map(([c, t], i) => `<div class="ol-mc t-${t}" style="--d:${i * 50}ms">${MetaView.ic(c)}<span>${UI.esc(MetaView.nm(c))}</span><b>${t}</b></div>`).join('');
+      return `<div class="ols-meta"><div class="ols-mh"><div><small>PRE-GAME</small><h2>메타를 확인하세요</h2></div><div class="ols-cd"><b class="ols-left">${this._left ?? 12}</b><small>초 뒤 밴픽</small></div></div>
+        ${M ? `<div class="ol-mgrid">${G.ROLES.map(r => `<div class="ols-role"><h4>${G.pos(r)} ${G.ROLE_KO[r]}</h4>${CH(r)}</div>`).join('')}</div>` : '<p class="ols-wait">방장 화면에서 메타를 받는 중…</p>'}</div>`;
+    }
+    return `<div class="ols-title"><small>BAN / PICK</small><h1>밴픽</h1><p>실시간 밴픽 · 경기 같이 보기는 다음 업데이트에서 이어집니다.</p>${this.host() ? '<button class="btn-primary" data-o="lobby">대기실로</button>' : '<p class="ols-wait">방장이 대기실로 돌아가면 함께 돌아갑니다.</p>'}</div>`;
   },
   chatBox() { return `<div class="card ol-chat"><div class="card-head"><h3>채팅</h3></div><div class="ol-log">${this.chatHtml()}</div><div class="ol-say"><input id="ol-msg" maxlength="200" placeholder="메시지 입력 (Enter)" autocomplete="off"><button class="btn-ghost" data-o="say">보내기</button></div></div>`; },
   chatHtml() { return this.chat.map(m => `<p class="${m.slot === this.slot ? 'me' : ''}"><b>${m.slot}P ${UI.esc(m.name)}</b>${UI.esc(m.text)}</p>`).join('') || '<p class="pk-note">아직 메시지가 없습니다.</p>'; },
-  chatDraw() { const L = this.here() && this.el.querySelector('.ol-log'); if (L) { L.innerHTML = this.chatHtml(); L.scrollTop = L.scrollHeight; } },
-  say() { const i = this.el.querySelector('#ol-msg'); if (!i) return; const v = i.value.trim(); if (!v) return; this.send({ t: 'chat', text: v }); i.value = ''; i.focus(); },
-  bind() {
-    const el = this.el; const L = el.querySelector('.ol-log'); if (L) L.scrollTop = L.scrollHeight;
-    const i = el.querySelector('#ol-msg'); if (i) i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) this.say(); };
+  chatDraw() { document.querySelectorAll('.ol-log').forEach(L => { L.innerHTML = this.chatHtml(); L.scrollTop = L.scrollHeight; }); },
+  say(root = this.el) { const i = root.querySelector('#ol-msg'); if (!i) return; const v = i.value.trim(); if (!v) return; this.send({ t: 'chat', text: v }); i.value = ''; i.focus(); },
+  bind(el = this.el) {
+    const L = el.querySelector('.ol-log'); if (L) L.scrollTop = L.scrollHeight;
+    const i = el.querySelector('#ol-msg'); if (i) i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) this.say(el); };
     el.onchange = e => { const s = e.target.closest('[data-rule]'); if (!s) return; const k = s.dataset.rule, d = this.RULES[k], o = d.opts.find(([v]) => String(v) === s.value); if (o) this.send({ t: 'rules', rules: { [k]: o[0] } }); };
     el.onclick = e => {
       const b = e.target.closest('[data-o]'); if (!b || b.disabled) return; const o = b.dataset.o;
@@ -125,7 +162,9 @@ const Online = {
       else if (o === 'ready') { const s = this.room.seats[this.slot]; this.send({ t: 'ready', v: !(s && s.ready) }); }
       else if (o === 'start') this.send({ t: 'start' });
       else if (o === 'lobby') this.send({ t: 'phase', v: 'lobby' });
-      else if (o === 'say') this.say();
+      else if (o === 'say') this.say(el);
+      else if (o === 'chat') { this.chatOpen = !this.chatOpen; this.unread = 0; el.querySelector('.ols-chat').classList.toggle('open', this.chatOpen); const u = el.querySelector('.ols-unread'); if (u) u.hidden = true; if (this.chatOpen) { const q = el.querySelector('#ol-msg'); q && q.focus(); const L2 = el.querySelector('.ol-log'); if (L2) L2.scrollTop = L2.scrollHeight; } }
+      else if (o === 'forfeit') { if (confirm('대련에서 나갈까요? 진행 중인 대련은 끝나고 방에서 나갑니다.')) this.close(); }
     };
   },
 };

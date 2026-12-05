@@ -472,3 +472,46 @@
 .ol-mc { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 12.5px; } .ol-mc img { width: 26px; height: 26px; border-radius: 4px; } .ol-mc span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ol-mc b { font-family: var(--f-ui); width: 18px; text-align: center; } .ol-mc.t-S b { color: #ff7a7a; } .ol-mc.t-A b { color: #ffc27a; } .ol-mc.t-B b { color: #8fb6ff; } .ol-mc.t-C b { color: var(--text-dim, #8d93a3); }
 @media (max-width: 760px) { .ol-seats { grid-template-columns: 1fr; } .ol-vs { justify-self: center; } .ol-cols { grid-template-columns: 1fr; } .ol-mgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ol-top { flex-wrap: wrap; } }
+/* 온라인 대련: 경기 화면 (게임 화면 전체를 덮는다) */
+body.ol-live { overflow: hidden; }
+.ol-stage { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; color: #eef1f7; font-family: var(--f-ui), "Noto Sans KR", sans-serif;
+  background: radial-gradient(120% 80% at 50% 0%, #1a2440 0%, #0a0f1c 55%, #05070d 100%); }
+.ol-stage::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(115deg, transparent 0 46px, rgba(255,255,255,.018) 46px 47px); }
+.ols-top { position: relative; display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid #ffffff14; background: linear-gradient(180deg, #000a, transparent); }
+.ols-brand { font-size: 18px; letter-spacing: .08em; color: #f0d58a; display: flex; align-items: baseline; gap: 8px; } .ols-brand span { font-size: 11px; letter-spacing: .3em; color: #9aa4ba; }
+.ols-score { flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 15px; font-weight: 700; }
+.ols-score b { font-size: 22px; letter-spacing: .1em; padding: 2px 14px; border-radius: 6px; background: #ffffff0d; border: 1px solid #ffffff1f; }
+.ols-score .b { color: #6fa8ff; } .ols-score .r { color: #ff6f7d; }
+.ols-info { font-size: 12px; color: #9aa4ba; letter-spacing: .05em; }
+.ols-x { font: inherit; font-size: 12px; padding: 5px 12px; border-radius: 5px; background: transparent; color: #9aa4ba; border: 1px solid #ffffff26; cursor: pointer; } .ols-x:hover { color: #ff8f9a; border-color: #ff8f9a88; }
+.ols-body { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 20px; overflow: auto; }
+/* VS */
+.ols-vs { width: min(1200px, 100%); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; }
+.ols-team { display: flex; flex-direction: column; gap: 6px; } .ols-team.b { align-items: flex-start; animation: olsInL .7s cubic-bezier(.2,.8,.2,1) both; } .ols-team.r { align-items: flex-end; text-align: right; animation: olsInR .7s cubic-bezier(.2,.8,.2,1) both; }
+.ols-team small { letter-spacing: .3em; font-size: 12px; } .ols-team.b small { color: #6fa8ff; } .ols-team.r small { color: #ff6f7d; }
+.ols-team h2 { margin: 0; font-size: 40px; line-height: 1.05; } .ols-team p { margin: 0; color: #9aa4ba; } .ols-team p b { color: #f0d58a; }
+.ols-cards { display: flex; flex-wrap: wrap; gap: 0; margin-top: 8px; } .ols-team.r .ols-cards { justify-content: flex-end; } .ols-cards > div { animation: olsUp .5s var(--d) both; }
+.ols-vsm { display: flex; flex-direction: column; align-items: center; } .ols-vsm b { font-size: 84px; line-height: 1; color: #f0d58a; text-shadow: 0 0 30px #f0d58a66; animation: olsPop .6s .35s cubic-bezier(.2,1.6,.4,1) both; } .ols-vsm small { letter-spacing: .4em; color: #9aa4ba; }
+/* 제목 */
+.ols-title { text-align: center; animation: olsTitle .5s ease-out both; } .ols-title small { letter-spacing: .5em; color: #9aa4ba; font-size: 13px; }
+.ols-title h1 { margin: 10px 0 8px; font-size: clamp(36px, 6vw, 72px); letter-spacing: .02em; background: linear-gradient(180deg, #fff, #f0d58a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ols-title p { margin: 0 0 18px; color: #9aa4ba; }
+.ols-wait { color: #9aa4ba; }
+/* 메타 */
+.ols-meta { width: min(1200px, 100%); animation: olsTitle .4s ease-out both; }
+.ols-mh { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 14px; } .ols-mh small { letter-spacing: .4em; color: #9aa4ba; font-size: 12px; } .ols-mh h2 { margin: 2px 0 0; font-size: 30px; color: #f0d58a; }
+.ols-cd { text-align: right; } .ols-cd b { display: block; font-size: 46px; line-height: 1; color: #fff; } .ols-cd small { color: #9aa4ba; font-size: 12px; }
+.ols-role { background: #ffffff08; border: 1px solid #ffffff14; border-radius: 10px; padding: 10px 12px; } .ols-role h4 { margin: 0 0 8px; display: flex; align-items: center; gap: 6px; font-size: 14px; color: #dfe5f2; }
+.ols-meta .ol-mc { animation: olsUp .35s var(--d) both; font-family: "Noto Sans KR", sans-serif; }
+/* 채팅 (오른쪽 아래, 접었다 폈다) */
+.ols-chat { position: absolute; right: 16px; bottom: 16px; width: 320px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-family: "Noto Sans KR", sans-serif; }
+.ols-ct { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 18px; background: #101828e6; color: #dfe5f2; border: 1px solid #ffffff26; cursor: pointer; }
+.ols-unread { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: 9px; background: #ff6f7d; color: #fff; font-size: 11px; }
+.ols-cb { display: none; width: 100%; padding: 10px; border-radius: 10px; background: #0b1120f2; border: 1px solid #ffffff1f; box-shadow: 0 10px 30px #000a; } .ols-chat.open .ols-cb { display: block; }
+.ols-cb .ol-log { max-height: 220px; min-height: 120px; }
+@keyframes olsInL { from { opacity: 0; transform: translateX(-60px); } } @keyframes olsInR { from { opacity: 0; transform: translateX(60px); } }
+@keyframes olsUp { from { opacity: 0; transform: translateY(14px); } } @keyframes olsPop { from { opacity: 0; transform: scale(.4); } } @keyframes olsTitle { from { opacity: 0; transform: scale(.96); letter-spacing: .2em; } }
+@media (max-width: 760px) { .ols-vs { grid-template-columns: 1fr; } .ols-team.r { align-items: flex-start; text-align: left; } .ols-team.r .ols-cards { justify-content: flex-start; } .ols-vsm b { font-size: 48px; } .ols-team h2 { font-size: 28px; } .ols-info { display: none; } .ols-top { gap: 8px; padding: 10px 12px; } .ols-brand span { display: none; } }
+.ols-unread[hidden] { display: none; }
+.ols-cards { flex-wrap: nowrap; } .ols-cards .pk-card.xs { margin: -46px -36px; }
+@media (max-width: 760px) { .ols-cards { flex-wrap: wrap; } }
