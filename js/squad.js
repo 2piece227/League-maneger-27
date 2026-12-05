@@ -81,12 +81,14 @@ const Squad = {
     return league === 'LPL' && r() < .7 ? pick(N.cn) + pick(N.cn2) : pick(N.a) + pick(N.b) + (r() < .25 ? pick(N.b) : '');
   },
   uniqueName(r, league) {
-    // 실제 선수 · 이미 만든 선수와 이름이 겹치지 않게. 데이터를 읽는 중(App.db 전)에는 Data가 넘겨준 팀 목록으로 센다
-    const teams = (App.db && App.db.teams) || this._teams || [];
-    if (!this._names || (this._namesN || 0) < teams.length) { this._names = new Set([...(this._names || []), ...teams.flatMap(t => [...t.players, ...(t.cl || []), ...(t.staff || [])].map(p => (p.name || '').toLowerCase()))]); this._namesN = teams.length; }
-    const used = this._names;
+    // 실제 선수 · 이미 만든 선수(아카데미 유스 · FA 포함)와 이름이 겹치지 않게. 데이터를 읽는 중(App.db 전)에는 Data가 넘겨준 팀 목록으로 센다
+    //   0.6.0: 예전에는 팀 수가 늘 때만 목록을 다시 만들어, 나중에 읽은 리그 · FA · 아카데미 선수와 겹칠 수 있었다 (디스코드 제보: 유스 Bomo ↔ LNG Bomo)
+    const teams = (App.db && App.db.teams) || this._teams || [], used = this._used ||= new Set();
+    const all = new Set([...teams.flatMap(t => [...t.players, ...(t.cl || []), ...(t.staff || [])]), ...(((App.db || {}).free || {}).players || []), ...Object.values((App.state && App.state.gen) ? this.gen() : {})].map(p => (p.name || '').toLowerCase()));
+    used.forEach(x => all.add(x));
     let n = this.proName(r, league);
-    for (let i = 0; used.has(n.toLowerCase()) && i < 20; i++) n = this.proName(r, league);
+    for (let i = 0; all.has(n.toLowerCase()) && i < 40; i++) n = this.proName(r, league);
+    for (let k = 2; all.has(n.toLowerCase()); k++) n = n.replace(/\d+$/, '') + k;
     used.add(n.toLowerCase());
     return n;
   },

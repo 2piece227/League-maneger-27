@@ -91,12 +91,16 @@ const Links = {
   //   영문 이름은 앞뒤가 영문 · 숫자가 아닐 때만 (조사가 붙은 'Zeus가'는 된다). 긴 이름부터 맞춘다
   _ix: null, _ixN: -1,
   index() {
-    const teams = (App.db && App.db.teams) || [], n = teams.reduce((s, t) => s + t.players.length + (t.cl || []).length, 0) + ((App.db && App.db.free && App.db.free.players.length) || 0);
+    const teams = (App.db && App.db.teams) || [], n = teams.reduce((s, t) => s + t.players.length + (t.cl || []).length, 0) + ((App.db && App.db.free && App.db.free.players.length) || 0) + Object.keys((App.state && App.state.gen) || {}).length;
     if (this._ix && this._ixN === n) return this._ix;
     const map = new Map(), add = (k, v) => { if (k && k.length >= 2 && !map.has(k)) map.set(k, v); };
     teams.forEach(t => { add(t.name, ['tt', t.id]); add(t.short, ['tt', t.id]); });
     teams.forEach(t => t.players.forEach(p => { if (p.fz) add(p.name, ['pp', p.id]); }));   // 판타지: 같은 이름의 실제 선수보다 내 카드 선수가 먼저
-    [...teams.flatMap(t => [...t.players, ...(t.cl || [])]), ...((App.db.free || {}).players || [])].forEach(p => { if (p.role !== 'COACH' && !p.made) add(p.name, ['pp', p.id]); });
+    // 같은 이름이 둘 이상이면(예전 저장의 유스 ↔ 실제 선수) 엉뚱한 선수로 가지 않게 링크하지 않는다
+    const cnt = new Map(), seen = p => cnt.set(p.name, (cnt.get(p.name) || 0) + 1);
+    const ppl = [...teams.flatMap(t => [...t.players, ...(t.cl || [])]), ...((App.db.free || {}).players || [])].filter(p => p.role !== 'COACH' && !p.made && !p.fz);
+    ppl.forEach(seen); if (typeof Squad !== 'undefined' && App.state && App.state.gen) Object.values(Squad.gen()).forEach(g => { if (!ppl.some(p => p.id === g.id)) seen(g); });
+    ppl.forEach(p => { if (cnt.get(p.name) > 1) { if (!map.has(p.name)) map.set(p.name, null); } else add(p.name, ['pp', p.id]); });
     const keys = [...map.keys()].sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     this._ix = { map, re: keys.length ? new RegExp(`(?<![A-Za-z0-9])(${keys.join('|')})(?![A-Za-z0-9])`, 'g') : null }; this._ixN = n;
     return this._ix;

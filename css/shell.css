@@ -105,3 +105,9 @@
 @media (max-width: 400px) { #screen-game.nav-top .tb-tabs a { padding: 0 9px; font-size: 13.5px; } #screen-game.nav-top .tb-tabs { margin-left: 2px; } }
 
 .gb-host { display: contents; }
+/* 휴대폰 · 위쪽 툴바: 두 번째 줄 탭이 뒤로 · 도움말 버튼과 한 줄을 나눠 쓰느라 2~3개만 보이던 문제 (0.6.0) — 탭을 한 줄 아래로 */
+@media (max-width: 760px) {
+  #screen-game.nav-top .topbar { height: auto; min-height: 48px; flex-wrap: wrap; row-gap: 0; }
+  #screen-game.nav-top .tb-tabs { order: 10; flex: 1 0 100%; height: 40px; margin: 0 -12px; padding: 0 6px; border-top: 1px solid var(--line); }
+  #screen-game.nav-top .tb-tabs:empty { display: none; }
+}

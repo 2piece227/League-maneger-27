@@ -100,3 +100,16 @@ body.on-title .mu { bottom: calc(var(--footer-h, 34px) + var(--strip, 196px)); }
 @media (max-height: 720px) { #screen-title.t2 { --strip: 0px; } #screen-title.t2 .winners-strip { display: none; } }
 @media (max-width: 900px) { #screen-title.t2 { --strip: 0px; } #screen-title.t2 .winners-strip { display: none; } #screen-title.t2 .title-layout { overflow-y: auto; } }
 .t2-sub .t2-mini b { white-space: nowrap; }
+
+/* 휴대폰 · 가로 화면 (0.6.0) */
+@media (max-width: 900px), (max-height: 720px) { body.on-title .mu { bottom: calc(var(--footer-h, 34px) + 12px); } }
+@media (max-height: 500px) and (orientation: landscape) {
+  body.on-title .mu { left: auto; right: 12px; }
+  #screen-title.t2 .title-layout { align-content: start; padding-top: 14px; padding-bottom: 14px; }
+}
+@media (max-width: 520px) {
+  #screen-title.t2 .title-layout { padding: 0 16px; }
+  .t2-sub .t2-mini { min-width: 0; padding: 9px 10px; }
+  .t2-sub .t2-mini b { font-size: 13px; gap: 4px; }
+  .t2-sub .t2-mini b i, .t2-sub .t2-mini b em { font-size: 0; width: 7px; height: 7px; padding: 0; border-radius: 50%; display: inline-block; }
+}

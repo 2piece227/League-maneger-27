@@ -158,3 +158,12 @@
   #screen-intro { overflow-y: auto; }
   .intro-head { font-size: 24px; } .intro-lines li { font-size: 13px; line-height: 1.55; } .intro-en { font-size: 10px; }
 }
+
+/* 가로로 눕힌 휴대폰 (높이 500px 이하, 0.6.0): 위 · 아래 고정 줄이 화면의 1/3을 먹어 본문이 좁던 문제 — 줄 높이를 줄인다 */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root { --footer-h: 18px; } #screen-game { --topbar-h: 44px; --subtabs-h: 36px; }
+  .legal { font-size: 9px; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 18px; }
+  #screen-game .topbar { height: 44px; min-height: 44px; }
+  #screen-game .subtabs { height: 36px; }
+  #screen-game .subtabs a { padding: 0 10px; font-size: 13px; }
+}

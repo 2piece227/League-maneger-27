@@ -129,6 +129,7 @@ const Nav = {
     this.drawMenu(hit);
     const t = Roster.team && Roster.team(), nm = $('#sb-tname'); if (nm) nm.innerHTML = t ? `<b>${UI.esc(t.name)}</b><small>${UI.esc(t.league || '')}</small>` : '';
     $('#tb-tabs').innerHTML = menu.tabs.filter(x => !x[2] || menu.id + '-' + x[0] === tab.key).map(([id, label]) => `<a href="#${menu.id}-${id}" class="${menu.id + '-' + id === tab.key ? 'on' : ''}">${label}</a>`).join('');
+    { const on = $('#tb-tabs a.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }   // 휴대폰: 고른 탭이 보이게
     $('#tb-crumb').innerHTML = `<span>${menu.label}</span><svg viewBox="0 0 10 10"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><b>${tab.label}</b>`;
     this.continueLabel();
     const sub = $('#subtabs');

@@ -471,7 +471,7 @@
 .ol-mgrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; } .ol-mgrid h4 { margin: 0 0 6px; display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .ol-mc { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 12.5px; } .ol-mc img { width: 26px; height: 26px; border-radius: 4px; } .ol-mc span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ol-mc b { font-family: var(--f-ui); width: 18px; text-align: center; } .ol-mc.t-S b { color: #ff7a7a; } .ol-mc.t-A b { color: #ffc27a; } .ol-mc.t-B b { color: #8fb6ff; } .ol-mc.t-C b { color: var(--text-dim, #8d93a3); }
-@media (max-width: 760px) { .ol-seats { grid-template-columns: 1fr; } .ol-vs { justify-self: center; } .ol-cols { grid-template-columns: 1fr; } .ol-mgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ol-top { flex-wrap: wrap; } }
+@media (max-width: 760px) { .ol-seats { grid-template-columns: 1fr; } .ol-vs { justify-self: center; } .ol-cols { grid-template-columns: minmax(0, 1fr); } .ol-mgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ol-top { flex-wrap: wrap; } }
 /* 온라인 대련: 경기 화면 (게임 화면 전체를 덮는다) */
 body.ol-live { overflow: hidden; }
 .ol-stage { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; color: #eef1f7; font-family: var(--f-ui), "Noto Sans KR", sans-serif;
@@ -516,3 +516,18 @@ body.ol-live { overflow: hidden; }
 .ols-cards { flex-wrap: nowrap; } .ols-cards .pk-card.xs { margin: -46px -36px; }
 @media (max-width: 760px) { .ols-cards { flex-wrap: wrap; } }
 .cl-acct { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+/* 온라인 대련 무대 — 휴대폰 · 가로 화면 (0.6.0): 내용이 길어도 위가 잘리지 않게, 카드 5장은 한 줄로 */
+.ols-body { align-items: flex-start; } .ols-body > * { margin-top: auto; margin-bottom: auto; }
+@media (max-width: 760px) {
+  .ols-cards { flex-wrap: nowrap; zoom: .62; } .ols-vs { gap: 10px; } .ols-team h2 { font-size: 24px; } .ols-vsm small { display: none; }
+  .ols-body { padding: 12px; } .ols-mh h2 { font-size: 22px; } .ols-cd b { font-size: 32px; }
+  .ols-score { gap: 8px; font-size: 13px; } .ols-score b { font-size: 18px; padding: 2px 8px; } .ols-brand { font-size: 15px; }
+  .ols-score > span { max-width: 26vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .ols-top { padding: 6px 14px; } .ols-body { padding: 10px 16px; }
+  .ols-vs { grid-template-columns: 1fr auto 1fr; gap: 12px; } .ols-team.r { align-items: flex-end; text-align: right; } .ols-team.r .ols-cards { justify-content: flex-end; }
+  .ols-cards { flex-wrap: nowrap; zoom: .55; } .ols-team h2 { font-size: 22px; } .ols-vsm b { font-size: 44px; }
+  .ols-title h1 { font-size: 34px; } .ols-cb .ol-log { max-height: 140px; min-height: 80px; }
+}
+.ol-rule select { max-width: 60%; }
