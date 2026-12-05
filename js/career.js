@@ -64,7 +64,7 @@ const Career = {
     const games = (Results.list || []).filter(m => m.cur && mine(m)).map(m => ({ m, team: mine(m).team }));
     const won = games.filter(x => Results.won(x.m, x.team));
     const sets = games.reduce((s, x) => { const a = x.m.t1 === x.team; s.w += a ? x.m.s1 : x.m.s2; s.l += a ? x.m.s2 : x.m.s1; return s; }, { w: 0, l: 0 });
-    const titles = Object.entries(App.state.champs || {}).filter(([id, tid]) => { const e = Schedule.byEvent[id]; return e && ten.some(x => x.team === tid && e.end >= x.from && (!x.to || e.end <= x.to)); }).map(([id, tid]) => ({ e: Schedule.byEvent[id], team: tid, kind: this.TROPHY_OF[Schedule.byEvent[id].base] || 'other' }));
+    const titles = Object.entries(App.state.champs || {}).filter(([id, tid]) => { const e = Schedule.byEvent[id]; return e && ten.some(x => x.team === tid && e.end >= x.from && (!x.to || e.end <= x.to)); }).filter(([id]) => !Awards.qual(Schedule.byEvent[id].base)).map(([id, tid]) => ({ e: Schedule.byEvent[id], team: tid, kind: this.TROPHY_OF[Schedule.byEvent[id].base] || 'other' }));   // 선발전 1위는 우승에서 뺀다
     const intl = Object.entries(App.state.brk || {}).filter(([id, l]) => { const e = Schedule.byEvent[id]; return e && e.league === 'INTL' && ten.some(x => l.includes(x.team) && e.start >= x.from && (!x.to || e.start <= x.to)); }).map(([id]) => Schedule.byEvent[id]);
     const years = {};
     games.forEach(x => { const y = String(x.m.e).slice(0, 4), r = years[y] ||= { y, team: x.team, w: 0, l: 0, titles: [] }; Results.won(x.m, x.team) ? r.w++ : r.l++; });

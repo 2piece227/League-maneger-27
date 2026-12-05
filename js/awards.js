@@ -47,6 +47,8 @@ const Awards = {
   best(p) { const Y = +Clock.today().slice(0, 4), L = this.of(p.id).filter(h => h.y >= Y - 1 && this.W[h.k]); return L.sort((a, b) => this.W[b.k] - this.W[a.k])[0] || null; },
 
   // ---------- 대회 우승 ----------
+  qual(b) { return /rtm|-rf$|playin|ewcq/.test(b || ''); },
+  QUAL_RE: /Road to|선발전|Regional Finals|지역 결승|Play-?In|플레이 ?인/i,
   KIND: { worlds: 'worlds', msi: 'intl', 'first-stand': 'intl', ewc: 'intl' },
   PRIZE: { worlds: 15, msi: 4, 'first-stand': 2, ewc: 6, 'lck-po': 3, 'lck-cup': 2, kespa: .5 },
   base(eid) { const e = Schedule.byEvent && Schedule.byEvent[eid]; return e ? e.base : String(eid).split(':')[1] || ''; },
@@ -60,6 +62,7 @@ const Awards = {
   won(eid, tid) {
     const e = Schedule.byEvent && Schedule.byEvent[eid], t = Schedule.team(tid); if (!e || !t) return;
     const Y = eid.slice(0, 4), b = e.base, k = this.KIND[b] || 'league', five = Draft.lineup(t).filter(Boolean);
+    if (this.qual(b)) return;   // 선발전(Road to MSI · 지역 결승 · 플레이인 · EWC 예선)은 우승 기록이 아니다 — 1위로 진출만
     five.forEach(p => this.give(p.id, Y, k, `${e.label} 우승`));
     const fm = /rtm|-rf$|playin|ewcq/.test(b) ? null : this.finalsMvp(eid, tid);   // 선발전에는 파이널 MVP가 없다
     if (fm) {

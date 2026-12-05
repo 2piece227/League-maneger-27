@@ -103,3 +103,5 @@
 #screen-game.nav-top .sidebar { flex: none; }
 /* 작은 폰(400px 이하): 두 번째 줄 탭이 옆 버튼에 가려 잘리지 않게 (1.0 전 점검) */
 @media (max-width: 400px) { #screen-game.nav-top .tb-tabs a { padding: 0 9px; font-size: 13.5px; } #screen-game.nav-top .tb-tabs { margin-left: 2px; } }
+
+.gb-host { display: contents; }

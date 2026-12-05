@@ -17,7 +17,8 @@ const Register = {
   pool() { const t = Roster.team(); return [...t.players, ...(t.cl || [])].filter(p => p.role !== 'COACH'); },
   // 자동 등록: 지금 주전 + 남은 선수 중 가장 높은 OVR 1명
   autoPick() {
-    const t = Roster.team(), line = Draft.lineup(t, true), starters = {};
+    // 지정 주전 기준 (휴가 · 선수단 일정으로 오늘 빠진 주전도 주전으로 — 예전에는 휴가 중인 주전이 후보로 등록됐다)
+    const t = Roster.team(), line = this.designated(t), starters = {};
     G.ROLES.forEach((r, i) => { if (line[i]) starters[r] = line[i].id; });
     const rest = this.pool().filter(p => !Object.values(starters).includes(p.id)).sort((a, b) => (b.ovr || 0) - (a.ovr || 0));
     return { starters, subs: rest.slice(0, 1).map(p => p.id) };
@@ -45,11 +46,16 @@ const Register = {
     return S[t.id];
   },
   // 등록 명단 → 경기 라인업: 등록 주전 (지금도 그 팀 소속일 때) → 같은 포지션 등록 후보. AI 팀은 그래도 비면 마지막 수단으로 대신 뛸 선수
+  // 선수단 화면에서 정한 주전 (휴가 여부와 상관없이)
+  designated(t) { return G.ROLES.map(r => [...t.players].filter(p => p.role === r).sort((a, b) => (a.sub - b.sub) || (b.ovr || 0) - (a.ovr || 0))[0] || null); },
   lineupOf(t, reg) {
-    const mine = t.id === App.state.teamId, used = new Set();
+    const mine = t.id === App.state.teamId, used = new Set(), D = mine ? this.designated(t) : [];
     const on = id => { const h = id && Player.find(id); return h && h.t.id === t.id && h.p.role !== 'COACH' ? h.p : null; };
-    return G.ROLES.map(r => {
-      let p = on(reg.starters[r]);
+    const inReg = id => Object.values(reg.starters || {}).includes(id) || (reg.subs || []).includes(id);
+    return G.ROLES.map((r, i) => {
+      // 우리 팀: 등록 명단 안에서는 선수단 화면의 주전이 먼저 뛴다 (후보로 등록된 주전도 선수단에서 주전으로 두면 출전)
+      let p = mine && D[i] && inReg(D[i].id) ? on(D[i].id) : null;
+      if (!p) p = on(reg.starters[r]);
       if (!p) p = (reg.subs || []).map(on).find(q => q && q.role === r && !used.has(q.id)) || null;
       if (!p && !mine) p = Draft.standIn(t, r);
       if (p) used.add(p.id); return p;
@@ -80,7 +86,7 @@ const Register = {
     const ok = G.ROLES.every(r => d.starters[r]) && (!this.needSub(e) || d.subs.length >= 1) && d.subs.length <= 2;
     el.innerHTML = `
       <div class="cr-page">
-        ${Career.head('국제대회 로스터 등록', `${UI.esc(this.name(e))} · 마감 ${Fmt.dayLabel(this.deadline(e))}${saved ? (saved.auto ? ' · 자동 등록됨' : ' · 등록 완료') : ''}. 주전 5명 + 후보 최대 2명${this.needSub(e) ? ' (월즈는 후보 1명 필수)' : ''}. 대회 기간에는 등록한 선수만 뛸 수 있습니다.`)}
+        ${Career.head('국제대회 로스터 등록', `${UI.esc(this.name(e))} · 마감 ${Fmt.dayLabel(this.deadline(e))}${saved ? (saved.auto ? ' · 자동 등록됨' : ' · 등록 완료') : ''}. 주전 5명 + 후보 최대 2명${this.needSub(e) ? ' (월즈는 후보 1명 필수)' : ''}. 등록한 선수끼리는 마감 뒤에도 선수단 화면에서 주전을 바꾸면 그대로 출전합니다. 대회 기간에는 등록한 선수만 뛸 수 있습니다.`)}
         ${list.length > 1 ? `<div class="seg rg-ev">${list.map(x => `<button class="${x === e ? 'on' : ''}" data-e="${x.id}">${UI.esc(this.name(x))}</button>`).join('')}</div>` : ''}
         <div class="cr-grid">
           <div class="card"><div class="card-head"><h3>주전</h3></div>

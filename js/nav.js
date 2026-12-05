@@ -147,7 +147,9 @@ const Nav = {
       body.innerHTML = `<div class="cr-page"><div class="card fx-empty"><b>무직 — 맡은 구단이 없습니다</b><span>${menu.label} 화면은 새 팀에 부임하면 다시 열립니다.</span><a class="btn-primary" href="#career-other-teams">다른 팀 보기</a></div></div>`;
       return;
     }
-    if (fn) fn(body);
+    // 화면마다 새 자리에 그린다: 자료를 읽고 늦게 그리는 화면(메타 등)이 그 사이 바뀐 화면(경기 중 밴픽)을 덮어써
+    // 경기 중 잠금 때문에 빠져나올 수 없던 문제 (베타 제보). 늦게 끝난 예전 화면은 떨어져 나간 자리에 그려져 보이지 않는다
+    if (fn) { const host = document.createElement('div'); host.className = 'gb-host'; body.replaceChildren(host); fn(host); }
     else body.innerHTML = `<div class="placeholder-view"><div class="ph-crumb">${menu.label} › ${tab.label}</div><h2>${tab.label}</h2><p>준비 중인 화면입니다.</p></div>`;
   },
 };
