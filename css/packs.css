@@ -435,3 +435,10 @@
 .pk-card.fz-unk::after { display: none; }
 .pk-card.fz-unk b { font-family: var(--f-ui); font-size: 84px; line-height: 1; color: #3a4050; }
 .pk-card.fz-unk small { position: absolute; bottom: 26px; font-family: var(--f-ui); font-size: 18px; font-weight: 700; letter-spacing: .1em; color: #4a5162; }
+/* 대회 우승 보상 팩 */
+.pk-box.k-worlds { --a: #2b3b57; --b: #05080f; --ac: #e9d39a; box-shadow: inset 0 0 0 2px #e9d39a, 0 0 26px #e9d39a77; }
+.pk-box.k-msi { --a: #1d6a78; --b: #041419; --ac: #bff1f5; box-shadow: inset 0 0 0 2px #bff1f5, 0 0 22px #4fd3e066; }
+.pk-box.k-elite { --a: #7a5a1d; --b: #1c1204; --ac: #ffd98a; box-shadow: inset 0 0 0 2px #ffd98a88, 0 0 16px #ffc24a55; }
+.pk-em .pk-trophy { width: 66%; height: 66%; object-fit: contain; filter: drop-shadow(0 1px 3px #000a); }
+.pk-box.k-worlds .pk-em .pk-trophy { filter: sepia(1) saturate(2.2) hue-rotate(-8deg) brightness(1.05) drop-shadow(0 1px 3px #000a); }
+.pk-gifts { border: 1px solid #e9d39a55; border-radius: 10px; padding: 10px 12px; background: linear-gradient(180deg, #e9d39a14, transparent); }

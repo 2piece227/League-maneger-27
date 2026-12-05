@@ -100,7 +100,11 @@ const Packs = {
     { id: 'staff', g: 'staff', staff: 1, name: '스태프 팩', n: 1, price: 8000, mid: 76, k: 3, bulk: 1, skin: 'k-staff' },
     { id: 'staff-field', g: 'staff', staff: 1, choose: 'field', name: '분야 스태프 팩', n: 1, price: 15000, mid: 80, k: 3, bulk: 1, skin: 'k-staff2', desc: '고른 분야 능력치가 높을수록 확률 업' },
     { id: 'staff-prem', g: 'staff', staff: 1, name: '스태프 프리미엄 팩', n: 3, price: 40000, mid: 82, k: 3, sure: [80], limit: 5, skin: 'k-staff3', desc: '80+ 1장 확정' },
-    { id: 'icon-sure', g: 'special', iconOnly: 1, name: 'ICON 확정 팩', n: 1, price: 0, mid: 101, k: 3, skin: 'k-icon', desc: '챌린저 첫 승급 · ICON 천장' },
+    { id: 'icon-sure', g: 'special', iconOnly: 1, name: 'ICON 확정 팩', n: 1, price: 0, mid: 101, k: 3, skin: 'k-icon', desc: '리그 최종 우승 보상' },
+    // 대회 우승 보상 (판타지): 월즈 = 모든 카드 OVR 상위 50장 · MSI = 상위 100장 (둘 다 같은 확률) · 퍼스트 스탠드 / EWC = 현역 90+ 3장 중 1장
+    { id: 'worlds', g: 'special', top: 50, logo: 'worlds', name: '월즈 우승 팩', n: 1, price: 0, mid: 101, k: 3, skin: 'k-worlds', desc: '모든 카드 OVR 상위 50장 · 같은 확률' },
+    { id: 'msi', g: 'special', top: 100, logo: 'msi', name: 'MSI 우승 팩', n: 1, price: 0, mid: 101, k: 3, skin: 'k-msi', desc: '모든 카드 OVR 상위 100장 · 같은 확률' },
+    { id: 'elite-pick', g: 'special', live: 1, min: 90, flat: 1, scout: 1, name: 'ELITE 선택 팩', n: 3, price: 0, mid: 95, k: 3, skin: 'k-elite', desc: '현역 90+ · 3장 중 1장' },
     // 관리자 전용 (비통한비버통): 현역 OVR 상위 N명 중 동일 확률 — 팩 설계 체감용
     // 모든 선수 카드(현역 + ICON, 앞으로 나올 시즌 카드도) OVR 상위 N장 — TOP 1000은 사실상 전체
     ...[50, 100, 200, 1000].map(n => ({ id: 'adm-top' + n, g: 'admin', top: n, name: `TOP ${n} 동일 확률 팩`, n: 5, price: 1000, mid: 80, k: 3, skin: 'k-hl', desc: `모든 카드 OVR 상위 ${n}장 · 같은 확률` })),
@@ -190,7 +194,9 @@ const Packs = {
         else if (this.pity.e > P.e * .8) q.eMul = (pk.eMul || 1) + 4 * (this.pity.e - P.e * .8) / (P.e * .2);
       }
       if (forcePick && i === 0) q = { ...q, only: up, min: 0 };
-      const c = this.draw(this.odds(q)); cards.push(c);
+      const O = this.odds(q); let c = this.draw(O);
+      if (pk.scout) for (let t = 0; t < 30 && cards.some(x => x.id === c.id && !!x.icon === !!c.icon); t++) c = this.draw(O);   // 3장 중 1장: 같은 카드가 두 번 나오지 않게
+      cards.push(c);
       if (pk.pity) { const el = c.icon || c.ovr >= 90; this.pity.e = el ? 0 : this.pity.e + 1; this.pity.i = c.icon ? 0 : this.pity.i + 1; }
     }
     if (pk.pickup) this.pity.p = cards.some(c => up.includes(c.id)) ? 0 : this.pity.p + 1;
@@ -318,7 +324,7 @@ const Packs = {
   // ---------- 팩 디자인 ----------
   skin(pk) { return pk.g === 'start' ? 'k-start' : pk.choose === 'league' && !pk.iconOnly ? 'k-lg lg-' + pk.league : pk.skin || ''; },
   packArt(pk, cls = '') {
-    const em = pk.staff ? `<b>${pk.field ? this.FIELD[pk.field] : pk.id === 'staff-prem' ? 'STAFF<br>PRE' : 'STAFF'}</b>` : pk.iconOnly ? (pk.league ? this.lgLogo(pk.league) : '<b>ICON</b>') : pk.role ? G.pos(pk.role) : pk.league ? this.lgLogo(pk.league) : `<b>${{ rookie: 'ROOKIE', pro: 'PRO', plus: 'PRO+', highlight: 'HL', mega: 'MEGA', pickup: 'PICK<br>UP', 'adm-top50': 'TOP<br>50', 'adm-top100': 'TOP<br>100', 'adm-top200': 'TOP<br>200' }[pk.id] || 'LM'}</b>`;
+    const em = pk.logo ? `<img class="pk-trophy" src="assets/img/trophy/${pk.logo}.png" alt="">` : pk.staff ? `<b>${pk.field ? this.FIELD[pk.field] : pk.id === 'staff-prem' ? 'STAFF<br>PRE' : 'STAFF'}</b>` : pk.iconOnly ? (pk.league ? this.lgLogo(pk.league) : '<b>ICON</b>') : pk.role ? G.pos(pk.role) : pk.league ? this.lgLogo(pk.league) : `<b>${{ rookie: 'ROOKIE', pro: 'PRO', plus: 'PRO+', highlight: 'HL', mega: 'MEGA', pickup: 'PICK<br>UP', 'adm-top50': 'TOP<br>50', 'adm-top100': 'TOP<br>100', 'adm-top200': 'TOP<br>200', 'adm-top1000': 'TOP<br>1000', 'elite-pick': 'ELITE<br>PICK' }[pk.id] || 'LM'}</b>`;
     const tag = { start: 'STARTER', shop: 'SEASON 27', prem: 'PREMIUM', pickup: 'PICK UP', special: 'REWARD', staff: 'COACHING STAFF', admin: 'ADMIN TEST' }[pk.g] || '';
     return `<div class="pk-box ${this.skin(pk)} ${cls}"><span class="pk-tag">${tag}</span><span class="pk-n">${pk.n}장</span><div class="pk-em">${em}</div>
       <div class="pk-bn">${pk.role && pk.g !== 'start' ? this.RK[pk.role] + ' ' : pk.g === 'start' ? this.RK[pk.role] + ' ' : ''}${pk.league && !pk.iconOnly ? pk.league + ' ' : ''}${UI.esc(pk.name)}${pk.desc ? `<small>${UI.esc(pk.desc)}</small>` : ''}</div></div>`;
@@ -367,15 +373,21 @@ const Packs = {
         <div class="card pk-side"><h3>천장 <small>고급 · 픽업 팩 카드 장수</small></h3>${bar(this.pity.e, P.e, 'ELITE (90+)')}${bar(this.pity.i, P.i, 'ICON')}
           <p class="pk-note">남은 장수 안에 반드시 나옵니다. ELITE는 천장 80%부터 확률이 조금씩 오릅니다.</p>
           ${FZ ? `<h3>코인 버는 법</h3><p class="pk-note">공식 경기 승리 🪙 ${Fantasy.WIN.toLocaleString()} + 재료 카드 1장 · 패배 🪙 ${Fantasy.LOSS.toLocaleString()} · 남는 카드는 <a href="#fantasy-club">내 카드</a>에서 판매</p>
-            <p class="pk-note"><b>대회 순위 보상</b> (코인 · 🛡 강화 보호권) — 정규 시즌 1위 🪙 50,000 + 🛡2 · 플레이오프 우승 🪙 80,000 + 🛡3 · 국제대회 우승 🪙 150,000 + 🛡5. 꼴찌여도 🪙 8,000</p>` : `<h3>판타지 리그 승급 보상 <small>첫 승급 1회 · 판타지 모드에서</small></h3><div class="pk-promo">${this.PROMO.map(([t, r]) => `<div><b>${t}</b><span>${r}</span></div>`).join('')}</div>`}</div>
+            <p class="pk-note"><b>대회 순위 보상</b> (코인 · 🛡 강화 보호권) — 정규 시즌 1위 🪙 50,000 + 🛡2 · 플레이오프 우승 🪙 80,000 + 🛡3 · 국제대회 우승 🪙 150,000 + 🛡5. 꼴찌여도 🪙 8,000</p>
+            <p class="pk-note"><b>우승 보상 팩</b> — 월즈: 월즈 우승 팩 (모든 카드 OVR 상위 50장) · MSI: MSI 우승 팩 (상위 100장) · 퍼스트 스탠드 · EWC: ELITE 선택 팩 · 리그 최종 플레이오프: ICON 확정 팩 · 다른 플레이오프: 하이라이트 팩 · 정규 시즌 · 컵: 프로 플러스 팩</p>` : `<h3>판타지 리그 승급 보상 <small>첫 승급 1회 · 판타지 모드에서</small></h3><div class="pk-promo">${this.PROMO.map(([t, r]) => `<div><b>${t}</b><span>${r}</span></div>`).join('')}</div>`}</div>
       </div>
       ${this.GROUPS.filter(([g]) => g === 'admin' ? FZ && typeof Fantasy !== 'undefined' && Fantasy.admin() : !FZ || !['start', 'special'].includes(g)).map(([g, h, d]) => `<div class="pk-sec"><h3>${h} <small>${d}</small></h3><div class="pk-shop">${this.LIST.filter(pk => pk.g === g).map(pk => this.packCard(pk)).join('')}</div></div>`).join('')}
+      ${FZ && (Fantasy.F().gift || []).length ? `<div class="pk-sec pk-gifts"><h3>받은 보상 팩 <small>대회 우승 보상 — 눌러서 여세요</small></h3><div class="pk-shop">${Fantasy.F().gift.map((id, i) => { const pk = this.mk(id); return pk ? `<div class="pk-pack">${this.packArt(pk)}<div class="pk-odds">${this.tierP(pk).map(([t, p]) => `<span class="t-${t}">${this.TIER_KO[t]} ${this.pct(p)}</span>`).join('')}</div><div class="pk-buy"><button data-gift="${i}">열기</button><button data-odds="${pk.id}">확률</button></div></div>` : ''; }).join('')}</div></div>` : ''}
       ${this.opened.length ? `<div class="card"><div class="card-head"><h3>방금 뽑은 카드 <small>${this.opened.length}장</small></h3></div><div class="pk-grid">${this.opened.slice(0, 40).map(c => this.card(c, 'sm')).join('')}</div></div>` : ''}
     </div>`;
     el.onclick = e => {
       if (e.target.closest('[data-icon],[data-live],[data-staff]')) return;   // 카드 → 프로필 (전역)
       const sl = e.target.closest('[data-sel]'); if (sl) { this.sel[sl.dataset.sel] = sl.dataset.v; return this.render(el); }
       const ob = e.target.closest('[data-odds]'); if (ob) return this.showOdds(this.mk(ob.dataset.odds));
+      const gb = e.target.closest('[data-gift]');
+      if (gb && FZ) { const F = Fantasy.F(), i = +gb.dataset.gift, pk = this.mk(F.gift[i]); if (!pk) return; F.gift.splice(i, 1); PackFX.sfx('open');   // 보상 팩: 목록에서 빼고 바로 연다 (빼는 것도 같은 저장에 묶인다)
+        const cs = this.open(pk); if (pk.scout) { Fantasy.pendScout(pk, cs); return this.play(pk, cs, sel => { Fantasy.gain(sel); Fantasy.pendScout(null); this.render(el); }); }
+        Fantasy.gain(cs); return this.play(pk, cs, () => this.render(el)); }
       const b = e.target.closest('[data-buy]'); if (!b || b.disabled) return;
       const pk = this.mk(b.dataset.buy), x = +b.dataset.x || 1; if (!pk) return;
       if (pk.limit && this.usedN(pk) >= pk.limit) return;
