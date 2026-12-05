@@ -34,13 +34,19 @@
   .rk-foot { margin-top: 8px; }
 }
 
-/* AP26 카드 시안: 금 테두리 (bg-allpro26.webp는 팩 개봉 전광판 뒷배경 — 카드에는 쓰지 않는다) */
-.pk-card.ap26 { --tx: #fff6dc; background: radial-gradient(120% 70% at 50% 18%, #4a3812 0%, #1d1505 55%, #0b0802 100%), linear-gradient(160deg, #2a1f08, #0b0802); box-shadow: inset 0 0 0 3px #f0d58a, inset 0 0 0 5px #7a5a1c, inset 0 0 18px rgba(240, 213, 138, .45), 0 0 26px rgba(240, 190, 80, .55), 0 10px 22px #000a; }
-.pk-card.ap26.live::before { background: none; }
-.pk-card.ap26 .pk-wm { display: none; }
-.pk-card.ap26 .pk-ovr b, .pk-card.ap26 .pk-name { color: #fff3c9; text-shadow: 0 1px 6px #000c; }
-.pk-card.ap26 .pk-yy { color: #f0d58a; }
-.pk-card.ap26::after { animation: pkShine 2.6s 1s ease-out infinite; }
+/* AP26 카드 시안 (Vote.sample): 금 테두리 틀 이미지 + 누끼 + 사인. 틀 비율 640×896 */
+.ap-card { position: relative; width: 170px; height: 238px; flex: 0 0 auto; overflow: hidden; color: #fff; font-family: var(--f-ui, 'Rajdhani'), 'Noto Sans KR', sans-serif; background: center / 100% 100% no-repeat; filter: drop-shadow(0 0 14px rgba(240, 200, 106, .45)) drop-shadow(0 8px 16px #000a); }
+.ap-pl { position: absolute; left: 50%; bottom: 52px; height: 170px; transform: translateX(-40%); filter: drop-shadow(0 4px 8px #000a); }
+.ap-fade { position: absolute; left: 4px; right: 4px; bottom: 4px; height: 92px; background: linear-gradient(180deg, transparent, rgba(6, 9, 18, .85) 45%, rgba(6, 9, 18, .96)); border-radius: 0 0 8px 8px; }
+.ap-sig { position: absolute; left: 10px; bottom: 76px; width: 124px; transform: rotate(-6deg); filter: drop-shadow(0 1px 2px #000e) drop-shadow(0 0 4px #0008); }
+.ap-ovr { position: absolute; left: 14px; top: 12px; display: flex; flex-direction: column; align-items: center; line-height: 1; z-index: 1; }
+.ap-ovr b { font-size: 34px; font-weight: 700; color: #f6d98a; text-shadow: 0 2px 6px #000c; }
+.ap-ovr span { font-size: 12px; font-weight: 700; margin-top: 2px; }
+.ap-nm { position: absolute; left: 14px; right: 14px; bottom: 40px; padding-top: 4px; border-top: 1px solid #f1cf7a; text-align: center; font-weight: 700; font-size: 20px; text-shadow: 0 2px 6px #000c; }
+.ap-mt { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; gap: 6px; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.ap-flag { height: 12px; border-radius: 2px; box-shadow: 0 0 0 1px #0006; }
+.ap-logo { width: 16px; height: 16px; object-fit: contain; }
+.ap-mt i { font-style: normal; padding: 0 6px; border-radius: 3px; background: #0b1020; border: 1px solid #f1cf7a; color: #f1cf7a; font-size: 10px; letter-spacing: .1em; }
 
 /* 타이틀 배너 */
 .t2-vbox:empty { display: none; }
@@ -59,7 +65,7 @@
 .vt-load { padding: 24px; text-align: center; color: var(--muted); font-size: 13px; }
 .vt-hero { display: flex; gap: 18px; align-items: center; padding: 6px 4px 14px; }
 .vt-card { flex: 0 0 auto; width: 128px; height: 180px; display: flex; align-items: center; justify-content: center; }
-.vt-card .pk-card { transform: scale(.75); }
+.vt-card .ap-card { transform: scale(.76); }
 .vt-txt { min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
 .vt-txt > b { font-size: 17px; color: var(--gold-2); }
 .vt-txt p { margin: 0; line-height: 1.55; } .vt-txt p b { color: var(--text); }
@@ -90,7 +96,7 @@
 
 /* 판타지 컬렉션 AP26 칸 */
 .fz-vote { display: flex; align-items: center; gap: 16px; margin: 0 0 14px; padding: 10px 16px; border-radius: 12px; border: 1px solid rgba(240, 213, 138, .45); background: rgba(240, 213, 138, .07); }
-.fz-vote .pk-card { transform: scale(.62); margin: -46px -32px; flex: 0 0 auto; }
+.fz-vote .ap-card { transform: scale(.62); margin: -45px -32px; }
 .fz-vote b { color: var(--gold-2); } .fz-vote p { margin: 4px 0 10px; font-size: 13px; color: var(--muted); }
 
 @media (max-width: 560px) {
@@ -99,7 +105,7 @@
   .vt-tabs svg, .vt-tabs img { display: none; }
   .vt-tabs button { flex-direction: column; gap: 2px; padding: 5px 2px; }
   .vt-txt > p:not(.vt-gift) { display: none; }
-  .vt-card { width: 70px; height: 98px; } .vt-card .pk-card { transform: scale(.42); }
+  .vt-card { width: 70px; height: 98px; } .vt-card .ap-card { transform: scale(.42); }
   .vt-hero { align-items: flex-start; }
   .vt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-height: 34vh; }
   .vt-foot { flex-wrap: wrap; }

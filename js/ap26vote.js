@@ -9,9 +9,17 @@ const Vote = {
   open() { const t = new Date(); return t < new Date('2027-01-01T00:00:00+09:00'); },
   cands(r) { return Packs.pool().live.filter(c => !c.cl && c.role === r).sort((a, b) => b.ovr - a.ovr || a.name.localeCompare(b.name)); },
   // 예시 카드: AP26 테두리 · 배경 (실제 AP26 카드 디자인의 시안)
+  // AP26 카드 시안 (1위 · 금 사인): 금 테두리 틀 + 누끼 + 사인 + 국기 · 팀 로고 · 리그 · AP26 — 그림은 assets/img/ap26/
   sample(id = 'chovy') {
-    const c = Packs.pool().live.find(x => x.id === id) || Packs.pool().live[0];
-    return Packs.card({ ...c, season: 'AP26' }, 'ap26');
+    const c = Packs.pool().live.find(x => x.id === id) || {}, t = c.team || {}, f = c.nation ? Packs.flagUrl(c.nation, 80) : '';
+    const A = 'assets/img/ap26/';
+    return `<div class="ap-card gold" style="background-image:url('${A}frame-gold.webp')">
+      <img class="ap-pl" src="${A}chovy.webp" alt=""><i class="ap-fade"></i>
+      <img class="ap-sig" src="${A}sig-chovy-gold.webp" alt="">
+      <div class="ap-ovr"><b>102</b><span>${UI.esc(c.role || 'MID')}</span></div>
+      <div class="ap-nm">${UI.esc(c.name || 'Chovy')}</div>
+      <div class="ap-mt">${f ? `<img class="ap-flag" src="${f}" alt="">` : ''}${t.logo ? `<img class="ap-logo" src="${UI.esc(t.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<b>${UI.esc(c.league || 'LCK')}</b><i>AP26</i></div>
+    </div>`;
   },
   async voted() {
     if (!this.on() || !Cloud.user()) return null;
