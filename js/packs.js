@@ -104,14 +104,29 @@ const Packs = {
     // 관리자 전용 (비통한비버통): 현역 OVR 상위 N명 중 동일 확률 — 팩 설계 체감용
     ...[50, 100, 200].map(n => ({ id: 'adm-top' + n, g: 'admin', top: n, name: `TOP ${n} 동일 확률 팩`, n: 5, price: 1000, mid: 80, k: 3, skin: 'k-hl', desc: `현역 OVR 상위 ${n}명 · 1장당 각 ${(100 / n).toFixed(n === 50 ? 0 : 1)}%` })),
     { id: 'adm-icon', g: 'admin', iconOnly: 1, flat: 1, name: 'ICON 동일 확률 팩', n: 5, price: 1000, mid: 101, k: 3, skin: 'k-icon', desc: '모든 ICON 같은 확률' },
+    // 재료 카드: 경기에 못 나가는 강화 전용 카드. 등급(브론즈 · 실버 · 골드 · 다이아)이 강화 게이지 기준값 — OVR 숫자 대신 등급만 보인다
+    { id: 'mat', g: 'mat', mat: { bronze: .7, silver: .25, gold: .045, dia: .005 }, name: '재료 팩', n: 3, price: 6000, bulk: 1, skin: 'k-mat', desc: '강화 재료 3장' },
+    { id: 'mat-gold', g: 'mat', mat: { gold: .9, dia: .1 }, name: '골드 재료 팩', n: 1, price: 15000, limit: 5, skin: 'k-mat2', desc: '골드 이상 1장 확정' },
     { id: 'icon-pick', g: 'special', iconOnly: 1, choose: 'league', scout: 1, name: 'ICON 선택 팩', n: 3, price: 0, mid: 101, k: 3, skin: 'k-icon', desc: '시즌 최종 챌린저 · 3장 중 1장' },
   ],
   GROUPS: [['start', '스타터', '판타지 모드를 시작하면 라인마다 1개씩 무료로 받습니다 (그 라인 현역 선수만)'],
     ['shop', '상설 팩', '단일 또는 10개 묶음 (10개 값 = 9개 · 루키 · 프로는 윗급 팩 1개 덤)'],
     ['prem', '고급 팩', '단일만 · 주간 한도 · 천장 집계'],
     ['staff', '코칭스태프', '감독 · 코치 카드 — 밴픽 · 선수 관리 · 전술 · 육성 능력치와 특성이 그대로 팀에 적용됩니다'],
+    ['mat', '재료 카드', '강화 전용 — 경기에는 못 나갑니다. 등급이 높을수록 강화 게이지가 많이 찹니다 (승리할 때도 1장)'],
     ['admin', '관리자 테스트', '비통한비버통 전용 — 현역 OVR 상위 N명 · ICON 전원 안에서 모두 같은 확률'],
     ['special', '특별 보상', '상점에서 팔지 않는 팩 — 미리보기에서만 열어볼 수 있습니다']],
+  // 재료 등급: 강화 게이지에서 이 OVR 카드로 친다 (게이지 기준 상한 95 = 다이아)
+  MAT: { bronze: ['브론즈', 80], silver: ['실버', 86], gold: ['골드', 91], dia: ['다이아', 95] },
+  // 재료 카드 얼굴: 4대 리그 밖 지역 스타 (월드 셀렉션) — 실제 경기 능력치는 없고 이름 · 국적 · 지역만
+  MAT_P: [['Levi', 'JGL', 'Vietnam', 'VCS'], ['Optimus', 'MID', 'Vietnam', 'VCS'], ['Zeros', 'TOP', 'Vietnam', 'VCS'], ['Kiaya', 'TOP', 'Vietnam', 'VCS'], ['Palette', 'SUP', 'Vietnam', 'VCS'], ['Slayder', 'BOT', 'Vietnam', 'VCS'],
+    ['Maple', 'MID', 'Taiwan', 'PCS'], ['Westdoor', 'MID', 'Taiwan', 'PCS'], ['Ziv', 'TOP', 'Taiwan', 'PCS'], ['SwordArt', 'SUP', 'Taiwan', 'PCS'], ['Bebe', 'BOT', 'Taiwan', 'PCS'], ['Hanabi', 'TOP', 'Taiwan', 'PCS'],
+    ['Evi', 'TOP', 'Japan', 'LJL'], ['Ceros', 'MID', 'Japan', 'LJL'], ['Yutapon', 'BOT', 'Japan', 'LJL'], ['Steal', 'JGL', 'Japan', 'LJL'],
+    ['brTT', 'BOT', 'Brazil', 'CBLOL'], ['Robo', 'TOP', 'Brazil', 'CBLOL'], ['Tinowns', 'MID', 'Brazil', 'CBLOL'], ['Titan', 'BOT', 'Brazil', 'CBLOL'], ['Ranger', 'JGL', 'Brazil', 'CBLOL'],
+    ['Oddie', 'JGL', 'Peru', 'LLA'], ['Closer', 'JGL', 'Turkey', 'TCL'], ['Edward', 'SUP', 'Russia', 'LCL'], ['Darien', 'TOP', 'Russia', 'LCL']],
+  matCard(tier, i) { const [name, role, nation, region] = this.MAT_P[i], [, ref] = this.MAT[tier];
+    return { id: `mat-${tier}-${name.toLowerCase()}`, name, role, nation, league: region, mat: tier, ovr: ref }; },
+  matOf(id) { const m = /^mat-(bronze|silver|gold|dia)-(.+)$/.exec(id || ''); if (!m) return null; const i = this.MAT_P.findIndex(p => p[0].toLowerCase() === m[2]); return i < 0 ? null : this.matCard(m[1], i); },
   PITY: { e: 120, i: 600, p: 30 },   // ELITE(90+) · ICON 천장 (카드 장수) · 픽업 천장 (픽업 팩 개수)
   coins: 500000, opened: [], sel: { role: 'MID', league: 'LCK', scout: 'MID', 'icon-pick': 'LCK', 'staff-field': 'draft' }, pity: { e: 0, i: 0, p: 0 }, used: { wk: null },
   mk(id, extra) { const b = this.LIST.find(x => x.id === id); if (!b) return null; const v = extra || this.sel[id], pk = { ...b };
@@ -130,6 +145,7 @@ const Packs = {
     return L.filter(c => (!pk.role || c.role === pk.role) && (!pk.league || c.league === pk.league) && (!pk.min || c.ovr >= pk.min) && (!pk.only || pk.only.includes(c.id)));
   },
   odds(pk) {
+    if (pk.mat) { const O = []; Object.entries(pk.mat).forEach(([t, p]) => this.MAT_P.forEach((x, i) => O.push({ c: this.matCard(t, i), p: p / this.MAT_P.length }))); return O.sort((a, b) => b.c.ovr - a.c.ovr); }
     const L = this.cands(pk), up = this.pickups();
     if (pk.flat) return L.map(c => ({ c, p: 1 / L.length }));   // 관리자: 후보 전원 같은 확률
     if (pk.top) { const T = L.filter(c => !c.icon && !c.staff).sort((a, b) => b.ovr - a.ovr).slice(0, pk.top); return T.map(c => ({ c, p: 1 / T.length })); }
@@ -137,10 +153,10 @@ const Packs = {
     const s = w.reduce((a, b) => a + b, 0) || 1;
     return L.map((c, i) => ({ c, p: w[i] / s })).sort((a, b) => b.c.ovr - a.c.ovr || b.p - a.p);
   },
-  tierP(pk) { const o = {}; this.odds(pk).forEach(({ c, p }) => { const t = c.icon ? 'icon' : this.tierOf(c.ovr); o[t] = (o[t] || 0) + p; }); return ['base', 'star', 'elite', 'icon'].filter(t => o[t] > 0).map(t => [t, o[t]]); },
+  tierP(pk) { if (pk.mat) return Object.entries(pk.mat).map(([t, p]) => ['m-' + t, p]); const o = {}; this.odds(pk).forEach(({ c, p }) => { const t = c.icon ? 'icon' : this.tierOf(c.ovr); o[t] = (o[t] || 0) + p; }); return ['base', 'star', 'elite', 'icon'].filter(t => o[t] > 0).map(t => [t, o[t]]); },
   pct(p) { const v = p * 100; return v >= 10 ? v.toFixed(0) + '%' : v >= 1 ? v.toFixed(1) + '%' : v >= .01 ? v.toFixed(2) + '%' : v > 0 ? v.toPrecision(2).replace(/e-(\d+)/, (m, e) => '×10⁻' + e) + '%' : '0%'; },
   tierOf(o) { return o >= 90 ? 'elite' : o >= 71 ? 'star' : 'base'; },   // 현역 카드 (ICON은 c.icon으로 따로)
-  TIER_KO: { base: '베이스', star: '스타', elite: '엘리트', icon: 'ICON' },
+  TIER_KO: { base: '베이스', star: '스타', elite: '엘리트', icon: 'ICON', 'm-bronze': '브론즈', 'm-silver': '실버', 'm-gold': '골드', 'm-dia': '다이아' },
   // 시즌 카드: 연도마다 무늬 · 모양이 바뀐다 (4가지가 돌아가며) · 'LIVE 27'
   yy() { let y = 0; try { y = typeof Schedule !== 'undefined' && Schedule.season ? +Schedule.season() : 0; } catch (e) {} return y > 2000 ? y : 2027; },
   pool() {
@@ -162,6 +178,7 @@ const Packs = {
   // 한 팩 열기. 천장: ELITE 120장 · ICON 600장 (카드 장수, 고급 · 픽업 팩만 센다) · 천장 80%부터 ELITE 확률이 조금씩 오른다 (소프트 천장)
   //   픽업 팩 30개 동안 픽업 선수가 안 나오면 다음 팩 1장은 픽업 선수
   open(pk) {
+    if (pk.mat) { const O = this.odds(pk); return Array.from({ length: pk.n }, () => this.draw(O)).sort((a, b) => b.ovr - a.ovr); }
     const cards = [], P = this.PITY, sure = pk.sure || [], up = this.pickups();
     const forcePick = pk.pickup && this.pity.p >= P.p - 1;
     for (let i = 0; i < pk.n; i++) {
@@ -182,6 +199,7 @@ const Packs = {
   flagUrl(n, w = 320) { const h = G.NATION[n]; return h ? `https://flagcdn.com/w${w}/${h[0]}.png` : ''; },
   card(c, cls = '') {
     if (c.staff) return this.staffCard(c, cls);
+    if (c.mat) return this.matHtml(c, cls);
     const tr = c.icon ? 'icon' : this.tierOf(c.ovr), f = this.flagUrl(c.nation, 80);
     const full = c.icon && c.photo, Y = this.yy() % 100;   // ICON 사진은 카드 전체 배경으로
     return `<div class="pk-card t-${tr} ${c.icon ? '' : `live sz${this.yy() % 4} `}${cls}${full ? ' art' : ''}${full && c.photoFit === 'head' ? ' head' : ''}"${c.icon ? ` data-icon="${c.id}"` : c.staff ? '' : ` data-live="${c.id}"`}${full ? ` style="--art:url('${UI.esc(new URL(c.photo, location.href).href)}')"` : ''}>
@@ -191,6 +209,17 @@ const Packs = {
       <div class="pk-name">${c.season ? `<small class="pk-yy">${UI.esc(c.season)}</small>` : ''}${UI.esc(c.name)}</div>
       ${!c.icon && c.trait && c.trait.name ? `<div class="pk-trait" title="${UI.esc(c.trait.desc || '')}">✦ ${UI.esc(c.trait.name)}</div>` : ''}
       <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${c.icon ? `${this.lgLogo(c.league, 'sm')}<span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}<span class="pk-lg">${UI.esc(c.league)}</span>`}</div>
+    </div>`;
+  },
+  // 재료 카드: OVR 대신 등급 보석 · '강화 재료' 띠 — 한눈에 선수 카드와 다르게
+  matHtml(c, cls = '') {
+    const [tk] = this.MAT[c.mat] || ['재료'], f = this.flagUrl(c.nation, 80);
+    return `<div class="pk-card pk-mat m-${c.mat} ${cls}" data-mat="${UI.esc(c.id)}" title="강화 재료 · ${tk} (게이지 기준 OVR ${c.ovr})">
+      <div class="pm-gem"><i></i><b>${tk}</b></div><span class="pm-pos">${c.role}</span>
+      <div class="pm-mono">${UI.esc(c.name.slice(0, 1).toUpperCase())}</div>
+      <div class="pk-name">${UI.esc(c.name)}</div>
+      <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}<span class="pk-lg">${UI.esc(c.league)}</span></div>
+      <div class="pm-band">강화 재료</div>
     </div>`;
   },
   staffCard(c, cls = '') {
@@ -312,10 +341,10 @@ const Packs = {
     const draw = () => { const O = this.odds(pk), best = O.reduce((m, o) => o.c.ovr > m.c.ovr ? o : m, O[0]);
       const tabs = pk.choose ? (pk.choose === 'role' ? Object.keys(this.RK) : pk.choose === 'field' ? Object.keys(this.FIELD) : this.LGS) : null;
       ov.innerHTML = `<div class="pk-ovb"><div class="pk-ovh"><div><h3>${pk.g === 'start' ? this.RK[pk.role] + ' ' : ''}${UI.esc(pk.name)} <small>확률 · 1장당${pk.sure ? ' · 확정 칸 제외' : ''}</small></h3>
-        <p>후보 ${O.length}명 전부 나올 수 있습니다. ${best ? `최고 OVR ${UI.esc(best.c.name)} (${best.c.ovr}) ${this.pct(best.p)}` : ''}</p></div><button class="pk-ovx">닫기</button></div>
+        <p>${pk.mat ? `재료 카드 ${this.MAT_P.length}명 × 등급 — 등급이 강화 게이지 기준값입니다 (${Object.values(this.MAT).map(([k, v]) => k + ' ' + v).join(' · ')})` : `후보 ${O.length}명 전부 나올 수 있습니다.`} ${pk.mat ? '' : best ? `최고 OVR ${UI.esc(best.c.name)} (${best.c.ovr}) ${this.pct(best.p)}` : ''}</p></div><button class="pk-ovx">닫기</button></div>
         ${tabs ? `<div class="pk-ovr-tabs">${tabs.map(r => `<button data-r="${r}" class="${r === pk.role || r === pk.league || r === pk.field ? 'on' : ''}">${this.RK[r] || this.FIELD[r] || r}</button>`).join('')}</div>` : ''}
         <div class="pk-odds">${this.tierP(pk).map(([t, p]) => `<span class="t-${t}">${this.TIER_KO[t]} ${this.pct(p)}</span>`).join('')}</div>
-        <div class="pk-ovl">${O.map(({ c, p }) => `<div class="pk-orow t-${c.icon ? 'icon' : this.tierOf(c.ovr)}${up.includes(c.id) ? ' up' : ''}"><b>${c.ovr}</b><span>${c.staff ? (c.head ? '헤드' : '코치') + (pk.field ? ' · ' + c.st[pk.field] : '') : G.ROLE_KO[c.role]}</span><em>${UI.esc(c.name)}${up.includes(c.id) ? ' <u>PICK UP</u>' : ''}</em><small>${c.icon ? 'ICON · ' + c.league : UI.esc(c.team.short)}</small><i>${this.pct(p)}</i></div>`).join('')}</div></div>`; };
+        <div class="pk-ovl">${O.map(({ c, p }) => `<div class="pk-orow t-${c.mat ? 'm-' + c.mat : c.icon ? 'icon' : this.tierOf(c.ovr)}${up.includes(c.id) ? ' up' : ''}"><b>${c.mat ? this.MAT[c.mat][0] : c.ovr}</b><span>${c.staff ? (c.head ? '헤드' : '코치') + (pk.field ? ' · ' + c.st[pk.field] : '') : G.ROLE_KO[c.role]}</span><em>${UI.esc(c.name)}${up.includes(c.id) ? ' <u>PICK UP</u>' : ''}</em><small>${c.mat ? UI.esc(c.league) : c.icon ? 'ICON · ' + c.league : UI.esc(c.team.short)}</small><i>${this.pct(p)}</i></div>`).join('')}</div></div>`; };
     draw(); document.body.appendChild(ov);
     ov.onclick = e => { if (e.target === ov || e.target.closest('.pk-ovx')) return ov.remove(); const t = e.target.closest('[data-r]'); if (t) { pk = { ...pk, [pk.choose]: t.dataset.r }; draw(); } };
   },
@@ -336,7 +365,7 @@ const Packs = {
             <div class="pk-binfo"><p>픽업 팩에서 픽업 선수 확률 <b>×${pkp.pickup}</b> · 다른 팩에서도 <b>×3</b></p>${bar(this.pity.p, P.p, '픽업 천장 (팩)')}<div class="pk-shop one">${this.packCard(pkp)}</div></div></div></div>
         <div class="card pk-side"><h3>천장 <small>고급 · 픽업 팩 카드 장수</small></h3>${bar(this.pity.e, P.e, 'ELITE (90+)')}${bar(this.pity.i, P.i, 'ICON')}
           <p class="pk-note">남은 장수 안에 반드시 나옵니다. ELITE는 천장 80%부터 확률이 조금씩 오릅니다.</p>
-          ${FZ ? `<h3>코인 버는 법</h3><p class="pk-note">공식 경기 승리 🪙 ${Fantasy.WIN.toLocaleString()} · 패배 🪙 ${Fantasy.LOSS.toLocaleString()} · 남는 카드는 <a href="#fantasy-club">내 카드</a>에서 판매</p>
+          ${FZ ? `<h3>코인 버는 법</h3><p class="pk-note">공식 경기 승리 🪙 ${Fantasy.WIN.toLocaleString()} + 재료 카드 1장 · 패배 🪙 ${Fantasy.LOSS.toLocaleString()} · 남는 카드는 <a href="#fantasy-club">내 카드</a>에서 판매</p>
             <p class="pk-note"><b>대회 순위 보상</b> (코인 · 🛡 강화 보호권) — 정규 시즌 1위 🪙 50,000 + 🛡2 · 플레이오프 우승 🪙 80,000 + 🛡3 · 국제대회 우승 🪙 150,000 + 🛡5. 꼴찌여도 🪙 8,000</p>` : `<h3>판타지 리그 승급 보상 <small>첫 승급 1회 · 판타지 모드에서</small></h3><div class="pk-promo">${this.PROMO.map(([t, r]) => `<div><b>${t}</b><span>${r}</span></div>`).join('')}</div>`}</div>
       </div>
       ${this.GROUPS.filter(([g]) => g === 'admin' ? FZ && typeof Fantasy !== 'undefined' && Fantasy.admin() : !FZ || !['start', 'special'].includes(g)).map(([g, h, d]) => `<div class="pk-sec"><h3>${h} <small>${d}</small></h3><div class="pk-shop">${this.LIST.filter(pk => pk.g === g).map(pk => this.packCard(pk)).join('')}</div></div>`).join('')}
@@ -385,7 +414,7 @@ const Packs = {
   // done(받은 카드들): 판타지 창단처럼 상점 밖에서 열 때 — 닫으면 호출
   play(pk, cards, done) {
     if (pk.scout) return this.scout(pk, cards, done);
-    const best = cards[0], walk = best.icon || best.ovr >= 80, tr = best.icon ? 'icon' : this.tierOf(best.ovr);
+    const best = cards[0], walk = !best.mat && (best.icon || best.ovr >= 80), tr = best.icon ? 'icon' : this.tierOf(best.ovr);
     const ov = document.createElement('div'); ov.className = `pk-stage f-${walk ? tr : 'none'}${best.icon ? '' : ` sz${this.yy() % 4}`}`; document.body.appendChild(ov);
     const S = { i: 0, timer: null }, steps = [], flag = this.flagUrl(best.nation);
     // 전광판은 뽑힌 카드 디자인을 따라간다: 시즌 무늬 · 모양(연도 % 4) · 등급 색 · 연도 워터마크 · LIVE YY / ICON 칩
