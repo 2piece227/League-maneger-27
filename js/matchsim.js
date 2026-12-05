@@ -295,7 +295,9 @@ const Sim = {
     const big = !!ev && (ev.kind === 'playoffs' || ev.kind === 'intl'), sc = Season.seriesScore(S.series), done = S.series.games.filter(x => x.result).length;
     const decider = (S.series.bo || 1) === 5 && done === 4 && Object.values(sc).every(v => v === 2);
     g.pl.forEach(p => {
-      const ids = Traits.cfg ? Traits.of(p.p.id).map(t => t.id) : []; p.fx = {}; ids.forEach(id => Object.assign(p.fx, Traits.byId[id].fx)); p.traits = ids;
+      const fc = p.p.fz && typeof Fantasy !== 'undefined' && App.state.fantasy ? (App.state.fantasy.cards || []).find(c => c.uid === p.p.fz) : null, ib = fc && fc.icon ? (Packs.pool().icon.find(x => x.id === fc.id) || {}) : null;
+      const ids = !Traits.cfg ? [] : ib ? (ib.traits || []).filter(id => Traits.byId[id]) : Traits.of(fc ? fc.id : p.p.id).map(t => t.id); p.fx = {}; ids.forEach(id => Object.assign(p.fx, Traits.byId[id].fx)); p.traits = ids;
+      const it = ib ? ib.trait || fc.trait : null; if (it && it.fx) Object.assign(p.fx, it.fx);   // ICON 전용 특성
       let add = (p.fx.ovr || 0) + (big ? p.fx.bigOvr || 0 : 0) + (decider ? p.fx.decider || 0 : 0);
       if (p.fx.mainOvr) { const top3 = Mastery.pool(p.p.id).slice().sort((a, b) => b.g - a.g).slice(0, 3).map(e => e.c); if (top3.includes(p.c)) add += p.fx.mainOvr; }
       if (p.fx.carryTeam) { const mates = g.pl.filter(q => q.side === p.side && q !== p), avg = mates.reduce((a, q) => a + Cond.of(q.p.id), 0) / (mates.length || 1); if (avg < 0) add += p.fx.carryTeam; }
@@ -686,6 +688,7 @@ const Sim = {
         if (v.dead) return;
         // 보호막이 먼저 받는다
         if (v.sh && v.sh.until > g.t && v.sh.v > 0) { const ab = Math.min(v.sh.v, dmg); v.sh.v -= ab; dmg -= ab; if (dmg <= 0) return; }
+        if (v.hp - dmg <= 0 && (v.fx || {}).edge) { if (v.edgeF !== f.id) { v.edgeF = f.id; v.edgeN = 0; } if (v.edgeN < 2 && g.r() < v.fx.edge) { v.edgeN++; dmg = Math.max(0, v.hp - (.02 + g.r() * .05)); if (!g.edgeSaid || g.t - g.edgeSaid > 25) { g.edgeSaid = g.t; Sim.line(g, 'edge', { p: v.name }); } } }   // 줄타기 생존 (도사): 죽을 피해를 한 싸움에 두 번까지 체력 몇 %로 버틴다
         v.hp -= dmg; a.dmg = (a.dmg || 0) + dmg * this.hpOf(v);   // 챔피언에게 준 피해 (DPM)
         if (v.hp > 0 && v.hp < .2 && g.side[a.side].elderUntil > g.t) { v.hp = 0; if (!g.elderSaid || g.t - g.elderSaid > 20) { g.elderSaid = g.t; this.line(g, 'elderExec', { p: v.name }); } }   // 장로: 체력 20% 아래는 처형
         // 큰 싸움에서 우리 딜러가 죽기 직전: 실제 중계처럼 이름을 반복해서 외친다 (한 싸움에 한 번)

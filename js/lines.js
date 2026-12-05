@@ -98,6 +98,7 @@ const Lines = {
     fightPoke: { who: 'cast', all: ['{where}서로 긁고 있습니다. 누가 먼저 들어가느냐예요.', '{where}사거리 싸움이 시작됩니다.'] },
     outnumber: { who: 'anal', all: ['지금 {big} {n1}명, {small} {n2}명이에요. {miss:이} 없어서 {small:은} 버티기만 해야 되거든요.'], cloud: ['{big} {n1}명, {small} {n2}명이에요! {miss:이} 없어요, {small:은} 받으면 안 됩니다!'] },
     danger: { who: 'cast', jin: ['{p}, {p}! 위험합니다, 위험합니다!'], castle: ['{p} 위험해요! {p} 빠져야 돼요!', '{p} 살아야 됩니다, 살아야 돼요!'] },
+    edge: { who: 'cast', jin: ['{p}! 살아요? 살았어요! 이게 사네요!', '{p}, 피 한 줌으로 버팁니다! 도사!'], castle: ['{p} 이걸 살아요?!', '{p}, 줄타기! 안 죽습니다!', '와 {p} 피 한 칸으로 빠져나가요!'] },
     survived: { who: 'cast', jin: ['{p}, 살았습니다! 살아 나갑니다!'], castle: ['{p} 살았어요!', '{p}, 버텨 냅니다!'] },
     cutFirst: { who: 'hype', all: ['{p:이} 먼저 잘렸어요! 이러면 딜이 안 나와요!', '{p} 먼저 터졌어요! 이건 아프다!'] },
     flank: { who: 'hype', all: ['{a}, 뒤로 돌아서 {v:을} 물었어요! 이게 되네요!', '와, {a}! 옆으로 파고들어서 뒷라인을 다 흔들어요!'] },

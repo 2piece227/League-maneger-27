@@ -135,6 +135,7 @@ const Sim2 = {
     if (opt.floor != null) fr = Math.min(fr, Math.max(0, v.hp - opt.floor));
     if (v.sh && v.sh.until > g.t && v.sh.v > 0) { const ab = Math.min(v.sh.v, fr); v.sh.v -= ab; fr -= ab; }
     if (fr <= 0) return 0;
+    if (v.hp - fr <= 0 && (v.fx || {}).edge) { if (v.edgeF !== g.fNow) { v.edgeF = g.fNow; v.edgeN = 0; } if (v.edgeN < 2 && g.r() < v.fx.edge) { v.edgeN++; fr = Math.max(0, v.hp - (.02 + g.r() * .05)); if (!g.edgeSaid || g.t - g.edgeSaid > 25) { g.edgeSaid = g.t; Sim.line(g, 'edge', { p: v.name }); } } }   // 줄타기 생존 (도사): 죽을 피해를 한 싸움에 두 번까지 체력 몇 %로 버틴다
     v.hp -= fr; a.dmg = (a.dmg || 0) + fr * Sim.hpOf(v);
     if (typeof Kits !== 'undefined') Kits.vamp(g, a, v, fr);
     v.lastHit = a; v.lastHitT = g.t;
