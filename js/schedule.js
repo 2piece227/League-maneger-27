@@ -94,7 +94,7 @@ const Schedule = {
     const byDay = {};
     this.all.forEach(m => { (byDay[m.event + m.t.slice(0, 10)] ||= []).push(m); });
     Object.values(byDay).forEach(list => list.forEach((m, i) => { m.order = i + 1; m.ofDay = list.length; }));
-    if (typeof Season !== 'undefined') Season.resolve();
+    if (typeof Season !== 'undefined') { if (App.state && App.state.teamId) Season.repair(); Season.resolve(); }
   },
 
   meta(e, Y, shift) {
