@@ -324,6 +324,11 @@ const Packs = {
     if (el.dataset.staff) { const x = P.staff.find(y => y.id === el.dataset.staff); return x && this.profile(x); }
   },
   // 리그 로고 (assets/leagues) — 어두운 로고는 CSS에서 밝게
+  // 전광판에 쓰는 이미지(뒷배경 · 국기 · 팀 로고 · 리그 로고 · 선수 사진)는 팩을 열기 전에 미리 받아 둔다 — 안 그러면 처음 열 때 전광판이 뜬 뒤에야 뒷배경이 늦게 채워진다
+  BG: { live: 'assets/img/packs/bg-live.webp', icon: 'assets/img/packs/bg-icon.webp' }, _img: {},
+  preImg(u) { if (!u || this._img[u]) return; const im = new Image(); im.decoding = 'async'; im.src = u; this._img[u] = im; if (im.decode) im.decode().catch(() => {}); },
+  warm(c) { Object.values(this.BG).forEach(u => this.preImg(u)); if (!c) return;
+    this.preImg(this.flagUrl(c.nation)); this.preImg(c.photo); if (c.team && c.team.logo) this.preImg(c.team.logo); if (c.icon && this.LGS.includes(c.league)) this.preImg(`assets/leagues/${c.league.toLowerCase()}.png`); },
   lgLogo(lg, cls = '') { return this.LGS.includes(lg) ? `<img class="lg-logo lg-${lg.toLowerCase()} ${cls}" src="assets/leagues/${lg.toLowerCase()}.png" alt="${lg}" title="${lg}">` : `<b>${UI.esc(lg || '')}</b>`; },
   // ---------- 팩 디자인 ----------
   skin(pk) { return pk.g === 'start' ? 'k-start' : pk.choose === 'league' && !pk.iconOnly ? 'k-lg lg-' + pk.league : pk.skin || ''; },
@@ -363,7 +368,7 @@ const Packs = {
   PROMO: [['아이언', '-'], ['브론즈', '프로 팩 ×3'], ['실버', '프로 플러스 팩'], ['골드', '하이라이트 팩'], ['플래티넘', '스카우트 팩'], ['다이아', '메가 팩'], ['마스터', 'ELITE 선택 (90+ 3장 중 1장)'], ['챌린저', 'ICON 확정 팩']],
   async render(el) {
     await this.load(); if (typeof Traits !== 'undefined') Traits.load();
-    this.el = el;
+    this.el = el; this.warm();
     const FZ = typeof Fantasy !== 'undefined' && Fantasy.on();
     const P = this.PITY, up = this.pickups().map(id => this.pool().live.find(c => c.id === id)).filter(Boolean), pkp = this.LIST.find(x => x.id === 'pickup');
     const days = 7 - ((new Date((Schedule.today ? Schedule.today() : '2027-01-04') + 'T00:00:00Z').getUTCDay() + 6) % 7);
@@ -413,6 +418,7 @@ const Packs = {
   play(pk, cards, done) {
     // 스카우트(3장 중 1장): 다른 팩처럼 가장 좋은 카드로 전광판을 띄운 뒤, 마지막 화면에서 1장을 고른다. 고르기 전엔 닫을 수 없다 (새로고침하면 같은 3장)
     const SC = !!pk.scout, best = SC ? cards.reduce((a, c) => (c.ovr > a.ovr ? c : a), cards[0]) : cards[0], walk = !best.mat && (best.icon || best.ovr >= 80), tr = best.icon ? 'icon' : this.tierOf(best.ovr);
+    this.warm(best);
     const ov = document.createElement('div'); ov.className = `pk-stage f-${walk ? tr : 'none'}${best.icon ? '' : ` sz${this.yy() % 4}`}`; document.body.appendChild(ov);
     const S = { i: 0, timer: null, pick: -1 }, steps = [], flag = this.flagUrl(best.nation);
     // 전광판은 뽑힌 카드 디자인을 따라간다: 시즌 무늬 · 모양(연도 % 4) · 등급 색 · 연도 워터마크 · LIVE YY / ICON 칩
