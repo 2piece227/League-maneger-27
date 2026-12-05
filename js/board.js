@@ -154,7 +154,12 @@ const Trade = {
     if (App.state.unemployed) { UI.toast('무직 상태에서는 구단 업무를 볼 수 없습니다. 커리어 › 다른 팀 보기에서 새 팀을 구하세요.', 3500); return; }
     const hit = Player.find(theirId); if (!hit) return;
     const { p, t } = hit, my = Roster.team();
-    if (p.role === 'COACH' || !t.players.includes(p)) { UI.toast('코치는 트레이드할 수 없습니다. 계약이 끝나 FA가 되면 영입할 수 있습니다.', 3500); return; }   // 코치 ↔ 선수 트레이드가 되던 문제
+    // 1군 · 2군(CL) 선수만 트레이드 — 예전에는 1군 명단만 보고 2군 선수까지 '코치는 트레이드할 수 없습니다'로 막았다 (디스코드 제보)
+    const why = p.role === 'COACH' || (t.staff || []).includes(p) ? '코치는 트레이드할 수 없습니다. 계약이 끝나 FA가 되면 영입할 수 있습니다.'
+      : t.id === 'free' ? `${p.name}은(는) FA라 트레이드가 아니라 영입 제안으로 데려올 수 있습니다.`
+      : t === my ? '우리 팀 선수입니다.'
+      : !(t.players.includes(p) || (t.cl || []).includes(p)) ? `${p.name}은(는) 아카데미 선수라 트레이드할 수 없습니다.` : '';
+    if (why) { UI.toast(why, 3500); return; }
     if (this.blocked(p)) { UI.toast(`${p.name}: ${this.blocked(p)}라 트레이드할 수 없습니다.`, 3500); return; }
     const mine = my.players.filter(x => x.role !== 'COACH' && !this.blocked(x));
     if (!mine.length) { UI.toast('트레이드로 보낼 수 있는 선수가 없습니다 (이번 시즌 이미 트레이드된 선수 · 사전 계약한 선수 제외).', 3500); return; }
