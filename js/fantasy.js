@@ -99,8 +99,21 @@ const Fantasy = {
 
   // ================= 본편 =================
   on() { return !!(App.state && App.state.fantasy); },
-  F() { const F = App.state.fantasy; if (F && F.admin && F.adk !== 2) { delete F.admin; F.coins = 50000; F.prot = 0; F.exAdmin = 1; } if (F && F.icv !== 2) this.icUp(F); if (F && F.tmv !== 1 && Packs.iconData) { F.tmv = 1; (F.cards || []).forEach(c => { if (c.icon || c.staff) return; const x = Packs.pool().live.find(i => i.id === c.id); if (x) c.tm = x.team.id; }); }   // 예전 카드: 이적한 팀으로 찍힌 소속을 원래 팀으로
+  F() { const F = App.state.fantasy; if (F && F.admin && F.adk !== 2) { delete F.admin; F.coins = 50000; F.prot = 0; F.exAdmin = 1; } if (F && F.exAdmin && !F.cfx && !this._cfx && App.db && App.db.teams) this.confiscate(F); if (F && F.icv !== 2) this.icUp(F); if (F && F.tmv !== 1 && Packs.iconData) { F.tmv = 1; (F.cards || []).forEach(c => { if (c.icon || c.staff) return; const x = Packs.pool().live.find(i => i.id === c.id); if (x) c.tm = x.team.id; }); }   // 예전 카드: 이적한 팀으로 찍힌 소속을 원래 팀으로
     return F; },
+  // 예전 관리자 이름(비통한비버통)으로 만든 저장: 카드 · 보상 팩 · 스카우트 대기를 모두 몰수하고 새 팀처럼 시작 카드(라인별 1장 + 코치)만 준다
+  confiscate(F) {
+    this._cfx = true;
+    try {
+      F.cfx = 1; F.cards = []; F.lineup = {}; F.staff = []; F.gift = []; delete F.scout; F.coins = 50000; F.prot = 0;
+      const got = [...this.ROLES.map(r => (Packs.open(Packs.mk('start-' + r)) || [])[0]), ...(Packs.open(Packs.mk('staff-start')) || [])].filter(Boolean);
+      this.gain(got);
+      if (typeof Inbox !== 'undefined') Inbox.push({ from: { name: '판타지', role: 'coach' }, subject: '관리자 테스트 저장 정리', priority: 'high', link: 'fantasy-club',
+        body: '이 저장은 예전 관리자 테스트 이름으로 만들어져, 관리자 권한과 그동안 모은 카드 · 보상 팩을 회수했습니다. 시작 카드(라인별 1장 · 코치)와 코인 50,000으로 다시 시작합니다. 이 저장은 랭킹에 오르지 않습니다.' });
+      if (typeof SaveSystem !== 'undefined' && App.careerActive) SaveSystem.commit();
+    } catch (e) { console.error('[fantasy] confiscate', e); }
+    this._cfx = false;
+  },
   // ICON OVR 개편 (최저 95 → 100, 전원 +5): 이미 뽑은 ICON 카드도 지금 ICON 데이터의 OVR · 능력치로 맞춘다
   icUp(F) {
     if (typeof Packs === 'undefined' || !Packs.iconData) return;   // ICON 데이터를 읽은 뒤에 한 번
