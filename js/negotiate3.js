@@ -300,6 +300,15 @@
       return null;
     },
     open(p) { return this.why(p) == null; },
+    GRACE: 7,
+    offer() { return (App.state.preOffer ||= {}); },   // 다른 팀이 우리 선수에게 낸 사전 계약 제안 (합의 전 · 붙잡을 기회): pid → { team, until, salary, years, end }
+    agreeAI(p, t, d) {
+      const my = Roster.team();
+      this.ai()[p.id] = { team: t.id, date: d };
+      Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name}, ${Sim.josa(t.short, '과', '와')} 사전 계약 합의`, priority: 'urgent', link: 'roster-contracts',
+        body: `${Sim.josa(p.name, '이', '가')} 계약 만료(${Fmt.dayLabel(Contract.of(p, my).end)}) 뒤 ${t.name}에 합류하기로 사전 합의했습니다.\n\n남은 계약 기간 동안은 우리 선수지만 재계약 · 트레이드는 할 수 없고, 다른 팀이 바이아웃으로 데려가지도 않습니다.` });
+      Market.post(`[루머] ${p.name}, 계약 만료 뒤 ${Sim.josa(t.short, '으로', '로')}`, `${my.name}와 계약이 끝나는 ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '이', '가')} ${t.name}와 사전 합의를 마쳤다는 소식입니다.`, p.id);
+    },
     // 합의: 계약은 만료 다음 날 맺는다
     agree(p, t, S) {
       if (!Neg.held(S)) { UI.toast('합의 기한이 지났습니다. 다시 협상해야 합니다.', 3000); return false; }
@@ -346,7 +355,7 @@
   // 다른 구단도 우리 선수와 사전 계약을 노린다 (같은 규칙): 만료 90일 안 · 남을 생각이 없는 선수 · 그 포지션이 아쉬운 팀
   Engine.on(d => {
     const my = Roster.team(); if (!my || App.state.unemployed || G.rand((App.state.seed || '') + d, 'preai') > .25) return;
-    const cands = [...my.players, ...(my.cl || [])].filter(p => p.role !== 'COACH' && !p.gen && !Pre.ai()[p.id] && !Neg.held(Contract.st().neg[p.id]) && (p.ovr || 0) >= 72).filter(p => { const l = Pre.left(p, my); return l != null && l >= 0 && l <= Pre.WIN && !Persona.stays(p, my, 'pre' + (Contract.of(p, my).end || '')); });
+    const cands = [...my.players, ...(my.cl || [])].filter(p => p.role !== 'COACH' && !p.gen && !Pre.ai()[p.id] && !Pre.offer()[p.id] && !Neg.held(Contract.st().neg[p.id]) && (p.ovr || 0) >= 72).filter(p => { const l = Pre.left(p, my); return l != null && l >= 0 && l <= Pre.WIN && !Persona.stays(p, my, 'pre' + (Contract.of(p, my).end || '')); });
     if (!cands.length) return;
     const p = cands[Math.floor(G.rand(d, 'prep') * cands.length)];
     if (G.rand(p.id + d, 'prer') > .12) return;   // 한 선수에게 매일 붙지는 않는다
@@ -354,11 +363,32 @@
     const buyers = Market.ai().filter(t => Market.importOk(t, p, 'pre') && (p.nation !== 'South Korea' || ['LCK', 'LPL'].includes(t.league)) && Market.best(t, p.role) < s - 2 && Market.affords(t, p, Contract.pay(p, s, t.league)) && !Persona.refuses(p, t, d));
     if (!buyers.length) return;
     const t = buyers.sort((a, b) => Persona.appeal(p, b, 1) - Persona.appeal(p, a, 1))[0];
-    Pre.ai()[p.id] = { team: t.id, date: d };
-    Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name}, ${Sim.josa(t.short, '과', '와')} 사전 계약 합의`, priority: 'urgent', link: 'roster-contracts',
-      body: `${Sim.josa(p.name, '이', '가')} 계약 만료(${Fmt.dayLabel(Contract.of(p, my).end)}) 뒤 ${t.name}에 합류하기로 사전 합의했다는 연락을 받았습니다.\n\n남은 계약 기간 동안은 우리 선수지만, 재계약은 할 수 없습니다. (만료가 가까운 선수는 미리 재계약해 두세요)` });
-    Market.post(`[루머] ${p.name}, 계약 만료 뒤 ${Sim.josa(t.short, '으로', '로')}?`, `${my.name}와 계약이 끝나는 ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '이', '가')} ${t.name}와 사전 합의를 마쳤다는 소식입니다.`, p.id);
+    // 0.6.0 (디스코드 제보): 바로 합의하지 않고, 에이전트가 먼저 제안 내용을 알려 준다 — 7일 안에 재계약하면 남고, 아니면 사전 계약
+    const o = Market.deal(p, t, 1.08), e0 = Contract.of(p, my).end, w = Store.addDays(d, Pre.GRACE), last = e0 ? Store.addDays(Contract.due(e0), -1) : w, until = w < last ? w : (last > d ? last : d);
+    Pre.offer()[p.id] = { team: t.id, date: d, until, salary: o.salary, years: o.years, end: Contract.of(p, my).end || '' };
+    Inbox.push({ from: { name: `${p.name} 에이전트`, role: 'agent' }, subject: `${p.name}, ${t.short}에게서 사전 계약 제안 — 연봉 ${Player.money(o.salary)} 원`, priority: 'urgent', link: 'roster-contracts', ctx: { pid: p.id },
+      body: `감독님, ${t.name}에서 ${p.name}에게 계약 만료(${Fmt.dayLabel(Contract.of(p, my).end)}) 뒤 합류하는 사전 계약을 제안했습니다.\n\n제안: 연봉 ${Player.money(o.salary)} 원 · ${o.years}년\n\n${Fmt.dayLabel(until)}까지 재계약 이야기가 없으면 선수는 이 제안을 받아들일 생각입니다. 붙잡으시려면 그 전에 재계약을 맺어 주세요.`,
+      choices: [{ label: '재계약 협상을 연다', act: 'preKeep', reply: '재계약 협상을 엽니다.' }, { label: '보내 준다', act: 'preLet', reply: `${p.name}의 사전 계약을 막지 않기로 했습니다.` }] });
+    Market.post(`[이적설] ${p.name}, ${t.short}에게서 사전 계약 제안`, `${my.name}와 계약이 끝나는 ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '이', '가')} ${t.name}로부터 사전 계약 제안을 받았다는 소식입니다. 선수 측은 ${my.short}의 재계약 제안을 기다리고 있다고 합니다.`, p.id);
   });
+  // 제안 기한: 그사이 재계약했으면 잔류, 아니면 사전 계약 합의
+  Engine.on(d => {
+    const my = Roster.team(); if (!my) return;
+    Object.entries(Pre.offer()).forEach(([pid, x]) => {
+      const hit = Player.find(pid);
+      if (!hit || hit.t.id !== my.id || hit.p.free) { delete Pre.offer()[pid]; return; }
+      const t = App.db.teams.find(y => y.id === x.team);
+      if ((Contract.of(hit.p, my).end || '') !== x.end || !t) {   // 재계약했다
+        delete Pre.offer()[pid];
+        if (t) Market.post(`[오피셜] ${hit.p.name}, ${Sim.josa(my.short, '과', '와')} 재계약 — ${t.short} 제안 거절`, `${t.name}의 사전 계약 제안을 받았던 ${Sim.josa(hit.p.name, '이', '가')} ${my.name}에 남기로 했습니다.`, pid);
+        return;
+      }
+      if (d < x.until && !x.let) return;
+      delete Pre.offer()[pid]; Pre.agreeAI(hit.p, t, d);
+    });
+  });
+  Engine.ACTS.preKeep = m => { if (m.ctx && m.ctx.pid) setTimeout(() => Neg.open(m.ctx.pid, 'renew'), 50); };
+  Engine.ACTS.preLet = m => { const x = m.ctx && Pre.offer()[m.ctx.pid]; if (x) x.let = 1; };
   // 우리 선수가 다른 팀과 사전 합의했으면 표준 조건 재계약도 막는다
   if (Engine.ACTS.stdRenew) { const sr0 = Engine.ACTS.stdRenew; Engine.ACTS.stdRenew = m => { const x = (App.state.preAI || {})[m.ctx.pid]; if (x) { m.choices[0].reply = '선수가 이미 다른 팀과 사전 계약에 합의해 재계약할 수 없습니다.'; return; } return sr0(m); }; }
 

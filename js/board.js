@@ -122,6 +122,10 @@ Engine.ACTS.mgrLeave = () => { const c = Board.contract(); c.leaving = true; };
 Engine.on(today => { if (App.state.teamId && Results.list) Board.monthly(today); });
 
 const Trade = {
+  // 한 선수는 한 시즌에 한 번만 트레이드 (0.6.0 · 디스코드 제보: 트레이드를 이어 붙여 선수 급을 계속 올리던 문제 — 나뭇가지로 집 바꾸기)
+  season() { return String(Schedule.season ? Schedule.season() : Clock.year()); },
+  recent(id) { return (App.state.traded || {})[id] === this.season(); },
+  blocked(p) { return this.recent(p.id) ? '이번 시즌에 이미 트레이드된 선수' : (App.state.preAI || {})[p.id] ? '다른 팀과 사전 계약한 선수' : ''; },
   val(p, t) { return Transfer.price(p, t).v; },
   // 바꾼 뒤에도 그 팀이 다섯 포지션을 다 채우는지
   roleOk(t, out, inn) { const ps = t.players.filter(x => x !== out).concat([inn]); return G.ROLES.every(r => ps.some(x => x.role === r)); },
@@ -129,6 +133,7 @@ const Trade = {
     const A = Player.find(a.id).t, B = Player.find(b.id).t, M = Contract.st(), my = Roster.team();
     [a, b].forEach(x => { if (Player.find(x.id).t === my && typeof Meet !== 'undefined') Meet.traded(x.id); });   // '사실무근'이라 해 놓고 보내면
     Contract.moveTo(a.id, B.id); Contract.moveTo(b.id, A.id); void M; Squad.apply();
+    const T = (App.state.traded ||= {}); T[a.id] = T[b.id] = this.season();
     Market.post(`[오피셜] ${A.short}·${B.short} 트레이드 — ${a.name} ↔ ${b.name}`, `${A.name}의 ${Sim.josa(a.name, '과', '와')} ${B.name}의 ${Sim.josa(b.name, '이', '가')} 맞교환됐습니다.`, a.id);
   },
   rumor(p, other, ours = true) {
@@ -150,7 +155,9 @@ const Trade = {
     const hit = Player.find(theirId); if (!hit) return;
     const { p, t } = hit, my = Roster.team();
     if (p.role === 'COACH' || !t.players.includes(p)) { UI.toast('코치는 트레이드할 수 없습니다. 계약이 끝나 FA가 되면 영입할 수 있습니다.', 3500); return; }   // 코치 ↔ 선수 트레이드가 되던 문제
-    const mine = my.players.filter(x => x.role !== 'COACH');
+    if (this.blocked(p)) { UI.toast(`${p.name}: ${this.blocked(p)}라 트레이드할 수 없습니다.`, 3500); return; }
+    const mine = my.players.filter(x => x.role !== 'COACH' && !this.blocked(x));
+    if (!mine.length) { UI.toast('트레이드로 보낼 수 있는 선수가 없습니다 (이번 시즌 이미 트레이드된 선수 · 사전 계약한 선수 제외).', 3500); return; }
     UI.modal({ title: `${p.name} 트레이드 제안`, body: `<p>${UI.esc(t.name)}에 우리 선수 한 명과 ${UI.esc(p.name)}의 맞교환을 제안합니다.</p><label class="rg-row"><span>보낼 선수</span><select class="ch-sort tr-out">${mine.map(x => `<option value="${x.id}">${UI.esc(x.name)} · ${G.ROLE_KO[x.role]} · OVR ${x.ovr || '-'}</option>`).join('')}</select></label><p class="cr-dim">거절당하면 트레이드설이 퍼질 수 있습니다.</p>`,
       actions: [{ label: '취소' }, { label: '제안한다', primary: true, onClick: back => {
         const out = Player.find(back.querySelector('.tr-out').value).p;
@@ -166,11 +173,11 @@ const Trade = {
     const t = ai[Math.floor(G.rand(today, 'trt') * ai.length)]; if (!t) return;
     // 그 팀이 약한 포지션의 우리 선수를 노린다
     const weak = G.ROLES.map(r => [r, Math.max(0, ...t.players.filter(x => x.role === r).map(x => x.ovr || 0))]).sort((a, b) => a[1] - b[1])[0][0];
-    const want = my.players.filter(x => x.role === weak && x.role !== 'COACH').sort((a, b) => (b.ovr || 0) - (a.ovr || 0))[0]; if (!want) return;
+    const want = my.players.filter(x => x.role === weak && x.role !== 'COACH' && !this.blocked(x)).sort((a, b) => (b.ovr || 0) - (a.ovr || 0))[0]; if (!want) return;
     // 맞교환 상대: 받는 선수보다 비싸거나 핵심 선수는 내주지 않는다. 가치가 가장 비슷한 선수를 낸다
     //   하한: 가치 55% 이상 · OVR 8 이내. 가치 80% 이상 · OVR 5 이내면 1:1, 그보다 모자라면 모자란 만큼 이적료를 얹는다. 그것도 안 되면 제안하지 않는다
     //   (예전에는 하한이 없어 그 팀에 비슷한 선수가 없으면 OVR 60~70대 선수와 우리 핵심 선수의 1:1을 제안했다 — 베타 피드백)
-    const V = Contract.value(want, t), give = t.players.filter(x => x.role !== 'COACH' && x !== want && this.roleOk(t, x, want) && this.roleOk(my, want, x) && this.val(x, t) <= V * 1.1 && !Transfer.price(x, t).locked
+    const V = Contract.value(want, t), give = t.players.filter(x => x.role !== 'COACH' && x !== want && !this.blocked(x) && this.roleOk(t, x, want) && this.roleOk(my, want, x) && this.val(x, t) <= V * 1.1 && !Transfer.price(x, t).locked
         && this.val(x, t) >= V * .55 && Math.abs((x.ovr || 0) - (want.ovr || 0)) <= 8)
       .map(x => [x, Math.abs(this.val(x, t) - V)]).sort((a, b) => a[1] - b[1])[0];
     if (!give || !Engine.once('trade:' + t.id + ':' + want.id + ':' + today.slice(0, 7))) return;
@@ -185,7 +192,7 @@ const Trade = {
 // 제안을 받은 뒤 상황이 바뀌었으면(선수가 이미 팀을 옮겼거나 포지션이 비게 되면) 무산
 Engine.ACTS.tradeYes = m => {
   const a = Player.find(m.ctx.a), b = Player.find(m.ctx.b), my = Roster.team();
-  const ok = a && b && a.p.role !== 'COACH' && b.p.role !== 'COACH' && a.t === my && b.t !== my && b.t.id !== 'free' && Trade.roleOk(my, a.p, b.p) && Trade.roleOk(b.t, b.p, a.p);
+  const ok = a && b && a.p.role !== 'COACH' && b.p.role !== 'COACH' && !Trade.blocked(a.p) && !Trade.blocked(b.p) && a.t === my && b.t !== my && b.t.id !== 'free' && Trade.roleOk(my, a.p, b.p) && Trade.roleOk(b.t, b.p, a.p);
   if (ok) { Trade.swap(a.p, b.p); if (m.ctx.fee) World.ledger().push({ date: Clock.today(), label: `${a.p.name} 트레이드 이적료`, amount: Math.round(m.ctx.fee * 1e8) }); }
   else m.choices[0].reply = '그사이 상황이 바뀌어 트레이드는 무산됐습니다.';
 };

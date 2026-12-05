@@ -15,6 +15,10 @@ const Transfer = {
       b.status = 'void'; b.why = !hit ? '선수 정보 없음' : hit.t.id === my ? '이미 우리 선수' : hit.p.free ? '선수가 FA가 됨' : `${Sim.josa(hit.t.short, '으로', '로')} 이적`;
     });
   },
+  // 바이아웃 기간 (0.6.0 · 디스코드 제보): 스토브리그(월즈 결승 다음 날 ~ 새 시즌 개막 전)에만. 시즌 중에는 우리도 AI도 바이아웃으로 데려갈 수 없다
+  window() { return Market.stove(Clock.today()); },
+  nextStove() { const d = Clock.today(); return Schedule.events.filter(e => e.kind === 'stove' && e.end >= d).sort((a, b) => a.start.localeCompare(b.start))[0] || null; },
+  leaving(p) { return !!((App.state.preAI || {})[p.id]); },   // 다른 팀과 사전 계약해 떠나기로 한 우리 선수
   gm(t) { const r = G.rand(t.id, 'gm'); return { name: `${t.short} 단장`, kind: r < .35 ? 'tough' : r < .85 ? 'normal' : 'kind' }; },
 
   // 구단이 생각하는 몸값
@@ -42,6 +46,7 @@ const Transfer = {
       return;
     }
     let b = this.open$(pid);
+    if (!b && !this.window()) { const n = this.nextStove(); UI.modal({ title: `${p.name} 바이아웃`, body: `<p>바이아웃은 <b>스토브리그 기간</b>(월즈 결승 다음 날 ~ 새 시즌 개막 전)에만 지급할 수 있습니다.</p>${n ? `<p class="cr-dim">다음 스토브리그: ${Fmt.dayLabel(n.start)} ~ ${Fmt.dayLabel(n.end)}</p>` : ''}`, actions: [{ label: '닫기' }, { label: Player.shortlist().includes(pid) ? '관심 목록에 있음' : '관심 목록에 추가', onClick: () => { if (!Player.shortlist().includes(pid)) Player.toggleShortlist(pid); } }] }); return; }
     if (!b) { b = { id: 'b' + Date.now().toString(36), dir: 'in', pid, from: t.id, to: my.id, status: 'agreed', buyout: true, fee: c.buyout, date: Clock.today(), log: [] }; this.bids().push(b); }
     b.fee = c.buyout;
     Neg.open(pid, 'transfer');
@@ -59,9 +64,10 @@ const Transfer = {
   //   선수가 거절하는 경우: 우리 팀에서 주전 · 관계가 좋음 · 사기가 높음 · 의리
   bidFor(today) {
     const my = Roster.team(), stove = Schedule.events.some(e => e.kind === 'stove' && e.start <= today && today <= e.end);
+    if (!stove) return;   // 바이아웃은 스토브리그에만 (0.6.0)
     const listed = Contract.st().listed || {};
     if (Engine.rnd('bid') > (stove ? .06 : .015) + (Object.keys(listed).length ? .1 : 0)) return;
-    const cands = [...my.players, ...(my.cl || [])].filter(p => !p.free && Contract.of(p, my).buyout && Player.days(p) > 30 && !(Contract.st().contracts[p.id]?.signed > Store.addDays(today, -60)) && !this.bids().some(b => b.pid === p.id && b.dir === 'out' && b.date > Store.addDays(today, b.status === 'rejected' ? -90 : -30)));
+    const cands = [...my.players, ...(my.cl || [])].filter(p => !p.free && !this.leaving(p) && Contract.of(p, my).buyout && Player.days(p) > 30 && (my.players.includes(p) && !p.sub || listed[p.id] || Engine.rnd('cl' + p.id) < .35) && !(Contract.st().contracts[p.id]?.signed > Store.addDays(today, -60)) && !this.bids().some(b => b.pid === p.id && b.dir === 'out' && b.date > Store.addDays(today, b.status === 'rejected' ? -90 : -30)));
     if (!cands.length) return;
     const req = cands.filter(p => listed[p.id]);
     const p = (req.length ? req : cands)[Math.floor(Engine.rnd('who') * (req.length || cands.length))], s = Contract.score(p, my), c = Contract.of(p, my);
