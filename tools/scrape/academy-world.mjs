@@ -1,6 +1,6 @@
 // LPL·LEC 팀의 2군(유스·아카데미 팀) 로스터 → data/cl.json 에 합친다 (LCK CL은 cl.mjs)
 // LPL: LDL이 2025년으로 끝나서 2026년엔 유스 팀이 Asia Masters 등에 나간다. LEC: 각국 ERL에 아카데미 팀.
-// LCS(LTA North)는 NACL 팀이 1군과 이름으로 이어지지 않아 데이터가 없다 → 게임에서 생성.
+// LCS: NACL 팀은 1군과 이어지지 않는다 (2026년 기준 LYON Academy만 1군 조직의 2군). FNC · NAVI · SHFT · SK · C9 · DIG · DSG · FLY · SEN · SR · TL은 2군 팀이 없다 → 게임에서 생성.
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { init, cargo, imageUrls, inList, log, OUT } from './lp.mjs';
@@ -14,13 +14,14 @@ const MAP = {
   'team-we': 'Team WE Academy',
   'thundertalk-gaming': 'ThunderTalk Gaming Young',
   'karmine-corp': 'Karmine Corp Blue',
-  'giantx': 'GIANTX PRIDE',
+  'giantx': 'GIANTX iTero',   // 2026년 2군 (GIANTX PRIDE는 2025 시즌까지)
   'movistar-koi': 'Movistar KOI Fénix',
   'team-heretics': 'Team Heretics Academy',
   'anyone-s-legend': "Anyone's Legend.Young",
   'lng-esports': 'LNG Academy',
   'g2-esports': 'G2 NORD',
   'team-vitality': 'Vitality.Bee',
+  'lyon-2024-american-team': 'LYON Academy',
 };
 const slug = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const ROLE = { Top: 'TOP', Jungle: 'JGL', Mid: 'MID', Bot: 'BOT', Support: 'SUP' };
@@ -54,8 +55,9 @@ const cl = JSON.parse(await readFile(file, 'utf8'));
 const tb = Object.fromEntries(teamRows.map(t => [t.OverviewPage, t]));
 const pb = Object.fromEntries(playerRows.map(p => [p.OverviewPage, p]));
 const newIds = new Set(names.map(slug));
-cl.teams = cl.teams.filter(t => !newIds.has(t.id));
-cl.players = cl.players.filter(p => !newIds.has(p.team));
+const gone = new Set(cl.teams.filter(t => newIds.has(t.id) || t.parent in MAP).map(t => t.id));   // 2군 팀 이름이 바뀐 조직은 예전 2군도 지운다
+cl.teams = cl.teams.filter(t => !gone.has(t.id));
+cl.players = cl.players.filter(p => !gone.has(p.team));
 for (const [parent, n] of Object.entries(MAP)) {
   if (!latest[n]) continue;
   cl.teams.push({ id: slug(n), name: (tb[n] || {}).Name || n, short: (tb[n] || {}).Short || n.slice(0, 4), logo: urls[(tb[n] || {}).Image] || null, sourcePage: n, parent, circuit: latest[n].League });
