@@ -90,7 +90,7 @@ const Season = {
   recordSeries(id, series) {
     const m = Schedule.all.find(x => x.id === id); if (!m || this.st()[id]) return;
     const sc = this.seriesScore(series), s1 = sc[m.t1] || 0, s2 = sc[m.t2] || 0;
-    this.st()[id] = { t1: m.t1, t2: m.t2, s1, s2, w: s1 > s2 ? 1 : 2, games: series.games.filter(x => x.result).map(x => ({ win: x.result.win, t: x.result.t, k: x.result.kills, mvp: x.result.mvp, teams: x.result.teams, ...(x.result.stats && x.result.stats.length ? { s: x.result.stats } : { picks: { B: (x.picks.B || []).map(p => p.c), R: (x.picks.R || []).map(p => p.c) } }) })) };
+    this.st()[id] = { e: m.event, t1: m.t1, t2: m.t2, s1, s2, w: s1 > s2 ? 1 : 2, games: series.games.filter(x => x.result).map(x => ({ win: x.result.win, t: x.result.t, k: x.result.kills, mvp: x.result.mvp, teams: x.result.teams, ...(x.result.stats && x.result.stats.length ? { s: x.result.stats } : { picks: { B: (x.picks.B || []).map(p => p.c), R: (x.picks.R || []).map(p => p.c) } }) })) };
     this.rate(series, m);
     if (typeof Mastery !== 'undefined' && Mastery.base) Mastery.fromSeries(series, m);   // 공식전 숙련도
     if (typeof Cond !== 'undefined' && !this._stale) Cond.after(m, series);
@@ -443,6 +443,29 @@ const Season = {
     if (Schedule.all.some(m => m.dead)) { Schedule.all = Schedule.all.filter(m => !m.dead); this._em = null; }
     this.champions();
     this._em = null;
+  },
+  // 번호가 어긋난 결과 정리 (베타 제보: LPL 그랜드 파이널에 LEC 팀, LEC 플레이오프에 LCS 팀 · 아직 안 열린 경기 결과)
+  //   결과는 '연도-m번호'로 저장하는데, 예전 버전에서 일정 번호가 한 번 바뀐 세이브는 그 전에 저장한 결과가 10칸 앞 경기에 붙어 있었다.
+  //   그 경기 날짜가 되면 저장된 결과의 팀이 대진을 차지해 다른 리그 팀이 플레이오프를 치렀다.
+  //   지우는 결과: 다른 대회 기록(e) · 리그 대회인데 다른 리그 팀 · 아직 오지 않은 날짜. 지운 경기가 지난 날짜면 다음 진행 때 조용히 다시 치른다
+  repair() {
+    const S = this.st(), today = Clock.today(), byId = new Map(Schedule.all.map(m => [m.id, m])), lg = id => (Schedule.team(id) || {}).league, hit = new Set();
+    for (const [id, r] of Object.entries(S)) {
+      const m = byId.get(id); if (!m || !r) continue;
+      const other = r.e ? r.e !== m.event : m.league !== 'INTL' && [r.t1, r.t2].some(t => t && lg(t) && lg(t) !== m.league);
+      if (other || m.t.slice(0, 10) > today) { delete S[id]; hit.add(m.event); if (m.open) { m.t1 = m.t2 = null; } }
+    }
+    if (!hit.size) return 0;
+    // 그 결과로 정해진 우승 · 진출 · 시드도 다시 (다른 리그 팀이 들어간 것만 — 국제대회는 우승만)
+    const C = App.state.champs || {}, B = App.state.brk || {}, W = App.state.wseed || {};
+    Schedule.events.filter(e => e.year === Clock.year(today) || hit.has(e.id)).forEach(e => {
+      const foreign = l => e.league !== 'INTL' && (l || []).some(t => t && lg(t) && lg(t) !== e.league);
+      if (hit.has(e.id) || foreign([C[e.id]])) delete C[e.id];
+      if (foreign(B[e.id])) delete B[e.id];
+      if (foreign(Object.values(W[e.id] || {}))) delete W[e.id];
+    });
+    console.info('[season] 어긋난 경기 결과 정리', [...hit]);
+    return hit.size;
   },
   // 우승 소식 (한 번만)
   champions() {
