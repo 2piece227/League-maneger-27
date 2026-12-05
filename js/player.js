@@ -1,7 +1,7 @@
 // 선수: 프로필 창 · 재계약/영입 문의 창 · 로스터 > 선수 비교 · 계약 현황 · 컨디션·폼
 // 연봉·이적료는 목업 추정치. TODO: 기능 연결 — 실제 계약 데이터·협상 시스템
 const Player = {
-  all() { return [...App.db.teams, ...(App.db.free ? [App.db.free] : [])].flatMap(t => [...t.players, ...(t.cl || []), ...(t.academy || []), ...(t.staff || [])].map(p => ({ p, t }))); },
+  all() { if (!App.db) return []; return [...App.db.teams, ...(App.db.free ? [App.db.free] : [])].flatMap(t => [...t.players, ...(t.cl || []), ...(t.academy || []), ...(t.staff || [])].map(p => ({ p, t }))); },
   MILITARY: { exempt: ['병역 혜택', 'ok'], served: ['군필', 'ok'], none: ['미필', 'soon'] },
   MIL_WHY: { ag2022: '2022 아시안게임', ag2026: '2026 아시안게임', special: '특수 사유', abroad: '해외 리그 5년 이상' },
   military(p) { const m = this.MILITARY[p.military], D = typeof Life !== 'undefined' ? Life.deadline(p) : null; return m ? `<span class="ct-st ${m[1]}">${p.military === 'exempt' && this.MIL_WHY[p.militaryWhy] ? `면제 · ${this.MIL_WHY[p.militaryWhy]}` : D ? `미필 · ${D} 시즌 뒤 입대${(Life.st().mil[p.id] || {}).ext ? ' (연기)' : ''}` : m[0]}</span>` : ''; },

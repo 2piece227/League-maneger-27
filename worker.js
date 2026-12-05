@@ -2,6 +2,7 @@
 //   /            → 소개 페이지 (site/index.html)
 //   /img/…       → 소개 페이지 이미지 (site/img/…)
 //   /play/…      → 게임 (저장소 루트 그대로 — 게임은 상대 경로만 쓰므로 하위 경로에서도 동작)
+//   /api/online   → 지금 접속자 수 (WebSocket · Durable Object 하나)
 //   /api/room/코드 → 판타지 온라인 대련 방 (WebSocket · Durable Object 하나가 방 하나)
 //   그 밖        → 소개 페이지 쪽 파일, 없으면 404
 import { DurableObject } from 'cloudflare:workers';
@@ -12,6 +13,11 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url);
     let p = u.pathname;
+    // 지금 접속자 수: /api/online?r=play (게임) · ?r=view (소개 페이지, 세기만 하고 받기만 한다)
+    if (/^\/(?:play\/)?api\/online$/.test(p)) {
+      if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
+      return env.PRESENCE.get(env.PRESENCE.idFromName('global')).fetch(req);
+    }
     const api = p.match(/^\/(?:play\/)?api\/room\/([^/]+)$/);
     if (api) {
       const code = api[1].toUpperCase();
@@ -121,4 +127,23 @@ export class Room extends DurableObject {
   }
   async webSocketClose(ws) { if (this.room) this.all({ t: 'state', room: this.view() }); }
   async webSocketError(ws) { if (this.room) this.all({ t: 'state', room: this.view() }); }
+}
+
+// ---------- 지금 접속자 수 ----------
+//   게임을 연 사람마다 WebSocket 하나(태그 play). 소개 페이지는 태그 view로 숫자만 받는다
+//   휴면(hibernation) WebSocket + 자동 ping 응답이라 연결을 유지하는 동안 서버를 깨우지 않는다 (무료 플랜 요청 수 아끼기)
+export class Presence extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
+  async fetch(req) {
+    const r = new URL(req.url).searchParams.get('r') === 'play' ? 'play' : 'view';
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server, [r]);
+    this.push();
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  count(skip) { return this.ctx.getWebSockets('play').filter(ws => ws !== skip && ws.readyState <= 1).length; }
+  push(skip) { const s = JSON.stringify({ t: 'n', n: this.count(skip) }); this.ctx.getWebSockets().forEach(ws => { if (ws !== skip) try { ws.send(s); } catch (e) {} }); }
+  async webSocketMessage() {}
+  async webSocketClose(ws) { try { ws.close(1000); } catch (e) {} this.push(ws); }
+  async webSocketError(ws) { this.push(ws); }
 }

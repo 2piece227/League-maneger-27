@@ -18,8 +18,9 @@
     const modes = document.createElement('div'); modes.className = 't2-modes'; menu.before(modes);
     modes.onclick = e => { const b = e.target.closest('[data-m]'); if (!b || b.disabled) return; T.mode(b.dataset.m); };
     const info = document.createElement('div'); info.className = 't2-info';
-    info.innerHTML = `<span>실제 2026 시즌 데이터</span><i></i><span>LCK · LPL · LEC · LCS ${App.db.teams.length}개 팀</span><i></i><span>${App.db.teams.reduce((s, t) => s + t.players.length, 0)}명 선수</span>`;
+    info.innerHTML = `<span>실제 2026 시즌 데이터</span><i></i><span>LCK · LPL · LEC · LCS ${App.db.teams.length}개 팀</span><i></i><span>${App.db.teams.reduce((s, t) => s + t.players.length, 0)}명 선수</span><span class="t2-live" data-online-box hidden><i></i><span><em></em><b data-online></b>명 플레이 중</span></span>`;
     sub.after(info);
+    if (window.LMOnline) LMOnline.paint();
   };
   const enter = T.enter.bind(T);
   T.enter = function () {
