@@ -306,7 +306,7 @@ const Fantasy = {
   SEASONS: [
     { id: 'live', name: 'LIVE 27', desc: '4대 리그 현역 선수 · 1군과 2군(CL · 아카데미)', cards: () => Packs.pool().live, key: c => 'l:' + c.id },
     { id: 'icon', name: 'ICON', desc: '각 리그를 빛낸 레전드', cards: () => Packs.pool().icon, key: c => 'i:' + c.id },
-    { id: 'allpro26', name: 'ALL-PRO 26', desc: '2026 올해의 선수 · 라인별 3명', slots: 15, soon: 1, bg: 'assets/img/packs/bg-allpro26.webp' },   // bg: 카드 · 전광판 뒷배경 (아직 안 씀)
+    { id: 'allpro26', name: 'AP26', desc: 'ALL-PRO 26 — 2026 올해의 선수 · 라인별 3명', slots: 15, soon: 1, bg: 'assets/img/packs/bg-allpro26.webp' },   // 표시 이름은 AP26 (설명에만 ALL-PRO 26 전체 이름) · bg: 카드 · 전광판 뒷배경 (아직 안 씀)
   ],
   colKey(c) { return (c.icon ? 'i:' : c.season ? c.season + ':' : 'l:') + c.id; },
   collection(el) {
