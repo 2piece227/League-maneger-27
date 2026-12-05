@@ -201,7 +201,8 @@ const Tutorial = {
     this.close(); this.run(r, null, true);
   },
   reset() { App.state.tut = { mode: 'first', seen: {} }; UI.toast('튜토리얼을 처음부터 다시 봅니다'); },
-  run(key, then, manual) {
+  run(key, then, manual) { try { this.run0(key, then, manual); } catch (e) { console.error('[tutorial]', e); this.close(); } },
+  run0(key, then, manual) {
     const steps = this.scenes()[key]; if (!steps) return;
     this.key = key; this.then = then; this.steps = steps; this.i = 0; this.manual = manual;
     // 경기 중계는 안내하는 동안 멈춘다
@@ -224,7 +225,9 @@ const Tutorial = {
   // 다음 화면 (차례대로 보기)
   nextScene() { const i = this.CHAIN.findIndex(c => c[0] === this.key), st = this.st(); for (let k = i + 1; k < this.CHAIN.length; k++) if (!st.seen[this.CHAIN[k][0]]) return this.CHAIN[k]; return null; },
 
-  show() {
+  // 안내를 그리다 오류가 나면 어두운 막만 남아 모든 클릭을 막았다 (디스코드 제보) — 오류가 나면 안내를 닫는다
+  show() { try { this.show0(); } catch (e) { console.error('[tutorial]', e); this.close(); } },
+  show0() {
     const s = this.steps[this.i], P = this.people(), who = P[s.who], last = this.i === this.steps.length - 1, st = this.st();
     if (!this.box) {
       this.box = document.createElement('div'); this.box.className = 'tut';
@@ -250,7 +253,7 @@ const Tutorial = {
     if (q('.tut-go')) q('.tut-go').onclick = () => { this.finish(); Router.go(nx[0]); };
     this.target = this.find(s.at);
     if (this.target) this.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    requestAnimationFrame(() => this.place());
+    requestAnimationFrame(() => { try { this.place(); } catch (e) { console.error('[tutorial]', e); this.close(); } if (this.box && !this.box.querySelector('.tut-bub').textContent.trim()) this.close(); });
   },
   find(sel) { if (!sel) return null; for (const c of sel.split(',')) { const el = document.querySelector(c.trim()); if (el && el.getClientRects().length) return el; } return null; },
   // 비출 곳 둘레에 구멍, 말풍선은 그 아래(자리가 없으면 위 · 옆), 비출 곳이 없으면 가운데

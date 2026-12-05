@@ -150,7 +150,12 @@ const Nav = {
     }
     // 화면마다 새 자리에 그린다: 자료를 읽고 늦게 그리는 화면(메타 등)이 그 사이 바뀐 화면(경기 중 밴픽)을 덮어써
     // 경기 중 잠금 때문에 빠져나올 수 없던 문제 (베타 제보). 늦게 끝난 예전 화면은 떨어져 나간 자리에 그려져 보이지 않는다
-    if (fn) { const host = document.createElement('div'); host.className = 'gb-host'; body.replaceChildren(host); fn(host); }
+    // 화면을 그리다 오류가 나면 빈 화면으로 남지 않게 오류 카드를 띄운다 (디스코드 제보: 예전 저장을 불러온 뒤 대시보드가 비고 아무것도 안 눌림)
+    if (fn) {
+      const host = document.createElement('div'); host.className = 'gb-host'; body.replaceChildren(host);
+      const fail = e => { console.error('[view ' + view + ']', e); if (!host.isConnected) return; host.innerHTML = `<div class="cr-page"><div class="card fx-empty"><b>이 화면을 여는 중 문제가 생겼습니다</b><span>${UI.esc(String((e && e.message) || e))}</span><span>다른 메뉴는 그대로 쓸 수 있고, 계속 버튼으로 진행할 수 있습니다. 이 문구를 캡처해 디스코드로 보내 주세요.</span><a class="btn-ghost" href="#career-profile">감독 프로필로</a></div></div>`; };
+      try { const r = fn(host); if (r && typeof r.catch === 'function') r.catch(fail); } catch (e) { fail(e); }
+    }
     else body.innerHTML = `<div class="placeholder-view"><div class="ph-crumb">${menu.label} › ${tab.label}</div><h2>${tab.label}</h2><p>준비 중인 화면입니다.</p></div>`;
   },
 };
