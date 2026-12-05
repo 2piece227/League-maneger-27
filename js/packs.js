@@ -393,30 +393,13 @@ const Packs = {
     };
   },
   title(pk) { return `${pk.role ? this.RK[pk.role] + ' ' : ''}${pk.league && !pk.iconOnly ? pk.league + ' ' : ''}${UI.esc(pk.name)}${pk.bulkOf ? ' ×' + pk.bulkOf + (pk.bonusName ? ' + ' + UI.esc(pk.bonusName) : '') : ''}`; },
-  // 스카우트 (3장 중 1장 선택): 팩 흔들림 → 뒤집힌 3장 → 고르면 그 카드만 남는다
-  scout(pk, cards, done) {
-    const ov = document.createElement('div'); ov.className = 'pk-stage f-none'; document.body.appendChild(ov);
-    let pick = -1;
-    const draw = st => {
-      ov.innerHTML = `<div class="pk-scene">${st < 0 ? this.packArt(pk, 'big idle') + '<p class="pk-tap">팩을 눌러 여세요</p>' : st === 0 ? this.packArt(pk, 'big shake') : `<div class="pk-rest"><h3>${this.title(pk)} — ${pick < 0 ? '1장을 고르세요' : '선택 완료'}</h3>
-        <div class="pk-grid pk-scout">${cards.map((c, i) => `<div class="pk-sc${pick === i ? ' on' : pick >= 0 ? ' off' : ''}" data-pick="${i}">${this.card(c, 'in d' + i)}${pick < 0 ? '<button>이 카드 선택</button>' : ''}</div>`).join('')}</div></div>`}</div>
-        <div class="pk-ctl"><button class="pk-close">${pick >= 0 ? '확인' : '닫기'}</button></div>`;
-    };
-    let t = null;
-    draw(-1);
-    ov.onclick = e => {
-      if (!t && e.target.closest('.pk-box')) { PackFX.sfx('shake'); draw(0); t = setTimeout(() => { PackFX.sfx('reveal'); draw(1); }, 1000); return; }
-      if (e.target.closest('.pk-close')) { clearTimeout(t); PackFX.stopBgm(); if (pick >= 0) this.opened = [cards[pick], ...this.opened].slice(0, 80); ov.remove(); if (done) return done(pick >= 0 ? [cards[pick]] : []); if (this.el && ['career-packs', 'fantasy-shop'].includes(Router.current())) this.render(this.el); return; }
-      const p = e.target.closest('[data-pick]'); if (p && pick < 0) { pick = +p.dataset.pick; const c = cards[pick]; PackFX.sfx(c.icon || c.ovr >= 90 ? 'walkout' : 'card'); if (c.icon || c.ovr >= 90) setTimeout(() => PackFX.cheer(), 350); draw(1); }
-    };
-  },
   // ---------- 팩깡 · 전광판 ----------
   // done(받은 카드들): 판타지 창단처럼 상점 밖에서 열 때 — 닫으면 호출
   play(pk, cards, done) {
-    if (pk.scout) return this.scout(pk, cards, done);
-    const best = cards[0], walk = !best.mat && (best.icon || best.ovr >= 80), tr = best.icon ? 'icon' : this.tierOf(best.ovr);
+    // 스카우트(3장 중 1장): 다른 팩처럼 가장 좋은 카드로 전광판을 띄운 뒤, 마지막 화면에서 1장을 고른다. 고르기 전엔 닫을 수 없다 (새로고침하면 같은 3장)
+    const SC = !!pk.scout, best = SC ? cards.reduce((a, c) => (c.ovr > a.ovr ? c : a), cards[0]) : cards[0], walk = !best.mat && (best.icon || best.ovr >= 80), tr = best.icon ? 'icon' : this.tierOf(best.ovr);
     const ov = document.createElement('div'); ov.className = `pk-stage f-${walk ? tr : 'none'}${best.icon ? '' : ` sz${this.yy() % 4}`}`; document.body.appendChild(ov);
-    const S = { i: 0, timer: null }, steps = [], flag = this.flagUrl(best.nation);
+    const S = { i: 0, timer: null, pick: -1 }, steps = [], flag = this.flagUrl(best.nation);
     // 전광판은 뽑힌 카드 디자인을 따라간다: 시즌 무늬 · 모양(연도 % 4) · 등급 색 · 연도 워터마크 · LIVE YY / ICON 칩
     const Y = this.yy() % 100, beams = `<div class="pk-arena"><i class="sl l"></i><i class="sl r"></i><div class="pk-crowd"></div></div>`;
     const board = inner => `<div class="pk-board"><i class="pb-pat"></i><span class="pb-wm">${best.icon ? 'ICON' : Y}</span><span class="pb-ed">${best.icon ? 'ICON' : best.staff ? `STAFF <b>${Y}</b>` : `LIVE <b>${Y}</b>`}</span><div class="pk-step in">${inner}</div></div>`;
@@ -436,17 +419,20 @@ const Packs = {
       PackFX.sfx(walk ? 'walkout' : 'card'); if (walk) setTimeout(() => PackFX.cheer(), 350);
       return walk ? `<div class="pk-burst"></div><div class="pk-ring"></div>${beams}<div class="pk-conf">${conf()}</div><div class="pk-reveal">${this.card(best, 'big in')}</div>` : `<div class="pk-unflash"></div><div class="pk-reveal">${this.card(best, 'big in')}</div>`;
     } });
-    if (cards.length > 1) steps.push({ ms: 0, run: () => { PackFX.fadeBgm(); PackFX.sfx('reveal'); return `<div class="pk-rest"><h3>${this.title(pk)} — ${cards.length}장</h3><div class="pk-grid">${cards.map((c, i) => this.card(c, `sm in d${Math.min(i, 9)}`)).join('')}</div></div>`; } });
+    const pickGrid = () => `<div class="pk-rest"><h3>${this.title(pk)} — ${S.pick < 0 ? '1장을 고르세요' : '선택 완료'}</h3>
+      <div class="pk-grid pk-scout">${cards.map((c, i) => `<div class="pk-sc${S.pick === i ? ' on' : S.pick >= 0 ? ' off' : ''}" data-pick="${i}">${this.card(c, 'in d' + i)}${S.pick < 0 ? '<button>이 카드 선택</button>' : ''}</div>`).join('')}</div></div>`;
+    if (cards.length > 1) steps.push({ ms: 0, run: () => { if (S.pick < 0) { PackFX.fadeBgm(); PackFX.sfx('reveal'); } if (SC) return pickGrid(); return `<div class="pk-rest"><h3>${this.title(pk)} — ${cards.length}장</h3><div class="pk-grid">${cards.map((c, i) => this.card(c, `sm in d${Math.min(i, 9)}`)).join('')}</div></div>`; } });
     const last = () => S.i >= steps.length - 1;
     const draw = () => {
       clearTimeout(S.timer); const st = steps[S.i];
       ov.classList.toggle('scr', !!st.scr); ov.classList.toggle('bgimg', !!st.bg);
-      ov.innerHTML = `<div class="pk-scene">${st.run()}</div><div class="pk-ctl">${!last() ? '<button class="pk-skip">건너뛰기</button>' : ''}<button class="pk-close">${!last() ? '닫기' : '확인'}</button></div>`;
+      ov.innerHTML = `<div class="pk-scene">${st.run()}</div><div class="pk-ctl">${!last() ? '<button class="pk-skip">건너뛰기</button>' : ''}${SC && S.pick < 0 ? '' : `<button class="pk-close">${!last() ? '닫기' : '확인'}</button>`}</div>`;
       if (st.ms && !last()) S.timer = setTimeout(() => { if (ov.isConnected) { S.i++; draw(); } }, st.ms);   // 전광판은 누르지 않아도 저절로 넘어간다
     };
-    const close = () => { clearTimeout(S.timer); this.opened = [...cards, ...this.opened].slice(0, 80); PackFX.stopBgm(); ov.remove(); if (done) return done(cards); if (this.el && ['career-packs', 'fantasy-shop'].includes(Router.current())) this.render(this.el); };
+    const close = () => { clearTimeout(S.timer); const got = SC ? [cards[S.pick]] : cards; this.opened = [...got, ...this.opened].slice(0, 80); PackFX.stopBgm(); ov.remove(); if (done) return done(got); if (this.el && ['career-packs', 'fantasy-shop'].includes(Router.current())) this.render(this.el); };
     ov.onclick = e => {
       if (e.target.closest('.pk-close')) return close();
+      if (SC && last()) { const p = e.target.closest('[data-pick]'); if (p && S.pick < 0) { S.pick = +p.dataset.pick; const c = cards[S.pick]; PackFX.sfx(c.icon || c.ovr >= 90 ? 'walkout' : 'card'); if (c.icon || c.ovr >= 90) setTimeout(() => PackFX.cheer(), 350); draw(); } return; }
       if (e.target.closest('.pk-skip')) { S.i = S.i < rv ? rv : steps.length - 1; return draw(); }
       if (steps[S.i].idle && !e.target.closest('.pk-box')) return;   // 처음엔 팩을 눌러야 열린다
       if (!last()) { S.i++; draw(); }   // 누르면 빨리 넘기기
