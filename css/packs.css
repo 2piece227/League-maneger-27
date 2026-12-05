@@ -387,3 +387,10 @@
 }
 /* ICON 전광판 뒷배경: 세로 화면에서는 왼쪽 아래 로고 글자가 잘려 보이지 않게 오른쪽(인물)으로 */
 @media (max-aspect-ratio: 1/1) { .pk-stage.f-icon.bgimg { background-position: 88% 40%, 88% 40%; } }
+
+/* 팩을 눌러야 열린다: 떠 있는 팩 + 안내 */
+.pk-box.idle { cursor: pointer; animation: pkFloat 2.4s ease-in-out infinite; transition: filter .15s; } .pk-box.idle:hover { filter: brightness(1.15); }
+@keyframes pkFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.pk-tap { margin-top: 18px; text-align: center; font-size: 14px; letter-spacing: .08em; color: #fff; opacity: .8; animation: pkTap 1.6s ease-in-out infinite; }
+@keyframes pkTap { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+.pk-scene:has(.pk-box.idle) { flex-direction: column; }

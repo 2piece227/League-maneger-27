@@ -360,13 +360,14 @@ const Packs = {
     const ov = document.createElement('div'); ov.className = 'pk-stage f-none'; document.body.appendChild(ov);
     let pick = -1;
     const draw = st => {
-      ov.innerHTML = `<div class="pk-scene">${st === 0 ? this.packArt(pk, 'big shake') : `<div class="pk-rest"><h3>${this.title(pk)} — ${pick < 0 ? '1장을 고르세요' : '선택 완료'}</h3>
+      ov.innerHTML = `<div class="pk-scene">${st < 0 ? this.packArt(pk, 'big idle') + '<p class="pk-tap">팩을 눌러 여세요</p>' : st === 0 ? this.packArt(pk, 'big shake') : `<div class="pk-rest"><h3>${this.title(pk)} — ${pick < 0 ? '1장을 고르세요' : '선택 완료'}</h3>
         <div class="pk-grid pk-scout">${cards.map((c, i) => `<div class="pk-sc${pick === i ? ' on' : pick >= 0 ? ' off' : ''}" data-pick="${i}">${this.card(c, 'in d' + i)}${pick < 0 ? '<button>이 카드 선택</button>' : ''}</div>`).join('')}</div></div>`}</div>
         <div class="pk-ctl"><button class="pk-close">${pick >= 0 ? '확인' : '닫기'}</button></div>`;
     };
-    PackFX.sfx('shake'); draw(0);
-    const t = setTimeout(() => { PackFX.sfx('reveal'); draw(1); }, 1000);
+    let t = null;
+    draw(-1);
     ov.onclick = e => {
+      if (!t && e.target.closest('.pk-box')) { PackFX.sfx('shake'); draw(0); t = setTimeout(() => { PackFX.sfx('reveal'); draw(1); }, 1000); return; }
       if (e.target.closest('.pk-close')) { clearTimeout(t); PackFX.stopBgm(); if (pick >= 0) this.opened = [cards[pick], ...this.opened].slice(0, 80); ov.remove(); if (done) return done(pick >= 0 ? [cards[pick]] : []); if (this.el && ['career-packs', 'fantasy-shop'].includes(Router.current())) this.render(this.el); return; }
       const p = e.target.closest('[data-pick]'); if (p && pick < 0) { pick = +p.dataset.pick; const c = cards[pick]; PackFX.sfx(c.icon || c.ovr >= 90 ? 'walkout' : 'card'); if (c.icon || c.ovr >= 90) setTimeout(() => PackFX.cheer(), 350); draw(1); }
     };
@@ -384,6 +385,7 @@ const Packs = {
     // 단계: { html, ms(이 시간이 지나면 저절로 다음), scr(모니터 속 화면 질감) }
     // 1) 팩 흔들림 → 2) 모니터 속으로 → 3) 국적 → 4) 포지션 → 5) 팀 / 리그 → 6) 카드 + 환호 → 7) 나머지 카드
     // 전광판 없이 여는 팩: 흔들리던 팩이 하얗게 번쩍이며 터지고, 흰 화면이 걷히면서 카드가 나온다
+    steps.push({ ms: 0, idle: 1, run: () => this.packArt(pk, 'big idle') + '<p class="pk-tap">팩을 눌러 여세요</p>' });
     steps.push({ ms: walk ? 1300 : 1150, run: () => { PackFX.sfx('shake'); return this.packArt(pk, 'big shake') + (walk ? '' : '<div class="pk-whiteout"></div>'); } });
     if (walk) {
       steps.push({ ms: 1900, run: () => { PackFX.sfx('monitor'); PackFX.bgm(best.icon ? 'icon' : 'shop'); return `<div class="pk-mon"><div class="pk-mon-scr"><b>LM 27</b><small>LIVE</small></div><div class="pk-mon-stand"></div></div><div class="pk-flash"></div>`; } });
@@ -408,6 +410,7 @@ const Packs = {
     ov.onclick = e => {
       if (e.target.closest('.pk-close')) return close();
       if (e.target.closest('.pk-skip')) { S.i = S.i < rv ? rv : steps.length - 1; return draw(); }
+      if (steps[S.i].idle && !e.target.closest('.pk-box')) return;   // 처음엔 팩을 눌러야 열린다
       if (!last()) { S.i++; draw(); }   // 누르면 빨리 넘기기
     };
     draw();
