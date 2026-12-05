@@ -29,6 +29,7 @@ const Player = {
 
   // ---------- 프로필 창 ----------
   async open(id) {
+    if (/^fz-/.test(id || '') && typeof Fantasy !== 'undefined' && App.state.fantasy) { const c = Fantasy.card(id.slice(3)); if (c) { await Packs.load(); return Fantasy.show(c); } }   // 판타지 카드 선수 → 카드 프로필
     await Promise.all([Portal.ready, Mastery.load(), Traits.load()]);
     const hit = this.find(id);
     if (!hit) return;

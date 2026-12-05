@@ -77,7 +77,7 @@ const Life = {
   // 결산: 입대 → 은퇴 → 신인
   close(cy, today) {
     const s = this.st(), byLg = {};
-    const all = Player.all().filter(({ p }) => p.role !== 'COACH' && !this.gone(p.id));
+    const all = Player.all().filter(({ p }) => p.role !== 'COACH' && !p.fz && !this.gone(p.id));   // 판타지 카드는 입대 · 은퇴 없음
     const my = App.state.teamId;
     all.forEach(({ p, t }) => {
       const lg = t.league || (App.db.teams.find(x => x.id === p.team) || {}).league || 'FA';

@@ -87,6 +87,16 @@ const Traits = {
       }
       map[p.id] = [...new Set([...got, ...auto])].filter(id => this.byId[id]).slice(0, n);
     });
+    // 판타지 카드 선수(fz-): 자동 특성 대신 카드의 특성 — 라이브 카드는 원래 선수 특성, ICON은 지정 특성 + 전용 특성
+    Player.all().forEach(({ p }) => {
+      if (!p.fz || typeof Fantasy === 'undefined' || !App.state.fantasy) return;
+      const fc = Fantasy.card(p.fz); if (!fc) { map[p.id] = []; return; }
+      if (!fc.icon) { map[p.id] = (map[fc.id] || []).slice(); return; }
+      if (typeof Packs !== 'undefined' && !Packs.iconData) Packs.load().then(() => { this.cache = null; });   // ICON 데이터가 아직이면 읽은 뒤 다시
+      const ib = (typeof Packs !== 'undefined' && Packs.iconData ? Packs.pool().icon.find(x => x.id === fc.id) : null) || {}, ids = (ib.traits || []).filter(id => this.byId[id]), it = ib.trait || fc.trait;
+      if (it && it.name) { const k = 'ic:' + fc.id; this.byId[k] = { id: k, icon: it.icon || '✦', name: it.name, desc: it.desc || '', fx: it.fx || {}, exclusive: true }; ids.push(k); }
+      map[p.id] = ids;
+    });
     return map;
   },
   has(pid, id) { if (!this.cfg) return false; if (!this.cache) this.cache = this.build(); return (this.cache[pid] || []).includes(id); },

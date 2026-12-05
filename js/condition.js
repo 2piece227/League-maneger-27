@@ -126,7 +126,8 @@ const Cond = {
   morale(pid) { const m = (World.morale()[pid] || 0); return Math.max(-1.5, Math.min(1.5, m * .25)); },
   // 엔진에 들어가는 개인 보정 (OVR 단위)
   ovr(p) { return this.parts(p).total; },
-  parts(p) { const form = this.of(p.id), morale = this.morale(p.id), rel = typeof Rel !== 'undefined' ? Rel.ovr(p.id) : 0; return { form, morale, rel, total: form + morale + rel }; },
+  parts(p) { if (p && (p.fz || /^fz-/.test(p.id || ''))) return { form: 0, morale: 0, rel: 0, total: 0 };   // 판타지 카드: 강화 말고는 OVR이 오르내리지 않는다
+    const form = this.of(p.id), morale = this.morale(p.id), rel = typeof Rel !== 'undefined' ? Rel.ovr(p.id) : 0; return { form, morale, rel, total: form + morale + rel }; },
   hist(pid) { return ((this.st().hist || {})[pid] || []); },
   // 팀 보정 (tpow 단위): 팀합 최대 +3, 소통 최대 -3
   team(t, line) { return this.chem(line) * .25 + this.comm(t, line) + (typeof Training !== 'undefined' && Training.teamPow ? Training.teamPow(t) : 0); },

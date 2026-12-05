@@ -99,7 +99,8 @@ const Fantasy = {
 
   // ================= 본편 =================
   on() { return !!(App.state && App.state.fantasy); },
-  F() { const F = App.state.fantasy; if (F && F.icv !== 2) this.icUp(F); return F; },
+  F() { const F = App.state.fantasy; if (F && F.icv !== 2) this.icUp(F); if (F && F.tmv !== 1 && Packs.iconData) { F.tmv = 1; (F.cards || []).forEach(c => { if (c.icon || c.staff) return; const x = Packs.pool().live.find(i => i.id === c.id); if (x) c.tm = x.team.id; }); }   // 예전 카드: 이적한 팀으로 찍힌 소속을 원래 팀으로
+    return F; },
   // ICON OVR 개편 (최저 95 → 100, 전원 +5): 이미 뽑은 ICON 카드도 지금 ICON 데이터의 OVR · 능력치로 맞춘다
   icUp(F) {
     if (typeof Packs === 'undefined' || !Packs.iconData) return;   // ICON 데이터를 읽은 뒤에 한 번

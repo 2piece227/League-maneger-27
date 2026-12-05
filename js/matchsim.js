@@ -295,9 +295,7 @@ const Sim = {
     const big = !!ev && (ev.kind === 'playoffs' || ev.kind === 'intl'), sc = Season.seriesScore(S.series), done = S.series.games.filter(x => x.result).length;
     const decider = (S.series.bo || 1) === 5 && done === 4 && Object.values(sc).every(v => v === 2);
     g.pl.forEach(p => {
-      const fc = p.p.fz && typeof Fantasy !== 'undefined' && App.state.fantasy ? (App.state.fantasy.cards || []).find(c => c.uid === p.p.fz) : null, ib = fc && fc.icon ? (Packs.pool().icon.find(x => x.id === fc.id) || {}) : null;
-      const ids = !Traits.cfg ? [] : ib ? (ib.traits || []).filter(id => Traits.byId[id]) : Traits.of(fc ? fc.id : p.p.id).map(t => t.id); p.fx = {}; ids.forEach(id => Object.assign(p.fx, Traits.byId[id].fx)); p.traits = ids;
-      const it = ib ? ib.trait || fc.trait : null; if (it && it.fx) Object.assign(p.fx, it.fx);   // ICON 전용 특성
+      const ids = Traits.cfg ? Traits.of(p.p.id).map(t => t.id) : []; p.fx = {}; ids.forEach(id => Object.assign(p.fx, Traits.byId[id].fx)); p.traits = ids;   // 판타지 카드는 카드 특성 (js/traits.js build)
       let add = (p.fx.ovr || 0) + (big ? p.fx.bigOvr || 0 : 0) + (decider ? p.fx.decider || 0 : 0);
       if (p.fx.mainOvr) { const top3 = Mastery.pool(p.p.id).slice().sort((a, b) => b.g - a.g).slice(0, 3).map(e => e.c); if (top3.includes(p.c)) add += p.fx.mainOvr; }
       if (p.fx.carryTeam) { const mates = g.pl.filter(q => q.side === p.side && q !== p), avg = mates.reduce((a, q) => a + Cond.of(q.p.id), 0) / (mates.length || 1); if (avg < 0) add += p.fx.carryTeam; }

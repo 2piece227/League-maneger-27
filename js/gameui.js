@@ -95,6 +95,7 @@ const Links = {
     if (this._ix && this._ixN === n) return this._ix;
     const map = new Map(), add = (k, v) => { if (k && k.length >= 2 && !map.has(k)) map.set(k, v); };
     teams.forEach(t => { add(t.name, ['tt', t.id]); add(t.short, ['tt', t.id]); });
+    teams.forEach(t => t.players.forEach(p => { if (p.fz) add(p.name, ['pp', p.id]); }));   // 판타지: 같은 이름의 실제 선수보다 내 카드 선수가 먼저
     [...teams.flatMap(t => [...t.players, ...(t.cl || [])]), ...((App.db.free || {}).players || [])].forEach(p => { if (p.role !== 'COACH' && !p.made) add(p.name, ['pp', p.id]); });
     const keys = [...map.keys()].sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     this._ix = { map, re: keys.length ? new RegExp(`(?<![A-Za-z0-9])(${keys.join('|')})(?![A-Za-z0-9])`, 'g') : null }; this._ixN = n;

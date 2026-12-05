@@ -146,7 +146,10 @@ const Packs = {
   pool() {
     if (this._pool) return this._pool;
     const out = { base: [], star: [], elite: [], icon: [], live: [] };
-    App.db.teams.filter(t => this.LGS.includes(t.league)).forEach(t => t.players.forEach(p => { if (!p.ovr || p.role === 'COACH') return; const c = { id: p.id, name: p.name, role: p.role, nation: p.nation, ovr: p.ovr, photo: p.photo, team: t, league: t.league }; out[this.tierOf(p.ovr)].push(c); out.live.push(c); }));
+    // 카드 소속 = 원래(시즌 시작) 소속팀: 게임 속 이적 · 방출 · 판타지 FA 처리를 따라가지 않는다 (Faker가 이적해도 T1 카드)
+    const home = p => App.db.teams.find(x => x.id === ((p._o && p._o.team) || p.team));
+    [...App.db.teams.map(t => t.players), (App.db.free && App.db.free.players) || []].flat().forEach(p => { if (!p.ovr || p.role === 'COACH' || p.gen || p.rookie || p.fz) return; const t = home(p); if (!t || !this.LGS.includes(t.league)) return;
+      const c = { id: p.id, name: p.name, role: p.role, nation: p.nation, ovr: p.ovr, photo: p.photo, team: t, league: t.league }; out[this.tierOf(p.ovr)].push(c); out.live.push(c); });
     out.icon = (this.iconData || this.ICONS).map(x => ({ ...x, ovr: x.ovr || x.suggest || 100, tmp: !x.ovr, icon: true }));   // ovr을 아직 안 정한 ICON은 커리어 기록 참고값(suggest) · 없으면 100
     out.all = [...out.live, ...out.icon];
     out.staff = [];
