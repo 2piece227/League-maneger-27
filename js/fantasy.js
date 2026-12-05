@@ -181,7 +181,7 @@ const Fantasy = {
     const pk = F.scout.pk, cs = F.scout.ids.map(x => this.findCard(x)).filter(Boolean); if (cs.length !== F.scout.ids.length) { this.pendScout(null); return false; }
     Packs.play(pk, cs, sel => { this.gain(sel); this.pendScout(null); if (after) after(); }); return true;
   },
-  card(uid) { return this.F().cards.find(c => c.uid === uid); },
+  card(uid) { return uid == null ? undefined : this.F().cards.find(c => String(c.uid) === String(uid)); },   // 'fz-12'에서 떼어 낸 문자열도 받는다
   // 카드 프로필 (ICON은 원래 ICON 정보 — 특성 · 약력 · 대표 챔피언 — 에 이 카드의 능력치)
   // 판타지 카드 프로필 + 할 일 (주전 · 배치 · 판매)
   show(c) {

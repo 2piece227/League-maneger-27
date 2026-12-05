@@ -93,18 +93,29 @@ const Mastery = {
   },
 
   // 다른 화면(프로필·밴픽)에서도 쓰는 조회 함수
-  pool(pid) { return (this.pools && this.pools[pid]) || []; },
+  pool(pid) {
+    if (/^fz-/.test(pid || '') && typeof Fantasy !== 'undefined' && App.state.fantasy) { const c = Fantasy.card(pid.slice(3)); if (c) return c.icon ? this.iconPool(c) : this.pool(c.id); }   // 판타지 카드: ICON은 전부 20 · 라이브는 원래 선수 기록
+    return (this.pools && this.pools[pid]) || [];
+  },
+  // ICON 카드: 모든 챔피언 숙련도 20 (대표 챔피언 2개는 시그니처)
+  iconPool(c) {
+    const k = c.id + ':' + (Champions.list || []).length; if ((this._ic ||= {})[k]) return this._ic[k];
+    const ib = (typeof Packs !== 'undefined' && Packs.iconData ? Packs.pool().icon.find(x => x.id === c.id) : null) || {}, sig = (ib.champs || []).slice(0, MasteryModel.SIG_MAX), M = MasteryModel.MAX;
+    const L = (Champions.list || []).map(ch => ({ c: ch.id, g: 0, w: 0, k: 0, d: 0, a: 0, m: M, mv: M, next: 1, need: 0, sig: sig.includes(ch.id), icon: true }));
+    L.sort((a, b) => b.sig - a.sig || ((((Champions.byId[b.c] || {}).positions || []).includes(c.role)) - (((Champions.byId[a.c] || {}).positions || []).includes(c.role))));   // 시그니처 → 자기 포지션 챔피언 먼저
+    return (this._ic[k] = L);
+  },
   signatures(pid) { return this.pool(pid).filter(e => e.sig); },
 
   tier(m) { return m >= MasteryModel.SIG_MIN ? 'm4' : m >= 13 ? 'm3' : m >= 9 ? 'm2' : 'm1'; },
-  wr(e) { return Math.round(e.w / e.g * 100); },
+  wr(e) { return e.g ? Math.round(e.w / e.g * 100) : 0; },
   kda(e) { return ((e.k + e.a) / Math.max(1, e.d)).toFixed(1); },
 
   chip(e, big = false) {
     const c = Champions.byId[e.c];
     if (!c) return '';
     return `
-      <div class="ms-chip ${e.sig ? 'sig' : ''} ${big ? 'big' : ''}" title="${UI.esc(c.name)} · ${e.g}판 ${this.wr(e)}% · KDA ${this.kda(e)}">
+      <div class="ms-chip ${e.sig ? 'sig' : ''} ${big ? 'big' : ''}" title="${UI.esc(c.name)} · ${e.icon ? 'ICON 숙련도 20' : `${e.g}판 ${this.wr(e)}% · KDA ${this.kda(e)}`}">
         <div class="ms-ic"><img src="${c.icon}" alt="" loading="lazy">${e.sig ? '<i class="ms-sig">SIG</i>' : ''}</div>
         <b class="ms-m ${this.tier(e.m)} num">${e.m}</b>
         ${big ? `<span>${UI.esc(c.name)}</span>` : ''}
