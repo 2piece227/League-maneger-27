@@ -105,7 +105,7 @@ const Packs = {
     { id: 'worlds', g: 'special', top: 50, logo: 'worlds', name: '월즈 우승 팩', n: 1, price: 0, mid: 101, k: 3, skin: 'k-worlds', desc: '모든 카드 OVR 상위 50장 · 같은 확률' },
     { id: 'msi', g: 'special', top: 100, logo: 'msi', name: 'MSI 우승 팩', n: 1, price: 0, mid: 101, k: 3, skin: 'k-msi', desc: '모든 카드 OVR 상위 100장 · 같은 확률' },
     { id: 'elite-pick', g: 'special', live: 1, min: 90, flat: 1, scout: 1, name: 'ELITE 선택 팩', n: 3, price: 0, mid: 95, k: 3, skin: 'k-elite', desc: '현역 90+ · 3장 중 1장' },
-    // 관리자 전용 (비통한비버통): 현역 OVR 상위 N명 중 동일 확률 — 팩 설계 체감용
+    // 관리자 전용: 현역 OVR 상위 N명 중 동일 확률 — 팩 설계 체감용
     // 모든 선수 카드(현역 + ICON, 앞으로 나올 시즌 카드도) OVR 상위 N장 — TOP 1000은 사실상 전체
     ...[50, 100, 200, 1000].map(n => ({ id: 'adm-top' + n, g: 'admin', top: n, name: `TOP ${n} 동일 확률 팩`, n: 1, price: 1000, mid: 80, k: 3, skin: 'k-hl', desc: `모든 카드 OVR 상위 ${n}장 · 같은 확률` })),
     { id: 'adm-icon', g: 'admin', iconOnly: 1, flat: 1, name: 'ICON 동일 확률 팩', n: 1, price: 1000, mid: 101, k: 3, skin: 'k-icon', desc: '모든 ICON 같은 확률' },
@@ -119,7 +119,7 @@ const Packs = {
     ['prem', '고급 팩', '단일만 · 주간 한도 · 천장 집계'],
     ['staff', '코칭스태프', '감독 · 코치 카드 — 밴픽 · 선수 관리 · 전술 · 육성 능력치와 특성이 그대로 팀에 적용됩니다'],
     ['mat', '재료 카드', '강화 전용 — 경기에는 못 나갑니다. 등급이 높을수록 강화 게이지가 많이 찹니다 (승리할 때도 1장)'],
-    ['admin', '관리자 테스트', '비통한비버통 전용 — 모든 카드(현역 + ICON) OVR 상위 N장 · ICON 전원 안에서 모두 같은 확률'],
+    ['admin', '관리자 테스트', '관리자 전용 — 모든 카드(현역 + ICON) OVR 상위 N장 · ICON 전원 안에서 모두 같은 확률'],
     ['special', '특별 보상', '상점에서 팔지 않는 팩 — 미리보기에서만 열어볼 수 있습니다']],
   // 재료 등급: 강화 게이지에서 이 OVR 카드로 친다 (게이지 기준 상한 95 = 다이아)
   MAT: { bronze: ['브론즈', 80], silver: ['실버', 86], gold: ['골드', 91], dia: ['다이아', 95] },

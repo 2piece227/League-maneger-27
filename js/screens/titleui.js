@@ -12,6 +12,9 @@
     const sub = document.createElement('div'); sub.className = 't2-sub';
     ['settings', 'updates', 'ranking', 'discord', 'home'].forEach(k => { const b = menu.querySelector(`[data-action="${k}"]`); if (b) { b.classList.add('t2-mini'); sub.appendChild(b); } });
     menu.after(sub);
+    // AP26 올프로 투표 배너 (진행 중일 때만)
+    const vb = document.createElement('div'); vb.className = 't2-vbox'; sub.before(vb);
+    if (typeof Vote !== 'undefined') { vb.innerHTML = Vote.banner(); vb.onclick = e => { if (e.target.closest('[data-vote]')) Vote.show(); }; }
     const cont = document.createElement('div'); cont.className = 't2-cont'; menu.before(cont);
     // 모드 선택: 커리어 · 판타지 카드 (각각 새로 시작 · 불러오기). 예전 목록 버튼(새 게임 · 불러오기 · 판타지)은 숨긴다
     ['new', 'load', 'fantasy'].forEach(k => { const b = menu.querySelector(`[data-action="${k}"]`); if (b) b.hidden = true; });

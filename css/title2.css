@@ -119,3 +119,8 @@ body.on-title .mu { bottom: calc(var(--footer-h, 34px) + var(--strip, 196px)); }
 .t2-live b { color: #d9f7e5; font-weight: 700; }
 .t2-live em { width: 7px; height: 7px; border-radius: 50%; background: #3ddc84; animation: t2live 2s infinite; }
 @keyframes t2live { 0% { box-shadow: 0 0 0 0 rgba(61,220,132,.55); } 70%, 100% { box-shadow: 0 0 0 6px rgba(61,220,132,0); } }
+/* 1.0.0: 아래 HALL OF CHAMPIONS 띠를 없앤다 (모든 화면 크기) */
+#screen-title.t2 { --strip: 0px !important; }
+#screen-title.t2 .winners-strip { display: none !important; }
+#screen-title.t2 .ceremony-cap { bottom: calc(var(--footer-h, 34px) + 40px); }
+body.on-title .mu { bottom: calc(var(--footer-h, 34px) + 12px); }

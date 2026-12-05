@@ -99,7 +99,7 @@ const Fantasy = {
 
   // ================= 본편 =================
   on() { return !!(App.state && App.state.fantasy); },
-  F() { const F = App.state.fantasy; if (F && F.icv !== 2) this.icUp(F); if (F && F.tmv !== 1 && Packs.iconData) { F.tmv = 1; (F.cards || []).forEach(c => { if (c.icon || c.staff) return; const x = Packs.pool().live.find(i => i.id === c.id); if (x) c.tm = x.team.id; }); }   // 예전 카드: 이적한 팀으로 찍힌 소속을 원래 팀으로
+  F() { const F = App.state.fantasy; if (F && F.admin && F.adk !== 2) { delete F.admin; F.coins = 50000; F.prot = 0; F.exAdmin = 1; } if (F && F.icv !== 2) this.icUp(F); if (F && F.tmv !== 1 && Packs.iconData) { F.tmv = 1; (F.cards || []).forEach(c => { if (c.icon || c.staff) return; const x = Packs.pool().live.find(i => i.id === c.id); if (x) c.tm = x.team.id; }); }   // 예전 카드: 이적한 팀으로 찍힌 소속을 원래 팀으로
     return F; },
   // ICON OVR 개편 (최저 95 → 100, 전원 +5): 이미 뽑은 ICON 카드도 지금 ICON 데이터의 OVR · 능력치로 맞춘다
   icUp(F) {
@@ -136,14 +136,14 @@ const Fantasy = {
     return a;
   },
   WIN: 6000, LOSS: 2000,
-  ADMIN: '비통한비버통', INF: 999999999,
+  ADMIN: '너무나비통해서울어버린비버통', INF: 999999999,   // 2026-12-05 바꿈 — 예전 관리자 이름(비통한비버통)으로 만든 저장은 F()에서 관리자 권한을 거둔다
   admin() { return this.on() && !!(this.F() || {}).admin; },
   begin() {
     const S = this.S, t = App.db.teams.find(x => x.id === S.team), inp = document.getElementById('fz-mname'), name = ((inp && inp.value) || '').trim();
     if (!name) { S.mname = ''; UI.toast('감독 이름을 입력해 주세요'); inp && inp.focus(); return; }
     SaveSystem.dropFantasy();   // 판타지는 저장 1칸 — 새로 시작하면 예전 판타지는 지운다 (타이틀에서 확인을 받는다)
     const admin = name === this.ADMIN;   // 관리자용: 감독 이름이 이것이면 코인 · 보호권 무제한, 주간 한도 없음
-    const F = { v: 1, team: t.id, n: 0, cards: [], lineup: {}, staff: [], coins: admin ? this.INF : 50000, ...(admin ? { admin: 1, prot: 999 } : {}), pity: { e: 0, i: 0, p: 0 }, used: { wk: null }, paid: {}, W: 0, L: 0, since: Clock.today() };
+    const F = { v: 1, team: t.id, n: 0, cards: [], lineup: {}, staff: [], coins: admin ? this.INF : 50000, ...(admin ? { admin: 1, adk: 2, prot: 999 } : {}), pity: { e: 0, i: 0, p: 0 }, used: { wk: null }, paid: {}, W: 0, L: 0, since: Clock.today() };
     App.state.fantasy = F;   // gain()이 F를 쓴다 — 아래 Game.start가 상태를 새로 만들 때 함께 넘긴다
     [...this.ROLES.map(r => S.slots[r]), ...(S.staff || [])].filter(Boolean).forEach(c => this.gain([c]));
     const m = { name, nick: '', display: 'name', displayName: name, birthdate: '1992-06-15', nation: 'South Korea', birthplace: '', languages: ['ko', 'en'],
@@ -317,7 +317,7 @@ const Fantasy = {
     const stat = S => { const L = S.cards ? S.cards() : []; const n = L.filter(c => F.seen[S.key(c)]).length; return [n, L.length || S.slots || 0]; };
     const grid = L => `<div class="pk-grid fz-colg">${L.map(c => F.seen[sel.key(c)] ? Packs.card(c, 'xs') : unk()).join('')}</div>`;
     let body;
-    if (sel.soon) body = `<p class="fz-colsoon">공개 예정 — 시즌이 열리면 여기에 카드가 채워집니다.</p><div class="pk-grid fz-colg">${Array.from({ length: sel.slots }, (_, i) => unk(['TOP', 'JGL', 'MID', 'BOT', 'SUP'][i % 5])).join('')}</div>`;
+    if (sel.soon) body = `<p class="fz-colsoon">공개 예정 — 시즌이 열리면 여기에 카드가 채워집니다.</p>${sel.id === 'allpro26' && typeof Vote !== 'undefined' && Vote.on() && Vote.open() ? `<div class="fz-vote">${Vote.sample()}<div><b>AP26 선수는 투표로 정합니다</b><p>라인별 1~3명을 골라 주세요. 투표하면 출시 때 AP26 카드 1장을 무작위로 드립니다.</p><button class="btn-primary" data-vote>투표하러 가기</button></div></div>` : ''}<div class="pk-grid fz-colg">${Array.from({ length: sel.slots }, (_, i) => unk(['TOP', 'JGL', 'MID', 'BOT', 'SUP'][i % 5])).join('')}</div>`;
     else { const L = sel.cards().slice().sort((a, b) => b.ovr - a.ovr || (a.name < b.name ? -1 : 1));
       body = Packs.LGS.map(lg => { const M = L.filter(c => c.league === lg); if (!M.length) return ''; const n = M.filter(c => F.seen[sel.key(c)]).length;
         const M2 = M.filter(c => c.cl);
@@ -329,7 +329,7 @@ const Fantasy = {
       <div class="card"><div class="card-head"><h3>${sel.name} <small>${sel.desc}</small></h3></div>
         ${sel.soon ? '' : `<div class="fz-colbar"><i style="width:${N ? n / N * 100 : 0}%"></i><span>${n} / ${N} · ${N ? Math.floor(n / N * 100) : 0}%</span></div>`}
         ${body}</div></div>`;
-    el.onclick = e => { const t = e.target.closest('[data-col]'); if (t) { this._col = t.dataset.col; this.collection(el); } };
+    el.onclick = e => { if (e.target.closest('[data-vote]')) return Vote.show(); const t = e.target.closest('[data-col]'); if (t) { this._col = t.dataset.col; this.collection(el); } };
   },
   // ---------- 내 카드 화면 ----------
   club(el) {

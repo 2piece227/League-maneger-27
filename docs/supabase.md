@@ -1,12 +1,13 @@
 # Supabase 연동
 
-## 지금 켜져 있는 것: 랭킹 (2026-12-07)
+## 지금 켜져 있는 것: 랭킹 · AP26 투표 (2026-12-05)
 
 프로젝트: `https://hehqavwgpeuwlzehwtst.supabase.co` (서울). 공개 키는 `js/cloud.js`에 들어 있습니다.
 
 1. 대시보드 → **SQL Editor**에 `supabase/migrations/20261207000000_rankings.sql`을 통째로 붙여 실행합니다. 여러 번 실행해도 됩니다.
 2. **Authentication → Sign In / Providers**에서 **Allow anonymous sign-ins**를 켭니다. 랭킹 참여자는 가입 없이 익명 계정을 씁니다.
-3. 끝. 게임 타이틀 → **랭킹**, 판타지 → 온라인 대련 화면 위쪽 → **랭킹 보기**.
+3. AP26 투표: `supabase/migrations/20261207010000_ap26_vote.sql`도 SQL Editor에서 실행합니다. 결과는 `select * from public.ap26_tally();` (관리자만). 마감은 `ap26_open()` 날짜.
+4. 끝. 게임 타이틀 → **랭킹** · **AP26 올프로 투표**, 판타지 → 온라인 대련 화면 위쪽 → **랭킹 보기**.
 
 - 랭킹 3종: 판타지 구단 가치 (`fz_value`) · 판타지 대련 (`fz_duel`) · 커리어 감독 점수 (`career`). 계산은 `js/ranking.js`.
 - 쓰기는 `submit_score()` · `rename_ranker()` · `leave_ranking()` 함수로만 됩니다 (자기 줄만, 20초에 한 번).

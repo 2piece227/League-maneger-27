@@ -1,0 +1,84 @@
+// AP26 (ALL-PRO 26) 선수 투표 — Supabase (supabase/migrations/20261207010000_ap26_vote.sql)
+//   라인별 1~3명 · 계정(익명) 하나에 한 표 · 마감 전까지 바꿀 수 있다
+//   투표한 계정은 AP26 출시 때 판타지에서 AP26 카드 1장을 무작위로 받는다 (Vote.voted()로 확인)
+const Vote = {
+  ROLES: ['TOP', 'JGL', 'MID', 'BOT', 'SUP'], MAX: 3,
+  END: '2026-12-31',   // 화면 표시용 (실제 마감은 서버 ap26_open())
+  sel: null, role: 'TOP', q: '', mine: null, _el: null,
+  on() { return typeof Cloud !== 'undefined' && Cloud.on(); },
+  open() { const t = new Date(); return t < new Date('2027-01-01T00:00:00+09:00'); },
+  cands(r) { return Packs.pool().live.filter(c => !c.cl && c.role === r).sort((a, b) => b.ovr - a.ovr || a.name.localeCompare(b.name)); },
+  // 예시 카드: AP26 테두리 · 배경 (실제 AP26 카드 디자인의 시안)
+  sample(id = 'chovy') {
+    const c = Packs.pool().live.find(x => x.id === id) || Packs.pool().live[0];
+    return Packs.card({ ...c, season: 'AP26' }, 'ap26');
+  },
+  async voted() {
+    if (!this.on() || !Cloud.user()) return null;
+    const sb = await Cloud.sb(); if (!sb) return null;
+    const { data } = await sb.from('ap26_votes').select('picks,updated_at').eq('user_id', Cloud.user().id).maybeSingle();
+    return data || null;
+  },
+  async show() {
+    if (!this.on()) return UI.toast('투표 서버가 아직 연결되지 않았습니다');
+    await Packs.load();
+    this.sel = Object.fromEntries(this.ROLES.map(r => [r, []])); this.role = 'TOP'; this.q = '';
+    UI.modal({ title: 'AP26 올프로 투표', body: `<div class="vt"><div class="vt-load">불러오는 중…</div></div>`, actions: [{ label: '닫기' }] });
+    const el = this._el = [...document.querySelectorAll('.modal-back .vt')].pop(); if (!el) return;
+    el.closest('.modal').classList.add('vt-modal');
+    try { if (Cloud.user()) this.mine = await this.voted(); } catch (e) { this.mine = null; }
+    if (this.mine && this.mine.picks) this.ROLES.forEach(r => { this.sel[r] = (this.mine.picks[r] || []).slice(0, this.MAX); });
+    this.draw();
+  },
+  done() { return this.ROLES.every(r => this.sel[r].length >= 1); },
+  draw() {
+    const el = this._el; if (!el || !el.isConnected) return;
+    const L = this.cands(this.role), q = this.q.trim().toLowerCase(), team = c => c.team ? (c.team.short || c.team.name || '') : '';
+    const show = L.filter(c => !q || c.name.toLowerCase().includes(q) || team(c).toLowerCase().includes(q));
+    const pick = this.sel[this.role], all = this.ROLES.reduce((s, r) => s + this.sel[r].length, 0);
+    const byId = id => Packs.pool().live.find(c => c.id === id);
+    el.innerHTML = `
+      <div class="vt-hero">
+        <div class="vt-card">${this.sample()}</div>
+        <div class="vt-txt">
+          <b>2026 시즌, 라인별 최고의 선수는?</b>
+          <p>라인마다 <b>1~3명</b>을 골라 주세요. 득표 상위 <b>라인별 3명 · 총 15명</b>이 <b>AP26</b> 카드로 판타지 모드에 나옵니다. 왼쪽은 AP26 카드 시안이에요 (예: Chovy).</p>
+          <p class="vt-gift">🎁 투표하신 분께는 AP26 출시 때 <b>AP26 카드 1장을 무작위로</b> 드립니다 (판타지 모드 · 같은 브라우저).</p>
+          <small>마감 ${this.END.replace(/-/g, '.')} · 계정 하나에 한 표 · 마감 전까지 바꿀 수 있습니다${this.mine ? ' · <b class="vt-ok">✓ 투표 완료 — 다시 고르면 바뀝니다</b>' : ''}</small>
+        </div>
+      </div>
+      <div class="vt-tabs">${this.ROLES.map(r => `<button data-vr="${r}"${r === this.role ? ' class="on"' : ''}>${G.pos ? G.pos(r) : ''}<span>${r}</span><em class="${this.sel[r].length ? 'ok' : ''}">${this.sel[r].length}/${this.MAX}</em></button>`).join('')}</div>
+      <div class="vt-picked">${pick.length ? pick.map(id => { const c = byId(id); return c ? `<button data-vx="${c.id}">${UI.esc(c.name)} <small>${UI.esc(team(c))}</small> ✕</button>` : ''; }).join('') : `<span>${this.role}에서 1~3명을 골라 주세요</span>`}</div>
+      <input class="vt-q" placeholder="선수 · 팀 검색" value="${UI.esc(this.q)}" autocomplete="off">
+      <div class="vt-grid">${show.map(c => { const on = pick.includes(c.id); return `<button class="vt-p${on ? ' on' : ''}" data-vp="${c.id}"${!on && pick.length >= this.MAX ? ' disabled' : ''}>
+        <span class="vt-ph">${c.photo ? `<img src="${UI.esc(c.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<i>${UI.esc(c.name.slice(0, 1))}</i></span>
+        <b>${UI.esc(c.name)}</b><small>${G.team ? G.team(c.team, 'xs') : ''}${UI.esc(team(c))} · ${UI.esc(c.league)}</small>${on ? '<em>✓</em>' : ''}</button>`; }).join('') || '<div class="vt-load">검색 결과가 없습니다</div>'}</div>
+      <div class="vt-foot"><span>${all}명 선택 · ${this.ROLES.filter(r => !this.sel[r].length).map(r => r).join(' · ') || '모든 라인 선택 완료'}${this.ROLES.some(r => !this.sel[r].length) ? ' 남음' : ''}</span>
+        <button class="btn-primary" data-vs${this.done() && this.open() ? '' : ' disabled'}>${this.open() ? (this.mine ? '투표 바꾸기' : '투표하기') : '마감되었습니다'}</button></div>`;
+    el.querySelectorAll('[data-vr]').forEach(b => b.onclick = () => { this.role = b.dataset.vr; this.q = ''; this.draw(); });
+    el.querySelectorAll('[data-vp]').forEach(b => b.onclick = () => { const id = b.dataset.vp, a = this.sel[this.role], i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else if (a.length < this.MAX) a.push(id); this.draw(); });
+    el.querySelectorAll('[data-vx]').forEach(b => b.onclick = () => { const a = this.sel[this.role]; a.splice(a.indexOf(b.dataset.vx), 1); this.draw(); });
+    const inp = el.querySelector('.vt-q'); inp.oninput = () => { this.q = inp.value; const p = inp.selectionStart; this.draw(); const n = this._el.querySelector('.vt-q'); n.focus(); n.setSelectionRange(p, p); };
+    const sb = el.querySelector('[data-vs]'); if (sb) sb.onclick = () => this.submit(sb);
+  },
+  async submit(btn) {
+    if (!this.done()) return;
+    btn.disabled = true; btn.textContent = '보내는 중…';
+    try {
+      await Cloud.ensure();
+      await Cloud.call('cast_ap26_vote', { p_picks: this.sel });
+      const first = !this.mine;
+      this.mine = { picks: JSON.parse(JSON.stringify(this.sel)) };
+      try { localStorage.setItem('lm27.ap26vote', '1'); } catch (e) {}
+      UI.toast(first ? '투표했습니다! AP26 출시 때 카드 1장을 드려요 🎁' : '투표를 바꿨습니다', 3500);
+      this.draw(); this.badge();
+    } catch (e) { UI.toast('투표하지 못했습니다: ' + e.message, 4500); btn.disabled = false; btn.textContent = this.mine ? '투표 바꾸기' : '투표하기'; }
+  },
+  local() { try { return localStorage.getItem('lm27.ap26vote') === '1'; } catch (e) { return false; } },
+  // 타이틀 화면 배너
+  banner() {
+    if (!this.on() || !this.open()) return '';
+    return `<button class="t2-vote" data-vote><span class="t2-vote-ic">🗳</span><span><b>AP26 올프로 투표 ${this.local() ? '<em>참여 완료</em>' : '<em class="new">진행 중</em>'}</b><small>라인별 최고의 선수를 뽑고, 출시 때 AP26 카드 1장 받기</small></span><i>›</i></button>`;
+  },
+  badge() { document.querySelectorAll('.t2-vote').forEach(b => { const n = document.createElement('div'); n.innerHTML = this.banner(); const x = n.firstElementChild; if (x) b.replaceWith(x); }); },
+};

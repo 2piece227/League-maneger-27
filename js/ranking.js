@@ -23,7 +23,7 @@ const Ranking = {
     const out = [];
     if (!App.state) return out;
     if (this.fz()) {
-      const F = Fantasy.F(); if (!F || F.admin) return out;   // 관리자 이름(무제한 코인)은 랭킹에 올리지 않는다
+      const F = Fantasy.F(); if (!F || F.admin || F.exAdmin) return out;   // 관리자 이름(무제한 코인)은 랭킹에 올리지 않는다
       const cards = (F.cards || []).filter(c => !c.mat);
       const value = cards.reduce((s, c) => s + (Fantasy.SELL(c) || 0), 0);
       const line = Fantasy.ROLES.map(r => Fantasy.card(F.lineup[r])).filter(Boolean);
