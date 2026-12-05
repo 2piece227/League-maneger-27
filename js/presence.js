@@ -1,5 +1,5 @@
 // 지금 접속자 수 (lm27.party의 Cloudflare 서버 · worker.js Presence)
-//   게임은 <script data-r="play">로 자기를 세고, 소개 페이지는 data-r="view"로 숫자만 받는다
+//   게임은 <script data-r="play">, 소개 페이지는 data-r="view" — 둘 다 센다 (보고 있는 나도 포함이라 늘 1명 이상)
 //   [data-online-box]는 숫자를 받기 전까지 숨기고, [data-online]에 숫자를 쓴다. 로컬 시험: localStorage 'lm27.oserver'
 (() => {
   const role = (document.currentScript && document.currentScript.dataset.r) || 'play';

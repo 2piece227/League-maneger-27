@@ -130,7 +130,7 @@ export class Room extends DurableObject {
 }
 
 // ---------- 지금 접속자 수 ----------
-//   게임을 연 사람마다 WebSocket 하나(태그 play). 소개 페이지는 태그 view로 숫자만 받는다
+//   게임 · 소개 페이지를 연 사람마다 WebSocket 하나 (태그 play · view, 둘 다 센다)
 //   휴면(hibernation) WebSocket + 자동 ping 응답이라 연결을 유지하는 동안 서버를 깨우지 않는다 (무료 플랜 요청 수 아끼기)
 export class Presence extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
@@ -141,7 +141,7 @@ export class Presence extends DurableObject {
     this.push();
     return new Response(null, { status: 101, webSocket: client });
   }
-  count(skip) { return this.ctx.getWebSockets('play').filter(ws => ws !== skip && ws.readyState <= 1).length; }
+  count(skip) { return this.ctx.getWebSockets().filter(ws => ws !== skip && ws.readyState <= 1).length; }
   push(skip) { const s = JSON.stringify({ t: 'n', n: this.count(skip) }); this.ctx.getWebSockets().forEach(ws => { if (ws !== skip) try { ws.send(s); } catch (e) {} }); }
   async webSocketMessage() {}
   async webSocketClose(ws) { try { ws.close(1000); } catch (e) {} this.push(ws); }
