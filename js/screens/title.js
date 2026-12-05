@@ -7,6 +7,8 @@ Screens.title = {
     this.renderWinners();
     // 베타: 판타지 모드 미리보기 (새 게임 아래)
     if (window.LM_BETA && !$('.main-menu [data-action="fantasy"]', this.el)) $('.main-menu [data-action="new"]', this.el).insertAdjacentHTML('afterend', '<button data-action="fantasy"><b>판타지 모드 <small>미리보기</small></b><span>팀을 골라 선수 전원을 내보내고, 카드로 다시 꾸립니다</span></button>');
+    // lm27.party: 게임은 /play/ 아래 — 소개 페이지로 돌아가는 길 (예전에는 한 번 들어오면 나갈 버튼이 없었다)
+    if (/^\/play\//.test(location.pathname) && !$('.main-menu [data-action="home"]', this.el)) $('.main-menu', this.el).insertAdjacentHTML('beforeend', '<button data-action="home"><b>홈페이지</b><span>LM 27 소개 페이지로 나갑니다</span></button>');
     $$('.main-menu button', this.el).forEach(b => {
       b.addEventListener('click', () => this.actions[b.dataset.action].call(this));
     });
@@ -89,6 +91,7 @@ Screens.title = {
 
   actions: {
     discord() { window.open(G.DISCORD, '_blank', 'noopener'); },
+    home() { location.href = '/'; },
     updates() { Updates.open(); },
     new() {
       App.show('profile');
