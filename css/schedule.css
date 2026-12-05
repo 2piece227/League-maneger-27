@@ -195,3 +195,4 @@ div.ev-match { background: var(--panel); border: 1px solid var(--line); border-r
 .ev-swr.mine b { color: #7fc0ff; }
 .ev-tops { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .ev-body a, .cr-page p a { color: var(--gold-2); }
+.ev-match small .ev-side { font-weight: 700; } .ev-match small .ev-side.up { color: var(--gold, #c8a24a); } .ev-match small .ev-side.lo { color: #8fa3c7; }

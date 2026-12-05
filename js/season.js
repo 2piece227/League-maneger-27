@@ -294,7 +294,14 @@ const Season = {
     if (Wd && Wd.top && br.length === Wd.m.length) { const ms = this.byTime(br), top = Wd.top.map(s => this.wireAt(ms, s)).filter(Boolean); return [...new Set([...top, ...this.standings(br).filter(id => !top.includes(id))])]; }
     if (!br.length) return this.standings(this.evMatches(e.id).filter(m => !m.dead), e.league === 'INTL' ? null : e.league);
     const fin = br.filter(m => this.rec(m)).at(-1), champ = fin && this.winner(fin), ru = fin && this.loser(fin);
-    return [champ, ru, ...this.standings(br).filter(id => id !== champ && id !== ru)].filter(Boolean);
+    let rest = this.standings(br).filter(id => id !== champ && id !== ru);
+    // 더블 엘리미네이션(패자조가 있는 대진): 늦게 떨어진 팀이 위 — 승패만 보면 패자조 3라운드에서 진 팀이 2라운드에서 진 팀보다 아래로 갈 수 있다 (월즈 시드가 뒤바뀌던 문제)
+    if (Wd && Wd.m && Wd.m.some(x => x.some(s => /^L\d/.test(s)))) {
+      const out = {}; this.byTime(br).forEach(m => { if (!this.rec(m)) return; const l = this.loser(m); if (l) out[l] = m.t; });
+      const at = id => out[id] || '', pos = new Map(rest.map((id, i) => [id, i]));
+      rest = [...rest].sort((a, b) => at(b).localeCompare(at(a)) || pos.get(a) - pos.get(b));
+    }
+    return [champ, ru, ...rest].filter(Boolean);
   },
   // 리그의 최근 성적 순위 (국제대회 진출용): 그해 date 전에 끝난 마지막 단계의 순위, 나머지는 전력순
   leagueRank(league, Y, date) {

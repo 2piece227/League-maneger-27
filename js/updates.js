@@ -22,6 +22,10 @@ const Updates = {
           '불러오기 창은 커리어 목록 → 누르면 그 커리어의 저장 시점이 펼쳐집니다. 커리어 통째로 삭제도 여기서',
         ] },
         { h: '🛠 바뀐 점', items: [
+          '[버그] 뉴스 탭이 빈 화면으로 뜨던 문제 — 기사 하나가 깨지면(없어진 챔피언 등) 화면 전체가 안 그려졌습니다. 이제 깨진 기사만 빼고 보여 줍니다',
+          '[버그] 플레이오프 대진표 열 순서가 1 · 2 · 4 · 3라운드로 뒤섞이던 문제 — 라운드 순서대로 정렬하고, 경기마다 승자조 · 패자조를 표시합니다',
+          '[버그] 더블 엘리미네이션 대회의 최종 순위가 승패 수로만 정해져, 패자조에서 늦게 떨어진 팀이 일찍 떨어진 팀보다 아래로 가던 문제 (LCK 플레이오프 4위 KT 대신 한화가 월즈에 가던 문제). 이제 늦게 떨어진 팀이 위입니다',
+          '[버그] 업데이트 노트 창이 타이틀을 떠난 뒤 게임 화면 위에 뜨던 문제',
           '타이틀 화면 정리 — 칸마다 따로 늦게 뜨던 등장 연출을 하나로 묶었습니다. 첫 우승 사진을 받은 뒤 로고 → 이어하기 → 커리어 · 판타지 → 메뉴 순서로 1초 안에 뜨고, 업데이트 노트 창은 그다음에 열립니다. 낮은 화면에서는 아래 우승팀 띠를 줄이거나 빼서 메뉴를 가리지 않게',
           '[버그] 플레이-인 · Road to MSI · 월즈 선발전 · Road to EWC 1위가 우승으로 잡히던 문제 — 우승 소식 · 우승 기록에서 빠지고, 판타지 순위 보상도 예선 보상(1위 🪙 30,000 + 🛡1, 보상 팩 없음)으로 바뀝니다',
           '카드 앞면 오른쪽 위의 ICON · LIVE 27 · STAFF 표시를 없앴습니다 (카드가 더 깔끔해짐)',
@@ -942,7 +946,7 @@ const Updates = {
     if (btn && this.isNew() && !btn.querySelector('.upd-new')) btn.querySelector('b').insertAdjacentHTML('beforeend', ' <em class="upd-new">NEW</em>');
     const ver = document.querySelector('#screen-title .version');
     if (ver) { ver.textContent = `v${this.latest().v}${window.LM_SITE ? "" : " · 베타"} · 업데이트 노트`; ver.onclick = () => this.open(); }
-    if (this.isNew() && !this._shown && this.returning()) { this._shown = true; const T = typeof Screens !== 'undefined' && Screens.title, wait = () => { if (T && !T.readyAt) return setTimeout(wait, 150); setTimeout(() => { if (!document.querySelector('.modal-back') && document.querySelector('#screen-title.active, #screen-title.play')) this.open(); }, 1300); }; setTimeout(wait, 0); }   // 타이틀 등장 연출이 끝난 뒤에 연다   // 그사이 불러오기 등 다른 창을 열었으면 띄우지 않는다 (NEW 표시는 남는다)
+    if (this.isNew() && !this._shown && this.returning()) { this._shown = true; const T = typeof Screens !== 'undefined' && Screens.title, wait = () => { if (T && !T.readyAt) return setTimeout(wait, 150); setTimeout(() => { if (!document.querySelector('.modal-back') && document.body.classList.contains('on-title')) this.open(); }, 1300); }; setTimeout(wait, 0); }   // 타이틀 등장 연출이 끝난 뒤에 연다   // 그사이 불러오기 등 다른 창을 열었으면 띄우지 않는다 (NEW 표시는 남는다)
   },
 };
 Views['career-updates'] = el => Updates.view(el);

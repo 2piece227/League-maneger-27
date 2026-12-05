@@ -106,11 +106,20 @@ const EventPage = {
   bracket(e, ms, { ko, my }) {
     const cols = [];
     ko.forEach(m => { let c = cols.find(x => x.tab === m.tab); if (!c) cols.push(c = { tab: m.tab, ms: [], t: m.t }); c.ms.push(m); });
-    cols.sort((a, b) => a.t.localeCompare(b.t));
+    // 열 순서: 라운드 번호 → 결승은 맨 끝 (예전에는 첫 경기 날짜순이라 4라운드 승자조 결승이 3라운드 패자조보다 앞에 왔다)
+    const rk = c => { const n = /Round (\d+)/i.exec(c.tab); return /Final/i.test(c.tab) && !/Semi|Quarter/i.test(c.tab) ? 1e3 : n ? +n[1] : null; };
+    cols.sort((a, b) => { const x = rk(a), y = rk(b); return x != null && y != null && x !== y ? x - y : a.t.localeCompare(b.t); });
+    // 더블 엘리미네이션: 대진 연결(W · L)로 승자조 · 패자조를 표시한다
+    const W = typeof Season !== 'undefined' && Season.WIRE[e.base], side = new Map();
+    if (W && W.m && W.m.length === ko.length && W.m.some(x => x.some(s => /^L\d/.test(s)))) {
+      const low = []; W.m.forEach((x, i) => { low[i] = x.some(s => /^L\d/.test(s) || (/^W\d/.test(s) && low[+s.slice(1)])); });
+      const byT = [...ko].sort((a, b) => a.t.localeCompare(b.t)), last = byT.length - 1;
+      byT.forEach((m, i) => { if (i < last) side.set(m.id, low[i] ? '패자조' : '승자조'); });
+    }
     return `<div class="ev-bracket">${cols.map(c => `<div class="ev-col"><h4>${UI.esc(G.tab(c.tab))}</h4>${c.ms.map(m => {
       const r = this.rec(m), t1 = r ? r.t1 : m.t1, t2 = r ? r.t2 : m.t2, w = this.win(m), seed = (m.seeds || []).length ? m.seeds : null;
       const line = (id, s, k) => `<div class="ev-bt ${w ? (w === id ? 'w' : 'l') : ''} ${id && id === my ? 'mine' : ''}">${id ? this.tname(id) : `<span class="fx-team tbd"><i class="fx-tbd">?</i><b>${seed ? `${seed[k]}번 시드` : '미정'}</b></span>`}<b class="num">${r ? s : ''}</b></div>`;
-      return `<div class="ev-match cr-row ${r ? 'played' : ''}" ${r ? `data-mid="${m.id}"` : ''}><small>${m.t.slice(5, 10).replace('-', '.')} · Bo${m.bo}</small>${line(t1, r && r.s1, 0)}${line(t2, r && r.s2, 1)}</div>`;
+      return `<div class="ev-match cr-row ${r ? 'played' : ''}" ${r ? `data-mid="${m.id}"` : ''}><small>${m.t.slice(5, 10).replace('-', '.')} · Bo${m.bo}${side.has(m.id) ? ` · <b class="ev-side ${side.get(m.id) === '패자조' ? 'lo' : 'up'}">${side.get(m.id)}</b>` : ''}</small>${line(t1, r && r.s1, 0)}${line(t2, r && r.s2, 1)}</div>`;
     }).join('')}</div>`).join('')}</div>`;
   },
   games(e, ms) {

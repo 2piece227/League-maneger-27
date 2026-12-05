@@ -40,7 +40,7 @@ const News = {
     // 시그니처 조명
     const sigs = Object.entries(Mastery.pools).flatMap(([pid, l]) => l.filter(e => e.sig).map(e => ({ pid, e })));
     const pick = sigs[Math.floor(G.rand(today, 'sig') * sigs.length)];
-    if (pick) { const hit = Player.find(pick.pid), c = Champions.byId[pick.e.c]; if (hit) out.push({ cat: 'league', date: today, title: `[분석] ${hit.p.name}의 ${c.name}, 최근 3시즌 ${pick.e.g}판 승률 ${Mastery.wr(pick.e)}%`, body: `${hit.t.name} ${hit.p.name}의 시그니처 챔피언 ${c.name}. 상대 팀들은 밴픽에서 이 챔피언을 먼저 의식할 수밖에 없습니다.`, pid: hit.p.id, link: '#match-meta' }); }
+    if (pick) { const hit = Player.find(pick.pid), c = Champions.byId[pick.e.c]; if (hit && c) out.push({ cat: 'league', date: today, title: `[분석] ${hit.p.name}의 ${c.name}, 최근 3시즌 ${pick.e.g}판 승률 ${Mastery.wr(pick.e)}%`, body: `${hit.t.name} ${hit.p.name}의 시그니처 챔피언 ${c.name}. 상대 팀들은 밴픽에서 이 챔피언을 먼저 의식할 수밖에 없습니다.`, pid: hit.p.id, link: '#match-meta' }); }
     // 패치
     out.push({ cat: 'patch', date: seen('patch:' + Champions.meta.patch), title: `패치 ${Champions.meta.patch} 적용`, body: `새 시즌을 앞두고 패치 ${Sim.josa(Champions.meta.patch, '이', '가')} 적용됐습니다. 프로 경기 픽 순위는 메타·패치 노트에서 확인할 수 있습니다.`, link: '#match-meta' });
     // 우리 팀
@@ -53,6 +53,7 @@ const News = {
   },
 
   shown: 40,
+  ncm(x) { try { return Community.count(x.hire ? Community.hire() : Community.comments(x)); } catch (e) { console.warn('[news] 댓글', e); return 0; } },
   open: null,          // 열어 둔 기사 (날짜|제목)
   key(x) { return x.date + '|' + x.title; },
   OUTLETS: ['협곡일보', 'e스포츠 투데이', '리그 위클리', '게임 데일리', '소환사 신문'],
@@ -94,15 +95,22 @@ const News = {
     const seed = this.key(x), by = `${Community.pick(seed, 'o', this.OUTLETS)} ${Community.pick(seed, 'r', this.REPORTERS)} 기자`;
     return { paras: paras.filter(Boolean), facts, by, teams: F.teams.slice(0, 2), p, rv };
   },
+  // 기사 하나가 깨져도(지난 선수 · 없어진 챔피언 등) 뉴스 화면 전체가 빈 화면이 되지 않게: 깨진 기사만 빼고 그린다
   async render(el) {
-    const items = await this.items();
+    try { await this.render0(el); } catch (e) {
+      console.error('[news]', e);
+      el.innerHTML = `<div class="cr-page">${Career.head('뉴스', 'e스포츠 소식')}<div class="card"><p>뉴스를 불러오지 못했습니다. 디스코드에 이 문구와 함께 제보해 주세요.</p><small class="muted">${UI.esc(String(e && e.message || e))}</small></div></div>`;
+    }
+  },
+  async render0(el) {
+    const items = (await this.items()).filter(x => { try { this.visual(x, 'nw-ph'); Community.find(x); return true; } catch (e) { console.warn('[news] 기사 제외', x && x.title, e); return false; } });
     if (this.open) { const x = items.find(i => this.key(i) === this.open); if (x) return this.read(el, x, items); this.open = null; }
     const all = items.filter(x => this.cat === 'all' || x.cat === this.cat), list = all.slice(0, this.shown);
     const [hero, ...rest] = list;
     const card = (x, big = false) => `<button class="card nw-card ${big ? 'hero' : ''}" data-k="${UI.esc(this.key(x))}">
         ${this.visual(x, 'nw-ph')}
         <div class="nw-txt"><span class="nw-tag ${x.cat}">${this.CATS[x.cat]}</span><small>${Fmt.dayLabel(x.date)}</small>
-        <b>${UI.esc(x.title)}</b><p>${UI.esc(x.body)}</p><small class="nw-cm">💬 댓글 ${Community.count(x.hire ? Community.hire() : Community.comments(x))}</small></div></button>`;
+        <b>${UI.esc(x.title)}</b><p>${UI.esc(x.body)}</p><small class="nw-cm">💬 댓글 ${this.ncm(x)}</small></div></button>`;
     el.innerHTML = `
       <div class="cr-page">
         ${Career.head('뉴스', 'e스포츠 소식 · 기사를 누르면 본문과 커뮤니티 반응을 볼 수 있습니다')}
