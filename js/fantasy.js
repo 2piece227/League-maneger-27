@@ -304,7 +304,7 @@ const Fantasy = {
   // ---------- 컬렉션: 카드 시즌별 도감 — 한 번이라도 가진 카드는 공개, 아직 못 뽑은 카드는 검은 카드에 ? ----------
   //   새 시즌은 SEASONS에 한 줄 추가: cards()가 그 시즌 카드 목록 (아직 안 나온 시즌은 slots만 — 전부 ?)
   SEASONS: [
-    { id: 'live', name: 'LIVE 27', desc: '4대 리그 현역 선수', cards: () => Packs.pool().live, key: c => 'l:' + c.id },
+    { id: 'live', name: 'LIVE 27', desc: '4대 리그 현역 선수 · 1군과 2군(CL · 아카데미)', cards: () => Packs.pool().live, key: c => 'l:' + c.id },
     { id: 'icon', name: 'ICON', desc: '각 리그를 빛낸 레전드', cards: () => Packs.pool().icon, key: c => 'i:' + c.id },
     { id: 'allpro26', name: 'ALL-PRO 26', desc: '2026 올해의 선수 · 라인별 3명', slots: 15, soon: 1 },
   ],
@@ -319,7 +319,8 @@ const Fantasy = {
     if (sel.soon) body = `<p class="fz-colsoon">공개 예정 — 시즌이 열리면 여기에 카드가 채워집니다.</p><div class="pk-grid fz-colg">${Array.from({ length: sel.slots }, (_, i) => unk(['TOP', 'JGL', 'MID', 'BOT', 'SUP'][i % 5])).join('')}</div>`;
     else { const L = sel.cards().slice().sort((a, b) => b.ovr - a.ovr || (a.name < b.name ? -1 : 1));
       body = Packs.LGS.map(lg => { const M = L.filter(c => c.league === lg); if (!M.length) return ''; const n = M.filter(c => F.seen[sel.key(c)]).length;
-        return `<div class="fz-collg"><div class="fz-colh">${Packs.lgLogo(lg, 'big')}<b>${lg}</b><small>${n} / ${M.length}</small></div>${grid(M)}</div>`; }).join(''); }
+        const M2 = M.filter(c => c.cl);
+        return `<div class="fz-collg"><div class="fz-colh">${Packs.lgLogo(lg, 'big')}<b>${lg}</b><small>${n} / ${M.length}</small></div>${M2.length ? `<h4 class="fz-colsub">1군</h4>${grid(M.filter(c => !c.cl))}<h4 class="fz-colsub">2군 · 아카데미</h4>${grid(M2)}` : grid(M)}</div>`; }).join(''); }
     const [n, N] = stat(sel);
     el.innerHTML = `<div class="cr-page pk-page">
       <div class="card pk-head"><div><h2>컬렉션 <small>판타지</small></h2><p>한 번이라도 뽑은 카드가 시즌별로 채워집니다. 판매하거나 강화 재료로 써도 기록은 남아요. 아직 못 뽑은 카드는 <b>?</b>로 보입니다.</p></div></div>

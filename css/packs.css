@@ -442,3 +442,4 @@
 .pk-em .pk-trophy { width: 66%; height: 66%; object-fit: contain; filter: drop-shadow(0 1px 3px #000a); }
 .pk-box.k-worlds .pk-em .pk-trophy { filter: sepia(1) saturate(2.2) hue-rotate(-8deg) brightness(1.05) drop-shadow(0 1px 3px #000a); }
 .pk-gifts { border: 1px solid #e9d39a55; border-radius: 10px; padding: 10px 12px; background: linear-gradient(180deg, #e9d39a14, transparent); }
+.fz-colsub { margin: 8px 0 0; font-size: 12px; font-weight: 700; color: var(--text-dim, #8d93a3); letter-spacing: .04em; }

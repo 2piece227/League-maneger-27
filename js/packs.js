@@ -132,6 +132,7 @@ const Packs = {
   matCard(tier, i) { const [name, role, nation, region] = this.MAT_P[i], [, ref] = this.MAT[tier];
     return { id: `mat-${tier}-${name.toLowerCase()}`, name, role, nation, league: region, mat: tier, ovr: ref }; },
   matOf(id) { const m = /^mat-(bronze|silver|gold|dia)-(.+)$/.exec(id || ''); if (!m) return null; const i = this.MAT_P.findIndex(p => p[0].toLowerCase() === m[2]); return i < 0 ? null : this.matCard(m[1], i); },
+  CL_W: .25,   // 2군 카드 가중치: 2군이 들어와도 팩 등급 확률이 크게 안 흔들리게
   PITY: { e: 120, i: 600, p: 30 },   // ELITE(90+) · ICON 천장 (카드 장수) · 픽업 천장 (픽업 팩 개수)
   coins: 500000, opened: [], sel: { role: 'MID', league: 'LCK', scout: 'MID', 'icon-pick': 'LCK', 'staff-field': 'draft' }, pity: { e: 0, i: 0, p: 0 }, used: { wk: null },
   mk(id, extra) { const b = this.LIST.find(x => x.id === id); if (!b) return null; const v = extra || this.sel[id], pk = { ...b };
@@ -154,7 +155,7 @@ const Packs = {
     const L = this.cands(pk), up = this.pickups();
     if (pk.flat) return L.map(c => ({ c, p: 1 / L.length }));   // 관리자: 후보 전원 같은 확률
     if (pk.top) { const T = L.filter(c => !c.staff).sort((a, b) => b.ovr - a.ovr).slice(0, pk.top); return T.map(c => ({ c, p: 1 / T.length })); }
-    const w = L.map(c => (c.icon && !pk.iconOnly ? .1 : 1) * (up.includes(c.id) ? pk.pickup || 3 : 1) * (!c.icon && c.ovr >= 90 ? pk.eMul || 1 : 1) / (1 + Math.exp(((pk.field ? 30 + c.st[pk.field] * 3.4 : c.ovr) - pk.mid) / pk.k)));
+    const w = L.map(c => (c.icon && !pk.iconOnly ? .1 : 1) * (c.cl ? this.CL_W : 1) * (up.includes(c.id) ? pk.pickup || 3 : 1) * (!c.icon && c.ovr >= 90 ? pk.eMul || 1 : 1) / (1 + Math.exp(((pk.field ? 30 + c.st[pk.field] * 3.4 : c.ovr) - pk.mid) / pk.k)));
     const s = w.reduce((a, b) => a + b, 0) || 1;
     return L.map((c, i) => ({ c, p: w[i] / s })).sort((a, b) => b.c.ovr - a.c.ovr || b.p - a.p);
   },
@@ -169,8 +170,11 @@ const Packs = {
     const out = { base: [], star: [], elite: [], icon: [], live: [] };
     // 카드 소속 = 원래(시즌 시작) 소속팀: 게임 속 이적 · 방출 · 판타지 FA 처리를 따라가지 않는다 (Faker가 이적해도 T1 카드)
     const home = p => App.db.teams.find(x => x.id === ((p._o && p._o.team) || p.team));
-    [...App.db.teams.map(t => t.players), (App.db.free && App.db.free.players) || []].flat().forEach(p => { if (!p.ovr || p.role === 'COACH' || p.gen || p.rookie || p.fz) return; const t = home(p); if (!t || !this.LGS.includes(t.league)) return;
-      const c = { id: p.id, name: p.name, role: p.role, nation: p.nation, ovr: p.ovr, photo: p.photo, team: t, league: t.league }; out[this.tierOf(p.ovr)].push(c); out.live.push(c); });
+    // 2군(CL · 아카데미) 실명 선수도 현역 카드 — 게임이 만든 가상 2군(p.made)은 빼고, 카드 팀은 1군 팀 (T1 2군 Cloud → T1 카드)
+    const seen = new Set();
+    const clIds = new Set(App.db.teams.flatMap(t => (t.cl || []).map(p => p.id)));
+    [...App.db.teams.map(t => [...t.players, ...(t.cl || [])]), (App.db.free && App.db.free.players) || []].flat().forEach(p => { if (!p.ovr || p.role === 'COACH' || p.gen || p.made || p.rookie || p.fz || seen.has(p.id)) return; seen.add(p.id); const t = home(p); if (!t || !this.LGS.includes(t.league)) return;
+      const c = { id: p.id, name: p.name, role: p.role, nation: p.nation, ovr: p.ovr, photo: p.photo, team: t, league: t.league, ...(clIds.has(p.id) ? { cl: 1 } : {}) }; out[this.tierOf(p.ovr)].push(c); out.live.push(c); });
     out.icon = (this.iconData || this.ICONS).map(x => ({ ...x, ovr: x.ovr || x.suggest || 100, tmp: !x.ovr, icon: true }));   // ovr을 아직 안 정한 ICON은 커리어 기록 참고값(suggest) · 없으면 100
     out.all = [...out.live, ...out.icon];
     out.staff = [];
