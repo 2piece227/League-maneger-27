@@ -22,6 +22,8 @@ const Updates = {
           '불러오기 창은 커리어 목록 → 누르면 그 커리어의 저장 시점이 펼쳐집니다. 커리어 통째로 삭제도 여기서',
         ] },
         { h: '🛠 바뀐 점', items: [
+          '타이틀 화면 정리 — 칸마다 따로 늦게 뜨던 등장 연출을 하나로 묶었습니다. 첫 우승 사진을 받은 뒤 로고 → 이어하기 → 커리어 · 판타지 → 메뉴 순서로 1초 안에 뜨고, 업데이트 노트 창은 그다음에 열립니다. 낮은 화면에서는 아래 우승팀 띠를 줄이거나 빼서 메뉴를 가리지 않게',
+          '[버그] 플레이-인 · Road to MSI · 월즈 선발전 · Road to EWC 1위가 우승으로 잡히던 문제 — 우승 소식 · 우승 기록에서 빠지고, 판타지 순위 보상도 예선 보상(1위 🪙 30,000 + 🛡1, 보상 팩 없음)으로 바뀝니다',
           '카드 앞면 오른쪽 위의 ICON · LIVE 27 · STAFF 표시를 없앴습니다 (카드가 더 깔끔해짐)',
           '전광판 뒷배경 · 국기 · 팀 로고가 늦게 뜨던 문제 — 팩 상점에 들어가거나 팩을 열 때 미리 받아 둡니다',
           '스카우트 팩 · ICON 선택 팩 — 이제 다른 팩처럼 가장 좋은 카드로 전광판이 뜬 뒤 3장 중 1장을 고릅니다. 고르기 전에 닫으면 팩이 사라지던 문제도 고쳐서, 고르기 전엔 닫을 수 없고 새로고침해도 같은 3장이 다시 나옵니다',
@@ -940,7 +942,7 @@ const Updates = {
     if (btn && this.isNew() && !btn.querySelector('.upd-new')) btn.querySelector('b').insertAdjacentHTML('beforeend', ' <em class="upd-new">NEW</em>');
     const ver = document.querySelector('#screen-title .version');
     if (ver) { ver.textContent = `v${this.latest().v}${window.LM_SITE ? "" : " · 베타"} · 업데이트 노트`; ver.onclick = () => this.open(); }
-    if (this.isNew() && !this._shown && this.returning()) { this._shown = true; setTimeout(() => { if (!document.querySelector('.modal-back') && document.querySelector('#screen-title.active, #screen-title.play')) this.open(); }, 1200); }   // 그사이 불러오기 등 다른 창을 열었으면 띄우지 않는다 (NEW 표시는 남는다)
+    if (this.isNew() && !this._shown && this.returning()) { this._shown = true; const T = typeof Screens !== 'undefined' && Screens.title, wait = () => { if (T && !T.readyAt) return setTimeout(wait, 150); setTimeout(() => { if (!document.querySelector('.modal-back') && document.querySelector('#screen-title.active, #screen-title.play')) this.open(); }, 1300); }; setTimeout(wait, 0); }   // 타이틀 등장 연출이 끝난 뒤에 연다   // 그사이 불러오기 등 다른 창을 열었으면 띄우지 않는다 (NEW 표시는 남는다)
   },
 };
 Views['career-updates'] = el => Updates.view(el);

@@ -467,10 +467,12 @@ const Season = {
     console.info('[season] 어긋난 경기 결과 정리', [...hit]);
     return hit.size;
   },
+  qual(b) { return /rtm|-rf$|playin|ewcq/.test(b || ''); },   // 예선 대회 (1위 = 진출, 우승 아님)
   // 우승 소식 (한 번만)
   champions() {
     const c = (App.state.champs ||= {});
-    Schedule.events.filter(e => !e.past && e.kind !== 'stove' && !c[e.id] && this.bracket(e.id).length >= 3 && !/playin|ewcq/.test(e.base) && this.done(e.id)).forEach(e => {   /* 예선(Road to EWC)은 우승 소식 없음 */
+    Object.keys(c).forEach(id => { const e = Schedule.byEvent && Schedule.byEvent[id]; if (e && this.qual(e.base)) delete c[id]; });   // 예전 저장에 우승으로 남은 예선 1위 정리
+    Schedule.events.filter(e => !e.past && e.kind !== 'stove' && !c[e.id] && this.bracket(e.id).length >= 3 && !this.qual(e.base) && this.done(e.id)).forEach(e => {   /* 예선(플레이-인 · Road to MSI · 월즈 선발전 · Road to EWC)은 우승이 아니다 — 소식 · 우승 기록 없음 */
       const id = this.ranking(e)[0], t = Schedule.team(id); if (!t) return;
       c[e.id] = id;
       if (typeof Market !== 'undefined' && Market.post) Market.post(`[우승] ${t.short} ${e.label} 우승`, `${Sim.josa(t.name, '이', '가')} ${e.label} 정상에 올랐습니다.`, null);

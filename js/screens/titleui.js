@@ -10,7 +10,7 @@
     el.classList.add('t2');
     // 보조 메뉴(설정 · 업데이트 노트 · 디스코드)는 아래 한 줄로
     const sub = document.createElement('div'); sub.className = 't2-sub';
-    ['settings', 'updates', 'discord'].forEach(k => { const b = menu.querySelector(`[data-action="${k}"]`); if (b) { b.classList.add('t2-mini'); sub.appendChild(b); } });
+    ['settings', 'updates', 'discord', 'home'].forEach(k => { const b = menu.querySelector(`[data-action="${k}"]`); if (b) { b.classList.add('t2-mini'); sub.appendChild(b); } });
     menu.after(sub);
     const cont = document.createElement('div'); cont.className = 't2-cont'; menu.before(cont);
     // 모드 선택: 커리어 · 판타지 카드 (각각 새로 시작 · 불러오기). 예전 목록 버튼(새 게임 · 불러오기 · 판타지)은 숨긴다
@@ -23,8 +23,15 @@
   };
   const enter = T.enter.bind(T);
   T.enter = function () {
+    const first = !this.played;
+    this.el.classList.remove('go');
     enter();
     document.body.classList.add('on-title');
+    // 등장 연출: 첫 우승 사진을 받은 뒤 로고 → 이어하기 → 모드 → 메뉴 순서로 한 번에 (예전에는 칸마다 따로 늦게 떠서 어수선했다). 두 번째 진입부터는 바로
+    const go = () => { if (this.el.classList.contains('go')) return; this.el.classList.add('go'); this.readyAt = Date.now(); };
+    this.readyAt = 0;
+    if (!first) go();
+    else { const sl = this.CEREMONY[this.cerIndex ?? this.CEREMONY.length - 1], im = new Image(); im.onload = im.onerror = go; im.src = `assets/ceremony/${sl[0]}.webp`; setTimeout(go, 1500); }
     const box = $('.t2-cont', this.el); if (!box) return;
     this.modes();
     const L = latest();

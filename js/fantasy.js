@@ -255,10 +255,11 @@ const Fantasy = {
     playoffs: [[80000, 3], [50000, 2], [30000, 1], [20000, 1], [20000, 1]],
     event: [[40000, 2], [25000, 1], [15000, 0], [10000, 0], [10000, 0]],
     intl: [[150000, 5], [100000, 3], [60000, 2], [30000, 1], [30000, 1]],
+    qual: [[30000, 1], [20000, 1], [15000, 0], [10000, 0], [10000, 0]],   // 예선 (플레이-인 · Road to MSI · 월즈 선발전 · Road to EWC): 우승이 아니라 진출 — 보상 팩 없음
   },
   // 우승 보상 팩 (코인 · 보호권에 더해서): 대회 기본 id → 팩. 목록에 없으면 플레이오프류 = 하이라이트 팩 · 정규 / 컵 / KeSPA = 프로 플러스 팩. null = 팩 없음
-  CHAMP: { worlds: 'worlds', msi: 'msi', 'first-stand': 'elite-pick', ewc: 'elite-pick', 'lck-po': 'icon-sure', 'lpl-gf': 'icon-sure', 'lec-summerpo': 'icon-sure', 'lcs-summerpo': 'icon-sure', 'lck-playin': null, 'lpl-rf': null },
-  champPack(e) { const b = e.base || String(e.id).split(':').pop(); if (b in this.CHAMP) return this.CHAMP[b]; return e.kind === 'playoffs' ? 'highlight' : e.kind === 'regular' || e.kind === 'event' ? 'plus' : null; },
+  CHAMP: { worlds: 'worlds', msi: 'msi', 'first-stand': 'elite-pick', ewc: 'elite-pick', 'lck-po': 'icon-sure', 'lpl-gf': 'icon-sure', 'lec-summerpo': 'icon-sure', 'lcs-summerpo': 'icon-sure', },
+  champPack(e) { const b = e.base || String(e.id).split(':').pop(); if (Season.qual(b)) return null; if (b in this.CHAMP) return this.CHAMP[b]; return e.kind === 'playoffs' ? 'highlight' : e.kind === 'regular' || e.kind === 'event' ? 'plus' : null; },
   prizeOf(kind, place, n) { const T = this.PRIZE[kind] || this.PRIZE.event; return T[place === 1 ? 0 : place === 2 ? 1 : place <= 4 ? 2 : place <= Math.ceil(n / 2) ? 3 : 4]; },
   ranks() {
     const F = this.F(), my = F.team, ev = (F.ev ||= {});
@@ -266,13 +267,13 @@ const Fantasy = {
       if (ev[e.id] || e.kind === 'stove' || e.past || e.start < F.since || !Season.done(e.id)) return;
       const ms = Season.evMatches(e.id); if (!ms.some(m => Season.pair(m).includes(my))) return;
       const R = Season.ranking(e), place = R.indexOf(my) + 1; if (!place) return;
-      const [c, pr] = this.prizeOf(e.kind, place, R.length); ev[e.id] = { place, c, pr };
+      const q = Season.qual(e.base), [c, pr] = this.prizeOf(q ? 'qual' : e.kind, place, R.length); ev[e.id] = { place, c, pr };
       F.coins += c; F.prot = (F.prot || 0) + pr;
       const gid = place === 1 ? this.champPack(e) : null, gpk = gid && Packs.LIST.find(x => x.id === gid); if (gpk) { (F.gift ||= []).push(gid); ev[e.id].gift = gid; }
-      const msg = `${e.label || e.name} ${place}위 — 🪙 +${c.toLocaleString()}${pr ? ` · 강화 보호권 +${pr}` : ''}${gpk ? ` · 🎁 ${gpk.name}` : ''}`;
+      const pl = `${q ? '예선 ' : ''}${place}위`, msg = `${e.label || e.name} ${pl} — 🪙 +${c.toLocaleString()}${pr ? ` · 강화 보호권 +${pr}` : ''}${gpk ? ` · 🎁 ${gpk.name}` : ''}`;
       UI.toast(`판타지 순위 보상: ${msg}`, 5000);
-      Inbox.push({ from: { name: '판타지', role: 'coach' }, subject: `판타지 순위 보상: ${e.label || e.name} ${place}위`, priority: 'normal', link: 'fantasy-club',
-        body: `${e.label || e.name}이(가) 끝났습니다. 최종 ${place}위 (${R.length}팀).\n\n보상: 🪙 ${c.toLocaleString()}${pr ? `, 강화 보호권 ${pr}장` : ''}${gpk ? `, ${gpk.name} (팩 상점 → 받은 보상 팩에서 열기)` : ''}\n\n강화 보호권: 강화에 실패해도 단계가 내려가지 않습니다 (강화 화면에서 사용).` });
+      Inbox.push({ from: { name: '판타지', role: 'coach' }, subject: `판타지 순위 보상: ${e.label || e.name} ${pl}`, priority: 'normal', link: 'fantasy-club',
+        body: `${e.label || e.name}이(가) 끝났습니다. 최종 ${pl} (${R.length}팀).\n\n보상: 🪙 ${c.toLocaleString()}${pr ? `, 강화 보호권 ${pr}장` : ''}${gpk ? `, ${gpk.name} (팩 상점 → 받은 보상 팩에서 열기)` : ''}\n\n강화 보호권: 강화에 실패해도 단계가 내려가지 않습니다 (강화 화면에서 사용).` });
     });
   },
   daily() {

@@ -64,4 +64,39 @@ body.on-title .mu { bottom: calc(var(--footer-h, 34px) + 196px); }
 @media (max-width: 640px) { .ld-save { grid-template-columns: 1fr auto; } .ld-save small { display: none; } .t2-mh b { font-size: 18px; } }
 #screen-title .main-menu button[hidden] { display: none; }
 .t2-modes { margin-top: 18px; }
-#screen-title.play .t2-modes { opacity: 0; animation: rise .6s ease 2.2s forwards; }
+
+/* 등장 연출 — 첫 우승 사진을 받으면(.go) 위에서 아래로 한 번에 차례대로. main.css의 예전 연출(칸마다 따로 1.6 ~ 2.9초)은 끈다 */
+#screen-title.t2.play .title-bg, #screen-title.t2.play .logo-block, #screen-title.t2.play .t2-cont, #screen-title.t2.play .t2-mode, #screen-title.t2.play .t2-sub,
+#screen-title.t2.play .main-menu button, #screen-title.t2.play .t2-info, #screen-title.t2.play .version, #screen-title.t2.play .winners-strip { opacity: 0; animation: none; }
+#screen-title.t2.play.go .title-bg { animation: fade .9s ease forwards; }
+#screen-title.t2.play.go .logo-block { animation: t2in .6s cubic-bezier(.2, .7, .2, 1) .1s forwards; }
+#screen-title.t2.play.go .t2-cont { animation: t2in .55s cubic-bezier(.2, .7, .2, 1) .22s forwards; }
+#screen-title.t2.play.go .t2-mode:nth-child(1) { animation: t2in .55s cubic-bezier(.2, .7, .2, 1) .32s forwards; }
+#screen-title.t2.play.go .t2-mode:nth-child(2) { animation: t2in .55s cubic-bezier(.2, .7, .2, 1) .4s forwards; }
+#screen-title.t2.play.go .t2-sub, #screen-title.t2.play.go .main-menu button { animation: t2in .55s cubic-bezier(.2, .7, .2, 1) .5s forwards; }
+#screen-title.t2.play.go .t2-info, #screen-title.t2.play.go .version { animation: fade .6s ease .62s forwards; }
+#screen-title.t2.play.go .winners-strip { animation: fade .8s ease .7s forwards; }
+#screen-title.t2.play.go.instant .title-bg, #screen-title.t2.play.go.instant .logo-block, #screen-title.t2.play.go.instant .t2-cont, #screen-title.t2.play.go.instant .t2-mode, #screen-title.t2.play.go.instant .t2-sub,
+#screen-title.t2.play.go.instant .main-menu button, #screen-title.t2.play.go.instant .t2-info, #screen-title.t2.play.go.instant .version, #screen-title.t2.play.go.instant .winners-strip { animation: none; opacity: 1; }
+@keyframes t2in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #screen-title.t2.play.go * { animation-duration: .01s !important; animation-delay: 0s !important; } }
+#screen-title.t2.play:not(.go) .ceremony-cap { visibility: hidden; }
+/* 높이 정리: 왼쪽 열이 아래 우승팀 띠(HALL OF CHAMPIONS)에 가리지 않게 띠 높이만큼 비우고, 낮은 화면에서는 띠를 줄이거나 뺀다 */
+#screen-title.t2 { --strip: 196px; }
+#screen-title.t2 .title-layout { inset: 0 0 var(--strip) 0; padding-top: 20px; padding-bottom: 14px; }
+#screen-title.t2 .winners-strip, #screen-title.t2 .winners-strip.has-photos { height: var(--strip); }
+#screen-title.t2 .logo-main { font-size: clamp(48px, 5.4vw, 80px); }
+#screen-title.t2 .logo-sub { margin-top: 6px; }
+#screen-title.t2 .t2-cont { margin-top: 22px; }
+#screen-title.t2 .t2-modes { margin-top: 12px; gap: 8px; }
+#screen-title.t2 .t2-mode { padding: 12px 14px; gap: 8px; }
+#screen-title.t2 .t2-mh b { font-size: 18px; }
+#screen-title.t2 .t2-mb button { padding: 9px 12px; }
+#screen-title.t2 .t2-sub { margin-top: 10px; }
+#screen-title.t2 .t2-info { margin-top: 14px; }
+#screen-title.t2 .version { margin-top: 6px; font-size: 11px; }
+body.on-title .mu { bottom: calc(var(--footer-h, 34px) + var(--strip, 196px)); }
+@media (max-height: 900px) { #screen-title.t2 { --strip: 124px; } #screen-title.t2 .win-card.photo { width: 220px; } #screen-title.t2 .winners-label { top: 6px; } #screen-title.t2 .winners-viewport { inset: 24px 0 10px 0; } }
+@media (max-height: 720px) { #screen-title.t2 { --strip: 0px; } #screen-title.t2 .winners-strip { display: none; } }
+@media (max-width: 900px) { #screen-title.t2 { --strip: 0px; } #screen-title.t2 .winners-strip { display: none; } #screen-title.t2 .title-layout { overflow-y: auto; } }
+.t2-sub .t2-mini b { white-space: nowrap; }
