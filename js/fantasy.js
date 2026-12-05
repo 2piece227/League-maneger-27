@@ -167,7 +167,7 @@ const Fantasy = {
   gain(cards) {
     const F = this.F(); if (!F) return;
     cards.forEach(c => {
-      const o = { ...this.snap(c), uid: ++F.n, got: Clock.today() }; F.cards.push(o);
+      const o = { ...this.snap(c), uid: ++F.n, got: Clock.today() }; F.cards.push(o); if (!c.mat && !c.staff) (F.seen ||= {})[this.colKey(o)] = 1;
       if (o.mat) return;
       if (o.staff) { if (F.staff.length < 3) F.staff.push(o.uid); }
       else if (!F.lineup[o.role]) F.lineup[o.role] = o.uid;
@@ -290,12 +290,40 @@ const Fantasy = {
   nav() {
     if (!this.on() || this._nav) return; this._nav = 1;
     NAV_ICON.cards = 'M4 7h11v14H4zM9 3h11v14';
-    NAV.splice(1, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['shop', '팩 상점']] });
+    NAV.splice(1, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['collection', '컬렉션'], ['shop', '팩 상점']] });
     const R = NAV.find(m => m.id === 'roster'); R.tabs = R.tabs.filter(t => t[0] !== 'contracts'); R.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => !['roster-challengers', 'roster-academy', 'roster-relations'].includes(g[0])); });   // 선수 관계 · 팀합 화면도 없음
     const i = NAV.findIndex(m => m.id === 'recruit'); if (i >= 0) NAV.splice(i, 1);
     const C = NAV.find(m => m.id === 'club'); C.tabs = C.tabs.filter(t => !['money', 'staff', 'board', 'meeting'].includes(t[0]));   // 재정 · 스폰서 · 샐러리캡도 없음 (코인만) C.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => g[0] !== 'club-salary-cap'); });
     const K = NAV.find(m => m.id === 'career'); K.tabs = K.tabs.filter(t => t[0] !== 'packs');
     Object.assign(NAV_GONE, this.GONE); Nav.DEFAULT = 'portal-overview';
+  },
+  // ---------- 컬렉션: 카드 시즌별 도감 — 한 번이라도 가진 카드는 공개, 아직 못 뽑은 카드는 검은 카드에 ? ----------
+  //   새 시즌은 SEASONS에 한 줄 추가: cards()가 그 시즌 카드 목록 (아직 안 나온 시즌은 slots만 — 전부 ?)
+  SEASONS: [
+    { id: 'live', name: 'LIVE 27', desc: '4대 리그 현역 선수', cards: () => Packs.pool().live, key: c => 'l:' + c.id },
+    { id: 'icon', name: 'ICON', desc: '각 리그를 빛낸 레전드', cards: () => Packs.pool().icon, key: c => 'i:' + c.id },
+    { id: 'allpro26', name: 'ALL-PRO 26', desc: '2026 올해의 선수 · 라인별 3명', slots: 15, soon: 1 },
+  ],
+  colKey(c) { return (c.icon ? 'i:' : c.season ? c.season + ':' : 'l:') + c.id; },
+  collection(el) {
+    const F = this.F(); F.seen ||= {}; F.cards.forEach(c => { if (!c.mat && !c.staff) F.seen[this.colKey(c)] = 1; });   // 팔거나 강화 재료로 써도 도감에는 남는다
+    const sel = this.SEASONS.find(x => x.id === this._col) || this.SEASONS[0];
+    const unk = (lb = '') => `<div class="pk-card xs fz-unk"><b>?</b>${lb ? `<small>${lb}</small>` : ''}</div>`;
+    const stat = S => { const L = S.cards ? S.cards() : []; const n = L.filter(c => F.seen[S.key(c)]).length; return [n, L.length || S.slots || 0]; };
+    const grid = L => `<div class="pk-grid fz-colg">${L.map(c => F.seen[sel.key(c)] ? Packs.card(c, 'xs') : unk()).join('')}</div>`;
+    let body;
+    if (sel.soon) body = `<p class="fz-colsoon">공개 예정 — 시즌이 열리면 여기에 카드가 채워집니다.</p><div class="pk-grid fz-colg">${Array.from({ length: sel.slots }, (_, i) => unk(['TOP', 'JGL', 'MID', 'BOT', 'SUP'][i % 5])).join('')}</div>`;
+    else { const L = sel.cards().slice().sort((a, b) => b.ovr - a.ovr || (a.name < b.name ? -1 : 1));
+      body = Packs.LGS.map(lg => { const M = L.filter(c => c.league === lg); if (!M.length) return ''; const n = M.filter(c => F.seen[sel.key(c)]).length;
+        return `<div class="fz-collg"><div class="fz-colh">${Packs.lgLogo(lg, 'big')}<b>${lg}</b><small>${n} / ${M.length}</small></div>${grid(M)}</div>`; }).join(''); }
+    const [n, N] = stat(sel);
+    el.innerHTML = `<div class="cr-page pk-page">
+      <div class="card pk-head"><div><h2>컬렉션 <small>판타지</small></h2><p>한 번이라도 뽑은 카드가 시즌별로 채워집니다. 판매하거나 강화 재료로 써도 기록은 남아요. 아직 못 뽑은 카드는 <b>?</b>로 보입니다.</p></div></div>
+      <div class="fz-coltabs">${this.SEASONS.map(S => { const [a, b] = stat(S); return `<button data-col="${S.id}" class="${S.id === sel.id ? 'on' : ''}"><b>${S.name}</b><small>${S.soon ? '공개 예정' : `${a} / ${b}`}</small></button>`; }).join('')}</div>
+      <div class="card"><div class="card-head"><h3>${sel.name} <small>${sel.desc}</small></h3></div>
+        ${sel.soon ? '' : `<div class="fz-colbar"><i style="width:${N ? n / N * 100 : 0}%"></i><span>${n} / ${N} · ${N ? Math.floor(n / N * 100) : 0}%</span></div>`}
+        ${body}</div></div>`;
+    el.onclick = e => { const t = e.target.closest('[data-col]'); if (t) { this._col = t.dataset.col; this.collection(el); } };
   },
   // ---------- 내 카드 화면 ----------
   club(el) {
@@ -498,4 +526,5 @@ document.addEventListener('DOMContentLoaded', () => {
   const un = Packs.usedN; Packs.usedN = function (...a) { return Fantasy.admin() ? 0 : un.apply(this, a); };   // 관리자: 주간 한도 없음
 });
 Views['fantasy-club'] = async el => { await Packs.load(); if (!Fantasy.on()) return Router.go('portal-overview'); Fantasy.club(el); Fantasy.resumeScout(() => Fantasy.club(el)); };
+Views['fantasy-collection'] = async el => { await Packs.load(); if (!Fantasy.on()) return Router.go('portal-overview'); Fantasy.collection(el); };
 Views['fantasy-shop'] = el => { if (!Fantasy.on()) return Router.go('portal-overview'); Packs.render(el); Fantasy.resumeScout(() => Packs.render(el)); };

@@ -102,7 +102,8 @@ const Packs = {
     { id: 'staff-prem', g: 'staff', staff: 1, name: '스태프 프리미엄 팩', n: 3, price: 40000, mid: 82, k: 3, sure: [80], limit: 5, skin: 'k-staff3', desc: '80+ 1장 확정' },
     { id: 'icon-sure', g: 'special', iconOnly: 1, name: 'ICON 확정 팩', n: 1, price: 0, mid: 101, k: 3, skin: 'k-icon', desc: '챌린저 첫 승급 · ICON 천장' },
     // 관리자 전용 (비통한비버통): 현역 OVR 상위 N명 중 동일 확률 — 팩 설계 체감용
-    ...[50, 100, 200].map(n => ({ id: 'adm-top' + n, g: 'admin', top: n, name: `TOP ${n} 동일 확률 팩`, n: 5, price: 1000, mid: 80, k: 3, skin: 'k-hl', desc: `현역 OVR 상위 ${n}명 · 1장당 각 ${(100 / n).toFixed(n === 50 ? 0 : 1)}%` })),
+    // 모든 선수 카드(현역 + ICON, 앞으로 나올 시즌 카드도) OVR 상위 N장 — TOP 1000은 사실상 전체
+    ...[50, 100, 200, 1000].map(n => ({ id: 'adm-top' + n, g: 'admin', top: n, name: `TOP ${n} 동일 확률 팩`, n: 5, price: 1000, mid: 80, k: 3, skin: 'k-hl', desc: `모든 카드 OVR 상위 ${n}장 · 같은 확률` })),
     { id: 'adm-icon', g: 'admin', iconOnly: 1, flat: 1, name: 'ICON 동일 확률 팩', n: 5, price: 1000, mid: 101, k: 3, skin: 'k-icon', desc: '모든 ICON 같은 확률' },
     // 재료 카드: 경기에 못 나가는 강화 전용 카드. 등급(브론즈 · 실버 · 골드 · 다이아)이 강화 게이지 기준값 — OVR 숫자 대신 등급만 보인다
     { id: 'mat', g: 'mat', mat: { bronze: .7, silver: .25, gold: .045, dia: .005 }, name: '재료 팩', n: 3, price: 6000, bulk: 1, skin: 'k-mat', desc: '강화 재료 3장' },
@@ -114,7 +115,7 @@ const Packs = {
     ['prem', '고급 팩', '단일만 · 주간 한도 · 천장 집계'],
     ['staff', '코칭스태프', '감독 · 코치 카드 — 밴픽 · 선수 관리 · 전술 · 육성 능력치와 특성이 그대로 팀에 적용됩니다'],
     ['mat', '재료 카드', '강화 전용 — 경기에는 못 나갑니다. 등급이 높을수록 강화 게이지가 많이 찹니다 (승리할 때도 1장)'],
-    ['admin', '관리자 테스트', '비통한비버통 전용 — 현역 OVR 상위 N명 · ICON 전원 안에서 모두 같은 확률'],
+    ['admin', '관리자 테스트', '비통한비버통 전용 — 모든 카드(현역 + ICON) OVR 상위 N장 · ICON 전원 안에서 모두 같은 확률'],
     ['special', '특별 보상', '상점에서 팔지 않는 팩 — 미리보기에서만 열어볼 수 있습니다']],
   // 재료 등급: 강화 게이지에서 이 OVR 카드로 친다 (게이지 기준 상한 95 = 다이아)
   MAT: { bronze: ['브론즈', 80], silver: ['실버', 86], gold: ['골드', 91], dia: ['다이아', 95] },
@@ -148,7 +149,7 @@ const Packs = {
     if (pk.mat) { const O = []; Object.entries(pk.mat).forEach(([t, p]) => this.MAT_P.forEach((x, i) => O.push({ c: this.matCard(t, i), p: p / this.MAT_P.length }))); return O.sort((a, b) => b.c.ovr - a.c.ovr); }
     const L = this.cands(pk), up = this.pickups();
     if (pk.flat) return L.map(c => ({ c, p: 1 / L.length }));   // 관리자: 후보 전원 같은 확률
-    if (pk.top) { const T = L.filter(c => !c.icon && !c.staff).sort((a, b) => b.ovr - a.ovr).slice(0, pk.top); return T.map(c => ({ c, p: 1 / T.length })); }
+    if (pk.top) { const T = L.filter(c => !c.staff).sort((a, b) => b.ovr - a.ovr).slice(0, pk.top); return T.map(c => ({ c, p: 1 / T.length })); }
     const w = L.map(c => (c.icon && !pk.iconOnly ? .1 : 1) * (up.includes(c.id) ? pk.pickup || 3 : 1) * (!c.icon && c.ovr >= 90 ? pk.eMul || 1 : 1) / (1 + Math.exp(((pk.field ? 30 + c.st[pk.field] * 3.4 : c.ovr) - pk.mid) / pk.k)));
     const s = w.reduce((a, b) => a + b, 0) || 1;
     return L.map((c, i) => ({ c, p: w[i] / s })).sort((a, b) => b.c.ovr - a.c.ovr || b.p - a.p);
@@ -369,8 +370,6 @@ const Packs = {
             <p class="pk-note"><b>대회 순위 보상</b> (코인 · 🛡 강화 보호권) — 정규 시즌 1위 🪙 50,000 + 🛡2 · 플레이오프 우승 🪙 80,000 + 🛡3 · 국제대회 우승 🪙 150,000 + 🛡5. 꼴찌여도 🪙 8,000</p>` : `<h3>판타지 리그 승급 보상 <small>첫 승급 1회 · 판타지 모드에서</small></h3><div class="pk-promo">${this.PROMO.map(([t, r]) => `<div><b>${t}</b><span>${r}</span></div>`).join('')}</div>`}</div>
       </div>
       ${this.GROUPS.filter(([g]) => g === 'admin' ? FZ && typeof Fantasy !== 'undefined' && Fantasy.admin() : !FZ || !['start', 'special'].includes(g)).map(([g, h, d]) => `<div class="pk-sec"><h3>${h} <small>${d}</small></h3><div class="pk-shop">${this.LIST.filter(pk => pk.g === g).map(pk => this.packCard(pk)).join('')}</div></div>`).join('')}
-      <div class="card"><div class="card-head"><h3>ICON <small>각 리그를 빛낸 레전드들 · 카드를 누르면 프로필</small></h3></div>
-        ${this.LGS.map(lg => `<div class="pk-iclg">${this.lgLogo(lg, 'big')}<div class="pk-grid">${this.pool().icon.filter(x => x.league === lg).sort((a, b) => b.ovr - a.ovr).map(c => this.card(c, 'xs')).join('')}</div></div>`).join('')}</div>
       ${this.opened.length ? `<div class="card"><div class="card-head"><h3>방금 뽑은 카드 <small>${this.opened.length}장</small></h3></div><div class="pk-grid">${this.opened.slice(0, 40).map(c => this.card(c, 'sm')).join('')}</div></div>` : ''}
     </div>`;
     el.onclick = e => {
