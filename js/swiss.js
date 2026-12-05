@@ -22,8 +22,9 @@ const Swiss = {
   },
   // 전적: { id: { w, l, gd, opp: Set } } (지금까지 기록된 스위스 경기)
   records(e, S) {
-    const R = {}; S.teams.forEach(t => { R[t.id] = { w: 0, l: 0, gd: 0, opp: new Set() }; });
-    S.rounds.forEach(rd => rd.pairs.forEach(([a, b], k) => { R[a].opp.add(b); R[b].opp.add(a); const m = rd.mid && Season.evMatches(e.id).find(x => x.id === rd.mid[k]); const r = m && Season.rec(m); if (!r) return;
+    const R = {}, at = id => (R[id] ||= { w: 0, l: 0, gd: 0, opp: new Set() });   // 대진에만 있고 참가팀 목록에 없는 팀(예전 저장)도 전적을 만든다
+    (S.teams || []).forEach(t => at(t.id));
+    (S.rounds || []).forEach(rd => (rd.pairs || []).forEach(([a, b], k) => { if (!a || !b) return; at(a).opp.add(b); at(b).opp.add(a); const m = rd.mid && Season.evMatches(e.id).find(x => x.id === rd.mid[k]); const r = m && Season.rec(m); if (!r) return;
       const w = Season.winner(m), d = Math.abs(r.s1 - r.s2); if (R[w]) { R[w].w++; R[w].gd += d; } const lo = w === a ? b : a; if (R[lo]) { R[lo].l++; R[lo].gd -= d; } }));
     return R;
   },
@@ -53,7 +54,7 @@ const Swiss = {
     const act = S.teams.map(t => t.id).filter(id => R[id].w < C.W && R[id].l < C.L), by = {};
     act.forEach(id => { (by[R[id].w + '-' + R[id].l] ||= []).push(id); });
     const keys = Object.keys(by).sort((x, y) => { const [aw, al] = x.split('-').map(Number), [bw, bl] = y.split('-').map(Number); return (bw - bl) - (aw - al) || bw - aw; });
-    return { pools: keys.map(k => { const m = this.match(by[k], (a, b) => R[a].opp.has(b), rng) || this.match(by[k], () => false, rng); return { key: k, ...m, why: '이미 맞붙음' }; }) };
+    return { pools: keys.map(k => { const m = this.match(by[k], (a, b) => !!(R[a] && R[a].opp.has(b)), rng) || this.match(by[k], () => false, rng); return { key: k, ...m, why: '이미 맞붙음' }; }) };
   },
   // 예전 세이브 (0.3.11): 스위스 추첨이 생기기 전에 결과가 저장된 대회는 예전 고정 대진표로 이어져, 결과에 따라 이미 맞붙은 팀과 다시 만났다
   //   (베타 제보: 1R GIANTX → 2R T1 → 3R GIANTX). 토너먼트에 들어가기 전이면 치른 라운드는 그대로 두고, 아직 한 경기도 안 치른 라운드부터 추첨으로 짠다
@@ -69,7 +70,7 @@ const Swiss = {
     }
     if (!rounds.length) return false;
     const seeds = Object.fromEntries((this.entrants(e) || []).map(t => [t.id, t]));
-    const ids = [...new Set(rounds[0].pairs.flat())];
+    const ids = [...new Set([...rounds.flatMap(rd => rd.pairs.flat()), ...Object.keys(seeds)])].filter(Boolean);   // 1라운드에 비어 있던 자리가 있어도 모든 팀이 들어가게
     this.st()[e.id] = { teams: ids.map(id => seeds[id] || { id, seed: 0, lg: this.lg(id) }), rounds };
     return true;
   },
@@ -78,6 +79,8 @@ const Swiss = {
     const C = this.CFG[e.base], S = (this.st()[e.id] ||= { rounds: [] }); let ch = false;
     if (!S.teams) { const today = Clock.today(), open = [e.pub, Store.addDays(e.start, -7)].filter(Boolean).sort().pop(); if (today < open) return false;   // 일정 발표 뒤, 시작 일주일 전부터 (다음 해 대회를 미리 추첨하지 않게)
       const t = this.entrants(e); if (!t) return false; S.teams = t; }
+    // 예전 저장: 대진에는 있는데 참가팀 목록에 없는 팀을 채운다 (대시보드 'opp' 오류)
+    S.rounds.forEach(rd => (rd.pairs || []).flat().forEach(id => { if (id && !S.teams.some(t => t.id === id)) { S.teams.push({ id, seed: 0, lg: this.lg(id) }); ch = true; } }));
     const b = Season.brk(), ids = S.teams.map(t => t.id); if (JSON.stringify(b[e.id]) !== JSON.stringify(ids)) { b[e.id] = ids; ch = true; }
     for (let r = 1; r <= C.rounds; r++) {
       const slots = Season.byTime(l.filter(m => m.tab === C.tab(r) && !m.dead));
