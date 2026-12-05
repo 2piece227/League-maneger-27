@@ -139,7 +139,12 @@ const Fantasy = {
   // 재료 1장: 재료 기본 OVR − 대상 기본 OVR(최대 95). 같으면 34% (+2%/1, 최대 50) · 낮으면 1 낮을 때마다 ×0.8, −11에서 멈춤 (−1 27% · −5 11% · −11 2.9%) → 같은 OVR 3장이면 풀게이지
   //   양쪽 다 강화로 오른 OVR은 안 본다 (FC 모바일 진화 방식) — 고강화일수록 재료 구하기가 끝없이 어려워지지 않게
   fill(mat, tgt) { const d = Math.max(-11, (mat.ovr || 0) + (mat.id === tgt.id ? this.SAME : 0) - this.need(tgt)); return d >= 0 ? Math.min(50, 34 + 2 * d) : Math.round(34 * Math.pow(.8, -d) * 10) / 10; },
-  chance(c, sel) { return this.gauge(c, sel.map(u => this.card(u))) * this.RATE[(c.lv || 0) + 1] / 100; },   // +0 → +1도 게이지대로 (실패하면 재료만 사라짐)
+  chance(c, sel) { return Math.min(100, this.gauge(c, sel.map(u => this.card(u))) * this.RATE[(c.lv || 0) + 1] / 100 * this.coachMul()); },
+  // ---------- 코치 '육성' 능력치 → 강화 성공 확률: 판타지 카드는 자라지 않으니, 육성 능력치를 강화에 쓴다 ----------
+  //   배치된 코치마다 (육성 − 8) × 1% (0 아래는 0) — 육성 12 코치 3명이면 ×1.12, 육성 20 코치 3명이면 ×1.36
+  DEV_BASE: 8, DEV_PER: .01,
+  coachDev() { const F = this.F(); return F ? F.staff.map(u => this.card(u)).filter(Boolean).reduce((s, c) => s + Math.max(0, ((c.st || {}).develop || 0) - this.DEV_BASE), 0) : 0; },
+  coachMul() { return 1 + this.coachDev() * this.DEV_PER; },
   gauge(tgt, mats) { return Math.min(100, Math.round(mats.reduce((a, m) => a + this.fill(m, tgt), 0) * 10) / 10); },
   // 강화가 반영된 능력치 (모든 능력치를 같은 비율로 — 상한 없음)
   attrOf(c) {
@@ -358,7 +363,7 @@ const Fantasy = {
         <p class="pk-note">승리 🪙 ${this.WIN.toLocaleString()} + 재료 카드 1장 · 패배 🪙 ${this.LOSS.toLocaleString()} — 경기 결과에 따라 코인이 쌓입니다. 카드는 뽑은 시즌 능력치 그대로이고 자라지 않습니다 — 강화로 올리세요 (카드 → 강화).</p></div>
       <div class="card"><div class="card-head"><h3>선수 카드 <small>${mine.length}장</small></h3></div><div class="pk-grid fc-grid">${mine.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('')}</div></div>
       <div class="card"><div class="card-head"><h3>재료 카드 <small>${mats.length}장 · 강화 전용 (경기 출전 불가) · ${Object.entries(Packs.MAT).map(([k, [n]]) => `${n} ${mats.filter(c => c.mat === k).length}`).join(' · ')}</small></h3></div><div class="pk-grid fc-grid">${mats.map(c => `<div data-uid="${c.uid}">${Packs.card(c, 'sm')}</div>`).join('') || '<p class="pk-note">팩 상점의 재료 팩 · 경기 승리로 얻습니다. 강화할 때 재료로 쓰세요.</p>'}</div></div>
-      <div class="card"><div class="card-head"><h3>스태프 카드 <small>${staff.length}장 · 최대 3명 배치</small></h3></div><div class="pk-grid fc-grid">${staff.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('') || '<p class="pk-note">스태프 팩에서 코치 카드를 뽑을 수 있습니다.</p>'}</div></div>
+      <div class="card"><div class="card-head"><h3>스태프 카드 <small>${staff.length}장 · 최대 3명 배치 · 배치한 코치의 육성 능력치가 강화 성공 확률을 올립니다: 지금 ×${this.coachMul().toFixed(2)}</small></h3></div><div class="pk-grid fc-grid">${staff.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('') || '<p class="pk-note">스태프 팩에서 코치 카드를 뽑을 수 있습니다.</p>'}</div></div>
     </div>`;
     this._el = el;
     el.onclick = e => { const u = e.target.closest('[data-uid]'); if (u) { const c = this.card(+u.dataset.uid); if (c) this.show(c); } };   // 카드를 누르면 프로필 · 주전 지정 · 배치 · 판매
@@ -458,7 +463,7 @@ const Fantasy = {
             <p class="ug-big">${lv}강 → <b>${nx}강</b></p>
             <p>OVR <b>${this.cur(c)}</b> → <b class="up">${c.ovr + this.UP[nx]}</b> <small>(+${this.UP[nx] - this.UP[lv]})</small></p>
             <div class="ug-gauge"><i style="width:${g}%"></i><span>게이지 ${g}%</span></div>
-            <p>성공 확률 <b class="ug-p">${p.toFixed(p < 10 ? 1 : 0)}%</b> <small>· 풀게이지 ${this.RATE[nx]}%</small></p>
+            <p>성공 확률 <b class="ug-p">${p.toFixed(p < 10 ? 1 : 0)}%</b> <small>· 풀게이지 ${this.RATE[nx]}%${this.coachDev() ? ` · 코치 육성 보너스 ×${this.coachMul().toFixed(2)}` : ''}</small></p>
             ${lv ? `<label class="ug-prot${F.prot ? '' : ' off'}"><input type="checkbox" data-u="prot"${guard && F.prot ? ' checked' : ''}${F.prot ? '' : ' disabled'}> 🛡 강화 보호권 사용 <small>보유 ${F.prot || 0}장 · 실패해도 단계 유지 · 쓰면 성공 · 실패 모두 1장 소모</small></label>` : ''}
             <p class="ug-note">${lv ? (guard && F.prot ? '실패해도 <b>단계가 그대로</b>입니다 (보호권).' : `실패하면 <b>${lv - 1}강</b>으로 떨어집니다.`) : '실패하면 재료만 사라집니다.'} 재료는 성공 · 실패 모두 사라집니다.<br>재료 기본 OVR이 <b>${this.need(c)}</b>${this.STEP[nx] ? ` (기본 ${Math.min(this.REF, c.ovr)} + ${nx}강 도전 +${this.STEP[nx]})` : ''}${c.ovr > this.REF ? ` · 기본 OVR ${c.ovr}이지만 기준은 ${this.REF}까지만` : ''} 이상이면 1장에 34% 이상 — 3장이면 풀게이지. 1 낮을 때마다 20%씩 줄고 11 낮은 데서 멈춥니다. 같은 선수 카드는 +${this.SAME}로 칩니다. 강화로 오른 OVR은 보지 않습니다.</p>
             <button class="ug-go" data-u="go"${sel.length && !busy ? '' : ' disabled'}>강화하기</button>
@@ -544,6 +549,19 @@ document.addEventListener('DOMContentLoaded', () => {
   ['coins', 'pity', 'used'].forEach(k => { let v = Packs[k]; Object.defineProperty(Packs, k, { get() { if (k === 'coins' && Fantasy.admin()) Fantasy.F().coins = Fantasy.INF; return Fantasy.on() ? Fantasy.F()[k] : v; }, set(x) { if (Fantasy.on()) Fantasy.F()[k] = x; else v = x; } }); });
   const un = Packs.usedN; Packs.usedN = function (...a) { return Fantasy.admin() ? 0 : un.apply(this, a); };   // 관리자: 주간 한도 없음
 });
+// 판타지 스크림 보상: 팀합(케미)이 없는 대신 코인 — 경기 보상(승 6,000 · 패 2,000)보다 적게, 판마다
+Fantasy.SCRIM_WIN = 800; Fantasy.SCRIM_LOSS = 300;
+if (typeof Scrim !== 'undefined') { const sf = Scrim.finish; Scrim.finish = function (id, series, ...a) {
+  const s0 = this.find(id), had = s0 && s0.result; const r = sf.call(this, id, series, ...a);
+  try {
+    if (Fantasy.on() && s0 && !had && s0.result) {
+      const F = Fantasy.F(), my = App.state.teamId, gs = (series.games || []).filter(x => x.result), w = gs.filter(x => x.result.win === my).length, l = gs.length - w;
+      const got = w * Fantasy.SCRIM_WIN + l * Fantasy.SCRIM_LOSS;
+      if (got && F) { F.coins += got; UI.toast(`스크림 보상: ${w}승 ${l}패 → 🪙 +${got.toLocaleString()}`, 3500); }
+    }
+  } catch (e) { console.warn('[fantasy] 스크림 보상', e); }
+  return r;
+}; }
 Views['fantasy-club'] = async el => { await Packs.load(); if (!Fantasy.on()) return Router.go('portal-overview'); Fantasy.club(el); Fantasy.resumeScout(() => Fantasy.club(el)); };
 Views['fantasy-collection'] = async el => { await Packs.load(); if (!Fantasy.on()) return Router.go('portal-overview'); Fantasy.collection(el); };
 Views['fantasy-shop'] = el => { if (!Fantasy.on()) return Router.go('portal-overview'); Packs.render(el); Fantasy.resumeScout(() => Packs.render(el)); };
