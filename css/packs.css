@@ -586,3 +586,29 @@ body.ol-live { overflow: hidden; }
 @media (max-height: 500px) and (orientation: landscape) {
   .od-main { grid-template-columns: 150px minmax(0, 1fr) 150px; grid-template-rows: minmax(0, 1fr); } .od-side.b, .od-side.r, .od-pool { grid-row: 1; } .od-side.b { grid-column: 1; } .od-pool { grid-column: 2; } .od-side.r { grid-column: 3; }
 }
+
+/* ---------- 온라인 대련 밴픽 (1.0.1): 커리어 밴픽 보드(d2)를 무대 안에 · 코치 노트 자리에 채팅 ---------- */
+.ol-stage .d2.od2 { position: relative; inset: auto; z-index: auto; flex: 1; width: 100%; height: 100%; min-height: 0; background: radial-gradient(ellipse at 50% -10%, #142040, transparent 60%); }
+body.ol-live .d2-ov { z-index: 9100; inset: 0; }
+.od-chat { display: flex; flex-direction: column; min-height: 0; }
+.od-chat .od-log { flex: 1; min-height: 0; max-height: none; padding: 10px 14px; gap: 6px; }
+.od-chat .od-log p { font-size: 14.5px; line-height: 1.5; padding: 6px 10px; border-radius: 8px; background: #ffffff08; }
+.od-chat .od-log p.me { background: #c8a24a1a; }
+.od-say { display: flex; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line); }
+.od-say input { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 10px 12px; background: #0b1120; color: var(--text); border: 1px solid #ffffff26; border-radius: 8px; }
+.od2 .dr-timer.low { color: #ff6f7d; }
+/* PC: 보드 오른쪽 채팅을 쓰고 떠 있는 채팅은 숨김. 좁은 화면: 떠 있는 채팅을 크게 */
+@media (min-width: 1101px) { .ol-stage.s-draft .ols-chat { display: none; } }
+@media (max-width: 1100px) { .od2 .od-chat { display: none; } }
+/* 채팅 크게 (무대 · 대기실) */
+.ols-chat { width: 420px; }
+.ols-cb .ol-log { max-height: 48vh; min-height: 220px; }
+.ols-cb .ol-log p, .ol-chat .ol-log p { font-size: 14.5px; }
+.ols-ct { font-size: 14px; padding: 8px 18px; }
+.ol-chat { min-height: 380px; } .ol-chat .ol-log { max-height: 460px; }
+@media (max-width: 760px) {
+  .ols-chat { left: 10px; right: 10px; bottom: 10px; width: auto; max-width: none; }
+  .ols-cb .ol-log { max-height: 42vh; min-height: 160px; }
+}
+@media (max-height: 500px) and (orientation: landscape) { .ols-cb .ol-log { max-height: 50vh; min-height: 100px; } }
+@media (max-width: 760px) { .ol-stage.s-draft .ols-chat { bottom: 78px; } }
