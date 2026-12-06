@@ -361,12 +361,58 @@ const Fantasy = {
       <div class="card"><div class="card-head"><h3>주전 라인업 <small>카드를 누르면 카드 프로필 · 주전 지정 · 판매</small></h3></div>
         <div class="fc-line">${this.ROLES.map(slot).join('')}<div class="fz-sep"></div>${[0, 1, 2].map(i => { const c = this.card(F.staff[i]); return `<div class="fc-slot">${c ? `<div data-uid="${c.uid}">${Packs.card(this.view(c), 'sm')}</div>` : `<div class="fz-ph"><b>COACH</b><small>빈 자리</small></div>`}<b>코치 ${i + 1}</b></div>`; }).join('')}</div>
         <p class="pk-note">승리 🪙 ${this.WIN.toLocaleString()} + 재료 카드 1장 · 패배 🪙 ${this.LOSS.toLocaleString()} — 경기 결과에 따라 코인이 쌓입니다. 카드는 뽑은 시즌 능력치 그대로이고 자라지 않습니다 — 강화로 올리세요 (카드 → 강화).</p></div>
-      <div class="card"><div class="card-head"><h3>선수 카드 <small>${mine.length}장</small></h3></div><div class="pk-grid fc-grid">${mine.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('')}</div></div>
+      <div class="card"><div class="card-head"><h3>선수 카드 <small>${mine.length}장</small></h3><button class="btn-ghost sm" data-bulk>일괄 판매</button></div><div class="pk-grid fc-grid">${mine.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('')}</div></div>
       <div class="card"><div class="card-head"><h3>재료 카드 <small>${mats.length}장 · 강화 전용 (경기 출전 불가) · ${Object.entries(Packs.MAT).map(([k, [n]]) => `${n} ${mats.filter(c => c.mat === k).length}`).join(' · ')}</small></h3></div><div class="pk-grid fc-grid">${mats.map(c => `<div data-uid="${c.uid}">${Packs.card(c, 'sm')}</div>`).join('') || '<p class="pk-note">팩 상점의 재료 팩 · 경기 승리로 얻습니다. 강화할 때 재료로 쓰세요.</p>'}</div></div>
       <div class="card"><div class="card-head"><h3>스태프 카드 <small>${staff.length}장 · 최대 3명 배치 · 배치한 코치의 육성 능력치가 강화 성공 확률을 올립니다: 지금 ×${this.coachMul().toFixed(2)}</small></h3></div><div class="pk-grid fc-grid">${staff.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('') || '<p class="pk-note">스태프 팩에서 코치 카드를 뽑을 수 있습니다.</p>'}</div></div>
     </div>`;
     this._el = el;
-    el.onclick = e => { const u = e.target.closest('[data-uid]'); if (u) { const c = this.card(+u.dataset.uid); if (c) this.show(c); } };   // 카드를 누르면 프로필 · 주전 지정 · 배치 · 판매
+    el.onclick = e => { if (e.target.closest('[data-bulk]')) return this.bulkSell(); const u = e.target.closest('[data-uid]'); if (u) { const c = this.card(+u.dataset.uid); if (c) this.show(c); } };   // 카드를 누르면 프로필 · 주전 지정 · 배치 · 판매
+  },
+  // ---------- 일괄 판매 ----------
+  //   조건(OVR 이하 · 중복만 · 재료 포함)으로 고른 뒤, 미리보기에서 카드를 눌러 빼거나 넣고 한 번에 판다
+  //   주전 · 배치한 코치 카드는 언제나 제외. ICON · 강화한 카드는 켜야만 들어간다
+  BULK_KEY: 'lm27.fzBulk',
+  bulkSell() {
+    const F = this.F(); let o = {}; try { o = JSON.parse(localStorage.getItem(this.BULK_KEY) || '{}') || {}; } catch (e) {}
+    o = { max: 79, dup: false, mat: false, icon: false, lv: false, ...o };
+    const off = new Set(), used = u => Object.values(F.lineup).includes(u) || F.staff.includes(u);
+    const pick = () => {
+      const L = F.cards.filter(c => !c.staff && !used(c.uid) && (c.mat ? o.mat : (o.icon || !c.icon) && (o.lv || !c.lv)));
+      const best = {};   // 중복만: 같은 선수는 가장 좋은 카드 1장 남김 (주전으로 쓰는 카드가 있으면 그 카드)
+      if (o.dup) F.cards.filter(c => !c.staff && !c.mat).forEach(c => { const b = best[c.id]; if (!b || (used(c.uid) && !used(b.uid)) || (used(c.uid) === used(b.uid) && this.cur(c) > this.cur(b))) best[c.id] = c; });
+      const out = L.filter(c => c.mat || ((!o.dup || best[c.id].uid !== c.uid) && (o.max >= 999 || this.cur(c) <= o.max)));
+      return out.sort((a, b) => (!!a.mat - !!b.mat) || this.cur(b) - this.cur(a));
+    };
+    const back = UI.modal({ title: '일괄 판매', body: '<div class="bk-sell"></div>', actions: [{ label: '취소' }, { label: '판매', primary: true, onClick: () => {
+      const L = pick().filter(c => !off.has(c.uid)); if (!L.length) { UI.toast('팔 카드가 없습니다'); return false; }
+      const sum = L.reduce((a, c) => a + this.SELL(c), 0), ids = new Set(L.map(c => c.uid));
+      F.cards = F.cards.filter(c => !ids.has(c.uid)); F.coins += sum; ids.forEach(u => delete this._cl['fz-' + u]);
+      try { localStorage.setItem(this.BULK_KEY, JSON.stringify(o)); } catch (e) {}
+      UI.toast(`카드 ${L.length}장 판매 · 🪙 +${sum.toLocaleString()}`, 4000);
+      Squad.apply(); if (this._el && this._el.isConnected) this.club(this._el);
+    } }] });
+    back.querySelector('.modal').classList.add('bk-modal');
+    const box = back.querySelector('.bk-sell'), btn = back.querySelector('.modal-foot .btn-primary');
+    const draw = () => {
+      const L = pick(), on = L.filter(c => !off.has(c.uid)), sum = on.reduce((a, c) => a + this.SELL(c), 0);
+      box.innerHTML = `<div class="bk-f">
+          <label class="bk-ovr">OVR <b>${o.max >= 999 ? '전부' : o.max + ' 이하'}</b><input type="range" min="60" max="100" step="1" value="${Math.min(100, o.max >= 999 ? 100 : o.max)}" data-k="max"></label>
+          <label><input type="checkbox" data-k="dup" ${o.dup ? 'checked' : ''}> 중복만 (같은 선수는 가장 좋은 1장 남김)</label>
+          <label><input type="checkbox" data-k="mat" ${o.mat ? 'checked' : ''}> 재료 카드 포함</label>
+          <label><input type="checkbox" data-k="lv" ${o.lv ? 'checked' : ''}> 강화한 카드 포함</label>
+          <label><input type="checkbox" data-k="icon" ${o.icon ? 'checked' : ''}> ICON 포함</label>
+        </div>
+        <p class="bk-sum">선택 <b>${on.length}장</b> · 받는 코인 <b>🪙 ${sum.toLocaleString()}</b>${off.size ? ` <small>(${L.length - on.length}장 뺌)</small>` : ''}<small> · 주전 · 배치한 코치는 팔지 않습니다 · 카드를 눌러 빼거나 다시 넣기</small></p>
+        <div class="pk-grid fc-grid bk-grid">${L.map(c => `<div data-u="${c.uid}" class="${off.has(c.uid) ? 'bk-off' : 'fc-sel'}">${Packs.card(this.view(c), 'xs')}<span class="bk-pr">🪙 ${this.SELL(c).toLocaleString()}</span></div>`).join('') || '<p class="pk-note">조건에 맞는 카드가 없습니다.</p>'}</div>`;
+      btn.textContent = on.length ? `${on.length}장 판매 · 🪙 ${sum.toLocaleString()}` : '판매'; btn.disabled = !on.length;
+      box.querySelectorAll('input[data-k]').forEach(i => {
+        const val = () => i.type === 'checkbox' ? i.checked : (+i.value >= 100 ? 999 : +i.value);
+        if (i.type === 'range') i.oninput = () => { i.previousElementSibling.textContent = +i.value >= 100 ? '전부' : i.value + ' 이하'; };   // 끄는 동안은 글자만, 놓으면 다시 고른다
+        i.onchange = () => { o[i.dataset.k] = val(); off.clear(); draw(); };
+      });
+      box.querySelectorAll('[data-u]').forEach(d => { d.onclick = () => { const u = +d.dataset.u; off.has(u) ? off.delete(u) : off.add(u); draw(); }; });
+    };
+    draw();
   },
   act(el, a, uid) {
     const F = this.F(), c = this.card(uid); if (!c) return;
