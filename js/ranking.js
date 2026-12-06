@@ -27,8 +27,26 @@ const Ranking = {
     const div = ['IV', 'III', 'II', 'I'][d], nx = d < 3 ? `${name} ${['IV', 'III', 'II', 'I'][d + 1]}` : `${T[i + 1][1]} IV`;
     return { k, name, short: `${name} ${div}`, div, color, lp, label: `${name} ${div} · ${lp}LP`, next: nx, need: Math.ceil(lo + (d + 1) * step - score) };
   },
-  // 티어 엠블럼 (작은 보석). size: sm | md | lg
-  emblem(t, size = 'sm') { return `<i class="rk-emb ${size} t-${t.k}" style="--tc:${t.color}" title="${UI.esc(t.short)}"><span>${UI.esc(t.name.slice(0, 1))}</span></i>`; },
+  // 티어 엠블럼: 날개 모양 문장 (SVG). 티어가 오를수록 뿔 · 가운데 창 · 큰 날개가 붙는다. size: sm | md | lg | xl
+  EMB: { iron: ['#a89a93', '#5e504a', '#2a211e'], bronze: ['#f0b090', '#a8634a', '#43241a'], silver: ['#f2f7ff', '#93a2b8', '#36404f'], gold: ['#ffe6a0', '#cf963c', '#563510'],
+    plat: ['#b5f6ff', '#36a9c4', '#0e3c48'], emerald: ['#9ff5bf', '#1fa35e', '#09361d'], dia: ['#d4e0ff', '#5b7be6', '#18215c'], master: ['#f5c4ff', '#a64fd6', '#36114c'],
+    gm: ['#ffc0b0', '#d6402c', '#470c08'], chal: ['#fff5cc', '#e3b84e', '#1f4f9e'] },
+  emblem(t, size = 'sm') {
+    const k = this.EMB[t.k] ? t.k : 'iron', [hi, mid, lo] = this.EMB[k], lv = ['iron', 'bronze', 'silver', 'gold', 'plat', 'emerald', 'dia', 'master', 'gm', 'chal'].indexOf(k), id = 'rke' + k;
+    const wing = lv >= 7 ? 'M50 66 L33 52 L12 46 L0 12 L20 24 L34 18 L50 32 L66 18 L80 24 L100 12 L88 46 L67 52 Z' : 'M50 64 L35 50 L13 43 L4 18 L22 27 L36 23 L50 35 L64 23 L78 27 L96 18 L87 43 L65 50 Z';
+    const horns = lv >= 4 ? `<path d="M39 27 L${lv >= 7 ? 24 : 29} ${lv >= 7 ? -2 : 2} L46 22 Z M61 27 L${lv >= 7 ? 76 : 71} ${lv >= 7 ? -2 : 2} L54 22 Z" fill="url(#${id})" stroke="${lo}" stroke-width="1.2" stroke-linejoin="round"/>` : '';
+    const flare = lv >= 7 ? `<path d="M12 46 L-4 30 L8 34 Z M88 46 L104 30 L92 34 Z" fill="url(#${id})" stroke="${lo}" stroke-width="1"/>` : '';
+    const spear = lv >= 6 ? `<path d="M50 30 L45 14 L50 0 L55 14 Z" fill="url(#${id}h)" stroke="${lo}" stroke-width="1"/>` : '';
+    const blue = k === 'chal' ? `<path d="${wing}" fill="none" stroke="#7fc4ff" stroke-width="1.6" opacity=".9"/>` : '';
+    return `<i class="rk-emb ${size} t-${k}" title="${UI.esc(t.short || t.name)}"><svg viewBox="0 -2 100 70" aria-hidden="true">
+      <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset=".55" stop-color="${mid}"/><stop offset="1" stop-color="${lo}"/></linearGradient>
+        <linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="${k === 'chal' ? '#7fc4ff' : hi}"/></linearGradient></defs>
+      ${flare}${horns}${spear}<path d="${wing}" fill="url(#${id})" stroke="${lo}" stroke-width="1.6" stroke-linejoin="round"/>${blue}
+      <path d="M50 60 L39 49 L24 44 L19 31 L34 35 L50 45 L66 35 L81 31 L76 44 L61 49 Z" fill="${lo}" opacity=".45"/>
+      <path d="M20 34 L36 38 M23 41 L38 44 M80 34 L64 38 M77 41 L62 44" stroke="${hi}" stroke-width="1" opacity=".55" fill="none"/>
+      <path d="M50 58 L40 47 L50 38 L60 47 Z" fill="url(#${id}h)" stroke="${lo}" stroke-width="1.2"/><path d="M50 52 L45 47 L50 42 L55 47 Z" fill="${k === 'chal' ? '#7fc4ff' : '#fff'}" opacity=".75"/>
+      <path d="M14 40 L9 24 L24 31 M86 40 L91 24 L76 31" fill="none" stroke="${hi}" stroke-width="1.2" opacity=".7"/></svg></i>`;
+  },
   // 지금 커리어 저장의 감독 점수 (랭킹에 올리는 값과 같다)
   careerScore() {
     if (!App.state || !App.state.manager || typeof Career === 'undefined') return null;

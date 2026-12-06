@@ -84,7 +84,7 @@
       if (m.kind === 'res' && d.set) { M.hostRes[d.set] = d; return; }
       if (m.kind === 'spd' && d.set === M.set) { M.spd = d.s; M.pz = !!d.pz; if (!this.host()) this.liveApply(); return; }
       if (m.kind === 'skip' && d.set === M.set) { M.skip = 1; if (!this.host()) this.liveApply(); return; }
-      if (m.kind === 'seen' && d.set === M.set) { (M.seen ||= {})[m.from] = 1; return this.resDraw(); }
+      if (m.kind === 'seen' && d.set === M.set) { (M.seen ||= {})[m.from] = 1; this.bgSkip(); return this.resDraw(); }
       if (m.kind === 'nx' && d.set === M.set) { M.nx[m.from] = 1; if (M.nx[1] && M.nx[2] && M.sub === 'res') this.setStart(); else this.resDraw(); }
     },
     move(d) {
@@ -318,6 +318,11 @@
         this.liveApply();
       }
     },
+    // 다른 탭을 보는 동안에는 중계 화면(애니메이션)이 멈춘다 → 상대가 이미 경기를 다 봤으면 결과로 바로 넘긴다 (다음 세트가 안 넘어가던 원인)
+    bgSkip() {
+      const M = this.M; if (!M || M.sub !== 'live' || !document.hidden || !Object.keys(M.seen || {}).some(n => +n !== this.slot)) return;
+      const g = Live.g, sk = Live.el && Live.el.querySelector('.lv-skip'); if (g && !g.over && sk) sk.click();
+    },
     liveApply() {
       const M = this.M; if (!M || M.sub !== 'live' || !Live.g || Live.g.S !== M.S || !Live.el) return;
       const g = Live.g, el = Live.el;
@@ -418,6 +423,7 @@
     }
     this.topDraw();
   };
+  document.addEventListener('visibilitychange', () => { try { Online.bgSkip(); } catch (e) {} });
   Online.stageOff = function () { clearInterval(this._mt); clearInterval(this._dt); this._t0 = null; this.liveStop(); if (this.stage) { this.stage.remove(); this.stage = null; } this._bodyKey = null; document.body.classList.remove('ol-live'); };
   // 메타 화면 (상위 8개만 보여 준다)
   Online.stageBody = function (sub) {

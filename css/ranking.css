@@ -230,18 +230,17 @@
 @media (max-width: 520px) { .ch-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ch-sum b { font-size: 15px; } .rk-leg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 2px; } .ch-grid { grid-template-columns: 1fr; } }
 
 /* ---------- 감독 티어 (커리어 랭킹) ---------- */
-.rk-emb { --tc: #8b8f99; flex: none; font-style: normal; display: inline-grid; place-items: center; width: 18px; height: 18px; margin: 3px; border-radius: 5px; transform: rotate(45deg);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 100%, #fff 25%), var(--tc) 55%, color-mix(in srgb, var(--tc) 70%, #000)); box-shadow: 0 0 10px color-mix(in srgb, var(--tc) 45%, transparent); }
-.rk-emb span { transform: rotate(-45deg); font-weight: 900; font-size: 10px; color: #0d1220; }
-.rk-emb.md { width: 28px; height: 28px; border-radius: 7px; } .rk-emb.md span { font-size: 13px; }
-.rk-emb.lg { width: 44px; height: 44px; border-radius: 11px; margin: 7px; } .rk-emb.lg span { font-size: 18px; }
-.rk-emb.t-master, .rk-emb.t-gm, .rk-emb.t-chal { box-shadow: 0 0 0 2px rgba(255, 255, 255, .35), 0 0 16px color-mix(in srgb, var(--tc) 70%, transparent); }
-.rk-emb.t-chal { background: linear-gradient(135deg, #fff3c4, #ffd86b 40%, #6aa8ff); animation: rkGlow 2.4s ease-in-out infinite; }
-@keyframes rkGlow { 50% { box-shadow: 0 0 0 2px rgba(255, 255, 255, .5), 0 0 24px rgba(255, 216, 107, .8); } }
+.rk-emb { flex: none; display: inline-block; width: 26px; height: 18px; vertical-align: middle; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
+.rk-emb svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rk-emb.md { width: 40px; height: 28px; } .rk-emb.lg { width: 72px; height: 50px; } .rk-emb.xl { width: 110px; height: 77px; }
+.rk-emb.t-master, .rk-emb.t-gm, .rk-emb.t-dia { filter: drop-shadow(0 0 6px rgba(160, 120, 255, .45)); }
+.rk-emb.t-gm { filter: drop-shadow(0 0 7px rgba(255, 80, 60, .5)); }
+.rk-emb.t-chal { animation: rkGlow 2.4s ease-in-out infinite; filter: drop-shadow(0 0 8px rgba(255, 216, 107, .6)); }
+@keyframes rkGlow { 50% { filter: drop-shadow(0 0 14px rgba(127, 196, 255, .8)); } }
 .rk-tg { --tc: #8b8f99; display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 800; vertical-align: 1px; color: var(--tc); background: color-mix(in srgb, var(--tc) 16%, transparent); border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent); }
 .rk-pd .rk-tg { margin: 1px 0 0; }
 .rk-pd[class*=" t-"] .rk-av { border-color: var(--tc); }
-.rk-list li:has(.rk-emb) { grid-template-columns: 34px 24px minmax(0, 1fr) auto; }
+.rk-list li:has(.rk-emb) { grid-template-columns: 34px 30px minmax(0, 1fr) auto; }
 .rk-mt { --tc: #8b8f99; display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 10px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 16%, transparent), transparent); }
 .rk-mt-in { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .rk-mt-in small { color: var(--muted); font-size: 11px; }
