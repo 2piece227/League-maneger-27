@@ -57,7 +57,7 @@ const Ranking = {
     return { S, R, intl, cp, trophy, score: trophy + intl * 30 + S.won.length + cp };
   },
   KEY: 'lm27.rank', EVERY: 5 * 60 * 1000,
-  _last: {}, _t: 0, _el: null,
+  _last: {}, _at: {}, _t: 0, _el: null,
   pref() { try { return JSON.parse(localStorage.getItem(this.KEY) || '{}') || {}; } catch (e) { return {}; } },
   setPref(p) { try { localStorage.setItem(this.KEY, JSON.stringify(p)); } catch (e) {} },
   on() { return typeof Cloud !== 'undefined' && Cloud.on(); },
@@ -95,7 +95,12 @@ const Ranking = {
     for (const r of rows) {
       const k = JSON.stringify(r);
       if (!force && this._last[r.board] === k) continue;
+      // 서버는 같은 판에 20초 안에 다시 올리면 조용히 무시한다 → 그 안이면 보내지 않고 잠시 뒤 다시 보낸다
+      //   (예전에는 무시된 것도 '올렸다'고 기억해서, 점수가 또 바뀔 때까지 옛 점수가 남았다 — 베타 제보: 과제 화면은 실버인데 랭킹은 브론즈)
+      const wait = 21000 - (Date.now() - (this._at[r.board] || 0));
+      if (wait > 0) { clearTimeout(this._retry); this._retry = setTimeout(() => this.tick(true), wait + 300); continue; }
       const t = this.team(r.team);
+      this._at[r.board] = Date.now();
       await Cloud.call('submit_score', { p_board: r.board, p_name: this.name(), p_team: r.team, p_score: r.score, p_detail: { ...r.detail, tn: t ? (t.short || t.name || '') : '' } });
       this._last[r.board] = k; n++;
     }
@@ -117,7 +122,7 @@ const Ranking = {
     try { await Cloud.call('leave_ranking'); } catch (e) { UI.toast('지우지 못했습니다: ' + e.message, 4000); return false; }
     this.setPref({ ...this.pref(), off: true }); this._last = {}; UI.toast('랭킹에서 빠졌습니다'); return true;
   },
-  tick() { if (!this.joined() || document.hidden) return; this.submit().catch(e => console.warn('[ranking]', e)); },
+  tick(retry) { if (!this.joined() || (document.hidden && !retry)) return; this.submit().then(n => { const el = [...document.querySelectorAll('.modal-back .rk')].pop(); if (n && retry && el && el.dataset.board) this.draw(el, el.dataset.board); }).catch(e => console.warn('[ranking]', e)); },   // 미뤘다 올린 뒤 랭킹 창이 열려 있으면 다시 그린다
   // ---------- 읽기 ----------
   async top(board, limit = 50) {
     const sb = await Cloud.sb(); if (!sb) throw new Error('서버에 연결하지 못했습니다');
@@ -210,6 +215,8 @@ const Ranking = {
   bind(el) { el.querySelectorAll('[data-rk-open]').forEach(b => b.onclick = () => this.open(b.dataset.rkOpen)); },
 };
 setInterval(() => Ranking.tick(), Ranking.EVERY);
+setTimeout(() => Ranking.tick(), 30000);   // 켠 뒤 30초에 한 번 (예전에는 첫 업로드까지 5분 — 짧게 하고 끄면 갱신이 안 됐다)
+document.addEventListener('visibilitychange', () => { if (document.hidden) Ranking.tick(true); });   // 다른 탭으로 가거나 창을 닫기 전에도
 // 대련이 끝나면 바로 올린다
 if (typeof Online !== 'undefined' && Online.record) { const rec = Online.record.bind(Online); Online.record = function (w) { rec(w); setTimeout(() => Ranking.tick(), 500); }; }
 // 로그인하면 바로 한 번 올린다
