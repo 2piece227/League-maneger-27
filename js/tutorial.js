@@ -291,7 +291,15 @@ const Tutorial = {
     bub.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { st.mode = b.dataset.m; this.finish(); });
     const q = c => bub.querySelector(c);
     if (q('.tut-next')) q('.tut-next').onclick = () => this.next();
-    if (q('.tut-skip')) q('.tut-skip').onclick = () => UI.modal({ title: '안내 끄기', body: '앞으로 화면 안내를 띄우지 않습니다. 위쪽 ? 단추나 커리어 › 설정에서 다시 볼 수 있어요.', actions: [{ label: '취소' }, { label: '끄기', primary: true, onClick: () => this.finish(true) }] });
+    // 안내 끄기 확인은 말풍선 안에서 (예전에는 확인창을 UI.modal로 띄웠는데, 안내 층(z-index 9000) 뒤에 깔려 [끄기]를 누를 수 없었다 — 베타 제보)
+    if (q('.tut-skip')) q('.tut-skip').onclick = () => {
+      const bt = q('.tut-btns'), keep = bt.innerHTML, p = bub.querySelector('p'), was = p.innerHTML;
+      p.innerHTML = '앞으로 화면 안내를 띄우지 않습니다. 위쪽 <b>?</b> 단추나 커리어 › 설정에서 다시 볼 수 있어요.';
+      bt.innerHTML = '<button class="btn-ghost tut-no">취소</button><button class="btn-primary tut-yes">안내 끄기</button>';
+      q('.tut-yes').onclick = () => this.finish(true);
+      q('.tut-no').onclick = () => this.show();
+      requestAnimationFrame(() => { try { this.place(); } catch (e) {} });
+    };
     if (q('.tut-done')) q('.tut-done').onclick = () => { st.mode = 'first'; this.finish(); };
     if (q('.tut-go')) q('.tut-go').onclick = () => { this.finish(); Router.go(nx[0]); };
     this.target = this.find(s.at);
