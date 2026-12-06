@@ -195,3 +195,36 @@
 @media (max-width: 520px) { .su-login .su-c { padding-left: 0; } .cl-lg { white-space: nowrap; padding: 9px 10px; } .cl-lg span { white-space: nowrap; } }
 /* 설정 메뉴 (커리어 밖 전용 메뉴): 저장 · 게임 설정 · 플레이 기록 */
 .sv-page .sv-card, .st-page > .card { max-width: 860px; }
+
+/* 커리어 과제 (js/challenges.js) */
+.ch-head { display: grid; gap: 12px; }
+.ch-grade { display: flex; align-items: center; gap: 12px; }
+.ch-grade small { display: block; color: var(--muted); font-size: 12px; } .ch-grade b { font-size: 22px; }
+.ch-gem { --tc: #4b5563; font-style: normal; width: 46px; height: 46px; margin: 4px; border-radius: 12px; display: grid; place-items: center; background: var(--tc); transform: rotate(45deg); box-shadow: 0 0 18px color-mix(in srgb, var(--tc) 50%, transparent); }
+.ch-gem span { transform: rotate(-45deg); font-weight: 800; font-size: 18px; color: #0d1220; }
+.ch-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ch-sum > div { padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .03); border: 1px solid var(--line); }
+.ch-sum small { display: block; color: var(--muted); font-size: 11px; } .ch-sum b { font-size: 18px; color: var(--gold-2); }
+.ch-titles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .ch-titles small { color: var(--muted); font-size: 12px; margin-right: 4px; }
+.ch-titles span { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #1a1305; background: linear-gradient(90deg, #f0d58a, #c8a24a); }
+.ch-note { margin: 0; font-size: 12px; color: var(--muted); }
+.ch-cats { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 4px; margin: 12px 0; scrollbar-width: thin; }
+.ch-cats button { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.ch-cats button i { font-style: normal; margin-right: 4px; } .ch-cats button small { color: var(--muted); font-weight: 500; font-size: 11px; }
+.ch-cats button.on { border-color: rgba(200, 162, 74, .75); background: rgba(200, 162, 74, .13); color: var(--gold-2); }
+.ch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.ch-c { --tc: #4b5563; display: flex; gap: 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 16%, transparent), rgba(17, 26, 44, .6) 60%); }
+.ch-c.none { opacity: .75; }
+.ch-c.t-iron { --tc: #8b8f99; } .ch-c.t-bronze { --tc: #b0703f; } .ch-c.t-silver { --tc: #b9c4d4; } .ch-c.t-gold { --tc: #e0b84f; } .ch-c.t-plat { --tc: #3fc6b2; } .ch-c.t-dia { --tc: #6aa8ff; } .ch-c.t-master { --tc: #c06cff; }
+.ch-badge { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #0d1220; background: var(--tc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tc) 35%, transparent); }
+.ch-c.none .ch-badge { background: #26324d; color: var(--muted); box-shadow: none; }
+.ch-main { flex: 1; min-width: 0; }
+.ch-main > b { display: block; font-size: 14px; } .ch-main > b em { font-style: normal; font-size: 11px; color: var(--gold-2); font-weight: 600; margin-left: 4px; }
+.ch-main > small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.ch-bar { height: 6px; border-radius: 3px; background: #1a2338; margin: 8px 0 4px; overflow: hidden; } .ch-bar u { display: block; height: 100%; background: var(--tc); }
+.ch-c.none .ch-bar u { background: #4b5563; }
+.ch-foot { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); } .ch-foot span:first-child { color: var(--tc); font-weight: 700; }
+.ch-c.none .ch-foot span:first-child { color: var(--muted); }
+.ch-steps { display: flex; gap: 4px; margin-top: 6px; } .ch-steps i { width: 10px; height: 10px; border-radius: 3px; background: #26324d; transform: rotate(45deg); }
+.ch-steps i.on.t-iron { background: #8b8f99; } .ch-steps i.on.t-bronze { background: #b0703f; } .ch-steps i.on.t-silver { background: #b9c4d4; } .ch-steps i.on.t-gold { background: #e0b84f; } .ch-steps i.on.t-plat { background: #3fc6b2; } .ch-steps i.on.t-dia { background: #6aa8ff; } .ch-steps i.on.t-master { background: #c06cff; }
+@media (max-width: 520px) { .ch-sum b { font-size: 15px; } .ch-grid { grid-template-columns: 1fr; } }

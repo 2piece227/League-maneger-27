@@ -7,7 +7,7 @@ const Ranking = {
   BOARDS: [
     ['fz_value', '판타지 구단 가치', '가진 카드(재료 제외)의 판매가 합'],
     ['fz_duel', '판타지 대련', '온라인 대련 승수 (같으면 승률)'],
-    ['career', '커리어 감독 점수', '우승 · 국제대회 출전 · 경기 승리'],
+    ['career', '커리어 감독 점수', '우승 포인트 + 과제 포인트 (커리어 → 과제) + 국제대회 · 승리'],
   ],
   TROPHY: { worlds: 100, msi: 60, fs: 40, ewc: 40, league: 40, cup: 25, kespa: 15, other: 10 },
   KEY: 'lm27.rank', EVERY: 5 * 60 * 1000,
@@ -34,9 +34,10 @@ const Ranking = {
     } else if (App.state.manager && typeof Career !== 'undefined') {
       let S; try { S = Career.stats(); } catch (e) { return out; }
       const intl = new Set((S.intl || []).map(e => e.year + ':' + e.base.replace('-playin', ''))).size;
-      const score = S.titles.reduce((s, t) => s + (this.TROPHY[t.kind] || 10), 0) * 10 + intl * 30 + S.won.length;
+      const R = typeof Chal !== 'undefined' ? Chal.eval() : null, cp = R ? R.total : 0;   // 과제 포인트 (js/challenges.js)
+      const score = S.titles.reduce((s, t) => s + (this.TROPHY[t.kind] || 10), 0) * 10 + intl * 30 + S.won.length + cp;
       out.push({ board: 'career', team: '', score,   // 커리어는 감독 전체 기록 — 팀을 붙이지 않는다
-        detail: { t: S.titles.length, i: intl, w: S.won.length, g: S.games.length, s: S.seasons || 0 } });
+        detail: { t: S.titles.length, i: intl, w: S.won.length, g: S.games.length, s: S.seasons || 0, cp, gr: R ? R.grade : '', tt: R && R.titles.length ? R.titles[R.titles.length - 1] : '' } });
     }
     return out;
   },
@@ -91,7 +92,7 @@ const Ranking = {
     const d = r.detail || {};
     if (board === 'fz_value') return [`🪙 ${Number(r.score).toLocaleString('ko-KR')}`, `주전 OVR ${d.ovr || '-'} · 카드 ${d.n || 0}장`];
     if (board === 'fz_duel') { const g = (d.w || 0) + (d.l || 0); return [`${d.w || 0}승 ${d.l || 0}패`, `승률 ${g ? Math.round(d.w / g * 100) : 0}%`]; }
-    return [`${Number(r.score).toLocaleString('ko-KR')}점`, `우승 ${d.t || 0} · 국제대회 ${d.i || 0} · ${d.w || 0}승 / ${d.g || 0}경기`];
+    return [`${Number(r.score).toLocaleString('ko-KR')}점`, `${d.gr ? d.gr + ' · ' : ''}우승 ${d.t || 0} · 과제 ${(d.cp || 0).toLocaleString('ko-KR')}점 · ${d.w || 0}승`];
   },
   teamCell(id) {
     const t = this.team(id);
@@ -135,7 +136,7 @@ const Ranking = {
       if (this.joined()) await this.submit().catch(() => {});
       const [{ rows, total }, me] = await Promise.all([this.top(board), this.myRank(board).catch(() => null)]);
       if (el.dataset.board !== board) return;
-      const uid = (Cloud.user() || {}).id, team = r => board === 'career' ? (r.detail && r.detail.s ? `감독 ${r.detail.s}시즌` : '') : (r.detail && r.detail.tn) || ((this.team(r.team) || {}).short) || '';
+      const uid = (Cloud.user() || {}).id, team = r => board === 'career' ? [r.detail && r.detail.tt ? `🎖 ${r.detail.tt}` : '', r.detail && r.detail.s ? `감독 ${r.detail.s}시즌` : ''].filter(Boolean).join(' · ') : (r.detail && r.detail.tn) || ((this.team(r.team) || {}).short) || '';
       const pod = (r, i) => { if (!r) return '<div class="rk-pd empty"></div>'; const [a, b] = this.fmt(board, r); return `<div class="rk-pd p${i + 1}${r.user_id === uid ? ' me' : ''}"><span class="rk-medal">${i + 1}</span>${this.avatar(r.name)}<b>${UI.esc(r.name)}</b><small>${UI.esc(team(r))}</small><em>${a}</em><span class="rk-sub">${UI.esc(b)}</span></div>`; };
       const row = (r, i) => { const [a, b] = this.fmt(board, r); return `<li class="${r.user_id === uid ? 'me' : ''}"><b class="rk-n">${i + 1}</b><span class="rk-name">${UI.esc(r.name)}<small>${UI.esc(team(r))}</small></span><span class="rk-sc"><b>${a}</b><small>${UI.esc(b)}</small></span></li>`; };
       const mineCard = me ? `<div class="rk-me"><span>내 순위</span><b>${me.rank}<small>위</small></b><span>${this.fmt(board, me)[0]} · 참여 ${total.toLocaleString('ko-KR')}명 중</span></div>` : '';
