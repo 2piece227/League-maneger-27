@@ -9,6 +9,8 @@ const Register = {
   needSub(e) { return /^worlds/.test(e.base); },
   // 우리 팀이 나가는 국제대회 (진출 확정)
   events() {
+    // 판타지는 등록 없음: 내 팀 선수는 지금 주전 카드 5장뿐이라, 대회 중 카드를 바꾸면 등록한 선수가 팀에서 사라져 "미드 주전이 없어 경기에 나갈 수 없습니다"로 막혔다 (베타 제보)
+    if (typeof Fantasy !== 'undefined' && Fantasy.on()) return [];
     const my = App.state.teamId, b = App.state.brk || {};
     return Schedule.events.filter(e => e.league === 'INTL' && !e.past && (b[e.id] || []).includes(my) && Clock.today() <= e.end);
   },
