@@ -35,6 +35,7 @@
    - 익명 투표는 지우지 않고 집계에서만 뺍니다. 같은 브라우저에서 로그인하면 그 투표가 그대로 확정됩니다.
    - 익명 랭킹 기록은 지웁니다. 로그인하면 다음 저장 때 자동으로 다시 올라갑니다.
    - 투표 수 확인: `select * from public.ap26_count();` (로그인 · 익명)
+   - 예전 익명 투표도 결과에 넣으려면 `supabase/migrations/20261206030000_ap26_tally_all.sql` 실행 (새 익명 투표는 막혀 있으므로 남은 익명 표는 모두 로그인 도입 전 것)
 5. AP26 카드가 나올 때: `ap26_released()`를 `select true`로 바꿔 다시 실행. 보상은 `claim_ap26(카드)`로 계정당 한 번 (`ap26_claims`).
 
 비밀값(Client Secret · service_role 키 · DB 비밀번호)은 Supabase 대시보드에만 넣고 저장소 · 채팅에 붙이지 마세요.
