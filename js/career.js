@@ -406,7 +406,13 @@ const Career = {
           <div class="card sv-card">
               ${saveCard()}
           </div>
+          <div class="card sv-card sv-leave">
+            <div class="sv-slot"><div class="sv-slot-ic"><span>⏏</span></div>
+              <div class="sv-slot-main"><b>구단에서 나가기</b><small>${SaveSystem.fz() ? '판타지는 바로바로 저장돼 있습니다. 메인 화면으로 나갑니다' : '이 구단을 저장하고 메인 화면으로 나갑니다. 다시 하려면 메인 화면 › 이어하기 · 불러오기'}</small></div>
+              <div class="sv-slot-act"><button class="btn-ghost sv-out">나가기</button></div></div>
+          </div>
         </div>`;
+      $('.sv-out', el).onclick = () => this.leave();
       const au = $('#sv-auto', el); if (au) au.onchange = e => { s.autosave = e.target.checked; Settings.save(s); UI.toast(s.autosave ? '자동 저장 켜짐' : '자동 저장 꺼짐'); };
       const name = tag => SaveSystem.TAG[tag] || tag;
       const doSave = (k, tag) => { if (SaveSystem.put(k, SaveSystem.snapshot())) { UI.toast(`${name(tag)}에 저장했습니다`); draw(); } else UI.toast('저장하지 못했습니다'); };
@@ -436,6 +442,19 @@ Views['career-profile'] = el => Career.profile(el);
 Views['career-reputation'] = el => Career.reputation(el);
 Views['career-record'] = el => Career.record(el);
 Views['career-other-teams'] = el => Career.otherTeams(el);
+// 구단에서 나가기 (설정 › 저장): 커리어는 기본 저장 칸에 저장한 뒤, 판타지는 이미 저장돼 있으니 바로 메인 화면으로.
+//   메인 화면 이동은 게임 설정의 '메인 화면으로'와 같은 방식(페이지를 새로 읽어 원본 데이터로)
+Career.leave = function () {
+  const go = () => { try { sessionStorage.removeItem(SaveSystem.TAB); sessionStorage.removeItem(SaveSystem.PENDING); sessionStorage.setItem('lm27.toTitle', '1'); } catch (e) {}
+    App.careerActive = false; location.reload(); };
+  if (SaveSystem.fz()) return UI.modal({ title: '구단에서 나가기', body: '메인 화면으로 나갑니다. 판타지는 이미 저장돼 있어 메인 화면 › 판타지 › 이어하기로 돌아올 수 있습니다.', actions: [{ label: '취소' }, { label: '나가기', primary: true, onClick: go }] });
+  const can = SaveSystem.canSave();
+  UI.modal({ title: '구단에서 나가기', body: can ? '지금 상태를 <b>기본 저장</b> 칸에 저장하고 메인 화면으로 나갑니다.' : '지금은 저장할 수 없는 때입니다(경기 중 등). 저장 없이 나가면 마지막 저장 이후 진행은 사라집니다.',
+    actions: [{ label: '취소' }, ...(can ? [{ label: '저장 없이 나가기', onClick: go }, { label: '저장하고 나가기', primary: true, onClick: () => {
+      const k = SaveSystem.ckey(SaveSystem.cid(), 'main');
+      if (!SaveSystem.put(k, SaveSystem.snapshot())) { UI.toast('저장하지 못해 나가지 않았습니다'); return; }
+      go(); } }] : [{ label: '저장 없이 나가기', primary: true, onClick: go }])] });
+};
 Views['settings-save'] = el => Career.settings(el);
 // 게임 설정 · 플레이 기록 (1.0.0: 커리어 메뉴에서 따로 뺀 설정 메뉴)
 Views['settings-game'] = el => {
