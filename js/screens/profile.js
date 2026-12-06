@@ -3,6 +3,20 @@ Screens.profile = {
   SECS: ['basic', 'career', 'look'],
   sec: 'basic',
 
+  // 깃허브 주소(github.io)에서만: 출생지에 비밀 코드를 넣으면 이 브라우저는 앞으로 lm27.party와 같은 최신 빌드로 열린다 (js/beta.js)
+  //   최신 빌드는 깃허브의 베타 경로에 있고, 세이브는 그 경로 전용이다. 온라인 대련 · 접속자 수는 lm27.party 서버에 붙는다
+  INSIDER: 'qwertyuiop',
+  insider(v) {
+    if (String(v).trim().toLowerCase() !== this.INSIDER || !/github\.io$/.test(location.hostname) || window.LM_BETA || this._ins) return;
+    this._ins = true;
+    try {
+      localStorage.setItem('lm27.insider', '1');
+      localStorage.setItem('beta:lm27.oserver', 'https://lm27.party');   // 베타 경로는 저장소 키 앞에 'beta:'가 붙는다 (js/beta.js) → 그쪽 온라인 서버 주소
+    } catch (e) { this._ins = false; return; }
+    UI.toast('🔓 최신 빌드로 이동합니다 (원래 사이트: 주소 뒤에 ?insider=off)', 3000);
+    setTimeout(() => location.replace(location.pathname.replace(/[^/]*$/, '') + window.LM_INSIDER_DIR), 1500);
+  },
+
   init() {
     this.el = $('#screen-profile');
     this.reset();
@@ -25,7 +39,7 @@ Screens.profile = {
     bind('#pf-name', v => this.m.name = v.trim());
     bind('#pf-nick', v => this.m.nick = v.trim());
     bind('#pf-birth', v => this.m.birthdate = v);
-    bind('#pf-birthplace', v => this.m.birthplace = v.trim());
+    bind('#pf-birthplace', v => { this.m.birthplace = v.trim(); this.insider(v); });
     bind('#pf-display', v => this.m.display = v);
     bind('#pf-nation', v => {
       this.m.nation = v;

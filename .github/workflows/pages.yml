@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # 숨은 입구(js/beta.js)로 들어오는 최신 빌드(베타 경로)를 개발 브랜치와 맞춰 두려고 1시간마다 다시 올린다
+  schedule:
+    - cron: '23 * * * *'
 
 permissions:
   contents: read
