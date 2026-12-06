@@ -6,6 +6,9 @@
 //   다음 세트: 둘 다 '다음 세트'(relay 'nx')를 누르면 시작. 진 쪽이 블루
 (() => {
   const isOl = id => typeof id === 'string' && id.startsWith('ol-');
+  // ICON 카드: 모든 챔피언 숙련 최대 (시그니처는 스냅샷의 sig). 예전에는 숙련 상위 14개만 보내서, 전부 20인 ICON은 아무 14개만 남고 나머지 챔피언이 '기록 없음'이 됐다 (베타 제보)
+  const iconMast = c => { const sig = new Set((c.m || []).filter(e => e.sig).map(e => e.c)), M = (typeof MasteryModel !== 'undefined' && MasteryModel.MAX) || 20;
+    return (Champions.list || []).map(ch => ({ c: ch.id, m: M, sig: sig.has(ch.id), g: 0 })); };
   // ---------- 엔진 연결: 'ol-' 팀 · 선수는 Online.T에서 찾고, 로컬 상태 대신 스냅샷을 쓴다 ----------
   const hook = () => {
     if (hook.done) return; hook.done = true;
@@ -36,7 +39,7 @@
     mine() {
       const F = Fantasy.F(), t = App.db.teams.find(x => x.id === F.team) || {};
       const lite = c => { const v = Fantasy.view(c), id = 'fz-' + c.uid;
-        let m = []; try { m = Mastery.pool(id).slice().sort((a, b) => (b.m || 0) - (a.m || 0)).slice(0, 14).map(e => ({ c: e.c, m: e.m || 0, sig: !!e.sig, g: e.g || 0 })); } catch (e) {}
+        let m = []; try { m = Mastery.pool(id).slice().sort((a, b) => (b.m || 0) - (a.m || 0)).slice(0, c.icon ? 14 : 40).map(e => ({ c: e.c, m: e.m || 0, sig: !!e.sig, g: e.g || 0 })); } catch (e) {}   // ICON은 받는 쪽에서 전 챔피언 20으로 채운다 (teamOf)
         let tr = []; try { tr = (Traits.of ? Traits.of(id) : []).map(x => x.id); } catch (e) {}
         return { name: v.name, role: v.role, ovr: v.ovr, base: c.ovr, nation: v.nation, photo: v.photo, icon: v.icon, lv: v.lv, league: v.league, tm: v.tm, yy: v.yy, photoFit: v.photoFit, m, tr,
           team: { id: v.team.id, short: v.team.short, logo: v.team.logo, league: v.team.league, color: v.team.color } }; };
@@ -48,7 +51,7 @@
     teamOf(n) {
       const s = this.room.seats[n] || {}, cards = s.cards || [], ft = (cards[0] && cards[0]._ft) || {}, enh = this.room.rules.enh !== false;
       const t = { id: 'ol-' + n, name: s.team || s.name || n + 'P', short: (ft.short || s.name || n + 'P').slice(0, 6), league: ft.league || 'LCK', color: ft.color || (n === 1 ? '#3b7bff' : '#e2575c'), logo: ft.logo || '', staff: [], cl: [], rep: 3 };
-      t.players = cards.map((c, i) => ({ id: `ol-${n}-${c.role || i}`, name: c.name, role: c.role, ovr: enh ? c.ovr : (c.base || c.ovr), photo: c.photo, nation: c.nation, sub: false, mast: c.m || [], tr: c.tr || [], age: 22 }));
+      t.players = cards.map((c, i) => ({ id: `ol-${n}-${c.role || i}`, name: c.name, role: c.role, ovr: enh ? c.ovr : (c.base || c.ovr), photo: c.photo, nation: c.nation, sub: false, mast: c.icon ? iconMast(c) : c.m || [], tr: c.tr || [], age: 22 }));
       return t;
     },
     need() { return Math.ceil((this.room.rules.sets || 1) / 2); },
