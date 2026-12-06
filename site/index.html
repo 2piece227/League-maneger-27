@@ -360,7 +360,7 @@ footer .brand { font-size: 16px; }
         ol.innerHTML = rows.map((x, i) => {
           const d = x.detail || {}, n = Number(x.score) || 0;
           const sc = b === 'fz_value' ? `🪙 ${n.toLocaleString('ko-KR')}` : `${n.toLocaleString('ko-KR')}점`;
-          return `<li><i>${i + 1}</i><b>${esc(x.name)}${d.tn ? `<small>${esc(d.tn)}</small>` : ''}</b><em>${sc}</em></li>`;
+          return `<li><i>${i + 1}</i><b>${esc(x.name)}${b === 'career' ? (d.s ? `<small>감독 ${esc(d.s)}시즌</small>` : '') : d.tn ? `<small>${esc(d.tn)}</small>` : ''}</b><em>${sc}</em></li>`;
         }).join('');
       } catch (e) { ol.innerHTML = '<li class="rk-wait">랭킹을 불러오지 못했습니다.</li>'; }
     }

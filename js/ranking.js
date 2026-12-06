@@ -33,10 +33,10 @@ const Ranking = {
       if (d.w + d.l > 0) out.push({ board: 'fz_duel', team: F.team, score: d.w * 1000 + Math.min(999, Math.round(d.w / (d.w + d.l) * 999)), detail: { w: d.w, l: d.l } });
     } else if (App.state.manager && typeof Career !== 'undefined') {
       let S; try { S = Career.stats(); } catch (e) { return out; }
-      const cur = (S.ten || []).find(x => !x.to) || (S.ten || []).slice(-1)[0] || {};
       const intl = new Set((S.intl || []).map(e => e.year + ':' + e.base.replace('-playin', ''))).size;
       const score = S.titles.reduce((s, t) => s + (this.TROPHY[t.kind] || 10), 0) * 10 + intl * 30 + S.won.length;
-      out.push({ board: 'career', team: cur.team || '', score, detail: { t: S.titles.length, i: intl, w: S.won.length, g: S.games.length, s: S.seasons || 0 } });
+      out.push({ board: 'career', team: '', score,   // 커리어는 감독 전체 기록 — 팀을 붙이지 않는다
+        detail: { t: S.titles.length, i: intl, w: S.won.length, g: S.games.length, s: S.seasons || 0 } });
     }
     return out;
   },
@@ -135,7 +135,7 @@ const Ranking = {
       if (this.joined()) await this.submit().catch(() => {});
       const [{ rows, total }, me] = await Promise.all([this.top(board), this.myRank(board).catch(() => null)]);
       if (el.dataset.board !== board) return;
-      const uid = (Cloud.user() || {}).id, team = r => (r.detail && r.detail.tn) || ((this.team(r.team) || {}).short) || '';
+      const uid = (Cloud.user() || {}).id, team = r => board === 'career' ? (r.detail && r.detail.s ? `감독 ${r.detail.s}시즌` : '') : (r.detail && r.detail.tn) || ((this.team(r.team) || {}).short) || '';
       const pod = (r, i) => { if (!r) return '<div class="rk-pd empty"></div>'; const [a, b] = this.fmt(board, r); return `<div class="rk-pd p${i + 1}${r.user_id === uid ? ' me' : ''}"><span class="rk-medal">${i + 1}</span>${this.avatar(r.name)}<b>${UI.esc(r.name)}</b><small>${UI.esc(team(r))}</small><em>${a}</em><span class="rk-sub">${UI.esc(b)}</span></div>`; };
       const row = (r, i) => { const [a, b] = this.fmt(board, r); return `<li class="${r.user_id === uid ? 'me' : ''}"><b class="rk-n">${i + 1}</b><span class="rk-name">${UI.esc(r.name)}<small>${UI.esc(team(r))}</small></span><span class="rk-sc"><b>${a}</b><small>${UI.esc(b)}</small></span></li>`; };
       const mineCard = me ? `<div class="rk-me"><span>내 순위</span><b>${me.rank}<small>위</small></b><span>${this.fmt(board, me)[0]} · 참여 ${total.toLocaleString('ko-KR')}명 중</span></div>` : '';
