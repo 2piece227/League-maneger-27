@@ -111,6 +111,14 @@ h2 { margin: 8px 0 14px; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.25;
 .on-card p { margin: 0; color: var(--dim); font-size: 14px; }
 .on-card.now { border: 1px solid rgba(61,220,132,.45); background: linear-gradient(160deg, rgba(61,220,132,.10), rgba(17,26,44,.6)); }
 .on-card.now small { color: #3ddc84; }
+.on-card.rk { border-style: solid; }
+.rk-top { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.rk-top li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 14px; }
+.rk-top li i { font-style: normal; font-weight: 800; text-align: center; color: var(--mute); }
+.rk-top li:nth-child(1) i { color: #f0d58a; } .rk-top li:nth-child(2) i { color: #cfd8e6; } .rk-top li:nth-child(3) i { color: #d49a6a; }
+.rk-top li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rk-top li b small { margin-left: 6px; font-weight: 500; letter-spacing: 0; color: var(--mute); }
+.rk-top li em { font-style: normal; color: var(--dim); font-size: 13px; white-space: nowrap; }
+.rk-top .rk-wait { display: block; color: var(--mute); font-size: 13px; }
 .on-go { display: inline-block; margin-top: 12px; font-weight: 700; font-size: 14px; color: #3ddc84; text-decoration: none; }
 .on-go:hover { text-decoration: underline; }
 
@@ -261,16 +269,16 @@ footer .brand { font-size: 16px; }
     </div>
   </section>
 
-  <!-- 온라인: 실시간 대련(판타지) · 랭킹(준비 중) -->
+  <!-- 온라인: 실시간 대련(판타지) · 랭킹(실시간 상위 5명) -->
   <section id="online" style="background: var(--bg2)">
     <div class="wrap">
       <span class="eyebrow">Online</span>
       <h2>다른 감독들과 겨루세요</h2>
-      <p class="sub">판타지 모드에서 키운 내 팀으로 친구와 실시간 대련을 할 수 있습니다. 랭킹은 준비 중이며, 소식은 디스코드에서 가장 먼저 전합니다.</p>
+      <p class="sub">판타지 모드에서 키운 내 팀으로 친구와 실시간 대련을 할 수 있습니다. 디스코드나 구글로 로그인하면 내 기록이 랭킹에 자동으로 올라갑니다.</p>
       <div class="online">
         <div class="on-card now"><small>FANTASY · 지금 가능</small><h4>실시간 대련</h4><p>방을 만들고 6자리 코드로 친구를 부르세요. 세트 수 · 피어리스 · 강화 적용 · 픽 시간을 정하고, 실시간 밴픽 → 같은 경기를 함께 관전 → 다음 세트(진 쪽이 블루)로 이어집니다.</p><a class="on-go" href="play/">판타지 모드에서 시작 ›</a></div>
-        <div class="on-card"><small>FANTASY · 준비 중</small><h4>구단 가치 랭킹</h4><p>보유 카드와 강화 단계, 대련 전적으로 전체 감독 중 내 팀의 순위를 매깁니다.</p></div>
-        <div class="on-card"><small>CAREER · 준비 중</small><h4>업적 점수 랭킹</h4><p>우승 · 기록 · 커리어 업적을 점수로 환산해 전체 감독과 순위를 겨룹니다.</p></div>
+        <div class="on-card rk" data-b="fz_value"><small>FANTASY · 랭킹</small><h4>구단 가치 TOP 5</h4><ol class="rk-top"><li class="rk-wait">불러오는 중…</li></ol></div>
+        <div class="on-card rk" data-b="career"><small>CAREER · 랭킹</small><h4>감독 점수 TOP 5</h4><ol class="rk-top"><li class="rk-wait">불러오는 중…</li></ol></div>
       </div>
     </div>
   </section>
@@ -336,6 +344,27 @@ footer .brand { font-size: 16px; }
   const show = i => { img.src = G[i][0]; img.alt = G[i][1]; cap.textContent = G[i][1]; tabs.forEach((b, j) => b.classList.toggle('on', i === j)); };
   tabs.forEach(b => b.addEventListener('click', () => show(+b.dataset.i)));
   show(0);
+</script>
+<script>
+  // 랭킹 상위 5명 (Supabase 공개 읽기 — 공개 키만 쓴다)
+  (async () => {
+    const URL = 'https://hehqavwgpeuwlzehwtst.supabase.co', KEY = 'sb_publishable_kusdYrAnhdngNNM3hK5Jqw_wLadC6nr';
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    for (const card of document.querySelectorAll('.on-card.rk')) {
+      const b = card.dataset.b, ol = card.querySelector('.rk-top');
+      try {
+        const r = await fetch(`${URL}/rest/v1/rankings?select=name,team,score,detail&board=eq.${b}&order=score.desc,updated_at.asc&limit=5`, { headers: { apikey: KEY } });
+        if (!r.ok) throw new Error(r.status);
+        const rows = await r.json();
+        if (!rows.length) { ol.innerHTML = '<li class="rk-wait">아직 기록이 없습니다. 첫 번째 감독이 되어 보세요!</li>'; continue; }
+        ol.innerHTML = rows.map((x, i) => {
+          const d = x.detail || {}, n = Number(x.score) || 0;
+          const sc = b === 'fz_value' ? `🪙 ${n.toLocaleString('ko-KR')}` : `${n.toLocaleString('ko-KR')}점`;
+          return `<li><i>${i + 1}</i><b>${esc(x.name)}${d.tn ? `<small>${esc(d.tn)}</small>` : ''}</b><em>${sc}</em></li>`;
+        }).join('');
+      } catch (e) { ol.innerHTML = '<li class="rk-wait">랭킹을 불러오지 못했습니다.</li>'; }
+    }
+  })();
 </script>
 </body>
 </html>

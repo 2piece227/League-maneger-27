@@ -12,7 +12,32 @@
 - 랭킹 3종: 판타지 구단 가치 (`fz_value`) · 판타지 대련 (`fz_duel`) · 커리어 감독 점수 (`career`). 계산은 `js/ranking.js`.
 - 쓰기는 `submit_score()` · `rename_ranker()` · `leave_ranking()` 함수로만 됩니다 (자기 줄만, 20초에 한 번).
 - 부정 기록은 대시보드 → Table Editor → `rankings`에서 줄을 지우면 됩니다.
-- 디스코드 로그인은 아직 꺼져 있습니다 (`Cloud.DISCORD = false`).
+- 2026-12-06부터 투표 · 랭킹 · AP26 보상은 **디스코드 · 구글 로그인 계정만** 됩니다 (아래).
+
+## 디스코드 · 구글 로그인 켜기 (2026-12-06)
+
+익명 계정은 시크릿 창 · 다른 브라우저마다 새로 생겨서 투표를 몰아주거나 AP26 보상을 여러 번 받을 수 있었습니다. 그래서 로그인한 계정만 받습니다.
+
+**순서대로** 하세요. 4번 SQL을 먼저 실행하면 로그인이 켜지기 전까지 아무도 투표 · 랭킹에 참여할 수 없습니다.
+
+1. **디스코드**: https://discord.com/developers/applications → New Application → **OAuth2**
+   - Redirects에 `https://hehqavwgpeuwlzehwtst.supabase.co/auth/v1/callback` 추가
+   - Client ID · Client Secret을 복사해 Supabase → **Authentication → Sign In / Providers → Discord**에 붙이고 켭니다.
+2. **구글**: https://console.cloud.google.com → API 및 서비스 → **OAuth 동의 화면**(외부, 앱 이름 LM 27) → **사용자 인증 정보 → OAuth 클라이언트 ID**(웹 애플리케이션)
+   - 승인된 리디렉션 URI: `https://hehqavwgpeuwlzehwtst.supabase.co/auth/v1/callback`
+   - 클라이언트 ID · 보안 비밀을 Supabase → Providers → **Google**에 붙이고 켭니다.
+   - 동의 화면을 **프로덕션으로 게시**해야 아무 구글 계정이나 로그인됩니다 (테스트 상태면 등록한 사람만).
+3. Supabase → **Authentication → URL Configuration**
+   - Site URL: `https://lm27.party/play/`
+   - Redirect URLs: `https://lm27.party/play/**`, `https://lm27.party/**`
+   - **Authentication → Sign In / Providers → Allow manual linking** 켜기 (익명으로 했던 투표를 로그인 계정에 그대로 잇는 데 필요)
+4. SQL Editor에서 `supabase/migrations/20261206010000_login.sql` 실행
+   - 익명 투표는 지우지 않고 집계에서만 뺍니다. 같은 브라우저에서 로그인하면 그 투표가 그대로 확정됩니다.
+   - 익명 랭킹 기록은 지웁니다. 로그인하면 다음 저장 때 자동으로 다시 올라갑니다.
+   - 투표 수 확인: `select * from public.ap26_count();` (로그인 · 익명)
+5. AP26 카드가 나올 때: `ap26_released()`를 `select true`로 바꿔 다시 실행. 보상은 `claim_ap26(카드)`로 계정당 한 번 (`ap26_claims`).
+
+비밀값(Client Secret · service_role 키 · DB 비밀번호)은 Supabase 대시보드에만 넣고 저장소 · 채팅에 붙이지 마세요.
 
 ---
 

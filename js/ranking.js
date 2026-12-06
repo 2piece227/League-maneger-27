@@ -2,7 +2,7 @@
 //   fz_value  판타지 구단 가치 — 가진 카드(재료 제외)의 판매가 합
 //   fz_duel   판타지 온라인 대련 — 승 × 1000 + 승률(0~999)
 //   career    커리어 감독 점수 — 우승(대회 무게) + 국제대회 출전 + 경기 승리
-//   참여는 선택: 처음 '내 기록 올리기'를 누르면 랭킹 이름을 정하고 익명 계정을 만든다. 그 뒤로는 5분마다 · 대련이 끝날 때 자동으로 올린다
+//   디스코드 · 구글로 로그인하면 자동 참여 (이름 = 계정 이름, 바꿀 수 있음). 5분마다 · 대련이 끝날 때 올린다. '빠지기'로 그만둘 수 있다
 const Ranking = {
   BOARDS: [
     ['fz_value', '판타지 구단 가치', '가진 카드(재료 제외)의 판매가 합'],
@@ -15,7 +15,7 @@ const Ranking = {
   pref() { try { return JSON.parse(localStorage.getItem(this.KEY) || '{}') || {}; } catch (e) { return {}; } },
   setPref(p) { try { localStorage.setItem(this.KEY, JSON.stringify(p)); } catch (e) {} },
   on() { return typeof Cloud !== 'undefined' && Cloud.on(); },
-  joined() { return this.on() && !!this.pref().on; },
+  joined() { return this.on() && typeof Cloud !== 'undefined' && Cloud.member() && !this.pref().off; },
   team(id) { return ((App.db && App.db.teams) || []).find(t => t.id === id) || null; },
   fz() { return typeof Fantasy !== 'undefined' && Fantasy.on && Fantasy.on() && App.state && App.state.fantasy; },
   // ---------- 지금 저장에서 점수 계산 ----------
@@ -40,38 +40,37 @@ const Ranking = {
     }
     return out;
   },
-  name() { const p = this.pref(); return p.name || (App.state && App.state.manager && App.state.manager.name) || ''; },
-  // ---------- 올리기 ----------
+  // 이름: 직접 바꾼 이름이 있으면 그것, 없으면 로그인 계정 이름 (디스코드 표시 이름 · 구글 이름)
+  name() { const p = this.pref(); return (p.name || (typeof Cloud !== 'undefined' && Cloud.name()) || '감독').slice(0, 16); },
+  // ---------- 올리기: 로그인하면 자동 (빠지기를 누르기 전까지) ----------
   async submit(force) {
     if (!this.joined()) return 0;
-    const rows = this.mine(), name = this.pref().name; if (!rows.length || !name) return 0;
-    await Cloud.ensure();
+    const rows = this.mine(); if (!rows.length) return 0;
     let n = 0;
     for (const r of rows) {
       const k = JSON.stringify(r);
       if (!force && this._last[r.board] === k) continue;
-      await Cloud.call('submit_score', { p_board: r.board, p_name: name, p_team: r.team, p_score: r.score, p_detail: r.detail });
+      const t = this.team(r.team);
+      await Cloud.call('submit_score', { p_board: r.board, p_name: this.name(), p_team: r.team, p_score: r.score, p_detail: { ...r.detail, tn: t ? (t.short || t.name || '') : '' } });
       this._last[r.board] = k; n++;
     }
     return n;
   },
   async join() {
-    const p = this.pref(), cur = p.name || this.name();
-    const name = (prompt('랭킹에 표시할 이름 (1~16자)', cur) || '').trim().slice(0, 16);
-    if (!name) return false;
-    try {
-      this.setPref({ ...p, on: true, name });
-      await Cloud.ensure();
-      if (p.on && p.name !== name) await Cloud.call('rename_ranker', { p_name: name });
-      const n = await this.submit(true);
-      UI.toast(n ? '랭킹에 내 기록을 올렸습니다' : '랭킹에 참여했습니다. 게임을 진행하면 기록이 올라갑니다', 3000);
-      return true;
-    } catch (e) { this.setPref(p); UI.toast('랭킹 연결 실패: ' + e.message, 4500); return false; }
+    if (!Cloud.member()) { Cloud.login('discord', 'rank'); return false; }
+    const p = this.pref(); this.setPref({ ...p, off: false });
+    try { const n = await this.submit(true); UI.toast(n ? '랭킹에 내 기록을 올렸습니다' : '랭킹에 참여했습니다. 게임을 진행하면 기록이 올라갑니다', 3000); return true; }
+    catch (e) { UI.toast('랭킹 연결 실패: ' + e.message, 4500); return false; }
+  },
+  async rename() {
+    const name = (prompt('랭킹에 표시할 이름 (1~16자, 비우면 계정 이름)', this.pref().name || '') ?? null); if (name == null) return false;
+    const v = name.trim().slice(0, 16), p = this.pref(); this.setPref({ ...p, name: v });
+    try { await Cloud.call('rename_ranker', { p_name: v || Cloud.name() }); return true; } catch (e) { UI.toast('이름을 바꾸지 못했습니다: ' + e.message, 4000); return false; }
   },
   async leave() {
-    if (!confirm('랭킹에서 내 기록을 모두 지울까요?')) return false;
+    if (!confirm('랭킹에서 내 기록을 모두 지울까요? (다시 참여하기 전까지 자동으로 올라가지 않습니다)')) return false;
     try { await Cloud.call('leave_ranking'); } catch (e) { UI.toast('지우지 못했습니다: ' + e.message, 4000); return false; }
-    this.setPref({ ...this.pref(), on: false }); this._last = {}; UI.toast('랭킹에서 빠졌습니다'); return true;
+    this.setPref({ ...this.pref(), off: true }); this._last = {}; UI.toast('랭킹에서 빠졌습니다'); return true;
   },
   tick() { if (!this.joined() || document.hidden) return; this.submit().catch(e => console.warn('[ranking]', e)); },
   // ---------- 읽기 ----------
@@ -100,51 +99,61 @@ const Ranking = {
     return `<span class="rk-team">${t.logo ? `<img src="${UI.esc(t.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${UI.esc(t.short || t.name || '')}</span>`;
   },
   // ---------- 화면 ----------
+  ICON: { fz_value: '💎', fz_duel: '⚔️', career: '🏆' },
   open(board) {
     if (!this.on()) return UI.toast('랭킹 서버가 아직 연결되지 않았습니다');
     const def = board || (this.fz() ? 'fz_value' : App.state && App.state.manager ? 'career' : 'fz_value');
-    UI.modal({ title: '랭킹', body: `<div class="rk"><div class="rk-tabs">${this.BOARDS.map(([k, n]) => `<button data-rk="${k}"${k === def ? ' class="on"' : ''}>${n.replace(/^(판타지|커리어) /, '<small>$1 </small>')}</button>`).join('')}</div><div class="rk-body"></div><div class="rk-foot"></div></div>`, actions: [{ label: '닫기' }] });
+    UI.modal({ title: '랭킹', body: `<div class="rk"><div class="rk-acct"></div><div class="rk-tabs">${this.BOARDS.map(([k, n]) => `<button data-rk="${k}"${k === def ? ' class="on"' : ''}><i>${this.ICON[k]}</i><span>${n.replace(/^(판타지|커리어) /, '<small>$1 </small>')}</span></button>`).join('')}</div><div class="rk-body"></div></div>`, actions: [{ label: '닫기' }] });
     const el = [...document.querySelectorAll('.modal-back .rk')].pop(); if (!el) return;
     el.closest('.modal').classList.add('rk-modal');
     el.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { el.querySelectorAll('[data-rk]').forEach(x => x.classList.toggle('on', x === b)); this.draw(el, b.dataset.rk); });
-    this.draw(el, def);
+    Cloud.sb().then(() => this.draw(el, def));
+  },
+  avatar(name, url) { return url ? `<img class="rk-av" src="${UI.esc(url)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'rk-av',textContent:'${UI.esc(String(name || '?').slice(0, 1))}'}))">` : `<i class="rk-av">${UI.esc(String(name || '?').slice(0, 1))}</i>`; },
+  acctDraw(el) {
+    const box = el.querySelector('.rk-acct'); if (!box) return;
+    if (!Cloud.member()) {
+      box.innerHTML = `<div class="rk-ac out"><div><b>로그인하면 내 기록이 자동으로 올라갑니다</b><small>디스코드 · 구글 계정 하나에 한 자리 · 이름은 계정 이름으로 (바꿀 수 있음)</small></div>${Cloud.loginBtns('rank')}</div>`;
+      Cloud.bindLogin(box); return;
+    }
+    const m = (Cloud.user() || {}).user_metadata || {}, on = this.joined();
+    box.innerHTML = `<div class="rk-ac">${this.avatar(this.name(), m.avatar_url)}<div><b>${UI.esc(this.name())}</b><small>${UI.esc(Cloud.via())} 계정 · ${on ? '<em class="on">랭킹 참여 중 · 자동으로 올라갑니다</em>' : '<em>랭킹에서 빠져 있음</em>'}</small></div>
+      <span class="rk-btns">${on ? '<button class="btn-ghost sm" data-rf="name">이름</button><button class="btn-ghost sm" data-rf="leave">빠지기</button>' : '<button class="btn-primary sm" data-rf="join">다시 참여</button>'}<button class="btn-ghost sm" data-rf="out">로그아웃</button></span></div>`;
+    box.querySelectorAll('[data-rf]').forEach(b => b.onclick = async () => {
+      b.disabled = true; const k = b.dataset.rf;
+      const ok = k === 'leave' ? await this.leave() : k === 'name' ? await this.rename() : k === 'out' ? (await Cloud.logout(), true) : await this.join();
+      b.disabled = false; if (ok) this.draw(el, el.dataset.board);
+    });
   },
   async draw(el, board) {
-    const body = el.querySelector('.rk-body'), foot = el.querySelector('.rk-foot'), B = this.BOARDS.find(b => b[0] === board);
-    el.dataset.board = board;
-    body.innerHTML = `<p class="rk-desc">${B[2]}</p><div class="rk-load">불러오는 중…</div>`;
-    this.footDraw(el, board);
+    const body = el.querySelector('.rk-body'), B = this.BOARDS.find(b => b[0] === board);
+    el.dataset.board = board; this.acctDraw(el);
+    const can = this.mine().some(r => r.board === board);
+    const note = Cloud.member() && !can ? `<p class="rk-note">${board === 'career' ? '커리어 저장을 플레이하는 동안' : '판타지 저장을 플레이하는 동안'} 이 랭킹에 기록이 올라갑니다.</p>` : '';
+    body.innerHTML = `<p class="rk-desc">${B[2]}</p>${note}<div class="rk-load">불러오는 중…</div>`;
     try {
       if (this.joined()) await this.submit().catch(() => {});
       const [{ rows, total }, me] = await Promise.all([this.top(board), this.myRank(board).catch(() => null)]);
       if (el.dataset.board !== board) return;
-      const uid = (Cloud.user() || {}).id;
-      const row = (r, i) => { const [a, b] = this.fmt(board, r); return `<li class="${r.user_id === uid ? 'me' : ''}${i < 3 ? ' top' + (i + 1) : ''}"><b class="rk-n">${i + 1}</b><span class="rk-name">${UI.esc(r.name)}</span>${this.teamCell(r.team)}<span class="rk-sc"><b>${a}</b><small>${UI.esc(b)}</small></span></li>`; };
-      body.innerHTML = `<p class="rk-desc">${B[2]} · 참여 ${total.toLocaleString('ko-KR')}명</p>`
-        + (rows.length ? `<ol class="rk-list">${rows.map(row).join('')}</ol>` : `<div class="rk-load">아직 기록이 없습니다. 첫 번째로 올려 보세요!</div>`)
-        + (me && !rows.some(r => r.user_id === uid) ? `<ol class="rk-list rk-mine"><li class="me"><b class="rk-n">${me.rank}</b><span class="rk-name">${UI.esc(me.name)}</span>${this.teamCell(me.team)}<span class="rk-sc"><b>${this.fmt(board, me)[0]}</b><small>${UI.esc(this.fmt(board, me)[1])}</small></span></li></ol>` : '');
+      const uid = (Cloud.user() || {}).id, team = r => (r.detail && r.detail.tn) || ((this.team(r.team) || {}).short) || '';
+      const pod = (r, i) => { if (!r) return '<div class="rk-pd empty"></div>'; const [a, b] = this.fmt(board, r); return `<div class="rk-pd p${i + 1}${r.user_id === uid ? ' me' : ''}"><span class="rk-medal">${i + 1}</span>${this.avatar(r.name)}<b>${UI.esc(r.name)}</b><small>${UI.esc(team(r))}</small><em>${a}</em><span class="rk-sub">${UI.esc(b)}</span></div>`; };
+      const row = (r, i) => { const [a, b] = this.fmt(board, r); return `<li class="${r.user_id === uid ? 'me' : ''}"><b class="rk-n">${i + 1}</b><span class="rk-name">${UI.esc(r.name)}<small>${UI.esc(team(r))}</small></span><span class="rk-sc"><b>${a}</b><small>${UI.esc(b)}</small></span></li>`; };
+      const mineCard = me ? `<div class="rk-me"><span>내 순위</span><b>${me.rank}<small>위</small></b><span>${this.fmt(board, me)[0]} · 참여 ${total.toLocaleString('ko-KR')}명 중</span></div>` : '';
+      body.innerHTML = `<p class="rk-desc">${B[2]} · 참여 ${total.toLocaleString('ko-KR')}명</p>${note}${mineCard}`
+        + (rows.length ? `<div class="rk-podium">${pod(rows[1], 1)}${pod(rows[0], 0)}${pod(rows[2], 2)}</div>${rows.length > 3 ? `<ol class="rk-list" start="4">${rows.slice(3).map((r, i) => row(r, i + 3)).join('')}</ol>` : ''}`
+          : `<div class="rk-load">아직 기록이 없습니다. ${Cloud.member() ? '게임을 진행하면 첫 번째로 올라갑니다!' : '로그인하고 첫 번째로 올라가 보세요!'}</div>`);
     } catch (e) { if (el.dataset.board === board) body.innerHTML = `<p class="rk-desc">${B[2]}</p><div class="rk-load">랭킹을 불러오지 못했습니다: ${UI.esc(e.message)}</div>`; }
-  },
-  footDraw(el, board) {
-    const foot = el.querySelector('.rk-foot'), p = this.pref(), can = this.mine().some(r => r.board === board);
-    const note = can ? '' : `<small>${board === 'career' ? '커리어 저장을 플레이하는 중에' : '판타지 저장을 플레이하는 중에'} 기록이 올라갑니다.</small>`;
-    foot.innerHTML = this.joined()
-      ? `<span>랭킹 이름 <b>${UI.esc(p.name)}</b> ${note}</span><span class="rk-btns"><button class="btn-ghost sm" data-rf="name">이름 바꾸기</button><button class="btn-ghost sm" data-rf="leave">빠지기</button></span>`
-      : `<span>랭킹 참여는 선택입니다. 이름만 정하면 되고 가입은 필요 없습니다. ${note}</span><span class="rk-btns"><button class="btn-primary sm" data-rf="join">내 기록 올리기</button></span>`;
-    foot.querySelectorAll('[data-rf]').forEach(b => b.onclick = async () => {
-      b.disabled = true;
-      const ok = b.dataset.rf === 'leave' ? await this.leave() : await this.join();
-      b.disabled = false; if (ok) this.draw(el, board);
-    });
   },
   // 판타지 온라인 대련 화면 위쪽 한 줄
   box(board) {
     if (!this.on()) return '';
     const F = this.fz() ? Fantasy.F() : null, d = (F && F.duel) || { w: 0, l: 0 };
-    return `<div class="card cl-acct rk-box"><span>🏆 대련 전적 <b>${d.w}승 ${d.l}패</b>${this.joined() ? ' · 랭킹 참여 중' : ''}</span><button class="btn-ghost sm" data-rk-open="${board}">랭킹 보기</button></div>`;
+    return `<div class="card cl-acct rk-box"><span>🏆 대련 전적 <b>${d.w}승 ${d.l}패</b>${this.joined() ? ' · 랭킹 참여 중' : Cloud.member() ? '' : ' · 로그인하면 랭킹에 자동 등록'}</span><button class="btn-ghost sm" data-rk-open="${board}">랭킹 보기</button></div>`;
   },
   bind(el) { el.querySelectorAll('[data-rk-open]').forEach(b => b.onclick = () => this.open(b.dataset.rkOpen)); },
 };
 setInterval(() => Ranking.tick(), Ranking.EVERY);
 // 대련이 끝나면 바로 올린다
 if (typeof Online !== 'undefined' && Online.record) { const rec = Online.record.bind(Online); Online.record = function (w) { rec(w); setTimeout(() => Ranking.tick(), 500); }; }
+// 로그인하면 바로 한 번 올린다
+if (typeof Cloud !== 'undefined' && Cloud.sub) { let was = null; Cloud.sub(() => { const m = Cloud.member(); if (m && was === false) setTimeout(() => Ranking.tick(), 1500); was = m; }); }
