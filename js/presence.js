@@ -16,7 +16,7 @@
       P.ws = ws;
       ws.onopen = () => { P.tries = 0; clearInterval(P.ping); P.ping = setInterval(() => { try { ws.send('ping'); } catch (e) {} }, 30000); };
       ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m && m.t === 'n') { P.n = m.n | 0; P.paint(); } };
-      ws.onclose = () => { clearInterval(P.ping); if (P.ws === ws) P.ws = null; if (P.tries++ < 8 && !document.hidden) setTimeout(() => P.open(), Math.min(60000, 2000 * 2 ** P.tries)); };
+      ws.onclose = () => { clearInterval(P.ping); if (P.ws === ws) P.ws = null; if (document.hidden) return; P.tries++; setTimeout(() => P.open(), P.tries <= 8 ? Math.min(60000, 2000 * 2 ** P.tries) : 5 * 60 * 1000); };   // 서버가 잠깐 막혀도(요청 한도 등) 5분마다 다시 시도
       ws.onerror = () => {};
     },
     close() { const ws = P.ws; P.ws = null; clearInterval(P.ping); if (ws) try { ws.close(1000); } catch (e) {} },
