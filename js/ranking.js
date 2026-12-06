@@ -114,10 +114,8 @@ const Ranking = {
   },
   async rename() {
     const name = (prompt('랭킹에 표시할 이름 (1~16자, 비우면 계정 이름)', this.pref().name || '') ?? null); if (name == null) return false;
-    const v = name.trim().slice(0, 16), p = this.pref();
-    // 서버가 겹치는 이름 · 금지어를 거절하면 브라우저에도 남기지 않는다 (supabase/migrations/20261207020000_unique_names.sql)
-    try { await Cloud.call('rename_ranker', { p_name: v || Cloud.name() }); this.setPref({ ...p, name: v }); this._last = {}; return true; }
-    catch (e) { UI.toast('이름을 바꾸지 못했습니다: ' + e.message, 4000); return false; }
+    const v = name.trim().slice(0, 16), p = this.pref(); this.setPref({ ...p, name: v });
+    try { await Cloud.call('rename_ranker', { p_name: v || Cloud.name() }); return true; } catch (e) { UI.toast('이름을 바꾸지 못했습니다: ' + e.message, 4000); return false; }
   },
   async leave() {
     if (!confirm('랭킹에서 내 기록을 모두 지울까요? (다시 참여하기 전까지 자동으로 올라가지 않습니다)')) return false;
