@@ -122,7 +122,7 @@ const Match = {
             <div class="ms-chips">${this.teamChamps(opp).map(x => Mastery.chip({ c: x.c, m: x.m, g: x.g, w: x.w, k: x.k, d: x.d, a: x.a, sig: !!x.sig })).join('')}</div>
           </div>
         </div>
-        <div class="card"><div class="card-head"><h3>상대 선발 예상</h3></div>${this.rosterBlock(opp)}</div>` : ''}
+        ${typeof FzAI !== 'undefined' && Fantasy.on() ? `<div class="card"><div class="card-head"><h3>라인별 카드 비교</h3></div>${FzAI.vsHtml(t, opp)}</div>` : `<div class="card"><div class="card-head"><h3>상대 선발 예상</h3></div>${this.rosterBlock(opp)}</div>`}` : ''}
       </div>`;
     this.bindPlayers(el);
   },
