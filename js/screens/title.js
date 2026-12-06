@@ -127,39 +127,20 @@ Screens.title = {
       draw(SaveSystem.careers().length === 1 ? SaveSystem.careers()[0].cid : null);
     },
 
-    settings() {
+    // 설정 (1.0.0 개편): 바꾸는 즉시 저장 · 탭 두 개 (설정 · 플레이 기록)
+    settings(tab) {
+      if (typeof tab !== 'string') tab = 'set';
       const s = App.state.settings;
-      UI.modal({
-        title: '설정',
-        body: `
-          <div class="set-row"><div>인트로 건너뛰기<small>다음 실행부터 고지 화면 생략</small></div>
-            <input type="checkbox" id="set-skip" ${s.skipIntro ? 'checked' : ''}></div>
-          <div class="set-row"><div>기본 시뮬레이션 속도</div>
-            <select id="set-speed">
-              <option value="slow">느리게</option><option value="normal">보통</option><option value="fast">빠르게</option>
-            </select></div>
-          <div class="set-row"><div>효과음 볼륨</div>
-            <input type="range" id="set-vol" min="0" max="100" value="${s.volume}"></div>
-          <div class="set-row"><div>음악 재생기 숨기기<small>화면 아래 음악 버튼과 재생기를 아예 없앱니다 (음악도 꺼집니다)</small></div>
-            <input type="checkbox" id="set-muhide" ${typeof Music !== 'undefined' && Music.pref.hide ? 'checked' : ''}></div>
-          <div class="set-row"><div>세이브 백업<small>모든 저장을 파일로 내보내거나 다른 기기·주소에서 가져옵니다</small></div>
-            <button class="btn-ghost sm" id="set-backup">내보내기 / 가져오기</button></div>`,
-        actions: [
-          { label: '취소' },
-          {
-            label: '저장', primary: true,
-            onClick: m => {
-              s.skipIntro = $('#set-skip', m).checked;
-              s.simSpeed = $('#set-speed', m).value;
-              s.volume = +$('#set-vol', m).value;
-              if (typeof Music !== 'undefined') { const h = $('#set-muhide', m).checked; if (h !== !!Music.pref.hide) Music.setHidden(h); }
-              Settings.save(s);
-            },
-          },
-        ],
-      });
-      $('#set-speed').value = s.simSpeed;
-      $('#set-backup').onclick = () => Backup.open();
+      const m = UI.modal({ title: '설정', body: '<div class="su-tabs"><button data-t="set">⚙️ 설정</button><button data-t="play">📊 플레이 기록</button></div><div class="su-body"></div>', actions: [{ label: '닫기', primary: true }] });
+      const root = m.querySelector('.modal'); root.classList.add('su-modal');
+      const draw = t => {
+        root.querySelectorAll('.su-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+        const box = root.querySelector('.su-body');
+        if (t === 'play') { box.innerHTML = Play.card(); Play.bind(box); }
+        else { box.innerHTML = SetUI.body(s); SetUI.bind(box, s, { redraw: () => draw('set') }); }
+      };
+      root.querySelectorAll('.su-tabs button').forEach(b => b.onclick = () => draw(b.dataset.t));
+      draw(tab);
     },
 
     quit() {

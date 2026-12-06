@@ -39,6 +39,17 @@
 
 비밀값(Client Secret · service_role 키 · DB 비밀번호)은 Supabase 대시보드에만 넣고 저장소 · 채팅에 붙이지 마세요.
 
+## 익명 플레이 통계 보기 (2026-12-06)
+
+게임이 기기마다 무작위 번호 하나로 "오늘 모드별 · 화면별 플레이 시간"을 5분마다 보냅니다. 이름 · 계정 · 세이브 · IP는 보내지 않고, 플레이어가 설정 → 플레이 기록에서 끌 수 있습니다.
+
+1. SQL Editor에서 `supabase/migrations/20261206020000_play_stats.sql` 실행 (로그인 설정과 상관없이 바로 해도 됩니다)
+2. 보는 법 (SQL Editor, 결과 표 오른쪽 위 **Chart**로 그래프도 됩니다)
+   - `select * from play_daily;` — 날짜별 플레이한 기기 수 · 커리어/판타지/온라인/메인 화면 시간 · 모바일 비율 · 1인당 평균 분
+   - `select * from play_modes;` — 최근 30일 모드별 해 본 사람 수 · 총 시간 · 비율
+   - `select * from play_screens limit 30;` — 최근 30일 많이 쓰는 화면 순 (라우트 이름: `portal-overview` 대시보드, `fantasy-shop` 팩 상점, `match-live` 경기 중계, `online-duel` 대련 중 …)
+3. 이 표들은 브라우저 API로는 읽을 수 없습니다 (운영자 전용). 기기 번호는 브라우저마다 새로 생기니 "사람 수"는 대략입니다.
+
 ---
 
 # (보류) 온라인 계정 · 토큰 · 이적시장

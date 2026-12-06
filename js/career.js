@@ -407,34 +407,20 @@ const Career = {
             <div class="card">
               ${saveCard()}
             </div>
-            <div class="card">
-              <div class="card-head"><h3>게임 설정</h3></div>
-              <div class="set-row"><div>인트로 건너뛰기<small>다음 실행부터 고지 화면 생략</small></div><input type="checkbox" id="st-skip" ${s.skipIntro ? 'checked' : ''}></div>
-              <div class="set-row"><div>기본 시뮬레이션 속도</div>
-                <select id="st-speed"><option value="slow">느리게</option><option value="normal">보통</option><option value="fast">빠르게</option></select></div>
-              <div class="set-row"><div>효과음 볼륨</div><input type="range" id="st-vol" min="0" max="100" value="${s.volume}"></div>
-              <div class="set-row"><div>배경 음악<small>밴픽에서는 밴픽 음악, 그 밖의 화면에서는 월즈 주제가 (상단바 재생기)</small></div><input type="checkbox" id="st-music" ${typeof Music !== 'undefined' && Music.pref.on ? 'checked' : ''}></div>
-              <div class="set-row"><div>음악 재생기 숨기기<small>화면 아래 음악 버튼과 재생기를 아예 없앱니다 (음악도 꺼집니다)</small></div><input type="checkbox" id="st-muhide" ${typeof Music !== 'undefined' && Music.pref.hide ? 'checked' : ''}></div>
-              <div class="set-row"><div>튜토리얼<small>코치진이 화면마다 처음 들어갈 때 안내합니다</small></div><button class="btn-ghost sm" id="st-tut">처음부터 다시 보기</button></div>
-              <div class="set-row"><div>세이브 백업<small>모든 저장을 파일로 내보내거나 다른 기기·주소에서 가져옵니다</small></div><button class="btn-ghost sm" id="st-backup">내보내기 / 가져오기</button></div>
-              <div class="sv-foot"><button class="btn-ghost" id="st-title">메인 화면으로</button></div>
+            <div class="cr-col">
+              <div class="card"><div class="card-head"><h3>게임 설정 <small>바꾸면 바로 저장됩니다</small></h3></div><div id="st-set"></div></div>
+              <div class="card"><div class="card-head"><h3>플레이 기록 <small>이 기기 기준</small></h3></div><div id="st-play"></div></div>
             </div>
           </div>
         </div>`;
-      $('#st-speed', el).value = s.simSpeed;
-      const persist = () => Settings.save(s);
-      const au = $('#sv-auto', el); if (au) au.onchange = e => { s.autosave = e.target.checked; persist(); UI.toast(s.autosave ? '자동 저장 켜짐' : '자동 저장 꺼짐'); };
-      $('#st-skip', el).onchange = e => { s.skipIntro = e.target.checked; persist(); };
-      $('#st-speed', el).onchange = e => { s.simSpeed = e.target.value; persist(); };
-      $('#st-vol', el).onchange = e => { s.volume = +e.target.value; persist(); };
+      const au = $('#sv-auto', el); if (au) au.onchange = e => { s.autosave = e.target.checked; Settings.save(s); UI.toast(s.autosave ? '자동 저장 켜짐' : '자동 저장 꺼짐'); };
       // 메인 화면으로: 페이지를 새로 읽어 원본 데이터로 돌아간다 (예전에는 화면만 바꿔, 새 게임 팀 선택에 불러온 세이브의 로스터가 그대로 보였다 — 베타 제보)
-      $('#st-title', el).onclick = () => UI.modal({ title: '메인 화면으로', body: '저장하지 않은 진행은 사라집니다. 메인 화면으로 갈까요?', actions: [{ label: '취소' }, { label: '메인 화면으로', primary: true, onClick: () => {
+      const toTitle = () => UI.modal({ title: '메인 화면으로', body: '저장하지 않은 진행은 사라집니다. 메인 화면으로 갈까요?', actions: [{ label: '취소' }, { label: '메인 화면으로', primary: true, onClick: () => {
         try { sessionStorage.removeItem(SaveSystem.TAB); sessionStorage.removeItem(SaveSystem.PENDING); sessionStorage.setItem('lm27.toTitle', '1'); } catch (e) {}
         App.careerActive = false; location.reload(); } }] });
-      $('#st-tut', el).onclick = () => Tutorial.reset();
-      $('#st-backup', el).onclick = () => Backup.open();
-      $('#st-muhide', el).onchange = e => { if (typeof Music !== 'undefined') Music.setHidden(e.target.checked); const m = $('#st-music', el); if (m) m.checked = !e.target.checked; UI.toast(e.target.checked ? '음악 재생기를 숨겼습니다' : '음악 재생기를 다시 보여 줍니다'); };
-      $('#st-music', el).onchange = e => { if (typeof Music !== 'undefined') Music.setOn(e.target.checked); UI.toast(e.target.checked ? '배경 음악 켜짐' : '배경 음악 꺼짐'); };
+      const setBox = $('#st-set', el), setDraw = () => { setBox.innerHTML = SetUI.body(s, { career: 1 }); SetUI.bind(setBox, s, { career: 1, toTitle, redraw: setDraw }); };
+      setDraw();
+      const pl = $('#st-play', el); pl.innerHTML = Play.card(); Play.bind(pl);
       const name = tag => SaveSystem.TAG[tag] || tag;
       const doSave = (k, tag) => { if (SaveSystem.put(k, SaveSystem.snapshot())) { UI.toast(`${name(tag)}에 저장했습니다`); draw(); } else UI.toast('저장하지 못했습니다'); };
       const add = $('.sv-add', el); if (add) add.onclick = () => { if (!SaveSystem.canSave()) return UI.toast('지금은 저장할 수 없습니다'); doSave(SaveSystem.ckey(SaveSystem.cid(), add.dataset.tag), add.dataset.tag); };

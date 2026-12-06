@@ -137,3 +137,59 @@
   .vt-foot { flex-wrap: wrap; } .vt-foot > span:first-child { width: 100%; } .vt-need, .vt-acct { margin-left: 0; }
   .fz-vote { flex-direction: column; text-align: center; }
 }
+
+/* 설정 (1.0.0 개편) — js/setui.js · 플레이 기록 js/playstats.js */
+.cr-col { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.modal.su-modal { width: min(620px, calc(100vw - 24px)); max-width: none; }
+.su-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+.su-tabs button { padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+.su-tabs button.on { color: var(--gold-2); border-color: rgba(200, 162, 74, .75); background: rgba(200, 162, 74, .13); }
+.su-modal .modal-body { max-height: min(70vh, 640px); overflow-y: auto; }
+.su { display: grid; gap: 14px; }
+.su-sec h4 { margin: 0 0 6px; font-size: 11px; letter-spacing: .12em; color: var(--muted); font-weight: 700; }
+.su-sec { border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .02); padding: 4px 14px; }
+.su-sec h4 { margin: 10px 0 2px; }
+.su-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid rgba(255, 255, 255, .05); }
+.su-sec h4 + .su-row { border-top: 0; }
+.su-ic { font-style: normal; width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: 9px; background: rgba(255, 255, 255, .05); font-size: 15px; }
+.su-t { flex: 1; min-width: 0; } .su-t b { display: block; font-size: 14px; color: var(--text); } .su-t small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.su-c { flex: none; display: flex; align-items: center; gap: 6px; }
+.su-login { flex-wrap: wrap; } .su-login .su-c { flex-basis: 100%; padding-left: 44px; }
+.su-sw { position: relative; display: inline-block; width: 42px; height: 24px; cursor: pointer; }
+.su-sw input { position: absolute; opacity: 0; width: 0; height: 0; }
+.su-sw span { position: absolute; inset: 0; border-radius: 12px; background: #26324d; transition: background .2s; }
+.su-sw span::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #dfe5ef; transition: transform .2s; }
+.su-sw input:checked + span { background: var(--gold); } .su-sw input:checked + span::after { transform: translateX(18px); }
+.su-sw input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.su-seg { display: inline-flex; padding: 3px; border-radius: 9px; background: #0c1322; border: 1px solid var(--line); }
+.su-seg button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 7px; cursor: pointer; }
+.su-seg button.on { background: var(--gold); color: #1a1305; }
+.su-vol { display: flex; align-items: center; gap: 8px; } .su-vol input { width: 130px; accent-color: var(--gold); } .su-vol output { width: 28px; text-align: right; font-size: 12px; color: var(--muted); }
+/* 플레이 기록 */
+.pl-card h5 { margin: 16px 0 8px; font-size: 11px; letter-spacing: .12em; color: var(--muted); }
+.pl-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pl-sum > div { padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .03); border: 1px solid var(--line); min-width: 0; }
+.pl-sum small { display: block; color: var(--muted); font-size: 11px; } .pl-sum b { display: block; margin-top: 2px; font-size: 16px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-sum > div:first-child b { color: var(--gold-2); }
+.pl-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin: 14px 0 8px; background: #1a2338; } .pl-bar i { display: block; height: 100%; }
+.pl-modes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pl-modes li { display: grid; grid-template-columns: 10px 1fr auto 40px; align-items: center; gap: 8px; font-size: 13px; color: var(--text); }
+.pl-modes li > i { width: 10px; height: 10px; border-radius: 3px; } .pl-modes b { font-weight: 700; } .pl-modes small { color: var(--muted); text-align: right; }
+.pl-none { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
+.pl-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 90px; align-items: end; }
+.pl-week > div { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.pl-week i { display: block; width: 100%; max-width: 28px; border-radius: 4px 4px 2px 2px; background: linear-gradient(180deg, var(--gold-2), rgba(200, 162, 74, .45)); }
+.pl-week > div:last-child i { background: linear-gradient(180deg, #8fc4ff, #3aa0ff); }
+.pl-week small { font-size: 11px; color: var(--muted); }
+.pl-top { list-style: none; counter-reset: pl; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pl-top li { counter-increment: pl; display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, .03); }
+.pl-top li::before { content: counter(pl); width: 16px; color: var(--muted); font-weight: 700; } .pl-top span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pl-top b { color: var(--muted); font-weight: 600; font-size: 12px; }
+.pl-share { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); cursor: pointer; }
+.pl-share input { margin-top: 3px; accent-color: var(--gold); } .pl-share b { display: block; font-size: 13px; } .pl-share small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+@media (max-width: 520px) {
+  .su-row { flex-wrap: wrap; } .su-c { flex-basis: 100%; padding-left: 44px; justify-content: flex-start; }
+  .su-row:has(.su-sw) { flex-wrap: nowrap; } .su-row:has(.su-sw) .su-c { flex-basis: auto; padding-left: 0; }
+  .su-vol input { width: 100%; } .su-vol { flex: 1; }
+  .pl-sum b { font-size: 14px; }
+}
+@media (max-width: 520px) { .su-login .su-c { padding-left: 0; } .cl-lg { white-space: nowrap; padding: 9px 10px; } .cl-lg span { white-space: nowrap; } }
