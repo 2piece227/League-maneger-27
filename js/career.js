@@ -402,25 +402,12 @@ const Career = {
     const draw = () => {
       el.innerHTML = `
         <div class="cr-page sv-page">
-          ${this.head('설정·저장', '저장은 이 브라우저에만 남습니다. 브라우저 데이터를 지우면 함께 사라집니다.')}
-          <div class="cr-grid">
-            <div class="card">
+          ${this.head('저장', '저장은 이 브라우저에만 남습니다. 브라우저 데이터를 지우면 함께 사라집니다.')}
+          <div class="card sv-card">
               ${saveCard()}
-            </div>
-            <div class="cr-col">
-              <div class="card"><div class="card-head"><h3>게임 설정 <small>바꾸면 바로 저장됩니다</small></h3></div><div id="st-set"></div></div>
-              <div class="card"><div class="card-head"><h3>플레이 기록 <small>이 기기 기준</small></h3></div><div id="st-play"></div></div>
-            </div>
           </div>
         </div>`;
       const au = $('#sv-auto', el); if (au) au.onchange = e => { s.autosave = e.target.checked; Settings.save(s); UI.toast(s.autosave ? '자동 저장 켜짐' : '자동 저장 꺼짐'); };
-      // 메인 화면으로: 페이지를 새로 읽어 원본 데이터로 돌아간다 (예전에는 화면만 바꿔, 새 게임 팀 선택에 불러온 세이브의 로스터가 그대로 보였다 — 베타 제보)
-      const toTitle = () => UI.modal({ title: '메인 화면으로', body: '저장하지 않은 진행은 사라집니다. 메인 화면으로 갈까요?', actions: [{ label: '취소' }, { label: '메인 화면으로', primary: true, onClick: () => {
-        try { sessionStorage.removeItem(SaveSystem.TAB); sessionStorage.removeItem(SaveSystem.PENDING); sessionStorage.setItem('lm27.toTitle', '1'); } catch (e) {}
-        App.careerActive = false; location.reload(); } }] });
-      const setBox = $('#st-set', el), setDraw = () => { setBox.innerHTML = SetUI.body(s, { career: 1 }); SetUI.bind(setBox, s, { career: 1, toTitle, redraw: setDraw }); };
-      setDraw();
-      const pl = $('#st-play', el); pl.innerHTML = Play.card(); Play.bind(pl);
       const name = tag => SaveSystem.TAG[tag] || tag;
       const doSave = (k, tag) => { if (SaveSystem.put(k, SaveSystem.snapshot())) { UI.toast(`${name(tag)}에 저장했습니다`); draw(); } else UI.toast('저장하지 못했습니다'); };
       const add = $('.sv-add', el); if (add) add.onclick = () => { if (!SaveSystem.canSave()) return UI.toast('지금은 저장할 수 없습니다'); doSave(SaveSystem.ckey(SaveSystem.cid(), add.dataset.tag), add.dataset.tag); };
@@ -449,4 +436,19 @@ Views['career-profile'] = el => Career.profile(el);
 Views['career-reputation'] = el => Career.reputation(el);
 Views['career-record'] = el => Career.record(el);
 Views['career-other-teams'] = el => Career.otherTeams(el);
-Views['career-settings'] = el => Career.settings(el);
+Views['settings-save'] = el => Career.settings(el);
+// 게임 설정 · 플레이 기록 (1.0.0: 커리어 메뉴에서 따로 뺀 설정 메뉴)
+Views['settings-game'] = el => {
+  const s = App.state.settings;
+  // 메인 화면으로: 페이지를 새로 읽어 원본 데이터로 돌아간다 (예전에는 화면만 바꿔, 새 게임 팀 선택에 불러온 세이브의 로스터가 그대로 보였다 — 베타 제보)
+  const toTitle = () => UI.modal({ title: '메인 화면으로', body: '저장하지 않은 진행은 사라집니다. 메인 화면으로 갈까요?', actions: [{ label: '취소' }, { label: '메인 화면으로', primary: true, onClick: () => {
+    try { sessionStorage.removeItem(SaveSystem.TAB); sessionStorage.removeItem(SaveSystem.PENDING); sessionStorage.setItem('lm27.toTitle', '1'); } catch (e) {}
+    App.careerActive = false; location.reload(); } }] });
+  el.innerHTML = `<div class="cr-page st-page">${Career.head('게임 설정', '바꾸면 바로 저장됩니다. 이 기기 · 브라우저에만 적용됩니다.')}<div class="card"><div id="st-set"></div></div></div>`;
+  const box = $('#st-set', el), draw = () => { box.innerHTML = SetUI.body(s, { career: 1 }); SetUI.bind(box, s, { career: 1, toTitle, redraw: draw }); };
+  draw();
+};
+Views['settings-play'] = el => {
+  el.innerHTML = `<div class="cr-page st-page">${Career.head('플레이 기록', '이 기기에서 플레이한 시간입니다. 화면을 켜 두고 자리를 비운 시간은 빠집니다.')}<div class="card"><div id="st-play"></div></div></div>`;
+  const pl = $('#st-play', el); pl.innerHTML = Play.card(); Play.bind(pl);
+};

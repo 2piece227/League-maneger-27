@@ -9,7 +9,7 @@ const Tutorial = {
   fz() { return typeof Fantasy !== 'undefined' && Fantasy.on && Fantasy.on(); },
   chain() { return this.fz() ? this.FZ_CHAIN : this.CHAIN; },
   // 차례대로 보기(all)에서 다음으로 데려가는 순서
-  CHAIN: [['portal-overview', '포털'], ['roster-first-team', '로스터'], ['training-schedule', '훈련 일정'], ['training-scrims', '스크림'], ['match-next', '다음 경기'], ['recruit-search', '영입'], ['club-finance', '구단 재정'], ['club-board', '이사회'], ['career-settings', '저장']],
+  CHAIN: [['portal-overview', '포털'], ['roster-first-team', '로스터'], ['training-schedule', '훈련 일정'], ['training-scrims', '스크림'], ['match-next', '다음 경기'], ['recruit-search', '영입'], ['club-finance', '구단 재정'], ['club-board', '이사회'], ['settings-save', '저장']],
 
   st() { return (App.state.tut ||= { mode: null, seen: {} }); },
   team() { return Roster.team(); },
@@ -201,7 +201,7 @@ const Tutorial = {
         { who: 'gm', at: '.cr-rep-main, .cr-grid', text: '이사회는 시즌 목표로 감독님을 평가합니다.' },
         { who: 'gm', at: '.rs-table', text: '목표를 크게 못 채우면 경질될 수 있습니다. 시즌 중간에 이사회 평가 메시지가 갈 거예요.' },
       ],
-      'career-settings': [
+      'settings-save': [
         { who: 'head', at: '.sv-slots', text: '저장은 여기서 합니다. 자동 저장을 켜 두시면 하루마다 저장돼요.' },
         { who: 'head', end: true, text: '안내는 여기까지입니다. 화면 위쪽 <b>?</b> 단추를 누르면 그 화면 안내를 다시 볼 수 있어요. 첫 경기, 잘해 봅시다.' },
       ],
@@ -258,7 +258,7 @@ const Tutorial = {
     if (skipAll) st.mode = 'off';
     this.close();
     if (key === 'match-live' && typeof Live !== 'undefined' && this.wasPlaying) Live.playing = true;
-    if (key === 'career-settings') st.done = 1;
+    if (key === 'settings-save') st.done = 1;
     // 첫 인사 뒤에는 이 화면(포털) 안내로 이어서
     if ((key === 'intro' || key === 'returning') && st.mode && st.mode !== 'off') { const r = this.then || Router.current(); if (this.scenes()[r] && !st.seen[r]) setTimeout(() => this.run(r), 250); }
   },

@@ -193,3 +193,5 @@
   .pl-sum b { font-size: 14px; }
 }
 @media (max-width: 520px) { .su-login .su-c { padding-left: 0; } .cl-lg { white-space: nowrap; padding: 9px 10px; } .cl-lg span { white-space: nowrap; } }
+/* 설정 메뉴 (커리어 밖 전용 메뉴): 저장 · 게임 설정 · 플레이 기록 */
+.sv-page .sv-card, .st-page > .card { max-width: 860px; }

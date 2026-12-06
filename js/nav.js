@@ -9,10 +9,11 @@ const NAV = [
     ['draft', '밴픽', 'hidden'], ['live', '경기', 'hidden'], ['opponent', '팀 정보', 'hidden'], ['register', '국제대회 등록', 'hidden'], ['locker', '라커룸', 'hidden'], ['cupdraft', 'LCK컵 그룹', 'hidden']] },
   { id: 'training', label: '훈련', icon: 'train', tabs: [['schedule', '팀 훈련 일정'], ['personal', '개인 훈련', 0, [['training-individual', '개인 훈련'], ['training-soloq', '솔랭 순위']]], ['scrims', '스크림']] },
   { id: 'club', label: '구단', icon: 'club', tabs: [['money', '재정', 0, [['club-finance', '재정'], ['club-salary-cap', '샐러리캡'], ['club-sponsors', '스폰서']]], ['staff', '코칭스태프'], ['board', '이사회'], ['meeting', '이사회 회의실', 1], ['history', '구단 역사']] },
-  { id: 'career', label: '커리어', icon: 'career', tabs: [['me', '감독', 0, [['career-profile', '프로필'], ['career-reputation', '평판'], ['career-record', '커리어 기록']]], ['other-teams', '다른 팀 보기'], ...(window.LM_BETA ? [['packs', '팩 미리보기']] : []), ['settings', '설정·저장'], ['updates', '업데이트 노트']] },
+  { id: 'career', label: '커리어', icon: 'career', tabs: [['me', '감독', 0, [['career-profile', '프로필'], ['career-reputation', '평판'], ['career-record', '커리어 기록']]], ['other-teams', '다른 팀 보기'], ...(window.LM_BETA ? [['packs', '팩 미리보기']] : []), ['updates', '업데이트 노트']] },
+  { id: 'settings', label: '설정', icon: 'gear', tabs: [['save', '저장'], ['game', '게임 설정'], ['play', '플레이 기록']] },
 ];
 // 메뉴에서 뺀 화면 → 갈 곳
-const NAV_GONE = { 'match-champions': 'match-meta', 'recruit-reports': 'recruit-shortlist', 'recruit-assignments': 'recruit-shortlist', 'portal-opponent-report': 'match-opponent' };
+const NAV_GONE = { 'match-champions': 'match-meta', 'recruit-reports': 'recruit-shortlist', 'recruit-assignments': 'recruit-shortlist', 'portal-opponent-report': 'match-opponent', 'career-settings': 'settings-save' };
 const NAV_ICON = {
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   squad: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 10v-1a6 6 0 0 1 12 0v1M17 11a3 3 0 1 0 0-6M22 21v-1a5 5 0 0 0-4-4.9',
@@ -20,6 +21,7 @@ const NAV_ICON = {
   trophy: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M9 17h6',
   train: 'M6 9v6M18 9v6M3 11v2M21 11v2M6 12h12',
   club: 'M3 21h18M5 21V11M10 21V11M14 21V11M19 21V11M2 11l10-6 10 6z',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   career: 'M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 7h18v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 12h18',
 };
 
