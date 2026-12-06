@@ -7,7 +7,7 @@ const SetUI = {
     if (typeof Cloud === 'undefined' || !Cloud.on()) return '';
     const on = Cloud.member && Cloud.member();
     return `<section class="su-sec"><h4>계정</h4>${on
-      ? this.row('👤', UI.esc(Cloud.name()), `${UI.esc(Cloud.via())} 계정으로 로그인 · 투표와 랭킹에 쓰입니다`, `<button class="btn-ghost sm" data-su="logout">로그아웃</button>`)
+      ? this.row('👤', UI.esc(typeof Ranking !== 'undefined' ? Ranking.name() : Cloud.name()), `${UI.esc(Cloud.via())} 계정으로 로그인 · 투표와 랭킹에 쓰입니다`, `<button class="btn-ghost sm" data-su="logout">로그아웃</button>`)
       : `<div class="su-row su-login"><i class="su-ic">👤</i><div class="su-t"><b>로그인하지 않음</b><small>디스코드 · 구글로 로그인하면 AP26 투표 · 랭킹에 참여합니다 (세이브는 그대로 이 기기에)</small></div><div class="su-c">${Cloud.loginBtns ? Cloud.loginBtns('settings') : ''}</div></div>`}</section>`;
   },
   body(s, o = {}) {

@@ -70,7 +70,7 @@ const Vote = {
         <b>${UI.esc(c.name)}</b><small>${G.team ? G.team(c.team, 'xs') : ''}${UI.esc(team(c))} · ${UI.esc(c.league)}</small>${on ? '<em>✓</em>' : ''}</button>`; }).join('') || '<div class="vt-load">검색 결과가 없습니다</div>'}</div>
       <div class="vt-foot"><span>${all}명 선택 · ${this.ROLES.filter(r => !this.sel[r].length).map(r => r).join(' · ') || '모든 라인 선택 완료'}${this.ROLES.some(r => !this.sel[r].length) ? ' 남음' : ''}</span>
         ${!this.open() ? '<button class="btn-primary" disabled>마감되었습니다</button>'
-          : Cloud.member() ? `<span class="vt-acct">${UI.esc(Cloud.name())} · ${UI.esc(Cloud.via())}</span><button class="btn-primary" data-vs${this.done() ? '' : ' disabled'}>${this.mine ? '투표 바꾸기' : '투표하기'}</button>`
+          : Cloud.member() ? `<span class="vt-acct">${UI.esc(typeof Ranking !== "undefined" ? Ranking.name() : Cloud.name())} · ${UI.esc(Cloud.via())}</span><button class="btn-primary" data-vs${this.done() ? '' : ' disabled'}>${this.mine ? '투표 바꾸기' : '투표하기'}</button>`
           : `<span class="vt-need">투표는 로그인 후</span>${Cloud.loginBtns('vote')}`}</div>`;
     el.querySelectorAll('[data-vr]').forEach(b => b.onclick = () => { this.role = b.dataset.vr; this.q = ''; this.draw(); });
     el.querySelectorAll('[data-vp]').forEach(b => b.onclick = () => { const id = b.dataset.vp, a = this.sel[this.role], i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else if (a.length < this.MAX) a.push(id); this.draw(); });

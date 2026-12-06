@@ -85,8 +85,27 @@ const Ranking = {
     }
     return out;
   },
-  // 이름: 직접 바꾼 이름이 있으면 그것, 없으면 로그인 계정 이름 (디스코드 표시 이름 · 구글 이름)
-  name() { const p = this.pref(); return (p.name || (typeof Cloud !== 'undefined' && Cloud.name()) || '감독').slice(0, 16); },
+  // 이름: 직접 바꾼 이름(이 기기 → 계정에 저장된 것) → 기본 이름
+  //   기본 이름에 구글 실명을 쓰지 않는다 (베타 제보: 구글 로그인하면 랭킹에 실명이 떴다) — 디스코드 표시 이름은 닉네임이라 그대로
+  //   직접 바꾼 이름은 계정(user_metadata.lm_name)에도 저장해서 다른 기기에서 로그인해도 같은 이름으로 올라간다
+  chosen() { const p = this.pref(), m = (typeof Cloud !== 'undefined' && (Cloud.user() || {}).user_metadata) || {}; return String(p.name || m.lm_name || '').trim().slice(0, 16); },
+  defName() {
+    const u = (typeof Cloud !== 'undefined' && Cloud.user()) || {}, m = u.user_metadata || {}, c = m.custom_claims || {};
+    const prov = u.app_metadata && u.app_metadata.provider;
+    const nick = prov === 'discord' ? (c.global_name || m.user_name || m.name || '') : '';
+    return String(nick || `감독${String(u.id || '').replace(/-/g, '').slice(0, 4).toUpperCase()}`).slice(0, 16);
+  },
+  name() { return (this.chosen() || this.defName() || '감독').slice(0, 16); },
+  // 기기 번호 (랭킹 전용 · 플레이 통계 번호와 따로): 여러 기기에서 같은 계정으로 할 때 어느 기기 기록인지 구분
+  dev() { try { let d = localStorage.getItem('lm27.rankDev'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('lm27.rankDev', d); } return d; } catch (e) { return 'x'; } },
+  // 서버에 올라가 있는 내 기록 (판마다 한 번만 읽는다)
+  _srv: {},
+  async srv(board) {
+    if (board in this._srv) return this._srv[board];
+    const sb = await Cloud.sb(), u = Cloud.user(); if (!sb || !u) return null;
+    const { data } = await sb.from('rankings').select('score,detail').eq('board', board).eq('user_id', u.id).maybeSingle();
+    return (this._srv[board] = data || null);
+  },
   // ---------- 올리기: 로그인하면 자동 (빠지기를 누르기 전까지) ----------
   async submit(force) {
     if (!this.joined()) return 0;
@@ -99,9 +118,14 @@ const Ranking = {
       //   (예전에는 무시된 것도 '올렸다'고 기억해서, 점수가 또 바뀔 때까지 옛 점수가 남았다 — 베타 제보: 과제 화면은 실버인데 랭킹은 브론즈)
       const wait = 21000 - (Date.now() - (this._at[r.board] || 0));
       if (wait > 0) { clearTimeout(this._retry); this._retry = setTimeout(() => this.tick(true), wait + 300); continue; }
-      const t = this.team(r.team);
+      // 여러 기기: 같은 기기 기록은 늘 새 점수로 바꾸고, 다른 기기 기록은 내 점수가 더 높을 때만 바꾼다
+      //   (예전에는 마지막에 올린 기기가 이겨서, 다른 기기의 작은 세이브로 하면 랭킹 점수가 내려갔다)
+      const dv = this.dev(), cur = await this.srv(r.board).catch(() => null);
+      if (cur && cur.detail && cur.detail.dv && cur.detail.dv !== dv && r.score < cur.score) { this._last[r.board] = k; continue; }
+      const t = this.team(r.team), detail = { ...r.detail, tn: t ? (t.short || t.name || '') : '', dv };
       this._at[r.board] = Date.now();
-      await Cloud.call('submit_score', { p_board: r.board, p_name: this.name(), p_team: r.team, p_score: r.score, p_detail: { ...r.detail, tn: t ? (t.short || t.name || '') : '' } });
+      await Cloud.call('submit_score', { p_board: r.board, p_name: this.name(), p_team: r.team, p_score: r.score, p_detail: detail });
+      this._srv[r.board] = { score: r.score, detail };
       this._last[r.board] = k; n++;
     }
     return n;
@@ -113,9 +137,12 @@ const Ranking = {
     catch (e) { UI.toast('랭킹 연결 실패: ' + e.message, 4500); return false; }
   },
   async rename() {
-    const name = (prompt('랭킹에 표시할 이름 (1~16자, 비우면 계정 이름)', this.pref().name || '') ?? null); if (name == null) return false;
-    const v = name.trim().slice(0, 16), p = this.pref(); this.setPref({ ...p, name: v });
-    try { await Cloud.call('rename_ranker', { p_name: v || Cloud.name() }); return true; } catch (e) { UI.toast('이름을 바꾸지 못했습니다: ' + e.message, 4000); return false; }
+    const name = (prompt('랭킹에 표시할 이름 (1~16자 · 비우면 기본 이름 ' + this.defName() + ')', this.chosen()) ?? null); if (name == null) return false;
+    const v = name.trim().slice(0, 16), p = this.pref(); this.setPref({ ...p, name: v, asked: true });
+    try {
+      const sb = await Cloud.sb(); if (sb) await sb.auth.updateUser({ data: { lm_name: v } }).catch(() => {});   // 다른 기기에서도 같은 이름
+      await Cloud.call('rename_ranker', { p_name: v || this.defName() }); return true;
+    } catch (e) { UI.toast('이름을 바꾸지 못했습니다: ' + e.message, 4000); return false; }
   },
   async leave() {
     if (!confirm('랭킹에서 내 기록을 모두 지울까요? (다시 참여하기 전까지 자동으로 올라가지 않습니다)')) return false;
@@ -163,11 +190,11 @@ const Ranking = {
   acctDraw(el) {
     const box = el.querySelector('.rk-acct'); if (!box) return;
     if (!Cloud.member()) {
-      box.innerHTML = `<div class="rk-ac out"><div><b>로그인하면 내 기록이 자동으로 올라갑니다</b><small>디스코드 · 구글 계정 하나에 한 자리 · 이름은 계정 이름으로 (바꿀 수 있음)</small></div>${Cloud.loginBtns('rank')}</div>`;
+      box.innerHTML = `<div class="rk-ac out"><div><b>로그인하면 내 기록이 자동으로 올라갑니다</b><small>디스코드 · 구글 계정 하나에 한 자리 · 구글 실명은 올라가지 않고 이름은 직접 정할 수 있음</small></div>${Cloud.loginBtns('rank')}</div>`;
       Cloud.bindLogin(box); return;
     }
     const m = (Cloud.user() || {}).user_metadata || {}, on = this.joined();
-    box.innerHTML = `<div class="rk-ac">${this.avatar(this.name(), m.avatar_url)}<div><b>${UI.esc(this.name())}</b><small>${UI.esc(Cloud.via())} 계정 · ${on ? '<em class="on">랭킹 참여 중 · 자동으로 올라갑니다</em>' : '<em>랭킹에서 빠져 있음</em>'}</small></div>
+    box.innerHTML = `<div class="rk-ac">${this.avatar(this.name(), m.avatar_url)}<div><b>${UI.esc(this.name())}</b><small>${UI.esc(Cloud.via())} 계정 · 랭킹 이름${this.chosen() ? '' : ' (기본)'} · ${on ? '<em class="on">랭킹 참여 중 · 자동으로 올라갑니다</em>' : '<em>랭킹에서 빠져 있음</em>'}</small></div>
       <span class="rk-btns">${on ? '<button class="btn-ghost sm" data-rf="name">이름</button><button class="btn-ghost sm" data-rf="leave">빠지기</button>' : '<button class="btn-primary sm" data-rf="join">다시 참여</button>'}<button class="btn-ghost sm" data-rf="out">로그아웃</button></span></div>`;
     box.querySelectorAll('[data-rf]').forEach(b => b.onclick = async () => {
       b.disabled = true; const k = b.dataset.rf;
