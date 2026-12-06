@@ -1,13 +1,16 @@
 // Cloudflare Workers: lm27.party
-//   worker.js가 주소를 나눈다 (/ 소개 페이지 · /play/ 게임). 파일은 저장소 그대로 (빌드 없음). 올리지 않을 파일은 .assetsignore
+//   정적 파일: build.sh가 dist/에 주소 모양 그대로 놓는다 (/ 소개 페이지 · /play/ 게임). 워커를 거치지 않으므로 무료 플랜 요청 한도에 안 세어진다
+//   워커(worker.js)는 /api/… (접속자 수 · 온라인 대련 WebSocket)만 받는다
+//   (예전에는 run_worker_first: true로 모든 파일 요청이 워커를 거쳐 하루 10만 건 한도를 넘겼다 — Error 1027)
 {
   "name": "lm27",
   "main": "worker.js",
   "compatibility_date": "2026-11-01",
+  "build": { "command": "sh build.sh" },
   "assets": {
-    "directory": "./",
+    "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": true
+    "run_worker_first": ["/api/*", "/play/api/*"]
   },
   // 지금 접속자 수: Presence 하나 (worker.js)
   // 판타지 온라인 대련: 방 하나 = Durable Object 하나 (worker.js의 Room). SQLite 저장소라 무료 플랜에서도 된다

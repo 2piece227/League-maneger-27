@@ -10,3 +10,4 @@ chprof2/
 chprof3/
 chprof4/
 .wrangler
+dist/

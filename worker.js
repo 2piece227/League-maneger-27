@@ -1,10 +1,7 @@
-// lm27.party 라우팅 (Cloudflare Workers · 정적 파일은 ASSETS)
-//   /            → 소개 페이지 (site/index.html)
-//   /img/…       → 소개 페이지 이미지 (site/img/…)
-//   /play/…      → 게임 (저장소 루트 그대로 — 게임은 상대 경로만 쓰므로 하위 경로에서도 동작)
+// lm27.party 라우팅 (Cloudflare Workers)
+//   정적 파일 (/ 소개 페이지 · /play/ 게임)은 build.sh가 만든 dist/에서 워커 없이 바로 나간다
 //   /api/online   → 지금 접속자 수 (WebSocket · Durable Object 하나)
 //   /api/room/코드 → 판타지 온라인 대련 방 (WebSocket · Durable Object 하나가 방 하나)
-//   그 밖        → 소개 페이지 쪽 파일, 없으면 404
 import { DurableObject } from 'cloudflare:workers';
 
 const CODE = /^[A-HJ-NP-Z2-9]{6}$/;   // 헷갈리는 글자(I · O · 0 · 1) 없는 6자리
@@ -25,21 +22,7 @@ export default {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
       return env.ROOM.get(env.ROOM.idFromName(code)).fetch(req);
     }
-    if (p === '/play') return Response.redirect(u.origin + '/play/' + u.search, 301);
-    const game = p.startsWith('/play/');
-    if (game) p = p.slice(5);
-    else if (p === '/' || p === '/index.html') p = '/site/';
-    else if (!p.startsWith('/site/')) p = '/site' + p;
-    u.pathname = p;
-    const res = await env.ASSETS.fetch(new Request(u, req));
-    // 자산 쪽 리다이렉트(…/index.html → …/ 등)는 바깥 주소 기준으로 돌려준다
-    const loc = res.headers.get('Location');
-    if (loc && res.status >= 300 && res.status < 400) {
-      const L = new URL(loc, u);
-      const out = game ? '/play' + L.pathname : L.pathname.startsWith('/site/') ? L.pathname.slice(5) : L.pathname;
-      return Response.redirect(new URL(out + L.search, req.url).toString(), res.status);
-    }
-    return res;
+    return env.ASSETS.fetch(req);   // 정적 파일은 보통 여기까지 오지 않는다 (run_worker_first는 /api/…만)
   },
 };
 
