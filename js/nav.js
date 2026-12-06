@@ -35,7 +35,8 @@ const MatchLock = {
     if (D.official) {
       if ((App.state.season || {})[D.series.key]) return false;
       const m = typeof Schedule !== 'undefined' && (Schedule.all || []).find(x => x.id === D.series.key);
-      return !m || m.t.slice(0, 10) === today;
+      if (!m) return !(Schedule.all || []).length;   // 일정을 읽었는데 그 경기가 없으면(예전 저장을 옮긴 뒤 경기 번호가 바뀜) 갇히지 않게 푼다
+      return m.t.slice(0, 10) === today;
     }
     if (D.scrim) { const s = (App.state.scrims || []).find(x => x.id === D.scrim); return !!s && !s.result && (!s.on || s.on === today); }
     return false;

@@ -96,7 +96,14 @@ const Engine = {
   },
   rnd(salt) { return G.rand((App.state.seed || '') + '|' + Clock.today(), salt); },
 
+  // 계속 버튼: 안에서 오류가 나면 아무 반응 없이 멈춰 보이던 것을, 오류 문구를 띄워 제보할 수 있게
   async continue() {
+    try { return await this.continue0(); } catch (e) {
+      console.error('[continue]', e); this.busy = false;
+      UI.toast('날짜를 넘기지 못했습니다: ' + (e && e.message || e) + ' — 이 문구를 디스코드에 제보해 주세요', 8000);
+    }
+  },
+  async continue0() {
     // 처리 중에 다시 누르면 그날까지만 처리하고 멈춘다
     if (this.busy) { this.stopReq = true; Proc.status('이 날짜까지만 처리하고 멈춥니다'); return; }
     if (!App.state.teamId) return;

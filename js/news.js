@@ -12,42 +12,62 @@ const News = {
     const seen = k => ((App.state.newsSeen ||= {})[k] ||= today);
     const out = [];
     // 진행 중인 국제대회 (실제)
+    try {
     Schedule.events.filter(e => e.past && e.end >= today).forEach(e => out.push({
       cat: 'league', date: today, title: `${e.label}, ${Fmt.dayLabel(e.end)} 결승`, body: `${Sim.josa(e.label, '이', '가')} 막바지에 접어들었습니다. 결승이 끝나면 다음 날부터 스토브리그가 시작됩니다.`, link: '#portal-calendar',
     }));
+    } catch (e) { console.warn('[news] 기사 묶음 제외', e); }
     // FA 시장: 개장 2주 전에 예고, 개장일에 개장 기사 (날짜 고정)
+    try {
     const stove = Schedule.events.find(e => e.kind === 'stove' && e.end >= today && Store.addDays(e.start, -14) <= today);
     if (stove && today < stove.start) out.push({ cat: 'transfer', date: Store.addDays(stove.start, -14), title: `FA 시장 ${Fmt.dayLabel(stove.start)} 개장 예정`, body: `각 구단의 재계약 협상 마감이 다가오고 있습니다. 계약이 끝나는 선수들은 ${Fmt.dayLabel(stove.start)}부터 자유롭게 협상할 수 있습니다.`, link: '#recruit-fa' });
     else if (stove) out.push({ cat: 'transfer', date: stove.start, title: `FA 시장 개장 — ${Fmt.dayLabel(stove.end)}까지`, body: `스토브리그가 시작됐습니다. 계약이 끝난 선수들은 이제 어느 팀과도 협상할 수 있습니다. FA 시장은 ${Fmt.dayLabel(stove.end)}까지 열립니다.`, link: '#recruit-fa' });
+    } catch (e) { console.warn('[news] 기사 묶음 제외', e); }
     // 이적설: 계약 만료 10~30일 전(선수마다 고정)에 한 번 나온다. 이미 끝난 계약·무소속은 빼고
+    try {
     const rumorDay = p => Store.addDays(p.contractEnd, -(10 + Math.floor(G.rand(p.id + p.contractEnd, 'rd') * 21)));
     App.db.teams.flatMap(x => x.players.map(p => ({ p, t: x }))).filter(({ p, t: x }) => x.id !== t.id && !p.free && p.contractEnd && p.contractEnd > today && rumorDay(p) <= today)
       .sort((a, b) => Player.value(b.p, b.t) - Player.value(a.p, a.t)).slice(0, 6).forEach(({ p, t: x }) => {
         const to = App.db.teams.filter(y => y.id !== x.id && !(typeof Fantasy !== 'undefined' && Fantasy.on() && y.id === App.state.teamId) && (y.rep || 2) >= (x.rep || 2) - 1)[Math.floor(G.rand(p.id, 'rumor') * 6)] || App.db.teams[0];
         out.push({ cat: 'transfer', date: rumorDay(p), title: `[이적설] ${p.name}, ${Sim.josa(x.short, '과', '와')} 계약 만료 앞두고 ${to.short} 관심설`, body: `${x.name}의 ${G.ROLE_KO[p.role]} ${p.name}(${p.age}세)의 계약이 ${p.contractEnd.replace(/-/g, '.')}에 끝납니다. 업계에서는 ${Sim.josa(to.name, '이', '가')} 영입을 검토하고 있다는 이야기가 나옵니다.`, pid: p.id, link: '#recruit-fa' });
       });
+    } catch (e) { console.warn('[news] 기사 묶음 제외', e); }
     // 이적시장 오피셜 (다른 구단 AI 결과, 최근 30일)
+    try {
     (App.state.market?.news || []).filter(n => n.date >= d(30) && n.date <= today).forEach(n => {
       const cat = /^\[(패치|패치 예고|메타)\]/.test(n.title) ? 'patch' : /^\[(결과|우승|이슈|이변|연승|연패|프리뷰|결승 프리뷰|개막|파워랭킹|주간 결산|최종 순위|국제|올프로|LCK 어워드|파이널 MVP|LPL|LCK컵|아시안게임|LCS Lock-In[^\]]*|[^\]]*스위스[^\]]*)\]/.test(n.title) ? 'league' : 'transfer';
       out.push({ cat, date: n.date, title: n.title, body: n.body, pid: n.pid, link: { patch: '#match-meta', league: '#match-results', transfer: '#recruit-fa' }[cat] });
     });
+    } catch (e) { console.warn('[news] 기사 묶음 제외', e); }
     // 일정 발표 예정
+    try {
     const rel = Schedule.nextRelease(t.league);
     if (rel && Store.addDays(rel.pub, -21) <= today) out.push({ cat: 'league', date: Store.addDays(rel.pub, -21), title: `${rel.label} 대진 ${Fmt.dayLabel(rel.pub)}경 발표 예정`, body: `${Sim.josa(rel.label, '은', '는')} ${Fmt.dayLabel(rel.start)} 개막합니다. 대진과 경기 일정은 개막 약 ${rel.lead}일 전에 공개될 예정입니다.`, link: '#portal-fixtures' });
+    } catch (e) { console.warn('[news] 기사 묶음 제외', e); }
     // 솔랭 1위
+    try {
     const sq = (SoloQ.cache || SoloQ.build()).ladder[0];
     if (sq) out.push({ cat: 'soloq', date: today, title: `${SoloQ.SERVER[t.league]} 서버 솔랭 1위는 '${sq.name}'`, body: `${sq.type === 'pro' ? `${sq.team.name}의 ${sq.name}` : `${SoloQ.TYPES[sq.type][0]} '${sq.name}'`}${Sim.josa(sq.name, '이', '가').slice(sq.name.length)} ${sq.lpNow.toLocaleString()} LP로 1위를 지키고 있습니다. 승률 ${SoloQ.wr(sq)}%.${sq.prodigy ? ' 프로팀 스카우트들의 관심도 쏠리고 있습니다.' : ''}`, link: '#training-soloq', pid: sq.player && sq.player.id });
+    } catch (e) { console.warn('[news] 기사 묶음 제외', e); }
     // 시그니처 조명
+    try {
     const sigs = Object.entries(Mastery.pools).flatMap(([pid, l]) => l.filter(e => e.sig).map(e => ({ pid, e })));
     const pick = sigs[Math.floor(G.rand(today, 'sig') * sigs.length)];
     if (pick) { const hit = Player.find(pick.pid), c = Champions.byId[pick.e.c]; if (hit && c) out.push({ cat: 'league', date: today, title: `[분석] ${hit.p.name}의 ${c.name}, 최근 3시즌 ${pick.e.g}판 승률 ${Mastery.wr(pick.e)}%`, body: `${hit.t.name} ${hit.p.name}의 시그니처 챔피언 ${c.name}. 상대 팀들은 밴픽에서 이 챔피언을 먼저 의식할 수밖에 없습니다.`, pid: hit.p.id, link: '#match-meta' }); }
+    } catch (e) { console.warn('[news] 기사 묶음 제외', e); }
     // 패치
+    try {
     out.push({ cat: 'patch', date: seen('patch:' + Champions.meta.patch), title: `패치 ${Champions.meta.patch} 적용`, body: `새 시즌을 앞두고 패치 ${Sim.josa(Champions.meta.patch, '이', '가')} 적용됐습니다. 프로 경기 픽 순위는 메타·패치 노트에서 확인할 수 있습니다.`, link: '#match-meta' });
+    } catch (e) { console.warn('[news] 기사 묶음 제외', e); }
     // 우리 팀
+    try {
     const exp = t.players.filter(p => !p.free && p.contractEnd && p.contractEnd > today && Player.days(p) <= 30);
     if (exp.length) out.push({ cat: 'team', date: Store.addDays(exp.map(p => p.contractEnd).sort()[0], -30), title: `${t.short}, ${exp.map(p => p.name).join('·')} 재계약 여부 주목`, body: `${t.name}의 ${exp.length}명이 곧 계약 만료를 맞습니다. 팬들의 시선이 재계약 협상에 쏠리고 있습니다.`, link: '#roster-contracts' });
+    } catch (e) { console.warn('[news] 기사 묶음 제외', e); }
     // 감독 부임 기사 (커리어 시작일 · 팀을 옮긴 날)
+    try {
     const mg = App.state.manager; if (mg) { const since = ((App.state.jobs || []).at(-1) || {}).until || (mg.createdAt || Clock.START).slice(0, 10); out.push({ cat: 'team', date: since, hire: true, title: `[오피셜] ${t.name}, 신임 감독 ${mg.displayName || mg.name} 선임`, body: `${Sim.josa(t.name, '이', '가')} ${mg.displayName || mg.name} 감독과 계약했습니다. ${({ 'ex-pro': '프로게이머', coach: '코치', analyst: '분석관', caster: '해설·방송인', amateur: '아마추어' })[mg.background.type] || '지도자'} 출신으로, 팬들의 관심이 쏠리고 있습니다.` }); }
+    } catch (e) { console.warn('[news] 기사 묶음 제외', e); }
     // 최근 30일 기사만 (날짜가 고정된 기사는 시간이 지나면 자연히 내려간다)
     return out.filter(x => x.date <= today && x.date >= d(30)).sort((a, b) => b.date.localeCompare(a.date));
   },
@@ -99,6 +119,8 @@ const News = {
   async render(el) {
     try { await this.render0(el); } catch (e) {
       console.error('[news]', e);
+      // 열어 둔 기사 하나가 깨진 경우: 그 기사만 닫고 목록으로 (예전에는 open이 남아 뉴스 화면이 계속 오류였다)
+      if (this.open) { this.open = null; try { await this.render0(el); UI.toast('이 기사를 열지 못했습니다. 다른 기사는 그대로 볼 수 있습니다', 3500); return; } catch (e2) { e = e2; console.error('[news] 목록', e2); } }
       el.innerHTML = `<div class="cr-page">${Career.head('뉴스', 'e스포츠 소식')}<div class="card"><p>뉴스를 불러오지 못했습니다. 디스코드에 이 문구와 함께 제보해 주세요.</p><small class="muted">${UI.esc(String(e && e.message || e))}</small></div></div>`;
     }
   },
