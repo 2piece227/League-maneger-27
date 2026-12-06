@@ -66,7 +66,7 @@
       this.setStart();
     },
     setStart() {
-      const M = this.M; M.set++; M.nx = {}; M.sub = 'draft';
+      const M = this.M; M.set++; M.nx = {}; M.seen = {}; M.spd = null; M.pz = false; M.skip = 0; M.sub = 'draft';
       const b = this.blueSlot(), teams = { B: 'ol-' + b, R: 'ol-' + (b === 1 ? 2 : 1) };
       const S = Draft.make({ series: M.series, teams, us: this.slot === b ? 'B' : 'R', mode: 'direct' });
       S.id = `ol:${this.room.seed}:${M.set}`; S.online = true; S.game = M.set; if (!this.room.rules.fearless) S.fearless = [];
@@ -82,6 +82,9 @@
       if (m.kind === 'mv') return this.move(d);
       if (m.kind === 'tac') return this.tacIn(d);
       if (m.kind === 'res' && d.set) { M.hostRes[d.set] = d; return; }
+      if (m.kind === 'spd' && d.set === M.set) { M.spd = d.s; M.pz = !!d.pz; if (!this.host()) this.liveApply(); return; }
+      if (m.kind === 'skip' && d.set === M.set) { M.skip = 1; if (!this.host()) this.liveApply(); return; }
+      if (m.kind === 'seen' && d.set === M.set) { (M.seen ||= {})[m.from] = 1; return this.resDraw(); }
       if (m.kind === 'nx' && d.set === M.set) { M.nx[m.from] = 1; if (M.nx[1] && M.nx[2] && M.sub === 'res') this.setStart(); else this.resDraw(); }
     },
     move(d) {
@@ -139,7 +142,7 @@
           <div class="d2-tm">${this.tm(B, 'lg')}<b>${UI.esc(this.seatName('B'))}</b><small>블루${us === 'B' ? ' · 나' : ''}</small>${M.series.bo > 1 ? `<span class="d2-sc">${sc[nB] || 0}</span>` : ''}</div>
           <div class="d2-mid">
             <div class="d2-ev">SET ${M.set}${M.series.bo > 1 ? ' · ' + M.series.bo + '판 ' + this.need() + '선승' : ' · 단판'}${(S.fearless || []).length ? ' · 피어리스' : ''}</div>
-            <div class="d2-ph"><span>${Draft.PHASE(S.step)}</span><b class="${k === 'B' ? 'b' : 'r'}">${mine ? '내 차례' : UI.esc(this.seatName(k)) + ' 차례'} · ${st[1] === 'ban' ? '밴' : '픽'}</b><em class="dr-timer od-time ${mine ? 'on' : ''}">${lim || '∞'}</em></div>
+            <div class="d2-ph"><span>${Draft.PHASE(S.step)}</span><b class="${k === 'B' ? 'b' : 'r'}${mine ? ' od-me' : ''}">${mine ? '▶ 내 차례' : UI.esc(this.seatName(k)) + ' 차례 · 기다리는 중'} · ${st[1] === 'ban' ? '밴' : '픽'}</b><em class="dr-timer od-time ${mine ? 'on' : ''}">${lim || '∞'}</em></div>
             <div class="d2-steps">${Draft.ORDER.map(([k2, kind], i) => `<i class="${i < S.step ? k2.toLowerCase() : i === S.step ? 'now' : ''} ${kind}"></i>`).join('')}</div>
           </div>
           <div class="d2-tm r">${M.series.bo > 1 ? `<span class="d2-sc">${sc[nR] || 0}</span>` : ''}<small>${us === 'R' ? '나 · ' : ''}레드</small><b>${UI.esc(this.seatName('R'))}</b>${this.tm(R, 'lg')}</div>
@@ -176,7 +179,30 @@
       const m2 = b.querySelector('.od-msg'); if (m2) m2.value = mv;
       const L = b.querySelector('.od-log'); if (L) L.scrollTop = L.scrollHeight;
       if (foc) { const n = b.querySelector(foc === 'q' ? '.d2-q' : '.od-msg'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
-      this.tick(); this.topDraw();
+      this.tick(); this.topDraw(); this.turnAlert();
+    },
+    // 내 차례가 되면: 화면 테두리가 빛나고, 가운데에 '내 차례' 배너 · 짧은 알림음, 다른 탭을 보고 있으면 탭 제목이 깜빡인다
+    turnAlert() {
+      const M = this.M, S = M && M.S, mine = !!(S && M.sub === 'draft' && this.myTurn()), st = this.stage; if (!st) return;
+      st.classList.toggle('od-myturn', mine);
+      const key = mine ? M.set + ':' + S.step : null;
+      if (mine && this._turnKey !== key) {
+        this._turnKey = key; const kind = Draft.ORDER[S.step][1] === 'ban' ? '밴' : '픽';
+        const bn = document.createElement('div'); bn.className = 'od-turn-bn'; bn.innerHTML = `<small>${Draft.PHASE(S.step)}</small><b>내 차례</b><span>챔피언을 ${kind}하세요</span>`;
+        st.appendChild(bn); setTimeout(() => bn.remove(), 1600);
+        this.ding();
+        if (document.hidden) this.titleBlink(`▶ 내 차례 (${kind})`);
+      }
+      if (!mine) this._turnKey = null;
+    },
+    ding() {
+      try { const ac = PackFX.ac(); if (!ac) return; const v = ((typeof Settings !== 'undefined' && Settings.load().volume) ?? 60) / 100; if (v <= 0) return;
+        [[880, 0], [1320, .11]].forEach(([f, t]) => { const o = ac.createOscillator(), gn = ac.createGain(); o.type = 'sine'; o.frequency.value = f; const t0 = ac.currentTime + t;
+          gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(.18 * Math.max(.3, v), t0 + .02); gn.gain.exponentialRampToValueAtTime(.001, t0 + .35); o.connect(gn).connect(ac.destination); o.start(t0); o.stop(t0 + .4); }); } catch (e) {}
+    },
+    titleBlink(txt) {
+      if (this._blink) return; const t0 = document.title; let on = false;
+      this._blink = setInterval(() => { if (!document.hidden || !this.M || this.M.sub !== 'draft' || !this.myTurn()) { clearInterval(this._blink); this._blink = null; document.title = t0; return; } on = !on; document.title = on ? txt : t0; }, 900);
     },
     introHtml() {
       const M = this.M, S = M.S, B = Draft.side(S, 'B'), R = Draft.side(S, 'R'), sc = this.score(), nB = +B.id.slice(3), nR = +R.id.slice(3);
@@ -272,9 +298,33 @@
       const M = this.M; if (!M || M.sub !== 'ready') return;
       M.sub = 'live'; this.stageDraw(true);
       const b = this.stage.querySelector('.ols-body'), host = document.createElement('div'); host.className = 'ol-live-host'; b.replaceChildren(host);
-      Live.g = this.sim(() => Sim.create(M.S, M.S.game)); Live.speed = Live.prefSpeed(); Live.feedSeen = 0; Live.banners = []; Live.capQ = []; Live.capSeen = 0;
+      Live.g = this.sim(() => Sim.create(M.S, M.S.game)); Live.speed = this.host() ? Live.prefSpeed() : (M.spd || 1); Live.feedSeen = 0; Live.banners = []; Live.capQ = []; Live.capSeen = 0;
       await Live.render(host);
       host.querySelectorAll('.lv-exit').forEach(x => x.remove());
+      this.liveCtl(host);
+    },
+    // 배속 · 일시정지 · 결과로: 방장만 정하고 손님 화면은 따라간다 (relay 'spd' { s, pz } · 'skip'). 예전에는 각자 바꿀 수 있어 두 화면 진행이 어긋났다 (베타 제보)
+    liveCtl(host) {
+      const M = this.M, c = host.querySelector('.lv-ctrl'); if (!c) return;
+      if (this.host()) {
+        const send = () => setTimeout(() => this.send({ t: 'relay', kind: 'spd', data: { set: M.set, s: Live.speed, pz: !Live.playing && !(Live.g && Live.g.over) } }), 0);
+        c.querySelectorAll('.lv-speed button, .lv-pause').forEach(b => b.addEventListener('click', send));
+        const sk = c.querySelector('.lv-skip'); if (sk) sk.addEventListener('click', () => this.send({ t: 'relay', kind: 'skip', data: { set: M.set } }), true);
+        send();
+        c.insertAdjacentHTML('beforeend', '<small class="od-ctl-note">배속 · 일시정지는 상대 화면에도 똑같이 적용됩니다</small>');
+      } else {
+        c.classList.add('od-guest');
+        c.insertAdjacentHTML('beforeend', '<small class="od-ctl-note">배속 · 일시정지 · 결과로는 방장이 정합니다</small>');
+        this.liveApply();
+      }
+    },
+    liveApply() {
+      const M = this.M; if (!M || M.sub !== 'live' || !Live.g || Live.g.S !== M.S || !Live.el) return;
+      const g = Live.g, el = Live.el;
+      if (M.skip) { if (!g.over) { const sk = el.querySelector('.lv-skip'); if (sk) sk.click(); } return; }
+      const s = M.spd || 1; if (Live.speed !== s) { Live.acc = (Live.acc || 0) * Live.speed / s; Live.speed = s; }
+      el.querySelectorAll('.lv-speed button').forEach(b => b.classList.toggle('on', +b.dataset.s === s));
+      if (!g.over) { Live.playing = !M.pz; const pb = el.querySelector('.lv-pause'); if (pb) pb.textContent = M.pz ? '방장이 일시정지' : '일시정지'; }
     },
     liveStop() { try { Live.playing = false; clearInterval(Live.timer); cancelAnimationFrame(Live.raf); } catch (e) {} },
     // 세트 끝: 방장 결과가 있으면 그것으로 기록
@@ -286,6 +336,7 @@
         game.result = { ...Season.gameResult(g), win: 'ol-' + win }; M.diff = !!(hr && hr.win !== local);
         if (!this.host() && !hr) M.waitHost = true;
       }
+      if (M.sub !== 'res') this.send({ t: 'relay', kind: 'seen', data: { set: M.set } });   // 상대 화면에 '경기 끝까지 봤음' 표시
       M.sub = 'res'; const ov = Live.el && Live.el.querySelector('.lv-over'); if (ov) { ov.innerHTML = ''; ov.classList.add('od-ovr'); }
       this.liveStop(); this.resDraw();
       const fin = this.over(); if (fin && !M.done) { M.done = true; this.record(fin); }
@@ -295,7 +346,7 @@
       const M = this.M, game = M.series.games.find(x => x.game === M.set), w = game && game.result ? +String(game.result.win).slice(3) : 0, sc = this.score(), fin = this.over(), me = this.slot, S = this.room.seats;
       const nm = n => UI.esc((S[n] || {}).name || n + 'P');
       const btn = fin ? (this.host() ? '<button class="btn-primary" data-o="lobby">대기실로</button>' : '<p class="ols-wait">방장이 대기실로 돌아가면 함께 돌아갑니다.</p>')
-        : `<button class="btn-primary" data-o="nx"${M.nx[me] ? ' disabled' : ''}>${M.nx[me] ? '상대를 기다리는 중…' : '다음 세트'}</button><small class="od-nx">${[1, 2].map(n => `${nm(n)} ${M.nx[n] ? '준비 ✓' : '대기'}`).join(' · ')}</small>`;
+        : `<button class="btn-primary" data-o="nx"${M.nx[me] ? ' disabled' : ''}>${M.nx[me] ? '상대를 기다리는 중…' : '다음 세트'}</button><small class="od-nx">${[1, 2].map(n => `${nm(n)} ${M.nx[n] ? '<b class="ok">준비 ✓</b>' : n === me || (M.seen || {})[n] ? '결과 보는 중' : '<b class="wt">아직 경기 보는 중…</b>'}`).join(' · ')}</small>`;
       return `<div class="od-res ${w === me ? 'win' : 'lose'}"><small>SET ${M.set}${fin ? ' · 대련 종료' : ''}</small><b>${fin ? (fin === me ? '대련 승리' : '대련 패배') : w === me ? 'VICTORY' : 'DEFEAT'}</b>
         <div class="od-sc"><span>${nm(1)}</span><em>${sc[1]} : ${sc[2]}</em><span>${nm(2)}</span></div>
         ${M.diff ? '<p class="od-diff">두 화면의 경기 계산이 달라 방장 화면 결과로 기록했습니다.</p>' : ''}${btn}</div>`;

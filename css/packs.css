@@ -615,3 +615,24 @@ body.ol-live .d2-ov { z-index: 9100; inset: 0; }
 .ol-stage .d3 .dr-timer.low { color: #ff6f7d; }
 .ol-stage.s-tac .ols-body { padding: 0; align-items: stretch; } .ol-stage.s-tac .ols-body > * { margin: 0; }
 .ol-stage.s-tac .ols-chat { bottom: 76px; }
+
+/* 온라인 대련: 음악 재생기를 무대 위로 (예전에는 무대(z 9000) 뒤에 가려 사라졌다) — 채팅 버튼과 겹치지 않게 왼쪽 아래 */
+body.ol-live .mu { z-index: 9060; right: auto; left: 14px; bottom: 64px; flex-direction: row-reverse; }
+/* 내 차례: 화면 테두리 발광 + 가운데 배너 */
+.ol-stage.od-myturn::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9040; box-shadow: inset 0 0 0 3px rgba(240, 200, 90, .9), inset 0 0 60px rgba(240, 200, 90, .35); animation: odTurn 1.4s ease-in-out infinite; }
+@keyframes odTurn { 50% { box-shadow: inset 0 0 0 3px rgba(240, 200, 90, .45), inset 0 0 30px rgba(240, 200, 90, .15); } }
+.d2-ph b.od-me { display: inline-block !important; background: linear-gradient(90deg, #f0c85a, #ffe39a) !important; color: #1a1305 !important; font-size: 16px; padding: 3px 14px; box-shadow: 0 0 18px rgba(240, 200, 90, .6); animation: odPill 1.2s ease-in-out infinite; }
+@keyframes odPill { 50% { transform: scale(1.06); } }
+.ol-stage.od-myturn .dr-lockin:not(:disabled) { box-shadow: 0 0 0 2px #f0c85a, 0 0 22px rgba(240, 200, 90, .7); }
+.od-turn-bn { position: fixed; left: 50%; top: 42%; z-index: 9200; transform: translate(-50%, -50%); pointer-events: none; text-align: center; padding: 18px 46px; border-radius: 16px;
+  background: linear-gradient(180deg, rgba(30, 24, 8, .92), rgba(12, 16, 28, .92)); border: 2px solid #f0c85a; box-shadow: 0 0 50px rgba(240, 200, 90, .45); animation: odBn 1.6s ease forwards; }
+.od-turn-bn small { display: block; color: #cdb779; font-size: 12px; letter-spacing: .1em; }
+.od-turn-bn b { display: block; font-size: 40px; line-height: 1.15; color: #ffe39a; font-weight: 900; }
+.od-turn-bn span { color: #eef1f7; font-size: 14px; }
+@keyframes odBn { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.8); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); } 25% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+/* 관전: 손님은 배속 · 일시정지 · 결과로를 못 바꾼다 (방장을 따라간다) */
+.lv-ctrl.od-guest .lv-speed, .lv-ctrl.od-guest .lv-pause { pointer-events: none; opacity: .55; }
+.lv-ctrl.od-guest .lv-skip { display: none; }
+.od-ctl-note { flex-basis: 100%; color: var(--muted, #8a93a8); font-size: 11px; }
+@media (max-width: 720px) { .od-turn-bn { padding: 12px 26px; } .od-turn-bn b { font-size: 28px; } body.ol-live .mu { bottom: 58px; left: 8px; } }
+.od-nx b.ok { color: #3ddc84; } .od-nx b.wt { color: #f0c85a; }
