@@ -165,7 +165,6 @@ const Fantasy = {
     const discordAs = n => { if (typeof Cloud === 'undefined' || !Cloud.member()) return false; const u = Cloud.user(), m = u.user_metadata || {}, c = m.custom_claims || {};
       return (u.app_metadata || {}).provider === 'discord' && [c.global_name, m.full_name, m.name, m.user_name, m.preferred_username].some(x => x && String(x).trim() === n); };
     const admin = name === this.ADMIN || (this.ADMINS.includes(name) && discordAs(name));
-    if (this.ADMINS.includes(name) && !admin) UI.toast(`관리자 모드는 디스코드 '${name}' 계정으로 로그인해야 켜집니다. 일반 판타지로 시작합니다`, 4500);   // 관리자용: 감독 이름이 이것이면 코인 · 보호권 무제한, 주간 한도 없음
     const F = { v: 1, team: t.id, n: 0, cards: [], lineup: {}, staff: [], coins: admin ? this.INF : 50000, ...(admin ? { admin: 1, adk: 2, prot: 999 } : {}), pity: { e: 0, i: 0, p: 0 }, used: { wk: null }, paid: {}, W: 0, L: 0, since: Clock.today() };
     App.state.fantasy = F;   // gain()이 F를 쓴다 — 아래 Game.start가 상태를 새로 만들 때 함께 넘긴다
     [...this.ROLES.map(r => S.slots[r]), ...(S.staff || [])].filter(Boolean).forEach(c => this.gain([c]));
