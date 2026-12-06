@@ -128,3 +128,12 @@ body.on-title .mu { bottom: calc(var(--footer-h, 34px) + 12px); }
 @media (hover: none) {
   #screen-title.t2 .main-menu button, #screen-title.t2 .t2-mini, .t2-mode { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(10, 14, 24, .82); }
 }
+
+/* 메뉴가 화면보다 길면 타이틀 안에서 스크롤 (베타 제보: 갤럭시 탭 가로 화면에서 아래 메뉴로 내려가지지 않음)
+   예전에는 휴대폰(≤900px 너비)에서만 스크롤이 켜져 있어, 넓고 낮은 태블릿 가로 화면에서는 아래가 잘린 채 멈췄다.
+   safe center: 넘치지 않으면 가운데, 넘치면 위에서부터 (가운데 정렬로 위쪽이 잘려 스크롤로도 못 닿는 일 없게) */
+#screen-title.t2 .title-layout { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; align-content: center; align-content: safe center; }
+@media (max-height: 720px) { #screen-title.t2 .title-layout { padding-bottom: 84px; } }   /* 왼쪽 아래 음악 버튼에 마지막 메뉴가 가리지 않게 */
+/* 띠를 없앤 뒤에도 main.css의 ':has(.winners-strip.has-photos)' 규칙(선택자가 더 강함)이 남아, 높이 641~820px 화면에서는 메뉴 영역이 아래 124~196px 일찍 끝났다.
+   → 그 아래는 빈 화면인데 손가락으로 밀어도 메뉴가 안 움직이고, 메뉴는 그 선에서 잘렸다. 띠 높이(--strip, 지금은 0)만큼만 비운다 */
+#screen-title.t2 .title-layout, #screen-title.t2:has(.winners-strip) .title-layout, #screen-title.t2:has(.winners-strip.has-photos) .title-layout { bottom: var(--strip, 0px); }
