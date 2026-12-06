@@ -113,6 +113,7 @@ const Community = {
       upset: ['이걸 {w}가 잡네 ㄷㄷ', '오늘 이변 맞지?', '{l} 순위 생각하면 충격패', '{w} 이제 무시 못 한다', '업셋 ㅋㅋㅋㅋ 롤 몰라요'],
       streakW: ['{w} {ws}연승 ㄷㄷ', '{w} 요즘 지는 법을 까먹었네'],
       streakL: ['{l} {ls}연패… 탈출구가 안 보인다', '{l} 이러다 하위권 고정이다'],
+      final: ['{w} 우승 ㅊㅊ!!', '결승답게 재밌었다', '{w} 우승 자격 충분하다', '{l} 준우승도 잘했다', '{pog} 결승 체질이네'],
     },
     rivalWin: ['{rv} 이겼다 이번 주는 행복', '{l} 팬들 오늘 조용하네 ㅋㅋㅋ', '{rv}는 이겨야 제맛', '{rv} 승리 짤 만들러 간다', '{l} 상대로는 절대 지면 안 되지'],
     rivalLose: ['{rv} 지는 건 진짜 못 참지', '다른 건 몰라도 {rv}는 이겨야지', '{w} 팬들 신났네 아…', '{rv} 패배는 일주일 간다', '복수전 언제냐'],
@@ -199,10 +200,14 @@ const Community = {
   // 우리 경기 결과 기사면 저장된 경기 기록에서 POG · 순위 차이를 찾는다
   resultInfo(x, w, l) {
     const S = App.state.season || {}; if (!w || !l) return {};
-    const hit = Object.values(S).find(r => r && [r.t1, r.t2].includes(w.id) && [r.t1, r.t2].includes(l.id) && (Schedule.all || []).some(m => m.t1 === r.t1 && m.t2 === r.t2 && [x.date, Store.addDays(x.date, -1)].includes(m.t.slice(0, 10))));   // 기사는 경기 당일이나 다음 날
+    // 기사 날짜(당일 · 전날)에 열린 그 두 팀의 경기를 일정에서 찾아 그 경기의 기록을 쓴다
+    //   예전에는 같은 두 팀의 아무 기록이나 집어 와서, 지난 맞대결에 뛴 선수(로스터에 없는 선수)가 POG로 칭찬받았다 (베타 제보: 카림이 뛰었는데 오너 칭찬)
+    const days = [x.date, Store.addDays(x.date, -1)], ms = (Schedule.all || []).filter(m => [m.t1, m.t2].includes(w.id) && [m.t1, m.t2].includes(l.id) && days.includes(m.t.slice(0, 10)) && S[m.id] && (S[m.id].games || []).length);
+    const hit = ms.length ? S[ms[ms.length - 1].id] : null;
     let pog = null, pogc = null, kda = null, min = null, gap = null, comeback = false;
     if (hit) {
-      const c = {}; hit.games.forEach(g => { if (g.mvp) c[g.mvp] = (c[g.mvp] || 0) + 1; }); const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; const p = top && Player.find(top[0]); if (p) pog = p.p.name;
+      // 시리즈 POG는 이긴 팀 선수 중에서 (기사와 같은 규칙 — js/newsgen2.js Recap.pogOf)
+      const pid = typeof Recap !== 'undefined' ? Recap.pogOf(hit, w.id) : null, top = pid ? [pid] : null; const p = top && Player.find(top[0]); if (p) pog = p.p.name;
       // POG의 챔피언 · KDA (가장 많이 쓴 챔피언, 시리즈 합계)
       const ps = top ? hit.games.flatMap(g => (g.s || g.stats || []).filter(r => r[0] === top[0])) : [];
       if (ps.length) { const cc = {}; ps.forEach(r => { cc[r[1]] = (cc[r[1]] || 0) + 1; }); const ch = Champions.byId[Object.entries(cc).sort((a, b) => b[1] - a[1])[0][0]]; pogc = ch ? ch.name : null; const K = ps.reduce((a, r) => [a[0] + r[2], a[1] + r[3], a[2] + r[4]], [0, 0, 0]); kda = `${K[0]}/${K[1]}/${K[2]}`; }
@@ -238,11 +243,13 @@ const Community = {
     const P = this.POOLS[k] || this.POOLS.generic, lines = [];
     // 겹치지 않게: 풀을 기사마다 정해진 순서로 섞어 앞에서부터 n개
     const theme = {}, once = x => { const m = x.match(/\{(gap|min|kda|pogc|sc|ws|ls)\}/); if (!m) return true; if (theme[m[1]]) return false; theme[m[1]] = 1; return true; };   // 같은 사실(○○ 차이 · 경기 시간 …)은 한 번만
-    const add = (arr, who, n) => { const cand = (arr || []).filter(ok).map((x, i) => [this.r(seed, who + 'o' + i), x]).sort((a, b) => a[0] - b[0]).map(e => e[1]); let c = 0; for (const text of cand) { if (c >= n) break; if (!once(text)) continue; lines.push({ text, who }); c++; } };
+    const fin = k === 'win' && /우승/.test(x.title), finBad = /끝까지 간다|다음|폼이면 누가|연승|하위권/;   // 결승 기사: 시즌이 끝났는데 '다음 경기' 류 댓글은 빼고 우승 반응을 넣는다
+    const add = (arr, who, n) => { const cand = (arr || []).filter(ok).filter(t => !fin || !finBad.test(t)).map((x, i) => [this.r(seed, who + 'o' + i), x]).sort((a, b) => a[0] - b[0]).map(e => e[1]); let c = 0; for (const text of cand) { if (c >= n) break; if (!once(text)) continue; lines.push({ text, who }); c++; } };
     const heat = (rv ? 3 : 0) + (k === 'title' ? 3 : 0) + (F.p && (F.p.ovr || 0) >= 88 ? 2 : 0) + (Rivalry.mine().some(id => F.teams.some(y => y.id === id)) ? 1 : 0);
     const n = 6 + Math.min(6, heat) + Math.floor(this.r(seed, 'n') * 3);
     if (Array.isArray(P)) add(P, 'n', n);
     else { add(P.neutral, 'n', Math.ceil(n * .4)); add(P.fanW, 'w', Math.ceil(n * .25)); if (k !== 'title' || l) add(P.fanL, 'l', Math.ceil(n * .2)); }   // 우승 기사에 준우승 팀이 안 나오면 '준우승' 팬 글은 뺀다
+    if (fin) add(P.final, 'n', 3);
     if (k === 'win') { if (sc && n2 === 0) add(P.sweep, 'sw', 1); if (sc && n2 > 0 && n1 - n2 === 1) add(P.close, 'cl', 2); if (R.pog) add(P.pog, 'pg', 2); if (R.upset) add(P.upset, 'up', 2); if (R.comeback) add(P.comeback, 'cb', 1); if (R.ws) add(P.streakW, 'w', 1); if (R.ls) add(P.streakL, 'l', 1); }
     if (k === 'soloq' && !F.p) add(this.POOLS.soloqAm, 'am', 2);
     if (k === 'thanks' && F.p && w) {   // 작별: 핵심 선수였나 · 팀이 부진했나

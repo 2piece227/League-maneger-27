@@ -16,21 +16,30 @@ const Recap = {
     const kw = k[side] ?? 0, kl = k[side === 'B' ? 'R' : 'B'] ?? 0, min = Math.round((g.t || 0) / 60);
     return { n: i + 1, w, min, kw, kl, mvp: mvp ? { name: mvp[6] || (this.P(mvp[0]) || {}).name || '', c: this.cn(mvp[1]), kda: `${mvp[2]}/${mvp[3]}/${mvp[4]}`, k: mvp[2], d: mvp[3], a: mvp[4] } : null };
   },
+  // 시리즈 POG: 이긴 팀 선수 중에서만 (이긴 세트 POG 횟수 → 시리즈 KDA 순). 진 팀이 딴 세트의 POG가 시리즈 POG로 나오던 문제 (베타 제보: DK 피터가 T1 POG)
+  pogOf(r, wId) {
+    const gs = r.games || [], c = {}; gs.forEach(g => { if (g.mvp && g.win === wId) c[g.mvp] = (c[g.mvp] || 0) + 1; });
+    const sc = id => gs.reduce((a, g) => { const x = (g.s || g.stats || []).find(y => y[0] === id); return a + (x ? x[2] + x[4] * .6 - x[3] : 0); }, 0);
+    let ids = Object.keys(c);
+    if (!ids.length) { const side = g => ((g.teams || {}).B === wId ? 0 : 5); const st0 = gs.find(g => (g.s || g.stats || []).length === 10 && g.win === wId); ids = st0 ? (st0.s || st0.stats).slice(side(st0), side(st0) + 5).map(x => x[0]) : []; }
+    return ids.sort((a, b) => (c[b] || 0) - (c[a] || 0) || sc(b) - sc(a))[0] || null;
+  },
+  final(m) { return /^(grand )?finals?$/i.test((m && m.tab) || ''); },
   story(m, r) {
     const wId = r.w === 1 ? r.t1 : r.t2, lId = r.w === 1 ? r.t2 : r.t1, W = this.T(wId), L = this.T(lId), ws = Math.max(r.s1, r.s2), ls = Math.min(r.s1, r.s2);
     const G0 = (r.games || []).map((g, i) => this.game(g, i)), first = r.games && r.games[0];
-    const pogC = {}; (r.games || []).forEach(g => { if (g.mvp) pogC[g.mvp] = (pogC[g.mvp] || 0) + 1; });
-    const pogId = (Object.entries(pogC).sort((a, b) => b[1] - a[1])[0] || [])[0], pogRows = pogId ? (r.games || []).flatMap(g => (g.s || g.stats || []).filter(x => x[0] === pogId)) : [];
+    const pogId = this.pogOf(r, wId), pogRows = pogId ? (r.games || []).flatMap(g => (g.s || g.stats || []).filter(x => x[0] === pogId)) : [];
     const pog = pogRows.length ? { id: pogId, name: pogRows[0][6] || (this.P(pogId) || {}).name, c: this.cn(pogRows[0][1]), k: pogRows.reduce((a, x) => a + x[2], 0), d: pogRows.reduce((a, x) => a + x[3], 0), a: pogRows.reduce((a, x) => a + x[4], 0) } : null;
     const rv = typeof Rivalry !== 'undefined' && Rivalry.ofMatch(m);
     const prevL = this.prevStreak(wId), cur = this.streak(wId);
     // 역전: 처음 몇 세트를 연달아 내줬나 (down) · 그 뒤 내리 이겼나 (straight) — 패패승승승을 '1세트 내주고'라고 쓰던 문제 (베타 제보)
     const GW = (r.games || []).map(g => g.win); let down = 0; while (down < GW.length && GW[down] === lId) down++;
     const straight = down > 0 && GW.slice(down).every(x => x === wId);
-    return { W, L, ws, ls, G: G0, pog, rv, down, straight, comeback: ws >= 2 && first && first.win === lId, sweep: ls === 0 && ws >= 2, full: ws + ls === (m.bo || 1) && m.bo > 1, endL: prevL <= -3 ? -prevL : 0, runW: cur >= 4 ? cur : 0, e: Schedule.eventOf(m) };
+    return { W, L, ws, ls, G: G0, pog, rv, down, straight, comeback: ws >= 2 && first && first.win === lId, sweep: ls === 0 && ws >= 2, full: ws + ls === (m.bo || 1) && m.bo > 1, endL: prevL <= -3 ? -prevL : 0, runW: cur >= 4 ? cur : 0, e: Schedule.eventOf(m), fin: this.final(m) };
   },
   title(m, s, tag = '결과') {
     const sc = `${s.W.short} ${s.ws}:${s.ls} ${s.L.short}`, pogBig = s.pog && s.pog.d === 0 && s.pog.k + s.pog.a >= 10;
+    if (s.fin) return s.comeback ? `[${tag}] ${s.W.short}, ${s.down}세트 먼저 내주고 뒤집어 우승! — ${sc}` : s.sweep ? `[${tag}] ${s.W.short}, ${s.L.short} ${s.ws}:0 완파하고 우승 — ${sc}` : s.full ? `[${tag}] 풀세트 결승 끝에 ${s.W.short} 우승 — ${sc}` : `[${tag}] ${s.W.short} 우승! 결승에서 ${s.L.short} 꺾었다 — ${sc}`;
     if (s.comeback) return s.down >= 2 && s.straight ? `[${tag}] ${s.W.short} 패패승승승 리버스 스윕! 0:${s.down}에서 ${s.L.short} 꺾었다 — ${sc}` : `[${tag}] ${s.W.short} 역전승! ${s.down}세트 먼저 내주고 ${s.L.short} 꺾었다 — ${sc}`;
     if (s.endL) return `[${tag}] ${s.W.short}, ${s.endL}연패 끊었다 — ${sc}`;
     if (s.rv && !s.full) return `[${tag}] ${s.rv.name}, 웃은 쪽은 ${s.W.short} — ${sc}`;
@@ -44,20 +53,22 @@ const Recap = {
   quotes(m, s) {
     const seed = m.id, out = [];
     if (s.pog) {
-      const pool = s.comeback ? (s.down >= 2 ? ['0:2가 됐을 때 다들 아무 말도 안 했어요. 한 세트만 따자고 했는데 그게 세 세트가 됐네요.', '벼랑 끝이라 오히려 편하게 했던 것 같아요. 뒤집어서 정말 기쁩니다.'] : [`${s.down}세트 지고 나서 다들 말없이 리플레이만 봤어요. 그게 오히려 약이 됐습니다.`, '지고 시작해서 더 집중했던 것 같아요. 뒤집어서 기분이 두 배로 좋네요.'])
+      const pool = s.fin ? ['우승이라니 아직 실감이 안 나요. 같이 고생한 팀원들, 응원해 주신 팬분들께 정말 감사합니다.', '이 트로피 하나 보고 1년을 달려왔어요. 오늘은 마음껏 기뻐하겠습니다.', s.comeback ? '먼저 지고 나서도 아무도 포기하지 않았어요. 그래서 우승할 수 있었던 것 같아요.' : '결승이라 긴장됐는데, 하던 대로 하자고 했던 게 통했습니다.']
+        : s.comeback ? (s.down >= 2 ? ['0:2가 됐을 때 다들 아무 말도 안 했어요. 한 세트만 따자고 했는데 그게 세 세트가 됐네요.', '벼랑 끝이라 오히려 편하게 했던 것 같아요. 뒤집어서 정말 기쁩니다.'] : [`${s.down}세트 지고 나서 다들 말없이 리플레이만 봤어요. 그게 오히려 약이 됐습니다.`, '지고 시작해서 더 집중했던 것 같아요. 뒤집어서 기분이 두 배로 좋네요.'])
         : s.full ? ['마지막 세트는 손이 떨릴 정도였어요. 팀원들 믿고 했습니다.', '풀세트까지 갈 줄은 몰랐는데, 끝까지 버틴 게 컸습니다.']
         : s.sweep ? [`${Sim.josa(s.pog.c, '은', '는')} 연습 때부터 자신 있던 카드라 편하게 했습니다.`, '준비한 게 그대로 나와서 쉽게 풀렸어요. 다음 경기도 이렇게 하겠습니다.']
         : ['팀원들이 판을 잘 깔아줘서 저는 숟가락만 얹었어요.', `${Sim.josa(s.L.short, '이', '가')} 강한 팀이라 많이 준비했습니다. 결과가 따라와서 다행이에요.`, '아직 고칠 게 많아요. 오늘은 이긴 것만 챙겨 가겠습니다.'];
       out.push(`"${this.pick(seed + 'q1', pool)}" — ${s.pog.name} (${s.W.short}, POG)`);
     }
     const lc = (s.L.staff || [])[0], lcName = lc && lc.name ? `${lc.name} 감독` : `${s.L.short} 감독`;
-    const lp = s.ls === 0 ? ['준비한 게 하나도 안 나왔다. 선수들보다 내 책임이 크다.', '밴픽부터 밀렸다. 돌아가서 처음부터 다시 보겠다.'] : ['한 끗이 모자랐다. 그래도 경기력은 올라오고 있다.', '마지막 한타 판단이 아쉽다. 다음엔 그 장면을 이기겠다.'];
+    const lp = s.fin ? ['결승까지 와 준 선수들이 자랑스럽다. 마지막 한 걸음이 모자랐다.', '준우승이 가장 아프다. 이 기분 잊지 않고 다시 이 자리로 돌아오겠다.'] : s.ls === 0 ? ['준비한 게 하나도 안 나왔다. 선수들보다 내 책임이 크다.', '밴픽부터 밀렸다. 돌아가서 처음부터 다시 보겠다.'] : ['한 끗이 모자랐다. 그래도 경기력은 올라오고 있다.', '마지막 한타 판단이 아쉽다. 다음엔 그 장면을 이기겠다.'];
     out.push(`"${this.pick(seed + 'q2', lp)}" — ${lcName} (${s.L.short})`);
     return out;
   },
   body(m, s) {
     const e = s.e, tab = G.tab ? G.tab(m.tab) : m.tab, lead = [];
     lead.push(`${e ? e.label + ' ' : ''}${tab || ''}에서 ${Sim.josa(s.W.name, '이', '가')} ${Sim.josa(s.L.name, '을', '를')} ${s.ws}:${Sim.josa(s.ls, '으로', '로')} ${s.ls ? '꺾었다' : '완파했다'}.`.replace(/\s+에서/, '에서'));
+    if (s.fin) lead.push(`${Sim.josa(s.W.short, '은', '는')} 이 승리로 ${e ? e.label + ' ' : ''}우승을 차지했다.`);
     if (s.comeback) lead.push(s.straight ? `${s.down}세트를 먼저 내준 뒤 내리 ${s.ws}세트를 따내는 ${s.down >= 2 ? '리버스 스윕' : '역전승'}이었다.` : `${s.down}세트를 먼저 내줬지만 끝내 승부를 뒤집었다.`);
     else if (s.full) lead.push('마지막 세트까지 가는 접전이었다.');
     if (s.endL) lead.push(`${Sim.josa(s.W.short, '은', '는')} 이 승리로 ${s.endL}연패에서 벗어났다.`);

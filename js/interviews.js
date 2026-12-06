@@ -106,16 +106,16 @@ const Talk = {
     const avg = pid => (rat[pid] || []).reduce((a, b) => a + b, 0) / ((rat[pid] || []).length || 1);
     const best = Object.keys(pog).sort((a, b) => pog[b] - pog[a] || avg(b) - avg(a))[0] || Object.keys(rat).sort((a, b) => avg(b) - avg(a))[0];
     const worst = Object.keys(rat).sort((a, b) => avg(a) - avg(b))[0];
-    const nm = id => (Player.find(id) || { p: { name: '' } }).p.name, sw = (sc[t.id] || 0), sl = (sc[o.id] || 0), clean = won ? sl === 0 : sw === 0;
+    const fin = /^(grand )?finals?$/i.test(m.tab || ''); const nm = id => (Player.find(id) || { p: { name: '' } }).p.name, sw = (sc[t.id] || 0), sl = (sc[o.id] || 0), clean = won ? sl === 0 : sw === 0;
     if (Engine.once('talk:team:' + m.id)) this.push({ from: { name: '라커룸', role: 'coach' }, subject: `${o.short}전 ${won ? '승리' : '패배'} — 선수단에게 한마디`, priority: 'normal', due: 0, ctx: { best, worst, won, clean },
       body: `${o.name}전 ${sw}:${sl} ${won ? '승리' : '패배'}. 선수들이 라커룸에 모였습니다. 감독님의 한마디를 기다리고 있습니다.${best ? `\n\n이번 경기 가장 좋았던 선수: ${nm(best)}` : ''}`,
       choices: won ? [
         { label: '"잘했다. 오늘은 마음껏 즐겨라"', act: 'teamTalk', arg: 'enjoy', reply: '선수들이 환하게 웃습니다.' },
-        { label: '"좋았지만 만족하지 마라. 다음 경기가 더 중요하다"', act: 'teamTalk', arg: 'focus', reply: '선수들이 고개를 끄덕입니다. 들뜬 분위기가 가라앉았습니다.' },
+        (fin ? { label: '"우승은 오늘까지만 즐기자. 내일부터 다시 시작이다"', act: 'teamTalk', arg: 'focus', reply: '선수들이 고개를 끄덕입니다. 들뜬 분위기가 조금 가라앉았습니다.' } : { label: '"좋았지만 만족하지 마라. 다음 경기가 더 중요하다"', act: 'teamTalk', arg: 'focus', reply: '선수들이 고개를 끄덕입니다. 들뜬 분위기가 가라앉았습니다.' }),
         ...(best ? [{ label: `"${nm(best)}, 오늘 정말 잘했다"`, act: 'teamTalk', arg: 'praise', reply: `${nm(best)}의 표정이 밝아졌습니다.` }] : []),
         { label: '"이겼어도 실수가 많았다. 반성하자"', act: 'teamTalk', arg: 'harsh', reply: clean ? '완승이었던 만큼 몇몇은 서운한 눈치입니다.' : '선수들이 진지하게 받아들였습니다.' },
       ] : [
-        { label: '"괜찮다. 고개 들어라, 다음에 갚아 주자"', act: 'teamTalk', arg: 'lift', reply: '선수들이 조금 기운을 차렸습니다.' },
+        { label: fin ? '"고개 들어라. 결승까지 온 것만으로도 자랑스럽다"' : '"괜찮다. 고개 들어라, 다음에 갚아 주자"', act: 'teamTalk', arg: 'lift', reply: '선수들이 조금 기운을 차렸습니다.' },
         { label: '"내 밴픽 탓이다. 너희는 잘 싸웠다"', act: 'teamTalk', arg: 'blameMe', reply: '선수들이 감독을 믿는 눈치입니다.' },
         { label: '"준비한 걸 하나도 못 보여 줬다. 실망스럽다"', act: 'teamTalk', arg: 'angry', reply: clean ? '완패라 선수들도 받아들입니다. 분위기는 무겁습니다.' : '접전이었는데 너무 몰아붙였다는 표정입니다.' },
         ...(worst ? [{ label: `"${nm(worst)}, 오늘은 많이 아쉬웠다"`, act: 'teamTalk', arg: 'single', reply: `${Sim.josa(nm(worst), '이', '가')} 고개를 숙입니다.` }] : []),
