@@ -118,6 +118,7 @@ h2 { margin: 8px 0 14px; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.25;
 .rk-top li:nth-child(1) i { color: #f0d58a; } .rk-top li:nth-child(2) i { color: #cfd8e6; } .rk-top li:nth-child(3) i { color: #d49a6a; }
 .rk-top li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rk-top li b small { margin-left: 6px; font-weight: 500; letter-spacing: 0; color: var(--mute); }
 .rk-top li em { font-style: normal; color: var(--dim); font-size: 13px; white-space: nowrap; }
+.rk-top .rk-tg { --tc: #8b8f99; display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0; color: var(--tc); background: color-mix(in srgb, var(--tc) 16%, transparent); border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent); }
 .rk-top .rk-wait { display: block; color: var(--mute); font-size: 13px; }
 .on-go { display: inline-block; margin-top: 12px; font-weight: 700; font-size: 14px; color: #3ddc84; text-decoration: none; }
 .on-go:hover { text-decoration: underline; }
@@ -278,7 +279,7 @@ footer .brand { font-size: 16px; }
       <div class="online">
         <div class="on-card now"><small>FANTASY · 지금 가능</small><h4>실시간 대련</h4><p>방을 만들고 6자리 코드로 친구를 부르세요. 세트 수 · 피어리스 · 강화 적용 · 픽 시간을 정하고, 실시간 밴픽 → 같은 경기를 함께 관전 → 다음 세트(진 쪽이 블루)로 이어집니다.</p><a class="on-go" href="play/">판타지 모드에서 시작 ›</a></div>
         <div class="on-card rk" data-b="fz_value"><small>FANTASY · 랭킹</small><h4>구단 가치 TOP 5</h4><ol class="rk-top"><li class="rk-wait">불러오는 중…</li></ol></div>
-        <div class="on-card rk" data-b="career"><small>CAREER · 랭킹</small><h4>감독 점수 TOP 5</h4><ol class="rk-top"><li class="rk-wait">불러오는 중…</li></ol></div>
+        <div class="on-card rk" data-b="career"><small>CAREER · 랭킹</small><h4>감독 티어 TOP 5</h4><ol class="rk-top"><li class="rk-wait">불러오는 중…</li></ol></div>
       </div>
     </div>
   </section>
@@ -357,8 +358,12 @@ footer .brand { font-size: 16px; }
         if (!r.ok) throw new Error(r.status);
         const rows = await r.json();
         if (!rows.length) { ol.innerHTML = '<li class="rk-wait">아직 기록이 없습니다. 첫 번째 감독이 되어 보세요!</li>'; continue; }
+        // 감독 티어 (게임 js/ranking.js Ranking.TIERS와 같은 기준)
+        const TI = [['아이언', 0, '#8b8f99'], ['브론즈', 400, '#b0703f'], ['실버', 1200, '#b9c4d4'], ['골드', 2500, '#e0b84f'], ['플래티넘', 4500, '#3fc6b2'], ['에메랄드', 7500, '#2ecc71'], ['다이아몬드', 12000, '#6aa8ff'], ['마스터', 20000, '#c06cff']];
+        const tier = (n, rank) => { let i = 0; while (i + 1 < TI.length && n >= TI[i + 1][1]) i++; if (i === TI.length - 1) return rank <= 10 ? ['챌린저', '#ffd86b'] : rank <= 50 ? ['그랜드마스터', '#ff5a5a'] : ['마스터', TI[i][2]]; const st = (TI[i + 1][1] - TI[i][1]) / 4, d = Math.min(3, Math.floor((n - TI[i][1]) / st)); return [`${TI[i][0]} ${['IV', 'III', 'II', 'I'][d]}`, TI[i][2]]; };
         ol.innerHTML = rows.map((x, i) => {
           const d = x.detail || {}, n = Number(x.score) || 0;
+          if (b === 'career') { const [tn, tc] = tier(n, i + 1); return `<li><i>${i + 1}</i><b>${esc(x.name)}<small class="rk-tg" style="--tc:${tc}">${tn}</small></b><em>${n.toLocaleString('ko-KR')}점</em></li>`; }
           const sc = b === 'fz_value' ? `🪙 ${n.toLocaleString('ko-KR')}` : `${n.toLocaleString('ko-KR')}점`;
           return `<li><i>${i + 1}</i><b>${esc(x.name)}${b === 'career' ? (d.s ? `<small>감독 ${esc(d.s)}시즌</small>` : '') : d.tn ? `<small>${esc(d.tn)}</small>` : ''}</b><em>${sc}</em></li>`;
         }).join('');

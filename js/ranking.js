@@ -7,9 +7,37 @@ const Ranking = {
   BOARDS: [
     ['fz_value', '판타지 구단 가치', '가진 카드(재료 제외)의 판매가 합'],
     ['fz_duel', '판타지 대련', '온라인 대련 승수 (같으면 승률)'],
-    ['career', '커리어 감독 점수', '우승 포인트 + 과제 포인트 (커리어 → 과제) + 국제대회 · 승리'],
+    ['career', '커리어 감독 티어', '감독 점수(우승 포인트 + 과제 포인트 + 국제대회 · 승리)로 아이언 ~ 마스터 · 마스터 중 50위 안 그랜드마스터, 10위 안 챌린저'],
   ],
   TROPHY: { worlds: 100, msi: 60, fs: 40, ewc: 40, league: 40, cup: 25, kespa: 15, other: 10 },
+  // ---------- 감독 티어 (커리어 랭킹): 감독 점수로 아이언 ~ 마스터, 마스터부터는 순위로 그랜드마스터(50위 안) · 챌린저(10위 안) ----------
+  //   아이언 ~ 다이아몬드는 IV → I 네 단계, 단계 안 진행도는 LP(0~99)
+  //   기준: 첫 시즌 우승 하나 · 20승 정도면 브론즈, 한 시즌 대회를 휩쓸면 골드 · 플래티넘, 여러 시즌 왕조를 쌓으면 다이아 · 마스터
+  TIERS: [['iron', '아이언', 0, '#8b8f99'], ['bronze', '브론즈', 400, '#b0703f'], ['silver', '실버', 1200, '#b9c4d4'], ['gold', '골드', 2500, '#e0b84f'], ['plat', '플래티넘', 4500, '#3fc6b2'], ['emerald', '에메랄드', 7500, '#2ecc71'], ['dia', '다이아몬드', 12000, '#6aa8ff'], ['master', '마스터', 20000, '#c06cff']],
+  TOP: [['gm', '그랜드마스터', 50, '#ff5a5a'], ['chal', '챌린저', 10, '#ffd86b']],
+  tier(score, rank) {
+    score = Number(score) || 0; const T = this.TIERS; let i = 0; while (i + 1 < T.length && score >= T[i + 1][2]) i++;
+    const [k, name, lo, color] = T[i];
+    if (k === 'master') {
+      const top = rank ? [...this.TOP].reverse().find(x => rank <= x[2]) : null;   // 챌린저 먼저
+      const t = top || T[i];
+      return { k: t[0], name: t[1], short: t[1], div: '', color: t[3], lp: Math.floor(score - lo), label: `${t[1]} ${Math.floor(score - lo).toLocaleString('ko-KR')}LP`, next: null };
+    }
+    const hi = T[i + 1][2], step = (hi - lo) / 4, d = Math.min(3, Math.floor((score - lo) / step)), lp = Math.min(99, Math.floor((score - lo - d * step) / step * 100));
+    const div = ['IV', 'III', 'II', 'I'][d], nx = d < 3 ? `${name} ${['IV', 'III', 'II', 'I'][d + 1]}` : `${T[i + 1][1]} IV`;
+    return { k, name, short: `${name} ${div}`, div, color, lp, label: `${name} ${div} · ${lp}LP`, next: nx, need: Math.ceil(lo + (d + 1) * step - score) };
+  },
+  // 티어 엠블럼 (작은 보석). size: sm | md | lg
+  emblem(t, size = 'sm') { return `<i class="rk-emb ${size} t-${t.k}" style="--tc:${t.color}" title="${UI.esc(t.short)}"><span>${UI.esc(t.name.slice(0, 1))}</span></i>`; },
+  // 지금 커리어 저장의 감독 점수 (랭킹에 올리는 값과 같다)
+  careerScore() {
+    if (!App.state || !App.state.manager || typeof Career === 'undefined') return null;
+    let S; try { S = Career.stats(); } catch (e) { return null; }
+    const intl = new Set((S.intl || []).map(e => e.year + ':' + e.base.replace('-playin', ''))).size;
+    const R = typeof Chal !== 'undefined' ? Chal.eval() : null, cp = R ? R.total : 0;   // 과제 포인트 (js/challenges.js)
+    const trophy = S.titles.reduce((s, t) => s + (this.TROPHY[t.kind] || 10), 0) * 10;
+    return { S, R, intl, cp, trophy, score: trophy + intl * 30 + S.won.length + cp };
+  },
   KEY: 'lm27.rank', EVERY: 5 * 60 * 1000,
   _last: {}, _t: 0, _el: null,
   pref() { try { return JSON.parse(localStorage.getItem(this.KEY) || '{}') || {}; } catch (e) { return {}; } },
@@ -32,12 +60,10 @@ const Ranking = {
       const d = F.duel || { w: 0, l: 0 };
       if (d.w + d.l > 0) out.push({ board: 'fz_duel', team: F.team, score: d.w * 1000 + Math.min(999, Math.round(d.w / (d.w + d.l) * 999)), detail: { w: d.w, l: d.l } });
     } else if (App.state.manager && typeof Career !== 'undefined') {
-      let S; try { S = Career.stats(); } catch (e) { return out; }
-      const intl = new Set((S.intl || []).map(e => e.year + ':' + e.base.replace('-playin', ''))).size;
-      const R = typeof Chal !== 'undefined' ? Chal.eval() : null, cp = R ? R.total : 0;   // 과제 포인트 (js/challenges.js)
-      const score = S.titles.reduce((s, t) => s + (this.TROPHY[t.kind] || 10), 0) * 10 + intl * 30 + S.won.length + cp;
+      const C = this.careerScore(); if (!C) return out;
+      const { S, R, intl, cp, score } = C;
       out.push({ board: 'career', team: '', score,   // 커리어는 감독 전체 기록 — 팀을 붙이지 않는다
-        detail: { t: S.titles.length, i: intl, w: S.won.length, g: S.games.length, s: S.seasons || 0, cp, gr: R ? R.grade : '', tt: R && R.titles.length ? R.titles[R.titles.length - 1] : '' } });
+        detail: { t: S.titles.length, i: intl, w: S.won.length, g: S.games.length, s: S.seasons || 0, cp, gr: this.tier(score).short, tt: R && R.titles.length ? R.titles[R.titles.length - 1] : '' } });
     }
     return out;
   },
@@ -92,7 +118,7 @@ const Ranking = {
     const d = r.detail || {};
     if (board === 'fz_value') return [`🪙 ${Number(r.score).toLocaleString('ko-KR')}`, `주전 OVR ${d.ovr || '-'} · 카드 ${d.n || 0}장`];
     if (board === 'fz_duel') { const g = (d.w || 0) + (d.l || 0); return [`${d.w || 0}승 ${d.l || 0}패`, `승률 ${g ? Math.round(d.w / g * 100) : 0}%`]; }
-    return [`${Number(r.score).toLocaleString('ko-KR')}점`, `${d.gr ? d.gr + ' · ' : ''}우승 ${d.t || 0} · 과제 ${(d.cp || 0).toLocaleString('ko-KR')}점 · ${d.w || 0}승`];
+    return [`${Number(r.score).toLocaleString('ko-KR')}점`, `우승 ${d.t || 0} · 과제 ${(d.cp || 0).toLocaleString('ko-KR')}점 · ${d.w || 0}승`];
   },
   teamCell(id) {
     const t = this.team(id);
@@ -137,13 +163,25 @@ const Ranking = {
       const [{ rows, total }, me] = await Promise.all([this.top(board), this.myRank(board).catch(() => null)]);
       if (el.dataset.board !== board) return;
       const uid = (Cloud.user() || {}).id, team = r => board === 'career' ? [r.detail && r.detail.tt ? `🎖 ${r.detail.tt}` : '', r.detail && r.detail.s ? `감독 ${r.detail.s}시즌` : ''].filter(Boolean).join(' · ') : (r.detail && r.detail.tn) || ((this.team(r.team) || {}).short) || '';
-      const pod = (r, i) => { if (!r) return '<div class="rk-pd empty"></div>'; const [a, b] = this.fmt(board, r); return `<div class="rk-pd p${i + 1}${r.user_id === uid ? ' me' : ''}"><span class="rk-medal">${i + 1}</span>${this.avatar(r.name)}<b>${UI.esc(r.name)}</b><small>${UI.esc(team(r))}</small><em>${a}</em><span class="rk-sub">${UI.esc(b)}</span></div>`; };
-      const row = (r, i) => { const [a, b] = this.fmt(board, r); return `<li class="${r.user_id === uid ? 'me' : ''}"><b class="rk-n">${i + 1}</b><span class="rk-name">${UI.esc(r.name)}<small>${UI.esc(team(r))}</small></span><span class="rk-sc"><b>${a}</b><small>${UI.esc(b)}</small></span></li>`; };
-      const mineCard = me ? `<div class="rk-me"><span>내 순위</span><b>${me.rank}<small>위</small></b><span>${this.fmt(board, me)[0]} · 참여 ${total.toLocaleString('ko-KR')}명 중</span></div>` : '';
-      body.innerHTML = `<p class="rk-desc">${B[2]} · 참여 ${total.toLocaleString('ko-KR')}명</p>${note}${mineCard}`
+      const cr = board === 'career', T = (r, i) => this.tier(r.score, i + 1);
+      const tg = t => `<span class="rk-tg" style="--tc:${t.color}">${UI.esc(t.short)}</span>`;
+      const pod = (r, i) => { if (!r) return '<div class="rk-pd empty"></div>'; const [a, b] = this.fmt(board, r), t = cr && T(r, i); return `<div class="rk-pd p${i + 1}${r.user_id === uid ? ' me' : ''}${t ? ` t-${t.k}` : ''}"${t ? ` style="--tc:${t.color}"` : ''}><span class="rk-medal">${i + 1}</span>${this.avatar(r.name)}<b>${UI.esc(r.name)}</b>${t ? tg(t) : ''}<small>${UI.esc(team(r))}</small><em>${a}</em><span class="rk-sub">${UI.esc(b)}</span></div>`; };
+      const row = (r, i) => { const [a, b] = this.fmt(board, r), t = cr && T(r, i); return `<li class="${r.user_id === uid ? 'me' : ''}"><b class="rk-n">${i + 1}</b>${t ? this.emblem(t) : ''}<span class="rk-name">${UI.esc(r.name)}${t ? tg(t) : ''}<small>${UI.esc(team(r))}</small></span><span class="rk-sc"><b>${a}</b><small>${UI.esc(b)}</small></span></li>`; };
+      const mineCard = cr ? this.myTier(me, total) : me ? `<div class="rk-me"><span>내 순위</span><b>${me.rank}<small>위</small></b><span>${this.fmt(board, me)[0]} · 참여 ${total.toLocaleString('ko-KR')}명 중</span></div>` : '';
+      body.innerHTML = `<p class="rk-desc">${B[2]} · 참여 ${total.toLocaleString('ko-KR')}명</p>${note}${mineCard}${cr ? this.legend() : ''}`
         + (rows.length ? `<div class="rk-podium">${pod(rows[1], 1)}${pod(rows[0], 0)}${pod(rows[2], 2)}</div>${rows.length > 3 ? `<ol class="rk-list" start="4">${rows.slice(3).map((r, i) => row(r, i + 3)).join('')}</ol>` : ''}`
           : `<div class="rk-load">아직 기록이 없습니다. ${Cloud.member() ? '게임을 진행하면 첫 번째로 올라갑니다!' : '로그인하고 첫 번째로 올라가 보세요!'}</div>`);
     } catch (e) { if (el.dataset.board === board) body.innerHTML = `<p class="rk-desc">${B[2]}</p><div class="rk-load">랭킹을 불러오지 못했습니다: ${UI.esc(e.message)}</div>`; }
+  },
+  // 커리어: 내 티어 카드 (지금 저장 점수 → 다음 단계까지)
+  myTier(me, total) {
+    const C = this.careerScore(), score = C ? C.score : me ? Number(me.score) : null; if (score == null) return '';
+    const t = this.tier(score, me && me.rank), pct = t.div ? t.lp : 100;
+    return `<div class="rk-mt" style="--tc:${t.color}">${this.emblem(t, 'lg')}<div class="rk-mt-in"><small>내 감독 티어</small><b>${UI.esc(t.short)}${t.div ? ` <em>${t.lp}LP</em>` : ` <em>${t.lp.toLocaleString('ko-KR')}LP</em>`}</b>
+      <i class="rk-mt-bar"><u style="width:${pct}%"></u></i><span>${t.next ? `${UI.esc(t.next)}까지 ${t.need.toLocaleString('ko-KR')}점` : t.k === 'master' ? '50위 안에 들면 그랜드마스터 · 10위 안은 챌린저' : '최상위 티어'} · 감독 점수 ${score.toLocaleString('ko-KR')}${me ? ` · ${me.rank}위 / ${total.toLocaleString('ko-KR')}명` : ''}</span></div></div>`;
+  },
+  legend() {
+    return `<div class="rk-leg">${this.TIERS.map(x => { const t = { k: x[0], name: x[1], short: x[1], color: x[3] }; return `<span>${this.emblem(t)}<small>${x[2] ? (x[2] >= 10000 ? `${x[2] / 10000}만` : x[2].toLocaleString('ko-KR')) : '0'}</small></span>`; }).join('')}${this.TOP.map(x => `<span>${this.emblem({ k: x[0], name: x[1], short: x[1], color: x[3] })}<small>${x[2]}위</small></span>`).join('')}</div>`;
   },
   // 판타지 온라인 대련 화면 위쪽 한 줄
   box(board) {
