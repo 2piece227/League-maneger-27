@@ -139,7 +139,7 @@ const Match = {
     if (!o0) { el.innerHTML = `<div class="cr-page"><div class="card fx-empty"><b>볼 수 있는 상대 팀이 없습니다</b></div></div>`; return; }
     const ok = p => p && p.id, o = { ...o0, players: (o0.players || []).filter(ok), cl: (o0.cl || []).filter(ok), academy: (o0.academy || []).filter(ok) };   // 명단에 빈 칸이 있어도 화면은 그린다
     const rec = this.record(o.id), h = Results.h2h(t.id, o.id), hw = h.filter(m => Results.won(m, t.id)).length;
-    const rank = Results.officialTable(o.league, Results.current(o.league).ids).findIndex(r => r.t.id === o.id) + 1;
+    const rank = Results.officialTable(o.league, Results.current(o.league).ids).findIndex(r => r && r.t && r.t.id === o.id) + 1;
     const sq = (SoloQ.cache || SoloQ.build()).ladder.filter(a => a.team && a.team.id === o.id);
     const roleScore = G.ROLES.map(r => { const p = o.players.find(x => !x.sub && x.role === r); return [r, p ? Mastery.pool(p.id).filter(e => e.m >= 15).length : 0]; }).sort((a, b) => b[1] - a[1]);
     el.innerHTML = `

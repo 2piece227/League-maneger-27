@@ -156,7 +156,7 @@ const Nav = {
     // 화면을 그리다 오류가 나면 빈 화면으로 남지 않게 오류 카드를 띄운다 (디스코드 제보: 예전 저장을 불러온 뒤 대시보드가 비고 아무것도 안 눌림)
     if (fn) {
       const host = document.createElement('div'); host.className = 'gb-host'; body.replaceChildren(host);
-      const fail = e => { console.error('[view ' + view + ']', e); if (!host.isConnected) return; host.innerHTML = `<div class="cr-page"><div class="card fx-empty"><b>이 화면을 여는 중 문제가 생겼습니다</b><span>${UI.esc(String((e && e.message) || e))}</span><span>다른 메뉴는 그대로 쓸 수 있고, 계속 버튼으로 진행할 수 있습니다. 이 문구를 캡처해 디스코드로 보내 주세요.</span><a class="btn-ghost" href="#career-profile">감독 프로필로</a></div></div>`; };
+      const fail = e => { console.error('[view ' + view + ']', e); if (!host.isConnected) return; host.innerHTML = `<div class="cr-page"><div class="card fx-empty"><b>이 화면을 여는 중 문제가 생겼습니다</b><span>${UI.esc(String((e && e.message) || e))}</span><small class="fx-where">화면 ${UI.esc(view)}${(() => { const m = String((e && e.stack) || '').match(/js\/[\w/.-]+\.js[^:\s]*:\d+/); return m ? ' · ' + UI.esc(m[0].replace(/\?v=\d+/, '')) : ''; })()}</small><span>다른 메뉴는 그대로 쓸 수 있고, 계속 버튼으로 진행할 수 있습니다. 이 문구를 캡처해 디스코드로 보내 주세요.</span><a class="btn-ghost" href="#career-profile">감독 프로필로</a></div></div>`; };
       try { const r = fn(host); if (r && typeof r.catch === 'function') r.catch(fail); } catch (e) { fail(e); }
     }
     else body.innerHTML = `<div class="placeholder-view"><div class="ph-crumb">${menu.label} › ${tab.label}</div><h2>${tab.label}</h2><p>준비 중인 화면입니다.</p></div>`;
