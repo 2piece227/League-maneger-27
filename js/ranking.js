@@ -176,7 +176,7 @@ const Ranking = {
     return `<span class="rk-team">${t.logo ? `<img src="${UI.esc(t.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${UI.esc(t.short || t.name || '')}</span>`;
   },
   // ---------- 화면 ----------
-  ICON: { fz_value: '💎', fz_duel: '⚔️', career: '🏆' },
+  ICON: { fz_value: '🪙', fz_duel: '⚔️', career: '🏆' },
   open(board) {
     if (!this.on()) return UI.toast('랭킹 서버가 아직 연결되지 않았습니다');
     const def = board || (this.fz() ? 'fz_value' : App.state && App.state.manager ? 'career' : 'fz_value');
