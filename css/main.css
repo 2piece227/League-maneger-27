@@ -686,3 +686,6 @@ kbd { font-family: var(--f-ui); font-size: 12px; padding: 1px 6px; border: 1px s
 .bk-list em { font-style: normal; color: #f0a04b; font-size: 12px; margin-left: 4px; }
 /* 터치 기기: 블러(backdrop-filter)를 모두 끈다 — 아이폰 사파리에서 그래픽 메모리 부족으로 "문제가 반복적으로 발생" 후 탭이 다시 열리던 원인 후보 */
 @media (hover: none) { * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
+
+/* 모바일에서 누를 때 생기는 파란 터치 박스 없애기 (카드 뒤집기 등) */
+html { -webkit-tap-highlight-color: transparent; }
