@@ -119,7 +119,7 @@ const Live = {
       const [x, y] = Rift.INHIB[k][l]; out.push(`<circle class="ih ${k.toLowerCase()}" data-ih="${k}-${l}" cx="${x}" cy="${y}" r="1.4"/>`);
     }));
     // 쌍둥이 포탑
-    ['B', 'R'].forEach(k => { const nx = Rift.pos(k === 'B' ? 'bN' : 'rN'); [0, 1].forEach(ti => out.push(`<circle class="tw ${k.toLowerCase()}" data-nt="${k}-${ti}" cx="${nx[0] + (k === 'B' ? 3 : -3) * (ti ? -1 : 1)}" cy="${nx[1] + (k === 'B' ? -3 : 3)}" r="1.1"/>`)); });
+    ['B', 'R'].forEach(k => [0, 1].forEach(ti => { const [x, y] = Rift.twin(k, ti); out.push(`<circle class="tw ${k.toLowerCase()}" data-nt="${k}-${ti}" cx="${x}" cy="${y}" r="1.1"/>`); }));
     return out.join('');
   },
   // 한 틱(경기 1초) = 실제 0.1초 / 배속 (1배속 = 경기 10초가 실제 1초). 화면 프레임마다 시간을 쌓고, 한 틱이 차면 그 프레임에서 바로 다음 틱을 계산한다

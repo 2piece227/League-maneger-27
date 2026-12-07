@@ -41,6 +41,9 @@ const Rift = {
     Object.keys(this.LANES).forEach(l => { const pts = this.LPTS[l] ? this.LPTS[l]() : this.LANES[l].map(n => N[n]), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); this.L[l] = { pts, cum, len: cum[cum.length - 1] }; });
   },
   pos(n) { return this.N[n]; },
+  // 쌍둥이 포탑: 넥서스에서 본진 입구 쪽 두 개 (블루 기준 하나는 위 · 하나는 오른쪽, 레드는 대칭). 실제 맵 비율 (넥서스 ↔ 포탑 약 4.5)
+  //   예전에는 하나가 넥서스 왼쪽 위(맵 가장자리 쪽)에 찍혀 있었다 — 베타 제보
+  twin(k, ti) { const [x, y] = this.pos(k === 'B' ? 'bN' : 'rN'), d = ti ? [4.5, -1.5] : [1.5, -4.5], s = k === 'B' ? 1 : -1; return [x + d[0] * s, y + d[1] * s]; },
   // 라인 위의 점 (s=0 블루 넥서스 → 1 레드 넥서스)
   lane(l, s) {
     const L = this.L[l], rest = Math.max(0, Math.min(1, s)) * L.len;
@@ -846,7 +849,7 @@ const Sim = {
     for (let i = 0; i < 3; i++) if (s.thp[lane][i] > 0) return { kind: 'tower', i, pos: Rift.pos(Rift.TOWER[o][lane][i]) };
     if (s.ihp[lane] > 0) return { kind: 'inhib', pos: Rift.INHIB[o][lane] };
     const ti = s.ntp.findIndex(h => h > 0);
-    if (ti >= 0) return { kind: 'nexusT', i: ti, pos: [nx[0] + (o === 'B' ? 3 : -3) * (ti ? -1 : 1), nx[1] + (o === 'B' ? -3 : 3)] };
+    if (ti >= 0) return { kind: 'nexusT', i: ti, pos: Rift.twin(o, ti) };
     return { kind: 'nexus', pos: nx };
   },
   hit(g, k, lane, st, dmg) {

@@ -35,7 +35,7 @@ Object.assign(Sim, {
     const c = (g.twc ||= {}); if (c.t !== g.t) { g.twc = { t: g.t }; } else if (c[k]) return c[k];
     const s = g.side[k], out = [], nx = Rift.pos(k === 'B' ? 'bN' : 'rN');
     this.LANES3.forEach(l => { for (let i = 0; i < 3; i++) if (s.thp[l][i] > 0) out.push({ key: k + l + i, side: k, pos: Rift.pos(Rift.TOWER[k][l][i]), lane: l, i, hp: s.thp[l][i] }); });
-    s.ntp.forEach((h, ti) => { if (h > 0) out.push({ key: k + 'n' + ti, side: k, pos: [nx[0] + (k === 'B' ? 3 : -3) * (ti ? -1 : 1), nx[1] + (k === 'B' ? -3 : 3)], nt: ti, hp: h }); });
+    s.ntp.forEach((h, ti) => { if (h > 0) out.push({ key: k + 'n' + ti, side: k, pos: Rift.twin(k, ti), nt: ti, hp: h }); });
     return (g.twc[k] = out);
   },
   // 포탑이 미니언을 쏘고 있나 (상대 미니언이 사거리 안에 충분히 있나). 웨이브가 거의 다 죽으면 챔피언은 미리 빠진다
@@ -43,13 +43,24 @@ Object.assign(Sim, {
   // k팀 챔피언이 pos에 서면 포탑에 맞나: 맞는 포탑을 돌려준다
   danger(g, k, pos, pad = .6, any = false) { for (const tw of this.twList(g, this.other(k))) if (this.dist(pos, tw.pos) < this.TW_R + pad && (any || !this.tanked(g, tw))) return tw; return null; },
   // 목적지가 위험한 포탑 사거리 안이면 사거리 밖(오던 쪽)에서 멈춘다. 다이브 중(p.dive)이면 그대로 들어간다
+  // 우물 레이저: 상대 우물 반경 안으로는 다이브 중에도 들어가지 않는다 (예전에는 우물까지 쫓아 들어갔다 — 베타 제보)
+  LASER_R: 8,
+  offLaser(g, p, to) {
+    const f = this.fountain(this.other(p.side)), d = this.dist(to, f);
+    if (d >= this.LASER_R) return to;
+    const from = d > .5 ? to : p.pos, L = this.dist(from, f) || 1;
+    return this.clampP([f[0] + (from[0] - f[0]) / L * (this.LASER_R + 1), f[1] + (from[1] - f[1]) / L * (this.LASER_R + 1)]);
+  },
   safeTo(g, p, to) {
+    to = this.offLaser(g, p, to);
     if (p.dive > g.t) return to;
     const tw = this.danger(g, p.side, to, .6, p.shotT > g.t - 4); if (!tw) return to;   // 방금 포탑에 맞았으면 웨이브가 있어도 빠진다
     const from = this.dist(to, tw.pos) > 1.5 ? to : this.dist(p.pos, tw.pos) > 1 ? p.pos : this.fountain(p.side), d = this.dist(from, tw.pos) || 1;   // 목적지 방향 그대로 사거리 밖으로 민다
     return this.clampP([tw.pos[0] + (from[0] - tw.pos[0]) / d * (this.TW_R + 1.8), tw.pos[1] + (from[1] - tw.pos[1]) / d * (this.TW_R + 1.8)]);
   },
   towers(g, m) {
+    // 우물 레이저: 그래도 안에 들어간 상대는 크게 맞고 밀려난다
+    g.pl.forEach(p => { if (p.dead || p.tpCh) return; const f = this.fountain(this.other(p.side)); if (this.dist(p.pos, f) < this.LASER_R) { p.hp = Math.max(.05, p.hp - .35); p.pos = this.offLaser(g, p, p.pos); p.hold = null; } });
     const base = this.TW_DMG * (m < 8 ? 1 : Math.max(.55, 1 - (m - 8) * .027));   // 레벨 · 아이템이 오를수록 포탑이 덜 아프다
     ['B', 'R'].forEach(k => {
       const o = this.other(k);
