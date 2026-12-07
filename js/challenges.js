@@ -217,7 +217,7 @@ const Chal = {
     return `<div class="ch-c ${T ? 't-' + T[0] : 'none'}">
       <div class="ch-badge">${T ? T[1].slice(0, 1) : '·'}</div>
       <div class="ch-main"><b>${UI.esc(x.name)}${x.title ? ` <em title="마스터 칭호">🎖 ${UI.esc(x.title)}</em>` : ''}</b><small>${UI.esc(x.desc)}</small>
-        <div class="ch-bar"><u style="width:${pct.toFixed(0)}%"></u></div>
+        <div class="ch-pbar"><u style="width:${pct.toFixed(0)}%"></u></div>
         <div class="ch-foot"><span>${T ? T[1] : '미달성'}${x.p ? ` · ${x.p}점` : ''}</span><span>${N ? `${this.fmtV(x)} / ${x.id === 'rate' ? goal + '%' : goal.toLocaleString('ko-KR')} → ${N[1]}` : `${this.fmtV(x)} · 최고 단계`}</span></div>
         <div class="ch-steps">${steps}</div></div>
     </div>`;
