@@ -156,26 +156,30 @@ const Player = {
     h += `<div class="cmp-gh">특화${pa.role !== pb.role ? ' <small>(포지션이 달라 항목이 다릅니다)</small>' : ''}</div>`;
     if (pa.role === pb.role) Object.entries(ra).forEach(([k, n]) => { h += row(n, (aa.role || {})[k] || 0, (ab.role || {})[k] || 0); });
     else { const ka = Object.entries(ra), kb = Object.entries(rb); for (let i = 0; i < Math.max(ka.length, kb.length); i++) { const x = ka[i], y = kb[i]; h += `<div class="cmp-tr"><span class="cmp-dl"></span><b>${x ? f((aa.role || {})[x[0]] || 0) : '-'}</b><i class="cmp-bar l"><u style="width:${x ? Math.min(100, ((aa.role || {})[x[0]] || 0) * 5) : 0}%"></u></i><span class="cmp-n">${x ? x[1] : ''} · ${y ? y[1] : ''}</span><i class="cmp-bar r"><u style="width:${y ? Math.min(100, ((ab.role || {})[y[0]] || 0) * 5) : 0}%"></u></i><b>${y ? f((ab.role || {})[y[0]] || 0) : '-'}</b><span class="cmp-dr"></span></div>`; } }
-    return `<div class="card cmp-table"><h3>능력치 비교 <small>강화 단계 반영 · 높은 쪽에 ▲ 차이</small></h3>${h}</div>`;
+    return `<div class="cmp-table"><h3>능력치 비교 <small>강화 단계 반영 · 높은 쪽에 ▲ 차이</small></h3>${h}</div>`;
   },
   async compare(el) {
     await Promise.all([Portal.ready, Mastery.load(), Traits.load()]);
-    const mine = this.team().players;
-    if (!this.cmp[0]) this.cmp = [mine[0]?.id, mine[1]?.id];
+    // 처음에는 아무도 고르지 않은 상태 (예전에는 우리 팀 1 · 2번이 미리 골라져 있었다)
     const all = App.db.teams.flatMap(t => t.players.map(p => ({ p, t })));
     const label = x => `${x.p.name} · ${x.t.short} ${G.ROLE_KO[x.p.role] || x.p.role}`;
     const dl = `<datalist id="cmp-names">${all.map(x => `<option value="${UI.esc(label(x))}"></option>`).join('')}</datalist>`;
+    // 선수 고르기: 팀별 목록(드롭다운) + 아직 안 골랐으면 이름 검색창도
+    const opts = sel => `<option value=""${sel ? '' : ' selected'}>선수 선택 (목록)</option>` + App.db.teams.map(t => `<optgroup label="${UI.esc(t.name)}">${t.players.map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${UI.esc(p.name)} (${G.ROLE_KO[p.role] || p.role})</option>`).join('')}</optgroup>`).join('');
+    const picker = (id, i) => `<div class="cmp-pick">
+        <select class="ch-sort cmp-sel" data-i="${i}">${opts(id)}</select>
+        ${id ? `<select class="ch-sort cmp-lv" data-i="${i}" title="강화 단계">${this.cmpUP.map((_, n) => `<option value="${n}"${n === (this.cmpLv[i] || 0) ? ' selected' : ''}>+${n}</option>`).join('')}</select><button class="btn-ghost sm cmp-x" data-i="${i}" title="선택 지우기">✕</button>` : ''}
+      </div>${id ? '' : `<input class="cmp-q" data-i="${i}" list="cmp-names" placeholder="또는 선수 이름 검색" autocomplete="off" spellcheck="false">`}`;
     const card = (id, i) => {
       const hit = this.find(id);
-      if (!hit) return '<div class="card cmp-card"></div>';
+      if (!hit) return `<div class="cmp-card empty">${picker(null, i)}<p class="cmp-empty">비교할 선수를 목록에서 고르거나 이름으로 검색하세요.</p></div>`;
       const { p, t } = hit, lv = this.cmpLv[i] || 0;
       const st = Roster.status(p);
       const pool = Mastery.pool(p.id);
       const sq = (SoloQ.cache || SoloQ.build()).ladder.find(a => a.player && a.player.id === p.id);
       return `
-        <div class="card cmp-card">
-          <div class="cmp-pick"><input class="cmp-q" data-i="${i}" list="cmp-names" placeholder="선수 이름 검색" value="${UI.esc(label(hit))}" autocomplete="off" spellcheck="false">
-            <select class="ch-sort cmp-lv" data-i="${i}" title="강화 단계">${this.cmpUP.map((_, n) => `<option value="${n}"${n === lv ? ' selected' : ''}>+${n}</option>`).join('')}</select></div>
+        <div class="cmp-card">
+          ${picker(id, i)}
           <div class="cmp-head">${G.face(p, 'pl-ph')}<div><span class="ovr-b">${G.ovr({ ...p, ovr: this.cmpOvr(p, lv) })}${lv ? `<small class="cmp-lvb">+${lv}강</small>` : ''}</span><b>${UI.esc(p.name)}</b><span>${G.team(t, 'xs')} ${UI.esc(t.short)} · ${G.pos(p.role, true)}</span></div></div>
           <dl class="cr-dl">
             <dt>나이</dt><dd>${p.age || '-'}세</dd>
@@ -201,11 +205,15 @@ const Player = {
     };
     el.innerHTML = `
       <div class="cr-page">
-        ${Career.head('선수 비교', '리그 전체 선수 중 두 명을 골라 비교합니다. ')}
         ${dl}
-        <div class="cmp-grid">${card(this.cmp[0], 0)}<div class="cmp-vs">VS</div>${card(this.cmp[1], 1)}</div>
-        ${this.cmpTable(this.find(this.cmp[0]), this.find(this.cmp[1]), this.cmpLv[0], this.cmpLv[1])}
+        <div class="card cmp-one">
+          <div class="cmp-title"><h2>선수 비교</h2><span>리그 전체 선수 중 두 명을 골라 비교합니다. 강화 단계를 바꾸면 능력치 비교표에 바로 반영됩니다.</span></div>
+          <div class="cmp-grid">${card(this.cmp[0], 0)}<div class="cmp-vs">VS</div>${card(this.cmp[1], 1)}</div>
+          ${this.cmpTable(this.find(this.cmp[0]), this.find(this.cmp[1]), this.cmpLv[0], this.cmpLv[1])}
+        </div>
       </div>`;
+    $$('.cmp-sel', el).forEach(s => s.onchange = () => { this.cmp[+s.dataset.i] = s.value || null; this.compare(el); });
+    $$('.cmp-x', el).forEach(b => b.onclick = () => { this.cmp[+b.dataset.i] = null; this.cmpLv[+b.dataset.i] = 0; this.compare(el); });
     // 이름 검색: 목록에서 고르거나 이름만 쳐도 (정확히 같은 이름 → 앞부분이 같은 이름 → 포함) 찾는다
     const pick = (i, v) => {
       const q = String(v || '').trim().toLowerCase(); if (!q) return;
