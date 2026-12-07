@@ -123,6 +123,8 @@ lg = lambda r: r['tier']['off']
 a = sum(y - b * x - lg(r) for r, x, y in zip(anc, xs, ys)) / len(anc)
 # 등급별: 평균 보정(off) + 기록 차이 폭(scale) + 상한(cap). 하위 리그에서 압도해도 위가 막힌다
 for r in rows: r['ovr'] = max(40, min(r['tier']['cap'], round(a + b * r['pi'] * r['tier']['scale'] + lg(r))))
+for r in rows:   # 손으로 정한 OVR (leagues.json fix)
+    if r['p']['id'] in LG.get('fix', {}): r['ovr'] = LG['fix'][r['p']['id']]
 
 # ---------- 세부 능력치: 목표 OVR 근처에서 지표대로 강점·약점을 준다 ----------
 PROFILE = {  # 능력치 ← 지표 z 가중
