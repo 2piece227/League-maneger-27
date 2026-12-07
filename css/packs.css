@@ -637,3 +637,11 @@ body.ol-live .mu { z-index: 9060; right: auto; left: 14px; bottom: 64px; flex-di
 .od-ctl-note { flex-basis: 100%; color: var(--muted, #8a93a8); font-size: 11px; }
 @media (max-width: 720px) { .od-turn-bn { padding: 12px 26px; } .od-turn-bn b { font-size: 28px; } body.ol-live .mu { bottom: 58px; left: 8px; } }
 .od-nx b.ok { color: #3ddc84; } .od-nx b.wt { color: #f0c85a; }
+
+/* ICON 카드: 몇 초마다 왼쪽 아래 → 오른쪽 위로 빛이 한 번 쓸고 지나간다 (카드 밖으로 넘치지 않게 배경 위치로 움직인다) */
+.pk-card.t-icon::after { inset: 0; border-radius: inherit; transform: none; pointer-events: none; z-index: 3; mix-blend-mode: screen;
+  background: linear-gradient(45deg, transparent 44%, rgba(255,248,220,.12) 47%, rgba(255,255,255,.6) 50%, rgba(255,248,220,.12) 53%, transparent 56%) 100% 0% / 300% 300% no-repeat;
+  animation: icShine 5.5s ease-in-out infinite; }
+.pk-card.t-icon.in::after { animation: icShine 5.5s .3s ease-in-out infinite; }
+@keyframes icShine { 0% { background-position: 100% 0%; } 24%, 100% { background-position: 0% 100%; } }
+@media (prefers-reduced-motion: reduce) { .pk-card.t-icon::after { animation: none; opacity: 0; } }
