@@ -31,7 +31,7 @@ const Surplus = {
         const st = P.filter(x => x.role === role && !x.sub).sort((a, b) => (b.ovr || 0) - (a.ovr || 0))[0], key = t.id + ':' + role, prev = LS[key];
         P.filter(x => x.role === role && x.sub).forEach(p => {
           B[p.id] ||= today;
-          if (S[p.id] || (typeof Prospect !== 'undefined' && Prospect.on(p, t))) return;
+          if (S[p.id] || (typeof Prospect !== 'undefined' && Prospect.on(p, t)) || (typeof Stove !== 'undefined' && Stove.locked(p))) return;   // 1.1.0: 공식 흐름 선수는 시장에 내놓지 않는다
           const sold = (App.state.surplusSold || {})[p.id]; if (sold && Fmt.daysBetween(sold, today) < 180) return;   // 이적한 지 180일 안에는 다시 내놓지 않는다
           const benched = Fmt.daysBetween(B[p.id], today), P0 = Persona.of(p);
           if (st && ((p.ovr || 0) >= 85 || ((p.ovr || 0) >= 80 && (st.ovr || 0) >= (p.ovr || 0) + 3)))   /* 0.3.25: OVR 85 이상 후보는 차이와 상관없이 · 80~84는 주전보다 3 이상 낮으면 (예전 5 — BLG가 Flandre 93을 Bin 96 뒤에 두 시즌 묵혔다) */ this.list(p, t, 'surplus', today);

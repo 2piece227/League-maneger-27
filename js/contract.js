@@ -128,8 +128,10 @@ const Contract = {
     }));
     Object.entries(M.moves).forEach(([pid, to]) => {
       const hit = byId.get(pid); if (!hit) return;
-      const [p, from] = hit, dest = to === 'free' ? free : db.teams.find(x => x.id === to);
+      const toCl = typeof to === 'string' && to.endsWith(':cl'), tid = toCl ? to.slice(0, -3) : to;   // 'team:cl' = 그 팀 2군으로 (1.1.0 스토브 공식 흐름)
+      const [p, from] = hit, dest = tid === 'free' ? free : db.teams.find(x => x.id === tid);
       if (!dest || p.role === 'COACH') return;
+      if (toCl && dest !== free) { from.players = from.players.filter(x => x !== p); if (from.cl) from.cl = from.cl.filter(x => x !== p); p.team = dest.id; p.free = false; p.sub = false; p.level = 'cl'; (dest.cl ||= []).push(p); return; }
       if (dest === from) { if (from.cl && from.cl.includes(p)) { from.cl = from.cl.filter(x => x !== p); from.players.push(p); p.level = 'first'; } return; } // 같은 팀 2군 → 1군 콜업
       from.players = from.players.filter(x => x !== p); if (from.cl) from.cl = from.cl.filter(x => x !== p);
       p.team = dest.id; p.free = to === 'free'; p.sub = false;
@@ -178,7 +180,7 @@ const Contract = {
   moveTo(pid, to) {
     const M = this.st(), hit = Player.find(pid);
     // 원래 팀으로 돌아가면 이동 기록을 지운다. 같은 팀 안(2군 → 1군 콜업)은 기록을 남겨야 applyWorld가 콜업으로 처리한다
-    if (hit && hit.t.id !== to && hit.p._o && hit.p._o.team === to && !hit.p._o.free && !hit.p.gen) delete M.moves[pid]; else M.moves[pid] = to;
+    if (hit && hit.t.id !== to && hit.p._o && hit.p._o.team === to && !hit.p._o.free && !hit.p.gen && hit.p.level !== 'cl') delete M.moves[pid]; else M.moves[pid] = to;
   },
   // 구단 표준 조건: 다른 구단이 만료 선수에게 주는 조건과 같다 (Market.deal, 원클럽맨은 연봉을 깎는다)
   stdOffer(p, t) {

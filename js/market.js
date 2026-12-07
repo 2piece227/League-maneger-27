@@ -74,6 +74,10 @@ const Market = {
       [...t.players, ...(t.cl || [])].forEach(p => {
         const c = Contract.of(p, t); if (!c.end || Contract.due(c.end) >= today) return;
         changed = true;
+        // 1.1.0 공식 흐름 (js/stove.js): AI 구단은 실제 결과대로 재계약 · 결별
+        const sv = typeof Stove !== 'undefined' ? Stove.verdict(p, t) : null;
+        if (sv === 'stay') { Contract.put(p.id, { ...this.deal(p, t, 1, 'renew'), team: t.id }, 'renew'); return; }   // 그 자리 그대로 (2군은 2군)
+        if (sv === 'leave') { this.free(p); if (p.level !== 'cl') Lapse.add(p, t); if (Contract.score(p, t) >= 65) this.post(`[FA] ${p.name}, ${Sim.josa(t.short, '과', '와')} 계약 만료 — FA 시장으로`, `${t.name}의 ${G.ROLE_KO[p.role] || ''} ${p.name}(${p.age || '-'}세)이(가) 재계약하지 않고 FA 시장에 나왔습니다.`, p.id); return; }
         if (p.made) { Contract.put(p.id, { ...c, end: Contract.addYears(c.end, 1 + (this.rnd(p.id, 'm') > .5 ? 1 : 0)) }, 'auto', true); return; }
         const s = Contract.score(p, t), cl = p.level === 'cl', top = !cl && s >= this.best(t, p.role, p) - 3, P0 = Persona.of(p);
         const stay = cur => Deal.rate(p, t, { ...cur, promise: cur.promise || 'none' }, 'renew') >= 1;   // 선수: 이 조건이면 남는가 (재계약 입장 포함)
@@ -111,7 +115,7 @@ const Market = {
     if (this.rnd(t.id, today, 'upg') > (sty === 'contend' ? .35 : .25)) return false;
     const F = this.fa(), free = App.db.free.players;
     for (const role of G.ROLES) {
-      if (t.players.filter(x => x.role === role).length >= 2) continue;
+      if (t.players.filter(x => x.role === role).length >= 2 || (typeof Stove !== 'undefined' && Stove.incoming(t, role, today))) continue;
       const st = t.players.filter(x => x.role === role).sort((a, b) => (b.ovr || 0) - (a.ovr || 0))[0]; if (!st) continue;
       const c = free.filter(p => p.role === role && (p.ovr || 0) >= (st.ovr || 0) + ((st.ovr || 0) >= 85 ? 9 : sty === 'develop' && (p.age || 30) <= 21 ? 2 : 4) && !this.resting(p.id, today) && !(F[p.id] || []).some(o => o.team === t.id)
         && this.can(t, p, Deal.ask(p, t), today))
@@ -128,7 +132,7 @@ const Market = {
     const my = App.state.teamId, M = Contract.st(), bal = typeof Fin !== 'undefined' ? Fin.bal(t) : 50;
     const cands = App.db.teams.filter(x => x.id !== t.id && x.id !== my && (x.league === t.league || ['LCK', 'LPL'].includes(t.league)))
       .flatMap(x => [...x.players, ...(x.cl || [])].filter(p => p.role === g.role && !p.free && !(M.contracts[p.id] && M.contracts[p.id].signed > Store.addDays(today, -90))).map(p => ({ p, x, s: Contract.score(p, t), c: Contract.of(p, x) })))
-      .filter(({ p, s, c }) => c.buyout && !c.core && c.buyout <= bal * .6 && s > g.cur + 6 && this.importOk(t, p, 'po'))
+      .filter(({ p, s, c }) => !(typeof Stove !== 'undefined' && Stove.locked(p)) && c.buyout && !c.core && c.buyout <= bal * .6 && s > g.cur + 6 && this.importOk(t, p, 'po'))
       .map(x => ({ ...x, o: this.deal(x.p, t, 1.08) })).filter(x => this.affords(t, x.p, x.o.salary) && Deal.ok(x.p, t, x.o) && Deal.rate(x.p, t, x.o) >= Deal.rate(x.p, x.x, { ...x.c, promise: x.c.promise || 'none' }, 'renew'))   // 지금 팀보다 나은 조건이어야 응한다
       .sort((a, b) => b.s - a.s);
     const c = cands[0]; if (!c) return false;
@@ -144,7 +148,7 @@ const Market = {
     this.ai().forEach(t => {
       const n = r => t.players.filter(x => x.role === r).length, asked = r => Object.entries(F).some(([pid, os]) => os.some(o => o.team === t.id) && (Player.find(pid) || { p: {} }).p.role === r);
       const sty = this.style(t), lv = this.level(t), slack = { contend: 5, stable: 7, develop: 10, austerity: 12 }[sty];
-      const gaps = G.ROLES.filter(r => n(r) < 2 && !asked(r)).map(role => ({ role, cur: this.best(t, role) })).map(g => ({ ...g, weak: g.cur > 0 && g.cur < lv - slack })).sort((a, b) => a.cur - b.cur);
+      const gaps = G.ROLES.filter(r => n(r) < 2 && !asked(r) && !(typeof Stove !== 'undefined' && Stove.incoming(t, r, today))).map(role => ({ role, cur: this.best(t, role) })).map(g => ({ ...g, weak: g.cur > 0 && g.cur < lv - slack })).sort((a, b) => a.cur - b.cur);
       if (stove && this.upgrade(t, sty, today)) { changed = true; return; }
       const g = gaps[0]; if (!g) return;
       const empty = !g.cur;

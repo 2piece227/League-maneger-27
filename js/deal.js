@@ -18,7 +18,7 @@ const Deal = {
     return { w, years, opt: s >= 80 ? 'player' : s < 65 ? 'any' : 'none', role: p.sub ? 'rotation' : 'starter', s };
   },
   range(p, W) { const mx = typeof Life !== 'undefined' && Life.maxYears(p) != null ? Math.max(1, Math.min(3, Life.maxYears(p))) : 3; const pref = Math.min(mx, W.years); return { pref, lo: Math.max(1, pref - ((p.age || 22) >= 27 ? 0 : 1)), hi: Math.min(mx, pref + 1), mx }; },
-  buyCare(p) { const P0 = this.P(p), amb = ((p.attributes || {}).hidden || {}).ambition || 11; return P0 && (P0.tag === 'career' || P0.tag === 'abroad') ? .7 : amb >= 15 ? .5 : 0; },
+  buyCare(p) { const P0 = this.P(p), amb = ((p.attributes || {}).hidden || {}).ambition || 11; return P0 && P0.tag === 'abroad' ? .7 : amb >= 15 ? .5 : 0; },
   homeLg(p) { return p.nation === 'South Korea' ? 'LCK' : p.nation === 'China' ? 'LPL' : null; },
   // ---------- 이 팀에서 원하는 연봉 ----------
   //   시장 연봉 × 에이전트 여유 × 시기 × 팀 사정(명문 할인 · 고향 리그 · 전력 · 커리어 · 선호 구단 · 피하는 팀 · 친정 · 의리) × 수상 경력
@@ -31,7 +31,6 @@ const Deal = {
     const rk = typeof Persona !== 'undefined' ? Persona.rank(t) : .5;
     a *= 1 + w.win * .35 * (rk - .35);                                                                            // 우승 욕심만큼: 강팀은 덜, 약팀은 더
     if (mode !== 'renew' && w.win >= .4 && rk >= .5) a *= 1 + (w.win - .3) * .6 * rk;                             // 우승 지향 선수가 하위권으로 가려면 웃돈
-    if (mode !== 'renew' && P0 && P0.tag === 'career' && (t.rep || 2) < 4) a *= 1.15;                            // 커리어 우선: 약팀이면 더
     const likes = typeof Persona !== 'undefined' && Persona.likes(p, t);
     if (likes) a *= .85;                                                                                          // 선호 구단 · 선호 코치
     if (P0 && P0.avoid && P0.avoid.includes(t.id)) a *= 1.3;                                                      // 자기를 내보낸 팀
@@ -64,6 +63,7 @@ const Deal = {
     if (!o.core && !o.prot && o.buyout) { const sug = Contract.boSuggest(p, t, { salary: o.salary, end: Contract.addYears(Contract.seasonEnd(t), o.years) }); T.buyout = .02 + Math.max(0, Math.min(.05, (1 - o.buyout / sug) * .08)); }
     else { const bc = this.buyCare(p); T.buyout = bc && o.core ? -bc * .06 : 0; if (T.buyout < 0) why.push('buyout'); }
     T.team = ((t.rep || 2) - 3) * .02 * (1 + w.win);
+    T.plan = typeof Stove !== 'undefined' ? Stove.weight(p, t) : 0;   // 1.1.0: 실제로 간 팀 +, 떠난 팀 · 다른 팀 − (모든 선수 같은 규칙)
     const hl = this.homeLg(p); T.home = hl && t.league === hl ? .04 * w.home : 0;   // 고향 리그 팀 제안에 조금 더 무게 (0.3.26: 해외 팀이 금액만 높다고 쉽게 데려가지 못하게)
     T.talk = Math.min(.04, (ctx.rounds || 0) * .01);
     T.pitch = ctx.pitchU || 0;
@@ -135,7 +135,6 @@ Object.assign(Deal, {
   stays(p, t) {
     const P = Persona.of(p); if (!P || !t) return false;
     if (P.tag === 'oneclub' && P.club === t.id) return true;
-    if (P.tag === 'career' || (P.tag === 'coach' && !Persona.likes(p, t))) return false;
     const o = this.offer(p, t, 1.03, 'renew');
     return this.rate(p, t, { ...o, promise: o.promise || 'none' }, 'renew') >= 1;
   },
@@ -143,10 +142,7 @@ Object.assign(Deal, {
   refuses(p, t, today = Clock.today()) {
     const P = Persona.of(p); if (!P || !t || Persona.likes(p, t)) return null;
     const stv = Schedule.events.find(e => e.kind === 'stove' && e.start <= today && today <= e.end), day = stv ? Fmt.daysBetween(stv.start, today) : 999;
-    if (P.tag === 'homecoming' && stv) {
-      const open = P.fav.map(id => App.db.teams.find(x => x.id === id)).filter(Boolean).find(f => !f.players.some(x => !x.free && x.id !== p.id && x.role === p.role && Contract.score(x, f) >= (p.ovr || 0) - 2));
-      if (open) { Persona._fav = open; return 'homecoming'; }
-    }
+    const sv = typeof Stove !== 'undefined' && Stove.refuses(p, t, today); if (sv) return sv;   // 1.1.0 공식 흐름: AI 구단은 실제 결과를 기다린다
     if (P.tag === 'oneclub' && P.club && P.club !== t.id && day < 30) return 'oneclub';
     if (P.avoid && P.avoid.includes(t.id) && day < 60) return 'avoid';
     const hl = this.homeLg(p);

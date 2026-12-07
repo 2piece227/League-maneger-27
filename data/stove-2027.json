@@ -1,0 +1,5518 @@
+{
+ "_note": "2027 스토브리그 공식 이동 (Leaguepedia RosterChanges 2026-11-01~, tools/scrape/stove.mjs). result: 선수별 2027 소속 (null = 무소속 · 은퇴)",
+ "asOf": "2026-12-07",
+ "moves": [
+  {
+   "date": "2026-11-04 00:00:00",
+   "id": "memento",
+   "name": "Memento",
+   "dir": "leave",
+   "team": "g2-esports",
+   "teamPage": "G2 Esports",
+   "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-05 00:00:00",
+   "id": "perkz",
+   "name": "Perkz",
+   "dir": "leave",
+   "team": "g2-esports",
+   "teamPage": "G2 Esports",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-06 00:00:00",
+   "id": "way-han-gil",
+   "name": "Way",
+   "dir": "leave",
+   "team": "team-heretics",
+   "teamPage": "Team Heretics",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-06 00:00:00",
+   "id": "coward",
+   "name": "Coward",
+   "dir": "join",
+   "team": "edward-gaming-youth-team",
+   "teamPage": "EDward Gaming Youth Team",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-09 00:00:00",
+   "id": "garih",
+   "name": "Garih",
+   "dir": "leave",
+   "team": "team-vitality",
+   "teamPage": "Team Vitality",
+   "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-09 00:00:00",
+   "id": "arvindir",
+   "name": "Arvindir",
+   "dir": "leave",
+   "team": "team-vitality",
+   "teamPage": "Team Vitality",
+   "role": "Strategic Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-09 00:00:00",
+   "id": "pad",
+   "name": "Pad",
+   "dir": "leave",
+   "team": "team-vitality",
+   "teamPage": "Team Vitality",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-10 00:00:00",
+   "id": "luon",
+   "name": "Luon",
+   "dir": "leave",
+   "team": "bnk-fearx-youth",
+   "teamPage": "BNK FEARX Youth",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-10 00:00:00",
+   "id": "slayer-kim-jin-young",
+   "name": "Slayer",
+   "dir": "leave",
+   "team": "bnk-fearx-youth",
+   "teamPage": "BNK FEARX Youth",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-10 00:00:00",
+   "id": "mithy",
+   "name": "Mithy",
+   "dir": "leave",
+   "team": "team-heretics",
+   "teamPage": "Team Heretics",
+   "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-10 00:00:00",
+   "id": "slayer-kim-jin-young",
+   "name": "Slayer",
+   "dir": "join",
+   "team": "bnk-fearx-youth",
+   "teamPage": "BNK FEARX Youth",
+   "role": "Bot",
+   "mod": "",
+   "status": "opportunities"
+  },
+  {
+   "date": "2026-11-10 00:00:00",
+   "id": "luon",
+   "name": "Luon",
+   "dir": "join",
+   "team": "bnk-fearx-youth",
+   "teamPage": "BNK FEARX Youth",
+   "role": "Support",
+   "mod": "",
+   "status": "opportunities"
+  },
+  {
+   "date": "2026-11-11 00:00:00",
+   "id": "lancer",
+   "name": "Lancer",
+   "dir": "leave",
+   "team": "dn-soopers-challengers",
+   "teamPage": "DN SOOPers Challengers",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-11 00:00:00",
+   "id": "luon",
+   "name": "Luon",
+   "dir": "leave",
+   "team": "bnk-fearx-youth",
+   "teamPage": "BNK FEARX Youth",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-11 00:00:00",
+   "id": "lyncas",
+   "name": "Lyncas",
+   "dir": "leave",
+   "team": "team-vitality",
+   "teamPage": "Team Vitality",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-11 00:00:00",
+   "id": "lancer",
+   "name": "Lancer",
+   "dir": "join",
+   "team": "dn-soopers-challengers",
+   "teamPage": "DN SOOPers Challengers",
+   "role": "Top",
+   "mod": "",
+   "status": "opportunities"
+  },
+  {
+   "date": "2026-11-11 00:00:00",
+   "id": "kamikaze",
+   "name": "Kamikaze",
+   "dir": "join",
+   "team": "team-heretics",
+   "teamPage": "Team Heretics",
+   "role": "Strategic Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-12 00:00:00",
+   "id": "jackies",
+   "name": "Jackies",
+   "dir": "leave",
+   "team": "giantx",
+   "teamPage": "GIANTX",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-12 00:00:00",
+   "id": "kyeahoo",
+   "name": "kyeahoo",
+   "dir": "leave",
+   "team": "karmine-corp",
+   "teamPage": "Karmine Corp",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-12 00:00:00",
+   "id": "kyeahoo",
+   "name": "kyeahoo",
+   "dir": "join",
+   "team": "karmine-corp",
+   "teamPage": "Karmine Corp",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-13 00:00:00",
+   "id": "carzzy",
+   "name": "Carzzy",
+   "dir": "leave",
+   "team": "team-vitality",
+   "teamPage": "Team Vitality",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-13 00:00:00",
+   "id": "isma",
+   "name": "ISMA",
+   "dir": "leave",
+   "team": "giantx",
+   "teamPage": "GIANTX",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-13 00:00:00",
+   "id": "jun-yoon-se-jun",
+   "name": "Jun",
+   "dir": "leave",
+   "team": "giantx",
+   "teamPage": "GIANTX",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-14 00:00:00",
+   "id": "markoon",
+   "name": "Markoon",
+   "dir": "leave",
+   "team": "g2-nord",
+   "teamPage": "G2 NORD",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-14 00:00:00",
+   "id": "nicolas-perez",
+   "name": "Nicolas Perez",
+   "dir": "leave",
+   "team": "g2-nord",
+   "teamPage": "G2 NORD",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-14 00:00:00",
+   "id": "flakked",
+   "name": "Flakked",
+   "dir": "leave",
+   "team": "giantx",
+   "teamPage": "GIANTX",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-14 00:00:00",
+   "id": "myrwn",
+   "name": "Myrwn",
+   "dir": "leave",
+   "team": "movistar-koi",
+   "teamPage": "Movistar KOI",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-14 00:00:00",
+   "id": "oscarinin",
+   "name": "Oscarinin",
+   "dir": "leave",
+   "team": "giantx",
+   "teamPage": "GIANTX",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-14 00:00:00",
+   "id": "nicolas-perez",
+   "name": "Nicolas Perez",
+   "dir": "join",
+   "team": "g2-nord",
+   "teamPage": "G2 NORD",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-14 00:00:00",
+   "id": "markoon",
+   "name": "Markoon",
+   "dir": "join",
+   "team": "g2-nord",
+   "teamPage": "G2 NORD",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-15 00:00:00",
+   "id": "damonte",
+   "name": "Damonte",
+   "dir": "leave",
+   "team": "shopify-rebellion",
+   "teamPage": "Shopify Rebellion",
+   "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-15 00:00:00",
+   "id": "reven-seong-sang-hyeon",
+   "name": "Reven",
+   "dir": "leave",
+   "team": "shopify-rebellion",
+   "teamPage": "Shopify Rebellion",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-15 00:00:00",
+   "id": "zeyzal",
+   "name": "Zeyzal",
+   "dir": "leave",
+   "team": "shopify-rebellion",
+   "teamPage": "Shopify Rebellion",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-15 00:00:00",
+   "id": "bvoy",
+   "name": "Bvoy",
+   "dir": "leave",
+   "team": "shopify-rebellion",
+   "teamPage": "Shopify Rebellion",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-15 00:00:00",
+   "id": "zinie",
+   "name": "Zinie",
+   "dir": "leave",
+   "team": "shopify-rebellion",
+   "teamPage": "Shopify Rebellion",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-15 00:00:00",
+   "id": "contractz",
+   "name": "Contractz",
+   "dir": "leave",
+   "team": "shopify-rebellion",
+   "teamPage": "Shopify Rebellion",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-15 00:00:00",
+   "id": "fudge",
+   "name": "Fudge",
+   "dir": "leave",
+   "team": "shopify-rebellion",
+   "teamPage": "Shopify Rebellion",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-15 00:00:00",
+   "id": "lira",
+   "name": "Lira",
+   "dir": "leave",
+   "team": "bnk-fearx",
+   "teamPage": "BNK FEARX",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-15 00:00:00",
+   "id": "rather",
+   "name": "Rather",
+   "dir": "leave",
+   "team": "bnk-fearx",
+   "teamPage": "BNK FEARX",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-15 00:00:00",
+   "id": "edo-park-jun-seok",
+   "name": "Edo",
+   "dir": "leave",
+   "team": "bnk-fearx",
+   "teamPage": "BNK FEARX",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-15 00:00:00",
+   "id": "edo-park-jun-seok",
+   "name": "Edo",
+   "dir": "join",
+   "team": "bnk-fearx",
+   "teamPage": "BNK FEARX",
+   "role": "Director of Esports",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-15 00:00:00",
+   "id": "rather",
+   "name": "Rather",
+   "dir": "join",
+   "team": "bnk-fearx",
+   "teamPage": "BNK FEARX",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-15 00:00:00",
+   "id": "lira",
+   "name": "Lira",
+   "dir": "join",
+   "team": "bnk-fearx",
+   "teamPage": "BNK FEARX",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "guti-moon-jeong-hwan",
+   "name": "Guti",
+   "dir": "leave",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "cypher",
+   "name": "Cypher",
+   "dir": "leave",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "ddahyuk",
+   "name": "DDahyuk",
+   "dir": "leave",
+   "team": "hanjin-brion-challengers",
+   "teamPage": "HANJIN BRION Challengers",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "cloud-moon-hyeon-ho",
+   "name": "Cloud",
+   "dir": "leave",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "catch-yun-sang-ho",
+   "name": "Catch",
+   "dir": "leave",
+   "team": "kiwoom-drx-challengers",
+   "teamPage": "Kiwoom DRX Challengers",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "ghost-jang-yong-jun",
+   "name": "Ghost",
+   "dir": "leave",
+   "team": "kt-rolster-challengers",
+   "teamPage": "KT Rolster Challengers",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "cracker-lee-jeong-wook",
+   "name": "Cracker",
+   "dir": "leave",
+   "team": "hanwha-life-esports-challengers",
+   "teamPage": "Hanwha Life Esports Challengers",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "lilac-jeon-ho-jin",
+   "name": "Lilac",
+   "dir": "leave",
+   "team": "kt-rolster-challengers",
+   "teamPage": "KT Rolster Challengers",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "pleata",
+   "name": "Pleata",
+   "dir": "leave",
+   "team": "nongshim-esports-academy",
+   "teamPage": "Nongshim Esports Academy",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "pollu",
+   "name": "Pollu",
+   "dir": "leave",
+   "team": "kt-rolster-challengers",
+   "teamPage": "KT Rolster Challengers",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "rich-lee-jae-won",
+   "name": "Rich",
+   "dir": "leave",
+   "team": "kiwoom-drx-challengers",
+   "teamPage": "Kiwoom DRX Challengers",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "setab",
+   "name": "SeTab",
+   "dir": "leave",
+   "team": "nongshim-esports-academy",
+   "teamPage": "Nongshim Esports Academy",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "spark-kang-byung-ryul",
+   "name": "Spark",
+   "dir": "leave",
+   "team": "kt-rolster-challengers",
+   "teamPage": "KT Rolster Challengers",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "ssumday",
+   "name": "Ssumday",
+   "dir": "leave",
+   "team": "hanjin-brion-challengers",
+   "teamPage": "HANJIN BRION Challengers",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "sylvie",
+   "name": "Sylvie",
+   "dir": "leave",
+   "team": "kt-rolster-challengers",
+   "teamPage": "KT Rolster Challengers",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "tempester",
+   "name": "Tempester",
+   "dir": "leave",
+   "team": "hanjin-brion-challengers",
+   "teamPage": "HANJIN BRION Challengers",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "valiant-han-kang-hyun",
+   "name": "Valiant",
+   "dir": "leave",
+   "team": "hanwha-life-esports-challengers",
+   "teamPage": "Hanwha Life Esports Challengers",
+   "role": "Mid",
+   "mod": "Sub",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "winner-woo-joo-sung",
+   "name": "Winner",
+   "dir": "leave",
+   "team": "kiwoom-drx-challengers",
+   "teamPage": "Kiwoom DRX Challengers",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "garden-seol-jeong-won",
+   "name": "Garden",
+   "dir": "leave",
+   "team": "dplus-kia-challengers",
+   "teamPage": "Dplus Kia Challengers",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "enosh",
+   "name": "Enosh",
+   "dir": "leave",
+   "team": "dn-soopers-challengers",
+   "teamPage": "DN SOOPers Challengers",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "ddoiv",
+   "name": "DDoiV",
+   "dir": "leave",
+   "team": "dn-soopers-challengers",
+   "teamPage": "DN SOOPers Challengers",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "cube-kim-chang-seong",
+   "name": "Cube",
+   "dir": "leave",
+   "team": "dn-soopers-challengers",
+   "teamPage": "DN SOOPers Challengers",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "kangin",
+   "name": "Kangin",
+   "dir": "leave",
+   "team": "bnk-fearx-youth",
+   "teamPage": "BNK FEARX Youth",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "wayne-hwang-seo-hyeon",
+   "name": "Wayne",
+   "dir": "leave",
+   "team": "dplus-kia-challengers",
+   "teamPage": "Dplus Kia Challengers",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "loopy",
+   "name": "Loopy",
+   "dir": "leave",
+   "team": "dplus-kia-challengers",
+   "teamPage": "Dplus Kia Challengers",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "rapidstar",
+   "name": "RapidStar",
+   "dir": "leave",
+   "team": "dn-soopers-challengers",
+   "teamPage": "DN SOOPers Challengers",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "quantum-son-jeong-hwan",
+   "name": "Quantum",
+   "dir": "leave",
+   "team": "dn-soopers-challengers",
+   "teamPage": "DN SOOPers Challengers",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "mg-lee-ji-hoon",
+   "name": "MG",
+   "dir": "leave",
+   "team": "bnk-fearx-youth",
+   "teamPage": "BNK FEARX Youth",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "lancer",
+   "name": "Lancer",
+   "dir": "leave",
+   "team": "dn-soopers-challengers",
+   "teamPage": "DN SOOPers Challengers",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "slayer-kim-jin-young",
+   "name": "Slayer",
+   "dir": "leave",
+   "team": "bnk-fearx-youth",
+   "teamPage": "BNK FEARX Youth",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "swiffer",
+   "name": "Swiffer",
+   "dir": "leave",
+   "team": "dignitas",
+   "teamPage": "Dignitas",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "emi",
+   "name": "Emi",
+   "dir": "leave",
+   "team": "dignitas",
+   "teamPage": "Dignitas",
+   "role": "Strategic Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "fbi",
+   "name": "FBI",
+   "dir": "leave",
+   "team": "dignitas",
+   "teamPage": "Dignitas",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "denathor",
+   "name": "Denathor",
+   "dir": "leave",
+   "team": "dignitas",
+   "teamPage": "Dignitas",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "fleshy",
+   "name": "Fleshy",
+   "dir": "leave",
+   "team": "team-vitality",
+   "teamPage": "Team Vitality",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "duffman",
+   "name": "Duffman",
+   "dir": "leave",
+   "team": "sk-gaming",
+   "teamPage": "SK Gaming",
+   "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "mikyx",
+   "name": "Mikyx",
+   "dir": "leave",
+   "team": "sk-gaming",
+   "teamPage": "SK Gaming",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "jopa",
+   "name": "Jopa",
+   "dir": "leave",
+   "team": "sk-gaming",
+   "teamPage": "SK Gaming",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "skeanz",
+   "name": "Skeanz",
+   "dir": "leave",
+   "team": "sk-gaming",
+   "teamPage": "SK Gaming",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "wunder",
+   "name": "Wunder",
+   "dir": "leave",
+   "team": "sk-gaming",
+   "teamPage": "SK Gaming",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "alphari",
+   "name": "Alphari",
+   "dir": "leave",
+   "team": "movistar-koi",
+   "teamPage": "Movistar KOI",
+   "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "labrov",
+   "name": "Labrov",
+   "dir": "leave",
+   "team": "g2-esports",
+   "teamPage": "G2 Esports",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "diable",
+   "name": "Diable",
+   "dir": "leave",
+   "team": "nongshim-redforce",
+   "teamPage": "Nongshim RedForce",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "crazy-kim-jae-hee",
+   "name": "Crazy",
+   "dir": "leave",
+   "team": "nongshim-redforce",
+   "teamPage": "Nongshim RedForce",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "andil",
+   "name": "Andil",
+   "dir": "leave",
+   "team": "kiwoom-drx",
+   "teamPage": "Kiwoom DRX",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "aiming",
+   "name": "Aiming",
+   "dir": "leave",
+   "team": "kiwoom-drx",
+   "teamPage": "Kiwoom DRX",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "willer",
+   "name": "Willer",
+   "dir": "leave",
+   "team": "kiwoom-drx",
+   "teamPage": "Kiwoom DRX",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "ucal",
+   "name": "Ucal",
+   "dir": "leave",
+   "team": "kiwoom-drx",
+   "teamPage": "Kiwoom DRX",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "effort",
+   "name": "Effort",
+   "dir": "leave",
+   "team": "kt-rolster",
+   "teamPage": "KT Rolster",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "sponge",
+   "name": "Sponge",
+   "dir": "leave",
+   "team": "nongshim-redforce",
+   "teamPage": "Nongshim RedForce",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "homme",
+   "name": "Homme",
+   "dir": "leave",
+   "team": "hanwha-life-esports",
+   "teamPage": "Hanwha Life Esports",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "jiwoo",
+   "name": "Jiwoo",
+   "dir": "leave",
+   "team": "kt-rolster",
+   "teamPage": "KT Rolster",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "jiwoo",
+   "name": "Jiwoo",
+   "dir": "leave",
+   "team": "kt-rolster",
+   "teamPage": "KT Rolster",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "joker-cho-jae-eup",
+   "name": "Joker",
+   "dir": "leave",
+   "team": "kiwoom-drx",
+   "teamPage": "Kiwoom DRX",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "sonstar",
+   "name": "Sonstar",
+   "dir": "leave",
+   "team": "kt-rolster",
+   "teamPage": "KT Rolster",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "lehends",
+   "name": "Lehends",
+   "dir": "leave",
+   "team": "nongshim-redforce",
+   "teamPage": "Nongshim RedForce",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "sin-yeon-hyeong-mo",
+   "name": "Sin",
+   "dir": "leave",
+   "team": "hanwha-life-esports",
+   "teamPage": "Hanwha Life Esports",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "naehyun",
+   "name": "Naehyun",
+   "dir": "leave",
+   "team": "kiwoom-drx",
+   "teamPage": "Kiwoom DRX",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "scout",
+   "name": "Scout",
+   "dir": "leave",
+   "team": "nongshim-redforce",
+   "teamPage": "Nongshim RedForce",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "frog-lee-min-hoi",
+   "name": "Frog",
+   "dir": "leave",
+   "team": "kiwoom-drx",
+   "teamPage": "Kiwoom DRX",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "clozer",
+   "name": "Clozer",
+   "dir": "leave",
+   "team": "dn-soopers",
+   "teamPage": "DN SOOPers",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "canyon",
+   "name": "Canyon",
+   "dir": "leave",
+   "team": "gen-g",
+   "teamPage": "Gen.G",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "clear-song-hyeon-min",
+   "name": "Clear",
+   "dir": "leave",
+   "team": "bnk-fearx",
+   "teamPage": "BNK FEARX",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "dudu-lee-dong-ju",
+   "name": "DuDu",
+   "dir": "leave",
+   "team": "dn-soopers",
+   "teamPage": "DN SOOPers",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "duke-lee-ho-seong",
+   "name": "Duke",
+   "dir": "leave",
+   "team": "hanjin-brion",
+   "teamPage": "HANJIN BRION",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "bluffing",
+   "name": "Bluffing",
+   "dir": "leave",
+   "team": "hanwha-life-esports-challengers",
+   "teamPage": "Hanwha Life Esports Challengers",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "bluffing",
+   "name": "Bluffing",
+   "dir": "leave",
+   "team": "hanwha-life-esports-challengers",
+   "teamPage": "Hanwha Life Esports Challengers",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "taeyoon-kim-tae-yoon",
+   "name": "Taeyoon",
+   "dir": "leave",
+   "team": "bnk-fearx",
+   "teamPage": "BNK FEARX",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "sharvel",
+   "name": "Sharvel",
+   "dir": "leave",
+   "team": "dn-soopers",
+   "teamPage": "DN SOOPers",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "raptor-jeon-eo-jin",
+   "name": "Raptor",
+   "dir": "leave",
+   "team": "bnk-fearx",
+   "teamPage": "BNK FEARX",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "peter-jeong-yoon-su",
+   "name": "Peter",
+   "dir": "leave",
+   "team": "dn-soopers",
+   "teamPage": "DN SOOPers",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "nova-park-chan-ho",
+   "name": "Nova",
+   "dir": "leave",
+   "team": "gen-g",
+   "teamPage": "Gen.G",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "vicla",
+   "name": "VicLa",
+   "dir": "leave",
+   "team": "bnk-fearx",
+   "teamPage": "BNK FEARX",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "lyn",
+   "name": "Lyn",
+   "dir": "leave",
+   "team": "gen-g",
+   "teamPage": "Gen.G",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "kiin",
+   "name": "Kiin",
+   "dir": "leave",
+   "team": "gen-g",
+   "teamPage": "Gen.G",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "kellin",
+   "name": "Kellin",
+   "dir": "leave",
+   "team": "bnk-fearx",
+   "teamPage": "BNK FEARX",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "ggoong",
+   "name": "Ggoong",
+   "dir": "leave",
+   "team": "dn-soopers",
+   "teamPage": "DN SOOPers",
+   "role": "Interim Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "minit",
+   "name": "Minit",
+   "dir": "leave",
+   "team": "dn-soopers",
+   "teamPage": "DN SOOPers",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "minit",
+   "name": "Minit",
+   "dir": "join",
+   "team": "dn-soopers",
+   "teamPage": "DN SOOPers",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "ggoong",
+   "name": "Ggoong",
+   "dir": "join",
+   "team": "dn-soopers",
+   "teamPage": "DN SOOPers",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "vicla",
+   "name": "VicLa",
+   "dir": "join",
+   "team": "bnk-fearx",
+   "teamPage": "BNK FEARX",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "dudu-lee-dong-ju",
+   "name": "DuDu",
+   "dir": "join",
+   "team": "dn-soopers",
+   "teamPage": "DN SOOPers",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "crazy-kim-jae-hee",
+   "name": "Crazy",
+   "dir": "join",
+   "team": "dn-soopers",
+   "teamPage": "DN SOOPers",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "cube-kim-chang-seong",
+   "name": "Cube",
+   "dir": "join",
+   "team": "dn-soopers-challengers",
+   "teamPage": "DN SOOPers Challengers",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-16 00:00:00",
+   "id": "ssumday",
+   "name": "Ssumday",
+   "dir": "join",
+   "team": "hanjin-brion",
+   "teamPage": "HANJIN BRION",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "lucy-hyun-soo-hoon",
+   "name": "Lucy",
+   "dir": "leave",
+   "team": "nongshim-esports-academy",
+   "teamPage": "Nongshim Esports Academy",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "mudai",
+   "name": "MUDAI",
+   "dir": "leave",
+   "team": "gen-g-global-academy",
+   "teamPage": "Gen.G Global Academy",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "ripple",
+   "name": "Ripple",
+   "dir": "leave",
+   "team": "gen-g-global-academy",
+   "teamPage": "Gen.G Global Academy",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "jerry-kang-sung-jun",
+   "name": "Jerry",
+   "dir": "leave",
+   "team": "gen-g-global-academy",
+   "teamPage": "Gen.G Global Academy",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "lumos",
+   "name": "Lumos",
+   "dir": "leave",
+   "team": "gen-g-global-academy",
+   "teamPage": "Gen.G Global Academy",
+   "role": "Support",
+   "mod": "Sub",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "courage-jeon-hyun-min",
+   "name": "Courage",
+   "dir": "leave",
+   "team": "gen-g-global-academy",
+   "teamPage": "Gen.G Global Academy",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "kemish",
+   "name": "Kemish",
+   "dir": "leave",
+   "team": "gen-g-global-academy",
+   "teamPage": "Gen.G Global Academy",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "ido",
+   "name": "ido",
+   "dir": "leave",
+   "team": "disguised",
+   "teamPage": "Disguised",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "lyonz",
+   "name": "Lyonz",
+   "dir": "leave",
+   "team": "disguised",
+   "teamPage": "Disguised",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "sajed",
+   "name": "sajed",
+   "dir": "leave",
+   "team": "disguised",
+   "teamPage": "Disguised",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "callme",
+   "name": "Callme",
+   "dir": "leave",
+   "team": "disguised",
+   "teamPage": "Disguised",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "kryra",
+   "name": "KryRa",
+   "dir": "leave",
+   "team": "disguised",
+   "teamPage": "Disguised",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "srtty",
+   "name": "Srtty",
+   "dir": "leave",
+   "team": "disguised",
+   "teamPage": "Disguised",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "fiesta-an-hyeon-seo",
+   "name": "FIESTA",
+   "dir": "leave",
+   "team": "team-vitality",
+   "teamPage": "Team Vitality",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "supa",
+   "name": "Supa",
+   "dir": "leave",
+   "team": "movistar-koi",
+   "teamPage": "Movistar KOI",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "maynter",
+   "name": "Maynter",
+   "dir": "leave",
+   "team": "natus-vincere",
+   "teamPage": "Natus Vincere",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "samd",
+   "name": "SamD",
+   "dir": "leave",
+   "team": "natus-vincere",
+   "teamPage": "Natus Vincere",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "razork",
+   "name": "Razork",
+   "dir": "leave",
+   "team": "fnatic",
+   "teamPage": "Fnatic",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "mowgli",
+   "name": "Mowgli",
+   "dir": "leave",
+   "team": "hanwha-life-esports",
+   "teamPage": "Hanwha Life Esports",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "cuzz",
+   "name": "Cuzz",
+   "dir": "leave",
+   "team": "kt-rolster",
+   "teamPage": "KT Rolster",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "cuzz",
+   "name": "Cuzz",
+   "dir": "join",
+   "team": "dn-soopers",
+   "teamPage": "DN SOOPers",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "mowgli",
+   "name": "Mowgli",
+   "dir": "join",
+   "team": "hanwha-life-esports",
+   "teamPage": "Hanwha Life Esports",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "kemish",
+   "name": "Kemish",
+   "dir": "join",
+   "team": "nongshim-esports-academy",
+   "teamPage": "Nongshim Esports Academy",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "setab",
+   "name": "SeTab",
+   "dir": "join",
+   "team": "hanjin-brion",
+   "teamPage": "HANJIN BRION",
+   "role": "Mid",
+   "mod": "Sub",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "pollu",
+   "name": "Pollu",
+   "dir": "join",
+   "team": "nongshim-esports-academy",
+   "teamPage": "Nongshim Esports Academy",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "lucy-hyun-soo-hoon",
+   "name": "Lucy",
+   "dir": "join",
+   "team": "nongshim-esports-academy",
+   "teamPage": "Nongshim Esports Academy",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-17 00:00:00",
+   "id": "cypher",
+   "name": "Cypher",
+   "dir": "join",
+   "team": null,
+   "teamPage": "Solary",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "tockimo",
+   "name": "Tockimo",
+   "dir": "leave",
+   "team": "g2-nord",
+   "teamPage": "G2 NORD",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "oddeye",
+   "name": "OddEye",
+   "dir": "leave",
+   "team": "hanjin-brion-challengers",
+   "teamPage": "HANJIN BRION Challengers",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "planb",
+   "name": "PlanB",
+   "dir": "leave",
+   "team": "hanjin-brion-challengers",
+   "teamPage": "HANJIN BRION Challengers",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "daglas",
+   "name": "Daglas",
+   "dir": "leave",
+   "team": "team-heretics",
+   "teamPage": "Team Heretics",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "yike",
+   "name": "Yike",
+   "dir": "leave",
+   "team": "karmine-corp",
+   "teamPage": "Karmine Corp",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "guilhoto",
+   "name": "Guilhoto",
+   "dir": "leave",
+   "team": "giantx",
+   "teamPage": "GIANTX",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "zeus",
+   "name": "Zeus",
+   "dir": "leave",
+   "team": "hanwha-life-esports",
+   "teamPage": "Hanwha Life Esports",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "calix-syun-hyun-bin",
+   "name": "Calix",
+   "dir": "leave",
+   "team": "nongshim-redforce",
+   "teamPage": "Nongshim RedForce",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "kingen",
+   "name": "Kingen",
+   "dir": "leave",
+   "team": "nongshim-redforce",
+   "teamPage": "Nongshim RedForce",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "kanavi",
+   "name": "Kanavi",
+   "dir": "leave",
+   "team": "hanwha-life-esports",
+   "teamPage": "Hanwha Life Esports",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "ucal",
+   "name": "Ucal",
+   "dir": "join",
+   "team": "dn-soopers",
+   "teamPage": "DN SOOPers",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "kingen",
+   "name": "Kingen",
+   "dir": "join",
+   "team": "nongshim-redforce",
+   "teamPage": "Nongshim RedForce",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "calix-syun-hyun-bin",
+   "name": "Calix",
+   "dir": "join",
+   "team": "nongshim-redforce",
+   "teamPage": "Nongshim RedForce",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "guilhoto",
+   "name": "Guilhoto",
+   "dir": "join",
+   "team": "giantx",
+   "teamPage": "GIANTX",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "garden-seol-jeong-won",
+   "name": "Garden",
+   "dir": "join",
+   "team": "hanjin-brion-challengers",
+   "teamPage": "HANJIN BRION Challengers",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "planb",
+   "name": "PlanB",
+   "dir": "join",
+   "team": "hanjin-brion-challengers",
+   "teamPage": "HANJIN BRION Challengers",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-18 00:00:00",
+   "id": "oddeye",
+   "name": "OddEye",
+   "dir": "join",
+   "team": "hanjin-brion-challengers",
+   "teamPage": "HANJIN BRION Challengers",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "myrtus",
+   "name": "Myrtus",
+   "dir": "leave",
+   "team": "movistar-koi-fe-nix",
+   "teamPage": "Movistar KOI Fénix",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "shelfmade",
+   "name": "Shelfmade",
+   "dir": "leave",
+   "team": "g2-nord",
+   "teamPage": "G2 NORD",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "carim",
+   "name": "Carim",
+   "dir": "leave",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Jungle",
+   "mod": "Sub",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "hena",
+   "name": "Hena",
+   "dir": "leave",
+   "team": null,
+   "teamPage": "paiN Gaming",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "lospa",
+   "name": "Lospa",
+   "dir": "leave",
+   "team": "fnatic",
+   "teamPage": "Fnatic",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "doran-choi-hyeon-jun",
+   "name": "Doran",
+   "dir": "leave",
+   "team": "t1",
+   "teamPage": "T1",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "showmaker",
+   "name": "ShowMaker",
+   "dir": "leave",
+   "team": "dplus-kia",
+   "teamPage": "Dplus Kia",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "smash-shin-geum-jae",
+   "name": "Smash",
+   "dir": "leave",
+   "team": "dplus-kia",
+   "teamPage": "Dplus Kia",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "13",
+   "name": "13",
+   "dir": "leave",
+   "team": "movistar-koi-fe-nix",
+   "teamPage": "Movistar KOI Fénix",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "raptor-jeon-eo-jin",
+   "name": "Raptor",
+   "dir": "join",
+   "team": "kt-rolster",
+   "teamPage": "KT Rolster",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "bluffing",
+   "name": "Bluffing",
+   "dir": "join",
+   "team": "dn-soopers",
+   "teamPage": "DN SOOPers",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "bluffing",
+   "name": "Bluffing",
+   "dir": "join",
+   "team": "dn-soopers",
+   "teamPage": "DN SOOPers",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "smash-shin-geum-jae",
+   "name": "Smash",
+   "dir": "join",
+   "team": "dplus-kia",
+   "teamPage": "Dplus Kia",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "showmaker",
+   "name": "ShowMaker",
+   "dir": "join",
+   "team": "dplus-kia",
+   "teamPage": "Dplus Kia",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "andil",
+   "name": "Andil",
+   "dir": "join",
+   "team": "nongshim-redforce",
+   "teamPage": "Nongshim RedForce",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "carim",
+   "name": "Carim",
+   "dir": "join",
+   "team": "dn-soopers-challengers",
+   "teamPage": "DN SOOPers Challengers",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "shelfmade",
+   "name": "Shelfmade",
+   "dir": "join",
+   "team": "g2-nord",
+   "teamPage": "G2 NORD",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-20 00:00:00",
+   "id": "maxlore",
+   "name": "Maxlore",
+   "dir": "leave",
+   "team": "giantx",
+   "teamPage": "GIANTX",
+   "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-20 00:00:00",
+   "id": "reapered",
+   "name": "Reapered",
+   "dir": "leave",
+   "team": "karmine-corp",
+   "teamPage": "Karmine Corp",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-20 00:00:00",
+   "id": "rhuckz",
+   "name": "Rhuckz",
+   "dir": "leave",
+   "team": "giantx",
+   "teamPage": "GIANTX",
+   "role": "Assistant Coach/Positional Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-20 00:00:00",
+   "id": "upset",
+   "name": "Upset",
+   "dir": "leave",
+   "team": "fnatic",
+   "teamPage": "Fnatic",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-20 00:00:00",
+   "id": "siwoo",
+   "name": "Siwoo",
+   "dir": "leave",
+   "team": "dplus-kia",
+   "teamPage": "Dplus Kia",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-20 00:00:00",
+   "id": "kellin",
+   "name": "Kellin",
+   "dir": "join",
+   "team": "kt-rolster",
+   "teamPage": "KT Rolster",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-20 00:00:00",
+   "id": "lyn",
+   "name": "Lyn",
+   "dir": "join",
+   "team": "nongshim-redforce",
+   "teamPage": "Nongshim RedForce",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-20 00:00:00",
+   "id": "kanavi",
+   "name": "Kanavi",
+   "dir": "join",
+   "team": "dplus-kia",
+   "teamPage": "Dplus Kia",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-20 00:00:00",
+   "id": "doran-choi-hyeon-jun",
+   "name": "Doran",
+   "dir": "join",
+   "team": "dplus-kia",
+   "teamPage": "Dplus Kia",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-20 00:00:00",
+   "id": "rhuckz",
+   "name": "Rhuckz",
+   "dir": "join",
+   "team": "giantx",
+   "teamPage": "GIANTX",
+   "role": "Assistant Coach/Positional Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-20 00:00:00",
+   "id": "maxlore",
+   "name": "Maxlore",
+   "dir": "join",
+   "team": "giantx",
+   "teamPage": "GIANTX",
+   "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-21 00:00:00",
+   "id": "yukino",
+   "name": "Yukino",
+   "dir": "leave",
+   "team": "karmine-corp-blue",
+   "teamPage": "Karmine Corp Blue",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-21 00:00:00",
+   "id": "prime-olivier-payet",
+   "name": "Prime",
+   "dir": "leave",
+   "team": "karmine-corp-blue",
+   "teamPage": "Karmine Corp Blue",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-21 00:00:00",
+   "id": "kamiloo",
+   "name": "Kamiloo",
+   "dir": "leave",
+   "team": "karmine-corp-blue",
+   "teamPage": "Karmine Corp Blue",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-21 00:00:00",
+   "id": "fara",
+   "name": "Fara",
+   "dir": "leave",
+   "team": "karmine-corp-blue",
+   "teamPage": "Karmine Corp Blue",
+   "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-21 00:00:00",
+   "id": "toasty",
+   "name": "Toasty",
+   "dir": "leave",
+   "team": "g2-nord",
+   "teamPage": "G2 NORD",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-21 00:00:00",
+   "id": "tom-im-jae-hyeon",
+   "name": "Tom",
+   "dir": "leave",
+   "team": "t1",
+   "teamPage": "T1",
+   "role": "Interim Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-21 00:00:00",
+   "id": "mata",
+   "name": "Mata",
+   "dir": "leave",
+   "team": "t1",
+   "teamPage": "T1",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-21 00:00:00",
+   "id": "mercy9",
+   "name": "Mercy9",
+   "dir": "join",
+   "team": "g2-nord",
+   "teamPage": "G2 NORD",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "impact",
+   "name": "Impact",
+   "dir": "leave",
+   "team": "sentinels",
+   "teamPage": "Sentinels",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "quad",
+   "name": "Quad",
+   "dir": "leave",
+   "team": "flyquest",
+   "teamPage": "FlyQuest",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "thanatos-park-seung-gyu",
+   "name": "Thanatos",
+   "dir": "leave",
+   "team": "cloud9",
+   "teamPage": "Cloud9",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "busio",
+   "name": "Busio",
+   "dir": "leave",
+   "team": "karmine-corp",
+   "teamPage": "Karmine Corp",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "canna",
+   "name": "Canna",
+   "dir": "leave",
+   "team": "karmine-corp",
+   "teamPage": "Karmine Corp",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "caliste",
+   "name": "Caliste",
+   "dir": "leave",
+   "team": "karmine-corp",
+   "teamPage": "Karmine Corp",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "skewmond",
+   "name": "SkewMond",
+   "dir": "leave",
+   "team": "g2-esports",
+   "teamPage": "G2 Esports",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "easyhoon",
+   "name": "Easyhoon",
+   "dir": "leave",
+   "team": "t1",
+   "teamPage": "T1",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "career",
+   "name": "Career",
+   "dir": "leave",
+   "team": "dplus-kia",
+   "teamPage": "Dplus Kia",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "delight",
+   "name": "Delight",
+   "dir": "leave",
+   "team": "hanwha-life-esports",
+   "teamPage": "Hanwha Life Esports",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "delight",
+   "name": "Delight",
+   "dir": "join",
+   "team": "dplus-kia",
+   "teamPage": "Dplus Kia",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "sonstar",
+   "name": "Sonstar",
+   "dir": "join",
+   "team": "hanwha-life-esports",
+   "teamPage": "Hanwha Life Esports",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "easyhoon",
+   "name": "Easyhoon",
+   "dir": "join",
+   "team": "t1",
+   "teamPage": "T1",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "skewmond",
+   "name": "SkewMond",
+   "dir": "join",
+   "team": "karmine-corp",
+   "teamPage": "Karmine Corp",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "maynter",
+   "name": "Maynter",
+   "dir": "join",
+   "team": null,
+   "teamPage": "Solary",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "caliste",
+   "name": "Caliste",
+   "dir": "join",
+   "team": "karmine-corp",
+   "teamPage": "Karmine Corp",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "canna",
+   "name": "Canna",
+   "dir": "join",
+   "team": "karmine-corp",
+   "teamPage": "Karmine Corp",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-23 00:00:00",
+   "id": "busio",
+   "name": "Busio",
+   "dir": "join",
+   "team": "karmine-corp",
+   "teamPage": "Karmine Corp",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-24 00:00:00",
+   "id": "grizzly",
+   "name": "Grizzly",
+   "dir": "leave",
+   "team": "bnk-fearx-youth",
+   "teamPage": "BNK FEARX Youth",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-24 00:00:00",
+   "id": "gakgos",
+   "name": "Gakgos",
+   "dir": "leave",
+   "team": "flyquest",
+   "teamPage": "FlyQuest",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-24 00:00:00",
+   "id": "massu",
+   "name": "Massu",
+   "dir": "leave",
+   "team": "flyquest",
+   "teamPage": "FlyQuest",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-24 00:00:00",
+   "id": "hambak",
+   "name": "HamBak",
+   "dir": "leave",
+   "team": "sentinels",
+   "teamPage": "Sentinels",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-24 00:00:00",
+   "id": "tactical",
+   "name": "Tactical",
+   "dir": "leave",
+   "team": "cloud9",
+   "teamPage": "Cloud9",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-24 00:00:00",
+   "id": "paduck",
+   "name": "Paduck",
+   "dir": "leave",
+   "team": "shifters",
+   "teamPage": "Shifters",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-24 00:00:00",
+   "id": "duro",
+   "name": "Duro",
+   "dir": "leave",
+   "team": "gen-g",
+   "teamPage": "Gen.G",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-24 00:00:00",
+   "id": "sharvel",
+   "name": "Sharvel",
+   "dir": "join",
+   "team": "gen-g",
+   "teamPage": "Gen.G",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-24 00:00:00",
+   "id": "canyon",
+   "name": "Canyon",
+   "dir": "join",
+   "team": "hanwha-life-esports",
+   "teamPage": "Hanwha Life Esports",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-24 00:00:00",
+   "id": "siwoo",
+   "name": "Siwoo",
+   "dir": "join",
+   "team": "gen-g",
+   "teamPage": "Gen.G",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-24 00:00:00",
+   "id": "paduck",
+   "name": "Paduck",
+   "dir": "join",
+   "team": "bnk-fearx-youth",
+   "teamPage": "BNK FEARX Youth",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-24 00:00:00",
+   "id": "hambak",
+   "name": "HamBak",
+   "dir": "join",
+   "team": "sentinels",
+   "teamPage": "Sentinels",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-24 00:00:00",
+   "id": "lancer",
+   "name": "Lancer",
+   "dir": "join",
+   "team": "bnk-fearx-youth",
+   "teamPage": "BNK FEARX Youth",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-24 00:00:00",
+   "id": "grizzly",
+   "name": "Grizzly",
+   "dir": "join",
+   "team": "bnk-fearx-youth",
+   "teamPage": "BNK FEARX Youth",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-24 00:00:00",
+   "id": "cloud-moon-hyeon-ho",
+   "name": "Cloud",
+   "dir": "join",
+   "team": "gen-g",
+   "teamPage": "Gen.G",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "eclipse-kim-min-jun",
+   "name": "Eclipse",
+   "dir": "leave",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "guardian-seong-tae-hyo",
+   "name": "Guardian",
+   "dir": "leave",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "dooti",
+   "name": "DooTi",
+   "dir": "leave",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "nagne",
+   "name": "Nagne",
+   "dir": "leave",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "apollo-apollo-price",
+   "name": "Apollo",
+   "dir": "leave",
+   "team": "flyquest",
+   "teamPage": "FlyQuest",
+   "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "corejj",
+   "name": "CoreJJ",
+   "dir": "leave",
+   "team": "team-liquid",
+   "teamPage": "Team Liquid",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "sheo",
+   "name": "Sheo",
+   "dir": "leave",
+   "team": "shifters",
+   "teamPage": "Shifters",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "rooster",
+   "name": "Rooster",
+   "dir": "leave",
+   "team": "shifters",
+   "teamPage": "Shifters",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "painter",
+   "name": "Painter",
+   "dir": "leave",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "painter",
+   "name": "Painter",
+   "dir": "leave",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "taeyoon-kim-tae-yoon",
+   "name": "Taeyoon",
+   "dir": "join",
+   "team": "kt-rolster",
+   "teamPage": "KT Rolster",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "zeus",
+   "name": "Zeus",
+   "dir": "join",
+   "team": "t1",
+   "teamPage": "T1",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "painter",
+   "name": "Painter",
+   "dir": "join",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "painter",
+   "name": "Painter",
+   "dir": "join",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "thanatos-park-seung-gyu",
+   "name": "Thanatos",
+   "dir": "join",
+   "team": "bnk-fearx",
+   "teamPage": "BNK FEARX",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "nagne",
+   "name": "Nagne",
+   "dir": "join",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "dooti",
+   "name": "DooTi",
+   "dir": "join",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "guardian-seong-tae-hyo",
+   "name": "Guardian",
+   "dir": "join",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-25 00:00:00",
+   "id": "eclipse-kim-min-jun",
+   "name": "Eclipse",
+   "dir": "join",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-26 00:00:00",
+   "id": "elk",
+   "name": "Elk",
+   "dir": "leave",
+   "team": "weibo-gaming",
+   "teamPage": "Weibo Gaming",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-26 00:00:00",
+   "id": "jwei",
+   "name": "Jwei",
+   "dir": "leave",
+   "team": "weibo-gaming",
+   "teamPage": "Weibo Gaming",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-26 00:00:00",
+   "id": "xiaohao",
+   "name": "Xiaohao",
+   "dir": "leave",
+   "team": "weibo-gaming",
+   "teamPage": "Weibo Gaming",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-26 00:00:00",
+   "id": "zika",
+   "name": "Zika",
+   "dir": "leave",
+   "team": "weibo-gaming",
+   "teamPage": "Weibo Gaming",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-26 00:00:00",
+   "id": "moham",
+   "name": "Moham",
+   "dir": "leave",
+   "team": "weibo-gaming",
+   "teamPage": "Weibo Gaming",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-26 00:00:00",
+   "id": "kiin",
+   "name": "Kiin",
+   "dir": "join",
+   "team": "hanwha-life-esports",
+   "teamPage": "Hanwha Life Esports",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-27 00:00:00",
+   "id": "vulcan-philippe-laflamme",
+   "name": "Vulcan",
+   "dir": "leave",
+   "team": "cloud9",
+   "teamPage": "Cloud9",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-27 00:00:00",
+   "id": "tactical",
+   "name": "Tactical",
+   "dir": "leave",
+   "team": "cloud9",
+   "teamPage": "Cloud9",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-27 00:00:00",
+   "id": "thanatos-park-seung-gyu",
+   "name": "Thanatos",
+   "dir": "leave",
+   "team": "cloud9",
+   "teamPage": "Cloud9",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-27 00:00:00",
+   "id": "clearlove",
+   "name": "Clearlove",
+   "dir": "leave",
+   "team": "weibo-gaming",
+   "teamPage": "Weibo Gaming",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-27 00:00:00",
+   "id": "tselin",
+   "name": "Tselin",
+   "dir": "leave",
+   "team": "weibo-gaming",
+   "teamPage": "Weibo Gaming",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-27 00:00:00",
+   "id": "shine-shin-dong-wook",
+   "name": "Shine",
+   "dir": "leave",
+   "team": "weibo-gaming",
+   "teamPage": "Weibo Gaming",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-27 00:00:00",
+   "id": "brokenblade",
+   "name": "BrokenBlade",
+   "dir": "leave",
+   "team": "g2-esports",
+   "teamPage": "G2 Esports",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-27 00:00:00",
+   "id": "xiaofang",
+   "name": "xiaofang",
+   "dir": "leave",
+   "team": "jd-gaming",
+   "teamPage": "JD Gaming",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-27 00:00:00",
+   "id": "xiaobai",
+   "name": "Xiaobai",
+   "dir": "leave",
+   "team": "jd-gaming",
+   "teamPage": "JD Gaming",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-27 00:00:00",
+   "id": "junjia",
+   "name": "JunJia",
+   "dir": "leave",
+   "team": "jd-gaming",
+   "teamPage": "JD Gaming",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-27 00:00:00",
+   "id": "hongq",
+   "name": "HongQ",
+   "dir": "leave",
+   "team": "jd-gaming",
+   "teamPage": "JD Gaming",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-27 00:00:00",
+   "id": "gala",
+   "name": "GALA",
+   "dir": "leave",
+   "team": "jd-gaming",
+   "teamPage": "JD Gaming",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-28 00:00:00",
+   "id": "assum",
+   "name": "Assum",
+   "dir": "leave",
+   "team": "invictus-gaming",
+   "teamPage": "Invictus Gaming",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-28 00:00:00",
+   "id": "career",
+   "name": "Career",
+   "dir": "join",
+   "team": "hanwha-life-esports",
+   "teamPage": "Hanwha Life Esports",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-29 00:00:00",
+   "id": "photic",
+   "name": "Photic",
+   "dir": "leave",
+   "team": "ninjas-in-pyjamas-cn",
+   "teamPage": "Ninjas in Pyjamas.CN",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-29 00:00:00",
+   "id": "hoya",
+   "name": "HOYA",
+   "dir": "leave",
+   "team": "ninjas-in-pyjamas-cn",
+   "teamPage": "Ninjas in Pyjamas.CN",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-29 00:00:00",
+   "id": "guwon",
+   "name": "Guwon",
+   "dir": "leave",
+   "team": "ninjas-in-pyjamas-cn",
+   "teamPage": "Ninjas in Pyjamas.CN",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-29 00:00:00",
+   "id": "fengyue",
+   "name": "fengyue",
+   "dir": "leave",
+   "team": "ninjas-in-pyjamas-cn",
+   "teamPage": "Ninjas in Pyjamas.CN",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-29 00:00:00",
+   "id": "lucid-choi-yong-hyeok",
+   "name": "Lucid",
+   "dir": "leave",
+   "team": "dplus-kia",
+   "teamPage": "Dplus Kia",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-30 00:00:00",
+   "id": "fresskowy",
+   "name": "Fresskowy",
+   "dir": "leave",
+   "team": "movistar-koi-fe-nix",
+   "teamPage": "Movistar KOI Fénix",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-30 00:00:00",
+   "id": "gryffinn",
+   "name": "Gryffinn",
+   "dir": "leave",
+   "team": "flyquest",
+   "teamPage": "FlyQuest",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-30 00:00:00",
+   "id": "hans-sama",
+   "name": "Hans Sama",
+   "dir": "leave",
+   "team": "g2-esports",
+   "teamPage": "G2 Esports",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-30 00:00:00",
+   "id": "caps",
+   "name": "Caps",
+   "dir": "leave",
+   "team": "g2-esports",
+   "teamPage": "G2 Esports",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-30 00:00:00",
+   "id": "maizijian",
+   "name": "maizijian",
+   "dir": "leave",
+   "team": "ninjas-in-pyjamas-cn",
+   "teamPage": "Ninjas in Pyjamas.CN",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-30 00:00:00",
+   "id": "care",
+   "name": "Care",
+   "dir": "leave",
+   "team": "ninjas-in-pyjamas-cn",
+   "teamPage": "Ninjas in Pyjamas.CN",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-30 00:00:00",
+   "id": "caps",
+   "name": "Caps",
+   "dir": "join",
+   "team": "g2-esports",
+   "teamPage": "G2 Esports",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-30 00:00:00",
+   "id": "hans-sama",
+   "name": "Hans Sama",
+   "dir": "join",
+   "team": "g2-esports",
+   "teamPage": "G2 Esports",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-30 00:00:00",
+   "id": "rooster",
+   "name": "Rooster",
+   "dir": "join",
+   "team": "g2-esports",
+   "teamPage": "G2 Esports",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-30 00:00:00",
+   "id": "pad",
+   "name": "Pad",
+   "dir": "join",
+   "team": "g2-esports",
+   "teamPage": "G2 Esports",
+   "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-30 00:00:00",
+   "id": "mithy",
+   "name": "Mithy",
+   "dir": "join",
+   "team": "g2-esports",
+   "teamPage": "G2 Esports",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-30 00:00:00",
+   "id": "lyncas",
+   "name": "Lyncas",
+   "dir": "join",
+   "team": "g2-esports",
+   "teamPage": "G2 Esports",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-30 00:00:00",
+   "id": "mikyx",
+   "name": "Mikyx",
+   "dir": "join",
+   "team": "g2-esports",
+   "teamPage": "G2 Esports",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-30 00:00:00",
+   "id": "duffman",
+   "name": "Duffman",
+   "dir": "join",
+   "team": "g2-esports",
+   "teamPage": "G2 Esports",
+   "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "panther-park-ji-ho",
+   "name": "Panther",
+   "dir": "leave",
+   "team": "hanwha-life-esports-challengers",
+   "teamPage": "Hanwha Life Esports Challengers",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "jackal-lee-su-min",
+   "name": "Jackal",
+   "dir": "leave",
+   "team": "hanwha-life-esports-challengers",
+   "teamPage": "Hanwha Life Esports Challengers",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "sensation",
+   "name": "Sensation",
+   "dir": "leave",
+   "team": "hanwha-life-esports-challengers",
+   "teamPage": "Hanwha Life Esports Challengers",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "pyeonsik",
+   "name": "Pyeonsik",
+   "dir": "leave",
+   "team": "hanwha-life-esports-challengers",
+   "teamPage": "Hanwha Life Esports Challengers",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "yeon-sean-sung",
+   "name": "Yeon",
+   "dir": "leave",
+   "team": "team-liquid",
+   "teamPage": "Team Liquid",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "dhokla",
+   "name": "Dhokla",
+   "dir": "leave",
+   "team": "lyon-2024-american-team",
+   "teamPage": "LYON (2024 American Team)",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "elyoya",
+   "name": "Elyoya",
+   "dir": "leave",
+   "team": "movistar-koi",
+   "teamPage": "Movistar KOI",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "jojopyun",
+   "name": "Jojopyun",
+   "dir": "leave",
+   "team": "movistar-koi",
+   "teamPage": "Movistar KOI",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "melzhet",
+   "name": "Melzhet",
+   "dir": "leave",
+   "team": "movistar-koi",
+   "teamPage": "Movistar KOI",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "alvaro-a-lvaro-ferna-ndez",
+   "name": "Alvaro",
+   "dir": "leave",
+   "team": "movistar-koi",
+   "teamPage": "Movistar KOI",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "gaax",
+   "name": "Gaax",
+   "dir": "leave",
+   "team": "fnatic",
+   "teamPage": "Fnatic",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "frog-lee-min-hoi",
+   "name": "Frog",
+   "dir": "join",
+   "team": "cloud9",
+   "teamPage": "Cloud9",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "brokenblade",
+   "name": "BrokenBlade",
+   "dir": "join",
+   "team": "movistar-koi",
+   "teamPage": "Movistar KOI",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "heru",
+   "name": "Heru",
+   "dir": "join",
+   "team": "hanwha-life-esports-challengers",
+   "teamPage": "Hanwha Life Esports Challengers",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "alvaro-a-lvaro-ferna-ndez",
+   "name": "Alvaro",
+   "dir": "join",
+   "team": "movistar-koi",
+   "teamPage": "Movistar KOI",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "melzhet",
+   "name": "Melzhet",
+   "dir": "join",
+   "team": "movistar-koi",
+   "teamPage": "Movistar KOI",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "jojopyun",
+   "name": "Jojopyun",
+   "dir": "join",
+   "team": "movistar-koi",
+   "teamPage": "Movistar KOI",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "elyoya",
+   "name": "Elyoya",
+   "dir": "join",
+   "team": "movistar-koi",
+   "teamPage": "Movistar KOI",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "way-han-gil",
+   "name": "Way",
+   "dir": "join",
+   "team": "hanwha-life-esports-challengers",
+   "teamPage": "Hanwha Life Esports Challengers",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "carzzy",
+   "name": "Carzzy",
+   "dir": "join",
+   "team": "movistar-koi",
+   "teamPage": "Movistar KOI",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "fbi",
+   "name": "FBI",
+   "dir": "join",
+   "team": "team-liquid",
+   "teamPage": "Team Liquid",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "corejj",
+   "name": "CoreJJ",
+   "dir": "join",
+   "team": "cloud9",
+   "teamPage": "Cloud9",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "yeon-sean-sung",
+   "name": "Yeon",
+   "dir": "join",
+   "team": "cloud9",
+   "teamPage": "Cloud9",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "pyeonsik",
+   "name": "Pyeonsik",
+   "dir": "join",
+   "team": "hanwha-life-esports-challengers",
+   "teamPage": "Hanwha Life Esports Challengers",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "sensation",
+   "name": "Sensation",
+   "dir": "join",
+   "team": "hanwha-life-esports-challengers",
+   "teamPage": "Hanwha Life Esports Challengers",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "jackal-lee-su-min",
+   "name": "Jackal",
+   "dir": "join",
+   "team": "hanwha-life-esports-challengers",
+   "teamPage": "Hanwha Life Esports Challengers",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-01 00:00:00",
+   "id": "panther-park-ji-ho",
+   "name": "Panther",
+   "dir": "join",
+   "team": "hanwha-life-esports-challengers",
+   "teamPage": "Hanwha Life Esports Challengers",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "spookz",
+   "name": "Spookz",
+   "dir": "leave",
+   "team": "team-liquid",
+   "teamPage": "Team Liquid",
+   "role": "Assistant Coach/Strategic Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "spawn-jake-tiberi",
+   "name": "Spawn",
+   "dir": "leave",
+   "team": "team-liquid",
+   "teamPage": "Team Liquid",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "dayos",
+   "name": "Dayos",
+   "dir": "leave",
+   "team": "sentinels",
+   "teamPage": "Sentinels",
+   "role": "Strategic Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "quid",
+   "name": "Quid",
+   "dir": "leave",
+   "team": "team-liquid",
+   "teamPage": "Team Liquid",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "josedeodo",
+   "name": "Josedeodo",
+   "dir": "leave",
+   "team": "team-liquid",
+   "teamPage": "Team Liquid",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "morgan",
+   "name": "Morgan",
+   "dir": "leave",
+   "team": "team-liquid",
+   "teamPage": "Team Liquid",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "gakgos",
+   "name": "Gakgos",
+   "dir": "leave",
+   "team": "flyquest",
+   "teamPage": "FlyQuest",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "naak-nako",
+   "name": "Naak Nako",
+   "dir": "leave",
+   "team": "team-vitality",
+   "teamPage": "Team Vitality",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "lopon",
+   "name": "Lopon",
+   "dir": "leave",
+   "team": "natus-vincere",
+   "teamPage": "Natus Vincere",
+   "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "nova-park-chan-ho",
+   "name": "Nova",
+   "dir": "join",
+   "team": "gen-g",
+   "teamPage": "Gen.G",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "duke-lee-ho-seong",
+   "name": "Duke",
+   "dir": "join",
+   "team": "gen-g",
+   "teamPage": "Gen.G",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "clear-song-hyeon-min",
+   "name": "Clear",
+   "dir": "join",
+   "team": "shopify-rebellion",
+   "teamPage": "Shopify Rebellion",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "reapered",
+   "name": "Reapered",
+   "dir": "join",
+   "team": "shopify-rebellion",
+   "teamPage": "Shopify Rebellion",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "lopon",
+   "name": "Lopon",
+   "dir": "join",
+   "team": "team-heretics",
+   "teamPage": "Team Heretics",
+   "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "vulcan-philippe-laflamme",
+   "name": "Vulcan",
+   "dir": "join",
+   "team": "shopify-rebellion",
+   "teamPage": "Shopify Rebellion",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "quad",
+   "name": "Quad",
+   "dir": "join",
+   "team": "shopify-rebellion",
+   "teamPage": "Shopify Rebellion",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "massu",
+   "name": "Massu",
+   "dir": "join",
+   "team": "shopify-rebellion",
+   "teamPage": "Shopify Rebellion",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "gryffinn",
+   "name": "Gryffinn",
+   "dir": "join",
+   "team": "shopify-rebellion",
+   "teamPage": "Shopify Rebellion",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "morgan",
+   "name": "Morgan",
+   "dir": "join",
+   "team": "team-liquid",
+   "teamPage": "Team Liquid",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "josedeodo",
+   "name": "Josedeodo",
+   "dir": "join",
+   "team": "team-liquid",
+   "teamPage": "Team Liquid",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "quid",
+   "name": "Quid",
+   "dir": "join",
+   "team": "team-liquid",
+   "teamPage": "Team Liquid",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "dayos",
+   "name": "Dayos",
+   "dir": "join",
+   "team": "shopify-rebellion",
+   "teamPage": "Shopify Rebellion",
+   "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "spawn-jake-tiberi",
+   "name": "Spawn",
+   "dir": "join",
+   "team": "team-liquid",
+   "teamPage": "Team Liquid",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-02 00:00:00",
+   "id": "spookz",
+   "name": "Spookz",
+   "dir": "join",
+   "team": "team-liquid",
+   "teamPage": "Team Liquid",
+   "role": "Assistant Coach/Strategic Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-03 00:00:00",
+   "id": "striker-yanis-kella",
+   "name": "Striker",
+   "dir": "leave",
+   "team": "shifters",
+   "teamPage": "Shifters",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-03 00:00:00",
+   "id": "viper-park-do-hyeon",
+   "name": "Viper",
+   "dir": "leave",
+   "team": "bilibili-gaming",
+   "teamPage": "Bilibili Gaming",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-03 00:00:00",
+   "id": "lucid-choi-yong-hyeok",
+   "name": "Lucid",
+   "dir": "leave",
+   "team": "dplus-kia",
+   "teamPage": "Dplus Kia",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-03 00:00:00",
+   "id": "quantum-son-jeong-hwan",
+   "name": "Quantum",
+   "dir": "join",
+   "team": "bnk-fearx",
+   "teamPage": "BNK FEARX",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-04 00:00:00",
+   "id": "haetae",
+   "name": "Haetae",
+   "dir": "leave",
+   "team": "t1-esports-academy",
+   "teamPage": "T1 Esports Academy",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-04 00:00:00",
+   "id": "odoamne",
+   "name": "Odoamne",
+   "dir": "leave",
+   "team": "fnatic",
+   "teamPage": "Fnatic",
+   "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-04 00:00:00",
+   "id": "leave",
+   "name": "Leave",
+   "dir": "leave",
+   "team": "edward-gaming",
+   "teamPage": "EDward Gaming",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-04 00:00:00",
+   "id": "helper-kwon-yeong-jae",
+   "name": "Helper",
+   "dir": "leave",
+   "team": "invictus-gaming",
+   "teamPage": "Invictus Gaming",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-04 00:00:00",
+   "id": "fury-lee-jin-yong",
+   "name": "Fury",
+   "dir": "leave",
+   "team": "invictus-gaming",
+   "teamPage": "Invictus Gaming",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-04 00:00:00",
+   "id": "duro",
+   "name": "Duro",
+   "dir": "join",
+   "team": "kiwoom-drx",
+   "teamPage": "Kiwoom DRX",
+   "role": "Support",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-04 00:00:00",
+   "id": "lucid-choi-yong-hyeok",
+   "name": "Lucid",
+   "dir": "join",
+   "team": "kiwoom-drx",
+   "teamPage": "Kiwoom DRX",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-04 00:00:00",
+   "id": "scout",
+   "name": "Scout",
+   "dir": "join",
+   "team": "kiwoom-drx",
+   "teamPage": "Kiwoom DRX",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-04 00:00:00",
+   "id": "viper-park-do-hyeon",
+   "name": "Viper",
+   "dir": "join",
+   "team": "kiwoom-drx",
+   "teamPage": "Kiwoom DRX",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-04 00:00:00",
+   "id": "fury-lee-jin-yong",
+   "name": "Fury",
+   "dir": "join",
+   "team": "kiwoom-drx",
+   "teamPage": "Kiwoom DRX",
+   "role": "Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-04 00:00:00",
+   "id": "helper-kwon-yeong-jae",
+   "name": "Helper",
+   "dir": "join",
+   "team": "kiwoom-drx",
+   "teamPage": "Kiwoom DRX",
+   "role": "Head Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-04 00:00:00",
+   "id": "haetae",
+   "name": "Haetae",
+   "dir": "join",
+   "team": "kiwoom-drx",
+   "teamPage": "Kiwoom DRX",
+   "role": "Top",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-05 00:00:00",
+   "id": "jiejie",
+   "name": "Jiejie",
+   "dir": "leave",
+   "team": "edward-gaming",
+   "teamPage": "EDward Gaming",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-05 00:00:00",
+   "id": "courage-jeon-hyun-min",
+   "name": "Courage",
+   "dir": "join",
+   "team": "kt-rolster-challengers",
+   "teamPage": "KT Rolster Challengers",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-05 00:00:00",
+   "id": "cracker-lee-jeong-wook",
+   "name": "Cracker",
+   "dir": "join",
+   "team": "kt-rolster-challengers",
+   "teamPage": "KT Rolster Challengers",
+   "role": "Mid",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-12-06 00:00:00",
+   "id": "fbi",
+   "name": "FBI",
+   "dir": "join",
+   "team": "team-liquid",
+   "teamPage": "Team Liquid",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  }
+ ],
+ "result": {
+  "13": {
+   "name": "13",
+   "from": "movistar-koi-fe-nix",
+   "to": null,
+   "date": "2026-11-19 00:00:00"
+  },
+  "memento": {
+   "name": "Memento",
+   "from": "g2-esports",
+   "to": null,
+   "date": "2026-11-04 00:00:00"
+  },
+  "perkz": {
+   "name": "Perkz",
+   "from": "g2-esports",
+   "to": null,
+   "date": "2026-11-05 00:00:00"
+  },
+  "way-han-gil": {
+   "name": "Way",
+   "from": "team-heretics",
+   "to": "hanwha-life-esports-challengers",
+   "date": "2026-12-01 00:00:00"
+  },
+  "coward": {
+   "name": "Coward",
+   "from": "anyone-s-legend-young",
+   "to": "edward-gaming-youth-team",
+   "date": "2026-11-06 00:00:00"
+  },
+  "garih": {
+   "name": "Garih",
+   "from": "team-vitality",
+   "to": null,
+   "date": "2026-11-09 00:00:00"
+  },
+  "arvindir": {
+   "name": "Arvindir",
+   "from": "team-vitality",
+   "to": null,
+   "date": "2026-11-09 00:00:00"
+  },
+  "pad": {
+   "name": "Pad",
+   "from": "team-vitality",
+   "to": "g2-esports",
+   "date": "2026-11-30 00:00:00"
+  },
+  "luon": {
+   "name": "Luon",
+   "from": "bnk-fearx-youth",
+   "to": null,
+   "date": "2026-11-11 00:00:00"
+  },
+  "slayer-kim-jin-young": {
+   "name": "Slayer",
+   "from": "bnk-fearx-youth",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "mithy": {
+   "name": "Mithy",
+   "from": "team-heretics",
+   "to": "g2-esports",
+   "date": "2026-11-30 00:00:00"
+  },
+  "lancer": {
+   "name": "Lancer",
+   "from": "dn-soopers-challengers",
+   "to": "bnk-fearx-youth",
+   "date": "2026-11-24 00:00:00"
+  },
+  "lyncas": {
+   "name": "Lyncas",
+   "from": "team-vitality",
+   "to": "g2-esports",
+   "date": "2026-11-30 00:00:00"
+  },
+  "kamikaze": {
+   "name": "Kamikaze",
+   "from": "team-heretics-academy",
+   "to": "team-heretics",
+   "date": "2026-11-11 00:00:00"
+  },
+  "jackies": {
+   "name": "Jackies",
+   "from": "giantx",
+   "to": null,
+   "date": "2026-11-12 00:00:00"
+  },
+  "kyeahoo": {
+   "name": "kyeahoo",
+   "from": "karmine-corp",
+   "to": "karmine-corp",
+   "date": "2026-11-12 00:00:00"
+  },
+  "carzzy": {
+   "name": "Carzzy",
+   "from": "team-vitality",
+   "to": "movistar-koi",
+   "date": "2026-12-01 00:00:00"
+  },
+  "isma": {
+   "name": "ISMA",
+   "from": "giantx",
+   "to": null,
+   "date": "2026-11-13 00:00:00"
+  },
+  "jun-yoon-se-jun": {
+   "name": "Jun",
+   "from": "giantx",
+   "to": null,
+   "date": "2026-11-13 00:00:00"
+  },
+  "markoon": {
+   "name": "Markoon",
+   "from": "g2-nord",
+   "to": "g2-nord",
+   "date": "2026-11-14 00:00:00"
+  },
+  "nicolas-perez": {
+   "name": "Nicolas Perez",
+   "from": "g2-nord",
+   "to": "g2-nord",
+   "date": "2026-11-14 00:00:00"
+  },
+  "flakked": {
+   "name": "Flakked",
+   "from": "giantx",
+   "to": null,
+   "date": "2026-11-14 00:00:00"
+  },
+  "myrwn": {
+   "name": "Myrwn",
+   "from": "movistar-koi",
+   "to": null,
+   "date": "2026-11-14 00:00:00"
+  },
+  "oscarinin": {
+   "name": "Oscarinin",
+   "from": "giantx",
+   "to": null,
+   "date": "2026-11-14 00:00:00"
+  },
+  "damonte": {
+   "name": "Damonte",
+   "from": "shopify-rebellion",
+   "to": null,
+   "date": "2026-11-15 00:00:00"
+  },
+  "reven-seong-sang-hyeon": {
+   "name": "Reven",
+   "from": "shopify-rebellion",
+   "to": null,
+   "date": "2026-11-15 00:00:00"
+  },
+  "zeyzal": {
+   "name": "Zeyzal",
+   "from": "shopify-rebellion",
+   "to": null,
+   "date": "2026-11-15 00:00:00"
+  },
+  "bvoy": {
+   "name": "Bvoy",
+   "from": "shopify-rebellion",
+   "to": null,
+   "date": "2026-11-15 00:00:00"
+  },
+  "zinie": {
+   "name": "Zinie",
+   "from": "shopify-rebellion",
+   "to": null,
+   "date": "2026-11-15 00:00:00"
+  },
+  "contractz": {
+   "name": "Contractz",
+   "from": "shopify-rebellion",
+   "to": null,
+   "date": "2026-11-15 00:00:00"
+  },
+  "fudge": {
+   "name": "Fudge",
+   "from": "shopify-rebellion",
+   "to": null,
+   "date": "2026-11-15 00:00:00"
+  },
+  "lira": {
+   "name": "Lira",
+   "from": "bnk-fearx",
+   "to": "bnk-fearx",
+   "date": "2026-11-15 00:00:00"
+  },
+  "rather": {
+   "name": "Rather",
+   "from": "bnk-fearx",
+   "to": "bnk-fearx",
+   "date": "2026-11-15 00:00:00"
+  },
+  "edo-park-jun-seok": {
+   "name": "Edo",
+   "from": "bnk-fearx",
+   "to": "bnk-fearx",
+   "date": "2026-11-15 00:00:00"
+  },
+  "guti-moon-jeong-hwan": {
+   "name": "Guti",
+   "from": "t1-esports-academy",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "cypher": {
+   "name": "Cypher",
+   "from": "t1-esports-academy",
+   "to": "Solary",
+   "date": "2026-11-17 00:00:00"
+  },
+  "ddahyuk": {
+   "name": "DDahyuk",
+   "from": "hanjin-brion-challengers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "cloud-moon-hyeon-ho": {
+   "name": "Cloud",
+   "from": "t1-esports-academy",
+   "to": "gen-g",
+   "date": "2026-11-24 00:00:00"
+  },
+  "catch-yun-sang-ho": {
+   "name": "Catch",
+   "from": "kiwoom-drx-challengers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "ghost-jang-yong-jun": {
+   "name": "Ghost",
+   "from": "kt-rolster-challengers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "cracker-lee-jeong-wook": {
+   "name": "Cracker",
+   "from": "hanwha-life-esports-challengers",
+   "to": "kt-rolster-challengers",
+   "date": "2026-12-05 00:00:00"
+  },
+  "lilac-jeon-ho-jin": {
+   "name": "Lilac",
+   "from": "kt-rolster-challengers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "pleata": {
+   "name": "Pleata",
+   "from": "nongshim-esports-academy",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "pollu": {
+   "name": "Pollu",
+   "from": "kt-rolster-challengers",
+   "to": "nongshim-esports-academy",
+   "date": "2026-11-17 00:00:00"
+  },
+  "rich-lee-jae-won": {
+   "name": "Rich",
+   "from": "kiwoom-drx-challengers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "setab": {
+   "name": "SeTab",
+   "from": "nongshim-esports-academy",
+   "to": "hanjin-brion",
+   "date": "2026-11-17 00:00:00"
+  },
+  "spark-kang-byung-ryul": {
+   "name": "Spark",
+   "from": "kt-rolster-challengers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "ssumday": {
+   "name": "Ssumday",
+   "from": "hanjin-brion-challengers",
+   "to": "hanjin-brion",
+   "date": "2026-11-16 00:00:00"
+  },
+  "sylvie": {
+   "name": "Sylvie",
+   "from": "kt-rolster-challengers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "tempester": {
+   "name": "Tempester",
+   "from": "hanjin-brion-challengers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "valiant-han-kang-hyun": {
+   "name": "Valiant",
+   "from": "hanwha-life-esports-challengers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "winner-woo-joo-sung": {
+   "name": "Winner",
+   "from": "kiwoom-drx-challengers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "garden-seol-jeong-won": {
+   "name": "Garden",
+   "from": "dplus-kia-challengers",
+   "to": "hanjin-brion-challengers",
+   "date": "2026-11-18 00:00:00"
+  },
+  "enosh": {
+   "name": "Enosh",
+   "from": "dn-soopers-challengers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "ddoiv": {
+   "name": "DDoiV",
+   "from": "dn-soopers-challengers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "cube-kim-chang-seong": {
+   "name": "Cube",
+   "from": "dn-soopers-challengers",
+   "to": "dn-soopers-challengers",
+   "date": "2026-11-16 00:00:00"
+  },
+  "kangin": {
+   "name": "Kangin",
+   "from": "bnk-fearx-youth",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "wayne-hwang-seo-hyeon": {
+   "name": "Wayne",
+   "from": "dplus-kia-challengers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "loopy": {
+   "name": "Loopy",
+   "from": "dplus-kia-challengers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "rapidstar": {
+   "name": "RapidStar",
+   "from": "dn-soopers-challengers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "quantum-son-jeong-hwan": {
+   "name": "Quantum",
+   "from": "dn-soopers-challengers",
+   "to": "bnk-fearx",
+   "date": "2026-12-03 00:00:00"
+  },
+  "mg-lee-ji-hoon": {
+   "name": "MG",
+   "from": "bnk-fearx-youth",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "swiffer": {
+   "name": "Swiffer",
+   "from": "dignitas",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "emi": {
+   "name": "Emi",
+   "from": "dignitas",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "fbi": {
+   "name": "FBI",
+   "from": "dignitas",
+   "to": "team-liquid",
+   "date": "2026-12-06 00:00:00"
+  },
+  "denathor": {
+   "name": "Denathor",
+   "from": "dignitas",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "fleshy": {
+   "name": "Fleshy",
+   "from": "team-vitality",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "duffman": {
+   "name": "Duffman",
+   "from": "sk-gaming",
+   "to": "g2-esports",
+   "date": "2026-11-30 00:00:00"
+  },
+  "mikyx": {
+   "name": "Mikyx",
+   "from": "sk-gaming",
+   "to": "g2-esports",
+   "date": "2026-11-30 00:00:00"
+  },
+  "jopa": {
+   "name": "Jopa",
+   "from": "sk-gaming",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "skeanz": {
+   "name": "Skeanz",
+   "from": "sk-gaming",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "wunder": {
+   "name": "Wunder",
+   "from": "sk-gaming",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "alphari": {
+   "name": "Alphari",
+   "from": "movistar-koi",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "labrov": {
+   "name": "Labrov",
+   "from": "g2-esports",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "diable": {
+   "name": "Diable",
+   "from": "nongshim-redforce",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "crazy-kim-jae-hee": {
+   "name": "Crazy",
+   "from": "nongshim-redforce",
+   "to": "dn-soopers",
+   "date": "2026-11-16 00:00:00"
+  },
+  "andil": {
+   "name": "Andil",
+   "from": "kiwoom-drx",
+   "to": "nongshim-redforce",
+   "date": "2026-11-19 00:00:00"
+  },
+  "aiming": {
+   "name": "Aiming",
+   "from": "kiwoom-drx",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "willer": {
+   "name": "Willer",
+   "from": "kiwoom-drx",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "ucal": {
+   "name": "Ucal",
+   "from": "kiwoom-drx",
+   "to": "dn-soopers",
+   "date": "2026-11-18 00:00:00"
+  },
+  "effort": {
+   "name": "Effort",
+   "from": "kt-rolster",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "sponge": {
+   "name": "Sponge",
+   "from": "nongshim-redforce",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "homme": {
+   "name": "Homme",
+   "from": "hanwha-life-esports",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "jiwoo": {
+   "name": "Jiwoo",
+   "from": "kt-rolster",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "joker-cho-jae-eup": {
+   "name": "Joker",
+   "from": "kiwoom-drx",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "sonstar": {
+   "name": "Sonstar",
+   "from": "kt-rolster",
+   "to": "hanwha-life-esports",
+   "date": "2026-11-23 00:00:00"
+  },
+  "lehends": {
+   "name": "Lehends",
+   "from": "nongshim-redforce",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "sin-yeon-hyeong-mo": {
+   "name": "Sin",
+   "from": "hanwha-life-esports",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "naehyun": {
+   "name": "Naehyun",
+   "from": "kiwoom-drx",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "scout": {
+   "name": "Scout",
+   "from": "nongshim-redforce",
+   "to": "kiwoom-drx",
+   "date": "2026-12-04 00:00:00"
+  },
+  "frog-lee-min-hoi": {
+   "name": "Frog",
+   "from": "kiwoom-drx",
+   "to": "cloud9",
+   "date": "2026-12-01 00:00:00"
+  },
+  "clozer": {
+   "name": "Clozer",
+   "from": "dn-soopers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "canyon": {
+   "name": "Canyon",
+   "from": "gen-g",
+   "to": "hanwha-life-esports",
+   "date": "2026-11-24 00:00:00"
+  },
+  "clear-song-hyeon-min": {
+   "name": "Clear",
+   "from": "bnk-fearx",
+   "to": "shopify-rebellion",
+   "date": "2026-12-02 00:00:00"
+  },
+  "dudu-lee-dong-ju": {
+   "name": "DuDu",
+   "from": "dn-soopers",
+   "to": "dn-soopers",
+   "date": "2026-11-16 00:00:00"
+  },
+  "duke-lee-ho-seong": {
+   "name": "Duke",
+   "from": "hanjin-brion",
+   "to": "gen-g",
+   "date": "2026-12-02 00:00:00"
+  },
+  "bluffing": {
+   "name": "Bluffing",
+   "from": "hanwha-life-esports",
+   "to": "dn-soopers",
+   "date": "2026-11-19 00:00:00"
+  },
+  "taeyoon-kim-tae-yoon": {
+   "name": "Taeyoon",
+   "from": "bnk-fearx",
+   "to": "kt-rolster",
+   "date": "2026-11-25 00:00:00"
+  },
+  "sharvel": {
+   "name": "Sharvel",
+   "from": "dn-soopers",
+   "to": "gen-g",
+   "date": "2026-11-24 00:00:00"
+  },
+  "raptor-jeon-eo-jin": {
+   "name": "Raptor",
+   "from": "bnk-fearx",
+   "to": "kt-rolster",
+   "date": "2026-11-19 00:00:00"
+  },
+  "peter-jeong-yoon-su": {
+   "name": "Peter",
+   "from": "dn-soopers",
+   "to": null,
+   "date": "2026-11-16 00:00:00"
+  },
+  "nova-park-chan-ho": {
+   "name": "Nova",
+   "from": "gen-g",
+   "to": "gen-g",
+   "date": "2026-12-02 00:00:00"
+  },
+  "vicla": {
+   "name": "VicLa",
+   "from": "bnk-fearx",
+   "to": "bnk-fearx",
+   "date": "2026-11-16 00:00:00"
+  },
+  "lyn": {
+   "name": "Lyn",
+   "from": "gen-g",
+   "to": "nongshim-redforce",
+   "date": "2026-11-20 00:00:00"
+  },
+  "kiin": {
+   "name": "Kiin",
+   "from": "gen-g",
+   "to": "hanwha-life-esports",
+   "date": "2026-11-26 00:00:00"
+  },
+  "kellin": {
+   "name": "Kellin",
+   "from": "bnk-fearx",
+   "to": "kt-rolster",
+   "date": "2026-11-20 00:00:00"
+  },
+  "ggoong": {
+   "name": "Ggoong",
+   "from": "dn-soopers",
+   "to": "dn-soopers",
+   "date": "2026-11-16 00:00:00"
+  },
+  "minit": {
+   "name": "Minit",
+   "from": "dn-soopers",
+   "to": "dn-soopers",
+   "date": "2026-11-16 00:00:00"
+  },
+  "lucy-hyun-soo-hoon": {
+   "name": "Lucy",
+   "from": "nongshim-esports-academy",
+   "to": "nongshim-esports-academy",
+   "date": "2026-11-17 00:00:00"
+  },
+  "mudai": {
+   "name": "MUDAI",
+   "from": "gen-g-global-academy",
+   "to": null,
+   "date": "2026-11-17 00:00:00"
+  },
+  "ripple": {
+   "name": "Ripple",
+   "from": "gen-g-global-academy",
+   "to": null,
+   "date": "2026-11-17 00:00:00"
+  },
+  "jerry-kang-sung-jun": {
+   "name": "Jerry",
+   "from": "gen-g-global-academy",
+   "to": null,
+   "date": "2026-11-17 00:00:00"
+  },
+  "lumos": {
+   "name": "Lumos",
+   "from": "gen-g-global-academy",
+   "to": null,
+   "date": "2026-11-17 00:00:00"
+  },
+  "courage-jeon-hyun-min": {
+   "name": "Courage",
+   "from": "gen-g-global-academy",
+   "to": "kt-rolster-challengers",
+   "date": "2026-12-05 00:00:00"
+  },
+  "kemish": {
+   "name": "Kemish",
+   "from": "gen-g-global-academy",
+   "to": "nongshim-esports-academy",
+   "date": "2026-11-17 00:00:00"
+  },
+  "ido": {
+   "name": "ido",
+   "from": "disguised",
+   "to": null,
+   "date": "2026-11-17 00:00:00"
+  },
+  "lyonz": {
+   "name": "Lyonz",
+   "from": "disguised",
+   "to": null,
+   "date": "2026-11-17 00:00:00"
+  },
+  "sajed": {
+   "name": "sajed",
+   "from": "disguised",
+   "to": null,
+   "date": "2026-11-17 00:00:00"
+  },
+  "callme": {
+   "name": "Callme",
+   "from": "disguised",
+   "to": null,
+   "date": "2026-11-17 00:00:00"
+  },
+  "kryra": {
+   "name": "KryRa",
+   "from": "disguised",
+   "to": null,
+   "date": "2026-11-17 00:00:00"
+  },
+  "srtty": {
+   "name": "Srtty",
+   "from": "disguised",
+   "to": null,
+   "date": "2026-11-17 00:00:00"
+  },
+  "fiesta-an-hyeon-seo": {
+   "name": "FIESTA",
+   "from": "team-vitality",
+   "to": null,
+   "date": "2026-11-17 00:00:00"
+  },
+  "supa": {
+   "name": "Supa",
+   "from": "movistar-koi",
+   "to": null,
+   "date": "2026-11-17 00:00:00"
+  },
+  "maynter": {
+   "name": "Maynter",
+   "from": "natus-vincere",
+   "to": "Solary",
+   "date": "2026-11-23 00:00:00"
+  },
+  "samd": {
+   "name": "SamD",
+   "from": "natus-vincere",
+   "to": null,
+   "date": "2026-11-17 00:00:00"
+  },
+  "razork": {
+   "name": "Razork",
+   "from": "fnatic",
+   "to": null,
+   "date": "2026-11-17 00:00:00"
+  },
+  "mowgli": {
+   "name": "Mowgli",
+   "from": "hanwha-life-esports",
+   "to": "hanwha-life-esports",
+   "date": "2026-11-17 00:00:00"
+  },
+  "cuzz": {
+   "name": "Cuzz",
+   "from": "kt-rolster",
+   "to": "dn-soopers",
+   "date": "2026-11-17 00:00:00"
+  },
+  "tockimo": {
+   "name": "Tockimo",
+   "from": "g2-nord",
+   "to": null,
+   "date": "2026-11-18 00:00:00"
+  },
+  "oddeye": {
+   "name": "OddEye",
+   "from": "hanjin-brion-challengers",
+   "to": "hanjin-brion-challengers",
+   "date": "2026-11-18 00:00:00"
+  },
+  "planb": {
+   "name": "PlanB",
+   "from": "hanjin-brion-challengers",
+   "to": "hanjin-brion-challengers",
+   "date": "2026-11-18 00:00:00"
+  },
+  "daglas": {
+   "name": "Daglas",
+   "from": "team-heretics",
+   "to": null,
+   "date": "2026-11-18 00:00:00"
+  },
+  "yike": {
+   "name": "Yike",
+   "from": "karmine-corp",
+   "to": null,
+   "date": "2026-11-18 00:00:00"
+  },
+  "guilhoto": {
+   "name": "Guilhoto",
+   "from": "giantx",
+   "to": "giantx",
+   "date": "2026-11-18 00:00:00"
+  },
+  "zeus": {
+   "name": "Zeus",
+   "from": "hanwha-life-esports",
+   "to": "t1",
+   "date": "2026-11-25 00:00:00"
+  },
+  "calix-syun-hyun-bin": {
+   "name": "Calix",
+   "from": "nongshim-redforce",
+   "to": "nongshim-redforce",
+   "date": "2026-11-18 00:00:00"
+  },
+  "kingen": {
+   "name": "Kingen",
+   "from": "nongshim-redforce",
+   "to": "nongshim-redforce",
+   "date": "2026-11-18 00:00:00"
+  },
+  "kanavi": {
+   "name": "Kanavi",
+   "from": "hanwha-life-esports",
+   "to": "dplus-kia",
+   "date": "2026-11-20 00:00:00"
+  },
+  "myrtus": {
+   "name": "Myrtus",
+   "from": "movistar-koi-fe-nix",
+   "to": null,
+   "date": "2026-11-19 00:00:00"
+  },
+  "shelfmade": {
+   "name": "Shelfmade",
+   "from": "g2-nord",
+   "to": "g2-nord",
+   "date": "2026-11-19 00:00:00"
+  },
+  "carim": {
+   "name": "Carim",
+   "from": "t1-esports-academy",
+   "to": "dn-soopers-challengers",
+   "date": "2026-11-19 00:00:00"
+  },
+  "hena": {
+   "name": "Hena",
+   "from": "ultra-prime",
+   "to": null,
+   "date": "2026-11-19 00:00:00"
+  },
+  "lospa": {
+   "name": "Lospa",
+   "from": "fnatic",
+   "to": null,
+   "date": "2026-11-19 00:00:00"
+  },
+  "doran-choi-hyeon-jun": {
+   "name": "Doran",
+   "from": "t1",
+   "to": "dplus-kia",
+   "date": "2026-11-20 00:00:00"
+  },
+  "showmaker": {
+   "name": "ShowMaker",
+   "from": "dplus-kia",
+   "to": "dplus-kia",
+   "date": "2026-11-19 00:00:00"
+  },
+  "smash-shin-geum-jae": {
+   "name": "Smash",
+   "from": "dplus-kia",
+   "to": "dplus-kia",
+   "date": "2026-11-19 00:00:00"
+  },
+  "maxlore": {
+   "name": "Maxlore",
+   "from": "giantx",
+   "to": "giantx",
+   "date": "2026-11-20 00:00:00"
+  },
+  "reapered": {
+   "name": "Reapered",
+   "from": "karmine-corp",
+   "to": "shopify-rebellion",
+   "date": "2026-12-02 00:00:00"
+  },
+  "rhuckz": {
+   "name": "Rhuckz",
+   "from": "giantx",
+   "to": "giantx",
+   "date": "2026-11-20 00:00:00"
+  },
+  "upset": {
+   "name": "Upset",
+   "from": "fnatic",
+   "to": null,
+   "date": "2026-11-20 00:00:00"
+  },
+  "siwoo": {
+   "name": "Siwoo",
+   "from": "dplus-kia",
+   "to": "gen-g",
+   "date": "2026-11-24 00:00:00"
+  },
+  "yukino": {
+   "name": "Yukino",
+   "from": "karmine-corp-blue",
+   "to": null,
+   "date": "2026-11-21 00:00:00"
+  },
+  "prime-olivier-payet": {
+   "name": "Prime",
+   "from": "karmine-corp-blue",
+   "to": null,
+   "date": "2026-11-21 00:00:00"
+  },
+  "kamiloo": {
+   "name": "Kamiloo",
+   "from": "karmine-corp-blue",
+   "to": null,
+   "date": "2026-11-21 00:00:00"
+  },
+  "fara": {
+   "name": "Fara",
+   "from": "karmine-corp-blue",
+   "to": null,
+   "date": "2026-11-21 00:00:00"
+  },
+  "toasty": {
+   "name": "Toasty",
+   "from": "g2-nord",
+   "to": null,
+   "date": "2026-11-21 00:00:00"
+  },
+  "tom-im-jae-hyeon": {
+   "name": "Tom",
+   "from": "t1",
+   "to": null,
+   "date": "2026-11-21 00:00:00"
+  },
+  "mata": {
+   "name": "Mata",
+   "from": "t1",
+   "to": null,
+   "date": "2026-11-21 00:00:00"
+  },
+  "mercy9": {
+   "name": "Mercy9",
+   "from": "team-heretics-academy",
+   "to": "g2-nord",
+   "date": "2026-11-21 00:00:00"
+  },
+  "impact": {
+   "name": "Impact",
+   "from": "sentinels",
+   "to": null,
+   "date": "2026-11-23 00:00:00"
+  },
+  "quad": {
+   "name": "Quad",
+   "from": "flyquest",
+   "to": "shopify-rebellion",
+   "date": "2026-12-02 00:00:00"
+  },
+  "thanatos-park-seung-gyu": {
+   "name": "Thanatos",
+   "from": "cloud9",
+   "to": "bnk-fearx",
+   "date": "2026-11-25 00:00:00"
+  },
+  "busio": {
+   "name": "Busio",
+   "from": "karmine-corp",
+   "to": "karmine-corp",
+   "date": "2026-11-23 00:00:00"
+  },
+  "canna": {
+   "name": "Canna",
+   "from": "karmine-corp",
+   "to": "karmine-corp",
+   "date": "2026-11-23 00:00:00"
+  },
+  "caliste": {
+   "name": "Caliste",
+   "from": "karmine-corp",
+   "to": "karmine-corp",
+   "date": "2026-11-23 00:00:00"
+  },
+  "skewmond": {
+   "name": "SkewMond",
+   "from": "g2-esports",
+   "to": "karmine-corp",
+   "date": "2026-11-23 00:00:00"
+  },
+  "easyhoon": {
+   "name": "Easyhoon",
+   "from": "t1",
+   "to": "t1",
+   "date": "2026-11-23 00:00:00"
+  },
+  "career": {
+   "name": "Career",
+   "from": "dplus-kia",
+   "to": "hanwha-life-esports",
+   "date": "2026-11-28 00:00:00"
+  },
+  "delight": {
+   "name": "Delight",
+   "from": "hanwha-life-esports",
+   "to": "dplus-kia",
+   "date": "2026-11-23 00:00:00"
+  },
+  "grizzly": {
+   "name": "Grizzly",
+   "from": "bnk-fearx-youth",
+   "to": "bnk-fearx-youth",
+   "date": "2026-11-24 00:00:00"
+  },
+  "gakgos": {
+   "name": "Gakgos",
+   "from": "flyquest",
+   "to": null,
+   "date": "2026-11-24 00:00:00"
+  },
+  "massu": {
+   "name": "Massu",
+   "from": "flyquest",
+   "to": "shopify-rebellion",
+   "date": "2026-12-02 00:00:00"
+  },
+  "hambak": {
+   "name": "HamBak",
+   "from": "sentinels",
+   "to": "sentinels",
+   "date": "2026-11-24 00:00:00"
+  },
+  "tactical": {
+   "name": "Tactical",
+   "from": "cloud9",
+   "to": null,
+   "date": "2026-11-24 00:00:00"
+  },
+  "paduck": {
+   "name": "Paduck",
+   "from": "shifters",
+   "to": "bnk-fearx-youth",
+   "date": "2026-11-24 00:00:00"
+  },
+  "duro": {
+   "name": "Duro",
+   "from": "gen-g",
+   "to": "kiwoom-drx",
+   "date": "2026-12-04 00:00:00"
+  },
+  "eclipse-kim-min-jun": {
+   "name": "Eclipse",
+   "from": "t1-esports-academy",
+   "to": "t1-esports-academy",
+   "date": "2026-11-25 00:00:00"
+  },
+  "guardian-seong-tae-hyo": {
+   "name": "Guardian",
+   "from": "t1-esports-academy",
+   "to": "t1-esports-academy",
+   "date": "2026-11-25 00:00:00"
+  },
+  "dooti": {
+   "name": "DooTi",
+   "from": "t1-esports-academy",
+   "to": "t1-esports-academy",
+   "date": "2026-11-25 00:00:00"
+  },
+  "nagne": {
+   "name": "Nagne",
+   "from": "t1-esports-academy",
+   "to": "t1-esports-academy",
+   "date": "2026-11-25 00:00:00"
+  },
+  "apollo-apollo-price": {
+   "name": "Apollo",
+   "from": "flyquest",
+   "to": null,
+   "date": "2026-11-25 00:00:00"
+  },
+  "corejj": {
+   "name": "CoreJJ",
+   "from": "team-liquid",
+   "to": "cloud9",
+   "date": "2026-12-01 00:00:00"
+  },
+  "sheo": {
+   "name": "Sheo",
+   "from": "shifters",
+   "to": null,
+   "date": "2026-11-25 00:00:00"
+  },
+  "rooster": {
+   "name": "Rooster",
+   "from": "shifters",
+   "to": "g2-esports",
+   "date": "2026-11-30 00:00:00"
+  },
+  "painter": {
+   "name": "Painter",
+   "from": "t1",
+   "to": "t1-esports-academy",
+   "date": "2026-11-25 00:00:00"
+  },
+  "elk": {
+   "name": "Elk",
+   "from": "weibo-gaming",
+   "to": null,
+   "date": "2026-11-26 00:00:00"
+  },
+  "jwei": {
+   "name": "Jwei",
+   "from": "weibo-gaming",
+   "to": null,
+   "date": "2026-11-26 00:00:00"
+  },
+  "xiaohao": {
+   "name": "Xiaohao",
+   "from": "weibo-gaming",
+   "to": null,
+   "date": "2026-11-26 00:00:00"
+  },
+  "zika": {
+   "name": "Zika",
+   "from": "weibo-gaming",
+   "to": null,
+   "date": "2026-11-26 00:00:00"
+  },
+  "moham": {
+   "name": "Moham",
+   "from": "weibo-gaming",
+   "to": null,
+   "date": "2026-11-26 00:00:00"
+  },
+  "vulcan-philippe-laflamme": {
+   "name": "Vulcan",
+   "from": "cloud9",
+   "to": "shopify-rebellion",
+   "date": "2026-12-02 00:00:00"
+  },
+  "clearlove": {
+   "name": "Clearlove",
+   "from": "weibo-gaming",
+   "to": null,
+   "date": "2026-11-27 00:00:00"
+  },
+  "tselin": {
+   "name": "Tselin",
+   "from": "weibo-gaming",
+   "to": null,
+   "date": "2026-11-27 00:00:00"
+  },
+  "shine-shin-dong-wook": {
+   "name": "Shine",
+   "from": "weibo-gaming",
+   "to": null,
+   "date": "2026-11-27 00:00:00"
+  },
+  "brokenblade": {
+   "name": "BrokenBlade",
+   "from": "g2-esports",
+   "to": "movistar-koi",
+   "date": "2026-12-01 00:00:00"
+  },
+  "xiaofang": {
+   "name": "xiaofang",
+   "from": "jd-gaming",
+   "to": null,
+   "date": "2026-11-27 00:00:00"
+  },
+  "xiaobai": {
+   "name": "Xiaobai",
+   "from": "jd-gaming",
+   "to": null,
+   "date": "2026-11-27 00:00:00"
+  },
+  "junjia": {
+   "name": "JunJia",
+   "from": "jd-gaming",
+   "to": null,
+   "date": "2026-11-27 00:00:00"
+  },
+  "hongq": {
+   "name": "HongQ",
+   "from": "jd-gaming",
+   "to": null,
+   "date": "2026-11-27 00:00:00"
+  },
+  "gala": {
+   "name": "GALA",
+   "from": "jd-gaming",
+   "to": null,
+   "date": "2026-11-27 00:00:00"
+  },
+  "assum": {
+   "name": "Assum",
+   "from": "invictus-gaming",
+   "to": null,
+   "date": "2026-11-28 00:00:00"
+  },
+  "photic": {
+   "name": "Photic",
+   "from": "ninjas-in-pyjamas-cn",
+   "to": null,
+   "date": "2026-11-29 00:00:00"
+  },
+  "hoya": {
+   "name": "HOYA",
+   "from": "ninjas-in-pyjamas-cn",
+   "to": null,
+   "date": "2026-11-29 00:00:00"
+  },
+  "guwon": {
+   "name": "Guwon",
+   "from": "ninjas-in-pyjamas-cn",
+   "to": null,
+   "date": "2026-11-29 00:00:00"
+  },
+  "fengyue": {
+   "name": "fengyue",
+   "from": "ninjas-in-pyjamas-cn",
+   "to": null,
+   "date": "2026-11-29 00:00:00"
+  },
+  "lucid-choi-yong-hyeok": {
+   "name": "Lucid",
+   "from": "dplus-kia",
+   "to": "kiwoom-drx",
+   "date": "2026-12-04 00:00:00"
+  },
+  "fresskowy": {
+   "name": "Fresskowy",
+   "from": "movistar-koi-fe-nix",
+   "to": null,
+   "date": "2026-11-30 00:00:00"
+  },
+  "gryffinn": {
+   "name": "Gryffinn",
+   "from": "flyquest",
+   "to": "shopify-rebellion",
+   "date": "2026-12-02 00:00:00"
+  },
+  "hans-sama": {
+   "name": "Hans Sama",
+   "from": "g2-esports",
+   "to": "g2-esports",
+   "date": "2026-11-30 00:00:00"
+  },
+  "caps": {
+   "name": "Caps",
+   "from": "g2-esports",
+   "to": "g2-esports",
+   "date": "2026-11-30 00:00:00"
+  },
+  "maizijian": {
+   "name": "maizijian",
+   "from": "ninjas-in-pyjamas-cn",
+   "to": null,
+   "date": "2026-11-30 00:00:00"
+  },
+  "care": {
+   "name": "Care",
+   "from": "ninjas-in-pyjamas-cn",
+   "to": null,
+   "date": "2026-11-30 00:00:00"
+  },
+  "panther-park-ji-ho": {
+   "name": "Panther",
+   "from": "hanwha-life-esports-challengers",
+   "to": "hanwha-life-esports-challengers",
+   "date": "2026-12-01 00:00:00"
+  },
+  "jackal-lee-su-min": {
+   "name": "Jackal",
+   "from": "hanwha-life-esports-challengers",
+   "to": "hanwha-life-esports-challengers",
+   "date": "2026-12-01 00:00:00"
+  },
+  "sensation": {
+   "name": "Sensation",
+   "from": "hanwha-life-esports-challengers",
+   "to": "hanwha-life-esports-challengers",
+   "date": "2026-12-01 00:00:00"
+  },
+  "pyeonsik": {
+   "name": "Pyeonsik",
+   "from": "hanwha-life-esports-challengers",
+   "to": "hanwha-life-esports-challengers",
+   "date": "2026-12-01 00:00:00"
+  },
+  "yeon-sean-sung": {
+   "name": "Yeon",
+   "from": "team-liquid",
+   "to": "cloud9",
+   "date": "2026-12-01 00:00:00"
+  },
+  "dhokla": {
+   "name": "Dhokla",
+   "from": "lyon-2024-american-team",
+   "to": null,
+   "date": "2026-12-01 00:00:00"
+  },
+  "elyoya": {
+   "name": "Elyoya",
+   "from": "movistar-koi",
+   "to": "movistar-koi",
+   "date": "2026-12-01 00:00:00"
+  },
+  "jojopyun": {
+   "name": "Jojopyun",
+   "from": "movistar-koi",
+   "to": "movistar-koi",
+   "date": "2026-12-01 00:00:00"
+  },
+  "melzhet": {
+   "name": "Melzhet",
+   "from": "movistar-koi",
+   "to": "movistar-koi",
+   "date": "2026-12-01 00:00:00"
+  },
+  "alvaro-a-lvaro-ferna-ndez": {
+   "name": "Alvaro",
+   "from": "movistar-koi",
+   "to": "movistar-koi",
+   "date": "2026-12-01 00:00:00"
+  },
+  "gaax": {
+   "name": "Gaax",
+   "from": "fnatic",
+   "to": null,
+   "date": "2026-12-01 00:00:00"
+  },
+  "heru": {
+   "name": "Heru",
+   "from": "thundertalk-gaming",
+   "to": "hanwha-life-esports-challengers",
+   "date": "2026-12-01 00:00:00"
+  },
+  "spookz": {
+   "name": "Spookz",
+   "from": "team-liquid",
+   "to": "team-liquid",
+   "date": "2026-12-02 00:00:00"
+  },
+  "spawn-jake-tiberi": {
+   "name": "Spawn",
+   "from": "team-liquid",
+   "to": "team-liquid",
+   "date": "2026-12-02 00:00:00"
+  },
+  "dayos": {
+   "name": "Dayos",
+   "from": "sentinels",
+   "to": "shopify-rebellion",
+   "date": "2026-12-02 00:00:00"
+  },
+  "quid": {
+   "name": "Quid",
+   "from": "team-liquid",
+   "to": "team-liquid",
+   "date": "2026-12-02 00:00:00"
+  },
+  "josedeodo": {
+   "name": "Josedeodo",
+   "from": "team-liquid",
+   "to": "team-liquid",
+   "date": "2026-12-02 00:00:00"
+  },
+  "morgan": {
+   "name": "Morgan",
+   "from": "team-liquid",
+   "to": "team-liquid",
+   "date": "2026-12-02 00:00:00"
+  },
+  "naak-nako": {
+   "name": "Naak Nako",
+   "from": "team-vitality",
+   "to": null,
+   "date": "2026-12-02 00:00:00"
+  },
+  "lopon": {
+   "name": "Lopon",
+   "from": "natus-vincere",
+   "to": "team-heretics",
+   "date": "2026-12-02 00:00:00"
+  },
+  "striker-yanis-kella": {
+   "name": "Striker",
+   "from": "shifters",
+   "to": null,
+   "date": "2026-12-03 00:00:00"
+  },
+  "viper-park-do-hyeon": {
+   "name": "Viper",
+   "from": "bilibili-gaming",
+   "to": "kiwoom-drx",
+   "date": "2026-12-04 00:00:00"
+  },
+  "haetae": {
+   "name": "Haetae",
+   "from": "t1-esports-academy",
+   "to": "kiwoom-drx",
+   "date": "2026-12-04 00:00:00"
+  },
+  "odoamne": {
+   "name": "Odoamne",
+   "from": "fnatic",
+   "to": null,
+   "date": "2026-12-04 00:00:00"
+  },
+  "leave": {
+   "name": "Leave",
+   "from": "edward-gaming",
+   "to": null,
+   "date": "2026-12-04 00:00:00"
+  },
+  "helper-kwon-yeong-jae": {
+   "name": "Helper",
+   "from": "invictus-gaming",
+   "to": "kiwoom-drx",
+   "date": "2026-12-04 00:00:00"
+  },
+  "fury-lee-jin-yong": {
+   "name": "Fury",
+   "from": "invictus-gaming",
+   "to": "kiwoom-drx",
+   "date": "2026-12-04 00:00:00"
+  },
+  "jiejie": {
+   "name": "Jiejie",
+   "from": "edward-gaming",
+   "to": null,
+   "date": "2026-12-05 00:00:00"
+  }
+ }
+}

@@ -20,7 +20,7 @@ const Persona = {
     'cloud-moon-hyeon-ho': { until: '2027-03-31', tag: 'play', fav: ['hanwha-life-esports'], w: { money: .15, play: .85, win: .35, home: .5, loyal: .05 } },   // 클라우드 — T1 아카데미에서 1군 기회를 찾아 한화생명 주전으로 (2027)
     'doran-choi-hyeon-jun': { until: '2027-03-31', tag: 'coach', favCoach: ['cvmax'], w: { money: .15, play: .45, win: .35, home: .5, loyal: .1 } },
   },
-  LABEL: { oneclub: '원클럽맨', loyal: '의리파', career: '커리어 우선', homecoming: '친정팀 선호', coach: '감독을 따라가는 선수', money: '연봉 우선', win: '우승 우선', play: '출전 우선', abroad: '해외 진출 의향', stay: '익숙한 리그 선호' },
+  LABEL: { oneclub: '원클럽맨', loyal: '의리파', money: '연봉 우선', win: '우승 우선', play: '출전 우선', abroad: '해외 진출 의향', stay: '익숙한 리그 선호' },
   hid(p, k) { return ((p.attributes || {}).hidden || {})[k] ?? 11; },
   years(p) { const j = typeof Fame !== 'undefined' && Fame.joined(p); return j ? Math.max(0, Fmt.daysBetween(j, Clock.today()) / 365) : 0; },
 
@@ -29,7 +29,8 @@ const Persona = {
     const r = k => G.rand(p.id, 'ps' + k), loy = this.hid(p, 'loyalty'), amb = this.hid(p, 'ambition'), yrs = this.years(p);
     const team = (Player.find(p.id) || {}).t;
     // 실제 이적시장에서 드러난 성향(FIX): 기한이 있는 건 그때 한 번만 (제우스의 T1 복귀 등). 원클럽맨 · 의리는 그 팀에 있는 동안만
-    let F = this.FIX[p.id];
+    // 1.1.0 새 커리어(stoveV2): 특정 선수 예외(FIX) 없이 모두 같은 규칙. 실제 이적 결과는 js/stove.js가 '관심 구단'으로 넣는다
+    let F = App.state && App.state.stoveV2 ? null : this.FIX[p.id];
     if (F && ((F.until && Clock.today() > F.until) || (F.club && team && !p.free && team.id !== F.club))) F = null;
     // 연봉은 중하위 선수일수록, 우승은 최상위 선수일수록, 출전은 중상위(주전 경쟁) 선수가 더 원한다
     const ov = p.ovr || 60;
@@ -55,9 +56,9 @@ const Persona = {
     const home = H.filter(h => h.team !== cur && ['expired', 'moved'].includes(h.how) && h.yrs >= 1.5).sort((a, b) => b.yrs - a.yrs)[0];
     if (home && w.loyal >= .3 && !fav.includes(home.team)) fav.push(home.team);
     if (tag === 'homecoming' && !fav.length) tag = null;                      // 친정팀에 돌아와 있으면 '복귀 희망'은 사라진다
-    if (!tag && home && home.yrs >= 3 && w.loyal >= .45) tag = 'homecoming';
+    const sw = typeof Stove !== 'undefined' && Stove.want(p); if (sw && sw !== cur && !fav.includes(sw)) fav.push(sw);   // 1.1.0: 실제로 옮긴 팀 = 관심 구단
     const avoid = H.filter(h => ['released', 'traded'].includes(h.how) && h.team !== cur && Fmt.daysBetween(h.to, Clock.today()) < 365 * 3).map(h => h.team);
-    return { w, tag, label: tag ? this.LABEL[tag] : '', fav, avoid, favCoach: (F && F.favCoach) || [], club: (F && F.club) || (tag === 'oneclub' && team ? team.id : null), cut: (F && F.cut) || (tag === 'oneclub' ? .9 : 1) };
+    return { w, tag, label: (tag && this.LABEL[tag]) || '', fav, avoid, favCoach: (F && F.favCoach) || [], club: (F && F.club) || (tag === 'oneclub' && team ? team.id : null), cut: (F && F.cut) || (tag === 'oneclub' ? .9 : 1) };
   },
   // ---------- 경력 기록: 팀을 떠날 때 남긴다 (how: expired 계약 만료 · released 방출 · moved 바이아웃/이적 · traded 트레이드) ----------
   hist(p) { return ((App.state || {}).careerT || {})[p.id] || []; },
@@ -155,9 +156,6 @@ const Persona = {
     return ({
       oneclub: `${t ? t.short : '지금 팀'}에서 커리어를 끝내고 싶어 합니다. 재계약이라면 연봉을 양보할 수도 있습니다.`,
       loyal: '지금 팀에 대한 애정이 큽니다. 다른 팀 제안에 잘 흔들리지 않습니다.',
-      career: '커리어를 가장 중요하게 봅니다. 더 큰 무대가 보이면 떠날 수 있습니다.',
-      homecoming: `${P.fav.map(id => (App.db.teams.find(x => x.id === id) || {}).short).filter(Boolean).join(' · ') || '친정팀'} 복귀에 마음이 있습니다. 돈보다 그쪽을 먼저 봅니다.`,
-      coach: '함께하고 싶은 코치가 있는 팀이라면 연봉을 양보합니다.',
       money: '대우를 가장 중요하게 봅니다. 연봉 경쟁에서 밀리면 붙잡기 어렵습니다.',
       win: '우승할 수 있는 팀을 원합니다. 약팀 제안은 잘 받지 않습니다.',
       play: '주전으로 뛰는 것을 가장 중요하게 봅니다. 후보 자리는 받아들이지 않습니다.',
@@ -168,7 +166,7 @@ const Persona = {
 };
 // 실제 이적시장에서 구단이 계약 기간 중에 풀어 준 선수 (FIX.release): 그날 FA로 풀고 Thank you. 우리가 그 팀을 맡고 있으면 감독이 정한다
 Engine.on(today => {
-  if (!App.state.teamId) return;
+  if (!App.state.teamId || App.state.stoveV2) return;   // 새 커리어는 js/stove.js (공식 흐름)가 처리
   Object.entries(Persona.FIX).forEach(([pid, F]) => {
     const R = F.release; if (!R || today !== R.on || R.by === App.state.teamId) return;
     const hit = Player.find(pid); if (!hit || hit.t.id !== R.by) return;
