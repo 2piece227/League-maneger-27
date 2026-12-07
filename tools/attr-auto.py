@@ -1,6 +1,6 @@
 # 능력치 자동 산정: 수동 기준 선수(data/attributes.json)에 맞춰 나머지 선수의 OVR·세부 능력치를 기록으로 추정한다.
 # 입력: data/player-stats.json (tools/scrape/player-stats.mjs), players.json, cl.json, teams.json, overrides.json
-# 출력: data/attributes-auto.json   실행: python tools/attr-auto.py [--report]
+# 출력: data/attributes-auto.json (예전 세이브) · 1.1.0 새 커리어용은 OUT=data/attributes-auto-v2.json   실행: python tools/attr-auto.py [--report]
 import json, math, sys, os
 from datetime import date
 

@@ -6,12 +6,13 @@ const Data = {
     const db = { leagues: MOCK.leagues, teams: MOCK.teams, history: { worlds: MOCK.worldsHistory }, source: 'mock' };
     try {
       const get = f => fetch('data/' + f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
-      const [t, p, h, o, c, cl, at, au, rp, ra, tn, cm, ca2, spn, pot, stv] = await Promise.all([get('teams.json'), get('players.json'), get('history.json'), get('overrides.json').catch(() => ({})), get('custom.json').catch(() => ({})), get('cl.json').catch(() => ({ teams: [], players: [] })), get('attributes.json').catch(() => ({ players: {} })), get('attributes-auto.json').catch(() => ({ players: {} })), get('reputation.json').catch(() => ({})), get('reputation-auto.json').catch(() => ({ players: {} })), get('tenures.json').catch(() => ({ join: {} })), get('coaches.json').catch(() => ({})), get('coaches-auto.json').catch(() => ({})), get('sponsors.json').catch(() => ({})), get('potential.json').catch(() => ({ players: {} })), get('stove-2027.json').catch(() => null)]);
+      const [t, p, h, o, c, cl, at, au, rp, ra, tn, cm, ca2, spn, pot, stv, au2] = await Promise.all([get('teams.json'), get('players.json'), get('history.json'), get('overrides.json').catch(() => ({})), get('custom.json').catch(() => ({})), get('cl.json').catch(() => ({ teams: [], players: [] })), get('attributes.json').catch(() => ({ players: {} })), get('attributes-auto.json').catch(() => ({ players: {} })), get('reputation.json').catch(() => ({})), get('reputation-auto.json').catch(() => ({ players: {} })), get('tenures.json').catch(() => ({ join: {} })), get('coaches.json').catch(() => ({})), get('coaches-auto.json').catch(() => ({})), get('sponsors.json').catch(() => ({})), get('potential.json').catch(() => ({ players: {} })), get('stove-2027.json').catch(() => null), get('attributes-auto-v2.json').catch(() => null)]);
       { const R = c.roles || {}; [...(p.players || []), ...((cl && cl.players) || [])].forEach(x => { if (R[x.id] && x.role !== 'COACH') x.role = R[x.id]; }); }   // 포지션 보정 (data/custom.json roles)
       Fame.load(rp, ra, tn); Coach.load(cm, ca2); Fin.load(spn);   // 실제 스폰서 명단 (js/finance.js)   // 코치 능력치 · 특성 (js/coaches.js)
       Squad.POT = pot.players || {};
       if (typeof Stove !== 'undefined') Stove.load(stv, (cl && cl.teams) || []);   // 1.1.0: 2027 스토브리그 공식 흐름 (js/stove.js)   // 1.1.0: 2군 기록 기반 잠재력 (tools/attr-auto.py)
       this.sheet = { ...(au.players || {}), ...(at.players || {}) }; // 수동 산정표가 자동 산정보다 우선
+      this.sheets = { old: this.sheet, v2: au2 && au2.players ? { ...au2.players, ...(at.players || {}) } : null };   // 1.1.0 새 커리어(attrV2)는 리그 보정을 다시 한 능력치 (useSheet)
       db.teams = this.mergeTeams(t.teams, p.players, o.teams || {});
       db.free = this.freeTeam(c.freeAgents || []);
       Contract.stars = c.stars || {};
@@ -33,6 +34,20 @@ const Data = {
     Squad._teams = db.teams;   // 생성 선수 이름이 실제 선수와 겹치지 않게
     db.teams.forEach(t => { (t.cl || []).forEach(p => Squad.initCl(p)); Squad.fillSecond(t); });
     return db;
+  },
+
+  // 커리어에 들어갈 때: 새 커리어(attrV2)면 새 능력치표로 바꿔 다시 읽는다. 예전 세이브는 그대로 (커리어를 바꾸면 페이지를 새로 읽으므로 한 번만 바뀐다)
+  useSheet() {
+    const S = this.sheets, want = App.state && App.state.attrV2 && S && S.v2 ? 'v2' : 'old';
+    if (!S || (this._sheetOn || 'old') === want) return false;
+    this._sheetOn = want; this.sheet = S[want];
+    const seen = new Set();
+    App.db.teams.forEach(t => {
+      [...(t._base ? t._base.players : []), ...t.players].forEach(p => { if (seen.has(p) || p.role === 'COACH' || !this.sheet[p.id]) return; seen.add(p); p.attributes = Attributes.fromSheet(this.sheet[p.id], p.role); p.ovr = Attributes.overall(p.attributes, p.role); delete p.pa; });
+      [...(t._base ? t._base.cl : []), ...(t.cl || [])].forEach(p => { if (seen.has(p) || p.role === 'COACH') return; seen.add(p); Squad.initCl(p); });
+    });
+    (App.db.free ? App.db.free.players : []).forEach(p => { if (!seen.has(p) && p.role !== 'COACH' && this.sheet[p.id]) { p.attributes = Attributes.fromSheet(this.sheet[p.id], p.role); p.ovr = Attributes.overall(p.attributes, p.role); } });
+    return true;
   },
 
   mergeTeams(teams, players, overrides) {
@@ -119,6 +134,7 @@ const Game = {
     fresh.seed = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
     fresh.cupV2 = true;
     fresh.potV2 = true;
+    fresh.attrV2 = true;   // 1.1.0 능력치: 리그 보정 다시 (data/attributes-auto-v2.json) · 해태 특별 잠재력 없음
     fresh.stoveV2 = true;   // 1.1.0 스토브리그: 아무것도 안 건드리면 2027 공식 결과대로 (js/stove.js)   // 1.1.0 잠재력: 2군 기록 기반 + 세이브마다 다른 유망주 (js/squad.js). 예전 세이브는 예전 방식   // LCK컵 새 그룹 드래프트 · 그룹 대항전 (js/cupdraft.js). 예전 세이브는 예전 방식
     if (App.careerActive) return SaveSystem.restart({ state: fresh });
     App.state = fresh;
