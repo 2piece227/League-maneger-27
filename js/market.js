@@ -146,7 +146,7 @@ const Market = {
     const stove = this.stove(today), free = App.db.free.players, F = this.fa();
     let changed = false;
     this.ai().forEach(t => {
-      const n = r => t.players.filter(x => x.role === r).length, asked = r => Object.entries(F).some(([pid, os]) => os.some(o => o.team === t.id) && (Player.find(pid) || { p: {} }).p.role === r);
+      const n = r => t.players.filter(x => x.role === r).length, asked = r => Object.entries(F).some(([pid, os]) => os.some(o => o.team === t.id && (!o.until || o.until >= today)) && !Neg.held(Contract.st().neg[pid]) && (Player.find(pid) || { p: {} }).p.role === r);   /* 기한이 지난 제안 · 우리와 합의해 사인 대기 중인 선수에게 넣은 제안은 치지 않는다 (예전에는 그 제안이 계속 남아 AI가 빈자리를 영영 안 채웠다 — 베타 제보: 개막까지 GEN 2명) */
       const sty = this.style(t), lv = this.level(t), slack = { contend: 5, stable: 7, develop: 10, austerity: 12 }[sty];
       const gaps = G.ROLES.filter(r => n(r) < 2 && !asked(r) && !(typeof Stove !== 'undefined' && Stove.incoming(t, r, today))).map(role => ({ role, cur: this.best(t, role) })).map(g => ({ ...g, weak: g.cur > 0 && g.cur < lv - slack })).sort((a, b) => a.cur - b.cur);
       if (stove && this.upgrade(t, sty, today)) { changed = true; return; }
@@ -194,7 +194,7 @@ const Market = {
       const offers = F[pid] || [], hit = Player.find(pid), S = NG[pid], mine = S && S.pending && S.bid;
       if (!hit || !hit.p.free) { delete F[pid]; delete D[pid]; if (S && S.pending) { S.pending = false; S.done = true; S.lost = true; } return; }
       if (!offers.length && !mine) { delete D[pid]; return; }
-      if (Neg.held(S)) return;
+      if (Neg.held(S)) { delete F[pid]; delete D[pid]; return; }   // 우리와 합의해 사인 대기: 다른 팀 제안은 접는다
       const dl = this.deadline(hit.p, today);
       if (mine) this.nudge(hit.p, S, dl, today);
       if (dl >= today) { this.raise(hit.p, today); this.eve(hit.p, dl, today); return; }   // 결정일 당일까지는 기다린다 (그날 우리가 조건을 올리거나 합의할 수 있게). 예전에는 결정일이 시작되자마자 정해져 당일에 가 보면 이미 다른 팀과 계약해 있었다 — 베타 제보
