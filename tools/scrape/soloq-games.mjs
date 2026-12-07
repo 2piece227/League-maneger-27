@@ -41,41 +41,48 @@ console.log('상위 랭커', players.length, '명');
 
 let got = have.size, pi = 0;
 const queue = [];
-while (got < WANT) {
-  if (!queue.length) {
-    if (pi >= players.length) break;
+// 여러 요청을 동시에 (프록시 · 네트워크 지연이 길어 한 줄로 보내면 분당 몇 게임밖에 못 받는다). 한도는 riot()이 지킨다
+const WORKERS = +(process.env.WORKERS || 6);
+async function nextId() {
+  while (!queue.length) {
+    if (pi >= players.length) return null;
     const l = await riot('asia', `/lol/match/v5/matches/by-puuid/${players[pi++]}/ids?queue=420&count=8`);
     (l || []).forEach(id => { if (!have.has(id) && !queue.includes(id)) queue.push(id); });
-    continue;
   }
-  const id = queue.shift(); have.add(id);
-  const m = await riot('asia', `/lol/match/v5/matches/${id}`);
-  if (!m || !m.info || m.info.queueId !== 420 || m.info.gameDuration < 900) continue;   // 15분 미만(항복·다시하기) 제외
-  const tl = await riot('asia', `/lol/match/v5/matches/${id}/timeline`);
-  if (!tl || !tl.info) continue;
-  const I = m.info;
-  const game = {
-    id, ver: I.gameVersion, dur: I.gameDuration,
-    p: I.participants.map(p => ({ i: p.participantId, t: p.teamId, c: p.championName, pos: p.teamPosition, win: p.win, k: p.kills, d: p.deaths, a: p.assists, cs: p.totalMinionsKilled, jcs: p.neutralMinionsKilled, gold: p.goldEarned, wards: p.wardsPlaced, s: [p.summoner1Id, p.summoner2Id] })),
-    teams: I.teams.map(t => ({ t: t.teamId, win: t.win, bans: t.bans.map(b => b.championId), obj: Object.fromEntries(Object.entries(t.objectives || {}).map(([k, v]) => [k, v.kills])) })),
-    // 1분마다: 선수별 [x, y, 골드, 레벨, CS]
-    f: tl.info.frames.map(fr => Object.values(fr.participantFrames).map(q => [q.position ? q.position.x : 0, q.position ? q.position.y : 0, q.totalGold, q.level, q.minionsKilled + q.jungleMinionsKilled])),
-    ev: tl.info.frames.flatMap(fr => fr.events).filter(e => ['CHAMPION_KILL', 'ELITE_MONSTER_KILL', 'BUILDING_KILL', 'TURRET_PLATE_DESTROYED', 'ITEM_PURCHASED', 'WARD_PLACED', 'CHAMPION_SPECIAL_KILL'].includes(e.type)).map(e => {
-      const o = { ty: e.type, ts: e.timestamp };
-      if (e.position) o.xy = [e.position.x, e.position.y];
-      if (e.killerId != null) o.k = e.killerId;
-      if (e.victimId != null) o.v = e.victimId;
-      if (e.assistingParticipantIds) o.as = e.assistingParticipantIds;
-      if (e.monsterType) { o.mo = e.monsterType; o.sub = e.monsterSubType; o.kt = e.killerTeamId; }
-      if (e.buildingType) { o.b = e.buildingType; o.lane = e.laneType; o.tw = e.towerType; o.bt = e.teamId; }
-      if (e.itemId) { o.it = e.itemId; o.pi = e.participantId; }
-      if (e.wardType) { o.w = e.wardType; o.c = e.creatorId; }
-      if (e.killType) o.kty = e.killType;
-      return o;
-    }),
-  };
-  await appendFile(OUTF, JSON.stringify(game) + '\n');
-  got++;
-  if (got % 25 === 0) console.log(new Date().toTimeString().slice(0, 8), got, '게임');
+  const id = queue.shift(); have.add(id); return id;
 }
+async function worker() {
+  while (got < WANT) {
+    const id = await nextId(); if (!id) return;
+    const m = await riot('asia', `/lol/match/v5/matches/${id}`);
+    if (!m || !m.info || m.info.queueId !== 420 || m.info.gameDuration < 900) continue;   // 15분 미만(항복·다시하기) 제외
+    const tl = await riot('asia', `/lol/match/v5/matches/${id}/timeline`);
+    if (!tl || !tl.info) continue;
+    const I = m.info;
+    const game = {
+      id, ver: I.gameVersion, dur: I.gameDuration,
+      p: I.participants.map(p => ({ i: p.participantId, t: p.teamId, c: p.championName, pos: p.teamPosition, win: p.win, k: p.kills, d: p.deaths, a: p.assists, cs: p.totalMinionsKilled, jcs: p.neutralMinionsKilled, gold: p.goldEarned, wards: p.wardsPlaced, s: [p.summoner1Id, p.summoner2Id] })),
+      teams: I.teams.map(t => ({ t: t.teamId, win: t.win, bans: t.bans.map(b => b.championId), obj: Object.fromEntries(Object.entries(t.objectives || {}).map(([k, v]) => [k, v.kills])) })),
+      // 1분마다: 선수별 [x, y, 골드, 레벨, CS]
+      f: tl.info.frames.map(fr => Object.values(fr.participantFrames).map(q => [q.position ? q.position.x : 0, q.position ? q.position.y : 0, q.totalGold, q.level, q.minionsKilled + q.jungleMinionsKilled])),
+      ev: tl.info.frames.flatMap(fr => fr.events).filter(e => ['CHAMPION_KILL', 'ELITE_MONSTER_KILL', 'BUILDING_KILL', 'TURRET_PLATE_DESTROYED', 'ITEM_PURCHASED', 'WARD_PLACED', 'CHAMPION_SPECIAL_KILL'].includes(e.type)).map(e => {
+        const o = { ty: e.type, ts: e.timestamp };
+        if (e.position) o.xy = [e.position.x, e.position.y];
+        if (e.killerId != null) o.k = e.killerId;
+        if (e.victimId != null) o.v = e.victimId;
+        if (e.assistingParticipantIds) o.as = e.assistingParticipantIds;
+        if (e.monsterType) { o.mo = e.monsterType; o.sub = e.monsterSubType; o.kt = e.killerTeamId; }
+        if (e.buildingType) { o.b = e.buildingType; o.lane = e.laneType; o.tw = e.towerType; o.bt = e.teamId; }
+        if (e.itemId) { o.it = e.itemId; o.pi = e.participantId; }
+        if (e.wardType) { o.w = e.wardType; o.c = e.creatorId; }
+        if (e.killType) o.kty = e.killType;
+        return o;
+      }),
+    };
+    await appendFile(OUTF, JSON.stringify(game) + '\n');
+    got++;
+    if (got % 25 === 0) console.log(new Date().toTimeString().slice(0, 8), got, '게임');
+  }
+}
+await Promise.all(Array.from({ length: WORKERS }, worker));
 console.log('끝:', got, '게임 →', path.relative(process.cwd(), OUTF));

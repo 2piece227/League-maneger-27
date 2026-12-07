@@ -133,6 +133,8 @@ def run_phase(name):
     return {c: v / med for c, v in raw.items()}
 
 R = {k: run_phase(k) for k in PHASES}
+try: REAL = L('clear-real.json')['champs']
+except Exception: REAL = {}
 out, rows = {}, []
 for c in BASE:
     mid_auto = max(.6, min(1.4, 1 + .42 * math.log2(R['mid'][c])))
@@ -142,6 +144,14 @@ for c in BASE:
     e, l = sh('early'), sh('late')
     if c in SHAPE: e, l = SHAPE[c]
     elif BASE[c].get('res') == 'MANA' and CH.get(c, {}).get('damageType') == 'MAGIC_DAMAGE': e = min(e, .88)
+    # 실제 솔랭 기록(data/clear-real.json, tools/clear-real.py)이 있으면 시기 모양을 그쪽으로 당긴다
+    #   CS는 막타 때문에 차이가 줄어 보이므로 배율 차이를 2배로 키워 쓴다. 표본 n이 많을수록 더 믿는다 (n/(n+40))
+    r = REAL.get(c)
+    if r and all(r['rel']):
+        w = r['n'] / (r['n'] + 40)
+        re_, rl = (r['rel'][0] / r['rel'][1]) ** 2, (r['rel'][2] / r['rel'][1]) ** 2
+        e = e ** (1 - w) * max(.6, min(1.4, re_)) ** w
+        l = l ** (1 - w) * max(.6, min(1.4, rl)) ** w
     v = [round(max(.5, min(1.5, base * e)), 2), round(base, 2), round(max(.5, min(1.5, base * l)), 2)]
     out[c] = v
     rows.append((base, c, v))
