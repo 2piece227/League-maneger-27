@@ -93,8 +93,6 @@
 
 /* ---------- 포털 > 개요 ---------- */
 .portal { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 16px; max-width: 1440px; margin: 0 auto; align-items: start; }
-/* 넓은 화면: 다음 경기 · 리그 순위 등은 왼쪽(넓게), 메시지는 오른쪽(좁게) */
-@media (min-width: 1024px) { .portal > .portal-cards { order: -1; } }
 
 .msg-panel { overflow: hidden; }
 .msg-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 16px 18px 12px; }
