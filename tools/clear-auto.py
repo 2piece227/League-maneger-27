@@ -143,15 +143,16 @@ for c in BASE:
     sh = lambda k: max(.75, min(1.15, (R[k][c] / R['mid'][c]) ** .5))   # 데이터로 정하는 시기 차이는 ±15~25% 안으로
     e, l = sh('early'), sh('late')
     if c in SHAPE: e, l = SHAPE[c]
-    elif BASE[c].get('res') == 'MANA' and CH.get(c, {}).get('damageType') == 'MAGIC_DAMAGE': e = min(e, .88)
     # 실제 솔랭 기록(data/clear-real.json, tools/clear-real.py)이 있으면 시기 모양을 그쪽으로 당긴다
     #   CS는 막타 때문에 차이가 줄어 보이므로 배율 차이를 2배로 키워 쓴다. 표본 n이 많을수록 더 믿는다 (n/(n+40))
     r = REAL.get(c)
-    if r and all(r['rel']):
+    if r and all(r['rel']) and c not in SHAPE:   # 손으로 정한 모양(SHAPE)이 우선
         w = r['n'] / (r['n'] + 40)
         re_, rl = (r['rel'][0] / r['rel'][1]) ** 2, (r['rel'][2] / r['rel'][1]) ** 2
         e = e ** (1 - w) * max(.6, min(1.4, re_)) ** w
         l = l ** (1 - w) * max(.6, min(1.4, rl)) ** w
+    # 메이지 초반 상한은 실제 기록을 섞은 뒤에 건다: 솔랭 기록은 같은 포지션(미드 = 대부분 메이지) 대비라 메이지끼리만 비교된다
+    if c not in SHAPE and BASE[c].get('res') == 'MANA' and CH.get(c, {}).get('damageType') == 'MAGIC_DAMAGE': e = min(e, .88)
     v = [round(max(.5, min(1.5, base * e)), 2), round(base, 2), round(max(.5, min(1.5, base * l)), 2)]
     out[c] = v
     rows.append((base, c, v))
