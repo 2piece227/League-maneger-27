@@ -13,17 +13,23 @@ const Squad = {
   ACADEMY_Q: { t1: 100, 'dplus-kia': 80, 'bnk-fearx': 80, 'nongshim-redforce': 60, 'gen-g': 50, 'kt-rolster': 45, 'kiwoom-drx': 45, 'hanjin-brion': 40, 'dn-soopers': 35, 'hanwha-life-esports': 30 },
   AGE_ROOM: { 17: 4.2, 18: 3.6, 19: 2.9, 20: 2.2, 21: 1.6, 22: 1.1, 23: .7, 24: .35 },
   // 실제 정보로 따로 맞춘 선수: [지금 OVR, 잠재력 OVR]
-  SPECIAL: { 'cloud-moon-hyeon-ho': [80, 95],   // 클라우드: 2027 HLE 주전급 유망주 (최고 OVR 95)
+  SPECIAL: { 'cloud-moon-hyeon-ho': [80, 98],   // 클라우드: 2027 HLE 주전급 유망주 (최고 OVR 98, 1.1.0 사용자 결정)
     haetae: [78, 86], 'calix-syun-hyun-bin': [78, 89] },   // 칼릭스: 2007년생 · 최고 OVR 89 (자동 계산은 96~99로 너무 높았다)
   q(tid) { return this.ACADEMY_Q[tid] ?? 40; },
   ref(role) { return Attributes.REF[role] || 19.5; },
   toOvr(v, role) { return Math.round(v / this.ref(role) * 99); },
   // 남은 성장 폭: 나이 · 아카데미 수준 · 선수별 편차 (시드 고정)
+  POT: {},   // 2군 기록 기반 잠재력(최고 OVR) — data/potential.json, Data가 읽어 넣는다
+  v2() { return !!(App.state && App.state.potV2); },   // 1.1.0 새 커리어만: 세이브마다 다른 유망주 · 2군 기록 · 현재 OVR 반영
+  pkey(p) { return 'pot:' + p.id + (this.v2() ? ':' + (App.state.seed || '') : ''); },
+  // 1.1.0: 같은 나이 평균보다 OVR이 높으면 성장 폭을 키우고 낮으면 줄인다 (17세 75 > 17세 60)
+  AGE_OVR: { 16: 58, 17: 61, 18: 64, 19: 67, 20: 69, 21: 71, 22: 73, 23: 74, 24: 75 },
+  ovrFactor(p, age) { const e = this.AGE_OVR[Math.max(16, Math.min(24, age))]; return Math.max(.75, Math.min(1.25, 1 + ((p.ovr || e) - e) / 30)); },
   room(p, q = 50) {
     // 나이는 데이터 기준일(2026-11-21) 나이로 고정: 해가 바뀌어 다시 읽어도 잠재력이 흔들리지 않게
     const age = p.birthdate ? Data.ageOn(p.birthdate, '2026-11-21') : (p.age0 ?? p.age ?? 21), base = age <= 17 ? 4.2 : this.AGE_ROOM[age] ?? 0;
     if (!base) return 0;
-    const r = this.rng('pot:' + p.id), m = .75 + q / 100 * .5;          // 수준 30 → 0.9배, 50 → 1배, 100 → 1.25배
+    const r = this.rng(this.pkey(p)), m = (.75 + q / 100 * .5) * (this.v2() ? this.ovrFactor(p, age) : 1);   // 수준 30 → 0.9배, 50 → 1배, 100 → 1.25배
     const gem = r() < .01 + q / 100 * .05;                                // 대박 유망주: 수준 100이면 6%, 30이면 2.5%
     return base * m * (.45 + r() * 1.1) * (gem ? 1.6 : 1);
   },
@@ -32,7 +38,11 @@ const Squad = {
     if (!p.attributes || p.role === 'COACH') return;
     p.ca = this.round(Attributes.raw(p.attributes, p.role));
     const top = Attributes.caFor(99, p.role);                            // 잠재력 상한 = OVR 99
-    if (p.pa == null) p.pa = this.round(Math.min(top, p.ca + this.room(p, q)));
+    if (p.pa == null) {
+      const pv = this.v2() && this.POT[p.id];
+      if (pv) { const r = this.rng(this.pkey(p) + ':cl'); p.pa = this.round(Attributes.caFor(Math.min(99, pv + Math.round((r() - .5) * 6)), p.role)); }   // 2군 기록 기반 ± 3 (세이브마다)
+      else p.pa = this.round(Math.min(top, p.ca + this.room(p, q)));
+    }
     p.pa = Math.max(Math.min(p.pa, top), p.ca);
   },
   // 능력치를 한꺼번에 늘려 목표 OVR에 맞춘다
