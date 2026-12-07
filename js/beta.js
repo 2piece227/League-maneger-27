@@ -4,10 +4,10 @@
 window.LM_INSIDER_DIR = 'beta-oq5vtb4y/';   // .github/workflows/pages.yml 의 베타 폴더와 같아야 한다
 (() => {
   // 깃허브 주소(github.io) 숨은 입구: 새 커리어 출생지에 비밀 코드를 넣은 브라우저는 lm27.party와 같은 최신 빌드(베타 경로)로 보낸다 (js/screens/profile.js)
-  //   주소 뒤에 ?insider=off 를 붙여 열면 원래 사이트로 돌아온다
+  //   주소 뒤에 /off (또는 ?off, ?insider=off) 를 붙여 열면 원래 사이트로 돌아온다
   if (/github\.io$/.test(location.hostname) && !/\/beta-[a-z0-9]+\//.test(location.pathname)) {
     try {
-      if (/[?&]insider=off\b/.test(location.search)) localStorage.removeItem('lm27.insider');
+      if (/[?&](insider=)?off\b/.test(location.search)) localStorage.removeItem('lm27.insider');
       else if (localStorage.getItem('lm27.insider')) { location.replace(location.pathname.replace(/[^/]*$/, '') + window.LM_INSIDER_DIR + location.hash); return; }
     } catch (e) {}
   }
