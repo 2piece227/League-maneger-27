@@ -17,7 +17,7 @@ const Market = {
   // ---------- 구단 사정 ----------
   // 이 연봉을 감당하나: LCK는 상위 5인 연봉 합이 재정 등급별 한도 안 (T1 · HLE처럼 부담금을 감수하는 구단은 더), 해외는 연봉 예산 안
   affords(t, p, salary) {
-    if (t.league !== 'LCK') return Club.wageRoom(t) + Player.salary(p, t) - salary > -Club.budget(t) * .05;
+    if (t.league !== 'LCK') return Club.wageRoom(t) + Player.salary(p, t) - salary > -Club.budget(t) * (App.state.econV2 && t.id !== App.state.teamId ? .12 : .05);   // 1.1.0 새 커리어: 예산이 빡빡해진 만큼 AI 구단은 조금 넘겨도 된다 (3시즌 시뮬에서 LEC · LCS 전력이 계속 빠지던 문제)
     if (salary <= 3) return true;
     const lim = Club.CAP.LCK.cap * ({ 5: 3.75, 4: 2, 3: 1.35, 2: 1.1, 1: 1 }[Math.max(t.fin || 2, (t.rep || 2) - 1)] || 1.1);
     return Club.tax(t, { pid: p.id, salary }).used <= lim;
@@ -156,7 +156,7 @@ const Market = {
       const stale = empty && Fmt.daysBetween(VS[vk], today) >= (stove ? 28 : 14);
       if (!empty && !(g.weak && stove && t.players.length < 7 && this.rnd(t.id, today, 'shopw') < (sty === 'contend' ? .8 : sty === 'stable' ? .5 : .25)) && (t.players.length >= 6 || this.rnd(t.id, today, 'shop') > (stove ? .35 : .08))) return;
       if (!stove && !empty) return;
-      const room = Club.wageRoom(t) + (empty ? 3 : 0);
+      const room = Club.wageRoom(t) + (empty ? 3 : 0) + (App.state.econV2 ? Club.budget(t) * .08 : 0);   // 1.1.0 새 커리어: AI 영입 여유 (예산 8%)
       const cands = free.filter(p => p.role === g.role && !this.resting(p.id, today) && !(F[p.id] || []).some(o => o.team === t.id)).map(p => ({ p, s: Contract.score(p, t) + (Persona.likes(p, t) ? 15 : 0), ask: Deal.ask(p, t) }))
         .filter(({ p, s, ask }) => s > g.cur + (g.cur >= 80 ? 9 : 4) && (s < 85 || (t.rep || 2) >= 3 || Persona.likes(p, t)) && ask <= room && this.importOk(t, p) && this.affords(t, p, ask))
         .sort(this.order(sty, t));
