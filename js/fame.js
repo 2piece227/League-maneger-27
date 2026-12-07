@@ -67,7 +67,13 @@ const Fame = {
 
   // ---------- 연봉 ----------
   // 실력 연봉(억): OVR 99 = 20억, OVR 1당 약 10%, 최저 6천만 원
-  skillPay(ovr) { const S = this.cfg.salary; return Math.max(S.floor, S.top * Math.exp(S.curve * ((ovr || 60) - 99))); },
+  //   1.1.0 새 커리어(econV2): OVR 80 위로는 1당 약 8.5% (80대와 90대 차이를 줄인다: 80 = 4억 · 85 = 6.1억 · 90 = 9.3억 · 99 = 20억 그대로),
+  //     80 아래로는 1당 약 12% (후보 · 2군 연봉이 같이 뛰지 않게: 75 = 2.2억 · 70 = 1.2억)
+  skillPay(ovr) {
+    const S = this.cfg.salary, o = ovr || 60;
+    if (!(App.state && App.state.econV2)) return Math.max(S.floor, S.top * Math.exp(S.curve * (o - 99)));
+    return Math.max(S.floor, S.top * Math.exp(.085 * (Math.max(80, o) - 99)) * Math.exp(.12 * (Math.min(80, o) - 80)));
+  },
   // 평판 배수: 1 + 0.45 × (평판/100)^1.5 → 평판 100 = 1.45배, 종목 간판(평판 300) = 3.34배
   mult(p) {
     const S = this.cfg.salary, r = this.icon(p) ? S.iconRep : this.player(p);

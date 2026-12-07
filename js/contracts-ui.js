@@ -45,7 +45,7 @@ const CView = {
     const yrs = {}; players.forEach(x => { if (!x.c.end) return; const y = +x.c.end.slice(0, 4); (yrs[y] ||= { s: 0, n: 0 }); yrs[y].s += x.sal; yrs[y].n++; });
     const yk = Object.keys(yrs).sort().slice(0, 5), ymax = Math.max(1, ...yk.map(y => yrs[y].s));
     // 약속
-    const ids = new Set(R.map(x => x.p.id)), PK = { starter: '주전 보장', rotation: '로테이션 보장', title: '2년 안에 우승 도전', partners: '동료와 함께' };
+    const ids = new Set(R.map(x => x.p.id)), PK = { starter: '주전 보장', rotation: '로테이션 보장', title: '2년 안에 우승 도전', partners: '동료와 함께', title1: '올해 우승 (연봉 양보)', playoff: '플레이오프 진출', rebuild: '리빌딩 · 2년 안 플레이오프' };
     const proms = (App.state.promises || []).filter(x => !x.over && ids.has(x.pid));
     el.innerHTML = `
       <div class="cr-page cv">
@@ -78,7 +78,7 @@ const CView = {
           return `<div class="card cv-prom"><div class="card-head"><h3>유망주 보호 <small>${mine.length}/${Prospect.MAX} · 만 20세 이하 · 예상 최고 OVR 85 이상 · 2군 · 아카데미 · 1군 후보. 재계약 때 '유망주 보호'를 고르면 고액 보호 바이아웃이 붙습니다 (요구 연봉 +10%)</small></h3></div>
             ${mine.map(id => Player.find(id)).filter(Boolean).map(h => row(h.p, true)).join('')}${cand.map(p => row(p, false)).join('')}</div>`; })()}
         <div class="card cv-prom"><div class="card-head"><h3>지켜야 할 약속 <small>계약 때 한 약속 · 비전 제시</small></h3></div>
-          ${proms.length ? proms.map(x => { const h = Player.find(x.pid); return `<div class="cv-pr ${x.strikes ? 'warn' : ''}">${h ? G.face(h.p, 'pl-ph') : ''}<b>${esc(h ? h.p.name : x.pid)}</b><span>${PK[x.kind] || x.kind}${x.kind === 'partners' ? ` — ${esc((x.mates || []).map(id => (Player.find(id) || { p: { name: id } }).p.name).join(', '))}` : ''}</span><small>${x.kind === 'title' ? `${x.due} 시즌까지 리그 3위 안` : x.due ? `${String(x.due).replace(/-/g, '.')}까지` : ''}${x.strikes ? ' · 경고 ' + x.strikes + '회' : ''}</small></div>`; }).join('') : '<p class="cr-dim cv-none">지금 지켜야 할 약속이 없습니다.</p>'}
+          ${proms.length ? proms.map(x => { const h = Player.find(x.pid); return `<div class="cv-pr ${x.strikes ? 'warn' : ''}">${h ? G.face(h.p, 'pl-ph') : ''}<b>${esc(h ? h.p.name : x.pid)}</b><span>${PK[x.kind] || x.kind}${x.kind === 'partners' ? ` — ${esc((x.mates || []).map(id => (Player.find(id) || { p: { name: id } }).p.name).join(', '))}` : ''}</span><small>${x.kind === 'title' ? `${x.due} 시즌까지 리그 3위 안` : x.kind === 'playoff' || x.kind === 'rebuild' ? `${x.due} 시즌까지 플레이오프` : x.due ? `${String(x.due).replace(/-/g, '.')}까지` : ''}${x.strikes ? ' · 경고 ' + x.strikes + '회' : ''}</small></div>`; }).join('') : '<p class="cr-dim cv-none">지금 지켜야 할 약속이 없습니다.</p>'}
         </div>
       </div>`;
     el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { this.f = b.dataset.f; this.render(el); });

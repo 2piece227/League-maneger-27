@@ -63,6 +63,8 @@ const Deal = {
     if (!o.core && !o.prot && o.buyout) { const sug = Contract.boSuggest(p, t, { salary: o.salary, end: Contract.addYears(Contract.seasonEnd(t), o.years) }); T.buyout = .02 + Math.max(0, Math.min(.05, (1 - o.buyout / sug) * .08)); }
     else { const bc = this.buyCare(p); T.buyout = bc && o.core ? -bc * .06 : 0; if (T.buyout < 0) why.push('buyout'); }
     T.team = ((t.rep || 2) - 3) * .02 * (1 + w.win);
+    // 1.1.0 새 커리어: 우승을 바라는 선수가 하위권 팀과는 1년 계약이면 받아들이기 쉽다 (다음 해 다시 FA로 나갈 수 있어서)
+    if (App.state.econV2 && mode !== 'renew' && o.years === 1 && w.win >= .4 && typeof Persona !== 'undefined' && Persona.rank(t) >= .5) { T.short = .05; if (T.years < 0) T.years = Math.max(T.years, -.02); }
     T.plan = typeof Stove !== 'undefined' ? Stove.weight(p, t) : 0;   // 1.1.0: 실제로 간 팀 +, 떠난 팀 · 다른 팀 − (모든 선수 같은 규칙)
     const hl = this.homeLg(p); T.home = hl && t.league === hl ? .04 * w.home : 0;   // 고향 리그 팀 제안에 조금 더 무게 (0.3.26: 해외 팀이 금액만 높다고 쉽게 데려가지 못하게)
     T.talk = Math.min(.04, (ctx.rounds || 0) * .01);
@@ -147,7 +149,10 @@ Object.assign(Deal, {
     if (P.avoid && P.avoid.includes(t.id) && day < 60) return 'avoid';
     const hl = this.homeLg(p);
     if (hl && t.league !== hl && P.w.home >= .45 && day < 45) return 'home';
-    if ((p.ovr || 0) >= 85 && (P.tag === 'win' || P.w.win >= .55) && Persona.rank(t) >= .7 && day < 30) return 'win';
+    if (App.state.econV2) {   // 1.1.0 새 커리어: 우승권만 고집하는 건 OVR 90+. 85~89는 플레이오프도 어려운 최하위권만 거른다
+      const ov = p.ovr || 0, rk = Persona.rank(t), wants = P.tag === 'win' || P.w.win >= .55;
+      if (day < 30 && wants && ((ov >= 90 && rk >= .6) || (ov >= 85 && ov < 90 && rk >= .8))) return 'win';
+    } else if ((p.ovr || 0) >= 85 && (P.tag === 'win' || P.w.win >= .55) && Persona.rank(t) >= .7 && day < 30) return 'win';
     return null;
   },
   // 팀 매력: 이 팀의 표준 FA 제안에 대한 만족도 (예전 Persona.appeal의 연봉 · 우승 · 리그 · 선호 구단 · 의리 저울을 계약 엔진으로)

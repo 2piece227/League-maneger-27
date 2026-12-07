@@ -89,7 +89,20 @@
   "cap": 66
  },
  "fix": {
-  "_note": "리그 감점과 별개로 손으로 정한 OVR (자동 산정 선수만, 사용자 결정)",
-  "inspired": 83
+  "_note": "리그 감점과 별개로 손으로 정한 OVR (자동 산정 선수만, 사용자 결정) · 1.1.0 디스코드 밸런스 피드백 반영 (2026-12-07)",
+  "inspired": 90,
+  "berserker-kim-min-cheol": 85,
+  "raptor-jeon-eo-jin": 85,
+  "taeyoon-kim-tae-yoon": 83,
+  "hoya": 83,
+  "quad": 85,
+  "monki": 87,
+  "saint-kang-sung-in": 86,
+  "dhokla": 80,
+  "isles": 82,
+  "leave": 86,
+  "bdd": 93,
+  "moham": 78,
+  "xiaofang": 78
  }
 }

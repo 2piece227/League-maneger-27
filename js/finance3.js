@@ -28,13 +28,27 @@
         const f0 = s.invF[t.id] ?? Fame.base(t); s.invF[t.id] = f;
         if (!R || first) return;                                       // 자립형 · 첫해(기준만 기록)
         const P = Fin.perf(t, Y), prev = this.inv(t);
-        const d = (Math.max(-6, Math.min(6, f - f0)) * .02 + (P.won && P.intl ? .04 : 0) + (P.intl && f < 80 ? .03 : 0) - (!P.intl && f >= 85 ? .04 : 0)) * R[2];   // 국제대회 진출은 기대가 낮던 팀만 · 강팀이 못 가면 감점
+        let d = (Math.max(-6, Math.min(6, f - f0)) * .02 + (P.won && P.intl ? .04 : 0) + (P.intl && f < 80 ? .03 : 0) - (!P.intl && f >= 85 ? .04 : 0)) * R[2];   // 국제대회 진출은 기대가 낮던 팀만 · 강팀이 못 가면 감점
+        let tag = null;
+        if (App.state.econV2) {
+          // 1.1.0 새 커리어 (디스코드 피드백): 강팀이 해마다 증액받지 않게, 대신 부자 구단의 '반등 투자'와 가난한 구단의 '긴축'
+          //   · 이미 최정상(명성 90+)이면 우승해도 증액 보너스 없음 — 우승 상금 · 스폰서 보너스로 충분 (매년 우승 → 매년 증액 방지)
+          //   · 재정 4~5 구단이 국제대회를 못 가면: 감점 대신 3년에 한 번 '반등 투자' +8% (그 뒤 2년은 예전처럼 감점)
+          //   · 재정 1~2 구단이 리그 하위권(전력 하위 30%)이면 '긴축' −7% (재정 위기 구단의 탱킹)
+          //   · 국제대회 진출 보너스는 작년에 못 갔던 팀만
+          const fin = Math.round(t.fin || 2), rb = (s.reb ||= {}), rk = typeof Persona !== 'undefined' ? Persona.rank(t) : .5;
+          if (P.won && P.intl && f >= 90) d -= .04 * R[2];
+          // 국제대회 진출 보너스는 '작년에는 못 갔던' 팀만: 해마다 나가는 LEC · LCS 상위 팀이 매년 증액받아 상한(+35%)에 붙어 있던 문제 (3시즌 시뮬)
+          if (P.intl && f < 80 && Fin.perf(t, Y - 1).intl) d -= .03 * R[2];
+          if (!P.intl && fin >= 4 && f >= 70 && !(rb[t.id] && Y - rb[t.id] < 3)) { d += ((f >= 85 ? .04 : 0) + .08) * R[2]; rb[t.id] = Y; tag = 'reb'; }
+          else if (fin <= 2 && rk >= .7 && !P.intl) { d -= .07 * R[2]; tag = 'cut'; }
+        }
         const nv = Math.round(Math.max(R[0], Math.min(R[1], 1 + (prev - 1) * .7 + d)) * 100) / 100;
         s.inv[t.id] = nv;
         const ch = nv - prev; if (Math.abs(ch) < .06) return;
         const loud = Math.abs(ch) >= .1 || this.mine(t) || (t.league === App.state.leagueId && Math.abs(ch) >= .08);   // 소식은 큰 변화 · 우리 리그 위주
         const up = ch > 0, who = own === 'parent' ? '모기업' : '투자사', pct = Math.round(Math.abs(nv - 1) * 100);
-        const why = P.won ? '우승의 홍보 효과' : P.intl ? '국제무대 진출' : f > f0 + 1 ? '높아진 구단 위상' : f < f0 - 1 ? '떨어진 구단 위상' : !P.intl && f >= 85 ? '국제대회 진출 실패' : '최근 성적';
+        const why = tag === 'reb' ? '부진 탈출을 위한 반등 투자' : tag === 'cut' ? '계속된 부진과 재정 부담' : P.won ? '우승의 홍보 효과' : P.intl ? '국제무대 진출' : f > f0 + 1 ? '높아진 구단 위상' : f < f0 - 1 ? '떨어진 구단 위상' : !P.intl && f >= 85 ? '국제대회 진출 실패' : '최근 성적';
         const head = up ? this.pick([`${t.short} ${who}, 지원 확대 결정`, `${t.short}, ${who} 지갑 열었다`, `${t.short} ${who} "다음 시즌 더 투자한다"`], t.id)
           : this.pick([`${t.short} ${who}, 지원 축소`, `${t.short}, ${who} 투자 기조 '긴축'`, `${t.short} ${who} 지원 줄어든다`], t.id);
         if (loud) this.post(`[구단] ${head}`, `${Sim.josa(why, '을', '를')} 이유로 ${t.name}의 ${Sim.josa(who, '이', '가')} 다음 시즌 지원 규모를 ${up ? '늘리기' : '줄이기'}로 했습니다. 지원 규모는 평소보다 ${nv >= 1 ? pct + '% 많은' : pct + '% 적은'} 수준이 될 전망입니다.`, up ? 'invUp' : 'invDown');
