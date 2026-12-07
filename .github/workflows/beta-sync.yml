@@ -1,0 +1,17 @@
+name: Sync beta to GitHub Pages
+
+# 개발 브랜치에 올리면 바로 main의 Pages 배포를 다시 돌린다 → 깃허브 숨은 입구(베타 경로)가 1~2분 안에 최신이 된다
+on:
+  push:
+    branches: [claude/gracious-carson-t4o42k]
+
+permissions:
+  actions: write
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run pages.yml --ref main -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
