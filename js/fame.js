@@ -17,7 +17,9 @@ const Fame = {
   },
 
   // ---------- 팀 ----------
-  team(t) { return t ? (t.fame != null ? t.fame : this.cfg.teams[t.id] != null ? this.cfg.teams[t.id] : 50) : 50; },
+  base(t) { return t ? (t.fame != null ? t.fame : this.cfg.teams[t.id] != null ? this.cfg.teams[t.id] : 50) : 50; },
+  // 지금 명성 = 데이터 값 + 게임 중 변화 (js/fame2.js FameDyn)
+  team(t) { if (!t) return 50; const d = App.state && App.state.fameT && App.state.fameT[t.id]; return d ? Math.max(0, Math.min(100, Math.round((this.base(t) + d) * 10) / 10)) : this.base(t); },
   // 기존 별(1~5) 자리: 95+ 5 · 85+ 4 · 70+ 3 · 55+ 2 · 그 아래 1
   stars(f) { return f >= 95 ? 5 : f >= 85 ? 4 : f >= 70 ? 3 : f >= 55 ? 2 : 1; },
   teamTitle(f) { return this.TEAM_TITLES.find(([n]) => f >= n)[1]; },
@@ -56,7 +58,8 @@ const Fame = {
     if (!p) return 0;
     const s = (App.state && App.state.fame) || {};
     if (s[p.id] != null) return s[p.id];
-    return Math.max(0, Math.min(100, this.known(p) + this.franchise(p)));
+    const d = (App.state && App.state.fameP && App.state.fameP[p.id]) || 0;   // 게임 중 변화 (js/fame2.js)
+    return Math.max(0, Math.min(100, d ? Math.round(this.known(p) + this.franchise(p) + d) : this.known(p) + this.franchise(p)));
   },
   title(p) { return this.icon(p) ? '종목 스타' : this.TITLES.find(([n]) => this.player(p) >= n)[1]; },
   // 프로필 등에 붙이는 표기: "100 · 세계적인 선수 (프랜차이즈 +13)"
