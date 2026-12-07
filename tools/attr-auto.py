@@ -70,9 +70,19 @@ def zfit(role):
     sd = {k: math.sqrt(sum((r['m'][k] - mu[k]) ** 2 for r in rs) / len(rs)) or 1 for k in KEYS}
     return mu, sd
 FIT = {role: zfit(role) for role in S}
+# 1.1.0: 리그 안에서 z점수 (약한 리그 강팀이 기록으로 부풀지 않게) — 리그 간 차이는 등급 보정 · 국제대회 성적으로만
+def zfit_lg(role, lg):
+    rs = [r for r in rows if r['role'] == role and r['m'] and r['s']['g'] >= 15 and r['lgkey'] == lg]
+    if len(rs) < 8: return None
+    mu = {k: sum(r['m'][k] for r in rs) / len(rs) for k in KEYS}
+    sd = {k: math.sqrt(sum((r['m'][k] - mu[k]) ** 2 for r in rs) / len(rs)) or 1 for k in KEYS}
+    return mu, sd
+for r in rows: r['lgkey'] = r['league'] if r['p'].get('lvl') == 'first' else (clteams.get(r['p']['team']) or {}).get('circuit', r['league'])
+FIT_LG = {}
+for r in rows: FIT_LG.setdefault((r['role'], r['lgkey']), zfit_lg(r['role'], r['lgkey']))
 
 for r in rows:
-    mu, sd = FIT[r['role']]
+    mu, sd = FIT_LG.get((r['role'], r['lgkey'])) or FIT[r['role']]
     if r['m']:
         g = r['s']['g']
         r['z'] = {k: ((g * r['m'][k] + PRIOR * mu[k]) / (g + PRIOR) - mu[k]) / sd[k] for k in KEYS}
@@ -89,13 +99,14 @@ W = {
     'BOT': {'kda': .2, 'gsh': .2, 'dpm': .25, 'dth': .1, 'kp': .05, 'wr': .2},
     'SUP': {'kda': .2, 'kp': .25, 'vspm': .2, 'dth': .1, 'wr': .25},
 }
+REPW = float(os.environ.get('REPW', .12))  # 1.1.0: .25 → .12 (평판 데이터가 리그마다 매겨진 기준이 달라 북미가 손해)
 def intl_bonus(r):
     i = r['s'] and r['s'].get('intl')
     if not i or i['g'] < 5: return 0
     return min(i['g'], 80) / 80 * .9 + (i['w'] / i['g'] - .5) * 2 * min(i['g'], 40) / 40
 for r in rows:
     pi = sum(w * r['z'][k] for k, w in W[r['role']].items())
-    pi += (r['rep'] - 3) * .25 + intl_bonus(r)
+    pi += (r['rep'] - 3) * REPW + intl_bonus(r)
     if not r['m']: pi -= .8  # 1군 기록이 거의 없음 (신인·후보)
     r['pi'] = pi
 
@@ -164,3 +175,8 @@ if '--report' in sys.argv or True:
 json.dump({'_note': '자동 산정 (tools/attr-auto.py). 수동 값(attributes.json)이 있으면 그쪽이 우선.', 'scale': {'a': round(a, 2), 'b': round(b, 2)}, 'players': out},
           open(os.environ.get('OUT') or os.path.join(ROOT, 'attributes-auto.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 print(f'자동 산정 {len(out)}명 → data/attributes-auto.json')
+if os.environ.get('DBG'):
+    for r in rows:
+        if r['p']['name'] in ('Caliste','Caps','Berserker','Inspired','Quid','Saint','Thanatos','Upset'):
+            i = r['s'] and r['s'].get('intl')
+            print(r['p']['name'], r['lgkey'], 'fit' if FIT_LG.get((r['role'], r['lgkey'])) else 'pool', 'rep', r['rep'], 'intl', i and (i['g'], i['w']), round(intl_bonus(r),2), 'z', {k: round(v,1) for k,v in r['z'].items()}, 'pi', round(r['pi'],2))
