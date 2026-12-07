@@ -133,8 +133,11 @@ const Match = {
     await this.ready();
     const t = this.team(), nm = Schedule.next(t.id, this.today());
     const league = App.db.teams.filter(x => x.league === t.league && x.id !== t.id);
-    if (!this.oppId || !App.db.teams.some(x => x.id === this.oppId)) this.oppId = (nm && Schedule.opponent(nm, t.id) || Results.table(t.league, Results.regularEvents(t.league)).map(r => r.t).find(x => x.id !== t.id) || league[0]).id;
-    const o = App.db.teams.find(x => x.id === this.oppId);
+    // 상대를 못 찾으면(같은 리그 팀이 없거나 · 일정의 상대가 미정) 다른 아무 팀으로. 예전에는 여기서 undefined.id 오류로 화면이 깨졌다 (디스코드 제보)
+    if (!this.oppId || !App.db.teams.some(x => x.id === this.oppId)) { const c = (nm && Schedule.opponent(nm, t.id)) || Results.table(t.league, Results.regularEvents(t.league)).map(r => r.t).find(x => x && x.id !== t.id) || league[0] || App.db.teams.find(x => x.id !== t.id); this.oppId = c ? c.id : null; }
+    const o0 = App.db.teams.find(x => x.id === this.oppId);
+    if (!o0) { el.innerHTML = `<div class="cr-page"><div class="card fx-empty"><b>볼 수 있는 상대 팀이 없습니다</b></div></div>`; return; }
+    const ok = p => p && p.id, o = { ...o0, players: (o0.players || []).filter(ok), cl: (o0.cl || []).filter(ok), academy: (o0.academy || []).filter(ok) };   // 명단에 빈 칸이 있어도 화면은 그린다
     const rec = this.record(o.id), h = Results.h2h(t.id, o.id), hw = h.filter(m => Results.won(m, t.id)).length;
     const rank = Results.officialTable(o.league, Results.current(o.league).ids).findIndex(r => r.t.id === o.id) + 1;
     const sq = (SoloQ.cache || SoloQ.build()).ladder.filter(a => a.team && a.team.id === o.id);
@@ -156,7 +159,7 @@ const Match = {
             </ul>
           </div>
           <div class="card"><div class="card-head"><h3>팀 주력 챔피언 <small>시그니처 우선 · ${(Mastery.meta.recentFrom || '').slice(0, 4)} 판수</small></h3></div>
-            <div class="op-champs">${this.teamChamps(o, 10).map(x => { const c = Champions.byId[x.c]; return `<div>${SoloQ.ic(x.c)}<b>${UI.esc(c.name)}</b><span>${x.g}판</span>${x.sig ? `<i class="ms-sig static">SIG</i><small>${x.by.map(UI.esc).join(', ')}</small>` : ''}</div>`; }).join('')}</div>
+            <div class="op-champs">${this.teamChamps(o, 10).map(x => { const c = Champions.byId[x.c]; if (!c) return ''; return `<div>${SoloQ.ic(x.c)}<b>${UI.esc(c.name)}</b><span>${x.g}판</span>${x.sig ? `<i class="ms-sig static">SIG</i><small>${x.by.map(UI.esc).join(', ')}</small>` : ''}</div>`; }).join('')}</div>
           </div>
         </div>
         <div class="card"><div class="card-head"><h3>스쿼드</h3><div class="seg op-sq">${[['first', `1군 ${o.players.length}`], ['cl', `2군 ${(o.cl || []).length}`], ['academy', `아카데미 ${(o.academy || []).length}`]].map(([k, l]) => `<button class="${this.oppSq === k ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div></div>
