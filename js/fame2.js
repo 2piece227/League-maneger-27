@@ -23,6 +23,22 @@ const FameDyn = {
   // 위로 갈수록 오르기 어렵다 (명성 90 → 40%, 75 이하 그대로)
   up(f, d) { return d > 0 ? d * Math.max(.35, Math.min(1, (102 - f) / 27)) : d; },
 
+  // 소식 제목: 칭호 이름을 그대로 쓰지 않고 기사처럼 (경계 → 문구 후보)
+  HEAD: {
+    up: { 95: ['이제는 \'명가\'라 불러도 된다', '세계가 아는 이름이 됐다'].map(h => '{t}, ' + h),
+      85: ['{t}, 국제무대 단골손님으로 자리매김', '{t}, \'국제전에서도 통하는 팀\' 입증'],
+      70: ['{t}, 리그 상위권 터줏대감으로', '{t}, 이제 \'언더독\' 아니다'],
+      55: ['{t}, 하위권 꼬리표 뗐다', '{t}, 다시 모여드는 팬심'] },
+    down: { 95: ['{t}, 흔들리는 왕좌… 명가 이름값에 금', '{t}, 명가의 자존심에 상처'],
+      85: ['{t}, 국제무대 존재감 옅어져', '{t}, \'세계적 강호\' 타이틀 위태'],
+      70: ['{t}, 강호 이미지 \'흔들\'', '{t}, 상위권 단골은 옛말?'],
+      55: ['{t}, 하위권 추락… 팬심 이탈 우려', '{t}, 긴 암흑기 들어서나'] },
+    pUp: { 90: ['세계 정상급 스타 반열에', '이제 세계가 아는 이름'], 75: ['국제무대가 주목하는 이름으로', '리그 밖에서도 통하는 스타로'] },
+    pDown: { 90: ['슈퍼스타 아우라 옅어져', '\'월드클래스\' 평가 흔들'], 75: ['존재감 \'주춤\'', '스포트라이트에서 한 발 물러나'] },
+  },
+  // 소식 올리기: 커뮤니티 반응 종류(fk)를 붙인다 (js/community.js)
+  post(title, body, pid, fk) { Market.post(title, body, pid); const n = Market.news()[0]; if (n && n.title === title) n.fk = fk; },
+
   // ---------- 구단 ----------
   team(t, d, why) {
     if (!t || !d) return 0;
@@ -37,8 +53,10 @@ const FameDyn = {
   newsTeam(t, f0, f1, why) {
     const a = Fame.teamTitle(f0), b = Fame.teamTitle(f1), mine = t.id === App.state.teamId && !App.state.unemployed;
     if (a !== b) {
-      const upw = f1 > f0;
-      Market.post(`[명성] ${t.short}, '${b}'${upw ? '(으)로 올라섰다' : '(으)로 내려앉았다'}`, `${why ? why + ' — ' : ''}${t.name}의 구단 명성이 ${Math.round(f0)} → ${Math.round(f1)}${upw ? '로 올랐습니다' : '로 떨어졌습니다'}.`, null);
+      const upw = f1 > f0, n = [95, 85, 70, 55].find(v => (f0 < v) !== (f1 < v)), H = (upw ? this.HEAD.up : this.HEAD.down)[n];
+      const head = H[Math.floor(G.rand(t.id + Clock.today(), 'fh') * H.length)].replace('{t}', t.short);
+      const tail = upw ? `선수 영입과 스폰서 협상에서 ${t.short}의 목소리가 한층 커질 것으로 보입니다.` : `선수 영입과 스폰서 협상에도 적잖은 영향이 있을 것이라는 전망이 나옵니다.`;
+      this.post(`[명성] ${head}`, `${why ? why + '. ' : ''}${Sim.josa(t.name, "을", "를")} 바라보는 시선이 달라지고 있습니다. ${tail}\n\n구단 명성 ${Math.round(f0)} → ${Math.round(f1)}`, null, upw ? 'fameUp' : 'fameDown');
     }
     if (mine && (a !== b || Math.abs(f1 - f0) >= 2)) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `구단 명성 ${f1 > f0 ? '상승' : '하락'}: ${Math.round(f0)} → ${Math.round(f1)}`, link: 'club', body: `${why || '최근 일'}로 ${t.name}의 명성이 ${f1 > f0 ? '올랐습니다' : '떨어졌습니다'}. 지금 '${b}'입니다.\n\n구단 명성은 선수 · 코치 영입, 스폰서, 연봉 협상, 이사회 기대에 영향을 줍니다.` });
   },
@@ -63,8 +81,9 @@ const FameDyn = {
     const f1 = Fame.player(p);
     const cross = [90, 75].find(n => (f0 < n) !== (f1 < n));
     const N = (this.st().pn ||= {}); if (cross && !quiet && !Fame.icon(p) && N[p.id] !== Clock.today()) { N[p.id] = Clock.today();
-      const h = Player.find(p.id), tn = h && !h.p.free ? h.t.short + ' ' : '';
-      Market.post(`[명성] ${tn}${p.name}, '${Fame.title(p)}'`, `${why ? why + ' — ' : ''}${p.name}의 명성이 ${Math.round(f0)} → ${Math.round(f1)}${f1 > f0 ? '로 올랐습니다' : '로 떨어졌습니다'}.`, p.id);
+      const h = Player.find(p.id), tn = h && !h.p.free ? h.t.short + ' ' : '', upw = f1 > f0, H = (upw ? this.HEAD.pUp : this.HEAD.pDown)[cross];
+      const head = H[Math.floor(G.rand(p.id + Clock.today(), 'fh') * H.length)];
+      this.post(`[명성] ${tn}${p.name}, ${head}`, `${why ? why + '. ' : ''}${upw ? `팬들 사이에서 ${p.name}의 이름이 부쩍 자주 오르내리고 있습니다.` : `한때의 존재감과 비교하면 아쉬운 행보라는 평가가 나옵니다.`}\n\n선수 명성 ${Math.round(f0)} → ${Math.round(f1)}`, p.id, upw ? 'fameStarUp' : 'fameStarDown');
     }
     return dd;
   },
@@ -162,7 +181,7 @@ const FameDyn = {
       const b = B[t.id]; if (b == null) return;
       const a = (Fin.annual(t) || {}).te || 1, deep = b < -a * .3;
       if (deep) {
-        if (!s.crisis[t.id]) Market.post(`[재정] ${t.short}, 재정 위기설`, `${t.name}의 적자가 커지면서 재정 위기설이 돌고 있습니다.`, null);
+        if (!s.crisis[t.id]) this.post(`[재정] ${t.short}, 커지는 적자에 재정 위기설`, `${t.name}의 적자 폭이 커지면서 재정 위기설이 돌고 있습니다. 구단 운영과 스토브리그 행보에 제동이 걸릴 수 있다는 우려가 나옵니다.`, null, 'crisis');
         s.crisis[t.id] = 1; this.team(t, -.7, '재정 위기');
       } else { delete s.crisis[t.id]; if (b < 0) this.team(t, -.2, '적자 운영'); }
     });

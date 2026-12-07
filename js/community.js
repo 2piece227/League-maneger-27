@@ -52,6 +52,7 @@ const Community = {
   kind(x) {
     const t = x.title;
     if (x.hire) return 'hire';
+    if (x.fk && this.POOLS[x.fk]) return x.fk;   // 명성 변화 · 재정 위기 (js/fame2.js)
     if (/^\[Thank you\]/.test(t)) return 'thanks';   // 계약 만료 작별 인사 (js/contract.js Lapse)
     if (/^\[메타\]/.test(t)) return /막을 내리다/.test(t) ? 'metaEnd' : /깜짝/.test(t) ? 'metaNew' : 'metaHot';   // 숨은 카드 (js/meta2.js)
     if (/^\[(패치|패치 예고)\]/.test(t) || /^패치 .*적용/.test(t)) return 'patch';
@@ -186,6 +187,28 @@ const Community = {
     metaNew: ['{c} 이거 진짜 되네 ㅋㅋ', '{c} 처음 본 사람 손', '상대 표정 보고 싶다 ㅋㅋ', '이런 픽 연구하는 팀이 진짜 잘하는 팀', '솔랭에서 따라 하다 질 각', '다음 경기부터 다들 따라 하겠네', '한 번 보여 줬으니 이제 밴 먹겠다'],
     metaHot: ['{c} 밴 안 하면 진다', '요즘 {c} 안 나오는 경기가 없네', '{c} 너프 언제 함', '밸런스 팀 {c} 안 보이냐', '결국 사지절단 엔딩 각', '{c} 장인들 지금이 전성기다', '솔랭도 {c}밭이다'],
     metaEnd: ['{c} 고생했다 ㅋㅋ', '사지절단 엔딩 역시', '그 시절 {c} 그립다', '너프 한 방에 사라지는 거 보소', '다음 숨은 카드는 뭐냐', '{c} 장인들 묵념'],
+    // 명성 변화 (js/fame2.js): fanW = 그 팀(선수) 팬, fanL = 다른 팀 팬
+    fameUp: {
+      neutral: ['{t} 요즘 폼 보면 납득', '{t} 진짜 많이 컸다', '몇 년 전 {t} 생각하면 격세지감', '이제 {t} 상대로 쉽게 이긴다는 말 못 하지', '{t} 프런트 일 잘하네', '이 정도면 {t} 인정해야지', '{t} 스토브리그 때 큰손 되겠네'],
+      fanW: ['드디어 우리도 대접받는다 ㅠㅠ', '{t} 팬 몇 년 차인데 이런 날이 오네', '굿즈 매진 각이다', '이 기세 그대로 가자 {t}', '이제 좀 거만해져도 되냐 ㅋㅋ', '버텨 온 보람이 있다'],
+      fanL: ['반짝 아니냐 내년에 보자', '명성은 성적으로 증명해라 ㅋㅋ', '기사가 너무 띄워 주는 듯', '한 시즌 잘한 걸로 호들갑은'],
+    },
+    fameDown: {
+      neutral: ['{t} 요즘 많이 내려왔다', '이름값으로 버티는 것도 한계가 있지', '{t} 리빌딩 각 나온다', '{t} 다시 올라올 수 있을까', '팀 컬러가 없어졌다', '프런트가 답을 내야 할 때', '{t} 이러면 FA들이 안 온다'],
+      fanW: ['아… 우리 팀 기사 보기 싫다', '그래도 {t} 응원한다 끝까지', '프런트 책임이다 진짜', '내년엔 반드시 돌아온다', '이 팀 팬 하는 거 수행이다 수행', '감코진 교체 필요하다 봄'],
+      fanL: ['명가 타령 이제 끝 ㅋㅋㅋ', '영원한 강팀은 없다', '이날만 기다렸다 ㅋㅋ', '{t} 팬들 오늘 조용하네'],
+    },
+    fameStarUp: {
+      neutral: ['{p} 요즘 폼이면 당연하지', '{p} 국제전에서 보여 준 게 있지', '{p} 이제 진짜 간판이다', '{p} 몸값 오르는 소리 들린다', '{p} 경기는 믿고 본다'],
+      fanW: ['우리 {p} 잘 컸다 ㅠㅠ', '{p} 재계약 빨리 해라 프런트', '{p} 유니폼 사러 간다', '{p} 영구결번 가자'],
+      fanL: ['솔직히 좀 고평가 아님?', '한 시즌 반짝일 수도'],
+    },
+    fameStarDown: {
+      neutral: ['{p} 요즘 확실히 폼이 떨어졌다', '{p}도 세월은 못 이기나', '{p} 반등할 수 있다고 본다', '{p} 환경 바뀌면 살아날 듯', '스타도 경기에 나와야 스타지'],
+      fanW: ['{p} 아직 끝 아니다', '{p} 믿는다 다시 올라온다', '팀이 {p}를 못 살리는 거다'],
+      fanL: ['{p} 거품 빠지는 중 ㅋㅋ', '이름값으로 버티던 시절 끝'],
+    },
+    crisis: ['{t} 선수들 월급은 제때 나오냐', '{t} 이러다 시드 파는 거 아님?', '스폰서 빠지면 답 없다', '{t} 모기업 뭐 하냐', '팬들이 굿즈라도 사 줘야 하나', '{t} 스토브리그 조용하겠네', '선수들 이탈 걱정된다', '돈 없으면 결국 성적도 떨어진다'],
     generic: ['정리 깔끔하네', '오 몰랐던 내용이다'],
     hire: [],
   },
@@ -245,7 +268,7 @@ const Community = {
     const theme = {}, once = x => { const m = x.match(/\{(gap|min|kda|pogc|sc|ws|ls)\}/); if (!m) return true; if (theme[m[1]]) return false; theme[m[1]] = 1; return true; };   // 같은 사실(○○ 차이 · 경기 시간 …)은 한 번만
     const fin = k === 'win' && /우승/.test(x.title), finBad = /끝까지 간다|다음|폼이면 누가|연승|하위권/;   // 결승 기사: 시즌이 끝났는데 '다음 경기' 류 댓글은 빼고 우승 반응을 넣는다
     const add = (arr, who, n) => { const cand = (arr || []).filter(ok).filter(t => !fin || !finBad.test(t)).map((x, i) => [this.r(seed, who + 'o' + i), x]).sort((a, b) => a[0] - b[0]).map(e => e[1]); let c = 0; for (const text of cand) { if (c >= n) break; if (!once(text)) continue; lines.push({ text, who }); c++; } };
-    const heat = (rv ? 3 : 0) + (k === 'title' ? 3 : 0) + (F.p && (F.p.ovr || 0) >= 88 ? 2 : 0) + (Rivalry.mine().some(id => F.teams.some(y => y.id === id)) ? 1 : 0);
+    const heat = (rv ? 3 : 0) + (k === 'title' ? 3 : 0) + (/^fame/.test(k) && w && Fame.team(w) >= 80 ? 2 : 0) + (F.p && (F.p.ovr || 0) >= 88 ? 2 : 0) + (Rivalry.mine().some(id => F.teams.some(y => y.id === id)) ? 1 : 0);
     const n = 6 + Math.min(6, heat) + Math.floor(this.r(seed, 'n') * 3);
     if (Array.isArray(P)) add(P, 'n', n);
     else { add(P.neutral, 'n', Math.ceil(n * .4)); add(P.fanW, 'w', Math.ceil(n * .25)); if (k !== 'title' || l) add(P.fanL, 'l', Math.ceil(n * .2)); }   // 우승 기사에 준우승 팀이 안 나오면 '준우승' 팬 글은 뺀다
