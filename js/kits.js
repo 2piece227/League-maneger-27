@@ -33,9 +33,17 @@ const Kits = {
       R: { shape: 'target', col: '214,184,120', range: 350, use: ['tf', 'pick', 'trade'], ult: 'ksante' },
     },
   },
-  // 챔피언별 라인 클리어 속도 (평타 · 스킬로 웨이브를 정리하는 빠르기, 1 = 보통). 스킬 하나의 클리어량은 각 스킬의 clr
-  CLEAR: { Rumble: 1.2, Ambessa: 1, KSante: .7 },
-  clearOf(c) { return this.CLEAR[c] ?? 1; },
+  // 챔피언별 라인 클리어 속도 (평타 · 스킬로 웨이브를 정리하는 빠르기, 1 = 보통 · 0.62 ~ 1.4). 스킬 하나의 클리어량은 각 스킬의 clr
+  //   값: data/champ-clear.json (tools/clear-auto.py — 광역 범위 · 피해 · 재사용 · 마나를 종합한 등급, 시비르 1.4 최고 · 베인 · 쉔 .62)
+  //   데이터를 못 받았을 때만 아래 CLEAR
+  CLEAR: { Rumble: 1.2, Ambessa: .95, KSante: .72 },
+  clearOf(c, m = 14) {
+    // 데이터: [초반(4레벨 · ~6분), 중반(14분), 후반(25분~)] — 사이는 이어서. 메이지 · 성장형은 초반이 느리고 후반이 빠르다
+    const d = typeof CStats !== 'undefined' && CStats.clear && CStats.clear[c];
+    if (!d) return this.CLEAR[c] ?? 1;
+    if (!Array.isArray(d)) return d;
+    return m <= 6 ? d[0] : m <= 14 ? d[0] + (d[1] - d[0]) * (m - 6) / 8 : m <= 25 ? d[1] + (d[2] - d[1]) * (m - 14) / 11 : d[2];
+  },
   // 직접 설계한 키트 (고유 자원 · 연계 · 폼 체인지 · 한타 운용까지): 럼블 · 크산테 · 암베사
   custom(c) { return !!this.K[c]; },
   // 자동 키트: 직접 설계하지 않은 챔피언도 라인에서 스킬을 쓴다 (클리어 · 견제 · 포탑 밑 챙기기).

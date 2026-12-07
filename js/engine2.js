@@ -746,7 +746,7 @@ const Sim2 = {
         const cands = S.alive(g, k).filter(q => !q.recall && !q.tpCh && !busy.has(q) && !used.has(q) && !def[q.p.id] && q.p.id !== amb && S.dist(q.pos, j.w.p) < 90
             && (q.hp > .35 || (j.must && q.hp > .2))
             && (j.must || !((soon || push) && S.objFor(g, q, m))))   // 바깥 포탑 웨이브는 오브젝트 · 공성을 깨면서까지 가지 않는다
-          .map(q => ({ q, sc: S.dist(q.pos, j.w.p) / 2.4 - (S.LANE_OF[q.role] === j.lane && q.role !== 'SUP' ? 8 : 0) - (typeof Kits !== 'undefined' ? (Kits.clearOf(q.c) - 1) * 10 : 0)
+          .map(q => ({ q, sc: S.dist(q.pos, j.w.p) / 2.4 - (S.LANE_OF[q.role] === j.lane && q.role !== 'SUP' ? 8 : 0) - (typeof Kits !== 'undefined' ? (Kits.clearOf(q.c, g.t / 60) - 1) * 10 : 0)
             - (['mage', 'arti', 'adc'].includes(q.kind) ? 4 : 0) + (q.role === 'SUP' ? 22 : q.role === 'JGL' ? 6 : 0) - this.A(q, 'rotation') * 4 + (prev[q.p.id] && prev[q.p.id].lane === j.lane ? -20 : 0) }))
           .sort((x, y) => x.sc - y.sc).map(x => x.q);
         const pick = [];

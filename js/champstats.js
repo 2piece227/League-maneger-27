@@ -10,7 +10,8 @@ const CStats = {
       fetch('data/champ-shields.json').then(r => r.ok ? r.json() : null).catch(() => null),
       fetch('data/skill-fx.json').then(r => r.ok ? r.json() : null).catch(() => null),
       fetch('data/skill-dmg.json').then(r => r.ok ? r.json() : null).catch(() => null),
-    ]).then(([b, i, sh, fx, dm]) => { if (dm) this.dmg = dm.champs; if (b) this.base = b.champs; if (i) this.items = i.items; if (sh) this.shields = sh.champs; if (fx) { this.fx = fx.champs; if (typeof Skills !== 'undefined') Skills.cache = {}; } });
+      fetch('data/champ-clear.json').then(r => r.ok ? r.json() : null).catch(() => null),   // 챔피언별 라인 클리어 계수 (tools/clear-auto.py) → Kits.clearOf
+    ]).then(([b, i, sh, fx, dm, cl]) => { if (cl) this.clear = cl.clear; if (dm) this.dmg = dm.champs; if (b) this.base = b.champs; if (i) this.items = i.items; if (sh) this.shields = sh.champs; if (fx) { this.fx = fx.champs; if (typeof Skills !== 'undefined') Skills.cache = {}; } });
     return this._p;
   },
   // 데이터에 아직 없는 새 챔피언: 같은 공격 방식의 평균으로
