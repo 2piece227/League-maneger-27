@@ -193,7 +193,7 @@ const Market = {
       if (Neg.held(S)) return;
       const dl = this.deadline(hit.p, today);
       if (mine) this.nudge(hit.p, S, dl, today);
-      if (dl > today) { this.raise(hit.p, today); this.eve(hit.p, dl, today); return; }
+      if (dl >= today) { this.raise(hit.p, today); this.eve(hit.p, dl, today); return; }   // 결정일 당일까지는 기다린다 (그날 우리가 조건을 올리거나 합의할 수 있게). 예전에는 결정일이 시작되자마자 정해져 당일에 가 보면 이미 다른 팀과 계약해 있었다 — 베타 제보
       if (Lapse.waits(hit.p) && Lapse.of(pid).team === App.state.teamId) return;   // 만료 열흘: 원 소속팀(우리) 제안을 기다린다
       const p = hit.p, fl = this.floor(p, today);
       const ok = this.ranked(p).filter(({ o, u }) => { if (o.mine) return u >= fl; const t = App.db.teams.find(y => y.id === o.team); return t && u >= fl && (t.players.length < 6 || !t.players.some(y => y.role === p.role) || (t.players.length < 8 && this.need(t, p))) && t.players.filter(y => y.role === p.role).length < 2 && !Persona.refuses(p, t, today); });   // 그 자리 선수보다 확실히 나은 보강이면 로스터가 6명 이상이어도 유효 (0.3.26: 2군에서 올린 선수가 있다고 한화의 Kiin 제안이 계속 무효가 됐다)
@@ -271,7 +271,7 @@ const Market = {
     return L.some(x => x.mine || (App.db.teams.find(t => t.id === x.team) || {}).league === my.league) || Player.shortlist().includes(p.id);
   },
   eve(p, dl, today) {
-    if (Store.addDays(today, 1) !== dl) return;
+    if (today !== dl) return;   /* 결정일 당일: 막판 저울질 소문 */
     const R = this.ranked(p); if (R.length < 2 || !this.near(p, R.map(x => x.o), 85) || !Engine.once('eve:' + p.id + dl)) return;
     const a = App.db.teams.find(x => x.id === R[0].o.team), b = App.db.teams.find(x => x.id === R[1].o.team); if (!a || !b) return;
     this.post(`[루머] ${p.name}, ${a.short} · ${b.short} 막판 저울질`, `FA ${Sim.josa(p.name, '이', '가')} 결정을 앞두고 있습니다. 업계에서는 ${Sim.josa(a.short, '과', '와')} ${Sim.josa(b.short, '이', '가')} 마지막까지 경쟁하고 있다고 전합니다. 이르면 내일 행선지가 정해질 전망입니다.`, p.id);
