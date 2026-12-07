@@ -389,7 +389,7 @@ const Season = {
       for (const e of evs) {
         const l = this.evMatches(e.id);
         // 저장된 결과의 팀이 우선
-        l.forEach(m => { const r = this.rec(m); if (r && r.t1 && (!m.t1 || !m.t2)) { m.t1 = r.t1; m.t2 = r.t2; } });
+        l.forEach(m => { const r = this.rec(m); if (r && r.t1 && (!m.t1 || !m.t2)) { m.t1 = r.t1; m.t2 = r.t2; } else if (!r && m.t1 && m.t1 === m.t2) { m.t1 = m.t2 = null; changed = true; } });   /* 안전장치: 같은 팀끼리 잡힌 안 치른 경기는 비우고 다시 채운다 (베타 제보: KeSPA컵 4강 GEN vs GEN) */
         // 스위스 (월즈 · LCS Lock-In): 매 라운드 추첨 (js/swiss.js). 이미 예전 방식으로 치르던 대회는 예전 연결표 그대로
         // LPL 1 · 2스플릿 플레이오프: 그룹별 시드 · 상대 지목 (js/lpl.js). 이미 예전 방식으로 치르던 대회는 그대로
         if (['lpl-s1po', 'lpl-s2po'].includes(e.base) && typeof LPL !== 'undefined' && ((App.state.lplpo || {})[e.id] || !l.some(m => this.rec(m)))) { if (LPL.process(e, l)) changed = true; continue; }
@@ -420,12 +420,13 @@ const Season = {
           const rd = rounds[i].list.filter(m => !m.dead).sort((a, b) => a.t.localeCompare(b.t)), sl = src.list.filter(m => !m.dead).sort((a, b) => a.t.localeCompare(b.t));
           if (rd.some(m => this.rec(m)) || !sl.every(m => this.rec(m))) continue;
           const pick = tab === 'Third-Place Match' ? m => this.loser(m) : m => this.winner(m);
+          if (rd.some((m, j) => pick(sl[2 * j]) === pick(sl[2 * j + 1]))) { rounds[i].dup = true; rd.forEach(m => { m.t1 = m.t2 = null; }); continue; }   /* 같은 팀이 되면 일반 규칙으로 */
           rd.forEach((m, j) => { const a = pick(sl[2 * j]), b = pick(sl[2 * j + 1]); if (m.t1 !== a || m.t2 !== b) { m.t1 = a; m.t2 = b; ko = true; } });
         }
         if (ko) { changed = true; continue; }
         for (let i = 0; i < rounds.length; i++) {
           const rd = rounds[i].list.filter(m => !m.dead);
-          if (koSrc(i)) continue;   // 위에서 채운다
+          if (koSrc(i) && !rounds[i].dup) continue;   // 위에서 채운다
           if (!rd.length || rd.every(m => m.t1 && m.t2)) continue;
           const prev = rounds.slice(0, i).flatMap(r => r.list).filter(m => !m.dead);
           if (!prev.every(m => this.rec(m))) break;
