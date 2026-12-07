@@ -3,6 +3,7 @@
 //   한 세이브(진행 중인 게임)에 쿠폰마다 한 번씩만 받는다 (App.state.coupons)
 window.Coupon = {
   LIST: {
+    XMFLVMFZHEM: { name: '개발자 권한', admin: 1 },   // 판타지 관리자 모드(무제한 코인 · 관리자 팩 등)를 이 세이브와 이 기기에 준다. 이름 ADMIN과 같은 권한
   },
   norm(v) { return String(v || '').replace(/\s+/g, '').normalize('NFC').toUpperCase(); },
   redeem(raw) {
@@ -10,6 +11,7 @@ window.Coupon = {
     const c = this.LIST[code]; if (!c) return '없는 쿠폰입니다.';
     const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);   // 한국 날짜
     if (c.until && today > c.until) return '기간이 끝난 쿠폰입니다.';
+    if (c.admin) return this.admin();
     if (!App.state || !App.state.teamId) return '게임을 시작하거나 불러온 뒤 입력하세요.';
     const used = (App.state.coupons ||= {}); if (used[code]) return '이미 사용한 쿠폰입니다.';
     const got = [];
@@ -17,5 +19,16 @@ window.Coupon = {
     used[code] = today;
     try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
     return { ok: true, msg: `쿠폰 사용 완료: ${c.name || code}${got.length ? ' — ' + got.join(' · ') : ''}` };
+  },
+  // 개발자 권한: 이 기기에 기억해 두고(새 판타지도 관리자로 시작 — js/fantasy.js begin) 진행 중인 판타지에도 바로 준다
+  ADMIN_KEY: 'lm27.fzAdmin',
+  isDev() { try { return localStorage.getItem(this.ADMIN_KEY) === '1'; } catch (e) { return false; } },
+  admin() {
+    try { localStorage.setItem(this.ADMIN_KEY, '1'); } catch (e) { return '이 브라우저에서는 저장할 수 없어 권한을 줄 수 없습니다.'; }
+    const F = App.state && App.state.fantasy;
+    if (!F) return { ok: true, msg: '개발자 권한 등록 — 다음에 새로 시작하는 판타지부터 관리자 모드입니다' };
+    Object.assign(F, { admin: 1, adk: 2, prot: 999, coins: Fantasy.INF }); delete F.exAdmin;
+    try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
+    return { ok: true, msg: '개발자 권한 적용 — 이 판타지는 관리자 모드입니다 (무제한 코인 · 관리자 팩)' };
   },
 };
