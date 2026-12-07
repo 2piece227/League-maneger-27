@@ -36,12 +36,17 @@ jobs:
       - name: Prepare admin build
         env:
           BETA_CODE: '트리플코드개발자'   # 입장 코드 (출생지에 입력). 공개 코드로 쓴다
+          OLD_CODE: ${{ secrets.BETA_CODE }}   # 예전 입장 코드: 그 경로를 기억한 브라우저가 막히지 않게 같은 빌드를 예전 경로에도 둔다
         run: |
           if [ -d _admin ] && [ -n "$BETA_CODE" ]; then
             D="beta-$(printf 'lm27:%s' "$(printf %s "$BETA_CODE" | tr -d '[:space:]')" | sha256sum | cut -c1-16)"
             rm -rf _admin/.git _admin/.github
             sed -i 's#<head>#<head><meta name="robots" content="noindex,nofollow">#' _admin/index.html
             mv _admin "$D"
+            if [ -n "$OLD_CODE" ]; then
+              O="beta-$(printf 'lm27:%s' "$(printf %s "$OLD_CODE" | tr -d '[:space:]')" | sha256sum | cut -c1-16)"
+              [ "$O" != "$D" ] && cp -r "$D" "$O" && echo "예전 경로에도 같은 빌드를 둡니다"
+            fi
             echo "관리자 빌드를 숨김 경로에 올립니다"
           else
             rm -rf _admin

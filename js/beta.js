@@ -9,7 +9,11 @@
     try {
       localStorage.removeItem('lm27.insider');   // 예전 입구(공개된 경로)는 쓰지 않는다
       if (/[?&](insider=)?off\b/.test(location.search)) localStorage.removeItem('lm27.insiderDir');
-      else { const d = localStorage.getItem('lm27.insiderDir'); if (d && /^beta-[0-9a-f]{16}\/$/.test(d)) { location.replace(location.pathname.replace(/[^/]*$/, '')+ d + location.hash); return; } }
+      else { const d = localStorage.getItem('lm27.insiderDir'); if (d && /^beta-[0-9a-f]{16}\/$/.test(d)) {
+        // 경로가 실제로 있을 때만 이동 (입장 코드가 바뀌어 없어진 경로면 기억을 지우고 원래 사이트에 머문다)
+        const u = location.pathname.replace(/[^/]*$/, '') + d;
+        fetch(u, { method: 'HEAD', cache: 'no-store' }).then(r => { if (r.ok) location.replace(u + location.hash); else localStorage.removeItem('lm27.insiderDir'); }).catch(() => {});
+      } }
     } catch (e) {}
   }
   if (!/\/beta-[a-z0-9]+\//.test(location.pathname)) return;
