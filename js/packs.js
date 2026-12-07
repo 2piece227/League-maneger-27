@@ -399,6 +399,7 @@ const Packs = {
         Fantasy.gain(cs); return this.play(pk, cs, () => this.render(el)); }
       const b = e.target.closest('[data-buy]'); if (!b || b.disabled) return;
       const pk = this.mk(b.dataset.buy), x = +b.dataset.x || 1; if (!pk) return;
+      if (pk.g === 'admin' && !(typeof Fantasy !== 'undefined' && Fantasy.admin())) return UI.toast('관리자 전용 팩입니다');   // 화면에 안 보여도 구매 단계에서 한 번 더 막는다
       if (pk.limit && this.usedN(pk) >= pk.limit) return;
       const cost = pk.price * (x === 10 ? 9 : 1);
       if (FZ) { if (!pk.price) return; if (this.coins < cost) return UI.toast(`코인이 부족합니다 (🪙 ${(cost - this.coins).toLocaleString()} 더 필요)`); }
