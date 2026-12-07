@@ -165,6 +165,7 @@
 .su-seg button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 7px; cursor: pointer; }
 .su-seg button.on { background: var(--gold); color: #1a1305; }
 .su-vol { display: flex; align-items: center; gap: 8px; } .su-vol input { width: 130px; accent-color: var(--gold); } .su-vol output { width: 28px; text-align: right; font-size: 12px; color: var(--muted); }
+.su-cp { display: flex; gap: 6px; } .su-cp input { width: 150px; padding: 6px 10px; border-radius: 8px; border: 1px solid #2a3654; background: #0f1626; color: inherit; font: inherit; font-size: 13px; text-transform: uppercase; } .su-cp input:focus { outline: none; border-color: var(--gold); }
 /* 플레이 기록 */
 .pl-card h5 { margin: 16px 0 8px; font-size: 11px; letter-spacing: .12em; color: var(--muted); }
 .pl-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -190,6 +191,7 @@
   .su-row { flex-wrap: wrap; } .su-c { flex-basis: 100%; padding-left: 44px; justify-content: flex-start; }
   .su-row:has(.su-sw) { flex-wrap: nowrap; } .su-row:has(.su-sw) .su-c { flex-basis: auto; padding-left: 0; }
   .su-vol input { width: 100%; } .su-vol { flex: 1; }
+  .su-cp { flex: 1; } .su-cp input { flex: 1; width: auto; min-width: 0; }
   .pl-sum b { font-size: 14px; }
 }
 @media (max-width: 520px) { .su-login .su-c { padding-left: 0; } .cl-lg { white-space: nowrap; padding: 9px 10px; } .cl-lg span { white-space: nowrap; } }
