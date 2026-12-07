@@ -57,7 +57,13 @@ const Stove = {
     if (!this.on() || !t || t.id === this.my()) return false;
     return Object.entries(this.plans()).some(([pid, P]) => {
       if (P.to !== t.id || P.cl) return false;
-      const hit = Player.find(pid); return hit && hit.p.role === role && hit.t.id !== t.id;
+      const hit = Player.find(pid); if (!hit || hit.p.role !== role || hit.t.id === t.id) return false;
+      // 계획이 깨졌으면 기다리지 않는다: 우리 팀이 먼저 데려갔거나 · 원래 팀 말고 다른 팀에 있거나 · 입단 예정일 2주가 지났으면 그 자리는 일반 AI 규칙으로 채운다
+      //   (예전에는 이런 경우에도 3월 31일까지 그 포지션을 비워 뒀다)
+      const my = this.my(), cur = hit.p.free ? null : hit.t.id;
+      if (cur && (cur === my || cur !== P.from)) return false;
+      if (P.join && today > Store.addDays(P.join, 14)) return false;
+      return true;
     });
   },
   // AI끼리 일반 이적(잉여 매물 · 바이아웃 영입)에서 빼는 선수: 실제로 남았거나 실제로 옮긴 선수. 실제 무소속 · 생성 선수만 일반 시장
