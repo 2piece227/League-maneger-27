@@ -182,3 +182,24 @@ if os.environ.get('DBG'):
         if r['p']['name'] in ('Caliste','Caps','Berserker','Inspired','Quid','Saint','Thanatos','Upset'):
             i = r['s'] and r['s'].get('intl')
             print(r['p']['name'], r['lgkey'], 'fit' if FIT_LG.get((r['role'], r['lgkey'])) else 'pool', 'rep', r['rep'], 'intl', i and (i['g'], i['w']), round(intl_bonus(r),2), 'z', {k: round(v,1) for k,v in r['z'].items()}, 'pi', round(r['pi'],2))
+
+# ---------- 1.1.0 잠재력: 2군 기록을 소속 1군 리그 눈금으로 환산 + 나이 가산점 (시안 B) ----------
+#   환산 = a + K × 지수 × (경기 수 반영) × 1군 리그 폭 + 1군 리그 보정   ·   잠재력 = 환산 + 나이 가산점 (22세 이하만)
+#   게임(js/squad.js)은 새 커리어부터 이 값에 세이브마다 ±3 변동을 붙여 쓴다
+POT_K, POT_AGE, POT_REF = 7.5, {16: 11, 17: 10, 18: 8, 19: 6, 20: 5, 21: 3, 22: 2}, date(2026, 11, 21)
+def age_on(b):
+    y, m, d = map(int, b[:10].split('-'))
+    return POT_REF.year - y - ((POT_REF.month, POT_REF.day) < (m, d))
+pot = {}
+for r in rows:
+    p = r['p']
+    if p['lvl'] != 'cl' or not r['s'] or not r['s']['g'] or not p.get('birthdate'): continue
+    ag = age_on(p['birthdate'])
+    if ag > 22: continue
+    L1 = LG['leagues'].get(r['league'], LG['default'])
+    w = r['s']['g'] / (r['s']['g'] + 60)
+    v = a + POT_K * r['pi'] * w * L1['scale'] + L1['off'] + POT_AGE.get(ag, POT_AGE[17] if ag < 17 else 0)
+    pot[p['id']] = min(99, max(r['ovr'], round(v)))
+json.dump({'_note': '2군 기록 기반 잠재력(최고 OVR) · tools/attr-auto.py · 새 커리어부터 세이브마다 ±3', 'players': pot},
+          open(os.environ.get('POT', os.path.join(ROOT, 'potential.json')), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+print('잠재력(2군 기록)', len(pot), '명 →', os.environ.get('POT', 'data/potential.json'))
