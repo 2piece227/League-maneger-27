@@ -30,15 +30,20 @@ def raw(a, role):
 ovr = lambda a, role: round(raw(a, role) / REF[role] * 99)
 
 # ---------- 리그·팀 ----------
+# 리그 등급 (data/leagues.json, 1.1.0): 1군은 리그, 2군은 실제로 뛰는 대회(circuit)로 정한다
+#   예전: 2군은 모두 LCK CL로 처리(-13) — EMEA Masters · LRN 2군이 1군과 2~6 차이밖에 안 났다
+LG = J('leagues.json')
 def team_of(p):
     t = teams.get(p['team']) or clteams.get(p['team'])
-    if not t: return None, 'LCK', 2
-    league = t.get('league') or 'LCK'
+    if not t: return None, 'LCK', 2, LG['default']
+    if t.get('circuit'):
+        league = (teams.get(t.get('parent')) or {}).get('league') or 'LCK'
+        tier = LG['circuits'].get(t['circuit'], LG['default'])
+    else:
+        league = t.get('league') or 'LCK'
+        tier = LG['leagues'].get(league, LG['default'])
     rep = (ov.get(t.get('name'), {}) or {}).get('rep', 2)
-    return t, league, rep
-# 리그 격차 (OVR 점수). 약한 리그 기록은 상대가 약해 부풀려지므로 깎는다. 2군은 소속 리그 값에서 더 깎는다
-LEAGUE = {'LCK': 0, 'LPL': -1, 'LEC': -7, 'LCS': -11}
-CL_PEN = -13
+    return t, league, rep, tier
 
 # ---------- 지표 ----------
 def metrics(s):
@@ -55,11 +60,12 @@ rows = []
 for p in players:
     if p.get('role') not in S: continue
     s = stats.get(p['id'])
-    t, league, rep = team_of(p)
-    rows.append({'p': p, 'role': p['role'], 'league': league, 'rep': rep, 's': s, 'm': metrics(s) if s and s['g'] >= 3 else None})
+    t, league, rep, tier = team_of(p)
+    rows.append({'p': p, 'role': p['role'], 'league': league, 'rep': rep, 'tier': tier, 's': s, 'm': metrics(s) if s and s['g'] >= 3 else None})
 
 def zfit(role):
-    rs = [r for r in rows if r['role'] == role and r['m'] and r['s']['g'] >= 15]
+    # 기준 분포는 1~3등급 1군 선수로만 (하위 리그 기록이 섞이면 평균 · 편차가 흐려진다)
+    rs = [r for r in rows if r['role'] == role and r['m'] and r['s']['g'] >= 15 and r['tier']['tier'] <= 3]
     mu = {k: sum(r['m'][k] for r in rs) / len(rs) for k in KEYS}
     sd = {k: math.sqrt(sum((r['m'][k] - mu[k]) ** 2 for r in rs) / len(rs)) or 1 for k in KEYS}
     return mu, sd
@@ -75,12 +81,13 @@ for r in rows:
     r['z']['dth'] = -r['z']['dth']  # 덜 죽을수록 +
 
 # 실력 지수: 포지션마다 중요한 지표 비중이 다르다
+# 1.1.0: 승률 비중을 낮춤 (.30~.40 → .20~.25) — 승률은 팀 전력 몫이 커서 약한 리그 강팀 선수가 부풀려졌다
 W = {
-    'TOP': {'kda': .2, 'gsh': .2, 'dpm': .15, 'dth': .1, 'kp': .05, 'wr': .3},
-    'JGL': {'kda': .2, 'kp': .2, 'gsh': .1, 'dth': .1, 'dpm': .05, 'wr': .35},
-    'MID': {'kda': .2, 'gsh': .15, 'dpm': .2, 'kp': .1, 'dth': .05, 'wr': .3},
-    'BOT': {'kda': .2, 'gsh': .15, 'dpm': .2, 'dth': .1, 'kp': .05, 'wr': .3},
-    'SUP': {'kda': .15, 'kp': .2, 'vspm': .15, 'dth': .1, 'wr': .4},
+    'TOP': {'kda': .25, 'gsh': .25, 'dpm': .15, 'dth': .1, 'kp': .05, 'wr': .2},
+    'JGL': {'kda': .25, 'kp': .24, 'gsh': .14, 'dth': .1, 'dpm': .05, 'wr': .22},
+    'MID': {'kda': .25, 'gsh': .15, 'dpm': .25, 'kp': .1, 'dth': .05, 'wr': .2},
+    'BOT': {'kda': .2, 'gsh': .2, 'dpm': .25, 'dth': .1, 'kp': .05, 'wr': .2},
+    'SUP': {'kda': .2, 'kp': .25, 'vspm': .2, 'dth': .1, 'wr': .25},
 }
 def intl_bonus(r):
     i = r['s'] and r['s'].get('intl')
@@ -101,9 +108,10 @@ mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
 b = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
 B_MIN = float(os.environ.get('B', 6))  # 기준 선수끼리는 실력 차가 작아 기울기가 눌린다 → 하위권까지 퍼지게 최소 기울기
 b = max(b, B_MIN)
-lg = lambda r: LEAGUE.get(r['league'], -11) + (CL_PEN if r['p']['lvl'] == 'cl' else 0)
+lg = lambda r: r['tier']['off']
 a = sum(y - b * x - lg(r) for r, x, y in zip(anc, xs, ys)) / len(anc)
-for r in rows: r['ovr'] = max(40, min(99, round(a + b * r['pi'] + lg(r))))
+# 등급별: 평균 보정(off) + 기록 차이 폭(scale) + 상한(cap). 하위 리그에서 압도해도 위가 막힌다
+for r in rows: r['ovr'] = max(40, min(r['tier']['cap'], round(a + b * r['pi'] * r['tier']['scale'] + lg(r))))
 
 # ---------- 세부 능력치: 목표 OVR 근처에서 지표대로 강점·약점을 준다 ----------
 PROFILE = {  # 능력치 ← 지표 z 가중
@@ -149,10 +157,10 @@ if '--report' in sys.argv or True:
     print('기준 선수 검증 (수동 OVR / 기록 추정):')
     print('  ' + ', '.join(f"{r['p']['name']} {r['ovr_m']}/{r['ovr']}" for r in sorted(anc, key=lambda r: -r['ovr_m'])))
     err = sum(abs(r['ovr_m'] - r['ovr']) for r in anc) / len(anc); print(f'  평균 오차 {err:.1f}')
-    json.dump([{'id': r['p']['id'], 'name': r['p']['name'], 'role': r['role'], 'team': r['p']['team'], 'league': r['league'], 'lvl': r['p']['lvl'],
+    json.dump([{'id': r['p']['id'], 'name': r['p']['name'], 'role': r['role'], 'team': r['p']['team'], 'league': r['league'], 'lvl': r['p']['lvl'], 'tier': r['tier']['tier'], 'circuit': (clteams.get(r['p']['team']) or {}).get('circuit', r['league']),
                 'g': r['s']['g'] if r['s'] else 0, 'pi': round(r['pi'], 2), 'ovr': r['ovr_m'] if r['p']['id'] in manual else r['ovr'], 'manual': r['p']['id'] in manual} for r in rows],
               open(os.path.join(os.environ.get('TMP', '.'), 'attr-report.json'), 'w', encoding='utf8'), ensure_ascii=False)
 
 json.dump({'_note': '자동 산정 (tools/attr-auto.py). 수동 값(attributes.json)이 있으면 그쪽이 우선.', 'scale': {'a': round(a, 2), 'b': round(b, 2)}, 'players': out},
-          open(os.path.join(ROOT, 'attributes-auto.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+          open(os.environ.get('OUT') or os.path.join(ROOT, 'attributes-auto.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 print(f'자동 산정 {len(out)}명 → data/attributes-auto.json')

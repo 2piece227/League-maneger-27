@@ -1,0 +1,21 @@
+{
+  "_note": "리그 등급 하나로 (1.1.0). off: OVR 평균 보정(LCK 0 기준) · scale: 기록 차이를 OVR 차이로 옮기는 폭(하위 리그는 상대가 약해 기록이 부풀려지므로 좁게) · cap: 그 리그에서 기록만으로 오를 수 있는 OVR 상한. tools/attr-auto.py 가 쓴다",
+  "leagues": {
+    "LCK": { "tier": 1, "off": 0, "scale": 1, "cap": 99 },
+    "LPL": { "tier": 1, "off": -1, "scale": 1, "cap": 99 },
+    "LEC": { "tier": 2, "off": -7, "scale": 0.9, "cap": 91 },
+    "LCS": { "tier": 3, "off": -11, "scale": 0.85, "cap": 84 }
+  },
+  "circuits": {
+    "LCK Challengers League": { "tier": 4, "off": -13, "scale": 0.7, "cap": 78 },
+    "LoL Development League": { "tier": 4, "off": -14, "scale": 0.7, "cap": 76 },
+    "World Star Challengers Invitational": { "tier": 4, "off": -15, "scale": 0.7, "cap": 75 },
+    "WSCI-LPL Regional Qualifier": { "tier": 4, "off": -16, "scale": 0.65, "cap": 74 },
+    "Asia Masters Elite Invitational Tournament": { "tier": 4, "off": -16, "scale": 0.65, "cap": 74 },
+    "EMEA Masters": { "tier": 4, "off": -19, "scale": 0.65, "cap": 72 },
+    "Liga Española de League of Legends": { "tier": 5, "off": -21, "scale": 0.6, "cap": 68 },
+    "La Ligue Française": { "tier": 5, "off": -21, "scale": 0.6, "cap": 68 },
+    "Liga Regional Norte": { "tier": 5, "off": -24, "scale": 0.6, "cap": 64 }
+  },
+  "default": { "tier": 5, "off": -22, "scale": 0.6, "cap": 66 }
+}
