@@ -164,7 +164,7 @@ const Fantasy = {
     // ADMINS 이름은 같은 이름의 디스코드 계정으로 로그인해 있어야 관리자 모드 (이름만 따라 쳐서는 켜지지 않게)
     const discordAs = n => { if (typeof Cloud === 'undefined' || !Cloud.member()) return false; const u = Cloud.user(), m = u.user_metadata || {}, c = m.custom_claims || {};
       return (u.app_metadata || {}).provider === 'discord' && [c.global_name, m.full_name, m.name, m.user_name, m.preferred_username].some(x => x && String(x).trim() === n); };
-    const admin = name === this.ADMIN || (this.ADMINS.includes(name) && discordAs(name));
+    const admin = name === this.ADMIN || (this.ADMINS.includes(name) && discordAs(name)) || (typeof Coupon !== 'undefined' && Coupon.isDev());   // 쿠폰으로 받은 개발자 권한 (js/coupon.js)
     const F = { v: 1, team: t.id, n: 0, cards: [], lineup: {}, staff: [], coins: admin ? this.INF : 50000, ...(admin ? { admin: 1, adk: 2, prot: 999 } : {}), pity: { e: 0, i: 0, p: 0 }, used: { wk: null }, paid: {}, W: 0, L: 0, since: Clock.today() };
     App.state.fantasy = F;   // gain()이 F를 쓴다 — 아래 Game.start가 상태를 새로 만들 때 함께 넘긴다
     [...this.ROLES.map(r => S.slots[r]), ...(S.staff || [])].filter(Boolean).forEach(c => this.gain([c]));
