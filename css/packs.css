@@ -645,3 +645,6 @@ body.ol-live .mu { z-index: 9060; right: auto; left: 14px; bottom: 64px; flex-di
 .pk-card.t-icon.in::after { animation: icShine 7.5s .3s ease-in-out infinite; }
 @keyframes icShine { 0% { background-position: 100% 0%; } 33.3%, 100% { background-position: 0% 100%; } }
 @media (prefers-reduced-motion: reduce) { .pk-card.t-icon::after { animation: none; opacity: 0; } }
+
+/* ICON 카드: 선수 이름 위 가로선 없음 */
+.pk-card.t-icon .pk-name, .pk-card.t-icon.art .pk-name { border-top: 0; }
