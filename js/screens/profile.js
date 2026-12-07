@@ -3,18 +3,27 @@ Screens.profile = {
   SECS: ['basic', 'career', 'look'],
   sec: 'basic',
 
-  // 깃허브 주소(github.io)에서만: 출생지에 비밀 코드를 넣으면 이 브라우저는 앞으로 lm27.party와 같은 최신 빌드로 열린다 (js/beta.js)
-  //   최신 빌드는 깃허브의 베타 경로에 있고, 세이브는 그 경로 전용이다. 온라인 대련 · 접속자 수는 lm27.party 서버에 붙는다
-  INSIDER: '트리플코드개발자',
+  // 깃허브 주소(github.io)에서만: 출생지에 입장 코드를 넣으면 이 브라우저는 앞으로 관리자 빌드(개발 브랜치)로 열린다 (js/beta.js)
+  //   코드는 저장소에 적지 않는다: 코드로 경로(beta- + sha256('lm27:'+코드) 앞 16자)를 계산해 그 경로가 실제로 있을 때만 이동한다
+  //   경로는 GitHub Pages 배포가 저장소 비밀값 BETA_CODE로 같은 식으로 만든다 (.github/workflows/pages.yml). 세이브는 그 경로 전용
   insider(v) {
-    if (String(v).replace(/\s+/g, '').normalize('NFC') !== this.INSIDER || !/github\.io$/.test(location.hostname) || window.LM_BETA || this._ins) return;
-    this._ins = true;
-    try {
-      localStorage.setItem('lm27.insider', '1');
-      localStorage.setItem('beta:lm27.oserver', 'https://lm27.party');   // 베타 경로는 저장소 키 앞에 'beta:'가 붙는다 (js/beta.js) → 그쪽 온라인 서버 주소
-    } catch (e) { this._ins = false; return; }
-    UI.toast('🔓 최신 빌드로 이동합니다 (원래 사이트: 주소 뒤에 ?insider=off)', 3000);
-    setTimeout(() => location.replace(location.pathname.replace(/[^/]*$/, '') + window.LM_INSIDER_DIR), 1500);
+    clearTimeout(this._insT);
+    const code = String(v).replace(/\s+/g, '').normalize('NFC');
+    if (code.length < 4 || !/github\.io$/.test(location.hostname) || window.LM_BETA || this._ins || !(window.crypto && crypto.subtle)) return;
+    this._insT = setTimeout(async () => {
+      try {
+        const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('lm27:' + code));
+        const dir = 'beta-' + [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16) + '/';
+        const base = location.pathname.replace(/[^/]*$/, '');
+        const r = await fetch(base + dir + 'index.html', { method: 'HEAD', cache: 'no-store' });
+        if (!r.ok || this._ins) return;
+        this._ins = true;
+        localStorage.setItem('lm27.insiderDir', dir);
+        localStorage.setItem('beta:lm27.oserver', 'https://lm27.party');   // 관리자 빌드는 저장소 키 앞에 'beta:'가 붙는다 (js/beta.js) → 온라인 서버 주소
+        UI.toast('🔓 관리자 빌드로 이동합니다 (원래 사이트: 주소 뒤에 /off)', 3000);
+        setTimeout(() => location.replace(base + dir), 1500);
+      } catch (e) {}
+    }, 700);
   },
 
   init() {

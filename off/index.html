@@ -5,7 +5,7 @@
 <p>원래 사이트로 돌아갑니다…</p>
 <script>
   // 숨은 입구(js/beta.js) 표시를 지우고 원래 깃허브 사이트로 — 주소 끝에 /off 만 붙이면 된다
-  try { localStorage.removeItem('lm27.insider'); } catch (e) {}
+  try { localStorage.removeItem('lm27.insider'); localStorage.removeItem('lm27.insiderDir'); } catch (e) {}
   location.replace('../');
 </script>
 </body></html>
