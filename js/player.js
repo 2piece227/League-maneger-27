@@ -126,23 +126,57 @@ const Player = {
   inquiryModal(id) { Transfer.open(id); },
 
   // ---------- 로스터 > 선수 비교 ----------
-  cmp: [null, null],
+  cmp: [null, null], cmpLv: [0, 0],
+  // 강화 단계(+0~+10)를 반영한 능력치 · OVR (판타지 강화와 같은 식: 모든 능력치를 같은 비율로 — js/fantasy.js attrOf)
+  cmpUP: [0, 1, 2, 4, 6, 8, 11, 14, 17, 21, 25],
+  cmpAttr(p, lv) {
+    const a = JSON.parse(JSON.stringify(p.attributes || {})); if (!lv || p.role === 'COACH') return a;
+    const b = Attributes.ovrFree(a, p.role), k = (b + this.cmpUP[lv]) / (b || 1);
+    ['physical', 'macro', 'mental', 'role'].forEach(g => Object.keys(a[g] || {}).forEach(q => { a[g][q] = a[g][q] * k; }));
+    return a;
+  },
+  cmpOvr(p, lv) { return (p.ovr || 0) + this.cmpUP[lv || 0]; },
+  // 능력치 비교표: 가운데 이름, 양쪽 값, 높은 쪽에 ▲차이 (막대로 크기도)
+  cmpTable(A, B, la, lb) {
+    if (!A || !B) return '';
+    const f = v => (Math.round(v * 10) / 10).toFixed(1);
+    const row = (name, a, b, cls = '', fmt = f) => {
+      const d = Math.round((a - b) * 10) / 10, w = v => Math.max(4, Math.min(100, v / (cls ? 120 : 20) * 100));
+      const up = x => `<em class="cmp-up">▲ ${cls ? Math.abs(Math.round(d)) : f(Math.abs(d))}</em>`;
+      return `<div class="cmp-tr ${cls}"><span class="cmp-dl">${d > 0 ? up() : ''}</span><b class="${d > 0 ? 'win' : d < 0 ? 'lose' : ''}">${fmt(a)}</b><i class="cmp-bar l"><u style="width:${w(a)}%"></u></i>`
+        + `<span class="cmp-n">${name}</span><i class="cmp-bar r"><u style="width:${w(b)}%"></u></i><b class="${d < 0 ? 'win' : d > 0 ? 'lose' : ''}">${fmt(b)}</b><span class="cmp-dr">${d < 0 ? up() : ''}</span></div>`;
+    };
+    const pa = A.p, pb = B.p, aa = this.cmpAttr(pa, la), ab = this.cmpAttr(pb, lb);
+    let h = row('OVR', this.cmpOvr(pa, la), this.cmpOvr(pb, lb), 'ovr', v => String(v));
+    Object.entries(Attributes.groups).forEach(([g, G0]) => {
+      h += `<div class="cmp-gh">${G0.label}</div>`;
+      Object.entries(G0.keys).forEach(([k, n]) => { h += row(n, (aa[g] || {})[k] || 0, (ab[g] || {})[k] || 0); });
+    });
+    const ra = Attributes.role[pa.role] || {}, rb = Attributes.role[pb.role] || {};
+    h += `<div class="cmp-gh">특화${pa.role !== pb.role ? ' <small>(포지션이 달라 항목이 다릅니다)</small>' : ''}</div>`;
+    if (pa.role === pb.role) Object.entries(ra).forEach(([k, n]) => { h += row(n, (aa.role || {})[k] || 0, (ab.role || {})[k] || 0); });
+    else { const ka = Object.entries(ra), kb = Object.entries(rb); for (let i = 0; i < Math.max(ka.length, kb.length); i++) { const x = ka[i], y = kb[i]; h += `<div class="cmp-tr"><span class="cmp-dl"></span><b>${x ? f((aa.role || {})[x[0]] || 0) : '-'}</b><i class="cmp-bar l"><u style="width:${x ? Math.min(100, ((aa.role || {})[x[0]] || 0) * 5) : 0}%"></u></i><span class="cmp-n">${x ? x[1] : ''} · ${y ? y[1] : ''}</span><i class="cmp-bar r"><u style="width:${y ? Math.min(100, ((ab.role || {})[y[0]] || 0) * 5) : 0}%"></u></i><b>${y ? f((ab.role || {})[y[0]] || 0) : '-'}</b><span class="cmp-dr"></span></div>`; } }
+    return `<div class="card cmp-table"><h3>능력치 비교 <small>강화 단계 반영 · 높은 쪽에 ▲ 차이</small></h3>${h}</div>`;
+  },
   async compare(el) {
     await Promise.all([Portal.ready, Mastery.load(), Traits.load()]);
     const mine = this.team().players;
     if (!this.cmp[0]) this.cmp = [mine[0]?.id, mine[1]?.id];
-    const opts = sel => App.db.teams.map(t => `<optgroup label="${UI.esc(t.name)}">${t.players.map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${UI.esc(p.name)} (${G.ROLE_KO[p.role] || p.role})</option>`).join('')}</optgroup>`).join('');
+    const all = App.db.teams.flatMap(t => t.players.map(p => ({ p, t })));
+    const label = x => `${x.p.name} · ${x.t.short} ${G.ROLE_KO[x.p.role] || x.p.role}`;
+    const dl = `<datalist id="cmp-names">${all.map(x => `<option value="${UI.esc(label(x))}"></option>`).join('')}</datalist>`;
     const card = (id, i) => {
       const hit = this.find(id);
-      if (!hit) return '<div class="card"></div>';
-      const { p, t } = hit;
+      if (!hit) return '<div class="card cmp-card"></div>';
+      const { p, t } = hit, lv = this.cmpLv[i] || 0;
       const st = Roster.status(p);
       const pool = Mastery.pool(p.id);
       const sq = (SoloQ.cache || SoloQ.build()).ladder.find(a => a.player && a.player.id === p.id);
       return `
         <div class="card cmp-card">
-          <select class="ch-sort cmp-sel" data-i="${i}">${opts(id)}</select>
-          <div class="cmp-head">${G.face(p, 'pl-ph')}<div>${G.ovr(p)}<b>${UI.esc(p.name)}</b><span>${G.team(t, 'xs')} ${UI.esc(t.short)} · ${G.pos(p.role, true)}</span></div></div>
+          <div class="cmp-pick"><input class="cmp-q" data-i="${i}" list="cmp-names" placeholder="선수 이름 검색" value="${UI.esc(label(hit))}" autocomplete="off" spellcheck="false">
+            <select class="ch-sort cmp-lv" data-i="${i}" title="강화 단계">${this.cmpUP.map((_, n) => `<option value="${n}"${n === lv ? ' selected' : ''}>+${n}</option>`).join('')}</select></div>
+          <div class="cmp-head">${G.face(p, 'pl-ph')}<div><span class="ovr-b">${G.ovr({ ...p, ovr: this.cmpOvr(p, lv) })}${lv ? `<small class="cmp-lvb">+${lv}강</small>` : ''}</span><b>${UI.esc(p.name)}</b><span>${G.team(t, 'xs')} ${UI.esc(t.short)} · ${G.pos(p.role, true)}</span></div></div>
           <dl class="cr-dl">
             <dt>나이</dt><dd>${p.age || '-'}세</dd>
             ${typeof Growth !== 'undefined' && Growth.spark(p.id) ? `<dt>OVR 추이</dt><dd>${Growth.spark(p.id)}</dd>` : ''}
@@ -168,9 +202,20 @@ const Player = {
     el.innerHTML = `
       <div class="cr-page">
         ${Career.head('선수 비교', '리그 전체 선수 중 두 명을 골라 비교합니다. ')}
+        ${dl}
         <div class="cmp-grid">${card(this.cmp[0], 0)}<div class="cmp-vs">VS</div>${card(this.cmp[1], 1)}</div>
+        ${this.cmpTable(this.find(this.cmp[0]), this.find(this.cmp[1]), this.cmpLv[0], this.cmpLv[1])}
       </div>`;
-    $$('.cmp-sel', el).forEach(s => s.onchange = () => { this.cmp[+s.dataset.i] = s.value; this.compare(el); });
+    // 이름 검색: 목록에서 고르거나 이름만 쳐도 (정확히 같은 이름 → 앞부분이 같은 이름 → 포함) 찾는다
+    const pick = (i, v) => {
+      const q = String(v || '').trim().toLowerCase(); if (!q) return;
+      const n = x => x.p.name.toLowerCase();
+      const hit = all.find(x => label(x).toLowerCase() === q) || all.find(x => n(x) === q) || all.find(x => n(x).startsWith(q)) || all.find(x => n(x).includes(q) || (x.p.realName || '').toLowerCase().includes(q));
+      if (!hit) return UI.toast('그 이름의 선수를 찾지 못했습니다');
+      this.cmp[i] = hit.p.id; this.compare(el);
+    };
+    $$('.cmp-q', el).forEach(s => { s.onchange = () => pick(+s.dataset.i, s.value); s.onkeydown = e => { if (e.key === 'Enter') pick(+s.dataset.i, s.value); }; s.onfocus = () => s.select(); });
+    $$('.cmp-lv', el).forEach(s => s.onchange = () => { this.cmpLv[+s.dataset.i] = +s.value; this.compare(el); });
   },
 
   // ---------- 로스터 > 계약 현황 ----------

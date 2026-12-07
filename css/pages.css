@@ -48,7 +48,24 @@
 .neg-row span { color: var(--muted); }
 
 /* 선수 비교 */
-.cmp-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: start; }
+.cmp-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: stretch; }   /* 양쪽 패널 폭 · 높이를 똑같이 */
+.cmp-pick { display: flex; gap: 6px; }
+.cmp-q { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid #2a3654; background: #0f1626; color: inherit; font: inherit; font-size: 13px; }
+.cmp-q:focus { outline: none; border-color: var(--gold); }
+.cmp-lv { width: 68px; flex: none; }
+.cmp-head .ovr-b { display: inline-flex; align-items: center; gap: 6px; }
+.cmp-lvb { font-size: 11px; font-weight: 700; color: #1a1205; background: linear-gradient(#f6d77a, #d9a93f); border-radius: 4px; padding: 1px 5px; }
+.cmp-table { margin-top: 12px; padding-bottom: 10px; }
+.cmp-table h3 { font-size: 15px; margin: 0 0 8px; } .cmp-table h3 small { font-size: 11px; color: var(--muted); font-weight: 500; margin-left: 6px; }
+.cmp-gh { font-size: 11px; font-weight: 700; color: var(--gold-2); letter-spacing: .04em; margin: 12px 0 4px; } .cmp-gh small { color: var(--muted); font-weight: 500; }
+.cmp-tr { display: grid; grid-template-columns: 52px 46px minmax(0, 1fr) 120px minmax(0, 1fr) 46px 52px; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 13px; }
+.cmp-tr b { font-family: var(--f-ui); font-size: 15px; color: #c9d3e6; text-align: center; } .cmp-tr b.win { color: #8fd3ff; font-weight: 800; } .cmp-tr b.lose { color: #7c879c; font-weight: 500; }
+.cmp-tr.ovr b { font-size: 22px; } .cmp-tr.ovr .cmp-n { font-weight: 800; color: var(--gold); }
+.cmp-n { text-align: center; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmp-bar { height: 6px; border-radius: 3px; background: #1a2338; display: flex; overflow: hidden; } .cmp-bar.l { justify-content: flex-end; }
+.cmp-bar u { display: block; height: 100%; background: #3b6fb0; border-radius: 3px; } .cmp-tr b.win + .cmp-bar u, .cmp-bar.r:has(+ b.win) u { background: #5fb8ff; }
+.cmp-dl { text-align: right; } .cmp-dr { text-align: left; }
+.cmp-up { font-style: normal; font-weight: 800; color: #4ade80; font-size: 13px; white-space: nowrap; }
 .cmp-vs { align-self: center; font-family: var(--f-title); font-size: 26px; color: var(--gold); }
 .cmp-card { display: flex; flex-direction: column; gap: 10px; }
 .cmp-card h4 { font-size: 13px; margin: 6px 0 0; }
@@ -254,7 +271,9 @@
 
 @media (max-width: 1023px) {
   .mt-roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cmp-grid { grid-template-columns: 1fr; }
+  .cmp-grid { grid-template-columns: minmax(0, 1fr); }
+  .cmp-tr { grid-template-columns: 40px 38px minmax(0, 1fr) 76px minmax(0, 1fr) 38px 40px; gap: 4px; font-size: 12px; }
+  .cmp-tr b { font-size: 13px; } .cmp-up { font-size: 11px; }
   .cmp-vs { justify-self: center; }
 }
 @media (max-width: 767px) {
