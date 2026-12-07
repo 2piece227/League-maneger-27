@@ -450,7 +450,7 @@ const Squad = {
       p.attributes[g][k] = Math.min(20, p.attributes[g][k] + d * (.4 + G.rand(p.id + Clock.today() + k, 'ag') * 1.2));
     }));
     p.ovr = Attributes.overall(p.attributes, p.role); p.ca = this.round(Attributes.raw(p.attributes, p.role)); p.pa = Math.max(p.pa, p.ca);
-    if (!p.gen) this.dev()[p.id] = { ca: p.ca, attributes: p.attributes, evalCa: p.evalCa };
+    if (!p.gen) this.dev()[p.id] = { ca: p.ca, pa: p.pa, attributes: p.attributes, evalCa: p.evalCa };   // 잠재력도 저장: 예전에는 빠져 있어 불러올 때마다 (자란 기량 + 남은 성장폭)으로 다시 계산돼 해마다 OVR 99가 쏟아졌다
   },
 
   // ---------- 실제 선수 성장 · 노쇠 (모든 팀 1군 · 2군) ----------
@@ -469,7 +469,7 @@ const Squad = {
     Attributes.AGE_DOWN.forEach(k => { if (p.attributes.physical && k in p.attributes.physical) p.attributes.physical[k] = Math.max(1, p.attributes.physical[k] - down); });
     if (up) Attributes.AGE_UP.forEach(k => { if (p.attributes.macro && k in p.attributes.macro) p.attributes.macro[k] = Math.min(20, p.attributes.macro[k] + up); });
     p.ovr = Attributes.overall(p.attributes, p.role); p.ca = this.round(Attributes.raw(p.attributes, p.role));
-    this.dev()[p.id] = { ...(this.dev()[p.id] || {}), ca: p.ca, attributes: p.attributes };
+    this.dev()[p.id] = { ...(this.dev()[p.id] || {}), ca: p.ca, pa: p.pa, attributes: p.attributes };
   },
   growReal(today) {
     App.db.teams.forEach(t => [...t.players.map(p => [p, 'first']), ...(t.cl || []).map(p => [p, 'cl'])].forEach(([p, lv]) => {
