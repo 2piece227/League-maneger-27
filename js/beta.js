@@ -8,8 +8,11 @@
   const own = /^beta\.lm27\.party$|\.workers\.dev$/.test(location.hostname);
   if (!own && !/\/beta-[a-z0-9]+\//.test(location.pathname)) return;
   window.LM_BETA = true;
+  // 깃허브 숨은 경로의 '라이브 복사본'(입장 코드 트리플코드개발자 · 베타 브랜치): lm27.party와 똑같이 보이게 (BETA 표시 · '베타' 꼬리표 없음)
+  //   배포(.github/workflows/pages.yml, main)가 index.html 머리에 window.LM_COPY = 1을 넣는다. 저장소는 'live:'로 관리자 빌드('beta:')와도 따로
+  const copy = !own && !!window.LM_COPY; if (copy) window.LM_SITE = true;
   if (own) { addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.textContent = 'BETA'; b.title = '베타 테스트 빌드'; b.style.cssText = 'position:fixed;left:6px;bottom:30px;z-index:99999;padding:2px 8px;border-radius:6px;background:#e2575c;color:#fff;font:700 11px/1.6 sans-serif;letter-spacing:.08em;opacity:.85'; document.body.appendChild(b); }); return; }
-  const P = 'beta:', S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem, k = S.key, len = Object.getOwnPropertyDescriptor(S, 'length').get;
+  const P = copy ? 'live:' : 'beta:', S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem, k = S.key, len = Object.getOwnPropertyDescriptor(S, 'length').get;
   const mine = st => { const out = [], n = len.call(st); for (let i = 0; i < n; i++) { const x = k.call(st, i); if (x && x.startsWith(P)) out.push(x.slice(P.length)); } return out; };
   S.getItem = function (x) { return g.call(this, P + x); };
   S.setItem = function (x, v) { return s.call(this, P + x, v); };
@@ -19,9 +22,10 @@
   Object.defineProperty(S, 'length', { configurable: true, get() { return mine(this).length; } });
   if (typeof IDBFactory !== 'undefined') {
     const o = IDBFactory.prototype.open, d = IDBFactory.prototype.deleteDatabase;
-    IDBFactory.prototype.open = function (name, ...a) { return o.call(this, name + '-beta', ...a); };
-    IDBFactory.prototype.deleteDatabase = function (name, ...a) { return d.call(this, name + '-beta', ...a); };
+    IDBFactory.prototype.open = function (name, ...a) { return o.call(this, name + (copy ? '-live' : '-beta'), ...a); };
+    IDBFactory.prototype.deleteDatabase = function (name, ...a) { return d.call(this, name + (copy ? '-live' : '-beta'), ...a); };
   }
+  if (copy) return;
   document.title = '[BETA] ' + document.title;
   addEventListener('DOMContentLoaded', () => {
     const b = document.createElement('div');
