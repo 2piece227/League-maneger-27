@@ -318,7 +318,7 @@ const Fantasy = {
     if (!this.on() || this._nav) return; this._nav = 1;
     NAV_ICON.cards = 'M4 7h11v14H4zM9 3h11v14';
     NAV_ICON.gift = 'M3 9h18v4H3zM5 13h14v8H5zM12 9v12M12 9c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1';
-    NAV.splice(1, 0, { id: 'event', label: '이벤트', icon: 'gift', tabs: [['daily', '일일보상'], ['coupon', '쿠폰센터'], ['more', '추가 이벤트']] });   // 홈과 판타지 사이 (2026-12-08)
+    NAV.splice(1, 0, { id: 'event', label: '이벤트', icon: 'gift', tabs: [['daily', '일일보상'], ['trade', '교환'], ['coupon', '쿠폰센터'], ['more', '추가 이벤트']] });   // 홈과 판타지 사이 (2026-12-08)
     NAV.splice(2, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['collection', '컬렉션'], ['shop', '팩 상점'], ['online', '온라인 대련']] });
     const R = NAV.find(m => m.id === 'roster'); R.tabs = R.tabs.filter(t => t[0] !== 'contracts'); R.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => !['roster-challengers', 'roster-academy', 'roster-relations'].includes(g[0])); });   // 선수 관계 · 팀합 화면도 없음
     const i = NAV.findIndex(m => m.id === 'recruit'); if (i >= 0) NAV.splice(i, 1);
@@ -669,6 +669,13 @@ const FzEvent = {
       UI.toast(msg, 3500); this.daily(el);
     };
   },
+  // 교환: { name, desc, cost: '필요한 것 설명' } 를 TRADES에 추가하면 패널로 뜬다 (교환 기능은 상품이 정해지면 붙인다)
+  TRADES: [],
+  trade(el) {
+    const L = this.TRADES;
+    el.innerHTML = this.head('교환', '모은 재화나 아이템을 보상으로 교환할 수 있어요.') + (L.length ? `<div class="fe-cps">${L.map(x => `<div class="card fe-cpi"><div><b>${UI.esc(x.name)}</b>${x.cost ? `<small>${UI.esc(x.cost)}</small>` : ''}${x.desc ? `<p>${UI.esc(x.desc)}</p>` : ''}</div><button class="btn-ghost sm" disabled>교환</button></div>`).join('')}</div>`
+      : '<div class="card"><p class="pk-note" style="text-align:center;padding:40px 0">지금 교환할 수 있는 상품이 없습니다. 상품이 준비되면 여기에서 교환할 수 있어요.</p></div>');
+  },
   coupon(el) {
     const used = (App.state && App.state.coupons) || {}, today = this.today();
     const L = Object.entries(Coupon.LIST).filter(([, c]) => !c.hidden && (!c.until || c.until >= today));
@@ -688,5 +695,6 @@ const FzEvent = {
   },
 };
 Views['event-daily'] = el => FzEvent.daily(el);
+Views['event-trade'] = el => FzEvent.trade(el);
 Views['event-coupon'] = el => FzEvent.coupon(el);
 Views['event-more'] = el => FzEvent.more(el);
