@@ -42,6 +42,16 @@ const Stove = {
     if (same.length >= 2 && same.every(x => (x.ovr || 0) >= (p.ovr || 0))) return false;
     const o = Market.deal(p, X, 1.05, 'fa'); return Club.wageRoom(X) + Club.budget(X) * .2 >= o.salary;
   },
+  // 우리가 협상 중인 FA의 '공식 행선지' 제안: 그 팀은 실제 입단을 기다리느라(incoming) 시장에 제안을 넣지 않으므로,
+  //   결정일에 우리 제안 혼자 남지 않게 그 팀 제안을 같이 올려 겨루게 한다 (예전에는 기본 요구액만 맞춰도 Zeus를 데려올 수 있었다)
+  //   계획이 살아 있을 때만: 따르는 계획 · 그 팀 자리와 연봉이 맞음 · 입단 예정일 2주 안
+  rival(p, list, today = Clock.today()) {
+    const P = this.plan(p); if (!P || !P.to || P.to === 'out' || P.cl) return null;
+    const X = App.db.teams.find(t => t.id === P.to), my = this.my(); if (!X || X.id === my || list.some(o => o.team === X.id)) return null;
+    if (P.join && today > Store.addDays(P.join, 14)) return null;
+    if (!this.fits(p, X)) return null;
+    return { ...Market.deal(p, X, 1.05, 'fa'), team: X.id, plan: true };
+  },
   // 실제로 다른 팀으로 간 선수의 그 팀 (관심 구단)
   want(p) { const P = this.plan(p); return P && P.to && P.to !== 'out' ? P.to : null; },
   // 계약 판단 가중치 (Deal.judge): 실제로 간 팀 +, 실제로 떠난 팀 · 다른 팀 −. 우리 팀이 끼면 이 정도 차이를 돈 · 조건으로 넘어설 수 있다

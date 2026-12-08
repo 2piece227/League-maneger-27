@@ -309,7 +309,7 @@ const Market = {
   },
   offersFor(p) {
     const S = Contract.st().neg[p.id], list = [...(this.fa()[p.id] || [])];
-    if (S && S.pending && S.bid) list.push({ ...S.bid, team: App.state.teamId, mine: true });
+    if (S && S.pending && S.bid) { list.push({ ...S.bid, team: App.state.teamId, mine: true }); const pl = typeof Stove !== 'undefined' && Stove.on() && Stove.rival(p, list); if (pl) list.push(pl); }   // 1.1.0: 공식 행선지 팀도 겨룬다 (js/stove.js rival)
     return list;
   },
   ranked(p) { return this.offersFor(p).map(o => ({ o, u: this.util(p, o) })).sort((a, b) => b.u - a.u); },
