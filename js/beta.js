@@ -2,17 +2,21 @@
 //   localStorage · sessionStorage 키 앞에 'beta:'를 붙이고, IndexedDB 이름 뒤에 '-beta'를 붙인다. 화면 구석에 BETA 표시
 //   실제 사이트 경로에서는 아무 일도 하지 않는다. 다른 모든 스크립트보다 먼저 읽어야 한다.
 (() => {
-  // 깃허브 주소(github.io) 숨은 입구: 새 커리어 출생지에 입장 코드를 넣은 브라우저는 관리자 빌드(숨김 경로)로 보낸다 (js/screens/profile.js)
-  //   경로는 코드에서 계산하므로 여기에 적지 않는다 — 이 브라우저에 기억해 둔 경로로만 간다
-  //   주소 뒤에 /off (또는 ?off, ?insider=off) 를 붙여 열면 원래 사이트로 돌아온다
+  // 깃허브 주소(github.io) 숨은 입구: 새 커리어 출생지에 입장 코드를 넣으면 그 숨김 빌드로 이동한다 (js/screens/profile.js)
+  //   예전 링크(이 주소)는 항상 예전 사이트로 연다 — 예전에는 코드를 넣은 브라우저를 다음부터 자동으로 숨김 빌드로 보내 '예전 링크를 열면 베타가 나온다'는 혼란이 있었다
+  //   대신 코드를 넣었던 브라우저에는 오른쪽 아래에 '숨김 빌드 열기' 버튼만 띄운다. 주소 뒤에 /off (또는 ?off) 를 붙이면 그 기억도 지운다
   if (/github\.io$/.test(location.hostname) && !/\/beta-[a-z0-9]+\//.test(location.pathname)) {
     try {
       localStorage.removeItem('lm27.insider');   // 예전 입구(공개된 경로)는 쓰지 않는다
       if (/[?&](insider=)?off\b/.test(location.search)) localStorage.removeItem('lm27.insiderDir');
       else { const d = localStorage.getItem('lm27.insiderDir'); if (d && /^beta-[0-9a-f]{16}\/$/.test(d)) {
-        // 경로가 실제로 있을 때만 이동 (입장 코드가 바뀌어 없어진 경로면 기억을 지우고 원래 사이트에 머문다)
         const u = location.pathname.replace(/[^/]*$/, '') + d;
-        fetch(u, { method: 'HEAD', cache: 'no-store' }).then(r => { if (r.ok) location.replace(u + location.hash); else localStorage.removeItem('lm27.insiderDir'); }).catch(() => {});
+        // 경로가 실제로 있을 때만 버튼 (입장 코드가 바뀌어 없어진 경로면 기억을 지운다)
+        fetch(u, { method: 'HEAD', cache: 'no-store' }).then(r => {
+          if (!r.ok) { localStorage.removeItem('lm27.insiderDir'); return; }
+          const add = () => { const a = document.createElement('a'); a.href = u; a.textContent = '숨김 빌드 열기 →'; a.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99999;padding:4px 10px;border-radius:8px;background:#1e293b;color:#cbd5e1;font:600 12px/1.6 sans-serif;text-decoration:none;opacity:.8;border:1px solid #334155'; document.body.appendChild(a); };
+          if (document.body) add(); else addEventListener('DOMContentLoaded', add);
+        }).catch(() => {});
       } }
     } catch (e) {}
   }
