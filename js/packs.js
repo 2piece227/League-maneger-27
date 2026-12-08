@@ -180,8 +180,9 @@ const Packs = {
   CL_W: .25,   // 2군 카드 가중치: 2군이 들어와도 팩 등급 확률이 크게 안 흔들리게
   PITY: { e: 120, i: 600, p: 30 },   // ELITE(90+) · ICON 천장 (카드 장수) · 픽업 천장 (픽업 팩 개수)
   coins: 500000, opened: [], sel: { role: 'MID', league: 'LCK', scout: 'MID', 'icon-pick': 'LCK', 'staff-field': 'draft' }, pity: { e: 0, i: 0, p: 0 }, used: { wk: null },
-  mk(id, extra) { const b = this.LIST.find(x => x.id === id); if (!b) return null; const v = extra || this.sel[id], pk = { ...b };
-    if (b.choose === 'role') pk.role = v || 'MID'; if (b.choose === 'league') pk.league = v || 'LCK'; if (b.choose === 'field') pk.field = v || 'draft'; return pk; },
+  mk(id, extra) { let fix = 0; if (!extra && typeof id === 'string' && id.includes(':')) { [id, extra] = id.split(':'); fix = 1; }   // 'role:TOP' = 탑 고정 라인 팩 (보상 팩)
+    const b = this.LIST.find(x => x.id === id); if (!b) return null; const v = extra || this.sel[id], pk = { ...b };
+    if (b.choose === 'role') { pk.role = v || 'MID'; if (fix) { pk.fixed = 1; delete pk.choose; } } if (b.choose === 'league') pk.league = v || 'LCK'; if (b.choose === 'field') pk.field = v || 'draft'; return pk; },
   FIELD: { draft: '밴픽', manage: '관리', tactic: '전술', develop: '육성' },
   // 게임 날짜 기준 주 (월요일 시작) — 주간 한도 · 픽업 교체
   week() { const d = new Date((typeof Schedule !== 'undefined' && Schedule.today ? Schedule.today() : '2027-01-04') + 'T00:00:00Z'); return Math.floor((d.getTime() / 864e5 + 3) / 7); },
