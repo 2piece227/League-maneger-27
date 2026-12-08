@@ -22,6 +22,18 @@ const FameDyn = {
   clamp(v) { return Math.max(0, Math.min(100, v)); },
   // 위로 갈수록 오르기 어렵다 (명성 90 → 40%, 75 이하 그대로)
   up(f, d) { return d > 0 ? d * Math.max(.35, Math.min(1, (102 - f) / 27)) : d; },
+  // 1.1.0 새 커리어(fameV2) 구단 명성: 중간대(70 아래)는 빠르게 오르내리고, 꼭대기로 갈수록 오르기도 · 내려가기도 어렵다 (관성)
+  //   오를 때: 70 → 100%, 80 → 73%, 90 → 47%, 95 → 33%  ·  내려갈 때: 70 → 100%, 85 → 58%, 90 → 44%, 95 이상 → 30%
+  //   한 해에 오를 수 있는 건 +15까지 (한 시즌 골든로드로 하위권 팀이 바로 '세계적인 명문'이 되지 않게),
+  //   명성 85 이상에서 한 해에 떨어지는 건 −6까지 (T1 · 젠지 같은 명문이 몇 년 부진했다고 '리그 강호'로 확 내려앉지 않게)
+  //   (디스코드 피드백 2026-12-08)
+  upT(t, f, d) {
+    if (!(App.state && App.state.fameV2)) return this.up(f, d);
+    const Y = Clock.today().slice(0, 4), got = ((this.st().yr[t.id] || {})[Y]) || 0;
+    if (d > 0) { const v = d * Math.max(.2, Math.min(1, 1 - (f - 70) / 37.5)); return Math.max(0, Math.min(v, 15 - got)); }
+    const v = d * Math.max(.3, Math.min(1, 1 - (f - 70) / 36));
+    return f >= 85 ? Math.min(0, Math.max(v, -6 - Math.min(0, got))) : v;
+  },
 
   // 소식 제목: 칭호 이름을 그대로 쓰지 않고 기사처럼 (경계 → 문구 후보)
   HEAD: {
@@ -42,7 +54,7 @@ const FameDyn = {
   // ---------- 구단 ----------
   team(t, d, why) {
     if (!t || !d) return 0;
-    const T = App.state.fameT, f0 = Fame.team(t), dd = this.up(f0, d);
+    const T = App.state.fameT, f0 = Fame.team(t), dd = this.upT(t, f0, d); if (!dd) return 0;
     T[t.id] = Math.round(((T[t.id] || 0) + dd) * 100) / 100;
     const f1 = Fame.team(t);
     const y = this.st().yr; ((y[t.id] ||= {})[Clock.today().slice(0, 4)] = ((y[t.id] || {})[Clock.today().slice(0, 4)] || 0) + dd);
