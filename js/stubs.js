@@ -38,7 +38,8 @@ const Data = {
 
   // 커리어에 들어갈 때: 새 커리어(attrV2)면 새 능력치표로 바꿔 다시 읽는다. 예전 세이브는 그대로 (커리어를 바꾸면 페이지를 새로 읽으므로 한 번만 바뀐다)
   useSheet() {
-    const S = this.sheets, want = App.state && App.state.attrV2 && S && S.v2 ? 'v2' : 'old';
+    // 커리어 밖(타이틀 · 팀 선택 · 선수 목록)은 새 커리어가 쓸 새 능력치표로 보여 준다 (예전에는 시작 전 화면만 예전 값이라 '인스파 76'처럼 헷갈렸다)
+    const S = this.sheets, inCareer = !!(App.state && App.state.teamId), want = S && S.v2 && (inCareer ? App.state.attrV2 : true) ? 'v2' : 'old';
     if (!S || (this._sheetOn || 'old') === want) return false;
     this._sheetOn = want; this.sheet = S[want];
     const seen = new Set();
