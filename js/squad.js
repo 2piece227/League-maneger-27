@@ -411,6 +411,7 @@ const Squad = {
     const me = this.team(), mine = tx.id === me.id, [ma, mb] = mine ? [a, b] : [b, a], opp = mine ? tz : tx;
     const ln = this.lineup(me.cl).filter(Boolean);
     ln.forEach(p => this.grow(p, 'cl', .004)); // 실전 경험 보너스
+    { const L = (App.state.clp ||= {}); ln.forEach(p => { L[p.id] = today; }); }   // 2군 공식전 출전 기록 (상호 해지 요청 판단: js/mutual.js played)
     const mvp = ln.sort((x, y) => (y.ca || 0) + G.rand(today + y.id, 'mvp') * 3 - (x.ca || 0) - G.rand(today + x.id, 'mvp') * 3)[0];
     const row = this.clTable(+today.slice(0, 4)), rank = this.standings(row).findIndex(r => r.id === me.id) + 1;
     Inbox.push({ from: { name: `${this.coach()} 코치`, role: 'coach' }, subject: `[CL] ${me.clTeam.short} ${ma}:${mb} ${opp.clTeam.short} ${ma > mb ? '승리' : '패배'}`, link: 'roster-challengers',
@@ -429,6 +430,7 @@ const Squad = {
     const field = Array.from({ length: 9 }, (_, i) => Attributes.caFor(65 + G.rand(today + 'sc' + me.id + i, 'f') * 15, 'MID'));
     const place = 1 + field.filter(v => v > mine).length;
     ln.forEach(p => this.grow(p, 'cl', .008));
+    { const L = (App.state.clp ||= {}); ln.forEach(p => { L[p.id] = today; }); }
     (App.state.secResults ||= []).push({ d: today, place });
     const name = me.clTeam.circuit && !/Invitational|Qualifier/.test(me.clTeam.circuit) ? me.clTeam.circuit : '2군 대회';
     Inbox.push({ from: { name: `${this.coach()} 코치`, role: 'coach' }, subject: `[2군] ${me.clTeam.short} ${name} ${place}위 (${+today.slice(5, 7)}월)`, link: 'roster-challengers',

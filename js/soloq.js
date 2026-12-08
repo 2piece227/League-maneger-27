@@ -107,14 +107,15 @@ const SoloQ = {
     const lang = league === 'LCK' ? 'ko' : 'en';
     const byPos = role => Champions.list.filter(c => c.positions.includes(role));
     const out = [];
-    App.db.teams.filter(t => t.league === league).forEach(t => t.players.filter(p => p.role !== 'COACH').forEach(p => {
+    App.db.teams.filter(t => t.league === league).forEach(t => t.players.filter(p => p.role !== 'COACH' && G.role(p.role)).forEach(p => {   // 포지션이 이상한 선수(데이터 오류)는 건너뛴다: 하나만 있어도 솔랭 전체가 멈췄다 (팀 정보 화면 오류)
+
       const pr = this.rng('pro:' + p.id);
       const pool = Mastery.pool(p.id).filter(e => Champions.byId[e.c]);
       out.push({
-        id: 'pro:' + p.id, type: 'pro', player: p, team: t, name: p.name, role: p.role,
+        id: 'pro:' + p.id, type: 'pro', player: p, team: t, name: p.name, role: G.role(p.role),
         skill: 58 + pr() * 18 + (p.sub ? -4 : 0),
         games: [4, 9], // 스토브 시즌이라 하루 판수가 많다
-        pool: pool.length ? pool.map(e => [e.c, e.g + e.g26 * 2 + 1]) : byPos(p.role).slice(0, 8).map(c => [c.id, 1]),
+        pool: pool.length ? pool.map(e => [e.c, e.g + e.g26 * 2 + 1]) : byPos(G.role(p.role)).slice(0, 8).map(c => [c.id, 1]),
       });
     }));
     const n = 130 - out.length;
@@ -175,7 +176,7 @@ const SoloQ = {
         // 라인: 대부분 주 라인, 가끔 튄다
         const offRole = r() < (acc.type === 'otp' ? .06 : .14);
         const role = offRole ? this.pick(r, G.ROLES.filter(x => x !== acc.role)) : acc.role;
-        const pracRoll = rc(), offPick = this.pick(rc, all.filter(c => c.positions.includes(role))).id, mainPick = this.weighted(rc, acc.pool);
+        const pracRoll = rc(), offPick = (this.pick(rc, all.filter(c => c.positions.includes(role))) || {}).id, mainPick = this.weighted(rc, acc.pool);
         const champ = prac && pracRoll < .45 ? prac.c : offRole ? offPick : mainPick;
         // 승률: 실력 차는 작게, 팀운은 크게
         const p = Math.max(.45, Math.min(.62, .5 + (acc.skill - avgSkill) * .006 - (offRole ? .05 : 0)));

@@ -9,6 +9,12 @@ const G = {
     return t;
   },
   ROLES: ['TOP', 'JGL', 'MID', 'BOT', 'SUP'],
+  // 포지션 정규화: 데이터에 'Bot,Support' · 'Support' 같은 값이 섞여 오면 다섯 포지션 중 하나로 (첫 항목 기준). 모르면 null
+  role(x) {
+    if (G.ROLES.includes(x)) return x;
+    const s = String(x || '').toLowerCase().split(/[,/]/)[0].trim();
+    return /^top/.test(s) ? 'TOP' : /^(jun|jgl|jg)/.test(s) ? 'JGL' : /^mid/.test(s) ? 'MID' : /^(bot|adc|ad)/.test(s) ? 'BOT' : /^sup/.test(s) ? 'SUP' : null;
+  },
   ROLE_KO: { TOP: '탑', JGL: '정글', MID: '미드', BOT: '원딜', SUP: '서포터' },
 
   // 팀 로고. 로고가 없거나 깨지면 팀 컬러 원 + 약칭.
