@@ -322,7 +322,7 @@ const Fantasy = {
     if (!this.on() || this._nav) return; this._nav = 1;
     NAV_ICON.cards = 'M4 7h11v14H4zM9 3h11v14';
     NAV_ICON.gift = 'M3 9h18v4H3zM5 13h14v8H5zM12 9v12M12 9c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1';
-    NAV.splice(1, 0, { id: 'event', label: '이벤트', icon: 'gift', tabs: [['daily', '일일보상'], ['trade', '교환'], ['coupon', '쿠폰센터'], ['more', '기간 이벤트']] });   // 홈과 판타지 사이 (2026-12-08)
+    NAV.splice(1, 0, { id: 'event', label: '이벤트', icon: 'gift', tabs: [['daily', '일일보상'], ['trade', '교환'], ['coupon', '쿠폰센터'], ['more', '기간 이벤트'], ['puzzle', '퍼즐판']] });   // 홈과 판타지 사이 (2026-12-08)
     NAV.splice(2, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['collection', '컬렉션'], ['shop', '팩 상점'], ['online', '온라인 대련']] });
     const R = NAV.find(m => m.id === 'roster'); R.tabs = R.tabs.filter(t => t[0] !== 'contracts'); R.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => !['roster-challengers', 'roster-academy', 'roster-relations'].includes(g[0])); });   // 선수 관계 · 팀합 화면도 없음
     const i = NAV.findIndex(m => m.id === 'recruit'); if (i >= 0) NAV.splice(i, 1);
@@ -891,6 +891,52 @@ Object.assign(FzEvent, {
     return true;
   },
   more(el) {
+    const E = this.lives();
+    if (!E.length) { el.innerHTML = this.head('기간 이벤트', '기간 한정 이벤트가 여기에 열립니다.') + '<div class="card"><p class="pk-note" style="text-align:center;padding:40px 0">지금 진행 중인 기간 이벤트가 없습니다. 새 이벤트가 열리면 여기에서 알려 드릴게요.</p></div>'; return; }
+    const e = E.find(x => x.id === this._ev) || E[0]; this._ev = e.id;
+    const FZ = Fantasy.on(), X = FZ ? this.st(e.id) : null, sub = this._evTab || 'mission';
+    const tabs = `<div class="fe-evtabs">${E.map(x => `<button data-ev="${x.id}" class="${x.id === e.id ? 'on' : ''}">${x.name}${FZ && this.claimable(x.id) ? '<i class="fe-ndot"></i>' : ''}</button>`).join('')}</div>`;
+    const hero = `<div class="card fe-evhero ev-${e.id}"><div><small>${e.title}</small><h2>${e.name} 출시 이벤트</h2><p>${e.desc}</p></div>
+      <div class="fe-evside"><span>~ ${e.until.slice(5).replace('-', '.')} 오전 10시 · <b data-cd2></b> 남음</span>${FZ ? `<b class="fe-tok">🎟 ${X.tok.toLocaleString()}</b><small>이벤트 토큰 · 끝나면 1개당 🪙 ${e.conv}</small>` : ''}</div></div>`;
+    const sw = `<div class="fe-evsub"><button data-sub="mission" class="${sub === 'mission' ? 'on' : ''}">미션${FZ && this.claimable(e.id) ? '<i class="fe-ndot"></i>' : ''}</button><button data-sub="shop" class="${sub === 'shop' ? 'on' : ''}">이벤트 상점</button></div>`;
+    if (!FZ) { el.innerHTML = this.head('기간 이벤트', '') + tabs + hero + '<div class="card"><p class="pk-note">판타지 모드에서 참여할 수 있어요.</p></div>'; return; }
+    const rew = m => m.pack ? `<span class="fe-rw pk">🎁 ${UI.esc(Packs.mk(m.pack).name)}</span>` : `<span class="fe-rw">🎟 ${m.tok}</span>`;
+    const list = (kind, h, note) => `<div class="card"><div class="card-head"><h3>${h} <small>${note}</small></h3></div><div class="fe-ms">${e[kind].map((m, i) => { const s = this.mState(e, X, kind, i), [a, b] = this.prog(e, X, kind, i);
+      return `<div class="fe-m ${s}${m.k === 'all' ? ' fin' : ''}"><div class="fe-mt"><b>${UI.esc(m.lb)}</b><i><u style="width:${b ? a / b * 100 : 0}%"></u></i><small>${a} / ${b}</small></div>${rew(m)}<button class="${s === 'ok' ? 'btn-primary' : 'btn-ghost'} sm" data-claim="${kind}:${i}" ${s === 'ok' ? '' : 'disabled'}>${s === 'got' ? '받음 ✓' : s === 'ok' ? '받기' : '진행 중'}</button></div>`; }).join('')}</div></div>`;
+    const body = sub === 'mission'
+      ? list('daily', '일간 미션', '매일 오전 10시(한국 시간) 초기화 · 4개를 다 받으면 RS27 팩') + list('weekly', '주간 미션', '매주 월요일 오전 10시 초기화 · 3개를 다 받으면 RS27 85+ 팩')
+      : `<div class="card"><div class="card-head"><h3>이벤트 상점 <small>이벤트 토큰으로 구매 · 팩은 바로 열려요</small></h3><b class="fe-tok sm">🎟 ${X.tok.toLocaleString()}</b></div><div class="fe-shop">${e.shop.map(it => {
+          const pk = it.pack && Packs.mk(it.pack), n = it.once ? (X.once[it.id] || 0) : (X.buy.n[it.id] || 0), max = it.once || it.lim, out = n >= max, poor = X.tok < it.tok;
+          return `<div class="fe-it${out ? ' out' : ''}">${pk ? Packs.packArt(pk) : `<div class="pk-box k-mat2"><span class="pk-tag">ITEM</span><div class="pk-em"><b>🛡</b></div><div class="pk-bn">${UI.esc(it.name)}<small>${UI.esc(it.desc || '')}</small></div></div>`}
+            ${pk ? `<div class="pk-odds">${Packs.tierP(pk).map(([t, p]) => `<span class="t-${t}">${Packs.TIER_KO[t]} ${Packs.pct(p)}</span>`).join('')}</div>` : ''}
+            <div class="pk-buy"><button data-buy2="${it.id}" ${out || poor ? 'disabled' : ''}>🎟 ${it.tok}</button>${pk ? `<button data-odds2="${pk.id}">확률</button>` : ''}</div>
+            <div class="pk-pf"><span class="pk-lim">${it.once ? `이벤트 기간 ${n}/${max}` : `이번 주 ${n}/${max}`}</span></div></div>`; }).join('')}</div></div>`;
+    el.innerHTML = this.head('기간 이벤트', '진행 중인 이벤트 — 미션과 이벤트 상점') + tabs + hero + sw + body;
+    clearInterval(this._tm2); const cd = () => { const b = el.querySelector('[data-cd2]'); if (!b) return clearInterval(this._tm2); b.textContent = this.left2(e); }; cd(); this._tm2 = setInterval(cd, 1000);
+    const redraw = () => { if (el.isConnected) this.more(el); };
+    el.onclick = ev => {
+      const t = ev.target.closest('[data-ev]'); if (t) { this._ev = t.dataset.ev; return redraw(); }
+      const sb = ev.target.closest('[data-sub]'); if (sb) { this._evTab = sb.dataset.sub; return redraw(); }
+      const od = ev.target.closest('[data-odds2]'); if (od) return Packs.showOdds(Packs.mk(od.dataset.odds2));
+      const c = ev.target.closest('[data-claim]');
+      if (c && !c.disabled) { const [kind, i] = c.dataset.claim.split(':'), m = e[kind][+i];
+        if (this.mState(e, X, kind, +i) !== 'ok') return;
+        (kind === 'daily' ? X.d : X.w).got[i] = 1;
+        if (kind === 'daily' && m.k === 'all') X.w.c.days = (X.w.c.days || 0) + 1;
+        if (m.tok) { X.tok += m.tok; UI.toast(`미션 보상 🎟 +${m.tok}`); }
+        this.save(); this.badge();
+        if (m.pack) return this.openPack(m.pack, redraw);
+        return redraw(); }
+      const b = ev.target.closest('[data-buy2]');
+      if (b && !b.disabled) { const it = e.shop.find(x => x.id === b.dataset.buy2); if (!it || !this.live(e.id)) return;
+        const n = it.once ? (X.once[it.id] || 0) : (X.buy.n[it.id] || 0); if (n >= (it.once || it.lim)) return; if (X.tok < it.tok) return UI.toast('이벤트 토큰이 부족합니다');
+        X.tok -= it.tok; if (it.once) X.once[it.id] = n + 1; else X.buy.n[it.id] = n + 1;
+        if (it.prot) { Fantasy.F().prot = (Fantasy.F().prot || 0) + it.prot; this.save(); UI.toast(`강화 보호권 +${it.prot}`); return redraw(); }
+        this.save(); return this.openPack(it.pack, redraw); }
+    };
+  },
+  // 이벤트 › 퍼즐판 탭 (2026-12-08: 기간 이벤트 탭에서 옮김)
+  puzzle(el) {
     const F = Fantasy.F(), P = (F.puzzle ||= { have: {} }), H = P.have, Z = this.PUZ, NF = this.DUP_FILL;
     const dups = Object.entries(H).filter(([, c]) => c > 1).sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
     const dupN = dups.reduce((a, [, c]) => a + c - 1, 0);
@@ -898,7 +944,7 @@ Object.assign(FzEvent, {
       return `<div class="card pz-board${pick ? ' picking' : ''}" data-bi="${bi}"><div class="pz-bh"><b>${UI.esc(B.name)}</b><small>${got}/9${got === 9 ? ' · 완성!' : ''}</small></div>${this.puzSvg(B, bi, H, got === 9)}
         <div class="pz-bar"><div class="pz-bt"><span>중복 조각</span><b>${Math.min(d, NF)}/${NF}${d > NF ? ` <small>(보유 ${d})</small>` : ''}</b></div><i><u style="width:${Math.min(100, d / NF * 100)}%"></u></i>
           ${this.puzRwHtml(bi, !!(P.rew || {})[bi])}${got === 9 ? '<p class="pz-bn">완성한 퍼즐판이에요</p>' : pick ? `<p class="pz-bn on">채울 빈 칸을 눌러 주세요 <button class="btn-ghost sm" data-pzc>취소</button></p>` : can ? `<button class="btn-primary sm pz-fillb" data-pzf="${bi}">중복 ${NF}개로 원하는 칸 채우기</button>` : `<p class="pz-bn">중복 ${NF}개를 모으면 원하는 칸을 골라 채울 수 있어요</p>`}</div></div>`; };
-    el.innerHTML = this.head('추가 이벤트', '기간 한정 이벤트가 여기에 열립니다.') + `
+    el.innerHTML = this.head('퍼즐판', '퍼즐 조각을 모아 그림을 완성하고 보상을 받아요.') + `
       <div class="card pz-top"><div><h3>퍼즐 이벤트</h3><p>퍼즐 조각 팩을 열면 퍼즐판 3개의 27조각 중 하나가 <b>같은 확률</b>로 나와요. 새 조각은 퍼즐판 자기 자리에 끼워지고, 이미 가진 조각은 <b>중복</b>으로 모여요. 한 퍼즐판의 중복이 ${NF}개가 되면 원하는 칸을 골라 채울 수 있어요.</p></div></div>
       <div class="pz-packs"><div class="pk-pack pz-pack">${this.puzArt(0)}
         <div class="pk-odds pz-eq"><span>모든 조각 동일 확률 · 조각당 ${this.puzPct()}</span></div>
@@ -913,22 +959,22 @@ Object.assign(FzEvent, {
       <div class="pz-dev"><button class="btn-ghost sm" data-pzreset>퍼즐 초기화 (개발용)</button></div>`;
     el.querySelectorAll('[data-pz]').forEach(b => b.onclick = () => {
       const n = +b.dataset.pz, out = this.puzPull(n); if (!out) return;
-      this.puzOpen(n, out, () => { this.more(el); out.forEach(o => { const c = el.querySelector(`.pz-pc[data-k="${o.k}"]`); if (c && o.isNew) c.classList.add('pop'); }); });
+      this.puzOpen(n, out, () => { this.puzzle(el); out.forEach(o => { const c = el.querySelector(`.pz-pc[data-k="${o.k}"]`); if (c && o.isNew) c.classList.add('pop'); }); });
     });
     el.querySelector('[data-pzodds]').onclick = () => this.puzOdds();
-    el.querySelectorAll('[data-pzf]').forEach(b => b.onclick = () => { this._pzPick = +b.dataset.pzf; this.more(el); });
-    const cc = el.querySelector('[data-pzc]'); if (cc) cc.onclick = () => { this._pzPick = null; this.more(el); };
+    el.querySelectorAll('[data-pzf]').forEach(b => b.onclick = () => { this._pzPick = +b.dataset.pzf; this.puzzle(el); });
+    const cc = el.querySelector('[data-pzc]'); if (cc) cc.onclick = () => { this._pzPick = null; this.puzzle(el); };
     el.querySelectorAll('.pz-board.picking .pz-hole').forEach(h => h.onclick = () => {
       const bi = +h.closest('.pz-board').dataset.bi, k = h.dataset.k;
       if (!this.puzFill(bi, k)) return;
-      this._pzPick = null; this.more(el); const c = el.querySelector(`.pz-pc[data-k="${k}"]`); if (c) c.classList.add('pop');
+      this._pzPick = null; this.puzzle(el); const c = el.querySelector(`.pz-pc[data-k="${k}"]`); if (c) c.classList.add('pop');
       UI.toast(`중복 조각 ${NF}개로 ${UI.esc(Z.boards[bi].name)} 한 칸을 채웠어요`, 3000);
     });
     el.querySelector('[data-pzreset]').onclick = () => {
       if (!confirm('퍼즐 진행(모은 조각 · 중복)을 모두 지울까요? 개발 테스트용입니다.')) return;
       F.puzzle = { have: {} }; this._pzPick = null;
       try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
-      UI.toast('퍼즐을 초기화했어요'); this.more(el);
+      UI.toast('퍼즐을 초기화했어요'); this.puzzle(el);
     };
   },
   // 교환: RS27 카드 → 이벤트 토큰(진행 중일 때) 또는 강화 보호권. 주전 · 강화한 카드는 빼고 고른다
@@ -982,3 +1028,4 @@ Views['event-daily'] = el => FzEvent.daily(el);
 Views['event-trade'] = el => FzEvent.trade(el);
 Views['event-coupon'] = el => FzEvent.coupon(el);
 Views['event-more'] = el => FzEvent.more(el);
+Views['event-puzzle'] = el => FzEvent.puzzle(el);
