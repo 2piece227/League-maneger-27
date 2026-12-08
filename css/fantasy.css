@@ -374,3 +374,26 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 .pz-hole path { fill: rgba(6,10,22,.42); stroke: rgba(255,255,255,.16); stroke-width: 1; stroke-dasharray: none; filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); }
 .pz-board:hover .pz-hole path { stroke: rgba(232,196,106,.28); }
 .pz-pc .pz-ln { stroke: rgba(255,255,255,.12); stroke-width: 1; }
+/* 퍼즐 조각 팩 (선수 팩 디자인) */
+.pz-packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 220px)); gap: 14px; margin: 12px 0; }
+.pk-box.k-puz { --a: #8a3cff; --b: #170733; --ac: #e3c8ff; }
+.pk-box.k-puz .pk-em { color: var(--ac); }
+.pz-ic { width: 70%; height: 70%; fill: currentColor; filter: drop-shadow(0 0 10px rgba(200,150,255,.6)); }
+.pz-stage .pz-reveal { text-align: center; animation: none; }
+.pz-stage .pz-reveal h3 { margin: 0 0 18px; font-size: 22px; }
+.pz-stage .pz-rchip { animation: pzIn .5s both cubic-bezier(.2,1.4,.4,1); }
+.pz-stage .pz-rchip .pz-thumb { width: 140px; }
+@keyframes pzIn { from { transform: scale(.3) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+/* 퍼즐판 아래 중복 막대 */
+.pz-bar { margin-top: 12px; }
+.pz-bt { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted, #8b93a7); margin-bottom: 6px; } .pz-bt b { color: #e3c8ff; font-family: var(--f-ui); } .pz-bt small { color: var(--muted, #8b93a7); font-weight: 400; }
+.pz-bar > i { display: block; height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+.pz-bar > i u { display: block; height: 100%; background: linear-gradient(90deg, #6a2fd6, #d6a8ff); border-radius: 4px; transition: width .4s; }
+.pz-bn { margin: 8px 0 0; font-size: 12px; color: var(--muted, #8b93a7); } .pz-bn.on { color: var(--gold-2, #e8c46a); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pz-fillb { margin-top: 10px; width: 100%; }
+.pz-board.picking { box-shadow: 0 0 0 2px var(--gold-2, #e8c46a), 0 0 24px rgba(232,196,106,.25); }
+.pz-board.picking .pz-hole { cursor: pointer; }
+.pz-board.picking .pz-hole path { stroke: rgba(232,196,106,.7); animation: pzBlink 1.2s infinite; }
+.pz-board.picking .pz-hole:hover path { fill: rgba(232,196,106,.25); }
+@keyframes pzBlink { 50% { stroke: rgba(232,196,106,.25); } }
+.pz-dev { margin: 18px 0 6px; text-align: center; } .pz-dev button { opacity: .7; }

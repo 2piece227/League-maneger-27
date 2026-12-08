@@ -821,24 +821,75 @@ Object.assign(FzEvent, {
     try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
     return out;
   },
+  // 퍼즐 조각 팩 (선수 팩 디자인 · 여는 연출을 따른다)
+  DUP_FILL: 10,   // 한 퍼즐판의 중복 조각이 이만큼 모이면 원하는 빈 칸 하나를 채울 수 있다
+  puzArt(n, cls = '') {
+    const ic = '<svg viewBox="0 0 64 64" class="pz-ic"><path d="M10 14h14a6 6 0 1 1 10 0h14v14a6 6 0 1 0 0 10v14H34a6 6 0 1 1-10 0H10V38a6 6 0 1 0 0-10z"/></svg>';
+    return `<div class="pk-box k-puz ${cls}"><span class="pk-tag">PUZZLE EVENT</span><span class="pk-n">${n}조각</span><div class="pk-em">${ic}</div><div class="pk-bn">퍼즐 조각 팩<small>${n === 1 ? '조각 1개' : `조각 ${n}개 묶음`}</small></div></div>`;
+  },
+  puzOpen(n, out, done) {
+    const fx = k => { try { if (typeof PackFX !== 'undefined') PackFX.sfx(k); } catch (e) {} };
+    const ov = document.createElement('div'); ov.className = 'pk-stage f-none pz-stage'; document.body.appendChild(ov);
+    let st = 0, tm;
+    const nw = out.filter(o => o.isNew).length;
+    const sc = h => `<div class="pk-scene">${h}</div><div class="pk-ctl">${st < 2 ? '<button class="pk-skip">건너뛰기</button>' : ''}<button class="pk-close">${st < 2 ? '닫기' : '확인'}</button></div>`;
+    const draw = () => {
+      clearTimeout(tm);
+      if (st === 0) ov.innerHTML = sc(this.puzArt(n, 'big idle') + '<p class="pk-tap">팩을 눌러 여세요</p>');
+      else if (st === 1) { fx('shake'); ov.innerHTML = sc(this.puzArt(n, 'big shake') + '<div class="pk-whiteout"></div>'); tm = setTimeout(() => { if (ov.isConnected) { st = 2; draw(); } }, 1150); }
+      else { fx('card'); ov.innerHTML = sc(`<div class="pk-unflash"></div><div class="pk-reveal pz-reveal"><h3>퍼즐 조각 ${out.length}개</h3><div class="pz-res">${out.map((o, i) => `<span class="pz-rchip ${o.isNew ? 'new' : ''}" style="animation-delay:${i * .18}s">${this.puzPiece(o.k)}<em>${o.isNew ? 'NEW' : '중복'}</em></span>`).join('')}</div><p class="pk-note">새 조각 ${nw}개 · 중복 ${out.length - nw}개</p></div>`); }
+    };
+    ov.onclick = e => {
+      if (e.target.closest('.pk-close')) { clearTimeout(tm); ov.remove(); return done && done(); }
+      if (e.target.closest('.pk-skip')) { st = 2; return draw(); }
+      if (st === 0) { st = 1; draw(); }
+    };
+    draw();
+  },
+  // 한 퍼즐판의 중복 조각 수 · 중복 10개를 써서 빈 칸 k를 채운다 (많이 겹친 조각부터 쓴다)
+  puzDup(H, bi) { let n = 0; for (let i = 1; i <= 9; i++) n += Math.max(0, (H[`${bi + 1}-${i}`] || 0) - 1); return n; },
+  puzFill(bi, k) {
+    const F = Fantasy.F(), H = F.puzzle.have; if (H[k] || this.puzDup(H, bi) < this.DUP_FILL) return false;
+    for (let left = this.DUP_FILL; left > 0; left--) {
+      let best = null; for (let i = 1; i <= 9; i++) { const q = `${bi + 1}-${i}`; if ((H[q] || 0) > 1 && (!best || H[q] > H[best])) best = q; }
+      H[best]--;
+    }
+    H[k] = 1;
+    try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
+    return true;
+  },
   more(el) {
-    const F = Fantasy.F(), P = (F.puzzle ||= { have: {} }), H = P.have, Z = this.PUZ;
+    const F = Fantasy.F(), P = (F.puzzle ||= { have: {} }), H = P.have, Z = this.PUZ, NF = this.DUP_FILL;
     const dups = Object.entries(H).filter(([, c]) => c > 1).sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
     const dupN = dups.reduce((a, [, c]) => a + c - 1, 0);
-    const board = (B, bi) => { const got = Array.from({ length: 9 }, (_, i) => !!H[`${bi + 1}-${i + 1}`]).filter(Boolean).length;
-      return `<div class="card pz-board"><div class="pz-bh"><b>${UI.esc(B.name)}</b><small>${got}/9${got === 9 ? ' · 완성!' : ''}</small></div>${this.puzSvg(B, bi, H, got === 9)}</div>`; };
+    const board = (B, bi) => { const got = Array.from({ length: 9 }, (_, i) => !!H[`${bi + 1}-${i + 1}`]).filter(Boolean).length, d = this.puzDup(H, bi), can = d >= NF && got < 9, pick = this._pzPick === bi && can;
+      return `<div class="card pz-board${pick ? ' picking' : ''}" data-bi="${bi}"><div class="pz-bh"><b>${UI.esc(B.name)}</b><small>${got}/9${got === 9 ? ' · 완성!' : ''}</small></div>${this.puzSvg(B, bi, H, got === 9)}
+        <div class="pz-bar"><div class="pz-bt"><span>중복 조각</span><b>${Math.min(d, NF)}/${NF}${d > NF ? ` <small>(보유 ${d})</small>` : ''}</b></div><i><u style="width:${Math.min(100, d / NF * 100)}%"></u></i>
+          ${got === 9 ? '<p class="pz-bn">완성한 퍼즐판이에요</p>' : pick ? `<p class="pz-bn on">채울 빈 칸을 눌러 주세요 <button class="btn-ghost sm" data-pzc>취소</button></p>` : can ? `<button class="btn-primary sm pz-fillb" data-pzf="${bi}">중복 ${NF}개로 원하는 칸 채우기</button>` : `<p class="pz-bn">중복 ${NF}개를 모으면 원하는 칸을 골라 채울 수 있어요</p>`}</div></div>`; };
     el.innerHTML = this.head('추가 이벤트', '기간 한정 이벤트가 여기에 열립니다.') + `
-      <div class="card pz-top"><div><h3>퍼즐 이벤트</h3><p>조각 팩을 열면 퍼즐판 3개의 27조각 중 하나가 <b>같은 확률</b>로 나와요. 새 조각은 퍼즐판 자기 자리에 끼워지고, 이미 가진 조각은 <b>중복</b>으로 따로 모아 둡니다.</p></div>
-        <div class="pz-buy"><button class="btn-primary" data-pz="1">조각 팩 1회 · 🪙 ${Z.COST.toLocaleString()}</button><button class="btn-ghost" data-pz="${Z.MULTI}">${Z.MULTI}회 · 🪙 ${Z.MULTI_COST.toLocaleString()}</button></div></div>
+      <div class="card pz-top"><div><h3>퍼즐 이벤트</h3><p>퍼즐 조각 팩을 열면 퍼즐판 3개의 27조각 중 하나가 <b>같은 확률</b>로 나와요. 새 조각은 퍼즐판 자기 자리에 끼워지고, 이미 가진 조각은 <b>중복</b>으로 모여요. 한 퍼즐판의 중복이 ${NF}개가 되면 원하는 칸을 골라 채울 수 있어요.</p></div></div>
+      <div class="pz-packs">${[[1, Z.COST], [Z.MULTI, Z.MULTI_COST]].map(([n, c]) => `<div class="pk-pack">${this.puzArt(n)}<div class="pk-buy"><button data-pz="${n}">🪙 ${c.toLocaleString()}</button></div></div>`).join('')}</div>
       <div class="pz-boards">${Z.boards.map(board).join('')}</div>
-      <div class="card pz-dup"><div class="card-head"><h3>중복 조각 <small>총 ${dupN}개</small></h3></div>${dups.length ? `<div class="pz-dups">${dups.map(([k, c]) => `<span class="pz-dchip">${this.puzPiece(k)}<b>×${c - 1}</b></span>`).join('')}</div>` : '<p class="pk-note">아직 중복 조각이 없어요.</p>'}</div>`;
+      <div class="card pz-dup"><div class="card-head"><h3>중복 조각 <small>총 ${dupN}개</small></h3></div>${dups.length ? `<div class="pz-dups">${dups.map(([k, c]) => `<span class="pz-dchip">${this.puzPiece(k)}<b>×${c - 1}</b></span>`).join('')}</div>` : '<p class="pk-note">아직 중복 조각이 없어요.</p>'}</div>
+      <div class="pz-dev"><button class="btn-ghost sm" data-pzreset>퍼즐 초기화 (개발용)</button></div>`;
     el.querySelectorAll('[data-pz]').forEach(b => b.onclick = () => {
-      const out = this.puzPull(+b.dataset.pz); if (!out) return;
-      this.more(el);
-      out.forEach(o => { const c = el.querySelector(`.pz-pc[data-k="${o.k}"]`); if (c && o.isNew) c.classList.add('pop'); });
-      const nw = out.filter(o => o.isNew).length;
-      UI.modal({ title: `조각 팩 결과 (${out.length}개)`, body: `<div class="pz-res">${out.map(o => `<span class="pz-rchip ${o.isNew ? 'new' : ''}">${this.puzPiece(o.k)}<em>${o.isNew ? 'NEW' : '중복'}</em></span>`).join('')}</div><p class="pk-note">새 조각 ${nw}개 · 중복 ${out.length - nw}개</p>`, actions: [{ label: '확인', primary: true }] });
+      const n = +b.dataset.pz, out = this.puzPull(n); if (!out) return;
+      this.puzOpen(n, out, () => { this.more(el); out.forEach(o => { const c = el.querySelector(`.pz-pc[data-k="${o.k}"]`); if (c && o.isNew) c.classList.add('pop'); }); });
     });
+    el.querySelectorAll('[data-pzf]').forEach(b => b.onclick = () => { this._pzPick = +b.dataset.pzf; this.more(el); });
+    const cc = el.querySelector('[data-pzc]'); if (cc) cc.onclick = () => { this._pzPick = null; this.more(el); };
+    el.querySelectorAll('.pz-board.picking .pz-hole').forEach(h => h.onclick = () => {
+      const bi = +h.closest('.pz-board').dataset.bi, k = h.dataset.k;
+      if (!this.puzFill(bi, k)) return;
+      this._pzPick = null; this.more(el); const c = el.querySelector(`.pz-pc[data-k="${k}"]`); if (c) c.classList.add('pop');
+      UI.toast(`중복 조각 ${NF}개로 ${UI.esc(Z.boards[bi].name)} 한 칸을 채웠어요`, 3000);
+    });
+    el.querySelector('[data-pzreset]').onclick = () => {
+      if (!confirm('퍼즐 진행(모은 조각 · 중복)을 모두 지울까요? 개발 테스트용입니다.')) return;
+      F.puzzle = { have: {} }; this._pzPick = null;
+      try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
+      UI.toast('퍼즐을 초기화했어요'); this.more(el);
+    };
   },
   // 교환: RS27 카드 → 이벤트 토큰(진행 중일 때) 또는 강화 보호권. 주전 · 강화한 카드는 빼고 고른다
   trade(el) {
