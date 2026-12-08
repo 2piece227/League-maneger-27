@@ -304,6 +304,7 @@ const Squad = {
       p.level = lv;
       ({ first: t.players, cl: t.cl, academy: t.academy })[lv].push(p);
     });
+    if (App.state.attrV2 && !App.state.starters) { const s0 = App.state.starters = {}; G.ROLES.forEach(r => { const L = t.players.filter(p => p.role === r); if (L.length > 1) s0[r] = L.reduce((a, b) => ((b.ovr || 0) > (a.ovr || 0) ? b : a)).id; }); }   // 1.1.0 새 커리어 첫 진입: 포지션별 OVR 1위를 주전으로 (데이터 순서 때문에 인스파가 아르마오 뒤 후보로 시작하던 문제)
     const st = App.state.starters || {};                                    // 감독이 정한 주전
     t.players.sort((a, b) => (st[b.role] === b.id) - (st[a.role] === a.id));
     MOCK.markSubs(t.players);

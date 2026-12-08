@@ -47,6 +47,7 @@ const Data = {
       [...(t._base ? t._base.players : []), ...t.players].forEach(p => { if (seen.has(p) || p.role === 'COACH' || !this.sheet[p.id]) return; seen.add(p); p.attributes = Attributes.fromSheet(this.sheet[p.id], p.role); p.ovr = Attributes.overall(p.attributes, p.role); delete p.pa; });
       [...(t._base ? t._base.cl : []), ...(t.cl || [])].forEach(p => { if (seen.has(p) || p.role === 'COACH') return; seen.add(p); Squad.initCl(p); });
     });
+    if (!inCareer) App.db.teams.forEach(t => G.ROLES.forEach(r => { const L = t.players.filter(p => p.role === r); if (L.length < 2) return; const best = L.reduce((a, b) => ((b.ovr || 0) > (a.ovr || 0) ? b : a)); L.forEach(p => { p.sub = p !== best; }); }));   // 커리어 밖 화면: 포지션별 OVR 1위를 주전으로 표시 (순서는 그대로 · 커리어에 들어가면 Squad.apply가 다시 정한다)
     (App.db.free ? App.db.free.players : []).forEach(p => { if (!seen.has(p) && p.role !== 'COACH' && this.sheet[p.id]) { p.attributes = Attributes.fromSheet(this.sheet[p.id], p.role); p.ovr = Attributes.overall(p.attributes, p.role); } });
     return true;
   },
