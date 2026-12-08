@@ -825,12 +825,22 @@ Object.assign(FzEvent, {
     return out;
   },
   puzReg() { return this.PUZ.boards.filter(B => !B.special); },
+  // 퍼즐판 1~3 완성 보상 팩 (받은 보상 팩 → 팩 상점에서 연다) + 스페셜 조각 4-(번호+1)
+  PUZ_RW: ['staff', 'mat', 'mat-gold'],
+  // 보상 미리보기: 작은 팩 그림 ×1 + 검은 퍼즐 조각(스페셜 판 조각 · 스포 방지) ×1
+  puzRwHtml(bi, got) {
+    const pk = Packs.LIST.find(x => x.id === this.PUZ_RW[bi]);
+    return `<div class="pz-rw${got ? ' got' : ''}"><span class="pz-rwl">완성 보상${got ? ' · 받음 ✓' : ''}</span>
+      ${pk ? `<span class="pz-rwi" title="${UI.esc(pk.name)}"><span class="pz-mini">${Packs.packArt(pk)}</span><b>×1</b></span>` : ''}
+      <span class="pz-rwi" title="스페셜 퍼즐 조각 (무엇이 나올지는 비밀)">${this.puzPiece(`4-${bi + 2}`, 'blk')}<b>×1</b></span></div>`;
+  },
   // 일반 퍼즐판 bi(0~2)를 다 채우면 스페셜 조각 4-(bi+2)를 확정으로 한 번 준다. 받은 조각 목록을 돌려준다
   puzReward() {
     const F = Fantasy.F(), P = F.puzzle, H = P.have, rw = (P.rew ||= {}), got = [];
     this.puzReg().forEach((B, bi) => { if (rw[bi]) return; for (let i = 1; i <= 9; i++) if (!H[`${bi + 1}-${i}`]) return;
-      const k = `4-${bi + 2}`; rw[bi] = 1; if (!H[k]) { H[k] = 1; got.push({ k, isNew: true, reward: bi }); } });
-    got.forEach(g => setTimeout(() => UI.toast(`🎉 ${this.PUZ.boards[g.reward].name} 완성 보상 — 스페셜 조각 ${g.k}!`, 4000), 300));
+      const k = `4-${bi + 2}`, gid = this.PUZ_RW[bi]; rw[bi] = 1; if (gid) (F.gift ||= []).push(gid);
+      if (!H[k]) H[k] = 1; got.push({ k, isNew: true, reward: bi, gid }); });
+    got.forEach(g => { const pk = Packs.LIST.find(x => x.id === g.gid); setTimeout(() => UI.toast(`🎉 ${this.PUZ.boards[g.reward].name} 완성 보상 — ${pk ? pk.name + ' · ' : ''}스페셜 조각 ${g.k}! (팩은 팩 상점 › 받은 보상 팩)`, 4500), 300); });
     return got;
   },
   // 퍼즐 조각 팩 (선수 팩 디자인 · 여는 연출을 따른다)
@@ -887,7 +897,7 @@ Object.assign(FzEvent, {
     const board = (B, bi) => { const got = Array.from({ length: 9 }, (_, i) => !!H[`${bi + 1}-${i + 1}`]).filter(Boolean).length, d = this.puzDup(H, bi), can = d >= NF && got < 9, pick = this._pzPick === bi && can;
       return `<div class="card pz-board${pick ? ' picking' : ''}" data-bi="${bi}"><div class="pz-bh"><b>${UI.esc(B.name)}</b><small>${got}/9${got === 9 ? ' · 완성!' : ''}</small></div>${this.puzSvg(B, bi, H, got === 9)}
         <div class="pz-bar"><div class="pz-bt"><span>중복 조각</span><b>${Math.min(d, NF)}/${NF}${d > NF ? ` <small>(보유 ${d})</small>` : ''}</b></div><i><u style="width:${Math.min(100, d / NF * 100)}%"></u></i>
-          ${got === 9 ? '<p class="pz-bn">완성한 퍼즐판이에요</p>' : pick ? `<p class="pz-bn on">채울 빈 칸을 눌러 주세요 <button class="btn-ghost sm" data-pzc>취소</button></p>` : can ? `<button class="btn-primary sm pz-fillb" data-pzf="${bi}">중복 ${NF}개로 원하는 칸 채우기</button>` : `<p class="pz-bn">중복 ${NF}개를 모으면 원하는 칸을 골라 채울 수 있어요</p>`}</div></div>`; };
+          ${this.puzRwHtml(bi, !!(P.rew || {})[bi])}${got === 9 ? '<p class="pz-bn">완성한 퍼즐판이에요</p>' : pick ? `<p class="pz-bn on">채울 빈 칸을 눌러 주세요 <button class="btn-ghost sm" data-pzc>취소</button></p>` : can ? `<button class="btn-primary sm pz-fillb" data-pzf="${bi}">중복 ${NF}개로 원하는 칸 채우기</button>` : `<p class="pz-bn">중복 ${NF}개를 모으면 원하는 칸을 골라 채울 수 있어요</p>`}</div></div>`; };
     el.innerHTML = this.head('추가 이벤트', '기간 한정 이벤트가 여기에 열립니다.') + `
       <div class="card pz-top"><div><h3>퍼즐 이벤트</h3><p>퍼즐 조각 팩을 열면 퍼즐판 3개의 27조각 중 하나가 <b>같은 확률</b>로 나와요. 새 조각은 퍼즐판 자기 자리에 끼워지고, 이미 가진 조각은 <b>중복</b>으로 모여요. 한 퍼즐판의 중복이 ${NF}개가 되면 원하는 칸을 골라 채울 수 있어요.</p></div></div>
       <div class="pz-packs"><div class="pk-pack pz-pack">${this.puzArt(0)}

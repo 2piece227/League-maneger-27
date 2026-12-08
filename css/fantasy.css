@@ -415,3 +415,13 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 .pz-src li { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); font-size: 13px; }
 .pz-src li b { font-family: var(--f-ui); color: var(--gold-2, #e8c46a); } .pz-src li em { font-style: normal; font-size: 12px; color: var(--muted, #8b93a7); }
 .pz-src li.on { border-color: rgba(94,240,143,.35); } .pz-src li.on em { color: #5ef08f; }
+/* 퍼즐판 완성 보상 미리보기 */
+.pz-rw { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); }
+.pz-rw.got { border-color: rgba(94,240,143,.3); }
+.pz-rwl { font-size: 12px; color: var(--muted, #8b93a7); margin-right: auto; } .pz-rw.got .pz-rwl { color: #5ef08f; }
+.pz-rwi { display: inline-flex; align-items: center; gap: 4px; } .pz-rwi b { font-family: var(--f-ui); font-size: 13px; }
+.pz-mini { display: block; width: 34px; height: 46px; overflow: hidden; position: relative; border-radius: 4px; }
+.pz-mini .pk-box { position: absolute; left: 0; top: 0; width: 170px; height: 230px; transform: scale(.2); transform-origin: 0 0; }
+.pz-rwi .pz-thumb { width: 40px; }
+.pz-thumb.blk image { filter: brightness(0); }
+.pz-thumb.blk .pz-ln { stroke: rgba(255,255,255,.35); }
