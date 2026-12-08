@@ -76,7 +76,7 @@ const BigStore = {
 const SaveSystem = {
   PRE: 'lm27.save.', FZ: 'lm27.save.fz', META: 'lm27.saveMeta', EXTRA: ['p1', 'p2', 'p3'],
   VERSION: 1,
-  TAG: { main: '저장', auto: '자동 저장', p1: '저장 시점 1', p2: '저장 시점 2', p3: '저장 시점 3', s1: '예전 슬롯 1', s2: '예전 슬롯 2', s3: '예전 슬롯 3', cloud: '클라우드에서 받음' },
+  TAG: { main: '저장', auto: '자동 저장', p1: '저장 시점 1', p2: '저장 시점 2', p3: '저장 시점 3', s1: '예전 슬롯 1', s2: '예전 슬롯 2', s3: '예전 슬롯 3' },
   fz() { return typeof Fantasy !== 'undefined' && Fantasy.on(); },
   cid(st = App.state) { return st && (st.cid ||= String(st.seed || Date.now().toString(36)).replace(/[^\w-]/g, '')); },
   ckey(cid, tag) { return `${this.PRE}c.${cid}.${tag}`; },
@@ -93,7 +93,7 @@ const SaveSystem = {
   metaSave() { try { localStorage.setItem(this.META, JSON.stringify(this._meta || {})); } catch (e) {} },
   sum(d) { return d ? { label: d.label, date: d.date, savedAt: d.savedAt, team: d.team, fantasy: !!d.fantasy } : null; },
   meta(k) { const M = this.metas(); if (!M[k] && this.has(k)) { M[k] = this.sum(Store.get(k)); this.metaSave(); } return M[k] || null; },
-  put(k, d) { if (!Store.set(k, d)) return false; this.metas()[k] = this.sum(d); this.metaSave(); if (typeof CloudSave !== 'undefined') CloudSave.queue(k); return true; },   // 클라우드 자동 올리기 (js/cloudsave.js)
+  put(k, d, quiet) { if (!Store.set(k, d)) return false; const u = (this.metas()[k] || {}).uid; this.metas()[k] = { ...this.sum(d), ...(u ? { uid: u } : {}) }; this.metaSave(); if (!quiet && typeof CloudSave !== 'undefined') CloudSave.queue(k); return true; },   // uid: 묶인 계정 · 로그인했으면 계정에도 올린다 (js/cloudsave.js)
   drop(k) { Store.del(k); delete this.metas()[k]; this.metaSave(); },
   // 예전 저장 옮기기: 슬롯 1~3 · 자동 저장 → 그 커리어의 칸 (커리어는 시드로 구분), 판타지 칸 f1~f3 · fauto → 가장 최근 것 하나만
   migrate() {
@@ -160,9 +160,9 @@ const SaveSystem = {
     return true;
   },
   remove(k) { this.drop(k); },
-  removeCareer(cid) { this.keys().filter(k => (this.parse(k) || {}).cid === cid).forEach(k => this.drop(k)); },
+  removeCareer(cid) { const ks = this.keys().filter(k => (this.parse(k) || {}).cid === cid); if (typeof CloudSave !== 'undefined' && ks.some(k => CloudSave.mine(k))) CloudSave.forget('c-' + cid); ks.forEach(k => this.drop(k)); },   // 계정에서도 지운다
   // 새 판타지를 시작하면 예전 판타지는 바로 지운다 (되살려 두고 새 판으로 스타터를 다시 뽑지 못하게)
-  dropFantasy() { this.drop(this.FZ); try { localStorage.removeItem('lm27.fzSetup'); } catch (e) {} },
+  dropFantasy() { if (typeof CloudSave !== 'undefined' && this.has(this.FZ) && CloudSave.mine(this.FZ)) CloudSave.forget('fz'); this.drop(this.FZ); try { localStorage.removeItem('lm27.fzSetup'); } catch (e) {} },
 
   // 커리어를 바꿀 때(불러오기 · 새 커리어)는 페이지를 새로 읽어 메모리의 선수 데이터까지 원본으로 되돌린 뒤 그 상태로 들어간다
   PENDING: 'lm27.pending',

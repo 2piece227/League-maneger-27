@@ -31,12 +31,12 @@ export default {
 // ---------- 클라우드 세이브 ----------
 //   로그인(Supabase: 디스코드 · 구글)한 계정마다 R2 버킷 SAVES의 '<ns>/<계정 id>/<칸>'에 세이브 파일을 둔다
 //   ns: live(lm27.party · 라이브 복사본) · dev(관리자 빌드) — 개발 중인 세이브가 라이브 게임에 섞이지 않게
-//   칸: fz(판타지) · c-<커리어 id> — 계정마다 ns별 최대 SAVE_MAX칸, 한 칸 최대 SAVE_SIZE
+//   칸: fz(판타지) · c-<커리어 id> — 계정마다 ns별 최대 SAVE_MAX칸(꽉 차면 가장 오래된 커리어 칸을 비운다), 한 칸 최대 SAVE_SIZE
 //   GET /api/save?ns=live → 목록 · GET/PUT/DELETE /api/save/<ns>/<칸> → 받기 · 올리기 · 지우기
 //   토큰 확인은 Supabase에 직접 묻는다 (/auth/v1/user). 공개 키(publishable)만 쓴다 — 비밀 키는 여기 두지 않는다
 const SB_URL = 'https://hehqavwgpeuwlzehwtst.supabase.co', SB_KEY = 'sb_publishable_kusdYrAnhdngNNM3hK5Jqw_wLadC6nr';
 const SAVE_ORIGIN = /^https:\/\/((www\.|beta\.)?lm27\.party|2piece227\.github\.io|[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev)$/;
-const SAVE_NS = /^(live|dev)$/, SAVE_SLOT = /^(fz|c-[\w-]{1,48})$/, SAVE_MAX = 8, SAVE_SIZE = 12 << 20;
+const SAVE_NS = /^(live|dev)$/, SAVE_SLOT = /^(fz|c-[\w-]{1,48})$/, SAVE_MAX = 20, SAVE_SIZE = 12 << 20;
 const authCache = new Map();   // 토큰 → { uid, until } (같은 워커 안에서 잠깐만)
 async function saveUser(req) {
   const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
@@ -70,8 +70,8 @@ async function cloudSave(req, env, p) {
   if (req.method !== 'PUT') return out({ error: 'bad' }, 405);
   const n = +(req.headers.get('Content-Length') || 0); if (n > SAVE_SIZE) return out({ error: 'big' }, 413);
   const body = await req.arrayBuffer(); if (!body.byteLength || body.byteLength > SAVE_SIZE) return out({ error: body.byteLength ? 'big' : 'bad' }, body.byteLength ? 413 : 400);
-  let meta = '{}'; try { const x = JSON.parse(decodeURIComponent(req.headers.get('X-Save-Meta') || '%7B%7D')); meta = JSON.stringify({ label: String(x.label || '').slice(0, 80), date: String(x.date || '').slice(0, 10), savedAt: String(x.savedAt || '').slice(0, 30), team: String(x.team || '').slice(0, 12), fantasy: !!x.fantasy }); } catch (e) {}
-  if (!(await env.SAVES.head(key))) { const L = await env.SAVES.list({ prefix: `${ns}/${me.uid}/` }); if (L.objects.length >= SAVE_MAX) return out({ error: 'full', max: SAVE_MAX }, 409); }
+  let meta = '{}'; try { const x = JSON.parse(decodeURIComponent(req.headers.get('X-Save-Meta') || '%7B%7D')); meta = JSON.stringify({ label: String(x.label || '').slice(0, 80), date: String(x.date || '').slice(0, 10), savedAt: String(x.savedAt || '').slice(0, 30), team: String(x.team || '').slice(0, 12), fantasy: !!x.fantasy, k: /^lm27\.save\.[\w.-]{1,90}$/.test(x.k || '') ? x.k : '' }); } catch (e) {}
+  if (!(await env.SAVES.head(key))) { const L = await env.SAVES.list({ prefix: `${ns}/${me.uid}/` }); if (L.objects.length >= SAVE_MAX) { const old = L.objects.filter(x => !x.key.endsWith('/fz')).sort((a, b) => new Date(a.uploaded) - new Date(b.uploaded)).slice(0, L.objects.length - SAVE_MAX + 1); if (!old.length) return out({ error: 'full', max: SAVE_MAX }, 409); await env.SAVES.delete(old.map(x => x.key)); } }   // 꽉 차면 가장 오래된 커리어 칸을 비운다
   await env.SAVES.put(key, body, { customMetadata: { meta } });
   return out({ ok: true, size: body.byteLength });
 }

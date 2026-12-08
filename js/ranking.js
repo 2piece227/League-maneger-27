@@ -61,7 +61,7 @@ const Ranking = {
   pref() { try { return JSON.parse(localStorage.getItem(this.KEY) || '{}') || {}; } catch (e) { return {}; } },
   setPref(p) { try { localStorage.setItem(this.KEY, JSON.stringify(p)); } catch (e) {} },
   on() { return typeof Cloud !== 'undefined' && Cloud.on(); },
-  joined() { return this.on() && typeof Cloud !== 'undefined' && Cloud.member() && !this.pref().off; },
+  joined() { return this.on() && typeof Cloud !== 'undefined' && Cloud.member() && !this.pref().off && !(typeof CloudSave !== 'undefined' && CloudSave.ns() === 'dev'); },   // 관리자 빌드(개발 중 · 관리자 기능)는 라이브 랭킹에 올리지 않는다
   team(id) { return ((App.db && App.db.teams) || []).find(t => t.id === id) || null; },
   fz() { return typeof Fantasy !== 'undefined' && Fantasy.on && Fantasy.on() && App.state && App.state.fantasy; },
   // ---------- 지금 저장에서 점수 계산 ----------
@@ -118,11 +118,13 @@ const Ranking = {
       //   (예전에는 무시된 것도 '올렸다'고 기억해서, 점수가 또 바뀔 때까지 옛 점수가 남았다 — 베타 제보: 과제 화면은 실버인데 랭킹은 브론즈)
       const wait = 21000 - (Date.now() - (this._at[r.board] || 0));
       if (wait > 0) { clearTimeout(this._retry); this._retry = setTimeout(() => this.tick(true), wait + 300); continue; }
-      // 여러 기기: 같은 기기 기록은 늘 새 점수로 바꾸고, 다른 기기 기록은 내 점수가 더 높을 때만 바꾼다
-      //   (예전에는 마지막에 올린 기기가 이겨서, 다른 기기의 작은 세이브로 하면 랭킹 점수가 내려갔다)
-      const dv = this.dev(), cur = await this.srv(r.board).catch(() => null);
-      if (cur && cur.detail && cur.detail.dv && cur.detail.dv !== dv && r.score < cur.score) { this._last[r.board] = k; continue; }
-      const t = this.team(r.team), detail = { ...r.detail, tn: t ? (t.short || t.name || '') : '', dv };
+      // 계정 하나에 한 줄: 세이브가 계정을 따라가므로(js/cloudsave.js) 같은 판(같은 커리어 · 판타지)이면 늘 새 점수로 바꾸고,
+      //   계정의 다른 커리어 기록은 내 점수가 더 높을 때만 바꾼다 (새 커리어를 시작해도 계정 최고 기록이 내려가지 않게)
+      //   예전 기록(판 표시 cid가 없고 기기 번호 dv만 있는 것)은 같은 기기일 때만 같은 판으로 본다
+      const dv = this.dev(), cid = this.fz() ? 'fz' : SaveSystem.cid(), cur = await this.srv(r.board).catch(() => null), cd = cur && cur.detail;
+      const same = cd && (cd.cid ? cd.cid === cid : cd.dv === dv);
+      if (cur && !same && r.score < cur.score) { this._last[r.board] = k; continue; }
+      const t = this.team(r.team), detail = { ...r.detail, tn: t ? (t.short || t.name || '') : '', dv, cid };
       this._at[r.board] = Date.now();
       await Cloud.call('submit_score', { p_board: r.board, p_name: this.name(), p_team: r.team, p_score: r.score, p_detail: detail });
       this._srv[r.board] = { score: r.score, detail };
