@@ -996,8 +996,40 @@ const Updates = {
     el.innerHTML = `<div class="cr-page"><div class="card rs-head"><div class="rs-title"><h2>업데이트 노트 <small>현재 v${this.latest().v}</small></h2><span>버그 제보 · 건의는 디스코드로 보내주세요</span></div></div><div class="card upd-wrap">${this.body()}</div></div>`;
     this.mark();
   },
+  // 바뀐 점 안내 팝업: 업데이트 노트와 따로, 안내마다(NOTICE.id) 기기에서 한 번씩. 예전에 비슷한 안내를 봤어도 id가 바뀌면 다시 뜬다
+  //   타이틀에서 다른 창(업데이트 노트 등)이 닫힌 뒤에 연다
+  NOTICE: {
+    id: 'acct-2612', title: '로그인 · 투표가 바뀌었어요',
+    items: [
+      ['☁️', '로그인하면 세이브가 계정을 따라갑니다', '디스코드 · 구글로 로그인하면 저장할 때마다 계정에 자동으로 올라가고, 다른 기기 · 브라우저에서 같은 계정으로 로그인하면 그대로 이어서 할 수 있습니다. 따로 누를 것은 없습니다. (이 기기에 있던 저장도 처음 로그인한 계정에 묶입니다)'],
+      ['🗳', 'AP26 투표는 로그인한 계정만', '계정 하나에 한 표입니다. 예전에 로그인 없이 투표했다면 <b>같은 브라우저에서 로그인</b>하면 그 투표가 계정으로 이어집니다. 투표 보상(AP26 카드)은 로그인한 계정에 드립니다.'],
+      ['🏆', '랭킹은 계정 하나에 한 자리', '여러 기기 · 여러 커리어로 해도 한 줄로 올라가고, 새 커리어를 시작해도 계정 최고 기록은 내려가지 않습니다.'],
+    ],
+  },
+  NKEY: 'lm27.noticeSeen',
+  noticeNew() { try { return localStorage.getItem(this.NKEY) !== this.NOTICE.id; } catch (e) { return false; } },
+  notice() {
+    const N = this.NOTICE, on = typeof Cloud !== 'undefined' && Cloud.on(), mem = on && Cloud.member && Cloud.member(), vote = typeof Vote !== 'undefined' && Vote.on() && Vote.open();
+    try { localStorage.setItem(this.NKEY, N.id); } catch (e) {}
+    const back = UI.modal({ title: N.title, body: `<div class="ntc">${N.items.map(([ic, h, t]) => `<div class="ntc-i"><i>${ic}</i><div><b>${h}</b><p>${t}</p></div></div>`).join('')}
+      ${on ? (mem ? `<p class="ntc-me">✅ ${UI.esc(Cloud.via())} 계정으로 로그인되어 있습니다 — 세이브가 이미 계정을 따라갑니다.</p>` : `<div class="ntc-lg"><span>지금 로그인하기</span>${Cloud.loginBtns(vote ? 'vote' : '')}</div>`) : ''}</div>`,
+      actions: [...(vote ? [{ label: 'AP26 투표하기', onClick: () => { setTimeout(() => Vote.show(), 50); } }] : []), { label: '확인', primary: true }] });
+    const m = back.querySelector('.modal'); if (m) m.classList.add('ntc-modal');
+    if (on && Cloud.bindLogin) Cloud.bindLogin(back);
+  },
+  noticeLater() {
+    if (this._ntc || !this.noticeNew()) return; this._ntc = true;
+    let n = 0; const T = typeof Screens !== 'undefined' && Screens.title;
+    const tick = () => {
+      if (!this.noticeNew() || ++n > 240) return;
+      if ((T && !T.readyAt) || document.querySelector('.modal-back') || !document.body.classList.contains('on-title')) return setTimeout(tick, 700);
+      setTimeout(() => { if (!document.querySelector('.modal-back') && document.body.classList.contains('on-title')) this.notice(); else setTimeout(tick, 700); }, 900);
+    };
+    setTimeout(tick, 2600);   // 업데이트 노트 자동 창(1.3초 뒤)이 먼저 뜨게
+  },
   // 타이틀: 메뉴 버튼에 NEW 표시, 버전 글자를 누르면 노트, 새 버전이면 처음 한 번 자동으로
   title() {
+    this.noticeLater();
     const btn = document.querySelector('#screen-title [data-action="updates"]');
     if (btn && this.isNew() && !btn.querySelector('.upd-new')) btn.querySelector('b').insertAdjacentHTML('beforeend', ' <em class="upd-new">NEW</em>');
     const ver = document.querySelector('#screen-title .version');
