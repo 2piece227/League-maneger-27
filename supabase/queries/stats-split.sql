@@ -1,7 +1,7 @@
 -- LM 27 운영자 조회: 로그인 · 익명(비로그인) 나눠 보기
 -- 쓰는 법: Supabase 대시보드 → SQL Editor에 보고 싶은 블록 하나만 붙여 실행 (Run)
 --   (여러 개를 한꺼번에 실행하면 마지막 결과만 보입니다)
--- 플레이 통계(③~⑥)의 로그인 구분은 supabase/migrations/20261208000000_play_member.sql 을 한 번 실행한 뒤부터 쌓입니다
+-- 플레이 통계(④~⑥)는 먼저 supabase/migrations/20261208000000_play_member.sql 을 한 번 실행해야 돌아갑니다 (안 하면 column "member" does not exist 오류). 로그인 구분은 그 뒤부터 쌓입니다
 
 
 -- ① AP26 투표 수: 로그인 / 익명(로그인 도입 전 투표)
