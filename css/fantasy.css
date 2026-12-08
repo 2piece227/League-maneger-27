@@ -252,3 +252,6 @@
 .fe-used small { color: var(--muted, #8b93a7); }
 .fe-ev { padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
 @media (max-width: 760px) { .fe-days { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.fe-one { max-width: 260px; margin: 0 auto; border: 1px solid var(--line, rgba(255,255,255,.1)); border-radius: 14px; padding: 22px 12px; text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.fe-one b { font-size: 22px; } .fe-one small { color: var(--muted, #8b93a7); } .fe-one em { font-style: normal; color: #5ef08f; font-size: 13px; }
+.fe-one.now { border-color: var(--gold-2, #e8c46a); box-shadow: 0 0 18px rgba(232,196,106,.25); } .fe-one.got { opacity: .6; }

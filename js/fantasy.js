@@ -620,24 +620,23 @@ Views['fantasy-shop'] = el => { if (!Fantasy.on()) return Router.go('portal-over
 
 // ---------- 이벤트 메뉴 (홈과 판타지 사이): 일일보상 · 쿠폰센터 · 추가 이벤트 ----------
 const FzEvent = {
-  // 일일보상: 한국 날짜 기준 하루 한 번, 7일 주기. 하루 빠져도 진행은 이어진다. [코인, 보호권]
-  DAILY: [[3000, 0], [4000, 0], [5000, 0], [6000, 0], [8000, 0], [10000, 0], [15000, 1]],
+  // 일일보상: 한국 날짜 기준 하루 한 번 🪙 200 (2026-12-08)
+  DAILY: 200,
   // 추가 이벤트: { name, desc, until: 'YYYY-MM-DD' } 추가하면 목록에 보인다 (until 지나면 자동으로 숨김)
   EVENTS: [],
   today() { return new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); },
   head(t, d) { return `<div class="card pk-head"><div><h2>${t} <small>이벤트</small></h2><p>${d}</p></div></div>`; },
   daily(el) {
-    const F = Fantasy.F(), D = (F.daily ||= { n: 0, last: '' }), done = D.last === this.today(), cur = D.n % 7;
-    el.innerHTML = this.head('일일보상', '하루에 한 번 받을 수 있어요 (매일 0시 · 한국 시간). 7일째에는 강화 보호권도 드려요. 하루 빠져도 진행은 이어집니다.') + `
-      <div class="card"><div class="fe-days">${this.DAILY.map(([c, p], i) => {
-        return `<div class="fe-day ${i < cur ? 'got' : ''} ${i === cur && !done ? 'now' : ''}"><small>${i + 1}일째</small><b>🪙 ${c.toLocaleString()}</b>${p ? `<b>🛡 ${p}</b>` : ''}${i < cur ? '<em>받음 ✓</em>' : ''}</div>`; }).join('')}</div>
-      <div class="fe-act"><button class="btn-primary" data-claim ${done ? 'disabled' : ''}>${done ? '오늘 보상을 받았어요 · 내일 다시 오세요' : `${cur + 1}일째 보상 받기`}</button><p class="pk-note">지금까지 ${D.n}일 받음</p></div></div>`;
+    const F = Fantasy.F(), D = (F.daily ||= { n: 0, last: '' }), done = D.last === this.today(), c = this.DAILY;
+    el.innerHTML = this.head('일일보상', '하루에 한 번 받을 수 있어요 (매일 0시 · 한국 시간).') + `
+      <div class="card"><div class="fe-one ${done ? 'got' : 'now'}"><small>오늘의 보상</small><b>🪙 ${c.toLocaleString()}</b>${done ? '<em>받음 ✓</em>' : ''}</div>
+      <div class="fe-act"><button class="btn-primary" data-claim ${done ? 'disabled' : ''}>${done ? '오늘 보상을 받았어요 · 내일 다시 오세요' : '보상 받기'}</button><p class="pk-note">지금까지 ${D.n}일 받음</p></div></div>`;
     el.querySelector('[data-claim]').onclick = () => {
       if (D.last === this.today()) return;
-      const [c, p] = this.DAILY[D.n % 7]; if (!F.admin) { F.coins += c; F.prot = (F.prot || 0) + p; }
+      if (!F.admin) F.coins += c;
       D.n++; D.last = this.today();
       try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
-      UI.toast(`일일보상 — 🪙 +${c.toLocaleString()}${p ? ` · 🛡 +${p}` : ''}`, 3000); this.daily(el);
+      UI.toast(`일일보상 — 🪙 +${c.toLocaleString()}`, 3000); this.daily(el);
     };
   },
   coupon(el) {
