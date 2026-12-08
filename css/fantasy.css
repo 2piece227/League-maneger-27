@@ -425,3 +425,8 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 .pz-rwi .pz-thumb { width: 40px; }
 .pz-thumb.blk image { filter: brightness(0); }
 .pz-thumb.blk .pz-ln { stroke: rgba(255,255,255,.35); }
+
+/* 퍼즐 토큰: 이벤트 토큰(🎟) 그림 그대로 파란색 */
+.fe-ptk { display: inline-block; filter: hue-rotate(190deg) saturate(1.4); }
+.pz-tokc { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.pz-tokc h3 { margin: 0 0 4px; } .pz-tokc p { margin: 0; color: var(--muted, #9aa); font-size: 13px; }
