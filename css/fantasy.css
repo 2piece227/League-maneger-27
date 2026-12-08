@@ -370,3 +370,7 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 .pz-dups { gap: 12px; }
 .pz-thumb { display: block; overflow: visible; }
 .pz-thumb .pz-ln { fill: none; stroke: rgba(255,255,255,.55); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+/* 빈 조각 자리: 점선 대신 얇은 실선 + 살짝 파인 홈 느낌 */
+.pz-hole path { fill: rgba(6,10,22,.42); stroke: rgba(255,255,255,.16); stroke-width: 1; stroke-dasharray: none; filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); }
+.pz-board:hover .pz-hole path { stroke: rgba(232,196,106,.28); }
+.pz-pc .pz-ln { stroke: rgba(255,255,255,.12); stroke-width: 1; }
