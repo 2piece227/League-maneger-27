@@ -218,7 +218,7 @@ const Fantasy = {
     const acts = (c.staff ? (F.staff.includes(c.uid) ? b('unstaff', '배치 해제') : b('staff', '스태프로 배치', 1)) : F.lineup[c.role] === c.uid ? '<em>주전</em>' : b('start', `${G.ROLE_KO[c.role]} 주전으로`, 1))
       + (c.staff ? '' : (c.lv || 0) < this.MAXLV ? b('up', `${(c.lv || 0) + 1}강 도전`) : '<em>최대 강화</em>')
       + (on ? '' : b('sell', `판매 🪙 ${this.SELL(c).toLocaleString()}`));
-    Packs.profile({ ...base, ...this.view(c), traits: c.icon ? base.traits : c.traits }, { attr: this.attrOf(c), acts, onAct: a => this.act(this._el, a, c.uid) });
+    Packs.profile({ ...base, ...this.view(c), traits: c.icon ? base.traits : c.traits }, { attr: this.attrOf(c), base: c.attr, acts, onAct: a => this.act(this._el, a, c.uid) });
   },
   // 재료 카드: 프로필 대신 짧은 안내 + 판매
   matShow(c) {

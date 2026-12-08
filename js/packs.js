@@ -273,7 +273,10 @@ const Packs = {
     const MAXV = Math.max(IC ? 30 : 20, ...['physical', 'macro', 'mental', 'role'].flatMap(g => Object.values(a[g] || {}))), YY = x.yy || this.yy() % 100;
     const card = IC ? { ...x, icon: true, photo: x.photo || (live && live.p.photo) } : x;
     const G2 = Attributes.groups, skip = Attributes.SKIP[x.role] || [];
-    const bar = (g, k, label) => { const v = a[g][k]; return `<div class="ip-attr"><span>${label}</span><i><b style="width:${Math.min(100, v / MAXV * 100)}%"></b></i><em>${Math.round(v)}</em></div>`; };
+    // o.base: 강화·진화 전 기본 능력치. 기본값을 보여주고, 오른 만큼은 초록 막대 + 초록 +n
+    const B = o.base || a;
+    const bar = (g, k, label) => { const v = a[g][k], b0 = Math.min(v, (B[g] || {})[k] ?? v), d = Math.round(v) - Math.round(b0), w = x => Math.min(100, x / MAXV * 100);
+      return `<div class="ip-attr"><span>${label}</span><i><b style="width:${w(b0)}%"></b>${d > 0 ? `<b class="ip-up" style="left:${w(b0)}%;width:${Math.max(0, w(v) - w(b0))}%"></b>` : ''}</i><em>${Math.round(b0)}${d > 0 ? `<u class="ip-plus">+${d}</u>` : ''}</em></div>`; };
     const grp = (g, label, keys) => `<div class="ip-grp"><h4>${label}</h4>${Object.entries(keys).filter(([k]) => !skip.includes(k)).map(([k, l]) => bar(g, k, l)).join('')}</div>`;
     const tr = IC ? (x.traits || []).map(id => Traits.byId && Traits.byId[id]).filter(Boolean) : (typeof Traits !== 'undefined' ? Traits.of(x.id) : []).filter(Boolean);
     const pool = x.champs && x.champs.length ? x.champs.map(c => ({ c })) : live ? Mastery.pool(live.p.id).slice().sort((p, q) => (q.g || 0) - (p.g || 0)).slice(0, 5) : [];

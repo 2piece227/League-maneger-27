@@ -648,3 +648,8 @@ body.ol-live .mu { z-index: 9060; right: auto; left: 14px; bottom: 64px; flex-di
 
 /* ICON 카드: 선수 이름 위 가로선 없음 */
 .pk-card.t-icon .pk-name, .pk-card.t-icon.art .pk-name { border-top: 0; }
+/* 강화·진화로 오른 능력치: 기본 막대 뒤에 초록 막대, 숫자 옆 초록 +n */
+.ip-attr i { position: relative; }
+.ip-attr i b.ip-up, .ip-stage[class*=" t-"] .ip-attr i b.ip-up { position: absolute; top: 0; background: linear-gradient(90deg, #2fae5c, #7dffa8); border-radius: 0 3px 3px 0; box-shadow: none; }
+.ip-attr em .ip-plus { text-decoration: none; color: #5ef08f; font-size: 11px; margin-left: 3px; }
+.ip-attr { grid-template-columns: 92px minmax(0, 1fr) 58px; }
