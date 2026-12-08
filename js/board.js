@@ -163,17 +163,18 @@ const Trade = {
     if (this.blocked(p)) { UI.toast(`${p.name}: ${this.blocked(p)}라 트레이드할 수 없습니다.`, 3500); return; }
     const mine = my.players.filter(x => x.role !== 'COACH' && !this.blocked(x));
     if (!mine.length) { UI.toast('트레이드로 보낼 수 있는 선수가 없습니다 (이번 시즌 이미 트레이드된 선수 · 사전 계약한 선수 제외).', 3500); return; }
-    UI.modal({ title: `${p.name} 트레이드 제안`, body: `<p>${UI.esc(t.name)}에 우리 선수 한 명과 ${UI.esc(p.name)}의 맞교환을 제안합니다.</p><label class="rg-row"><span>보낼 선수</span><select class="ch-sort tr-out">${mine.map(x => `<option value="${x.id}">${UI.esc(x.name)} · ${G.ROLE_KO[x.role]} · OVR ${x.ovr || '-'}</option>`).join('')}</select></label><p class="cr-dim">거절당하면 트레이드설이 퍼질 수 있습니다.</p>`,
+    UI.modal({ title: `${p.name} 트레이드 제안`, body: `<p>${UI.esc(t.name)}에 우리 선수 한 명과 ${UI.esc(p.name)}의 맞교환을 제안합니다.</p>${Market.stove(Clock.today()) ? '' : '<p class="cr-dim">시즌 중입니다. 상대 구단은 시즌 도중 전력이 흔들리는 트레이드를 꺼려, 훨씬 좋은 조건이어야 받아들입니다. 이적은 대부분 스토브리그에 이뤄집니다.</p>'}<label class="rg-row"><span>보낼 선수</span><select class="ch-sort tr-out">${mine.map(x => `<option value="${x.id}">${UI.esc(x.name)} · ${G.ROLE_KO[x.role]} · OVR ${x.ovr || '-'}</option>`).join('')}</select></label><p class="cr-dim">거절당하면 트레이드설이 퍼질 수 있습니다.</p>`,
       actions: [{ label: '취소' }, { label: '제안한다', primary: true, onClick: back => {
         const out = Player.find(back.querySelector('.tr-out').value).p;
         const theirV = this.val(p, t), ourV = Contract.value(out, t) * (out.sub ? .8 : 1.1), locked = Transfer.price(p, t).locked;
-        if (!locked && ourV >= theirV * .95 && this.roleOk(t, p, out) && this.roleOk(my, out, p)) { this.swap(out, p); UI.toast(`${Sim.josa(t.short, '이', '가')} 트레이드를 받아들였습니다`, 3500); Router.go(Router.current()); }
-        else { UI.toast(`${Sim.josa(t.short, '이', '가')} 거절했습니다${locked ? ' (핵심 선수라 팔 생각이 없다고 합니다)' : ''}`, 3500); if (G.rand(out.id + Clock.today(), 'leak') < .35) this.rumor(out, t, true); }
+        const ss = !Market.stove(Clock.today());   // 시즌 중: 상대 구단은 전력이 흔들리는 트레이드를 꺼린다 (훨씬 좋은 조건이어야)
+        if (!locked && ourV >= theirV * (ss ? 1.3 : .95) && this.roleOk(t, p, out) && this.roleOk(my, out, p)) { this.swap(out, p); UI.toast(`${Sim.josa(t.short, '이', '가')} 트레이드를 받아들였습니다`, 3500); Router.go(Router.current()); }
+        else { UI.toast(`${Sim.josa(t.short, '이', '가')} 거절했습니다${locked ? ' (핵심 선수라 팔 생각이 없다고 합니다)' : ss ? ' (시즌 중이라 훨씬 좋은 조건이 아니면 응하지 않습니다)' : ''}`, 3500); if (G.rand(out.id + Clock.today(), 'leak') < .35) this.rumor(out, t, true); }
       } }] });
   },
   // 다른 구단 → 우리
   daily(today) {
-    const my = Roster.team(); if (!my || App.state.unemployed || G.rand((App.state.seed || '') + today, 'trd') > (Market.stove(today) ? .03 : .006)) return;
+    const my = Roster.team(); if (!my || App.state.unemployed || G.rand((App.state.seed || '') + today, 'trd') > (Market.stove(today) ? .03 : .0015)) return;   // 시즌 중 트레이드 제안은 드물게
     const ai = App.db.teams.filter(t => t.id !== my.id && t.league === my.league);
     const t = ai[Math.floor(G.rand(today, 'trt') * ai.length)]; if (!t) return;
     // 그 팀이 약한 포지션의 우리 선수를 노린다
