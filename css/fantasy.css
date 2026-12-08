@@ -359,3 +359,14 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 .pz-pc.pop { animation: pzPop .6s ease-out; }
 .pz-grid.pz-svg { height: auto; aspect-ratio: auto; margin: 0 auto; }
 @media (max-width: 760px) { .pz-grid.pz-svg { height: auto; } .pz-board:last-child .pz-grid.pz-svg { width: min(100%, 220px) !important; } }
+/* 퍼즐: 배경 그림 40% · 조각 그림 칩 */
+.pz-svg .pz-ghost { opacity: .4; filter: none; }
+.pz-dchip, .pz-rchip { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.pz-dchip .pz-thumb { width: 64px; } .pz-dchip b { font-family: var(--f-ui); font-size: 13px; }
+.pz-rchip .pz-thumb { width: 96px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.5)); }
+.pz-rchip em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted, #8b93a7); }
+.pz-rchip.new em { color: #5ef08f; }
+.pz-res { justify-content: center; gap: 14px; margin-bottom: 8px; }
+.pz-dups { gap: 12px; }
+.pz-thumb { display: block; overflow: visible; }
+.pz-thumb .pz-ln { fill: none; stroke: rgba(255,255,255,.55); stroke-width: 1.2; vector-effect: non-scaling-stroke; }

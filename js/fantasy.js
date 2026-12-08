@@ -771,11 +771,12 @@ Object.assign(FzEvent, {
       { name: '퍼즐판 2', img: 'assets/img/puzzle/p2.webp', ar: '1200 / 630' },
       { name: '퍼즐판 3', img: 'assets/img/puzzle/p3.webp', ar: '236 / 420' },
     ],
-    COST: 500, MULTI: 10, MULTI_COST: 4500,   // 1회 🪙 500 · 10회 🪙 4,500
+    COST: 500, MULTI: 3, MULTI_COST: 1500,   // 1회 🪙 500 · 3회 🪙 1,500
   },
   // 퍼즐판 SVG: 뒤에 완성 그림을 흐리게 깔고, 조각은 직소 퍼즐 모양(볼록 · 오목)으로 잘라 끼운다
   //   이웃한 두 조각은 같은 경계선을 쓰므로 빈틈없이 맞물린다. 경계마다 볼록 방향은 판 번호로 고정
-  puzSvg(B, bi, H, done) {
+  puzGeo(bi) {
+    const B = this.PUZ.boards[bi];
     const [W, Hh] = String(B.ar || '1 / 1').split('/').map(Number), cw = W / 3, ch = Hh / 3, m = Math.min(cw, ch);
     let seed = (bi + 1) * 9301; const rnd = () => (seed = (seed * 16807) % 2147483647) % 2 ? 1 : -1;
     const hs = [0, 1].map(() => [0, 1, 2].map(rnd)), vs = [0, 1, 2].map(() => [0, 1].map(rnd));   // hs[r][c]: r행 아래 경계 · vs[r][c]: c열 오른쪽 경계
@@ -789,14 +790,24 @@ Object.assign(FzEvent, {
     const piece = (r, c) => { const x = c * cw, y = r * ch;
       return `M${f(x)},${f(y)}` + edge(x, y, x + cw, y, r > 0 && [0, hs[r - 1][c]]) + edge(x + cw, y, x + cw, y + ch, c < 2 && [vs[r][c], 0])
         + edge(x + cw, y + ch, x, y + ch, r < 2 && [0, hs[r][c]]) + edge(x, y + ch, x, y, c > 0 && [vs[r][c - 1], 0]) + 'Z'; };
+    return { B, W, Hh, cw, ch, m, piece };
+  },
+  puzSvg(B, bi, H, done) {
+    const { W, Hh, cw, ch, m, piece } = this.puzGeo(bi), f = n => Math.round(n * 10) / 10;
     const id = `pz${bi}`, img = UI.esc(B.img);
     let defs = '', cells = '';
     for (let i = 0; i < 9; i++) { const r = Math.floor(i / 3), c = i % 3, k = `${bi + 1}-${i + 1}`, d = piece(r, c);
       if (H[k]) { defs += `<clipPath id="${id}-${i}"><path d="${d}"/></clipPath>`;
         cells += `<g class="pz-pc" data-k="${k}"><image href="${img}" width="${W}" height="${Hh}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}-${i})"/><path d="${d}" class="pz-ln"/></g>`; }
-      else cells += `<g class="pz-hole" data-k="${k}"><path d="${d}"/><text x="${f(c * cw + cw / 2)}" y="${f(r * ch + ch / 2)}" font-size="${f(m * .2)}">${k}</text></g>`; }
+      else cells += `<g class="pz-hole" data-k="${k}"><path d="${d}"/></g>`; }
     return `<svg class="pz-grid pz-svg${done ? ' done' : ''}" viewBox="0 0 ${W} ${Hh}" style="width:min(100%, ${Math.round(300 * W / Hh)}px)"><defs>${defs}</defs>
       <image href="${img}" width="${W}" height="${Hh}" preserveAspectRatio="xMidYMid slice" class="pz-ghost"/>${cells}</svg>`;
+  },
+  // 조각 하나 그림 (결과 창 · 중복 목록): 그 조각 모양 그대로 잘라서 보여 준다
+  puzPiece(k, cls = '') {
+    const [b, n] = k.split('-').map(Number), bi = b - 1, i = n - 1, { B, W, Hh, cw, ch, m, piece } = this.puzGeo(bi), r = Math.floor(i / 3), c = i % 3, pad = m * .25;
+    const x = c * cw - pad, y = r * ch - pad, w = cw + pad * 2, h = ch + pad * 2, id = `pzp${b}${n}${Math.random().toString(36).slice(2, 6)}`, d = piece(r, c);
+    return `<svg class="pz-thumb ${cls}" viewBox="${x} ${y} ${w} ${h}" style="aspect-ratio:${w} / ${h}"><defs><clipPath id="${id}"><path d="${d}"/></clipPath></defs><image href="${UI.esc(B.img)}" width="${W}" height="${Hh}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/><path d="${d}" class="pz-ln"/></svg>`;
   },
   puzPull(n) {
     const F = Fantasy.F(), P = (F.puzzle ||= { have: {} }), cost = n === 1 ? this.PUZ.COST : this.PUZ.MULTI_COST;
@@ -817,16 +828,16 @@ Object.assign(FzEvent, {
     const board = (B, bi) => { const got = Array.from({ length: 9 }, (_, i) => !!H[`${bi + 1}-${i + 1}`]).filter(Boolean).length;
       return `<div class="card pz-board"><div class="pz-bh"><b>${UI.esc(B.name)}</b><small>${got}/9${got === 9 ? ' · 완성!' : ''}</small></div>${this.puzSvg(B, bi, H, got === 9)}</div>`; };
     el.innerHTML = this.head('추가 이벤트', '기간 한정 이벤트가 여기에 열립니다.') + `
-      <div class="card pz-top"><div><h3>퍼즐 이벤트</h3><p>조각 팩을 열면 1-1 ~ 3-9 중 한 조각이 <b>같은 확률</b>로 나와요. 새 조각은 퍼즐판 자기 자리에 끼워지고, 이미 가진 조각은 <b>중복</b>으로 따로 모아 둡니다.</p></div>
+      <div class="card pz-top"><div><h3>퍼즐 이벤트</h3><p>조각 팩을 열면 퍼즐판 3개의 27조각 중 하나가 <b>같은 확률</b>로 나와요. 새 조각은 퍼즐판 자기 자리에 끼워지고, 이미 가진 조각은 <b>중복</b>으로 따로 모아 둡니다.</p></div>
         <div class="pz-buy"><button class="btn-primary" data-pz="1">조각 팩 1회 · 🪙 ${Z.COST.toLocaleString()}</button><button class="btn-ghost" data-pz="${Z.MULTI}">${Z.MULTI}회 · 🪙 ${Z.MULTI_COST.toLocaleString()}</button></div></div>
       <div class="pz-boards">${Z.boards.map(board).join('')}</div>
-      <div class="card pz-dup"><div class="card-head"><h3>중복 조각 <small>총 ${dupN}개</small></h3></div>${dups.length ? `<div class="pz-dups">${dups.map(([k, c]) => `<span class="pz-chip"><b>${k}</b> ×${c - 1}</span>`).join('')}</div>` : '<p class="pk-note">아직 중복 조각이 없어요.</p>'}</div>`;
+      <div class="card pz-dup"><div class="card-head"><h3>중복 조각 <small>총 ${dupN}개</small></h3></div>${dups.length ? `<div class="pz-dups">${dups.map(([k, c]) => `<span class="pz-dchip">${this.puzPiece(k)}<b>×${c - 1}</b></span>`).join('')}</div>` : '<p class="pk-note">아직 중복 조각이 없어요.</p>'}</div>`;
     el.querySelectorAll('[data-pz]').forEach(b => b.onclick = () => {
       const out = this.puzPull(+b.dataset.pz); if (!out) return;
       this.more(el);
       out.forEach(o => { const c = el.querySelector(`.pz-pc[data-k="${o.k}"]`); if (c && o.isNew) c.classList.add('pop'); });
       const nw = out.filter(o => o.isNew).length;
-      UI.modal({ title: `조각 팩 결과 (${out.length}개)`, body: `<div class="pz-res">${out.map(o => `<span class="pz-chip ${o.isNew ? 'new' : ''}"><b>${o.k}</b>${o.isNew ? ' NEW' : ' 중복'}</span>`).join('')}</div><p class="pk-note">새 조각 ${nw}개 · 중복 ${out.length - nw}개</p>`, actions: [{ label: '확인', primary: true }] });
+      UI.modal({ title: `조각 팩 결과 (${out.length}개)`, body: `<div class="pz-res">${out.map(o => `<span class="pz-rchip ${o.isNew ? 'new' : ''}">${this.puzPiece(o.k)}<em>${o.isNew ? 'NEW' : '중복'}</em></span>`).join('')}</div><p class="pk-note">새 조각 ${nw}개 · 중복 ${out.length - nw}개</p>`, actions: [{ label: '확인', primary: true }] });
     });
   },
   // 교환: RS27 카드 → 이벤트 토큰(진행 중일 때) 또는 강화 보호권. 주전 · 강화한 카드는 빼고 고른다
