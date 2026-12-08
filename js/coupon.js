@@ -1,6 +1,6 @@
 // 쿠폰: 이벤트 › 쿠폰센터 입력창 (js/fantasy.js FzEvent.coupon · 설정 쿠폰창은 2026-12-08 없앰). 코드는 대소문자 · 띄어쓰기를 가리지 않는다
 //   LIST에 쿠폰을 추가한다:  'CODE': { name: '표시 이름', coins: 판타지 코인, desc: '보상 설명', until: 'YYYY-MM-DD'(선택, 그날까지), hidden: 1(목록에서 숨김) }
-//   쿠폰센터(이벤트 › 쿠폰센터) 아래에 hidden이 아닌 쿠폰이 목록으로 뜬다
+//   쿠폰센터(이벤트 › 쿠폰센터) 아래에 hidden이 아닌 쿠폰이 목록으로 뜬다 — 새 쿠폰은 LIST 맨 아래에 추가 (화면에는 최신이 맨 앞)
 //   한 세이브(진행 중인 게임)에 쿠폰마다 한 번씩만 받는다 (App.state.coupons)
 window.Coupon = {
   LIST: {

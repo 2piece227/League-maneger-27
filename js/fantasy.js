@@ -666,7 +666,7 @@ const FzEvent = {
       if (!F.admin) F.coins += add;
       Object.keys(days).forEach(k => { if (k < W[0]) delete days[k]; });   // 지난 주 기록은 지운다 (저장 크기)
       try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
-      UI.toast(msg, 3500); this.daily(el);
+      UI.toast(msg, 3500); this.daily(el); this.badge();
     };
   },
   // 교환: { name, desc, cost: '필요한 것 설명' } 를 TRADES에 추가하면 패널로 뜬다 (교환 기능은 상품이 정해지면 붙인다)
@@ -678,11 +678,11 @@ const FzEvent = {
   },
   coupon(el) {
     const used = (App.state && App.state.coupons) || {}, today = this.today();
-    const L = Object.entries(Coupon.LIST).filter(([, c]) => !c.hidden && (!c.until || c.until >= today));
+    const L = Object.entries(Coupon.LIST).filter(([, c]) => !c.hidden && (!c.until || c.until >= today)).reverse();   // 최신 쿠폰이 앞, 오래된 쿠폰은 뒤 (LIST에 나중에 추가한 게 최신)
     el.innerHTML = this.head('쿠폰센터', '받은 쿠폰 코드를 입력하세요. 대소문자 · 띄어쓰기는 상관없고, 쿠폰마다 한 번씩만 받을 수 있어요.') + `
       <div class="card"><div class="fe-cp"><input id="fe-coupon" type="text" maxlength="40" placeholder="쿠폰 코드 입력" autocomplete="off" spellcheck="false"><button class="btn-primary" data-use>사용</button></div></div>
       <h3 class="fe-cps-h">쿠폰 목록 <small>${L.length}개 · 사용하기를 누르면 코드가 입력돼요</small></h3>${L.length ? `<div class="fe-cps">${L.map(([k, c]) => `<div class="card fe-cpi${used[k] ? ' used' : ''}"><div><b>${UI.esc(c.name || k)}</b><small>${UI.esc(k)}</small>${c.desc ? `<p>${UI.esc(c.desc)}</p>` : ''}</div>${used[k] ? '<em>사용함 ✓</em>' : `<button class="btn-ghost sm" data-fill="${UI.esc(k)}">사용하기</button>`}</div>`).join('')}</div>` : '<div class="card"><p class="pk-note">지금 받을 수 있는 쿠폰이 없어요.</p></div>'}`;
-    const inp = el.querySelector('#fe-coupon'), go = () => { const r = Coupon.redeem(inp.value); UI.toast(r.ok ? r.msg : r, 3200); if (r.ok) this.coupon(el); };
+    const inp = el.querySelector('#fe-coupon'), go = () => { const r = Coupon.redeem(inp.value); UI.toast(r.ok ? r.msg : r, 3200); if (r.ok) { this.coupon(el); this.badge(); } };
     inp.oninput = () => { const p = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(p, p); };
     inp.onkeydown = e => { if (e.key === 'Enter') go(); };
     el.querySelector('[data-use]').onclick = go;
@@ -694,6 +694,21 @@ const FzEvent = {
       : '<p class="pk-note" style="text-align:center;padding:40px 0">지금 진행 중인 추가 이벤트가 없습니다. 새 이벤트가 열리면 여기에서 알려 드릴게요.</p>'}</div>`;
   },
 };
+// 안 받은 보상 표시: 이벤트 메뉴 글씨 오른쪽 위 빨간 점 (오늘 일일보상 · 안 쓴 쿠폰). 해당 탭에도 점
+FzEvent.todo = function () {
+  if (!Fantasy.on()) return {};
+  const F = App.state.fantasy || {}, D = F.daily || {}, used = (App.state && App.state.coupons) || {}, t = this.today();
+  const daily = !(D.days || {})[this.rday()], coupon = Object.entries(Coupon.LIST).some(([k, c]) => !c.hidden && !used[k] && (!c.until || c.until >= t));
+  return { daily, coupon };
+};
+FzEvent.badge = function () {
+  const T = this.todo(), any = T.daily || T.coupon;
+  document.querySelectorAll('a[href^="#event-"]').forEach(a => {
+    const tab = a.getAttribute('href').slice(7), top = a.classList.contains('tb-link');   // tb-link = 대메뉴 '이벤트'
+    a.classList.toggle('fe-dot', top ? !!any : !!T[tab]);
+  });
+};
+setInterval(() => { try { FzEvent.badge(); } catch (e) {} }, 1500);
 Views['event-daily'] = el => FzEvent.daily(el);
 Views['event-trade'] = el => FzEvent.trade(el);
 Views['event-coupon'] = el => FzEvent.coupon(el);
