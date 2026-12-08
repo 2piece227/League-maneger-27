@@ -94,7 +94,7 @@ const Mastery = {
 
   // 다른 화면(프로필·밴픽)에서도 쓰는 조회 함수
   pool(pid) {
-    if (/^fz-/.test(pid || '') && typeof Fantasy !== 'undefined' && App.state.fantasy) { const c = Fantasy.card(pid.slice(3)); if (c) return c.icon ? this.iconPool(c) : this.pool(c.id); }   // 판타지 카드: ICON은 전부 20 · 라이브는 원래 선수 기록
+    if (/^fz-/.test(pid || '') && typeof Fantasy !== 'undefined' && App.state.fantasy) { const c = Fantasy.card(pid.slice(3)); if (c) return c.icon ? this.iconPool(c) : this.pool(c.pid || c.id); }   // 판타지 카드: ICON은 전부 20 · 라이브 · RS는 원래 선수 기록 (RS 카드 id는 rs27-선수id라 pid로)
     return (this.pools && this.pools[pid]) || [];
   },
   // ICON 카드: 모든 챔피언 숙련도 20 (대표 챔피언 2개는 시그니처)
