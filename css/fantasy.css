@@ -430,3 +430,10 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 .fe-ptk { display: inline-block; filter: hue-rotate(190deg) saturate(1.4); }
 .pz-tokc { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .pz-tokc h3 { margin: 0 0 4px; } .pz-tokc p { margin: 0; color: var(--muted, #9aa); font-size: 13px; }
+
+.pz-tokr { display: flex; align-items: center; gap: 12px; }
+.pz-tbuy { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 12px 0; }
+.pz-tb { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 10px; border-radius: 12px; border: 1px solid rgba(90,150,255,.35); background: rgba(60,110,220,.12); color: #fff; cursor: pointer; }
+.pz-tb:hover { background: rgba(60,110,220,.25); border-color: rgba(120,170,255,.7); }
+.pz-tbn { font-size: 22px; } .pz-tbn b { font-size: 18px; margin-left: 4px; } .pz-tbc { font-size: 14px; font-weight: 700; color: #ffd76a; }
+.pz-tbh { text-align: center; }

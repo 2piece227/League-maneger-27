@@ -735,6 +735,23 @@ Object.assign(FzEvent, {
       { k: 'pack', n: 10, lb: '팩 10개 열기', tok: 3 },
       { k: 'all', lb: '이번 주 미션 3개 모두 완료', tok: 5 },
     ] },
+  PTK_BUY: [[1, 300], [3, 900], [5, 1400], [10, 2800]],   // 퍼즐 토큰 코인 구매 [개수, 🪙]
+  // 퍼즐 토큰 추가 구매 창 (코인)
+  ptkBuy(after) {
+    const F = Fantasy.F();
+    const back = UI.modal({ title: '퍼즐 토큰 추가 구매', body: `<p class="pk-note">코인으로 퍼즐 토큰을 살 수 있어요. 퍼즐 토큰 1개 = 퍼즐 조각 팩 1번.</p>
+      <div class="pz-tbuy">${this.PTK_BUY.map(([n, c]) => `<button class="pz-tb" data-tb="${n}"><span class="pz-tbn">${this.ptk()}<b>×${n}</b></span><span class="pz-tbc">🪙 ${c.toLocaleString()}</span></button>`).join('')}</div>
+      <p class="pk-note pz-tbh">보유 🪙 <b data-tbc>${F.admin ? '∞' : (F.coins || 0).toLocaleString()}</b> · 퍼즐 토큰 <b data-tbt>${this.st('puz').tok.toLocaleString()}</b></p>`,
+      actions: [{ label: '닫기', primary: true, onClick: () => { if (after) after(); } }] });
+    back.querySelectorAll('[data-tb]').forEach(b => b.onclick = () => {
+      const [n, c] = this.PTK_BUY.find(x => x[0] === +b.dataset.tb), X = this.st('puz');
+      if (!F.admin && (F.coins || 0) < c) return UI.toast('코인이 부족합니다');
+      if (!F.admin) F.coins -= c; X.tok += n; this.save();
+      UI.toast(`퍼즐 토큰 +${n} (🪙 -${c.toLocaleString()})`);
+      back.querySelector('[data-tbc]').textContent = F.admin ? '∞' : F.coins.toLocaleString(); back.querySelector('[data-tbt]').textContent = X.tok.toLocaleString();
+    });
+    back.addEventListener('click', e => { if (e.target === back && after) after(); });
+  },
   ptk(n) { return `<span class="fe-ptk">🎟</span>${n != null ? ` ${n}` : ''}`; },   // 퍼즐 토큰: 이벤트 토큰 그림 그대로 파란색
   ev(id) { return id === 'puz' ? this.PUZ_EV : this.EVS.find(e => e.id === id) || null; },
   live(id) { const e = this.ev(id), t = this.rday(); return !!e && t >= e.from && t <= e.until; },
@@ -978,7 +995,7 @@ Object.assign(FzEvent, {
     const mlist = (kind, h, note) => `<div class="card"><div class="card-head"><h3>${h} <small>${note}</small></h3></div><div class="fe-ms">${E2[kind].map((m, i) => { const s = this.mState(E2, PX, kind, i), [a, b] = this.prog(E2, PX, kind, i);
       return `<div class="fe-m ${s}${m.k === 'all' ? ' fin' : ''}"><div class="fe-mt"><b>${UI.esc(m.lb)}</b><i><u style="width:${b ? a / b * 100 : 0}%"></u></i><small>${a} / ${b}</small></div><span class="fe-rw">${this.ptk(m.tok)}</span><button class="${s === 'ok' ? 'btn-primary' : 'btn-ghost'} sm" data-pclaim="${kind}:${i}" ${s === 'ok' ? '' : 'disabled'}>${s === 'got' ? '받음 ✓' : s === 'ok' ? '받기' : '진행 중'}</button></div>`; }).join('')}</div></div>`;
     el.innerHTML = this.head('기간 이벤트', '행운의 퍼즐판 — 퍼즐 조각을 모아 그림을 완성하고 보상을 받아요.') + this.evTabs('puzzle', true) + `
-      <div class="card pz-tokc"><div><h3>퍼즐 미션</h3><p>미션을 깨면 퍼즐 토큰을 드려요. 퍼즐 토큰 1개로 퍼즐 조각 팩을 1번 열 수 있어요.</p></div><b class="fe-tok">${this.ptk(PX.tok.toLocaleString())}</b></div>
+      <div class="card pz-tokc"><div><h3>퍼즐 미션</h3><p>미션을 깨면 퍼즐 토큰을 드려요. 퍼즐 토큰 1개로 퍼즐 조각 팩을 1번 열 수 있어요.</p></div><div class="pz-tokr"><b class="fe-tok">${this.ptk(PX.tok.toLocaleString())}</b><button class="btn-primary sm" data-ptbuy>추가 구매</button></div></div>
       ${mlist('daily', '일간 미션', '매일 오전 10시(한국 시간) 초기화')}${mlist('weekly', '주간 미션', '매주 월요일 오전 10시 초기화')}
       <div class="card pz-top"><div><h3>행운의 퍼즐판</h3><p>퍼즐 조각 팩을 열면 퍼즐판 3개의 27조각 중 하나가 <b>같은 확률</b>로 나와요. 새 조각은 퍼즐판 자기 자리에 끼워지고, 이미 가진 조각은 <b>중복</b>으로 모여요. 한 퍼즐판의 중복이 ${NF}개가 되면 원하는 칸을 골라 채울 수 있어요.</p></div></div>
       <div class="pz-packs"><div class="pk-pack pz-pack">${this.puzArt(0)}
@@ -999,6 +1016,7 @@ Object.assign(FzEvent, {
     });
     el.querySelector('[data-pzodds]').onclick = () => this.puzOdds();
     el.onclick = ev => { const t = ev.target.closest('[data-ev]'); if (t && t.dataset.ev !== 'puzzle') { this._ev = t.dataset.ev; this.more(el); return; }
+      if (ev.target.closest('[data-ptbuy]')) return this.ptkBuy(() => { if (el.isConnected) this.puzzle(el); });
       const c = ev.target.closest('[data-pclaim]'); if (!c || c.disabled) return;
       const [kind, i] = c.dataset.pclaim.split(':'), m = E2[kind][+i]; if (this.mState(E2, PX, kind, +i) !== 'ok') return;
       (kind === 'daily' ? PX.d : PX.w).got[i] = 1;
