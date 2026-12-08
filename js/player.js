@@ -135,6 +135,14 @@ const Player = {
     ['physical', 'macro', 'mental', 'role'].forEach(g => Object.keys(a[g] || {}).forEach(q => { a[g][q] = a[g][q] * k; }));
     return a;
   },
+  // 선수 비교: 그 선수의 이번 시즌 카드 (판타지 LIVE 카드 · 강화 단계 반영). 카드 풀에 없으면 선수 정보로 그린다
+  cmpCard(p, t, lv) {
+    if (typeof Packs === 'undefined' || !Packs.card) return '';
+    let x = null; try { x = (Packs.pool().live || []).find(y => y.id === p.id); } catch (e) {}
+    x = x ? { ...x } : { id: p.id, name: p.name, role: p.role, nation: p.nation, photo: p.photo, team: t, league: t && t.league };
+    x.ovr = (x.ovr || p.ovr || 0) + this.cmpUP[lv || 0]; x.lv = lv || 0;
+    try { return `<div class="cmp-pc">${Packs.card(x)}</div>`; } catch (e) { return ''; }
+  },
   cmpOvr(p, lv) { return (p.ovr || 0) + this.cmpUP[lv || 0]; },
   // 능력치 비교표: 가운데 이름, 양쪽 값, 높은 쪽에 ▲차이 (막대로 크기도)
   cmpTable(A, B, la, lb) {
@@ -181,7 +189,7 @@ const Player = {
         <div class="cmp-card">
           ${picker(id, i)}
           <div class="cmp-head">${G.face(p, 'pl-ph')}<div><span class="ovr-b">${G.ovr({ ...p, ovr: this.cmpOvr(p, lv) })}${lv ? `<small class="cmp-lvb">+${lv}강</small>` : ''}</span><b>${UI.esc(p.name)}</b><span>${G.team(t, 'xs')} ${UI.esc(t.short)} · ${G.pos(p.role, true)}</span></div></div>
-          <dl class="cr-dl">
+          <div class="cmp-info"><dl class="cr-dl">
             <dt>나이</dt><dd>${p.age || '-'}세</dd>
             ${typeof Growth !== 'undefined' && Growth.spark(p.id) ? `<dt>OVR 추이</dt><dd>${Growth.spark(p.id)}</dd>` : ''}
             <dt>국적</dt><dd>${G.flag(p.nation)} ${G.nationName(p.nation)}</dd>
@@ -191,7 +199,7 @@ const Player = {
             <dt>평판</dt><dd>${Fame.label(p)}</dd>
             <dt>시장 가치</dt><dd>${this.money(this.value(p, t))}</dd>
             <dt>솔랭</dt><dd>${sq ? `${sq.rank}위 · ${SoloQ.wr(sq)}%` : '100위 밖'}</dd>
-          </dl>
+          </dl>${this.cmpCard(p, t, lv)}</div>
           ${Career.meter('컨디션', st.condition)}
           <h4>특성</h4>${Traits.chips(p.id, '<span class="ms-none">없음</span>')}
           <h4>시그니처·주력 챔피언</h4>
