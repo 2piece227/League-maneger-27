@@ -19,8 +19,9 @@ Screens.profile = {
         if (!r.ok || this._ins) return;
         this._ins = true;
         localStorage.setItem('lm27.insiderDir', dir);
-        localStorage.setItem('beta:lm27.oserver', 'https://lm27.party');   // 관리자 빌드는 저장소 키 앞에 'beta:'가 붙는다 (js/beta.js) → 온라인 서버 주소
-        UI.toast('🔓 관리자 빌드로 이동합니다 (원래 사이트: 주소 뒤에 /off)', 3000);
+        localStorage.setItem('beta:lm27.oserver', 'https://lm27.party');   // 숨김 빌드는 저장소 키 앞에 'beta:'(관리자) · 'live:'(라이브 복사본)가 붙는다 (js/beta.js) → 온라인 서버 주소
+        localStorage.setItem('live:lm27.oserver', 'https://lm27.party');
+        UI.toast('🔓 숨김 빌드로 이동합니다 (원래 사이트: 주소 뒤에 /off)', 3000);
         setTimeout(() => location.replace(base + dir), 1500);
       } catch (e) {}
     }, 700);
