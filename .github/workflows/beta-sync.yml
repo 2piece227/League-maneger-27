@@ -1,9 +1,9 @@
 name: Sync beta to GitHub Pages
 
-# 개발 브랜치(관리자 빌드)에 올리면 바로 main의 Pages 배포를 다시 돌린다 → 깃허브 숨은 경로가 1~2분 안에 최신이 된다 (경로는 비밀값 BETA_CODE로)
+# 개발 브랜치(관리자 빌드) · 베타 브랜치(라이브 복사본)에 올리면 바로 main의 Pages 배포를 다시 돌린다 → 깃허브 숨은 경로가 1~2분 안에 최신이 된다 (경로는 비밀값 BETA_CODE로)
 on:
   push:
-    branches: [claude/fervent-planck-qsjvs4]
+    branches: [claude/fervent-planck-qsjvs4, claude/gracious-carson-t4o42k]   # 관리자 빌드(개발) · 라이브 복사본(베타) 둘 다
 
 permissions:
   actions: write
