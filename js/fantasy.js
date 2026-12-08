@@ -620,23 +620,36 @@ Views['fantasy-shop'] = el => { if (!Fantasy.on()) return Router.go('portal-over
 
 // ---------- 이벤트 메뉴 (홈과 판타지 사이): 일일보상 · 쿠폰센터 · 추가 이벤트 ----------
 const FzEvent = {
-  // 일일보상: 한국 날짜 기준 하루 한 번 🪙 200 (2026-12-08)
-  DAILY: 200,
+  // 일일보상: 한국 날짜 기준 하루 한 번 🪙 200. 월~일 주간 달력, 매주 새로. 그 주 7일을 다 받으면 🪙 200 추가 (2026-12-08)
+  DAILY: 200, WEEK_BONUS: 200,
   // 추가 이벤트: { name, desc, until: 'YYYY-MM-DD' } 추가하면 목록에 보인다 (until 지나면 자동으로 숨김)
   EVENTS: [],
   today() { return new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); },
   head(t, d) { return `<div class="card pk-head"><div><h2>${t} <small>이벤트</small></h2><p>${d}</p></div></div>`; },
+  // 이번 주 월요일부터 7일 (한국 날짜 'YYYY-MM-DD')
+  week() {
+    const t = this.today(), d = new Date(t + 'T00:00:00Z'), off = (d.getUTCDay() + 6) % 7;
+    return Array.from({ length: 7 }, (_, i) => new Date(d.getTime() + (i - off) * 864e5).toISOString().slice(0, 10));
+  },
   daily(el) {
-    const F = Fantasy.F(), D = (F.daily ||= { n: 0, last: '' }), done = D.last === this.today(), c = this.DAILY;
-    el.innerHTML = this.head('일일보상', '하루에 한 번 받을 수 있어요 (매일 0시 · 한국 시간).') + `
-      <div class="card"><div class="fe-one ${done ? 'got' : 'now'}"><small>오늘의 보상</small><b>🪙 ${c.toLocaleString()}</b>${done ? '<em>받음 ✓</em>' : ''}</div>
-      <div class="fe-act"><button class="btn-primary" data-claim ${done ? 'disabled' : ''}>${done ? '오늘 보상을 받았어요 · 내일 다시 오세요' : '보상 받기'}</button><p class="pk-note">지금까지 ${D.n}일 받음</p></div></div>`;
+    const F = Fantasy.F(), D = (F.daily ||= { n: 0, last: '' }), days = (D.days ||= {}), bon = (D.bonus ||= {});
+    const t = this.today(), W = this.week(), wk = W[0], done = !!days[t], got = W.filter(x => days[x]).length, full = got === 7;
+    const DN = ['월', '화', '수', '목', '금', '토', '일'];
+    el.innerHTML = this.head('일일보상', `매일 🪙 ${this.DAILY} — 그날 들어와야 받을 수 있어요 (0시 · 한국 시간). 이번 주 7일을 모두 받으면 🪙 ${this.WEEK_BONUS} 추가! 달력은 매주 월요일에 새로 시작합니다.`) + `
+      <div class="card"><div class="card-head"><h3>이번 주 <small>${W[0].slice(5).replace('-', '.')} ~ ${W[6].slice(5).replace('-', '.')} · ${got}/7일</small></h3></div>
+        <div class="fe-days">${W.map((x, i) => { const st = days[x] ? 'got' : x === t ? 'now' : x < t ? 'miss' : 'soon';
+          return `<div class="fe-day ${st}"><small>${DN[i]}</small><span class="fe-dt">${+x.slice(8)}</span><b>🪙 ${this.DAILY}</b><em>${st === 'got' ? '받음 ✓' : st === 'now' ? '오늘' : st === 'miss' ? '놓침' : ''}</em></div>`; }).join('')}</div>
+        <div class="fe-bonus ${bon[wk] ? 'got' : ''}"><span>주간 개근 보너스</span><b>🪙 ${this.WEEK_BONUS}</b><i><u style="width:${got / 7 * 100}%"></u></i><em>${bon[wk] ? '받음 ✓' : W.some(x => x < t && !days[x]) ? '이번 주는 놓쳤어요' : `${got}/7`}</em></div>
+        <div class="fe-act"><button class="btn-primary" data-claim ${done ? 'disabled' : ''}>${done ? '오늘 보상을 받았어요 · 내일 다시 오세요' : '오늘 보상 받기'}</button><p class="pk-note">지금까지 ${D.n}일 받음</p></div></div>`;
     el.querySelector('[data-claim]').onclick = () => {
-      if (D.last === this.today()) return;
-      if (!F.admin) F.coins += c;
-      D.n++; D.last = this.today();
+      if (days[this.today()]) return;
+      days[this.today()] = 1; D.n++; D.last = this.today();
+      let add = this.DAILY, msg = `일일보상 — 🪙 +${this.DAILY}`;
+      if (W.every(x => days[x]) && !bon[wk]) { bon[wk] = 1; add += this.WEEK_BONUS; msg += ` · 주간 개근 보너스 🪙 +${this.WEEK_BONUS}!`; }
+      if (!F.admin) F.coins += add;
+      Object.keys(days).forEach(k => { if (k < W[0]) delete days[k]; });   // 지난 주 기록은 지운다 (저장 크기)
       try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
-      UI.toast(`일일보상 — 🪙 +${c.toLocaleString()}`, 3000); this.daily(el);
+      UI.toast(msg, 3500); this.daily(el);
     };
   },
   coupon(el) {

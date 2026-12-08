@@ -255,3 +255,13 @@
 .fe-one { max-width: 260px; margin: 0 auto; border: 1px solid var(--line, rgba(255,255,255,.1)); border-radius: 14px; padding: 22px 12px; text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .fe-one b { font-size: 22px; } .fe-one small { color: var(--muted, #8b93a7); } .fe-one em { font-style: normal; color: #5ef08f; font-size: 13px; }
 .fe-one.now { border-color: var(--gold-2, #e8c46a); box-shadow: 0 0 18px rgba(232,196,106,.25); } .fe-one.got { opacity: .6; }
+/* 일일보상 주간 달력 */
+.fe-day .fe-dt { font-size: 22px; font-weight: 800; font-family: var(--f-ui); }
+.fe-day em { min-height: 1.2em; }
+.fe-day.miss { opacity: .35; } .fe-day.miss em { color: #ff7a7a; }
+.fe-day.soon { opacity: .75; }
+.fe-day.now em { color: var(--gold-2, #e8c46a); }
+.fe-day:last-child b:first-of-type { color: inherit; }
+.fe-bonus { margin-top: 14px; display: grid; grid-template-columns: auto auto 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px dashed rgba(232,196,106,.45); }
+.fe-bonus i { height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; } .fe-bonus u { display: block; height: 100%; background: linear-gradient(90deg, #b98a2c, #fff1c2); }
+.fe-bonus em { font-style: normal; font-size: 13px; color: var(--muted, #8b93a7); } .fe-bonus.got { border-style: solid; } .fe-bonus.got em { color: #5ef08f; }
