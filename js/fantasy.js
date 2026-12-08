@@ -100,6 +100,7 @@ const Fantasy = {
   // ================= 본편 =================
   on() { return !!(App.state && App.state.fantasy); },
   F() { const F = App.state.fantasy; if (F && F.admin && F.adk !== 2) { delete F.admin; F.coins = 50000; F.prot = 0; F.exAdmin = 1; } if (F && F.exAdmin && !F.cfx && !this._cfx && App.db && App.db.teams) this.confiscate(F); if (F && F.icv !== 2) this.icUp(F); if (F && F.tmv !== 1 && Packs.iconData) { F.tmv = 1; (F.cards || []).forEach(c => { if (c.icon || c.staff) return; const x = Packs.pool().live.find(i => i.id === c.id); if (x) c.tm = x.team.id; }); }   // 예전 카드: 이적한 팀으로 찍힌 소속을 원래 팀으로
+    if (F && F.ovv !== 1 && Packs.iconData && App.db && App.db.teams) { F.ovv = 1; (F.cards || []).forEach(c => { if (c.icon || c.staff || c.mat || c.season) return; const x = Packs.pool().live.find(i => i.id === c.id), [p] = this.src(c.id); if (x) c.ovr = x.ovr; if (p && p.attributes) c.attr = JSON.parse(JSON.stringify(p.attributes)); }); this._cl = {}; }   // 예전 카드: AI 강화 · 성장으로 오른 OVR · 능력치를 초기값으로 (2026-12-08)
     return F; },
   // 예전 관리자 이름(비통한비버통)으로 만든 저장: 카드 · 보상 팩 · 스카우트 대기를 모두 몰수하고 새 팀처럼 시작 카드(라인별 1장 + 코치)만 준다
   confiscate(F) {
