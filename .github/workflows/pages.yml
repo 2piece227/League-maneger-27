@@ -25,8 +25,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # 숨김 경로 두 개 (경로 = beta- + sha256('lm27:' + 공백을 뺀 입장 코드) 앞 16자. 게임(js/screens/profile.js)도 같은 식으로 계산한다)
-      #   관리자 빌드: 개발 브랜치(claude/fervent-planck-qsjvs4). 입장 코드는 저장소 비밀값 ADMIN_CODE (없으면 BETA_CODE · 저장소가 공개라 파일에 적지 않는다)
-      #   라이브 복사본: 베타 브랜치(claude/gracious-carson-t4o42k) = lm27.party와 같은 빌드. 입장 코드 '트리플코드개발자' (공개 코드)
+      #   관리자 빌드: 개발 브랜치(claude/fervent-planck-qsjvs4). 입장 코드는 아래 ADMIN_CODE '비통한베타서버' (공개 코드)
+      #   라이브 복사본: 베타 브랜치(claude/gracious-carson-t4o42k) = lm27.party와 같은 빌드. 입장 코드 '비통한라이브서버' (공개 코드)
       #   세이브는 js/beta.js가 나눈다 (관리자 'beta:' · 라이브 복사본 'live:' · 이 사이트 본체는 그대로). 브랜치나 코드가 없으면 건너뛴다
       - uses: actions/checkout@v4
         continue-on-error: true
@@ -40,8 +40,8 @@ jobs:
           path: _live
       - name: Prepare hidden builds
         env:
-          ADMIN_CODE: ${{ secrets.ADMIN_CODE || secrets.BETA_CODE }}   # ADMIN_CODE가 없으면 예전 비밀값 BETA_CODE
-          LIVE_CODE: '트리플코드개발자'
+          ADMIN_CODE: '비통한베타서버'     # 관리자 빌드 (개발 브랜치 fervent-planck)
+          LIVE_CODE: '비통한라이브서버'    # 라이브 복사본 (베타 브랜치 gracious-carson · lm27.party와 같은 화면)
         run: |
           dir() { echo "beta-$(printf 'lm27:%s' "$(printf %s "$1" | tr -d '[:space:]')" | sha256sum | cut -c1-16)"; }
           prep() {   # $1 원본 폴더 · $2 입장 코드 · $3 이름 · $4 머리에 넣을 것
