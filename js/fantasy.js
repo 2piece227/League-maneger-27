@@ -670,14 +670,16 @@ const FzEvent = {
     };
   },
   coupon(el) {
-    const used = Object.entries((App.state && App.state.coupons) || {});
+    const used = (App.state && App.state.coupons) || {}, today = this.today();
+    const L = Object.entries(Coupon.LIST).filter(([, c]) => !c.hidden && (!c.until || c.until >= today));
     el.innerHTML = this.head('쿠폰센터', '받은 쿠폰 코드를 입력하세요. 대소문자 · 띄어쓰기는 상관없고, 쿠폰마다 한 번씩만 받을 수 있어요.') + `
       <div class="card"><div class="fe-cp"><input id="fe-coupon" type="text" maxlength="40" placeholder="쿠폰 코드 입력" autocomplete="off" spellcheck="false"><button class="btn-primary" data-use>사용</button></div></div>
-      <div class="card"><div class="card-head"><h3>사용한 쿠폰 <small>${used.length}개</small></h3></div>${used.length ? `<div class="fe-used">${used.map(([k, d]) => `<div><b>${UI.esc((Coupon.LIST[k] || {}).name || k)}</b><small>${UI.esc(k)} · ${UI.esc(String(d))}</small></div>`).join('')}</div>` : '<p class="pk-note">아직 사용한 쿠폰이 없어요.</p>'}</div>`;
+      <div class="card"><div class="card-head"><h3>쿠폰 목록 <small>${L.length}개 · 사용하기를 누르면 코드가 입력돼요</small></h3></div>${L.length ? `<div class="fe-cps">${L.map(([k, c]) => `<div class="fe-cpi${used[k] ? ' used' : ''}"><div><b>${UI.esc(c.name || k)}</b><small>${UI.esc(k)}</small>${c.desc ? `<p>${UI.esc(c.desc)}</p>` : ''}</div>${used[k] ? '<em>사용함 ✓</em>' : `<button class="btn-ghost sm" data-fill="${UI.esc(k)}">사용하기</button>`}</div>`).join('')}</div>` : '<p class="pk-note">지금 받을 수 있는 쿠폰이 없어요.</p>'}</div>`;
     const inp = el.querySelector('#fe-coupon'), go = () => { const r = Coupon.redeem(inp.value); UI.toast(r.ok ? r.msg : r, 3200); if (r.ok) this.coupon(el); };
     inp.oninput = () => { const p = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(p, p); };
     inp.onkeydown = e => { if (e.key === 'Enter') go(); };
     el.querySelector('[data-use]').onclick = go;
+    el.querySelectorAll('[data-fill]').forEach(b => b.onclick = () => { inp.value = b.dataset.fill; inp.focus(); inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
   },
   more(el) {
     const t = this.today(), L = this.EVENTS.filter(e => !e.until || e.until >= t);
