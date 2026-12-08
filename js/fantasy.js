@@ -317,7 +317,9 @@ const Fantasy = {
   nav() {
     if (!this.on() || this._nav) return; this._nav = 1;
     NAV_ICON.cards = 'M4 7h11v14H4zM9 3h11v14';
-    NAV.splice(1, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['collection', '컬렉션'], ['shop', '팩 상점'], ['online', '온라인 대련']] });
+    NAV_ICON.gift = 'M3 9h18v4H3zM5 13h14v8H5zM12 9v12M12 9c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1';
+    NAV.splice(1, 0, { id: 'event', label: '이벤트', icon: 'gift', tabs: [['now', '진행 중']] });   // 홈과 판타지 사이 (2026-12-08)
+    NAV.splice(2, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['collection', '컬렉션'], ['shop', '팩 상점'], ['online', '온라인 대련']] });
     const R = NAV.find(m => m.id === 'roster'); R.tabs = R.tabs.filter(t => t[0] !== 'contracts'); R.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => !['roster-challengers', 'roster-academy', 'roster-relations'].includes(g[0])); });   // 선수 관계 · 팀합 화면도 없음
     const i = NAV.findIndex(m => m.id === 'recruit'); if (i >= 0) NAV.splice(i, 1);
     const C = NAV.find(m => m.id === 'club'); C.tabs = C.tabs.filter(t => !['money', 'staff', 'board', 'meeting'].includes(t[0]));   // 재정 · 스폰서 · 샐러리캡도 없음 (코인만) C.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => g[0] !== 'club-salary-cap'); });
@@ -615,3 +617,11 @@ if (typeof Scrim !== 'undefined') { const sf = Scrim.finish; Scrim.finish = func
 Views['fantasy-club'] = async el => { await Packs.load(); if (!Fantasy.on()) return Router.go('portal-overview'); Fantasy.club(el); Fantasy.resumeScout(() => Fantasy.club(el)); };
 Views['fantasy-collection'] = async el => { await Packs.load(); if (!Fantasy.on()) return Router.go('portal-overview'); Fantasy.collection(el); };
 Views['fantasy-shop'] = el => { if (!Fantasy.on()) return Router.go('portal-overview'); Packs.render(el); Fantasy.resumeScout(() => Packs.render(el)); };
+
+// 이벤트 메뉴 (홈과 판타지 사이). 이벤트가 생기면 Fantasy.EVENTS에 { name, desc, until } 추가
+Fantasy.EVENTS = [];
+Views['event-now'] = el => {
+  const L = Fantasy.EVENTS || [];
+  el.innerHTML = `<div class="card pk-head"><div><h2>이벤트 <small>판타지</small></h2><p>기간 한정 이벤트와 보상이 여기에 열립니다.</p></div></div>
+    <div class="card">${L.length ? L.map(e => `<div class="ev-item"><h3>${UI.esc(e.name)}</h3><p>${UI.esc(e.desc || '')}</p>${e.until ? `<small>~ ${UI.esc(e.until)}</small>` : ''}</div>`).join('') : '<p class="pk-note" style="text-align:center;padding:40px 0">지금 진행 중인 이벤트가 없습니다. 새 이벤트가 열리면 여기에서 알려 드릴게요.</p>'}</div>`;
+};
