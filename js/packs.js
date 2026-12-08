@@ -174,7 +174,8 @@ const Packs = {
     const seen = new Set();
     const clIds = new Set(App.db.teams.flatMap(t => (t.cl || []).map(p => p.id)));
     [...App.db.teams.map(t => [...t.players, ...(t.cl || [])]), (App.db.free && App.db.free.players) || []].flat().forEach(p => { if (!p.ovr || p.role === 'COACH' || p.gen || p.made || p.rookie || p.fz || seen.has(p.id)) return; seen.add(p.id); const t = home(p); if (!t || !this.LGS.includes(t.league)) return;
-      const c = { id: p.id, name: p.name, role: p.role, nation: p.nation, ovr: p.ovr, photo: p.photo, team: t, league: t.league, ...(clIds.has(p.id) ? { cl: 1 } : {}) }; out[this.tierOf(p.ovr)].push(c); out.live.push(c); });
+      const c = { id: p.id, name: p.name, role: p.role, nation: p.nation, ovr: typeof FzAI !== 'undefined' ? FzAI.base(p) : p.ovr,   // 판타지 AI 강화분(+1~)은 카드 OVR에 넣지 않는다 (HongQ 89가 90 엘리트로 나왔다)
+        photo: p.photo, team: t, league: t.league, ...(clIds.has(p.id) ? { cl: 1 } : {}) }; out[this.tierOf(p.ovr)].push(c); out.live.push(c); });
     out.icon = (this.iconData || this.ICONS).map(x => ({ ...x, ovr: x.ovr || x.suggest || 100, tmp: !x.ovr, icon: true }));   // ovr을 아직 안 정한 ICON은 커리어 기록 참고값(suggest) · 없으면 100
     out.all = [...out.live, ...out.icon];
     out.staff = [];
