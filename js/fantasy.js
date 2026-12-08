@@ -771,7 +771,7 @@ Object.assign(FzEvent, {
       { name: '퍼즐판 2', img: 'assets/img/puzzle/p2.webp', ar: '1200 / 630' },
       { name: '퍼즐판 3', img: 'assets/img/puzzle/p3.webp', ar: '236 / 420' },
       // 스페셜 퍼즐판 (2×2): 조각 팩으로는 안 나온다. 4-1 = 쿠폰 41 · 4-2~4-4 = 퍼즐판 1~3 완성 보상 (확정). 뒤 그림 안 보임
-      { name: '스페셜 퍼즐판', img: 'assets/img/puzzle/p4.webp', ar: '1 / 1', n: 2, special: 1 },
+      { name: '스페셜 퍼즐판', img: 'assets/img/puzzle/p4.webp?v=3', ar: '1 / 1', n: 2, special: 1 },
     ],
     COST: 500, MULTI: 3, MULTI_COST: 1500,   // 1회 🪙 500 · 3회 🪙 1,500
   },
