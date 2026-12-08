@@ -111,7 +111,9 @@ const EventPage = {
     cols.sort((a, b) => { const x = rk(a), y = rk(b); return x != null && y != null && x !== y ? x - y : a.t.localeCompare(b.t); });
     // 더블 엘리미네이션: 대진 연결(W · L)로 승자조 · 패자조를 표시한다
     const W = typeof Season !== 'undefined' && Season.WIRE[e.base], side = new Map();
-    if (W && W.m && W.m.length === ko.length && W.m.some(x => x.some(s => /^L\d/.test(s)))) {
+    const LO = typeof LPL !== 'undefined' && LPL.LOW && LPL.LOW[e.base];
+    if (LO) { const byT = [...ko].sort((a, b) => a.t.localeCompare(b.t)), last = byT.length - 1; byT.forEach((m, i) => { if (i < last) side.set(m.id, LO.includes(i) ? '패자조' : '승자조'); }); }   // LPL 플레이오프: 대진을 js/lpl.js가 직접 짠다 (대진 틀 순서와 다름 — 진 팀이 승자조로 보였다)
+    else if (W && W.m && W.m.length === ko.length && W.m.some(x => x.some(s => /^L\d/.test(s)))) {
       const low = []; W.m.forEach((x, i) => { low[i] = x.some(s => /^L\d/.test(s) || (/^W\d/.test(s) && low[+s.slice(1)])); });
       const byT = [...ko].sort((a, b) => a.t.localeCompare(b.t)), last = byT.length - 1;
       byT.forEach((m, i) => { if (i < last) side.set(m.id, low[i] ? '패자조' : '승자조'); });

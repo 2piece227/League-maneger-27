@@ -78,6 +78,9 @@ const LPL = {
     if (e.base === 'lpl-gf') { const R = this.ev('lpl-s3', Y), G = this.groups(Y, 's3'); if (!R || !G || !Season.done(R.id)) return null; return [...this.rankIn(R, G.asc), ...this.rankIn(R, G.nir)]; }
     return null;
   },
+  // 대진표 승자조 · 패자조 표시 (경기 시간순 번호 — process와 같은 순서). 대진 틀(BRACKETS)은 실제 LPL 기록 순서라 이 대진과 맞지 않는다
+  //   1스플릿: 플레이-인 0·1 = 윗줄(지면 2라운드로) · 2·3 = 아랫줄(지면 탈락) · 4·5 = 플레이-인 2라운드(지면 탈락), 본선은 base 6부터
+  LOW: { 'lpl-s1po': [2, 3, 4, 5, 12, 13, 14, 15, 17, 18], 'lpl-s2po': [10, 11, 12, 13, 15, 16] },
   // 1 · 2스플릿 플레이오프 (플레이-인 + 상대 지목 + 더블 엘리미네이션)
   process(e, l) {
     const O = this.order(e); if (!O) return false;
