@@ -13,7 +13,7 @@ const Squad = {
   ACADEMY_Q: { t1: 100, 'dplus-kia': 80, 'bnk-fearx': 80, 'nongshim-redforce': 60, 'gen-g': 50, 'kt-rolster': 45, 'kiwoom-drx': 45, 'hanjin-brion': 40, 'dn-soopers': 35, 'hanwha-life-esports': 30 },
   AGE_ROOM: { 17: 4.2, 18: 3.6, 19: 2.9, 20: 2.2, 21: 1.6, 22: 1.1, 23: .7, 24: .35 },
   // 실제 정보로 따로 맞춘 선수: [지금 OVR, 잠재력 OVR]
-  SPECIAL: { 'cloud-moon-hyeon-ho': [80, 98],   // 클라우드: 2027 HLE 주전급 유망주 (최고 OVR 98, 1.1.0 사용자 결정)
+  SPECIAL: { 'cloud-moon-hyeon-ho': [80, 98],   // 클라우드: 2027 젠지(GEN) 주전급 유망주 (최고 OVR 98, 1.1.0 사용자 결정)
     'calix-syun-hyun-bin': [78, 89] },   // 칼릭스: 2007년생 · 최고 OVR 89 (자동 계산은 96~99로 너무 높았다)
   // 예전 세이브는 예전 값 그대로 (클라우드 95 · 해태 86). 1.1.0 새 커리어(attrV2)만 위 값 · 해태는 기록대로 (사용자 결정 2026-12-07)
   OLD_SPECIAL: { 'cloud-moon-hyeon-ho': [80, 95], haetae: [78, 86], 'calix-syun-hyun-bin': [78, 89] },
