@@ -257,3 +257,11 @@
 .ch-grade .rk-mt-bar { width: 180px; max-width: 100%; }
 .ch-nx { color: var(--muted); font-size: 11px; }
 
+
+/* 바뀐 점 안내 팝업 (js/updates.js Updates.notice) */
+.modal.ntc-modal { width: min(560px, calc(100vw - 16px)); max-width: none; }
+.ntc { display: flex; flex-direction: column; gap: 12px; }
+.ntc-i { display: flex; gap: 12px; align-items: flex-start; } .ntc-i > i { font-style: normal; font-size: 22px; line-height: 1.2; flex-shrink: 0; }
+.ntc-i b { font-size: 14px; } .ntc-i p { margin: 3px 0 0; font-size: 13px; line-height: 1.55; color: var(--dim, #9aa3b5); } .ntc-i p b { color: inherit; font-size: inherit; }
+.ntc-me { margin: 4px 0 0; font-size: 13px; }
+.ntc-lg { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .04); } .ntc-lg > span { font-size: 13px; font-weight: 600; }
