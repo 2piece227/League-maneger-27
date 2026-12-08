@@ -7,8 +7,8 @@ const SetUI = {
     if (typeof Cloud === 'undefined' || !Cloud.on()) return '';
     const on = Cloud.member && Cloud.member();
     return `<section class="su-sec"><h4>계정</h4>${on
-      ? this.row('👤', UI.esc(typeof Ranking !== 'undefined' ? Ranking.name() : Cloud.name()), `${UI.esc(Cloud.via())} 계정으로 로그인 · 투표와 랭킹에 쓰입니다`, `<button class="btn-ghost sm" data-su="logout">로그아웃</button>`)
-      : `<div class="su-row su-login"><i class="su-ic">👤</i><div class="su-t"><b>로그인하지 않음</b><small>디스코드 · 구글로 로그인하면 AP26 투표 · 랭킹에 참여합니다 (세이브는 그대로 이 기기에)</small></div><div class="su-c">${Cloud.loginBtns ? Cloud.loginBtns('settings') : ''}</div></div>`}</section>`;
+      ? this.row('👤', UI.esc(typeof Ranking !== 'undefined' ? Ranking.name() : Cloud.name()), `${UI.esc(Cloud.via())} 계정으로 로그인 · 세이브가 이 계정을 따라갑니다 (다른 기기에서 로그인하면 이어서) · 투표 · 랭킹`, `<button class="btn-ghost sm" data-su="logout">로그아웃</button>`)
+      : `<div class="su-row su-login"><i class="su-ic">👤</i><div class="su-t"><b>로그인하지 않음</b><small>디스코드 · 구글로 로그인하면 세이브가 계정에 묶여 어느 기기에서든 이어집니다 · AP26 투표 · 랭킹 참여</small></div><div class="su-c">${Cloud.loginBtns ? Cloud.loginBtns('settings') : ''}</div></div>`}</section>`;
   },
   body(s, o = {}) {
     const mu = typeof Music !== 'undefined' ? Music.pref : {};
@@ -24,7 +24,6 @@ const SetUI = {
         ${typeof Music !== 'undefined' ? this.row('🙈', '음악 재생기 숨기기', '화면 아래 음악 버튼과 재생기를 없앱니다 (음악도 꺼집니다)', this.sw('su-muhide', mu.hide)) : ''}
       </section>
       <section class="su-sec"><h4>데이터</h4>
-        ${typeof CloudSave !== 'undefined' && typeof Cloud !== 'undefined' && Cloud.on() ? this.row('☁️', '클라우드 세이브', '로그인한 계정에 저장을 올려 두고 다른 기기 · 브라우저에서 이어 합니다', `<button class="btn-ghost sm" data-su="cloudsave">열기</button>`) : ''}
         ${this.row('💾', '세이브 백업', '모든 저장을 파일로 내보내거나 다른 기기 · 주소에서 가져옵니다', `<button class="btn-ghost sm" data-su="backup">내보내기 / 가져오기</button>`)}
         ${o.career ? this.row('🎓', '튜토리얼', '코치진이 화면마다 처음 들어갈 때 안내합니다', `<button class="btn-ghost sm" data-su="tut">처음부터 다시 보기</button>`) : ''}
         ${o.career ? this.row('🏠', '메인 화면으로', '저장하지 않은 진행은 사라집니다', `<button class="btn-ghost sm" data-su="title">메인 화면으로</button>`) : ''}
@@ -44,7 +43,7 @@ const SetUI = {
     if (mh) mh.onchange = () => { Music.setHidden(mh.checked); if (mu) mu.checked = !mh.checked && !!Music.pref.on; UI.toast(mh.checked ? '음악 재생기를 숨겼습니다' : '음악 재생기를 다시 보여 줍니다'); };
     const cp = q('#su-coupon'), useCp = () => { const r = Coupon.redeem(cp.value); UI.toast(r.ok ? r.msg : r, 3200); if (r.ok) cp.value = ''; };
     if (cp) cp.onkeydown = e => { if (e.key === 'Enter') useCp(); };
-    const act = { backup: () => Backup.open(), cloudsave: () => CloudSave.open(), coupon: useCp, tut: () => Tutorial.reset(), title: o.toTitle, logout: async () => { await Cloud.logout(); o.redraw && o.redraw(); } };
+    const act = { backup: () => Backup.open(), coupon: useCp, tut: () => Tutorial.reset(), title: o.toTitle, logout: async () => { await Cloud.logout(); o.redraw && o.redraw(); } };
     el.querySelectorAll('button[data-su]').forEach(b => { if (act[b.dataset.su]) b.onclick = act[b.dataset.su]; });
     if (typeof Cloud !== 'undefined' && Cloud.bindLogin) Cloud.bindLogin(el);
   },

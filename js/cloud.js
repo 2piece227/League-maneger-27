@@ -67,7 +67,6 @@ const Cloud = {
       UI.toast(`${typeof Ranking !== 'undefined' ? Ranking.name() : this.via()} 님, ${this.via()} 계정으로 로그인했습니다`, 3500);
       if (this._after === 'vote' && typeof Vote !== 'undefined') Vote.show(true);
       else if (this._after === 'rank' && typeof Ranking !== 'undefined') Ranking.open();
-      else if (this._after === 'save' && typeof CloudSave !== 'undefined') CloudSave.open();
       this._after = '';
     }, 1800);
   },
