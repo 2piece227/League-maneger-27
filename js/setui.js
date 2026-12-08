@@ -28,9 +28,6 @@ const SetUI = {
         ${o.career ? this.row('🎓', '튜토리얼', '코치진이 화면마다 처음 들어갈 때 안내합니다', `<button class="btn-ghost sm" data-su="tut">처음부터 다시 보기</button>`) : ''}
         ${o.career ? this.row('🏠', '메인 화면으로', '저장하지 않은 진행은 사라집니다', `<button class="btn-ghost sm" data-su="title">메인 화면으로</button>`) : ''}
       </section>
-      <section class="su-sec"><h4>쿠폰</h4>
-        ${this.row('🎟️', '쿠폰', '받은 쿠폰 코드를 입력합니다 (진행 중인 게임에 적용)', `<div class="su-cp"><input id="su-coupon" type="text" maxlength="40" placeholder="쿠폰 코드" autocomplete="off" spellcheck="false"><button class="btn-ghost sm" data-su="coupon">입력</button></div>`)}
-      </section>
     </div>`;
   },
   bind(el, s, o = {}) {
@@ -41,9 +38,7 @@ const SetUI = {
     const mu = q('#su-music'), mh = q('#su-muhide');
     if (mu) mu.onchange = () => { if (mu.checked && mh && mh.checked) { mh.checked = false; Music.setHidden(false); } Music.setOn(mu.checked); UI.toast(mu.checked ? '배경 음악 켜짐' : '배경 음악 꺼짐'); };
     if (mh) mh.onchange = () => { Music.setHidden(mh.checked); if (mu) mu.checked = !mh.checked && !!Music.pref.on; UI.toast(mh.checked ? '음악 재생기를 숨겼습니다' : '음악 재생기를 다시 보여 줍니다'); };
-    const cp = q('#su-coupon'), useCp = () => { const r = Coupon.redeem(cp.value); UI.toast(r.ok ? r.msg : r, 3200); if (r.ok) cp.value = ''; };
-    if (cp) cp.onkeydown = e => { if (e.key === 'Enter') useCp(); };
-    const act = { backup: () => Backup.open(), coupon: useCp, tut: () => Tutorial.reset(), title: o.toTitle, logout: async () => { await Cloud.logout(); o.redraw && o.redraw(); } };
+    const act = { backup: () => Backup.open(), tut: () => Tutorial.reset(), title: o.toTitle, logout: async () => { await Cloud.logout(); o.redraw && o.redraw(); } };
     el.querySelectorAll('button[data-su]').forEach(b => { if (act[b.dataset.su]) b.onclick = act[b.dataset.su]; });
     if (typeof Cloud !== 'undefined' && Cloud.bindLogin) Cloud.bindLogin(el);
   },

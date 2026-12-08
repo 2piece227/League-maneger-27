@@ -317,7 +317,9 @@ const Fantasy = {
   nav() {
     if (!this.on() || this._nav) return; this._nav = 1;
     NAV_ICON.cards = 'M4 7h11v14H4zM9 3h11v14';
-    NAV.splice(1, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['collection', '컬렉션'], ['shop', '팩 상점'], ['online', '온라인 대련']] });
+    NAV_ICON.gift = 'M3 9h18v4H3zM5 13h14v8H5zM12 9v12M12 9c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1';
+    NAV.splice(1, 0, { id: 'event', label: '이벤트', icon: 'gift', tabs: [['daily', '일일보상'], ['coupon', '쿠폰센터'], ['more', '추가 이벤트']] });   // 홈과 판타지 사이 (2026-12-08)
+    NAV.splice(2, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['collection', '컬렉션'], ['shop', '팩 상점'], ['online', '온라인 대련']] });
     const R = NAV.find(m => m.id === 'roster'); R.tabs = R.tabs.filter(t => t[0] !== 'contracts'); R.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => !['roster-challengers', 'roster-academy', 'roster-relations'].includes(g[0])); });   // 선수 관계 · 팀합 화면도 없음
     const i = NAV.findIndex(m => m.id === 'recruit'); if (i >= 0) NAV.splice(i, 1);
     const C = NAV.find(m => m.id === 'club'); C.tabs = C.tabs.filter(t => !['money', 'staff', 'board', 'meeting'].includes(t[0]));   // 재정 · 스폰서 · 샐러리캡도 없음 (코인만) C.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => g[0] !== 'club-salary-cap'); });
@@ -615,3 +617,60 @@ if (typeof Scrim !== 'undefined') { const sf = Scrim.finish; Scrim.finish = func
 Views['fantasy-club'] = async el => { await Packs.load(); if (!Fantasy.on()) return Router.go('portal-overview'); Fantasy.club(el); Fantasy.resumeScout(() => Fantasy.club(el)); };
 Views['fantasy-collection'] = async el => { await Packs.load(); if (!Fantasy.on()) return Router.go('portal-overview'); Fantasy.collection(el); };
 Views['fantasy-shop'] = el => { if (!Fantasy.on()) return Router.go('portal-overview'); Packs.render(el); Fantasy.resumeScout(() => Packs.render(el)); };
+
+// ---------- 이벤트 메뉴 (홈과 판타지 사이): 일일보상 · 쿠폰센터 · 추가 이벤트 ----------
+const FzEvent = {
+  // 일일보상: 실제 시간 · 한국 오전 10시 초기화, 하루 한 번 🪙 200. 월~일 주간 달력, 매주 새로. 그 주 7일을 다 받으면 🪙 200 추가 (2026-12-08)
+  DAILY: 200, WEEK_BONUS: 200,
+  // 추가 이벤트: { name, desc, until: 'YYYY-MM-DD' } 추가하면 목록에 보인다 (until 지나면 자동으로 숨김)
+  EVENTS: [],
+  today() { return new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); },
+  // 일일보상 날짜: 실제 시간 · 한국 오전 10시에 바뀐다 (10시 전에는 전날로 친다)
+  RESET_H: 10,
+  rday() { return new Date(Date.now() + (9 - this.RESET_H) * 36e5).toISOString().slice(0, 10); },
+  head(t, d) { return `<div class="card pk-head"><div><h2>${t} <small>이벤트</small></h2><p>${d}</p></div></div>`; },
+  // 이번 주 월요일부터 7일 (한국 날짜 'YYYY-MM-DD')
+  week() {
+    const t = this.rday(), d = new Date(t + 'T00:00:00Z'), off = (d.getUTCDay() + 6) % 7;
+    return Array.from({ length: 7 }, (_, i) => new Date(d.getTime() + (i - off) * 864e5).toISOString().slice(0, 10));
+  },
+  daily(el) {
+    const F = Fantasy.F(), D = (F.daily ||= { n: 0, last: '' }), days = (D.days ||= {}), bon = (D.bonus ||= {});
+    const t = this.rday(), W = this.week(), wk = W[0], done = !!days[t], got = W.filter(x => days[x]).length, full = got === 7;
+    const DN = ['월', '화', '수', '목', '금', '토', '일'];
+    el.innerHTML = this.head('일일보상', `매일 🪙 ${this.DAILY} — 실제 시간으로 하루 한 번, 매일 오전 10시(한국 시간)에 초기화돼요. 이번 주 7일을 모두 받으면 🪙 ${this.WEEK_BONUS} 추가! 달력은 매주 월요일 오전 10시에 새로 시작합니다.`) + `
+      <div class="card"><div class="card-head"><h3>이번 주 <small>${W[0].slice(5).replace('-', '.')} ~ ${W[6].slice(5).replace('-', '.')} · ${got}/7일</small></h3></div>
+        <div class="fe-days">${W.map((x, i) => { const st = days[x] ? 'got' : x === t ? 'now' : x < t ? 'miss' : 'soon';
+          return `<div class="fe-day ${st}"><small>${DN[i]}</small><span class="fe-dt">${+x.slice(8)}</span><b>🪙 ${this.DAILY}</b><em>${st === 'got' ? '받음 ✓' : st === 'now' ? '오늘' : st === 'miss' ? '놓침' : ''}</em></div>`; }).join('')}</div>
+        <div class="fe-bonus ${bon[wk] ? 'got' : ''}"><span>주간 개근 보너스</span><b>🪙 ${this.WEEK_BONUS}</b><i><u style="width:${got / 7 * 100}%"></u></i><em>${bon[wk] ? '받음 ✓' : W.some(x => x < t && !days[x]) ? '이번 주는 놓쳤어요' : `${got}/7`}</em></div>
+        <div class="fe-act"><button class="btn-primary" data-claim ${done ? 'disabled' : ''}>${done ? '오늘 보상을 받았어요 · 내일 오전 10시에 다시 받을 수 있어요' : '오늘 보상 받기'}</button><p class="pk-note">지금까지 ${D.n}일 받음</p></div></div>`;
+    el.querySelector('[data-claim]').onclick = () => {
+      if (days[this.rday()]) return;
+      days[this.rday()] = 1; D.n++; D.last = this.rday();
+      let add = this.DAILY, msg = `일일보상 — 🪙 +${this.DAILY}`;
+      if (W.every(x => days[x]) && !bon[wk]) { bon[wk] = 1; add += this.WEEK_BONUS; msg += ` · 주간 개근 보너스 🪙 +${this.WEEK_BONUS}!`; }
+      if (!F.admin) F.coins += add;
+      Object.keys(days).forEach(k => { if (k < W[0]) delete days[k]; });   // 지난 주 기록은 지운다 (저장 크기)
+      try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
+      UI.toast(msg, 3500); this.daily(el);
+    };
+  },
+  coupon(el) {
+    const used = Object.entries((App.state && App.state.coupons) || {});
+    el.innerHTML = this.head('쿠폰센터', '받은 쿠폰 코드를 입력하세요. 대소문자 · 띄어쓰기는 상관없고, 쿠폰마다 한 번씩만 받을 수 있어요.') + `
+      <div class="card"><div class="fe-cp"><input id="fe-coupon" type="text" maxlength="40" placeholder="쿠폰 코드 입력" autocomplete="off" spellcheck="false"><button class="btn-primary" data-use>사용</button></div></div>
+      <div class="card"><div class="card-head"><h3>사용한 쿠폰 <small>${used.length}개</small></h3></div>${used.length ? `<div class="fe-used">${used.map(([k, d]) => `<div><b>${UI.esc((Coupon.LIST[k] || {}).name || k)}</b><small>${UI.esc(k)} · ${UI.esc(String(d))}</small></div>`).join('')}</div>` : '<p class="pk-note">아직 사용한 쿠폰이 없어요.</p>'}</div>`;
+    const inp = el.querySelector('#fe-coupon'), go = () => { const r = Coupon.redeem(inp.value); UI.toast(r.ok ? r.msg : r, 3200); if (r.ok) this.coupon(el); };
+    inp.oninput = () => { const p = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(p, p); };
+    inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+    el.querySelector('[data-use]').onclick = go;
+  },
+  more(el) {
+    const t = this.today(), L = this.EVENTS.filter(e => !e.until || e.until >= t);
+    el.innerHTML = this.head('추가 이벤트', '기간 한정 이벤트가 여기에 열립니다.') + `<div class="card">${L.length ? L.map(e => `<div class="fe-ev"><h3>${UI.esc(e.name)}</h3><p>${UI.esc(e.desc || '')}</p>${e.until ? `<small>~ ${UI.esc(e.until)}까지</small>` : ''}</div>`).join('')
+      : '<p class="pk-note" style="text-align:center;padding:40px 0">지금 진행 중인 추가 이벤트가 없습니다. 새 이벤트가 열리면 여기에서 알려 드릴게요.</p>'}</div>`;
+  },
+};
+Views['event-daily'] = el => FzEvent.daily(el);
+Views['event-coupon'] = el => FzEvent.coupon(el);
+Views['event-more'] = el => FzEvent.more(el);

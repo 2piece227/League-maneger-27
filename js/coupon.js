@@ -1,4 +1,4 @@
-// 쿠폰: 설정 › 데이터 아래 입력창 (js/setui.js). 코드는 대소문자 · 띄어쓰기를 가리지 않는다
+// 쿠폰: 이벤트 › 쿠폰센터 입력창 (js/fantasy.js FzEvent.coupon · 설정 쿠폰창은 2026-12-08 없앰). 코드는 대소문자 · 띄어쓰기를 가리지 않는다
 //   LIST에 쿠폰을 추가한다:  'CODE': { name: '표시 이름', coins: 판타지 코인, until: 'YYYY-MM-DD'(선택, 그날까지) }
 //   한 세이브(진행 중인 게임)에 쿠폰마다 한 번씩만 받는다 (App.state.coupons)
 window.Coupon = {
