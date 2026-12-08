@@ -2,6 +2,7 @@
 //   시간은 화면이 보이고 최근 3분 안에 손을 댄 동안만 센다 (켜 두고 자리를 비운 시간은 빼고)
 //   기기 기록: localStorage lm27.play — { first, total, sess, m: {career, fantasy, online, menu}, d: {날짜: 초}, r: {화면: 초} }
 //   익명 통계: 기기마다 무작위 번호 하나(lm27.dev)와 오늘 모드별 · 화면별 초, PC/모바일, 버전만 보낸다. 계정 · 이름 · 세이브는 보내지 않는다
+//     로그인한 채면 토큰을 붙여 서버가 '로그인함' 표시만 남긴다 (계정 id는 저장하지 않는다 · 20261208000000_play_member.sql)
 //     받는 곳: Supabase log_play() (supabase/migrations/20261206020000_play_stats.sql). 설정에서 끌 수 있다
 const Play = {
   KEY: 'lm27.play', DEV: 'lm27.dev', TICK: 15, IDLE: 180,
@@ -43,13 +44,15 @@ const Play = {
     if (Date.now() - this.sentAt > 5 * 60e3) this.send();
   },
 
+  // 로그인(디스코드 · 구글)한 채면 토큰을 붙인다: 서버는 계정 id 없이 '로그인했나'만 남긴다 (만료가 가까운 토큰은 붙이지 않는다 — 거절되면 통계가 빠지니까)
+  auth() { try { const s = Cloud.session; return Cloud.member() && s && s.access_token && (s.expires_at || 0) * 1000 > Date.now() + 60000 ? { Authorization: 'Bearer ' + s.access_token } : {}; } catch (e) { return {}; } },
   // 오늘 누적을 통째로 보낸다 (서버는 더 큰 값을 남긴다 → 여러 번 보내도 두 번 세지 않는다)
   send(leaving) {
     if (!this.share() || typeof Cloud === 'undefined' || !Cloud.on()) return;
     const s = this.get(); if (!s.t.day || !Object.keys(s.t.m).length) return;
     this.sentAt = Date.now();
     const body = JSON.stringify({ p_dev: this.dev(), p_day: s.t.day, p_m: s.t.m, p_r: s.t.r, p_mobile: matchMedia('(hover:none)').matches, p_ver: (typeof Updates !== 'undefined' && Updates.LIST && Updates.LIST[0] && Updates.LIST[0].v) || '' });
-    try { fetch(`${Cloud.URL}/rest/v1/rpc/log_play`, { method: 'POST', keepalive: !!leaving, headers: { apikey: Cloud.KEY, 'Content-Type': 'application/json' }, body }).catch(() => {}); } catch (e) {}
+    try { fetch(`${Cloud.URL}/rest/v1/rpc/log_play`, { method: 'POST', keepalive: !!leaving, headers: { apikey: Cloud.KEY, 'Content-Type': 'application/json', ...this.auth() }, body }).catch(() => {}); } catch (e) {}
   },
 
   fmt(sec, short) {
