@@ -762,50 +762,49 @@ Object.assign(FzEvent, {
       if (typeof Inbox !== 'undefined') Inbox.push({ from: { name: '판타지', role: 'coach' }, subject: `${e.name} 이벤트 종료`, link: 'fantasy-shop', body: `${e.title} 이벤트가 끝났습니다. 남은 이벤트 토큰을 🪙 ${c.toLocaleString()}(토큰 1개당 ${e.conv})으로 바꿔 드렸어요.` }); });
   },
   left2(e) { return this.left(this.openAt(e.until) + 864e5 - Date.now()); },
+  // ---------- 추가 이벤트: 퍼즐 이벤트 (2026-12-08) ----------
+  //   퍼즐판 3개 × 9조각 (1-1 ~ 3-9). 코인으로 조각 팩을 열면 27조각 중 하나가 같은 확률로 나온다 (중복 가능)
+  //   처음 나온 조각은 그 퍼즐판 자리에 끼워지고, 이미 있는 조각은 중복으로 따로 센다. 저장: F.puzzle.have { '1-1': 개수 }
+  PUZ: {
+    boards: [
+      { name: '퍼즐판 1', img: 'assets/champions/splash/Ahri.webp' },
+      { name: '퍼즐판 2', img: 'assets/champions/splash/Jinx.webp' },
+      { name: '퍼즐판 3', img: 'assets/champions/splash/Yasuo.webp' },
+    ],
+    COST: 500, MULTI: 10, MULTI_COST: 4500,   // 1회 🪙 500 · 10회 🪙 4,500
+  },
+  puzPull(n) {
+    const F = Fantasy.F(), P = (F.puzzle ||= { have: {} }), cost = n === 1 ? this.PUZ.COST : this.PUZ.MULTI_COST;
+    if (!F.admin && F.coins < cost) { UI.toast('코인이 부족합니다'); return null; }
+    if (!F.admin) F.coins -= cost;
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const k = `${1 + Math.floor(Math.random() * 3)}-${1 + Math.floor(Math.random() * 9)}`;   // 27조각 같은 확률
+      const isNew = !P.have[k]; P.have[k] = (P.have[k] || 0) + 1; out.push({ k, isNew });
+    }
+    try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
+    return out;
+  },
   more(el) {
-    const E = this.lives();
-    if (!E.length) { el.innerHTML = this.head('기간 이벤트', '기간 한정 이벤트가 여기에 열립니다.') + '<div class="card"><p class="pk-note" style="text-align:center;padding:40px 0">지금 진행 중인 기간 이벤트가 없습니다. 새 이벤트가 열리면 여기에서 알려 드릴게요.</p></div>'; return; }
-    const e = E.find(x => x.id === this._ev) || E[0]; this._ev = e.id;
-    const FZ = Fantasy.on(), X = FZ ? this.st(e.id) : null, sub = this._evTab || 'mission';
-    const tabs = `<div class="fe-evtabs">${E.map(x => `<button data-ev="${x.id}" class="${x.id === e.id ? 'on' : ''}">${x.name}${FZ && this.claimable(x.id) ? '<i class="fe-ndot"></i>' : ''}</button>`).join('')}</div>`;
-    const hero = `<div class="card fe-evhero ev-${e.id}"><div><small>${e.title}</small><h2>${e.name} 출시 이벤트</h2><p>${e.desc}</p></div>
-      <div class="fe-evside"><span>~ ${e.until.slice(5).replace('-', '.')} 오전 10시 · <b data-cd2></b> 남음</span>${FZ ? `<b class="fe-tok">🎟 ${X.tok.toLocaleString()}</b><small>이벤트 토큰 · 끝나면 1개당 🪙 ${e.conv}</small>` : ''}</div></div>`;
-    const sw = `<div class="fe-evsub"><button data-sub="mission" class="${sub === 'mission' ? 'on' : ''}">미션${FZ && this.claimable(e.id) ? '<i class="fe-ndot"></i>' : ''}</button><button data-sub="shop" class="${sub === 'shop' ? 'on' : ''}">이벤트 상점</button></div>`;
-    if (!FZ) { el.innerHTML = this.head('기간 이벤트', '') + tabs + hero + '<div class="card"><p class="pk-note">판타지 모드에서 참여할 수 있어요.</p></div>'; return; }
-    const rew = m => m.pack ? `<span class="fe-rw pk">🎁 ${UI.esc(Packs.mk(m.pack).name)}</span>` : `<span class="fe-rw">🎟 ${m.tok}</span>`;
-    const list = (kind, h, note) => `<div class="card"><div class="card-head"><h3>${h} <small>${note}</small></h3></div><div class="fe-ms">${e[kind].map((m, i) => { const s = this.mState(e, X, kind, i), [a, b] = this.prog(e, X, kind, i);
-      return `<div class="fe-m ${s}${m.k === 'all' ? ' fin' : ''}"><div class="fe-mt"><b>${UI.esc(m.lb)}</b><i><u style="width:${b ? a / b * 100 : 0}%"></u></i><small>${a} / ${b}</small></div>${rew(m)}<button class="${s === 'ok' ? 'btn-primary' : 'btn-ghost'} sm" data-claim="${kind}:${i}" ${s === 'ok' ? '' : 'disabled'}>${s === 'got' ? '받음 ✓' : s === 'ok' ? '받기' : '진행 중'}</button></div>`; }).join('')}</div></div>`;
-    const body = sub === 'mission'
-      ? list('daily', '일간 미션', '매일 오전 10시(한국 시간) 초기화 · 4개를 다 받으면 RS27 팩') + list('weekly', '주간 미션', '매주 월요일 오전 10시 초기화 · 3개를 다 받으면 RS27 85+ 팩')
-      : `<div class="card"><div class="card-head"><h3>이벤트 상점 <small>이벤트 토큰으로 구매 · 팩은 바로 열려요</small></h3><b class="fe-tok sm">🎟 ${X.tok.toLocaleString()}</b></div><div class="fe-shop">${e.shop.map(it => {
-          const pk = it.pack && Packs.mk(it.pack), n = it.once ? (X.once[it.id] || 0) : (X.buy.n[it.id] || 0), max = it.once || it.lim, out = n >= max, poor = X.tok < it.tok;
-          return `<div class="fe-it${out ? ' out' : ''}">${pk ? Packs.packArt(pk) : `<div class="pk-box k-mat2"><span class="pk-tag">ITEM</span><div class="pk-em"><b>🛡</b></div><div class="pk-bn">${UI.esc(it.name)}<small>${UI.esc(it.desc || '')}</small></div></div>`}
-            ${pk ? `<div class="pk-odds">${Packs.tierP(pk).map(([t, p]) => `<span class="t-${t}">${Packs.TIER_KO[t]} ${Packs.pct(p)}</span>`).join('')}</div>` : ''}
-            <div class="pk-buy"><button data-buy2="${it.id}" ${out || poor ? 'disabled' : ''}>🎟 ${it.tok}</button>${pk ? `<button data-odds2="${pk.id}">확률</button>` : ''}</div>
-            <div class="pk-pf"><span class="pk-lim">${it.once ? `이벤트 기간 ${n}/${max}` : `이번 주 ${n}/${max}`}</span></div></div>`; }).join('')}</div></div>`;
-    el.innerHTML = this.head('기간 이벤트', '진행 중인 이벤트 — 미션과 이벤트 상점') + tabs + hero + sw + body;
-    clearInterval(this._tm2); const cd = () => { const b = el.querySelector('[data-cd2]'); if (!b) return clearInterval(this._tm2); b.textContent = this.left2(e); }; cd(); this._tm2 = setInterval(cd, 1000);
-    const redraw = () => { if (el.isConnected) this.more(el); };
-    el.onclick = ev => {
-      const t = ev.target.closest('[data-ev]'); if (t) { this._ev = t.dataset.ev; return redraw(); }
-      const sb = ev.target.closest('[data-sub]'); if (sb) { this._evTab = sb.dataset.sub; return redraw(); }
-      const od = ev.target.closest('[data-odds2]'); if (od) return Packs.showOdds(Packs.mk(od.dataset.odds2));
-      const c = ev.target.closest('[data-claim]');
-      if (c && !c.disabled) { const [kind, i] = c.dataset.claim.split(':'), m = e[kind][+i];
-        if (this.mState(e, X, kind, +i) !== 'ok') return;
-        (kind === 'daily' ? X.d : X.w).got[i] = 1;
-        if (kind === 'daily' && m.k === 'all') X.w.c.days = (X.w.c.days || 0) + 1;
-        if (m.tok) { X.tok += m.tok; UI.toast(`미션 보상 🎟 +${m.tok}`); }
-        this.save(); this.badge();
-        if (m.pack) return this.openPack(m.pack, redraw);
-        return redraw(); }
-      const b = ev.target.closest('[data-buy2]');
-      if (b && !b.disabled) { const it = e.shop.find(x => x.id === b.dataset.buy2); if (!it || !this.live(e.id)) return;
-        const n = it.once ? (X.once[it.id] || 0) : (X.buy.n[it.id] || 0); if (n >= (it.once || it.lim)) return; if (X.tok < it.tok) return UI.toast('이벤트 토큰이 부족합니다');
-        X.tok -= it.tok; if (it.once) X.once[it.id] = n + 1; else X.buy.n[it.id] = n + 1;
-        if (it.prot) { Fantasy.F().prot = (Fantasy.F().prot || 0) + it.prot; this.save(); UI.toast(`강화 보호권 +${it.prot}`); return redraw(); }
-        this.save(); return this.openPack(it.pack, redraw); }
-    };
+    const F = Fantasy.F(), P = (F.puzzle ||= { have: {} }), H = P.have, Z = this.PUZ;
+    const dups = Object.entries(H).filter(([, c]) => c > 1).sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }));
+    const dupN = dups.reduce((a, [, c]) => a + c - 1, 0);
+    const board = (B, bi) => { const got = Array.from({ length: 9 }, (_, i) => !!H[`${bi + 1}-${i + 1}`]).filter(Boolean).length;
+      return `<div class="card pz-board"><div class="pz-bh"><b>${UI.esc(B.name)}</b><small>${got}/9${got === 9 ? ' · 완성!' : ''}</small></div>
+        <div class="pz-grid${got === 9 ? ' done' : ''}">${Array.from({ length: 9 }, (_, i) => { const k = `${bi + 1}-${i + 1}`, x = i % 3, y = Math.floor(i / 3);
+          return H[k] ? `<div class="pz-cell on" data-k="${k}" style="background-image:url('${B.img}');background-position:${x * 50}% ${y * 50}%"></div>` : `<div class="pz-cell" data-k="${k}"><span>${k}</span></div>`; }).join('')}</div></div>`; };
+    el.innerHTML = this.head('추가 이벤트', '기간 한정 이벤트가 여기에 열립니다.') + `
+      <div class="card pz-top"><div><h3>퍼즐 이벤트</h3><p>조각 팩을 열면 1-1 ~ 3-9 중 한 조각이 <b>같은 확률</b>로 나와요. 새 조각은 퍼즐판 자기 자리에 끼워지고, 이미 가진 조각은 <b>중복</b>으로 따로 모아 둡니다.</p></div>
+        <div class="pz-buy"><button class="btn-primary" data-pz="1">조각 팩 1회 · 🪙 ${Z.COST.toLocaleString()}</button><button class="btn-ghost" data-pz="${Z.MULTI}">${Z.MULTI}회 · 🪙 ${Z.MULTI_COST.toLocaleString()}</button></div></div>
+      <div class="pz-boards">${Z.boards.map(board).join('')}</div>
+      <div class="card pz-dup"><div class="card-head"><h3>중복 조각 <small>총 ${dupN}개</small></h3></div>${dups.length ? `<div class="pz-dups">${dups.map(([k, c]) => `<span class="pz-chip"><b>${k}</b> ×${c - 1}</span>`).join('')}</div>` : '<p class="pk-note">아직 중복 조각이 없어요.</p>'}</div>`;
+    el.querySelectorAll('[data-pz]').forEach(b => b.onclick = () => {
+      const out = this.puzPull(+b.dataset.pz); if (!out) return;
+      this.more(el);
+      out.forEach(o => { const c = el.querySelector(`.pz-cell[data-k="${o.k}"]`); if (c && o.isNew) c.classList.add('pop'); });
+      const nw = out.filter(o => o.isNew).length;
+      UI.modal({ title: `조각 팩 결과 (${out.length}개)`, body: `<div class="pz-res">${out.map(o => `<span class="pz-chip ${o.isNew ? 'new' : ''}"><b>${o.k}</b>${o.isNew ? ' NEW' : ' 중복'}</span>`).join('')}</div><p class="pk-note">새 조각 ${nw}개 · 중복 ${out.length - nw}개</p>`, actions: [{ label: '확인', primary: true }] });
+    });
   },
   // 교환: RS27 카드 → 이벤트 토큰(진행 중일 때) 또는 강화 보호권. 주전 · 강화한 카드는 빼고 고른다
   trade(el) {
