@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), OUTF = path.join(HERE, 'out', 'soloq-games.jsonl');
 const env = Object.fromEntries((await readFile(path.join(HERE, '.env'), 'utf8').catch(() => '')).split(/\r?\n/).map(l => l.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/)).filter(Boolean).map(m => [m[1], m[2]]));
-const KEY = env.RIOT_KEY;
+const KEY = env.RIOT_KEY || process.env.RIOT_KEY;
 if (!KEY) { console.error('tools/scrape/.env 에 RIOT_KEY 가 없습니다.'); process.exit(1); }
 const WANT = +(process.argv[2] || 500);
 
@@ -63,8 +63,8 @@ async function worker() {
       id, ver: I.gameVersion, dur: I.gameDuration,
       p: I.participants.map(p => ({ i: p.participantId, t: p.teamId, c: p.championName, pos: p.teamPosition, win: p.win, k: p.kills, d: p.deaths, a: p.assists, cs: p.totalMinionsKilled, jcs: p.neutralMinionsKilled, gold: p.goldEarned, wards: p.wardsPlaced, s: [p.summoner1Id, p.summoner2Id] })),
       teams: I.teams.map(t => ({ t: t.teamId, win: t.win, bans: t.bans.map(b => b.championId), obj: Object.fromEntries(Object.entries(t.objectives || {}).map(([k, v]) => [k, v.kills])) })),
-      // 1분마다: 선수별 [x, y, 골드, 레벨, CS]
-      f: tl.info.frames.map(fr => Object.values(fr.participantFrames).map(q => [q.position ? q.position.x : 0, q.position ? q.position.y : 0, q.totalGold, q.level, q.minionsKilled + q.jungleMinionsKilled])),
+      // 1분마다: 선수별 [x, y, 골드, 레벨, CS, 챔피언에게 준 누적 피해]
+      f: tl.info.frames.map(fr => Object.values(fr.participantFrames).map(q => [q.position ? q.position.x : 0, q.position ? q.position.y : 0, q.totalGold, q.level, q.minionsKilled + q.jungleMinionsKilled, (q.damageStats || {}).totalDamageDoneToChampions || 0])),
       ev: tl.info.frames.flatMap(fr => fr.events).filter(e => ['CHAMPION_KILL', 'ELITE_MONSTER_KILL', 'BUILDING_KILL', 'TURRET_PLATE_DESTROYED', 'ITEM_PURCHASED', 'WARD_PLACED', 'CHAMPION_SPECIAL_KILL'].includes(e.type)).map(e => {
         const o = { ty: e.type, ts: e.timestamp };
         if (e.position) o.xy = [e.position.x, e.position.y];

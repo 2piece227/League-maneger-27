@@ -431,9 +431,10 @@ const Sim = {
     const x = Math.max(-1, Math.min(1, (kd / 12 + gl / 8) / 2));   // 킬 12 · 골드 8천 차이면 최대
     return Math.max(.35, 1 + x * (x > 0 ? this.CTL_MAX : this.CTL_K * 1.3));
   },
-  // 피해량 집계용 대략적 최대 체력 (레벨에 따라). DMG_K: 실제 프로 경기 DPM 눈금에 맞춘 배율
+  // 피해량 집계용 최대 체력: 교전 피해는 '상대 최대 체력 대비 비율'로 오가므로, DPM은 그 비율 × 상대의 실제 최대 체력(레벨 · 아이템 반영)으로 센다.
+  //   예전에는 1150 + 레벨×105 로 어림해서 1레벨 피해가 약 2배, 체력 아이템을 두른 탱커에게 준 피해는 약 60%로 잡혔다. DMG_K: 전체 눈금 보정
   DMG_K: 1,
-  hpOf(v) { return (1150 + (v.lvl || 1) * 105) * this.DMG_K; },
+  hpOf(v) { const s = typeof CStats !== 'undefined' && v.inv && CStats.now(v); return (s ? s.maxHP : 1150 + (v.lvl || 1) * 105) * this.DMG_K; },
   bounty(g, side, kind) {
     if (this.min(g) < 14) return; const lag = -this.lead(g, side); if (lag < 1000) return;
     const v = Math.min(1500, lag * (this.BOUNTY[kind] || 0)); if (v < 100) return;
