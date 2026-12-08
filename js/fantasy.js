@@ -708,7 +708,16 @@ FzEvent.badge = function () {
     a.classList.toggle('fe-dot', top ? !!any : !!T[tab]);
   });
 };
-setInterval(() => { try { FzEvent.badge(); } catch (e) {} }, 1500);
+// 메인 메뉴 오른쪽(설정 옆): 코인 · 강화 보호권 상시 표시 (판타지 모드)
+FzEvent.wallet = function () {
+  const sb = document.getElementById('sidebar'); if (!sb) return;
+  let w = document.getElementById('fz-wallet');
+  if (!Fantasy.on() || !App.state.fantasy) { if (w) w.remove(); return; }
+  if (!w) { w = document.createElement('a'); w.id = 'fz-wallet'; w.href = '#fantasy-shop'; w.title = '보유 코인 · 강화 보호권 (누르면 팩 상점)'; sb.appendChild(w); }
+  const F = App.state.fantasy, txt = F.admin ? '🪙 ∞ · 🛡 ∞' : `🪙 ${(F.coins || 0).toLocaleString()} · 🛡 ${F.prot || 0}`;
+  if (w.dataset.t !== txt) { w.dataset.t = txt; w.innerHTML = F.admin ? '<span>🪙 ∞</span><span>🛡 ∞</span>' : `<span>🪙 ${(F.coins || 0).toLocaleString()}</span><span>🛡 ${F.prot || 0}</span>`; }
+};
+setInterval(() => { try { FzEvent.badge(); FzEvent.wallet(); } catch (e) {} }, 700);
 Views['event-daily'] = el => FzEvent.daily(el);
 Views['event-trade'] = el => FzEvent.trade(el);
 Views['event-coupon'] = el => FzEvent.coupon(el);
