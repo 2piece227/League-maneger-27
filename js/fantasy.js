@@ -678,7 +678,7 @@ const FzEvent = {
     const L = Object.entries(Coupon.LIST).filter(([, c]) => !c.hidden && (!c.until || c.until >= today)).reverse();   // 최신 쿠폰이 앞, 오래된 쿠폰은 뒤 (LIST에 나중에 추가한 게 최신)
     el.innerHTML = this.head('쿠폰센터', '받은 쿠폰 코드를 입력하세요. 대소문자 · 띄어쓰기는 상관없고, 쿠폰마다 한 번씩만 받을 수 있어요.') + `
       <div class="card"><div class="fe-cp"><input id="fe-coupon" type="text" maxlength="40" placeholder="쿠폰 코드 입력" autocomplete="off" spellcheck="false"><button class="btn-primary" data-use>사용</button></div></div>
-      <h3 class="fe-cps-h">쿠폰 목록 <small>${L.length}개 · 사용하기를 누르면 코드가 입력돼요</small></h3>${L.length ? `<div class="fe-cps">${L.map(([k, c]) => `<div class="card fe-cpi${used[k] ? ' used' : ''}"><div><b>${UI.esc(c.name || k)}</b><small>${UI.esc(k)}</small>${c.desc ? `<p>${UI.esc(c.desc)}</p>` : ''}</div>${used[k] ? '<em>사용함 ✓</em>' : `<button class="btn-ghost sm" data-fill="${UI.esc(k)}">사용하기</button>`}</div>`).join('')}</div>` : '<div class="card"><p class="pk-note">지금 받을 수 있는 쿠폰이 없어요.</p></div>'}`;
+      <h3 class="fe-cps-h">쿠폰 목록 <small>${L.length}개 · 사용하기를 누르면 코드가 입력돼요</small></h3>${L.length ? `<div class="fe-cps">${L.map(([k, c]) => `<div class="card fe-cpi${used[k] && !c.infinite ? ' used' : ''}"><div><b>${UI.esc(c.name || k)}</b><small>${UI.esc(k)}</small>${c.desc ? `<p>${UI.esc(c.desc)}</p>` : ''}</div>${used[k] && !c.infinite ? '<em>사용함 ✓</em>' : `<button class="btn-ghost sm" data-fill="${UI.esc(k)}">사용하기</button>`}</div>`).join('')}</div>` : '<div class="card"><p class="pk-note">지금 받을 수 있는 쿠폰이 없어요.</p></div>'}`;
     const inp = el.querySelector('#fe-coupon'), go = () => { const r = Coupon.redeem(inp.value); UI.toast(r.ok ? r.msg : r, 3200); if (r.ok) { this.coupon(el); this.badge(); } };
     inp.oninput = () => { const p = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(p, p); };
     inp.onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -770,16 +770,18 @@ Object.assign(FzEvent, {
       { name: '퍼즐판 1', img: 'assets/img/puzzle/p1.webp', ar: '1000 / 562' },   // ar: 그림 비율 (판 모양이 그림을 따른다)
       { name: '퍼즐판 2', img: 'assets/img/puzzle/p2.webp', ar: '1200 / 630' },
       { name: '퍼즐판 3', img: 'assets/img/puzzle/p3.webp', ar: '236 / 420' },
+      // 스페셜 퍼즐판 (2×2): 조각 팩으로는 안 나온다. 4-1 = 쿠폰 41 · 4-2~4-4 = 퍼즐판 1~3 완성 보상 (확정). 뒤 그림 안 보임
+      { name: '스페셜 퍼즐판', img: 'assets/img/puzzle/p4.webp', ar: '1 / 1', n: 2, special: 1 },
     ],
     COST: 500, MULTI: 3, MULTI_COST: 1500,   // 1회 🪙 500 · 3회 🪙 1,500
   },
   // 퍼즐판 SVG: 뒤에 완성 그림을 흐리게 깔고, 조각은 직소 퍼즐 모양(볼록 · 오목)으로 잘라 끼운다
   //   이웃한 두 조각은 같은 경계선을 쓰므로 빈틈없이 맞물린다. 경계마다 볼록 방향은 판 번호로 고정
   puzGeo(bi) {
-    const B = this.PUZ.boards[bi];
-    const [W, Hh] = String(B.ar || '1 / 1').split('/').map(Number), cw = W / 3, ch = Hh / 3, m = Math.min(cw, ch);
+    const B = this.PUZ.boards[bi], N = B.n || 3;
+    const [W, Hh] = String(B.ar || '1 / 1').split('/').map(Number), cw = W / N, ch = Hh / N, m = Math.min(cw, ch);
     let seed = (bi + 1) * 9301; const rnd = () => (seed = (seed * 16807) % 2147483647) % 2 ? 1 : -1;
-    const hs = [0, 1].map(() => [0, 1, 2].map(rnd)), vs = [0, 1, 2].map(() => [0, 1].map(rnd));   // hs[r][c]: r행 아래 경계 · vs[r][c]: c열 오른쪽 경계
+    const R = n => Array.from({ length: n }, (_, i) => i), hs = R(N - 1).map(() => R(N).map(rnd)), vs = R(N).map(() => R(N - 1).map(rnd));   // hs[r][c]: r행 아래 경계 · vs[r][c]: c열 오른쪽 경계
     const f = n => Math.round(n * 10) / 10;
     // (x0,y0)→(x1,y1) 경계. bv: 볼록이 튀어나가는 절대 방향 벡터 (없으면 직선)
     const edge = (x0, y0, x1, y1, bv) => {
@@ -788,24 +790,24 @@ Object.assign(FzEvent, {
       return `L${P(.36, 0)}C${P(.42, 0)} ${P(.28, .22)} ${P(.5, .22)}C${P(.72, .22)} ${P(.58, 0)} ${P(.64, 0)}L${f(x1)},${f(y1)}`;
     };
     const piece = (r, c) => { const x = c * cw, y = r * ch;
-      return `M${f(x)},${f(y)}` + edge(x, y, x + cw, y, r > 0 && [0, hs[r - 1][c]]) + edge(x + cw, y, x + cw, y + ch, c < 2 && [vs[r][c], 0])
-        + edge(x + cw, y + ch, x, y + ch, r < 2 && [0, hs[r][c]]) + edge(x, y + ch, x, y, c > 0 && [vs[r][c - 1], 0]) + 'Z'; };
-    return { B, W, Hh, cw, ch, m, piece };
+      return `M${f(x)},${f(y)}` + edge(x, y, x + cw, y, r > 0 && [0, hs[r - 1][c]]) + edge(x + cw, y, x + cw, y + ch, c < N - 1 && [vs[r][c], 0])
+        + edge(x + cw, y + ch, x, y + ch, r < N - 1 && [0, hs[r][c]]) + edge(x, y + ch, x, y, c > 0 && [vs[r][c - 1], 0]) + 'Z'; };
+    return { B, N, W, Hh, cw, ch, m, piece };
   },
   puzSvg(B, bi, H, done) {
-    const { W, Hh, cw, ch, m, piece } = this.puzGeo(bi), f = n => Math.round(n * 10) / 10;
+    const { N, W, Hh, cw, ch, m, piece } = this.puzGeo(bi), f = n => Math.round(n * 10) / 10;
     const id = `pz${bi}`, img = UI.esc(B.img);
     let defs = '', cells = '';
-    for (let i = 0; i < 9; i++) { const r = Math.floor(i / 3), c = i % 3, k = `${bi + 1}-${i + 1}`, d = piece(r, c);
+    for (let i = 0; i < N * N; i++) { const r = Math.floor(i / N), c = i % N, k = `${bi + 1}-${i + 1}`, d = piece(r, c);
       if (H[k]) { defs += `<clipPath id="${id}-${i}"><path d="${d}"/></clipPath>`;
         cells += `<g class="pz-pc" data-k="${k}"><image href="${img}" width="${W}" height="${Hh}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}-${i})"/><path d="${d}" class="pz-ln"/></g>`; }
       else cells += `<g class="pz-hole" data-k="${k}"><path d="${d}"/></g>`; }
-    return `<svg class="pz-grid pz-svg${done ? ' done' : ''}" viewBox="0 0 ${W} ${Hh}" style="width:min(100%, ${Math.round(300 * W / Hh)}px)"><defs>${defs}</defs>
-      <image href="${img}" width="${W}" height="${Hh}" preserveAspectRatio="xMidYMid slice" class="pz-ghost"/>${cells}</svg>`;
+    return `<svg class="pz-grid pz-svg${done ? ' done' : ''}${B.special ? ' sp' : ''}" viewBox="0 0 ${W} ${Hh}" style="width:min(100%, ${Math.round(300 * W / Hh)}px)"><defs>${defs}</defs>
+      ${B.special ? '' : `<image href="${img}" width="${W}" height="${Hh}" preserveAspectRatio="xMidYMid slice" class="pz-ghost"/>`}${cells}</svg>`;
   },
   // 조각 하나 그림 (결과 창 · 중복 목록): 그 조각 모양 그대로 잘라서 보여 준다
   puzPiece(k, cls = '') {
-    const [b, n] = k.split('-').map(Number), bi = b - 1, i = n - 1, { B, W, Hh, cw, ch, m, piece } = this.puzGeo(bi), r = Math.floor(i / 3), c = i % 3, pad = m * .25;
+    const [b, n] = k.split('-').map(Number), bi = b - 1, i = n - 1, { B, N, W, Hh, cw, ch, m, piece } = this.puzGeo(bi), r = Math.floor(i / N), c = i % N, pad = m * .25;
     const x = c * cw - pad, y = r * ch - pad, w = cw + pad * 2, h = ch + pad * 2, id = `pzp${b}${n}${Math.random().toString(36).slice(2, 6)}`, d = piece(r, c);
     return `<svg class="pz-thumb ${cls}" viewBox="${x} ${y} ${w} ${h}" style="aspect-ratio:${w} / ${h}"><defs><clipPath id="${id}"><path d="${d}"/></clipPath></defs><image href="${UI.esc(B.img)}" width="${W}" height="${Hh}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/><path d="${d}" class="pz-ln"/></svg>`;
   },
@@ -815,11 +817,21 @@ Object.assign(FzEvent, {
     if (!F.admin) F.coins -= cost;
     const out = [];
     for (let i = 0; i < n; i++) {
-      const k = `${1 + Math.floor(Math.random() * 3)}-${1 + Math.floor(Math.random() * 9)}`;   // 27조각 같은 확률
+      const k = `${1 + Math.floor(Math.random() * this.puzReg().length)}-${1 + Math.floor(Math.random() * 9)}`;   // 일반 퍼즐판 27조각 같은 확률 (스페셜 판은 안 나옴)
       const isNew = !P.have[k]; P.have[k] = (P.have[k] || 0) + 1; out.push({ k, isNew });
     }
+    out.push(...this.puzReward());
     try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
     return out;
+  },
+  puzReg() { return this.PUZ.boards.filter(B => !B.special); },
+  // 일반 퍼즐판 bi(0~2)를 다 채우면 스페셜 조각 4-(bi+2)를 확정으로 한 번 준다. 받은 조각 목록을 돌려준다
+  puzReward() {
+    const F = Fantasy.F(), P = F.puzzle, H = P.have, rw = (P.rew ||= {}), got = [];
+    this.puzReg().forEach((B, bi) => { if (rw[bi]) return; for (let i = 1; i <= 9; i++) if (!H[`${bi + 1}-${i}`]) return;
+      const k = `4-${bi + 2}`; rw[bi] = 1; if (!H[k]) { H[k] = 1; got.push({ k, isNew: true, reward: bi }); } });
+    got.forEach(g => setTimeout(() => UI.toast(`🎉 ${this.PUZ.boards[g.reward].name} 완성 보상 — 스페셜 조각 ${g.k}!`, 4000), 300));
+    return got;
   },
   // 퍼즐 조각 팩 (선수 팩 디자인 · 여는 연출을 따른다)
   DUP_FILL: 10,   // 한 퍼즐판의 중복 조각이 이만큼 모이면 원하는 빈 칸 하나를 채울 수 있다
@@ -828,12 +840,13 @@ Object.assign(FzEvent, {
     return `<div class="pk-box k-puz ${cls}"><span class="pk-tag">PUZZLE EVENT</span>${n ? `<span class="pk-n">${n}조각</span>` : ''}<div class="pk-em">${ic}</div><div class="pk-bn">퍼즐 조각 팩<small>${n ? `조각 ${n}개` : '1개 · 3개 뽑기'}</small></div></div>`;
   },
   // 확률: 퍼즐판 3개 × 9조각 = 27조각, 모두 같은 확률
-  puzN() { return this.PUZ.boards.length * 9; },
+  puzN() { return this.puzReg().length * 9; },
   puzPct() { return (100 / this.puzN()).toFixed(2) + '%'; },
   puzOdds() {
     const Z = this.PUZ, pc = this.puzPct();
     UI.modal({ title: '퍼즐 조각 팩 확률', body: `<p class="pk-note">한 번 뽑을 때마다 아래 ${this.puzN()}조각 중 하나가 <b>모두 같은 확률(${pc})</b>로 나옵니다. 이미 가진 조각도 같은 확률로 다시 나올 수 있고, 그때는 중복으로 모입니다. 3개 뽑기는 1개 뽑기를 3번 한 것과 같아요.</p>
-      ${Z.boards.map((B, bi) => `<div class="pz-ot"><h4>${UI.esc(B.name)} <small>합계 ${(100 / Z.boards.length).toFixed(2)}%</small></h4><div class="pz-og">${Array.from({ length: 9 }, (_, i) => `<span>${this.puzPiece(`${bi + 1}-${i + 1}`)}<b>${pc}</b></span>`).join('')}</div></div>`).join('')}`,
+      ${this.puzReg().map((B, bi) => `<div class="pz-ot"><h4>${UI.esc(B.name)} <small>합계 ${(100 / this.puzReg().length).toFixed(2)}%</small></h4><div class="pz-og">${Array.from({ length: 9 }, (_, i) => `<span>${this.puzPiece(`${bi + 1}-${i + 1}`)}<b>${pc}</b></span>`).join('')}</div></div>`).join('')}
+      <p class="pk-note">스페셜 퍼즐판 조각(4-1~4-4)은 조각 팩에서 나오지 않습니다 — 4-1은 쿠폰, 4-2~4-4는 퍼즐판 1~3 완성 보상으로 하나씩 확정 지급.</p>`,
       actions: [{ label: '닫기', primary: true }] });
   },
   puzOpen(n, out, done) {
@@ -846,7 +859,7 @@ Object.assign(FzEvent, {
       clearTimeout(tm);
       if (st === 0) ov.innerHTML = sc(this.puzArt(n, 'big idle') + '<p class="pk-tap">팩을 눌러 여세요</p>');
       else if (st === 1) { fx('shake'); ov.innerHTML = sc(this.puzArt(n, 'big shake') + '<div class="pk-whiteout"></div>'); tm = setTimeout(() => { if (ov.isConnected) { st = 2; draw(); } }, 1150); }
-      else { fx('card'); ov.innerHTML = sc(`<div class="pk-unflash"></div><div class="pk-reveal pz-reveal"><h3>퍼즐 조각 ${out.length}개</h3><div class="pz-res">${out.map((o, i) => `<span class="pz-rchip ${o.isNew ? 'new' : ''}" style="animation-delay:${i * .18}s">${this.puzPiece(o.k)}<em>${o.isNew ? 'NEW' : '중복'}</em></span>`).join('')}</div><p class="pk-note">새 조각 ${nw}개 · 중복 ${out.length - nw}개</p></div>`); }
+      else { fx('card'); ov.innerHTML = sc(`<div class="pk-unflash"></div><div class="pk-reveal pz-reveal"><h3>퍼즐 조각 ${out.length}개</h3><div class="pz-res">${out.map((o, i) => `<span class="pz-rchip ${o.isNew ? 'new' : ''}" style="animation-delay:${i * .18}s">${this.puzPiece(o.k)}<em>${o.reward !== undefined ? '완성 보상!' : o.isNew ? 'NEW' : '중복'}</em></span>`).join('')}</div><p class="pk-note">새 조각 ${nw}개 · 중복 ${out.length - nw}개</p></div>`); }
     };
     ov.onclick = e => {
       if (e.target.closest('.pk-close')) { clearTimeout(tm); ov.remove(); return done && done(); }
@@ -863,7 +876,7 @@ Object.assign(FzEvent, {
       let best = null; for (let i = 1; i <= 9; i++) { const q = `${bi + 1}-${i}`; if ((H[q] || 0) > 1 && (!best || H[q] > H[best])) best = q; }
       H[best]--;
     }
-    H[k] = 1;
+    H[k] = 1; this.puzReward();
     try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
     return true;
   },
@@ -881,7 +894,11 @@ Object.assign(FzEvent, {
         <div class="pk-odds pz-eq"><span>모든 조각 동일 확률 · 조각당 ${this.puzPct()}</span></div>
         <div class="pk-buy"><button data-pz="1">1개 뽑기 · 🪙 ${Z.COST.toLocaleString()}</button><button data-pz="${Z.MULTI}">${Z.MULTI}개 뽑기 · 🪙 ${Z.MULTI_COST.toLocaleString()}</button></div>
         <div class="pk-pf"><span></span><button class="pk-ob" data-pzodds>확률</button></div></div></div>
-      <div class="pz-boards">${Z.boards.map(board).join('')}</div>
+      <div class="pz-boards">${this.puzReg().map(board).join('')}</div>
+      ${Z.boards.map((B, bi) => [B, bi]).filter(([B]) => B.special).map(([B, bi]) => { const got = [1, 2, 3, 4].filter(i => H[`${bi + 1}-${i}`]).length, src = ['쿠폰 41', '퍼즐판 1 완성', '퍼즐판 2 완성', '퍼즐판 3 완성'];
+        return `<div class="card pz-board pz-spb"><div class="pz-bh"><b>✦ ${UI.esc(B.name)}</b><small>${got}/4${got === 4 ? ' · 완성!' : ''}</small></div><div class="pz-spw">${this.puzSvg(B, bi, H, got === 4)}
+          <ul class="pz-src">${src.map((t, i) => `<li class="${H[`${bi + 1}-${i + 1}`] ? 'on' : ''}"><b>${bi + 1}-${i + 1}</b><span>${t}</span><em>${H[`${bi + 1}-${i + 1}`] ? '획득 ✓' : '미획득'}</em></li>`).join('')}</ul></div>
+          <p class="pz-bn">조각 팩으로는 나오지 않는 스페셜 퍼즐이에요. 4-1은 쿠폰센터의 <b>퍼즐4-1</b> 쿠폰, 4-2~4-4는 퍼즐판 1~3을 완성하면 하나씩 확정으로 드려요.</p></div>`; }).join('')}
       <div class="card pz-dup"><div class="card-head"><h3>중복 조각 <small>총 ${dupN}개</small></h3></div>${dups.length ? `<div class="pz-dups">${dups.map(([k, c]) => `<span class="pz-dchip">${this.puzPiece(k)}<b>×${c - 1}</b></span>`).join('')}</div>` : '<p class="pk-note">아직 중복 조각이 없어요.</p>'}</div>
       <div class="pz-dev"><button class="btn-ghost sm" data-pzreset>퍼즐 초기화 (개발용)</button></div>`;
     el.querySelectorAll('[data-pz]').forEach(b => b.onclick = () => {
@@ -931,7 +948,7 @@ Object.assign(FzEvent, {
 FzEvent.todo = function () {
   if (!Fantasy.on()) return {};
   const F = App.state.fantasy || {}, D = F.daily || {}, used = (App.state && App.state.coupons) || {}, t = this.today();
-  const daily = !(D.days || {})[this.rday()], coupon = Object.entries(Coupon.LIST).some(([k, c]) => !c.hidden && !used[k] && (!c.until || c.until >= t));
+  const daily = !(D.days || {})[this.rday()], coupon = Object.entries(Coupon.LIST).some(([k, c]) => !c.hidden && !c.infinite && !used[k] && (!c.until || c.until >= t));
   return { daily, coupon, more: this.EVS.some(e => this.claimable(e.id)) };
 };
 FzEvent.badge = function () {
