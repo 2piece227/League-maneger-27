@@ -397,3 +397,11 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 .pz-board.picking .pz-hole:hover path { fill: rgba(232,196,106,.25); }
 @keyframes pzBlink { 50% { stroke: rgba(232,196,106,.25); } }
 .pz-dev { margin: 18px 0 6px; text-align: center; } .pz-dev button { opacity: .7; }
+/* 퍼즐 팩 1개 · 버튼 2개 · 확률 */
+.pz-packs { grid-template-columns: minmax(220px, 300px); }
+.pz-pack .pk-buy { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pz-eq span { color: #e3c8ff; }
+.pz-ot { margin-top: 14px; } .pz-ot h4 { margin: 0 0 8px; } .pz-ot h4 small { color: var(--muted, #8b93a7); font-weight: 400; margin-left: 4px; }
+.pz-og { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+.pz-og span { display: flex; flex-direction: column; align-items: center; gap: 3px; } .pz-og .pz-thumb { width: 100%; max-width: 54px; } .pz-og b { font-size: 11px; font-family: var(--f-ui); color: #e3c8ff; }
+@media (max-width: 600px) { .pz-og { grid-template-columns: repeat(5, minmax(0, 1fr)); } }

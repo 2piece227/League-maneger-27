@@ -825,7 +825,16 @@ Object.assign(FzEvent, {
   DUP_FILL: 10,   // 한 퍼즐판의 중복 조각이 이만큼 모이면 원하는 빈 칸 하나를 채울 수 있다
   puzArt(n, cls = '') {
     const ic = '<svg viewBox="0 0 64 64" class="pz-ic"><path d="M10 14h14a6 6 0 1 1 10 0h14v14a6 6 0 1 0 0 10v14H34a6 6 0 1 1-10 0H10V38a6 6 0 1 0 0-10z"/></svg>';
-    return `<div class="pk-box k-puz ${cls}"><span class="pk-tag">PUZZLE EVENT</span><span class="pk-n">${n}조각</span><div class="pk-em">${ic}</div><div class="pk-bn">퍼즐 조각 팩<small>${n === 1 ? '조각 1개' : `조각 ${n}개 묶음`}</small></div></div>`;
+    return `<div class="pk-box k-puz ${cls}"><span class="pk-tag">PUZZLE EVENT</span>${n ? `<span class="pk-n">${n}조각</span>` : ''}<div class="pk-em">${ic}</div><div class="pk-bn">퍼즐 조각 팩<small>${n ? `조각 ${n}개` : '1개 · 3개 뽑기'}</small></div></div>`;
+  },
+  // 확률: 퍼즐판 3개 × 9조각 = 27조각, 모두 같은 확률
+  puzN() { return this.PUZ.boards.length * 9; },
+  puzPct() { return (100 / this.puzN()).toFixed(2) + '%'; },
+  puzOdds() {
+    const Z = this.PUZ, pc = this.puzPct();
+    UI.modal({ title: '퍼즐 조각 팩 확률', body: `<p class="pk-note">한 번 뽑을 때마다 아래 ${this.puzN()}조각 중 하나가 <b>모두 같은 확률(${pc})</b>로 나옵니다. 이미 가진 조각도 같은 확률로 다시 나올 수 있고, 그때는 중복으로 모입니다. 3개 뽑기는 1개 뽑기를 3번 한 것과 같아요.</p>
+      ${Z.boards.map((B, bi) => `<div class="pz-ot"><h4>${UI.esc(B.name)} <small>합계 ${(100 / Z.boards.length).toFixed(2)}%</small></h4><div class="pz-og">${Array.from({ length: 9 }, (_, i) => `<span>${this.puzPiece(`${bi + 1}-${i + 1}`)}<b>${pc}</b></span>`).join('')}</div></div>`).join('')}`,
+      actions: [{ label: '닫기', primary: true }] });
   },
   puzOpen(n, out, done) {
     const fx = k => { try { if (typeof PackFX !== 'undefined') PackFX.sfx(k); } catch (e) {} };
@@ -868,7 +877,10 @@ Object.assign(FzEvent, {
           ${got === 9 ? '<p class="pz-bn">완성한 퍼즐판이에요</p>' : pick ? `<p class="pz-bn on">채울 빈 칸을 눌러 주세요 <button class="btn-ghost sm" data-pzc>취소</button></p>` : can ? `<button class="btn-primary sm pz-fillb" data-pzf="${bi}">중복 ${NF}개로 원하는 칸 채우기</button>` : `<p class="pz-bn">중복 ${NF}개를 모으면 원하는 칸을 골라 채울 수 있어요</p>`}</div></div>`; };
     el.innerHTML = this.head('추가 이벤트', '기간 한정 이벤트가 여기에 열립니다.') + `
       <div class="card pz-top"><div><h3>퍼즐 이벤트</h3><p>퍼즐 조각 팩을 열면 퍼즐판 3개의 27조각 중 하나가 <b>같은 확률</b>로 나와요. 새 조각은 퍼즐판 자기 자리에 끼워지고, 이미 가진 조각은 <b>중복</b>으로 모여요. 한 퍼즐판의 중복이 ${NF}개가 되면 원하는 칸을 골라 채울 수 있어요.</p></div></div>
-      <div class="pz-packs">${[[1, Z.COST], [Z.MULTI, Z.MULTI_COST]].map(([n, c]) => `<div class="pk-pack">${this.puzArt(n)}<div class="pk-buy"><button data-pz="${n}">🪙 ${c.toLocaleString()}</button></div></div>`).join('')}</div>
+      <div class="pz-packs"><div class="pk-pack pz-pack">${this.puzArt(0)}
+        <div class="pk-odds pz-eq"><span>모든 조각 동일 확률 · 조각당 ${this.puzPct()}</span></div>
+        <div class="pk-buy"><button data-pz="1">1개 뽑기 · 🪙 ${Z.COST.toLocaleString()}</button><button data-pz="${Z.MULTI}">${Z.MULTI}개 뽑기 · 🪙 ${Z.MULTI_COST.toLocaleString()}</button></div>
+        <div class="pk-pf"><span></span><button class="pk-ob" data-pzodds>확률</button></div></div></div>
       <div class="pz-boards">${Z.boards.map(board).join('')}</div>
       <div class="card pz-dup"><div class="card-head"><h3>중복 조각 <small>총 ${dupN}개</small></h3></div>${dups.length ? `<div class="pz-dups">${dups.map(([k, c]) => `<span class="pz-dchip">${this.puzPiece(k)}<b>×${c - 1}</b></span>`).join('')}</div>` : '<p class="pk-note">아직 중복 조각이 없어요.</p>'}</div>
       <div class="pz-dev"><button class="btn-ghost sm" data-pzreset>퍼즐 초기화 (개발용)</button></div>`;
@@ -876,6 +888,7 @@ Object.assign(FzEvent, {
       const n = +b.dataset.pz, out = this.puzPull(n); if (!out) return;
       this.puzOpen(n, out, () => { this.more(el); out.forEach(o => { const c = el.querySelector(`.pz-pc[data-k="${o.k}"]`); if (c && o.isNew) c.classList.add('pop'); }); });
     });
+    el.querySelector('[data-pzodds]').onclick = () => this.puzOdds();
     el.querySelectorAll('[data-pzf]').forEach(b => b.onclick = () => { this._pzPick = +b.dataset.pzf; this.more(el); });
     const cc = el.querySelector('[data-pzc]'); if (cc) cc.onclick = () => { this._pzPick = null; this.more(el); };
     el.querySelectorAll('.pz-board.picking .pz-hole').forEach(h => h.onclick = () => {
