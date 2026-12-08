@@ -37,6 +37,8 @@
     }
   ],
   "military": {
+    "exemptNew": ["rich-lee-jae-won", "teddy"],
+    "_noteNew": "exemptNew: 새 커리어(1.1.0 이후 새로 시작한 세이브)부터만 면제 (예전 세이브는 그대로 미필). 사용자 결정 2026-12-08",
     "exempt": [
       "bdd",
       "bvoy",
