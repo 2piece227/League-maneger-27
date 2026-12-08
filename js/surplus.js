@@ -66,7 +66,7 @@ const Surplus = {
       if (!hit || hit.t.id !== x.team || hit.p.free) { delete S[pid]; return; }   // 이미 떠났다
       const { p, t: from } = hit;
       if (!p.sub) { delete S[pid]; return; }                                     // 다시 주전이 됐다 (이적료 조항은 계약서에 남는다)
-      if (G.rand((App.state.seed || '') + pid + today, 'spl') > (stove ? .25 : .06)) return;
+      if (G.rand((App.state.seed || '') + pid + today, 'spl') > (stove ? .25 : .006)) return;   // 시즌 중 이적은 드물다 (실제 리그도 이적 · 바이아웃은 대부분 스토브리그에. 예전 하루 6%라 시즌 중에도 매물이 줄줄이 팔렸다)
       // 안 팔리면 이적료를 내린다: 30일마다 20%씩, 최저 처음의 40% (예전에는 정상급 선수의 이적료가 너무 커 살 팀이 없었다)
       const cut = Math.max(.4, 1 - .2 * Math.floor(Fmt.daysBetween(x.date, today) / 30)), fee = Math.max(Contract.BO_MIN.first, Math.round(x.fee * cut * 2) / 2);
       if (fee !== (Contract.of(p, from).buyout)) { const c = Contract.of(p, from); Contract.put(pid, { ...c, core: false, buyout: fee }, 'listed', true); }

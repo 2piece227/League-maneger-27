@@ -199,6 +199,9 @@
       sacrifice: { me: '{p} 선수, 우리는 올해 우승을 노립니다. 그러려면 모두가 조금씩 양보해야 합니다. 연봉을 함께 낮춰 주시면, 그만큼 우승할 수 있는 선수단을 지키겠습니다.',
         ok: ['선수가 우승을 위해서라면 양보하겠다고 합니다. 대신 약속은 꼭 지켜 달라고 합니다.', '쉽지 않은 결정이지만, 선수도 이 팀으로 우승하고 싶어 합니다. 받아들이겠답니다.'],
         fit: ['선수는 우승보다 자기 몫을 더 중요하게 봅니다. 연봉 양보는 어렵다고 합니다.'], cred: ['솔직히 이 전력으로 올해 우승을 장담하긴 어렵다고 봅니다. 연봉을 깎을 이유가 없다고 합니다.'] },
+      playoff: { me: '이번 시즌 우리는 플레이오프에 갑니다. {p} 선수가 그 자리에 함께 있어야 합니다.',
+        ok: ['플레이오프라면 선수도 납득합니다. 약속만 지켜 주신다면요.', '선수는 큰 무대에서 뛰고 싶어 합니다. 플레이오프 약속이면 이야기가 됩니다.'],
+        fit: ['선수는 플레이오프보다 다른 조건을 더 봅니다.'], cred: ['솔직히 지금 전력으로 플레이오프는 장담하기 어렵다고 봅니다.', '작년 성적을 보면 그 약속은 믿기 어렵다고 합니다.'] },
       project: { me: '우리는 새 팀을 만드는 중입니다. {p} 선수가 그 첫 번째 퍼즐이 되어 주십시오.',
         ok: ['새 팀을 처음부터 함께 만든다는 이야기에 선수가 관심을 보였습니다.', '선수가 감독님 계획에 흥미를 느낍니다. 이야기를 더 들어 보겠답니다.'],
         fit: ['선수는 리빌딩 팀보다는 당장 결과를 낼 수 있는 팀을 원합니다.'], cred: ['감독님 이름만으로는 그 계획을 믿기 어렵다고 합니다.'] },
@@ -210,12 +213,14 @@
       const avgMate = mates.length ? mates.reduce((s, x) => s + (x.ovr || 70), 0) / mates.length : 70, rk = Persona.rank(my), young = (p.age || 22) <= 22;
       // 남발 제한: 아직 지키는 중인 비전 약속이 많을수록 설득력이 떨어진다 ('말만 많은 감독') — 약속 하나당 −12%, 최저 40%
       const ids = new Set([...my.players, ...(my.cl || [])].map(x => x.id)), act = (App.state.promises || []).filter(x => !x.over && ids.has(x.pid) && (x.src === 'vision' || x.vision)).length, ov = Math.max(.4, 1 - act * .12);
-      const L0 = [
+      const E = !!App.state.econV2, L0 = [
         { k: 'core', label: '팀의 중심으로 만들겠다', sub: bestHere ? '에이스 대우 · 주전 보장 약속' : '이 포지션에 더 좋은 선수가 있어 설득력이 떨어집니다', fit: w.win * .3 + w.play * .5 + amb * .4, cred: bestHere ? .95 : .35 },
         { k: 'partners', label: mates.length ? `${Sim.josa(mates.map(x => x.name).join(' · '), '과', '와')} 함께 뛴다` : '좋은 동료들과 함께 뛴다', sub: '이미 함께하는 핵심 선수 (떠나보내면 약속 위반)', fit: w.win * .9 + .1, cred: Math.max(.1, Math.min(1, (avgMate - 70) / 22)), mates: mates.map(x => x.id) },
         { k: 'title', label: '2년 안에 우승에 도전하겠다', sub: '두 시즌 안에 리그 3위 안 (못 지키면 선수 신뢰 ↓)', fit: w.win * 1.1, cred: Math.max(.15, Math.min(1, rep * .6 + (1 - rk) * .5)) },
         { k: 'growth', label: '출전 기회와 성장을 보장한다', sub: young ? '젊은 선수에게 잘 통합니다 · 로테이션 이상 약속' : '경력 선수에게는 덜 와닿습니다', fit: w.play * .9 + (young ? .35 : 0), cred: bestHere ? 1 : .7 },
-        ...(mode === 'renew' ? [] : [{ k: 'project', label: '리빌딩의 첫 번째 퍼즐이 되어 달라', sub: '감독 평판이 높을수록 설득력이 있습니다', fit: amb * .5 + w.loyal * .4 + (rk >= .5 ? .25 : 0), cred: Math.max(.15, rep) }]),
+        // 1.1.0 새 커리어(econV2): 80대 선수는 '플레이오프 진출' 약속을 원한다. 못 지키면 바이아웃 조항이 생기고 이적을 요청한다
+        ...(E && rk > .2 ? [{ k: 'playoff', label: `${Neg.poSeason(my)} 시즌 플레이오프에 가겠다`, sub: '그 시즌 리그 플레이오프 진출 (못 지키면 바이아웃 조항 · 이적 요청)', fit: w.win * .9 + ((p.ovr || 0) >= 80 && (p.ovr || 0) < 90 ? .25 : 0), cred: Math.max(.15, Math.min(1, (1 - rk) * .8 + rep * .4)) }] : []),
+        ...(mode === 'renew' ? [] : [{ k: 'project', label: '리빌딩의 첫 번째 퍼즐이 되어 달라', sub: E ? '두 시즌 안에 플레이오프 진출 (못 지키면 바이아웃 조항 · 이적 요청) · 감독 평판이 높을수록 설득력이 있습니다' : '감독 평판이 높을수록 설득력이 있습니다', fit: amb * .5 + w.loyal * .4 + (rk >= .5 ? .25 : 0), cred: Math.max(.15, rep) }]),
         ...(mode === 'renew' && rk <= .35 ? [{ k: 'sacrifice', label: '우승을 위해 연봉을 함께 양보해 달라', sub: '강팀 재계약 전용 · 올해 우승 또는 리그 1위를 못 하면 선수가 재계약을 거부합니다', fit: w.win * .9 + w.loyal * .6, cred: Math.min(1, (1 - rk) * .6 + rep * .4), big: true }] : []),
       ];
       return L0.map(c => ({ ...c, cred: c.cred * ov, sub: act >= 2 ? `${c.sub} · 지키는 중인 약속이 ${act}개라 설득력이 떨어집니다` : c.sub }));
@@ -248,6 +253,8 @@
         else if (k === 'growth') P.push({ pid: p.id, kind: 'rotation', date: today(), due: end, src: 'contract', vision: 'growth' });
         else if (k === 'title') P.push({ pid: p.id, kind: 'title', date: today(), due: String(Schedule.season() + 1), src: 'vision', team: my.id });
         else if (k === 'sacrifice') P.push({ pid: p.id, kind: 'title1', date: today(), due: String(Schedule.season()), src: 'vision', team: my.id });
+        else if (k === 'playoff') P.push({ pid: p.id, kind: 'playoff', date: today(), due: String(Neg.poSeason(my)), src: 'vision', team: my.id });
+        else if (k === 'project' && App.state.econV2) P.push({ pid: p.id, kind: 'rebuild', date: today(), due: String(Neg.poSeason(my) + 1), src: 'vision', team: my.id });
         else if (k === 'partners') P.push({ pid: p.id, kind: 'partners', mates: x.mates || [], date: today(), due: Store.addDays(today(), 365), src: 'vision', team: my.id });
       });
       delete this.st()[p.id];
@@ -258,6 +265,18 @@
   if (typeof Persona !== 'undefined') { const ref0 = Persona.refuses.bind(Persona); Persona.refuses = function (p, t, d) { const r = ref0(p, t, d); if (r === 'win' && t && t.id === App.state.teamId && Pitch.open(p)) return null; return r; }; }
   // FA 결정: 비전에 끌린 만큼 우리 제안이 더 매력적
   if (typeof Market !== 'undefined') { const util0 = Market.util.bind(Market); Market.util = function (p, o, pay0) { return util0(p, o, pay0) + (o.mine ? ((Pitch.open(p) || {}).u || 0) * 1.5 : 0); }; }
+  // 그 시즌 리그 플레이오프(lck-po · lpl-s1po/s2po · lec/lcs 스플릿 플레이오프. 플레이-인 · Road to MSI 제외)에 한 번이라도 나갔나. 대진 기록이 없으면 리그 순위 상위 60%
+  Neg.madePO = function (t, Y) {
+    const b = App.state.brk || {}; let any = false;
+    const hit = Object.entries(b).some(([id, l]) => { const e = Schedule.byEvent[id]; if (!id.startsWith(Y + ':') || !e || e.league !== t.league || e.kind !== 'playoffs' || !/po$/.test(e.base || '')) return false; any = true; return (l || []).includes(t.id); });
+    if (hit || any) return hit;
+    try { const r = Season.leagueRank(t.league, Y, Store.addDays(Schedule.worldsEnd(Y), 1)), n = App.db.teams.filter(x => x.league === t.league).length; const i = r.indexOf(t.id); return i >= 0 && i < Math.ceil(n * .6); } catch (e) { return true; }
+  };
+  // 플레이오프 약속의 기한 시즌: 이번 시즌 리그 플레이오프가 모두 시작됐으면 (이미 결과가 정해졌으니) 다음 시즌
+  Neg.poSeason = function (t) {
+    const Y = Schedule.season(), d = today(), po = Schedule.events.filter(e => e.league === t.league && e.year === Y && e.kind === 'playoffs' && /po$/.test(e.base || ''));
+    return po.length && po.every(e => e.start <= d) ? Y + 1 : Y;
+  };
   Neg.pitchReopen = function (p) { const M = Contract.st(); delete M.neg[p.id]; };
   // 비전 약속 확인: 동료 약속(떠나보내면 바로) · 우승 도전(기한 시즌 월즈 다음 날, 리그 3위 안)
   Engine.on(d => {
@@ -273,6 +292,18 @@
         let first = false; try { first = Season.leagueRank(t.league, +pr.due, d).indexOf(t.id) === 0; } catch (e) { first = false; }
         const won = Object.entries(App.state.champs || {}).some(([id, w2]) => id.startsWith(pr.due + ':') && w2 === t.id);
         if (first || won) { pr.over = true; if (typeof Rel !== 'undefined') Rel.add(pr.pid, 8, '연봉 양보에 보답 (우승)'); } else broke('올해 우승을 위해 연봉을 양보해 달라고 하셨습니다. 결과가 이렇다면 다음 계약은 생각해 봐야겠습니다.');
+      }
+      // 1.1.0 플레이오프 · 리빌딩 약속: 기한 시즌에 리그 플레이오프를 한 번도 못 가면 위반 + 바이아웃 조항(시세의 70%) · 이적 요청
+      if ((pr.kind === 'playoff' || pr.kind === 'rebuild') && Schedule.worldsEnd && d === Store.addDays(Schedule.worldsEnd(+pr.due), 2)) {
+        const yrs = pr.kind === 'rebuild' ? [+pr.due - 1, +pr.due] : [+pr.due];
+        if (yrs.some(Y => Neg.madePO(t, Y))) { pr.over = true; if (typeof Rel !== 'undefined') Rel.add(pr.pid, 5, '플레이오프 약속을 지킴'); }
+        else {
+          broke(pr.kind === 'playoff' ? '이번 시즌 플레이오프에 가겠다고 하셨습니다.' : '두 시즌 안에 플레이오프에 가는 팀을 만들겠다고 하셨습니다.');
+          const c = Contract.st().contracts[pr.pid];
+          if (c && !c.prot) { const bo = Contract.r1(Contract.boSuggest(hit.p, t, c) * .7); Contract.put(pr.pid, { ...c, core: false, buyout: bo }, 'auto', true); (Contract.st().listed ||= {})[pr.pid] = d;
+            Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${hit.p.name}, 바이아웃 ${Player.money(bo)} 원 조항 발동 · 이적 요청`, priority: 'urgent', link: 'roster-contracts', ctx: { pid: pr.pid },
+              body: `플레이오프 약속이 지켜지지 않아 ${hit.p.name} 측 에이전트가 계약서의 약속 조항을 들고 왔습니다. 계약은 그대로지만 이제 바이아웃 ${Player.money(bo)} 원이 붙고, 선수는 이적을 원합니다.` }); }
+        }
       }
       if (pr.kind === 'title' && Schedule.worldsEnd && d === Store.addDays(Schedule.worldsEnd(+pr.due), 2)) {
         let rank = 99; try { rank = Season.leagueRank(t.league, +pr.due, d).indexOf(t.id); } catch (e) { /* 순위를 못 구하면 지킨 것으로 */ rank = 0; }

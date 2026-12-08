@@ -6,7 +6,16 @@ const Club = {
   r(t, k) { return G.rand(t.id, k); },
   // 시즌 예산(억 원): 재정 등급·리그 기준, 시작 시점 선수 연봉의 1.5배 이상
   // 재정 등급이 기준. 시작 연봉이 그보다 크면 그 연봉의 1.1배까지만 인정한다 (예전에는 1.5배라 연봉이 큰 팀일수록 예산도 커졌다)
-  budget(t) { return Math.round((Math.round(Math.max(((t.fin || 2) * 40 + 30) * ({ LCK: 1, LPL: 1.3, LEC: .6, LCS: .7 }[t.league] || 1), (t._pay0 ||= (t._base ? t._base.players : t.players).reduce((s, p) => s + Contract.base(p, t).salary, 0)) / .65 * 1.02))) * (typeof Fin !== 'undefined' ? Fin.budgetMul(t) : 1)); },   // 잔고 배율 (js/finance.js): 적자면 줄고 넉넉하면 는다
+  //   1.1.0 새 커리어(econV2): 시작 연봉 + 재정 여유. 여유 = min(시작 연봉 × (H−1), 재정 × 4억) + 3억 (리그 배율). 리그 기준 바닥이 따로 있다
+  //     (예전 공식은 재정 바닥이 커서 연봉이 20억인 BFX · DNS도 연봉 여유가 50~75억이었다 — 디스코드 피드백 2026-12-07)
+  //     H(재정 1~5) = 1.05 · 1.1 · 1.18 · 1.27 · 1.36. 성적 · 명성에 따른 증감은 모기업 지원 배율(js/finance3.js)이 budgetMul로 붙인다
+  pay0(t) { const k = App.state && App.state.econV2 ? '_pay0e' : '_pay0'; return (t[k] ||= (t._base ? t._base.players : t.players).reduce((s, p) => s + Contract.base(p, t).salary, 0)); },
+  budgetV2(t) {
+    const L = { LCK: 1, LPL: 1.3, LEC: .6, LCS: .7 }[t.league] || 1, f = Math.max(1, Math.min(5, Math.round(t.fin || 2))), p0 = this.pay0(t);
+    const extra = Math.min(p0 * ([1.05, 1.1, 1.18, 1.27, 1.36][f - 1] - 1), f * 4 * L) + 3 * L, floor = (f * 3 + 10) * L;
+    return Math.round(Math.max(floor, p0 + extra) / .65 * (typeof Fin !== 'undefined' ? Fin.budgetMul(t) : 1));
+  },
+  budget(t) { if (App.state && App.state.econV2) return this.budgetV2(t); return Math.round((Math.round(Math.max(((t.fin || 2) * 40 + 30) * ({ LCK: 1, LPL: 1.3, LEC: .6, LCS: .7 }[t.league] || 1), this.pay0(t) / .65 * 1.02))) * (typeof Fin !== 'undefined' ? Fin.budgetMul(t) : 1)); },   // 잔고 배율 (js/finance.js): 적자면 줄고 넉넉하면 는다
   wageRoom(t) { return this.budget(t) * .65 - this.payroll(t); },
   payroll(t) { return t.players.reduce((s, p) => s + Player.salary(p, t), 0); },
   staffPay(t) { return (t.staff || []).reduce((s, p) => s + Player.salary(p, t), 0); },

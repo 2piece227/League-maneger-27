@@ -21,7 +21,9 @@ const Persona = {
     'doran-choi-hyeon-jun': { until: '2027-03-31', tag: 'coach', favCoach: ['cvmax'], w: { money: .15, play: .45, win: .35, home: .5, loyal: .1 } },
   },
   LABEL: { oneclub: '원클럽맨', loyal: '의리파', money: '연봉 우선', win: '우승 우선', play: '출전 우선', abroad: '해외 진출 의향', stay: '익숙한 리그 선호' },
-  hid(p, k) { return ((p.attributes || {}).hidden || {})[k] ?? 11; },
+  LOY: {},
+  // 숨겨진 능력치. 1.1.0 새 커리어(econV2)의 충성도는 실제 경력 기반 값(data/loyalty.json)을 먼저 쓴다 — 숨은 값은 모두 기본값이라 구분이 없었다
+  hid(p, k) { if (k === 'loyalty' && App.state && App.state.econV2 && this.LOY[p.id] != null) return this.LOY[p.id]; return ((p.attributes || {}).hidden || {})[k] ?? 11; },
   years(p) { const j = typeof Fame !== 'undefined' && Fame.joined(p); return j ? Math.max(0, Fmt.daysBetween(j, Clock.today()) / 365) : 0; },
 
   of(p) {
@@ -37,7 +39,7 @@ const Persona = {
     let w = {
       money: .15 + r(1) * .3 + (amb <= 9 ? .08 : 0) + (ov < 75 ? .1 : 0) - (ov >= 90 ? .08 : 0),
       play: .15 + r(2) * .25 + (ov >= 70 && ov < 85 ? .1 : 0),
-      win: .08 + r(3) * .25 + (amb - 10) * .03 + (ov >= 85 ? .18 : 0) + (ov >= 92 ? .15 : 0),
+      win: .08 + r(3) * .25 + (amb - 10) * .03 + (App.state && App.state.econV2 ? (ov >= 85 ? .08 : 0) + (ov >= 90 ? .1 : 0) + (ov >= 94 ? .12 : 0) : (ov >= 85 ? .18 : 0) + (ov >= 92 ? .15 : 0)),   // 1.1.0 새 커리어: 우승 욕심은 OVR 90부터 크게 (85~89는 플레이오프권이면 충분)
       home: (p.nation === 'South Korea' ? .3 : .15) + r(4) * .25,
       loyal: Math.max(0, Math.min(1, (loy - 9) * .07 + Math.min(4, yrs) * .06 + r(5) * .15)),
     };

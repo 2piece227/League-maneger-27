@@ -91,7 +91,7 @@ const Traits = {
     Player.all().forEach(({ p }) => {
       if (!p.fz || typeof Fantasy === 'undefined' || !App.state.fantasy) return;
       const fc = Fantasy.card(p.fz); if (!fc) { map[p.id] = []; return; }
-      if (!fc.icon) { map[p.id] = (map[fc.id] || []).slice(); return; }
+      if (!fc.icon) { map[p.id] = (map[fc.pid || fc.id] || []).slice(); return; }   // RS 카드: 원래 선수(pid) 특성
       if (typeof Packs !== 'undefined' && !Packs.iconData) Packs.load().then(() => { this.cache = null; });   // ICON 데이터가 아직이면 읽은 뒤 다시
       const ib = (typeof Packs !== 'undefined' && Packs.iconData ? Packs.pool().icon.find(x => x.id === fc.id) : null) || {}, ids = (ib.traits || []).filter(id => this.byId[id]), it = ib.trait || fc.trait;
       if (it && it.name) { const k = 'ic:' + fc.id; this.byId[k] = { id: k, icon: it.icon || '✦', name: it.name, desc: it.desc || '', fx: it.fx || {}, exclusive: true }; ids.push(k); }

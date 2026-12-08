@@ -22,6 +22,13 @@
     else { this._inA = true; try { approved = Club.budget(t); } finally { this._inA = false; } }
     const cov = this.COVER[own] || 0;
     // 실제 적자만큼만 메운다 (이사회 승인 예산 × 보전율이 한도). 예산을 넘게 쓰면 넘은 만큼은 구단 잔고에서 나간다
+    if (App.state && App.state.econV2) {
+      // 1.1.0 새 커리어: 예산이 실제 연봉에 맞춰 줄었으므로 '예산 × 보전율' 한도 대신, 연봉 한도(예산의 65%)를 넘긴 만큼만 덜 메운다
+      //   (예전 한도를 그대로 두면 예산이 줄어든 팀이 운영비 때문에 해마다 적자가 났다). 투자 유치형은 넘긴 몫을 조금 더 떠안는다
+      //   넘긴 몫을 떠안는 건 우리 구단만: AI 구단은 재계약으로 연봉이 조금씩 넘는데, 그때마다 잔고가 줄면 예산 배율이 깎여 더 넘는 악순환이 생긴다 (3시즌 시뮬)
+      const over = this._inA || t.id !== App.state.teamId || App.state.unemployed ? 0 : Math.max(0, Club.payroll(t) - approved * .65);
+      A.inc.parent = cov ? Math.max(own === 'parent' ? 6 : 3, A.te - other + (own === 'parent' ? 2 : 0) - over * (own === 'parent' ? 1 : 1.15)) : 0;
+    } else
     A.inc.parent = cov ? Math.max(own === 'parent' ? 6 : 3, Math.min(A.te - other + (own === 'parent' ? 2 : 0), approved * cov - other)) : 0;
     A.ti = Object.values(A.inc).reduce((a, b) => a + b, 0);
     return A;

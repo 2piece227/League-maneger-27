@@ -46,6 +46,7 @@ const Transfer = {
       return;
     }
     let b = this.open$(pid);
+    if (b && b.buyout && !this.window()) { b.status = 'void'; b.why = '스토브리그 종료'; b = null; }   // 스토브리그에 시작한 협상도 시즌이 열리면 끝난다
     if (!b && !this.window()) { const n = this.nextStove(); UI.modal({ title: `${p.name} 바이아웃`, body: `<p>바이아웃은 <b>스토브리그 기간</b>(월즈 결승 다음 날 ~ 새 시즌 개막 전)에만 지급할 수 있습니다.</p>${n ? `<p class="cr-dim">다음 스토브리그: ${Fmt.dayLabel(n.start)} ~ ${Fmt.dayLabel(n.end)}</p>` : ''}`, actions: [{ label: '닫기' }, { label: Player.shortlist().includes(pid) ? '관심 목록에 있음' : '관심 목록에 추가', onClick: () => { if (!Player.shortlist().includes(pid)) Player.toggleShortlist(pid); } }] }); return; }
     if (!b) { b = { id: 'b' + Date.now().toString(36), dir: 'in', pid, from: t.id, to: my.id, status: 'agreed', buyout: true, fee: c.buyout, date: Clock.today(), log: [] }; this.bids().push(b); }
     b.fee = c.buyout;

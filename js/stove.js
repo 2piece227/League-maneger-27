@@ -4,7 +4,8 @@
 //     · 실제로 옮긴 선수: 그 팀이 '관심 구단'(Persona.likes)이 되고, 계약 판단에 같은 가중치가 붙는다 (가는 팀 +, 다른 팀 −)
 //     · AI 구단끼리는 실제 날짜에 실제 결과로 정리한다 (재계약 · 방출 · 이적 · 입단)
 //     · 우리 팀이 끼면(우리 선수 · 우리 제안 · 우리가 가는 팀) 자동 처리하지 않고 일반 계약 규칙으로 겨룬다
-//   새 커리어(App.state.stoveV2)의 첫 스토브리그 ~ 2027-03-31에만. 예전 세이브는 예전 방식
+//   새 커리어(App.state.stoveV2)의 첫 스토브리그 ~ 2027-03-31에만 (2028 스토브부터는 일반 AI). 예전 세이브는 예전 방식
+//   느슨한 유도: 계획마다 약 80%만 따르고, 들어갈 팀 사정(자리 · 연봉)이 안 맞으면 그 계획은 접고 일반 AI 규칙으로
 const Stove = {
   D: null, P: null,
   END: '2027-03-31',
@@ -28,7 +29,29 @@ const Stove = {
     });
     return (this.P = P);
   },
-  plan(p) { return this.on() && p ? this.plans()[p.id] || null : null; },
+  // 느슨한 유도 (1.1.0 사용자 결정 2026-12-07): 계획마다 세이브별로 따를지 정한다 (약 80%). 따르지 않는 계획 · 상황이 안 맞아 깨진 계획은
+  //   그 선수에 대해 아무 유도도 하지 않는다 (일반 AI 규칙 그대로). 그래서 세이브마다 스토브가 조금씩 다르게 흘러간다
+  RATE: .8,
+  dead() { return (App.state.stoveX ||= {}); },
+  drop(pid, why) { this.dead()[pid] = why || 1; },
+  follows(pid) { return !this.dead()[pid] && G.rand((App.state.seed || '') + pid, 'stvA') < this.RATE; },
+  plan(p) { if (!this.on() || !p) return null; const P = this.plans()[p.id]; return P && this.follows(p.id) ? P : null; },
+  // 상황이 맞나: 들어갈 팀에 그 포지션 자리가 있고 (같은 포지션 2명이 모두 더 낫지 않음) · 연봉을 크게 넘지 않는다
+  fits(p, X) {
+    const same = X.players.filter(x => x.id !== p.id && x.role === p.role);
+    if (same.length >= 2 && same.every(x => (x.ovr || 0) >= (p.ovr || 0))) return false;
+    const o = Market.deal(p, X, 1.05, 'fa'); return Club.wageRoom(X) + Club.budget(X) * .2 >= o.salary;
+  },
+  // 우리가 협상 중인 FA의 '공식 행선지' 제안: 그 팀은 실제 입단을 기다리느라(incoming) 시장에 제안을 넣지 않으므로,
+  //   결정일에 우리 제안 혼자 남지 않게 그 팀 제안을 같이 올려 겨루게 한다 (예전에는 기본 요구액만 맞춰도 Zeus를 데려올 수 있었다)
+  //   계획이 살아 있을 때만: 따르는 계획 · 그 팀 자리와 연봉이 맞음 · 입단 예정일 2주 안
+  rival(p, list, today = Clock.today()) {
+    const P = this.plan(p); if (!P || !P.to || P.to === 'out' || P.cl) return null;
+    const X = App.db.teams.find(t => t.id === P.to), my = this.my(); if (!X || X.id === my || list.some(o => o.team === X.id)) return null;
+    if (P.join && today > Store.addDays(P.join, 14)) return null;
+    if (!this.fits(p, X)) return null;
+    return { ...Market.deal(p, X, 1.05, 'fa'), team: X.id, plan: true };
+  },
   // 실제로 다른 팀으로 간 선수의 그 팀 (관심 구단)
   want(p) { const P = this.plan(p); return P && P.to && P.to !== 'out' ? P.to : null; },
   // 계약 판단 가중치 (Deal.judge): 실제로 간 팀 +, 실제로 떠난 팀 · 다른 팀 −. 우리 팀이 끼면 이 정도 차이를 돈 · 조건으로 넘어설 수 있다
@@ -42,7 +65,7 @@ const Stove = {
   verdict(p, t) {
     if (!this.on() || !t || t.id === this.my() || p.made || p.gen) return null;
     const P = this.plan(p);
-    if (!P) return this.D.result[p.id] ? null : 'stay';
+    if (!P) return this.D.result[p.id] || !this.follows(p.id) ? null : 'stay';   // 기록 없는(실제로 남은) 선수도 약 80%만 무조건 재계약
     return P.to === t.id ? 'stay' : 'leave';
   },
   // AI 구단의 제안을 받지 않는다 (공식 결과를 기다림): 이유 키 또는 null
@@ -56,7 +79,7 @@ const Stove = {
   incoming(t, role, today = Clock.today()) {
     if (!this.on() || !t || t.id === this.my()) return false;
     return Object.entries(this.plans()).some(([pid, P]) => {
-      if (P.to !== t.id || P.cl) return false;
+      if (P.to !== t.id || P.cl || !this.follows(pid)) return false;
       const hit = Player.find(pid); if (!hit || hit.p.role !== role || hit.t.id === t.id) return false;
       // 계획이 깨졌으면 기다리지 않는다: 우리 팀이 먼저 데려갔거나 · 원래 팀 말고 다른 팀에 있거나 · 입단 예정일 2주가 지났으면 그 자리는 일반 AI 규칙으로 채운다
       //   (예전에는 이런 경우에도 3월 31일까지 그 포지션을 비워 뒀다)
@@ -67,7 +90,7 @@ const Stove = {
     });
   },
   // AI끼리 일반 이적(잉여 매물 · 바이아웃 영입)에서 빼는 선수: 실제로 남았거나 실제로 옮긴 선수. 실제 무소속 · 생성 선수만 일반 시장
-  locked(p) { if (!this.on() || !p || p.made || p.gen) return false; const P = this.plans()[p.id]; return P ? P.to !== null : !!this.real(p); },
+  locked(p) { if (!this.on() || !p || p.made || p.gen || !this.follows(p.id)) return false; const P = this.plans()[p.id]; return P ? P.to !== null : !!this.real(p); },
   real(p) { return (this._real ||= new Set(App.db.teams.flatMap(t => [...(t._base ? t._base.players || [] : []), ...t.players, ...(t.cl || [])]).filter(x => !x.made && !x.gen).map(x => x.id))).has(p.id); },
   // 매일: 계약 기간 중 이동(방출 · 이적) · FA 입단 · 게임 밖으로
   day(today) {
@@ -75,6 +98,7 @@ const Stove = {
     const my = this.my(), M = Contract.st();
     let changed = false;
     Object.entries(this.plans()).forEach(([pid, P]) => {
+      if (!this.follows(pid)) return;
       const hit = Player.find(pid); if (!hit || hit.p.role === 'COACH') return;
       const p = hit.p, cur = p.free ? null : hit.t.id;
       if (cur && cur === P.to) return;                                              // 이미 도착
@@ -83,6 +107,8 @@ const Stove = {
       if (neg && neg.pending) return;                                               // 우리가 협상 중: 결정일에 겨룬다
       const X = P.to && P.to !== 'out' ? App.db.teams.find(t => t.id === P.to) : null;
       // 계약 기간 중 떠남: 이적 날이 되면 바로 옮기고, 아니면 FA로
+      // 들어갈 팀 사정이 안 맞으면(자리 · 연봉) 계획을 접는다: 계약 중인 선수는 그대로 남고, FA는 일반 시장으로
+      if (X && P.join && today >= P.join && !P.cl && !this.fits(p, X)) { this.drop(pid, 'fit'); return; }
       if (cur && P.leave && today >= P.leave && cur === P.from) {
         if (X && P.join && today >= P.join) { this.sign(p, X, P, hit.t); changed = true; return; }
         Market.free(p); if (typeof Lapse !== 'undefined') Lapse.add(p, hit.t); changed = true;

@@ -27,7 +27,7 @@ const Fantasy = {
     const S = this.S; if (!S) return; const id = c => c && { id: c.id, icon: c.icon ? 1 : 0, staff: c.staff ? 1 : 0 };
     try { localStorage.setItem(this.SETUP, JSON.stringify({ step: S.step, lg: S.lg, team: S.team, lucky: S.lucky, slots: Object.fromEntries(Object.entries(S.slots).map(([r, c]) => [r, id(c)])), staff: S.staff ? S.staff.map(id) : null })); } catch (e) {}
   },
-  findCard(x) { if (!x) return null; if (String(x.id).startsWith('mat-')) return Packs.matOf(x.id); const P = Packs.pool(); return (x.staff ? P.staff : x.icon ? P.icon : P.live).find(c => c.id === x.id) || P.all.find(c => c.id === x.id) || null; },
+  findCard(x) { if (!x) return null; if (String(x.id).startsWith('mat-')) return Packs.matOf(x.id); const P = Packs.pool(); if (String(x.id).startsWith('rs27-')) return P.rs.find(c => c.id === x.id) || null; return (x.staff ? P.staff : x.icon ? P.icon : P.live).find(c => c.id === x.id) || P.all.find(c => c.id === x.id) || null; },
   setupLoad() {
     let o = null; try { o = JSON.parse(localStorage.getItem(this.SETUP)); } catch (e) {} if (!o || !o.lucky) return null;
     const slots = {}; Object.entries(o.slots || {}).forEach(([r, x]) => { const c = this.findCard(x); if (c) slots[r] = c; });
@@ -99,7 +99,7 @@ const Fantasy = {
 
   // ================= 본편 =================
   on() { return !!(App.state && App.state.fantasy); },
-  F() { const F = App.state.fantasy; if (F && F.admin && F.adk !== 2) { delete F.admin; F.coins = 50000; F.prot = 0; F.exAdmin = 1; } if (F && F.exAdmin && !F.cfx && !this._cfx && App.db && App.db.teams) this.confiscate(F); if (F && F.icv !== 2) this.icUp(F); if (F && F.tmv !== 1 && Packs.iconData) { F.tmv = 1; (F.cards || []).forEach(c => { if (c.icon || c.staff) return; const x = Packs.pool().live.find(i => i.id === c.id); if (x) c.tm = x.team.id; }); }   // 예전 카드: 이적한 팀으로 찍힌 소속을 원래 팀으로
+  F() { const F = App.state.fantasy; if (F && F.admin && F.adk !== 2) { delete F.admin; F.coins = 50000; F.prot = 0; F.exAdmin = 1; } if (F && F.exAdmin && !F.cfx && !this._cfx && App.db && App.db.teams) this.confiscate(F); if (F && F.icv !== 2) this.icUp(F); if (F && F.tmv !== 1 && Packs.iconData) { F.tmv = 1; (F.cards || []).forEach(c => { if (c.icon || c.staff || c.rs) return; const x = Packs.pool().live.find(i => i.id === c.id); if (x) c.tm = x.team.id; }); }   // 예전 카드: 이적한 팀으로 찍힌 소속을 원래 팀으로
     if (F && F.ovv !== 1 && Packs.iconData && App.db && App.db.teams) { F.ovv = 1; (F.cards || []).forEach(c => { if (c.icon || c.staff || c.mat || c.season) return; const x = Packs.pool().live.find(i => i.id === c.id), [p] = this.src(c.id); if (x) c.ovr = x.ovr; if (p && p.attributes) c.attr = JSON.parse(JSON.stringify(p.attributes)); }); this._cl = {}; }   // 예전 카드: AI 강화 · 성장으로 오른 OVR · 능력치를 초기값으로 (2026-12-08)
     return F; },
   // 예전 관리자 이름(비통한비버통)으로 만든 저장: 카드 · 보상 팩 · 스카우트 대기를 모두 몰수하고 새 팀처럼 시작 카드(라인별 1장 + 코치)만 준다
@@ -184,6 +184,7 @@ const Fantasy = {
     if (c.icon) { o.icon = 1; o.attr = Packs.iconAttrs(c);   // ICON 프로필과 같은 능력치
       o.photoFit = c.photoFit; o.trait = c.trait; }
     else if (c.staff) { const [s, t] = this.src(c.id); Object.assign(o, { staff: 1, head: c.head, st: c.st, traits: c.traits, birthdate: s && s.birthdate, coach: s ? JSON.parse(JSON.stringify(Coach.of(s, t))) : null }); if (o.coach) o.coach.head = false; }
+    else if (c.rs) { const [p] = this.src(c.pid); Object.assign(o, { rs: 1, season: c.season, pid: c.pid, attr: Packs.rsAttrs(c), birthdate: p && p.birthdate, yy: 27 }); }   // RS27: 카드 OVR에 맞춘 능력치 (고정)
     else { const [p] = this.src(c.id); o.attr = p && p.attributes ? JSON.parse(JSON.stringify(p.attributes)) : Attributes.generate(c.role, Attributes.caFor(c.ovr, c.role), 20, Squad.rng('fz:' + c.id)); o.birthdate = p && p.birthdate; }
     return o;
   },
@@ -240,7 +241,7 @@ const Fantasy = {
     p.attributes = this.attrOf(c);   // 카드 능력치 그대로 (노쇠 · 성장 없음) + 강화
     p.team = this.F().team; p.level = 'first'; p.age = Data.ageOn(p.birthdate, Clock.today()); p.lv = c.lv || 0;
     const b0 = Attributes.ovrFree(c.attr, c.role);   // OVR 상한 없음 (판타지)
-    p.ovr = (c.icon ? Math.max(c.ovr, b0) : b0) + this.UP[c.lv || 0];   // ICON: 카드 OVR + 전용 특성 보너스(능력치 분류 +n)
+    p.ovr = (c.icon || c.rs ? Math.max(c.ovr, b0) : b0) + this.UP[c.lv || 0];   // ICON: 카드 OVR + 전용 특성 보너스(능력치 분류 +n)
     Squad.rate(p); p.pa = p.ca;   // 카드는 자라지 않는다 (뽑은 시즌 능력치)
     return p;
   },
@@ -307,7 +308,9 @@ const Fantasy = {
       if ((m.t1 !== my && m.t2 !== my) || F.paid[m.id] || !Season.rec(m)) return;
       F.paid[m.id] = 1; const won = Season.winner(m) === my; won ? w++ : l++; got += won ? this.WIN : this.LOSS;
     });
+    try { FzEvent.settle(); } catch (e) {}
     if (!got) return;
+    try { FzEvent.hit('play', w + l); if (w) FzEvent.hit('win', w); } catch (e) {}
     F.coins += got; F.W += w; F.L += l;
     const mats = w ? Packs.open({ mat: this.MAT_WIN, n: w }) : []; if (mats.length) this.gain(mats);
     UI.toast(`판타지 보상: ${w ? `승리 ${w}` : ''}${w && l ? ' · ' : ''}${l ? `패배 ${l}` : ''} → 🪙 +${got.toLocaleString()}${mats.length ? ` · 재료 카드 ${mats.map(c => Packs.MAT[c.mat][0]).join(' · ')}` : ''}`, 3500);
@@ -318,7 +321,9 @@ const Fantasy = {
   nav() {
     if (!this.on() || this._nav) return; this._nav = 1;
     NAV_ICON.cards = 'M4 7h11v14H4zM9 3h11v14';
-    NAV.splice(1, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['collection', '컬렉션'], ['shop', '팩 상점'], ['online', '온라인 대련']] });
+    NAV_ICON.gift = 'M3 9h18v4H3zM5 13h14v8H5zM12 9v12M12 9c-2-4-6-4-6-1s4 1 6 1c2 0 6 2 6-1s-4-3-6 1';
+    NAV.splice(1, 0, { id: 'event', label: '이벤트', icon: 'gift', tabs: [['daily', '일일보상'], ['trade', '교환'], ['coupon', '쿠폰센터'], ['more', '기간 이벤트']] });   // 홈과 판타지 사이 (2026-12-08)
+    NAV.splice(2, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['collection', '컬렉션'], ['shop', '팩 상점'], ['online', '온라인 대련']] });
     const R = NAV.find(m => m.id === 'roster'); R.tabs = R.tabs.filter(t => t[0] !== 'contracts'); R.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => !['roster-challengers', 'roster-academy', 'roster-relations'].includes(g[0])); });   // 선수 관계 · 팀합 화면도 없음
     const i = NAV.findIndex(m => m.id === 'recruit'); if (i >= 0) NAV.splice(i, 1);
     const C = NAV.find(m => m.id === 'club'); C.tabs = C.tabs.filter(t => !['money', 'staff', 'board', 'meeting'].includes(t[0]));   // 재정 · 스폰서 · 샐러리캡도 없음 (코인만) C.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => g[0] !== 'club-salary-cap'); });
@@ -330,6 +335,7 @@ const Fantasy = {
   SEASONS: [
     { id: 'live', name: 'LIVE 27', desc: '4대 리그 현역 선수 · 1군과 2군(CL · 아카데미)', cards: () => Packs.pool().live, key: c => 'l:' + c.id },
     { id: 'icon', name: 'ICON', desc: '각 리그를 빛낸 레전드', cards: () => Packs.pool().icon, key: c => 'i:' + c.id },
+    { id: 'rs27', name: 'RS27', desc: '라이징 스타 27 — 2027 시즌 유망 신인 24명', cards: () => Packs.pool().rs, key: c => 'RS27:' + c.id },
     { id: 'allpro26', name: 'AP26', desc: 'ALL-PRO 26 — 2026 올해의 선수 · 라인별 3명', slots: 15, soon: 1, bg: 'assets/img/packs/bg-allpro26.webp' },   // 표시 이름은 AP26 (설명에만 ALL-PRO 26 전체 이름) · bg: 카드 · 전광판 뒷배경 (아직 안 씀)
   ],
   colKey(c) { return (c.icon ? 'i:' : c.season ? c.season + ':' : 'l:') + c.id; },
@@ -555,6 +561,7 @@ const Fantasy = {
         const keep = !ok && guard && F.prot > 0 && lv0 > 0; if (guard && F.prot > 0 && lv0 > 0) { F.prot--; if (F.admin) F.prot = 999; if (!F.prot) guard = false; }
         c.lv = ok ? nx : keep ? lv0 : Math.max(0, lv0 - 1); if (!c.lv) delete c.lv;
         res = ok ? 'ok' : keep ? 'kept' : 'no';
+        try { FzEvent.hit('up'); } catch (e) {}
         SaveSystem.commit();   // 강화 결과는 연출 전에 저장
         last = { res, nx, lv0, lv: c.lv || 0, o0, o1: this.cur(c), rows: this.attrDiff(A0, this.attrOf(c)) };
         const fin = () => { PackFX.sfx(ok ? 'upgrade' : 'shake'); if (ok && nx >= 7) PackFX.cheer(); };
@@ -616,3 +623,238 @@ if (typeof Scrim !== 'undefined') { const sf = Scrim.finish; Scrim.finish = func
 Views['fantasy-club'] = async el => { await Packs.load(); if (!Fantasy.on()) return Router.go('portal-overview'); Fantasy.club(el); Fantasy.resumeScout(() => Fantasy.club(el)); };
 Views['fantasy-collection'] = async el => { await Packs.load(); if (!Fantasy.on()) return Router.go('portal-overview'); Fantasy.collection(el); };
 Views['fantasy-shop'] = el => { if (!Fantasy.on()) return Router.go('portal-overview'); Packs.render(el); Fantasy.resumeScout(() => Packs.render(el)); };
+
+// ---------- 이벤트 메뉴 (홈과 판타지 사이): 일일보상 · 쿠폰센터 · 추가 이벤트 ----------
+const FzEvent = {
+  // 일일보상: 실제 시간 · 한국 오전 10시 초기화, 하루 한 번 🪙 200. 월~일 주간 달력, 매주 새로. 그 주 7일을 다 받으면 🪙 200 추가 (2026-12-08)
+  DAILY: 200, WEEK_BONUS: 200,
+  today() { return new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); },
+  // 일일보상 날짜: 실제 시간 · 한국 오전 10시에 바뀐다 (10시 전에는 전날로 친다)
+  RESET_H: 10,
+  // 보상 날짜 d가 열리는 시각 (그날 한국 오전 10시) · 남은 시간 글자
+  openAt(d) { return new Date(d + 'T00:00:00Z').getTime() + (this.RESET_H - 9) * 36e5; },
+  left(ms) { ms = Math.max(0, ms); const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4), sec = Math.floor(ms % 6e4 / 1e3), p = n => String(n).padStart(2, '0');
+    return h >= 24 ? `${Math.floor(h / 24)}일 ${h % 24}시간` : `${p(h)}:${p(m)}:${p(sec)}`; },
+  rday() { return new Date(Date.now() + (9 - this.RESET_H) * 36e5).toISOString().slice(0, 10); },
+  head(t, d) { return `<div class="card pk-head"><div><h2>${t} <small>이벤트</small></h2><p>${d}</p></div></div>`; },
+  // 이번 주 월요일부터 7일 (한국 날짜 'YYYY-MM-DD')
+  week() {
+    const t = this.rday(), d = new Date(t + 'T00:00:00Z'), off = (d.getUTCDay() + 6) % 7;
+    return Array.from({ length: 7 }, (_, i) => new Date(d.getTime() + (i - off) * 864e5).toISOString().slice(0, 10));
+  },
+  daily(el) {
+    const F = Fantasy.F(), D = (F.daily ||= { n: 0, last: '' }), days = (D.days ||= {}), bon = (D.bonus ||= {});
+    const t = this.rday(), W = this.week(), wk = W[0], done = !!days[t], got = W.filter(x => days[x]).length, full = got === 7;
+    const DN = ['월', '화', '수', '목', '금', '토', '일'];
+    el.innerHTML = this.head('일일보상', `매일 🪙 ${this.DAILY} — 실제 시간으로 하루 한 번, 매일 오전 10시(한국 시간)에 초기화돼요. 이번 주 7일을 모두 받으면 🪙 ${this.WEEK_BONUS} 추가! 달력은 매주 월요일 오전 10시에 새로 시작합니다.`) + `
+      <div class="card"><div class="card-head"><h3>이번 주 <small>${W[0].slice(5).replace('-', '.')} ~ ${W[6].slice(5).replace('-', '.')} · ${got}/7일</small></h3></div>
+        <div class="fe-days">${W.map((x, i) => { const st = days[x] ? 'got' : x === t ? 'now' : x < t ? 'miss' : 'soon';
+          return `<div class="fe-day ${st}"><small>${DN[i]}</small><span class="fe-dt">${+x.slice(8)}</span><b>🪙 ${this.DAILY}</b><em>${st === 'got' ? '받음 ✓' : st === 'now' ? '오늘' : st === 'miss' ? '놓침' : ''}</em>${st === 'now' ? `<span class="fe-cd" data-cd="end" data-d="${x}"></span>` : st === 'soon' ? `<span class="fe-cd soon" data-cd="open" data-d="${x}"></span>` : ''}</div>`; }).join('')}</div>
+        <div class="fe-bonus ${bon[wk] ? 'got' : ''}"><span>주간 개근 보너스</span><b>🪙 ${this.WEEK_BONUS}</b><i><u style="width:${got / 7 * 100}%"></u></i><em>${bon[wk] ? '받음 ✓' : W.some(x => x < t && !days[x]) ? '이번 주는 놓쳤어요' : `${got}/7`}</em></div>
+        <div class="fe-act"><button class="btn-primary" data-claim ${done ? 'disabled' : ''}>${done ? '오늘 보상을 받았어요 · 내일 오전 10시에 다시 받을 수 있어요' : '오늘 보상 받기'}</button>${done ? '<p class="fe-next">다음 보상까지 <b data-cd="next"></b></p>' : ''}<p class="pk-note">지금까지 ${D.n}일 받음</p></div></div>`;
+    // 남은 시간: 1초마다 갱신 (화면을 떠나면 멈춤). 초기화 시각이 지나면 화면을 다시 그린다
+    clearInterval(this._tm);
+    const nextAt = this.openAt(t) + 864e5;
+    const tick = () => {
+      if (!el.isConnected || !el.querySelector('.fe-days')) return clearInterval(this._tm);
+      const now = Date.now(); if (now >= nextAt) return this.daily(el);
+      el.querySelectorAll('[data-cd]').forEach(e => { const k = e.dataset.cd;
+        e.textContent = k === 'next' ? this.left(nextAt - now) : k === 'end' ? `${this.left(nextAt - now)} 남음` : `${this.left(this.openAt(e.dataset.d) - now)} 후 열림`; });
+    };
+    tick(); this._tm = setInterval(tick, 1000);
+    el.querySelector('[data-claim]').onclick = () => {
+      if (days[this.rday()]) return;
+      days[this.rday()] = 1; D.n++; D.last = this.rday();
+      let add = this.DAILY, msg = `일일보상 — 🪙 +${this.DAILY}`;
+      if (W.every(x => days[x]) && !bon[wk]) { bon[wk] = 1; add += this.WEEK_BONUS; msg += ` · 주간 개근 보너스 🪙 +${this.WEEK_BONUS}!`; }
+      if (!F.admin) F.coins += add;
+      Object.keys(days).forEach(k => { if (k < W[0]) delete days[k]; });   // 지난 주 기록은 지운다 (저장 크기)
+      try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
+      UI.toast(msg, 3500); this.daily(el); this.badge();
+    };
+  },
+  coupon(el) {
+    const used = (App.state && App.state.coupons) || {}, today = this.today();
+    const L = Object.entries(Coupon.LIST).filter(([, c]) => !c.hidden && (!c.until || c.until >= today)).reverse();   // 최신 쿠폰이 앞, 오래된 쿠폰은 뒤 (LIST에 나중에 추가한 게 최신)
+    el.innerHTML = this.head('쿠폰센터', '받은 쿠폰 코드를 입력하세요. 대소문자 · 띄어쓰기는 상관없고, 쿠폰마다 한 번씩만 받을 수 있어요.') + `
+      <div class="card"><div class="fe-cp"><input id="fe-coupon" type="text" maxlength="40" placeholder="쿠폰 코드 입력" autocomplete="off" spellcheck="false"><button class="btn-primary" data-use>사용</button></div></div>
+      <h3 class="fe-cps-h">쿠폰 목록 <small>${L.length}개 · 사용하기를 누르면 코드가 입력돼요</small></h3>${L.length ? `<div class="fe-cps">${L.map(([k, c]) => `<div class="card fe-cpi${used[k] ? ' used' : ''}"><div><b>${UI.esc(c.name || k)}</b><small>${UI.esc(k)}</small>${c.desc ? `<p>${UI.esc(c.desc)}</p>` : ''}</div>${used[k] ? '<em>사용함 ✓</em>' : `<button class="btn-ghost sm" data-fill="${UI.esc(k)}">사용하기</button>`}</div>`).join('')}</div>` : '<div class="card"><p class="pk-note">지금 받을 수 있는 쿠폰이 없어요.</p></div>'}`;
+    const inp = el.querySelector('#fe-coupon'), go = () => { const r = Coupon.redeem(inp.value); UI.toast(r.ok ? r.msg : r, 3200); if (r.ok) { this.coupon(el); this.badge(); } };
+    inp.oninput = () => { const p = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(p, p); };
+    inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+    el.querySelector('[data-use]').onclick = go;
+    el.querySelectorAll('[data-fill]').forEach(b => b.onclick = () => { inp.value = b.dataset.fill; inp.focus(); inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+  },
+};
+// ---------- 기간 이벤트 (이벤트 › 기간 이벤트): 이벤트마다 탭 하나 (RS27 · 나중에 AP26) ----------
+//   미션(일간 5 · 주간 4, 실제 시간 · 일일보상처럼 한국 오전 10시 / 월요일 오전 10시 초기화) → 이벤트 토큰 · RS 팩
+//   이벤트 상점: 토큰으로 전용 팩 · 재료 · 강화 보호권 · 교환 탭: RS27 카드 → 토큰 / 강화 보호권
+//   기간이 끝나면 남은 토큰은 코인으로 조금 바꿔 준다 (conv: 토큰 1개당 코인)
+//   저장: App.state.fantasy.evx[이벤트 id] = { tok, d: { day, c, got }, w: { wk, c, got }, buy: { wk, n }, once, conv }
+Object.assign(FzEvent, {
+  EVS: [
+    { id: 'rs27', name: 'RS27', title: 'RISING STAR 27', from: '2026-12-08', until: '2026-12-22', conv: 10,
+      desc: '2027 시즌을 빛낼 유망 신인 24명이 RS27 카드로 출시! 미션으로 이벤트 토큰과 RS27 팩을 모으고, 이벤트 상점에서 전용 팩을 사세요. RS27 카드는 상점의 다른 팩에서도 나옵니다.',
+      daily: [
+        { k: 'play', n: 1, lb: '공식 경기 1판 치르기', tok: 10 },
+        { k: 'win', n: 1, lb: '공식 경기 1승', tok: 10 },
+        { k: 'pack', n: 1, lb: '팩 1개 열기', tok: 10 },
+        { k: 'up', n: 1, lb: '강화 1번 시도', tok: 10 },
+        { k: 'all', lb: '오늘의 미션 4개 모두 완료', pack: 'rs27' },
+      ],
+      weekly: [
+        { k: 'days', n: 5, lb: '일간 미션 5일 모두 완료', tok: 50 },
+        { k: 'win', n: 10, lb: '공식 경기 10승', tok: 50 },
+        { k: 'pack', n: 10, lb: '팩 10개 열기', tok: 30 },
+        { k: 'all', lb: '이번 주 미션 3개 모두 완료', pack: 'rs27-85' },
+      ],
+      // 이벤트 상점: lim = 주간 한도 · once = 이벤트 기간 한도
+      shop: [
+        { id: 'p1', pack: 'rs27', tok: 60, lim: 5 },
+        { id: 'p2', pack: 'rs27-85', tok: 150, lim: 2 },
+        { id: 'p3', pack: 'rs27-pick', tok: 400, once: 1 },
+        { id: 'm1', pack: 'mat', tok: 20, lim: 10 },
+        { id: 'g1', prot: 1, tok: 40, lim: 5, name: '강화 보호권 1장', desc: '강화에 실패해도 단계가 내려가지 않아요' },
+      ],
+      // 교환: RS27 카드 1장 → 토큰(이벤트 기간에만) 또는 강화 보호권 — 판매가보다 넉넉하게
+      trade: [[94, 300, 5], [88, 120, 2], [85, 80, 1], [0, 50, 1]],
+    },
+  ],
+  ev(id) { return this.EVS.find(e => e.id === id) || null; },
+  live(id) { const e = this.ev(id), t = this.rday(); return !!e && t >= e.from && t <= e.until; },
+  lives() { return this.EVS.filter(e => this.live(e.id)); },
+  monday() { const t = this.rday(), d = new Date(t + 'T00:00:00Z'); return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); },
+  st(id) {
+    const F = Fantasy.F(), X = ((F.evx ||= {})[id] ||= { tok: 0, d: {}, w: {}, buy: {}, once: {} }), t = this.rday(), wk = this.monday();
+    if (X.d.day !== t) X.d = { day: t, c: {}, got: {} };
+    if (X.w.wk !== wk) X.w = { wk, c: {}, got: {} };
+    if (X.buy.wk !== wk) X.buy = { wk, n: {} };
+    return X;
+  },
+  // 미션 집계: 판타지 경기 결과(Fantasy.daily) · 팩 열기(js/packs.js) · 강화(Fantasy 강화 화면)
+  hit(k, n = 1) {
+    if (!Fantasy.on() || !n) return;
+    this.lives().forEach(e => { const X = this.st(e.id); X.d.c[k] = (X.d.c[k] || 0) + n; if (e.weekly.some(m => m.k === k)) X.w.c[k] = (X.w.c[k] || 0) + n; });
+  },
+  // 미션 상태: 'got' 받음 · 'ok' 받을 수 있음 · 'no' 진행 중
+  mState(e, X, kind, i) {
+    const L = e[kind], m = L[i], S = kind === 'daily' ? X.d : X.w;
+    if (S.got[i]) return 'got';
+    if (m.k === 'all') return L.every((x, j) => x.k === 'all' || S.got[j]) ? 'ok' : 'no';
+    return (S.c[m.k] || 0) >= m.n ? 'ok' : 'no';
+  },
+  prog(e, X, kind, i) { const L = e[kind], m = L[i], S = kind === 'daily' ? X.d : X.w; if (m.k === 'all') { const o = L.filter(x => x.k !== 'all'); return [o.filter(x => S.got[L.indexOf(x)]).length, o.length]; } return [Math.min(m.n, S.c[m.k] || 0), m.n]; },
+  claimable(id) { const e = this.ev(id); if (!e || !this.live(id) || !Fantasy.on()) return false; const X = this.st(id); return ['daily', 'weekly'].some(k => e[k].some((m, i) => this.mState(e, X, k, i) === 'ok')); },
+  // 팩 바로 열기 (스카우트형은 고르기 전까지 저장)
+  openPack(id, after) {
+    const pk = Packs.mk(id); if (!pk) return;
+    PackFX.sfx('open'); const cs = Packs.open(pk);
+    if (pk.scout) { Fantasy.pendScout(pk, cs); return Packs.play(pk, cs, sel => { Fantasy.gain(sel); Fantasy.pendScout(null); if (after) after(); }); }
+    Fantasy.gain(cs); Packs.play(pk, cs, () => { if (after) after(); });
+  },
+  save() { try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {} },
+  // 이벤트가 끝나면: 남은 토큰 → 코인 (한 번)
+  settle() {
+    if (!Fantasy.on()) return; const F = Fantasy.F(), t = this.rday();
+    this.EVS.forEach(e => { const X = (F.evx || {})[e.id]; if (!X || X.conv || t <= e.until) return; X.conv = 1; const c = (X.tok || 0) * e.conv; X.tok = 0; if (!c) return;
+      if (!F.admin) F.coins += c;
+      UI.toast(`${e.name} 이벤트 종료 — 남은 토큰을 🪙 ${c.toLocaleString()}로 바꿨어요`, 4500);
+      if (typeof Inbox !== 'undefined') Inbox.push({ from: { name: '판타지', role: 'coach' }, subject: `${e.name} 이벤트 종료`, link: 'fantasy-shop', body: `${e.title} 이벤트가 끝났습니다. 남은 이벤트 토큰을 🪙 ${c.toLocaleString()}(토큰 1개당 ${e.conv})으로 바꿔 드렸어요.` }); });
+  },
+  left2(e) { return this.left(this.openAt(e.until) + 864e5 - Date.now()); },
+  more(el) {
+    const E = this.lives();
+    if (!E.length) { el.innerHTML = this.head('기간 이벤트', '기간 한정 이벤트가 여기에 열립니다.') + '<div class="card"><p class="pk-note" style="text-align:center;padding:40px 0">지금 진행 중인 기간 이벤트가 없습니다. 새 이벤트가 열리면 여기에서 알려 드릴게요.</p></div>'; return; }
+    const e = E.find(x => x.id === this._ev) || E[0]; this._ev = e.id;
+    const FZ = Fantasy.on(), X = FZ ? this.st(e.id) : null, sub = this._evTab || 'mission';
+    const tabs = `<div class="fe-evtabs">${E.map(x => `<button data-ev="${x.id}" class="${x.id === e.id ? 'on' : ''}">${x.name}${FZ && this.claimable(x.id) ? '<i class="fe-ndot"></i>' : ''}</button>`).join('')}</div>`;
+    const hero = `<div class="card fe-evhero ev-${e.id}"><div><small>${e.title}</small><h2>${e.name} 출시 이벤트</h2><p>${e.desc}</p></div>
+      <div class="fe-evside"><span>~ ${e.until.slice(5).replace('-', '.')} 오전 10시 · <b data-cd2></b> 남음</span>${FZ ? `<b class="fe-tok">🎟 ${X.tok.toLocaleString()}</b><small>이벤트 토큰 · 끝나면 1개당 🪙 ${e.conv}</small>` : ''}</div></div>`;
+    const sw = `<div class="fe-evsub"><button data-sub="mission" class="${sub === 'mission' ? 'on' : ''}">미션${FZ && this.claimable(e.id) ? '<i class="fe-ndot"></i>' : ''}</button><button data-sub="shop" class="${sub === 'shop' ? 'on' : ''}">이벤트 상점</button></div>`;
+    if (!FZ) { el.innerHTML = this.head('기간 이벤트', '') + tabs + hero + '<div class="card"><p class="pk-note">판타지 모드에서 참여할 수 있어요.</p></div>'; return; }
+    const rew = m => m.pack ? `<span class="fe-rw pk">🎁 ${UI.esc(Packs.mk(m.pack).name)}</span>` : `<span class="fe-rw">🎟 ${m.tok}</span>`;
+    const list = (kind, h, note) => `<div class="card"><div class="card-head"><h3>${h} <small>${note}</small></h3></div><div class="fe-ms">${e[kind].map((m, i) => { const s = this.mState(e, X, kind, i), [a, b] = this.prog(e, X, kind, i);
+      return `<div class="fe-m ${s}${m.k === 'all' ? ' fin' : ''}"><div class="fe-mt"><b>${UI.esc(m.lb)}</b><i><u style="width:${b ? a / b * 100 : 0}%"></u></i><small>${a} / ${b}</small></div>${rew(m)}<button class="${s === 'ok' ? 'btn-primary' : 'btn-ghost'} sm" data-claim="${kind}:${i}" ${s === 'ok' ? '' : 'disabled'}>${s === 'got' ? '받음 ✓' : s === 'ok' ? '받기' : '진행 중'}</button></div>`; }).join('')}</div></div>`;
+    const body = sub === 'mission'
+      ? list('daily', '일간 미션', '매일 오전 10시(한국 시간) 초기화 · 4개를 다 받으면 RS27 팩') + list('weekly', '주간 미션', '매주 월요일 오전 10시 초기화 · 3개를 다 받으면 RS27 85+ 팩')
+      : `<div class="card"><div class="card-head"><h3>이벤트 상점 <small>이벤트 토큰으로 구매 · 팩은 바로 열려요</small></h3><b class="fe-tok sm">🎟 ${X.tok.toLocaleString()}</b></div><div class="fe-shop">${e.shop.map(it => {
+          const pk = it.pack && Packs.mk(it.pack), n = it.once ? (X.once[it.id] || 0) : (X.buy.n[it.id] || 0), max = it.once || it.lim, out = n >= max, poor = X.tok < it.tok;
+          return `<div class="fe-it${out ? ' out' : ''}">${pk ? Packs.packArt(pk) : `<div class="pk-box k-mat2"><span class="pk-tag">ITEM</span><div class="pk-em"><b>🛡</b></div><div class="pk-bn">${UI.esc(it.name)}<small>${UI.esc(it.desc || '')}</small></div></div>`}
+            ${pk ? `<div class="pk-odds">${Packs.tierP(pk).map(([t, p]) => `<span class="t-${t}">${Packs.TIER_KO[t]} ${Packs.pct(p)}</span>`).join('')}</div>` : ''}
+            <div class="pk-buy"><button data-buy2="${it.id}" ${out || poor ? 'disabled' : ''}>🎟 ${it.tok}</button>${pk ? `<button data-odds2="${pk.id}">확률</button>` : ''}</div>
+            <div class="pk-pf"><span class="pk-lim">${it.once ? `이벤트 기간 ${n}/${max}` : `이번 주 ${n}/${max}`}</span></div></div>`; }).join('')}</div></div>`;
+    el.innerHTML = this.head('기간 이벤트', '진행 중인 이벤트 — 미션과 이벤트 상점') + tabs + hero + sw + body;
+    clearInterval(this._tm2); const cd = () => { const b = el.querySelector('[data-cd2]'); if (!b) return clearInterval(this._tm2); b.textContent = this.left2(e); }; cd(); this._tm2 = setInterval(cd, 1000);
+    const redraw = () => { if (el.isConnected) this.more(el); };
+    el.onclick = ev => {
+      const t = ev.target.closest('[data-ev]'); if (t) { this._ev = t.dataset.ev; return redraw(); }
+      const sb = ev.target.closest('[data-sub]'); if (sb) { this._evTab = sb.dataset.sub; return redraw(); }
+      const od = ev.target.closest('[data-odds2]'); if (od) return Packs.showOdds(Packs.mk(od.dataset.odds2));
+      const c = ev.target.closest('[data-claim]');
+      if (c && !c.disabled) { const [kind, i] = c.dataset.claim.split(':'), m = e[kind][+i];
+        if (this.mState(e, X, kind, +i) !== 'ok') return;
+        (kind === 'daily' ? X.d : X.w).got[i] = 1;
+        if (kind === 'daily' && m.k === 'all') X.w.c.days = (X.w.c.days || 0) + 1;
+        if (m.tok) { X.tok += m.tok; UI.toast(`미션 보상 🎟 +${m.tok}`); }
+        this.save(); this.badge();
+        if (m.pack) return this.openPack(m.pack, redraw);
+        return redraw(); }
+      const b = ev.target.closest('[data-buy2]');
+      if (b && !b.disabled) { const it = e.shop.find(x => x.id === b.dataset.buy2); if (!it || !this.live(e.id)) return;
+        const n = it.once ? (X.once[it.id] || 0) : (X.buy.n[it.id] || 0); if (n >= (it.once || it.lim)) return; if (X.tok < it.tok) return UI.toast('이벤트 토큰이 부족합니다');
+        X.tok -= it.tok; if (it.once) X.once[it.id] = n + 1; else X.buy.n[it.id] = n + 1;
+        if (it.prot) { Fantasy.F().prot = (Fantasy.F().prot || 0) + it.prot; this.save(); UI.toast(`강화 보호권 +${it.prot}`); return redraw(); }
+        this.save(); return this.openPack(it.pack, redraw); }
+    };
+  },
+  // 교환: RS27 카드 → 이벤트 토큰(진행 중일 때) 또는 강화 보호권. 주전 · 강화한 카드는 빼고 고른다
+  trade(el) {
+    const FZ = Fantasy.on(), e = this.ev('rs27');
+    if (!FZ) { el.innerHTML = this.head('교환', 'RS27 카드를 이벤트 토큰이나 강화 보호권으로 바꿀 수 있어요.') + '<div class="card"><p class="pk-note">판타지 모드에서 쓸 수 있어요.</p></div>'; return; }
+    const F = Fantasy.F(), on = u => Object.values(F.lineup || {}).includes(u), L = F.cards.filter(c => c.rs).sort((a, b) => b.ovr - a.ovr || a.uid - b.uid), lv = this.live('rs27');
+    const val = c => e.trade.find(([m]) => c.ovr >= m), X = lv ? this.st('rs27') : null;
+    el.innerHTML = this.head('교환', `RS27 카드 1장을 ${lv ? '이벤트 토큰이나 ' : ''}강화 보호권으로 바꿀 수 있어요 — 판매보다 넉넉하게 드려요. 주전으로 뛰는 카드는 교환할 수 없어요.`) + `
+      <div class="card"><div class="card-head"><h3>RS27 카드 <small>${L.length}장${lv ? ` · 🎟 ${X.tok.toLocaleString()} 보유` : ' · 이벤트가 끝나 토큰 교환은 닫혔어요'}</small></h3></div>
+        <div class="fe-trg">${L.length ? L.map(c => { const [, tk, pr] = val(c), busy = on(c.uid), arm = this._arm === c.uid;
+          return `<div class="fe-tr${busy ? ' busy' : ''}"><div data-uid="${c.uid}">${Packs.card(Fantasy.view(c), 'xs')}</div><div class="fe-tra">${busy ? '<small>주전 출전 중</small>' : `${lv ? `<button class="btn-ghost sm${arm === 'tok' ? ' arm' : ''}" data-tr="${c.uid}:tok">🎟 ${tk}</button>` : ''}<button class="btn-ghost sm" data-tr="${c.uid}:prot">🛡 ${pr}</button>`}${c.lv ? `<small>${c.lv}강</small>` : ''}</div></div>`; }).join('')
+          : '<p class="pk-note" style="padding:20px 0">RS27 카드가 없어요. 이벤트 미션 · 이벤트 상점 · 팩에서 얻을 수 있어요.</p>'}</div></div>`;
+    el.onclick = ev => {
+      const b = ev.target.closest('[data-tr]'); if (!b) return;
+      const [u, how] = b.dataset.tr.split(':'), c = F.cards.find(x => String(x.uid) === u); if (!c || on(c.uid)) return;
+      const key = u + ':' + how; if (this._arm !== key) { this._arm = key; el.querySelectorAll('.arm').forEach(x => { x.classList.remove('arm'); x.textContent = x.dataset.t || x.textContent; }); b.dataset.t = b.textContent; b.classList.add('arm'); b.textContent = '한 번 더 누르면 교환'; return; }
+      this._arm = null; const [, tk, pr] = val(c);
+      F.cards = F.cards.filter(x => x !== c); delete Fantasy._cl['fz-' + c.uid]; F.staff = F.staff.filter(x => x !== c.uid);
+      if (how === 'tok' && this.live('rs27')) { this.st('rs27').tok += tk; UI.toast(`${c.name} RS27 → 🎟 +${tk}`); } else { F.prot = (F.prot || 0) + pr; UI.toast(`${c.name} RS27 → 🛡 강화 보호권 +${pr}`); }
+      if (App.careerActive) SaveSystem.commit(); else this.save();
+      this.trade(el);
+    };
+  },
+});
+// 안 받은 보상 표시: 이벤트 메뉴 글씨 오른쪽 위 빨간 점 (오늘 일일보상 · 안 쓴 쿠폰). 해당 탭에도 점
+FzEvent.todo = function () {
+  if (!Fantasy.on()) return {};
+  const F = App.state.fantasy || {}, D = F.daily || {}, used = (App.state && App.state.coupons) || {}, t = this.today();
+  const daily = !(D.days || {})[this.rday()], coupon = Object.entries(Coupon.LIST).some(([k, c]) => !c.hidden && !used[k] && (!c.until || c.until >= t));
+  return { daily, coupon, more: this.EVS.some(e => this.claimable(e.id)) };
+};
+FzEvent.badge = function () {
+  const T = this.todo(), any = T.daily || T.coupon || T.more;
+  document.querySelectorAll('a[href^="#event-"]').forEach(a => {
+    const tab = a.getAttribute('href').slice(7), top = a.classList.contains('tb-link');   // tb-link = 대메뉴 '이벤트'
+    a.classList.toggle('fe-dot', top ? !!any : !!T[tab]);
+  });
+};
+// 메인 메뉴 오른쪽(설정 옆): 코인 · 강화 보호권 상시 표시 (판타지 모드)
+FzEvent.wallet = function () {
+  const sb = document.getElementById('sidebar'); if (!sb) return;
+  let w = document.getElementById('fz-wallet');
+  if (!Fantasy.on() || !App.state.fantasy) { if (w) w.remove(); return; }
+  if (!w) { w = document.createElement('a'); w.id = 'fz-wallet'; w.href = '#fantasy-shop'; w.title = '보유 코인 · 강화 보호권 (누르면 팩 상점)'; sb.appendChild(w); }
+  const F = App.state.fantasy, txt = F.admin ? '🪙 ∞ · 🛡 ∞' : `🪙 ${(F.coins || 0).toLocaleString()} · 🛡 ${F.prot || 0}`;
+  if (w.dataset.t !== txt) { w.dataset.t = txt; w.innerHTML = F.admin ? '<span>🪙 ∞</span><span>🛡 ∞</span>' : `<span>🪙 ${(F.coins || 0).toLocaleString()}</span><span>🛡 ${F.prot || 0}</span>`; }
+};
+setInterval(() => { try { FzEvent.badge(); FzEvent.wallet(); } catch (e) {} }, 700);
+Views['event-daily'] = el => FzEvent.daily(el);
+Views['event-trade'] = el => FzEvent.trade(el);
+Views['event-coupon'] = el => FzEvent.coupon(el);
+Views['event-more'] = el => FzEvent.more(el);

@@ -5,7 +5,7 @@
 // 커뮤니티: 뉴스를 열면 가상의 커뮤니티 반응이 달린다. 기사 종류와 등장 팀·선수에 맞춰 글을 고른다(같은 기사는 늘 같은 반응).
 const Rel = {
   st() { return (App.state.relp ||= {}); },
-  of(pid) { const s = this.st(); if (s[pid] == null) { const hit = Player.find(pid), loy = hit && ((hit.p.attributes || {}).hidden || {}).loyalty; s[pid] = Math.round(45 + ((loy || 11) - 11) * 1.2); } return s[pid]; },
+  of(pid) { const s = this.st(); if (s[pid] == null) { const hit = Player.find(pid), loy = hit && Persona.hid(hit.p, 'loyalty'); s[pid] = Math.round(45 + ((loy || 11) - 11) * 1.2); } return s[pid]; },
   why: null,   // 지금 처리 중인 일 (메시지 제목 등). 관계 기록에 이유로 남는다
   add(pid, v, why) {
     if (!pid || !v) return; const s = this.st(), before = this.of(pid); s[pid] = Math.max(0, Math.min(100, before + v));

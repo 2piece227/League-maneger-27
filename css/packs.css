@@ -288,6 +288,8 @@
 .lg-logo.lg-lck, .lg-logo.lg-lec { filter: brightness(0) invert(1); }   /* 원본이 남색 · 검정 → 어두운 화면에서는 흰색 */
 .lg-logo.sm { height: 16px; width: auto; max-width: 34px; }
 .pk-card.t-icon:not(.art) .lg-logo.sm.lg-lck, .pk-card.t-icon:not(.art) .lg-logo.sm.lg-lec { filter: none; }
+.pk-card.t-base .lg-logo.sm.lg-lck, .pk-card.t-base .lg-logo.sm.lg-lec { filter: none; }   /* 밝은 카드에서는 원래 색 */
+.lg-logo.sm.pk-lgi { height: 18px; max-width: 36px; }
 .lg-logo.big { width: 54px; height: 44px; flex: none; }
 .lg-logo.board { height: 110px; width: auto; max-width: 220px; filter: drop-shadow(0 0 18px var(--fc)); }
 .lg-logo.board.lg-lck, .lg-logo.board.lg-lec { filter: brightness(0) invert(1) drop-shadow(0 0 18px var(--fc)); }
@@ -653,3 +655,21 @@ body.ol-live .mu { z-index: 9060; right: auto; left: 14px; bottom: 64px; flex-di
 .ip-attr i b.ip-up, .ip-stage[class*=" t-"] .ip-attr i b.ip-up { position: absolute; top: 0; background: linear-gradient(90deg, #2fae5c, #7dffa8); border-radius: 0 3px 3px 0; box-shadow: none; }
 .ip-attr em .ip-plus { text-decoration: none; color: #5ef08f; font-size: 11px; margin-left: 3px; }
 .ip-attr { grid-template-columns: 92px minmax(0, 1fr) 58px; }
+
+/* ---------- RS27 (라이징 스타 27): 라이브 카드 틀 + 실버 판 · 사진을 조금 멀리서 (유니폼이 보이게) ---------- */
+.pk-card.t-rs { --tx: #f2f4f8; --ac: #dfe6f0; isolation: isolate; background: #0b0b0d url(../assets/img/packs/rs27-silver.webp) center / 100% 100% no-repeat; box-shadow: 0 0 18px rgba(220,230,255,.28), 0 10px 22px #000a; border-radius: 4px 30px 4px 30px; }
+.pk-card.t-rs::before { opacity: 0; }
+.pk-card.t-rs .pk-ovr b { background: linear-gradient(180deg, #ffffff, #c9d1dc 55%, #8e98a6); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 2px 3px #000c); }
+.pk-card.t-rs .pk-ovr span { color: #e7ecf3; }
+.pk-card.t-rs .pk-wm { color: #fff; opacity: .06; }
+.pk-card.t-rs .pk-art { width: 150px; height: 146px; margin: 2px 0 0 18px; overflow: hidden; align-items: flex-start; justify-content: center; }
+.pk-card.t-rs .pk-art img { max-width: none; max-height: none; width: 132px; height: auto; -webkit-mask-image: linear-gradient(#000 80%, transparent 100%); mask-image: linear-gradient(#000 80%, transparent 100%); }
+.pk-card.t-rs .pk-name { margin-top: -6px; text-shadow: 0 2px 8px #000; border-top-color: rgba(220,228,240,.7); }
+.pk-card.t-rs .pk-meta { margin-top: 4px; }
+.pk-card.t-rs .lg-logo.sm.lg-lck, .pk-card.t-rs .lg-logo.sm.lg-lec { filter: none; }
+.pk-box.k-rs { --a: #c9d1dc; --b: #23262d; --ac: #ffffff; background-image: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.35) 45%, transparent 60%), url(../assets/img/packs/rs27-silver.webp); background-size: 300% 100%, cover; background-position: -60% 0, center; box-shadow: inset 0 0 0 2px #e6ecf588, 0 0 18px rgba(220,230,255,.35); }
+.pk-box.k-rs .pk-em { background: rgba(10,12,16,.55); }
+.pk-evsec { border: 1px solid rgba(220,230,255,.25); border-radius: 14px; padding: 14px 16px; background: linear-gradient(135deg, rgba(220,230,255,.08), rgba(255,255,255,.01)); }
+.pk-stage.rs.bgimg { background: linear-gradient(180deg, rgba(4,8,16,.25), rgba(4,8,16,.7)), url(../assets/img/packs/bg-rs27.webp) 60% 40% / cover no-repeat, radial-gradient(ellipse at 50% 55%, #2a3344, #05070b 70%); }   /* 뒷배경 그림: assets/img/packs/bg-rs27.webp (없으면 은빛 어둠) */
+.pk-stage.rs { --fc: #e6ecf5; --c1: #c9d1dc; --c2: #23262d; background: radial-gradient(ellipse at 50% 55%, #222a38, #04050a 70%); }
+.ip-stage.rs { --ia: #e6ecf5; --ib: #2c323d; }
