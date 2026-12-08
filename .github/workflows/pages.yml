@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # 숨김 경로(관리자 빌드 · 라이브 복사본)와 예전 사이트를 브랜치와 맞춰 두려고 1시간마다 다시 올린다 (개발 브랜치 · old-site에 올리면 beta-sync.yml이 바로 실행도 한다)
+  # 브랜치 정리 (2026-12-09): main = 라이브(lm27.party, 클라우드플레어가 main을 빌드) · old-site = 예전 깃허브 사이트 · 개발 브랜치 = 관리자 빌드
+  schedule:
+    - cron: '23 * * * *'
 
 permissions:
   contents: read
@@ -20,20 +24,43 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # 깃허브 주소(github.io) 본체는 예전 사이트 그대로 (old-site 브랜치) — 예전 세이브가 이 주소의 브라우저에 있으므로 옮기지 않는다
       - uses: actions/checkout@v4
-      # 베타: 개발 브랜치를 숨김 경로(/beta-oq5vtb4y/)에 같이 올린다. 세이브는 js/beta.js가 실제 사이트와 분리한다.
-      #   베타만 갱신하려면 Actions에서 이 워크플로를 수동 실행(workflow_dispatch)한다. 브랜치가 없으면 건너뛴다
+        with:
+          ref: old-site
+      # 숨김 경로 두 개 (경로 = beta- + sha256('lm27:' + 공백을 뺀 입장 코드) 앞 16자. 게임(js/screens/profile.js)도 같은 식으로 계산한다)
+      #   관리자 빌드: 개발 브랜치(claude/fervent-planck-qsjvs4). 입장 코드는 저장소 비밀값 ADMIN_CODE (없으면 BETA_CODE · 저장소가 공개라 파일에 적지 않는다)
+      #   라이브 복사본: main = lm27.party와 같은 빌드. 입장 코드 '트리플코드개발자' (공개 코드)
+      #   세이브는 js/beta.js가 나눈다 (관리자 'beta:' · 라이브 복사본 'live:' · 이 사이트 본체는 그대로). 브랜치나 코드가 없으면 건너뛴다
       - uses: actions/checkout@v4
         continue-on-error: true
         with:
-          ref: claude/gracious-carson-t4o42k
-          path: beta-oq5vtb4y
-      - name: Prepare beta
+          ref: claude/fervent-planck-qsjvs4
+          path: _admin
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: main
+          path: _live
+      - name: Prepare hidden builds
+        env:
+          ADMIN_CODE: ${{ secrets.ADMIN_CODE || secrets.BETA_CODE }}   # ADMIN_CODE가 없으면 예전 비밀값 BETA_CODE
+          LIVE_CODE: '트리플코드개발자'
         run: |
-          if [ -d beta-oq5vtb4y ]; then
-            rm -rf beta-oq5vtb4y/.git beta-oq5vtb4y/.github
-            sed -i 's#<head>#<head><meta name="robots" content="noindex,nofollow">#' beta-oq5vtb4y/index.html
-          fi
+          dir() { echo "beta-$(printf 'lm27:%s' "$(printf %s "$1" | tr -d '[:space:]')" | sha256sum | cut -c1-16)"; }
+          prep() {   # $1 원본 폴더 · $2 입장 코드 · $3 이름 · $4 머리에 넣을 것
+            if [ -d "$1" ] && [ -n "$2" ]; then
+              D="$(dir "$2")"
+              rm -rf "$1/.git" "$1/.github"
+              sed -i "s#<head>#<head><meta name=\"robots\" content=\"noindex,nofollow\">$4#" "$1/index.html"
+              rm -rf "$D"; mv "$1" "$D"
+              echo "$3 빌드를 숨김 경로에 올립니다"
+            else
+              rm -rf "$1"; echo "$3 빌드는 브랜치나 입장 코드가 없어 건너뜁니다"
+            fi
+          }
+          prep _admin "$ADMIN_CODE" 관리자 ''
+          prep _live "$LIVE_CODE" '라이브 복사본' '<script>window.LM_COPY=1</script>'
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
