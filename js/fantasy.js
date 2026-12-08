@@ -767,9 +767,9 @@ Object.assign(FzEvent, {
   //   처음 나온 조각은 그 퍼즐판 자리에 끼워지고, 이미 있는 조각은 중복으로 따로 센다. 저장: F.puzzle.have { '1-1': 개수 }
   PUZ: {
     boards: [
-      { name: '퍼즐판 1', img: 'assets/champions/splash/Ahri.webp' },
-      { name: '퍼즐판 2', img: 'assets/champions/splash/Jinx.webp' },
-      { name: '퍼즐판 3', img: 'assets/champions/splash/Yasuo.webp' },
+      { name: '퍼즐판 1', img: 'assets/img/puzzle/p1.webp', ar: '1000 / 562' },   // ar: 그림 비율 (판 모양이 그림을 따른다)
+      { name: '퍼즐판 2', img: 'assets/img/puzzle/p2.webp', ar: '1200 / 630' },
+      { name: '퍼즐판 3', img: 'assets/img/puzzle/p3.webp', ar: '236 / 420' },
     ],
     COST: 500, MULTI: 10, MULTI_COST: 4500,   // 1회 🪙 500 · 10회 🪙 4,500
   },
@@ -791,7 +791,7 @@ Object.assign(FzEvent, {
     const dupN = dups.reduce((a, [, c]) => a + c - 1, 0);
     const board = (B, bi) => { const got = Array.from({ length: 9 }, (_, i) => !!H[`${bi + 1}-${i + 1}`]).filter(Boolean).length;
       return `<div class="card pz-board"><div class="pz-bh"><b>${UI.esc(B.name)}</b><small>${got}/9${got === 9 ? ' · 완성!' : ''}</small></div>
-        <div class="pz-grid${got === 9 ? ' done' : ''}">${Array.from({ length: 9 }, (_, i) => { const k = `${bi + 1}-${i + 1}`, x = i % 3, y = Math.floor(i / 3);
+        <div class="pz-grid${got === 9 ? ' done' : ''}" style="aspect-ratio:${B.ar || '1'}">${Array.from({ length: 9 }, (_, i) => { const k = `${bi + 1}-${i + 1}`, x = i % 3, y = Math.floor(i / 3);
           return H[k] ? `<div class="pz-cell on" data-k="${k}" style="background-image:url('${B.img}');background-position:${x * 50}% ${y * 50}%"></div>` : `<div class="pz-cell" data-k="${k}"><span>${k}</span></div>`; }).join('')}</div></div>`; };
     el.innerHTML = this.head('추가 이벤트', '기간 한정 이벤트가 여기에 열립니다.') + `
       <div class="card pz-top"><div><h3>퍼즐 이벤트</h3><p>조각 팩을 열면 1-1 ~ 3-9 중 한 조각이 <b>같은 확률</b>로 나와요. 새 조각은 퍼즐판 자기 자리에 끼워지고, 이미 가진 조각은 <b>중복</b>으로 따로 모아 둡니다.</p></div>

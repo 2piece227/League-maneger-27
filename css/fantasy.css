@@ -343,3 +343,7 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 .pz-dups, .pz-res { display: flex; flex-wrap: wrap; gap: 6px; }
 .pz-chip { padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); font-size: 13px; }
 .pz-chip b { font-family: var(--f-ui); } .pz-chip.new { border-color: #5ef08f; color: #5ef08f; }
+/* 퍼즐판: 세 판 높이를 맞추고 너비는 그림 비율대로 */
+.pz-board { display: flex; flex-direction: column; }
+.pz-grid { height: 300px; width: auto; max-width: 100%; margin: 0 auto; }
+@media (max-width: 760px) { .pz-grid { height: auto; width: 100%; } .pz-board:last-child .pz-grid { width: 62%; } }
