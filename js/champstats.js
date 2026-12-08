@@ -92,7 +92,7 @@ const CStats = {
   // 보호막: 그 스킬이 주는 보호막 (받는 사람 최대 체력 대비 비율) · 지속(초). 없으면 null
   shields: {}, fx: {}, dmg: {},
   // 데이터에 '지속시간 동안 전부 맞았을 때 합계'로 들어 있는 스킬: 한 교전에서 실제로 맞는 비율 (베타 제보: 직스 · 럼블 · 레넥톤 · 사이온 · 오른 딜이 비정상적으로 높았다)
-  ADJ: { Ziggs: { Q: .6, E: .25, W: .5 }, Renekton: { R: .3 }, Rumble: { Q: .24, E: .55, R: .5 }, Ornn: { Q: .5, W: .3, E: .55, R: .45 }, Sion: { Q: .3, W: .3, E: .55, R: .35 },
+  ADJ: { Leblanc: { Q: .6, E: .65, R: .55 }, Ziggs: { Q: .6, E: .25, W: .5 }, Renekton: { R: .3 }, Rumble: { Q: .24, E: .55, R: .5 }, Ornn: { Q: .5, W: .3, E: .55, R: .45 }, Sion: { Q: .3, W: .3, E: .55, R: .35 },
     // 여러 번 나눠 맞거나 오래 깔리는 스킬 (데이터는 끝까지 다 맞은 합계 · 최대 충전 · 최대 거리 기준) — 실제 경기에서 보통 맞는 몫으로 (1.0 전 점검)
     Fiddlesticks: { R: .45 }, Nunu: { R: .5 }, AurelionSol: { Q: .4 }, Briar: { E: .5 }, Viktor: { R: .45 }, Gangplank: { R: .35 }, Nasus: { R: .3 }, Corki: { W: .6 },
     Kennen: { R: .6 }, Gwen: { R: .6 }, Morgana: { R: .8 }, Samira: { R: .7 }, Zoe: { Q: .8 } },
