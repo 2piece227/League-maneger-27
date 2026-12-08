@@ -347,3 +347,15 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 .pz-board { display: flex; flex-direction: column; }
 .pz-grid { height: 300px; width: auto; max-width: 100%; margin: 0 auto; }
 @media (max-width: 760px) { .pz-grid { height: auto; width: 100%; } .pz-board:last-child .pz-grid { width: 62%; } }
+/* 퍼즐판 SVG: 흐린 완성 그림 + 직소 조각 */
+.pz-svg { display: block; overflow: visible; background: rgba(0,0,0,.35); }
+.pz-svg .pz-ghost { opacity: .2; filter: grayscale(.4) blur(1px); }
+.pz-svg.done .pz-ghost { opacity: 0; }
+.pz-hole path { fill: rgba(8,12,24,.35); stroke: rgba(255,255,255,.28); stroke-width: 1.4; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.pz-hole text { fill: rgba(255,255,255,.55); text-anchor: middle; dominant-baseline: central; font-family: var(--f-ui); font-weight: 700; }
+.pz-pc .pz-ln { fill: none; stroke: rgba(0,0,0,.45); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.pz-svg.done .pz-ln { stroke: rgba(0,0,0,.15); }
+.pz-pc { transform-box: fill-box; transform-origin: center; }
+.pz-pc.pop { animation: pzPop .6s ease-out; }
+.pz-grid.pz-svg { height: auto; aspect-ratio: auto; margin: 0 auto; }
+@media (max-width: 760px) { .pz-grid.pz-svg { height: auto; } .pz-board:last-child .pz-grid.pz-svg { width: min(100%, 220px) !important; } }
