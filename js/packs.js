@@ -6,7 +6,7 @@ const PackFX = {
   // 효과음 자리 (키 → 파일 경로). 예: open: 'audio/pack/open.mp3'
   SOUND: { shop: '', open: '', shake: '', monitor: '', flare: '', nation: 'assets/sfx/packs/whoosh.mp3', role: 'assets/sfx/packs/whoosh.mp3', team: 'assets/sfx/packs/whoosh.mp3', card: 'assets/sfx/packs/whoosh.mp3', cheer: 'assets/sfx/packs/cheer.mp3?v=2', upgrade: 'assets/sfx/packs/whoosh.mp3', walkout: 'assets/sfx/packs/whoosh.mp3', icon: 'assets/sfx/packs/whoosh.mp3', reveal: '' },
   // 전광판(모니터에 빨려 들어간 뒤 ~ 카드 공개)에서만 튼다 — shop: LIVE · STAFF 전광판 / icon: ICON 전광판. 나머지 카드 목록으로 넘어가면 줄어들며 꺼진다
-  BGM: { shop: 'assets/sfx/packs/shop-worlds26.mp3', icon: 'assets/sfx/packs/icon-hof.mp3' },
+  BGM: { shop: 'assets/sfx/packs/shop-worlds26.mp3', icon: 'assets/sfx/packs/icon-hof.mp3', rs: 'sc:rise-ft-the-glitch-mob-mako-1@37' },   // sc:사운드클라우드 곡@시작 초 (라이엇 공식 사운드클라우드 · RS27 = RISE 37초부터)
   // 파일이 없을 때 쓰는 기본음
   SYN: { shake: 'rumble', monitor: 'riser', flare: 'riser', nation: 'boom', role: 'boom', team: 'boom', icon: 'boom', card: 'boom', walkout: 'boom', cheer: 'cheer', reveal: 'whoosh', open: 'whoosh' },
   vol: .8, _bgm: null,
@@ -15,8 +15,28 @@ const PackFX = {
     if (!u) { if (this.SYN[k]) this.synth(this.SYN[k]); return; }
     try { const a = new Audio(u); a.volume = this.vol; a.play().catch(() => {}); } catch (e) {}
   },
+  // 사운드클라우드 브금: 화면 밖 퍼가기 재생기 (팩을 열기 전에 미리 만들어 둔다 — warm)
+  scPrep(slug) {
+    if (this._sc && this._sc.slug === slug) return this._sc;
+    if (this._sc) this._sc.f.remove();
+    const f = document.createElement('iframe'); f.allow = 'autoplay'; f.title = 'RS27 브금'; f.style.cssText = 'position:fixed;left:-9999px;top:0;width:10px;height:10px;border:0';
+    f.src = 'https://w.soundcloud.com/player/?url=' + encodeURIComponent('https://soundcloud.com/leagueoflegends/' + slug) + '&auto_play=false&visual=false'; document.body.appendChild(f);
+    const o = this._sc = { slug, f, ready: false, q: [] };
+    const go = () => { o.w = SC.Widget(f); o.w.bind(SC.Widget.Events.READY, () => { o.ready = true; o.q.splice(0).forEach(g => g()); }); };
+    if (window.SC && SC.Widget) go(); else { const s = document.createElement('script'); s.src = 'https://w.soundcloud.com/player/api.js'; s.onload = go; document.head.appendChild(s); }
+    return o;
+  },
+  scBgm(k, u) {
+    const [slug, at] = u.slice(3).split('@'), o = this.scPrep(slug), ms = (+at || 0) * 1000; let vol = this.vol * .5;
+    const run = g => o.ready ? g() : o.q.push(g);
+    const a = { get volume() { return vol; }, set volume(v) { vol = v; if (o.ready && !a.dead) o.w.setVolume(Math.round(v * 100)); }, pause() { a.dead = 1; run(() => o.w.pause()); } };
+    run(() => { if (a.dead) return; o.w.setVolume(Math.round(vol * 100)); o.w.seekTo(ms); o.w.play();
+      setTimeout(() => { if (!a.dead) o.w.getPosition(p => { if (p < ms - 1500) o.w.seekTo(ms); }); }, 600); });   // 재생 전 seekTo가 무시되는 경우가 있어 한 번 더
+    this._bgm = { k, a }; if (typeof Music !== 'undefined' && Music.playing && Music.pause) { this._mu = 1; Music.pause(); }
+  },
   bgm(k) {
     const u = this.BGM[k]; if (!u || (this._bgm && this._bgm.k === k)) return; this.stopBgm();
+    if (u.startsWith('sc:')) { try { this.scBgm(k, u); } catch (e) {} return; }
     try { const a = new Audio(u); a.loop = true; a.volume = this.vol * .5; a.play().catch(() => {}); this._bgm = { k, a }; if (typeof Music !== 'undefined' && Music.playing && Music.pause) { this._mu = 1; Music.pause(); } } catch (e) {}
   },
   fadeBgm(ms = 900) { const b = this._bgm; if (!b) return; this._bgm = null; this.stopCheer(); clearTimeout(this._dk); const v0 = b.a.volume, t0 = Date.now(), f = () => { const k = Math.min(1, (Date.now() - t0) / ms); b.a.volume = v0 * (1 - k); if (k < 1) requestAnimationFrame(f); else { b.a.pause(); if (this._mu && typeof Music !== 'undefined' && Music.play) { this._mu = 0; Music.play(); } } }; f(); },
@@ -78,6 +98,24 @@ const Packs = {
     { id: 'icon-pawn', name: 'PawN', role: 'MID', nation: 'South Korea', league: 'LCK', ovr: 100 },
     { id: 'icon-cuvee', name: 'CuVee', role: 'TOP', nation: 'South Korea', league: 'LCK', ovr: 100 },
   ],
+  // RS27 (라이징 스타 27): 2027 시즌 유망 신인 시즌 카드 · OVR 고정 · [선수 id, OVR, 2027 소속팀(스토브 기준 · 2군 팀이면 1군 팀 로고), 전용 사진(assets/img/rs27)]
+  //   현역 팩(스타터 · ELITE 선택)에는 안 나오고, 나머지 팩에는 모두 섞인다. 이벤트 › RS27 미션 · 상점 · 확률업 팩 (js/fantasy.js FzEvent)
+  RS27: [
+    ['haetae', 94, 'kiwoom-drx', 1], ['sharvel', 94, 'gen-g', 1], ['calix-syun-hyun-bin', 94, 'nongshim-redforce', 1], ['jiaqi', 94, 'invictus-gaming', 1], ['cloud-moon-hyeon-ho', 94, 'gen-g', 1],
+    ['painter', 89, 't1-esports-academy'], ['eclipse-kim-min-jun', 89, 't1-esports-academy', 1], ['carim', 88, 'dn-soopers-challengers'], ['panther-park-ji-ho', 88, 'hanwha-life-esports-challengers'],
+    ['hwichan', 87, 'kt-rolster-challengers'], ['flip-kim-sang-wook', 87, 'dn-soopers-challengers'], ['bluffing', 86, 'dn-soopers'], ['oddeye', 86, 'hanjin-brion-challengers'], ['janus-eom-ye-jun', 86, 'nongshim-esports-academy'],
+    ['mihawk', 85, 'nongshim-esports-academy'], ['valiant-han-kang-hyun', 85, 'hanwha-life-esports-challengers'], ['fenrir-park-kang-jun', 85, 'kt-rolster'],
+    ['garden-seol-jeong-won', 84, 'hanjin-brion-challengers'], ['jackal-lee-su-min', 84, 'hanwha-life-esports-challengers'], ['cracker-lee-jeong-wook', 83, 'kt-rolster-challengers'], ['lucy-hyun-soo-hoon', 82, 'nongshim-esports-academy'],
+    ['lazyfeel', 82, 'kiwoom-drx'], ['solid-nam-hyeon-seo', 81, 'dplus-kia-challengers'], ['grizzly', 80, 'bnk-fearx-youth'],
+  ],
+  // RS 카드 능력치: 실제 선수 능력치를 같은 비율로 키워 카드 OVR에 맞춘다 (상한 없음 — 판타지)
+  rsAttrs(x) {
+    const h = Player.find(x.pid), A = h && h.p.attributes; if (!A) return Attributes.generate(x.role, Attributes.caFor(x.ovr, x.role), 20, Sim.rng('rs:' + x.id));
+    const a = JSON.parse(JSON.stringify(A)), G4 = ['physical', 'macro', 'mental', 'role'];
+    for (let i = 0; i < 6; i++) { const b = Attributes.ovrFree(a, x.role) || 1; if (Math.abs(b - x.ovr) < .5) break; const k = x.ovr / b; G4.forEach(g => Object.keys(a[g] || {}).forEach(q => { a[g][q] *= k; })); }
+    G4.forEach(g => Object.keys(a[g] || {}).forEach(q => { a[g][q] = Math.round(a[g][q] * 10) / 10; }));
+    return a;
+  },
   // 팩 = 후보 조건(라인 · 리그 · 최소 OVR) + 확률 곡선. FC 모바일처럼 조건에 맞는 선수는 전부 목록에 있지만,
   // 뽑힐 무게 = 1 / (1 + e^((OVR − mid) / k)) 라서 mid보다 높을수록 급격히 희귀해진다 (최상위는 사실상 안 나온다)
   //   ICON 팩이 아니면 ICON 무게 ×0.1 · 픽업 선수 ×3 (픽업 팩은 ×pickup)
@@ -113,6 +151,12 @@ const Packs = {
     { id: 'mat', g: 'mat', mat: { bronze: .7, silver: .25, gold: .045, dia: .005 }, name: '재료 팩', n: 3, price: 6000, bulk: 1, skin: 'k-mat', desc: '강화 재료 3장' },
     { id: 'mat-gold', g: 'mat', mat: { gold: .9, dia: .1 }, name: '골드 재료 팩', n: 1, price: 15000, limit: 5, skin: 'k-mat2', desc: '골드 이상 1장 확정' },
     { id: 'icon-pick', g: 'special', iconOnly: 1, choose: 'league', scout: 1, name: 'ICON 선택 팩', n: 3, price: 0, mid: 101, k: 3, skin: 'k-icon', desc: '시즌 최종 챌린저 · 3장 중 1장' },
+    // RS27 이벤트 (js/fantasy.js FzEvent): 미션 보상 · 이벤트 상점 팩 — RS27 카드만 (OVR 높을수록 희귀: 94 한 장 약 0.6%)
+    { id: 'rs27', g: 'event', rsOnly: 1, name: 'RS27 팩', n: 1, price: 0, mid: 86, k: 3, skin: 'k-rs', desc: 'RS27 24장 중 1장' },
+    { id: 'rs27-85', g: 'event', rsOnly: 1, min: 85, name: 'RS27 85+ 팩', n: 1, price: 0, mid: 88, k: 3, skin: 'k-rs', desc: 'RS27 85+ 1장 확정' },
+    { id: 'rs27-pick', g: 'event', rsOnly: 1, min: 88, scout: 1, name: 'RS27 선택 팩', n: 3, price: 0, mid: 90, k: 3, skin: 'k-rs', desc: 'RS27 88+ · 3장 중 1장' },
+    // 상점 기간 한정: RS27 확률업 (이벤트 기간에만 · total: 이벤트 기간 구매 횟수)
+    { id: 'rs-up', g: 'evshop', ev: 'rs27', name: 'RS27 확률업 팩', n: 3, price: 60000, mid: 84, k: 3, sure: [85], rsMul: 9, total: 3, pity: 1, eMul: 2, skin: 'k-rs', desc: '85+ 1장 · RS27 확률 ×9' },
   ],
   GROUPS: [['start', '스타터', '판타지 모드를 시작하면 라인마다 1개씩 무료로 받습니다 (그 라인 현역 선수만)'],
     ['shop', '상설 팩', '단일 또는 10개 묶음 (10개 값 = 9개 · 루키 · 프로는 윗급 팩 1개 덤)'],
@@ -120,7 +164,8 @@ const Packs = {
     ['staff', '코칭스태프', '감독 · 코치 카드 — 밴픽 · 선수 관리 · 전술 · 육성 능력치와 특성이 그대로 팀에 적용됩니다'],
     ['mat', '재료 카드', '강화 전용 — 경기에는 못 나갑니다. 등급이 높을수록 강화 게이지가 많이 찹니다 (승리할 때도 1장)'],
     ['admin', '관리자 테스트', '관리자 전용 — 모든 카드(현역 + ICON) OVR 상위 N장 · ICON 전원 안에서 모두 같은 확률'],
-    ['special', '특별 보상', '상점에서 팔지 않는 팩 — 미리보기에서만 열어볼 수 있습니다']],
+    ['special', '특별 보상', '상점에서 팔지 않는 팩 — 미리보기에서만 열어볼 수 있습니다'],
+    ['event', 'RS27 이벤트 보상', '이벤트 › RS27 미션 · 이벤트 상점에서 받는 팩 — 미리보기에서만 열어볼 수 있습니다']],
   // 재료 등급: 강화 게이지에서 이 OVR 카드로 친다 (게이지 기준 상한 95 = 다이아)
   MAT: { bronze: ['브론즈', 80], silver: ['실버', 86], gold: ['골드', 91], dia: ['다이아', 95] },
   // 재료 카드 얼굴: 4대 리그 밖 지역 스타 (월드 셀렉션) — 실제 경기 능력치는 없고 이름 · 국적 · 지역만
@@ -147,7 +192,7 @@ const Packs = {
     while (ids.length < 2 && ids.length < L.length) { const c = L[Math.floor(r() * L.length)]; if (!ids.includes(c.id)) ids.push(c.id); }
     this._pk = { w, ids }; return ids; },
   cands(pk) {
-    const P = this.pool(), L = pk.staff ? P.staff : pk.iconOnly ? P.icon : pk.live ? P.live : P.all;
+    const P = this.pool(), L = pk.staff ? P.staff : pk.iconOnly ? P.icon : pk.rsOnly ? P.rs : pk.live ? P.live : P.all;
     return L.filter(c => (!pk.role || c.role === pk.role) && (!pk.league || c.league === pk.league) && (!pk.min || c.ovr >= pk.min) && (!pk.only || pk.only.includes(c.id)));
   },
   odds(pk) {
@@ -155,7 +200,7 @@ const Packs = {
     const L = this.cands(pk), up = this.pickups();
     if (pk.flat) return L.map(c => ({ c, p: 1 / L.length }));   // 관리자: 후보 전원 같은 확률
     if (pk.top) { const T = L.filter(c => !c.staff).sort((a, b) => b.ovr - a.ovr).slice(0, pk.top); return T.map(c => ({ c, p: 1 / T.length })); }
-    const w = L.map(c => (c.icon && !pk.iconOnly ? .1 : 1) * (c.cl ? this.CL_W : 1) * (up.includes(c.id) ? pk.pickup || 3 : 1) * (!c.icon && c.ovr >= 90 ? pk.eMul || 1 : 1) / (1 + Math.exp(((pk.field ? 30 + c.st[pk.field] * 3.4 : c.ovr) - pk.mid) / pk.k)));
+    const w = L.map(c => (c.icon && !pk.iconOnly ? .1 : 1) * (c.cl ? this.CL_W : 1) * (up.includes(c.id) ? pk.pickup || 3 : 1) * (!c.icon && c.ovr >= 90 ? pk.eMul || 1 : 1) * (c.rs ? pk.rsMul || 1 : 1) / (1 + Math.exp(((pk.field ? 30 + c.st[pk.field] * 3.4 : c.ovr) - pk.mid) / pk.k)));
     const s = w.reduce((a, b) => a + b, 0) || 1;
     return L.map((c, i) => ({ c, p: w[i] / s })).sort((a, b) => b.c.ovr - a.c.ovr || b.p - a.p);
   },
@@ -177,7 +222,10 @@ const Packs = {
       const c = { id: p.id, name: p.name, role: p.role, nation: p.nation, ovr: typeof FzAI !== 'undefined' ? FzAI.base(p) : p.ovr,   // 판타지 AI 강화분(+1~)은 카드 OVR에 넣지 않는다 (HongQ 89가 90 엘리트로 나왔다)
         photo: p.photo, team: t, league: t.league, ...(clIds.has(p.id) ? { cl: 1 } : {}) }; out[this.tierOf(p.ovr)].push(c); out.live.push(c); });
     out.icon = (this.iconData || this.ICONS).map(x => ({ ...x, ovr: x.ovr || x.suggest || 100, tmp: !x.ovr, icon: true }));   // ovr을 아직 안 정한 ICON은 커리어 기록 참고값(suggest) · 없으면 100
-    out.all = [...out.live, ...out.icon];
+    const TM = id => id && (App.db.teams.find(x => x.id === id) || App.db.teams.find(x => x.clTeam && x.clTeam.id === id));
+    out.rs = this.RS27.map(([pid, ovr, tm, ph]) => { const h = Player.find(pid), t = TM(tm) || (h && h.t); if (!h || !t) return null;
+      return { id: 'rs27-' + pid, pid, rs: 1, season: 'RS27', name: h.p.name, role: h.p.role, nation: h.p.nation, ovr, photo: ph ? `assets/img/rs27/${pid}.webp` : h.p.photo, team: t, league: t.league || 'LCK' }; }).filter(Boolean);
+    out.all = [...out.live, ...out.rs, ...out.icon];
     out.staff = [];
     App.db.teams.filter(t => this.LGS.includes(t.league)).forEach(t => (t.staff || []).forEach(s => { const c = typeof Coach !== 'undefined' ? Coach.of(s, t) : null; if (!c) return;
       const st = { draft: c.draft, manage: c.manage, tactic: c.tactic, develop: c.develop }, avg = (st.draft + st.manage + st.tactic + st.develop) / 4, tr = (c.traits || []).map(k => Coach.TRAITS[k]).filter(Boolean);
@@ -214,11 +262,11 @@ const Packs = {
     if (c.mat) return this.matHtml(c, cls);
     const tr = c.icon ? 'icon' : this.tierOf(c.ovr), f = this.flagUrl(c.nation, 80);
     const full = c.icon && c.photo, Y = this.yy() % 100;   // ICON 사진은 카드 전체 배경으로
-    return `<div class="pk-card t-${tr} ${c.icon ? '' : `live sz${this.yy() % 4} `}${cls}${full ? ' art' : ''}${full && c.photoFit === 'head' ? ' head' : ''}"${c.icon ? ` data-icon="${c.id}"` : c.staff ? '' : ` data-live="${c.id}"`}${full ? ` style="--art:url('${UI.esc(new URL(c.photo, location.href).href)}')"` : ''}>
-      ${c.icon ? '' : `<span class="pk-wm">${Y}</span>`}
+    return `<div class="pk-card ${c.rs ? 't-rs rs-sv live sz3 ' : `t-${tr} ${c.icon ? '' : `live sz${this.yy() % 4} `}`}${cls}${full ? ' art' : ''}${full && c.photoFit === 'head' ? ' head' : ''}"${c.icon ? ` data-icon="${c.id}"` : c.staff ? '' : ` data-live="${c.id}"`}${full ? ` style="--art:url('${UI.esc(new URL(c.photo, location.href).href)}')"` : ''}>
+      ${c.icon ? '' : `<span class="pk-wm">${c.rs ? 27 : Y}</span>`}
       ${full ? '<i class="pk-photo"></i>' : ''}<div class="pk-ovr"${c.tmp ? ' title="OVR 미정 (임시)"' : ''}><b>${c.ovr}${c.tmp ? '<sup>*</sup>' : ''}</b><span class="pk-pos">${c.role}</span>${c.lv ? `<em class="pk-lv l${c.lv >= 8 ? 3 : c.lv >= 5 ? 2 : 1}">${c.lv}</em>` : ''}</div>
       <div class="pk-art">${full ? '' : c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
-      <div class="pk-name">${c.season ? `<small class="pk-yy">${UI.esc(c.season)}</small>` : ''}${UI.esc(c.name)}</div>
+      <div class="pk-name">${c.season && !c.rs ? `<small class="pk-yy">${UI.esc(c.season)}</small>` : ''}${UI.esc(c.name)}</div>
       ${!c.icon && c.trait && c.trait.name ? `<div class="pk-trait" title="${UI.esc(c.trait.desc || '')}">✦ ${UI.esc(c.trait.name)}</div>` : ''}
       <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${c.icon ? `${this.lgLogo(c.league, 'sm')}<span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}${this.lgMark(c.league)}`}</div>
     </div>`;
@@ -264,13 +312,14 @@ const Packs = {
   SEASON_FX: {
     icon: ['모든 챔피언 숙련도 20'],
     live: ['실제 선수의 챔피언 숙련도 · 특성', 'OVR은 강화로만 오름'],
+    rs: ['RS27 — 2027 라이징 스타 · 유망 신인 특별 OVR', '실제 선수의 챔피언 숙련도 · 특성', 'OVR은 강화로만 오름'],
   },
   // ---------- ICON 프로필 ----------
   // 카드 프로필: ICON · 현역(LIVE) 모두. o.attr: 판타지 카드처럼 고정해 둔 능력치
   profile(x, o = {}) {
     if (x.staff) return this.staffProfile(x, o);
-    const IC = !!x.icon, real = !IC && Player.find(x.id), live = IC ? x.photoOf && Player.find(x.photoOf) : real;
-    const a = o.attr || (IC ? this.iconAttrs(x) : real && real.p.attributes); if (!a) return;
+    const IC = !!x.icon, RS = !!x.rs, real = !IC && Player.find(x.pid || x.id), live = IC ? x.photoOf && Player.find(x.photoOf) : real;
+    const a = o.attr || (IC ? this.iconAttrs(x) : RS ? this.rsAttrs(x) : real && real.p.attributes); if (!a) return;
     const MAXV = Math.max(IC ? 30 : 20, ...['physical', 'macro', 'mental', 'role'].flatMap(g => Object.values(a[g] || {}))), YY = x.yy || this.yy() % 100;
     const card = IC ? { ...x, icon: true, photo: x.photo || (live && live.p.photo) } : x;
     const G2 = Attributes.groups, skip = Attributes.SKIP[x.role] || [];
@@ -279,20 +328,20 @@ const Packs = {
     const bar = (g, k, label) => { const v = a[g][k], b0 = Math.min(v, (B[g] || {})[k] ?? v), d = Math.round(v) - Math.round(b0), w = x => Math.min(100, x / MAXV * 100);
       return `<div class="ip-attr"><span>${label}</span><i><b style="width:${w(b0)}%"></b>${d > 0 ? `<b class="ip-up" style="left:${w(b0)}%;width:${Math.max(0, w(v) - w(b0))}%"></b>` : ''}</i><em>${Math.round(b0)}${d > 0 ? `<u class="ip-plus">+${d}</u>` : ''}</em></div>`; };
     const grp = (g, label, keys) => `<div class="ip-grp"><h4>${label}</h4>${Object.entries(keys).filter(([k]) => !skip.includes(k)).map(([k, l]) => bar(g, k, l)).join('')}</div>`;
-    const tr = IC ? (x.traits || []).map(id => Traits.byId && Traits.byId[id]).filter(Boolean) : (typeof Traits !== 'undefined' ? Traits.of(x.id) : []).filter(Boolean);
+    const tr = IC ? (x.traits || []).map(id => Traits.byId && Traits.byId[id]).filter(Boolean) : (typeof Traits !== 'undefined' ? Traits.of(x.pid || x.id) : []).filter(Boolean);
     const pool = x.champs && x.champs.length ? x.champs.map(c => ({ c })) : live ? Mastery.pool(live.p.id).slice().sort((p, q) => (q.g || 0) - (p.g || 0)).slice(0, 5) : [];
     const flag = this.flagUrl(x.nation, 80);
-    const ov = document.createElement('div'); ov.className = `ip-stage${IC ? '' : ` t-${this.tierOf(x.ovr)} sz${(x.yy || this.yy()) % 4}`}`;   // 현역 카드: 등급 색 · 시즌 무늬
+    const ov = document.createElement('div'); ov.className = `ip-stage${IC ? '' : RS ? ` t-${this.tierOf(x.ovr)} sz3 rs` : ` t-${this.tierOf(x.ovr)} sz${(x.yy || this.yy()) % 4}`}`;   // 현역 카드: 등급 색 · 시즌 무늬
     ov.innerHTML = `<div class="ip-box">
       <div class="ip-left"><div class="ip-flip" title="카드를 눌러 뒤집기"><div class="ip-in">
           <div class="ip-front">${this.card(card, 'big2 in')}</div>
-          <div class="ip-back"><div class="ip-bk"><span class="ip-icon">${IC ? 'ICON' : `LIVE ${YY}`}</span><h3>${UI.esc(x.name)}</h3><small>${IC ? `${UI.esc(x.league)} 레전드` : `${UI.esc((x.team || {}).name || x.league || '')}`} · ${G.ROLE_KO[x.role]}</small>
-            <p class="ip-desc">${IC ? 'ICON — 각 리그를 빛낸 레전드들. 한 시즌이 아니라 커리어 전체를 기리는 카드입니다.' : `LIVE ${YY} — 20${YY} 시즌 능력치를 담은 카드입니다. 판타지 카드는 뽑은 날 능력치 그대로 고정됩니다.`}</p>
+          <div class="ip-back"><div class="ip-bk"><span class="ip-icon">${IC ? 'ICON' : RS ? 'RS 27' : `LIVE ${YY}`}</span><h3>${UI.esc(x.name)}</h3><small>${IC ? `${UI.esc(x.league)} 레전드` : `${UI.esc((x.team || {}).name || x.league || '')}`} · ${G.ROLE_KO[x.role]}</small>
+            <p class="ip-desc">${IC ? 'ICON — 각 리그를 빛낸 레전드들. 한 시즌이 아니라 커리어 전체를 기리는 카드입니다.' : RS ? 'RS 27 — 라이징 스타 27. 2027 시즌 떠오르는 신인을 기리는 카드로, 실제보다 높은 특별 OVR이 고정됩니다.' : `LIVE ${YY} — 20${YY} 시즌 능력치를 담은 카드입니다. 판타지 카드는 뽑은 날 능력치 그대로 고정됩니다.`}</p>
             ${IC ? (x.bio ? `<p class="ip-bio">${UI.esc(x.bio)}</p>` : '<p class="ip-bio">약력 준비 중</p>') : `<p class="ip-bio">${UI.esc(G.nationName(x.nation))} · ${UI.esc(x.league || '')} · OVR ${x.ovr} · ${this.TIER_KO[this.tierOf(x.ovr)]}</p>`}
-            <div class="ip-sfx"><b>카드 시즌 효과</b>${(IC ? this.SEASON_FX.icon : this.SEASON_FX.live).map(t => `<span>${t}</span>`).join('')}</div></div></div>
+            <div class="ip-sfx"><b>카드 시즌 효과</b>${(IC ? this.SEASON_FX.icon : RS ? this.SEASON_FX.rs : this.SEASON_FX.live).map(t => `<span>${t}</span>`).join('')}</div></div></div>
         </div></div><p class="ip-tag">카드를 눌러 뒤집기</p></div>
       <div class="ip-right">
-        <div class="ip-head"><div><span class="ip-icon">${IC ? 'ICON' : `LIVE ${YY}`}</span><span class="ip-lg">${IC ? `${UI.esc(x.league)} 레전드` : `${UI.esc((x.team || {}).short || '')} · ${UI.esc(x.league || '')}`}</span>
+        <div class="ip-head"><div><span class="ip-icon">${IC ? 'ICON' : RS ? 'RS 27' : `LIVE ${YY}`}</span><span class="ip-lg">${IC ? `${UI.esc(x.league)} 레전드` : `${UI.esc((x.team || {}).short || '')} · ${UI.esc(x.league || '')}`}</span>
           <h2>${UI.esc(x.name)}</h2><p>${flag ? `<img src="${flag}" alt="">` : ''}${UI.esc(G.nationName(x.nation))} · ${G.ROLE_KO[x.role]}</p></div>
           <div class="ip-ovr"><b>${x.ovr}</b><small>${x.lv ? `${x.lv}강` : 'OVR'}</small></div></div>
         <div class="ip-attrs">${grp('physical', G2.physical.label, G2.physical.keys)}${grp('macro', G2.macro.label, G2.macro.keys)}${grp('mental', G2.mental.label, G2.mental.keys)}${grp('role', '포지션 특화', Attributes.role[x.role])}</div>
@@ -324,14 +373,15 @@ const Packs = {
   openAny(el) {
     const P = this.pool();
     if (el.dataset.icon) { const x = P.icon.find(y => y.id === el.dataset.icon); return x && this.profile(x); }
-    if (el.dataset.live) { const x = P.live.find(y => y.id === el.dataset.live); return x && this.profile(x); }
+    if (el.dataset.live) { const x = P.live.find(y => y.id === el.dataset.live) || P.rs.find(y => y.id === el.dataset.live); return x && this.profile(x); }
     if (el.dataset.staff) { const x = P.staff.find(y => y.id === el.dataset.staff); return x && this.profile(x); }
   },
   // 리그 로고 (assets/leagues) — 어두운 로고는 CSS에서 밝게
   // 전광판에 쓰는 이미지(뒷배경 · 국기 · 팀 로고 · 리그 로고 · 선수 사진)는 팩을 열기 전에 미리 받아 둔다 — 안 그러면 처음 열 때 전광판이 뜬 뒤에야 뒷배경이 늦게 채워진다
-  BG: { live: 'assets/img/packs/bg-live.webp', icon: 'assets/img/packs/bg-icon.webp' }, _img: {},
+  BG: { live: 'assets/img/packs/bg-live.webp', icon: 'assets/img/packs/bg-icon.webp', rs: 'assets/img/packs/bg-rs27.webp' }, _img: {},
   preImg(u) { if (!u || this._img[u]) return; const im = new Image(); im.decoding = 'async'; im.src = u; this._img[u] = im; if (im.decode) im.decode().catch(() => {}); },
   warm(c) { Object.values(this.BG).forEach(u => this.preImg(u)); if (!c) return;
+    if (c.rs) { this.preImg(this.BG.rs); try { PackFX.scPrep(PackFX.BGM.rs.slice(3).split('@')[0]); } catch (e) {} }
     this.preImg(this.flagUrl(c.nation)); this.preImg(c.photo); if (c.team && c.team.logo) this.preImg(c.team.logo); if (c.icon && this.LGS.includes(c.league)) this.preImg(`assets/leagues/${c.league.toLowerCase()}.png`); },
   // 카드 아래 리그 표시: LCK · LPL · LEC · LCS는 리그 로고, 그 밖(CL 등)은 글자
   lgMark(lg) { return this.LGS.includes(lg) ? this.lgLogo(lg, 'sm pk-lgi') : `<span class="pk-lg">${UI.esc(lg || '')}</span>`; },
@@ -339,8 +389,8 @@ const Packs = {
   // ---------- 팩 디자인 ----------
   skin(pk) { return pk.g === 'start' ? 'k-start' : pk.choose === 'league' && !pk.iconOnly ? 'k-lg lg-' + pk.league : pk.skin || ''; },
   packArt(pk, cls = '') {
-    const em = pk.logo ? `<img class="pk-trophy" src="assets/img/trophy/${pk.logo}.png" alt="">` : pk.staff ? `<b>${pk.field ? this.FIELD[pk.field] : pk.id === 'staff-prem' ? 'STAFF<br>PRE' : 'STAFF'}</b>` : pk.iconOnly ? (pk.league ? this.lgLogo(pk.league) : '<b>ICON</b>') : pk.role ? G.pos(pk.role) : pk.league ? this.lgLogo(pk.league) : `<b>${{ rookie: 'ROOKIE', pro: 'PRO', plus: 'PRO+', highlight: 'HL', mega: 'MEGA', pickup: 'PICK<br>UP', 'adm-top50': 'TOP<br>50', 'adm-top100': 'TOP<br>100', 'adm-top200': 'TOP<br>200', 'adm-top1000': 'TOP<br>1000', 'elite-pick': 'ELITE<br>PICK' }[pk.id] || 'LM'}</b>`;
-    const tag = { start: 'STARTER', shop: 'SEASON 27', prem: 'PREMIUM', pickup: 'PICK UP', special: 'REWARD', staff: 'COACHING STAFF', admin: 'ADMIN TEST' }[pk.g] || '';
+    const em = pk.logo ? `<img class="pk-trophy" src="assets/img/trophy/${pk.logo}.png" alt="">` : pk.staff ? `<b>${pk.field ? this.FIELD[pk.field] : pk.id === 'staff-prem' ? 'STAFF<br>PRE' : 'STAFF'}</b>` : pk.iconOnly ? (pk.league ? this.lgLogo(pk.league) : '<b>ICON</b>') : pk.role ? G.pos(pk.role) : pk.league ? this.lgLogo(pk.league) : `<b>${{ rookie: 'ROOKIE', pro: 'PRO', plus: 'PRO+', highlight: 'HL', mega: 'MEGA', pickup: 'PICK<br>UP', 'adm-top50': 'TOP<br>50', 'adm-top100': 'TOP<br>100', 'adm-top200': 'TOP<br>200', 'adm-top1000': 'TOP<br>1000', 'elite-pick': 'ELITE<br>PICK', rs27: 'RS<br>27', 'rs27-85': 'RS<br>85+', 'rs27-pick': 'RS<br>PICK', 'rs-up': 'RS<br>UP' }[pk.id] || 'LM'}</b>`;
+    const tag = { start: 'STARTER', shop: 'SEASON 27', prem: 'PREMIUM', pickup: 'PICK UP', special: 'REWARD', staff: 'COACHING STAFF', admin: 'ADMIN TEST', event: 'RISING STAR 27', evshop: 'RISING STAR 27' }[pk.g] || '';
     return `<div class="pk-box ${this.skin(pk)} ${cls}"><span class="pk-tag">${tag}</span><span class="pk-n">${pk.n}장</span><div class="pk-em">${em}</div>
       <div class="pk-bn">${pk.role && pk.g !== 'start' ? this.RK[pk.role] + ' ' : pk.g === 'start' ? this.RK[pk.role] + ' ' : ''}${pk.league && !pk.iconOnly ? pk.league + ' ' : ''}${UI.esc(pk.name)}${pk.desc ? `<small>${UI.esc(pk.desc)}</small>` : ''}</div></div>`;
   },
@@ -350,13 +400,24 @@ const Packs = {
     return `<div class="pk-roles">${L.map(v => `<button data-sel="${pk.id}" data-v="${v}" class="${pk.role === v || pk.league === v || pk.field === v ? 'on' : ''}" title="${this.RK[v] || this.FIELD[v] || v}">${pk.choose === 'role' ? G.pos(v) : pk.choose === 'field' ? `<b>${this.FIELD[v]}</b>` : this.lgLogo(v)}</button>`).join('')}</div>`;
   },
   packCard(base) {
-    const pk = this.mk(base.id) || base, n = pk.limit ? this.usedN(pk) : 0, out = pk.limit && n >= pk.limit;
+    const pk = this.mk(base.id) || base, n = pk.limit ? this.usedN(pk) : 0, tn = pk.total ? this.totN(pk) : 0, out = (pk.limit && n >= pk.limit) || (pk.total && tn >= pk.total);
     const bonus = typeof pk.bulk === 'string' ? this.LIST.find(x => x.id === pk.bulk) : null, sid = pk.g === 'start' ? ` data-role="${pk.role}"` : '';
     return `<div class="pk-pack${out ? ' out' : ''}">${this.packArt(pk)}${this.chooser(pk)}
       <div class="pk-odds">${this.tierP(pk).map(([t, p]) => `<span class="t-${t}">${this.TIER_KO[t]} ${this.pct(p)}</span>`).join('')}</div>
       <div class="pk-buy"><button data-buy="${pk.id}" data-x="1"${sid}${out ? ' disabled' : ''}>${pk.price ? '🪙 ' + pk.price.toLocaleString() : '무료'}</button>
         ${pk.bulk ? `<button data-buy="${pk.id}" data-x="10">10개 🪙 ${(pk.price * 9).toLocaleString()}${bonus ? `<small>+ ${UI.esc(bonus.name)}</small>` : ''}</button>` : ''}</div>
-      <div class="pk-pf">${pk.limit ? `<span class="pk-lim">이번 주 ${n}/${pk.limit}</span>` : '<span></span>'}<button class="pk-ob" data-odds="${pk.id}"${sid}>확률</button></div></div>`;
+      <div class="pk-pf">${pk.total ? `<span class="pk-lim">이벤트 기간 ${tn}/${pk.total}</span>` : pk.limit ? `<span class="pk-lim">이번 주 ${n}/${pk.limit}</span>` : '<span></span>'}<button class="pk-ob" data-odds="${pk.id}"${sid}>확률</button></div></div>`;
+  },
+  // 이벤트 기간 구매 횟수 (pk.total): 판타지는 저장에 (F.tot), 미리보기는 이 화면 동안만
+  tot: {},
+  totS() { return typeof Fantasy !== 'undefined' && Fantasy.on() ? (Fantasy.F().tot ||= {}) : this.tot; },
+  totN(pk) { return this.totS()[pk.id] || 0; },
+  totAdd(pk) { const T = this.totS(); T[pk.id] = (T[pk.id] || 0) + 1; },
+  // 상점 맨 위: 진행 중인 이벤트의 기간 한정 팩 (미리보기에서는 항상)
+  evShop(FZ) {
+    const L = this.LIST.filter(pk => pk.g === 'evshop' && (!FZ || typeof FzEvent === 'undefined' || FzEvent.live(pk.ev))); if (!L.length) return '';
+    const E = typeof FzEvent !== 'undefined' ? FzEvent.ev('rs27') : null;
+    return `<div class="pk-sec pk-evsec"><h3>RS27 이벤트 <small>기간 한정${E ? ` · ~ ${E.until.slice(5).replace('-', '.')}까지` : ''} · 이벤트 기간 동안 ${L[0].total}번까지 · RS27 카드는 다른 팩에서도 나옵니다</small></h3><div class="pk-shop">${L.map(pk => this.packCard(pk)).join('')}</div></div>`;
   },
   showOdds(pk) {
     const ov = document.createElement('div'), up = this.pickups(); ov.className = 'pk-ov';
@@ -391,8 +452,9 @@ const Packs = {
             <p class="pk-note"><b>대회 순위 보상</b> (코인 · 🛡 강화 보호권) — 정규 시즌 1위 🪙 50,000 + 🛡2 · 플레이오프 우승 🪙 80,000 + 🛡3 · 국제대회 우승 🪙 150,000 + 🛡5 · 예선(플레이-인 · Road to MSI · 월즈 선발전 · Road to EWC)은 우승이 아니라 1위 🪙 30,000 + 🛡1, 보상 팩 없음. 꼴찌여도 🪙 8,000</p>
             <p class="pk-note"><b>우승 보상 팩</b> — 월즈: 월즈 우승 팩 (모든 카드 OVR 상위 50장) · MSI: MSI 우승 팩 (상위 100장) · 퍼스트 스탠드 · EWC: ELITE 선택 팩 · 리그 최종 플레이오프: ICON 확정 팩 · 다른 플레이오프: 하이라이트 팩 · 정규 시즌 · 컵: 프로 플러스 팩</p>` : `<h3>판타지 리그 승급 보상 <small>첫 승급 1회 · 판타지 모드에서</small></h3><div class="pk-promo">${this.PROMO.map(([t, r]) => `<div><b>${t}</b><span>${r}</span></div>`).join('')}</div>`}</div>
       </div>
-      ${this.GROUPS.filter(([g]) => g === 'admin' ? FZ && typeof Fantasy !== 'undefined' && Fantasy.admin() : !FZ || !['start', 'special'].includes(g)).map(([g, h, d]) => `<div class="pk-sec"><h3>${h} <small>${d}</small></h3><div class="pk-shop">${this.LIST.filter(pk => pk.g === g && (pk.price || !FZ)).map(pk => this.packCard(pk)).join('')}</div></div>`).join('')}
-      ${FZ && (Fantasy.F().gift || []).length ? `<div class="pk-sec pk-gifts"><h3>받은 보상 팩 <small>대회 우승 보상 — 눌러서 여세요</small></h3><div class="pk-shop">${Fantasy.F().gift.map((id, i) => { const pk = this.mk(id); return pk ? `<div class="pk-pack">${this.packArt(pk)}<div class="pk-odds">${this.tierP(pk).map(([t, p]) => `<span class="t-${t}">${this.TIER_KO[t]} ${this.pct(p)}</span>`).join('')}</div><div class="pk-buy"><button data-gift="${i}">열기</button><button data-odds="${pk.id}">확률</button></div></div>` : ''; }).join('')}</div></div>` : ''}
+      ${this.evShop(FZ)}
+      ${this.GROUPS.filter(([g]) => g === 'admin' ? FZ && typeof Fantasy !== 'undefined' && Fantasy.admin() : !FZ || !['start', 'special', 'event'].includes(g)).map(([g, h, d]) => `<div class="pk-sec"><h3>${h} <small>${d}</small></h3><div class="pk-shop">${this.LIST.filter(pk => pk.g === g && (pk.price || !FZ)).map(pk => this.packCard(pk)).join('')}</div></div>`).join('')}
+      ${FZ && (Fantasy.F().gift || []).length ? `<div class="pk-sec pk-gifts"><h3>받은 보상 팩 <small>대회 우승 · 이벤트 보상 — 눌러서 여세요</small></h3><div class="pk-shop">${Fantasy.F().gift.map((id, i) => { const pk = this.mk(id); return pk ? `<div class="pk-pack">${this.packArt(pk)}<div class="pk-odds">${this.tierP(pk).map(([t, p]) => `<span class="t-${t}">${this.TIER_KO[t]} ${this.pct(p)}</span>`).join('')}</div><div class="pk-buy"><button data-gift="${i}">열기</button><button data-odds="${pk.id}">확률</button></div></div>` : ''; }).join('')}</div></div>` : ''}
       ${this.opened.length ? `<div class="card"><div class="card-head"><h3>방금 뽑은 카드 <small>${this.opened.length}장</small></h3></div><div class="pk-grid">${this.opened.slice(0, 40).map(c => this.card(c, 'sm')).join('')}</div></div>` : ''}
     </div>`;
     el.onclick = e => {
@@ -402,14 +464,19 @@ const Packs = {
       const gb = e.target.closest('[data-gift]');
       if (gb && FZ) { const F = Fantasy.F(), i = +gb.dataset.gift, pk = this.mk(F.gift[i]); if (!pk) return; F.gift.splice(i, 1); PackFX.sfx('open');   // 보상 팩: 목록에서 빼고 바로 연다 (빼는 것도 같은 저장에 묶인다)
         const cs = this.open(pk); if (pk.scout) { Fantasy.pendScout(pk, cs); return this.play(pk, cs, sel => { Fantasy.gain(sel); Fantasy.pendScout(null); this.render(el); }); }
+        if (typeof FzEvent !== 'undefined') FzEvent.hit('pack');
         Fantasy.gain(cs); return this.play(pk, cs, () => this.render(el)); }
       const b = e.target.closest('[data-buy]'); if (!b || b.disabled) return;
       const pk = this.mk(b.dataset.buy), x = +b.dataset.x || 1; if (!pk) return;
       if (pk.g === 'admin' && !(typeof Fantasy !== 'undefined' && Fantasy.admin())) return UI.toast('관리자 전용 팩입니다');   // 화면에 안 보여도 구매 단계에서 한 번 더 막는다
       if (pk.limit && this.usedN(pk) >= pk.limit) return;
+      if (pk.total && this.totN(pk) >= pk.total) return UI.toast('이벤트 기간 구매 횟수를 다 썼습니다');
+      if (pk.ev && FZ && typeof FzEvent !== 'undefined' && !FzEvent.live(pk.ev)) return UI.toast('이벤트가 끝난 팩입니다');
       const cost = pk.price * (x === 10 ? 9 : 1);
       if (FZ) { if (!pk.price) return; if (this.coins < cost) return UI.toast(`코인이 부족합니다 (🪙 ${(cost - this.coins).toLocaleString()} 더 필요)`); }
       if (pk.limit) this.used[pk.id] = this.usedN(pk) + 1;
+      if (pk.total) this.totAdd(pk);
+      if (FZ && typeof FzEvent !== 'undefined') FzEvent.hit('pack', x === 10 ? 10 : 1);
       this.coins = FZ ? this.coins - cost : Math.max(0, this.coins - cost) || 500000; PackFX.sfx('open');
       const got = cards => { if (FZ) Fantasy.gain(cards); return cards; };
       if (x === 10) { const bonus = typeof pk.bulk === 'string' ? this.mk(pk.bulk) : null, cards = [];
@@ -426,18 +493,18 @@ const Packs = {
     // 스카우트(3장 중 1장): 다른 팩처럼 가장 좋은 카드로 전광판을 띄운 뒤, 마지막 화면에서 1장을 고른다. 고르기 전엔 닫을 수 없다 (새로고침하면 같은 3장)
     const SC = !!pk.scout, best = SC ? cards.reduce((a, c) => (c.ovr > a.ovr ? c : a), cards[0]) : cards[0], walk = !best.mat && (best.icon || best.ovr >= 80), tr = best.icon ? 'icon' : this.tierOf(best.ovr);
     this.warm(best);
-    const ov = document.createElement('div'); ov.className = `pk-stage f-${walk ? tr : 'none'}${best.icon ? '' : ` sz${this.yy() % 4}`}`; document.body.appendChild(ov);
+    const ov = document.createElement('div'); ov.className = `pk-stage f-${walk ? tr : 'none'}${best.icon ? '' : ` sz${best.rs ? 3 : this.yy() % 4}`}${best.rs ? ' rs' : ''}`; document.body.appendChild(ov);
     const S = { i: 0, timer: null, pick: -1 }, steps = [], flag = this.flagUrl(best.nation);
     // 전광판은 뽑힌 카드 디자인을 따라간다: 시즌 무늬 · 모양(연도 % 4) · 등급 색 · 연도 워터마크 · LIVE YY / ICON 칩
     const Y = this.yy() % 100, beams = `<div class="pk-arena"><i class="sl l"></i><i class="sl r"></i><div class="pk-crowd"></div></div>`;
-    const board = inner => `<div class="pk-board"><i class="pb-pat"></i><span class="pb-wm">${best.icon ? 'ICON' : Y}</span><span class="pb-ed">${best.icon ? 'ICON' : best.staff ? `STAFF <b>${Y}</b>` : `LIVE <b>${Y}</b>`}</span><div class="pk-step in">${inner}</div></div>`;
+    const board = inner => `<div class="pk-board"><i class="pb-pat"></i><span class="pb-wm">${best.icon ? 'ICON' : best.rs ? 27 : Y}</span><span class="pb-ed">${best.icon ? 'ICON' : best.staff ? `STAFF <b>${Y}</b>` : best.rs ? 'RS <b>27</b>' : `LIVE <b>${Y}</b>`}</span><div class="pk-step in">${inner}</div></div>`;
     // 단계: { html, ms(이 시간이 지나면 저절로 다음), scr(모니터 속 화면 질감) }
     // 1) 팩 흔들림 → 2) 모니터 속으로 → 3) 국적 → 4) 포지션 → 5) 팀 / 리그 → 6) 카드 + 환호 → 7) 나머지 카드
     // 전광판 없이 여는 팩: 흔들리던 팩이 하얗게 번쩍이며 터지고, 흰 화면이 걷히면서 카드가 나온다
     steps.push({ ms: 0, idle: 1, run: () => this.packArt(pk, 'big idle') + '<p class="pk-tap">팩을 눌러 여세요</p>' });
     steps.push({ ms: walk ? 1300 : 1150, run: () => { PackFX.sfx('shake'); return this.packArt(pk, 'big shake') + (walk ? '' : '<div class="pk-whiteout"></div>'); } });
     if (walk) {
-      steps.push({ ms: 1900, run: () => { PackFX.sfx('monitor'); PackFX.bgm(best.icon ? 'icon' : 'shop'); return `<div class="pk-mon"><div class="pk-mon-scr"><b>LM 27</b><small>LIVE</small></div><div class="pk-mon-stand"></div></div><div class="pk-flash"></div>`; } });
+      steps.push({ ms: 1900, run: () => { PackFX.sfx('monitor'); PackFX.bgm(best.icon ? 'icon' : best.rs ? 'rs' : 'shop'); return `<div class="pk-mon"><div class="pk-mon-scr"><b>LM 27</b><small>LIVE</small></div><div class="pk-mon-stand"></div></div><div class="pk-flash"></div>`; } });
       steps.push({ ms: 1700, scr: 1, bg: 1, run: () => { PackFX.sfx('nation'); return `<div class="pk-unflash"></div>${beams}${board(`${flag ? `<img class="pk-bflag" src="${flag}" alt="">` : ''}<b>${UI.esc(G.nationName(best.nation))}</b>`)}`; } });
       steps.push({ ms: 1500, scr: 1, bg: 1, run: () => { PackFX.sfx('role'); return `${beams}${board(`${best.staff ? `<b class="pk-role">COACH</b><small>${best.head ? '헤드 코치' : '코칭스태프'}</small>` : `${G.pos(best.role)}<b class="pk-role">${best.role}</b><small>${G.ROLE_KO[best.role]}</small>`}`)}`; } });
       steps.push({ ms: 1800, scr: 1, bg: 1, run: () => { PackFX.sfx(best.icon ? 'icon' : 'team'); return `${beams}${board(`${best.icon ? `${this.lgLogo(best.league, 'board')}<small class="pk-ic">ICON</small>` : `${G.team(best.team, 'pk-logo')}<b>${UI.esc(best.team.short)}</b><small>${UI.esc(best.league)}</small>`}`)}`; } });
