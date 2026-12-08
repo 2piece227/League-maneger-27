@@ -150,7 +150,7 @@ const Life = {
     const s = this.st();
     Player.all().forEach(({ p, t }) => {
       if (this.deadline(p) !== cy || s.dance[p.id]) return;
-      const H = (p.attributes || {}).hidden || {}, fire = (H.ambition || 11) + (H.loyalty || 11) * .5 + this.r('dance', p.id) * 8 > 18;
+      const H = (p.attributes || {}).hidden || {}, fire = (H.ambition || 11) + Persona.hid(p, 'loyalty') * .5 + this.r('dance', p.id) * 8 > 18;
       s.dance[p.id] = { y: cy, type: fire ? 'fire' : 'fade' };
       const m = World.morale(); m[p.id] = (m[p.id] || 0) + (fire ? 2 : -2);
       if ((p.ovr || 0) >= 80 || t.id === App.state.teamId) Market.post(`${p.name}, 입대 전 마지막 시즌`, fire ? `${Sim.josa(p.name, '이', '가')} 입대 전 마지막 시즌을 맞아 "후회 없이 불태우겠다"고 각오를 밝혔습니다.` : `${p.name}에게 올해는 입대 전 마지막 시즌입니다. 주변에서는 마음이 조금 떠난 것 같다는 이야기도 나옵니다.`, p.id);
@@ -223,7 +223,7 @@ const Life = {
 Engine.ACTS.lifeKeep = m => {
   const pid = m.ctx.pid, s = Life.st(); delete s.ask[pid];
   const h = Player.find(pid); if (!h) return;
-  const loyal = ((h.p.attributes || {}).hidden || {}).loyalty || 11, stay = Life.r('keep', pid, Clock.today()) < .45 + loyal / 20 * .3 + (typeof Rel !== 'undefined' ? (Rel.of(pid) - 50) / 200 : 0);
+  const loyal = Persona.hid(h.p, 'loyalty'), stay = Life.r('keep', pid, Clock.today()) < .45 + loyal / 20 * .3 + (typeof Rel !== 'undefined' ? (Rel.of(pid) - 50) / 200 : 0);
   if (stay) { const mo = World.morale(); mo[pid] = (mo[pid] || 0) + 1; Inbox.push({ from: { name: h.p.name, role: 'player' }, subject: `${h.p.name}, 한 시즌 더 뛰기로`, body: '감독님 말씀 듣고 마음을 바꿨습니다. 한 시즌 더 해 보겠습니다.' }); }
   else { Inbox.push({ from: { name: h.p.name, role: 'player' }, subject: `${h.p.name}, 은퇴 결정`, body: '붙잡아 주셔서 감사합니다. 그래도 지금이 떠날 때인 것 같습니다.' }); Life.retire(h.p, h.t, 'age'); }
 };

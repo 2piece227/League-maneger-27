@@ -21,7 +21,9 @@ const Persona = {
     'doran-choi-hyeon-jun': { until: '2027-03-31', tag: 'coach', favCoach: ['cvmax'], w: { money: .15, play: .45, win: .35, home: .5, loyal: .1 } },
   },
   LABEL: { oneclub: '원클럽맨', loyal: '의리파', money: '연봉 우선', win: '우승 우선', play: '출전 우선', abroad: '해외 진출 의향', stay: '익숙한 리그 선호' },
-  hid(p, k) { return ((p.attributes || {}).hidden || {})[k] ?? 11; },
+  LOY: {},
+  // 숨겨진 능력치. 1.1.0 새 커리어(econV2)의 충성도는 실제 경력 기반 값(data/loyalty.json)을 먼저 쓴다 — 숨은 값은 모두 기본값이라 구분이 없었다
+  hid(p, k) { if (k === 'loyalty' && App.state && App.state.econV2 && this.LOY[p.id] != null) return this.LOY[p.id]; return ((p.attributes || {}).hidden || {})[k] ?? 11; },
   years(p) { const j = typeof Fame !== 'undefined' && Fame.joined(p); return j ? Math.max(0, Fmt.daysBetween(j, Clock.today()) / 365) : 0; },
 
   of(p) {

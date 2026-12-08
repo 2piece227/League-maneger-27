@@ -205,7 +205,7 @@ Engine.ACTS.tradeNo = () => {};
 // 트레이드설에 대한 답 (선수 메시지)
 Engine.ACTS.rumorTalk = (m, arg) => {
   const pid = m.ctx.pid, hit = Player.find(pid); if (!hit) return;
-  const p = hit.p, loy = ((p.attributes || {}).hidden || {}).loyalty || 11, ours = m.ctx.ours !== false;
+  const p = hit.p, loy = Persona.hid(p, 'loyalty'), ours = m.ctx.ours !== false;
   if (typeof Meet !== 'undefined') Meet.clear(pid);
   if (arg === 'deny') { Rel.add(pid, ours ? 9 : 4, '트레이드설: 안심시킴'); if (typeof Meet !== 'undefined') Meet.st().denied[pid] = Clock.today(); }
   else if (arg === 'honest') Rel.add(pid, ours ? (loy >= 14 ? 6 : loy >= 10 ? 2 : -3) : (loy >= 10 ? 2 : -2), '트레이드설: 솔직하게 설명');
