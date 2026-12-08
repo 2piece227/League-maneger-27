@@ -288,6 +288,8 @@
 .lg-logo.lg-lck, .lg-logo.lg-lec { filter: brightness(0) invert(1); }   /* 원본이 남색 · 검정 → 어두운 화면에서는 흰색 */
 .lg-logo.sm { height: 16px; width: auto; max-width: 34px; }
 .pk-card.t-icon:not(.art) .lg-logo.sm.lg-lck, .pk-card.t-icon:not(.art) .lg-logo.sm.lg-lec { filter: none; }
+.pk-card.t-base .lg-logo.sm.lg-lck, .pk-card.t-base .lg-logo.sm.lg-lec { filter: none; }   /* 밝은 카드에서는 원래 색 */
+.lg-logo.sm.pk-lgi { height: 18px; max-width: 36px; }
 .lg-logo.big { width: 54px; height: 44px; flex: none; }
 .lg-logo.board { height: 110px; width: auto; max-width: 220px; filter: drop-shadow(0 0 18px var(--fc)); }
 .lg-logo.board.lg-lck, .lg-logo.board.lg-lec { filter: brightness(0) invert(1) drop-shadow(0 0 18px var(--fc)); }

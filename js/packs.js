@@ -219,7 +219,7 @@ const Packs = {
       <div class="pk-art">${full ? '' : c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${c.season ? `<small class="pk-yy">${UI.esc(c.season)}</small>` : ''}${UI.esc(c.name)}</div>
       ${!c.icon && c.trait && c.trait.name ? `<div class="pk-trait" title="${UI.esc(c.trait.desc || '')}">✦ ${UI.esc(c.trait.name)}</div>` : ''}
-      <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${c.icon ? `${this.lgLogo(c.league, 'sm')}<span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}<span class="pk-lg">${UI.esc(c.league)}</span>`}</div>
+      <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${c.icon ? `${this.lgLogo(c.league, 'sm')}<span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}${this.lgMark(c.league)}`}</div>
     </div>`;
   },
   // 재료 카드: OVR 대신 등급 보석 · '강화 재료' 띠 — 한눈에 선수 카드와 다르게
@@ -229,7 +229,7 @@ const Packs = {
       <div class="pm-gem"><i></i><b>${tk}</b></div><span class="pm-pos">${c.role}</span>
       <div class="pm-mono">${UI.esc(c.name.slice(0, 1).toUpperCase())}</div>
       <div class="pk-name">${UI.esc(c.name)}</div>
-      <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}<span class="pk-lg">${UI.esc(c.league)}</span></div>
+      <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${this.lgMark(c.league)}</div>
       <div class="pm-band">강화 재료</div>
     </div>`;
   },
@@ -241,7 +241,7 @@ const Packs = {
       <div class="pk-name">${UI.esc(c.name)}</div>
       <div class="pk-cst">${Object.entries(this.FIELD).map(([k, v]) => `<span><small>${v}</small><b>${c.st[k]}</b></span>`).join('')}</div>
       ${c.traits.length ? `<div class="pk-trait">✦ ${UI.esc(c.traits[0])}${c.traits.length > 1 ? ` +${c.traits.length - 1}` : ''}</div>` : ''}
-      <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${G.team(c.team, 'xs')}<span class="pk-lg">${UI.esc(c.league)}</span></div>
+      <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${G.team(c.team, 'xs')}${this.lgMark(c.league)}</div>
     </div>`;
   },
   // ---------- 상점 ----------
@@ -332,6 +332,8 @@ const Packs = {
   preImg(u) { if (!u || this._img[u]) return; const im = new Image(); im.decoding = 'async'; im.src = u; this._img[u] = im; if (im.decode) im.decode().catch(() => {}); },
   warm(c) { Object.values(this.BG).forEach(u => this.preImg(u)); if (!c) return;
     this.preImg(this.flagUrl(c.nation)); this.preImg(c.photo); if (c.team && c.team.logo) this.preImg(c.team.logo); if (c.icon && this.LGS.includes(c.league)) this.preImg(`assets/leagues/${c.league.toLowerCase()}.png`); },
+  // 카드 아래 리그 표시: LCK · LPL · LEC · LCS는 리그 로고, 그 밖(CL 등)은 글자
+  lgMark(lg) { return this.LGS.includes(lg) ? this.lgLogo(lg, 'sm pk-lgi') : `<span class="pk-lg">${UI.esc(lg || '')}</span>`; },
   lgLogo(lg, cls = '') { return this.LGS.includes(lg) ? `<img class="lg-logo lg-${lg.toLowerCase()} ${cls}" src="assets/leagues/${lg.toLowerCase()}.png" alt="${lg}" title="${lg}">` : `<b>${UI.esc(lg || '')}</b>`; },
   // ---------- 팩 디자인 ----------
   skin(pk) { return pk.g === 'start' ? 'k-start' : pk.choose === 'league' && !pk.iconOnly ? 'k-lg lg-' + pk.league : pk.skin || ''; },
