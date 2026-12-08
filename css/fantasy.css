@@ -265,3 +265,8 @@
 .fe-bonus { margin-top: 14px; display: grid; grid-template-columns: auto auto 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px dashed rgba(232,196,106,.45); }
 .fe-bonus i { height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; } .fe-bonus u { display: block; height: 100%; background: linear-gradient(90deg, #b98a2c, #fff1c2); }
 .fe-bonus em { font-style: normal; font-size: 13px; color: var(--muted, #8b93a7); } .fe-bonus.got { border-style: solid; } .fe-bonus.got em { color: #5ef08f; }
+/* 일일보상 남은 시간 */
+.fe-cd { font-size: 11px; font-family: var(--f-ui); color: var(--gold-2, #e8c46a); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fe-cd.soon { color: var(--muted, #8b93a7); }
+.fe-next { margin: 10px 0 0; font-size: 14px; color: var(--muted, #8b93a7); } .fe-next b { color: var(--gold-2, #e8c46a); font-variant-numeric: tabular-nums; font-size: 16px; margin-left: 4px; }
+@media (max-width: 760px) { .fe-cd { font-size: 10px; } }
