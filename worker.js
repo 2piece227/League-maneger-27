@@ -2,6 +2,7 @@
 //   정적 파일 (/ 소개 페이지 · /play/ 게임)은 build.sh가 만든 dist/에서 워커 없이 바로 나간다
 //   /api/online   → 지금 접속자 수 (WebSocket · Durable Object 하나)
 //   /api/room/코드 → 판타지 온라인 대련 방 (WebSocket · Durable Object 하나가 방 하나)
+//   /api/save…     → 로그인 계정별 클라우드 세이브 (R2 버킷 SAVES · 아래 cloudSave)
 import { DurableObject } from 'cloudflare:workers';
 
 const CODE = /^[A-HJ-NP-Z2-9]{6}$/;   // 헷갈리는 글자(I · O · 0 · 1) 없는 6자리
@@ -15,6 +16,7 @@ export default {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
       return env.PRESENCE.get(env.PRESENCE.idFromName('global')).fetch(req);
     }
+    if (/^\/(?:play\/)?api\/save(?:\/|$)/.test(p)) return cloudSave(req, env, p.replace(/^\/play/, ''));
     const api = p.match(/^\/(?:play\/)?api\/room\/([^/]+)$/);
     if (api) {
       const code = api[1].toUpperCase();
@@ -25,6 +27,54 @@ export default {
     return env.ASSETS.fetch(req);   // 정적 파일은 보통 여기까지 오지 않는다 (run_worker_first는 /api/…만)
   },
 };
+
+// ---------- 클라우드 세이브 ----------
+//   로그인(Supabase: 디스코드 · 구글)한 계정마다 R2 버킷 SAVES의 '<ns>/<계정 id>/<칸>'에 세이브 파일을 둔다
+//   ns: live(lm27.party · 라이브 복사본) · dev(관리자 빌드) — 개발 중인 세이브가 라이브 게임에 섞이지 않게
+//   칸: fz(판타지) · c-<커리어 id> — 계정마다 ns별 최대 SAVE_MAX칸, 한 칸 최대 SAVE_SIZE
+//   GET /api/save?ns=live → 목록 · GET/PUT/DELETE /api/save/<ns>/<칸> → 받기 · 올리기 · 지우기
+//   토큰 확인은 Supabase에 직접 묻는다 (/auth/v1/user). 공개 키(publishable)만 쓴다 — 비밀 키는 여기 두지 않는다
+const SB_URL = 'https://hehqavwgpeuwlzehwtst.supabase.co', SB_KEY = 'sb_publishable_kusdYrAnhdngNNM3hK5Jqw_wLadC6nr';
+const SAVE_ORIGIN = /^https:\/\/((www\.|beta\.)?lm27\.party|2piece227\.github\.io|[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev)$/;
+const SAVE_NS = /^(live|dev)$/, SAVE_SLOT = /^(fz|c-[\w-]{1,48})$/, SAVE_MAX = 8, SAVE_SIZE = 12 << 20;
+const authCache = new Map();   // 토큰 → { uid, until } (같은 워커 안에서 잠깐만)
+async function saveUser(req) {
+  const tok = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!tok || tok.length > 4096) return null;
+  const c = authCache.get(tok); if (c && c.until > Date.now()) return c;
+  const r = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + tok } });
+  if (!r.ok) return null;
+  const u = await r.json().catch(() => null);
+  if (!u || !u.id || u.is_anonymous) return null;   // 익명 계정(예전 투표용)은 세이브를 못 둔다
+  const v = { uid: u.id, until: Date.now() + 5 * 60 * 1000 };
+  if (authCache.size > 500) authCache.clear();
+  authCache.set(tok, v); return v;
+}
+async function cloudSave(req, env, p) {
+  const o = req.headers.get('Origin') || '', cors = { 'Access-Control-Allow-Origin': SAVE_ORIGIN.test(o) ? o : 'https://lm27.party', 'Access-Control-Allow-Methods': 'GET,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type,X-Save-Meta', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
+  const out = (body, status = 200, h = {}) => new Response(typeof body === 'string' || body instanceof ReadableStream ? body : JSON.stringify(body), { status, headers: { 'Cache-Control': 'no-store', ...(typeof body === 'object' && !(body instanceof ReadableStream) ? { 'Content-Type': 'application/json' } : {}), ...cors, ...h } });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  if (!env.SAVES) return out({ error: 'off' }, 503);
+  const me = await saveUser(req); if (!me) return out({ error: 'login' }, 401);
+  const u = new URL(req.url), m = p.match(/^\/api\/save\/([^/]+)\/([^/]+)$/);
+  if (!m) {
+    if (req.method !== 'GET' || !/^\/api\/save\/?$/.test(p)) return out({ error: 'bad' }, 400);
+    const ns = u.searchParams.get('ns') || 'live'; if (!SAVE_NS.test(ns)) return out({ error: 'bad' }, 400);
+    const L = await env.SAVES.list({ prefix: `${ns}/${me.uid}/`, include: ['customMetadata'] });
+    return out({ max: SAVE_MAX, saves: L.objects.map(x => { let meta = null; try { meta = JSON.parse((x.customMetadata || {}).meta || 'null'); } catch (e) {} return { slot: x.key.split('/').pop(), size: x.size, at: x.uploaded, meta }; }) });
+  }
+  const [, ns, slot] = m; if (!SAVE_NS.test(ns) || !SAVE_SLOT.test(slot)) return out({ error: 'bad' }, 400);
+  const key = `${ns}/${me.uid}/${slot}`;
+  if (req.method === 'GET') { const ob = await env.SAVES.get(key); return ob ? out(ob.body, 200, { 'Content-Type': 'application/octet-stream' }) : out({ error: 'none' }, 404); }
+  if (req.method === 'DELETE') { await env.SAVES.delete(key); return out({ ok: true }); }
+  if (req.method !== 'PUT') return out({ error: 'bad' }, 405);
+  const n = +(req.headers.get('Content-Length') || 0); if (n > SAVE_SIZE) return out({ error: 'big' }, 413);
+  const body = await req.arrayBuffer(); if (!body.byteLength || body.byteLength > SAVE_SIZE) return out({ error: body.byteLength ? 'big' : 'bad' }, body.byteLength ? 413 : 400);
+  let meta = '{}'; try { const x = JSON.parse(decodeURIComponent(req.headers.get('X-Save-Meta') || '%7B%7D')); meta = JSON.stringify({ label: String(x.label || '').slice(0, 80), date: String(x.date || '').slice(0, 10), savedAt: String(x.savedAt || '').slice(0, 30), team: String(x.team || '').slice(0, 12), fantasy: !!x.fantasy }); } catch (e) {}
+  if (!(await env.SAVES.head(key))) { const L = await env.SAVES.list({ prefix: `${ns}/${me.uid}/` }); if (L.objects.length >= SAVE_MAX) return out({ error: 'full', max: SAVE_MAX }, 409); }
+  await env.SAVES.put(key, body, { customMetadata: { meta } });
+  return out({ ok: true, size: body.byteLength });
+}
 
 // ---------- 온라인 대련 방 ----------
 //   서버는 방 상태(두 자리 · 준비 · 룰 · 단계)와 채팅만 들고 있고, 밴픽 · 관전 조작은 순서만 매겨 상대에게 그대로 전달한다 (경기는 두 화면이 같은 시드로 각자 계산)

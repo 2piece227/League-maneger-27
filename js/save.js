@@ -76,7 +76,7 @@ const BigStore = {
 const SaveSystem = {
   PRE: 'lm27.save.', FZ: 'lm27.save.fz', META: 'lm27.saveMeta', EXTRA: ['p1', 'p2', 'p3'],
   VERSION: 1,
-  TAG: { main: '저장', auto: '자동 저장', p1: '저장 시점 1', p2: '저장 시점 2', p3: '저장 시점 3', s1: '예전 슬롯 1', s2: '예전 슬롯 2', s3: '예전 슬롯 3' },
+  TAG: { main: '저장', auto: '자동 저장', p1: '저장 시점 1', p2: '저장 시점 2', p3: '저장 시점 3', s1: '예전 슬롯 1', s2: '예전 슬롯 2', s3: '예전 슬롯 3', cloud: '클라우드에서 받음' },
   fz() { return typeof Fantasy !== 'undefined' && Fantasy.on(); },
   cid(st = App.state) { return st && (st.cid ||= String(st.seed || Date.now().toString(36)).replace(/[^\w-]/g, '')); },
   ckey(cid, tag) { return `${this.PRE}c.${cid}.${tag}`; },
@@ -93,7 +93,7 @@ const SaveSystem = {
   metaSave() { try { localStorage.setItem(this.META, JSON.stringify(this._meta || {})); } catch (e) {} },
   sum(d) { return d ? { label: d.label, date: d.date, savedAt: d.savedAt, team: d.team, fantasy: !!d.fantasy } : null; },
   meta(k) { const M = this.metas(); if (!M[k] && this.has(k)) { M[k] = this.sum(Store.get(k)); this.metaSave(); } return M[k] || null; },
-  put(k, d) { if (!Store.set(k, d)) return false; this.metas()[k] = this.sum(d); this.metaSave(); return true; },
+  put(k, d) { if (!Store.set(k, d)) return false; this.metas()[k] = this.sum(d); this.metaSave(); if (typeof CloudSave !== 'undefined') CloudSave.queue(k); return true; },   // 클라우드 자동 올리기 (js/cloudsave.js)
   drop(k) { Store.del(k); delete this.metas()[k]; this.metaSave(); },
   // 예전 저장 옮기기: 슬롯 1~3 · 자동 저장 → 그 커리어의 칸 (커리어는 시드로 구분), 판타지 칸 f1~f3 · fauto → 가장 최근 것 하나만
   migrate() {
