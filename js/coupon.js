@@ -24,7 +24,7 @@ window.Coupon = {
     if (c.puzzle) { const F = App.state.fantasy; if (!F) return '판타지 모드에서 쓸 수 있는 쿠폰입니다.'; const P = (F.puzzle ||= { have: {} }); const had = !!P.have[c.puzzle]; P.have[c.puzzle] = 1; got.push(had ? '스페셜 퍼즐 조각 (이미 있음)' : '스페셜 퍼즐 조각'); try { FzEvent.puzReward(); } catch (e) {} }
     if (c.coins) { const F = App.state.fantasy; if (!F) return '판타지 모드에서 쓸 수 있는 쿠폰입니다.'; if (!F.admin) F.coins += c.coins; got.push(`🪙 ${c.coins.toLocaleString()}`); }
     if (!c.infinite) used[code] = today;
-    try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
+    try { Fantasy.saveSoon(); } catch (e) {}
     return { ok: true, msg: `쿠폰 사용 완료: ${c.name || code}${got.length ? ' — ' + got.join(' · ') : ''}` };
   },
   // 개발자 권한: 이 기기에 기억해 두고(새 판타지도 관리자로 시작 — js/fantasy.js begin) 진행 중인 판타지에도 바로 준다
@@ -33,7 +33,7 @@ window.Coupon = {
   unadmin() {
     try { localStorage.removeItem(this.ADMIN_KEY); } catch (e) {}
     const F = App.state && App.state.fantasy;
-    if (F && F.admin) { delete F.admin; delete F.adk; F.coins = 50000; F.prot = 0; try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {} }
+    if (F && F.admin) { delete F.admin; delete F.adk; F.coins = 50000; F.prot = 0; try { Fantasy.saveSoon(); } catch (e) {} }
     try { FzEvent.badge(); } catch (e) {}
     return { ok: true, msg: '개발자 권한 해제 — 이제 일반 계정과 같아요 (코인 50,000 · 보호권 0)' };
   },
@@ -42,7 +42,7 @@ window.Coupon = {
     const F = App.state && App.state.fantasy;
     if (!F) return { ok: true, msg: '개발자 권한 등록 — 다음에 새로 시작하는 판타지부터 관리자 모드입니다' };
     Object.assign(F, { admin: 1, adk: 2, prot: 999, coins: Fantasy.INF }); delete F.exAdmin;
-    try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
+    try { Fantasy.saveSoon(); } catch (e) {}
     return { ok: true, msg: '개발자 권한 적용 — 이 판타지는 관리자 모드입니다 (무제한 코인 · 관리자 팩)' };
   },
 };

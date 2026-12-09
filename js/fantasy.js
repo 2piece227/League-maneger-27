@@ -197,10 +197,17 @@ const Fantasy = {
       else if (!F.lineup[o.role]) F.lineup[o.role] = o.uid;
     });
     if (App.careerActive && typeof Squad !== 'undefined') Squad.apply();
-    // 뽑은 카드는 바로 저장 (불러오기로 되돌릴 수 없게) — 저장(약 50ms+)이 팩 여는 순간 화면을 멈추지 않게, 팩 화면이 먼저 그려진 뒤 한 번에 (여러 번 열어도 한 번)
-    if (App.careerActive && !this._cmt) { this._cmt = setTimeout(() => { this._cmt = 0; try { SaveSystem.commit(); } catch (e) {} }, 80);
-      if (!this._cmtHook) { this._cmtHook = 1; addEventListener('pagehide', () => { if (this._cmt) { clearTimeout(this._cmt); this._cmt = 0; try { SaveSystem.commit(); } catch (e) {} } }); } }
+    if (App.careerActive) this.saveSoon();   // 뽑은 카드는 저장 (불러오기로 되돌릴 수 없게)
   },
+  // 판타지 저장 예약: 저장(압축)이 무거워(느린 기기에서 수백 ms) 팩 연출 중에 하면 화면이 끊긴다
+  //   → 팩 · 퍼즐 연출 화면이 닫힌 뒤 한 번에 저장. 여러 번 불러도 한 번. 창을 닫거나 다른 앱으로 가면 바로 저장 (되돌리기 방지 유지)
+  saveSoon() {
+    this._dirty = 1; if (this._cmt) return;
+    if (!this._cmtHook) { this._cmtHook = 1; addEventListener('pagehide', () => this.flush()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.flush(); }); }
+    const run = () => { if (document.querySelector('.pk-stage')) { this._cmt = setTimeout(run, 400); return; } this._cmt = 0; this.flush(); };
+    this._cmt = setTimeout(run, 150);
+  },
+  flush() { if (!this._dirty) return; clearTimeout(this._cmt); this._cmt = 0; this._dirty = 0; try { SaveSystem.commit(); } catch (e) {} },
   // 스카우트 팩(3장 중 1장): 고르기 전에 닫거나 새로고침해도 같은 3장이 다시 나온다
   pendScout(pk, cards) {
     const F = this.F(); if (!F) return;
@@ -671,7 +678,7 @@ const FzEvent = {
       if (W.every(x => days[x]) && !bon[wk]) { bon[wk] = 1; add += this.WEEK_BONUS; msg += ` · 주간 개근 보너스 🪙 +${this.WEEK_BONUS}!`; }
       if (!F.admin) F.coins += add;
       Object.keys(days).forEach(k => { if (k < W[0]) delete days[k]; });   // 지난 주 기록은 지운다 (저장 크기)
-      try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
+      Fantasy.saveSoon();
       UI.toast(msg, 3500); this.daily(el); this.badge();
     };
   },
@@ -795,7 +802,7 @@ Object.assign(FzEvent, {
     if (pk.scout) { Fantasy.pendScout(pk, cs); return Packs.play(pk, cs, sel => { Fantasy.gain(sel); Fantasy.pendScout(null); if (after) after(); }); }
     Fantasy.gain(cs); Packs.play(pk, cs, () => { if (after) after(); });
   },
-  save() { try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {} },
+  save() { Fantasy.saveSoon(); },
   // 이벤트가 끝나면: 남은 토큰 → 코인 (한 번)
   settle() {
     if (!Fantasy.on()) return; const F = Fantasy.F(), t = this.rday();
@@ -866,7 +873,7 @@ Object.assign(FzEvent, {
     }
     const dn = out.filter(o => !o.isNew).length; out.coin = dn * this.DUP_COIN; if (out.coin && !F.admin) F.coins = (F.coins || 0) + out.coin;
     const g = this.puzReward(true); out.push(...g); out.rw = g.rw;
-    try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
+    Fantasy.saveSoon();
     return out;
   },
   puzReg() { return this.PUZ.boards.filter(B => !B.special); },
@@ -941,7 +948,7 @@ Object.assign(FzEvent, {
       H[best]--;
     }
     H[k] = 1; this.puzReward();
-    try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
+    Fantasy.saveSoon();
     return true;
   },
   more(el) {
@@ -1060,7 +1067,7 @@ Object.assign(FzEvent, {
     const rs = el.querySelector('[data-pzreset]'); if (rs) rs.onclick = () => {
       if (!confirm('퍼즐 진행(모은 조각 · 중복)을 모두 지울까요? 개발 테스트용입니다.')) return;
       F.puzzle = { have: {} }; this._pzPick = null;
-      try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
+      Fantasy.saveSoon();
       UI.toast('퍼즐을 초기화했어요'); this.puzzle(el);
     };
   },
