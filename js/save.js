@@ -7,6 +7,13 @@ const Store = {
   //   (예전에는 새로고침 대비 사본만 압축하지 않아, 몇 시즌이 지나면 그 사본 하나가 공간을 다 차지해 저장이 실패했다 — 베타 제보)
   big(k) { return k.startsWith('lm27.save.') || k === 'lm27.resume'; },
   set(k, v, pre) {   // pre: 미리 압축한 문자열 (같은 내용을 두 칸에 저장할 때 압축을 한 번만)
+    if (this.big(k) && BigStore.ok && !pre && this.lzw()) {
+      // 압축은 백그라운드 워커에서 (하루 진행마다 화면이 0.1~0.5초 멈추던 원인). 우선 압축 안 한 사본을 바로 넣어 두고, 압축이 끝나면 덮어씀
+      const raw = JSON.stringify(v), id = (this._seq[k] = (this._seq[k] || 0) + 1);
+      BigStore.cache[k] = raw; BigStore.put(k, raw);
+      this._w.postMessage({ k, id, s: raw });
+      return true;
+    }
     let s;
     if (pre && this.big(k)) s = pre; else try { s = JSON.stringify(v); if (this.big(k) && typeof LZString !== 'undefined') s = this.LZ + LZString.compressToUTF16(s); } catch (e) { console.warn('[save] 저장 실패', e); return false; }
     if (this.big(k) && BigStore.ok) { BigStore.cache[k] = s; BigStore.put(k, s).then(ok => { if (!ok && k !== 'lm27.resume' && typeof UI !== 'undefined' && UI.toast) UI.toast('저장하지 못했습니다. 기기 저장 공간을 확인해 주세요.', 5000); }); return true; }
@@ -16,6 +23,18 @@ const Store = {
     }
     if (typeof UI !== 'undefined' && UI.toast && k !== 'lm27.resume') UI.toast('저장 공간이 부족해 저장하지 못했습니다. 안 쓰는 슬롯을 지워 주세요.', 5000);
     return false;
+  },
+  _w: null, _seq: {}, _wf: false,
+  lzw() {
+    if (this._w) return true; if (this._wf || typeof Worker === 'undefined') return false;
+    try {
+      const url = new URL('js/vendor/lz-string.min.js', location.href).href;
+      const src = `importScripts(${JSON.stringify(url)});onmessage=e=>{const d=e.data;postMessage({k:d.k,id:d.id,s:'LZ1:'+LZString.compressToUTF16(d.s)});};`;
+      this._w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      this._w.onmessage = e => { const { k, id, s } = e.data; if (this._seq[k] !== id || !(k in BigStore.cache)) return; BigStore.cache[k] = s; BigStore.put(k, s).then(ok => { if (!ok && k !== 'lm27.resume' && typeof UI !== 'undefined' && UI.toast) UI.toast('저장하지 못했습니다. 기기 저장 공간을 확인해 주세요.', 5000); }); };
+      this._w.onerror = () => { this._wf = true; this._w = null; };
+      return true;
+    } catch (e) { this._wf = true; return false; }
   },
   pack(v) { const s = JSON.stringify(v); return typeof LZString !== 'undefined' ? this.LZ + LZString.compressToUTF16(s) : s; },
   unpack(s) { if (s && s.startsWith(this.LZ)) s = LZString.decompressFromUTF16(s.slice(this.LZ.length)); return JSON.parse(s); },
@@ -155,7 +174,7 @@ const SaveSystem = {
   // 판타지 진행 확정: 팩 · 강화 결과가 나오는 순간과 날짜가 넘어갈 때. 새로고침 대비 사본도 같이 (사본이 더 예전 상태로 되돌리지 않게)
   commit() {
     if (!this.fz() || !this.canSave()) return false;
-    const d = this.snapshot(), pre = App.careerActive ? Store.pack(d) : null; if (!this.put(this.FZ, d, false, pre)) return false;
+    const d = this.snapshot(), pre = null; if (!this.put(this.FZ, d, false, pre)) return false;
     if (App.careerActive) { Store.set(this.RESUME, d, pre); try { sessionStorage.setItem(this.TAB, '1'); } catch (e) {} }
     return true;
   },

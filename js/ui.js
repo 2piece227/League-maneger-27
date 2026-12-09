@@ -64,7 +64,8 @@ UI.lazyRows = function (tb, first = 60) {
   if (rows.length <= first + 20) return;
   rows.slice(first).forEach(r => r.classList.add('lz-hide'));
   let shown = first;
-  const sent = document.createElement('tr'); sent.className = 'lz-sent'; sent.innerHTML = '<td colspan="99"></td>';
+  const sent = document.createElement('tr'); sent.className = 'lz-sent'; sent.innerHTML = '<td colspan="99"><button class="btn-ghost sm lz-all">전체 펼치기 (' + rows.length + '줄)</button></td>';
+  sent.querySelector('.lz-all').onclick = e => { e.stopPropagation(); rows.forEach(r => r.classList.remove('lz-hide')); shown = rows.length; io.disconnect(); sent.remove(); };
   tb.appendChild(sent);
   const io = new IntersectionObserver(es => {
     if (!es.some(e => e.isIntersecting)) return;

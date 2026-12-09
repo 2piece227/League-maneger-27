@@ -8,7 +8,7 @@
       im.dataset.retry = n + 1;
       const src = im.getAttribute('src').replace(/([?&])r=\d+$/, '').replace(/[?&]$/, '');
       setTimeout(() => { im.loading = 'eager'; im.src = src + (src.includes('?') ? '&' : '?') + 'r=' + (n + 1); }, 300 * (n + 1));
-    } else if (im.dataset.pf != null) { const i = document.createElement('i'); i.textContent = im.dataset.pf; im.replaceWith(i); }   // 팩 카드 사진: 끝내 안 되면 이름 첫 글자로
+    } else if (im.dataset.pf != null) { const i = document.createElement('i'); i.textContent = im.dataset.pf; i.dataset.n = im.dataset.pf; im.replaceWith(i); }   // 팩 카드 사진: 끝내 안 되면 이름 첫 글자로
     else im.style.visibility = 'hidden';
   }, true);
 })();

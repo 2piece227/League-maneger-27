@@ -460,3 +460,10 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 .pz-oth{width:44px;height:30px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .pz-oth>*{max-width:44px!important;max-height:30px!important;width:auto!important;height:auto!important}
 .pz-oth img,.pz-oth svg{max-width:40px;max-height:28px}
+.pz-ogrp{display:flex;flex-direction:column;gap:2px}.pz-ogrp>summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:6px;background:var(--panel2,#1b2232);font-size:13px;list-style:none}.pz-ogrp>summary::-webkit-details-marker{display:none}.pz-ogrp>summary::before{content:"▸";margin-right:8px;opacity:.6}.pz-ogrp[open]>summary::before{content:"▾"}.pz-ogrp>summary b{flex:1}.pz-ogrp>summary span{color:var(--muted);font-size:11px}
+/* 내 카드: 선수 · 코치 · 재료 카드 묶음 접기 */
+.fz-fold > .card-head { cursor: pointer; user-select: none; }
+.fz-fold > .card-head h3::before { content: '▾'; display: inline-block; margin-right: 6px; opacity: .6; transition: transform .15s; }
+.fz-fold.folded > .card-head h3::before { transform: rotate(-90deg); }
+.fz-fold.folded > :not(.card-head) { display: none !important; }
+.fz-fold.folded > .card-head { margin-bottom: 0; }

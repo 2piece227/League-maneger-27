@@ -381,11 +381,16 @@ const Fantasy = {
       <div class="card"><div class="card-head"><h3>주전 라인업 <small>카드를 누르면 카드 프로필 · 주전 지정 · 판매</small></h3></div>
         <div class="fc-line">${this.ROLES.map(slot).join('')}<div class="fz-sep"></div>${[0, 1, 2].map(i => { const c = this.card(F.staff[i]); return `<div class="fc-slot">${c ? `<div data-uid="${c.uid}">${Packs.card(this.view(c), 'sm')}</div>` : `<div class="fz-ph"><b>COACH</b><small>빈 자리</small></div>`}<b>코치 ${i + 1}</b></div>`; }).join('')}</div>
         <p class="pk-note">승리 🪙 ${this.WIN.toLocaleString()} + 재료 카드 1장 · 패배 🪙 ${this.LOSS.toLocaleString()} — 경기 결과에 따라 코인이 쌓입니다. 카드는 뽑은 시즌 능력치 그대로이고 자라지 않습니다 — 강화로 올리세요 (카드 → 강화).</p></div>
-      <div class="card"><div class="card-head"><h3>선수 카드 <small>${mine.length}장</small></h3><button class="btn-ghost sm" data-bulk>일괄 판매</button></div><div class="pk-grid fc-grid">${mine.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('')}</div></div>
+      <div class="card"><div class="card-head"><h3>🎮 선수 카드 <small>${mine.length}장</small></h3><button class="btn-ghost sm" data-bulk>일괄 판매</button></div><div class="pk-grid fc-grid">${mine.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('')}</div></div>
+      <div class="card"><div class="card-head"><h3>🧑‍🏫 코치 카드 <small>${staff.length}장 · 최대 3명 배치 · 배치한 코치의 육성 능력치가 강화 성공 확률을 올립니다: 지금 ×${this.coachMul().toFixed(2)}</small></h3></div><div class="pk-grid fc-grid">${staff.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('') || '<p class="pk-note">스태프 팩에서 코치 카드를 뽑을 수 있습니다.</p>'}</div></div>
       <div class="card"><div class="card-head"><h3>재료 카드 <small>${mats.length}장 · 강화 전용 (경기 출전 불가) · ${Object.entries(Packs.MAT).map(([k, [n]]) => `${n} ${mats.filter(c => c.mat === k).length}`).join(' · ')}</small></h3></div><div class="pk-grid fc-grid">${mats.map(c => `<div data-uid="${c.uid}">${Packs.card(c, 'sm')}</div>`).join('') || '<p class="pk-note">팩 상점의 재료 팩 · 경기 승리로 얻습니다. 강화할 때 재료로 쓰세요.</p>'}</div></div>
-      <div class="card"><div class="card-head"><h3>스태프 카드 <small>${staff.length}장 · 최대 3명 배치 · 배치한 코치의 육성 능력치가 강화 성공 확률을 올립니다: 지금 ×${this.coachMul().toFixed(2)}</small></h3></div><div class="pk-grid fc-grid">${staff.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('') || '<p class="pk-note">스태프 팩에서 코치 카드를 뽑을 수 있습니다.</p>'}</div></div>
     </div>`;
     this._el = el;
+    // 선수 · 코치 · 재료 카드 묶음 접기 (제목 줄 누르기) — 접은 상태는 이 기기에 기억
+    { let FO = {}; try { FO = JSON.parse(localStorage.getItem('lm27.fzFold') || '{}'); } catch (e) {}
+      el.querySelectorAll('.card').forEach(cd => { const h = cd.querySelector(':scope > .card-head h3'); const m = h && /(선수|코치|재료) 카드/.exec(h.textContent); if (!m) return;
+        const k = m[1]; cd.classList.add('fz-fold'); cd.classList.toggle('folded', !!FO[k]);
+        cd.querySelector(':scope > .card-head').addEventListener('click', ev => { if (ev.target.closest('button,a,select')) return; ev.stopPropagation(); const f = cd.classList.toggle('folded'); FO[k] = f ? 1 : 0; try { localStorage.setItem('lm27.fzFold', JSON.stringify(FO)); } catch (e) {} }); }); }
     el.onclick = e => { if (e.target.closest('[data-bulk]')) return this.bulkSell(); const u = e.target.closest('[data-uid]'); if (u) { const c = this.card(+u.dataset.uid); if (c) this.show(c); } };   // 카드를 누르면 프로필 · 주전 지정 · 배치 · 판매
   },
   // ---------- 일괄 판매 ----------
@@ -725,8 +730,10 @@ Object.assign(FzEvent, {
         { id: 'm1', pack: 'mat', tok: 20, lim: 10 },
         { id: 'g1', prot: 1, tok: 40, lim: 5, name: '강화 보호권 1장', desc: '강화에 실패해도 단계가 내려가지 않아요' },
       ],
-      // 교환: RS27 카드 1장 → 토큰(이벤트 기간에만) 또는 강화 보호권 — 판매가보다 넉넉하게
-      trade: [[94, 300, 5], [88, 120, 2], [85, 80, 1], [0, 50, 1]],
+      // 교환: RS27 카드 1장 → 토큰(이벤트 기간에만) 또는 강화 보호권 (2026-12-09 물가 조정)
+      //   예전 값은 RS27 팩(60🎟)을 사서 교환하면 평균 76🎟이 돌아와 토큰이 무한히 불었음
+      //   → 팩 값의 약 절반만 돌아오게: RS27 팩 60🎟 → 평균 29🎟 · 85+ 팩 150🎟 → 40🎟 · 84 이하는 보호권 교환 없음
+      trade: [[94, 120, 3], [88, 45, 1], [85, 30, 1], [0, 20, 0]],
     },
   ],
   // 행운의 퍼즐판 미션 (상시): 퍼즐 토큰(파란 🎟) 지급 · 토큰 1개 = 퍼즐 조각 팩 1번
@@ -754,7 +761,7 @@ Object.assign(FzEvent, {
         <p><b>${UI.esc(this.pkLabel(pk))}</b> ${n}개 — 한 팩에 카드 ${pk.n}장${n > 1 ? ` (총 ${pk.n * n}장)` : ''}</p>
         ${pk.desc ? `<p class="pk-note">${UI.esc(pk.desc)}</p>` : ''}${pk.fixed && pk.role ? `<p class="pk-note">${G.ROLE_KO[pk.role] || pk.role} 포지션 선수만 나와요</p>` : ''}
         <p class="pk-note">등급별 확률 (1장당)</p><div class="pk-odds">${tier}</div></div></div>`,
-      actions: [{ label: '선수별 확률 보기', onClick: () => { Packs.showOdds(pk); } }, { label: '닫기', primary: true }] });
+      actions: [{ label: '선수별 확률 보기', onClick: () => { Packs.showOdds(pk, () => this.puzPackInfo(gid, n)); } }, { label: '닫기', primary: true }] });
   },
   puzGiftN(gid) { return (Fantasy.F().gift || []).filter(x => x === gid).length; },
   // 획득: 그 보상 팩을 한꺼번에 모두 연다 (루키 팩 10개 → 한 번에 10개)
@@ -947,7 +954,7 @@ Object.assign(FzEvent, {
     ov.innerHTML = `<div class="pk-ovb"><div class="pk-ovh"><div><h3>퍼즐 조각 팩 <small>확률 · 1번 뽑기당</small></h3>
       <p>조각 ${this.puzN()}개 전부 같은 확률(${pc})로 나옵니다. 이미 가진 조각도 다시 나올 수 있고, 3개 뽑기는 1개 뽑기를 3번 한 것과 같아요.</p></div><button class="pk-ovx">닫기</button></div>
       <div class="pk-odds">${R.map(B => `<span>${UI.esc(B.name)} ${(100 / R.length).toFixed(2)}%</span>`).join('')}</div>
-      <div class="pk-ovl">${R.map((B, bi) => Array.from({ length: 9 }, (_, i) => `<div class="pk-orow t-star pz-orow"><span class="pz-oth">${this.puzPiece(`${bi + 1}-${i + 1}`)}</span><span>${UI.esc(B.name)} 조각</span><em>${pc}</em></div>`).join('')).join('')}</div></div>`;
+      <div class="pk-ovl">${R.map((B, bi) => `<details class="pz-ogrp"${bi ? '' : ' open'}><summary><b>${UI.esc(B.name)}</b><span>조각 9개 · 합계 ${(100 / R.length).toFixed(2)}%</span></summary>${Array.from({ length: 9 }, (_, i) => `<div class="pk-orow t-star pz-orow"><span class="pz-oth">${this.puzPiece(`${bi + 1}-${i + 1}`)}</span><span>${UI.esc(B.name)} 조각</span><em>${pc}</em></div>`).join('')}</details>`).join('')}</div></div>`;
     document.body.appendChild(ov);
     ov.onclick = e => { if (e.target === ov || e.target.closest('.pk-ovx')) ov.remove(); };
   },
@@ -1110,10 +1117,10 @@ Object.assign(FzEvent, {
     if (!FZ) { el.innerHTML = this.head('교환', 'RS27 카드를 이벤트 토큰이나 강화 보호권으로 바꿀 수 있어요.') + '<div class="card"><p class="pk-note">판타지 모드에서 쓸 수 있어요.</p></div>'; return; }
     const F = Fantasy.F(), on = u => Object.values(F.lineup || {}).includes(u), L = F.cards.filter(c => c.rs).sort((a, b) => b.ovr - a.ovr || a.uid - b.uid), lv = this.live('rs27');
     const val = c => e.trade.find(([m]) => c.ovr >= m), X = lv ? this.st('rs27') : null;
-    el.innerHTML = this.head('교환', `RS27 카드 1장을 ${lv ? '이벤트 토큰이나 ' : ''}강화 보호권으로 바꿀 수 있어요 — 판매보다 넉넉하게 드려요. 주전으로 뛰는 카드는 교환할 수 없어요.`) + `
+    el.innerHTML = this.head('교환', `RS27 카드 1장을 ${lv ? '이벤트 토큰이나 ' : ''}강화 보호권(OVR 85 이상)으로 바꿀 수 있어요. 주전으로 뛰는 카드는 교환할 수 없어요.`) + `
       <div class="card"><div class="card-head"><h3>RS27 카드 <small>${L.length}장${lv ? ` · 🎟 ${X.tok.toLocaleString()} 보유` : ' · 이벤트가 끝나 토큰 교환은 닫혔어요'}</small></h3></div>
         <div class="fe-trg">${L.length ? L.map(c => { const [, tk, pr] = val(c), busy = on(c.uid), arm = this._arm === c.uid;
-          return `<div class="fe-tr${busy ? ' busy' : ''}"><div data-uid="${c.uid}">${Packs.card(Fantasy.view(c), 'xs')}</div><div class="fe-tra">${busy ? '<small>주전 출전 중</small>' : `${lv ? `<button class="btn-ghost sm${arm === 'tok' ? ' arm' : ''}" data-tr="${c.uid}:tok">🎟 ${tk}</button>` : ''}<button class="btn-ghost sm" data-tr="${c.uid}:prot">🛡 ${pr}</button>`}${c.lv ? `<small>${c.lv}강</small>` : ''}</div></div>`; }).join('')
+          return `<div class="fe-tr${busy ? ' busy' : ''}"><div data-uid="${c.uid}">${Packs.card(Fantasy.view(c), 'xs')}</div><div class="fe-tra">${busy ? '<small>주전 출전 중</small>' : `${lv ? `<button class="btn-ghost sm${arm === 'tok' ? ' arm' : ''}" data-tr="${c.uid}:tok">🎟 ${tk}</button>` : ''}${pr ? `<button class="btn-ghost sm" data-tr="${c.uid}:prot">🛡 ${pr}</button>` : ''}`}${c.lv ? `<small>${c.lv}강</small>` : ''}</div></div>`; }).join('')
           : '<p class="pk-note" style="padding:20px 0">RS27 카드가 없어요. 이벤트 미션 · 이벤트 상점 · 팩에서 얻을 수 있어요.</p>'}</div></div>`;
     el.onclick = ev => {
       const b = ev.target.closest('[data-tr]'); if (!b) return;
@@ -1121,6 +1128,7 @@ Object.assign(FzEvent, {
       const key = u + ':' + how; if (this._arm !== key) { this._arm = key; el.querySelectorAll('.arm').forEach(x => { x.classList.remove('arm'); x.textContent = x.dataset.t || x.textContent; }); b.dataset.t = b.textContent; b.classList.add('arm'); b.textContent = '한 번 더 누르면 교환'; return; }
       this._arm = null; const [, tk, pr] = val(c);
       F.cards = F.cards.filter(x => x !== c); delete Fantasy._cl['fz-' + c.uid]; F.staff = F.staff.filter(x => x !== c.uid);
+      if (how === 'prot' && !pr) return;
       if (how === 'tok' && this.live('rs27')) { this.st('rs27').tok += tk; UI.toast(`${c.name} RS27 → 🎟 +${tk}`); } else { F.prot = (F.prot || 0) + pr; UI.toast(`${c.name} RS27 → 🛡 강화 보호권 +${pr}`); }
       if (App.careerActive) SaveSystem.commit(); else this.save();
       this.trade(el);

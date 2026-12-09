@@ -691,6 +691,6 @@ kbd { font-family: var(--f-ui); font-size: 12px; padding: 1px 6px; border: 1px s
 html { -webkit-tap-highlight-color: transparent; }
 
 .lz-hide{display:none!important}
-.lz-sent td{height:1px;padding:0!important;border:0!important}
 /* 업데이트 노트: 화면 밖 지난 버전 글은 그리기 생략 */
 .upd.old{content-visibility:auto;contain-intrinsic-size:auto 600px}
+.lz-sent td{height:auto!important;text-align:center;padding:10px!important}

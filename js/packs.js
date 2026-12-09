@@ -266,7 +266,7 @@ const Packs = {
     return `<div class="pk-card ${c.rs ? `t-rs rs-sv live sz3 ${c.ovr >= 94 ? 'rs-top ' : ''}` : `t-${tr} ${c.icon ? '' : `live sz${this.yy() % 4} `}`}${cls}${full ? ' art' : ''}${full && c.photoFit === 'head' ? ' head' : ''}"${c.icon ? ` data-icon="${c.id}"` : c.staff ? '' : ` data-live="${c.id}"`}${full ? ` style="--art:url('${UI.esc(new URL(c.photo, location.href).href)}')"` : ''}>
       ${c.icon ? '' : `<span class="pk-wm">${c.rs ? 27 : Y}</span>`}
       ${full ? '<i class="pk-photo"></i>' : ''}${c.rs && c.ovr >= 94 ? '<i class="rs-fx"><s></s><b></b></i>' : ''}<div class="pk-ovr"${c.tmp ? ' title="OVR 미정 (임시)"' : ''}><b>${c.ovr}${c.tmp ? '<sup>*</sup>' : ''}</b><span class="pk-pos">${c.role}</span>${c.lv ? `<em class="pk-lv l${c.lv >= 8 ? 3 : c.lv >= 5 ? 2 : 1}">${c.lv}</em>` : ''}</div>
-      <div class="pk-art">${full ? '' : c.photo ? `<img src="${UI.esc(c.photo)}" alt="" decoding="async" data-pf="${UI.esc(c.name.slice(0, 1))}">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
+      <div class="pk-art">${full ? '' : c.photo ? `<img src="${UI.esc(c.photo)}" alt="" decoding="async" data-pf="${UI.esc(c.name.slice(0, 1))}">` : `<i data-n="${UI.esc(c.name.slice(0, 1))}">${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${c.season && !c.rs ? `<small class="pk-yy">${UI.esc(c.season)}</small>` : ''}${UI.esc(c.name)}</div>
       ${!c.icon && c.trait && c.trait.name ? `<div class="pk-trait" title="${UI.esc(c.trait.desc || '')}">✦ ${UI.esc(c.trait.name)}</div>` : ''}
       <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${c.icon ? `${this.lgLogo(c.league, 'sm')}<span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}${this.lgMark(c.league)}`}</div>
@@ -287,7 +287,7 @@ const Packs = {
     const tr = this.tierOf(c.ovr), f = this.flagUrl(c.nation, 80), Y = this.yy() % 100;
     return `<div class="pk-card t-${tr} live staff sz${this.yy() % 4} ${cls}" data-staff="${c.id}"><span class="pk-wm">${Y}</span>
       <div class="pk-ovr"><b>${c.ovr}</b><span class="pk-pos">${c.head ? 'HEAD' : 'COACH'}</span></div>
-      <div class="pk-art">${c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
+      <div class="pk-art">${c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i data-n="${UI.esc(c.name.slice(0, 1))}">${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${UI.esc(c.name)}</div>
       <div class="pk-cst">${Object.entries(this.FIELD).map(([k, v]) => `<span><small>${v}</small><b>${c.st[k]}</b></span>`).join('')}</div>
       ${c.traits.length ? `<div class="pk-trait">✦ ${UI.esc(c.traits[0])}${c.traits.length > 1 ? ` +${c.traits.length - 1}` : ''}</div>` : ''}
@@ -422,7 +422,7 @@ const Packs = {
   },
   // 카드 시즌 표시 (확률표 등): RS27 · ICON · LIVE 27 · 스태프 · 재료
   seaOf(c) { const Y = this.yy() % 100; return c.rs ? [c.season || 'RS' + Y, 's-rs'] : c.icon ? ['ICON', 's-icon'] : c.mat ? ['재료', 's-mat'] : c.staff ? [`STAFF ${Y}`, 's-staff'] : [`LIVE ${Y}`, 's-live']; },
-  showOdds(pk) {
+  showOdds(pk, onClose) {   // onClose: 닫으면 돌아갈 창 (예: 보상 팩 정보)
     const ov = document.createElement('div'), up = this.pickups(); ov.className = 'pk-ov';
     const draw = () => { const O = this.odds(pk), best = O.reduce((m, o) => o.c.ovr > m.c.ovr ? o : m, O[0]);
       const tabs = pk.choose ? (pk.choose === 'role' ? Object.keys(this.RK) : pk.choose === 'field' ? Object.keys(this.FIELD) : this.LGS) : null;
@@ -433,7 +433,7 @@ const Packs = {
         <div class="pk-odds pk-seas">${(() => { const M = {}; O.forEach(({ c, p }) => { const [n, k] = this.seaOf(c); (M[n] ||= [k, 0])[1] += p; }); return Object.entries(M).map(([n, [k, p]]) => `<span><q class="pk-sea ${k}">${n}</q> ${this.pct(p)}</span>`).join(''); })()}</div>
         <div class="pk-ovl">${O.map(({ c, p }) => `<div class="pk-orow t-${c.mat ? 'm-' + c.mat : c.icon ? 'icon' : this.tierOf(c.ovr)}${up.includes(c.id) ? ' up' : ''}"><b>${c.mat ? this.MAT[c.mat][0] : c.ovr}</b><span>${c.staff ? (c.head ? '헤드' : '코치') + (pk.field ? ' · ' + c.st[pk.field] : '') : G.ROLE_KO[c.role]}</span><em>${UI.esc(c.name)}${up.includes(c.id) ? ' <u>PICK UP</u>' : ''}</em><q class="pk-sea ${this.seaOf(c)[1]}">${this.seaOf(c)[0]}</q><small>${c.mat ? UI.esc(c.league) : c.icon ? 'ICON · ' + c.league : UI.esc(c.team.short)}</small><i>${this.pct(p)}</i></div>`).join('')}</div></div>`; };
     draw(); document.body.appendChild(ov);
-    ov.onclick = e => { if (e.target === ov || e.target.closest('.pk-ovx')) return ov.remove(); const t = e.target.closest('[data-r]'); if (t) { pk = { ...pk, [pk.choose]: t.dataset.r }; draw(); } };
+    ov.onclick = e => { if (e.target === ov || e.target.closest('.pk-ovx')) { ov.remove(); return onClose && onClose(); } const t = e.target.closest('[data-r]'); if (t) { pk = { ...pk, [pk.choose]: t.dataset.r }; draw(); } };
   },
   // 판타지 리그 승급 보상 (판타지 모드 본편에서 — 지금은 안내만)
   PROMO: [['아이언', '-'], ['브론즈', '프로 팩 ×3'], ['실버', '프로 플러스 팩'], ['골드', '하이라이트 팩'], ['플래티넘', '스카우트 팩'], ['다이아', '메가 팩'], ['마스터', 'ELITE 선택 (90+ 3장 중 1장)'], ['챌린저', 'ICON 확정 팩']],

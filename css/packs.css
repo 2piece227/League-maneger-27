@@ -721,3 +721,9 @@ body.ol-live .mu { z-index: 9060; right: auto; left: 14px; bottom: 64px; flex-di
 @keyframes rsShine { 0% { transform: translateX(-120%); } 30%, 100% { transform: translateX(120%); } }
 .pk-card.t-rs.fx-off::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .pk-card.t-rs::after { animation: none; } }
+/* 사진이 없는 선수(위키에도 없음): 이름 첫 글자 대신 선수 실루엣 + 작은 이니셜 (2026-12-09) */
+.pk-art > i { position: relative; display: block; width: 96px; height: 104px; font-size: 0 !important; opacity: 1 !important;
+  background: no-repeat center bottom / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23334058' stop-opacity='.7'/%3E%3Cstop offset='1' stop-color='%23334058' stop-opacity='.35'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='50' cy='36' r='21' fill='url(%23g)'/%3E%3Cpath d='M8 110c0-26 19-44 42-44s42 18 42 44z' fill='url(%23g)'/%3E%3C/svg%3E"); }
+.pk-art > i::after { content: attr(data-n); position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%); font: 800 20px var(--f-ui, sans-serif); color: #fff; opacity: .85; }
+.pk-card.sm .pk-art > i, .pk-card.xs .pk-art > i { width: 64px; height: 70px; }
+.pk-card.sm .pk-art > i::after, .pk-card.xs .pk-art > i::after { font-size: 14px; }

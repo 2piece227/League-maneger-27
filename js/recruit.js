@@ -91,7 +91,8 @@ const Recruit = {
         $('.rc-more', tb)?.remove();
         tb.insertAdjacentHTML('beforeend', part.map(({ p, t, lv }) => this.playerRow(p, t, '', lv)).join(''));
         if (shown < rows.length) {
-          tb.insertAdjacentHTML('beforeend', `<tr class="rc-more"><td colspan="8" style="text-align:center;padding:14px;opacity:.6">불러오는 중… (${shown}/${rows.length})</td></tr>`);
+          tb.insertAdjacentHTML('beforeend', `<tr class="rc-more"><td colspan="8" style="text-align:center;padding:14px"><span style="opacity:.6">${shown} / ${rows.length}명 · 스크롤하면 이어서 나와요</span> <button class="btn-ghost sm rc-all">전체 펼치기</button></td></tr>`);
+          $('.rc-all', tb).onclick = e => { e.stopPropagation(); this._rcIO.disconnect(); $('.rc-more', tb)?.remove(); const left = rows.slice(shown); shown = rows.length; let i = 0; const step = () => { tb.insertAdjacentHTML('beforeend', left.slice(i, i + 150).map(({ p, t, lv }) => this.playerRow(p, t, '', lv)).join('')); i += 150; if (i < left.length) requestAnimationFrame(step); }; step(); };
           this._rcIO.observe($('.rc-more', tb));
         }
       };

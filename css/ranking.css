@@ -265,3 +265,16 @@
 .ntc-i b { font-size: 14px; } .ntc-i p { margin: 3px 0 0; font-size: 13px; line-height: 1.55; color: var(--dim, #9aa3b5); } .ntc-i p b { color: inherit; font-size: inherit; }
 .ntc-me { margin: 4px 0 0; font-size: 13px; }
 .ntc-lg { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .04); } .ntc-lg > span { font-size: 13px; font-weight: 600; }
+/* 설정 재구성 (2026-12-09): 섹션 카드마다 머리(아이콘 · 이름 · 설명), 넓은 화면은 2열 */
+.su-h { display: flex; align-items: center; gap: 10px; padding: 12px 0 8px; border-bottom: 1px solid var(--line); margin-bottom: 2px; }
+.su-h > i { font-style: normal; font-size: 18px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: rgba(200, 162, 74, .13); }
+.su-h h4 { margin: 0 !important; font-size: 15px; letter-spacing: 0; color: var(--text); font-weight: 800; }
+.su-h p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.su-sec .su-h + .su-row { border-top: 0; }
+.su-sec { padding: 2px 16px 6px; }
+.su-wide { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); align-items: start; }
+.su-wide > .su-sec:first-child:has(.su-login) { grid-column: 1 / -1; }
+.su-exit { border-color: rgba(230, 90, 90, .35); background: rgba(230, 90, 90, .04); }
+.su-exit .su-h > i { background: rgba(230, 90, 90, .14); }
+.su-danger { color: #ff8d8d !important; border-color: rgba(230, 90, 90, .5) !important; }
+@media (max-width: 760px) { .su-wide { grid-template-columns: 1fr; } }
