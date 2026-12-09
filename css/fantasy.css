@@ -437,3 +437,13 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 .pz-tb:hover { background: rgba(60,110,220,.25); border-color: rgba(120,170,255,.7); }
 .pz-tbn { font-size: 22px; } .pz-tbn b { font-size: 18px; margin-left: 4px; } .pz-tbc { font-size: 14px; font-weight: 700; color: #ffd76a; }
 .pz-tbh { text-align: center; }
+
+/* 행운의 퍼즐판 배너 (RS27 배너와 같은 틀 · 퍼즐 무늬) */
+.fe-evhero.ev-puz { background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 64 64'%3E%3Cpath d='M10 14h14a6 6 0 1 1 10 0h14v14a6 6 0 1 0 0 10v14H34a6 6 0 1 1-10 0H10V38a6 6 0 1 0 0-10z' fill='none' stroke='%23ffffff' stroke-opacity='.10' stroke-width='1.6'/%3E%3C/svg%3E") right center / 72px 72px,
+  linear-gradient(100deg, rgba(14,10,34,.96) 35%, rgba(70,40,170,.75) 75%, rgba(40,120,230,.8)); border: 1px solid rgba(160,140,255,.45); }
+.fe-evhero.ev-puz small { color: #c9bfff; }
+.fe-evhero.ev-puz h2 { background: linear-gradient(90deg, #fff, #b9a8ff 60%, #7cc4ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.fe-evside .btn-primary { margin-top: 4px; }
+.pz-rwbox { margin: 12px auto 0; padding: 10px 16px; border-radius: 12px; background: rgba(255,210,90,.12); border: 1px solid rgba(255,210,90,.45); max-width: 520px; }
+.pz-rwbox p { margin: 4px 0; font-size: 14px; color: #ffe7a3; text-align: center; }
