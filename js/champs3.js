@@ -13,7 +13,12 @@ const Champs3 = {
     Naafiri: { passive: 1 },
     // 시비르 W(튕기는 부메랑): 4초 동안 평타가 주변 적 둘에게 튕긴다
     Sivir: {},
+    // 진 패시브: 4번째 발은 치명타 + 잃은 체력 15~25%
+    Jhin: {},
   },
+  // 공격 속도를 바꾸는 챔피언 (combat3 autoHit이 부른다)
+  //  진: 공격 속도가 늘지 않고(추가 공속은 공격력으로) 4발 뒤 2.5초 장전 → 실제 초당 약 0.5발
+  as(a, A) { return a.c === 'Jhin' ? .5 : A.as; },
   has(c, k) { const x = this.K[c]; return !!(x && x[k]); },
 };
 
@@ -39,6 +44,9 @@ const Champs3 = {
       }
       case 'Kalista':
         r.p += (10 + a.lvl * 1.6 + A.ad * .25) * .85;   // 창 하나 (E를 쓰기 전에 빠지는 몫 15%)
+        break;
+      case 'Jhin':
+        if ((a._jh = (a._jh || 0) + 1) % 4 === 0) r.p += (ctx.crit ? 0 : A.ad * A.critX * .86) + (1 - v.hp) * V.maxHP * (a.lvl >= 11 ? .25 : a.lvl >= 6 ? .2 : .15);
         break;
       case 'Naafiri':
         r.p += 3 * (6 + a.lvl * 1.2 + A.bonusAD * .06);

@@ -74,15 +74,16 @@ Object.assign(Sim3, {
   // 평타 가동률 (유형별): 메이지 · 서폿은 스킬을 쓰고 자리를 잡느라 평타를 덜 친다. v2의 CStats.AUTO 몫을 실제 타수로 옮긴 것
   UP: { tank: .7, bruiser: .8, dive: .75, adc: 1, mage: .15, arti: .15, ench: .2 },
   // 라인 견제: v2 값 + 스킬은 한 발 걸어 나가서 쓴다 (reach: 사거리 + 3 = 약 450 유닛, see: 상대를 보는 거리 10.5). 엔진의 라이너 간격이 실제보다 넓어(대부분 1200~1800 유닛) 사거리 안에 드는 때가 3%뿐이었다
-  LT: { ...Sim2.LT, reach: 3, see: 10.5 },
+  UP_SUP: .5,   // 서폿은 평타를 더 적게 (솔랭 탱커 서폿 물리 피해 17~32%, 엔진 42~55%였음)
+  LT: { ...Sim2.LT, reach: 3, see: 10.5, reserve: .15, w0: .8 },   // 마나 여유 .3 → .15, 견제 의지 .6 → .8 (200판 비교: 한쪽으로 기운 경기 40% → 30%)
   // k초어치 평타: 공격 속도만큼 쌓아 1타씩. 한동안 안 쳤으면(쉬다가 붙으면) 바로 한 대
   autoHit(g, a, v, f, k, opt = {}) {
     const A = CStats.now(a); if (!A || v.dead) return;
     const t = g.tt ?? g.t;
-    const up = this.UP[a.kind] ?? .8;
-    if (t - a.atkLast > k + .01) a.atkT = Math.max(a.atkT, Math.min(1, a.atkT + (t - a.atkLast - k) * A.as * up));
+    const up = (this.UP[a.kind] ?? .8) * (a.role === 'SUP' ? this.UP_SUP : 1), as = typeof Champs3 !== 'undefined' && Champs3.as ? Champs3.as(a, A) : A.as;
+    if (t - a.atkLast > k + .01) a.atkT = Math.max(a.atkT, Math.min(1, a.atkT + (t - a.atkLast - k) * as * up));
     a.atkLast = t;
-    a.atkT = Math.min(1.5, a.atkT + k * A.as * up);
+    a.atkT = Math.min(1.5, a.atkT + k * as * up);
     while (a.atkT >= 1 && !v.dead && !a.dead) { a.atkT -= 1; this.oneHit(g, a, v, f, opt, A); }
   },
   // 1타의 실제 피해: 공격력(치명타면 × (1 + 치명타 피해)) + 평타 강화 스킬 + 일반 패시브 몫(챔피언 훅이 없을 때)
