@@ -277,7 +277,7 @@ const Kits = {
     const ea = Math.max(0, V.arm * (1 - A.armPen) - A.leth), em = Math.max(0, V.mr * (1 - A.mpenP) - A.mpen);
     let dmg = ((d.p || 0) * 100 / (100 + ea) + (d.m || 0) * 100 / (100 + em) + (d.t || 0)) / V.maxHP * Sim.FIGHT_K * Sim.STAT_K / 2 * this.SKILL_K * k * ((v.fx || {}).takeDmg || 1) * ((a.exh || 0) > g.t ? .6 : 1);
     if (floor) dmg = Math.min(dmg, Math.max(0, v.hp - floor));
-    if (v.sh && v.sh.until > g.t && v.sh.v > 0) { const ab = Math.min(v.sh.v, dmg); v.sh.v -= ab; dmg -= ab; }
+    if (v.sh && v.sh.until > g.t && v.sh.v > 0) { const ab = Math.min(v.sh.v, dmg); v.sh.v -= ab; dmg -= ab; a.dmg = (a.dmg || 0) + ab * Sim.hpOf(v); }
     if (dmg <= 0) return 0;
     v.hp -= dmg; this.vamp(g, a, v, dmg); a.dmg = (a.dmg || 0) + dmg * Sim.hpOf(v);
     f ||= g.fights.find(x => x.mem.has(v));
