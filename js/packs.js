@@ -263,9 +263,9 @@ const Packs = {
     if (c.mat) return this.matHtml(c, cls);
     const tr = c.icon ? 'icon' : this.tierOf(c.ovr), f = this.flagUrl(c.nation, 80);
     const full = c.icon && c.photo, Y = this.yy() % 100;   // ICON 사진은 카드 전체 배경으로
-    return `<div class="pk-card ${c.rs ? 't-rs rs-sv live sz3 ' : `t-${tr} ${c.icon ? '' : `live sz${this.yy() % 4} `}`}${cls}${full ? ' art' : ''}${full && c.photoFit === 'head' ? ' head' : ''}"${c.icon ? ` data-icon="${c.id}"` : c.staff ? '' : ` data-live="${c.id}"`}${full ? ` style="--art:url('${UI.esc(new URL(c.photo, location.href).href)}')"` : ''}>
+    return `<div class="pk-card ${c.rs ? `t-rs rs-sv live sz3 ${c.ovr >= 94 ? 'rs-top ' : ''}` : `t-${tr} ${c.icon ? '' : `live sz${this.yy() % 4} `}`}${cls}${full ? ' art' : ''}${full && c.photoFit === 'head' ? ' head' : ''}"${c.icon ? ` data-icon="${c.id}"` : c.staff ? '' : ` data-live="${c.id}"`}${full ? ` style="--art:url('${UI.esc(new URL(c.photo, location.href).href)}')"` : ''}>
       ${c.icon ? '' : `<span class="pk-wm">${c.rs ? 27 : Y}</span>`}
-      ${full ? '<i class="pk-photo"></i>' : ''}<div class="pk-ovr"${c.tmp ? ' title="OVR 미정 (임시)"' : ''}><b>${c.ovr}${c.tmp ? '<sup>*</sup>' : ''}</b><span class="pk-pos">${c.role}</span>${c.lv ? `<em class="pk-lv l${c.lv >= 8 ? 3 : c.lv >= 5 ? 2 : 1}">${c.lv}</em>` : ''}</div>
+      ${full ? '<i class="pk-photo"></i>' : ''}${c.rs && c.ovr >= 94 ? '<i class="rs-fx"><s></s><b></b></i>' : ''}<div class="pk-ovr"${c.tmp ? ' title="OVR 미정 (임시)"' : ''}><b>${c.ovr}${c.tmp ? '<sup>*</sup>' : ''}</b><span class="pk-pos">${c.role}</span>${c.lv ? `<em class="pk-lv l${c.lv >= 8 ? 3 : c.lv >= 5 ? 2 : 1}">${c.lv}</em>` : ''}</div>
       <div class="pk-art">${full ? '' : c.photo ? `<img src="${UI.esc(c.photo)}" alt="" decoding="async" data-pf="${UI.esc(c.name.slice(0, 1))}">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${c.season && !c.rs ? `<small class="pk-yy">${UI.esc(c.season)}</small>` : ''}${UI.esc(c.name)}</div>
       ${!c.icon && c.trait && c.trait.name ? `<div class="pk-trait" title="${UI.esc(c.trait.desc || '')}">✦ ${UI.esc(c.trait.name)}</div>` : ''}
@@ -548,3 +548,12 @@ document.addEventListener('click', e => {
   const el = e.target.closest('.pk-card[data-icon], .pk-card[data-live], .pk-card[data-staff]'); if (!el) return;
   Packs.load().then(() => Packs.openAny(el));
 });
+// 반짝이는 카드(ICON · RS27 94) 렉 줄이기: 화면 밖에 있는 카드는 효과를 멈춘다 (컬렉션처럼 카드가 많은 화면)
+(function () {
+  if (typeof IntersectionObserver === 'undefined' || typeof MutationObserver === 'undefined') return;
+  const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('fx-off', !e.isIntersecting)), { rootMargin: '100px' });
+  const SEL = '.pk-card.t-icon, .pk-card.rs-top', seen = new WeakSet();
+  const scan = root => { if (root.nodeType !== 1) return; if (root.matches && root.matches(SEL) && !seen.has(root)) { seen.add(root); io.observe(root); } root.querySelectorAll && root.querySelectorAll(SEL).forEach(c => { if (!seen.has(c)) { seen.add(c); io.observe(c); } }); };
+  const start = () => { scan(document.body); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(scan))).observe(document.body, { childList: true, subtree: true }); };
+  document.body ? start() : document.addEventListener('DOMContentLoaded', start);
+})();

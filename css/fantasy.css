@@ -452,3 +452,6 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 .pz-pl { margin-top: 10px; } .pz-pl h4 { margin: 0 0 8px; font-size: 14px; } .pz-pl h4 small { color: #9aa3b2; font-weight: 600; }
 .pz-dchip em { font-style: normal; font-size: 11px; color: #9aa3b2; } .pz-dchip.none { opacity: .35; }
 .pz-rwo { margin-left: auto; }
+.pz-rwp { cursor: pointer; border-radius: 8px; padding: 2px 4px; } .pz-rwp:hover { background: rgba(255,255,255,.07); } .pz-rwp b { text-decoration: underline dotted rgba(255,255,255,.4); text-underline-offset: 3px; }
+.pz-pinfo { display: flex; gap: 16px; align-items: center; } .pz-pia { width: 110px; flex: none; } .pz-pia .pk-box { transform: scale(.55); transform-origin: top left; width: 200px; margin-bottom: -130px; }
+.pz-pinfo p { margin: 4px 0; }
