@@ -677,3 +677,7 @@ body.ol-live .mu { z-index: 9060; right: auto; left: 14px; bottom: 64px; flex-di
 .pk-stage.rs.bgimg { background: linear-gradient(180deg, rgba(4,8,16,.25), rgba(4,8,16,.7)), url(../assets/img/packs/bg-rs27.webp) 60% 40% / cover no-repeat, radial-gradient(ellipse at 50% 55%, #2a3344, #05070b 70%); }   /* 뒷배경 그림: assets/img/packs/bg-rs27.webp (없으면 은빛 어둠) */
 .pk-stage.rs { --fc: #e6ecf5; --c1: #c9d1dc; --c2: #23262d; background: radial-gradient(ellipse at 50% 55%, #222a38, #04050a 70%); }
 .ip-stage.rs { --ia: #e6ecf5; --ib: #2c323d; }
+
+/* 팩 여는 연출 렉 줄이기 (2026-12-09): 움직이는 큰 레이어를 미리 GPU 레이어로 올려 매 프레임 다시 그리지 않게 */
+.pk-burst, .pk-arena .sl, .pk-ring, .pk-conf i, .pk-step.in, .pk-card.big, .pk-whiteout, .pk-flash, .pk-unflash { will-change: transform, opacity; backface-visibility: hidden; }
+.pk-arena .sl { contain: strict; }

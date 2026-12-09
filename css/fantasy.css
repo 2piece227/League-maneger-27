@@ -451,3 +451,4 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 @media (max-width: 640px) { .pz-tbuy4 { grid-template-columns: repeat(2, 1fr); } }
 .pz-pl { margin-top: 10px; } .pz-pl h4 { margin: 0 0 8px; font-size: 14px; } .pz-pl h4 small { color: #9aa3b2; font-weight: 600; }
 .pz-dchip em { font-style: normal; font-size: 11px; color: #9aa3b2; } .pz-dchip.none { opacity: .35; }
+.pz-rwo { margin-left: auto; }
