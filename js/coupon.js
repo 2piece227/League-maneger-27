@@ -6,7 +6,7 @@ window.Coupon = {
   LIST: {
     ROQKFWKRNJSSGKSGHLREMR: { name: '개발자 권한', admin: 1, hidden: 1 },   // hidden: 쿠폰센터 목록에 안 보임 (2026-12-09 코드 변경)
     ROQKFWKRNJSGKSWPRJ: { name: '개발자 권한 해제', unadmin: 1, hidden: 1 },   // 관리자 권한을 빼고 일반 계정처럼 본다   // hidden: 쿠폰센터 목록에 안 보임
-    41: { name: '퍼즐4-1', puzzle: '4-1', infinite: 1, adminOnly: 1, hidden: 1, desc: '스페셜 퍼즐판 4-1 조각 · 무제한 사용' },   // infinite: 몇 번이든 사용 가능 (2026-12-08)
+    41: { name: '스페셜 퍼즐 조각', puzzle: '4-1', infinite: 1, adminOnly: 1, hidden: 1, desc: '스페셜 퍼즐판 조각 · 무제한 사용' },   // infinite: 몇 번이든 사용 가능 (2026-12-08)
     BOSANGTEST: { name: '보상테스트', coins: 1000, desc: '🪙 1,000 · 쿠폰 사용 테스트용' },   // 2026-12-08   // 판타지 관리자 모드(무제한 코인 · 관리자 팩 등)를 이 세이브와 이 기기에 준다. 이름 ADMIN과 같은 권한
   },
   norm(v) { return String(v || '').replace(/\s+/g, '').normalize('NFC').toUpperCase(); },
@@ -21,7 +21,7 @@ window.Coupon = {
     if (!App.state || !App.state.teamId) return '게임을 시작하거나 불러온 뒤 입력하세요.';
     const used = (App.state.coupons ||= {}); if (used[code] && !c.infinite) return '이미 사용한 쿠폰입니다.';
     const got = [];
-    if (c.puzzle) { const F = App.state.fantasy; if (!F) return '판타지 모드에서 쓸 수 있는 쿠폰입니다.'; const P = (F.puzzle ||= { have: {} }); const had = !!P.have[c.puzzle]; P.have[c.puzzle] = 1; got.push(had ? `퍼즐 조각 ${c.puzzle} (이미 있음)` : `퍼즐 조각 ${c.puzzle}`); try { FzEvent.puzReward(); } catch (e) {} }
+    if (c.puzzle) { const F = App.state.fantasy; if (!F) return '판타지 모드에서 쓸 수 있는 쿠폰입니다.'; const P = (F.puzzle ||= { have: {} }); const had = !!P.have[c.puzzle]; P.have[c.puzzle] = 1; got.push(had ? '스페셜 퍼즐 조각 (이미 있음)' : '스페셜 퍼즐 조각'); try { FzEvent.puzReward(); } catch (e) {} }
     if (c.coins) { const F = App.state.fantasy; if (!F) return '판타지 모드에서 쓸 수 있는 쿠폰입니다.'; if (!F.admin) F.coins += c.coins; got.push(`🪙 ${c.coins.toLocaleString()}`); }
     if (!c.infinite) used[code] = today;
     try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {}
