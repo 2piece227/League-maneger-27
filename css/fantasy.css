@@ -455,3 +455,8 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 .pz-rwp { cursor: pointer; border-radius: 8px; padding: 2px 4px; } .pz-rwp:hover { background: rgba(255,255,255,.07); } .pz-rwp b { text-decoration: underline dotted rgba(255,255,255,.4); text-underline-offset: 3px; }
 .pz-pinfo { display: flex; gap: 16px; align-items: center; } .pz-pia { width: 110px; flex: none; } .pz-pia .pk-box { transform: scale(.55); transform-origin: top left; width: 200px; margin-bottom: -130px; }
 .pz-pinfo p { margin: 4px 0; }
+/* 퍼즐 조각 확률표: 상점 확률표 줄 모양 + 작은 조각 그림 */
+.pk-orow.pz-orow{grid-template-columns:52px 1fr 86px;padding:2px 8px}
+.pz-oth{width:44px;height:30px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pz-oth>*{max-width:44px!important;max-height:30px!important;width:auto!important;height:auto!important}
+.pz-oth img,.pz-oth svg{max-width:40px;max-height:28px}

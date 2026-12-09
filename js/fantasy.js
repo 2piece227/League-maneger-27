@@ -941,11 +941,15 @@ Object.assign(FzEvent, {
   // 확률: 퍼즐판 3개 × 9조각 = 27조각, 모두 같은 확률
   puzN() { return this.puzReg().length * 9; },
   puzPct() { return (100 / this.puzN()).toFixed(2) + '%'; },
+  // 확률표는 팩 상점 확률표와 같은 창(pk-ov)·같은 줄 모양으로
   puzOdds() {
-    const Z = this.PUZ, pc = this.puzPct();
-    UI.modal({ title: '퍼즐 조각 팩 확률', body: `<p class="pk-note">한 번 뽑을 때마다 아래 ${this.puzN()}조각 중 하나가 <b>모두 같은 확률(${pc})</b>로 나옵니다. 이미 가진 조각도 같은 확률로 다시 나올 수 있고, 그때는 중복으로 모입니다. 3개 뽑기는 1개 뽑기를 3번 한 것과 같아요.</p>
-      ${this.puzReg().map((B, bi) => `<div class="pz-ot"><h4>${UI.esc(B.name)} <small>합계 ${(100 / this.puzReg().length).toFixed(2)}%</small></h4><div class="pz-og">${Array.from({ length: 9 }, (_, i) => `<span>${this.puzPiece(`${bi + 1}-${i + 1}`)}<b>${pc}</b></span>`).join('')}</div></div>`).join('')}`,
-      actions: [{ label: '닫기', primary: true }] });
+    const pc = this.puzPct(), R = this.puzReg(), ov = document.createElement('div'); ov.className = 'pk-ov';
+    ov.innerHTML = `<div class="pk-ovb"><div class="pk-ovh"><div><h3>퍼즐 조각 팩 <small>확률 · 1번 뽑기당</small></h3>
+      <p>조각 ${this.puzN()}개 전부 같은 확률(${pc})로 나옵니다. 이미 가진 조각도 다시 나올 수 있고, 3개 뽑기는 1개 뽑기를 3번 한 것과 같아요.</p></div><button class="pk-ovx">닫기</button></div>
+      <div class="pk-odds">${R.map(B => `<span>${UI.esc(B.name)} ${(100 / R.length).toFixed(2)}%</span>`).join('')}</div>
+      <div class="pk-ovl">${R.map((B, bi) => Array.from({ length: 9 }, (_, i) => `<div class="pk-orow t-star pz-orow"><span class="pz-oth">${this.puzPiece(`${bi + 1}-${i + 1}`)}</span><span>${UI.esc(B.name)} 조각</span><em>${pc}</em></div>`).join('')).join('')}</div></div>`;
+    document.body.appendChild(ov);
+    ov.onclick = e => { if (e.target === ov || e.target.closest('.pk-ovx')) ov.remove(); };
   },
   puzOpen(n, out, done) {
     const fx = k => { try { if (typeof PackFX !== 'undefined') PackFX.sfx(k); } catch (e) {} };

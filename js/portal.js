@@ -399,11 +399,13 @@ Views['portal-overview'] = el => Portal.render(el);
 // 날짜 표기
 const Fmt = {
   DOW: ['일', '월', '화', '수', '목', '금', '토'],
-  parse(s) { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); },
+  _pc: new Map(),
+  parse(s) { const k = s.slice(0, 10); let t = this._pc.get(k); if (t === undefined) { const [y, m, d] = k.split('-').map(Number); t = new Date(y, m - 1, d).getTime(); if (this._pc.size > 20000) this._pc.clear(); this._pc.set(k, t); } return new Date(t); },
   dow(s) { return this.DOW[this.parse(s).getDay()]; },
   date(s) { return `${s.slice(0, 4)}.${s.slice(5, 7)}.${s.slice(8, 10)} (${this.dow(s)})`; },
   dayLabel(s) { const d = this.parse(s); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${this.dow(s)})`; },
-  daysBetween(a, b) { return Math.round((this.parse(b) - this.parse(a)) / 864e5); },
+  _ms(s) { this.parse(s); return this._pc.get(s.slice(0, 10)); },
+  daysBetween(a, b) { return Math.round((this._ms(b) - this._ms(a)) / 864e5); },
   dateTime(s) { return `${this.dayLabel(s)} ${s.slice(11, 16)}`; },
 };
 
