@@ -54,16 +54,27 @@ Object.assign(Sim3, {
     else if (c.r === 'CURRENT_HEALTH') a.hp = Math.max(.02, a.hp * (1 - c.v / 100));
     else if (c.r === 'MAXIMUM_HEALTH') a.hp = Math.max(.02, a.hp - c.v / 100);
   },
+  // 충전형 스킬: 데이터의 쿨타임은 충전 사이 간격(0.5~1.5초)이라, 실제 충전 회복 시간(스킬 레벨별)으로 바꾼다
+  //  토글 · 무기 교체처럼 따로 피해를 세지 않는 것도 여기서 막는다
+  AMMO: {
+    'Rumble.E': [6], 'Vi.E': [12, 10.5, 9, 7.5, 6], 'Caitlyn.W': [30, 25.5, 21, 16.5, 12], 'Gangplank.E': [18, 16, 14, 12, 10],
+    'Azir.W': [10, 9, 8, 7, 6], 'Velkoz.W': [19, 17, 15, 13, 11], 'Milio.E': [15, 14, 13, 12, 11], 'Nilah.E': [26, 22.5, 19, 15.5, 12],
+    'Belveth.Q': [4, 3.6, 3.2, 2.8, 2.4], 'Sejuani.E': [10], 'Heimerdinger.Q': [20], 'Jinx.Q': [999], 'Aphelios.W': [999], 'Karthus.E': [1],
+    'Akshan.W': [999], 'Corki.W': [20], 'Kindred.Q': [9],
+  },
   // 실제 스킬 가속: 아이템 + 집중력 능력치
   cdReal(p, key) {
-    const rc = CStats.cd(p, key) || ({ Q: 8, W: 12, E: 12, R: 100 })[key], A = CStats.now(p);
+    const am = this.AMMO[p.c + '.' + key];
+    const rc = am ? am[Math.min(am.length, this.rank(p, key)) - 1] : CStats.cd(p, key) || ({ Q: 8, W: 12, E: 12, R: 100 })[key], A = CStats.now(p);
     const ah = (A ? A.ah : 0) + this.A(p, 'focus') * 3;
     return rc * 100 / (100 + Math.max(0, ah));
   },
 
   // ---------- 평타 ----------
   // 평타 가동률 (유형별): 메이지 · 서폿은 스킬을 쓰고 자리를 잡느라 평타를 덜 친다. v2의 CStats.AUTO 몫을 실제 타수로 옮긴 것
-  UP: { tank: .7, bruiser: .8, dive: .75, adc: 1, mage: .3, arti: .3, ench: .35 },
+  UP: { tank: .7, bruiser: .8, dive: .75, adc: 1, mage: .15, arti: .15, ench: .2 },
+  // 라인 견제: v2 값 + 스킬은 한 발 걸어 나가서 쓴다 (reach: 사거리 + 3 = 약 450 유닛, see: 상대를 보는 거리 10.5). 엔진의 라이너 간격이 실제보다 넓어(대부분 1200~1800 유닛) 사거리 안에 드는 때가 3%뿐이었다
+  LT: { ...Sim2.LT, reach: 3, see: 10.5 },
   // k초어치 평타: 공격 속도만큼 쌓아 1타씩. 한동안 안 쳤으면(쉬다가 붙으면) 바로 한 대
   autoHit(g, a, v, f, k, opt = {}) {
     const A = CStats.now(a); if (!A || v.dead) return;
