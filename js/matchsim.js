@@ -1277,7 +1277,7 @@ const Sim = {
       { const cap = typeof Kits !== 'undefined' ? Kits.hpCap(p, g) : 1; if (this.dist(p.pos, this.fountain(p.side)) < 14) p.hp = cap; else p.hp = Math.min(cap, p.hp + this.REGEN + (m < 14 && (inLane || (p.role === 'SUP' && this.distLane(p.pos, 'bot') < 6)) ? this.LANE_REGEN : 0) + (this.soul(g, p.side, '바다') ? .06 : 0) + g.side[p.side].drag.filter(d => d[0] === '바다').length * .01); }   // 바다 드래곤 · 영혼: 회복   // 크산테 총공세: 체력 상한 65%
       this.refresh(p);
       // 라인전 견제로 마나를 쓴다 (맞상대가 근처에 있으면 10초에 Q 소모의 0.4배, 1분 40초부터)
-      if (p.mpMax && m < 14 && g.t >= 100 && inLane && this.near(g, this.other(p.side), p.pos, 10).length && typeof CStats !== 'undefined') p.mpCur = Math.max(0, p.mpCur - CStats.cost(p, 'Q') * .4);
+      if (p.mpMax && m < 14 && g.t >= 100 && inLane && !(g.v2 && Sim2.LANE2) && this.near(g, this.other(p.side), p.pos, 10).length && typeof CStats !== 'undefined') p.mpCur = Math.max(0, p.mpCur - CStats.cost(p, 'Q') * .4);
       if (p.mpMax && this.dist(p.pos, this.fountain(p.side)) < 14) p.mpCur = p.mpMax;
     });
     // 사건: 공성(넥서스가 깨지면 이 틱의 다른 일은 없다) · 오브젝트 · 라인전 · 근접 교전 · 귀환

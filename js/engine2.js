@@ -567,9 +567,55 @@ const Sim2 = {
   },
   // 라인 견제 (1초마다, 14분 전): 사거리가 길수록 · 라인전 능력치가 높을수록 자주 친다. 견제로는 죽지 않는다(체력 18% 아래로는 안 깎음) — 마무리는 교전으로
   //   14분 뒤(HARASS_MID): 라인이 섞인 뒤에도 사거리 안의 보이는 적과는 견제를 주고받는다 (사이드 · 오브젝트 대치 · 공성). 포지션 구분 없이, 체력 30% 아래로는 안 깎는다
+  // 견제 v2 (DPM 검증 2026-12-09): 확률로 가끔 치던 것을 '쓸 수 있고 쓸 만하면 쓴다'로. 피해량은 쿨타임 · 마나 · 사거리 · 명중이 정한다
+  //   스킬: 준비됐고 · 사거리 안이고 · 쓰고 나서도 마나가 reserve 이상 남으면, 견제 의지(w)만큼 쓴다
+  //   평타: 막타 치러 들어온 상대가 사거리(+step) 안이면 주고받는다 (원거리는 자주, 근접은 붙어야)
+  //   의지: 기본 + 라인전 능력치 + 전술(압박 · 안전) + 체력 우위 + 방금 맞았으면 받아친다 · 체력이 낮으면 거의 안 친다
+  //   회복: 포션 (라인전 시작 2개, 귀환하면 1개) — 체력 65% 아래에서 15초 동안 120
+  //   14분 뒤: 라인이 섞인 뒤에도 보이는 적과 같은 판단으로 (의지 × mid). 견제로는 죽지 않는다 (floor)
+  LANE2: true,
+  LT: { w0: .3, auto: .35, step: 1.5, reserve: .3, mid: .35, floor: .2, floorMid: .3, pots: 2, pot: 120 },
+  laneTick(g) {
+    if (!this.LANE2) return this.laneTickOld(g);
+    Sim.T = g.t;
+    const S = Sim, m = S.min(g), late = m >= 14, L = this.LT; if (g.t < 90) return;
+    const busy = S.busySet(g), floor = late ? L.floorMid : L.floor;
+    for (const p of g.pl) {   // 포션
+      if (p.dead) continue;
+      if (p.pots == null) p.pots = p.role === 'JGL' ? 0 : L.pots;
+      if (m < 14 && S.dist(p.pos, S.fountain(p.side)) < 14) p.pots = Math.max(p.pots, 1);
+      if (!(p.potUntil > g.t) && p.pots > 0 && p.hp < .65 && !busy.has(p) && S.dist(p.pos, S.fountain(p.side)) >= 14) { p.pots--; p.potUntil = g.t + 15; }
+      if (p.potUntil > g.t) { const st = CStats.now(p); if (st) p.hp = Math.min(typeof Kits !== 'undefined' ? Kits.hpCap(p, g) : 1, p.hp + L.pot / 15 / st.maxHP); }
+    }
+    for (const a of g.pl) {
+      if (a.dead || a.recall || a.tpCh || busy.has(a) || (a.cc || 0) > g.t) continue;
+      if (late ? S.dist(a.pos, S.fountain(a.side)) < 20 : (a.role === 'JGL' || !S.inLane(a))) continue;
+      const lane = S.LANE_OF[a.role];
+      const foes = g.pl.filter(q => q.side !== a.side && !q.dead && !q.recall && !busy.has(q) && (late || (q.role !== 'JGL' && S.LANE_OF[q.role] === lane)) && S.dist(q.pos, a.pos) < 9 && Rift.los(a.pos, q.pos)); if (!foes.length) continue;
+      const v = foes.sort((x, y) => x.hp - y.hp)[0], d = S.dist(a.pos, v.pos);
+      let w = L.w0 + this.A(a, 'laning') * .15 + (a.tac === 'press' ? .15 : ['safe', 'farm', 'hold'].includes(a.tac) ? -.12 : 0) + (a.hp - v.hp) * .4
+        + ((a.tradeT || -99) >= g.t - 2 ? .25 : 0) + (a.kind === 'arti' || a.kind === 'mage' ? .08 : 0) + ((a.fx || {}).trade ? (a.fx.trade - 1) * .5 : 0);
+      if (a.hp < .35) w *= .25;
+      if (a.role === 'SUP') w *= .8;
+      if (late) w *= L.mid;
+      if (w <= 0) continue;
+      const s = this.kit(a).find(x => x.key !== 'R' && x.dmg && !x.oh && x.kind === 'atk' && this.ready(g, a, x) && this.range(a, x) >= d && (!a.mpMax || a.mpCur - CStats.cost(a, x.key) >= a.mpMax * L.reserve));
+      if (s && g.r() < w) {
+        a.cd2[s.key] = g.t + this.cdReal(a, s.key); if (a.mpMax) a.mpCur = Math.max(0, a.mpCur - CStats.cost(a, s.key));
+        const hits = Skills.hits(a, s, s.fx, [...v.pos], v, foes, this.seg).filter(q => g.r() < this.hitP(g, a, s.fx, q, s)), ix = q => g.pl.indexOf(q);
+        hits.forEach(q => { const dd = CStats.skillDmg(a, s.key, q); if (dd) { this.deal(g, a, q, this.frac(a, q, dd) * this.mul(g, a, q, true) * this.sx(a), null, { floor }); q.tradeT = g.t; } });
+        g.sk.push({ t: g.t, i: ix(a), key: s.key, kind: s.kind, shape: s.shape, cc: '', name: s.name, icon: s.icon, form: '', fx: s.fx, from: [...a.pos], to: [...v.pos], hit: hits.map(ix), miss: [], ally: [], big: false, kit: true });
+        continue;
+      }
+      if (d <= a.rng + L.step && g.r() < w * L.auto * (a.rng >= 3 ? 1.3 : .8)) {
+        this.deal(g, a, v, this.frac(a, v, this.autoRaw(a, v)) * .5 * this.mul(g, a, v), null, { floor }); a.hitTo = v; a.hitAt = g.t; v.tradeT = g.t;
+        if (d <= v.rng + L.step && g.r() < .5 + this.A(v, 'laning') * .2) { this.deal(g, v, a, this.frac(v, a, this.autoRaw(v, a)) * .5 * this.mul(g, v, a), null, { floor }); v.hitTo = a; v.hitAt = g.t; }   // 맞받아치기
+      }
+    }
+  },
   HARASS: 1,         // 견제 빈도 배율 (14분 전)
   HARASS_MID: 0,     // 14분 뒤 견제 빈도 배율 (0이면 없음)
-  laneTick(g) {
+  laneTickOld(g) {
     Sim.T = g.t;
     const S = Sim, m = S.min(g), late = m >= 14; if ((late && !this.HARASS_MID) || g.t < 90) return;
     const busy = S.busySet(g), floor = late ? .3 : .18;
