@@ -56,3 +56,21 @@ const UI = {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   },
 };
+
+// 긴 표 가볍게: 앞 60줄만 보여 주고 나머지는 숨겼다가(레이아웃·그리기 생략) 스크롤이 끝에 닿으면 60줄씩 펼침 (2026-12-09)
+UI.lazyRows = function (tb, first = 60) {
+  if (!tb) return;
+  const rows = [...tb.children];
+  if (rows.length <= first + 20) return;
+  rows.slice(first).forEach(r => r.classList.add('lz-hide'));
+  let shown = first;
+  const sent = document.createElement('tr'); sent.className = 'lz-sent'; sent.innerHTML = '<td colspan="99"></td>';
+  tb.appendChild(sent);
+  const io = new IntersectionObserver(es => {
+    if (!es.some(e => e.isIntersecting)) return;
+    rows.slice(shown, shown + 60).forEach(r => r.classList.remove('lz-hide')); shown += 60;
+    tb.appendChild(sent);
+    if (shown >= rows.length) { io.disconnect(); sent.remove(); }
+  }, { rootMargin: '600px' });
+  io.observe(sent);
+};

@@ -12,10 +12,10 @@ const Recruit = {
   home(t) { return { LCK: 'South Korea', LPL: 'China', LCS: 'United States' }[t.league]; },
 
   star(id) { return `<button class="rc-star ${Player.shortlist().includes(id) ? 'on' : ''}" data-star="${id}" title="관심 목록">★</button>`; },
-  bindStars(el, redraw) {
+  bindStars(el, redraw, inPlace) {
     el.addEventListener('click', e => {
       const s = e.target.closest('[data-star]');
-      if (s) { e.stopPropagation(); Player.toggleShortlist(s.dataset.star); redraw(); return; }
+      if (s) { e.stopPropagation(); Player.toggleShortlist(s.dataset.star); if (inPlace) s.classList.toggle('on', Player.shortlist().includes(s.dataset.star)); redraw(); return; }
       const r = e.target.closest('[data-pid]');
       if (r) Player.open(r.dataset.pid);
     });
@@ -82,11 +82,26 @@ const Recruit = {
         (!f.q || p.name.toLowerCase().includes(f.q.toLowerCase()) || (p.nativeName || '').includes(f.q)));
       rows.sort(this.SORT[f.sort] || this.SORT.value);
       $('.rc-count', el).textContent = `${rows.length}명`;
-      $('.rc-table tbody', el).innerHTML = rows.map(({ p, t, lv }) => this.playerRow(p, t, '', lv)).join('') || '<tr><td colspan="8" class="ms-none" style="text-align:center;padding:30px">조건에 맞는 선수가 없습니다.</td></tr>';
+      // 수천 명을 한 번에 그리면 1초 넘게 멈춤 → 60명씩, 스크롤이 끝에 닿을 때마다 이어서 그림
+      const tb = $('.rc-table tbody', el), CH = 60;
+      let shown = 0;
+      if (this._rcIO) this._rcIO.disconnect();
+      const more = () => {
+        const part = rows.slice(shown, shown + CH); shown += part.length;
+        $('.rc-more', tb)?.remove();
+        tb.insertAdjacentHTML('beforeend', part.map(({ p, t, lv }) => this.playerRow(p, t, '', lv)).join(''));
+        if (shown < rows.length) {
+          tb.insertAdjacentHTML('beforeend', `<tr class="rc-more"><td colspan="8" style="text-align:center;padding:14px;opacity:.6">불러오는 중… (${shown}/${rows.length})</td></tr>`);
+          this._rcIO.observe($('.rc-more', tb));
+        }
+      };
+      this._rcIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { this._rcIO.disconnect(); more(); } }, { rootMargin: '600px' });
+      tb.innerHTML = rows.length ? '' : '<tr><td colspan="8" class="ms-none" style="text-align:center;padding:30px">조건에 맞는 선수가 없습니다.</td></tr>';
+      if (rows.length) more();
     };
     $$('select[data-f]', el).forEach(s => s.onchange = () => { this.f[s.dataset.f] = s.value; draw(); });
     $('.rc-q', el).oninput = e => { this.f.q = e.target.value; draw(); };
-    this.bindStars($('.rc-table', el), draw);
+    this.bindStars($('.rc-table', el), () => this.f.sort === 'star' ? draw() : null, true);
     draw();
   },
 
@@ -179,6 +194,7 @@ const Recruit = {
             <tbody>${rows.map(({ p, t }) => this.playerRow(p, t, `<td class="num">${Player.money(Contract.pay(p, Contract.score(p, t), Roster.team().league) * (1.1 + G.rand(p.id, 'fa') * .25))}</td><td class="num">${1 + Math.floor(G.rand(p.id, 'int') * 5)}</td>`).replace(`<td>${G.pos(p.role)}</td>`, `<td>${p.role === 'COACH' ? '코치' : G.pos(p.role)}</td>`)).join('') || '<tr><td colspan="10" class="ms-none" style="text-align:center;padding:30px">해당하는 FA가 없습니다.</td></tr>'}</tbody></table>
           </div>
         </div>`;
+      UI.lazyRows(el.querySelector("table tbody"));
       $('.fa-seg', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.faStaff = b.dataset.s === '1'; draw(); };
       this.bindStars($('.rc-table', el), draw);
     };
