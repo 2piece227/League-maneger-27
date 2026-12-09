@@ -435,7 +435,7 @@ const Sim = {
   //   예전에는 1150 + 레벨×105 로 어림해서 1레벨 피해가 약 2배, 체력 아이템을 두른 탱커에게 준 피해는 약 60%로 잡혔다. DMG_K: 전체 눈금 보정
   DMG_K: 1,
   // 10초마다 체력 회복 (최대 체력 대비). LANE_REGEN: 14분 전 라인에 있을 때 더 (체력 재생 · 포션 · 흡혈 — 견제를 주고받고도 라인에 남는다)
-  REGEN: .02, LANE_REGEN: 0,
+  REGEN: .04, LANE_REGEN: 0,   // .02 → .04: 견제 v2로 주고받는 피해가 늘어 (체력 재생 · 흡혈 · 회복 몫)
   hpOf(v) { const s = typeof CStats !== 'undefined' && v.inv && CStats.now(v); return (s ? s.maxHP : 1150 + (v.lvl || 1) * 105) * this.DMG_K; },
   bounty(g, side, kind) {
     if (this.min(g) < 14) return; const lag = -this.lead(g, side); if (lag < 1000) return;
