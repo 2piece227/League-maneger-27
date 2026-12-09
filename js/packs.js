@@ -266,7 +266,7 @@ const Packs = {
     return `<div class="pk-card ${c.rs ? 't-rs rs-sv live sz3 ' : `t-${tr} ${c.icon ? '' : `live sz${this.yy() % 4} `}`}${cls}${full ? ' art' : ''}${full && c.photoFit === 'head' ? ' head' : ''}"${c.icon ? ` data-icon="${c.id}"` : c.staff ? '' : ` data-live="${c.id}"`}${full ? ` style="--art:url('${UI.esc(new URL(c.photo, location.href).href)}')"` : ''}>
       ${c.icon ? '' : `<span class="pk-wm">${c.rs ? 27 : Y}</span>`}
       ${full ? '<i class="pk-photo"></i>' : ''}<div class="pk-ovr"${c.tmp ? ' title="OVR 미정 (임시)"' : ''}><b>${c.ovr}${c.tmp ? '<sup>*</sup>' : ''}</b><span class="pk-pos">${c.role}</span>${c.lv ? `<em class="pk-lv l${c.lv >= 8 ? 3 : c.lv >= 5 ? 2 : 1}">${c.lv}</em>` : ''}</div>
-      <div class="pk-art">${full ? '' : c.photo ? `<img src="${UI.esc(c.photo)}" alt="" decoding="async" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
+      <div class="pk-art">${full ? '' : c.photo ? `<img src="${UI.esc(c.photo)}" alt="" decoding="async" data-pf="${UI.esc(c.name.slice(0, 1))}">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${c.season && !c.rs ? `<small class="pk-yy">${UI.esc(c.season)}</small>` : ''}${UI.esc(c.name)}</div>
       ${!c.icon && c.trait && c.trait.name ? `<div class="pk-trait" title="${UI.esc(c.trait.desc || '')}">✦ ${UI.esc(c.trait.name)}</div>` : ''}
       <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${c.icon ? `${this.lgLogo(c.league, 'sm')}<span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}${this.lgMark(c.league)}`}</div>

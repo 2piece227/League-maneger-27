@@ -749,8 +749,11 @@ Object.assign(FzEvent, {
   puzGiftN(gid) { return (Fantasy.F().gift || []).filter(x => x === gid).length; },
   // 획득: 그 보상 팩을 한꺼번에 모두 연다 (루키 팩 10개 → 한 번에 10개)
   puzOpenGift(gid, after) {
-    const F = Fantasy.F(), G = F.gift || [], n = G.filter(x => x === gid).length, pk = Packs.mk(gid); if (!n || !pk) return UI.toast('이미 받은 보상이에요');
-    F.gift = G.filter(x => x !== gid);
+    const F = Fantasy.F(), G = F.gift || [], n = G.filter(x => x === gid).length; if (!n) return UI.toast('이미 받은 보상이에요');
+    F.gift = G.filter(x => x !== gid); this.puzOpenMany(gid, n, after);
+  },
+  puzOpenMany(gid, n, after) {
+    const pk = Packs.mk(gid); if (!pk) return after && after();
     if (n === 1) { this.save(); return this.openPack(gid, after); }
     PackFX.sfx('open'); const cs = []; for (let i = 0; i < n; i++) cs.push(...Packs.open(pk));
     cs.sort((a, b) => b.ovr - a.ovr); Fantasy.gain(cs); this.save();
@@ -891,26 +894,32 @@ Object.assign(FzEvent, {
   // 보상 미리보기: 작은 팩 그림 ×1 + 검은 퍼즐 조각(스페셜 판 조각 · 스포 방지) ×1
   pkLabel(pk) { return pk.fixed && pk.role ? `${G.ROLE_KO[pk.role] || pk.role} ${pk.name}` : pk.name; },
   puzRwHtml(bi, got) {
-    const [gid, n] = this.PUZ_RW[bi] || [], pk = gid && Packs.mk(gid), left = got && gid ? this.puzGiftN(gid) : 0;
-    return `<div class="pz-rw${got ? ' got' : ''}"><span class="pz-rwl">완성 보상${got ? ' · 받음 ✓' : ''}</span>${left ? `<button class="btn-primary sm pz-rwo" data-pzgift="${gid}">획득</button>` : ''}
+    const [gid, n] = this.PUZ_RW[bi] || [], pk = gid && Packs.mk(gid), left = got && gid ? this.puzGiftN(gid) : 0, ready = !got && this.puzFull(bi);
+    return `<div class="pz-rw${got ? ' got' : ''}"><span class="pz-rwl">완성 보상${got ? ' · 받음 ✓' : ''}</span>${ready ? `<button class="btn-primary sm pz-rwo" data-pzclaim="${bi}">획득</button>` : left ? `<button class="btn-primary sm pz-rwo" data-pzgift="${gid}">획득</button>` : ''}
       ${pk ? `<span class="pz-rwi" title="${UI.esc(pk.name)}"><span class="pz-mini">${Packs.packArt(pk)}</span><b>${UI.esc(this.pkLabel(pk))} ×${n}</b></span>` : ''}
       <span class="pz-rwi" title="스페셜 퍼즐 조각 (무엇이 나올지는 비밀)">${this.puzPiece(`4-${bi + 2}`, 'blk')}<b>×1</b></span></div>`;
   },
   // 일반 퍼즐판 bi(0~2)를 다 채우면 스페셜 조각 4-(bi+2)를 확정으로 한 번 준다. 받은 조각 목록을 돌려준다
+  // 완성 확인: 보상은 자동으로 주지 않는다 — 퍼즐판 아래 [획득]을 눌러야 비밀 조각 + 보상 팩(바로 열림)을 받는다. 여기서는 완성 알림만 (판마다 한 번)
+  puzFull(bi) { const H = Fantasy.F().puzzle.have; for (let i = 1; i <= 9; i++) if (!H[`${bi + 1}-${i}`]) return false; return true; },
+  puzSpFull() { const H = Fantasy.F().puzzle.have, si = this.PUZ.boards.findIndex(B => B.special); return si >= 0 && [1, 2, 3, 4].every(i => H[`${si + 1}-${i}`]); },
   puzReward(quiet) {
-    const F = Fantasy.F(), P = F.puzzle, H = P.have, rw = (P.rew ||= {}), got = [], msg = [];
-    this.puzReg().forEach((B, bi) => { if (rw[bi]) return; for (let i = 1; i <= 9; i++) if (!H[`${bi + 1}-${i}`]) return;
-      const k = `4-${bi + 2}`, [gid, n] = this.PUZ_RW[bi] || []; rw[bi] = 1; for (let j = 0; gid && j < n; j++) (F.gift ||= []).push(gid);
-      if (!H[k]) H[k] = 1; got.push({ k, isNew: true, reward: bi, gid }); });
-    const si = this.PUZ.boards.findIndex(B => B.special);
-    if (si >= 0 && !rw.sp && [1, 2, 3, 4].every(i => H[`${si + 1}-${i}`])) {   // 스페셜 퍼즐판 완성 보상 (한 번)
-      const R = this.PUZ_SP, pk = Packs.mk(R.pack); rw.sp = 1; for (let j = 0; j < R.n; j++) (F.gift ||= []).push(R.pack);
-      msg.push(`✦ <b>스페셜 퍼즐판 완성!</b> ${pk ? pk.name : R.pack} ×${R.n}`);
-    }
-    got.forEach(g => { const pk = g.gid && Packs.mk(g.gid); msg.unshift(`🎉 <b>${this.PUZ.boards[g.reward].name} 완성!</b> ${pk ? `${this.pkLabel(pk)} ×${this.PUZ_RW[g.reward][1]} · ` : ''}비밀 조각 1개`); });
+    const F = Fantasy.F(), P = F.puzzle, rw = (P.rew ||= {}), an = (P.ann ||= {}), got = [], msg = [];
+    this.puzReg().forEach((B, bi) => { if (rw[bi] || an[bi] || !this.puzFull(bi)) return; an[bi] = 1; msg.push(`🎉 <b>${B.name} 완성!</b> 퍼즐판 아래 <b>획득</b>을 눌러 보상을 받으세요`); });
+    if (!rw.sp && !an.sp && this.puzSpFull()) { an.sp = 1; msg.push(`✦ <b>스페셜 퍼즐판 완성!</b> <b>획득</b>을 눌러 보상을 받으세요`); }
     got.rw = msg;
-    if (msg.length && !quiet) UI.modal({ title: '🧩 퍼즐판 완성 보상', body: `<div class="pz-rwbox">${msg.map(m => `<p>${m}</p>`).join('')}</div><p class="pk-note">퍼즐판 아래 <b>획득</b> 버튼으로 한 번에 받을 수 있어요 (팩 상점 › 받은 보상 팩에도 있어요).</p>`, actions: [{ label: '확인', primary: true }] });
+    if (msg.length && !quiet) UI.modal({ title: '🧩 퍼즐판 완성', body: `<div class="pz-rwbox">${msg.map(m => `<p>${m}</p>`).join('')}</div>`, actions: [{ label: '확인', primary: true }] });
     return got;
+  },
+  // [획득]: bi = 0~2 (일반 판: 비밀 조각 + 보상 팩) · 'sp' (스페셜 판: 보상 팩). 팩은 한 번에 모두 열린다
+  puzClaim(bi, after) {
+    const F = Fantasy.F(), P = F.puzzle, H = P.have, rw = (P.rew ||= {});
+    if (bi === 'sp') { if (rw.sp || !this.puzSpFull()) return; rw.sp = 1; this.save(); return this.puzOpenMany(this.PUZ_SP.pack, this.PUZ_SP.n, after); }
+    if (rw[bi] || !this.puzFull(bi)) return;
+    const [gid, n] = this.PUZ_RW[bi] || []; rw[bi] = 1; H[`4-${bi + 2}`] = 1; this.save();
+    UI.toast(`🧩 비밀 조각 획득! (스페셜 퍼즐판)`, 3000);
+    if (this.puzSpFull() && !rw.sp) setTimeout(() => UI.toast('✦ 스페셜 퍼즐판 완성! 획득을 눌러 보상을 받으세요', 4000), 1200);
+    if (gid && n) this.puzOpenMany(gid, n, after); else if (after) after();
   },
   // 퍼즐 조각 팩 (선수 팩 디자인 · 여는 연출을 따른다)
   DUP_COIN: 100,   // 중복 조각이 나오면 1개당 🪙 100
@@ -938,7 +947,7 @@ Object.assign(FzEvent, {
       clearTimeout(tm);
       if (st === 0) ov.innerHTML = sc(this.puzArt(n, 'big idle') + '<p class="pk-tap">팩을 눌러 여세요</p>');
       else if (st === 1) { fx('shake'); ov.innerHTML = sc(this.puzArt(n, 'big shake') + '<div class="pk-whiteout"></div>'); tm = setTimeout(() => { if (ov.isConnected) { st = 2; draw(); } }, 1150); }
-      else { fx('card'); ov.innerHTML = sc(`<div class="pk-unflash"></div><div class="pk-reveal pz-reveal"><h3>퍼즐 조각 ${out.length}개</h3><div class="pz-res">${out.map((o, i) => `<span class="pz-rchip ${o.isNew ? 'new' : ''}" style="animation-delay:${i * .18}s">${this.puzPiece(o.k)}<em>${o.reward !== undefined ? '완성 보상!' : o.isNew ? 'NEW' : '중복'}</em></span>`).join('')}</div><p class="pk-note">새 조각 ${nw}개 · 중복 ${out.length - nw}개${out.coin ? ` — 중복 보상 🪙 +${out.coin.toLocaleString()}` : ''}</p>${(out.rw || []).length ? `<div class="pz-rwbox">${out.rw.map(m => `<p>${m}</p>`).join('')}<p class="pk-note">확인을 누르면 퍼즐판 아래 <b>획득</b>으로 한 번에 받을 수 있어요</p></div>` : ''}</div>`); }
+      else { fx('card'); ov.innerHTML = sc(`<div class="pk-unflash"></div><div class="pk-reveal pz-reveal"><h3>퍼즐 조각 ${out.length}개</h3><div class="pz-res">${out.map((o, i) => `<span class="pz-rchip ${o.isNew ? 'new' : ''}" style="animation-delay:${i * .18}s">${this.puzPiece(o.k)}<em>${o.reward !== undefined ? '완성 보상!' : o.isNew ? 'NEW' : '중복'}</em></span>`).join('')}</div><p class="pk-note">새 조각 ${nw}개 · 중복 ${out.length - nw}개${out.coin ? ` — 중복 보상 🪙 +${out.coin.toLocaleString()}` : ''}</p>${(out.rw || []).length ? `<div class="pz-rwbox">${out.rw.map(m => `<p>${m}</p>`).join('')}</div>` : ''}</div>`); }
     };
     ov.onclick = e => {
       if (e.target.closest('.pk-close')) { clearTimeout(tm); ov.remove(); return done && done(); }
@@ -1039,7 +1048,7 @@ Object.assign(FzEvent, {
       ${Z.boards.map((B, bi) => [B, bi]).filter(([B]) => B.special).map(([B, bi]) => { const got = [1, 2, 3, 4].filter(i => H[`${bi + 1}-${i}`]).length, src = ['관리자 쿠폰', '퍼즐판 1 완성', '퍼즐판 2 완성', '퍼즐판 3 완성'];
         return `<div class="card pz-board pz-spb"><div class="pz-bh"><b>✦ ${UI.esc(B.name)}</b><small>${got}/4${got === 4 ? ' · 완성!' : ''}</small></div><div class="pz-spw">${this.puzSvg(B, bi, H, got === 4)}
           <ul class="pz-src">${src.map((t, i) => `<li class="${H[`${bi + 1}-${i + 1}`] ? 'on' : ''}"><span>${t}</span><em>${H[`${bi + 1}-${i + 1}`] ? '획득 ✓' : '미획득'}</em></li>`).join('')}</ul></div>
-          <div class="pz-rw${(P.rew || {}).sp ? ' got' : ''}"><span class="pz-rwl">완성 보상${(P.rew || {}).sp ? ' · 받음 ✓' : ''}</span>${(P.rew || {}).sp && this.puzGiftN(this.PUZ_SP.pack) ? `<button class="btn-primary sm pz-rwo" data-pzgift="${this.PUZ_SP.pack}">획득</button>` : ''}${(() => { const pk = Packs.mk(this.PUZ_SP.pack); return pk ? `<span class="pz-rwi" title="${UI.esc(pk.name)}"><span class="pz-mini">${Packs.packArt(pk)}</span><b>${UI.esc(pk.name)} ×${this.PUZ_SP.n}</b></span>` : ''; })()}</div>
+          <div class="pz-rw${(P.rew || {}).sp ? ' got' : ''}"><span class="pz-rwl">완성 보상${(P.rew || {}).sp ? ' · 받음 ✓' : ''}</span>${!(P.rew || {}).sp && this.puzSpFull() ? `<button class="btn-primary sm pz-rwo" data-pzclaim="sp">획득</button>` : (P.rew || {}).sp && this.puzGiftN(this.PUZ_SP.pack) ? `<button class="btn-primary sm pz-rwo" data-pzgift="${this.PUZ_SP.pack}">획득</button>` : ''}${(() => { const pk = Packs.mk(this.PUZ_SP.pack); return pk ? `<span class="pz-rwi" title="${UI.esc(pk.name)}"><span class="pz-mini">${Packs.packArt(pk)}</span><b>${UI.esc(pk.name)} ×${this.PUZ_SP.n}</b></span>` : ''; })()}</div>
           <p class="pz-bn">조각 팩으로는 나오지 않는 스페셜 퍼즐이에요. 조각 하나는 관리자 쿠폰, 나머지 셋은 퍼즐판 1~3을 완성하면 하나씩 확정으로 드려요.</p></div>`; }).join('')}
       ${(() => { const PL = P.pulled || {}, tot = Object.values(PL).reduce((a, b) => a + b, 0);
         return `<div class="card pz-dup"><div class="card-head"><h3>뽑은 조각 <small>총 ${tot}개 뽑음</small></h3></div>${tot ? this.puzReg().map((B, bi) => { const ks = Array.from({ length: 9 }, (_, i) => `${bi + 1}-${i + 1}`), sum = ks.reduce((a, k) => a + (PL[k] || 0), 0);
@@ -1056,6 +1065,7 @@ Object.assign(FzEvent, {
       if (tb && !tb.disabled) { const [n, c] = this.PTK_BUY.find(x => x[0] === +tb.dataset.tb), X = this.st('puz');
         if (!F.admin && (F.coins || 0) < c) return UI.toast('코인이 부족합니다');
         if (!F.admin) F.coins -= c; X.tok += n; this.save(); UI.toast(`퍼즐 토큰 +${n} (🪙 -${c.toLocaleString()})`); return this.puzzle(el); }
+      const pc = ev.target.closest('[data-pzclaim]'); if (pc) { const v = pc.dataset.pzclaim; return this.puzClaim(v === 'sp' ? 'sp' : +v, () => { if (el.isConnected) this.puzzle(el); }); }
       const pg = ev.target.closest('[data-pzgift]'); if (pg) return this.puzOpenGift(pg.dataset.pzgift, () => { if (el.isConnected) this.puzzle(el); });
       const ps = ev.target.closest('[data-psub]'); if (ps) { this._pzSub = ps.dataset.psub; return this.puzzle(el); }
       if (ev.target.closest('[data-ptbuy]')) return this.ptkBuy(() => { if (el.isConnected) this.puzzle(el); });

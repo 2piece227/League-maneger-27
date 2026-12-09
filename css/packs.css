@@ -687,3 +687,6 @@ body.ol-live .mu { z-index: 9060; right: auto; left: 14px; bottom: 64px; flex-di
 .pk-rest .pk-card::after { will-change: transform; }
 .pk-rest .d10 { animation-delay: .8s !important; } .pk-rest .d11 { animation-delay: .88s !important; } .pk-rest .d12 { animation-delay: .96s !important; } .pk-rest .d13 { animation-delay: 1.04s !important; } .pk-rest .d14 { animation-delay: 1.12s !important; }
 .pk-rest .d15 { animation-delay: 1.2s !important; } .pk-rest .d16 { animation-delay: 1.28s !important; } .pk-rest .d17 { animation-delay: 1.36s !important; } .pk-rest .d18 { animation-delay: 1.44s !important; } .pk-rest .d19 { animation-delay: 1.52s !important; }
+/* 많이 열 때(결과 카드 수십 장) 더 가볍게: 결과 목록의 작은 카드는 바깥 그림자를 얇게 · 한 번 지나가는 빛은 ICON 카드만 (ICON 반짝임은 유지) */
+.pk-rest .pk-card { box-shadow: inset 0 0 0 2px rgba(255,255,255,.18), 0 4px 8px #0008; }
+.pk-rest .pk-card.in:not(.t-icon)::after { animation: none; display: none; }
