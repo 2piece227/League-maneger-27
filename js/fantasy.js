@@ -378,7 +378,7 @@ const Fantasy = {
     el.innerHTML = `<div class="cr-page fc-page">
       <div class="card fc-head">${G.team(t, 'fz-tlogo')}<div><h2>${UI.esc(t.name)} <small>판타지</small></h2><p>${F.W}승 ${F.L}패 · 카드 ${mine.length}장 · 스태프 ${staff.length}장 · 주전 평균 OVR <b>${avg.toFixed(1)}</b></p></div>
         <div class="pk-coins">${F.admin ? '<b class="fz-adm">관리자</b> 🪙 ∞ <small>🛡 ∞</small>' : `🪙 ${F.coins.toLocaleString()} <small>🛡 ${F.prot || 0}</small>`}</div><a class="btn-primary" href="#fantasy-shop">팩 상점</a></div>
-      <div class="card"><div class="card-head"><h3>주전 라인업 <small>카드를 누르면 카드 프로필 · 주전 지정 · 판매</small></h3></div>
+      <div class="card"><div class="card-head"><h3>주전 라인업 <small>카드를 누르면 카드 프로필 · 주전 지정 · 판매</small></h3><button class="btn-primary sm" data-best title="라인마다 · 코치 3명을 지금 OVR이 가장 높은 카드로 바꿉니다">⚡ 최적 팀 자동 구성</button></div>
         <div class="fc-line">${this.ROLES.map(slot).join('')}<div class="fz-sep"></div>${[0, 1, 2].map(i => { const c = this.card(F.staff[i]); return `<div class="fc-slot">${c ? `<div data-uid="${c.uid}">${Packs.card(this.view(c), 'sm')}</div>` : `<div class="fz-ph"><b>COACH</b><small>빈 자리</small></div>`}<b>코치 ${i + 1}</b></div>`; }).join('')}</div>
         <p class="pk-note">승리 🪙 ${this.WIN.toLocaleString()} + 재료 카드 1장 · 패배 🪙 ${this.LOSS.toLocaleString()} — 경기 결과에 따라 코인이 쌓입니다. 카드는 뽑은 시즌 능력치 그대로이고 자라지 않습니다 — 강화로 올리세요 (카드 → 강화).</p></div>
       <div class="card"><div class="card-head"><h3>🎮 선수 카드 <small>${mine.length}장</small></h3><button class="btn-ghost sm" data-bulk>일괄 판매</button></div><div class="pk-grid fc-grid">${mine.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('')}</div></div>
@@ -391,7 +391,7 @@ const Fantasy = {
       el.querySelectorAll('.card').forEach(cd => { const h = cd.querySelector(':scope > .card-head h3'); const m = h && /(선수|코치|재료) 카드/.exec(h.textContent); if (!m) return;
         const k = m[1]; cd.classList.add('fz-fold'); cd.classList.toggle('folded', !!FO[k]);
         cd.querySelector(':scope > .card-head').addEventListener('click', ev => { if (ev.target.closest('button,a,select')) return; ev.stopPropagation(); const f = cd.classList.toggle('folded'); FO[k] = f ? 1 : 0; try { localStorage.setItem('lm27.fzFold', JSON.stringify(FO)); } catch (e) {} }); }); }
-    el.onclick = e => { if (e.target.closest('[data-bulk]')) return this.bulkSell(); const u = e.target.closest('[data-uid]'); if (u) { const c = this.card(+u.dataset.uid); if (c) this.show(c); } };   // 카드를 누르면 프로필 · 주전 지정 · 배치 · 판매
+    el.onclick = e => { if (e.target.closest('[data-best]')) return this.bestTeam(el); if (e.target.closest('[data-bulk]')) return this.bulkSell(); const u = e.target.closest('[data-uid]'); if (u) { const c = this.card(+u.dataset.uid); if (c) this.show(c); } };   // 카드를 누르면 프로필 · 주전 지정 · 배치 · 판매
   },
   // ---------- 일괄 판매 ----------
   //   조건(OVR 이하 · 중복만 · 재료 포함)으로 고른 뒤, 미리보기에서 카드를 눌러 빼거나 넣고 한 번에 판다
@@ -449,6 +449,16 @@ const Fantasy = {
     if (a === 'sell') { F.cards = F.cards.filter(x => x.uid !== uid); F.coins += this.SELL(c); delete this._cl['fz-' + uid]; UI.toast(`${c.name} 카드 판매 · 🪙 +${this.SELL(c).toLocaleString()}`); }
     if (a === 'start') UI.toast(`${c.name} → ${G.ROLE_KO[c.role]} 주전`);
     Squad.apply(); if (el && el.isConnected && Router.current() === 'fantasy-club') this.club(el); else if (typeof Nav !== 'undefined') Router.go(Router.current());
+  },
+  // 최적 팀: 라인마다 지금 OVR(강화 포함)이 가장 높은 선수 카드, 코치는 OVR 높은 순 3명(같은 코치 중복 없이)
+  bestTeam(el) {
+    const F = this.F(); let ch = 0;
+    this.ROLES.forEach(r => { const b = F.cards.filter(c => !c.staff && !c.mat && c.role === r).sort((a, b) => this.cur(b) - this.cur(a) || b.ovr - a.ovr)[0]; if (b && F.lineup[r] !== b.uid) { F.lineup[r] = b.uid; ch++; } });
+    const seen = new Set(), st = F.cards.filter(c => c.staff).sort((a, b) => b.ovr - a.ovr).filter(c => !seen.has(c.id) && seen.add(c.id)).slice(0, 3).map(c => c.uid);
+    if (st.join() !== F.staff.join()) { if (st.some(u => !F.staff.includes(u)) || st.length !== F.staff.length) ch++; F.staff = st; }
+    UI.toast(ch ? '최적 팀으로 바꿨어요 — 라인별 · 코치 OVR 최고 카드' : '이미 최적 팀이에요');
+    Squad.apply(); if (typeof Fantasy.saveSoon === 'function') Fantasy.saveSoon();
+    if (el && el.isConnected) this.club(el);
   },
   // ---------- 선수단 화면(판타지): 후보 · 코치는 카드로 ----------
   bench() {
