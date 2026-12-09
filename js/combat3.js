@@ -62,13 +62,16 @@ Object.assign(Sim3, {
   },
 
   // ---------- 평타 ----------
+  // 평타 가동률 (유형별): 메이지 · 서폿은 스킬을 쓰고 자리를 잡느라 평타를 덜 친다. v2의 CStats.AUTO 몫을 실제 타수로 옮긴 것
+  UP: { tank: .7, bruiser: .8, dive: .75, adc: 1, mage: .3, arti: .3, ench: .35 },
   // k초어치 평타: 공격 속도만큼 쌓아 1타씩. 한동안 안 쳤으면(쉬다가 붙으면) 바로 한 대
   autoHit(g, a, v, f, k, opt = {}) {
     const A = CStats.now(a); if (!A || v.dead) return;
     const t = g.tt ?? g.t;
-    if (t - a.atkLast > k + .01) a.atkT = Math.max(a.atkT, Math.min(1, a.atkT + (t - a.atkLast - k) * A.as));
+    const up = this.UP[a.kind] ?? .8;
+    if (t - a.atkLast > k + .01) a.atkT = Math.max(a.atkT, Math.min(1, a.atkT + (t - a.atkLast - k) * A.as * up));
     a.atkLast = t;
-    a.atkT = Math.min(1.5, a.atkT + k * A.as);
+    a.atkT = Math.min(1.5, a.atkT + k * A.as * up);
     while (a.atkT >= 1 && !v.dead && !a.dead) { a.atkT -= 1; this.oneHit(g, a, v, f, opt, A); }
   },
   // 1타의 실제 피해: 공격력(치명타면 × (1 + 치명타 피해)) + 평타 강화 스킬 + 일반 패시브 몫(챔피언 훅이 없을 때)
