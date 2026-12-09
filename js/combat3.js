@@ -235,6 +235,16 @@ Object.assign(Sim3, {
       for (const fn of this.H.tick) fn(g, p);
     }
   },
+  // 부활 대기 (실제 공식): 레벨별 기본 시간 × 15분 뒤 시간 가중 (15~30분 30초마다 0.425%, 30~45분 0.3%, 45분~ 1.45%, 최대 50%)
+  //  예전 v1 · v2: 8 + 분 × 1.3 (초반에 길고 후반에 짧았다 — LCK 실제 킬 시간대보다 후반 킬이 40% 많던 원인 중 하나)
+  BRW: [6, 6, 8, 8, 10, 12, 16, 21, 26, 32.5, 35, 37.5, 40, 42.5, 45, 47.5, 50, 52.5],
+  respawn(g, p) {
+    const m = g.t / 60, b = this.BRW[Math.min(18, Math.max(1, p.lvl)) - 1];
+    const tif = m <= 15 ? 0 : Math.min(.5, (Math.min(m, 30) - 15) * 2 * .00425 + Math.max(0, Math.min(m, 45) - 30) * 2 * .003 + Math.max(0, m - 45) * 2 * .0145);
+    return b * (1 + tif);
+  },
+  TRADE0: .03,   // 라인전 교전(10초마다) 기본 확률. v2 .018 — LCK 0~14분 킬 6.1인데 v3는 3.5
+
   // 10초마다 체력 회복 (최대 체력 대비): 실제 재생 10초어치 + REGEN_X
   regen(p) { const A = CStats.now(p); return (A ? A.hp5 * 2 / A.maxHP : 0) + this.REGEN_X; },
 });
