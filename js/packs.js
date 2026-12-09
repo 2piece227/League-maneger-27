@@ -420,6 +420,8 @@ const Packs = {
     const E = typeof FzEvent !== 'undefined' ? FzEvent.ev('rs27') : null;
     return `<div class="pk-sec pk-evsec"><h3>RS27 이벤트 <small>기간 한정${E ? ` · ~ ${E.until.slice(5).replace('-', '.')}까지` : ''} · 이벤트 기간 동안 ${L[0].total}번까지 · RS27 카드는 다른 팩에서도 나옵니다</small></h3><div class="pk-shop">${L.map(pk => this.packCard(pk)).join('')}</div></div>`;
   },
+  // 카드 시즌 표시 (확률표 등): RS27 · ICON · LIVE 27 · 스태프 · 재료
+  seaOf(c) { const Y = this.yy() % 100; return c.rs ? [c.season || 'RS' + Y, 's-rs'] : c.icon ? ['ICON', 's-icon'] : c.mat ? ['재료', 's-mat'] : c.staff ? [`STAFF ${Y}`, 's-staff'] : [`LIVE ${Y}`, 's-live']; },
   showOdds(pk) {
     const ov = document.createElement('div'), up = this.pickups(); ov.className = 'pk-ov';
     const draw = () => { const O = this.odds(pk), best = O.reduce((m, o) => o.c.ovr > m.c.ovr ? o : m, O[0]);
@@ -428,7 +430,8 @@ const Packs = {
         <p>${pk.mat ? `재료 카드 ${this.MAT_P.length}명 × 등급 — 등급이 강화 게이지 기준값입니다 (${Object.values(this.MAT).map(([k, v]) => k + ' ' + v).join(' · ')})` : `후보 ${O.length}명 전부 나올 수 있습니다.`} ${pk.mat ? '' : best ? `최고 OVR ${UI.esc(best.c.name)} (${best.c.ovr}) ${this.pct(best.p)}` : ''}</p></div><button class="pk-ovx">닫기</button></div>
         ${tabs ? `<div class="pk-ovr-tabs">${tabs.map(r => `<button data-r="${r}" class="${r === pk.role || r === pk.league || r === pk.field ? 'on' : ''}">${this.RK[r] || this.FIELD[r] || r}</button>`).join('')}</div>` : ''}
         <div class="pk-odds">${this.tierP(pk).map(([t, p]) => `<span class="t-${t}">${this.TIER_KO[t]} ${this.pct(p)}</span>`).join('')}</div>
-        <div class="pk-ovl">${O.map(({ c, p }) => `<div class="pk-orow t-${c.mat ? 'm-' + c.mat : c.icon ? 'icon' : this.tierOf(c.ovr)}${up.includes(c.id) ? ' up' : ''}"><b>${c.mat ? this.MAT[c.mat][0] : c.ovr}</b><span>${c.staff ? (c.head ? '헤드' : '코치') + (pk.field ? ' · ' + c.st[pk.field] : '') : G.ROLE_KO[c.role]}</span><em>${UI.esc(c.name)}${up.includes(c.id) ? ' <u>PICK UP</u>' : ''}</em><small>${c.mat ? UI.esc(c.league) : c.icon ? 'ICON · ' + c.league : UI.esc(c.team.short)}</small><i>${this.pct(p)}</i></div>`).join('')}</div></div>`; };
+        <div class="pk-odds pk-seas">${(() => { const M = {}; O.forEach(({ c, p }) => { const [n, k] = this.seaOf(c); (M[n] ||= [k, 0])[1] += p; }); return Object.entries(M).map(([n, [k, p]]) => `<span><q class="pk-sea ${k}">${n}</q> ${this.pct(p)}</span>`).join(''); })()}</div>
+        <div class="pk-ovl">${O.map(({ c, p }) => `<div class="pk-orow t-${c.mat ? 'm-' + c.mat : c.icon ? 'icon' : this.tierOf(c.ovr)}${up.includes(c.id) ? ' up' : ''}"><b>${c.mat ? this.MAT[c.mat][0] : c.ovr}</b><span>${c.staff ? (c.head ? '헤드' : '코치') + (pk.field ? ' · ' + c.st[pk.field] : '') : G.ROLE_KO[c.role]}</span><em>${UI.esc(c.name)}${up.includes(c.id) ? ' <u>PICK UP</u>' : ''}</em><q class="pk-sea ${this.seaOf(c)[1]}">${this.seaOf(c)[0]}</q><small>${c.mat ? UI.esc(c.league) : c.icon ? 'ICON · ' + c.league : UI.esc(c.team.short)}</small><i>${this.pct(p)}</i></div>`).join('')}</div></div>`; };
     draw(); document.body.appendChild(ov);
     ov.onclick = e => { if (e.target === ov || e.target.closest('.pk-ovx')) return ov.remove(); const t = e.target.closest('[data-r]'); if (t) { pk = { ...pk, [pk.choose]: t.dataset.r }; draw(); } };
   },
