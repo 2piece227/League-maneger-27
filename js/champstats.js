@@ -33,15 +33,17 @@ const CStats = {
     const AO = typeof Kits !== 'undefined' && Kits.allout(p), key = p.lvl + '|' + p.inv.map(i => i.n).join(',') + (AO ? '|AO' : '');
     if (p._cs && p._csk === key) return p._cs;
     const b = this.of(p.c); if (!b) return null;
-    const G = this.grow(p.lvl), it = { hp: 0, ad: 0, ap: 0, arm: 0, mr: 0, as: 0, crit: 0, ms: 0, msP: 0, mp: 0, leth: 0, armPen: 0, mpen: 0, mpenP: 0, mp5: 0 };
+    const G = this.grow(p.lvl), it = { hp: 0, ad: 0, ap: 0, arm: 0, mr: 0, as: 0, crit: 0, critD: 0, ms: 0, msP: 0, mp: 0, leth: 0, armPen: 0, mpen: 0, mpenP: 0, mp5: 0, hp5: 0, ls: 0, omni: 0, ah: 0, hsp: 0 };
     let boots = 0;
     p.inv.forEach(i => { const s = this.items[i.n]; if (!s) return; if (i.boots) boots = Math.max(boots, s.ms || 0); Object.keys(it).forEach(k => { if (k !== 'ms' || !i.boots) it[k] += s[k] || 0; }); });
     const ad0 = b.ad + b.adL * G, bonusAS = b.asL * G + it.as;
     const s = {
       maxHP: b.hp + b.hpL * G + it.hp, arm: b.arm + b.armL * G + it.arm, mr: b.mr + b.mrL * G + it.mr,
-      ad: ad0 + it.ad, bonusAD: it.ad, ap: it.ap, as: Math.min(2.5, b.as + (b.asR || b.as) * bonusAS / 100), crit: Math.min(1, it.crit / 100),
+      ad: ad0 + it.ad, bonusAD: it.ad, ap: it.ap, as: Math.min(2.5, b.as + (b.asR || b.as) * bonusAS / 100), crit: Math.min(1, it.crit / 100), critX: .75 + it.critD / 100,   // 치명타 추가 피해 (기본 75%, 무한의 대검 +30%)
       leth: it.leth, armPen: it.armPen / 100, mpen: it.mpen, mpenP: it.mpenP / 100,
       ms: (b.ms + boots + it.ms) * (1 + it.msP / 100), mpMax: b.res === 'MANA' ? b.mp + b.mpL * G + it.mp : 0, mp5: (b.mp5 + b.mp5L * G) * (1 + it.mp5 / 100),
+      // v3에서 쓰는 것: 체력 재생(5초당) · 흡혈 · 모든 피해 흡혈 · 스킬 가속 · 회복 및 보호막 효과
+      hp5: (b.hp5 + b.hp5L * G) * (1 + it.hp5 / 100), ls: it.ls / 100, omni: it.omni / 100, ah: it.ah, hsp: it.hsp / 100,
     };
     // 크산테 총공세: 방어력 · 마저가 추가 방어 · 마저의 85%만큼 줄고, 공격 속도 40/60/80% · 추가 방어구 관통 50% (대략 방어 관통 35%)
     if (AO) {
@@ -65,7 +67,7 @@ const CStats = {
   // 1초 동안 a가 v에게 주는 피해 (v 최대 체력 대비 비율). 마나가 바닥나면 스킬 피해가 크게 준다
   hit(a, v) {
     const A = this.now(a), V = this.now(v); if (!A || !V) return null;
-    let auto = A.ad * A.as * (1 + A.crit * .75) * this.AUTO[a.kind], ohP = 0, ohM = 0, ohT = 0;
+    let auto = A.ad * A.as * (1 + A.crit * A.critX) * this.AUTO[a.kind], ohP = 0, ohM = 0, ohT = 0;
     const OH = this.OH[a.c];
     if (OH) for (const [key, c] of Object.entries(OH)) {
       if (!this.ohOn(a, key)) continue;

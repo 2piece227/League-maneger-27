@@ -10,7 +10,7 @@
 //   능력치 선수 세부 능력치가 행동에 닿는다 (피지컬: 명중 · 반응속도: 회피 · 한타: 대상 선택 · 라인전: 견제 · 성장: 막타 · 침착함: 후퇴 판단 · 생존 · 이니쉬 · 보호 …)
 const Sim2 = {
   DT: .25,            // 교전 쪼개기 (초)
-  K: 1.1,             // 전체 피해 배율 (보정용)
+  K: .9,              // 전체 피해 배율 (보정용). 1.1 → 0.9: 견제 v2로 주고받는 피해가 늘어 교전 치명도를 낮춤 (DPM 검증 2026-12-09)
   FORM: .6,           // 싸움마다 그날 손이 얼마나 잘 풀리나 (침착함이 높을수록 덜 흔들린다)
   EXE_S: 90,          // 선수 · 팀 수행력 차이 → 피해 배율 (exp(차이 / EXE_S))
   G: 1.6,             // 예측 승률의 날카로움 (힘 비율^G)
@@ -95,12 +95,17 @@ const Sim2 = {
   },
   seg(a, b, q) { const vx = b[0] - a[0], vy = b[1] - a[1], L = vx * vx + vy * vy || 1, u = Math.max(0, Math.min(1, ((q[0] - a[0]) * vx + (q[1] - a[1]) * vy) / L)); return Sim.dist(q, [a[0] + vx * u, a[1] + vy * u]); },
   isCarry(p) { return Sim.isCarry(p); },
+  // 자원 쓰기 · 보호막 · 평타 (v3가 같은 이름으로 다시 정의한다)
+  pay(a, key) { if (a.mpMax) a.mpCur = Math.max(0, a.mpCur - CStats.cost(a, key)); },
+  addShield(g, q, v, dur) { q.sh = { v: Math.max(q.sh && q.sh.until > g.t ? q.sh.v : 0, v), until: g.t + dur }; },
+  // k초어치 평타 피해 (교전 0.25초 · 라인 견제 한두 대)
+  autoHit(g, a, v, f, k, opt) { this.deal(g, a, v, this.frac(a, v, this.autoRaw(a, v)) * k * this.mul(g, a, v), f, opt); },
 
   // ---------- 피해 ----------
   // 1초 평타 피해 (실제 수치): 평타 + 평타 강화 스킬 + 자잘한 패시브
   autoRaw(a, v) {
     const A = CStats.now(a); if (!A) return null;
-    let auto = A.ad * A.as * (1 + A.crit * .75), p = 0, m = 0, t = 0;
+    let auto = A.ad * A.as * (1 + A.crit * (A.critX || .75)), p = 0, m = 0, t = 0;
     const OH = CStats.OH[a.c];
     if (OH) for (const [key, c] of Object.entries(OH)) {
       if (!CStats.ohOn(a, key)) continue;
@@ -124,7 +129,7 @@ const Sim2 = {
     const kit = v.role === 'BOT' && g.pl.some(q => q.side === v.side && q.role === 'SUP' && !q.dead && (q.fx || {}).adcGuard && Sim.dist(q.pos, v.pos) < 8);
     return this.K * (a.exe || 1) * (a.ff && a.ff.id === g.fNow ? a.ff.v : 1) * this.buff(g, a) * (af.dmg || 1) * (af.finish && v.hp < .35 ? af.finish : 1) * (af.firstBlood && !g.kills.length ? af.firstBlood : 1)
       * (vf.lateGuard && m >= 25 ? vf.lateGuard : 1) * (kit ? .88 : 1) * guard * (v.role === 'TOP' ? 1 - this.A(v, 'durability') * .05 : 1)
-      * (a.km && a.km.until > t ? a.km.v : 1) * (v.vuln && v.vuln.until > t ? v.vuln.v : 1) * ((a.exh || 0) > t ? .6 : 1)
+      * (a.km && a.km.until > t ? a.km.v : 1) * (v.vuln && v.vuln.until > t ? v.vuln.v : 1) * ((a.exh || 0) > t ? a.exhV || .6 : 1)
       * (!skill && v.fled ? .7 : 1)
       * (g.side[a.side].ct && g.side[a.side].ct.traits.has('teamfight') && ((g.fights.find(f => f.id === g.fNow) || {}).size || 0) >= 8 ? 1.05 : 1);   // 한타 설계자 (코치 특성)
   },
@@ -133,7 +138,7 @@ const Sim2 = {
     if (!(fr > 0) || v.dead) return 0;
     fr *= (v.fx || {}).takeDmg || 1;
     if (opt.floor != null) fr = Math.min(fr, Math.max(0, v.hp - opt.floor));
-    if (v.sh && v.sh.until > g.t && v.sh.v > 0) { const ab = Math.min(v.sh.v, fr); v.sh.v -= ab; fr -= ab; }
+    if (v.sh && v.sh.until > g.t && v.sh.v > 0) { const ab = Math.min(v.sh.v, fr); v.sh.v -= ab; fr -= ab; a.dmg = (a.dmg || 0) + ab * Sim.hpOf(v); }   // 보호막에 막힌 피해도 '챔피언에게 준 피해'로 센다 (Riot 통계와 같은 기준)
     if (fr <= 0) return 0;
     if (v.hp - fr <= 0 && (v.fx || {}).edge) { if (v.edgeF !== g.fNow) { v.edgeF = g.fNow; v.edgeN = 0; } if (v.edgeN < 2 && g.r() < v.fx.edge) { v.edgeN++; fr = Math.max(0, v.hp - (.02 + g.r() * .05)); if (!g.edgeSaid || g.t - g.edgeSaid > 25) { g.edgeSaid = g.t; Sim.line(g, 'edge', { p: v.name }); } } }   // 줄타기 생존 (도사): 죽을 피해를 한 싸움에 두 번까지 체력 몇 %로 버틴다
     v.hp -= fr; a.dmg = (a.dmg || 0) + fr * Sim.hpOf(v);
@@ -267,7 +272,7 @@ const Sim2 = {
       const lv = this.DT * Math.max(.15, this.LEAVE + this.A(q, 'reflex') * .15 - this.A(a, 'mechanics') * .1 - (this.mz(a) - .5) * .3);
       return g.r() >= lv;
     });
-    c.hit.forEach(q => { const d = CStats.skillDmg(a, c.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) / c.n * this.mul(g, a, q, true) * this.sx(a), c.f, { far: c.far }); });
+    c.hit.forEach(q => { const d = CStats.skillDmg(a, c.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) / c.n * this.mul(g, a, q, true) * this.sx(a), c.f, { far: c.far, tag: 'skill:' + c.key }); });
     if (--c.left <= 0 || !c.hit.length) { a.chan = null; if (!c.hit.length) a.castUntil = Math.min(a.castUntil || 0, g.tt + this.DT); }
   },
   // 한 선수의 0.25초: 스킬 하나(준비된 것 중 가치가 가장 큰 것) + 평타
@@ -280,7 +285,7 @@ const Sim2 = {
     if (!((a.castUntil || 0) > g.tt)) { const o = this.choose(g, f, a, foes, us); if (o) this.cast(g, f, a, o, foes, us); }
     if ((a.castUntil || 0) > g.tt || a.fled === f.id || a.dead) return;
     const v = this.autoTarget(g, f, a, foes); if (!v) return;
-    this.deal(g, a, v, this.frac(a, v, this.autoRaw(a, v)) * this.DT * this.mul(g, a, v), f);
+    this.autoHit(g, a, v, f, this.DT);
     a.hitTo = v; a.hitAt = g.t;
   },
   // 평타 대상: 사거리 안 · 벽에 안 가린 적 중 — 약한 쪽 · 몸이 약한 쪽 · 한타 지시 · 한타 능력치(딜러를 제대로 노리나) · 치던 대상
@@ -360,7 +365,7 @@ const Sim2 = {
     const s = o.s, fx = s.fx, D = Sim.dist, from = [...a.pos], t = g.tt ?? g.t;
     a.cd2[s.key] = t + this.cdReal(a, s.key);
     if (s.key === 'R') a.ultAt = Math.ceil(a.cd2.R);
-    if (a.mpMax) a.mpCur = Math.max(0, a.mpCur - CStats.cost(a, s.key));
+    this.pay(a, s.key);
     // 이동기: 도주는 본진 쪽으로, 돌진은 대상에게 (붙을 만큼만)
     if (o.esc) this.move(g, a, o.to);
     else if (o.tg && (s.kind === 'dash' || s.kind === 'init' || (fx && (fx.s === 'dash' || fx.s === 'blink')))) this.moveToward(g, a, o.tg.pos, Math.min(this.range(a, s), D(o.tg.pos, a.pos) - 1.5));
@@ -372,7 +377,7 @@ const Sim2 = {
       a.chan = { key: s.key, hit: hit.filter(q => !q.dead), n: Math.max(1, Math.round(fx.ch / this.DT)), left: Math.max(1, Math.round(fx.ch / this.DT)), f, far, R: this.range(a, s) + 1.5 };
       if (a.c === 'Malzahar') hit.forEach(q => { q.cc = Math.max(q.cc || 0, t + fx.ch); });
     }
-    else if (s.dmg) hit.forEach(q => { const d = CStats.skillDmg(a, s.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) * this.mul(g, a, q, true) * this.sx(a) * (this.TICK[a.c] === s.key ? this.CH_OFF : 1), f || g.fights.find(x => x.mem.has(q)), { far }); });
+    else if (s.dmg) hit.forEach(q => { const d = CStats.skillDmg(a, s.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) * this.mul(g, a, q, true) * this.sx(a) * (this.TICK[a.c] === s.key ? this.CH_OFF : 1), f || g.fights.find(x => x.mem.has(q)), { far, tag: 'skill:' + s.key }); });
     // 묶기: 실제로 행동을 막는다 (궁은 더 길게). 끌기 · 밀기는 자리도 바꾼다
     const ccd = this.CC[s.cc];
     if (ccd) hit.forEach(q => {
@@ -386,7 +391,7 @@ const Sim2 = {
     if (s.cc === 'slow') hit.forEach(q => { q.slow = Math.max(q.slow || 0, g.t + 2); });
     if (s.kind !== 'ally' && s.kind !== 'esc' && hit.length) a.km = { v: Math.max(a.km && a.km.until > t ? a.km.v : 1, s.kind === 'self' ? 1.15 : 1.05), until: t + 3 };   // 스킬 뒤 평타 강화 (짧게)
     const ally = o.ally || [];
-    if (s.sh) (ally.length ? ally : [a]).forEach(q => { const sh = CStats.shield(a, s.key, q); if (sh) q.sh = { v: Math.max(q.sh && q.sh.until > g.t ? q.sh.v : 0, sh.v), until: g.t + Math.max(1, Math.round(sh.dur)) }; });
+    if (s.sh) (ally.length ? ally : [a]).forEach(q => { const sh = CStats.shield(a, s.key, q); if (sh) this.addShield(g, q, sh.v, Math.max(1, Math.round(sh.dur)), a); });
     if (fx && fx.ch) a.castUntil = t + fx.ch;
     const ix = q => g.pl.indexOf(q);
     g.sk.push({ t: g.t, i: ix(a), key: s.key, kind: s.kind, shape: s.shape, cc: s.cc, name: s.name, icon: s.icon, form: '', fx, from, to: o.to || [...a.pos], hit: hit.map(ix), miss: miss.map(ix), ally: ally.map(ix), big: !!f && f.size >= 4 });
@@ -404,7 +409,7 @@ const Sim2 = {
       if ((p.cc || 0) > g.t && Spells.ready(g, p, 'Cleanse') && inc > .06) { p.cc = 0; Spells.use(g, p, 'Cleanse', null, Sim.lt(g, 'cleanse', { p: p.name })); }
       if ((p.cc || 0) > g.t) continue;
       if (p.hp < .4 && inc * 2 >= p.hp) {
-        if (Spells.ready(g, p, 'Barrier') && g.r() < sk + .25) { const v = (95 + 25 * p.lvl) / Spells.maxHP(p); p.sh = { v: Math.max(p.sh && p.sh.until > g.t ? p.sh.v : 0, v), until: g.t + 2 }; Spells.use(g, p, 'Barrier'); }
+        if (Spells.ready(g, p, 'Barrier') && g.r() < sk + .25) { this.addShield(g, p, (95 + 25 * p.lvl) / Spells.maxHP(p), 2, p); Spells.use(g, p, 'Barrier'); }
         else if (Spells.ready(g, p, 'Heal') && g.r() < sk + .25) {
           const amt = 80 + 15.6 * p.lvl, cap = typeof Kits !== 'undefined' ? Kits.hpCap(p, g) : 1; p.hp = Math.min(cap, p.hp + amt / Spells.maxHP(p));
           const al = us.filter(q => q !== p && q.hp < .6 && D(q.pos, p.pos) < 5.5).sort((a, b) => a.hp - b.hp)[0]; if (al) al.hp = Math.min(1, al.hp + amt / Spells.maxHP(al));
@@ -443,16 +448,21 @@ const Sim2 = {
       // 점화: 고정 피해(5초)로 마무리 각
       if (Spells.ready(g, p, 'Ignite')) {
         const amt = 70 + 20 * p.lvl, v = foes.filter(q => D(q.pos, p.pos) <= 4.5 && Rift.los(p.pos, q.pos) && amt / Spells.maxHP(q) * .8 + this.incoming(g, q, us) * 2 >= q.hp).sort((a, b) => a.hp - b.hp)[0];
-        if (v && g.r() < sk + .2) { Spells.use(g, p, 'Ignite', v.pos); this.deal(g, p, v, amt / Spells.maxHP(v) * .8, f); }
+        if (v && g.r() < sk + .2) { Spells.use(g, p, 'Ignite', v.pos); this.ignite(g, f, p, v, amt); }
       }
       // 탈진: 우리 딜러를 무는 적 중 가장 아픈 쪽에게
       if (Spells.ready(g, p, 'Exhaust')) {
         const cs = us.filter(q => this.isCarry(q) && q.hp < .7), v = foes.filter(q => D(q.pos, p.pos) <= 4.5 && cs.some(c => D(c.pos, q.pos) < q.rng + 1)).sort((a, b) => this.dpsOf(g, b, CStats.now(p) || { arm: 50, mr: 50 }) - this.dpsOf(g, a, CStats.now(p) || { arm: 50, mr: 50 }))[0];
-        if (v && g.r() < sk + this.A(p, 'protect') * .2) { v.exh = g.t + 2.5; Spells.use(g, p, 'Exhaust', v.pos, g.r() < .4 ? Sim.lt(g, 'exhaust', { p: p.name, v: v.name }) : null); }
+        if (v && g.r() < sk + this.A(p, 'protect') * .2) { this.exhaust(g, p, v); Spells.use(g, p, 'Exhaust', v.pos, g.r() < .4 ? Sim.lt(g, 'exhaust', { p: p.name, v: v.name }) : null); }
       }
       if (Spells.ready(g, p, 'Ghost') && foes.some(q => q.fled === f.id && q.hp < .3) && g.r() < sk * .6) { p.ghost = g.t + 5; Sim.refresh(p); Spells.use(g, p, 'Ghost'); }
     }
   },
+  // 오브젝트 근처에서 밀려 빠지면 그 오브젝트를 잠시 내준다 (v3): 빠졌다가 같은 목적지로 다시 걸어 들어오는 오락가락 방지
+  cede(g, k, at) { for (const o of ['drag', 'grubs', 'herald', 'baron']) { const ob = g.obj[o]; if (Sim.objUp(g, o) || (ob.at && ob.at - g.t < 60)) if (Sim.dist(Rift.pos(Sim.PIT[o]), at) < 22) (ob.cede ||= {})[k] = g.t + 45; } },
+  // 점화 · 탈진 효과 (v3가 덮어쓴다): v2는 점화 피해의 80%를 한 번에, 탈진은 2.5초 동안 주는 피해 40% 감소
+  ignite(g, f, p, v, amt) { this.deal(g, p, v, amt / Spells.maxHP(v) * .8, f); },
+  exhaust(g, p, v) { v.exh = g.t + 2.5; },
   // 후퇴 (1초마다): 예측이 크게 밀리면 팀이 빠지고, 받는 피해로 곧 죽을 선수는 혼자라도 빠진다. 본진 안에서는 버틴다
   retreat(g, f) {
     const live = [...f.mem].filter(p => !p.dead && !p.fled), B = live.filter(p => p.side === 'B'), R = live.filter(p => p.side === 'R');
@@ -566,26 +576,76 @@ const Sim2 = {
     }
   },
   // 라인 견제 (1초마다, 14분 전): 사거리가 길수록 · 라인전 능력치가 높을수록 자주 친다. 견제로는 죽지 않는다(체력 18% 아래로는 안 깎음) — 마무리는 교전으로
+  //   14분 뒤(HARASS_MID): 라인이 섞인 뒤에도 사거리 안의 보이는 적과는 견제를 주고받는다 (사이드 · 오브젝트 대치 · 공성). 포지션 구분 없이, 체력 30% 아래로는 안 깎는다
+  // 견제 v2 (DPM 검증 2026-12-09): 확률로 가끔 치던 것을 '쓸 수 있고 쓸 만하면 쓴다'로. 피해량은 쿨타임 · 마나 · 사거리 · 명중이 정한다
+  //   스킬: 준비됐고 · 사거리 안이고 · 쓰고 나서도 마나가 reserve 이상 남으면, 견제 의지(w)만큼 쓴다
+  //   평타: 막타 치러 들어온 상대가 사거리(+step) 안이면 주고받는다 (원거리는 자주, 근접은 붙어야)
+  //   의지: 기본 + 라인전 능력치 + 전술(압박 · 안전) + 체력 우위 + 방금 맞았으면 받아친다 · 체력이 낮으면 거의 안 친다
+  //   회복: 포션 (라인전 시작 2개, 귀환하면 1개) — 체력 65% 아래에서 15초 동안 120
+  //   14분 뒤: 라인이 섞인 뒤에도 보이는 적과 같은 판단으로 (의지 × mid). 견제로는 죽지 않는다 (floor)
+  LANE2: true,
+  //   값은 실제 DPM(tools/dpm-compare.md)과 킬 · 경기 시간(tools/validate-engine.md)을 함께 맞춘 것. 교전 배율 K도 같이 낮췄다 (피해는 늘고 덜 죽게)
+  LT: { w0: .6, auto: .7, step: 1.5, reserve: .3, mid: 1, floor: .25, floorMid: .3, pots: 2, pot: 120 },
   laneTick(g) {
+    if (!this.LANE2) return this.laneTickOld(g);
     Sim.T = g.t;
-    const S = Sim, m = S.min(g); if (m >= 14 || g.t < 90) return;
-    const busy = S.busySet(g);
+    const S = Sim, m = S.min(g), late = m >= 14, L = this.LT; if (g.t < 90) return;
+    const busy = S.busySet(g), floor = late ? L.floorMid : L.floor;
+    for (const p of g.pl) {   // 포션
+      if (p.dead) continue;
+      if (p.pots == null) p.pots = p.role === 'JGL' ? 0 : L.pots;
+      if (m < 14 && S.dist(p.pos, S.fountain(p.side)) < 14) p.pots = Math.max(p.pots, 1);
+      if (!(p.potUntil > g.t) && p.pots > 0 && p.hp < .65 && !busy.has(p) && S.dist(p.pos, S.fountain(p.side)) >= 14) { p.pots--; p.potUntil = g.t + 15; }
+      if (p.potUntil > g.t) { const st = CStats.now(p); if (st) p.hp = Math.min(typeof Kits !== 'undefined' ? Kits.hpCap(p, g) : 1, p.hp + L.pot / 15 / st.maxHP); }
+    }
     for (const a of g.pl) {
-      if (a.dead || a.role === 'JGL' || a.recall || a.tpCh || busy.has(a) || (a.cc || 0) > g.t || !S.inLane(a)) continue;
+      if (a.dead || a.recall || a.tpCh || busy.has(a) || (a.cc || 0) > g.t) continue;
+      if (late ? S.dist(a.pos, S.fountain(a.side)) < 20 : (a.role === 'JGL' || !S.inLane(a))) continue;
       const lane = S.LANE_OF[a.role];
-      const foes = g.pl.filter(q => q.side !== a.side && !q.dead && q.role !== 'JGL' && !q.recall && !busy.has(q) && S.LANE_OF[q.role] === lane && S.dist(q.pos, a.pos) < 9 && Rift.los(a.pos, q.pos)); if (!foes.length) continue;
+      const foes = g.pl.filter(q => q.side !== a.side && !q.dead && !q.recall && !busy.has(q) && (late || (q.role !== 'JGL' && S.LANE_OF[q.role] === lane)) && S.dist(q.pos, a.pos) < (L.see || 9) && Rift.los(a.pos, q.pos)); if (!foes.length) continue;
+      const v = foes.sort((x, y) => x.hp - y.hp)[0], d = S.dist(a.pos, v.pos);
+      let w = L.w0 + this.A(a, 'laning') * .15 + (a.tac === 'press' ? .15 : ['safe', 'farm', 'hold'].includes(a.tac) ? -.12 : 0) + (a.hp - v.hp) * .4
+        + ((a.tradeT || -99) >= g.t - 2 ? .25 : 0) + (a.kind === 'arti' || a.kind === 'mage' ? .08 : 0) + ((a.fx || {}).trade ? (a.fx.trade - 1) * .5 : 0);
+      if (a.hp < .35) w *= .25;
+      if (a.role === 'SUP') w *= a.kind === 'tank' ? L.supTank ?? .8 : .8;   // 탱커 서폿은 이니시 스킬을 견제로 잘 안 쓴다 (v3: supTank)
+      if (late) w *= L.mid;
+      if (w <= 0) continue;
+      const s = this.kit(a).find(x => x.key !== 'R' && x.dmg && !x.oh && x.kind === 'atk' && this.ready(g, a, x) && Math.min(this.range(a, x), L.maxR || 99) + (L.reach || 0) >= d && (!a.mpMax || a.mpCur - CStats.cost(a, x.key) >= a.mpMax * L.reserve));
+      if (s && g.r() < w) {
+        a.cd2[s.key] = g.t + this.cdReal(a, s.key); this.pay(a, s.key);
+        const hits = Skills.hits(a, s, s.fx, [...v.pos], v, foes, this.seg).filter(q => g.r() < this.hitP(g, a, s.fx, q, s)), ix = q => g.pl.indexOf(q);
+        hits.forEach(q => { const dd = CStats.skillDmg(a, s.key, q); if (dd) { this.deal(g, a, q, this.frac(a, q, dd) * this.mul(g, a, q, true) * this.sx(a), null, { floor, tag: 'lane:' + s.key }); q.tradeT = g.t; } });
+        g.sk.push({ t: g.t, i: ix(a), key: s.key, kind: s.kind, shape: s.shape, cc: '', name: s.name, icon: s.icon, form: '', fx: s.fx, from: [...a.pos], to: [...v.pos], hit: hits.map(ix), miss: [], ally: [], big: false, kit: true });
+        continue;
+      }
+      if (d <= a.rng + L.step && g.r() < w * L.auto * (a.rng >= 3 ? 1.3 : .8)) {
+        this.autoHit(g, a, v, null, .5, { floor }); a.hitTo = v; a.hitAt = g.t; v.tradeT = g.t;
+        if (d <= v.rng + L.step && g.r() < .5 + this.A(v, 'laning') * .2) { this.autoHit(g, v, a, null, .5, { floor }); v.hitTo = a; v.hitAt = g.t; }   // 맞받아치기
+      }
+    }
+  },
+  HARASS: 1,         // 견제 빈도 배율 (14분 전)
+  HARASS_MID: 0,     // 14분 뒤 견제 빈도 배율 (0이면 없음)
+  laneTickOld(g) {
+    Sim.T = g.t;
+    const S = Sim, m = S.min(g), late = m >= 14; if ((late && !this.HARASS_MID) || g.t < 90) return;
+    const busy = S.busySet(g), floor = late ? .3 : .18;
+    for (const a of g.pl) {
+      if (a.dead || a.recall || a.tpCh || busy.has(a) || (a.cc || 0) > g.t || (!late && (a.role === 'JGL' || !S.inLane(a))) || (late && S.dist(a.pos, S.fountain(a.side)) < 20)) continue;
+      const lane = S.LANE_OF[a.role];
+      const foes = g.pl.filter(q => q.side !== a.side && !q.dead && !q.recall && !busy.has(q) && (late || (q.role !== 'JGL' && S.LANE_OF[q.role] === lane)) && S.dist(q.pos, a.pos) < 9 && Rift.los(a.pos, q.pos)); if (!foes.length) continue;
       const v = foes.sort((x, y) => x.hp - y.hp)[0], rd = a.rng - v.rng;
-      const pk = (.035 + Math.max(0, rd) * .03 + this.A(a, 'laning') * .02 + (a.tac === 'press' ? .025 : ['safe', 'farm', 'hold'].includes(a.tac) ? -.01 : 0) + (a.kind === 'arti' || a.kind === 'mage' ? .015 : 0)) * (a.hp < .4 ? .3 : 1) * (a.role === 'SUP' ? .8 : 1);
+      const pk = (.035 + Math.max(0, rd) * .03 + this.A(a, 'laning') * .02 + (a.tac === 'press' ? .025 : ['safe', 'farm', 'hold'].includes(a.tac) ? -.01 : 0) + (a.kind === 'arti' || a.kind === 'mage' ? .015 : 0)) * (a.hp < .4 ? .3 : 1) * (a.role === 'SUP' ? .8 : 1) * (late ? this.HARASS_MID : this.HARASS);
       if (g.r() > pk) continue;
       const s = this.kit(a).find(x => x.key !== 'R' && x.dmg && !x.oh && x.kind === 'atk' && this.ready(g, a, x) && this.range(a, x) >= S.dist(a.pos, v.pos) && (!a.mpMax || a.mpCur > a.mpMax * .4));
       if (s) {
-        a.cd2[s.key] = g.t + this.cdReal(a, s.key); if (a.mpMax) a.mpCur = Math.max(0, a.mpCur - CStats.cost(a, s.key));
+        a.cd2[s.key] = g.t + this.cdReal(a, s.key); this.pay(a, s.key);
         const hits = Skills.hits(a, s, s.fx, [...v.pos], v, foes, this.seg).filter(q => g.r() < this.hitP(g, a, s.fx, q, s)), ix = q => g.pl.indexOf(q);
-        hits.forEach(q => { const d = CStats.skillDmg(a, s.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) * this.mul(g, a, q, true) * this.sx(a), null, { floor: .18 }); });
+        hits.forEach(q => { const d = CStats.skillDmg(a, s.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) * this.mul(g, a, q, true) * this.sx(a), null, { floor }); });
         g.sk.push({ t: g.t, i: ix(a), key: s.key, kind: s.kind, shape: s.shape, cc: '', name: s.name, icon: s.icon, form: '', fx: s.fx, from: [...a.pos], to: [...v.pos], hit: hits.map(ix), miss: [], ally: [], big: false, kit: true });
       } else if (S.dist(a.pos, v.pos) <= a.rng + .3) {
-        this.deal(g, a, v, this.frac(a, v, this.autoRaw(a, v)) * .9 * this.mul(g, a, v), null, { floor: .18 }); a.hitTo = v; a.hitAt = g.t;
-        if (S.dist(a.pos, v.pos) <= v.rng + .3 && g.r() < .6 + this.A(v, 'laning') * .2) { this.deal(g, v, a, this.frac(v, a, this.autoRaw(v, a)) * .7 * this.mul(g, v, a), null, { floor: .18 }); v.hitTo = a; v.hitAt = g.t; }   // 맞받아치기 (사거리 안이면)
+        this.deal(g, a, v, this.frac(a, v, this.autoRaw(a, v)) * .9 * this.mul(g, a, v), null, { floor }); a.hitTo = v; a.hitAt = g.t;
+        if (S.dist(a.pos, v.pos) <= v.rng + .3 && g.r() < .6 + this.A(v, 'laning') * .2) { this.deal(g, v, a, this.frac(v, a, this.autoRaw(v, a)) * .7 * this.mul(g, v, a), null, { floor }); v.hitTo = a; v.hitAt = g.t; }   // 맞받아치기 (사거리 안이면)
       }
     }
   },
@@ -638,8 +698,8 @@ const Sim2 = {
       const v = foes.sort((x, y) => x.hp - y.hp)[0];
       if (v.hold && v.hold.until > g.t + 1 && S.dist(v.hold.to, a.pos) > S.dist(v.pos, a.pos)) continue;   /* 이미 물러나는 중이면 쫓지 않는다 */
       a.cT = g.t + 4;
-      this.deal(g, a, v, this.frac(a, v, this.autoRaw(a, v)) * .6 * this.mul(g, a, v), null, { floor: .4 }); a.hitTo = v; a.hitAt = g.t;   /* 한두 대 (견제로는 40% 아래로 안 깎는다) */
-      if (S.dist(a.pos, v.pos) <= v.rng + .3) this.deal(g, v, a, this.frac(v, a, this.autoRaw(v, a)) * .5 * this.mul(g, v, a), null, { floor: .4 });
+      this.autoHit(g, a, v, null, .6, { floor: .4 }); a.hitTo = v; a.hitAt = g.t;   /* 한두 대 (견제로는 40% 아래로 안 깎는다) */
+      if (S.dist(a.pos, v.pos) <= v.rng + .3) this.autoHit(g, v, a, null, .5, { floor: .4 });
       const at = [(a.pos[0] + v.pos[0]) / 2, (a.pos[1] + v.pos[1]) / 2];
       const A = S.near(g, a.side, at, 12).filter(free), Bv = S.near(g, v.side, at, 12).filter(free);
       const home = k => ['top', 'mid', 'bot'].some(l => /nexus|inhib/.test(S.structOf(g, k, l).kind) && S.dist(S.structOf(g, k, l).pos, at) < 20);
@@ -648,13 +708,14 @@ const Sim2 = {
       const ag = k => ({ safe: .05, norm: 0, aggr: -.05 })[g.side[k].ins.aggr] || 0, eng = ps => ps.reduce((s, q) => s + this.A(q, 'engage') + this.A(q, 'crack') * .5, 0) * .02;
       const edge = (us, them) => us.length > them.length || Math.min(...them.map(q => q.hp)) < .5;   /* 끊기는 인원 우위나 빈사 상대가 있을 때만 (골드 차이만으로는 아니다) */
       const goA = eA >= this.CONTACT_GO + ag(a.side) - eng(A) && edge(A, Bv), goV = eV >= this.CONTACT_GO + ag(v.side) - eng(Bv) && edge(Bv, A);
-      if (!goA && !goV) { const [ps, k] = eA < eV ? [A, a.side] : [Bv, v.side]; if (!home(k)) ps.forEach(q => S.retreat(g, q, 12)); continue; }
+      if (!goA && !goV) { const [ps, k] = eA < eV ? [A, a.side] : [Bv, v.side]; if (!home(k)) { ps.forEach(q => S.retreat(g, q, 12)); if (g.v3) this.cede(g, k, at); } continue; }
       // 밀리는 쪽은 보자마자 빠진다. 잡히는 건 강한 쪽에 붙을 수단(돌진기 · 묶기)이 준비됐거나 약한 쪽이 맵을 못 볼 때
       { const [hs, ws, wk] = goA ? [A, Bv, v.side] : [Bv, A, a.side];
+        if (!hs.length || !ws.length) continue;   // 앞에서 친 평타로 한쪽이 죽었거나(v3 1타씩) 묶여서 빠진 경우
         if (!home(wk)) {
           const tool = hs.some(q => this.kit(q).some(x => (['dash', 'init'].includes(x.kind) || ['stun', 'up', 'pull'].includes(x.cc)) && this.ready(g, q, x) && this.range(q, x) >= S.dist(q.pos, ws[0].pos)));
           const catchP = .06 + (tool ? .14 : 0) - ws.reduce((s2, q) => s2 + this.A(q, 'mapAwareness'), 0) / Math.max(1, ws.length) * .12 + (ws.some(q => (q.slow || 0) > g.t) ? .15 : 0);
-          ws.forEach(q => S.retreat(g, q, 14));
+          ws.forEach(q => S.retreat(g, q, 14)); if (g.v3) this.cede(g, wk, at);
           if (g.r() > catchP) continue;
         } }
       const lane = ['top', 'mid', 'bot'].sort((x, y) => S.distLane(at, x) - S.distLane(at, y))[0];
@@ -951,25 +1012,27 @@ const Sim2 = {
 };
 
 // 엔진에 붙이기: 켠 경기(g.v2)에서만 v2로, 아니면 구버전 그대로 (맨 마지막에 붙어 다른 확장보다 바깥에서 고른다)
+//  v3(js/combat3.js, g.v3): Sim3는 Sim2를 물려받으므로 같은 자리에서 E(g)로 고른다
 (() => {
   if (typeof Sim === 'undefined') return;
+  const E = g => (g.v3 && typeof Sim3 !== 'undefined' ? Sim3 : Sim2);
   const W = (name, fn) => { if (!Sim[name]) return; const old = Sim[name].bind(Sim); Sim[name] = (...a) => fn(old, ...a); };
-  W('create', (old, ...a) => { const g = old(...a); if (g && g.pl && Sim2.on()) Sim2.init(g); return g; });
-  W('fightTick', (old, g) => g.v2 ? Sim2.fightTick(g) : old(g));
-  W('tpow', (old, g, k, who) => g.v2 ? Sim2.tpow(g, k, who) : old(g, k, who));
-  W('encounter', (old, g, m) => g.v2 ? Sim2.encounter(g, m) : old(g, m));
-  W('laning', (old, g, m) => g.v2 ? Sim2.laning(g, m) : old(g, m));
-  W('prio', (old, g, p, m) => g.v2 ? Sim2.prioAdj(g, p, m, old(g, p, m)) : old(g, p, m));
-  W('csGive', (old, g, ...a) => g.v2 ? Sim2.csGive(g, ...a) : old(g, ...a));
+  W('create', (old, ...a) => { const g = old(...a); if (g && g.pl && Sim2.on()) { Sim2.init(g); if (typeof Sim3 !== 'undefined' && Sim3.on()) Sim3.init(g); } return g; });
+  W('fightTick', (old, g) => g.v2 ? E(g).fightTick(g) : old(g));
+  W('tpow', (old, g, k, who) => g.v2 ? E(g).tpow(g, k, who) : old(g, k, who));
+  W('encounter', (old, g, m) => g.v2 ? E(g).encounter(g, m) : old(g, m));
+  W('laning', (old, g, m) => g.v2 ? E(g).laning(g, m) : old(g, m));
+  W('prio', (old, g, p, m) => g.v2 ? E(g).prioAdj(g, p, m, old(g, p, m)) : old(g, p, m));
+  W('csGive', (old, g, ...a) => g.v2 ? E(g).csGive(g, ...a) : old(g, ...a));
   W('ultReady', (old, g, p) => g.v2 ? !p.dead && !p.recall && !p.tpCh && p.lvl >= 6 && g.t >= ((p.cd2 || {}).R || 0) : old(g, p));
-  W('useUlt', (old, g, p) => { if (!g.v2) return old(g, p); p.cd2.R = g.t + Sim2.cdReal(p, 'R'); p.ultAt = p.cd2.R; });
-  W('target', (old, g, p, m) => g.v2 ? Sim2.target(g, p, m, old) : old(g, p, m));
-  W('fightAt', (old, g, at, radius, opt = {}) => g.v2 ? Sim2.fightAt(g, at, radius, opt, old) : old(g, at, radius, opt));
-  W('skirmish', (old, g, m) => g.v2 ? Sim2.skirmish(g, m) : old(g, m));
-  W('siegeGo', (old, g, m, k, st) => g.v2 ? Sim2.siegeGo(g, m, k, st) : old(g, m, k, st));
-  W('objHit', (old, g, o, ps) => g.v2 ? Sim2.objHit(g, o, ps, old) : old(g, o, ps));
-  W('objAward', (old, g, o, wk, t0) => g.v2 ? Sim2.objAward(g, o, wk, t0, old) : old(g, o, wk, t0));
-  W('decide', (old, g, m) => { if (g.v2) Sim2.tick10(g, m); return old(g, m); });
-  W('step', (old, g) => { old(g); if (g.v2 && !g.over) Sim2.tick(g); });
-  if (typeof Kits !== 'undefined') { const kt = Kits.tick.bind(Kits); Kits.tick = g => g.v2 ? Sim2.laneTick(g) : kt(g); }
+  W('useUlt', (old, g, p) => { if (!g.v2) return old(g, p); p.cd2.R = g.t + E(g).cdReal(p, 'R'); p.ultAt = p.cd2.R; });
+  W('target', (old, g, p, m) => g.v2 ? E(g).target(g, p, m, old) : old(g, p, m));
+  W('fightAt', (old, g, at, radius, opt = {}) => g.v2 ? E(g).fightAt(g, at, radius, opt, old) : old(g, at, radius, opt));
+  W('skirmish', (old, g, m) => g.v2 ? E(g).skirmish(g, m) : old(g, m));
+  W('siegeGo', (old, g, m, k, st) => g.v2 ? E(g).siegeGo(g, m, k, st) : old(g, m, k, st));
+  W('objHit', (old, g, o, ps) => g.v2 ? E(g).objHit(g, o, ps, old) : old(g, o, ps));
+  W('objAward', (old, g, o, wk, t0) => g.v2 ? E(g).objAward(g, o, wk, t0, old) : old(g, o, wk, t0));
+  W('decide', (old, g, m) => { if (g.v2) E(g).tick10(g, m); return old(g, m); });
+  W('step', (old, g) => { Sim.cur3 = !!g.v3; if (g.v3) Sim3.pre(g); old(g); if (g.v2 && !g.over) E(g).tick(g); });
+  if (typeof Kits !== 'undefined') { const kt = Kits.tick.bind(Kits); Kits.tick = g => g.v2 ? E(g).laneTick(g) : kt(g); }
 })();

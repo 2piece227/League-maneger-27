@@ -20,6 +20,7 @@ const SetUI = {
       ${this.sec('🎮', '플레이', '경기 진행과 안내', `
         ${this.row('⏱', '기본 시뮬레이션 속도', '경기 화면에서도 언제든 바꿀 수 있어요', speed)}
         ${o.career ? this.row('🎓', '튜토리얼 다시 보기', '코치진이 화면마다 처음 들어갈 때 안내해요', `<button class="btn-ghost sm" data-su="tut">처음부터</button>`) : ''}
+        ${typeof Sim3 !== 'undefined' && Sim3.beta() ? this.row('⚙', '경기 엔진 (베타)', 'v3: 새 전투 · 운영 엔진 · v2: 예전 엔진. 다음 경기부터 적용돼요', `<div class="su-seg" data-su="engine">${[['v3', 'v3'], ['v2', 'v2']].map(([v, l]) => `<button data-v="${v}" class="${Sim3.pref() === v ? 'on' : ''}">${l}</button>`).join('')}</div>`) : ''}
         ${this.row('⏩', '인트로 건너뛰기', '다음 실행부터 시작 고지 화면을 생략해요', this.sw('su-skip', s.skipIntro))}`)}
       ${this.sec('🔊', '소리', '효과음과 배경 음악', `
         ${this.row('🔈', '효과음 볼륨', '', `<div class="su-vol"><input type="range" id="su-vol" min="0" max="100" value="${s.volume}"><output>${s.volume}</output></div>`)}
@@ -35,6 +36,7 @@ const SetUI = {
     const q = x => el.querySelector(x), save = () => Settings.save(s);
     const sk = q('#su-skip'); if (sk) sk.onchange = () => { s.skipIntro = sk.checked; save(); };
     el.querySelectorAll('[data-su="speed"] button').forEach(b => b.onclick = () => { s.simSpeed = b.dataset.v; save(); el.querySelectorAll('[data-su="speed"] button').forEach(x => x.classList.toggle('on', x === b)); });
+    el.querySelectorAll('[data-su="engine"] button').forEach(b => b.onclick = () => { Sim3.setPref(b.dataset.v); el.querySelectorAll('[data-su="engine"] button').forEach(x => x.classList.toggle('on', x === b)); UI.toast(`경기 엔진 ${b.dataset.v} — 다음 경기부터`); });
     const v = q('#su-vol'); if (v) { v.oninput = () => { v.nextElementSibling.textContent = v.value; }; v.onchange = () => { s.volume = +v.value; save(); }; }
     const mu = q('#su-music'), mh = q('#su-muhide');
     if (mu) mu.onchange = () => { if (mu.checked && mh && mh.checked) { mh.checked = false; Music.setHidden(false); } Music.setOn(mu.checked); UI.toast(mu.checked ? '배경 음악 켜짐' : '배경 음악 꺼짐'); };

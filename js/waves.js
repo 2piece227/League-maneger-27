@@ -115,6 +115,8 @@ Object.assign(Sim, {
   gate(st, m) {
     const deep = st.kind === 'inhib' || (st.kind === 'tower' && st.i === 2) || st.kind === 'nexusT' || st.kind === 'nexus';
     if ((deep && m < 14) || ((st.kind === 'nexusT' || st.kind === 'nexus') && m < 21)) return 0;
+    const V = this.cur3 && typeof Sim3 !== 'undefined' ? Sim3.GATE : null;   // v3 경기: LCK 실제 포탑 시간대(14분 0.2개 · 20분 3.0개 · 25분 5.3개)에 맞춘 값
+    if (V && st.kind === 'tower' && st.i === 0) return m < 14 ? V.o14 : V.out;
     return st.kind === 'tower' && st.i === 1 && m < 14 ? .6 : deep && m < 23 ? this.G1 : deep && m < 28 ? this.G2 : st.kind === 'tower' && st.i === 0 && m >= 14 ? this.TW_OUT : 1;   // 방패가 떨어진 외곽 포탑은 무르다
   },
   // 챔피언 한 명이 1초에 구조물에 주는 피해

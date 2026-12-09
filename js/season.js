@@ -31,11 +31,11 @@ const Season = {
   },
   // 경량 시뮬 (다른 팀끼리의 경기): 주전 평균 OVR + 코치 + 그날 컨디션으로 세트 승패만 빠르게 정한다
   // 같은 동작(하루 진행 등) 안에서는 팀 전력을 한 번만 계산 — AI 영입 판단이 팀마다 리그 전체 전력을 수천 번 다시 계산하던 것 (2026-12-09)
-  _pw: null,
+  _pwc: null,
   power(t) {
-    if (!this._pw) { this._pw = new Map(); queueMicrotask(() => { this._pw = null; }); }
-    const k = t.id + ':' + t.players.length, v = this._pw.get(k); if (v !== undefined) return v;
-    const r = this._power(t); this._pw.set(k, r); return r;
+    if (!this._pwc) { this._pwc = new Map(); queueMicrotask(() => { this._pwc = null; }); }
+    const k = t.id + ':' + t.players.length, v = this._pwc.get(k); if (v !== undefined) return v;
+    const r = this._power(t); this._pwc.set(k, r); return r;
   },
   _power(t) { const l = Draft.lineup(t).filter(Boolean), C = typeof Cond !== 'undefined'; return (l.reduce((a, p) => a + (p.ovr || 60) + (C ? Cond.ovr(p) : 0), 0) / (l.length || 1)) - (5 - l.length) * 4 + ((Coach.team(t).draft + Coach.team(t).tactic) / 2 - 10) * .25 + (C ? Cond.team(t, l) : 0); },
   lightSeries(m) {

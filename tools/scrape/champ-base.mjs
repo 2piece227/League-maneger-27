@@ -42,15 +42,16 @@ for (const it of Object.values(items)) {
   if (it.removed || !it.shop || !it.shop.purchasable && !/Hatchling|Seedling|Pup|World Atlas|Runic Compass|Bounty of Worlds/.test(it.name)) continue;
   const o = {
     hp: S(it, 'health').flat, ad: S(it, 'attackDamage').flat, ap: S(it, 'abilityPower').flat, arm: S(it, 'armor').flat, mr: S(it, 'magicResistance').flat,
-    as: S(it, 'attackSpeed').percent, crit: S(it, 'criticalStrikeChance').percent, ms: S(it, 'movespeed').flat, msP: S(it, 'movespeed').percent,
+    as: S(it, 'attackSpeed').flat || S(it, 'attackSpeed').percent, crit: S(it, 'criticalStrikeChance').percent, ms: S(it, 'movespeed').flat, msP: S(it, 'movespeed').percent,
     mp: S(it, 'mana').flat, ah: S(it, 'abilityHaste').flat, leth: S(it, 'lethality').flat, armPen: S(it, 'armorPenetration').percent,
     mpen: S(it, 'magicPenetration').flat, mpenP: S(it, 'magicPenetration').percent, hp5: S(it, 'healthRegen').percent, mp5: S(it, 'manaRegen').percent,
     ls: S(it, 'lifesteal').percent, omni: S(it, 'omnivamp').percent,
+    critD: S(it, 'criticalStrikeDamage').percent, hsp: S(it, 'healAndShieldPower').flat,   // 치명타 피해 +% · 회복 및 보호막 효과 +%
   };
   for (const k of Object.keys(o)) if (!o[k]) delete o[k];
   istats[it.name] = o;
 }
-await writeFile(path.join(ROOT, 'data/champ-base.json'), JSON.stringify({ meta: { source: 'Meraki Analytics (Riot game files)', fetched: new Date().toISOString() }, champs: base }));
+if (!process.env.ONLY_ITEMS) await writeFile(path.join(ROOT, 'data/champ-base.json'), JSON.stringify({ meta: { source: 'Meraki Analytics (Riot game files)', fetched: new Date().toISOString() }, champs: base }));
 await writeFile(path.join(ROOT, 'data/item-stats.json'), JSON.stringify({ meta: { source: 'Meraki Analytics (Riot game files)', fetched: new Date().toISOString() }, items: istats }));
 const ours = JSON.parse(await readFile(path.join(ROOT, 'data/champions.json'), 'utf8')), list = Array.isArray(ours) ? ours : (ours.champions || Object.values(ours));
 console.log(`챔피언 ${Object.keys(base).length} · 아이템 ${Object.keys(istats).length} · 게임에 있는데 없는 챔피언: ${list.map(c => c.id).filter(id => !base[id]).join(', ') || '없음'}`);

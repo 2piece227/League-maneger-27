@@ -39,4 +39,21 @@ window.LMBench = {
       fb0500: R.fb5, drag0500: R.d5, jgCs10: f(R.jcs), jgCsPerMin: (R.jcsEnd / n).toFixed(1), msPerGame: Math.round(R.ms / n), audit: R.au, auditSample: R.auS.slice(0, 6),
       tripsPerGame: Object.fromEntries(Object.entries(R.roam).map(([k, [s, c]]) => [k, (s / c).toFixed(1)])) };
   },
+  // 챔피언별 DPM (tools/dpm-compare.py 입력): 선수마다 [챔피언, 포지션, 14분 누적 피해, 25분 누적 피해, 끝 누적 피해, 경기 시간(초)]
+  //  v3면 7번째 칸에 피해 출처 (auto · skill · dot · item · summoner)
+  //  legacy=true: 예전 집계(최대 체력을 1150 + 레벨×105 로 어림)로 센다
+  dpm(N = 100, legacy = false, pairs = this.pairs) {
+    const hp0 = Sim.hpOf; if (legacy) Sim.hpOf = v => 1150 + (v.lvl || 1) * 105;
+    const rows = [];
+    try {
+      for (let i = 0; i < N; i++) {
+        const [a, b] = pairs[Math.floor(i / 2) % pairs.length];
+        const S = Draft.make({ series: { key: 'dp' + i + Math.random(), bo: 1, games: [] }, teams: { B: i % 2 ? b : a, R: i % 2 ? a : b } }); Draft.auto(S);
+        const g = Sim.create(S, 1), snap = {}; let c = 0;
+        while (!g.over && c++ < 4000) { Sim.step(g); if (g.t === 840 || g.t === 1500) snap[g.t] = g.pl.map(p => p.dmg || 0); }
+        g.pl.forEach((p, j) => rows.push([p.c, p.role, Math.round((snap[840] || [])[j] ?? -1), Math.round((snap[1500] || [])[j] ?? -1), Math.round(p.dmg || 0), g.t, p.src ? Object.fromEntries(Object.entries(p.src).map(([k, v]) => [k, Math.round(v)])) : null]));
+      }
+    } finally { Sim.hpOf = hp0; }
+    return rows;
+  },
 };
