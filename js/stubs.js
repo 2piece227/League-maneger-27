@@ -19,6 +19,7 @@ const Data = {
       Contract.stars = c.stars || {};
       this.attachCl(db.teams, cl);
       this.applyMilitary([...db.teams, db.free], c.military || {});
+      this.milNew = ((c.military || {}).exemptNew) || [];   // 새 커리어부터만 면제 (Game.start가 세이브의 병역 기록에 넣는다)
       db.history.worlds = MOCK.worldsHistory.map(w => ({ ...w, logo: (h.worldsLogos || {})[w.page || w.team] || ((db.teams || []).find(t => t.name === w.team) || {}).logo || null, photo: (h.worldsPhotos || {})[w.year] || w.photo0 || null }));
       db.source = 'scraped';
     } catch (e) {
@@ -139,6 +140,7 @@ const Game = {
     fresh.potV2 = true;
     fresh.attrV2 = true;   // 1.1.0 능력치: 리그 보정 다시 (data/attributes-auto-v2.json) · 해태 특별 잠재력 없음
     fresh.econV2 = true;   // 1.1.0 경제 밸런스: 예산 = 실제 연봉 + 재정 여유 · 완만한 연봉 곡선 · 우승 요구 OVR 90+ · 플옵/리빌딩 약속 (예전 세이브는 예전 방식)
+    fresh.life = { mil: Object.fromEntries((Data.milNew || []).map(id => [id, { v: 'exempt', why: 'special' }])) };   // 새 커리어부터 병역 면제 (data/custom.json military.exemptNew: Rich · Teddy)
     fresh.fameV2 = true;   // 1.1.0 구단 명성 관성: 꼭대기일수록 오르내리기 어렵고, 한 해 상승 +15 · 명문 하락 −6까지 (js/fame2.js upT)
     fresh.stoveV2 = true;   // 1.1.0 스토브리그: 아무것도 안 건드리면 2027 공식 결과대로 (js/stove.js)   // 1.1.0 잠재력: 2군 기록 기반 + 세이브마다 다른 유망주 (js/squad.js). 예전 세이브는 예전 방식   // LCK컵 새 그룹 드래프트 · 그룹 대항전 (js/cupdraft.js). 예전 세이브는 예전 방식
     if (App.careerActive) return SaveSystem.restart({ state: fresh });

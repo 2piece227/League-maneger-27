@@ -94,7 +94,13 @@ const Live = {
     $('.lv-mode', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.mode = b.dataset.m; try { localStorage.setItem('lm27.lvmode', this.mode); } catch (x) {} $$('.lv-mode button', el).forEach(x => x.classList.toggle('on', x === b)); };
     $('.lv-vis', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.vmode = b.dataset.v; try { localStorage.setItem('lm27.lvvis', this.vmode); } catch (x) {} $$('.lv-vis button', el).forEach(x => x.classList.toggle('on', x === b)); };
     $('.lv-pause', el).onclick = e => { if (g.over) return; this.playing = !this.playing; e.target.textContent = this.playing ? '일시정지' : '계속'; };
-    $('.lv-skip', el).onclick = () => { this.playing = false; g.skipped = true; while (!g.over) Sim.step(g); this.feedSeen = g.feed.length; this.banners = []; this.capQ = []; this.capSeen = g.comm.length; this.acc = 1e9; this.draw(); this.finish(); };
+    // 결과로: 남은 경기를 한 번에 계산하면 0.5~1초 멈춰서, 프레임마다 10ms씩 나눠 계산 (결과는 같음)
+    $('.lv-skip', el).onclick = () => {
+      if (g.skipped) return; this.playing = false; g.skipped = true; const b = $('.lv-skip', el); if (b) { b.disabled = true; b.textContent = '계산 중…'; }
+      const done = () => { this.feedSeen = g.feed.length; this.banners = []; this.capQ = []; this.capSeen = g.comm.length; this.acc = 1e9; this.draw(); this.finish(); };
+      const run = () => { const t = performance.now(); while (!g.over && performance.now() - t < 10) Sim.step(g); if (g.over) done(); else requestAnimationFrame(run); };
+      run();
+    };
     const ex = $('.lv-exit', el); if (ex) ex.onclick = () => { this.playing = false; Router.go('match-draft'); };
     this.feedSeen = Math.max(this.feedSeen, g.feed.length); this.banners = []; this.bannerOn = false;
     this.fit(); this._fit ||= (() => { if (this.el && document.body.contains(this.el)) this.fit(); }); window.removeEventListener('resize', this._fit); window.addEventListener('resize', this._fit);
@@ -133,8 +139,10 @@ const Live = {
     if (old && old !== period) this.acc *= period / old;   // 속도가 바뀌어도 쌓인 시간이 한꺼번에 여러 틱으로 터지지 않게
     if (!this.playing || g.over) return;
     this.acc += Math.min(dt, 250);                                   // 탭이 잠깐 멈췄다 돌아와도 한꺼번에 몰아 돌지 않게
-    let n = 0;
+    let n = 0; const t0 = performance.now();
     while (this.acc >= period && !g.over && n++ < 40) {
+      // 한 프레임에 계산은 12ms까지: 느린 기기에서 밀린 틱을 몰아 돌다 0.3~0.4초씩 멈추던 것 (밀린 시간은 버림 = 실제 배속만 조금 느려짐)
+      if (n > 1 && performance.now() - t0 > 12) { this.acc = Math.min(this.acc, period); break; }
       this.acc -= period;
       try { Sim.step(g); } catch (e) { console.error('[sim]', e); this.playing = false; UI.toast('경기 진행 중 오류: ' + e.message, 5000); return; }
       this.dirty = true;
@@ -156,7 +164,8 @@ const Live = {
     const tick = now => {
       if (!this.el || !document.body.contains(this.el) || !this.el.querySelector('.lv-wrap')) return;
       this.advance(now - last); last = now;
-      if (this.dirty) { this.dirty = false; this.draw(); }
+      // 옆 패널 · 점수(DOM)는 초당 최대 10번만 (맵 그림은 매 프레임). 빠른 배속에서 매 프레임 DOM을 다시 쓰던 렉 (2026-12-10)
+      if (this.dirty && (this.g.over || now - (this._dAt || 0) >= 100)) { this.dirty = false; this._dAt = now; this.draw(); }
       const g = this.g, f = g.over ? 1 : Math.min(1, this.acc / (this.period || this.TICK / this.speed));
       this.camera(g, now); this.caption(now);
       this.paint(g, f);
@@ -471,14 +480,16 @@ const Live = {
   draw() {
     const g = this.g, el = this.el; if (!el || !document.body.contains(el) || !el.querySelector('.lv-wrap')) return;
     const gb = Sim.gold(g, 'B'), gr = Sim.gold(g, 'R');
-    $('.lv-k.b', el).textContent = g.side.B.kills; $('.lv-k.r', el).textContent = g.side.R.kills;
-    $('.lv-gd.b', el).textContent = (gb / 1000).toFixed(1) + 'K'; $('.lv-gd.r', el).textContent = (gr / 1000).toFixed(1) + 'K';
+    // 값이 바뀔 때만 DOM에 쓴다 (같은 값을 다시 써도 레이아웃을 다시 계산하게 됨)
+    const tx = (n, v) => { if (n && n._t !== (v = String(v))) { n._t = v; n.textContent = v; } }, sw = (n, w) => { if (n && n._w !== w) { n._w = w; n.style.width = w; } };
+    tx($('.lv-k.b', el), g.side.B.kills); tx($('.lv-k.r', el), g.side.R.kills);
+    tx($('.lv-gd.b', el), (gb / 1000).toFixed(1) + 'K'); tx($('.lv-gd.r', el), (gr / 1000).toFixed(1) + 'K');
     // 부순 포탑 수 = 상대 포탑이 깨진 수
     const set = (sel, html) => { const n = $(sel, el); if (n && n._h !== html) { n._h = html; n.innerHTML = html; } };   // 내용이 바뀔 때만 다시 그린다 (이미지를 매번 새로 만들지 않게)
     set('.lv-tw.b', this.ico('tower') + g.side.R.down); set('.lv-tw.r', g.side.B.down + this.ico('tower'));
     const objs = k => { const s = g.side[k]; return [...s.drag.map(d => `<i title="${d[0]} 드래곤">${this.ico(d[1])}</i>`), s.grubs ? `<i title="공허 유충">${this.ico('grub')}<b>${s.grubs}</b></i>` : '', s.herald ? `<i title="전령">${this.ico('riftherald')}</i>` : '', s.baron ? `<i title="바론" class="${s.baronUntil > g.t ? 'bn' : 'off'}">${this.ico('baron')}</i>` : '']; };
     set('.lv-dr.b', objs('B').join('')); set('.lv-dr.r', objs('R').reverse().join(''));
-    $('.lv-clock', el).textContent = Sim.clock(g.t);
+    tx($('.lv-clock', el), Sim.clock(g.t));
     const vis = g.vis || {}; set('.lv-vispct', `시야 장악 <b class="b">${UI.esc(g.side.B.t.short)} ${vis.B || 0}%</b> · <b class="r">${UI.esc(g.side.R.t.short)} ${vis.R || 0}%</b> · 와드 ${(g.wards || []).filter(w => w.side === 'B').length}:${(g.wards || []).filter(w => w.side === 'R').length}`);
     // 맵 위 오브젝트: 나와 있는 동안 둥지에 아이콘 (드래곤은 다음에 나올 속성)
     set('.lv-objs', ['drag', 'grubs', 'herald', 'baron'].filter(o => Sim.objUp(g, o)).map(o => {
@@ -500,20 +511,20 @@ const Live = {
     }
     $$('.lv-pl', el).forEach(row => {
       const p = g.pl[row.dataset.i];
-      row.classList.toggle('dead', !!p.dead); row.querySelector('.lv-pic i').textContent = p.lvl;
+      const dd = !!p.dead; if (row._dd !== dd) { row._dd = dd; row.classList.toggle('dead', dd); } tx(row.querySelector('.lv-pic i'), p.lvl);
       const kd = row.querySelector('.lv-kd'); if (kd) { const t = `${p.k}/${p.d}/${p.a} · ${Math.round(p.cs)}`; if (kd.textContent !== t) kd.textContent = t; }
-      row.querySelector('.lv-pic em').textContent = p.dead ? Math.max(0, p.dead - g.t) : '';
+      tx(row.querySelector('.lv-pic em'), p.dead ? Math.max(0, p.dead - g.t) : '');
       // 보호막은 체력 뒤에 흰색으로 (체력 + 보호막이 넘치면 막대를 그만큼 줄여 그린다)
       const shv = p.sh && p.sh.until > g.t ? p.sh.v : 0, hs = Math.max(1, p.hp + shv);
-      row.querySelector('.lv-hp i').style.width = (Math.max(0, p.hp) / hs * 100).toFixed(1) + '%'; row.querySelector('.lv-hp b').style.width = (shv / hs * 100).toFixed(1) + '%';
-      const mpb = row.querySelector('.lv-mp'); mpb.style.visibility = p.mpMax ? '' : 'hidden'; if (p.mpMax) mpb.firstChild.style.width = Math.round(p.mpCur / p.mpMax * 100) + '%';
+      sw(row.querySelector('.lv-hp i'), (Math.max(0, p.hp) / hs * 100).toFixed(1) + '%'); sw(row.querySelector('.lv-hp b'), (shv / hs * 100).toFixed(1) + '%');
+      const mpb = row.querySelector('.lv-mp'), mv = p.mpMax ? '' : 'hidden'; if (mpb._v !== mv) { mpb._v = mv; mpb.style.visibility = mv; } if (p.mpMax) sw(mpb.firstChild, Math.round(p.mpCur / p.mpMax * 100) + '%');
       // 소환사 주문: 재사용 대기 중이면 어둡게 + 남은 초
       const ssb = row.querySelector('.lv-ss'); if (ssb && p.ss && typeof Spells !== 'undefined') { const sk = p.ss.map(s => s + ':' + Math.max(0, Math.ceil(((p.ssCd || {})[s] || 0) - g.t))).join(','); if (ssb.dataset.k !== sk) { ssb.dataset.k = sk; ssb.innerHTML = p.ss.map(s => { const r = Math.max(0, Math.ceil(((p.ssCd || {})[s] || 0) - g.t)); return `<span class="${r ? 'cd' : ''}" title="${Spells.KO[s]}"><img src="${Spells.icon(s)}" alt="">${r ? `<b>${r}</b>` : ''}</span>`; }).join(''); } }
       const its = row.querySelector('.lv-items'), key = p.inv.map(x => x.id).join(',') + '|' + p.wards + '|' + (p.trinket ? p.trinket.id : '') + '|' + (p.pet || 0);
       if (its.dataset.k !== key) { its.dataset.k = key; its.innerHTML = this.inventory(p); }
     });
     ['B', 'R'].forEach(k => ['top', 'mid', 'bot'].forEach(l => {
-      Rift.TOWER[k][l].forEach((n, i) => { const c = el.querySelector(`[data-tw="${k}-${l}-${i}"]`); if (c) c.classList.toggle('down', g.side[k].thp[l][i] <= 0); });
+      Rift.TOWER[k][l].forEach((n, i) => { const c = el.querySelector(`[data-tw="${k}-${l}-${i}"]`), dn = g.side[k].thp[l][i] <= 0; if (c && c._dn !== dn) { c._dn = dn; c.classList.toggle('down', dn); } });
       const ih = el.querySelector(`[data-ih="${k}-${l}"]`); if (ih) ih.classList.toggle('down', !g.side[k].inhib[l]);
     }));
     ['B', 'R'].forEach(k => g.side[k].ntp.forEach((h, ti) => { const c = el.querySelector(`[data-nt="${k}-${ti}"]`); if (c) c.classList.toggle('down', h <= 0); }));
@@ -535,9 +546,9 @@ const Live = {
       <div class="lv-st" data-r="${r}"><span class="its"></span>${SoloQ.ic(a.c)}<span class="kda a"></span><span class="cs a"></span><em></em><span class="cs b"></span><span class="kda b"></span>${SoloQ.ic(b.c)}<span class="its r"></span></div>`; }).join('');
     [...st.children].forEach(row => {
       const r = row.dataset.r, a = g.pl.find(p => p.side === 'B' && p.role === r), b = g.pl.find(p => p.side === 'R' && p.role === r), q = s2 => row.querySelector(s2);
-      q('.kda.a').textContent = `${a.k}/${a.d}/${a.a}`; q('.kda.b').textContent = `${b.k}/${b.d}/${b.a}`; q('.cs.a').textContent = Math.round(a.cs); q('.cs.b').textContent = Math.round(b.cs);
-      const em = q('em'); em.className = a.gold >= b.gold ? 'b' : 'r'; em.textContent = `${a.gold >= b.gold ? '◀' : '▶'} ${(Math.abs(a.gold - b.gold) / 1000).toFixed(1)}K`;
-      [['.its:not(.r)', a], ['.its.r', b]].forEach(([s2, p]) => { const n = q(s2), h = this.inventory(p); if (n._h !== h) { n._h = h; n.innerHTML = h; } });
+      tx(q('.kda.a'), `${a.k}/${a.d}/${a.a}`); tx(q('.kda.b'), `${b.k}/${b.d}/${b.a}`); tx(q('.cs.a'), Math.round(a.cs)); tx(q('.cs.b'), Math.round(b.cs));
+      const em = q('em'), ec = a.gold >= b.gold ? 'b' : 'r'; if (em.className !== ec) em.className = ec; tx(em, `${a.gold >= b.gold ? '◀' : '▶'} ${(Math.abs(a.gold - b.gold) / 1000).toFixed(1)}K`);
+      [['.its:not(.r)', a], ['.its.r', b]].forEach(([s2, p]) => { const n = q(s2), k = p.inv.map(x => x.id).join(',') + '|' + p.wards + '|' + (p.trinket ? p.trinket.id : '') + '|' + (p.pet || 0); if (n._k === k) return; n._k = k; const h = this.inventory(p); if (n._h !== h) { n._h = h; n.innerHTML = h; } });
     });
     // 골드 차이 그래프: 20초마다 기록, 사건 점(드래곤 · 바론 · 4킬 이상 한타)
     const lh = (g._lh ||= []); if (!lh.length || g.t - lh[lh.length - 1][0] >= 20 || g.over) { if (!lh.length || lh[lh.length - 1][0] !== g.t) lh.push([g.t, Sim.lead(g, 'B')]); }

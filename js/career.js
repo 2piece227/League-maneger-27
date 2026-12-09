@@ -463,7 +463,7 @@ Views['settings-game'] = el => {
   const toTitle = () => UI.modal({ title: '메인 화면으로', body: '저장하지 않은 진행은 사라집니다. 메인 화면으로 갈까요?', actions: [{ label: '취소' }, { label: '메인 화면으로', primary: true, onClick: () => {
     try { sessionStorage.removeItem(SaveSystem.TAB); sessionStorage.removeItem(SaveSystem.PENDING); sessionStorage.setItem('lm27.toTitle', '1'); } catch (e) {}
     App.careerActive = false; location.reload(); } }] });
-  el.innerHTML = `<div class="cr-page st-page">${Career.head('게임 설정', '바꾸면 바로 저장됩니다. 이 기기 · 브라우저에만 적용됩니다.')}<div class="card"><div id="st-set"></div></div></div>`;
+  el.innerHTML = `<div class="cr-page st-page">${Career.head('게임 설정', '바꾸면 바로 저장돼요. 이 기기 · 브라우저에만 적용됩니다.')}<div id="st-set"></div></div>`;
   const box = $('#st-set', el), draw = () => { box.innerHTML = SetUI.body(s, { career: 1 }); SetUI.bind(box, s, { career: 1, toTitle, redraw: draw }); };
   draw();
 };

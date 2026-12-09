@@ -42,7 +42,7 @@ const Roster = {
   attrCell(v) {
     if (v == null) return '<span class="attr-v">-</span>';
     const c = v >= 16 ? 'a4' : v >= 11 ? 'a3' : v >= 6 ? 'a2' : 'a1';
-    return `<span class="attr-v ${c}">${v}</span>`;
+    return `<span class="attr-v ${c}">${Number.isInteger(+v) ? v : (+v).toFixed(1)}</span>`;
   },
 
   COLS: {

@@ -249,3 +249,9 @@ Object.assign(Sim3, {
   // 10초마다 체력 회복 (최대 체력 대비): 실제 재생 10초어치 + REGEN_X
   regen(p) { const A = CStats.now(p); return (A ? A.hp5 * 2 / A.maxHP : 0) + this.REGEN_X; },
 });
+
+// 베타(관리자 빌드 · beta.lm27.party)에서는 v3가 기본. 설정 > 게임 설정 > 경기 엔진에서 v2로 바꿔 비교할 수 있다 (이 기기에만 저장). 정식 사이트는 v2 그대로
+Sim3.beta = () => typeof window !== 'undefined' && !!window.LM_BETA && !window.LM_SITE;
+Sim3.pref = () => { try { return localStorage.getItem('lm27.engine') === 'v2' ? 'v2' : 'v3'; } catch (e) { return 'v3'; } };
+Sim3.setPref = v => { try { localStorage.setItem('lm27.engine', v); } catch (e) {} Sim.V3 = v === 'v3'; };
+if (Sim3.beta() && typeof Sim !== 'undefined' && Sim.V3 === undefined) Sim.V3 = Sim3.pref() === 'v3';

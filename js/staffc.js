@@ -197,6 +197,7 @@ const CoachFind = {
         <td class="num">${Player.money(pay(x))}</td>
         <td>${x.t ? this.preCell(x, L0.indexOf(x)) : `<button class="btn-primary btn-sm cf-go" data-i="${L0.indexOf(x)}">계약</button>`}</td></tr>`).join('') || '<tr><td colspan="9" class="ms-none" style="text-align:center;padding:30px">해당하는 코치가 없습니다.</td></tr>'}
       </tbody></table></div></div>`;
+    UI.lazyRows($(".cf-table tbody", el));
     el.querySelector('.cf-f').onclick = e => { const b = e.target.closest('button'); if (!b) return; this.filter = b.dataset.f; this.render(el); };
     el.querySelector('.cf-s').onchange = e => { this.sort = e.target.value; this.render(el); };
     el.querySelectorAll('.cf-go').forEach(b => b.onclick = () => this.offer(L0[+b.dataset.i], el));

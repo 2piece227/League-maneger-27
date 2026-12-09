@@ -180,8 +180,9 @@ const Packs = {
   CL_W: .25,   // 2군 카드 가중치: 2군이 들어와도 팩 등급 확률이 크게 안 흔들리게
   PITY: { e: 120, i: 600, p: 30 },   // ELITE(90+) · ICON 천장 (카드 장수) · 픽업 천장 (픽업 팩 개수)
   coins: 500000, opened: [], sel: { role: 'MID', league: 'LCK', scout: 'MID', 'icon-pick': 'LCK', 'staff-field': 'draft' }, pity: { e: 0, i: 0, p: 0 }, used: { wk: null },
-  mk(id, extra) { const b = this.LIST.find(x => x.id === id); if (!b) return null; const v = extra || this.sel[id], pk = { ...b };
-    if (b.choose === 'role') pk.role = v || 'MID'; if (b.choose === 'league') pk.league = v || 'LCK'; if (b.choose === 'field') pk.field = v || 'draft'; return pk; },
+  mk(id, extra) { let fix = 0; if (!extra && typeof id === 'string' && id.includes(':')) { [id, extra] = id.split(':'); fix = 1; }   // 'role:TOP' = 탑 고정 라인 팩 (보상 팩)
+    const b = this.LIST.find(x => x.id === id); if (!b) return null; const v = extra || this.sel[id], pk = { ...b };
+    if (b.choose === 'role') { pk.role = v || 'MID'; if (fix) { pk.fixed = 1; delete pk.choose; } } if (b.choose === 'league') pk.league = v || 'LCK'; if (b.choose === 'field') pk.field = v || 'draft'; return pk; },
   FIELD: { draft: '밴픽', manage: '관리', tactic: '전술', develop: '육성' },
   // 게임 날짜 기준 주 (월요일 시작) — 주간 한도 · 픽업 교체
   week() { const d = new Date((typeof Schedule !== 'undefined' && Schedule.today ? Schedule.today() : '2027-01-04') + 'T00:00:00Z'); return Math.floor((d.getTime() / 864e5 + 3) / 7); },
@@ -262,10 +263,10 @@ const Packs = {
     if (c.mat) return this.matHtml(c, cls);
     const tr = c.icon ? 'icon' : this.tierOf(c.ovr), f = this.flagUrl(c.nation, 80);
     const full = c.icon && c.photo, Y = this.yy() % 100;   // ICON 사진은 카드 전체 배경으로
-    return `<div class="pk-card ${c.rs ? 't-rs rs-sv live sz3 ' : `t-${tr} ${c.icon ? '' : `live sz${this.yy() % 4} `}`}${cls}${full ? ' art' : ''}${full && c.photoFit === 'head' ? ' head' : ''}"${c.icon ? ` data-icon="${c.id}"` : c.staff ? '' : ` data-live="${c.id}"`}${full ? ` style="--art:url('${UI.esc(new URL(c.photo, location.href).href)}')"` : ''}>
+    return `<div class="pk-card ${c.rs ? `t-rs rs-sv live sz3 ${c.ovr >= 94 ? 'rs-top ' : ''}` : `t-${tr} ${c.icon ? '' : `live sz${this.yy() % 4} `}`}${cls}${full ? ' art' : ''}${full && c.photoFit === 'head' ? ' head' : ''}"${c.icon ? ` data-icon="${c.id}"` : c.staff ? '' : ` data-live="${c.id}"`}${full ? ` style="--art:url('${UI.esc(new URL(c.photo, location.href).href)}')"` : ''}>
       ${c.icon ? '' : `<span class="pk-wm">${c.rs ? 27 : Y}</span>`}
-      ${full ? '<i class="pk-photo"></i>' : ''}<div class="pk-ovr"${c.tmp ? ' title="OVR 미정 (임시)"' : ''}><b>${c.ovr}${c.tmp ? '<sup>*</sup>' : ''}</b><span class="pk-pos">${c.role}</span>${c.lv ? `<em class="pk-lv l${c.lv >= 8 ? 3 : c.lv >= 5 ? 2 : 1}">${c.lv}</em>` : ''}</div>
-      <div class="pk-art">${full ? '' : c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
+      ${full ? '<i class="pk-photo"></i>' : ''}${c.rs && c.ovr >= 94 ? '<i class="rs-fx"><s></s><b></b></i>' : ''}<div class="pk-ovr"${c.tmp ? ' title="OVR 미정 (임시)"' : ''}><b>${c.ovr}${c.tmp ? '<sup>*</sup>' : ''}</b><span class="pk-pos">${c.role}</span>${c.lv ? `<em class="pk-lv l${c.lv >= 8 ? 3 : c.lv >= 5 ? 2 : 1}">${c.lv}</em>` : ''}</div>
+      <div class="pk-art">${full ? '' : c.photo ? `<img src="${UI.esc(c.photo)}" alt="" decoding="async" data-pf="${UI.esc(c.name.slice(0, 1))}">` : `<i data-n="${UI.esc(c.name.slice(0, 1))}">${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${c.season && !c.rs ? `<small class="pk-yy">${UI.esc(c.season)}</small>` : ''}${UI.esc(c.name)}</div>
       ${!c.icon && c.trait && c.trait.name ? `<div class="pk-trait" title="${UI.esc(c.trait.desc || '')}">✦ ${UI.esc(c.trait.name)}</div>` : ''}
       <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${c.icon ? `${this.lgLogo(c.league, 'sm')}<span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}${this.lgMark(c.league)}`}</div>
@@ -286,7 +287,7 @@ const Packs = {
     const tr = this.tierOf(c.ovr), f = this.flagUrl(c.nation, 80), Y = this.yy() % 100;
     return `<div class="pk-card t-${tr} live staff sz${this.yy() % 4} ${cls}" data-staff="${c.id}"><span class="pk-wm">${Y}</span>
       <div class="pk-ovr"><b>${c.ovr}</b><span class="pk-pos">${c.head ? 'HEAD' : 'COACH'}</span></div>
-      <div class="pk-art">${c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
+      <div class="pk-art">${c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i data-n="${UI.esc(c.name.slice(0, 1))}">${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${UI.esc(c.name)}</div>
       <div class="pk-cst">${Object.entries(this.FIELD).map(([k, v]) => `<span><small>${v}</small><b>${c.st[k]}</b></span>`).join('')}</div>
       ${c.traits.length ? `<div class="pk-trait">✦ ${UI.esc(c.traits[0])}${c.traits.length > 1 ? ` +${c.traits.length - 1}` : ''}</div>` : ''}
@@ -419,7 +420,9 @@ const Packs = {
     const E = typeof FzEvent !== 'undefined' ? FzEvent.ev('rs27') : null;
     return `<div class="pk-sec pk-evsec"><h3>RS27 이벤트 <small>기간 한정${E ? ` · ~ ${E.until.slice(5).replace('-', '.')}까지` : ''} · 이벤트 기간 동안 ${L[0].total}번까지 · RS27 카드는 다른 팩에서도 나옵니다</small></h3><div class="pk-shop">${L.map(pk => this.packCard(pk)).join('')}</div></div>`;
   },
-  showOdds(pk) {
+  // 카드 시즌 표시 (확률표 등): RS27 · ICON · LIVE 27 · 스태프 · 재료
+  seaOf(c) { const Y = this.yy() % 100; return c.rs ? [c.season || 'RS' + Y, 's-rs'] : c.icon ? ['ICON', 's-icon'] : c.mat ? ['재료', 's-mat'] : c.staff ? [`STAFF ${Y}`, 's-staff'] : [`LIVE ${Y}`, 's-live']; },
+  showOdds(pk, onClose) {   // onClose: 닫으면 돌아갈 창 (예: 보상 팩 정보)
     const ov = document.createElement('div'), up = this.pickups(); ov.className = 'pk-ov';
     const draw = () => { const O = this.odds(pk), best = O.reduce((m, o) => o.c.ovr > m.c.ovr ? o : m, O[0]);
       const tabs = pk.choose ? (pk.choose === 'role' ? Object.keys(this.RK) : pk.choose === 'field' ? Object.keys(this.FIELD) : this.LGS) : null;
@@ -427,9 +430,10 @@ const Packs = {
         <p>${pk.mat ? `재료 카드 ${this.MAT_P.length}명 × 등급 — 등급이 강화 게이지 기준값입니다 (${Object.values(this.MAT).map(([k, v]) => k + ' ' + v).join(' · ')})` : `후보 ${O.length}명 전부 나올 수 있습니다.`} ${pk.mat ? '' : best ? `최고 OVR ${UI.esc(best.c.name)} (${best.c.ovr}) ${this.pct(best.p)}` : ''}</p></div><button class="pk-ovx">닫기</button></div>
         ${tabs ? `<div class="pk-ovr-tabs">${tabs.map(r => `<button data-r="${r}" class="${r === pk.role || r === pk.league || r === pk.field ? 'on' : ''}">${this.RK[r] || this.FIELD[r] || r}</button>`).join('')}</div>` : ''}
         <div class="pk-odds">${this.tierP(pk).map(([t, p]) => `<span class="t-${t}">${this.TIER_KO[t]} ${this.pct(p)}</span>`).join('')}</div>
-        <div class="pk-ovl">${O.map(({ c, p }) => `<div class="pk-orow t-${c.mat ? 'm-' + c.mat : c.icon ? 'icon' : this.tierOf(c.ovr)}${up.includes(c.id) ? ' up' : ''}"><b>${c.mat ? this.MAT[c.mat][0] : c.ovr}</b><span>${c.staff ? (c.head ? '헤드' : '코치') + (pk.field ? ' · ' + c.st[pk.field] : '') : G.ROLE_KO[c.role]}</span><em>${UI.esc(c.name)}${up.includes(c.id) ? ' <u>PICK UP</u>' : ''}</em><small>${c.mat ? UI.esc(c.league) : c.icon ? 'ICON · ' + c.league : UI.esc(c.team.short)}</small><i>${this.pct(p)}</i></div>`).join('')}</div></div>`; };
+        <div class="pk-odds pk-seas">${(() => { const M = {}; O.forEach(({ c, p }) => { const [n, k] = this.seaOf(c); (M[n] ||= [k, 0])[1] += p; }); return Object.entries(M).map(([n, [k, p]]) => `<span><q class="pk-sea ${k}">${n}</q> ${this.pct(p)}</span>`).join(''); })()}</div>
+        <div class="pk-ovl">${O.map(({ c, p }) => `<div class="pk-orow t-${c.mat ? 'm-' + c.mat : c.icon ? 'icon' : this.tierOf(c.ovr)}${up.includes(c.id) ? ' up' : ''}"><b>${c.mat ? this.MAT[c.mat][0] : c.ovr}</b><span>${c.staff ? (c.head ? '헤드' : '코치') + (pk.field ? ' · ' + c.st[pk.field] : '') : G.ROLE_KO[c.role]}</span><em>${UI.esc(c.name)}${up.includes(c.id) ? ' <u>PICK UP</u>' : ''}</em><q class="pk-sea ${this.seaOf(c)[1]}">${this.seaOf(c)[0]}</q><small>${c.mat ? UI.esc(c.league) : c.icon ? 'ICON · ' + c.league : UI.esc(c.team.short)}</small><i>${this.pct(p)}</i></div>`).join('')}</div></div>`; };
     draw(); document.body.appendChild(ov);
-    ov.onclick = e => { if (e.target === ov || e.target.closest('.pk-ovx')) return ov.remove(); const t = e.target.closest('[data-r]'); if (t) { pk = { ...pk, [pk.choose]: t.dataset.r }; draw(); } };
+    ov.onclick = e => { if (e.target === ov || e.target.closest('.pk-ovx')) { ov.remove(); return onClose && onClose(); } const t = e.target.closest('[data-r]'); if (t) { pk = { ...pk, [pk.choose]: t.dataset.r }; draw(); } };
   },
   // 판타지 리그 승급 보상 (판타지 모드 본편에서 — 지금은 안내만)
   PROMO: [['아이언', '-'], ['브론즈', '프로 팩 ×3'], ['실버', '프로 플러스 팩'], ['골드', '하이라이트 팩'], ['플래티넘', '스카우트 팩'], ['다이아', '메가 팩'], ['마스터', 'ELITE 선택 (90+ 3장 중 1장)'], ['챌린저', 'ICON 확정 팩']],
@@ -516,12 +520,17 @@ const Packs = {
     } });
     const pickGrid = () => `<div class="pk-rest"><h3>${this.title(pk)} — ${S.pick < 0 ? '1장을 고르세요' : '선택 완료'}</h3>
       <div class="pk-grid pk-scout">${cards.map((c, i) => `<div class="pk-sc${S.pick === i ? ' on' : S.pick >= 0 ? ' off' : ''}" data-pick="${i}">${this.card(c, 'in d' + i)}${S.pick < 0 ? '<button>이 카드 선택</button>' : ''}</div>`).join('')}</div></div>`;
-    if (cards.length > 1) steps.push({ ms: 0, run: () => { if (S.pick < 0) { PackFX.fadeBgm(); PackFX.sfx('reveal'); } if (SC) return pickGrid(); return `<div class="pk-rest"><h3>${this.title(pk)} — ${cards.length}장</h3><div class="pk-grid">${cards.map((c, i) => this.card(c, `sm in d${Math.min(i, 9)}`)).join('')}</div></div>`; } });
+    if (cards.length > 1) steps.push({ ms: 0, run: () => { if (S.pick < 0) { PackFX.fadeBgm(); PackFX.sfx('reveal'); } if (SC) return pickGrid(); return `<div class="pk-rest"><h3>${this.title(pk)} — ${cards.length}장</h3><div class="pk-grid">${cards.slice(0, 6).map((c, i) => this.card(c, `sm in d${i}`)).join('')}</div></div>`; },
+      // 카드가 많으면 한 프레임에 다 그리지 않고 6장씩 나눠 붙인다 (느린 기기에서 결과 화면으로 넘어갈 때 끊기지 않게) — 등장 연출은 같은 순서로 이어진다
+      after: ov => { let k = 6; const g = ov.querySelector('.pk-rest .pk-grid'); if (!g || SC) return;
+        const add = () => { if (!g.isConnected || k >= cards.length) return; g.insertAdjacentHTML('beforeend', cards.slice(k, k + 6).map((c, j) => this.card(c, `sm in d${j}`)).join('')); k += 6; requestAnimationFrame(add); };
+        requestAnimationFrame(add); } });
     const last = () => S.i >= steps.length - 1;
     const draw = () => {
       clearTimeout(S.timer); const st = steps[S.i];
       ov.classList.toggle('scr', !!st.scr); ov.classList.toggle('bgimg', !!st.bg);
       ov.innerHTML = `<div class="pk-scene">${st.run()}</div><div class="pk-ctl">${!last() ? '<button class="pk-skip">건너뛰기</button>' : ''}${SC && S.pick < 0 ? '' : `<button class="pk-close">${!last() ? '닫기' : '확인'}</button>`}</div>`;
+      if (st.after) st.after(ov);
       if (st.ms && !last()) S.timer = setTimeout(() => { if (ov.isConnected) { S.i++; draw(); } }, st.ms);   // 전광판은 누르지 않아도 저절로 넘어간다
     };
     const close = () => { clearTimeout(S.timer); const got = SC ? [cards[S.pick]] : cards; this.opened = [...got, ...this.opened].slice(0, 80); PackFX.stopBgm(); ov.remove(); if (done) return done(got); if (this.el && ['career-packs', 'fantasy-shop'].includes(Router.current())) this.render(this.el); };
@@ -542,3 +551,12 @@ document.addEventListener('click', e => {
   const el = e.target.closest('.pk-card[data-icon], .pk-card[data-live], .pk-card[data-staff]'); if (!el) return;
   Packs.load().then(() => Packs.openAny(el));
 });
+// 반짝이는 카드(ICON · RS27 94) 렉 줄이기: 화면 밖에 있는 카드는 효과를 멈춘다 (컬렉션처럼 카드가 많은 화면)
+(function () {
+  if (typeof IntersectionObserver === 'undefined' || typeof MutationObserver === 'undefined') return;
+  const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('fx-off', !e.isIntersecting)), { rootMargin: '100px' });
+  const SEL = '.pk-card.t-icon, .pk-card.t-rs', seen = new WeakSet();
+  const scan = root => { if (root.nodeType !== 1) return; if (root.matches && root.matches(SEL) && !seen.has(root)) { seen.add(root); io.observe(root); } root.querySelectorAll && root.querySelectorAll(SEL).forEach(c => { if (!seen.has(c)) { seen.add(c); io.observe(c); } }); };
+  const start = () => { scan(document.body); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(scan))).observe(document.body, { childList: true, subtree: true }); };
+  document.body ? start() : document.addEventListener('DOMContentLoaded', start);
+})();

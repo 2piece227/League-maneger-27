@@ -327,3 +327,143 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 .fe-tra small { font-size: 11px; color: var(--muted, #8b93a7); }
 .fe-tra .arm { background: #e8edf5; color: #111; }
 @media (max-width: 640px) { .fe-evhero { flex-direction: column; align-items: flex-start; } .fe-evside { align-items: flex-start; } .fe-m { grid-template-columns: 1fr auto; } .fe-mt i { width: 80px; } }
+/* 추가 이벤트: 퍼즐 이벤트 */
+.pz-top { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.pz-top h3 { margin: 0 0 4px; } .pz-top p { margin: 0; font-size: 13px; color: #c9d0dd; max-width: 640px; }
+.pz-buy { display: flex; gap: 8px; flex-wrap: wrap; }
+.pz-boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 12px 0; }
+.pz-board { margin: 0; }
+.pz-bh { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; } .pz-bh small { color: var(--muted, #8b93a7); }
+.pz-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; aspect-ratio: 760 / 448; border-radius: 10px; overflow: hidden; background: rgba(0,0,0,.35); }
+.pz-grid.done { gap: 0; box-shadow: 0 0 0 2px var(--gold-2, #e8c46a), 0 0 20px rgba(232,196,106,.35); }
+.pz-cell { display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.04); border: 1px dashed rgba(255,255,255,.12); font-family: var(--f-ui); font-size: 12px; color: rgba(255,255,255,.35); }
+.pz-cell.on { border: 0; background-size: 300% 300%; background-repeat: no-repeat; }
+.pz-cell.pop { animation: pzPop .6s ease-out; }
+@keyframes pzPop { 0% { transform: scale(.4); opacity: 0; filter: brightness(2); } 70% { transform: scale(1.06); } 100% { transform: scale(1); opacity: 1; filter: none; } }
+.pz-dups, .pz-res { display: flex; flex-wrap: wrap; gap: 6px; }
+.pz-chip { padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); font-size: 13px; }
+.pz-chip b { font-family: var(--f-ui); } .pz-chip.new { border-color: #5ef08f; color: #5ef08f; }
+/* 퍼즐판: 세 판 높이를 맞추고 너비는 그림 비율대로 */
+.pz-board { display: flex; flex-direction: column; }
+.pz-grid { height: 300px; width: auto; max-width: 100%; margin: 0 auto; }
+@media (max-width: 760px) { .pz-grid { height: auto; width: 100%; } .pz-board:last-child .pz-grid { width: 62%; } }
+/* 퍼즐판 SVG: 흐린 완성 그림 + 직소 조각 */
+.pz-svg { display: block; overflow: visible; background: rgba(0,0,0,.35); }
+.pz-svg .pz-ghost { opacity: .2; filter: grayscale(.4) blur(1px); }
+.pz-svg.done .pz-ghost { opacity: 0; }
+.pz-hole path { fill: rgba(8,12,24,.35); stroke: rgba(255,255,255,.28); stroke-width: 1.4; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.pz-hole text { fill: rgba(255,255,255,.55); text-anchor: middle; dominant-baseline: central; font-family: var(--f-ui); font-weight: 700; }
+.pz-pc .pz-ln { fill: none; stroke: rgba(0,0,0,.45); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.pz-svg.done .pz-ln { stroke: rgba(0,0,0,.15); }
+.pz-pc { transform-box: fill-box; transform-origin: center; }
+.pz-pc.pop { animation: pzPop .6s ease-out; }
+.pz-grid.pz-svg { height: auto; aspect-ratio: auto; margin: 0 auto; }
+@media (max-width: 760px) { .pz-grid.pz-svg { height: auto; } .pz-board:last-child .pz-grid.pz-svg { width: min(100%, 220px) !important; } }
+/* 퍼즐: 배경 그림 40% · 조각 그림 칩 */
+.pz-svg .pz-ghost { opacity: .4; filter: none; }
+.pz-dchip, .pz-rchip { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.pz-dchip .pz-thumb { width: 64px; } .pz-dchip b { font-family: var(--f-ui); font-size: 13px; }
+.pz-rchip .pz-thumb { width: 96px; filter: drop-shadow(0 4px 10px rgba(0,0,0,.5)); }
+.pz-rchip em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted, #8b93a7); }
+.pz-rchip.new em { color: #5ef08f; }
+.pz-res { justify-content: center; gap: 14px; margin-bottom: 8px; }
+.pz-dups { gap: 12px; }
+.pz-thumb { display: block; overflow: visible; }
+.pz-thumb .pz-ln { fill: none; stroke: rgba(255,255,255,.55); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+/* 빈 조각 자리: 점선 대신 얇은 실선 + 살짝 파인 홈 느낌 */
+.pz-hole path { fill: rgba(6,10,22,.42); stroke: rgba(255,255,255,.16); stroke-width: 1; stroke-dasharray: none; filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); }
+.pz-board:hover .pz-hole path { stroke: rgba(232,196,106,.28); }
+.pz-pc .pz-ln { stroke: rgba(255,255,255,.12); stroke-width: 1; }
+/* 퍼즐 조각 팩 (선수 팩 디자인) */
+.pz-packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 220px)); gap: 14px; margin: 12px 0; }
+.pk-box.k-puz { --a: #8a3cff; --b: #170733; --ac: #e3c8ff; }
+.pk-box.k-puz .pk-em { color: var(--ac); }
+.pz-ic { width: 70%; height: 70%; fill: currentColor; filter: drop-shadow(0 0 10px rgba(200,150,255,.6)); }
+.pz-stage .pz-reveal { text-align: center; animation: none; }
+.pz-stage .pz-reveal h3 { margin: 0 0 18px; font-size: 22px; }
+.pz-stage .pz-rchip { animation: pzIn .5s both cubic-bezier(.2,1.4,.4,1); }
+.pz-stage .pz-rchip .pz-thumb { width: 140px; }
+@keyframes pzIn { from { transform: scale(.3) rotate(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+/* 퍼즐판 아래 중복 막대 */
+.pz-bar { margin-top: 12px; }
+.pz-bt { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted, #8b93a7); margin-bottom: 6px; } .pz-bt b { color: #e3c8ff; font-family: var(--f-ui); } .pz-bt small { color: var(--muted, #8b93a7); font-weight: 400; }
+.pz-bar > i { display: block; height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+.pz-bar > i u { display: block; height: 100%; background: linear-gradient(90deg, #6a2fd6, #d6a8ff); border-radius: 4px; transition: width .4s; }
+.pz-bn { margin: 8px 0 0; font-size: 12px; color: var(--muted, #8b93a7); } .pz-bn.on { color: var(--gold-2, #e8c46a); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pz-fillb { margin-top: 10px; width: 100%; }
+.pz-board.picking { box-shadow: 0 0 0 2px var(--gold-2, #e8c46a), 0 0 24px rgba(232,196,106,.25); }
+.pz-board.picking .pz-hole { cursor: pointer; }
+.pz-board.picking .pz-hole path { stroke: rgba(232,196,106,.7); animation: pzBlink 1.2s infinite; }
+.pz-board.picking .pz-hole:hover path { fill: rgba(232,196,106,.25); }
+@keyframes pzBlink { 50% { stroke: rgba(232,196,106,.25); } }
+.pz-dev { margin: 18px 0 6px; text-align: center; } .pz-dev button { opacity: .7; }
+/* 퍼즐 팩 1개 · 버튼 2개 · 확률 */
+.pz-packs { grid-template-columns: minmax(220px, 300px); }
+.pz-pack .pk-buy { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pz-eq span { color: #e3c8ff; }
+.pz-ot { margin-top: 14px; } .pz-ot h4 { margin: 0 0 8px; } .pz-ot h4 small { color: var(--muted, #8b93a7); font-weight: 400; margin-left: 4px; }
+.pz-og { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+.pz-og span { display: flex; flex-direction: column; align-items: center; gap: 3px; } .pz-og .pz-thumb { width: 100%; max-width: 54px; } .pz-og b { font-size: 11px; font-family: var(--f-ui); color: #e3c8ff; }
+@media (max-width: 600px) { .pz-og { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* 스페셜 퍼즐판 (2×2) */
+.pz-spb { margin-bottom: 12px; border-color: rgba(232,196,106,.35); background: linear-gradient(135deg, rgba(232,196,106,.07), rgba(255,255,255,.01)); }
+.pz-spb .pz-bh b { color: var(--gold-2, #e8c46a); }
+.pz-spw { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+.pz-spw .pz-svg { margin: 0; }
+.pz-svg.sp { background: rgba(4,7,16,.8); }
+.pz-src { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 220px; flex: 1; }
+.pz-src li { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); font-size: 13px; }
+.pz-src li b { font-family: var(--f-ui); color: var(--gold-2, #e8c46a); } .pz-src li em { font-style: normal; font-size: 12px; color: var(--muted, #8b93a7); }
+.pz-src li.on { border-color: rgba(94,240,143,.35); } .pz-src li.on em { color: #5ef08f; }
+/* 퍼즐판 완성 보상 미리보기 */
+.pz-rw { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); }
+.pz-rw.got { border-color: rgba(94,240,143,.3); }
+.pz-rwl { font-size: 12px; color: var(--muted, #8b93a7); margin-right: auto; } .pz-rw.got .pz-rwl { color: #5ef08f; }
+.pz-rwi { display: inline-flex; align-items: center; gap: 4px; } .pz-rwi b { font-family: var(--f-ui); font-size: 13px; }
+.pz-mini { display: block; width: 34px; height: 46px; overflow: hidden; position: relative; border-radius: 4px; }
+.pz-mini .pk-box { position: absolute; left: 0; top: 0; width: 170px; height: 230px; transform: scale(.2); transform-origin: 0 0; }
+.pz-rwi .pz-thumb { width: 40px; }
+.pz-thumb.blk image { filter: brightness(0); }
+.pz-thumb.blk .pz-ln { stroke: rgba(255,255,255,.35); }
+
+/* 퍼즐 토큰: 이벤트 토큰(🎟) 그림 그대로 파란색 */
+.fe-ptk { display: inline-block; filter: hue-rotate(190deg) saturate(1.4); }
+.pz-tokc { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.pz-tokc h3 { margin: 0 0 4px; } .pz-tokc p { margin: 0; color: var(--muted, #9aa); font-size: 13px; }
+
+.pz-tokr { display: flex; align-items: center; gap: 12px; }
+.pz-tbuy { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 12px 0; }
+.pz-tb { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 10px; border-radius: 12px; border: 1px solid rgba(90,150,255,.35); background: rgba(60,110,220,.12); color: #fff; cursor: pointer; }
+.pz-tb:hover { background: rgba(60,110,220,.25); border-color: rgba(120,170,255,.7); }
+.pz-tbn { font-size: 22px; } .pz-tbn b { font-size: 18px; margin-left: 4px; } .pz-tbc { font-size: 14px; font-weight: 700; color: #ffd76a; }
+.pz-tbh { text-align: center; }
+
+/* 행운의 퍼즐판 배너 (RS27 배너와 같은 틀 · 퍼즐 무늬) */
+.fe-evhero.ev-puz { background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 64 64'%3E%3Cpath d='M10 14h14a6 6 0 1 1 10 0h14v14a6 6 0 1 0 0 10v14H34a6 6 0 1 1-10 0H10V38a6 6 0 1 0 0-10z' fill='none' stroke='%23ffffff' stroke-opacity='.10' stroke-width='1.6'/%3E%3C/svg%3E") right center / 72px 72px,
+  linear-gradient(100deg, rgba(14,10,34,.96) 35%, rgba(70,40,170,.75) 75%, rgba(40,120,230,.8)); border: 1px solid rgba(160,140,255,.45); }
+.fe-evhero.ev-puz small { color: #c9bfff; }
+.fe-evhero.ev-puz h2 { background: linear-gradient(90deg, #fff, #b9a8ff 60%, #7cc4ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.fe-evside .btn-primary { margin-top: 4px; }
+.pz-rwbox { margin: 12px auto 0; padding: 10px 16px; border-radius: 12px; background: rgba(255,210,90,.12); border: 1px solid rgba(255,210,90,.45); max-width: 520px; }
+.pz-rwbox p { margin: 4px 0; font-size: 14px; color: #ffe7a3; text-align: center; }
+.pz-tbuy4 { grid-template-columns: repeat(4, 1fr); } .pz-tb:disabled { opacity: .45; cursor: default; }
+@media (max-width: 640px) { .pz-tbuy4 { grid-template-columns: repeat(2, 1fr); } }
+.pz-pl { margin-top: 10px; } .pz-pl h4 { margin: 0 0 8px; font-size: 14px; } .pz-pl h4 small { color: #9aa3b2; font-weight: 600; }
+.pz-dchip em { font-style: normal; font-size: 11px; color: #9aa3b2; } .pz-dchip.none { opacity: .35; }
+.pz-rwo { margin-left: auto; }
+.pz-rwp { cursor: pointer; border-radius: 8px; padding: 2px 4px; } .pz-rwp:hover { background: rgba(255,255,255,.07); } .pz-rwp b { text-decoration: underline dotted rgba(255,255,255,.4); text-underline-offset: 3px; }
+.pz-pinfo { display: flex; gap: 16px; align-items: center; } .pz-pia { width: 110px; flex: none; } .pz-pia .pk-box { transform: scale(.55); transform-origin: top left; width: 200px; margin-bottom: -130px; }
+.pz-pinfo p { margin: 4px 0; }
+/* 퍼즐 조각 확률표: 상점 확률표 줄 모양 + 작은 조각 그림 */
+.pk-orow.pz-orow{grid-template-columns:52px 1fr 86px;padding:2px 8px}
+.pz-oth{width:44px;height:30px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pz-oth>*{max-width:44px!important;max-height:30px!important;width:auto!important;height:auto!important}
+.pz-oth img,.pz-oth svg{max-width:40px;max-height:28px}
+.pz-ogrp{display:flex;flex-direction:column;gap:2px}.pz-ogrp>summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:6px;background:var(--panel2,#1b2232);font-size:13px;list-style:none}.pz-ogrp>summary::-webkit-details-marker{display:none}.pz-ogrp>summary::before{content:"▸";margin-right:8px;opacity:.6}.pz-ogrp[open]>summary::before{content:"▾"}.pz-ogrp>summary b{flex:1}.pz-ogrp>summary span{color:var(--muted);font-size:11px}
+/* 내 카드: 선수 · 코치 · 재료 카드 묶음 접기 */
+.fz-fold > .card-head { cursor: pointer; user-select: none; }
+.fz-fold > .card-head h3::before { content: '▾'; display: inline-block; margin-right: 6px; opacity: .6; transition: transform .15s; }
+.fz-fold.folded > .card-head h3::before { transform: rotate(-90deg); }
+.fz-fold.folded > :not(.card-head) { display: none !important; }
+.fz-fold.folded > .card-head { margin-bottom: 0; }
