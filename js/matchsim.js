@@ -844,7 +844,11 @@ const Sim = {
   // 교전 자리로 다가간다 (평소 속도, 몇 초 동안)
   engage(g, p, at, sec = 5) { p.hold = { to: this.clampP([at[0] + p.off[0] * .7, at[1] + p.off[1] * .7]), until: g.t + sec }; },
   // 본진 쪽으로 d만큼 물러난다
-  retreat(g, p, d, wait = 0) { p.hold = { to: this.toward(p.pos, p.side, d), until: g.t + wait + Math.ceil(d / (this.SPEED / 10)) }; },
+  retreat(g, p, d, wait = 0) {
+    p.hold = { to: this.toward(p.pos, p.side, d), until: g.t + wait + Math.ceil(d / (this.SPEED / 10)) };
+    // v3: 빠진 뒤 12초 동안은 피한 적 쪽으로 다시 걸어 들어가지 않는다 (빠졌다 · 같은 목적지로 돌아왔다 · 또 빠지는 오락가락이 중계에서 가장 이상해 보였다)
+    if (this.cur3) { const e = g.pl.filter(q => q.side !== p.side && !q.dead).sort((x, y) => this.dist(x.pos, p.pos) - this.dist(y.pos, p.pos))[0]; if (e && this.dist(e.pos, p.pos) < 16) p.shy = { at: [...e.pos], until: p.hold.until + 12 }; }
+  },
 
   // ---------- 구조물 ----------
   structOf(g, o, lane) {
@@ -917,6 +921,7 @@ const Sim = {
       if (o === 'baron' ? !this.baronCall(g, p.side) || g.t < go - 30 - early : go - g.t > win) continue;
       const roles = m >= 20 && o === 'drag' ? ['JGL', 'MID', 'BOT', 'SUP', p.tac === 'split' ? '' : 'TOP'] : this.OBJ_ROLES[o];
       if (!roles.includes(p.role)) continue;
+      if (ob.cede && ob.cede[p.side] > g.t) continue;   // 방금 밀려서 내준 오브젝트
       // 많이 밀리거나 2명 이상 죽었으면 내준다
       const k = p.side, deadK = g.pl.filter(q => q.side === k && q.dead).length, deadO = g.pl.filter(q => q.side !== k && q.dead).length;
       if (o !== 'baron' && (deadK - deadO >= 2 || (1 / (1 + Math.exp(-(this.tpow(g, k) - this.tpow(g, this.other(k))) / 13)) < (pri > 0 ? .17 : pri < 0 ? .36 : .24)))) continue;   // 우선 오브젝트는 끝까지, 나머지는 쉽게 내준다
@@ -943,7 +948,7 @@ const Sim = {
         continue;
       } else if (nb.length && nr.length) {
         const db = this.tpow(g, 'B', nb) + nb.length * 6 - this.tpow(g, 'R', nr) - nr.length * 6, k = db > 0 || (db === 0 && g.r() < .5) ? 'B' : 'R';
-        this.near(g, this.other(k), pit, 20).forEach(p => this.retreat(g, p, 16));
+        this.near(g, this.other(k), pit, 20).forEach(p => this.retreat(g, p, 16)); if (this.cur3) (ob.cede ||= {})[this.other(k)] = g.t + 45;   // v3: 밀린 팀은 45초 동안 이 오브젝트를 내준다 (다시 걸어 들어왔다 또 빠지는 오락가락 방지)
         ob.prog[k] = (ob.prog[k] || 0) + this.objHit(g, o, hitters(k === 'B' ? nb : nr)); (ob.hitT ||= {})[k] = g.t; if (ob.prog[k] >= this.objNeed(g, o)) wk = k;
       } else for (const [k, ps] of [['B', nb], ['R', nr]]) {
         const hs = hitters(ps); if (!hs.length) continue;
@@ -1216,6 +1221,8 @@ const Sim = {
       if (p.hold && p.hold.until <= g.t) p.hold = null;
       if (p.gl && !p.hold && !dec) { const ng = this.laneSpot(g, p, m, p.gl); if (this.dist(ng, p.goal) > 1.2) p.goal = ng; }   // 라이너는 웨이브를 따라 움직인다
       let to = p.hold ? p.hold.to : p.goal; if (!to) return;
+      // v3: 방금 피한 적 쪽으로 가는 길이면 그 자리에서 기다린다 (거리를 지킨다)
+      if (p.shy && !p.hold) { if (p.shy.until <= g.t || g.fights.some(f => f.mem.has(p))) p.shy = null; else { const ds = this.dist(p.pos, p.shy.at); if (ds < 14 && this.dist(to, p.shy.at) < ds) to = p.pos; } }
       to = this.safeTo(g, p, to);   // 포탑 사거리 안으로는 웨이브가 있을 때 · 다이브 때만
       if (this.dist(p.pos, to) < 2.5 && !(p.hold && p.fmt && g.fights.some(f => f.id === p.fmt))) to = this.clampP([to[0] + Math.sin((g.t + i * 13) / 6) * 1.1, to[1] + Math.cos((g.t + i * 7) / 8) * 1.1]);
       // 싸우지 않는 상대와는 몸이 겹치지 않게: 2.6 안에 들어오면 비켜 간다 (그대로 뚫고 지나가지 않는다)
@@ -1240,7 +1247,7 @@ const Sim = {
       if (blocked()) {
         p.pos = was; p.trail = [was]; p.rt = null;
         const sp = Rift.safePath(was, to, q => this.danger(g, p.side, q, 0));
-        if (sp && sp.length) { p.rt = { to, pts: sp, safe: true }; p.budget = dv; this.walk(p, to, dv); if (blocked()) { p.pos = was; p.trail = [was]; p.rt = null; } }
+        if (sp && sp.length) { p.rt = { to, pts: sp, safe: true, t: g.t }; p.budget = dv; this.walk(p, to, dv); if (blocked()) { p.pos = was; p.trail = [was]; p.rt = null; } }
         if (this.dist(p.pos, was) < .05 && (p.blk = (p.blk || 0) + 1) >= 3) { p.pass = g.t + 4; p.blk = 0; }
       } else p.blk = 0;
     });
@@ -1288,7 +1295,7 @@ const Sim = {
     this.filler(g, m);
     if (m >= 55) { this.endGame(g, this.lead(g, 'B') >= 0 ? 'B' : 'R'); return; }
     // 목적지가 조금만 바뀐 건 무시한다 (10초마다 앞뒤로 왔다 갔다 하지 않게)
-    g.pl.forEach(p => { if (p.dead || p.recall) return; p.gl = null; const ng = this.target(g, p, m); if (p.gl && this.dist(ng, p.glPt) > .1) p.gl = null; if (!p.goal || this.dist(ng, p.goal) > 2.5) p.goal = ng; });
+    g.pl.forEach(p => { if (p.dead || p.recall) return; p.gl = null; const ng = this.target(g, p, m); if (p.gl && this.dist(ng, p.glPt) > .1) p.gl = null; if (!p.goal || this.dist(ng, p.goal) > 2.5) { if (this.cur3 && p.goalPrev && g.t - p.goalT < 20 && this.dist(ng, p.goalPrev) < 3 && !p.gl) return; p.goalPrev = p.goal; p.goalT = g.t; p.goal = ng; } });   // v3: 20초 안에 바로 전 목적지로 되돌아가는 결정은 미룬다 (A → B → A)
   },
   // 라인전: 맞상대끼리 붙어 있을 때 가끔 솔로킬 (선수 차이 + 실제 매치업 + 압박 전술), 바텀은 2대2
   laning(g, m) {
@@ -1511,7 +1518,7 @@ const Sim = {
     const trail = p.trail && p.trail.length ? p.trail.slice() : [p.pos];
     const n0 = p.rt ? p.rt.pts.length : 0;
     // 바로 보이면 곧장 간다 (예전 길의 꺾이는 점을 따라가다 목적지를 지나치지 않게). 아니면 목적지가 바뀌었을 때만 길을 다시 찾는다
-    if (p.rt && p.rt.safe && n0 && this.dist(p.rt.to, to) <= 2.5) { /* 포탑 사거리를 피해 돌아가는 중 */ }
+    if (p.rt && p.rt.safe && n0 && (this.dist(p.rt.to, to) <= 2.5 || (this.cur3 && p.rt.t > (Sim.T ?? 0) - 4 && this.dist(p.rt.to, to) <= 8))) { /* 포탑 사거리를 피해 돌아가는 중 (v3: 4초 동안은 목적지가 조금 움직여도 돌아가는 길을 버리지 않는다 — 곧장 → 막힘 → 돌아감을 매초 번갈아 제자리에서 튀던 것) */ }
     else if (Rift.los(p.pos, to)) p.rt = { to, pts: [to] };
     else if (!p.rt || this.dist(p.rt.to, to) > 1.5 || !n0) p.rt = { to, pts: Rift.path(p.pos, to) };
     let left = maxD, cur = p.pos;

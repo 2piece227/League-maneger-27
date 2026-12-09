@@ -458,6 +458,8 @@ const Sim2 = {
       if (Spells.ready(g, p, 'Ghost') && foes.some(q => q.fled === f.id && q.hp < .3) && g.r() < sk * .6) { p.ghost = g.t + 5; Sim.refresh(p); Spells.use(g, p, 'Ghost'); }
     }
   },
+  // 오브젝트 근처에서 밀려 빠지면 그 오브젝트를 잠시 내준다 (v3): 빠졌다가 같은 목적지로 다시 걸어 들어오는 오락가락 방지
+  cede(g, k, at) { for (const o of ['drag', 'grubs', 'herald', 'baron']) { const ob = g.obj[o]; if (Sim.objUp(g, o) || (ob.at && ob.at - g.t < 60)) if (Sim.dist(Rift.pos(Sim.PIT[o]), at) < 22) (ob.cede ||= {})[k] = g.t + 45; } },
   // 점화 · 탈진 효과 (v3가 덮어쓴다): v2는 점화 피해의 80%를 한 번에, 탈진은 2.5초 동안 주는 피해 40% 감소
   ignite(g, f, p, v, amt) { this.deal(g, p, v, amt / Spells.maxHP(v) * .8, f); },
   exhaust(g, p, v) { v.exh = g.t + 2.5; },
@@ -706,14 +708,14 @@ const Sim2 = {
       const ag = k => ({ safe: .05, norm: 0, aggr: -.05 })[g.side[k].ins.aggr] || 0, eng = ps => ps.reduce((s, q) => s + this.A(q, 'engage') + this.A(q, 'crack') * .5, 0) * .02;
       const edge = (us, them) => us.length > them.length || Math.min(...them.map(q => q.hp)) < .5;   /* 끊기는 인원 우위나 빈사 상대가 있을 때만 (골드 차이만으로는 아니다) */
       const goA = eA >= this.CONTACT_GO + ag(a.side) - eng(A) && edge(A, Bv), goV = eV >= this.CONTACT_GO + ag(v.side) - eng(Bv) && edge(Bv, A);
-      if (!goA && !goV) { const [ps, k] = eA < eV ? [A, a.side] : [Bv, v.side]; if (!home(k)) ps.forEach(q => S.retreat(g, q, 12)); continue; }
+      if (!goA && !goV) { const [ps, k] = eA < eV ? [A, a.side] : [Bv, v.side]; if (!home(k)) { ps.forEach(q => S.retreat(g, q, 12)); if (g.v3) this.cede(g, k, at); } continue; }
       // 밀리는 쪽은 보자마자 빠진다. 잡히는 건 강한 쪽에 붙을 수단(돌진기 · 묶기)이 준비됐거나 약한 쪽이 맵을 못 볼 때
       { const [hs, ws, wk] = goA ? [A, Bv, v.side] : [Bv, A, a.side];
         if (!hs.length || !ws.length) continue;   // 앞에서 친 평타로 한쪽이 죽었거나(v3 1타씩) 묶여서 빠진 경우
         if (!home(wk)) {
           const tool = hs.some(q => this.kit(q).some(x => (['dash', 'init'].includes(x.kind) || ['stun', 'up', 'pull'].includes(x.cc)) && this.ready(g, q, x) && this.range(q, x) >= S.dist(q.pos, ws[0].pos)));
           const catchP = .06 + (tool ? .14 : 0) - ws.reduce((s2, q) => s2 + this.A(q, 'mapAwareness'), 0) / Math.max(1, ws.length) * .12 + (ws.some(q => (q.slow || 0) > g.t) ? .15 : 0);
-          ws.forEach(q => S.retreat(g, q, 14));
+          ws.forEach(q => S.retreat(g, q, 14)); if (g.v3) this.cede(g, wk, at);
           if (g.r() > catchP) continue;
         } }
       const lane = ['top', 'mid', 'bot'].sort((x, y) => S.distLane(at, x) - S.distLane(at, y))[0];
@@ -1031,6 +1033,6 @@ const Sim2 = {
   W('objHit', (old, g, o, ps) => g.v2 ? E(g).objHit(g, o, ps, old) : old(g, o, ps));
   W('objAward', (old, g, o, wk, t0) => g.v2 ? E(g).objAward(g, o, wk, t0, old) : old(g, o, wk, t0));
   W('decide', (old, g, m) => { if (g.v2) E(g).tick10(g, m); return old(g, m); });
-  W('step', (old, g) => { if (g.v3) Sim3.pre(g); old(g); if (g.v2 && !g.over) E(g).tick(g); });
+  W('step', (old, g) => { Sim.cur3 = !!g.v3; if (g.v3) Sim3.pre(g); old(g); if (g.v2 && !g.over) E(g).tick(g); });
   if (typeof Kits !== 'undefined') { const kt = Kits.tick.bind(Kits); Kits.tick = g => g.v2 ? E(g).laneTick(g) : kt(g); }
 })();
