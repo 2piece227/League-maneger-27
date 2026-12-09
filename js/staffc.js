@@ -22,6 +22,7 @@ const StaffC = {
     App.db.teams.forEach(t => {
       const rem = s.rem[t.id] || {}; t.staff = (t.staff || []).filter(x => !rem[x.id]);
       (s.add[t.id] || []).forEach(o => { if (!t.staff.some(x => x.id === o.id)) t.staff.push({ ...o, team: t.id }); });
+      t.staff.forEach(x => { const c = Contract.rec(x.id); if (c && c.end) x.contractEnd = c.end; });   // 1.1.1: 새로 데려온 코치도 계약 만료일 표시 ('정보 없음'이던 문제)
     });
     if (App.db.free && s.rem.free) App.db.free.players = App.db.free.players.filter(x => !s.rem.free[x.id]);   // FA 목록에서 데려간 코치
     Object.entries(s.stats).forEach(([id, v]) => { Coach.data[id] = v; });
