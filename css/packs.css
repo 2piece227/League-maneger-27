@@ -681,3 +681,9 @@ body.ol-live .mu { z-index: 9060; right: auto; left: 14px; bottom: 64px; flex-di
 /* 팩 여는 연출 렉 줄이기 (2026-12-09): 움직이는 큰 레이어를 미리 GPU 레이어로 올려 매 프레임 다시 그리지 않게 */
 .pk-burst, .pk-arena .sl, .pk-ring, .pk-conf i, .pk-step.in, .pk-card.big, .pk-whiteout, .pk-flash, .pk-unflash { will-change: transform, opacity; backface-visibility: hidden; }
 .pk-arena .sl { contain: strict; }
+
+/* 결과 화면(모든 카드) 끊김 줄이기 (2026-12-09): 카드마다 GPU 레이어 · 다시 그리는 범위를 카드 안으로 · 등장 시차를 20장까지 나눠 한꺼번에 몰리지 않게 */
+.pk-rest .pk-card { contain: layout paint style; will-change: transform, opacity; backface-visibility: hidden; }
+.pk-rest .pk-card::after { will-change: transform; }
+.pk-rest .d10 { animation-delay: .8s !important; } .pk-rest .d11 { animation-delay: .88s !important; } .pk-rest .d12 { animation-delay: .96s !important; } .pk-rest .d13 { animation-delay: 1.04s !important; } .pk-rest .d14 { animation-delay: 1.12s !important; }
+.pk-rest .d15 { animation-delay: 1.2s !important; } .pk-rest .d16 { animation-delay: 1.28s !important; } .pk-rest .d17 { animation-delay: 1.36s !important; } .pk-rest .d18 { animation-delay: 1.44s !important; } .pk-rest .d19 { animation-delay: 1.52s !important; }

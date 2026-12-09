@@ -266,7 +266,7 @@ const Packs = {
     return `<div class="pk-card ${c.rs ? 't-rs rs-sv live sz3 ' : `t-${tr} ${c.icon ? '' : `live sz${this.yy() % 4} `}`}${cls}${full ? ' art' : ''}${full && c.photoFit === 'head' ? ' head' : ''}"${c.icon ? ` data-icon="${c.id}"` : c.staff ? '' : ` data-live="${c.id}"`}${full ? ` style="--art:url('${UI.esc(new URL(c.photo, location.href).href)}')"` : ''}>
       ${c.icon ? '' : `<span class="pk-wm">${c.rs ? 27 : Y}</span>`}
       ${full ? '<i class="pk-photo"></i>' : ''}<div class="pk-ovr"${c.tmp ? ' title="OVR 미정 (임시)"' : ''}><b>${c.ovr}${c.tmp ? '<sup>*</sup>' : ''}</b><span class="pk-pos">${c.role}</span>${c.lv ? `<em class="pk-lv l${c.lv >= 8 ? 3 : c.lv >= 5 ? 2 : 1}">${c.lv}</em>` : ''}</div>
-      <div class="pk-art">${full ? '' : c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
+      <div class="pk-art">${full ? '' : c.photo ? `<img src="${UI.esc(c.photo)}" alt="" decoding="async" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${c.season && !c.rs ? `<small class="pk-yy">${UI.esc(c.season)}</small>` : ''}${UI.esc(c.name)}</div>
       ${!c.icon && c.trait && c.trait.name ? `<div class="pk-trait" title="${UI.esc(c.trait.desc || '')}">✦ ${UI.esc(c.trait.name)}</div>` : ''}
       <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${c.icon ? `${this.lgLogo(c.league, 'sm')}<span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}${this.lgMark(c.league)}`}</div>
@@ -517,12 +517,17 @@ const Packs = {
     } });
     const pickGrid = () => `<div class="pk-rest"><h3>${this.title(pk)} — ${S.pick < 0 ? '1장을 고르세요' : '선택 완료'}</h3>
       <div class="pk-grid pk-scout">${cards.map((c, i) => `<div class="pk-sc${S.pick === i ? ' on' : S.pick >= 0 ? ' off' : ''}" data-pick="${i}">${this.card(c, 'in d' + i)}${S.pick < 0 ? '<button>이 카드 선택</button>' : ''}</div>`).join('')}</div></div>`;
-    if (cards.length > 1) steps.push({ ms: 0, run: () => { if (S.pick < 0) { PackFX.fadeBgm(); PackFX.sfx('reveal'); } if (SC) return pickGrid(); return `<div class="pk-rest"><h3>${this.title(pk)} — ${cards.length}장</h3><div class="pk-grid">${cards.map((c, i) => this.card(c, `sm in d${Math.min(i, 9)}`)).join('')}</div></div>`; } });
+    if (cards.length > 1) steps.push({ ms: 0, run: () => { if (S.pick < 0) { PackFX.fadeBgm(); PackFX.sfx('reveal'); } if (SC) return pickGrid(); return `<div class="pk-rest"><h3>${this.title(pk)} — ${cards.length}장</h3><div class="pk-grid">${cards.slice(0, 6).map((c, i) => this.card(c, `sm in d${i}`)).join('')}</div></div>`; },
+      // 카드가 많으면 한 프레임에 다 그리지 않고 6장씩 나눠 붙인다 (느린 기기에서 결과 화면으로 넘어갈 때 끊기지 않게) — 등장 연출은 같은 순서로 이어진다
+      after: ov => { let k = 6; const g = ov.querySelector('.pk-rest .pk-grid'); if (!g || SC) return;
+        const add = () => { if (!g.isConnected || k >= cards.length) return; g.insertAdjacentHTML('beforeend', cards.slice(k, k + 6).map((c, j) => this.card(c, `sm in d${j}`)).join('')); k += 6; requestAnimationFrame(add); };
+        requestAnimationFrame(add); } });
     const last = () => S.i >= steps.length - 1;
     const draw = () => {
       clearTimeout(S.timer); const st = steps[S.i];
       ov.classList.toggle('scr', !!st.scr); ov.classList.toggle('bgimg', !!st.bg);
       ov.innerHTML = `<div class="pk-scene">${st.run()}</div><div class="pk-ctl">${!last() ? '<button class="pk-skip">건너뛰기</button>' : ''}${SC && S.pick < 0 ? '' : `<button class="pk-close">${!last() ? '닫기' : '확인'}</button>`}</div>`;
+      if (st.after) st.after(ov);
       if (st.ms && !last()) S.timer = setTimeout(() => { if (ov.isConnected) { S.i++; draw(); } }, st.ms);   // 전광판은 누르지 않아도 저절로 넘어간다
     };
     const close = () => { clearTimeout(S.timer); const got = SC ? [cards[S.pick]] : cards; this.opened = [...got, ...this.opened].slice(0, 80); PackFX.stopBgm(); ov.remove(); if (done) return done(got); if (this.el && ['career-packs', 'fantasy-shop'].includes(Router.current())) this.render(this.el); };
