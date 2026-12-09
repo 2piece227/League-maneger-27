@@ -272,7 +272,7 @@ const Sim2 = {
       const lv = this.DT * Math.max(.15, this.LEAVE + this.A(q, 'reflex') * .15 - this.A(a, 'mechanics') * .1 - (this.mz(a) - .5) * .3);
       return g.r() >= lv;
     });
-    c.hit.forEach(q => { const d = CStats.skillDmg(a, c.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) / c.n * this.mul(g, a, q, true) * this.sx(a), c.f, { far: c.far }); });
+    c.hit.forEach(q => { const d = CStats.skillDmg(a, c.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) / c.n * this.mul(g, a, q, true) * this.sx(a), c.f, { far: c.far, tag: 'skill:' + c.key }); });
     if (--c.left <= 0 || !c.hit.length) { a.chan = null; if (!c.hit.length) a.castUntil = Math.min(a.castUntil || 0, g.tt + this.DT); }
   },
   // 한 선수의 0.25초: 스킬 하나(준비된 것 중 가치가 가장 큰 것) + 평타
@@ -377,7 +377,7 @@ const Sim2 = {
       a.chan = { key: s.key, hit: hit.filter(q => !q.dead), n: Math.max(1, Math.round(fx.ch / this.DT)), left: Math.max(1, Math.round(fx.ch / this.DT)), f, far, R: this.range(a, s) + 1.5 };
       if (a.c === 'Malzahar') hit.forEach(q => { q.cc = Math.max(q.cc || 0, t + fx.ch); });
     }
-    else if (s.dmg) hit.forEach(q => { const d = CStats.skillDmg(a, s.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) * this.mul(g, a, q, true) * this.sx(a) * (this.TICK[a.c] === s.key ? this.CH_OFF : 1), f || g.fights.find(x => x.mem.has(q)), { far }); });
+    else if (s.dmg) hit.forEach(q => { const d = CStats.skillDmg(a, s.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) * this.mul(g, a, q, true) * this.sx(a) * (this.TICK[a.c] === s.key ? this.CH_OFF : 1), f || g.fights.find(x => x.mem.has(q)), { far, tag: 'skill:' + s.key }); });
     // 묶기: 실제로 행동을 막는다 (궁은 더 길게). 끌기 · 밀기는 자리도 바꾼다
     const ccd = this.CC[s.cc];
     if (ccd) hit.forEach(q => {
@@ -608,11 +608,11 @@ const Sim2 = {
       if (a.role === 'SUP') w *= .8;
       if (late) w *= L.mid;
       if (w <= 0) continue;
-      const s = this.kit(a).find(x => x.key !== 'R' && x.dmg && !x.oh && x.kind === 'atk' && this.ready(g, a, x) && this.range(a, x) + (L.reach || 0) >= d && (!a.mpMax || a.mpCur - CStats.cost(a, x.key) >= a.mpMax * L.reserve));
+      const s = this.kit(a).find(x => x.key !== 'R' && x.dmg && !x.oh && x.kind === 'atk' && this.ready(g, a, x) && Math.min(this.range(a, x), L.maxR || 99) + (L.reach || 0) >= d && (!a.mpMax || a.mpCur - CStats.cost(a, x.key) >= a.mpMax * L.reserve));
       if (s && g.r() < w) {
         a.cd2[s.key] = g.t + this.cdReal(a, s.key); this.pay(a, s.key);
         const hits = Skills.hits(a, s, s.fx, [...v.pos], v, foes, this.seg).filter(q => g.r() < this.hitP(g, a, s.fx, q, s)), ix = q => g.pl.indexOf(q);
-        hits.forEach(q => { const dd = CStats.skillDmg(a, s.key, q); if (dd) { this.deal(g, a, q, this.frac(a, q, dd) * this.mul(g, a, q, true) * this.sx(a), null, { floor }); q.tradeT = g.t; } });
+        hits.forEach(q => { const dd = CStats.skillDmg(a, s.key, q); if (dd) { this.deal(g, a, q, this.frac(a, q, dd) * this.mul(g, a, q, true) * this.sx(a), null, { floor, tag: 'lane:' + s.key }); q.tradeT = g.t; } });
         g.sk.push({ t: g.t, i: ix(a), key: s.key, kind: s.kind, shape: s.shape, cc: '', name: s.name, icon: s.icon, form: '', fx: s.fx, from: [...a.pos], to: [...v.pos], hit: hits.map(ix), miss: [], ally: [], big: false, kit: true });
         continue;
       }

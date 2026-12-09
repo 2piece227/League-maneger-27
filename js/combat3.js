@@ -60,7 +60,7 @@ Object.assign(Sim3, {
     'Rumble.E': [6], 'Vi.E': [12, 10.5, 9, 7.5, 6], 'Caitlyn.W': [30, 25.5, 21, 16.5, 12], 'Gangplank.E': [18, 16, 14, 12, 10],
     'Azir.W': [10, 9, 8, 7, 6], 'Velkoz.W': [19, 17, 15, 13, 11], 'Milio.E': [15, 14, 13, 12, 11], 'Nilah.E': [26, 22.5, 19, 15.5, 12],
     'Belveth.Q': [4, 3.6, 3.2, 2.8, 2.4], 'Sejuani.E': [10], 'Heimerdinger.Q': [20], 'Jinx.Q': [999], 'Aphelios.W': [999], 'Karthus.E': [1],
-    'Akshan.W': [999], 'Corki.W': [20], 'Kindred.Q': [9],
+    'Akshan.W': [999], 'Corki.W': [20], 'Kindred.Q': [9], 'Jhin.E': [28, 25, 22, 19, 16], 'Teemo.R': [30, 25, 20],
   },
   // 실제 스킬 가속: 아이템 + 집중력 능력치
   cdReal(p, key) {
@@ -75,7 +75,7 @@ Object.assign(Sim3, {
   UP: { tank: .7, bruiser: .8, dive: .75, adc: 1, mage: .15, arti: .15, ench: .2 },
   // 라인 견제: v2 값 + 스킬은 한 발 걸어 나가서 쓴다 (reach: 사거리 + 3 = 약 450 유닛, see: 상대를 보는 거리 10.5). 엔진의 라이너 간격이 실제보다 넓어(대부분 1200~1800 유닛) 사거리 안에 드는 때가 3%뿐이었다
   UP_SUP: .5,   // 서폿은 평타를 더 적게 (솔랭 탱커 서폿 물리 피해 17~32%, 엔진 42~55%였음)
-  LT: { ...Sim2.LT, reach: 3, see: 10.5, reserve: .15, w0: .8 },   // 마나 여유 .3 → .15, 견제 의지 .6 → .8 (200판 비교: 한쪽으로 기운 경기 40% → 30%)
+  LT: { ...Sim2.LT, reach: 3, see: 10.5, reserve: .15, w0: .8, maxR: 7.5 },   // maxR: 견제에 쓰는 스킬 사거리 상한 (약 1100 유닛). 진 W(2500) 같은 초장거리 스킬로 라인 어디서나 견제하던 것   // 마나 여유 .3 → .15, 견제 의지 .6 → .8 (200판 비교: 한쪽으로 기운 경기 40% → 30%)
   // k초어치 평타: 공격 속도만큼 쌓아 1타씩. 한동안 안 쳤으면(쉬다가 붙으면) 바로 한 대
   autoHit(g, a, v, f, k, opt = {}) {
     const A = CStats.now(a); if (!A || v.dead) return;
@@ -117,6 +117,7 @@ Object.assign(Sim3, {
     if (got > 0) {
       const abs = got * mhp, k = tag.split(':')[0];
       a.src[k] = (a.src[k] || 0) + abs;
+      (a.srcK ||= {})[tag] = (a.srcK[tag] || 0) + abs;   // 스킬 키까지 (검증용)
       const A = CStats.now(a);
       if (A && !a.dead) { const heal = abs * ((k === 'auto' ? A.ls : 0) + A.omni * (k === 'dot' || k === 'summoner' ? 1 / 3 : 1)); if (heal > 0) this.heal(g, a, heal); }
     }
