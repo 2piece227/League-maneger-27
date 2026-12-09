@@ -34,6 +34,8 @@ const Life = {
   canDelay(p, cy) { if ((this.st().mil[p.id] || {}).ext || this.year(p.birthdate) + 30 <= cy) return false; const amb = ((p.attributes || {}).hidden || {}).ambition || 11; return (p.ovr || 0) >= 85 || ((p.ovr || 0) >= 80 && amb >= 14); },
   delay(p, t, why) {
     this.st().mil[p.id] = { v: 'none', ext: 30, why };
+    const rc = Contract.rec(p.id);   // 입대 기한 때문에 잘렸던 계약은 원래 만료일로 (새 기한 안에서)
+    if (rc && rc.want) { const e0 = rc.end, nc = Contract.put(p.id, { ...rc }); if (t && t.id === App.state.teamId && nc.end !== e0) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 계약 기간 복원`, body: `입영 연기로 입대 기한에 맞춰 줄였던 계약이 원래대로 ${nc.end.replace(/-/g, '.')}까지 이어집니다.` }); }
     Market.post(`[병역] ${p.name}, 입영 연기`, `${Sim.josa(p.name, '이', '가')} 입영을 연기했습니다. ${this.year(p.birthdate) + 30}년 시즌까지 현역으로 뜁니다.`, p.id);
     if (t && t.id === App.state.teamId) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 입영 연기`, body: `${Sim.josa(p.name, '이', '가')} 입영을 연기했습니다 (만 30세 상한). 입대 기한은 ${this.year(p.birthdate) + 30}년 시즌 뒤입니다.` });
   },

@@ -191,6 +191,8 @@ const Neg = {
     S.log.push({ who: 'agent', text: `${this.pick(this.say.counter, r)}\n\n${lines.join('\n') || `연봉을 ${Player.money(A2)} 원까지 올려 주시면 됩니다.${mul > 1 ? ' (유망주 보호 계약 포함)' : ''}`}` });
     return 'counter';
   },
+  // 입대 기한으로 계약이 잘렸을 때 안내 (입영 연기하면 원래 기간으로 되살아난다)
+  milNote(p) { const c = Contract.rec(p.id); return c && c.want ? `\n\n※ 미필 선수라 계약은 입대 기한(${c.end.slice(0, 4)} 시즌)까지만 유효합니다. 입영을 연기하면 원래 만료일(${c.want.replace(/-/g, '.')})까지 이어집니다.` : ''; },
   offerText(o) {
     return [`연봉 ${Player.money(o.salary)} 원 · ${Contract.term(o.years, o.option)}`,
       o.signing ? `계약금 ${Player.money(o.signing)} 원` : '', o.promise && o.promise !== 'none' ? Contract.PROMISE[o.promise] : '',
@@ -351,8 +353,8 @@ const Neg = {
     if (o.promise === 'starter' || o.promise === 'rotation') (App.state.promises ||= []).push({ pid: p.id, kind: o.promise, date: Clock.today(), due: end, src: 'contract' });
     S.done = true; S.signed = true;
     Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: mode === 'renew' ? `${p.name} 재계약 완료` : `${p.name} 영입 완료`,
-      body: `${Sim.josa(p.name, '과', '와')} 계약을 마쳤습니다. 오피셜은 내일 발표됩니다.\n\n${this.offerText(o)}\n계약 만료: ${Contract.label({ end, option: o.option })}` });
-    const lbl = Contract.label({ end, option: o.option });
+      body: `${Sim.josa(p.name, '과', '와')} 계약을 마쳤습니다. 오피셜은 내일 발표됩니다.\n\n${this.offerText(o)}\n계약 만료: ${Contract.label({ end: (Contract.rec(p.id) || {}).end || end, option: o.option })}${this.milNote(p)}` });
+    const lbl = Contract.label({ end: (Contract.rec(p.id) || {}).end || end, option: o.option });
     Market.post(mode === 'renew' ? `[오피셜] ${my.short}, ${Sim.josa(p.name, '과', '와')} 재계약` : `[오피셜] ${p.name}, ${my.short} 입단`,
       mode === 'renew' ? `${Sim.josa(my.name, '이', '가')} ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '과', '와')} 재계약했습니다. 계약은 ${lbl}까지입니다.`
         : mode === 'transfer' ? `${Sim.josa(my.name, '이', '가')} ${t.name}의 ${G.ROLE_KO[p.role] || ''} ${p.name}의 바이아웃 ${Player.money(fee || 0)} 원을 지급하고 영입했습니다. 계약은 ${lbl}까지입니다.`
@@ -395,7 +397,7 @@ const Neg = {
           if (p.gen) { Squad.gen()[p.id].contractEnd = end; Squad.apply(); }
           else Contract.sign(p.id, my.id, { salary: sal, end, years: yrs, option: null, bonus: [], core, buyout: bo || (prot ? Contract.boSuggest(p, my, { salary: sal, end }) : null) });
           if (typeof Prospect !== 'undefined' && t.id === my.id) { if (prot) { if (!Prospect.st()[p.id] && typeof Rel !== 'undefined') Rel.add(p.id, 3, '유망주 보호 계약'); Prospect.lock(p); } else delete Prospect.st()[p.id]; }
-          Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} ${mode === 'renew' ? '재계약' : '계약'} 완료`, body: `${Sim.josa(p.name, '과', '와')} 연봉 ${Player.money(sal)} 원, ${yrs}년 계약을 맺었습니다.${p.gen ? '' : ' 오피셜은 내일 발표됩니다.'}` });
+          Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} ${mode === 'renew' ? '재계약' : '계약'} 완료`, body: `${Sim.josa(p.name, '과', '와')} 연봉 ${Player.money(sal)} 원, ${yrs}년 계약을 맺었습니다.${p.gen ? '' : ' 오피셜은 내일 발표됩니다.' + this.milNote(p)}` });
           if (!p.gen) Market.post(mode === 'renew' ? `[오피셜] ${my.short}, ${Sim.josa(p.name, '과', '와')} 재계약` : `[오피셜] ${p.name}, ${my.short} 입단`, `${Sim.josa(my.name, '이', '가')} ${p.role === 'COACH' ? '코치' : `${Squad.LV[tier] || '1군'} ${G.ROLE_KO[p.role] || ''}`} ${Sim.josa(p.name, '과', '와')} ${yrs}년 계약을 맺었습니다.`, p.id, 1);
           UI.toast('계약을 마쳤습니다'); Router.go(Router.current());
         },

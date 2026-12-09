@@ -145,9 +145,12 @@ const Contract = {
   //   계약서: 연봉 · 만료 · 옵션 · 종류(핵심 플랜 core / 로테이션 바이아웃) · 약속 · 보너스 · 계약금 · 기간 · 사인일 · 구단
   put(pid, c, why, keep) {   // why: 사인 사유(있으면 오늘 사인으로 기록) · keep: 사인일을 그대로 둔다 (옵션 정리 등)
     const M = this.st(), hit = Player.find(pid), p = hit && hit.p;
-    const r = { salary: c.salary, end: p && typeof Life !== 'undefined' ? Life.capEnd(p, c.end) : c.end, option: c.option || null, promise: c.promise || null, bonus: c.bonus || [],
+    // 입대 기한으로 만료일이 잘리면 원래 만료일(want)을 남겨 둔다 → 입영 연기 때 되살린다 (Life.delay). 베타 제보: ShowMaker 재계약이 2028.11.16으로 잘려 GEN과 사전 계약
+    const want = c.want && c.end && c.want > c.end ? c.want : c.end, cut = p && typeof Life !== 'undefined' ? Life.capEnd(p, want) : want;
+    const r = { salary: c.salary, end: cut, want: cut !== want ? want : null, option: c.option || null, promise: c.promise || null, bonus: c.bonus || [],
       signing: c.signing || 0, years: c.years || null, core: c.core, buyout: c.core ? null : (c.buyout ?? null), signed: why && !keep ? Clock.today() : (c.signed ?? null), team: c.team || (hit && hit.t && hit.t.id) || null };   // 계약은 입대 시점을 넘길 수 없다 (js/life.js)
     if (r.core === undefined) delete r.core;
+    if (!r.want) delete r.want;
     M.contracts[pid] = r;
     if (p && p.gen && typeof Squad !== 'undefined' && Squad.gen()[pid]) Squad.gen()[pid].contractEnd = r.end;   // 생성 선수 만료일도 같이
     if (why) { const H = ((App.state.chist ||= {})[pid] ||= []); H.push({ d: Clock.today(), why, team: r.team, salary: r.salary, end: r.end }); if (H.length > 12) H.shift(); }

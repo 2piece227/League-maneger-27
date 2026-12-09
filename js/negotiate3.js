@@ -335,7 +335,7 @@
     offer() { return (App.state.preOffer ||= {}); },   // 다른 팀이 우리 선수에게 낸 사전 계약 제안 (합의 전 · 붙잡을 기회): pid → { team, until, salary, years, end }
     agreeAI(p, t, d) {
       const my = Roster.team();
-      this.ai()[p.id] = { team: t.id, date: d };
+      this.ai()[p.id] = { team: t.id, date: d, at: Contract.of(p, my).end || '' };
       Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name}, ${Sim.josa(t.short, '과', '와')} 사전 계약 합의`, priority: 'urgent', link: 'roster-contracts',
         body: `${Sim.josa(p.name, '이', '가')} 계약 만료(${Fmt.dayLabel(Contract.of(p, my).end)}) 뒤 ${t.name}에 합류하기로 사전 합의했습니다.\n\n남은 계약 기간 동안은 우리 선수지만 재계약 · 트레이드는 할 수 없고, 다른 팀이 바이아웃으로 데려가지도 않습니다.` });
       Market.post(`[루머] ${p.name}, 계약 만료 뒤 ${Sim.josa(t.short, '으로', '로')}`, `${my.name}와 계약이 끝나는 ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '이', '가')} ${t.name}와 사전 합의를 마쳤다는 소식입니다.`, p.id);
@@ -375,7 +375,9 @@
     });
     Object.entries(Pre.ai()).forEach(([pid, x]) => {
       const hit = Player.find(pid); if (!hit || hit.t.id !== my.id) { delete Pre.ai()[pid]; return; }
-      const c = Contract.of(hit.p, my); if (!c.end || !(Contract.due(c.end) < d)) return;
+      const c = Contract.of(hit.p, my);
+      if (x.at != null && (c.end || '') !== x.at) { delete Pre.ai()[pid]; Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${hit.p.name} 사전 계약 무효`, body: `${hit.p.name}의 계약이 바뀌어(입영 연기 · 재계약) 다른 팀과의 사전 계약이 무효가 됐습니다.` }); return; }
+      if (!c.end || !(Contract.due(c.end) < d)) return;
       const t = App.db.teams.find(y => y.id === x.team); delete Pre.ai()[pid]; if (!t) return;
       if (typeof Persona !== 'undefined') Persona.leave(hit.p, my, 'expired');
       Contract.sign(pid, t.id, Market.deal(hit.p, t, 1.08)); Squad.apply();
@@ -386,7 +388,7 @@
   // 다른 구단도 우리 선수와 사전 계약을 노린다 (같은 규칙): 만료 90일 안 · 남을 생각이 없는 선수 · 그 포지션이 아쉬운 팀
   Engine.on(d => {
     const my = Roster.team(); if (!my || App.state.unemployed || G.rand((App.state.seed || '') + d, 'preai') > .25) return;
-    const cands = [...my.players, ...(my.cl || [])].filter(p => p.role !== 'COACH' && !p.gen && !Pre.ai()[p.id] && !Pre.offer()[p.id] && !Neg.held(Contract.st().neg[p.id]) && (p.ovr || 0) >= 72).filter(p => { const l = Pre.left(p, my); return l != null && l >= 0 && l <= Pre.WIN && !Persona.stays(p, my, 'pre' + (Contract.of(p, my).end || '')); });
+    const cands = [...my.players, ...(my.cl || [])].filter(p => p.role !== 'COACH' && !p.gen && !(Contract.rec(p.id) || {}).want && !Pre.ai()[p.id] && !Pre.offer()[p.id] && !Neg.held(Contract.st().neg[p.id]) && (p.ovr || 0) >= 72).filter(p => { const l = Pre.left(p, my); return l != null && l >= 0 && l <= Pre.WIN && !Persona.stays(p, my, 'pre' + (Contract.of(p, my).end || '')); });
     if (!cands.length) return;
     const p = cands[Math.floor(G.rand(d, 'prep') * cands.length)];
     if (G.rand(p.id + d, 'prer') > .12) return;   // 한 선수에게 매일 붙지는 않는다
