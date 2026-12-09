@@ -190,7 +190,7 @@ const Sim = {
   objDps(g, p, o) {
     const key = o + '|' + p.lvl + '|' + p.inv.length; if (p._od && p._od.k === key) return p._od.v;
     const A = CStats.now(p); if (!A) return 150;
-    let ph = A.ad * A.as * (1 + A.crit * .75), mg = 0, tr = 0;
+    let ph = A.ad * A.as * (1 + A.crit * (A.critX || .75)), mg = 0, tr = 0;
     (typeof Skills !== 'undefined' ? Skills.of(p.c) : []).forEach(s => { if (s.key === 'R') return; const d = CStats.skillDmg(p, s.key, p), cd = CStats.cd(p, s.key); if (!d || !cd) return; const n = .7 / (cd * .85); ph += (d.p || 0) * n; mg += (d.m || 0) * n; tr += (d.t || 0) * n; });
     const [arm, mr] = this.OBJ_DEF[o === 'drag' && this.elder(g) ? 'elder' : o];
     const v = ph * 100 / (100 + Math.max(0, arm * (1 - A.armPen) - A.leth)) + mg * 100 / (100 + Math.max(0, mr * (1 - A.mpenP) - A.mpen)) + tr + (p.role === 'JGL' ? 25 + p.lvl * 3 : 0);

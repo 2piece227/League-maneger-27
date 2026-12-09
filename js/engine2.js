@@ -100,7 +100,7 @@ const Sim2 = {
   // 1초 평타 피해 (실제 수치): 평타 + 평타 강화 스킬 + 자잘한 패시브
   autoRaw(a, v) {
     const A = CStats.now(a); if (!A) return null;
-    let auto = A.ad * A.as * (1 + A.crit * .75), p = 0, m = 0, t = 0;
+    let auto = A.ad * A.as * (1 + A.crit * (A.critX || .75)), p = 0, m = 0, t = 0;
     const OH = CStats.OH[a.c];
     if (OH) for (const [key, c] of Object.entries(OH)) {
       if (!CStats.ohOn(a, key)) continue;
