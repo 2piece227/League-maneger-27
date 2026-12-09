@@ -75,7 +75,8 @@ def soloq():
 
 def engine(path):
     acc, rows = Acc(), json.load(open(path))
-    for c, role, d14, d25, end, t in rows:
+    for r in rows:
+        c, role, d14, d25, end, t = r[:6]
         for key in [(c, role), ('*', role)]: phases(acc, key, d14, d25, end, t / 60)
     return acc, len(rows) // 10
 

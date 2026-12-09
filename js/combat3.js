@@ -1,0 +1,196 @@
+// 경기 엔진 v3: 전투 계층 (설계 · 진행 기록: docs/engine-v3-plan.md)
+//  Sim2를 물려받는다 (Object.create). 판단(누구를 치나 · 언제 빠지나 · 승률 예측)은 v2 그대로 쓰고, 바뀌는 것만 여기서 다시 정의한다
+//  켜기: 콘솔에서 Sim.V3 = true (다음 경기부터). 한 경기가 v3인지는 g.v3. engine2.js 맨 아래 연결부가 g.v3면 Sim3를 고른다
+//  여기서 바뀌는 것
+//   평타    한 대씩: 실제 공격 속도로 쌓아서 1타씩 · 치명타는 확률로 · 쉬다가 붙으면 바로 한 대. 1타마다 적중 효과(아이템 · 챔피언 훅)
+//   피해    출처 기록(p.src: auto · skill · dot · item · summoner) · 흡혈(평타) · 모든 피해 흡혈 · 치유 감소 · 죽으면 보호막 · 지속 피해 지움
+//   자원    마나 + 기력(200, 초당 10) · 체력 소모(문도 · 자크 · 블라디미르). 분노류는 챔피언 훅(js/champs3.js)에서
+//   쿨타임  실제 스킬 가속 (아이템 ah + 집중력 능력치). 예전: 2500골드 이상 아이템 하나당 12로 어림
+//   보호막  여러 개가 더해진다 (예전: 큰 것 하나만)
+//   상태    둔화 · 묶기가 이동에도 걸린다 (예전: 명중률에만)
+//   날리기  밀어내기 스킬마다 방향 · 거리 (아지르 R은 아군 쪽으로, 뽀삐 R은 적 본진 쪽으로 멀리, 리 신 R은 날아가며 부딪힌 적도 띄움 …)
+//   회복    챔피언 · 아이템 체력 재생 (5초당) + REGEN_X
+const Sim3 = Object.create(Sim2);
+Object.assign(Sim3, {
+  on() { return typeof Sim !== 'undefined' && Sim.V3 === true; },
+  REGEN_X: .03,       // 실제 체력 재생 외에 10초마다 더하는 회복 (최대 체력 대비). v2의 REGEN .04를 실제 재생 + 이 값으로 나눔
+  ENERGY: { max: 200, regen: 10 },
+  SLOW: .3,           // 둔화 세기 (스킬 데이터에 세기가 없어 기본값)
+  // 효과 훅: js/items3.js · js/champs3.js가 등록한다. 각 함수는 (g, a, v, ctx)
+  //  hit: 평타 1타 (ctx.r = {p, m, t} 실제 피해를 더하거나 고친다) · skill: 스킬 적중 (ctx.s, ctx.hits) · take: 받는 피해 (ctx.fr 비율을 고친다) · tick: 1초마다 (g, p)
+  H: { hit: [], skill: [], take: [], tick: [] },
+  hook(kind, fn) { this.H[kind].push(fn); },
+
+  init(g) {
+    g.v3 = true;
+    g.pl.forEach(p => {
+      p.atkT = 1; p.atkLast = -99; p.src = {}; p.dots = [];
+      const b = CStats.of(p.c); p.res = b ? b.res : 'NONE';
+      if (p.res === 'ENERGY') { p.enMax = this.ENERGY.max; p.en = p.enMax; }
+    });
+  },
+  maxHP(p) { const s = CStats.now(p); return s ? s.maxHP : 1000; },
+
+  // ---------- 자원 ----------
+  rank(p, key) { return key === 'R' ? Math.min(3, Math.max(1, Math.floor((p.lvl - 1) / 5))) : Math.min(5, Math.max(1, Math.ceil(p.lvl / 3.6))); },
+  costOf(a, key) {
+    const b = CStats.of(a.c), s = b && b.sk && b.sk[key]; if (!s || !s.cost || !s.resource || /MANA/.test(s.resource)) return null;
+    return { r: s.resource, v: s.cost[this.rank(a, key) - 1] ?? s.cost[0] ?? 0 };
+  },
+  ready(g, a, s) {
+    if (!Sim2.ready.call(this, g, a, s)) return false;
+    const c = this.costOf(a, s.key); if (!c) return true;
+    if (c.r === 'ENERGY') return (a.en || 0) >= c.v;
+    if (c.r === 'HEALTH') return a.hp * this.maxHP(a) > c.v * 1.5;
+    if (c.r === 'CURRENT_HEALTH' || c.r === 'MAXIMUM_HEALTH') return a.hp > .08;
+    return true;
+  },
+  pay(a, key) {
+    Sim2.pay.call(this, a, key);
+    const c = this.costOf(a, key); if (!c) return;
+    if (c.r === 'ENERGY') a.en = Math.max(0, (a.en || 0) - c.v);
+    else if (c.r === 'HEALTH') a.hp = Math.max(.02, a.hp - c.v / this.maxHP(a));
+    else if (c.r === 'CURRENT_HEALTH') a.hp = Math.max(.02, a.hp * (1 - c.v / 100));
+    else if (c.r === 'MAXIMUM_HEALTH') a.hp = Math.max(.02, a.hp - c.v / 100);
+  },
+  // 실제 스킬 가속: 아이템 + 집중력 능력치
+  cdReal(p, key) {
+    const rc = CStats.cd(p, key) || ({ Q: 8, W: 12, E: 12, R: 100 })[key], A = CStats.now(p);
+    const ah = (A ? A.ah : 0) + this.A(p, 'focus') * 3;
+    return rc * 100 / (100 + Math.max(0, ah));
+  },
+
+  // ---------- 평타 ----------
+  // k초어치 평타: 공격 속도만큼 쌓아 1타씩. 한동안 안 쳤으면(쉬다가 붙으면) 바로 한 대
+  autoHit(g, a, v, f, k, opt = {}) {
+    const A = CStats.now(a); if (!A || v.dead) return;
+    const t = g.tt ?? g.t;
+    if (t - a.atkLast > k + .01) a.atkT = Math.max(a.atkT, Math.min(1, a.atkT + (t - a.atkLast - k) * A.as));
+    a.atkLast = t;
+    a.atkT = Math.min(1.5, a.atkT + k * A.as);
+    while (a.atkT >= 1 && !v.dead && !a.dead) { a.atkT -= 1; this.oneHit(g, a, v, f, opt, A); }
+  },
+  // 1타의 실제 피해: 공격력(치명타면 × (1 + 치명타 피해)) + 평타 강화 스킬 + 일반 패시브 몫(챔피언 훅이 없을 때)
+  oneHit(g, a, v, f, opt, A) {
+    const crit = A.crit > 0 && g.r() < A.crit;
+    let auto = A.ad * (crit ? 1 + A.critX : 1), p = 0, m = 0, t = 0;
+    const OH = CStats.OH[a.c];
+    if (OH) for (const [key, c] of Object.entries(OH)) {
+      if (!CStats.ohOn(a, key)) continue;
+      const d = CStats.skillDmg(a, key, v); if (!d) continue;
+      p += (d.p || 0) * c.e; m += (d.m || 0) * c.e; t += (d.t || 0) * c.e; if (c.rep) auto = 0;
+    }
+    if (!(typeof Champs3 !== 'undefined' && Champs3.has(a.c, 'passive'))) {   // 챔피언 패시브가 아직 없는 챔피언: v2의 일반 보정을 1타 몫으로
+      const ps = (4 * a.lvl + .12 * A.ap + .08 * A.bonusAD) / Math.max(.3, A.as);
+      p += ps * (1 - A.magic); m += ps * A.magic;
+    }
+    const ctx = { r: { p: p + auto, m, t }, crit, f, opt };
+    for (const fn of this.H.hit) fn(g, a, v, ctx);
+    this.deal(g, a, v, this.frac(a, v, ctx.r) * this.mul(g, a, v), f, { ...opt, tag: 'auto' });
+  },
+
+  // ---------- 피해 ----------
+  // v2 deal(보호막 → 체력 → 처치)을 감싸서: 받는 피해 훅 · 출처 기록 · 흡혈 · 죽으면 정리
+  deal(g, a, v, fr, f, opt = {}) {
+    if (!(fr > 0) || v.dead) return 0;
+    const tag = opt.tag || 'skill';
+    if (this.H.take.length) { const ctx = { fr, tag }; for (const fn of this.H.take) fn(g, a, v, ctx); fr = ctx.fr; if (!(fr > 0)) return 0; }
+    const hp0 = v.hp, sh0 = v.sh && v.sh.until > g.t ? v.sh.v : 0, mhp = Sim.hpOf(v);
+    const out = Sim2.deal.call(this, g, a, v, fr, f, opt);
+    const sh1 = v.sh && v.sh.until > g.t ? v.sh.v : 0, got = Math.max(0, hp0 - Math.max(0, v.hp)) + Math.max(0, sh0 - sh1);
+    if (got > 0) {
+      const abs = got * mhp, k = tag.split(':')[0];
+      a.src[k] = (a.src[k] || 0) + abs;
+      const A = CStats.now(a);
+      if (A && !a.dead) { const heal = abs * ((k === 'auto' ? A.ls : 0) + A.omni * (k === 'dot' ? 1 / 3 : 1)); if (heal > 0) this.heal(g, a, heal); }
+    }
+    if (v.dead) { v.sh = null; v.dots = []; }
+    return out;
+  },
+  // 회복 (실제 수치): 치유 감소(p.gw) 반영
+  heal(g, p, amt) {
+    if (p.dead || !(amt > 0)) return;
+    const gw = p.gw && p.gw.until > g.t ? 1 - p.gw.v : 1;
+    p.hp = Math.min(1, p.hp + amt * gw / this.maxHP(p));
+  },
+  // 보호막: 이미 있으면 더한다 (지속은 긴 쪽)
+  addShield(g, q, v, dur) {
+    const on = q.sh && q.sh.until > g.t;
+    q.sh = { v: (on ? q.sh.v : 0) + v, until: Math.max(on ? q.sh.until : 0, g.t + dur) };
+  },
+  // 지속 피해: 1초마다 d(실제 피해/초)를 n초 동안. 같은 출처(id)면 새로 건다
+  dot(g, a, v, d, n, id, tag = 'dot') {
+    if (v.dead) return;
+    v.dots = (v.dots || []).filter(x => x.id !== id || x.a !== a);
+    v.dots.push({ a, d, until: g.t + n, id, tag });
+  },
+  dotTick(g) {
+    for (const v of g.pl) {
+      if (v.dead || !v.dots || !v.dots.length) continue;
+      v.dots = v.dots.filter(x => x.until > g.t - .01);
+      for (const x of v.dots) { if (v.dead) break; this.deal(g, x.a, v, this.frac(x.a, v, x.d) * this.mul(g, x.a, v, true), g.fights.find(f => f.mem.has(v)), { tag: x.tag }); }
+    }
+  },
+
+  // ---------- 스킬 ----------
+  cast(g, f, a, o, foes, us, far) {
+    const D = this.DISP[a.c + '.' + o.s.key], pos0 = D ? new Map(foes.map(q => [q, [...q.pos]])) : null;
+    const hit = Sim2.cast.call(this, g, f, a, o, foes, us, far);
+    if (D) hit.forEach(q => { if (!q.dead && pos0.has(q)) { q.pos = pos0.get(q); this.displace(g, a, q, D, o, foes); } });
+    if (hit.length) hit.forEach(q => { if (o.s.cc === 'slow' || q.slow > g.t) q.slowV = Math.max(q.slow > g.t ? q.slowV || 0 : 0, this.SLOW); });
+    if (this.H.skill.length) { const ctx = { s: o.s, hits: hit, f }; for (const fn of this.H.skill) fn(g, a, null, ctx); }
+    return hit;
+  },
+  // 날리기: 방향 · 거리(맵 단위, 1 = 실제 150) · 띄우는 시간. 벽이면 그 앞까지
+  //  away 시전자 반대쪽 · home 맞은 쪽 본진 쪽 · ally 시전자 팀 쪽 (아지르 셔플) · center 스킬 중심에서 바깥으로
+  DISP: {
+    'Azir.R': { dir: 'ally', d: 3.5 },
+    'Poppy.R': { dir: 'home', d: 9, up: .75 },
+    'Poppy.E': { dir: 'away', d: 2.8 },
+    'LeeSin.R': { dir: 'away', d: 5.3, coll: 1 },
+    'Gragas.R': { dir: 'center', d: 4 },
+    'Gragas.E': { dir: 'away', d: 1.5 },
+    'Janna.R': { dir: 'away', d: 5 },
+    'Alistar.W': { dir: 'away', d: 4.3 },
+    'Vayne.E': { dir: 'away', d: 3.2 },
+    'Tristana.R': { dir: 'away', d: 4.5 },
+    'Jayce.E': { dir: 'away', d: 2.5 },
+    'Syndra.E': { dir: 'away', d: 3 },
+    'Ziggs.W': { dir: 'center', d: 2.5 },
+    'Draven.E': { dir: 'away', d: 1.5 },
+  },
+  displace(g, a, q, D, o, foes) {
+    let dx, dy;
+    if (D.dir === 'home') { const h = Sim.fountain(q.side); dx = h[0] - q.pos[0]; dy = h[1] - q.pos[1]; }
+    else if (D.dir === 'ally') { const al = Sim.alive(g, a.side).filter(x => x !== a && Sim.dist(x.pos, a.pos) < 15), c = al.length ? [al.reduce((s, x) => s + x.pos[0], 0) / al.length, al.reduce((s, x) => s + x.pos[1], 0) / al.length] : Sim.fountain(a.side); dx = c[0] - q.pos[0]; dy = c[1] - q.pos[1]; }
+    else if (D.dir === 'center') { const c = o.to || o.tg.pos; dx = q.pos[0] - c[0]; dy = q.pos[1] - c[1]; if (Math.hypot(dx, dy) < .1) { dx = q.pos[0] - a.pos[0]; dy = q.pos[1] - a.pos[1]; } }
+    else { dx = q.pos[0] - a.pos[0]; dy = q.pos[1] - a.pos[1]; }
+    const L = Math.hypot(dx, dy) || 1, from = [...q.pos];
+    for (const k of [1, .75, .5, .25]) { const to = Sim.clampP([q.pos[0] + dx / L * D.d * k, q.pos[1] + dy / L * D.d * k]); if (!Rift.wall(to)) { this.move(g, q, to); break; } }
+    if (D.up) q.cc = Math.max(q.cc || 0, (g.tt ?? g.t) + D.up);
+    // 리 신 R: 날아가는 길에 부딪힌 적도 띄우고 같은 피해
+    if (D.coll) foes.forEach(x => { if (x === q || x.dead || this.seg(from, q.pos, x.pos) > 1) return; x.cc = Math.max(x.cc || 0, (g.tt ?? g.t) + 1); const d = CStats.skillDmg(a, o.s.key, x); if (d) this.deal(g, a, x, this.frac(a, x, d) * this.mul(g, a, x, true), g.fights.find(f => f.mem.has(x)), { tag: 'skill:' + o.s.key }); });
+  },
+
+  // ---------- 1초마다 ----------
+  // 이동 전: 둔화 · 묶기를 이동 속도에 (refresh가 기본값을 다시 잡는다)
+  pre(g) {
+    for (const p of g.pl) {
+      if (p.dead) continue;
+      Sim.refresh(p);
+      if ((p.cc || 0) > g.t && !g.fights.some(f => f.mem.has(p))) p.msF = 0;
+      else if ((p.slow || 0) > g.t) p.msF *= 1 - (p.slowV || this.SLOW);
+    }
+  },
+  tick(g) {
+    Sim2.tick.call(this, g);
+    this.dotTick(g);
+    for (const p of g.pl) {
+      if (p.dead) continue;
+      if (p.enMax) p.en = Sim.dist(p.pos, Sim.fountain(p.side)) < 14 ? p.enMax : Math.min(p.enMax, p.en + this.ENERGY.regen);
+      for (const fn of this.H.tick) fn(g, p);
+    }
+  },
+  // 10초마다 체력 회복 (최대 체력 대비): 실제 재생 10초어치 + REGEN_X
+  regen(p) { const A = CStats.now(p); return (A ? A.hp5 * 2 / A.maxHP : 0) + this.REGEN_X; },
+});

@@ -1274,7 +1274,7 @@ const Sim = {
       // 포지션별 경험치 속도(실제 30분 기준 탑·미드 16, 원딜·정글 15, 서폿 13 안팎) + 킬·어시 − 데스. 예전에는 30분이면 모두 18이 됐다
       if (p.xp == null) p.xp = this.XP[(p.lvl || 1) - 1];
       p.lvl = Math.max(p.lvl || 1, this.levelOf(p.xp));   // 경험치로만 (js 위 XP)
-      { const cap = typeof Kits !== 'undefined' ? Kits.hpCap(p, g) : 1; if (this.dist(p.pos, this.fountain(p.side)) < 14) p.hp = cap; else p.hp = Math.min(cap, p.hp + this.REGEN + (m < 14 && (inLane || (p.role === 'SUP' && this.distLane(p.pos, 'bot') < 6)) ? this.LANE_REGEN : 0) + (this.soul(g, p.side, '바다') ? .06 : 0) + g.side[p.side].drag.filter(d => d[0] === '바다').length * .01); }   // 바다 드래곤 · 영혼: 회복   // 크산테 총공세: 체력 상한 65%
+      { const cap = typeof Kits !== 'undefined' ? Kits.hpCap(p, g) : 1; if (this.dist(p.pos, this.fountain(p.side)) < 14) p.hp = cap; else p.hp = Math.min(cap, p.hp + (g.v3 ? Sim3.regen(p) : this.REGEN) + (m < 14 && (inLane || (p.role === 'SUP' && this.distLane(p.pos, 'bot') < 6)) ? this.LANE_REGEN : 0) + (this.soul(g, p.side, '바다') ? .06 : 0) + g.side[p.side].drag.filter(d => d[0] === '바다').length * .01); }   // 바다 드래곤 · 영혼: 회복   // 크산테 총공세: 체력 상한 65%
       this.refresh(p);
       // 라인전 견제로 마나를 쓴다 (맞상대가 근처에 있으면 10초에 Q 소모의 0.4배, 1분 40초부터)
       if (p.mpMax && m < 14 && g.t >= 100 && inLane && !(g.v2 && Sim2.LANE2) && this.near(g, this.other(p.side), p.pos, 10).length && typeof CStats !== 'undefined') p.mpCur = Math.max(0, p.mpCur - CStats.cost(p, 'Q') * .4);
