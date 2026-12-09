@@ -857,6 +857,7 @@ Object.assign(FzEvent, {
     for (let i = 0; i < n; i++) {
       const k = `${1 + Math.floor(Math.random() * this.puzReg().length)}-${1 + Math.floor(Math.random() * 9)}`;   // 일반 퍼즐판 27조각 같은 확률 (스페셜 판은 안 나옴)
       const isNew = !P.have[k]; P.have[k] = (P.have[k] || 0) + 1; out.push({ k, isNew });
+      const PL = (P.pulled ||= {}); PL[k] = (PL[k] || 0) + 1;   // 뽑은 기록 (조각별 뽑은 횟수)
     }
     const dn = out.filter(o => !o.isNew).length; out.coin = dn * this.DUP_COIN; if (out.coin && !F.admin) F.coins = (F.coins || 0) + out.coin;
     const g = this.puzReward(true); out.push(...g); out.rw = g.rw;
@@ -1020,7 +1021,9 @@ Object.assign(FzEvent, {
           <ul class="pz-src">${src.map((t, i) => `<li class="${H[`${bi + 1}-${i + 1}`] ? 'on' : ''}"><b>${bi + 1}-${i + 1}</b><span>${t}</span><em>${H[`${bi + 1}-${i + 1}`] ? '획득 ✓' : '미획득'}</em></li>`).join('')}</ul></div>
           <div class="pz-rw${(P.rew || {}).sp ? ' got' : ''}"><span class="pz-rwl">완성 보상${(P.rew || {}).sp ? ' · 받음 ✓' : ''}</span>${(() => { const pk = Packs.mk(this.PUZ_SP.pack); return pk ? `<span class="pz-rwi" title="${UI.esc(pk.name)}"><span class="pz-mini">${Packs.packArt(pk)}</span><b>${UI.esc(pk.name)} ×${this.PUZ_SP.n}</b></span>` : ''; })()}</div>
           <p class="pz-bn">조각 팩으로는 나오지 않는 스페셜 퍼즐이에요. 4-1은 관리자 쿠폰, 4-2~4-4는 퍼즐판 1~3을 완성하면 하나씩 확정으로 드려요.</p></div>`; }).join('')}
-      <div class="card pz-dup"><div class="card-head"><h3>중복 조각 <small>총 ${dupN}개</small></h3></div>${dups.length ? `<div class="pz-dups">${dups.map(([k, c]) => `<span class="pz-dchip">${this.puzPiece(k)}<b>×${c - 1}</b></span>`).join('')}</div>` : '<p class="pk-note">아직 중복 조각이 없어요.</p>'}</div>
+      ${(() => { const PL = P.pulled || {}, tot = Object.values(PL).reduce((a, b) => a + b, 0);
+        return `<div class="card pz-dup"><div class="card-head"><h3>뽑은 조각 <small>총 ${tot}개 뽑음</small></h3></div>${tot ? this.puzReg().map((B, bi) => { const ks = Array.from({ length: 9 }, (_, i) => `${bi + 1}-${i + 1}`), sum = ks.reduce((a, k) => a + (PL[k] || 0), 0);
+          return `<div class="pz-pl"><h4>${UI.esc(B.name)} <small>${sum}개</small></h4><div class="pz-dups">${ks.map(k => `<span class="pz-dchip${PL[k] ? '' : ' none'}">${this.puzPiece(k)}<em>${k}</em><b>×${PL[k] || 0}</b></span>`).join('')}</div></div>`; }).join('') : '<p class="pk-note">아직 뽑은 조각이 없어요.</p>'}</div>`; })()}
       <div class="pz-dev"><button class="btn-ghost sm" data-pzreset>퍼즐 초기화 (개발용)</button></div>`}`;
     el.querySelectorAll('[data-pz]').forEach(b => b.onclick = () => {
       const n = +b.dataset.pz, out = this.puzPull(n); if (!out) return;
