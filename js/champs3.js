@@ -43,13 +43,13 @@ const Champs3 = {
         break;
       }
       case 'Kalista':
-        r.p += (10 + a.lvl * 1.6 + A.ad * .25) * .85;   // 창 하나 (E를 쓰기 전에 빠지는 몫 15%)
+        r.p += (10 + a.lvl * 1.6 + A.ad * .25) * .5;   // 창 하나 (E로 다 터뜨리지 못하는 몫을 빼고 절반)
         break;
       case 'Jhin':
         if ((a._jh = (a._jh || 0) + 1) % 4 === 0) r.p += (ctx.crit ? 0 : A.ad * A.critX * .86) + (1 - v.hp) * V.maxHP * (a.lvl >= 11 ? .25 : a.lvl >= 6 ? .2 : .15);
         break;
       case 'Naafiri':
-        r.p += 3 * (6 + a.lvl * 1.2 + A.bonusAD * .06);
+        r.p += 3 * (12 + a.lvl * 2.4 + A.bonusAD * .12);
         break;
       case 'Sivir':
         if (a.sivW > t && ctx.f) {
