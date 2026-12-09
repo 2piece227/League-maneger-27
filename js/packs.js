@@ -555,7 +555,7 @@ document.addEventListener('click', e => {
 (function () {
   if (typeof IntersectionObserver === 'undefined' || typeof MutationObserver === 'undefined') return;
   const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('fx-off', !e.isIntersecting)), { rootMargin: '100px' });
-  const SEL = '.pk-card.t-icon, .pk-card.rs-top', seen = new WeakSet();
+  const SEL = '.pk-card.t-icon, .pk-card.t-rs', seen = new WeakSet();
   const scan = root => { if (root.nodeType !== 1) return; if (root.matches && root.matches(SEL) && !seen.has(root)) { seen.add(root); io.observe(root); } root.querySelectorAll && root.querySelectorAll(SEL).forEach(c => { if (!seen.has(c)) { seen.add(c); io.observe(c); } }); };
   const start = () => { scan(document.body); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(scan))).observe(document.body, { childList: true, subtree: true }); };
   document.body ? start() : document.addEventListener('DOMContentLoaded', start);
