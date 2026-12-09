@@ -721,7 +721,7 @@ Object.assign(FzEvent, {
     },
   ],
   // 행운의 퍼즐판 미션 (상시): 퍼즐 토큰(파란 🎟) 지급 · 토큰 1개 = 퍼즐 조각 팩 1번
-  PUZ_EV: { id: 'puz', from: '2000-01-01', until: '2999-12-31',
+  PUZ_EV: { id: 'puz', name: '행운의 퍼즐판', title: 'LUCKY PUZZLE', from: '2026-12-08', until: '2026-12-22', conv: 50,   // 끝나면 남은 퍼즐 토큰 1개당 🪙 50
     daily: [
       { k: 'play', n: 1, lb: '공식 경기 1판 치르기', tok: 1 },
       { k: 'win', n: 1, lb: '공식 경기 1승', tok: 1 },
@@ -736,6 +736,11 @@ Object.assign(FzEvent, {
       { k: 'all', lb: '이번 주 미션 3개 모두 완료', tok: 5 },
     ] },
   PTK_BUY: [[1, 600], [3, 1800], [5, 2900], [10, 5850]],   // 퍼즐 토큰 코인 구매 [개수, 🪙]
+  ptkBuyHtml(F, X) {
+    return `<div class="card"><div class="card-head"><h3>퍼즐 토큰 추가 구매 <small>코인으로 구매 · 퍼즐 토큰 1개 = 퍼즐 조각 팩 1번</small></h3></div>
+      <div class="pz-tbuy pz-tbuy4">${this.PTK_BUY.map(([n, c]) => `<button class="pz-tb" data-tb="${n}" ${!F.admin && (F.coins || 0) < c ? 'disabled' : ''}><span class="pz-tbn">${this.ptk()}<b>×${n}</b></span><span class="pz-tbc">🪙 ${c.toLocaleString()}</span></button>`).join('')}</div>
+      <p class="pk-note pz-tbh">보유 🪙 <b>${F.admin ? '∞' : (F.coins || 0).toLocaleString()}</b> · 퍼즐 토큰 <b>${X.tok.toLocaleString()}</b> · 이벤트가 끝나면 남은 토큰은 1개당 🪙 ${this.PUZ_EV.conv}로 바뀌어요</p></div>`;
+  },
   // 퍼즐 토큰 추가 구매 창 (코인)
   ptkBuy(after) {
     const F = Fantasy.F();
@@ -789,7 +794,7 @@ Object.assign(FzEvent, {
   // 이벤트가 끝나면: 남은 토큰 → 코인 (한 번)
   settle() {
     if (!Fantasy.on()) return; const F = Fantasy.F(), t = this.rday();
-    this.EVS.forEach(e => { const X = (F.evx || {})[e.id]; if (!X || X.conv || t <= e.until) return; X.conv = 1; const c = (X.tok || 0) * e.conv; X.tok = 0; if (!c) return;
+    [...this.EVS, this.PUZ_EV].forEach(e => { const X = (F.evx || {})[e.id]; if (!X || X.conv || t <= e.until) return; X.conv = 1; const c = (X.tok || 0) * e.conv; X.tok = 0; if (!c) return;
       if (!F.admin) F.coins += c;
       UI.toast(`${e.name} 이벤트 종료 — 남은 토큰을 🪙 ${c.toLocaleString()}로 바꿨어요`, 4500);
       if (typeof Inbox !== 'undefined') Inbox.push({ from: { name: '판타지', role: 'coach' }, subject: `${e.name} 이벤트 종료`, link: 'fantasy-shop', body: `${e.title} 이벤트가 끝났습니다. 남은 이벤트 토큰을 🪙 ${c.toLocaleString()}(토큰 1개당 ${e.conv})으로 바꿔 드렸어요.` }); });
@@ -1000,10 +1005,10 @@ Object.assign(FzEvent, {
       return `<div class="fe-m ${s}${m.k === 'all' ? ' fin' : ''}"><div class="fe-mt"><b>${UI.esc(m.lb)}</b><i><u style="width:${b ? a / b * 100 : 0}%"></u></i><small>${a} / ${b}</small></div><span class="fe-rw">${this.ptk(m.tok)}</span><button class="${s === 'ok' ? 'btn-primary' : 'btn-ghost'} sm" data-pclaim="${kind}:${i}" ${s === 'ok' ? '' : 'disabled'}>${s === 'got' ? '받음 ✓' : s === 'ok' ? '받기' : '진행 중'}</button></div>`; }).join('')}</div></div>`;
     const sub = this._pzSub || 'board', mOk = this.claimable('puz');
     const hero = `<div class="card fe-evhero ev-puz"><div><small>LUCKY PUZZLE</small><h2>🧩 행운의 퍼즐판</h2><p>미션으로 퍼즐 토큰을 모아 퍼즐 조각 팩을 열고, 조각을 끼워 그림을 완성하세요! 퍼즐판을 완성할 때마다 보상 팩과 비밀 조각을 드리고, 비밀 조각을 모두 모으면 스페셜 퍼즐판 보상까지.</p></div>
-      <div class="fe-evside"><span>상시 이벤트 · 중복 조각 1개당 🪙 ${this.DUP_COIN}</span><b class="fe-tok">${this.ptk(PX.tok.toLocaleString())}</b><small>퍼즐 토큰 · 1개 = 조각 팩 1번</small><button class="btn-primary sm" data-ptbuy>추가 구매</button></div></div>`;
-    const psw = `<div class="fe-evsub"><button data-psub="mission" class="${sub === 'mission' ? 'on' : ''}">미션${mOk ? '<i class="fe-ndot"></i>' : ''}</button><button data-psub="board" class="${sub === 'board' ? 'on' : ''}">퍼즐판</button></div>`;
+      <div class="fe-evside"><span>~ ${E2.until.slice(5).replace('-', '.')} 오전 10시 · <b data-cd3></b> 남음</span><b class="fe-tok">${this.ptk(PX.tok.toLocaleString())}</b><small>퍼즐 토큰 · 끝나면 1개당 🪙 ${E2.conv}</small></div></div>`;
+    const psw = `<div class="fe-evsub"><button data-psub="mission" class="${sub === 'mission' ? 'on' : ''}">미션${mOk ? '<i class="fe-ndot"></i>' : ''}</button><button data-psub="board" class="${sub === 'board' ? 'on' : ''}">퍼즐판</button><button data-psub="buy" class="${sub === 'buy' ? 'on' : ''}">추가 구매</button></div>`;
     el.innerHTML = this.head('기간 이벤트', '행운의 퍼즐판 — 퍼즐 조각을 모아 그림을 완성하고 보상을 받아요.') + this.evTabs('puzzle', true) + `
-      ${hero}${psw}${sub === 'mission' ? mlist('daily', '일간 미션', '매일 오전 10시(한국 시간) 초기화') + mlist('weekly', '주간 미션', '매주 월요일 오전 10시 초기화') : `
+      ${hero}${psw}${sub === 'buy' ? this.ptkBuyHtml(F, PX) : sub === 'mission' ? mlist('daily', '일간 미션', '매일 오전 10시(한국 시간) 초기화') + mlist('weekly', '주간 미션', '매주 월요일 오전 10시 초기화') : `
       <div class="card pz-top"><div><h3>행운의 퍼즐판</h3><p>퍼즐 조각 팩을 열면 퍼즐판 3개의 27조각 중 하나가 <b>같은 확률</b>로 나와요. 새 조각은 퍼즐판 자기 자리에 끼워지고, 이미 가진 조각은 <b>중복</b>으로 모여요. 한 퍼즐판의 중복이 ${NF}개가 되면 원하는 칸을 골라 채울 수 있어요.</p></div></div>
       <div class="pz-packs"><div class="pk-pack pz-pack">${this.puzArt(0)}
         <div class="pk-odds pz-eq"><span>모든 조각 동일 확률 · 조각당 ${this.puzPct()}</span></div>
@@ -1021,8 +1026,13 @@ Object.assign(FzEvent, {
       const n = +b.dataset.pz, out = this.puzPull(n); if (!out) return;
       this.puzOpen(n, out, () => { this.puzzle(el); out.forEach(o => { const c = el.querySelector(`.pz-pc[data-k="${o.k}"]`); if (c && o.isNew) c.classList.add('pop'); }); });
     });
+    clearInterval(this._tm3); const cd3 = () => { const b = el.querySelector('[data-cd3]'); if (!b) return clearInterval(this._tm3); b.textContent = this.left2(E2); }; cd3(); this._tm3 = setInterval(cd3, 1000);
     const od = el.querySelector('[data-pzodds]'); if (od) od.onclick = () => this.puzOdds();
     el.onclick = ev => { const t = ev.target.closest('[data-ev]'); if (t && t.dataset.ev !== 'puzzle') { this._ev = t.dataset.ev; this.more(el); return; }
+      const tb = ev.target.closest('.pz-tb[data-tb]');
+      if (tb && !tb.disabled) { const [n, c] = this.PTK_BUY.find(x => x[0] === +tb.dataset.tb), X = this.st('puz');
+        if (!F.admin && (F.coins || 0) < c) return UI.toast('코인이 부족합니다');
+        if (!F.admin) F.coins -= c; X.tok += n; this.save(); UI.toast(`퍼즐 토큰 +${n} (🪙 -${c.toLocaleString()})`); return this.puzzle(el); }
       const ps = ev.target.closest('[data-psub]'); if (ps) { this._pzSub = ps.dataset.psub; return this.puzzle(el); }
       if (ev.target.closest('[data-ptbuy]')) return this.ptkBuy(() => { if (el.isConnected) this.puzzle(el); });
       const c = ev.target.closest('[data-pclaim]'); if (!c || c.disabled) return;

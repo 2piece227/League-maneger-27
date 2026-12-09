@@ -447,3 +447,5 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 .fe-evside .btn-primary { margin-top: 4px; }
 .pz-rwbox { margin: 12px auto 0; padding: 10px 16px; border-radius: 12px; background: rgba(255,210,90,.12); border: 1px solid rgba(255,210,90,.45); max-width: 520px; }
 .pz-rwbox p { margin: 4px 0; font-size: 14px; color: #ffe7a3; text-align: center; }
+.pz-tbuy4 { grid-template-columns: repeat(4, 1fr); } .pz-tb:disabled { opacity: .45; cursor: default; }
+@media (max-width: 640px) { .pz-tbuy4 { grid-template-columns: repeat(2, 1fr); } }
