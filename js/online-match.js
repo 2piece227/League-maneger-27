@@ -26,6 +26,8 @@
       const pp = Patch.pow; if (pp) Patch.pow = function (c, r) { return Online.simOn ? +((Online.pow || {})[c + '|' + r] || 0) : pp.apply(this, arguments); };
       const pa = Patch.adj; Patch.adj = function (c) { return Online.simOn ? +((Online.pow || {})[c + '|'] || 0) : pa.apply(this, arguments); };
     }
+    // 경기 화면 진행(Live)도 공유 패치 수치로 계산: 예전에는 미리 계산만 공유값, 중계는 각자 로컬 패치값이라 같은 판 결과가 갈렸음
+    if (typeof Sim !== 'undefined' && Sim.step) { const st = Sim.step; Sim.step = function (g) { return g && g.S && g.S.online && !Online.simOn ? Online.sim(() => st.apply(this, arguments)) : st.apply(this, arguments); }; }
     const tv = Draft.tacticsView; Draft.tacticsView = function (el, S) { if (!S || !S.online) return tv.apply(this, arguments); Online.sim(() => tv.call(this, el, S)); Online.tacPost(el); };
     const cr = Draft.coachR; Draft.coachR = function (S, k) { return S && S.online ? 10 : cr.apply(this, arguments); };   // 온라인: 코치 없이 같은 기준
     const lf = Live.finish; Live.finish = function () { const g = this.g; if (g && g.S && g.S.online) return Online.liveOver(g); return lf.apply(this, arguments); };
