@@ -390,7 +390,11 @@
       const was = this.room && this.room.phase; on0.call(this, m);
       const ph = this.room && this.room.phase;
       if (ph === 'draft' && !this.M) { this.matchStart(); const R = this._replay; this._replay = null; if (R) R.forEach(x => x.kind === 'meta' ? (this.meta = x.data.tiers || x.data, this.pow = x.data.pow || {}) : this.relay(x)); }
-      if (ph !== 'draft' && this.M) { this.liveStop(); clearTimeout(this._go); this.M = null; this.draw(); }
+      if (ph !== 'draft' && this.M) {
+        // 아직 결과 화면까지 못 간 세트가 있는데 방장이 대기실로 돌아가면: 방장이 보낸 결과로 채워 대련 기록이 빠지지 않게 (2026-12-10)
+        const M = this.M; try { if (!M.done) { (M.series.games || []).forEach(x => { const hr = (M.hostRes || {})[x.game]; if (!x.result && hr) x.result = { win: 'ol-' + hr.win }; }); const fin = this.over(); if (fin) { M.done = true; this.record(fin); } } } catch (e) {}
+        this.liveStop(); clearTimeout(this._go); this.M = null; this.draw();
+      }
       return;
     }
     return on0.call(this, m);
