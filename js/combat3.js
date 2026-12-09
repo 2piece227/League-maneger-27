@@ -3,6 +3,7 @@
 //  켜기: 콘솔에서 Sim.V3 = true (다음 경기부터). 한 경기가 v3인지는 g.v3. engine2.js 맨 아래 연결부가 g.v3면 Sim3를 고른다
 //  여기서 바뀌는 것
 //   평타    한 대씩: 실제 공격 속도로 쌓아서 1타씩 · 치명타는 확률로 · 쉬다가 붙으면 바로 한 대. 1타마다 적중 효과(아이템 · 챔피언 훅)
+//   소환사  점화는 지속 피해 + 치유 감소, 탈진은 3초 · 35% · 둔화
 //   피해    출처 기록(p.src: auto · skill · dot · item · summoner) · 흡혈(평타) · 모든 피해 흡혈 · 치유 감소 · 죽으면 보호막 · 지속 피해 지움
 //   자원    마나 + 기력(200, 초당 10) · 체력 소모(문도 · 자크 · 블라디미르). 분노류는 챔피언 훅(js/champs3.js)에서
 //   쿨타임  실제 스킬 가속 (아이템 ah + 집중력 능력치). 예전: 2500골드 이상 아이템 하나당 12로 어림
@@ -17,8 +18,8 @@ Object.assign(Sim3, {
   ENERGY: { max: 200, regen: 10 },
   SLOW: .3,           // 둔화 세기 (스킬 데이터에 세기가 없어 기본값)
   // 효과 훅: js/items3.js · js/champs3.js가 등록한다. 각 함수는 (g, a, v, ctx)
-  //  hit: 평타 1타 (ctx.r = {p, m, t} 실제 피해를 더하거나 고친다) · skill: 스킬 적중 (ctx.s, ctx.hits) · take: 받는 피해 (ctx.fr 비율을 고친다) · tick: 1초마다 (g, p)
-  H: { hit: [], skill: [], take: [], tick: [] },
+  //  amp: 피해 배율 (g, a, v, skill) → 곱할 값 · hit: 평타 1타 (ctx.r = {p, m, t} 실제 피해를 더하거나 고친다) · skill: 스킬 적중 (ctx.s, ctx.hits) · take: 받는 피해 (ctx.fr 비율을 고친다) · tick: 1초마다 (g, p)
+  H: { hit: [], skill: [], take: [], tick: [], amp: [] },
   hook(kind, fn) { this.H[kind].push(fn); },
 
   init(g) {
@@ -102,7 +103,7 @@ Object.assign(Sim3, {
       const abs = got * mhp, k = tag.split(':')[0];
       a.src[k] = (a.src[k] || 0) + abs;
       const A = CStats.now(a);
-      if (A && !a.dead) { const heal = abs * ((k === 'auto' ? A.ls : 0) + A.omni * (k === 'dot' ? 1 / 3 : 1)); if (heal > 0) this.heal(g, a, heal); }
+      if (A && !a.dead) { const heal = abs * ((k === 'auto' ? A.ls : 0) + A.omni * (k === 'dot' || k === 'summoner' ? 1 / 3 : 1)); if (heal > 0) this.heal(g, a, heal); }
     }
     if (v.dead) { v.sh = null; v.dots = []; }
     return out;
@@ -172,13 +173,40 @@ Object.assign(Sim3, {
     if (D.coll) foes.forEach(x => { if (x === q || x.dead || this.seg(from, q.pos, x.pos) > 1) return; x.cc = Math.max(x.cc || 0, (g.tt ?? g.t) + 1); const d = CStats.skillDmg(a, o.s.key, x); if (d) this.deal(g, a, x, this.frac(a, x, d) * this.mul(g, a, x, true), g.fights.find(f => f.mem.has(x)), { tag: 'skill:' + o.s.key }); });
   },
 
+  // 피해 배율: v2 + v1에 있다가 v2에서 빠진 두 가지
+  //  보호 지시(한타 목표 '우리 딜러 보호'): 우리 원딜 · 미드가 받는 피해 15% 감소, 대신 우리가 주는 피해 5% 감소
+  //  살신성인 팀 효과(fx.teamDmg): 같은 싸움에 그 선수가 있으면 우리 팀 피해 +3%
+  mul(g, a, v, skill) {
+    const ins = s => (g.side[s] && g.side[s].ins) || {}, carry = v.role === 'BOT' || v.role === 'MID';
+    const f = g.fights.find(x => x.mem.has(a));
+    let k = 1; for (const fn of this.H.amp) k *= fn(g, a, v, skill);
+    return k * Sim2.mul.call(this, g, a, v, skill)
+      * (ins(v.side).target === 'peel' && carry ? .85 : 1) * (ins(a.side).target === 'peel' ? .95 : 1)
+      * (f && [...f.mem].some(q => q.side === a.side && !q.dead && (q.fx || {}).teamDmg) ? 1.03 : 1);
+  },
+
+  // 방어 계산: v2 + 방어력 · 마법 저항 감소 (칠흑의 양날 도끼 v.shred · 저주받은 피 v.mshred)
+  frac(a, v, d) {
+    const A = CStats.now(a), V = CStats.now(v); if (!A || !V || !d) return 0;
+    const t = Sim.T ?? 0, sh = v.shred && v.shred.until > t ? v.shred.v : 0, msh = v.mshred && v.mshred.until > t ? v.mshred.v : 0;
+    const ea = Math.max(0, V.arm * (1 - sh) * (1 - A.armPen) - A.leth), em = Math.max(0, V.mr * (1 - msh) * (1 - A.mpenP) - A.mpen);
+    return ((d.p || 0) * 100 / (100 + ea) + (d.m || 0) * 100 / (100 + em) + (d.t || 0)) / V.maxHP;
+  },
+
+  // ---------- 소환사 주문 ----------
+  //  점화: 5초 동안 고정 피해(70 + 20×레벨) + 치유 감소 40%. 예전: 80%를 한 번에
+  //  탈진: 3초 동안 주는 피해 35% 감소 + 둔화 30%. 예전: 2.5초 · 40% · 둔화 없음
+  ignite(g, f, p, v, amt) { this.dot(g, p, v, { t: amt / 5 }, 5, 'ignite', 'summoner'); v.gw = { v: .4, until: g.t + 5 }; },
+  exhaust(g, p, v) { v.exh = g.t + 3; v.exhV = .65; v.slow = Math.max(v.slow || 0, g.t + 3); v.slowV = Math.max(v.slowV || 0, .3); },
+
   // ---------- 1초마다 ----------
   // 이동 전: 둔화 · 묶기를 이동 속도에 (refresh가 기본값을 다시 잡는다)
   pre(g) {
     for (const p of g.pl) {
       if (p.dead) continue;
       Sim.refresh(p);
-      if ((p.cc || 0) > g.t && !g.fights.some(f => f.mem.has(p))) p.msF = 0;
+      if ((p.stasis || 0) > g.t) { p.msF = 0; p.hold = null; p.dash = 0; }   // 존야 · 수호 천사: 그 자리에 멈춤
+      else if ((p.cc || 0) > g.t && !g.fights.some(f => f.mem.has(p))) p.msF = 0;
       else if ((p.slow || 0) > g.t) p.msF *= 1 - (p.slowV || this.SLOW);
     }
   },

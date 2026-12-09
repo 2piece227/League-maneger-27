@@ -129,7 +129,7 @@ const Sim2 = {
     const kit = v.role === 'BOT' && g.pl.some(q => q.side === v.side && q.role === 'SUP' && !q.dead && (q.fx || {}).adcGuard && Sim.dist(q.pos, v.pos) < 8);
     return this.K * (a.exe || 1) * (a.ff && a.ff.id === g.fNow ? a.ff.v : 1) * this.buff(g, a) * (af.dmg || 1) * (af.finish && v.hp < .35 ? af.finish : 1) * (af.firstBlood && !g.kills.length ? af.firstBlood : 1)
       * (vf.lateGuard && m >= 25 ? vf.lateGuard : 1) * (kit ? .88 : 1) * guard * (v.role === 'TOP' ? 1 - this.A(v, 'durability') * .05 : 1)
-      * (a.km && a.km.until > t ? a.km.v : 1) * (v.vuln && v.vuln.until > t ? v.vuln.v : 1) * ((a.exh || 0) > t ? .6 : 1)
+      * (a.km && a.km.until > t ? a.km.v : 1) * (v.vuln && v.vuln.until > t ? v.vuln.v : 1) * ((a.exh || 0) > t ? a.exhV || .6 : 1)
       * (!skill && v.fled ? .7 : 1)
       * (g.side[a.side].ct && g.side[a.side].ct.traits.has('teamfight') && ((g.fights.find(f => f.id === g.fNow) || {}).size || 0) >= 8 ? 1.05 : 1);   // 한타 설계자 (코치 특성)
   },
@@ -448,16 +448,19 @@ const Sim2 = {
       // 점화: 고정 피해(5초)로 마무리 각
       if (Spells.ready(g, p, 'Ignite')) {
         const amt = 70 + 20 * p.lvl, v = foes.filter(q => D(q.pos, p.pos) <= 4.5 && Rift.los(p.pos, q.pos) && amt / Spells.maxHP(q) * .8 + this.incoming(g, q, us) * 2 >= q.hp).sort((a, b) => a.hp - b.hp)[0];
-        if (v && g.r() < sk + .2) { Spells.use(g, p, 'Ignite', v.pos); this.deal(g, p, v, amt / Spells.maxHP(v) * .8, f); }
+        if (v && g.r() < sk + .2) { Spells.use(g, p, 'Ignite', v.pos); this.ignite(g, f, p, v, amt); }
       }
       // 탈진: 우리 딜러를 무는 적 중 가장 아픈 쪽에게
       if (Spells.ready(g, p, 'Exhaust')) {
         const cs = us.filter(q => this.isCarry(q) && q.hp < .7), v = foes.filter(q => D(q.pos, p.pos) <= 4.5 && cs.some(c => D(c.pos, q.pos) < q.rng + 1)).sort((a, b) => this.dpsOf(g, b, CStats.now(p) || { arm: 50, mr: 50 }) - this.dpsOf(g, a, CStats.now(p) || { arm: 50, mr: 50 }))[0];
-        if (v && g.r() < sk + this.A(p, 'protect') * .2) { v.exh = g.t + 2.5; Spells.use(g, p, 'Exhaust', v.pos, g.r() < .4 ? Sim.lt(g, 'exhaust', { p: p.name, v: v.name }) : null); }
+        if (v && g.r() < sk + this.A(p, 'protect') * .2) { this.exhaust(g, p, v); Spells.use(g, p, 'Exhaust', v.pos, g.r() < .4 ? Sim.lt(g, 'exhaust', { p: p.name, v: v.name }) : null); }
       }
       if (Spells.ready(g, p, 'Ghost') && foes.some(q => q.fled === f.id && q.hp < .3) && g.r() < sk * .6) { p.ghost = g.t + 5; Sim.refresh(p); Spells.use(g, p, 'Ghost'); }
     }
   },
+  // 점화 · 탈진 효과 (v3가 덮어쓴다): v2는 점화 피해의 80%를 한 번에, 탈진은 2.5초 동안 주는 피해 40% 감소
+  ignite(g, f, p, v, amt) { this.deal(g, p, v, amt / Spells.maxHP(v) * .8, f); },
+  exhaust(g, p, v) { v.exh = g.t + 2.5; },
   // 후퇴 (1초마다): 예측이 크게 밀리면 팀이 빠지고, 받는 피해로 곧 죽을 선수는 혼자라도 빠진다. 본진 안에서는 버틴다
   retreat(g, f) {
     const live = [...f.mem].filter(p => !p.dead && !p.fled), B = live.filter(p => p.side === 'B'), R = live.filter(p => p.side === 'R');
