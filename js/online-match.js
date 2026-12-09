@@ -278,11 +278,24 @@
       S.phase = 'ready';
       M.series.games.push({ game: S.game, teams: S.teams, bans: S.bans, picks: S.picks, tactics: S.tactics });
       // 결과를 먼저 끝까지 계산해 둔다 (방장 결과를 점수 기준으로 보낸다)
-      let res = null; try { res = this.sim(() => { const g = Sim.create(S, S.game); let n = 0; while (!g.over && n++ < 6000) Sim.step(g); return g.over ? { win: g.over.win, t: g.t, k: [g.side.B.kills, g.side.R.kills] } : null; }); } catch (e) { console.error('[online sim]', e); }
-      M.myRes = res;
-      if (this.host() && res) this.send({ t: 'relay', kind: 'res', data: { set: M.set, win: +S.teams[res.win].slice(3), t: res.t, k: res.k } });
+      //   한 번에 끝까지 계산하면 0.5~2초 멈춰서, 10ms씩 나눠 계산 (결과는 같음). 경기 화면은 계산이 끝난 뒤에 연다 (두 계산이 섞이지 않게)
+      M.myRes = null; M.simDone = false; const setNo = M.set;
+      // 미리 계산한 결과는 방장만 보낸다 → 손님은 계산하지 않고 바로 경기 화면으로 (손님만 늦게 시작해 결과를 못 보던 문제 방지)
+      let g = null, n = 0; if (this.host()) { try { g = this.sim(() => Sim.create(S, S.game)); } catch (e) { console.error('[online sim]', e); } } if (!g) M.simDone = true;
+      const fin = () => {
+        if (this.M !== M || M.set !== setNo) return;
+        const res = g && g.over ? { win: g.over.win, t: g.t, k: [g.side.B.kills, g.side.R.kills] } : null;
+        M.myRes = res; M.simDone = true;
+        if (this.host() && res) this.send({ t: 'relay', kind: 'res', data: { set: M.set, win: +S.teams[res.win].slice(3), t: res.t, k: res.k } });
+      };
+      const run = () => {
+        if (this.M !== M || M.set !== setNo || !g) return;
+        try { this.sim(() => { const t0 = performance.now(), lim = document.hidden ? 1e9 : 10; while (!g.over && n++ < 6000 && performance.now() - t0 < lim) Sim.step(g); }); } catch (e) { console.error('[online sim]', e); g = null; return fin(); }
+        if (g.over || n >= 6000) fin(); else setTimeout(run, 0);
+      };
+      if (g) run();
       M.sub = 'ready'; this.stageDraw(true);
-      clearTimeout(this._go); this._go = setTimeout(() => this.liveStart(), 3800);
+      clearTimeout(this._go); const t0 = Date.now(); const go = () => { if (this.M !== M || M.set !== setNo) return; if (!M.simDone || Date.now() - t0 < 3800) { this._go = setTimeout(go, 100); return; } this.liveStart(); }; this._go = setTimeout(go, 100);
     },
     tacTick() {
       const M = this.M, S = M.S, left = Math.ceil((M.tacAt + this.TAC_TIME * 1000 - Date.now()) / 1000), opp = S.us === 'B' ? 'R' : 'B';
