@@ -602,13 +602,13 @@ const Sim2 = {
       if (a.dead || a.recall || a.tpCh || busy.has(a) || (a.cc || 0) > g.t) continue;
       if (late ? S.dist(a.pos, S.fountain(a.side)) < 20 : (a.role === 'JGL' || !S.inLane(a))) continue;
       const lane = S.LANE_OF[a.role];
-      const foes = g.pl.filter(q => q.side !== a.side && !q.dead && !q.recall && !busy.has(q) && (late || (q.role !== 'JGL' && S.LANE_OF[q.role] === lane)) && S.dist(q.pos, a.pos) < (L.see || 9) && Rift.los(a.pos, q.pos)); if (!foes.length) continue;
+      const foes = g.pl.filter(q => q.side !== a.side && !q.dead && !q.recall && !busy.has(q) && (late || (q.role !== 'JGL' && S.LANE_OF[q.role] === lane)) && S.dist(q.pos, a.pos) < (late && m < 25 && L.seeMid ? L.seeMid : (L.see || 9)) && Rift.los(a.pos, q.pos)); if (!foes.length) continue;
       const v = foes.sort((x, y) => x.hp - y.hp)[0], d = S.dist(a.pos, v.pos);
       let w = L.w0 + this.A(a, 'laning') * .15 + (a.tac === 'press' ? .15 : ['safe', 'farm', 'hold'].includes(a.tac) ? -.12 : 0) + (a.hp - v.hp) * .4
         + ((a.tradeT || -99) >= g.t - 2 ? .25 : 0) + (a.kind === 'arti' || a.kind === 'mage' ? .08 : 0) + ((a.fx || {}).trade ? (a.fx.trade - 1) * .5 : 0);
       if (a.hp < .35) w *= .25;
       if (a.role === 'SUP') w *= a.kind === 'tank' ? L.supTank ?? .8 : .8;   // 탱커 서폿은 이니시 스킬을 견제로 잘 안 쓴다 (v3: supTank)
-      if (late) w *= L.mid;
+      if (late) w *= L.mid * (m < 25 && L.mid25 ? L.mid25 : 1);   // mid25 · seeMid: 14~25분 대치 견제 (v3)
       if (w <= 0) continue;
       const s = this.kit(a).find(x => x.key !== 'R' && x.dmg && !x.oh && x.kind === 'atk' && this.ready(g, a, x) && Math.min(this.range(a, x), L.maxR || 99) + (L.reach || 0) >= d && (!a.mpMax || a.mpCur - CStats.cost(a, x.key) >= a.mpMax * L.reserve));
       if (s && g.r() < w) {
@@ -688,6 +688,7 @@ const Sim2 = {
   //   (예전에는 마주침을 5.5 안에서만 보고, 그마저 확률로 '대치'로 넘겨 사거리 안에서 서로 요리조리 움직이기만 하는 장면이 있었다 — 베타 피드백)
   CONTACT_GO: .9,
   CONTACT_GO3: .78,
+  EVEN3: 0,   // v3 14~25분: 비슷한 힘끼리 마주쳤을 때 붙을 확률
   CATCH3: { b: .24, t: .24 },   // v3 14분 이후: 밀리는 쪽이 빠지다 잡힐 확률 (기본 · 붙을 수단이 있을 때 추가). .06/.14는 14~25분 킬 6.3 (LCK 11) → 9.5   // v3: 마주쳤을 때 들어가는 기준 승률. .9는 거의 이길 때만 싸워 14~25분 킬이 LCK의 절반(5.1 vs 11.0) → 경기가 늘어졌다
   contact(g) {
     const S = Sim, m = S.min(g); if (g.t < 100 || g.over) return;
@@ -711,7 +712,10 @@ const Sim2 = {
       const ag = k => ({ safe: .05, norm: 0, aggr: -.05 })[g.side[k].ins.aggr] || 0, eng = ps => ps.reduce((s, q) => s + this.A(q, 'engage') + this.A(q, 'crack') * .5, 0) * .02;
       const edge = (us, them) => us.length > them.length || Math.min(...them.map(q => q.hp)) < .5;   /* 끊기는 인원 우위나 빈사 상대가 있을 때만 (골드 차이만으로는 아니다) */
       const CG = g.v3 ? this.CONTACT_GO3 : this.CONTACT_GO, goA = eA >= CG + ag(a.side) - eng(A) && edge(A, Bv), goV = eV >= CG + ag(v.side) - eng(Bv) && edge(Bv, A);
-      if (!goA && !goV) { const [ps, k] = eA < eV ? [A, a.side] : [Bv, v.side]; if (!home(k)) { ps.forEach(q => S.retreat(g, q, 12)); if (g.v3) this.cede(g, k, at); } continue; }
+      // v3 14~25분: 비슷한 힘끼리 마주치면 가끔은 그냥 붙는다 (EVEN3) — 프로 중반의 주고받는 교전. 지는 쪽은 싸움 안에서 빠진다
+      const even = g.v3 && m >= 14 && m < 25 && this.EVEN3 > 0 && A.length >= 2 && Bv.length >= 2 && Math.abs(eA - eV) < .2 && g.r() < this.EVEN3;
+      if (!goA && !goV && !even) { const [ps, k] = eA < eV ? [A, a.side] : [Bv, v.side]; if (!home(k)) { ps.forEach(q => S.retreat(g, q, 12)); if (g.v3) this.cede(g, k, at); } continue; }
+      if (even && !goA && !goV) { const lane = ['top', 'mid', 'bot'].sort((x, y) => S.distLane(at, x) - S.distLane(at, y))[0]; S.fightAt(g, at, 12, { where: S.distLane(at, lane) < 6 ? S.laneKo(lane) : '정글' }); continue; }
       // 밀리는 쪽은 보자마자 빠진다. 잡히는 건 강한 쪽에 붙을 수단(돌진기 · 묶기)이 준비됐거나 약한 쪽이 맵을 못 볼 때
       { const [hs, ws, wk] = goA ? [A, Bv, v.side] : [Bv, A, a.side];
         if (!hs.length || !ws.length) continue;   // 앞에서 친 평타로 한쪽이 죽었거나(v3 1타씩) 묶여서 빠진 경우

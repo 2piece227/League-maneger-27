@@ -105,7 +105,7 @@ const CStats = {
     Kennen: { R: .6 }, Gwen: { R: .6 }, Morgana: { R: .8 }, Samira: { R: .7 }, Zoe: { Q: .8 } },
   // 스킬 한 방의 피해 (data/skill-dmg.json, 현재 랭크 · 스탯 · 대상 체력으로): { p 물리, m 마법, t 고정 } (실제 수치)
   skillDmg(p, key, v) {
-    const d = (this.dmg[p.c] || {})[key], A = this.now(p), V = this.now(v), b = this.of(p.c); if (!d || !A || !V || !b) return null;
+    const d = (p.dmgOv && p.dmgOv[key]) || (this.dmg[p.c] || {})[key], A = this.now(p), V = this.now(v), b = this.of(p.c); if (!d || !A || !V || !b) return null;   // dmgOv: 선수별 덮어쓰기 (사일러스 강탈)
     const rank = this.rankOf(p, key), at = x => Array.isArray(x) ? x[Math.min(x.length, rank) - 1] : x;
     const G = this.grow(p.lvl), AO = typeof Kits !== 'undefined' && Kits.allout(p), keep = AO ? 1 / .15 : 1;   // 총공세 중에도 계수용 추가 방어 · 마저는 그대로
     const st = { ap: A.ap, ad: A.ad, bad: A.bonusAD, hp: A.maxHP, bhp: A.maxHP - (b.hp + b.hpL * G), arm: A.arm, barm: Math.max(0, A.arm - (b.arm + b.armL * G)) * keep, bmr: Math.max(0, A.mr - (b.mr + b.mrL * G)) * keep, mp: A.mpMax };

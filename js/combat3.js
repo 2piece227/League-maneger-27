@@ -29,6 +29,7 @@ Object.assign(Sim3, {
       const b = CStats.of(p.c); p.res = b ? b.res : 'NONE';
       if (p.res === 'ENERGY') { p.enMax = this.ENERGY.max; p.en = p.enMax; }
     });
+    if (typeof Champs3 !== 'undefined' && Champs3.init) Champs3.init(g);
   },
   maxHP(p) { const s = CStats.now(p); return s ? s.maxHP : 1000; },
 
@@ -294,6 +295,7 @@ Object.assign(Sim3, {
     const K = typeof Champs3 !== 'undefined' && Champs3.KIND[p.c];
     let base = Sim2.kit.call(this, p);
     if (K) base = base.concat(Skills.of(p.c).filter(s => K[s.key] && !base.some(x => x.key === s.key)).map(s => ({ ...s, ...K[s.key], dmg: !!(CStats.dmg[p.c] || {})[s.key], sh: false, oh: null })));
+    if (p.stealR) base = base.map(x => x.key === 'R' ? { ...x, ...p.stealR, dmg: !!(p.dmgOv || {}).R, sh: false, oh: null } : x);   // 사일러스: 빼앗은 궁
     p.k2 = base;
     if (typeof Champs3 !== 'undefined' && Champs3.FORM[p.c]) p.k2 = Champs3.formKit(p, base);
     return p.k2;
@@ -319,8 +321,19 @@ Object.assign(Sim3, {
   TRADE0: .03,   // 라인전 교전(10초마다) 기본 확률. v2 .018 — LCK 0~14분 킬 6.1인데 v3는 3.5
 
   // 10초마다 체력 회복 (최대 체력 대비): 실제 재생 10초어치 + REGEN_X
+  // 갱 (v3): 동선은 10초마다 정하지만 붙는 건 매초 본다 — 10초 전 위치로 걸어가는 사이 대상이 움직여, 60초 안에 못 붙고 포기하던 것
+  //   (14분 전 갱 경기당 2.3번 · 킬 0.5. 프로는 정글 한 명이 14분까지 3~4번). 대상이 보이고 GANK_R 안이고 상대 포탑 밑이 아니면(다이브 결정은 그대로) 건다
+  GANK_R: 7.5,
+  gankTick(g, p) {
+    const h = p.jq && p.jq[0]; if (!h || h.kind !== 'gank' || p.dead || p.recall || (p.cc || 0) > g.t || g.fights.some(f => f.mem.has(p))) return;
+    const e = h.e; if (e.dead || e.recall || Sim.dist(p.pos, e.pos) > this.GANK_R || !Rift.los(p.pos, e.pos)) return;
+    if (Sim.danger(g, p.side, e.pos) && !h.dive) return;
+    Sim.gankHit(g, p, h);
+  },
   regen(p) { const A = CStats.now(p); return (A ? A.hp5 * 2 / A.maxHP : 0) + this.REGEN_X; },
 });
+
+Sim3.hook('tick', (g, p) => { if (p.role === 'JGL' && g.t < 900) Sim3.gankTick(g, p); });
 
 // 베타(관리자 빌드 · beta.lm27.party)에서는 v3가 기본. 설정 > 게임 설정 > 경기 엔진에서 v2로 바꿔 비교할 수 있다 (이 기기에만 저장). 정식 사이트는 v2 그대로
 Sim3.beta = () => typeof window !== 'undefined' && !!window.LM_BETA && !window.LM_SITE;

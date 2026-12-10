@@ -914,6 +914,7 @@ const Sim = {
     }
     return mine || contest;
   },
+  GRP3: { e: 3, m: 27, lead: 3000 },   // v3 모이기: 원딜 · 서폿이 라인을 떠나는 시간을 e분 당김 · m분이면(또는 골드 lead 차이) 미드도 모인다
   BAN3: 15,   // v3: 포탑에 막힌 목적지 앞에서 기다리는 시간 (초)
   OBJ_SETUP: 75, OBJ_EARLY: 45, OBJ_EARLY_LANER: 30,
   JGL_TAKE: 1,   // 정글이 받는 교전 피해 배율 (데스 비중 33%로 실제 약 20%보다 높다 — .82로 낮춰도 그대로라 원인이 다른 곳: 보류)
@@ -1010,6 +1011,11 @@ const Sim = {
     return wk;
   },
 
+  // 갱 걸기 (정글 동선 jungle · v3는 매초 Sim3 tick에서도)
+  gankHit(g, p, head) {
+    if (p.jq[0] === head) p.jq.shift();
+    return this.fightAt(g, head.e.pos, 12, { bonus: { side: p.side, v: 6 }, dive: head.dive ? p.side : null, onEnd: f => { if (f.n) (f.wk === p.side ? this.line(g, 'gankKill', { p: p.name, lane: this.laneKo(head.lane) }) : this.line(g, 'gankCounter', { t: g.side[f.wk].t.short })); else if (g.r() < .4) this.line(g, 'gankEscape', { p: p.name }); } });
+  },
   // ---------- 정글러 ----------
   // 첫 정글: 버프에서 시작해 6캠프 → 바위게 → 갱 또는 캠프. 갱은 상대 라이너에게 실제로 걸어가서 건다
   jungle(g, p, m) {
@@ -1053,8 +1059,7 @@ const Sim = {
       // 상대가 포탑 밑에 있으면 기다린다. 오래 노렸으면 가끔 다이브
       if (this.danger(g, p.side, head.e.pos)) { if (m >= 4 && head.left <= 3 && g.r() < .3) head.dive = true; else if (!head.dive) return this.safeTo(g, p, head.pos); }
       if (this.dist(p.pos, head.pos) < 6) {
-        p.jq.shift();
-        this.fightAt(g, head.e.pos, 12, { bonus: { side: p.side, v: 6 }, dive: head.dive ? p.side : null, onEnd: f => { if (f.n) (f.wk === p.side ? this.line(g, 'gankKill', { p: p.name, lane: this.laneKo(head.lane) }) : this.line(g, 'gankCounter', { t: g.side[f.wk].t.short })); else if (g.r() < .4) this.line(g, 'gankEscape', { p: p.name }); } });
+        this.gankHit(g, p, head);
         return p.pos;
       }
       return head.pos;
@@ -1164,7 +1169,7 @@ const Sim = {
     if (m >= 14 && !['JGL', 'SUP'].includes(p.role)) { const cl = this.catchLane(g, p); if (cl) return this.laneSpot(g, p, m, cl); }
     // 중후반: 실제 경기처럼 흩어져 있다 (같이 다니는 인원 20분 약 3명, 30분 약 3.4명 — 솔랭 타임라인). 모이는 건 오브젝트·공성·한타 호출 때만
     // 운영 구도 지시: 5인 뭉치기(18분부터 다 같이) / 1-4(탑이 사이드) / 1-3-1(탑·원딜이 양 사이드)
-    const lead = this.lead(g, p.side), call = Math.abs(lead) > (this.cur3 ? 3000 : 4000) || m >= (this.cur3 ? 27 : 30), setup = s.ins.setup, e3 = this.cur3 ? 3 : 0;   // v3: 프로는 솔랭보다 일찍 모인다 (14~25분 킬이 LCK의 절반이었다)
+    const lead = this.lead(g, p.side), call = Math.abs(lead) > (this.cur3 ? this.GRP3.lead : 4000) || m >= (this.cur3 ? this.GRP3.m : 30), setup = s.ins.setup, e3 = this.cur3 ? this.GRP3.e : 0;   // v3: 프로는 솔랭보다 일찍 모인다 (14~25분 킬이 LCK의 절반이었다)
     if (p.role === 'TOP' && setup === 'five' && m >= 18 && p.tac !== 'split') return this.groupSpot(g, p, m);
     if (p.role === 'TOP' && (setup === '131' || p.tac === 'split' || m < 28 || !call) && !(p.tac === 'skirm' && m >= 18)) return this.laneSpot(g, p, m, 'top');
     if (p.role === 'BOT' && setup === '131' && m < 36) return this.laneSpot(g, p, m, 'bot');
