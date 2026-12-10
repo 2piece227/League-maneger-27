@@ -58,10 +58,14 @@ const Live = {
   },
   build(el) {
     const g = this.g, S = g.S, B = g.side.B.t, R = g.side.R.t, sc = this.score(S);
+    const info = `${S.series.bo > 1 ? Season.tag(S.series, S.game) : '단판'} · ${S.official ? '공식 경기' : S.scrim ? '스크림' : '연습 경기'}`;
+    // 중계 화면 배치 (2026-12-10 개편): 위 점수판 한 줄(조작 버튼 포함) · 가운데 지도 + 양옆 선수 열 · 아래 해설 자막 · 골드 그래프 · 킬/오브젝트 기록
+    //   예전 오른쪽 패널 · 아래 라인별 점수표(선수 열과 겹침) · 선수 캠은 없앴다. 해설 · 기록 전체는 '해설 기록' 버튼으로 지도 위에 펼친다
     el.innerHTML = `
-      <div class="lv-full"><div class="lv-wrap">
+      <div class="lv-full lv3"><div class="lv-wrap">
         <div class="lv-bc">
           <div class="lv-top">
+            <div class="lv-ctl l">${MatchLock.on() ? '' : '<button class="lv-btn lv-exit" title="밴픽 화면으로">✕</button>'}<small class="lv-info">${UI.esc(info)}</small></div>
             <div class="lv-tm blue">${G.team(B, 'sm')}<div><b>${UI.esc(B.short)}</b>${this.pips(sc.B, sc.need, 'b')}</div><em class="lv-ms b">${sc.B}</em></div>
             <div class="lv-sc">
               <div class="lv-row">
@@ -70,38 +74,40 @@ const Live = {
               <div class="lv-sub"><span class="lv-dr b"></span><em class="lv-clock"></em><span class="lv-dr r"></span></div>
             </div>
             <div class="lv-tm red"><em class="lv-ms r">${sc.R}</em><div><b>${UI.esc(R.short)}</b>${this.pips(sc.R, sc.need, 'r')}</div>${G.team(R, 'sm')}</div>
+            <div class="lv-ctl r">
+              <button class="lv-btn lv-pause" title="일시정지">❚❚</button>
+              <div class="seg lv-speed">${this.SPEEDS.map(s => `<button class="${this.speed === s ? 'on' : ''}" data-s="${s}">${s}x</button>`).join('')}</div>
+              <button class="lv-btn lv-skip" title="남은 경기를 바로 계산">결과로</button>
+              <details class="lv-opt"><summary class="lv-btn" title="보기 설정">보기 ▾</summary><div class="lv-optbox">
+                <label>진행</label><div class="seg lv-mode" title="하이라이트: 평소에는 빠르게 넘기고, 교전 · 오브젝트 · 순간이동 때는 느리게 보여 주며 한타는 확대합니다">${[['hl', '하이라이트'], ['full', '전체 보기']].map(([m, n]) => `<button class="${this.mode === m ? 'on' : ''}" data-m="${m}">${n}</button>`).join('')}</div>
+                <label>시야</label><div class="seg lv-vis" title="시야 보기: 와드와 시야가 닿는 곳. 한 팀을 고르면 그 팀이 못 보는 곳은 어둡게, 안 보이는 상대는 숨깁니다">${[['off', '끄기'], ['all', '양 팀'], ['B', B.short], ['R', R.short]].map(([m, n]) => `<button class="${this.vmode === m ? 'on' : ''}" data-v="${m}">${UI.esc(n)}</button>`).join('')}</div>
+                <span class="lv-vispct"></span>
+              </div></details>
+            </div>
           </div>
           <div class="lv-mid">
             <div class="lv-side b"></div>
-            <div class="lv-mapbox"><div class="lv-map"><div class="lv-zoom"><img class="lv-bg" src="assets/map/rift.webp" alt=""><svg class="lv-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${this.structures()}</svg><div class="lv-camps"></div><div class="lv-objs"></div><canvas class="lv-cv"></canvas></div><div class="lv-feed"></div><div class="lv-klog"></div><div class="lv-cap"></div><div class="lv-over"></div></div></div>
+            <div class="lv-mapbox"><div class="lv-map"><div class="lv-zoom"><img class="lv-bg" src="assets/map/rift.webp" alt=""><svg class="lv-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${this.structures()}</svg><div class="lv-camps"></div><div class="lv-objs"></div><canvas class="lv-cv"></canvas></div><div class="lv-feed"></div><div class="lv-over"></div>
+              <div class="lv-drawer${this.drawer ? ' on' : ''}">
+                <div class="seg lv-tabs">${[['comm', '해설'], ['evs', '기록']].map(([v, n]) => `<button class="${(this.tab || 'comm') === v ? 'on' : ''}" data-tab="${v}">${n}</button>`).join('')}<button class="lv-dclose" title="닫기">✕</button></div>
+                <div class="lv-feedbox t-${this.tab || 'comm'}"><div class="lv-evs"></div><div class="lv-comm"></div></div>
+              </div></div></div>
             <div class="lv-side r"></div>
           </div>
-          <div class="lv-bot">
-            <div class="lv-cam b"></div>
-            <div class="lv-stats"></div>
-            <div class="lv-cam r"></div>
+          <div class="lv-bot3">
+            <div class="lv-capbox"><div class="lv-cap"></div><button class="lv-btn lv-dopen" title="지난 해설 · 오브젝트 기록">해설 기록</button></div>
+            <div class="lv-graph" title="골드 차이 흐름 (위 = 블루 우세, 아래 = 레드 우세) · 점: 드래곤 · 바론 · 큰 한타"></div>
+            <div class="lv-klog"></div>
           </div>
-        </div>
-        <div class="lv-panel">
-          <div class="lv-ctrl">
-            ${MatchLock.on() ? '' : '<button class="btn-ghost lv-exit" title="밴픽 화면으로">✕ 나가기</button>'}
-            <button class="btn-ghost lv-pause">일시정지</button>
-            <div class="seg lv-speed">${this.SPEEDS.map(s => `<button class="${this.speed === s ? 'on' : ''}" data-s="${s}">${s}x</button>`).join('')}</div>
-            <button class="btn-ghost lv-skip">결과로</button>
-          </div>
-          <div class="seg lv-mode" title="하이라이트: 평소에는 빠르게 넘기고, 교전 · 오브젝트 · 순간이동 때는 느리게 보여 주며 한타는 확대합니다">${[['hl', '하이라이트'], ['full', '전체 보기']].map(([m, n]) => `<button class="${this.mode === m ? 'on' : ''}" data-m="${m}">${n}</button>`).join('')}</div>
-          <div class="lv-visrow"><div class="seg lv-vis" title="시야 보기: 와드와 시야가 닿는 곳. 한 팀을 고르면 그 팀이 못 보는 곳은 어둡게, 안 보이는 상대는 숨깁니다">${[['off', '시야 끄기'], ['all', '양 팀'], ['B', B.short], ['R', R.short]].map(([m, n]) => `<button class="${this.vmode === m ? 'on' : ''}" data-v="${m}">${UI.esc(n)}</button>`).join('')}</div><span class="lv-vispct"></span></div>
-          <div class="lv-info">${S.series.bo > 1 ? Season.tag(S.series, S.game) : '단판'} · ${S.official ? '공식 경기' : S.scrim ? '스크림' : '연습 경기'}</div>
-          <div class="lv-graph" title="골드 차이 흐름 (위 = 블루 우세, 아래 = 레드 우세) · 점: 드래곤 · 바론 · 큰 한타"></div>
-          <div class="seg lv-tabs">${[['comm', '해설'], ['evs', '기록']].map(([v, n]) => `<button class="${(this.tab || 'comm') === v ? 'on' : ''}" data-tab="${v}">${n}</button>`).join('')}</div>
-          <div class="lv-feedbox t-${this.tab || 'comm'}"><div class="lv-evs"></div><div class="lv-comm"></div></div>
         </div>
       </div></div>`;
-    $('.lv-tabs', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.tab = b.dataset.tab; try { localStorage.setItem('lm27.lvtab', this.tab); } catch (x) {} $$('.lv-tabs button', el).forEach(x => x.classList.toggle('on', x === b)); $('.lv-feedbox', el).className = 'lv-feedbox t-' + this.tab; const c = $('.lv-comm', el); c.scrollTop = c.scrollHeight; };
+    $('.lv-dopen', el).onclick = () => { this.drawer = !this.drawer; $('.lv-drawer', el).classList.toggle('on', this.drawer); const c = $('.lv-comm', el); c.scrollTop = c.scrollHeight; };
+    $('.lv-dclose', el).onclick = () => { this.drawer = false; $('.lv-drawer', el).classList.remove('on'); };
+    $('.lv-tabs', el).onclick = e => { const b = e.target.closest('button[data-tab]'); if (!b) return; this.tab = b.dataset.tab; try { localStorage.setItem('lm27.lvtab', this.tab); } catch (x) {} $$('.lv-tabs button[data-tab]', el).forEach(x => x.classList.toggle('on', x === b)); $('.lv-feedbox', el).className = 'lv-feedbox t-' + this.tab; const c = $('.lv-comm', el); c.scrollTop = c.scrollHeight; };
     $('.lv-speed', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.acc = this.acc * this.speed / +b.dataset.s; this.speed = +b.dataset.s; try { localStorage.setItem('lm27.lvspeed', String(this.speed)); } catch (x) {} $$('.lv-speed button', el).forEach(x => x.classList.toggle('on', x === b)); };
     $('.lv-mode', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.mode = b.dataset.m; try { localStorage.setItem('lm27.lvmode', this.mode); } catch (x) {} $$('.lv-mode button', el).forEach(x => x.classList.toggle('on', x === b)); };
     $('.lv-vis', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.vmode = b.dataset.v; try { localStorage.setItem('lm27.lvvis', this.vmode); } catch (x) {} $$('.lv-vis button', el).forEach(x => x.classList.toggle('on', x === b)); };
-    $('.lv-pause', el).onclick = e => { if (g.over) return; this.playing = !this.playing; e.target.textContent = this.playing ? '일시정지' : '계속'; };
+    $('.lv-pause', el).onclick = e => { if (g.over) return; this.playing = !this.playing; const b = e.target.closest('button'); b.textContent = this.playing ? '❚❚' : '▶'; b.title = this.playing ? '일시정지' : '계속'; b.classList.toggle('on', !this.playing); };
     // 결과로: 남은 경기를 한 번에 계산하면 0.5~1초 멈춰서, 프레임마다 10ms씩 나눠 계산 (결과는 같음)
     $('.lv-skip', el).onclick = () => {
       if (g.skipped) return; this.playing = false; g.skipped = true; const b = $('.lv-skip', el); if (b) { b.disabled = true; b.textContent = '계산 중…'; }
@@ -119,7 +125,11 @@ const Live = {
   // 맵을 남는 공간에 맞춰 최대 크기로 (가로세로 비율 유지)
   fit() {
     const box = this.el && this.el.querySelector('.lv-mapbox'), map = box && box.querySelector('.lv-map'); if (!map) return;
-    const w = box.clientWidth, h = box.clientHeight, r = 1000 / 946, mw = Math.min(w, h * r);
+    // 중계 배치(.lv3): 선수 열 · 지도 · 선수 열을 가운데로 모은다 — 지도 칸 너비를 높이에 맞춰 직접 정한다 (남는 폭은 바깥 여백)
+    const phone = window.matchMedia && matchMedia('(max-width: 600px)').matches;   // 휴대폰: 선수 열은 지도 아래, 지도는 폭에 맞춘다
+    const mid = phone ? null : this.el.querySelector('.lv3 .lv-mid'), sides = mid ? [...mid.querySelectorAll('.lv-side')].reduce((a, x) => a + x.offsetWidth, 0) : 0;
+    const w = mid ? mid.clientWidth - sides - 16 : box.clientWidth, h = mid ? mid.clientHeight - 12 : box.clientHeight, r = 1000 / 946, mw = Math.max(120, Math.min(w, h * r));
+    if (mid) box.style.width = Math.floor(mw) + 'px'; else box.style.width = '';
     map.style.width = Math.floor(mw) + 'px'; map.style.height = Math.floor(mw / r) + 'px';
     this.mw = Math.floor(mw); this.mh = Math.floor(mw / r);
     // 캔버스: 화면 배율보다 넉넉히 (확대해도 흐려지지 않게), 최대 3배
@@ -204,6 +214,7 @@ const Live = {
     if (now < this.capUntil && !behind) return;
     const c = this.capQ.shift();
     if (!c && now < this.capUntil + 900) return;   // 다음 말이 없으면 조금 더 남겨 두었다가 내린다
+    if (!c && box.closest('.lv3')) return;   // 중계 배치: 아래 띠에 자리가 있으니 다음 말이 나올 때까지 마지막 줄을 그대로 둔다
     if (!c) { if (box.firstChild && !box.firstChild.classList.contains('out')) { box.firstChild.classList.add('out'); this.capCur = null; setTimeout(() => { if (box.firstChild && box.firstChild.classList.contains('out')) box.innerHTML = ''; }, 220); } return; }
     this.capCur = c; this.capShown = now;
     const p = g.pl.filter(x => x.name && x.name.length >= 2 && c.text.includes(x.name)).sort((a, b) => c.text.indexOf(a.name) - c.text.indexOf(b.name))[0];
@@ -541,23 +552,23 @@ const Live = {
       const ih = el.querySelector(`[data-ih="${k}-${l}"]`); if (ih) ih.classList.toggle('down', !g.side[k].inhib[l]);
     }));
     ['B', 'R'].forEach(k => g.side[k].ntp.forEach((h, ti) => { const c = el.querySelector(`[data-nt="${k}-${ti}"]`); if (c) c.classList.toggle('down', h <= 0); }));
-    // 킬·오브젝트 로그(맵 오른쪽 위, 최근 5개) + 가운데 알림은 새 사건마다 한 번씩
-    set('.lv-klog', g.feed.slice(-5).reverse().map(f => f.obj
-      ? `<div class="lv-kl ${f.side === 'B' ? 'b' : 'r'}"><span>${Sim.clock(f.t)}</span>${G.team(g.side[f.side].t, 'xs')}<i>›</i>${this.ico(f.icon)}</div>`
-      : `<div class="lv-kl ${f.killer.side === 'B' ? 'b' : 'r'}"><span>${Sim.clock(f.t)}</span>${SoloQ.ic(f.killer.c)}${this.ico('kills', 'sw')}${SoloQ.ic(f.victim.c)}</div>`).join(''));
+    // 킬·오브젝트 기록(아래 오른쪽, 최근 3개 · 이름까지) + 가운데 알림은 새 사건마다 한 번씩
+    set('.lv-klog', g.feed.slice(-3).reverse().map(f => f.obj
+      ? `<div class="lv-kl ${f.side === 'B' ? 'b' : 'r'}"><span>${Sim.clock(f.t)}</span>${G.team(g.side[f.side].t, 'xs')}<b>${UI.esc(g.side[f.side].t.short)}</b>${this.ico(f.icon)}<em>${UI.esc(f.txt || '')}</em></div>`
+      : `<div class="lv-kl ${f.killer.side === 'B' ? 'b' : 'r'}"><span>${Sim.clock(f.t)}</span>${SoloQ.ic(f.killer.c)}<b>${UI.esc(f.killer.name)}</b>${this.ico('kills', 'sw')}${SoloQ.ic(f.victim.c)}<em>${UI.esc(f.victim.name)}</em></div>`).join('') || '<div class="lv-kl none">아직 처치 · 오브젝트 없음</div>');
     for (; this.feedSeen < g.feed.length; this.feedSeen++) this.banners.push(g.feed[this.feedSeen]);
     this.banner();
     // 하단 선수 캠: 최근 처치한 선수, 없으면 1분마다 번갈아
     ['B', 'R'].forEach(k => {
       const recent = g.feed.slice().reverse().find(x => !x.obj && x.killer.side === k && g.t - x.t <= 40);
       const ps = g.pl.filter(p => p.side === k), p = recent ? recent.killer : ps[Math.floor(g.t / 60 + (k === 'B' ? 0 : 2)) % 5];
-      const cam = $('.lv-cam.' + k.toLowerCase(), el);
+      const cam = $('.lv-cam.' + k.toLowerCase(), el); if (!cam) return;
       if (cam.dataset.pid !== p.p.id) { cam.dataset.pid = p.p.id; cam.innerHTML = `${p.p.photo ? `<img src="${p.p.photo}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=&quot;lv-cam-empty&quot;>${UI.esc(p.name[0] || '?')}</div>'">` : `<div class="lv-cam-empty">${UI.esc(p.name[0] || '?')}</div>`}<b>${UI.esc(p.name)}</b>`; }
     });
     const st = $('.lv-stats', el);
-    if (!st.firstElementChild) st.innerHTML = G.ROLES.map(r => { const a = g.pl.find(p => p.side === 'B' && p.role === r), b = g.pl.find(p => p.side === 'R' && p.role === r); return `
+    if (st && !st.firstElementChild) st.innerHTML = G.ROLES.map(r => { const a = g.pl.find(p => p.side === 'B' && p.role === r), b = g.pl.find(p => p.side === 'R' && p.role === r); return `
       <div class="lv-st" data-r="${r}"><span class="its"></span>${SoloQ.ic(a.c)}<span class="kda a"></span><span class="cs a"></span><em></em><span class="cs b"></span><span class="kda b"></span>${SoloQ.ic(b.c)}<span class="its r"></span></div>`; }).join('');
-    [...st.children].forEach(row => {
+    if (st) [...st.children].forEach(row => {
       const r = row.dataset.r, a = g.pl.find(p => p.side === 'B' && p.role === r), b = g.pl.find(p => p.side === 'R' && p.role === r), q = s2 => row.querySelector(s2);
       tx(q('.kda.a'), `${a.k}/${a.d}/${a.a}`); tx(q('.kda.b'), `${b.k}/${b.d}/${b.a}`); tx(q('.cs.a'), Math.round(a.cs)); tx(q('.cs.b'), Math.round(b.cs));
       const em = q('em'), ec = a.gold >= b.gold ? 'b' : 'r'; if (em.className !== ec) em.className = ec; tx(em, `${a.gold >= b.gold ? '◀' : '▶'} ${(Math.abs(a.gold - b.gold) / 1000).toFixed(1)}K`);

@@ -1,0 +1,129 @@
+/* ---------- 경기 화면 중계풍 배치 (2026-12-10): live.css · live2.css 위에 덮어쓴다 ----------
+   위: 점수판 한 줄 + 조작 버튼 · 가운데: 지도 + 양옆 선수 열 · 아래: 해설 자막 · 골드 그래프 · 킬/오브젝트 기록
+   해설 · 기록 전체는 지도 오른쪽에서 열리는 서랍(.lv-drawer) */
+.lv3 .lv-wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); padding: 8px; }
+.lv3 .lv-bc { border-radius: 12px; }
+
+/* 점수판 */
+.lv3 .lv-top { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 14px; padding: 6px 12px; min-height: 58px; position: relative; z-index: 5; }
+.lv3 .lv-sc { padding: 3px 22px 4px; border-radius: 10px; background: linear-gradient(180deg, #111b33, #0a1122); border: 1px solid #22304e; border-bottom: 2px solid var(--gold-2, #e9c25a); box-shadow: 0 4px 18px rgba(0, 0, 0, .35); }
+.lv3 .lv-row .lv-k { font-size: 30px; min-width: 34px; }
+.lv3 .lv-gd { font-size: 15px; font-weight: 700; }
+.lv3 .lv-clock { font-size: 15px; padding: 0 6px; }
+.lv3 .lv-tm b { font-size: 26px; }
+.lv3 .lv-ms { min-width: 38px; height: 40px; }
+.lv-ctl { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lv-ctl.r { justify-content: flex-end; }
+.lv-info { font: 600 11.5px var(--f-ui); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
+.lv-btn { appearance: none; border: 1px solid #263452; background: #0f1729; color: #dfe6f5; font: 600 12.5px var(--f-ui); padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; line-height: 1.1; }
+.lv-btn:hover { border-color: #3a4c74; background: #142038; }
+.lv-btn.on { border-color: var(--gold-2, #e9c25a); color: var(--gold-2, #e9c25a); }
+.lv-btn:disabled { opacity: .55; cursor: default; }
+.lv3 .lv-speed { display: flex; background: #0f1729; border: 1px solid #263452; border-radius: 8px; padding: 2px; }
+.lv3 .lv-speed button { padding: 4px 8px; font-size: 12px; }
+.lv-opt { position: relative; }
+.lv-opt summary { list-style: none; } .lv-opt summary::-webkit-details-marker { display: none; }
+.lv-opt[open] summary { border-color: var(--gold-2, #e9c25a); }
+.lv-optbox { position: absolute; right: 0; top: calc(100% + 6px); z-index: 80; width: 250px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 10px; padding: 12px; border-radius: 10px; background: #0c1324; border: 1px solid #263452; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); }
+.lv-optbox label { font: 600 12px var(--f-ui); color: var(--muted); }
+.lv-optbox .seg { display: flex; } .lv-optbox .seg button { flex: 1; font-size: 12px; padding: 5px 4px; white-space: nowrap; }
+.lv-optbox .lv-vispct { grid-column: 1 / -1; font-size: 11.5px; color: var(--muted); }
+
+/* 양옆 선수 열: 사진 | 이름 · KDA · CS | 주문 / 체력 · 마나 / 아이템 한 줄 */
+.lv3 .lv-mid { grid-template-columns: clamp(200px, 15vw, 300px) auto clamp(200px, 15vw, 300px); justify-content: center; gap: 8px; }
+.lv3 .lv-mapbox { padding: 6px 0; }
+.lv3 .lv-side { gap: 6px; padding: 8px 0; }
+.lv3 .lv-pl { max-height: 150px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "pic name ss" "pic hp ss" "pic mp ss" "it it it"; column-gap: 9px; row-gap: 0; align-items: center; align-content: center; padding: 7px 10px; }
+.lv3 .lv-side.r .lv-pl { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ss name pic" "ss hp pic" "ss mp pic" "it it it"; }
+.lv3 .lv-pi { display: contents; }
+.lv3 .lv-pic { grid-area: pic; } .lv3 .lv-ss { grid-area: ss; } .lv3 .lv-pi small { grid-area: name; } .lv3 .lv-hp { grid-area: hp; } .lv3 .lv-mp { grid-area: mp; } .lv3 .lv-items { grid-area: it; }
+.lv3 .lv-pi small { font-size: 13px; }
+.lv3 .lv-kd { font-size: 11.5px; }
+.lv3 .lv-hp { height: 7px; margin-top: 5px; }
+.lv3 .lv-items { flex-wrap: nowrap; gap: 3px; margin-top: 7px; }
+.lv3 .lv-items .it-ic, .lv3 .lv-items img { width: clamp(17px, 1.3vw, 24px); height: clamp(17px, 1.3vw, 24px); }
+.lv3 .lv-ss span { width: 18px; height: 18px; }
+
+/* 지도 위 해설 · 기록 서랍 */
+.lv-drawer { position: absolute; top: 8px; right: 8px; bottom: 8px; width: min(360px, 48%); z-index: 6; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 10px; background: rgba(6, 10, 18, .94); border: 1px solid #263452; box-shadow: -8px 0 30px rgba(0, 0, 0, .45); transform: translateX(calc(100% + 12px)); opacity: 0; pointer-events: none; transition: transform .22s ease, opacity .22s; }
+.lv-drawer.on { transform: none; opacity: 1; pointer-events: auto; }
+.lv-drawer .lv-tabs { display: flex; gap: 4px; } .lv-drawer .lv-tabs button[data-tab] { flex: 1; }
+.lv-dclose { appearance: none; border: 0; background: transparent; color: var(--muted); font-size: 14px; padding: 0 6px; cursor: pointer; }
+.lv-drawer .lv-feedbox { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.lv-drawer .lv-feedbox .lv-evs, .lv-drawer .lv-feedbox .lv-comm { flex: 1; min-height: 0; overflow-y: auto; background: transparent; border: 0; padding-right: 4px; }
+.lv-drawer .lv-feedbox.t-comm .lv-evs, .lv-drawer .lv-feedbox.t-evs .lv-comm { display: none; }
+
+/* 아래 띠: 해설 자막 · 골드 그래프 · 기록 */
+.lv-bot3 { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) clamp(220px, 19vw, 330px) clamp(250px, 21vw, 360px); gap: 10px; height: clamp(92px, 11.5vh, 124px); padding: 8px 10px; background: linear-gradient(180deg, #0a101e, #070b14); border-top: 1px solid #1d2840; }
+.lv-capbox { position: relative; min-width: 0; display: flex; align-items: center; padding-right: 92px; border-radius: 10px; background: #0c1322; border: 1px solid #1d2840; }
+.lv3 .lv-cap { position: static; inset: auto; justify-content: flex-start; flex: 1; min-width: 0; padding: 0 10px; }
+.lv3 .lv-cap-in { background: transparent; border: 0; border-left: 3px solid var(--gold-2); border-radius: 0; padding: 2px 0 2px 12px; gap: 12px; }
+.lv3 .lv-cap-in.anal { border-left-color: #8fd3c1; } .lv3 .lv-cap-in.hype { border-left-color: #ff9d6b; }
+.lv3 .lv-cap-in img, .lv3 .lv-cap-in > i, .lv3 .lv-cap-in > span .sq-ic { width: 48px; height: 48px; }
+.lv3 .lv-cap-in b { font-size: 12px; }
+.lv3 .lv-cap-in p { font-size: clamp(14px, 1.05vw, 17px); line-height: 1.4; }
+.lv-dopen { position: absolute; right: 8px; bottom: 8px; font-size: 11.5px; padding: 5px 9px; }
+.lv3 .lv-graph { margin: 0; padding: 6px 10px 4px; border-radius: 10px; background: #0c1322; border: 1px solid #1d2840; display: flex; flex-direction: column; min-height: 0; }
+.lv3 .lv-graph svg { flex: 1; min-height: 0; height: auto; }
+.lv3 .lv-klog { position: static; inset: auto; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; padding: 6px 8px; border-radius: 10px; background: #0c1322; border: 1px solid #1d2840; pointer-events: auto; min-width: 0; overflow: hidden; }
+.lv3 .lv-kl { gap: 5px; padding: 1px 6px; font-size: 11.5px; flex: none; background: rgba(255, 255, 255, .03); min-width: 0; white-space: nowrap; }
+.lv3 .lv-kl > span { color: var(--muted); font-size: 10.5px; flex: none; }
+.lv3 .lv-kl b { color: #e8eefb; font-weight: 700; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.lv3 .lv-kl em { font-style: normal; color: var(--muted); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.lv3 .lv-kl .sq-ic { width: 20px; height: 20px; flex: none; }
+.lv3 .lv-kl .ob-ic { width: 18px; height: 18px; flex: none; }
+.lv3 .lv-kl.none { border: 0; justify-content: center; color: var(--muted); background: transparent; }
+
+/* 좁은 화면 */
+@media (max-width: 1150px) {
+  .lv3 .lv-wrap { grid-template-columns: minmax(0, 1fr); }
+  .lv-info { display: none; }
+  .lv3 .lv-tm b { font-size: 20px; }
+  .lv3 .lv-mid { grid-template-columns: 160px auto 160px; }
+  .lv-bot3 { grid-template-columns: minmax(0, 1fr) 200px 230px; }
+}
+@media (max-width: 820px) {
+  .lv3 .lv-wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .lv3 .lv-top { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); row-gap: 4px; }
+  .lv3 .lv-ctl.l { grid-row: 2; grid-column: 1; }
+  .lv3 .lv-ctl.r { grid-row: 2; grid-column: 2 / 4; }
+  .lv3 .lv-mid { grid-template-columns: 84px auto 84px; }
+  .lv3 .lv-pl { grid-template-areas: "pic pic pic" "name name name" "hp hp hp" "it it it"; padding: 4px; } .lv3 .lv-side.r .lv-pl { grid-template-areas: "pic pic pic" "name name name" "hp hp hp" "it it it"; } .lv3 .lv-ss, .lv3 .lv-mp { display: none; }
+  .lv-bot3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; height: auto; }
+  .lv-capbox { grid-column: 1 / -1; min-height: 64px; }
+  .lv3 .lv-graph { height: 86px; }
+}
+@media (max-width: 600px) {
+  .lv3 .lv-wrap { display: flex; }
+  .lv3 .lv-sc { padding: 2px 8px; }
+  .lv3 .lv-row .lv-k { font-size: 20px; min-width: 22px; }
+  .lv3 .lv-gd { font-size: 11.5px; }
+  .lv3 .lv-ms { min-width: 24px; height: 26px; }
+  .lv-btn { padding: 5px 8px; font-size: 11.5px; }
+  .lv-bot3 { grid-template-columns: 1fr; }
+  .lv3 .lv-klog { display: none; }
+  .lv-capbox { padding-right: 10px; padding-bottom: 34px; }
+  .lv3 .lv-cap-in img, .lv3 .lv-cap-in > i, .lv3 .lv-cap-in > span .sq-ic { width: 34px; height: 34px; }
+  .lv-drawer { width: auto; left: 8px; }
+}
+.lv3 .lv-bot3 { padding-right: 70px; }   /* 오른쪽 아래 음악 버튼 자리 */
+@media (max-width: 600px) { .lv3 .lv-bot3 { padding-right: 10px; } }
+
+/* 팀 이름 줄바꿈 · 배속 버튼 줄바꿈 막기 */
+.lv3 .lv-tm b { white-space: nowrap; }
+.lv3 .lv-speed { flex-wrap: nowrap; }
+/* 휴대폰: 지도 아래에 선수 열 두 칸 (블루 | 레드) — 예전에는 아래 점수표가 이 역할 */
+@media (max-width: 600px) {
+  .lv3 .lv-top { gap: 6px; padding: 6px; }
+  .lv3 .lv-speed button { padding: 4px 6px; }
+  .lv3 .lv-mid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "map map" "b r"; gap: 6px; padding: 0 4px; }
+  .lv3 .lv-mapbox { grid-area: map; }
+  .lv3 .lv-side { display: flex; padding: 0; gap: 4px; } .lv3 .lv-side.b { grid-area: b; } .lv3 .lv-side.r { grid-area: r; }
+  .lv3 .lv-pl, .lv3 .lv-side.r .lv-pl { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pic name" "pic hp" "it it"; padding: 5px 6px; column-gap: 6px; }
+  .lv3 .lv-side.r .lv-pl { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name pic" "hp pic" "it it"; }
+  .lv3 .lv-pic .sq-ic { width: 32px; height: 32px; }
+  .lv3 .lv-pi small { font-size: 11px; } .lv3 .lv-kd { font-size: 10px; }
+  .lv3 .lv-ss, .lv3 .lv-mp { display: none; }
+  .lv3 .lv-items { margin-top: 4px; gap: 2px; } .lv3 .lv-items .it-ic, .lv3 .lv-items img { width: 15px; height: 15px; }
+}
+@media (max-width: 820px) { .lv3 .lv-items { display: flex; } }   /* 예전 배치는 좁은 화면에서 아이템을 숨기고 아래 표로 보여 줬다 */
