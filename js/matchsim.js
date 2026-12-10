@@ -10,8 +10,8 @@
 const Rift = {
   BLUE: { F: [7, 93], N: [14, 85], T1: [11, 31], T2: [11, 50], T3: [11, 66], M1: [41, 56], M2: [34, 63], M3: [28, 69], B1: [69, 90], B2: [47, 90], B3: [32, 90],
     JB: [29, 45], JG: [18.5, 42.5], JW: [29, 54.5], JR: [46.5, 61], JD: [52.3, 70], JK: [57, 79], RE: [26, 38] },
-  NEUTRAL: { TOPC: [13.5, 11.5], BOTC: [87.5, 88.5], MID: [50, 48], BAR: [35.5, 30], DRA: [64.6, 68.2], RVt: [19, 22], RVb: [81, 78], RVtm: [43, 40], RVbm: [57, 57] },
-  MIRN: { TOPC: 'BOTC', BOTC: 'TOPC', MID: 'MID', BAR: 'DRA', DRA: 'BAR', RVt: 'RVb', RVb: 'RVt', RVtm: 'RVbm', RVbm: 'RVtm' },
+  NEUTRAL: { TOPC: [13.5, 11.5], BOTC: [87.5, 88.5], MID: [50, 48], BAR: [35.5, 30], DRA: [64.6, 68.2], RVt: [19, 22], RVb: [81, 78], RVtm: [43, 40], RVbm: [57, 57], CRt: [30.8, 35.5], CRb: [69.2, 64.5] },   // CR: 바위게 자리 (바론 둥지 남서 · 용 둥지 북동 강, 실제 협곡 좌표를 옮김)
+  MIRN: { TOPC: 'BOTC', BOTC: 'TOPC', MID: 'MID', BAR: 'DRA', DRA: 'BAR', RVt: 'RVb', RVb: 'RVt', RVtm: 'RVbm', RVbm: 'RVtm', CRt: 'CRb', CRb: 'CRt' },
   EDGES: [['F', 'N'], ['N', 'T3'], ['T3', 'T2'], ['T2', 'T1'], ['T1', 'TOPC'], ['N', 'M3'], ['M3', 'M2'], ['M2', 'M1'], ['M1', 'MID'], ['N', 'B3'], ['B3', 'B2'], ['B2', 'B1'], ['B1', 'BOTC'],
     ['T2', 'JG'], ['JG', 'JB'], ['JB', 'JW'], ['JW', 'M2'], ['JB', 'RE'], ['RE', 'T1'], ['RE', 'RVt'], ['RE', 'BAR'], ['JW', 'JR'], ['JR', 'M1'], ['JR', 'JD'], ['JD', 'JK'], ['JK', 'B2'], ['JR', 'RVbm'], ['JD', 'DRA'], ['JK', 'B1']],
   NEDGES: [['RVt', 'TOPC'], ['RVt', 'BAR'], ['BAR', 'RVtm'], ['RVtm', 'MID'], ['MID', 'RVbm'], ['RVbm', 'DRA'], ['DRA', 'RVb'], ['RVb', 'BOTC']],
@@ -1031,7 +1031,7 @@ const Sim = {
       } else if (!p.cleared) {
         const order = s.jstart === 'top' ? ['JB', 'JG', 'JW', 'JR', 'JD', 'JK'] : ['JD', 'JK', 'JR', 'JW', 'JB', 'JG'];
         p.jq = order.map(camp);
-        const cr = s.jstart === 'top' ? (p.side === 'B' ? 'RVbm' : 'RVtm') : (p.side === 'B' ? 'RVtm' : 'RVbm');
+        const cr = s.jstart === 'top' ? (p.side === 'B' ? 'CRb' : 'CRt') : (p.side === 'B' ? 'CRt' : 'CRb');
         p.jq.push({ pos: Rift.pos(cr), wait: 10, kind: 'crab', camp: cr });
         p.cleared = true;
       } else {
@@ -1056,7 +1056,7 @@ const Sim = {
           // v3: 살아 있는(또는 20초 안에 나오는) 우리 캠프 중 가까운 두 곳. 바위게가 있으면 하나 끼운다. 다 비었으면 가장 먼저 나오는 곳으로 가서 기다린다
           const up = Rift.CAMPS.filter(n => Sim3.campUp(g, ck(n), 20)).sort((a, b) => this.dist(p.pos, own(a)) - this.dist(p.pos, own(b)) + (g.r() - .5) * 8);
           p.jq = up.slice(0, 2).map(camp);
-          const cr = ['RVtm', 'RVbm'].filter(k => Sim3.campUp(g, k) && this.dist(p.pos, Rift.pos(k)) < 30)[0];
+          const cr = ['CRt', 'CRb'].filter(k => Sim3.campUp(g, k) && this.dist(p.pos, Rift.pos(k)) < 30)[0];
           if (cr && m < 20 && g.r() < .5) p.jq.unshift({ pos: Rift.pos(cr), wait: 10, kind: 'crab', camp: cr });
           if (!p.jq.length) { const n = Rift.CAMPS.slice().sort((a, b) => g.camps[ck(a)].at - g.camps[ck(b)].at)[0]; p.jq = [{ ...camp(n), w8: true }]; }
         }

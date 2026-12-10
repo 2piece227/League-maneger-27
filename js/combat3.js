@@ -347,7 +347,7 @@ Object.assign(Sim3, {
   campInit(g) {
     g.camps = {};
     ['b', 'r'].forEach(k => Object.keys(this.CAMP).forEach(n => { if (n !== 'crab') g.camps[k + n] = { n, side: k === 'b' ? 'B' : 'R', at: this.CAMP_AT }; }));
-    ['RVtm', 'RVbm'].forEach(k => { g.camps[k] = { n: 'crab', side: null, at: this.CRAB_AT }; });
+    ['CRt', 'CRb'].forEach(k => { g.camps[k] = { n: 'crab', side: null, at: this.CRAB_AT }; });
   },
   campUp(g, key, soon = 0) { const c = g.camps && g.camps[key]; return !c || c.at - g.t <= soon; },
   // 정글링 속도 (1 = 보통): 광역 · 지속 딜 정글러가 빠르고, 탱커 · 갱 위주 정글러는 느리다. 표에 없으면 라인 클리어 계수의 절반만 반영
