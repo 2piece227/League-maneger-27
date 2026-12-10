@@ -240,6 +240,7 @@ const Sim = {
 
   // ---------- 준비 ----------
   create(S, gameNo) {
+    this.T = 0;   // 전역 경기 시각: 직전 경기 끝 시각이 남아 있으면 올인 · 유체화 판단이 달라져, 같은 밴픽도 결과가 바뀌었음 (온라인 대련 결과 불일치 원인, 2026-12-10)
     Rift.init();
     const r = this.rng(S.id + ':sim'), g = { t: 0, r, S, over: null, feed: [], comm: [], ev: [], kills: [], fx: [], calm: 0 };
     g.side = {};
