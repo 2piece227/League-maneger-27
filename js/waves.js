@@ -244,7 +244,7 @@ Object.assign(Sim, {
   pushRate(g, p, m) {
     // 챔피언 차이는 Kits.clearOf(챔피언별 계수)가 맡는다. 여기서는 원딜이 초반엔 약하고 아이템이 붙으면 세지는 시간 흐름만 (예전: 유형별 고정값 메이지 1.2 · 탱커 .85 …)
     const kf = p.kind === 'adc' ? (m < 10 ? .88 : 1.08) : 1;
-    return Math.min(.7, .08 + .017 * m) * kf * (typeof Kits !== 'undefined' ? Kits.clearOf(p.c, m) : 1) * this.PUSH * (p.role === 'SUP' ? .3 : p.role === 'JGL' ? .6 : 1) * (m < 14 && this.inLane(p) ? 1 + this.prio(g, p, m) * (this.cur3 ? .3 : 1) : 1);   // v3: 주도권이 라인 정리 속도에 주는 몫 절반 (14분 CS 차이 탑 37 · 원딜 33, 프로는 10~15)
+    return Math.min(.7, .08 + .017 * m) * kf * (typeof Kits !== 'undefined' ? (this.cur3 && m < 14 ? 1 + (Kits.clearOf(p.c, m) - 1) * .5 : Kits.clearOf(p.c, m)) : 1) * this.PUSH * (p.role === 'SUP' ? .3 : p.role === 'JGL' ? .6 : 1) * (m < 14 && this.inLane(p) ? 1 + this.prio(g, p, m) * (this.cur3 ? .3 : 1) : 1);   // v3: 주도권이 라인 정리 속도에 주는 몫 절반 (14분 CS 차이 탑 37 · 원딜 33, 프로는 10~15)
   },
   // 미니언이 죽으면 근처(10) 챔피언이 막타를 친다. 서폿은 다른 아군이 없을 때만. 자기 포탑 밑에서는 놓치는 게 늘고, 주도권을 내주면 견제 때문에 놓친다
   csGive(g, k, at, dn, m, tower) {
