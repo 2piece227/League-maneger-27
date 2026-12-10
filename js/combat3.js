@@ -74,13 +74,15 @@ Object.assign(Sim3, {
   // 평타 가동률 (유형별): 메이지 · 서폿은 스킬을 쓰고 자리를 잡느라 평타를 덜 친다. v2의 CStats.AUTO 몫을 실제 타수로 옮긴 것
   UP: { tank: .7, bruiser: .8, dive: .75, adc: 1, mage: .15, arti: .15, ench: .2 },
   // 라인 견제: v2 값 + 스킬은 한 발 걸어 나가서 쓴다 (reach: 사거리 + 3 = 약 450 유닛, see: 상대를 보는 거리 10.5). 엔진의 라이너 간격이 실제보다 넓어(대부분 1200~1800 유닛) 사거리 안에 드는 때가 3%뿐이었다
+  UP_C: { Azir: .3 },   // 챔피언별 평타 가동률 (유형값 대신). 아지르: 유형이 원딜이라 1이었는데, 실제로는 병사를 세우고 Q·E로 자리 잡느라 쉬는 시간이 많다 (DPM +54%였음)
+  UP_SUP_T: .2,   // 탱커 · 돌진형 서폿 (라칸 · 알리스타 · 노틸러스 +46~61%였음)
   UP_SUP: .5,   // 서폿은 평타를 더 적게 (솔랭 탱커 서폿 물리 피해 17~32%, 엔진 42~55%였음)
   LT: { ...Sim2.LT, reach: 3, see: 10.5, reserve: .15, w0: .8, maxR: 7.5, supTank: .35 },   // maxR: 견제에 쓰는 스킬 사거리 상한 (약 1100 유닛). 진 W(2500) 같은 초장거리 스킬로 라인 어디서나 견제하던 것   // 마나 여유 .3 → .15, 견제 의지 .6 → .8 (200판 비교: 한쪽으로 기운 경기 40% → 30%)
   // k초어치 평타: 공격 속도만큼 쌓아 1타씩. 한동안 안 쳤으면(쉬다가 붙으면) 바로 한 대
   autoHit(g, a, v, f, k, opt = {}) {
     const A = CStats.now(a); if (!A || v.dead) return;
     const t = g.tt ?? g.t;
-    const up = (this.UP[a.kind] ?? .8) * (a.role === 'SUP' ? this.UP_SUP : 1), as = typeof Champs3 !== 'undefined' && Champs3.as ? Champs3.as(a, A) : A.as;
+    const up = (this.UP_C[a.c] ?? this.UP[a.kind] ?? .8) * (a.role === 'SUP' ? (a.kind === 'tank' || a.kind === 'dive' ? this.UP_SUP_T : this.UP_SUP) : 1), as = typeof Champs3 !== 'undefined' && Champs3.as ? Champs3.as(a, A) : A.as;
     if (t - a.atkLast > k + .01) a.atkT = Math.max(a.atkT, Math.min(1, a.atkT + (t - a.atkLast - k) * as * up));
     a.atkLast = t;
     a.atkT = Math.min(1.5, a.atkT + k * as * up);
@@ -92,7 +94,7 @@ Object.assign(Sim3, {
     let auto = A.ad * (crit ? 1 + A.critX : 1), p = 0, m = 0, t = 0;
     const OH = CStats.OH[a.c];
     if (OH) for (const [key, c] of Object.entries(OH)) {
-      if (!CStats.ohOn(a, key)) continue;
+      if (!CStats.ohOn(a, key) && !(a.c === 'Azir' && key === 'W')) continue;   // 아지르: 싸울 때는 병사가 늘 서 있다 (충전 2개 · 지속 10초) — 평타는 모두 병사 공격(마법)
       const d = CStats.skillDmg(a, key, v); if (!d) continue;
       p += (d.p || 0) * c.e; m += (d.m || 0) * c.e; t += (d.t || 0) * c.e; if (c.rep) auto = 0;
     }
