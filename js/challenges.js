@@ -1,5 +1,5 @@
-// 커리어 과제 (롤 '과제' 방식): 과제마다 아이언 ~ 마스터 7단계, 단계에 오를 때마다 포인트 → 커리어 랭킹 감독 점수에 더한다
-//   감독 점수 = 우승 포인트(js/ranking.js TROPHY × 10) + 국제대회 출전 · 승리 + 과제 포인트
+// 커리어 업적 (롤 '업적' 방식): 업적마다 아이언 ~ 마스터 7단계, 단계에 오를 때마다 포인트 → 커리어 랭킹 감독 점수에 더한다
+//   감독 점수 = 우승 포인트(js/ranking.js TROPHY × 10) + 국제대회 출전 · 승리 + 업적 포인트
 //   기록은 세이브(경기 결과 · 우승 · 시상 · 우승 멤버)에서 그때그때 계산한다 → 예전 커리어도 소급, 세이브 하나 기준이라 옮겨 다니며 부풀릴 수 없다
 //   단계 기준 th: [아이언, 브론즈, 실버, 골드, 플래티넘, 다이아몬드, 마스터] — null은 그 단계를 건너뛴다 (예: 한 번에 마스터)
 //   기획: docs/achievements-plan.md
@@ -9,7 +9,7 @@ const Chal = {
   CATS: [['conquer', '🏆', '정복'], ['intl', '🌍', '국제 무대'], ['play', '⚔️', '경기력'], ['career', '🧠', '감독 커리어'], ['people', '🌱', '선수 · 육성'], ['scene', '🎭', '명장면']],
   N: (a, b, c, d, e, f, g) => [a, b, c, d, e, f, g],
 
-  // ---------- 과제 목록 ----------
+  // ---------- 업적 목록 ----------
   // [id, 분야, 이름, 설명, 단계 기준, 값 함수(ctx), 마스터 칭호]
   list() {
     const _ = null, N = this.N;
@@ -169,9 +169,9 @@ const Chal = {
     const ups = R.L.filter(x => x.t > (seen[x.id] ?? -1));
     if (!ups.length) return;
     const line = x => `${x.name} → ${this.TIERS[x.t][1]}${x.t === 6 && x.title ? ` (칭호 '${x.title}')` : ''}`;
-    UI.toast(`🏅 과제 달성: ${ups.slice(0, 2).map(line).join(' · ')}${ups.length > 2 ? ` 외 ${ups.length - 2}개` : ''}`, 5000);
-    Inbox.push({ from: { name: '커리어 과제', role: 'board' }, subject: `과제 달성 ${ups.length}개 — ${ups[0].name}`, link: 'career-chal',
-      body: `${ups.map(x => `· ${line(x)} (+${x.p - this.pts(seen[x.id] ?? -1)}점)`).join('\n')}\n\n과제 포인트 합계 ${R.total.toLocaleString()}점. 과제 포인트는 감독 점수에 더해져 감독 티어 · 커리어 랭킹에 반영됩니다.` });
+    UI.toast(`🏅 업적 달성: ${ups.slice(0, 2).map(line).join(' · ')}${ups.length > 2 ? ` 외 ${ups.length - 2}개` : ''}`, 5000);
+    Inbox.push({ from: { name: '커리어 업적', role: 'board' }, subject: `업적 달성 ${ups.length}개 — ${ups[0].name}`, link: 'career-chal',
+      body: `${ups.map(x => `· ${line(x)} (+${x.p - this.pts(seen[x.id] ?? -1)}점)`).join('\n')}\n\n업적 포인트 합계 ${R.total.toLocaleString()}점. 업적 포인트는 감독 점수에 더해져 감독 티어 · 커리어 랭킹에 반영됩니다.` });
   },
 
   // 감독 티어 승급 알림 (단계 IV → I 포함). 처음 한 번은 조용히 지금 티어만 기억 · 강등은 알리지 않는다
@@ -181,15 +181,15 @@ const Chal = {
     const was = App.state.mtier; App.state.mtier = Math.max(was ?? -1, ix); if (was == null || ix <= was) return;
     const big = Math.floor(ix / 4) > Math.floor(was / 4);
     UI.toast(`${big ? '🎉 감독 티어 승급' : '⬆ 감독 티어 상승'}: ${T.short}`, 5000);
-    if (big) Inbox.push({ from: { name: '커리어 과제', role: 'board' }, subject: `감독 티어 승급 — ${T.short}`, link: 'career-chal',
+    if (big) Inbox.push({ from: { name: '커리어 업적', role: 'board' }, subject: `감독 티어 승급 — ${T.short}`, link: 'career-chal',
       body: `감독 점수 ${C.score.toLocaleString()}점으로 ${T.name} 티어에 올랐습니다.${T.next ? `\n\n다음 단계 ${T.next}까지 ${T.need.toLocaleString()}점.` : ''}\n\n로그인하면 커리어 랭킹에 이 티어로 올라갑니다.` });
   },
 
-  // ---------- 화면: 커리어 → 과제 ----------
+  // ---------- 화면: 커리어 → 업적 ----------
   _cat: 'all',
   view(el) {
-    if (typeof Fantasy !== 'undefined' && Fantasy.on()) { el.innerHTML = `<div class="cr-page">${Career.head('과제', '커리어 모드 전용입니다.')}<div class="card"><p class="pk-note">과제는 커리어 모드 감독 기록으로 매깁니다. 판타지에는 없습니다.</p></div></div>`; return; }
-    const R = this.eval(); if (!R) { el.innerHTML = '<div class="placeholder-view"><p>과제를 불러오지 못했습니다</p></div>'; return; }
+    if (typeof Fantasy !== 'undefined' && Fantasy.on()) { el.innerHTML = `<div class="cr-page">${Career.head('업적', '커리어 모드 전용입니다.')}<div class="card"><p class="pk-note">업적는 커리어 모드 감독 기록으로 매깁니다. 판타지에는 없습니다.</p></div></div>`; return; }
+    const R = this.eval(); if (!R) { el.innerHTML = '<div class="placeholder-view"><p>업적를 불러오지 못했습니다</p></div>'; return; }
     const C = Ranking.careerScore() || { trophy: 0, score: R.total, intl: 0, S: { won: [] } }, trophy = C.trophy, T = Ranking.tier(C.score);   // 감독 티어: 랭킹과 같은 감독 점수로
     const cats = this.CATS.map(([k, ic, n]) => { const L = R.L.filter(x => x.cat === k); return { k, ic, n, p: L.reduce((s, x) => s + x.p, 0), max: L.reduce((s, x) => s + this.pts(6), 0), done: L.filter(x => x.t >= 0).length, all: L.length }; });
     const draw = () => {
@@ -197,10 +197,10 @@ const Chal = {
       el.innerHTML = `<div class="cr-page ch-page">
         <div class="card ch-head">
           <div class="ch-grade" style="--tc:${T.color}">${Ranking.emblem(T, 'lg')}<div><small>감독 티어</small><b style="color:${T.color}">${UI.esc(T.short)} <em>${T.lp.toLocaleString()}LP</em></b>
-            <i class="rk-mt-bar"><u style="width:${T.div ? T.lp : 100}%;background:${T.color}"></u></i><span class="ch-nx">${T.next ? `${UI.esc(T.next)}까지 ${T.need.toLocaleString()}점` : '마스터 · 랭킹 50위 안 그랜드마스터 · 10위 안 챌린저'}</span></div></div>
-          <div class="ch-sum"><div><small>감독 점수</small><b>${C.score.toLocaleString()}</b></div><div><small>과제 포인트</small><b>${R.total.toLocaleString()}</b></div><div><small>우승 포인트</small><b>${trophy.toLocaleString()}</b></div><div><small>달성한 과제</small><b>${R.L.filter(x => x.t >= 0).length} / ${R.L.length}</b></div></div>
+            <i class="rk-mt-bar"><u style="width:${T.div ? T.lp : 100}%;background:${T.color}"></u></i><span class="ch-nx">${T.next ? `${UI.esc(T.next)}까지 ${T.need.toLocaleString()}점` : '마스터 · 랭킹 10위 안 그랜드마스터 · 3위 안 챌린저'}</span></div></div>
+          <div class="ch-sum"><div><small>감독 점수</small><b>${C.score.toLocaleString()}</b></div><div><small>업적 포인트</small><b>${R.total.toLocaleString()}</b></div><div><small>우승 포인트</small><b>${trophy.toLocaleString()}</b></div><div><small>달성한 업적</small><b>${R.L.filter(x => x.t >= 0).length} / ${R.L.length}</b></div></div>
           ${R.titles.length ? `<div class="ch-titles"><small>칭호</small>${R.titles.map(t => `<span>${UI.esc(t)}</span>`).join('')}</div>` : ''}
-          <p class="ch-note">감독 점수 = 우승 포인트 + 과제 포인트 + 국제대회 출전(30) · 승리(1). 이 점수로 감독 티어(아이언 ~ 마스터, 단계마다 IV → I)가 정해지고 커리어 랭킹에 그대로 올라갑니다. 과제는 단계마다 아이언 5 · 브론즈 10 · 실버 20 · 골드 35 · 플래티넘 55 · 다이아 80 · 마스터 120점이 쌓입니다.</p>
+          <p class="ch-note">감독 점수 = 우승 포인트 + 업적 포인트 + 국제대회 출전(30) · 승리(1). 이 점수로 감독 티어(아이언 ~ 마스터, 단계마다 IV → I)가 정해지고 커리어 랭킹에 그대로 올라갑니다. 업적는 단계마다 아이언 5 · 브론즈 10 · 실버 20 · 골드 35 · 플래티넘 55 · 다이아 80 · 마스터 120점이 쌓입니다.</p>
         </div>
         <div class="ch-cats"><button data-c="all" class="${this._cat === 'all' ? 'on' : ''}">전체<small>${R.total.toLocaleString()}</small></button>${cats.map(x => `<button data-c="${x.k}" class="${this._cat === x.k ? 'on' : ''}"><i>${x.ic}</i>${x.n}<small>${x.p.toLocaleString()} · ${x.done}/${x.all}</small></button>`).join('')}</div>
         <div class="ch-grid">${L.map(x => this.cell(x)).join('')}</div>
@@ -215,7 +215,7 @@ const Chal = {
     const lo = x.t >= 0 ? x.th[x.t] : 0, pct = goal == null ? 100 : Math.max(0, Math.min(100, (x.v - lo) / Math.max(1, goal - lo) * 100));
     const steps = x.th.map((v, i) => v == null ? '' : `<i class="t-${this.TIERS[i][0]}${i <= x.t ? ' on' : ''}" title="${this.TIERS[i][1]} ${v}"></i>`).join('');
     return `<div class="ch-c ${T ? 't-' + T[0] : 'none'}">
-      <div class="ch-badge">${T ? T[1].slice(0, 1) : '·'}</div>
+      <div class="ch-badge">${T ? Ranking.emblem({ k: T[0], name: T[1], short: T[1] }, 'md') : '·'}</div>
       <div class="ch-main"><b>${UI.esc(x.name)}${x.title ? ` <em title="마스터 칭호">🎖 ${UI.esc(x.title)}</em>` : ''}</b><small>${UI.esc(x.desc)}</small>
         <div class="ch-pbar"><u style="width:${pct.toFixed(0)}%"></u></div>
         <div class="ch-foot"><span>${T ? T[1] : '미달성'}${x.p ? ` · ${x.p}점` : ''}</span><span>${N ? `${this.fmtV(x)} / ${x.id === 'rate' ? goal + '%' : goal.toLocaleString('ko-KR')} → ${N[1]}` : `${this.fmtV(x)} · 최고 단계`}</span></div>

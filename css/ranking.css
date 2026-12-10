@@ -219,6 +219,7 @@
 .ch-c.none { opacity: .75; }
 .ch-c.t-iron { --tc: #8b8f99; } .ch-c.t-bronze { --tc: #b0703f; } .ch-c.t-silver { --tc: #b9c4d4; } .ch-c.t-gold { --tc: #e0b84f; } .ch-c.t-plat { --tc: #3fc6b2; } .ch-c.t-dia { --tc: #6aa8ff; } .ch-c.t-master { --tc: #c06cff; }
 .ch-badge { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 16px; color: #0d1220; background: var(--tc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tc) 35%, transparent); }
+.ch-c:not(.none) .ch-badge { background: color-mix(in srgb, var(--tc) 16%, #111827); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tc) 55%, transparent); }   /* 글자(마 · 브 · 실) 대신 티어 엠블럼 */
 .ch-c.none .ch-badge { background: #26324d; color: var(--muted); box-shadow: none; }
 .ch-main { flex: 1; min-width: 0; }
 .ch-main > b { display: block; font-size: 14px; } .ch-main > b em { font-style: normal; font-size: 11px; color: var(--gold-2); font-weight: 600; margin-left: 4px; }
