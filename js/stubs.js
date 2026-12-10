@@ -156,7 +156,7 @@ const GameStubs = {
   handleMessageTask(id) {
     const m = (Portal.data.messages || []).find(x => x.id === id);
     if (m) m.done = true;
-    if (m && m.link) { Router.go(m.link); return; }
+    if (m && m.link) { Router.go(m.link === 'club' ? 'club-history' : m.link); return; }
     const s = m ? m.subject + ' ' + m.body : '';
     const map = [[/예산|재정/, 'club-finance'], [/계약 만료|재계약|면담/, 'roster-contracts'], [/FA|영입|스카우트/, 'recruit-fa'],
       [/로스터 등록/, 'roster-first-team'], [/결산|리포트/, 'match-history'], [/콜업|유망주|2군/, 'roster-challengers'],

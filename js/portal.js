@@ -253,7 +253,7 @@ const Portal = {
       </div>`;
     $$('.md-choice', panel).forEach(b => b.onclick = () => { Inbox.answer(m.id, +b.dataset.i); this.renderMessages(); });
     const go = $('#msg-go');
-    if (go) go.onclick = () => { Router.go(m.link); };
+    if (go) go.onclick = () => { Router.go(m.link === 'club' ? 'club-history' : m.link); };
     $('#msg-back').onclick = () => { this.openId = null; this.renderMessages(); };
     const act = $('#msg-act');
     if (act) act.onclick = () => GameStubs.handleMessageTask(m.id);

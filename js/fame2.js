@@ -58,7 +58,7 @@ const FameDyn = {
       const tail = upw ? `선수 영입과 스폰서 협상에서 ${t.short}의 목소리가 한층 커질 것으로 보입니다.` : `선수 영입과 스폰서 협상에도 적잖은 영향이 있을 것이라는 전망이 나옵니다.`;
       this.post(`[명성] ${head}`, `${why ? why + '. ' : ''}${Sim.josa(t.name, "을", "를")} 바라보는 시선이 달라지고 있습니다. ${tail}\n\n구단 명성 ${Math.round(f0)} → ${Math.round(f1)}`, null, upw ? 'fameUp' : 'fameDown');
     }
-    if (mine && (a !== b || Math.abs(f1 - f0) >= 2)) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `구단 명성 ${f1 > f0 ? '상승' : '하락'}: ${Math.round(f0)} → ${Math.round(f1)}`, link: 'club', body: `${why || '최근 일'}로 ${t.name}의 명성이 ${f1 > f0 ? '올랐습니다' : '떨어졌습니다'}. 지금 '${b}'입니다.\n\n구단 명성은 선수 · 코치 영입, 스폰서, 연봉 협상, 이사회 기대에 영향을 줍니다.` });
+    if (mine && (a !== b || Math.abs(f1 - f0) >= 2)) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `구단 명성 ${f1 > f0 ? '상승' : '하락'}: ${Math.round(f0)} → ${Math.round(f1)}`, link: 'club-history', body: `${why || '최근 일'}로 ${t.name}의 명성이 ${f1 > f0 ? '올랐습니다' : '떨어졌습니다'}. 지금 '${b}'입니다.\n\n구단 명성은 선수 · 코치 영입, 스폰서, 연봉 협상, 이사회 기대에 영향을 줍니다.` });
   },
   // 별(1~5)을 명성에 맞춘다: 원래 별 + (지금 명성의 별 − 원래 명성의 별)
   sync(t) {
