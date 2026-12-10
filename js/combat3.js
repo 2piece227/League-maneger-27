@@ -29,16 +29,56 @@ Object.assign(Sim3, {
       const b = CStats.of(p.c); p.res = b ? b.res : 'NONE';
       if (p.res === 'ENERGY') { p.enMax = this.ENERGY.max; p.en = p.enMax; }
     });
+    if (typeof Champs3 !== 'undefined' && Champs3.init) Champs3.init(g);
   },
   maxHP(p) { const s = CStats.now(p); return s ? s.maxHP : 1000; },
 
   // ---------- 자원 ----------
-  rank(p, key) { return key === 'R' ? Math.min(3, Math.max(1, Math.floor((p.lvl - 1) / 5))) : Math.min(5, Math.max(1, Math.ceil(p.lvl / 3.6))); },
+  // 스킬 랭크: 선마 순서대로 (1~3레벨은 셋 다 하나씩, 그다음은 먼저 올리는 스킬부터 — 랭크는 (레벨+1)/2를 넘지 못한다 · R은 6 · 11 · 16)
+  //  순서: 솔랭 타임라인 데이터(SO, tools/scrape/soloq-skillorder.mjs)가 있으면 그것, 없으면 5랭크 기본 피해가 큰 스킬부터 (같으면 Q · E · W)
+  //  예전: Q · W · E가 레벨에 따라 똑같이 올라, 주력 스킬이 초반에 실제보다 약하고 보조 스킬은 셌다
+  SO: null,
+  // 프로 경기에 자주 나오는 챔피언의 일반적인 선마 순서 (데이터를 받기 전 임시 표 · 직접 작성)
+  SO0: { Rumble: 'QEW', Ezreal: 'QEW', Ryze: 'QEW', Ambessa: 'QEW', Vi: 'QEW', Pantheon: 'QEW', Alistar: 'QWE', Corki: 'QEW', JarvanIV: 'QEW', Nautilus: 'QEW', Varus: 'QEW',
+    KSante: 'QWE', Jhin: 'QWE', Taliyah: 'QEW', MonkeyKing: 'QEW', Rell: 'QWE', Sion: 'QEW', Rakan: 'QWE', Aurora: 'QEW', Azir: 'QWE', Jayce: 'QWE', Orianna: 'QWE', Gnar: 'QWE',
+    Lucian: 'QEW', Renekton: 'QEW', Ahri: 'QEW', Viktor: 'QEW', Neeko: 'QEW', Bard: 'QWE', Kaisa: 'QEW', Ashe: 'WQE', Naafiri: 'QEW', Galio: 'QEW', Leona: 'WEQ', Lulu: 'EWQ',
+    Annie: 'QWE', Karma: 'QEW', Nocturne: 'QEW', Skarner: 'QEW', MissFortune: 'QEW', Seraphine: 'QEW', Sivir: 'QWE', Poppy: 'QEW', LeeSin: 'QEW', Trundle: 'QWE', Xayah: 'QWE',
+    Braum: 'QEW', Caitlyn: 'QWE', Gwen: 'QEW', Yone: 'QWE', Akali: 'QEW', Sejuani: 'WEQ', Yorick: 'QEW', Sylas: 'QWE', Cassiopeia: 'EQW', Renata: 'QEW', Milio: 'QEW', Jax: 'EQW',
+    Nami: 'WEQ', Kalista: 'EQW', Ornn: 'QWE', Syndra: 'QWE', Aatrox: 'QEW', Anivia: 'EQW', Ziggs: 'QEW', Maokai: 'QWE', Camille: 'QEW', Shen: 'QEW', Olaf: 'QEW', TwistedFate: 'QWE',
+    Qiyana: 'QEW', Zeri: 'QEW', Senna: 'QEW', Tristana: 'EQW', Nidalee: 'QEW', Jinx: 'QWE', Viego: 'QEW', DrMundo: 'QEW', Lillia: 'QWE', Gragas: 'QEW', Leblanc: 'QWE', Elise: 'QWE',
+    Vayne: 'QWE', Thresh: 'QEW', Kennen: 'QWE', Zyra: 'QEW', Smolder: 'QEW', Chogath: 'QEW', Pyke: 'EQW', Blitzcrank: 'QEW', Malphite: 'QEW', Draven: 'QWE', Lux: 'EQW', Zed: 'QEW',
+    Yasuo: 'QEW', Lissandra: 'QWE', XinZhao: 'QEW', Wukong: 'QEW' },
+  order(c) {
+    const C = (this._ord ||= {}); if (C[c]) return C[c];
+    const so = this.SO && this.SO[c];
+    if (so && so.g >= 8 && /^[QWE]{3}$/.test(so.max)) return (C[c] = { max: so.max.split(''), first: /^[QWE]{3}$/.test(so.first) ? so.first.split('') : so.max.split('') });
+    const t = this.SO0[c]; if (t) return (C[c] = { max: t.split(''), first: t.split('') });
+    const D = (typeof CStats !== 'undefined' && CStats.dmg[c]) || {}, v = k => { const b = D[k] && D[k].b; return Array.isArray(b) ? b[b.length - 1] || 0 : +b || 0; };
+    const max = ['Q', ...['E', 'W'].sort((a, b) => v(b) - v(a))];   // 표에 없으면 Q 먼저 (대부분의 챔피언), 나머지는 기본 피해 순
+    return (C[c] = { max, first: max });
+  },
+  rank(p, key) {
+    key = key[0];   // 변신 챔피언의 두 번째 폼 스킬(Q2 · W2 · E2)은 같은 칸의 랭크를 따른다
+    const lvl = Math.max(1, Math.min(18, p.lvl || 1)), rR = Math.min(3, Math.max(1, Math.floor((lvl - 1) / 5)));
+    if (key === 'R') return rR;
+    const O = this.order(p.c), memo = (O.r ||= []);
+    if (!memo[lvl]) {
+      const r = { Q: 0, W: 0, E: 0 };
+      for (let L = 1; L <= lvl; L++) {
+        if (L === 6 || L === 11 || L === 16) continue;
+        if (L <= 3) { r[O.first[L - 1]]++; continue; }
+        const cap = Math.min(5, Math.floor((L + 1) / 2)), k = O.max.find(x => r[x] < cap); if (k) r[k]++;
+      }
+      memo[lvl] = r;
+    }
+    return Math.max(1, memo[lvl][key] || 0);
+  },
   costOf(a, key) {
     const b = CStats.of(a.c), s = b && b.sk && b.sk[key]; if (!s || !s.cost || !s.resource || /MANA/.test(s.resource)) return null;
     return { r: s.resource, v: s.cost[this.rank(a, key) - 1] ?? s.cost[0] ?? 0 };
   },
   ready(g, a, s) {
+    if (typeof Champs3 !== 'undefined' && !Champs3.formOk(g, a, s)) return false;   // 변신 챔피언: 지금 폼의 스킬만
     if (!Sim2.ready.call(this, g, a, s)) return false;
     const c = this.costOf(a, s.key); if (!c) return true;
     if (c.r === 'ENERGY') return (a.en || 0) >= c.v;
@@ -74,13 +114,19 @@ Object.assign(Sim3, {
   // 평타 가동률 (유형별): 메이지 · 서폿은 스킬을 쓰고 자리를 잡느라 평타를 덜 친다. v2의 CStats.AUTO 몫을 실제 타수로 옮긴 것
   UP: { tank: .7, bruiser: .8, dive: .75, adc: 1, mage: .15, arti: .15, ench: .2 },
   // 라인 견제: v2 값 + 스킬은 한 발 걸어 나가서 쓴다 (reach: 사거리 + 3 = 약 450 유닛, see: 상대를 보는 거리 10.5). 엔진의 라이너 간격이 실제보다 넓어(대부분 1200~1800 유닛) 사거리 안에 드는 때가 3%뿐이었다
-  UP_SUP: .5,   // 서폿은 평타를 더 적게 (솔랭 탱커 서폿 물리 피해 17~32%, 엔진 42~55%였음)
+  UP_C: { Azir: .3 },   // 챔피언별 평타 가동률 (유형값 대신). 아지르: 유형이 원딜이라 1이었는데, 실제로는 병사를 세우고 Q·E로 자리 잡느라 쉬는 시간이 많다 (DPM +54%였음)
+  UP_SUP_T: .2,   // 탱커 · 돌진형 서폿 (라칸 · 알리스타 · 노틸러스 +46~61%였음)
+  UP_SUP: .7,   // 유틸 서폿 평타 가동률 (.5에서 룰루 -54% · 바드 -48%)
+  ENG_SUP: { Rakan: 1 },   // 유형이 탱커 · 돌진형이 아니어도 이니시 서폿으로 묶는 챔피언 (라칸 +75%였음)
+  supT(a) { return a.role === 'SUP' && (a.kind === 'tank' || a.kind === 'dive' || !!this.ENG_SUP[a.c]); },
+  SK_SUP_U: 1.25,   // 유틸 서폿(룰루 · 바드 · 나미 · 카르마) 스킬 피해: v3 300판 -28~-54%
+  SK_SUP_T: .8,   // 탱커 · 돌진형 서폿 스킬 피해 (임시 보정: 평타를 줄여도 노틸러스 +41% · 알리스타 +32%. 시전 수는 실제 수준이라 원인은 더 찾아야 함 — 스킬 선마 순서가 없는 것도 후보)   // 서폿은 평타를 더 적게 (솔랭 탱커 서폿 물리 피해 17~32%, 엔진 42~55%였음)
   LT: { ...Sim2.LT, reach: 3, see: 10.5, reserve: .15, w0: .8, maxR: 7.5, supTank: .35 },   // maxR: 견제에 쓰는 스킬 사거리 상한 (약 1100 유닛). 진 W(2500) 같은 초장거리 스킬로 라인 어디서나 견제하던 것   // 마나 여유 .3 → .15, 견제 의지 .6 → .8 (200판 비교: 한쪽으로 기운 경기 40% → 30%)
   // k초어치 평타: 공격 속도만큼 쌓아 1타씩. 한동안 안 쳤으면(쉬다가 붙으면) 바로 한 대
   autoHit(g, a, v, f, k, opt = {}) {
     const A = CStats.now(a); if (!A || v.dead) return;
     const t = g.tt ?? g.t;
-    const up = (this.UP[a.kind] ?? .8) * (a.role === 'SUP' ? this.UP_SUP : 1), as = typeof Champs3 !== 'undefined' && Champs3.as ? Champs3.as(a, A) : A.as;
+    const up = (this.UP_C[a.c] ?? this.UP[a.kind] ?? .8) * (a.role === 'SUP' ? (this.supT(a) ? this.UP_SUP_T : this.UP_SUP) : 1), as = typeof Champs3 !== 'undefined' && Champs3.as ? Champs3.as(a, A) : A.as;
     if (t - a.atkLast > k + .01) a.atkT = Math.max(a.atkT, Math.min(1, a.atkT + (t - a.atkLast - k) * as * up));
     a.atkLast = t;
     a.atkT = Math.min(1.5, a.atkT + k * as * up);
@@ -92,7 +138,7 @@ Object.assign(Sim3, {
     let auto = A.ad * (crit ? 1 + A.critX : 1), p = 0, m = 0, t = 0;
     const OH = CStats.OH[a.c];
     if (OH) for (const [key, c] of Object.entries(OH)) {
-      if (!CStats.ohOn(a, key)) continue;
+      if (!CStats.ohOn(a, key) && !(a.c === 'Azir' && key === 'W')) continue;   // 아지르: 싸울 때는 병사가 늘 서 있다 (충전 2개 · 지속 10초) — 평타는 모두 병사 공격(마법)
       const d = CStats.skillDmg(a, key, v); if (!d) continue;
       p += (d.p || 0) * c.e; m += (d.m || 0) * c.e; t += (d.t || 0) * c.e; if (c.rep) auto = 0;
     }
@@ -161,7 +207,7 @@ Object.assign(Sim3, {
   // 날리기: 방향 · 거리(맵 단위, 1 = 실제 150) · 띄우는 시간. 벽이면 그 앞까지
   //  away 시전자 반대쪽 · home 맞은 쪽 본진 쪽 · ally 시전자 팀 쪽 (아지르 셔플) · center 스킬 중심에서 바깥으로
   DISP: {
-    'Azir.R': { dir: 'ally', d: 3.5 },
+    'Azir.R': { dir: 'azir', d: 3.5 },   // 상황에 따라: 셔플(우리 팀 쪽) · 자기 보호(나한테서 밀어냄) · 아군 딜러 보호(그 딜러한테서 밀어냄) — azirDir
     'Poppy.R': { dir: 'home', d: 9, up: .75 },
     'Poppy.E': { dir: 'away', d: 2.8 },
     'LeeSin.R': { dir: 'away', d: 5.3, coll: 1 },
@@ -176,9 +222,23 @@ Object.assign(Sim3, {
     'Ziggs.W': { dir: 'center', d: 2.5 },
     'Draven.E': { dir: 'away', d: 1.5 },
   },
+  // 아지르 R 방향 (실제 쓰임 세 가지)
+  //  자기 보호: 달려든 적이 붙어 있고 체력이 낮으면 → 아지르한테서 멀리
+  //  딜러 보호: 맞은 적이 우리 원딜 · 미드 바로 옆(3 안)이면 → 그 딜러한테서 멀리
+  //  셔플: 그 밖에 근처에 아군이 있으면 → 우리 팀 한가운데로 (아군이 없으면 자기 보호와 같게)
+  azirDir(g, a, q) {
+    const d = Sim.dist(q.pos, a.pos);
+    if (d < 3 && a.hp < .55) return { dir: 'away', why: 'self' };
+    const c = Sim.alive(g, a.side).find(x => x !== a && (x.role === 'BOT' || x.role === 'MID') && Sim.dist(x.pos, q.pos) < 3 && Sim.dist(x.pos, q.pos) < d);
+    if (c) return { dir: 'away', from: c.pos, why: 'peel' };
+    const al = Sim.alive(g, a.side).filter(x => x !== a && Sim.dist(x.pos, a.pos) < 15);
+    return al.length ? { dir: 'ally', why: 'shuffle' } : { dir: 'away', why: 'self' };
+  },
   displace(g, a, q, D, o, foes) {
     let dx, dy;
-    if (D.dir === 'home') { const h = Sim.fountain(q.side); dx = h[0] - q.pos[0]; dy = h[1] - q.pos[1]; }
+    if (D.dir === 'azir') { const m = this.azirDir(g, a, q); D = { ...D, dir: m.dir, from: m.from }; (g.azr ||= {})[m.why] = ((g.azr || {})[m.why] || 0) + 1; }
+    if (D.from) { dx = q.pos[0] - D.from[0]; dy = q.pos[1] - D.from[1]; }
+    else if (D.dir === 'home') { const h = Sim.fountain(q.side); dx = h[0] - q.pos[0]; dy = h[1] - q.pos[1]; }
     else if (D.dir === 'ally') { const al = Sim.alive(g, a.side).filter(x => x !== a && Sim.dist(x.pos, a.pos) < 15), c = al.length ? [al.reduce((s, x) => s + x.pos[0], 0) / al.length, al.reduce((s, x) => s + x.pos[1], 0) / al.length] : Sim.fountain(a.side); dx = c[0] - q.pos[0]; dy = c[1] - q.pos[1]; }
     else if (D.dir === 'center') { const c = o.to || o.tg.pos; dx = q.pos[0] - c[0]; dy = q.pos[1] - c[1]; if (Math.hypot(dx, dy) < .1) { dx = q.pos[0] - a.pos[0]; dy = q.pos[1] - a.pos[1]; } }
     else { dx = q.pos[0] - a.pos[0]; dy = q.pos[1] - a.pos[1]; }
@@ -196,6 +256,8 @@ Object.assign(Sim3, {
     const ins = s => (g.side[s] && g.side[s].ins) || {}, carry = v.role === 'BOT' || v.role === 'MID';
     const f = g.fights.find(x => x.mem.has(a));
     let k = 1; for (const fn of this.H.amp) k *= fn(g, a, v, skill);
+    if (skill && this.supT(a)) k *= this.SK_SUP_T;
+    if (skill && a.role === 'SUP' && !this.supT(a)) k *= this.SK_SUP_U;
     return k * Sim2.mul.call(this, g, a, v, skill)
       * (ins(v.side).target === 'peel' && carry ? .85 : 1) * (ins(a.side).target === 'peel' ? .95 : 1)
       * (f && [...f.mem].some(q => q.side === a.side && !q.dead && (q.fx || {}).teamDmg) ? 1.03 : 1);
@@ -226,6 +288,18 @@ Object.assign(Sim3, {
       else if ((p.slow || 0) > g.t) p.msF *= 1 - (p.slowV || this.SLOW);
     }
   },
+  // 스킬 목록: 변신 챔피언은 두 번째 폼 스킬(Q2 · W2 · E2)을 더한다 (js/champs3.js FORM)
+  kit(p) {
+    if (p.k2) return p.k2;
+    if (typeof Champs3 !== 'undefined') Champs3.patch(p.c);   // 피해 데이터가 없는 챔피언 (아펠리오스 · 흐웨이 · 신챔)
+    const K = typeof Champs3 !== 'undefined' && Champs3.KIND[p.c];
+    let base = Sim2.kit.call(this, p);
+    if (K) base = base.concat(Skills.of(p.c).filter(s => K[s.key] && !base.some(x => x.key === s.key)).map(s => ({ ...s, ...K[s.key], dmg: !!(CStats.dmg[p.c] || {})[s.key], sh: false, oh: null })));
+    if (p.stealR) base = base.map(x => x.key === 'R' ? { ...x, ...p.stealR, dmg: !!(p.dmgOv || {}).R, sh: false, oh: null } : x);   // 사일러스: 빼앗은 궁
+    p.k2 = base;
+    if (typeof Champs3 !== 'undefined' && Champs3.FORM[p.c]) p.k2 = Champs3.formKit(p, base);
+    return p.k2;
+  },
   tick(g) {
     Sim2.tick.call(this, g);
     this.dotTick(g);
@@ -243,15 +317,29 @@ Object.assign(Sim3, {
     const tif = m <= 15 ? 0 : Math.min(.5, (Math.min(m, 30) - 15) * 2 * .00425 + Math.max(0, Math.min(m, 45) - 30) * 2 * .003 + Math.max(0, m - 45) * 2 * .0145);
     return b * (1 + tif);
   },
-  GATE: { o14: .35, out: 1.8 },   // 외곽 포탑 피해 보정 (14분 전 · 뒤). v1 · v2는 1 · 2.5 → 14분 포탑 0.9개 (LCK 0.2)
+  GATE: { o14: .35, out: 1.3, in25: .8 },   // 외곽 포탑 피해 보정 (14분 전 · 뒤). v1 · v2는 1 · 2.5 → 14분 포탑 0.9개 (LCK 0.2)
   TRADE0: .03,   // 라인전 교전(10초마다) 기본 확률. v2 .018 — LCK 0~14분 킬 6.1인데 v3는 3.5
 
   // 10초마다 체력 회복 (최대 체력 대비): 실제 재생 10초어치 + REGEN_X
+  // 갱 (v3): 동선은 10초마다 정하지만 붙는 건 매초 본다 — 10초 전 위치로 걸어가는 사이 대상이 움직여, 60초 안에 못 붙고 포기하던 것
+  //   (14분 전 갱 경기당 2.3번 · 킬 0.5. 프로는 정글 한 명이 14분까지 3~4번). 대상이 보이고 GANK_R 안이고 상대 포탑 밑이 아니면(다이브 결정은 그대로) 건다
+  GANK_R: 7.5,
+  gankTick(g, p) {
+    const h = p.jq && p.jq[0]; if (!h || h.kind !== 'gank' || p.dead || p.recall || (p.cc || 0) > g.t || g.fights.some(f => f.mem.has(p))) return;
+    const e = h.e; if (e.dead || e.recall || Sim.dist(p.pos, e.pos) > this.GANK_R || !Rift.los(p.pos, e.pos)) return;
+    if (Sim.danger(g, p.side, e.pos) && !h.dive) return;
+    Sim.gankHit(g, p, h);
+  },
   regen(p) { const A = CStats.now(p); return (A ? A.hp5 * 2 / A.maxHP : 0) + this.REGEN_X; },
 });
+
+Sim3.hook('tick', (g, p) => { if (p.role === 'JGL' && g.t < 900) Sim3.gankTick(g, p); });
 
 // 베타(관리자 빌드 · beta.lm27.party)에서는 v3가 기본. 설정 > 게임 설정 > 경기 엔진에서 v2로 바꿔 비교할 수 있다 (이 기기에만 저장). 정식 사이트는 v2 그대로
 Sim3.beta = () => typeof window !== 'undefined' && !!window.LM_BETA && !window.LM_SITE;
 Sim3.pref = () => { try { return localStorage.getItem('lm27.engine') === 'v2' ? 'v2' : 'v3'; } catch (e) { return 'v3'; } };
 Sim3.setPref = v => { try { localStorage.setItem('lm27.engine', v); } catch (e) {} Sim.V3 = v === 'v3'; };
 if (Sim3.beta() && typeof Sim !== 'undefined' && Sim.V3 === undefined) Sim.V3 = Sim3.pref() === 'v3';
+
+// 솔랭 선마 순서 (data/soloq-skillorder.json, 805판): 8판 이상 나온 챔피언은 표(SO0) 대신 이것을 쓴다
+if (typeof fetch !== 'undefined') fetch('data/soloq-skillorder.json?v=2612102000').then(r => r.ok ? r.json() : null).then(d => { if (d && d.champs) { Sim3.SO = d.champs; Sim3._ord = {}; } }).catch(() => {});

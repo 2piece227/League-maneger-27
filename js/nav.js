@@ -9,7 +9,7 @@ const NAV = [
     ['draft', '밴픽', 'hidden'], ['live', '경기', 'hidden'], ['opponent', '팀 정보', 'hidden'], ['register', '국제대회 등록', 'hidden'], ['locker', '라커룸', 'hidden'], ['cupdraft', 'LCK컵 그룹', 'hidden']] },
   { id: 'training', label: '훈련', icon: 'train', tabs: [['schedule', '팀 훈련 일정'], ['personal', '개인 훈련', 0, [['training-individual', '개인 훈련'], ['training-soloq', '솔랭 순위']]], ['scrims', '스크림']] },
   { id: 'club', label: '구단', icon: 'club', tabs: [['money', '재정', 0, [['club-finance', '재정'], ['club-salary-cap', '샐러리캡'], ['club-sponsors', '스폰서']]], ['staff', '코칭스태프'], ['board', '이사회'], ['meeting', '이사회 회의실', 1], ['history', '구단 역사']] },
-  { id: 'career', label: '커리어', icon: 'career', tabs: [['me', '감독', 0, [['career-profile', '프로필'], ['career-reputation', '평판'], ['career-record', '커리어 기록']]], ['chal', '과제'], ['other-teams', '다른 팀 보기'], ...(window.LM_BETA ? [['packs', '팩 미리보기']] : []), ['updates', '업데이트 노트']] },
+  { id: 'career', label: '커리어', icon: 'career', tabs: [['me', '감독', 0, [['career-profile', '프로필'], ['career-reputation', '평판'], ['career-record', '커리어 기록']]], ['chal', '업적'], ['other-teams', '다른 팀 보기'], ['updates', '업데이트 노트']] },
   { id: 'settings', label: '설정', icon: 'gear', tabs: [['save', '저장'], ['game', '게임 설정'], ['play', '플레이 기록']] },
 ];
 // 메뉴에서 뺀 화면 → 갈 곳

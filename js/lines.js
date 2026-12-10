@@ -16,7 +16,20 @@
 // 표기: 팀은 약칭(T1 · GEN), 경기 시작과 끝에서만 정식 이름. 챔피언 이름은 궁극기 · 밴픽처럼 꼭 필요할 때만.
 // 빈칸: {p} → 값 그대로, {p:이} → 받침에 맞춰 이/가 (을 · 은 · 과 · 으로도 같은 식).
 // 항목: who = 말하는 사람, all = 공통 문장, jin / castle = 캐스터별 문장 (있으면 그쪽을 쓴다).
+// ── 교체 · 삭제 ─────────────────────────────────────────────────────────────
+// 중계 데이터는 이 파일(L · CREW · CAST · CASTERS · REPLY · MINOR)과 js/commentary2.js · js/objcall.js 위쪽의 Object.assign(Lines.L, …)
+//   블록에만 있다. 엔진은 키만 부른다 → 문장을 통째로 바꾸려면 이 데이터만 갈아 끼우면 된다.
+//   새 데이터가 엔진이 부르는 키를 다 갖고 있는지: node tools/lines-check.js (없는 키는 조용히 넘어가지만 그 장면은 말이 없어진다)
+//   중계를 아예 끄려면 Lines.OFF = true (엔진은 그대로 돌고 g.comm만 비어 있다). 자세한 건 docs/commentary.md
 const Lines = {
+  OFF: false,
+  // 중계진: 캐스터는 경기마다 하나를 고른다 (L 항목의 jin / castle 문장 묶음 이름과 같아야 한다)
+  CASTERS: ['jin', 'castle'],
+  CREW: { jin: '진 캐스터', castle: '캐슬 캐스터' },
+  CAST: { cast: '진 캐스터', anal: '왕자 해설', hype: '구름 해설' },
+  REPLY: ['네, ', '그렇죠. '],                                                  // 해설이 캐스터 말을 바로 받을 때 앞에 붙는 말
+  URGENT: ['danger', 'pickGo'],                                                // 자막: 결과가 바로 뒤따르면 지우는 '위험해요' 콜
+  MINOR: ['flashWall', 'flashEscape', 'flashChase', 'cleanse', 'exhaust'],     // 흔한 장면: 30초에 한 번, 절반만
   JOSA: { '이다': ['이', ''], '이': ['이', '가'], '을': ['을', '를'], '은': ['은', '는'], '과': ['과', '와'], '으로': ['으로', '로'] },
   L: {
     // ── 밴픽 · 시작 ──
@@ -164,6 +177,14 @@ const Lines = {
     lateClose: { who: 'cast', jin: ['아직 승부는 모릅니다~!', '한타 한 번에 끝날 수 있는 시간입니다!'], castle: ['아직 모릅니다! 한타 한 번이에요!', '양 팀 다 다음 싸움을 준비합니다.', '실수 하나면 그대로 끝나는 시간이에요.'] },
     lateBig: { who: 'cast', jin: ['{o}, 아직 안 끝났습니다~! 한 번만 받아치면 돼요!'], castle: ['{o:은} 한 번만 받아치면 됩니다! 아직 안 끝났어요!', '{t}, 서두를 필요 없습니다. 천천히 조여 갑니다.'] },
 
+    // ── 엔진이 바로 부르는 짧은 중계 (예전엔 엔진 코드 안에 문장이 박혀 있던 것) ──
+    ultMiss: { who: 'cast', all: ['{p}의 {u}, 빗나갑니다!'] },
+    towerDef: { who: 'cast', all: ['{p:이} {lane} 포탑을 막으러 가는 것 같습니다.', '{t}, {lane} 포탑을 그냥 주지 않습니다. {p} 이동합니다.'] },
+    crossMap: { who: 'cast', all: ['{t}, 상대 스플릿은 두고 {lane} 쪽에서 이득을 챙기러 갑니다.'] },
+    waveClear: { who: 'cast', all: ['{p:이} {lane} 웨이브를 정리하러 갑니다.'] },
+    smiteSave: { who: 'cast', all: ['{p:이} 강타로 {o:을} 지켜 냅니다!'] },
+    ambush: { who: 'cast', all: ['매복! {p:이} 부쉬에서 {v:을} 덮칩니다!'] },
+
     // ── 끝 ──
     nexus: { who: 'cast', jin: ['넥서스~ 파괴! {T:이} {set:을} 가져갑니다~!'], castle: ['넥서스 파괴! {T}, {set} 승리!', '넥서스 깨면서 갑니다! {T:이} {set:을} 가져갑니다!'] },
     series: { who: 'cast', jin: ['끝~났습니다! {T}, 세트 스코어 {w} 대 {l:으로} 시리즈를 가져갑니다~!'], castle: ['끝났습니다! {T:이} {w} 대 {l:으로} 승리합니다!', '넥서스 깨면서 갑니다! {T}, {w} 대 {l}!'] },
@@ -185,7 +206,8 @@ const Lines = {
     return g.r() < .7 ? other : last;
   },
   text(g, key, v = {}, who) {
-    const e = this.L[key]; if (!e) return null;
+    const e = this.L[key]; if (!e || this.OFF) return null;
+    g.ltKey = key;
     const pool = (e.who === 'cast' && g.caster && e[g.caster]) || (who === 'hype' && e.cloud) || e.all || e.jin || [];
     const filled = pool.map(s => this.fill(s, v)), fresh = filled.filter(s => !(g.said || {})[s]);
     const L = fresh.length ? fresh : filled; return L.length ? L[Math.floor(g.r() * L.length)] : null;
