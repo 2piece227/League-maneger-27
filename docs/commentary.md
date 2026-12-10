@@ -9,13 +9,14 @@
 | `js/lines.js` | `Lines.L` 본체(밴픽 · 시작 · 싸움 · 오브젝트 · 운영 · 끝), 중계진(`CASTERS` · `CREW` · `CAST`), 받는 말(`REPLY`), 키 묶음(`URGENT` · `MINOR`) |
 | `js/commentary2.js` | 맨 위 `Object.assign(Lines.L, {…})` 블록: 작은 싸움 · 조용할 때 숫자 해설 (아래쪽 함수는 엔진 로직) |
 | `js/objcall.js` | 맨 위 `Object.assign(Lines.L, {…})` 블록: 오브젝트 콜 이유 (아래쪽은 엔진 로직) |
+| `js/commentary3.js` | 맨 위 `Object.assign(Lines.L, {…})` 블록: 묶음 콜(예측 · 비상 고조 · 스틸 정리 · 현상금 · 무실점 · 연승 위기 · 세트 총평 · 큰 경기 독백) (아래쪽은 엔진 로직) |
 
 ## 항목 형식
 
 ```js
 kill1: { who: 'cast', jin: ['…'], castle: ['…'] },        // 캐스터: CASTERS 이름별 문장 (없으면 all)
-draftBan: { who: 'anal', all: ['…'], cloud: ['…'] },       // 해설: all = 해설 1, cloud = 해설 2 (번갈아 받는다)
-leadFlip: { who: 'hype', all: ['…'] },                      // 감탄
+draftBan: { who: 'anal', all: ['…'], cloud: ['…'] },       // 해설: all = 왕자(분석형), cloud = 구름(예측 · 감정형). 번갈아 받는다
+leadFlip: { who: 'hype', all: ['…'] },                      // 구름 해설 단독 (감탄 · 예측 콜 · 비상)
 ```
 
 - 빈칸 `{p}`는 값 그대로, `{p:이}`처럼 조사를 붙이면 받침에 맞춰 이/가 · 을/를 · 은/는 · 과/와 · 으로/로로 바뀝니다.
@@ -23,7 +24,7 @@ leadFlip: { who: 'hype', all: ['…'] },                      // 감탄
 
 ## 갈아 끼우기
 
-1. 위 세 곳의 데이터 블록을 새 데이터로 바꿉니다. 중계진 이름을 바꾸려면 `CASTERS`, `CREW`, `CAST`를 고칩니다.
+1. 위 네 곳의 데이터 블록을 새 데이터로 바꿉니다. 중계진 이름을 바꾸려면 `CASTERS`, `CREW`, `CAST`를 고칩니다.
    캐스터 이름을 바꾸면 각 항목의 캐스터별 문장 묶음 이름(`jin` / `castle`)도 같이 바꿔야 합니다.
 2. `node tools/lines-check.js`를 돌립니다.
    - `[없음]`이 0개여야 합니다. 빠진 키가 있으면 그 장면에서는 말이 나오지 않습니다 (오류는 나지 않습니다).
@@ -42,3 +43,22 @@ leadFlip: { who: 'hype', all: ['…'] },                      // 감탄
 - 자막에서 결과가 바로 뒤따르면 지우는 '위험' 콜: `Lines.URGENT`
 - 30초에 한 번만 나오는 흔한 장면(점멸 도주 등): `Lines.MINOR`
 - 중계 기록 `g.comm`의 각 줄에는 `key`가 같이 저장됩니다.
+
+## 중계진 말투 (2026-12 개편)
+
+실제 LCK 한국어 중계 6경기 분석본을 바탕으로 대사를 전부 새로 썼습니다. 실존 해설의 멘트를 그대로 옮기지 않고 유형과 리듬만 가져옵니다.
+
+| 이름 | 유형 | 특징 |
+|---|---|---|
+| 캐슬 캐스터 | 서사형 | "자,"로 장면 전환, 순위 · 기록 소개, "왔어요, 왔어요 → 칠 수 있나요? → 잡아냅니다", 넥서스 슬로모션, 대구형 총평, 큰 경기 독백 |
+| 진 캐스터 | 압축형 | 단어 반복("한 방 있습니다, 한 방"), 스코어 끼워 넣기("그렇습니다. 1 대 1입니다. 현재."), 급한 질문, 한 문장 압축 우승 콜 |
+| 왕자 해설 | 분석형 | 원인 → 과정 → 결과, "결국 / {팀} 입장에서는", "~것 같고요 / ~보입니다 / ~수도 있어요" |
+| 구름 해설 | 예측 · 감정형 | 결과보다 먼저 외치는 예측 콜, 반복 명령형, 선수에게 반말, 팀 속마음 대변, "무서워요", 본진 위기의 "비상" (한 경기 두 번까지) |
+
+묶음 순서 (js/commentary3.js):
+- 한타: 캐스터 개시 → 구름 예측(`predict`) → 캐스터 복창(`predictEcho`) → 결과 → 적중(`predictHit`) / 빗나감(`predictMiss`)
+- 비상: 위협 · 반복 질문(`crisisPre`) → 캐스터(`crisisCast`) → 비상(`nexusTower` · `baseOpenAce` · `elderLost`) → 해법 찾기(`crisisPost`, 부활 시간 · 해야 할 선수)
+- 스틸: 이름 외침(`steal`) → 감탄(`stealHype`) → "이 장면까지만 보면"(`stealWhy`)
+- 세트 끝: 넥서스(`nexus` / `series`, 큰 경기 시리즈는 `seriesBig`) → 총평(`nexusSum`) → 압승(`stompEnd`) · 잔잔한 경기(`calmEnd`) → 스코어 · 다음 세트(`setNext`, `matchPoint`)
+- 경기 성격(`Sim.tone`): 플레이오프 · 국제전이면 `startBig` · `seriesBig`, 풀세트면 `stakeDecider`, 정규 시즌이면 순위(`startRank`), 3연승 이상이면 `startStreak` · 크게 지면 `streakRisk`
+- 그 밖: 퍼스트 블러드 꼬리말(`fbTail`), 현상금 활성화(`bountyOn`) · 회수(`shutdown`), 무실점 진행(`shutout` · `shutoutHype` · `shutout2`)
