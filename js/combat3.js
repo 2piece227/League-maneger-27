@@ -77,13 +77,15 @@ Object.assign(Sim3, {
   UP_C: { Azir: .3 },   // 챔피언별 평타 가동률 (유형값 대신). 아지르: 유형이 원딜이라 1이었는데, 실제로는 병사를 세우고 Q·E로 자리 잡느라 쉬는 시간이 많다 (DPM +54%였음)
   UP_SUP_T: .2,   // 탱커 · 돌진형 서폿 (라칸 · 알리스타 · 노틸러스 +46~61%였음)
   UP_SUP: .5,
+  ENG_SUP: { Rakan: 1 },   // 유형이 탱커 · 돌진형이 아니어도 이니시 서폿으로 묶는 챔피언 (라칸 +75%였음)
+  supT(a) { return a.role === 'SUP' && (a.kind === 'tank' || a.kind === 'dive' || !!this.ENG_SUP[a.c]); },
   SK_SUP_T: .8,   // 탱커 · 돌진형 서폿 스킬 피해 (임시 보정: 평타를 줄여도 노틸러스 +41% · 알리스타 +32%. 시전 수는 실제 수준이라 원인은 더 찾아야 함 — 스킬 선마 순서가 없는 것도 후보)   // 서폿은 평타를 더 적게 (솔랭 탱커 서폿 물리 피해 17~32%, 엔진 42~55%였음)
   LT: { ...Sim2.LT, reach: 3, see: 10.5, reserve: .15, w0: .8, maxR: 7.5, supTank: .35 },   // maxR: 견제에 쓰는 스킬 사거리 상한 (약 1100 유닛). 진 W(2500) 같은 초장거리 스킬로 라인 어디서나 견제하던 것   // 마나 여유 .3 → .15, 견제 의지 .6 → .8 (200판 비교: 한쪽으로 기운 경기 40% → 30%)
   // k초어치 평타: 공격 속도만큼 쌓아 1타씩. 한동안 안 쳤으면(쉬다가 붙으면) 바로 한 대
   autoHit(g, a, v, f, k, opt = {}) {
     const A = CStats.now(a); if (!A || v.dead) return;
     const t = g.tt ?? g.t;
-    const up = (this.UP_C[a.c] ?? this.UP[a.kind] ?? .8) * (a.role === 'SUP' ? (a.kind === 'tank' || a.kind === 'dive' ? this.UP_SUP_T : this.UP_SUP) : 1), as = typeof Champs3 !== 'undefined' && Champs3.as ? Champs3.as(a, A) : A.as;
+    const up = (this.UP_C[a.c] ?? this.UP[a.kind] ?? .8) * (a.role === 'SUP' ? (this.supT(a) ? this.UP_SUP_T : this.UP_SUP) : 1), as = typeof Champs3 !== 'undefined' && Champs3.as ? Champs3.as(a, A) : A.as;
     if (t - a.atkLast > k + .01) a.atkT = Math.max(a.atkT, Math.min(1, a.atkT + (t - a.atkLast - k) * as * up));
     a.atkLast = t;
     a.atkT = Math.min(1.5, a.atkT + k * as * up);
@@ -213,7 +215,7 @@ Object.assign(Sim3, {
     const ins = s => (g.side[s] && g.side[s].ins) || {}, carry = v.role === 'BOT' || v.role === 'MID';
     const f = g.fights.find(x => x.mem.has(a));
     let k = 1; for (const fn of this.H.amp) k *= fn(g, a, v, skill);
-    if (skill && a.role === 'SUP' && (a.kind === 'tank' || a.kind === 'dive')) k *= this.SK_SUP_T;
+    if (skill && this.supT(a)) k *= this.SK_SUP_T;
     return k * Sim2.mul.call(this, g, a, v, skill)
       * (ins(v.side).target === 'peel' && carry ? .85 : 1) * (ins(a.side).target === 'peel' ? .95 : 1)
       * (f && [...f.mem].some(q => q.side === a.side && !q.dead && (q.fx || {}).teamDmg) ? 1.03 : 1);
