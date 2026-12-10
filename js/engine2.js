@@ -1024,7 +1024,22 @@ const Sim2 = {
         if (g.v3 && p.goal && Sim.dist(ws, p.goal) > 6 && Sim.dist(p.pos, p.goal) > 2) continue;
         p.goal = ws; p.gl = null; } });
   },
-  tick(g) { this.see(g); this.waveFollow(g); this.towerEscape(g); this.ambushTick(g); this.contact(g); this.objFight(g); if (g.t % 5 === 0) { this.brain(g); this.macro(g); this.waveDuty(g); this.ambushPlan(g); } },
+  // v3: 혼자 상대 진영에 나가 있는 선수의 안전 판단 (2초마다, 14분부터). 실제 선수는 적 정글 · 미드가 안 보이면 깊이 들어가지 않는다
+  //   빠진다: 보이는 적 2명 이상이 22 안 · 또는 적 4명 이상이 6초 넘게 안 보임 (근처 아군 15 안에 없을 때만). 빠진 뒤 20초는 다시 판단하지 않는다
+  //   예전: 1 대 3 · 1 대 4로 잡혀 죽는 '혼자 끊김'이 후반 죽음의 큰 몫이었다
+  isoSafe(g) {
+    const S = Sim; if (!g.v3 || g.t % 2 || S.min(g) < 14) return;
+    const busy = S.busySet(g);
+    g.pl.forEach(p => {
+      if (p.dead || p.recall || p.tpCh || p.hold || busy.has(p) || (p.isoT || 0) > g.t) return;
+      const o = S.other(p.side); if (S.dist(p.pos, S.fountain(o)) > S.dist(p.pos, S.fountain(p.side))) return;   // 우리 진영이면 괜찮다
+      if (S.alive(g, p.side).some(q => q !== p && S.dist(q.pos, p.pos) < 15)) return;
+      if (S.threat(g, o) || S.finish(g, p.side)) return;   // 상대 본진을 밀고 있을 때는 다 같이 간다
+      const foes = S.alive(g, o), vis = foes.filter(q => this.known(g, p.side, q) && S.dist(q.pos, p.pos) < 22).length, miss = foes.filter(q => !this.known(g, p.side, q)).length;
+      if (vis >= 2 || (miss >= 4 && foes.length >= 4)) { S.retreat(g, p, 16); p.isoT = g.t + 20; (g.isoN ||= 0); g.isoN++; }
+    });
+  },
+  tick(g) { this.see(g); this.isoSafe(g); this.waveFollow(g); this.towerEscape(g); this.ambushTick(g); this.contact(g); this.objFight(g); if (g.t % 5 === 0) { this.brain(g); this.macro(g); this.waveDuty(g); this.ambushPlan(g); } },
   // 10초마다 (Sim.decide 앞): 수행력 다시 계산 (시기 곡선 · 조합 시기 · 클러치)
   tick10(g) { g.pl.forEach(p => this.exeOf(g, p)); },
 };
