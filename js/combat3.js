@@ -161,7 +161,7 @@ Object.assign(Sim3, {
   // 날리기: 방향 · 거리(맵 단위, 1 = 실제 150) · 띄우는 시간. 벽이면 그 앞까지
   //  away 시전자 반대쪽 · home 맞은 쪽 본진 쪽 · ally 시전자 팀 쪽 (아지르 셔플) · center 스킬 중심에서 바깥으로
   DISP: {
-    'Azir.R': { dir: 'ally', d: 3.5 },
+    'Azir.R': { dir: 'azir', d: 3.5 },   // 상황에 따라: 셔플(우리 팀 쪽) · 자기 보호(나한테서 밀어냄) · 아군 딜러 보호(그 딜러한테서 밀어냄) — azirDir
     'Poppy.R': { dir: 'home', d: 9, up: .75 },
     'Poppy.E': { dir: 'away', d: 2.8 },
     'LeeSin.R': { dir: 'away', d: 5.3, coll: 1 },
@@ -176,9 +176,23 @@ Object.assign(Sim3, {
     'Ziggs.W': { dir: 'center', d: 2.5 },
     'Draven.E': { dir: 'away', d: 1.5 },
   },
+  // 아지르 R 방향 (실제 쓰임 세 가지)
+  //  자기 보호: 달려든 적이 붙어 있고 체력이 낮으면 → 아지르한테서 멀리
+  //  딜러 보호: 맞은 적이 우리 원딜 · 미드 바로 옆(3 안)이면 → 그 딜러한테서 멀리
+  //  셔플: 그 밖에 근처에 아군이 있으면 → 우리 팀 한가운데로 (아군이 없으면 자기 보호와 같게)
+  azirDir(g, a, q) {
+    const d = Sim.dist(q.pos, a.pos);
+    if (d < 3 && a.hp < .55) return { dir: 'away', why: 'self' };
+    const c = Sim.alive(g, a.side).find(x => x !== a && (x.role === 'BOT' || x.role === 'MID') && Sim.dist(x.pos, q.pos) < 3 && Sim.dist(x.pos, q.pos) < d);
+    if (c) return { dir: 'away', from: c.pos, why: 'peel' };
+    const al = Sim.alive(g, a.side).filter(x => x !== a && Sim.dist(x.pos, a.pos) < 15);
+    return al.length ? { dir: 'ally', why: 'shuffle' } : { dir: 'away', why: 'self' };
+  },
   displace(g, a, q, D, o, foes) {
     let dx, dy;
-    if (D.dir === 'home') { const h = Sim.fountain(q.side); dx = h[0] - q.pos[0]; dy = h[1] - q.pos[1]; }
+    if (D.dir === 'azir') { const m = this.azirDir(g, a, q); D = { ...D, dir: m.dir, from: m.from }; (g.azr ||= {})[m.why] = ((g.azr || {})[m.why] || 0) + 1; }
+    if (D.from) { dx = q.pos[0] - D.from[0]; dy = q.pos[1] - D.from[1]; }
+    else if (D.dir === 'home') { const h = Sim.fountain(q.side); dx = h[0] - q.pos[0]; dy = h[1] - q.pos[1]; }
     else if (D.dir === 'ally') { const al = Sim.alive(g, a.side).filter(x => x !== a && Sim.dist(x.pos, a.pos) < 15), c = al.length ? [al.reduce((s, x) => s + x.pos[0], 0) / al.length, al.reduce((s, x) => s + x.pos[1], 0) / al.length] : Sim.fountain(a.side); dx = c[0] - q.pos[0]; dy = c[1] - q.pos[1]; }
     else if (D.dir === 'center') { const c = o.to || o.tg.pos; dx = q.pos[0] - c[0]; dy = q.pos[1] - c[1]; if (Math.hypot(dx, dy) < .1) { dx = q.pos[0] - a.pos[0]; dy = q.pos[1] - a.pos[1]; } }
     else { dx = q.pos[0] - a.pos[0]; dy = q.pos[1] - a.pos[1]; }
