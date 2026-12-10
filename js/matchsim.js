@@ -847,8 +847,8 @@ const Sim = {
   // 본진 쪽으로 d만큼 물러난다
   retreat(g, p, d, wait = 0) {
     p.hold = { to: this.toward(p.pos, p.side, d), until: g.t + wait + Math.ceil(d / (this.SPEED / 10)) };
-    // v3: 빠진 뒤 12초 동안은 피한 적 쪽으로 다시 걸어 들어가지 않는다 (빠졌다 · 같은 목적지로 돌아왔다 · 또 빠지는 오락가락이 중계에서 가장 이상해 보였다)
-    if (this.cur3) { const e = g.pl.filter(q => q.side !== p.side && !q.dead).sort((x, y) => this.dist(x.pos, p.pos) - this.dist(y.pos, p.pos))[0]; if (e && this.dist(e.pos, p.pos) < 16) p.shy = { at: [...e.pos], until: p.hold.until + 12 }; }
+    // v3: 빠진 뒤 25초 동안은 피한 적 쪽으로 다시 걸어 들어가지 않는다 (빠졌다 · 같은 목적지로 돌아왔다 · 또 빠지는 오락가락이 중계에서 가장 이상해 보였다)
+    if (this.cur3) { const e = g.pl.filter(q => q.side !== p.side && !q.dead).sort((x, y) => this.dist(x.pos, p.pos) - this.dist(y.pos, p.pos))[0]; if (e && this.dist(e.pos, p.pos) < 16) p.shy = { at: [...e.pos], until: p.hold.until + 25 }; }
   },
 
   // ---------- 구조물 ----------
@@ -1220,10 +1220,12 @@ const Sim = {
     g.pl.forEach((p, i) => {
       if (p.dead || p.recall || p.tpCh || p.warp === g.t) return;
       if (p.hold && p.hold.until <= g.t) p.hold = null;
-      if (p.gl && !p.hold && !dec) { const ng = this.laneSpot(g, p, m, p.gl); if (this.dist(ng, p.goal) > 1.2) p.goal = ng; }   // 라이너는 웨이브를 따라 움직인다
+      if (p.gl && !p.hold && !dec) { const ng = this.laneSpot(g, p, m, p.gl), dg = this.dist(ng, p.goal); if (dg > (this.cur3 ? 2.5 : 1.2) && !(this.cur3 && dg > 6 && this.dist(p.pos, p.goal) > 2)) p.goal = ng; }   // v3: 작은 흔들림은 무시, 크게 튀는 갱신은 닿은 뒤에   // 라이너는 웨이브를 따라 움직인다
       let to = p.hold ? p.hold.to : p.goal; if (!to) return;
       // v3: 방금 피한 적 쪽으로 가는 길이면 그 자리에서 기다린다 (거리를 지킨다)
       if (p.shy && !p.hold) { if (p.shy.until <= g.t || g.fights.some(f => f.mem.has(p))) p.shy = null; else { const ds = this.dist(p.pos, p.shy.at); if (ds < 14 && this.dist(to, p.shy.at) < ds) to = p.pos; } }
+      // v3: 포탑 사거리에 막혀 포기한 목적지(p.ban)는 30초 동안 그 앞(우리 쪽으로 9칸)에서 기다린다 — 막힘 → 억지 통과 → 밀려남을 되풀이하던 것
+      if (this.cur3 && p.ban && !p.hold) { if (p.ban.until <= g.t) p.ban = null; else if (this.dist(to, p.ban.at) < 6) to = p.ban.wait; }
       to = this.safeTo(g, p, to);   // 포탑 사거리 안으로는 웨이브가 있을 때 · 다이브 때만
       if (this.dist(p.pos, to) < 2.5 && !(p.hold && p.fmt && g.fights.some(f => f.id === p.fmt))) to = this.clampP([to[0] + Math.sin((g.t + i * 13) / 6) * 1.1, to[1] + Math.cos((g.t + i * 7) / 8) * 1.1]);
       // 싸우지 않는 상대와는 몸이 겹치지 않게: 2.6 안에 들어오면 비켜 간다 (그대로 뚫고 지나가지 않는다)
@@ -1249,7 +1251,11 @@ const Sim = {
         p.pos = was; p.trail = [was]; p.rt = null;
         const sp = Rift.safePath(was, to, q => this.danger(g, p.side, q, 0));
         if (sp && sp.length) { p.rt = { to, pts: sp, safe: true, t: g.t }; p.budget = dv; this.walk(p, to, dv); if (blocked()) { p.pos = was; p.trail = [was]; p.rt = null; } }
-        if (this.dist(p.pos, was) < .05 && (p.blk = (p.blk || 0) + 1) >= 3) { p.pass = g.t + 4; p.blk = 0; }
+        if (this.dist(p.pos, was) < .05 && (p.blk = (p.blk || 0) + 1) >= 3) {
+          if (this.cur3 && !p.hold && !this.danger(g, p.side, was, 0)) { const w = this.toward(to, p.side, 9); p.ban = { at: [...to], wait: this.danger(g, p.side, w, 0) ? [...was] : w, until: g.t + 30 }; }
+          else p.pass = g.t + 4;
+          p.blk = 0;
+        }
       } else p.blk = 0;
     });
     this.fightTick(g);

@@ -735,7 +735,15 @@ const Sim2 = {
       const s = g.side[k], o = S.other(k), prev = s.asg || {}; s.asg = {};
       if (S.threat(g, k) || S.finish(g, k)) return;   // 본진 위기 · 끝낼 기회는 다 같이 (구버전 규칙)
       const busy = S.busySet(g), used = new Set();
+      // v3: 맡은 수비는 기한(15초)까지 지킨다 — 5초마다 새로 짜면서 빠졌다 들어갔다 하며 맵을 오가던 것 (이상행동 1순위)
+      const keep = new Set();
+      if (g.v3) for (const [id, a] of Object.entries(prev)) {
+        const q = S.alive(g, k).find(x => x.p.id == id), st = S.structOf(g, k, a.lane);
+        if (!q || q.recall || q.hp < .3 || a.until <= g.t || !st || !S.alive(g, o).some(x => !x.recall && S.dist(x.pos, st.pos) < 22)) continue;
+        s.asg[id] = a; used.add(q); keep.add(a.lane);
+      }
       for (const lane of S.LANES3) {
+        if (keep.has(lane)) continue;
         const st = S.structOf(g, k, lane); if (!st || (st.kind === 'nexus' && lane !== 'mid')) continue;   /* 쌍둥이 · 넥서스도 (넥서스는 한 번만) */
         const atk = S.alive(g, o).filter(q => !q.recall && S.dist(q.pos, st.pos) < 18);
         if (!atk.length || atk.length > 2) continue;   // 3명 이상이면 본대 공성: 수비 규칙(defendSpot) 몫
@@ -786,8 +794,15 @@ const Sim2 = {
       const s = g.side[k], o = S.other(k), prev = s.wasg || {}; s.wasg = {};
       if (S.finish(g, k)) return;   // 끝낼 기회면 다 같이 끝내러 간다
       const busy = S.busySet(g), def = s.asg || {}, used = new Set(), amb = s.amb && s.amb.until > g.t ? s.amb.id : null;
-      const jobs = [];
+      const jobs = [], keep = new Set();
+      // v3: 웨이브 정리도 기한(12초)까지는 그 웨이브가 남아 있는 한 그대로 — 목표가 5초마다 맵 반대편으로 바뀌던 것
+      if (g.v3) for (const [id, a] of Object.entries(prev)) {
+        const q = S.alive(g, k).find(x => x.p.id == id), w = S.frontW(g, a.lane, o);
+        if (!q || q.recall || q.hp < .3 || a.until <= g.t || busy.has(q) || def[id] || !w || w.n < .5 || !this.waveOk(g, k, w)) continue;
+        s.wasg[id] = a; used.add(q); keep.add(a.lane);
+      }
       for (const lane of S.LANES3) {
+        if (keep.has(lane)) continue;
         const w = S.frontW(g, lane, o); if (!w || w.n < 1.5) continue;
         const st = S.structOf(g, k, lane), d = S.dist(w.p, st.pos); if (d > this.WAVE_R && !w.sup) continue;
         const inner = st.kind !== 'tower' || st.i >= 1, size = w.n * (w.sup ? 1.4 : 1) * (S.buffed(g, o, w.p) ? 1.5 : 1);
@@ -1004,7 +1019,10 @@ const Sim2 = {
         const p = g.pl.find(q => q.p.id === id && q.side === k); if (!p || p.dead || p.recall || p.tpCh || (p.hold && p.hold.until > g.t)) continue;
         const w = Sim.frontW(g, a.lane, Sim.other(k)); if (!w || w.n <= .5) { delete W[id]; continue; }
         if (!this.waveOk(g, k, w)) { delete W[id]; p.goal = Sim.target(g, p, Sim.min(g)); p.gl = null; continue; }   // 본진이 맞기 시작하면 바깥 웨이브는 버리고 바로 돌아온다 (다음 10초 판단까지 기다리지 않는다)
-        p.goal = this.waveSpot(g, p, w, a.lane); p.gl = null; } });
+        const ws = this.waveSpot(g, p, w, a.lane);
+        // v3: 앞 웨이브가 죽어 '맨 앞 웨이브'가 멀리 뒤 웨이브로 바뀌면 목적지가 튄다 — 그 자리에 닿기 전엔 크게 튀는 갱신은 미룬다
+        if (g.v3 && p.goal && Sim.dist(ws, p.goal) > 6 && Sim.dist(p.pos, p.goal) > 2) continue;
+        p.goal = ws; p.gl = null; } });
   },
   tick(g) { this.see(g); this.waveFollow(g); this.towerEscape(g); this.ambushTick(g); this.contact(g); this.objFight(g); if (g.t % 5 === 0) { this.brain(g); this.macro(g); this.waveDuty(g); this.ambushPlan(g); } },
   // 10초마다 (Sim.decide 앞): 수행력 다시 계산 (시기 곡선 · 조합 시기 · 클러치)
