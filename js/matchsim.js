@@ -1158,12 +1158,12 @@ const Sim = {
     if (m >= 14 && !['JGL', 'SUP'].includes(p.role)) { const cl = this.catchLane(g, p); if (cl) return this.laneSpot(g, p, m, cl); }
     // 중후반: 실제 경기처럼 흩어져 있다 (같이 다니는 인원 20분 약 3명, 30분 약 3.4명 — 솔랭 타임라인). 모이는 건 오브젝트·공성·한타 호출 때만
     // 운영 구도 지시: 5인 뭉치기(18분부터 다 같이) / 1-4(탑이 사이드) / 1-3-1(탑·원딜이 양 사이드)
-    const lead = this.lead(g, p.side), call = Math.abs(lead) > 4000 || m >= 30, setup = s.ins.setup;
+    const lead = this.lead(g, p.side), call = Math.abs(lead) > (this.cur3 ? 3000 : 4000) || m >= (this.cur3 ? 27 : 30), setup = s.ins.setup, e3 = this.cur3 ? 3 : 0;   // v3: 프로는 솔랭보다 일찍 모인다 (14~25분 킬이 LCK의 절반이었다)
     if (p.role === 'TOP' && setup === 'five' && m >= 18 && p.tac !== 'split') return this.groupSpot(g, p, m);
     if (p.role === 'TOP' && (setup === '131' || p.tac === 'split' || m < 28 || !call) && !(p.tac === 'skirm' && m >= 18)) return this.laneSpot(g, p, m, 'top');
     if (p.role === 'BOT' && setup === '131' && m < 36) return this.laneSpot(g, p, m, 'bot');
-    if (p.role === 'BOT' && m < (setup === 'five' ? 18 : p.tac === 'join' ? 18 : p.tac === 'safe' ? 26 : 23)) return this.laneSpot(g, p, m, 'bot');
-    if (p.role === 'SUP' && m < 23) { const ad = g.pl.find(q => q.side === p.side && q.role === 'BOT' && !q.dead); return ad && this.LANE_OF.BOT === 'bot' && ad.goal && this.distLane(ad.goal, 'bot') < 8 ? this.clampP([ad.goal[0] + p.off[0] * .7, ad.goal[1] + p.off[1] * .7]) : this.toward(Rift.pos('DRA'), p.side, 9); }
+    if (p.role === 'BOT' && m < (setup === 'five' ? 18 : p.tac === 'join' ? 18 : p.tac === 'safe' ? 26 : 23) - e3) return this.laneSpot(g, p, m, 'bot');
+    if (p.role === 'SUP' && m < 23 - e3) { const ad = g.pl.find(q => q.side === p.side && q.role === 'BOT' && !q.dead); return ad && this.LANE_OF.BOT === 'bot' && ad.goal && this.distLane(ad.goal, 'bot') < 8 ? this.clampP([ad.goal[0] + p.off[0] * .7, ad.goal[1] + p.off[1] * .7]) : this.toward(Rift.pos('DRA'), p.side, 9); }
     if (p.role === 'JGL' && m < 28 && !Object.keys(g.obj).some(k => g.obj[k].at && g.obj[k].at - g.t < 90 && (!g.obj[k].until || g.t < g.obj[k].until))) return this.jungle(g, p, m);
     if (p.role === 'MID' && !call) return this.laneSpot(g, p, m, 'mid');
     return this.groupSpot(g, p, m);
