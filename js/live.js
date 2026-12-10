@@ -127,7 +127,7 @@ const Live = {
     const box = this.el && this.el.querySelector('.lv-mapbox'), map = box && box.querySelector('.lv-map'); if (!map) return;
     // 중계 배치(.lv3): 선수 열 · 지도 · 선수 열을 가운데로 모은다 — 지도 칸 너비를 높이에 맞춰 직접 정한다 (남는 폭은 바깥 여백)
     const phone = window.matchMedia && matchMedia('(max-width: 600px)').matches;   // 휴대폰: 선수 열은 지도 아래, 지도는 폭에 맞춘다
-    const mid = phone ? null : this.el.querySelector('.lv3 .lv-mid'), sides = mid ? [...mid.querySelectorAll('.lv-side')].reduce((a, x) => a + x.offsetWidth, 0) : 0;
+    const mid = phone ? null : this.el.querySelector('.lv3 .lv-mid'), sides = mid ? 2 * Math.max(160, Math.min(300, window.innerWidth * .14)) + 24 : 0;   // 선수 열 최소 폭만 빼고 지도 크기를 정한다 (남는 폭은 선수 열이 쓴다)
     const w = mid ? mid.clientWidth - sides - 16 : box.clientWidth, h = mid ? mid.clientHeight - 12 : box.clientHeight, r = 1000 / 946, mw = Math.max(120, Math.min(w, h * r));
     if (mid) box.style.width = Math.floor(mw) + 'px'; else box.style.width = '';
     map.style.width = Math.floor(mw) + 'px'; map.style.height = Math.floor(mw / r) + 'px';
@@ -542,13 +542,14 @@ const Live = {
         $('.lv-side.' + k.toLowerCase(), el).innerHTML = g.pl.filter(p => p.side === k).map(p => `
           <div class="lv-pl" data-i="${g.pl.indexOf(p)}">
             <div class="lv-pic">${SoloQ.ic(p.c)}<i></i><em></em></div><div class="lv-ss"></div>
-            <div class="lv-pi"><small>${G.pos(p.role)}<em class="lv-tsh">${UI.esc(g.side[k].t.short)} </em>${UI.esc(p.name)}<span class="lv-kd"></span></small><div class="lv-hp"><i></i><b></b></div><div class="lv-mp"><i></i></div><div class="lv-items"></div></div>
+            <div class="lv-pi"><small>${G.pos(p.role)}<em class="lv-tsh">${UI.esc(g.side[k].t.short)} </em>${UI.esc(p.name)}<span class="lv-kd"></span></small><div class="lv-num"><b></b><span class="cs"></span><span class="gd"></span></div><div class="lv-hp"><i></i><b></b></div><div class="lv-mp"><i></i></div><div class="lv-items"></div></div>
           </div>`).join('');
       });
     }
     $$('.lv-pl', el).forEach(row => {
       const p = g.pl[row.dataset.i];
       const dd = !!p.dead; if (row._dd !== dd) { row._dd = dd; row.classList.toggle('dead', dd); } tx(row.querySelector('.lv-pic i'), p.lvl);
+      const nm = row.querySelector('.lv-num'); if (nm) { tx(nm.firstChild, `${p.k} / ${p.d} / ${p.a}`); tx(nm.children[1], `CS ${Math.round(p.cs)}`); tx(nm.children[2], `${(p.gold / 1000).toFixed(1)}K`); }
       const kd = row.querySelector('.lv-kd'); if (kd) { const t = `${p.k}/${p.d}/${p.a} · ${Math.round(p.cs)}`; if (kd.textContent !== t) kd.textContent = t; }
       tx(row.querySelector('.lv-pic em'), p.dead ? Math.max(0, p.dead - g.t) : '');
       // 보호막은 체력 뒤에 흰색으로 (체력 + 보호막이 넘치면 막대를 그만큼 줄여 그린다)

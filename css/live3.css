@@ -161,3 +161,36 @@
 .lv3 .lv-capbox, .lv3 .lv-graph, .lv3 .lv-klog { background: linear-gradient(180deg, #0e1628, #0a1120); border-color: #1a2442; }
 .lv3 .lv-kl.b { border-left-color: #3b8cff; } .lv3 .lv-kl.r { border-left-color: #ef4b5f; }
 .lv3 .lv-kill { background: rgba(6, 10, 18, .9); backdrop-filter: blur(4px); }
+
+/* ---------- 넓은 화면 정리 (2026-12-10 피드백: 빈 공간 · 가독성) ----------
+   선수 열이 남는 폭을 쓰고(최대 480), 카드 안 글씨 · 초상화 · 아이템을 화면 폭에 맞춰 키운다. KDA · CS · 골드는 카드 안 큰 숫자로 */
+.lv3 .lv-mid { grid-template-columns: minmax(160px, 480px) auto minmax(160px, 480px); justify-content: center; }
+.lv3 .lv-top { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; }
+.lv3 .lv-tm.blue { justify-content: flex-end; } .lv3 .lv-tm.red { justify-content: flex-start; }
+.lv3 .lv-tm.blue .lv-ms { margin-left: 4px; } .lv3 .lv-tm.red .lv-ms { margin-right: 4px; }
+.lv3 .lv-pl { grid-template-areas: "pic name ss" "pic num ss" "pic hp ss" "pic mp ss" "it it it"; column-gap: clamp(8px, .7vw, 14px); padding: clamp(6px, .6vw, 12px) clamp(8px, .8vw, 16px); }
+.lv3 .lv-side.r .lv-pl { grid-template-areas: "ss name pic" "ss num pic" "ss hp pic" "ss mp pic" "it it it"; }
+.lv3 .lv-num { grid-area: num; display: flex; align-items: baseline; gap: clamp(6px, .6vw, 12px); white-space: nowrap; overflow: hidden; }
+.lv3 .lv-side.r .lv-num { justify-content: flex-end; }
+.lv3 .lv-num b { font: 700 clamp(13px, 1.05vw, 20px)/1.2 var(--f-ui); color: #fff; }
+.lv3 .lv-num span { font: 600 clamp(11px, .8vw, 15px) var(--f-ui); color: #aeb9cf; }
+.lv3 .lv-num .gd { color: var(--gold-2, #e9c25a); }
+.lv3 .lv-kd { display: none; }
+.lv3 .lv-pi small { font-size: clamp(12px, .95vw, 18px); }
+.lv3 .lv-pi small .pos-ic { width: clamp(12px, .85vw, 16px); height: clamp(12px, .85vw, 16px); }
+.lv3 .lv-pic .sq-ic { width: clamp(38px, 3.3vw, 68px); height: clamp(38px, 3.3vw, 68px); }
+.lv3 .lv-pic > i { font-size: clamp(10px, .7vw, 13px); width: auto; min-width: 20px; padding: 0 3px; height: auto; line-height: 1.5; }
+.lv3 .lv-hp { height: clamp(6px, .5vw, 10px); margin-top: 4px; }
+.lv3 .lv-mp { height: clamp(3px, .28vw, 5px); }
+.lv3 .lv-items { margin-top: clamp(5px, .5vw, 10px); gap: clamp(2px, .25vw, 5px); }
+.lv3 .lv-items .it-ic, .lv3 .lv-items img { width: clamp(17px, 1.6vw, 32px); height: clamp(17px, 1.6vw, 32px); }
+.lv3 .lv-ss span { width: clamp(16px, 1.25vw, 26px); height: clamp(16px, 1.25vw, 26px); }
+/* 아래 띠: 낮게, 해설 글씨는 크게. 기록이 없으면 칸을 흐리게 */
+.lv-bot3 { height: clamp(78px, 9vh, 104px); }
+.lv3 .lv-cap-in p { font-size: clamp(15px, 1.1vw, 21px); }
+.lv3 .lv-cap-in b { font-size: clamp(11px, .75vw, 14px); }
+.lv3 .lv-kl { font-size: clamp(11px, .75vw, 14px); }
+.lv3 .lv-klog:has(.none) { background: transparent; border-style: dashed; }
+@media (max-width: 820px) { .lv3 .lv-num { display: none; } .lv3 .lv-pl { grid-template-areas: "pic pic pic" "name name name" "hp hp hp" "it it it"; } }
+@media (max-width: 600px) { .lv3 .lv-num { display: flex; } .lv3 .lv-pl { grid-template-areas: "pic name" "pic num" "pic hp" "it it"; } .lv3 .lv-side.r .lv-pl { grid-template-areas: "name pic" "num pic" "hp pic" "it it"; } .lv3 .lv-num span.gd { display: none; } }
+.lv3 .lv-klog { padding: 4px 8px; gap: 1px; } .lv3 .lv-kl { padding: 0 6px; line-height: 1.55; } .lv3 .lv-kl .sq-ic { width: 18px; height: 18px; }
