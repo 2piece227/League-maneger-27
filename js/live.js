@@ -36,7 +36,7 @@ const Live = {
   inventory(p) { const pet = it => p.role === 'JGL' && p.build.start && it.n === p.build.start.n && p.pet; return [...p.inv.map(it => pet(it) ? `<span class="it-pet s${p.pet}" title="정글 펫 · ${JunglePet.NAME[p.pet - 1]}${p.pet === 3 ? ' (강타 강화)' : ''}">${Stats.icon(it)}<b>${'●'.repeat(p.pet)}${'○'.repeat(3 - p.pet)}</b></span>` : Stats.icon(it)), p.wards ? `<span class="it-w">${Stats.icon(p.build.ward)}<b>${p.wards}</b></span>` : '', p.trinket ? `<span class="it-t">${Stats.icon(p.trinket)}</span>` : '', p.smite2 && p.petItem ? `<span class="it-smite" title="강타 강화 (정글 펫 완전 성장)">${Stats.icon(p.petItem)}</span>` : ''].join(''); },
   // 시리즈 스코어 (이 세트 전까지 + 끝났으면 이 세트 포함)
   score(S) { const sc = Season.seriesScore(S.series); return { B: sc[S.teams.B] || 0, R: sc[S.teams.R] || 0, need: S.series.fixed || Math.ceil((S.series.bo || 1) / 2) }; },   // 스크림: 정한 판수만큼 칸
-  pips(n, need, cls) { return `<span class="lv-pips ${cls}">${Array.from({ length: need }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`; },
+  pips(n, need, cls) { if (need <= 1) return ''; return `<span class="lv-pips ${cls}">${Array.from({ length: need }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`; },
 
   async render(el) {
     clearInterval(this.timer); cancelAnimationFrame(this.raf); this.el = el;
@@ -61,13 +61,13 @@ const Live = {
         <div class="lv-view"><div class="lv-map"><div class="lv-zoom"><img class="lv-bg" src="assets/map/rift.webp" alt=""><svg class="lv-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${this.structures()}</svg><div class="lv-camps"></div><div class="lv-objs"></div></div></div><canvas class="lv-cv"></canvas><div class="lv-feed"></div></div>
         <div class="lv-top">
           <div class="lv-sb">
-            <div class="lv-tm b">${G.team(B, 'sm')}<b>${UI.esc(B.short)}</b></div>
+            <div class="lv-tm b">${G.team(B, 'sm')}<b>${UI.esc(B.short)}</b><span class="lv-sp b" title="세트 승리">${this.pips(sc.B, sc.need, 'b')}</span></div>
             <div class="lv-st b"><span class="dr" title="드래곤"></span><span class="bn" title="바론"></span><span class="tw" title="부순 포탑"></span><span class="gd" title="팀 골드"></span><b class="lv-k"></b></div>
             <div class="lv-vs">${this.ico('kills', 'sw')}</div>
             <div class="lv-st r"><b class="lv-k"></b><span class="gd" title="팀 골드"></span><span class="tw" title="부순 포탑"></span><span class="bn" title="바론"></span><span class="dr" title="드래곤"></span></div>
-            <div class="lv-tm r"><b>${UI.esc(R.short)}</b>${G.team(R, 'sm')}</div>
+            <div class="lv-tm r"><span class="lv-sp r" title="세트 승리">${this.pips(sc.R, sc.need, 'r')}</span><b>${UI.esc(R.short)}</b>${G.team(R, 'sm')}</div>
           </div>
-          <div class="lv-sb2"><span class="lv-sp b">${this.pips(sc.B, sc.need, 'b')}</span><span class="lv-dr b"></span><em class="lv-clock"></em><span class="lv-dr r"></span><span class="lv-sp r">${this.pips(sc.R, sc.need, 'r')}</span></div>
+          <div class="lv-sb2"><span class="lv-dr b"></span><em class="lv-clock"></em><span class="lv-dr r"></span></div>
         </div>
         <div class="lv-corner l"><div class="lv-otm top"></div><div class="lv-cbar">${MatchLock.on() ? '' : '<button class="lv-btn lv-exit" title="밴픽 화면으로">✕</button>'}<small class="lv-info">${UI.esc(info)}</small></div></div>
         <div class="lv-corner r"><div class="lv-otm drag"></div><div class="lv-cbar">

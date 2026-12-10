@@ -45,9 +45,12 @@
 .lv4 .lv-dr.b { justify-content: flex-end; }
 .lv4 .lv-dr i { display: flex; } .lv4 .lv-dr .ob-ic { width: 15px; height: 15px; }
 .lv4 .lv-dr .soul { font: 700 10px var(--f-ui); color: #ffd36b; padding: 0 3px; }
-.lv4 .lv-sp .lv-pips { gap: 3px; }
-.lv4 .lv-sp .lv-pips i { width: 12px; height: 7px; border-radius: 1px; background: rgba(255, 255, 255, .16); }
-.lv4 .lv-sp .lv-pips.b i.on { background: var(--bl); } .lv4 .lv-sp .lv-pips.r i.on { background: var(--rd); }
+/* 세트 승리 칸: 팀 이름 옆 (팀 색 바탕 위 흰 칸) */
+.lv4 .lv-sp { display: flex; align-items: center; }
+.lv4 .lv-sp .lv-pips { display: flex; gap: 3px; }
+.lv4 .lv-sp .lv-pips i { width: clamp(8px, .7vw, 11px); height: clamp(14px, 1.6vh, 20px); border-radius: 1px; background: rgba(0, 0, 0, .28); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); }
+.lv4 .lv-sp .lv-pips.b i.on, .lv4 .lv-sp .lv-pips.r i.on { background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, .6); }
+.lv4 .lv-sb .lv-tm .lv-sp { margin: 0 2px; }
 
 /* 위 양 끝: 오브젝트 타이머 + 조작 버튼 */
 .lv4 .lv-corner { position: absolute; top: 0; z-index: 6; display: flex; flex-direction: column; gap: 6px; max-width: 19vw; }
@@ -236,6 +239,7 @@ body:has(.lv4) .mu:hover { opacity: 1; }
   .lv4 .lv-top { width: 100%; }
   .lv4 .lv-sb .lv-tm b { font-size: 14px; }
   .lv4 .lv-sb .lv-tm { padding: 0 6px; gap: 4px; }
+  .lv4 .lv-sp .lv-pips i { width: 7px; height: 12px; }
   .lv4 .lv-st { gap: 5px; padding: 0 4px; font-size: 11px; }
   .lv4 .lv-st .bn, .lv4 .lv-st .dr { display: none; }
   .lv4 .lv-corner { top: auto; }
