@@ -223,7 +223,18 @@ const Live = {
     this.capUntil = now + Math.max(3200, Math.min(5600, 1800 + c.text.length * 65)) / rd;   // 글자 수만큼 읽을 시간
   },
   // 맵 위 챔피언 · 효과를 캔버스 한 장에 그린다 (프레임마다). f = 이번 틱의 진행도 0~1
-  icon(p) { const m = (this.imgs ||= new Map()); let im = m.get(p.c); if (!im) { im = new Image(); im.src = Champions.byId[p.c].icon; m.set(p.c, im); } return im; },
+  // 챔피언 그림: 폼에 따라 바뀌는 챔피언 (메가 나르)
+  FORM_PIC: { 'Gnar.M': 'assets/champions/icon/Gnar_M.webp' },
+  picOf(p) { return (p.form && this.FORM_PIC[p.c + '.' + p.form]) || (Champions.byId[p.c] || {}).icon; },
+  icon(p) { const src = this.picOf(p), m = (this.imgs ||= new Map()); let im = m.get(src); if (!im) { im = new Image(); im.src = src; m.set(src, im); } return im; },
+  // 자원 막대: 마나 · 기력(노랑) · 나르 분노(주황, 메가일 때는 남은 시간) · 럼블 열기(빨강, 과열이면 깜빡임). 없으면 null
+  res(g, p) {
+    if (p.c === 'Gnar') return p.form === 'M' ? [Math.max(0, ((p.mega || 0) - g.t) / 15), 'rage mega', '메가 나르'] : [(p.rage || 0) / 100, 'rage', `분노 ${Math.round(p.rage || 0)}`];
+    if (p.c === 'Rumble' && p.heat != null) return [(p.heat || 0) / 100, (p.over || 0) > g.t ? 'heat over' : 'heat', `열기 ${Math.round(p.heat || 0)}`];
+    if (p.enMax) return [(p.en ?? p.enMax) / p.enMax, 'en', `기력 ${Math.round(p.en ?? p.enMax)}`];
+    if (p.mpMax) return [p.mpCur / p.mpMax, 'mp', `마나 ${Math.round(p.mpCur)}`];
+    return null;
+  },
   // 효과용 챔피언 얼굴 (동그라미 + 테두리)
   face(c, champ, x, y, r, stroke, a = 1) {
     const im = this.icon({ c: champ }); c.save(); c.globalAlpha = Math.max(0, Math.min(1, a));
@@ -337,14 +348,16 @@ const Live = {
     }
     // 챔피언: 아래쪽에 있는 선수가 위에 그려진다
     P.sort((a, b) => a.pos[1] - b.pos[1]);
+    const R0 = R;
     for (const { p, pos, lift } of P) {
+      const mega = p.c === 'Gnar' && p.form === 'M', R = mega ? R0 * 1.3 : R0;   // 메가 나르는 크게 (그림도 메가 나르)
       const x = X(pos[0]), y = Y(pos[1]) - (lift || 0), im = this.icon(p);
       // 부쉬에 숨어 상대가 못 보는 선수는 반투명 (한 팀 시야 보기에서는 아예 숨는다)
       c.globalAlpha = typeof Vision !== 'undefined' && vm !== 'B' && vm !== 'R' && Vision.bushAt(pos) >= 0 && !Vision.seen(g, p.side === 'B' ? 'R' : 'B', pos) ? .5 : 1;
       if (lift) { c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x, y + lift + R * .7, R * .8, R * .3, 0, 0, TAU); c.fill(); }
       // 키트 상태: 럼블 과열(붉은 주황) · 위험 상태(옅게) · 크산테 총공세(모래색)
       if (p.kit) { const ring = (p.kit.over || 0) > now ? '230,80,20,.45' : p.kit.allout > now ? '214,184,120,.4' : p.kit.heat >= 50 ? '255,154,60,.18' : null; if (ring) { c.fillStyle = `rgba(${ring})`; c.beginPath(); c.arc(x, y, R * 1.45, 0, TAU); c.fill(); } }
-      if ((p.mega || 0) > now && this.mode === 'hl') { c.fillStyle = 'rgba(255,120,40,.25)'; c.beginPath(); c.arc(x, y, R * 1.45, 0, TAU); c.fill(); }
+      if ((p.mega || 0) > now) { c.fillStyle = 'rgba(255,120,40,.28)'; c.beginPath(); c.arc(x, y, R * 1.45, 0, TAU); c.fill(); }
       c.save(); c.shadowColor = p.recall ? 'rgba(90,170,255,.9)' : 'rgba(0,0,0,.8)'; c.shadowBlur = p.recall ? 12 : 5; c.fillStyle = '#0b111d'; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill(); c.restore();
       if (im.complete && im.naturalWidth) { c.save(); c.beginPath(); c.arc(x, y, R - 1, 0, TAU); c.clip(); c.drawImage(im, x - R, y - R, R * 2, R * 2); c.restore(); }
       c.lineWidth = 2; c.strokeStyle = `rgb(${col(p.side)})`; c.beginPath(); c.arc(x, y, R - 1, 0, TAU); c.stroke();
@@ -486,7 +499,7 @@ const Live = {
         if (e.form === 'mega') { c.fillStyle = 'rgba(255,110,30,.35)'; c.fillRect(px, py, s, s); }
         c.lineWidth = e.key === 'R' ? 2 : 1.2; c.strokeStyle = e.key === 'R' ? '#ffd36a' : `rgb(${side})`; c.strokeRect(px - .5, py - .5, s + 1, s + 1);
         c.font = `800 ${Math.round(s * .42)}px sans-serif`; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.9)'; c.lineWidth = 2.5;
-        c.strokeText(e.key, px + s * .82, py + s * .98); c.fillText(e.key, px + s * .82, py + s * .98);
+        c.strokeText(e.key[0], px + s * .82, py + s * .98); c.fillText(e.key[0], px + s * .82, py + s * .98);
         if (e.key === 'R' || e.form === 'mega') {
           const t = (e.form === 'mega' && e.key !== 'R' ? '메가 ' : '') + e.name;
           c.font = `700 ${Math.round(R * .78)}px sans-serif`; c.textAlign = 'left';
@@ -541,7 +554,9 @@ const Live = {
       // 보호막은 체력 뒤에 흰색으로 (체력 + 보호막이 넘치면 막대를 그만큼 줄여 그린다)
       const shv = p.sh && p.sh.until > g.t ? p.sh.v : 0, hs = Math.max(1, p.hp + shv);
       sw(row.querySelector('.lv-hp i'), (Math.max(0, p.hp) / hs * 100).toFixed(1) + '%'); sw(row.querySelector('.lv-hp b'), (shv / hs * 100).toFixed(1) + '%');
-      const mpb = row.querySelector('.lv-mp'), mv = p.mpMax ? '' : 'hidden'; if (mpb._v !== mv) { mpb._v = mv; mpb.style.visibility = mv; } if (p.mpMax) sw(mpb.firstChild, Math.round(p.mpCur / p.mpMax * 100) + '%');
+      const mpb = row.querySelector('.lv-mp'), rs = this.res(g, p), mv = rs ? '' : 'hidden'; if (mpb._v !== mv) { mpb._v = mv; mpb.style.visibility = mv; }
+      if (rs) { const cl = 'lv-mp ' + rs[1]; if (mpb.className !== cl) mpb.className = cl; sw(mpb.firstChild, Math.round(Math.max(0, Math.min(1, rs[0])) * 100) + '%'); if (mpb.title !== rs[2]) mpb.title = rs[2]; }
+      const pic = row.querySelector('.lv-pic img'), src = this.picOf(p); if (pic && pic.getAttribute('src') !== src) { pic.src = src; row.classList.toggle('mega', p.form === 'M'); }
       // 소환사 주문: 재사용 대기 중이면 어둡게 + 남은 초
       const ssb = row.querySelector('.lv-ss'); if (ssb && p.ss && typeof Spells !== 'undefined') { const sk = p.ss.map(s => s + ':' + Math.max(0, Math.ceil(((p.ssCd || {})[s] || 0) - g.t))).join(','); if (ssb.dataset.k !== sk) { ssb.dataset.k = sk; ssb.innerHTML = p.ss.map(s => { const r = Math.max(0, Math.ceil(((p.ssCd || {})[s] || 0) - g.t)); return `<span class="${r ? 'cd' : ''}" title="${Spells.KO[s]}"><img src="${Spells.icon(s)}" alt="">${r ? `<b>${r}</b>` : ''}</span>`; }).join(''); } }
       const its = row.querySelector('.lv-items'), key = p.inv.map(x => x.id).join(',') + '|' + p.wards + '|' + (p.trinket ? p.trinket.id : '') + '|' + (p.pet || 0);

@@ -98,7 +98,7 @@ const Champs3 = {
       if (!['Q', 'W', 'E'].includes(s.key) || !s.fx2 || !F.kind[s.key]) continue;
       const k = s.key + '2', dm = !!(CStats.dmg[p.c] || {})[k], kind = F.kind[s.key];
       if (!dm && !['dash', 'init', 'esc'].includes(kind) && !Sim3.CC[s.fx2.cc]) continue;
-      out.push({ ...s, key: k, name: s.mega || s.name, fx: s.fx2, kind, shape: s.fx2.s, cc: s.fx2.cc || '', dmg: dm, sh: false, oh: null, form: F.alt });
+      out.push({ ...s, key: k, name: s.mega || s.name, icon: `assets/champions/spell/${p.c}_${k}.webp`, fx: s.fx2, kind, shape: s.fx2.s, cc: s.fx2.cc || '', dmg: dm, sh: false, oh: null, form: F.alt });   // 그 폼 스킬 그림 (제이스 캐논 · 메가 나르 · 퓨마 · 거미)
     }
     return out;
   },

@@ -127,3 +127,37 @@
   .lv3 .lv-items { margin-top: 4px; gap: 2px; } .lv3 .lv-items .it-ic, .lv3 .lv-items img { width: 15px; height: 15px; }
 }
 @media (max-width: 820px) { .lv3 .lv-items { display: flex; } }   /* 예전 배치는 좁은 화면에서 아이템을 숨기고 아래 표로 보여 줬다 */
+
+/* ---------- 자원 막대 · 폼 ---------- */
+.lv3 .lv-mp { height: 4px; margin-top: 3px; background: #161f33; }
+.lv3 .lv-mp i { background: linear-gradient(90deg, #2f6fe0, #5aa0ff); }
+.lv3 .lv-mp.en i { background: linear-gradient(90deg, #d9a72a, #ffd65a); }                 /* 기력 */
+.lv3 .lv-mp.rage i { background: linear-gradient(90deg, #c4561f, #ff9a3c); }               /* 나르 분노 */
+.lv3 .lv-mp.rage.mega i { background: linear-gradient(90deg, #ff6a1a, #ffc36a); box-shadow: 0 0 6px rgba(255, 140, 40, .8); }
+.lv3 .lv-mp.heat i { background: linear-gradient(90deg, #b8401c, #ff7a3a); }               /* 럼블 열기 */
+.lv3 .lv-mp.heat.over i { background: #ff3b1f; animation: lvHeat .5s ease-in-out infinite alternate; }
+@keyframes lvHeat { from { opacity: 1; } to { opacity: .45; } }
+.lv3 .lv-pl.mega .lv-pic .sq-ic { border-color: #ff9a3c !important; box-shadow: 0 0 12px rgba(255, 140, 40, .7); }
+
+/* ---------- 마감 (점수판 · 카드 · 패널) ---------- */
+.lv3.lv-full { background: radial-gradient(ellipse at 50% -20%, #18264a, #05080f 58%); }
+.lv3 .lv-bc { background: linear-gradient(180deg, #080d18, #060a12); border-color: #1a2440; box-shadow: 0 14px 50px rgba(0, 0, 0, .45); }
+.lv3 .lv-top { background: linear-gradient(180deg, #0f1830 0%, #0a1122 100%); border-bottom: 1px solid #1c2846; }
+.lv3 .lv-sc { background: linear-gradient(180deg, #16223f, #0b1326 70%); box-shadow: 0 6px 22px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .06); }
+.lv3 .lv-row .lv-k { text-shadow: 0 0 14px currentColor; }
+.lv3 .lv-clock { padding: 1px 10px; border-radius: 6px; background: rgba(0, 0, 0, .3); }
+.lv3 .lv-tm.blue b { text-shadow: 0 0 18px rgba(59, 140, 255, .45); } .lv3 .lv-tm.red b { text-shadow: 0 0 18px rgba(239, 75, 95, .45); }
+/* 선수 카드: 팀 색 띠 · 체력 막대 그라데이션 · 죽으면 흐리게 + 부활 초 */
+.lv3 .lv-pl { background: linear-gradient(90deg, rgba(59, 140, 255, .13), rgba(13, 19, 34, .92) 55%); border: 1px solid #1a2442; border-left: 3px solid #3b8cff; border-radius: 10px; transition: opacity .3s, filter .3s; }
+.lv3 .lv-side.r .lv-pl { background: linear-gradient(270deg, rgba(239, 75, 95, .13), rgba(13, 19, 34, .92) 55%); border-left: 1px solid #1a2442; border-right: 3px solid #ef4b5f; }
+.lv3 .lv-pl.dead { opacity: .62; filter: saturate(.4); }
+.lv3 .lv-pl.dead .lv-pic em { font-size: 22px; color: #ffd36a; text-shadow: 0 0 6px #000, 0 0 2px #000; }
+.lv3 .lv-hp { background: #1a2338; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .4); }
+.lv3 .lv-hp i { background: linear-gradient(90deg, #2fa86a, #5ee39a); }
+.lv3 .lv-side.r .lv-hp i { background: linear-gradient(90deg, #2fa86a, #5ee39a); }
+.lv3 .lv-pic .sq-ic { border-radius: 9px; }
+.lv3 .lv-pic > i { border-radius: 6px; background: #0a1020; border-color: #3a4866; }
+/* 아래 띠 · 서랍: 같은 패널 톤 */
+.lv3 .lv-capbox, .lv3 .lv-graph, .lv3 .lv-klog { background: linear-gradient(180deg, #0e1628, #0a1120); border-color: #1a2442; }
+.lv3 .lv-kl.b { border-left-color: #3b8cff; } .lv3 .lv-kl.r { border-left-color: #ef4b5f; }
+.lv3 .lv-kill { background: rgba(6, 10, 18, .9); backdrop-filter: blur(4px); }
