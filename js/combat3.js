@@ -50,7 +50,7 @@ Object.assign(Sim3, {
   order(c) {
     const C = (this._ord ||= {}); if (C[c]) return C[c];
     const so = this.SO && this.SO[c];
-    if (so && /^[QWE]{3}$/.test(so.max)) return (C[c] = { max: so.max.split(''), first: /^[QWE]{3}$/.test(so.first) ? so.first.split('') : so.max.split('') });
+    if (so && so.g >= 8 && /^[QWE]{3}$/.test(so.max)) return (C[c] = { max: so.max.split(''), first: /^[QWE]{3}$/.test(so.first) ? so.first.split('') : so.max.split('') });
     const t = this.SO0[c]; if (t) return (C[c] = { max: t.split(''), first: t.split('') });
     const D = (typeof CStats !== 'undefined' && CStats.dmg[c]) || {}, v = k => { const b = D[k] && D[k].b; return Array.isArray(b) ? b[b.length - 1] || 0 : +b || 0; };
     const max = ['Q', ...['E', 'W'].sort((a, b) => v(b) - v(a))];   // 표에 없으면 Q 먼저 (대부분의 챔피언), 나머지는 기본 피해 순
@@ -312,3 +312,6 @@ Sim3.beta = () => typeof window !== 'undefined' && !!window.LM_BETA && !window.L
 Sim3.pref = () => { try { return localStorage.getItem('lm27.engine') === 'v2' ? 'v2' : 'v3'; } catch (e) { return 'v3'; } };
 Sim3.setPref = v => { try { localStorage.setItem('lm27.engine', v); } catch (e) {} Sim.V3 = v === 'v3'; };
 if (Sim3.beta() && typeof Sim !== 'undefined' && Sim.V3 === undefined) Sim.V3 = Sim3.pref() === 'v3';
+
+// 솔랭 선마 순서 (data/soloq-skillorder.json, 805판): 8판 이상 나온 챔피언은 표(SO0) 대신 이것을 쓴다
+if (typeof fetch !== 'undefined') fetch('data/soloq-skillorder.json?v=2612102000').then(r => r.ok ? r.json() : null).then(d => { if (d && d.champs) { Sim3.SO = d.champs; Sim3._ord = {}; } }).catch(() => {});
