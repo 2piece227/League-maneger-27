@@ -117,6 +117,7 @@ Object.assign(Sim, {
     if ((deep && m < 14) || ((st.kind === 'nexusT' || st.kind === 'nexus') && m < 21)) return 0;
     const V = this.cur3 && typeof Sim3 !== 'undefined' ? Sim3.GATE : null;   // v3 경기: LCK 실제 포탑 시간대(14분 0.2개 · 20분 3.0개 · 25분 5.3개)에 맞춘 값
     if (V && st.kind === 'tower' && st.i === 0) return m < 14 ? V.o14 : V.out;
+    if (V && st.kind === 'tower' && st.i === 1 && m >= 14 && m < 25) return V.in25;   // 2차 포탑 25분 전 (LCK 20분 3.0개 · 25분 5.3개)
     return st.kind === 'tower' && st.i === 1 && m < 14 ? .6 : deep && m < 23 ? this.G1 : deep && m < 28 ? this.G2 : st.kind === 'tower' && st.i === 0 && m >= 14 ? this.TW_OUT : 1;   // 방패가 떨어진 외곽 포탑은 무르다
   },
   // 챔피언 한 명이 1초에 구조물에 주는 피해
@@ -243,7 +244,7 @@ Object.assign(Sim, {
   pushRate(g, p, m) {
     // 챔피언 차이는 Kits.clearOf(챔피언별 계수)가 맡는다. 여기서는 원딜이 초반엔 약하고 아이템이 붙으면 세지는 시간 흐름만 (예전: 유형별 고정값 메이지 1.2 · 탱커 .85 …)
     const kf = p.kind === 'adc' ? (m < 10 ? .88 : 1.08) : 1;
-    return Math.min(.7, .08 + .017 * m) * kf * (typeof Kits !== 'undefined' ? Kits.clearOf(p.c, m) : 1) * this.PUSH * (p.role === 'SUP' ? .3 : p.role === 'JGL' ? .6 : 1) * (m < 14 && this.inLane(p) ? 1 + this.prio(g, p, m) : 1);
+    return Math.min(.7, .08 + .017 * m) * kf * (typeof Kits !== 'undefined' ? Kits.clearOf(p.c, m) : 1) * this.PUSH * (p.role === 'SUP' ? .3 : p.role === 'JGL' ? .6 : 1) * (m < 14 && this.inLane(p) ? 1 + this.prio(g, p, m) * (this.cur3 ? .3 : 1) : 1);   // v3: 주도권이 라인 정리 속도에 주는 몫 절반 (14분 CS 차이 탑 37 · 원딜 33, 프로는 10~15)
   },
   // 미니언이 죽으면 근처(10) 챔피언이 막타를 친다. 서폿은 다른 아군이 없을 때만. 자기 포탑 밑에서는 놓치는 게 늘고, 주도권을 내주면 견제 때문에 놓친다
   csGive(g, k, at, dn, m, tower) {
@@ -253,7 +254,7 @@ Object.assign(Sim, {
     const main = ps.filter(p => p.role !== 'SUP'), L = main.length ? main : ps, gold = this.MIN_G + m * .25;
     L.forEach(p => {
       const pr = m < 14 && this.inLane(p) ? this.prio(g, p, m) : 0;
-      const lh = Math.min(.97, (this.LH + (p.ovr - 75) * .006) * ((p.fx || {}).cs || 1) * (['farm', 'safe', 'hold'].includes(p.tac) ? 1.05 : 1) * (tower ? .8 : 1) * (1 + Math.min(0, pr) * .3)) * (p.role === 'SUP' ? .5 : 1);
+      const lh = Math.min(.97, (this.LH + (p.ovr - 75) * (this.cur3 ? .003 : .006)) * ((p.fx || {}).cs || 1) * (['farm', 'safe', 'hold'].includes(p.tac) ? 1.05 : 1) * (tower ? .8 : 1) * (1 + Math.min(0, pr) * (this.cur3 ? .12 : .3))) * (p.role === 'SUP' ? .5 : 1);
       const c = dn / L.length * lh; p.cs += c; p.gold += c * gold;
     });
   },

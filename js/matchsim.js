@@ -848,7 +848,7 @@ const Sim = {
   retreat(g, p, d, wait = 0) {
     p.hold = { to: this.toward(p.pos, p.side, d), until: g.t + wait + Math.ceil(d / (this.SPEED / 10)) };
     // v3: 빠진 뒤 25초 동안은 피한 적 쪽으로 다시 걸어 들어가지 않는다 (빠졌다 · 같은 목적지로 돌아왔다 · 또 빠지는 오락가락이 중계에서 가장 이상해 보였다)
-    if (this.cur3) { const e = g.pl.filter(q => q.side !== p.side && !q.dead).sort((x, y) => this.dist(x.pos, p.pos) - this.dist(y.pos, p.pos))[0]; if (e && this.dist(e.pos, p.pos) < 16) p.shy = { at: [...e.pos], until: p.hold.until + 25 }; }
+    if (this.cur3 && (g.t >= 840 || !this.inLane(p))) { const e = g.pl.filter(q => q.side !== p.side && !q.dead).sort((x, y) => this.dist(x.pos, p.pos) - this.dist(y.pos, p.pos))[0]; if (e && this.dist(e.pos, p.pos) < 16) p.shy = { at: [...e.pos], until: p.hold.until + 25 }; }
   },
 
   // ---------- 구조물 ----------
