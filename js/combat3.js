@@ -288,7 +288,11 @@ Object.assign(Sim3, {
   // 스킬 목록: 변신 챔피언은 두 번째 폼 스킬(Q2 · W2 · E2)을 더한다 (js/champs3.js FORM)
   kit(p) {
     if (p.k2) return p.k2;
-    const base = Sim2.kit.call(this, p);
+    if (typeof Champs3 !== 'undefined') Champs3.patch(p.c);   // 피해 데이터가 없는 챔피언 (아펠리오스 · 흐웨이 · 신챔)
+    const K = typeof Champs3 !== 'undefined' && Champs3.KIND[p.c];
+    let base = Sim2.kit.call(this, p);
+    if (K) base = base.concat(Skills.of(p.c).filter(s => K[s.key] && !base.some(x => x.key === s.key)).map(s => ({ ...s, ...K[s.key], dmg: !!(CStats.dmg[p.c] || {})[s.key], sh: false, oh: null })));
+    p.k2 = base;
     if (typeof Champs3 !== 'undefined' && Champs3.FORM[p.c]) p.k2 = Champs3.formKit(p, base);
     return p.k2;
   },
