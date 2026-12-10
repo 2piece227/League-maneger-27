@@ -914,6 +914,7 @@ const Sim = {
     }
     return mine || contest;
   },
+  BAN3: 15,   // v3: 포탑에 막힌 목적지 앞에서 기다리는 시간 (초)
   OBJ_SETUP: 75, OBJ_EARLY: 45, OBJ_EARLY_LANER: 30,
   JGL_TAKE: 1,   // 정글이 받는 교전 피해 배율 (데스 비중 33%로 실제 약 20%보다 높다 — .82로 낮춰도 그대로라 원인이 다른 곳: 보류)
   KILL_CR: { mage: 1.45, dive: 1.45, arti: 1.15, bruiser: 1.05, adc: .75, tank: .75, ench: .55 },
@@ -1257,7 +1258,7 @@ const Sim = {
         const sp = Rift.safePath(was, to, q => this.danger(g, p.side, q, 0));
         if (sp && sp.length) { p.rt = { to, pts: sp, safe: true, t: g.t }; p.budget = dv; this.walk(p, to, dv); if (blocked()) { p.pos = was; p.trail = [was]; p.rt = null; } }
         if (this.dist(p.pos, was) < .05 && (p.blk = (p.blk || 0) + 1) >= 3) {
-          if (this.cur3 && !p.hold && !this.danger(g, p.side, was, 0)) { const w = this.toward(to, p.side, 9); p.ban = { at: [...to], wait: this.danger(g, p.side, w, 0) ? [...was] : w, until: g.t + 15 }; }
+          if (this.cur3 && !p.hold && !this.danger(g, p.side, was, 0)) { const w = this.toward(to, p.side, 9); p.ban = { at: [...to], wait: this.danger(g, p.side, w, 0) ? [...was] : w, until: g.t + this.BAN3 }; }
           else p.pass = g.t + 4;
           p.blk = 0;
         }

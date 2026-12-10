@@ -115,12 +115,12 @@ const Champs3 = {
   // 카르마 R(만트라): 강화 Q가 3번에 1번꼴 (추가 피해 + 폭발) → 스킬 피해 평균 1.25배
   Sim3.hook('amp', (g, a, v, skill) => (skill && a.c === 'Karma' ? 1.25 : 1));
   // 직접 설계 키트 3종 (v1 Kits → v3 훅)
-  //  럼블: 스킬마다 열기 +20, 50 이상(위험 지대)이면 스킬 피해 1.25배, 100이면 3초 과열(스킬 봉인 대신 피해 0.6배로 단순화), 싸움 밖에서는 식는다
+  //  럼블: 스킬마다 열기 +20, 50 이상(위험 지대)이면 스킬 피해 1.5배, 100이면 3초 과열(스킬 봉인 대신 피해 0.6배로 단순화), 싸움 밖에서는 식는다
   //  암베사: Q · E 재사용(두 번째 타격) + 패시브 돌진 평타 → 스킬 피해 1.55배
   //  크산테: R 뒤 8초 총공세 — 스킬 · 평타 피해 1.3배, 체력 상한 65% · 흡혈 20%는 Kits.allout/hpCap/vamp가 처리
   Sim3.hook('amp', (g, a, v, skill) => {
     switch (a.c) {
-      case 'Rumble': return skill ? ((a.over || 0) > g.t ? .6 : (a.heat || 0) >= 50 ? 1.25 : 1) : 1;
+      case 'Rumble': return skill ? ((a.over || 0) > g.t ? .6 : (a.heat || 0) >= 50 ? 1.5 : 1) : 1;
       case 'Ambessa': return skill ? 1.55 : 1;
       case 'KSante': return a.kit && a.kit.allout > g.t ? 1.3 : 1;
     }
