@@ -5,7 +5,8 @@
    live.css · live2.css 기본 규칙을 .lv4 아래에서 덮어쓴다 */
 .lv4 { --bh: clamp(138px, 21vh, 214px); --sw: clamp(112px, 8.6vw, 150px); --bl: #4a55e0; --rd: #d8323a; --nv: rgba(10, 13, 34, .9); background: #000; }
 .lv4 .lv-wrap { display: block; height: 100%; padding: 0; }
-.lv4 .lv-bc { position: relative; display: block; height: 100%; border: 0; border-radius: 0; background: #000; box-shadow: none; overflow: hidden; }
+/* overflow: clip: 닫힌 서랍처럼 화면 밖으로 밀려 있는 요소 때문에 화면 전체가 옆으로 스크롤되어 밀리는 일을 막는다 */
+.lv4 .lv-bc { position: relative; display: block; height: 100%; border: 0; border-radius: 0; background: #000; box-shadow: none; overflow: hidden; overflow: clip; }
 
 /* 경기 화면 */
 .lv4 .lv-view { position: absolute; inset: 0; overflow: hidden; background: #000; }
@@ -139,6 +140,7 @@
 .lv4 .lv-cap-in p { font-size: clamp(13px, 1vw, 15px); }
 .lv4 .lv-dopen { position: absolute; left: 0; right: auto; bottom: 0; pointer-events: auto; flex: none; font-size: 11px; padding: 4px 8px; opacity: .6; background: rgba(12, 18, 34, .85); }
 .lv4 .lv-dopen:hover { opacity: 1; }
+.lv4 .lv-drawer:not(.on) { visibility: hidden; }
 .lv4 .lv-drawer { top: calc(clamp(34px, 4.4vh, 46px) + 34px); right: calc(var(--sw) + 8px); bottom: calc(var(--bh) + 8px); z-index: 7; }
 
 /* 아래 띠 */
@@ -197,7 +199,7 @@ body:has(.lv4) .mu:hover { opacity: 1; }
 .lv4 .lv-board .its { display: flex; gap: 1px; justify-content: flex-end; overflow: hidden; }
 .lv4 .lv-board .its.r { justify-content: flex-start; }
 .lv4 .lv-board .its .it-ic, .lv4 .lv-board .its img { width: clamp(13px, 1.15vw, 19px); height: clamp(13px, 1.15vw, 19px); border-radius: 2px; }
-.lv4 .lv-story { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; background: linear-gradient(90deg, rgba(8, 10, 26, 0) 25%, rgba(8, 10, 26, .9) 58%), var(--sp) left center / auto 100% no-repeat, #0a0c20; }
+.lv4 .lv-story { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; background-color: #0a0c20; background-position: 0 0, left center; background-size: 100% 100%, auto 100%; background-repeat: no-repeat; }
 .lv4 .lv-story .tx { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 50%; padding: 0 12px; text-align: center; animation: lvIn .4s; }
 .lv4 .lv-story b { font: 800 clamp(16px, 1.7vw, 28px)/1.15 var(--f-ui); }
 .lv4 .lv-story b::before { content: ''; display: inline-block; width: 4px; height: .9em; margin-right: 8px; background: #ffd36b; transform: skewX(-18deg); vertical-align: -.08em; }
@@ -229,7 +231,7 @@ body:has(.lv4) .mu:hover { opacity: 1; }
 /* 휴대폰: 경기 화면 위, 선수 카드는 아래 두 줄, 아래 띠는 선택 선수 + 미니맵만 */
 @media (max-width: 600px) {
   .lv4 { --bh: 112px; --vh: min(78vw, 46vh); }
-  .lv4 .lv-bc { overflow-y: auto; }
+  .lv4 .lv-bc { overflow-x: hidden; overflow-x: clip; overflow-y: auto; }
   .lv4 .lv-view { position: relative; inset: auto; height: var(--vh); margin-top: 52px; }
   .lv4 .lv-top { width: 100%; }
   .lv4 .lv-sb .lv-tm b { font-size: 14px; }
