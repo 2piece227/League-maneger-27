@@ -535,7 +535,7 @@ const Packs = {
     draw();
   },
 };
-Views['career-packs'] = el => window.LM_BETA ? Packs.render(el) : Router.go('career-profile');   // 판타지 팩은 베타에서만
+Views['career-packs'] = el => Router.go('career-profile');   // 커리어 메뉴의 '팩 미리보기'는 뺐다 (팩은 판타지 상점에서). 예전 링크는 프로필로
 
 document.addEventListener('click', e => {
   if (e.defaultPrevented || e.target.closest('.pk-stage, .ip-stage, .ug-stage, button, a, [data-uid]')) return;
