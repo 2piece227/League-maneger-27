@@ -30,6 +30,7 @@ Object.assign(Sim3, {
       if (p.res === 'ENERGY') { p.enMax = this.ENERGY.max; p.en = p.enMax; }
     });
     if (typeof Champs3 !== 'undefined' && Champs3.init) Champs3.init(g);
+    this.campInit(g);
   },
   maxHP(p) { const s = CStats.now(p); return s ? s.maxHP : 1000; },
 
@@ -106,7 +107,7 @@ Object.assign(Sim3, {
   cdReal(p, key) {
     const am = this.AMMO[p.c + '.' + key];
     const rc = am ? am[Math.min(am.length, this.rank(p, key)) - 1] : CStats.cd(p, key) || ({ Q: 8, W: 12, E: 12, R: 100 })[key], A = CStats.now(p);
-    const ah = (A ? A.ah : 0) + this.A(p, 'focus') * 3;
+    const ah = (A ? A.ah : 0) + this.A(p, 'focus') * 3 + (this.buffOn(p, 'blue') ? this.BLUE_AH : 0);   // 블루 버프: 스킬 가속
     return rc * 100 / (100 + Math.max(0, ah));
   },
 
@@ -280,6 +281,7 @@ Object.assign(Sim3, {
   // ---------- 1초마다 ----------
   // 이동 전: 둔화 · 묶기를 이동 속도에 (refresh가 기본값을 다시 잡는다)
   pre(g) {
+    this.gNow = g;
     for (const p of g.pl) {
       if (p.dead) continue;
       Sim.refresh(p);
@@ -330,10 +332,75 @@ Object.assign(Sim3, {
     if (Sim.danger(g, p.side, e.pos) && !h.dive) return;
     Sim.gankHit(g, p, h);
   },
+
+  // ---------- 정글 캠프 (v3) ----------
+  //  캠프마다 살아 있는지 · 다시 나오는 시각(at)을 갖는다. 1:30 첫 생성 · 버프 5분 · 일반 캠프 2분 15초 · 바위게 3:30 / 2분 30초
+  //  처치 몫: 실제 골드 · CS(대형 몬스터 4, 칼날부리 · 돌거북 6) · 경험치(버프가 조금 더). 잡는 시간 t(초)는 정글링 속도(jgSpeed)로 나눈다
+  //  죽어 있는 캠프는 15초 안에 나오면 기다리고, 아니면 건너뛴다. 상대 캠프를 먼저 잡으면 상대 정글러 몫이 사라진다 (카정)
+  CAMP: {
+    JB: { cs: 4, g: 90, xp: 1.15, t: 18, re: 300, buff: 'blue' }, JG: { cs: 4, g: 80, xp: .95, t: 12, re: 135 }, JW: { cs: 4, g: 85, xp: .95, t: 12, re: 135 },
+    JR: { cs: 6, g: 85, xp: .95, t: 13, re: 135 }, JD: { cs: 4, g: 90, xp: 1.15, t: 18, re: 300, buff: 'red' }, JK: { cs: 6, g: 105, xp: 1.05, t: 16, re: 135 },
+    crab: { cs: 1, g: 40, xp: .45, t: 10, re: 150 },
+  },
+  CAMP_AT: 90, CRAB_AT: 210, CAMP_XP: 290,   // 캠프 경험치 기준 (× 캠프별 xp): 14분 정글러 레벨 약 9
+  JG_CS: 1.25,   // 정글 CS 배율: 실제 몫 × 1.25 = 프로 10분 정글 CS 약 60 (캠프가 리스폰 대기라 프로보다 처치 수가 조금 적다)
+  campInit(g) {
+    g.camps = {};
+    ['b', 'r'].forEach(k => Object.keys(this.CAMP).forEach(n => { if (n !== 'crab') g.camps[k + n] = { n, side: k === 'b' ? 'B' : 'R', at: this.CAMP_AT }; }));
+    ['RVtm', 'RVbm'].forEach(k => { g.camps[k] = { n: 'crab', side: null, at: this.CRAB_AT }; });
+  },
+  campUp(g, key, soon = 0) { const c = g.camps && g.camps[key]; return !c || c.at - g.t <= soon; },
+  // 정글링 속도 (1 = 보통): 광역 · 지속 딜 정글러가 빠르고, 탱커 · 갱 위주 정글러는 느리다. 표에 없으면 라인 클리어 계수의 절반만 반영
+  //   레벨이 오를수록 빨라진다 (3레벨 대비 레벨당 4%)
+  JG_SPD: {
+    Lillia: 1.3, Karthus: 1.3, Hecarim: 1.2, Belveth: 1.2, Shyvana: 1.2, MasterYi: 1.2, Graves: 1.2, Taliyah: 1.15, Nidalee: 1.15, Udyr: 1.15,
+    Brand: 1.15, Zyra: 1.1, Fiddlesticks: 1.1, Kindred: 1.1, Diana: 1.1, Ivern: 1.1, Briar: 1.05, Viego: 1.05, Nocturne: 1.05, Ekko: 1.05, Kayn: 1.05,
+    Khazix: 1, LeeSin: 1, XinZhao: 1, JarvanIV: 1, Wukong: 1, Skarner: 1, Trundle: 1, Warwick: 1, Gragas: 1, Nunu: 1, Shaco: 1, Sylas: 1,
+    Vi: .95, Sejuani: .95, Maokai: .95, Zac: .95, Amumu: .95, Elise: .95, RekSai: .95, Naafiri: .95, Volibear: .95, Evelynn: .95, Rengar: .95, Qiyana: .9,
+    Talon: .9, Poppy: .85, Rammus: .85, Pantheon: .9, Nautilus: .85, Rell: .8,
+  },
+  jgSpeed(p) {
+    const t = this.JG_SPD[p.c], cl = typeof Kits !== 'undefined' && Kits.clearOf ? Kits.clearOf(p.c, 4) : 1;
+    const base = t ?? (1 + ((typeof cl === 'number' ? cl : 1) - 1) * .5) * (p.role === 'JGL' ? 1 : .85);
+    return base * (1 + Math.max(0, (p.lvl || 1) - 3) * .04);
+  },
+  // 캠프에서 10초: 진행도를 쌓아 다 잡으면 몫을 받는다. 남는 시간은 다음 캠프로 (빠른 정글러는 가끔 10초에 한 캠프). 반환: 이 캠프를 끝냈는지(떠나도 되는지)
+  campWork(g, p, key, m, w8) {
+    const c = g.camps[key];
+    if (g.t < c.at) { if (w8 || c.at - g.t <= 15) return false; p.jprog = 0; return true; }   // 아직 없음: 곧 나오면 기다리고 아니면 건너뛴다
+    const C = this.CAMP[c.n];
+    if (g.t - (p.jlast || -99) > 15) p.jprog = 0;   // 정글을 비웠다가 돌아오면 이어 붙이지 않는다
+    p.jlast = g.t;
+    p.jprog = (p.jprog || 0) + 10 * this.jgSpeed(p) / C.t;
+    if (p.jprog < 1) return false;
+    p.jprog = Math.min(.6, p.jprog - 1);
+    c.at = g.t + C.re; c.by = p.side;
+    p.cs += C.cs * this.JG_CS; p.gold += C.g; Sim.gainXp(p, this.CAMP_XP * C.xp * (1 + m * .025));
+    p.camps = (p.camps || 0) + 1; if (c.side && c.side !== p.side) p.stolen = (p.stolen || 0) + 1;
+    if (C.buff) this.buffGive(g, p, C.buff, 120);
+    return true;
+  },
+  // ---------- 레드 · 블루 버프 ----------
+  //  블루: 스킬 가속 +10 · 마나 회복 (최대 마나 1%/초). 레드: 평타에 3초 화상(고정 피해) · 10% 둔화
+  //  죽으면 처치한 선수에게 남은 시간만큼 넘어간다
+  BLUE_AH: 10, RED_DOT: 1,
+  buffOn(p, k) { return !!(p.buffs && this.gNow && p.buffs[k] > this.gNow.t); },
+  buffGive(g, p, k, sec) { (p.buffs ||= {})[k] = Math.max(p.buffs[k] || 0, g.t + sec); },
+  buffDrop(g, killer, v) {
+    if (!v.buffs) return;
+    for (const k of ['red', 'blue']) { const left = (v.buffs[k] || 0) - g.t; if (left > 0 && killer && killer.side !== v.side && !killer.dead) this.buffGive(g, killer, k, left); }
+    v.buffs = null;
+  },
   regen(p) { const A = CStats.now(p); return (A ? A.hp5 * 2 / A.maxHP : 0) + this.REGEN_X; },
 });
 
 Sim3.hook('tick', (g, p) => { if (p.role === 'JGL' && g.t < 900) Sim3.gankTick(g, p); });
+Sim3.hook('tick', (g, p) => { if (p.buffs && p.mpMax && !p.dead && p.buffs.blue > g.t) p.mpCur = Math.min(p.mpMax, p.mpCur + p.mpMax * .01); });
+Sim3.hook('hit', (g, a, v) => {
+  if (!(a.buffs && a.buffs.red > g.t) || v.dead) return;
+  if (Sim3.RED_DOT) Sim3.dot(g, a, v, Sim3.RED_DOT * (10 + 2 * (a.lvl || 1)) / 3, 3, 'red');
+  v.slowV = Math.max(v.slow > g.t ? v.slowV || 0 : 0, .1); v.slow = Math.max(v.slow || 0, g.t + 1.5);
+});
 
 // 베타(관리자 빌드 · beta.lm27.party)에서는 v3가 기본. 설정 > 게임 설정 > 경기 엔진에서 v2로 바꿔 비교할 수 있다 (이 기기에만 저장). 정식 사이트는 v2 그대로
 Sim3.beta = () => typeof window !== 'undefined' && !!window.LM_BETA && !window.LM_SITE;

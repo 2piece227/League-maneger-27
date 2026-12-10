@@ -29,6 +29,14 @@ const Live = {
     return this.zHold && this.zHold.until > now ? this.zHold.at : null;
   },
   start(S) { Draft.useTac(S); this.g = Sim.create(S, S.game); this.speed = this.prefSpeed(); this.feedSeen = 0; this.banners = []; Router.go('match-live'); },
+  // 정글 캠프 아이콘 (그림 파일 없이 작은 SVG): 블루 · 레드는 버프 색 문장, 일반 캠프는 마리 수만큼 점, 바위게는 청록
+  CAMP_KO: { JB: '블루 파수꾼', JD: '붉은 덩굴정령', JG: '심술두꺼비', JW: '어스름 늑대', JR: '칼날부리', JK: '돌거북', crab: '바위게' },
+  campIco(n) {
+    const dots = { JG: [[12, 12, 5]], JW: [[8, 13, 3.6], [16, 13, 3.6], [12, 7, 2.6]], JR: [[12, 9, 3.4], [7, 15, 2.4], [12, 16.5, 2.4], [17, 15, 2.4]], JK: [[9, 12, 4.4], [16, 13, 3.2]] }[n];
+    const body = n === 'JB' || n === 'JD' ? '<path d="M12 4 L18 12 L12 20 L6 12 Z" fill="#fff" opacity=".9"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/>'
+      : n === 'crab' ? '<path d="M6 14 Q12 6 18 14 Z" fill="#fff" opacity=".85"/>' : dots.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".85"/>`).join('');
+    return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/>${body}</svg>`;
+  },
   ico(n, cls = '') { return `<img class="ob-ic ${cls}" src="assets/obj/${n}.png" alt="">`; },
   // 인벤토리: 아이템 6칸(제어 와드 포함) + 장신구
   // 정글 펫 아이템: 자란 단계(●●○)와 강타 강화 표시
@@ -65,7 +73,7 @@ const Live = {
           </div>
           <div class="lv-mid">
             <div class="lv-side b"></div>
-            <div class="lv-mapbox"><div class="lv-map"><div class="lv-zoom"><img class="lv-bg" src="assets/map/rift.webp" alt=""><svg class="lv-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${this.structures()}</svg><div class="lv-objs"></div><canvas class="lv-cv"></canvas></div><div class="lv-feed"></div><div class="lv-klog"></div><div class="lv-cap"></div><div class="lv-over"></div></div></div>
+            <div class="lv-mapbox"><div class="lv-map"><div class="lv-zoom"><img class="lv-bg" src="assets/map/rift.webp" alt=""><svg class="lv-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${this.structures()}</svg><div class="lv-camps"></div><div class="lv-objs"></div><canvas class="lv-cv"></canvas></div><div class="lv-feed"></div><div class="lv-klog"></div><div class="lv-cap"></div><div class="lv-over"></div></div></div>
             <div class="lv-side r"></div>
           </div>
           <div class="lv-bot">
@@ -498,6 +506,11 @@ const Live = {
       // 체력: 양 팀 중 더 많이 친 쪽만큼 깎인다 (유충은 남은 마리 수도)
       const ob = g.obj[o], pr = ob.prog || {}, hp = Math.max(0, 1 - Math.max(pr.B || 0, pr.R || 0) / Sim.objNeed(g, o)), who = (pr.B || 0) >= (pr.R || 0) ? 'b' : 'r';
       return `<div class="lv-obj ${o}" style="left:${x}%;top:${y}%" title="${nm}">${this.ico(ic)}<i class="lv-ohp ${hp < 1 ? who : ''}"><b style="width:${(hp * 100).toFixed(0)}%"></b></i>${o === 'grubs' ? `<em class="lv-ogn">${ob.left ?? 3}</em>` : ''}</div>`;
+    }).join(''));
+    // 정글 캠프 (v3): 살아 있으면 작은 아이콘, 잡혔으면 흐리게 + 다시 나오기까지 남은 시간
+    if (g.camps) set('.lv-camps', Object.entries(g.camps).map(([k, c]) => {
+      const [x, y] = Rift.pos(k), left = Math.ceil(c.at - g.t), up = left <= 0;
+      return `<div class="lv-camp ${c.n} ${up ? 'up' : 'dn'}" style="left:${x}%;top:${y}%" title="${this.CAMP_KO[c.n]}${up ? '' : ` · ${Sim.clock(left)} 뒤`}">${this.campIco(c.n)}${up ? '' : `<em>${left >= 60 ? Sim.clock(left) : left}</em>`}</div>`;
     }).join(''));
     // 양옆 선수 · 맵 아이콘: 처음 한 번 만들고 값만 바꾼다
     if (!el.querySelector('.lv-pl')) {
