@@ -188,8 +188,8 @@ const Live = {
     const g = this.g, box = this.el && this.el.querySelector('.lv-cap'); if (!box) return;
     for (; this.capSeen < g.comm.length; this.capSeen++) this.capQ.push(g.comm[this.capSeen]);
     // 지나간 장면 자막은 버린다: 오래 묵은 말(배속이 빠를수록 여유를 더 준다), 이미 결과가 뒤따라 나온 '위험해요' 콜
-    const gt = g.t, keep = Math.max(10, 3 * this.speed), rd = Math.pow(this.speed, .3), URG = /위험해요|살려야 돼요|빠져야 돼요|^비상!! (비상|\S+ 비상)/;
-    this.capQ = this.capQ.filter((c, i, a) => gt - c.t <= keep && !(URG.test(c.text) && a.slice(i + 1).some(d => d.t - c.t <= 8 && !URG.test(d.text))));
+    const gt = g.t, keep = Math.max(10, 3 * this.speed), rd = Math.pow(this.speed, .3), URG = c => Lines.URGENT.includes(c.key);   // 키로 (문장이 바뀌어도 그대로)
+    this.capQ = this.capQ.filter((c, i, a) => gt - c.t <= keep && !(URG(c) && a.slice(i + 1).some(d => d.t - c.t <= 8 && !URG(d))));
     if (this.capQ.length > 2) this.capQ = this.capQ.slice(-2);
     // 한 줄은 최소 2.8초(배속에 따라 조금 줄어든다)는 읽을 수 있게 둔다. 그 뒤 새 장면(5초 이상 뒤)이 밀려 있으면 넘긴다
     const cur = this.capCur, behind = cur && this.capQ.length && this.capQ[this.capQ.length - 1].t - cur.t >= 5 && now >= this.capShown + 2800 / rd;

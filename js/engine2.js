@@ -504,7 +504,7 @@ const Sim2 = {
       const k0 = g.kills.length, hit = this.cast(g, null, a, best, foes, [], true);
       g.fx.push({ type: 'beam', side: a.side, from: [...a.pos], at: [...best.tg.pos], t: g.t, dur: 1.6, c: a.c, name: Sim.rName(a) });
       if (g.kills.length > k0 && g.t - ((g.ufT ||= {})[a.name] ?? -999) > 150) { g.ufT[a.name] = g.t; Sim.line(g, 'ultFinish', { s: a.name, u: Sim.rName(a), v: g.kills[g.kills.length - 1].v.name }); }
-      else if (!hit.length && g.r() < .3) Sim.say(g, 'cast', `${a.name}의 ${Sim.rName(a)}, 빗나갑니다!`);
+      else if (!hit.length && g.r() < .3) Sim.line(g, 'ultMiss', { p: a.name, u: Sim.rName(a) });
     }
   },
 
@@ -763,7 +763,7 @@ const Sim2 = {
         const cost = tf * pick.length * (eta > 35 ? 1.6 : 1) * (1 - this.A(pick[0] || {}, 'mapAwareness') * .15);
         if (pick.length && (pw >= .45 || base) && (val * 1.6 >= cost || base)) {   /* 본진은 무조건 */
           pick.forEach(q => { used.add(q); s.asg[q.p.id] = { lane, kind: 'def', until: g.t + 15 }; q.goal = this.defSpot(g, q, lane); q.hold = null; });
-          if (!prev[pick[0].p.id] && g.t - (s.defSay || -99) > 180 && g.t - (g.waveG || -99) > 45 && g.r() < .5) { s.defSay = g.t; g.waveG = g.t; const n = pick[0].name; S.say(g, 'cast', g.r() < .5 ? `${S.josa(n, '이', '가')} ${S.laneKo(lane)} 포탑을 막으러 가는 것 같습니다.` : `${g.side[k].t.short}, ${S.laneKo(lane)} 포탑을 그냥 주지 않습니다. ${n} 이동합니다.`); }
+          if (!prev[pick[0].p.id] && g.t - (s.defSay || -99) > 180 && g.t - (g.waveG || -99) > 45 && g.r() < .5) { s.defSay = g.t; g.waveG = g.t; const n = pick[0].name; S.line(g, 'towerDef', { p: n, lane: S.laneKo(lane), t: g.side[k].t.short }); }
           continue;
         }
         // 막을 수 없으면 반대편에서 이득 (교환): 스플릿 하나가 빠진 만큼 나머지가 숫자에서 앞설 때
@@ -772,7 +772,7 @@ const Sim2 = {
           const l2 = S.LANES3.filter(l => l !== lane).map(l => ({ l, st: S.structOf(g, o, l) })).filter(x => !/nexus/.test(x.st.kind)).sort((a2, b2) => S.dist(a2.st.pos, this.cen(us)) - S.dist(b2.st.pos, this.cen(us)))[0];
           if (l2 && us.length >= 3 && this.pWin(g, us, rest.filter(q => this.known(g, k, q) || g.r() < .6)) >= .5) {
             s.push = { lane: l2.l, until: g.t + 45 }; s.trade = g.t;
-            if (g.t - (s.trSay || -99) > 240 && g.r() < .5) { s.trSay = g.t; S.say(g, 'cast', `${s.t.short}, 상대 스플릿은 두고 ${S.laneKo(l2.l)} 쪽에서 이득을 챙기러 갑니다.`); }
+            if (g.t - (s.trSay || -99) > 240 && g.r() < .5) { s.trSay = g.t; S.line(g, 'crossMap', { t: s.t.short, lane: S.laneKo(l2.l) }); }
           }
         }
       }
@@ -837,7 +837,7 @@ const Sim2 = {
         if (enemies.length && this.pWin(g, pick, enemies, j.inner ? .4 : 0) < (j.inner ? .3 : .45)) continue;
         pick.forEach(q => { used.add(q); s.wasg[q.p.id] = { lane: j.lane, kind: 'wave', until: g.t + 12 }; q.goal = this.waveSpot(g, q, j.w, j.lane); q.hold = null; q.gl = null; });
         s.waveN = (s.waveN || 0) + 1;
-        if (j.must && !prev[pick[0].p.id] && g.t - (s.waveSay || -99) > 150 && g.t - (g.waveG || -99) > 45 && g.r() < .35) { s.waveSay = g.t; g.waveG = g.t; S.say(g, 'cast', `${S.josa(pick[0].name, '이', '가')} ${S.laneKo(j.lane)} 웨이브를 정리하러 갑니다.`); }
+        if (j.must && !prev[pick[0].p.id] && g.t - (s.waveSay || -99) > 150 && g.t - (g.waveG || -99) > 45 && g.r() < .35) { s.waveSay = g.t; g.waveG = g.t; S.line(g, 'waveClear', { p: pick[0].name, lane: S.laneKo(j.lane) }); }
       }
     });
   },
@@ -951,7 +951,7 @@ const Sim2 = {
     }
     if (mine && g.r() < .88 + this.A(jg, 'smite') * .1) {
       Spells.use(g, jg, 'Smite', pit);
-      if ((theirs || fight) && g.r() < .6) S.say(g, 'cast', `${S.josa(jg.name, '이', '가')} 강타로 ${S.josa(S.OBJ[o], '을', '를')} 지켜 냅니다!`);
+      if ((theirs || fight) && g.r() < .6) S.line(g, 'smiteSave', { p: jg.name, o: S.OBJ[o] });
       return R0 + 1;
     }
     return d;
@@ -1009,7 +1009,7 @@ const Sim2 = {
       if (g.r() < .12 + this.A(v, 'mapAwareness') * .2) { S.retreat(g, v, 14); return; }   // 눈치채고 빠진다
       v.cc = Math.max(v.cc || 0, g.t + .8); v.slow = g.t + 2; h.hold = { to: [...v.pos], until: g.t + 2 }; h.dash = g.t + 1;
       const f = S.fightAt(g, [(h.pos[0] + v.pos[0]) / 2, (h.pos[1] + v.pos[1]) / 2], 10, { where: '매복' });
-      if (f && g.r() < .8) S.say(g, 'cast', `매복! ${S.josa(h.name, '이', '가')} 부쉬에서 ${S.josa(v.name, '을', '를')} 덮칩니다!`);
+      if (f && g.r() < .8) S.line(g, 'ambush', { p: h.name, v: v.name });
     });
   },
   // 매초 (Sim.step 뒤)

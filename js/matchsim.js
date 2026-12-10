@@ -280,7 +280,7 @@ const Sim = {
     g.wph = { top: r() * 6.283, mid: r() * 6.283, bot: r() * 6.283 };
     g.said = {}; g.fights = []; g.fid = 0; g.core3 = {};
     this.wavesInit(g);   // 미니언 웨이브 · 포탑 (js/waves.js)
-    g.caster = r() < .5 ? 'jin' : 'castle';
+    g.caster = Lines.CASTERS[Math.floor(r() * Lines.CASTERS.length)];
     this.draftTalk(g, S);
     const setN = gameNo ? gameNo + '세트' : '경기';
     this.line(g, 'start', { B: g.side.B.t.name, R: g.side.R.t.name, Bs: g.side.B.t.short, Rs: g.side.R.t.short, set: setN });
@@ -384,9 +384,7 @@ const Sim = {
   // 중계진 (별명으로 부르는 가상 캐릭터): 캐스터 한 명 + 해설 둘. 캐스터는 경기마다 진 · 캐슬 중 하나
   //   진 캐스터: 소리를 길게 끄는 큰 외침 ("끝~났습니다!") / 캐슬 캐스터: 빠르고 시원한 진행
   //   왕자 해설(anal): 차분하게 이유를 짚는다 ("~거든요") / 구름 해설(hype): 급박한 순간 "비상!!"을 외친다
-  CREW: { jin: '진 캐스터', castle: '캐슬 캐스터', prince: '왕자 해설', cloud: '구름 해설' },
-  CAST: { cast: '진 캐스터', anal: '왕자 해설', hype: '구름 해설' },
-  voice(g, who) { return who === 'cast' ? this.CREW[(g && g.caster) || 'jin'] : this.CAST[who] || ''; },
+  voice(g, who) { return who === 'cast' ? Lines.CREW[(g && g.caster) || Lines.CASTERS[0]] : Lines.CAST[who] || ''; },
   // 캐스터마다 다른 말: { jin, castle } 중 이번 캐스터 것
   // 궁극기 연출: 전장 어디든 합류하는 궁(텔레포트처럼 정신집중 3초) · 멀리서 도망가는 적을 잡는 궁
   ULT_JOIN: ['Shen', 'TwistedFate', 'Galio', 'Pantheon', 'Nocturne', 'Taliyah'],
@@ -402,8 +400,8 @@ const Sim = {
   // 비상!!: 경기가 넘어갈 수 있는 위기에서만, 한 경기 두 번까지
   crisis(g, key, v) { if ((g.bisang || 0) >= 2) return; g.bisang = (g.bisang || 0) + 1; this.line(g, key, v); },
   // 왕자 해설이 캐스터 말을 바로 받을 때만 '네, / 그렇죠.'를 붙인다
-  reply(g, key, v) { const who = Lines.voice(g, key), t = Lines.text(g, key, v, who); if (!t) return; const last = g.comm[g.comm.length - 1]; this.say(g, who, (who === 'anal' && last && last.who === 'cast' && g.t - last.t <= 2 && g.r() < .4 ? this.pick(g, ['네, ', '그렇죠. ']) : '') + t); g.lastAn = who; },
-  say(g, who, text) { const S = (g.said ||= {}), n = S[text] || 0, last = (g.saidT ||= {})[text]; if (n >= (who === 'cast' ? 2 : 1) || (last != null && g.t - last < 90)) return; S[text] = n + 1; g.saidT[text] = g.t; g.comm.push({ t: g.t, who, text, by: this.voice(g, who) }); },   // 같은 문장은 한 경기에 두 번까지
+  reply(g, key, v) { const who = Lines.voice(g, key), t = Lines.text(g, key, v, who); if (!t) return; const last = g.comm[g.comm.length - 1]; this.say(g, who, (who === 'anal' && last && last.who === 'cast' && g.t - last.t <= 2 && g.r() < .4 ? this.pick(g, Lines.REPLY) : '') + t); g.lastAn = who; },
+  say(g, who, text) { if (Lines.OFF) return; const S = (g.said ||= {}), n = S[text] || 0, last = (g.saidT ||= {})[text]; if (n >= (who === 'cast' ? 2 : 1) || (last != null && g.t - last < 90)) return; S[text] = n + 1; g.saidT[text] = g.t; g.comm.push({ t: g.t, who, text, by: this.voice(g, who), key: g.ltKey || null }); g.ltKey = null; },   // 같은 문장은 한 경기에 두 번까지
   clock: t => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`,
   pick(g, arr) { return arr[Math.floor(g.r() * arr.length)]; },
   cn: p => Champions.byId[p.c].name,

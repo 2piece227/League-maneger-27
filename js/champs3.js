@@ -114,10 +114,29 @@ const Champs3 = {
   Sim3.hook('tick', (g, p) => Champs3.formTick(g, p));
   // 카르마 R(만트라): 강화 Q가 3번에 1번꼴 (추가 피해 + 폭발) → 스킬 피해 평균 1.25배
   Sim3.hook('amp', (g, a, v, skill) => (skill && a.c === 'Karma' ? 1.25 : 1));
+  // 직접 설계 키트 3종 (v1 Kits → v3 훅)
+  //  럼블: 스킬마다 열기 +20, 50 이상(위험 지대)이면 스킬 피해 1.5배, 100이면 3초 과열(스킬 봉인 대신 피해 0.6배로 단순화), 싸움 밖에서는 식는다
+  //  암베사: Q · E 재사용(두 번째 타격) + 패시브 돌진 평타 → 스킬 피해 1.35배
+  //  크산테: R 뒤 8초 총공세 — 스킬 · 평타 피해 1.3배, 체력 상한 65% · 흡혈 20%는 Kits.allout/hpCap/vamp가 처리
+  Sim3.hook('amp', (g, a, v, skill) => {
+    switch (a.c) {
+      case 'Rumble': return skill ? ((a.over || 0) > g.t ? .6 : (a.heat || 0) >= 50 ? 1.5 : 1) : 1;
+      case 'Ambessa': return skill ? 1.35 : 1;
+      case 'KSante': return a.kit && a.kit.allout > g.t ? 1.3 : 1;
+    }
+    return 1;
+  });
+  Sim3.hook('tick', (g, p) => {
+    if (p.c !== 'Rumble' || !p.heat) return;
+    const inF = g.fights.some(f => f.mem.has(p));
+    p.heat = Math.max(0, p.heat - (inF ? 2 : 6));
+  });
   Sim3.hook('skill', (g, a, _, ctx) => {
     const t = T(g);
     if (a.c === 'Gnar' && a.form !== 'M' && ctx.hits && ctx.hits.length) a.rage = Math.min(100, (a.rage || 0) + 8);
     if (a.c === 'Lucian') a.lucP = t;
+    if (a.c === 'Rumble' && ctx.s.key !== 'R') { a.heat = Math.min(100, (a.heat || 0) + 20); if (a.heat >= 100) { a.over = g.t + 3; a.heat = 40; } }
+    if (a.c === 'KSante' && ctx.s.key === 'R') (a.kit ||= {}).allout = g.t + 8;
     if (a.c === 'Sivir' && ctx.s.key === 'W') a.sivW = t + 4;
   });
   Sim3.hook('hit', (g, a, v, ctx) => {
