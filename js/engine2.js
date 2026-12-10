@@ -665,7 +665,8 @@ const Sim2 = {
     L.forEach(p => {
       const pr = m < 14 && S.inLane(p) ? S.prio(g, p, m) : 0;
       const zoned = m < 14 && p.hp < .4 && g.pl.some(q => q.side !== k && !q.dead && q.role !== 'JGL' && S.dist(q.pos, p.pos) < 7);
-      const lh = Math.min(.97, (S.LH + (p.ovr - 75) * .006 + this.A(p, 'farming') * .04) * ((p.fx || {}).cs || 1) * (['farm', 'safe', 'hold'].includes(p.tac) ? 1.05 : 1) * (tower ? .8 + this.A(p, 'farming') * .05 : 1) * (1 + Math.min(0, pr) * .6) * (zoned ? .8 : 1)) * (p.role === 'SUP' ? .5 : 1);
+      const V3 = g.v3;   // v3: 실력 차 절반 · 포탑 밑 .9 · 주도권 패널티 .6→.3 — 14분 CS 차이 라인당 26 (같은 라인 시간 · 같은 미니언 수인데 막타율 .83 vs .68, LCK ~12)
+      const lh = Math.min(.97, (S.LH + (p.ovr - 75) * (V3 ? .003 : .006) + this.A(p, 'farming') * (V3 ? .025 : .04)) * ((p.fx || {}).cs || 1) * (['farm', 'safe', 'hold'].includes(p.tac) ? 1.05 : 1) * (tower ? (V3 ? .9 : .8) + this.A(p, 'farming') * .05 : 1) * (1 + Math.min(0, pr) * (V3 ? .3 : .6)) * (zoned ? .8 : 1)) * (p.role === 'SUP' ? .5 : 1);
       const c = dn / L.length * lh; p.cs += c; p.gold += c * gold;
     });
   },
@@ -686,7 +687,8 @@ const Sim2 = {
   // 접촉 (1초마다): 평타 사거리 안에 보이는 적이 들어오면 그냥 지나치지 않는다 — 친다(견제). 맞은 쪽은 싸우거나 물러난다. 둘 다 이길 만하면 교전
   //   (예전에는 마주침을 5.5 안에서만 보고, 그마저 확률로 '대치'로 넘겨 사거리 안에서 서로 요리조리 움직이기만 하는 장면이 있었다 — 베타 피드백)
   CONTACT_GO: .9,
-  CONTACT_GO3: .78,   // v3: 마주쳤을 때 들어가는 기준 승률. .9는 거의 이길 때만 싸워 14~25분 킬이 LCK의 절반(5.1 vs 11.0) → 경기가 늘어졌다
+  CONTACT_GO3: .78,
+  CATCH3: { b: .24, t: .24 },   // v3 14분 이후: 밀리는 쪽이 빠지다 잡힐 확률 (기본 · 붙을 수단이 있을 때 추가). .06/.14는 14~25분 킬 6.3 (LCK 11) → 9.5   // v3: 마주쳤을 때 들어가는 기준 승률. .9는 거의 이길 때만 싸워 14~25분 킬이 LCK의 절반(5.1 vs 11.0) → 경기가 늘어졌다
   contact(g) {
     const S = Sim, m = S.min(g); if (g.t < 100 || g.over) return;
     const busy = S.busySet(g), free = p => !p.dead && !p.recall && !p.tpCh && !p.fled && !busy.has(p) && !((p.cc || 0) > g.t);
@@ -715,7 +717,7 @@ const Sim2 = {
         if (!hs.length || !ws.length) continue;   // 앞에서 친 평타로 한쪽이 죽었거나(v3 1타씩) 묶여서 빠진 경우
         if (!home(wk)) {
           const tool = hs.some(q => this.kit(q).some(x => (['dash', 'init'].includes(x.kind) || ['stun', 'up', 'pull'].includes(x.cc)) && this.ready(g, q, x) && this.range(q, x) >= S.dist(q.pos, ws[0].pos)));
-          const catchP = .06 + (tool ? .14 : 0) - ws.reduce((s2, q) => s2 + this.A(q, 'mapAwareness'), 0) / Math.max(1, ws.length) * .12 + (ws.some(q => (q.slow || 0) > g.t) ? .15 : 0);
+          const C3 = g.v3 && m >= 14 ? this.CATCH3 : null, catchP = (C3 ? C3.b : .06) + (tool ? (C3 ? C3.t : .14) : 0) - ws.reduce((s2, q) => s2 + this.A(q, 'mapAwareness'), 0) / Math.max(1, ws.length) * .12 + (ws.some(q => (q.slow || 0) > g.t) ? .15 : 0);
           ws.forEach(q => S.retreat(g, q, 14)); if (g.v3) this.cede(g, wk, at);
           if (g.r() > catchP) continue;
         } }

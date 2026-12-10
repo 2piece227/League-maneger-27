@@ -905,6 +905,13 @@ const Sim = {
     const m = this.min(g), lead = this.lead(g, k);
     const mine = lead > 7000 || (deadO - deadK >= 3 && lead > -2000) || (m >= 24 && (lead > 3000 || deadO - deadK >= 2)) || (m >= 26 && lead > 2500) || (m >= 31 && lead > -1000) || m >= 35;   // 팽팽한 경기도 26분 이후 앞서면 · 30분 이후 크게 뒤지지 않으면 · 34분 이후면 바론을 노린다
     const contest = this.near(g, this.other(k), Rift.pos('BAR'), 18).length >= 3 && this.lead(g, k) > -6000;
+    // v3: 바론은 이유가 있을 때만 (LCK 1.17개 · 바론 팀 승률 높음). 뒤진 팀이 시간만 보고 치던 것(31분 -1000 · 35분 무조건) → 인원 우위나 앞설 때
+    //   엔진 1.83개 · 바론 팀 승률 .69 · 22분에 골드 뒤진 팀이 먹기도 했다
+    if (g.v3) {
+      const up = deadO - deadK;
+      const mine3 = lead > 7000 || (up >= 3 && lead > -3000) || (up >= 2 && m >= 22) || (m >= 24 && lead > 3000) || (m >= 27 && lead > 1500 && up >= 0) || (m >= 31 && lead > 0 && up >= 0) || (m >= 38 && up >= 1);
+      return mine3 || (contest && (lead > -2500 || up >= 1));
+    }
     return mine || contest;
   },
   OBJ_SETUP: 75, OBJ_EARLY: 45, OBJ_EARLY_LANER: 30,
@@ -1222,7 +1229,7 @@ const Sim = {
       let to = p.hold ? p.hold.to : p.goal; if (!to) return;
       // v3: 방금 피한 적 쪽으로 가는 길이면 그 자리에서 기다린다 (거리를 지킨다)
       if (p.shy && !p.hold) { if (p.shy.until <= g.t || g.fights.some(f => f.mem.has(p))) p.shy = null; else { const ds = this.dist(p.pos, p.shy.at); if (ds < 14 && this.dist(to, p.shy.at) < ds) to = p.pos; } }
-      // v3: 포탑 사거리에 막혀 포기한 목적지(p.ban)는 30초 동안 그 앞(우리 쪽으로 9칸)에서 기다린다 — 막힘 → 억지 통과 → 밀려남을 되풀이하던 것
+      // v3: 포탑 사거리에 막혀 포기한 목적지(p.ban)는 15초 동안 그 앞(30초는 제자리에 오래 서 있는 장면이 늘었다)(우리 쪽으로 9칸)에서 기다린다 — 막힘 → 억지 통과 → 밀려남을 되풀이하던 것
       if (this.cur3 && p.ban && !p.hold) { if (p.ban.until <= g.t) p.ban = null; else if (this.dist(to, p.ban.at) < 6) to = p.ban.wait; }
       to = this.safeTo(g, p, to);   // 포탑 사거리 안으로는 웨이브가 있을 때 · 다이브 때만
       if (this.dist(p.pos, to) < 2.5 && !(p.hold && p.fmt && g.fights.some(f => f.id === p.fmt))) to = this.clampP([to[0] + Math.sin((g.t + i * 13) / 6) * 1.1, to[1] + Math.cos((g.t + i * 7) / 8) * 1.1]);
@@ -1250,7 +1257,7 @@ const Sim = {
         const sp = Rift.safePath(was, to, q => this.danger(g, p.side, q, 0));
         if (sp && sp.length) { p.rt = { to, pts: sp, safe: true, t: g.t }; p.budget = dv; this.walk(p, to, dv); if (blocked()) { p.pos = was; p.trail = [was]; p.rt = null; } }
         if (this.dist(p.pos, was) < .05 && (p.blk = (p.blk || 0) + 1) >= 3) {
-          if (this.cur3 && !p.hold && !this.danger(g, p.side, was, 0)) { const w = this.toward(to, p.side, 9); p.ban = { at: [...to], wait: this.danger(g, p.side, w, 0) ? [...was] : w, until: g.t + 30 }; }
+          if (this.cur3 && !p.hold && !this.danger(g, p.side, was, 0)) { const w = this.toward(to, p.side, 9); p.ban = { at: [...to], wait: this.danger(g, p.side, w, 0) ? [...was] : w, until: g.t + 15 }; }
           else p.pass = g.t + 4;
           p.blk = 0;
         }

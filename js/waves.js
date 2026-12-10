@@ -209,6 +209,7 @@ Object.assign(Sim, {
         if (g.r() < .5) this.line(g, 'inhibUp', { t: s.t.short, lane: this.laneKo(l) });
       }); });
   },
+  BARON_SIEGE3: 1.5,
   siegeTick(g, m) {
     const busy = this.busySet(g), seen = new Set();
     const order = ['B', 'R'].flatMap(k => this.LANES3.map(lane => [k, lane, this.structOf(g, this.other(k), lane)])).sort((x, y) => (/nexus/.test(y[2].kind) ? 1 : 0) - (/nexus/.test(x[2].kind) ? 1 : 0));
@@ -220,7 +221,7 @@ Object.assign(Sim, {
       // 우리 미니언이 포탑을 받아 주고 있으면 사거리 안(8)에 선 챔피언도 같이 친다. 예전에는 6.5라 웨이브 뒤에 선 라이너가 경계 밖에서 구경만 했다 (미니언이 붙어 있고 2명 이상 근처일 때 67%가 안 쳤다 — 베타 피드백)
       const atk = this.alive(g, k).filter(p => !p.recall && !p.tpCh && !busy.has(p) && this.dist(p.pos, st.pos) <= (shoot && !bare0 ? 8 : 6.5)); if (!atk.length) continue;
       const bare = bare0 && !forced;   // 탱킹 공성 중이면 미니언 없이도 제대로 친다
-      const dmg = atk.reduce((a, p) => a + this.ctOf(p, m) * (this.dist(p.pos, st.pos) <= 6.5 ? 1 : .5), 0) * (st.kind === 'nexus' ? 1.4 : 1) * (bare ? .4 : 1) * (this.cur3 && this.buffed(g, k, st.pos) ? Math.max(this.gate(st, m), .8) * 1.5 : this.gate(st, m)) * this.TW_K * (1 + Math.max(0, Math.min(1, (this.lead(g, k) - 6000) / 8000)) * this.CLOSE);
+      const dmg = atk.reduce((a, p) => a + this.ctOf(p, m) * (this.dist(p.pos, st.pos) <= 6.5 ? 1 : .5), 0) * (st.kind === 'nexus' ? 1.4 : 1) * (bare ? .4 : 1) * (this.cur3 && this.buffed(g, k, st.pos) ? Math.max(this.gate(st, m), .8) * this.BARON_SIEGE3 : this.gate(st, m)) * this.TW_K * (1 + Math.max(0, Math.min(1, (this.lead(g, k) - 6000) / 8000)) * this.CLOSE);
       // v3: 바론 버프를 든 공성은 시간 보정(G1 · G2)을 받지 않고 1.5배 — 바론을 잡고도 억제기를 못 깨 경기당 바론 1.9개 · 40분 넘는 경기가 많았다 (LCK 1.2개)
       // 공허 유충: 한 마리당 포탑 피해 +5% (최대 +15%), 전령: 잡은 뒤 처음 닿은 바깥 · 2차 포탑에 돌진 (포탑 체력 30%)
       const sd = g.side[k], grub = st.kind === 'tower' ? 1 + Math.min(3, sd.grubs || 0) * .05 : 1;
