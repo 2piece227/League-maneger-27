@@ -57,6 +57,7 @@ Object.assign(Sim3, {
     return (C[c] = { max, first: max });
   },
   rank(p, key) {
+    key = key[0];   // 변신 챔피언의 두 번째 폼 스킬(Q2 · W2 · E2)은 같은 칸의 랭크를 따른다
     const lvl = Math.max(1, Math.min(18, p.lvl || 1)), rR = Math.min(3, Math.max(1, Math.floor((lvl - 1) / 5)));
     if (key === 'R') return rR;
     const O = this.order(p.c), memo = (O.r ||= []);
@@ -76,6 +77,7 @@ Object.assign(Sim3, {
     return { r: s.resource, v: s.cost[this.rank(a, key) - 1] ?? s.cost[0] ?? 0 };
   },
   ready(g, a, s) {
+    if (typeof Champs3 !== 'undefined' && !Champs3.formOk(g, a, s)) return false;   // 변신 챔피언: 지금 폼의 스킬만
     if (!Sim2.ready.call(this, g, a, s)) return false;
     const c = this.costOf(a, s.key); if (!c) return true;
     if (c.r === 'ENERGY') return (a.en || 0) >= c.v;
@@ -282,6 +284,13 @@ Object.assign(Sim3, {
       else if ((p.cc || 0) > g.t && !g.fights.some(f => f.mem.has(p))) p.msF = 0;
       else if ((p.slow || 0) > g.t) p.msF *= 1 - (p.slowV || this.SLOW);
     }
+  },
+  // 스킬 목록: 변신 챔피언은 두 번째 폼 스킬(Q2 · W2 · E2)을 더한다 (js/champs3.js FORM)
+  kit(p) {
+    if (p.k2) return p.k2;
+    const base = Sim2.kit.call(this, p);
+    if (typeof Champs3 !== 'undefined' && Champs3.FORM[p.c]) p.k2 = Champs3.formKit(p, base);
+    return p.k2;
   },
   tick(g) {
     Sim2.tick.call(this, g);

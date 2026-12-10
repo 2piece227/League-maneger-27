@@ -20,13 +20,82 @@ const Champs3 = {
   //  진: 공격 속도가 늘지 않고(추가 공속은 공격력으로) 4발 뒤 2.5초 장전 → 실제 초당 약 0.5발
   as(a, A) { return a.c === 'Jhin' ? .5 : A.as; },
   has(c, k) { const x = this.K[c]; return !!(x && x[k]); },
+
+  // ---------- 변신 챔피언 ----------
+  //  스킬 데이터(skill-dmg)에는 한쪽 폼만 있다. 두 번째 폼 스킬을 Q2 · W2 · E2로 더하고(피해 · 쿨타임은 아래 표, 모양 · 사거리는 skill-fx의 두 번째 줄 fx2),
+  //  매초 폼을 고른다. 지금 폼이 아닌 스킬은 못 쓴다 (Sim3.ready → formOk). 폼 전환에는 전환 대기(swap)가 있다
+  //  피해 표 형식은 data/skill-dmg.json과 같다: t 피해 종류 · b 기본 피해(랭크별) · r [[계수(랭크별), 기준 스탯]]
+  FORM: {
+    // 제이스: 해머(H, 데이터 기본) ↔ 캐논(C). 가까우면 해머로 때리고, 멀면 캐논으로 포킹 (전환 R 6초)
+    //  캐논 Q 전격 폭발: 55~330 + 추가 공격력 120% (가속 관문을 통과하면 1.4배 → 평균 1.25배로) · W 초전하: 평타 3번 75~125% · E 가속 관문: 이동 (피해 없음)
+    Jayce: { base: 'H', alt: 'C', swap: 6, kind: { Q: 'atk', W: 'atk', E: 'esc' },
+      dm: { Q: { t: 'p', b: [69, 138, 206, 275, 344, 413], r: [[[150, 150, 150, 150, 150, 150], 'bad']] }, W: { t: 'p', b: [0], r: [[[225, 240, 255, 270, 285, 300], 'ad']] } },
+      cd: { Q: [8], W: [13, 11.4, 9.8, 8.2, 6.6, 5], E: [16] },
+      pick(g, p, d) { return d > 3.4 ? 'C' : 'H'; } },
+    // 나르: 미니(데이터 기본) ↔ 메가(M). 싸우는 동안 분노가 차고(초당 7 · 스킬 맞히면 +8), 100이면 15초 메가 → 끝나면 분노 0. 궁(나르!)은 메가일 때만
+    //  메가 Q 돌덩이: 25~205 + 공격력 140% · W 쿵쾅: 25~145 + 공격력 100% (기절) · E 우지끈: 80~220 + 최대 체력 6%
+    Gnar: { base: '', alt: 'M', swap: 0, kind: { Q: 'atk', W: 'atk', E: 'dash' }, rOnly: 'M',
+      dm: { Q: { t: 'p', b: [25, 70, 115, 160, 205], r: [[[140, 140, 140, 140, 140], 'ad']] }, W: { t: 'p', b: [25, 55, 85, 115, 145], r: [[[100, 100, 100, 100, 100], 'ad']] }, E: { t: 'p', b: [80, 115, 150, 185, 220], r: [[[6, 6, 6, 6, 6], 'hp']] } },
+      cd: { Q: [20, 17.5, 15, 12.5, 10], W: [7], E: [22, 19.5, 17, 14.5, 12] } },
+    // 니달리: 사람(데이터 기본) ↔ 퓨마(K). 붙으면 퓨마로 할퀴고, 떨어지면 사람으로 창 (전환 R 3초)
+    //  퓨마 Q 숨통 끊기: 대상 잃은 체력에 비례해 커짐 (평균 1.6배로) · W 급습: 돌진 + 범위 피해 · E 할퀴기: 부채꼴 피해
+    Nidalee: { base: '', alt: 'K', swap: 3, kind: { Q: 'atk', W: 'dash', E: 'atk' },
+      dm: { Q: { t: 'm', b: [8, 48, 88, 128, 168], r: [[[64, 64, 64, 64, 64], 'ad'], [[120, 120, 120, 120, 120], 'ap']] }, W: { t: 'm', b: [55, 80, 110, 140, 170], r: [[[30, 30, 30, 30, 30], 'ap']] }, E: { t: 'm', b: [80, 125, 170, 215, 260], r: [[[45, 45, 45, 45, 45], 'ap']] } },
+      cd: { Q: [6], W: [6], E: [6] },
+      pick(g, p, d) { return d < 3 ? 'K' : ''; } },
+    // 엘리스: 사람(데이터 기본) ↔ 거미(S). 사람 Q · W를 쓴 뒤 붙으면 거미로 물고, 사람 스킬이 돌아오면 다시 사람 (전환 R 3초)
+    //  거미 Q 독이빨: 70~210 + 잃은 체력 8% · W 광란의 질주: 공격 속도 (피해 없음 → 빠짐) · E 줄타기: 이동
+    Elise: { base: '', alt: 'S', swap: 3, kind: { Q: 'atk', E: 'dash' },
+      dm: { Q: { t: 'm', b: [70, 105, 140, 175, 210], r: [[[8, 8, 8, 8, 8], 'tmiss']] } },
+      cd: { Q: [6], E: [22, 21, 20, 19, 18] },
+      pick(g, p, d) { const t = g.tt ?? g.t, hq = (p.cd2 || {}).Q || 0; return d < 3.2 && hq > t + 1.5 ? 'S' : ''; } },
+  },
+  // 두 번째 폼 스킬의 피해 · 쿨타임을 CStats에 넣는다 (Q2 · W2 · E2). 데이터가 늦게 읽혀도 처음 쓸 때 넣는다
+  formData(c) {
+    const F = this.FORM[c], b = CStats.of(c); if (!F || !b || F._in) return;
+    const D = (CStats.dmg[c] ||= {});
+    for (const [k, d] of Object.entries(F.dm)) D[k + '2'] = d;
+    const sk = (b.sk ||= {}); for (const [k, cd] of Object.entries(F.cd)) sk[k + '2'] = { cd, cost: null, resource: null };
+    F._in = 1;
+  },
+  formKit(p, base) {
+    const F = this.FORM[p.c]; this.formData(p.c);
+    const out = base.map(s => (['Q', 'W', 'E'].includes(s.key) ? { ...s, form: F.base } : s.key === 'R' && F.rOnly ? { ...s, form: F.rOnly } : s));
+    for (const s of Skills.of(p.c)) {
+      if (!['Q', 'W', 'E'].includes(s.key) || !s.fx2 || !F.kind[s.key]) continue;
+      const k = s.key + '2', dm = !!(CStats.dmg[p.c] || {})[k], kind = F.kind[s.key];
+      if (!dm && !['dash', 'init', 'esc'].includes(kind) && !Sim3.CC[s.fx2.cc]) continue;
+      out.push({ ...s, key: k, name: s.mega || s.name, fx: s.fx2, kind, shape: s.fx2.s, cc: s.fx2.cc || '', dmg: dm, sh: false, oh: null, form: F.alt });
+    }
+    return out;
+  },
+  formOk(g, a, s) { const F = this.FORM[a.c]; return !F || s.form == null || (a.form || F.base) === s.form; },
+  // 매초 폼 고르기 (Sim3 tick 훅)
+  formTick(g, p) {
+    const F = this.FORM[p.c]; if (!F || p.dead) return;
+    const t = g.t, f = g.fights.find(x => x.mem.has(p));
+    if (p.c === 'Gnar') {
+      if ((p.mega || 0) > t) return;
+      if (p.form === 'M') { p.form = ''; p.rage = 0; return; }
+      p.rage = Math.max(0, Math.min(100, (p.rage || 0) + (f ? 7 : -2)));
+      if (p.rage >= 100 && f) { p.form = 'M'; p.mega = t + 15; }
+      return;
+    }
+    if ((p.swapT || 0) > t || p.lvl < 1) return;
+    const foes = g.pl.filter(q => q.side !== p.side && !q.dead);
+    const d = foes.reduce((m, q) => Math.min(m, Sim.dist(q.pos, p.pos)), 99);
+    const want = d > 12 ? F.base : F.pick(g, p, d);
+    if (want !== (p.form ?? F.base)) { p.form = want; p.swapT = t + F.swap; }
+  },
 };
 
 (() => {
   if (typeof Sim3 === 'undefined') return;
   const T = g => g.tt ?? g.t;
+  Sim3.hook('tick', (g, p) => Champs3.formTick(g, p));
   Sim3.hook('skill', (g, a, _, ctx) => {
     const t = T(g);
+    if (a.c === 'Gnar' && a.form !== 'M' && ctx.hits && ctx.hits.length) a.rage = Math.min(100, (a.rage || 0) + 8);
     if (a.c === 'Lucian') a.lucP = t;
     if (a.c === 'Sivir' && ctx.s.key === 'W') a.sivW = t + 4;
   });
