@@ -33,7 +33,44 @@ Object.assign(Sim3, {
   maxHP(p) { const s = CStats.now(p); return s ? s.maxHP : 1000; },
 
   // ---------- 자원 ----------
-  rank(p, key) { return key === 'R' ? Math.min(3, Math.max(1, Math.floor((p.lvl - 1) / 5))) : Math.min(5, Math.max(1, Math.ceil(p.lvl / 3.6))); },
+  // 스킬 랭크: 선마 순서대로 (1~3레벨은 셋 다 하나씩, 그다음은 먼저 올리는 스킬부터 — 랭크는 (레벨+1)/2를 넘지 못한다 · R은 6 · 11 · 16)
+  //  순서: 솔랭 타임라인 데이터(SO, tools/scrape/soloq-skillorder.mjs)가 있으면 그것, 없으면 5랭크 기본 피해가 큰 스킬부터 (같으면 Q · E · W)
+  //  예전: Q · W · E가 레벨에 따라 똑같이 올라, 주력 스킬이 초반에 실제보다 약하고 보조 스킬은 셌다
+  SO: null,
+  // 프로 경기에 자주 나오는 챔피언의 일반적인 선마 순서 (데이터를 받기 전 임시 표 · 직접 작성)
+  SO0: { Rumble: 'QEW', Ezreal: 'QEW', Ryze: 'QEW', Ambessa: 'QEW', Vi: 'QEW', Pantheon: 'QEW', Alistar: 'QWE', Corki: 'QEW', JarvanIV: 'QEW', Nautilus: 'QEW', Varus: 'QEW',
+    KSante: 'QWE', Jhin: 'QWE', Taliyah: 'QEW', MonkeyKing: 'QEW', Rell: 'QWE', Sion: 'QEW', Rakan: 'QWE', Aurora: 'QEW', Azir: 'QWE', Jayce: 'QWE', Orianna: 'QWE', Gnar: 'QWE',
+    Lucian: 'QEW', Renekton: 'QEW', Ahri: 'QEW', Viktor: 'QEW', Neeko: 'QEW', Bard: 'QWE', Kaisa: 'QEW', Ashe: 'WQE', Naafiri: 'QEW', Galio: 'QEW', Leona: 'WEQ', Lulu: 'EWQ',
+    Annie: 'QWE', Karma: 'QEW', Nocturne: 'QEW', Skarner: 'QEW', MissFortune: 'QEW', Seraphine: 'QEW', Sivir: 'QWE', Poppy: 'QEW', LeeSin: 'QEW', Trundle: 'QWE', Xayah: 'QWE',
+    Braum: 'QEW', Caitlyn: 'QWE', Gwen: 'QEW', Yone: 'QWE', Akali: 'QEW', Sejuani: 'WEQ', Yorick: 'QEW', Sylas: 'QWE', Cassiopeia: 'EQW', Renata: 'QEW', Milio: 'QEW', Jax: 'EQW',
+    Nami: 'WEQ', Kalista: 'EQW', Ornn: 'QWE', Syndra: 'QWE', Aatrox: 'QEW', Anivia: 'EQW', Ziggs: 'QEW', Maokai: 'QWE', Camille: 'QEW', Shen: 'QEW', Olaf: 'QEW', TwistedFate: 'QWE',
+    Qiyana: 'QEW', Zeri: 'QEW', Senna: 'QEW', Tristana: 'EQW', Nidalee: 'QEW', Jinx: 'QWE', Viego: 'QEW', DrMundo: 'QEW', Lillia: 'QWE', Gragas: 'QEW', Leblanc: 'QWE', Elise: 'QWE',
+    Vayne: 'QWE', Thresh: 'QEW', Kennen: 'QWE', Zyra: 'QEW', Smolder: 'QEW', Chogath: 'QEW', Pyke: 'EQW', Blitzcrank: 'QEW', Malphite: 'QEW', Draven: 'QWE', Lux: 'EQW', Zed: 'QEW',
+    Yasuo: 'QEW', Lissandra: 'QWE', XinZhao: 'QEW', Wukong: 'QEW' },
+  order(c) {
+    const C = (this._ord ||= {}); if (C[c]) return C[c];
+    const so = this.SO && this.SO[c];
+    if (so && /^[QWE]{3}$/.test(so.max)) return (C[c] = { max: so.max.split(''), first: /^[QWE]{3}$/.test(so.first) ? so.first.split('') : so.max.split('') });
+    const t = this.SO0[c]; if (t) return (C[c] = { max: t.split(''), first: t.split('') });
+    const D = (typeof CStats !== 'undefined' && CStats.dmg[c]) || {}, v = k => { const b = D[k] && D[k].b; return Array.isArray(b) ? b[b.length - 1] || 0 : +b || 0; };
+    const max = ['Q', ...['E', 'W'].sort((a, b) => v(b) - v(a))];   // 표에 없으면 Q 먼저 (대부분의 챔피언), 나머지는 기본 피해 순
+    return (C[c] = { max, first: max });
+  },
+  rank(p, key) {
+    const lvl = Math.max(1, Math.min(18, p.lvl || 1)), rR = Math.min(3, Math.max(1, Math.floor((lvl - 1) / 5)));
+    if (key === 'R') return rR;
+    const O = this.order(p.c), memo = (O.r ||= []);
+    if (!memo[lvl]) {
+      const r = { Q: 0, W: 0, E: 0 };
+      for (let L = 1; L <= lvl; L++) {
+        if (L === 6 || L === 11 || L === 16) continue;
+        if (L <= 3) { r[O.first[L - 1]]++; continue; }
+        const cap = Math.min(5, Math.floor((L + 1) / 2)), k = O.max.find(x => r[x] < cap); if (k) r[k]++;
+      }
+      memo[lvl] = r;
+    }
+    return Math.max(1, memo[lvl][key] || 0);
+  },
   costOf(a, key) {
     const b = CStats.of(a.c), s = b && b.sk && b.sk[key]; if (!s || !s.cost || !s.resource || /MANA/.test(s.resource)) return null;
     return { r: s.resource, v: s.cost[this.rank(a, key) - 1] ?? s.cost[0] ?? 0 };

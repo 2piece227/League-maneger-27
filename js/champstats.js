@@ -59,6 +59,11 @@ const CStats = {
   },
   // 평타에 붙는 스킬 (스킬 데이터 설명의 'basic attacks ... on-hit / bonus damage for N seconds'): 쓰면 지속 동안 평타마다 그 스킬 피해가 붙는다
   //  d 지속(엔진 초, 실제의 절반) · e 평타 몇 번에 한 번(1 = 매번) · always 패시브처럼 늘 · rep 평타를 대신한다 (아지르 병사 · 제리 Q)
+  // 스킬 랭크: v2는 레벨에 따라 Q · W · E가 똑같이 오른다. v3 경기 중이면 챔피언 선마 순서대로 (js/combat3.js Sim3.rank)
+  rankOf(p, key) {
+    if (typeof Sim3 !== 'undefined' && typeof Sim !== 'undefined' && Sim.cur3) return Sim3.rank(p, key);
+    return key === 'R' ? Math.min(3, Math.max(1, Math.floor((p.lvl - 1) / 5))) : Math.min(5, Math.max(1, Math.ceil(p.lvl / 3.6)));
+  },
   OH: { Azir: { W: { d: 5, e: 1, rep: 1 } }, Zeri: { Q: { always: 1, e: 1, rep: 1 } }, KogMaw: { W: { d: 4, e: 1 } }, MasterYi: { E: { d: 2.5, e: 1 } },
     Varus: { W: { always: 1, e: .33 } }, Vayne: { W: { always: 1, e: 1 / 3 } }, Vi: { W: { always: 1, e: 1 / 3 } }, Teemo: { E: { always: 1, e: 1 } },
     Gwen: { E: { d: 2, e: 1 } }, Shen: { Q: { d: 4, e: .5 } }, Sett: { Q: { d: 2.5, e: .6 } }, Udyr: { Q: { d: 2, e: .6 } }, Yunara: { Q: { d: 3, e: 1 } },
@@ -101,7 +106,7 @@ const CStats = {
   // 스킬 한 방의 피해 (data/skill-dmg.json, 현재 랭크 · 스탯 · 대상 체력으로): { p 물리, m 마법, t 고정 } (실제 수치)
   skillDmg(p, key, v) {
     const d = (this.dmg[p.c] || {})[key], A = this.now(p), V = this.now(v), b = this.of(p.c); if (!d || !A || !V || !b) return null;
-    const rank = key === 'R' ? Math.min(3, Math.max(1, Math.floor((p.lvl - 1) / 5))) : Math.min(5, Math.max(1, Math.ceil(p.lvl / 3.6))), at = x => Array.isArray(x) ? x[Math.min(x.length, rank) - 1] : x;
+    const rank = this.rankOf(p, key), at = x => Array.isArray(x) ? x[Math.min(x.length, rank) - 1] : x;
     const G = this.grow(p.lvl), AO = typeof Kits !== 'undefined' && Kits.allout(p), keep = AO ? 1 / .15 : 1;   // 총공세 중에도 계수용 추가 방어 · 마저는 그대로
     const st = { ap: A.ap, ad: A.ad, bad: A.bonusAD, hp: A.maxHP, bhp: A.maxHP - (b.hp + b.hpL * G), arm: A.arm, barm: Math.max(0, A.arm - (b.arm + b.armL * G)) * keep, bmr: Math.max(0, A.mr - (b.mr + b.mrL * G)) * keep, mp: A.mpMax };
     const tHP = V.maxHP, tCur = Math.max(0, v.hp) * tHP;
@@ -115,7 +120,7 @@ const CStats = {
   },
   shield(p, key, to = p) {
     const d = (this.shields[p.c] || {})[key], A = this.now(p), T = this.now(to), b = this.of(p.c); if (!d || !A || !T) return null;
-    const rank = key === 'R' ? Math.min(3, Math.max(1, Math.floor((p.lvl - 1) / 5))) : Math.min(5, Math.max(1, Math.ceil(p.lvl / 3.6))), at = v => Array.isArray(v) ? v[Math.min(v.length, rank) - 1] : v;
+    const rank = this.rankOf(p, key), at = v => Array.isArray(v) ? v[Math.min(v.length, rank) - 1] : v;
     const G = this.grow(p.lvl), baseHP = b.hp + b.hpL * G, baseArm = b.arm + b.armL * G, baseMR = b.mr + b.mrL * G;
     const st = { ap: A.ap, ad: A.ad, bad: A.bonusAD, hp: A.maxHP, bhp: A.maxHP - baseHP, arm: A.arm - baseArm, mr: A.mr - baseMR, mp: A.mpMax };
     const amt = at(d.b) + d.r.reduce((a, [v, t]) => a + at(v) / 100 * (st[t] || 0), 0);
@@ -126,13 +131,13 @@ const CStats = {
   // 스킬 소모 (현재 레벨의 랭크)
   cost(p, key) {
     const b = this.of(p.c), s = b && b.sk && b.sk[key]; if (!s || !s.cost || (s.resource && !/MANA/.test(s.resource))) return 0;
-    const rank = key === 'R' ? Math.min(3, Math.max(1, Math.floor((p.lvl - 1) / 5))) : Math.min(5, Math.max(1, Math.ceil(p.lvl / 3.6)));
+    const rank = this.rankOf(p, key);
     return s.cost[rank - 1] || s.cost[0] || 0;
   },
   // 스킬 재사용 대기 (초, 현재 랭크)
   cd(p, key) {
     const b = this.of(p.c), s = b && b.sk && b.sk[key]; if (!s || !s.cd) return null;
-    const rank = key === 'R' ? Math.min(3, Math.max(1, Math.floor((p.lvl - 1) / 5))) : Math.min(5, Math.max(1, Math.ceil(p.lvl / 3.6)));
+    const rank = this.rankOf(p, key);
     return s.cd[rank - 1] || s.cd[0];
   },
 };
