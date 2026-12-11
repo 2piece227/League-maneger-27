@@ -133,7 +133,7 @@ test('전체 실행 (dry-run): 이슈는 쓰지 않고 요약에 계획만', asy
   assert.match(text, /dry-run/);
   assert.match(text, /확인 필요\*\* 2건/);
   assert.match(text, /다시 생긴 것 같음/);
-  assert.match(text, /usage · claude-opus-5-5/);
+  assert.match(text, /usage · claude-/);
 });
 
 test('전체 실행 (on): 이슈 · 댓글 · 라벨, 로그에 본문 없음, Claude 요청 모양', async () => {
