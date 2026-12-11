@@ -27,8 +27,9 @@ test('snowflake ↔ 시각', () => {
 });
 
 test('설정 자리표시자를 알아챈다', () => {
-  const cfg = JSON.parse(readFileSync(path.join(HERE, 'config.json'), 'utf8'));
-  assert.ok(configProblems(cfg).length >= 3);
+  const cfg = { discord: { readChannels: [{ id: '여기에-채널-ID' }], opsChannelId: '여기에-운영-채널-ID', operatorIds: ['여기에-내-ID'] } };
+  assert.equal(configProblems(cfg).length, 3);
+  assert.equal(configProblems({ discord: { readChannels: [{ id: '1574047990329508020' }], opsChannelId: '1574047990329508021', operatorIds: [] } }).length, 0);
 });
 
 const M = (id, authorId, operator = false) => ({ id, authorId, operator, channelId: '1', place: '#x', time: 0, content: 'x', images: [], otherFiles: 0, replyTo: null });

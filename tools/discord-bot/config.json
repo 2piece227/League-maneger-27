@@ -4,8 +4,9 @@
   "devBranch": "claude/fervent-planck-qsjvs4",
   "discord": {
     "readChannels": [
-      { "id": "여기에-버그제보-채널-ID", "note": "버그 제보 (포럼이면 스레드까지 읽음)" },
-      { "id": "여기에-건의-채널-ID", "note": "건의" }
+      { "id": "1574047990329508020", "note": "버그 제보" },
+      { "id": "1574048543642099753", "note": "피드백 제안" },
+      { "id": "1574050705755340860", "note": "채팅" }
     ],
     "opsChannelId": "여기에-비공개-운영-채널-ID",
     "operatorIds": ["여기에-내-디스코드-사용자-ID"],
