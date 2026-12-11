@@ -112,14 +112,14 @@ Object.assign(Coach, {
   // 코치 한 명: 능력치 4개 + 특성 (full: 프로필용, 설명까지)
   statsHtml(s, t, full) {
     const c = this.of(s, t), head = this.headOf(t) === s;
-    return `<div class="co-st">${this.STATS.map(([k, l]) => `<div class="co-row"><span>${l}</span>${this.bar(c[k])}<b>${c[k]}${head ? `<small>→${Math.round(c[k] * this.HEAD * 10) / 10}</small>` : ''}</b></div>`).join('')}</div>`
+    return `<div class="co-st">${this.STATS.map(([k, l]) => `<div class="co-row"><span>${l}</span>${this.bar(c[k])}<b>${Number.isInteger(+c[k]) ? c[k] : (+c[k]).toFixed(1)}${head ? `<small>→${Math.round(c[k] * this.HEAD * 10) / 10}</small>` : ''}</b></div>`).join('')}</div>`
       + ((c.traits || []).length ? (full ? (c.traits || []).map(x => this.TRAITS[x] ? `<p class="pp-line">${this.chip(x)} ${UI.esc(this.TRAITS[x][1])}</p>` : '').join('') : `<div class="co-trs">${c.traits.map(x => this.chip(x)).join('')}</div>`) : (full ? '<p class="ms-none">특성 없음</p>' : ''));
   },
   // 팀 코칭 요약 (분업 결과)
   teamHtml(t) {
     const c = this.team(t);
     return `<div class="card co-team"><div class="card-head"><h3>팀 코칭 <small>${this.mine(t) ? '분업 · 헤드 코치 자리는 감독(나)' : `분업 · 헤드 코치 ×${this.HEAD}`}</small></h3></div>
-      <div class="co-st">${this.STATS.map(([k, l]) => `<div class="co-row"><span>${l}</span>${this.bar(c[k])}<b>${c[k]}</b><small>${c.by[k] ? UI.esc(c.by[k].name) : '-'}</small></div>`).join('')}</div>
+      <div class="co-st">${this.STATS.map(([k, l]) => `<div class="co-row"><span>${l}</span>${this.bar(c[k])}<b>${Number.isInteger(+c[k]) ? c[k] : (+c[k]).toFixed(1)}</b><small>${c.by[k] ? UI.esc(c.by[k].name) : '-'}</small></div>`).join('')}</div>
       ${c.traits.size ? `<div class="co-trs">${[...c.traits].map(x => this.chip(x)).join('')}</div>` : '<p class="ms-none">적용 중인 특성 없음</p>'}</div>`;
   },
 });

@@ -50,6 +50,7 @@ body.on-title .mu { bottom: calc(var(--footer-h, 34px) + 196px); }
 .t2-mode.fz .t2-mb button:hover:not(:disabled) { border-color: #b07cff; background: rgba(176, 124, 255, .14); }
 /* 불러오기: 커리어 목록 */
 .ld-list { display: flex; flex-direction: column; gap: 8px; max-height: min(60vh, 520px); overflow-y: auto; }
+.ld-list > * { flex-shrink: 0; }  /* 커리어가 많아도 칸이 눌려 버튼이 잘리지 않게: 넘치면 스크롤 */
 .ld-empty { color: var(--muted); font-size: 13px; }
 .ld-car { border: 1px solid rgba(255, 255, 255, .08); border-radius: 10px; overflow: hidden; } .ld-car.on { border-color: rgba(200, 162, 74, .5); }
 .ld-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: rgba(255, 255, 255, .03); border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
