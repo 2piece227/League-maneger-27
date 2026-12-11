@@ -288,7 +288,7 @@ const Packs = {
       <div class="pk-ovr"><b>${c.ovr}</b><span class="pk-pos">${c.head ? 'HEAD' : 'COACH'}</span></div>
       <div class="pk-art">${c.photo ? `<img src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i>${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${UI.esc(c.name)}</div>
-      <div class="pk-cst">${Object.entries(this.FIELD).map(([k, v]) => `<span><small>${v}</small><b>${c.st[k]}</b></span>`).join('')}</div>
+      <div class="pk-cst">${Object.entries(this.FIELD).map(([k, v]) => `<span><small>${v}</small><b>${(v => Number.isInteger(+v) ? v : (+v).toFixed(1))(c.st[k])}</b></span>`).join('')}</div>
       ${c.traits.length ? `<div class="pk-trait">✦ ${UI.esc(c.traits[0])}${c.traits.length > 1 ? ` +${c.traits.length - 1}` : ''}</div>` : ''}
       <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="">` : ''}${G.team(c.team, 'xs')}${this.lgMark(c.league)}</div>
     </div>`;
