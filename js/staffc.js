@@ -19,8 +19,11 @@ const StaffC = {
       s.seeded = 1; const F = ['draft', 'tactic', 'develop', 'manage'];
       for (let i = 0; i < 8; i++) { const c = this.gen(F[i % 4], 9.5 + (i % 4) * 1.4 + (i >= 4 ? 1.5 : 0), 'seed' + (App.state.seed || '') + i); s.stats[c.id] = c.stats; const { stats, ...o } = c; s.pool.push(o); }
     }
+    // 코치가 옮겨 간 팀(add)이 소유자: 원래 팀 기본 명단에도 남아 있으면 뺀다 (시즌이 바뀌며 팀 ID · 명단이 새로 깔려 데려온 코치가 이전 팀 소속으로도 잡히고, 계약 연장 창이 이전 팀으로 뜨던 문제)
+    const own = {}; Object.entries(s.add).forEach(([tid, L]) => (L || []).forEach(o => { own[o.id] = tid; }));
+    const me = App.state && App.state.teamId; (s.add[me] || []).forEach(o => { own[o.id] = me; });
     App.db.teams.forEach(t => {
-      const rem = s.rem[t.id] || {}; t.staff = (t.staff || []).filter(x => !rem[x.id]);
+      const rem = s.rem[t.id] || {}; t.staff = (t.staff || []).filter(x => !rem[x.id] && (!own[x.id] || own[x.id] === t.id));
       (s.add[t.id] || []).forEach(o => { if (!t.staff.some(x => x.id === o.id)) t.staff.push({ ...o, team: t.id }); });
     });
     if (App.db.free && s.rem.free) App.db.free.players = App.db.free.players.filter(x => !s.rem.free[x.id]);   // FA 목록에서 데려간 코치
@@ -72,7 +75,7 @@ const StaffC = {
         s.renew[p.id + c.end] = 1;
         const st = Coach.of(p, t), raise = Contract.r1(c.salary * (1.05 + Math.min(.2, Math.max(0, this.sum(st) / 4 - 10) * .03)));
         Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 코치 계약 만료 60일 전`, priority: 'todo', link: 'club-staff', ctx: { pid: p.id, end: c.end, raise, on: c.end },
-          body: `${p.name} 코치의 계약이 ${Fmt.dayLabel(c.end)}에 끝납니다.\n\n지금 연봉 ${Player.money(c.salary)} 원 · 재계약 요구 ${Player.money(raise)} 원\n능력치: ${Coach.STATS.map(([k, l]) => `${l} ${st[k]}`).join(' · ')}${st.traits.length ? `\n특성: ${st.traits.map(x => (Coach.TRAITS[x] || [x])[0]).join(', ')}` : ''}`,
+          body: `${p.name} 코치의 계약이 ${Fmt.dayLabel(c.end)}에 끝납니다.\n\n지금 연봉 ${Player.money(c.salary)} 원 · 재계약 요구 ${Player.money(raise)} 원\n능력치: ${Coach.STATS.map(([k, l]) => `${l} ${(v => Number.isInteger(+v) ? v : (+v).toFixed(1))(st[k])}`).join(' · ')}${st.traits.length ? `\n특성: ${st.traits.map(x => (Coach.TRAITS[x] || [x])[0]).join(', ')}` : ''}`,
           choices: [{ label: `2년 재계약 (${Player.money(raise)})`, act: 'sxRenew', arg: 2, reply: '2년 재계약을 맺었습니다.' }, { label: `1년 재계약 (${Player.money(raise)})`, act: 'sxRenew', arg: 1, reply: '1년 재계약을 맺었습니다.' }, { label: '계약이 끝나면 내보낸다', act: 'sxLet', reply: '계약이 끝나면 팀을 떠납니다.' }] });
       }
       if (s.renew['let:' + p.id] && today >= c.end) { delete s.renew['let:' + p.id]; this.move(p, t.id, null); Market.post(`[오피셜] ${t.short}, ${p.name} 코치와 결별`, `${Sim.josa(t.name, '이', '가')} 계약이 끝난 ${p.name} 코치와 작별했습니다.`, null); }
@@ -153,7 +156,7 @@ Engine.ACTS.sxPoach = (m, how) => {
     box.innerHTML = `<h3>코치 채용 <small>${(t.staff || []).length}/${StaffC.MAX}명</small></h3>
       ${ad ? `<p>채용 공고 진행 중 (${StaffC.ROLES.find(x => x[0] === s.ad.focus)[1]}) · ${Fmt.dayLabel(s.ad.ready)}에 지원자 정리</p>` : `<div class="sx-post"><select class="ch-sort sx-focus">${StaffC.ROLES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><button class="btn-primary sx-go">채용 공고 올리기</button></div>`}
       ${s.cands.length ? `<div class="sx-cands">${s.cands.map((c, i) => `<div class="sx-cand"><div class="sx-ch"><b>${UI.esc(c.name)}</b><span>${UI.esc(c.kind)} · ${c.age || '-'}세</span></div>
-        <div class="sx-st">${Coach.STATS.map(([k, l]) => `<span><small>${l}</small><b class="${c.stats[k] >= 15 ? 'hi' : ''}">${c.stats[k]}</b></span>`).join('')}</div>
+        <div class="sx-st">${Coach.STATS.map(([k, l]) => `<span><small>${l}</small><b class="${c.stats[k] >= 15 ? 'hi' : ''}">${(v => Number.isInteger(+v) ? v : (+v).toFixed(1))(c.stats[k])}</b></span>`).join('')}</div>
         ${c.stats.traits.length ? `<div class="sx-tr">${c.stats.traits.map(x => `<i title="${UI.esc((Coach.TRAITS[x] || [])[1] || '')}">${UI.esc((Coach.TRAITS[x] || [x])[0])}</i>`).join('')}</div>` : ''}
         <div class="sx-ft"><span>요구 연봉 <b>${Player.money(c.ask)}</b></span><button class="btn-ghost sx-hire-btn" data-i="${i}">계약</button></div></div>`).join('')}</div>` : ''}`;
     grid.after(box);
@@ -192,7 +195,7 @@ const CoachFind = {
       <div class="card rs-table-wrap" style="padding:0"><table class="rs-table cf-table"><thead><tr><th>코치</th><th>소속</th>${Coach.STATS.map(([, l]) => `<th class="num">${l}</th>`).join('')}<th>특성</th><th class="num">연봉</th><th></th></tr></thead><tbody>
       ${L.map((x, i) => `<tr><td><div class="pl-cell">${G.face(x.c, 'pl-ph')}<div><b>${UI.esc(x.c.name)}</b><small class="pl-real">${UI.esc(x.c.nativeName || x.c.realName || '')}</small></div></div></td>
         <td>${x.t ? `<span class="fx-team">${G.team(x.t, 'xs')}<b>${UI.esc(x.t.short)}</b>${x.head ? '<small class="rc-lv">헤드</small>' : ''}</span>` : '<span class="ct-st ok">FA</span>'}</td>
-        ${Coach.STATS.map(([k]) => `<td class="num"><b class="${x.st[k] >= 16 ? 'cf-hi' : ''}">${x.st[k]}</b></td>`).join('')}
+        ${Coach.STATS.map(([k]) => `<td class="num"><b class="${x.st[k] >= 16 ? 'cf-hi' : ''}">${(v => Number.isInteger(+v) ? v : (+v).toFixed(1))(x.st[k])}</b></td>`).join('')}
         <td>${(x.st.traits || []).map(k => `<i class="cf-tr" title="${UI.esc((Coach.TRAITS[k] || [])[1] || '')}">${UI.esc((Coach.TRAITS[k] || [k])[0])}</i>`).join('') || '<span class="cr-dim">-</span>'}</td>
         <td class="num">${Player.money(pay(x))}</td>
         <td>${x.t ? this.preCell(x, L0.indexOf(x)) : `<button class="btn-primary btn-sm cf-go" data-i="${L0.indexOf(x)}">계약</button>`}</td></tr>`).join('') || '<tr><td colspan="9" class="ms-none" style="text-align:center;padding:30px">해당하는 코치가 없습니다.</td></tr>'}

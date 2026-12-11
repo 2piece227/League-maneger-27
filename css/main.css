@@ -694,3 +694,8 @@ html { -webkit-tap-highlight-color: transparent; }
 /* 업데이트 노트: 화면 밖 지난 버전 글은 그리기 생략 */
 .upd.old{content-visibility:auto;contain-intrinsic-size:auto 600px}
 .lz-sent td{height:auto!important;text-align:center;padding:10px!important}
+/* 코치에게 맡기기 · 결과만 보기 계산 중 (다른 조작 막기) */
+.busy-ov{position:fixed;inset:0;z-index:9999;background:rgba(6,10,20,.55);display:flex;align-items:center;justify-content:center}
+.busy-ov>div{display:flex;align-items:center;gap:10px;padding:14px 20px;border-radius:12px;background:var(--panel,#141c2e);color:var(--text,#e6ecf8);box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.busy-sp{width:18px;height:18px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:var(--accent,#4c8dff);animation:busySp .8s linear infinite}
+@keyframes busySp{to{transform:rotate(360deg)}}

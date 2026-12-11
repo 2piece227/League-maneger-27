@@ -188,11 +188,11 @@ Object.assign(Draft, {
     const dg = $('.dr-deleg', el); if (dg) dg.onclick = () => { S.mode = 'delegate'; this.next(el, S); };
     const tk = $('.dr-take', el); if (tk) tk.onclick = () => { clearTimeout(this._ai); S.mode = 'direct'; S.mode0 = 'direct'; this.left = this.TIME; this.next(el, S); };
     const rs = $('.dr-result', el); if (rs) rs.onclick = () => {
-      if (S.scrim) { if (!confirm('남은 판을 코치가 치르고 결과만 볼까요?')) return; clearInterval(this._tick); clearTimeout(this._ai); const sc2 = Scrim.find(S.scrim); Scrim.finish(S.scrim, Scrim.autoPlay(sc2, S.series)); UI.toast(`스크림 ${sc2.result}`, 3500); Router.go('training-scrims'); return; }
+      if (S.scrim) { if (!confirm('남은 판을 코치가 치르고 결과만 볼까요?')) return; clearInterval(this._tick); clearTimeout(this._ai); const sc2 = Scrim.find(S.scrim); Scrim.autoPlayAsync(sc2, S.series).then(r => { Scrim.finish(S.scrim, r);  UI.toast(`스크림 ${sc2.result}`, 3500); Router.go('training-scrims'); }); return; }
       const m = Schedule.all.find(x => x.id === S.series.key); if (!m || !confirm('남은 세트를 코치가 치르고 결과만 볼까요?')) return;
       clearInterval(this._tick); clearTimeout(this._ai);
-      const my = Roster.team(), s2 = Season.delegate(m), sc2 = Season.seriesScore(s2), op = Schedule.opponent(m, my.id);
-      UI.toast(`${my.short} ${sc2[my.id] || 0} : ${sc2[op.id] || 0} ${op.short} — 코치가 치른 결과입니다`, 4000); Router.go('match-history');
+      const my = Roster.team(); Season.delegateAsync(m).then(s2 => { const sc2 = Season.seriesScore(s2), op = Schedule.opponent(m, my.id);
+      UI.toast(`${my.short} ${sc2[my.id] || 0} : ${sc2[op.id] || 0} ${op.short} — 코치가 치른 결과입니다`, 4000); Router.go('match-history'); });
     };
     const qt = $('.dr-quit', el); if (qt) qt.onclick = () => { if (!confirm('진행 중인 밴픽을 그만둘까요?')) return; clearInterval(this._tick); clearTimeout(this._ai); App.state.draft = null; Router.go('portal-overview'); };
     const ex = $('.d2-exit', el); if (ex) ex.onclick = () => { clearInterval(this._tick); clearTimeout(this._ai); Router.go(S.scrim ? 'training-scrims' : 'portal-overview'); };

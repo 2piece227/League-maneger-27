@@ -473,9 +473,10 @@ const Draft = {
     const sk = $('.dr-skip', el);
     if (nm && nm.t.slice(0, 10) === Clock.today() && this.missing().length) { $('.dr-go', el).disabled = true; if (sk) sk.disabled = true; UI.toast(`${this.missing().map(r => G.ROLE_KO[r]).join('·')} 주전이 없어 공식전을 치를 수 없습니다.`, 4000); }
     if (sk) sk.onclick = () => {
-      const s = Season.delegate(nm), sc = Season.seriesScore(s), o = Schedule.opponent(nm, my.id);
+      sk.disabled = true;
+      Season.delegateAsync(nm).then(s => { const sc = Season.seriesScore(s), o = Schedule.opponent(nm, my.id);
       UI.toast(`${my.short} ${sc[my.id] || 0} : ${sc[o.id] || 0} ${o.short} — 코치가 치른 결과입니다`, 4000);
-      Router.go('match-history');
+      Router.go('match-history'); });
     };
     $('.dr-go', el).onclick = () => {
       const v = c => $(c + ' .on', el).dataset.v, oppId = $('.dr-opp', el).value;
@@ -555,11 +556,11 @@ const Draft = {
     const dg = $('.dr-deleg', el); if (dg) dg.onclick = () => { S.mode = 'delegate'; this.next(el, S); };
     const tk = $('.dr-take', el); if (tk) tk.onclick = () => { clearTimeout(this._ai); S.mode = 'direct'; S.mode0 = 'direct'; this.left = this.TIME; this.next(el, S); };   // 코치에게 맡겼다가 다시 직접
     const rs = $('.dr-result', el); if (rs) rs.onclick = () => {
-      if (S.scrim) { if (!confirm('남은 판을 코치가 치르고 결과만 볼까요?')) return; clearInterval(this._tick); clearTimeout(this._ai); const sc = Scrim.find(S.scrim); Scrim.finish(S.scrim, Scrim.autoPlay(sc, S.series)); UI.toast(`스크림 ${sc.result}`, 3500); Router.go('training-scrims'); return; }
+      if (S.scrim) { if (!confirm('남은 판을 코치가 치르고 결과만 볼까요?')) return; clearInterval(this._tick); clearTimeout(this._ai); const sc = Scrim.find(S.scrim); Scrim.autoPlayAsync(sc, S.series).then(r => { Scrim.finish(S.scrim, r);  UI.toast(`스크림 ${sc.result}`, 3500); Router.go('training-scrims'); }); return; }
       const m = Schedule.all.find(x => x.id === S.series.key); if (!m || !confirm('남은 세트를 코치가 치르고 결과만 볼까요?')) return;
       clearInterval(this._tick); clearTimeout(this._ai);
-      const my = Roster.team(), s2 = Season.delegate(m), sc = Season.seriesScore(s2), o = Schedule.opponent(m, my.id);
-      UI.toast(`${my.short} ${sc[my.id] || 0} : ${sc[o.id] || 0} ${o.short} — 코치가 치른 결과입니다`, 4000); Router.go('match-history');
+      const my = Roster.team(); Season.delegateAsync(m).then(s2 => { const sc = Season.seriesScore(s2), o = Schedule.opponent(m, my.id);
+      UI.toast(`${my.short} ${sc[my.id] || 0} : ${sc[o.id] || 0} ${o.short} — 코치가 치른 결과입니다`, 4000); Router.go('match-history'); });
     };
     const qt = $('.dr-quit', el); if (qt) qt.onclick = () => { if (!confirm('진행 중인 밴픽을 그만둘까요?')) return; clearInterval(this._tick); clearTimeout(this._ai); App.state.draft = null; this.render(el); };
     this.drive(el, S);
