@@ -699,3 +699,21 @@ html { -webkit-tap-highlight-color: transparent; }
 .busy-ov>div{display:flex;align-items:center;gap:10px;padding:14px 20px;border-radius:12px;background:var(--panel,#141c2e);color:var(--text,#e6ecf8);box-shadow:0 8px 30px rgba(0,0,0,.4)}
 .busy-sp{width:18px;height:18px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:var(--accent,#4c8dff);animation:busySp .8s linear infinite}
 @keyframes busySp{to{transform:rotate(360deg)}}
+
+/* 관리자 로그 (js/adminlog.js) */
+.tb-item[data-menu="admin"] .tb-link, .tb-item[data-menu="admin"] .tb-link span { color: #fff3a8; }
+.al-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.al-head h2 { color: #fff3a8; margin: 0; }
+.al-seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.al-seg button { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line, #333); background: transparent; color: inherit; cursor: pointer; }
+.al-seg button.on { background: #fff3a8; color: #222; border-color: #fff3a8; }
+.al-now { font-size: 18px; margin-bottom: 14px; }
+.al-now b { color: #fff3a8; font-size: 24px; }
+.al-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.al-card { border: 1px solid var(--line, #333); border-radius: 12px; padding: 14px 16px; }
+.al-card h3 { margin: 0 0 10px; }
+.al-row { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line, #2a2a2a); }
+.al-row em { font-style: normal; opacity: .75; min-width: 90px; text-align: right; }
+.al-sum b, .al-sum span { font-weight: 700; }
+.al-note { opacity: .6; font-size: 12px; margin-top: 14px; }
+.al-err { color: #ff9b9b; }
