@@ -11,7 +11,7 @@ const NAV = [
   { id: 'club', label: '구단', icon: 'club', tabs: [['money', '재정', 0, [['club-finance', '재정'], ['club-salary-cap', '샐러리캡'], ['club-sponsors', '스폰서']]], ['staff', '코칭스태프'], ['board', '이사회'], ['meeting', '이사회 회의실', 1], ['history', '구단 역사']] },
   { id: 'career', label: '커리어', icon: 'career', tabs: [['me', '감독', 0, [['career-profile', '프로필'], ['career-reputation', '평판'], ['career-record', '커리어 기록']]], ['chal', '업적'], ['other-teams', '다른 팀 보기'], ['updates', '업데이트 노트']] },
   { id: 'settings', label: '설정', icon: 'gear', tabs: [['save', '저장'], ['game', '게임 설정'], ['play', '플레이 기록']] },
-  { id: 'admin', label: '관리자 로그', icon: 'career', tabs: [['log', '관리자 로그']] },   // 베타: 접속 통계 (js/adminlog.js)
+  { id: 'admin', label: '관리자 통계', icon: 'career', tabs: [['log', '관리자 통계']] },   // 베타: 접속 통계 (js/adminlog.js)
 ];
 // 메뉴에서 뺀 화면 → 갈 곳
 const NAV_GONE = { 'match-champions': 'match-meta', 'recruit-reports': 'recruit-shortlist', 'recruit-assignments': 'recruit-shortlist', 'portal-opponent-report': 'match-opponent', 'career-settings': 'settings-save' };
