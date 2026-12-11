@@ -19,8 +19,11 @@ const StaffC = {
       s.seeded = 1; const F = ['draft', 'tactic', 'develop', 'manage'];
       for (let i = 0; i < 8; i++) { const c = this.gen(F[i % 4], 9.5 + (i % 4) * 1.4 + (i >= 4 ? 1.5 : 0), 'seed' + (App.state.seed || '') + i); s.stats[c.id] = c.stats; const { stats, ...o } = c; s.pool.push(o); }
     }
+    // 코치가 옮겨 간 팀(add)이 소유자: 원래 팀 기본 명단에도 남아 있으면 뺀다 (시즌이 바뀌며 팀 ID · 명단이 새로 깔려 데려온 코치가 이전 팀 소속으로도 잡히고, 계약 연장 창이 이전 팀으로 뜨던 문제)
+    const own = {}; Object.entries(s.add).forEach(([tid, L]) => (L || []).forEach(o => { own[o.id] = tid; }));
+    const me = App.state && App.state.teamId; (s.add[me] || []).forEach(o => { own[o.id] = me; });
     App.db.teams.forEach(t => {
-      const rem = s.rem[t.id] || {}; t.staff = (t.staff || []).filter(x => !rem[x.id]);
+      const rem = s.rem[t.id] || {}; t.staff = (t.staff || []).filter(x => !rem[x.id] && (!own[x.id] || own[x.id] === t.id));
       (s.add[t.id] || []).forEach(o => { if (!t.staff.some(x => x.id === o.id)) t.staff.push({ ...o, team: t.id }); });
       t.staff.forEach(x => { const c = Contract.rec(x.id); if (c && c.end) x.contractEnd = c.end; });   // 1.1.1: 새로 데려온 코치도 계약 만료일 표시 ('정보 없음'이던 문제)
     });
