@@ -59,7 +59,9 @@ const Sim2 = {
     v += m < 14 ? (c.early - .4) * 10 : m < 26 ? ((c.fight + c.engage) / 2 - .4) * 9 : (c.late - .4) * 10;
     return v;
   },
-  exeOf(g, p) { p.exe = Math.exp((this.pp(g, p) + this.teamPP(g, p.side) - g.pp0) / this.EXE_S); return p.exe; },
+  // v3: 실제 스탯 전투라 같은 수행력 차이도 교전마다 쌓여 더 크게 갈린다 — 전력 차이 12 이상에서 약팀 승률이 3~5%(v2 14%)라 '한 번 기울면 끝'(베타 후기). 배율을 누그러뜨린다
+  EXE_S3: 150,   // 400판: 2~4천 뒤진 팀 역전 14분 13.5% · 20분 15.5% (LCK 14 · 16%), 전력 차이 12+ 약팀 9.5% (90일 때 3~5%)
+  exeOf(g, p) { p.exe = Math.exp((this.pp(g, p) + this.teamPP(g, p.side) - g.pp0) / (g.v3 ? this.EXE_S3 : this.EXE_S)); return p.exe; },
   // 버프: 바론 · 장로 · 드래곤
   buff(g, p) {
     const s = g.side[p.side];
