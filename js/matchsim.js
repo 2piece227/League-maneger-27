@@ -1238,7 +1238,7 @@ const Sim = {
     const prev = this.audit ? g.pl.map(p => [...p.pos]) : null;
     g.t += 1;
     const m = this.min(g), dec = g.t % 10 === 0, v = this.SPEED / 10;
-    g.pl.forEach(p => { p.trail = null; p.budget = v * (p.msF || 1); if (p.mpMax && !p.dead) p.mpCur = Math.min(p.mpMax, p.mpCur + p.mp5 / 5); });   // 이동 속도 · 마나 회복 (5초당 → 1초)
+    g.pl.forEach(p => { p.trail = null; p.dv = 0; p.budget = v * (p.msF || 1); if (p.mpMax && !p.dead) p.mpCur = Math.min(p.mpMax, p.mpCur + p.mp5 / 5); });   // 이동 속도 · 마나 회복 (5초당 → 1초)
     g.pl.forEach(p => {
       if (p.tpCh && g.t >= p.tpCh.at) { p.pos = p.tpCh.to; p.trail = [p.pos]; p.warp = g.t; p.tpCh = null; p.rt = null; }
       if (p.dead && g.t >= p.dead) { p.dead = 0; this.atBase(g, p, m); }
@@ -1271,7 +1271,7 @@ const Sim = {
           else if (tx * -ax + ty * -ay > 0 || d < 2.7) { const sd = (tx * -ay + ty * ax) >= 0 ? 1 : -1, out = d < 2.7 ? 1 : .25; to = this.clampP([p.pos[0] + (-ay * sd + ax * out) * 3, p.pos[1] + (ax * sd + ay * out) * 3]); }
         }
       }
-      const dv = (p.dash >= g.t && p.hold ? v * this.KIND[p.kind].dash : v) * (p.msF || 1); p.budget = dv;
+      const dv = (p.dash >= g.t && p.hold ? v * this.KIND[p.kind].dash : v) * (p.msF || 1); p.budget = dv; p.dv = dv;   // 감사(audit)용: 이번 초에 실제로 허용된 이동 거리 (이동 뒤 가속이 풀려도 오탐하지 않게)
       const was = p.pos; this.walk(p, to, dv);
       // 지나가는 길이라도 포탑 사거리는 밟지 않는다. 막히면 사거리를 피해 돌아가는 길로 (예전에는 매초 되돌리기만 해서 몇 분씩 제자리에 서 있었다 — 베타 제보)
       //   두 포탑 사거리 사이에 갇혀 피해 갈 길이 없으면 3초 뒤에는 사거리 가장자리를 스치며 빠져나간다 (4초)
@@ -1296,7 +1296,7 @@ const Sim = {
     g.fx = g.fx.filter(f => g.t - f.t <= (f.dur || 2));
     if (prev) g.pl.forEach((p, i) => {
       const d = this.dist(prev[i], p.pos);
-      if (d > v * (p.msF || 1) * (p.dash >= g.t - 1 ? this.KIND[p.kind].dash : 1) + .6 && p.warp !== g.t && !p.dead) this.audit.push(`${this.clock(g.t)} 순간 이동 ${p.name} ${prev[i].map(Math.round)} → ${p.pos.map(Math.round)} (${d.toFixed(1)})`);
+      if (d > Math.max(p.dv || 0, v * (p.msF || 1) * (p.dash >= g.t - 1 ? this.KIND[p.kind].dash : 1)) + .6 && p.warp !== g.t && !p.dead) this.audit.push(`${this.clock(g.t)} 순간 이동 ${p.name} ${prev[i].map(Math.round)} → ${p.pos.map(Math.round)} (${d.toFixed(1)})`);
       if (!p.dead && Rift.wall(p.pos)) this.audit.push(`${this.clock(g.t)} 벽 안 ${p.name} ${p.pos.map(v => v.toFixed(1))}`);
       if (p.pos[0] < 2 || p.pos[0] > 98 || p.pos[1] < 2 || p.pos[1] > 98) this.audit.push(`${this.clock(g.t)} 맵 밖 ${p.name} ${p.pos.map(Math.round)}`);
       if (!p.dead && m < 12 && dec && this.dist(p.pos, this.fountain(this.other(p.side))) < 22) this.audit.push(`${this.clock(g.t)} 초반 상대 본진 ${p.name} ${p.pos.map(Math.round)}`);

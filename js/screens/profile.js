@@ -30,6 +30,13 @@ Screens.profile = {
       setTimeout(() => { this._adm = false; }, 1500);
       this.m.nick = '관리자'; if (!this.m.name) this.m.name = '관리자';
       this.m.display = 'nick'; this.submit();
+      // 팀 T1 자동 · 이사회 첫 미팅(연봉 협상) 기본 조건으로 서명 · 튜토리얼 끄기 → 바로 메인 화면
+      const t = App.db.teams.find(x => x.id === 't1'); if (!t || !App.state.manager) return;
+      Game.start(App.state.manager, t);
+      App.state.tut = { mode: 'off', seen: {} };
+      try { if (typeof BoardMeet !== 'undefined' && BoardMeet.st() && !BoardMeet.st().done) BoardMeet.sign(); } catch (e) { console.warn('[admin] 첫 미팅', e); }
+      App.show('game');
+      try { if (typeof Tutorial !== 'undefined' && Tutorial.close) Tutorial.close(); } catch (e) {}
     };
     // 한글 IME: 조합 중엔 input 값이 늦게 반영되므로 조합 종료·변경·키 입력·포커스 해제에서도 검사
     ['input', 'compositionend', 'change', 'keyup', 'blur'].forEach(ev => $('#pf-nick').addEventListener(ev, () => setTimeout(adm, 0)));
