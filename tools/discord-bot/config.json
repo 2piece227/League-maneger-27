@@ -1,0 +1,48 @@
+{
+  "_설명": "비밀값이 아닌 설정만 둔다. 디스코드 ID는 개발자 모드에서 오른쪽 클릭 → ID 복사. '여기에'로 시작하는 값은 자리표시자라서, 채우기 전에는 봇이 실행을 멈추고 무엇이 비었는지 알려 준다.",
+  "repo": "2piece227/League-maneger-27",
+  "devBranch": "claude/fervent-planck-qsjvs4",
+  "discord": {
+    "readChannels": [
+      { "id": "여기에-버그제보-채널-ID", "note": "버그 제보 (포럼이면 스레드까지 읽음)" },
+      { "id": "여기에-건의-채널-ID", "note": "건의" }
+    ],
+    "opsChannelId": "여기에-비공개-운영-채널-ID",
+    "operatorIds": ["여기에-내-디스코드-사용자-ID"],
+    "maxImages": 10,
+    "maxImageBytes": 3500000
+  },
+  "window": {
+    "hourKST": 9
+  },
+  "claude": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "maxTokens": 16000,
+    "fallbacks": true,
+    "priceUSDPerMTok": {
+      "claude-opus-5-5": [4, 20],
+      "claude-sonnet-5-5": [2, 10],
+      "claude-haiku-5-5": [0.1, 0.5]
+    }
+  },
+  "issues": {
+    "mode": "dry-run",
+    "maxNewPerDay": 10,
+    "lookbackDaysClosed": 60,
+    "includeMessageLinks": false
+  },
+  "rules": {
+    "promoteReporters": 3
+  },
+  "labels": {
+    "discord": "1d76db",
+    "bug": "d73a4a",
+    "suggestion": "a2eeef",
+    "critical": "b60205",
+    "major": "fbca04",
+    "minor": "c5def5",
+    "promised": "5319e7",
+    "claude-fix": "0e8a16"
+  }
+}
