@@ -686,7 +686,7 @@ const Live = {
         // 선수가 주인공인 이야기(노데스 · 딜량 · 연승)는 선수 사진, 챔피언 이야기(상성 · 드래곤)는 챔피언 그림. 사진이 없거나 안 뜨면 챔피언 그림으로
         const s = this.story, sp = `assets/champions/splash/${s.c}.webp`, ph = s.pp && s.pp.p && s.pp.p.photo;
         const art = ph ? `<img class="ph" src="${ph}" alt="" referrerpolicy="no-referrer" onerror="this.className='sp';this.onerror=null;this.src='${sp}'">` : `<img class="sp" src="${sp}" alt="">`;
-        set(card, `<div class="lv-story ${s.side || ''}"><div class="art">${art}</div><div class="tx"><em>${esc(s.tag)}</em><b>${esc(s.main)}</b><span>${esc(s.sub)}</span></div></div>`); }
+        set(card, `<div class="lv-story ${s.side || ''}"><div class="art">${art}</div><div class="tx"><em>${esc(s.tag)}</em><b>${esc(s.main)}</b>${s.rec ? `<strong class="rec">${s.rec[0]}<small>승</small> ${s.rec[1]}<small>패</small></strong>` : ''}${s.sub ? `<span>${esc(s.sub)}</span>` : ''}</div></div>`); }
       else if (g.t % 10 === 0 || !card._h || g.over) {
         const lh = (g._lh ||= []); if (!lh.length || g.t - lh[lh.length - 1][0] >= 20 || g.over) { if (!lh.length || lh[lh.length - 1][0] !== g.t) lh.push([g.t, Sim.lead(g, 'B')]); }
         const T = Math.max(1500, g.t), M = Math.max(3000, ...lh.map(x => Math.abs(x[1]))), px = t => (t / T * 100).toFixed(1), py = v => (20 - v / M * 18).toFixed(1);
@@ -712,7 +712,11 @@ const Live = {
     g.pl.filter(p => p.k >= 3 && p.d === 0).forEach(p => out.push({ c: p.c, pp: p, side: p.side.toLowerCase(), tag: '노데스', main: p.name, sub: `${Sim.cn(p)} · ${p.k}킬 ${p.a}어시스트 0데스` }));
     if (m >= 10) { const p = g.pl.slice().sort((a, b) => (b.dmg || 0) - (a.dmg || 0))[0]; if (p && p.dmg > 3000) out.push({ c: p.c, pp: p, side: p.side.toLowerCase(), tag: '딜량 1위', main: p.name, sub: `${Sim.cn(p)} · 챔피언 피해 ${(p.dmg / 1000).toFixed(1)}K` }); }
     { const a = g.side.B.drag.length, b = g.side.R.drag.length; if (a + b >= 2 && a !== b) { const k = a > b ? 'B' : 'R', p = g.pl.find(q => q.side === k && q.role === 'JGL'); out.push({ c: p.c, side: k.toLowerCase(), tag: '드래곤', main: `${sh('B')} ${a} : ${b} ${sh('R')}`, sub: `${sh(k)}, 영혼까지 ${Math.max(0, 4 - Math.max(a, b))}마리` }); } }
-    if (m < 14) g.pl.filter(p => p.side === 'B' && p.mu && p.mu.g >= 5 && Math.abs(p.mu.wr - .5) >= .06).forEach(p => { const o = g.pl.find(q => q.side === 'R' && q.role === p.role), fav = p.mu.wr > .5 ? p : o, wr = Math.round((fav === p ? p.mu.wr : 1 - p.mu.wr) * 100); out.push({ c: fav.c, side: fav.side.toLowerCase(), tag: `${G.ROLE_KO[p.role]} 상성`, main: `${Sim.cn(fav)} 승률 ${wr}%`, sub: `${Sim.cn(p)} vs ${Sim.cn(o)} · 프로 경기 ${p.mu.g}판` }); });
+    if (m < 14) g.pl.filter(p => p.side === 'B' && p.mu && p.mu.g >= 5 && Math.abs(p.mu.wr - .5) >= .06).forEach(p => { const o = g.pl.find(q => q.side === 'R' && q.role === p.role), fav = p.mu.wr > .5 ? p : o, wr = Math.round((fav === p ? p.mu.wr : 1 - p.mu.wr) * 100); out.push({ c: fav.c, side: fav.side.toLowerCase(), tag: `${G.ROLE_KO[p.role]} 상성`, main: `${Sim.cn(fav)} vs ${Sim.cn(fav === p ? o : p)}`, rec: [Math.round(p.mu.g * wr / 100), p.mu.g - Math.round(p.mu.g * wr / 100)], sub: `프로 경기 상대 전적 · 승률 ${wr}%` }); });
+    // 선수의 이 챔피언 전적 (2024년 이후 프로 경기 + 커리어에서 쌓인 판). 아주 잘하거나 유난히 못한 챔피언만, 많아야 둘
+    g.pl.map(p => { const e = typeof Mastery !== 'undefined' && p.p && Mastery.pool(p.p.id).find(x => x.c === p.c); if (!e || e.g < 5) return null; const wr = e.w / e.g; return wr >= .75 || wr <= .3 ? { p, e, x: Math.abs(wr - .5) * Math.sqrt(e.g) } : null; })
+      .filter(Boolean).sort((a, b) => b.x - a.x).slice(0, 2)
+      .forEach(({ p, e }) => out.push({ c: p.c, pp: p, side: p.side.toLowerCase(), tag: '챔피언 전적', main: `${p.name} · ${Sim.cn(p)}`, rec: [e.w, e.g - e.w], sub: `프로 경기 ${e.g}판 · 승률 ${Math.round(e.w / e.g * 100)}%` }));
     if (!out.length) return null;
     const fresh = out.filter(s => s.main !== this._lastStory), s = (fresh.length ? fresh : out)[Math.floor(Math.random() * (fresh.length || out.length))]; this._lastStory = s.main; return s;
   },
