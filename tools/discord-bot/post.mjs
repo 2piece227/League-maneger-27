@@ -78,9 +78,15 @@ export function buildSummary({ window, messages, threadsRead, guildId }, result,
 
 function finish(L, usage, { priceTable } = {}) {
   if (usage) {
-    const p = priceTable?.[usage.model];
-    const cost = p ? ` · 약 $${((usage.input * p[0] + usage.output * p[1]) / 1e6).toFixed(3)}` : '';
-    L.push('', `-# usage · ${usage.model} · 입력 ${usage.input.toLocaleString('en-US')} · 출력 ${usage.output.toLocaleString('en-US')} 토큰${cost}`);
+    const tokens = `입력 ${usage.input.toLocaleString('en-US')} · 출력 ${usage.output.toLocaleString('en-US')} 토큰`;
+    let cost = '';
+    if (usage.billing === 'subscription') {
+      cost = ` · 구독 사용량${usage.apiEquivalentUSD != null ? ` (API였다면 약 $${usage.apiEquivalentUSD.toFixed(3)})` : ''}`;
+    } else {
+      const p = priceTable?.[usage.model];
+      if (p) cost = ` · 약 $${((usage.input * p[0] + usage.output * p[1]) / 1e6).toFixed(3)}`;
+    }
+    L.push('', `-# usage · ${usage.model} · ${tokens}${cost}`);
   }
   return L.join('\n');
 }

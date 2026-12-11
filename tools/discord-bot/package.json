@@ -3,12 +3,15 @@
   "private": true,
   "type": "module",
   "description": "LM27 디스코드 건의·제보를 하루 한 번 요약하고 GitHub 이슈로 쌓는 스크립트 (GitHub Actions에서 실행)",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "daily": "node daily.mjs",
     "test": "node --test test.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/claude-code": "^2.1.341",
     "@anthropic-ai/sdk": "^1.20.0"
   }
 }

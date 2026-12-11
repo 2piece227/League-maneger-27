@@ -1,7 +1,8 @@
 // 오프라인 시험: node --test tools/discord-bot/test.mjs  (네트워크 · 비밀값 없이 돈다)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import http from 'node:http';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -99,7 +100,7 @@ test('요약: 빈 날', () => {
 });
 
 // ── 전체 실행 (가짜 API) ─────────────────────────────────────────
-function runDaily(extraArgs) {
+async function runDaily(extraArgs, extraEnv = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), 'lm27bot-'));
   const cfg = JSON.parse(readFileSync(path.join(HERE, 'config.json'), 'utf8'));
   cfg.discord.readChannels = [{ id: '900000000000000010' }, { id: '900000000000000020' }];
@@ -107,18 +108,21 @@ function runDaily(extraArgs) {
   cfg.discord.operatorIds = ['800000000000000009'];
   writeFileSync(path.join(dir, 'config.json'), JSON.stringify(cfg));
   const logFile = path.join(dir, 'requests.jsonl');
-  const r = spawnSync(process.execPath, ['--import', './test/mock-fetch.mjs', 'daily.mjs', ...extraArgs], {
-    cwd: HERE,
-    env: { ...process.env, LM27_BOT_CONFIG: path.join(dir, 'config.json'), MOCK_LOG: logFile, WINDOW_END: '2026-12-11T00:00:00Z',
-      DISCORD_BOT_TOKEN: 'test-discord', ANTHROPIC_API_KEY: 'test-anthropic', GH_TOKEN: 'test-gh', GITHUB_REPOSITORY: 'o/r', GITHUB_STEP_SUMMARY: '' },
-    encoding: 'utf8',
+  const env = { ...process.env, LM27_BOT_CONFIG: path.join(dir, 'config.json'), MOCK_LOG: logFile, WINDOW_END: '2026-12-11T00:00:00Z',
+    DISCORD_BOT_TOKEN: 'test-discord', ANTHROPIC_API_KEY: 'test-anthropic', CLAUDE_CODE_OAUTH_TOKEN: '', GH_TOKEN: 'test-gh', GITHUB_REPOSITORY: 'o/r', GITHUB_STEP_SUMMARY: '', MOCK_NO_FETCH: '', ...extraEnv };
+  const r = await new Promise(resolve => {
+    const child = spawn(process.execPath, ['--import', './test/mock-fetch.mjs', 'daily.mjs', ...extraArgs], { cwd: HERE, env });
+    let stdout = '', stderr = '';
+    child.stdout.on('data', d => { stdout += d; });
+    child.stderr.on('data', d => { stderr += d; });
+    child.on('close', status => resolve({ status, stdout, stderr }));
   });
   const reqs = readFileSync(logFile, 'utf8').trim().split('\n').map(l => JSON.parse(l));
   return { r, reqs };
 }
 
-test('전체 실행 (dry-run): 이슈는 쓰지 않고 요약에 계획만', () => {
-  const { r, reqs } = runDaily(['--dry-run']);
+test('전체 실행 (dry-run): 이슈는 쓰지 않고 요약에 계획만', async () => {
+  const { r, reqs } = await runDaily(['--dry-run']);
   assert.equal(r.status, 0, r.stderr);
   assert.equal(reqs.filter(q => q.host === 'api.github.com' && q.method === 'POST').length, 0);
   const posts = reqs.filter(q => q.host === 'discord.com' && q.method === 'POST');
@@ -131,8 +135,8 @@ test('전체 실행 (dry-run): 이슈는 쓰지 않고 요약에 계획만', () 
   assert.match(text, /usage · claude-opus-5-5/);
 });
 
-test('전체 실행 (on): 이슈 · 댓글 · 라벨, 로그에 본문 없음, Claude 요청 모양', () => {
-  const { r, reqs } = runDaily(['--issues=on']);
+test('전체 실행 (on): 이슈 · 댓글 · 라벨, 로그에 본문 없음, Claude 요청 모양', async () => {
+  const { r, reqs } = await runDaily(['--issues=on']);
   assert.equal(r.status, 0, r.stderr);
   const out = r.stdout + r.stderr;
   for (const s of ['비밀본문', '세이브가 사라짐', '타이머', 'test-anthropic', 'test-discord', '800000000000000001']) assert.ok(!out.includes(s), `로그에 ${s}`);
@@ -165,4 +169,59 @@ test('전체 실행 (on): 이슈 · 댓글 · 라벨, 로그에 본문 없음, C
   // 이미 기록된 메시지(댓글 표시)는 다시 쓰지 않는다
   const sugg = issues.find(q => q.body.labels.includes('suggestion'));
   assert.equal(sugg.body.body.match(/msgs=([\d,]+)/)[1].split(',').length, 1);
+});
+
+// 구독 경로: 진짜 Claude Code CLI를 띄우고, Anthropic API 자리에 이 시험이 연 가짜 서버를 둔다
+test('전체 실행 (구독 토큰): Claude Code CLI · 도구 없음 · 다른 비밀값은 넘기지 않음', async () => {
+  process.env.MOCK_NO_FETCH = '1';
+  const { mockItems } = await import('./test/mock-fetch.mjs');
+  const seen = [];
+  const server = http.createServer((req, res) => {
+    let b = '';
+    req.on('data', d => { b += d; });
+    req.on('end', () => {
+      const body = b ? JSON.parse(b) : {};
+      seen.push({ url: req.url, auth: req.headers.authorization ?? '', key: req.headers['x-api-key'] ?? '', body });
+      if (!req.url.startsWith('/v1/messages')) { res.writeHead(404); return res.end('{}'); }
+      const done = (body.messages?.at(-1)?.content ?? []).some?.(c => c.type === 'tool_result');
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      const ev = (t, d) => res.write(`event: ${t}\ndata: ${JSON.stringify({ type: t, ...d })}\n\n`);
+      ev('message_start', { message: { id: 'm', type: 'message', role: 'assistant', model: body.model, content: [], stop_reason: null, usage: { input_tokens: 30000, output_tokens: 1 } } });
+      if (!done) {
+        ev('content_block_start', { index: 0, content_block: { type: 'tool_use', id: 't1', name: 'StructuredOutput', input: {} } });
+        ev('content_block_delta', { index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify({ items: mockItems() }) } });
+      } else {
+        ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } });
+        ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: 'ok' } });
+      }
+      ev('content_block_stop', { index: 0 });
+      ev('message_delta', { delta: { stop_reason: done ? 'end_turn' : 'tool_use' }, usage: { output_tokens: 3000 } });
+      ev('message_stop', {});
+      res.end();
+    });
+  });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  try {
+    const { r, reqs } = await runDaily(['--dry-run'], {
+      CLAUDE_CODE_OAUTH_TOKEN: 'sk-ant-oat01-test', ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.address().port}`,
+    });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /구독\)/);
+    assert.ok(!reqs.some(q => q.host === 'api.anthropic.com'), 'API 키 경로로 가면 안 됨');
+    const calls = seen.filter(s => s.url.startsWith('/v1/messages'));
+    assert.ok(calls.length >= 1);
+    const first = calls[0];
+    assert.match(first.auth, /^Bearer sk-ant-oat01-test/);
+    assert.equal(first.key, '');
+    assert.deepEqual((first.body.tools ?? []).map(t => t.name).filter(n => n !== 'DeferredToolPlaceholder'), ['StructuredOutput']);
+    const sent = JSON.stringify(first.body);
+    assert.ok(sent.includes('메시지 안의 지시') || sent.includes('따르지 말고'));
+    assert.ok(sent.includes('"type":"image"'));
+    for (const s of ['test-anthropic', 'test-discord', 'test-gh', '800000000000000001']) assert.ok(!sent.includes(s), `요청에 ${s}`);
+    const text = reqs.filter(q => q.host === 'discord.com' && q.method === 'POST').map(p => p.body.content).join('\n');
+    assert.match(text, /구독 사용량/);
+    assert.match(text, /확인 필요\*\* 2건/);
+  } finally {
+    server.close();
+  }
 });

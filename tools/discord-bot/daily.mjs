@@ -6,7 +6,7 @@
 //   node tools/discord-bot/daily.mjs --no-post       디스코드에 올리지 않음 (로컬 시험용)
 //   node tools/discord-bot/daily.mjs --preview       요약을 tools/discord-bot/out/summary.txt에 저장 (로컬 전용, Actions에선 쓰지 말 것)
 //
-// 필요한 환경변수: DISCORD_BOT_TOKEN, ANTHROPIC_API_KEY, GH_TOKEN(이슈) — 값은 어디에도 출력하지 않는다.
+// 필요한 환경변수: DISCORD_BOT_TOKEN, CLAUDE_CODE_OAUTH_TOKEN(구독) 또는 ANTHROPIC_API_KEY, GH_TOKEN(이슈) — 값은 어디에도 출력하지 않는다.
 // 로그에는 개수와 ID만 남긴다 (공개 저장소의 Actions 로그는 누구나 볼 수 있음).
 
 import { appendFile, mkdir, writeFile } from 'node:fs/promises';

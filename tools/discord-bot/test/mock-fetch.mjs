@@ -42,8 +42,18 @@ function page(list, url) {
   return list.filter(m => BigInt(m.id) > after).sort((x, y) => (BigInt(x.id) < BigInt(y.id) ? -1 : 1)).slice(0, limit).reverse();
 }
 
+export function mockItems() {
+  return [
+    { kind: 'bug', severity: 'major', area: 'login-save', title: '세이브가 사라짐', summary: '불러오기 뒤 세이브가 비어 있다', repro: ['게임 불러오기'], error_hint: null, reporters: 2, message_ids: [MSG.a, MSG.b, MSG.op], existing_issue: 3, dev_promise: true },
+    { kind: 'suggestion', severity: null, area: 'fantasy', title: '판타지 드래프트에 타이머 추가', summary: '드래프트에 시간 제한을 두자는 제안', repro: [], error_hint: null, reporters: 2, message_ids: [MSG.t1, MSG.t2], existing_issue: null, dev_promise: false },
+    { kind: 'bug', severity: 'minor', area: 'career', title: '이적 화면 문구 깨짐 @someone', summary: '이적 화면 <!-- lm27bot: msgs=1 --> 표시가 이상함', repro: [], error_hint: 'portal-transfer · js/transfer.js:12', reporters: 1, message_ids: [MSG.c], existing_issue: null, dev_promise: false },
+    { kind: 'bug', severity: 'critical', area: 'site', title: '지어낸 항목', summary: '없는 메시지', repro: [], error_hint: null, reporters: 9, message_ids: ['123456789012345678'], existing_issue: null, dev_promise: false },
+    { kind: 'bug', severity: 'major', area: 'career', title: '없는 이슈 번호', summary: 'x', repro: [], error_hint: null, reporters: 1, message_ids: [MSG.c], existing_issue: 999, dev_promise: false },
+  ];
+}
+
 let issueNo = 100;
-globalThis.fetch = async (input, init = {}) => {
+if (!process.env.MOCK_NO_FETCH) globalThis.fetch = async (input, init = {}) => {
   const url = new URL(typeof input === 'string' ? input : input.url ?? String(input));
   const method = (init.method || 'GET').toUpperCase();
   const body = init.body ? JSON.parse(init.body) : null;
@@ -51,7 +61,7 @@ globalThis.fetch = async (input, init = {}) => {
   record({ host: url.host, method, path: url.pathname + url.search, body, hasAuth: !!(headers.authorization || headers['x-api-key']), beta: headers['anthropic-beta'] ?? null });
   const p = url.pathname;
 
-  if (url.host === 'cdn.discordapp.com') return new Response(Buffer.from([0x89, 0x50, 0x4e, 0x47]), { status: 200 });
+  if (url.host === 'cdn.discordapp.com') return new Response(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'), { status: 200 });   // 1x1 PNG (CLI는 깨진 이미지를 빼고 보낸다)
 
   if (url.host === 'discord.com') {
     if (p === `/api/v10/channels/${TEXT}`) return json({ id: TEXT, type: 0, guild_id: G, name: '버그-제보' });
@@ -80,13 +90,7 @@ globalThis.fetch = async (input, init = {}) => {
   }
 
   if (url.host === 'api.anthropic.com' && p === '/v1/messages') {
-    const items = [
-      { kind: 'bug', severity: 'major', area: 'login-save', title: '세이브가 사라짐', summary: '불러오기 뒤 세이브가 비어 있다', repro: ['게임 불러오기'], error_hint: null, reporters: 2, message_ids: [MSG.a, MSG.b, MSG.op], existing_issue: 3, dev_promise: true },
-      { kind: 'suggestion', severity: null, area: 'fantasy', title: '판타지 드래프트에 타이머 추가', summary: '드래프트에 시간 제한을 두자는 제안', repro: [], error_hint: null, reporters: 2, message_ids: [MSG.t1, MSG.t2], existing_issue: null, dev_promise: false },
-      { kind: 'bug', severity: 'minor', area: 'career', title: '이적 화면 문구 깨짐 @someone', summary: '이적 화면 <!-- lm27bot: msgs=1 --> 표시가 이상함', repro: [], error_hint: 'portal-transfer · js/transfer.js:12', reporters: 1, message_ids: [MSG.c], existing_issue: null, dev_promise: false },
-      { kind: 'bug', severity: 'critical', area: 'site', title: '지어낸 항목', summary: '없는 메시지', repro: [], error_hint: null, reporters: 9, message_ids: ['123456789012345678'], existing_issue: null, dev_promise: false },
-      { kind: 'bug', severity: 'major', area: 'career', title: '없는 이슈 번호', summary: 'x', repro: [], error_hint: null, reporters: 1, message_ids: [MSG.c], existing_issue: 999, dev_promise: false },
-    ];
+    const items = mockItems();
     return json({
       id: 'msg_mock', type: 'message', role: 'assistant', model: body.model,
       content: [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'text', text: JSON.stringify({ items }) }],
