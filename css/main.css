@@ -745,5 +745,11 @@ html { -webkit-tap-highlight-color: transparent; }
 .al-pie-in b { font-size: 18px; } .al-pie-in small { font-size: 10px; opacity: .55; }
 .al-legend-v { flex-direction: column; align-items: flex-start; gap: 8px; margin: 0; font-size: 13px; }
 .al-legend-v i { margin-right: 6px; } .al-legend-v b { margin-left: 4px; }
+.al-charts-g { margin-top: 0; }
+.al-trend { grid-column: 1 / -1; }
+.al-cols { display: flex; align-items: flex-end; gap: 2px; height: 180px; }
+.al-col { flex: 1; height: 100%; display: flex; flex-direction: column-reverse; min-width: 0; max-width: 60px; margin: 0 auto; }
+.al-col .c { background: #fff3a8; border-radius: 3px 3px 0 0; } .al-col .f { background: #8fc7ff; }
+.al-col:hover { filter: brightness(1.2); }
 @media (max-width: 720px) { .al-charts { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .al-table th, .al-table td { padding: 9px 8px; font-size: 13px; } }

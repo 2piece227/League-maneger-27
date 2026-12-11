@@ -12,9 +12,10 @@ const AdminLog = {
     c.ms = sec(38, c.md); c.gs = sec(21, c.gd); f.ms = sec(17, f.md); f.gs = sec(11, f.gd);
     return { career: c, fantasy: f, online: 37, onlineMember: 14 };
   },
-  render(el) {
+  render(el, tab = 'log') {
+    this.tab = tab;
     el.innerHTML = `<div class="cr-page al-page">
-      <div class="al-head"><h2>관리자 통계</h2><div class="al-hr"><span class="al-now-pill">현재 접속 <b class="al-now-n">—</b>명</span><button class="al-ref">새로고침</button></div></div>
+      <div class="al-head"><h2>${tab === 'graph' ? '그래프' : '관리자 통계'}</h2><div class="al-hr"><span class="al-now-pill">현재 접속 <b class="al-now-n">—</b>명</span><button class="al-ref">새로고침</button></div></div>
       <div class="al-range">
         <div class="al-rtop"><span>기간</span><b class="al-rv"></b></div>
         <div class="al-track"><div class="al-fill"></div><div class="al-knob" tabindex="0"></div></div>
@@ -41,7 +42,7 @@ const AdminLog = {
     const row = (mode, kind, dv, s, cls = '') => `<tr class="${cls}"><th>${mode}</th><td>${kind}</td><td class="al-n">${N(dv)}대</td><td class="al-n">${this.hms(s)}</td></tr>`;
     const cs = C.ms + C.gs, fs = F.ms + F.gs, cp = Math.round(cs / (cs + fs) * 1000) / 10;
     const md = C.md + F.md, gd = C.gd + F.gd, mp = Math.round(md / (md + gd) * 1000) / 10;
-    el.querySelector('.al-body').innerHTML = `
+    if (this.tab !== 'graph') { el.querySelector('.al-body').innerHTML = `
       <table class="al-table">
         <thead><tr><th>모드</th><th>구분</th><th>접속 기기</th><th>총 접속 시간</th></tr></thead>
         <tbody>
@@ -50,7 +51,11 @@ const AdminLog = {
           ${row('판타지 모드', '로그인', F.md, F.ms)}${row('', '비로그인', F.gd, F.gs)}${row('', '합계', F.md + F.gd, fs, 'al-sum')}
         </tbody>
       </table>
-      <div class="al-charts">
+`; return; }
+    // 날짜별 추이 (예시): 기간 안의 하루하루 접속 기기 수 (전체 = 최근 90일)
+    const nd = Math.min(90, this.days), days = Array.from({ length: nd }, (_, i) => { const t = nd - 1 - i, w = 1 + .18 * Math.sin(t * .9) + .08 * Math.cos(t * 2.3) + (t % 7 === 5 || t % 7 === 6 ? .25 : 0); return { t, c: Math.round(164 * w), f: Math.round(83 * w * (1 + .1 * Math.sin(t * .4))) }; }), mx = Math.max(...days.map(x => x.c + x.f));
+    el.querySelector('.al-body').innerHTML = `
+      <div class="al-charts al-charts-g">
         <div class="al-chart">
           <h4>모드 비율 <small>커리어 · 판타지 (접속 시간 기준)</small></h4>
           <div class="al-bar"><div class="al-seg-c" style="width:${cp}%"><span>커리어 ${cp}%</span></div><div class="al-seg-f" style="width:${100 - cp}%"><span>판타지 ${Math.round((100 - cp) * 10) / 10}%</span></div></div>
@@ -61,7 +66,14 @@ const AdminLog = {
           <div class="al-pie-wrap"><div class="al-pie" style="--a:${mp}%"><div class="al-pie-in"><b>${N(md + gd)}</b><small>전체 기기</small></div></div>
             <div class="al-legend al-legend-v"><div><i class="m"></i>로그인 <b>${mp}%</b> <small>${N(md)}대</small></div><div><i class="g"></i>비로그인 <b>${Math.round((100 - mp) * 10) / 10}%</b> <small>${N(gd)}대</small></div></div></div>
         </div>
+      <div class="al-chart al-trend">
+        <h4>날짜별 접속 기기 <small>${nd === 1 ? '오늘' : `최근 ${nd}일`} · 커리어 + 판타지</small></h4>
+        <div class="al-cols">${days.map(x => `<div class="al-col" title="${x.t ? x.t + '일 전' : '오늘'} · 커리어 ${x.c} · 판타지 ${x.f}"><div class="f" style="height:${x.f / mx * 100}%"></div><div class="c" style="height:${x.c / mx * 100}%"></div></div>`).join('')}</div>
+        <div class="al-ticks"><span>${nd === 1 ? '오늘' : nd - 1 + '일 전'}</span><span>오늘</span></div>
+        <div class="al-legend"><i class="c"></i>커리어 모드 <i class="f"></i>판타지 모드</div>
+      </div>
       </div>`;
   },
 };
-Views['admin-log'] = el => AdminLog.render(el);
+Views['admin-log'] = el => AdminLog.render(el, 'log');
+Views['admin-graph'] = el => AdminLog.render(el, 'graph');
