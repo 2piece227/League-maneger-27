@@ -682,7 +682,11 @@ const Live = {
       const mode = this.cardN === 0 ? 'board' : this.cardN === 1 ? 'story' : 'graph'; if (card._m !== mode) { card._m = mode; card.className = 'lv-card ' + mode; card._h = null; }
       if (mode === 'board') set(card, `<div class="lv-board">${G.ROLES.map(r => { const a = g.pl.find(p => p.side === 'B' && p.role === r), b = g.pl.find(p => p.side === 'R' && p.role === r);
         return `<div class="br"><span class="its">${this.inventory(a)}</span><em class="lvl">${a.lvl}</em><span class="kda">${a.k}/${a.d}/${a.a}</span><span class="cs">${Math.round(a.cs)}</span>${SoloQ.ic(a.c)}<i class="${a.gold >= b.gold ? 'b' : 'r'}">${a.gold >= b.gold ? '◀' : '▶'} ${(Math.abs(a.gold - b.gold) / 1000).toFixed(1)}K</i>${SoloQ.ic(b.c)}<span class="cs">${Math.round(b.cs)}</span><span class="kda">${b.k}/${b.d}/${b.a}</span><em class="lvl">${b.lvl}</em><span class="its r">${this.inventory(b)}</span></div>`; }).join('')}</div>`);
-      else if (mode === 'story') { const s = this.story; set(card, `<div class="lv-story ${s.side || ''}" style="background-image: linear-gradient(90deg, rgba(8, 10, 26, 0) 25%, rgba(8, 10, 26, .9) 58%), url('assets/champions/splash/${s.c}.webp')"><div class="tx"><b>${esc(s.big)}</b><span>${esc(s.sub)}</span></div></div>`); }
+      else if (mode === 'story') {
+        // 선수가 주인공인 이야기(노데스 · 딜량 · 연승)는 선수 사진, 챔피언 이야기(상성 · 드래곤)는 챔피언 그림. 사진이 없거나 안 뜨면 챔피언 그림으로
+        const s = this.story, sp = `assets/champions/splash/${s.c}.webp`, ph = s.pp && s.pp.p && s.pp.p.photo;
+        const art = ph ? `<img class="ph" src="${ph}" alt="" referrerpolicy="no-referrer" onerror="this.className='sp';this.onerror=null;this.src='${sp}'">` : `<img class="sp" src="${sp}" alt="">`;
+        set(card, `<div class="lv-story ${s.side || ''}"><div class="art">${art}</div><div class="tx"><em>${esc(s.tag)}</em><b>${esc(s.main)}</b><span>${esc(s.sub)}</span></div></div>`); }
       else if (g.t % 10 === 0 || !card._h || g.over) {
         const lh = (g._lh ||= []); if (!lh.length || g.t - lh[lh.length - 1][0] >= 20 || g.over) { if (!lh.length || lh[lh.length - 1][0] !== g.t) lh.push([g.t, Sim.lead(g, 'B')]); }
         const T = Math.max(1500, g.t), M = Math.max(3000, ...lh.map(x => Math.abs(x[1]))), px = t => (t / T * 100).toFixed(1), py = v => (20 - v / M * 18).toFixed(1);
@@ -704,13 +708,13 @@ const Live = {
   // 정보 카드 이야깃거리: 경기에서 실제로 일어난 일 중 하나 (연승 · 노데스 · 딜량 1위 · 드래곤 경쟁 · 상성)
   pickStory(g) {
     const out = [], T = (Sim.tone && g.tone) || {}, m = Sim.min(g), sh = k => g.side[k].t.short;
-    ['B', 'R'].forEach(k => { if ((T.streak || {})[k] >= 3) { const p = g.pl.filter(q => q.side === k).sort((a, b) => b.gold - a.gold)[0]; out.push({ c: p.c, side: k.toLowerCase(), big: `${sh(k)} ${T.streak[k]}연승 중`, sub: `${T.ev || '이번 대회'} 연승 기록` }); } });
-    g.pl.filter(p => p.k >= 3 && p.d === 0).forEach(p => out.push({ c: p.c, side: p.side.toLowerCase(), big: `${p.name} ${p.k}킬 노데스`, sub: `${Sim.cn(p)} · ${p.k}/${p.d}/${p.a}` }));
-    if (m >= 10) { const p = g.pl.slice().sort((a, b) => (b.dmg || 0) - (a.dmg || 0))[0]; if (p && p.dmg > 3000) out.push({ c: p.c, side: p.side.toLowerCase(), big: `딜량 1위 ${p.name}`, sub: `${Sim.cn(p)} · 챔피언 피해 ${(p.dmg / 1000).toFixed(1)}K` }); }
-    { const a = g.side.B.drag.length, b = g.side.R.drag.length; if (a + b >= 2 && a !== b) { const k = a > b ? 'B' : 'R', p = g.pl.find(q => q.side === k && q.role === 'JGL'); out.push({ c: p.c, side: k.toLowerCase(), big: `드래곤 ${a} : ${b}`, sub: `${sh(k)}, 영혼까지 ${Math.max(0, 4 - Math.max(a, b))}마리` }); } }
-    if (m < 14) g.pl.filter(p => p.side === 'B' && p.mu && p.mu.g >= 5 && Math.abs(p.mu.wr - .5) >= .06).forEach(p => { const o = g.pl.find(q => q.side === 'R' && q.role === p.role), fav = p.mu.wr > .5 ? p : o, wr = Math.round((fav === p ? p.mu.wr : 1 - p.mu.wr) * 100); out.push({ c: fav.c, side: fav.side.toLowerCase(), big: `${G.ROLE_KO[p.role]} ${Sim.cn(fav)} 상대 승률 ${wr}%`, sub: `${Sim.cn(p)} vs ${Sim.cn(o)} · 프로 경기 ${p.mu.g}판` }); });
+    ['B', 'R'].forEach(k => { if ((T.streak || {})[k] >= 3) { const p = g.pl.filter(q => q.side === k).sort((a, b) => b.gold - a.gold)[0]; out.push({ c: p.c, pp: p, side: k.toLowerCase(), tag: '연승', main: `${sh(k)} ${T.streak[k]}연승 중`, sub: `${T.ev || '이번 대회'} 연승 기록` }); } });
+    g.pl.filter(p => p.k >= 3 && p.d === 0).forEach(p => out.push({ c: p.c, pp: p, side: p.side.toLowerCase(), tag: '노데스', main: p.name, sub: `${Sim.cn(p)} · ${p.k}킬 ${p.a}어시스트 0데스` }));
+    if (m >= 10) { const p = g.pl.slice().sort((a, b) => (b.dmg || 0) - (a.dmg || 0))[0]; if (p && p.dmg > 3000) out.push({ c: p.c, pp: p, side: p.side.toLowerCase(), tag: '딜량 1위', main: p.name, sub: `${Sim.cn(p)} · 챔피언 피해 ${(p.dmg / 1000).toFixed(1)}K` }); }
+    { const a = g.side.B.drag.length, b = g.side.R.drag.length; if (a + b >= 2 && a !== b) { const k = a > b ? 'B' : 'R', p = g.pl.find(q => q.side === k && q.role === 'JGL'); out.push({ c: p.c, side: k.toLowerCase(), tag: '드래곤', main: `${sh('B')} ${a} : ${b} ${sh('R')}`, sub: `${sh(k)}, 영혼까지 ${Math.max(0, 4 - Math.max(a, b))}마리` }); } }
+    if (m < 14) g.pl.filter(p => p.side === 'B' && p.mu && p.mu.g >= 5 && Math.abs(p.mu.wr - .5) >= .06).forEach(p => { const o = g.pl.find(q => q.side === 'R' && q.role === p.role), fav = p.mu.wr > .5 ? p : o, wr = Math.round((fav === p ? p.mu.wr : 1 - p.mu.wr) * 100); out.push({ c: fav.c, side: fav.side.toLowerCase(), tag: `${G.ROLE_KO[p.role]} 상성`, main: `${Sim.cn(fav)} 승률 ${wr}%`, sub: `${Sim.cn(p)} vs ${Sim.cn(o)} · 프로 경기 ${p.mu.g}판` }); });
     if (!out.length) return null;
-    const fresh = out.filter(s => s.big !== this._lastStory), s = (fresh.length ? fresh : out)[Math.floor(Math.random() * (fresh.length || out.length))]; this._lastStory = s.big; return s;
+    const fresh = out.filter(s => s.main !== this._lastStory), s = (fresh.length ? fresh : out)[Math.floor(Math.random() * (fresh.length || out.length))]; this._lastStory = s.main; return s;
   },
   // 가운데 알림: 처치 · 오브젝트를 하나씩 1.6초 (한꺼번에 많이 밀리면 최근 것만)
   banner() {
