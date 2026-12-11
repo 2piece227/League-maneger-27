@@ -19,7 +19,7 @@
   "claude": {
     "_auth": "auto = 구독 토큰(CLAUDE_CODE_OAUTH_TOKEN)이 있으면 구독으로, 없으면 API 키로. subscription · api로 고정할 수도 있다",
     "auth": "auto",
-    "model": "claude-opus-5-5",
+    "model": "claude-sonnet-5-5",
     "effort": "high",
     "maxTokens": 16000,
     "fallbacks": true,
