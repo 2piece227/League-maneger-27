@@ -25,11 +25,14 @@ Screens.profile = {
     bind('#pf-name', v => this.m.name = v.trim());
     bind('#pf-nick', v => this.m.nick = v.trim());
     // 관리자 빠른 시작 (베타): 닉네임에 '관리자계정'을 넣으면 감독 생성 단계를 건너뛰고 기본값으로 바로 리그 · 팀 선택으로
-    $('#pf-nick').addEventListener('input', () => {
-      if ($('#pf-nick').value.replace(/\s/g, '') !== '관리자계정') return;
+    const adm = () => {
+      if (this._adm || $('#pf-nick').value.replace(/\s/g, '') !== '관리자계정') return; this._adm = true;
+      setTimeout(() => { this._adm = false; }, 1500);
       this.m.nick = '관리자'; if (!this.m.name) this.m.name = '관리자';
       this.m.display = 'nick'; this.submit();
-    });
+    };
+    // 한글 IME: 조합 중엔 input 값이 늦게 반영되므로 조합 종료·변경·키 입력·포커스 해제에서도 검사
+    ['input', 'compositionend', 'change', 'keyup', 'blur'].forEach(ev => $('#pf-nick').addEventListener(ev, () => setTimeout(adm, 0)));
     bind('#pf-birth', v => this.m.birthdate = v);
     bind('#pf-birthplace', v => this.m.birthplace = v.trim());
     bind('#pf-display', v => this.m.display = v);
