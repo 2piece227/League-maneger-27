@@ -12,6 +12,21 @@ const AdminLog = {
     c.ms = sec(38, c.md); c.gs = sec(21, c.gd); f.ms = sec(17, f.md); f.gs = sec(11, f.gd);
     return { career: c, fantasy: f, online: 37, onlineMember: 14 };
   },
+  // 시간대별 (예시): 0~23시 접속 기기 — 새벽엔 적고 저녁 9~11시가 가장 많다
+  hours() { const d = Math.min(91, this.days); return Array.from({ length: 24 }, (_, h) => Math.round(6 + 52 * Math.exp(-Math.pow((h - 21.5) / 3.2, 2)) + 22 * Math.exp(-Math.pow((h - 13) / 2.5, 2)) + 40 * Math.exp(-Math.pow((h + 2.5) / 3.2, 2)) + (d % 5) * .8 * Math.sin(h))); },
+  // 배터리 사용량 그래프 모양: 칸마다 번갈아 어두운 배경 · 둥근 막대 · 점선 평균 · 오른쪽 눈금 · 지금 시각 동그라미
+  hourSvg() {
+    const v = this.hours(), mx = Math.ceil(Math.max(...v) / 10) * 10, avg = Math.round(v.reduce((a, b) => a + b, 0) / v.length), now = new Date().getHours(), pct = n => n / mx * 100;
+    return `<div class="al-hc">
+      <div class="al-hc-plot">
+        ${v.map((n, h) => `<div class="al-hc-col${h % 2 ? ' odd' : ''}" title="${h}시 · ${n}대"><div class="al-hc-bar${h === now ? ' now' : ''}" style="height:${Math.max(3, pct(n))}%"></div></div>`).join('')}
+        <div class="al-hc-avg" style="bottom:${pct(avg)}%"></div>
+      </div>
+      <div class="al-hc-axis"><span style="bottom:100%">${mx}</span><span style="bottom:${pct(avg)}%">${avg}<em>평균</em></span><span style="bottom:0">0</span></div>
+      <div class="al-hc-x">${v.map((_, h) => `<span>${h === now ? `<b class="al-hc-now">${h}</b>` : h % 3 === 0 ? h : ''}</span>`).join('')}</div>
+      <div class="al-hc-unit">(시)</div>
+    </div>`;
+  },
   render(el, tab = 'log') {
     this.tab = tab;
     el.innerHTML = `<div class="cr-page al-page">
@@ -66,6 +81,10 @@ const AdminLog = {
           <div class="al-pie-wrap"><div class="al-pie" style="--a:${mp}%"><div class="al-pie-in"><b>${N(md + gd)}</b><small>전체 기기</small></div></div>
             <div class="al-legend al-legend-v"><div><i class="m"></i>로그인 <b>${mp}%</b> <small>${N(md)}대</small></div><div><i class="g"></i>비로그인 <b>${Math.round((100 - mp) * 10) / 10}%</b> <small>${N(gd)}대</small></div></div></div>
         </div>
+      <div class="al-chart al-trend">
+        <h4>시간대별 사용량 <small>${nd === 1 ? '오늘' : `최근 ${nd}일 평균`} · 한 시간마다 접속 기기 (한국 시간)</small></h4>
+        ${this.hourSvg()}
+      </div>
       <div class="al-chart al-trend">
         <h4>날짜별 접속 기기 <small>${nd === 1 ? '오늘' : `최근 ${nd}일`} · 커리어 + 판타지</small></h4>
         <div class="al-cols">${days.map(x => `<div class="al-col" title="${x.t ? x.t + '일 전' : '오늘'} · 커리어 ${x.c} · 판타지 ${x.f}"><div class="f" style="height:${x.f / mx * 100}%"></div><div class="c" style="height:${x.c / mx * 100}%"></div></div>`).join('')}</div>
