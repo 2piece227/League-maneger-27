@@ -96,7 +96,7 @@ Object.assign(Draft, {
     const who = x && Player.find(x.pid)?.p, ms = x && who ? this.mast(who, x.c) : null;
     return `<div class="d2-slot ${cur ? 'cur' : ''} ${x ? '' : 'empty'} ${hover ? 'hover' : ''}">${ch ? `<div class="d2-art" style="background-image:url('${new URL(ch.splash, location.href).href}')"></div>` : ''}
       ${x && k === S.us && ms ? `<span class="d2-m ${ms.sig ? 'sig' : ''}" title="${UI.esc(who.name)} 숙련">${ms.sig ? 'SIG' : '숙련 ' + ms.m}</span>` : ''}
-      <div class="d2-in"><span class="d2-pl">${p ? UI.esc(p.name) : '공석'}</span><b class="d2-ch">${ch ? UI.esc(ch.name) : cur ? '고르는 중…' : '대기'}</b></div></div>`;
+      <div class="d2-in"><span class="d2-pl">${x ? (who ? UI.esc(who.name) : '') : S.done ? (p ? UI.esc(p.name) : '공석') : `${i + 1}픽`}</span><b class="d2-ch">${ch ? UI.esc(ch.name) : cur ? '고르는 중…' : '대기'}</b></div></div>`;
   },
   banRow(S, k) {
     const cur = !S.done && this.ORDER[S.step][0] === k && this.ORDER[S.step][1] === 'ban';
@@ -122,7 +122,7 @@ Object.assign(Draft, {
         <h5>갈 수 있는 포지션</h5><div class="d2-roles">${roles}</div></div>
       <div class="d2-col"><h5>우리 팀 — 누가 할 수 있나</h5>${S.us ? list(S.us).slice(0, 3).map((x, i) => row(x, 0, i === 2)).join('') : ''}
         <h5>상대 — 위협</h5>${S.us ? list(o).slice(0, 2).map(x => row(x, 1)).join('') : ''}</div>
-      <div class="d2-go">${pair ? `<div class="d2-two">${[0, 1].map(j => this.sels[j] ? `<span>${SoloQ.ic(this.sels[j])}</span>` : '<span class="e">?</span>').join('')}</div><button class="btn-primary dr-lockin" ${ok2 ? '' : 'disabled'}>두 장 확정</button><small>${this.sels.length < 2 ? `챔피언 두 개를 고르세요 (${this.sels.length}/2)` : '다시 누르면 빠집니다'}</small>` : `<button class="btn-primary dr-lockin" ${mine && this.sel && avail ? '' : 'disabled'}>${kind === 'ban' ? '밴 확정' : '픽 확정'}</button><small>${mine ? (this.sel ? (avail ? '확정하면 되돌릴 수 없습니다' : '이미 나온 챔피언입니다') : '추천 챔피언입니다. 목록에서 고르세요') : S.mode === 'delegate' && S.us ? '코치에게 맡긴 상태입니다' : '상대 차례입니다'}</small>`}</div></div>`;
+      <div class="d2-go">${pair ? `<div class="d2-two">${[0, 1].map(j => this.sels[j] ? `<span>${SoloQ.ic(this.sels[j])}</span>` : '<span class="e">?</span>').join('')}</div><button class="btn-primary dr-lockin" ${ok2 ? '' : 'disabled'}>두 장 확정</button><small>${this.sels.length < 2 ? `챔피언 두 개를 고르세요 (${this.sels.length}/2)` : '다시 누르면 빠집니다'}</small>` : `<button class="btn-primary dr-lockin" ${mine && this.sel && avail ? '' : 'disabled'}>${kind === 'ban' ? '밴 확정' : '픽 확정'}</button><small>${mine ? (this.sel ? (avail ? '확정하면 되돌릴 수 없습니다' : '이미 나온 챔피언입니다') : `코치 추천이나 챔피언 목록에서 하나를 눌러 고른 뒤 ${kind === 'ban' ? '밴' : '픽'} 확정을 누르세요`) : S.mode === 'delegate' && S.us ? '코치에게 맡긴 상태입니다' : '상대 차례입니다'}</small>`}</div></div>`;
   },
 
   // ---------- 보드 ----------
@@ -187,14 +187,14 @@ Object.assign(Draft, {
     $('.d2-tseg', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; const nx = +b.dataset.v; this.timerOn = nx > 0; if (nx) this.TIME = nx; try { localStorage.setItem('lm27.drtime', String(nx)); } catch (x) {} this.left = this.TIME; this.board(el, S); };
     const dg = $('.dr-deleg', el); if (dg) dg.onclick = () => { S.mode = 'delegate'; this.next(el, S); };
     const tk = $('.dr-take', el); if (tk) tk.onclick = () => { clearTimeout(this._ai); S.mode = 'direct'; S.mode0 = 'direct'; this.left = this.TIME; this.next(el, S); };
-    const rs = $('.dr-result', el); if (rs) rs.onclick = () => {
-      if (S.scrim) { if (!confirm('남은 판을 코치가 치르고 결과만 볼까요?')) return; clearInterval(this._tick); clearTimeout(this._ai); const sc2 = Scrim.find(S.scrim); Scrim.finish(S.scrim, Scrim.autoPlay(sc2, S.series)); UI.toast(`스크림 ${sc2.result}`, 3500); Router.go('training-scrims'); return; }
-      const m = Schedule.all.find(x => x.id === S.series.key); if (!m || !confirm('남은 세트를 코치가 치르고 결과만 볼까요?')) return;
+    const rs = $('.dr-result', el); if (rs) rs.onclick = async () => {
+      if (S.scrim) { if (!(await UI.ask('남은 판을 코치가 치르고 결과만 볼까요?', '결과만 보기'))) return; clearInterval(this._tick); clearTimeout(this._ai); const sc2 = Scrim.find(S.scrim); Scrim.finish(S.scrim, Scrim.autoPlay(sc2, S.series)); UI.toast(`스크림 ${sc2.result}`, 3500); Router.go('training-scrims'); return; }
+      const m = Schedule.all.find(x => x.id === S.series.key); if (!m || !(await UI.ask('남은 세트를 코치가 치르고 결과만 볼까요?', '결과만 보기'))) return;
       clearInterval(this._tick); clearTimeout(this._ai);
       const my = Roster.team(), s2 = Season.delegate(m), sc2 = Season.seriesScore(s2), op = Schedule.opponent(m, my.id);
       UI.toast(`${my.short} ${sc2[my.id] || 0} : ${sc2[op.id] || 0} ${op.short} — 코치가 치른 결과입니다`, 4000); Router.go('match-history');
     };
-    const qt = $('.dr-quit', el); if (qt) qt.onclick = () => { if (!confirm('진행 중인 밴픽을 그만둘까요?')) return; clearInterval(this._tick); clearTimeout(this._ai); App.state.draft = null; Router.go('portal-overview'); };
+    const qt = $('.dr-quit', el); if (qt) qt.onclick = async () => { if (!(await UI.ask('진행 중인 밴픽을 그만둘까요?', '그만두기'))) return; clearInterval(this._tick); clearTimeout(this._ai); App.state.draft = null; Router.go('portal-overview'); };
     const ex = $('.d2-exit', el); if (ex) ex.onclick = () => { clearInterval(this._tick); clearTimeout(this._ai); Router.go(S.scrim ? 'training-scrims' : 'portal-overview'); };
     this.drive(el, S);
   },

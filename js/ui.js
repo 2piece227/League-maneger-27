@@ -56,3 +56,13 @@ const UI = {
     return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   },
 };
+
+// 게임 안 확인창 (브라우저 기본 confirm 대신 — 베타 제보: 게임 화면이랑 따로 논다). 확인이면 true, 취소 · 바깥 · Esc면 false
+UI.ask = function (text, ok = '확인', title = '확인') {
+  return new Promise(res => {
+    let done = false; const fin = v => { if (!done) { done = true; res(v); } };
+    UI.modal({ title, body: `<p style="white-space:pre-line">${UI.esc(text)}</p>`, actions: [{ label: '취소', onClick: () => fin(false) }, { label: ok, primary: true, onClick: () => fin(true) }] });
+    const back = document.querySelectorAll('.modal-back'), last = back[back.length - 1];
+    if (last) new MutationObserver((m, o) => { if (!last.isConnected) { o.disconnect(); fin(false); } }).observe(last.parentNode || document.body, { childList: true });
+  });
+};

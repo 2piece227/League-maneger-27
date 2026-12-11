@@ -587,7 +587,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const po = Player.open; Player.open = function (id, ...a) { if (Fantasy.on() && String(id).startsWith('fz-')) { const c = Fantasy.card(+String(id).slice(3)); if (c) return Fantasy.show(c); } return po.call(this, id, ...a); };   // 내 카드 선수를 누르면 카드 프로필
   // 판타지에서 오지 않는 메시지: 이사회 · 재무 · 스폰서 · 에이전트(계약) · 선수 개인 요청(휴가 · 불만 — 카드는 사람이 아니다) · 2군 · 아카데미 · 유망주
   const ip = Inbox.push; Inbox.push = function (m, ...a) {
-    if (Fantasy.on() && m && ((m.from && ['board', 'agent', 'player'].includes(m.from.role)) || /\[CL\]|2군|콜업|아카데미|유망주|챌린저스|연습생|스폰서|예산|연봉|재계약|계약 만료/.test(m.subject || ''))) return m;
+    // + 스카우트 팀 이적 소식 · 주간 성장 리포트(카드는 크지 않는다) · 빈자리 보강 · 기자회견 (베타 제보: 커리어 메시지가 그대로 쌓였다)
+    if (Fantasy.on() && m && ((m.from && (['board', 'agent', 'player', 'media'].includes(m.from.role) || m.from.name === '스카우트 팀')) || /\[CL\]|2군|콜업|아카데미|유망주|챌린저스|연습생|스폰서|예산|연봉|재계약|계약 만료|성장 리포트|빈자리|보강|FA 시장|기자회견/.test(m.subject || ''))) return m;
     return ip.call(this, m, ...a);
   };
   const mv = Contract.moveTo; Contract.moveTo = function (pid, to) { if (Fantasy.on() && String(pid).startsWith('fz-')) return; return mv.call(this, pid, to); };   // 카드 클론은 어디로도 이적하지 않는다

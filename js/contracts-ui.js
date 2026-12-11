@@ -26,8 +26,9 @@ const CView = {
     R.filter(x => x.pre).forEach(x => todo.push({ cls: 'bad', p: x.p, t: `${(App.db.teams.find(y => y.id === x.pre.team) || {}).short || '다른 팀'}과 사전 계약 합의 — 계약이 끝나면 떠납니다`, btn: null }));
     Object.values(Contract.st().neg || {}).filter(S => Neg.held(S)).forEach(S => { const h = Player.find(S.pid); if (h) todo.push({ cls: 'good', p: h.p, t: `합의 완료 · ${S.hold.replace(/-/g, '.')}까지 사인`, btn: ['사인', `data-sign="${S.pid}"`] }); });
     players.filter(x => x.risk === 3).forEach(x => todo.push({ cls: 'warn', p: x.p, t: `주전인데 바이아웃 ${M(x.c.buyout)} 조항 — 다른 구단이 내면 막을 수 없습니다`, btn: ['재계약', `data-neg="${x.p.id}"`] }));
-    players.filter(x => x.d != null && x.d <= 60 && !x.pre).sort((a, b) => a.d - b.d).forEach(x => todo.push({ cls: x.d <= 14 ? 'bad' : 'warn', p: x.p, t: `${x.d < 0 ? '계약 만료 — 오늘 처리됩니다' : x.d === 0 ? '계약 만료 오늘' : `계약 만료 ${x.d}일 전`}${x.st ? ` · ${x.st.label}` : ''}`, btn: ['재계약', `data-neg="${x.p.id}"`] }));
-    (typeof Lapse !== 'undefined' ? Lapse.mine() : []).forEach(x => todo.push({ cls: 'warn', p: x.p, t: `계약 만료 · ${Lapse.waits(x.p) ? '우리 제안을 기다리는 중' : '다른 팀 제안도 듣는 중'}`, btn: ['재계약', `data-re="${x.p.id}"`], ty: x.p.id }));
+    const held = new Set(todo.filter(x => x.cls === 'good').map(x => x.p.id));   // 합의를 마친 선수는 '계약 만료' 줄을 다시 띄우지 않는다 (같은 선수가 두 번 뜨던 문제)
+    players.filter(x => x.d != null && x.d <= 60 && !x.pre && !held.has(x.p.id)).sort((a, b) => a.d - b.d).forEach(x => todo.push({ cls: x.d <= 14 ? 'bad' : 'warn', p: x.p, t: `${x.d < 0 ? '계약 만료 — 오늘 처리됩니다' : x.d === 0 ? '계약 만료 오늘' : `계약 만료 ${x.d}일 전`}${x.st ? ` · ${x.st.label}` : ''}`, btn: ['재계약', `data-neg="${x.p.id}"`] }));
+    (typeof Lapse !== 'undefined' ? Lapse.mine() : []).filter(x => !held.has(x.p.id)).forEach(x => todo.push({ cls: 'warn', p: x.p, t: `계약 만료 · ${Lapse.waits(x.p) ? '우리 제안을 기다리는 중' : '다른 팀 제안도 듣는 중'}`, btn: ['재계약', `data-re="${x.p.id}"`], ty: x.p.id }));
     // 표
     const F = { all: () => true, first: x => x.p.role !== 'COACH' && x.p.level !== 'cl', cl: x => x.p.level === 'cl', staff: x => x.p.role === 'COACH' };
     const key = { risk: x => -x.risk * 1e5 + (x.d ?? 9999), name: x => x.p.name, sal: x => -x.sal, end: x => x.d ?? 9999, ovr: x => -(x.p.ovr || 0) };

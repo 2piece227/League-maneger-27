@@ -119,7 +119,7 @@ const Portal = {
     const cur = Results.current(t.league);
     let rows = Results.officialTable(t.league, cur.ids);
     // 개막 전: 리그 팀을 0승 0패로 (전력순)
-    if (!rows.length) rows = App.db.teams.filter(x => x.league === t.league).sort((a, b) => Season.power(b) - Season.power(a)).map(x => ({ t: x, w: 0, l: 0, sw: 0, sl: 0 }));
+    if (!rows.length) rows = App.db.teams.filter(x => x.league === t.league).sort((a, b) => (a.short || '').localeCompare(b.short || '')).map(x => ({ t: x, w: 0, l: 0, sw: 0, sl: 0 }));   // 경기 전엔 팀 이름순 (예전엔 전력순이라 컨디션이 바뀔 때마다 순서가 바뀌었다)
     d.standings.rows = rows.map((r, i) => ({ rank: i + 1, team: r.t, w: r.w, l: r.l, setDiff: r.sw - r.sl }));
     d.standings.competition = cur.name;
     if (d.nextMatch && d.nextMatch.opponent) {

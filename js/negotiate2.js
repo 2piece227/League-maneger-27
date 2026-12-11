@@ -118,11 +118,14 @@
       void over;
     };
     const drawFin = () => {
-      const room = Club.wageRoom(my) + (mode === 'renew' && cur ? cur.salary : 0), left = room - (o.salary || 0);
+      // 다른 선수에게 이미 걸어 둔 약속(합의 후 사인 대기 · 답을 기다리는 제안)도 예산에서 뺀다 — 예전엔 사인 전 연봉이 빠지지 않아 예산보다 많이 약속할 수 있었다
+      let held = 0, heldN = 0;
+      Object.values(Contract.st().neg || {}).forEach(T => { if (!T || T.pid === p.id || T.signed || T.lapsed || T.cool || T.refused) return; const d = Neg.held(T) ? T.deal : T.pending && !T.done ? T.bid : null; if (!d || !d.salary) return; const now = T.mode === 'renew' ? ((Contract.rec && Contract.rec(T.pid)) || {}).salary || 0 : 0; const add = Math.max(0, d.salary - now); if (add) { held += add; heldN++; } });
+      const room = Club.wageRoom(my) + (mode === 'renew' && cur ? cur.salary : 0) - held, left = room - (o.salary || 0);
       let tax = '';
       if (my.league === 'LCK' && Club.tax) { const a = Club.tax(my), b2 = Club.tax(my, { pid: p.id, salary: o.salary || 0 }); tax = `<div><small>균형 지출 부담금</small><b>${M(b2.tax)}</b><em class="${b2.tax > a.tax ? 'neg' : ''}">${b2.tax > a.tax ? '+' + M(b2.tax - a.tax) : '변화 없음'}</em></div>`; }
       const total = (o.salary || 0) * o.years + (o.signing || 0);
-      $b('.nx-fin').innerHTML = `<div><small>연봉 예산 여유 (제안 후)</small><b class="${left < 0 ? 'neg' : ''}">${left < 0 ? '−' : ''}${M(Math.abs(left))}</b><em>${cur && mode === 'renew' ? `지금 연봉 ${M(cur.salary)}` : ''}</em></div>${tax}<div><small>총 계약 규모</small><b>${M(Contract.r1(total))}</b><em>${o.years}년${o.signing ? ` · 계약금 ${M(o.signing)}` : ''}</em></div>`;
+      $b('.nx-fin').innerHTML = `<div><small>연봉 예산 여유 (제안 후)</small><b class="${left < 0 ? 'neg' : ''}">${left < 0 ? '−' : ''}${M(Math.abs(left))}</b><em>${[cur && mode === 'renew' ? `지금 연봉 ${M(cur.salary)}` : '', heldN ? `협상 중 ${heldN}건 ${M(held)} 반영` : ''].filter(Boolean).join(' · ')}</em></div>${tax}<div><small>총 계약 규모</small><b>${M(Contract.r1(total))}</b><em>${o.years}년${o.signing ? ` · 계약금 ${M(o.signing)}` : ''}</em></div>`;
     };
     const drawTalk = () => {
       const log = $b('.nx-log');
@@ -134,7 +137,7 @@
         const RL = ((typeof Market !== 'undefined' && Market.fa()[p.id]) || []).map(x => ({ t: App.db.teams.find(y => y.id === x.team), v: Contract.r1(Market.pay(p, x)) })).filter(x => x.t).sort((a, b) => b.v - a.v);
         const dl = (typeof Market !== 'undefined' && Market.dls()[p.id]) || null;
         $b('.nx-offers').innerHTML = RL.length || S.pending ? `<div class="nx-of"><small>이 선수가 받은 제안${dl ? ` · 결정 ${esc(Fmt.dayLabel(dl))}` : ''}</small>
-          ${A.kind === 'tough' ? RL.map(x => `<span>${G.team(x.t, 'xs')} ${esc(x.t.short)} <b>${M(x.v)}</b></span>`).join('') : A.kind === 'normal' ? `<span>${RL.length}개 구단 · 최고 <b>${M(Math.max(1, Math.round(RL[0] ? RL[0].v : 0)))}</b> 안팎</span>` : `<span>${RL.length}개 구단에서 제안 <small>(금액은 말하지 않습니다)</small></span>`}
+          ${A.kind === 'tough' ? RL.map(x => `<span>${G.team(x.t, 'xs')} ${esc(x.t.short)} <b>${M(x.v)}</b></span>`).join('') : !RL.length ? '<span>다른 구단 제안은 아직 없습니다</span>' : A.kind === 'normal' ? `<span>${RL.length}개 구단 · 최고 <b>${M(Math.max(1, Math.round(RL[0].v)))}</b> 안팎</span>` : `<span>${RL.length}개 구단에서 제안 <small>(금액은 말하지 않습니다)</small></span>`}
           ${S.pending ? `<span class="me">우리 제안 <b>${M((S.bid || {}).salary || 0)}</b> · 검토 중</span>` : ''}</div>` : '';
       }
       // 에이전트 역제안 (A안: 선수가 원하는 조건표 · B안: 우리 조건 그대로 + 필요한 연봉)

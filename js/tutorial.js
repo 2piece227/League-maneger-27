@@ -115,7 +115,7 @@ const Tutorial = {
     return {
       intro: [
         { who: 'head', text: `감독님, ${UI.esc(t.name)} 부임을 축하드립니다. 저는 ${N(P.head)}, 밴픽을 맡고 있습니다. 시즌 준비, 같이 하시죠.` },
-        { who: 'head', text: `스태프를 소개할게요. ${this.j(N(P.ops), '이', '가')} 선수단 컨디션과 훈련, ${this.j(N(P.ana), '이', '가')} 영입과 상대 분석을 봅니다. 구단 살림은 ${P.gm.name} 사무국장님 담당이고요.` },
+        { who: 'head', text: `스태프를 소개할게요. ${N(P.ops) === N(P.ana) ? `${this.j(N(P.ops), '이', '가')} 선수단 컨디션 · 훈련과 영입 · 상대 분석을 함께 봅니다.` : `${this.j(N(P.ops), '이', '가')} 선수단 컨디션과 훈련, ${this.j(N(P.ana), '이', '가')} 영입과 상대 분석을 봅니다.`} 구단 살림은 ${P.gm.name} 사무국장님 담당이고요.` },
         { who: 'cap', text: `주장 ${cap}입니다. 선수들 대표로 인사드려요. 하고 싶은 말이 있으면 라커룸에서 솔직하게 말씀드리겠습니다.` },
         { who: 'head', choose: true, text: '안내는 어떻게 해 드릴까요? 언제든 위쪽 <b>?</b> 단추로 그 화면 안내를 다시 볼 수 있습니다.' },
       ],
@@ -123,7 +123,7 @@ const Tutorial = {
         { who: 'head', choose: true, text: '감독님, 코치진이 화면마다 안내를 준비했습니다. 보시겠어요? 위쪽 <b>?</b> 단추로 언제든 다시 볼 수 있습니다.' },
       ],
       'portal-overview': [
-        { who: 'head', at: '#tb-menu', text: '왼쪽 메뉴가 감독실입니다. 홈 · 선수단 · 영입 · 경기 · 훈련 · 구단 · 커리어, 아래 줄은 그 메뉴의 세부 화면이에요.' },
+        { who: 'head', at: '#tb-menu', text: '위쪽 메뉴가 감독실입니다. 홈 · 선수단 · 영입 · 경기 · 훈련 · 구단 · 커리어, 아래 줄은 그 메뉴의 세부 화면이에요.' },
         { who: 'head', at: '.msg-panel', text: '중요한 일은 전부 메시지로 옵니다. 계약 · 이적 제안 · 이사회 연락 · 선수 면담 요청은 여기서 답하시면 됩니다.' },
         { who: 'head', at: '.portal-cards', text: '오른쪽에는 다음 경기, 리그 순위, 이번 주 일정이 있습니다.' },
         { who: 'head', at: '.btn-continue', text: '준비가 끝나면 <b>계속</b>을 누르세요. 하루씩 시간이 흐르고, 경기 날에는 <b>경기로</b>, 스크림 날에는 <b>스크림으로</b> 단추로 바뀝니다.' },
@@ -295,8 +295,12 @@ const Tutorial = {
     if (q('.tut-skip')) q('.tut-skip').onclick = () => {
       const bt = q('.tut-btns'), keep = bt.innerHTML, p = bub.querySelector('p'), was = p.innerHTML;
       p.innerHTML = '앞으로 화면 안내를 띄우지 않습니다. 위쪽 <b>?</b> 단추나 커리어 › 설정에서 다시 볼 수 있어요.';
-      bt.innerHTML = '<button class="btn-ghost tut-no">취소</button><button class="btn-primary tut-yes">안내 끄기</button>';
+      // '화면마다 처음만'을 고른 사람에게는 이 화면 안내만 닫는 길도 준다 (끄기를 누르면 전체를 끌지 되물어 헷갈렸다 — 베타 제보)
+      const first = this.st().mode === 'first';
+      if (first) p.innerHTML = '이 화면 안내만 닫을까요, 앞으로 모든 화면 안내를 끌까요? 위쪽 <b>?</b> 단추나 커리어 › 설정에서 다시 볼 수 있어요.';
+      bt.innerHTML = `<button class="btn-ghost tut-no">취소</button>${first ? '<button class="btn-ghost tut-one">이 화면만 닫기</button>' : ''}<button class="btn-primary tut-yes">${first ? '모든 안내 끄기' : '안내 끄기'}</button>`;
       q('.tut-yes').onclick = () => this.finish(true);
+      if (q('.tut-one')) q('.tut-one').onclick = () => this.finish(false);
       q('.tut-no').onclick = () => this.show();
       requestAnimationFrame(() => { try { this.place(); } catch (e) {} });
     };

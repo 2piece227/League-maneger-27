@@ -554,14 +554,14 @@ const Draft = {
     $('.dr-timer-t', el).onclick = () => { const cur = this.timerOn ? this.TIME : 0, nx = this.TIMES[(this.TIMES.indexOf(cur) + 1) % this.TIMES.length]; this.timerOn = nx > 0; if (nx) this.TIME = nx; try { localStorage.setItem('lm27.drtime', String(nx)); } catch (x) {} this.left = this.TIME; this.board(el, S); };
     const dg = $('.dr-deleg', el); if (dg) dg.onclick = () => { S.mode = 'delegate'; this.next(el, S); };
     const tk = $('.dr-take', el); if (tk) tk.onclick = () => { clearTimeout(this._ai); S.mode = 'direct'; S.mode0 = 'direct'; this.left = this.TIME; this.next(el, S); };   // 코치에게 맡겼다가 다시 직접
-    const rs = $('.dr-result', el); if (rs) rs.onclick = () => {
-      if (S.scrim) { if (!confirm('남은 판을 코치가 치르고 결과만 볼까요?')) return; clearInterval(this._tick); clearTimeout(this._ai); const sc = Scrim.find(S.scrim); Scrim.finish(S.scrim, Scrim.autoPlay(sc, S.series)); UI.toast(`스크림 ${sc.result}`, 3500); Router.go('training-scrims'); return; }
-      const m = Schedule.all.find(x => x.id === S.series.key); if (!m || !confirm('남은 세트를 코치가 치르고 결과만 볼까요?')) return;
+    const rs = $('.dr-result', el); if (rs) rs.onclick = async () => {
+      if (S.scrim) { if (!(await UI.ask('남은 판을 코치가 치르고 결과만 볼까요?', '결과만 보기'))) return; clearInterval(this._tick); clearTimeout(this._ai); const sc = Scrim.find(S.scrim); Scrim.finish(S.scrim, Scrim.autoPlay(sc, S.series)); UI.toast(`스크림 ${sc.result}`, 3500); Router.go('training-scrims'); return; }
+      const m = Schedule.all.find(x => x.id === S.series.key); if (!m || !(await UI.ask('남은 세트를 코치가 치르고 결과만 볼까요?', '결과만 보기'))) return;
       clearInterval(this._tick); clearTimeout(this._ai);
       const my = Roster.team(), s2 = Season.delegate(m), sc = Season.seriesScore(s2), o = Schedule.opponent(m, my.id);
       UI.toast(`${my.short} ${sc[my.id] || 0} : ${sc[o.id] || 0} ${o.short} — 코치가 치른 결과입니다`, 4000); Router.go('match-history');
     };
-    const qt = $('.dr-quit', el); if (qt) qt.onclick = () => { if (!confirm('진행 중인 밴픽을 그만둘까요?')) return; clearInterval(this._tick); clearTimeout(this._ai); App.state.draft = null; this.render(el); };
+    const qt = $('.dr-quit', el); if (qt) qt.onclick = async () => { if (!(await UI.ask('진행 중인 밴픽을 그만둘까요?', '그만두기'))) return; clearInterval(this._tick); clearTimeout(this._ai); App.state.draft = null; this.render(el); };
     this.drive(el, S);
   },
   // 보드 높이를 화면에 맞춘다 (태블릿에서도 확정 버튼이 항상 보이게)

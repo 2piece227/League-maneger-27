@@ -198,7 +198,7 @@ const Market = {
       const dl = this.deadline(hit.p, today);
       if (mine) this.nudge(hit.p, S, dl, today);
       if (dl >= today) { this.raise(hit.p, today); this.eve(hit.p, dl, today); return; }   // 결정일 당일까지는 기다린다 (그날 우리가 조건을 올리거나 합의할 수 있게). 예전에는 결정일이 시작되자마자 정해져 당일에 가 보면 이미 다른 팀과 계약해 있었다 — 베타 제보
-      if (Lapse.waits(hit.p) && Lapse.of(pid).team === App.state.teamId) return;   // 만료 열흘: 원 소속팀(우리) 제안을 기다린다
+      if (!mine && Lapse.waits(hit.p) && Lapse.of(pid).team === App.state.teamId) return;   // 이미 우리 제안을 받아 둔 선수는 기다리지 않고 약속한 결정일에 답한다 ('23일까지 답'이라더니 28일에 오던 문제)   // 만료 열흘: 원 소속팀(우리) 제안을 기다린다
       const p = hit.p, fl = this.floor(p, today);
       const ok = this.ranked(p).filter(({ o, u }) => { if (o.mine) return u >= fl; const t = App.db.teams.find(y => y.id === o.team); return t && u >= fl && (t.players.length < 6 || !t.players.some(y => y.role === p.role) || (t.players.length < 8 && this.need(t, p))) && t.players.filter(y => y.role === p.role).length < 2 && !Persona.refuses(p, t, today); });   // 그 자리 선수보다 확실히 나은 보강이면 로스터가 6명 이상이어도 유효 (0.3.26: 2군에서 올린 선수가 있다고 한화의 Kiin 제안이 계속 무효가 됐다)
       const o = ok.length ? ok[0].o : null, n = ok.length;

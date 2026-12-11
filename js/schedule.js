@@ -174,7 +174,8 @@ const Schedule = {
   eventOf(m) { return this.byEvent[m.event]; },
   forTeam(id) { return this.matches.filter(m => m.t1 === id || m.t2 === id); },
   forLeague(league) { return this.matches.filter(m => m.league === league); },
-  next(id, from) { return this.forTeam(id).find(m => m.t.slice(0, 10) >= from); },
+  // 오늘 이후 경기 중 아직 결과가 없는 첫 경기 (오늘 치른 경기가 끝난 뒤에도 '다음 경기'로 남던 문제)
+  next(id, from) { const done = typeof Season !== 'undefined' && Season.st ? Season.st() : {}; return this.forTeam(id).find(m => m.t.slice(0, 10) >= from && !(done && done[m.id])); },
   opponent(m, id) { return this.team(m.t1 === id ? m.t2 : m.t1); },
   orderLabel(m) { return m.ofDay > 1 ? `${m.order}경기` : ''; },
   // 리그 + 국제대회 일정

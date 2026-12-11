@@ -81,7 +81,11 @@ const News = {
   // 카드 · 기사 그림: 선수 사진 또는 팀 로고 (프로필로 넘어가는 링크는 걸지 않는다)
   visual(x, cls) {
     const F = Community.find(x), hit = x.pid && Player.find(x.pid);
-    const t = (hit && hit.t && hit.t.id !== 'free' ? hit.t : null) || F.teams[0];
+    // 로고: 제목에 나온 팀 → 선수의 지금 팀 → 본문에 나온 팀. 예전엔 선수의 지금 팀이 먼저라, 이적한 선수가 나오는 DK · DSG 기사에 지금 팀(DNS) 로고가 붙었다
+    //   판타지에서는 선수 카드가 다 내 팀에 있어서 남의 팀 기사에 내 팀 로고가 붙었다 → 판타지는 선수의 팀을 쓰지 않는다
+    const inTitle = F.teams.find(tm => x.title.includes(tm.short) || (tm.name && x.title.includes(tm.name)));
+    const own = hit && hit.t && hit.t.id !== 'free' && !(App.state && App.state.fantasy) ? hit.t : null;
+    const t = inTitle || own || F.teams[0];
     // 사진을 못 불러오면 팀 로고(없으면 분류 글자)로 바꾼다
     const fb = t ? this.teamPic(t, cls) : `<div class="${cls} nw-logo"><b>${{ patch: '패치', soloq: '솔랭', league: 'LoL', transfer: 'FA', team: '팀' }[x.cat] || 'LoL'}</b></div>`;
     if (hit && hit.p.photo) return `<img class="${cls}" src="${hit.p.photo}" alt="" referrerpolicy="no-referrer" loading="lazy" data-fb="${UI.esc(fb)}" onerror="this.outerHTML=this.dataset.fb">`;

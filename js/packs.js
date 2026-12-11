@@ -457,7 +457,7 @@ const Packs = {
       ${FZ && (Fantasy.F().gift || []).length ? `<div class="pk-sec pk-gifts"><h3>받은 보상 팩 <small>대회 우승 · 이벤트 보상 — 눌러서 여세요</small></h3><div class="pk-shop">${Fantasy.F().gift.map((id, i) => { const pk = this.mk(id); return pk ? `<div class="pk-pack">${this.packArt(pk)}<div class="pk-odds">${this.tierP(pk).map(([t, p]) => `<span class="t-${t}">${this.TIER_KO[t]} ${this.pct(p)}</span>`).join('')}</div><div class="pk-buy"><button data-gift="${i}">열기</button><button data-odds="${pk.id}">확률</button></div></div>` : ''; }).join('')}</div></div>` : ''}
       ${this.opened.length ? `<div class="card"><div class="card-head"><h3>방금 뽑은 카드 <small>${this.opened.length}장</small></h3></div><div class="pk-grid">${this.opened.slice(0, 40).map(c => this.card(c, 'sm')).join('')}</div></div>` : ''}
     </div>`;
-    el.onclick = e => {
+    el.onclick = async e => {
       if (e.target.closest('[data-icon],[data-live],[data-staff]')) return;   // 카드 → 프로필 (전역)
       const sl = e.target.closest('[data-sel]'); if (sl) { this.sel[sl.dataset.sel] = sl.dataset.v; return this.render(el); }
       const ob = e.target.closest('[data-odds]'); if (ob) return this.showOdds(this.mk(ob.dataset.odds));
@@ -474,6 +474,8 @@ const Packs = {
       if (pk.ev && FZ && typeof FzEvent !== 'undefined' && !FzEvent.live(pk.ev)) return UI.toast('이벤트가 끝난 팩입니다');
       const cost = pk.price * (x === 10 ? 9 : 1);
       if (FZ) { if (!pk.price) return; if (this.coins < cost) return UI.toast(`코인이 부족합니다 (🪙 ${(cost - this.coins).toLocaleString()} 더 필요)`); }
+      // 비싼 팩(3만 코인 이상 · 가진 코인의 절반 이상)은 한 번 묻는다 (5만 코인 팩이 확인 없이 바로 사지던 문제 — 베타 제보)
+      if (FZ && (cost >= 30000 || cost >= this.coins / 2)) { b.disabled = true; const yes = await UI.ask(`${this.title(pk).replace(/<[^>]+>/g, '')}${x === 10 ? ' 10개' : ''}를 🪙 ${cost.toLocaleString()}에 살까요?\n(가진 코인 🪙 ${this.coins.toLocaleString()} → ${(this.coins - cost).toLocaleString()})`, '구매'); b.disabled = false; if (!yes || this.coins < cost) return; }
       if (pk.limit) this.used[pk.id] = this.usedN(pk) + 1;
       if (pk.total) this.totAdd(pk);
       if (FZ && typeof FzEvent !== 'undefined') FzEvent.hit('pack', x === 10 ? 10 : 1);

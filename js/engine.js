@@ -91,6 +91,8 @@ const Engine = {
   clockTime() {
     const d = Clock.today(), r = G.rand(App.state.seed + d, 'time' + this.today.length), last = Inbox.list().filter(x => x.date === d).map(x => x.time || '').sort().at(-1);
     let min = last ? +last.slice(0, 2) * 60 + +last.slice(3, 5) + 10 + Math.floor(r * 4) * 10 : 9 * 60 + Math.floor(r * 12) * 10;
+    // 오늘 우리 경기가 끝났으면 그 뒤 메시지는 경기 시작 2시간 반 뒤부터 (19:00 경기 뒤 메시지가 09:40으로 찍히던 문제)
+    try { const id = App.state.teamId, done = Season.st(), m = id && Schedule.forTeam(id).find(x => x.t.slice(0, 10) === d && done[x.id]); if (m && /T\d\d:\d\d/.test(m.t)) { const st = +m.t.slice(11, 13) * 60 + +m.t.slice(14, 16) + 150; if (min < st) min = st + Math.floor(r * 3) * 10; } } catch (e) {}
     min = Math.min(min, 23 * 60 + 50);
     return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
   },

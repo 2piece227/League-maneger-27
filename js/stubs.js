@@ -133,6 +133,7 @@ const Game = {
   // 새 커리어: 이전 커리어의 진행 상태(날짜·경기 결과·메시지·이적…)를 모두 비우고 시작한다.
   // 이미 다른 커리어를 한 번 돌린 페이지면 선수 데이터가 메모리에서 바뀌어 있으므로 페이지를 새로 읽고 시작한다.
   start(manager, team, extra) {   // extra: 처음부터 상태에 넣을 값 (판타지 모드: { fantasy })
+    try { if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch (e) {}   // 새 커리어 · 판타지는 홈에서 시작 (전에 보던 화면 주소가 남아 창단 직후 설정 > 저장으로 가던 문제)
     const fresh = { settings: App.state.settings, manager, leagueId: App.state.leagueId || team.league, teamId: team.id, ...(extra || {}) };
     fresh.seed = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
     fresh.cupV2 = true;

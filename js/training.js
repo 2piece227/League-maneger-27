@@ -44,6 +44,8 @@ const Training = {
       const a = Cond.amp(p), it = (ind[p.id] || {}).int, d = cond + (F.fat > 60 ? -(F.fat - 60) / 80 : F.fat < 25 ? .08 : 0) + (it === 'high' ? -.12 : it === 'low' ? .06 : 0);
       if (d) S.f[p.id] = Math.max(-a, Math.min(a, Math.round(((S.f[p.id] || 0) + d) * 100) / 100));
     });
+    // 계약이 끝나 팀 밖에 있는 선수(재계약 대기 · FA)는 쉬는 셈이라 컨디션이 0(보통) 쪽으로 돌아온다 — 예전엔 명단에 없다고 그대로 멈춰 있다가 재계약 날부터 오르기 시작했다
+    Object.keys(S.f).forEach(id => { const v = S.f[id]; if (!v || t.players.some(p => p.id === id)) return; const h = Player.find(id); if (!h || (h.t && h.t.id !== 'free' && !h.p.free)) return; S.f[id] = Math.round((v > 0 ? Math.max(0, v - .08) : Math.min(0, v + .12)) * 100) / 100; });
     if (mor) { const M = World.morale(); t.players.forEach(p => { if ((M[p.id] || 0) < 3 && G.rand(p.id + today, 'mt') < .25) M[p.id] = (M[p.id] || 0) + mor; }); }
   },
   // 경기에 들어가는 팀워크 보정 (tpow 단위, 우리 팀만 — 다른 팀은 늘 보통)

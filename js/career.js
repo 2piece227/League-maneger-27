@@ -386,7 +386,7 @@ const Career = {
       if (SaveSystem.fz()) { const d = SaveSystem.fantasy();
         return `<div class="card-head"><h3>저장 <small>판타지</small></h3></div>
           <p class="sv-note">판타지는 저장 칸이 <b>하나</b>이고, 카드를 뽑거나 강화하는 순간 · 날짜가 넘어갈 때마다 <b>바로 저장</b>됩니다. 예전 시점으로 되돌리는 불러오기는 없습니다.</p>
-          <div class="sv-slots"><div class="sv-slot"><div class="sv-slot-ic"><span>F</span></div><div class="sv-slot-main"><b>판타지${d ? ` · ${UI.esc(d.label)}` : ''}</b><small>${d ? `게임 날짜 ${this.ymd(d.date)} · 저장 ${SaveSystem.when(d.savedAt)}` : '아직 저장 전'}</small></div></div></div>`; }
+          <div class="sv-slots"><div class="sv-slot"><div class="sv-slot-ic"><span>F</span></div><div class="sv-slot-main"><b>판타지${d ? ` · ${UI.esc(d.label.replace(/^\[판타지\] /, ''))}` : ''}</b><small>${d ? `게임 날짜 ${this.ymd(d.date)} · 저장 ${SaveSystem.when(d.savedAt)}` : '아직 저장 전'}</small></div></div></div>`; }
       const mine = SaveSystem.mine(), by = Object.fromEntries(mine.saves.map(x => [x.tag, x])), cid = mine.cid;
       const row = tag => slot(by[tag] && by[tag].d, by[tag] ? by[tag].k : SaveSystem.ckey(cid, tag), tag);
       const extra = SaveSystem.EXTRA.filter(t => by[t]), next = SaveSystem.EXTRA.find(t => !by[t]), old = ['s1', 's2', 's3'].filter(t => by[t]);
