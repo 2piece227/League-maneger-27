@@ -45,7 +45,17 @@ const SetUI = {
     // 신규 기능 체험하기: 켠 기기만 새 화면 · 엔진 파일을 읽는다 (index.html LMJ). 파일을 바꿔 읽어야 해서 새로고침
     const lab = q('#su-lab'), labGo = q('.su-lab-go');
     if (lab) lab.onchange = () => { try { if (lab.checked) localStorage.setItem('lm27.lab', '1'); else localStorage.removeItem('lm27.lab'); } catch (e) {} if (labGo) labGo.style.display = lab.checked === !!window.LM_LAB ? "none" : ""; };
-    const labApply = () => { if (typeof SaveSystem !== 'undefined' && App.state && SaveSystem.canSave() && !SaveSystem.save('main')) { UI.toast('지금은 저장할 수 없어요 (경기 중 등). 경기를 마친 뒤 다시 눌러 주세요', 3000); return; } location.reload(); };
+    // 저장하고 적용: 지금 진행을 저장 칸에 쓰고, 그 쓰기가 끝난 뒤(IndexedDB 쓰기는 비동기라 바로 새로고침하면 끊겼다 — 하루 전 자동 저장으로 돌아가던 문제)
+    //   새로 읽은 페이지가 '지금 상태 그대로' 이어지게 PENDING(탭 저장소)에도 넣는다
+    const labApply = async e => {
+      const btn = e && e.currentTarget; if (btn) btn.disabled = true;
+      if (typeof SaveSystem !== 'undefined' && App.careerActive && SaveSystem.canSave()) {
+        if (!SaveSystem.save('main')) { if (btn) btn.disabled = false; UI.toast('지금은 저장할 수 없어요 (경기 중 등). 경기를 마친 뒤 다시 눌러 주세요', 3000); return; }
+        try { if (typeof BigStore !== 'undefined' && BigStore.ok) await BigStore.put('lm27.flush', Date.now()); } catch (x) {}   // 같은 저장소의 앞선 쓰기가 다 끝난 뒤에 끝난다
+        try { sessionStorage.setItem(SaveSystem.PENDING, Store.pack({ state: App.state })); } catch (x) { SaveSystem.keep(true); try { if (BigStore.ok) await BigStore.put('lm27.flush', Date.now()); } catch (y) {} }
+      }
+      location.reload();
+    };
     const act = { labgo: labApply, backup: () => Backup.open(), tut: () => Tutorial.reset(), title: o.toTitle, logout: async () => { await Cloud.logout(); o.redraw && o.redraw(); } };
     el.querySelectorAll('button[data-su]').forEach(b => { if (act[b.dataset.su]) b.onclick = act[b.dataset.su]; });
     if (typeof Cloud !== 'undefined' && Cloud.bindLogin) Cloud.bindLogin(el);
