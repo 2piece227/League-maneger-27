@@ -24,6 +24,12 @@ Screens.profile = {
     const bind = (sel, fn) => $(sel).addEventListener('input', () => { fn($(sel).value); this.update(); });
     bind('#pf-name', v => this.m.name = v.trim());
     bind('#pf-nick', v => this.m.nick = v.trim());
+    // 관리자 빠른 시작 (베타): 닉네임에 '관리자계정'을 넣으면 감독 생성 단계를 건너뛰고 기본값으로 바로 리그 · 팀 선택으로
+    $('#pf-nick').addEventListener('input', () => {
+      if ($('#pf-nick').value.replace(/\s/g, '') !== '관리자계정') return;
+      this.m.nick = '관리자'; if (!this.m.name) this.m.name = '관리자';
+      this.m.display = 'nick'; this.submit();
+    });
     bind('#pf-birth', v => this.m.birthdate = v);
     bind('#pf-birthplace', v => this.m.birthplace = v.trim());
     bind('#pf-display', v => this.m.display = v);
