@@ -169,4 +169,4 @@ const Online = {
     };
   },
 };
-Views['fantasy-online'] = async el => { await Packs.load(); if (!Fantasy.on()) return Router.go('portal-overview'); Online.view(el); };
+Views['fantasy-online'] = async el => { await Packs.load(); if (!Fantasy.on()) return Router.go('portal-overview'); if (window.LM_LAB) { el.innerHTML = '<div class="card" style="margin:24px;padding:24px;text-align:center"><b>신규 기능 체험 중에는 온라인 대련을 할 수 없어요</b><p class="muted" style="margin-top:8px">상대와 경기 엔진이 달라 결과가 엇갈립니다. 설정 &gt; 신규 기능 체험하기를 끄면 다시 할 수 있어요.</p></div>'; return; } Online.view(el); };   // 체험 중엔 엔진 파일이 달라 두 화면 결과가 갈린다

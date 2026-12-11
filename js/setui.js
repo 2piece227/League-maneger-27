@@ -23,6 +23,10 @@ const SetUI = {
         ${typeof Music !== 'undefined' ? this.row('🎵', '배경 음악', '밴픽에서는 밴픽 음악, 그 밖의 화면에서는 월즈 주제가', this.sw('su-music', mu.on && !mu.hide)) : ''}
         ${typeof Music !== 'undefined' ? this.row('🙈', '음악 재생기 숨기기', '화면 아래 음악 버튼과 재생기를 없앱니다 (음악도 꺼집니다)', this.sw('su-muhide', mu.hide)) : ''}
       </section>
+      <section class="su-sec"><h4>신규 기능</h4>
+        ${this.row('🧪', '신규 기능 체험하기', '준비 중인 새 중계 화면 · 새 경기 엔진을 먼저 써 봅니다. 아직 다듬는 중이라 어색한 곳이 있을 수 있어요 · 이 기기에만 적용', this.sw('su-lab', window.LM_LAB))}
+        <div class="su-row su-lab-go" style="display:none"><i class="su-ic">↻</i><div class="su-t"><b>새로고침해야 바뀝니다</b><small>진행 중인 커리어는 저장한 뒤 다시 엽니다</small></div><div class="su-c"><button class="btn-primary sm" data-su="labgo">저장하고 적용</button></div></div>
+      </section>
       <section class="su-sec"><h4>데이터</h4>
         ${this.row('💾', '세이브 백업', '모든 저장을 파일로 내보내거나 다른 기기 · 주소에서 가져옵니다', `<button class="btn-ghost sm" data-su="backup">내보내기 / 가져오기</button>`)}
         ${o.career ? this.row('🎓', '튜토리얼', '코치진이 화면마다 처음 들어갈 때 안내합니다', `<button class="btn-ghost sm" data-su="tut">처음부터 다시 보기</button>`) : ''}
@@ -38,7 +42,11 @@ const SetUI = {
     const mu = q('#su-music'), mh = q('#su-muhide');
     if (mu) mu.onchange = () => { if (mu.checked && mh && mh.checked) { mh.checked = false; Music.setHidden(false); } Music.setOn(mu.checked); UI.toast(mu.checked ? '배경 음악 켜짐' : '배경 음악 꺼짐'); };
     if (mh) mh.onchange = () => { Music.setHidden(mh.checked); if (mu) mu.checked = !mh.checked && !!Music.pref.on; UI.toast(mh.checked ? '음악 재생기를 숨겼습니다' : '음악 재생기를 다시 보여 줍니다'); };
-    const act = { backup: () => Backup.open(), tut: () => Tutorial.reset(), title: o.toTitle, logout: async () => { await Cloud.logout(); o.redraw && o.redraw(); } };
+    // 신규 기능 체험하기: 켠 기기만 새 화면 · 엔진 파일을 읽는다 (index.html LMJ). 파일을 바꿔 읽어야 해서 새로고침
+    const lab = q('#su-lab'), labGo = q('.su-lab-go');
+    if (lab) lab.onchange = () => { try { if (lab.checked) localStorage.setItem('lm27.lab', '1'); else localStorage.removeItem('lm27.lab'); } catch (e) {} if (labGo) labGo.style.display = lab.checked === !!window.LM_LAB ? "none" : ""; };
+    const labApply = () => { if (typeof SaveSystem !== 'undefined' && App.state && SaveSystem.canSave() && !SaveSystem.save('main')) { UI.toast('지금은 저장할 수 없어요 (경기 중 등). 경기를 마친 뒤 다시 눌러 주세요', 3000); return; } location.reload(); };
+    const act = { labgo: labApply, backup: () => Backup.open(), tut: () => Tutorial.reset(), title: o.toTitle, logout: async () => { await Cloud.logout(); o.redraw && o.redraw(); } };
     el.querySelectorAll('button[data-su]').forEach(b => { if (act[b.dataset.su]) b.onclick = act[b.dataset.su]; });
     if (typeof Cloud !== 'undefined' && Cloud.bindLogin) Cloud.bindLogin(el);
   },

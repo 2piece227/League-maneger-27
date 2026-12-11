@@ -6,6 +6,11 @@
 <title>LM 27</title>
 <script src="js/beta.js?v=2612092000"></script>
 <script>
+// 신규 기능 체험하기 (설정 > 게임 설정): 켠 기기에서만 새 중계 화면 · 경기 엔진 v3 파일을 읽는다. 끄면 지금 라이브와 같은 파일
+window.LM_LAB = (() => { try { return localStorage.getItem('lm27.lab') === '1'; } catch (e) { return false; } })();
+function LMJ(n, v, only) { if (only && !LM_LAB) return; document.write('<script src="js/' + n + (LM_LAB && !only ? '.lab' : '') + '.js?v=' + v + '"><\/script>'); }
+</script>
+<script>
 /* 스크립트 파일이 하나라도 못 받아지면 (모바일 데이터가 잠깐 끊김 등) 나머지만으로 돌다가 'Can't find variable: App' 같은 오류가 난다 (베타 제보, 아이폰 LTE)
    → 못 받은 파일이 있으면 자동으로 다시 읽고(두 번까지), 그래도 안 되면 어떤 파일인지 알려 준다 */
 (function () {
@@ -46,8 +51,9 @@
 <link rel="stylesheet" href="css/nego.css?v=2612092000">
 <link rel="stylesheet" href="css/draft.css?v=2612092000">
 <link rel="stylesheet" href="css/draft2.css?v=2612092000">
-<link rel="stylesheet" href="css/live.css?v=2612092000">
+<link rel="stylesheet" href="css/live.css?v=2612111700">
 <link rel="stylesheet" href="css/live2.css?v=2612092000">
+<script>if (LM_LAB) document.write('<link rel="stylesheet" href="css/live3.css?v=2612111700"><link rel="stylesheet" href="css/live4.css?v=2612111700">');</script>
 <link rel="stylesheet" href="css/tutorial.css?v=2612092000">
 <link rel="stylesheet" href="css/shell.css?v=2612092000">
 <link rel="stylesheet" href="css/music.css?v=2612092000">
@@ -327,18 +333,20 @@
 <script src="js/draftui.js?v=2612092000"></script>
 <script src="js/tacticsui.js?v=2612092000"></script>
 <script src="js/riftwalk.js?v=2612092000"></script>
-<script src="js/champstats.js?v=2612092000"></script>
-<script src="js/lines.js?v=2612092000"></script>
-<script src="js/matchsim.js?v=2612092000"></script>
-<script src="js/waves.js?v=2612092000"></script>
+<script>LMJ('champstats', '2612111700')</script>
+<script>LMJ('lines', '2612111700')</script>
+<script>LMJ('matchsim', '2612111700')</script>
+<script>LMJ('waves', '2612111700')</script>
 <script src="js/vision.js?v=2612092000"></script>
 <script src="js/skills.js?v=2612092000"></script>
-<script src="js/kits.js?v=2612092000"></script>
-  <script src="js/spells.js?v=2612092000"></script>
-<script src="js/engine2.js?v=2612092000"></script>
-<script src="js/objcall.js?v=2612092000"></script>
-<script src="js/commentary2.js?v=2612092000"></script>
-<script src="js/live.js?v=2612092000"></script>
+<script>LMJ('kits', '2612111700')</script>
+  <script>LMJ('spells', '2612111700')</script>
+<script>LMJ('engine2', '2612111700')</script>
+<script>LMJ('combat3', '2612111700', 1); LMJ('items3', '2612111700', 1); LMJ('champs3', '2612111700', 1)</script>
+<script>LMJ('objcall', '2612111700')</script>
+<script>LMJ('commentary2', '2612111700')</script>
+<script>LMJ('commentary3', '2612111700', 1)</script>
+<script>LMJ('live', '2612111700')</script>
 <script src="js/training.js?v=2612092000"></script>
 <script src="js/club.js?v=2612092000"></script>
 <script src="js/news.js?v=2612092000"></script>
@@ -405,7 +413,7 @@
 <script src="js/packs.js?v=2612101600"></script>
 <script src="js/fantasy.js?v=2612092000"></script>
 <script src="js/fzai.js?v=2612092000"></script>
-<script src="js/online.js?v=2612092000"></script>
+<script src="js/online.js?v=2612111700"></script>
 <script src="js/online-match.js?v=2612092000"></script>
 <script src="js/ranking.js?v=2612101500"></script>
 <script src="js/challenges.js?v=2612101500"></script>
@@ -413,7 +421,7 @@
 <script src="js/presence.js?v=2612092000" data-r="play"></script>
 <script src="js/cloud.js?v=2612092000"></script>
 <script src="js/cloudsave.js?v=2612092000"></script>
-<script src="js/setui.js?v=2612092000"></script>
+<script src="js/setui.js?v=2612111700"></script>
 <script src="js/coupon.js?v=2612092000"></script>
 <script src="js/playstats.js?v=2612092000"></script>
 <script src="js/faces.js?v=2612092000"></script>
