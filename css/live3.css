@@ -1,0 +1,196 @@
+/* ---------- 경기 화면 중계풍 배치 (2026-12-10): live.css · live2.css 위에 덮어쓴다 ----------
+   위: 점수판 한 줄 + 조작 버튼 · 가운데: 지도 + 양옆 선수 열 · 아래: 해설 자막 · 골드 그래프 · 킬/오브젝트 기록
+   해설 · 기록 전체는 지도 오른쪽에서 열리는 서랍(.lv-drawer) */
+.lv3 .lv-wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); padding: 8px; }
+.lv3 .lv-bc { border-radius: 12px; }
+
+/* 점수판 */
+.lv3 .lv-top { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 14px; padding: 6px 12px; min-height: 58px; position: relative; z-index: 5; }
+.lv3 .lv-sc { padding: 3px 22px 4px; border-radius: 10px; background: linear-gradient(180deg, #111b33, #0a1122); border: 1px solid #22304e; border-bottom: 2px solid var(--gold-2, #e9c25a); box-shadow: 0 4px 18px rgba(0, 0, 0, .35); }
+.lv3 .lv-row .lv-k { font-size: 30px; min-width: 34px; }
+.lv3 .lv-gd { font-size: 15px; font-weight: 700; }
+.lv3 .lv-clock { font-size: 15px; padding: 0 6px; }
+.lv3 .lv-tm b { font-size: 26px; }
+.lv3 .lv-ms { min-width: 38px; height: 40px; }
+.lv-ctl { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lv-ctl.r { justify-content: flex-end; }
+.lv-info { font: 600 11.5px var(--f-ui); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
+.lv-btn { appearance: none; border: 1px solid #263452; background: #0f1729; color: #dfe6f5; font: 600 12.5px var(--f-ui); padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; line-height: 1.1; }
+.lv-btn:hover { border-color: #3a4c74; background: #142038; }
+.lv-btn.on { border-color: var(--gold-2, #e9c25a); color: var(--gold-2, #e9c25a); }
+.lv-btn:disabled { opacity: .55; cursor: default; }
+.lv3 .lv-speed { display: flex; background: #0f1729; border: 1px solid #263452; border-radius: 8px; padding: 2px; }
+.lv3 .lv-speed button { padding: 4px 8px; font-size: 12px; }
+.lv-opt { position: relative; }
+.lv-opt summary { list-style: none; } .lv-opt summary::-webkit-details-marker { display: none; }
+.lv-opt[open] summary { border-color: var(--gold-2, #e9c25a); }
+.lv-optbox { position: absolute; right: 0; top: calc(100% + 6px); z-index: 80; width: 250px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 10px; padding: 12px; border-radius: 10px; background: #0c1324; border: 1px solid #263452; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); }
+.lv-optbox label { font: 600 12px var(--f-ui); color: var(--muted); }
+.lv-optbox .seg { display: flex; } .lv-optbox .seg button { flex: 1; font-size: 12px; padding: 5px 4px; white-space: nowrap; }
+.lv-optbox .lv-vispct { grid-column: 1 / -1; font-size: 11.5px; color: var(--muted); }
+
+/* 양옆 선수 열: 사진 | 이름 · KDA · CS | 주문 / 체력 · 마나 / 아이템 한 줄 */
+.lv3 .lv-mid { grid-template-columns: clamp(200px, 15vw, 300px) auto clamp(200px, 15vw, 300px); justify-content: center; gap: 8px; }
+.lv3 .lv-mapbox { padding: 6px 0; }
+.lv3 .lv-side { gap: 6px; padding: 8px 0; }
+.lv3 .lv-pl { max-height: 150px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "pic name ss" "pic hp ss" "pic mp ss" "it it it"; column-gap: 9px; row-gap: 0; align-items: center; align-content: center; padding: 7px 10px; }
+.lv3 .lv-side.r .lv-pl { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ss name pic" "ss hp pic" "ss mp pic" "it it it"; }
+.lv3 .lv-pi { display: contents; }
+.lv3 .lv-pic { grid-area: pic; } .lv3 .lv-ss { grid-area: ss; } .lv3 .lv-pi small { grid-area: name; } .lv3 .lv-hp { grid-area: hp; } .lv3 .lv-mp { grid-area: mp; } .lv3 .lv-items { grid-area: it; }
+.lv3 .lv-pi small { font-size: 13px; }
+.lv3 .lv-kd { font-size: 11.5px; }
+.lv3 .lv-hp { height: 7px; margin-top: 5px; }
+.lv3 .lv-items { flex-wrap: nowrap; gap: 3px; margin-top: 7px; }
+.lv3 .lv-items .it-ic, .lv3 .lv-items img { width: clamp(17px, 1.3vw, 24px); height: clamp(17px, 1.3vw, 24px); }
+.lv3 .lv-ss span { width: 18px; height: 18px; }
+
+/* 지도 위 해설 · 기록 서랍 */
+.lv-drawer { position: absolute; top: 8px; right: 8px; bottom: 8px; width: min(360px, 48%); z-index: 6; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 10px; background: rgba(6, 10, 18, .94); border: 1px solid #263452; box-shadow: -8px 0 30px rgba(0, 0, 0, .45); transform: translateX(calc(100% + 12px)); opacity: 0; pointer-events: none; transition: transform .22s ease, opacity .22s; }
+.lv-drawer.on { transform: none; opacity: 1; pointer-events: auto; }
+.lv-drawer .lv-tabs { display: flex; gap: 4px; } .lv-drawer .lv-tabs button[data-tab] { flex: 1; }
+.lv-dclose { appearance: none; border: 0; background: transparent; color: var(--muted); font-size: 14px; padding: 0 6px; cursor: pointer; }
+.lv-drawer .lv-feedbox { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.lv-drawer .lv-feedbox .lv-evs, .lv-drawer .lv-feedbox .lv-comm { flex: 1; min-height: 0; overflow-y: auto; background: transparent; border: 0; padding-right: 4px; }
+.lv-drawer .lv-feedbox.t-comm .lv-evs, .lv-drawer .lv-feedbox.t-evs .lv-comm { display: none; }
+
+/* 아래 띠: 해설 자막 · 골드 그래프 · 기록 */
+.lv-bot3 { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) clamp(220px, 19vw, 330px) clamp(250px, 21vw, 360px); gap: 10px; height: clamp(92px, 11.5vh, 124px); padding: 8px 10px; background: linear-gradient(180deg, #0a101e, #070b14); border-top: 1px solid #1d2840; }
+.lv-capbox { position: relative; min-width: 0; display: flex; align-items: center; padding-right: 92px; border-radius: 10px; background: #0c1322; border: 1px solid #1d2840; }
+.lv3 .lv-cap { position: static; inset: auto; justify-content: flex-start; flex: 1; min-width: 0; padding: 0 10px; }
+.lv3 .lv-cap-in { background: transparent; border: 0; border-left: 3px solid var(--gold-2); border-radius: 0; padding: 2px 0 2px 12px; gap: 12px; }
+.lv3 .lv-cap-in.anal { border-left-color: #8fd3c1; } .lv3 .lv-cap-in.hype { border-left-color: #ff9d6b; }
+.lv3 .lv-cap-in img, .lv3 .lv-cap-in > i, .lv3 .lv-cap-in > span .sq-ic { width: 48px; height: 48px; }
+.lv3 .lv-cap-in b { font-size: 12px; }
+.lv3 .lv-cap-in p { font-size: clamp(14px, 1.05vw, 17px); line-height: 1.4; }
+.lv-dopen { position: absolute; right: 8px; bottom: 8px; font-size: 11.5px; padding: 5px 9px; }
+.lv3 .lv-graph { margin: 0; padding: 6px 10px 4px; border-radius: 10px; background: #0c1322; border: 1px solid #1d2840; display: flex; flex-direction: column; min-height: 0; }
+.lv3 .lv-graph svg { flex: 1; min-height: 0; height: auto; }
+.lv3 .lv-klog { position: static; inset: auto; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; padding: 6px 8px; border-radius: 10px; background: #0c1322; border: 1px solid #1d2840; pointer-events: auto; min-width: 0; overflow: hidden; }
+.lv3 .lv-kl { gap: 5px; padding: 1px 6px; font-size: 11.5px; flex: none; background: rgba(255, 255, 255, .03); min-width: 0; white-space: nowrap; }
+.lv3 .lv-kl > span { color: var(--muted); font-size: 10.5px; flex: none; }
+.lv3 .lv-kl b { color: #e8eefb; font-weight: 700; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.lv3 .lv-kl em { font-style: normal; color: var(--muted); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.lv3 .lv-kl .sq-ic { width: 20px; height: 20px; flex: none; }
+.lv3 .lv-kl .ob-ic { width: 18px; height: 18px; flex: none; }
+.lv3 .lv-kl.none { border: 0; justify-content: center; color: var(--muted); background: transparent; }
+
+/* 좁은 화면 */
+@media (max-width: 1150px) {
+  .lv3 .lv-wrap { grid-template-columns: minmax(0, 1fr); }
+  .lv-info { display: none; }
+  .lv3 .lv-tm b { font-size: 20px; }
+  .lv3 .lv-mid { grid-template-columns: 160px auto 160px; }
+  .lv-bot3 { grid-template-columns: minmax(0, 1fr) 200px 230px; }
+}
+@media (max-width: 820px) {
+  .lv3 .lv-wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .lv3 .lv-top { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); row-gap: 4px; }
+  .lv3 .lv-ctl.l { grid-row: 2; grid-column: 1; }
+  .lv3 .lv-ctl.r { grid-row: 2; grid-column: 2 / 4; }
+  .lv3 .lv-mid { grid-template-columns: 84px auto 84px; }
+  .lv3 .lv-pl { grid-template-areas: "pic pic pic" "name name name" "hp hp hp" "it it it"; padding: 4px; } .lv3 .lv-side.r .lv-pl { grid-template-areas: "pic pic pic" "name name name" "hp hp hp" "it it it"; } .lv3 .lv-ss, .lv3 .lv-mp { display: none; }
+  .lv-bot3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; height: auto; }
+  .lv-capbox { grid-column: 1 / -1; min-height: 64px; }
+  .lv3 .lv-graph { height: 86px; }
+}
+@media (max-width: 600px) {
+  .lv3 .lv-wrap { display: flex; }
+  .lv3 .lv-sc { padding: 2px 8px; }
+  .lv3 .lv-row .lv-k { font-size: 20px; min-width: 22px; }
+  .lv3 .lv-gd { font-size: 11.5px; }
+  .lv3 .lv-ms { min-width: 24px; height: 26px; }
+  .lv-btn { padding: 5px 8px; font-size: 11.5px; }
+  .lv-bot3 { grid-template-columns: 1fr; }
+  .lv3 .lv-klog { display: none; }
+  .lv-capbox { padding-right: 10px; padding-bottom: 34px; }
+  .lv3 .lv-cap-in img, .lv3 .lv-cap-in > i, .lv3 .lv-cap-in > span .sq-ic { width: 34px; height: 34px; }
+  .lv-drawer { width: auto; left: 8px; }
+}
+.lv3 .lv-bot3 { padding-right: 70px; }   /* 오른쪽 아래 음악 버튼 자리 */
+@media (max-width: 600px) { .lv3 .lv-bot3 { padding-right: 10px; } }
+
+/* 팀 이름 줄바꿈 · 배속 버튼 줄바꿈 막기 */
+.lv3 .lv-tm b { white-space: nowrap; }
+.lv3 .lv-speed { flex-wrap: nowrap; }
+/* 휴대폰: 지도 아래에 선수 열 두 칸 (블루 | 레드) — 예전에는 아래 점수표가 이 역할 */
+@media (max-width: 600px) {
+  .lv3 .lv-top { gap: 6px; padding: 6px; }
+  .lv3 .lv-speed button { padding: 4px 6px; }
+  .lv3 .lv-mid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "map map" "b r"; gap: 6px; padding: 0 4px; }
+  .lv3 .lv-mapbox { grid-area: map; }
+  .lv3 .lv-side { display: flex; padding: 0; gap: 4px; } .lv3 .lv-side.b { grid-area: b; } .lv3 .lv-side.r { grid-area: r; }
+  .lv3 .lv-pl, .lv3 .lv-side.r .lv-pl { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pic name" "pic hp" "it it"; padding: 5px 6px; column-gap: 6px; }
+  .lv3 .lv-side.r .lv-pl { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name pic" "hp pic" "it it"; }
+  .lv3 .lv-pic .sq-ic { width: 32px; height: 32px; }
+  .lv3 .lv-pi small { font-size: 11px; } .lv3 .lv-kd { font-size: 10px; }
+  .lv3 .lv-ss, .lv3 .lv-mp { display: none; }
+  .lv3 .lv-items { margin-top: 4px; gap: 2px; } .lv3 .lv-items .it-ic, .lv3 .lv-items img { width: 15px; height: 15px; }
+}
+@media (max-width: 820px) { .lv3 .lv-items { display: flex; } }   /* 예전 배치는 좁은 화면에서 아이템을 숨기고 아래 표로 보여 줬다 */
+
+/* ---------- 자원 막대 · 폼 ---------- */
+.lv3 .lv-mp { height: 4px; margin-top: 3px; background: #161f33; }
+.lv3 .lv-mp i { background: linear-gradient(90deg, #2f6fe0, #5aa0ff); }
+.lv3 .lv-mp.en i { background: linear-gradient(90deg, #d9a72a, #ffd65a); }                 /* 기력 */
+.lv3 .lv-mp.rage i { background: linear-gradient(90deg, #c4561f, #ff9a3c); }               /* 나르 분노 */
+.lv3 .lv-mp.rage.mega i { background: linear-gradient(90deg, #ff6a1a, #ffc36a); box-shadow: 0 0 6px rgba(255, 140, 40, .8); }
+.lv3 .lv-mp.heat i { background: linear-gradient(90deg, #b8401c, #ff7a3a); }               /* 럼블 열기 */
+.lv3 .lv-mp.heat.over i { background: #ff3b1f; animation: lvHeat .5s ease-in-out infinite alternate; }
+@keyframes lvHeat { from { opacity: 1; } to { opacity: .45; } }
+.lv3 .lv-pl.mega .lv-pic .sq-ic { border-color: #ff9a3c !important; box-shadow: 0 0 12px rgba(255, 140, 40, .7); }
+
+/* ---------- 마감 (점수판 · 카드 · 패널) ---------- */
+.lv3.lv-full { background: radial-gradient(ellipse at 50% -20%, #18264a, #05080f 58%); }
+.lv3 .lv-bc { background: linear-gradient(180deg, #080d18, #060a12); border-color: #1a2440; box-shadow: 0 14px 50px rgba(0, 0, 0, .45); }
+.lv3 .lv-top { background: linear-gradient(180deg, #0f1830 0%, #0a1122 100%); border-bottom: 1px solid #1c2846; }
+.lv3 .lv-sc { background: linear-gradient(180deg, #16223f, #0b1326 70%); box-shadow: 0 6px 22px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .06); }
+.lv3 .lv-row .lv-k { text-shadow: 0 0 14px currentColor; }
+.lv3 .lv-clock { padding: 1px 10px; border-radius: 6px; background: rgba(0, 0, 0, .3); }
+.lv3 .lv-tm.blue b { text-shadow: 0 0 18px rgba(59, 140, 255, .45); } .lv3 .lv-tm.red b { text-shadow: 0 0 18px rgba(239, 75, 95, .45); }
+/* 선수 카드: 팀 색 띠 · 체력 막대 그라데이션 · 죽으면 흐리게 + 부활 초 */
+.lv3 .lv-pl { background: linear-gradient(90deg, rgba(59, 140, 255, .13), rgba(13, 19, 34, .92) 55%); border: 1px solid #1a2442; border-left: 3px solid #3b8cff; border-radius: 10px; transition: opacity .3s, filter .3s; }
+.lv3 .lv-side.r .lv-pl { background: linear-gradient(270deg, rgba(239, 75, 95, .13), rgba(13, 19, 34, .92) 55%); border-left: 1px solid #1a2442; border-right: 3px solid #ef4b5f; }
+.lv3 .lv-pl.dead { opacity: .62; filter: saturate(.4); }
+.lv3 .lv-pl.dead .lv-pic em { font-size: 22px; color: #ffd36a; text-shadow: 0 0 6px #000, 0 0 2px #000; }
+.lv3 .lv-hp { background: #1a2338; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .4); }
+.lv3 .lv-hp i { background: linear-gradient(90deg, #2fa86a, #5ee39a); }
+.lv3 .lv-side.r .lv-hp i { background: linear-gradient(90deg, #2fa86a, #5ee39a); }
+.lv3 .lv-pic .sq-ic { border-radius: 9px; }
+.lv3 .lv-pic > i { border-radius: 6px; background: #0a1020; border-color: #3a4866; }
+/* 아래 띠 · 서랍: 같은 패널 톤 */
+.lv3 .lv-capbox, .lv3 .lv-graph, .lv3 .lv-klog { background: linear-gradient(180deg, #0e1628, #0a1120); border-color: #1a2442; }
+.lv3 .lv-kl.b { border-left-color: #3b8cff; } .lv3 .lv-kl.r { border-left-color: #ef4b5f; }
+.lv3 .lv-kill { background: rgba(6, 10, 18, .9); backdrop-filter: blur(4px); }
+
+/* ---------- 넓은 화면 정리 (2026-12-10 피드백: 빈 공간 · 가독성) ----------
+   선수 열이 남는 폭을 쓰고(최대 480), 카드 안 글씨 · 초상화 · 아이템을 화면 폭에 맞춰 키운다. KDA · CS · 골드는 카드 안 큰 숫자로 */
+.lv3 .lv-mid { grid-template-columns: minmax(160px, 480px) auto minmax(160px, 480px); justify-content: center; }
+.lv3 .lv-top { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; }
+.lv3 .lv-tm.blue { justify-content: flex-end; } .lv3 .lv-tm.red { justify-content: flex-start; }
+.lv3 .lv-tm.blue .lv-ms { margin-left: 4px; } .lv3 .lv-tm.red .lv-ms { margin-right: 4px; }
+.lv3 .lv-pl { grid-template-areas: "pic name ss" "pic num ss" "pic hp ss" "pic mp ss" "it it it"; column-gap: clamp(8px, .7vw, 14px); padding: clamp(6px, .6vw, 12px) clamp(8px, .8vw, 16px); }
+.lv3 .lv-side.r .lv-pl { grid-template-areas: "ss name pic" "ss num pic" "ss hp pic" "ss mp pic" "it it it"; }
+.lv3 .lv-num { grid-area: num; display: flex; align-items: baseline; gap: clamp(6px, .6vw, 12px); white-space: nowrap; overflow: hidden; }
+.lv3 .lv-side.r .lv-num { justify-content: flex-end; }
+.lv3 .lv-num b { font: 700 clamp(13px, 1.05vw, 20px)/1.2 var(--f-ui); color: #fff; }
+.lv3 .lv-num span { font: 600 clamp(11px, .8vw, 15px) var(--f-ui); color: #aeb9cf; }
+.lv3 .lv-num .gd { color: var(--gold-2, #e9c25a); }
+.lv3 .lv-kd { display: none; }
+.lv3 .lv-pi small { font-size: clamp(12px, .95vw, 18px); }
+.lv3 .lv-pi small .pos-ic { width: clamp(12px, .85vw, 16px); height: clamp(12px, .85vw, 16px); }
+.lv3 .lv-pic .sq-ic { width: clamp(38px, 3.3vw, 68px); height: clamp(38px, 3.3vw, 68px); }
+.lv3 .lv-pic > i { font-size: clamp(10px, .7vw, 13px); width: auto; min-width: 20px; padding: 0 3px; height: auto; line-height: 1.5; }
+.lv3 .lv-hp { height: clamp(6px, .5vw, 10px); margin-top: 4px; }
+.lv3 .lv-mp { height: clamp(3px, .28vw, 5px); }
+.lv3 .lv-items { margin-top: clamp(5px, .5vw, 10px); gap: clamp(2px, .25vw, 5px); }
+.lv3 .lv-items .it-ic, .lv3 .lv-items img { width: clamp(17px, 1.6vw, 32px); height: clamp(17px, 1.6vw, 32px); }
+.lv3 .lv-ss span { width: clamp(16px, 1.25vw, 26px); height: clamp(16px, 1.25vw, 26px); }
+/* 아래 띠: 낮게, 해설 글씨는 크게. 기록이 없으면 칸을 흐리게 */
+.lv-bot3 { height: clamp(78px, 9vh, 104px); }
+.lv3 .lv-cap-in p { font-size: clamp(15px, 1.1vw, 21px); }
+.lv3 .lv-cap-in b { font-size: clamp(11px, .75vw, 14px); }
+.lv3 .lv-kl { font-size: clamp(11px, .75vw, 14px); }
+.lv3 .lv-klog:has(.none) { background: transparent; border-style: dashed; }
+@media (max-width: 820px) { .lv3 .lv-num { display: none; } .lv3 .lv-pl { grid-template-areas: "pic pic pic" "name name name" "hp hp hp" "it it it"; } }
+@media (max-width: 600px) { .lv3 .lv-num { display: flex; } .lv3 .lv-pl { grid-template-areas: "pic name" "pic num" "pic hp" "it it"; } .lv3 .lv-side.r .lv-pl { grid-template-areas: "name pic" "num pic" "hp pic" "it it"; } .lv3 .lv-num span.gd { display: none; } }
+.lv3 .lv-klog { padding: 4px 8px; gap: 1px; } .lv3 .lv-kl { padding: 0 6px; line-height: 1.55; } .lv3 .lv-kl .sq-ic { width: 18px; height: 18px; }

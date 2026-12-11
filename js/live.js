@@ -21,21 +21,22 @@ const Live = {
     if (g.side.B.nxhp < 1 || g.side.R.nxhp < 1 || g.side.B.nexusT < 2 || g.side.R.nexusT < 2) return .6;
     return 2;
   },
-  // 확대할 장면: 4인 이상 교전의 중심 (하이라이트 보기에서만). 끝난 뒤에도 잠깐 머문다
-  zoomTo(g, now) {
-    if (this.mode !== 'hl' || g.over) return null;
-    const f = g.fights.filter(x => x.size >= 4).sort((a, b) => b.size - a.size)[0];
-    if (f) { this.zHold = { at: f.at, until: now + 1300 }; return f.at; }
-    return this.zHold && this.zHold.until > now ? this.zHold.at : null;
-  },
   start(S) { Draft.useTac(S); this.g = Sim.create(S, S.game); this.speed = this.prefSpeed(); this.feedSeen = 0; this.banners = []; Router.go('match-live'); },
+  // 정글 캠프 아이콘 (그림 파일 없이 작은 SVG): 블루 · 레드는 버프 색 문장, 일반 캠프는 마리 수만큼 점, 바위게는 청록
+  CAMP_KO: { JB: '블루 파수꾼', JD: '붉은 덩굴정령', JG: '심술두꺼비', JW: '어스름 늑대', JR: '칼날부리', JK: '돌거북', crab: '바위게' },
+  campIco(n) {
+    const dots = { JG: [[12, 12, 5]], JW: [[8, 13, 3.6], [16, 13, 3.6], [12, 7, 2.6]], JR: [[12, 9, 3.4], [7, 15, 2.4], [12, 16.5, 2.4], [17, 15, 2.4]], JK: [[9, 12, 4.4], [16, 13, 3.2]] }[n];
+    const body = n === 'JB' || n === 'JD' ? '<path d="M12 4 L18 12 L12 20 L6 12 Z" fill="#fff" opacity=".9"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/>'
+      : n === 'crab' ? '<path d="M6 14 Q12 6 18 14 Z" fill="#fff" opacity=".85"/>' : dots.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".85"/>`).join('');
+    return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/>${body}</svg>`;
+  },
   ico(n, cls = '') { return `<img class="ob-ic ${cls}" src="assets/obj/${n}.png" alt="">`; },
   // 인벤토리: 아이템 6칸(제어 와드 포함) + 장신구
   // 정글 펫 아이템: 자란 단계(●●○)와 강타 강화 표시
   inventory(p) { const pet = it => p.role === 'JGL' && p.build.start && it.n === p.build.start.n && p.pet; return [...p.inv.map(it => pet(it) ? `<span class="it-pet s${p.pet}" title="정글 펫 · ${JunglePet.NAME[p.pet - 1]}${p.pet === 3 ? ' (강타 강화)' : ''}">${Stats.icon(it)}<b>${'●'.repeat(p.pet)}${'○'.repeat(3 - p.pet)}</b></span>` : Stats.icon(it)), p.wards ? `<span class="it-w">${Stats.icon(p.build.ward)}<b>${p.wards}</b></span>` : '', p.trinket ? `<span class="it-t">${Stats.icon(p.trinket)}</span>` : '', p.smite2 && p.petItem ? `<span class="it-smite" title="강타 강화 (정글 펫 완전 성장)">${Stats.icon(p.petItem)}</span>` : ''].join(''); },
   // 시리즈 스코어 (이 세트 전까지 + 끝났으면 이 세트 포함)
   score(S) { const sc = Season.seriesScore(S.series); return { B: sc[S.teams.B] || 0, R: sc[S.teams.R] || 0, need: S.series.fixed || Math.ceil((S.series.bo || 1) / 2) }; },   // 스크림: 정한 판수만큼 칸
-  pips(n, need, cls) { return `<span class="lv-pips ${cls}">${Array.from({ length: need }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`; },
+  pips(n, need, cls) { if (need <= 1) return ''; return `<span class="lv-pips ${cls}">${Array.from({ length: need }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`; },
 
   async render(el) {
     clearInterval(this.timer); cancelAnimationFrame(this.raf); this.el = el;
@@ -50,50 +51,61 @@ const Live = {
   },
   build(el) {
     const g = this.g, S = g.S, B = g.side.B.t, R = g.side.R.t, sc = this.score(S);
+    const info = `${S.series.bo > 1 ? Season.tag(S.series, S.game) : '단판'} · ${S.official ? '공식 경기' : S.scrim ? '스크림' : '연습 경기'}`;
+    // 중계 화면 (2026-12-11 개편, LCK 옵저버 화면 분석 기준): 경기 화면(지도)이 화면 전체, 카메라가 장면을 따라간다
+    //   위: 가운데 점수판(드래곤 · 바론 · 포탑 · 골드 · 킬) + 경기 시간 · 세트 칸 / 양 끝: 오브젝트 타이머
+    //   양옆 가장자리: 얇은 선수 카드 5장씩 / 아래 띠: 선택 선수 상세 · 블루 선수 캠 · 정보 카드(점수표 · 이야깃거리 · 골드 흐름) · 레드 선수 캠 · 미니맵
+    //   한타 중에는 아래 띠의 캠 · 정보 카드를 내려 화면을 넓힌다. 바론 버프 중에는 파워플레이, 억제기가 깨지면 재생성 타이머
     el.innerHTML = `
-      <div class="lv-full"><div class="lv-wrap">
-        <div class="lv-bc">
-          <div class="lv-top">
-            <div class="lv-tm blue">${G.team(B, 'sm')}<div><b>${UI.esc(B.short)}</b>${this.pips(sc.B, sc.need, 'b')}</div><em class="lv-ms b">${sc.B}</em></div>
-            <div class="lv-sc">
-              <div class="lv-row">
-                <span class="lv-tw b"></span><span class="lv-gd b"></span><b class="lv-k b"></b>${this.ico('kills', 'sw')}<b class="lv-k r"></b><span class="lv-gd r"></span><span class="lv-tw r"></span>
-              </div>
-              <div class="lv-sub"><span class="lv-dr b"></span><em class="lv-clock"></em><span class="lv-dr r"></span></div>
-            </div>
-            <div class="lv-tm red"><em class="lv-ms r">${sc.R}</em><div><b>${UI.esc(R.short)}</b>${this.pips(sc.R, sc.need, 'r')}</div>${G.team(R, 'sm')}</div>
+      <div class="lv-full lv4"><div class="lv-wrap"><div class="lv-bc">
+        <div class="lv-view"><div class="lv-map"><div class="lv-zoom"><img class="lv-bg" src="assets/map/rift.webp" alt=""><svg class="lv-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${this.structures()}</svg><div class="lv-camps"></div><div class="lv-objs"></div></div></div><canvas class="lv-cv"></canvas><div class="lv-feed"></div></div>
+        <div class="lv-top">
+          <div class="lv-sb">
+            <div class="lv-tm b">${G.team(B, 'sm')}<b>${UI.esc(B.short)}</b><span class="lv-sp b" title="세트 승리">${this.pips(sc.B, sc.need, 'b')}</span></div>
+            <div class="lv-st b"><span class="dr" title="드래곤"></span><span class="bn" title="바론"></span><span class="tw" title="부순 포탑"></span><span class="gd" title="팀 골드"></span><b class="lv-k"></b></div>
+            <div class="lv-vs">${this.ico('kills', 'sw')}</div>
+            <div class="lv-st r"><b class="lv-k"></b><span class="gd" title="팀 골드"></span><span class="tw" title="부순 포탑"></span><span class="bn" title="바론"></span><span class="dr" title="드래곤"></span></div>
+            <div class="lv-tm r"><span class="lv-sp r" title="세트 승리">${this.pips(sc.R, sc.need, 'r')}</span><b>${UI.esc(R.short)}</b>${G.team(R, 'sm')}</div>
           </div>
-          <div class="lv-mid">
-            <div class="lv-side b"></div>
-            <div class="lv-mapbox"><div class="lv-map"><div class="lv-zoom"><img class="lv-bg" src="assets/map/rift.webp" alt=""><svg class="lv-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${this.structures()}</svg><div class="lv-objs"></div><canvas class="lv-cv"></canvas></div><div class="lv-feed"></div><div class="lv-klog"></div><div class="lv-cap"></div><div class="lv-over"></div></div></div>
-            <div class="lv-side r"></div>
-          </div>
-          <div class="lv-bot">
-            <div class="lv-cam b"></div>
-            <div class="lv-stats"></div>
-            <div class="lv-cam r"></div>
-          </div>
+          <div class="lv-sb2"><span class="lv-dr b"></span><em class="lv-clock"></em><span class="lv-dr r"></span></div>
         </div>
-        <div class="lv-panel">
-          <div class="lv-ctrl">
-            ${MatchLock.on() ? '' : '<button class="btn-ghost lv-exit" title="밴픽 화면으로">✕ 나가기</button>'}
-            <button class="btn-ghost lv-pause">일시정지</button>
-            <div class="seg lv-speed">${this.SPEEDS.map(s => `<button class="${this.speed === s ? 'on' : ''}" data-s="${s}">${s}x</button>`).join('')}</div>
-            <button class="btn-ghost lv-skip">결과로</button>
-          </div>
-          <div class="seg lv-mode" title="하이라이트: 평소에는 빠르게 넘기고, 교전 · 오브젝트 · 순간이동 때는 느리게 보여 주며 한타는 확대합니다">${[['hl', '하이라이트'], ['full', '전체 보기']].map(([m, n]) => `<button class="${this.mode === m ? 'on' : ''}" data-m="${m}">${n}</button>`).join('')}</div>
-          <div class="lv-visrow"><div class="seg lv-vis" title="시야 보기: 와드와 시야가 닿는 곳. 한 팀을 고르면 그 팀이 못 보는 곳은 어둡게, 안 보이는 상대는 숨깁니다">${[['off', '시야 끄기'], ['all', '양 팀'], ['B', B.short], ['R', R.short]].map(([m, n]) => `<button class="${this.vmode === m ? 'on' : ''}" data-v="${m}">${UI.esc(n)}</button>`).join('')}</div><span class="lv-vispct"></span></div>
-          <div class="lv-info">${S.series.bo > 1 ? Season.tag(S.series, S.game) : '단판'} · ${S.official ? '공식 경기' : S.scrim ? '스크림' : '연습 경기'}</div>
-          <div class="lv-graph" title="골드 차이 흐름 (위 = 블루 우세, 아래 = 레드 우세) · 점: 드래곤 · 바론 · 큰 한타"></div>
-          <div class="seg lv-tabs">${[['comm', '해설'], ['evs', '기록']].map(([v, n]) => `<button class="${(this.tab || 'comm') === v ? 'on' : ''}" data-tab="${v}">${n}</button>`).join('')}</div>
+        <div class="lv-corner l"><div class="lv-otm top"></div><div class="lv-cbar">${MatchLock.on() ? '' : '<button class="lv-btn lv-exit" title="밴픽 화면으로">✕</button>'}<small class="lv-info">${UI.esc(info)}</small></div></div>
+        <div class="lv-corner r"><div class="lv-otm drag"></div><div class="lv-cbar">
+          <button class="lv-btn lv-pause" title="일시정지">❚❚</button>
+          <div class="seg lv-speed">${this.SPEEDS.map(s => `<button class="${this.speed === s ? 'on' : ''}" data-s="${s}">${s}x</button>`).join('')}</div>
+          <button class="lv-btn lv-skip" title="남은 경기를 바로 계산">결과로</button>
+          <details class="lv-opt"><summary class="lv-btn" title="보기 설정">보기 ▾</summary><div class="lv-optbox">
+            <label>화면</label><div class="seg lv-camm" title="자동 카메라: 싸움 · 오브젝트 · 선수를 따라가며 확대합니다. 전체 지도: 협곡 전체를 한 화면에">${[['auto', '자동 카메라'], ['map', '전체 지도']].map(([m, n]) => `<button class="${this.camMode === m ? 'on' : ''}" data-c="${m}">${n}</button>`).join('')}</div>
+            <label>진행</label><div class="seg lv-mode" title="하이라이트: 평소에는 빠르게 넘기고, 교전 · 오브젝트 · 순간이동 때는 느리게 보여 줍니다">${[['hl', '하이라이트'], ['full', '전체 보기']].map(([m, n]) => `<button class="${this.mode === m ? 'on' : ''}" data-m="${m}">${n}</button>`).join('')}</div>
+            <label>시야</label><div class="seg lv-vis" title="시야 보기: 와드와 시야가 닿는 곳. 한 팀을 고르면 그 팀이 못 보는 곳은 어둡게, 안 보이는 상대는 숨깁니다">${[['off', '끄기'], ['all', '양 팀'], ['B', B.short], ['R', R.short]].map(([m, n]) => `<button class="${this.vmode === m ? 'on' : ''}" data-v="${m}">${UI.esc(n)}</button>`).join('')}</div>
+            <span class="lv-vispct"></span>
+          </div></details>
+        </div></div>
+        <div class="lv-side b"></div><div class="lv-side r"></div>
+        <div class="lv-inh b"></div><div class="lv-inh r"></div>
+        <div class="lv-kfeed"></div>
+        <div class="lv-capbar"><div class="lv-cap"></div><button class="lv-btn lv-dopen" title="지난 해설 · 오브젝트 기록">해설 기록</button></div>
+        <div class="lv-drawer${this.drawer ? ' on' : ''}">
+          <div class="seg lv-tabs">${[['comm', '해설'], ['evs', '기록']].map(([v, n]) => `<button class="${(this.tab || 'comm') === v ? 'on' : ''}" data-tab="${v}">${n}</button>`).join('')}<button class="lv-dclose" title="닫기">✕</button></div>
           <div class="lv-feedbox t-${this.tab || 'comm'}"><div class="lv-evs"></div><div class="lv-comm"></div></div>
         </div>
-      </div></div>`;
-    $('.lv-tabs', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.tab = b.dataset.tab; try { localStorage.setItem('lm27.lvtab', this.tab); } catch (x) {} $$('.lv-tabs button', el).forEach(x => x.classList.toggle('on', x === b)); $('.lv-feedbox', el).className = 'lv-feedbox t-' + this.tab; const c = $('.lv-comm', el); c.scrollTop = c.scrollHeight; };
+        <div class="lv-bot">
+          <div class="lv-sel"></div>
+          <div class="lv-pcam b"></div>
+          <div class="lv-card"></div>
+          <div class="lv-pcam r"></div>
+          <div class="lv-mini"><canvas></canvas></div>
+        </div>
+        <div class="lv-over"></div>
+      </div></div></div>`;
+    $('.lv-dopen', el).onclick = () => { this.drawer = !this.drawer; $('.lv-drawer', el).classList.toggle('on', this.drawer); const c = $('.lv-comm', el); c.scrollTop = c.scrollHeight; };
+    $('.lv-dclose', el).onclick = () => { this.drawer = false; $('.lv-drawer', el).classList.remove('on'); };
+    $('.lv-tabs', el).onclick = e => { const b = e.target.closest('button[data-tab]'); if (!b) return; this.tab = b.dataset.tab; try { localStorage.setItem('lm27.lvtab', this.tab); } catch (x) {} $$('.lv-tabs button[data-tab]', el).forEach(x => x.classList.toggle('on', x === b)); $('.lv-feedbox', el).className = 'lv-feedbox t-' + this.tab; const c = $('.lv-comm', el); c.scrollTop = c.scrollHeight; };
     $('.lv-speed', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.acc = this.acc * this.speed / +b.dataset.s; this.speed = +b.dataset.s; try { localStorage.setItem('lm27.lvspeed', String(this.speed)); } catch (x) {} $$('.lv-speed button', el).forEach(x => x.classList.toggle('on', x === b)); };
     $('.lv-mode', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.mode = b.dataset.m; try { localStorage.setItem('lm27.lvmode', this.mode); } catch (x) {} $$('.lv-mode button', el).forEach(x => x.classList.toggle('on', x === b)); };
+    $('.lv-camm', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.camMode = b.dataset.c; try { localStorage.setItem('lm27.lvcam', this.camMode); } catch (x) {} $$('.lv-camm button', el).forEach(x => x.classList.toggle('on', x === b)); this.fit(); };
     $('.lv-vis', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.vmode = b.dataset.v; try { localStorage.setItem('lm27.lvvis', this.vmode); } catch (x) {} $$('.lv-vis button', el).forEach(x => x.classList.toggle('on', x === b)); };
-    $('.lv-pause', el).onclick = e => { if (g.over) return; this.playing = !this.playing; e.target.textContent = this.playing ? '일시정지' : '계속'; };
+    $('.lv-pause', el).onclick = e => { if (g.over) return; this.playing = !this.playing; const b = e.target.closest('button'); b.textContent = this.playing ? '❚❚' : '▶'; b.title = this.playing ? '일시정지' : '계속'; b.classList.toggle('on', !this.playing); };
     // 결과로: 남은 경기를 한 번에 계산하면 0.5~1초 멈춰서, 프레임마다 10ms씩 나눠 계산 (결과는 같음)
     $('.lv-skip', el).onclick = () => {
       if (g.skipped) return; this.playing = false; g.skipped = true; const b = $('.lv-skip', el); if (b) { b.disabled = true; b.textContent = '계산 중…'; }
@@ -102,20 +114,30 @@ const Live = {
       run();
     };
     const ex = $('.lv-exit', el); if (ex) ex.onclick = () => { this.playing = false; Router.go('match-draft'); };
+    // 미니맵을 누르면 카메라를 그 자리로 (자동 카메라는 6초 뒤 다시 장면을 따라간다)
+    $('.lv-mini canvas', el).onclick = e => { const r = e.target.getBoundingClientRect(); this.cf = { x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100, s: 1.15, kind: 'user', at: performance.now(), hold: performance.now() + 6000 }; };
     this.feedSeen = Math.max(this.feedSeen, g.feed.length); this.banners = []; this.bannerOn = false;
     this.fit(); this._fit ||= (() => { if (this.el && document.body.contains(this.el)) this.fit(); }); window.removeEventListener('resize', this._fit); window.addEventListener('resize', this._fit);
-    this.acc = 0; this.pk = 1; this.zm = { s: 1, x: 50, y: 50 }; this.capQ = []; this.capSeen = g.comm.length; this.capUntil = 0;
+    this.acc = 0; this.pk = 1; this.zm = null; this.cf = null; this.cardAt = 0; this.capQ = []; this.capSeen = g.comm.length; this.capUntil = 0;
     this.playing = !g.over; this.draw(); this.animate();
     if (g.over) this.finish();
   },
-  // 맵을 남는 공간에 맞춰 최대 크기로 (가로세로 비율 유지)
+  camMode: (() => { try { return localStorage.getItem('lm27.lvcam') || 'auto'; } catch (e) { return 'auto'; } })(),   // auto 자동 카메라 · map 전체 지도
+  // 경기 화면 크기: 자동 카메라는 화면을 꽉 채운다(넘치는 부분은 카메라가 옮겨 다닌다), 전체 지도는 화면 안에 다 들어오게
   fit() {
-    const box = this.el && this.el.querySelector('.lv-mapbox'), map = box && box.querySelector('.lv-map'); if (!map) return;
-    const w = box.clientWidth, h = box.clientHeight, r = 1000 / 946, mw = Math.min(w, h * r);
-    map.style.width = Math.floor(mw) + 'px'; map.style.height = Math.floor(mw / r) + 'px';
-    this.mw = Math.floor(mw); this.mh = Math.floor(mw / r);
-    // 캔버스: 화면 배율보다 넉넉히 (확대해도 흐려지지 않게), 최대 3배
-    const cv = map.querySelector('.lv-cv'); if (cv) { const d = Math.min(3, (window.devicePixelRatio || 1) * 1.5, Math.sqrt(4e6 / Math.max(1, this.mw * this.mh))); /* 캔버스 픽셀 상한 약 400만 (태블릿 메모리 부족으로 탭이 새로 열리지 않게) */ cv.width = Math.round(this.mw * d); cv.height = Math.round(this.mh * d); this.dpr = d; this.ctx = cv.getContext('2d'); }
+    const v = this.el && this.el.querySelector('.lv-view'), map = v && v.querySelector('.lv-map'); if (!map) return;
+    const VW = Math.max(100, v.clientWidth), VH = Math.max(100, v.clientHeight), r = 1000 / 946, cover = this.camMode !== 'map';
+    // 전체 지도: 위 점수판과 아래 띠 사이에 지도 전체가 보이게
+    const bot = this.el.querySelector('.lv-bot'), top = this.el.querySelector('.lv-sb'), bh = bot && getComputedStyle(bot).position !== 'fixed' ? bot.offsetHeight : 0, th = top ? top.offsetHeight + 4 : 0;
+    this.mTop = th; this.mAvail = Math.max(100, VH - bh - th);
+    const mw = cover ? Math.max(VW, VH * r) : Math.min(VW, this.mAvail * r);
+    this.vw = VW; this.vh = VH; this.mw = Math.round(mw); this.mh = Math.round(mw / r);
+    map.style.width = this.mw + 'px'; map.style.height = this.mh + 'px';
+    const d = Math.min(2, window.devicePixelRatio || 1), cv = v.querySelector('.lv-cv');
+    if (cv) { cv.width = Math.round(VW * d); cv.height = Math.round(VH * d); this.dpr = d; this.ctx = cv.getContext('2d'); }
+    const mc = this.el.querySelector('.lv-mini canvas');
+    if (mc) { const box = mc.parentNode, s = Math.max(60, Math.min(box.clientWidth, box.clientHeight) - 8); mc.style.width = mc.style.height = s + 'px'; mc.width = mc.height = Math.round(s * d); this.ms = s; this.mctx = mc.getContext('2d'); }
+    this._zk = null;
   },
   structures() {
     Rift.init();
@@ -168,20 +190,77 @@ const Live = {
       if (this.dirty && (this.g.over || now - (this._dAt || 0) >= 100)) { this.dirty = false; this._dAt = now; this.draw(); }
       const g = this.g, f = g.over ? 1 : Math.min(1, this.acc / (this.period || this.TICK / this.speed));
       this.camera(g, now); this.caption(now);
-      this.paint(g, f);
+      this.paint(g, f); this.mini(g, f);
       this.raf = requestAnimationFrame(tick);
     };
     this.raf = requestAnimationFrame(tick);
   },
-  // 한타 확대: 맵 층(.lv-zoom)을 교전 중심으로 부드럽게 당긴다
+  // 카메라 대상 (자동 카메라): 한타 > 오브젝트 · 교전이 날 것 같은 무리 > 한 선수를 7초씩 따라가기. 전체 지도는 큰 한타만 당겨 본다
+  camTarget(g, now) {
+    const big = g.over ? null : g.fights.filter(x => x.size >= 3).sort((a, b) => b.size - a.size)[0];
+    if (this.camMode === 'map') {
+      const f = this.mode === 'hl' && big && big.size >= 4 ? big : null;
+      if (f) this.zHold = { at: f.at, until: now + 1300 };
+      const h = f ? f.at : this.zHold && this.zHold.until > now ? this.zHold.at : null;
+      return h ? { x: h[0], y: h[1], s: 1.8 } : { x: 50, y: 50, s: 1 };
+    }
+    const c = this.cf ||= { x: 50, y: 50, s: 1.1, kind: '', at: 0, ev: 0 };
+    if (big) { Object.assign(c, { x: big.at[0], y: big.at[1], s: big.size >= 6 ? 1.4 : 1.28, kind: 'fight', at: now, hold: now + 2600 }); this.fightUntil = now + 3500; return c; }
+    if ((c.kind === 'fight' || c.kind === 'user') && now < c.hold) return c;
+    if (now - c.ev < 600) return c; c.ev = now;
+    const A = g.pl.filter(p => !p.dead && !p.recall);
+    let best = null, bs = 0;
+    for (const p of A) {
+      const near = A.filter(q => Sim.dist(p.pos, q.pos) < 14), foe = near.some(q => q.side !== p.side);
+      let s = near.reduce((a, q) => a + (q.side !== p.side ? 3 : 1), 0) + (foe ? 2 : 0) + (p.tpCh ? 2 : 0);
+      for (const o of ['drag', 'baron', 'herald', 'grubs']) if (Sim.objUp(g, o) && Sim.dist(p.pos, Rift.pos(Sim.PIT[o])) < 12) s += 3;
+      if (s > bs) { bs = s; best = near; }
+    }
+    if (best && bs >= 7 && (c.kind === 'grp' || now - c.at > 2500)) {
+      Object.assign(c, { x: best.reduce((a, q) => a + q.pos[0], 0) / best.length, y: best.reduce((a, q) => a + q.pos[1], 0) / best.length, s: 1.2 });
+      if (c.kind !== 'grp') { c.kind = 'grp'; c.at = now; }
+      return c;
+    }
+    // 조용할 때: 선수 한 명을 7초씩 (정글 → 미드 → 탑 → 원딜 → 서폿, 양 팀 번갈아)
+    let p = c.kind === 'solo' && g.pl[c.pi];
+    if (!p || p.dead || p.recall || now - c.at > 7000) {
+      const order = [1, 6, 2, 7, 0, 5, 3, 8, 4, 9].map(i => g.pl[i]).filter(Boolean);
+      for (let n = 0; n < order.length; n++) { c.ord = ((c.ord ?? -1) + 1) % order.length; const q = order[c.ord]; if (!q.dead && !q.recall) { p = q; break; } }
+      if (!p) return c; c.pi = g.pl.indexOf(p); c.kind = 'solo'; c.at = now;
+    }
+    Object.assign(c, { x: p.pos[0], y: p.pos[1], s: 1.12 });
+    return c;
+  },
+  // 카메라: 지도 층(.lv-zoom)을 대상 쪽으로 부드럽게 옮기고 당긴다. 캔버스는 paint에서 같은 변환으로 그린다
   camera(g, now) {
-    const z = this.zm ||= { s: 1, x: 50, y: 50 }, to = this.zoomTo(g, now), ts = to ? 1.9 : 1, k = .1;
-    if (to) { z.x += (to[0] - z.x) * k; z.y += (to[1] - z.y) * k; }
-    z.s += (ts - z.s) * k; if (Math.abs(z.s - ts) < .004) z.s = ts;
-    const key = z.s === 1 ? '1' : `${z.s.toFixed(3)},${z.x.toFixed(1)},${z.y.toFixed(1)}`; if (key === this._zk) return; this._zk = key;
-    const el = this.el && this.el.querySelector('.lv-zoom'); if (!el) return;
-    const W = this.mw, H = this.mh, cl = (v, lo) => Math.max(lo, Math.min(0, v));
-    el.style.transform = z.s === 1 ? '' : `translate(${cl(W / 2 - z.x / 100 * W * z.s, W - W * z.s).toFixed(1)}px, ${cl(H / 2 - z.y / 100 * H * z.s, H - H * z.s).toFixed(1)}px) scale(${z.s.toFixed(3)})`;
+    const T = this.camTarget(g, now), z = this.zm ||= { x: T.x, y: T.y, s: T.s }, k = T.kind === 'fight' ? .09 : .045;
+    z.x += (T.x - z.x) * k; z.y += (T.y - z.y) * k; z.s += (T.s - z.s) * k * .8;
+    const W = this.mw, H = this.mh, VW = this.vw, VH = this.vh, s = z.s, cy = VH * (this.camMode === 'map' ? .5 : .44);   // 아래 띠가 덮는 만큼 화면 중심을 조금 위로
+    const fitc = (v, len, V) => len * s <= V ? (V - len * s) / 2 : Math.max(V - len * s, Math.min(0, v));
+    const tx = fitc(VW / 2 - z.x / 100 * W * s, W, VW);
+    const ty = this.camMode === 'map' && H * s <= (this.mAvail || VH) ? (this.mTop || 0) + ((this.mAvail || VH) - H * s) / 2 : fitc(cy - z.y / 100 * H * s, H, VH);
+    this.cam = { tx, ty, s };
+    const key = `${s.toFixed(3)},${tx.toFixed(1)},${ty.toFixed(1)}`; if (key === this._zk) return; this._zk = key;
+    const el = this.el && this.el.querySelector('.lv-zoom'); if (el) el.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s.toFixed(4)})`;
+    // 한타 모드: 아래 띠의 선수 캠 · 정보 카드를 내린다 (한타가 끝나고 잠시 뒤 복귀)
+    const fight = this.camMode !== 'map' && now < (this.fightUntil || 0), root = this.el.querySelector('.lv4'); if (root && root._f !== fight) { root._f = fight; root.classList.toggle('lv-fight', fight); }
+  },
+  // 미니맵: 협곡 전체 · 포탑 · 선수 · 지금 카메라가 보는 곳(흰 네모)
+  mini(g, f) {
+    const c = this.mctx; if (!c) return;
+    const d = this.dpr || 1, S = this.ms, now = g.t + (g.over ? 0 : f), TAU = Math.PI * 2, bg = this.simg('assets/map/rift.webp');
+    c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, S, S);
+    if (bg.complete && bg.naturalWidth) { c.globalAlpha = .9; c.drawImage(bg, 0, 0, S, S); c.globalAlpha = 1; } else { c.fillStyle = '#0b1410'; c.fillRect(0, 0, S, S); }
+    const P = v => v / 100 * S, col = k => k === 'B' ? '#3b8cff' : '#ef4b5f';
+    ['B', 'R'].forEach(k => ['top', 'mid', 'bot'].forEach(l => Rift.TOWER[k][l].forEach((n, i) => { if (g.side[k].thp[l][i] <= 0) return; const [x, y] = Rift.pos(n); c.fillStyle = col(k); c.fillRect(P(x) - 2.5, P(y) - 2.5, 5, 5); })));
+    const r = Math.max(5, S * .036);
+    for (const p of g.pl) {
+      if (p.dead) continue;
+      const pos = this.at(p.trail, f) || p.pos, x = P(pos[0]), y = P(pos[1]), im = this.icon(p);
+      c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.clip(); if (im.complete && im.naturalWidth) c.drawImage(im, x - r, y - r, r * 2, r * 2); else { c.fillStyle = col(p.side); c.fill(); } c.restore();
+      c.lineWidth = 1.6; c.strokeStyle = col(p.side); c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
+    }
+    const cm = this.cam; if (cm && this.camMode !== 'map') { const sc = S / (this.mw * cm.s); c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,255,255,.9)'; c.strokeRect(-cm.tx * sc, -cm.ty * sc, this.vw * sc, this.vh * sc); }
   },
   // 자막 해설: 맵 아래쪽에 한 줄씩. 선수 이름이 나오면 그 선수 사진, 아니면 중계진 표시
   caption(now) {
@@ -196,6 +275,7 @@ const Live = {
     if (now < this.capUntil && !behind) return;
     const c = this.capQ.shift();
     if (!c && now < this.capUntil + 900) return;   // 다음 말이 없으면 조금 더 남겨 두었다가 내린다
+    if (!c && box.closest('.lv3')) return;   // 중계 배치: 아래 띠에 자리가 있으니 다음 말이 나올 때까지 마지막 줄을 그대로 둔다
     if (!c) { if (box.firstChild && !box.firstChild.classList.contains('out')) { box.firstChild.classList.add('out'); this.capCur = null; setTimeout(() => { if (box.firstChild && box.firstChild.classList.contains('out')) box.innerHTML = ''; }, 220); } return; }
     this.capCur = c; this.capShown = now;
     const p = g.pl.filter(x => x.name && x.name.length >= 2 && c.text.includes(x.name)).sort((a, b) => c.text.indexOf(a.name) - c.text.indexOf(b.name))[0];
@@ -204,7 +284,18 @@ const Live = {
     this.capUntil = now + Math.max(3200, Math.min(5600, 1800 + c.text.length * 65)) / rd;   // 글자 수만큼 읽을 시간
   },
   // 맵 위 챔피언 · 효과를 캔버스 한 장에 그린다 (프레임마다). f = 이번 틱의 진행도 0~1
-  icon(p) { const m = (this.imgs ||= new Map()); let im = m.get(p.c); if (!im) { im = new Image(); im.src = Champions.byId[p.c].icon; m.set(p.c, im); } return im; },
+  // 챔피언 그림: 폼에 따라 바뀌는 챔피언 (메가 나르)
+  FORM_PIC: { 'Gnar.M': 'assets/champions/icon/Gnar_M.webp' },
+  picOf(p) { return (p.form && this.FORM_PIC[p.c + '.' + p.form]) || (Champions.byId[p.c] || {}).icon; },
+  icon(p) { const src = this.picOf(p), m = (this.imgs ||= new Map()); let im = m.get(src); if (!im) { im = new Image(); im.src = src; m.set(src, im); } return im; },
+  // 자원 막대: 마나 · 기력(노랑) · 나르 분노(주황, 메가일 때는 남은 시간) · 럼블 열기(빨강, 과열이면 깜빡임). 없으면 null
+  res(g, p) {
+    if (p.c === 'Gnar') return p.form === 'M' ? [Math.max(0, ((p.mega || 0) - g.t) / 15), 'rage mega', '메가 나르'] : [(p.rage || 0) / 100, 'rage', `분노 ${Math.round(p.rage || 0)}`];
+    if (p.c === 'Rumble' && p.heat != null) return [(p.heat || 0) / 100, (p.over || 0) > g.t ? 'heat over' : 'heat', `열기 ${Math.round(p.heat || 0)}`];
+    if (p.enMax) return [(p.en ?? p.enMax) / p.enMax, 'en', `기력 ${Math.round(p.en ?? p.enMax)}`];
+    if (p.mpMax) return [p.mpCur / p.mpMax, 'mp', `마나 ${Math.round(p.mpCur)}`];
+    return null;
+  },
   // 효과용 챔피언 얼굴 (동그라미 + 테두리)
   face(c, champ, x, y, r, stroke, a = 1) {
     const im = this.icon({ c: champ }); c.save(); c.globalAlpha = Math.max(0, Math.min(1, a));
@@ -215,8 +306,9 @@ const Live = {
   MOFF: [[0, 0], [.9, .5], [-.8, .6], [.3, -.9], [-.9, -.5], [1.2, -.6], [-.2, 1.2], [.2, -1.7]],   // 미니언 점 자리 (맵 %)
   paint(g, f) {
     const c = this.ctx; if (!c) return;
-    const W = this.mw, H = this.mh, X = v => v * W / 100, Y = v => v * H / 100, now = g.t + (g.over ? 0 : f), R = W * .024 / (1 + ((this.zm ? this.zm.s : 1) - 1) * .45), TAU = Math.PI * 2;
-    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.clearRect(0, 0, W, H);
+    const cm = this.cam || { tx: 0, ty: 0, s: 1 }, d = this.dpr, W = this.mw, H = this.mh, X = v => v * W / 100, Y = v => v * H / 100, now = g.t + (g.over ? 0 : f), R = Math.max(13, (this.vh || 600) * .024) * Math.pow(cm.s, .4) / cm.s, TAU = Math.PI * 2;
+    // 캔버스는 화면 크기, 그림은 지도 좌표로 그리고 카메라 변환(이동 · 확대)을 걸어 둔다 (확대해도 선명하게)
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(d * cm.s, 0, 0, d * cm.s, d * cm.tx, d * cm.ty);
     const col = k => k === 'B' ? '59,140,255' : '239,75,95';
     // 효과: 귀환(점선 고리가 돌고 흰 고리가 차오른다) · 텔레포트(도착 지점 고리 + 출발 지점) · 교전 · 파괴
     for (const e of g.fx) {
@@ -267,7 +359,7 @@ const Live = {
     const vm = this.vmode, srcOf = k => typeof Vision !== 'undefined' ? Vision.sources(g, k) : [];
     if (vm === 'B' || vm === 'R') {
       const fog = this.fog ||= document.createElement('canvas'); if (fog.width !== c.canvas.width || fog.height !== c.canvas.height) { fog.width = c.canvas.width; fog.height = c.canvas.height; } const fc = fog.getContext('2d'); fc.setTransform(1, 0, 0, 1, 0, 0); fc.globalCompositeOperation = 'source-over'; fc.clearRect(0, 0, fog.width, fog.height);
-      fc.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); fc.fillStyle = 'rgba(2,4,10,.74)'; fc.fillRect(0, 0, W, H); fc.globalCompositeOperation = 'destination-out';
+      fc.setTransform(d * cm.s, 0, 0, d * cm.s, d * cm.tx, d * cm.ty); fc.fillStyle = 'rgba(2,4,10,.74)'; fc.fillRect(-cm.tx / cm.s, -cm.ty / cm.s, this.vw / cm.s, this.vh / cm.s); fc.globalCompositeOperation = 'destination-out';
       for (const [sx, sy, r] of srcOf(vm)) { const gx = X(sx), gy = Y(sy), rr = X(r), gd = fc.createRadialGradient(gx, gy, rr * .7, gx, gy, rr); gd.addColorStop(0, 'rgba(0,0,0,1)'); gd.addColorStop(1, 'rgba(0,0,0,0)'); fc.fillStyle = gd; fc.beginPath(); fc.arc(gx, gy, rr, 0, TAU); fc.fill(); }
       fc.globalCompositeOperation = 'source-over'; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(fog, 0, 0); c.restore();
     } else if (vm === 'all') {
@@ -318,14 +410,16 @@ const Live = {
     }
     // 챔피언: 아래쪽에 있는 선수가 위에 그려진다
     P.sort((a, b) => a.pos[1] - b.pos[1]);
+    const R0 = R;
     for (const { p, pos, lift } of P) {
+      const mega = p.c === 'Gnar' && p.form === 'M', R = mega ? R0 * 1.3 : R0;   // 메가 나르는 크게 (그림도 메가 나르)
       const x = X(pos[0]), y = Y(pos[1]) - (lift || 0), im = this.icon(p);
       // 부쉬에 숨어 상대가 못 보는 선수는 반투명 (한 팀 시야 보기에서는 아예 숨는다)
       c.globalAlpha = typeof Vision !== 'undefined' && vm !== 'B' && vm !== 'R' && Vision.bushAt(pos) >= 0 && !Vision.seen(g, p.side === 'B' ? 'R' : 'B', pos) ? .5 : 1;
       if (lift) { c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x, y + lift + R * .7, R * .8, R * .3, 0, 0, TAU); c.fill(); }
       // 키트 상태: 럼블 과열(붉은 주황) · 위험 상태(옅게) · 크산테 총공세(모래색)
       if (p.kit) { const ring = (p.kit.over || 0) > now ? '230,80,20,.45' : p.kit.allout > now ? '214,184,120,.4' : p.kit.heat >= 50 ? '255,154,60,.18' : null; if (ring) { c.fillStyle = `rgba(${ring})`; c.beginPath(); c.arc(x, y, R * 1.45, 0, TAU); c.fill(); } }
-      if ((p.mega || 0) > now && this.mode === 'hl') { c.fillStyle = 'rgba(255,120,40,.25)'; c.beginPath(); c.arc(x, y, R * 1.45, 0, TAU); c.fill(); }
+      if ((p.mega || 0) > now) { c.fillStyle = 'rgba(255,120,40,.28)'; c.beginPath(); c.arc(x, y, R * 1.45, 0, TAU); c.fill(); }
       c.save(); c.shadowColor = p.recall ? 'rgba(90,170,255,.9)' : 'rgba(0,0,0,.8)'; c.shadowBlur = p.recall ? 12 : 5; c.fillStyle = '#0b111d'; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill(); c.restore();
       if (im.complete && im.naturalWidth) { c.save(); c.beginPath(); c.arc(x, y, R - 1, 0, TAU); c.clip(); c.drawImage(im, x - R, y - R, R * 2, R * 2); c.restore(); }
       c.lineWidth = 2; c.strokeStyle = `rgb(${col(p.side)})`; c.beginPath(); c.arc(x, y, R - 1, 0, TAU); c.stroke();
@@ -467,7 +561,7 @@ const Live = {
         if (e.form === 'mega') { c.fillStyle = 'rgba(255,110,30,.35)'; c.fillRect(px, py, s, s); }
         c.lineWidth = e.key === 'R' ? 2 : 1.2; c.strokeStyle = e.key === 'R' ? '#ffd36a' : `rgb(${side})`; c.strokeRect(px - .5, py - .5, s + 1, s + 1);
         c.font = `800 ${Math.round(s * .42)}px sans-serif`; c.textAlign = 'center'; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.9)'; c.lineWidth = 2.5;
-        c.strokeText(e.key, px + s * .82, py + s * .98); c.fillText(e.key, px + s * .82, py + s * .98);
+        c.strokeText(e.key[0], px + s * .82, py + s * .98); c.fillText(e.key[0], px + s * .82, py + s * .98);
         if (e.key === 'R' || e.form === 'mega') {
           const t = (e.form === 'mega' && e.key !== 'R' ? '메가 ' : '') + e.name;
           c.font = `700 ${Math.round(R * .78)}px sans-serif`; c.textAlign = 'left';
@@ -479,95 +573,152 @@ const Live = {
   },
   draw() {
     const g = this.g, el = this.el; if (!el || !document.body.contains(el) || !el.querySelector('.lv-wrap')) return;
-    const gb = Sim.gold(g, 'B'), gr = Sim.gold(g, 'R');
+    const gb = Sim.gold(g, 'B'), gr = Sim.gold(g, 'R'), now = performance.now();
     // 값이 바뀔 때만 DOM에 쓴다 (같은 값을 다시 써도 레이아웃을 다시 계산하게 됨)
     const tx = (n, v) => { if (n && n._t !== (v = String(v))) { n._t = v; n.textContent = v; } }, sw = (n, w) => { if (n && n._w !== w) { n._w = w; n.style.width = w; } };
-    tx($('.lv-k.b', el), g.side.B.kills); tx($('.lv-k.r', el), g.side.R.kills);
-    tx($('.lv-gd.b', el), (gb / 1000).toFixed(1) + 'K'); tx($('.lv-gd.r', el), (gr / 1000).toFixed(1) + 'K');
-    // 부순 포탑 수 = 상대 포탑이 깨진 수
-    const set = (sel, html) => { const n = $(sel, el); if (n && n._h !== html) { n._h = html; n.innerHTML = html; } };   // 내용이 바뀔 때만 다시 그린다 (이미지를 매번 새로 만들지 않게)
-    set('.lv-tw.b', this.ico('tower') + g.side.R.down); set('.lv-tw.r', g.side.B.down + this.ico('tower'));
-    const objs = k => { const s = g.side[k]; return [...s.drag.map(d => `<i title="${d[0]} 드래곤">${this.ico(d[1])}</i>`), s.grubs ? `<i title="공허 유충">${this.ico('grub')}<b>${s.grubs}</b></i>` : '', s.herald ? `<i title="전령">${this.ico('riftherald')}</i>` : '', s.baron ? `<i title="바론" class="${s.baronUntil > g.t ? 'bn' : 'off'}">${this.ico('baron')}</i>` : '']; };
-    set('.lv-dr.b', objs('B').join('')); set('.lv-dr.r', objs('R').reverse().join(''));
+    const set = (sel, html, root = el) => { const n = typeof sel === 'string' ? $(sel, root) : sel; if (n && n._h !== html) { n._h = html; n.innerHTML = html; } };   // 내용이 바뀔 때만 다시 그린다
+    const esc = UI.esc, sh = k => esc(g.side[k].t.short);
+    // ── 위 점수판: 드래곤 · 바론 · 포탑 · 골드 · 킬 (레드는 거울 배치) ──
+    ['B', 'R'].forEach(k => {
+      const s = g.side[k], o = Sim.other(k), st = $('.lv-st.' + k.toLowerCase(), el); if (!st) return;
+      tx($('.lv-k', st), s.kills); set($('.gd', st), `${this.ico('icon_gold')}${((k === 'B' ? gb : gr) / 1000).toFixed(1)}K`);
+      set($('.tw', st), `${this.ico('tower')}${g.side[o].down}`); set($('.bn', st), `${this.ico('baron')}${s.baron || 0}`); set($('.dr', st), `${this.ico('dragon_infernal')}${s.drag.length}`);
+      // 시간 줄 양옆: 먹은 드래곤 속성 (영혼이면 강조)
+      set('.lv-dr.' + k.toLowerCase(), (k === 'B' ? s.drag : s.drag.slice().reverse()).map(d => `<i title="${d[0]} 드래곤">${this.ico(d[1])}</i>`).join('') + (s.drag.length >= 4 ? '<b class="soul" title="드래곤 영혼">영혼</b>' : ''));
+    });
     tx($('.lv-clock', el), Sim.clock(g.t));
-    const vis = g.vis || {}; set('.lv-vispct', `시야 장악 <b class="b">${UI.esc(g.side.B.t.short)} ${vis.B || 0}%</b> · <b class="r">${UI.esc(g.side.R.t.short)} ${vis.R || 0}%</b> · 와드 ${(g.wards || []).filter(w => w.side === 'B').length}:${(g.wards || []).filter(w => w.side === 'R').length}`);
-    // 맵 위 오브젝트: 나와 있는 동안 둥지에 아이콘 (드래곤은 다음에 나올 속성)
+    const vis = g.vis || {}; set('.lv-vispct', `시야 장악 <b class="b">${sh('B')} ${vis.B || 0}%</b> · <b class="r">${sh('R')} ${vis.R || 0}%</b> · 와드 ${(g.wards || []).filter(w => w.side === 'B').length}:${(g.wards || []).filter(w => w.side === 'R').length}`);
+    // ── 양 끝 오브젝트 타이머: 왼쪽 = 위쪽 둥지(유충 → 전령 → 바론), 오른쪽 = 드래곤. 살아 있으면 LIVE. 바론 버프 중이면 왼쪽이 파워플레이 ──
+    const tm = o => { const ob = g.obj[o]; if (!ob || !ob.at || (ob.until && g.t >= ob.until)) return null; return Sim.objUp(g, o) ? 'LIVE' : Sim.clock(Math.max(0, ob.at - g.t)); };
+    const ppK = ['B', 'R'].find(k => (g.side[k].baronUntil || 0) > g.t);
+    if (ppK) {
+      const pp = (this._pp && this._pp.k === ppK && this._pp.until === g.side[ppK].baronUntil) ? this._pp : (this._pp = { k: ppK, until: g.side[ppK].baronUntil, g0: Sim.gold(g, ppK) });
+      set('.lv-otm.top', `<div class="lv-pp ${ppK === 'B' ? 'b' : 'r'}"><b>${sh(ppK)}</b><em>${Sim.clock(Math.max(0, pp.until - g.t))}</em>${this.ico('baron')}<span>+${Math.round(Sim.gold(g, ppK) - pp.g0).toLocaleString()} G</span></div><small class="lv-pps">BARON POWER PLAY</small>`);
+    } else {
+      const ups = (g.t < 1185 ? ['grubs', 'herald'] : []).concat(g.t >= 840 ? ['baron'] : []).map(o => [o, tm(o)]).filter(x => x[1]);
+      set('.lv-otm.top', ups.map(([o, t]) => `<span class="lv-ot ${t === 'LIVE' ? 'live' : ''}" title="${Sim.OBJ[o]}">${this.ico(Sim.ICON[o])}<b>${t}</b></span>`).join(''));
+    }
+    { const n = g.side.B.drag.length + g.side.R.drag.length, el2 = Sim.elder(g), t = tm('drag'), ic = el2 ? 'dragon_elder' : g.dragSeq[Math.min(n, 2)][1];
+      set('.lv-otm.drag', t ? `<span class="lv-ot ${t === 'LIVE' ? 'live' : ''}" title="${el2 ? '장로 드래곤' : g.dragSeq[Math.min(n, 2)][0] + ' 드래곤'}"><b>${t}</b>${this.ico(ic)}</span>` : ''); }
+    // ── 지도 위 오브젝트 · 정글 캠프 ──
     set('.lv-objs', ['drag', 'grubs', 'herald', 'baron'].filter(o => Sim.objUp(g, o)).map(o => {
       const [x, y] = Rift.pos(Sim.PIT[o]), n = g.side.B.drag.length + g.side.R.drag.length;
       const el2 = o === 'drag' && Sim.elder(g), ic = el2 ? 'dragon_elder' : o === 'drag' ? g.dragSeq[Math.min(n, 2)][1] : Sim.ICON[o], nm = el2 ? '장로 드래곤' : o === 'drag' ? `${g.dragSeq[Math.min(n, 2)][0]} 드래곤` : Sim.OBJ[o];
-      // 체력: 양 팀 중 더 많이 친 쪽만큼 깎인다 (유충은 남은 마리 수도)
       const ob = g.obj[o], pr = ob.prog || {}, hp = Math.max(0, 1 - Math.max(pr.B || 0, pr.R || 0) / Sim.objNeed(g, o)), who = (pr.B || 0) >= (pr.R || 0) ? 'b' : 'r';
       return `<div class="lv-obj ${o}" style="left:${x}%;top:${y}%" title="${nm}">${this.ico(ic)}<i class="lv-ohp ${hp < 1 ? who : ''}"><b style="width:${(hp * 100).toFixed(0)}%"></b></i>${o === 'grubs' ? `<em class="lv-ogn">${ob.left ?? 3}</em>` : ''}</div>`;
     }).join(''));
-    // 양옆 선수 · 맵 아이콘: 처음 한 번 만들고 값만 바꾼다
-    if (!el.querySelector('.lv-pl')) {
-      ['B', 'R'].forEach(k => {
-        $('.lv-side.' + k.toLowerCase(), el).innerHTML = g.pl.filter(p => p.side === k).map(p => `
-          <div class="lv-pl" data-i="${g.pl.indexOf(p)}">
-            <div class="lv-pic">${SoloQ.ic(p.c)}<i></i><em></em></div><div class="lv-ss"></div>
-            <div class="lv-pi"><small>${G.pos(p.role)}<em class="lv-tsh">${UI.esc(g.side[k].t.short)} </em>${UI.esc(p.name)}<span class="lv-kd"></span></small><div class="lv-hp"><i></i><b></b></div><div class="lv-mp"><i></i></div><div class="lv-items"></div></div>
-          </div>`).join('');
-      });
-    }
-    $$('.lv-pl', el).forEach(row => {
-      const p = g.pl[row.dataset.i];
-      const dd = !!p.dead; if (row._dd !== dd) { row._dd = dd; row.classList.toggle('dead', dd); } tx(row.querySelector('.lv-pic i'), p.lvl);
-      const kd = row.querySelector('.lv-kd'); if (kd) { const t = `${p.k}/${p.d}/${p.a} · ${Math.round(p.cs)}`; if (kd.textContent !== t) kd.textContent = t; }
-      tx(row.querySelector('.lv-pic em'), p.dead ? Math.max(0, p.dead - g.t) : '');
-      // 보호막은 체력 뒤에 흰색으로 (체력 + 보호막이 넘치면 막대를 그만큼 줄여 그린다)
-      const shv = p.sh && p.sh.until > g.t ? p.sh.v : 0, hs = Math.max(1, p.hp + shv);
-      sw(row.querySelector('.lv-hp i'), (Math.max(0, p.hp) / hs * 100).toFixed(1) + '%'); sw(row.querySelector('.lv-hp b'), (shv / hs * 100).toFixed(1) + '%');
-      const mpb = row.querySelector('.lv-mp'), mv = p.mpMax ? '' : 'hidden'; if (mpb._v !== mv) { mpb._v = mv; mpb.style.visibility = mv; } if (p.mpMax) sw(mpb.firstChild, Math.round(p.mpCur / p.mpMax * 100) + '%');
-      // 소환사 주문: 재사용 대기 중이면 어둡게 + 남은 초
-      const ssb = row.querySelector('.lv-ss'); if (ssb && p.ss && typeof Spells !== 'undefined') { const sk = p.ss.map(s => s + ':' + Math.max(0, Math.ceil(((p.ssCd || {})[s] || 0) - g.t))).join(','); if (ssb.dataset.k !== sk) { ssb.dataset.k = sk; ssb.innerHTML = p.ss.map(s => { const r = Math.max(0, Math.ceil(((p.ssCd || {})[s] || 0) - g.t)); return `<span class="${r ? 'cd' : ''}" title="${Spells.KO[s]}"><img src="${Spells.icon(s)}" alt="">${r ? `<b>${r}</b>` : ''}</span>`; }).join(''); } }
-      const its = row.querySelector('.lv-items'), key = p.inv.map(x => x.id).join(',') + '|' + p.wards + '|' + (p.trinket ? p.trinket.id : '') + '|' + (p.pet || 0);
-      if (its.dataset.k !== key) { its.dataset.k = key; its.innerHTML = this.inventory(p); }
-    });
+    if (g.camps) set('.lv-camps', Object.entries(g.camps).map(([k, c]) => {
+      const [x, y] = Rift.pos(k), left = Math.ceil(c.at - g.t), up = left <= 0;
+      return `<div class="lv-camp ${c.n} ${up ? 'up' : 'dn'}" style="left:${x}%;top:${y}%" title="${this.CAMP_KO[c.n]}${up ? '' : ` · ${Sim.clock(left)} 뒤`}">${this.campIco(c.n)}${up ? '' : `<em>${left >= 60 ? Sim.clock(left) : left}</em>`}</div>`;
+    }).join(''));
     ['B', 'R'].forEach(k => ['top', 'mid', 'bot'].forEach(l => {
       Rift.TOWER[k][l].forEach((n, i) => { const c = el.querySelector(`[data-tw="${k}-${l}-${i}"]`), dn = g.side[k].thp[l][i] <= 0; if (c && c._dn !== dn) { c._dn = dn; c.classList.toggle('down', dn); } });
       const ih = el.querySelector(`[data-ih="${k}-${l}"]`); if (ih) ih.classList.toggle('down', !g.side[k].inhib[l]);
     }));
     ['B', 'R'].forEach(k => g.side[k].ntp.forEach((h, ti) => { const c = el.querySelector(`[data-nt="${k}-${ti}"]`); if (c) c.classList.toggle('down', h <= 0); }));
-    // 킬·오브젝트 로그(맵 오른쪽 위, 최근 5개) + 가운데 알림은 새 사건마다 한 번씩
-    set('.lv-klog', g.feed.slice(-5).reverse().map(f => f.obj
-      ? `<div class="lv-kl ${f.side === 'B' ? 'b' : 'r'}"><span>${Sim.clock(f.t)}</span>${G.team(g.side[f.side].t, 'xs')}<i>›</i>${this.ico(f.icon)}</div>`
-      : `<div class="lv-kl ${f.killer.side === 'B' ? 'b' : 'r'}"><span>${Sim.clock(f.t)}</span>${SoloQ.ic(f.killer.c)}${this.ico('kills', 'sw')}${SoloQ.ic(f.victim.c)}</div>`).join(''));
+    // ── 양옆 선수 카드 (얇게): 이름 · 소환사 주문 · 초상화(레벨 · 궁극기 · 부활 시간) · 체력 · 자원 ──
+    if (!el.querySelector('.lv-pc')) ['B', 'R'].forEach(k => {
+      $('.lv-side.' + k.toLowerCase(), el).innerHTML = g.pl.filter(p => p.side === k).map(p => `
+        <div class="lv-pc" data-i="${g.pl.indexOf(p)}">
+          <small class="nm"><em>${sh(k)}</em> ${esc(p.name)}</small>
+          <div class="row"><div class="ss"></div><div class="pic">${SoloQ.ic(p.c)}<i class="lv"></i><em class="rs"></em><b class="ult" title="궁극기"></b></div></div>
+          <div class="bar hp"><i></i><b></b></div><div class="bar mp"><i></i></div>
+        </div>`).join('');
+    });
+    const ultUp = p => p.lvl >= 6 && g.t >= Math.max(p.ultAt || 0, (p.cd2 || {}).R || 0);
+    $$('.lv-pc', el).forEach(row => {
+      const p = g.pl[row.dataset.i], dd = !!p.dead; if (row._dd !== dd) { row._dd = dd; row.classList.toggle('dead', dd); }
+      tx(row.querySelector('.lv'), p.lvl); tx(row.querySelector('.rs'), p.dead ? Math.max(0, Math.ceil(p.dead - g.t)) : '');
+      const u = row.querySelector('.ult'), uc = 'ult' + (p.lvl < 6 ? ' no' : ultUp(p) ? ' up' : ''); if (u.className !== uc) u.className = uc;
+      const shv = p.sh && p.sh.until > g.t ? p.sh.v : 0, hs = Math.max(1, p.hp + shv);
+      sw(row.querySelector('.hp i'), (Math.max(0, p.hp) / hs * 100).toFixed(1) + '%'); sw(row.querySelector('.hp b'), (shv / hs * 100).toFixed(1) + '%');
+      const mpb = row.querySelector('.mp'), rs = this.res(g, p), mv = rs ? '' : 'hidden'; if (mpb._v !== mv) { mpb._v = mv; mpb.style.visibility = mv; }
+      if (rs) { const cl = 'bar mp ' + rs[1]; if (mpb.className !== cl) mpb.className = cl; sw(mpb.firstChild, Math.round(Math.max(0, Math.min(1, rs[0])) * 100) + '%'); if (mpb.title !== rs[2]) mpb.title = rs[2]; }
+      const pic = row.querySelector('.pic img'), src = this.picOf(p); if (pic && pic.getAttribute('src') !== src) { pic.src = src; row.classList.toggle('mega', p.form === 'M'); }
+      const ssb = row.querySelector('.ss'); if (p.ss && typeof Spells !== 'undefined') { const sk = p.ss.map(s => s + ':' + Math.max(0, Math.ceil(((p.ssCd || {})[s] || 0) - g.t))).join(','); if (ssb.dataset.k !== sk) { ssb.dataset.k = sk; ssb.innerHTML = p.ss.map(s => { const r = Math.max(0, Math.ceil(((p.ssCd || {})[s] || 0) - g.t)); return `<span class="${r ? 'cd' : ''}" title="${Spells.KO[s]}"><img src="${Spells.icon(s)}" alt="">${r ? `<b>${r}</b>` : ''}</span>`; }).join(''); } }
+    });
+    // ── 억제기 재생성 타이머: 억제기를 잃은 팀 쪽, 선수 카드 아래 ──
+    ['B', 'R'].forEach(k => { const s = g.side[k], ire = s.ire || {}, any = ['top', 'mid', 'bot'].some(l => !s.inhib[l]);
+      set('.lv-inh.' + k.toLowerCase(), any ? `<b>INHIBITOR</b>${['top', 'mid', 'bot'].map(l => { const left = !s.inhib[l] && ire[l] ? Math.max(0, ire[l] - g.t) : 0; return `<div class="${left ? 'on' : ''}"><span>${Sim.laneKo(l)}</span><em>${Sim.clock(left)}</em></div>`; }).join('')}` : ''); });
+    // ── 킬 피드: 미니맵 위, 최근 사건 몇 개 (경기 시간 25초 동안) ──
+    set('.lv-kfeed', g.feed.filter(f => g.t - f.t <= 25).slice(-4).map(f => f.obj
+      ? `<div class="lv-kf ${f.side === 'B' ? 'b' : 'r'}">${G.team(g.side[f.side].t, 'xs')}<b>${sh(f.side)}</b>${this.ico(f.icon)}<em>${esc(f.txt || '')}</em></div>`
+      : `<div class="lv-kf ${f.killer.side === 'B' ? 'b' : 'r'}">${SoloQ.ic(f.killer.c)}<b>${esc(f.killer.name)}</b>${this.ico('kills', 'sw')}${SoloQ.ic(f.victim.c)}<em>${esc(f.victim.name)}</em></div>`).join(''));
     for (; this.feedSeen < g.feed.length; this.feedSeen++) this.banners.push(g.feed[this.feedSeen]);
     this.banner();
-    // 하단 선수 캠: 최근 처치한 선수, 없으면 1분마다 번갈아
-    ['B', 'R'].forEach(k => {
-      const recent = g.feed.slice().reverse().find(x => !x.obj && x.killer.side === k && g.t - x.t <= 40);
-      const ps = g.pl.filter(p => p.side === k), p = recent ? recent.killer : ps[Math.floor(g.t / 60 + (k === 'B' ? 0 : 2)) % 5];
-      const cam = $('.lv-cam.' + k.toLowerCase(), el);
-      if (cam.dataset.pid !== p.p.id) { cam.dataset.pid = p.p.id; cam.innerHTML = `${p.p.photo ? `<img src="${p.p.photo}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=&quot;lv-cam-empty&quot;>${UI.esc(p.name[0] || '?')}</div>'">` : `<div class="lv-cam-empty">${UI.esc(p.name[0] || '?')}</div>`}<b>${UI.esc(p.name)}</b>`; }
-    });
-    const st = $('.lv-stats', el);
-    if (!st.firstElementChild) st.innerHTML = G.ROLES.map(r => { const a = g.pl.find(p => p.side === 'B' && p.role === r), b = g.pl.find(p => p.side === 'R' && p.role === r); return `
-      <div class="lv-st" data-r="${r}"><span class="its"></span>${SoloQ.ic(a.c)}<span class="kda a"></span><span class="cs a"></span><em></em><span class="cs b"></span><span class="kda b"></span>${SoloQ.ic(b.c)}<span class="its r"></span></div>`; }).join('');
-    [...st.children].forEach(row => {
-      const r = row.dataset.r, a = g.pl.find(p => p.side === 'B' && p.role === r), b = g.pl.find(p => p.side === 'R' && p.role === r), q = s2 => row.querySelector(s2);
-      tx(q('.kda.a'), `${a.k}/${a.d}/${a.a}`); tx(q('.kda.b'), `${b.k}/${b.d}/${b.a}`); tx(q('.cs.a'), Math.round(a.cs)); tx(q('.cs.b'), Math.round(b.cs));
-      const em = q('em'), ec = a.gold >= b.gold ? 'b' : 'r'; if (em.className !== ec) em.className = ec; tx(em, `${a.gold >= b.gold ? '◀' : '▶'} ${(Math.abs(a.gold - b.gold) / 1000).toFixed(1)}K`);
-      [['.its:not(.r)', a], ['.its.r', b]].forEach(([s2, p]) => { const n = q(s2), k = p.inv.map(x => x.id).join(',') + '|' + p.wards + '|' + (p.trinket ? p.trinket.id : '') + '|' + (p.pet || 0); if (n._k === k) return; n._k = k; const h = this.inventory(p); if (n._h !== h) { n._h = h; n.innerHTML = h; } });
-    });
-    // 골드 차이 그래프: 20초마다 기록, 사건 점(드래곤 · 바론 · 4킬 이상 한타)
-    const lh = (g._lh ||= []); if (!lh.length || g.t - lh[lh.length - 1][0] >= 20 || g.over) { if (!lh.length || lh[lh.length - 1][0] !== g.t) lh.push([g.t, Sim.lead(g, 'B')]); }
-    if (g.t % 20 === 0 || g.over) {
-      const T = Math.max(1500, g.t), M = Math.max(3000, ...lh.map(x => Math.abs(x[1]))), px = t => (t / T * 100).toFixed(1), py = v => (20 - v / M * 18).toFixed(1);
-      const pts = lh.map(([t, v]) => `${px(t)},${py(v)}`).join(' '), area = `0,20 ${pts} ${px(lh[lh.length - 1][0])},20`;
-      const dots = g.ev.filter(e => /drag|baron|elder/.test(e.kind) || /드래곤|바론/.test(e.txt)).map(e => `<circle cx="${px(e.t)}" cy="${e.side === 'B' ? 3 : 37}" r="1.6" class="${e.side === 'B' ? 'b' : 'r'}"><title>${Sim.clock(e.t)} ${UI.esc(e.txt)}</title></circle>`).join('');
-      const kills = []; g.kills.forEach(k => { const last = kills[kills.length - 1]; if (last && k.t - last.t < 15) { last.n++; last[k.k.side]++; } else kills.push({ t: k.t, n: 1, B: k.k.side === 'B' ? 1 : 0, R: k.k.side === 'R' ? 1 : 0 }); });
-      const fights = kills.filter(x => x.n >= 4).map(x => `<rect x="${(+px(x.t) - .6).toFixed(1)}" y="17" width="1.2" height="6" class="${x.B >= x.R ? 'b' : 'r'}"><title>${Sim.clock(x.t)} 한타 ${x.B}:${x.R}</title></rect>`).join('');
-      const lead = Sim.lead(g, 'B');
-      set('.lv-graph', `<div class="lv-graph-h"><span>골드 차이</span><b class="${lead >= 0 ? 'b' : 'r'}">${lead >= 0 ? UI.esc(g.side.B.t.short) : UI.esc(g.side.R.t.short)} +${(Math.abs(lead) / 1000).toFixed(1)}K</b></div><svg viewBox="0 0 100 40" preserveAspectRatio="none"><line x1="0" y1="20" x2="100" y2="20" class="mid"/><clipPath id="lvgB"><rect x="0" y="0" width="100" height="20"/></clipPath><clipPath id="lvgR"><rect x="0" y="20" width="100" height="20"/></clipPath><polygon points="${area}" class="ab" clip-path="url(#lvgB)"/><polygon points="${area}" class="ar" clip-path="url(#lvgR)"/><polyline points="${pts}" class="ln"/>${fights}${dots}</svg>`);
+    // ── 아래 띠: 선택 선수(카메라가 보는 선수) 상세 ──
+    const z = this.zm || { x: 50, y: 50 }, cf = this.cf, alive = g.pl.filter(p => !p.dead);
+    let sel = cf && cf.kind === 'solo' && g.pl[cf.pi];
+    if (!sel || sel.dead) sel = (alive.length ? alive : g.pl).slice().sort((a, b) => Sim.dist(a.pos, [z.x, z.y]) - Sim.dist(b.pos, [z.x, z.y]))[0];
+    if (sel !== this.selP && (!this.selAt || now - this.selAt > 2500 || !this.selP || this.selP.dead)) { this.selP = sel; this.selAt = now; }
+    sel = this.selP;
+    const sb = $('.lv-sel', el);
+    if (sb && sel) {
+      if (sb._p !== sel) { sb._p = sel; sb._h = null;
+        sb.innerHTML = `<div class="hd ${sel.side === 'B' ? 'b' : 'r'}"><em>${sh(sel.side)}</em><b>${esc(sel.name)}</b><span>${esc(Sim.cn(sel))}</span></div>
+          <div class="mid"><div class="pic">${SoloQ.ic(sel.c)}<i class="lv"></i></div><div class="bars"><div class="bar hp"><i></i><span></span></div><div class="bar mp"><i></i><span></span></div></div></div>
+          <div class="sts"></div><div class="sk"></div>`; }
+      const cs = typeof CStats !== 'undefined' && CStats.now(sel), mhp = cs ? cs.maxHP : 0, rs = this.res(g, sel);
+      tx($('.lv', sb), sel.lvl); sw($('.hp i', sb), (Math.max(0, sel.hp) * 100).toFixed(1) + '%'); tx($('.hp span', sb), mhp ? `${Math.round(Math.max(0, sel.hp) * mhp)} / ${Math.round(mhp)}` : `${Math.round(sel.hp * 100)}%`);
+      const mb = $('.mp', sb); if (rs) { const cl = 'bar mp ' + rs[1]; if (mb.className !== cl) mb.className = cl; sw(mb.firstChild, Math.round(Math.max(0, Math.min(1, rs[0])) * 100) + '%'); tx($('span', mb), rs[1] === 'mp' ? `${Math.round(sel.mpCur)} / ${Math.round(sel.mpMax)}` : rs[2]); } else { sw(mb.firstChild, '0%'); tx($('span', mb), ''); }
+      set($('.sts', sb), cs ? `<span title="공격력">⚔ ${Math.round(cs.ad)}</span><span title="방어력">🛡 ${Math.round(cs.arm)}</span><span title="공격 속도">» ${cs.as.toFixed(2)}</span><span title="주문력">✦ ${Math.round(cs.ap)}</span><span title="마법 저항력">◈ ${Math.round(cs.mr)}</span><span title="이동 속도">➜ ${Math.round(cs.ms * (sel.msF || 1))}</span>` : '');
+      const ch = Champions.byId[sel.c] || {}, kit = g.v3 && typeof Sim3 !== 'undefined' ? Sim3.kit(sel) : [], cd = sel.cd2 || {};
+      const sk = ['Q', 'W', 'E', 'R'].map(k => { const kk = kit.find(x => x.key === k), sp = (ch.spells || []).find(x => x.key === k) || {}, ic = (kk && kk.icon) || sp.icon || '', left = Math.max(0, Math.ceil((k === 'R' ? Math.max(cd.R || 0, sel.ultAt || 0) : cd[k] || 0) - g.t)), off = k === 'R' && sel.lvl < 6;
+        return `<span class="${off ? 'off' : left ? 'cd' : ''}" title="${esc(sp.name || k)}">${ic ? `<img src="${ic}" alt="">` : ''}<i>${k}</i>${left && !off ? `<b>${left}</b>` : ''}</span>`; }).join('')
+        + (sel.ss || []).map(s => { const r = Math.max(0, Math.ceil(((sel.ssCd || {})[s] || 0) - g.t)); return `<span class="ss ${r ? 'cd' : ''}" title="${Spells.KO[s]}"><img src="${Spells.icon(s)}" alt="">${r ? `<b>${r}</b>` : ''}</span>`; }).join('');
+      set($('.sk', sb), sk);
     }
-    set('.lv-evs', g.ev.slice(-7).reverse().map(e => `<div class="lv-ev ${e.side === 'B' ? 'b' : 'r'}"><span>${Sim.clock(e.t)}</span>${this.ico(e.icon)}<b>${UI.esc(g.side[e.side].t.short)}</b> ${UI.esc(e.txt)}</div>`).join('') || '<p class="cr-dim">오브젝트·포탑 기록</p>');
+    // ── 선수 캠: 지금 보는 라인의 맞상대 둘 (선수 사진, 없으면 이니셜) ──
+    ['B', 'R'].forEach(k => {
+      const p = sel && g.pl.find(q => q.side === k && q.role === sel.role); const cam = $('.lv-pcam.' + k.toLowerCase(), el); if (!cam || !p) return;
+      if (cam._p === p) return; cam._p = p;
+      const ini = `<div class="lv-cam-empty">${esc((p.name || '?')[0])}</div>`;
+      cam.innerHTML = `${p.p.photo ? `<img src="${p.p.photo}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='${ini.replace(/"/g, '&quot;')}'">` : ini}<b>${esc(p.name.toUpperCase())}</b><small>${G.pos(p.role)}${esc(Sim.cn(p))}</small>`;
+    });
+    // ── 가운데 정보 카드: 점수표(10명) → 이야깃거리 → 골드 흐름을 12초씩 번갈아 ──
+    if (!this.cardAt || now - this.cardAt > 12000) { this.cardAt = now; this.cardN = ((this.cardN ?? -1) + 1) % 3; this.story = this.cardN === 1 ? this.pickStory(g) : null; if (this.cardN === 1 && !this.story) this.cardN = 2; }
+    const card = $('.lv-card', el);
+    if (card) {
+      const mode = this.cardN === 0 ? 'board' : this.cardN === 1 ? 'story' : 'graph'; if (card._m !== mode) { card._m = mode; card.className = 'lv-card ' + mode; card._h = null; }
+      if (mode === 'board') set(card, `<div class="lv-board">${G.ROLES.map(r => { const a = g.pl.find(p => p.side === 'B' && p.role === r), b = g.pl.find(p => p.side === 'R' && p.role === r);
+        return `<div class="br"><span class="its">${this.inventory(a)}</span><em class="lvl">${a.lvl}</em><span class="kda">${a.k}/${a.d}/${a.a}</span><span class="cs">${Math.round(a.cs)}</span>${SoloQ.ic(a.c)}<i class="${a.gold >= b.gold ? 'b' : 'r'}">${a.gold >= b.gold ? '◀' : '▶'} ${(Math.abs(a.gold - b.gold) / 1000).toFixed(1)}K</i>${SoloQ.ic(b.c)}<span class="cs">${Math.round(b.cs)}</span><span class="kda">${b.k}/${b.d}/${b.a}</span><em class="lvl">${b.lvl}</em><span class="its r">${this.inventory(b)}</span></div>`; }).join('')}</div>`);
+      else if (mode === 'story') {
+        // 선수가 주인공인 이야기(노데스 · 딜량 · 연승)는 선수 사진, 챔피언 이야기(상성 · 드래곤)는 챔피언 그림. 사진이 없거나 안 뜨면 챔피언 그림으로
+        const s = this.story, sp = `assets/champions/splash/${s.c}.webp`, ph = s.pp && s.pp.p && s.pp.p.photo;
+        const art = ph ? `<img class="ph" src="${ph}" alt="" referrerpolicy="no-referrer" onerror="this.className='sp';this.onerror=null;this.src='${sp}'">` : `<img class="sp" src="${sp}" alt="">`;
+        set(card, `<div class="lv-story ${s.side || ''}"><div class="art">${art}</div><div class="tx"><em>${esc(s.tag)}</em><b>${esc(s.main)}</b>${s.rec ? `<strong class="rec">${s.rec[0]}<small>승</small> ${s.rec[1]}<small>패</small></strong>` : ''}${s.sub ? `<span>${esc(s.sub)}</span>` : ''}</div></div>`); }
+      else if (g.t % 10 === 0 || !card._h || g.over) {
+        const lh = (g._lh ||= []); if (!lh.length || g.t - lh[lh.length - 1][0] >= 20 || g.over) { if (!lh.length || lh[lh.length - 1][0] !== g.t) lh.push([g.t, Sim.lead(g, 'B')]); }
+        const T = Math.max(1500, g.t), M = Math.max(3000, ...lh.map(x => Math.abs(x[1]))), px = t => (t / T * 100).toFixed(1), py = v => (20 - v / M * 18).toFixed(1);
+        const pts = lh.map(([t, v]) => `${px(t)},${py(v)}`).join(' '), area = `0,20 ${pts} ${px(lh[lh.length - 1][0])},20`, lead = Sim.lead(g, 'B');
+        const dots = g.ev.filter(e => /drag|baron|elder/.test(e.kind) || /드래곤|바론/.test(e.txt)).map(e => `<circle cx="${px(e.t)}" cy="${e.side === 'B' ? 3 : 37}" r="1.6" class="${e.side === 'B' ? 'b' : 'r'}"></circle>`).join('');
+        set(card, `<div class="lv-graph"><div class="lv-graph-h"><span>골드 차이</span><b class="${lead >= 0 ? 'b' : 'r'}">${lead >= 0 ? sh('B') : sh('R')} +${(Math.abs(lead) / 1000).toFixed(1)}K</b></div><svg viewBox="0 0 100 40" preserveAspectRatio="none"><line x1="0" y1="20" x2="100" y2="20" class="mid"/><clipPath id="lvgB"><rect x="0" y="0" width="100" height="20"/></clipPath><clipPath id="lvgR"><rect x="0" y="20" width="100" height="20"/></clipPath><polygon points="${area}" class="ab" clip-path="url(#lvgB)"/><polygon points="${area}" class="ar" clip-path="url(#lvgR)"/><polyline points="${pts}" class="ln"/>${dots}</svg></div>`);
+      }
+    }
+    // 골드 흐름 기록은 카드가 안 보일 때도 쌓는다
+    { const lh = (g._lh ||= []); if (!lh.length || g.t - lh[lh.length - 1][0] >= 20) lh.push([g.t, Sim.lead(g, 'B')]); }
+    set('.lv-evs', g.ev.slice(-7).reverse().map(e => `<div class="lv-ev ${e.side === 'B' ? 'b' : 'r'}"><span>${Sim.clock(e.t)}</span>${this.ico(e.icon)}<b>${sh(e.side)}</b> ${esc(e.txt)}</div>`).join('') || '<p class="cr-dim">오브젝트·포탑 기록</p>');
     const comm = $('.lv-comm', el);
     if (comm.dataset.n != g.comm.length) {
       comm.dataset.n = g.comm.length;
-      comm.innerHTML = g.comm.slice(-30).map(c => `<div class="lv-line ${c.who}"><span>${Sim.clock(c.t)}</span><b>${UI.esc(c.by || Sim.voice(g, c.who))}</b><p>${UI.esc(c.text)}</p></div>`).join('');
+      comm.innerHTML = g.comm.slice(-30).map(c => `<div class="lv-line ${c.who}"><span>${Sim.clock(c.t)}</span><b>${esc(c.by || Sim.voice(g, c.who))}</b><p>${esc(c.text)}</p></div>`).join('');
       comm.scrollTop = comm.scrollHeight;
     }
+  },
+  // 정보 카드 이야깃거리: 경기에서 실제로 일어난 일 중 하나 (연승 · 노데스 · 딜량 1위 · 드래곤 경쟁 · 상성)
+  pickStory(g) {
+    const out = [], T = (Sim.tone && g.tone) || {}, m = Sim.min(g), sh = k => g.side[k].t.short;
+    ['B', 'R'].forEach(k => { if ((T.streak || {})[k] >= 3) { const p = g.pl.filter(q => q.side === k).sort((a, b) => b.gold - a.gold)[0]; out.push({ c: p.c, pp: p, side: k.toLowerCase(), tag: '연승', main: `${sh(k)} ${T.streak[k]}연승 중`, sub: `${T.ev || '이번 대회'} 연승 기록` }); } });
+    g.pl.filter(p => p.k >= 3 && p.d === 0).forEach(p => out.push({ c: p.c, pp: p, side: p.side.toLowerCase(), tag: '노데스', main: p.name, sub: `${Sim.cn(p)} · ${p.k}킬 ${p.a}어시스트 0데스` }));
+    if (m >= 10) { const p = g.pl.slice().sort((a, b) => (b.dmg || 0) - (a.dmg || 0))[0]; if (p && p.dmg > 3000) out.push({ c: p.c, pp: p, side: p.side.toLowerCase(), tag: '딜량 1위', main: p.name, sub: `${Sim.cn(p)} · 챔피언 피해 ${(p.dmg / 1000).toFixed(1)}K` }); }
+    { const a = g.side.B.drag.length, b = g.side.R.drag.length; if (a + b >= 2 && a !== b) { const k = a > b ? 'B' : 'R', p = g.pl.find(q => q.side === k && q.role === 'JGL'); out.push({ c: p.c, side: k.toLowerCase(), tag: '드래곤', main: `${sh('B')} ${a} : ${b} ${sh('R')}`, sub: `${sh(k)}, 영혼까지 ${Math.max(0, 4 - Math.max(a, b))}마리` }); } }
+    if (m < 14) g.pl.filter(p => p.side === 'B' && p.mu && p.mu.g >= 5 && Math.abs(p.mu.wr - .5) >= .06).forEach(p => { const o = g.pl.find(q => q.side === 'R' && q.role === p.role), fav = p.mu.wr > .5 ? p : o, wr = Math.round((fav === p ? p.mu.wr : 1 - p.mu.wr) * 100); out.push({ c: fav.c, side: fav.side.toLowerCase(), tag: `${G.ROLE_KO[p.role]} 상성`, main: `${Sim.cn(fav)} vs ${Sim.cn(fav === p ? o : p)}`, rec: [Math.round(p.mu.g * wr / 100), p.mu.g - Math.round(p.mu.g * wr / 100)], sub: `프로 경기 상대 전적 · 승률 ${wr}%` }); });
+    // 선수의 이 챔피언 전적 (2024년 이후 프로 경기 + 커리어에서 쌓인 판). 아주 잘하거나 유난히 못한 챔피언만, 많아야 둘
+    g.pl.map(p => { const e = typeof Mastery !== 'undefined' && p.p && Mastery.pool(p.p.id).find(x => x.c === p.c); if (!e || e.g < 5) return null; const wr = e.w / e.g; return wr >= .75 || wr <= .3 ? { p, e, x: Math.abs(wr - .5) * Math.sqrt(e.g) } : null; })
+      .filter(Boolean).sort((a, b) => b.x - a.x).slice(0, 2)
+      .forEach(({ p, e }) => out.push({ c: p.c, pp: p, side: p.side.toLowerCase(), tag: '챔피언 전적', main: `${p.name} · ${Sim.cn(p)}`, rec: [e.w, e.g - e.w], sub: `프로 경기 ${e.g}판 · 승률 ${Math.round(e.w / e.g * 100)}%` }));
+    if (!out.length) return null;
+    const fresh = out.filter(s => s.main !== this._lastStory), s = (fresh.length ? fresh : out)[Math.floor(Math.random() * (fresh.length || out.length))]; this._lastStory = s.main; return s;
   },
   // 가운데 알림: 처치 · 오브젝트를 하나씩 1.6초 (한꺼번에 많이 밀리면 최근 것만)
   banner() {
@@ -586,15 +737,14 @@ const Live = {
     if (!el || !document.body.contains(el) || !el.querySelector('.lv-over')) return;
     const game = S.series.games.find(x => x.game === S.game); if (game && !game.result) game.result = Season.gameResult(g);
     const plan = (App.state.plans || {})[S.series.key]; if (plan) plan.series = S.series;
-    const my = App.state.teamId, sc = this.score(S), over = Season.seriesOver(S.series);
+    const my = App.state.teamId, sc = this.score(S), over = Season.seriesOver(S.series), set2 = (q, h) => { const n = $(q, el); if (n) n.innerHTML = h; };
     if (over && S.official) Season.recordSeries(S.series.key, S.series);
     if (S.us && g.over.win === S.us && !g.skipped && typeof Music !== 'undefined') Music.victory(over && !S.scrim ? 'match' : 'set');   /* 결과로 건너뛴 경기는 승리 음악 없음 */   // 승리 음악 (세트 · 매치)
     if (over && S.scrim) Scrim.finish(S.scrim, S.series);
     // 시리즈가 안 끝났으면 라커룸을 바로 준비해 둔다 (새로고침해도 라커룸으로 이어진다)
     if (!over) Locker.prepare(S, g);
     // 상단 매치 스코어 갱신
-    $('.lv-ms.b', el).textContent = sc.B; $('.lv-ms.r', el).textContent = sc.R;
-    $('.lv-tm.blue .lv-pips', el).outerHTML = this.pips(sc.B, sc.need, 'b'); $('.lv-tm.red .lv-pips', el).outerHTML = this.pips(sc.R, sc.need, 'r');
+    set2('.lv-sp.b', this.pips(sc.B, sc.need, 'b')); set2('.lv-sp.r', this.pips(sc.R, sc.need, 'r'));
     const mine = w.t.id === my, us = S.teams.B === my ? 'B' : 'R', them = us === 'B' ? 'R' : 'B';
     $('.lv-over', el).innerHTML = `<div class="lv-res ${mine ? 'win' : 'lose'}"><small>${Sim.clock(g.t)}${S.series.bo > 1 ? ` · ${S.game}${S.series.fixed ? '판' : '세트'}` : ''}</small><b>${mine ? 'VICTORY' : 'DEFEAT'}</b><span>${G.team(w.t, 'sm')} ${UI.esc(w.t.name)} 승리 · 킬 ${g.side.B.kills} : ${g.side.R.kills}</span>
       ${S.series.fixed ? `<span class="lv-series">스크림 ${S.game}/${S.series.fixed}판 · ${UI.esc(g.side[us].t.short)} ${sc[us]}승 ${sc[them]}패${over ? ` · 스크림 종료 — ${sc[us] > sc[them] ? '우세' : sc[us] < sc[them] ? '열세' : '동률'}` : ''}</span>` : S.series.bo > 1 ? `<span class="lv-series">매치 스코어 ${UI.esc(g.side[us].t.short)} ${sc[us]} : ${sc[them]} ${UI.esc(g.side[them].t.short)}${over ? ' · 경기 종료' : ''}</span>` : ''}
