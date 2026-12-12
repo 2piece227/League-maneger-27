@@ -160,6 +160,7 @@ const Fantasy = {
   begin() {
     const S = this.S, t = App.db.teams.find(x => x.id === S.team), inp = document.getElementById('fz-mname'), name = ((inp && inp.value) || '').trim();
     if (!name) { S.mname = ''; UI.toast('감독 이름을 입력해 주세요'); inp && inp.focus(); return; }
+    if (typeof nameBanned === 'function' && nameBanned(name)) { UI.toast('사용할 수 없는 이름입니다'); inp && inp.focus(); return; }
     SaveSystem.dropFantasy();   // 판타지는 저장 1칸 — 새로 시작하면 예전 판타지는 지운다 (타이틀에서 확인을 받는다)
     // ADMINS 이름은 같은 이름의 디스코드 계정으로 로그인해 있어야 관리자 모드 (이름만 따라 쳐서는 켜지지 않게)
     const discordAs = n => { if (typeof Cloud === 'undefined' || !Cloud.member()) return false; const u = Cloud.user(), m = u.user_metadata || {}, c = m.custom_claims || {};

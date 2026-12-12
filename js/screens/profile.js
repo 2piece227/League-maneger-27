@@ -1,3 +1,6 @@
+// 사용 금지 이름 — 커리어 · 판타지 모두 (공백 · 대소문자 무시, 포함만 해도 막음)
+window.BANNED_NAMES = ['너무나비통해서울어버린비버통', '미미미누'];
+window.nameBanned = v => { const n = String(v || '').replace(/\s+/g, '').toLowerCase(); return !!n && BANNED_NAMES.some(b => n.includes(b)); };
 // 감독 생성: 기본 정보 · 경력 · 외형
 Screens.profile = {
   SECS: ['basic', 'career', 'look'],
@@ -133,6 +136,7 @@ Screens.profile = {
 
   submit() {
     const m = this.m;
+    if (nameBanned(m.name) || nameBanned(m.nick)) { this.go('basic'); $('#pf-hint').textContent = '사용할 수 없는 이름입니다.'; return; }
     if (!m.name) { this.go('basic'); $('#pf-hint').textContent = '감독 이름을 입력해 주세요.'; $('#pf-name').focus(); return; }
     const age = Store.ageOn(m.birthdate, Clock.today());
     if (!(age >= 25 && age <= 70)) { this.go('basic'); $('#pf-hint').textContent = '나이는 25~70세 사이로 정해 주세요.'; return; }
