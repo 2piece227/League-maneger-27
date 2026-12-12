@@ -87,7 +87,7 @@
       bonus(g, a) { return a.hp < .6 ? .15 : 0; } },
     // R 대낙하: 전장 합류 궁 (Sim.ULT_JOIN — 운영 엔진이 싸움 밖에서 쓴다). 싸움 안에서는 쓰지 않는다
     //  효과(합류 착지로 연결할 것): 2초 준비 → 0.8초 뒤 창 낙하(Q 랭크 물리 피해 + 50% 둔화 2초) → 착지 충격파 마법 피해(가장자리 50%) · 필멸의 의지 가득
-    R: { shape: 'circle', r: 5500, rad: 450, hit: 'sure', kind: 'init', need: () => false,
+    R: { shape: 'circle', r: 5500, rad: 450, hit: 'sure', kind: 'init', need: (a, g) => g.fights.some(f => f.mem.has(a) && f.size >= 4),   // 싸움 안에서는 한타에서 적 뒤쪽에 떨어진다 (합류는 운영 엔진)
       self: [{ buff: 'unstop', v: 1, dur: 4.25 }, { buff: 'untarget', v: 1, dur: 2.25, delay: 2 }],
       fx: [{ dmg: 'RQ', rk: 'Q', delay: 2.8 }, { slow: .5, dur: 2, delay: 2.8 }, { dmg: 'R', delay: 3.6, xf: (g, c, q) => 1 - .5 * Math.min(1, Sim.dist(q.pos, c.to) / 3) }],
       after: [{ delay: 4.25, call(g, c) { Sim3.move(g, c.a, c.to); K.addStk(g, c.a, 'mw', 5, 5); } }] },

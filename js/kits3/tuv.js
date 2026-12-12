@@ -108,7 +108,7 @@
       after: [{ call(g, c) { const a = c.a, tg = c.tg, at = tg ? [(a.pos[0] + tg.pos[0]) / 2, (a.pos[1] + tg.pos[1]) / 2] : [...a.pos]; K.st(a).stones = { at, R: 800 / 150 / 2 + .6, until: K.t(g) + 4, done: new Set() }; c.to = at; } },
         { zone: { rad: 420, dur: 4, every: .25, at: 'to', fx: [{ slow: .2, dur: 1.1, id: 'taliEz' }, { call(g, c, q) { if ((q.dash || 0) >= g.t) detonate(g, c.a, q); } }] } }] },
     // R 직조자의 벽: 전장 합류 궁 (운영 엔진이 싸움 밖에서 쓴다). 효과: 지나는 길의 챔피언을 옆으로 밀고 4초 벽
-    R: { shape: 'line', r: 2500, w: 200, spd: 1500, hit: 'sure', need: () => false,
+    R: { shape: 'line', r: 2500, w: 200, spd: 1500, hit: 'sure', use: ['peel', 'engage'],   // 싸움 안: 벽으로 적을 갈라 밀어낸다 (합류는 운영 엔진)
       fx: [{ move: 'away', d: 1.2 }],
       after: [{ call(g, c) { const a = c.a, dx = c.to[0] - a.pos[0], dy = c.to[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, mid = [(a.pos[0] + c.to[0]) / 2, (a.pos[1] + c.to[1]) / 2];
         (g.k3w ||= []).push({ at: mid, from: [mid[0] - dy / Lh, mid[1] + dx / Lh], len: Math.min(2500 / 150, Lh), until: K.t(g) + 4 + Lh * 150 / 1500, side: a.side }); } }] },

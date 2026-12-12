@@ -190,8 +190,8 @@
     E: { shape: 'line', r: 650, w: 160, ct: .4, self: [{ dash: 'target', gap: .5, d: 4.4 }],
       hits(a, to, tg, foes) { const q = firstOn(a, to, foes, 160, 650 / 150); return q ? [q] : []; },
       fx: [{ dmg: 'E' }, { cc: 'knockup', dur: .75 }] },
-    // R 영웅 출격: 합류 궁 (Sim.ULT_JOIN — 운영 엔진이 싸움 밖에서 쓴다). 착지: 주변 피해 · 0.75초 띄움 · 범위 아군 W 보호막
-    R: { shape: 'circle', r: 4000, rad: 650, hit: 'sure', need: () => false,
+    // R 영웅 출격: 합류 궁 (Sim.ULT_JOIN — 운영 엔진이 싸움 밖에서도 쓴다). 싸움 안에서는 적이 모인 곳에 떨어져 띄운다. 착지: 주변 피해 · 0.75초 띄움 · 범위 아군 W 보호막
+    R: { shape: 'circle', r: 4000, rad: 650, hit: 'sure', kind: 'init',
       self: [{ call(g, c) { Sim.alive(g, c.a.side).filter(x => Sim.dist(x.pos, c.to) < 650 / 150 + 1).forEach(x => Sim3.addShield(g, x, R(c.a, 'W', [.075, .09, .105, .12, .135]), 5)); } }],
       fx: [{ dmg: 'R' }, { cc: 'knockup', dur: .75 }] },
   });

@@ -641,8 +641,8 @@
     E: { shape: 'target', r: 425, hit: 'sure',
       fx: [{ dot: 'E', dur: 2, id: 'nocE' }, { delay: 2, if: (g, c, q) => !c.a.dead && D(q, c.a) < 465 / 150 + 1.5, cc: 'fear', dur: 1, durF: byR([1.25, 1.5, 1.75, 2, 2.25], 'E') },
         { delay: 2, if: (g, c, q) => !c.a.dead && D(q, c.a) < 465 / 150 + 1.5, slow: .9, dur: 1.5, id: 'nocEs' }] },
-    // R: 전장 합류 궁 (Sim.ULT_JOIN) — 싸움 안 판단에서는 쓰지 않는다. 재시전: 대상에게 돌진 + 물리 피해 (6초 시야 좁히기는 시야 체계 몫)
-    R: { shape: 'target', r: 2500, hit: 'sure', need: () => false,
+    // R: 전장 합류 궁 (Sim.ULT_JOIN — 싸움 밖에서도 쓴다). 싸움 안에서는 멀리 있는 대상(후방 딜러)에게 돌진 + 물리 피해 (6초 시야 좁히기는 시야 체계 몫)
+    R: { shape: 'target', r: 2500, hit: 'sure', kind: 'init', bonus(g, a, tg) { return (Sim.isCarry(tg) ? .12 : 0) + (Sim.dist(a.pos, tg.pos) > 4 ? .08 : 0); },
       self: [{ buff: 'unstop', v: 1, dur: .5 }, { dash: 'target', d: 2500 / 150, gap: .6 }], fx: [{ dmg: 'R' }] },
   });
 

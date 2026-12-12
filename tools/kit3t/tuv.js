@@ -20,7 +20,7 @@ add('Taliyah', 'Q: 쓴 자리가 가공된 땅 → 그 위에서는 큰 바위(�
   ok(X.ready('Q', { mode: 'rock' }) && !X.ready('Q', { mode: 'shard' }), '땅 위인데 바위 아님'); X.cast('Q', { mode: 'rock' }); ok(X.has(X.v, 'ms'), '바위 둔화 없음'); });
 add('Taliyah', 'E 바위 지대 위로 W로 밀면 기절', T => { const X = T.arena('Taliyah', 'Garen', { dist: 4 }); X.cast('W', { force: 1 }); X.run(1, { act: false }); ok(!X.has(X.v, 'stun'), 'E 없이 기절');
   const Y = T.arena('Taliyah', 'Garen', { dist: 4 }); Y.cast('E'); Y.cast('W'); Y.run(1, { act: false }); ok(Y.has(Y.v, 'stun'), 'E 위 W 기절 없음'); });
-add('Taliyah', 'R: 전장 합류 궁이라 싸움 안에서 안 쓴다 (벽 효과는 있음)', T => { const X = T.arena('Taliyah', 'Garen', { dist: 4, lvl: 11 }); ok(!X.ready('R'), 'R 준비됨'); X.cast('R', { force: 1 }); ok((X.g.k3w || []).length === 1, '벽 없음'); });
+add('Taliyah', 'R: 싸움 안에서도 벽으로 가른다 · 벽 효과', T => { const X = T.arena('Taliyah', 'Garen', { dist: 4, lvl: 11 }); ok(X.ready('R'), 'R 못 씀'); X.cast('R'); ok((X.g.k3w || []).length === 1, '벽 없음'); });
 
 // 탈론
 add('Talon', '상처 3중첩 대상에게 평타 → 출혈', T => { const X = T.arena('Talon', 'Garen', { dist: 1 }); X.cast('W'); X.reset(); X.cast('Q'); ok(Kit3.mark(X.v, 'wound', X.a) === 2, '중첩 ' + Kit3.mark(X.v, 'wound', X.a)); X.run(1, { act: false }); ok(Kit3.mark(X.v, 'wound', X.a) === 3, 'W 돌아올 때 중첩 없음'); hit(X); ok((X.v.dots || []).some(d => d.id === 'talP'), '출혈 없음'); });

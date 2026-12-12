@@ -323,6 +323,7 @@ const Kit3 = {
     if (!this.canAct(a, t, 'sk')) return false;
     if (sk.kind === 'dash' && !this.canAct(a, t, 'dash')) return false;
     if (sk.key[0] === 'R' && a.lvl < (this.S[a.c].rLvl ?? 6)) return false;
+    if (sk.key[0] === 'R' && g.v3 && (a.ultAt || 0) > t && !this.S[a.c].rFree) return false;   // 운영 엔진이 합류 · 저격에 쓴 궁
     if (sp.lvl && a.lvl < sp.lvl) return false;
     const form = sp.form ?? (this.S[a.c].forms ? (sk.key.length > 1 ? this.S[a.c].alt : '') : null);
     if (form != null && form !== '*' && (k.form || '') !== form) return false;
@@ -436,13 +437,15 @@ const Kit3 = {
     if (fx.s === 'aura') return foes.filter(q => Sim.dist(q.pos, a.pos) < (fx.rad || 300) / this.U + .8);
     return Skills.hits(a, { ...sk, kind: 'atk' }, fx, to, tg, foes, Sim3.seg);
   },
+  // 궁 쓰는 문턱 (가치): 한타(4명 이상) · 소규모. 실제로는 거의 모든 교전에서 궁을 쓴다 (2026-12-12: 준비된 궁의 48%만 쓰던 것을 낮춤)
+  R_NEED: { big: .14, small: .2 },
   choose(g, f, a, foes, us) {
     const low = a.hp < .3 || a.fled === f.id; let best = null;
     for (const s of this.kit(a)) {
       if (!this.ready(g, a, s)) continue;
       const o = this.value(g, f, a, s, foes, us, low); if (!o) continue;
       const R = s.key[0] === 'R' && !this.S[a.c].rFree;
-      const need = s.k3.need0 ?? (R ? (f.size >= 4 ? .27 - Sim3.A(a, 'teamfight') * .05 - (s.kind === 'init' ? Sim3.A(a, 'engage') * .05 : 0) : .37 - Sim3.A(a, 'crack') * .06) : .03);
+      const need = s.k3.need0 ?? (R ? (f.size >= 4 ? this.R_NEED.big - Sim3.A(a, 'teamfight') * .05 - (s.kind === 'init' ? Sim3.A(a, 'engage') * .05 : 0) : this.R_NEED.small - Sim3.A(a, 'crack') * .06) : .03);
       if (o.v >= need && (!best || o.v - (R ? .08 : 0) > best.v)) best = o;
     }
     return best;
@@ -568,7 +571,7 @@ const Kit3 = {
   W('choose', function (old, g, f, a, foes, us) { return on(a) ? K.choose(g, f, a, foes, us) : old.call(this, g, f, a, foes, us); });
   W('value', function (old, g, f, a, s, foes, us, low) { return s && s.k3 ? K.value(g, f, a, s, foes, us, low) : old.call(this, g, f, a, s, foes, us, low); });
   W('cast', function (old, g, f, a, o, foes, us, far) {
-    if (o && o.s && o.s.k3) return K.cast(g, f, a, o, foes, us, far);
+    if (o && o.s && o.s.k3) { const r = K.cast(g, f, a, o, foes, us, far); if (o.s.key[0] === 'R' && g.v3) a.ultAt = Math.max(a.ultAt || 0, a.cd2[o.s.key] || 0); return r; }   // 운영 엔진의 합류 궁 · 저격 궁과 재사용 대기를 같이 쓴다
     const hit = old.call(this, g, f, a, o, foes, us, far);
     // 옛 층 챔피언의 띄우기 · 밀기 · 끌기도 '공중' 상태로 남긴다 (야스오 R 같은 연계가 본다)
     const cc = o && o.s && o.s.cc; if (hit && (cc === 'up' || cc === 'back' || cc === 'pull')) hit.forEach(q => { if (!q.dead) K.add(g, q, 'knockup', 1, Math.max(.5, (q.cc || 0) - T(g)), null, { id: 'old:' + a.c }); });
@@ -676,6 +679,12 @@ const Kit3 = {
       }
     }
   };
+  // 운영 엔진이 궁을 쓰면 (합류 궁 · 저격) 명세 재사용 대기도 같이 돌린다. 몇 번 썼는지는 a.joinR
+  if (typeof Sim !== 'undefined' && Sim.useUlt) { const uu = Sim.useUlt.bind(Sim); Sim.useUlt = (g, p) => { uu(g, p); if (g.v3 && on(p)) { const R = K.kit(p).find(s => s.key === 'R'); if (R) p.cd2.R = Math.max(p.cd2.R || 0, g.t + K.cdOf(p, R)); p.ultAt = Math.max(p.ultAt || 0, p.cd2.R || 0); p.joinR = (p.joinR || 0) + 1; } }; }
+  // 교전 판단에 궁: 궁이 준비된 쪽이 유리하다고 본다 (상대 궁이 빠졌으면 들어갈 근거). 1인당 .06, 묶는 궁(이니시)은 .09
+  K.R_EDGE = { v: .06, init: .09 };
+  const rEdge = (g, L) => { let e = 0; for (const p of L) { if (p.dead || p.lvl < 6 || !on(p)) continue; const R = K.kit(p).find(s => s.key === 'R'); if (!R || (p.cd2.R || 0) > g.t || (p.ultAt || 0) > g.t) continue; e += R.kind === 'init' || ['up', 'stun', 'pull', 'back'].includes(R.cc) ? K.R_EDGE.init : K.R_EDGE.v; } return e; };
+  W('pWin', function (old, g, A, B, bonus = 0) { return old.call(this, g, A, B, g.v3 && A.length && B.length ? bonus + rEdge(g, A) - rEdge(g, B) : bonus); });
   W('laneTick', function (old, g) { const r = old.call(this, g); if (g.v3) K.farmTick(g); return r; });
   if (typeof fetch !== 'undefined') fetch('data/soloq-casts.json?v=2612122300').then(r => r.ok ? r.json() : null).then(d => { if (d && d.champs) Sim3.SC = d.champs; }).catch(() => {});
 })();

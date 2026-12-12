@@ -62,7 +62,7 @@ add('Shen', 'Q: 검이 챔피언을 지나면 강화 평타 + 공속', T => {
   const Y = T.arena('Shen', 'Garen', { dist: 2 }); Kit3.st(Y.a).blade = [...Y.a.pos]; Y.cast('Q'); ok(Kit3.st(Y.a).next.some(x => x.add === 'Q') && !Y.has(Y.a, 'as'), '검이 안 지났는데 강화'); });
 add('Shen', 'W: 검 둘레 아군은 평타를 맞지 않는다', T => { const X = T.arena('Shen', 'Jinx', { dist: 3, allies: ['Ashe'] }); const s = X.A[1]; Kit3.st(X.a).blade = [...s.pos]; X.cast('W'); Kit3.zoneTick(X.g); Sim3.oneHit(X.g, X.v, s, X.f, {}, CStats.now(X.v)); ok(X.dmgTo(s) === 0, '막지 못함 ' + X.dmgTo(s)); });
 add('Shen', 'E 돌진 도발 · 패시브 보호막', T => { const X = T.arena('Shen', 'Garen', { dist: 3 }); X.cast('E'); ok(X.has(X.v, 'taunt'), '도발 없음'); ok(X.a.sh && X.a.sh.v > 0, '기 보호막 없음'); });
-add('Shen', 'R은 싸움 안에서 쓰지 않는다 (운영 엔진 합류 궁)', T => { const X = T.arena('Shen', 'Garen', { dist: 3, lvl: 11 }); ok(!X.ready('R'), 'R 준비됨'); });
+add('Shen', 'R: 싸움 안에서 위험한 아군을 지킨다 · 합류 궁과 재사용 대기 공유', T => { const X = T.arena('Shen', 'Garen', { dist: 3, lvl: 11 }); ok(X.ready('R'), 'R 못 씀'); const Y = T.arena('Shen', 'Garen', { dist: 3, lvl: 11 }); Sim.useUlt(Y.g, Y.a); ok(!Y.ready('R'), '합류 뒤에도 R 준비됨'); });
 
 // 쉬바나
 add('Shyvana', 'R: 분노 100이면 용 변신 · 분노가 닳으면 사람으로', T => { const X = T.arena('Shyvana', 'Garen', { dist: 3, lvl: 11 }); ok(X.ready('R'), 'R 준비 안 됨'); X.cast('R'); ok(Kit3.st(X.a).form === 'D' && X.dmgTo() > 0, '변신 · 피해 없음'); ok(!X.ready('R'), '용인데 R'); X.run(12, { act: false }); ok(Kit3.st(X.a).form === '', '사람으로 안 돌아옴'); });

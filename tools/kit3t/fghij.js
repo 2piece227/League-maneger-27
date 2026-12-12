@@ -40,7 +40,7 @@ add('Fizz', 'W 다음 평타 강화 → 5초 평타 추가 피해 · 평타 출�
 // ---------- 갈리오 ----------
 add('Galio', 'W 모아서 주변 도발 · 피해 감소', T => { const X = T.arena('Galio', 'Garen', { dist: 1.5 }); X.cast('W'); ok(X.has(X.a, 'dr'), '피해 감소 없음'); X.run(1.25, { act: false }); ok(X.has(X.v, 'taunt') && X.dmgTo() > 0, '도발 없음'); });
 add('Galio', 'E 첫 챔피언까지 돌진 · 띄움', T => { const X = T.arena('Galio', 'Garen', { dist: 3.5 }); const p0 = [...X.a.pos]; X.cast('E'); ok(X.has(X.v, 'knockup') && Sim.dist(p0, X.a.pos) > 1.5, '띄움 · 돌진 없음'); });
-add('Galio', 'R 합류 궁: 싸움 안 판단으로는 안 씀 · 착지 띄움', T => { const X = T.arena('Galio', 'Garen', { dist: 2, lvl: 11 }); ok(!X.ready('R'), '싸움 안에서 쓸 수 있음'); X.cast('R', { force: 1 }); ok(X.has(X.v, 'knockup') && X.dmgTo() > 0, '착지 효과 없음'); });
+add('Galio', 'R: 싸움 안에서도 씀 · 착지 띄움 · 합류 궁과 재사용 대기 공유', T => { const X = T.arena('Galio', 'Garen', { dist: 2, lvl: 11 }); ok(X.ready('R'), '싸움 안에서 못 씀'); X.cast('R'); ok(X.has(X.v, 'knockup') && X.dmgTo() > 0, '착지 효과 없음'); ok((X.a.ultAt || 0) > X.g.t + 30, '합류 궁 재사용 대기 안 돎'); const Y = T.arena('Galio', 'Garen', { dist: 2, lvl: 11 }); Sim.useUlt(Y.g, Y.a); ok(!Y.ready('R'), '합류 뒤에도 R 준비됨'); });
 add('Galio', '패시브: 5초마다 범위 마법 평타', T => { const X = T.arena('Galio', 'Garen', { dist: 1, foes: ['Ornn'] }); X.V[1].pos = [X.v.pos[0], X.v.pos[1] + .8]; hit(X); const d1 = X.dmgTo(); ok(X.dmgTo(X.V[1]) > 0, '주변 피해 없음'); X.heal(); hit(X); ok(X.dmgTo() < d1, `강화 ${d1} 보통 ${X.dmgTo()}`); });
 
 // ---------- 갱플랭크 ----------

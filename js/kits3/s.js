@@ -336,7 +336,7 @@
       fx: [{ dmg: 'E' }, { cc: 'taunt', dur: 1.5 }], after: [shenEn],
       bonus(g, a, tg, hits) { return .08 + (Sim.isCarry(tg) ? .08 : 0) + .04 * hits.length; } },
     // R 단결된 의지: 아군 보호막(잃은 체력 비례 최대 1.6배) · 3초 정신 집중 뒤 그 아군 곁으로. 전장 합류 궁 → 운영 엔진이 싸움 밖에서 쓴다
-    R: { shape: 'ally', r: 99999, kind: 'ally', to: 'ally', hit: 'sure', need: () => false, chan: 3, fx: [],
+    R: { shape: 'ally', r: 99999, kind: 'ally', to: 'ally', hit: 'sure', use: ['save'], saveHp: .35, chan: 3, fx: [],   // 싸움 안: 위험한 아군(다른 싸움 포함)에게 보호막 + 합류
       self: [{ call(g, c) { const a = c.a, al = c.ally || a, s = { b: [120, 220, 320], r: [[[135, 135, 135], 'ap'], [[15, 15, 15], 'bhp']] }; Sim3.addShield(g, al, K.healAmt(a, s, al, 'R') * (1 + .6 * (1 - al.hp)) / mhp(al), 5); } }],
       end: [{ call(g, c) { const al = c.ally; if (al && !al.dead) { Sim3.move(g, c.a, fwd(al.pos, c.a.pos, .8)); K.st(c.a).blade = [...al.pos]; } } }] },
   });

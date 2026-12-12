@@ -87,7 +87,7 @@ add('Nilah', 'R 1초 회전 → 폭발 끌어당김', T => { const X = T.arena('
 add('Nilah', 'E 2충전 돌진', T => { const X = T.arena('Nilah', 'Sett', { dist: 3 }); X.cast('E'); X.run(.5, { act: false }); X.cast('E'); ok(X.dmgTo() > 0, '피해 없음'); X.run(.5, { act: false }); ok(!X.ready('E'), '세 번째'); });
 // 녹턴
 add('Nocturne', 'E 2초 버티면 공포 · 멀어지면 없음', T => { const X = T.arena('Nocturne', 'Sett', { dist: 2 }); X.cast('E'); X.run(2, { act: false }); ok(X.has(X.v, 'fear'), '공포 없음'); const Y = T.arena('Nocturne', 'Sett', { dist: 2 }); Y.cast('E'); Y.v.pos = [Y.v.pos[0] + 8, Y.v.pos[1]]; Y.run(2, { act: false }); ok(!Y.has(Y.v, 'fear'), '끊었는데 공포'); });
-add('Nocturne', 'R은 전장 합류 궁 — 싸움 판단에서 안 씀 (효과는 돌진 + 피해)', T => { const X = T.arena('Nocturne', 'Sett', { dist: 6, lvl: 11 }); ok(!X.ready('R'), '싸움 안에서 R'); X.cast('R', { force: 1 }); ok(X.dmgTo() > 0 && Sim.dist(X.a.pos, X.v.pos) < 2, 'R 효과 없음'); });
+add('Nocturne', 'R: 싸움 안에서도 멀리 있는 대상에게 돌진 + 피해 · 합류 궁과 재사용 대기 공유', T => { const X = T.arena('Nocturne', 'Sett', { dist: 6, lvl: 11 }); ok(X.ready('R'), '싸움 안에서 R 못 씀'); X.cast('R'); ok((X.a.ultAt || 0) > X.g.t + 30, '합류 궁 재사용 대기 안 돎'); ok(X.dmgTo() > 0 && Sim.dist(X.a.pos, X.v.pos) < 2, 'R 효과 없음'); });
 add('Nocturne', 'W 주문 보호막이 막으면 공속 2배', T => { const X = T.arena('Nocturne', 'Sett', { dist: 2 }); X.cast('W'); ok(!Kit3.add(X.g, X.a, 'stun', 1, 1, X.v), '막지 못함'); X.run(1, { act: false }); ok(Kit3.live(X.a, t_(X)).some(x => x.id === 'nocW2'), '공속 2배 없음'); });
 add('Nocturne', '패시브 칼날: 둘레 피해 + 회복', T => { const X = T.arena('Nocturne', 'Sett', { dist: 1, foes: ['Annie'] }); X.V[1].pos = [X.v.pos[0] + .5, X.v.pos[1] + .5]; X.a.hp = .5; ahit(X); ok(X.dmgTo(X.V[1]) > 0 && X.a.hp > .5, '칼날 없음'); X.heal(); ahit(X); ok(X.dmgTo(X.V[1]) === 0, '바로 또'); });
 // 누누
