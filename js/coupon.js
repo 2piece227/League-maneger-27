@@ -1,5 +1,5 @@
 // 쿠폰: 이벤트 › 쿠폰센터 입력창 (js/fantasy.js FzEvent.coupon · 설정 쿠폰창은 2026-12-08 없앰). 코드는 대소문자 · 띄어쓰기를 가리지 않는다
-//   LIST에 쿠폰을 추가한다:  'CODE': { name: '표시 이름', coins: 판타지 코인, desc: '보상 설명', until: 'YYYY-MM-DD'(선택, 그날까지), hidden: 1(목록에서 숨김) }
+//   LIST에 쿠폰을 추가한다:  'CODE': { name: '표시 이름', coins: 판타지 코인, desc: '보상 설명', from: 'YYYY-MM-DD'(선택, 그날부터), until: 'YYYY-MM-DD'(선택, 그날까지), limit: 선착순 인원(선택 · 관리자 통계 표시용, 서버 집계 연결 전), hidden: 1(목록에서 숨김) }
 //   쿠폰센터(이벤트 › 쿠폰센터) 아래에 hidden이 아닌 쿠폰이 목록으로 뜬다 — 새 쿠폰은 LIST 맨 아래에 추가 (화면에는 최신이 맨 앞)
 //   한 세이브(진행 중인 게임)에 쿠폰마다 한 번씩만 받는다 (App.state.coupons)
 window.Coupon = {
@@ -16,6 +16,7 @@ window.Coupon = {
     const c = this.LIST[code]; if (!c) return '없는 쿠폰입니다.';
     const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);   // 한국 날짜
     if (c.until && today > c.until) return '기간이 끝난 쿠폰입니다.';
+    if (c.from && today < c.from) return '아직 시작하지 않은 쿠폰입니다.';
     if (c.stats) { try { localStorage.setItem('lm27.adminStats', '1'); } catch (e) {} try { if (typeof Router !== 'undefined' && document.getElementById('tb-menu')) Router.onChange(); } catch (e) {} return { ok: true, msg: '관리자 통계 메뉴가 열렸어요 — 상단바 설정 옆' }; }
     if (c.admin) return this.admin();
     if (c.unadmin) return this.unadmin();

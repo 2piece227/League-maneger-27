@@ -140,13 +140,17 @@ const AdminLog = {
     const L = (typeof Coupon !== 'undefined' && Coupon.LIST) || {}, today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
     const reward = c => c.admin ? '개발자 권한 켜기' : c.unadmin ? '개발자 권한 끄기' : c.stats ? '관리자 통계 메뉴 열기'
       : [c.coins ? `🪙 ${c.coins.toLocaleString()}` : '', c.puzzle ? `퍼즐 조각 ${c.puzzle}` : '', c.desc && !c.coins && !c.puzzle ? c.desc : ''].filter(Boolean).join(' · ') || '—';
+    const D = v => v ? v.replace(/-/g, '.') : '';
     const rows = Object.entries(L).reverse().map(([code, c]) => {
-      const exp = c.until && today > c.until, st = exp ? ['만료', 'out'] : c.until ? [`~ ${c.until.slice(5).replace('-', '.')}`, 'in'] : ['기한 없음', 'in'];
-      const used = c.admin || c.unadmin || c.stats ? '—' : `${Math.round(20 + this.seed('cp' + code) * 400).toLocaleString()}회`;
-      return `<tr><td><code class="al-code">${UI.esc(code)}</code></td><td>${UI.esc(c.name || '')}</td><td>${reward(c)}</td><td><span class="al-ev ${st[1]}">${st[0]}</span></td><td>${c.hidden ? '<em class="al-tag g">숨김</em>' : '<em class="al-tag m">공개</em>'}${c.infinite ? ' <em class="al-tag g">무제한</em>' : ''}${c.adminOnly ? ' <em class="al-tag g">관리자 전용</em>' : ''}</td><td class="al-n">${used}</td></tr>`;
+      const exp = c.until && today > c.until, wait = c.from && today < c.from;
+      const st = exp ? ['만료', 'out'] : wait ? ['시작 전', 'mv'] : ['사용 중', 'in'];
+      const per = `${c.from ? D(c.from) : '처음부터'} ~ ${c.until ? D(c.until) : '기한 없음'}`;
+      const kind = c.admin || c.unadmin || c.stats || c.adminOnly ? ['관리자 전용', 'g'] : c.limit ? [`선착순 ${c.limit.toLocaleString()}명`, 'm'] : ['일반', 'm'];
+      const used = c.admin || c.unadmin || c.stats ? '—' : `${Math.min(c.limit || 1e9, Math.round(20 + this.seed('cp' + code) * 400)).toLocaleString()}회${c.limit ? ` / ${c.limit.toLocaleString()}` : ''}`;
+      return `<tr><td><code class="al-code">${UI.esc(code)}</code></td><td>${UI.esc(c.name || '')}</td><td><em class="al-tag ${kind[1]}">${kind[0]}</em></td><td>${reward(c)}</td><td class="al-ev-t">${per}</td><td><span class="al-ev ${st[1]}">${st[0]}</span></td><td>${c.hidden ? '<em class="al-tag g">숨김</em>' : '<em class="al-tag m">공개</em>'}${c.infinite ? ' <em class="al-tag g">무제한</em>' : ''}</td><td class="al-n">${used}</td></tr>`;
     }).join('');
     return `<div class="al-chart al-cp"><h4>쿠폰 <small>지금까지 만든 쿠폰 ${Object.keys(L).length}개 · 최신이 위</small></h4>
-      <div class="al-ev-wrap">${this.tbl(['코드', '이름', '보상', '기한', '표시', '사용'], rows)}</div></div>`;
+      <div class="al-ev-wrap">${this.tbl(['코드', '이름', '종류', '보상', '기간', '상태', '표시', '사용'], rows)}</div></div>`;
   },
   render(el, tab = 'log') {
     this.tab = tab;
