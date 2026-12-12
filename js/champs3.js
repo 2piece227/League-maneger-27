@@ -134,17 +134,19 @@ const Champs3 = {
 (() => {
   if (typeof Sim3 === 'undefined') return;
   const T = g => g.tt ?? g.t;
-  Sim3.hook('tick', (g, p) => Champs3.formTick(g, p));
+  // Kit3 명세가 있는 챔피언은 여기 옛 훅을 타지 않는다 (js/kit3.js)
+  const H = (kind, fn) => Sim3.hook(kind, (g, p, ...r) => (typeof Kit3 !== 'undefined' && p && Kit3.S[p.c]) ? (kind === 'amp' ? 1 : undefined) : fn(g, p, ...r));
+  H('tick', (g, p) => Champs3.formTick(g, p));
   // 케인: 10분쯤 변신을 고른다 — 상대 근접이 셋 이상이면 라아스트(붉은 케인: 스킬 피해 1.15배 + 챔피언에게 준 피해의 25% 회복), 아니면 그림자 암살자(스킬 피해 1.3배)
   //   변신 전에는 데이터 그대로 (초반 케인은 약하다)
-  Sim3.hook('tick', (g, p) => {
+  H('tick', (g, p) => {
     if (p.c !== 'Kayn' || p.kForm || g.t < 600) return;
     const melee = g.pl.filter(q => q.side !== p.side && ((CStats.of(q.c) || {}).range || 500) < 300).length;
     p.kForm = melee >= 3 ? 'R' : 'S';
   });
   // 케인 R · 우디르 R: 교전 스킬 고르기에서 거의 뽑히지 않아 직접 쓴다
   //   케인: 싸움 중 5칸 안 체력 50% 아래 적에게 (마무리 · 몸 숨기기). 우디르: 폭풍 오라 — 싸움 중 R이 준비되면 켜고 4초 동안 2.5칸 안 적에게 매초 1/4씩
-  Sim3.hook('tick', (g, p) => {
+  H('tick', (g, p) => {
     if ((p.c !== 'Kayn' && p.c !== 'Udyr') || p.dead || p.lvl < 6 || (p.cc || 0) > g.t) return;
     const f = g.fights.find(x => x.mem.has(p)), t = g.tt ?? g.t;
     if (p.c === 'Udyr' && p.storm > t) {
@@ -161,14 +163,14 @@ const Champs3 = {
     Sim3.deal(g, p, v, Sim3.frac(p, v, d) * Sim3.mul(g, p, v, true), f, { tag: 'skill:R' });
     if (p.kForm === 'R') Sim3.heal(g, p, (d.p || 0) * .3);
   });
-  Sim3.hook('take', (g, a, v, ctx) => { if (a && a.c === 'Kayn' && a.kForm === 'R' && !a.dead) Sim3.heal(g, a, ctx.fr * Sim.hpOf(v) * .25); });
+  H('take', (g, a, v, ctx) => { if (a && a.c === 'Kayn' && a.kForm === 'R' && !a.dead) Sim3.heal(g, a, ctx.fr * Sim.hpOf(v) * .25); });
   // 카르마 R(만트라): 강화 Q가 3번에 1번꼴 (추가 피해 + 폭발) → 스킬 피해 평균 1.25배
-  Sim3.hook('amp', (g, a, v, skill) => (skill && a.c === 'Karma' ? 1.25 : 1));
+  H('amp', (g, a, v, skill) => (skill && a.c === 'Karma' ? 1.25 : 1));
   // 직접 설계 키트 3종 (v1 Kits → v3 훅)
   //  럼블: 스킬마다 열기 +20, 50 이상(위험 지대)이면 스킬 피해 1.5배, 100이면 3초 과열(스킬 봉인 대신 피해 0.6배로 단순화), 싸움 밖에서는 식는다
   //  암베사: Q · E 재사용(두 번째 타격) + 패시브 돌진 평타 → 스킬 피해 1.55배
   //  크산테: R 뒤 8초 총공세 — 스킬 · 평타 피해 1.3배, 체력 상한 65% · 흡혈 20%는 Kits.allout/hpCap/vamp가 처리
-  Sim3.hook('amp', (g, a, v, skill) => {
+  H('amp', (g, a, v, skill) => {
     switch (a.c) {
       case 'Rumble': return skill ? ((a.over || 0) > g.t ? .6 : (a.heat || 0) >= 50 ? 1.5 : 1) : 1;
       case 'Ambessa': return skill ? 1.55 : 1;
@@ -177,12 +179,12 @@ const Champs3 = {
     }
     return 1;
   });
-  Sim3.hook('tick', (g, p) => {
+  H('tick', (g, p) => {
     if (p.c !== 'Rumble' || !p.heat) return;
     const inF = g.fights.some(f => f.mem.has(p));
     p.heat = Math.max(0, p.heat - (inF ? 4 : 8));
   });
-  Sim3.hook('skill', (g, a, _, ctx) => {
+  H('skill', (g, a, _, ctx) => {
     const t = T(g);
     if (a.c === 'Gnar' && a.form !== 'M' && ctx.hits && ctx.hits.length) a.rage = Math.min(100, (a.rage || 0) + 8);
     if (a.c === 'Lucian') a.lucP = t;
@@ -190,7 +192,7 @@ const Champs3 = {
     if (a.c === 'KSante' && ctx.s.key === 'R') (a.kit ||= {}).allout = g.t + 8;
     if (a.c === 'Sivir' && ctx.s.key === 'W') a.sivW = t + 4;
   });
-  Sim3.hook('hit', (g, a, v, ctx) => {
+  H('hit', (g, a, v, ctx) => {
     const A = CStats.now(a), V = CStats.now(v), r = ctx.r, t = T(g); if (!A || !V) return;
     switch (a.c) {
       case 'Lucian':

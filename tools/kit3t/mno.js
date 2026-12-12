@@ -1,0 +1,9 @@
+// Kit3 테스트: M · N · O
+const { add, ok } = { add: Kit3Test.add.bind(Kit3Test), ok: Kit3Test.ok };
+const hit = (X, n = 1) => { for (let i = 0; i < n; i++) Kit3.oneHit(X.g, X.a, X.v, X.f, {}, CStats.now(X.a)); };
+add('Nasus', 'Q 중첩이 피해에 더해진다 · CS로 쌓인다', T => { const X = T.arena('Nasus', 'Garen', { dist: 1 }); X.cast('Q'); hit(X); const d0 = X.dmgTo(); X.heal(); X.reset(); X.a.cs = (X.a.cs || 0) + 100; Kit3.S.Nasus.P.tick(X.g, X.a); ok(Kit3.stk(X.a, 'q') >= 140, '중첩 ' + Kit3.stk(X.a, 'q')); X.cast('Q'); hit(X); ok(X.dmgTo() > d0 + 50, `${d0} → ${X.dmgTo()}`); });
+add('Nasus', 'R 쓰면 Q 재사용 대기 절반 · 주변 피해', T => { const X = T.arena('Nasus', 'Garen', { dist: 1.5, lvl: 11 }); const s = X.sk('Q'), c0 = Kit3.cdOf(X.a, s); X.cast('R'); ok(Kit3.cdOf(X.a, s) < c0 * .6, 'Q 쿨 그대로'); X.run(3, { act: false }); ok(X.dmgTo() > 0, '주변 피해 없음'); });
+add('Nasus', 'E 방어력 감소 지역', T => { const X = T.arena('Nasus', 'Garen', { dist: 3 }); X.cast('E'); X.run(1, { act: false }); ok(X.has(X.v, 'arm'), '방어력 감소 없음'); });
+add('Nidalee', '1레벨부터 변신 · 폼마다 스킬', T => { const X = T.arena('Nidalee', 'Garen', { dist: 2, lvl: 1 }); ok(X.ready('Q') && !X.ready('Q2'), '사람 폼 스킬'); X.cast('R'); ok(Kit3.st(X.a).form === 'K' && X.ready('Q2') && !X.ready('Q'), '퓨마 폼 스킬'); });
+add('Nidalee', '사람 Q: 멀수록 강하다', T => { const X = T.arena('Nidalee', 'Garen', { dist: 3.5 }); X.cast('Q'); const n = X.dmgTo(); const Y = T.arena('Nidalee', 'Garen', { dist: 9 }); Y.cast('Q'); ok(Y.dmgTo() > n * 1.8, `가까이 ${n} 멀리 ${Y.dmgTo()}`); });
+add('Nidalee', '사냥 표식이면 덮치기가 멀리', T => { const X = T.arena('Nidalee', 'Garen', { dist: 4.5, lvl: 6 }); X.cast('R'); ok(!Kit3.hitsOf(X.a, X.sk('W2'), X.v.pos, X.v, X.V).length, '표식 없이 닿음'); Kit3.addMark(X.g, X.a, X.v, 'hunt', 1, 1, 4); ok(Kit3.hitsOf(X.a, X.sk('W2'), X.v.pos, X.v, X.V).length === 1, '표식 있는데 못 닿음'); });
