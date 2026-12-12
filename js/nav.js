@@ -11,6 +11,7 @@ const NAV = [
   { id: 'club', label: '구단', icon: 'club', tabs: [['money', '재정', 0, [['club-finance', '재정'], ['club-salary-cap', '샐러리캡'], ['club-sponsors', '스폰서']]], ['staff', '코칭스태프'], ['board', '이사회'], ['meeting', '이사회 회의실', 1], ['history', '구단 역사']] },
   { id: 'career', label: '커리어', icon: 'career', tabs: [['me', '감독', 0, [['career-profile', '프로필'], ['career-reputation', '평판'], ['career-record', '커리어 기록']]], ['chal', '과제'], ['other-teams', '다른 팀 보기'], ...(window.LM_BETA ? [['packs', '팩 미리보기']] : []), ['updates', '업데이트 노트']] },
   { id: 'settings', label: '설정', icon: 'gear', tabs: [['save', '저장'], ['game', '게임 설정'], ['play', '플레이 기록']] },
+  { id: 'vip', get hidden() { try { return localStorage.getItem('lm27.vip') !== '1'; } catch (e) { return true; } }, label: '빈 페이지', icon: 'career', tabs: [['blank', '빈 페이지']] },   // 지정 이름 디스코드 로그인 + 쿠폰 PRESENT (js/coupon.js)
 ];
 // 메뉴에서 뺀 화면 → 갈 곳
 const NAV_GONE = { 'match-champions': 'match-meta', 'recruit-reports': 'recruit-shortlist', 'recruit-assignments': 'recruit-shortlist', 'portal-opponent-report': 'match-opponent', 'career-settings': 'settings-save' };
@@ -94,7 +95,7 @@ const Nav = {
     Router.onRoute(route => this.render(route));
   },
   drawMenu(cur) {
-    $('#tb-menu').innerHTML = NAV.map(m => `
+    $('#tb-menu').innerHTML = NAV.filter(m => !m.hidden).map(m => `
       <div class="tb-item ${cur && cur.menu.id === m.id ? 'on' : ''}" data-menu="${m.id}">
         <a class="tb-link" href="#${m.id}-${m.tabs[0][0]}">${this.icon(m.icon)}<span>${m.label}</span></a>
         <div class="sb-tabs">${m.tabs.filter(t => !t[2]).map(([id, label]) => `<a href="#${m.id}-${id}" class="${cur && cur.tab.key === m.id + '-' + id ? 'on' : ''}">${label}</a>`).join('')}</div>
@@ -165,6 +166,7 @@ const Nav = {
 
 // 라우트별 화면 렌더러. 없으면 "준비 중" 자리표시.
 const Views = {};
+Views['vip-blank'] = el => { el.innerHTML = ''; };
 
 Screens.game = {
   init() {
