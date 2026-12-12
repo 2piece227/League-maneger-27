@@ -329,11 +329,13 @@ revoke all on function public.admin_unban(text) from public;
 grant execute on function public.admin_unban(text) to authenticated;
 
 -- ============================================================================
--- 관리자 등록: 아래 '여기에_디스코드_이름'을 관리자 디스코드 표시 이름(또는 아이디)으로 바꿔 실행
+-- 관리자 등록: 미미미누 · 2Piece (디스코드 표시 이름 또는 아이디, 대소문자 무시). 사람을 더하려면 array[...]에 이름 추가
 --   그 계정으로 게임에 한 번 이상 디스코드 로그인한 뒤여야 찾을 수 있다. 여러 명이면 이 줄을 이름만 바꿔 여러 번
 --   등록 확인: select a.user_id, u.raw_user_meta_data ->> 'full_name' from admins a join auth.users u on u.id = a.user_id;
 -- ============================================================================
 insert into public.admins (user_id, note)
 select id, '디스코드 관리자' from auth.users
-where '여기에_디스코드_이름' in (raw_user_meta_data #>> '{custom_claims,global_name}', raw_user_meta_data ->> 'full_name', raw_user_meta_data ->> 'name', raw_user_meta_data ->> 'user_name')
+where exists (select 1 from unnest(array['미미미누', '2Piece']) as n(name)
+  where lower(n.name) in (lower(raw_user_meta_data #>> '{custom_claims,global_name}'), lower(raw_user_meta_data ->> 'full_name'),
+    lower(raw_user_meta_data ->> 'name'), lower(raw_user_meta_data ->> 'user_name'), lower(raw_user_meta_data ->> 'preferred_username')))
 on conflict (user_id) do nothing;
