@@ -807,6 +807,13 @@ html { -webkit-tap-highlight-color: transparent; }
 .al-lc .ln { fill: none; stroke: #fff3a8; stroke-width: 2.4; stroke-linejoin: round; }
 .al-lc .pt { fill: #0d1322; stroke: #fff3a8; stroke-width: 2; cursor: pointer; } .al-lc .pt:hover { fill: #fff3a8; r: 5; }
 .al-lc-sum { font-size: 13px; opacity: .85; margin: -6px 0 8px; } .al-lc-sum b { color: #fff3a8; }
+.al-ev-wrap { max-height: 560px; overflow-y: auto; border-radius: 10px; }
+.al-ev-wrap .al-t2 thead th { position: sticky; top: 0; background: #141a2a; text-align: left; z-index: 1; }
+.al-ev-wrap .al-t2 td { text-align: left; }
+.al-ev-t { font-variant-numeric: tabular-nums; opacity: .7; white-space: nowrap; }
+.al-tag { font-style: normal; font-size: 11px; padding: 2px 8px; border-radius: 99px; }
+.al-tag.m { background: rgba(255,243,168,.15); color: #fff3a8; } .al-tag.g { background: rgba(154,163,184,.18); color: #c4cad8; }
+.al-ev { font-size: 12px; } .al-ev.in { color: #8fe3a0; } .al-ev.out { color: #ff9b9b; } .al-ev.mv { opacity: .85; }
 .al-col:hover { filter: brightness(1.2); }
 @media (max-width: 720px) { .al-charts { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .al-table th, .al-table td { padding: 9px 8px; font-size: 13px; } }

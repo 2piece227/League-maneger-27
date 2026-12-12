@@ -57,7 +57,7 @@ const AdminLog = {
     { label: '설정', tabs: ['저장', '게임 설정', '플레이 기록'] },
   ],
   // 예시 값: 이름마다 고정된 가중치 × 기간
-  seed(str) { let h = 7; for (const c of str) h = (h * 31 + c.charCodeAt(0)) % 9973; return h / 9973; },
+  seed(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; },
   tbl(head, rows) { return `<table class="al-table al-t2"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`; },
   modeBox(key, title, M, navs) {
     const N = v => v.toLocaleString(), H = s => this.hms(s);
@@ -104,10 +104,24 @@ const AdminLog = {
         ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="${n > 40 ? 2 : 3.2}" class="pt"><title>${p.l} · ${p.v.toLocaleString()}대</title></circle>`).join('')}
       </svg></div>`;
   },
+  // 로그 탭: 접속 기록 한 줄씩 (예시) — 최근 것이 맨 위. 기간이 길수록 더 많이 (최대 60줄)
+  events() {
+    const n = Math.min(60, 12 + this.days * 2), now = Date.now() + 9 * 36e5, modes = ['커리어', '판타지'];
+    const acts = [['접속', 'in'], ['종료', 'out'], ['화면 이동 · 선수단', 'mv'], ['화면 이동 · 팩 상점', 'mv'], ['경기 시작', 'mv'], ['저장', 'mv'], ['로그인', 'in'], ['화면 이동 · 대시보드', 'mv']];
+    let t = now; const rows = Array.from({ length: n }, (_, i) => {
+      t -= (1 + this.seed('t' + i) * (this.days === 1 ? 25 : 25 * Math.min(this.days, 90) / 3)) * 60e3;
+      const d = new Date(t), r = this.seed('e' + i), mem = r < .32, a = acts[Math.floor(this.seed('a' + i) * acts.length)];
+      const dev = mem ? `예시유저${1 + Math.floor(r * 30)}` : `기기 #${Math.floor(this.seed('d' + i) * 65535).toString(16).padStart(4, '0')}`;
+      const tm = `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+      return `<tr><td class="al-ev-t">${tm}</td><td>${dev}</td><td><em class="al-tag ${mem ? 'm' : 'g'}">${mem ? '로그인' : '비로그인'}</em></td><td>${modes[r > .7 ? 1 : 0]}</td><td><span class="al-ev ${a[1]}">${a[0]}</span></td></tr>`;
+    }).join('');
+    return `<div class="al-chart"><h4>접속 로그 <small>${this.label(this.days)} · 최근 ${n}건</small></h4>
+      <div class="al-ev-wrap">${this.tbl(['시간', '사용자', '구분', '모드', '내용'], rows)}</div></div>`;
+  },
   render(el, tab = 'log') {
     this.tab = tab;
     el.innerHTML = `<div class="cr-page al-page">
-      <div class="al-head"><h2>${tab === 'graph' ? '그래프' : '관리자 통계'}</h2><div class="al-hr"><span class="al-now-pill">현재 접속 <b class="al-now-n">—</b>명</span><button class="al-ref">새로고침</button></div></div>
+      <div class="al-head"><h2>${tab === 'graph' ? '그래프' : tab === 'events' ? '로그' : '관리자 통계'}</h2><div class="al-hr"><span class="al-now-pill">현재 접속 <b class="al-now-n">—</b>명</span><button class="al-ref">새로고침</button></div></div>
       <div class="al-range">
         <div class="al-rtop"><span>기간</span><b class="al-rv"></b></div>
         <div class="al-track"><div class="al-fill"></div><div class="al-knob" tabindex="0"></div></div>
@@ -134,6 +148,7 @@ const AdminLog = {
     const row = (mode, kind, dv, s, cls = '') => `<tr class="${cls}"><th>${mode}</th><td>${kind}</td><td class="al-n">${N(dv)}대</td><td class="al-n">${this.hms(s)}</td></tr>`;
     const cs = C.ms + C.gs, fs = F.ms + F.gs, cp = Math.round(cs / (cs + fs) * 1000) / 10;
     const md = C.md + F.md, gd = C.gd + F.gd, mp = Math.round(md / (md + gd) * 1000) / 10;
+    if (this.tab === 'events') { el.querySelector('.al-body').innerHTML = this.events(); return; }
     if (this.tab !== 'graph') { el.querySelector('.al-body').innerHTML = this.logBody(d); el.querySelectorAll('.al-fold').forEach(f => f.ontoggle = () => { (this.openBox ||= {})[f.dataset.k] = f.open; }); return; }
     const nd = Math.min(90, this.days);
     el.querySelector('.al-body').innerHTML = `
@@ -160,3 +175,4 @@ const AdminLog = {
 };
 Views['admin-log'] = el => AdminLog.render(el, 'log');
 Views['admin-graph'] = el => AdminLog.render(el, 'graph');
+Views['admin-events'] = el => AdminLog.render(el, 'events');
