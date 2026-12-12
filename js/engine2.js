@@ -246,7 +246,7 @@ const Sim2 = {
       const CH = g.v3 ? this.CH3 : { t0: 25, hp: .3, see: 0, dur: 5 };   // v3: 추격을 조금 더 길게 · 벽 뒤로 막 돌아간 상대도 (보이지 않아도 3칸 안이면)
       if ((!B.length || !R.length) && (B.length || R.length) && g.t - f.t0 <= CH.t0) {
         const k = B.length ? 'B' : 'R', hunters = (k === 'B' ? B : R).filter(p => p.hp > .25);
-        const prey = g.pl.filter(q => q.side !== k && q.fled === f.id && !q.dead && !q.recall && q.hp < CH.hp && hunters.some(p => S.dist(p.pos, q.pos) < p.rng + 6 && (Rift.los(p.pos, q.pos) || S.dist(p.pos, q.pos) < p.rng + CH.see)));
+        const prey = g.pl.filter(q => q.side !== k && q.fled === f.id && !q.dead && !q.recall && q.hp < CH.hp && hunters.some(p => S.dist(p.pos, q.pos) < p.rng + 6 && (Rift.los(p.pos, q.pos) || S.dist(p.pos, q.pos) < p.rng + CH.see) && (!g.v3 || (p.dive || 0) > g.t || !S.danger(g, p.side, q.pos, .6))));   // v3: 포탑 아래로 도망간 적은 다이브 허가가 있을 때만
         const help = prey.length && S.alive(g, S.other(k)).filter(q => !q.fled && S.dist(q.pos, prey[0].pos) < 14);
         if (hunters.length && prey.length && g.t - (f.chase ||= g.t) <= CH.dur && this.pWin(g, hunters, [...prey, ...help]) > .5) chase = { k, hunters, prey };
       }
@@ -304,7 +304,8 @@ const Sim2 = {
       const tg = [p.kind === 'dive' ? p.dt : null, p.hitTo, p.ft].find(q => q && foes.includes(q)) || foes.sort((a, b) => D(a.pos, p.pos) - D(b.pos, p.pos))[0];
       const reach = p.rng < 5 ? p.rng + 1.2 : p.rng + .3, d = tg ? D(tg.pos, p.pos) : 0;
       const threat = p.rng >= 5 && foes.some(q => q.rng < 5 && D(q.pos, p.pos) < 5.5);
-      if (!tg || p.kind === 'ench' || threat) to = m.to;
+      const twNo = tg && !((p.dive || 0) > g.t) && Sim.danger(g, p.side, tg.pos, .6);   // 다이브 허가(p.dive) 없이 포탑 사거리 안 적에게는 걸어 들어가지 않는다 (미니언이 받아 주면 괜찮다)
+      if (!tg || p.kind === 'ench' || threat || twNo) to = m.to;
       else if (d > reach || !Rift.los(p.pos, tg.pos)) { const want = p.rng < 5 ? p.rng - .3 : p.rng - .5, u = [(p.pos[0] - tg.pos[0]) / (d || 1), (p.pos[1] - tg.pos[1]) / (d || 1)]; to = Rift.los(p.pos, tg.pos) ? [tg.pos[0] + u[0] * want, tg.pos[1] + u[1] * want] : tg.pos; }
       else to = null;
     }
@@ -515,7 +516,7 @@ const Sim2 = {
     if (!B.length || !R.length) return;
     const pB = this.pWin(g, B, R), go = new Set();
     // v3: 거의 죽은 적을 칠 수 있고 나는 한 대 더 버틸 수 있으면 마무리하고 빠진다 (한 틱 남은 적을 두고 돌아서던 것)
-    const fin = (q, foes) => g.v3 && this.FIN3 && q.hp > this.incoming(g, q, foes) * this.FIN3[0] && foes.some(e => { const d = Sim.dist(e.pos, q.pos), reach = q.rng < 5 ? q.rng + 1.2 : q.rng + .3; if (d > reach + 1 || !Rift.los(q.pos, e.pos)) return false; const A = this.autoRaw(q, e); return !!A && this.frac(q, e, A) * this.mul(g, q, e) * this.FIN3[1] >= e.hp + (e.sh && e.sh.until > g.t ? e.sh.v : 0); });
+    const fin = (q, foes) => g.v3 && this.FIN3 && !(!((q.dive || 0) > g.t) && Sim.danger(g, q.side, q.pos, .6)) && q.hp > this.incoming(g, q, foes) * this.FIN3[0] && foes.some(e => { const d = Sim.dist(e.pos, q.pos), reach = q.rng < 5 ? q.rng + 1.2 : q.rng + .3; if (d > reach + 1 || !Rift.los(q.pos, e.pos)) return false; const A = this.autoRaw(q, e); return !!A && this.frac(q, e, A) * this.mul(g, q, e) * this.FIN3[1] >= e.hp + (e.sh && e.sh.until > g.t ? e.sh.v : 0); });
     for (const [k, us, foes, pw] of [['B', B, R, pB], ['R', R, B, 1 - pB]]) {
       const ag = ({ safe: .06, norm: 0, aggr: -.06 })[g.side[k].ins.aggr] || 0;
       const home = ['top', 'mid', 'bot'].some(l => { const st = Sim.structOf(g, k, l); return /nexus|inhib/.test(st.kind) && Sim.dist(st.pos, f.at) < 18; });

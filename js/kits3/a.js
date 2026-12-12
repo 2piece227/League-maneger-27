@@ -233,7 +233,7 @@
     // W 황혼의 장막: 기력 100 회복 · 이동 속도 · 장막 안에서 1초 넘게 평타 · 스킬을 안 하면 은신 (대상 지정 스킬 · 평타만 못 노린다, 범위 스킬은 맞는다)
     W: { shape: 'self', rad: 350, kind: 'self', hit: 'sure', fx: [], use: ['fled'],
       self: [{ call(g, c) { const a = c.a; if (a.enMax) a.en = Math.min(a.enMax + 100, (a.en || 0) + 100); } }, { buff: 'ms', v: .4, dur: 2 },
-        { call(g, c) { K.zone(g, c.a, { rad: 350, dur: rk(c.a, 'W', [5, 5.5, 6, 6.5, 7]), every: 1, at: 'to', fx: [],
+        { call(g, c) { K.zone(g, c.a, { rad: 350, dur: rk(c.a, 'W', [5, 5.5, 6, 6.5, 7]), every: 1, at: 'to', fx: [], look: 'smoke',
           self: [{ call(g2, z) { const a = z.a, k = K.st(a), t = T(g2); if (Sim.dist(a.pos, z.to) < 350 / 150 + 1 && t - (k.act ?? -9) >= 1) K.add(g2, a, 'stealth', 1, 1.05, a, { id: 'akW' }); } }] }, { ...c, to: [...c.a.pos] }); } }],
       when(g, f, a, foes) { const n = threat(a, foes, a.rng + 1.5); if (!n) return null; return a.hp < .55 || (a.enMax && (a.en || 0) < 50) || (n >= 2 && a.hp < .8) || a.fled === f.id ? { v: .3, tg: a, to: [...a.pos] } : null; } },
     E: { win: 3, gap: .4, stages: [

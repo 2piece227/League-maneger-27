@@ -556,8 +556,10 @@ const Kit3 = {
   },
   // 화면: 늦게 터지는 범위 스킬(니코 R 1.25초 · 질리언 Q 등)은 모으는 동안 범위를 먼저 보여 주고, 그다음 터지는 모습
   teleOf(sk, sp, ctx) {
-    const d = Math.max(0, ...(sp.fx || []).filter(x => x && x.delay && (x.dmg != null || x.cc || x.call)).map(x => x.delay));
-    const rad = sp.rad || (sk.fx && sk.fx.rad); if (!(d >= .6) || !rad || !['self', 'circle', 'point'].includes(sp.shape)) return {};
+    const d = Math.max(sp.land || 0, ...(sp.fx || []).filter(x => x && x.delay && (x.dmg != null || x.cc || x.call)).map(x => x.delay));
+    if (!(d >= .6)) return {};
+    if (sp.shape === 'line' && sp.r) return { tele: d, tline: [sp.r, sp.w || 150] };   // 직선: 쏠 방향으로 길이 · 폭 (사이온 Q)
+    const rad = sp.rad || (sk.fx && sk.fx.rad); if (!rad || !['self', 'circle', 'point'].includes(sp.shape)) return {};
     return { tele: d, trad: rad, tself: sp.shape === 'self' };
   },
   //  화면용 시전 표시: 차징(시전 뒤에도 묶여 있는 시간 — 크산테 W) · 저지 불가 · 피해 감소가 이번 시전으로 생겼으면 그 길이

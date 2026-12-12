@@ -530,6 +530,12 @@ const Live = {
         continue;
       }
       const rr = X((z.Z.show || z.Z.rad || 300) / K.U); if (rr > X(25)) continue;   // 맵 절반을 덮는 지역은 그리지 않는다
+      if (z.Z.look === 'smoke') {   // 연막 (아칼리 장막): 회색 구름 덩어리
+        c.save(); c.globalAlpha = .75 * al;
+        for (let i = 0; i < 7; i++) { const an = i * TAU / 7 + t * .3, ox = x + Math.cos(an) * rr * .45, oy = y + Math.sin(an) * rr * .45, gr = c.createRadialGradient(ox, oy, 0, ox, oy, rr * .65); gr.addColorStop(0, 'rgba(150,160,175,.55)'); gr.addColorStop(1, 'rgba(110,120,140,0)'); c.fillStyle = gr; c.beginPath(); c.arc(ox, oy, rr * .65, 0, TAU); c.fill(); }
+        c.fillStyle = 'rgba(140,150,165,.35)'; c.beginPath(); c.arc(x, y, rr, 0, TAU); c.fill(); c.restore();
+        continue;
+      }
       const ally = z.Z.ally && !(z.Z.fx || []).length, rgb = ally ? '120,230,170' : col(side);
       c.fillStyle = `rgba(${rgb},${.13 * al})`; c.beginPath(); c.arc(x, y, rr, 0, TAU); c.fill();
       c.setLineDash([R * .35, R * .25]); c.strokeStyle = `rgba(${rgb},${.6 * al})`; c.lineWidth = 1.4; c.beginPath(); c.arc(x, y, rr, 0, TAU); c.stroke(); c.setLineDash([]);
@@ -566,6 +572,7 @@ const Live = {
     if (L.some(x => x.type === 'revive' && x.id === 'zilR')) o.zil = 1;
     if (!o.zomb && !o.stasis && has('untarget')) o.alpha = .55;
     if (has('unseen')) o.alpha = Math.min(o.alpha, .4);
+    if (has('stealth')) o.alpha = Math.min(o.alpha, .45);   // 은신 (아칼리 장막 · 이블린 등): 흐리게
     if (!o.stasis) for (const [ty, nm] of this.K3CC) if (has(ty)) { o.cc = nm; break; }
     return o;
   },
@@ -641,6 +648,13 @@ const Live = {
     c.save(); c.lineCap = 'round';
     for (const e of SK) {
       const a0 = now - e.t, te = e.tele || 0;
+      if (te && a0 < te && e.tline) {   // 직선으로 모으는 중: 쏠 방향 띠(점선 테두리) + 앞으로 차오른다
+        const pl0 = g.pl[e.i], me0 = posOf(e.i) || e.from, dx = e.to[0] - me0[0], dy = e.to[1] - me0[1], L0 = Math.hypot(dx, dy) || 1, len = e.tline[0] / U, ux = dx / L0, uy = dy / L0, rgb0 = e.col || col(pl0.side), pr = a0 / te;
+        const x0 = X(me0[0]), y0 = Y(me0[1]), ww = Math.max(4, X(e.tline[1] / U) * 2);
+        c.lineCap = 'butt'; c.strokeStyle = `rgba(${rgb0},.28)`; c.lineWidth = ww; c.beginPath(); c.moveTo(x0, y0); c.lineTo(X(me0[0] + ux * len), Y(me0[1] + uy * len)); c.stroke();
+        c.strokeStyle = `rgba(${rgb0},${.4 + .35 * pr})`; c.beginPath(); c.moveTo(x0, y0); c.lineTo(X(me0[0] + ux * len * pr), Y(me0[1] + uy * len * pr)); c.stroke(); c.lineCap = 'round';
+        continue;
+      }
       if (te && a0 < te) {   // 모으는 중: 범위 테두리(점선) + 안쪽이 차오른다
         const pl0 = g.pl[e.i], cen = e.tself ? (posOf(e.i) || e.from) : e.to, cx = X(cen[0]), cy = Y(cen[1]), rr = X(e.trad / U), rgb0 = e.col || col(pl0.side), pr = a0 / te;
         c.fillStyle = `rgba(${rgb0},.10)`; c.beginPath(); c.arc(cx, cy, rr, 0, TAU); c.fill();
