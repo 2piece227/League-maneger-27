@@ -118,6 +118,23 @@ const AdminLog = {
     return `<div class="al-chart"><h4>접속 로그 <small>${this.label(this.days)} · 최근 ${n}건</small></h4>
       <div class="al-ev-wrap">${this.tbl(['시간', '사용자', '구분', '모드', '내용'], rows)}</div></div>`;
   },
+  // 로그 탭 위: 코인 (판타지, 예시) — 전체 지급 · 이벤트 지급 · 많이 번 TOP 5 · 많이 가진 TOP 5
+  coins() {
+    const n = this.days >= 91 ? 140 : this.days, k = Math.sqrt(n), N = v => Math.round(v).toLocaleString();
+    const ev = 182000 * n * (1 + this.seed('ev' + n) * .1), all = ev + 655000 * n * (1 + this.seed('all' + n) * .1);
+    const rank = (key, list, val) => `<ol class="al-rank">${list.map(([nm, mem], i) => { const v = val(i, nm); return `<li><span class="al-rk r${i + 1}">${i + 1}</span><b>${nm}</b><em class="${mem ? 'm' : 'g'}">${mem ? '로그인' : '비로그인'}</em><small></small><span class="al-rbar"><i style="width:${Math.round(100 - i * 14 - this.seed(key + i) * 6)}%"></i></span><b class="al-rt">🪙 ${N(v)}</b></li>`; }).join('')}</ol>`;
+    const earn = [['예시유저4', 1], ['기기 #3b1e', 0], ['예시유저1', 1], ['예시유저8', 1], ['기기 #c07a', 0]];
+    const hold = [['예시유저2', 1], ['예시유저4', 1], ['기기 #9d02', 0], ['예시유저6', 1], ['기기 #3b1e', 0]];
+    return `<div class="al-coin-cards">
+        <div class="al-cc"><span>전체 지급 코인</span><b>🪙 ${N(all)}</b><small>${this.label(this.days)} · 보상 · 경기 · 이벤트 · 쿠폰 합계</small></div>
+        <div class="al-cc"><span>이벤트 코인</span><b>🪙 ${N(ev)}</b><small>일일보상 · 기간 이벤트 · 쿠폰 · 전체의 ${Math.round(ev / all * 100)}%</small></div>
+        <div class="al-cc"><span>가장 많이 가진 사람</span><b>${hold[0][0]}</b><small>보유 🪙 ${N(2480000 + 9000 * n)}</small></div>
+      </div>
+      <div class="al-charts">
+        <div class="al-chart"><h4>코인 많이 번 TOP 5 <small>${this.label(this.days)}</small></h4>${rank('e', earn, i => (310000 - i * 46000) * k)}</div>
+        <div class="al-chart"><h4>코인 많이 가진 TOP 5 <small>지금 보유</small></h4>${rank('h', hold, i => (2480000 + 9000 * n) * (1 - i * .17))}</div>
+      </div>`;
+  },
   render(el, tab = 'log') {
     this.tab = tab;
     el.innerHTML = `<div class="cr-page al-page">
@@ -148,7 +165,7 @@ const AdminLog = {
     const row = (mode, kind, dv, s, cls = '') => `<tr class="${cls}"><th>${mode}</th><td>${kind}</td><td class="al-n">${N(dv)}대</td><td class="al-n">${this.hms(s)}</td></tr>`;
     const cs = C.ms + C.gs, fs = F.ms + F.gs, cp = Math.round(cs / (cs + fs) * 1000) / 10;
     const md = C.md + F.md, gd = C.gd + F.gd, mp = Math.round(md / (md + gd) * 1000) / 10;
-    if (this.tab === 'events') { el.querySelector('.al-body').innerHTML = this.events(); return; }
+    if (this.tab === 'events') { el.querySelector('.al-body').innerHTML = this.coins() + this.events(); return; }
     if (this.tab !== 'graph') { el.querySelector('.al-body').innerHTML = this.logBody(d); el.querySelectorAll('.al-fold').forEach(f => f.ontoggle = () => { (this.openBox ||= {})[f.dataset.k] = f.open; }); return; }
     const nd = Math.min(90, this.days);
     el.querySelector('.al-body').innerHTML = `
