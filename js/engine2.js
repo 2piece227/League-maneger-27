@@ -15,6 +15,7 @@ const Sim2 = {
   EXE_S: 90,          // 선수 · 팀 수행력 차이 → 피해 배율 (exp(차이 / EXE_S))
   G: 1.6,             // 예측 승률의 날카로움 (힘 비율^G)
   CC: { stun: 1.25, up: 1, pull: .75, back: .6 },
+  R_FREE: { Udyr: 1 },   // R이 궁극기가 아닌 챔피언 (1레벨부터 · 우디르는 네 번째 자세)
   HIT0: { line: .66, cone: .86, circle: .6, global: .5, target: 1, '': 1 },
   // 채널링 피해 (1.0 전 점검 — 미스 포츈 궁 제보): 시전 순간 합계가 다 들어가고 끊기지도 않던 것을 0.25초마다 나눠 넣는다.
   //   시전자가 묶이거나 죽으면 끊기고, 맞는 쪽은 묶여 있지 않으면 범위 밖으로 빠져나간다 (반응속도↑ 빨리 · 시전자 피지컬 · 숙련도↑ 오래 붙잡음)
@@ -72,7 +73,7 @@ const Sim2 = {
     if (p.k2) return p.k2;
     const C = typeof CStats !== 'undefined', dm = (C && CStats.dmg[p.c]) || {}, sh = (C && CStats.shields[p.c]) || {}, oh = (C && CStats.OH[p.c]) || {};
     return (p.k2 = Skills.of(p.c).map(s => ({ ...s, dmg: !!dm[s.key], sh: !!sh[s.key], oh: oh[s.key] || null }))
-      .filter(s => s.dmg || s.sh || s.oh || this.CC[s.cc] || s.cc === 'slow' || ['dash', 'init', 'esc'].includes(s.kind)));
+      .filter(s => !s.off && (s.dmg || s.sh || s.oh || this.CC[s.cc] || s.cc === 'slow' || ['dash', 'init', 'esc'].includes(s.kind))));   // off: 데이터상 쓰면 안 되는 스킬 (Skills.FIX)
   },
   range(a, s) {
     const fx = s.fx;
@@ -91,7 +92,7 @@ const Sim2 = {
   ready(g, a, s) {
     const t = g.tt ?? g.t;
     if ((a.cd2[s.key] || 0) > t) return false;
-    if (s.key === 'R' && (a.lvl < 6 || Sim.ULT_JOIN.includes(a.c) || (s.shape === 'global' && s.kind === 'dash'))) return false;
+    if (s.key === 'R' && ((a.lvl < 6 && !this.R_FREE[a.c]) || Sim.ULT_JOIN.includes(a.c) || (s.shape === 'global' && s.kind === 'dash'))) return false;
     if (a.mpMax && CStats.cost(a, s.key) > a.mpCur) return false;
     return true;
   },
@@ -315,7 +316,7 @@ const Sim2 = {
   // 스킬 하나의 가치: 기대 피해(죽일 수 있으면 더) × 명중 + 묶기 + 보호막 − 위험
   value(g, f, a, s, foes, us, low) {
     const fx = s.fx, D = Sim.dist, kind = s.kind, fled = a.fled === f.id;
-    if (kind === 'esc' || (fled && kind === 'dash' && !this.CC[s.cc])) {
+    if (kind === 'esc' || (fled && kind === 'dash' && !this.CC[s.cc] && !(s.key === 'R' && s.dmg))) {   // 피해 있는 돌진 궁(제드 R 등)은 도주에 쓰지 않는다 (점검: 제드 R 22회 모두 빈 도주)
       if (!low) return null;
       const th = foes.filter(q => D(q.pos, a.pos) < q.rng + 3).length; if (!th) return null;
       return { s, v: .2 + th * .08, to: Sim.toward(a.pos, a.side, Math.min(6, this.range(a, s))), hits: [], esc: true };

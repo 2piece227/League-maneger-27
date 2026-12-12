@@ -38,7 +38,7 @@ const Skills = {
     Kaisa: 'atk.circle atk.line self dash.target',
     Ashe: 'self atk.cone.slow self init.line.stun',
     Galio: 'atk.circle init.circle.stun dash.line.up init.circle.up',
-    Naafiri: 'atk.line dash.target esc self',
+    Naafiri: 'atk.line self dash.line init.target',   // W 무리의 부름(본인) · E 갈라 찢기(돌진) · R 사냥개의 추격(대상 돌진) — 한 칸씩 밀려 있었음
     Leona: 'atk.target.stun self dash.line.stun init.circle.stun',
     Lulu: 'atk.line.slow ally ally ally.circle.up',
     Annie: 'atk.target atk.cone ally init.circle.stun',
@@ -108,7 +108,7 @@ const Skills = {
   // 데이터 판정 보정 (1.0 전 점검, 베타 제보): 원본 수치에서 다른 숫자(탐지 · 보너스 범위)가 판정 범위로 들어가 '주변 전원'에게 맞던 스킬들
   //   fx: 판정 수치 덮어쓰기 · b: 종류 · 모양 · 군중 제어 덮어쓰기
   FIX: {
-    Zoe: { Q: { b: { kind: 'atk' } }, W: { fx: { s: 'target', r: 550, rad: 0, cc: '', n: 0, z: 0 }, b: { kind: 'atk', shape: 'target', cc: '' } } },   // W: 반경 2200 전원 기절 → 가까운 적 하나에 구체 (기절 없음)
+    Zoe: { Q: { b: { kind: 'atk' } }, W: { fx: { s: 'target', r: 550, rad: 0, cc: '', n: 0, z: 0 }, b: { kind: 'atk', shape: 'target', cc: '', off: 1 } } },   // W: 반경 2200 전원 기절 → 가까운 적 하나에 구체 (기절 없음) · 주문 도둑은 떨어진 주문 줍기라 쓰지 않음 (점검: 공격기로 12판 1040회)
     Volibear: { Q: { fx: { s: 'target', r: 250, rad: 0 }, b: { kind: 'atk', shape: 'target' } } },   // 반경 2000 전원 기절 → 다음 평타 한 명
     RekSai: { W: { fx: { rad: 200, r: 200 } } },                                                       // 반경 1500 전원 띄움 → 바로 옆
     Xerath: { R: { fx: { s: 'circle', rad: 200 }, b: { shape: 'circle' } } },                          // 자기 주변 전원 → 먼 곳 원형 포격
@@ -118,6 +118,46 @@ const Skills = {
     Poppy: { W: { fx: { cc: '' }, b: { cc: '' } } },                                                   // 돌진만 막는 스킬 — 주변 전원 띄움 아님
     Aatrox: { R: { fx: { cc: '' }, b: { kind: 'self', cc: '' } } },                                    // 공포는 미니언에게만
     Milio: { R: { fx: { cc: '' }, b: { kind: 'ally', cc: '' } } },                                     // 회복 · 정화
+    // ---- 챔피언 전체 점검(2026-12-12, docs/champ-audit.md)에서 나온 잘못된 판정 ----
+    //  cc: 실제로 없는 상태이상 지우기 · kind: 원거리 스킬인데 돌진으로 잡힌 것 · ccEvery: n번째 시전에만 상태이상 (야스오 · 요네 Q3 등) · off: 쓰면 안 되는 것
+    Ahri: { W: { fx: { cc: '' }, b: { cc: '' } } },                                                    // 여우불: 상태이상 없음
+    Akshan: { Q: { fx: { s: 'line' }, b: { kind: 'atk', shape: 'line' } }, E: { fx: { cc: '' }, b: { cc: '' } } },   // Q 부메랑(투사체) · E 활강(기절 없음)
+    Darius: { R: { fx: { cc: '' }, b: { cc: '' } } },                                                  // 단두대: 상태이상 없음
+    DrMundo: { E: { fx: { cc: '' }, b: { cc: '' } } },                                                 // 둔기 외상: 날리는 건 미니언 · 몬스터만
+    Graves: { R: { fx: { cc: '' }, b: { cc: '' } } },                                                  // 부수적 피해: 밀려나는 건 그레이브즈 자신
+    Camille: { R: { fx: { cc: '' }, b: { cc: '' } } },                                                 // 마공학 최후통첩: 대상은 가두기(넉백 아님)
+    Kayn: { E: { fx: { cc: '' }, b: { kind: 'self', cc: '' } } },                                      // 그림자 걸음: 벽 통과 이동 (기절 없음)
+    Khazix: { Q: { fx: { cc: '' }, b: { cc: '' } }, E: { fx: { cc: '' }, b: { cc: '' } } },          // 공포 감지 · 도약: 상태이상 없음
+    Leblanc: { Q: { fx: { cc: '' }, b: { cc: '' } } },                                                 // 악의의 인장: 넉백 없음
+    Nocturne: { Q: { fx: { cc: '' }, b: { cc: '' } } },                                                // 황혼의 그림자: 둔화 없음 (길 위 버프)
+    Nunu: { Q: { fx: { cc: '' }, b: { cc: '' } } },                                                    // 잡아먹기: 기절 없음
+    Rell: { Q: { fx: { cc: '' }, b: { cc: '' } }, E: { fx: { s: 'circle', r: 400, rad: 250 }, b: { kind: 'atk', shape: 'circle', cc: 'stun' } } },   // Q 보호막 파괴(기절 없음) · E 매혹 연결: 이어진 사이 적 기절
+    Shyvana: { E: { fx: { cc: '' }, b: { cc: '' } } },                                                 // 불꽃 숨결: 둔화 없음 (표식)
+    Taliyah: { Q: { fx: { cc: '' }, b: { cc: '' } }, E: { fx: { s: 'cone' }, b: { kind: 'atk', shape: 'cone', cc: 'slow' } } },   // Q 상태이상 없음 · E 바위 지대(돌진 아님)
+    Yasuo: { Q: { b: { ccEvery: 3 } }, E: { fx: { cc: '' }, b: { cc: '' } } },                          // Q 3타째만 회오리 띄움 · E 질풍검 상태이상 없음
+    Yone: { Q: { b: { ccEvery: 3 } } },                                                                // Q 3타째만 띄움
+    KSante: { Q: { b: { ccEvery: 3 } } },                                                              // Q 3타째만 끌기 · 띄움
+    Zilean: { Q: { b: { ccEvery: 2 } } },                                                              // 시한폭탄 두 개가 붙어야 기절
+    Lux: { E: { fx: { cc: 'slow' }, b: { cc: 'slow' } } },                                             // 광채 특이점: 둔화 장판 (띄움 아님)
+    Janna: { E: { fx: { cc: '' }, b: { kind: 'ally', cc: '' } } },                                     // 폭풍의 눈: 아군 보호막
+    Velkoz: { E: { b: { cc: 'up' } } },                                                                // 지각 붕괴: 띄움 (넉백 아님)
+    Yunara: { W: { fx: { cc: 'slow' }, b: { cc: 'slow' } } },                                          // 심판의 원환: 둔화
+    Rengar: { E: { fx: { cc: 'slow' }, b: { cc: 'slow' } } },                                          // 올가미: 둔화 (강화 때만 속박)
+    TahmKench: { Q: { fx: { s: 'line', r: 900, w: 140, cc: 'slow' }, b: { kind: 'atk', shape: 'line', cc: 'slow' } } },   // 혀 채찍: 원거리 투사체 둔화
+    Tristana: { E: { fx: { s: 'target', cc: '' }, b: { kind: 'atk', shape: 'target', cc: '' } } },    // 폭발 화약: 대상에 붙이는 폭탄
+    Vex: { Q: { b: { kind: 'atk' } } },                                                                // 질주하는 그림자: 투사체
+    Yuumi: { Q: { b: { kind: 'atk' } }, W: { fx: { cc: '' }, b: { cc: '' } } },                       // Q 유도 미사일 · W 붙기(기절 없음)
+    Nilah: { Q: { fx: { s: 'line', r: 600, w: 150 }, b: { kind: 'atk', shape: 'line' } } },            // 무형의 칼날: 돌진 아님
+    Samira: { Q: { fx: { s: 'line', r: 950, w: 120 }, b: { kind: 'atk', shape: 'line' } } },           // 날카로운 솜씨: 사격
+    Qiyana: { Q: { fx: { s: 'line', r: 525, w: 140 }, b: { kind: 'atk', shape: 'line' } } },           // 원소의 분노: 돌진 아님
+    Lulu: { W: { b: { kind: 'atk', shape: 'target', cc: 'stun' } } },                                  // 변덕쟁이: 적 변이 (아군 스킬로 잡혀 안 쓰였음)
+    Illaoi: { W: { fx: { s: 'target', r: 225, cc: '' }, b: { kind: 'atk', shape: 'target', cc: '' } }, E: { fx: { cc: '' }, b: { cc: '' } } },   // W 도약 강타 · E 영혼을 끌어냄(챔피언 끌기 아님)
+    Sion: { Q: { fx: { s: 'line', r: 600, w: 250, rad: 0 }, b: { shape: 'line' } } },                 // 학살자의 일격: 앞쪽 직선 (전역 사거리 10000이던 것)
+    Udyr: { E: { fx: { s: 'target', r: 250 }, b: { kind: 'init', shape: 'target', cc: 'stun' } } },   // 불꽃 쇄도: 이속 + 다음 평타 기절
+    Twitch: { R: { fx: { cc: '' }, b: { kind: 'self', cc: '' } } },                                    // 무차별 난사: 끌기 아님 (본인 강화)
+    Taric: { Q: { b: { off: 1 } } },                                                                   // 별빛의 손길: 회복 (피해로 들어가 있었음)
+    Tryndamere: { Q: { b: { off: 1 } } },                                                              // 피의 갈망: 회복 (피해로 들어가 있었음)
+    Locke: { W: { b: { off: 1 } } },                                                                   // 영혼 점화: 본인 강화 (적에게 피해로 들어가 있었음)
   },
   cache: {},
   // 설명 문장으로 자동 분류 (T에 없는 챔피언)
