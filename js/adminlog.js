@@ -203,7 +203,7 @@ const AdminLog = {
   banView(body) {
     const b = this.banLoad(), E = v => this.esc(v);
     body.innerHTML = `
-      <div class="al-ban-form"><input class="al-ban-ip" placeholder="IP 주소 입력 (예: 118.205.63.248)" inputmode="decimal" autocomplete="off"><button class="al-ban-go">밴</button></div>
+      <div class="al-ban-form"><div class="al-seg2"><button data-m="ban" class="${this.banMode !== 'unban' ? 'on' : ''}">밴</button><button data-m="unban" class="${this.banMode === 'unban' ? 'on' : ''}">해제</button></div><input class="al-ban-ip" placeholder="IP 주소 입력 (예: 118.205.63.248)" inputmode="decimal" autocomplete="off"><button class="al-ban-go ${this.banMode === 'unban' ? 'un' : ''}">${this.banMode === 'unban' ? '해제' : '밴'}</button></div>
       <p class="al-ban-msg"></p>
       <h4 class="al-sub">현재 밴된 IP <small>${b.list.length}개</small></h4>
       ${b.list.length ? `<table class="al-table al-ban-t"><thead><tr><th>IP</th><th>밴한 시간</th><th>사유</th><th></th></tr></thead><tbody>${b.list.map((x, i) => `<tr><td class="al-mono">${E(x.ip)}</td><td class="al-mono">${this.ts(x.at)}</td><td>${E(x.reason)}</td><td><button class="al-unban" data-i="${i}">풀기</button></td></tr>`).join('')}</tbody></table>` : '<p class="al-empty">밴된 IP가 없어요</p>'}
@@ -213,9 +213,15 @@ const AdminLog = {
     body.querySelector('.al-ban-go').onclick = () => {
       const v = ip.value.trim();
       if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(v) && !/^[0-9a-f:]+$/i.test(v)) return msg('IP 형식이 올바르지 않아요');
+      if (this.banMode === 'unban') {
+        const i = b.list.findIndex(x => x.ip === v); if (i < 0) return msg('밴된 IP가 아니에요');
+        if (!confirm(`${v} 밴을 풀까요?`)) return;
+        b.list.splice(i, 1); b.hist.push({ type: 'unban', ip: v, reason: '', at: Date.now() }); this.banSave(b); this.banView(body); return;
+      }
       if (b.list.some(x => x.ip === v)) return msg('이미 밴된 IP예요');
       this.reasonBox(v, reason => { const at = Date.now(); b.list.push({ ip: v, reason, at }); b.hist.push({ type: 'ban', ip: v, reason, at }); this.banSave(b); this.banView(body); });
     };
+    body.querySelectorAll('.al-seg2 button').forEach(t => t.onclick = () => { this.banMode = t.dataset.m; const keep = ip.value; this.banView(body); body.querySelector('.al-ban-ip').value = keep; body.querySelector('.al-ban-ip').focus(); });
     ip.onkeydown = e => { if (e.key === 'Enter') body.querySelector('.al-ban-go').click(); };
     body.querySelectorAll('.al-unban').forEach(btn => btn.onclick = () => {
       const x = b.list[+btn.dataset.i]; if (!x || !confirm(`${x.ip} 밴을 풀까요?`)) return;

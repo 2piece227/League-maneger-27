@@ -856,3 +856,7 @@ html { -webkit-tap-highlight-color: transparent; }
 .al-reason{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.3);color:inherit;resize:vertical;font:inherit}
 .al-modal-b{display:flex;justify-content:flex-end;gap:8px}
 .al-ban-t th,.al-ban-t td{text-align:left!important}
+.al-seg2{display:flex;border:1px solid rgba(255,255,255,.15);border-radius:10px;overflow:hidden;flex:none}
+.al-seg2 button{padding:0 14px;border:0;background:transparent;color:inherit;opacity:.6;font-weight:700;cursor:pointer}
+.al-seg2 button.on{opacity:1;background:rgba(255,255,255,.12)}
+.al-ban-go.un{background:#30a46c}
