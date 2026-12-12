@@ -30,9 +30,9 @@ const CStats = {
   AUTO: { tank: .68, bruiser: .82, dive: .9, adc: 1.42, mage: .3, arti: .25, ench: .4 },   // 메이지 · 포킹은 스킬(실제 피해)이 주력이라 평타 몫은 작게
   // 지금 스탯 (레벨 · 아이템이 바뀔 때만 다시 계산)
   now(p) {
-    const AO = typeof Kits !== 'undefined' && Kits.allout(p), X = p.k3x, key = p.lvl + '|' + p.inv.map(i => i.n).join(',') + (AO ? '|AO' : '') + (X ? '|' + Object.values(X).map(v => Math.round(v * 100)).join(',') : '');   // k3x: v3 영구 스탯 (Kit3.addX)
+    const AO = typeof Kits !== 'undefined' && Kits.allout(p), X = p.k3x, key = p.lvl + '|' + (p.vgC ? p.c : '') + p.inv.map(i => i.n).join(',') + (AO ? '|AO' : '') + (X ? '|' + Object.values(X).map(v => Math.round(v * 100)).join(',') : '');   // k3x: v3 영구 스탯 (Kit3.addX)
     if (p._cs && p._csk === key) return p._cs;
-    const b = this.of(p.c); if (!b) return null;
+    const b = this.of(p.vgC || p.c); if (!b) return null;   // vgC: 빙의 중에도 스탯은 자기 것 (v3 비에고)
     const G = this.grow(p.lvl), it = { hp: 0, ad: 0, ap: 0, arm: 0, mr: 0, as: 0, crit: 0, critD: 0, ms: 0, msP: 0, mp: 0, leth: 0, armPen: 0, mpen: 0, mpenP: 0, mp5: 0, hp5: 0, ls: 0, omni: 0, ah: 0, hsp: 0 };
     let boots = 0;
     p.inv.forEach(i => { const s = this.items[i.n]; if (!s) return; if (i.boots) boots = Math.max(boots, s.ms || 0); Object.keys(it).forEach(k => { if (k !== 'ms' || !i.boots) it[k] += s[k] || 0; }); });
@@ -109,7 +109,7 @@ const CStats = {
     Kennen: { R: .6 }, Gwen: { R: .6 }, Sejuani: { W: .55 }, Nidalee: { Q: .6 }, Morgana: { R: .8 }, Samira: { R: .7 }, Zoe: { Q: .8 } },   // 세주아니 W: 두 번 휘두르기를 한 번에 최대 체력 12% · 니달리 Q: 최대 거리 피해 (전체 점검)
   // 스킬 한 방의 피해 (data/skill-dmg.json, 현재 랭크 · 스탯 · 대상 체력으로): { p 물리, m 마법, t 고정 } (실제 수치)
   skillDmg(p, key, v) {
-    const d = (p.dmgOv && p.dmgOv[key]) || (this.dmg[p.c] || {})[key], A = this.now(p), V = this.now(v), b = this.of(p.c); if (!d || !A || !V || !b) return null;   // dmgOv: 선수별 덮어쓰기 (사일러스 강탈)
+    const d = (p.dmgOv && p.dmgOv[key]) || (this.dmg[p.c] || {})[key], A = this.now(p), V = this.now(v), b = this.of(p.vgC || p.c); if (!d || !A || !V || !b) return null;   // dmgOv: 선수별 덮어쓰기 (사일러스 강탈)
     const rank = this.rankOf(p, key), at = x => Array.isArray(x) ? x[Math.min(x.length, rank) - 1] : x;
     const G = this.grow(p.lvl), AO = typeof Kits !== 'undefined' && Kits.allout(p), keep = AO ? 1 / .15 : 1;   // 총공세 중에도 계수용 추가 방어 · 마저는 그대로
     const st = { ap: A.ap, ad: A.ad, bad: A.bonusAD, hp: A.maxHP, bhp: A.maxHP - (b.hp + b.hpL * G), arm: A.arm, barm: Math.max(0, A.arm - (b.arm + b.armL * G)) * keep, bmr: Math.max(0, A.mr - (b.mr + b.mrL * G)) * keep, mp: A.mpMax };

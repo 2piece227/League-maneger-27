@@ -40,7 +40,7 @@ const Kit3 = {
     if (!q || q.dead || !(dur > 0)) return false;
     const t = this.t(g), C = this.CCT[type], k = this.st(q);
     if (C && src && src.side !== q.side) {
-      if (this.is(q, 'unstop', t) && type !== 'suppress') return false;
+      if (this.live(q, t).some(x => x.type === 'unstop' && (type !== 'suppress' || x.v === 'full'))) return false;   // 저지 불가는 제압을 못 막는다 (v: 'full'이면 막음 — 모르가나 E 같은 상태이상 면역)
       const ss = this.live(q, t).find(x => x.type === 'sshield');
       if (ss) { k.st = k.st.filter(x => x !== ss); return false; }   // 주문 보호막: 첫 상태이상을 막고 사라진다
       if (!C.air) dur *= 1 - Math.min(.6, this.sum(q, 'ten', t));
@@ -57,6 +57,30 @@ const Kit3 = {
   clear(q, pred) { if (q.k3) q.k3.st = q.k3.st.filter(x => !pred(x)); },
   canAct(p, t, what) { if (!p.k3) return true; for (const x of this.live(p, t)) { const C = this.CCT[x.type]; if (C && (C.hard || C[what])) return false; } return true; },
   // 받는 몸이 맞을 수 있나 (대상 지정 불가 · 무적 · 은신)
+  // 은신 · 위장 · 투명 (stealth): 평타 · 대상 지정 스킬 · 소환수만 못 노린다. 범위 · 직선 스킬과 지역은 맞는다. reveal(드러남)이면 풀림
+  hidden(q, t) { return !!q.k3 && this.live(q, t).some(x => x.type === 'stealth') && !this.live(q, t).some(x => x.type === 'reveal'); },
+  noTarget(q, t) { return this.untargetable(q, t) || this.hidden(q, t); },
+  // 빙의 (비에고 R 패시브): dur초 동안 챔피언 c의 기본 스킬 · 평타 효과를 쓴다. 스탯 · 패시브 · R은 자기 것, 비용 없음
+  //  자기 기본 스킬 재사용 대기는 따로 두었다가 돌려준다. R을 쓰거나 죽으면 끝
+  possess(g, p, c, dur = 10) {
+    if (!this.S[c] || p.dead) return false;
+    if (p.vgC) this.unpossess(g, p);
+    if (c === p.c) return false;
+    p.vgCd = Object.fromEntries(Object.entries(p.cd2 || {}).filter(([k]) => k[0] !== 'R'));
+    for (const k of Object.keys(p.vgCd)) delete p.cd2[k];
+    p.vgC = p.c; p.c = c; p.k2 = null; p._csk = null; p.vgUntil = this.t(g) + dur;
+    try { const P = this.S[c].P; if (P && P.init) P.init(g, p); } catch (e) { this.unpossess(g, p); return false; }
+    const tok = p.vgTok = (p.vgTok || 0) + 1; this.later(g, this.t(g) + dur, () => { if (p.vgTok === tok) this.unpossess(g, p); });
+    return true;
+  },
+  unpossess(g, p) {
+    if (!p.vgC) return;
+    p.c = p.vgC; p.vgC = null; p.k2 = null; p._csk = null; p.vgTok = (p.vgTok || 0) + 1; p.vgUntil = 0;
+    for (const k of Object.keys(p.cd2 || {})) if (k[0] !== 'R') delete p.cd2[k];
+    Object.assign(p.cd2, p.vgCd || {}); p.vgCd = null;
+  },
+  // 패시브 명세: 빙의(비에고 R)로 다른 챔피언 킷을 쓰는 동안에도 패시브는 자기 것 (p.vgC = 원래 챔피언)
+  P(p) { const S = this.S[p.vgC || p.c]; return S && S.P; },
   untargetable(q, t) { return !!q.k3 && this.live(q, t).some(x => x.type === 'untarget' || x.type === 'stasis'); },
 
   // ---------- 중첩 · 표식 ----------
@@ -91,7 +115,7 @@ const Kit3 = {
   },
   // 스킬 한 방의 실제 피해 {p, m, t} (CStats.skillDmg와 같은 식, ADJ 없이 · 버프 스탯으로). rk: 랭크 기준 스킬 (기본: ref 첫 글자)
   amt(p, ref, v, rk) {
-    const d = this.data(p, ref), A = this.stat(p), V = CStats.now(v), b = CStats.of(p.c); if (!d || !A || !V || !b) return null;
+    const d = this.data(p, ref), A = this.stat(p), V = CStats.now(v), b = CStats.of(p.vgC || p.c); if (!d || !A || !V || !b) return null;
     const rank = Sim3.rank(p, rk || (typeof ref === 'string' ? ref[0] : 'Q')), at = x => Array.isArray(x) ? x[Math.min(x.length, rank) - 1] : x;
     const G = CStats.grow(p.lvl);
     const st = { ap: A.ap, ad: A.ad, bad: A.bonusAD, hp: A.maxHP, bhp: A.maxHP - (b.hp + b.hpL * G), arm: A.arm, barm: Math.max(0, A.arm - (b.arm + b.armL * G)), bmr: Math.max(0, A.mr - (b.mr + b.mrL * G)), mp: A.mpMax, lvl: p.lvl, as: A.as };
@@ -274,7 +298,7 @@ const Kit3 = {
       const S = u.S;
       if (S.follow && D(u.pos, a.pos) > 3) { const dx = a.pos[0] - u.pos[0], dy = a.pos[1] - u.pos[1], L = Math.hypot(dx, dy) || 1; u.pos = [u.pos[0] + dx / L * 2, u.pos[1] + dy / L * 2]; }
       if (!S.dmg) continue;
-      const near = foes.filter(q => !q.dead && D(q.pos, u.pos) < (S.rng ?? 2) + 1.5 && !this.untargetable(q, t));
+      const near = foes.filter(q => !q.dead && D(q.pos, u.pos) < (S.rng ?? 2) + 1.5 && !this.noTarget(q, t));
       if (!near.length) continue;
       if (S.tank !== false) { const pr = foes.filter(q => !q.dead && D(q.pos, u.pos) < 4).length; u.hp -= pr * (S.fragile ?? .04) * Sim3.DT * 4; }   // 몸으로 맞는 몫 (어림)
       u.acc += (typeof S.as === 'function' ? S.as(a, A) : S.as ?? .8) * Sim3.DT;
@@ -313,6 +337,8 @@ const Kit3 = {
   SH: { line: 'line', circle: 'circle', cone: 'cone', target: 'target', self: 'aura', aura: 'aura', ally: 'target', global: 'global', point: 'circle', wall: 'wall', dash: 'dash', blink: 'blink' },
   kit(p) {
     if (p.k2) return p.k2;
+    // 빙의 중(비에고): 상대의 기본 스킬(Q · W · E) + 자기 R
+    if (p.vgC) { const v = p.vgC, c = p.c; p.vgC = null; p.c = v; p.k2 = null; const own = this.kit(p).filter(s => s.key[0] === 'R'); p.k2 = null; p.c = c; const vic = this.kit(p).filter(s => s.key[0] !== 'R'); p.vgC = v; return (p.k2 = [...vic, ...own]); }
     const S = this.S[p.c], base = Skills.of(p.c), out = [];
     const mk = (key, sp, extra = {}) => {
       const b0 = base.find(x => x.key === key[0]) || {}, F = (CStats.fx[p.c] || {})[key[0]] || [];
@@ -383,7 +409,7 @@ const Kit3 = {
   value(g, f, a, sk, foes, us, low) {
     const sp = sk.k3, D = Sim.dist, t = this.t(g), fled = a.fled === f.id;
     const use = [].concat(sp.use || 'always'), U = n => use.includes(n);
-    foes = foes.filter(q => !this.untargetable(q, t));
+    foes = foes.filter(q => !this.untargetable(q, t) && !(sk.fx && sk.fx.s === 'target' && this.hidden(q, t)));   // 은신한 적은 대상 지정 스킬로 못 노린다
     // 도주
     if (U('escape') || sk.kind === 'esc') {
       if (!(low || fled)) return U('escape') && use.length === 1 ? null : this.valueAtk(g, f, a, sk, foes, us, use);
@@ -512,7 +538,7 @@ const Kit3 = {
     if (sp.toggle) { k.tog[sk.key] = true; k.togAt = k.togAt || {}; k.togAt[sk.key] = t; k.togTo = [...ctx.to]; }
     // 맞는 대상 · 회피
     const hit = [], miss = [];
-    (o.hits || []).forEach(q => { if (q.dead || this.untargetable(q, t)) return; (sp.hit === 'sure' || g.r() < Sim3.hitP(g, a, sk.fx, q, sk) ? hit : miss).push(q); });
+    (o.hits || []).forEach(q => { if (q.dead || this.untargetable(q, t) || (sk.fx && sk.fx.s === 'target' && this.hidden(q, t))) return; (sp.hit === 'sure' || g.r() < Sim3.hitP(g, a, sk.fx, q, sk) ? hit : miss).push(q); });
     ctx.hits = hit;
     if (sp.chan) { k.chan = { key: sk.key, until: t + sp.chan, f, ctx, tick: sp.tick, every: sp.every || Sim3.DT, next: t + (sp.every || Sim3.DT), hits: hit.slice(), R: Sim3.range(a, sk) + 1.5 }; a.castUntil = Math.max(a.castUntil || 0, t + sp.chan); }
     if (sp.land && sp.land > .3) {   // 늦게 떨어지는 스킬 (직스 R · 카서스 Q · 제라스 W): 그때 범위 안에 남아 있는 대상만
@@ -525,7 +551,7 @@ const Kit3 = {
     // 마지막으로 쓴 시각 (연계 규칙)
     k.last[sk.key[0]] = t; k.last[sk.key] = t;
     // 계기: 시전 · 스킬 적중 (명세 패시브 + 엔진 훅)
-    const P = this.S[a.c].P; if (P && P.cast) P.cast(g, a, sk, hit, ctx);
+    const P = this.P(a); if (P && P.cast) P.cast(g, a, sk, hit, ctx);
     if (Sim3.H.skill.length) { const c2 = { s: sk, hits: hit, f }; for (const fn of Sim3.H.skill) fn(g, a, null, c2); }
     const ix = q => g.pl.indexOf(q), ally = o.ally || [];
     (g.sk ||= []).push({ t: g.t, i: ix(a), key: sk.key[0], kind: sk.kind, shape: sk.shape, cc: sk.cc, name: sk.name, icon: sk.icon, form: sk.form || '', fx: sk.fx, from, to: ctx.to, hit: hit.map(ix), miss: miss.map(ix), ally: ally.map(ix), big: !!f && f.size >= 4, far: !!far });
@@ -570,7 +596,7 @@ const Kit3 = {
   oneHit(g, a, v, f, opt, A0) {
     const t = this.t(g), k = this.st(a), A = this.stat(a) || A0;
     if (!this.canAct(a, t, 'atk')) return;
-    if (this.untargetable(v, t)) return;
+    if (this.noTarget(v, t)) return;
     const crit = A.crit > 0 && g.r() < A.crit;
     const ctx = { r: { p: A.ad * (crit ? 1 + A.critX : 1), m: 0, t: 0 }, crit, f, opt, n: (k.n.auto = (k.n.auto || 0) + 1), A };
     const S = this.S[a.c];
@@ -579,12 +605,12 @@ const Kit3 = {
       const nx = k.next[0];
       if (nx) { nx.n--; if (nx.add) { const d = this.amt(a, nx.add, v, nx.key); if (d) { ctx.r.p += d.p || 0; ctx.r.m += d.m || 0; ctx.r.t += d.t || 0; } } if (nx.fx) this.run(g, { g, a, f, key: nx.key, foes: [], us: [] }, nx.fx, v); ctx.emp = nx.key; }
     }
-    if (S.P && S.P.hit) S.P.hit(g, a, v, ctx);
+    const SP = this.P(a); if (SP && SP.hit) SP.hit(g, a, v, ctx);
     for (const fn of Sim3.H.hit) fn(g, a, v, ctx);
     if (ctx.miss) return;
     const fr = Sim3.frac(a, v, ctx.r) * Sim3.mul(g, a, v);
     Sim3.deal(g, a, v, fr, f, { ...opt, tag: 'auto' });
-    if (S.P && S.P.after) S.P.after(g, a, v, ctx);
+    if (SP && SP.after) SP.after(g, a, v, ctx);
   },
 };
 
@@ -594,29 +620,33 @@ const Kit3 = {
   const K = Kit3, on = p => !!(p && K.S[p.c]);
   const T = g => g.tt ?? g.t;
   const W = (name, fn) => { const old = Sim3[name]; Sim3[name] = function (...args) { return fn.call(this, old, ...args); }; };
-  W('init', function (old, g) { K.g = g; old.call(this, g); g.pl.forEach(p => { p.k3 = null; p.k2 = null; if (on(p)) { K.st(p); const P = K.S[p.c].P; if (P && P.init) P.init(g, p); } }); });
+  W('init', function (old, g) { K.g = g; old.call(this, g); g.pl.forEach(p => { p.k3 = null; p.k2 = null; if (on(p)) { K.st(p); const P = K.P(p); if (P && P.init) P.init(g, p); } }); });
   W('kit', function (old, p) { return on(p) ? K.kit(p) : old.call(this, p); });
   W('ready', function (old, g, a, s) { if (s && s.k3) return K.ready(g, a, s); if (!K.canAct(a, T(g), 'sk')) return false; return old.call(this, g, a, s); });
   W('choose', function (old, g, f, a, foes, us) { return on(a) ? K.choose(g, f, a, foes, us) : old.call(this, g, f, a, foes, us); });
   W('value', function (old, g, f, a, s, foes, us, low) { return s && s.k3 ? K.value(g, f, a, s, foes, us, low) : old.call(this, g, f, a, s, foes, us, low); });
   W('cast', function (old, g, f, a, o, foes, us, far) {
+    if (o && o.s && o.s.k3 && a.vgC) {   // 빙의 중: R을 쓰면 빙의가 끝난다 · 빌린 킷이 터지면 빙의를 끝내고 넘어간다
+      if (o.s.key[0] === 'R') K.unpossess(g, a);
+      else { try { return K.cast(g, f, a, o, foes, us, far); } catch (e) { K.unpossess(g, a); return []; } }
+    }
     if (o && o.s && o.s.k3) { const r = K.cast(g, f, a, o, foes, us, far); if (o.s.key[0] === 'R' && g.v3) a.ultAt = Math.max(a.ultAt || 0, a.cd2[o.s.key] || 0); return r; }   // 운영 엔진의 합류 궁 · 저격 궁과 재사용 대기를 같이 쓴다
     const hit = old.call(this, g, f, a, o, foes, us, far);
     // 옛 층 챔피언의 띄우기 · 밀기 · 끌기도 '공중' 상태로 남긴다 (야스오 R 같은 연계가 본다)
     const cc = o && o.s && o.s.cc; if (hit && (cc === 'up' || cc === 'back' || cc === 'pull')) hit.forEach(q => { if (!q.dead) K.add(g, q, 'knockup', 1, Math.max(.5, (q.cc || 0) - T(g)), null, { id: 'old:' + a.c }); });
     return hit;
   });
-  W('oneHit', function (old, g, a, v, f, opt, A) { if (on(a)) return K.oneHit(g, a, v, f, opt, A); if (!K.canAct(a, T(g), 'atk') || K.untargetable(v, T(g))) return; return old.call(this, g, a, v, f, opt, A); });
+  W('oneHit', function (old, g, a, v, f, opt, A) { if (on(a)) return K.oneHit(g, a, v, f, opt, A); if (!K.canAct(a, T(g), 'atk') || K.noTarget(v, T(g))) return; return old.call(this, g, a, v, f, opt, A); });
   W('act', function (old, g, f, a, chasing) {
     K.g = g; K.flush(g, T(g)); K.zoneTick(g, 1);
     if (a.k3 && !a.dead) {
-      if (a.k3.fid !== f.id) { a.k3.fid = f.id; const P = on(a) && K.S[a.c].P; if (P && P.fight) P.fight(g, a, f); }
+      if (a.k3.fid !== f.id) { a.k3.fid = f.id; const P = on(a) && K.P(a); if (P && P.fight) P.fight(g, a, f); }
       const foes = g.pl.filter(q => q.side !== a.side && !q.dead && !q.recall && (f.mem.has(q) || q.fled === f.id));
       K.sub(g, f, a, foes);
     }
     return old.call(this, g, f, a, chasing);
   });
-  W('autoTarget', function (old, g, f, a, foes) { const t = T(g); return old.call(this, g, f, a, foes.filter(q => !K.untargetable(q, t))); });
+  W('autoTarget', function (old, g, f, a, foes) { const t = T(g); return old.call(this, g, f, a, foes.filter(q => !K.noTarget(q, t))); });
   W('hitP', function (old, g, a, fx, q, s) { const t = T(g); if (q.k3 && K.live(q, t).some(x => x.type === 'root' || x.type === 'sleep' || x.type === 'polymorph')) return 1; return old.call(this, g, a, fx, q, s); });
   // 방어 · 관통 상태: 받는 쪽 방어 · 마저 증감(arm · mr, 비율) · 주는 쪽 관통
   W('frac', function (old, a, v, d) {
@@ -625,14 +655,16 @@ const Kit3 = {
     const sh = v.shred && v.shred.until > t ? v.shred.v : 0, msh = v.mshred && v.mshred.until > t ? v.mshred.v : 0;
     const arm = V.arm * (1 + K.sum(v, 'arm', t)) + K.sum(v, 'armF', t), mr = V.mr * (1 + K.sum(v, 'mr', t)) + K.sum(v, 'mrF', t);
     const ea = Math.max(0, arm * (1 - sh) * (1 - A.armPen) - A.leth), em = Math.max(0, mr * (1 - msh) * (1 - A.mpenP) - A.mpen);
-    return ((d.p || 0) * 100 / (100 + ea) + (d.m || 0) * 100 / (100 + em) + (d.t || 0)) / V.maxHP;
+    const P = (d.p || 0) * 100 / (100 + ea), M = (d.m || 0) * 100 / (100 + em), Tt = d.t || 0; Sim3.LD = { a, v, P, M, T: Tt };
+    return (P + M + Tt) / V.maxHP;
   });
   // 처치: 관여한 모두에게 'kill' 계기 (초기화 · 중첩)
   W('slay', function (old, g, a, v, f, far) {
     const ctb = f && f.dmg.get(v), who = new Set([a, ...(ctb ? [...ctb.keys()] : [])].filter(x => x && x.side !== v.side));
     old.call(this, g, a, v, f, far);
-    for (const p of who) { const P = on(p) && K.S[p.c].P; if (P && P.kill) P.kill(g, p, v, p === a); }
-    if (on(v)) { const P = K.S[v.c].P; if (P && P.death) P.death(g, v); }
+    if (v.vgC) K.unpossess(g, v);
+    for (const p of who) { const P = on(p) && K.P(p); if (P && P.kill) P.kill(g, p, v, p === a); }
+    if (on(v)) { const P = K.P(v); if (P && P.death) P.death(g, v); }
   });
   // 죽을 피해: 부활(revive) · 죽지 않음(nodie)
   W('deal', function (old, g, a, v, fr, f, opt = {}) {
@@ -644,31 +676,36 @@ const Kit3 = {
     return old.call(this, g, a, v, fr, f, opt);
   });
   Sim3.hook('take', (g, a, v, ctx) => {
-    const Pa = a && on(a) && K.S[a.c].P; if (Pa && Pa.deal) Pa.deal(g, a, v, ctx);   // 주는 쪽 계기 (제드 R 표식 · 요네 E에 쌓기) — 맞는 쪽 상태가 없어도
+    const Pa = a && on(a) && K.P(a); if (Pa && Pa.deal) Pa.deal(g, a, v, ctx);   // 주는 쪽 계기 (제드 R 표식 · 요네 E에 쌓기) — 맞는 쪽 상태가 없어도
     if (!v.k3) return;
     const t = T(g);
     if (K.is(v, 'invuln', t) || K.is(v, 'stasis', t)) { ctx.fr = 0; return; }
-    // 바람 장막(야스오 W): 멀리서 날아오는 피해를 막는다 (근사: 원거리에서 온 피해 60% 확률로 무시)
-    if (a && a.side !== v.side && K.is(v, 'wind', t) && Sim.dist(a.pos, v.pos) > 2.5 && g.r() < .6) { ctx.fr = 0; return; }
     const dr = K.sum(v, 'dr', t); if (dr) ctx.fr *= Math.max(.1, 1 - dr);
     if (K.is(v, 'sleep', t) && ctx.fr > 0) { K.clear(v, x => x.type === 'sleep'); v.cc = Math.min(v.cc || 0, t); }
-    const P = on(v) && K.S[v.c].P; if (P && P.take) P.take(g, a, v, ctx);
+    const P = on(v) && K.P(v); if (P && P.take) P.take(g, a, v, ctx);
   });
+  // 받는 회복 증가(healIn: 트런들 W 등) · 받는 회복 감소(healOut) · 회복 · 보호막 계기 (P.healed · P.shielded: 닐라 패시브 등)
+  Sim3.hook('heal', (g, p, ctx) => {
+    if (!p.k3) return; const t = T(g), k = 1 + K.sum(p, 'healIn', t) - K.sum(p, 'healOut', t); if (k !== 1) ctx.amt *= Math.max(0, k);
+    const P = on(p) && K.P(p); if (P && P.healed) P.healed(g, p, ctx);
+    for (const o of g.pl) if (o !== p && o.side === p.side && !o.dead && on(o)) { const Q = K.P(o); if (Q && Q.allyHealed) Q.allyHealed(g, o, p, ctx); }
+  });
+  Sim3.hook('shield', (g, q, ctx) => { if (!q.k3) return; const P = on(q) && K.P(q); if (P && P.shielded) P.shielded(g, q, ctx); for (const o of g.pl) if (o !== q && o.side === q.side && !o.dead && on(o)) { const Q = K.P(o); if (Q && Q.allyShielded) Q.allyShielded(g, o, q, ctx); } });
   Sim3.hook('amp', (g, a, v, skill) => {
     if (!a.k3 && !v.k3) return 1;
     const t = T(g); let k = 1 + K.sum(a, 'amp', t) + K.sum(v, 'vuln', t);
     if (skill) k += K.sum(a, 'ampS', t); else k += K.sum(a, 'ampA', t);
-    const P = on(a) && K.S[a.c].P; if (P && P.amp) k *= P.amp(g, a, v, skill);
+    const P = on(a) && K.P(a); if (P && P.amp) k *= P.amp(g, a, v, skill);
     return k;
   });
   Sim3.hook('tick', (g, p) => {
     K.g = g; K.flush(g, g.t); K.zoneTick(g);
     if (!on(p) || p.dead) return;
-    const P = K.S[p.c].P; if (P && P.tick) P.tick(g, p);
+    const P = K.P(p); if (P && P.tick) P.tick(g, p);
     if (p.k3 && !g.fights.some(f => f.mem.has(p))) { p.k3.chan = null; p.k3.fid = null; for (const k of Object.keys(p.k3.tog)) p.k3.tog[k] = false; }
   });
   // 공격 속도 · 이동 속도 상태
-  if (typeof Champs3 !== 'undefined') { const as0 = Champs3.as.bind(Champs3); Champs3.as = (a, A) => { let v = as0(a, A); if (a.k3 && K.g) { const t = T(K.g), b = K.sum(a, 'as', t); if (b) v = Math.min(K.is(a, 'asUncap', t) ? 5 : 2.5, v * (1 + b)); const P = on(a) && K.S[a.c].P; if (P && P.as) v = P.as(a, A, v); } return v; }; }
+  if (typeof Champs3 !== 'undefined') { const as0 = Champs3.as.bind(Champs3); Champs3.as = (a, A) => { let v = as0(a, A); if (a.k3 && K.g) { const t = T(K.g), b = K.sum(a, 'as', t); if (b) v = Math.min(K.is(a, 'asUncap', t) ? 5 : 2.5, v * (1 + b)); const P = on(a) && K.P(a); if (P && P.as) v = P.as(a, A, v); } return v; }; }
   W('pre', function (old, g) { old.call(this, g); for (const p of g.pl) { if (p.dead || !p.k3) continue; const ms = K.sum(p, 'ms', g.t); if (ms > 0) p.msF *= 1 + ms; if (!K.canAct(p, g.t, 'mv')) p.msF = 0; } });
   // 0.25초 큐는 싸움 밖에서도 돈다 (전역 궁 · 지연 효과)
   W('fightTick', function (old, g) { K.g = g; return old.call(this, g); });

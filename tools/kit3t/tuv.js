@@ -173,6 +173,15 @@ add('Viego', 'R: 가장 다친 적에게 큰 피해 · 나머지 밀침', T => {
 add('Viego', 'E 안개: 안에 있을 때만 공속', T => { const X = T.arena('Viego', 'Garen', { dist: 3 }); X.cast('E'); X.run(.5, { act: false }); ok(X.has(X.a, 'as'), '안개 안 공속 없음');
   X.a.pos = [X.a.pos[0] - 12, X.a.pos[1] + 12]; X.run(.75, { act: false }); ok(!X.has(X.a, 'as'), '안개 밖에서도 공속'); });
 add('Viego', '빙의: 처치 관여 → R 곧 무료 · 회복', T => { const X = T.arena('Viego', 'Garen', { dist: 3, lvl: 11, hp: { me: .5 } }); X.a.cd2.R = X.g.tt + 60; Kit3.S.Viego.P.kill(X.g, X.a, X.v, true); ok(X.a.cd2.R <= X.g.tt + 1.5 && X.has(X.a, 'untarget'), 'R · 지정 불가 없음'); X.run(1, { act: false }); ok(X.a.hp > .5, '회복 없음'); });
+add('Viego', '빙의: 1초 뒤 상대 기본 스킬 · 자기 R · 10초 뒤 돌아옴', T => {
+  const X = T.arena('Viego', 'Ahri', { dist: 3, lvl: 11 }); Kit3.S.Viego.P.kill(X.g, X.a, X.v, true); X.run(1.1, { act: false });
+  ok(X.a.c === 'Ahri' && X.a.vgC === 'Viego', '빙의 안 됨 ' + X.a.c);
+  const kit = X.kit(); ok(kit.some(s => s.key[0] === 'Q' && s.k3 && (s.k3 === Kit3.S.Ahri.Q || Object.values(Kit3.S.Ahri.Q.modes || {}).includes(s.k3))), '아리 Q 없음');
+  ok(kit.some(s => s.key[0] === 'R' && s.k3 && (s.k3 === Kit3.S.Viego.R || Object.values(Kit3.S.Viego.R.modes || {}).includes(s.k3))), '비에고 R 없음');
+  const h0 = X.v.hp; X.cast('Q', { force: true }); X.run(1.5, { act: false }); ok(X.v.hp < h0, '빌린 Q 피해 없음');
+  ok(CStats.now(X.a).maxHP === CStats.now(Object.assign({}, X.a, { c: 'Viego', vgC: null, _csk: null, _cs: null })).maxHP, '스탯이 비에고 것이 아님');
+  X.run(9.5, { act: false }); ok(X.a.c === 'Viego' && !X.a.vgC, '돌아오지 않음 ' + X.a.c);
+});
 
 // 빅토르
 add('Viktor', 'Q: 보호막 + 다음 평타 강화', T => { const X = T.arena('Viktor', 'Garen', { dist: 3 }); hit(X); const d0 = X.dmgTo(); X.heal(); X.cast('Q'); ok(X.a.sh && X.a.sh.v > 0, '보호막 없음'); const d1 = X.dmgTo(); hit(X); ok(X.dmgTo() - d1 > d0 * 1.5, `보통 ${d0} · 강화 ${X.dmgTo() - d1}`); });

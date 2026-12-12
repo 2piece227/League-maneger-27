@@ -19,7 +19,7 @@ Object.assign(Sim3, {
   SLOW: .3,           // 둔화 세기 (스킬 데이터에 세기가 없어 기본값)
   // 효과 훅: js/items3.js · js/champs3.js가 등록한다. 각 함수는 (g, a, v, ctx)
   //  amp: 피해 배율 (g, a, v, skill) → 곱할 값 · hit: 평타 1타 (ctx.r = {p, m, t} 실제 피해를 더하거나 고친다) · skill: 스킬 적중 (ctx.s, ctx.hits) · take: 받는 피해 (ctx.fr 비율을 고친다) · tick: 1초마다 (g, p)
-  H: { hit: [], skill: [], take: [], tick: [], amp: [] },
+  H: { hit: [], skill: [], take: [], tick: [], amp: [], heal: [], shield: [] },
   hook(kind, fn) { this.H[kind].push(fn); },
 
   init(g) {
@@ -75,6 +75,7 @@ Object.assign(Sim3, {
     return Math.max(1, memo[lvl][key] || 0);
   },
   costOf(a, key) {
+    if (a.vgC) return null;   // 빙의 중(비에고): 빌린 스킬은 비용 없음
     const b = CStats.of(a.c), s = b && b.sk && b.sk[key]; if (!s || !s.cost || !s.resource || /MANA/.test(s.resource)) return null;
     return { r: s.resource, v: s.cost[this.rank(a, key) - 1] ?? s.cost[0] ?? 0 };
   },
@@ -159,7 +160,10 @@ Object.assign(Sim3, {
   deal(g, a, v, fr, f, opt = {}) {
     if (!(fr > 0) || v.dead) return 0;
     const tag = opt.tag || 'skill';
-    if (this.H.take.length) { const ctx = { fr, tag }; for (const fn of this.H.take) fn(g, a, v, ctx); fr = ctx.fr; if (!(fr > 0)) return 0; }
+    // dt: 피해 종류 몫 { p, m, t } (합 1). 직전 frac이 같은 두 사람이면 그 몫, 처형 등 frac 없는 피해는 고정
+    const L = this.LD && this.LD.a === a && this.LD.v === v ? this.LD : null, sum = L ? L.P + L.M + L.T : 0; this.LD = null;
+    const dt = opt.dt || (sum > 0 ? { p: L.P / sum, m: L.M / sum, t: L.T / sum } : { p: 0, m: 0, t: 1 });
+    if (this.H.take.length) { const ctx = { fr, tag, dt }; for (const fn of this.H.take) fn(g, a, v, ctx); fr = ctx.fr; if (!(fr > 0)) return 0; }
     const hp0 = v.hp, sh0 = v.sh && v.sh.until > g.t ? v.sh.v : 0, mhp = Sim.hpOf(v);
     const out = Sim2.deal.call(this, g, a, v, fr, f, opt);
     const sh1 = v.sh && v.sh.until > g.t ? v.sh.v : 0, got = Math.max(0, hp0 - Math.max(0, v.hp)) + Math.max(0, sh0 - sh1);
@@ -174,13 +178,15 @@ Object.assign(Sim3, {
     return out;
   },
   // 회복 (실제 수치): 치유 감소(p.gw) 반영
-  heal(g, p, amt) {
+  heal(g, p, amt, src) {
     if (p.dead || !(amt > 0)) return;
+    if (this.H.heal.length) { const ctx = { amt, src }; for (const fn of this.H.heal) fn(g, p, ctx); amt = ctx.amt; if (!(amt > 0)) return; }   // 받는 회복 증가 · 회복 계기 (v3)
     const gw = p.gw && p.gw.until > g.t ? 1 - p.gw.v : 1;
     p.hp = Math.min(1, p.hp + amt * gw / this.maxHP(p));
   },
   // 보호막: 이미 있으면 더한다 (지속은 긴 쪽)
   addShield(g, q, v, dur) {
+    if (this.H.shield.length) { const ctx = { v, dur }; for (const fn of this.H.shield) fn(g, q, ctx); v = ctx.v; if (!(v > 0)) return; }   // 받는 보호막 계기 (v3)
     const on = q.sh && q.sh.until > g.t;
     q.sh = { v: (on ? q.sh.v : 0) + v, until: Math.max(on ? q.sh.until : 0, g.t + dur) };
   },
@@ -275,7 +281,8 @@ Object.assign(Sim3, {
     const A = CStats.now(a), V = CStats.now(v); if (!A || !V || !d) return 0;
     const t = Sim.T ?? 0, sh = v.shred && v.shred.until > t ? v.shred.v : 0, msh = v.mshred && v.mshred.until > t ? v.mshred.v : 0;
     const ea = Math.max(0, V.arm * (1 - sh) * (1 - A.armPen) - A.leth), em = Math.max(0, V.mr * (1 - msh) * (1 - A.mpenP) - A.mpen);
-    return ((d.p || 0) * 100 / (100 + ea) + (d.m || 0) * 100 / (100 + em) + (d.t || 0)) / V.maxHP;
+    const P = (d.p || 0) * 100 / (100 + ea), M = (d.m || 0) * 100 / (100 + em), T = d.t || 0; this.LD = { a, v, P, M, T };   // 피해 종류 몫 (바로 뒤 deal이 take 훅에 넘긴다)
+    return (P + M + T) / V.maxHP;
   },
 
   // ---------- 소환사 주문 ----------

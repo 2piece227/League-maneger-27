@@ -869,11 +869,12 @@
         if (K.mark(v, 'vgQ', a)) { K.takeMark(v, 'vgQ', a); const x = { p: A.ad * .2 + A.ap * .15 }, h0 = v.hp; hurt(g, a, v, x, 'Q', ctx.f); Sim3.heal(g, a, Math.max(0, h0 - v.hp) * maxHP(v) * 1.35); }
       },
       // 빙의: 영혼을 먹고(1초 대상 지정 불가) 상대 최대 체력 비례 회복 · R 1.5초 뒤 무료
-      //  엔진 한계: 10초 동안 상대 모습으로 그 평타 · 기본 스킬 · 아이템을 쓰는 것은 뺌 (명세는 챔피언마다 따로라 남의 킷을 빌려 쓸 수 없다)
+      //  영혼을 먹은 뒤 10초 동안 상대 모습으로 그 기본 스킬(Q · W · E)을 쓴다 (K.possess: 스탯 · 패시브 · R은 비에고 것, 비용 없음, R을 쓰면 끝). 아이템 사용 효과는 운영 엔진 몫이라 뺌
       kill(g, a, v) {
         const t = K.t(g), A = K.stat(a), base = CStats.of(a.c), bas = Math.max(0, (A.as / ((base && base.as) || .66) - 1));
         K.add(g, a, 'untarget', 1, 1, a, { id: 'viegoP' }); K.later(g, t + 1, () => { if (!a.dead) Sim3.heal(g, a, maxHP(v) * (.02 + .025 * A.bonusAD / 100 + .02 * A.ap / 100 + .05 * bas)); });
         if (a.lvl >= 6) { a.cd2.R = Math.min(a.cd2.R || 0, t + 1.5); a.ultAt = Math.ceil(a.cd2.R); }
+        K.later(g, t + 1, () => { if (!a.dead) K.possess(g, a, v.vgC || v.c, 10); });
       },
     },
     Q: { shape: 'line', r: 600, w: 125, hit: 'sure', fx: [{ dmg: 'Q1', rk: 'Q', xf: (g, c) => 1 + Math.min(1, K.stat(c.a).crit) }, vgMark] },
