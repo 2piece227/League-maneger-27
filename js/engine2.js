@@ -243,7 +243,7 @@ const Sim2 = {
       const B = mem.filter(p => p.side === 'B' && !p.fled), R = mem.filter(p => p.side === 'R' && !p.fled);
       // 추격: 한쪽이 다 빠졌는데 체력이 바닥난 채 도망가는 상대가 가까우면 잠깐(5초) 쫓는다 — 쫓아가도 질 싸움이 아닐 때만
       let chase = null;
-      const CH = g.v3 ? { t0: 45, hp: .35, see: 3, dur: 7 } : { t0: 25, hp: .3, see: 0, dur: 5 };   // v3: 추격을 조금 더 길게 · 벽 뒤로 막 돌아간 상대도 (보이지 않아도 3칸 안이면)
+      const CH = g.v3 ? this.CH3 : { t0: 25, hp: .3, see: 0, dur: 5 };   // v3: 추격을 조금 더 길게 · 벽 뒤로 막 돌아간 상대도 (보이지 않아도 3칸 안이면)
       if ((!B.length || !R.length) && (B.length || R.length) && g.t - f.t0 <= CH.t0) {
         const k = B.length ? 'B' : 'R', hunters = (k === 'B' ? B : R).filter(p => p.hp > .25);
         const prey = g.pl.filter(q => q.side !== k && q.fled === f.id && !q.dead && !q.recall && q.hp < CH.hp && hunters.some(p => S.dist(p.pos, q.pos) < p.rng + 6 && (Rift.los(p.pos, q.pos) || S.dist(p.pos, q.pos) < p.rng + CH.see)));
@@ -287,6 +287,9 @@ const Sim2 = {
     c.hit.forEach(q => { const d = CStats.skillDmg(a, c.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) / c.n * this.mul(g, a, q, true) * this.sx(a), c.f, { far: c.far, tag: 'skill:' + c.key }); });
     if (--c.left <= 0 || !c.hit.length) { a.chan = null; if (!c.hit.length) a.castUntil = Math.min(a.castUntil || 0, g.tt + this.DT); }
   },
+  CH3: { t0: 35, hp: .3, see: 3, dur: 5 },   // v3 추격: 싸움 시작 뒤 몇 초까지 · 상대 체력 · 벽 뒤 몇 칸 · 최대 몇 초
+  FIN3: [1.5, 1],
+  RT3: .1,   // 100판 비교: 0.25초 걷기만 넣으면 킬 34.5 → 38.4, 후퇴를 0.1 일찍 하면 35.8                            // v3 마무리: [내 체력 > 받는 피해 × 이만큼, 내 1초 평타 × 이만큼 ≥ 적 체력]
   // v3 걷기 (0.25초): 이번 초 걸음(p.mv3 = 운영 엔진이 정한 목적지 · 1초 이동 거리)을 4번에 나눠, 그때그때 대상과의 거리를 보고 걷는다
   //   · 도망 중 / 옆으로 도는 중 / 보호하는 서폿 / 근접에게 붙은 원거리: 정해 둔 자리로
   //   · 대상이 사거리 밖: 사거리 끝까지 다가간다 · 사거리 안: 그 자리에서 친다
@@ -295,7 +298,7 @@ const Sim2 = {
     if (!p.tr4 || p.tr4T !== g.t) { p.tr4 = [[i / 4, [...p.pos], p.hp]]; p.tr4T = g.t; p.deadF = 0; }
     m.n = i + 1;
     if ((p.cc || 0) > g.tt || (p.castUntil || 0) > g.tt || p.chan) return;
-    const D = Sim.dist, foes = [...f.mem].filter(q => q.side !== p.side && !q.dead);
+    const D = Sim.dist, chasing = f.chase && g.t - f.chase <= this.CH3.dur, foes = [...f.mem].filter(q => q.side !== p.side && !q.dead && (q.fled !== f.id || chasing));   // 도망간 적은 추격 판단이 섰을 때만 쫓는다 (진형 · form과 같게)
     let to = m.to;
     if (p.fled !== f.id && !(p.flank === f.id && g.t - f.t0 < 3)) {
       const tg = [p.kind === 'dive' ? p.dt : null, p.hitTo, p.ft].find(q => q && foes.includes(q)) || foes.sort((a, b) => D(a.pos, p.pos) - D(b.pos, p.pos))[0];
@@ -512,13 +515,13 @@ const Sim2 = {
     if (!B.length || !R.length) return;
     const pB = this.pWin(g, B, R), go = new Set();
     // v3: 거의 죽은 적을 칠 수 있고 나는 한 대 더 버틸 수 있으면 마무리하고 빠진다 (한 틱 남은 적을 두고 돌아서던 것)
-    const fin = (q, foes) => g.v3 && q.hp > this.incoming(g, q, foes) * 1.2 && foes.some(e => { const d = Sim.dist(e.pos, q.pos), reach = q.rng < 5 ? q.rng + 1.2 : q.rng + .3; if (d > reach + 1 || !Rift.los(q.pos, e.pos)) return false; const A = this.autoRaw(q, e); return !!A && this.frac(q, e, A) * this.mul(g, q, e) * 1.6 >= e.hp + (e.sh && e.sh.until > g.t ? e.sh.v : 0); });
+    const fin = (q, foes) => g.v3 && this.FIN3 && q.hp > this.incoming(g, q, foes) * this.FIN3[0] && foes.some(e => { const d = Sim.dist(e.pos, q.pos), reach = q.rng < 5 ? q.rng + 1.2 : q.rng + .3; if (d > reach + 1 || !Rift.los(q.pos, e.pos)) return false; const A = this.autoRaw(q, e); return !!A && this.frac(q, e, A) * this.mul(g, q, e) * this.FIN3[1] >= e.hp + (e.sh && e.sh.until > g.t ? e.sh.v : 0); });
     for (const [k, us, foes, pw] of [['B', B, R, pB], ['R', R, B, 1 - pB]]) {
       const ag = ({ safe: .06, norm: 0, aggr: -.06 })[g.side[k].ins.aggr] || 0;
       const home = ['top', 'mid', 'bot'].some(l => { const st = Sim.structOf(g, k, l); return /nexus|inhib/.test(st.kind) && Sim.dist(st.pos, f.at) < 18; });
       if (g.t - f.t0 >= 2 && pw < .2 + ag && !home) { us.forEach(q => { if (!fin(q, foes) && g.r() < .75 + this.A(q, 'composure') * .15) go.add(q); }); continue; }
       us.forEach(q => {
-        const inc = this.incoming(g, q, foes), thr = (Sim.min(g) < 10 ? .4 : .3) + ag - this.A(q, 'survival') * .05;
+        const inc = this.incoming(g, q, foes), thr = (Sim.min(g) < 10 ? .4 : .3) + ag - this.A(q, 'survival') * .05 + (g.v3 ? this.RT3 : 0);   // v3: 도망도 0.25초씩 걸어서 빠지므로(예전엔 1초어치를 한 번에) 조금 일찍 판단
         if (q.hp < thr && (inc * 2 > q.hp || pw < .45) && !home && !fin(q, foes) && g.r() < .65 + this.A(q, 'survival') * .15 + this.A(q, 'composure') * .1) go.add(q);
       });
       // 둘 이상 잘렸고 숫자에서 밀리면 남은 팀원도 빠진다

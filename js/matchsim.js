@@ -1273,7 +1273,7 @@ const Sim = {
         }
       }
       const dv = (p.dash >= g.t && p.hold ? v * this.KIND[p.kind].dash : v) * (p.msF || 1); p.budget = dv; p.dv = dv;   // 감사(audit)용: 이번 초에 실제로 허용된 이동 거리 (이동 뒤 가속이 풀려도 오탐하지 않게)
-      if (g.v3 && g.fights.some(f => f.mem.has(p))) { p.mv3 = { to, dv, n: 0 }; return; }   // v3: 싸움 중 걸음은 0.25초 틱 안에서 나눠 걷는다 (Sim2.step3)
+      if (g.v3 && Sim2.MV3 !== false && g.fights.some(f => f.mem.has(p))) { p.mv3 = { to, dv, n: 0 }; return; }   // v3: 싸움 중 걸음은 0.25초 틱 안에서 나눠 걷는다 (Sim2.step3)
       const was = p.pos; this.walk(p, to, dv);
       // 지나가는 길이라도 포탑 사거리는 밟지 않는다. 막히면 사거리를 피해 돌아가는 길로 (예전에는 매초 되돌리기만 해서 몇 분씩 제자리에 서 있었다 — 베타 제보)
       //   두 포탑 사거리 사이에 갇혀 피해 갈 길이 없으면 3초 뒤에는 사거리 가장자리를 스치며 빠져나간다 (4초)
