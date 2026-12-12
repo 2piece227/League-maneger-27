@@ -129,15 +129,17 @@ const Rift = {
   route(a, b) {
     const key = a * 4096 + b, hit = this.rc.get(key); if (hit) return hit;
     const P = this.P, n = P.length, gs = new Float32Array(n).fill(1e9), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n), h = i => { const dx = P[i][0] - P[b][0], dy = P[i][1] - P[b][1]; return Math.sqrt(dx * dx + dy * dy); };
-    const heap = [[h(a), a]]; gs[a] = 0;
-    const push = e => { let i = heap.push(e) - 1; while (i > 0) { const q = (i - 1) >> 1; if (heap[q][0] <= heap[i][0]) break; [heap[q], heap[i]] = [heap[i], heap[q]]; i = q; } };
-    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
-    while (heap.length) {
-      const [, u] = pop(); if (done[u]) continue; done[u] = 1; if (u === b) break;
-      for (const [v, w] of this.padj[u]) { const g2 = gs[u] + w; if (g2 < gs[v]) { gs[v] = g2; prev[v] = u; push([g2 + h(v), v]); } }
+    // 힙: [값, 점] 쌍 대신 두 배열 (비교 · 자리 바꿈 순서는 예전과 똑같다)
+    const hk = [h(a)], hv = [a]; gs[a] = 0;
+    const sw = (i, j) => { const k = hk[i]; hk[i] = hk[j]; hk[j] = k; const v = hv[i]; hv[i] = hv[j]; hv[j] = v; };
+    const push = (k, v) => { let i = hk.push(k) - 1; hv.push(v); while (i > 0) { const q = (i - 1) >> 1; if (hk[q] <= hk[i]) break; sw(q, i); i = q; } };
+    const pop = () => { const top = hv[0], lk = hk.pop(), lv = hv.pop(); const L = hk.length; if (L) { hk[0] = lk; hv[0] = lv; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < L && hk[l] < hk[m]) m = l; if (r < L && hk[r] < hk[m]) m = r; if (m === i) break; sw(m, i); i = m; } } return top; };
+    while (hk.length) {
+      const u = pop(); if (done[u]) continue; done[u] = 1; if (u === b) break;
+      for (const [v, w] of this.padj[u]) { const g2 = gs[u] + w; if (g2 < gs[v]) { gs[v] = g2; prev[v] = u; push(g2 + h(v), v); } }
     }
-    const out = []; for (let c = b; c >= 0; c = prev[c]) out.unshift(c);
-    if (this.rc.size > 30000) this.rc.clear();
+    const out = []; for (let c = b; c >= 0; c = prev[c]) out.push(c); out.reverse();
+    if (this.rc.size > 60000) this.rc.clear();   // 결과는 같고 다시 찾는 횟수만 준다 (3만이면 1000판 중 수십 번 비워졌다)
     this.rc.set(key, out); return out;
   },
   // 걸어가는 길 (꺾이는 점들): 바로 보이면 곧장, 아니면 그물을 따라가되 보이는 데까지는 질러간다

@@ -37,9 +37,23 @@ const CStats = {
     if (X) { k += '|'; let f = 1; for (const v of Object.values(X)) { k += (f ? '' : ',') + Math.round(v * 100); f = 0; } }
     return k;
   },
+  // now() 빠른 확인: 키를 이루는 값(레벨 · 빙의 챔피언 · 아이템 이름들 · 총공세 · v3 영구 스탯)을 그대로 기억해 둔다
+  mark(p, AO, X) {
+    const I = p.inv, n = p._csn || (p._csn = []); n.length = I.length; for (let i = 0; i < I.length; i++) n[i] = I[i].n;
+    p._csl = p.lvl; p._csv = p.vgC ? p.c : ''; p._csa = !!AO; p._csxo = X || null;
+    const x = p._csx || (p._csx = []); x.length = 0; if (X) for (const k in X) x.push(k, Math.round(X[k] * 100));
+  },
+  same(p, AO, X) {
+    if (p._csk == null || p._csn === undefined || p._csl !== p.lvl || p._csv !== (p.vgC ? p.c : '') || p._csa !== !!AO || p._csxo !== (X || null)) return false;
+    const I = p.inv, n = p._csn; if (n.length !== I.length) return false; for (let i = 0; i < I.length; i++) if (n[i] !== I[i].n) return false;
+    if (X) { const x = p._csx; let j = 0; for (const k in X) { if (x[j] !== k || x[j + 1] !== Math.round(X[k] * 100)) return false; j += 2; } if (j !== x.length) return false; }
+    return true;
+  },
   now(p) {
-    const AO = typeof Kits !== 'undefined' && Kits.allout(p), X = p.k3x, key = this.nowKey(p, AO, X);   // k3x: v3 영구 스탯 (Kit3.addX)
-    if (p._cs && p._csk === key) return p._cs;
+    const AO = typeof Kits !== 'undefined' && Kits.allout(p), X = p.k3x;   // k3x: v3 영구 스탯 (Kit3.addX)
+    if (p._cs && this.same(p, AO, X)) return p._cs;   // 키 문자열을 만들지 않고 지난번 값들과 바로 비교 (같으면 키도 같다)
+    const key = this.nowKey(p, AO, X);
+    if (p._cs && p._csk === key) { this.mark(p, AO, X); return p._cs; }
     const b = this.of(p.vgC || p.c); if (!b) return null;   // vgC: 빙의 중에도 스탯은 자기 것 (v3 비에고)
     const G = this.grow(p.lvl), it = { hp: 0, ad: 0, ap: 0, arm: 0, mr: 0, as: 0, crit: 0, critD: 0, ms: 0, msP: 0, mp: 0, leth: 0, armPen: 0, mpen: 0, mpenP: 0, mp5: 0, hp5: 0, ls: 0, omni: 0, ah: 0, hsp: 0 };
     let boots = 0;
@@ -67,7 +81,7 @@ const CStats = {
     // 스킬 피해 종류 비중 (스킬 데이터의 피해 종류로)
     const dm = Object.values(b.sk || {}).map(x => x.dmg).filter(Boolean), mag = dm.length ? dm.filter(x => /MAGIC/.test(x)).length / dm.length : .5;
     s.magic = mag;
-    p._cs = s; p._csk = key; return s;
+    p._cs = s; p._csk = key; this.mark(p, AO, X); return s;
   },
   // 평타에 붙는 스킬 (스킬 데이터 설명의 'basic attacks ... on-hit / bonus damage for N seconds'): 쓰면 지속 동안 평타마다 그 스킬 피해가 붙는다
   //  d 지속(엔진 초, 실제의 절반) · e 평타 몇 번에 한 번(1 = 매번) · always 패시브처럼 늘 · rep 평타를 대신한다 (아지르 병사 · 제리 Q)
