@@ -839,3 +839,20 @@ html { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 720px) { .al-charts { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .al-table th, .al-table td { padding: 9px 8px; font-size: 13px; } }
 .al-term.al-stale{opacity:.55}
+.al-range[hidden]{display:none}
+.al-ban-form{display:flex;gap:8px;margin:6px 0 4px}
+.al-ban-ip{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.25);color:inherit;font:14px ui-monospace,monospace}
+.al-ban-go,.al-ok{padding:10px 18px;border-radius:10px;border:0;background:#e5484d;color:#fff;font-weight:700;cursor:pointer}
+.al-unban,.al-cancel{padding:6px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;cursor:pointer}
+.al-ban-msg{min-height:1.2em;margin:2px 0 8px;color:#ff8a8a;font-size:13px}
+.al-sub{margin:18px 0 8px}.al-sub small{opacity:.6;font-weight:400;margin-left:6px}
+.al-mono{font-family:ui-monospace,monospace;white-space:nowrap}
+.al-empty{opacity:.6;font-size:14px;margin:6px 0}
+.al-ban-t td{word-break:break-all}
+.al-tag{padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700}.al-tag.ban{background:#e5484d33;color:#ff8a8a}.al-tag.unban{background:#30a46c33;color:#6fdc9c}
+.al-modal{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.al-modal-c{width:100%;max-width:400px;background:#1b1d24;border-radius:14px;padding:18px;color:#eee}
+.al-modal-c h4{margin:0 0 10px;font-family:ui-monospace,monospace}
+.al-reason{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.3);color:inherit;resize:vertical;font:inherit}
+.al-modal-b{display:flex;justify-content:flex-end;gap:8px}
+.al-ban-t th,.al-ban-t td{text-align:left!important}
