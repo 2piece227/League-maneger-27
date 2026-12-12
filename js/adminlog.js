@@ -45,17 +45,10 @@ const AdminLog = {
   },
   // 메뉴 · 탭 목록: 커리어는 상단바 메뉴(NAV)를 그대로 (이 파일을 읽을 때 찍어 둔다), 판타지는 판타지 모드 메뉴 (js/fantasy.js에서 바꾸는 모양)
   CAREER_NAV: (typeof NAV !== 'undefined' ? NAV : []).filter(m => m.id !== 'admin').map(m => ({ label: m.label, tabs: m.tabs.filter(t => !t[2]).map(t => t[1]) })),
-  FANTASY_NAV: [
-    { label: '홈', tabs: ['대시보드', '메시지', '일정', '뉴스'] },
-    { label: '이벤트', tabs: ['일일보상', '교환', '쿠폰센터', '기간 이벤트'] },
-    { label: '판타지', tabs: ['내 카드', '컬렉션', '팩 상점', '온라인 대련'] },
-    { label: '선수단', tabs: ['선수단', '전술', '선수 비교'] },
-    { label: '경기', tabs: ['대회', '기록', '밴픽', '경기'] },
-    { label: '훈련', tabs: ['팀 훈련 일정', '개인 훈련', '스크림'] },
-    { label: '구단', tabs: ['코칭스태프', '구단 정보'] },
-    { label: '커리어', tabs: ['감독', '업적'] },
-    { label: '설정', tabs: ['저장', '게임 설정', '플레이 기록'] },
-  ],
+  BASE_NAV: JSON.stringify((typeof NAV !== 'undefined' ? NAV : []).filter(m => m.id !== 'admin').map(m => ({ id: m.id, label: m.label, tabs: m.tabs }))),
+  get FANTASY_NAV() {
+    try { return Fantasy.navEdit(JSON.parse(this.BASE_NAV)).map(m => ({ label: m.label, tabs: m.tabs.filter(t => !t[2]).map(t => t[1]) })); } catch (e) { return []; }
+  },
   // 예시 값: 이름마다 고정된 가중치 × 기간
   seed(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; },
   tbl(head, rows) { return `<table class="al-table al-t2"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`; },
@@ -155,7 +148,8 @@ const AdminLog = {
     const reward = c => c.admin ? '개발자 권한 켜기' : c.unadmin ? '개발자 권한 끄기' : c.stats ? '관리자 통계 메뉴 열기'
       : [c.coins ? `🪙 ${c.coins.toLocaleString()}` : '', c.puzzle ? `퍼즐 조각 ${c.puzzle}` : '', c.desc && !c.coins && !c.puzzle ? c.desc : ''].filter(Boolean).join(' · ') || '—';
     const D = v => v ? v.replace(/-/g, '.') : '';
-    const rows = Object.entries(L).reverse().map(([code, c]) => {
+    const all = Object.entries(L).reverse(), PG = 10, pages = Math.max(1, Math.ceil(all.length / PG)), pg = this.cpPage = Math.min(Math.max(1, this.cpPage || 1), pages);
+    const rows = all.slice((pg - 1) * PG, pg * PG).map(([code, c]) => {
       const exp = c.until && today > c.until, wait = c.from && today < c.from;
       const st = exp ? ['만료', 'out'] : wait ? ['시작 전', 'mv'] : ['사용 중', 'in'];
       const per = `${c.from ? D(c.from) : '처음부터'} ~ ${c.until ? D(c.until) : '기한 없음'}`;
@@ -164,7 +158,8 @@ const AdminLog = {
       return `<tr><td><code class="al-code">${UI.esc(code)}</code></td><td>${UI.esc(c.name || '')}</td><td><em class="al-tag ${kind[1]}">${kind[0]}</em></td><td>${reward(c)}</td><td class="al-ev-t">${per}</td><td><span class="al-ev ${st[1]}">${st[0]}</span></td><td>${c.hidden ? '<em class="al-tag g">숨김</em>' : '<em class="al-tag m">공개</em>'}${c.infinite ? ' <em class="al-tag g">무제한</em>' : ''}</td><td class="al-n">${used}</td></tr>`;
     }).join('');
     return `<div class="al-chart al-cp"><h4>쿠폰 <small>지금까지 만든 쿠폰 ${Object.keys(L).length}개 · 최신이 위</small></h4>
-      <div class="al-ev-wrap">${this.tbl(['코드', '이름', '종류', '보상', '기간', '상태', '표시', '사용'], rows)}</div></div>`;
+      <div class="al-ev-wrap">${this.tbl(['코드', '이름', '종류', '보상', '기간', '상태', '표시', '사용'], rows)}</div>
+      ${pages > 1 ? `<div class="al-pager">${Array.from({ length: pages }, (_, i) => `<button data-pg="${i + 1}" class="${i + 1 === pg ? 'on' : ''}">${i + 1}</button>`).join('')}</div>` : ''}</div>`;
   },
   // 커리어: 경기 판 수 (예시) — 종류별 판 수 · 기기 수 · 사용 시간(로그인 / 비로그인)
   games(M, K = [['공식 경기 · 직접 관전', .42, .5, 2400], ['공식 경기 · 결과만 보기', .78, .5, 25], ['스크림', .55, .35, 900], ['국제대회', .12, .2, 2600]], title = '경기 판 수', unit = '판', share = .55, tail = true) {
@@ -200,15 +195,14 @@ const AdminLog = {
   banSave(b) { try { localStorage.setItem('lm27.adminBans', JSON.stringify(b)); } catch (e) {} },
   esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); },
   ts(t) { const d = new Date(t), z = v => String(v).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; },
+  term(title, rows) { return `<div class="al-term al-ban-term"><div class="al-term-bar"><i></i><i></i><i></i><span>${title}</span></div><div class="al-term-body">${rows}<div class="al-tl al-cur">$ <span class="al-blink">▍</span></div></div></div>`; },
   banView(body) {
     const b = this.banLoad(), E = v => this.esc(v);
     body.innerHTML = `
       <div class="al-ban-form"><div class="al-seg2"><button data-m="ban" class="${this.banMode !== 'unban' ? 'on' : ''}">밴</button><button data-m="unban" class="${this.banMode === 'unban' ? 'on' : ''}">해제</button></div><input class="al-ban-ip" placeholder="IP 주소 입력 (예: 118.205.63.248)" inputmode="decimal" autocomplete="off"><button class="al-ban-go ${this.banMode === 'unban' ? 'un' : ''}">${this.banMode === 'unban' ? '해제' : '밴'}</button></div>
       <p class="al-ban-msg"></p>
-      <h4 class="al-sub">현재 밴된 IP <small>${b.list.length}개</small></h4>
-      ${b.list.length ? `<table class="al-table al-ban-t"><thead><tr><th>IP</th><th>밴한 시간</th><th>사유</th><th></th></tr></thead><tbody>${b.list.map((x, i) => `<tr><td class="al-mono">${E(x.ip)}</td><td class="al-mono">${this.ts(x.at)}</td><td>${E(x.reason)}</td><td><button class="al-unban" data-i="${i}">풀기</button></td></tr>`).join('')}</tbody></table>` : '<p class="al-empty">밴된 IP가 없어요</p>'}
-      <h4 class="al-sub">밴 · 해제 내역 <small>${b.hist.length}건</small></h4>
-      ${b.hist.length ? `<table class="al-table al-ban-t"><thead><tr><th>시간</th><th>구분</th><th>IP</th><th>사유</th></tr></thead><tbody>${b.hist.slice().reverse().map(h => `<tr><td class="al-mono">${this.ts(h.at)}</td><td><span class="al-tag ${h.type}">${h.type === 'ban' ? '밴' : '해제'}</span></td><td class="al-mono">${E(h.ip)}</td><td>${E(h.reason || '—')}</td></tr>`).join('')}</tbody></table>` : '<p class="al-empty">아직 기록이 없어요</p>'}`;
+      ${this.term(`현재 밴된 IP — ${b.list.length}개 · 형식: [밴한 시간] IP/사유`, b.list.slice().reverse().map(x => `<div class="al-tl"><span class="t">[${this.ts(x.at)}]</span> <span class="ip">${E(x.ip)}</span><span class="s">/</span><span class="out">${E(x.reason)}</span></div>`).join('') || '<div class="al-tl t">밴된 IP가 없어요</div>')}
+      ${this.term(`밴 · 해제 내역 — ${b.hist.length}건 · 형식: [시간] 구분/IP/사유`, b.hist.slice().reverse().map(h => `<div class="al-tl"><span class="t">[${this.ts(h.at)}]</span> <span class="${h.type === 'ban' ? 'out' : 'in'}">${h.type === 'ban' ? '밴' : '해제'}</span><span class="s">/</span><span class="ip">${E(h.ip)}</span><span class="s">/</span><span>${E(h.reason || '—')}</span></div>`).join('') || '<div class="al-tl t">아직 기록이 없어요</div>')}`;
     const ip = body.querySelector('.al-ban-ip'), msg = t => body.querySelector('.al-ban-msg').textContent = t;
     body.querySelector('.al-ban-go').onclick = () => {
       const v = ip.value.trim();
@@ -223,10 +217,6 @@ const AdminLog = {
     };
     body.querySelectorAll('.al-seg2 button').forEach(t => t.onclick = () => { this.banMode = t.dataset.m; const keep = ip.value; this.banView(body); body.querySelector('.al-ban-ip').value = keep; body.querySelector('.al-ban-ip').focus(); });
     ip.onkeydown = e => { if (e.key === 'Enter') body.querySelector('.al-ban-go').click(); };
-    body.querySelectorAll('.al-unban').forEach(btn => btn.onclick = () => {
-      const x = b.list[+btn.dataset.i]; if (!x || !confirm(`${x.ip} 밴을 풀까요?`)) return;
-      b.list.splice(+btn.dataset.i, 1); b.hist.push({ type: 'unban', ip: x.ip, reason: '', at: Date.now() }); this.banSave(b); this.banView(body);
-    });
   },
   reasonBox(ip, done) {
     const w = document.createElement('div'); w.className = 'al-modal';
@@ -267,7 +257,7 @@ const AdminLog = {
     const row = (mode, kind, dv, s, cls = '') => `<tr class="${cls}"><th>${mode}</th><td>${kind}</td><td class="al-n">${N(dv)}대</td><td class="al-n">${this.hms(s)}</td></tr>`;
     const cs = C.ms + C.gs, fs = F.ms + F.gs, cp = Math.round(cs / (cs + fs) * 1000) / 10;
     const md = C.md + F.md, gd = C.gd + F.gd, mp = Math.round(md / (md + gd) * 1000) / 10;
-    if (this.tab === 'events') { el.querySelector('.al-body').innerHTML = this.coins() + this.couponList(); return; }
+    if (this.tab === 'events') { const B = el.querySelector('.al-body'); B.innerHTML = this.coins() + this.couponList(); B.querySelectorAll('.al-pager button').forEach(x => x.onclick = () => { this.cpPage = +x.dataset.pg; const y = scrollY; this.draw(el); scrollTo(0, y); }); return; }
     if (this.tab === 'ban') { this.banView(el.querySelector('.al-body')); return; }
     if (this.tab === 'access') { const b = el.querySelector('.al-body'); if (force || !b.innerHTML) b.innerHTML = this.events(); else b.querySelector('.al-term')?.classList.add('al-stale'); return; }
     if (this.tab !== 'graph') { el.querySelector('.al-body').innerHTML = this.logBody(d); el.querySelectorAll('.al-fold').forEach(f => f.ontoggle = () => { (this.openBox ||= {})[f.dataset.k] = f.open; }); return; }
