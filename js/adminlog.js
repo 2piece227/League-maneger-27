@@ -148,7 +148,8 @@ const AdminLog = {
     const reward = c => c.admin ? '개발자 권한 켜기' : c.unadmin ? '개발자 권한 끄기' : c.stats ? '관리자 통계 메뉴 열기'
       : [c.coins ? `🪙 ${c.coins.toLocaleString()}` : '', c.puzzle ? `퍼즐 조각 ${c.puzzle}` : '', c.desc && !c.coins && !c.puzzle ? c.desc : ''].filter(Boolean).join(' · ') || '—';
     const D = v => v ? v.replace(/-/g, '.') : '';
-    const all = Object.entries(L).reverse(), PG = 10, pages = Math.max(1, Math.ceil(all.length / PG)), pg = this.cpPage = Math.min(Math.max(1, this.cpPage || 1), pages);
+    const SO = this.cpSort ||= 'new', isA = c => c.admin || c.unadmin || c.stats || c.adminOnly ? 1 : 0, live = c => c.until && today > c.until ? 2 : c.from && today < c.from ? 1 : 0;
+    const all = Object.entries(L).reverse().map((e, k) => [...e, k]).sort((x, y) => SO === 'admin' ? isA(y[1]) - isA(x[1]) || x[2] - y[2] : SO === 'live' ? live(x[1]) - live(y[1]) || x[2] - y[2] : x[2] - y[2]), PG = 10, pages = Math.max(1, Math.ceil(all.length / PG)), pg = this.cpPage = Math.min(Math.max(1, this.cpPage || 1), pages);
     const rows = all.slice((pg - 1) * PG, pg * PG).map(([code, c]) => {
       const exp = c.until && today > c.until, wait = c.from && today < c.from;
       const st = exp ? ['만료', 'out'] : wait ? ['시작 전', 'mv'] : ['사용 중', 'in'];
@@ -157,7 +158,8 @@ const AdminLog = {
       const used = c.admin || c.unadmin || c.stats ? '—' : `${Math.min(c.limit || 1e9, Math.round(20 + this.seed('cp' + code) * 400)).toLocaleString()}회${c.limit ? ` / ${c.limit.toLocaleString()}` : ''}`;
       return `<tr><td><code class="al-code">${UI.esc(code)}</code></td><td>${UI.esc(c.name || '')}</td><td><em class="al-tag ${kind[1]}">${kind[0]}</em></td><td>${reward(c)}</td><td class="al-ev-t">${per}</td><td><span class="al-ev ${st[1]}">${st[0]}</span></td><td>${c.hidden ? '<em class="al-tag g">숨김</em>' : '<em class="al-tag m">공개</em>'}${c.infinite ? ' <em class="al-tag g">무제한</em>' : ''}</td><td class="al-n">${used}</td></tr>`;
     }).join('');
-    return `<div class="al-chart al-cp"><h4>쿠폰 <small>지금까지 만든 쿠폰 ${Object.keys(L).length}개 · 최신이 위</small></h4>
+    return `<div class="al-chart al-cp"><h4>쿠폰 <small>지금까지 만든 쿠폰 ${Object.keys(L).length}개</small></h4>
+      <div class="al-seg2 al-cps">${[['new', '최신순'], ['admin', '관리자 권한순'], ['live', '유효한 순']].map(([k, t]) => `<button data-so="${k}" class="${SO === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="al-ev-wrap">${this.tbl(['코드', '이름', '종류', '보상', '기간', '상태', '표시', '사용'], rows)}</div>
       ${pages > 1 ? `<div class="al-pager">${Array.from({ length: pages }, (_, i) => `<button data-pg="${i + 1}" class="${i + 1 === pg ? 'on' : ''}">${i + 1}</button>`).join('')}</div>` : ''}</div>`;
   },
@@ -191,8 +193,8 @@ const AdminLog = {
       return [`${G[p.g] || p.g} · ${p.name}`, Math.min(1, cheap * (.6 + this.seed('pk' + p.id) * .4)), cheap * 1.6, 8]; });
   },
   // ── 관리 탭: IP 밴 / 해제 (디자인 미리보기 — 이 브라우저에만 저장, 나중에 Supabase로 교체) ──
-  banLoad() { try { return JSON.parse(localStorage.getItem('lm27.adminBans')) || { list: [], hist: [] }; } catch (e) { return { list: [], hist: [] }; } },
-  banSave(b) { try { localStorage.setItem('lm27.adminBans', JSON.stringify(b)); } catch (e) {} },
+  banLoad() { try { return JSON.parse(localStorage.getItem('lm27.adminBans2')) || { list: [], hist: [] }; } catch (e) { return { list: [], hist: [] }; } },
+  banSave(b) { try { localStorage.setItem('lm27.adminBans2', JSON.stringify(b)); } catch (e) {} },
   esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); },
   ts(t) { const d = new Date(t), z = v => String(v).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; },
   term(title, rows) { return `<div class="al-term al-ban-term"><div class="al-term-bar"><i></i><i></i><i></i><span>${title}</span></div><div class="al-term-body">${rows}<div class="al-tl al-cur">$ <span class="al-blink">▍</span></div></div></div>`; },
@@ -201,8 +203,9 @@ const AdminLog = {
     body.innerHTML = `
       <div class="al-ban-form"><div class="al-seg2"><button data-m="ban" class="${this.banMode !== 'unban' ? 'on' : ''}">밴</button><button data-m="unban" class="${this.banMode === 'unban' ? 'on' : ''}">해제</button></div><input class="al-ban-ip" placeholder="IP 주소 입력 (예: 118.205.63.248)" inputmode="decimal" autocomplete="off"><button class="al-ban-go ${this.banMode === 'unban' ? 'un' : ''}">${this.banMode === 'unban' ? '해제' : '밴'}</button></div>
       <p class="al-ban-msg"></p>
-      ${this.term(`현재 밴된 IP — ${b.list.length}개 · 형식: [밴한 시간] IP/사유`, b.list.slice().reverse().map(x => `<div class="al-tl"><span class="t">[${this.ts(x.at)}]</span> <span class="ip">${E(x.ip)}</span><span class="s">/</span><span class="out">${E(x.reason)}</span></div>`).join('') || '<div class="al-tl t">밴된 IP가 없어요</div>')}
-      ${this.term(`밴 · 해제 내역 — ${b.hist.length}건 · 형식: [시간] 구분/IP/사유`, b.hist.slice().reverse().map(h => `<div class="al-tl"><span class="t">[${this.ts(h.at)}]</span> <span class="${h.type === 'ban' ? 'out' : 'in'}">${h.type === 'ban' ? '밴' : '해제'}</span><span class="s">/</span><span class="ip">${E(h.ip)}</span><span class="s">/</span><span>${E(h.reason || '—')}</span></div>`).join('') || '<div class="al-tl t">아직 기록이 없어요</div>')}`;
+      ${this.term(`밴 · 해제 내역 — ${b.hist.length}건 · 형식: [시간] 구분/IP/사유`, b.hist.slice().reverse().map(h => `<div class="al-tl"><span class="t">[${this.ts(h.at)}]</span> <span class="${h.type === 'ban' ? 'out' : 'in'}">${h.type === 'ban' ? '밴' : '해제'}</span><span class="s">/</span><span class="ip">${E(h.ip)}</span><span class="s">/</span><span>${E(h.reason || '—')}</span></div>`).join('') || '<div class="al-tl t">아직 기록이 없어요</div>')}
+      <h4 class="al-sub">현재 밴된 IP <small>${b.list.length}개</small></h4>
+      ${b.list.length ? `<table class="al-table al-ban-t"><thead><tr><th>IP</th><th>밴한 시간</th><th>사유</th></tr></thead><tbody>${b.list.slice().reverse().map(x => `<tr><td class="al-mono">${E(x.ip)}</td><td class="al-mono">${this.ts(x.at)}</td><td>${E(x.reason)}</td></tr>`).join('')}</tbody></table>` : '<p class="al-empty">밴된 IP가 없어요</p>'}`;
     const ip = body.querySelector('.al-ban-ip'), msg = t => body.querySelector('.al-ban-msg').textContent = t;
     body.querySelector('.al-ban-go').onclick = () => {
       const v = ip.value.trim();
@@ -257,7 +260,7 @@ const AdminLog = {
     const row = (mode, kind, dv, s, cls = '') => `<tr class="${cls}"><th>${mode}</th><td>${kind}</td><td class="al-n">${N(dv)}대</td><td class="al-n">${this.hms(s)}</td></tr>`;
     const cs = C.ms + C.gs, fs = F.ms + F.gs, cp = Math.round(cs / (cs + fs) * 1000) / 10;
     const md = C.md + F.md, gd = C.gd + F.gd, mp = Math.round(md / (md + gd) * 1000) / 10;
-    if (this.tab === 'events') { const B = el.querySelector('.al-body'); B.innerHTML = this.coins() + this.couponList(); B.querySelectorAll('.al-pager button').forEach(x => x.onclick = () => { this.cpPage = +x.dataset.pg; const y = scrollY; this.draw(el); scrollTo(0, y); }); return; }
+    if (this.tab === 'events') { const B = el.querySelector('.al-body'); B.innerHTML = this.coins() + this.couponList(); B.querySelectorAll('.al-cps button').forEach(x => x.onclick = () => { this.cpSort = x.dataset.so; this.cpPage = 1; const y = scrollY; this.draw(el); scrollTo(0, y); }); B.querySelectorAll('.al-pager button').forEach(x => x.onclick = () => { this.cpPage = +x.dataset.pg; const y = scrollY; this.draw(el); scrollTo(0, y); }); return; }
     if (this.tab === 'ban') { this.banView(el.querySelector('.al-body')); return; }
     if (this.tab === 'access') { const b = el.querySelector('.al-body'); if (force || !b.innerHTML) b.innerHTML = this.events(); else b.querySelector('.al-term')?.classList.add('al-stale'); return; }
     if (this.tab !== 'graph') { el.querySelector('.al-body').innerHTML = this.logBody(d); el.querySelectorAll('.al-fold').forEach(f => f.ontoggle = () => { (this.openBox ||= {})[f.dataset.k] = f.open; }); return; }
