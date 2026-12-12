@@ -205,7 +205,7 @@
   const akRing = (g, a, id) => {
     const k = K.st(a), t = T(g); if (!id || k.ring !== id || k.ringOut || a.dead || t - k.ringAt > 4) return;
     const R = 500 / 150, d = Sim.dist(a.pos, k.ringC);
-    if (d > R || (k.ringWalk && t >= k.ringWalk - 1e-6)) { k.ringOut = t; K.clear(a, x => x.id === 'akRing'); return; }
+    if (d > R || (k.ringWalk && t >= k.ringWalk - 1e-6)) { k.ringOut = t; k.emp = { until: t + 4, key: 'P' }; if (k.ringZ) k.ringZ.until = t; K.clear(a, x => x.id === 'akRing'); return; }   // emp: 화면에 강화 평타 준비
     if (k.ringWalk || !K.canAct(a, t, 'mv') || (a.castUntil || 0) > t) return;
     const ms = Math.max(1, CStats.now(a).ms * Math.max(.1, 1 + K.sum(a, 'ms', t)) / 150), w = ((R - d) + Math.max(0, R - 2 * (a.rng || 1))) / ms;
     if (k.ringAt + 4 < t + w) return;   // 고리가 꺼지기 전에 못 나가면 그냥 싸운다
@@ -225,14 +225,14 @@
         if (!hits.length || sk.key === 'W' || t < (k.ringLock || 0)) return;
         const id = t + Math.random() * 1e-6; k.ring = id; k.ringAt = t; k.ringC = [...hits[0].pos]; k.ringOut = 0; k.ringWalk = 0;
         K.add(g, a, 'ms', .4, 2, a, { id: 'akP' });
-        K.zone(g, a, { rad: 500, dur: 4, every: .25, at: 'self', follow: 1, fx: [], self: [{ call: (g2) => akRing(g2, a, id) }] }, { ...ctx, key: 'P' });
+        K.zone(g, a, { rad: 500, dur: 4, every: .25, at: 'to', fx: [], look: 'ring', self: [{ call: (g2) => akRing(g2, a, id) }] }, { ...ctx, key: 'P', to: [...k.ringC] }); k.ringZ = g.k3z[g.k3z.length - 1];   // 고리는 맞힌 자리에 (아칼리를 따라가지 않는다)
       },
-      hit(g, a, v, ctx) { const k = K.st(a), t = T(g); k.act = t; if (k.ringOut && t >= k.ringOut && t - k.ringOut < 4) { k.ring = 0; k.ringOut = 0; k.ringLock = t + 4; ctx.r.m += L(a, 35, 182) + .6 * ctx.A.bonusAD + .55 * ctx.A.ap; } },
+      hit(g, a, v, ctx) { const k = K.st(a), t = T(g); k.act = t; if (k.ringOut && t >= k.ringOut && t - k.ringOut < 4) { k.ring = 0; k.ringOut = 0; k.emp = null; k.ringLock = t + 4; ctx.r.m += L(a, 35, 182) + .6 * ctx.A.bonusAD + .55 * ctx.A.ap; } },
     },
     Q: { shape: 'cone', r: 500, ang: 45, ct: .2, fx: [{ dmg: 'Q' }, { slow: .5, dur: .5, if: (g, c, q) => D(q, c.a) * 150 > 330 }] },
     // W 황혼의 장막: 기력 100 회복 · 이동 속도 · 장막 안에서 1초 넘게 평타 · 스킬을 안 하면 은신 (대상 지정 스킬 · 평타만 못 노린다, 범위 스킬은 맞는다)
     W: { shape: 'self', rad: 350, kind: 'self', hit: 'sure', fx: [], use: ['fled'],
-      self: [{ call(g, c) { const a = c.a; if (a.enMax) a.en = Math.min(a.enMax + 100, (a.en || 0) + 100); } }, { buff: 'ms', v: .4, dur: 2 },
+      self: [{ call(g, c) { const a = c.a; if (a.enMax) a.en = Math.min(a.enMax, (a.en || 0) + 100); /* 기력 최대(200)를 넘지 않는다 */ } }, { buff: 'ms', v: .4, dur: 2 },
         { call(g, c) { K.zone(g, c.a, { rad: 350, dur: rk(c.a, 'W', [5, 5.5, 6, 6.5, 7]), every: 1, at: 'to', fx: [], look: 'smoke',
           self: [{ call(g2, z) { const a = z.a, k = K.st(a), t = T(g2); if (Sim.dist(a.pos, z.to) < 350 / 150 + 1 && t - (k.act ?? -9) >= 1) K.add(g2, a, 'stealth', 1, 1.05, a, { id: 'akW' }); } }] }, { ...c, to: [...c.a.pos] }); } }],
       when(g, f, a, foes) { const n = threat(a, foes, a.rng + 1.5); if (!n) return null; return a.hp < .55 || (a.enMax && (a.en || 0) < 50) || (n >= 2 && a.hp < .8) || a.fled === f.id ? { v: .3, tg: a, to: [...a.pos] } : null; } },

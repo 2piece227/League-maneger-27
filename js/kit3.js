@@ -47,7 +47,7 @@ const Kit3 = {
     }
     const id = o.id || (src ? src.c + ':' : '') + type;
     k.st = k.st.filter(x => !(x.id === id && x.type === type));
-    k.st.push({ id, type, v, until: t + dur, src, tags: o.tags, ...(this.curKey && this.curKey[0] === 'R' && src === q && dur >= .9 ? { ult: 1, t0: t } : {}) });   // 궁으로 자신에게 건 효과: 화면 궁 아이콘에 남은 시간 (올라프 R처럼 늘어나면 같이)
+    k.st.push({ id, type, v, until: t + dur, src, tags: o.tags, ...(this.curKey && this.curKey[0] === 'R' && src === q && dur >= .9 ? { ult: 1, t0: t } : this.curKey && 'QWE'.includes(this.curKey[0]) && src === q && dur >= 1.2 && type !== 'ms' ? { sk: this.curKey[0], t0: t } : {}) });   // 궁으로 자신에게 건 효과: 화면 궁 아이콘에 남은 시간 (올라프 R처럼 늘어나면 같이)
     if (C && C.hard) { q.cc = Math.max(q.cc || 0, t + dur); if (q.chan || (q.k3 && q.k3.chan)) { q.chan = null; if (q.k3) q.k3.chan = null; q.castUntil = 0; } }
     if (type === 'root') { q.slow = Math.max(q.slow || 0, g.t + dur); q.slowV = Math.max(q.slow > g.t ? q.slowV || 0 : 0, .95); }
     if (type === 'stasis') q.stasis = Math.max(q.stasis || 0, t + dur);
@@ -92,7 +92,7 @@ const Kit3 = {
   mark(v, name, a) { const m = v.k3 && v.k3.mk[name + ':' + (a ? a.c + a.side : '')]; return m && m.until > (this.g ? this.t(this.g) : 0) ? m.n : 0; },
   addMark(g, a, v, name, n, max, dur) {
     const k = this.st(v), id = name + ':' + a.c + a.side, t = this.t(g), m = k.mk[id] && k.mk[id].until > t ? k.mk[id] : (k.mk[id] = { n: 0, src: a });
-    m.n = Math.min(max || 99, m.n + n); m.until = t + (dur || 4); return m.n;
+    m.n = Math.min(max || 99, m.n + n); m.until = t + (dur || 4); m.key ||= this.curRK || this.curKey || ''; m.max = max || m.max; return m.n;
   },
   takeMark(v, name, a) { if (v.k3) delete v.k3.mk[name + ':' + a.c + a.side]; },
 
@@ -146,8 +146,8 @@ const Kit3 = {
   //  ctx: { g, a, f, sk, key, to, tg, foes, us, far, hits }. q: 지금 대상 (self 효과는 a)
   run(g, ctx, list, q) {
     if (!list) return;
-    const cur0 = this.cur; this.cur = ctx.a || cur0;   // 회복 · 보호막 출처 (닐라 패시브: 아군이 준 것만)
-    try { this.run0(g, ctx, list, q); } finally { this.cur = cur0; }
+    const cur0 = this.cur, ck0 = this.curRK; this.cur = ctx.a || cur0; this.curRK = ctx.key || ck0;   // 회복 · 보호막 출처 (닐라 패시브: 아군이 준 것만) · 표식을 남긴 스킬 (화면 아이콘)
+    try { this.run0(g, ctx, list, q); } finally { this.cur = cur0; this.curRK = ck0; }
   },
   run0(g, ctx, list, q) {
     for (const e of list) {
@@ -548,6 +548,12 @@ const Kit3 = {
     try { return this.cast0(g, f, a, o, foes, us, far); } finally { this.curKey = k0; }
   },
   // 궁 효과 남은 시간 (화면): [남은 초, 전체 초] — 궁으로 자신에게 건 상태 중 가장 오래 남은 것
+  //  Q · W · E로 자신에게 건 효과 (이동 속도 빼고 1.2초 이상): 화면 얼굴 오른쪽에 그 스킬 아이콘 + 남은 시간. [[키, 남은, 전체], …] 최대 2개
+  buffLeft(g, p) {
+    if (!p.k3) return []; const t = this.t(g), by = {};
+    for (const x of p.k3.st) if (x.sk && x.until > t) { const left = x.until - t, tot = Math.max(left, x.until - x.t0); if (!by[x.sk] || left > by[x.sk][1]) by[x.sk] = [x.sk, left, tot]; }
+    return Object.values(by).sort((a, b) => b[1] - a[1]).slice(0, 2);
+  },
   ultLeft(g, p) {
     if (!p.k3) return null; const t = this.t(g); let best = null;
     for (const x of p.k3.st) if (x.ult && x.until > t) { const left = x.until - t, tot = Math.max(left, x.until - x.t0); if (!best || left > best[0]) best = [left, tot]; }
@@ -811,8 +817,8 @@ const Kit3 = {
         if (q && !(need > 0)) continue;
         const cd = this.cdOf(a, sk); if (cd > (q ? F.cd2 : F.cd)) continue;
         if (q && (!sk.dmg || cd > F.keepCd) && dn < F.keep) continue;   // 적이 가까우면 돌진 · 강화 · 긴 쿨 스킬은 싸움에 아낀다
-        const co = Sim3.costOf ? Sim3.costOf(a, k) : null, mp = q ? F.mp2 : F.mp;
-        if (co && co.r === 'ENERGY' ? (a.en || 0) - co.v < (q ? 60 : 100) : co && /HEALTH/.test(co.r) ? a.hp < .6 : a.mpMax && a.mpCur - CStats.cost(a, k) < a.mpMax * mp) continue;
+        const co = Sim3.costOf ? Sim3.costOf(a, k) : null, close = dn < F.keep, mp = q && !close ? F.mp2 : F.mp;   // 상대가 가까우면 기력 · 마나를 싸움 몫으로 남긴다
+        if (co && co.r === 'ENERGY' ? (a.en || 0) - co.v < (q && !close ? 60 : 120) : co && /HEALTH/.test(co.r) ? a.hp < .6 : a.mpMax && a.mpCur - CStats.cost(a, k) < a.mpMax * mp) continue;
         if (!q && g.r() > F.p * this.share(a.c, k)) continue;
         // 라이너: 근처(9) 상대 웨이브에 쓴다 (웨이브가 없으면 안 쓴다). 정글: 그 자리(캠프)
         let to = [...a.pos];

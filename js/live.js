@@ -485,7 +485,7 @@ const Live = {
       if (shv > 0) { c.fillStyle = '#f4f6fb'; c.fillRect(bx + hw, by, bw * shv / hs, bh); }   // 보호막
       if (p.kit && p.kit.allout > now) { c.fillStyle = 'rgba(120,110,95,.75)'; c.fillRect(bx + bw * .65, by, bw * .35, bh); c.fillStyle = '#d6b878'; c.fillRect(bx + bw * .65 - 1, by - 1, 2, bh + 2); }   // 총공세 체력 상한 65%
       if (k3s) this.k3Over(c, k3s, x, y, R, TAU);
-      if (g.v3) { this.castMark(c, g, p, x, y, R, TAU, now, k3s); this.ultBadge(c, g, p, x, y, R, TAU); }
+      if (g.v3) { this.castMark(c, g, p, x, y, R, TAU, now, k3s); this.k3Marks(c, g, p, x, y, R, TAU, now); this.buffBadges(c, g, p, x, y, R, TAU); this.ultBadge(c, g, p, x, y, R, TAU); }
     }
     c.globalAlpha = 1;
     this.skillPops(c, g, SK, P, now, X, Y, R, col);
@@ -530,6 +530,10 @@ const Live = {
         continue;
       }
       const rr = X((z.Z.show || z.Z.rad || 300) / K.U); if (rr > X(25)) continue;   // 맵 절반을 덮는 지역은 그리지 않는다
+      if (z.Z.look === 'ring') {   // 고리 (아칼리 패시브): 금빛 점선 테두리만
+        c.save(); c.setLineDash([R * .4, R * .25]); c.strokeStyle = `rgba(255,214,110,${.85 * al})`; c.lineWidth = 2.2; c.beginPath(); c.arc(x, y, rr, 0, TAU); c.stroke(); c.restore();
+        continue;
+      }
       if (z.Z.look === 'smoke') {   // 연막 (아칼리 장막): 회색 구름 덩어리
         c.save(); c.globalAlpha = .75 * al;
         for (let i = 0; i < 7; i++) { const an = i * TAU / 7 + t * .3, ox = x + Math.cos(an) * rr * .45, oy = y + Math.sin(an) * rr * .45, gr = c.createRadialGradient(ox, oy, 0, ox, oy, rr * .65); gr.addColorStop(0, 'rgba(150,160,175,.55)'); gr.addColorStop(1, 'rgba(110,120,140,0)'); c.fillStyle = gr; c.beginPath(); c.arc(ox, oy, rr * .65, 0, TAU); c.fill(); }
@@ -574,6 +578,9 @@ const Live = {
     if (has('unseen')) o.alpha = Math.min(o.alpha, .4);
     if (has('stealth')) o.alpha = Math.min(o.alpha, .45);   // 은신 (아칼리 장막 · 이블린 등): 흐리게
     if (!o.stasis) for (const [ty, nm] of this.K3CC) if (has(ty)) { o.cc = nm; break; }
+    if (has('unstop')) o.unst = 1;
+    if (has('invuln')) o.inv = 1;
+    if (has('sshield')) o.ssh = 1;
     return o;
   },
   k3Ring(c, s, x, y, R, TAU, now) {
@@ -599,7 +606,7 @@ const Live = {
   // 스킬 효과: 돌진 꼬리 · 도주 · 직선 · 원형 · 부채꼴 · 대상 · 전역 · 팀원 버프 · 본인 버프 · 묶음
   // 스킬 아이콘 주소 (키트 → 챔피언 자료)
   skIcon(g, c, key) {
-    const k = (key || 'R')[0], ch = (typeof Champions !== 'undefined' && Champions.byId[c]) || {}, sp = (ch.spells || []).find(x => x.key === k);
+    const k = (key || 'R')[0], ch = (typeof Champions !== 'undefined' && Champions.byId[c]) || {}, sp = k === 'P' ? ch.passive : (ch.spells || []).find(x => x.key === k);
     return (sp && sp.icon) || '';
   },
   // 시전 표시 (v3): 차징 — 얼굴 둘레에 차오르는 흰 고리 · 저지 불가 — 주황 굵은 테 + '저지불가' (상태이상 글자가 없을 때)
@@ -611,9 +618,34 @@ const Live = {
       if (e.chg && !ch && now < e.t + e.chg) ch = (now - e.t) / e.chg;
       if (e.unst && now < e.t + e.unst) un = 1;
     }
+    if (k3s && k3s.unst) un = 1;
+    if (k3s && k3s.inv) { c.save(); c.strokeStyle = 'rgba(255,236,150,.95)'; c.lineWidth = 3.5; c.shadowColor = 'rgba(255,230,120,1)'; c.shadowBlur = 10; c.beginPath(); c.arc(x, y, R + 3, 0, TAU); c.stroke(); c.restore();
+      if (!k3s.cc) { c.font = `700 ${Math.round(R * .52)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.85)'; c.fillStyle = '#ffe680'; c.strokeText('무적', x, y - R * 2.05); c.fillText('무적', x, y - R * 2.05); } un = 0; }
+    if (k3s && k3s.ssh) { c.save(); c.strokeStyle = 'rgba(215,170,255,.95)'; c.lineWidth = 2.5; c.setLineDash([R * .3, R * .15]); c.beginPath(); c.arc(x, y, R + 4, 0, TAU); c.stroke(); c.restore(); }   // 주문 보호막
     if (un) { c.save(); c.strokeStyle = 'rgba(255,150,40,.95)'; c.lineWidth = 3.5; c.shadowColor = 'rgba(255,150,40,.9)'; c.shadowBlur = 8; c.beginPath(); c.arc(x, y, R + 2.5, 0, TAU); c.stroke(); c.restore();
-      if (!(k3s && (k3s.cc || k3s.zomb || k3s.stasis))) { c.font = `700 ${Math.round(R * .52)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.85)'; c.fillStyle = '#ffb04a'; c.strokeText('저지불가', x, y - R * 1.55); c.fillText('저지불가', x, y - R * 1.55); } }
+      if (!(k3s && (k3s.cc || k3s.zomb || k3s.stasis))) { c.font = `700 ${Math.round(R * .52)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.85)'; c.fillStyle = '#ffb04a'; c.strokeText('저지불가', x, y - R * 2.05); c.fillText('저지불가', x, y - R * 2.05); } }
     if (ch != null) { c.save(); c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, R + 5.5, 0, TAU); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, R + 5.5, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, ch)); c.stroke(); c.restore(); }
+  },
+  // 표식 · 강화 평타 (v3, 모든 챔피언 공통)
+  //  표식(k3.mk): 맞은 챔피언 얼굴 왼쪽 위에 남긴 스킬 아이콘 + 중첩 수 (아칼리 E · 브랜드 · 베인 W …). 남은 시간이 1초 안이면 깜빡
+  //  강화 평타(k3.next · k3.emp): 얼굴 둘레 금빛 고리 + 아래 왼쪽에 그 스킬 아이콘
+  k3Marks(c, g, p, x, y, R, TAU, now) {
+    const k = p.k3; if (!k) return;
+    const t = typeof Kit3 !== 'undefined' ? Kit3.t(g) : g.t, ms = Object.values(k.mk || {}).filter(m => m.until > t && m.n > 0 && m.src && !m.src.dead).slice(0, 3);
+    ms.forEach((m, j) => {
+      const r = R * .36, mx = x - R * .78 - j * r * 1.7, my = y - R * .78, src = this.skIcon(g, m.src.c, m.key || 'P'), im = src && this.simg(src), ok = im && im.complete && im.naturalWidth;
+      const al = m.until - t < 1 ? .45 + .45 * Math.abs(Math.sin(now * 8)) : 1;
+      c.save(); c.globalAlpha = al; c.fillStyle = `rgba(${m.src.side === 'B' ? '70,140,255' : '235,75,90'},.95)`; c.beginPath(); c.arc(mx, my, r + 1.5, 0, TAU); c.fill();
+      if (ok) { c.beginPath(); c.arc(mx, my, r, 0, TAU); c.clip(); c.drawImage(im, mx - r, my - r, r * 2, r * 2); }
+      c.restore();
+      if (m.n > 1 || (m.max && m.max > 1)) { c.font = `800 ${Math.round(R * .42)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.9)'; c.fillStyle = '#fff'; c.strokeText(m.n, mx, my + r * 1.25); c.fillText(m.n, mx, my + r * 1.25); }
+    });
+    const nx = (k.next || []).find(n => n.until > t && n.n > 0) || (k.emp && k.emp.until > t ? k.emp : null);
+    if (nx) {
+      c.save(); c.strokeStyle = `rgba(255,214,110,${.6 + .35 * Math.abs(Math.sin(now * 5))})`; c.lineWidth = 2.5; c.shadowColor = 'rgba(255,200,80,.9)'; c.shadowBlur = 7; c.beginPath(); c.arc(x, y, R + 1.5, 0, TAU); c.stroke(); c.restore();
+      const src = this.skIcon(g, p.vgC || p.c, nx.key || 'P'), im = src && this.simg(src), r = R * .32, bx = x - R * .8, by = y + R * .55;
+      if (im && im.complete && im.naturalWidth) { c.save(); c.fillStyle = 'rgba(255,214,110,.95)'; c.beginPath(); c.arc(bx, by, r + 1.5, 0, TAU); c.fill(); c.beginPath(); c.arc(bx, by, r, 0, TAU); c.clip(); c.drawImage(im, bx - r, by - r, r * 2, r * 2); c.restore(); }
+    }
   },
   // 궁 효과가 남아 있으면 얼굴 오른쪽 위에 궁 아이콘 + 남은 시간 원 (올라프 R처럼 늘어나면 원이 다시 찬다)
   ultBadge(c, g, p, x, y, R, TAU) {
@@ -628,6 +660,17 @@ const Live = {
     c.lineWidth = 2.2; c.strokeStyle = '#ffd54a'; c.beginPath(); c.arc(bx, by, r + 1.2, -Math.PI / 2, -Math.PI / 2 + TAU * q); c.stroke();
     c.font = `700 ${Math.max(8, r * .9)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 2.5; c.strokeStyle = 'rgba(0,0,0,.85)'; const tx = L[0] >= 10 ? Math.round(L[0]) : L[0].toFixed(1);
     c.strokeText(tx, bx, by + r + 6); c.fillStyle = '#ffe680'; c.fillText(tx, bx, by + r + 6);
+  },
+  // Q · W · E 자기 강화 (잭스 E · 코그모 W · 시비르 W …): 얼굴 오른쪽에 작은 아이콘 + 남은 시간 고리 (청록)
+  buffBadges(c, g, p, x, y, R, TAU) {
+    const L = typeof Kit3 !== 'undefined' && Kit3.buffLeft ? Kit3.buffLeft(g, p) : []; if (!L.length) return;
+    L.forEach(([key, left, tot], i) => {
+      const r = Math.max(5, R * .34), bx = x + R * 1.05, by = y + R * .05 + i * r * 2.5, q = Math.max(0, Math.min(1, left / tot)), src = this.skIcon(g, p.vgC || p.c, key), im = src && this.simg(src);
+      c.save(); c.fillStyle = 'rgba(5,8,14,.9)'; c.beginPath(); c.arc(bx, by, r + 2, 0, TAU); c.fill(); c.beginPath(); c.arc(bx, by, r, 0, TAU); c.clip();
+      if (im && im.complete && im.naturalWidth) c.drawImage(im, bx - r, by - r, r * 2, r * 2); else { c.fillStyle = '#2a8a9a'; c.fill(); }
+      c.fillStyle = 'rgba(0,0,0,.55)'; c.beginPath(); c.moveTo(bx, by); c.arc(bx, by, r, -Math.PI / 2 + TAU * q, -Math.PI / 2 + TAU); c.closePath(); c.fill(); c.restore();
+      c.lineWidth = 1.8; c.strokeStyle = '#5fe0e8'; c.beginPath(); c.arc(bx, by, r + 1, -Math.PI / 2, -Math.PI / 2 + TAU * q); c.stroke();
+    });
   },
   simg(src) { const m = (this.sims ||= new Map()); let im = m.get(src); if (!im) { im = new Image(); im.src = src; m.set(src, im); } return im; },
   // 스킬 연출 시간 (게임 초): 채널링 · 장판은 그만큼 길게
