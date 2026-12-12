@@ -661,7 +661,7 @@
 
   // =====================================================================
   // 스웨인: 영혼 조각(챔피언 처치 · 관여 → 체력 회복) / Q 다섯 줄기(가까울수록 많이 맞음) / W 1.5초 뒤 폭발 / E 돌아오며 속박 → 끌어오기 / R 악마 승천(주변 흡수 · 에너지가 떨어지거나 싸움이 끝나면 꺼짐) · 2초 뒤 악마 불꽃
-  const swR = { rad: 650 };
+  const f0 = (g, a) => { const f = g.fights.find(x => x.mem.has(a)); return f ? f.size : 0; };
   const swFlare = (g, a, f) => near(g, a, a.pos, 650 / 150 + .8).forEach(q => { K.hurt(g, a, q, K.amt(a, 'R2', q), f, 'skill:R'); K.add(g, q, 'ms', -.6, 1.5, a, { id: 'swFlare' }); });
   K.def('Swain', {
     dm: {
@@ -685,7 +685,8 @@
           k.swE = Math.min(50, (k.swE ?? 50) - (el > 5 ? 7.5 : 5) + (ch ? 10 : 0));
           if (k.swE <= 0) { k.tog.R = false; swFlare(g, a, c.f); }
         } }] },
-      dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'RT', q)) * 12 + Sim3.frac(a, q, K.amt(a, 'R2', q)) * .7; } },
+      dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'RT', q)) * 12 + Sim3.frac(a, q, K.amt(a, 'R2', q)) * .7; },
+      bonus(g, a, tg, hits) { return .08 * hits.length + (a.hp < .6 ? .12 : 0) + (f0(g, a) >= 4 ? .05 : 0); } },
     R2: { shape: 'self', rad: 650, hit: 'sure', cd: 8, free: 1, need0: .05, need: a => !!K.st(a).tog.R && K.g && T(K.g) - ((K.st(a).togAt || {}).R || 0) >= 2,
       fx: [{ dmg: 'R2' }, { slow: .6, dur: 1.5 }] },
   });
@@ -726,7 +727,7 @@
         fx: [{ dmg: 'E' }, { cc: 'stun', dur: .5 }, { call(g, c, q) { Sim3.move(g, c.a, fwd(q.pos, c.a.pos, .8)); } }, { cc: 'knockup', dur: .5, delay: .25 }] },
     ] },
     // R 강탈: 근사 — 빼앗기와 쓰기를 한 번에 (실제: 대상에게 사슬 → 그 궁을 다시 쓴다). 모양 · 효과는 빼앗은 궁, 피해 계수는 주문력으로 (Champs3.stealPick의 dmgOv)
-    R: { shape: 'target', r: 950, hit: 'sure', need: a => !!steal(a),
+    R: { shape: 'target', r: 950, hit: 'sure', need: a => !!steal(a), need0: .22,   // 쿨 80/55/30초 → 문턱 낮게
       hits(a, to, tg, foes) { const st = steal(a); if (!st || D(tg, a) > 950 / 150 + 1.3) return []; const h = Skills.hits(a, { ...st, kind: 'atk' }, st.fx, to, tg, foes, Sim3.seg); return h.length ? h : [tg]; },
       fx: [{ call(g, c, q) {
         const a = c.a, st = steal(a); if (!st) return;
@@ -734,7 +735,7 @@
         K.run(g, { ...c, key: 'R' }, stolenFx(a), q);
       } }],
       dmgEst(g, a, q) { const d = K.amt(a, 'R', q); return d ? Sim3.frac(a, q, d) : 0; },
-      bonus(g, a, tg, hits) { const st = steal(a); return st && st.cc && st.cc !== 'slow' ? .12 * hits.length : 0; } },
+      bonus(g, a, tg, hits) { const st = steal(a); return .06 + (st && st.cc && st.cc !== 'slow' ? .12 * hits.length : 0); } },
   });
 
   // =====================================================================
