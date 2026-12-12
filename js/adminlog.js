@@ -185,7 +185,7 @@ const AdminLog = {
   render(el, tab = 'log') {
     this.tab = tab;
     el.innerHTML = `<div class="cr-page al-page">
-      <div class="al-head"><h2>${tab === 'graph' ? '그래프' : tab === 'events' ? '로그' : '통계'}</h2><div class="al-hr"><span class="al-now-pill">현재 접속 <b class="al-now-n">—</b>명</span><button class="al-ref" title="새로고침" aria-label="새로고침"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg></button></div></div>
+      <div class="al-head"><h2>${tab === 'graph' ? '그래프' : tab === 'events' ? '코인 · 쿠폰' : tab === 'access' ? '로그' : '통계'}</h2><div class="al-hr"><span class="al-now-pill">현재 접속 <b class="al-now-n">—</b>명</span><button class="al-ref" title="새로고침" aria-label="새로고침"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg></button></div></div>
       <div class="al-range">
         <div class="al-rtop"><span>기간</span><b class="al-rv"></b></div>
         <div class="al-track"><div class="al-fill"></div><div class="al-knob" tabindex="0"></div></div>
@@ -212,7 +212,8 @@ const AdminLog = {
     const row = (mode, kind, dv, s, cls = '') => `<tr class="${cls}"><th>${mode}</th><td>${kind}</td><td class="al-n">${N(dv)}대</td><td class="al-n">${this.hms(s)}</td></tr>`;
     const cs = C.ms + C.gs, fs = F.ms + F.gs, cp = Math.round(cs / (cs + fs) * 1000) / 10;
     const md = C.md + F.md, gd = C.gd + F.gd, mp = Math.round(md / (md + gd) * 1000) / 10;
-    if (this.tab === 'events') { el.querySelector('.al-body').innerHTML = this.coins() + this.couponList() + this.events(); return; }
+    if (this.tab === 'events') { el.querySelector('.al-body').innerHTML = this.coins() + this.couponList(); return; }
+    if (this.tab === 'access') { el.querySelector('.al-body').innerHTML = this.events(); return; }
     if (this.tab !== 'graph') { el.querySelector('.al-body').innerHTML = this.logBody(d); el.querySelectorAll('.al-fold').forEach(f => f.ontoggle = () => { (this.openBox ||= {})[f.dataset.k] = f.open; }); return; }
     const nd = Math.min(90, this.days);
     el.querySelector('.al-body').innerHTML = `
@@ -240,3 +241,4 @@ const AdminLog = {
 Views['admin-log'] = el => AdminLog.render(el, 'log');
 Views['admin-graph'] = el => AdminLog.render(el, 'graph');
 Views['admin-events'] = el => AdminLog.render(el, 'events');
+Views['admin-access'] = el => AdminLog.render(el, 'access');
