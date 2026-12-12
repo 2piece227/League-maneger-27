@@ -51,14 +51,15 @@ const Rift = {
   },
   // 점을 라인에 내린 위치 { s, d(라인까지 거리) }
   proj(l, p) {
-    const L = this.L[l]; let best = { d: 1e9, s: 0 };
-    for (let i = 1; i < L.pts.length; i++) {
-      const a = L.pts[i - 1], b = L.pts[i], vx = b[0] - a[0], vy = b[1] - a[1];
-      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / ((vx * vx + vy * vy) || 1)));
-      const d = Math.hypot(p[0] - a[0] - vx * t, p[1] - a[1] - vy * t);
-      if (d < best.d) best = { d, s: (L.cum[i - 1] + t * (L.cum[i] - L.cum[i - 1])) / L.len };
+    // 가장 가까운 구간만 기억했다가 마지막에 한 번 객체를 만든다 (구간마다 객체를 만들던 것 — 결과는 같다)
+    const L = this.L[l], P = L.pts, px = p[0], py = p[1]; let bd = 1e9, bi = 0, bt = 0;
+    for (let i = 1; i < P.length; i++) {
+      const a = P[i - 1], b = P[i], vx = b[0] - a[0], vy = b[1] - a[1];
+      const t = Math.max(0, Math.min(1, ((px - a[0]) * vx + (py - a[1]) * vy) / ((vx * vx + vy * vy) || 1)));
+      const dx = px - a[0] - vx * t, dy = py - a[1] - vy * t, d = Math.sqrt(dx * dx + dy * dy);
+      if (d < bd) { bd = d; bi = i; bt = t; }
     }
-    return best;
+    return bi ? { d: bd, s: (L.cum[bi - 1] + bt * (L.cum[bi] - L.cum[bi - 1])) / L.len } : { d: 1e9, s: 0 };
   },
   // ---------- 지형 (js/riftwalk.js: 0.5% 칸, 1 = 벽) ----------
   terrain() {
@@ -117,6 +118,9 @@ const Rift = {
   nodeNear(p) {
     const cand = [], bx = Math.floor(p[0] / 4), by = Math.floor(p[1] / 4);
     for (let y = by - 2; y <= by + 2; y++) for (let x = bx - 2; x <= bx + 2; x++) { const l = this.bk.get(y * 32 + x); if (l) for (const i of l) { const q = this.P[i], dx = q[0] - p[0], dy = q[1] - p[1]; cand.push([Math.sqrt(dx * dx + dy * dy), i]); } }
+    // 가장 가까운 점이 보이면 바로 (대부분 이 경우) — 아니면 예전처럼 가까운 순으로 정렬해 찾는다. 같은 거리면 먼저 넣은 점 (정렬과 같은 결과)
+    let mi = -1; for (let j = 0; j < cand.length; j++) if (mi < 0 || cand[j][0] < cand[mi][0]) mi = j;
+    if (mi >= 0 && this.los(p, this.P[cand[mi][1]])) return cand[mi][1];
     cand.sort((a, b) => a[0] - b[0]);
     for (const [, i] of cand) if (this.los(p, this.P[i])) return i;
     return cand.length ? cand[0][1] : -1;
