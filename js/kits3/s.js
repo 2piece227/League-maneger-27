@@ -61,9 +61,11 @@
       bonus(g, a, tg, hits) { return Sim.alive(g, tg.side).filter(q => ranged(q) && D(q, a) < 6).length * .05; } },
     E: { shape: 'target', r: 600, hit: 'sure', self: [{ dash: 'behind' }],
       fx: [{ mark: 'samE', n: 1, max: 1, dur: 3 }, { dmg: 'E' }, bladeFx],
-      after: [{ buff: 'as', v: (g, c) => by(c.a, 'E', [.2, .25, .3, .35, .4]), dur: 5 }] },
+      after: [{ buff: 'as', v: (g, c) => by(c.a, 'E', [.2, .25, .3, .35, .4]), dur: 5 }],
+      bonus(g, a, tg) { return .1 + (K.stk(a, 'style') >= 3 ? .08 : 0) + (tg.hp < .3 ? .1 : 0); } },
     // R 지옥불 난사: 0.25초마다 주변 적 모두에게 (10발 / 2초 → 8번에 나눠) · 흡혈 80%. 스타일을 다 쓴다
-    R: { shape: 'self', rad: 600, hit: 'sure', need: a => K.stk(a, 'style') >= 6, chan: 2, every: .25, fx: [],
+    R: { shape: 'self', rad: 600, hit: 'sure', need: a => K.stk(a, 'style') >= 6, need0: .15, chan: 2,   // 스타일로만 열리는 짧은 쿨 궁 → 문턱 낮게
+      every: .25, fx: [],
       tick: [{ call(g, c, q) { const a = c.a, d = K.scale(K.amt(a, 'R', q), .125 * samCrit(g, c)); if (!d) return; K.hurt(g, a, q, d, c.f, 'skill:R'); const A = CStats.now(a); if (A && A.ls) Sim3.heal(g, a, Sim3.frac(a, q, d) * mhp(q) * A.ls * .8); } }],
       end: [{ call(g, c) { K.st(c.a).stk.style = { n: 0 }; } }],
       dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'R', q)) * .8; } },

@@ -150,7 +150,7 @@
     R: { shape: 'circle', r: 1300, rad: 325, spd: 1300,
       hits(a, to, tg, foes) { const d = D(tg, a) * 150, rad = d < 455 ? 200 : d < 910 ? 325 : 450; return D(tg, a) <= 1300 / 150 + 1 ? foes.filter(q => Sim.dist(q.pos, tg.pos) < rad / 150 + .8) : []; },
       self: [{ call(g, c) { K.st(c.a).fzD = c.tg ? D(c.tg, c.a) * 150 : 0; c.sz = shark(c.a); } }],
-      fx: [{ delay: 2, call(g, c, q) {
+      fx: [{ delay: 2, cc: 'knockup', dur: 1, call(g, c, q) {   // cc · dur: 가치 판단용 표시 (실제 효과는 call)
         const a = c.a, sz = c.sz ?? 0, at = c.tg && !c.tg.dead ? c.tg.pos : c.to; if (q !== c.tg && Sim.dist(q.pos, at) > [200, 325, 450][sz] / 150 + 1) return;
         hit(g, c, q, ['R', 'R2', 'R3'][sz]);
         if (q === c.tg) K.add(g, q, 'knockup', 1, 1, a); else { K.add(g, q, 'knockback', 1, .4, a); K.push(g, a, q, { from: at, d: [150, 250, 350][sz] / 150 }, c); }
@@ -303,6 +303,8 @@
         const k = K.st(a), t = T(g), inF = g.fights.some(f => f.mem.has(a));
         if (mega(a)) { if (t >= (k.megaUntil || 0)) toMini(g, a); return; }
         if (inF) { k.rageT = t; rage(g, a, L(a, 2, 5.5)); }
+        // 근사: 싸움 밖에서는 미니언을 치며 분노를 70까지 모아 둔다 (프로 나르의 분노 관리) · 귀환 · 본진에서는 13초 뒤 줄어든다
+        else if (!a.recall && !a.dead && Sim.dist(a.pos, Sim.fountain(a.side)) > 25) { if ((k.res || 0) < 70) k.res = Math.min(70, (k.res || 0) + 3); }
         else if (t - (k.rageT ?? -99) > 13) k.res = Math.max(0, (k.res || 0) - 5);
       },
       hit(g, a, v, ctx) { if (mega(a)) return; rage(g, a, L(a, 2, 5.5)); hyper(g, a, v, ctx.f); },
@@ -325,7 +327,7 @@
       fx: [{ dmg: 'E2' }, { slow: .8, dur: .5, if: (g, c, q) => q === c.tg }] },
     // R 나르!: 주변 적을 590 밀어내고 피해 · 벽에 박으면 피해 50% 더 + 즉시 기절, 아니면 0.4초 뒤 둔화 45%
     R: { shape: 'self', rad: 475, hit: 'sure', form: 'M', ct: .25, use: ['engage'],
-      fx: [{ call(g, c, q) {
+      fx: [{ cc: 'knockback', dur: 1.5, call(g, c, q) {   // cc · dur: 가치 판단용 표시
         const a = c.a, dur = [1.25, 1.5, 1.75][Sim3.rank(a, 'R') - 1]; let wall = false;
         K.add(g, q, 'knockback', 1, .3, a);
         K.push(g, a, q, { dir: 'away', d: 590 / 150, wall: [{ call() { wall = true; } }] }, c);
