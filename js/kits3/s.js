@@ -333,7 +333,8 @@
         return atk ? { v: .18 + .1 * atk, tg: a, to: [...b] } : null;
       } },
     E: { shape: 'line', r: 600, w: 120, spd: 800, self: [{ dash: 'target', d: 600 / 150, gap: -.5 }],
-      fx: [{ dmg: 'E' }, { cc: 'taunt', dur: 1.5 }], after: [shenEn] },
+      fx: [{ dmg: 'E' }, { cc: 'taunt', dur: 1.5 }], after: [shenEn],
+      bonus(g, a, tg, hits) { return .08 + (Sim.isCarry(tg) ? .08 : 0) + .04 * hits.length; } },
     // R 단결된 의지: 아군 보호막(잃은 체력 비례 최대 1.6배) · 3초 정신 집중 뒤 그 아군 곁으로. 전장 합류 궁 → 운영 엔진이 싸움 밖에서 쓴다
     R: { shape: 'ally', r: 99999, kind: 'ally', to: 'ally', hit: 'sure', need: () => false, chan: 3, fx: [],
       self: [{ call(g, c) { const a = c.a, al = c.ally || a, s = { b: [120, 220, 320], r: [[[135, 135, 135], 'ap'], [[15, 15, 15], 'bhp']] }; Sim3.addShield(g, al, K.healAmt(a, s, al, 'R') * (1 + .6 * (1 - al.hp)) / mhp(al), 5); } }],
