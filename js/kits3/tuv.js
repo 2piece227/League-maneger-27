@@ -899,11 +899,11 @@
       self: [{ buff: 'unstop', v: 1, dur: .6 }, { call(g, c) { if (c.tg) Sim3.move(g, c.a, c.tg.pos); } }],
       fx: [{ call(g, c, q) {
         const a = c.a, A = K.stat(a), main = c.hits.filter(x => !x.dead).sort((x, y) => x.hp - y.hp)[0];
-        const d = K.amt(a, 'R', q), ex = A.ad * 1.2 * (1 + Math.min(1, A.crit));
+        const d = K.amt(a, 'R', q) || {}, ex = A.ad * 1.2 * (1 + Math.min(1, A.crit));
         if (q === main) { hurt(g, a, q, { p: (d.p || 0) + ex }, 'R', c.f); K.add(g, q, 'ms', -.99, .25, a, { id: 'viegoR' }); }
         else { hurt(g, a, q, { p: ex }, 'R', c.f); K.push(g, a, q, { dir: 'away', d: 2.67 * Math.max(.3, 1 - D(q, a) / 2.8) }, c); }
       } }],
-      dmgEst(g, a, q) { const A = K.stat(a); return Sim3.frac(a, q, { p: (K.amt(a, 'R', q).p || 0) + A.ad * 1.2 * (1 + Math.min(1, A.crit)) }); },
+      dmgEst(g, a, q) { const A = K.stat(a); return Sim3.frac(a, q, { p: ((K.amt(a, 'R', q) || {}).p || 0) + A.ad * 1.2 * (1 + Math.min(1, A.crit)) }); },
       bonus(g, a, tg) { return (1 - tg.hp) * .25; } },
   });
 

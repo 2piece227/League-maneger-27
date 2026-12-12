@@ -108,10 +108,11 @@ const Kit3 = {
   },
   data(p, ref) {
     if (ref && typeof ref === 'object') return ref;
-    const S = this.S[p.c] || {};
+    const own = p.vgC && /^[RP]/.test(String(ref));   // 빙의 중: R · 패시브 피해는 자기 것, 기본 스킬은 빌린 챔피언 것
+    const c = own ? p.vgC : p.c, S = this.S[c] || {};
     if (S.dm && S.dm[ref]) return S.dm[ref];
-    if (typeof Champs3 !== 'undefined') Champs3.patch(p.c);
-    return (p.dmgOv && p.dmgOv[ref]) || (CStats.dmg[p.c] || {})[ref] || null;
+    if (typeof Champs3 !== 'undefined') Champs3.patch(c);
+    return ((own || !p.vgC) && p.dmgOv && p.dmgOv[ref]) || (CStats.dmg[c] || {})[ref] || (p.vgC && !own ? this.data({ c: p.vgC }, ref) : null);
   },
   // 스킬 한 방의 실제 피해 {p, m, t} (CStats.skillDmg와 같은 식, ADJ 없이 · 버프 스탯으로). rk: 랭크 기준 스킬 (기본: ref 첫 글자)
   amt(p, ref, v, rk) {
