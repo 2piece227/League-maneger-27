@@ -108,16 +108,27 @@ const AdminLog = {
   // 로그 탭: 접속 기록 한 줄씩 (예시) — 최근 것이 맨 위. 기간이 길수록 더 많이 (최대 60줄)
   events() {
     const n = Math.min(60, 12 + this.days * 2), now = Date.now() + 9 * 36e5, modes = ['커리어', '판타지'];
-    const acts = [['접속', 'in'], ['종료', 'out'], ['화면 이동 · 선수단', 'mv'], ['화면 이동 · 팩 상점', 'mv'], ['경기 시작', 'mv'], ['저장', 'mv'], ['로그인', 'in'], ['화면 이동 · 대시보드', 'mv']];
+    const PK = (typeof Packs !== 'undefined' && Packs.LIST || []).filter(p => p.price).map(p => p.name), CP = Object.keys((typeof Coupon !== 'undefined' && Coupon.LIST) || {});
+    const pick = (L, k) => L[Math.floor(this.seed(k) * L.length)] || '';
+    const actOf = i => { const r = this.seed('a' + i), N = v => v.toLocaleString();
+      if (r < .18) return [`쿠폰 사용 · ${pick(CP, 'c' + i) || 'BOSANGTEST'}`, 'in'];
+      if (r < .38) { const src = pick(['경기 승리 보상', '일일보상', '이벤트 미션', '온라인 대련 승리', '업적'], 'r' + i); return [`자원 획득 · ${src} · 🪙 +${N(Math.round(200 + this.seed('v' + i) * 4800))}`, 'in']; }
+      if (r < .55) { const vs = this.seed('vs' + i) > .4 ? '예시유저' + (1 + Math.floor(this.seed('q' + i) * 30)) : '기기 #' + Math.floor(this.seed('qq' + i) * 65535).toString(16).padStart(4, '0');
+        if (this.seed('se' + i) < .5) return [`온라인 경기 시작 · vs ${vs}`, 'mv'];
+        const w = this.seed('w' + i) > .5; return [`온라인 경기 끝 · vs ${vs} · ${w ? '승리 2:1' : '패배 0:2'}`, w ? 'in' : 'out']; }
+      if (r < .64) { const T = [[94, 120, 3], [88, 45, 1], [85, 30, 1], [0, 20, 0]], ovr = 80 + Math.floor(this.seed('x' + i) * 16), t = T.find(x => ovr >= x[0]), pr = t[2] && this.seed('xp' + i) < .35;
+        return [`교환 · RS27 카드 (OVR ${ovr}) → ${pr ? `강화 보호권 ${t[2]}장` : `이벤트 토큰 🎟 ${t[1]}`}`, 'mv']; }
+      if (r < .8) return [`팩 개봉 · ${pick(PK, 'p' + i) || '루키 팩'} · 최고 OVR ${78 + Math.floor(this.seed('o' + i) * 18)}`, 'mv'];
+      const lv = 1 + Math.floor(this.seed('l' + i) * 9), ok = this.seed('k' + i) > .4; return [`강화 · +${lv} → +${ok ? lv + 1 : lv} ${ok ? '성공' : '실패'}`, ok ? 'in' : 'out']; };
     let t = now; const rows = Array.from({ length: n }, (_, i) => {
       t -= Math.round((1 + this.seed('t' + i) * (this.days === 1 ? 25 : 25 * Math.min(this.days, 90) / 3)) * 60e3 + this.seed('s' + i) * 59e3);
-      const d = new Date(t), r = this.seed('e' + i), mem = r < .32, a = acts[Math.floor(this.seed('a' + i) * acts.length)];
+      const d = new Date(t), r = this.seed('e' + i), mem = r < .32, a = actOf(i);
       const dev = mem ? `예시유저${1 + Math.floor(r * 30)}` : `기기 #${Math.floor(this.seed('d' + i) * 65535).toString(16).padStart(4, '0')}`;
       const tm = `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}:${String(d.getUTCSeconds()).padStart(2, '0')}`;
       const ip = `${[211, 175, 121, 59, 118, 222][Math.floor(this.seed('ip' + dev) * 6)]}.${Math.floor(this.seed('ip2' + dev) * 255)}.${Math.floor(this.seed('ip3' + dev) * 255)}.${1 + Math.floor(this.seed('ip4' + dev) * 253)}`;   // 예시 IP 전체 (실제 연결 때는 관리자 로그인 뒤에만 보이게 다시 정한다)
-      return `<div class="al-tl"><span class="t">[${tm}]</span> <span class="u">${dev}</span><span class="s">/</span><span class="${mem ? 'lm' : 'lg'}">${mem ? '로그인' : '비로그인'}</span><span class="s">/</span><span class="ip">${ip}</span><span class="s">/</span><span class="md">${modes[r > .7 ? 1 : 0]}</span><span class="s">/</span><span class="al-ev ${a[1]}">${a[0]}</span></div>`;
+      return `<div class="al-tl"><span class="t">[${tm}]</span> <span class="u">${dev}</span><span class="s">/</span><span class="${mem ? 'lm' : 'lg'}">${mem ? '로그인' : '비로그인'}</span><span class="s">/</span><span class="ip">${ip}</span><span class="s">/</span><span class="md">판타지</span><span class="s">/</span><span class="al-ev ${a[1]}">${a[0]}</span></div>`;
     }).join('');
-    return `<div class="al-term"><div class="al-term-bar"><i></i><i></i><i></i><span>접속 로그 — ${this.label(this.days)} · 최근 ${n}건 · 형식: [시간] 유저 이름/로그인 유무/IP/모드/내용</span></div>
+    return `<div class="al-term"><div class="al-term-bar"><i></i><i></i><i></i><span>활동 로그 — ${this.label(this.days)} · 최근 ${n}건 · 쿠폰 · 자원 획득 · 온라인 경기 · 교환 · 팩 개봉 · 강화 · 형식: [시간] 유저 이름/로그인 유무/IP/모드/내용</span></div>
       <div class="al-term-body">${rows}<div class="al-tl al-cur">$ <span class="al-blink">▍</span></div></div></div>`;
   },
   // 로그 탭 위: 코인 (판타지, 예시) — 전체 지급 · 이벤트 지급 · 많이 번 TOP 5 · 많이 가진 TOP 5
