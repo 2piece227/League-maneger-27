@@ -442,7 +442,18 @@ const Kit3 = {
 
   // ---------- 쓰는 때 (use 규칙) ----------
   //  value: 엔진과 같은 눈금 (기대 피해 비율 × 명중 + 상태이상 가치). 규칙은 문턱(쓰지 않음) · 가산
+  //  재시전 단계(2단 · 3단): 창이 곧 닫히면(REC.left초) 쓸 이유를 더한다 — 아무 판단도 서지 않으면 사거리 안 적에게라도 (아칼리 R2 · 요네 E · 리 신 Q2 …)
+  REC: { left: 1.5, add: .25, min: .3 },
   value(g, f, a, sk, foes, us, low) {
+    const r = this.value0(g, f, a, sk, foes, us, low);
+    if (sk.stage == null || sk.stage === 0 || !a.k3) return r;
+    const re = a.k3.re[sk.key], t = this.t(g); if (!re || re.until - t > this.REC.left) return r;
+    if (r) return { ...r, v: Math.max(this.REC.min, (r.v || 0) + this.REC.add) };
+    if (sk.kind === 'ally' || sk.kind === 'self') return null;
+    const r2 = this.valueAtk(g, f, a, sk, foes.filter(q => !this.untargetable(q, t)), us, ['always']);
+    return r2 ? { ...r2, v: Math.max(this.REC.min, r2.v || 0) } : null;
+  },
+  value0(g, f, a, sk, foes, us, low) {
     const sp = sk.k3, D = Sim.dist, t = this.t(g), fled = a.fled === f.id;
     const use = [].concat(sp.use || 'always'), U = n => use.includes(n);
     foes = foes.filter(q => !this.untargetable(q, t) && !(sk.fx && sk.fx.s === 'target' && this.hidden(q, t)));   // 은신한 적은 대상 지정 스킬로 못 노린다
@@ -553,6 +564,12 @@ const Kit3 = {
     if (!p.k3) return []; const t = this.t(g), by = {};
     for (const x of p.k3.st) if (x.sk && x.until > t) { const left = x.until - t, tot = Math.max(left, x.until - x.t0); if (!by[x.sk] || left > by[x.sk][1]) by[x.sk] = [x.sk, left, tot]; }
     return Object.values(by).sort((a, b) => b[1] - a[1]).slice(0, 2);
+  },
+  //  재시전 창 (화면): [[키, 다음 단계(1부터), 남은, 창 길이, 지금 쓸 수 있나], …]
+  recastLeft(g, p) {
+    if (!p.k3) return []; const t = this.t(g), out = [];
+    for (const [key, r] of Object.entries(p.k3.re || {})) { if (!r || !(r.until > t) || key.length > 1) continue; const sk = this.kit(p).find(s => s.key === key && s.stage === r.stage); out.push([key, (r.stage || 1) + 1, r.until - t, Math.max(.1, r.until - r.at), !sk || t >= r.at + (sk.k3.gap ?? .5)]); }
+    return out.slice(0, 2);
   },
   ultLeft(g, p) {
     if (!p.k3) return null; const t = this.t(g); let best = null;

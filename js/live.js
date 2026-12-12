@@ -701,6 +701,16 @@ const Live = {
   },
   // Q · W · E 자기 강화 (잭스 E · 코그모 W · 시비르 W …): 얼굴 오른쪽에 작은 아이콘 + 남은 시간 고리 (청록)
   buffBadges(c, g, p, x, y, R, TAU) {
+    // 재시전 가능 (아칼리 R2 · 리 신 Q2 …): 얼굴 왼쪽에 그 스킬 아이콘 + 단계 숫자 + 남은 창 (흰 고리, 아직 못 쓰면 흐리게)
+    const RC = typeof Kit3 !== 'undefined' && Kit3.recastLeft ? Kit3.recastLeft(g, p) : [];
+    RC.forEach(([key, st, left, tot, ok], i) => {
+      const r = Math.max(6, R * .4), bx = x - R * 1.15, by = y - R * .1 + i * r * 2.5, q = Math.max(0, Math.min(1, left / tot)), src = this.skIcon(g, p.vgC || p.c, key), im = src && this.simg(src);
+      c.save(); c.globalAlpha = ok ? 1 : .5; c.fillStyle = 'rgba(5,8,14,.92)'; c.beginPath(); c.arc(bx, by, r + 2, 0, TAU); c.fill(); c.beginPath(); c.arc(bx, by, r, 0, TAU); c.clip();
+      if (im && im.complete && im.naturalWidth) c.drawImage(im, bx - r, by - r, r * 2, r * 2); else { c.fillStyle = '#556'; c.fill(); }
+      c.restore(); c.save(); c.globalAlpha = ok ? 1 : .5;
+      c.lineWidth = 2; c.strokeStyle = '#ffffff'; c.beginPath(); c.arc(bx, by, r + 1.2, -Math.PI / 2, -Math.PI / 2 + TAU * q); c.stroke();
+      c.font = `800 ${Math.round(r * 1.05)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.9)'; c.fillStyle = '#fff'; c.strokeText(st, bx + r * .75, by + r * .7); c.fillText(st, bx + r * .75, by + r * .7); c.restore();
+    });
     const L = typeof Kit3 !== 'undefined' && Kit3.buffLeft ? Kit3.buffLeft(g, p) : []; if (!L.length) return;
     L.forEach(([key, left, tot], i) => {
       const r = Math.max(5, R * .34), bx = x + R * 1.05, by = y + R * .05 + i * r * 2.5, q = Math.max(0, Math.min(1, left / tot)), src = this.skIcon(g, p.vgC || p.c, key), im = src && this.simg(src);
