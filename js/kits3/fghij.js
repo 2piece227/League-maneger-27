@@ -737,30 +737,63 @@
 
   // ================= 일라오이 =================
   //  패시브 촉수(주기적으로 생김 · 스킬이 부르면 내려친다 · 챔피언을 맞히면 잃은 체력 5% 회복) · Q 촉수 강타 · W 혹독한 가르침(도약 평타 + 촉수 전부) · E 영혼 시험(영혼 → 그릇: 촉수가 스스로 친다) · R 신앙의 도약(챔피언마다 촉수)
-  //  근사: 촉수는 지형 대신 일라오이 근처에 생긴다 · 영혼이 받은 피해 전달 대신 3초 뒤 그릇이 된다
+  //  촉수: 주기적으로(20~7.25초) 가장 가까운 지형(벽) 가에 생긴다 (근처 900 안에 벽이 없거나 이미 촉수가 있으면 안 생김). 2초 뒤부터 쓸 수 있다
+  //  E 영혼: 맞은 챔피언의 영혼을 일라오이 앞으로 끌어낸다(7초 · 그때 체력 · 같은 방어). 영혼이 받은 피해의 25~45%(+공격력 100당 8%)가 본체로 간다
+  //   영혼이 죽거나 본체가 1500 밖으로 벗어나면 그릇(3초 · 둔화 80% 1.5초 · 곁에 촉수). 일라오이는 영혼이 있으면 평타 · W를 영혼에게 쓴다 (설계: 그릇 만들기)
   const tents = (a, t) => K.st(a).units.filter(u => u.name === 'tent' && u.until > t);
   const tentAt = (g, a, at, dur = 60) => { K.summon(g, a, { name: 'tent', dur, follow: false, max: 8, tank: false }, { key: 'P', to: at }); const u = K.st(a).units.filter(x => x.name === 'tent').slice(-1)[0]; u.pos = Sim.clampP(at); u.nx = T(g) + 2; return u; };
+  // 가장 가까운 벽 가 (벽 바로 앞, 일라오이 쪽): 16방향 · 0.5칸 간격으로 6칸까지
+  const tentWall = (g, a) => {
+    for (let r = .5; r <= 6 + 1e-6; r += .5) for (let i = 0; i < 16; i++) {
+      const an = i / 16 * Math.PI * 2, c = Math.cos(an), s2 = Math.sin(an), p = [a.pos[0] + c * r, a.pos[1] + s2 * r];
+      if (K.isWall(g, p)) { const q = [a.pos[0] + c * Math.max(0, r - .5), a.pos[1] + s2 * Math.max(0, r - .5)]; return K.isWall(g, q) ? null : q; }
+    }
+    return null;
+  };
+  const slamD = a => { const A = ST(a); return (L(a, 9, 162) + 1.05 * A.ad + .4 * A.ap) * (1 + R(a, 'Q', [.1, .15, .2, .25, .3])); };
+  const ilPct = a => R(a, 'E', [.25, .3, .35, .4, .45]) + .08 * ST(a).ad / 100;
+  const spOf = (g, a, q) => { const s = a.k3 && a.k3.spirit; return s && s.until > T(g) && s.hp > 0 && !s.q.dead && (!q || s.q === q) ? s : null; };
+  const vessel = (g, a, q) => {
+    const k = K.st(a); k.spirit = null; K.takeMark(q, 'spirit', a); if (q.dead) return;
+    K.addMark(g, a, q, 'vessel', 1, 1, 3); K.add(g, q, 'ms', -.8, 1.5, a, { id: 'illE' }); tentAt(g, a, offs(q.pos, 2), 20);
+  };
+  // 영혼에게 준 피해(완화 전 d): 영혼 체력은 본체 방어로 깎이고, 본체는 그 일부를 받는다
+  const toSpirit = (g, a, sp, d, f, tag) => {
+    sp.hp -= Sim3.frac(a, sp.q, d) * mhp(sp.q);
+    K.hurt(g, a, sp.q, K.scale(d, ilPct(a)), f, tag);
+    if (sp.hp <= 0 && K.st(a).spirit === sp) vessel(g, a, sp.q);
+  };
   const slam = (g, a, q, f) => {
     if (q.dead) return;
     const t = T(g), kq = K.st(q), s = kq.ilS && kq.ilS.t > t - .5 ? kq.ilS : (kq.ilS = { t, n: 0 }), x = s.n === 0 ? 1 : s.n === 1 ? .5 : .25; s.n++; s.t = t;
-    const A = ST(a), d = (L(a, 9, 162) + 1.05 * A.ad + .4 * A.ap) * (1 + R(a, 'Q', [.1, .15, .2, .25, .3])) * x;
-    K.hurt(g, a, q, { p: d }, f, 'pet:P');
+    K.hurt(g, a, q, { p: slamD(a) * x }, f, 'pet:P');
     Sim3.heal(g, a, (1 - a.hp) * mhp(a) * .05);
   };
   const slamAll = (g, a, q, f) => tents(a, T(g)).filter(u => Sim.dist(u.pos, q.pos) < 850 / 150 + .5).forEach(() => slam(g, a, q, f));
   const offs = (p, i) => [p[0] + Math.cos(i * 2.1) * 2, p[1] + Math.sin(i * 2.1) * 2];
   K.def('Illaoi', {
+    _tent: (g, a, at) => tentAt(g, a, at),   // 테스트용
     P: {
-      fight(g, a) { const t = T(g); if (!tents(a, t).some(u => Sim.dist(u.pos, a.pos) < 6)) tentAt(g, a, offs(a.pos, 1)); },
       tick(g, a) {
-        const k = K.st(a), t = T(g), f = g.fights.find(x => x.mem.has(a)); if (!f) return;
-        if (t >= (k.tNext || 0)) { k.tNext = t + L(a, 20, 7.25); if (tents(a, t).filter(u => Sim.dist(u.pos, a.pos) < 6).length < 3) tentAt(g, a, offs(a.pos, (k.ti = (k.ti || 0) + 1))); }
-        // 그릇 · 영혼: 촉수가 스스로 친다 (R 중에는 두 배 빠르게)
-        const vs = g.pl.filter(q => q.side !== a.side && !q.dead && (K.mark(q, 'spirit', a) || K.mark(q, 'vessel', a)));
-        if (!vs.length) return;
-        const every = L(a, 4.5, 3.5) * ((k.illR || 0) > t ? .5 : 1);
-        tents(a, t).forEach(u => { if (t < (u.nx || 0)) return; const q = vs.find(q => Sim.dist(u.pos, q.pos) < 850 / 150 + .5); if (q) { u.nx = t + every; slam(g, a, q, f); } });
+        const k = K.st(a), t = T(g);
+        if (t >= (k.tNext || 0) && !a.dead && !a.recall) {
+          const at = tentWall(g, a); k.tNext = t + L(a, 20, 7.25);
+          if (at && !tents(a, t).some(u => Sim.dist(u.pos, at) < 3)) tentAt(g, a, at);
+          else if (!at) k.tNext = t + 1;   // 벽이 없으면 가까이 갈 때까지 기다린다
+        }
+        const f = g.fights.find(x => x.mem.has(a)); if (!f) return;
+        // 영혼: 본체가 1500 밖이면 끊겨 그릇 / 촉수는 영혼을 먼저, 없으면 가장 가까운 그릇을 스스로 친다 (R 중에는 두 배 빠르게)
+        const sp = a.k3.spirit; if (sp && (sp.until <= t || sp.q.dead)) a.k3.spirit = null;
+        else if (sp && Sim.dist(sp.q.pos, sp.pos) > 1500 / 150) vessel(g, a, sp.q);
+        const every = L(a, 4.5, 3.5) * ((k.illR || 0) > t ? .5 : 1), sp2 = spOf(g, a);
+        const vs = g.pl.filter(q => q.side !== a.side && !q.dead && K.mark(q, 'vessel', a));
+        tents(a, t).forEach(u => {
+          if (t < (u.nx || 0)) return;
+          if (sp2 && Sim.dist(u.pos, sp2.pos) < 850 / 150 + .5) { u.nx = t + every; toSpirit(g, a, sp2, { p: slamD(a) }, f, 'pet:P'); return; }
+          const q = vs.filter(q => Sim.dist(u.pos, q.pos) < 850 / 150 + .5).sort((x, y) => Sim.dist(u.pos, x.pos) - Sim.dist(u.pos, y.pos))[0]; if (q) { u.nx = t + every; slam(g, a, q, f); }
+        });
       },
+      hit(g, a, v, ctx) { const sp = spOf(g, a, v); if (!sp) return; sp.hp -= Sim3.frac(a, v, ctx.r) * mhp(v); ctx.r = K.scale(ctx.r, ilPct(a)); if (sp.hp <= 0) vessel(g, a, v); },
     },
     Q: { shape: 'line', r: 850, w: 200, ct: .75, fx: [{ call(g, c, q) { slam(g, c.a, q, c.f); } }],
       dmgEst(g, a, q) { const A = ST(a); return Sim3.frac(a, q, { p: (L(a, 9, 162) + 1.05 * A.ad + .4 * A.ap) * (1 + R(a, 'Q', [.1, .15, .2, .25, .3])) }); } },
@@ -768,12 +801,20 @@
     W: { shape: 'target', r: 400, hit: 'sure',
       cd(a) { return 4 * (K.g && (K.st(a).illR || 0) > T(K.g) ? .5 : 1); },
       self: [{ dash: 'target', gap: 1 }, reset],
-      fx: [{ call(g, c, q) { const A = ST(c.a); K.hurt(g, c.a, q, { p: Math.max(R(c.a, 'W', [20, 30, 40, 50, 60]), (R(c.a, 'W', [3, 3.5, 4, 4.5, 5]) + 4 * A.ad / 100) / 100 * mhp(q)) }, c.f, 'skill:W'); slamAll(g, c.a, q, c.f); } }],
+      fx: [{ call(g, c, q) {
+        const a = c.a, A = ST(a), d = { p: Math.max(R(a, 'W', [20, 30, 40, 50, 60]), (R(a, 'W', [3, 3.5, 4, 4.5, 5]) + 4 * A.ad / 100) / 100 * mhp(q)) }, sp = spOf(g, a, q);
+        if (sp) { toSpirit(g, a, sp, d, c.f, 'skill:W'); tents(a, T(g)).filter(u => Sim.dist(u.pos, sp.pos) < 850 / 150 + .5).forEach(() => { if (spOf(g, a, q)) toSpirit(g, a, sp, { p: slamD(a) }, c.f, 'pet:P'); }); return; }   // 영혼에게 뛰어든다
+        K.hurt(g, a, q, d, c.f, 'skill:W'); slamAll(g, a, q, c.f);
+      } }],
       dmgEst(g, a, q) { return Math.max(R(a, 'W', [20, 30, 40, 50, 60]) / mhp(q), (R(a, 'W', [3, 3.5, 4, 4.5, 5]) + 4 * ST(a).ad / 100) / 100) * .7 + tents(a, T(g)).filter(u => Sim.dist(u.pos, q.pos) < 6.2).length * .04; } },
+    // E 영혼 시험: 첫 적 챔피언의 영혼을 0.75초 동안 일라오이 앞으로 끌어낸다 (영혼이 살아 있으면 다시 못 쓴다)
     E: { shape: 'line', r: 950, w: 100, spd: 1900, ct: 1,
+      need: (a, g) => !g || !spOf(g, a),
       hits(a, to, tg, foes) { const q = firstOn(a, to, foes, 100, 950 / 150); return q ? [q] : []; },
-      fx: [{ mark: 'spirit', n: 1, max: 1, dur: 7 },
-        { delay: 3, call(g, c, q) { if (!K.mark(q, 'spirit', c.a)) return; K.takeMark(q, 'spirit', c.a); K.addMark(g, c.a, q, 'vessel', 1, 1, 3); K.add(g, q, 'ms', -.8, 1.5, c.a, { id: 'illE' }); tentAt(g, c.a, offs(q.pos, 2), 20); } }],
+      fx: [{ mark: 'spirit', n: 1, max: 1, dur: 7 }, { call(g, c, q) {
+        const a = c.a, dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1;
+        K.st(a).spirit = { q, hp: Math.max(0, q.hp) * mhp(q), pos: Sim.clampP([a.pos[0] + dx / Lh * 1.2, a.pos[1] + dy / Lh * 1.2]), until: T(g) + 7 };
+      } }],
       dmgEst(g, a) { return tents(a, T(g)).length * .05 + .06; } },
     R: { shape: 'self', rad: 500, hit: 'sure', ct: .5,
       self: [{ buff: 'unstop', v: 1, dur: .5 }],
@@ -803,22 +844,34 @@
       dmgEst(g, a, q) { return fr(a, q, 'WM', 1, 'W'); },
       bonus(g, a, tg, hits) { return Sim3.incoming(g, a, g.pl.filter(q => q.side !== a.side && !q.dead)) > .04 ? .15 : 0; } },
     E: { shape: 'circle', r: 775, rad: 200, spd: 2000, fx: [{ dmg: 'E' }, { cc: 'stun', dur: .75 }, unst] },
-    // R: 맞힌 챔피언 둘레 칼날 벽 2.5초 — 근사: 벽을 지나는 몫을 피해 40% · 둔화 90% 1.5초로
-    R: { shape: 'line', r: 1000, w: 320, spd: 2000, ct: .4, fx: [{ dmg: 'R', x: 1.4 }, unst, { slow: .9, dur: 1.5 }],
-      bonus(g, a, tg, hits) { return .1 + .06 * hits.length; } },   // 한타 열기 (칼날 벽 · 불안정 → Q 연속)
+    // R 선봉의 칼날: 맞힌 적 모두 피해 · 불안정 표식. 첫 챔피언 둘레에 칼날 울타리 2.5초 (반경 약 300) — 울타리를 처음 지나는 적은 같은 피해 + 둔화 90% 1.5초
+    //  울타리 안팎은 0.25초마다 본다: 지난 판정과 안 · 밖이 바뀐 적이 지나간 것
+    R: { shape: 'line', r: 1000, w: 320, spd: 2000, ct: .4, fx: [{ dmg: 'R' }, unst],
+      after: [{ call(g, c) {
+        const a = c.a, q0 = c.hits[0]; if (!q0) return; const at = [...q0.pos], RR = 300 / 150, side = new Map(), done = new Set();
+        g.pl.filter(q => q.side !== a.side && !q.dead).forEach(q => side.set(q, Sim.dist(q.pos, at) < RR));
+        K.zone(g, a, { rad: 1200, dur: 2.5, every: .25, at: 'to', fx: [{ call(g2, c2, q) {
+          const inn = Sim.dist(q.pos, at) < RR, was = side.get(q); side.set(q, inn);
+          if (was == null || was === inn || done.has(q)) return; done.add(q);
+          hit(g2, c2, q, 'R'); K.add(g2, q, 'ms', -.9, 1.5, a, { id: 'ireR' }); K.addMark(g2, a, q, 'unst', 1, 1, 5);
+        } }] }, { ...c, to: at });
+      } }],
+      dmgEst(g, a, q) { return fr(a, q, 'R') * 1.5; },
+      bonus(g, a, tg, hits) { return .1 + .06 * hits.length; } },   // 한타 열기 (칼날 울타리 · 불안정 → Q 연속)
   });
 
   // ================= 아이번 =================
   //  패시브(정글 몹 공격 못 함 → 운영 엔진 몫) · Q 덩굴 올가미(속박 · 아군이 따라 뛰어간다) · W 덤불(그 안 아군 평타 추가 마법) · E 씨앗(보호막 → 2초 뒤 폭발 둔화) · R 데이지(소환수 · 같은 대상 3타 띄움)
-  //  근사: 데이지 공격력 · 덤불 충전 시간은 어림 · 덤불은 8초짜리 지역
+  //  W 덤불: 45초 (충전 3개 · 20초). 아이번은 아무 덤불(맵 덤불 포함) 안에서 평타 추가 마법 피해 (나온 뒤 3초) · 아이번 1000 안의 아군도 덤불 안이면 (나온 뒤 1.5초)
+  //  엔진 한계: 데이지의 체력 · 공격력 · 공속은 자료에 없어 어림값 (같은 대상 3타 충격파 · 띄움은 실제대로)
   K.def('Ivern', {
     dm: { RD: { t: 'm', b: [70, 100, 130], r: [[[30, 30, 30], 'ap']] } },
     Q: { shape: 'line', r: 1150, w: 160, spd: 1300, ct: .25,
       hits(a, to, tg, foes) { const q = firstOn(a, to, foes, 160, 1150 / 150); return q ? [q] : []; },
       fx: [{ dmg: 'Q' }, { cc: 'root', dur: 1.6, durF: (g, c) => R(c.a, 'Q', [1.6, 1.7, 1.8, 1.9, 2]) / 1.6 },
         { call(g, c, q) { const al = Sim.alive(g, c.a.side).filter(x => x !== c.a && x.rng < 5 && Sim.dist(x.pos, q.pos) < 9 && Sim.dist(x.pos, q.pos) > x.rng)[0]; if (al) Sim3.moveToward(g, al, q.pos, Sim.dist(al.pos, q.pos) - 1); } }] },
-    W: { shape: 'point', r: 1000, hit: 'sure', kind: 'self', ammo: { n: 3, re: 30 }, gapA: 1, ct: .25, fx: [],
-      self: [{ zone: { rad: 450, dur: 8, every: 1, at: 'to', ally: [{ call(g, c, q) { const a = c.a, me = q === a, v = me ? R(a, 'W', [20, 27.5, 35, 42.5, 50]) + .2 * AP(a) : R(a, 'W', [10, 15, 20, 25, 30]) + .1 * AP(a); K.add(g, q, 'ivW', v, me ? 3 : 1.5, a, { id: 'ivW' }); } }] } }],
+    W: { shape: 'point', r: 1000, hit: 'sure', kind: 'self', ammo: { n: 3, re: 20 }, gapA: .5, cdFix: 1, ct: .25, fx: [],
+      self: [{ call(g, c) { const a = c.a; K.summon(g, a, { name: 'brush', dur: 45, follow: false, max: 9 }, c); const u = K.st(a).units.filter(x => x.name === 'brush').slice(-1)[0]; u.pos = Sim.clampP(c.to); } }],
       when(g, f, a, foes, us) {
         const t = T(g); if ((K.st(a).wAt || -99) > t - 7) return null;
         const al = us.filter(x => !x.dead && x !== a && x.rng >= 5 && foes.some(q => Sim.dist(q.pos, x.pos) < x.rng + 1));
@@ -834,18 +887,47 @@
       self: [{ summon: { name: 'daisy', dur: 45, follow: 1, max: 1, dmg: 'RD', rk: 'R', as: .7, rng: 1.2, fragile: .012,
         on: [{ call(g, c, q) { const k = K.st(c.a), t = T(g); k.dsN = k.dsQ === q ? (k.dsN || 0) + 1 : 1; k.dsQ = q; if (k.dsN >= 3 && t >= (k.dsCd || 0)) { k.dsN = 0; k.dsCd = t + 3; foesOf(g, c.a, q.pos, 1.8).forEach(x => { K.add(g, x, 'knockup', 1, 1, c.a); K.hurt(g, c.a, x, K.amt(c.a, 'RD', x, 'R'), c.f, 'pet:R'); }); } } }] } }] },
   });
-  // 덤불 강화 평타 (아이번 W): 평타 계기 공통 훅 — 아이번이 건 상태가 있는 모든 챔피언(옛 층 포함)
-  if (typeof Sim3 !== 'undefined' && Sim3.hook) Sim3.hook('hit', (g, a, v, ctx) => { if (!a.k3 || !a.k3.st.length) return; const b = K.live(a, T(g)).find(x => x.type === 'ivW'); if (b) ctx.r.m = (ctx.r.m || 0) + b.v; });
+  // 덤불 강화 평타 (아이번 W): 평타 계기 공통 훅 — 같은 편에 아이번이 있는 모든 챔피언(옛 층 포함). 덤불 안이거나 나온 지 얼마 안 됐으면
+  const ivBrush = (g, iv, pos) => K.inBush(pos) || (iv.k3 && iv.k3.units.some(u => u.name === 'brush' && u.until > T(g) && Sim.dist(u.pos, pos) < 450 / 150));
+  const ivBonus = (g, iv, p) => {
+    if (iv.dead || Sim3.rank(iv, 'W') < 1) return 0;
+    const me = p === iv, t = T(g), k = K.st(p); if (!me && Sim.dist(p.pos, iv.pos) > 1000 / 150) return 0;
+    if (ivBrush(g, iv, p.pos)) k.ivT = t; else if (t - (k.ivT ?? -99) > (me ? 3 : 1.5)) return 0;
+    return me ? R(iv, 'W', [20, 27.5, 35, 42.5, 50]) + .2 * AP(iv) : R(iv, 'W', [10, 15, 20, 25, 30]) + .1 * AP(iv);
+  };
+  if (typeof Sim3 !== 'undefined' && Sim3.hook) {
+    Sim3.hook('hit', (g, a, v, ctx) => { const iv = g.pl.find(p => p.c === 'Ivern' && p.side === a.side); if (iv) { const b = ivBonus(g, iv, a); if (b) ctx.r.m = (ctx.r.m || 0) + b; } });
+    // 덤불을 나온 시각을 알려고 1초마다 덤불 안인지 적어 둔다
+    Sim3.hook('tick', (g, p) => { if (p.c !== 'Ivern' || p.dead) return; g.pl.forEach(q => { if (q.side === p.side && !q.dead && (q === p || Sim.dist(q.pos, p.pos) <= 1000 / 150) && ivBrush(g, p, q.pos)) K.st(q).ivT = T(g); }); });
+  }
 
   // ================= 잔나 =================
-  //  패시브 순풍(추가 이속 비례 평타 · W 추가 피해) · Q 울부짖는 돌풍(근사: 1초쯤 모아 띄움 0.8초) · W 서풍(둔화) · E 폭풍의 눈(아군 보호막 + 공격력, 둔화 · 띄움 적중 시 쿨 20% 반환) · R 계절풍(밀어내기 + 3초 채널링 회복)
+  //  패시브 순풍(추가 이속 비례 평타 · W 추가 피해) · Q 울부짖는 돌풍(모은 시간만큼 사거리 · 피해 · 띄움↑) · W 서풍(둔화) · E 폭풍의 눈(아군 보호막 + 공격력, 둔화 · 띄움 적중 시 쿨 20% 반환) · R 계절풍(밀어내기 + 3초 채널링 회복)
   const bmsJ = a => 345 * (R(a, 'W', [.06, .07, .08, .09, .1]) + .02 * AP(a) / 100) + 45;
   K.def('Janna', {
+    dm: {
+      QM: { t: 'm', b: [55, 90, 125, 160, 195], r: [[[50, 50, 50, 50, 50], 'ap']] },   // 바로 날린 피해 (모으지 않음)
+      QS: { t: 'm', b: [10, 15, 20, 25, 30], r: [[[10, 10, 10, 10, 10], 'ap']] },      // 1초 모을 때마다 더
+    },
     P: {
       hit(g, a, v, ctx) { ctx.r.m += .3 * bmsJ(a); },
       cast(g, a, sk, hits) { if (!hits.length || !'QWR'.includes(sk.key[0])) return; const t = T(g), E = kitSk(a, 'E'); if (E && (a.cd2.E || 0) > t) a.cd2.E = Math.max(t, a.cd2.E - .2 * K.cdOf(a, E)); },
     },
-    Q: { shape: 'line', r: 1100, w: 240, spd: 900, fx: [{ dmg: 'Q' }, { cc: 'knockup', dur: .8 }] },
+    // Q 울부짖는 돌풍: 회오리를 최대 3초 모았다 날린다 — 1초마다 피해 +(10~30 +10% AP) · 띄움 0.5→1.25초 · 사거리 1100→1750 · 속도 880→1408. 모으는 동안에도 움직이고 다른 스킬을 쓴다
+    //  설계: 적이 우리 쪽(잔나 · 딜러 4칸 안)으로 들어오면 바로 날리고(tap), 아니면 3초 모아 날린다(full: 그때 직선 위의 적)
+    Q: { modes: {
+      tap: { shape: 'line', r: 1100, w: 240, spd: 880,
+        when(g, f, a, foes, us) { return foes.some(q => us.some(x => (x === a || Sim.isCarry(x)) && D(q, x) < 4)) ? {} : null; },
+        fx: [{ dmg: 'QM' }, { cc: 'knockup', dur: .5 }] },
+      full: { shape: 'line', r: 1750, w: 240, spd: 1408, hit: 'sure',
+        when(g, f, a, foes, us) { return foes.some(q => us.some(x => (x === a || Sim.isCarry(x)) && D(q, x) < 4)) ? null : {}; },
+        fx: [{ delay: 3, call(g, c, q) {
+          const a = c.a, far = 1750 / 150; if (a.dead || q.dead || D(q, a) > far || Sim3.seg(a.pos, Sim3.past(a.pos, c.to, far), q.pos) > 240 / 300 + .8) return;
+          if (g.r() >= Sim3.hitP(g, a, c.sk.fx, q, c.sk)) return;   // 날아가는 동안 피할 수 있다
+          const d = K.amt(a, 'QM', q, 'Q'), e = K.amt(a, 'QS', q, 'Q'); K.hurt(g, a, q, { m: d.m + 3 * e.m }, c.f, 'skill:Q'); K.add(g, q, 'knockup', 1, 1.25, a);
+        } }],
+        dmgEst(g, a, q) { return fr(a, q, 'QM') + 3 * fr(a, q, 'QS', 1, 'Q') * .6; } },
+    } },
     W: { shape: 'target', r: 550, hit: 'sure', ct: .25,
       fx: [{ dmg: 'W' }, { call(g, c, q) { K.hurt(g, c.a, q, { m: .3 * bmsJ(c.a) }, c.f, 'skill:W'); K.add(g, q, 'ms', -Math.min(.99, R(c.a, 'W', [.2, .24, .28, .32, .36]) + .06 * AP(c.a) / 100), 2, c.a, { id: 'janW' }); } }] },
     E: { shape: 'ally', r: 800, hit: 'sure', kind: 'ally', to: 'ally',

@@ -87,8 +87,8 @@
     const sh = v.shred && v.shred.until > t ? v.shred.v : 0, ea = x => Math.max(0, x * (1 - sh) * (1 - A.armPen) - A.leth);
     return (100 + ea(arm)) / (100 + ea(Math.max(0, arm - .5 * barm)));
   };
-  // W 충전 시간: 맞고 있거나 · 대상이 묶여 있거나 · 총공세면 끝까지(0.9초: 기절 · 고정 피해 최대), 아니면 최소 0.4초로 바로 튕겨 나간다
-  const ksCh = (g, a, c) => (ksAll(a) || (c.tg && (c.tg.cc || 0) > K.t(g)) || Sim3.incoming(g, a, c.foes || []) > 0 ? .9 : .4);
+  // W 충전 시간: 총공세거나 · 대상이 묶여 있거나 · 바로 앞(375유닛 안)이라 못 빠져나가면 끝까지(0.9초: 기절 · 고정 피해 최대), 멀어지는 대상이면 최소 0.4초로 바로 튕겨 나간다
+  const ksCh = (g, a, c) => (ksAll(a) || !c.tg || (c.tg.cc || 0) > K.t(g) || D(c.tg, a) <= 375 / 150 ? .9 : .4);
   K.def('KSante', {
     dm: { W2: { t: 't', b: [36, 60, 84, 108, 132], r: [[[6.4], 'tmax', { barm: 1.6, bmr: 1.6 }]] },   // 총공세 W 추가 고정 피해 (최대 충전)
       R1: { t: 'p', b: [80, 115, 150] }, R2: { t: 'p', b: [80, 115, 150], r: [[[5], 'bhp']] } },   // R 날리기 피해 · 벽 너머 일격 (데이터 R은 둘의 합)
@@ -226,7 +226,7 @@
       },
       after(g, a, v) {
         const t = K.t(g); if (a.dead || !K.canAct(a, t, 'dash')) return;
-        const foes = foesOf(g, a); if (foes.some(q => q.rng < 3 && D(q, a) < q.rng + 1.2)) K.dash(g, a, { dash: 'away', d: 225 / 150 }, { foes });
+        const foes = foesOf(g, a); if (foes.some(q => q.rng < 5 && D(q, a) < q.rng + .5)) K.dash(g, a, { dash: 'away', d: 225 / 150 }, { foes });
       },
     },
     Q: { shape: 'line', r: 1200, w: 80, spd: 2400, stop: 1, ct: .25,
