@@ -465,7 +465,7 @@ const Packs = {
       if (gb && FZ) { const F = Fantasy.F(), i = +gb.dataset.gift, pk = this.mk(F.gift[i]); if (!pk) return; F.gift.splice(i, 1); PackFX.sfx('open');   // 보상 팩: 목록에서 빼고 바로 연다 (빼는 것도 같은 저장에 묶인다)
         const cs = this.open(pk); if (pk.scout) { Fantasy.pendScout(pk, cs); return this.play(pk, cs, sel => { Fantasy.gain(sel); Fantasy.pendScout(null); this.render(el); }); }
         if (typeof FzEvent !== 'undefined') FzEvent.hit('pack');
-        Fantasy.gain(cs); return this.play(pk, cs, () => this.render(el)); }
+        typeof Track !== 'undefined' && Track.pack(pk, 1, cs); Fantasy.gain(cs); return this.play(pk, cs, () => this.render(el)); }
       const b = e.target.closest('[data-buy]'); if (!b || b.disabled) return;
       const pk = this.mk(b.dataset.buy), x = +b.dataset.x || 1; if (!pk) return;
       if (pk.g === 'admin' && !(typeof Fantasy !== 'undefined' && Fantasy.admin())) return UI.toast('관리자 전용 팩입니다');   // 화면에 안 보여도 구매 단계에서 한 번 더 막는다
@@ -480,11 +480,11 @@ const Packs = {
       if (pk.total) this.totAdd(pk);
       if (FZ && typeof FzEvent !== 'undefined') FzEvent.hit('pack', x === 10 ? 10 : 1);
       this.coins = FZ ? this.coins - cost : Math.max(0, this.coins - cost) || 500000; PackFX.sfx('open');
-      const got = cards => { if (FZ) Fantasy.gain(cards); return cards; };
+      const got = cards => { if (FZ) { Fantasy.gain(cards); typeof Track !== 'undefined' && Track.pack(pk, x === 10 ? 10 : 1, cards); } return cards; };
       if (x === 10) { const bonus = typeof pk.bulk === 'string' ? this.mk(pk.bulk) : null, cards = [];
         for (let i = 0; i < 10; i++) cards.push(...this.open(pk)); if (bonus) cards.push(...this.open(bonus));
         return this.play({ ...pk, bulkOf: 10, bonusName: bonus && bonus.name }, got(cards.sort((a, c) => c.ovr - a.ovr))); }
-      if (pk.scout && FZ) { const cs = this.open(pk); Fantasy.pendScout(pk, cs); return this.play(pk, cs, sel => { Fantasy.gain(sel); Fantasy.pendScout(null); this.render(el); }); }   // 스카우트: 고른 1장만 (고르기 전 3장은 저장해 둔다)
+      if (pk.scout && FZ) { const cs = this.open(pk); typeof Track !== 'undefined' && Track.pack(pk, 1, cs); Fantasy.pendScout(pk, cs); return this.play(pk, cs, sel => { Fantasy.gain(sel); Fantasy.pendScout(null); this.render(el); }); }   // 스카우트: 고른 1장만 (고르기 전 3장은 저장해 둔다)
       this.play(pk, got(this.open(pk)));
     };
   },
