@@ -85,6 +85,25 @@ const AdminLog = {
     const U = [['예시유저1', 1, 'career', 9.4], ['예시유저2', 1, 'fantasy', 8.1], ['기기 #a3f9', 0, 'career', 7.2], ['예시유저3', 1, 'career', 6.6], ['기기 #07c2', 0, 'fantasy', 5.3]];
     return `<div class="al-chart al-trend"><h4>이용 시간 TOP 5 <small>${this.label(this.days)}</small></h4><ol class="al-rank">${U.map(([nm, mem, mode, h], i) => { const s = Math.round(h * 3600 * k * (1 + this.seed(nm) * .2)); return `<li><span class="al-rk r${i + 1}">${i + 1}</span><b>${nm}</b><em class="${mem ? 'm' : 'g'}">${mem ? '로그인' : '비로그인'}</em><small>주로 ${mode === 'career' ? '커리어' : '판타지'}</small><span class="al-rbar"><i style="width:${h / 9.4 * 100}%"></i></span><b class="al-rt">${this.hms(s)}</b></li>`; }).join('')}</ol></div>`;
   },
+  // 그래프 탭: 기간별 접속 기록 선 그래프 (로그인 + 비로그인 합계). 1일이면 시간마다, 그 밖엔 하루마다 (전체 = 최근 90일)
+  lineChart() {
+    const one = this.days === 1, nd = Math.min(90, this.days);
+    const pts = one ? this.hourData().map(x => ({ l: x.h + '시', v: x.m + x.g }))
+      : Array.from({ length: nd }, (_, i) => { const t = nd - 1 - i, dt = new Date(Date.now() + 9 * 36e5 - t * 864e5); return { l: `${dt.getUTCMonth() + 1}/${dt.getUTCDate()}`, v: Math.round(247 * (1 + .16 * Math.sin(t * .9) + .07 * Math.cos(t * 2.3) + ((dt.getUTCDay() + 6) % 7 >= 5 ? .22 : 0) - t * .004)) }; });
+    const W = 760, Hh = 220, L = 40, R = 12, T = 14, B = 26, n = pts.length, mx = Math.ceil(Math.max(...pts.map(p => p.v)) * 1.1 / 10) * 10;
+    const x = i => L + (n === 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1)), y = v => T + (1 - v / mx) * (Hh - T - B);
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
+    const step = Math.max(1, Math.ceil(n / 8)), sum = pts.reduce((a, p) => a + p.v, 0);
+    return `<div class="al-chart al-trend"><h4>접속 기록 <small>${one ? '오늘 · 시간마다' : `${this.label(this.days)} · 하루마다`} · 로그인 + 비로그인 기기</small></h4>
+      <div class="al-lc-sum">${one ? '오늘 접속' : '기간 합계'} <b>${sum.toLocaleString()}</b>회 · 평균 <b>${Math.round(sum / n).toLocaleString()}</b>${one ? '/시간' : '/일'} · 최고 <b>${Math.max(...pts.map(p => p.v)).toLocaleString()}</b></div>
+      <svg class="al-lc" viewBox="0 0 ${W} ${Hh}">
+        <defs><linearGradient id="alLg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a8" stop-opacity=".35"/><stop offset="1" stop-color="#fff3a8" stop-opacity="0"/></linearGradient></defs>
+        ${[0, .25, .5, .75, 1].map(f => `<line x1="${L}" x2="${W - R}" y1="${y(mx * f)}" y2="${y(mx * f)}" class="g"/><text x="${L - 6}" y="${y(mx * f) + 4}" text-anchor="end">${Math.round(mx * f)}</text>`).join('')}
+        ${pts.map((p, i) => (i % step === 0 && n - 1 - i >= step * .6) || i === n - 1 ? `<text x="${x(i)}" y="${Hh - 6}" text-anchor="${i === n - 1 ? 'end' : i === 0 ? 'start' : 'middle'}">${p.l}</text>` : '').join('')}
+        <path d="${d}L${x(n - 1)},${y(0)}L${x(0)},${y(0)}Z" fill="url(#alLg)"/><path d="${d}" class="ln"/>
+        ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="${n > 40 ? 2 : 3.2}" class="pt"><title>${p.l} · ${p.v.toLocaleString()}대</title></circle>`).join('')}
+      </svg></div>`;
+  },
   render(el, tab = 'log') {
     this.tab = tab;
     el.innerHTML = `<div class="cr-page al-page">
@@ -129,6 +148,7 @@ const AdminLog = {
           <div class="al-pie-wrap"><div class="al-pie" style="--a:${mp}%"><div class="al-pie-in"><b>${N(md + gd)}</b><small>전체 기기</small></div></div>
             <div class="al-legend al-legend-v"><div><i class="m"></i>로그인 <b>${mp}%</b> <small>${N(md)}대</small></div><div><i class="g"></i>비로그인 <b>${Math.round((100 - mp) * 10) / 10}%</b> <small>${N(gd)}대</small></div></div></div>
         </div>
+      ${this.lineChart()}
       ${this.top5()}
       <div class="al-chart al-trend">
         <h4>시간대별 사용량 <small>${nd === 1 ? '오늘' : `최근 ${nd}일 평균`} · 한 시간마다 접속 기기 (한국 시간)</small></h4>
