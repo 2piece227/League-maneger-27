@@ -924,7 +924,7 @@
         fx: [{ delay: 3, call(g, c, q) {
           const a = c.a, far = 1750 / 150; if (a.dead || q.dead || D(q, a) > far || Sim3.seg(a.pos, Sim3.past(a.pos, c.to, far), q.pos) > 240 / 300 + .8) return;
           if (g.r() >= Sim3.hitP(g, a, c.sk.fx, q, c.sk)) return;   // 날아가는 동안 피할 수 있다
-          const d = K.amt(a, 'QM', q, 'Q'), e = K.amt(a, 'QS', q, 'Q'); K.hurt(g, a, q, { m: d.m + 3 * e.m }, c.f, 'skill:Q'); K.add(g, q, 'knockup', 1, 1.25, a);
+          const d = K.amt(a, 'QM', q, 'Q'), e = K.amt(a, 'QS', q, 'Q'); if (!d || !e) return; K.hurt(g, a, q, { m: d.m + 3 * e.m }, c.f, 'skill:Q'); K.add(g, q, 'knockup', 1, 1.25, a);
         } }],
         dmgEst(g, a, q) { return fr(a, q, 'QM') + 3 * fr(a, q, 'QS', 1, 'Q') * .6; } },
     } },

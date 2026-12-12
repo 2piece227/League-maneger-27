@@ -75,7 +75,7 @@ const Kit3 = {
   },
   unpossess(g, p) {
     if (!p.vgC) return;
-    p.c = p.vgC; p.vgC = null; p.k2 = null; p._csk = null; p.vgTok = (p.vgTok || 0) + 1; p.vgUntil = 0;
+    p.vgLast = p.c; p.c = p.vgC; p.vgC = null; p.k2 = null; p._csk = null; p.vgTok = (p.vgTok || 0) + 1; p.vgUntil = 0;
     for (const k of Object.keys(p.cd2 || {})) if (k[0] !== 'R') delete p.cd2[k];
     Object.assign(p.cd2, p.vgCd || {}); p.vgCd = null;
   },
@@ -112,7 +112,7 @@ const Kit3 = {
     const c = own ? p.vgC : p.c, S = this.S[c] || {};
     if (S.dm && S.dm[ref]) return S.dm[ref];
     if (typeof Champs3 !== 'undefined') Champs3.patch(c);
-    return ((own || !p.vgC) && p.dmgOv && p.dmgOv[ref]) || (CStats.dmg[c] || {})[ref] || (p.vgC && !own ? this.data({ c: p.vgC }, ref) : null);
+    return ((own || !p.vgC) && p.dmgOv && p.dmgOv[ref]) || (CStats.dmg[c] || {})[ref] || (p.vgC && !own ? this.data({ c: p.vgC }, ref) : p.vgLast && !p.vgC ? this.data({ c: p.vgLast }, ref) : null);   // 빙의가 끝난 뒤 터지는 빌린 스킬 (잔나 Q 모으기 등)
   },
   // 스킬 한 방의 실제 피해 {p, m, t} (CStats.skillDmg와 같은 식, ADJ 없이 · 버프 스탯으로). rk: 랭크 기준 스킬 (기본: ref 첫 글자)
   amt(p, ref, v, rk) {
