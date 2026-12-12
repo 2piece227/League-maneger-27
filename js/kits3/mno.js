@@ -682,8 +682,11 @@
     Q: { shape: 'circle', r: 800, rad: 225,
       fx: [{ dmg: 'Q' }, { delay: .75, if: (g, c, q) => Sim.dist(q.pos, c.to) < 225 / 150 + .8, dmg: 'Q2' }, { delay: 1.5, if: (g, c, q) => Sim.dist(q.pos, c.to) < 225 / 150 + .8, dmg: 'Q2' }] },
     W: { shape: 'self', kind: 'self', hit: 'sure',
-      self: [{ buff: 'stealth', v: 1, dur: .5 }, { buff: 'ms', v: (g, c) => RK(c.a, 'W', [.2, .25, .3, .35, .4]), dur: 3 }, { summon: { name: 'decoy', dur: 3, follow: 0 } }],
-      when(g, f, a, foes) { const th = foes.filter(q => D(q, a) < q.rng + 2).length; return th && (a.hp < .35 || (a.hp < .6 && th >= 2)) ? { v: .3, tg: a, to: [...a.pos] } : null; } },
+      self: [{ buff: 'stealth', v: 1, dur: .5 }, { buff: 'ms', v: (g, c) => RK(c.a, 'W', [.2, .25, .3, .35, .4]), dur: 3 }, { summon: { name: 'decoy', dur: 3, follow: 0, run: 2.6 } },
+        { call(g, c) { const a = c.a, u = K.st(a).units.filter(x => x.name === 'decoy').slice(-1)[0]; if (!u) return;   // 분신은 적 쪽으로 달려간다 (낮은 체력이면 도망 반대쪽)
+          const q = (c.foes || []).filter(x => !x.dead).sort((x, y) => D(x, a) - D(y, a))[0]; if (!q) return; const s = a.hp < .35 ? -1 : 1, dx = (q.pos[0] - a.pos[0]) * s, dy = (q.pos[1] - a.pos[1]) * s, L = Math.hypot(dx, dy) || 1; u.dir = [dx / L, dy / L]; } }],
+      //  싸움 시작에 분신으로 속이고 들어간다 (솔랭: 경기당 W가 Q보다 많다) · 몰리면 도망
+      when(g, f, a, foes) { const th = foes.filter(q => D(q, a) < q.rng + 2).length; if (th && (a.hp < .35 || (a.hp < .6 && th >= 2))) return { v: .3, tg: a, to: [...a.pos] }; return foes.some(q => D(q, a) < 7) && a.hp > .5 ? { v: .12, tg: a, to: [...a.pos] } : null; } },
     E: { shape: 'line', r: 1000, w: 140, spd: 1300,
       fx: [{ dmg: 'E' }, { cc: 'root', dur: 1, durF: (g, c, q) => (first(c) === q ? RK(c.a, 'E', [.7, .9, 1.1, 1.3, 1.5]) : RK(c.a, 'E', [1.8, 2.1, 2.4, 2.7, 3])) }] },
     // R: 1.25초 기 모은 뒤 600 안을 띄운다 (그때 범위 밖이면 안 맞음). 엔진 한계: 변장 중이 아니면 표시된 범위를 보고 걸어 나가는 반응은 엔진 움직임에 없어 확률(70%만 남음)로

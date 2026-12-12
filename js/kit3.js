@@ -302,6 +302,11 @@ const Kit3 = {
     for (const u of k.units) {
       const S = u.S;
       if (S.follow) this.unitMove(g, a, u, foes, t);
+      else if (S.run && u.dir) {   // 한 방향으로 달려가는 분신 (니코 W)
+        const i = g.tt != null ? Math.min(3, Math.max(0, Math.round((g.tt - g.t + 1) * 4) - 1)) : 3;
+        if (u.tr4T !== g.t) { u.tr4T = g.t; u.tr4 = [[i / 4, [...u.pos]]]; }
+        u.pos = Sim.clampP([u.pos[0] + u.dir[0] * S.run * Sim3.DT, u.pos[1] + u.dir[1] * S.run * Sim3.DT]); u.tr4.push([(i + 1) / 4, [...u.pos]]);
+      }
       if (!S.dmg) continue;
       const near = foes.filter(q => !q.dead && D(q.pos, u.pos) < (S.rng ?? 2) + 1.5 && !this.noTarget(q, t));
       if (!near.length) continue;
@@ -552,8 +557,8 @@ const Kit3 = {
   // 화면: 늦게 터지는 범위 스킬(니코 R 1.25초 · 질리언 Q 등)은 모으는 동안 범위를 먼저 보여 주고, 그다음 터지는 모습
   teleOf(sk, sp, ctx) {
     const d = Math.max(0, ...(sp.fx || []).filter(x => x && x.delay && (x.dmg != null || x.cc || x.call)).map(x => x.delay));
-    const rad = sp.rad || (sk.fx && sk.fx.rad); if (!(d >= .6) || !rad || !(sk.shape === 'self' || sk.shape === 'circle')) return {};
-    return { tele: d, trad: rad, tself: sk.shape === 'self' };
+    const rad = sp.rad || (sk.fx && sk.fx.rad); if (!(d >= .6) || !rad || !['self', 'circle', 'point'].includes(sp.shape)) return {};
+    return { tele: d, trad: rad, tself: sp.shape === 'self' };
   },
   //  화면용 시전 표시: 차징(시전 뒤에도 묶여 있는 시간 — 크산테 W) · 저지 불가 · 피해 감소가 이번 시전으로 생겼으면 그 길이
   castMarks(a, sp, t) {
@@ -779,9 +784,15 @@ const Kit3 = {
   // 웨이브 정리 · 정글 사냥에 스킬 쓰기 (1초마다): 피해는 없고 재사용 대기 · 마나만 쓴다 → 교전이 시작될 때 스킬이 빠져 있을 수 있다
   //  조건: 싸움 · 귀환 중이 아니고, 적이 바로 옆(라인 4 · 정글 9)에 없고, 라이너는 라인 위 · 정글은 라인 밖. 재사용 대기 14초 이하 · 쓰고 나서 마나 50% 이상
   //  빈도: 솔랭에서 그 스킬을 쓰는 비중(share) × FARM.p. 재시전 · 충전 · 토글 · 채널 · 폼 전용 스킬은 빼고
-  K.FARM = { p: .3, cd: 14, mp: .5 };
+  //  솔랭 횟수 맞추기 (FARM.sq): 그 챔피언 · 스킬의 솔랭 분당 시전 × 지난 시간 = 목표. 지금까지 쓴 횟수(싸움 · 견제 · 정리 전부, a.nC)가 모자라면 정리에 쓴다
+  //   이때는 재사용 대기 상한 cd2 · 마나 하한 mp2 (솔랭에서는 마나를 더 쓴다). 데이터가 없는 챔피언은 예전 확률(share × p)
+  K.FARM = { p: .3, cd: 14, mp: .5, sq: 1, cd2: 30, mp2: .3 };
+  K.castCount = function (g) {   // g.sk는 4초만 남으니 매 초 새 기록만 센다 (e.nc 표시)
+    for (const e of g.sk || []) { if (e.nc) continue; e.nc = 1; const p = g.pl[e.i]; if (p && e.key && String(e.key).length <= 2) { const k = String(e.key)[0]; (p.nC ||= {})[k] = (p.nC[k] || 0) + 1; } }
+  };
   K.farmTick = function (g) {
-    const S = Sim, F = this.FARM, busy = S.busySet(g), t = g.t;
+    const S = Sim, F = this.FARM, busy = S.busySet(g), t = g.t, SQ = Sim3.SC || {};
+    this.castCount(g);
     for (const a of g.pl) {
       if (a.dead || a.recall || a.tpCh || busy.has(a) || !on(a) || (a.cc || 0) > t || g.t < 75) continue;
       if (a.role === 'JGL' ? S.inLane(a) : !S.inLane(a)) continue;
@@ -791,10 +802,12 @@ const Kit3 = {
         const sp = sk.k3, k = sk.key;
         if (k.length > 1 || k === 'R' || !sk.dmg || sk.stage != null || sk.mode && sk !== this.kit(a).find(x => x.key === k) || sp.ammo || sp.toggle || sp.chan || sp.form || sp.need || sp.noFarm) continue;
         if (!this.ready(g, a, sk)) continue;
-        const cd = this.cdOf(a, sk); if (cd > F.cd) continue;
-        const co = Sim3.costOf ? Sim3.costOf(a, k) : null;
-        if (co && co.r === 'ENERGY' ? (a.en || 0) - co.v < 100 : co && /HEALTH/.test(co.r) ? a.hp < .6 : a.mpMax && a.mpCur - CStats.cost(a, k) < a.mpMax * F.mp) continue;
-        if (g.r() > F.p * this.share(a.c, k)) continue;
+        const q = F.sq && SQ[a.c] && SQ[a.c].g >= 8 ? SQ[a.c].perMin : null, need = q && (q[k] || 0) * t / 60 * F.sq - ((a.nC || {})[k] || 0);
+        if (q && !(need > 0)) continue;
+        const cd = this.cdOf(a, sk); if (cd > (q ? F.cd2 : F.cd)) continue;
+        const co = Sim3.costOf ? Sim3.costOf(a, k) : null, mp = q ? F.mp2 : F.mp;
+        if (co && co.r === 'ENERGY' ? (a.en || 0) - co.v < (q ? 60 : 100) : co && /HEALTH/.test(co.r) ? a.hp < .6 : a.mpMax && a.mpCur - CStats.cost(a, k) < a.mpMax * mp) continue;
+        if (!q && g.r() > F.p * this.share(a.c, k)) continue;
         // 라이너: 근처(9) 상대 웨이브에 쓴다 (웨이브가 없으면 안 쓴다). 정글: 그 자리(캠프)
         let to = [...a.pos];
         if (a.role !== 'JGL') { const w = S.minNear(g, S.other(a.side), a.pos, 9).sort((x, y) => S.dist(x.p, a.pos) - S.dist(y.p, a.pos))[0]; if (!w) break; to = [...w.p]; }
