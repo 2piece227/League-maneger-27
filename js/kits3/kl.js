@@ -583,7 +583,7 @@
         a.rng = (k.rng0 || a.rng) + (m >= 4 ? Math.min(250, 75 + 25 * Math.floor((m - 4) / 3)) / 150 : 0);
         if (t >= 120 && t - k.hunt >= 75) { k.hunt = t; const L2 = foesOf(g, a); const q = L2[Math.floor(g.r() * L2.length)]; if (q) K.addMark(g, a, q, 'kinH', 1, 1, 75); }
         wolfTick(g, a, k, t);
-        if (k.lp) k.vig = Math.min(100, (k.vig || 0) + Sim.dist(k.lp, a.pos) * 150 / 27); k.lp = [...a.pos];
+        if (k.lp) k.vig = Math.min(100, (k.vig || 0) + Math.min(7, Sim.dist(k.lp, a.pos)) * 150 / 27); k.lp = [...a.pos];   // 귀환 · 부활 순간이동은 걸음으로 치지 않게 1초에 7칸까지
       },
       kill(g, a, v) { if (K.mark(v, 'kinH', a)) { K.takeMark(v, 'kinH', a); K.st(a).marks = kMarks(a) + 1; } },
       hit(g, a, v, ctx) {
@@ -808,16 +808,20 @@
   //   죽음은 리산드라 매초 계기에서 찾는다 (좀비 상태는 진짜로 죽은 뒤에)
   const clawAt = (a, t) => { const c = K.st(a).claw; if (!c) return null; const k = Math.min(1, (t - c.t0) / 1.25); return Sim.clampP([c.from[0] + c.dx * k, c.from[1] + c.dy * k]); };
   const thrall = (g, a, at) => {
-    const t0 = K.t(g), u = { pos: [...at] };
-    const step = n => K.later(g, t0 + n * .25, () => {
-      const L2 = foesOf(g, a).filter(q => Sim.dist(q.pos, u.pos) < 8).sort((x, y) => Sim.dist(x.pos, u.pos) - Sim.dist(y.pos, u.pos)), q = L2[0];
-      const v = (33.48 + (325 - 33.48) * Math.min(1, n * .25 / 4)) / 150 * .25;
-      if (q) { const dx = q.pos[0] - u.pos[0], dy = q.pos[1] - u.pos[1], Lh = Math.hypot(dx, dy) || 1, d = Math.min(Lh, v); u.pos = [u.pos[0] + dx / Lh * d, u.pos[1] + dy / Lh * d]; }
-      foesOf(g, a).filter(x => Sim.dist(x.pos, u.pos) < 2).forEach(x => K.add(g, x, 'ms', -.25, .5, a, { id: 'thrall' }));
-      if (n < 16) return step(n + 1);
+    const t0 = K.t(g), u = { pos: [...at], n: 0 };
+    // 0.25초씩 따라간다 (싸움 밖이라 큐가 1초마다 돌면 밀린 걸음을 한꺼번에)
+    const step = () => K.later(g, t0 + (u.n + 1) * .25, () => {
+      while (u.n < 16 && t0 + (u.n + 1) * .25 <= K.t(g) + 1e-6) {
+        u.n++;
+        const q = foesOf(g, a).filter(x => Sim.dist(x.pos, u.pos) < 8).sort((x, y) => Sim.dist(x.pos, u.pos) - Sim.dist(y.pos, u.pos))[0];
+        const v = (33.48 + (325 - 33.48) * Math.min(1, u.n * .25 / 4)) / 150 * .25;
+        if (q) { const dx = q.pos[0] - u.pos[0], dy = q.pos[1] - u.pos[1], Lh = Math.hypot(dx, dy) || 1, d = Math.min(Lh, v); u.pos = [u.pos[0] + dx / Lh * d, u.pos[1] + dy / Lh * d]; }
+        foesOf(g, a).filter(x => Sim.dist(x.pos, u.pos) < 2).forEach(x => K.add(g, x, 'ms', -.25, .5, a, { id: 'thrall' }));
+      }
+      if (u.n < 16) return step();
       const A = K.stat(a); foesOf(g, a).filter(x => Sim.dist(x.pos, u.pos) < 2).forEach(x => K.hurt(g, a, x, { m: L(a, 120, 520) + .5 * A.ap }, fOf(g, x), 'skill:P'));
     });
-    step(1);
+    step();
   };
   K.def('Lissandra', {
     P: { tick(g, a) {
@@ -900,12 +904,15 @@
     const a = c.a, at = [...c.to], t0 = K.t(g), land = t0 + Math.ceil(Sim.dist(a.pos, at) * 150 / 1200 / .25) * .25, R = 310 / 150 + .8, sl = RK(a, 'E', [.25, .3, .35, .4, .45]);
     const inside = () => foesOf(g, a).filter(q => Sim.dist(q.pos, at) < R && !K.untargetable(q, K.t(g)));
     const boom = () => inside().forEach(q => { hurtX(g, a, q, 'E', 'E'); K.add(g, q, 'ms', -sl, 1, a, { id: 'luxE' }); K.addMark(g, a, q, 'lux', 1, 1, 6); });
-    const step = n => K.later(g, land + n * .25, () => {
-      const L2 = inside(); L2.forEach(q => K.add(g, q, 'ms', -sl, 1.25, a, { id: 'luxE' }));
-      if ((L2.length && n >= 1) || n >= 20) return boom();
-      step(n + 1);
+    let seen = null;   // 처음 적이 안에 보인 시각 → 0.25초 뒤 터뜨린다 (싸움 밖에서 큐가 늦게 돌아도 시각으로 본다)
+    const step = at2 => K.later(g, at2, () => {
+      const t = K.t(g), L2 = inside(); L2.forEach(q => K.add(g, q, 'ms', -sl, 1.25, a, { id: 'luxE' }));
+      if (L2.length && seen == null) seen = t;
+      if ((seen != null && t - seen >= .25 - 1e-6 && L2.length) || t >= land + 5 - 1e-6) return boom();
+      if (seen != null && !L2.length) seen = null;
+      step(Math.min(land + 5, t + .25));
     });
-    step(0);
+    step(land);
   }
   K.def('Lux', {
     P: { hit(g, a, v, ctx) { if (!K.mark(v, 'lux', a)) return; K.takeMark(v, 'lux', a); ctx.r.m += L(a, 30, 200) + .3 * ctx.A.ap; } },
