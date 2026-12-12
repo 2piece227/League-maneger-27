@@ -868,3 +868,5 @@ html { -webkit-tap-highlight-color: transparent; }
 .al-cps{display:inline-flex;margin:0 0 10px}.al-cps button{padding:7px 12px}
 .al-err{padding:18px;border-radius:12px;background:rgba(229,72,77,.12);border:1px solid rgba(229,72,77,.35);color:#ffb4b4;font-size:14px}
 .al-empty-td{text-align:center!important;opacity:.55;padding:14px!important}
+/* 숨은 화면(타이틀 · 인트로 등)의 무한 애니메이션은 멈춘다 — 안 보이는데도 매 프레임 합성 비용이 들던 것 (경기 화면 렉) */
+.screen:not(.active) *, .screen:not(.active)::before, .screen:not(.active)::after { animation-play-state: paused !important; }

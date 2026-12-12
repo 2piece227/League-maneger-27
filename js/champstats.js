@@ -29,8 +29,16 @@ const CStats = {
   SPELL: { tank: .5, bruiser: .55, dive: .98, adc: .45, mage: 1.0, arti: .8, ench: .5 },
   AUTO: { tank: .68, bruiser: .82, dive: .9, adc: 1.42, mage: .3, arti: .25, ench: .4 },   // 메이지 · 포킹은 스킬(실제 피해)이 주력이라 평타 몫은 작게
   // 지금 스탯 (레벨 · 아이템이 바뀔 때만 다시 계산)
+  // now()의 캐시 키 (예전 map · join과 같은 문자열을 배열 없이 만든다)
+  nowKey(p, AO, X) {
+    let k = p.lvl + '|' + (p.vgC ? p.c : ''); const I = p.inv;
+    for (let i = 0; i < I.length; i++) k += (i ? ',' : '') + I[i].n;
+    if (AO) k += '|AO';
+    if (X) { k += '|'; let f = 1; for (const v of Object.values(X)) { k += (f ? '' : ',') + Math.round(v * 100); f = 0; } }
+    return k;
+  },
   now(p) {
-    const AO = typeof Kits !== 'undefined' && Kits.allout(p), X = p.k3x, key = p.lvl + '|' + (p.vgC ? p.c : '') + p.inv.map(i => i.n).join(',') + (AO ? '|AO' : '') + (X ? '|' + Object.values(X).map(v => Math.round(v * 100)).join(',') : '');   // k3x: v3 영구 스탯 (Kit3.addX)
+    const AO = typeof Kits !== 'undefined' && Kits.allout(p), X = p.k3x, key = this.nowKey(p, AO, X);   // k3x: v3 영구 스탯 (Kit3.addX)
     if (p._cs && p._csk === key) return p._cs;
     const b = this.of(p.vgC || p.c); if (!b) return null;   // vgC: 빙의 중에도 스탯은 자기 것 (v3 비에고)
     const G = this.grow(p.lvl), it = { hp: 0, ad: 0, ap: 0, arm: 0, mr: 0, as: 0, crit: 0, critD: 0, ms: 0, msP: 0, mp: 0, leth: 0, armPen: 0, mpen: 0, mpenP: 0, mp5: 0, hp5: 0, ls: 0, omni: 0, ah: 0, hsp: 0 };

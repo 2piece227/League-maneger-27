@@ -74,7 +74,7 @@ const Rift = {
   wall(p) { const x = Math.floor(p[0] * this.K), y = Math.floor(p[1] * this.K); return x < 0 || y < 0 || x >= this.G || y >= this.G || this.W[y * this.G + x] === 1; },
   // 두 점 사이가 벽에 막히지 않았나
   los(a, b) {
-    const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.ceil(Math.hypot(dx, dy) / .2), K = this.K, G = this.G, W = this.W;
+    const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.ceil(Math.sqrt(dx * dx + dy * dy) / .2), K = this.K, G = this.G, W = this.W;
     for (let i = 1; i <= n; i++) { const f = i / n, x = Math.floor((a[0] + dx * f) * K), y = Math.floor((a[1] + dy * f) * K); if (x < 0 || y < 0 || x >= G || y >= G || W[y * G + x]) return false; }
     return true;
   },
@@ -116,7 +116,7 @@ const Rift = {
   // p에서 보이는 가장 가까운 그물 점
   nodeNear(p) {
     const cand = [], bx = Math.floor(p[0] / 4), by = Math.floor(p[1] / 4);
-    for (let y = by - 2; y <= by + 2; y++) for (let x = bx - 2; x <= bx + 2; x++) { const l = this.bk.get(y * 32 + x); if (l) for (const i of l) cand.push([Math.hypot(this.P[i][0] - p[0], this.P[i][1] - p[1]), i]); }
+    for (let y = by - 2; y <= by + 2; y++) for (let x = bx - 2; x <= bx + 2; x++) { const l = this.bk.get(y * 32 + x); if (l) for (const i of l) { const q = this.P[i], dx = q[0] - p[0], dy = q[1] - p[1]; cand.push([Math.sqrt(dx * dx + dy * dy), i]); } }
     cand.sort((a, b) => a[0] - b[0]);
     for (const [, i] of cand) if (this.los(p, this.P[i])) return i;
     return cand.length ? cand[0][1] : -1;
@@ -124,7 +124,7 @@ const Rift = {
   // 그물 위 최단 경로 (A*, 결과는 기억해 둔다)
   route(a, b) {
     const key = a * 4096 + b, hit = this.rc.get(key); if (hit) return hit;
-    const P = this.P, n = P.length, gs = new Float32Array(n).fill(1e9), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n), h = i => Math.hypot(P[i][0] - P[b][0], P[i][1] - P[b][1]);
+    const P = this.P, n = P.length, gs = new Float32Array(n).fill(1e9), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n), h = i => { const dx = P[i][0] - P[b][0], dy = P[i][1] - P[b][1]; return Math.sqrt(dx * dx + dy * dy); };
     const heap = [[h(a), a]]; gs[a] = 0;
     const push = e => { let i = heap.push(e) - 1; while (i > 0) { const q = (i - 1) >> 1; if (heap[q][0] <= heap[i][0]) break; [heap[q], heap[i]] = [heap[i], heap[q]]; i = q; } };
     const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
@@ -151,7 +151,7 @@ const Rift = {
   // 피해야 할 곳(bad: 상대 포탑 사거리)을 지나지 않는 길. 그물 점 중 bad인 곳은 건너뛰고, 질러갈 때도 중간 점을 확인한다. 없으면 null
   safePath(start, to, bad) {
     const a = this.nodeNear(start), b = this.nodeNear(to); if (a < 0 || b < 0) return null;
-    const P = this.P, n = P.length, gs = new Float32Array(n).fill(1e9), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n), h = i => Math.hypot(P[i][0] - P[b][0], P[i][1] - P[b][1]);
+    const P = this.P, n = P.length, gs = new Float32Array(n).fill(1e9), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n), h = i => { const dx = P[i][0] - P[b][0], dy = P[i][1] - P[b][1]; return Math.sqrt(dx * dx + dy * dy); };
     const ok = i => i === a || i === b || !bad(P[i]), open = [[h(a), a]]; gs[a] = 0;
     while (open.length) {
       let bi = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i;
@@ -226,7 +226,7 @@ const Sim = {
   fountain(k) { return Rift.pos(k === 'B' ? 'bF' : 'rF'); },
   min: g => g.t / 60,
   other: k => k === 'B' ? 'R' : 'B',
-  dist: (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
+  dist: (a, b) => { const x = a[0] - b[0], y = a[1] - b[1]; return Math.sqrt(x * x + y * y); },   // Math.hypot보다 빠르다 (자주 불림)
   clampP: p => Rift.snap([Math.max(4, Math.min(96, p[0])), Math.max(4, Math.min(96, p[1]))], 1),   // 벽에서 한 칸은 띄운다 (벽 모서리에 걸려 헤매지 않게)   // 맵 안 + 벽 밖
   alive(g, k) { return g.pl.filter(p => p.side === k && !p.dead); },
   gold(g, k) { return g.pl.filter(p => p.side === k).reduce((a, p) => a + p.gold, 0); },
