@@ -83,8 +83,7 @@ const AdminLog = {
         </tbody>
       </table>
 `; return; }
-    // 날짜별 추이 (예시): 기간 안의 하루하루 접속 기기 수 (전체 = 최근 90일)
-    const nd = Math.min(90, this.days), days = Array.from({ length: nd }, (_, i) => { const t = nd - 1 - i, w = 1 + .18 * Math.sin(t * .9) + .08 * Math.cos(t * 2.3) + (t % 7 === 5 || t % 7 === 6 ? .25 : 0); return { t, c: Math.round(164 * w), f: Math.round(83 * w * (1 + .1 * Math.sin(t * .4))) }; }), mx = Math.max(...days.map(x => x.c + x.f));
+    const nd = Math.min(90, this.days);
     el.querySelector('.al-body').innerHTML = `
       <div class="al-charts al-charts-g">
         <div class="al-chart">
@@ -100,12 +99,6 @@ const AdminLog = {
       <div class="al-chart al-trend">
         <h4>시간대별 사용량 <small>${nd === 1 ? '오늘' : `최근 ${nd}일 평균`} · 한 시간마다 접속 기기 (한국 시간)</small></h4>
         ${this.hourSvg()}
-      </div>
-      <div class="al-chart al-trend">
-        <h4>날짜별 접속 기기 <small>${nd === 1 ? '오늘' : `최근 ${nd}일`} · 커리어 + 판타지</small></h4>
-        <div class="al-cols">${days.map(x => `<div class="al-col" title="${x.t ? x.t + '일 전' : '오늘'} · 커리어 ${x.c} · 판타지 ${x.f}"><div class="f" style="height:${x.f / mx * 100}%"></div><div class="c" style="height:${x.c / mx * 100}%"></div></div>`).join('')}</div>
-        <div class="al-ticks"><span>${nd === 1 ? '오늘' : nd - 1 + '일 전'}</span><span>오늘</span></div>
-        <div class="al-legend"><i class="c"></i>커리어 모드 <i class="f"></i>판타지 모드</div>
       </div>
       </div>`;
     el.querySelectorAll('.al-hc-col').forEach(c => c.onclick = () => { this.selH = +c.dataset.h; el.querySelectorAll('.al-hc-col').forEach(x => x.classList.toggle('sel', x === c)); el.querySelector('.al-hd-box').innerHTML = this.hourDetail(this.hourData()[this.selH]); });
