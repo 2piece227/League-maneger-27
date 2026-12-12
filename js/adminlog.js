@@ -213,10 +213,10 @@ const AdminLog = {
     tr.onpointerdown = e => { tr.setPointerCapture(e.pointerId); at(e.clientX); tr.onpointermove = ev => at(ev.clientX); };
     tr.onpointerup = tr.onpointercancel = () => { tr.onpointermove = null; };
     kb.onkeydown = e => { if (e.key === 'ArrowRight') set(this.days + 1); if (e.key === 'ArrowLeft') set(this.days - 1); };
-    el.querySelector('.al-ref').onclick = e => { const b = e.currentTarget; b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin'); this.draw(el); };
-    this.draw(el);
+    el.querySelector('.al-ref').onclick = e => { const b = e.currentTarget; b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin'); this.draw(el, 1); };
+    this.draw(el, 1);
   },
-  draw(el) {
+  draw(el, force) {
     const d = this.fake(this.days), p = (this.days - 1) / 90 * 100;
     el.querySelector('.al-fill').style.width = p + '%'; el.querySelector('.al-knob').style.left = p + '%';
     el.querySelector('.al-rv').textContent = this.label(this.days);
@@ -226,7 +226,7 @@ const AdminLog = {
     const cs = C.ms + C.gs, fs = F.ms + F.gs, cp = Math.round(cs / (cs + fs) * 1000) / 10;
     const md = C.md + F.md, gd = C.gd + F.gd, mp = Math.round(md / (md + gd) * 1000) / 10;
     if (this.tab === 'events') { el.querySelector('.al-body').innerHTML = this.coins() + this.couponList(); return; }
-    if (this.tab === 'access') { el.querySelector('.al-body').innerHTML = this.events(); return; }
+    if (this.tab === 'access') { const b = el.querySelector('.al-body'); if (force || !b.innerHTML) b.innerHTML = this.events(); else b.querySelector('.al-term')?.classList.add('al-stale'); return; }
     if (this.tab !== 'graph') { el.querySelector('.al-body').innerHTML = this.logBody(d); el.querySelectorAll('.al-fold').forEach(f => f.ontoggle = () => { (this.openBox ||= {})[f.dataset.k] = f.open; }); return; }
     const nd = Math.min(90, this.days);
     el.querySelector('.al-body').innerHTML = `

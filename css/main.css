@@ -838,3 +838,4 @@ html { -webkit-tap-highlight-color: transparent; }
 .al-col:hover { filter: brightness(1.2); }
 @media (max-width: 720px) { .al-charts { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .al-table th, .al-table td { padding: 9px 8px; font-size: 13px; } }
+.al-term.al-stale{opacity:.55}
