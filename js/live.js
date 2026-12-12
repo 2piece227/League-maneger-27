@@ -738,7 +738,7 @@ const Live = {
     const game = S.series.games.find(x => x.game === S.game); if (game && !game.result) game.result = Season.gameResult(g);
     const plan = (App.state.plans || {})[S.series.key]; if (plan) plan.series = S.series;
     const my = App.state.teamId, sc = this.score(S), over = Season.seriesOver(S.series), set2 = (q, h) => { const n = $(q, el); if (n) n.innerHTML = h; };
-    if (over && S.official) Season.recordSeries(S.series.key, S.series);
+    if (over && S.official) { if (typeof Act !== 'undefined') Act._direct = 1; try { Season.recordSeries(S.series.key, S.series); } finally { if (typeof Act !== 'undefined') Act._direct = 0; } }
     if (S.us && g.over.win === S.us && !g.skipped && typeof Music !== 'undefined') Music.victory(over && !S.scrim ? 'match' : 'set');   /* 결과로 건너뛴 경기는 승리 음악 없음 */   // 승리 음악 (세트 · 매치)
     if (over && S.scrim) Scrim.finish(S.scrim, S.series);
     // 시리즈가 안 끝났으면 라커룸을 바로 준비해 둔다 (새로고침해도 라커룸으로 이어진다)

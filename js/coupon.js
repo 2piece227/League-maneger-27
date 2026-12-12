@@ -28,6 +28,7 @@ window.Coupon = {
     if (c.coins) { const F = App.state.fantasy; if (!F) return '판타지 모드에서 쓸 수 있는 쿠폰입니다.'; if (!F.admin) F.coins += c.coins; got.push(`🪙 ${c.coins.toLocaleString()}`); }
     if (!c.infinite) used[code] = today;
     try { Fantasy.saveSoon(); } catch (e) {}
+    try { if (typeof Act !== 'undefined') { Act.ev('coupon', code, 1, 0, `쿠폰 사용 · ${code}`); if (c.coins) Act.gain('coupon', c.coins, `쿠폰 ${code}`); } } catch (e) {}
     return { ok: true, msg: `쿠폰 사용 완료: ${c.name || code}${got.length ? ' — ' + got.join(' · ') : ''}` };
   },
   // 개발자 권한: 이 기기에 기억해 두고(새 판타지도 관리자로 시작 — js/fantasy.js begin) 진행 중인 판타지에도 바로 준다
