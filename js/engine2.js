@@ -688,6 +688,9 @@ const Sim2 = {
       if (w <= 0) continue;
       const cand = this.kit(a).filter(x => x.key !== 'R' && x.dmg && !x.oh && x.kind === 'atk' && this.ready(g, a, x) && Math.min(this.range(a, x), L.maxR || 99) + (L.reach || 0) >= d && (!a.mpMax || a.mpCur - CStats.cost(a, x.key) >= a.mpMax * L.reserve));
       const s = this.pokePick ? this.pokePick(g, a, cand) : cand[0];   // v3: 솔랭에서 자주 쓰는 스킬을 더 자주
+      // v3 근접: 사거리 밖에서 치지 않는다 — 이번 초에는 파고들고(hold), 붙은 다음 초에 친다 (멀리서 근접 평타 · 근접 스킬이 날아가 보이던 것)
+      const mel = g.v3 && a.rng < 3, lunge = r0 => { const u = [(a.pos[0] - v.pos[0]) / (d || 1), (a.pos[1] - v.pos[1]) / (d || 1)], r = Math.max(.5, r0 - .3); a.hold = { to: S.clampP([v.pos[0] + u[0] * r, v.pos[1] + u[1] * r]), until: g.t + 1 }; a.dash = g.t + 1; };
+      if (s && mel && this.range(a, s) < 3 && d > this.range(a, s) + .6) { if (g.r() < w) lunge(this.range(a, s)); continue; }
       if (s && g.r() < w) {
         a.cd2[s.key] = g.t + this.cdReal(a, s.key); this.pay(a, s.key);
         const hits = Skills.hits(a, s, s.fx, [...v.pos], v, foes, this.seg).filter(q => g.r() < this.hitP(g, a, s.fx, q, s)), ix = q => g.pl.indexOf(q);
@@ -695,9 +698,10 @@ const Sim2 = {
         g.sk.push({ t: Sim.fxT(g), i: ix(a), key: s.key, kind: s.kind, shape: s.shape, cc: '', name: s.name, icon: s.icon, form: '', fx: s.fx, from: [...a.pos], to: [...v.pos], hit: hits.map(ix), miss: [], ally: [], big: false, kit: true });
         continue;
       }
+      if (mel && d > a.rng + .6) { if (d <= a.rng + L.step + 2 && g.r() < w * L.auto * .8) lunge(a.rng); continue; }
       if (d <= a.rng + L.step && g.r() < w * L.auto * (a.rng >= 3 ? 1.3 : .8)) {
         this.autoHit(g, a, v, null, .5, { floor }); a.hitTo = v; a.hitAt = g.t; v.tradeT = g.t;
-        if (d <= v.rng + L.step && g.r() < .5 + this.A(v, 'laning') * .2) { this.autoHit(g, v, a, null, .5, { floor }); v.hitTo = a; v.hitAt = g.t; }   // 맞받아치기
+        if (d <= v.rng + (g.v3 && v.rng < 3 ? .6 : L.step) && g.r() < .5 + this.A(v, 'laning') * .2) { this.autoHit(g, v, a, null, .5, { floor }); v.hitTo = a; v.hitAt = g.t; }   // 맞받아치기
       }
     }
   },
