@@ -652,6 +652,7 @@
       after: [{ delay: 2, always: 1, call(g, c) { const al = c.ally || c.a; if (al.dead) return; foesOf(g, c.a, al.pos, 2.4).forEach(q => { hit(g, c, q, 'E'); K.add(g, q, 'ms', -R(c.a, 'E', [.4, .45, .5, .55, .6]), 2, c.a, { id: 'ivE' }); }); } }] },
     // R 데이지: 45초 소환수. 같은 챔피언을 3번 치면 충격파로 1초 띄움 (3초에 한 번)
     R: { shape: 'self', kind: 'self', hit: 'sure', ct: .5, use: ['onFight'], v: .5,
+      need: a => !(K.g && K.st(a).units.some(u => u.name === 'daisy' && u.until > T(K.g) && u.hp > 0)),   // 데이지가 살아 있으면 다시 부르지 않는다 (재시전은 이동 명령)
       self: [{ summon: { name: 'daisy', dur: 45, follow: 1, max: 1, dmg: 'RD', rk: 'R', as: .7, rng: 1.2, fragile: .012,
         on: [{ call(g, c, q) { const k = K.st(c.a), t = T(g); k.dsN = k.dsQ === q ? (k.dsN || 0) + 1 : 1; k.dsQ = q; if (k.dsN >= 3 && t >= (k.dsCd || 0)) { k.dsN = 0; k.dsCd = t + 3; foesOf(g, c.a, q.pos, 1.8).forEach(x => { K.add(g, x, 'knockup', 1, 1, c.a); K.hurt(g, c.a, x, K.amt(c.a, 'RD', x, 'R'), c.f, 'pet:R'); }); } } }] } }] },
   });
@@ -849,7 +850,7 @@
       hit(g, a, v, ctx) {
         if (rkt(a)) {
           ctx.r.p *= 1.1; if (a.mpMax) a.mpCur = Math.max(0, a.mpCur - 20);
-          foesOf(g, a, v.pos, 250 / 150 + .6).filter(q => q !== v).forEach(q => K.hurt(g, a, q, { p: ctx.r.p }, ctx.f, 'auto', { auto: true }));
+          foesOf(g, a, v.pos, 250 / 150 + .2).filter(q => q !== v).forEach(q => K.hurt(g, a, q, { p: ctx.r.p }, ctx.f, 'auto', { auto: true }));
         } else { const n = K.addStk(g, a, 'rev', 1, 3, 2.5), b = R(a, 'Q', [.15, .275, .4, .525, .65]); K.add(g, a, 'as', b * (1 + .5 * (n - 1)), 2.5, a, { id: 'jxQ' }); }
       },
     },
