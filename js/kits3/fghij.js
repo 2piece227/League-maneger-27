@@ -20,6 +20,8 @@
   const firstOn = (a, to, foes, w, rng) => foes.filter(q => !q.dead && Sim.dist(q.pos, a.pos) <= rng + .5 && Sim3.seg(a.pos, Sim3.past(a.pos, to, rng), q.pos) < w / 300 + .8).sort((x, y) => D(x, a) - D(y, a))[0];
   const lineHits = (a, to, foes, w, rng) => foes.filter(q => !q.dead && Sim.dist(q.pos, a.pos) <= rng + .5 && Sim3.seg(a.pos, Sim3.past(a.pos, to, rng), q.pos) < w / 300 + .8);
   const kitSk = (a, key) => K.kit(a).find(s => s.key === key);
+  // 추가 공격 속도 b(예: 0.4 = +40%)를 'as' 상태 값으로: 엔진은 상태 합을 지금 총 공속에 곱하므로, 기본 공속 비율(asR)만큼 더한 것과 같도록 나눈다
+  const asB = (p, b) => { const A = CStats.now(p), B = CStats.of(p.c) || {}; return A && A.as > 0 ? b * (B.asR || B.as || .625) / A.as : b; };
 
   // ================= 피들스틱 =================
   //  패시브(허수아비 · 숨어 있다가 쓰는 첫 피해 스킬은 공포) · Q 공포(이미 공포에 걸렸던 대상에게는 2배) · W 영혼 수확 채널링(회복 · 끝까지 하면 쿨 60% 돌려받음) · E 베기(가운데 침묵) · R 1.5초 채널링 뒤 순간 이동 + 5초 까마귀 폭풍
@@ -114,7 +116,7 @@
       } },
     // E 연속 찌르기: 다음 두 평타 공속 +50~90% · 첫 타 둔화 · 둘째 타 치명타 160~200%
     E: { shape: 'self', kind: 'self', hit: 'sure', use: ['buff'], v: .3,
-      self: [{ buff: 'as', v: (g, c) => R(c.a, 'E', [.5, .6, .7, .8, .9]), dur: 4, id: 'fioE' }, { call(g, c) { K.st(c.a).fe = { n: 2, until: T(g) + 4 }; } }, reset] },
+      self: [{ buff: 'as', v: (g, c) => asB(c.a, R(c.a, 'E', [.5, .6, .7, .8, .9])), dur: 4, id: 'fioE' }, { call(g, c) { K.st(c.a).fe = { n: 2, until: T(g) + 4 }; } }, reset] },
     // R 대결 신청: 8초 동안 급소 4개가 모두 드러남(0.5초 뒤) · 하나라도 터뜨리고 대상이 죽거나 넷 다 터뜨리면 승리의 춤(아군 회복 지역 5초)
     R: { shape: 'target', r: 500, hit: 'sure',
       fx: [{ call(g, c, q) { const t = T(g); K.st(q).fioR = { a: c.a, n: 4, got: 0, at: t + .5, until: t + 8 }; } }],
@@ -317,7 +319,7 @@
       fx: [{ dmg: 'Q' }, slowR('Q', [.15, .2, .25, .3, .35], 2), { call(g, c, q) { hyper(g, c.a, q, c.f); } }],
       after: [{ call(g, c) { const t = T(g); if (c.hits.length && (c.a.cd2.Q || 0) > t) c.a.cd2.Q = t + (c.a.cd2.Q - t) * .6; } }] },   // 부메랑을 받으면 40% 반환
     E: { shape: 'target', r: 475, hit: 'sure', use: ['escape', 'fight'],
-      self: [{ dash: 'target', gap: .3 }, { buff: 'as', v: (g, c) => R(c.a, 'E', [.4, .45, .5, .55, .6]), dur: 6, id: 'gnarE' }],
+      self: [{ dash: 'target', gap: .3 }, { buff: 'as', v: (g, c) => asB(c.a, R(c.a, 'E', [.4, .45, .5, .55, .6])), dur: 6, id: 'gnarE' }],
       fx: [{ dmg: 'E' }, { slow: .8, dur: .5 }] },
     Q2: { shape: 'line', r: 1100, w: 180, spd: 2100, ct: .5,
       hits(a, to, tg, foes) { const q = firstOn(a, to, foes, 180, 1100 / 150); return q ? foes.filter(x => Sim.dist(x.pos, q.pos) < 250 / 150 + .8) : []; },
@@ -428,7 +430,7 @@
       self: [{ buff: 'dr', v: .3, dur: 4, id: 'gwW' }, { buff: 'armF', v: (g, c) => 22 + .07 * AP(c.a), dur: 4, id: 'gwWa' }, { buff: 'mrF', v: (g, c) => 22 + .07 * AP(c.a), dur: 4, id: 'gwWm' }],
       when(g, f, a, foes) { const inc = Sim3.incoming(g, a, foes), rngd = foes.filter(q => q.rng >= 5 && D(q, a) < q.rng + 1).length; return (inc > .04 && foes.some(q => D(q, a) < 5)) || rngd >= 2 ? { v: .3 + Math.min(.2, inc * 2), tg: a, to: [...a.pos] } : null; } },
     E: { shape: 'target', r: 450, hit: 'sure', fx: [],
-      self: [{ dash: 'target', gap: 1 }, { buff: 'as', v: (g, c) => R(c.a, 'E', [.2, .35, .5, .65, .8]), dur: 4, id: 'gwE' }, { call(g, c) { const k = K.st(c.a); k.ge = T(g) + 4; k.ge1 = true; } }, reset],
+      self: [{ dash: 'target', gap: 1 }, { buff: 'as', v: (g, c) => asB(c.a, R(c.a, 'E', [.2, .35, .5, .65, .8])), dur: 4, id: 'gwE' }, { call(g, c) { const k = K.st(c.a); k.ge = T(g) + 4; k.ge1 = true; } }, reset],
       dmgEst(g, a, q) { return fr(a, q, 'E') * 3; } },
     // R 바느질: 6초 안에 두 번 더 (1초 간격) · 바늘 1 · 3 · 5개 (데이터는 9개 합계)
     //  첫 시전 판단은 세 번 모두 맞힐 몫으로 (실전: 다 쓴다)
@@ -606,7 +608,7 @@
 
   // ================= 이렐리아 =================
   //  패시브 이오니아의 열정(스킬 적중 챔피언마다 중첩 · 공속 · 4중첩 평타 추가 피해) · 불안정 표식(E · R) · Q 칼날 쇄도(표식 · 처치면 바로 다시) · W 저항의 춤(충전 피해 감소) · E 쌍검무(기절) · R 선봉의 칼날
-  const fervor = (g, a, n) => { const s = K.addStk(g, a, 'fer', n, 4, 6); K.add(g, a, 'as', s * L(a, .1, .25), 6, a, { id: 'irP' }); return s; };
+  const fervor = (g, a, n) => { const s = K.addStk(g, a, 'fer', n, 4, 6); K.add(g, a, 'as', asB(a, s * L(a, .1, .25)), 6, a, { id: 'irP' }); return s; };
   const unst = { mark: 'unst', n: 1, max: 1, dur: 5 };
   K.def('Irelia', {
     dm: { WM: { t: 'p', b: [30, 60, 90, 120, 150], r: [[[120, 120, 120, 120, 120], 'ad'], [[120, 120, 120, 120, 120], 'ap']] } },
@@ -690,7 +692,7 @@
   K.def('JarvanIV', {
     P: {
       hit(g, a, v, ctx) { if (K.mark(v, 'jvP', a)) return; K.addMark(g, a, v, 'jvP', 1, 1, 6); ctx.r.p += Math.max(20, .08 * Math.max(0, v.hp) * mhp(v)); },
-      fight(g, a) { K.add(g, a, 'as', R(a, 'E', [.2, .225, .25, .275, .3]), 600, a, { id: 'jvEp' }); },
+      fight(g, a) { K.add(g, a, 'as', asB(a, R(a, 'E', [.2, .225, .25, .275, .3])), 600, a, { id: 'jvEp' }); },
     },
     // Q: 깃발이 창 길이 안에 있으면 깃발까지 끌려가며 경로 · 주변 적을 0.75초 띄운다 (E→Q)
     Q: { shape: 'line', r: 770, w: 160, ct: .4,
@@ -710,7 +712,7 @@
       fx: [{ dmg: 'E' }],
       after: [{ call(g, c) {
         const a = c.a; K.summon(g, a, { name: 'flag', dur: 8, max: 1 }, c); const u = K.st(a).units.filter(x => x.name === 'flag').slice(-1)[0]; u.pos = Sim.clampP(c.to);
-        K.zone(g, a, { rad: 600, dur: 8, every: 1, at: 'to', ally: [{ buff: 'as', v: (g2, c2) => R(c2.a, 'E', [.2, .225, .25, .275, .3]), dur: 1.2, to: 'target', id: 'jvEz' }] }, c);
+        K.zone(g, a, { rad: 600, dur: 8, every: 1, at: 'to', ally: [{ buff: 'as', v: (g2, c2, w) => (w === c2.a ? 0 : asB(w, R(c2.a, 'E', [.2, .225, .25, .275, .3]))), dur: 1.2, to: 'target', id: 'jvEz' }] }, c);
       } }],
       bonus(g, a) { const Q = kitSk(a, 'Q'); return Q && K.ready(g, a, Q) ? .2 : 0; } },
     R: { shape: 'target', r: 650, hit: 'sure', use: ['engage'],
@@ -725,7 +727,7 @@
     dm: { E1: { t: 'm', b: [40, 70, 100, 130, 160], r: [[[70, 70, 70, 70, 70], 'ap'], [[3.5, 3.5, 3.5, 3.5, 3.5], 'tmax']] } },
     P: {
       hit(g, a, v, ctx) {
-        const k = K.st(a), t = T(g), n = K.addStk(g, a, 'ra', 1, 8, 2.5); K.add(g, a, 'as', n * L(a, .05, .125), 2.5, a, { id: 'jaxP' });
+        const k = K.st(a), t = T(g), n = K.addStk(g, a, 'ra', 1, 8, 2.5); K.add(g, a, 'as', asB(a, n * L(a, .05, .125)), 2.5, a, { id: 'jaxP' });
         if (a.lvl >= 6) { k.rn = (k.rn || 0) + 1; if (k.rn >= ((k.jaxR || 0) > t ? 2 : 3)) { k.rn = 0; ctx.r.m += R(a, 'R', [75, 130, 185]) + .6 * ctx.A.ap; } }
       },
       take(g, src, v, ctx) { if (!K.is(v, 'jaxE', T(g)) || !src || src.side === v.side) return; if (ctx.tag === 'auto') { ctx.fr = 0; K.st(v).dodge = (K.st(v).dodge || 0) + 1; } else ctx.fr *= .75; },
@@ -851,7 +853,7 @@
         if (rkt(a)) {
           ctx.r.p *= 1.1; if (a.mpMax) a.mpCur = Math.max(0, a.mpCur - 20);
           foesOf(g, a, v.pos, 250 / 150 + .2).filter(q => q !== v).forEach(q => K.hurt(g, a, q, { p: ctx.r.p }, ctx.f, 'auto', { auto: true }));
-        } else { const n = K.addStk(g, a, 'rev', 1, 3, 2.5), b = R(a, 'Q', [.15, .275, .4, .525, .65]); K.add(g, a, 'as', b * (1 + .5 * (n - 1)), 2.5, a, { id: 'jxQ' }); }
+        } else { const n = K.addStk(g, a, 'rev', 1, 3, 2.5), b = R(a, 'Q', [.15, .275, .4, .525, .65]); K.add(g, a, 'as', asB(a, b * (1 + .5 * (n - 1))), 2.5, a, { id: 'jxQ' }); }
       },
     },
     // Q: 상대가 미니건 사거리 밖이거나 대상 주변에 둘 이상 몰려 있으면 로켓, 아니면 미니건

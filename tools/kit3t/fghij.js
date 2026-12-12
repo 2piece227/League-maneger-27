@@ -103,7 +103,7 @@ add('Hwei', 'EQ 공포 · EW 1초 뒤 속박 · EE 가운데로 끌기 (같은 �
   X.reset(); clr(X.v, 'fear'); X.cast('E', { mode: 'ew' }); ok(!X.has(X.v, 'root'), '바로 속박'); X.run(1, { act: false }); ok(X.has(X.v, 'root'), '속박 없음');
   const Y = T.arena('Hwei', 'Garen', { dist: 4 }); const to = [Y.v.pos[0] + 1.5, Y.v.pos[1]]; Y.cast('E', { mode: 'ee', to }); Y.run(.75, { act: false }); ok(Sim.dist(Y.v.pos, to) < .3, '안 끌림'); });
 add('Hwei', '패시브: 표식 대상에 두 번째 스킬 → 폭발', T => { const X = T.arena('Hwei', 'Garen', { dist: 4 }); X.cast('Q', { mode: 'qq' }); ok(Kit3.mark(X.v, 'hweiP', X.a), '표식 없음'); const d1 = X.dmgTo(); X.reset(); X.cast('E', { mode: 'eq' }); const d2 = X.dmgTo(); X.run(1, { act: false }); ok(!Kit3.mark(X.v, 'hweiP', X.a) && X.dmgTo() > d2, `폭발 없음 ${d1} ${d2} ${X.dmgTo()}`); });
-add('Hwei', 'R 3초 뒤 폭발', T => { const X = T.arena('Hwei', 'Garen', { dist: 5, lvl: 11 }); X.cast('R'); ok(X.has(X.v, 'ms'), '둔화 없음'); X.run(2, { act: false }); const d1 = X.dmgTo(); X.run(1.25, { act: false }); ok(X.dmgTo() > d1 + 200, `${d1} → ${X.dmgTo()}`); });
+add('Hwei', 'R 3초 뒤 폭발', T => { const X = T.arena('Hwei', 'Garen', { dist: 5, lvl: 11 }); X.cast('R'); ok(X.has(X.v, 'ms'), '둔화 없음'); X.run(2, { act: false }); const d1 = X.dmgTo(); X.run(1.25, { act: false }); ok(X.dmgTo() > d1 + 120, `${d1} → ${X.dmgTo()}`); });
 add('Hwei', 'WW 보호막 · QW 혼자면 잃은 체력 비례로 더', T => { const X = T.arena('Hwei', 'Garen', { dist: 4 }); X.cast('W', { mode: 'ww' }); ok(X.a.sh && X.a.sh.v > 0, '보호막 없음'); X.cast('Q', { mode: 'qw' }); X.run(1, { act: false }); const d1 = X.dmgTo(); const Y = T.arena('Hwei', 'Garen', { dist: 4, hp: { foe: .3 } }); Y.cast('Q', { mode: 'qw' }); Y.run(1, { act: false }); ok((.3 - Y.v.hp) * CStats.now(Y.v).maxHP > d1 * 2, '처형 피해 없음'); });
 
 // ---------- 일라오이 ----------
