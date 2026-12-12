@@ -440,7 +440,7 @@
     P: {
       // 죽음을 거부하는 자: 근사 — 죽은 자리에서 6초 동안 움직이며 가장 가까운 적을 친다 (공속 1.75 · 최대 체력 10% 추가). 처치 보상은 원래대로 준다
       death(g, v) {
-        const t = T(g), z = { rad: 400, dur: 6, every: .5, first: .25,
+        const t = T(g), z = { rad: 400, dur: 6, every: .5, first: .25, ghost: 1,
           self: [{ always: 1, call(g2, c) {
             const a = c.a, zz = c.zone, q = near(g2, a, zz.at, 5).sort((x, y) => Sim.dist(x.pos, zz.at) - Sim.dist(y.pos, zz.at))[0]; if (!q) return;
             if (Sim.dist(q.pos, zz.at) > 1.3) zz.at = fwd(zz.at, q.pos, Math.min(1.4, Sim.dist(q.pos, zz.at) - 1)); else { const A = CStats.now(a); K.hurt(g2, a, q, { p: (A.ad + .1 * mhp(q)) * .875 }, null, 'skill:P', {}); }

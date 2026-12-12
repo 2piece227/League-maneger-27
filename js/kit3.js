@@ -610,7 +610,7 @@ const Kit3 = {
     if (v.k3 && fr >= v.hp && fr > 0) {
       const t = T(g);
       if (K.is(v, 'nodie', t)) fr = Math.max(0, v.hp - .01);
-      else { const rv = K.live(v, t).find(x => x.type === 'revive'); if (rv) { K.clear(v, x => x === rv); fr = 0; v.hp = rv.v; K.add(g, v, 'stasis', 1, 2, v); K.add(g, v, 'untarget', 1, 2, v); } }
+      else { const rv = K.live(v, t).find(x => x.type === 'revive'); if (rv) { K.clear(v, x => x === rv); fr = 0; v.hp = rv.v; K.add(g, v, 'stasis', 1, 2, v, { id: 'rev:' + (rv.id || '') }); K.add(g, v, 'untarget', 1, 2, v); } }
     }
     return old.call(this, g, a, v, fr, f, opt);
   });

@@ -393,6 +393,7 @@ const Live = {
     }
     this.skillFx(c, g, SK, P, now, X, Y, R, col);
     const where = new Map(P.map(o => [o.p, o.pos]));
+    if (g.v3 && typeof Kit3 !== 'undefined') this.k3Paint(c, g, X, Y, R, col, where, vm);   // v3: 지역 · 벽 · 소환수 · 죽은 뒤 효과
     // 공격선: 이번 1초에 누가 누구를 쳤나 (원거리는 가늘고 길게, 근접은 굵고 짧게 보인다)
     c.lineCap = 'round';
     for (const { p, pos } of P) {
@@ -421,6 +422,7 @@ const Live = {
       const x = X(pos[0]), y = Y(pos[1]) - (lift || 0), im = this.icon(p);
       // 부쉬에 숨어 상대가 못 보는 선수는 반투명 (한 팀 시야 보기에서는 아예 숨는다)
       c.globalAlpha = typeof Vision !== 'undefined' && vm !== 'B' && vm !== 'R' && Vision.bushAt(pos) >= 0 && !Vision.seen(g, p.side === 'B' ? 'R' : 'B', pos) ? .5 : 1;
+      const k3s = g.v3 && p.k3 && typeof Kit3 !== 'undefined' ? this.k3State(g, p) : null; if (k3s) { c.globalAlpha *= k3s.alpha; this.k3Ring(c, k3s, x, y, R, TAU, now); }
       if (lift) { c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x, y + lift + R * .7, R * .8, R * .3, 0, 0, TAU); c.fill(); }
       // 키트 상태: 럼블 과열(붉은 주황) · 위험 상태(옅게) · 크산테 총공세(모래색)
       if (p.kit) { const ring = (p.kit.over || 0) > now ? '230,80,20,.45' : p.kit.allout > now ? '214,184,120,.4' : p.kit.heat >= 50 ? '255,154,60,.18' : null; if (ring) { c.fillStyle = `rgba(${ring})`; c.beginPath(); c.arc(x, y, R * 1.45, 0, TAU); c.fill(); } }
@@ -435,9 +437,99 @@ const Live = {
       c.fillStyle = p.hp > .5 ? '#4cd964' : p.hp > .25 ? '#f0b400' : '#ef4b5f'; c.fillRect(bx, by, hw, bh);
       if (shv > 0) { c.fillStyle = '#f4f6fb'; c.fillRect(bx + hw, by, bw * shv / hs, bh); }   // 보호막
       if (p.kit && p.kit.allout > now) { c.fillStyle = 'rgba(120,110,95,.75)'; c.fillRect(bx + bw * .65, by, bw * .35, bh); c.fillStyle = '#d6b878'; c.fillRect(bx + bw * .65 - 1, by - 1, 2, bh + 2); }   // 총공세 체력 상한 65%
+      if (k3s) this.k3Over(c, k3s, x, y, R, TAU);
     }
     c.globalAlpha = 1;
     this.skillPops(c, g, SK, P, now, X, Y, R, col);
+  },
+  // ---------- v3 (Kit3) 전용 그림 ----------
+  //  소환수 이름 → 표시 (글자 · 크기 · 모양). face: 시전자 얼굴을 반투명하게 (분신 · 그림자)
+  K3U: {
+    sold: ['병', .5], tibbers: ['티', .75], daisy: ['데', .75], maiden: ['처', .7], walker: ['구', .45], voidling: ['공', .4], tur: ['포', .5], apex: ['포', .65],
+    tent: ['촉', .5], spl: ['거', .35], wolf: ['늑', .6], flag: ['깃', .5], box: ['상', .45], sentry: ['포', .45], pack: ['개', .4], pack2: ['개', .4],
+    spit: ['꽃', .45], lash: ['덩', .45], keg: ['keg'], sph: ['orb'], dagger: ['blade'], clone: ['face'], decoy: ['face'], shadow: ['face'], rshadow: ['face'],
+  },
+  K3CC: [['suppress', '제압'], ['stasis', '경직'], ['knockup', '에어본'], ['stun', '기절'], ['polymorph', '변이'], ['sleep', '수면'], ['charm', '매혹'], ['taunt', '도발'], ['fear', '공포'], ['root', '속박'], ['silence', '침묵']],
+  k3Paint(c, g, X, Y, R, col, where, vm) {
+    const K = Kit3, t = K.t(g), TAU = Math.PI * 2, seen = (side, pos) => !(vm === 'B' || vm === 'R') || side === vm || typeof Vision === 'undefined' || Vision.seen(g, vm, pos);
+    const posOf = p => where.get(p) || p.pos;
+    // 벽 (애니비아 W · 탈리야 R · 오른 기둥 등): 굵은 얼음 · 돌 띠
+    for (const w of g.k3w || []) {
+      if (w.until <= t) continue;
+      const [p0, p1] = K.wallEnds(w), al = Math.min(1, (w.until - t) / .5);
+      const ln = (w2, st) => { c.strokeStyle = st; c.lineWidth = w2; c.beginPath(); c.moveTo(X(p0[0]), Y(p0[1])); c.lineTo(X(p1[0]), Y(p1[1])); c.stroke(); };
+      c.lineCap = 'round'; ln(R * .95, `rgba(8,10,16,${.85 * al})`); ln(R * .78, `rgba(${col(w.side)},${al})`); ln(R * .5, `rgba(${w.ornn ? '196,150,110' : '205,225,250'},${al})`);   // 검은 테 · 팀 색 · 돌(오른 기둥) / 얼음
+    }
+    // 지역 (장판 · 오라 · 늑대 영역 등): 팀 색 원, 끝나 갈수록 옅게. ghost: 죽은 챔피언이 남아 움직이는 몫 (사이온 패시브)
+    for (const z of g.k3z || []) {
+      if (z.until <= t) continue;
+      const at = z.at || posOf(z.a), x = X(at[0]), y = Y(at[1]), al = Math.min(1, (z.until - t) / .6), side = z.a.side;
+      if (!seen(side, at)) continue;
+      if (z.Z.ghost) {
+        const left = Math.max(0, Math.min(1, (z.until - t) / (z.Z.dur || 6)));
+        c.save(); c.globalAlpha = .45 + .2 * al; c.fillStyle = 'rgba(150,160,190,.35)'; c.beginPath(); c.arc(x, y, R * 1.5, 0, TAU); c.fill(); c.restore();
+        this.face(c, z.a.c, x, y, R * 1.05, 'rgba(190,200,225,.95)', .62 * al + .1);
+        c.strokeStyle = `rgba(${col(side)},.95)`; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, R * 1.3, -Math.PI / 2, -Math.PI / 2 + TAU * left); c.stroke();
+        c.font = `700 ${Math.round(R * .62)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.8)'; c.fillStyle = '#e6ebff';
+        c.strokeText(z.Z.ghost === 1 ? '부활' : z.Z.ghost, x, y - R * 1.75); c.fillText(z.Z.ghost === 1 ? '부활' : z.Z.ghost, x, y - R * 1.75);
+        continue;
+      }
+      const rr = X((z.Z.rad || 300) / K.U); if (rr > X(25)) continue;   // 맵 절반을 덮는 지역은 그리지 않는다
+      const ally = z.Z.ally && !(z.Z.fx || []).length, rgb = ally ? '120,230,170' : col(side);
+      c.fillStyle = `rgba(${rgb},${.13 * al})`; c.beginPath(); c.arc(x, y, rr, 0, TAU); c.fill();
+      c.setLineDash([R * .35, R * .25]); c.strokeStyle = `rgba(${rgb},${.6 * al})`; c.lineWidth = 1.4; c.beginPath(); c.arc(x, y, rr, 0, TAU); c.stroke(); c.setLineDash([]);
+    }
+    // 소환수 · 설치물
+    for (const p of g.pl) {
+      const k = p.k3; if (!k) continue;
+      // 자이라 씨앗: 작은 초록 점
+      for (const s of k.sd || []) { if (s.until <= t || !seen(p.side, s.pos)) continue; c.fillStyle = 'rgba(120,200,90,.9)'; c.strokeStyle = `rgb(${col(p.side)})`; c.lineWidth = 1; c.beginPath(); c.arc(X(s.pos[0]), Y(s.pos[1]), R * .2, 0, TAU); c.fill(); c.stroke(); }
+      for (const u of k.units || []) {
+        if (u.until <= t || u.hp <= 0 || !u.pos || !seen(p.side, u.pos)) continue;
+        const [lab, sz] = this.K3U[u.name] || [String(u.name || '?')[0].toUpperCase(), .45], x = X(u.pos[0]), y = Y(u.pos[1]), al = Math.min(1, (u.until - t) / .5);
+        if (lab === 'face') { this.face(c, p.c, x, y, R * .85, `rgba(${col(p.side)},.9)`, .5 * al); c.setLineDash([3, 3]); c.strokeStyle = `rgba(255,255,255,${.6 * al})`; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, R * 1.02, 0, TAU); c.stroke(); c.setLineDash([]); continue; }
+        if (lab === 'orb') { const gr = c.createRadialGradient(x, y, 0, x, y, R * .42); gr.addColorStop(0, `rgba(235,200,255,${al})`); gr.addColorStop(1, `rgba(150,70,220,${.25 * al})`); c.fillStyle = gr; c.beginPath(); c.arc(x, y, R * .42, 0, TAU); c.fill(); continue; }
+        if (lab === 'blade') { const air = u.land && u.land > t; c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.globalAlpha = air ? .45 : .95; c.shadowColor = `rgba(${col(p.side)},1)`; c.shadowBlur = 6; c.fillStyle = '#eef2f8'; c.strokeStyle = `rgb(${col(p.side)})`; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -R * .7); c.lineTo(R * .16, R * .25); c.lineTo(-R * .16, R * .25); c.closePath(); c.fill(); c.stroke(); c.fillStyle = `rgb(${col(p.side)})`; c.fillRect(-R * .26, R * .25, R * .52, R * .12); c.fillRect(-R * .07, R * .37, R * .14, R * .3); c.restore(); continue; }   // 카타리나 단검 (날아가는 중이면 옅게)
+        if (lab === 'keg') { c.fillStyle = `rgba(150,96,48,${al})`; c.strokeStyle = `rgb(${col(p.side)})`; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, R * .38, 0, TAU); c.fill(); c.stroke(); c.strokeStyle = 'rgba(40,24,10,.9)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x - R * .38, y); c.lineTo(x + R * .38, y); c.stroke(); continue; }
+        const r = R * sz;
+        c.save(); c.globalAlpha = al; c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = 4; c.fillStyle = `rgba(${col(p.side)},.92)`; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.restore();
+        c.strokeStyle = `rgba(255,255,255,${.85 * al})`; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
+        c.font = `800 ${Math.round(r * 1.15)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = `rgba(255,255,255,${al})`; c.fillText(lab, x, y + .5);
+        if (u.hp < 1 && u.S && u.S.tank !== false) { const bw = r * 2; c.fillStyle = 'rgba(5,8,14,.85)'; c.fillRect(x - r, y + r + 1, bw, 2.5); c.fillStyle = '#4cd964'; c.fillRect(x - r, y + r + 1, bw * Math.max(0, u.hp), 2.5); }
+      }
+    }
+  },
+  // 챔피언 몸의 상태: 사후 활동(카서스 · 코그모) · 경직(존야 · 부활 알) · 죽지 않음 · 대상 지정 불가 · 위장 · 군중 제어
+  k3State(g, p) {
+    const K = Kit3, t = K.t(g), L = K.live(p, t), has = ty => L.find(x => x.type === ty), k = p.k3, o = { alpha: 1 };
+    if (k.zomb) { o.zomb = 1; o.alpha = .55; }
+    const st = has('stasis'); if (st) o.stasis = String(st.id || '').startsWith('rev:') ? st.id.slice(4) || 'rev' : 'z';
+    const nd = has('nodie'); if (nd && !o.zomb) o.nodie = 1;
+    if (L.some(x => x.type === 'revive' && x.id === 'zilR')) o.zil = 1;
+    if (!o.zomb && !o.stasis && has('untarget')) o.alpha = .55;
+    if (has('unseen')) o.alpha = Math.min(o.alpha, .4);
+    if (!o.stasis) for (const [ty, nm] of this.K3CC) if (has(ty)) { o.cc = nm; break; }
+    return o;
+  },
+  k3Ring(c, s, x, y, R, TAU, now) {
+    if (s.zomb) { c.save(); c.globalAlpha = 1; c.fillStyle = 'rgba(150,140,210,.3)'; c.beginPath(); c.arc(x, y, R * 1.5, 0, TAU); c.fill(); c.restore(); }
+    if (s.nodie) { c.save(); c.globalAlpha = 1; c.setLineDash([4, 3]); c.strokeStyle = 'rgba(255,90,60,.9)'; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, R * 1.35, 0, TAU); c.stroke(); c.restore(); }
+    if (s.zil) { c.save(); c.globalAlpha = 1; c.translate(x, y); c.rotate(now * 2); c.setLineDash([R * .3, R * .2]); c.strokeStyle = 'rgba(255,214,110,.9)'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, R * 1.4, 0, TAU); c.stroke(); c.restore(); }
+  },
+  k3Over(c, s, x, y, R, TAU) {
+    c.save(); c.globalAlpha = 1;
+    if (s.stasis === 'egg') {   // 애니비아 알
+      c.fillStyle = 'rgba(175,225,255,.88)'; c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, R * .85, R * 1.1, 0, 0, TAU); c.fill(); c.stroke();
+      c.strokeStyle = 'rgba(90,160,220,.8)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x - R * .5, y - R * .1); c.lineTo(x - R * .15, y + R * .15); c.lineTo(x + R * .15, y - R * .15); c.lineTo(x + R * .5, y + R * .1); c.stroke();
+    } else if (s.stasis === 'zacP') {   // 자크 세포 분열: 초록 덩어리 넷
+      c.fillStyle = 'rgba(110,210,90,.9)'; c.strokeStyle = 'rgba(30,90,30,.9)'; c.lineWidth = 1;
+      for (let i = 0; i < 4; i++) { const an = i * Math.PI / 2 + Math.PI / 4; c.beginPath(); c.arc(x + Math.cos(an) * R * .95, y + Math.sin(an) * R * .95, R * .38, 0, TAU); c.fill(); c.stroke(); }
+    } else if (s.stasis) {   // 경직 (존야 · 바드 궁 · 부활 직후): 금빛 덮개
+      c.fillStyle = 'rgba(255,212,90,.38)'; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill(); c.strokeStyle = 'rgba(255,220,120,.95)'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, R + 1, 0, TAU); c.stroke();
+    }
+    const tag = s.zomb ? '사후' : s.stasis && s.stasis !== 'z' ? '부활' : s.cc;
+    if (tag) { c.font = `700 ${Math.round(R * .58)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.85)'; c.fillStyle = s.zomb ? '#d8d0ff' : s.stasis ? '#ffe08a' : '#ffffff'; c.strokeText(tag, x, y - R * 1.45); c.fillText(tag, x, y - R * 1.45); }
+    c.restore();
   },
   // 스킬 효과: 돌진 꼬리 · 도주 · 직선 · 원형 · 부채꼴 · 대상 · 전역 · 팀원 버프 · 본인 버프 · 묶음
   simg(src) { const m = (this.sims ||= new Map()); let im = m.get(src); if (!im) { im = new Image(); im.src = src; m.set(src, im); } return im; },

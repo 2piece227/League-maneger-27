@@ -384,7 +384,7 @@
       if (q.dead || k.renB) return; const t2 = K.t(g);
       if (k.st.some(x => x.id === 'renW' && x.type === 'revive' && x.until > t2)) return;
       if (!k.st.some(x => x.type === 'stasis' && x.until > t2)) return;
-      k.renB = 1; K.clear(q, x => x.id === q.c + ':stasis' || x.id === q.c + ':untarget'); q.stasis = 0;
+      k.renB = 1; K.clear(q, x => (x.type === 'stasis' && String(x.id).startsWith('rev:')) || x.id === q.c + ':stasis' || x.id === q.c + ':untarget'); q.stasis = 0;
       const burn = () => {
         if (q.dead) return; q.hp -= .095;
         if (q.hp <= .02) { q.hp = .02; const kl = g.pl.filter(x => x.side !== q.side && !x.dead).sort((x, y) => D(x, q) - D(y, q))[0]; Sim3.deal(g, kl || c.a, q, 1, g.fights.find(x => x.mem.has(q)) || f0, { tag: 'skill:W' }); return; }
