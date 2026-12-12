@@ -172,8 +172,15 @@ const AdminLog = {
   fzGames(M) {
     return this.games(M, [['리그 경기 · 직접 관전', .45, .6, 2100], ['리그 경기 · 결과만 보기', .7, .7, 25], ['이벤트 경기', .3, .3, 1500]], '경기 판 수 (온라인 대련 제외)', '판', .3, false)
       + this.games(M, [['온라인 대련 · 승리', .22, .5, 1900], ['온라인 대련 · 패배', .22, .5, 1800], ['온라인 대련 · 기권 · 끊김', .06, .2, 600]], '온라인 대련', '판', .2, false)
-      + this.games(M, [['일반 팩', .8, 2.2, 8], ['프리미엄 팩', .35, .8, 10], ['이벤트 · 보상 팩', .5, 1.1, 8]], '팩 개봉 횟수', '회', .06, false)
+      + this.games(M, this.packKinds(), '팩 개봉 횟수', '회', .06, false)
       + this.games(M, [['강화 성공', .5, 1.6, 6], ['강화 실패', .5, 1.4, 6], ['보호권 사용', .2, .4, 4]], '강화 횟수', '회', .05, true);
+  },
+  // 팩 종류: 게임의 팩 목록(js/packs.js Packs.LIST) 그대로 — 스타터 5종은 하나로, 무리 이름은 Packs.GROUPS. 싼 팩일수록 많이 연다 (예시)
+  packKinds() {
+    const P = typeof Packs !== 'undefined' && Packs.LIST; if (!P) return [['팩', .5, 1, 8]];
+    const G = Object.fromEntries((Packs.GROUPS || []).map(g => [g[0], g[1]])), seen = {};
+    return P.filter(p => !seen[p.name] && (seen[p.name] = 1)).map(p => { const cheap = p.price ? Math.max(.05, 1 - Math.log10(p.price) / 6) : (p.g === 'start' ? 1 : .15);
+      return [`${G[p.g] || p.g} · ${p.name}`, Math.min(1, cheap * (.6 + this.seed('pk' + p.id) * .4)), cheap * 1.6, 8]; });
   },
   render(el, tab = 'log') {
     this.tab = tab;
