@@ -17,7 +17,7 @@ window.Coupon = {
     const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);   // 한국 날짜
     if (c.until && today > c.until) return '기간이 끝난 쿠폰입니다.';
     if (c.from && today < c.from) return '아직 시작하지 않은 쿠폰입니다.';
-    if (c.stats) { try { localStorage.setItem('lm27.adminStats', '1'); } catch (e) {} try { if (typeof Router !== 'undefined' && document.getElementById('tb-menu')) Router.onChange(); } catch (e) {} return { ok: true, msg: '관리자 통계 메뉴가 열렸어요 — 상단바 설정 옆' }; }
+    if (c.stats) { try { localStorage.setItem('lm27.adminStats', '1'); } catch (e) {} try { if (typeof Router !== 'undefined' && document.getElementById('tb-menu')) Router.onChange(); } catch (e) {} return { ok: true, msg: '관리자 메뉴가 열렸어요 — 상단바 설정 옆' }; }
     if (c.admin) return this.admin();
     if (c.unadmin) return this.unadmin();
     if (c.adminOnly && !(App.state && App.state.fantasy && App.state.fantasy.admin)) return '관리자만 사용할 수 있는 쿠폰입니다.';
