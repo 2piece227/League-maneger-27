@@ -945,7 +945,25 @@
 
   // ================= 자르반 4세 =================
   //  패시브 평타 현재 체력 8%(같은 대상 6초에 한 번) · Q 용의 일격(방어력 감소 · 깃발까지 끌려가며 띄움) · W 황금 방패(둔화 + 보호막) · E 데마시아의 깃발(공속 · 깃발 피해) · R 대격변(지형 고리)
-  //  근사: 대격변의 둥근 벽은 '돌진 · 순간 이동 못 함(ground) 3.5초 + 갇힌 동안 30% 둔화'로
+  //  R 대격변: 반경 350 둥근 지형 벽 3.5초 — 8조각 벽(스킬 벽: 밀치기 · 벽 쿵이 막힌다)과, 걸어서는 안팎을 못 넘게 0.25초마다 자리를 되돌린다
+  //   돌진 · 점멸(엔진의 순간 이동)은 넘을 수 있다 (실제로도 벽 너머로 넘는 돌진 · 점멸로 빠져나간다)
+  const jvRing = (g, a, at) => {
+    const t = T(g), RR = 350 / 150, inside = new Set(g.pl.filter(q => !q.dead && Sim.dist(q.pos, at) < RR));
+    for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2, p = [at[0] + Math.cos(an) * RR, at[1] + Math.sin(an) * RR]; (g.k3w ||= []).push({ at: p, from: [...at], len: 2 * RR * Math.tan(Math.PI / 8) + .1, until: g.t + 3.5, side: a.side, jv: 1 }); }
+    const keep = () => {
+      if (T(g) > t + 3.5 - 1e-6) return;
+      g.pl.forEach(q => {
+        if (q.dead) { inside.delete(q); return; }
+        const inn = Sim.dist(q.pos, at) < RR, jumped = q.warp === g.t;   // 이번 초에 돌진 · 점멸 · 밀려남(엔진 Sim3.move)
+        if (inn !== inside.has(q) && !jumped) {   // 걸어서 넘으려 함 → 벽 앞으로
+          const dx = q.pos[0] - at[0], dy = q.pos[1] - at[1], Lh = Math.hypot(dx, dy) || 1, r = inside.has(q) ? RR - .3 : RR + .3;
+          q.pos = Sim.clampP([at[0] + dx / Lh * r, at[1] + dy / Lh * r]);
+        } else if (inn !== inside.has(q)) { if (inn) inside.add(q); else inside.delete(q); }
+      });
+      K.later(g, T(g) + .25, keep);
+    };
+    K.later(g, t + .25, keep);
+  };
   const flag = (a, t) => K.st(a).units.find(u => u.name === 'flag' && u.until > t);
   K.def('JarvanIV', {
     P: {
@@ -976,7 +994,8 @@
     R: { shape: 'target', r: 650, hit: 'sure', use: ['engage'],
       hits(a, to, tg, foes) { return D(tg, a) <= 650 / 150 + 1.3 ? foes.filter(q => Sim.dist(q.pos, tg.pos) < 325 / 150 + .8) : []; },
       self: [{ buff: 'unstop', v: 1, dur: .35 }, { dash: 'target', gap: .1, d: 6 }],
-      fx: [{ dmg: 'R' }, { cc: 'ground', dur: 3.5 }, { slow: .3, dur: 3.5 }] },
+      fx: [{ dmg: 'R' }, { cc: 'ground', dur: 3.5, call() {} }],   // cc · dur: 가치 판단용 표시 (가둠 — 실제 효과는 jvRing)
+      after: [{ call(g, c) { jvRing(g, c.a, [...c.a.pos]); } }] },
   });
 
   // ================= 잭스 =================
@@ -1057,19 +1076,33 @@
 
   // ================= 진 =================
   //  패시브 속삭임(4발 · 4번째 확정 치명타 + 잃은 체력 비례 · 공속 대신 공격력) · Q 춤추는 유탄(튕김 · 처치마다 +35%) · W 살상 연희(표식 대상 속박) · E 강제 관람(덫) · R 커튼 콜(채널링 · 4발 · 4번째 치명타)
-  //  근사: 재장전 2.5초를 공속(0.58 고정)에 녹임 · E 덫은 적 발밑에 던져 2초 뒤 터진다
+  //  탄 4발: 공속은 늘지 않고(기본 공속 고정 — 추가 공속은 공격력으로) 4발을 다 쏘면 2.5초 재장전 (10초 전투 밖이면 남은 탄도 채운다)
+  //  E 연꽃 덫: 던진 자리에 놓여 1초 뒤 무장 · 180초. 적이 밟으면 2초 동안 35% 둔화 뒤 폭발 (덫에 1초 안에 또 맞으면 65%) · 챔피언을 죽이면 그 자리에 덫
   const jhM = (g, q, a) => K.mark(q, 'jhM', a) || (q.hp < .98 && g.fights.some(f => f.mem.has(q)));
+  const jhTrap = (g, a, at, land) => {
+    const t0 = T(g) + land + 1, RR = 260 / 150 + .6;
+    K.zone(g, a, { rad: 260, dur: 180 + land + 1, every: .25, at: 'to', fx: [{ call(g2, c2, q) {
+      const z = c2.zone; if (!z || z.boom || T(g2) < t0 - 1e-6 || Sim.dist(q.pos, at) > RR) return;
+      z.boom = 1; z.until = T(g2) + 2.01;   // 밟음: 2초 둔화 뒤 폭발 (그동안 들어오는 적도 둔화)
+      const slow = () => foesOf(g2, a, at, RR).forEach(x => K.add(g2, x, 'ms', -.35, .5, a, { id: 'jhE' }));
+      for (let i = 0; i < 8; i++) K.later(g2, T(g2) + i * .25, slow);
+      K.later(g2, T(g2) + 2, () => foesOf(g2, a, at, RR).forEach(x => { const kx = K.st(x), tt = T(g2), red = (kx.jhE || -9) > tt - 1; kx.jhE = tt; hit(g2, { a, f: g2.fights.find(f => f.mem.has(x)), key: 'E' }, x, 'E', red ? .65 : 1); K.addMark(g2, a, x, 'jhM', 1, 1, 4); }));
+    } }] }, { a, g, key: 'E', to: at, foes: [], us: [] });
+  };
   K.def('Jhin', {
     dm: { R1: { t: 'p', b: [64, 128, 192], r: [[[25, 25, 25], 'ad']] } },
     P: {
-      as(a, A, v) { return Math.min(v, .58); },
+      as(a, A, v) { const k = a.k3, B = CStats.of(a.c) || {}; return k && k.sh === 4 ? 1 / 2.5 : Math.min(v, B.as || .625); },   // 4발째 뒤에는 재장전 2.5초
+      init(g, a) { K.st(a).sh = 0; },
       fight(g, a) { const A = CStats.now(a), b = CStats.of(a.c), bas = Math.max(0, A.as / (b.as || .625) - 1); K.add(g, a, 'adF', A.ad * (L(a, .04, .44) + .35 * A.crit + .3 * bas), 600, a, { id: 'jhinP' }); },
       hit(g, a, v, ctx) {
-        const k = K.st(a); k.sh = ((k.sh || 0) % 4) + 1;
+        const k = K.st(a), t = T(g); if (t - (k.shT ?? -99) > 10) k.sh = 0; k.shT = t; k.sh = ((k.sh || 0) % 4) + 1;
+        if (ctx.crit || k.sh === 4) { const A = CStats.now(a), b = CStats.of(a.c), bas = Math.max(0, A.as / (b.as || .625) - 1); K.add(g, a, 'ms', .14 + .4 * bas, 2, a, { id: 'jhinMs' }); }   // 치명타면 이속
         if (k.sh === 4) { ctx.crit = true; ctx.r.p = ctx.A.ad * (1 + ctx.A.critX) * .86 + (a.lvl >= 11 ? .25 : a.lvl >= 6 ? .2 : .15) * (1 - Math.max(0, v.hp)) * mhp(v); }
         else if (ctx.crit) ctx.r.p *= .86;
       },
       deal(g, a, v) { if (v.side !== a.side) K.addMark(g, a, v, 'jhM', 1, 1, 4); },
+      kill(g, a, v, me) { if (me) jhTrap(g, a, [...v.pos], 0); },   // 처치한 챔피언 자리에 덫
     },
     Q: { shape: 'target', r: 550, hit: 'sure', ct: .25,
       hits(a, to, tg, foes) { if (D(tg, a) > 550 / 150 + 1.3) return []; const out = [tg]; while (out.length < 4) { const l = out[out.length - 1], n = foes.filter(q => !out.includes(q) && Sim.dist(q.pos, l.pos) < 3).sort((x, y) => Sim.dist(x.pos, l.pos) - Sim.dist(y.pos, l.pos))[0]; if (!n) break; out.push(n); } return out; },
@@ -1078,8 +1111,10 @@
       hits(a, to, tg, foes) { const q = firstOn(a, to, foes, 90, 2500 / 150); return q ? [q] : []; },
       fx: [{ call(g, c, q) { c.mk = jhM(g, q, c.a); } }, { dmg: 'W' }, { cc: 'root', dur: 1, durF: (g, c) => R(c.a, 'W', [1.25, 1.5, 1.75, 2, 2.25]), if: (g, c) => !!c.mk }],
       bonus(g, a, tg) { return jhM(g, tg, a) ? .15 : -.05; } },
-    E: { shape: 'circle', r: 750, rad: 260, ammo: { n: 2, re: [28, 25, 22, 19, 16] }, gapA: 2, ct: .25,
-      fx: [{ slow: .35, dur: 2 }, { dmg: 'E', delay: 2, if: (g, c, q) => Sim.dist(q.pos, c.to) < 2.5 }, { mark: 'jhM', n: 1, max: 1, dur: 4 }] },
+    // E: 덫을 대상 발밑(움직이는 쪽으로 조금 앞)에 놓는다 — 무장 뒤 밟은 적이 터뜨린다 (덫 효과는 jhTrap)
+    E: { shape: 'circle', r: 750, rad: 260, hit: 'sure', ammo: { n: 2, re: [24, 21.5, 19, 16.5, 14] }, gapA: 2, ct: .25, fx: [],
+      after: [{ call(g, c) { jhTrap(g, c.a, [...c.to], .25); } }],
+      dmgEst(g, a, q) { return fr(a, q, 'E') * ((q.cc || 0) > g.t ? .9 : .6); } },
     // R 커튼 콜: 싸움 안에서만 (채널링). 1초마다 한 발 — 맞힌 대상 잃은 체력만큼 최대 +300% · 4번째 2배 · 둔화 80%
     R: { shape: 'line', r: 3500, w: 160, spd: 5000, chan: 4, every: 1, ct: 1,
       need: (a, g) => !!g && g.fights.some(f => f.mem.has(a)),
