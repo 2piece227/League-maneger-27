@@ -263,12 +263,12 @@ const Kit3 = {
     const t = this.t(g);
     (g.k3z ||= []).push({ a, Z, at: Z.at === 'self' || Z.follow ? null : [...(Z.at === 'target' && ctx.tg ? ctx.tg.pos : ctx.to || a.pos)], until: t + (Z.dur || 3), next: t + (Z.first ?? 0), key: ctx.key, ctx, hitN: new Map() });
   },
-  zoneTick(g) {
+  zoneTick(g, sub) {   // sub: 0.25초 틱에서 부를 때는 every가 1초보다 짧은 지역만
     if (!g.k3z || !g.k3z.length) return;
     const t = this.t(g), D = Sim.dist;
     g.k3z = g.k3z.filter(z => z.until > t && !(z.Z.chanOf && (z.a.dead || !z.a.k3 || !z.a.k3.chan)));
     for (const z of g.k3z) {
-      if (z.next > t + 1e-6) continue;
+      if (z.next > t + 1e-6 || (sub && !(z.Z.every < 1))) continue;
       z.next = t + (z.Z.every || .5);
       const c = z.at || z.a.pos, R = (z.Z.rad || 300) / this.U + .6;
       const foes = g.pl.filter(q => q.side !== z.a.side && !q.dead && !q.recall && D(q.pos, c) < R && !this.untargetable(q, t));
@@ -576,7 +576,7 @@ const Kit3 = {
   });
   W('oneHit', function (old, g, a, v, f, opt, A) { if (on(a)) return K.oneHit(g, a, v, f, opt, A); if (!K.canAct(a, T(g), 'atk') || K.untargetable(v, T(g))) return; return old.call(this, g, a, v, f, opt, A); });
   W('act', function (old, g, f, a, chasing) {
-    K.g = g; K.flush(g, T(g));
+    K.g = g; K.flush(g, T(g)); K.zoneTick(g, 1);
     if (a.k3 && !a.dead) {
       if (a.k3.fid !== f.id) { a.k3.fid = f.id; const P = on(a) && K.S[a.c].P; if (P && P.fight) P.fight(g, a, f); }
       const foes = g.pl.filter(q => q.side !== a.side && !q.dead && !q.recall && (f.mem.has(q) || q.fled === f.id));
@@ -616,6 +616,8 @@ const Kit3 = {
     if (!v.k3) return;
     const t = T(g);
     if (K.is(v, 'invuln', t) || K.is(v, 'stasis', t)) { ctx.fr = 0; return; }
+    // 바람 장막(야스오 W): 멀리서 날아오는 피해를 막는다 (근사: 원거리에서 온 피해 60% 확률로 무시)
+    if (a && a.side !== v.side && K.is(v, 'wind', t) && Sim.dist(a.pos, v.pos) > 2.5 && g.r() < .6) { ctx.fr = 0; return; }
     const dr = K.sum(v, 'dr', t); if (dr) ctx.fr *= Math.max(.1, 1 - dr);
     if (K.is(v, 'sleep', t) && ctx.fr > 0) { K.clear(v, x => x.type === 'sleep'); v.cc = Math.min(v.cc || 0, t); }
     const P = on(v) && K.S[v.c].P; if (P && P.take) P.take(g, a, v, ctx);

@@ -55,7 +55,7 @@ window.Kit3Test = {
       for (let i = 0; i < Math.round(sec * 4); i++) {
         g.tt = (g.tt ?? g.t) + .25;
         if (o.act !== false) { for (const p of [...f.mem]) if (!p.dead && !(o.only && !o.only.includes(p))) Sim3.act(g, f, p, false); }
-        else { Kit3.flush(g, g.tt); [...f.mem].forEach(p => { if (p.k3) Kit3.sub(g, f, p, g.pl.filter(q => q.side !== p.side && !q.dead && f.mem.has(q))); }); }
+        else { Kit3.flush(g, g.tt); Kit3.zoneTick(g, 1); [...f.mem].forEach(p => { if (p.k3) Kit3.sub(g, f, p, g.pl.filter(q => q.side !== p.side && !q.dead && f.mem.has(q))); }); }
         if (Math.abs(g.tt - Math.round(g.tt)) < 1e-6) { g.t = Math.round(g.tt); Sim.T = g.t; Sim3.dotTick(g); g.pl.forEach(p => { if (!p.dead) for (const fn of Sim3.H.tick) fn(g, p); }); Kit3.zoneTick(g); }
       }
     };

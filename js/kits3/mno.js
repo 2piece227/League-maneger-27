@@ -274,9 +274,10 @@
     E: { shape: 'line', r: 1050, w: 160, spd: 1000,
       fx: [{ dmg: 'E' }, { cc: 'root', dur: 1, durF: byR([1.25, 1.5, 1.75, 2, 2.25], 'E') }, { slow: .3, dur: 2 }, { dot: 'Ef', dur: 1.5, x: 1.5, id: 'melEf' }] },
     // R: 압도 표식이 있는 적 모두 (근사: 실제는 전역 — 싸움 밖 저격이 되지 않게 2900으로)
-    R: { shape: 'target', r: 2900, hit: 'sure', need: a => foesOf(K.g, a).some(q => K.mark(q, 'ow', a)),
+    R: { shape: 'target', r: 2900, hit: 'sure', need0: .2, bonus: (g, a, tg, hits) => (hits.length - 1) * .05, need: a => foesOf(K.g, a).some(q => K.mark(q, 'ow', a)),
       hits(a, to, tg, foes) { return K.mark(tg, 'ow', a) ? foes.filter(q => K.mark(q, 'ow', a)) : []; },
-      fx: [{ dmg: 'R' }, { dmg: 'Rs', xf: (g, c, q) => K.mark(q, 'ow', c.a) }] },
+      fx: [{ dmg: 'R' }, { dmg: 'Rs', if: () => true, ifEst: false, xf: (g, c, q) => K.mark(q, 'ow', c.a) }],
+      dmgEst(g, a, q) { const n = K.mark(q, 'ow', a), A = CStats.now(a), r = Sim3.rank(a, 'R'); return Sim3.frac(a, q, K.amt(a, 'Rs', q)) * n + Sim3.frac(a, q, { m: [50, 60, 70, 80][r] + .1 * A.ap + n * ([2, 3, 4, 5][r] + .0075 * A.ap) }) * .5; } },
   });
 
   // 밀리오: 패시브 불타오르기(아군 다음 공격 추가 피해 + 화상) · Q 불꽃 차기(첫 적 밀쳐 기절 → 폭발) · W 모닥불(따라다니며 회복 · 사거리) · E 포옹(보호막 2충전) · R 생명의 숨결(회복 · 정화)
@@ -324,7 +325,8 @@
       self: [{ buff: 'as', v: (g, c) => RK(c.a, 'W', [.4, .55, .7, .85, 1]), dur: 4 }, { buff: 'ms', v: .15, dur: 4 }] },
     E: { shape: 'circle', r: 1000, rad: 200, hit: 'sure', fx: [],
       after: [{ call: (g, c) => pulse(g, c, { at: c.to, rad: 250, dur: 2, every: .25, fx: [{ dmg: 'E', x: 1 / 8 }, { slow: .4, dur: .5, id: 'mfE' }] }) }],
-      dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'E', q)) * .75; } },
+      dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'E', q)) * .75; },
+      bonus(g, a, tg, hits) { return .03 + hits.length * .02; } },
     // R: 0.25초마다 한 파 (데이터는 다 맞은 합계 → 12파로 나눔). 치명타 120%
     R: { shape: 'cone', r: 1450, ang: 34, hit: 'sure', chan: 3, every: .25,
       fx: [], tick: [{ dmg: 'R', x: 1 / 12, xf: (g, c) => 1 + (CStats.now(c.a).crit || 0) * .2 }],
@@ -590,7 +592,7 @@
       },
       hit(g, a, v, ctx) {
         const t = K.t(g); if (!st1(a, 'nilQ', t)) return;
-        foesOf(g, a).filter(q => q !== v && D(q, v) < 1.6 && !K.untargetable(q, t)).forEach(q => K.hurt(g, a, q, { p: ctx.A.ad }, ctx.f, 'auto', { auto: true }));
+        foesOf(g, a).filter(q => q !== v && D(q, v) < 1.2 && !K.untargetable(q, t)).forEach(q => K.hurt(g, a, q, { p: ctx.A.ad }, ctx.f, 'auto', { auto: true }));
       },
     },
     Q: { shape: 'line', r: 600, w: 150, hit: 'sure',
@@ -689,7 +691,7 @@
   // 올라프: 패시브 잃은 체력 비례 공속 · 흡혈 · Q 도끼(방깎 · 줍기 근사) · W 공속 + 보호막 · E 고정 피해(평타마다 쿨 1초) · R 라그나로크(정화 · 면역 · 공격력, 평타로 연장)
   K.def('Olaf', {
     P: {
-      as(a, A, v) { const m = Math.min(1, (1 - a.hp) / .7); return v * (1 + L(a, .5, 1) * m); },
+      as(a, A, v) { const m = Math.min(1, (1 - a.hp) / .7), b = CStats.of(a.c); return Math.min(2.5, v + ((b && (b.asR || b.as)) || .65) * L(a, .5, 1) * m); },   // 기본 공속에 더하는 추가 공속
       deal(g, a, v, ctx) { if (ctx.tag === 'auto' && ctx.fr > 0) Sim3.heal(g, a, ctx.fr * HP(v) * L(a, .08, .25) * Math.min(1, (1 - a.hp) / .7)); },
       hit(g, a, v) { const t = K.t(g); a.cd2.E = Math.max(t, (a.cd2.E || 0) - 1); const r = st1(a, 'olafR', t); if (r) K.live(a, t).filter(x => x.id === 'olafR' || x.id === 'olafRad').forEach(x => { x.until = Math.max(x.until, t + 2.5); }); },
       tick(g, a) { const b = RK(a, 'R', [10, 15, 20]); if (a.lvl >= 6) { K.add(g, a, 'armF', b, 1.5, a, { id: 'olafRp' }); K.add(g, a, 'mrF', b, 1.5, a, { id: 'olafRm' }); } },
@@ -745,7 +747,7 @@
       hits(a, to, tg, foes) { const p = ball(a); return Sim.dist(tg.pos, p) < 415 / 150 + .8 ? nearBall(a, foes, 415) : []; },
       fx: [{ dmg: 'R' }, { cc: 'stun', dur: .75 },
         { call(g, c, q) { const p = ball(c.a), dd = Sim.dist(q.pos, p); if (dd < .3 || K.is(q, 'unstop', K.t(g))) return; Sim3.moveToward(g, q, p, Math.min(325 / 150, dd - .2)); } }],
-      bonus(g, a, tg, hits) { return hits.length >= 2 ? .15 * (hits.length - 1) : -.1; } },
+      bonus(g, a, tg, hits) { return hits.length >= 2 ? .15 * (hits.length - 1) : (K.estDmg(g, a, Sim3.kit(a).find(s => s.key === 'R'), tg) >= tg.hp ? 0 : -.25); } },
   });
 
   // 오른: 패시브 취약(오른 · 아군의 이동 불가 효과가 터뜨려 최대 체력 피해 + 상태이상 30% 연장. 근사: 1초마다 확인) · 아이템 강화(운영 몫, 미반영) · Q 균열 + 기둥(벽) · W 풀무질(최대 체력 비례 · 취약) · E 돌진(벽 · 기둥에 박으면 띄움) · R 대장장이 신의 부름(정령 두 번)

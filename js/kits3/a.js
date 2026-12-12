@@ -228,7 +228,9 @@
     R: { win: 10, gap: 2.5, stages: [
       { shape: 'target', r: 675, hit: 'sure', kind: 'dash',
         hits(a, to, tg, foes) { if (D(tg, a) > 675 / 150 + 1.3) return []; const end = along(a.pos, tg.pos, D(tg, a) + 1); return foes.filter(q => q === tg || Sim3.seg(a.pos, end, q.pos) < 1); },
-        self: [{ dash: 'behind' }], fx: [{ dmg: 'R' }] },
+        self: [{ dash: 'behind' }], fx: [{ dmg: 'R' }],
+        dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'R2', q, 'R')) * (1 + 2 * Math.min(1, (1 - q.hp + .3) / .7)) * .7; },   // 두 번째 몫
+        bonus(g, a, tg) { return (Sim.isCarry(tg) ? .06 : 0) + (tg.hp < .6 ? .08 : 0); } },
       { shape: 'line', r: 800, w: 120, hit: 'sure', kind: 'dash', use: ['fled'],
         hits(a, to, tg, foes) { if (D(tg, a) > 800 / 150 + 1) return []; const end = along(a.pos, tg.pos, 800 / 150); return foes.filter(q => Sim3.seg(a.pos, end, q.pos) < 1); },
         self: [{ call(g, c) { if (c.tg === c.a) hop(g, c.a, c.to, 800 / 150); else if (c.tg) hop(g, c.a, along(c.a.pos, c.tg.pos, Math.min(800 / 150, D(c.tg, c.a) + 1)), 800 / 150); } }],
@@ -299,7 +301,7 @@
         for (let i = 0; i < rk(a, 'R', [5, 6, 7]) && !v.dead; i++) { K.hurt(g, a, v, K.scale(K.amt(a, 'R1', v, 'R'), (1 + 2 * Math.min(1, (1 - v.hp) / .75)) * (1 + .5 * A.crit)), fightOf(g, v) || c.f, 'skill:R'); akDirty(g, a, v, 1); }
       } }],
       dmgEst(g, a, q) { const one = Sim3.frac(a, q, K.amt(a, 'R1', q, 'R')); return one * rk(a, 'R', [5, 6, 7]) * (1 + 2 * Math.min(1, (1 - q.hp + .15) / .75)) * .85; },
-      bonus(g, a, tg) { return Sim.isCarry(tg) ? .05 : 0; } },
+      bonus(g, a, tg) { return (Sim.isCarry(tg) ? .06 : 0) + (tg.hp < .6 ? .1 : 0); } },
   });
 
   // ===== 알리스타: 패시브 승리의 포효(7중첩 회복) · Q 띄우기 · W 박치기(멀리 날림 · Q가 있으면 WQ 연계) · E 짓밟기(5중첩 → 다음 평타 기절) · R 해제 + 받는 피해 감소
@@ -347,7 +349,8 @@
       // 근사: 지역은 엔진에서 1초마다 돈다 → 0.5초 두 번 몫을 한 번에 (피해 2배 · 중첩 2)
       fx: [{ dmg: 'E', x: .1 }, alStomp(1)],
       after: [{ zone: { rad: 350, dur: 4.6, every: 1, first: .5, at: 'self', follow: 1, fx: [{ dmg: 'E', x: .2 }, alStomp(2)] } }],
-      dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'E', q)) * .5; } },
+      dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'E', q)) * .5; },
+      bonus(g, a, tg, hits) { return .06 + .03 * hits.length; } },   // 짓밟기 5중첩 기절 몫
     R: { shape: 'self', kind: 'self', hit: 'sure', fx: [], self: [{ call: (g, c) => alR(g, c.a) }],
       when(g, f, a, foes) { const n = threat(a, foes, 4); if (!n) return null; const inc = Sim3.incoming(g, a, foes); return a.hp < .55 || inc > .12 || (n >= 3 && a.hp < .8) ? { v: .5, tg: a, to: [...a.pos] } : null; } },
   });
@@ -556,7 +559,8 @@
         K.later(g, T(g) + .3, () => apShot(g, a, q, wp === 'C' ? 'C0' : wp, 1, add, 'skill:R'));
         if (wp === 'C') K.later(g, T(g) + .8, () => { const add2 = apCal(g, a, q); if (add2) apShot(g, a, q, w.off === 'C' ? w.main : w.off, 1, add2, 'skill:R'); });
       } }],
-      dmgEst(g, a, q) { return Sim3.frac(a, q, { p: CStats.now(a).ad * 1.3 }); } },
+      dmgEst(g, a, q) { return Sim3.frac(a, q, { p: CStats.now(a).ad * 1.3 }); },
+      bonus(g, a, tg, hits) { return .08 + .1 * (hits.length - 1); } },   // 무기 효과(속박 · 회복 · 차크람 · 표식) 몫
   });
 
   // ===== 애쉬: 패시브 냉기 사격(평타 · 스킬 둔화, 치명타 대신 추가 피해 · 둔화 2배) · Q 집중(평타 4번 → 화살 다섯 발 · 공속) · W 일제 사격 · E 매 정찰(시야) · R 마법의 수정화살(거리 비례 기절 · 전역)
@@ -573,8 +577,9 @@
       },
     },
     // Q 궁사의 집중: 집중 4중첩이면. 6초 공속 + 평타가 화살 다섯 발(합계 110~140%) · 평타 초기화
+    //  공속은 추가 공속(기본 공속 비율)이라 지금 공속에 곱할 몫으로 바꿔 건다
     Q: { shape: 'self', kind: 'self', hit: 'sure', cd: .5, cdFix: 1, need: a => K.stk(a, 'focus') >= 4, fx: [],
-      self: [{ buff: 'as', v: (g, c) => rk(c.a, 'Q', [.25, .375, .5, .625, .75]), dur: 6 }, { buff: 'asheQ', v: 1, dur: 6 }, { call(g, c) { K.st(c.a).stk.focus = { n: 0, until: 0 }; c.a.atkT = Math.max(c.a.atkT || 0, 1); } }],
+      self: [{ buff: 'as', v: (g, c) => { const A = CStats.now(c.a), b = CStats.of(c.a.c); return rk(c.a, 'Q', [.25, .375, .5, .625, .75]) * (b.asR || b.as) / Math.max(.3, A.as); }, dur: 6 }, { buff: 'asheQ', v: 1, dur: 6 }, { call(g, c) { K.st(c.a).stk.focus = { n: 0, until: 0 }; c.a.atkT = Math.max(c.a.atkT || 0, 1); } }],
       when(g, f, a, foes) { return foes.some(q => D(q, a) < a.rng + 1.5) ? { v: .3, tg: a, to: [...a.pos] } : null; } },
     W: { shape: 'cone', r: 1200, ang: 45, spd: 2000, ct: .25, fx: [{ dmg: 'W' }, { call: (g, c, q) => frost(g, c.a, q, 2) }] },
     // E 매 정찰: 시야만 (도망가는 적 · 안 보이는 적을 비출 때)
@@ -605,7 +610,7 @@
       kill(g, a) { const t = T(g); if ((a.cd2.W || 0) > t) a.cd2.W = t + ((a.cd2.W - t) * .1); },
     },
     // Q 빛의 숨결: 첫 대상에 0.25초마다 · 둘레는 절반 · 같은 대상 1초마다 폭발(최대 체력 3.1%×별가루%) + 별가루 2
-    Q: { shape: 'line', r: 750, w: 90, chan: 2.5, every: .25,
+    Q: { shape: 'line', r: 750, w: 90, chan: 2, every: .25,   // 근사: 채널 중에는 다른 스킬을 못 써서 2초로 (실제는 E · R을 섞어 씀)
       hits(a, to, tg, foes) { const L2 = lineFoes(a, to, 750, 90, foes); if (!L2.length) return []; const p = L2[0]; return [p, ...foes.filter(q => q !== p && D(q, p) < 1.2)]; },
       fx: [], self: [{ call(g, c) { K.st(c.a).qN = 0; } }],
       tick: [{ call(g, c, q) {
@@ -614,7 +619,7 @@
         if (q !== p || k.qT === t) return; k.qT = t;
         if (++k.qN % 4 === 0) { const d = K.amt(a, 'Qb', q, 'Q'); d.m += mhp(q) * .00031 * sd(a); K.hurt(g, a, q, d, c.f, 'skill:Q'); sdAdd(g, a, 2); }
       } }],
-      dmgEst(g, a, q) { return (Sim3.frac(a, q, K.amt(a, 'Q1', q, 'Q')) * 10 + Sim3.frac(a, q, K.amt(a, 'Qb', q, 'Q')) * 2) * .7; } },
+      dmgEst(g, a, q) { return (Sim3.frac(a, q, K.amt(a, 'Q1', q, 'Q')) * 8 + Sim3.frac(a, q, K.amt(a, 'Qb', q, 'Q')) * 2) * .7; } },
     // W 별빛 비행: 대상 쪽 / 도망 쪽으로 멀리 · Q 재사용 대기 초기화 · 처치 관여하면 W 90% 감소
     W: { shape: 'point', r: 1500, hit: 'sure', kind: 'dash', fx: [], use: ['fled'],
       self: [{ call(g, c) { const a = c.a, R = Math.min(8, (1500 + 7.5 * sd(a)) / 150); a.cd2.Q = T(g); if (c.tg === a) hop(g, a, c.to, R); else if (c.tg) hop(g, a, c.tg.pos, Math.min(R, D(c.tg, a) - 4.5)); } }],
@@ -627,7 +632,8 @@
       after: [{ call(g, c) { const a = c.a, R = 275 + .15 * sd(a); K.zone(g, a, { rad: R, dur: 5.5, every: 1, first: .5, at: 'to', fx: [{ dmg: 'E1', x: 4 },   // 근사: 지역은 1초마다 → 0.25초 네 번 몫
         { call(g2, z, q) { const c0 = z.to, d = Sim.dist(q.pos, c0); if (d > .3) { const p = along(q.pos, c0, Math.min(.7, d)); if (!Rift.wall(p)) q.pos = p; }
           if (Sim.dist(q.pos, c0) < 100 / 150 + .6 && q.hp < .05 + .00026 * sd(z.a)) Sim3.deal(g2, z.a, q, q.hp + .01, fightOf(g2, q), { tag: 'skill:E' }); sdAdd(g2, z.a, 1); } }] }, c); } }],
-      dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'E', q)) * .55; } },
+      dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'E', q)) * .55; },
+      bonus(g, a, tg, hits) { return .06 + .04 * hits.length; } },   // 숨결 전에 먼저 (끌어당겨 묶어 두기)
     R: { modes: {
       // 별 떨구기: 1.25초 뒤 피해 + 1초 기절 · 챔피언마다 별가루 5
       fall: { shape: 'circle', r: 1250, rad: 275, land: 1.25, need: a => sd(a) < 75,

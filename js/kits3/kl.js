@@ -117,7 +117,8 @@
       after: [{ buff: 'ksAll', v: 1, dur: 15 }, { buff: 'as', v: (g, c) => RK(c.a, 'R', [.4, .6, .8]), dur: 15 }, { buff: 'armPen', v: .35, dur: 15 },
         { buff: 'armF', v: (g, c) => -.85 * resB(c.a).arm, dur: 15 }, { buff: 'mrF', v: (g, c) => -.85 * resB(c.a).mr, dur: 15 },
         { call(g, c) { const a = c.a; a.hp = Math.min(a.hp, .65); a.mpCur = a.mpMax; a.cd2.W = K.t(g); if (stkN(a, 'ksq') >= 2) a.cd2.Q = K.t(g); K.st(a).stk.ksq = { n: 0 }; } }],
-      bonus(g, a, tg) { return Sim.isCarry(tg) ? .12 : 0; } },
+      // 붙잡기 · 딜러 끊기 + 총공세 진입 자체의 가치 (싸움 중 몸이 성할 때)
+      bonus(g, a, tg) { return (Sim.isCarry(tg) ? .18 : .05) + (a.hp > .45 ? .12 : 0); } },
   });
 
   // 카이사: 플라즈마(평타 · W 중첩, 5번째에 잃은 체력 비례) · Q 미사일 6발(진화 12발) · W 공허추적자 · E 과충전(공속 · 진화 시 투명) · R 플라즈마 대상에게 돌진 + 보호막
@@ -385,8 +386,9 @@
       },
     },
     // Q 칼날 베기: 돌진하며 한 번 · 휘둘러 한 번 (데이터 값은 두 번 합)
-    Q: { shape: 'circle', r: 350, rad: 250, hit: 'sure', kind: 'dash', self: [{ dash: 'point', d: 350 / 150 }],
-      fx: [{ dmg: 'Q', x: .5, if: (g, c) => kForm(c.a) !== 'D' }, { dmg: 'Q', x: .5, if: (g, c) => kForm(c.a) !== 'D' }, { dmg: 'QD', x: 2, if: (g, c) => kForm(c.a) === 'D', ifEst: false }] },
+    Q: { shape: 'circle', r: 500, rad: 350, hit: 'sure', kind: 'dash', self: [{ dash: 'point', d: 350 / 150 }],
+      fx: [{ dmg: 'Q', x: .5, if: (g, c) => kForm(c.a) !== 'D', ifEst: false }, { dmg: 'Q', x: .5, if: (g, c) => kForm(c.a) !== 'D', ifEst: false }, { dmg: 'QD', x: 2, if: (g, c) => kForm(c.a) === 'D', ifEst: false }],
+      dmgEst(g, a, q) { return Sim3.frac(a, q, kForm(a) === 'D' ? K.scale(K.amt(a, 'QD', q, 'Q'), 2) : K.amt(a, 'Q', q)); } },
     W: { shape: 'line', r: 900, w: 180, ct: .4,
       hits(a, to, tg, foes) { return lineHits(a, to, kForm(a) === 'S' ? 900 : 700, 180, foes); },
       fx: [{ dmg: 'W' }, { slow: .7, dur: 1.5 }, { cc: 'knockup', dur: 1, if: (g, c) => kForm(c.a) === 'D' }] },
@@ -499,7 +501,7 @@
       dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, { t: 'p', b: [80, 110, 140, 170, 200], r: [[[100], 'bad'], [[5 + .5 * kMarks(a)], 'tmiss']] }, q, 'E')) * .8; } },
     R: { shape: 'self', rad: 535, kind: 'self', hit: 'sure', ct: .25, fx: [],
       self: [{ zone: { rad: 535, dur: 4, every: 1, at: 'to', fx: [{ call: (g, c, q) => keep(g, c.a, q) }], ally: [{ call: (g, c, q) => keep(g, c.a, q) }] } },
-        { call(g, c) { const at = [...c.a.pos]; K.later(g, K.t(g) + 4, () => { g.pl.filter(q => !q.dead && Sim.dist(q.pos, at) < 535 / 150 + .8).forEach(q => Sim3.heal(g, q, RK(c.a, 'R', [225, 300, 375]))); }); } }],
+        { call(g, c) { const at = [...c.a.pos]; g.pl.filter(q => !q.dead && Sim.dist(q.pos, at) < 535 / 150 + .8).forEach(q => keep(g, c.a, q)); K.later(g, K.t(g) + 4, () => { g.pl.filter(q => !q.dead && Sim.dist(q.pos, at) < 535 / 150 + .8).forEach(q => Sim3.heal(g, q, RK(c.a, 'R', [225, 300, 375]))); }); } }],
       when(g, f, a, foes, us) {
         const L2 = us.filter(q => !q.dead && D(q, a) < 535 / 150 + .5 && q.hp < .22 && Sim3.incoming(g, q, foes) > 0);
         return L2.length ? { v: .5 + .1 * L2.length + (L2.some(q => Sim.isCarry(q)) ? .1 : 0), tg: a, to: [...a.pos] } : null;
@@ -530,7 +532,7 @@
         const k = K.st(a), t = K.t(g);
         if (k.form === 'U') { k.cour += 15; if (k.cour >= 100) mount(g, a, L(a, .4, .7)); }
         const n = stkN(a, 'vt'); if (n > 0) { K.addStk(g, a, 'vt', -1, 4, 4); if (n === 1) { const d = K.amt(a, 'W', v); if (d) ctx.r.p += d.p; } }
-        if ((a.cd2.W || 0) > t) a.cd2.W -= 1.5;
+        else if ((a.cd2.W || 0) > t) a.cd2.W -= 1.5;   // 재사용 대기는 강화 4타가 끝난 뒤의 평타로만 줄어든다
       },
       as(a, A, v) { return stkN(a, 'vt') > 0 ? Math.min(2.5, v * 2.5) : v; },
       cast(g, a, sk, hits) { if (sk.key === 'Q2' && hits.length) { const k = K.st(a); k.cour += Math.min(25, 15 * hits.length); if (k.cour >= 100) mount(g, a, L(a, .4, .7)); } },
@@ -573,7 +575,7 @@
       when(g, f, a, foes) { const n = foes.filter(q => D(q, a) < a.rng + 1.4 + 2).length; return n ? { v: .4, tg: a, to: [...a.pos] } : null; } },
     E: { shape: 'line', r: 1200, w: 240, spd: 1400, ct: .25, fx: [{ dmg: 'E' }, { slow: (.4 + .6) / 2, dur: 1.5 }] },
     // R 살아있는 포격: 0.6초 뒤 떨어짐. 중첩(8초)마다 마나 40 더 → 마나가 넉넉할 때만
-    R: { shape: 'circle', r: 1300, rad: 240, land: .6, ct: .25, cd: [2, 1.5, 1],
+    R: { shape: 'circle', r: 1300, rad: 240, land: .6, ct: .25, cd: [2, 1.5, 1], need0: .06,   // 궁이지만 재사용 대기 1~2초 포격: 일반 스킬 문턱
       need: a => a.mpCur >= CStats.cost(a, 'R') + 40 * stkN(a, 'kogR') + 80,
       fx: [{ dmg: 'R', xf: (g, c, q) => (q.hp < .4 ? 2 : 1 + .5 * (1 - q.hp)) }],
       after: [{ call(g, c) { c.a.mpCur = Math.max(0, c.a.mpCur - 40 * stkN(c.a, 'kogR')); } }, { stack: 'kogR', n: 1, max: 9, dur: 8 }],
@@ -694,7 +696,8 @@
         { delay: 5, call(g, c) { const a = c.a, k = K.st(a); if (!a.dead && k.wTaken) Sim3.heal(g, a, k.wTaken * .5 * CStats.now(a).maxHP); k.wTaken = 0; } }] },
     E: { shape: 'target', r: 600, hit: 'sure', kind: 'dash', self: [{ dash: 'target', d: 600 / 150, gap: .6 }, atkReset], fx: [{ dmg: 'E' }] },
     R: { shape: 'line', r: 1000, w: 160, spd: 1600, ct: .25,
-      fx: [{ dmg: 'R' }, { cc: 'root', dur: 1 }, { execute: .15 }, { call(g, c, q) { if (q.dead) K.addStk(g, c.a, 'seal', 1); } }],
+      fx: [{ dmg: 'R' }, { cc: 'root', dur: 1 }, { execute: .15 }],
+      after: [{ call(g, c) { const n = c.hits.filter(q => q.dead).length; if (n) K.addStk(g, c.a, 'seal', n); } }],
       bonus(g, a, tg) { return tg.hp < .35 ? .15 : 0; } },
   });
 

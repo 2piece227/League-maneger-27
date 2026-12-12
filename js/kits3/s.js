@@ -15,13 +15,14 @@
   const fwd = (from, to, d) => { const dx = to[0] - from[0], dy = to[1] - from[1], Lh = Math.hypot(dx, dy) || 1; return Sim.clampP([from[0] + dx / Lh * d, from[1] + dy / Lh * d]); };
   const reset = { call(g, c) { c.a.atkT = Math.max(c.a.atkT || 0, 1); } };   // 평타 초기화
   const isCh = q => !!q && !!q.c;
+  const ranged = p => !!p && ((typeof Champions !== 'undefined' && Champions.byId[p.c]) || {}).attackType === 'RANGED';
 
   // ---------- 엔진 훅 (여러 챔피언이 쓰는 것: 쉔 W 평타 막기 · 세주아니 아군 근접 평타 냉기) ----------
   if (typeof Sim3 !== 'undefined' && !Sim3._k3s) {
     Sim3._k3s = 1;
     Sim3.hook('take', (g, a, v, ctx) => { if (ctx.tag === 'auto' && v.k3 && K.is(v, 'shenW', T(g))) ctx.fr = 0; });
     Sim3.hook('hit', (g, a, v) => {
-      if (!a || a.c === 'Sejuani' || a.rng >= 3 || v.dead) return;
+      if (!a || a.c === 'Sejuani' || ranged(a) || v.dead) return;
       const s = g.pl.find(p => p.c === 'Sejuani' && p.side === a.side && !p.dead && K.S.Sejuani && Sim.dist(p.pos, a.pos) < 1000 / 150 + 1);
       if (s) frost(g, s, v);
     });
@@ -49,7 +50,7 @@
       cast(g, a, sk, hits) { if (hits.length && 'QWE'.includes(sk.key[0])) style(g, a, sk.key[0]); },
       kill(g, a, v) { if (K.mark(v, 'samE', a)) a.cd2.E = T(g); },
       // W 칼날 회오리: 원거리 평타를 막는다 · 원거리 스킬은 절반 (근사: 투사체 여부를 몰라 원거리 스킬 절반)
-      take(g, src, v, ctx) { if (src && src.rng >= 3 && K.is(v, 'samW', T(g))) ctx.fr *= ctx.tag === 'auto' ? 0 : .5; },
+      take(g, src, v, ctx) { if (ranged(src) && K.is(v, 'samW', T(g))) ctx.fr *= ctx.tag === 'auto' ? 0 : .5; },
     },
     Q: { modes: {
       slash: { shape: 'cone', r: 340, ang: 100, hit: 'sure', fx: [{ dmg: 'Q', xf: samCrit }, bladeFx] },
@@ -57,7 +58,7 @@
     } },
     W: { shape: 'self', rad: 325, hit: 'sure', ct: .75, self: [{ buff: 'samW', v: 1, dur: .75 }],
       fx: [{ dmg: 'W', x: .5 }, bladeFx, { dmg: 'W', x: .5, delay: .75, if: (g, c, q) => D(q, c.a) < 325 / 150 + .8 }],
-      bonus(g, a, tg, hits) { return Sim.alive(g, tg.side).filter(q => q.rng >= 3 && D(q, a) < 6).length * .05; } },
+      bonus(g, a, tg, hits) { return Sim.alive(g, tg.side).filter(q => ranged(q) && D(q, a) < 6).length * .05; } },
     E: { shape: 'target', r: 600, hit: 'sure', self: [{ dash: 'behind' }],
       fx: [{ mark: 'samE', n: 1, max: 1, dur: 3 }, { dmg: 'E' }, bladeFx],
       after: [{ buff: 'as', v: (g, c) => by(c.a, 'E', [.2, .25, .3, .35, .4]), dur: 5 }] },

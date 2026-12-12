@@ -83,6 +83,8 @@
     if (r && r.a === a && r.n === 0 && r.until > t) fioVic(g, a, v);
     return true;
   };
+  // 받아치기 중에 막아 낸 적 스킬 (무적 상태라 명세 take 계기는 불리지 않는다 → 공통 받는 피해 훅으로)
+  if (typeof Sim3 !== 'undefined' && Sim3.hook) Sim3.hook('take', (g, src, v, ctx) => { if (v.c !== 'Fiora' || !v.k3 || !src || src.side === v.side) return; const k = v.k3; if (k.wUntil > T(g) && /^(skill|pet)/.test(ctx.tag || '')) k.parry = true; });
   K.def('Fiora', {
     P: {
       hit(g, a, v, ctx) {
@@ -94,7 +96,6 @@
         }
         vital(g, a, v, ctx.f);
       },
-      take(g, src, v, ctx) { const k = K.st(v); if (k.wUntil > T(g) && src && src.side !== v.side && /^(skill|pet)/.test(ctx.tag || '')) k.parry = true; },
       kill(g, a, v) { const r = v.k3 && v.k3.fioR; if (r && r.a === a && r.got > 0 && r.n > 0) fioVic(g, a, v); },
     },
     // Q 찌르기: 대상 쪽으로 돌진 후 찌름 (급소 판정) · 맞히면 재사용 대기 50% 감소

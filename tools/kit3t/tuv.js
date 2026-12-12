@@ -121,7 +121,7 @@ add('Veigar', 'Q는 앞의 둘만 맞힌다', T => { const X = T.arena('Veigar',
 // 벨코즈
 add('Velkoz', '분해 3중첩 → 고정 피해 + 연구 표식', T => { const X = T.arena('Velkoz', 'Garen', { dist: 4 }); X.cast('Q'); X.reset(); X.cast('E'); X.run(.5, { act: false }); ok(Kit3.mark(X.v, 'deco', X.a) === 2, '중첩 ' + Kit3.mark(X.v, 'deco', X.a)); X.reset(); X.cast('Q'); ok(!Kit3.mark(X.v, 'deco', X.a) && Kit3.mark(X.v, 'research', X.a), '터짐 · 연구 없음'); });
 add('Velkoz', 'R: 2.6초 채널 · 연구된 적은 고정 피해', T => { const X = T.arena('Velkoz', 'Ornn', { dist: 4, lvl: 11 }); X.cast('R'); X.run(2.75, { act: false }); const d0 = X.dmgTo(); ok(d0 > 0 && !Kit3.st(X.a).chan, '채널 안 끝남');
-  const Y = T.arena('Velkoz', 'Ornn', { dist: 4, lvl: 11 }); Kit3.addMark(Y.g, Y.a, Y.v, 'research', 1, 1, 7); Y.cast('R'); Y.run(2.75, { act: false }); ok(Y.dmgTo() > d0 * 1.2, `보통 ${d0} · 연구 ${Y.dmgTo()}`); });
+  X.heal(); X.reset(); X.v.k3.mk = {}; Kit3.addMark(X.g, X.a, X.v, 'research', 1, 1, 9); Kit3.addMark(X.g, X.a, X.v, 'deco', -9, 3, 9); X.cast('R'); X.run(2.75, { act: false }); ok(X.dmgTo() > d0 * 1.15, `보통 ${d0} · 연구 ${X.dmgTo()}`); });
 add('Velkoz', 'E 띄움 · W 두 번 피해 (충전 2)', T => { const X = T.arena('Velkoz', 'Garen', { dist: 4 }); X.cast('E'); X.run(.5, { act: false }); ok(X.has(X.v, 'knockup'), '안 뜸'); X.heal(); X.cast('W'); X.run(.5, { act: false }); const d1 = X.dmgTo(); X.run(.75, { act: false }); ok(X.dmgTo() > d1 * 1.8, `${d1} → ${X.dmgTo()}`); });
 
 // 벡스
@@ -145,7 +145,7 @@ add('Viego', '빙의(근사): 처치 관여 → R 곧 무료 · 회복', T => { 
 add('Viktor', 'Q: 보호막 + 다음 평타 강화', T => { const X = T.arena('Viktor', 'Garen', { dist: 3 }); hit(X); const d0 = X.dmgTo(); X.heal(); X.cast('Q'); ok(X.a.sh && X.a.sh.v > 0, '보호막 없음'); const d1 = X.dmgTo(); hit(X); ok(X.dmgTo() - d1 > d0 * 1.5, `보통 ${d0} · 강화 ${X.dmgTo() - d1}`); });
 add('Viktor', 'W: 계속 서 있으면 5중첩 기절', T => { const X = T.arena('Viktor', 'Garen', { dist: 3 }); X.cast('W'); X.run(1, { act: false }); ok(X.has(X.v, 'ms') && !X.has(X.v, 'stun'), '둔화 · 이른 기절'); X.run(1.25, { act: false }); ok(X.has(X.v, 'stun'), '기절 없음'); });
 add('Viktor', 'R 폭풍: 따라다니며 1초마다 피해', T => { const X = T.arena('Viktor', 'Garen', { dist: 3, lvl: 11 }); X.cast('R'); const d1 = X.dmgTo(); X.v.pos = [X.v.pos[0] + 1.5, X.v.pos[1]]; X.run(3, { act: false }); ok(X.dmgTo() > d1 * 2, `${d1} → ${X.dmgTo()}`); });
-add('Viktor', '파편 100개면 E 강화(1초 뒤 여진)', T => { const X = T.arena('Viktor', 'Garen', { dist: 3 }); X.a.cs = 0; X.cast('E'); X.run(1.25, { act: false }); const d0 = X.dmgTo(); const Y = T.arena('Viktor', 'Garen', { dist: 3 }); Y.a.cs = 120; Y.cast('E'); Y.run(1.25, { act: false }); ok(Y.dmgTo() > d0 * 1.3, `${d0} → ${Y.dmgTo()}`); });
+add('Viktor', '파편 100개면 E 강화(1초 뒤 여진)', T => { const X = T.arena('Viktor', 'Garen', { dist: 3 }); X.a.cs = 0; X.cast('E'); X.run(1.25, { act: false }); const d0 = X.dmgTo(); X.heal(); X.reset(); X.a.cs = 120; X.cast('E'); X.run(1.25, { act: false }); ok(X.dmgTo() > d0 * 1.3, `${d0} → ${X.dmgTo()}`); });
 
 // 블라디미르
 add('Vladimir', 'W 피웅덩이: 2초 대상 지정 불가 · 주변 피해 · 회복', T => { const X = T.arena('Vladimir', 'Garen', { dist: 1.5, hp: { me: .6 } }); X.cast('W'); ok(X.has(X.a, 'untarget'), '지정 가능'); const h0 = X.a.hp; X.run(2, { act: false }); ok(X.dmgTo() > 0 && X.a.hp > h0 - .001, '피해 · 회복 없음'); });

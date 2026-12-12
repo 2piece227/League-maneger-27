@@ -146,7 +146,8 @@
       self: [{ buff: 'untarget', v: 1, dur: 1.25 }, { buff: 'ms', v: .55, dur: 2.5 }],
       fx: [{ dmg: 'R', x: .5 }, wound,
         { delay: 1.25, if: (g, c, q) => D(q, c.a) < 550 / 150 + 1.5, call(g, c, q) { hurt(g, c.a, q, K.scale(K.amt(c.a, 'R', q), .5), 'R', c.f); wound.call(g, c, q); } }],
-      bonus(g, a, tg, hits) { return hits.some(q => q.hp < .45) ? .12 : 0; } },
+      dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'R', q)) * .5; },   // 돌아오는 칼날 몫
+      bonus(g, a, tg, hits) { return (hits.some(q => q.hp < .45) ? .12 : 0) + (hits.some(q => Sim.isCarry(q)) ? .08 : 0); } },
   });
 
   // ================= 타릭 =================
@@ -374,7 +375,7 @@
       when(g, f, a, foes) {
         const t = K.t(g), r = K.live(a, t).find(x => x.type === 'nodie'), n = fury(a);
         if (r) return r.until - t < .6 && n > 20 ? { v: .5, tg: a, to: [...a.pos] } : null;
-        return a.hp < .35 && n >= 40 && (a.cd2.R || 0) > t + 3 ? { v: .35, tg: a, to: [...a.pos] } : null;
+        return a.hp < .45 && n >= 40 && ((a.cd2.R || 0) > t + 3 || n >= 80) ? { v: .35, tg: a, to: [...a.pos] } : null;
       } },
     // W: 주변 적 챔피언 공격력 감소 4초 · 등을 돌린(도망 · 다른 쪽을 향한) 적은 둔화
     W: { shape: 'self', rad: 850, hit: 'sure',
@@ -681,7 +682,7 @@
     // R: 데이터는 최소 · 최대 가운데 값(1.5배) → 잃은 체력 0% 1배 ~ 66.7% 이상 2배
     R: { shape: 'target', r: 650, hit: 'sure', fx: [{ dmg: 'R', xf: (g, c, q) => (1 + Math.min(1, (1 - q.hp) / .667)) / 1.5 }],
       dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'R', q)) * ((1 + Math.min(1, (1 - q.hp) / .667)) / 1.5 - 1); },
-      bonus(g, a, tg) { return Sim.isCarry(tg) ? .1 : 0; } },
+      bonus(g, a, tg) { return (Sim.isCarry(tg) ? .15 : 0) + (tg.hp < .5 ? .15 : 0); } },
   });
 
   // ================= 벨코즈 =================
