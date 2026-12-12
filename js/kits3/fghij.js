@@ -850,7 +850,7 @@
       after: [{ call(g, c) {
         const a = c.a, q0 = c.hits[0]; if (!q0) return; const at = [...q0.pos], RR = 300 / 150, side = new Map(), done = new Set();
         g.pl.filter(q => q.side !== a.side && !q.dead).forEach(q => side.set(q, Sim.dist(q.pos, at) < RR));
-        K.zone(g, a, { rad: 1200, dur: 2.5, every: .25, at: 'to', fx: [{ call(g2, c2, q) {
+        K.zone(g, a, { rad: 1200, show: 300, dur: 2.5, every: .25, at: 'to', fx: [{ call(g2, c2, q) {   // 판정은 넓게(지나가는 적을 보려고), 그림은 실제 울타리 300
           const inn = Sim.dist(q.pos, at) < RR, was = side.get(q); side.set(q, inn);
           if (was == null || was === inn || done.has(q)) return; done.add(q);
           hit(g2, c2, q, 'R'); K.add(g2, q, 'ms', -.9, 1.5, a, { id: 'ireR' }); K.addMark(g2, a, q, 'unst', 1, 1, 5);
@@ -1168,7 +1168,7 @@
         const a = c.a, at = [...c.to], dx = at[0] - a.pos[0], dy = at[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, px = -dy / Lh * 1.5, py = dx / Lh * 1.5, t0 = T(g) + 1.15;
         const ch = [-1, 0, 1].map(i => ({ p: [at[0] + px * i, at[1] + py * i], on: true })), got = new Set(), Rc = 115 / 150 + .5, Rb = 225 / 150 + .3;
         const boom = (u, g2) => { u.on = false; foesOf(g2, a, u.p, Rb).forEach(q => { if (got.has(q)) return; got.add(q); K.add(g2, q, 'root', 1, 1.5, a); hit(g2, { a, f: g2.fights.find(f => f.mem.has(q)), key: 'E' }, q, 'E'); }); };
-        K.zone(g, a, { rad: 600, dur: 1.15 + 5, every: .25, at: 'to', self: [{ always: 1, call(g2) {
+        K.zone(g, a, { rad: 600, show: 0, marks: () => ch.filter(u => u.on).map(u => ({ p: u.p, r: 115 })), dur: 1.15 + 5, every: .25, at: 'to', self: [{ always: 1, call(g2) {   // 판정용 지역(안 그림) · 덫 셋만 그린다
           if (T(g2) < t0 - 1e-6) return;
           ch.forEach(u => { if (u.on && foesOf(g2, a, u.p, Rc).some(q => !got.has(q))) boom(u, g2); });
           if (T(g2) >= t0 + 5 - 1e-6) ch.forEach(u => { if (u.on) { u.on = false; foesOf(g2, a, u.p, Rb).forEach(q => hit(g2, { a, f: g2.fights.find(f => f.mem.has(q)), key: 'E' }, q, 'E')); } });

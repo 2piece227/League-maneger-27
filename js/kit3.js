@@ -316,7 +316,8 @@ const Kit3 = {
       }
     }
   },
-  //  지역: { rad(유닛), dur, every(초), fx(적에게), ally(아군에게), at 'to'|'self'|'target', follow }
+  //  지역: { rad(유닛), dur, every(초), fx(적에게), ally(아군에게), at 'to'|'self'|'target', follow, unit(소환수를 따라감 · 소환수가 사라지면 끝), show(화면에 그릴 반경 · 0이면 안 그림 — 판정용 넓은 지역) }
+  zoneAt(z) { return z.Z.unit ? z.Z.unit.pos : z.at || z.a.pos; },
   zone(g, a, Z, ctx) {
     const t = this.t(g);
     (g.k3z ||= []).push({ a, Z, at: Z.at === 'self' || Z.follow ? null : [...(Z.at === 'target' && ctx.tg ? ctx.tg.pos : ctx.to || a.pos)], until: t + (Z.dur || 3), next: t + (Z.first ?? 0), key: ctx.key, ctx, hitN: new Map() });
@@ -324,11 +325,11 @@ const Kit3 = {
   zoneTick(g, sub) {   // sub: 0.25초 틱에서 부를 때는 every가 1초보다 짧은 지역만
     if (!g.k3z || !g.k3z.length) return;
     const t = this.t(g), D = Sim.dist;
-    g.k3z = g.k3z.filter(z => z.until > t && !(z.Z.chanOf && (z.a.dead || !z.a.k3 || !z.a.k3.chan)));
+    g.k3z = g.k3z.filter(z => z.until > t && !(z.Z.chanOf && (z.a.dead || !z.a.k3 || !z.a.k3.chan)) && !(z.Z.unit && (z.Z.unit.until <= t || z.Z.unit.hp <= 0)));
     for (const z of g.k3z) {
       if (z.next > t + 1e-6 || (sub && !(z.Z.every < 1))) continue;
       z.next = t + (z.Z.every || .5);
-      const c = z.at || z.a.pos, R = (z.Z.rad || 300) / this.U + .6;
+      const c = this.zoneAt(z), R = (z.Z.rad || 300) / this.U + .6;
       const foes = g.pl.filter(q => q.side !== z.a.side && !q.dead && !q.recall && D(q.pos, c) < R && !this.untargetable(q, t));
       const ctx = { ...z.ctx, g, f: g.fights.find(x => x.mem.has(z.a)) || z.ctx.f, to: c, zone: z };
       for (const q of foes) { if (z.Z.once && z.hitN.get(q)) continue; z.hitN.set(q, (z.hitN.get(q) || 0) + 1); this.run(g, ctx, z.Z.fx, q); }
@@ -523,6 +524,12 @@ const Kit3 = {
     for (const u of p.k3.units || []) if (u.key && u.key[0] === 'R' && u.until > t && u.hp > 0 && u.t0 != null) { const left = u.until - t; if (!best || left > best[0]) best = [left, Math.max(left, u.until - u.t0)]; }
     return best;
   },
+  // 화면: 늦게 터지는 범위 스킬(니코 R 1.25초 · 질리언 Q 등)은 모으는 동안 범위를 먼저 보여 주고, 그다음 터지는 모습
+  teleOf(sk, sp, ctx) {
+    const d = Math.max(0, ...(sp.fx || []).filter(x => x && x.delay && (x.dmg != null || x.cc || x.call)).map(x => x.delay));
+    const rad = sp.rad || (sk.fx && sk.fx.rad); if (!(d >= .6) || !rad || !(sk.shape === 'self' || sk.shape === 'circle')) return {};
+    return { tele: d, trad: rad, tself: sk.shape === 'self' };
+  },
   cast0(g, f, a, o, foes, us, far) {
     const sk = o.s, sp = sk.k3, t = this.t(g), k = this.st(a), D = Sim.dist, from = [...a.pos];
     this.g = g;
@@ -570,7 +577,7 @@ const Kit3 = {
     const P = this.P(a); if (P && P.cast) P.cast(g, a, sk, hit, ctx);
     if (Sim3.H.skill.length) { const c2 = { s: sk, hits: hit, f }; for (const fn of Sim3.H.skill) fn(g, a, null, c2); }
     const ix = q => g.pl.indexOf(q), ally = o.ally || [];
-    (g.sk ||= []).push({ t: Sim.fxT(g), i: ix(a), key: sk.key[0], kind: sk.kind, shape: sk.shape, cc: sk.cc, name: sk.name, icon: sk.icon, form: sk.form || '', fx: sk.fx, from, to: ctx.to, hit: hit.map(ix), miss: miss.map(ix), ally: ally.map(ix), big: !!f && f.size >= 4, far: !!far });
+    (g.sk ||= []).push({ t: Sim.fxT(g), i: ix(a), key: sk.key[0], kind: sk.kind, shape: sk.shape, cc: sk.cc, name: sk.name, icon: sk.icon, form: sk.form || '', fx: sk.fx, from, to: ctx.to, hit: hit.map(ix), miss: miss.map(ix), ally: ally.map(ix), big: !!f && f.size >= 4, far: !!far, ...this.teleOf(sk, sp, ctx) });
     if (sk.key[0] === 'R' && hit.length >= 3 && sk.cc && sk.cc !== 'slow' && g.r() < .6) Sim.line(g, 'ccMulti', { p: a.name, u: sk.name, n: hit.length });
     return hit;
   },
@@ -756,7 +763,11 @@ const Kit3 = {
         const co = Sim3.costOf ? Sim3.costOf(a, k) : null;
         if (co && co.r === 'ENERGY' ? (a.en || 0) - co.v < 100 : co && /HEALTH/.test(co.r) ? a.hp < .6 : a.mpMax && a.mpCur - CStats.cost(a, k) < a.mpMax * F.mp) continue;
         if (g.r() > F.p * this.share(a.c, k)) continue;
+        // 라이너: 근처(9) 상대 웨이브에 쓴다 (웨이브가 없으면 안 쓴다). 정글: 그 자리(캠프)
+        let to = [...a.pos];
+        if (a.role !== 'JGL') { const w = S.minNear(g, S.other(a.side), a.pos, 9).sort((x, y) => S.dist(x.p, a.pos) - S.dist(y.p, a.pos))[0]; if (!w) break; to = [...w.p]; }
         a.cd2[k] = t + cd; Sim3.pay(a, k); (a.farmN ||= {})[k] = (a.farmN[k] || 0) + 1;
+        (g.sk ||= []).push({ t: g.t, i: g.pl.indexOf(a), key: k, kind: sk.kind, shape: sk.shape, cc: '', name: sk.name, icon: sk.icon, form: sk.form || '', fx: sk.fx, from: [...a.pos], to, hit: [], miss: [], ally: [], big: false, far: false, kit: true, farm: true });   // 화면: 웨이브 정리에 쓴 스킬도 그린다
         break;   // 1초에 한 번
       }
     }

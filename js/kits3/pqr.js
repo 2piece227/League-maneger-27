@@ -773,7 +773,7 @@
     R: { shape: 'circle', r: 1700, rad: 500, hit: 'sure', fx: [],
       hits(a, to, tg, foes) { if (D(tg, a) > 1700 / 150 + 1) return []; const l = rumLine(tg.pos, foes); return foes.filter(q => !q.dead && Sim3.seg(l.p1, l.p2, q.pos) < 205 / 150 + .6); },
       after: [{ call(g, c) { c.rl = rumLine(c.to, (c.foes || []).filter(q => !q.dead)); } },
-        { zone: { rad: 710, dur: 5.25, first: .75, every: .5, at: 'to', fx: [{ if: (g, c, q) => rumOnLine(c, q), dmg: 'R', x: 1 / 6 }, { if: (g, c, q) => rumOnLine(c, q), slow: .35, dur: 1 }] } }],
+        { zone: { rad: 710, show: 0, seg: z => z.ctx.rl && [z.ctx.rl.p1, z.ctx.rl.p2, 410], dur: 5.25, first: .75, every: .5, at: 'to', fx: [{ if: (g, c, q) => rumOnLine(c, q), dmg: 'R', x: 1 / 6 }, { if: (g, c, q) => rumOnLine(c, q), slow: .35, dur: 1 }] } }],
       dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'R', q)) * .6; },
       bonus(g, a, tg, hits) { return hits.length >= 2 ? .1 * hits.length : 0; } },
   });

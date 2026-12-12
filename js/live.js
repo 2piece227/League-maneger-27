@@ -511,7 +511,14 @@ const Live = {
     // 지역 (장판 · 오라 · 늑대 영역 등): 팀 색 원, 끝나 갈수록 옅게. ghost: 죽은 챔피언이 남아 움직이는 몫 (사이온 패시브)
     for (const z of g.k3z || []) {
       if (z.until <= t) continue;
-      const at = z.at || posOf(z.a), x = X(at[0]), y = Y(at[1]), al = Math.min(1, (z.until - t) / .6), side = z.a.side;
+      if (z.Z.unit && (z.Z.unit.until <= t || z.Z.unit.hp <= 0)) continue;
+      if (z.Z.show === 0) {   // 판정만 하는 넓은 지역은 원을 그리지 않고, 실제 모양(덫 · 불길 선)만
+        const zal = Math.min(1, (z.until - t) / .6), rgb = col(z.a.side);
+        if (z.Z.marks) for (const m of z.Z.marks() || []) { if (!seen(z.a.side, m.p)) continue; const mx = X(m.p[0]), my = Y(m.p[1]), mr = Math.max(R * .3, X(m.r / K.U)); c.fillStyle = `rgba(${rgb},${.35 * zal})`; c.beginPath(); c.arc(mx, my, mr, 0, TAU); c.fill(); c.strokeStyle = `rgba(255,255,255,${.8 * zal})`; c.lineWidth = 1.4; c.stroke(); }
+        const sg = z.Z.seg && z.Z.seg(z); if (sg && seen(z.a.side, sg[0])) { c.save(); c.lineCap = 'round'; c.strokeStyle = `rgba(255,120,40,${.35 * zal})`; c.lineWidth = Math.max(4, X(sg[2] / K.U)); c.beginPath(); c.moveTo(X(sg[0][0]), Y(sg[0][1])); c.lineTo(X(sg[1][0]), Y(sg[1][1])); c.stroke(); c.restore(); }
+        continue;
+      }
+      const at = z.Z.unit ? z.Z.unit.pos : z.at || posOf(z.a), x = X(at[0]), y = Y(at[1]), al = Math.min(1, (z.until - t) / .6), side = z.a.side;
       if (!seen(side, at)) continue;
       if (z.Z.ghost) {
         const left = Math.max(0, Math.min(1, (z.until - t) / (z.Z.dur || 6)));
@@ -522,7 +529,7 @@ const Live = {
         c.strokeText(z.Z.ghost === 1 ? '부활' : z.Z.ghost, x, y - R * 1.75); c.fillText(z.Z.ghost === 1 ? '부활' : z.Z.ghost, x, y - R * 1.75);
         continue;
       }
-      const rr = X((z.Z.rad || 300) / K.U); if (rr > X(25)) continue;   // 맵 절반을 덮는 지역은 그리지 않는다
+      const rr = X((z.Z.show || z.Z.rad || 300) / K.U); if (rr > X(25)) continue;   // 맵 절반을 덮는 지역은 그리지 않는다
       const ally = z.Z.ally && !(z.Z.fx || []).length, rgb = ally ? '120,230,170' : col(side);
       c.fillStyle = `rgba(${rgb},${.13 * al})`; c.beginPath(); c.arc(x, y, rr, 0, TAU); c.fill();
       c.setLineDash([R * .35, R * .25]); c.strokeStyle = `rgba(${rgb},${.6 * al})`; c.lineWidth = 1.4; c.beginPath(); c.arc(x, y, rr, 0, TAU); c.stroke(); c.setLineDash([]);
@@ -605,8 +612,8 @@ const Live = {
   // 스킬 연출 시간 (게임 초): 채널링 · 장판은 그만큼 길게
   fxDur(e) {
     if (e.hop) return .8;
-    const b = e.key === 'R' ? 2.4 : 1.6, f = e.fx; if (!f) return b;
-    return Math.max(b, f.ch ? f.ch / 2 + 1 : 0, f.z ? f.z / 2 + .8 : 0, this.flyT(e) + .8);
+    const b = e.key === 'R' ? 2.4 : 1.6, f = e.fx, te = e.tele || 0; if (!f) return b + te;   // tele: 모으는 시간만큼 뒤에 터진다
+    return te + Math.max(b, f.ch ? f.ch / 2 + 1 : 0, f.z ? f.z / 2 + .8 : 0, this.flyT(e) + .8);
   },
   // 투사체 비행 시간 (엔진 초 = 실제 초 ÷ 2): 실제 속도 그대로. 예전에는 0.9초에서 잘라 맵을 가로지르는 궁도 한순간에 닿아 보였다
   flyT(e) { const f = e.fx; if (!f || !f.spd || !e.from || !e.to) return 0; return Math.max(.06, Math.hypot(e.to[0] - e.from[0], e.to[1] - e.from[1]) * 150 / f.spd / 2); },
@@ -619,7 +626,15 @@ const Live = {
     const LEG = { line: 'line', circle: 'circle', cone: 'cone', target: 'target', global: 'global' };
     c.save(); c.lineCap = 'round';
     for (const e of SK) {
-      const a = now - e.t, dur = this.fxDur(e), q = a / dur, al = Math.min(1, Math.max(0, 1 - q) * (e.kit ? 1.5 : 1)), me = posOf(e.i) || e.from, pl = g.pl[e.i];
+      const a0 = now - e.t, te = e.tele || 0;
+      if (te && a0 < te) {   // 모으는 중: 범위 테두리(점선) + 안쪽이 차오른다
+        const pl0 = g.pl[e.i], cen = e.tself ? (posOf(e.i) || e.from) : e.to, cx = X(cen[0]), cy = Y(cen[1]), rr = X(e.trad / U), rgb0 = e.col || col(pl0.side), pr = a0 / te;
+        c.fillStyle = `rgba(${rgb0},.10)`; c.beginPath(); c.arc(cx, cy, rr, 0, TAU); c.fill();
+        c.fillStyle = `rgba(${rgb0},${.12 + .2 * pr})`; c.beginPath(); c.arc(cx, cy, rr * pr, 0, TAU); c.fill();
+        c.setLineDash([R * .3, R * .2]); c.strokeStyle = `rgba(${rgb0},.9)`; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, rr, 0, TAU); c.stroke(); c.setLineDash([]);
+        continue;
+      }
+      const a = a0 - te, dur = this.fxDur(e) - te, q = a / dur, al = Math.min(1, Math.max(0, 1 - q) * (e.kit ? 1.5 : 1)), me = posOf(e.i) || e.from, pl = g.pl[e.i];
       const rgb = e.col || KC[e.kind] || col(pl.side), big = e.key === 'R' ? 1.3 : 1, f = e.fx;
       const S = e.wall ? 'wall' : f ? f.s : (e.kind === 'dash' || e.kind === 'esc' || (e.kind === 'init' && !e.shape)) ? 'dash' : e.kind === 'self' ? 'self' : LEG[e.shape] || 'target';
       const fr = e.from, fx = X(fr[0]), fy = Y(fr[1]), dxm = e.to[0] - fr[0], dym = e.to[1] - fr[1], Lm = Math.hypot(dxm, dym) || 1, ux = dxm / Lm, uy = dym / Lm;

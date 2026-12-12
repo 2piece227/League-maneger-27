@@ -506,8 +506,8 @@
       after: [{ summon: { name: 'tibbers', at: 'to', dur: 45, follow: 1, max: 1, rng: 1.3, as: 1, fragile: .012,
         dmg: (a, A) => ({ m: rk(a, 'R', [50, 75, 100]) + .15 * A.ap }) } },
         { call(g, c) { const u = K.st(c.a).units.filter(x => x.name === 'tibbers').slice(-1)[0]; if (!u) return; const on = g2 => u.until > T(g2) && u.hp > 0;
-          K.zone(g, c.a, { rad: 2400, dur: 45, every: 1, first: 1, at: 'self', follow: 1,
-            fx: [{ dmg: 'Rt', rk: 'R', if: (g2, z, q) => on(g2) && Sim.dist(q.pos, u.pos) < 350 / 150 + .6 }] }, c); } }],
+          K.zone(g, c.a, { rad: 350, dur: 45, every: 1, first: 1, unit: u,   // 불꽃 오라: 티버 둘레 350 (티버를 따라감)
+            fx: [{ dmg: 'Rt', rk: 'R', if: g2 => on(g2) }] }, c); } }],
       dmgEst(g, a, q) { return Sim3.frac(a, q, { m: rk(a, 'R', [70, 105, 140]) + .27 * apw(a) }) * 3; },
       bonus: anB },
   });
