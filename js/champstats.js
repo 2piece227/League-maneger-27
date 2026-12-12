@@ -30,7 +30,7 @@ const CStats = {
   AUTO: { tank: .68, bruiser: .82, dive: .9, adc: 1.42, mage: .3, arti: .25, ench: .4 },   // 메이지 · 포킹은 스킬(실제 피해)이 주력이라 평타 몫은 작게
   // 지금 스탯 (레벨 · 아이템이 바뀔 때만 다시 계산)
   now(p) {
-    const AO = typeof Kits !== 'undefined' && Kits.allout(p), key = p.lvl + '|' + p.inv.map(i => i.n).join(',') + (AO ? '|AO' : '');
+    const AO = typeof Kits !== 'undefined' && Kits.allout(p), X = p.k3x, key = p.lvl + '|' + p.inv.map(i => i.n).join(',') + (AO ? '|AO' : '') + (X ? '|' + Object.values(X).map(v => Math.round(v * 100)).join(',') : '');   // k3x: v3 영구 스탯 (Kit3.addX)
     if (p._cs && p._csk === key) return p._cs;
     const b = this.of(p.c); if (!b) return null;
     const G = this.grow(p.lvl), it = { hp: 0, ad: 0, ap: 0, arm: 0, mr: 0, as: 0, crit: 0, critD: 0, ms: 0, msP: 0, mp: 0, leth: 0, armPen: 0, mpen: 0, mpenP: 0, mp5: 0, hp5: 0, ls: 0, omni: 0, ah: 0, hsp: 0 };
@@ -45,6 +45,10 @@ const CStats = {
       // v3에서 쓰는 것: 체력 재생(5초당) · 흡혈 · 모든 피해 흡혈 · 스킬 가속 · 회복 및 보호막 효과
       hp5: (b.hp5 + b.hp5L * G) * (1 + it.hp5 / 100), ls: it.ls / 100, omni: it.omni / 100, ah: it.ah, hsp: it.hsp / 100,
     };
+    if (X) {   // v3 영구 스탯: 추가 체력 · 공격력 · 주문력 · 방어 · 마저 · 마나 · 공속(%) · 이속
+      s.maxHP += X.hp || 0; s.ad += X.ad || 0; s.bonusAD += X.ad || 0; s.ap += X.ap || 0; s.arm += X.arm || 0; s.mr += X.mr || 0; if (s.mpMax) s.mpMax += X.mp || 0;
+      if (X.as) s.as = Math.min(2.5, s.as + (b.asR || b.as) * X.as / 100); if (X.ms) s.ms += X.ms;
+    }
     // 크산테 총공세: 방어력 · 마저가 추가 방어 · 마저의 85%만큼 줄고, 공격 속도 40/60/80% · 추가 방어구 관통 50% (대략 방어 관통 35%)
     if (AO) {
       const bArm = s.arm - (b.arm + b.armL * G), bMr = s.mr - (b.mr + b.mrL * G), rk = Math.min(3, Math.max(1, Math.floor((p.lvl - 1) / 5)));

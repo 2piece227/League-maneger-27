@@ -204,6 +204,35 @@ const Kit3 = {
     if (D.coll) (ctx.foes || []).forEach(x => { if (x === q || x.dead || Sim3.seg(from, q.pos, x.pos) > 1) return; this.run(g, ctx, D.coll, x); });
   },
   blocked(g, p) { return Rift.wall(p) || !!(g.k3w && g.k3w.some(w => w.until > g.t && Sim3.seg(this.wallEnds(w)[0], this.wallEnds(w)[1], p) < .6)); },
+  // ---------- 지형 · 방향 · 영구 스탯 (근사 대신 쓰는 공통 도구) ----------
+  //  벽: 협곡 지형 + 스킬 벽(애니비아 · 탈리야 등). 강: 미드 대각선을 가로지르는 띠(x ≈ y). 덤불: Vision.BUSH
+  isWall(g, p) { return this.blocked(g, p); },
+  wallNear(g, pos, r = 1.2, n = 12) { for (let i = 0; i < n; i++) { const an = i / n * Math.PI * 2; for (const k of [.5, 1]) if (this.isWall(g, [pos[0] + Math.cos(an) * r * k, pos[1] + Math.sin(an) * r * k])) return [pos[0] + Math.cos(an) * r * k, pos[1] + Math.sin(an) * r * k]; } return null; },
+  // from → to 방향으로 d만큼 밀 때 처음 닿는 벽 자리 (없으면 null): 벽 쿵(베인 E · 판테온 W 등)
+  wallHit(g, from, to, d, step = .25) { const dx = to[0] - from[0], dy = to[1] - from[1], L = Math.hypot(dx, dy) || 1; for (let s = step; s <= d + 1e-6; s += step) { const q = [to[0] + dx / L * s, to[1] + dy / L * s]; if (this.isWall(g, q)) return [to[0] + dx / L * (s - step), to[1] + dy / L * (s - step)]; } return null; },
+  inBush(pos) { return typeof Vision !== 'undefined' && Vision.bushAt && Vision.bushAt(pos) >= 0; },
+  inRiver(pos) { return Math.abs(pos[0] - pos[1]) < 6.5 && Math.hypot(pos[0] - 50, pos[1] - 50) < 40 && !Rift.wall(pos); },
+  terrain(g, pos) { return this.inRiver(pos) ? 'river' : this.inBush(pos) ? 'bush' : this.wallNear(g, pos, 1.3) ? 'wall' : ''; },
+  // 바라보는 방향: 방금 친 대상 → 이번 틱 움직인 방향 → 가장 가까운 적 쪽
+  facing(g, p) {
+    const t = g.t, v = p.hitTo && !p.hitTo.dead && (p.hitAt ?? -9) >= t - 1 ? p.hitTo.pos : null;
+    let dx = 0, dy = 0;
+    if (v) { dx = v[0] - p.pos[0]; dy = v[1] - p.pos[1]; }
+    else if (p.trail && p.trail.length > 1) { const a = p.trail[0], b = p.trail[p.trail.length - 1]; dx = b[0] - a[0]; dy = b[1] - a[1]; }
+    if (!dx && !dy) { const q = g.pl.filter(x => x.side !== p.side && !x.dead).sort((x, y) => Sim.dist(x.pos, p.pos) - Sim.dist(y.pos, p.pos))[0]; if (q) { dx = q.pos[0] - p.pos[0]; dy = q.pos[1] - p.pos[1]; } }
+    const L = Math.hypot(dx, dy); return L ? [dx / L, dy / L] : [1, 0];
+  },
+  // q가 at 쪽을 보고 있나 (cos 문턱: .5 = 앞쪽 120도)
+  faces(g, q, at, cos = .5) { const f = this.facing(g, q), dx = at[0] - q.pos[0], dy = at[1] - q.pos[1], L = Math.hypot(dx, dy) || 1; return (f[0] * dx + f[1] * dy) / L > cos; },
+  // 뒤에서 치나 (a가 v의 등 뒤 120도 안)
+  behind(g, a, v) { return !this.faces(g, v, a.pos, -.5); },
+  // 영구 스탯 (사이온 W · 스웨인 영혼 · 초가스 포식 · 블라디미르 주문력→체력 등): CStats.now에 더해진다. 체력은 늘어난 만큼 채워 준다
+  addX(g, p, k, n) {
+    const X = p.k3x ||= { hp: 0, ad: 0, ap: 0, arm: 0, mr: 0, mp: 0, as: 0, ms: 0 };
+    if (k === 'hp') { const M = CStats.now(p) ? CStats.now(p).maxHP : 1000; if (!p.dead) p.hp = Math.min(1, (p.hp * M + Math.max(0, n)) / Math.max(1, M + n)); }
+    X[k] = (X[k] || 0) + n; p._csk = null;
+  },
+  setX(g, p, k, v) { const X = p.k3x ||= { hp: 0, ad: 0, ap: 0, arm: 0, mr: 0, mp: 0, as: 0, ms: 0 }; const d = v - (X[k] || 0); if (Math.abs(d) > 1e-9) this.addX(g, p, k, d); },
   wallEnds(w) { const dx = w.at[0] - w.from[0], dy = w.at[1] - w.from[1], L = Math.hypot(dx, dy) || 1, px = -dy / L * w.len / 2, py = dx / L * w.len / 2; return [[w.at[0] - px, w.at[1] - py], [w.at[0] + px, w.at[1] + py]]; },
   // 내 이동: target 대상 앞까지 · behind 대상 뒤 · point 지점 · back 우리 본진 쪽 · away 가장 가까운 적 반대쪽 · ally 아군에게
   dash(g, a, e, ctx) {
