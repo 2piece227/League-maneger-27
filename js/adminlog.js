@@ -110,10 +110,10 @@ const AdminLog = {
     const n = Math.min(60, 12 + this.days * 2), now = Date.now() + 9 * 36e5, modes = ['커리어', '판타지'];
     const acts = [['접속', 'in'], ['종료', 'out'], ['화면 이동 · 선수단', 'mv'], ['화면 이동 · 팩 상점', 'mv'], ['경기 시작', 'mv'], ['저장', 'mv'], ['로그인', 'in'], ['화면 이동 · 대시보드', 'mv']];
     let t = now; const rows = Array.from({ length: n }, (_, i) => {
-      t -= (1 + this.seed('t' + i) * (this.days === 1 ? 25 : 25 * Math.min(this.days, 90) / 3)) * 60e3;
+      t -= Math.round((1 + this.seed('t' + i) * (this.days === 1 ? 25 : 25 * Math.min(this.days, 90) / 3)) * 60e3 + this.seed('s' + i) * 59e3);
       const d = new Date(t), r = this.seed('e' + i), mem = r < .32, a = acts[Math.floor(this.seed('a' + i) * acts.length)];
       const dev = mem ? `예시유저${1 + Math.floor(r * 30)}` : `기기 #${Math.floor(this.seed('d' + i) * 65535).toString(16).padStart(4, '0')}`;
-      const tm = `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+      const tm = `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}:${String(d.getUTCSeconds()).padStart(2, '0')}`;
       return `<tr><td class="al-ev-t">${tm}</td><td>${dev}</td><td><em class="al-tag ${mem ? 'm' : 'g'}">${mem ? '로그인' : '비로그인'}</em></td><td>${modes[r > .7 ? 1 : 0]}</td><td><span class="al-ev ${a[1]}">${a[0]}</span></td></tr>`;
     }).join('');
     return `<div class="al-chart"><h4>접속 로그 <small>${this.label(this.days)} · 최근 ${n}건</small></h4>
