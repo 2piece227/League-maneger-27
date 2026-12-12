@@ -800,9 +800,11 @@ const Kit3 = {
       if (g.pl.some(q => q.side !== a.side && !q.dead && !q.recall && S.dist(q.pos, a.pos) < (a.role === 'JGL' ? 9 : 4))) continue;   // 라인에서는 맞상대가 보여도 웨이브에 쓴다
       for (const sk of this.kit(a)) {
         const sp = sk.k3, k = sk.key;
-        if (k.length > 1 || k === 'R' || !sk.dmg || sk.stage != null || sk.mode && sk !== this.kit(a).find(x => x.key === k) || sp.ammo || sp.toggle || sp.chan || sp.form || sp.need || sp.noFarm) continue;
+        const q = F.sq && SQ[a.c] && SQ[a.c].g >= 8 ? SQ[a.c].perMin : null;
+        //  솔랭 맞추기에서는 피해 없는 스킬(돌진 · 분신 · 자기 강화)과 재시전 스킬 첫 단계도 쓴다 (재시전은 단계 수만큼 센다). 아군에게 거는 스킬은 빼고
+        if (k.length > 1 || k === 'R' || (!sk.dmg && !(q && sk.kind !== 'ally')) || (sk.stage != null && !(q && sk.stage === 0)) || sk.mode && sk !== this.kit(a).find(x => x.key === k) || sp.ammo || sp.toggle || sp.chan || sp.form || sp.need || sp.noFarm) continue;
         if (!this.ready(g, a, sk)) continue;
-        const q = F.sq && SQ[a.c] && SQ[a.c].g >= 8 ? SQ[a.c].perMin : null, need = q && (q[k] || 0) * t / 60 * F.sq - ((a.nC || {})[k] || 0);
+        const need = q && (q[k] || 0) * t / 60 * F.sq - ((a.nC || {})[k] || 0);
         if (q && !(need > 0)) continue;
         const cd = this.cdOf(a, sk); if (cd > (q ? F.cd2 : F.cd)) continue;
         const co = Sim3.costOf ? Sim3.costOf(a, k) : null, mp = q ? F.mp2 : F.mp;
@@ -811,7 +813,9 @@ const Kit3 = {
         // 라이너: 근처(9) 상대 웨이브에 쓴다 (웨이브가 없으면 안 쓴다). 정글: 그 자리(캠프)
         let to = [...a.pos];
         if (a.role !== 'JGL') { const w = S.minNear(g, S.other(a.side), a.pos, 9).sort((x, y) => S.dist(x.p, a.pos) - S.dist(y.p, a.pos))[0]; if (!w) break; to = [...w.p]; }
-        a.cd2[k] = t + cd; Sim3.pay(a, k); (a.farmN ||= {})[k] = (a.farmN[k] || 0) + 1;
+        const nst = sk.stage === 0 ? new Set(this.kit(a).filter(x => x.key === k && x.stage != null).map(x => x.stage)).size : 1;
+        a.cd2[k] = t + cd; Sim3.pay(a, k); (a.farmN ||= {})[k] = (a.farmN[k] || 0) + nst;
+        if (nst > 1) (a.nC ||= {})[k] = (a.nC[k] || 0) + nst - 1;   // 나머지 단계 (화면에는 한 번)
         (g.sk ||= []).push({ t: g.t, i: g.pl.indexOf(a), key: k, kind: sk.kind, shape: sk.shape, cc: '', name: sk.name, icon: sk.icon, form: sk.form || '', fx: sk.fx, from: [...a.pos], to, hit: [], miss: [], ally: [], big: false, far: false, kit: true, farm: true });   // 화면: 웨이브 정리에 쓴 스킬도 그린다
         break;   // 1초에 한 번
       }
