@@ -866,3 +866,5 @@ html { -webkit-tap-highlight-color: transparent; }
 .al-pager button{min-width:34px;height:34px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:transparent;color:inherit;font-weight:700;cursor:pointer}
 .al-pager button.on{background:#fff3a8;color:#111;border-color:#fff3a8}
 .al-cps{display:inline-flex;margin:0 0 10px}.al-cps button{padding:7px 12px}
+.al-err{padding:18px;border-radius:12px;background:rgba(229,72,77,.12);border:1px solid rgba(229,72,77,.35);color:#ffb4b4;font-size:14px}
+.al-empty-td{text-align:center!important;opacity:.55;padding:14px!important}
