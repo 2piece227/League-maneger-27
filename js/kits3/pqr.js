@@ -779,25 +779,31 @@
   });
 
   // 라이즈: Q 과부하(W · E가 초기화 · 룬 2개면 이동 속도 · 흐름 대상 강화 + 번짐) · W 룬 감옥(흐름이면 속박) · E 주문 흐름(표식 · 번짐) · R 공간 왜곡(2초 뒤 주변 아군과 순간 이동)
-  //  근사: 패시브(주문력 → 최대 마나)는 생략, 추가 마나 2% 계수는 최대 마나 1%로
+  //  패시브 비전 통달: 주문력 100당 최대 마나 10% (영구 스탯) · 스킬 피해에 추가 마나 계수 (Q 2% · W 4% · E 2%)
   const ryzeFlux = (a) => (a.lvl >= 6 ? .25 + .25 * rk(a, 'R') : .25);
+  const ryzeMana = (g, a) => { const A = CStats.now(a); if (!A || !A.mpMax) return; const m0 = A.mpMax - ((a.k3x || {}).mp || 0); K.setX(g, a, 'mp', m0 * .1 * A.ap / 100); };
+  // 추가 마나: 아이템 마나 + 패시브가 아이템 마나에서 늘린 몫 (기본 마나에서 늘어난 몫은 추가 마나가 아니다)
+  const ryzeBM = a => { const A = CStats.now(a), b = CStats.of(a.c); if (!A || !b || !A.mpMax) return 0; const x = (a.k3x || {}).mp || 0, base = b.mp + b.mpL * CStats.grow(a.lvl), it = Math.max(0, A.mpMax - x - base); return it + x * it / Math.max(1, it + base); };
+  const ryD = (a, key, q, co) => { const d = K.amt(a, key, q); return d ? { ...d, m: (d.m || 0) + co * ryzeBM(a) } : null; };
+  const ryHit = (key, co, xf) => ({ call(g, c, q) { K.hurt(g, c.a, q, K.scale(ryD(c.a, key, q, co), xf ? xf(c.a, q) : 1), c.f, 'skill:' + key); } });
+  const ryQx = (a, q) => (K.mark(q, 'flux', a) ? 1 + ryzeFlux(a) : 1);
   K.def('Ryze', {
-    dm: {
-      Q: { t: 'm', b: [75, 95, 115, 135, 155], r: [[[55, 55, 55, 55, 55], 'ap'], [[1, 1, 1, 1, 1], 'mp']] },
-      W: { t: 'm', b: [60, 90, 120, 150, 180], r: [[[70, 70, 70, 70, 70], 'ap'], [[2, 2, 2, 2, 2], 'mp']] },
-      E: { t: 'm', b: [60, 90, 120, 150, 180], r: [[[50, 50, 50, 50, 50], 'ap'], [[1, 1, 1, 1, 1], 'mp']] },
+    P: {
+      init(g, a) { ryzeMana(g, a); }, fight(g, a) { ryzeMana(g, a); }, tick(g, a) { ryzeMana(g, a); },
+      cast(g, a, sk) { if (sk.key === 'W' || sk.key === 'E') { a.cd2.Q = K.t(g); K.addStk(g, a, 'rune', 1, 2, 4); } },
     },
-    P: { cast(g, a, sk) { if (sk.key === 'W' || sk.key === 'E') { a.cd2.Q = K.t(g); K.addStk(g, a, 'rune', 1, 2, 4); } } },
     Q: { shape: 'line', r: 1000, w: 110, spd: 1700, stop: 1,
       hits(a, to, tg, foes) { const h = firstOn(a, to, foes, 1000, 110, 0).slice(0, 1); if (!h.length) return []; return K.mark(h[0], 'flux', a) ? [h[0], ...foes.filter(q => q !== h[0] && !q.dead && K.mark(q, 'flux', a) && Sim.dist(q.pos, h[0].pos) < 4)] : h; },
-      fx: [{ dmg: 'Q', xf: (g, c, q) => (K.mark(q, 'flux', c.a) ? 1 + ryzeFlux(c.a) : 1) }, { call(g, c, q) { K.takeMark(q, 'flux', c.a); } }],
+      fx: [ryHit('Q', .02, ryQx), { call(g, c, q) { K.takeMark(q, 'flux', c.a); } }],
+      dmgEst(g, a, q) { return Sim3.frac(a, q, ryD(a, 'Q', q, .02)) * ryQx(a, q); },
       after: [{ call(g, c) { if (K.stk(c.a, 'rune') >= 2) K.add(g, c.a, 'ms', .24 + .04 * rk(c.a, 'Q'), 2, c.a, { id: 'ryQ' }); K.st(c.a).stk.rune = { n: 0 }; } }],
       bonus(g, a, tg) { return K.mark(tg, 'flux', a) ? .05 : 0; } },
     W: { shape: 'target', r: 550, hit: 'sure',
-      fx: [{ dmg: 'W' }, { if: (g, c, q) => !!K.mark(q, 'flux', c.a), cc: 'root', dur: 1.5 }, { if: (g, c, q) => !K.mark(q, 'flux', c.a), slow: .5, dur: 1.5 }, { call(g, c, q) { K.takeMark(q, 'flux', c.a); } }],
+      fx: [ryHit('W', .04), { if: (g, c, q) => !!K.mark(q, 'flux', c.a), cc: 'root', dur: 1.5 }, { if: (g, c, q) => !K.mark(q, 'flux', c.a), slow: .5, dur: 1.5 }, { call(g, c, q) { K.takeMark(q, 'flux', c.a); } }],
+      dmgEst(g, a, q) { return Sim3.frac(a, q, ryD(a, 'W', q, .04)); },
       bonus(g, a, tg) { return K.mark(tg, 'flux', a) ? .1 : -.05; } },
-    E: { shape: 'target', r: 550, spd: 4000, hit: 'sure',
-      fx: [{ dmg: 'E' }, { call(g, c, q) { const R = K.mark(q, 'flux', c.a) ? 3.5 : 350 / 150 + .5; [q, ...(c.foes || []).filter(x => x !== q && !x.dead && Sim.dist(x.pos, q.pos) < R)].forEach(x => K.addMark(g, c.a, x, 'flux', 1, 1, 4)); } }] },
+    E: { shape: 'target', r: 550, spd: 4000, hit: 'sure', dmgEst(g, a, q) { return Sim3.frac(a, q, ryD(a, 'E', q, .02)); },
+      fx: [ryHit('E', .02), { call(g, c, q) { const R = K.mark(q, 'flux', c.a) ? 3.5 : 350 / 150 + .5; [q, ...(c.foes || []).filter(x => x !== q && !x.dead && Sim.dist(x.pos, q.pos) < R)].forEach(x => K.addMark(g, c.a, x, 'flux', 1, 1, 4)); } }] },
     // R 공간 왜곡: 2초 뒤 발밑 차원문 안의 라이즈와 아군이 지점으로 (0.75초 속박 · 침묵 · 무장 해제 · 지정 불가). 싸움 안에서는 져 가는 싸움에서 빼내기
     R: { shape: 'point', r: 1000, hit: 'sure', kind: 'self', fx: [],
       self: [{ call(g, c) {

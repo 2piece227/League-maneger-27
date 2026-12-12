@@ -32,7 +32,7 @@
     // 세나 E 위장: 평타 · 스킬을 쓰면 풀린다 (1.75초 뒤 다시)
     const unCam = (g, a) => { if (a && a.k3 && K.live(a, T(g)).some(s => s.id === 'senE')) { K.st(a).actT = T(g); K.clear(a, s => s.id === 'senCam'); } };
     Sim3.hook('hit', (g, a) => unCam(g, a));
-    Sim3.hook('skill', (g, a) => unCam(g, a));
+    Sim3.hook('skill', (g, a, v, c) => { if (!(a && a.c === 'Senna' && c && c.s && c.s.key === 'E')) unCam(g, a); });
     Sim3.hook('hit', (g, a, v) => {
       if (!a || a.c === 'Sejuani' || ranged(a) || v.dead) return;
       const s = g.pl.find(p => p.c === 'Sejuani' && p.side === a.side && !p.dead && K.S.Sejuani && Sim.dist(p.pos, a.pos) < 1000 / 150 + 1);

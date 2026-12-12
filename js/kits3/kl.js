@@ -572,7 +572,7 @@
   // 안식처 문턱: 어느 챔피언이 맞든 (받는 피해 계기)
   if (typeof Sim3 !== 'undefined' && Sim3.hook) Sim3.hook('take', (g, src, v, ctx) => {
     if (!v.k3 || !(ctx.fr > 0) || !K.is(v, 'kinR', K.t(g))) return;
-    const sh = v.sh && v.sh.until > g.t ? v.sh.v : 0; ctx.fr = Math.min(ctx.fr, Math.max(0, v.hp + sh - .1));
+    const sh = v.sh && v.sh.until > g.t ? v.sh.v : 0; ctx.fr = Math.min(ctx.fr, Math.max(0, v.hp + sh - .1 - 1e-6));
   });
   const wolfIn = (a, t) => K.st(a).units.some(u => u.name === 'wolf' && u.until > t && Sim.dist(u.pos, a.pos) < 800 / 150 + .5);
   K.def('Kindred', {
@@ -804,11 +804,26 @@
   });
 
   // 리산드라: 패시브 얼음 망령(근처 적 챔피언이 죽으면 4초 뒤 터짐) · Q 얼음 파편(관통) · W 서리 고리(속박) · E 얼음 발톱(다시 쓰면 발톱 자리로) · R 적에게 기절 / 자신에게 경직(무적 + 회복) · 둘 다 얼음 지대
-  //  근사: 망령은 리산드라가 관여한 처치에서만 생긴다 (가장 가까운 적을 따라가 4초 뒤 폭발)
+  //  얼음 망령: 리산드라 근처(1200)에서 적 챔피언이 죽으면 (관여와 무관) 시체에서 생긴다 → 4초 동안 가까운 적을 쫓으며(이속 33 → 325) 주변을 25% 둔화 → 터져 주변에 마법 피해
+  //   죽음은 리산드라 매초 계기에서 찾는다 (좀비 상태는 진짜로 죽은 뒤에)
   const clawAt = (a, t) => { const c = K.st(a).claw; if (!c) return null; const k = Math.min(1, (t - c.t0) / 1.25); return Sim.clampP([c.from[0] + c.dx * k, c.from[1] + c.dy * k]); };
+  const thrall = (g, a, at) => {
+    const t0 = K.t(g), u = { pos: [...at] };
+    const step = n => K.later(g, t0 + n * .25, () => {
+      const L2 = foesOf(g, a).filter(q => Sim.dist(q.pos, u.pos) < 8).sort((x, y) => Sim.dist(x.pos, u.pos) - Sim.dist(y.pos, u.pos)), q = L2[0];
+      const v = (33.48 + (325 - 33.48) * Math.min(1, n * .25 / 4)) / 150 * .25;
+      if (q) { const dx = q.pos[0] - u.pos[0], dy = q.pos[1] - u.pos[1], Lh = Math.hypot(dx, dy) || 1, d = Math.min(Lh, v); u.pos = [u.pos[0] + dx / Lh * d, u.pos[1] + dy / Lh * d]; }
+      foesOf(g, a).filter(x => Sim.dist(x.pos, u.pos) < 2).forEach(x => K.add(g, x, 'ms', -.25, .5, a, { id: 'thrall' }));
+      if (n < 16) return step(n + 1);
+      const A = K.stat(a); foesOf(g, a).filter(x => Sim.dist(x.pos, u.pos) < 2).forEach(x => K.hurt(g, a, x, { m: L(a, 120, 520) + .5 * A.ap }, fOf(g, x), 'skill:P'));
+    });
+    step(1);
+  };
   K.def('Lissandra', {
-    P: { kill(g, a, v) { const at = [...v.pos], t = K.t(g); const ch = foesOf(g, a).filter(q => Sim.dist(q.pos, at) < 6).sort((x, y) => Sim.dist(x.pos, at) - Sim.dist(y.pos, at))[0]; if (ch) K.add(g, ch, 'ms', -.25, 4, a, { id: 'thrall' });
-      K.later(g, t + 4, () => { const c = ch && !ch.dead ? ch.pos : at; const A = K.stat(a); foesOf(g, a).filter(q => Sim.dist(q.pos, c) < 2).forEach(q => K.hurt(g, a, q, { m: L(a, 120, 520) + .5 * A.ap }, fOf(g, q), 'skill:P')); }); } },
+    P: { tick(g, a) {
+      const k = K.st(a), seen = k.thr ||= new Set(), t = g.t, fresh = k.thrT != null && t - k.thrT < 1.5; k.thrT = t;   // 리산드라가 죽어 있던 사이의 죽음은 넘긴다
+      for (const v of g.pl) { if (v.side === a.side) continue; if (!v.dead) { seen.delete(v); continue; } if (seen.has(v)) continue; seen.add(v); if (fresh && Sim.dist(v.pos, a.pos) < 1200 / 150) thrall(g, a, v.pos); }
+    } },
     Q: { shape: 'line', r: 825, w: 150, spd: 2200, ct: .25, fx: [{ dmg: 'Q' }, { call(g, c, q) { K.add(g, q, 'ms', -RK(c.a, 'Q', [.2, .24, .28, .32, .36]), 1.5, c.a, { id: 'lisQ' }); } }] },
     W: { shape: 'self', rad: 275, hit: 'sure', fx: [{ dmg: 'W' }, { cc: 'root', dur: 1.45 }] },
     E: { win: 1.5, stages: [
@@ -830,8 +845,8 @@
     } },
   });
 
-  // 로크 (신챔 · 스킬 데이터 없음 — js/champs3.js DM 추정값 + 한글 설명으로 근사): 패시브 은빛 말뚝(잃은 체력 비례 마법) · Q 대못(표식 → 평타로 터뜨림) · W 영혼 점화(공속 · 이속, 자해 → 끝나면 일부 회복) · E 잿빛 추격(점멸 → 돌진) · R 연옥(속박 · 처형 · 봉인하면 강해짐)
-  //  근사: E 피해 · R 속박 1초 · 처형 문턱 15% · 봉인 중첩(평타 +10씩) · W 자해 = W 피해 · 회복 50% 는 모두 추정값
+  // 로크 (신챔 · 스킬 데이터 없음 — js/champs3.js DM 추정값 + 한글 설명으로): 패시브 은빛 말뚝(잃은 체력 비례 마법) · Q 대못(표식 → 평타로 터뜨림) · W 영혼 점화(공속 · 이속, 자해 → 끝나면 일부 회복) · E 잿빛 추격(점멸 → 돌진) · R 연옥(속박 · 처형 · 봉인하면 강해짐)
+  //  설계: 실제 수치 데이터가 아직 없어 E 피해 · R 속박 1초 · 처형 문턱 15% · 봉인 중첩(평타 +10씩) · W 자해 = W 피해 · 회복 50% 는 모두 추정값 (데이터가 나오면 바꾼다)
   K.def('Locke', {
     dm: { Q: { t: 'p', b: [90, 135, 180, 225, 270], r: [[[105], 'bad']] }, W: { t: 'p', b: [40, 60, 80, 100, 120], r: [[[50], 'bad']] }, R: { t: 'p', b: [150, 225, 300], r: [[[100], 'bad']] },
       E: { t: 'p', b: [60, 90, 120, 150, 180], r: [[[60], 'bad']] } },
@@ -877,10 +892,21 @@
   });
 
   // 럭스: 깨달음 표식(스킬 → 평타 · R이 터뜨림) · Q 빛의 속박(둘까지 2초 속박) · W 프리즘 보호막(갔다 오며 두 번) · E 광휘 특이점(둔화 지대 → 터뜨림) · R 최후의 섬광(맵 단위 직선)
-  //  근사: E는 0.75초 뒤 바로 터뜨린다 (실제: 다시 써서 터뜨림)
+  //  E: 날아가(1200/초) 떨어진 뒤 5초 동안 안의 적을 둔화(25~45%, 나가도 1초) → 다시 써서 터뜨린다: 안에 적이 있으면 바로(반응 0.25초), 없으면 5초 끝에 저절로
   const luxM = { mark: 'lux', n: 1, max: 1, dur: 6 };
   const luxPop = { call(g, c, q) { if (!K.mark(q, 'lux', c.a)) return; K.takeMark(q, 'lux', c.a); K.hurt(g, c.a, q, { m: L(c.a, 30, 200) + .3 * K.stat(c.a).ap }, fOf(g, q), 'skill:P'); } };
   const luxW = { b: [40, 55, 70, 85, 100], r: [[[40], 'ap']] };
+  function luxE(g, c) {
+    const a = c.a, at = [...c.to], t0 = K.t(g), land = t0 + Math.ceil(Sim.dist(a.pos, at) * 150 / 1200 / .25) * .25, R = 310 / 150 + .8, sl = RK(a, 'E', [.25, .3, .35, .4, .45]);
+    const inside = () => foesOf(g, a).filter(q => Sim.dist(q.pos, at) < R && !K.untargetable(q, K.t(g)));
+    const boom = () => inside().forEach(q => { hurtX(g, a, q, 'E', 'E'); K.add(g, q, 'ms', -sl, 1, a, { id: 'luxE' }); K.addMark(g, a, q, 'lux', 1, 1, 6); });
+    const step = n => K.later(g, land + n * .25, () => {
+      const L2 = inside(); L2.forEach(q => K.add(g, q, 'ms', -sl, 1.25, a, { id: 'luxE' }));
+      if ((L2.length && n >= 1) || n >= 20) return boom();
+      step(n + 1);
+    });
+    step(0);
+  }
   K.def('Lux', {
     P: { hit(g, a, v, ctx) { if (!K.mark(v, 'lux', a)) return; K.takeMark(v, 'lux', a); ctx.r.m += L(a, 30, 200) + .3 * ctx.A.ap; } },
     Q: { shape: 'line', r: 1175, w: 140, spd: 1200, ct: .25,
@@ -889,8 +915,9 @@
     W: { shape: 'ally', r: 1150, hit: 'sure', kind: 'ally', to: 'ally', ct: .25,
       self: [{ shield: luxW, rk: 'W', x: 2, dur: 2.5, to: 'ally' }, { shield: luxW, rk: 'W', x: 2, dur: 2.5, if: (g, c) => c.ally && c.ally !== c.a },
         { call(g, c) { const al = c.ally; if (!al || al === c.a) return; Sim.alive(g, c.a.side).filter(x => x !== al && x !== c.a && Sim3.seg(c.a.pos, al.pos, x.pos) < 1.3).forEach(x => Sim3.addShield(g, x, K.healAmt(c.a, luxW, x, 'W') * 2 / CStats.now(x).maxHP, 2.5)); } }] },
-    E: { shape: 'circle', r: 1100, rad: 310, spd: 1200, ct: .25,
-      fx: [{ slow: .35, dur: 1 }, { dmg: 'E', delay: .75, if: (g, c, q) => Sim.dist(q.pos, c.to) < 310 / 150 + 1.2 }, { slow: .35, dur: 1, delay: .75, if: (g, c, q) => Sim.dist(q.pos, c.to) < 310 / 150 + 1.2 }, { delay: .75, if: (g, c, q) => Sim.dist(q.pos, c.to) < 310 / 150 + 1.2, ...luxM }] },
+    E: { shape: 'circle', r: 1100, rad: 310, spd: 1200, ct: .25, fx: [],
+      self: [{ call(g, c) { luxE(g, c); } }],
+      dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'E', q)) * .9; } },
     // R 최후의 섬광: 1초 뒤 3340유닛 직선. 표식을 터뜨리고 다시 묻힌다. 싸움 밖에서는 엔진 전역 궁 판단(globalUlts)이 쓴다
     R: { shape: 'line', r: 3340, w: 200, ct: 1,
       fx: [luxPop, { dmg: 'R' }, luxM],

@@ -488,7 +488,8 @@
   const zacSplit = (g, v, src) => {
     const t = T(g), k = K.st(v), M = MH(v), blobs = [.12, .12, .12, .12].map(x => x * M), tot = blobs.reduce((x, y) => x + y, 0);
     k.blob = t; k.split = 1;
-    K.add(g, v, 'stasis', 1, 8, v, { id: 'zacSplit' }); K.add(g, v, 'untarget', 1, 8, v, { id: 'zacSplitU' }); v.cc = Math.max(v.cc || 0, t + 8);
+    K.add(g, v, 'stasis', 1, 8, v, { id: 'rev:zacP' });   // 경기 화면이 'rev:zacP'를 초록 덩어리 넷으로 그린다
+    K.add(g, v, 'untarget', 1, 8, v, { id: 'zacSplitU' }); v.cc = Math.max(v.cc || 0, t + 8);
     let last = src;
     const step = n => {
       if (v.dead) { k.split = 0; return; }
@@ -499,7 +500,7 @@
       }
       const left = blobs.reduce((x, y) => x + Math.max(0, y), 0);
       if (left <= 0 || n >= 16) {
-        k.split = 0; K.clear(v, x => x.id === 'zacSplit' || x.id === 'zacSplitU'); v.cc = Math.min(v.cc || 0, tt);
+        k.split = 0; K.clear(v, x => x.id === 'rev:zacP' || x.id === 'zacSplitU'); v.cc = Math.min(v.cc || 0, tt); v.stasis = Math.min(v.stasis || 0, tt);
         if (left <= 0) { Sim3.deal(g, last || src, v, v.hp + 1, g.fights.find(x => x.mem.has(v)), { tag: 'skill' }); return; }
         v.hp = Math.max(.02, L(v, .1, .5) * left / tot); return;
       }

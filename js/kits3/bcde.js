@@ -429,9 +429,9 @@
         when(g, f, a, foes) { return foes.some(q => D(q, a) < a.rng + 1.5) ? { v: .35, tg: a, to: [...a.pos] } : null; } },
     ] },
     W: { shape: 'cone', r: 610, ang: 70, hit: 'sure', ct: 1.1, fx: [],
-      self: [{ call(g, c) { const a = c.a, dx = c.to[0] - a.pos[0], dy = c.to[1] - a.pos[1], L0 = Math.hypot(dx, dy) || 1; c.camWd = [dx / L0, dy / L0]; } }],
+      self: [{ call(g, c) { const a = c.a, dx = c.to[0] - a.pos[0], dy = c.to[1] - a.pos[1], L0 = Math.hypot(dx, dy) || 1; c.camWd = [dx / L0, dy / L0]; c.camT0 = NOW(g); } }],
       after: [{ delay: 1.1, call(g, c) {
-        const a = c.a, t = NOW(g); if (!K.canAct(a, t, 'sk')) return;
+        const a = c.a, t = NOW(g); if (!K.canAct(a, t, 'sk') || (a.cc || 0) > c.camT0 + 1e-6) return;   // 휘두르는 중 묶이면 끊긴다
         foesOf(g, a).filter(q => !K.untargetable(q, t) && camCone(a, c.camWd, q)).forEach(q => {
           K.hurt(g, a, q, K.amt(a, 'W', q), c.f, 'skill:W');
           if (q.dead || D(q, a) <= 610 / 300) return;
@@ -681,7 +681,7 @@
   };
   const RS = { call(g, c, q) { res(g, c.a, q); } };
   const past4 = (a, t) => { const H = K.st(a).hist || []; return H.filter(x => x.t <= t - 4 + 1e-6).slice(-1)[0] || H[0]; };
-  const rec = (g, a) => { const k = K.st(a), t = NOW(g); if (!a.dead) { (k.hist ||= []).push({ t, pos: [...a.pos], hp: a.hp }); if (k.hist.length > 30) k.hist = k.hist.filter(x => x.t >= t - 5); } K.later(g, t + .25, () => rec(g, a)); };
+  const rec = (g, a, tok) => { const k = K.st(a), t = NOW(g); if (k.recTok !== tok) return; if (!a.dead) { (k.hist ||= []).push({ t, pos: [...a.pos], hp: a.hp }); if (k.hist.length > 30) k.hist = k.hist.filter(x => x.t >= t - 5); } K.later(g, t + .25, () => rec(g, a, tok)); };
   const EKW = { rad: 375, dur: 1.5, every: .25, at: 'to', fx: [{ slow: .4, dur: .5, id: 'ekkoWs' }],
     self: [{ call(g, c) {
       const a = c.a, z = c.zone, t = NOW(g), R = 375 / 150; if (a.dead || !(z.until > t)) return;
@@ -697,7 +697,7 @@
   K.def('Ekko', {
     dm: { Q1: { t: 'm', b: [80, 95, 110, 125, 140], r: [[[30, 30, 30, 30, 30], 'ap']] }, Q2: { t: 'm', b: [40, 65, 90, 115, 140], r: [[[60, 60, 60, 60, 60], 'ap']] } },
     P: {
-      init(g, a) { rec(g, a); },
+      init(g, a) { const tok = {}; K.st(a).recTok = tok; rec(g, a, tok); },
       hit(g, a, v, ctx) { if (v.hp < .3) ctx.r.m += Math.max(15, .03 * (1 + ctx.A.ap / 100) * (1 - v.hp) * MH(v)); res(g, a, v); },
     },
     Q: { shape: 'line', r: 1100, w: 120, spd: 1650,
@@ -723,7 +723,8 @@
   });
 
   // 엘리스: 사람 ↔ 거미 (R, 1레벨부터). 사람 Q 신경독(현재 체력 비례) · W 폭발 거미 · E 고치(기절) / 거미 Q 독니(잃은 체력 비례 돌진) · W 공속 · E 하강(대상 지정 불가 → 대상 뒤로). 새끼 거미(사람 스킬이 맞힐 때 모았다가 거미 폼에서 소환)
-  //  근사: 사람 / 거미 사거리 차이(550 ↔ 125)는 엔진 사거리 그대로 · 새끼 거미 피해 = 8~26 (+15% AP)
+  //  거미 폼은 평타 사거리 125 (사람 550): 변신할 때 엔진 사거리를 바꾼다 · 새끼 거미 피해 = R 랭크별 8 · 14 · 20 · 26 (+15% AP)
+  //  엔진 한계: 새끼 거미가 적에게 맞아 줄어드는 몫은 소환수 공통 규칙(fragile)
   const eRk = a => 1 + (a.lvl >= 6) + (a.lvl >= 11) + (a.lvl >= 16);
   const SPL = { name: 'spl', dur: 60, follow: true, rng: .8, fragile: .06,
     as: (a, A) => .7 * (1 + RK(a, 'W', [.05, .1, .15, .2, .25]) + (K.is(a, 'eliseW', NOW()) ? RK(a, 'W', [.6, .75, .9, 1.05, 1.2]) : 0)),
@@ -750,6 +751,7 @@
     R: { shape: 'self', kind: 'self', hit: 'sure', cd: 3, cdFix: 1, free: 1, form: '*', fx: [],
       self: [{ form: 'toggle' }, { call(g, c) {
         const a = c.a, k = K.st(a), t = NOW(g);
+        a.rng = k.form === 'S' ? 125 / 150 : (CStats.range(a) || a.rng);
         if (k.form === 'S') { const n = k.spl || 0; if (n) K.summon(g, a, { ...SPL, n }, c); k.spl = 0; }
         else { const alive = k.units.filter(u => u.name === 'spl' && u.until > t && u.hp > 0); k.spl = alive.length; alive.forEach(u => { u.until = 0; }); }
       } }],
@@ -763,16 +765,20 @@
   });
 
   // 이블린: 패시브 악마의 그늘(전투 밖 위장 · 체력 낮으면 회복) · Q 증오 가시(표식: 다음 3번 추가 피해, 3번 다시 쓰기) · W 유혹(2.5초 지나 터뜨리면 매혹 + 마저 감소) · E 채찍(그늘에서 나온 첫 E는 돌진 강화) · R 마지막 손길(대상 지정 불가 · 체력 30% 아래 2.4배 · 뒤로 순간이동)
-  //  근사: 유혹은 2.5초 전에는 터뜨리지 않는다(실제 선수가 기다리는 것) · 강화 E = 싸움마다 첫 E
+  //  W 유혹: 2.5초 전에 스킬로 터뜨리면 둔화만, 2.5초 지나면 매혹 + 마저 감소. 선수는 2.5초를 기다린다 → 갓 건 유혹 대상에게는 스킬을 아낀다
+  //  설계: 엔진 평타는 기다리지 않으므로 평타는 2.5초 전에는 유혹을 터뜨리지 않는다 (선수가 기다리는 몫)
+  //  악마의 그늘: 4초 동안 챔피언과 피해를 주고받지 않으면 들어간다 → 체력 낮으면 회복 · 다음 E 강화
+  const shade = (a, t) => t - (K.st(a).evC ?? -99) >= 4;
+  const evWait = (g, a, q) => { const w = q && q.k3 && q.k3.evW; return !!w && w.a === a && w.until > NOW(g) && NOW(g) - w.t0 < 2.5; };
   const QMk = (q, a) => mk(q, 'evQ', a);
   // Q 다시 쓰기: 가장 가까운 적 쪽 직선 (관통)
   const spikes = (a, foes) => { const n = foes.slice().sort((x, y) => D(x, a) - D(y, a))[0]; if (!n || D(n, a) > 800 / 150 + 1) return []; const dx = n.pos[0] - a.pos[0], dy = n.pos[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, end = [a.pos[0] + dx / Lh * 800 / 150, a.pos[1] + dy / Lh * 800 / 150]; return foes.filter(q => Sim3.seg(a.pos, end, q.pos) < 1.2).sort((x, y) => D(x, a) - D(y, a)); };
-  const hook = { call(g, c, q) { evHit(g, c.a, q, c.f); } };
-  const evHit = (g, a, q, f) => {
+  const hook = { call(g, c, q) { evHit(g, c.a, q, c.f, 1); } };
+  const evHit = (g, a, q, f, skill) => {
     const t = NOW(g), m = QMk(q, a);
     if (m && m.until > t && m.n > 0) { m.n--; K.hurt(g, a, q, K.amt(a, 'QM', q, 'Q'), f, 'skill:Q'); if (m.n <= 0) K.takeMark(q, 'evQ', a); }
     const w = q.k3 && q.k3.evW; if (w && w.a === a && w.until > t) {
-      const el = t - w.t0; if (el < 2.5) return;
+      const el = t - w.t0; if (el < 2.5) { if (skill) { q.k3.evW = null; K.add(g, q, 'ms', -.65, .75, a, { id: 'evWs' }); } return; }
       q.k3.evW = null; const dur = RK(a, 'W', [1.25, 1.5, 1.75, 2, 2.25]);
       K.add(g, q, 'charm', 1, dur, a, { id: 'evW' }); K.add(g, q, 'ms', -.45, dur, a, { id: 'evWs' }); K.add(g, q, 'mr', -RK(a, 'W', [.35, .375, .4, .425, .45]), 4, a, { id: 'evWm' });
     }
@@ -783,30 +789,34 @@
       E2: { t: 'm', b: [80, 120, 160, 200, 240], r: [[[4, 4, 4, 4, 4], 'tmax', { ap: 2.5 }]] },
     },
     P: {
-      hit(g, a, v, ctx) { evHit(g, a, v, ctx.f); },
-      fight(g, a) { K.st(a).empE = 1; },
-      tick(g, a) { if (inFight(g, a)) return; const A = K.stat(a); if (A && a.hp * MH(a) < L(a, 250, 590) + 2.5 * A.ap) Sim3.heal(g, a, L(a, 15, 150)); },
+      hit(g, a, v, ctx) { evHit(g, a, v, ctx.f); K.st(a).evC = NOW(g); },
+      cast(g, a, sk, hits) { if (hits.length) K.st(a).evC = NOW(g); },
+      take(g, src, v, ctx) { if (src && src.side !== v.side && src.c && ctx.fr > 0) K.st(v).evC = NOW(g); },
+      tick(g, a) { if (!shade(a, NOW(g))) return; const A = K.stat(a); if (A && a.hp * MH(a) < L(a, 250, 590) + 2.5 * A.ap) Sim3.heal(g, a, L(a, 15, 150)); },
     },
     Q: { win: 4, cdFirst: 1, stages: [
       { shape: 'line', r: 800, w: 60, spd: 2400, stop: 1, fx: [hook, { dmg: 'Q1', rk: 'Q' }, { call(g, c, q) { K.addMark(g, c.a, q, 'evQ', 3, 3, 4); } }],
-        dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'QM', q, 'Q')) * 2; } },
+        dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'QM', q, 'Q')) * 2; },
+        bonus(g, a, tg) { return evWait(g, a, tg) ? -1 : 0; } },
       ...[1, 2, 3].map(() => ({ shape: 'line', r: 800, w: 120, hit: 'sure', gap: .25, fx: [hook, { dmg: 'Q1', rk: 'Q' }],
         hits(a, to, tg, foes) { return spikes(a, foes); },
-        when(g, f, a, foes) { const h = spikes(a, foes); return h.length ? { v: .3, tg: h[0], to: [...h[0].pos], hits: h } : null; } })),
+        when(g, f, a, foes) { const h = spikes(a, foes); return h.length && !h.some(q => evWait(g, a, q)) ? { v: .3, tg: h[0], to: [...h[0].pos], hits: h } : null; } })),
     ] },
     W: { shape: 'target', r: 1200, hit: 'sure', fx: [{ call(g, c, q) { K.st(q).evW = { a: c.a, t0: NOW(g), until: NOW(g) + 5 }; } }],
       mark(g, a, hits) { return hits.length ? .25 : 0; },
       bonus(g, a, tg) { return Sim.isCarry(tg) ? .1 : 0; } },
     E: { modes: {
-      emp: { shape: 'target', r: 450, hit: 'sure', kind: 'dash', need: a => !!K.st(a).empE,
+      emp: { shape: 'target', r: 450, hit: 'sure', kind: 'dash', need: (a, g) => shade(a, NOW(g)),
         self: [{ dash: 'target', d: 3, gap: .5 }], fx: [hook, { dmg: 'E2', rk: 'E' }],
-        after: [{ buff: 'ms', v: (g, c) => RK(c.a, 'E', [.3, .35, .4, .45, .5]), dur: 2, id: 'evEms' }, { call(g, c) { K.st(c.a).empE = 0; } }] },
-      norm: { shape: 'target', r: 210, hit: 'sure', need: a => !K.st(a).empE, fx: [hook, { dmg: 'E' }],
-        after: [{ buff: 'ms', v: (g, c) => RK(c.a, 'E', [.3, .35, .4, .45, .5]), dur: 2, id: 'evEms' }] },
+        after: [{ buff: 'ms', v: (g, c) => RK(c.a, 'E', [.3, .35, .4, .45, .5]), dur: 2, id: 'evEms' }, { call(g, c) { K.st(c.a).evC = NOW(g); } }],
+        bonus(g, a, tg) { return evWait(g, a, tg) ? -1 : 0; } },
+      norm: { shape: 'target', r: 210, hit: 'sure', need: (a, g) => !shade(a, NOW(g)), fx: [hook, { dmg: 'E' }],
+        after: [{ buff: 'ms', v: (g, c) => RK(c.a, 'E', [.3, .35, .4, .45, .5]), dur: 2, id: 'evEms' }],
+        bonus(g, a, tg) { return evWait(g, a, tg) ? -1 : 0; } },
     } },
     R: { shape: 'cone', r: 500, ang: 180, hit: 'sure',
       self: [{ buff: 'untarget', v: 1, dur: .5 }],
-      fx: [hook, { dmg: 'R', xf: (g, c, q) => (q.hp < .3 ? 2.4 : 1) }],
+      fx: [hook, { dmg: 'R', xf: (g, c, q) => (q.hp < .3 ? 2.4 : 1) }],   // 마지막 손길은 유혹을 기다리지 않는다 (마무리)
       after: [{ dash: 'away', d: 700 / 150 }],
       dmgEst(g, a, q) { return q.hp < .3 ? Sim3.frac(a, q, K.amt(a, 'R', q)) * 1.4 : 0; },
       bonus(g, a, tg, hits) { return hits.filter(q => q.hp < .3).length * .15; } },
