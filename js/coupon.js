@@ -11,12 +11,18 @@ window.Coupon = {
     BOSANGTEST: { name: '보상테스트', coins: 1000, desc: '🪙 1,000 · 쿠폰 사용 테스트용' },   // 2026-12-08   // 판타지 관리자 모드(무제한 코인 · 관리자 팩 등)를 이 세이브와 이 기기에 준다. 이름 ADMIN과 같은 권한
   },
   norm(v) { return String(v || '').replace(/\s+/g, '').normalize('NFC').toUpperCase(); },
+  // 디스코드로 로그인한 이름이 BANNED_NAMES(js/screens/profile.js) 중 하나인지
+  vipLogin() {
+    try { if (typeof Cloud === 'undefined' || !Cloud.member()) return false; const u = Cloud.user(), m = u.user_metadata || {}, c = m.custom_claims || {};
+      return [c.global_name, m.full_name, m.name, m.user_name, m.preferred_username].some(x => x && typeof nameBanned === 'function' && nameBanned(x)); } catch (e) { return false; }
+  },
   redeem(raw) {
     const code = this.norm(raw); if (!code) return '쿠폰 코드를 입력하세요.';
     const c = this.LIST[code]; if (!c) return '없는 쿠폰입니다.';
     const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);   // 한국 날짜
     if (c.until && today > c.until) return '기간이 끝난 쿠폰입니다.';
     if (c.from && today < c.from) return '아직 시작하지 않은 쿠폰입니다.';
+    if (c.stats && this.vipLogin()) { try { localStorage.setItem('lm27.vip', '1'); } catch (e) {} }   // 정해진 이름으로 로그인한 사람만: 설정 옆 빈 페이지 버튼
     if (c.stats) { try { localStorage.setItem('lm27.adminStats', '1'); } catch (e) {} try { if (typeof Router !== 'undefined' && document.getElementById('tb-menu')) Router.onChange(); } catch (e) {} return { ok: true, msg: '관리자 메뉴가 열렸어요 — 상단바 설정 옆' }; }
     if (c.admin) return this.admin();
     if (c.unadmin) return this.unadmin();

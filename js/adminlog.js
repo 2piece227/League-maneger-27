@@ -292,3 +292,4 @@ Views['admin-graph'] = el => AdminLog.render(el, 'graph');
 Views['admin-events'] = el => AdminLog.render(el, 'events');
 Views['admin-access'] = el => AdminLog.render(el, 'access');
 Views['admin-ban'] = el => AdminLog.render(el, 'ban');
+Views['vip-blank'] = el => { el.innerHTML = ''; };
