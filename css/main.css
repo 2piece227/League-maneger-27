@@ -819,6 +819,9 @@ html { -webkit-tap-highlight-color: transparent; }
 .al-cc span { font-size: 12px; opacity: .65; } .al-cc b { font-size: 22px; color: #fff3a8; white-space: nowrap; }
 .al-rt { white-space: nowrap; } .al-cc small { font-size: 11px; opacity: .5; }
 .al-charts + .al-chart { margin-top: 14px; }
+.al-cp { margin-bottom: 14px; }
+.al-code { font-family: ui-monospace, monospace; font-size: 12px; padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,.07); word-break: break-all; }
+.al-cp .al-t2 td:last-child, .al-cp .al-t2 th:last-child { text-align: right; }
 .al-col:hover { filter: brightness(1.2); }
 @media (max-width: 720px) { .al-charts { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .al-table th, .al-table td { padding: 9px 8px; font-size: 13px; } }

@@ -135,6 +135,19 @@ const AdminLog = {
         <div class="al-chart"><h4>코인 많이 가진 TOP 5 <small>지금 보유</small></h4>${rank('h', hold, i => (2480000 + 9000 * n) * (1 - i * .17))}</div>
       </div>`;
   },
+  // 로그 탭: 지금까지 만든 쿠폰 전부 (js/coupon.js Coupon.LIST 그대로) — 보상 · 기한 · 만료 여부. 사용 횟수는 예시 값
+  couponList() {
+    const L = (typeof Coupon !== 'undefined' && Coupon.LIST) || {}, today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+    const reward = c => c.admin ? '개발자 권한 켜기' : c.unadmin ? '개발자 권한 끄기' : c.stats ? '관리자 통계 메뉴 열기'
+      : [c.coins ? `🪙 ${c.coins.toLocaleString()}` : '', c.puzzle ? `퍼즐 조각 ${c.puzzle}` : '', c.desc && !c.coins && !c.puzzle ? c.desc : ''].filter(Boolean).join(' · ') || '—';
+    const rows = Object.entries(L).reverse().map(([code, c]) => {
+      const exp = c.until && today > c.until, st = exp ? ['만료', 'out'] : c.until ? [`~ ${c.until.slice(5).replace('-', '.')}`, 'in'] : ['기한 없음', 'in'];
+      const used = c.admin || c.unadmin || c.stats ? '—' : `${Math.round(20 + this.seed('cp' + code) * 400).toLocaleString()}회`;
+      return `<tr><td><code class="al-code">${UI.esc(code)}</code></td><td>${UI.esc(c.name || '')}</td><td>${reward(c)}</td><td><span class="al-ev ${st[1]}">${st[0]}</span></td><td>${c.hidden ? '<em class="al-tag g">숨김</em>' : '<em class="al-tag m">공개</em>'}${c.infinite ? ' <em class="al-tag g">무제한</em>' : ''}${c.adminOnly ? ' <em class="al-tag g">관리자 전용</em>' : ''}</td><td class="al-n">${used}</td></tr>`;
+    }).join('');
+    return `<div class="al-chart al-cp"><h4>쿠폰 <small>지금까지 만든 쿠폰 ${Object.keys(L).length}개 · 최신이 위</small></h4>
+      <div class="al-ev-wrap">${this.tbl(['코드', '이름', '보상', '기한', '표시', '사용'], rows)}</div></div>`;
+  },
   render(el, tab = 'log') {
     this.tab = tab;
     el.innerHTML = `<div class="cr-page al-page">
@@ -165,7 +178,7 @@ const AdminLog = {
     const row = (mode, kind, dv, s, cls = '') => `<tr class="${cls}"><th>${mode}</th><td>${kind}</td><td class="al-n">${N(dv)}대</td><td class="al-n">${this.hms(s)}</td></tr>`;
     const cs = C.ms + C.gs, fs = F.ms + F.gs, cp = Math.round(cs / (cs + fs) * 1000) / 10;
     const md = C.md + F.md, gd = C.gd + F.gd, mp = Math.round(md / (md + gd) * 1000) / 10;
-    if (this.tab === 'events') { el.querySelector('.al-body').innerHTML = this.coins() + this.events(); return; }
+    if (this.tab === 'events') { el.querySelector('.al-body').innerHTML = this.coins() + this.couponList() + this.events(); return; }
     if (this.tab !== 'graph') { el.querySelector('.al-body').innerHTML = this.logBody(d); el.querySelectorAll('.al-fold').forEach(f => f.ontoggle = () => { (this.openBox ||= {})[f.dataset.k] = f.open; }); return; }
     const nd = Math.min(90, this.days);
     el.querySelector('.al-body').innerHTML = `
