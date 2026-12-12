@@ -114,10 +114,11 @@ const AdminLog = {
       const d = new Date(t), r = this.seed('e' + i), mem = r < .32, a = acts[Math.floor(this.seed('a' + i) * acts.length)];
       const dev = mem ? `예시유저${1 + Math.floor(r * 30)}` : `기기 #${Math.floor(this.seed('d' + i) * 65535).toString(16).padStart(4, '0')}`;
       const tm = `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}:${String(d.getUTCSeconds()).padStart(2, '0')}`;
-      return `<tr><td class="al-ev-t">${tm}</td><td>${dev}</td><td><em class="al-tag ${mem ? 'm' : 'g'}">${mem ? '로그인' : '비로그인'}</em></td><td>${modes[r > .7 ? 1 : 0]}</td><td><span class="al-ev ${a[1]}">${a[0]}</span></td></tr>`;
+      const ip = `${[211, 175, 121, 59, 118, 222][Math.floor(this.seed('ip' + dev) * 6)]}.${Math.floor(this.seed('ip2' + dev) * 255)}.xxx.xxx`;   // 앞 두 자리만 (뒤는 가린다 — 실제 연결 때도 전체 IP는 보이지 않게)
+      return `<tr><td class="al-ev-t">${tm}</td><td>${dev}</td><td class="al-ev-t">${ip}</td><td><em class="al-tag ${mem ? 'm' : 'g'}">${mem ? '로그인' : '비로그인'}</em></td><td>${modes[r > .7 ? 1 : 0]}</td><td><span class="al-ev ${a[1]}">${a[0]}</span></td></tr>`;
     }).join('');
     return `<div class="al-chart"><h4>접속 로그 <small>${this.label(this.days)} · 최근 ${n}건</small></h4>
-      <div class="al-ev-wrap">${this.tbl(['시간', '사용자', '구분', '모드', '내용'], rows)}</div></div>`;
+      <div class="al-ev-wrap">${this.tbl(['시간', '사용자', 'IP', '구분', '모드', '내용'], rows)}</div></div>`;
   },
   // 로그 탭 위: 코인 (판타지, 예시) — 전체 지급 · 이벤트 지급 · 많이 번 TOP 5 · 많이 가진 TOP 5
   coins() {
