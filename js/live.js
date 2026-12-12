@@ -323,10 +323,15 @@ const Live = {
         if (e.c) { this.face(c, e.c, x, y, R * (1.3 - q * .3), `rgb(${pc})`, .5 + q * .5); c.font = `700 ${Math.round(R * .85)}px sans-serif`; c.textAlign = 'center'; c.fillStyle = `rgba(${pc},1)`; c.fillText(e.name || '', x, y - R * 2.2); }
       } else if (e.type === 'beam') {
         // 맵을 가로지르는 궁: 쏜 곳에서 맞은 곳까지 빛줄기, 끝에 챔피언 얼굴
-        const fx0 = X(e.from[0]), fy0 = Y(e.from[1]), hx = fx0 + (x - fx0) * Math.min(1, q * 1.6), hy = fy0 + (y - fy0) * Math.min(1, q * 1.6), a = 1 - Math.max(0, q - .6) / .4;
-        c.lineCap = 'round'; c.strokeStyle = `rgba(255,236,160,${.35 * a})`; c.lineWidth = R * 1.1; c.beginPath(); c.moveTo(fx0, fy0); c.lineTo(hx, hy); c.stroke();
-        c.strokeStyle = `rgba(255,255,255,${.9 * a})`; c.lineWidth = 2.5; c.beginPath(); c.moveTo(fx0, fy0); c.lineTo(hx, hy); c.stroke();
+        //  e.fly: 실제 비행 시간(엔진 초). 머리가 그 시간 동안 날아가고 꼬리는 짧게 — 광선처럼 한순간에 닿지 않는다
+        const fx0 = X(e.from[0]), fy0 = Y(e.from[1]), el = now - e.t, fl = e.fly || .6, pr = Math.min(1, el / fl), tl = Math.max(0, pr - Math.min(.35, .9 / Math.max(1, fl * 3)));
+        const hx = fx0 + (x - fx0) * pr, hy = fy0 + (y - fy0) * pr, a = el <= fl ? 1 : Math.max(0, 1 - (el - fl) / .8);
+        c.lineCap = 'round'; c.strokeStyle = `rgba(255,236,160,${.35 * a})`; c.lineWidth = R * 1.1; c.beginPath(); c.moveTo(fx0 + (x - fx0) * tl, fy0 + (y - fy0) * tl); c.lineTo(hx, hy); c.stroke();
+        c.strokeStyle = `rgba(255,255,255,${.9 * a})`; c.lineWidth = 2.5; c.beginPath(); c.moveTo(fx0 + (x - fx0) * tl, fy0 + (y - fy0) * tl); c.lineTo(hx, hy); c.stroke();
         this.face(c, e.c, hx, hy, R * 1.05, `rgb(${col(e.side)})`, a);
+      } else if (e.type === 'whiff') {
+        // 날아간 궁이 빗나감: 떨어진 자리에 옅은 고리만
+        c.strokeStyle = `rgba(200,210,230,${.5 * (1 - q)})`; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, R * (1 + q), 0, TAU); c.stroke();
       } else if (e.type === 'ult') {
         // 한타를 가른 궁: 큰 고리 + 챔피언 얼굴 + 궁 이름
         const a = 1 - Math.max(0, q - .7) / .3, rr = R * (2.2 + q * 1.6);
@@ -440,8 +445,10 @@ const Live = {
   fxDur(e) {
     if (e.hop) return .8;
     const b = e.key === 'R' ? 2.4 : 1.6, f = e.fx; if (!f) return b;
-    return Math.max(b, f.ch ? f.ch / 2 + 1 : 0, f.z ? f.z / 2 + .8 : 0);
+    return Math.max(b, f.ch ? f.ch / 2 + 1 : 0, f.z ? f.z / 2 + .8 : 0, this.flyT(e) + .8);
   },
+  // 투사체 비행 시간 (엔진 초 = 실제 초 ÷ 2): 실제 속도 그대로. 예전에는 0.9초에서 잘라 맵을 가로지르는 궁도 한순간에 닿아 보였다
+  flyT(e) { const f = e.fx; if (!f || !f.spd || !e.from || !e.to) return 0; return Math.max(.06, Math.hypot(e.to[0] - e.from[0], e.to[1] - e.from[1]) * 150 / f.spd / 2); },
   // 스킬 효과 (수치 연출, data/skill-fx.json): 실제 사거리 · 폭 · 반경 · 각도 · 투사체 속도 · 발사 수 · 채널링 · 장판 · 돌진 · 순간이동 · 회피
   //  게임 단위 150 = 맵 1. 엔진 1초 ≈ 실제 2초라 투사체 비행 · 채널링 시간은 절반으로
   skillFx(c, g, SK, P, now, X, Y, R, col) {
@@ -456,7 +463,7 @@ const Live = {
       const S = e.wall ? 'wall' : f ? f.s : (e.kind === 'dash' || e.kind === 'esc' || (e.kind === 'init' && !e.shape)) ? 'dash' : e.kind === 'self' ? 'self' : LEG[e.shape] || 'target';
       const fr = e.from, fx = X(fr[0]), fy = Y(fr[1]), dxm = e.to[0] - fr[0], dym = e.to[1] - fr[1], Lm = Math.hypot(dxm, dym) || 1, ux = dxm / Lm, uy = dym / Lm;
       const rngM = f && f.r ? Math.min(40, f.r / U) : 8, Rr = X(rngM);
-      const tt = f && f.spd ? Math.max(.06, Math.min(.9, Lm * U / f.spd / 2)) : .12;   // 비행 시간
+      const tt = f && f.spd ? this.flyT(e) : .12;   // 비행 시간 (실제 속도)
       const chE = f && f.ch ? f.ch / 2 : 0, n = f && f.n ? f.n : chE ? Math.max(2, Math.round(f.ch * 1.5)) : 1;
       const hitPos = (e.hit || []).map(posOf).filter(Boolean);
       // 채널링: 시전자 주변이 맥박치듯 (그동안 제자리)
@@ -521,7 +528,12 @@ const Live = {
         }
         case 'global': {
           c.strokeStyle = `rgba(${rgb},${.7 * al})`; c.lineWidth = 6; c.strokeRect(3, 3, X(100) - 6, Y(100) - 6);
-          if (e.kind !== 'dash' && (!f || f.w)) { const tx = X(e.to[0]), ty = Y(e.to[1]), pr = Math.min(1, a / Math.max(.2, tt)); c.strokeStyle = `rgba(255,240,180,${.8 * al})`; c.lineWidth = Math.max(R * .4, X(((f && f.w) || 160) / U)); c.beginPath(); c.moveTo(fx, fy); c.lineTo(fx + (tx - fx) * pr, fy + (ty - fy) * pr); c.stroke(); }
+          if (!e.far && e.kind !== 'dash' && (!f || f.w)) {   // 싸움 안에서 쓴 전역 궁: 쏜 곳에서 날아가는 투사체 (실제 속도)
+            const tx = X(e.to[0]), ty = Y(e.to[1]), pr = Math.min(1, a / Math.max(.2, tt)), hx = fx + (tx - fx) * pr, hy = fy + (ty - fy) * pr, tl = Math.max(0, pr - .12);
+            const w = Math.max(R * .4, X(((f && f.w) || 160) / U));
+            c.strokeStyle = `rgba(255,240,180,${.35 * al})`; c.lineWidth = w; c.beginPath(); c.moveTo(fx + (tx - fx) * tl, fy + (ty - fy) * tl); c.lineTo(hx, hy); c.stroke();
+            c.fillStyle = `rgba(255,250,220,${.95 * al})`; c.beginPath(); c.arc(hx, hy, w * .7, 0, TAU); c.fill();
+          }
           break;
         }
         case 'wall': {
