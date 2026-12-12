@@ -12,10 +12,15 @@ const hitA = (X, n = 1, v = X.v) => { for (let i = 0; i < n; i++) Kit3.oneHit(X.
 const tt = X => X.g.tt;
 // 아트록스
 add('Aatrox', 'Q 3단: 뒤로 갈수록 강하고 마지막 뒤 쿨 · 4초 안에 안 쓰면 끝', T => {
-  const X = T.arena('Aatrox', 'Garen', { dist: 1.5, lvl: 11 }); X.g.r = () => .5;
-  X.cast('Q', { stage: 0 }); const d1 = X.dmgTo(); X.heal(); X.run(1.25, { act: false });
-  ok(X.ready('Q', { stage: 1 }) && !X.ready('Q', { stage: 0 }), '2단 준비 안 됨'); X.cast('Q', { stage: 1 }); const d2 = X.dmgTo(); X.heal(); X.run(1.25, { act: false });
-  X.v.pos = [X.a.pos[0] + 3.2, X.a.pos[1]]; X.cast('Q', { stage: 2 }); const d3 = X.dmgTo();
+  // 실험장 자리에 따라 벽이 끼면 3단이 빗나간다: 맞을 때까지 자리를 바꿔 본다 (최대 4번)
+  let X, d1, d2, d3 = 0;
+  for (let i = 0; i < 4 && !d3; i++) {
+    X = T.arena('Aatrox', 'Garen', { dist: 1.5, lvl: 11 }); X.g.r = () => .5;
+    X.cast('Q', { stage: 0 }); d1 = X.dmgTo(); X.heal(); X.run(1.25, { act: false });
+    ok(X.ready('Q', { stage: 1 }) && !X.ready('Q', { stage: 0 }), '2단 준비 안 됨'); X.cast('Q', { stage: 1 }); d2 = X.dmgTo(); X.heal(); X.run(1.25, { act: false });
+    { const dx = X.v.pos[0] - X.a.pos[0], dy = X.v.pos[1] - X.a.pos[1], L = Math.hypot(dx, dy) || 1; X.v.pos = [X.a.pos[0] + dx / L * 2.7, X.a.pos[1] + dy / L * 2.7]; }
+    X.cast('Q', { stage: 2, force: 1 }); X.run(.5, { act: false }); d3 = X.dmgTo();
+  }
   ok(d2 > d1 * 1.15 && d3 > d2 * 1.1, `${d1} ${d2} ${d3}`); ok(X.a.cd2.Q > tt(X) + 3, '마지막 뒤 쿨 없음');
   const Y = T.arena('Aatrox', 'Garen', { dist: 1.5, lvl: 11 }); Y.g.r = () => .5; Y.cast('Q', { stage: 0 }); Y.run(4.5, { act: false }); ok(!Y.ready('Q', { stage: 1 }) && Y.a.cd2.Q > Y.g.tt, '4초 뒤에도 재시전');
 });

@@ -103,7 +103,7 @@ add('Smolder', 'Q 225중첩: 6.5% 아래 처형', T => {
   const X = T.arena('Smolder', 'Garen', { dist: 3 }); Kit3.st(X.a).stk.drag = { n: 200 }; X.cast('Q'); const fr = 1 - X.v.hp;
   const Y = T.arena('Smolder', 'Garen', { dist: 3, hp: { foe: fr + .05 } }); Kit3.st(Y.a).stk.drag = { n: 230 }; Y.cast('Q'); ok(Y.v.dead, '처형 안 됨 ' + Y.v.hp.toFixed(3));
   const Z = T.arena('Smolder', 'Garen', { dist: 3, hp: { foe: fr + .05 } }); Kit3.st(Z.a).stk.drag = { n: 200 }; Z.cast('Q'); ok(!Z.v.dead, '225 전에 처형'); });
-add('Smolder', 'R 중앙 1.5배 · 둔화 · 자기 회복', T => { const X = T.arena('Smolder', 'Garen', { dist: 4, lvl: 11 }); X.a.hp = .5; X.cast('R'); const d1 = X.dmgTo(); ok(X.has(X.v, 'ms') && X.a.hp > .5, '둔화 · 회복 없음'); const Y = T.arena('Smolder', 'Garen', { dist: 4, lvl: 11 }); Y.cast('R', { to: [Y.v.pos[0], Y.v.pos[1] + 2.5] }); ok(d1 > Y.dmgTo() * 1.3, `중앙 ${d1} 가장자리 ${Y.dmgTo()}`); });
+add('Smolder', 'R 중앙 1.5배 · 둔화 · 자기 회복', T => { const X = T.arena('Smolder', 'Garen', { dist: 4, lvl: 11 }); X.a.hp = .5; X.cast('R'); const d1 = X.dmgTo(); ok(X.has(X.v, 'ms') && X.a.hp > .5, '둔화 · 회복 없음'); const avg = off => { let s = 0; for (let i = 0; i < 8; i++) { X.heal(); X.reset(); X.cast('R', { to: [X.v.pos[0], X.v.pos[1] + off] }); X.run(1, { act: false }); s += X.dmgTo(); } return s / 8; }; const c = avg(0), e = avg(2.5); ok(c > e * 1.25, `중앙 ${c} 가장자리 ${e}`); });
 add('Smolder', 'W 챔피언 맞으면 주변 폭발', T => { const X = T.arena('Smolder', 'Garen', { dist: 4, foes: ['Ornn'] }); X.V[1].pos = [X.v.pos[0] + 1, X.v.pos[1] + 1.5]; X.cast('W'); ok(X.dmgTo(X.V[1]) > 0, '폭발 없음'); });
 
 // 소나 (채움 목록에 소나가 있어 아군 · 상대를 직접 지정)

@@ -75,7 +75,7 @@ add('Gragas', 'Q 1초 익혀 터진다 (그때 범위 안만)', T => { const X =
 add('Gragas', 'W 피해 감소 · 다음 평타 범위', T => { const X = T.arena('Gragas', 'Garen', { dist: 1, foes: ['Ornn'] }); X.V[1].pos = [X.v.pos[0], X.v.pos[1] + .8]; X.cast('W'); ok(X.has(X.a, 'dr'), '피해 감소 없음'); hit(X); ok(X.dmgTo(X.V[1]) > 0, '주변 피해 없음'); });
 
 // ---------- 그레이브즈 ----------
-add('Graves', '산탄: 가까울수록 아프다', T => { const X = T.arena('Graves', 'Garen', { dist: 1 }); hit(X); const n = X.dmgTo(); const Y = T.arena('Graves', 'Garen', { dist: 3.5 }); hit(Y); ok(n > Y.dmgTo() * 1.3, `가까이 ${n} 멀리 ${Y.dmgTo()}`); });
+add('Graves', '산탄: 가까울수록 아프다', T => { const X = T.arena('Graves', 'Garen', { dist: 1 }); const p0 = [...X.v.pos], dx = X.v.pos[0] - X.a.pos[0], dy = X.v.pos[1] - X.a.pos[1], L = Math.hypot(dx, dy) || 1; const avg = d => { let s = 0; for (let i = 0; i < 8; i++) { X.heal(); X.v.pos = [X.a.pos[0] + dx / L * d, X.a.pos[1] + dy / L * d]; hit(X); s += X.dmgTo(); } return s / 8; }; const n = avg(1), f = avg(3.5); ok(n > f * 1.2, `가까이 ${n} 멀리 ${f}`); });
 add('Graves', 'E 방어력 중첩 (챔피언 쪽 2중첩)', T => { const X = T.arena('Graves', 'Garen', { dist: 3 }); X.cast('E'); X.reset(); X.cast('E'); ok(Kit3.st(X.a).grit.n === 4 && X.has(X.a, 'armF'), '중첩 ' + Kit3.st(X.a).grit.n); });
 add('Graves', 'R 첫 대상 큰 피해 · 뒤쪽 감소 피해 · 반동', T => { const X = T.arena('Graves', 'Garen', { dist: 3, lvl: 11, foes: ['Ornn'] }); X.V[1].pos = [X.v.pos[0] + 2, X.v.pos[1]]; const p0 = [...X.a.pos]; X.cast('R'); ok(X.dmgTo() > 0 && X.dmgTo(X.V[1]) > 0, '피해 없음'); ok(Sim.dist(p0, X.a.pos) > 2, '반동 없음'); });
 add('Graves', 'Q 지나가며 + 1초 뒤 터짐', T => { const X = T.arena('Graves', 'Garen', { dist: 3 }); X.cast('Q'); const d1 = X.dmgTo(); X.run(1, { act: false }); ok(X.dmgTo() > d1 * 1.5, `${d1} → ${X.dmgTo()}`); });

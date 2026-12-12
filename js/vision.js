@@ -11,8 +11,18 @@ const Vision = {
   LANE_PTS: { top: [[19, 22], [13, 17], [29, 30]], mid: [[43, 40], [57, 58], [46, 52], [54, 47]], bot: [[81, 78], [87, 83], [71, 70]] },
   mir: p => [100 - p[0], 100 - p[1]],
   spots(g, k) {
+    if (g.v3 && this.SD) return this.dataSpots(g, k);
     const ins = g.side[k].ins.vision, own = this.OWN.map(p => k === 'B' ? p : this.mir(p)), foe = this.OWN.map(p => k === 'B' ? this.mir(p) : p);
     return ins === 'deep' ? [...this.RIVER, ...foe] : ins === 'home' ? [...own, ...this.RIVER.slice(0, 6)] : [...this.RIVER, ...own.slice(0, 2)];
+  },
+  // v3: 솔랭 와드 자리 (data/ward-spots.json — 솔랭 400판 와드 위치를 묶은 39곳). 많이 박힌 자리일수록 · 지금 시간대(14분 전후)에 많이 박힌 자리일수록 앞에.
+  //   팀 지시: 깊게 → 상대 정글 쪽 2배, 우리 정글 → 우리 쪽 2배 · 상대 쪽 0.6배. 순서는 가중치를 따르는 무작위 (같은 자리만 고집하지 않게)
+  dataSpots(g, k) {
+    const ins = g.side[k].ins.vision, m = Sim.min(g);
+    return this.SD.map(s => {
+      const w = s.n * (m < 14 ? s.early * 2 + .05 : (1 - s.early) * 1.4 + .1) * (ins === 'deep' ? (s.foe ? 2 : 1) : ins === 'home' ? (s.own ? 2 : s.foe ? .6 : 1) : 1);
+      return { at: k === 'B' ? s.at : this.mir(s.at), key: g.r() ** (1 / Math.max(w, 1e-6)) };
+    }).sort((a, b) => b.key - a.key).slice(0, 24).map(x => x.at);
   },
   near(arr, at, r) { return arr.find(w => Sim.dist(w.at, at) < r); },
   // 설치 한도: 투명 와드는 한 사람당 3개(넘으면 가장 오래된 것이 사라진다), 제어 와드는 한 사람당 1개
@@ -57,9 +67,11 @@ const Vision = {
       const cand = pref.filter(s => Sim.dist(s, p.pos) < (p.role === 'SUP' ? 18 : 10)).map((s, i) => ({ s, v: this.gain(g, p.side, s) + (objK && i === 0 ? .2 : 0) - i * .005 })).filter(x => x.v >= .5).sort((a, b) => b.v - a.v);
       const free = cand.length ? cand[0].s : null;
       if (!free) return;
-      if (p.role === 'SUP' && m >= 2 && g.t >= (p.supCd || 0)) { this.place(g, p, 'stealth', free, 150); p.supCd = g.t + 18 + g.r() * 10; return; }
-      if (p.wards > 0 && (obj || !g.wards.some(w => w.by === p && w.type === 'control')) && (obj || g.r() < .55)) { this.place(g, p, 'control', free); p.wards--; return; }
-      if (!this.lens(p) && g.t >= (p.trkCd || 0)) { this.place(g, p, 'stealth', free, 90); p.trkCd = g.t + (m < 10 ? 120 : 90) + g.r() * 20; }
+      if (p.role === 'SUP' && m >= 2 && g.t >= (p.supCd || 0)) { this.place(g, p, 'stealth', free, 150); p.supCd = g.t + (g.v3 ? 15 + g.r() * 8 : 18 + g.r() * 10); return; }   // v3: 솔랭 서폿은 분당 1.2개
+      // 제어 와드: v3는 솔랭 비율대로 서폿이 대부분 (분당 서폿 .38 · 정글 .16 · 라이너 .07)
+      const cP = g.v3 ? ({ SUP: .55, JGL: .1 })[p.role] ?? .05 : .55;
+      if (p.wards > 0 && (obj || !g.wards.some(w => w.by === p && w.type === 'control')) && (obj ? !g.v3 || p.role === 'SUP' || g.r() < cP * 1.6 : g.r() < cP)) { this.place(g, p, 'control', free); p.wards--; return; }
+      if (!this.lens(p) && g.t >= (p.trkCd || 0)) { this.place(g, p, 'stealth', free, 90); p.trkCd = g.t + (g.v3 && p.role !== 'JGL' ? (m < 10 ? 200 : 150) : (m < 10 ? 120 : 90)) + g.r() * 20; }
     });
     // 제거
     //  - 제어 와드: 보이는 와드라 상대가 근처(4)에 오면 부순다
@@ -123,3 +135,4 @@ const Vision = {
     return lane !== 'top' && g.pl.some(p => p.side === k && !p.dead && (p.fx || {}).vision);   // 천리안: 바텀·미드는 늘
   };
 })();
+if (typeof fetch !== 'undefined') fetch('data/ward-spots.json?v=2612122300').then(r => r.ok ? r.json() : null).then(d => { if (d && d.spots) Vision.SD = d.spots; }).catch(() => {});

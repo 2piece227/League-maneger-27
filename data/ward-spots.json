@@ -1,0 +1,477 @@
+{
+"meta": {
+"source": "data/soloq-wards.json (설치 시각이 프레임에서 6초 안인 와드 12,744개, 레드는 블루 기준으로 뒤집음)",
+"method": "k-평균 40개 → 우물 2개 뺌",
+"cols": "at: 맵 %(블루 기준, 위=0) · n: 와드 수 · early: 14분 전 비율 · sup: 서포터 비율 · ctl: 제어 와드 비율 · own/foe: 블루 정글 쪽 / 레드 정글 쪽"
+},
+"spots": [
+{
+"at": [
+51.2,
+48.6
+],
+"n": 537,
+"early": 0.43,
+"sup": 0.42,
+"ctl": 0.18,
+"own": false,
+"foe": false
+},
+{
+"at": [
+42.6,
+44.2
+],
+"n": 530,
+"early": 0.27,
+"sup": 0.69,
+"ctl": 0.34,
+"own": false,
+"foe": false
+},
+{
+"at": [
+33.9,
+42.7
+],
+"n": 522,
+"early": 0.38,
+"sup": 0.65,
+"ctl": 0.35,
+"own": true,
+"foe": false
+},
+{
+"at": [
+17.3,
+16.4
+],
+"n": 518,
+"early": 0.86,
+"sup": 0.25,
+"ctl": 0.14,
+"own": false,
+"foe": false
+},
+{
+"at": [
+55.5,
+64.3
+],
+"n": 509,
+"early": 0.27,
+"sup": 0.77,
+"ctl": 0.31,
+"own": true,
+"foe": false
+},
+{
+"at": [
+58.8,
+56.1
+],
+"n": 501,
+"early": 0.27,
+"sup": 0.78,
+"ctl": 0.33,
+"own": false,
+"foe": false
+},
+{
+"at": [
+83.6,
+81.2
+],
+"n": 491,
+"early": 0.82,
+"sup": 0.24,
+"ctl": 0.15,
+"own": false,
+"foe": false
+},
+{
+"at": [
+66.5,
+61.1
+],
+"n": 470,
+"early": 0.39,
+"sup": 0.64,
+"ctl": 0.32,
+"own": false,
+"foe": true
+},
+{
+"at": [
+43.3,
+54.4
+],
+"n": 462,
+"early": 0.3,
+"sup": 0.52,
+"ctl": 0.28,
+"own": true,
+"foe": false
+},
+{
+"at": [
+77.6,
+88.2
+],
+"n": 458,
+"early": 0.89,
+"sup": 0.23,
+"ctl": 0.11,
+"own": true,
+"foe": false
+},
+{
+"at": [
+11.8,
+24.7
+],
+"n": 450,
+"early": 0.88,
+"sup": 0.28,
+"ctl": 0.13,
+"own": true,
+"foe": false
+},
+{
+"at": [
+42.1,
+35.6
+],
+"n": 409,
+"early": 0.38,
+"sup": 0.78,
+"ctl": 0.26,
+"own": false,
+"foe": true
+},
+{
+"at": [
+75.4,
+69.1
+],
+"n": 367,
+"early": 0.56,
+"sup": 0.63,
+"ctl": 0.24,
+"own": false,
+"foe": true
+},
+{
+"at": [
+21.4,
+31.3
+],
+"n": 357,
+"early": 0.61,
+"sup": 0.58,
+"ctl": 0.27,
+"own": true,
+"foe": false
+},
+{
+"at": [
+27.3,
+21.3
+],
+"n": 353,
+"early": 0.57,
+"sup": 0.58,
+"ctl": 0.25,
+"own": false,
+"foe": true
+},
+{
+"at": [
+50.1,
+56.1
+],
+"n": 328,
+"early": 0.36,
+"sup": 0.57,
+"ctl": 0.31,
+"own": true,
+"foe": false
+},
+{
+"at": [
+31.6,
+33.7
+],
+"n": 317,
+"early": 0.4,
+"sup": 0.61,
+"ctl": 0.31,
+"own": false,
+"foe": false
+},
+{
+"at": [
+70.4,
+79.5
+],
+"n": 314,
+"early": 0.68,
+"sup": 0.54,
+"ctl": 0.35,
+"own": true,
+"foe": false
+},
+{
+"at": [
+49.2,
+37.6
+],
+"n": 309,
+"early": 0.32,
+"sup": 0.68,
+"ctl": 0.21,
+"own": false,
+"foe": true
+},
+{
+"at": [
+34.0,
+52.2
+],
+"n": 300,
+"early": 0.21,
+"sup": 0.7,
+"ctl": 0.38,
+"own": true,
+"foe": false
+},
+{
+"at": [
+45.0,
+69.1
+],
+"n": 299,
+"early": 0.19,
+"sup": 0.7,
+"ctl": 0.35,
+"own": true,
+"foe": false
+},
+{
+"at": [
+35.7,
+62.8
+],
+"n": 285,
+"early": 0.11,
+"sup": 0.58,
+"ctl": 0.3,
+"own": true,
+"foe": false
+},
+{
+"at": [
+58.8,
+74.0
+],
+"n": 284,
+"early": 0.32,
+"sup": 0.69,
+"ctl": 0.3,
+"own": true,
+"foe": false
+},
+{
+"at": [
+23.0,
+47.0
+],
+"n": 274,
+"early": 0.32,
+"sup": 0.56,
+"ctl": 0.38,
+"own": true,
+"foe": false
+},
+{
+"at": [
+41.6,
+25.6
+],
+"n": 269,
+"early": 0.35,
+"sup": 0.68,
+"ctl": 0.22,
+"own": false,
+"foe": true
+},
+{
+"at": [
+67.3,
+50.1
+],
+"n": 257,
+"early": 0.15,
+"sup": 0.8,
+"ctl": 0.2,
+"own": false,
+"foe": true
+},
+{
+"at": [
+62.7,
+87.6
+],
+"n": 250,
+"early": 0.52,
+"sup": 0.35,
+"ctl": 0.25,
+"own": true,
+"foe": false
+},
+{
+"at": [
+55.3,
+26.7
+],
+"n": 247,
+"early": 0.16,
+"sup": 0.74,
+"ctl": 0.25,
+"own": false,
+"foe": true
+},
+{
+"at": [
+11.9,
+41.2
+],
+"n": 238,
+"early": 0.47,
+"sup": 0.37,
+"ctl": 0.25,
+"own": true,
+"foe": false
+},
+{
+"at": [
+59.2,
+42.0
+],
+"n": 233,
+"early": 0.12,
+"sup": 0.62,
+"ctl": 0.17,
+"own": false,
+"foe": true
+},
+{
+"at": [
+76.0,
+54.8
+],
+"n": 226,
+"early": 0.32,
+"sup": 0.71,
+"ctl": 0.2,
+"own": false,
+"foe": true
+},
+{
+"at": [
+38.5,
+14.1
+],
+"n": 213,
+"early": 0.39,
+"sup": 0.35,
+"ctl": 0.19,
+"own": false,
+"foe": true
+},
+{
+"at": [
+47.5,
+84.2
+],
+"n": 205,
+"early": 0.24,
+"sup": 0.5,
+"ctl": 0.28,
+"own": true,
+"foe": false
+},
+{
+"at": [
+28.8,
+75.4
+],
+"n": 204,
+"early": 0.03,
+"sup": 0.73,
+"ctl": 0.31,
+"own": true,
+"foe": false
+},
+{
+"at": [
+84.6,
+67.7
+],
+"n": 176,
+"early": 0.5,
+"sup": 0.4,
+"ctl": 0.26,
+"own": false,
+"foe": true
+},
+{
+"at": [
+17.1,
+60.9
+],
+"n": 145,
+"early": 0.1,
+"sup": 0.55,
+"ctl": 0.3,
+"own": true,
+"foe": false
+},
+{
+"at": [
+86.2,
+56.6
+],
+"n": 132,
+"early": 0.28,
+"sup": 0.45,
+"ctl": 0.17,
+"own": false,
+"foe": true
+},
+{
+"at": [
+72.0,
+34.4
+],
+"n": 121,
+"early": 0.02,
+"sup": 0.67,
+"ctl": 0.21,
+"own": false,
+"foe": true
+},
+{
+"at": [
+84.3,
+16.0
+],
+"n": 87,
+"early": 0.0,
+"sup": 0.64,
+"ctl": 0.37,
+"own": false,
+"foe": true
+}
+]
+}

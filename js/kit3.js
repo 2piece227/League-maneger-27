@@ -442,7 +442,7 @@ const Kit3 = {
       if (!this.ready(g, a, s)) continue;
       const o = this.value(g, f, a, s, foes, us, low); if (!o) continue;
       const R = s.key[0] === 'R' && !this.S[a.c].rFree;
-      const need = s.k3.need0 ?? (R ? (f.size >= 4 ? .3 - Sim3.A(a, 'teamfight') * .05 - (s.kind === 'init' ? Sim3.A(a, 'engage') * .05 : 0) : .45 - Sim3.A(a, 'crack') * .06) : .03);
+      const need = s.k3.need0 ?? (R ? (f.size >= 4 ? .27 - Sim3.A(a, 'teamfight') * .05 - (s.kind === 'init' ? Sim3.A(a, 'engage') * .05 : 0) : .37 - Sim3.A(a, 'crack') * .06) : .03);
       if (o.v >= need && (!best || o.v - (R ? .08 : 0) > best.v)) best = o;
     }
     return best;
@@ -640,4 +640,42 @@ const Kit3 = {
   W('pre', function (old, g) { old.call(this, g); for (const p of g.pl) { if (p.dead || !p.k3) continue; const ms = K.sum(p, 'ms', g.t); if (ms > 0) p.msF *= 1 + ms; if (!K.canAct(p, g.t, 'mv')) p.msF = 0; } });
   // 0.25초 큐는 싸움 밖에서도 돈다 (전역 궁 · 지연 효과)
   W('fightTick', function (old, g) { K.g = g; return old.call(this, g); });
+
+  // ---------- 솔랭 경향 (data/soloq-casts.json, 800판) ----------
+  //  share(c, k): 그 챔피언이 Q · W · E 중 k를 얼마나 쓰는지 (가장 많이 쓰는 스킬 = 1). 데이터가 없으면 1
+  const SC = () => Sim3.SC || {};
+  K.share = (c, k) => { const d = SC()[c]; if (!d || d.g < 8) return 1; const m = Math.max(d.perMin.Q, d.perMin.W, d.perMin.E, .01); return Math.max(.1, (d.perMin[k] || 0) / m); };
+  // 라인 견제에 쓸 스킬: 솔랭에서 자주 쓰는 스킬일수록 잘 고른다 (예전: 쓸 수 있는 첫 스킬)
+  Sim3.pokePick = function (g, a, cand) {
+    if (cand.length < 2) return cand[0];
+    const w = cand.map(s => K.share(a.c, s.key[0]) ** 1.5), sum = w.reduce((x, y) => x + y, 0); let r = g.r() * sum;
+    for (let i = 0; i < cand.length; i++) { r -= w[i]; if (r <= 0) return cand[i]; }
+    return cand[cand.length - 1];
+  };
+  // 웨이브 정리 · 정글 사냥에 스킬 쓰기 (1초마다): 피해는 없고 재사용 대기 · 마나만 쓴다 → 교전이 시작될 때 스킬이 빠져 있을 수 있다
+  //  조건: 싸움 · 귀환 중이 아니고, 적이 바로 옆(라인 4 · 정글 9)에 없고, 라이너는 라인 위 · 정글은 라인 밖. 재사용 대기 14초 이하 · 쓰고 나서 마나 50% 이상
+  //  빈도: 솔랭에서 그 스킬을 쓰는 비중(share) × FARM.p. 재시전 · 충전 · 토글 · 채널 · 폼 전용 스킬은 빼고
+  K.FARM = { p: .3, cd: 14, mp: .5 };
+  K.farmTick = function (g) {
+    const S = Sim, F = this.FARM, busy = S.busySet(g), t = g.t;
+    for (const a of g.pl) {
+      if (a.dead || a.recall || a.tpCh || busy.has(a) || !on(a) || (a.cc || 0) > t || g.t < 75) continue;
+      if (a.role === 'JGL' ? S.inLane(a) : !S.inLane(a)) continue;
+      if (S.dist(a.pos, S.fountain(a.side)) < 14) continue;
+      if (g.pl.some(q => q.side !== a.side && !q.dead && !q.recall && S.dist(q.pos, a.pos) < (a.role === 'JGL' ? 9 : 4))) continue;   // 라인에서는 맞상대가 보여도 웨이브에 쓴다
+      for (const sk of this.kit(a)) {
+        const sp = sk.k3, k = sk.key;
+        if (k.length > 1 || k === 'R' || !sk.dmg || sk.stage != null || sk.mode && sk !== this.kit(a).find(x => x.key === k) || sp.ammo || sp.toggle || sp.chan || sp.form || sp.need || sp.noFarm) continue;
+        if (!this.ready(g, a, sk)) continue;
+        const cd = this.cdOf(a, sk); if (cd > F.cd) continue;
+        const co = Sim3.costOf ? Sim3.costOf(a, k) : null;
+        if (co && co.r === 'ENERGY' ? (a.en || 0) - co.v < 100 : co && /HEALTH/.test(co.r) ? a.hp < .6 : a.mpMax && a.mpCur - CStats.cost(a, k) < a.mpMax * F.mp) continue;
+        if (g.r() > F.p * this.share(a.c, k)) continue;
+        a.cd2[k] = t + cd; Sim3.pay(a, k); (a.farmN ||= {})[k] = (a.farmN[k] || 0) + 1;
+        break;   // 1초에 한 번
+      }
+    }
+  };
+  W('laneTick', function (old, g) { const r = old.call(this, g); if (g.v3) K.farmTick(g); return r; });
+  if (typeof fetch !== 'undefined') fetch('data/soloq-casts.json?v=2612122300').then(r => r.ok ? r.json() : null).then(d => { if (d && d.champs) Sim3.SC = d.champs; }).catch(() => {});
 })();
