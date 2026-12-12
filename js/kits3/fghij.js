@@ -1161,11 +1161,27 @@
     W: { shape: 'line', r: 1450, w: 120, spd: 3300, ct: .5,
       hits(a, to, tg, foes) { const q = firstOn(a, to, foes, 120, 1450 / 150); return q ? [q] : []; },
       fx: [{ dmg: 'W' }, slowR('W', [.4, .5, .6, .7, .8], 2)] },
-    // E: 0.4초 착지 + 0.5초 무장 → 그 자리에 있으면(또는 묶여 있으면) 속박 1.5초 + 피해. 근사: 적 발밑에 던진다
-    E: { shape: 'circle', r: 925, rad: 225,
-      fx: [{ delay: .9, if: (g, c, q) => Sim.dist(q.pos, c.to) < 2.2 || (q.cc || 0) > g.t, call(g, c, q) { K.add(g, q, 'root', 1, 1.5, c.a); hit(g, c, q, 'E'); } }],
-      dmgEst(g, a, q) { return fr(a, q, 'E') * .7; },
-      bonus(g, a, tg) { return ((tg.cc || 0) > g.t ? .2 : 0) + (D(tg, a) < 3 ? .1 : 0); } },
+    // E 뻥뻥 덫: 대상 자리를 가운데로 던진 방향과 직각으로 3개(225 간격) — 0.4초 착지 + 0.75초 무장 · 5초. 적 챔피언이 닿으면 터져 주변 적 피해 + 챔피언 속박 1.5초 (챔피언마다 하나만)
+    //  5초가 지나면 저절로 터져 주변 피해. 엔진 한계: 적이 보이는 덫을 돌아서 걷지는 않는다 (그래서 묶인 적 · 가까이 달려드는 적에게만 던진다)
+    E: { shape: 'circle', r: 925, rad: 225, hit: 'sure', fx: [],
+      after: [{ call(g, c) {
+        const a = c.a, at = [...c.to], dx = at[0] - a.pos[0], dy = at[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, px = -dy / Lh * 1.5, py = dx / Lh * 1.5, t0 = T(g) + 1.15;
+        const ch = [-1, 0, 1].map(i => ({ p: [at[0] + px * i, at[1] + py * i], on: true })), got = new Set(), Rc = 115 / 150 + .5, Rb = 225 / 150 + .3;
+        const boom = (u, g2) => { u.on = false; foesOf(g2, a, u.p, Rb).forEach(q => { if (got.has(q)) return; got.add(q); K.add(g2, q, 'root', 1, 1.5, a); hit(g2, { a, f: g2.fights.find(f => f.mem.has(q)), key: 'E' }, q, 'E'); }); };
+        K.zone(g, a, { rad: 600, dur: 1.15 + 5, every: .25, at: 'to', self: [{ always: 1, call(g2) {
+          if (T(g2) < t0 - 1e-6) return;
+          ch.forEach(u => { if (u.on && foesOf(g2, a, u.p, Rc).some(q => !got.has(q))) boom(u, g2); });
+          if (T(g2) >= t0 + 5 - 1e-6) ch.forEach(u => { if (u.on) { u.on = false; foesOf(g2, a, u.p, Rb).forEach(q => hit(g2, { a, f: g2.fights.find(f => f.mem.has(q)), key: 'E' }, q, 'E')); } });
+        } }] }, { ...c, to: at });
+      } }],
+      dmgEst(g, a, q) { return fr(a, q, 'E') * ((q.cc || 0) > g.t ? .9 : .5); },
+      // 쓰는 때: 묶여 있어 덫이 무장될 때까지 못 움직일 적(발밑) · 3칸 안으로 달려든 적(나와 그 사이)
+      when(g, f, a, foes) {
+        const t = T(g), held = foes.filter(q => D(q, a) < 925 / 150 + .5 && ((q.cc || 0) > t + .9 || K.is(q, 'root', t)))[0];
+        if (held) return { v: .3, tg: held, to: [...held.pos], hits: [held] };
+        const dv = foes.filter(q => D(q, a) < 3).sort((x, y) => D(x, a) - D(y, a))[0];
+        return dv ? { v: .22, tg: dv, to: [a.pos[0] + (dv.pos[0] - a.pos[0]) * .5, a.pos[1] + (dv.pos[1] - a.pos[1]) * .5], hits: [dv] } : null;
+      } },
     // R: 맵 전체. 첫 챔피언에 닿아 터짐 — 거리 비례 10~100% (잃은 체력 몫은 그대로) · 주변 80%
     R: { shape: 'global', r: 99999, w: 280, spd: 1700, ct: .6,
       hits(a, to, tg, foes) { const q = firstOn(a, to, foes, 280, 150); return q ? [q, ...foes.filter(x => x !== q && Sim.dist(x.pos, q.pos) < 225 / 150 + .8)] : []; },
