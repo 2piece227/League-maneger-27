@@ -1284,13 +1284,7 @@ const Sim = {
     this.skirmish(g, m); if (g.over) return;
     this.decideRecalls(g, m);
     this.filler(g, m);
-    if (m >= 60) {   // 마지막 안전장치: 앞선 팀이 남은 쌍둥이 포탑 → 넥서스 순서로 부순다 (포탑이 서 있는 채 넥서스만 터지지 않게)
-      const k = this.lead(g, 'B') >= 0 ? 'B' : 'R', o = this.other(k), s = g.side[o];
-      s.ntp.forEach((h, i) => { if (h > 0) this.hit(g, k, 'mid', { kind: 'nexusT', i, pos: Rift.twin(o, i) }, 99); });
-      if (!g.over) this.hit(g, k, 'mid', { kind: 'nexus', pos: Rift.pos(o === 'B' ? 'bN' : 'rN') }, 99);
-      if (!g.over) this.endGame(g, k);
-      return;
-    }
+    // 시간 제한 없음: 넥서스는 실제로 부숴야만 끝난다 (50분부터 구조물이 점점 약해져 결국 밀린다 — hit())
     // 목적지가 조금만 바뀐 건 무시한다 (10초마다 앞뒤로 왔다 갔다 하지 않게)
     g.pl.forEach(p => { if (p.dead || p.recall) return; p.gl = null; const ng = this.target(g, p, m); if (p.gl && this.dist(ng, p.glPt) > .1) p.gl = null; if (!p.goal || this.dist(ng, p.goal) > 2.5) p.goal = ng; });
   },
