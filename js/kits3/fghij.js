@@ -69,7 +69,7 @@
 
   // ================= 피오라 =================
   //  패시브 급소(맞히면 최대 체력 비례 고정 피해 · 회복 · 이속) · Q 찌르기(맞히면 쿨 절반) · W 받아치기(0.75초 무적 · 상태이상 막으면 기절) · E 연속 찌르기(둘째 치명타) · R 급소 4개 → 승리의 춤 지역 회복
-  //  근사: 급소 방향 · 위치 맞추기 대신 '같은 대상에게 2.25초에 한 번' 터진다 (새 급소가 나타나 닿기까지 시간)
+  //  근사: 급소 방향 · 위치 맞추기 대신 '같은 대상에게 4초에 한 번' 터진다 (새 급소가 나타나는 1.75초 + 돌아 들어가는 시간)
   const fioVic = (g, a, v) => {
     const r = v.k3 && v.k3.fioR; if (r) r.n = 0;
     K.zone(g, a, { rad: 500, dur: 5, every: 1, at: 'to', ally: [{ heal: { b: [75, 100, 125], r: [[[60, 60, 60], 'bad']] }, to: 'target', rk: 'R' }] }, { a, g, key: 'R', to: [...v.pos], foes: [], us: [] });
@@ -78,7 +78,7 @@
     if (!v || v.dead) return false;
     const t = T(g), r = v.k3 && v.k3.fioR;
     if (r && r.a === a && r.until > t) { if (!(r.n > 0) || t < r.at) return false; r.n--; r.got++; }
-    else { if (K.mark(v, 'vitCd', a)) return false; K.addMark(g, a, v, 'vitCd', 1, 1, 2.25); }
+    else { if (K.mark(v, 'vitCd', a)) return false; K.addMark(g, a, v, 'vitCd', 1, 1, 4); }
     K.hurt(g, a, v, { t: (.03 + .04 * BAD(a) / 100) * mhp(v) }, f, 'skill:P');
     Sim3.heal(g, a, L(a, 35, 100));
     K.add(g, a, 'ms', .2 + (a.lvl >= 6 ? .1 * Sim3.rank(a, 'R') : 0), 1.85, a, { id: 'fioMs' });
@@ -852,7 +852,7 @@
       hit(g, a, v, ctx) {
         if (rkt(a)) {
           ctx.r.p *= 1.1; if (a.mpMax) a.mpCur = Math.max(0, a.mpCur - 20);
-          foesOf(g, a, v.pos, 250 / 150 + .2).filter(q => q !== v).forEach(q => K.hurt(g, a, q, { p: ctx.r.p }, ctx.f, 'auto', { auto: true }));
+          foesOf(g, a, v.pos, 250 / 150).filter(q => q !== v).forEach(q => K.hurt(g, a, q, { p: ctx.r.p }, ctx.f, 'auto', { auto: true }));
         } else { const n = K.addStk(g, a, 'rev', 1, 3, 2.5), b = R(a, 'Q', [.15, .275, .4, .525, .65]); K.add(g, a, 'as', asB(a, b * (1 + .5 * (n - 1))), 2.5, a, { id: 'jxQ' }); }
       },
     },
