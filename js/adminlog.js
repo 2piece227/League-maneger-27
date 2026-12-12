@@ -107,7 +107,7 @@ const AdminLog = {
   },
   // 로그 탭: 접속 기록 한 줄씩 (예시) — 최근 것이 맨 위. 기간이 길수록 더 많이 (최대 60줄)
   events() {
-    const n = Math.min(60, 12 + this.days * 2), now = Date.now() + 9 * 36e5, modes = ['커리어', '판타지'];
+    const MAX = 100, n = Math.min(MAX, 12 + this.days * 4), now = Date.now() + 9 * 36e5, modes = ['커리어', '판타지'];
     const PK = (typeof Packs !== 'undefined' && Packs.LIST || []).filter(p => p.price).map(p => p.name), CP = Object.keys((typeof Coupon !== 'undefined' && Coupon.LIST) || {});
     const pick = (L, k) => L[Math.floor(this.seed(k) * L.length)] || '';
     const actOf = i => { const r = this.seed('a' + i), N = v => v.toLocaleString();
@@ -129,7 +129,7 @@ const AdminLog = {
       const ip = `${[211, 175, 121, 59, 118, 222][Math.floor(this.seed('ip' + dev) * 6)]}.${Math.floor(this.seed('ip2' + dev) * 255)}.${Math.floor(this.seed('ip3' + dev) * 255)}.${1 + Math.floor(this.seed('ip4' + dev) * 253)}`;   // 예시 IP 전체 (실제 연결 때는 관리자 로그인 뒤에만 보이게 다시 정한다)
       return `<div class="al-tl"><span class="t">[${tm}]</span> <span class="u">${dev}</span><span class="s">/</span><span class="${mem ? 'lm' : 'lg'}">${mem ? '로그인' : '비로그인'}</span><span class="s">/</span><span class="ip">${ip}</span><span class="s">/</span><span class="md">${/^(접속|나감)/.test(a[0]) && r > .5 ? '커리어' : '판타지'}</span><span class="s">/</span><span class="al-ev ${a[1]}">${a[0]}</span></div>`;
     }).join('');
-    return `<div class="al-term"><div class="al-term-bar"><i></i><i></i><i></i><span>활동 로그 — ${this.label(this.days)} · 최근 ${n}건 · 접속 · 나감 · 쿠폰 · 자원 획득 · 온라인 경기 · 교환 · 팩 개봉 · 강화 · 형식: [시간] 유저 이름/로그인 유무/IP/모드/내용</span></div>
+    return `<div class="al-term"><div class="al-term-bar"><i></i><i></i><i></i><span>활동 로그 — ${this.label(this.days)} · 최근 ${n}건 (최대 ${MAX}줄, 이전 기록 자동 삭제) · 접속 · 나감 · 쿠폰 · 자원 획득 · 온라인 경기 · 교환 · 팩 개봉 · 강화 · 형식: [시간] 유저 이름/로그인 유무/IP/모드/내용</span></div>
       <div class="al-term-body">${rows}<div class="al-tl al-cur">$ <span class="al-blink">▍</span></div></div></div>`;
   },
   // 로그 탭 위: 코인 (판타지, 예시) — 전체 지급 · 이벤트 지급 · 많이 번 TOP 5 · 많이 가진 TOP 5

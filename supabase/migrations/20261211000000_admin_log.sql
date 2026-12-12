@@ -27,3 +27,21 @@ returns jsonb language sql stable security definer set search_path = public as $
 $$;
 revoke all on function public.admin_log(int) from public;
 grant execute on function public.admin_log(int) to anon, authenticated;
+
+-- 활동 로그: 최신 100줄만 유지 (새 기록이 들어오면 오래된 줄 삭제)
+create table if not exists public.activity_log (
+  id bigint generated always as identity primary key,
+  at timestamptz not null default now(),
+  who text, logged boolean, ip text, mode text, content text
+);
+alter table public.activity_log enable row level security;
+create or replace function public.activity_log_trim() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.activity_log
+   where id not in (select id from public.activity_log order by id desc limit 100);
+  return null;
+end $$;
+drop trigger if exists activity_log_trim on public.activity_log;
+create trigger activity_log_trim after insert on public.activity_log
+  for each statement execute function public.activity_log_trim();
