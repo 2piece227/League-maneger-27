@@ -155,6 +155,7 @@ add('Annie', 'R 티버 불꽃 오라: 티버 둘레 적에게 초당 피해 (티
   u.until = 0; const d1 = X.dmgTo(X.V[1]); X.run(2, { act: false }); ok(X.dmgTo(X.V[1]) === d1, '티버가 없는데 오라');
 });
 add('Annie', 'E 아군 보호막 · 중첩 하나', T => { const X = T.arena('Annie', 'Garen', { dist: 3, allies: ['Jinx'] }); Kit3.st(X.a).stk.pyro = { n: 1 }; X.cast('E', { ally: X.A[1] }); ok(X.A[1].sh && X.A[1].sh.v > 0 && Kit3.stk(X.a, 'pyro') === 2, '보호막 · 중첩'); });
+add('Annie', 'R 티버: 주인 곁의 적에게 걸어가 친다 (가만히 서 있지 않음)', T => { const X = T.arena('Annie', 'Garen', { dist: 3, lvl: 11 }); X.cast('R', { force: 1 }); const u = Kit3.st(X.a).units.find(x => x.name === 'tibbers'); ok(u, '티버 없음'); u.pos = [X.a.pos[0] - 1, X.a.pos[1]]; X.v.pos = [X.a.pos[0] + 5, X.a.pos[1]]; X.heal(); const d0 = Sim.dist(u.pos, X.v.pos); X.run(3, { act: false }); ok(Sim.dist(u.pos, X.v.pos) < 1.6 && X.dmgTo() > 0, `거리 ${d0.toFixed(1)} → ${Sim.dist(u.pos, X.v.pos).toFixed(1)} · 피해 ${X.dmgTo()}`); });
 // 아펠리오스
 add('Aphelios', '월광 50발을 다 쓰면 다음 무기 · 대기열 순서', T => { const X = T.arena('Aphelios', 'Garen', { dist: 3 }); const w = Kit3.st(X.a).aw; ok(w.main === 'C' && w.off === 'S', '시작 무기'); hitA(X, 50); ok(w.main === 'G' && w.q.join() === 'I,Cr,C', '다음 무기 ' + w.main + ' ' + w.q.join()); });
 add('Aphelios', 'W 교체 · Q는 주무기에 따라 (그라비툼 둔화 → Q 속박)', T => {

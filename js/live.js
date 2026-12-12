@@ -440,7 +440,7 @@ const Live = {
     }
     this.skillFx(c, g, SK, P, now, X, Y, R, col);
     const where = new Map(P.map(o => [o.p, o.pos]));
-    if (g.v3 && typeof Kit3 !== 'undefined') this.k3Paint(c, g, X, Y, R, col, where, vm);   // v3: 지역 · 벽 · 소환수 · 죽은 뒤 효과
+    if (g.v3 && typeof Kit3 !== 'undefined') this.k3Paint(c, g, X, Y, R, col, where, vm, f);   // v3: 지역 · 벽 · 소환수 · 죽은 뒤 효과
     // 공격선: 이번 1초에 누가 누구를 쳤나 (원거리는 가늘고 길게, 근접은 굵고 짧게 보인다)
     c.lineCap = 'round';
     for (const { p, pos } of P) {
@@ -485,7 +485,7 @@ const Live = {
       if (shv > 0) { c.fillStyle = '#f4f6fb'; c.fillRect(bx + hw, by, bw * shv / hs, bh); }   // 보호막
       if (p.kit && p.kit.allout > now) { c.fillStyle = 'rgba(120,110,95,.75)'; c.fillRect(bx + bw * .65, by, bw * .35, bh); c.fillStyle = '#d6b878'; c.fillRect(bx + bw * .65 - 1, by - 1, 2, bh + 2); }   // 총공세 체력 상한 65%
       if (k3s) this.k3Over(c, k3s, x, y, R, TAU);
-      if (g.v3) this.ultBadge(c, g, p, x, y, R, TAU);
+      if (g.v3) { this.castMark(c, g, p, x, y, R, TAU, now, k3s); this.ultBadge(c, g, p, x, y, R, TAU); }
     }
     c.globalAlpha = 1;
     this.skillPops(c, g, SK, P, now, X, Y, R, col);
@@ -498,7 +498,7 @@ const Live = {
     spit: ['꽃', .45], lash: ['덩', .45], keg: ['keg'], sph: ['orb'], dagger: ['blade'], clone: ['face'], decoy: ['face'], shadow: ['face'], rshadow: ['face'],
   },
   K3CC: [['suppress', '제압'], ['stasis', '경직'], ['knockup', '에어본'], ['stun', '기절'], ['polymorph', '변이'], ['sleep', '수면'], ['charm', '매혹'], ['taunt', '도발'], ['fear', '공포'], ['root', '속박'], ['silence', '침묵']],
-  k3Paint(c, g, X, Y, R, col, where, vm) {
+  k3Paint(c, g, X, Y, R, col, where, vm, f = 1) {
     const K = Kit3, t = K.t(g), TAU = Math.PI * 2, seen = (side, pos) => !(vm === 'B' || vm === 'R') || side === vm || typeof Vision === 'undefined' || Vision.seen(g, vm, pos);
     const posOf = p => where.get(p) || p.pos;
     // 벽 (애니비아 W · 탈리야 R · 오른 기둥 등): 굵은 얼음 · 돌 띠
@@ -541,7 +541,8 @@ const Live = {
       for (const s of k.sd || []) { if (s.until <= t || !seen(p.side, s.pos)) continue; c.fillStyle = 'rgba(120,200,90,.9)'; c.strokeStyle = `rgb(${col(p.side)})`; c.lineWidth = 1; c.beginPath(); c.arc(X(s.pos[0]), Y(s.pos[1]), R * .2, 0, TAU); c.fill(); c.stroke(); }
       for (const u of k.units || []) {
         if (u.until <= t || u.hp <= 0 || !u.pos || !seen(p.side, u.pos)) continue;
-        const [lab, sz] = this.K3U[u.name] || [String(u.name || '?')[0].toUpperCase(), .45], x = X(u.pos[0]), y = Y(u.pos[1]), al = Math.min(1, (u.until - t) / .5);
+        const up = this.tr4(g, u) ? this.posAt(g, u, f) : u.pos;
+        const [lab, sz] = this.K3U[u.name] || [String(u.name || '?')[0].toUpperCase(), .45], x = X(up[0]), y = Y(up[1]), al = Math.min(1, (u.until - t) / .5);
         if (lab === 'face') { this.face(c, p.c, x, y, R * .85, `rgba(${col(p.side)},.9)`, .5 * al); c.setLineDash([3, 3]); c.strokeStyle = `rgba(255,255,255,${.6 * al})`; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, R * 1.02, 0, TAU); c.stroke(); c.setLineDash([]); continue; }
         if (lab === 'orb') { const gr = c.createRadialGradient(x, y, 0, x, y, R * .42); gr.addColorStop(0, `rgba(235,200,255,${al})`); gr.addColorStop(1, `rgba(150,70,220,${.25 * al})`); c.fillStyle = gr; c.beginPath(); c.arc(x, y, R * .42, 0, TAU); c.fill(); continue; }
         if (lab === 'blade') { const air = u.land && u.land > t; c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.globalAlpha = air ? .45 : .95; c.shadowColor = `rgba(${col(p.side)},1)`; c.shadowBlur = 6; c.fillStyle = '#eef2f8'; c.strokeStyle = `rgb(${col(p.side)})`; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -R * .7); c.lineTo(R * .16, R * .25); c.lineTo(-R * .16, R * .25); c.closePath(); c.fill(); c.stroke(); c.fillStyle = `rgb(${col(p.side)})`; c.fillRect(-R * .26, R * .25, R * .52, R * .12); c.fillRect(-R * .07, R * .37, R * .14, R * .3); c.restore(); continue; }   // 카타리나 단검 (날아가는 중이면 옅게)
@@ -593,6 +594,19 @@ const Live = {
   skIcon(g, c, key) {
     const k = (key || 'R')[0], ch = (typeof Champions !== 'undefined' && Champions.byId[c]) || {}, sp = (ch.spells || []).find(x => x.key === k);
     return (sp && sp.icon) || '';
+  },
+  // 시전 표시 (v3): 차징 — 얼굴 둘레에 차오르는 흰 고리 · 저지 불가 — 주황 굵은 테 + '저지불가' (상태이상 글자가 없을 때)
+  //  상태가 1초보다 짧아 틱 끝에서는 안 보이므로 시전 기록(g.sk의 chg · unst)으로 그린다
+  castMark(c, g, p, x, y, R, TAU, now, k3s) {
+    const i = g.pl.indexOf(p), SK = g.sk || []; let ch = null, un = 0;
+    for (let j = SK.length - 1; j >= 0 && j >= SK.length - 60; j--) {
+      const e = SK[j]; if (e.i !== i || e.t > now) continue; if (now - e.t > 6) break;
+      if (e.chg && !ch && now < e.t + e.chg) ch = (now - e.t) / e.chg;
+      if (e.unst && now < e.t + e.unst) un = 1;
+    }
+    if (un) { c.save(); c.strokeStyle = 'rgba(255,150,40,.95)'; c.lineWidth = 3.5; c.shadowColor = 'rgba(255,150,40,.9)'; c.shadowBlur = 8; c.beginPath(); c.arc(x, y, R + 2.5, 0, TAU); c.stroke(); c.restore();
+      if (!(k3s && (k3s.cc || k3s.zomb || k3s.stasis))) { c.font = `700 ${Math.round(R * .52)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.85)'; c.fillStyle = '#ffb04a'; c.strokeText('저지불가', x, y - R * 1.55); c.fillText('저지불가', x, y - R * 1.55); } }
+    if (ch != null) { c.save(); c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, R + 5.5, 0, TAU); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, R + 5.5, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, ch)); c.stroke(); c.restore(); }
   },
   // 궁 효과가 남아 있으면 얼굴 오른쪽 위에 궁 아이콘 + 남은 시간 원 (올라프 R처럼 늘어나면 원이 다시 찬다)
   ultBadge(c, g, p, x, y, R, TAU) {

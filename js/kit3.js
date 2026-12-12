@@ -301,7 +301,7 @@ const Kit3 = {
     k.units = k.units.filter(u => u.until > t && u.hp > 0);
     for (const u of k.units) {
       const S = u.S;
-      if (S.follow && D(u.pos, a.pos) > 3) { const dx = a.pos[0] - u.pos[0], dy = a.pos[1] - u.pos[1], L = Math.hypot(dx, dy) || 1; u.pos = [u.pos[0] + dx / L * 2, u.pos[1] + dy / L * 2]; }
+      if (S.follow) this.unitMove(g, a, u, foes, t);
       if (!S.dmg) continue;
       const near = foes.filter(q => !q.dead && D(q.pos, u.pos) < (S.rng ?? 2) + 1.5 && !this.noTarget(q, t));
       if (!near.length) continue;
@@ -314,6 +314,31 @@ const Kit3 = {
         this.hurt(g, a, v, this.scale(d, S.x ?? 1), f, 'pet:' + (u.key || 'P')[0], { auto: true });
         if (S.on) this.run(g, { g, a, f, key: u.key, foes, us: [] }, S.on, v);
       }
+    }
+  },
+  //  따라다니는 소환수의 걸음 (v3): 주인이 치는 적 → 주인 곁의 가장 가까운 적에게 걸어가 사거리에서 멈춘다. 적이 없으면 주인 곁으로
+  //  S.ms: 맵 단위/초 (기본 2.4 ≈ 이동 속도 360). 주인에게서 9 넘게 떨어지면 두 배로 따라붙는다 (목줄)
+  //  화면은 u.tr4(0.25초 걸음 기록)로 부드럽게 그린다
+  unitMove(g, a, u, foes, t) {
+    const D = Sim.dist, S = u.S, i = g.tt != null ? Math.min(3, Math.max(0, Math.round((g.tt - g.t + 1) * 4) - 1)) : 3;
+    if (u.tr4T !== g.t) { u.tr4T = g.t; u.tr4 = [[Math.max(0, i) / 4, [...u.pos]]]; }
+    if (!g.v3) { if (D(u.pos, a.pos) > 3) { const dx = a.pos[0] - u.pos[0], dy = a.pos[1] - u.pos[1], L = Math.hypot(dx, dy) || 1; u.pos = [u.pos[0] + dx / L * 2, u.pos[1] + dy / L * 2]; } return; }
+    const ok = q => q && !q.dead && foes.includes(q) && !this.noTarget(q, t) && D(q.pos, a.pos) < 9;
+    const tg = [a.hitTo, a.ft].find(ok) || foes.filter(q => ok(q) && D(q.pos, a.pos) < 7).sort((x, y) => D(x.pos, u.pos) - D(y.pos, u.pos))[0];
+    const leash = D(u.pos, a.pos) > 9, goal = !leash && tg ? tg.pos : a.pos, stop = !leash && tg ? Math.max(.4, (S.rng ?? 2) - .2) : 1.5;
+    const d = D(u.pos, goal), step = Math.min(d - stop, (S.ms ?? 2.4) * Sim3.DT * (leash ? 2 : 1));
+    if (step > 0) { const dx = goal[0] - u.pos[0], dy = goal[1] - u.pos[1]; u.pos = Sim.clampP([u.pos[0] + dx / d * step, u.pos[1] + dy / d * step]); }
+    u.tr4.push([(i + 1) / 4, [...u.pos]]);
+  },
+  //  싸움 밖(1초 걸음): 따라다니는 소환수는 주인 곁으로
+  unitWalk(g, a) {
+    const k = a.k3; if (!k || !k.units.length) return;
+    const D = Sim.dist, t = this.t(g);
+    for (const u of k.units) {
+      if (!u.S.follow || u.until <= t || u.hp <= 0) continue;
+      const p0 = [...u.pos], d = D(u.pos, a.pos), step = Math.min(d - 1.5, (u.S.ms ?? 2.4) * (d > 9 ? 2 : 1.2));
+      if (step > 0) u.pos = Sim.clampP([u.pos[0] + (a.pos[0] - u.pos[0]) / d * step, u.pos[1] + (a.pos[1] - u.pos[1]) / d * step]);
+      u.tr4T = g.t; u.tr4 = [[0, p0], [1, [...u.pos]]];
     }
   },
   //  지역: { rad(유닛), dur, every(초), fx(적에게), ally(아군에게), at 'to'|'self'|'target', follow, unit(소환수를 따라감 · 소환수가 사라지면 끝), show(화면에 그릴 반경 · 0이면 안 그림 — 판정용 넓은 지역) }
@@ -530,6 +555,13 @@ const Kit3 = {
     const rad = sp.rad || (sk.fx && sk.fx.rad); if (!(d >= .6) || !rad || !(sk.shape === 'self' || sk.shape === 'circle')) return {};
     return { tele: d, trad: rad, tself: sk.shape === 'self' };
   },
+  //  화면용 시전 표시: 차징(시전 뒤에도 묶여 있는 시간 — 크산테 W) · 저지 불가 · 피해 감소가 이번 시전으로 생겼으면 그 길이
+  castMarks(a, sp, t) {
+    const o = {}, L = this.live(a, t), un = L.filter(x => x.type === 'unstop').reduce((m, x) => Math.max(m, x.until - t), 0);
+    const chg = !sp.chan && (a.castUntil || 0) - t; if (chg >= .3) o.chg = +chg.toFixed(2);
+    if (un >= .25) o.unst = +un.toFixed(2);
+    return o;
+  },
   cast0(g, f, a, o, foes, us, far) {
     const sk = o.s, sp = sk.k3, t = this.t(g), k = this.st(a), D = Sim.dist, from = [...a.pos];
     this.g = g;
@@ -577,7 +609,7 @@ const Kit3 = {
     const P = this.P(a); if (P && P.cast) P.cast(g, a, sk, hit, ctx);
     if (Sim3.H.skill.length) { const c2 = { s: sk, hits: hit, f }; for (const fn of Sim3.H.skill) fn(g, a, null, c2); }
     const ix = q => g.pl.indexOf(q), ally = o.ally || [];
-    (g.sk ||= []).push({ t: Sim.fxT(g), i: ix(a), key: sk.key[0], kind: sk.kind, shape: sk.shape, cc: sk.cc, name: sk.name, icon: sk.icon, form: sk.form || '', fx: sk.fx, from, to: ctx.to, hit: hit.map(ix), miss: miss.map(ix), ally: ally.map(ix), big: !!f && f.size >= 4, far: !!far, ...this.teleOf(sk, sp, ctx) });
+    (g.sk ||= []).push({ t: Sim.fxT(g), i: ix(a), key: sk.key[0], kind: sk.kind, shape: sk.shape, cc: sk.cc, name: sk.name, icon: sk.icon, form: sk.form || '', fx: sk.fx, from, to: ctx.to, hit: hit.map(ix), miss: miss.map(ix), ally: ally.map(ix), big: !!f && f.size >= 4, far: !!far, ...this.teleOf(sk, sp, ctx), ...this.castMarks(a, sp, t) });
     if (sk.key[0] === 'R' && hit.length >= 3 && sk.cc && sk.cc !== 'slow' && g.r() < .6) Sim.line(g, 'ccMulti', { p: a.name, u: sk.name, n: hit.length });
     return hit;
   },
@@ -725,7 +757,7 @@ const Kit3 = {
     K.g = g; K.flush(g, g.t); K.zoneTick(g);
     if (!on(p) || p.dead) return;
     const P = K.P(p); if (P && P.tick) P.tick(g, p);
-    if (p.k3 && !g.fights.some(f => f.mem.has(p))) { p.k3.chan = null; p.k3.fid = null; for (const k of Object.keys(p.k3.tog)) p.k3.tog[k] = false; }
+    if (p.k3 && !g.fights.some(f => f.mem.has(p))) { if (g.v3) K.unitWalk(g, p); p.k3.chan = null; p.k3.fid = null; for (const k of Object.keys(p.k3.tog)) p.k3.tog[k] = false; }
   });
   // 공격 속도 · 이동 속도 상태
   if (typeof Champs3 !== 'undefined') { const as0 = Champs3.as.bind(Champs3); Champs3.as = (a, A) => { let v = as0(a, A); if (a.k3 && K.g) { const t = T(K.g), b = K.sum(a, 'as', t); if (b) v = Math.min(K.is(a, 'asUncap', t) ? 5 : 2.5, v * (1 + b)); const P = on(a) && K.P(a); if (P && P.as) v = P.as(a, A, v); } return v; }; }
