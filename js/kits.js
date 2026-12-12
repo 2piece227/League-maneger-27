@@ -260,7 +260,7 @@ const Kits = {
     }
     // 연출
     const sk = Skills.of(p.c).find(x => x.key === key) || {};
-    (g.sk ||= []).push({ t: g.t, i: g.pl.indexOf(p), key, kind: shape === 'self' ? 'self' : shape === 'dash' ? 'dash' : key === 'R' ? 'init' : 'atk', shape: shape === 'self' || shape === 'dash' ? '' : shape === 'wall' ? 'line' : shape,
+    (g.sk ||= []).push({ t: Sim.fxT(g), i: g.pl.indexOf(p), key, kind: shape === 'self' ? 'self' : shape === 'dash' ? 'dash' : key === 'R' ? 'init' : 'atk', shape: shape === 'self' || shape === 'dash' ? '' : shape === 'wall' ? 'line' : shape,
       wall: shape === 'wall', cc, name: name || sk.name || key, icon: sk.icon, from: kfx ? kfx.from : [...p.pos], to: kfx ? kfx.to : [...at], hit: hit.map(q => g.pl.indexOf(q)), miss: miss.map(q => g.pl.indexOf(q)), ally: [], big: !!o.big || key === 'R', col, fx: sk0.fx || null, pierce: !!s.pierce, rng: this.R(s.range || 500), kit: true, lane: !!o.lane, hot: this.hot(p) });
   },
   rank(p, key) { return key === 'R' ? Math.min(3, Math.max(1, Math.floor((p.lvl - 1) / 5))) : Math.min(5, Math.max(1, Math.ceil(p.lvl / 3.6))); },
@@ -300,7 +300,7 @@ const Kits = {
     const to = Rift.snap(Sim.clampP([p.pos[0] + dir[0] * d, p.pos[1] + dir[1] * d]), 1);
     if (!Rift.los(p.pos, to)) return;
     const from = [...p.pos]; p.pos = to; p.warp = g.t; p.km = { v: Math.max(p.km && p.km.until > g.t ? p.km.v : 1, 1.05), until: g.t + 1 };
-    (g.sk ||= []).push({ t: g.t, i: g.pl.indexOf(p), key: 'P', kind: 'dash', shape: '', cc: '', name: '도약', icon: null, from, to: [...to], hit: [], miss: [], ally: [], big: false, col: '255,190,110', kit: true, hop: true });
+    (g.sk ||= []).push({ t: Sim.fxT(g), i: g.pl.indexOf(p), key: 'P', kind: 'dash', shape: '', cc: '', name: '도약', icon: null, from, to: [...to], hit: [], miss: [], ally: [], big: false, col: '255,190,110', kit: true, hop: true });
   },
   // 암베사 R: 대상 뒤로 (벽이면 가까운 길 위로)
   blink(g, p, tg, d) {

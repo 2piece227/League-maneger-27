@@ -33,6 +33,11 @@ const Live = {
   ico(n, cls = '') { return `<img class="ob-ic ${cls}" src="assets/obj/${n}.png" alt="">`; },
   // 인벤토리: 아이템 6칸(제어 와드 포함) + 장신구
   // 정글 펫 아이템: 자란 단계(●●○)와 강타 강화 표시
+  // 점수표 10명 (가운데 카드 · KDA 버튼 창)
+  boardHTML(g) {
+    return `<div class="lv-board">${G.ROLES.map(r => { const a = g.pl.find(p => p.side === 'B' && p.role === r), b = g.pl.find(p => p.side === 'R' && p.role === r);
+      return `<div class="br"><span class="its">${this.inventory(a)}</span><em class="lvl">${a.lvl}</em><span class="kda">${a.k}/${a.d}/${a.a}</span><span class="cs">${Math.round(a.cs)}</span>${SoloQ.ic(a.c)}<i class="${a.gold >= b.gold ? 'b' : 'r'}">${a.gold >= b.gold ? '◀' : '▶'} ${(Math.abs(a.gold - b.gold) / 1000).toFixed(1)}K</i>${SoloQ.ic(b.c)}<span class="cs">${Math.round(b.cs)}</span><span class="kda">${b.k}/${b.d}/${b.a}</span><em class="lvl">${b.lvl}</em><span class="its r">${this.inventory(b)}</span></div>`; }).join('')}</div>`;
+  },
   inventory(p) { const pet = it => p.role === 'JGL' && p.build.start && it.n === p.build.start.n && p.pet; return [...p.inv.map(it => pet(it) ? `<span class="it-pet s${p.pet}" title="정글 펫 · ${JunglePet.NAME[p.pet - 1]}${p.pet === 3 ? ' (강타 강화)' : ''}">${Stats.icon(it)}<b>${'●'.repeat(p.pet)}${'○'.repeat(3 - p.pet)}</b></span>` : Stats.icon(it)), p.wards ? `<span class="it-w">${Stats.icon(p.build.ward)}<b>${p.wards}</b></span>` : '', p.trinket ? `<span class="it-t">${Stats.icon(p.trinket)}</span>` : '', p.smite2 && p.petItem ? `<span class="it-smite" title="강타 강화 (정글 펫 완전 성장)">${Stats.icon(p.petItem)}</span>` : ''].join(''); },
   // 시리즈 스코어 (이 세트 전까지 + 끝났으면 이 세트 포함)
   score(S) { const sc = Season.seriesScore(S.series); return { B: sc[S.teams.B] || 0, R: sc[S.teams.R] || 0, need: S.series.fixed || Math.ceil((S.series.bo || 1) / 2) }; },   // 스크림: 정한 판수만큼 칸
@@ -74,8 +79,10 @@ const Live = {
           <button class="lv-btn lv-pause" title="일시정지">❚❚</button>
           <div class="seg lv-speed">${this.SPEEDS.map(s => `<button class="${this.speed === s ? 'on' : ''}" data-s="${s}">${s}x</button>`).join('')}</div>
           <button class="lv-btn lv-skip" title="남은 경기를 바로 계산">결과로</button>
+          <button class="lv-btn lv-kda${this.kdaOn ? ' on' : ''}" title="점수표: KDA · CS · 골드 · 아이템 (단축키 Tab)">KDA</button>
           <details class="lv-opt"><summary class="lv-btn" title="보기 설정">보기 ▾</summary><div class="lv-optbox">
-            <label>화면</label><div class="seg lv-camm" title="자동 카메라: 싸움 · 오브젝트 · 선수를 따라가며 확대합니다. 전체 지도: 협곡 전체를 한 화면에">${[['auto', '자동 카메라'], ['map', '전체 지도']].map(([m, n]) => `<button class="${this.camMode === m ? 'on' : ''}" data-c="${m}">${n}</button>`).join('')}</div>
+            <label>화면</label><div class="seg lv-camm" title="자동 카메라: 싸움 · 오브젝트 · 선수를 따라가며 확대합니다. 전체 지도: 협곡 전체를 한 화면에">${[['auto', '자동 카메라'], ['manual', '수동'], ['map', '전체 지도']].map(([m, n]) => `<button class="${this.camMode === m ? 'on' : ''}" data-c="${m}">${n}</button>`).join('')}</div>
+            <label>배율</label><div class="seg lv-zf" title="카메라 확대 배율 (자동 · 수동 카메라). 수동 카메라는 끌어서 옮기고, 휠 · 두 손가락으로 확대합니다">${this.ZF.map(([v, n]) => `<button class="${this.zf === v ? 'on' : ''}" data-z="${v}">${n}</button>`).join('')}</div>
             <label>진행</label><div class="seg lv-mode" title="하이라이트: 평소에는 빠르게 넘기고, 교전 · 오브젝트 · 순간이동 때는 느리게 보여 줍니다">${[['hl', '하이라이트'], ['full', '전체 보기']].map(([m, n]) => `<button class="${this.mode === m ? 'on' : ''}" data-m="${m}">${n}</button>`).join('')}</div>
             <label>시야</label><div class="seg lv-vis" title="시야 보기: 와드와 시야가 닿는 곳. 한 팀을 고르면 그 팀이 못 보는 곳은 어둡게, 안 보이는 상대는 숨깁니다">${[['off', '끄기'], ['all', '양 팀'], ['B', B.short], ['R', R.short]].map(([m, n]) => `<button class="${this.vmode === m ? 'on' : ''}" data-v="${m}">${UI.esc(n)}</button>`).join('')}</div>
             <span class="lv-vispct"></span>
@@ -96,6 +103,7 @@ const Live = {
           <div class="lv-pcam r"></div>
           <div class="lv-mini"><canvas></canvas></div>
         </div>
+        <div class="lv-kdabox${this.kdaOn ? ' on' : ''}"></div>
         <div class="lv-over"></div>
       </div></div></div>`;
     $('.lv-dopen', el).onclick = () => { this.drawer = !this.drawer; $('.lv-drawer', el).classList.toggle('on', this.drawer); const c = $('.lv-comm', el); c.scrollTop = c.scrollHeight; };
@@ -103,7 +111,13 @@ const Live = {
     $('.lv-tabs', el).onclick = e => { const b = e.target.closest('button[data-tab]'); if (!b) return; this.tab = b.dataset.tab; try { localStorage.setItem('lm27.lvtab', this.tab); } catch (x) {} $$('.lv-tabs button[data-tab]', el).forEach(x => x.classList.toggle('on', x === b)); $('.lv-feedbox', el).className = 'lv-feedbox t-' + this.tab; const c = $('.lv-comm', el); c.scrollTop = c.scrollHeight; };
     $('.lv-speed', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.acc = this.acc * this.speed / +b.dataset.s; this.speed = +b.dataset.s; try { localStorage.setItem('lm27.lvspeed', String(this.speed)); } catch (x) {} $$('.lv-speed button', el).forEach(x => x.classList.toggle('on', x === b)); };
     $('.lv-mode', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.mode = b.dataset.m; try { localStorage.setItem('lm27.lvmode', this.mode); } catch (x) {} $$('.lv-mode button', el).forEach(x => x.classList.toggle('on', x === b)); };
-    $('.lv-camm', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.camMode = b.dataset.c; try { localStorage.setItem('lm27.lvcam', this.camMode); } catch (x) {} $$('.lv-camm button', el).forEach(x => x.classList.toggle('on', x === b)); this.fit(); };
+    $('.lv-camm', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c === 'manual' && this.camMode !== 'manual') { const z = this.zm || { x: 50, y: 50, s: 1.3 }; this.cm = { x: z.x, y: z.y, s: Math.max(1, z.s / (this.zf || 1)) }; } this.camMode = b.dataset.c; $('.lv-view', el).classList.toggle('lv-manual', this.camMode === 'manual'); try { localStorage.setItem('lm27.lvcam', this.camMode); } catch (x) {} $$('.lv-camm button', el).forEach(x => x.classList.toggle('on', x === b)); this.fit(); };
+    const setKda = on => { this.kdaOn = on; try { localStorage.setItem('lm27.lvkda', on ? '1' : ''); } catch (x) {} $('.lv-kda', el).classList.toggle('on', on); const bx = $('.lv-kdabox', el); bx.classList.toggle('on', on); if (on) bx.innerHTML = this.boardHTML(g); };
+    $('.lv-kda', el).onclick = () => setKda(!this.kdaOn); $('.lv-kdabox', el).onclick = () => setKda(false);
+    if (this._kdaKey) window.removeEventListener('keydown', this._kdaKey);
+    this._kdaKey = e => { if (e.key !== 'Tab' || !this.el || !document.body.contains(this.el) || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return; e.preventDefault(); setKda(!this.kdaOn); }; window.addEventListener('keydown', this._kdaKey);
+    $('.lv-zf', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.zf = +b.dataset.z; try { localStorage.setItem('lm27.lvzoom', String(this.zf)); } catch (x) {} $$('.lv-zf button', el).forEach(x => x.classList.toggle('on', x === b)); };
+    this.manualCam(el);
     $('.lv-vis', el).onclick = e => { const b = e.target.closest('button'); if (!b) return; this.vmode = b.dataset.v; try { localStorage.setItem('lm27.lvvis', this.vmode); } catch (x) {} $$('.lv-vis button', el).forEach(x => x.classList.toggle('on', x === b)); };
     $('.lv-pause', el).onclick = e => { if (g.over) return; this.playing = !this.playing; const b = e.target.closest('button'); b.textContent = this.playing ? '❚❚' : '▶'; b.title = this.playing ? '일시정지' : '계속'; b.classList.toggle('on', !this.playing); };
     // 결과로: 남은 경기를 한 번에 계산하면 0.5~1초 멈춰서, 프레임마다 10ms씩 나눠 계산 (결과는 같음)
@@ -115,14 +129,35 @@ const Live = {
     };
     const ex = $('.lv-exit', el); if (ex) ex.onclick = () => { this.playing = false; Router.go('match-draft'); };
     // 미니맵을 누르면 카메라를 그 자리로 (자동 카메라는 6초 뒤 다시 장면을 따라간다)
-    $('.lv-mini canvas', el).onclick = e => { const r = e.target.getBoundingClientRect(); this.cf = { x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100, s: 1.15, kind: 'user', at: performance.now(), hold: performance.now() + 6000 }; };
+    $('.lv-mini canvas', el).onclick = e => { const r = e.target.getBoundingClientRect(); if (this.camMode === 'manual') { const m = this.cm ||= { x: 50, y: 50, s: 1.3 }; m.x = (e.clientX - r.left) / r.width * 100; m.y = (e.clientY - r.top) / r.height * 100; return; } this.cf = { x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100, s: 1.15, kind: 'user', at: performance.now(), hold: performance.now() + 6000 }; };
     this.feedSeen = Math.max(this.feedSeen, g.feed.length); this.banners = []; this.bannerOn = false;
     this.fit(); this._fit ||= (() => { if (this.el && document.body.contains(this.el)) this.fit(); }); window.removeEventListener('resize', this._fit); window.addEventListener('resize', this._fit);
     this.acc = 0; this.pk = 1; this.zm = null; this.cf = null; this.cardAt = 0; this.capQ = []; this.capSeen = g.comm.length; this.capUntil = 0;
     this.playing = !g.over; this.draw(); this.animate();
     if (g.over) this.finish();
   },
-  camMode: (() => { try { return localStorage.getItem('lm27.lvcam') || 'auto'; } catch (e) { return 'auto'; } })(),   // auto 자동 카메라 · map 전체 지도
+  camMode: (() => { try { return localStorage.getItem('lm27.lvcam') || 'auto'; } catch (e) { return 'auto'; } })(),   // auto 자동 카메라 · manual 수동(끌기 · 휠 · 두 손가락) · map 전체 지도
+  ZF: [[.85, '작게'], [1, '기본'], [1.2, '크게'], [1.45, '아주 크게']],
+  zf: (() => { try { const v = +localStorage.getItem('lm27.lvzoom'); return [.85, 1, 1.2, 1.45].includes(v) ? v : 1; } catch (e) { return 1; } })(),   // 카메라 배율 (자동 · 수동)
+  ZB: 1.15,   // 기본 확대 (2026-12-12: 기본 카메라를 조금 더 당겨 달라는 요청)
+  kdaOn: (() => { try { return localStorage.getItem('lm27.lvkda') === '1'; } catch (e) { return false; } })(),
+  // 수동 카메라: 지도를 끌어서 옮기고, 휠 · 두 손가락으로 확대 (미니맵을 누르면 그 자리로)
+  manualCam(el) {
+    const v = $('.lv-view', el); if (!v) return; v.classList.toggle('lv-manual', this.camMode === 'manual');
+    const pts = new Map(); let pinch = null;
+    const cm = () => (this.cm ||= { x: (this.zm || {}).x ?? 50, y: (this.zm || {}).y ?? 50, s: 1.3 });
+    const clampS = s => Math.max(1, Math.min(3.2, s));
+    v.addEventListener('pointerdown', e => { if (this.camMode !== 'manual' || e.target.closest('button, a, .lv-kdabox')) return; pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), s: cm().s }; } try { v.setPointerCapture(e.pointerId); } catch (x) {} });
+    v.addEventListener('pointermove', e => {
+      if (this.camMode !== 'manual' || !pts.has(e.pointerId)) return; const was = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+      const c = cm(), sc = (this.mw || 1) * (this.cam ? this.cam.s : c.s) / 100;
+      if (pts.size >= 2 && pinch) { const [a, b] = [...pts.values()]; c.s = clampS(pinch.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / (pinch.d || 1)); return; }
+      c.x = Math.max(0, Math.min(100, c.x - (e.clientX - was[0]) / sc / (pts.size || 1))); c.y = Math.max(0, Math.min(100, c.y - (e.clientY - was[1]) / sc / (pts.size || 1)));
+    });
+    const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
+    v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
+    v.addEventListener('wheel', e => { if (this.camMode !== 'manual') return; e.preventDefault(); const c = cm(); c.s = clampS(c.s * Math.exp(-e.deltaY * .0015)); }, { passive: false });
+  },
   // 경기 화면 크기: 자동 카메라는 화면을 꽉 채운다(넘치는 부분은 카메라가 옮겨 다닌다), 전체 지도는 화면 안에 다 들어오게
   fit() {
     const v = this.el && this.el.querySelector('.lv-view'), map = v && v.querySelector('.lv-map'); if (!map) return;
@@ -171,6 +206,16 @@ const Live = {
     }
     if (g.over) { this.playing = false; this.acc = period; setTimeout(() => this.finish(), 900 / this.speed); }
   },
+  // v3 교전: 0.25초마다 남긴 자리 · 체력(p.tr4 = [[때(0~1), 자리, 체력]])을 시간대로 따라 그린다 — 스킬이 그려지는 때와 맞는다
+  tr4(g, p) { const T = p.tr4; return T && p.tr4T === g.t && T.length > 1 ? T : null; },
+  posAt(g, p, f) {
+    const T = this.tr4(g, p); if (!T) return this.at(p.trail, f) || p.pos;
+    if (f <= T[0][0]) return T[0][1];
+    for (let i = 1; i < T.length; i++) if (f <= T[i][0]) { const a = T[i - 1], b = T[i], q = b[0] > a[0] ? (f - a[0]) / (b[0] - a[0]) : 1; return [a[1][0] + (b[1][0] - a[1][0]) * q, a[1][1] + (b[1][1] - a[1][1]) * q]; }
+    return T[T.length - 1][1];
+  },
+  hpAt(g, p, f) { const T = this.tr4(g, p); if (!T) return p.hp; let h = T[0][2]; for (const x of T) if (x[0] <= f + 1e-6) h = x[2]; return h; },
+  shown(g, p, f) { return !p.dead || (!!this.tr4(g, p) && p.deadF > 0 && f < p.deadF); },
   // 틱 사이: 각 선수가 지나간 길(trail)을 따라 부드럽게 그린다
   at(trail, f) {
     if (!trail || trail.length < 2) return trail ? trail[trail.length - 1] : null;
@@ -204,6 +249,7 @@ const Live = {
       const h = f ? f.at : this.zHold && this.zHold.until > now ? this.zHold.at : null;
       return h ? { x: h[0], y: h[1], s: 1.8 } : { x: 50, y: 50, s: 1 };
     }
+    if (this.camMode === 'manual') { const m = this.cm ||= { x: 50, y: 50, s: 1.3 }; return { x: m.x, y: m.y, s: m.s, kind: 'manual' }; }
     const c = this.cf ||= { x: 50, y: 50, s: 1.1, kind: '', at: 0, ev: 0 };
     if (big) { Object.assign(c, { x: big.at[0], y: big.at[1], s: big.size >= 6 ? 1.4 : 1.28, kind: 'fight', at: now, hold: now + 2600 }); this.fightUntil = now + 3500; return c; }
     if ((c.kind === 'fight' || c.kind === 'user') && now < c.hold) return c;
@@ -233,8 +279,9 @@ const Live = {
   },
   // 카메라: 지도 층(.lv-zoom)을 대상 쪽으로 부드럽게 옮기고 당긴다. 캔버스는 paint에서 같은 변환으로 그린다
   camera(g, now) {
-    const T = this.camTarget(g, now), z = this.zm ||= { x: T.x, y: T.y, s: T.s }, k = T.kind === 'fight' ? .09 : .045;
-    z.x += (T.x - z.x) * k; z.y += (T.y - z.y) * k; z.s += (T.s - z.s) * k * .8;
+    const T = this.camTarget(g, now), mul = this.camMode === 'auto' ? this.ZB * this.zf : this.camMode === 'manual' ? this.zf : 1, ts = T.s * mul;   // 배율: 자동은 기본 확대 × 옵션, 수동은 옵션만
+    const z = this.zm ||= { x: T.x, y: T.y, s: ts }, k = T.kind === 'manual' ? .35 : T.kind === 'fight' ? .09 : .045;
+    z.x += (T.x - z.x) * k; z.y += (T.y - z.y) * k; z.s += (ts - z.s) * (T.kind === 'manual' ? .35 : k * .8);
     const W = this.mw, H = this.mh, VW = this.vw, VH = this.vh, s = z.s, cy = VH * (this.camMode === 'map' ? .5 : .44);   // 아래 띠가 덮는 만큼 화면 중심을 조금 위로
     const fitc = (v, len, V) => len * s <= V ? (V - len * s) / 2 : Math.max(V - len * s, Math.min(0, v));
     const tx = fitc(VW / 2 - z.x / 100 * W * s, W, VW);
@@ -255,8 +302,8 @@ const Live = {
     ['B', 'R'].forEach(k => ['top', 'mid', 'bot'].forEach(l => Rift.TOWER[k][l].forEach((n, i) => { if (g.side[k].thp[l][i] <= 0) return; const [x, y] = Rift.pos(n); c.fillStyle = col(k); c.fillRect(P(x) - 2.5, P(y) - 2.5, 5, 5); })));
     const r = Math.max(5, S * .036);
     for (const p of g.pl) {
-      if (p.dead) continue;
-      const pos = this.at(p.trail, f) || p.pos, x = P(pos[0]), y = P(pos[1]), im = this.icon(p);
+      if (!this.shown(g, p, f)) continue;
+      const pos = this.posAt(g, p, f), x = P(pos[0]), y = P(pos[1]), im = this.icon(p);
       c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.clip(); if (im.complete && im.naturalWidth) c.drawImage(im, x - r, y - r, r * 2, r * 2); else { c.fillStyle = col(p.side); c.fill(); } c.restore();
       c.lineWidth = 1.6; c.strokeStyle = col(p.side); c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
     }
@@ -378,7 +425,7 @@ const Live = {
       if (w.type === 'stealth') { const left = Math.max(0, Math.min(1, (w.until - now) / (w.until - w.t))); c.strokeStyle = 'rgba(255,216,74,.55)'; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, s * 1.15, -Math.PI / 2, -Math.PI / 2 + TAU * left); c.stroke(); }
     }
     const hide = (vm === 'B' || vm === 'R') && typeof Vision !== 'undefined' ? p => p.side !== vm && !Vision.seen(g, vm, p.pos) : () => false;
-    const P = g.pl.map(p => ({ p, pos: this.at(p.trail, f) || p.pos })).filter(o => !o.p.dead && !hide(o.p));
+    const P = g.pl.map(p => ({ p, pos: this.posAt(g, p, f) })).filter(o => this.shown(g, o.p, f) && !hide(o.p));
     // 스킬 연출(하이라이트): 밀침 · 끌어당김은 맞은 선수를 잠깐 밀어 그리고, 띄움은 위로 띄운다
     const SK = (g.sk || []).filter(e => (this.mode === 'hl' || e.kit) && now - e.t >= 0 && now - e.t < this.fxDur(e));   // 키트 챔피언 스킬은 전체 보기에서도
     for (const e of SK) {
@@ -433,11 +480,12 @@ const Live = {
       // 체력 막대
       const bw = R * 1.9, bh = Math.max(3, R * .22), bx = x - bw / 2, by = y + R + 2;
       c.fillStyle = 'rgba(5,8,14,.85)'; c.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
-      const shv = p.sh && p.sh.until > g.t ? p.sh.v : 0, hs = Math.max(1, p.hp + shv), hw = bw * Math.max(0, Math.min(1, p.hp)) / hs;
-      c.fillStyle = p.hp > .5 ? '#4cd964' : p.hp > .25 ? '#f0b400' : '#ef4b5f'; c.fillRect(bx, by, hw, bh);
+      const hp = this.hpAt(g, p, f), shv = p.sh && p.sh.until > g.t ? p.sh.v : 0, hs = Math.max(1, hp + shv), hw = bw * Math.max(0, Math.min(1, hp)) / hs;
+      c.fillStyle = hp > .5 ? '#4cd964' : hp > .25 ? '#f0b400' : '#ef4b5f'; c.fillRect(bx, by, hw, bh);
       if (shv > 0) { c.fillStyle = '#f4f6fb'; c.fillRect(bx + hw, by, bw * shv / hs, bh); }   // 보호막
       if (p.kit && p.kit.allout > now) { c.fillStyle = 'rgba(120,110,95,.75)'; c.fillRect(bx + bw * .65, by, bw * .35, bh); c.fillStyle = '#d6b878'; c.fillRect(bx + bw * .65 - 1, by - 1, 2, bh + 2); }   // 총공세 체력 상한 65%
       if (k3s) this.k3Over(c, k3s, x, y, R, TAU);
+      if (g.v3) this.ultBadge(c, g, p, x, y, R, TAU);
     }
     c.globalAlpha = 1;
     this.skillPops(c, g, SK, P, now, X, Y, R, col);
@@ -491,10 +539,12 @@ const Live = {
         if (lab === 'orb') { const gr = c.createRadialGradient(x, y, 0, x, y, R * .42); gr.addColorStop(0, `rgba(235,200,255,${al})`); gr.addColorStop(1, `rgba(150,70,220,${.25 * al})`); c.fillStyle = gr; c.beginPath(); c.arc(x, y, R * .42, 0, TAU); c.fill(); continue; }
         if (lab === 'blade') { const air = u.land && u.land > t; c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.globalAlpha = air ? .45 : .95; c.shadowColor = `rgba(${col(p.side)},1)`; c.shadowBlur = 6; c.fillStyle = '#eef2f8'; c.strokeStyle = `rgb(${col(p.side)})`; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, -R * .7); c.lineTo(R * .16, R * .25); c.lineTo(-R * .16, R * .25); c.closePath(); c.fill(); c.stroke(); c.fillStyle = `rgb(${col(p.side)})`; c.fillRect(-R * .26, R * .25, R * .52, R * .12); c.fillRect(-R * .07, R * .37, R * .14, R * .3); c.restore(); continue; }   // 카타리나 단검 (날아가는 중이면 옅게)
         if (lab === 'keg') { c.fillStyle = `rgba(150,96,48,${al})`; c.strokeStyle = `rgb(${col(p.side)})`; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y, R * .38, 0, TAU); c.fill(); c.stroke(); c.strokeStyle = 'rgba(40,24,10,.9)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x - R * .38, y); c.lineTo(x + R * .38, y); c.stroke(); continue; }
-        const r = R * sz;
+        // 소환수: 그 소환수를 부른 스킬 아이콘 (궁이면 크게 + 금테), 아이콘이 없으면 글자
+        const ult = u.key && u.key[0] === 'R', r = R * (ult ? Math.max(sz, .7) : sz), src = u.key && this.skIcon(g, u.c || p.c, u.key), im = src && this.simg(src), ok = im && im.complete && im.naturalWidth;
         c.save(); c.globalAlpha = al; c.shadowColor = 'rgba(0,0,0,.7)'; c.shadowBlur = 4; c.fillStyle = `rgba(${col(p.side)},.92)`; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.restore();
-        c.strokeStyle = `rgba(255,255,255,${.85 * al})`; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
-        c.font = `800 ${Math.round(r * 1.15)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = `rgba(255,255,255,${al})`; c.fillText(lab, x, y + .5);
+        if (ok) { c.save(); c.globalAlpha = al; c.beginPath(); c.arc(x, y, r - 1, 0, TAU); c.clip(); c.drawImage(im, x - r, y - r, r * 2, r * 2); c.restore(); }
+        c.strokeStyle = ult ? `rgba(255,213,74,${al})` : `rgba(${col(p.side)},${al})`; c.lineWidth = ult ? 2.4 : 1.8; c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke();
+        if (!ok) { c.font = `800 ${Math.round(r * 1.15)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = `rgba(255,255,255,${al})`; c.fillText(lab, x, y + .5); }
         if (u.hp < 1 && u.S && u.S.tank !== false) { const bw = r * 2; c.fillStyle = 'rgba(5,8,14,.85)'; c.fillRect(x - r, y + r + 1, bw, 2.5); c.fillStyle = '#4cd964'; c.fillRect(x - r, y + r + 1, bw * Math.max(0, u.hp), 2.5); }
       }
     }
@@ -532,6 +582,25 @@ const Live = {
     c.restore();
   },
   // 스킬 효과: 돌진 꼬리 · 도주 · 직선 · 원형 · 부채꼴 · 대상 · 전역 · 팀원 버프 · 본인 버프 · 묶음
+  // 스킬 아이콘 주소 (키트 → 챔피언 자료)
+  skIcon(g, c, key) {
+    const k = (key || 'R')[0], ch = (typeof Champions !== 'undefined' && Champions.byId[c]) || {}, sp = (ch.spells || []).find(x => x.key === k);
+    return (sp && sp.icon) || '';
+  },
+  // 궁 효과가 남아 있으면 얼굴 오른쪽 위에 궁 아이콘 + 남은 시간 원 (올라프 R처럼 늘어나면 원이 다시 찬다)
+  ultBadge(c, g, p, x, y, R, TAU) {
+    const L = typeof Kit3 !== 'undefined' && Kit3.ultLeft(g, p); if (!L) return;
+    const src = this.skIcon(g, p.vgC || p.c, 'R'), r = Math.max(7, R * .5), bx = x + R * .82, by = y - R * .82, q = Math.max(0, Math.min(1, L[0] / L[1]));
+    c.save(); c.fillStyle = 'rgba(5,8,14,.9)'; c.beginPath(); c.arc(bx, by, r + 2.5, 0, TAU); c.fill();
+    const im = src && this.simg(src);
+    c.beginPath(); c.arc(bx, by, r, 0, TAU); c.clip();
+    if (im && im.complete && im.naturalWidth) c.drawImage(im, bx - r, by - r, r * 2, r * 2); else { c.fillStyle = '#6a4bd0'; c.fill(); }
+    c.fillStyle = 'rgba(0,0,0,.55)'; c.beginPath(); c.moveTo(bx, by); c.arc(bx, by, r, -Math.PI / 2 + TAU * q, -Math.PI / 2 + TAU); c.closePath(); c.fill();   // 지나간 몫은 어둡게
+    c.restore();
+    c.lineWidth = 2.2; c.strokeStyle = '#ffd54a'; c.beginPath(); c.arc(bx, by, r + 1.2, -Math.PI / 2, -Math.PI / 2 + TAU * q); c.stroke();
+    c.font = `700 ${Math.max(8, r * .9)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 2.5; c.strokeStyle = 'rgba(0,0,0,.85)'; const tx = L[0] >= 10 ? Math.round(L[0]) : L[0].toFixed(1);
+    c.strokeText(tx, bx, by + r + 6); c.fillStyle = '#ffe680'; c.fillText(tx, bx, by + r + 6);
+  },
   simg(src) { const m = (this.sims ||= new Map()); let im = m.get(src); if (!im) { im = new Image(); im.src = src; m.set(src, im); } return im; },
   // 스킬 연출 시간 (게임 초): 채널링 · 장판은 그만큼 길게
   fxDur(e) {
@@ -681,6 +750,7 @@ const Live = {
     // 값이 바뀔 때만 DOM에 쓴다 (같은 값을 다시 써도 레이아웃을 다시 계산하게 됨)
     const tx = (n, v) => { if (n && n._t !== (v = String(v))) { n._t = v; n.textContent = v; } }, sw = (n, w) => { if (n && n._w !== w) { n._w = w; n.style.width = w; } };
     const set = (sel, html, root = el) => { const n = typeof sel === 'string' ? $(sel, root) : sel; if (n && n._h !== html) { n._h = html; n.innerHTML = html; } };   // 내용이 바뀔 때만 다시 그린다
+    if (this.kdaOn) set('.lv-kdabox', `<div class="hd"><b>점수표</b><small>KDA · CS · 골드 차이 · 아이템 — 누르면 닫힘</small></div>${this.boardHTML(g)}`);
     const esc = UI.esc, sh = k => esc(g.side[k].t.short);
     // ── 위 점수판: 드래곤 · 바론 · 포탑 · 골드 · 킬 (레드는 거울 배치) ──
     ['B', 'R'].forEach(k => {
@@ -784,8 +854,7 @@ const Live = {
     const card = $('.lv-card', el);
     if (card) {
       const mode = this.cardN === 0 ? 'board' : this.cardN === 1 ? 'story' : 'graph'; if (card._m !== mode) { card._m = mode; card.className = 'lv-card ' + mode; card._h = null; }
-      if (mode === 'board') set(card, `<div class="lv-board">${G.ROLES.map(r => { const a = g.pl.find(p => p.side === 'B' && p.role === r), b = g.pl.find(p => p.side === 'R' && p.role === r);
-        return `<div class="br"><span class="its">${this.inventory(a)}</span><em class="lvl">${a.lvl}</em><span class="kda">${a.k}/${a.d}/${a.a}</span><span class="cs">${Math.round(a.cs)}</span>${SoloQ.ic(a.c)}<i class="${a.gold >= b.gold ? 'b' : 'r'}">${a.gold >= b.gold ? '◀' : '▶'} ${(Math.abs(a.gold - b.gold) / 1000).toFixed(1)}K</i>${SoloQ.ic(b.c)}<span class="cs">${Math.round(b.cs)}</span><span class="kda">${b.k}/${b.d}/${b.a}</span><em class="lvl">${b.lvl}</em><span class="its r">${this.inventory(b)}</span></div>`; }).join('')}</div>`);
+      if (mode === 'board') set(card, this.boardHTML(g));
       else if (mode === 'story') {
         // 선수가 주인공인 이야기(노데스 · 딜량 · 연승)는 선수 사진, 챔피언 이야기(상성 · 드래곤)는 챔피언 그림. 사진이 없거나 안 뜨면 챔피언 그림으로
         const s = this.story, sp = `assets/champions/splash/${s.c}.webp`, ph = s.pp && s.pp.p && s.pp.p.photo;

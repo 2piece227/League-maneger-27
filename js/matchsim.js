@@ -600,7 +600,7 @@ const Sim = {
     const unit = (a, b) => { const d = D(a, b) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
     ['B', 'R'].forEach(k => {
       const us = live.filter(p => p.side === k), foes = live.filter(p => p.side !== k); if (!us.length) return;
-      if (!foes.length) { us.forEach(p => { p.hold = { to: this.clampP([f.at[0] + p.off[0], f.at[1] + p.off[1]]), until: g.t + 2 }; }); return; }
+      if (!foes.length) { us.forEach(p => { p.hold = { to: g.v3 ? [...p.pos] : this.clampP([f.at[0] + p.off[0], f.at[1] + p.off[1]]), until: g.t + (g.v3 ? 1 : 2) }; }); return; }   // v3: 적이 다 빠지면 싸움 한가운데로 되돌아가지 않고 그 자리에서 잠깐 멈춘다
       const O = cen(us), E = cen(foes), u = unit(O, E), front = us.some(p => p.kind === 'tank' || p.kind === 'bruiser'), taken = [];
       us.forEach((p, i) => {
         // 가장 가까운 적. 방금 보던 적이 비슷하게 가까우면 그대로 본다 (매초 대상이 바뀌며 좌우로 떨지 않게)
@@ -1273,6 +1273,7 @@ const Sim = {
         }
       }
       const dv = (p.dash >= g.t && p.hold ? v * this.KIND[p.kind].dash : v) * (p.msF || 1); p.budget = dv; p.dv = dv;   // 감사(audit)용: 이번 초에 실제로 허용된 이동 거리 (이동 뒤 가속이 풀려도 오탐하지 않게)
+      if (g.v3 && g.fights.some(f => f.mem.has(p))) { p.mv3 = { to, dv, n: 0 }; return; }   // v3: 싸움 중 걸음은 0.25초 틱 안에서 나눠 걷는다 (Sim2.step3)
       const was = p.pos; this.walk(p, to, dv);
       // 지나가는 길이라도 포탑 사거리는 밟지 않는다. 막히면 사거리를 피해 돌아가는 길로 (예전에는 매초 되돌리기만 해서 몇 분씩 제자리에 서 있었다 — 베타 제보)
       //   두 포탑 사거리 사이에 갇혀 피해 갈 길이 없으면 3초 뒤에는 사거리 가장자리를 스치며 빠져나간다 (4초)
@@ -1289,6 +1290,7 @@ const Sim = {
       } else p.blk = 0;
     });
     this.fightTick(g);
+    if (g.v3 && typeof Sim2 !== 'undefined') Sim2.rest3(g);
     this.waves(g, m); this.towers(g, m); this.heraldTick(g, m); this.inhibTick(g); this.siegeTick(g, m); if (g.over) return;
     if (!g.over) this.objectives(g, m);   // 오브젝트는 매초 깎인다 (예전에는 10초마다 한 번에 깎여 체력이 갑자기 0이 됐다)
     if (g.t % 2 === 0 && !g.over) this.encounter(g, m);
@@ -1550,6 +1552,8 @@ const Sim = {
     p.trail = (p.trail && p.trail.length ? p.trail.slice() : [p.pos]).concat([q]); p.pos = q;
   },
   // 길을 따라 최대 maxD만큼 걷는다 (trail = 이번 틱에 지나간 점). 목적지가 크게 바뀔 때만 길을 다시 찾는다
+  // 스킬 · 효과 기록 시각: v3 교전의 0.25초 틱이면 그 틱이 화면에 그려지는 때 (한 초 안의 스킬이 한꺼번에 그려지지 않게)
+  fxT(g) { return g.v3 && g.tt != null ? g.tt + 1 : g.t; },
   walk(p, to, maxD = this.SPEED / 10) {
     to = this.clampP(to); maxD = Math.min(maxD, p.budget ?? maxD);
     const trail = p.trail && p.trail.length ? p.trail.slice() : [p.pos];

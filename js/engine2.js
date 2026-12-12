@@ -243,11 +243,12 @@ const Sim2 = {
       const B = mem.filter(p => p.side === 'B' && !p.fled), R = mem.filter(p => p.side === 'R' && !p.fled);
       // 추격: 한쪽이 다 빠졌는데 체력이 바닥난 채 도망가는 상대가 가까우면 잠깐(5초) 쫓는다 — 쫓아가도 질 싸움이 아닐 때만
       let chase = null;
-      if ((!B.length || !R.length) && (B.length || R.length) && g.t - f.t0 <= 25) {
+      const CH = g.v3 ? { t0: 45, hp: .35, see: 3, dur: 7 } : { t0: 25, hp: .3, see: 0, dur: 5 };   // v3: 추격을 조금 더 길게 · 벽 뒤로 막 돌아간 상대도 (보이지 않아도 3칸 안이면)
+      if ((!B.length || !R.length) && (B.length || R.length) && g.t - f.t0 <= CH.t0) {
         const k = B.length ? 'B' : 'R', hunters = (k === 'B' ? B : R).filter(p => p.hp > .25);
-        const prey = g.pl.filter(q => q.side !== k && q.fled === f.id && !q.dead && !q.recall && q.hp < .3 && hunters.some(p => S.dist(p.pos, q.pos) < p.rng + 6 && Rift.los(p.pos, q.pos)));
+        const prey = g.pl.filter(q => q.side !== k && q.fled === f.id && !q.dead && !q.recall && q.hp < CH.hp && hunters.some(p => S.dist(p.pos, q.pos) < p.rng + 6 && (Rift.los(p.pos, q.pos) || S.dist(p.pos, q.pos) < p.rng + CH.see)));
         const help = prey.length && S.alive(g, S.other(k)).filter(q => !q.fled && S.dist(q.pos, prey[0].pos) < 14);
-        if (hunters.length && prey.length && g.t - (f.chase ||= g.t) <= 5 && this.pWin(g, hunters, [...prey, ...help]) > .5) chase = { k, hunters, prey };
+        if (hunters.length && prey.length && g.t - (f.chase ||= g.t) <= CH.dur && this.pWin(g, hunters, [...prey, ...help]) > .5) chase = { k, hunters, prey };
       }
       if (!chase && (!B.length || !R.length || g.t - f.t0 > 25)) { f.quiet++; if (f.quiet >= 2 || g.t - f.t0 > 25) f.done = true; continue; }
       f.quiet = 0;
@@ -259,7 +260,9 @@ const Sim2 = {
       for (let i = 0; i < 4; i++) {
         g.tt = g.t - 1 + (i + 1) * this.DT;
         const ord = act.slice(); for (let j = ord.length - 1; j > 0; j--) { const r = Math.floor(g.r() * (j + 1)); [ord[j], ord[r]] = [ord[r], ord[j]]; }   /* 같은 0.25초 안에서는 순서를 섞는다 (늘 블루가 먼저 치던 편향) */
+        if (g.v3) for (const p of act) this.step3(g, f, p, i);   // v3: 0.25초마다 조금씩 걷고 → 친다 (예전: 1초어치를 먼저 걷고 그 자리에 서서 4번)
         for (const a of ord) this.act(g, f, a, !!chase);
+        if (g.v3) for (const p of act) this.mark3(g, p, i);
         if (!mem.some(p => p.side === 'B' && !p.dead) || !mem.some(p => p.side === 'R' && !p.dead)) break;
       }
       g.tt = null; g.fNow = 0;
@@ -283,6 +286,37 @@ const Sim2 = {
     });
     c.hit.forEach(q => { const d = CStats.skillDmg(a, c.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) / c.n * this.mul(g, a, q, true) * this.sx(a), c.f, { far: c.far, tag: 'skill:' + c.key }); });
     if (--c.left <= 0 || !c.hit.length) { a.chan = null; if (!c.hit.length) a.castUntil = Math.min(a.castUntil || 0, g.tt + this.DT); }
+  },
+  // v3 걷기 (0.25초): 이번 초 걸음(p.mv3 = 운영 엔진이 정한 목적지 · 1초 이동 거리)을 4번에 나눠, 그때그때 대상과의 거리를 보고 걷는다
+  //   · 도망 중 / 옆으로 도는 중 / 보호하는 서폿 / 근접에게 붙은 원거리: 정해 둔 자리로
+  //   · 대상이 사거리 밖: 사거리 끝까지 다가간다 · 사거리 안: 그 자리에서 친다
+  step3(g, f, p, i) {
+    const m = p.mv3; if (!m || p.dead || m.n > i) return;
+    if (!p.tr4 || p.tr4T !== g.t) { p.tr4 = [[i / 4, [...p.pos], p.hp]]; p.tr4T = g.t; p.deadF = 0; }
+    m.n = i + 1;
+    if ((p.cc || 0) > g.tt || (p.castUntil || 0) > g.tt || p.chan) return;
+    const D = Sim.dist, foes = [...f.mem].filter(q => q.side !== p.side && !q.dead);
+    let to = m.to;
+    if (p.fled !== f.id && !(p.flank === f.id && g.t - f.t0 < 3)) {
+      const tg = [p.kind === 'dive' ? p.dt : null, p.hitTo, p.ft].find(q => q && foes.includes(q)) || foes.sort((a, b) => D(a.pos, p.pos) - D(b.pos, p.pos))[0];
+      const reach = p.rng < 5 ? p.rng + 1.2 : p.rng + .3, d = tg ? D(tg.pos, p.pos) : 0;
+      const threat = p.rng >= 5 && foes.some(q => q.rng < 5 && D(q.pos, p.pos) < 5.5);
+      if (!tg || p.kind === 'ench' || threat) to = m.to;
+      else if (d > reach || !Rift.los(p.pos, tg.pos)) { const want = p.rng < 5 ? p.rng - .3 : p.rng - .5, u = [(p.pos[0] - tg.pos[0]) / (d || 1), (p.pos[1] - tg.pos[1]) / (d || 1)]; to = Rift.los(p.pos, tg.pos) ? [tg.pos[0] + u[0] * want, tg.pos[1] + u[1] * want] : tg.pos; }
+      else to = null;
+    }
+    if (!to) return;
+    p.budget = m.dv / 4; Sim.walk(p, to, m.dv / 4); p.budget = 0;
+  },
+  mark3(g, p, i) { if (p.tr4 && p.tr4T === g.t) { p.tr4.push([(i + 1) / 4, [...p.pos], Math.max(0, p.hp)]); if (p.dead && !p.deadF) p.deadF = (i + 1) / 4; } },
+  // 싸움이 일찍 끝났거나(남은 0.25초) 싸움에 못 낀 v3 걸음: 남은 몫을 목적지로
+  rest3(g) {
+    for (const p of g.pl) {
+      const m = p.mv3; if (!m) continue; p.mv3 = null;
+      if (p.dead || m.n >= 4) continue;
+      p.budget = m.dv * (4 - m.n) / 4; Sim.walk(p, m.to, p.budget); p.budget = 0;
+      if (p.tr4 && p.tr4T === g.t) p.tr4.push([1, [...p.pos], Math.max(0, p.hp)]);   // 싸움에 못 꼈으면 tr4 없이 보통 길(trail)로 그린다
+    }
   },
   // 한 선수의 0.25초: 스킬 하나(준비된 것 중 가치가 가장 큰 것) + 평타
   act(g, f, a, chasing) {
@@ -403,7 +437,7 @@ const Sim2 = {
     if (s.sh) (ally.length ? ally : [a]).forEach(q => { const sh = CStats.shield(a, s.key, q); if (sh) this.addShield(g, q, sh.v, Math.max(1, Math.round(sh.dur)), a); });
     if (fx && fx.ch) a.castUntil = t + fx.ch;
     const ix = q => g.pl.indexOf(q);
-    g.sk.push({ t: g.t, i: ix(a), key: s.key, kind: s.kind, shape: s.shape, cc: s.cc, name: s.name, icon: s.icon, form: '', fx, from, to: o.to || [...a.pos], hit: hit.map(ix), miss: miss.map(ix), ally: ally.map(ix), big: !!f && f.size >= 4, far: !!far });
+    g.sk.push({ t: Sim.fxT(g), i: ix(a), key: s.key, kind: s.kind, shape: s.shape, cc: s.cc, name: s.name, icon: s.icon, form: '', fx, from, to: o.to || [...a.pos], hit: hit.map(ix), miss: miss.map(ix), ally: ally.map(ix), big: !!f && f.size >= 4, far: !!far });
     if (s.key === 'R' && hit.length >= 3 && ccd && g.r() < .6) Sim.line(g, 'ccMulti', { p: a.name, u: s.name, n: hit.length });
     return hit;
   },
@@ -477,16 +511,18 @@ const Sim2 = {
     const live = [...f.mem].filter(p => !p.dead && !p.fled), B = live.filter(p => p.side === 'B'), R = live.filter(p => p.side === 'R');
     if (!B.length || !R.length) return;
     const pB = this.pWin(g, B, R), go = new Set();
+    // v3: 거의 죽은 적을 칠 수 있고 나는 한 대 더 버틸 수 있으면 마무리하고 빠진다 (한 틱 남은 적을 두고 돌아서던 것)
+    const fin = (q, foes) => g.v3 && q.hp > this.incoming(g, q, foes) * 1.2 && foes.some(e => { const d = Sim.dist(e.pos, q.pos), reach = q.rng < 5 ? q.rng + 1.2 : q.rng + .3; if (d > reach + 1 || !Rift.los(q.pos, e.pos)) return false; const A = this.autoRaw(q, e); return !!A && this.frac(q, e, A) * this.mul(g, q, e) * 1.6 >= e.hp + (e.sh && e.sh.until > g.t ? e.sh.v : 0); });
     for (const [k, us, foes, pw] of [['B', B, R, pB], ['R', R, B, 1 - pB]]) {
       const ag = ({ safe: .06, norm: 0, aggr: -.06 })[g.side[k].ins.aggr] || 0;
       const home = ['top', 'mid', 'bot'].some(l => { const st = Sim.structOf(g, k, l); return /nexus|inhib/.test(st.kind) && Sim.dist(st.pos, f.at) < 18; });
-      if (g.t - f.t0 >= 2 && pw < .2 + ag && !home) { us.forEach(q => { if (g.r() < .75 + this.A(q, 'composure') * .15) go.add(q); }); continue; }
+      if (g.t - f.t0 >= 2 && pw < .2 + ag && !home) { us.forEach(q => { if (!fin(q, foes) && g.r() < .75 + this.A(q, 'composure') * .15) go.add(q); }); continue; }
       us.forEach(q => {
         const inc = this.incoming(g, q, foes), thr = (Sim.min(g) < 10 ? .4 : .3) + ag - this.A(q, 'survival') * .05;
-        if (q.hp < thr && (inc * 2 > q.hp || pw < .45) && !home && g.r() < .65 + this.A(q, 'survival') * .15 + this.A(q, 'composure') * .1) go.add(q);
+        if (q.hp < thr && (inc * 2 > q.hp || pw < .45) && !home && !fin(q, foes) && g.r() < .65 + this.A(q, 'survival') * .15 + this.A(q, 'composure') * .1) go.add(q);
       });
       // 둘 이상 잘렸고 숫자에서 밀리면 남은 팀원도 빠진다
-      const o = Sim.other(k); if (f.kills[o] >= 2 && us.length < foes.length && !home) us.forEach(q => { if (g.r() < .75) go.add(q); });
+      const o = Sim.other(k); if (f.kills[o] >= 2 && us.length < foes.length && !home) us.forEach(q => { if (!fin(q, foes) && g.r() < .75) go.add(q); });
     }
     go.forEach(p => { p.fled = f.id; Sim.retreat(g, p, 18); });
   },
@@ -652,7 +688,7 @@ const Sim2 = {
         a.cd2[s.key] = g.t + this.cdReal(a, s.key); this.pay(a, s.key);
         const hits = Skills.hits(a, s, s.fx, [...v.pos], v, foes, this.seg).filter(q => g.r() < this.hitP(g, a, s.fx, q, s)), ix = q => g.pl.indexOf(q);
         hits.forEach(q => { const dd = CStats.skillDmg(a, s.key, q); if (dd) { this.deal(g, a, q, this.frac(a, q, dd) * this.mul(g, a, q, true) * this.sx(a), null, { floor, tag: 'lane:' + s.key }); q.tradeT = g.t; } });
-        g.sk.push({ t: g.t, i: ix(a), key: s.key, kind: s.kind, shape: s.shape, cc: '', name: s.name, icon: s.icon, form: '', fx: s.fx, from: [...a.pos], to: [...v.pos], hit: hits.map(ix), miss: [], ally: [], big: false, kit: true });
+        g.sk.push({ t: Sim.fxT(g), i: ix(a), key: s.key, kind: s.kind, shape: s.shape, cc: '', name: s.name, icon: s.icon, form: '', fx: s.fx, from: [...a.pos], to: [...v.pos], hit: hits.map(ix), miss: [], ally: [], big: false, kit: true });
         continue;
       }
       if (d <= a.rng + L.step && g.r() < w * L.auto * (a.rng >= 3 ? 1.3 : .8)) {
@@ -679,7 +715,7 @@ const Sim2 = {
         a.cd2[s.key] = g.t + this.cdReal(a, s.key); this.pay(a, s.key);
         const hits = Skills.hits(a, s, s.fx, [...v.pos], v, foes, this.seg).filter(q => g.r() < this.hitP(g, a, s.fx, q, s)), ix = q => g.pl.indexOf(q);
         hits.forEach(q => { const d = CStats.skillDmg(a, s.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) * this.mul(g, a, q, true) * this.sx(a), null, { floor }); });
-        g.sk.push({ t: g.t, i: ix(a), key: s.key, kind: s.kind, shape: s.shape, cc: '', name: s.name, icon: s.icon, form: '', fx: s.fx, from: [...a.pos], to: [...v.pos], hit: hits.map(ix), miss: [], ally: [], big: false, kit: true });
+        g.sk.push({ t: Sim.fxT(g), i: ix(a), key: s.key, kind: s.kind, shape: s.shape, cc: '', name: s.name, icon: s.icon, form: '', fx: s.fx, from: [...a.pos], to: [...v.pos], hit: hits.map(ix), miss: [], ally: [], big: false, kit: true });
       } else if (S.dist(a.pos, v.pos) <= a.rng + .3) {
         this.deal(g, a, v, this.frac(a, v, this.autoRaw(a, v)) * .9 * this.mul(g, a, v), null, { floor }); a.hitTo = v; a.hitAt = g.t;
         if (S.dist(a.pos, v.pos) <= v.rng + .3 && g.r() < .6 + this.A(v, 'laning') * .2) { this.deal(g, v, a, this.frac(v, a, this.autoRaw(v, a)) * .7 * this.mul(g, v, a), null, { floor }); v.hitTo = a; v.hitAt = g.t; }   // 맞받아치기 (사거리 안이면)

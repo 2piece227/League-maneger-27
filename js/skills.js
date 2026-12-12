@@ -297,7 +297,7 @@ const Skills = {
       if (C) { const to = ally.length ? ally.filter(Boolean) : [p]; to.forEach(q => { const sh = CStats.shield(p, s.key, q); if (sh) q.sh = { v: Math.max(q.sh && q.sh.until > g.t ? q.sh.v : 0, sh.v), until: g.t + Math.max(1, Math.round(sh.dur / 2)) }; }); }
       // 채널링(진 궁 · 미스 포츈 궁 등): 그동안 제자리에 선다 (엔진 1초 ≈ 실제 2초)
       if (fx && fx.ch) p.hold = { to: [...p.pos], until: g.t + Math.ceil(fx.ch / 2) };
-      g.sk.push({ t: g.t, i: g.pl.indexOf(p), key: s.key, kind: s.kind, shape: s.shape, cc: s.cc, name: form === 'mega' && s.mega ? s.mega : s.name, icon: s.icon, form, fx,
+      g.sk.push({ t: Sim.fxT(g), i: g.pl.indexOf(p), key: s.key, kind: s.kind, shape: s.shape, cc: s.cc, name: form === 'mega' && s.mega ? s.mega : s.name, icon: s.icon, form, fx,
         from: [...p.pos], to, hit: hit.map(q => g.pl.indexOf(q)), miss: dg.miss.map(q => g.pl.indexOf(q)), ally: ally.filter(Boolean).map(q => g.pl.indexOf(q)), big: f.size >= 4 });
       // 해설: 여러 명을 묶은 이니시 궁
       if (s.key === 'R' && hit.length >= 3 && ['up', 'stun', 'pull', 'back'].includes(s.cc) && g.r() < .6)

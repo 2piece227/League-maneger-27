@@ -47,7 +47,7 @@ const Kit3 = {
     }
     const id = o.id || (src ? src.c + ':' : '') + type;
     k.st = k.st.filter(x => !(x.id === id && x.type === type));
-    k.st.push({ id, type, v, until: t + dur, src, tags: o.tags });
+    k.st.push({ id, type, v, until: t + dur, src, tags: o.tags, ...(this.curKey && this.curKey[0] === 'R' && src === q && dur >= .9 ? { ult: 1, t0: t } : {}) });   // 궁으로 자신에게 건 효과: 화면 궁 아이콘에 남은 시간 (올라프 R처럼 늘어나면 같이)
     if (C && C.hard) { q.cc = Math.max(q.cc || 0, t + dur); if (q.chan || (q.k3 && q.k3.chan)) { q.chan = null; if (q.k3) q.k3.chan = null; q.castUntil = 0; } }
     if (type === 'root') { q.slow = Math.max(q.slow || 0, g.t + dur); q.slowV = Math.max(q.slow > g.t ? q.slowV || 0 : 0, .95); }
     if (type === 'stasis') q.stasis = Math.max(q.stasis || 0, t + dur);
@@ -291,7 +291,7 @@ const Kit3 = {
     if (S.max) { const mine = k.units.filter(u => u.name === S.name && u.until > t); while (mine.length + n > S.max) { const o = mine.shift(); o.until = 0; } }
     for (let i = 0; i < n; i++) {
       const at = S.at === 'target' && ctx.tg ? [...ctx.tg.pos] : S.at === 'to' && ctx.to ? [...ctx.to] : [...a.pos];
-      k.units.push({ name: S.name, pos: Sim.clampP([at[0] + (g.r() - .5) * .8, at[1] + (g.r() - .5) * .8]), hp: S.hp ?? 1, until: t + (S.dur || 10), S, key: ctx.key, acc: 0 });
+      k.units.push({ name: S.name, pos: Sim.clampP([at[0] + (g.r() - .5) * .8, at[1] + (g.r() - .5) * .8]), hp: S.hp ?? 1, until: t + (S.dur || 10), S, key: ctx.key || this.curKey, t0: t, c: a.c, acc: 0 });
     }
     k.units = k.units.filter(u => u.until > t);
   },
@@ -513,6 +513,17 @@ const Kit3 = {
 
   // ---------- 시전 ----------
   cast(g, f, a, o, foes, us, far) {
+    const k0 = this.curKey; this.curKey = o.s.key;
+    try { return this.cast0(g, f, a, o, foes, us, far); } finally { this.curKey = k0; }
+  },
+  // 궁 효과 남은 시간 (화면): [남은 초, 전체 초] — 궁으로 자신에게 건 상태 중 가장 오래 남은 것
+  ultLeft(g, p) {
+    if (!p.k3) return null; const t = this.t(g); let best = null;
+    for (const x of p.k3.st) if (x.ult && x.until > t) { const left = x.until - t, tot = Math.max(left, x.until - x.t0); if (!best || left > best[0]) best = [left, tot]; }
+    for (const u of p.k3.units || []) if (u.key && u.key[0] === 'R' && u.until > t && u.hp > 0 && u.t0 != null) { const left = u.until - t; if (!best || left > best[0]) best = [left, Math.max(left, u.until - u.t0)]; }
+    return best;
+  },
+  cast0(g, f, a, o, foes, us, far) {
     const sk = o.s, sp = sk.k3, t = this.t(g), k = this.st(a), D = Sim.dist, from = [...a.pos];
     this.g = g;
     // 재사용 대기 · 충전 · 재시전
@@ -559,7 +570,7 @@ const Kit3 = {
     const P = this.P(a); if (P && P.cast) P.cast(g, a, sk, hit, ctx);
     if (Sim3.H.skill.length) { const c2 = { s: sk, hits: hit, f }; for (const fn of Sim3.H.skill) fn(g, a, null, c2); }
     const ix = q => g.pl.indexOf(q), ally = o.ally || [];
-    (g.sk ||= []).push({ t: g.t, i: ix(a), key: sk.key[0], kind: sk.kind, shape: sk.shape, cc: sk.cc, name: sk.name, icon: sk.icon, form: sk.form || '', fx: sk.fx, from, to: ctx.to, hit: hit.map(ix), miss: miss.map(ix), ally: ally.map(ix), big: !!f && f.size >= 4, far: !!far });
+    (g.sk ||= []).push({ t: Sim.fxT(g), i: ix(a), key: sk.key[0], kind: sk.kind, shape: sk.shape, cc: sk.cc, name: sk.name, icon: sk.icon, form: sk.form || '', fx: sk.fx, from, to: ctx.to, hit: hit.map(ix), miss: miss.map(ix), ally: ally.map(ix), big: !!f && f.size >= 4, far: !!far });
     if (sk.key[0] === 'R' && hit.length >= 3 && sk.cc && sk.cc !== 'slow' && g.r() < .6) Sim.line(g, 'ccMulti', { p: a.name, u: sk.name, n: hit.length });
     return hit;
   },

@@ -276,3 +276,16 @@ body:has(.lv4) .mu:hover { opacity: 1; }
   .lv4 .lv-dopen { position: static; }
   .lv4 .lv-drawer { left: 4px; right: 4px; width: auto; top: 52px; bottom: calc(var(--bh) + 4px); }
 }
+
+/* KDA 점수표 창 (KDA 버튼 · Tab) — 한타 중에도, 가운데 카드가 돌아가도 그대로 */
+.lv4 .lv-kdabox { display: none; position: absolute; left: 50%; top: 86px; transform: translateX(-50%); z-index: 40; width: min(760px, 96vw); max-height: calc(100% - 120px); overflow: auto;
+  background: linear-gradient(180deg, rgba(14, 16, 40, .96), rgba(8, 10, 26, .97)); border-top: 3px solid #6f5cd8; border-radius: 6px; box-shadow: 0 8px 30px rgba(0, 0, 0, .55); color: #fff; cursor: pointer; }
+.lv4 .lv-kdabox.on { display: block; }
+.lv4 .lv-kdabox .hd { display: flex; align-items: baseline; gap: 10px; padding: 8px 12px 2px; }
+.lv4 .lv-kdabox .hd small { color: #9aa3bd; font-size: 11px; }
+.lv4 .lv-kdabox .lv-board { height: auto; gap: 6px; padding: 6px 10px 10px; }
+.lv4 .lv-kda.on { background: #6f5cd8; color: #fff; }
+/* 수동 카메라: 끌어서 옮기기 */
+.lv4 .lv-view.lv-manual { cursor: grab; touch-action: none; }
+.lv4 .lv-view.lv-manual:active { cursor: grabbing; }
+@media (max-width: 760px) { .lv4 .lv-kdabox { top: 64px; } .lv4 .lv-kdabox .lv-board .br { font-size: 10px; } }
