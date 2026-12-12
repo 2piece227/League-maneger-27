@@ -105,10 +105,24 @@ const Vision = {
     const f = Sim.fountain(k); out.push([f[0], f[1], 14]);
     return out;
   },
+  // sources()와 같은 시야 원들 안에 pos가 있나 — 목록을 만들지 않고 바로 검사 (seen이 아주 자주 불린다)
+  inSight(g, k, pos) {
+    const px = pos[0], py = pos[1], hit = (x, y, r) => (x - px) * (x - px) + (y - py) * (y - py) < r * r;
+    for (const p of g.pl) if (p.side === k && !p.dead && hit(p.pos[0], p.pos[1], 10)) return true;
+    for (const w of g.wards || []) if (w.side === k && hit(w.at[0], w.at[1], w.type === 'control' ? 8 : 9)) return true;
+    const T = Rift.TOWER[k], thp = g.side[k].thp;
+    for (const l of ['top', 'mid', 'bot']) { const L = T[l]; for (let i = 0; i < L.length; i++) if (thp[l][i] > 0) { const q = Rift.pos(L[i]); if (hit(q[0], q[1], 11)) return true; } }
+    if (g.wv) for (const l of ['top', 'mid', 'bot']) for (const w of g.wv[l][k]) if (w.n > .05 && hit(w.p[0], w.p[1], 7)) return true;
+    const f = Sim.fountain(k); return hit(f[0], f[1], 14);
+  },
   cover(g, k) {
-    const src = this.sources(g, k); let n = 0, c = 0;
-    for (let y = 2; y < 100; y += 4) for (let x = 2; x < 100; x += 4) { n++; if (src.some(([sx, sy, r]) => (sx - x) ** 2 + (sy - y) ** 2 < r * r)) c++; }
-    return Math.round(c / n * 100);
+    // 25×25 칸(2, 6, … 98)마다 시야 원 안인지 — 원마다 닿는 칸만 표시해 센다 (칸 × 원 전부 비교보다 빠르고 결과는 같다)
+    const src = this.sources(g, k), N = 25, on = this._cv || (this._cv = new Uint8Array(N * N)); on.fill(0); let c = 0;
+    for (const [sx, sy, r] of src) {
+      const i0 = Math.max(0, Math.ceil((sx - r - 2) / 4)), i1 = Math.min(N - 1, Math.floor((sx + r - 2) / 4)), j0 = Math.max(0, Math.ceil((sy - r - 2) / 4)), j1 = Math.min(N - 1, Math.floor((sy + r - 2) / 4));
+      for (let j = j0; j <= j1; j++) { const y = 2 + j * 4; for (let i = i0; i <= i1; i++) { const x = 2 + i * 4; if (!on[j * N + i] && (sx - x) ** 2 + (sy - y) ** 2 < r * r) { on[j * N + i] = 1; c++; } } }
+    }
+    return Math.round(c / (N * N) * 100);
   },
   // 부쉬 (맵 그림 기준 [x, y, 반지름] %, 아래쪽 절반만 적고 위쪽은 점대칭으로)
   BUSH0: [[56.5, 57, 1.3], [59.5, 54.5, 1.3], [66.9, 57.9, 1.4], [69.8, 70.6, 1.4], [57, 66.1, 1.3], [83.6, 84.3, 1.8], [87, 80.3, 1.3], [79.5, 88, 1.4],
@@ -118,7 +132,7 @@ const Vision = {
   bushAt(pos) { const B = this.BUSH; for (let i = 0; i < B.length; i++) { const [x, y, r] = B[i]; if ((x - pos[0]) ** 2 + (y - pos[1]) ** 2 < (r + .6) ** 2) return i; } return -1; },
   // k팀이 그 자리를 보나: 시야 원 안 + 부쉬 안이면 같은 부쉬에 들어가 있거나(바로 옆 2.5 포함) 그 부쉬에 와드가 있어야 보인다
   seen(g, k, pos) {
-    if (!this.sources(g, k).some(([x, y, r]) => (x - pos[0]) ** 2 + (y - pos[1]) ** 2 < r * r)) return false;
+    if (!this.inSight(g, k, pos)) return false;
     const b = this.bushAt(pos); if (b < 0) return true;
     return g.pl.some(p => p.side === k && !p.dead && (this.bushAt(p.pos) === b || Sim.dist(p.pos, pos) < 2.5)) || (g.wards || []).some(w => w.side === k && this.bushAt(w.at) === b);
   },
