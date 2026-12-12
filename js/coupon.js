@@ -13,7 +13,7 @@ window.Coupon = {
   },
   redeem(raw) {
     const code = this.norm(raw); if (!code) return '쿠폰 코드를 입력하세요.';
-    if (code === 'PRESENT') {   // 목록에 없는 숨김 코드: 설정 옆 '관리자' 메뉴
+    if (code === 'BIBOTONG') {   // 목록에 없는 숨김 코드: 설정 옆 '관리자' 메뉴
       try { localStorage.setItem('lm27.adminStats', '1'); } catch (e) {} try { if (typeof Router !== 'undefined' && document.getElementById('tb-menu')) Router.onChange(); } catch (e) {}
       return { ok: true, msg: '관리자 메뉴가 열렸어요 — 상단바 설정 옆' };
     }
