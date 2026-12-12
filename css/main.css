@@ -776,6 +776,31 @@ html { -webkit-tap-highlight-color: transparent; }
 .al-hd i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
 .al-hd i.m { background: #fff3a8; } .al-hd i.g { background: #9aa3b8; }
 .al-hd-sum { margin-left: auto; font-weight: 700; }
+.al-mode { margin-bottom: 18px; }
+.al-mode h3 { margin: 0 0 8px; font-size: 15px; color: #fff3a8; }
+.al-t2 th, .al-t2 td { padding: 9px 12px; font-size: 13px; }
+.al-t2 thead th { text-align: right; } .al-t2 thead th:first-child { text-align: left; }
+.al-fold .al-t2 thead th:nth-child(2) { text-align: left; }
+.al-b { font-weight: 700; }
+.al-fold { margin-top: 8px; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; }
+.al-fold summary { cursor: pointer; padding: 10px 14px; font-size: 13px; font-weight: 600; list-style: none; }
+.al-fold summary::before { content: '▸'; display: inline-block; margin-right: 8px; transition: transform .15s; }
+.al-fold[open] summary::before { transform: rotate(90deg); }
+.al-fold[open] summary small { display: none; }
+.al-fold summary small { opacity: .5; font-weight: 400; margin-left: 6px; }
+.al-fold .al-table { border: 0; border-radius: 0; }
+.al-mtop th, .al-mtop td { border-top: 1px solid rgba(255,255,255,.14); }
+.al-rank { list-style: none; margin: 0; padding: 0; }
+.al-rank li { display: grid; grid-template-columns: 30px minmax(90px, 160px) auto auto 1fr auto; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.06); }
+.al-rank li:first-child { border-top: 0; }
+.al-rk { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: rgba(255,255,255,.08); }
+.al-rk.r1 { background: #fff3a8; color: #222; } .al-rk.r2 { background: #d9dde6; color: #222; } .al-rk.r3 { background: #e0b48a; color: #222; }
+.al-rank em { font-style: normal; font-size: 11px; padding: 2px 8px; border-radius: 99px; }
+.al-rank em.m { background: rgba(255,243,168,.15); color: #fff3a8; } .al-rank em.g { background: rgba(154,163,184,.18); color: #c4cad8; }
+.al-rank small { opacity: .5; font-size: 11px; }
+.al-rbar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; } .al-rbar i { display: block; height: 100%; background: #fff3a8; border-radius: 99px; }
+.al-rt { text-align: right; min-width: 92px; font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) { .al-rank li { grid-template-columns: 26px 1fr auto; } .al-rank small, .al-rbar, .al-rank em { display: none; } .al-t2 { display: block; overflow-x: auto; white-space: nowrap; } }
 .al-col:hover { filter: brightness(1.2); }
 @media (max-width: 720px) { .al-charts { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .al-table th, .al-table td { padding: 9px 8px; font-size: 13px; } }

@@ -43,6 +43,48 @@ const AdminLog = {
     <div class="al-legend"><i class="m"></i>로그인 기기 <i class="g"></i>비로그인 기기</div>
     <div class="al-hd-box">${this.hourDetail(sel)}</div>`;
   },
+  // 메뉴 · 탭 목록: 커리어는 상단바 메뉴(NAV)를 그대로 (이 파일을 읽을 때 찍어 둔다), 판타지는 판타지 모드 메뉴 (js/fantasy.js에서 바꾸는 모양)
+  CAREER_NAV: (typeof NAV !== 'undefined' ? NAV : []).filter(m => m.id !== 'admin').map(m => ({ label: m.label, tabs: m.tabs.filter(t => !t[2]).map(t => t[1]) })),
+  FANTASY_NAV: [
+    { label: '홈', tabs: ['대시보드', '메시지', '일정', '뉴스'] },
+    { label: '이벤트', tabs: ['일일보상', '교환', '쿠폰센터', '기간 이벤트'] },
+    { label: '판타지', tabs: ['내 카드', '컬렉션', '팩 상점', '온라인 대련'] },
+    { label: '선수단', tabs: ['선수단', '전술', '선수 비교'] },
+    { label: '경기', tabs: ['대회', '기록', '밴픽', '경기'] },
+    { label: '훈련', tabs: ['팀 훈련 일정', '개인 훈련', '스크림'] },
+    { label: '구단', tabs: ['코칭스태프', '구단 정보'] },
+    { label: '커리어', tabs: ['감독', '업적'] },
+    { label: '설정', tabs: ['저장', '게임 설정', '플레이 기록'] },
+  ],
+  // 예시 값: 이름마다 고정된 가중치 × 기간
+  seed(str) { let h = 7; for (const c of str) h = (h * 31 + c.charCodeAt(0)) % 9973; return h / 9973; },
+  tbl(head, rows) { return `<table class="al-table al-t2"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`; },
+  modeBox(key, title, M, navs) {
+    const N = v => v.toLocaleString(), H = s => this.hms(s);
+    const sum = this.tbl(['비로그인 기기', '로그인 기기', '총 사용 시간', '비로그인 사용 시간', '로그인 사용 시간'],
+      `<tr><td class="al-n">${N(M.gd)}대</td><td class="al-n">${N(M.md)}대</td><td class="al-n al-b">${H(M.gs + M.ms)}</td><td class="al-n">${H(M.gs)}</td><td class="al-n">${H(M.ms)}</td></tr>`);
+    // 탭별 시간은 모드 총 시간을 가중치로 나눈 값 (합계 = 위 표), 기기 수는 그 탭을 한 번이라도 연 기기
+    const all = navs.flatMap(m => m.tabs.map(t => ({ m: m.label, t, w: .15 + this.seed(key + m.label + t) * .85 }))), W = all.reduce((a, x) => a + x.w, 0);
+    const rows = navs.map(m => m.tabs.map((t, ti) => { const x = all.find(y => y.m === m.label && y.t === t), f = x.w / W, r = { gd: Math.max(1, Math.round(M.gd * Math.min(1, x.w * .9))), md: Math.max(1, Math.round(M.md * Math.min(1, x.w * .95))), gs: Math.round(M.gs * f), ms: Math.round(M.ms * f) }; return `<tr class="${ti ? '' : 'al-mtop'}"><th>${ti ? '' : m.label}</th><td>${t}</td><td class="al-n">${N(r.gd)}대</td><td class="al-n">${N(r.md)}대</td><td class="al-n">${H(r.gs)}</td><td class="al-n">${H(r.ms)}</td><td class="al-n al-b">${H(r.gs + r.ms)}</td></tr>`; }).join('')).join('');
+    const open = (this.openBox ||= {})[key];
+    return `<section class="al-mode"><h3>${title}</h3>${sum}
+      <details class="al-fold" data-k="${key}"${open ? ' open' : ''}><summary>메뉴 · 탭별 이용 시간 <small>펼치기</small></summary>
+        ${this.tbl(['메뉴', '탭', '비로그인 기기', '로그인 기기', '비로그인 시간', '로그인 시간', '총 시간'], rows)}
+      </details></section>`;
+  },
+  logBody(d) {
+    const C = d.career, F = d.fantasy, N = v => v.toLocaleString(), H = s => this.hms(s);
+    const gd = C.gd + F.gd, md = C.md + F.md, gs = C.gs + F.gs, ms = C.ms + F.ms;
+    const top = this.tbl(['전체 기기', '비로그인 기기', '로그인 기기', '총 사용 시간 (커리어 + 판타지)', '비로그인 사용 시간', '로그인 사용 시간'],
+      `<tr class="al-live"><td class="al-n">${N(gd + md)}대</td><td class="al-n">${N(gd)}대</td><td class="al-n">${N(md)}대</td><td class="al-n">${H(gs + ms)}</td><td class="al-n">${H(gs)}</td><td class="al-n">${H(ms)}</td></tr>`);
+    return `<section class="al-mode"><h3>전체</h3>${top}</section>${this.modeBox('career', '커리어 모드', C, this.CAREER_NAV)}${this.modeBox('fantasy', '판타지 모드', F, this.FANTASY_NAV)}`;
+  },
+  // 그래프 탭: 가장 오래 플레이한 사용자 TOP 5 (예시) — 로그인 사용자는 이름, 비로그인은 기기 번호 앞자리
+  top5() {
+    const n = this.days >= 91 ? 140 : this.days, k = Math.sqrt(n);
+    const U = [['예시유저1', 1, 'career', 9.4], ['예시유저2', 1, 'fantasy', 8.1], ['기기 #a3f9', 0, 'career', 7.2], ['예시유저3', 1, 'career', 6.6], ['기기 #07c2', 0, 'fantasy', 5.3]];
+    return `<div class="al-chart al-trend"><h4>이용 시간 TOP 5 <small>${this.label(this.days)}</small></h4><ol class="al-rank">${U.map(([nm, mem, mode, h], i) => { const s = Math.round(h * 3600 * k * (1 + this.seed(nm) * .2)); return `<li><span class="al-rk r${i + 1}">${i + 1}</span><b>${nm}</b><em class="${mem ? 'm' : 'g'}">${mem ? '로그인' : '비로그인'}</em><small>주로 ${mode === 'career' ? '커리어' : '판타지'}</small><span class="al-rbar"><i style="width:${h / 9.4 * 100}%"></i></span><b class="al-rt">${this.hms(s)}</b></li>`; }).join('')}</ol></div>`;
+  },
   render(el, tab = 'log') {
     this.tab = tab;
     el.innerHTML = `<div class="cr-page al-page">
@@ -73,16 +115,7 @@ const AdminLog = {
     const row = (mode, kind, dv, s, cls = '') => `<tr class="${cls}"><th>${mode}</th><td>${kind}</td><td class="al-n">${N(dv)}대</td><td class="al-n">${this.hms(s)}</td></tr>`;
     const cs = C.ms + C.gs, fs = F.ms + F.gs, cp = Math.round(cs / (cs + fs) * 1000) / 10;
     const md = C.md + F.md, gd = C.gd + F.gd, mp = Math.round(md / (md + gd) * 1000) / 10;
-    if (this.tab !== 'graph') { el.querySelector('.al-body').innerHTML = `
-      <table class="al-table">
-        <thead><tr><th>모드</th><th>구분</th><th>접속 기기</th><th>총 접속 시간</th></tr></thead>
-        <tbody>
-          <tr class="al-live"><th colspan="2">지금 접속 중</th><td class="al-n" colspan="2">${N(d.online)}명 <small>(로그인 ${d.onlineMember} · 비로그인 ${d.online - d.onlineMember})</small></td></tr>
-          ${row('커리어 모드', '로그인', C.md, C.ms)}${row('', '비로그인', C.gd, C.gs)}${row('', '합계', C.md + C.gd, cs, 'al-sum')}
-          ${row('판타지 모드', '로그인', F.md, F.ms)}${row('', '비로그인', F.gd, F.gs)}${row('', '합계', F.md + F.gd, fs, 'al-sum')}
-        </tbody>
-      </table>
-`; return; }
+    if (this.tab !== 'graph') { el.querySelector('.al-body').innerHTML = this.logBody(d); el.querySelectorAll('.al-fold').forEach(f => f.ontoggle = () => { (this.openBox ||= {})[f.dataset.k] = f.open; }); return; }
     const nd = Math.min(90, this.days);
     el.querySelector('.al-body').innerHTML = `
       <div class="al-charts al-charts-g">
@@ -96,6 +129,7 @@ const AdminLog = {
           <div class="al-pie-wrap"><div class="al-pie" style="--a:${mp}%"><div class="al-pie-in"><b>${N(md + gd)}</b><small>전체 기기</small></div></div>
             <div class="al-legend al-legend-v"><div><i class="m"></i>로그인 <b>${mp}%</b> <small>${N(md)}대</small></div><div><i class="g"></i>비로그인 <b>${Math.round((100 - mp) * 10) / 10}%</b> <small>${N(gd)}대</small></div></div></div>
         </div>
+      ${this.top5()}
       <div class="al-chart al-trend">
         <h4>시간대별 사용량 <small>${nd === 1 ? '오늘' : `최근 ${nd}일 평균`} · 한 시간마다 접속 기기 (한국 시간)</small></h4>
         ${this.hourSvg()}
