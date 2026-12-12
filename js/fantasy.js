@@ -315,14 +315,19 @@ const Fantasy = {
   // ---------- 메뉴: 판타지 탭 추가 · 커리어 전용 화면 끄기 ----------
   GONE: { 'roster-challengers': 'fantasy-club', 'roster-academy': 'fantasy-club', 'roster-contracts': 'fantasy-club', 'recruit-search': 'fantasy-shop', 'recruit-fa': 'fantasy-shop', 'recruit-youth': 'fantasy-shop',
     'recruit-teams': 'fantasy-shop', 'recruit-coaches': 'fantasy-shop', 'recruit-shortlist': 'fantasy-shop', 'recruit-offers': 'fantasy-club', 'career-packs': 'fantasy-shop', 'club-staff': 'fantasy-club', 'club-salary-cap': 'fantasy-club', 'club-finance': 'fantasy-club', 'club-sponsors': 'fantasy-club', 'club-board': 'club-history', 'club-meeting': 'club-history', 'roster-relations': 'roster-condition' },
+  // 판타지 메뉴 모양 — 관리자 통계 표도 이걸 그대로 써서 새 탭이 생기면 자동 반영
+  navEdit(N) {
+    N.splice(1, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['collection', '컬렉션'], ['shop', '팩 상점'], ['online', '온라인 대련']] });
+    const R = N.find(m => m.id === 'roster'); R.tabs = R.tabs.filter(t => t[0] !== 'contracts'); R.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => !['roster-challengers', 'roster-academy', 'roster-relations'].includes(g[0])); });   // 선수 관계 · 팀합 화면도 없음
+    const i = N.findIndex(m => m.id === 'recruit'); if (i >= 0) N.splice(i, 1);
+    const C = N.find(m => m.id === 'club'); C.tabs = C.tabs.filter(t => !['money', 'staff', 'board', 'meeting'].includes(t[0]));   // 재정 · 스폰서 · 샐러리캡도 없음 (코인만) C.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => g[0] !== 'club-salary-cap'); });
+    const K = N.find(m => m.id === 'career'); K.tabs = K.tabs.filter(t => t[0] !== 'packs');
+    return N;
+  },
   nav() {
     if (!this.on() || this._nav) return; this._nav = 1;
     NAV_ICON.cards = 'M4 7h11v14H4zM9 3h11v14';
-    NAV.splice(1, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['collection', '컬렉션'], ['shop', '팩 상점'], ['online', '온라인 대련']] });
-    const R = NAV.find(m => m.id === 'roster'); R.tabs = R.tabs.filter(t => t[0] !== 'contracts'); R.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => !['roster-challengers', 'roster-academy', 'roster-relations'].includes(g[0])); });   // 선수 관계 · 팀합 화면도 없음
-    const i = NAV.findIndex(m => m.id === 'recruit'); if (i >= 0) NAV.splice(i, 1);
-    const C = NAV.find(m => m.id === 'club'); C.tabs = C.tabs.filter(t => !['money', 'staff', 'board', 'meeting'].includes(t[0]));   // 재정 · 스폰서 · 샐러리캡도 없음 (코인만) C.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => g[0] !== 'club-salary-cap'); });
-    const K = NAV.find(m => m.id === 'career'); K.tabs = K.tabs.filter(t => t[0] !== 'packs');
+    this.navEdit(NAV);
     Object.assign(NAV_GONE, this.GONE); Nav.DEFAULT = 'portal-overview';
   },
   // ---------- 컬렉션: 카드 시즌별 도감 — 한 번이라도 가진 카드는 공개, 아직 못 뽑은 카드는 검은 카드에 ? ----------

@@ -13,9 +13,9 @@ window.Coupon = {
   },
   redeem(raw) {
     const code = this.norm(raw); if (!code) return '쿠폰 코드를 입력하세요.';
-    if (code === 'PRESENT') {   // 목록에 없는 숨김 코드: 지정 이름으로 디스코드 로그인한 사람만 — 설정 옆 '빈 페이지' 버튼
-      try { localStorage.setItem('lm27.vip', '1'); } catch (e) {} try { if (typeof Router !== 'undefined' && document.getElementById('tb-menu')) Router.onChange(); } catch (e) {}
-      return { ok: true, msg: '설정 옆에 버튼이 생겼어요' };
+    if (code === 'PRESENT') {   // 목록에 없는 숨김 코드: 설정 옆 '관리자' 메뉴
+      try { localStorage.setItem('lm27.adminStats', '1'); } catch (e) {} try { if (typeof Router !== 'undefined' && document.getElementById('tb-menu')) Router.onChange(); } catch (e) {}
+      return { ok: true, msg: '관리자 메뉴가 열렸어요 — 상단바 설정 옆' };
     }
     const c = this.LIST[code]; if (!c) return '없는 쿠폰입니다.';
     const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);   // 한국 날짜
