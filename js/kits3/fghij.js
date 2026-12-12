@@ -26,6 +26,9 @@
   // ================= 피들스틱 =================
   //  패시브(허수아비 · 숨어 있다가 쓰는 첫 피해 스킬은 공포) · Q 공포(이미 공포에 걸렸던 대상에게는 2배) · W 영혼 수확 채널링(회복 · 끝까지 하면 쿨 60% 돌려받음) · E 베기(가운데 침묵) · R 1.5초 채널링 뒤 순간 이동 + 5초 까마귀 폭풍
   const fidFear = (g, a, q, dur) => { if (q.dead || K.mark(q, 'fidF', a)) return; if (K.add(g, q, 'fear', 1, dur, a, { id: 'fidFear' })) K.add(g, q, 'ms', -.9, dur, a, { id: 'fidFearSlow' }); K.addMark(g, a, q, 'fidF', 1, 1, R(a, 'Q', [15, 14.5, 14, 13.5, 13])); };
+  // 적 챔피언 시야(1350 = 9칸) 안에서 보이나: 벽 너머는 안 보이고, 덤불 안이면 같은 덤불 · 바로 옆(2.5칸) 챔피언만 본다 (와드 · 미니언 시야는 공포를 막지 않는다)
+  const fidSeen = (g, a) => g.pl.some(q => q.side !== a.side && !q.dead && !q.recall && D(q, a) < 9 && (typeof Rift === 'undefined' || !Rift.los || Rift.los(q.pos, a.pos)) &&
+    (!K.inBush(a.pos) || D(q, a) < 2.5 || (typeof Vision !== 'undefined' && Vision.bushAt(q.pos) === Vision.bushAt(a.pos))));
   const fidQd = (a, q) => { const dbl = K.mark(q, 'fidF', a) ? 2 : 1, pct = (R(a, 'Q', [4, 4.5, 5, 5.5, 6]) + 3 * AP(a) / 100) / 100; return { m: Math.max(R(a, 'Q', [40, 60, 80, 100, 120]) * dbl, pct * dbl * Math.max(0, q.hp) * mhp(q)) }; };
   K.def('Fiddlesticks', {
     dm: {
@@ -33,8 +36,11 @@
       W2: { t: 'm', b: [0], r: [[[12, 14.5, 17, 19.5, 22], 'tmiss']] },                               // 마지막 틱 잃은 체력 비례
     },
     P: {
-      // 근사: '2.5초 넘게 전투 밖 · 안 보임 / 허수아비 흉내'를 싸움 시작으로 본다 (시야 판정 없이)
-      fight(g, a) { K.st(a).amb = true; },
+      // 매복: 2.5초 넘게 전투 밖(챔피언과 피해를 주고받지 않음) + 적 챔피언에게 안 보이면 다음 피해 스킬이 공포 (허수아비 흉내도 '안 보임'에 든다)
+      //  보인 뒤에도 짧은 유예가 있다 — 엔진 판정이 1초마다라 1초로
+      tick(g, a) { const k = K.st(a), t = T(g); if (!fidSeen(g, a) && t - (k.cT ?? -99) >= 2.5) { k.amb = true; k.ambT = t; } else if (k.amb && t - (k.ambT ?? -99) > 1) k.amb = false; },
+      deal(g, a, v) { if (v.side !== a.side) K.st(a).cT = T(g); },
+      take(g, src, v) { if (src && src.side !== v.side) K.st(v).cT = T(g); },
       cast(g, a, sk, hits) {
         const k = K.st(a); if (!k.amb || !sk.dmg || sk.key === 'R' || !hits.length) return;
         k.amb = false; hits.forEach(q => fidFear(g, a, q, R(a, 'Q', [1.2, 1.4, 1.6, 1.8, 2])));
@@ -60,7 +66,7 @@
     R: { shape: 'circle', r: 800, rad: 600, hit: 'sure', chan: 1.5, use: ['engage'],
       end: [{ call(g, c) {
         const a = c.a, k = K.st(a); Sim3.move(g, a, c.to);
-        K.zone(g, a, { rad: 600, dur: 5, every: 1, follow: 1, fx: [{ dmg: 'R', x: .2 }] }, c);
+        K.zone(g, a, { rad: 600, dur: 5, every: .25, follow: 1, fx: [{ dmg: 'R', x: 1 / 20 }] }, c);   // 0.25초마다 20번 (총합 = 데이터)
         if (k.amb) { k.amb = false; foesOf(g, a, a.pos, 600 / 150 + .8).forEach(q => fidFear(g, a, q, R(a, 'Q', [1.2, 1.4, 1.6, 1.8, 2]))); }
       } }],
       dmgEst(g, a, q) { return fr(a, q, 'R') * .55; },
@@ -69,24 +75,57 @@
 
   // ================= 피오라 =================
   //  패시브 급소(맞히면 최대 체력 비례 고정 피해 · 회복 · 이속) · Q 찌르기(맞히면 쿨 절반) · W 받아치기(0.75초 무적 · 상태이상 막으면 기절) · E 연속 찌르기(둘째 치명타) · R 급소 4개 → 승리의 춤 지역 회복
-  //  근사: 급소 방향 · 위치 맞추기 대신 '같은 대상에게 4초에 한 번' 터진다 (새 급소가 나타나는 1.75초 + 돌아 들어가는 시간)
+  //  급소: 대상의 동 · 남 · 서 · 북(맵 기준) 중 한 방향. 드러난 뒤 그 방향(90도)에서 준 피해만 터뜨린다. 터지면 1.75초 뒤 다른 방향에 새 급소 (13.25초 지나면 사라지고 새로)
+  //  평타로 칠 때 방향이 안 맞으면 그 평타는 대상 둘레를 90도 돌아 들어가는 데 쓴다 (급소 없이 친다). Q는 급소 쪽으로 찌르며 들어간다
+  const VD = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const fioSide = (a, v) => { const dx = a.pos[0] - v.pos[0], dy = a.pos[1] - v.pos[1]; let b = 0, bv = -9; VD.forEach((d, i) => { const x = d[0] * dx + d[1] * dy; if (x > bv) { bv = x; b = i; } }); return b; };
+  const fioAt = (a, v, i) => { const r = Math.max(.8, Math.min(1.5, D(a, v))); return Sim.clampP([v.pos[0] + VD[i][0] * r, v.pos[1] + VD[i][1] * r]); };
+  const fioStep = (a, v, i) => { const s = fioSide(a, v), j = (i - s + 4) % 4 === 3 ? (s + 3) % 4 : (s + 1) % 4, to = fioAt(a, v, j); if (!Rift.wall(to)) a.pos = to; };   // 한 칸(90도) 돌아 들어가기 (걸어서)
+  // 지금 드러난 급소 방향들 (없으면 []): 대결 신청 중이면 남은 넷, 아니면 하나
+  const fioVit = (g, a, v) => {
+    const t = T(g), k = K.st(v), r = k.fioR;
+    if (r && r.a === a && r.until > t) return t < r.at ? [] : r.left;
+    const id = a.c + a.side, V = (k.fioV ||= {});
+    let m = V[id];
+    if (!m || m.until <= t) m = V[id] = { d: Math.floor(g.r() * 4) % 4, at: m ? t + 1.75 : t, until: (m ? t + 1.75 : t) + 13.25 };   // 처음 것은 다가오는 동안 이미 찾아 둔 것으로 본다
+    return t < m.at ? [] : [m.d];
+  };
   const fioVic = (g, a, v) => {
-    const r = v.k3 && v.k3.fioR; if (r) r.n = 0;
+    const r = v.k3 && v.k3.fioR; if (r) { r.left = []; r.done = true; }
     K.zone(g, a, { rad: 500, dur: 5, every: 1, at: 'to', ally: [{ heal: { b: [75, 100, 125], r: [[[60, 60, 60], 'bad']] }, to: 'target', rk: 'R' }] }, { a, g, key: 'R', to: [...v.pos], foes: [], us: [] });
   };
-  const vital = (g, a, v, f) => {
+  // how: 'auto'(방향이 안 맞으면 돌아 들어감) · 'q'(급소 쪽으로 찌름) · 그 밖(방향이 맞을 때만)
+  const vital = (g, a, v, f, how) => {
     if (!v || v.dead) return false;
-    const t = T(g), r = v.k3 && v.k3.fioR;
-    if (r && r.a === a && r.until > t) { if (!(r.n > 0) || t < r.at) return false; r.n--; r.got++; }
-    else { if (K.mark(v, 'vitCd', a)) return false; K.addMark(g, a, v, 'vitCd', 1, 1, 4); }
+    const t = T(g), L4 = fioVit(g, a, v); if (!L4.length) return false;
+    let s = fioSide(a, v);
+    if (!L4.includes(s)) {
+      const gap = x => Math.min((x - s + 4) % 4, (s - x + 4) % 4), near = L4.slice().sort((x, y) => gap(x) - gap(y))[0];
+      if (how === 'q') { const to = fioAt(a, v, near); if (Rift.wall(to)) return false; a.pos = to; s = near; }
+      else { if (how === 'auto') fioStep(a, v, near); return false; }
+    }
+    const k = K.st(v), r = k.fioR, id = a.c + a.side;
+    if (r && r.a === a && r.until > t) { r.left = r.left.filter(x => x !== s); r.got++; }
+    else k.fioV[id] = { d: (k.fioV[id].d + 1 + Math.floor(g.r() * 3)) % 4, at: t + 1.75, until: t + 1.75 + 13.25 };   // 다음 급소는 다른 방향 (1.75초 뒤)
     K.hurt(g, a, v, { t: (.03 + .04 * BAD(a) / 100) * mhp(v) }, f, 'skill:P');
     Sim3.heal(g, a, L(a, 35, 100));
     K.add(g, a, 'ms', .2 + (a.lvl >= 6 ? .1 * Sim3.rank(a, 'R') : 0), 1.85, a, { id: 'fioMs' });
-    if (r && r.a === a && r.n === 0 && r.until > t) fioVic(g, a, v);
+    if (r && r.a === a && !r.left.length && r.until > t && !r.done) fioVic(g, a, v);
     return true;
   };
-  // 받아치기 중에 막아 낸 적 스킬 (무적 상태라 명세 take 계기는 불리지 않는다 → 공통 받는 피해 훅으로)
-  if (typeof Sim3 !== 'undefined' && Sim3.hook) Sim3.hook('take', (g, src, v, ctx) => { if (v.c !== 'Fiora' || !v.k3 || !src || src.side === v.side) return; const k = v.k3; if (k.wUntil > T(g) && /^(skill|pet)/.test(ctx.tag || '')) k.parry = true; });
+  // 받아치기: 막아 낸 적의 '이동 불가' 상태이상(기절 · 띄움 · 속박 · 공포 등)이 있으면 기절. 무적이라 명세 take 계기가 안 불려 상태 걸기(Kit3.add)를 감싼다
+  //  갈리오 W: 상태이상에 끊기면 그때까지 모은 만큼 자동으로 터진다 (같은 감싸기)
+  const IMMOB = new Set(['stun', 'knockup', 'knockback', 'pull', 'suppress', 'fear', 'taunt', 'charm', 'sleep', 'root']);
+  if (!K._fghijAdd) {
+    const add0 = K.add; K._fghijAdd = 1;
+    K.add = function (g, q, type, v, dur, src, o) {
+      if (q && q.k3 && src && src.side !== q.side && K.CCT[type] && !q.dead) {
+        if (q.c === 'Fiora' && q.k3.wUntil > K.t(g) && IMMOB.has(type)) q.k3.parry = true;
+        if (q.c === 'Galio' && K.CCT[type].hard && q.k3.chan && q.k3.chan.key === 'W' && !K.is(q, 'unstop', K.t(g))) galRel(g, q, K.t(g) - (q.k3.chan.until - 1.25));
+      }
+      return add0.apply(this, arguments);
+    };
+  }
   K.def('Fiora', {
     P: {
       hit(g, a, v, ctx) {
@@ -96,19 +135,18 @@
           else ctx.r.p = ctx.A.ad * R(a, 'E', [1.6, 1.7, 1.8, 1.9, 2]);
           if (--e.n <= 0) K.clear(a, x => x.id === 'fioE');
         }
-        vital(g, a, v, ctx.f);
+        vital(g, a, v, ctx.f, 'auto');
       },
-      kill(g, a, v) { const r = v.k3 && v.k3.fioR; if (r && r.a === a && r.got > 0 && r.n > 0) fioVic(g, a, v); },
+      kill(g, a, v) { const r = v.k3 && v.k3.fioR; if (r && r.a === a && r.got > 0 && !r.done) fioVic(g, a, v); },
     },
-    // Q 찌르기: 대상 쪽으로 돌진 후 찌름 (급소 판정) · 맞히면 재사용 대기 50% 감소
+    // Q 찌르기: 대상 쪽으로 돌진 후 찌름 — 드러난 급소가 있으면 그 방향으로 찔러 들어간다 · 맞히면 재사용 대기 50% 감소
     Q: { shape: 'target', r: 450, hit: 'sure', self: [{ dash: 'target', gap: .8 }],
-      fx: [{ dmg: 'Q' }, { call(g, c, q) { vital(g, c.a, q, c.f); } }],
+      fx: [{ dmg: 'Q' }, { call(g, c, q) { vital(g, c.a, q, c.f, 'q'); } }],
       after: [{ call(g, c) { const t = T(g); if (c.hits.length && (c.a.cd2.Q || 0) > t) c.a.cd2.Q = t + (c.a.cd2.Q - t) * .5; } }] },
-    // W 받아치기: 0.75초 피해 무효 · 상태이상 면역. 0.5초 뒤 찌르기 — 그동안 적 스킬을 막았으면 기절 2초, 아니면 둔화 · 공속 감소 2초
-    //  근사: '막은 상태이상'을 그 사이 막아 낸 적 스킬 피해로 본다
+    // W 받아치기: 0.75초 피해 무효 · 상태이상 면역. 0.5초 뒤 찌르기 — 그동안 적의 이동 불가 상태이상을 막아 냈으면 기절 2초, 아니면 둔화 · 공속 감소 2초 (급소 방향이면 급소도)
     W: { shape: 'line', r: 750, w: 140, hit: 'sure',
       self: [{ buff: 'invuln', v: 1, dur: .75 }, { buff: 'unstop', v: 1, dur: .75 }, { call(g, c) { const k = K.st(c.a); k.wUntil = T(g) + .75; k.parry = false; } }],
-      fx: [{ dmg: 'W', delay: .5 }, { delay: .5, call(g, c, q) { if (K.st(c.a).parry) K.add(g, q, 'stun', 1, 2, c.a); else { K.add(g, q, 'ms', -.25, 2, c.a, { id: 'fioW' }); K.add(g, q, 'as', -.25, 2, c.a, { id: 'fioWas' }); } } }],
+      fx: [{ dmg: 'W', delay: .5 }, { delay: .5, call(g, c, q) { vital(g, c.a, q, c.f, 'w'); if (K.st(c.a).parry) K.add(g, q, 'stun', 1, 2, c.a); else { K.add(g, q, 'ms', -.25, 2, c.a, { id: 'fioW' }); K.add(g, q, 'as', -.25, 2, c.a, { id: 'fioWas' }); } } }],
       when(g, f, a, foes) {
         const tg = foes.filter(q => D(q, a) < 5).sort((x, y) => D(x, a) - D(y, a))[0]; if (!tg) return null;
         const inc = Sim3.incoming(g, a, foes), casting = foes.some(q => D(q, a) < 6 && (q.castUntil || 0) > g.t);
@@ -119,7 +157,7 @@
       self: [{ buff: 'as', v: (g, c) => asB(c.a, R(c.a, 'E', [.5, .6, .7, .8, .9])), dur: 4, id: 'fioE' }, { call(g, c) { K.st(c.a).fe = { n: 2, until: T(g) + 4 }; } }, reset] },
     // R 대결 신청: 8초 동안 급소 4개가 모두 드러남(0.5초 뒤) · 하나라도 터뜨리고 대상이 죽거나 넷 다 터뜨리면 승리의 춤(아군 회복 지역 5초)
     R: { shape: 'target', r: 500, hit: 'sure',
-      fx: [{ call(g, c, q) { const t = T(g); K.st(q).fioR = { a: c.a, n: 4, got: 0, at: t + .5, until: t + 8 }; } }],
+      fx: [{ call(g, c, q) { const t = T(g); K.st(q).fioR = { a: c.a, left: [0, 1, 2, 3], got: 0, at: t + .5, until: t + 8 }; } }],
       dmgEst(g, a, q) { return 4 * (.03 + .04 * BAD(a) / 100) * .8; },
       bonus(g, a, tg) { return (Sim.isCarry(tg) ? .1 : 0) + (tg.hp < .8 ? .1 : 0); } },
   });
@@ -162,7 +200,35 @@
   });
 
   // ================= 갈리오 =================
-  //  패시브 거상의 강타(5초마다 범위 마법 평타 · 스킬 적중 시 3초 감소) · Q 바람 + 회오리 · W 듀란드의 방패(충전 · 피해 감소 → 도발) · E 정의의 주먹(첫 챔피언까지 돌진 · 띄움) · R 영웅 출격(합류 궁: 운영 엔진이 쓴다)
+  //  패시브 거상의 강타(5초마다 범위 마법 평타 · 스킬 적중 시 3초 감소) · Q 바람 + 회오리 · W 듀란드의 방패(마법 보호막 · 충전 · 피해 감소 → 도발) · E 정의의 주먹(첫 챔피언까지 돌진 · 띄움) · R 영웅 출격(합류 궁: 운영 엔진이 쓴다)
+  const bHP = a => { const A = CStats.now(a), b = CStats.of(a.c); return Math.max(0, A.maxHP - (b.hp + b.hpL * CStats.grow(a.lvl))); };
+  const galSh = a => R(a, 'W', [.075, .09, .105, .12, .135]);
+  // W 피해 감소: 마법 · 물리 따로 (물리는 대략 절반)
+  const galDR = (a, phys) => phys ? R(a, 'W', [.125, .15, .175, .2, .225]) + (.015 * AP(a) + .04 * bMR(a) + .005 * bHP(a)) / 100 : R(a, 'W', [.25, .3, .35, .4, .45]) + (.04 * AP(a) + .08 * bMR(a) + .01 * bHP(a)) / 100;
+  // W 터뜨리기: 모은 시간 e초(1.25초에 최대) → 반경 175~350 · 도발 0.5~1.5초 · 피해 최소의 100~300%
+  const galRel = (g, a, e) => {
+    const k = K.st(a), t = T(g), x = Math.max(0, Math.min(1, e / 1.25)), rad = (175 + 175 * x) / 150 + .8;
+    if (k.chan && k.chan.key === 'W') { k.chan = null; a.castUntil = Math.min(a.castUntil || 0, t); }
+    k.gwDR = t + 2;
+    const c = { g, a, f: g.fights.find(f => f.mem.has(a)), key: 'W' };
+    foesOf(g, a, a.pos, rad).forEach(q => { K.add(g, q, 'taunt', 1, .5 + x, a); hit(g, c, q, 'W1', (1 + 2 * x) / 3, 'W'); });
+  };
+  // 마법 보호막(W 패시브 · R로 아군에게)은 마법 피해만 막는다: 피해 계산(Sim3.frac) 때 받는 피해의 마법 몫을 적어 두고, 받는 피해 훅에서 그 몫만 깎는다
+  //  같은 틱 기록이 없으면(엔진이 비율로 바로 주는 피해) 마법 몫 40%로 본다
+  const mShare = (g, v) => { const s = v.k3 && v.k3.mS; return s && s.t === T(g) ? s.v : .4; };
+  if (typeof Sim3 !== 'undefined' && Sim3.hook && !Sim3._fghijFrac) {
+    const f0 = Sim3.frac; Sim3._fghijFrac = 1;
+    Sim3.frac = function (a, v, d) { const r = f0.call(this, a, v, d); if (v && v.k3 && d && a && a.side !== v.side && K.g && (v.c === 'Galio' || v.k3.mSh)) v.k3.mS = { t: T(K.g), v: r > 0 && d.m ? Math.min(1, f0.call(this, a, v, { m: d.m }) / r) : 0 }; return r; };
+    Sim3.hook('take', (g, src, v, ctx) => {
+      if (!v.k3 || !src || src.side === v.side || !(ctx.fr > 0)) return;
+      const t = T(g), k = v.k3, s = k.mSh && k.mSh.until > t && k.mSh.v > 0 ? k.mSh : null, dr = v.c === 'Galio' && (k.gwDR || 0) > t;
+      if (!s && !dr) return;
+      let m = ctx.fr * mShare(g, v), p = ctx.fr - m;
+      if (dr) { m *= 1 - Math.min(.9, galDR(v, 0)); p *= 1 - Math.min(.9, galDR(v, 1)); }
+      if (s) { const ab = Math.min(s.v, m); s.v -= ab; m -= ab; }
+      ctx.fr = m + p;
+    });
+  }
   K.def('Galio', {
     dm: {
       Q2: { t: 'm', b: [0], r: [[[10, 10, 10, 10, 10], 'tmax', { ap: 4 }]] },   // 회오리 2초 총합
@@ -176,23 +242,25 @@
         foesOf(g, a, v.pos, 1.8).filter(q => q !== v).forEach(q => K.hurt(g, a, q, { m }, ctx.f, 'skill:P'));
       },
       cast(g, a, sk, hits) { if (hits.length) K.st(a).gp = (K.st(a).gp || 0) - 3; },
-      // W 패시브 마법 보호막: 싸움 시작에 차 있다. 근사: 마법 피해만 막는 보호막 → 일반 보호막 절반 크기
-      fight(g, a) { const k = K.st(a), t = T(g); if (t - (k.ws ?? -99) > 10) { k.ws = t; Sim3.addShield(g, a, R(a, 'W', [.075, .09, .105, .12, .135]) * .5, 8); } },
+      // W 패시브 마법 보호막: 12 · 10 · 8초(1 · 7 · 13레벨) 동안 피해를 안 받으면 다시 가득 찬다
+      init(g, a) { K.st(a).mSh = { v: galSh(a), until: 1e9 }; },
+      take(g, src, v) { if (src && src.side !== v.side) K.st(v).hitT = T(g); },
+      tick(g, a) { const k = K.st(a), t = T(g); if (t - (k.hitT ?? -99) >= (a.lvl >= 13 ? 8 : a.lvl >= 7 ? 10 : 12)) k.mSh = { v: Math.max(galSh(a), k.mSh && k.mSh.until > t ? k.mSh.v : 0), until: 1e9 }; },
     },
     Q: { shape: 'circle', r: 825, rad: 200, spd: 1400, ct: .25, fx: [{ dmg: 'Q' }, { dot: 'Q2', dur: 2, x: .7 }] },
-    // W: 1초 모으는 동안 피해 감소 → 주변 챔피언 도발(0.5~1.5초, 1초 모아 1.3초) · 피해(최소의 100~300%)
-    //  근사: 1초 모으기로 고정. 상태이상에 끊기면 실제로는 자동 재시전되지만 여기서는 끊긴다
-    W: { shape: 'self', rad: 300, hit: 'sure', chan: 1,
-      self: [{ buff: 'dr', v: (g, c) => .75 * (R(c.a, 'W', [.25, .3, .35, .4, .45]) + .04 * AP(c.a) / 100 + .08 * bMR(c.a) / 100), dur: 3, id: 'galW' }],
-      end: [{ call(g, c) { foesOf(g, c.a, c.a.pos, 300 / 150 + 1).forEach(q => { K.add(g, q, 'taunt', 1, 1.3, c.a); hit(g, c, q, 'W1', .87, 'W'); }); } }],
-      dmgEst(g, a, q) { return fr(a, q, 'W1', .87, 'W'); },
+    // W: 1.25초 모으는 동안 피해 감소(마법 · 물리 따로, 터뜨린 뒤 2초 더) → 주변 챔피언 도발 · 피해. 상태이상에 끊기면 그때까지 모은 만큼 자동으로 터진다 (K.add 감싸기)
+    //  설계: 다 모일 때(1.25초) 터뜨린다 (최대 2초까지 쥘 수 있지만 더 세지지 않는다)
+    W: { shape: 'self', rad: 350, hit: 'sure', chan: 1.25,
+      self: [{ call(g, c) { K.st(c.a).gwDR = T(g) + 1.25 + 2; } }],
+      end: [{ call(g, c) { galRel(g, c.a, 1.25); } }],
+      dmgEst(g, a, q) { return fr(a, q, 'W1', 1, 'W'); },
       bonus(g, a, tg, hits) { return .15 * hits.length; } },
     E: { shape: 'line', r: 650, w: 160, ct: .4, self: [{ dash: 'target', gap: .5, d: 4.4 }],
       hits(a, to, tg, foes) { const q = firstOn(a, to, foes, 160, 650 / 150); return q ? [q] : []; },
       fx: [{ dmg: 'E' }, { cc: 'knockup', dur: .75 }] },
-    // R 영웅 출격: 합류 궁 (Sim.ULT_JOIN — 운영 엔진이 싸움 밖에서도 쓴다). 싸움 안에서는 적이 모인 곳에 떨어져 띄운다. 착지: 주변 피해 · 0.75초 띄움 · 범위 아군 W 보호막
+    // R 영웅 출격: 합류 궁 (Sim.ULT_JOIN — 운영 엔진이 싸움 밖에서도 쓴다). 싸움 안에서는 적이 모인 곳에 떨어져 띄운다. 착지: 주변 피해 · 0.75초 띄움 · 범위 아군 W 마법 보호막
     R: { shape: 'circle', r: 4000, rad: 650, hit: 'sure', kind: 'init',
-      self: [{ call(g, c) { Sim.alive(g, c.a.side).filter(x => Sim.dist(x.pos, c.to) < 650 / 150 + 1).forEach(x => Sim3.addShield(g, x, R(c.a, 'W', [.075, .09, .105, .12, .135]), 5)); } }],
+      self: [{ call(g, c) { const t = T(g); Sim.alive(g, c.a.side).filter(x => Sim.dist(x.pos, c.to) < 650 / 150 + 1).forEach(x => { const k = K.st(x), o = k.mSh && k.mSh.until > t ? k.mSh : null; k.mSh = { v: Math.max(galSh(c.a), o ? o.v : 0), until: o && o.until > t + 5 ? o.until : t + 5 }; }); } }],   // W 마법 보호막을 아군에게 5초
       fx: [{ dmg: 'R' }, { cc: 'knockup', dur: .75 }] },
   });
 

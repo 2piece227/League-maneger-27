@@ -51,7 +51,7 @@ add('Yunara', 'E 근접 적이 붙으면 쓴다 (가속)', T => { const X = T.ar
 
 add('Yuumi', 'W 아군에게 붙으면 대상 지정 불가 · 함께 움직임', T => { const X = T.arena('Yuumi', 'Garen', { dist: 3, allies: ['Jinx'] }); const J = X.A[1]; X.cast('W', { ally: J }); ok(X.has(X.a, 'untarget') && Sim.dist(X.a.pos, J.pos) < .1, '안 붙음'); J.pos = [J.pos[0] - 3, J.pos[1]]; X.run(.5, { act: false }); ok(Sim.dist(X.a.pos, J.pos) < .1 && X.has(X.a, 'untarget'), '안 따라감'); J.dead = true; X.run(.5, { act: false }); ok(!Kit3.st(X.a).tog.W, '아군 죽어도 붙어 있음'); });
 add('Yuumi', 'E 붙어 있으면 아군에게 보호막 + 공속', T => { const X = T.arena('Yuumi', 'Garen', { dist: 3, allies: ['Jinx'] }); const J = X.A[1]; X.cast('W', { ally: J }); X.cast('E'); ok(J.sh && J.sh.v > 0 && X.has(J, 'as'), '아군 효과 없음'); });
-add('Yuumi', 'Q 붙어 있으면 강화 (피해 · 둔화 더)', T => { const X = T.arena('Yuumi', 'Garen', { dist: 3, allies: ['Jinx'] }); X.cast('Q'); const d1 = X.dmgTo(); X.heal(); X.reset(); X.cast('W', { ally: X.A[1] }); X.cast('Q'); ok(X.dmgTo() > d1 * 1.2, `${d1} → ${X.dmgTo()}`); });
+add('Yuumi', 'Q 붙어 있으면 강화 (피해 · 둔화 더) · 혼자면 보통 투사체', T => { const X = T.arena('Yuumi', 'Garen', { dist: 3, allies: ['Jinx'] }); ok(X.ready('Q', { mode: 'solo' }) && !X.ready('Q', { mode: 'att' }), '혼자인데 강화 Q'); ok(X.sk('Q', { mode: 'solo' }).k3.hit !== 'sure', '혼자 Q가 반드시 맞음'); X.cast('Q', { mode: 'solo' }); const d1 = X.dmgTo(); X.heal(); X.reset(); X.cast('W', { ally: X.A[1] }); ok(!X.ready('Q', { mode: 'solo' }), '붙었는데 보통 Q'); X.cast('Q', { mode: 'att' }); ok(X.dmgTo() > d1 * 1.2, `${d1} → ${X.dmgTo()}`); });
 add('Yuumi', 'R 파도 여러 번 · 둔화 중첩 · 아군 회복', T => { const X = T.arena('Yuumi', 'Garen', { dist: 4, lvl: 11, allies: ['Jinx'] }); const J = X.A[1]; J.pos = [X.a.pos[0] + 1, X.a.pos[1]]; J.hp = .5; X.cast('R'); const d1 = X.dmgTo(); X.run(2.8, { act: false }); ok(X.dmgTo() > d1 * 1.5, `${d1} → ${X.dmgTo()}`); const s = Kit3.live(X.v, tt(X)).find(x => x.id === 'yuR'); ok(s && s.v <= -.3, '둔화 중첩 ' + (s && s.v)); ok(J.hp > .5, '아군 회복 없음'); });
 
 add('Zaahen', 'Q 다음 평타 두 번 + 회복 → 다시 쓰면 다음 평타 띄움', T => { const X = T.arena('Zaahen', 'Garen', { dist: 1 }); hitW(X); const d0 = X.dmgTo(); X.heal(); X.a.hp = .5; X.cast('Q', { stage: 0 }); hitW(X); ok(X.dmgTo() > d0 * 2.2 && X.a.hp > .5, `${d0} → ${X.dmgTo()}`); X.run(.5, { act: false }); X.cast('Q', { stage: 1, force: 1 }); hitW(X); ok(X.has(X.v, 'knockup'), '안 띄움'); });
@@ -74,7 +74,15 @@ add('Ziggs', 'W 적을 폭발 중심에서 밀어냄 · 자기 발밑이면 도�
   const Y = T.arena('Ziggs', 'Garen', { dist: 1, hp: { me: .2 } }); const p0 = [...Y.a.pos]; Y.cast('W', { mode: 'flee' }); ok(Sim.dist(p0, Y.a.pos) > 3, '안 도망감'); });
 add('Ziggs', 'R 중심 밖은 65% · 맵 전체 사거리', T => { const X = T.arena('Ziggs', 'Garen', { dist: 6, lvl: 11 }); ok(X.sk('R').fx.r >= 3000, '전역 아님'); const avg = off => { let s = 0; for (let i = 0; i < 8; i++) { X.heal(); X.reset(); X.cast('R', { to: [X.v.pos[0] + off, X.v.pos[1]] }); X.run(1.25, { act: false }); s += X.dmgTo(); } return s / 8; }; const c = avg(0), e = avg(2.5); ok(e / c > .5 && e / c < .85, `중심 ${c} 가장자리 ${e}`); });
 add('Ziggs', '패시브 다음 평타 추가 피해 · 스킬 쓰면 빨리 돌아옴', T => { const X = T.arena('Ziggs', 'Garen', { dist: 3 }); hitW(X); const d1 = X.dmgTo(); X.heal(); hitW(X); ok(d1 > X.dmgTo() * 1.3, '추가 피해 없음'); const k = Kit3.st(X.a), p = k.pAt; X.cast('Q'); ok(k.pAt < p - 3, '감소 없음'); });
-add('Ziggs', 'E 지뢰밭: 처음 한 개 + 남은 지뢰', T => { const X = T.arena('Ziggs', 'Garen', { dist: 4 }); X.cast('E'); const d1 = X.dmgTo(); X.run(2.25, { act: false }); ok(X.dmgTo() > d1 * 1.5 && X.has(X.v, 'ms'), `${d1} → ${X.dmgTo()}`); });
+add('Ziggs', 'E 지뢰밭: 닿은 지뢰만 터진다 · 같은 대상 두 번째부터 40%', T => {
+  const Y = T.arena('Ziggs', 'Garen', { dist: 4 }); Kit3.hurt(Y.g, Y.a, Y.v, Kit3.scale(Kit3.amt(Y.a, 'E', Y.v), .2), Y.f, 'skill:E'); const m1 = Y.dmgTo();
+  const X = T.arena('Ziggs', 'Garen', { dist: 4, foes: ['Ornn'] }); const o = X.V[1]; o.pos = [X.v.pos[0], X.v.pos[1] + 3.5]; X.cast('E'); ok(X.dmgTo() === 0, '바로 터짐'); X.run(.5, { act: false });
+  const r = X.dmgTo() / m1; ok(r > 1.9 && r < 2.5 && X.has(X.v, 'ms'), `가운데 선 대상 ${X.dmgTo()} / 지뢰 하나 ${m1} = ${r.toFixed(2)}`); ok(X.dmgTo(o) === 0, '지뢰 밖 대상이 맞음');
+  o.pos = [X.v.pos[0] + 2 * Math.cos(.5), X.v.pos[1] + 2 * Math.sin(.5)]; X.run(.5, { act: false }); ok(X.dmgTo(o) > 0, '바깥 고리 지뢰에 닿았는데 안 터짐'); });
+add('Ziggs', 'Q 튕기는 폭탄: 850 밖 대상은 튕겨서 맞히고, 먼저 떨어진 자리에 적이 있으면 거기서 터진다', T => {
+  const X = T.arena('Ziggs', 'Garen', { dist: 7, foes: ['Ornn'] }); const o = X.V[1]; o.pos = [X.a.pos[0] + 725 / 150, X.a.pos[1]];
+  X.cast('Q'); ok(X.dmgTo(o) > 0 && X.dmgTo() === 0, `첫 자리 ${X.dmgTo(o)} · 대상 ${X.dmgTo()}`); X.reset(); o.pos = [X.a.pos[0], X.a.pos[1] + 8]; X.cast('Q'); ok(X.dmgTo() > 0, '튕겨서 못 맞힘');
+  const Y = T.arena('Ziggs', 'Garen', { dist: 9.6 }); ok(!Kit3.hitsOf(Y.a, Y.sk('Q'), Y.v.pos, Y.v, Y.V).length, '1400 밖이 맞음'); });
 
 add('Zilean', 'Q 폭탄 3초 뒤 폭발 · 두 개면 바로 터지며 기절 (W로 되감기)', T => { const X = T.arena('Zilean', 'Garen', { dist: 4 }); X.cast('Q'); ok(X.dmgTo() === 0, '바로 터짐'); X.run(3.25, { act: false }); ok(X.dmgTo() > 0 && !X.has(X.v, 'stun'), '3초 뒤 안 터짐');
   const Y = T.arena('Zilean', 'Garen', { dist: 4 }); Y.cast('Q'); ok(!Y.ready('Q') && Y.ready('W'), 'W 준비 안 됨'); Y.cast('W'); ok(Y.ready('Q'), '되감기 안 됨'); Y.cast('Q'); ok(Y.has(Y.v, 'stun') && Y.dmgTo() > 0, '두 번째 폭탄 기절 없음'); Y.run(3.25, { act: false }); });
@@ -90,3 +98,52 @@ add('Zoe', '패시브: 스킬 뒤 다음 평타 추가 피해', T => { const X =
 add('Zyra', 'W 씨앗 → E가 지나가면 식물 · 식물이 공격', T => { const X = T.arena('Zyra', 'Garen', { dist: 4 }); Kit3.st(X.a).sd = []; X.cast('W'); ok(Kit3.st(X.a).sd.length === 1, '씨앗 없음'); X.cast('E'); ok(X.has(X.v, 'root'), '속박 없음'); ok(Kit3.st(X.a).units.some(u => u.name === 'lash') && !Kit3.st(X.a).sd.length, '식물 안 자람'); const d1 = X.dmgTo(); X.run(2, { act: false }); ok(X.dmgTo() > d1, '식물 공격 없음'); });
 add('Zyra', 'R 2초 뒤 띄움', T => { const X = T.arena('Zyra', 'Garen', { dist: 4, lvl: 11 }); X.cast('R'); ok(X.dmgTo() > 0 && !X.has(X.v, 'knockup'), '바로 띄움'); X.run(2, { act: false }); ok(X.has(X.v, 'knockup'), '안 띄움'); });
 add('Zyra', 'Q 씨앗 → 원거리 식물', T => { const X = T.arena('Zyra', 'Garen', { dist: 4 }); Kit3.st(X.a).sd = [{ pos: [...X.v.pos], until: tt(X) + 30 }]; X.cast('Q'); X.run(.75, { act: false }); ok(X.dmgTo() > 0 && Kit3.st(X.a).units.some(u => u.name === 'spit'), '식물 없음'); });
+
+// ---------- 근사 걷어 내기 (실제 메커니즘) ----------
+add('Yasuo', 'W 바람 벽: 벽 너머 원거리 평타는 막고 근접 평타 · 벽 옆은 못 막는다 · 4초', T => {
+  const X = T.arena('Yasuo', 'Jinx', { dist: 6, foes: ['Garen'] }); const J = X.v, G = X.V[1]; G.pos = [X.a.pos[0] + 1, X.a.pos[1]];
+  X.cast('W'); X.a.sh = null; const h0 = X.a.hp; Sim3.deal(X.g, J, X.a, .1, X.f, { tag: 'auto' }); ok(X.a.hp === h0, '원거리 평타가 들어옴');
+  Sim3.deal(X.g, G, X.a, .1, X.f, { tag: 'auto' }); ok(X.a.hp < h0, '근접 평타가 막힘');
+  const h1 = X.a.hp; J.pos = [X.a.pos[0], X.a.pos[1] + 6]; Sim3.deal(X.g, J, X.a, .1, X.f, { tag: 'auto' }); ok(X.a.hp < h1, '벽 옆에서 쏜 것도 막힘');
+  J.pos = [X.a.pos[0] + 6, X.a.pos[1]]; X.run(4.25, { act: false }); X.a.sh = null; const h2 = X.a.hp; Sim3.deal(X.g, J, X.a, .1, X.f, { tag: 'auto' }); ok(X.a.hp < h2, '4초 뒤에도 막음'); });
+add('Warwick', 'R 도약 거리 = 이동 속도 × 2.5', T => {
+  const X = T.arena('Warwick', 'Jinx', { dist: 7.5, lvl: 11, items: [] }); const s = X.sk('R');
+  ok(!Kit3.hitsOf(X.a, s, X.v.pos, X.v, X.V).length, '기본 이동 속도로 1125를 닿음 ' + CStats.now(X.a).ms);
+  Kit3.add(X.g, X.a, 'ms', 1, 5, X.a); ok(Kit3.hitsOf(X.a, s, X.v.pos, X.v, X.V).length === 1, '빨라졌는데 못 닿음');
+  X.cast('R', { force: 1 }); ok(X.has(X.v, 'suppress') && Sim.dist(X.a.pos, X.v.pos) < 1.5, '도약 · 제압 없음 ' + Sim.dist(X.a.pos, X.v.pos).toFixed(2)); });
+add('Xerath', 'Q 충전: 가까우면 0.5초 뒤, 멀면 충전(최대 1.5초) + 0.5초 뒤 · 그 사이 빠지면 안 맞음', T => {
+  const X = T.arena('Xerath', 'Garen', { dist: 3 }); X.cast('Q'); ok(X.dmgTo() === 0, '바로 맞음'); X.run(.5, { act: false }); ok(X.dmgTo() > 0, '0.5초 뒤 안 맞음');
+  const Y = T.arena('Xerath', 'Garen', { dist: 8 }); Y.cast('Q'); Y.run(.75, { act: false }); ok(Y.dmgTo() === 0, '멀리 있는데 충전 없이 맞음'); Y.run(1, { act: false }); ok(Y.dmgTo() > 0, '충전 뒤 안 맞음');
+  const Z = T.arena('Xerath', 'Garen', { dist: 8 }); Z.cast('Q'); Z.v.pos = [Z.v.pos[0], Z.v.pos[1] + 3]; Z.run(2, { act: false }); ok(Z.dmgTo() === 0, '빠졌는데 맞음'); });
+add('XinZhao', 'W 휘두르기(앞 부채꼴)와 찌르기(직선, 둔화 · 도전)는 따로', T => {
+  const X = T.arena('XinZhao', 'Garen', { dist: 5, foes: ['Ornn'] }); const o = X.V[1]; o.pos = [X.a.pos[0] + 1.3, X.a.pos[1] + 1.5];
+  X.cast('W'); ok(X.dmgTo(o) > 0 && !X.has(o, 'ms') && !Kit3.mark(o, 'chal', X.a), '옆 대상: 휘두르기만이 아님');
+  ok(X.dmgTo() > 0 && X.has(X.v, 'ms') && Kit3.mark(X.v, 'chal', X.a), '직선 대상: 찌르기 효과 없음');
+  const Y = T.arena('XinZhao', 'Garen', { dist: 1.5 }); Y.cast('W'); ok(Y.dmgTo() > X.dmgTo(), `가까이(둘 다) ${Y.dmgTo()} · 멀리(찌르기만) ${X.dmgTo()}`); });
+add('Yorick', '무덤: 웨이브 정리 Q로 생김 · 30초 · 근처(1000)만 각성', T => {
+  const X = T.arena('Yorick', 'Garen', { dist: 2 }); const k = Kit3.st(X.a), P = Kit3.S.Yorick.P; k.gr = [];
+  X.a.farmN = { Q: 1 }; P.tick(X.g, X.a); ok(!k.gr.length, '처음부터 무덤'); X.a.farmN.Q = 2; P.tick(X.g, X.a); ok(k.gr.length === 1, '웨이브 Q에 무덤 없음');
+  const far = [X.a.pos[0] + 10, X.a.pos[1]]; far.until = X.g.tt + 30; k.gr.push(far, [...X.a.pos]); ok(!X.ready('Q2'), '먼 무덤까지 셈'); k.gr.push([...X.a.pos]); ok(X.ready('Q2'), '근처 셋인데 각성 안 됨');
+  X.cast('Q2'); ok(k.gr.length === 1 && k.gr[0] === far, '먼 무덤까지 깨움');
+  X.run(30.25, { act: false }); Kit3.S.Yorick.Q2.need(X.a); ok(!k.gr.length, '30초 지나도 남음'); });
+add('Zac', '젤리: 스킬이 맞으면 떨어지고 주우면 회복 · W 재사용 대기 1초', T => {
+  const X = T.arena('Zac', 'Garen', { dist: 1, r: .5 }); X.cast('W'); const k = Kit3.st(X.a); ok((k.goo || []).length === 1, '젤리 ' + (k.goo || []).length);
+  X.a.hp = .5; const w0 = X.a.cd2.W - X.g.tt; X.run(1, { act: false }); ok(X.a.hp > .52 && !k.goo.length, '안 주움 ' + X.a.hp.toFixed(3)); ok(X.a.cd2.W - X.g.tt < w0 - 1.9, 'W 감소 없음');
+  const Y = T.arena('Zac', 'Garen', { dist: 1, r: .5 }); Y.cast('W'); Y.run(7, { act: false, only: [] }); Y.a.pos = [Y.a.pos[0] - 20, Y.a.pos[1]]; ok(!(Kit3.st(Y.a).goo || []).length || Kit3.st(Y.a).goo.every(x => x.until <= Y.g.tt), '6초 지나도 남음'); });
+add('Zac', 'E 충전: 가까우면 빨리 · 멀면 늦게 착지', T => {
+  const X = T.arena('Zac', 'Garen', { dist: 3 }); X.cast('E'); X.run(.75, { act: false }); ok(X.has(X.v, 'knockup'), '가까운데 0.75초에 안 떨어짐');
+  const Y = T.arena('Zac', 'Garen', { dist: 7 }); Y.cast('E'); Y.run(.75, { act: false }); ok(!Y.has(Y.v, 'knockup'), '멀리 있는데 0.75초에 떨어짐'); Y.run(1, { act: false }); ok(Y.has(Y.v, 'knockup'), '충전 뒤 안 떨어짐');
+  const Z = T.arena('Zac', 'Garen', { dist: 7 }); Z.cast('E'); Kit3.add(Z.g, Z.a, 'stun', 1, 1, Z.v); Z.run(2, { act: false }); ok(!Z.has(Z.v, 'knockup'), '충전 중 기절했는데 뜀'); });
+add('Zac', '세포 분열: 젤리를 다 깨면 죽고, 남으면 8초 뒤 남은 만큼 되살아남', T => {
+  const X = T.arena('Zac', 'Garen', { dist: 12 }); Sim3.deal(X.g, X.v, X.a, 2, X.f, { tag: 'auto' }); ok(!X.a.dead && X.has(X.a, 'stasis'), '분열 안 함');
+  X.run(8.5, { act: false }); ok(!X.a.dead && !X.has(X.a, 'stasis') && X.a.hp > .25, '되살아남 없음 ' + X.a.hp.toFixed(2));
+  Sim3.deal(X.g, X.v, X.a, 2, X.f, { tag: 'auto' }); ok(X.a.dead, '300초 안에 또 분열');
+  const Y = T.arena('Zac', 'Garen', { dist: 1 }); Kit3.add(Y.g, Y.v, 'adF', 3000, 20, Y.v); Sim3.deal(Y.g, Y.v, Y.a, 2, Y.f, { tag: 'auto' }); ok(!Y.a.dead, '분열 안 함'); Y.run(3, { act: false }); ok(Y.a.dead, '젤리가 다 깨졌는데 살아남'); });
+add('Zeri', 'W 펄스가 벽에 닿으면 레이저: 벽 너머 적도 치명타로', T => {
+  const X = T.arena('Zeri', 'Garen', { dist: 4 }); X.cast('W'); const d0 = X.dmgTo();
+  let spot = null; for (let y = 10; y < 90 && !spot; y += .5) for (let x = 10; x < 90; x += .5) { if (Rift.wall([x - 3, y]) || !Rift.wall([x, y]) || Rift.wall([x + 3, y]) || Rift.wall([x - 1, y])) continue; spot = [x, y]; break; }
+  ok(spot, '벽 자리 없음'); const Y = T.arena('Zeri', 'Garen', { dist: 4 }); Y.a.pos = [spot[0] - 3, spot[1]]; Y.v.pos = [spot[0] + 3, spot[1]];
+  ok(Kit3.hitsOf(Y.a, Y.sk('W'), Y.v.pos, Y.v, Y.V).length === 1, '벽 너머 대상 안 맞음'); Y.cast('W'); ok(Y.dmgTo() > d0 * 1.4, `레이저 ${Y.dmgTo()} · 보통 ${d0}`); });
+add('Zyra', '덩굴 채찍 둔화는 채찍마다 겹친다', T => {
+  const X = T.arena('Zyra', 'Garen', { dist: 4 }); Kit3.st(X.a).sd = [{ pos: [X.v.pos[0] - 1, X.v.pos[1]], until: X.g.tt + 30 }, { pos: [X.v.pos[0] - 1, X.v.pos[1] + .5], until: X.g.tt + 30 }];
+  X.cast('E'); ok(Kit3.st(X.a).units.filter(u => u.name === 'lash').length === 2, '채찍 둘 아님'); Kit3.clear(X.v, x => x.type === 'ms'); X.run(1.25, { act: false }); ok(Kit3.sum(X.v, 'ms', X.g.tt) <= -.55, '둔화 ' + Kit3.sum(X.v, 'ms', X.g.tt)); });
