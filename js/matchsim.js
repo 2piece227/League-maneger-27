@@ -853,6 +853,7 @@ const Sim = {
     return { kind: 'nexus', pos: nx };
   },
   hit(g, k, lane, st, dmg) {
+    if (this.min(g) >= 50) dmg *= 1 + (this.min(g) - 50) * .6;   // 50분 뒤: 구조물이 점점 약해져 실제로 밀어서 끝나게 (예전엔 55분에 쌍둥이 포탑이 서 있어도 넥서스가 터졌다 — 베타 제보)
     const o = this.other(k), s = g.side[o], lk = this.laneKo(lane), ks = g.side[k].t.short;
     if (st.kind === 'tower') {
       // 외곽 포탑 방패(14분까지 5장): 뜯길수록 단단해진다
@@ -1283,7 +1284,13 @@ const Sim = {
     this.skirmish(g, m); if (g.over) return;
     this.decideRecalls(g, m);
     this.filler(g, m);
-    if (m >= 55) { this.endGame(g, this.lead(g, 'B') >= 0 ? 'B' : 'R'); return; }
+    if (m >= 60) {   // 마지막 안전장치: 앞선 팀이 남은 쌍둥이 포탑 → 넥서스 순서로 부순다 (포탑이 서 있는 채 넥서스만 터지지 않게)
+      const k = this.lead(g, 'B') >= 0 ? 'B' : 'R', o = this.other(k), s = g.side[o];
+      s.ntp.forEach((h, i) => { if (h > 0) this.hit(g, k, 'mid', { kind: 'nexusT', i, pos: Rift.twin(o, i) }, 99); });
+      if (!g.over) this.hit(g, k, 'mid', { kind: 'nexus', pos: Rift.pos(o === 'B' ? 'bN' : 'rN') }, 99);
+      if (!g.over) this.endGame(g, k);
+      return;
+    }
     // 목적지가 조금만 바뀐 건 무시한다 (10초마다 앞뒤로 왔다 갔다 하지 않게)
     g.pl.forEach(p => { if (p.dead || p.recall) return; p.gl = null; const ng = this.target(g, p, m); if (p.gl && this.dist(ng, p.glPt) > .1) p.gl = null; if (!p.goal || this.dist(ng, p.goal) > 2.5) p.goal = ng; });
   },
