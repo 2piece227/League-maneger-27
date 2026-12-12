@@ -786,7 +786,7 @@ const Kit3 = {
   //  빈도: 솔랭에서 그 스킬을 쓰는 비중(share) × FARM.p. 재시전 · 충전 · 토글 · 채널 · 폼 전용 스킬은 빼고
   //  솔랭 횟수 맞추기 (FARM.sq): 그 챔피언 · 스킬의 솔랭 분당 시전 × 지난 시간 = 목표. 지금까지 쓴 횟수(싸움 · 견제 · 정리 전부, a.nC)가 모자라면 정리에 쓴다
   //   이때는 재사용 대기 상한 cd2 · 마나 하한 mp2 (솔랭에서는 마나를 더 쓴다). 데이터가 없는 챔피언은 예전 확률(share × p)
-  K.FARM = { p: .3, cd: 14, mp: .5, sq: 1, cd2: 30, mp2: .3 };
+  K.FARM = { p: .3, cd: 14, mp: .5, sq: 1, cd2: 30, mp2: .3, keep: 16, keepCd: 6 };
   K.castCount = function (g) {   // g.sk는 4초만 남으니 매 초 새 기록만 센다 (e.nc 표시)
     for (const e of g.sk || []) { if (e.nc) continue; e.nc = 1; const p = g.pl[e.i]; if (p && e.key && String(e.key).length <= 2) { const k = String(e.key)[0]; (p.nC ||= {})[k] = (p.nC[k] || 0) + 1; } }
   };
@@ -798,6 +798,7 @@ const Kit3 = {
       if (a.role === 'JGL' ? S.inLane(a) : !S.inLane(a)) continue;
       if (S.dist(a.pos, S.fountain(a.side)) < 14) continue;
       if (g.pl.some(q => q.side !== a.side && !q.dead && !q.recall && S.dist(q.pos, a.pos) < (a.role === 'JGL' ? 9 : 4))) continue;   // 라인에서는 맞상대가 보여도 웨이브에 쓴다
+      const dn = g.pl.reduce((m, q) => q.side !== a.side && !q.dead && !q.recall ? Math.min(m, S.dist(q.pos, a.pos)) : m, 99);
       for (const sk of this.kit(a)) {
         const sp = sk.k3, k = sk.key;
         const q = F.sq && SQ[a.c] && SQ[a.c].g >= 8 ? SQ[a.c].perMin : null;
@@ -807,6 +808,7 @@ const Kit3 = {
         const need = q && (q[k] || 0) * t / 60 * F.sq - ((a.nC || {})[k] || 0);
         if (q && !(need > 0)) continue;
         const cd = this.cdOf(a, sk); if (cd > (q ? F.cd2 : F.cd)) continue;
+        if (q && (!sk.dmg || cd > F.keepCd) && dn < F.keep) continue;   // 적이 가까우면 돌진 · 강화 · 긴 쿨 스킬은 싸움에 아낀다
         const co = Sim3.costOf ? Sim3.costOf(a, k) : null, mp = q ? F.mp2 : F.mp;
         if (co && co.r === 'ENERGY' ? (a.en || 0) - co.v < (q ? 60 : 100) : co && /HEALTH/.test(co.r) ? a.hp < .6 : a.mpMax && a.mpCur - CStats.cost(a, k) < a.mpMax * mp) continue;
         if (!q && g.r() > F.p * this.share(a.c, k)) continue;
