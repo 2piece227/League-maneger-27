@@ -120,8 +120,8 @@ add('Veigar', 'Q는 앞의 둘만 맞힌다', T => { const X = T.arena('Veigar',
 
 // 벨코즈
 add('Velkoz', '분해 3중첩 → 고정 피해 + 연구 표식', T => { const X = T.arena('Velkoz', 'Garen', { dist: 4 }); X.cast('Q'); X.reset(); X.cast('E'); X.run(.5, { act: false }); ok(Kit3.mark(X.v, 'deco', X.a) === 2, '중첩 ' + Kit3.mark(X.v, 'deco', X.a)); X.reset(); X.cast('Q'); ok(!Kit3.mark(X.v, 'deco', X.a) && Kit3.mark(X.v, 'research', X.a), '터짐 · 연구 없음'); });
-add('Velkoz', 'R: 2.6초 채널 · 연구된 적은 고정 피해', T => { const X = T.arena('Velkoz', 'Ornn', { dist: 4, lvl: 11 }); X.cast('R'); X.run(2.75, { act: false }); const d0 = X.dmgTo(); ok(d0 > 0 && !Kit3.st(X.a).chan, '채널 안 끝남');
-  X.heal(); X.reset(); X.v.k3.mk = {}; Kit3.addMark(X.g, X.a, X.v, 'research', 1, 1, 9); Kit3.addMark(X.g, X.a, X.v, 'deco', -9, 3, 9); X.cast('R'); X.run(2.75, { act: false }); ok(X.dmgTo() > d0 * 1.15, `보통 ${d0} · 연구 ${X.dmgTo()}`); });
+add('Velkoz', 'R: 2.6초 채널 · 연구된 적은 고정 피해', T => { const X = T.arena('Velkoz', 'Ornn', { dist: 4, lvl: 11 }); X.a.srcK = {}; X.cast('R'); X.run(2.75, { act: false }); const r0 = X.a.srcK['skill:R'] || 0; ok(r0 > 0 && !Kit3.st(X.a).chan, '채널 안 끝남');
+  X.heal(); X.reset(); X.a.srcK = {}; X.v.k3.mk = {}; Kit3.addMark(X.g, X.a, X.v, 'research', 1, 1, 9); X.cast('R'); X.run(2.75, { act: false }); const r1 = X.a.srcK['skill:R'] || 0; ok(r1 > r0 * 1.15, `R 피해 보통 ${Math.round(r0)} · 연구 ${Math.round(r1)}`); });
 add('Velkoz', 'E 띄움 · W 두 번 피해 (충전 2)', T => { const X = T.arena('Velkoz', 'Garen', { dist: 4 }); X.cast('E'); X.run(.5, { act: false }); ok(X.has(X.v, 'knockup'), '안 뜸'); X.heal(); X.cast('W'); X.run(.5, { act: false }); const d1 = X.dmgTo(); X.run(.75, { act: false }); ok(X.dmgTo() > d1 * 1.8, `${d1} → ${X.dmgTo()}`); });
 
 // 벡스
@@ -157,4 +157,3 @@ add('Volibear', 'Q: 다음 평타가 덮쳐 기절', T => { const X = T.arena('V
 add('Volibear', 'W: 상처 표식 대상에게 다시 쓰면 더 아프고 회복', T => { const X = T.arena('Volibear', 'Ornn', { dist: 1, hp: { me: .5 } }); X.cast('W'); const d1 = X.dmgTo(), h1 = X.a.hp; X.reset(); X.cast('W'); ok(X.dmgTo() - d1 > d1 * 1.3 && X.a.hp > h1, `${d1} → ${X.dmgTo() - d1}`); });
 add('Volibear', 'E: 2초 뒤 번개 · 안에 있으면 보호막', T => { const X = T.arena('Volibear', 'Garen', { dist: 1 }); X.cast('E', { to: [X.a.pos[0] + .5, X.a.pos[1]] }); ok(!X.dmgTo(), '바로 피해'); X.run(2, { act: false }); ok(X.dmgTo() > 0 && X.a.sh && X.a.sh.v > 0, '번개 · 보호막 없음'); });
 add('Volibear', 'R: 1초 뒤 착지 피해 · 체력(보호막)', T => { const X = T.arena('Volibear', 'Garen', { dist: 3, lvl: 11 }); X.cast('R'); ok(X.has(X.a, 'unstop') && X.a.sh, '도약 효과 없음'); X.run(1, { act: false }); ok(X.dmgTo() > 0, '착지 피해 없음'); });
-add('Velkoz', 'DEBUG', T => { const X = T.arena('Velkoz', 'Ornn', { dist: 4, lvl: 11 }); X.cast('R'); X.run(2.75, { act: false }); const s1 = { ...X.a.srcK }; X.heal(); X.reset(); X.a.srcK = {}; X.v.k3.mk = {}; Kit3.addMark(X.g, X.a, X.v, 'research', 1, 1, 9); const m = Kit3.mark(X.v, 'research', X.a); X.cast('R'); X.run(2.75, { act: false }); ok(false, JSON.stringify({ s1, s2: X.a.srcK, m, mk: X.v.k3.mk, t: X.g.tt })); });
