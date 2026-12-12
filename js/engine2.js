@@ -15,6 +15,7 @@ const Sim2 = {
   EXE_S: 90,          // 선수 · 팀 수행력 차이 → 피해 배율 (exp(차이 / EXE_S))
   G: 1.6,             // 예측 승률의 날카로움 (힘 비율^G)
   CC: { stun: 1.25, up: 1, pull: .75, back: .6 },
+  R_FREE: { Udyr: 1 },   // R이 궁극기가 아닌 챔피언 (1레벨부터 · 우디르는 네 번째 자세)
   HIT0: { line: .66, cone: .86, circle: .6, global: .5, target: 1, '': 1 },
   // 채널링 피해 (1.0 전 점검 — 미스 포츈 궁 제보): 시전 순간 합계가 다 들어가고 끊기지도 않던 것을 0.25초마다 나눠 넣는다.
   //   시전자가 묶이거나 죽으면 끊기고, 맞는 쪽은 묶여 있지 않으면 범위 밖으로 빠져나간다 (반응속도↑ 빨리 · 시전자 피지컬 · 숙련도↑ 오래 붙잡음)
@@ -72,7 +73,7 @@ const Sim2 = {
     if (p.k2) return p.k2;
     const C = typeof CStats !== 'undefined', dm = (C && CStats.dmg[p.c]) || {}, sh = (C && CStats.shields[p.c]) || {}, oh = (C && CStats.OH[p.c]) || {};
     return (p.k2 = Skills.of(p.c).map(s => ({ ...s, dmg: !!dm[s.key], sh: !!sh[s.key], oh: oh[s.key] || null }))
-      .filter(s => s.dmg || s.sh || s.oh || this.CC[s.cc] || s.cc === 'slow' || ['dash', 'init', 'esc'].includes(s.kind)));
+      .filter(s => !s.off && (s.dmg || s.sh || s.oh || this.CC[s.cc] || s.cc === 'slow' || ['dash', 'init', 'esc'].includes(s.kind))));   // off: 데이터상 쓰면 안 되는 스킬 (Skills.FIX)
   },
   range(a, s) {
     const fx = s.fx;
@@ -91,7 +92,7 @@ const Sim2 = {
   ready(g, a, s) {
     const t = g.tt ?? g.t;
     if ((a.cd2[s.key] || 0) > t) return false;
-    if (s.key === 'R' && (a.lvl < 6 || Sim.ULT_JOIN.includes(a.c) || (s.shape === 'global' && s.kind === 'dash'))) return false;
+    if (s.key === 'R' && ((a.lvl < 6 && !this.R_FREE[a.c]) || Sim.ULT_JOIN.includes(a.c) || (s.shape === 'global' && s.kind === 'dash'))) return false;
     if (a.mpMax && CStats.cost(a, s.key) > a.mpCur) return false;
     return true;
   },
@@ -171,10 +172,16 @@ const Sim2 = {
     const base = fx ? (Skills.HIT0[fx.s] ?? 1) : (this.HIT0[(s && s.shape) || ''] ?? 1);
     if (base >= 1 || (q.cc || 0) > t || a.flashEng === g.t) return 1;
     const du = Sim.dist(a.pos, q.pos) * 150, tt = fx && fx.spd ? du / fx.spd : fx && fx.s === 'circle' ? .5 : .25;
-    let h = base - Math.min(.32, tt * .28) + (fx ? Math.min(.15, Math.max(0, ((fx.w || fx.rad || 90) - 90) / 600)) : 0)
-      + ((a.ovr || 70) - (q.ovr || 70)) / 200 + this.A(a, 'mechanics') * .1 - this.A(q, 'reflex') * .07 + (this.mz(a) - .5) * .16
-      + ((q.slow || 0) > g.t ? .15 : 0) + (q.fled ? .05 : 0) - (q.kind === 'dive' || q.kind === 'adc' ? .04 : q.kind === 'tank' ? -.05 : 0);
-    return Math.max(.12, Math.min(.97, h));
+    // 먼 거리(날아가는 데 1.2초 넘게): 보고 걸어서 피할 시간이 있다. 3.7초 이상이면 far = 1 (맵을 가로지르는 궁)
+    //  예전: 시간 감점이 0.32에서 멈춰 1.2초든 5초든 같았고, 쏘는 쪽 실력 가산이 그대로 붙어 맵 반대편 궁이 3번에 2번 맞았다
+    //  far일수록: 추가 감점 · 쏘는 쪽 실력 가산은 줄이고 피하는 쪽 반응은 키운다 · 도망가는 대상은 오히려 잘 피한다
+    //  그래도 잘 맞는 대상: 귀환 중 · 채널링 중 · 한타에서 맞붙어 있는 대상 (오래 날아와도 자리가 안 바뀐다)
+    const far = tt > 1.2 ? Math.min(1, (tt - 1.2) / 2.5) : 0, skill = 1 - far * .7;
+    let h = base - Math.min(.32, tt * .28) - far * .3 + (fx ? Math.min(.15, Math.max(0, ((fx.w || fx.rad || 90) - 90) / 600)) : 0)
+      + (((a.ovr || 70) - (q.ovr || 70)) / 200 + this.A(a, 'mechanics') * .1 + (this.mz(a) - .5) * .16) * skill - this.A(q, 'reflex') * .07 * (1 + far)
+      + ((q.slow || 0) > g.t ? .15 : 0) + (q.fled ? (far ? -.05 * far : .05) : 0) - (q.kind === 'dive' || q.kind === 'adc' ? .04 : q.kind === 'tank' ? -.05 : 0);
+    if (far) h += far * (q.recall ? .45 : (q.castUntil || 0) > t ? .3 : !q.fled && g.fights.some(f => f.mem.has(q)) ? .15 : 0);
+    return Math.max(far ? .05 : .12, Math.min(.97, h));
   },
   // 지금 이 선수가 받는 1초 피해 (대상 최대 체력 대비, 사거리 안 상대의 평타 기준)
   incoming(g, p, foes) {
@@ -315,7 +322,7 @@ const Sim2 = {
   // 스킬 하나의 가치: 기대 피해(죽일 수 있으면 더) × 명중 + 묶기 + 보호막 − 위험
   value(g, f, a, s, foes, us, low) {
     const fx = s.fx, D = Sim.dist, kind = s.kind, fled = a.fled === f.id;
-    if (kind === 'esc' || (fled && kind === 'dash' && !this.CC[s.cc])) {
+    if (kind === 'esc' || (fled && kind === 'dash' && !this.CC[s.cc] && !(s.key === 'R' && s.dmg))) {   // 피해 있는 돌진 궁(제드 R 등)은 도주에 쓰지 않는다 (점검: 제드 R 22회 모두 빈 도주)
       if (!low) return null;
       const th = foes.filter(q => D(q.pos, a.pos) < q.rng + 3).length; if (!th) return null;
       return { s, v: .2 + th * .08, to: Sim.toward(a.pos, a.side, Math.min(6, this.range(a, s))), hits: [], esc: true };
@@ -396,7 +403,7 @@ const Sim2 = {
     if (s.sh) (ally.length ? ally : [a]).forEach(q => { const sh = CStats.shield(a, s.key, q); if (sh) this.addShield(g, q, sh.v, Math.max(1, Math.round(sh.dur)), a); });
     if (fx && fx.ch) a.castUntil = t + fx.ch;
     const ix = q => g.pl.indexOf(q);
-    g.sk.push({ t: g.t, i: ix(a), key: s.key, kind: s.kind, shape: s.shape, cc: s.cc, name: s.name, icon: s.icon, form: '', fx, from, to: o.to || [...a.pos], hit: hit.map(ix), miss: miss.map(ix), ally: ally.map(ix), big: !!f && f.size >= 4 });
+    g.sk.push({ t: g.t, i: ix(a), key: s.key, kind: s.kind, shape: s.shape, cc: s.cc, name: s.name, icon: s.icon, form: '', fx, from, to: o.to || [...a.pos], hit: hit.map(ix), miss: miss.map(ix), ally: ally.map(ix), big: !!f && f.size >= 4, far: !!far });
     if (s.key === 'R' && hit.length >= 3 && ccd && g.r() < .6) Sim.line(g, 'ccMulti', { p: a.name, u: s.name, n: hit.length });
     return hit;
   },
@@ -503,8 +510,35 @@ const Sim2 = {
         if (!best || v > best.v) best = { s, v, tg, to: [...tg.pos], hits };
       }
       if (!best || best.v < .5 - this.A(a, 'crack') * .05) continue;
+      // 날아가는 시간 (엔진 1초 ≈ 실제 2초): 1초 넘게 날아가면 쏘는 순간엔 쿨 · 연출만, 피해 · 판정은 닿을 때 (landTick)
+      const fly = fx.spd ? Sim.dist(a.pos, best.tg.pos) * 150 / fx.spd / 2 : 0;
+      g.fx.push({ type: 'beam', side: a.side, from: [...a.pos], at: [...best.tg.pos], t: g.t, dur: Math.max(1.6, fly + .8), fly, c: a.c, name: Sim.rName(a) });
+      if (fly >= 1) {
+        const ph = best.hits.map(q => this.hitP(g, a, fx, q, s));
+        this.cast(g, null, a, { ...best, hits: [] }, foes, [], true);
+        (g.pend ||= []).push({ at: g.t + fly, a, s, hits: best.hits, ph, to: [...best.tg.pos] });
+        continue;
+      }
       const k0 = g.kills.length, hit = this.cast(g, null, a, best, foes, [], true);
-      g.fx.push({ type: 'beam', side: a.side, from: [...a.pos], at: [...best.tg.pos], t: g.t, dur: 1.6, c: a.c, name: Sim.rName(a) });
+      if (g.kills.length > k0 && g.t - ((g.ufT ||= {})[a.name] ?? -999) > 150) { g.ufT[a.name] = g.t; Sim.line(g, 'ultFinish', { s: a.name, u: Sim.rName(a), v: g.kills[g.kills.length - 1].v.name }); }
+      else if (!hit.length && g.r() < .3) Sim.line(g, 'ultMiss', { p: a.name, u: Sim.rName(a) });
+    }
+  },
+
+  // 날아가던 전역 궁이 닿는다: 그사이 죽었거나 귀환을 마친 대상은 빠지고, 나머지는 쏠 때 정한 확률로 맞는다 (묶여 있으면 무조건)
+  landTick(g) {
+    if (!g.pend || !g.pend.length) return;
+    const due = g.pend.filter(x => x.at <= g.t); if (!due.length) return;
+    g.pend = g.pend.filter(x => x.at > g.t);
+    for (const P of due) {
+      const { a, s } = P, fx = s.fx, k0 = g.kills.length, hit = [];
+      P.hits.forEach((q, i) => { if (q.dead || Sim.dist(q.pos, P.to) > 12) return;   /* 죽었거나 · 귀환을 마쳤거나 · 멀리 벗어났으면 빗나감 */ if ((q.cc || 0) > g.t || g.r() < P.ph[i]) hit.push(q); });
+      for (const q of hit) {
+        const d = CStats.skillDmg(a, s.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) * this.mul(g, a, q, true) * this.sx(a) * (this.TICK[a.c] === s.key ? this.CH_OFF : 1), g.fights.find(x => x.mem.has(q)), { far: true, tag: 'skill:' + s.key });
+        if (!q.dead && this.CC[s.cc]) q.cc = Math.max(q.cc || 0, g.t + this.CC[s.cc] * 1.4);
+        if (!q.dead && s.cc === 'slow') q.slow = Math.max(q.slow || 0, g.t + 2);
+      }
+      g.fx.push({ type: hit.length ? 'boom' : 'whiff', side: a.side, at: [...P.to], t: g.t, dur: 1 });
       if (g.kills.length > k0 && g.t - ((g.ufT ||= {})[a.name] ?? -999) > 150) { g.ufT[a.name] = g.t; Sim.line(g, 'ultFinish', { s: a.name, u: Sim.rName(a), v: g.kills[g.kills.length - 1].v.name }); }
       else if (!hit.length && g.r() < .3) Sim.line(g, 'ultMiss', { p: a.name, u: Sim.rName(a) });
     }
@@ -1049,7 +1083,7 @@ const Sim2 = {
       if (vis >= 2 || (miss >= 4 && foes.length >= 4)) { S.retreat(g, p, 16); p.isoT = g.t + 20; (g.isoN ||= 0); g.isoN++; }
     });
   },
-  tick(g) { this.see(g); this.isoSafe(g); this.waveFollow(g); this.towerEscape(g); this.ambushTick(g); this.contact(g); this.objFight(g); if (g.t % 5 === 0) { this.brain(g); this.macro(g); this.waveDuty(g); this.ambushPlan(g); } },
+  tick(g) { this.landTick(g); this.see(g); this.isoSafe(g); this.waveFollow(g); this.towerEscape(g); this.ambushTick(g); this.contact(g); this.objFight(g); if (g.t % 5 === 0) { this.brain(g); this.macro(g); this.waveDuty(g); this.ambushPlan(g); } },
   // 10초마다 (Sim.decide 앞): 수행력 다시 계산 (시기 곡선 · 조합 시기 · 클러치)
   tick10(g) { g.pl.forEach(p => this.exeOf(g, p)); },
 };

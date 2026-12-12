@@ -199,6 +199,10 @@ Object.assign(Sim3, {
   // ---------- 스킬 ----------
   cast(g, f, a, o, foes, us, far) {
     const D = this.DISP[a.c + '.' + o.s.key], pos0 = D ? new Map(foes.map(q => [q, [...q.pos]])) : null;
+    if (o.s.ccEvery) {   // n번째 시전에만 상태이상 (야스오 · 요네 · 크산테 Q 3타, 질리언 폭탄 두 개)
+      const n = ((a.ccN ||= {})[o.s.key] = (a.ccN[o.s.key] || 0) + 1);
+      if (n % o.s.ccEvery) o = { ...o, s: { ...o.s, cc: '' } };
+    }
     const hit = Sim2.cast.call(this, g, f, a, o, foes, us, far);
     if (D) hit.forEach(q => { if (!q.dead && pos0.has(q)) { q.pos = pos0.get(q); this.displace(g, a, q, D, o, foes); } });
     if (hit.length) hit.forEach(q => { if (o.s.cc === 'slow' || q.slow > g.t) q.slowV = Math.max(q.slow > g.t ? q.slowV || 0 : 0, this.SLOW); });
