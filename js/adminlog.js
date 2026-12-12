@@ -15,17 +15,33 @@ const AdminLog = {
   // 시간대별 (예시): 0~23시 접속 기기 — 새벽엔 적고 저녁 9~11시가 가장 많다
   hours() { const d = Math.min(91, this.days); return Array.from({ length: 24 }, (_, h) => Math.round(6 + 52 * Math.exp(-Math.pow((h - 21.5) / 3.2, 2)) + 22 * Math.exp(-Math.pow((h - 13) / 2.5, 2)) + 40 * Math.exp(-Math.pow((h + 2.5) / 3.2, 2)) + (d % 5) * .8 * Math.sin(h))); },
   // 배터리 사용량 그래프 모양: 칸마다 번갈아 어두운 배경 · 둥근 막대 · 점선 평균 · 오른쪽 눈금 · 지금 시각 동그라미
+  // 시간대별 로그인 · 비로그인 (예시): 기기 수 · 사용 시간(초)
+  hourData() {
+    const n = this.days >= 91 ? 140 : this.days;
+    return this.hours().map((v, h) => { const m = Math.round(v * (.28 + .06 * Math.sin(h * .7))), g = v - m; return { h, m, g, ms: Math.round(m * 31 * 60 * Math.sqrt(n)), gs: Math.round(g * 19 * 60 * Math.sqrt(n)) }; });
+  },
+  hourDetail(x) {
+    if (!x) return '<div class="al-hd al-hd-empty">막대를 누르면 그 시간대의 로그인 · 비로그인 사용 기기와 사용 시간이 나와요</div>';
+    return `<div class="al-hd"><b class="al-hd-t">${x.h}시 ~ ${x.h + 1}시</b>
+      <span><i class="m"></i>로그인 <b>${x.m.toLocaleString()}대</b> · ${this.hms(x.ms)}</span>
+      <span><i class="g"></i>비로그인 <b>${x.g.toLocaleString()}대</b> · ${this.hms(x.gs)}</span>
+      <span class="al-hd-sum">합계 <b>${(x.m + x.g).toLocaleString()}대</b> · ${this.hms(x.ms + x.gs)}</span></div>`;
+  },
+  // 배터리 사용량 그래프 모양: 칸마다 번갈아 어두운 배경 · 둥근 막대(로그인 · 비로그인 나란히) · 점선 평균 · 오른쪽 눈금 · 모든 시간 표시 · 누르면 자세히
   hourSvg() {
-    const v = this.hours(), mx = Math.ceil(Math.max(...v) / 10) * 10, avg = Math.round(v.reduce((a, b) => a + b, 0) / v.length), now = new Date().getHours(), pct = n => n / mx * 100;
+    const D = this.hourData(), mx = Math.ceil(Math.max(...D.map(x => Math.max(x.m, x.g))) / 10) * 10, avg = Math.round(D.reduce((a, x) => a + x.m + x.g, 0) / D.length / 2), now = new Date().getHours(), pct = n => n / mx * 100;
+    const sel = this.selH != null ? D[this.selH] : null;
     return `<div class="al-hc">
       <div class="al-hc-plot">
-        ${v.map((n, h) => `<div class="al-hc-col${h % 2 ? ' odd' : ''}" title="${h}시 · ${n}대"><div class="al-hc-bar${h === now ? ' now' : ''}" style="height:${Math.max(3, pct(n))}%"></div></div>`).join('')}
+        ${D.map(x => `<div class="al-hc-col${x.h % 2 ? ' odd' : ''}${this.selH === x.h ? ' sel' : ''}" data-h="${x.h}" title="${x.h}시 · 로그인 ${x.m}대 · 비로그인 ${x.g}대"><div class="al-hc-bar m${x.h === now ? ' now' : ''}" style="height:${Math.max(3, pct(x.m))}%"></div><div class="al-hc-bar g" style="height:${Math.max(3, pct(x.g))}%"></div></div>`).join('')}
         <div class="al-hc-avg" style="bottom:${pct(avg)}%"></div>
       </div>
       <div class="al-hc-axis"><span style="bottom:100%">${mx}</span><span style="bottom:${pct(avg)}%">${avg}<em>평균</em></span><span style="bottom:0">0</span></div>
-      <div class="al-hc-x">${v.map((_, h) => `<span>${h === now ? `<b class="al-hc-now">${h}</b>` : h % 3 === 0 ? h : ''}</span>`).join('')}</div>
+      <div class="al-hc-x">${D.map(x => `<span>${x.h === now ? `<b class="al-hc-now">${x.h}</b>` : x.h}</span>`).join('')}</div>
       <div class="al-hc-unit">(시)</div>
-    </div>`;
+    </div>
+    <div class="al-legend"><i class="m"></i>로그인 기기 <i class="g"></i>비로그인 기기</div>
+    <div class="al-hd-box">${this.hourDetail(sel)}</div>`;
   },
   render(el, tab = 'log') {
     this.tab = tab;
@@ -92,6 +108,7 @@ const AdminLog = {
         <div class="al-legend"><i class="c"></i>커리어 모드 <i class="f"></i>판타지 모드</div>
       </div>
       </div>`;
+    el.querySelectorAll('.al-hc-col').forEach(c => c.onclick = () => { this.selH = +c.dataset.h; el.querySelectorAll('.al-hc-col').forEach(x => x.classList.toggle('sel', x === c)); el.querySelector('.al-hd-box').innerHTML = this.hourDetail(this.hourData()[this.selH]); });
   },
 };
 Views['admin-log'] = el => AdminLog.render(el, 'log');
