@@ -115,10 +115,12 @@ Object.assign(Sim3, {
   // 평타 가동률 (유형별): 메이지 · 서폿은 스킬을 쓰고 자리를 잡느라 평타를 덜 친다. v2의 CStats.AUTO 몫을 실제 타수로 옮긴 것
   UP: { tank: .7, bruiser: .8, dive: .75, adc: 1, mage: .15, arti: .15, ench: .2 },
   // 라인 견제: v2 값 + 스킬은 한 발 걸어 나가서 쓴다 (reach: 사거리 + 3 = 약 450 유닛, see: 상대를 보는 거리 10.5). 엔진의 라이너 간격이 실제보다 넓어(대부분 1200~1800 유닛) 사거리 안에 드는 때가 3%뿐이었다
-  UP_C: { Azir: .3 },   // 챔피언별 평타 가동률 (유형값 대신). 아지르: 유형이 원딜이라 1이었는데, 실제로는 병사를 세우고 Q·E로 자리 잡느라 쉬는 시간이 많다 (DPM +54%였음)
+  UP_C: { Azir: .3, Senna: .4, Zed: 1.15 },   // 챔피언별 평타 가동률 (유형값 대신). 아지르: 유형이 원딜이라 1이었는데, 실제로는 병사를 세우고 Q·E로 자리 잡느라 쉬는 시간이 많다 (DPM +54%였음) · 세나: 유형이 유틸이라 .2 (원딜로 서면 -32%였음) · 제드: 정글 돌진형 보정(×.65)을 상쇄 (-30%였음)
+  // 유형 × 포지션별 평타 가동률 보정 (v3 173명 300판: 원딜 바텀 +25% · 탱커 정글 +34% · 돌진형 정글 +25% · 탱커 탑 +19% · 돌진형 미드 +37%, 평타 몫 37~67%)
+  UP_R: { 'adc.BOT': .75, 'tank.JGL': .6, 'dive.JGL': .65, 'tank.TOP': .75, 'dive.MID': .7 },
   UP_SUP_T: .2,   // 탱커 · 돌진형 서폿 (라칸 · 알리스타 · 노틸러스 +46~61%였음)
   UP_SUP: .7,   // 유틸 서폿 평타 가동률 (.5에서 룰루 -54% · 바드 -48%)
-  ENG_SUP: { Rakan: 1 },   // 유형이 탱커 · 돌진형이 아니어도 이니시 서폿으로 묶는 챔피언 (라칸 +75%였음)
+  ENG_SUP: { Rakan: 1, Thresh: 1 },   // 쓰레쉬: 유틸로 묶여 평타 · 스킬 보정을 받아 +142%였음   // 유형이 탱커 · 돌진형이 아니어도 이니시 서폿으로 묶는 챔피언 (라칸 +75%였음)
   supT(a) { return a.role === 'SUP' && (a.kind === 'tank' || a.kind === 'dive' || !!this.ENG_SUP[a.c]); },
   SK_SUP_U: 1.25,   // 유틸 서폿(룰루 · 바드 · 나미 · 카르마) 스킬 피해: v3 300판 -28~-54%
   SK_SUP_T: .8,   // 탱커 · 돌진형 서폿 스킬 피해 (임시 보정: 평타를 줄여도 노틸러스 +41% · 알리스타 +32%. 시전 수는 실제 수준이라 원인은 더 찾아야 함 — 스킬 선마 순서가 없는 것도 후보)   // 서폿은 평타를 더 적게 (솔랭 탱커 서폿 물리 피해 17~32%, 엔진 42~55%였음)
@@ -127,7 +129,7 @@ Object.assign(Sim3, {
   autoHit(g, a, v, f, k, opt = {}) {
     const A = CStats.now(a); if (!A || v.dead) return;
     const t = g.tt ?? g.t;
-    const up = (this.UP_C[a.c] ?? this.UP[a.kind] ?? .8) * (a.role === 'SUP' ? (this.supT(a) ? this.UP_SUP_T : this.UP_SUP) : 1), as = typeof Champs3 !== 'undefined' && Champs3.as ? Champs3.as(a, A) : A.as;
+    const up = (this.UP_C[a.c] ?? this.UP[a.kind] ?? .8) * (this.UP_R[a.kind + '.' + a.role] ?? 1) * (a.role === 'SUP' ? (this.supT(a) ? this.UP_SUP_T : this.UP_SUP) : 1), as = typeof Champs3 !== 'undefined' && Champs3.as ? Champs3.as(a, A) : A.as;
     if (t - a.atkLast > k + .01) a.atkT = Math.max(a.atkT, Math.min(1, a.atkT + (t - a.atkLast - k) * as * up));
     a.atkLast = t;
     a.atkT = Math.min(1.5, a.atkT + k * as * up);

@@ -323,7 +323,7 @@ const Kit3 = {
     if (!this.canAct(a, t, 'sk')) return false;
     if (sk.kind === 'dash' && !this.canAct(a, t, 'dash')) return false;
     if (sk.key[0] === 'R' && a.lvl < (this.S[a.c].rLvl ?? 6)) return false;
-    if (sk.key[0] === 'R' && g.v3 && (a.ultAt || 0) > t && !this.S[a.c].rFree) return false;   // 운영 엔진이 합류 · 저격에 쓴 궁
+    if (sk.key[0] === 'R' && g.v3 && (a.ultX || 0) > t && !this.S[a.c].rFree) return false;   // 운영 엔진이 합류 · 저격에 쓴 궁 (ultAt은 Kit3 자신의 재시전 · 초기화에도 바뀌어 따로 둔다)
     if (sp.lvl && a.lvl < sp.lvl) return false;
     const form = sp.form ?? (this.S[a.c].forms ? (sk.key.length > 1 ? this.S[a.c].alt : '') : null);
     if (form != null && form !== '*' && (k.form || '') !== form) return false;
@@ -680,7 +680,7 @@ const Kit3 = {
     }
   };
   // 운영 엔진이 궁을 쓰면 (합류 궁 · 저격) 명세 재사용 대기도 같이 돌린다. 몇 번 썼는지는 a.joinR
-  if (typeof Sim !== 'undefined' && Sim.useUlt) { const uu = Sim.useUlt.bind(Sim); Sim.useUlt = (g, p) => { uu(g, p); if (g.v3 && on(p)) { const R = K.kit(p).find(s => s.key === 'R'); if (R) p.cd2.R = Math.max(p.cd2.R || 0, g.t + K.cdOf(p, R)); p.ultAt = Math.max(p.ultAt || 0, p.cd2.R || 0); p.joinR = (p.joinR || 0) + 1; } }; }
+  if (typeof Sim !== 'undefined' && Sim.useUlt) { const uu = Sim.useUlt.bind(Sim); Sim.useUlt = (g, p) => { uu(g, p); if (g.v3 && on(p)) { const R = K.kit(p).find(s => s.key === 'R'); if (R) p.cd2.R = Math.max(p.cd2.R || 0, g.t + K.cdOf(p, R)); p.ultAt = Math.max(p.ultAt || 0, p.cd2.R || 0); p.ultX = p.cd2.R || 0; p.joinR = (p.joinR || 0) + 1; } }; }
   // 교전 판단에 궁: 궁이 준비된 쪽이 유리하다고 본다 (상대 궁이 빠졌으면 들어갈 근거). 1인당 .06, 묶는 궁(이니시)은 .09
   K.R_EDGE = { v: .06, init: .09 };
   const rEdge = (g, L) => { let e = 0; for (const p of L) { if (p.dead || p.lvl < 6 || !on(p)) continue; const R = K.kit(p).find(s => s.key === 'R'); if (!R || (p.cd2.R || 0) > g.t || (p.ultAt || 0) > g.t) continue; e += R.kind === 'init' || ['up', 'stun', 'pull', 'back'].includes(R.cc) ? K.R_EDGE.init : K.R_EDGE.v; } return e; };
