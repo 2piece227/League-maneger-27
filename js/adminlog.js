@@ -68,8 +68,8 @@ const AdminLog = {
     const rows = navs.map(m => m.tabs.map((t, ti) => { const x = all.find(y => y.m === m.label && y.t === t), f = x.w / W, r = { gd: Math.max(1, Math.round(M.gd * Math.min(1, x.w * .9))), md: Math.max(1, Math.round(M.md * Math.min(1, x.w * .95))), gs: Math.round(M.gs * f), ms: Math.round(M.ms * f) }; return `<tr class="${ti ? '' : 'al-mtop'}"><th>${ti ? '' : m.label}</th><td>${t}</td><td class="al-n">${N(r.gd)}대</td><td class="al-n">${N(r.md)}대</td><td class="al-n">${H(r.gs)}</td><td class="al-n">${H(r.ms)}</td><td class="al-n al-b">${H(r.gs + r.ms)}</td></tr>`; }).join('')).join('');
     const open = (this.openBox ||= {})[key];
     return `<section class="al-mode"><h3>${title}</h3>${sum}
-      <details class="al-fold" data-k="${key}"${open ? ' open' : ''}><summary>${key === 'career' ? '경기 판 수 · ' : ''}메뉴 · 탭별 이용 시간 <small>펼치기</small></summary>
-        ${key === 'career' ? this.games(M) : ''}
+      <details class="al-fold" data-k="${key}"${open ? ' open' : ''}><summary>${key === 'career' ? '경기 판 수 · ' : '경기 · 온라인 대련 · 팩 · 강화 · '}메뉴 · 탭별 이용 시간 <small>펼치기</small></summary>
+        ${key === 'career' ? this.games(M) : this.fzGames(M)}
         ${this.tbl(['메뉴', '탭', '비로그인 기기', '로그인 기기', '비로그인 시간', '로그인 시간', '총 시간'], rows)}
       </details></section>`;
   },
@@ -154,19 +154,26 @@ const AdminLog = {
       <div class="al-ev-wrap">${this.tbl(['코드', '이름', '종류', '보상', '기간', '상태', '표시', '사용'], rows)}</div></div>`;
   },
   // 커리어: 경기 판 수 (예시) — 종류별 판 수 · 기기 수 · 사용 시간(로그인 / 비로그인)
-  games(M) {
-    const N = v => v.toLocaleString(), H = s => this.hms(s), K = [['공식 경기 · 직접 관전', .42, .5, 2400], ['공식 경기 · 결과만 보기', .78, .5, 25], ['스크림', .55, .35, 900], ['국제대회', .12, .2, 2600]];
+  games(M, K = [['공식 경기 · 직접 관전', .42, .5, 2400], ['공식 경기 · 결과만 보기', .78, .5, 25], ['스크림', .55, .35, 900], ['국제대회', .12, .2, 2600]], title = '경기 판 수', unit = '판', share = .55, tail = true) {
+    const N = v => v.toLocaleString(), H = s => this.hms(s);
     let T = { n: 0, gd: 0, md: 0, gs: 0, ms: 0 };
     const rows0 = K.map(([nm, reach, per, sec]) => {
       const gd = Math.round(M.gd * reach), md = Math.round(M.md * Math.min(1, reach * 1.15)), gn = Math.round(gd * per * (this.days >= 91 ? 60 : Math.sqrt(this.days) * 3) * (1 + this.seed(nm) * .3)), mn = Math.round(md * per * 1.4 * (this.days >= 91 ? 60 : Math.sqrt(this.days) * 3) * (1 + this.seed('m' + nm) * .3));
       return { nm, gd, md, n: gn + mn, gs: gn * sec, ms: mn * sec };
     });
     // 경기 시간은 커리어 총 사용 시간의 약 55% 안에 들도록 맞춘다 (예시 값이 위 표와 어긋나지 않게)
-    const rg = M.gs * .55 / Math.max(1, rows0.reduce((a, r) => a + r.gs, 0)), rm = M.ms * .55 / Math.max(1, rows0.reduce((a, r) => a + r.ms, 0));
+    const rg = M.gs * share / Math.max(1, rows0.reduce((a, r) => a + r.gs, 0)), rm = M.ms * share / Math.max(1, rows0.reduce((a, r) => a + r.ms, 0));
     const rows = rows0.map(r => { r.gs = Math.round(r.gs * rg); r.ms = Math.round(r.ms * rm); Object.keys(T).forEach(k => T[k] += r[k]); const { nm, gd, md } = r;
-      return `<tr><th>${nm}</th><td class="al-n al-b">${N(r.n)}판</td><td class="al-n">${N(gd)}대</td><td class="al-n">${N(md)}대</td><td class="al-n">${H(r.gs)}</td><td class="al-n">${H(r.ms)}</td><td class="al-n al-b">${H(r.gs + r.ms)}</td></tr>`;
+      return `<tr><th>${nm}</th><td class="al-n al-b">${N(r.n)}${unit}</td><td class="al-n">${N(gd)}대</td><td class="al-n">${N(md)}대</td><td class="al-n">${H(r.gs)}</td><td class="al-n">${H(r.ms)}</td><td class="al-n al-b">${H(r.gs + r.ms)}</td></tr>`;
     }).join('');
-    return `<div class="al-sub">경기 판 수</div>${this.tbl(['종류', '판 수', '비로그인 기기', '로그인 기기', '비로그인 시간', '로그인 시간', '총 시간'], rows + `<tr class="al-sum"><th>합계</th><td class="al-n al-b">${N(T.n)}판</td><td class="al-n">—</td><td class="al-n">—</td><td class="al-n">${H(T.gs)}</td><td class="al-n">${H(T.ms)}</td><td class="al-n al-b">${H(T.gs + T.ms)}</td></tr>`)}<div class="al-sub">메뉴 · 탭별 이용 시간</div>`;
+    return `<div class="al-sub">${title}</div>${this.tbl(['종류', unit === '판' ? '판 수' : '횟수', '비로그인 기기', '로그인 기기', '비로그인 시간', '로그인 시간', '총 시간'], rows + `<tr class="al-sum"><th>합계</th><td class="al-n al-b">${N(T.n)}${unit}</td><td class="al-n">—</td><td class="al-n">—</td><td class="al-n">${H(T.gs)}</td><td class="al-n">${H(T.ms)}</td><td class="al-n al-b">${H(T.gs + T.ms)}</td></tr>`)}${tail ? '<div class="al-sub">메뉴 · 탭별 이용 시간</div>' : ''}`;
+  },
+  // 판타지: 경기 · 온라인 대련(따로) · 팩 개봉 · 강화 (예시) — 커리어 경기 표와 같은 모양
+  fzGames(M) {
+    return this.games(M, [['리그 경기 · 직접 관전', .45, .6, 2100], ['리그 경기 · 결과만 보기', .7, .7, 25], ['이벤트 경기', .3, .3, 1500]], '경기 판 수 (온라인 대련 제외)', '판', .3, false)
+      + this.games(M, [['온라인 대련 · 승리', .22, .5, 1900], ['온라인 대련 · 패배', .22, .5, 1800], ['온라인 대련 · 기권 · 끊김', .06, .2, 600]], '온라인 대련', '판', .2, false)
+      + this.games(M, [['일반 팩', .8, 2.2, 8], ['프리미엄 팩', .35, .8, 10], ['이벤트 · 보상 팩', .5, 1.1, 8]], '팩 개봉 횟수', '회', .06, false)
+      + this.games(M, [['강화 성공', .5, 1.6, 6], ['강화 실패', .5, 1.4, 6], ['보호권 사용', .2, .4, 4]], '강화 횟수', '회', .05, true);
   },
   render(el, tab = 'log') {
     this.tab = tab;
