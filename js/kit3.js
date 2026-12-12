@@ -124,8 +124,8 @@ const Kit3 = {
     for (const e of list) {
       if (!e) continue;
       if (q && q.dead && !e.self && !e.always) return;
+      if (e.delay) { const e2 = { ...e, delay: 0 }; this.later(g, this.t(g) + e.delay, () => { if (!ctx.a.dead || e.always) this.run(g, ctx, [e2], q); }); continue; }   // 조건(if)은 지연이 끝난 뒤에 본다
       if (e.if && !e.if(g, ctx, q)) continue;
-      if (e.delay) { const e2 = { ...e, delay: 0 }; this.later(g, this.t(g) + e.delay, () => { if (!ctx.a.dead || e.always) this.run(g, ctx, [e2], q); }); continue; }
       if (e.fx && e.p != null && g.r() >= e.p) continue;
       this.one(g, ctx, e, e.self ? ctx.a : q);
     }
@@ -392,7 +392,7 @@ const Kit3 = {
       if (e.execute != null && typeof e.execute === 'number' && q.hp <= e.execute) fr += q.hp;
     }
     if (sp.dmgEst) fr += sp.dmgEst(g, a, q) || 0;
-    if (sp.tick && sp.chan) for (const e of sp.tick) if (e && e.dmg != null) { const d = this.amt(a, e.dmg === true ? sk.key : e.dmg, q, e.rk); if (d) fr += Sim3.frac(a, q, d) * (e.x ?? 1) * Math.round(sp.chan / Sim3.DT) * .6; }
+    if (sp.tick && sp.chan) for (const e of sp.tick) if (e && e.dmg != null) { const d = this.amt(a, e.dmg === true ? sk.key : e.dmg, q, e.rk); if (d) fr += Sim3.frac(a, q, d) * (e.x ?? 1) * Math.round(sp.chan / (sp.every || Sim3.DT)) * .6; }
     return fr * Sim3.mul(g, a, q, true) * Sim3.sx(a);
   },
   valueAtk(g, f, a, sk, foes, us, use) {
@@ -612,13 +612,13 @@ const Kit3 = {
     return old.call(this, g, a, v, fr, f, opt);
   });
   Sim3.hook('take', (g, a, v, ctx) => {
+    const Pa = a && on(a) && K.S[a.c].P; if (Pa && Pa.deal) Pa.deal(g, a, v, ctx);   // 주는 쪽 계기 (제드 R 표식 · 요네 E에 쌓기) — 맞는 쪽 상태가 없어도
     if (!v.k3) return;
     const t = T(g);
     if (K.is(v, 'invuln', t) || K.is(v, 'stasis', t)) { ctx.fr = 0; return; }
     const dr = K.sum(v, 'dr', t); if (dr) ctx.fr *= Math.max(.1, 1 - dr);
     if (K.is(v, 'sleep', t) && ctx.fr > 0) { K.clear(v, x => x.type === 'sleep'); v.cc = Math.min(v.cc || 0, t); }
     const P = on(v) && K.S[v.c].P; if (P && P.take) P.take(g, a, v, ctx);
-    const Pa = a && on(a) && K.S[a.c].P; if (Pa && Pa.deal) Pa.deal(g, a, v, ctx);   // 주는 쪽 계기 (제드 R 표식에 쌓기)
   });
   Sim3.hook('amp', (g, a, v, skill) => {
     if (!a.k3 && !v.k3) return 1;
