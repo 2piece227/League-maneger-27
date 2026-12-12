@@ -761,7 +761,7 @@
     },
     // Q 화염방사: 3초 동안 바라보는 쪽 부채꼴(64도, 600) — 0.25초마다 피해 (합계의 12분의 1씩)
     Q: { shape: 'self', kind: 'self', hit: 'sure', need: a => !rumOH(a), fx: [],
-      self: [rumHot, { zone: { rad: 600, dur: 3, every: .25, at: 'self', follow: 1, fx: [{ if: (g, c, q) => inCone(c.a, K.facing(g, c.a), q, 600 / 150 + .6, Math.cos(Math.PI * 32 / 180)), dmg: 'Q', x: 1 / 12, xf: (g, c) => c.dz }] } }],
+      self: [rumHot, { zone: { rad: 600, dur: 3, every: .25, at: 'self', follow: 1, look: 'cone', ang: 32, fx: [{ if: (g, c, q) => inCone(c.a, K.facing(g, c.a), q, 600 / 150 + .6, Math.cos(Math.PI * 32 / 180)), dmg: 'Q', x: 1 / 12, xf: (g, c) => c.dz }] } }],
       when(g, f, a, foes) { const n = near(foes, a, 3.3).length; return n ? { v: .3 + n * .08, tg: a, to: [...a.pos] } : null; } },
     W: { shape: 'self', kind: 'self', hit: 'sure', need: a => !rumOH(a), fx: [], use: ['buff'], v: .25,
       self: [rumHot, { call(g, c) { const a = c.a, r = rk(a, 'W'), A = K.stat(a); Sim3.addShield(g, a, ((-5 + 30 * r) + .3 * A.ap + .04 * A.maxHP) * c.dz / A.maxHP, 1.5); K.add(g, a, 'ms', (.05 + .05 * r) * c.dz, 1.2, a, { id: 'rumW' }); } }] },

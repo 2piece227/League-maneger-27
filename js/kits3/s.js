@@ -590,7 +590,7 @@
       self: [{ buff: 'sshield', v: 1, dur: 1.5 }, { call(g, c) {
         const a = c.a, t = T(g), b = K.st(a).sivB = { until: t + 1.5 };
         // 0.25초마다 방어막이 남아 있는지 본다: 상태이상에 막혀 사라졌으면 회복
-        K.zone(g, a, { rad: 100, dur: 1.5, every: .25, at: 'self', follow: 1, self: [{ always: 1, call(g2) { if (b.used || b.seen || K.is(a, 'sshield', T(g2))) return; b.seen = 1; b.used = 1; sivBlock(g2, a); } }] }, c);
+        K.zone(g, a, { rad: 100, dur: 1.5, every: .25, at: 'self', follow: 1, show: 0, self: [{ always: 1, call(g2) { if (b.used || b.seen || K.is(a, 'sshield', T(g2))) return; b.seen = 1; b.used = 1; sivBlock(g2, a); } }] }, c);
       } }],
       when(g, f, a, foes) {
         const th = foes.filter(q => D(q, a) < 6 && ((q.dash || 0) >= g.t || q.kind === 'tank' || q.kind === 'dive' || (q.cc || 0) < g.t && (q.castUntil || 0) > g.t));

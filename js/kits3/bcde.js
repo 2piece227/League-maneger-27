@@ -546,7 +546,7 @@
     Q: { shape: 'circle', r: 825, rad: 275, spd: 1100, fx: [{ dmg: 'Q' }] },
     W: { modes: { norm: CW(false), pkg: CW(true) } },
     E: { shape: 'self', rad: 600, kind: 'self', hit: 'sure', use: ['buff'], v: .4, fx: [],
-      self: [{ zone: { rad: 600, dur: 4, every: .25, at: 'self', follow: 1, fx: [{ if: (g, c, q) => coneIn(c.a.pos, K.facing(g, c.a), q, 600 / 150 + .6, 35), call(g, c, q) {
+      self: [{ zone: { rad: 600, dur: 4, every: .25, at: 'self', follow: 1, look: 'cone', ang: 35, fx: [{ if: (g, c, q) => coneIn(c.a.pos, K.facing(g, c.a), q, 600 / 150 + .6, 35), call(g, c, q) {
         K.hurt(g, c.a, q, K.scale(K.amt(c.a, 'E', q), 1 / 16), c.f, 'skill:E');
         K.add(g, q, 'armF', -RK(c.a, 'E', [8, 11, 14, 17, 20]), 2, c.a, { id: 'corkiEa' }); K.add(g, q, 'mrF', -RK(c.a, 'E', [8, 11, 14, 17, 20]), 2, c.a, { id: 'corkiEm' });
       } }] } }] },
