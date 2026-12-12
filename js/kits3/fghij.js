@@ -355,7 +355,7 @@
       after: [{ call(g, c) { const t = T(g); if (c.hits.length && (c.a.cd2.E || 0) > t) c.a.cd2.E = t + (c.a.cd2.E - t) * .6; } }] },
     // R 술통 폭발: 폭심에서 900 밀어낸다. 우리 딜러를 무는 적은 딜러에게서 멀리, 아니면 우리 편 쪽으로 (인섹)
     R: { shape: 'circle', r: 1000, rad: 400, spd: 2000, ct: .25,
-      fx: [{ dmg: 'R' }, { call(g, c, q) {
+      fx: [{ dmg: 'R' }, { cc: 'knockback', dur: 1, call(g, c, q) {   // cc · dur: 가치 판단용 표시
         const a = c.a, cr = Sim.alive(g, a.side).find(x => x !== a && Sim.isCarry(x) && Sim.dist(x.pos, q.pos) < 3.5);
         K.add(g, q, 'knockback', 1, .5, a);
         if (cr) K.push(g, a, q, { from: cr.pos, d: 4 }, c); else if (q === c.tg) K.push(g, a, q, { dir: 'ally', d: 4 }, c); else K.push(g, a, q, { dir: 'center', d: 3 }, c);
@@ -431,7 +431,9 @@
       self: [{ dash: 'target', gap: 1 }, { buff: 'as', v: (g, c) => R(c.a, 'E', [.2, .35, .5, .65, .8]), dur: 4, id: 'gwE' }, { call(g, c) { const k = K.st(c.a); k.ge = T(g) + 4; k.ge1 = true; } }, reset],
       dmgEst(g, a, q) { return fr(a, q, 'E') * 3; } },
     // R 바느질: 6초 안에 두 번 더 (1초 간격) · 바늘 1 · 3 · 5개 (데이터는 9개 합계)
-    R: { win: 6, gap: 1, stages: [1, 3, 5].map(n => ({ shape: 'line', r: 1200, w: 240, spd: 1800, ct: .25, fx: [{ dmg: 'R', x: n / 9 }, { slow: .6, dur: 1.5 }] })) },
+    //  첫 시전 판단은 세 번 모두 맞힐 몫으로 (실전: 다 쓴다)
+    R: { win: 6, gap: 1, stages: [1, 3, 5].map((n, i) => ({ shape: 'line', r: 1200, w: 240, spd: 1800, ct: .25, fx: [{ dmg: 'R', x: n / 9 }, { slow: .6, dur: 1.5 }],
+      dmgEst: i ? null : (g, a, q) => fr(a, q, 'R') * 8 / 9 * .7, bonus: i ? null : (g, a, tg, hits) => .05 * hits.length })) },
   });
 
   // ================= 헤카림 =================
@@ -551,7 +553,8 @@
     R: { shape: 'line', r: 1300, w: 180, spd: 1400, ct: .25,
       hits(a, to, tg, foes) { const q = firstOn(a, to, foes, 180, 1300 / 150); return q ? [q] : []; },
       fx: [{ dot: 'R', dur: 3 }, { slow: .6, dur: 3 }, { delay: 3, always: 1, call(g, c, q) { const at = [...q.pos]; foesOf(g, c.a, at, 500 / 150 + .8).concat(q.dead ? [] : [q]).filter((x, i, A) => A.indexOf(x) === i).forEach(x => hit(g, c, x, 'R2')); } }],
-      dmgEst(g, a, q) { return fr(a, q, 'R') + fr(a, q, 'R2') * .9; } },
+      dmgEst(g, a, q) { return fr(a, q, 'R') + fr(a, q, 'R2') * .9; },
+      bonus(g, a, tg) { return .12 + (Sim.isCarry(tg) ? .05 : 0); } },
   });
 
   // ================= 일라오이 =================
@@ -623,7 +626,8 @@
       bonus(g, a, tg, hits) { return Sim3.incoming(g, a, g.pl.filter(q => q.side !== a.side && !q.dead)) > .04 ? .15 : 0; } },
     E: { shape: 'circle', r: 775, rad: 200, spd: 2000, fx: [{ dmg: 'E' }, { cc: 'stun', dur: .75 }, unst] },
     // R: 맞힌 챔피언 둘레 칼날 벽 2.5초 — 근사: 벽을 지나는 몫을 피해 40% · 둔화 90% 1.5초로
-    R: { shape: 'line', r: 1000, w: 320, spd: 2000, ct: .4, fx: [{ dmg: 'R', x: 1.4 }, unst, { slow: .9, dur: 1.5 }] },
+    R: { shape: 'line', r: 1000, w: 320, spd: 2000, ct: .4, fx: [{ dmg: 'R', x: 1.4 }, unst, { slow: .9, dur: 1.5 }],
+      bonus(g, a, tg, hits) { return .1 + .06 * hits.length; } },   // 한타 열기 (칼날 벽 · 불안정 → Q 연속)
   });
 
   // ================= 아이번 =================
