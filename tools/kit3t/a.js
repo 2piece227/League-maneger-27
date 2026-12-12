@@ -66,7 +66,7 @@ add('Akali', 'R 두 번째는 잃은 체력에 비례 (최대 3배)', T => {
   ok(low > full * 2.3, `가득 ${full} · 30% ${low}`);
 });
 add('Akali', 'W 장막: 가만히 있으면 지정 불가 · 평타하면 풀림', T => {
-  const X = T.arena('Akali', 'Garen', { dist: 2 }); X.cast('W'); X.run(1.5, { act: false }); ok(Kit3.untargetable(X.a, tt(X)), '지정 가능'); hitA(X); X.run(.75, { act: false }); ok(!Kit3.untargetable(X.a, tt(X)), '평타 뒤에도 숨음');
+  const X = T.arena('Akali', 'Garen', { dist: 2 }); X.cast('W'); X.run(1.5, { act: false }); ok(Kit3.noTarget(X.a, tt(X)), '지정 가능'); hitA(X); X.run(.75, { act: false }); ok(!Kit3.noTarget(X.a, tt(X)), '평타 뒤에도 숨음');
 });
 add('Akali', '패시브: 고리 밖으로 걸어 나갔다 오는 동안 평타 없음 → 다음 평타 강화 (한 번)', T => {
   const X = T.arena('Akali', 'Garen', { dist: 2 }); hitA(X); const n0 = X.dmgTo(); X.heal(); X.cast('Q'); X.heal(); X.run(.25, { act: false });

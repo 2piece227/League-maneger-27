@@ -32,9 +32,9 @@ add('Senna', 'Q 적 피해 · 선 위 아군 회복', T => { const X = T.arena('
 add('Senna', '평타가 안개를 묻히고 다음 평타가 거둬 영혼 +1', T => { const X = T.arena('Senna', 'Garen', { dist: 3 }); const s0 = Kit3.stk(X.a, 'soul'); hit(X); ok(Kit3.mark(X.v, 'mist', X.a), '안개 없음'); hit(X); ok(Kit3.stk(X.a, 'soul') >= s0 + 1, `영혼 ${s0} → ${Kit3.stk(X.a, 'soul')}`); });
 add('Senna', '근처 아군이 잡은 미니언(CS)에서 안개 망령 → 영혼 28%', T => { const X = T.arena('Senna', 'Garen', { dist: 4, allies: ['Jinx'] }); const P = Kit3.S.Senna.P, j = X.A[1]; P.tick(X.g, X.a); const s0 = Kit3.stk(X.a, 'soul'); j.cs = (j.cs || 0) + 10; P.tick(X.g, X.a); const d = Kit3.stk(X.a, 'soul') - s0; ok(Math.abs(d - 2.8) < .05, '영혼 +' + d.toFixed(2)); j.pos = [X.a.pos[0] + 30, X.a.pos[1]]; j.cs += 10; const s1 = Kit3.stk(X.a, 'soul'); P.tick(X.g, X.a); ok(Kit3.stk(X.a, 'soul') - s1 < .1, '멀리 있는 아군 CS도 셈'); });
 add('Senna', 'E 위장: 가까운 적이 없으면 대상 지정 불가 · 가까우면 보인다 · 평타를 치면 풀린다', T => {
-  const X = T.arena('Senna', 'Garen', { dist: 6 }); X.cast('E'); X.run(.25, { act: false }); ok(Kit3.untargetable(X.a, tt(X)), '멀리 있는데 위장 아님'); ok(X.has(X.a, 'ms'), '이동 속도 없음');
-  Sim3.oneHit(X.g, X.a, X.v, X.f, {}, CStats.now(X.a)); ok(!Kit3.untargetable(X.a, tt(X)), '평타 뒤에도 위장'); X.run(1, { act: false }); ok(!Kit3.untargetable(X.a, tt(X)), '1.75초 전에 다시 위장'); X.run(1, { act: false }); ok(Kit3.untargetable(X.a, tt(X)), '1.75초 뒤 다시 위장 안 됨');
-  const Y = T.arena('Senna', 'Garen', { dist: 2 }); Y.cast('E'); Y.run(.25, { act: false }); ok(!Kit3.untargetable(Y.a, tt(Y)), '가까운 적에게도 숨음'); });
+  const X = T.arena('Senna', 'Garen', { dist: 6 }); X.cast('E'); X.run(.25, { act: false }); ok(Kit3.noTarget(X.a, tt(X)), '멀리 있는데 위장 아님'); ok(X.has(X.a, 'ms'), '이동 속도 없음');
+  Sim3.oneHit(X.g, X.a, X.v, X.f, {}, CStats.now(X.a)); ok(!Kit3.noTarget(X.a, tt(X)), '평타 뒤에도 위장'); X.run(1, { act: false }); ok(!Kit3.noTarget(X.a, tt(X)), '1.75초 전에 다시 위장'); X.run(1, { act: false }); ok(Kit3.noTarget(X.a, tt(X)), '1.75초 뒤 다시 위장 안 됨');
+  const Y = T.arena('Senna', 'Garen', { dist: 2 }); Y.cast('E'); Y.run(.25, { act: false }); ok(!Kit3.noTarget(Y.a, tt(Y)), '가까운 적에게도 숨음'); });
 add('Senna', 'R 전역: 멀리 있는 적도 맞고 자신 보호막', T => { const X = T.arena('Senna', 'Garen', { dist: 25, lvl: 11 }); X.cast('R'); ok(X.dmgTo() > 0, '피해 없음'); ok(X.a.sh && X.a.sh.v > 0, '보호막 없음'); });
 
 // 세라핀
@@ -64,7 +64,7 @@ add('Shaco', 'E 체력 30% 아래면 1.5배', T => { const X = T.arena('Shaco', 
 add('Shaco', '뒤치기: 대상이 다른 쪽을 보고 있을 때 등 뒤에서만', T => {
   const X = T.arena('Shaco', 'Garen', { dist: 1, allies: ['Ornn'] }); const o = X.A[1]; o.pos = [X.v.pos[0] + 1, X.v.pos[1]];
   X.v.hitTo = X.a; X.v.hitAt = X.g.t; hit(X); const d0 = X.dmgTo(); X.heal(); X.v.hitTo = o; X.v.hitAt = X.g.t; hit(X); ok(X.dmgTo() > d0 * 1.1, `앞 ${d0} · 뒤 ${X.dmgTo()}`); });
-add('Shaco', 'Q 투명(2.5초~) · 평타를 치면 풀린다', T => { const X = T.arena('Shaco', 'Garen', { dist: 3 }); X.cast('Q', { mode: 'go' }); X.run(1, { act: false }); ok(Kit3.untargetable(X.a, tt(X)), '투명 아님'); hit(X); ok(!Kit3.untargetable(X.a, tt(X)), '평타 뒤에도 투명'); });
+add('Shaco', 'Q 투명(2.5초~) · 평타를 치면 풀린다', T => { const X = T.arena('Shaco', 'Garen', { dist: 3 }); X.cast('Q', { mode: 'go' }); X.run(1, { act: false }); ok(Kit3.noTarget(X.a, tt(X)), '투명 아님'); hit(X); ok(!Kit3.noTarget(X.a, tt(X)), '평타 뒤에도 투명'); });
 add('Shaco', 'W 상자: 둘레에 적이 하나면 강화 피해', T => {
   const X = T.arena('Shaco', 'Garen', { dist: 2 }); X.cast('W'); X.heal(); X.run(2, { act: false }); const d1 = X.dmgTo();
   const Y = T.arena('Shaco', 'Garen', { dist: 2, foes: ['Ornn'] }); Y.V[1].pos = [Y.v.pos[0], Y.v.pos[1] + .5]; Y.cast('W'); Y.heal(); Y.run(2, { act: false }); const d2 = Y.dmgTo() + Y.dmgTo(Y.V[1]);

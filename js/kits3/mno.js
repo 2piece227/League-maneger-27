@@ -434,9 +434,9 @@
     Q: { shape: 'self', rad: 250, kind: 'self', use: ['buff'], v: .3,
       self: [{ next: { n: 1, add: 'Q', dur: 5, fx: [{ debuff: 'arm', v: (g, c) => -RK(c.a, 'Q', [.1, .15, .2, .25, .3]), dur: 3, id: 'wkQ' }] } }, { call(g, c) { c.a.atkT = Math.max(c.a.atkT || 0, 1); } }] },
     // W: 1초 투명 (평타하면 풀림) · 300 돌진 · 제자리에 3.25초 분신 (공격력 35~55%로 평타)
-    //  엔진 한계: 투명은 대상 지정 불가로 둔다 (시야 체계가 싸움 안 대상 고르기에 없다 — 범위 스킬도 피하는 몫)
+    //  투명은 은신 상태 (대상 지정 스킬 · 평타만 못 노린다, 범위 스킬은 맞는다)
     W: { shape: 'point', r: 300, hit: 'sure', kind: 'self', fx: [],
-      self: [{ buff: 'untarget', v: 1, dur: 1, id: 'wkWu' }, { buff: 'unseen', v: 1, dur: 1, id: 'wkW' }, { summon: { name: 'clone', dur: 3.25, follow: 0, rng: 1.3, fragile: .1, as: (a, A) => A.as, dmg: (a, A) => ({ p: A.ad * RK(a, 'W', [.35, .4, .45, .5, .55]) }) } }, { dash: 'point', d: 2 }],
+      self: [{ buff: 'stealth', v: 1, dur: 1, id: 'wkWu' }, { buff: 'unseen', v: 1, dur: 1, id: 'wkW' }, { summon: { name: 'clone', dur: 3.25, follow: 0, rng: 1.3, fragile: .1, as: (a, A) => A.as, dmg: (a, A) => ({ p: A.ad * RK(a, 'W', [.35, .4, .45, .5, .55]) }) } }, { dash: 'point', d: 2 }],
       when(g, f, a, foes) {
         const th = foes.filter(q => D(q, a) < 3.5);
         if (a.hp < .35 && th.length) return { v: .35, tg: a, to: Sim.toward(a.pos, a.side, 2) };
@@ -512,7 +512,7 @@
     E: { shape: 'ally', r: 800, hit: 'sure', kind: 'ally', to: 'ally',
       self: [{ call(g, c) {
         const q = c.ally || c.a, t = K.t(g), v = K.healAmt(c.a, { b: [100, 155, 210, 265, 320], r: [[[70, 70, 70, 70, 70], 'ap']] }, q, 'E') * (1 + K.sum(c.a, 'hsp', t)) / HP(q);
-        K.add(g, q, 'morgE', v, 5, c.a, { id: 'morgE' }); K.add(g, q, 'unstop', 1, 5, c.a, { id: 'morgEu' }); q._mixOn = t + 5;
+        K.add(g, q, 'morgE', v, 5, c.a, { id: 'morgE' }); K.add(g, q, 'unstop', 'full', 5, c.a, { id: 'morgEu' }); q._mixOn = t + 5;
       } }],
       when(g, f, a, foes, us) {
         let best = null;
@@ -682,7 +682,7 @@
     Q: { shape: 'circle', r: 800, rad: 225,
       fx: [{ dmg: 'Q' }, { delay: .75, if: (g, c, q) => Sim.dist(q.pos, c.to) < 225 / 150 + .8, dmg: 'Q2' }, { delay: 1.5, if: (g, c, q) => Sim.dist(q.pos, c.to) < 225 / 150 + .8, dmg: 'Q2' }] },
     W: { shape: 'self', kind: 'self', hit: 'sure',
-      self: [{ buff: 'untarget', v: 1, dur: .5 }, { buff: 'ms', v: (g, c) => RK(c.a, 'W', [.2, .25, .3, .35, .4]), dur: 3 }, { summon: { name: 'decoy', dur: 3, follow: 0 } }],
+      self: [{ buff: 'stealth', v: 1, dur: .5 }, { buff: 'ms', v: (g, c) => RK(c.a, 'W', [.2, .25, .3, .35, .4]), dur: 3 }, { summon: { name: 'decoy', dur: 3, follow: 0 } }],
       when(g, f, a, foes) { const th = foes.filter(q => D(q, a) < q.rng + 2).length; return th && (a.hp < .35 || (a.hp < .6 && th >= 2)) ? { v: .3, tg: a, to: [...a.pos] } : null; } },
     E: { shape: 'line', r: 1000, w: 140, spd: 1300,
       fx: [{ dmg: 'E' }, { cc: 'root', dur: 1, durF: (g, c, q) => (first(c) === q ? RK(c.a, 'E', [.7, .9, 1.1, 1.3, 1.5]) : RK(c.a, 'E', [1.8, 2.1, 2.4, 2.7, 3])) }] },
@@ -698,11 +698,16 @@
       bonus(g, a, tg, hits) { return (hits.length - 1) * .12 + (disg(a, K.t(g)) ? .1 : 0); } },
   });
 
-  // 닐라: 패시브 아군 회복 · 보호막 나눠 받기(엔진 한계: 회복 · 보호막을 받는 계기가 없다 — 공용 훅 필요) · Q 패시브 방관 · 흡혈(치명타 확률 비례) · Q 채찍(치명타 확률만큼 강함 → 평타 범위 4초) · W 회피(평타 무효) · E 돌진 2충전 · R 회전 끌어당김 + 회복
+  // 닐라: 패시브 아군이 준 회복 · 보호막 50% 증가 + 근처(1500) 다른 아군이 아군에게 받은 회복 · 보호막을 같이 받는다(Sim3 heal · shield 훅) · Q 패시브 방관 · 흡혈(치명타 확률 비례) · Q 채찍(치명타 확률만큼 강함 → 평타 범위 4초) · W 회피(평타 무효) · E 돌진 2충전 · R 회전 끌어당김 + 회복
+  let nilShare = 0;
   K.def('Nilah', {
     dm: { Q: { t: 'p', b: [5, 10, 15, 20, 25], r: [[[90, 95, 100, 105, 110], 'ad']] }, Rb: { t: 'p', b: [125, 225, 325], r: [[[100, 100, 100], 'bad']] } },
     P: {
       fight(g, a) { K.add(g, a, 'armPen', .33 * Math.min(1, CStats.now(a).crit || 0), 60, a, { id: 'nilQp' }); },
+      healed(g, a, ctx) { if (ctx.src && ctx.src !== a && ctx.src.side === a.side && !nilShare) ctx.amt *= 1.5; },
+      shielded(g, a, ctx) { if (ctx.src && ctx.src !== a && ctx.src.side === a.side && !nilShare) ctx.v *= 1.5; },
+      allyHealed(g, a, o, ctx) { if (nilShare || !ctx.src || ctx.src === a || ctx.src.side !== a.side || D(o, a) > 1500 / 150) return; nilShare = 1; try { Sim3.heal(g, a, ctx.amt * 1.5, a); } finally { nilShare = 0; } },
+      allyShielded(g, a, o, ctx) { if (nilShare || !ctx.src || ctx.src === a || ctx.src.side !== a.side || D(o, a) > 1500 / 150) return; nilShare = 1; try { Sim3.addShield(g, a, ctx.v * 1.5 * HP(o) / HP(a), ctx.dur || 2.5); } finally { nilShare = 0; } },
       deal(g, a, v, ctx) {
         const c = Math.min(1, CStats.now(a).crit || 0), tag = ctx.tag || '';
         let h = 0; if (tag === 'auto' || tag === 'skill:Q') h = .2 * c; else if (tag === 'skill:R') h = .2 + .3 * c;

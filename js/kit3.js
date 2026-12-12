@@ -145,6 +145,10 @@ const Kit3 = {
   //  ctx: { g, a, f, sk, key, to, tg, foes, us, far, hits }. q: 지금 대상 (self 효과는 a)
   run(g, ctx, list, q) {
     if (!list) return;
+    const cur0 = this.cur; this.cur = ctx.a || cur0;   // 회복 · 보호막 출처 (닐라 패시브: 아군이 준 것만)
+    try { this.run0(g, ctx, list, q); } finally { this.cur = cur0; }
+  },
+  run0(g, ctx, list, q) {
     for (const e of list) {
       if (!e) continue;
       if (q && q.dead && !e.self && !e.always) return;
@@ -686,11 +690,11 @@ const Kit3 = {
   });
   // 받는 회복 증가(healIn: 트런들 W 등) · 받는 회복 감소(healOut) · 회복 · 보호막 계기 (P.healed · P.shielded: 닐라 패시브 등)
   Sim3.hook('heal', (g, p, ctx) => {
-    if (!p.k3) return; const t = T(g), k = 1 + K.sum(p, 'healIn', t) - K.sum(p, 'healOut', t); if (k !== 1) ctx.amt *= Math.max(0, k);
+    if (!p.k3) return; if (!ctx.src) ctx.src = K.cur; const t = T(g), k = 1 + K.sum(p, 'healIn', t) - K.sum(p, 'healOut', t); if (k !== 1) ctx.amt *= Math.max(0, k);
     const P = on(p) && K.P(p); if (P && P.healed) P.healed(g, p, ctx);
     for (const o of g.pl) if (o !== p && o.side === p.side && !o.dead && on(o)) { const Q = K.P(o); if (Q && Q.allyHealed) Q.allyHealed(g, o, p, ctx); }
   });
-  Sim3.hook('shield', (g, q, ctx) => { if (!q.k3) return; const P = on(q) && K.P(q); if (P && P.shielded) P.shielded(g, q, ctx); for (const o of g.pl) if (o !== q && o.side === q.side && !o.dead && on(o)) { const Q = K.P(o); if (Q && Q.allyShielded) Q.allyShielded(g, o, q, ctx); } });
+  Sim3.hook('shield', (g, q, ctx) => { if (!q.k3) return; if (!ctx.src) ctx.src = K.cur; const P = on(q) && K.P(q); if (P && P.shielded) P.shielded(g, q, ctx); for (const o of g.pl) if (o !== q && o.side === q.side && !o.dead && on(o)) { const Q = K.P(o); if (Q && Q.allyShielded) Q.allyShielded(g, o, q, ctx); } });
   Sim3.hook('amp', (g, a, v, skill) => {
     if (!a.k3 && !v.k3) return 1;
     const t = T(g); let k = 1 + K.sum(a, 'amp', t) + K.sum(v, 'vuln', t);

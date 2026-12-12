@@ -160,7 +160,7 @@
       } },
     // R: 칼날 원(피해) + 2.5초 은신(대상 지정 불가) · 이동 속도 → 다시 쓰거나 평타하면 칼날이 돌아오며 한 번 더 (데이터는 두 번 합계)
     R: { shape: 'self', rad: 550, hit: 'sure', kind: 'atk',
-      self: [{ buff: 'untarget', v: 1, dur: 1.25 }, { buff: 'ms', v: .55, dur: 2.5 }],
+      self: [{ buff: 'stealth', v: 1, dur: 1.25 }, { buff: 'ms', v: .55, dur: 2.5 }],
       fx: [{ dmg: 'R', x: .5 }, wound,
         { delay: 1.25, if: (g, c, q) => D(q, c.a) < 550 / 150 + 1.5, call(g, c, q) { hurt(g, c.a, q, K.scale(K.amt(c.a, 'R', q), .5), 'R', c.f); wound.call(g, c, q); } }],
       dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'R', q)) * .5; },   // 돌아오는 칼날 몫
@@ -230,9 +230,9 @@
       tick(g, a) {
         const k = K.st(a), t = K.t(g), inB = K.inBush(a.pos), moved = !!k.tmPos && Sim.dist(k.tmPos, a.pos) > .05, hurtNow = a.hp < (k.tmHp ?? a.hp) - 1e-6, busy = (a.castUntil || 0) > t || (a.hitAt ?? -9) >= g.t - 1;
         k.tmPos = [...a.pos]; k.tmHp = a.hp;
-        if (k.inv) { if (busy || (moved && !inB)) teemoUnveil(g, a); else K.add(g, a, 'untarget', 1, 1.25, a, { id: 'teemoInv' }); return; }
+        if (k.inv) { if (busy || (moved && !inB)) teemoUnveil(g, a); else K.add(g, a, 'stealth', 1, 1.25, a, { id: 'teemoInv' }); return; }
         if (hurtNow || busy || (moved && !inB) || k.still == null) { k.still = t; return; }
-        if (t - k.still >= 1.5 - 1e-6) { k.inv = 1; K.add(g, a, 'untarget', 1, 1.25, a, { id: 'teemoInv' }); }
+        if (t - k.still >= 1.5 - 1e-6) { k.inv = 1; K.add(g, a, 'stealth', 1, 1.25, a, { id: 'teemoInv' }); }
       },
       // E 맹독 다트: 평타마다 추가 마법 피해 + 4초 독 · 은신이면 깨고 기습
       hit(g, a, v, ctx) { teemoUnveil(g, a); const d = K.amt(a, 'E', v); if (d) ctx.r.m += d.m || 0; const p = K.amt(a, 'Ep', v, 'E'); if (p) Sim3.dot(g, a, v, p, 4, 'teemoE', 'skill:E'); },
@@ -342,7 +342,7 @@
   // ================= 트런들 =================
   //  패시브 왕의 공물(근처 적이 죽으면 그 최대 체력 비례 회복) · Q 깨물기(다음 평타 + 공격력 훔치기) · W 얼음 왕국(안에서 공속 · 이속 · 회복 증가)
   //  E 얼음 기둥(지형 + 밀어냄 + 둔화) · R 굴복(대상 최대 체력 비례 피해 · 흡수 + 방어력 · 마저 40% 훔치기)
-  const trHeal = (g, a, x) => Sim3.heal(g, a, x * (a.k3 && a.k3.inW > K.t(g) ? 1.25 : 1));   // W 얼음 왕국 안: 받는 회복 25% 증가
+  const trHeal = (g, a, x) => Sim3.heal(g, a, x);   // W 얼음 왕국 안 받는 회복 25%는 healIn 상태로 (흡혈 · 아이템 회복 포함)
   K.def('Trundle', {
     dm: { R: { t: 'm', b: [0, 0, 0], r: [[[20, 25, 30], 'tmax', { ap: 2 }]] } },
     P: {
@@ -354,10 +354,9 @@
         { call(g, c, q) { const s = by(c.a, 'Q', [20, 25, 30, 35, 40]); K.add(g, c.a, 'adF', s, 5, c.a, { id: 'trQ' }); K.add(g, q, 'adF', -s / 2, 5, c.a, { id: 'trQd' }); } }] } },
         { call: (g, c) => atkReset(c.a) }] },
     // W: 지역 8초 — 트런들이 안에 있을 때 공속 · 이속 · 받는 회복 25% 증가 (트런들 자신의 회복: 패시브 · R)
-    //  엔진 한계: 생명력 흡수 · 아이템 회복은 엔진 회복(Sim3.heal)이 받는 회복 증가를 모른다 (공용 필요)
     W: { shape: 'self', rad: 775, kind: 'self', use: ['buff'], v: .3, hit: 'sure', fx: [],
       self: [{ zone: { rad: 775, dur: 8, every: .25, at: 'to', fx: [],
-        self: [{ if: (g, c) => Sim.dist(c.a.pos, c.to) < 775 / 150 + .6, call(g, c) { K.st(c.a).inW = K.t(g) + 1.1; K.add(g, c.a, 'ms', by(c.a, 'W', [.2, .28, .36, .44, .52]), 1.1, c.a, { id: 'trW' }); } }] } }] },
+        self: [{ if: (g, c) => Sim.dist(c.a.pos, c.to) < 775 / 150 + .6, call(g, c) { K.st(c.a).inW = K.t(g) + 1.1; K.add(g, c.a, 'ms', by(c.a, 'W', [.2, .28, .36, .44, .52]), 1.1, c.a, { id: 'trW' }); K.add(g, c.a, 'healIn', .25, 1.1, c.a, { id: 'trWh' }); } }] } }] },
     // E: 대상 뒤에 기둥 (지형 6초) — 둘레를 바깥으로 밀고 주변 둔화 (도주로 끊기)
     E: { shape: 'circle', r: 1000, rad: 360, hit: 'sure',
       fx: [{ move: 'center', d: 1.2 }, { call(g, c, q) { K.add(g, q, 'ms', -by(c.a, 'E', [.34, .38, .42, .46, .5]), 2, c.a, { id: 'trE' }); } }],
@@ -493,7 +492,7 @@
     Q: { shape: 'self', kind: 'self', hit: 'sure', fx: [], use: ['onFight'], v: .35,
       self: [{ call(g, c) { const a = c.a, k = K.st(a), id = (k.ambN = (k.ambN || 0) + 1); k.amb = 1;
         K.later(g, K.t(g) + 1, () => { if (a.dead || k.ambN !== id) return; k.amb = 2; const d = by(a, 'Q', [10, 11, 12, 13, 14]);
-          K.add(g, a, 'untarget', 1, d, a, { id: 'twCamo' }); K.add(g, a, 'ms', g.pl.some(q => q.side !== a.side && !q.dead && D(q, a) < 1000 / 150) ? .3 : .1, d, a, { id: 'twQm' });
+          K.add(g, a, 'stealth', 1, d, a, { id: 'twCamo' }); K.add(g, a, 'ms', g.pl.some(q => q.side !== a.side && !q.dead && D(q, a) < 1000 / 150) ? .3 : .1, d, a, { id: 'twQm' });
           K.later(g, K.t(g) + d, () => { if (k.ambN === id && k.amb === 2) twUnveil(g, a); }); }); } }] },
     W: { shape: 'circle', r: 950, rad: 300, spd: 1400,
       fx: [{ call: (g, c, q) => venom(g, c.a, q) }, { call(g, c, q) { K.add(g, q, 'ms', -(by(c.a, 'W', [.3, .35, .4, .45, .5]) + .0006 * K.stat(c.a).ap), 1.2, c.a, { id: 'twW' }); } }],
@@ -686,7 +685,7 @@
         const a = c.a, foes = c.foes || [], m = foes.filter(q => !q.dead && q.rng < 5 && D(q, a) < 3).sort((x, y) => D(x, a) - D(y, a))[0];
         if (m) { const dx = a.pos[0] - m.pos[0], dy = a.pos[1] - m.pos[1], Lh = Math.hypot(dx, dy) || 1; Sim3.move(g, a, Sim.clampP([a.pos[0] + dx / Lh * 2, a.pos[1] + dy / Lh * 2])); }
         else if (c.tg && c.tg.side !== a.side) { const d = D(c.tg, a); if (d > a.rng) Sim3.moveToward(g, a, c.tg.pos, Math.min(2, d - a.rng + .3)); }
-        if (finalHour(g, a)) K.add(g, a, 'untarget', 1, 1, a, { id: 'vayQs' });
+        if (finalHour(g, a)) K.add(g, a, 'stealth', 1, 1, a, { id: 'vayQs' });
         atkReset(a);
       } }, { next: { n: 1, dur: 3, add: 'Q' } }],
       when(g, f, a, foes) { const tg = foes.filter(q => D(q, a) < a.rng + 2).sort((x, y) => x.hp - y.hp)[0]; return tg ? { v: .32 + (foes.some(q => q.rng < 5 && D(q, a) < 3) ? .1 : 0), tg, to: [...tg.pos] } : null; } },

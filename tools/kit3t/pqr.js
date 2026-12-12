@@ -28,14 +28,14 @@ add('Pantheon', 'E는 기절에 끊기지 않는다', T => { const X = T.arena('
 add('Pantheon', 'R은 합류 궁: 싸움 안에서 쓰지 않는다', T => { const X = T.arena('Pantheon', 'Garen', { dist: 3, lvl: 11 }); ok(!X.ready('R'), 'R 준비됨'); });
 
 add('Pyke', '추가 체력 → 공격력 (14당 1) · 최대 체력은 그대로', T => { const X = T.arena('Pyke', 'Garen', { dist: 3 }); const h0 = CStats.now(X.a).maxHP, ad0 = CStats.now(X.a).ad; const Y = T.arena('Pyke', 'Garen', { dist: 3, items: [{ n: "Sterak's Gage" }] }); const A = CStats.now(Y.a); ok(Math.abs(A.maxHP - h0) < 1 && Math.abs(A.ad - ad0 - 400 / 14) < .5, `체력 ${h0} → ${A.maxHP} · 공격력 ${ad0} → ${A.ad}`); });
-add('Pyke', 'W 위장은 평타 · 스킬을 쓰면 풀린다 · 이동 속도는 줄어든다', T => { const X = T.arena('Pyke', 'Garen', { dist: 2 }); X.cast('W', { force: 1 }); const m0 = Kit3.sum(X.a, 'ms', X.g.tt); X.run(2, { act: false }); ok(X.has(X.a, 'untarget') && Kit3.sum(X.a, 'ms', X.g.tt) < m0 - .1, '위장 · 감소'); hitP(X); ok(!X.has(X.a, 'untarget') && !X.has(X.a, 'ms'), '평타해도 위장'); });
+add('Pyke', 'W 위장은 평타 · 스킬을 쓰면 풀린다 · 이동 속도는 줄어든다', T => { const X = T.arena('Pyke', 'Garen', { dist: 2 }); X.cast('W', { force: 1 }); const m0 = Kit3.sum(X.a, 'ms', X.g.tt); X.run(2, { act: false }); ok(X.has(X.a, 'stealth') && Kit3.sum(X.a, 'ms', X.g.tt) < m0 - .1, '위장 · 감소'); hitP(X); ok(!X.has(X.a, 'stealth') && !X.has(X.a, 'ms'), '평타해도 위장'); });
 add('Pyke', 'Q 갈고리: 끌어온다 · 챔피언을 맞히면 마나 돌려받음', T => { const X = T.arena('Pyke', 'Garen', { dist: 6 }); const m0 = X.a.mpCur, d0 = Sim.dist(X.a.pos, X.v.pos); X.cast('Q', { mode: 'hook' }); ok(Sim.dist(X.a.pos, X.v.pos) < d0 - 2 && X.has(X.v, 'ms'), '안 끌려옴'); ok(Math.abs(X.a.mpCur - m0) < 1, '마나 ' + (m0 - X.a.mpCur)); });
 add('Pyke', 'E 1초 뒤 유령이 돌아오며 기절', T => { const X = T.arena('Pyke', 'Garen', { dist: 2 }); X.cast('E'); ok(!X.has(X.v, 'stun'), '바로 기절'); X.run(1.25, { act: false }); ok(X.has(X.v, 'stun') && X.dmgTo() > 0, '기절 없음'); });
 add('Pyke', 'R 문턱 이하 처치 (다시 쓸 수 있음) · 위면 문턱 절반 피해', T => {
   const X = T.arena('Pyke', 'Garen', { dist: 3, lvl: 11, hp: { foe: .12 } }); X.cast('R'); X.run(.75, { act: false }); ok(X.v.dead, '처치 못 함'); ok(!(X.a.cd2.R > X.g.tt + .1), '초기화 안 됨');
   const Y = T.arena('Pyke', 'Garen', { dist: 3, lvl: 11 }); Y.cast('R'); Y.run(.75, { act: false }); ok(!Y.v.dead && Y.dmgTo() > 0 && Y.a.cd2.R > Y.g.tt + 10, '체력 많은 대상');
 });
-add('Pyke', '회색 체력: 받은 피해 일부를 숨어서(W) 회복', T => { const X = T.arena('Pyke', 'Garen', { dist: 2, foes: ['Ornn'] }); Sim3.deal(X.g, X.v, X.a, .2, X.f, { tag: 'auto' }); const k = Kit3.st(X.a), gr = k.grey; ok(gr > .02, '회색 ' + gr); const h0 = X.a.hp; X.cast('W', { force: 1 }); ok(X.a.hp > h0 + gr * .9 && !k.grey && X.has(X.a, 'untarget'), `회복 ${h0} → ${X.a.hp}`); });
+add('Pyke', '회색 체력: 받은 피해 일부를 숨어서(W) 회복', T => { const X = T.arena('Pyke', 'Garen', { dist: 2, foes: ['Ornn'] }); Sim3.deal(X.g, X.v, X.a, .2, X.f, { tag: 'auto' }); const k = Kit3.st(X.a), gr = k.grey; ok(gr > .02, '회색 ' + gr); const h0 = X.a.hp; X.cast('W', { force: 1 }); ok(X.a.hp > h0 + gr * .9 && !k.grey && X.has(X.a, 'stealth'), `회복 ${h0} → ${X.a.hp}`); });
 
 add('Qiyana', 'W 원소는 근처 실제 지형에서: 강 없는 곳이면 벽 · 아무것도 없으면 못 씀', T => {
   const X = T.arena('Qiyana', 'Garen', { dist: 3 }); const ir = Kit3.inRiver, ib = Kit3.inBush, w = Rift.wall;
@@ -44,7 +44,7 @@ add('Qiyana', 'W 원소는 근처 실제 지형에서: 강 없는 곳이면 벽 
     Rift.wall = p => p[0] < X.a.pos[0] - 4; Kit3.st(X.a).qiS = null; X.cast('W'); ok(Kit3.st(X.a).el === 'terrain', '벽 원소 아님 ' + Kit3.st(X.a).el);
   } finally { Kit3.inRiver = ir; Kit3.inBush = ib; Rift.wall = w; }
 });
-add('Qiyana', '덤불 원소 Q: 투명 · 평타하면 풀림', T => { const X = T.arena('Qiyana', 'Garen', { dist: 3 }); Kit3.st(X.a).el = 'brush'; X.cast('Q', { mode: 'wrath' }); ok(X.has(X.a, 'untarget') && X.has(X.a, 'ms'), '투명 없음'); hitP(X); ok(!X.has(X.a, 'untarget'), '평타해도 투명'); });
+add('Qiyana', '덤불 원소 Q: 투명 · 평타하면 풀림', T => { const X = T.arena('Qiyana', 'Garen', { dist: 3 }); Kit3.st(X.a).el = 'brush'; X.cast('Q', { mode: 'wrath' }); ok(X.has(X.a, 'stealth') && X.has(X.a, 'ms'), '투명 없음'); hitP(X); ok(!X.has(X.a, 'stealth'), '평타해도 투명'); });
 add('Qiyana', '원소가 없으면 기본 Q · W로 원소를 얻고 Q 초기화 → 강화 Q', T => { const X = T.arena('Qiyana', 'Garen', { dist: 3 }); Kit3.st(X.a).el = ''; ok(X.ready('Q', { mode: 'edge' }) && !X.ready('Q', { mode: 'wrath' }), '원소 없이 강화'); X.a.cd2.Q = X.g.tt + 5; X.cast('W'); ok(Kit3.st(X.a).el && X.ready('Q', { mode: 'wrath' }), 'W 뒤 강화 Q 아님'); });
 add('Qiyana', '강 원소 Q: 속박 · 원소를 쓴다', T => { const X = T.arena('Qiyana', 'Garen', { dist: 3 }); Kit3.st(X.a).el = 'river'; X.cast('Q', { mode: 'wrath' }); ok(X.has(X.v, 'root') && !Kit3.st(X.a).el, '속박 없음'); });
 add('Qiyana', '왕실 특권: 같은 대상에게 첫 피해만 추가', T => { const X = T.arena('Qiyana', 'Garen', { dist: 1 }); Kit3.st(X.a).el = ''; const A = CStats.now(X.a), c1 = { r: { p: 100, m: 0, t: 0 }, A }, c2 = { r: { p: 100, m: 0, t: 0 }, A }; Kit3.S.Qiyana.P.hit(X.g, X.a, X.v, c1); Kit3.S.Qiyana.P.hit(X.g, X.a, X.v, c2); ok(c1.r.p > 110 && c2.r.p === 100, `${c1.r.p} · ${c2.r.p}`); });
@@ -118,8 +118,8 @@ add('Rengar', '기본 스킬마다 사나움 1 · 4면 다음 스킬 강화(E �
 add('Rengar', 'W 회색 체력 회복 · 강화면 정화', T => { const X = T.arena('Rengar', 'Garen', { dist: 1.5 }); Sim3.deal(X.g, X.v, X.a, .3, X.f, { tag: 'auto' }); const h0 = X.a.hp; Kit3.add(X.g, X.a, 'root', 1, 2, X.v); Kit3.st(X.a).res = 4; X.cast('W'); ok(X.a.hp > h0 + .05 && !X.has(X.a, 'root'), `회복 ${h0} → ${X.a.hp} · 속박 ${X.has(X.a, 'root')}`); });
 add('Rengar', 'R 다음 평타 100% AD 추가 + 방어력 감소', T => { const X = T.arena('Rengar', 'Garen', { dist: 1, lvl: 11 }); X.cast('R'); ok(X.has(X.a, 'rgR') && X.has(X.a, 'ms'), 'R 효과'); hitP(X); ok(Kit3.sum(X.v, 'armF', X.g.tt) < 0 && !X.has(X.a, 'rgR'), '방어력 감소 없음'); });
 add('Rengar', 'R 2초 뒤 위장 → 가까운 적에게 도약 · 사나움은 10초 쉬면 사라짐', T => {
-  const X = T.arena('Rengar', 'Garen', { dist: 5, lvl: 11 }); X.cast('R'); X.run(1.5, { act: false }); ok(!X.has(X.a, 'untarget'), '바로 위장'); const d0 = Sim.dist(X.a.pos, X.v.pos); X.run(.75, { act: false }); ok(X.has(X.a, 'untarget') && Sim.dist(X.a.pos, X.v.pos) < Math.min(d0, 3), '위장 · 도약 ' + Sim.dist(X.a.pos, X.v.pos));
-  X.cast('E', { force: 1 }); ok(!X.has(X.a, 'untarget') && !X.has(X.a, 'rgR'), 'E를 써도 R 남음');
+  const X = T.arena('Rengar', 'Garen', { dist: 5, lvl: 11 }); X.cast('R'); X.run(1.5, { act: false }); ok(!X.has(X.a, 'stealth'), '바로 위장'); const d0 = Sim.dist(X.a.pos, X.v.pos); X.run(.75, { act: false }); ok(X.has(X.a, 'stealth') && Sim.dist(X.a.pos, X.v.pos) < Math.min(d0, 3), '위장 · 도약 ' + Sim.dist(X.a.pos, X.v.pos));
+  X.cast('E', { force: 1 }); ok(!X.has(X.a, 'stealth') && !X.has(X.a, 'rgR'), 'E를 써도 R 남음');
   const Y = T.arena('Rengar', 'Garen', { dist: 3 }); Kit3.st(Y.a).res = 3; Kit3.st(Y.a).cbt = Y.g.tt; Y.run(5, { act: false }); ok(Kit3.st(Y.a).res === 3, '5초에 사라짐'); Y.run(6, { act: false }); ok(Kit3.st(Y.a).res === 0, '10초 뒤 남음');
 });
 add('Rengar', 'Q 다음 평타 추가 피해 · 강화면 공속 크게', T => { const X = T.arena('Rengar', 'Garen', { dist: 1, lvl: 11 }); hitP(X); const d0 = X.dmgTo(); X.heal(); Kit3.st(X.a).res = 0; X.cast('Q'); hitP(X); ok(X.dmgTo() > d0 * 1.5, `평타 ${d0} Q ${X.dmgTo()}`); const a1 = Kit3.sum(X.a, 'as', X.g.tt); X.reset(); Kit3.st(X.a).res = 4; X.cast('Q'); ok(Kit3.sum(X.a, 'as', X.g.tt) > a1 + .5, '강화 공속'); });

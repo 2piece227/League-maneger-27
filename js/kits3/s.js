@@ -139,7 +139,7 @@
       const on = K.live(x, t).some(s => s.id === 'senE');
       if (!on && D(x, a) < 400 / 150 + .8 && z.until > t) K.add(g, x, 'ms', .2 + .05 * ap(a) / 100, z.until - t, a, { id: 'senE' });
       if (!K.live(x, t).some(s => s.id === 'senE')) return;
-      if (t - (K.st(x).actT ?? -99) >= 1.75 && !g.pl.some(q => q.side !== x.side && !q.dead && !q.recall && D(q, x) < senCAMO)) K.add(g, x, 'untarget', 1, .3, a, { id: 'senCam' });
+      if (t - (K.st(x).actT ?? -99) >= 1.75 && !g.pl.some(q => q.side !== x.side && !q.dead && !q.recall && D(q, x) < senCAMO)) K.add(g, x, 'stealth', 1, .3, a, { id: 'senCam' });
       else K.clear(x, s => s.id === 'senCam');
     });
   };
@@ -292,7 +292,7 @@
   // 뒤치기: 대상이 바라보는 쪽의 반대(등 뒤 120도)에서 칠 때. Q 은신에서 나오며 치는 첫 공격은 대상이 샤코를 못 봐 돌아서지 못한다 → 늘 뒤
   const shacoHid = (g, a) => K.live(a, T(g)).some(x => x.id === 'shacoQ');
   const backstab = (g, a, v) => shacoHid(g, a) || (!!v && K.behind(g, a, v));
-  const shacoStealth = { call(g, c) { K.add(g, c.a, 'untarget', 1, by(c.a, 'Q', [2.5, 2.75, 3, 3.25, 3.5]), c.a, { id: 'shacoQ' }); } };   // Q 투명: 평타 · E를 쓰면 풀린다 (W · R은 아님)
+  const shacoStealth = { call(g, c) { K.add(g, c.a, 'stealth', 1, by(c.a, 'Q', [2.5, 2.75, 3, 3.25, 3.5]), c.a, { id: 'shacoQ' }); } };   // Q 투명: 평타 · E를 쓰면 풀린다 (W · R은 아님)
   const shacoBoom = (g, a, u) => {
     const at = [...u.pos];
     near(g, a, at, 250 / 150 + 1).forEach(q => { K.hurt(g, a, q, K.amt(a, 'R', q), null, 'skill:R'); K.add(g, q, 'fear', 1, 1, a, { id: 'shacoR' }); K.add(g, q, 'root', 1, .5, a, { id: 'shacoR2' }); });

@@ -182,7 +182,7 @@
       fx: [{ call(g, c, q) { K.hurt(g, c.a, q, { m: plasma(g, c.a, q, kaiEvo(c.a, 'W') ? 3 : 2) }, c.f, 'skill:W'); } }, { dmg: 'W' }],
       after: [{ if: (g, c) => c.hits.length > 0 && kaiEvo(c.a, 'W'), call(g, c) { const t = K.t(g); c.a.cd2.W = t + (c.a.cd2.W - t) * .25; } }] },
     E: { shape: 'self', kind: 'self', use: ['buff'], v: .3, ct: .8,
-      self: [{ buff: 'ms', v: .6, dur: 1 }, { buff: 'untarget', v: 1, dur: .5, if: (g, c) => kaiEvo(c.a, 'E') }, { buff: 'as', v: (g, c) => RK(c.a, 'E', [.4, .5, .6, .7, .8]), dur: 4, delay: .75 }] },
+      self: [{ buff: 'ms', v: .6, dur: 1 }, { buff: 'stealth', v: 1, dur: .5, if: (g, c) => kaiEvo(c.a, 'E') }, { buff: 'as', v: (g, c) => RK(c.a, 'E', [.4, .5, .6, .7, .8]), dur: 4, delay: .75 }] },
     // R 사냥본능: 4초 안에 플라즈마가 묻은 적 근처로 돌진 + 보호막 · 평타 초기화. 마무리 · 딜러 물기 · (위험할 때) 자리 옮기기
     R: { shape: 'target', r: 2250, hit: 'sure', kind: 'dash', fx: [],
       self: [{ shield: { b: [70, 90, 110], r: [[[90, 135, 180], 'ad'], [[120], 'ap']] }, rk: 'R', dur: 3 },
@@ -534,11 +534,11 @@
       self: [{ dash: 'target', d: 900 / 150, gap: .6 }], fx: [{ dmg: 'E' }],
       bonus(g, a, tg) { return (iso(g, tg) ? .1 : 0) + (tg.hp < .35 ? .1 : 0); } },
     // R 공허의 습격: 1.25초 투명 + 이속 40% · 보이지 않는 위협. 2초 뒤부터 12초 안에 한 번 더
-    //  엔진 한계: 투명(은신) 상태가 없어 대상 지정 불가로 둔다 (실제로는 범위 스킬에 맞을 수 있다)
+    //  투명은 은신 상태 (대상 지정 스킬 · 평타만 못 노린다, 범위 스킬은 맞는다)
     R: { win: 12, stages: [
-      { shape: 'self', kind: 'self', hit: 'sure', fx: [], self: [{ buff: 'untarget', v: 1, dur: 1.25 }, { buff: 'ms', v: .4, dur: 1.25 }, { buff: 'unseen', v: 1, dur: 10 }],
+      { shape: 'self', kind: 'self', hit: 'sure', fx: [], self: [{ buff: 'stealth', v: 1, dur: 1.25 }, { buff: 'ms', v: .4, dur: 1.25 }, { buff: 'unseen', v: 1, dur: 10 }],
         when(g, f, a, foes) { const n = foes.filter(q => D(q, a) < 6).length; if (!n) return null; return a.hp < .35 ? { v: .45, tg: a, to: [...a.pos] } : foes.some(q => D(q, a) < 5 && (iso(g, q) || q.hp < .5)) ? { v: .35, tg: a, to: [...a.pos] } : null; } },
-      { shape: 'self', kind: 'self', hit: 'sure', fx: [], gap: 2, self: [{ buff: 'untarget', v: 1, dur: 1.25 }, { buff: 'ms', v: .4, dur: 1.25 }, { buff: 'unseen', v: 1, dur: 10 }],
+      { shape: 'self', kind: 'self', hit: 'sure', fx: [], gap: 2, self: [{ buff: 'stealth', v: 1, dur: 1.25 }, { buff: 'ms', v: .4, dur: 1.25 }, { buff: 'unseen', v: 1, dur: 10 }],
         when(g, f, a, foes) { const n = foes.filter(q => D(q, a) < 6).length; return n && (a.hp < .4 || foes.some(q => D(q, a) < 4 && q.hp < .45)) ? { v: .3, tg: a, to: [...a.pos] } : null; } },
     ] },
   });

@@ -230,11 +230,11 @@
       hit(g, a, v, ctx) { const k = K.st(a), t = T(g); k.act = t; if (k.ringOut && t >= k.ringOut && t - k.ringOut < 4) { k.ring = 0; k.ringOut = 0; k.ringLock = t + 4; ctx.r.m += L(a, 35, 182) + .6 * ctx.A.bonusAD + .55 * ctx.A.ap; } },
     },
     Q: { shape: 'cone', r: 500, ang: 45, ct: .2, fx: [{ dmg: 'Q' }, { slow: .5, dur: .5, if: (g, c, q) => D(q, c.a) * 150 > 330 }] },
-    // W 황혼의 장막: 기력 100 회복 · 이동 속도 · 장막 안에서 1초 넘게 평타 · 스킬을 안 하면 대상 지정 불가 (엔진 한계: 싸움 안에 시야 · 은신 개념이 없어 대상 지정 불가로 — 범위 스킬도 비껴간다)
+    // W 황혼의 장막: 기력 100 회복 · 이동 속도 · 장막 안에서 1초 넘게 평타 · 스킬을 안 하면 은신 (대상 지정 스킬 · 평타만 못 노린다, 범위 스킬은 맞는다)
     W: { shape: 'self', rad: 350, kind: 'self', hit: 'sure', fx: [], use: ['fled'],
       self: [{ call(g, c) { const a = c.a; if (a.enMax) a.en = Math.min(a.enMax + 100, (a.en || 0) + 100); } }, { buff: 'ms', v: .4, dur: 2 },
         { call(g, c) { K.zone(g, c.a, { rad: 350, dur: rk(c.a, 'W', [5, 5.5, 6, 6.5, 7]), every: 1, at: 'to', fx: [],
-          self: [{ call(g2, z) { const a = z.a, k = K.st(a), t = T(g2); if (Sim.dist(a.pos, z.to) < 350 / 150 + 1 && t - (k.act ?? -9) >= 1) K.add(g2, a, 'untarget', 1, 1.05, a, { id: 'akW' }); } }] }, { ...c, to: [...c.a.pos] }); } }],
+          self: [{ call(g2, z) { const a = z.a, k = K.st(a), t = T(g2); if (Sim.dist(a.pos, z.to) < 350 / 150 + 1 && t - (k.act ?? -9) >= 1) K.add(g2, a, 'stealth', 1, 1.05, a, { id: 'akW' }); } }] }, { ...c, to: [...c.a.pos] }); } }],
       when(g, f, a, foes) { const n = threat(a, foes, a.rng + 1.5); if (!n) return null; return a.hp < .55 || (a.enMax && (a.en || 0) < 50) || (n >= 2 && a.hp < .8) || a.fled === f.id ? { v: .3, tg: a, to: [...a.pos] } : null; } },
     E: { win: 3, gap: .4, stages: [
       { shape: 'line', r: 825, w: 120, spd: 1800, stop: 1, ct: .25,
@@ -313,7 +313,7 @@
     // W 탈선: 이동 속도 · 주변에 적이 없으면 잠깐 보이지 않음 (도주 · 추격)
     W: { shape: 'self', kind: 'self', hit: 'sure', fx: [], use: ['fled'],
       self: [{ buff: 'ms', v: (g, c) => rk(c.a, 'W', [80, 90, 100, 110, 120]) / 330, dur: 2 },
-        { call(g, c) { if (!c.foes.some(q => !q.dead && D(q, c.a) < 2.5)) K.add(g, c.a, 'untarget', 1, 1, c.a, { id: 'akW' }); } }],
+        { call(g, c) { if (!c.foes.some(q => !q.dead && D(q, c.a) < 2.5)) K.add(g, c.a, 'stealth', 1, 1, c.a, { id: 'akW' }); } }],
       when(g, f, a, foes) { const esc = fleeW(g, f, a, foes, 0, .3); if (esc) return { ...esc, to: [...a.pos] }; const run = foes.find(q => q.fled === f.id && q.hp < .35 && D(q, a) > a.rng + .5 && D(q, a) < 12); return run ? { v: .2, tg: a, to: [...a.pos] } : null; } },
     // E 영웅의 그네: 750 안 벽에 고리를 걸고(벽 없으면 못 씀) 그 벽을 중심으로 돌며 0.25초마다 가까운 적에게 사격 → 뛰어내림 + 마지막 한 발
     E: { win: 2.6, gap: 1.5, stages: [

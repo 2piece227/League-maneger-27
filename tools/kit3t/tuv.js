@@ -39,7 +39,7 @@ add('Talon', 'E: 바로 옆 지형만 넘는다 · 같은 지형은 한동안 �
   const at = spots(X.g, true).find(p => { put(p); return E.when(X.g, X.f, X.a, X.V, X.A); }); ok(at, '넘을 벽 자리 없음'); put(at);
   const w = E.when(X.g, X.f, X.a, X.V, X.A); X.cast('E', { to: w.to }); ok(Sim.dist(X.a.pos, at) > 1 && !Kit3.isWall(X.g, X.a.pos), '안 넘음 ' + X.a.pos);
   X.reset(); put(at); const w2 = E.when(X.g, X.f, X.a, X.V, X.A); ok(!w2 || Sim.dist(w2.to, w.to) > 2, '같은 벽을 바로 또 넘음'); });
-add('Talon', 'R: 은신(대상 지정 불가) · 칼날이 돌아오며 두 번', T => { const X = T.arena('Talon', 'Garen', { dist: 2, lvl: 11 }); X.cast('R'); ok(X.has(X.a, 'untarget'), '은신 없음'); const d1 = X.dmgTo(); X.run(1.5, { act: false }); ok(X.dmgTo() > d1 * 1.7, `${d1} → ${X.dmgTo()}`); });
+add('Talon', 'R: 은신(대상 지정 불가) · 칼날이 돌아오며 두 번', T => { const X = T.arena('Talon', 'Garen', { dist: 2, lvl: 11 }); X.cast('R'); ok(X.has(X.a, 'stealth'), '은신 없음'); const d1 = X.dmgTo(); X.run(1.5, { act: false }); ok(X.dmgTo() > d1 * 1.7, `${d1} → ${X.dmgTo()}`); });
 
 // 타릭
 add('Taric', 'E: 1초 뒤 기절', T => { const X = T.arena('Taric', 'Garen', { dist: 3 }); X.cast('E'); ok(!X.has(X.v, 'stun'), '바로 기절'); X.run(1, { act: false }); ok(X.has(X.v, 'stun') && X.dmgTo() > 0, '1초 뒤 기절 없음'); });
@@ -53,9 +53,9 @@ add('Taric', '허세: 스킬 뒤 평타 2번 추가 피해 + 기본 스킬 쿨 �
 add('Teemo', 'Q 실명: 평타 못 함', T => { const X = T.arena('Teemo', 'Jinx', { dist: 3 }); X.cast('Q'); ok(X.has(X.v, 'blind') && !Kit3.canAct(X.v, X.g.tt, 'atk') && Kit3.canAct(X.v, X.g.tt, 'sk'), '실명 아님'); });
 add('Teemo', 'E: 평타에 추가 피해 + 4초 독', T => { const X = T.arena('Teemo', 'Garen', { dist: 3 }); hit(X); ok((X.v.dots || []).some(d => d.id === 'teemoE'), '독 없음'); });
 add('Teemo', '게릴라전: 1.5초 가만히 → 은신 · 평타로 깨면 기습 공속', T => { const X = T.arena('Teemo', 'Garen', { dist: 5 }); X.g.fights = []; const P = Kit3.S.Teemo.P;
-  P.tick(X.g, X.a); X.g.tt += 1; P.tick(X.g, X.a); ok(!X.has(X.a, 'untarget'), '1초 만에 은신'); X.g.tt += 1; P.tick(X.g, X.a); ok(X.has(X.a, 'untarget') && !X.has(X.a, 'as'), '은신 없음');
-  hit(X); ok(!X.has(X.a, 'untarget') && X.has(X.a, 'as'), '깨도 기습 없음');
-  const Y = T.arena('Teemo', 'Garen', { dist: 5 }); Y.g.fights = []; Kit3.S.Teemo.P.tick(Y.g, Y.a); for (let i = 0; i < 3; i++) { Y.g.tt += 1; Y.a.pos = [Y.a.pos[0] + .5, Y.a.pos[1]]; Kit3.S.Teemo.P.tick(Y.g, Y.a); } ok(!Y.has(Y.a, 'untarget'), '움직이는데 은신'); });
+  P.tick(X.g, X.a); X.g.tt += 1; P.tick(X.g, X.a); ok(!X.has(X.a, 'stealth'), '1초 만에 은신'); X.g.tt += 1; P.tick(X.g, X.a); ok(X.has(X.a, 'stealth') && !X.has(X.a, 'as'), '은신 없음');
+  hit(X); ok(!X.has(X.a, 'stealth') && X.has(X.a, 'as'), '깨도 기습 없음');
+  const Y = T.arena('Teemo', 'Garen', { dist: 5 }); Y.g.fights = []; Kit3.S.Teemo.P.tick(Y.g, Y.a); for (let i = 0; i < 3; i++) { Y.g.tt += 1; Y.a.pos = [Y.a.pos[0] + .5, Y.a.pos[1]]; Kit3.S.Teemo.P.tick(Y.g, Y.a); } ok(!Y.has(Y.a, 'stealth'), '움직이는데 은신'); });
 add('Teemo', 'R 버섯: 밟으면 독 + 둔화 · 충전 3개', T => {
   const X = T.arena('Teemo', 'Garen', { dist: 3, lvl: 6 }); X.cast('R', { to: [...X.v.pos] }); ok(!X.has(X.v, 'ms'), '무장 전에 터짐'); X.run(1, { act: false }); ok(X.has(X.v, 'ms') && (X.v.dots || []).some(d => d.id === 'teemoR'), '안 터짐');
   X.run(.5, { act: false }); X.cast('R', { to: [70, 70] }); X.run(.5, { act: false }); X.cast('R', { to: [72, 70] }); X.run(.5, { act: false }); ok(!X.ready('R'), '네 번째도 바로'); });
@@ -107,8 +107,8 @@ add('Twitch', 'E: 맹독 중첩이 많을수록 아프다 · 맹독 없으면 �
 add('Twitch', 'R: 사거리 +300 · 평타가 뒤의 적도 관통', T => { const X = T.arena('Twitch', 'Garen', { dist: 3, lvl: 11, foes: ['Jinx'] }); X.V[1].pos = [X.v.pos[0] + 1.5, X.v.pos[1]]; const r0 = X.a.rng; X.cast('R'); ok(Math.abs(X.a.rng - r0 - 2) < .01, '사거리 ' + r0 + '→' + X.a.rng); hit(X); ok(lost(X.V[1]) > 0, '관통 없음'); });
 add('Twitch', 'Q: 맹독 묻은 적이 죽으면 초기화 · 공속', T => { const X = T.arena('Twitch', 'Garen', { dist: 3 }); X.cast('Q'); X.a.cd2.Q = X.g.tt + 20; X.run(1, { act: false }); hit(X); ok(X.has(X.a, 'as'), '매복 공속 없음'); Kit3.S.Twitch.P.kill(X.g, X.a, X.v, true); ok(!(X.a.cd2.Q > X.g.tt), '초기화 없음'); });
 
-add('Twitch', 'Q 매복: 1초 지연 중엔 그대로 · 위장 10초 넘게 · 평타로 깨면 공속', T => { const X = T.arena('Twitch', 'Garen', { dist: 3 }); X.cast('Q'); hit(X); ok(!X.has(X.a, 'as') && !X.has(X.a, 'untarget'), '지연 중 효과');
-  X.run(1, { act: false }); ok(X.has(X.a, 'untarget'), '위장 없음'); X.run(8, { act: false }); ok(X.has(X.a, 'untarget') && !X.has(X.a, 'as'), '위장이 일찍 끝남'); hit(X); ok(!X.has(X.a, 'untarget') && X.has(X.a, 'as'), '깨도 공속 없음'); });
+add('Twitch', 'Q 매복: 1초 지연 중엔 그대로 · 위장 10초 넘게 · 평타로 깨면 공속', T => { const X = T.arena('Twitch', 'Garen', { dist: 3 }); X.cast('Q'); hit(X); ok(!X.has(X.a, 'as') && !X.has(X.a, 'stealth'), '지연 중 효과');
+  X.run(1, { act: false }); ok(X.has(X.a, 'stealth'), '위장 없음'); X.run(8, { act: false }); ok(X.has(X.a, 'stealth') && !X.has(X.a, 'as'), '위장이 일찍 끝남'); hit(X); ok(!X.has(X.a, 'stealth') && X.has(X.a, 'as'), '깨도 공속 없음'); });
 
 // 우디르
 add('Udyr', '1레벨부터 R(폭풍 자세) — 주변 피해 + 둔화', T => { const X = T.arena('Udyr', 'Garen', { dist: 1.5, lvl: 1 }); ok(X.ready('R'), '1레벨 R 안 됨'); X.cast('R'); X.run(2, { act: false }); ok(X.dmgTo() > 0 && X.has(X.v, 'ms'), '폭풍 피해 없음'); });
@@ -138,7 +138,7 @@ add('Vayne', 'W 은화살: 같은 대상 3번째마다 고정 피해', T => { co
 add('Vayne', 'E: 벽이 없으면 밀기만 · 벽에 박으면 기절 + 추가 피해', T => {
   const X = T.arena('Vayne', 'Garen', { dist: 3 }); X.cast('E'); ok(!X.has(X.v, 'stun'), '벽 없이 기절'); const d0 = X.dmgTo();
   const Y = T.arena('Vayne', 'Garen', { dist: 3 }); const w = Rift.wall; Rift.wall = p => p[0] > Y.v.pos[0] + 1; try { Y.cast('E'); } finally { Rift.wall = w; } ok(Y.has(Y.v, 'stun') && Y.dmgTo() > d0 * 2, `기절 없음 ${d0} ${Y.dmgTo()}`); });
-add('Vayne', 'R 중 Q 구르기는 1초 은신 · Q 쿨 감소', T => { const X = T.arena('Vayne', 'Garen', { dist: 4, lvl: 11 }); const c0 = Kit3.cdOf(X.a, X.sk('Q')); X.cast('Q'); ok(!X.has(X.a, 'untarget'), 'R 없이 은신'); X.reset(); X.cast('R'); X.cast('Q'); ok(X.has(X.a, 'untarget') && Kit3.cdOf(X.a, X.sk('Q')) < c0 * .8, '은신 · 쿨 감소 없음'); });
+add('Vayne', 'R 중 Q 구르기는 1초 은신 · Q 쿨 감소', T => { const X = T.arena('Vayne', 'Garen', { dist: 4, lvl: 11 }); const c0 = Kit3.cdOf(X.a, X.sk('Q')); X.cast('Q'); ok(!X.has(X.a, 'stealth'), 'R 없이 은신'); X.reset(); X.cast('R'); X.cast('Q'); ok(X.has(X.a, 'stealth') && Kit3.cdOf(X.a, X.sk('Q')) < c0 * .8, '은신 · 쿨 감소 없음'); });
 
 // 베이가
 add('Veigar', 'R: 잃은 체력이 많을수록 (최대 2배)', T => { const X = T.arena('Veigar', 'Ornn', { dist: 3, lvl: 11 }); X.cast('R'); const d0 = X.dmgTo(); X.heal(); X.reset(); X.v.hp = .3; X.cast('R'); const d1 = Math.round((.3 - Math.max(0, X.v.hp)) * CStats.now(X.v).maxHP); ok(d1 > d0 * 1.6 || X.v.dead, `${d0} vs ${d1}`); });

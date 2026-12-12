@@ -59,8 +59,8 @@
   const hurtP = (g, c, q, v, key) => K.hurt(g, c.a, q, { p: v }, c.f, 'skill:' + key);
   // 위장 · 투명: 지정 불가로 숨기고, 평타 · 스킬을 쓰면 명세가 unhide로 푼다
   //  설계: 엔진에 시야로 숨는 상태가 없어 대상 지정 불가로 건다 (그래서 범위 스킬에도 안 맞는다)
-  const hide = (g, a, dur, id) => K.add(g, a, 'untarget', 1, dur, a, { id });
-  const hidden = (g, a, id) => K.live(a, K.t(g)).some(x => x.id === id && x.type === 'untarget');
+  const hide = (g, a, dur, id) => K.add(g, a, 'stealth', 1, dur, a, { id });
+  const hidden = (g, a, id) => K.live(a, K.t(g)).some(x => x.id === id && x.type === 'stealth');
   const unhide = (a, id) => K.clear(a, x => x.id === id);
   // 걷기 (돌진이 아닌 이동 — 돌진 막기에 걸리지 않는다). 벽이면 멈춘다
   const walk = (g, p, at, d) => {
