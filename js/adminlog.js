@@ -155,7 +155,7 @@ const AdminLog = {
   render(el, tab = 'log') {
     this.tab = tab;
     el.innerHTML = `<div class="cr-page al-page">
-      <div class="al-head"><h2>${tab === 'graph' ? '그래프' : tab === 'events' ? '로그' : '관리자 통계'}</h2><div class="al-hr"><span class="al-now-pill">현재 접속 <b class="al-now-n">—</b>명</span><button class="al-ref">새로고침</button></div></div>
+      <div class="al-head"><h2>${tab === 'graph' ? '그래프' : tab === 'events' ? '로그' : '통계'}</h2><div class="al-hr"><span class="al-now-pill">현재 접속 <b class="al-now-n">—</b>명</span><button class="al-ref" title="새로고침" aria-label="새로고침"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/></svg></button></div></div>
       <div class="al-range">
         <div class="al-rtop"><span>기간</span><b class="al-rv"></b></div>
         <div class="al-track"><div class="al-fill"></div><div class="al-knob" tabindex="0"></div></div>
@@ -170,7 +170,7 @@ const AdminLog = {
     tr.onpointerdown = e => { tr.setPointerCapture(e.pointerId); at(e.clientX); tr.onpointermove = ev => at(ev.clientX); };
     tr.onpointerup = tr.onpointercancel = () => { tr.onpointermove = null; };
     kb.onkeydown = e => { if (e.key === 'ArrowRight') set(this.days + 1); if (e.key === 'ArrowLeft') set(this.days - 1); };
-    el.querySelector('.al-ref').onclick = () => this.draw(el);
+    el.querySelector('.al-ref').onclick = e => { const b = e.currentTarget; b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin'); this.draw(el); };
     this.draw(el);
   },
   draw(el) {
