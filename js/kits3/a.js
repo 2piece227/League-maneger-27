@@ -99,7 +99,7 @@
   // ===== 아트록스: 패시브 강화 평타(최대 체력 %) · Q 3단(뒤로 갈수록 강함, 끝부분 스윗스팟 70% + 띄움) · W 사슬(1.5초 버티면 한 번 더 + 끌어옴) · E 돌진 + 피해 비례 회복 · R 공격력 · 회복 증가(처치 시 연장)
   const aaR = (a, t) => K.is(a, 'aaR', t);
   const aaHeal = (a, t) => 1 + (aaR(a, t) ? rk(a, 'R', [.5, .75, 1]) : 0);
-  // 스윗스팟: 단계마다 칼끝 자리(거리)에 있으면 확정, 아니면 선수 기량으로 맞춘다 (근사: 엔진은 조준 · 미세 거리 조절이 없다)
+  // 스윗스팟: 단계마다 칼끝 자리(거리)에 있으면 확정, 아니면 선수 기량으로 맞춘다 (엔진 한계: 싸움 안에서 조준 · 미세 거리 조절이 없어 칼끝 맞히기는 선수 기량 확률)
   const aaSweet = (g, c, q, i) => {
     const d = D(q, c.a) * 150;
     const zone = i === 0 ? d >= 420 : i === 1 ? d >= 330 : Math.abs(d - 200) <= 180;
@@ -169,7 +169,14 @@
       W1: { t: 'm', b: [40, 60, 80, 100, 120], r: [[[40, 40, 40, 40, 40], 'ap']] },
     },
     P: {
-      // 정수 흡수: 챔피언 처치 관여 시 회복. R 재시전 시간이 남아 있으면 10초 늘고, 다 썼으면 한 번 더 (근사: 미니언 9중첩 회복은 생략)
+      // 정수 흡수: 미니언 · 몬스터를 잡을 때마다(CS 증가량) 1중첩 → 9중첩이면 소모해 35~95 (+주문력 20%) 회복
+      init(g, a) { const k = K.st(a); k.cs0 = a.cs || 0; k.ahS = 0; },
+      tick(g, a) {
+        const k = K.st(a), d = (a.cs || 0) - (k.cs0 ?? (a.cs || 0)); k.cs0 = a.cs || 0; if (!(d > 0)) return;
+        k.ahS = (k.ahS || 0) + d;
+        while (k.ahS >= 9) { k.ahS -= 9; Sim3.heal(g, a, L(a, 35, 95) + .2 * apw(a)); }
+      },
+      // 챔피언 처치 관여 시 회복. R 재시전 시간이 남아 있으면 10초 늘고, 다 썼으면 한 번 더
       kill(g, a) {
         const t = T(g), k = K.st(a); Sim3.heal(g, a, L(a, 75, 165) + .3 * apw(a));
         if (!k.ahEnd || t > k.ahEnd) return;
@@ -195,6 +202,15 @@
   });
 
   // ===== 아칼리: 기력 · 패시브 고리(스킬 적중 → 다음 평타 강화) · Q 부채꼴 · W 장막(안에서 행동하지 않으면 보이지 않음) · E 뒤로 표창 → 재시전 돌진 · R 2단(두 번째는 잃은 체력 비례)
+  const akRing = (g, a, id) => {
+    const k = K.st(a), t = T(g); if (!id || k.ring !== id || k.ringOut || a.dead || t - k.ringAt > 4) return;
+    const R = 500 / 150, d = Sim.dist(a.pos, k.ringC);
+    if (d > R || (k.ringWalk && t >= k.ringWalk - 1e-6)) { k.ringOut = t; K.clear(a, x => x.id === 'akRing'); return; }
+    if (k.ringWalk || !K.canAct(a, t, 'mv') || (a.castUntil || 0) > t) return;
+    const ms = Math.max(1, CStats.now(a).ms * Math.max(.1, 1 + K.sum(a, 'ms', t)) / 150), w = ((R - d) + Math.max(0, R - 2 * (a.rng || 1))) / ms;
+    if (k.ringAt + 4 < t + w) return;   // 고리가 꺼지기 전에 못 나가면 그냥 싸운다
+    k.ringWalk = t + w; K.add(g, a, 'disarm', 1, w, a, { id: 'akRing' });
+  };
   K.def('Akali', {
     dm: {
       E1: { t: 'm', b: [21, 42, 63, 84, 105], r: [[[30, 30, 30, 30, 30], 'ad'], [[33, 33, 33, 33, 33], 'ap']] },
@@ -202,12 +218,19 @@
       R2: { t: 'm', b: [70, 140, 210], r: [[[30, 30, 30], 'ap']] },
     },
     P: {
-      // 암살자의 표식: 스킬로 챔피언을 맞히면 고리. 고리를 나갔다 오면(0.5초 뒤로 어림) 다음 평타 사거리 2배 · 추가 마법 피해 35~182 (+추가 공격력 60% · 주문력 55%)
-      cast(g, a, sk, hits) { const k = K.st(a), t = T(g); k.act = t; if (hits.length && sk.key !== 'W' && t >= (k.ringLock || 0)) { k.ring = t; K.add(g, a, 'ms', .4, 2, a, { id: 'akP' }); } },
-      hit(g, a, v, ctx) { const k = K.st(a), t = T(g); k.act = t; if (k.ring && t - k.ring >= .5 && t - k.ring < 4.5) { k.ring = 0; k.ringLock = t + 4; ctx.r.m += L(a, 35, 182) + .6 * ctx.A.bonusAD + .55 * ctx.A.ap; } },
+      // 암살자의 표식: 스킬로 챔피언을 맞히면 그 자리에 반지름 500 고리(4초). 고리 밖으로 나가면 다음 평타 사거리 2배 · 추가 마법 피해 35~182 (+추가 공격력 60% · 주문력 55%)
+      //  나가는 길: 돌진(E · R)으로 이미 밖이면 바로. 아니면 걸어 나갔다 2배 사거리까지 돌아오는 시간(이동 속도로 계산) 동안 평타를 못 친다
+      cast(g, a, sk, hits, ctx) {
+        const k = K.st(a), t = T(g); k.act = t;
+        if (!hits.length || sk.key === 'W' || t < (k.ringLock || 0)) return;
+        const id = t + Math.random() * 1e-6; k.ring = id; k.ringAt = t; k.ringC = [...hits[0].pos]; k.ringOut = 0; k.ringWalk = 0;
+        K.add(g, a, 'ms', .4, 2, a, { id: 'akP' });
+        K.zone(g, a, { rad: 500, dur: 4, every: .25, at: 'self', follow: 1, fx: [], self: [{ call: (g2) => akRing(g2, a, id) }] }, { ...ctx, key: 'P' });
+      },
+      hit(g, a, v, ctx) { const k = K.st(a), t = T(g); k.act = t; if (k.ringOut && t >= k.ringOut && t - k.ringOut < 4) { k.ring = 0; k.ringOut = 0; k.ringLock = t + 4; ctx.r.m += L(a, 35, 182) + .6 * ctx.A.bonusAD + .55 * ctx.A.ap; } },
     },
     Q: { shape: 'cone', r: 500, ang: 45, ct: .2, fx: [{ dmg: 'Q' }, { slow: .5, dur: .5, if: (g, c, q) => D(q, c.a) * 150 > 330 }] },
-    // W 황혼의 장막: 기력 100 회복 · 이동 속도 · 장막 안에서 1초 넘게 평타 · 스킬을 안 하면 대상 지정 불가 (근사: 은신 대신)
+    // W 황혼의 장막: 기력 100 회복 · 이동 속도 · 장막 안에서 1초 넘게 평타 · 스킬을 안 하면 대상 지정 불가 (엔진 한계: 싸움 안에 시야 · 은신 개념이 없어 대상 지정 불가로 — 범위 스킬도 비껴간다)
     W: { shape: 'self', rad: 350, kind: 'self', hit: 'sure', fx: [], use: ['fled'],
       self: [{ call(g, c) { const a = c.a; if (a.enMax) a.en = Math.min(a.enMax + 100, (a.en || 0) + 100); } }, { buff: 'ms', v: .4, dur: 2 },
         { call(g, c) { K.zone(g, c.a, { rad: 350, dur: rk(c.a, 'W', [5, 5.5, 6, 6.5, 7]), every: 1, at: 'to', fx: [],
@@ -250,7 +273,16 @@
       if (t >= (k.akSh || 0)) { k.akSh = t + 8; Sim3.addShield(g, a, (L(a, 40, 280) + .35 * bad(a)) / mhp(a), 2); }
     }
   };
-  const akWall = a => { for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4; for (const d of [1.5, 3, 4.5, 5.3]) if (Rift.wall([a.pos[0] + Math.cos(an) * d, a.pos[1] + Math.sin(an) * d])) return true; } return false; };
+  // 그네 고리: 750 안 가장 가까운 벽(지형 · 스킬 벽)
+  const akAnchor = (g, a) => { for (const r of [2, 4, 750 / 150]) { const w = K.wallNear(g, a.pos, r); if (w) return w; } return null; };
+  // 그네: 고리를 중심으로 원을 그리며 돈다 (0.25초마다 이동 속도만큼 호를 따라, 대상에게 가까워지는 쪽으로). 벽에 부딪히면 그 자리
+  const akSwing = (g, a, c) => {
+    const s = K.st(a).akE; if (!s || !K.canAct(a, T(g), 'dash')) return;
+    const th = Math.atan2(a.pos[1] - s.c[1], a.pos[0] - s.c[0]), dth = CStats.now(a).ms / 150 * Sim3.DT / s.r;
+    const at = x => Sim.clampP([s.c[0] + Math.cos(th + x) * s.r, s.c[1] + Math.sin(th + x) * s.r]);
+    if (!s.dir) { const n = c.tg && c.tg !== a && !c.tg.dead ? c.tg : nearest(a, c.foes || []); s.dir = !n || Sim.dist(at(dth), n.pos) <= Sim.dist(at(-dth), n.pos) ? 1 : -1; }
+    const p = at(s.dir * dth); if (!K.isWall(g, p)) Sim3.move(g, a, p);
+  };
   const akShot = (g, a, foes, x = 1) => {
     const A = CStats.now(a), v = foes.filter(q => !q.dead && D(q, a) < 800 / 150 + 1 && !K.untargetable(q, T(g))).sort((p, q) => (K.mark(q, 'akP', a) - K.mark(p, 'akP', a)) || D(p, a) - D(q, a))[0]; if (!v) return;
     const bas = Math.max(0, A.as / (CStats.of(a.c).as || .638) - 1);
@@ -283,11 +315,11 @@
       self: [{ buff: 'ms', v: (g, c) => rk(c.a, 'W', [80, 90, 100, 110, 120]) / 330, dur: 2 },
         { call(g, c) { if (!c.foes.some(q => !q.dead && D(q, c.a) < 2.5)) K.add(g, c.a, 'untarget', 1, 1, c.a, { id: 'akW' }); } }],
       when(g, f, a, foes) { const esc = fleeW(g, f, a, foes, 0, .3); if (esc) return { ...esc, to: [...a.pos] }; const run = foes.find(q => q.fled === f.id && q.hp < .35 && D(q, a) > a.rng + .5 && D(q, a) < 12); return run ? { v: .2, tg: a, to: [...a.pos] } : null; } },
-    // E 영웅의 그네: 가까운 벽에 걸고(벽 없으면 못 씀) 돌며 0.25초마다 가까운 적에게 사격 → 뛰어내림 + 마지막 한 발 (근사: 도는 길은 대상 쪽으로 가까워지는 이동)
+    // E 영웅의 그네: 750 안 벽에 고리를 걸고(벽 없으면 못 씀) 그 벽을 중심으로 돌며 0.25초마다 가까운 적에게 사격 → 뛰어내림 + 마지막 한 발
     E: { win: 2.6, gap: 1.5, stages: [
-      { shape: 'self', rad: 800, hit: 'sure', need: a => akWall(a), chan: 1.5, every: .25, fx: [],
-        self: [{ call(g, c) { const n = c.tg && c.tg !== c.a ? c.tg : nearest(c.a, c.foes); if (n) hop(g, c.a, n.pos, Math.min(2.5, Math.max(0, D(n, c.a) - c.a.rng * .7))); } }],
-        tick: [{ call(g, c) { const k = K.st(c.a), t = T(g); if (k.eShot === t) return; k.eShot = t; akShot(g, c.a, c.foes); } }],
+      { shape: 'self', rad: 800, hit: 'sure', need: (a, g) => !!akAnchor(g || K.g, a), chan: 1.5, every: .25, fx: [],
+        self: [{ call(g, c) { const a = c.a, w = akAnchor(g, a); K.st(a).akE = w ? { c: w, r: Math.max(1, Sim.dist(a.pos, w)), dir: 0 } : null; } }],
+        tick: [{ call(g, c) { const k = K.st(c.a), t = T(g); if (k.eShot === t) return; k.eShot = t; akSwing(g, c.a, c); akShot(g, c.a, c.foes); } }],
         dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'E1', q, 'E')) * 5; } },
       { shape: 'self', kind: 'dash', hit: 'sure', fx: [], use: ['fled'],
         self: [{ call(g, c) { if (c.tg === c.a) hop(g, c.a, c.to, 3); else if (c.tg) hop(g, c.a, c.tg.pos, Math.max(0, D(c.tg, c.a) - c.a.rng * .8)); } }],
@@ -315,13 +347,15 @@
   };
   K.def('Alistar', {
     P: {
-      // 상태이상을 건 챔피언마다 1 · 근처 챔피언이 죽으면 7 · 싸움 중 미니언 몫(4초에 1, 근사) → 7이면 나 5% · 근처 아군 7%(알리스타 최대 체력) 회복
+      // 상태이상을 건 챔피언마다 1 · 근처 챔피언이 죽으면 7 · 근처에서 적 미니언 · 몬스터가 죽으면 1 (나와 근처 아군의 CS 증가량) → 7이면 나 5% · 근처 아군 7%(알리스타 최대 체력) 회복
       cast(g, a, sk, hits) { if (sk.key !== 'E' && sk.key !== 'R' && hits.length) alRoar(g, a, hits.length); },
       tick(g, a) {
         const k = K.st(a), t = T(g), ks = g.kills || [];
         for (let i = k.kI ?? ks.length; i < ks.length; i++) if (Sim.dist(ks[i].at, a.pos) < 1000 / 150) alRoar(g, a, 7);
         k.kI = ks.length;
-        if (fightOf(g, a) && t - (k.mn || 0) >= 4) { k.mn = t; alRoar(g, a, 1); }
+        const cs = k.cs || (k.cs = new Map()); let dn = 0;
+        Sim.alive(g, a.side).forEach(x => { const c0 = cs.get(x), c1 = x.cs || 0; cs.set(x, c1); if (c0 != null && c1 > c0 && D(x, a) < 1000 / 150) dn += c1 - c0; });
+        if (dn > 0) { k.mnN = (k.mnN || 0) + dn; const n = Math.floor(k.mnN); if (n) { k.mnN -= n; alRoar(g, a, n); } }
         // 단단히 묶이면 R로 풀어낸다 (런타임은 묶인 동안 스킬을 막아서 여기서)
         const R = Sim3.kit(a).find(s => s.key === 'R'), f = fightOf(g, a);
         if (f && R && (a.cc || 0) > t + .4 && a.lvl >= 6 && (a.cd2.R || 0) <= t && (!a.mpMax || a.mpCur >= CStats.cost(a, 'R')) && (a.hp < .8 || f.size >= 4 || (a.cc || 0) > t + 1)) {
@@ -346,9 +380,9 @@
     } },
     E: { shape: 'self', rad: 350, hit: 'sure',
       self: [{ call(g, c) { const k = K.st(c.a); k.eN = 0; k.eRdy = 0; k.eEnd = T(g) + 5; } }],
-      // 근사: 지역은 엔진에서 1초마다 돈다 → 0.5초 두 번 몫을 한 번에 (피해 2배 · 중첩 2)
+      // 0.5초마다 짓밟기 (5초 동안 10번, 한 번에 E 피해의 10%) · 챔피언을 밟은 번마다 1중첩
       fx: [{ dmg: 'E', x: .1 }, alStomp(1)],
-      after: [{ zone: { rad: 350, dur: 4.6, every: 1, first: .5, at: 'self', follow: 1, fx: [{ dmg: 'E', x: .2 }, alStomp(2)] } }],
+      after: [{ zone: { rad: 350, dur: 4.6, every: .5, first: .5, at: 'self', follow: 1, fx: [{ dmg: 'E', x: .1 }, alStomp(1)] } }],
       dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'E', q)) * .5; },
       bonus(g, a, tg, hits) { return .06 + .03 * hits.length; } },   // 짓밟기 5중첩 기절 몫
     R: { shape: 'self', kind: 'self', hit: 'sure', fx: [], self: [{ call: (g, c) => alR(g, c.a) }],
@@ -396,8 +430,23 @@
       bonus(g, a, tg) { return Sim.isCarry(tg) ? .12 : 0; } },
   });
 
-  // ===== 아무무: 패시브 저주(받는 마법 피해 일부 고정 피해 — 근사: 받는 피해 6% 증가) · Q 붕대 2회 충전(기절 + 날아감) · W 절망 토글(최대 체력 %) · E 물리 피해 감소 + 짜증(맞으면 쿨 감소) · R 범위 기절
-  const curse = (g, a, q) => K.add(g, q, 'vuln', .06, 3, a, { id: 'amuCurse' });
+  // ===== 아무무: 패시브 저주(3초 · 받는 마법 피해의 10%만큼 고정 피해 더) · Q 붕대 2회 충전(기절 + 날아감) · W 절망 토글(최대 체력 %) · E 물리 피해 감소 + 짜증(맞으면 쿨 감소) · R 범위 기절
+  const curse = (g, a, q) => K.add(g, q, 'amuCurse', 1, 3, a, { id: 'amuCurse' });
+  // 받는 피해 중 마법 몫: 스킬은 그 스킬 피해 종류(data의 t), 평타 · 소환수 · 지속 피해는 주는 쪽의 마법 비율
+  const magicPart = (a, tag) => {
+    const [k, key] = String(tag || '').split(':');
+    if (k === 'skill' && key) { const d = K.data(a, key[0]) || K.data(a, key); if (d) return d.t === 'm' ? 1 : d.t === 'x' ? .5 : 0; }
+    if (k === 'summoner') return 0;
+    const A = CStats.now(a); return A ? Math.min(1, Math.max(0, A.magic || 0)) : 0;
+  };
+  if (typeof Sim3 !== 'undefined' && !Sim3.amuHook) {
+    Sim3.amuHook = 1;
+    Sim3.hook('take', (g, a, v, ctx) => {
+      if (!a || !v.k3 || a.side === v.side || !(ctx.fr > 0)) return;
+      if (!K.live(v, T(g)).some(x => x.type === 'amuCurse')) return;
+      const m = magicPart(a, ctx.tag); if (m > 0) ctx.fr += ctx.fr * m * .1;
+    });
+  }
   K.def('Amumu', {
     dm: { W1: { t: 'm', b: [5, 5, 5, 5, 5], r: [[[.5, .625, .75, .875, 1], 'tmax', { ap: .25 }]] } },
     P: {
@@ -414,7 +463,7 @@
       fx: [{ dmg: 'Q' }, { cc: 'stun', dur: 1 }, { call(g, c, q) { if (K.canAct(c.a, T(g), 'dash')) Sim3.moveToward(g, c.a, q.pos, Math.max(0, D(q, c.a) - 1)); } }],
       bonus(g, a, tg, hits) { const n = g.pl.filter(q => q.side === a.side && !q.dead && q !== a && Sim.dist(q.pos, tg.pos) < 8).length; return n ? .05 : -.08; } },
     W: { shape: 'self', rad: 350, kind: 'self', hit: 'sure', fx: [], cd: 1, cdFix: 1,
-      toggle: { rad: 350, every: .5, cost: 8, linger: 1, cdOff: 1, fx: [{ dmg: 'W1' }, { call(g, c, q) { if (K.is(q, 'vuln', T(g))) curse(g, c.a, q); } }] },
+      toggle: { rad: 350, every: .5, cost: 8, linger: 1, cdOff: 1, fx: [{ dmg: 'W1' }, { call(g, c, q) { if (K.is(q, 'amuCurse', T(g))) curse(g, c.a, q); } }] },
       when(g, f, a, foes) { return foes.some(q => D(q, a) < 350 / 150 + .8) ? { v: .3, tg: a, to: [...a.pos] } : null; } },
     E: { shape: 'self', rad: 350, hit: 'sure', ct: .25, fx: [{ dmg: 'E' }] },
     R: { shape: 'self', rad: 550, hit: 'sure', ct: .25, use: ['engage'], fx: [{ dmg: 'R' }, { cc: 'stun', dur: 1.5 }, { call: (g, c, q) => curse(g, c.a, q) }],
@@ -424,7 +473,18 @@
   // ===== 애니: 패시브 방화광(4중첩 → 다음 Q · W · R 기절) · Q 처치하면 쿨 절반 · W 부채꼴 · E 보호막(때린 적에게 피해) · R 티버 소환(따라다니며 공격 · 불꽃)
   const anStun = (g, a, hits) => hits.forEach(q => K.add(g, q, 'stun', 1, lv(a, [1.25, 1.5, 1.75], [1, 6, 11]), a, { id: 'anP' }));
   const anB = (g, a, tg, hits) => (K.stk(a, 'pyro') >= 4 ? .12 * hits.length + (Sim.isCarry(tg) ? .05 : 0) : 0);
+  // 용암 방패 반사: 방패가 걸린 챔피언을 평타 · 스킬로 때린 적에게 (적마다 한 번, 다음 0.25초 틱에)
+  if (typeof Sim3 !== 'undefined' && !Sim3.anEHook) {
+    Sim3.anEHook = 1;
+    Sim3.hook('take', (g, a, v, ctx) => {
+      if (!a || !v.k3 || a.side === v.side || a.dead || !/^(auto|skill)/.test(ctx.tag || '')) return;
+      const t = T(g), b = K.live(v, t).find(x => x.type === 'anE'); if (!b || !b.src || b.tags.got.has(a)) return;
+      b.tags.got.add(a); const an = b.src;
+      K.later(g, t, () => { if (!a.dead && !an.dead) K.hurt(g, an, a, K.amt(an, 'E', a), fightOf(g, a), 'skill:E'); });
+    });
+  }
   K.def('Annie', {
+    dm: { Rt: { t: 'm', b: [20, 30, 40], r: [[[12, 12, 12], 'ap']] } },   // 티버 불꽃 오라 (초당)
     P: {
       init(g, a) { K.addStk(g, a, 'pyro', 4, 4); },
       death(g, a) { K.st(a).stk.pyro = { n: 4, until: 0 }; },   // 부활하면 4중첩
@@ -437,14 +497,17 @@
       after: [{ call(g, c) { if (!c.killed) return; const t = T(g); c.a.cd2.Q = t + (c.a.cd2.Q - t) / 2; if (c.a.mpMax) c.a.mpCur = Math.min(c.a.mpMax, c.a.mpCur + CStats.cost(c.a, 'Q')); } }],
       bonus: anB },
     W: { shape: 'cone', r: 600, ang: 50, ct: .25, fx: [{ dmg: 'W' }], bonus: anB },
-    // E 용암 방패: 나 · 아군에게 보호막 + 이동 속도. 그 사이 때린 적은 마법 피해 (근사: 0.75초 뒤 그 대상 사거리 안 적에게 한 번)
+    // E 용암 방패: 나 · 아군에게 보호막(3초) + 이동 속도. 그 사이 평타 · 스킬로 그 챔피언을 때린 적은 마법 피해 (적마다 한 번)
     E: { shape: 'ally', r: 800, hit: 'sure', kind: 'ally', to: 'ally',
       self: [{ shield: 'E', dur: 3, to: 'ally' }, { buff: 'ms', v: .3, dur: 1.5, to: 'ally' },
-        { delay: .75, call(g, c) { const al = c.ally || c.a; if (al.dead) return; g.pl.filter(q => q.side !== c.a.side && !q.dead && D(q, al) < q.rng + .8 && (q.hitTo === al || q.rng < 5)).forEach(q => K.hurt(g, c.a, q, K.amt(c.a, 'E', q), fightOf(g, q) || c.f, 'skill:E')); } }] },
-    // R 티버: 떨어지는 자리 피해, 45초 동안 따라다니며 공격 + 주변 불꽃 (근사: 불꽃을 공격 한 번에 합쳐 1초마다)
+        { call(g, c) { const al = K.who(g, c, 'ally')[0]; K.add(g, al, 'anE', 1, 3, c.a, { id: 'anE:' + c.a.side, tags: { got: new Set() } }); } }] },
+    // R 티버: 떨어지는 자리 피해, 45초 동안 따라다니며 공격(50/75/100 + 주문력 15%) + 불꽃 오라(둘레 350에 초당 20/30/40 + 주문력 12%)
     R: { shape: 'circle', r: 600, rad: 250, ct: .25, fx: [{ dmg: 'R' }],
       after: [{ summon: { name: 'tibbers', at: 'to', dur: 45, follow: 1, max: 1, rng: 1.3, as: 1, fragile: .012,
-        dmg: (a, A) => ({ m: rk(a, 'R', [50, 75, 100]) + rk(a, 'R', [20, 30, 40]) + .27 * A.ap }) } }],
+        dmg: (a, A) => ({ m: rk(a, 'R', [50, 75, 100]) + .15 * A.ap }) } },
+        { call(g, c) { const u = K.st(c.a).units.filter(x => x.name === 'tibbers').slice(-1)[0]; if (!u) return; const on = g2 => u.until > T(g2) && u.hp > 0;
+          K.zone(g, c.a, { rad: 2400, dur: 45, every: 1, first: 1, at: 'self', follow: 1,
+            fx: [{ dmg: 'Rt', rk: 'R', if: (g2, z, q) => on(g2) && Sim.dist(q.pos, u.pos) < 350 / 150 + .6 }] }, c); } }],
       dmgEst(g, a, q) { return Sim3.frac(a, q, { m: rk(a, 'R', [70, 105, 140]) + .27 * apw(a) }) * 3; },
       bonus: anB },
   });
@@ -604,17 +667,22 @@
       R2: { t: 'm', b: [135, 225, 315], r: [[[67.5, 67.5, 67.5], 'ap']] },
     },
     P: {
-      // 별가루: 스킬로만 쌓인다 — 라인에서 E로 미니언을 잡는 몫은 CS 하나당 0.4로 어림 (근사)
+      // 별가루: 싸움에서는 스킬로 쌓인다. 라인에서 E로 미니언을 처형하는 몫은 CS 하나당 0.4 (엔진 한계: 라인전은 운영 엔진이 CS 수로만 돌려 미니언 개체 · 처형이 없다)
       init(g, a) { K.st(a).cs0 = a.cs || 0; },
       tick(g, a) { const k = K.st(a), d = (a.cs || 0) - (k.cs0 || 0); if (d > 0) { sdAdd(g, a, d * .4); k.cs0 = a.cs; } },
       kill(g, a) { const t = T(g); if ((a.cd2.W || 0) > t) a.cd2.W = t + ((a.cd2.W - t) * .1); },
     },
     // Q 빛의 숨결: 첫 대상에 0.25초마다 · 둘레는 절반 · 같은 대상 1초마다 폭발(최대 체력 3.1%×별가루%) + 별가루 2
-    Q: { shape: 'line', r: 750, w: 90, chan: 2, every: .25,   // 근사: 채널 중에는 다른 스킬을 못 써서 2초로 (실제는 E · R을 섞어 씀)
+    //  숨결을 내뿜는 동안 평타는 못 치고 W · E · R은 섞어 쓴다 (채널이 시전 대기를 잡지 않게 바로 푼다)
+    //  설계: 숨결 길이는 2초 (실제는 마나가 닿는 한 이어 쏘지만 대상이 빠져나가면 끊는다 — 대상이 범위를 벗어나면 피해 없음)
+    Q: { shape: 'line', r: 750, w: 90, chan: 2, every: .25,
+      need: a => !(a.k3 && a.k3.chan && a.k3.chan.key === 'Q'),
       hits(a, to, tg, foes) { const L2 = lineFoes(a, to, 750, 90, foes); if (!L2.length) return []; const p = L2[0]; return [p, ...foes.filter(q => q !== p && D(q, p) < 1.2)]; },
       fx: [], self: [{ call(g, c) { K.st(c.a).qN = 0; } }],
+      after: [{ call(g, c) { const a = c.a; a.castUntil = Math.min(a.castUntil || 0, T(g)); K.add(g, a, 'disarm', 1, .3, a, { id: 'asQ' }); } }],
       tick: [{ call(g, c, q) {
         const a = c.a, p = c.hits[0], k = K.st(a), t = T(g);
+        K.add(g, a, 'disarm', 1, .3, a, { id: 'asQ' });
         K.hurt(g, a, q, K.scale(K.amt(a, 'Q1', q, 'Q'), q === p ? 1 : .5), c.f, 'skill:Q');
         if (q !== p || k.qT === t) return; k.qT = t;
         if (++k.qN % 4 === 0) { const d = K.amt(a, 'Qb', q, 'Q'); d.m += mhp(q) * .00031 * sd(a); K.hurt(g, a, q, d, c.f, 'skill:Q'); sdAdd(g, a, 2); }
@@ -629,9 +697,9 @@
       } },
     // E 특이점: 0.5초 뒤 5초 블랙홀 (0.25초마다 피해 · 가운데로 끌어당김 · 가운데에서 5%+2.6%×별가루% 아래면 처치 · 안에 있는 챔피언 1초에 별가루 1)
     E: { shape: 'circle', r: 750, rad: 275, ct: .2, fx: [],
-      after: [{ call(g, c) { const a = c.a, R = 275 + .15 * sd(a); K.zone(g, a, { rad: R, dur: 5.5, every: 1, first: .5, at: 'to', fx: [{ dmg: 'E1', x: 4 },   // 근사: 지역은 1초마다 → 0.25초 네 번 몫
-        { call(g2, z, q) { const c0 = z.to, d = Sim.dist(q.pos, c0); if (d > .3) { const p = along(q.pos, c0, Math.min(.7, d)); if (!Rift.wall(p)) q.pos = p; }
-          if (Sim.dist(q.pos, c0) < 100 / 150 + .6 && q.hp < .05 + .00026 * sd(z.a)) Sim3.deal(g2, z.a, q, q.hp + .01, fightOf(g2, q), { tag: 'skill:E' }); sdAdd(g2, z.a, 1); } }] }, c); } }],
+      after: [{ call(g, c) { const a = c.a, R = 275 + .15 * sd(a); K.zone(g, a, { rad: R, dur: 5.5, every: .25, first: .5, at: 'to', fx: [{ dmg: 'E1' },   // 0.25초마다 피해 · 끌어당김(초당 0.7칸) · 처형 확인 · 별가루(초당 1)
+        { call(g2, z, q) { const c0 = z.to, d = Sim.dist(q.pos, c0); if (d > .3) { const p = along(q.pos, c0, Math.min(.175, d)); if (!K.isWall(g2, p)) q.pos = p; }
+          if (Sim.dist(q.pos, c0) < 100 / 150 + .6 && q.hp < .05 + .00026 * sd(z.a)) Sim3.deal(g2, z.a, q, q.hp + .01, fightOf(g2, q), { tag: 'skill:E' }); sdAdd(g2, z.a, .25); } }] }, c); } }],
       dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'E', q)) * .55; },
       bonus(g, a, tg, hits) { return .06 + .04 * hits.length; } },   // 숨결 전에 먼저 (끌어당겨 묶어 두기)
     R: { modes: {

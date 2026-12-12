@@ -48,6 +48,7 @@ add('Ahri', 'W 대상이 하나면 불 셋이 몰린다 (둘이면 나뉨)', T =
   const X = T.arena('Ahri', 'Garen', { dist: 3, foes: ['Ornn'] }); X.V[1].pos = [X.a.pos[0] + 20, X.a.pos[1]]; X.cast('W'); const d1 = X.dmgTo();
   X.heal(); X.reset(); X.V[1].pos = [X.v.pos[0], X.v.pos[1] + .5]; X.cast('W'); const d2 = X.dmgTo(); ok(X.dmgTo(X.V[1]) > 0 && d2 < d1 * .9, `혼자 ${d1} 둘 ${d2}`);
 });
+add('Ahri', '패시브: CS 9마다 회복', T => { const X = T.arena('Ahri', 'Garen', { dist: 6 }); X.a.hp = .5; Kit3.S.Ahri.P.tick(X.g, X.a); X.a.cs = (X.a.cs || 0) + 8; Kit3.S.Ahri.P.tick(X.g, X.a); ok(X.a.hp === .5, '8에 회복'); X.a.cs += 1; Kit3.S.Ahri.P.tick(X.g, X.a); ok(X.a.hp > .5, '9에 회복 없음'); });
 add('Ahri', 'E 매혹 (랭크 지속) · 끌려옴', T => { const X = T.arena('Ahri', 'Garen', { dist: 4 }); const d0 = Sim.dist(X.a.pos, X.v.pos); X.cast('E'); ok(X.has(X.v, 'charm') && Sim.dist(X.a.pos, X.v.pos) < d0, '매혹 없음'); });
 add('Ahri', 'R 세 번 돌진 · 다 쓴 뒤 처치하면 한 번 더', T => {
   const X = T.arena('Ahri', 'Garen', { dist: 6, lvl: 11 }); const p0 = [...X.a.pos]; X.cast('R', { stage: 0 }); ok(Sim.dist(p0, X.a.pos) > 1.5 && X.dmgTo() > 0, '돌진 · 피해 없음');
@@ -67,8 +68,14 @@ add('Akali', 'R 두 번째는 잃은 체력에 비례 (최대 3배)', T => {
 add('Akali', 'W 장막: 가만히 있으면 지정 불가 · 평타하면 풀림', T => {
   const X = T.arena('Akali', 'Garen', { dist: 2 }); X.cast('W'); X.run(1.5, { act: false }); ok(Kit3.untargetable(X.a, tt(X)), '지정 가능'); hitA(X); X.run(.75, { act: false }); ok(!Kit3.untargetable(X.a, tt(X)), '평타 뒤에도 숨음');
 });
-add('Akali', '패시브: 스킬 적중 뒤 다음 평타 강화 (한 번)', T => {
-  const X = T.arena('Akali', 'Garen', { dist: 2 }); hitA(X); const n0 = X.dmgTo(); X.heal(); X.cast('Q'); X.heal(); X.run(.75, { act: false }); hitA(X); const e1 = X.dmgTo(); X.heal(); hitA(X); ok(e1 > n0 * 1.5 && X.dmgTo() < e1 * .8, `보통 ${n0} 강화 ${e1} 다음 ${X.dmgTo()}`);
+add('Akali', '패시브: 고리 밖으로 걸어 나갔다 오는 동안 평타 없음 → 다음 평타 강화 (한 번)', T => {
+  const X = T.arena('Akali', 'Garen', { dist: 2 }); hitA(X); const n0 = X.dmgTo(); X.heal(); X.cast('Q'); X.heal(); X.run(.25, { act: false });
+  ok(X.has(X.a, 'disarm'), '걸어 나가는 중인데 평타 가능'); hitA(X); ok(X.dmgTo() === 0, '걸어 나가는 중 평타 ' + X.dmgTo());
+  X.run(2, { act: false }); ok(!X.has(X.a, 'disarm') && Kit3.st(X.a).ringOut, '고리 밖 안 됨'); hitA(X); const e1 = X.dmgTo(); X.heal(); hitA(X); ok(e1 > n0 * 1.5 && X.dmgTo() < e1 * .8, `보통 ${n0} 강화 ${e1} 다음 ${X.dmgTo()}`);
+});
+add('Akali', '패시브: 돌진으로 이미 고리 밖이면 바로 강화', T => {
+  const X = T.arena('Akali', 'Garen', { dist: 2 }); hitA(X); const n0 = X.dmgTo(); X.heal(); X.cast('Q'); X.heal(); X.a.pos = [X.v.pos[0] - 4, X.v.pos[1]]; X.run(.25, { act: false });
+  ok(Kit3.st(X.a).ringOut && !X.has(X.a, 'disarm'), '밖인데 걷기'); X.a.pos = [X.v.pos[0] - 1, X.v.pos[1]]; hitA(X); ok(X.dmgTo() > n0 * 1.5, `보통 ${n0} 강화 ${X.dmgTo()}`);
 });
 // 아크샨
 add('Akshan', '평타 두 발 · 3중첩 추가 마법 피해 + 보호막', T => {
@@ -83,8 +90,11 @@ add('Akshan', 'W 악당: 아군을 죽인 적을 처치하면 아군 부활', T 
   const X = T.arena('Akshan', 'Garen', { dist: 3, allies: ['Lux'] }); const al = X.A[1]; Sim.kill(X.g, X.v, al, []); ok(al.dead > X.g.t + 3, '안 죽음');
   Kit3.S.Akshan.P.kill(X.g, X.a, X.v, true); ok(al.dead <= X.g.t + 1, '부활 안 함 ' + (al.dead - X.g.t));
 });
-add('Akshan', 'E 벽이 없으면 못 쓴다 · 있으면 그네(사격)', T => {
-  const X = T.arena('Akshan', 'Garen', { dist: 3 }); const w = Rift.wall; try { Rift.wall = () => false; ok(!X.ready('E', { stage: 0 }), '벽 없이 그네'); Rift.wall = p => Math.abs(p[1] - X.a.pos[1]) > 2.5; ok(X.ready('E', { stage: 0 }), '벽 있는데 못 씀'); X.cast('E', { stage: 0 }); X.run(1.5, { act: false }); } finally { Rift.wall = w; } ok(X.dmgTo() > 0, '사격 없음');
+add('Akshan', 'E 벽이 없으면 못 쓴다 · 있으면 벽을 중심으로 돌며 사격', T => {
+  const X = T.arena('Akshan', 'Garen', { dist: 3 }); const w = Rift.wall; let r0, r1, p0, p1;
+  try { Rift.wall = () => false; ok(!X.ready('E', { stage: 0 }), '벽 없이 그네'); Rift.wall = p => Math.abs(p[1] - X.a.pos[1]) > 2.5; ok(X.ready('E', { stage: 0 }), '벽 있는데 못 씀');
+    p0 = [...X.a.pos]; X.cast('E', { stage: 0 }); const s = Kit3.st(X.a).akE; r0 = s.r; X.run(1.5, { act: false }); r1 = Sim.dist(X.a.pos, s.c); p1 = [...X.a.pos]; } finally { Rift.wall = w; }
+  ok(X.dmgTo() > 0, '사격 없음'); ok(Sim.dist(p0, p1) > 1 && Math.abs(r1 - r0) < .3, `돌기: 이동 ${Sim.dist(p0, p1).toFixed(2)} 반지름 ${r0.toFixed(2)}→${r1.toFixed(2)}`);
 });
 // 알리스타
 add('Alistar', 'W 혼자: 멀리 날리고 기절 · Q가 준비면 WQ(제자리 띄움 + Q 쿨)', T => {
@@ -97,6 +107,13 @@ add('Alistar', 'E 다섯 번 짓밟으면 다음 평타 기절', T => {
 add('Alistar', 'R 상태이상 해제 + 받는 피해 감소 · 묶이면 스스로', T => {
   const X = T.arena('Alistar', 'Garen', { dist: 1.5, lvl: 11 }); Kit3.add(X.g, X.a, 'stun', 1, 3, X.v); ok(!Kit3.canAct(X.a, tt(X), 'sk'), '기절 안 걸림'); X.run(1, { act: false });
   ok(X.has(X.a, 'dr') && Kit3.canAct(X.a, tt(X), 'sk') && X.a.cd2.R > tt(X), 'R 안 씀');
+});
+add('Alistar', 'E 0.5초마다 짓밟기 (5초 10번)', T => { const X = T.arena('Alistar', 'Garen', { dist: 1.5 }); X.cast('E'); ok(Kit3.st(X.a).eN === 1, '처음 ' + Kit3.st(X.a).eN); X.run(1, { act: false }); ok(Kit3.st(X.a).eN === 3, '1초 뒤 ' + Kit3.st(X.a).eN); });
+add('Alistar', '패시브: 근처에서 우리 CS가 오르면(적 미니언 죽음) 중첩 → 7이면 회복', T => {
+  const X = T.arena('Alistar', 'Garen', { dist: 6, allies: ['Jinx'] }), jx = X.A[1]; jx.pos = [X.a.pos[0] + 1, X.a.pos[1]]; Kit3.S.Alistar.P.tick(X.g, X.a);
+  jx.cs = (jx.cs || 0) + 3; Kit3.S.Alistar.P.tick(X.g, X.a); ok(Kit3.st(X.a).roar === 3, '중첩 ' + Kit3.st(X.a).roar);
+  X.a.hp = .5; jx.hp = .5; jx.cs += 4; Kit3.S.Alistar.P.tick(X.g, X.a); ok(X.a.hp > .5 && jx.hp > .5 && !Kit3.st(X.a).roar, '7중첩 회복 없음');
+  jx.pos = [X.a.pos[0] + 20, X.a.pos[1]]; jx.cs += 5; Kit3.S.Alistar.P.tick(X.g, X.a); ok(!Kit3.st(X.a).roar, '멀리서 CS인데 중첩');
 });
 add('Alistar', 'Q 주변 띄움', T => { const X = T.arena('Alistar', 'Garen', { dist: 1.5 }); X.cast('Q'); ok(X.has(X.v, 'knockup') && X.dmgTo() > 0, '띄움 없음'); });
 // 암베사
@@ -113,12 +130,30 @@ add('Ambessa', '옛 층 스킬 배율(1.55배)이 붙지 않는다', T => { cons
 // 아무무
 add('Amumu', 'Q 2회 충전 · 기절 + 대상에게 날아감', T => { const X = T.arena('Amumu', 'Garen', { dist: 5 }); X.cast('Q'); ok(X.has(X.v, 'stun') && Sim.dist(X.a.pos, X.v.pos) < 1.6, '기절 · 이동 없음'); X.run(3, { act: false }); ok(X.ready('Q'), '두 번째 충전 없음'); X.cast('Q'); X.run(.5, { act: false }); ok(!X.ready('Q'), '세 번째도'); });
 add('Amumu', 'W 토글: 켜면 주변 피해 · 마나 · 적이 없으면 꺼진다', T => { const X = T.arena('Amumu', 'Garen', { dist: 1.5 }); const m0 = X.a.mpCur; X.cast('W'); X.run(2, { act: false }); ok(X.dmgTo() > 0 && X.a.mpCur < m0 - 5, '피해 · 마나'); X.v.pos = [X.v.pos[0] + 20, X.v.pos[1]]; X.run(2, { act: false }); ok(!Kit3.st(X.a).tog.W, '안 꺼짐'); });
-add('Amumu', 'R 범위 기절 1.5초 + 저주(받는 피해 증가)', T => { const X = T.arena('Amumu', 'Garen', { dist: 3, lvl: 11, foes: ['Jinx'] }); X.V[1].pos = [X.a.pos[0], X.a.pos[1] + 2.5]; X.cast('R'); ok(X.has(X.v, 'stun') && X.has(X.V[1], 'stun') && X.has(X.v, 'vuln'), '범위 기절 · 저주'); });
+add('Amumu', 'R 범위 기절 1.5초 + 저주', T => { const X = T.arena('Amumu', 'Garen', { dist: 3, lvl: 11, foes: ['Jinx'] }); X.V[1].pos = [X.a.pos[0], X.a.pos[1] + 2.5]; X.cast('R'); ok(X.has(X.v, 'stun') && X.has(X.V[1], 'stun') && X.has(X.v, 'amuCurse'), '범위 기절 · 저주'); });
+add('Amumu', '저주: 받는 마법 피해의 10% 고정 피해 더 · 물리 피해는 그대로', T => {
+  const X = T.arena('Amumu', 'Garen', { dist: 2, allies: ['Lux'] }), lux = X.A[1];
+  const hit = (tag, cursed) => { X.heal(); Kit3.clear(X.v, () => true); if (cursed) Kit3.S.Amumu.P.hit(X.g, X.a, X.v); Sim3.deal(X.g, lux, X.v, .1, X.f, { tag }); return 1 - X.v.hp; };
+  const m0 = hit('skill:Q', false), m1 = hit('skill:Q', true); ok(Math.abs(m1 / m0 - 1.1) < .01, `마법 ${m0.toFixed(3)} → ${m1.toFixed(3)}`);
+  const X2 = T.arena('Amumu', 'Garen', { dist: 2, allies: ['Jinx'] }), jx = X2.A[1]; const ph = c => { X2.heal(); Kit3.clear(X2.v, () => true); if (c) Kit3.S.Amumu.P.hit(X2.g, X2.a, X2.v); Sim3.deal(X2.g, jx, X2.v, .1, X2.f, { tag: 'skill:W' }); return 1 - X2.v.hp; };
+  const p0 = ph(false), p1 = ph(true); ok(Math.abs(p1 - p0) < 1e-6, `물리 ${p0.toFixed(3)} → ${p1.toFixed(3)}`);
+});
 add('Amumu', 'E 패시브: 평타 맞으면 E 쿨 감소 · 물리 피해 감소', T => { const X = T.arena('Amumu', 'Garen', { dist: 1.5 }); X.cast('E'); const c0 = X.a.cd2.E; Sim3.deal(X.g, X.v, X.a, .02, X.f, { tag: 'auto' }); ok(X.a.cd2.E < c0 - .7 && X.a.hp > .98, '감소 없음'); });
 // 애니
 add('Annie', '4중첩이면 다음 Q 기절 · 그다음 Q는 아님', T => { const X = T.arena('Annie', 'Garen', { dist: 3 }); ok(Kit3.stk(X.a, 'pyro') === 4, '시작 4중첩 아님'); X.cast('Q'); ok(X.has(X.v, 'stun'), '기절 없음'); X.run(2, { act: false }); X.reset(); X.cast('Q'); ok(!X.has(X.v, 'stun') && Kit3.stk(X.a, 'pyro') === 1, '또 기절'); });
 add('Annie', 'Q로 처치하면 쿨 절반', T => { const X = T.arena('Annie', 'Garen', { dist: 3, hp: { foe: .05 } }); X.cast('Q'); ok(X.v.dead && X.a.cd2.Q - tt(X) < Kit3.cdOf(X.a, X.sk('Q')) * .6, '쿨 그대로'); });
 add('Annie', 'R 티버: 소환되어 따라다니며 공격', T => { const X = T.arena('Annie', 'Garen', { dist: 3, lvl: 11 }); X.cast('R'); ok(Kit3.st(X.a).units.some(u => u.name === 'tibbers'), '티버 없음'); const d1 = X.dmgTo(); X.run(3, { act: false }); ok(X.dmgTo() > d1, '티버 공격 없음'); });
+add('Annie', 'E 방패 반사: 방패 챔피언을 때린 적만 마법 피해 (적마다 한 번)', T => {
+  const X = T.arena('Annie', 'Garen', { dist: 3, allies: ['Jinx'], foes: ['Lux'] }), jx = X.A[1], lux = X.V[1]; X.cast('E', { ally: jx });
+  Sim3.deal(X.g, X.v, jx, .02, X.f, { tag: 'auto' }); X.run(.25, { act: false }); const d1 = X.dmgTo(); ok(d1 > 0 && X.dmgTo(lux) === 0, `때린 적 ${d1} · 안 때린 적 ${X.dmgTo(lux)}`);
+  Sim3.deal(X.g, X.v, jx, .02, X.f, { tag: 'skill:Q' }); X.run(.25, { act: false }); ok(X.dmgTo() === d1, '두 번 반사');
+  X.run(3.5, { act: false }); Sim3.deal(X.g, lux, jx, .02, X.f, { tag: 'auto' }); X.run(.25, { act: false }); ok(X.dmgTo(lux) === 0, '방패 끝났는데 반사');
+});
+add('Annie', 'R 티버 불꽃 오라: 티버 둘레 적에게 초당 피해 (티버가 치지 않는 적도)', T => {
+  const X = T.arena('Annie', 'Garen', { dist: 3, lvl: 11, foes: ['Jinx'] }); X.V[1].pos = [X.v.pos[0] + 30, X.v.pos[1]]; X.cast('R'); const u = Kit3.st(X.a).units.find(x => x.name === 'tibbers');
+  u.S = { ...u.S, dmg: null }; const d0 = X.dmgTo(X.V[1]); X.V[1].pos = [u.pos[0] + 1, u.pos[1]]; X.run(2, { act: false }); ok(X.dmgTo(X.V[1]) > d0, '오라 피해 없음');
+  u.until = 0; const d1 = X.dmgTo(X.V[1]); X.run(2, { act: false }); ok(X.dmgTo(X.V[1]) === d1, '티버가 없는데 오라');
+});
 add('Annie', 'E 아군 보호막 · 중첩 하나', T => { const X = T.arena('Annie', 'Garen', { dist: 3, allies: ['Jinx'] }); Kit3.st(X.a).stk.pyro = { n: 1 }; X.cast('E', { ally: X.A[1] }); ok(X.A[1].sh && X.A[1].sh.v > 0 && Kit3.stk(X.a, 'pyro') === 2, '보호막 · 중첩'); });
 // 아펠리오스
 add('Aphelios', '월광 50발을 다 쓰면 다음 무기 · 대기열 순서', T => { const X = T.arena('Aphelios', 'Garen', { dist: 3 }); const w = Kit3.st(X.a).aw; ok(w.main === 'C' && w.off === 'S', '시작 무기'); hitA(X, 50); ok(w.main === 'G' && w.q.join() === 'I,Cr,C', '다음 무기 ' + w.main + ' ' + w.q.join()); });
@@ -151,6 +186,11 @@ add('AurelionSol', 'R 별가루 75면 천상의 강림(띄움 + 충격파)', T =
   X.cast('R', { mode: 'fall' }); X.run(1.5, { act: false }); ok(X.has(X.v, 'stun'), '기절 없음'); X.reset(); X.heal(); Kit3.addStk(X.g, X.a, 'sd', 80);
   ok(X.ready('R', { mode: 'skies' }), '강림 안 됨'); X.cast('R', { mode: 'skies' }); X.run(2.25, { act: false }); ok(X.has(X.v, 'knockup') && X.dmgTo(X.V[1]) > 0, '띄움 · 충격파 없음');
 });
+add('AurelionSol', 'Q 숨결 중: 평타는 못 치고 E는 섞어 쓴다', T => {
+  const X = T.arena('AurelionSol', 'Garen', { dist: 3 }); X.cast('Q'); ok(!(X.a.castUntil > X.g.tt), '숨결이 시전 대기를 잡음'); ok(!X.ready('Q'), '숨결 중 Q 다시');
+  X.run(.25, { act: false }); ok(X.has(X.a, 'disarm'), '숨결 중 평타 가능'); ok(X.ready('E'), '숨결 중 E 못 씀'); X.cast('E'); ok(Kit3.st(X.a).chan && Kit3.st(X.a).chan.key === 'Q', 'E 쓰니 숨결 끊김');
+});
+add('AurelionSol', 'E 블랙홀: 0.25초마다 피해', T => { const X = T.arena('AurelionSol', 'Garen', { dist: 4 }); X.cast('E'); X.run(.5, { act: false }); const d1 = X.dmgTo(); X.run(.25, { act: false }); const d2 = X.dmgTo(); X.run(.25, { act: false }); ok(d1 > 0 && d2 > d1 && X.dmgTo() > d2, `${d1} ${d2} ${X.dmgTo()}`); });
 add('AurelionSol', 'W 비행하면 Q 재사용 대기 초기화', T => { const X = T.arena('AurelionSol', 'Garen', { dist: 6 }); X.a.cd2.Q = tt(X) + 3; const p0 = [...X.a.pos]; X.cast('W', { tg: X.v }); ok(!(X.a.cd2.Q > tt(X)) && Sim.dist(p0, X.a.pos) > .5, 'Q 그대로 · 이동 없음'); });
 // 오로라
 add('Aurora', 'Q 표식 → 재시전 거둬들이기 · 안 하면 3.5초 뒤 저절로', T => {
