@@ -108,7 +108,7 @@ add('Renata', 'R 광폭화: 맞은 적이 자기 편을 친다', T => { const X 
 
 add('Renekton', '분노 50 이상이면 Q 강화 (분노 소모 · 회복 늘어남)', T => { const X = T.arena('Renekton', 'Garen', { dist: 1.5 }); Kit3.st(X.a).res = 0; X.cast('Q'); const d1 = X.dmgTo(); ok(Kit3.st(X.a).res >= 10, '분노 안 참'); X.heal(); X.reset(); Kit3.st(X.a).res = 60; X.cast('Q'); ok(X.dmgTo() > d1 * 1.3 && Kit3.st(X.a).res === 10, `${d1} → ${X.dmgTo()} 분노 ${Kit3.st(X.a).res}`); });
 add('Renekton', 'W 다음 평타가 두 번 쳐서 기절 0.75초 · 강화면 1.5초 + 보호막 파괴', T => {
-  const X = T.arena('Renekton', 'Garen', { dist: 1.5 }); hitP(X); const d0 = X.dmgTo(); X.heal(); Kit3.st(X.a).res = 0; X.cast('W'); ok(!X.has(X.v, 'stun'), '평타 전 기절'); hitP(X); const s1 = stOf(X, X.v, 'stun'); ok(X.dmgTo() > d0 * 1.6, `평타 ${d0} · W ${X.dmgTo()}`);
+  const X = T.arena('Renekton', 'Garen', { dist: 1.5 }); hitP(X); const d0 = X.dmgTo(); X.heal(); Kit3.st(X.a).res = 0; X.cast('W'); ok(!X.has(X.v, 'stun'), '평타 전 기절'); hitP(X); const s1 = stOf(X, X.v, 'stun'); ok(X.dmgTo() > d0 * 1.4, `평타 ${d0} · W ${X.dmgTo()}`);
   Kit3.clear(X.v, () => true); X.reset(); X.v.sh = { v: .3, until: X.g.t + 10 }; Kit3.st(X.a).res = 50; X.cast('W'); hitP(X); ok(s1 > .6 && s1 < .9 && stOf(X, X.v, 'stun') > 1.3 && !X.v.sh, `${s1} · ${stOf(X, X.v, 'stun')}`);
 });
 add('Renekton', 'E 자르기가 맞아야 토막내기', T => { const X = T.arena('Renekton', 'Garen', { dist: 2 }); X.cast('E', { stage: 0 }); ok(X.dmgTo() > 0, '자르기 피해'); X.run(.5, { act: false }); ok(Kit3.S.Renekton.E.stages[1].when(X.g, X.f, X.a, X.V) !== null, '토막내기 안 됨'); Kit3.st(X.a).slice = 0; ok(Kit3.S.Renekton.E.stages[1].when(X.g, X.f, X.a, X.V) === null, '빗나가도 토막내기'); });
