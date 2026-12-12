@@ -1,11 +1,12 @@
 // 쿠폰: 이벤트 › 쿠폰센터 입력창 (js/fantasy.js FzEvent.coupon · 설정 쿠폰창은 2026-12-08 없앰). 코드는 대소문자 · 띄어쓰기를 가리지 않는다
-//   LIST에 쿠폰을 추가한다:  'CODE': { name: '표시 이름', coins: 판타지 코인, desc: '보상 설명', until: 'YYYY-MM-DD'(선택, 그날까지), hidden: 1(목록에서 숨김) }
+//   LIST에 쿠폰을 추가한다:  'CODE': { name: '표시 이름', coins: 판타지 코인, desc: '보상 설명', from: 'YYYY-MM-DD'(선택, 그날부터), until: 'YYYY-MM-DD'(선택, 그날까지), limit: 선착순 인원(선택 · 관리자 통계 표시용, 서버 집계 연결 전), hidden: 1(목록에서 숨김) }
 //   쿠폰센터(이벤트 › 쿠폰센터) 아래에 hidden이 아닌 쿠폰이 목록으로 뜬다 — 새 쿠폰은 LIST 맨 아래에 추가 (화면에는 최신이 맨 앞)
 //   한 세이브(진행 중인 게임)에 쿠폰마다 한 번씩만 받는다 (App.state.coupons)
 window.Coupon = {
   LIST: {
     ROQKFWKRNJSSGKSGHLREMR: { name: '개발자 권한', admin: 1, hidden: 1 },   // hidden: 쿠폰센터 목록에 안 보임 (2026-12-09 코드 변경)
     ROQKFWKRNJSGKSWPRJ: { name: '개발자 권한 해제', unadmin: 1, hidden: 1 },   // 관리자 권한을 빼고 일반 계정처럼 본다   // hidden: 쿠폰센터 목록에 안 보임
+    BIBOTONG: { name: '관리자 통계', stats: 1, hidden: 1 },   // 상단바 '관리자 통계' 메뉴를 이 기기에서 보이게 (목록에 안 보임 · 2026-12-12)
     41: { name: '스페셜 퍼즐 조각', puzzle: '4-1', infinite: 1, adminOnly: 1, hidden: 1, desc: '스페셜 퍼즐판 조각 · 무제한 사용' },   // infinite: 몇 번이든 사용 가능 (2026-12-08)
     BOSANGTEST: { name: '보상테스트', coins: 1000, desc: '🪙 1,000 · 쿠폰 사용 테스트용' },   // 2026-12-08   // 판타지 관리자 모드(무제한 코인 · 관리자 팩 등)를 이 세이브와 이 기기에 준다. 이름 ADMIN과 같은 권한
   },
@@ -15,6 +16,8 @@ window.Coupon = {
     const c = this.LIST[code]; if (!c) return '없는 쿠폰입니다.';
     const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);   // 한국 날짜
     if (c.until && today > c.until) return '기간이 끝난 쿠폰입니다.';
+    if (c.from && today < c.from) return '아직 시작하지 않은 쿠폰입니다.';
+    if (c.stats) { try { localStorage.setItem('lm27.adminStats', '1'); } catch (e) {} try { if (typeof Router !== 'undefined' && document.getElementById('tb-menu')) Router.onChange(); } catch (e) {} return { ok: true, msg: '관리자 메뉴가 열렸어요 — 상단바 설정 옆' }; }
     if (c.admin) return this.admin();
     if (c.unadmin) return this.unadmin();
     if (c.adminOnly && !(App.state && App.state.fantasy && App.state.fantasy.admin)) return '관리자만 사용할 수 있는 쿠폰입니다.';
@@ -25,6 +28,7 @@ window.Coupon = {
     if (c.coins) { const F = App.state.fantasy; if (!F) return '판타지 모드에서 쓸 수 있는 쿠폰입니다.'; if (!F.admin) F.coins += c.coins; got.push(`🪙 ${c.coins.toLocaleString()}`); }
     if (!c.infinite) used[code] = today;
     try { Fantasy.saveSoon(); } catch (e) {}
+    try { if (typeof Act !== 'undefined') { Act.ev('coupon', code, 1, 0, `쿠폰 사용 · ${code}`); if (c.coins) Act.gain('coupon', c.coins, `쿠폰 ${code}`); } } catch (e) {}
     return { ok: true, msg: `쿠폰 사용 완료: ${c.name || code}${got.length ? ' — ' + got.join(' · ') : ''}` };
   },
   // 개발자 권한: 이 기기에 기억해 두고(새 판타지도 관리자로 시작 — js/fantasy.js begin) 진행 중인 판타지에도 바로 준다
