@@ -59,10 +59,12 @@ const Act = {
           Act.ev('match', kind, 1, sec, `${kind === 'intl' ? '국제대회' : '공식 경기'}${Act._direct ? ' · 직접 관전' : ' · 결과만'} · ${won ? '승리' : '패배'}`);
         } } catch (e) {}
       return r; }; }
-    // 스크림 (커리어)
+    // 스크림 (커리어 · 판타지)
     if (typeof Scrim !== 'undefined') { const sf = Scrim.finish; Scrim.finish = function (id, series) {
       const s0 = this.find && this.find(id), had = s0 && s0.result, r = sf.apply(this, arguments);
-      try { if (s0 && !had && s0.result && !Fantasy.on()) { const gs = (series.games || []).filter(x => x.result); Act.ev('match', 'scrim', 1, gs.reduce((a, x) => a + (+x.result.t || 0), 0), `스크림 · ${gs.length}세트`); } } catch (e) {}
+      try { if (s0 && !had && s0.result) { const gs = (series.games || []).filter(x => x.result), sec = gs.reduce((a, x) => a + (+x.result.t || 0), 0);
+        if (!Fantasy.on()) Act.ev('match', 'scrim', 1, sec, `스크림 · ${gs.length}세트`);
+        else { const w = gs.filter(x => x.result.win === App.state.teamId).length; Act.ev('fz_match', 'scrim', gs.length, sec, `판타지 스크림 · ${gs.length}세트 · ${w}승 ${gs.length - w}패`); } } } catch (e) {}   // 판타지 스크림은 경기 판 수(승 · 패)에 넣지 않는다
       return r; }; }
     // 팩 개봉 (판타지): 연출(Packs.play)을 시작할 때 한 번
     if (typeof Packs !== 'undefined') { const pl = Packs.play; Packs.play = function (pk, cards) {
