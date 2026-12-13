@@ -108,7 +108,36 @@ const AdminLog = {
       return `<div class="al-tl"><span class="t">[${tm}]</span> <span class="u">${E(x.who || '—')}</span><span class="s">/</span><span class="${x.member ? 'lm' : 'lg'}">${x.member ? '로그인' : '비로그인'}</span><span class="s">/</span><span class="ip">${E(x.ip || '—')}</span><span class="s">/</span><span class="md">${E(x.mode || '—')}</span><span class="s">/</span><span class="al-ev ${cls}">${E(x.content || k[0])}</span></div>`;
     }).join('') || '<div class="al-tl t">아직 기록이 없어요</div>';
     return `<div class="al-term"><div class="al-term-bar"><i></i><i></i><i></i><span>활동 로그 — 최근 ${A.length}건 (최대 ${MAX}줄, 이전 기록 자동 삭제) · 접속 · 나감 · 쿠폰 · 자원 획득 · 경기 · 온라인 대련 · 교환 · 팩 개봉 · 강화 · 형식: [시간] 유저 이름/로그인 유무/IP/모드/내용</span></div>
-      <div class="al-term-body">${rows}<div class="al-tl al-cur">$ <span class="al-blink">▍</span></div></div></div>`;
+      <div class="al-term-body">${rows}<div class="al-tl al-cur">$ <span class="al-blink">▍</span></div></div></div>${this.suspects(A)}`;
+  },
+  // 의심스러운 기록: 불러온 로그(최근 100줄)에서 사람(이름 + IP)별로 바로 검사한다 — 판단은 관리자가 (밴은 관리 탭)
+  SUS: { fastN: 4, fastSec: 60, coinWin: 600, coinMax: 60000, bigOne: 30000, ipNames: 3, upRow: 5 },
+  suspects(L) {
+    const C = this.SUS, by = new Map(), ips = new Map(), out = [], num = t => { const m = /([+-]?[\d,]{3,})\s*$/.exec(t || ''); return m ? +m[1].replace(/,/g, '') : 0; };
+    [...L].reverse().forEach(r => { const k = (r.who || '?') + '|' + (r.ip || ''); (by.get(k) || by.set(k, []).get(k)).push(r); if (r.ip) (ips.get(r.ip) || ips.set(r.ip, new Set()).get(r.ip)).add(r.who || '?'); });
+    const add = (who, ip, why, lv) => out.push({ who, ip, why, lv });
+    by.forEach((R, k) => {
+      const [who, ip] = k.split('|'), T = r => new Date(r.at).getTime() / 1000;
+      // 1) 판타지 정식 경기(스크림 제외)가 너무 빠르게
+      const fm = R.filter(r => r.kind === 'fz_match' && /^판타지 경기/.test(r.content || ''));
+      for (let i = 0; i + C.fastN - 1 < fm.length; i++) if (T(fm[i + C.fastN - 1]) - T(fm[i]) <= C.fastSec) { add(who, ip, `판타지 정식 경기 ${C.fastN}판 이상을 ${C.fastSec}초 안에`, 2); break; }
+      // 2) 짧은 시간에 코인을 너무 많이 · 3) 한 번에 큰 코인 (대회 상금 · 쿠폰 제외)
+      const gs = R.filter(r => r.kind === 'gain').map(r => ({ t: T(r), v: num(r.content), c: r.content || '' }));
+      let j = 0, sum = 0, peak = 0; for (let i = 0; i < gs.length; i++) { sum += gs[i].v; while (gs[i].t - gs[j].t > C.coinWin) sum -= gs[j++].v; peak = Math.max(peak, sum); }
+      if (peak > C.coinMax) add(who, ip, `${C.coinWin / 60}분 안에 코인 +${peak.toLocaleString()}`, 2);
+      const big = gs.filter(g => g.v > C.bigOne && !/상금|쿠폰/.test(g.c)); if (big.length) add(who, ip, `한 번에 큰 코인 +${Math.max(...big.map(g => g.v)).toLocaleString()} (${this.esc(big[0].c.split('·')[1] || '').trim()})`, 1);
+      // 4) 강화 연속 성공
+      let run = 0, best = 0; R.filter(r => r.kind === 'enhance').forEach(r => { run = /성공/.test(r.content || '') ? run + 1 : 0; best = Math.max(best, run); });
+      if (best >= C.upRow) add(who, ip, `강화 ${best}번 연속 성공`, 1);
+      // 5) 같은 쿠폰을 두 번 이상
+      const cp = {}; R.filter(r => r.kind === 'coupon').forEach(r => { cp[r.content] = (cp[r.content] || 0) + 1; }); Object.entries(cp).forEach(([c, n]) => { if (n > 1) add(who, ip, `같은 쿠폰 ${n}번 (${this.esc(c)})`, 2); });
+    });
+    // 6) 한 IP에서 여러 이름
+    ips.forEach((W, ip) => { if (W.size >= C.ipNames) add([...W].slice(0, 4).join(', ') + (W.size > 4 ? ' …' : ''), ip, `한 IP에서 이름 ${W.size}개`, 1); });
+    out.sort((a, b) => b.lv - a.lv);
+    const rows = out.map(x => `<div class="al-tl"><span class="${x.lv > 1 ? 'al-sus-hi' : 'al-sus-lo'}">${x.lv > 1 ? '⚠ 높음' : '△ 확인'}</span><span class="s">/</span><span class="u">${this.esc(x.who)}</span><span class="s">/</span><span class="ip">${this.esc(x.ip || '—')}</span><span class="s">/</span><span>${x.why}</span></div>`).join('')
+      || '<div class="al-tl t">의심스러운 기록이 없어요</div>';
+    return `<div class="al-term al-ban-term al-sus"><div class="al-term-bar"><i></i><i></i><i></i><span>의심스러운 명단 — 위 로그 ${L.length}줄에서 자동 검사 · 밴은 관리 탭에서 (IP 복사)</span></div><div class="al-term-body">${rows}</div></div>`;
   },
   // 코인 · 쿠폰 탭 위: 판타지 코인 — 전체 지급 · 이벤트 지급(일일보상 · 이벤트 · 쿠폰) · 많이 번 TOP 5 · 많이 가진 TOP 5
   coins() {
