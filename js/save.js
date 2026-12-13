@@ -6,9 +6,9 @@ const Store = {
   // 큰 키(세이브 슬롯 · 자동 저장 · 새로고침 대비 사본)는 압축한다. 공간이 모자라면 새로고침 대비 사본을 먼저 비우고 한 번 더 시도
   //   (예전에는 새로고침 대비 사본만 압축하지 않아, 몇 시즌이 지나면 그 사본 하나가 공간을 다 차지해 저장이 실패했다 — 베타 제보)
   big(k) { return k.startsWith('lm27.save.') || k === 'lm27.resume'; },
-  set(k, v) {
+  set(k, v, pre) {   // pre: 미리 압축한 문자열 (같은 내용을 두 칸에 저장할 때 압축을 한 번만)
     let s;
-    try { s = JSON.stringify(v); if (this.big(k) && typeof LZString !== 'undefined') s = this.LZ + LZString.compressToUTF16(s); } catch (e) { console.warn('[save] 저장 실패', e); return false; }
+    if (pre && this.big(k)) s = pre; else try { s = JSON.stringify(v); if (this.big(k) && typeof LZString !== 'undefined') s = this.LZ + LZString.compressToUTF16(s); } catch (e) { console.warn('[save] 저장 실패', e); return false; }
     if (this.big(k) && BigStore.ok) { BigStore.cache[k] = s; BigStore.put(k, s).then(ok => { if (!ok && k !== 'lm27.resume' && typeof UI !== 'undefined' && UI.toast) UI.toast('저장하지 못했습니다. 기기 저장 공간을 확인해 주세요.', 5000); }); return true; }
     for (let i = 0; i < 2; i++) {
       try { localStorage.setItem(k, s); return true; }
@@ -93,7 +93,7 @@ const SaveSystem = {
   metaSave() { try { localStorage.setItem(this.META, JSON.stringify(this._meta || {})); } catch (e) {} },
   sum(d) { return d ? { label: d.label, date: d.date, savedAt: d.savedAt, team: d.team, fantasy: !!d.fantasy } : null; },
   meta(k) { const M = this.metas(); if (!M[k] && this.has(k)) { M[k] = this.sum(Store.get(k)); this.metaSave(); } return M[k] || null; },
-  put(k, d, quiet) { if (!Store.set(k, d)) return false; const u = (this.metas()[k] || {}).uid; this.metas()[k] = { ...this.sum(d), ...(u ? { uid: u } : {}) }; this.metaSave(); if (!quiet && typeof CloudSave !== 'undefined') CloudSave.queue(k); return true; },   // uid: 묶인 계정 · 로그인했으면 계정에도 올린다 (js/cloudsave.js)
+  put(k, d, quiet, pre) { if (!Store.set(k, d, pre)) return false; const u = (this.metas()[k] || {}).uid; this.metas()[k] = { ...this.sum(d), ...(u ? { uid: u } : {}) }; this.metaSave(); if (!quiet && typeof CloudSave !== 'undefined') CloudSave.queue(k); return true; },   // uid: 묶인 계정 · 로그인했으면 계정에도 올린다 (js/cloudsave.js)
   drop(k) { Store.del(k); delete this.metas()[k]; this.metaSave(); },
   // 예전 저장 옮기기: 슬롯 1~3 · 자동 저장 → 그 커리어의 칸 (커리어는 시드로 구분), 판타지 칸 f1~f3 · fauto → 가장 최근 것 하나만
   migrate() {
@@ -155,8 +155,8 @@ const SaveSystem = {
   // 판타지 진행 확정: 팩 · 강화 결과가 나오는 순간과 날짜가 넘어갈 때. 새로고침 대비 사본도 같이 (사본이 더 예전 상태로 되돌리지 않게)
   commit() {
     if (!this.fz() || !this.canSave()) return false;
-    const d = this.snapshot(); if (!this.put(this.FZ, d)) return false;
-    if (App.careerActive) { Store.set(this.RESUME, d); try { sessionStorage.setItem(this.TAB, '1'); } catch (e) {} }
+    const d = this.snapshot(), pre = App.careerActive ? Store.pack(d) : null; if (!this.put(this.FZ, d, false, pre)) return false;
+    if (App.careerActive) { Store.set(this.RESUME, d, pre); try { sessionStorage.setItem(this.TAB, '1'); } catch (e) {} }
     return true;
   },
   remove(k) { this.drop(k); },

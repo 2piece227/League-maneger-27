@@ -641,11 +641,15 @@ body.ol-live .mu { z-index: 9060; right: auto; left: 14px; bottom: 64px; flex-di
 .od-nx b.ok { color: #3ddc84; } .od-nx b.wt { color: #f0c85a; }
 
 /* ICON 카드: 몇 초마다 왼쪽 아래 → 오른쪽 위로 빛이 한 번 쓸고 지나간다 (카드 밖으로 넘치지 않게 배경 위치로 움직인다) */
-.pk-card.t-icon::after { inset: 0; border-radius: inherit; transform: none; pointer-events: none; z-index: 3; mix-blend-mode: screen;
-  background: linear-gradient(45deg, transparent 44%, rgba(255,248,220,.12) 47%, rgba(255,255,255,.6) 50%, rgba(255,248,220,.12) 53%, transparent 56%) 100% 0% / 300% 300% no-repeat;
+/*   렉 줄이기 (2026-12-09): 배경 위치 · 블렌드 모드 애니메이션은 카드마다 매 프레임 다시 그려서 아이콘이 많으면 느려졌다
+     → 큰 빛 레이어를 transform으로만 움직인다 (GPU 합성만 · 다시 그리지 않음). 모양 · 속도 · 방향은 그대로 */
+.pk-card.t-icon { contain: paint; }
+.pk-card.t-icon::after { inset: auto; left: -100%; top: -100%; width: 300%; height: 300%; border-radius: 0; pointer-events: none; z-index: 3;
+  background: linear-gradient(45deg, transparent 44%, rgba(255,248,220,.12) 47%, rgba(255,255,255,.55) 50%, rgba(255,248,220,.12) 53%, transparent 56%);
+  transform: translate3d(-33.34%, 33.34%, 0); will-change: transform; backface-visibility: hidden;
   animation: icShine 7.5s ease-in-out infinite; }
 .pk-card.t-icon.in::after { animation: icShine 7.5s .3s ease-in-out infinite; }
-@keyframes icShine { 0% { background-position: 100% 0%; } 33.3%, 100% { background-position: 0% 100%; } }
+@keyframes icShine { 0% { transform: translate3d(-33.34%, 33.34%, 0); } 33.3%, 100% { transform: translate3d(33.34%, -33.34%, 0); } }
 @media (prefers-reduced-motion: reduce) { .pk-card.t-icon::after { animation: none; opacity: 0; } }
 
 /* ICON 카드: 선수 이름 위 가로선 없음 */
@@ -673,3 +677,16 @@ body.ol-live .mu { z-index: 9060; right: auto; left: 14px; bottom: 64px; flex-di
 .pk-stage.rs.bgimg { background: linear-gradient(180deg, rgba(4,8,16,.25), rgba(4,8,16,.7)), url(../assets/img/packs/bg-rs27.webp) 60% 40% / cover no-repeat, radial-gradient(ellipse at 50% 55%, #2a3344, #05070b 70%); }   /* 뒷배경 그림: assets/img/packs/bg-rs27.webp (없으면 은빛 어둠) */
 .pk-stage.rs { --fc: #e6ecf5; --c1: #c9d1dc; --c2: #23262d; background: radial-gradient(ellipse at 50% 55%, #222a38, #04050a 70%); }
 .ip-stage.rs { --ia: #e6ecf5; --ib: #2c323d; }
+
+/* 팩 여는 연출 렉 줄이기 (2026-12-09): 움직이는 큰 레이어를 미리 GPU 레이어로 올려 매 프레임 다시 그리지 않게 */
+.pk-burst, .pk-arena .sl, .pk-ring, .pk-conf i, .pk-step.in, .pk-card.big, .pk-whiteout, .pk-flash, .pk-unflash { will-change: transform, opacity; backface-visibility: hidden; }
+.pk-arena .sl { contain: strict; }
+
+/* 결과 화면(모든 카드) 끊김 줄이기 (2026-12-09): 카드마다 GPU 레이어 · 다시 그리는 범위를 카드 안으로 · 등장 시차를 20장까지 나눠 한꺼번에 몰리지 않게 */
+.pk-rest .pk-card { contain: layout paint style; will-change: transform, opacity; backface-visibility: hidden; }
+.pk-rest .pk-card::after { will-change: transform; }
+.pk-rest .d10 { animation-delay: .8s !important; } .pk-rest .d11 { animation-delay: .88s !important; } .pk-rest .d12 { animation-delay: .96s !important; } .pk-rest .d13 { animation-delay: 1.04s !important; } .pk-rest .d14 { animation-delay: 1.12s !important; }
+.pk-rest .d15 { animation-delay: 1.2s !important; } .pk-rest .d16 { animation-delay: 1.28s !important; } .pk-rest .d17 { animation-delay: 1.36s !important; } .pk-rest .d18 { animation-delay: 1.44s !important; } .pk-rest .d19 { animation-delay: 1.52s !important; }
+/* 많이 열 때(결과 카드 수십 장) 더 가볍게: 결과 목록의 작은 카드는 바깥 그림자를 얇게 · 한 번 지나가는 빛은 ICON 카드만 (ICON 반짝임은 유지) */
+.pk-rest .pk-card { box-shadow: inset 0 0 0 2px rgba(255,255,255,.18), 0 4px 8px #0008; }
+.pk-rest .pk-card.in:not(.t-icon)::after { animation: none; display: none; }
