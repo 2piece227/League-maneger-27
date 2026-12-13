@@ -97,7 +97,7 @@ const Track = {
       Coupon.redeem = function (raw) {
         let F0 = null; try { const F = App.state && App.state.fantasy; F0 = F ? F.coins : null; } catch (e) {}
         const r = c0.apply(this, arguments);
-        try { if (r && r.ok) { const code = this.norm(raw), c = this.LIST[code] || {}; if (!c.admin && !c.unadmin && !c.stats && code !== 'PRESENT') { Track.ev('coupon', code, 1, 0, `쿠폰 사용 · ${code}`); const F = App.state && App.state.fantasy; if (F && F0 != null && F.coins > F0) Track.gain('coupon', F.coins - F0); } } } catch (e) {}
+        try { if (r && r.ok) { const code = this.norm(raw), c = this.LIST[code] || {}; if (!c.admin && !c.unadmin && !c.stats && code !== 'BIBOTONG') { Track.ev('coupon', code, 1, 0, `쿠폰 사용 · ${code}`); const F = App.state && App.state.fantasy; if (F && F0 != null && F.coins > F0) Track.gain('coupon', F.coins - F0); } } } catch (e) {}
         return r;
       };
     }
