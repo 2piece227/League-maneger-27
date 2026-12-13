@@ -41,7 +41,10 @@ const Track = {
     const key = String((S.series && S.series.key) || ''); if (S.online || /^online:/.test(key) || document.body.classList.contains('ol-live')) return;
     const sec = S._t0 ? Math.min(3 * 3600, (Date.now() - S._t0) / 1000) : 0, win = r.win === S.teams[S.us];
     let opp = ''; try { const o = Schedule.team(S.teams[S.us === 'B' ? 'R' : 'B']); opp = o ? o.short || o.name || '' : ''; } catch (e) {}
-    if (typeof Fantasy !== 'undefined' && Fantasy.on()) return this.ev('fz_match', win ? 'win' : 'loss', 1, sec, `판타지 경기 · ${opp ? 'vs ' + opp + ' · ' : ''}${win ? '승리' : '패배'}`);
+    const scrim = !!(S.scrim || (S.series && S.series.fixed));
+    if (typeof Fantasy !== 'undefined' && Fantasy.on()) return scrim   // 판타지 스크림은 경기 판 수(승 · 패)에 넣지 않는다
+      ? this.ev('fz_match', 'scrim', 1, sec, `판타지 스크림 · ${opp ? 'vs ' + opp + ' · ' : ''}${win ? '승리' : '패배'}`)
+      : this.ev('fz_match', win ? 'win' : 'loss', 1, sec, `판타지 경기 · ${opp ? 'vs ' + opp + ' · ' : ''}${win ? '승리' : '패배'}`);
     let sub;
     if (S.scrim || (S.series && S.series.fixed)) sub = 'scrim';
     else if (!S.official) return;   // 연습 경기는 세지 않는다
