@@ -250,3 +250,14 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) Ranki
 if (typeof Online !== 'undefined' && Online.record) { const rec = Online.record.bind(Online); Online.record = function (w) { rec(w); setTimeout(() => Ranking.tick(), 500); }; }
 // 로그인하면 바로 한 번 올린다
 if (typeof Cloud !== 'undefined' && Cloud.sub) { let was = null; Cloud.sub(() => { const m = Cloud.member(); if (m && was === false) setTimeout(() => Ranking.tick(), 1500); was = m; }); }
+
+// 모드 안 랭킹 화면 (커리어 > 랭킹 · 판타지 > 랭킹): 순위표 버튼 + 들어오면 지금 모드 순위표를 바로 연다 (창은 타이틀 랭킹과 같음)
+Ranking.page = function (el, def) {
+  const B = Ranking.BOARDS;
+  el.innerHTML = `<div class="cr-page rk-page">${typeof Career !== 'undefined' && Career.head ? Career.head('랭킹', '다른 감독들과 순위를 비교해요. 디스코드 · 구글로 로그인하면 자동으로 참여합니다.') : '<h2>랭킹</h2>'}
+    <div class="card rk-pick">${B.map(([k, n, d]) => `<button class="rk-pb${k === def ? ' on' : ''}" data-rkp="${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>`;
+  el.querySelectorAll('[data-rkp]').forEach(b => b.onclick = () => Ranking.open(b.dataset.rkp));
+  Ranking.open(def);
+};
+Views['career-ranking'] = el => Ranking.page(el, 'career');
+Views['fantasy-ranking'] = el => Ranking.page(el, 'fz_value');
