@@ -57,7 +57,8 @@ const Coach = {
   // 팀 코칭 (분업): { draft, manage, tactic, develop, by: { k: 코치 }, traits: Set, head }
   team(t) {
     if (!t) return { draft: 6, manage: 8, tactic: 8, develop: 8, by: {}, traits: new Set(), head: null };
-    const key = t.id + ':' + (this.mine(t) ? 'me' : '') + ':' + ((t.staff || []).map(s => s.id).join(','));
+    let key = t.id + ':' + (this.mine(t) ? 'me' : '') + ':'; const SF = t.staff || [];   // 예전 map · join과 같은 문자열 (배열을 만들지 않는다)
+    for (let i = 0; i < SF.length; i++) key += (i ? ',' : '') + (SF[i].id ?? '');
     if (this._c[key]) return this._c[key];
     const o = { by: {}, traits: new Set(), head: this.headOf(t) };
     this.STATS.forEach(([k]) => { let best = null, v = 6; (t.staff || []).forEach(s => { const x = this.val(s, t, k); if (x > v) { v = x; best = s; } }); o[k] = Math.round(v * 10) / 10; o.by[k] = best; });

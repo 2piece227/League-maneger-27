@@ -83,8 +83,9 @@ const G = {
 
   // 같은 선수는 항상 같은 값이 나오는 목업 난수 (0~1). TODO: 실제 시뮬레이션 값으로 교체
   rand(key, salt = '') {
-    let h = 2166136261;
-    for (const c of key + '|' + salt) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+    // 예전 for...of(글자 단위)와 같은 값: 글자마다 첫 코드 단위만 섞는다 (이모지 같은 두 칸 글자는 뒤 칸을 건너뜀) — 문자열을 쪼개지 않아 빠르다
+    const s = key + '|' + salt, L = s.length; let h = 2166136261;
+    for (let i = 0; i < L; i++) { const c = s.charCodeAt(i); h ^= c; h = Math.imul(h, 16777619); if (c >= 0xD800 && c <= 0xDBFF && i + 1 < L) { const d = s.charCodeAt(i + 1); if (d >= 0xDC00 && d <= 0xDFFF) i++; } }
     return ((h >>> 0) % 10000) / 10000;
   },
 };
