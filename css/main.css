@@ -881,3 +881,6 @@ html { -webkit-tap-highlight-color: transparent; }
   .al-head h2 { font-size: 26px; }
   .al-page { padding-bottom: 90px; }
 }
+/* 업데이트 노트 · 공지 창 (2026-12-14): 노트가 길어도 스크롤 끝까지 내리지 않고 닫을 수 있게 — 아래 버튼 줄을 창 아래에 띄워 둔다 */
+.modal.upd-modal .modal-foot, .modal.ntc-modal .modal-foot { position: sticky; bottom: 0; z-index: 3; background: var(--panel); box-shadow: 0 -10px 18px rgba(0, 0, 0, .45); }
+.modal.upd-modal .modal-head, .modal.ntc-modal .modal-head { position: sticky; top: 0; z-index: 3; background: var(--panel); }
