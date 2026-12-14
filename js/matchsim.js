@@ -9,9 +9,9 @@
 // ---------- 맵 (assets/map/rift.webp 기준 %, 블루 = 왼쪽 아래) ----------
 const Rift = {
   BLUE: { F: [7, 93], N: [14, 85], T1: [11, 31], T2: [11, 50], T3: [11, 66], M1: [41, 56], M2: [34, 63], M3: [28, 69], B1: [69, 90], B2: [47, 90], B3: [32, 90],
-    JB: [24, 50], JG: [16, 45], JW: [25, 60], JR: [43, 64], JD: [49, 74], JK: [55, 83], RE: [26, 38] },
-  NEUTRAL: { TOPC: [13.5, 11.5], BOTC: [87.5, 88.5], MID: [50, 48], BAR: [35.5, 30], DRA: [64.6, 68.2], RVt: [19, 22], RVb: [81, 78], RVtm: [43, 40], RVbm: [57, 57] },
-  MIRN: { TOPC: 'BOTC', BOTC: 'TOPC', MID: 'MID', BAR: 'DRA', DRA: 'BAR', RVt: 'RVb', RVb: 'RVt', RVtm: 'RVbm', RVbm: 'RVtm' },
+    JB: [29, 45], JG: [18.5, 42.5], JW: [29, 54.5], JR: [46.5, 61], JD: [52.3, 70], JK: [57, 79], RE: [26, 38] },
+  NEUTRAL: { TOPC: [13.5, 11.5], BOTC: [87.5, 88.5], MID: [50, 48], BAR: [35.5, 30], DRA: [64.6, 68.2], RVt: [19, 22], RVb: [81, 78], RVtm: [43, 40], RVbm: [57, 57], CRt: [30.8, 35.5], CRb: [69.2, 64.5] },   // CR: 바위게 자리 (바론 둥지 남서 · 용 둥지 북동 강, 실제 협곡 좌표를 옮김)
+  MIRN: { TOPC: 'BOTC', BOTC: 'TOPC', MID: 'MID', BAR: 'DRA', DRA: 'BAR', RVt: 'RVb', RVb: 'RVt', RVtm: 'RVbm', RVbm: 'RVtm', CRt: 'CRb', CRb: 'CRt' },
   EDGES: [['F', 'N'], ['N', 'T3'], ['T3', 'T2'], ['T2', 'T1'], ['T1', 'TOPC'], ['N', 'M3'], ['M3', 'M2'], ['M2', 'M1'], ['M1', 'MID'], ['N', 'B3'], ['B3', 'B2'], ['B2', 'B1'], ['B1', 'BOTC'],
     ['T2', 'JG'], ['JG', 'JB'], ['JB', 'JW'], ['JW', 'M2'], ['JB', 'RE'], ['RE', 'T1'], ['RE', 'RVt'], ['RE', 'BAR'], ['JW', 'JR'], ['JR', 'M1'], ['JR', 'JD'], ['JD', 'JK'], ['JK', 'B2'], ['JR', 'RVbm'], ['JD', 'DRA'], ['JK', 'B1']],
   NEDGES: [['RVt', 'TOPC'], ['RVt', 'BAR'], ['BAR', 'RVtm'], ['RVtm', 'MID'], ['MID', 'RVbm'], ['RVbm', 'DRA'], ['DRA', 'RVb'], ['RVb', 'BOTC']],
@@ -24,7 +24,7 @@ const Rift = {
     top: () => [[14, 85], [13.75, 67], [13.25, 52], [13.5, 40], [15, 33], [15.3, 26], [15.5, 19.5], [19.5, 15.5], [26, 13.2], [32, 12], [50, 12], [60, 11.5], [66, 11.5], [70, 12], [86, 15]],
     bot: () => [[14, 85], [30, 87], [34, 88.5], [40, 88], [50, 88], [62, 88], [68, 87.25], [74, 86.8], [80.5, 84.5], [84.5, 80.5], [86.3, 75], [87, 68], [87, 48], [87.5, 41], [89.5, 36], [89.5, 32], [86, 15]],
   },
-  CAMPS: ['JB', 'JG', 'JW', 'JR', 'JD', 'JK'],
+  CAMPS: ['JB', 'JG', 'JW', 'JR', 'JD', 'JK'],   // 캠프 자리: 실제 협곡 좌표를 포탑 · 넥서스 기준 최소제곱으로 맵 그림 좌표로 옮긴 뒤 그림(블루 연못 · 레드 흙바닥 · 두꺼비 연꽃)에 맞춰 다듬음 (2026-12-10)
   MOUTH: { BAR: [33, 35.5], DRA: [67, 63.5] },   // 둥지 입구 (강 쪽). 둥지는 이쪽으로만 드나든다
   init() {
     if (this.N) return;
@@ -51,14 +51,15 @@ const Rift = {
   },
   // 점을 라인에 내린 위치 { s, d(라인까지 거리) }
   proj(l, p) {
-    const L = this.L[l]; let best = { d: 1e9, s: 0 };
-    for (let i = 1; i < L.pts.length; i++) {
-      const a = L.pts[i - 1], b = L.pts[i], vx = b[0] - a[0], vy = b[1] - a[1];
-      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / ((vx * vx + vy * vy) || 1)));
-      const d = Math.hypot(p[0] - a[0] - vx * t, p[1] - a[1] - vy * t);
-      if (d < best.d) best = { d, s: (L.cum[i - 1] + t * (L.cum[i] - L.cum[i - 1])) / L.len };
+    // 가장 가까운 구간만 기억했다가 마지막에 한 번 객체를 만든다 (구간마다 객체를 만들던 것 — 결과는 같다)
+    const L = this.L[l], P = L.pts, px = p[0], py = p[1]; let bd = 1e9, bi = 0, bt = 0;
+    for (let i = 1; i < P.length; i++) {
+      const a = P[i - 1], b = P[i], vx = b[0] - a[0], vy = b[1] - a[1];
+      const t = Math.max(0, Math.min(1, ((px - a[0]) * vx + (py - a[1]) * vy) / ((vx * vx + vy * vy) || 1)));
+      const dx = px - a[0] - vx * t, dy = py - a[1] - vy * t, d = Math.sqrt(dx * dx + dy * dy);
+      if (d < bd) { bd = d; bi = i; bt = t; }
     }
-    return best;
+    return bi ? { d: bd, s: (L.cum[bi - 1] + bt * (L.cum[bi] - L.cum[bi - 1])) / L.len } : { d: 1e9, s: 0 };
   },
   // ---------- 지형 (js/riftwalk.js: 0.5% 칸, 1 = 벽) ----------
   terrain() {
@@ -74,7 +75,7 @@ const Rift = {
   wall(p) { const x = Math.floor(p[0] * this.K), y = Math.floor(p[1] * this.K); return x < 0 || y < 0 || x >= this.G || y >= this.G || this.W[y * this.G + x] === 1; },
   // 두 점 사이가 벽에 막히지 않았나
   los(a, b) {
-    const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.ceil(Math.hypot(dx, dy) / .2), K = this.K, G = this.G, W = this.W;
+    const dx = b[0] - a[0], dy = b[1] - a[1], n = Math.ceil(Math.sqrt(dx * dx + dy * dy) / .2), K = this.K, G = this.G, W = this.W;
     for (let i = 1; i <= n; i++) { const f = i / n, x = Math.floor((a[0] + dx * f) * K), y = Math.floor((a[1] + dy * f) * K); if (x < 0 || y < 0 || x >= G || y >= G || W[y * G + x]) return false; }
     return true;
   },
@@ -116,7 +117,10 @@ const Rift = {
   // p에서 보이는 가장 가까운 그물 점
   nodeNear(p) {
     const cand = [], bx = Math.floor(p[0] / 4), by = Math.floor(p[1] / 4);
-    for (let y = by - 2; y <= by + 2; y++) for (let x = bx - 2; x <= bx + 2; x++) { const l = this.bk.get(y * 32 + x); if (l) for (const i of l) cand.push([Math.hypot(this.P[i][0] - p[0], this.P[i][1] - p[1]), i]); }
+    for (let y = by - 2; y <= by + 2; y++) for (let x = bx - 2; x <= bx + 2; x++) { const l = this.bk.get(y * 32 + x); if (l) for (const i of l) { const q = this.P[i], dx = q[0] - p[0], dy = q[1] - p[1]; cand.push([Math.sqrt(dx * dx + dy * dy), i]); } }
+    // 가장 가까운 점이 보이면 바로 (대부분 이 경우) — 아니면 예전처럼 가까운 순으로 정렬해 찾는다. 같은 거리면 먼저 넣은 점 (정렬과 같은 결과)
+    let mi = -1; for (let j = 0; j < cand.length; j++) if (mi < 0 || cand[j][0] < cand[mi][0]) mi = j;
+    if (mi >= 0 && this.los(p, this.P[cand[mi][1]])) return cand[mi][1];
     cand.sort((a, b) => a[0] - b[0]);
     for (const [, i] of cand) if (this.los(p, this.P[i])) return i;
     return cand.length ? cand[0][1] : -1;
@@ -124,16 +128,18 @@ const Rift = {
   // 그물 위 최단 경로 (A*, 결과는 기억해 둔다)
   route(a, b) {
     const key = a * 4096 + b, hit = this.rc.get(key); if (hit) return hit;
-    const P = this.P, n = P.length, gs = new Float32Array(n).fill(1e9), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n), h = i => Math.hypot(P[i][0] - P[b][0], P[i][1] - P[b][1]);
-    const heap = [[h(a), a]]; gs[a] = 0;
-    const push = e => { let i = heap.push(e) - 1; while (i > 0) { const q = (i - 1) >> 1; if (heap[q][0] <= heap[i][0]) break; [heap[q], heap[i]] = [heap[i], heap[q]]; i = q; } };
-    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
-    while (heap.length) {
-      const [, u] = pop(); if (done[u]) continue; done[u] = 1; if (u === b) break;
-      for (const [v, w] of this.padj[u]) { const g2 = gs[u] + w; if (g2 < gs[v]) { gs[v] = g2; prev[v] = u; push([g2 + h(v), v]); } }
+    const P = this.P, n = P.length, gs = new Float32Array(n).fill(1e9), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n), h = i => { const dx = P[i][0] - P[b][0], dy = P[i][1] - P[b][1]; return Math.sqrt(dx * dx + dy * dy); };
+    // 힙: [값, 점] 쌍 대신 두 배열 (비교 · 자리 바꿈 순서는 예전과 똑같다)
+    const hk = [h(a)], hv = [a]; gs[a] = 0;
+    const sw = (i, j) => { const k = hk[i]; hk[i] = hk[j]; hk[j] = k; const v = hv[i]; hv[i] = hv[j]; hv[j] = v; };
+    const push = (k, v) => { let i = hk.push(k) - 1; hv.push(v); while (i > 0) { const q = (i - 1) >> 1; if (hk[q] <= hk[i]) break; sw(q, i); i = q; } };
+    const pop = () => { const top = hv[0], lk = hk.pop(), lv = hv.pop(); const L = hk.length; if (L) { hk[0] = lk; hv[0] = lv; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < L && hk[l] < hk[m]) m = l; if (r < L && hk[r] < hk[m]) m = r; if (m === i) break; sw(m, i); i = m; } } return top; };
+    while (hk.length) {
+      const u = pop(); if (done[u]) continue; done[u] = 1; if (u === b) break;
+      for (const [v, w] of this.padj[u]) { const g2 = gs[u] + w; if (g2 < gs[v]) { gs[v] = g2; prev[v] = u; push(g2 + h(v), v); } }
     }
-    const out = []; for (let c = b; c >= 0; c = prev[c]) out.unshift(c);
-    if (this.rc.size > 30000) this.rc.clear();
+    const out = []; for (let c = b; c >= 0; c = prev[c]) out.push(c); out.reverse();
+    if (this.rc.size > 60000) this.rc.clear();   // 결과는 같고 다시 찾는 횟수만 준다 (3만이면 1000판 중 수십 번 비워졌다)
     this.rc.set(key, out); return out;
   },
   // 걸어가는 길 (꺾이는 점들): 바로 보이면 곧장, 아니면 그물을 따라가되 보이는 데까지는 질러간다
@@ -151,7 +157,7 @@ const Rift = {
   // 피해야 할 곳(bad: 상대 포탑 사거리)을 지나지 않는 길. 그물 점 중 bad인 곳은 건너뛰고, 질러갈 때도 중간 점을 확인한다. 없으면 null
   safePath(start, to, bad) {
     const a = this.nodeNear(start), b = this.nodeNear(to); if (a < 0 || b < 0) return null;
-    const P = this.P, n = P.length, gs = new Float32Array(n).fill(1e9), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n), h = i => Math.hypot(P[i][0] - P[b][0], P[i][1] - P[b][1]);
+    const P = this.P, n = P.length, gs = new Float32Array(n).fill(1e9), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n), h = i => { const dx = P[i][0] - P[b][0], dy = P[i][1] - P[b][1]; return Math.sqrt(dx * dx + dy * dy); };
     const ok = i => i === a || i === b || !bad(P[i]), open = [[h(a), a]]; gs[a] = 0;
     while (open.length) {
       let bi = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i;
@@ -226,7 +232,7 @@ const Sim = {
   fountain(k) { return Rift.pos(k === 'B' ? 'bF' : 'rF'); },
   min: g => g.t / 60,
   other: k => k === 'B' ? 'R' : 'B',
-  dist: (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]),
+  dist: (a, b) => { const x = a[0] - b[0], y = a[1] - b[1]; return Math.sqrt(x * x + y * y); },   // Math.hypot보다 빠르다 (자주 불림)
   clampP: p => Rift.snap([Math.max(4, Math.min(96, p[0])), Math.max(4, Math.min(96, p[1]))], 1),   // 벽에서 한 칸은 띄운다 (벽 모서리에 걸려 헤매지 않게)   // 맵 안 + 벽 밖
   alive(g, k) { return g.pl.filter(p => p.side === k && !p.dead); },
   gold(g, k) { return g.pl.filter(p => p.side === k).reduce((a, p) => a + p.gold, 0); },
@@ -240,6 +246,7 @@ const Sim = {
 
   // ---------- 준비 ----------
   create(S, gameNo) {
+    this.T = 0;   // 전역 경기 시각: 직전 경기 끝 시각이 남아 있으면 올인 · 유체화 판단이 달라져, 같은 밴픽도 결과가 바뀌었음 (온라인 대련 결과 불일치 원인, 2026-12-10)
     Rift.init();
     const r = this.rng(S.id + ':sim'), g = { t: 0, r, S, over: null, feed: [], comm: [], ev: [], kills: [], fx: [], calm: 0 };
     g.side = {};
@@ -279,7 +286,7 @@ const Sim = {
     g.wph = { top: r() * 6.283, mid: r() * 6.283, bot: r() * 6.283 };
     g.said = {}; g.fights = []; g.fid = 0; g.core3 = {};
     this.wavesInit(g);   // 미니언 웨이브 · 포탑 (js/waves.js)
-    g.caster = r() < .5 ? 'jin' : 'castle';
+    g.caster = Lines.CASTERS[Math.floor(r() * Lines.CASTERS.length)];
     this.draftTalk(g, S);
     const setN = gameNo ? gameNo + '세트' : '경기';
     this.line(g, 'start', { B: g.side.B.t.name, R: g.side.R.t.name, Bs: g.side.B.t.short, Rs: g.side.R.t.short, set: setN });
@@ -383,9 +390,7 @@ const Sim = {
   // 중계진 (별명으로 부르는 가상 캐릭터): 캐스터 한 명 + 해설 둘. 캐스터는 경기마다 진 · 캐슬 중 하나
   //   진 캐스터: 소리를 길게 끄는 큰 외침 ("끝~났습니다!") / 캐슬 캐스터: 빠르고 시원한 진행
   //   왕자 해설(anal): 차분하게 이유를 짚는다 ("~거든요") / 구름 해설(hype): 급박한 순간 "비상!!"을 외친다
-  CREW: { jin: '진 캐스터', castle: '캐슬 캐스터', prince: '왕자 해설', cloud: '구름 해설' },
-  CAST: { cast: '진 캐스터', anal: '왕자 해설', hype: '구름 해설' },
-  voice(g, who) { return who === 'cast' ? this.CREW[(g && g.caster) || 'jin'] : this.CAST[who] || ''; },
+  voice(g, who) { return who === 'cast' ? Lines.CREW[(g && g.caster) || Lines.CASTERS[0]] : Lines.CAST[who] || ''; },
   // 캐스터마다 다른 말: { jin, castle } 중 이번 캐스터 것
   // 궁극기 연출: 전장 어디든 합류하는 궁(텔레포트처럼 정신집중 3초) · 멀리서 도망가는 적을 잡는 궁
   ULT_JOIN: ['Shen', 'TwistedFate', 'Galio', 'Pantheon', 'Nocturne', 'Taliyah'],
@@ -401,8 +406,8 @@ const Sim = {
   // 비상!!: 경기가 넘어갈 수 있는 위기에서만, 한 경기 두 번까지
   crisis(g, key, v) { if ((g.bisang || 0) >= 2) return; g.bisang = (g.bisang || 0) + 1; this.line(g, key, v); },
   // 왕자 해설이 캐스터 말을 바로 받을 때만 '네, / 그렇죠.'를 붙인다
-  reply(g, key, v) { const who = Lines.voice(g, key), t = Lines.text(g, key, v, who); if (!t) return; const last = g.comm[g.comm.length - 1]; this.say(g, who, (who === 'anal' && last && last.who === 'cast' && g.t - last.t <= 2 && g.r() < .4 ? this.pick(g, ['네, ', '그렇죠. ']) : '') + t); g.lastAn = who; },
-  say(g, who, text) { const S = (g.said ||= {}), n = S[text] || 0, last = (g.saidT ||= {})[text]; if (n >= (who === 'cast' ? 2 : 1) || (last != null && g.t - last < 90)) return; S[text] = n + 1; g.saidT[text] = g.t; g.comm.push({ t: g.t, who, text, by: this.voice(g, who) }); },   // 같은 문장은 한 경기에 두 번까지
+  reply(g, key, v) { const who = Lines.voice(g, key), t = Lines.text(g, key, v, who); if (!t) return; const last = g.comm[g.comm.length - 1]; this.say(g, who, (who === 'anal' && last && last.who === 'cast' && g.t - last.t <= 2 && g.r() < .4 ? this.pick(g, Lines.REPLY) : '') + t); g.lastAn = who; },
+  say(g, who, text) { if (Lines.OFF) return; const S = (g.said ||= {}), n = S[text] || 0, last = (g.saidT ||= {})[text]; if (n >= (who === 'cast' ? 2 : 1) || (last != null && g.t - last < 90)) return; S[text] = n + 1; g.saidT[text] = g.t; g.comm.push({ t: g.t, who, text, by: this.voice(g, who), key: g.ltKey || null }); g.ltKey = null; },   // 같은 문장은 한 경기에 두 번까지
   clock: t => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`,
   pick(g, arr) { return arr[Math.floor(g.r() * arr.length)]; },
   cn: p => Champions.byId[p.c].name,
@@ -1009,7 +1014,7 @@ const Sim = {
       } else if (!p.cleared) {
         const order = s.jstart === 'top' ? ['JB', 'JG', 'JW', 'JR', 'JD', 'JK'] : ['JD', 'JK', 'JR', 'JW', 'JB', 'JG'];
         p.jq = order.map(n => ({ pos: own(n), wait: 15 }));
-        p.jq.push({ pos: Rift.pos(s.jstart === 'top' ? (p.side === 'B' ? 'RVbm' : 'RVtm') : (p.side === 'B' ? 'RVtm' : 'RVbm')), wait: 10, kind: 'crab' });
+        p.jq.push({ pos: Rift.pos(s.jstart === 'top' ? (p.side === 'B' ? 'CRb' : 'CRt') : (p.side === 'B' ? 'CRt' : 'CRb')), wait: 10, kind: 'crab' });
         p.cleared = true;
       } else {
         const gankRate = .35 + p.st.early * .3 + (p.tac === 'gank' ? .25 : 0) - (p.tac === 'farm' ? .2 : 0) - (p.tac === 'invade' ? .1 : 0);

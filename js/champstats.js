@@ -29,9 +29,28 @@ const CStats = {
   SPELL: { tank: .5, bruiser: .55, dive: .98, adc: .45, mage: 1.0, arti: .8, ench: .5 },
   AUTO: { tank: .68, bruiser: .82, dive: .9, adc: 1.42, mage: .3, arti: .25, ench: .4 },   // 메이지 · 포킹은 스킬(실제 피해)이 주력이라 평타 몫은 작게
   // 지금 스탯 (레벨 · 아이템이 바뀔 때만 다시 계산)
+  // now()의 캐시 키 (예전 map · join과 같은 문자열을 배열 없이 만든다)
+  nowKey(p, AO) {
+    let k = p.lvl + '|'; const I = p.inv;
+    for (let i = 0; i < I.length; i++) k += (i ? ',' : '') + I[i].n;
+    if (AO) k += '|AO';
+    return k;
+  },
+  // now() 빠른 확인: 키를 이루는 값(레벨 · 아이템 이름들 · 총공세)을 그대로 기억해 둔다
+  mark(p, AO) {
+    const I = p.inv, n = p._csn || (p._csn = []); n.length = I.length; for (let i = 0; i < I.length; i++) n[i] = I[i].n;
+    p._csl = p.lvl; p._csa = !!AO;
+  },
+  same(p, AO) {
+    if (p._csk == null || p._csn === undefined || p._csl !== p.lvl || p._csa !== !!AO) return false;
+    const I = p.inv, n = p._csn; if (n.length !== I.length) return false; for (let i = 0; i < I.length; i++) if (n[i] !== I[i].n) return false;
+    return true;
+  },
   now(p) {
-    const AO = typeof Kits !== 'undefined' && Kits.allout(p), key = p.lvl + '|' + p.inv.map(i => i.n).join(',') + (AO ? '|AO' : '');
-    if (p._cs && p._csk === key) return p._cs;
+    const AO = typeof Kits !== 'undefined' && Kits.allout(p);
+    if (p._cs && this.same(p, AO)) return p._cs;   // 키 문자열을 만들지 않고 지난번 값들과 바로 비교 (같으면 키도 같다)
+    const key = this.nowKey(p, AO);
+    if (p._cs && p._csk === key) { this.mark(p, AO); return p._cs; }
     const b = this.of(p.c); if (!b) return null;
     const G = this.grow(p.lvl), it = { hp: 0, ad: 0, ap: 0, arm: 0, mr: 0, as: 0, crit: 0, ms: 0, msP: 0, mp: 0, leth: 0, armPen: 0, mpen: 0, mpenP: 0, mp5: 0 };
     let boots = 0;
@@ -53,7 +72,7 @@ const CStats = {
     // 스킬 피해 종류 비중 (스킬 데이터의 피해 종류로)
     const dm = Object.values(b.sk || {}).map(x => x.dmg).filter(Boolean), mag = dm.length ? dm.filter(x => /MAGIC/.test(x)).length / dm.length : .5;
     s.magic = mag;
-    p._cs = s; p._csk = key; return s;
+    p._cs = s; p._csk = key; this.mark(p, AO); return s;
   },
   // 평타에 붙는 스킬 (스킬 데이터 설명의 'basic attacks ... on-hit / bonus damage for N seconds'): 쓰면 지속 동안 평타마다 그 스킬 피해가 붙는다
   //  d 지속(엔진 초, 실제의 절반) · e 평타 몇 번에 한 번(1 = 매번) · always 패시브처럼 늘 · rep 평타를 대신한다 (아지르 병사 · 제리 Q)

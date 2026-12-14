@@ -29,6 +29,22 @@ const Scrim = {
     }
     return series;
   },
+  async autoPlayAsync(s, series) {
+    const off = Season.busyOn();
+    try {
+      series ||= { key: 'scrim:' + s.id, bo: s.sets, fixed: s.sets, games: [] };
+      series.games = series.games.filter(x => x.result);
+      const my = App.state.teamId;
+      while (series.games.length < s.sets) {
+        const blue = series.games.length % 2 ? s.team : my, red = blue === my ? s.team : my;
+        const S = Draft.make({ series, teams: { B: blue, R: red }, us: blue === my ? 'B' : 'R', mode: 'delegate' });
+        Draft.auto(S);
+        const g = await Season.simAsync(S);
+        series.games[series.games.length - 1].result = Season.gameResult(g);
+      }
+      return series;
+    } finally { off(); }
+  },
   finish(id, series) {
     const s = this.find(id); if (!s || s.result) return;
     const my = App.state.teamId, w = series.games.filter(x => x.result && x.result.win === my).length, n = series.games.filter(x => x.result).length;

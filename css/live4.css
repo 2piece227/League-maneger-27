@@ -276,3 +276,10 @@ body:has(.lv4) .mu:hover { opacity: 1; }
   .lv4 .lv-dopen { position: static; }
   .lv4 .lv-drawer { left: 4px; right: 4px; width: auto; top: 52px; bottom: calc(var(--bh) + 4px); }
 }
+/* 휴대폰 (2026-12-14): 아래 조작 바(✕ · 일시정지 · 배속 · 결과로 · KDA · 보기)가 다섯 번째 선수 줄을 가리던 것 → 경기 화면 아래 모서리(타이머 바로 위)로 */
+@media (max-width: 600px) {
+  .lv4 .lv-corner .lv-cbar { position: absolute; top: auto; bottom: calc(100% + 4px); flex-wrap: nowrap; width: max-content; max-width: calc(100vw - 56px); }
+  .lv4 .lv-corner .lv-cbar .lv-speed { display: flex; flex-direction: row; flex-wrap: nowrap; }
+  .lv4 .lv-corner .lv-cbar .lv-info { display: none; }
+  .lv4 .lv-corner.l .lv-cbar { left: 0; right: auto; } .lv4 .lv-corner.r .lv-cbar { right: 0; left: auto; }
+}

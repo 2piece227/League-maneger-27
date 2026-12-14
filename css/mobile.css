@@ -167,3 +167,19 @@
   #screen-game .subtabs { height: 36px; }
   #screen-game .subtabs a { padding: 0 10px; font-size: 13px; }
 }
+
+/* ---------- 휴대폰 화면 배치 다듬기 (2026-12-14, 기능 그대로) ---------- */
+@media (max-width: 760px) {
+  /* 위쪽 메뉴 아이콘: 마지막 아이콘(설정 등)이 화면 밖으로 잘리던 것 → 간격을 줄여 한 화면에 */
+  #screen-game.nav-top .sidebar { padding: 0 4px; }
+  #screen-game.nav-top .sb-team { padding: 0 8px 0 2px; margin: 0 2px 0 0; }
+  #screen-game.nav-top .sidebar .tb-menu { gap: 0; margin-left: 0; }
+  #screen-game.nav-top .sidebar .tb-link { padding: 0 7px; }
+  /* 음악 버튼: 작게 · 덜 가리게 (누르면 그대로 열린다) */
+  .mu-fab { width: 40px; height: 40px; }
+  .mu:not(.open) .mu-fab { opacity: .8; }
+  /* 뉴스 분류 탭: '우리 팀'이 두 줄로 꺾이던 것 */
+  .nw-cat { overflow-x: auto; scrollbar-width: none; } .nw-cat button { white-space: nowrap; flex: none; }
+  /* 개인 훈련 카드: 오른쪽 '컨디션'이 카드 밖으로 밀리던 것 */
+  .pc2-who > div:nth-child(2) { min-width: 0; } .pc2-cond { flex: none; }
+}

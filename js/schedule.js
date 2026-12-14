@@ -44,11 +44,13 @@ const Schedule = {
   today() { return Clock.today(); },
 
   // ---------- 날짜 ----------
-  dayNum(ymd) { const [y, m, d] = ymd.slice(0, 10).split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; },
+  // 하루 진행 때 수만 번 불려서 결과를 기억해 둠 (순수 함수)
+  _dn: new Map(), _kc: new Map(),
+  dayNum(ymd) { const k = ymd.slice(0, 10); let v = this._dn.get(k); if (v === undefined) { const [y, m, d] = k.split('-').map(Number); v = Date.UTC(y, m - 1, d) / 864e5; if (this._dn.size > 20000) this._dn.clear(); this._dn.set(k, v); } return v; },
   // 시즌 Y의 이동 폭: 1월 1일 차이를 가장 가까운 주 단위로
   shiftFor(Y) { return Math.round((this.dayNum(`${Y}-01-01`) - this.dayNum(`${this.BASE}-01-01`)) / 7) * 7; },
   // UTC ISO → KST "YYYY-MM-DDTHH:MM" (+shift일)
-  kst(iso, shift) { return new Date(new Date(iso).getTime() + 9 * 36e5 + shift * 864e5).toISOString().slice(0, 16); },
+  kst(iso, shift) { const k = iso + '|' + shift; let v = this._kc.get(k); if (v === undefined) { v = new Date(new Date(iso).getTime() + 9 * 36e5 + shift * 864e5).toISOString().slice(0, 16); if (this._kc.size > 20000) this._kc.clear(); this._kc.set(k, v); } return v; },
   shiftDate(ymd, shift) { return ymd ? this.kst(ymd.slice(0, 10) + 'T00:00:00Z', shift).slice(0, 10) : null; },
   addDays(ymd, n) { return Store.addDays(ymd, n); },
   tplEvent(id) { return this.tpl.events.find(e => e.id === id); },

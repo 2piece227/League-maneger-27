@@ -866,3 +866,13 @@ html { -webkit-tap-highlight-color: transparent; }
   .al-head h2 { font-size: 26px; }
   .al-page { padding-bottom: 90px; }
 }
+/* 숨은 화면(타이틀 · 인트로 등)의 무한 애니메이션은 멈춘다 — 안 보이는데도 매 프레임 합성 비용이 들던 것 (경기 화면 렉) */
+.screen:not(.active) *, .screen:not(.active)::before, .screen:not(.active)::after { animation-play-state: paused !important; }
+/* 코치에게 맡기기 · 결과만 보기 계산 중 (다른 조작 막기) */
+.busy-ov{position:fixed;inset:0;z-index:9999;background:rgba(6,10,20,.55);display:flex;align-items:center;justify-content:center}
+.busy-ov>div{display:flex;align-items:center;gap:10px;padding:14px 20px;border-radius:12px;background:var(--panel,#141c2e);color:var(--text,#e6ecf8);box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.busy-sp{width:18px;height:18px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:var(--accent,#4c8dff);animation:busySp .8s linear infinite}
+@keyframes busySp{to{transform:rotate(360deg)}}
+/* 긴 표 나눠 그리기 (UI.lazyRows) */
+.lz-hide{display:none!important}
+.lz-sent td{height:auto!important;text-align:center;padding:10px!important}

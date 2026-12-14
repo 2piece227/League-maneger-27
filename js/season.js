@@ -29,8 +29,48 @@ const Season = {
     }
     return series;
   },
+  // 코치에게 맡기기 · 결과만 보기: 계산은 autoSeries와 똑같이, 다만 12ms씩 나눠 화면이 멈추지 않게 (세트당 약 1초씩 멈추던 것). 그동안 '코치가 경기 중' 표시로 다른 조작을 막는다
+  async simAsync(S) {
+    const g = Sim.create(S, S.game); let n = 0;
+    while (!g.over && n < 4000) { const t = performance.now(); while (!g.over && n++ < 4000 && performance.now() - t < 12) Sim.step(g); if (!g.over) await new Promise(r => setTimeout(r, 0)); }
+    return g;
+  },
+  busyOn(msg = '코치가 경기를 치르는 중…') { const o = document.createElement('div'); o.className = 'busy-ov'; o.innerHTML = `<div><i class="busy-sp"></i><b>${msg}</b></div>`; document.body.appendChild(o); return () => o.remove(); },
+  async autoSeriesAsync(m, series) {
+    series ||= { key: m.id, bo: m.bo || 1, games: [] };
+    series.games = series.games.filter(x => x.result);
+    let guard = 0;
+    while (!this.seriesOver(series) && guard++ < 7) {
+      const last = series.games[series.games.length - 1];
+      const blue = !last ? m.t1 : last.result.win === m.t1 ? m.t2 : m.t1, red = blue === m.t1 ? m.t2 : m.t1;
+      const us = App.state.teamId === blue ? 'B' : App.state.teamId === red ? 'R' : null;
+      const S = Draft.make({ series, teams: { B: blue, R: red }, us, mode: 'delegate', official: true });
+      Draft.auto(S);
+      const g = await this.simAsync(S);
+      series.games[series.games.length - 1].result = this.gameResult(g);
+    }
+    return series;
+  },
+  async delegateAsync(m) {
+    const off = this.busyOn();
+    try {
+      const plan = (App.state.plans || {})[m.id], d = App.state.draft;
+      const series = await this.autoSeriesAsync(m, plan ? plan.series : d && d.series && d.series.key === m.id ? d.series : null);
+      if (this.st()[m.id]) return series;
+      this.recordSeries(m.id, series);
+      if (App.state.draft && App.state.draft.series && App.state.draft.series.key === m.id) App.state.draft = null;
+      return series;
+    } finally { off(); }
+  },
   // 경량 시뮬 (다른 팀끼리의 경기): 주전 평균 OVR + 코치 + 그날 컨디션으로 세트 승패만 빠르게 정한다
-  power(t) { const l = Draft.lineup(t).filter(Boolean), C = typeof Cond !== 'undefined'; return (l.reduce((a, p) => a + (p.ovr || 60) + (C ? Cond.ovr(p) : 0), 0) / (l.length || 1)) - (5 - l.length) * 4 + ((Coach.team(t).draft + Coach.team(t).tactic) / 2 - 10) * .25 + (C ? Cond.team(t, l) : 0); },
+  // 같은 동작(하루 진행 등) 안에서는 팀 전력을 한 번만 계산 — AI 영입 판단이 팀마다 리그 전체 전력을 수천 번 다시 계산하던 것 (2026-12-09)
+  _pwc: null,
+  power(t) {
+    if (!this._pwc) { this._pwc = new Map(); queueMicrotask(() => { this._pwc = null; }); }
+    const k = t.id + ':' + t.players.length, v = this._pwc.get(k); if (v !== undefined) return v;
+    const r = this._power(t); this._pwc.set(k, r); return r;
+  },
+  _power(t) { const l = Draft.lineup(t).filter(Boolean), C = typeof Cond !== 'undefined'; return (l.reduce((a, p) => a + (p.ovr || 60) + (C ? Cond.ovr(p) : 0), 0) / (l.length || 1)) - (5 - l.length) * 4 + ((Coach.team(t).draft + Coach.team(t).tactic) / 2 - 10) * .25 + (C ? Cond.team(t, l) : 0); },
   lightSeries(m) {
     const r = Sim.rng((App.state.seed || '') + ':light:' + m.id), t1 = Schedule.team(m.t1), t2 = Schedule.team(m.t2);
     const cx = t => (Coach.tacticFor(t, m.id, m.bo) - Coach.team(t).tactic) * .25;   // 큰 무대 · 대대대 · 연승연패 특성

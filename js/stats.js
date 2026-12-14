@@ -22,7 +22,7 @@ const Stats = {
     });
     return this._p;
   },
-  name(c) { const ch = Champions.byId[c]; return ch ? ch.nameEn : c; },
+  name(c) { const M = this._nm || (this._nm = new Map()); let n = M.get(c); if (n !== undefined) return n; const ch = Champions.byId[c]; n = ch ? ch.nameEn : c; if (ch) M.set(c, n); return n; },   // 챔피언 이름은 바뀌지 않으니 기억해 둔다
   of(c) { return this.champs[this.name(c)] || null; },
   shrink(w, g, k = this.K) { return (w + k * .5) / (g + k); },
   wr(c) { const x = this.of(c); return x ? this.shrink(x.w, x.g) : .5; },

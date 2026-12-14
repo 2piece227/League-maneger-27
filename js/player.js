@@ -5,7 +5,18 @@ const Player = {
   MILITARY: { exempt: ['병역 혜택', 'ok'], served: ['군필', 'ok'], none: ['미필', 'soon'] },
   MIL_WHY: { ag2022: '2022 아시안게임', ag2026: '2026 아시안게임', special: '특수 사유', abroad: '해외 리그 5년 이상' },
   military(p) { const m = this.MILITARY[p.military], D = typeof Life !== 'undefined' ? Life.deadline(p) : null; return m ? `<span class="ct-st ${m[1]}">${p.military === 'exempt' && this.MIL_WHY[p.militaryWhy] ? `면제 · ${this.MIL_WHY[p.militaryWhy]}` : D ? `미필 · ${D} 시즌 뒤 입대${(Life.st().mil[p.id] || {}).ext ? ' (연기)' : ''}` : m[0]}</span>` : ''; },
-  find(id) { return this.all().find(x => x.p.id === id) || null; },
+  // id → {p,t} 지도: 매번 전체 선수를 펼쳐 찾던 것(하루 진행 때 수천 번)을 지도로. 이적·승격으로 바뀌었으면 그 자리에서 다시 만듦
+  _fm: null, _fdb: null,
+  _hit(x) { const t = x.t; return t && (t.players.includes(x.p) || (t.cl || []).includes(x.p) || (t.academy || []).includes(x.p) || (t.staff || []).includes(x.p)); },
+  find(id) {
+    if (this._fdb !== App.db) { this._fm = null; this._fdb = App.db; }
+    let x = this._fm && this._fm.get(id);
+    if (x && this._hit(x) && (App.db.teams.includes(x.t) || x.t === App.db.free)) return x;
+    if (x === undefined && this._fm && this._fmAt === this._ver()) return null;
+    this._fm = new Map(this.all().map(e => [e.p.id, e])); this._fmAt = this._ver();
+    return this._fm.get(id) || null;
+  },
+  _ver() { return App.db ? App.db.teams.reduce((s, t) => s + t.players.length + (t.cl || []).length * 7 + (t.academy || []).length * 13 + (t.staff || []).length * 17, 0) + (App.db.free ? App.db.free.players.length * 31 : 0) + '|' + Clock.today() : ''; },
   team() { return Roster.team(); },
   today() { return Clock.today(); },
   isMine(t) { return t && t.id === App.state.teamId; },
