@@ -876,3 +876,8 @@ html { -webkit-tap-highlight-color: transparent; }
 /* 긴 표 나눠 그리기 (UI.lazyRows) */
 .lz-hide{display:none!important}
 .lz-sent td{height:auto!important;text-align:center;padding:10px!important}
+/* 업데이트 노트: 화면 밖 지난 버전 글은 그리기 생략 */
+.upd.old{content-visibility:auto;contain-intrinsic-size:auto 600px}
+/* 업데이트 노트 · 공지 창 (2026-12-14): 노트가 길어도 스크롤 끝까지 내리지 않고 닫을 수 있게 — 아래 버튼 줄을 창 아래에 띄워 둔다 */
+.modal.upd-modal .modal-foot, .modal.ntc-modal .modal-foot { position: sticky; bottom: 0; z-index: 3; background: var(--panel); box-shadow: 0 -10px 18px rgba(0, 0, 0, .45); }
+.modal.upd-modal .modal-head, .modal.ntc-modal .modal-head { position: sticky; top: 0; z-index: 3; background: var(--panel); }
