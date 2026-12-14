@@ -871,3 +871,13 @@ html { -webkit-tap-highlight-color: transparent; }
 /* 숨은 화면(타이틀 · 인트로 등)의 무한 애니메이션은 멈춘다 — 안 보이는데도 매 프레임 합성 비용이 들던 것 (경기 화면 렉) */
 .screen:not(.active) *, .screen:not(.active)::before, .screen:not(.active)::after { animation-play-state: paused !important; }
 .al-sus-hi{color:#ff7b72;font-weight:700}.al-sus-lo{color:#e3b341;font-weight:700}
+/* 관리자 화면 모바일 (2026-12-14): 새로고침 버튼이 음악 버튼과 겹치지 않게 위로 · 로그 줄은 줄바꿈 · 글씨 조금 작게 */
+@media (max-width: 900px) {
+  .al-ref { right: 10px; bottom: calc(var(--footer-h, 34px) + 136px); width: 46px; height: 46px; }
+  .al-term-body { font-size: 12px; line-height: 1.6; padding: 10px 12px; max-height: 70vh; }
+  .al-term-body .al-tl { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,.04); }
+  .al-term-bar span { white-space: normal; font-size: 12px; }
+  .al-term-body .al-tl .t, .al-term-body .al-tl .ip, .al-term-body .al-tl .u { white-space: nowrap; }
+  .al-head h2 { font-size: 26px; }
+  .al-page { padding-bottom: 90px; }
+}
