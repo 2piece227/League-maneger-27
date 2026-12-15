@@ -632,10 +632,10 @@ html, body { overscroll-behavior: none; }
 .modal.upd-modal { width: min(720px, 100%); }
 .upd-cur { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 6px; }
 .upd-wrap { display: grid; gap: 18px; }
-.upd header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 8px; }
-.upd header b { font-family: var(--f-ui); color: var(--gold-2); font-size: 16px; }
-.upd header span { font-size: 12px; color: var(--muted); }
-.upd header h3 { width: 100%; margin: 2px 0 0; font-size: 16px; color: var(--text); }
+.upd summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 8px; }
+.upd summary b { font-family: var(--f-ui); color: var(--gold-2); font-size: 16px; }
+.upd summary span { font-size: 12px; color: var(--muted); }
+.upd summary h3 { width: 100%; margin: 2px 0 0; font-size: 16px; color: var(--text); }
 .upd-intro { margin: 0 0 6px; color: #c9d1e0; font-size: 13px; }
 .upd h4 { margin: 12px 0 4px; font-size: 14px; color: var(--text); }
 .upd ul { margin: 0; padding-left: 18px; }
@@ -885,3 +885,15 @@ html { -webkit-tap-highlight-color: transparent; }
 .modal.upd-modal .modal-foot, .modal.ntc-modal .modal-foot { position: sticky; bottom: 0; z-index: 3; background: var(--panel); box-shadow: 0 -10px 18px rgba(0, 0, 0, .45); }
 .modal.upd-modal .modal-head, .modal.ntc-modal .modal-head { position: sticky; top: 0; z-index: 3; background: var(--panel); }
 .tr2-fxn { margin: 8px 0 0; font-size: 12px; opacity: .7; }
+
+/* 업데이트 노트: 버전마다 카드로 나누고 접기 (최신만 펼침) */
+.upd-wrap { gap: 10px; }
+.upd { border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, .02); }
+.upd > summary { list-style: none; cursor: pointer; padding: 10px 34px 10px 14px; margin: 0; position: relative; user-select: none; }
+.upd > summary::-webkit-details-marker { display: none; }
+.upd > summary::after { content: '▾'; position: absolute; right: 14px; top: 12px; color: var(--muted); transition: transform .15s; }
+.upd:not([open]) > summary { border-bottom: 0; }
+.upd:not([open]) > summary::after { transform: rotate(-90deg); }
+.upd > summary:hover { background: rgba(255, 255, 255, .03); }
+.upd-bd { padding: 0 14px 12px; }
+.upd.old[open] { opacity: 1; }
