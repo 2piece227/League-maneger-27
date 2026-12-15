@@ -27,8 +27,8 @@
 
 ## 비밀 코드 (쿠폰 · 관리자 감독 이름 · 숨김 경로 입장 코드 등)
 - 비밀 코드의 원문 · 효과 · 조건은 구글 드라이브 **LM27 › 대외비** 폴더의 구글 문서 2개에만 정리합니다. 메인과 베타는 코드가 달라서 브랜치별로 나눕니다.
-  - 메인(라이브): **`secret passcode-main[대외비]`** — https://docs.google.com/document/d/1ZmDolngTM7dYSVKZueTLbSizh3OHVE-XnWUYFbPNvIA/edit
-  - 베타: **`secret passcode-beta[대외비]`** — https://docs.google.com/document/d/11HyfovTErIfnZ5lviHgZtSu_bVpsf8zHliTEV34TArE/edit
+  - 메인(라이브): **`secret passcode-main[대외비]`** — https://docs.google.com/document/d/1DTtGPxTx1UtaycsrDuI-e9LfjFKLicB_2cze2cyQ06k/edit
+  - 베타: **`secret passcode-beta[대외비]`** — https://docs.google.com/document/d/1oK4HMkZC8pehZV162qzEZGoRiKAMxOQB475mYuM048k/edit
 - 비밀 코드에 대해 물어보면, 저장소 코드를 뒤지지 말고 "드라이브 LM27 › 대외비 폴더의 secret passcode-main / secret passcode-beta 문서를 확인해 보세요"라고 안내합니다.
 - 비밀 코드를 바꾸거나 새로 만들거나 없애면, 같은 작업 안에서 반드시 그 브랜치 문서의 표도 함께 고칩니다 (코드 · 이름 · 효과 · 조건 · 입력 위치). 두 브랜치 모두 바꾸면 두 문서 모두 고칩니다.
   - 드라이브가 연결되지 않은 세션이면 코드는 바꾸지 말고, 먼저 드라이브 연결을 요청합니다.
