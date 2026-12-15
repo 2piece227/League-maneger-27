@@ -73,8 +73,8 @@
               <div class="tr2-kv"><span>피로</span><b>${Math.round(F.fat)} <small>/ 100</small></b>${delta(Math.max(0, Math.min(100, F.fat + w.fat)) - F.fat, ' · 1주 뒤').replace('pos', 'tmp').replace('neg', 'pos').replace('tmp', 'neg')}</div>
               <div class="tr2-bar fat ${F.fat > 60 ? 'hot' : ''}"><i style="width:${F.fat}%"></i></div>
               <p>${F.fat > 60 ? '피로가 60을 넘어 매일 컨디션이 깎입니다. 휴식을 늘리세요.' : '피로가 60을 넘으면 매일 컨디션이 깎입니다.'} 팀워크는 6이 평균이고 경기력에 더해집니다.</p></div>
-            <div class="card"><h3>활동 효과</h3>
-              ${[['scrim', '팀워크 ↑↑ · 피로 ↑'], ['review', '팀워크 ↑'], ['soloq', '연습 챔피언 숙련도 · 피로 조금'], ['ind', '개인 훈련 효과 · 피로'], ['meet', '선수 사기 ↑'], ['media', '피로 조금'], ['rest', '컨디션 회복 · 피로 ↓↓']].map(([k, d]) => `<div class="tr2-fx"><i style="background:${this.ACT[k][1]}"></i><b>${this.ACT[k][0]}</b><span>${d}</span></div>`).join('')}</div>
+            <div class="card"><h3>활동 효과 <small>(1칸마다)</small></h3>
+              ${[['scrim'], ['review'], ['soloq', '연습 챔피언 숙련도'], ['ind', '개인 훈련 효과'], ['meet'], ['media'], ['rest']].map(([k, extra]) => { const E = Training.EFF[k] || {}, sg = v => (v > 0 ? '+' : '−') + Math.abs(v), d = [extra, E.tw ? `팀워크 ${sg(E.tw)}` : '', E.mor ? `사기 ${sg(E.mor)}` : '', E.cond ? `컨디션 ${sg(E.cond)}` : '', E.fat ? `피로 ${sg(E.fat)}` : ''].filter(Boolean).join(' · '); return [k, d]; }).map(([k, d]) => `<div class="tr2-fx"><i style="background:${this.ACT[k][1]}"></i><b>${this.ACT[k][0]}</b><span>${d}</span></div>`).join('')}<p class="tr2-fxn">활동과 상관없이 하루마다 팀워크 −0.03 · 피로 −3</p></div>
           </div>
         </div>
       </div>`;
