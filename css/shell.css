@@ -112,7 +112,7 @@
   #screen-game.nav-top .tb-tabs:empty { display: none; }
 }
 /* 사이드바 모드: 구단 로고 밑 재화 (위쪽 툴바 모드에서는 숨김) */
-.sb-res { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 0 10px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.sb-res { display: flex; flex-direction: column; gap: 4px; padding: 0 10px 12px; margin-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .sb-res:empty { display: none; }
 .sb-res b { color: var(--text); font-family: var(--f-ui); font-variant-numeric: tabular-nums; } .sb-res b.neg { color: #ff7b72; }
 #screen-game.nav-top .sb-res { display: none; }
