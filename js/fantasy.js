@@ -155,7 +155,7 @@ const Fantasy = {
     return a;
   },
   WIN: 6000, LOSS: 2000,
-  ADMIN: '너무나비통해서울어버린비버통', ADMINS: ['미미미누'], INF: 999999999,   // ADMINS: 관리자 모드를 같이 쓰는 감독 이름 (2026-12-06 추가)
+  ADMIN: '6912a533aad0a0dffea3ef38ac362773742424e5222d37d4e904acf9f22e6756', ADMINS: ['8475305659335041bb8c535b29d2baabc3b68434d19c6c26d90684401af3b054'], INF: 999999999,   // 관리자 감독 이름: 원문 대신 SHA-256 (js/sha.js)   // ADMINS: 관리자 모드를 같이 쓰는 감독 이름 (2026-12-06 추가)
     // 2026-12-05 바꿈 — 예전 관리자 이름(비통한비버통)으로 만든 저장은 F()에서 관리자 권한을 거둔다
   admin() { return this.on() && !!(this.F() || {}).admin; },
   begin() {
@@ -166,7 +166,7 @@ const Fantasy = {
     // ADMINS 이름은 같은 이름의 디스코드 계정으로 로그인해 있어야 관리자 모드 (이름만 따라 쳐서는 켜지지 않게)
     const discordAs = n => { if (typeof Cloud === 'undefined' || !Cloud.member()) return false; const u = Cloud.user(), m = u.user_metadata || {}, c = m.custom_claims || {};
       return (u.app_metadata || {}).provider === 'discord' && [c.global_name, m.full_name, m.name, m.user_name, m.preferred_username].some(x => x && String(x).trim() === n); };
-    const admin = name === this.ADMIN || (this.ADMINS.includes(name) && discordAs(name)) || (typeof Coupon !== 'undefined' && Coupon.isDev());   // 쿠폰으로 받은 개발자 권한 (js/coupon.js)
+    const nh = LMHash(name), admin = nh === this.ADMIN || (this.ADMINS.includes(nh) && discordAs(name)) || (typeof Coupon !== 'undefined' && Coupon.isDev());   // 쿠폰으로 받은 개발자 권한 (js/coupon.js)
     const F = { v: 1, team: t.id, n: 0, cards: [], lineup: {}, staff: [], coins: admin ? this.INF : 50000, ...(admin ? { admin: 1, adk: 2, prot: 999 } : {}), pity: { e: 0, i: 0, p: 0 }, used: { wk: null }, paid: {}, W: 0, L: 0, since: Clock.today() };
     App.state.fantasy = F;   // gain()이 F를 쓴다 — 아래 Game.start가 상태를 새로 만들 때 함께 넘긴다
     [...this.ROLES.map(r => S.slots[r]), ...(S.staff || [])].filter(Boolean).forEach(c => this.gain([c]));
@@ -915,7 +915,7 @@ Object.assign(FzEvent, {
       { name: '퍼즐판 1', img: 'assets/img/puzzle/p1.webp', ar: '1000 / 562' },   // ar: 그림 비율 (판 모양이 그림을 따른다)
       { name: '퍼즐판 2', img: 'assets/img/puzzle/p2.webp', ar: '1200 / 630' },
       { name: '퍼즐판 3', img: 'assets/img/puzzle/p3.webp', ar: '236 / 420' },
-      // 스페셜 퍼즐판 (2×2): 조각 팩으로는 안 나온다. 4-1 = 쿠폰 41 · 4-2~4-4 = 퍼즐판 1~3 완성 보상 (확정). 뒤 그림 안 보임
+      // 스페셜 퍼즐판 (2×2): 조각 팩으로는 안 나온다. 4-1 = 비밀 쿠폰 · 4-2~4-4 = 퍼즐판 1~3 완성 보상 (확정). 뒤 그림 안 보임
       { name: '스페셜 퍼즐판', img: 'assets/img/puzzle/p4.webp?v=3', ar: '1 / 1', n: 2, special: 1 },
     ],
     MULTI: 3,   // 퍼즐 토큰 1개당 1번 · 3개 뽑기 = 토큰 3개 (할인 없음)
