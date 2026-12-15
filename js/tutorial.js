@@ -220,6 +220,10 @@ const Tutorial = {
     if (bar && !document.querySelector('.tut-help')) {
       const b = document.createElement('button'); b.className = 'icon-btn tut-help'; b.title = '이 화면 안내'; b.textContent = '?';
       b.onclick = () => this.replay(); bar.appendChild(b);
+      // 업데이트 노트 (커리어 메뉴의 업데이트 노트 탭 대신 — 2026-12-15)
+      const u = document.createElement('button'); u.className = 'icon-btn tb-upd'; u.title = '업데이트 노트';
+      u.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+      u.onclick = () => { if (typeof Updates !== 'undefined') Updates.open(); }; bar.appendChild(u);
       const d = document.createElement('a'); d.className = 'icon-btn tb-discord'; d.href = G.DISCORD; d.target = '_blank'; d.rel = 'noopener'; d.title = '디스코드 (버그 제보 · 피드백)';
       d.innerHTML = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M19.3 5.3A16.6 16.6 0 0 0 15.2 4l-.5 1a15.4 15.4 0 0 0-5.4 0l-.5-1a16.6 16.6 0 0 0-4.1 1.3C2.1 9.2 1.4 13 1.7 16.7a16.7 16.7 0 0 0 5 2.6l1.1-1.7a10.7 10.7 0 0 1-1.7-.8l.4-.3a11.9 11.9 0 0 0 11 0l.4.3-1.7.8 1.1 1.7a16.6 16.6 0 0 0 5-2.6c.4-4.3-.7-8-3-11.4ZM8.7 14.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z"/></svg>';
       bar.appendChild(d);

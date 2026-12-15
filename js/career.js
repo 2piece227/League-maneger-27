@@ -467,7 +467,7 @@ Views['settings-game'] = el => {
   const box = $('#st-set', el), draw = () => { box.innerHTML = SetUI.body(s, { career: 1 }); SetUI.bind(box, s, { career: 1, toTitle, redraw: draw }); };
   draw();
 };
-Views['settings-play'] = el => {
+Views['career-play'] = Views['settings-play'] = el => {
   el.innerHTML = `<div class="cr-page st-page">${Career.head('플레이 기록', '이 기기에서 플레이한 시간입니다. 화면을 켜 두고 자리를 비운 시간은 빠집니다.')}<div class="card"><div id="st-play"></div></div></div>`;
   const pl = $('#st-play', el); pl.innerHTML = Play.card(); Play.bind(pl);
 };

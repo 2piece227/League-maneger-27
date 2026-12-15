@@ -179,14 +179,26 @@ const Ranking = {
   },
   // ---------- 화면 ----------
   ICON: { fz_value: '🪙', fz_duel: '⚔️', career: '🏆' },
-  open(board) {
-    if (!this.on()) return UI.toast('랭킹 서버가 아직 연결되지 않았습니다');
-    const def = board || (this.fz() ? 'fz_value' : App.state && App.state.manager ? 'career' : 'fz_value');
-    UI.modal({ title: '랭킹', body: `<div class="rk"><div class="rk-acct"></div><div class="rk-tabs">${this.BOARDS.map(([k, n]) => `<button data-rk="${k}"${k === def ? ' class="on"' : ''}><i>${this.ICON[k]}</i><span>${n.replace(/^(판타지|커리어) /, '<small>$1 </small>')}</span></button>`).join('')}</div><div class="rk-body"></div></div>`, actions: [{ label: '닫기' }] });
-    const el = [...document.querySelectorAll('.modal-back .rk')].pop(); if (!el) return;
-    el.closest('.modal').classList.add('rk-modal');
+  // 지금 모드의 순위표만: 판타지 안 → 판타지 순위표, 커리어 안 → 커리어 순위표, 타이틀 등 모드 밖 → 전부
+  boards() {
+    if (this.fz()) return this.BOARDS.filter(b => b[0].startsWith('fz_'));
+    if (App.careerActive && App.state && App.state.manager) return this.BOARDS.filter(b => b[0] === 'career');
+    return this.BOARDS;
+  },
+  // 순위표 HTML (창 · 화면 공용)
+  rkHtml(BS, def) { return `<div class="rk"><div class="rk-acct"></div><div class="rk-tabs">${BS.map(([k, n]) => `<button data-rk="${k}"${k === def ? ' class="on"' : ''}><i>${this.ICON[k]}</i><span>${n.replace(/^(판타지|커리어) /, '<small>$1 </small>')}</span></button>`).join('')}</div><div class="rk-body"></div></div>`; },
+  rkBind(el, def) {
     el.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { el.querySelectorAll('[data-rk]').forEach(x => x.classList.toggle('on', x === b)); this.draw(el, b.dataset.rk); });
     Cloud.sb().then(() => this.draw(el, def));
+  },
+  open(board) {
+    if (!this.on()) return UI.toast('랭킹 서버가 아직 연결되지 않았습니다');
+    const BS = this.boards(); let def = board || (this.fz() ? 'fz_value' : App.state && App.state.manager ? 'career' : 'fz_value');
+    if (!BS.some(b => b[0] === def)) def = BS[0][0];
+    UI.modal({ title: '랭킹', body: this.rkHtml(BS, def), actions: [{ label: '닫기' }] });
+    const el = [...document.querySelectorAll('.modal-back .rk')].pop(); if (!el) return;
+    el.closest('.modal').classList.add('rk-modal');
+    this.rkBind(el, def);
   },
   avatar(name, url) { return url ? `<img class="rk-av" src="${UI.esc(url)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'rk-av',textContent:'${UI.esc(String(name || '?').slice(0, 1))}'}))">` : `<i class="rk-av">${UI.esc(String(name || '?').slice(0, 1))}</i>`; },
   acctDraw(el) {
@@ -251,13 +263,13 @@ if (typeof Online !== 'undefined' && Online.record) { const rec = Online.record.
 // 로그인하면 바로 한 번 올린다
 if (typeof Cloud !== 'undefined' && Cloud.sub) { let was = null; Cloud.sub(() => { const m = Cloud.member(); if (m && was === false) setTimeout(() => Ranking.tick(), 1500); was = m; }); }
 
-// 모드 안 랭킹 화면 (커리어 > 랭킹 · 판타지 > 랭킹): 순위표 버튼 + 들어오면 지금 모드 순위표를 바로 연다 (창은 타이틀 랭킹과 같음)
+// 모드 안 랭킹 화면 (커리어 > 랭킹 · 판타지 > 랭킹): 창을 띄우지 않고 화면에 바로 순위표 (지금 모드 순위표만)
 Ranking.page = function (el, def) {
-  const B = Ranking.BOARDS;
-  el.innerHTML = `<div class="cr-page rk-page">${typeof Career !== 'undefined' && Career.head ? Career.head('랭킹', '다른 감독들과 순위를 비교해요. 디스코드 · 구글로 로그인하면 자동으로 참여합니다.') : '<h2>랭킹</h2>'}
-    <div class="card rk-pick">${B.map(([k, n, d]) => `<button class="rk-pb${k === def ? ' on' : ''}" data-rkp="${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>`;
-  el.querySelectorAll('[data-rkp]').forEach(b => b.onclick = () => Ranking.open(b.dataset.rkp));
-  Ranking.open(def);
+  const head = typeof Career !== 'undefined' && Career.head ? Career.head('랭킹', '다른 감독들과 순위를 비교해요. 디스코드 · 구글로 로그인하면 자동으로 참여합니다.') : '<h2>랭킹</h2>';
+  if (!Ranking.on()) { el.innerHTML = `<div class="cr-page rk-page">${head}<div class="card"><p>랭킹 서버가 아직 연결되지 않았습니다</p></div></div>`; return; }
+  const BS = Ranking.boards(); if (!BS.some(b => b[0] === def)) def = BS[0][0];
+  el.innerHTML = `<div class="cr-page rk-page">${head}<div class="card rk-inline">${Ranking.rkHtml(BS, def)}</div></div>`;
+  Ranking.rkBind(el.querySelector('.rk'), def);
 };
 Views['career-ranking'] = el => Ranking.page(el, 'career');
 Views['fantasy-ranking'] = el => Ranking.page(el, 'fz_value');

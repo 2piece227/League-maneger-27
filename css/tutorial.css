@@ -19,3 +19,4 @@
 .tb-discord { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .tb-discord svg { width: 17px; height: 17px; }
 .tb-discord:hover { color: #8b93ff; }
+.tb-upd svg { width: 17px; height: 17px; }
