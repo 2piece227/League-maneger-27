@@ -52,6 +52,7 @@ jobs:
             if [ -d "$1" ] && [ -n "$2" ]; then
               D="$(dir "$2")"
               rm -rf "$1/.git" "$1/.github"
+              find "$1" -name "*.md" -type f -delete   # 작업 메모 · 규칙 파일(.md)은 사이트에 올리지 않음
               sed -i "s#<head>#<head><meta name=\"robots\" content=\"noindex,nofollow\">$4#" "$1/index.html"
               rm -rf "$D"; mv "$1" "$D"
               echo "$3 빌드를 숨김 경로에 올립니다"
