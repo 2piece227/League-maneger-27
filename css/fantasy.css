@@ -63,6 +63,8 @@
 .fc-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; } .fc-slot > b { font-size: 12px; color: var(--muted); }
 .fc-slot .fz-ph { width: 136px; height: 192px; border: 2px dashed #ffffff26; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--muted); }
 .fc-grid > div { cursor: pointer; border-radius: 12px; transition: transform .12s; } .fc-grid > div:hover { transform: translateY(-3px); }
+/* 내 카드: 화면 밖 카드는 스크롤해서 보일 때 그린다 (카드 수백 장일 때 화면 여는 시간 절반) · 크기는 sm 카드 자리와 같게 */
+.fc-page .fc-grid > div { content-visibility: auto; contain-intrinsic-size: auto 142px auto 200px; }
 .fc-grid > .fc-on { outline: 2px solid var(--gold); outline-offset: 2px; } .fc-grid > .fc-sel, .fc-line .fc-sel { outline: 2px solid #8ec0ff; outline-offset: 2px; }
 .fc-detail { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; } .fc-detail h3 { margin: 0 0 6px; } .fc-detail p { margin: 0 0 10px; color: var(--muted); }
 .fc-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .fc-acts button { font: inherit; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer; }
