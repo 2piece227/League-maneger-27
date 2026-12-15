@@ -328,15 +328,17 @@ const Fantasy = {
   },
   // ---------- 메뉴: 판타지 탭 추가 · 커리어 전용 화면 끄기 ----------
   GONE: { 'roster-challengers': 'fantasy-club', 'roster-academy': 'fantasy-club', 'roster-contracts': 'fantasy-club', 'recruit-search': 'fantasy-shop', 'recruit-fa': 'fantasy-shop', 'recruit-youth': 'fantasy-shop',
-    'recruit-teams': 'fantasy-shop', 'recruit-coaches': 'fantasy-shop', 'recruit-shortlist': 'fantasy-shop', 'recruit-offers': 'fantasy-club', 'career-packs': 'fantasy-shop', 'club-staff': 'fantasy-club', 'club-salary-cap': 'fantasy-club', 'club-finance': 'fantasy-club', 'club-sponsors': 'fantasy-club', 'club-board': 'club-history', 'club-meeting': 'club-history', 'roster-relations': 'roster-condition' },
+    'recruit-teams': 'fantasy-shop', 'recruit-coaches': 'fantasy-shop', 'recruit-shortlist': 'fantasy-shop', 'recruit-offers': 'fantasy-club', 'career-packs': 'fantasy-shop', 'club-staff': 'fantasy-club', 'club-salary-cap': 'fantasy-club', 'club-finance': 'fantasy-club', 'club-sponsors': 'fantasy-club', 'club-board': 'fantasy-history', 'club-meeting': 'fantasy-history', 'club-history': 'fantasy-history', 'career-ranking': 'fantasy-ranking', 'career-reputation': 'career-profile', 'roster-relations': 'roster-condition' },
   // 판타지 메뉴 모양 — 관리자 통계 표도 이걸 그대로 써서 새 탭이 생기면 자동 반영
   navEdit(N) {
     N.splice(1, 0, { id: 'event', label: '이벤트', icon: 'gift', tabs: [['daily', '일일보상'], ['trade', '교환'], ['coupon', '쿠폰센터'], ['more', '기간 이벤트']] });   // 홈과 판타지 사이 (2026-12-08)
-    N.splice(2, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['collection', '컬렉션'], ['shop', '팩 상점'], ['online', '온라인 대련'], ['ranking', '랭킹']] });
+    N.splice(2, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['collection', '컬렉션'], ['shop', '팩 상점'], ['online', '온라인 대련'], ['ranking', '랭킹'], ['history', '구단 역사']] });
     const R = N.find(m => m.id === 'roster'); R.tabs = R.tabs.filter(t => t[0] !== 'contracts'); R.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => !['roster-challengers', 'roster-academy', 'roster-relations'].includes(g[0])); });   // 선수 관계 · 팀합 화면도 없음
     const i = N.findIndex(m => m.id === 'recruit'); if (i >= 0) N.splice(i, 1);
     const C = N.find(m => m.id === 'club'); C.tabs = C.tabs.filter(t => !['money', 'staff', 'board', 'meeting'].includes(t[0]));   // 재정 · 스폰서 · 샐러리캡도 없음 (코인만) C.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => g[0] !== 'club-salary-cap'); });
-    const K = N.find(m => m.id === 'career'); K.tabs = K.tabs.filter(t => t[0] !== 'packs');
+    const ci = N.findIndex(m => m.id === 'club'); if (ci >= 0 && !N[ci].tabs.some(t => t[0] !== 'history')) N.splice(ci, 1);   // 구단 역사만 남으면 구단 메뉴는 빼고 판타지 > 구단 역사로 (2026-12-15)
+    const K = N.find(m => m.id === 'career'); K.tabs = K.tabs.filter(t => t[0] !== 'packs' && t[0] !== 'ranking');
+    K.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => g[0] !== 'career-reputation'); });   // 평판(감독 구직 수준)은 커리어 전용   // 랭킹은 판타지 > 랭킹 하나만
     return N;
   },
   nav() {
@@ -1183,3 +1185,4 @@ Views['event-trade'] = el => FzEvent.trade(el);
 Views['event-coupon'] = el => FzEvent.coupon(el);
 Views['event-more'] = el => FzEvent.more(el);
 Views['event-puzzle'] = el => { FzEvent._ev = 'puzzle'; FzEvent.more(el); };
+Views['fantasy-history'] = el => Views['club-history'](el);

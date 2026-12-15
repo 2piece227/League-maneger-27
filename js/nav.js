@@ -3,18 +3,18 @@
 //   메뉴에서 뺀 화면: 챔피언 · 스카우트 리포트 · 스카우트 배정 → 가까운 화면으로 돌린다. 상대 분석(팀 상세) · 이적 제안은 숨김 (팀 클릭 · 메시지 바로가기용)
 const NAV = [
   { id: 'portal', label: '홈', icon: 'home', tabs: [['overview', '대시보드'], ['messages', '메시지'], ['schedule', '일정', 0, [['portal-calendar', '캘린더'], ['portal-fixtures', '경기 일정']]], ['news', '뉴스']] },
-  { id: 'roster', label: '선수단', icon: 'squad', tabs: [['squad', '선수단', 0, [['roster-first-team', '1군'], ['roster-challengers', '챌린저스'], ['roster-academy', '아카데미'], ['roster-compare', '선수 비교']]], ['status', '선수 상태', 0, [['roster-condition', '컨디션·폼'], ['roster-relations', '선수 관계']]], ['contracts', '계약'], ['mastery', '챔피언 숙련도']] },
-  { id: 'recruit', label: '영입', icon: 'search', tabs: [['find', '선수 찾기', 0, [['recruit-search', '전체 선수'], ['recruit-fa', 'FA 시장'], ['recruit-youth', '유망주'], ['recruit-teams', '팀별'], ['recruit-coaches', '코치']]], ['shortlist', '관심 목록'], ['offers', '이적 제안', 'hidden']] },
-  { id: 'match', label: '경기', icon: 'trophy', tabs: [['comp', '대회', 0, [['match-next', '다음 경기'], ['match-event', '대회'], ['match-standings', '순위표'], ['match-swiss', '스위스 추첨']]], ['records', '기록·통계', 0, [['match-history', '경기 기록'], ['match-results', '대회 결과'], ['match-stats', '선수 통계'], ['match-champ-stats', '챔피언 통계']]], ['meta', '메타'],
+  { id: 'roster', label: '선수단', icon: 'squad', tabs: [['squad', '선수단', 0, [['roster-first-team', '1군'], ['roster-challengers', '챌린저스'], ['roster-academy', '아카데미'], ['roster-compare', '선수 비교']]], ['status', '선수 상태', 0, [['roster-condition', '컨디션·폼'], ['roster-relations', '선수 관계'], ['training-soloq', '솔랭 순위']]], ['contracts', '계약'], ['mastery', '챔피언 숙련도']] },
+  { id: 'recruit', label: '영입', icon: 'search', tabs: [['find', '찾기', 0, [['recruit-search', '전체 선수'], ['recruit-fa', 'FA 시장'], ['recruit-youth', '유망주'], ['recruit-teams', '팀별'], ['recruit-coaches', '코치']]], ['shortlist', '관심 목록'], ['offers', '이적 제안', 'hidden']] },
+  { id: 'match', label: '경기', icon: 'trophy', tabs: [['comp', '대회', 0, [['match-next', '다음 경기'], ['match-event', '대회'], ['match-standings', '순위표'], ['match-swiss', '스위스 추첨'], ['career-other-teams', '다른 팀 보기']]], ['records', '기록·통계', 0, [['match-history', '경기 기록'], ['match-results', '대회 결과'], ['match-stats', '선수 통계'], ['match-champ-stats', '챔피언 통계']]], ['meta', '메타'],
     ['draft', '밴픽', 'hidden'], ['live', '경기', 'hidden'], ['opponent', '팀 정보', 'hidden'], ['register', '국제대회 등록', 'hidden'], ['locker', '라커룸', 'hidden'], ['cupdraft', 'LCK컵 그룹', 'hidden']] },
-  { id: 'training', label: '훈련', icon: 'train', tabs: [['schedule', '팀 훈련 일정'], ['personal', '개인 훈련', 0, [['training-individual', '개인 훈련'], ['training-soloq', '솔랭 순위']]], ['scrims', '스크림']] },
+  { id: 'training', label: '훈련', icon: 'train', tabs: [['schedule', '팀 훈련 일정'], ['individual', '개인 훈련'], ['scrims', '스크림']] },
   { id: 'club', label: '구단', icon: 'club', tabs: [['money', '재정', 0, [['club-finance', '재정'], ['club-salary-cap', '샐러리캡'], ['club-sponsors', '스폰서']]], ['staff', '코칭스태프'], ['board', '이사회'], ['meeting', '이사회 회의실', 1], ['history', '구단 역사']] },
-  { id: 'career', label: '커리어', icon: 'career', tabs: [['me', '감독', 0, [['career-profile', '프로필'], ['career-reputation', '평판'], ['career-record', '커리어 기록'], ['career-play', '플레이 기록']]], ['chal', '업적'], ['ranking', '랭킹'], ['other-teams', '다른 팀 보기']] },
+  { id: 'career', label: '커리어', icon: 'career', tabs: [['me', '감독', 0, [['career-profile', '프로필'], ['career-reputation', '평판'], ['career-record', '커리어 기록'], ['career-play', '플레이 기록']]], ['chal', '업적'], ['ranking', '랭킹']] },
   { id: 'settings', label: '설정', icon: 'gear', tabs: [['save', '저장'], ['game', '게임 설정']] },
   { id: 'admin', get hidden() { try { return localStorage.getItem('lm27.adminStats') !== '1'; } catch (e) { return true; } }, label: '관리자', icon: 'career', tabs: [['log', '통계'], ['graph', '그래프'], ['events', '코인 · 쿠폰'], ['access', '로그'], ['ban', '관리']] },   // 베타: 접속 통계 (js/adminlog.js)
 ];
 // 메뉴에서 뺀 화면 → 갈 곳
-const NAV_GONE = { 'match-champions': 'match-meta', 'recruit-reports': 'recruit-shortlist', 'recruit-assignments': 'recruit-shortlist', 'portal-opponent-report': 'match-opponent', 'career-settings': 'settings-save', 'settings-play': 'career-play', 'career-updates': 'career-profile' };
+const NAV_GONE = { 'match-champions': 'match-meta', 'recruit-reports': 'recruit-shortlist', 'recruit-assignments': 'recruit-shortlist', 'portal-opponent-report': 'match-opponent', 'career-settings': 'settings-save', 'settings-play': 'career-play', 'career-updates': 'career-profile', 'training-personal': 'training-individual' };
 const NAV_ICON = {
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   squad: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 10v-1a6 6 0 0 1 12 0v1M17 11a3 3 0 1 0 0-6M22 21v-1a5 5 0 0 0-4-4.9',
@@ -77,6 +77,17 @@ const Nav = {
     }
     return null;
   },
+  // 왼쪽 사이드바 모드: 구단 로고 밑에 재화 (판타지 🪙 코인 · 🛡 보호권 / 커리어 구단 잔고). 읽기만 한다
+  resDraw() {
+    const el = $('#sb-res'); if (!el) return;
+    let h = '';
+    try {
+      if (typeof Fantasy !== 'undefined' && Fantasy.on && Fantasy.on() && App.state && App.state.fantasy) { const F = App.state.fantasy; h = F.admin ? '<span>🪙 <b>∞</b></span><span>🛡 <b>∞</b></span>' : `<span title="코인">🪙 <b>${(F.coins || 0).toLocaleString()}</b></span><span title="강화 보호권">🛡 <b>${(F.prot || 0).toLocaleString()}</b></span>`; }
+      else { const t = Roster.team && Roster.team(), b = t && typeof Fin !== 'undefined' && App.state && App.state.fin ? (App.state.fin.bal || {})[t.id] : null; if (b != null) h = `<span title="구단 잔고">💰 <b class="${b < 0 ? 'neg' : ''}">${Fin.money(b)}</b></span>`; }
+    } catch (e) {}
+    if (el.innerHTML !== h) el.innerHTML = h;
+    if (!this._resT) this._resT = setInterval(() => { if (!document.hidden && Nav.mode() !== 'top') Nav.resDraw(); }, 1500);
+  },
   icon(k) { return `<svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_ICON[k] || ''}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`; },
 
   // 메뉴 모양: side(왼쪽 사이드바) | top(위쪽 툴바). 마지막 선택을 기억한다
@@ -135,6 +146,7 @@ const Nav = {
     $('#tb-tabs').innerHTML = menu.tabs.filter(x => !x[2] || menu.id + '-' + x[0] === tab.key).map(([id, label]) => `<a href="#${menu.id}-${id}" class="${menu.id + '-' + id === tab.key ? 'on' : ''}">${label}</a>`).join('');
     { const on = $('#tb-tabs a.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }   // 휴대폰: 고른 탭이 보이게
     $('#tb-crumb').innerHTML = `<span>${menu.label}</span><svg viewBox="0 0 10 10"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><b>${tab.label}</b>`;
+    this.resDraw();
     this.continueLabel();
     const sub = $('#subtabs');
     if (lock) { sub.innerHTML = MatchLock.bar(route); sub.hidden = false; }
