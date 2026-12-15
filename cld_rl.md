@@ -21,3 +21,10 @@
 
 ## 보안
 - Supabase 등 계정 ID · 비밀번호 · 키를 대화로 받지 않습니다.
+
+## 기획서 · 설계서
+- 기획서 · 설계서 · 인수인계 문서는 저장소가 아니라 구글 드라이브 **`LM27`** 폴더에 둡니다 (.txt).
+  - 폴더: https://drive.google.com/drive/folders/14uBpowvI7t0S53kABi1l9Jsw29jF8xOW
+- 작업에 기획서 · 설계 · 진행 기록이 필요하면, 먼저 이 폴더에서 찾아 읽고 그대로 따릅니다.
+- 새 기획서를 만들거나 진행 기록을 고칠 때도 이 폴더에 저장합니다.
+- 구글 드라이브가 연결되지 않은 세션이면, 사용자에게 연결해 달라고 말합니다 (claude.ai/customize/connectors → Google Drive, 연결 뒤 새 세션).
