@@ -474,25 +474,43 @@ ${kind === 'pl' ? `
     const trDesc = n => { try { const x = Object.values(Coach.TRAITS).find(t => t[0] === n); return x ? x[1] || '' : ''; } catch (e) { return ''; } };
     const P = [['cur', '현재 OVR (강화 포함)', '라인마다 강화까지 더한 지금 OVR이 가장 높은 카드'], ['base', '기본 OVR (강화 전)', '강화 전 카드 OVR이 가장 높은 카드 — 같으면 현재 OVR'], ['lv', '강화 단계', '강화를 가장 많이 한 카드 — 같으면 현재 OVR'], ['keep', '선수는 그대로', '선수 라인업은 바꾸지 않음']];
     const C = [['ovr', '코치 OVR 순', '특성과 상관없이 OVR이 높은 코치 3명'], ...Object.keys(TR).sort((a, b) => TR[b] - TR[a] || a.localeCompare(b)).map(t => ['t:' + t, `✦ ${t}`, `${trDesc(t) ? trDesc(t) + ' · ' : ''}이 특성 코치 ${TR[t]}명 중 OVR 높은 순`]), ['keep', '코치는 그대로', '코치 배치는 바꾸지 않음']];
-    const opt = (nm, L, on) => L.map(([v, l, d]) => `<label class="bt-opt"><input type="radio" name="${nm}" value="${UI.esc(v)}"${v === on ? ' checked' : ''}><span><b>${UI.esc(l)}</b><small>${UI.esc(d)}</small></span></label>`).join('');
-    UI.modal({ title: '최적 팀 자동 구성', body: `<div class="bt-set"><h4>선수 — 어떤 기준으로 고를까요?</h4><div class="bt-list">${opt('btp', P, 'cur')}</div>
+    const f1 = x => x ? x.toFixed(1) : '-';
+    const ovrOf = (nm, v) => { const o = this.bestOvr(this.bestPick(nm === 'btp' ? v : 'keep', nm === 'btc' ? v : 'keep')); return nm === 'btp' ? `주전 평균 OVR ${f1(o.pl)}` : `코치 평균 OVR ${f1(o.co)}`; };
+    const opt = (nm, L, on) => L.map(([v, l, d]) => `<label class="bt-opt"><input type="radio" name="${nm}" value="${UI.esc(v)}"${v === on ? ' checked' : ''}><span><b>${UI.esc(l)} <em class="bt-ovr">${ovrOf(nm, v)}</em></b><small>${UI.esc(d)}</small></span></label>`).join('');
+    const back = UI.modal({ title: '최적 팀 자동 구성', body: `<div class="bt-set"><p class="bt-sum"></p><h4>선수 — 어떤 기준으로 고를까요?</h4><div class="bt-list">${opt('btp', P, 'cur')}</div>
       <h4>코치 — 어떤 특성으로 3명을 고를까요?</h4>${staff.length ? `<div class="bt-list bt-co">${opt('btc', C, 'ovr')}</div><p class="pk-note">특성을 고르면 그 특성을 가진 코치를 OVR 높은 순으로 넣고, 3명이 안 되면 남은 자리는 다른 코치 중 OVR 높은 순으로 채워요.</p>` : '<p class="pk-note">가진 코치 카드가 없어요.</p>'}</div>`,
       actions: [{ label: '취소' }, { label: '구성하기', primary: true, onClick: () => { const b = [...document.querySelectorAll('.modal-back .bt-set')].pop(); const v = n => (b.querySelector(`input[name="${n}"]:checked`) || {}).value; this.bestApply(el, v('btp') || 'cur', v('btc') || 'keep'); } }] });
+    // 고른 기준으로 구성하면 몇 OVR이 되는지 (지금 → 구성 후)
+    const bx = back.querySelector('.bt-set'), sum = bx.querySelector('.bt-sum');
+    const upd = () => { const v = n => (bx.querySelector(`input[name="${n}"]:checked`) || {}).value || 'keep', now = this.bestOvr({ lineup: F.lineup, staff: F.staff }), o = this.bestOvr(this.bestPick(v('btp'), v('btc'))), d = (a, b) => { const x = b - a; return Math.abs(x) < .05 ? '' : ` <i class="${x > 0 ? 'up' : 'dn'}">${x > 0 ? '+' : ''}${x.toFixed(1)}</i>`; };
+      sum.innerHTML = `구성 후 — 주전 평균 OVR <b>${f1(o.pl)}</b>${d(now.pl, o.pl)}${staff.length ? ` · 코치 평균 OVR <b>${f1(o.co)}</b>${d(now.co, o.co)}` : ''} <small>(지금 ${f1(now.pl)}${staff.length ? ` · ${f1(now.co)}` : ''})</small>`; };
+    bx.addEventListener('change', upd); upd();
   },
-  bestApply(el, pm, cm) {
-    const F = this.F(); let ch = 0;
+  // 고르기만 (적용 X): 선수 기준 pm → 라인업, 코치 기준 cm → 스태프 3명. 미리보기 OVR과 실제 적용이 같은 결과를 쓴다
+  bestPick(pm, cm) {
+    const F = this.F(), lineup = { ...F.lineup }; let staff = F.staff.slice(), trN = 0;
     if (pm !== 'keep') {
       const key = pm === 'base' ? (a, b) => (b.ovr - a.ovr) || (this.cur(b) - this.cur(a)) : pm === 'lv' ? (a, b) => ((b.lv || 0) - (a.lv || 0)) || (this.cur(b) - this.cur(a)) : (a, b) => this.cur(b) - this.cur(a) || b.ovr - a.ovr;
-      this.ROLES.forEach(r => { const b = F.cards.filter(c => !c.staff && !c.mat && c.role === r).sort(key)[0]; if (b && F.lineup[r] !== b.uid) { F.lineup[r] = b.uid; ch++; } });
+      this.ROLES.forEach(r => { const b = F.cards.filter(c => !c.staff && !c.mat && c.role === r).sort(key)[0]; if (b) lineup[r] = b.uid; });
     }
-    let trN = 0;
     if (cm !== 'keep') {
       const all = F.cards.filter(c => c.staff).sort((a, b) => b.ovr - a.ovr), seen = new Set(), st = [];
       const add = c => { if (st.length < 3 && !seen.has(c.id)) { seen.add(c.id); st.push(c.uid); return true; } return false; };
       if (cm.startsWith('t:')) { const t = cm.slice(2); all.filter(c => (c.traits || []).includes(t)).forEach(c => { if (add(c)) trN++; }); }
-      all.forEach(add);
-      if (st.join() !== F.staff.join()) { if (st.some(u => !F.staff.includes(u)) || st.length !== F.staff.length) ch++; F.staff = st; }
+      all.forEach(add); staff = st;
     }
+    return { lineup, staff, trN };
+  },
+  // 미리보기: 주전 5명 평균 OVR(강화 포함) · 코치 3명 평균 OVR
+  bestOvr(pk) {
+    const avg = L => L.length ? L.reduce((a, b) => a + b, 0) / L.length : 0;
+    const pl = this.ROLES.map(r => this.card(pk.lineup[r])).filter(Boolean).map(c => this.cur(c)), co = pk.staff.map(u => this.card(u)).filter(Boolean).map(c => c.ovr || 0);
+    return { pl: avg(pl), plN: pl.length, co: avg(co), coN: co.length };
+  },
+  bestApply(el, pm, cm) {
+    const F = this.F(), pk = this.bestPick(pm, cm), trN = pk.trN; let ch = 0;
+    if (pm !== 'keep') this.ROLES.forEach(r => { if (pk.lineup[r] != null && F.lineup[r] !== pk.lineup[r]) { F.lineup[r] = pk.lineup[r]; ch++; } });
+    if (cm !== 'keep') { const st = pk.staff; if (st.join() !== F.staff.join()) { if (st.some(u => !F.staff.includes(u)) || st.length !== F.staff.length) ch++; F.staff = st; } }
     UI.toast(ch ? `팀을 구성했어요${cm.startsWith('t:') ? ` — '${cm.slice(2)}' 코치 ${trN}명${trN < 3 ? ' + OVR 순 채움' : ''}` : ''}` : '이미 그 기준의 최적 팀이에요');
     Squad.apply(); if (typeof Fantasy.saveSoon === 'function') Fantasy.saveSoon();
     if (el && el.isConnected) this.club(el);
