@@ -897,3 +897,7 @@ html { -webkit-tap-highlight-color: transparent; }
 .upd > summary:hover { background: rgba(255, 255, 255, .03); }
 .upd-bd { padding: 0 14px 12px; }
 .upd.old[open] { opacity: 1; }
+/* 접기 세모 아이콘 크게 (2026-12-15) */
+summary::marker { font-size: 1.3em; }
+.al-fold summary::before { font-size: 1.35em; line-height: 1; vertical-align: -1px; }
+.upd > summary::after { font-size: 20px; line-height: 1; top: 10px; right: 12px; }
