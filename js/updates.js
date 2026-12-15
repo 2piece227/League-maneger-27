@@ -1138,7 +1138,7 @@ const Updates = {
   returning() { try { return SaveSystem.any(); } catch (e) { return false; } },
   seen() { try { return localStorage.getItem(this.KEY); } catch (e) { return null; } },
   isNew() { return this.seen() !== this.latest().v; },
-  mark() { try { localStorage.setItem(this.KEY, this.latest().v); } catch (e) {} document.querySelectorAll('.upd-new').forEach(x => x.remove()); },
+  mark() { try { localStorage.setItem(this.KEY, this.latest().v); } catch (e) {} document.querySelectorAll('.upd-new').forEach(x => x.remove()); document.querySelectorAll('.tb-upd.has-new').forEach(x => x.classList.remove('has-new')); },
 
   body(list = this.LIST) {
     return list.map((u, i) => `
