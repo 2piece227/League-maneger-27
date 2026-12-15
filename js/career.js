@@ -440,7 +440,13 @@ const Career = {
 
 Views['career-profile'] = el => Career.profile(el);
 Views['career-reputation'] = el => Career.reputation(el);
-Views['career-record'] = el => Career.record(el);
+// 커리어 기록 + 플레이 기록 한 탭 (플레이 시간 카드를 맨 아래에)
+Views['career-record'] = async el => {
+  await Career.record(el);
+  const pg = el.querySelector('.cr-page'); if (!pg || typeof Play === 'undefined') return;
+  pg.insertAdjacentHTML('beforeend', `<div class="card"><div class="card-head"><h3>플레이 기록 <small>이 기기에서 플레이한 시간 · 자리를 비운 시간은 빠집니다</small></h3></div><div id="st-play"></div></div>`);
+  const pl = pg.querySelector('#st-play'); pl.innerHTML = Play.card(); Play.bind(pl);
+};
 Views['career-other-teams'] = el => Career.otherTeams(el);
 // 구단에서 나가기 (설정 › 저장): 커리어는 기본 저장 칸에 저장한 뒤, 판타지는 이미 저장돼 있으니 바로 메인 화면으로.
 //   메인 화면 이동은 게임 설정의 '메인 화면으로'와 같은 방식(페이지를 새로 읽어 원본 데이터로)
