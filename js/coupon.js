@@ -4,9 +4,13 @@
 //   한 세이브(진행 중인 게임)에 쿠폰마다 한 번씩만 받는다 (App.state.coupons)
 window.Coupon = {
   LIST: {
-    XMFLVMFZHEM: { name: '개발자 권한', admin: 1, hidden: 1 },   // hidden: 쿠폰센터 목록에 안 보임
+    '#c99e1dea4774be074e45e43d16d3e3e1aa98eabb969b8c5b2c2cb514ff4d1771': { name: '개발자 권한', admin: 1, hidden: 1 },   // 비밀 쿠폰: 원문 대신 '#' + SHA-256 (js/sha.js) · 원문은 드라이브 대외비 문서 'secret code'   // hidden: 쿠폰센터 목록에 안 보임
     BOSANGTEST: { name: '보상테스트', coins: 1000, desc: '🪙 1,000 · 쿠폰 사용 테스트용' },   // 2026-12-08   // 판타지 관리자 모드(무제한 코인 · 관리자 팩 등)를 이 세이브와 이 기기에 준다. 이름 ADMIN과 같은 권한
   },
+  // 비밀 코드는 원문 대신 SHA-256으로만 둔다 (js/sha.js)
+  STATS_H: 'c1777d9c0a381a9e19ef22d41881001297f12727faeaaf5f24c1f28c9509d93e',
+  isStats(code) { return typeof LMHash === 'function' && LMHash(code) === this.STATS_H; },
+  find(code) { return this.LIST[code] || (typeof LMHash === 'function' ? this.LIST['#' + LMHash(code)] : null) || null; },
   norm(v) { return String(v || '').replace(/\s+/g, '').normalize('NFC').toUpperCase(); },
   // 디스코드로 로그인한 이름이 BANNED_NAMES(js/screens/profile.js) 중 하나인지
   vipLogin() {
@@ -15,11 +19,11 @@ window.Coupon = {
   },
   redeem(raw) {
     const code = this.norm(raw); if (!code) return '쿠폰 코드를 입력하세요.';
-    if (code === 'BIBOTONG') {   // 목록에 없는 숨김 코드: 설정 옆 '관리자' 메뉴
+    if (this.isStats(code)) {   // 목록에 없는 숨김 코드: 설정 옆 '관리자' 메뉴
       try { localStorage.setItem('lm27.adminStats', '1'); } catch (e) {} try { if (typeof Router !== 'undefined' && document.getElementById('tb-menu')) Router.onChange(); } catch (e) {}
       return { ok: true, msg: '관리자 메뉴가 열렸어요 — 상단바 설정 옆' };
     }
-    const c = this.LIST[code]; if (!c) return '없는 쿠폰입니다.';
+    const c = this.find(code); if (!c) return '없는 쿠폰입니다.';
     const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);   // 한국 날짜
     if (c.until && today > c.until) return '기간이 끝난 쿠폰입니다.';
     if (c.admin) return this.admin();

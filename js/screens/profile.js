@@ -1,6 +1,7 @@
 // 사용 금지 이름 — 커리어 · 판타지 모두 (공백 · 대소문자 무시, 포함만 해도 막음)
-window.BANNED_NAMES = ['너무나비통해서울어버린비버통', '미미미누'];
-window.nameBanned = v => { const n = String(v || '').replace(/\s+/g, '').toLowerCase(); return !!n && BANNED_NAMES.some(b => n.includes(b)); };
+//   원문 대신 [글자 수, SHA-256] (js/sha.js) — 이름 안의 같은 길이 조각마다 해시해서 비교 (예전 '포함만 해도 막음'과 같은 판단)
+window.BANNED_NAMES = [[14, '6912a533aad0a0dffea3ef38ac362773742424e5222d37d4e904acf9f22e6756'], [4, '8475305659335041bb8c535b29d2baabc3b68434d19c6c26d90684401af3b054']];
+window.nameBanned = v => { const n = String(v || '').replace(/\s+/g, '').toLowerCase(); return !!n && BANNED_NAMES.some(([len, h]) => { for (let i = 0; i + len <= n.length; i++) if (LMHash(n.slice(i, i + len)) === h) return true; return false; }); };
 // 감독 생성: 기본 정보 · 경력 · 외형
 Screens.profile = {
   SECS: ['basic', 'career', 'look'],

@@ -155,7 +155,7 @@ const Fantasy = {
     return a;
   },
   WIN: 6000, LOSS: 2000,
-  ADMIN: '너무나비통해서울어버린비버통', ADMINS: ['미미미누'], INF: 999999999,   // ADMINS: 관리자 모드를 같이 쓰는 감독 이름 (2026-12-06 추가)
+  ADMIN: '6912a533aad0a0dffea3ef38ac362773742424e5222d37d4e904acf9f22e6756', ADMINS: ['8475305659335041bb8c535b29d2baabc3b68434d19c6c26d90684401af3b054'], INF: 999999999,   // 관리자 감독 이름: 원문 대신 SHA-256 (js/sha.js)   // ADMINS: 관리자 모드를 같이 쓰는 감독 이름 (2026-12-06 추가)
     // 2026-12-05 바꿈 — 예전 관리자 이름(비통한비버통)으로 만든 저장은 F()에서 관리자 권한을 거둔다
   admin() { return this.on() && !!(this.F() || {}).admin; },
   begin() {
@@ -166,7 +166,7 @@ const Fantasy = {
     // ADMINS 이름은 같은 이름의 디스코드 계정으로 로그인해 있어야 관리자 모드 (이름만 따라 쳐서는 켜지지 않게)
     const discordAs = n => { if (typeof Cloud === 'undefined' || !Cloud.member()) return false; const u = Cloud.user(), m = u.user_metadata || {}, c = m.custom_claims || {};
       return (u.app_metadata || {}).provider === 'discord' && [c.global_name, m.full_name, m.name, m.user_name, m.preferred_username].some(x => x && String(x).trim() === n); };
-    const admin = name === this.ADMIN || (this.ADMINS.includes(name) && discordAs(name)) || (typeof Coupon !== 'undefined' && Coupon.isDev());   // 쿠폰으로 받은 개발자 권한 (js/coupon.js)
+    const nh = LMHash(name), admin = nh === this.ADMIN || (this.ADMINS.includes(nh) && discordAs(name)) || (typeof Coupon !== 'undefined' && Coupon.isDev());   // 쿠폰으로 받은 개발자 권한 (js/coupon.js)
     const F = { v: 1, team: t.id, n: 0, cards: [], lineup: {}, staff: [], coins: admin ? this.INF : 50000, ...(admin ? { admin: 1, adk: 2, prot: 999 } : {}), pity: { e: 0, i: 0, p: 0 }, used: { wk: null }, paid: {}, W: 0, L: 0, since: Clock.today() };
     App.state.fantasy = F;   // gain()이 F를 쓴다 — 아래 Game.start가 상태를 새로 만들 때 함께 넘긴다
     [...this.ROLES.map(r => S.slots[r]), ...(S.staff || [])].filter(Boolean).forEach(c => this.gain([c]));

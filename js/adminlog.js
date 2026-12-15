@@ -167,7 +167,7 @@ const AdminLog = {
       const per = `${c.from ? D(c.from) : '처음부터'} ~ ${c.until ? D(c.until) : '기한 없음'}`;
       const kind = c.admin || c.unadmin || c.stats || c.adminOnly ? ['관리자 전용', 'g'] : c.limit ? [`선착순 ${c.limit.toLocaleString()}명`, 'm'] : ['일반', 'm'];
       const used = c.admin || c.unadmin || c.stats ? '—' : `${(+((this.D && this.D.coupons) || {})[code] || 0).toLocaleString()}회${c.limit ? ` / ${c.limit.toLocaleString()}` : ''}`;
-      return `<tr><td><code class="al-code">${UI.esc(code)}</code></td><td>${UI.esc(c.name || '')}</td><td><em class="al-tag ${kind[1]}">${kind[0]}</em></td><td>${reward(c)}</td><td class="al-ev-t">${per}</td><td><span class="al-ev ${st[1]}">${st[0]}</span></td><td>${c.hidden ? '<em class="al-tag g">숨김</em>' : '<em class="al-tag m">공개</em>'}${c.infinite ? ' <em class="al-tag g">무제한</em>' : ''}</td><td class="al-n">${used}</td></tr>`;
+      return `<tr><td><code class="al-code">${code[0] === '#' ? '(비공개 · 드라이브 문서)' : UI.esc(code)}</code></td><td>${UI.esc(c.name || '')}</td><td><em class="al-tag ${kind[1]}">${kind[0]}</em></td><td>${reward(c)}</td><td class="al-ev-t">${per}</td><td><span class="al-ev ${st[1]}">${st[0]}</span></td><td>${c.hidden ? '<em class="al-tag g">숨김</em>' : '<em class="al-tag m">공개</em>'}${c.infinite ? ' <em class="al-tag g">무제한</em>' : ''}</td><td class="al-n">${used}</td></tr>`;
     }).join('');
     return `<div class="al-chart al-cp"><h4>쿠폰 <small>지금까지 만든 쿠폰 ${Object.keys(L).length}개</small></h4>
       <div class="al-seg2 al-cps">${[['new', '최신순'], ['admin', '관리자 권한순'], ['live', '유효한 순']].map(([k, t]) => `<button data-so="${k}" class="${SO === k ? 'on' : ''}">${t}</button>`).join('')}</div>
