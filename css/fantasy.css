@@ -467,3 +467,10 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 .fz-fold.folded > .card-head h3::before { transform: rotate(-90deg); }
 .fz-fold.folded > :not(.card-head) { display: none !important; }
 .fz-fold.folded > .card-head { margin-bottom: 0; }
+/* 최적 팀 자동 구성: 기준 고르기 (2026-12-15) */
+.bt-set h4 { margin: 4px 0 8px; font-size: 14px; } .bt-set h4 + .bt-list { margin-bottom: 14px; }
+.bt-list { display: grid; gap: 6px; }
+.bt-list.bt-co { max-height: 300px; overflow: auto; padding-right: 2px; }
+.bt-opt { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 10px; cursor: pointer; background: rgba(255,255,255,.02); }
+.bt-opt:has(input:checked) { border-color: rgba(255,215,115,.6); background: rgba(255,215,115,.07); }
+.bt-opt input { margin-top: 3px; accent-color: #e8c46a; } .bt-opt span { display: flex; flex-direction: column; gap: 2px; } .bt-opt small { font-size: 12px; opacity: .7; line-height: 1.4; }

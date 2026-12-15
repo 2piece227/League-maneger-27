@@ -387,9 +387,8 @@ const Fantasy = {
     el.innerHTML = `<div class="cr-page fc-page">
       <div class="card fc-head">${G.team(t, 'fz-tlogo')}<div><h2>${UI.esc(t.name)} <small>판타지</small></h2><p>${F.W}승 ${F.L}패 · 카드 ${mine.length}장 · 스태프 ${staff.length}장 · 주전 평균 OVR <b>${avg.toFixed(1)}</b></p></div>
         <div class="pk-coins">${F.admin ? '<b class="fz-adm">관리자</b> 🪙 ∞ <small>🛡 ∞</small>' : `🪙 ${F.coins.toLocaleString()} <small>🛡 ${F.prot || 0}</small>`}</div><a class="btn-primary" href="#fantasy-shop">팩 상점</a></div>
-      <div class="card"><div class="card-head"><h3>주전 라인업 <small>카드를 누르면 카드 프로필 · 주전 지정 · 판매</small></h3><button class="btn-primary sm" data-best title="라인마다 · 코치 3명을 지금 OVR이 가장 높은 카드로 바꿉니다">⚡ 최적 팀 자동 구성</button></div>
-        <div class="fc-line">${this.ROLES.map(slot).join('')}<div class="fz-sep"></div>${[0, 1, 2].map(i => { const c = this.card(F.staff[i]); return `<div class="fc-slot">${c ? `<div data-uid="${c.uid}">${Packs.card(this.view(c), 'sm')}</div>` : `<div class="fz-ph"><b>COACH</b><small>빈 자리</small></div>`}<b>코치 ${i + 1}</b></div>`; }).join('')}</div>
-        <p class="pk-note">승리 🪙 ${this.WIN.toLocaleString()} + 재료 카드 1장 · 패배 🪙 ${this.LOSS.toLocaleString()} — 경기 결과에 따라 코인이 쌓입니다. 카드는 뽑은 시즌 능력치 그대로이고 자라지 않습니다 — 강화로 올리세요 (카드 → 강화).</p></div>
+      <div class="card"><div class="card-head"><h3>주전 라인업 <small>카드를 누르면 카드 프로필 · 주전 지정 · 판매</small></h3><button class="btn-primary sm" data-best title="선수 · 코치를 기준을 골라 자동으로 구성합니다">최적 팀 자동 구성</button></div>
+        <div class="fc-line">${this.ROLES.map(slot).join('')}<div class="fz-sep"></div>${[0, 1, 2].map(i => { const c = this.card(F.staff[i]); return `<div class="fc-slot">${c ? `<div data-uid="${c.uid}">${Packs.card(this.view(c), 'sm')}</div>` : `<div class="fz-ph"><b>COACH</b><small>빈 자리</small></div>`}<b>코치 ${i + 1}</b></div>`; }).join('')}</div></div>
       <div class="card"><div class="card-head"><h3>🎮 선수 카드 <small>${mine.length}장</small></h3><button class="btn-ghost sm" data-bulk>일괄 판매</button></div><div class="pk-grid fc-grid">${mine.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('')}</div></div>
       <div class="card"><div class="card-head"><h3>🧑‍🏫 코치 카드 <small>${staff.length}장 · 최대 3명 배치 · 배치한 코치의 육성 능력치가 강화 성공 확률을 올립니다: 지금 ×${this.coachMul().toFixed(2)}</small></h3></div><div class="pk-grid fc-grid">${staff.map(c => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('') || '<p class="pk-note">스태프 팩에서 코치 카드를 뽑을 수 있습니다.</p>'}</div></div>
       <div class="card"><div class="card-head"><h3>재료 카드 <small>${mats.length}장 · 강화 전용 (경기 출전 불가) · ${Object.entries(Packs.MAT).map(([k, [n]]) => `${n} ${mats.filter(c => c.mat === k).length}`).join(' · ')}</small></h3></div><div class="pk-grid fc-grid">${mats.map(c => `<div data-uid="${c.uid}">${Packs.card(c, 'sm')}</div>`).join('') || '<p class="pk-note">팩 상점의 재료 팩 · 경기 승리로 얻습니다. 강화할 때 재료로 쓰세요.</p>'}</div></div>
@@ -459,16 +458,38 @@ const Fantasy = {
     if (a === 'start') UI.toast(`${c.name} → ${G.ROLE_KO[c.role]} 주전`);
     Squad.apply(); if (el && el.isConnected && Router.current() === 'fantasy-club') this.club(el); else if (typeof Nav !== 'undefined') Router.go(Router.current());
   },
-  // 최적 팀: 라인마다 지금 OVR(강화 포함)이 가장 높은 선수 카드, 코치는 OVR 높은 순 3명(같은 코치 중복 없이)
+  // 최적 팀 자동 구성 (2026-12-15): 누르면 바로 바꾸지 않고 기준을 고른다 — 선수(OVR 기준) · 코치(특성)
   bestTeam(el) {
+    const F = this.F(), staff = F.cards.filter(c => c.staff), TR = {};
+    const seenT = {}; staff.forEach(c => (c.traits || []).forEach(t => { (seenT[t] ||= new Set()).add(c.id); }));
+    Object.entries(seenT).forEach(([t, S]) => { TR[t] = S.size; });
+    const trDesc = n => { try { const x = Object.values(Coach.TRAITS).find(t => t[0] === n); return x ? x[1] || '' : ''; } catch (e) { return ''; } };
+    const P = [['cur', '현재 OVR (강화 포함)', '라인마다 강화까지 더한 지금 OVR이 가장 높은 카드'], ['base', '기본 OVR (강화 전)', '강화 전 카드 OVR이 가장 높은 카드 — 같으면 현재 OVR'], ['lv', '강화 단계', '강화를 가장 많이 한 카드 — 같으면 현재 OVR'], ['keep', '선수는 그대로', '선수 라인업은 바꾸지 않음']];
+    const C = [['ovr', '코치 OVR 순', '특성과 상관없이 OVR이 높은 코치 3명'], ...Object.keys(TR).sort((a, b) => TR[b] - TR[a] || a.localeCompare(b)).map(t => ['t:' + t, `✦ ${t}`, `${trDesc(t) ? trDesc(t) + ' · ' : ''}이 특성 코치 ${TR[t]}명 중 OVR 높은 순`]), ['keep', '코치는 그대로', '코치 배치는 바꾸지 않음']];
+    const opt = (nm, L, on) => L.map(([v, l, d]) => `<label class="bt-opt"><input type="radio" name="${nm}" value="${UI.esc(v)}"${v === on ? ' checked' : ''}><span><b>${UI.esc(l)}</b><small>${UI.esc(d)}</small></span></label>`).join('');
+    UI.modal({ title: '최적 팀 자동 구성', body: `<div class="bt-set"><h4>선수 — 어떤 기준으로 고를까요?</h4><div class="bt-list">${opt('btp', P, 'cur')}</div>
+      <h4>코치 — 어떤 특성으로 3명을 고를까요?</h4>${staff.length ? `<div class="bt-list bt-co">${opt('btc', C, 'ovr')}</div><p class="pk-note">특성을 고르면 그 특성을 가진 코치를 OVR 높은 순으로 넣고, 3명이 안 되면 남은 자리는 다른 코치 중 OVR 높은 순으로 채워요.</p>` : '<p class="pk-note">가진 코치 카드가 없어요.</p>'}</div>`,
+      actions: [{ label: '취소' }, { label: '구성하기', primary: true, onClick: () => { const b = [...document.querySelectorAll('.modal-back .bt-set')].pop(); const v = n => (b.querySelector(`input[name="${n}"]:checked`) || {}).value; this.bestApply(el, v('btp') || 'cur', v('btc') || 'keep'); } }] });
+  },
+  bestApply(el, pm, cm) {
     const F = this.F(); let ch = 0;
-    this.ROLES.forEach(r => { const b = F.cards.filter(c => !c.staff && !c.mat && c.role === r).sort((a, b) => this.cur(b) - this.cur(a) || b.ovr - a.ovr)[0]; if (b && F.lineup[r] !== b.uid) { F.lineup[r] = b.uid; ch++; } });
-    const seen = new Set(), st = F.cards.filter(c => c.staff).sort((a, b) => b.ovr - a.ovr).filter(c => !seen.has(c.id) && seen.add(c.id)).slice(0, 3).map(c => c.uid);
-    if (st.join() !== F.staff.join()) { if (st.some(u => !F.staff.includes(u)) || st.length !== F.staff.length) ch++; F.staff = st; }
-    UI.toast(ch ? '최적 팀으로 바꿨어요 — 라인별 · 코치 OVR 최고 카드' : '이미 최적 팀이에요');
+    if (pm !== 'keep') {
+      const key = pm === 'base' ? (a, b) => (b.ovr - a.ovr) || (this.cur(b) - this.cur(a)) : pm === 'lv' ? (a, b) => ((b.lv || 0) - (a.lv || 0)) || (this.cur(b) - this.cur(a)) : (a, b) => this.cur(b) - this.cur(a) || b.ovr - a.ovr;
+      this.ROLES.forEach(r => { const b = F.cards.filter(c => !c.staff && !c.mat && c.role === r).sort(key)[0]; if (b && F.lineup[r] !== b.uid) { F.lineup[r] = b.uid; ch++; } });
+    }
+    let trN = 0;
+    if (cm !== 'keep') {
+      const all = F.cards.filter(c => c.staff).sort((a, b) => b.ovr - a.ovr), seen = new Set(), st = [];
+      const add = c => { if (st.length < 3 && !seen.has(c.id)) { seen.add(c.id); st.push(c.uid); return true; } return false; };
+      if (cm.startsWith('t:')) { const t = cm.slice(2); all.filter(c => (c.traits || []).includes(t)).forEach(c => { if (add(c)) trN++; }); }
+      all.forEach(add);
+      if (st.join() !== F.staff.join()) { if (st.some(u => !F.staff.includes(u)) || st.length !== F.staff.length) ch++; F.staff = st; }
+    }
+    UI.toast(ch ? `팀을 구성했어요${cm.startsWith('t:') ? ` — '${cm.slice(2)}' 코치 ${trN}명${trN < 3 ? ' + OVR 순 채움' : ''}` : ''}` : '이미 그 기준의 최적 팀이에요');
     Squad.apply(); if (typeof Fantasy.saveSoon === 'function') Fantasy.saveSoon();
     if (el && el.isConnected) this.club(el);
   },
+
   // ---------- 선수단 화면(판타지): 후보 · 코치는 카드로 ----------
   bench() {
     const F = this.F(), on = u => Object.values(F.lineup).includes(u), pl = F.cards.filter(c => !c.staff && !c.mat && !on(c.uid)).sort((a, b) => this.cur(b) - this.cur(a));
