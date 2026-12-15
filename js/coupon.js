@@ -4,7 +4,8 @@
 //   한 세이브(진행 중인 게임)에 쿠폰마다 한 번씩만 받는다 (App.state.coupons)
 window.Coupon = {
   LIST: {
-    '#c99e1dea4774be074e45e43d16d3e3e1aa98eabb969b8c5b2c2cb514ff4d1771': { name: '개발자 권한', admin: 1, hidden: 1 },   // 비밀 쿠폰: 원문 대신 '#' + SHA-256 (js/sha.js) · 원문은 드라이브 대외비 문서 'secret code'   // hidden: 쿠폰센터 목록에 안 보임
+    '#b52f4f8a4db7b27a1bd5e6695e075bc493db243ab7043e0a1d1e71c2bc7097da': { name: '개발자 권한', admin: 1, hidden: 1 },   // 비밀 쿠폰: 원문 대신 '#' + SHA-256 (js/sha.js) · 원문은 드라이브 대외비 문서 'secret code'   // hidden: 쿠폰센터 목록에 안 보임
+    '#902e85732af39ef72279070ba9b94e44799e4f4c4918ac4743740a8dca046467': { name: '개발자 권한 해제', unadmin: 1, hidden: 1 },   // 관리자 권한을 빼고 일반 계정처럼 본다
     BOSANGTEST: { name: '보상테스트', coins: 1000, desc: '🪙 1,000 · 쿠폰 사용 테스트용' },   // 2026-12-08   // 판타지 관리자 모드(무제한 코인 · 관리자 팩 등)를 이 세이브와 이 기기에 준다. 이름 ADMIN과 같은 권한
   },
   // 비밀 코드는 원문 대신 SHA-256으로만 둔다 (js/sha.js)
@@ -27,6 +28,7 @@ window.Coupon = {
     const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);   // 한국 날짜
     if (c.until && today > c.until) return '기간이 끝난 쿠폰입니다.';
     if (c.admin) return this.admin();
+    if (c.unadmin) return this.unadmin();
     if (!App.state || !App.state.teamId) return '게임을 시작하거나 불러온 뒤 입력하세요.';
     const used = (App.state.coupons ||= {}); if (used[code]) return '이미 사용한 쿠폰입니다.';
     const got = [];
@@ -38,6 +40,13 @@ window.Coupon = {
   // 개발자 권한: 이 기기에 기억해 두고(새 판타지도 관리자로 시작 — js/fantasy.js begin) 진행 중인 판타지에도 바로 준다
   ADMIN_KEY: 'lm27.fzAdmin',
   isDev() { try { return localStorage.getItem(this.ADMIN_KEY) === '1'; } catch (e) { return false; } },
+  unadmin() {
+    try { localStorage.removeItem(this.ADMIN_KEY); } catch (e) {}
+    const F = App.state && App.state.fantasy;
+    if (F && F.admin) { delete F.admin; delete F.adk; F.coins = 50000; F.prot = 0; try { if (typeof Save !== 'undefined' && Save.auto) Save.auto(); } catch (e) {} }
+    try { FzEvent.badge(); } catch (e) {}
+    return { ok: true, msg: '개발자 권한 해제 — 이제 일반 계정과 같아요 (코인 50,000 · 보호권 0)' };
+  },
   admin() {
     try { localStorage.setItem(this.ADMIN_KEY, '1'); } catch (e) { return '이 브라우저에서는 저장할 수 없어 권한을 줄 수 없습니다.'; }
     const F = App.state && App.state.fantasy;
