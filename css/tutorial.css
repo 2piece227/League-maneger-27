@@ -23,5 +23,5 @@
 
 /* 새 업데이트 노트 알림: 빨간 불 (열면 꺼짐) */
 .tb-upd { position: relative; }
-.tb-upd.has-new::after { content: ''; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: #ff4d4f; box-shadow: 0 0 0 2px var(--panel, #0c1220), 0 0 8px #ff4d4f; animation: tbUpdGlow 1.6s ease-in-out infinite; }
-@keyframes tbUpdGlow { 50% { box-shadow: 0 0 0 2px var(--panel, #0c1220), 0 0 14px 3px #ff4d4f; } }
+.tb-upd.has-new::after { content: ''; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: #e8954a; box-shadow: 0 0 0 2px var(--panel, #0c1220); opacity: .9; animation: tbUpdGlow 2.4s ease-in-out infinite; }
+@keyframes tbUpdGlow { 50% { opacity: .55; } }   /* 주황 · 은은하게 (눈부시지 않게) */
