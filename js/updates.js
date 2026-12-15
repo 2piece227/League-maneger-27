@@ -1149,7 +1149,7 @@ const Updates = {
       </details>`).join('');
   },
   open() {
-    UI.modal({ title: `업데이트 노트 <small class="upd-cur">현재 v${this.latest().v}</small>`, body: `<div class="upd-wrap">${this.body()}</div>`, actions: [{ label: '닫기', primary: true }] });
+    UI.modal({ title: `업데이트 노트 <small class="upd-cur">현재 v${this.latest().v} · 지금까지 업데이트 ${this.LIST.length}번</small>`, body: `<div class="upd-wrap">${this.body()}</div>`, actions: [{ label: '닫기', primary: true }] });
     const m = document.querySelector('.modal-back:last-child .modal'); if (m) m.classList.add('upd-modal');
     this.mark();
   },
