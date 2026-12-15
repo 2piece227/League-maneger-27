@@ -116,7 +116,7 @@ const Career = {
           <div class="card">
             <div class="card-head"><h3>경력 배경</h3></div>
             <p class="cr-bg"><b>${bg.label}</b> — ${bg.desc}</p>
-            ${m.background.type === 'ex-pro' ? `<p class="cr-bg">선수 시절 ${G.ROLE_KO[m.background.role]} · ${m.background.years}년 · ${(Manager.PRO_PEAK[m.background.peak] || ['선수 출신'])[0]}${m.background.formerTeam ? ' · ' + UI.esc((Schedule.team(m.background.formerTeam) || {}).name || '') : ''}</p>` : ''}
+            ${m.background.type === 'ex-pro' ? `<p class="cr-bg">선수 시절 ${[G.ROLE_KO[m.background.role], m.background.years ? m.background.years + '년' : ''].filter(Boolean).map(x => x + ' · ').join('')}${(Manager.PRO_PEAK[m.background.peak] || ['선수 출신'])[0]}${m.background.formerTeam ? ' · ' + UI.esc((Schedule.team(m.background.formerTeam) || {}).name || '') : ''}</p>` : ''}
             <p class="cr-bg">지도자 경력 ${m.coachYears ? m.coachYears + '년' : '없음'}</p>
             ${tac ? `<p class="cr-bg">즐겨 쓰는 전술: <b>${UI.esc((Draft.TEAM_TAC[tac[0]] || {}).n || tac[0])}</b> (${tac[1]}경기)</p>` : ''}
           </div>
@@ -204,7 +204,7 @@ const Career = {
     const won = k => S.titles.filter(x => x.kind === k);
     el.innerHTML = `
       <div class="cr-page">
-        ${this.head('커리어 기록', '감독으로서의 모든 기록. 시즌이 끝날 때마다 쌓입니다.')}
+        ${this.head('커리어 기록', '감독으로서의 모든 기록. 경기마다 쌓이고, 시즌이 끝나면 시즌 기록으로 정리됩니다.')}
         <div class="cr-tiles">
           ${[['감독 경기', `${S.games.length}`], ['승률', S.games.length ? Math.round(S.won.length / S.games.length * 100) + '%' : '-'], ['우승', `${S.titles.length}`], ['국제대회 출전', `${new Set(S.intl.map(e => e.year + ':' + e.base.replace('-playin', ''))).size}`], ['감독 경력', `${S.seasons}시즌`]].map(([k, v]) => `<div class="card"><span>${k}</span><b>${v}</b></div>`).join('')}
         </div>
@@ -241,7 +241,7 @@ const Career = {
       <div class="fx-page">
         <div class="fx-main">
           <div class="card rs-head">
-            <div class="rs-title"><h2>다른 팀 보기</h2><span>감독 자리가 비었거나 감독을 찾는 팀에 이력서를 보낼 수 있습니다.</span></div>
+            <div class="rs-title"><h2>다른 팀 보기</h2><span>다른 팀 전력 · 감독 현황. 감독 자리가 빈 팀에는 이력서를 보낼 수 있습니다.</span></div>
             <div class="rs-stats">
               <div><span class="k">구인 중</span><b>${openN}</b></div>
               <div><span class="k">보낸 이력서</span><b>${Object.keys(this.apps()).length}</b></div>
@@ -402,7 +402,7 @@ const Career = {
     const draw = () => {
       el.innerHTML = `
         <div class="cr-page sv-page">
-          ${this.head('저장', '저장은 이 브라우저에만 남습니다. 브라우저 데이터를 지우면 함께 사라집니다.')}
+          ${this.head('저장', '기본 저장은 이 브라우저에 남습니다. 계정으로 로그인하면 클라우드에도 저장돼 다른 기기에서 이어 할 수 있습니다.')}
           <div class="card sv-card">
               ${saveCard()}
           </div>
@@ -463,7 +463,7 @@ Views['settings-game'] = el => {
   const toTitle = () => UI.modal({ title: '메인 화면으로', body: '저장하지 않은 진행은 사라집니다. 메인 화면으로 갈까요?', actions: [{ label: '취소' }, { label: '메인 화면으로', primary: true, onClick: () => {
     try { sessionStorage.removeItem(SaveSystem.TAB); sessionStorage.removeItem(SaveSystem.PENDING); sessionStorage.setItem('lm27.toTitle', '1'); } catch (e) {}
     App.careerActive = false; location.reload(); } }] });
-  el.innerHTML = `<div class="cr-page st-page">${Career.head('게임 설정', '바꾸면 바로 저장돼요. 이 기기 · 브라우저에만 적용됩니다.')}<div id="st-set"></div></div>`;
+  el.innerHTML = `<div class="cr-page st-page">${Career.head('게임 설정', '바꾸면 바로 저장돼요. 게임 설정은 이 기기에 적용되고, 계정 · 로그인은 아래에서 관리합니다.')}<div id="st-set"></div></div>`;
   const box = $('#st-set', el), draw = () => { box.innerHTML = SetUI.body(s, { career: 1 }); SetUI.bind(box, s, { career: 1, toTitle, redraw: draw }); };
   draw();
 };

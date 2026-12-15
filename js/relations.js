@@ -49,7 +49,7 @@ const Relations = {
             <p class="cr-dim rl-note">같이 뛴 첫 1년 동안 빠르게 오르고, 그 뒤로는 천천히 오릅니다. 팀합은 주전 다섯의 평균이며 경기력에 더해집니다.</p></div>
           <div class="card"><div class="card-head"><h3>소통</h3></div>
             ${foreign.length ? foreign.map(p => { const j = Fame.joined(p), y = j ? Fmt.daysBetween(j, Clock.today()) / 365 : 0; return `<div class="rl-lang">${G.face(p, 'pl-ph')}<div><b>${UI.esc(p.name)}</b><small>${G.nationName(p.nation)} · 팀에서 ${y.toFixed(1)}년</small></div><span class="${y < 1 ? 'bad' : y < 2 ? 'mid' : 'good'}">${y < 1 ? '소통 문제 큼' : y < 2 ? '조금 불편' : y < 3 ? '거의 없음' : '문제없음'}</span></div>`; }).join('') : '<p class="ms-none">주전이 모두 리그 공용어를 씁니다.</p>'}
-            <p class="cr-dim rl-note">소통 보정 ${comm.toFixed(1)} (최대 -3). 리그 언어와 다른 선수는 팀에서 3년이 지나면 문제가 사라집니다.</p></div>
+            <p class="cr-dim rl-note">${comm ? `소통 문제로 경기력 ${comm.toFixed(1)} (최대 -3). ` : ''}리그 언어와 다른 선수는 팀에서 3년이 지나면 문제가 사라집니다.</p></div>
         </div>
       </div>`;
     el.querySelectorAll('[data-meet]').forEach(b => b.onclick = () => Meet.open(b.dataset.meet));

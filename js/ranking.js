@@ -265,7 +265,7 @@ if (typeof Cloud !== 'undefined' && Cloud.sub) { let was = null; Cloud.sub(() =>
 
 // 모드 안 랭킹 화면 (커리어 > 랭킹 · 판타지 > 랭킹): 창을 띄우지 않고 화면에 바로 순위표 (지금 모드 순위표만)
 Ranking.page = function (el, def) {
-  const head = typeof Career !== 'undefined' && Career.head ? Career.head('랭킹', '다른 감독들과 순위를 비교해요. 디스코드 · 구글로 로그인하면 자동으로 참여합니다.') : '<h2>랭킹</h2>';
+  const head = typeof Career !== 'undefined' && Career.head ? Career.head('랭킹', (Ranking.fz() ? '다른 구단과 구단 가치 · 대련 순위를 비교해요.' : '다른 감독들과 순위를 비교해요.') + ' 디스코드 · 구글로 로그인하면 자동으로 참여합니다.') : '<h2>랭킹</h2>';
   if (!Ranking.on()) { el.innerHTML = `<div class="cr-page rk-page">${head}<div class="card"><p>랭킹 서버가 아직 연결되지 않았습니다</p></div></div>`; return; }
   const BS = Ranking.boards(); if (!BS.some(b => b[0] === def)) def = BS[0][0];
   el.innerHTML = `<div class="cr-page rk-page">${head}<div class="card rk-inline">${Ranking.rkHtml(BS, def)}</div></div>`;

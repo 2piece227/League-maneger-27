@@ -52,7 +52,7 @@ const Recruit = {
     const sel = (k, opts) => `<select class="ch-sort" data-f="${k}">${opts.map(([v, l]) => `<option value="${v}" ${this.f[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
     el.innerHTML = `
       <div class="cr-page">
-        ${Career.head('스카우트 검색', '4개 리그 1군 · 2군(CL) · 아카데미 선수 전체. 행을 누르면 선수 프로필, ★로 관심 목록에 추가합니다.')}
+        ${Career.head('전체 선수', '4개 리그 1군 · 2군(CL) · 아카데미 선수 전체. 행을 누르면 선수 프로필, ★로 관심 목록에 추가합니다.')}
         <div class="ch-bar">
           <input class="ch-search rc-q" type="search" placeholder="이름 검색" value="${UI.esc(this.f.q)}">
           ${sel('league', [['ALL', '모든 리그'], ['LCK', 'LCK'], ['LPL', 'LPL'], ['LEC', 'LEC'], ['LCS', 'LCS']])}
@@ -118,7 +118,7 @@ const Recruit = {
       const sel = (k, opts) => `<select class="ch-sort" data-sf="${k}">${opts.map(([v, l]) => `<option value="${v}" ${f[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
       el.innerHTML = `
         <div class="cr-page">
-          ${Career.head('관심 목록', '스카우트 검색·FA 시장·선수 프로필·다른 팀 스쿼드에서 ★로 추가한 선수')}
+          ${Career.head('관심 목록', '전체 선수 · FA 시장 · 팀별 · 선수 프로필에서 ★로 추가한 선수')}
           ${all.length ? `<div class="ch-bar">
             ${sel('role', [['ALL', '모든 포지션'], ...G.ROLES.map(r => [r, G.ROLE_KO[r]])])}
             ${sel('lv', [['ALL', '모든 소속'], ['first', '1군'], ['cl', '2군 (CL)'], ['academy', '아카데미']])}
