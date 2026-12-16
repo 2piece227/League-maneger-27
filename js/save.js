@@ -204,7 +204,8 @@ const SaveSystem = {
     let p = null; try { p = Store.unpack(sessionStorage.getItem(this.PENDING)); sessionStorage.removeItem(this.PENDING); } catch {}
     if (!p) { let tab = null; try { tab = sessionStorage.getItem(this.TAB); } catch (e) {} let r = tab && Store.get(this.RESUME);
       if (r && r.state && r.state.fantasy) { const f = Store.get(this.FZ); r = f && f.state && f.state.fantasy ? f : null; }   // 판타지: 저장 칸이 언제나 가장 새것
-      if (r && r.state) { p = { state: r.state }; setTimeout(() => UI.toast('페이지가 새로 열려서, 직전 진행 상태에서 이어 갑니다', 4000), 800); } }
+      // 접속이 끊겼다 다시 열리면 게임으로 바로 들어가지 않고 모드 선택(메인 타이틀)부터. 커리어의 저장 안 한 진행은 타이틀 '이어하기' 카드로 이어 간다 (js/screens/titleui.js)
+      if (tab) { this.reconnected = true; this.again = r && r.state && !r.state.fantasy ? r : null; return false; } }
     if (!p || !p.state) return false;
     App.state = { ...p.state, settings: App.state.settings };
     App.careerActive = true;

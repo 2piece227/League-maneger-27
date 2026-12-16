@@ -38,7 +38,16 @@
     else { const sl = this.CEREMONY[this.cerIndex ?? this.CEREMONY.length - 1], im = new Image(); im.onload = im.onerror = go; im.src = `assets/ceremony/${sl[0]}.webp`; setTimeout(go, 1500); }
     const box = $('.t2-cont', this.el); if (!box) return;
     this.modes();
-    const L = latest();
+    const L = latest(), R = SaveSystem.again;
+    if (R) {   // 접속이 끊기기 직전 커리어 진행 (저장 안 한 부분까지)
+      const t = R.team || (R.state && R.state.team) || {};
+      box.hidden = false;
+      box.innerHTML = `<button class="t2-resume"><div class="t2-logo">${t.logo ? `<img src="${t.logo}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<b>${UI.esc(t.short || '?')}</b>`}</div>
+      <div class="t2-rt"><small>이어하기 · 커리어 · 접속 끊기기 직전</small><b>${UI.esc(R.label || '')}</b><span>${(R.date || '').replace(/-/g, '.')}${t.league ? ` · ${t.league}` : ''}</span></div><i>▶</i></button>`;
+      const go = () => { SaveSystem.again = null; SaveSystem.restart({ state: R.state }); };
+      box.querySelector('.t2-resume').onclick = () => typeof IntroVideo !== 'undefined' ? IntroVideo.play(go) : go();
+      return;
+    }
     if (!L) { box.innerHTML = ''; box.hidden = true; return; }
     const [slot, d] = L, t = d.team || {}, P = SaveSystem.parse(slot) || {};
     box.hidden = false;
