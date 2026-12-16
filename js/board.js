@@ -64,7 +64,8 @@ const Board = {
     if (today.slice(8) !== '01') return;
     const n = this.played(t); if (n < 4) return;
     const cur = Results.current(t.league), rows = Results.officialTable(t.league, cur.ids), rank = rows.findIndex(x => x.t.id === t.id) + 1 || rows.length;
-    const exp = this.EXP[t.rep || 2] || 6, d = Math.max(-8, Math.min(6, (exp - rank) * 2));
+    const exp = (c && c.goal && c.goal.rank) || this.EXP[t.rep || 2] || 6,   // 이사회와 정한 이번 시즌 목표 (없으면 구단 위상 기준)
+      d = Math.max(-8, Math.min(6, (exp - rank) * 2));
     const won = Object.entries(App.state.champs || {}).filter(([id, w]) => w === t.id && !(App.state.boardSeen || {})[id]);
     won.forEach(([id]) => { (App.state.boardSeen ||= {})[id] = 1; });
     World.apply({ board: d + won.length * 10 }, {});

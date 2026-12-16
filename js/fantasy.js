@@ -328,7 +328,7 @@ const Fantasy = {
   },
   // ---------- 메뉴: 판타지 탭 추가 · 커리어 전용 화면 끄기 ----------
   GONE: { 'roster-challengers': 'fantasy-club', 'roster-academy': 'fantasy-club', 'roster-contracts': 'fantasy-club', 'recruit-search': 'fantasy-shop', 'recruit-fa': 'fantasy-shop', 'recruit-youth': 'fantasy-shop',
-    'recruit-teams': 'fantasy-shop', 'recruit-coaches': 'fantasy-shop', 'recruit-shortlist': 'fantasy-shop', 'recruit-offers': 'fantasy-club', 'career-packs': 'fantasy-shop', 'club-staff': 'fantasy-club', 'club-salary-cap': 'fantasy-club', 'club-finance': 'fantasy-club', 'club-sponsors': 'fantasy-club', 'club-board': 'fantasy-history', 'club-meeting': 'fantasy-history', 'club-history': 'fantasy-history', 'career-ranking': 'fantasy-ranking', 'career-chal': 'career-profile', 'career-reputation': 'career-profile', 'roster-relations': 'roster-condition' },
+    'recruit-teams': 'fantasy-shop', 'recruit-coaches': 'fantasy-shop', 'recruit-retired': 'fantasy-shop', 'recruit-shortlist': 'fantasy-shop', 'recruit-offers': 'fantasy-club', 'career-packs': 'fantasy-shop', 'club-staff': 'fantasy-club', 'club-salary-cap': 'fantasy-club', 'club-finance': 'fantasy-club', 'club-sponsors': 'fantasy-club', 'club-board': 'fantasy-history', 'club-meeting': 'fantasy-history', 'club-history': 'fantasy-history', 'career-ranking': 'fantasy-ranking', 'career-chal': 'career-profile', 'career-reputation': 'career-profile', 'roster-relations': 'roster-condition' },
   // 판타지 메뉴 모양 — 관리자 통계 표도 이걸 그대로 써서 새 탭이 생기면 자동 반영
   navEdit(N) {
     N.splice(1, 0, { id: 'event', label: '이벤트', icon: 'gift', tabs: [['daily', '일일보상'], ['trade', '교환'], ['coupon', '쿠폰센터'], ['more', '기간 이벤트']] });   // 홈과 판타지 사이 (2026-12-08)

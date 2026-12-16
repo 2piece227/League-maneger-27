@@ -126,7 +126,8 @@ const Life = {
   },
   enlist(p, t, today) {
     const s = this.st();
-    s.service[p.id] = { from: today, until: Store.addDays(today, this.SERVICE_DAYS), ovr0: p.ovr || 0, name: p.name, role: p.role, team: t.id };
+    s.service[p.id] = { from: today, until: Store.addDays(today, this.SERVICE_DAYS), ovr0: p.ovr || 0, name: p.name, role: p.role, team: t.id, age: p.age, nation: p.nation, realName: p.realName || '', nativeName: p.nativeName || '', birthdate: p.birthdate || '', photo: p.photo || null };
+    if (t.id !== 'free' && typeof Persona !== 'undefined') Persona.leave(p, t, 'military');
     delete Contract.st().contracts[p.id];
     Market.post(`[병역] ${p.name}, 군 입대`, `${t.name || ''}의 ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '이', '가')} 병역 의무를 위해 입대합니다. 복무 기간은 18개월입니다.`, p.id);
     if (t.id === App.state.teamId) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 군 입대`, link: 'roster-first-team', body: `${Sim.josa(p.name, '이', '가')} 병역 의무를 위해 입대합니다. 전역은 ${Fmt.dayLabel(s.service[p.id].until)} 예정입니다.\n\n그동안 선수는 로스터에서 빠집니다.` });
@@ -134,7 +135,7 @@ const Life = {
   discharge(pid, x, today) {
     const s = this.st(); delete s.service[pid];
     const back = this.r('back', pid) < this.BACK[x.ovr0 >= 85 ? 1 : 0];
-    if (!back) { s.retired[pid] = { date: today, why: 'service', name: x.name, role: x.role, team: x.team }; Market.post(`[오피셜] ${x.name}, 전역 후 은퇴`, `${Sim.josa(x.name, '이', '가')} 전역과 함께 선수 생활을 마무리합니다.`, pid); Squad.apply(); return; }
+    if (!back) { s.retired[pid] = { date: today, why: 'service', name: x.name, role: x.role, team: x.team, ovr: x.ovr0, age: x.age, nation: x.nation, realName: x.realName, nativeName: x.nativeName, birthdate: x.birthdate, photo: x.photo }; Market.post(`[오피셜] ${x.name}, 전역 후 은퇴`, `${Sim.josa(x.name, '이', '가')} 전역과 함께 선수 생활을 마무리합니다.`, pid); Squad.apply(); return; }
     s.mil[pid] = { v: 'served' };
     Contract.moveTo(pid, 'free'); delete Contract.st().contracts[pid];
     Squad.apply();
@@ -175,7 +176,8 @@ const Life = {
   },
   retire(p, t, why, quiet) {
     const s = this.st(); if (s.retired[p.id]) return;
-    s.retired[p.id] = { date: Clock.today(), why, name: p.name, role: p.role, team: t && t.id, age: p.age, ovr: p.ovr };
+    s.retired[p.id] = { date: Clock.today(), why, name: p.name, role: p.role, team: t && t.id, age: p.age, ovr: p.ovr, nation: p.nation, realName: p.realName || '', nativeName: p.nativeName || '', birthdate: p.birthdate || '', photo: p.photo || null, sub: p.level === 'cl' && t && t.clTeam ? t.clTeam.name : p.level === 'academy' && t ? t.name + ' 아카데미' : undefined };   // 은퇴 선수 화면(js/retired.js)에서 쓰는 정보
+    if (t && t.id !== 'free' && typeof Persona !== 'undefined') Persona.leave(p, t, 'retired');   // 마지막 팀도 팀 경력에 남긴다
     delete Contract.st().contracts[p.id];
     if (p.gen) { delete Squad.gen()[p.id]; delete Squad.moves()[p.id]; }
     const W = { military: '입대를 앞두고', unsigned: '새 팀을 찾지 못하고', age: '', service: '' }[why] || '';

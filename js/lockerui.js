@@ -177,6 +177,7 @@ Object.assign(Locker, {
         <section class="l4-mid t4">${this.talkHtml(L)}</section>
         <aside class="l4-right"><h4>회의 기록</h4><div class="t4-log">${this.logHtml(L)}</div>
           ${side ? `<div class="t4-side"><h5>다음 ${u} 진영 (진 팀이 고릅니다)</h5><div class="seg">${[['B', '블루 · 첫 픽'], ['R', '레드 · 마지막 픽']].map(([v, n]) => `<button class="${(L.picks.side || 'B') === v ? 'on' : ''}" data-side="${v}">${n}</button>`).join('')}</div></div>` : ''}
+          ${this.subHtml(my, u)}
           <p class="l4-note">한 말은 숫자로 보이지 않고 다음 ${u} 집중과 사기에 작게 반영됩니다. 같은 선수에게 세 번 넘게 말하면 잔소리로 듣습니다. 다음 ${u} 작전은 전술 화면의 승리 공식에서 정합니다.</p>
           <div class="t4-go"><button class="btn-ghost lk-skip">코치에게 맡기기</button><button class="btn-primary lk-go">${L.game + 1}${u} 밴픽으로 →</button></div></aside>
       </main></div>`;
@@ -187,9 +188,17 @@ Object.assign(Locker, {
       if (b.dataset.tone) { T.tone = b.dataset.tone; return re(); }
       if (b.dataset.msg) { this.apply(L, b.dataset.msg); return re(); }
       if (b.dataset.side) { L.picks.side = b.dataset.side; return re(); }
+      if (b.dataset.subin) { const h = Player.find(b.dataset.subin); if (h && h.t.id === my.id) { (App.state.starters ||= {})[h.p.role] = h.p.id; Squad.apply(); UI.toast(`${h.p.name} → 다음 ${u} ${G.ROLE_KO[h.p.role]} 출전`); } return re(); }
       if (b.classList.contains('lk-skip')) return this.finish(true);
       if (b.classList.contains('lk-go')) return this.finish(false);
     };
+  },
+  // 선수 교체 (디스코드 의견): 다음 세트에 뛸 선수를 라커룸에서 바로 바꾼다 — 선수단 화면의 '주전으로'와 같다 (국제대회는 등록 명단 안에서만)
+  subHtml(my, u) {
+    const reg = typeof Register !== 'undefined' && Register.forTeam(my), inReg = id => !reg || Object.values(reg.starters || {}).includes(id) || (reg.subs || []).includes(id);
+    const line = Draft.lineup(my), rows = G.ROLES.map((r, i) => { const cur = line[i], alt = my.players.filter(p => p.role === r && p !== cur && inReg(p.id)); return alt.length ? [r, cur, alt] : null; }).filter(Boolean);
+    if (!rows.length) return '';
+    return `<div class="t4-side l4-sub"><h5>선수 교체 <small>다음 ${u}에 뛸 선수</small></h5>${rows.map(([r, cur, alt]) => `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0">${G.pos(r)}<b style="font-size:13px">${cur ? UI.esc(cur.name) : '공석'}</b><span class="cr-dim" style="font-size:12px">→</span>${alt.map(p => `<button class="btn-ghost sm" data-subin="${p.id}" title="OVR ${p.ovr || '-'}">${UI.esc(p.name)} <small>${p.ovr || ''}</small></button>`).join('')}</div>`).join('')}</div>`;
   },
   // 다음 세트로: 팀 토크 결과(상태 → 집중 보정 · 사기)를 시리즈에 남기고 밴픽 시작
   finish(skip) {
