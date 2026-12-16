@@ -11,6 +11,8 @@
   if (typeof Fin === 'undefined') return;
   const F3 = {
     RANGE: { parent: [.8, 1.2, 1], investor: [.65, 1.35, 1.75] },
+    // 시작할 때 모기업 · 투자사 지원 배율 (기본 1.0): 디플러스 기아는 재정이 위태로운 편 (2026-12-16 사용자 결정) — 적자를 다 메워 주지 않고, 영입 예산도 조금 깎인다. 해마다 30%씩 1.0 쪽으로 돌아간다
+    INV0: { 'dplus-kia': .85 },
     st() { const s = Fin.st(); s.inv ||= {}; s.invF ||= {}; return s; },
     inv(t) { return (t && this.st().inv[t.id]) || 1; },
     on() { return !!(App.state && App.state.teamId && App.db && App.db.teams && !(typeof Fantasy !== 'undefined' && Fantasy.on && Fantasy.on())); },
@@ -21,7 +23,7 @@
     // ---------- 1) 모기업 투자 ----------
     review(today) {
       const s = this.st(), Y = +today.slice(0, 4);
-      if (s.invY == null) { s.invY = today.slice(5) >= '11-16' ? Y : Y - 1; App.db.teams.forEach(t => { s.invF[t.id] = Fin.fame(t); }); return; }   // 처음(새 커리어 · 예전 세이브): 기준 명성만 기록
+      if (s.invY == null) { s.invY = today.slice(5) >= '11-16' ? Y : Y - 1; App.db.teams.forEach(t => { s.invF[t.id] = Fin.fame(t); if (this.INV0[t.id] && s.inv[t.id] == null) s.inv[t.id] = this.INV0[t.id]; }); return; }   // 처음(새 커리어 · 예전 세이브): 기준 명성만 기록
       if (s.invY >= Y) return; s.invY = Y; const first = false;
       App.db.teams.forEach(t => {
         const own = Fin.owner(t), R = this.RANGE[own], f = Fin.fame(t);

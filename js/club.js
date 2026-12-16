@@ -32,6 +32,10 @@ const Club = {
     return Math.round(Math.max(floor, p0 + extra) / .65 * (typeof Fin !== 'undefined' ? Fin.budgetMul(t) : 1));
   },
   budget(t) { if (App.state && App.state.econV2) return this.budgetV2(t); return Math.round((Math.round(Math.max(((t.fin || 2) * 40 + 30) * ({ LCK: 1, LPL: 1.3, LEC: .6, LCS: .7 }[t.league] || 1), this.pay0(t) / .65 * 1.02))) * (typeof Fin !== 'undefined' ? Fin.budgetMul(t) : 1)); },   // 잔고 배율 (js/finance.js): 적자면 줄고 넉넉하면 는다
+  // 오늘로 계약이 끝나는 선수 (재정 화면용): 커리어 첫날(11/16)에는 2026 계약이 그날 끝나 연봉에 잡혀 있어, 2027 기준 예산보다 크게 넘친 것처럼 빨간 경고가 떴다
+  expiring(t) { const d = Clock.today(), L = t.players.filter(p => { const c = Contract.of(p, t); return c && c.end && c.end <= d; }); return { n: L.length, pay: L.reduce((s, p) => s + Player.salary(p, t), 0) }; },
+  // 재정 화면의 연간 수지도 오늘 끝나는 계약은 빼고 본다 (첫날 '연 예상 수지 −11억'처럼 끝나는 2026 연봉 기준으로 빨갛게 뜨던 것)
+  annualNow(t) { const d = Clock.today(), keep = t.players, L = keep.filter(p => { const c = Contract.of(p, t); return !(c && c.end && c.end <= d); }); if (L.length === keep.length) return Fin.annual(t); t.players = L; try { return Fin.annual(t); } finally { t.players = keep; } },
   wageRoom(t) { return this.budget(t) * .65 - this.payroll(t); },
   payroll(t) { return t.players.reduce((s, p) => s + Player.salary(p, t), 0); },
   staffPay(t) { return (t.staff || []).reduce((s, p) => s + Player.salary(p, t), 0); },
@@ -45,8 +49,8 @@ const Club = {
   //   아래: 월별 수지 · 주요 스폰서 · 최근 큰 거래(장부)
   async finance(el) {
     await Promise.all([Portal.ready, Mastery.load()]);
-    const t = this.team(), A = Fin.annual(t), bal = Fin.bal(t), S = Fin.st(), hist = (S.hist || []).slice(-12), net = A.ti - A.te, M = v => Fin.money(Math.round(v * 10) / 10);
-    const c = Board.contract(), wageLim = Club.budget(t) * .65, wage = this.payroll(t), tLeft = Board.transferLeft(), tTot = c && c.budget ? c.budget.transfer : null;
+    const t = this.team(), A = this.annualNow(t), bal = Fin.bal(t), S = Fin.st(), hist = (S.hist || []).slice(-12), net = A.ti - A.te, M = v => Fin.money(Math.round(v * 10) / 10);
+    const c = Board.contract(), wageLim = Club.budget(t) * .65, wage = this.payroll(t) - this.expiring(t).pay, expN = this.expiring(t).n, tLeft = Board.transferLeft(), tTot = c && c.budget ? c.budget.transfer : null;
     const lastNet = hist.length ? hist.at(-1).net : net / 12, negN = S.neg[t.id] || 0;
     // 잔고 추이: 정산 기록 + 앞으로 12개월 예상 (지금 수지 그대로 가면)
     const past = hist.map(x => ({ m: x.m, v: x.bal, real: true })), start = past.length ? past.at(-1) : { m: Clock.today().slice(0, 7), v: bal, real: true };
@@ -66,7 +70,7 @@ const Club = {
           <div class="card fn2-hero"><small>구단 잔고 · ${Fin.OWNER_KO[Fin.owner(t)]}</small><b class="${bal < 0 ? 'neg' : ''}">${Fin.money(bal)}</b>
             <span class="${lastNet < 0 ? 'neg' : 'pos'}">${lastNet >= 0 ? '▲' : '▼'} ${M(Math.abs(lastNet))} ${hist.length ? `지난달(${hist.at(-1).m.slice(5)}월) 정산` : '한 달 예상'}</span>
             <p>연 예상 수지 <b class="${net < 0 ? 'neg' : 'pos'}">${net >= 0 ? '+' : '−'}${M(Math.abs(net))}</b>${negN ? ` · <em class="neg">적자 ${negN}개월째</em>` : ''}</p></div>
-          <div class="card fn2-kpi"><small>선수 연봉 예산</small><b>${M(wage)} <i>/ ${M(wageLim)}</i></b>${gauge(wage, wageLim, wage > wageLim)}<p>${wage > wageLim ? `예산보다 ${M(wage - wageLim)} 많습니다` : `여유 ${M(wageLim - wage)}`}</p></div>
+          <div class="card fn2-kpi"><small>선수 연봉 예산</small><b>${M(wage)} <i>/ ${M(wageLim)}</i></b>${gauge(wage, wageLim, wage > wageLim)}<p>${wage > wageLim ? `예산보다 ${M(wage - wageLim)} 많습니다` : `여유 ${M(wageLim - wage)}`}${expN ? ` <small class="cr-dim">· 오늘 계약이 끝나는 ${expN}명 제외</small>` : ''}</p></div>
           <div class="card fn2-kpi"><small>이번 시즌 영입 예산 <span>바이아웃 · 이적</span></small>${tTot != null ? `<b>${M(Math.max(0, tLeft))} <i>남음 / ${M(tTot)}</i></b>${gauge(tTot - Math.max(0, tLeft), tTot, tLeft < 0)}<p>스토브리그마다 이사회가 새로 정합니다</p>` : '<b>-</b><p>이사회 미팅 뒤 정해집니다</p>'}</div>
           <div class="card fn2-kpi"><small>감독 계약 · 시즌 목표</small><b>${c && c.to ? c.to.replace(/-/g, '.') : '-'}<i>까지</i></b><p>${c && c.goal ? `${UI.esc(c.goal.text)} (리그 ${c.goal.rank}위 안)` : '목표 미정'}</p><p>이사회 신뢰 <b>${Math.round(World.rel().board)}</b></p></div>
         </div>
