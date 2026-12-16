@@ -69,6 +69,7 @@ body:has(#screen-game.active) > footer.legal { display: none; }
 .legal-in .li-line { color: #8a94ab; } .legal-in .li-line b { color: #b7c0d4; font-weight: 600; }
 .legal-in .li-links { margin-bottom: 8px; } .legal-in .li-links a { color: #8ea2ff; text-decoration: none; } .legal-in .lg-dot { margin: 0 8px; opacity: .5; }
 .legal-in .li-p { margin: 0; max-width: 640px; font-size: 10px; color: #6b7690; }
+.legal-in .li-brand { margin-top: 4px; }
 .legal-in .li-copy { margin-top: 10px; font-size: 10px; color: #56617a; }
 .legal .lg-warn { display: none; }
 .legal .lg-row { color: #8a94ab; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }

@@ -7,11 +7,11 @@
     const f = document.createElement('footer'); f.className = 'legal legal-in';
     const ver = (src.querySelector('#lg-ver') || {}).textContent || '', law = [...src.querySelectorAll('.lg-law')].map(x => x.textContent);
     const ln = [...src.querySelectorAll('.lg-row a')].map(a => `<a href="${a.href}" target="_blank" rel="noopener">${a.textContent}</a>`).join('<span class="lg-dot">·</span>');
-    f.innerHTML = `<div class="li-brand"><b>LM 27</b><span class="li-ver">${ver}</span></div>`
-      + `<div class="li-line">제작 <b>TRIP1EC0DE Team</b></div>`
+    f.innerHTML = `<div class="li-line">제작 <b>TRIP1EC0DE Team</b></div>`
       + `<div class="li-line li-links">${ln}</div>`
       + law.map(t => `<p class="li-p">${t}</p>`).join('')
-      + `<div class="li-copy">© 2026 TRIP1EC0DE Team. All rights reserved.</div>`;
+      + `<div class="li-copy">© 2026 TRIP1EC0DE Team. Some rights reserved.</div>`
+      + `<div class="li-brand"><b>LM 27</b><span class="li-ver">${ver}</span></div>`;
     return f;
   };
   let foot = make();
