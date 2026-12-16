@@ -1,5 +1,5 @@
 {
- "_note": "2027 스토브리그 공식 이동 (Leaguepedia RosterChanges 2026-11-01~, tools/scrape/stove.mjs). result: 선수별 2027 소속 (null = 무소속 · 은퇴)",
+ "_note": "2027 스토브리그 공식 이동 (Leaguepedia RosterChanges 2026-11-01~, tools/scrape/stove.mjs). result: 선수별 2027 소속 (null = 무소속 · 은퇴) · 데이터에 없던 FA(custom.json: Noah · Vincenzo · Deft · Pyosik)의 입단은 손으로 추가 (2026-12-16)",
  "asOf": "2026-12-07",
  "moves": [
   {
@@ -1895,6 +1895,17 @@
    "status": ""
   },
   {
+   "date": "2026-11-18 00:00:00",
+   "id": "vincenzo-ha-seung-min",
+   "name": "Vincenzo",
+   "dir": "join",
+   "team": "bnk-fearx",
+   "teamPage": "BNK FEARX",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
    "date": "2026-11-19 00:00:00",
    "id": "myrtus",
    "name": "Myrtus",
@@ -2082,6 +2093,28 @@
    "status": ""
   },
   {
+   "date": "2026-11-19 00:00:00",
+   "id": "pyosik",
+   "name": "Pyosik",
+   "dir": "join",
+   "team": "nongshim-redforce",
+   "teamPage": "Nongshim RedForce",
+   "role": "Jungle",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-19 00:00:00",
+   "id": "deft",
+   "name": "Deft",
+   "dir": "join",
+   "team": "nongshim-redforce",
+   "teamPage": "Nongshim RedForce",
+   "role": "Bot",
+   "mod": "",
+   "status": ""
+  },
+  {
    "date": "2026-11-20 00:00:00",
    "id": "maxlore",
    "name": "Maxlore",
@@ -2199,6 +2232,17 @@
    "team": "giantx",
    "teamPage": "GIANTX",
    "role": "Assistant Coach",
+   "mod": "",
+   "status": ""
+  },
+  {
+   "date": "2026-11-20 00:00:00",
+   "id": "noah-oh-hyeon-taek",
+   "name": "Noah",
+   "dir": "join",
+   "team": "bnk-fearx",
+   "teamPage": "BNK FEARX",
+   "role": "Bot",
    "mod": "",
    "status": ""
   },
@@ -5513,6 +5557,30 @@
    "from": "edward-gaming",
    "to": null,
    "date": "2026-12-05 00:00:00"
+  },
+  "vincenzo-ha-seung-min": {
+   "name": "Vincenzo",
+   "from": null,
+   "to": "bnk-fearx",
+   "date": "2026-11-18 00:00:00"
+  },
+  "pyosik": {
+   "name": "Pyosik",
+   "from": null,
+   "to": "nongshim-redforce",
+   "date": "2026-11-19 00:00:00"
+  },
+  "deft": {
+   "name": "Deft",
+   "from": null,
+   "to": "nongshim-redforce",
+   "date": "2026-11-19 00:00:00"
+  },
+  "noah-oh-hyeon-taek": {
+   "name": "Noah",
+   "from": null,
+   "to": "bnk-fearx",
+   "date": "2026-11-20 00:00:00"
   }
  }
 }

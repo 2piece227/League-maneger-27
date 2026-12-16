@@ -3,7 +3,7 @@
   "teams": {
     "BNK FEARX": {
       "rep": 3,
-      "fin": 3,
+      "fin": 1,
       "color": "#f4c400",
       "tags": [
         "후반 집중",
@@ -30,7 +30,7 @@
     },
     "Gen.G": {
       "rep": 5,
-      "fin": 5,
+      "fin": 4,
       "color": "#aa8a00",
       "tags": [
         "운영 중심",
@@ -75,7 +75,7 @@
     },
     "Nongshim RedForce": {
       "rep": 2,
-      "fin": 3,
+      "fin": 2,
       "color": "#de2027",
       "tags": [
         "탑 캐리",
@@ -111,7 +111,7 @@
     },
     "EDward Gaming": {
       "rep": 3,
-      "fin": 3,
+      "fin": 2,
       "color": "#2b2b2b",
       "tags": [
         "초반 주도",
@@ -120,7 +120,7 @@
     },
     "Invictus Gaming": {
       "rep": 3,
-      "fin": 4,
+      "fin": 3,
       "color": "#a8a9ad",
       "tags": [
         "한타 지향",
@@ -129,7 +129,7 @@
     },
     "JD Gaming": {
       "rep": 4,
-      "fin": 5,
+      "fin": 4,
       "color": "#c8102e",
       "tags": [
         "초반 주도",
@@ -264,7 +264,7 @@
     },
     "SK Gaming": {
       "rep": 2,
-      "fin": 3,
+      "fin": 2,
       "color": "#9aa0a6",
       "tags": [
         "미드-정글 연계",
@@ -342,7 +342,7 @@
     },
     "Shopify Rebellion": {
       "rep": 3,
-      "fin": 4,
+      "fin": 3,
       "color": "#95bf47",
       "tags": [
         "한타 지향",
@@ -360,7 +360,7 @@
     },
     "Oh My God": {
       "rep": 1,
-      "fin": 2,
+      "fin": 1,
       "color": "#2b2b2b",
       "tags": [
         "한타 지향",

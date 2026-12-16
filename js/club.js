@@ -10,8 +10,24 @@ const Club = {
   //     (예전 공식은 재정 바닥이 커서 연봉이 20억인 BFX · DNS도 연봉 여유가 50~75억이었다 — 디스코드 피드백 2026-12-07)
   //     H(재정 1~5) = 1.05 · 1.1 · 1.18 · 1.27 · 1.36. 성적 · 명성에 따른 증감은 모기업 지원 배율(js/finance3.js)이 budgetMul로 붙인다
   pay0(t) { const k = App.state && App.state.econV2 ? '_pay0e' : '_pay0'; return (t[k] ||= (t._base ? t._base.players : t.players).reduce((s, p) => s + Contract.base(p, t).salary, 0)); },
+  // 2027 로스터 연봉 (2026-12-16 베타 피드백: 하위권 팀이 너무 여유롭다): 예산 기준을 시작 로스터(2026) 대신 2027 공식 스토브 결과 로스터로.
+  //   BFX처럼 2026 주전이 다 떠나고 싼 선수로 채운 팀이 옛 연봉 기준 예산을 그대로 들고 시작해 연봉 여유가 30억 가까이 남던 문제.
+  //   데이터에 없는 선수가 들어온 포지션은 리그 연봉 중간값 · 그 팀이 원래 쓰던 1인당 연봉 중 작은 쪽으로 채운다. 한 번 계산해 두고 바뀌지 않는다 (세이브의 bud27 = 새 커리어만)
+  pay27(t) {
+    if (t._pay27 != null) return t._pay27;
+    const R = (typeof Stove !== 'undefined' && Stove.D && Stove.D.result) || {}, T = App.db.teams, first = new Set(T.map(x => x.id)), by = {};
+    const add = (p, cur) => { if (!p || p.role === 'COACH') return; const r = R[p.id], to = r && r.to !== undefined ? r.to : cur; if (first.has(to)) (by[to] ||= []).push(p); };
+    T.forEach(x => { const B = x._base || { players: x.players, cl: x.cl || [] }; B.players.forEach(p => add(p, x.id)); (B.cl || []).forEach(p => add(p, null)); });
+    const F = App.db.free; ((F && (F._base || F.players)) || []).forEach(p => add(p, null));
+    const med = {}; T.forEach(x => (by[x.id] || []).forEach(p => (med[x.league] ||= []).push(Contract.base(p, x).salary)));
+    Object.values(med).forEach(a => a.sort((a, b) => a - b));
+    T.forEach(x => { const L = by[x.id] || [], m = med[x.league] || [1], n0 = ((x._base || x).players || []).filter(p => p.role !== 'COACH').length, fill = Math.min(m[Math.floor(m.length / 2)], this.pay0(x) / Math.max(5, n0));   // 빈 자리: 리그 중간값과 그 팀이 원래 쓰던 1인당 연봉 중 작은 쪽
+      x._pay27 = L.reduce((s, p) => s + Contract.base(p, x).salary, 0) + G.ROLES.filter(r => !L.some(p => p.role === r)).length * fill; });
+    return t._pay27;
+  },
+  base0(t) { return App.state && App.state.bud27 && !(typeof Fantasy !== 'undefined' && Fantasy.on && Fantasy.on()) ? this.pay27(t) : this.pay0(t); },
   budgetV2(t) {
-    const L = { LCK: 1, LPL: 1.3, LEC: .6, LCS: .7 }[t.league] || 1, f = Math.max(1, Math.min(5, Math.round(t.fin || 2))), p0 = this.pay0(t);
+    const L = { LCK: 1, LPL: 1.3, LEC: .6, LCS: .7 }[t.league] || 1, f = Math.max(1, Math.min(5, Math.round(t.fin || 2))), p0 = this.base0(t);
     const extra = Math.min(p0 * ([1.05, 1.1, 1.18, 1.27, 1.36][f - 1] - 1), f * 4 * L) + 3 * L, floor = (f * 3 + 10) * L;
     return Math.round(Math.max(floor, p0 + extra) / .65 * (typeof Fin !== 'undefined' ? Fin.budgetMul(t) : 1));
   },

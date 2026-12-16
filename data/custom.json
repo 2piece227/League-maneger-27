@@ -2,6 +2,30 @@
   "_note": "직접 관리하는 선수 정보. freeAgents: 소속팀 없이 추가할 선수(무소속으로 들어감, players.json과 같은 형식, photo는 없어도 됨). military: 한국 선수 병역 상태. exempt=병역 혜택, served=군필, 나머지 한국 선수는 미필. stars: 선수 가치 점수 직접 지정(0~100, 1군 평균 60~70, 정상급 85+). 없으면 커리어 기록으로 계산.",
   "freeAgents": [
     {
+      "id": "noah-oh-hyeon-taek",
+      "name": "Noah",
+      "realName": "Oh Hyeon-taek",
+      "nativeName": "오현택",
+      "role": "BOT",
+      "nation": "South Korea",
+      "birthdate": "2001-10-04",
+      "photo": null,
+      "sourcePage": "Noah (Oh Hyeon-taek)",
+      "lastTeam": "giantx"
+    },
+    {
+      "id": "vincenzo-ha-seung-min",
+      "name": "Vincenzo",
+      "realName": "Ha Seung-min",
+      "nativeName": "하승민",
+      "role": "JGL",
+      "nation": "South Korea",
+      "birthdate": "2004-04-03",
+      "photo": null,
+      "sourcePage": "Vincenzo (Ha Seung-min)",
+      "lastTeam": "kiwoom-drx"
+    },
+    {
       "id": "deft",
       "name": "Deft",
       "realName": "Kim Hyuk-kyu",
