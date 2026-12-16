@@ -21,7 +21,6 @@ Screens.intro = {
       this.inVideo = true;
       this.el.classList.add('video');
       this.el.classList.remove('play');
-      document.addEventListener('keydown', this.onKey);
       this.video.currentTime = 0;
       this.video.muted = false;
       // 소리 있는 자동 재생이 막히면 음소거로 다시 시도, 그것도 막히면 고지로 넘어간다
@@ -40,7 +39,6 @@ Screens.intro = {
     if (!this.inVideo) return;
     this.inVideo = false;
     clearTimeout(this.vtimer);
-    document.removeEventListener('keydown', this.onKey);
     try { this.video.pause(); } catch (e) {}
     this.el.classList.remove('video');
     this.startNotice();
@@ -56,8 +54,8 @@ Screens.intro = {
   },
 
   next() {
-    if (this.inVideo) this.endVideo();
-    else this.finish();
+    if (this.inVideo) return;   // 영상은 건너뛸 수 없다
+    this.finish();
   },
 
   leave() {
