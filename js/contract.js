@@ -280,7 +280,8 @@ Engine.on(today => {
   (App.state.promises || []).filter(x => x.src === 'contract' && !x.over).forEach(pr => {
     const p = all.find(x => x.id === pr.pid);
     if (!p || (pr.due && pr.due < today)) { pr.over = true; return; }
-    const broken = pr.kind === 'starter' ? p.level !== 'first' || p.sub : p.level !== 'first';
+    const lp = (App.state.lp || {})[p.id], playing = lp && Fmt.daysBetween(lp, today) <= 14;   // 1일에 마침 후보로 내려가 있어도 최근 2주 안에 공식전에 뛰었으면 (라커룸 교체 · 로테이션) 약속을 어긴 게 아니다
+    const broken = pr.kind === 'starter' ? p.level !== 'first' || (p.sub && !playing) : p.level !== 'first';
     if (!broken) { pr.strikes = 0; return; }
     pr.strikes = (pr.strikes || 0) + 1;
     mor[p.id] = (mor[p.id] || 0) - 2;

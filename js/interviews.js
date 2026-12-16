@@ -69,7 +69,7 @@ const Talk = {
         ] });
     });
     // 6. 후보 선수의 출전 요청 (후보가 있을 때 두 달에 한 번쯤)
-    const subs = t.players.filter(p => p.sub && p.role !== 'COACH');
+    const lp = App.state.lp || {}, subs = t.players.filter(p => p.sub && p.role !== 'COACH' && !(lp[p.id] && Fmt.daysBetween(lp[p.id], today) <= 14));   // 최근 2주 안에 공식전에 뛴 후보(라커룸 교체 · 로테이션)는 출전 기회를 묻지 않는다
     if (subs.length && !S.promise && this.r(today + 'sub') < .02) {
       const p = subs[Math.floor(this.r(today + 'sb') * subs.length)];
       if (Engine.once('talk:sub:' + p.id + ':' + today.slice(0, 7))) this.push({ from: { name: p.name, role: 'player', photo: p.photo }, subject: `${p.name}, 출전 기회를 묻습니다`, due: 3, ctx: { pid: p.id, player: p.name },

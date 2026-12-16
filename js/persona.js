@@ -86,7 +86,8 @@ const Persona = {
     let v = .55 + w.loyal * .45 + (G.rand(p.id + yr, 'stn') - .5) * .2;
     if (P.tag === 'oneclub' && P.club === t.id) { v += .5; pos.push('loyal'); }
     if (rk >= .6) { v -= .12 + w.win * .2; neg.push('team'); } else if (rk <= .2) { v += .08; pos.push('team'); }
-    if ((p.sub || p.level === 'cl') && (p.ovr || 0) >= 72) { v -= .1 + w.play * .25; neg.push('play'); }
+    const lp = (App.state.lp || {})[p.id], recent = mine && lp && Fmt.daysBetween(lp, Clock.today()) <= 14;   // 최근 2주 안에 공식전에 뛴 후보는 출전 불만으로 치지 않는다
+    if (((p.sub && !recent) || p.level === 'cl') && (p.ovr || 0) >= 72) { v -= .1 + w.play * .25; neg.push('play'); }
     if (mine && rel < 35) { v -= .2; neg.push('rel'); } else if (mine && rel >= 70) { v += .08; pos.push('rel'); }
     if ((c.salary || 0) < mkt * .8) { v -= .08 + w.money * .25; neg.push('money'); }
     if (w.win >= .55 && rk >= .4) { v -= .1; if (!neg.includes('team')) neg.push('win'); }

@@ -232,8 +232,9 @@ Engine.on(today => {
   const t = Roster.team(); if (!t || App.state.unemployed || !App.state.teamId) return;
   const c = Board.contract(); if (!c || !(c.signed || c.met) || c.team !== t.id || BoardMeet.pending()) return;
   const Y = BoardMeet.goalY(); if ((c.goalY || 0) >= Y) return;
-  if (!c.goalY) { c.goalY = Y - 1 >= +String(c.signed || c.from || '9999').slice(0, 4) ? Y - 1 : Y; if (c.goalY >= Y) return; }   // 예전 세이브: 지금 목표를 지난 시즌 것으로 보고 이번 스토브리그부터
-  if (!(Schedule.events || []).some(e => e.kind === 'stove' && e.start <= today && e.start.slice(0, 4) === String(Y - 1))) return;   // 스토브리그가 시작된 뒤에만
+  const stv = (Schedule.events || []).find(e => e.kind === 'stove' && e.start && e.start.slice(0, 4) === String(Y - 1));
+  if (!c.goalY) { const at = [c.signed, c.met, c.from].find(v => /^\d{4}-\d\d-\d\d/.test(String(v || ''))) || ''; c.goalY = at && stv && at >= stv.start ? Y : Y - 1; if (c.goalY >= Y) return; }   // 예전 세이브: 이번 스토브리그 안에 계약 · 목표를 정했으면 이번 시즌 목표로 본다, 아니면 지난 시즌 것
+  if (!stv || stv.start > today) return;   // 스토브리그가 시작된 뒤에만
   try { BoardMeet.open('season', { goalY: Y }); } catch (e) { console.warn('[boardmeet]', e); }
 });
 // 연봉 예산 증액(+10%)은 우리 팀 예산에 반영
