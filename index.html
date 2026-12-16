@@ -34,7 +34,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Noto+Sans+KR:wght@400;500;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/main.css?v=2616161400">
+<link rel="stylesheet" href="css/main.css?v=2616190000">
 <link rel="stylesheet" href="css/portal.css?v=2612101100">
 <link rel="stylesheet" href="css/roster.css?v=2612101030">
 <link rel="stylesheet" href="css/champions.css?v=2612101030">
@@ -58,7 +58,7 @@
 <link rel="stylesheet" href="css/packs.css?v=2612101100">
 <link rel="stylesheet" href="css/ranking.css?v=2614172000">
 <link rel="stylesheet" href="css/fantasy.css?v=2614187800">
-<link rel="stylesheet" href="css/mobile.css?v=2614121500">
+<link rel="stylesheet" href="css/mobile.css?v=2616190000">
 </head>
 <body>
 <div id="app">
@@ -286,7 +286,8 @@
 <div id="modal-root"></div>
 
 <footer class="legal">
-  LM 27 was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
+  <div class="lg-row"><b>LM 27</b><span class="lg-dot">·</span><span id="lg-ver">v2.0.0</span><span class="lg-dot">·</span><span>제작 <b>TRIP1EC0DE</b></span><span class="lg-dot">·</span><a href="https://discord.com/invite/exEqjKpTQ" target="_blank" rel="noopener">디스코드</a><span class="lg-dot">·</span><span>© 2026 TRIP1EC0DE</span></div>
+  <div class="lg-law">LM 27 was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</div>
 </footer>
 
 <script src="js/mock-data.js?v=2612101030"></script>
@@ -314,6 +315,7 @@
 <script src="js/nav.js?v=2614190000"></script>
 <script src="js/hotkeys.js?v=2612101030"></script>
 <script src="js/updates.js?v=2616180000"></script>
+<script>try { document.getElementById('lg-ver').textContent = 'v' + Updates.LIST[0].v; } catch (e) {}</script>
 <script src="js/gameui.js?v=2614121700"></script>
 <script src="js/rivalry.js?v=2612101030"></script>
 <script src="js/schedule.js?v=2612101100"></script>

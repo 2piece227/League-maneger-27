@@ -137,8 +137,10 @@
 }
 /* 폰: 아래 고지 문구가 34px 띠를 넘쳐 화면 아래(확정 버튼 · 일시정지 등)를 덮었다 (0.4.3) */
 @media (max-width: 760px) {
-  :root { --footer-h: 28px; }
+  :root { --footer-h: 40px; }
   .legal { font-size: 8px; line-height: 1.15; padding: 0 8px; overflow: hidden; }
+  .legal .lg-row { font-size: 9px; } .legal .lg-dot { margin: 0 4px; }
+  .legal .lg-law { font-size: 8px; white-space: normal; text-align: center; }
   /* 경기 화면 위: 팀 이름이 세로로 깨져 세트 점수와 겹치던 문제 */
   .lv-tm b { font-size: 14px !important; white-space: nowrap; }
   .lv-tm .lv-pips { display: none; }
@@ -163,6 +165,7 @@
 @media (max-height: 500px) and (orientation: landscape) {
   :root { --footer-h: 18px; } #screen-game { --topbar-h: 44px; --subtabs-h: 36px; }
   .legal { font-size: 9px; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 18px; }
+  .legal .lg-law { display: none; }
   #screen-game .topbar { height: 44px; min-height: 44px; }
   #screen-game .subtabs { height: 36px; }
   #screen-game .subtabs a { padding: 0 10px; font-size: 13px; }
