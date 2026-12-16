@@ -21,7 +21,7 @@
   color: var(--muted); font-family: var(--f-ui); font-weight: 700; font-size: 16px; letter-spacing: .02em; text-decoration: none;
 }
 .sidebar .tb-link:hover { background: rgba(255, 255, 255, .04); color: var(--text); }
-.sidebar .tb-item.on .tb-link { color: var(--gold-2); background: linear-gradient(90deg, rgba(200, 162, 74, .16), rgba(200, 162, 74, .03)); box-shadow: inset 3px 0 0 var(--gold); }
+.sidebar .tb-item.on .tb-link { color: var(--gold-2); background: linear-gradient(90deg, rgba(51, 191, 255, .16), rgba(51, 191, 255, .03)); box-shadow: inset 3px 0 0 var(--gold); }
 .sb-ic { width: 19px; height: 19px; flex: none; opacity: .9; }
 .sb-tabs { display: none; flex-direction: column; padding: 3px 0 8px 40px; }
 .sidebar .tb-item.on .sb-tabs { display: flex; }
@@ -82,7 +82,7 @@
 #screen-game.nav-top .sidebar .tb-menu { flex-direction: row; gap: 2px; }
 #screen-game.nav-top .sidebar .tb-item { display: flex; }
 #screen-game.nav-top .sidebar .tb-link { border-radius: 0; padding: 0 16px; gap: 8px; font-size: 16.5px; box-shadow: none; border-bottom: 2px solid transparent; }
-#screen-game.nav-top .sidebar .tb-item.on .tb-link { background: linear-gradient(180deg, transparent 40%, rgba(200, 162, 74, .1)); border-bottom-color: var(--gold); box-shadow: none; }
+#screen-game.nav-top .sidebar .tb-item.on .tb-link { background: linear-gradient(180deg, transparent 40%, rgba(51, 191, 255, .1)); border-bottom-color: var(--gold); box-shadow: none; }
 #screen-game.nav-top .sb-tabs { display: none !important; }
 #screen-game.nav-top .tb-crumb { display: none; }
 #screen-game.nav-top .topbar { height: 48px; background: rgba(12, 18, 32, .9); }

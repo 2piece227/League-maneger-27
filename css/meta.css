@@ -9,7 +9,7 @@
 .mv-chip.warm { color: #f0a54a; border-color: #f0a54a55; }
 .mv-chip.lock { color: #8cc8ff; border-color: #3aa0ff66; }
 .mv-chip.iq { color: var(--text); }
-button.mv-chip.next { color: var(--gold-2); border-color: var(--gold); cursor: pointer; background: rgba(200,162,74,.1); }
+button.mv-chip.next { color: var(--gold-2); border-color: var(--gold); cursor: pointer; background: rgba(51, 191, 255,.1); }
 .mv-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
 .mv-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: -4px 0 12px; }
 .mv-tabs button { font: inherit; font-family: var(--f-ui); font-size: 15px; font-weight: 600; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 8px 14px; cursor: pointer; }
@@ -33,7 +33,7 @@ button.mv-chip.next { color: var(--gold-2); border-color: var(--gold); cursor: p
 .mv-seg { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .mv-seg button { font: inherit; font-size: 12px; background: none; border: 0; border-right: 1px solid var(--line); color: var(--muted); padding: 5px 10px; cursor: pointer; }
 .mv-seg button:last-child { border-right: 0; }
-.mv-seg button.on { background: rgba(200,162,74,.15); color: var(--gold-2); }
+.mv-seg button.on { background: rgba(51, 191, 255,.15); color: var(--gold-2); }
 .mv-sort { cursor: pointer; }
 .mv-sort.on { color: var(--gold-2); }
 .mv-table small { color: var(--muted); font-size: 11px; }
@@ -46,7 +46,7 @@ button.mv-chip.next { color: var(--gold-2); border-color: var(--gold); cursor: p
 .mv-plist small { display: block; color: var(--muted); font-size: 11px; }
 .mv-tag { font-style: normal; font-size: 10px; padding: 1px 5px; border-radius: 3px; margin-left: 3px; background: #1f2a44; color: var(--muted); }
 .mv-tag.pre { background: #3aa0ff33; color: #8cc8ff; }
-.mv-tag.big { background: #c8a24a33; color: var(--gold-2); }
+.mv-tag.big { background: #33bfff33; color: var(--gold-2); }
 .mv-tag.w { background: #e2575c33; color: #ff9a9e; }
 .mv-pdet h3 { margin: 0 0 4px; }
 .mv-h { margin: 14px 0 6px; font-size: 13px; }
