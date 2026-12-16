@@ -115,6 +115,14 @@ button { cursor: pointer; }
   padding: 16px;
 }
 .intro-box { max-width: 680px; }
+/* 인트로 영상 (끝나거나 누르면 고지 화면으로) */
+.intro-video { position: absolute; inset: 0; z-index: 5; background: #000; display: none; }
+#screen-intro.video .intro-video { display: block; }
+.intro-video video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.intro-skip {
+  position: absolute; right: 16px; bottom: 16px;
+  font-family: var(--f-ui); font-size: 12px; letter-spacing: .1em; color: rgba(255,255,255,.55);
+}
 .intro-badge {
   display: inline-block;
   font-family: var(--f-ui); font-weight: 700; letter-spacing: .3em;
