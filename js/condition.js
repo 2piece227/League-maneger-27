@@ -24,13 +24,18 @@ const Cond = {
     S.season = Y; S.f = {}; S.streak = {};
     this.ALL().forEach(p => { const r = G.rand((App.state.seed || '') + ':cond:' + Y + ':' + p.id, 'c0'); S.f[p.id] = this.half((r * 2 - 1) * this.amp(p)); });
   },
+  // 대황란 (도란 전용): 하루 중 낮은 확률로 최고의 상태 (그날만). 같은 세이브 · 같은 날이면 같은 결과
+  peak(pid) { if (typeof Traits === 'undefined' || !Traits.cfg) return 0; const p = Traits.fx(pid, 'peakDay', 0); return p && G.rand((App.state.seed || '') + ':peak:' + Clock.today() + ':' + pid, 'pk') < p ? Traits.fx(pid, 'peakV', 24) : 0; },
+  // 춘제 (샤오후 전용): 스플릿 2 시작 ~ MSI 끝
+  spring() { const d = Clock.today(), y = d.slice(0, 4), E = Schedule.events || [], a = E.find(e => /s2$|spring$/.test(e.base || '') && e.start.startsWith(y)), b = E.find(e => e.base === 'msi' && e.start.startsWith(y)); return !!a && !!b && a.start <= d && d <= b.end; },
   of(pid) {
     this.ensure();
+    { const pk = this.peak(pid); if (pk) return pk; }
     if (typeof Traits !== 'undefined' && Traits.cfg && Traits.has(pid, 'worlds') && this.worldsOn()) { const hit = Player.find(pid); if (hit) return this.amp(hit.p); }
     return this.st().f[pid] || 0;
   },
   // 화면용 0~100 · 말
-  pct(p) { const a = this.amp(p); return Math.round(50 + this.of(p.id) / a * 45); },
+  pct(p) { const a = this.amp(p); return Math.min(100, Math.round(50 + this.of(p.id) / a * 45)); },
   word(p) { const v = this.of(p.id) / this.amp(p); return v >= .6 ? '최상' : v >= .2 ? '좋음' : v > -.2 ? '보통' : v > -.6 ? '나쁨' : '최악'; },
 
   // 시리즈가 끝난 뒤: 양 팀 선수 컨디션 변동
@@ -50,7 +55,7 @@ const Cond = {
         if (played.has(p.id) || (!played.size && line.includes(p.id))) {
           // 주전: 이겼는지 · 연승/연패 흐름 · 강철 멘탈
           const streak = S.streak[tid], iron = typeof Traits !== 'undefined' && Traits.has && Traits.has(p.id, 'iron-mind'), CT = Coach.team(t), cw = CT.traits.has('comeback-will'), ws = CT.traits.has('win-streak');
-          let up = .5 + (won ? .12 : -.12) + (streak <= -2 ? -.07 * Math.min(4, -streak - 1) : 0) * (iron ? .3 : 1) * (cw ? .3 : 1) + (cw && streak <= -2 ? .08 : 0) + (ws && streak >= 2 ? .08 : 0);   // 절치부심 · 승승장구 (코치 특성)
+          let up = (Traits.cfg && this.spring() ? Traits.fx(p.id, 'springForm', 0) : 0) + .5 + (won ? .12 : -.12) + (streak <= -2 ? -.07 * Math.min(4, -streak - 1) : 0) * (iron ? .3 : 1) * (cw ? .3 : 1) + (cw && streak <= -2 ? .08 : 0) + (ws && streak >= 2 ? .08 : 0);   // 절치부심 · 승승장구 (코치 특성)
           const keep = 1.25 - CT.manage / 20 * .5;   // 선수 관리: 떨어지는 폭
           const mag = .5 + Math.floor(r('m') * 5) * .5;                                      // 0.5 ~ 2.5
           d = r('u') < up ? mag * (streak >= 2 ? 1 + .15 * Math.min(4, streak - 1) * (ws ? 1.5 : 1) : 1) : -mag * Math.max(.5, keep) * (iron ? .5 : 1) * (!won && Traits.cfg ? Traits.fx(p.id, 'lossDrop', 1) : 1);
@@ -133,3 +138,10 @@ const Cond = {
   team(t, line) { return this.chem(line) * .25 + this.comm(t, line) + (typeof Training !== 'undefined' && Training.teamPow ? Training.teamPow(t) : 0); },
 };
 Engine.ACTS.counsel = (m, how) => Cond.counselAct(m.ctx.pid, how);
+
+// 대황란: 우리 선수에게 터진 날은 아침에 알려 준다
+Engine.on(today => {
+  const t = typeof Roster !== 'undefined' && Roster.team(); if (!t || App.state.unemployed || typeof Traits === 'undefined' || !Traits.cfg) return;
+  t.players.forEach(p => { if (p.role !== 'COACH' && Traits.has(p.id, 'daehwang') && Cond.peak(p.id) && Engine.once('peak:' + p.id + ':' + today))
+    Inbox.push({ from: { name: '코칭스태프', role: 'coach' }, subject: `🌪️ ${p.name}, 대황란!`, link: 'roster-first-team', body: `오늘 ${p.name}의 상태가 심상치 않습니다. 연습에서 손이 보이지 않을 정도입니다 — 오늘 하루는 최고의 상태입니다 (내일이면 원래대로 돌아옵니다).` }); });
+});

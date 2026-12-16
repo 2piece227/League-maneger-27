@@ -40,6 +40,7 @@ const Sim2 = {
   attrs(p) {
     const a = (p.p && p.p.attributes) || {}, o = {};
     ['physical', 'macro', 'mental', 'role'].forEach(k => Object.entries(a[k] || {}).forEach(([n, v]) => { o[n] = Math.max(-1, Math.min(1, (v - 14) / 6)); }));
+    if (p.fx && p.fx.at) Object.entries(p.fx.at).forEach(([n, v]) => { o[n] = Math.max(-1, Math.min(1.5, (o[n] || 0) + v / 6)); });   // 특성 능력치 보정 (황금의 왼손: 크랙 · 라인전)
     return o;
   },
   A(p, k) { return (p.at2 && p.at2[k]) || 0; },
@@ -130,7 +131,8 @@ const Sim2 = {
     const af = a.fx || {}, vf = v.fx || {}, m = Sim.min(g), t = g.tt ?? g.t;
     const guard = g.pl.some(q => q.side === v.side && q !== v && !q.dead && q.kind === 'ench' && Sim.dist(q.pos, v.pos) < 6) ? .92 - this.A(g.pl.find(q => q.side === v.side && q.kind === 'ench') || v, 'protect') * .04 : 1;
     const kit = v.role === 'BOT' && g.pl.some(q => q.side === v.side && q.role === 'SUP' && !q.dead && (q.fx || {}).adcGuard && Sim.dist(q.pos, v.pos) < 8);
-    return this.K * (a.exe || 1) * (a.ff && a.ff.id === g.fNow ? a.ff.v : 1) * this.buff(g, a) * (af.dmg || 1) * (af.finish && v.hp < .35 ? af.finish : 1) * (af.firstBlood && !g.kills.length ? af.firstBlood : 1)
+    const sk = af.skirm ? (f0 => f0 && f0.mem.size <= 4 ? af.skirm : 1)(g.fights.find(x => x.mem.has(a))) : 1;   // 오창섭: 소규모 교전(4명 이하)에서 더 강하다
+    return this.K * (a.exe || 1) * (a.ff && a.ff.id === g.fNow ? a.ff.v : 1) * this.buff(g, a) * (af.dmg || 1) * sk * (af.finish && v.hp < .35 ? af.finish : 1) * (af.firstBlood && !g.kills.length ? af.firstBlood : 1)
       * (vf.lateGuard && m >= 25 ? vf.lateGuard : 1) * (kit ? .88 : 1) * guard * (v.role === 'TOP' ? 1 - this.A(v, 'durability') * .05 : 1)
       * (a.km && a.km.until > t ? a.km.v : 1) * (v.vuln && v.vuln.until > t ? v.vuln.v : 1) * ((a.exh || 0) > t ? a.exhV || .6 : 1)
       * (!skill && v.fled ? .7 : 1)

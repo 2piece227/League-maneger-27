@@ -485,6 +485,50 @@
     "floor": 1
    },
    "exclusive": true
+  },
+  {
+   "id": "daehwang",
+   "icon": "🌪️",
+   "name": "대황란",
+   "desc": "하루 중 낮은 확률로 최고의 상태가 됩니다 (하루가 지나면 원래 상태로 돌아옵니다).",
+   "fx": {
+    "peakDay": 0.04,
+    "peakV": 24
+   },
+   "exclusive": true
+  },
+  {
+   "id": "ochangseop",
+   "icon": "⚔️",
+   "name": "오창섭",
+   "desc": "소규모 교전(양 팀 합쳐 4명 이하)에서 더 강합니다.",
+   "fx": {
+    "skirm": 1.1
+   },
+   "exclusive": true
+  },
+  {
+   "id": "chunjie",
+   "icon": "🧧",
+   "name": "춘제",
+   "desc": "스플릿 2부터 MSI까지 컨디션이 좋습니다 (오를 확률이 높습니다).",
+   "fx": {
+    "springForm": 0.15
+   },
+   "exclusive": true
+  },
+  {
+   "id": "golden-left",
+   "icon": "🫲",
+   "name": "황금의 왼손",
+   "desc": "크랙 플레이와 라인전 능력이 올라갑니다.",
+   "fx": {
+    "at": {
+     "crack": 3,
+     "laning": 2
+    }
+   },
+   "exclusive": true
   }
  ],
  "give": {
@@ -536,7 +580,8 @@
    "why-yours"
   ],
   "doran-choi-hyeon-jun": [
-   "dice"
+   "dice",
+   "daehwang"
   ],
   "on": [
    "dice",
@@ -584,6 +629,15 @@
   ],
   "jackeylove": [
    "fast-ending"
+  ],
+  "oner": [
+   "ochangseop"
+  ],
+  "xiaohu": [
+   "chunjie"
+  ],
+  "knight-zhuo-ding": [
+   "golden-left"
   ]
  }
 }

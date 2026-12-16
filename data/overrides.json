@@ -30,7 +30,7 @@
     },
     "Gen.G": {
       "rep": 5,
-      "fin": 3,
+      "fin": 5,
       "color": "#aa8a00",
       "tags": [
         "운영 중심",
@@ -111,7 +111,7 @@
     },
     "EDward Gaming": {
       "rep": 3,
-      "fin": 4,
+      "fin": 3,
       "color": "#2b2b2b",
       "tags": [
         "초반 주도",
@@ -147,7 +147,7 @@
     },
     "LNG Esports": {
       "rep": 3,
-      "fin": 4,
+      "fin": 3,
       "color": "#2ec4b6",
       "tags": [
         "초반 주도",
@@ -327,7 +327,7 @@
     },
     "LYON (2024 American Team)": {
       "rep": 3,
-      "fin": 3,
+      "fin": 4,
       "color": "#e74c3c",
       "tags": [
         "바텀 캐리",

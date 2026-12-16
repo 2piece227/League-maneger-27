@@ -424,7 +424,7 @@ const Sim = {
     return w + (jong && !(ro && rieul) ? a : b);
   },
   // 오브젝트 · 구조물 기록: 기록 목록(ev)과 화면 알림(feed)에 함께 남긴다
-  mark(g, side, kind, icon, txt) { const e = { t: g.t, side, kind, icon, txt, obj: true }; g.ev.push(e); g.feed.push(e); if (this.OBJ_XP[kind]) this.objXp(g, side, kind); if (this.OBJ_XP[kind]) this.bounty(g, side, kind); },
+  mark(g, side, kind, icon, txt) { const st = g._stl; if (st) { g._stl = null; txt = `${Sim.josa(st.name, '이', '가')} ${Sim.josa(String(txt).replace(/ 처치/, ''), '을', '를')} 빼앗았습니다!`; } const e = { t: g.t, side, kind, icon, txt, obj: true, steal: !!st };   /* 강타 스틸: 실제 롤처럼 'OOO이(가) 드래곤을 빼앗았습니다!' */ g.ev.push(e); g.feed.push(e); if (this.OBJ_XP[kind]) this.objXp(g, side, kind); if (this.OBJ_XP[kind]) this.bounty(g, side, kind); },
   // 오브젝트 현상금 (실제 역전 장치): 14분 이후 골드가 1000 이상 뒤진 팀이 오브젝트 · 포탑을 잡으면 격차에 비례한 골드를 팀 전체가 나눠 받는다 (최대 팀 합계 1500)
   //   예전에는 없어서 초반에 조금만 앞서도 그대로 이기는 경기가 많았다 (10분에 앞선 팀 승률 86% — 실제 약 70%) — 베타 피드백
   BOUNTY: { drag: .25, herald: .2, baron: .35, grubs: .06, tower: .15 },
@@ -980,7 +980,7 @@ const Sim = {
     const ob = g.obj[o], pit = Rift.pos(this.PIT[o]);
     // 오브젝트 도둑: 상대가 치는 걸 가로챈다
     const thief = thief0 || this.near(g, this.other(wk), pit, 12).find(p => Rift.los(p.pos, pit) && (p.fx || {}).steal && g.r() < p.fx.steal);   /* thief0: 강타 스틸 (v2) */
-    if (thief) { (this.line(g, 'steal', { p: thief.name, o: this.OBJ[o] }), this.line(g, 'stealHype', { p: thief.name })); wk = thief.side; }
+    if (thief) { (this.line(g, 'steal', { p: thief.name, o: this.OBJ[o] }), this.line(g, 'stealHype', { p: thief.name })); wk = thief.side; g._stl = thief; }
     const s = g.side[wk];
     ob.prog = {}; ob.hitT = {}; if (o !== 'grubs' || (ob.left ?? 3) <= 1) ob.fought = false;
     if (o === 'drag') {
@@ -1181,7 +1181,7 @@ const Sim = {
           }
         }
       }
-      if (p.role === 'MID' && m >= 3.5 && g.t % 120 < 10 && g.r() < (p.tac === 'roam' ? .55 : p.tac === 'farm' ? .05 : .15) * ((p.fx || {}).roam || 1)) {
+      if (p.role === 'MID' && m >= 3.5 && g.t % 120 < 10 && g.r() < (p.tac === 'roam' ? .55 : p.tac === 'farm' ? .05 : .15) * ((p.fx || {}).roam || 1) * (g.v3 ? 1 + ((p.at2 || {}).roaming || 0) * .4 : 1)) {   // v3: 미드 특화 능력치 '로밍'이 로밍 빈도에 들어간다 (예전엔 어디에도 안 쓰였다)
         // 미드 로밍: 웨이브를 밀어 두고 사이드 라인·강가로
         const to = g.r(); p.roam = g.t + 35; p.roams = (p.roams || 0) + 1;
         p.roamTo = to < .4 ? this.laneSpot(g, p, m, 'bot') : to < .7 ? this.laneSpot(g, p, m, 'top') : Rift.pos(g.r() < .5 ? sideR : topR);
