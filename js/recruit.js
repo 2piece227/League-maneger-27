@@ -182,7 +182,7 @@ const Recruit = {
     const draw = () => {
       const src = [...App.db.teams, ...(App.db.free ? [App.db.free] : [])].flatMap(t => (this.faStaff ? t.staff || [] : t.players).map(p => ({ p, t })));
       const rows = src.filter(({ p, t }) => (p.free || (p.contractEnd && p.contractEnd <= lim)) && t.id !== this.mineId())
-        .sort((a, b) => Player.value(b.p, b.t) - Player.value(a.p, a.t));
+        .map(x => (x.v = Player.value(x.p, x.t), x)).sort((a, b) => b.v - a.v);   // 가치는 한 번씩만 계산해 두고 정렬 (예전: 비교할 때마다 두 번씩 · 순서 같음)
       el.innerHTML = `
         <div class="cr-page">
           <div class="card rs-head">

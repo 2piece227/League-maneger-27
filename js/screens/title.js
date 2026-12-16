@@ -114,7 +114,7 @@ Screens.title = {
           return `<div class="ld-car${open === c.cid ? ' on' : ''}">
             <button class="ld-row" data-cid="${c.cid}"><span class="ld-logo">${logo(d.team)}</span><span class="ld-t"><b>${UI.esc(d.label || '')}</b><small>게임 날짜 ${ymd(d.date)} · ${SaveSystem.when(d.savedAt)} · 저장 ${c.saves.length}개</small></span><i>${open === c.cid ? '▴' : '▾'}</i></button>
             ${open === c.cid ? `<div class="ld-saves">${c.saves.map(x => `<button class="ld-save" data-k="${x.k}"><b>${SaveSystem.TAG[x.tag] || x.tag}</b><span>${ymd(x.d.date)}</span><small>${SaveSystem.when(x.d.savedAt)}</small></button>`).join('')}
-              <button class="ld-del" data-del="${c.cid}">이 커리어 삭제</button></div>` : ''}</div>`; }).join('')}
+              <div class="ld-acts"><button class="ld-go" data-k="${c.last.k}" title="가장 최근 저장을 바로 불러옵니다">▶ 최근 저장으로 바로 시작</button><button class="ld-del" data-del="${c.cid}">이 커리어 삭제</button></div></div>` : ''}</div>`; }).join('')}
           ${F ? `<h4 class="save-grp">판타지</h4><button class="ld-row ld-fz" data-k="${SaveSystem.FZ}"><span class="ld-logo">${logo(F.team)}</span><span class="ld-t"><b>${UI.esc(F.label || '')}</b><small>게임 날짜 ${ymd(F.date)} · ${SaveSystem.when(F.savedAt)}</small></span></button>` : ''}`;
       };
       box.onclick = e => {

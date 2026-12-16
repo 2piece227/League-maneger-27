@@ -75,10 +75,11 @@ const StaffC = {
         s.renew[p.id + c.end] = 1;
         const st = Coach.of(p, t), raise = Contract.r1(c.salary * (1.05 + Math.min(.2, Math.max(0, this.sum(st) / 4 - 10) * .03)));
         Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 코치 계약 만료 60일 전`, priority: 'todo', link: 'club-staff', ctx: { pid: p.id, end: c.end, raise, on: c.end },
-          body: `${p.name} 코치의 계약이 ${Fmt.dayLabel(c.end)}에 끝납니다.${s.noAuto ? ' 사무국 자동 연장이 꺼져 있어, 재계약하지 않으면 만료일에 팀을 떠납니다.' : ''}\n\n지금 연봉 ${Player.money(c.salary)} 원 · 재계약 요구 ${Player.money(raise)} 원\n능력치: ${Coach.STATS.map(([k, l]) => `${l} ${(v => Number.isInteger(+v) ? v : (+v).toFixed(1))(st[k])}`).join(' · ')}${st.traits.length ? `\n특성: ${st.traits.map(x => (Coach.TRAITS[x] || [x])[0]).join(', ')}` : ''}`,
+          body: `${p.name} 코치의 계약이 ${Fmt.dayLabel(c.end)}에 끝납니다.\n\n지금 연봉 ${Player.money(c.salary)} 원 · 재계약 요구 ${Player.money(raise)} 원\n능력치: ${Coach.STATS.map(([k, l]) => `${l} ${(v => Number.isInteger(+v) ? v : (+v).toFixed(1))(st[k])}`).join(' · ')}${st.traits.length ? `\n특성: ${st.traits.map(x => (Coach.TRAITS[x] || [x])[0]).join(', ')}` : ''}${App.state.sxAuto === false ? '\n\n코치 계약 자동 연장이 꺼져 있어, 답하지 않으면 계약이 끝나는 날 팀을 떠납니다.' : ''}`,
           choices: [{ label: `2년 재계약 (${Player.money(raise)})`, act: 'sxRenew', arg: 2, reply: '2년 재계약을 맺었습니다.' }, { label: `1년 재계약 (${Player.money(raise)})`, act: 'sxRenew', arg: 1, reply: '1년 재계약을 맺었습니다.' }, { label: '계약이 끝나면 내보낸다', act: 'sxLet', reply: '계약이 끝나면 팀을 떠납니다.' }] });
       }
-      if ((s.renew['let:' + p.id] || s.noAuto) && today >= c.end) { delete s.renew['let:' + p.id]; this.move(p, t.id, null); Market.post(`[오피셜] ${t.short}, ${p.name} 코치와 결별`, `${Sim.josa(t.name, '이', '가')} 계약이 끝난 ${p.name} 코치와 작별했습니다.`, null); }
+      if ((s.renew['let:' + p.id] || App.state.sxAuto === false) && today >= c.end) {   // 자동 연장을 끈 커리어: 재계약하지 않은 코치는 끝나는 날 떠난다 (설정 › 코치 계약 자동 연장)
+       delete s.renew['let:' + p.id]; this.move(p, t.id, null); Market.post(`[오피셜] ${t.short}, ${p.name} 코치와 결별`, `${Sim.josa(t.name, '이', '가')} 계약이 끝난 ${p.name} 코치와 작별했습니다.`, null); }
     });
     // 코치 빼가기
     const stove = Market.stove(today);
@@ -154,14 +155,14 @@ Engine.ACTS.sxPoach = (m, how) => {
     const box = document.createElement('div'); box.className = 'card sx-hire';
     const ad = s.ad && !s.ad.done;
     box.innerHTML = `<h3>코치 채용 <small>${(t.staff || []).length}/${StaffC.MAX}명</small></h3>
-      <label class="sx-auto" style="display:flex;align-items:center;gap:8px;margin:4px 0 10px;font-size:13px;cursor:pointer"><input type="checkbox" class="sx-auto-cb" ${s.noAuto ? '' : 'checked'}><span>계약이 끝난 코치는 사무국이 1년 자동 연장 <small class="cr-dim">(끄면 재계약하지 않은 코치는 만료일에 떠납니다)</small></span></label>
+      <label class="sx-auto" style="display:flex;align-items:center;gap:8px;margin:4px 0 10px;font-size:13px;cursor:pointer"><input type="checkbox" class="sx-auto-cb" ${App.state.sxAuto !== false ? 'checked' : ''}><span>코치 계약 자동 연장 <small class="cr-dim">(설정과 같은 항목 · 끄면 재계약하지 않은 코치는 계약이 끝나는 날 떠납니다)</small></span></label>
       ${ad ? `<p>채용 공고 진행 중 (${StaffC.ROLES.find(x => x[0] === s.ad.focus)[1]}) · ${Fmt.dayLabel(s.ad.ready)}에 지원자 정리</p>` : `<div class="sx-post"><select class="ch-sort sx-focus">${StaffC.ROLES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><button class="btn-primary sx-go">채용 공고 올리기</button></div>`}
       ${s.cands.length ? `<div class="sx-cands">${s.cands.map((c, i) => `<div class="sx-cand"><div class="sx-ch"><b>${UI.esc(c.name)}</b><span>${UI.esc(c.kind)} · ${c.age || '-'}세</span></div>
         <div class="sx-st">${Coach.STATS.map(([k, l]) => `<span><small>${l}</small><b class="${c.stats[k] >= 15 ? 'hi' : ''}">${(v => Number.isInteger(+v) ? v : (+v).toFixed(1))(c.stats[k])}</b></span>`).join('')}</div>
         ${c.stats.traits.length ? `<div class="sx-tr">${c.stats.traits.map(x => `<i title="${UI.esc((Coach.TRAITS[x] || [])[1] || '')}">${UI.esc((Coach.TRAITS[x] || [x])[0])}</i>`).join('')}</div>` : ''}
         <div class="sx-ft"><span>요구 연봉 <b>${Player.money(c.ask)}</b></span><button class="btn-ghost sx-hire-btn" data-i="${i}">계약</button></div></div>`).join('')}</div>` : ''}`;
     grid.after(box);
-    box.querySelector('.sx-auto-cb').onchange = e => { s.noAuto = !e.target.checked; UI.toast(s.noAuto ? '코치 자동 연장을 껐습니다. 재계약하지 않은 코치는 만료일에 떠납니다' : '코치 자동 연장을 켰습니다', 3500); };
+    box.querySelector('.sx-auto-cb').onchange = e => { App.state.sxAuto = e.target.checked; UI.toast(e.target.checked ? '코치 계약 자동 연장 켜짐' : '코치 계약 자동 연장 꺼짐 — 재계약하지 않은 코치는 계약이 끝나면 떠나요', 3500); };   // 설정 › 코치 계약 자동 연장과 같은 값
     const go = box.querySelector('.sx-go'); if (go) go.onclick = () => { StaffC.post(box.querySelector('.sx-focus').value); Router.go('club-staff'); };
     box.querySelectorAll('.sx-hire-btn').forEach(b => b.onclick = () => StaffC.hire(+b.dataset.i));
   };
