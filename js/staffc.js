@@ -75,10 +75,11 @@ const StaffC = {
         s.renew[p.id + c.end] = 1;
         const st = Coach.of(p, t), raise = Contract.r1(c.salary * (1.05 + Math.min(.2, Math.max(0, this.sum(st) / 4 - 10) * .03)));
         Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 코치 계약 만료 60일 전`, priority: 'todo', link: 'club-staff', ctx: { pid: p.id, end: c.end, raise, on: c.end },
-          body: `${p.name} 코치의 계약이 ${Fmt.dayLabel(c.end)}에 끝납니다.\n\n지금 연봉 ${Player.money(c.salary)} 원 · 재계약 요구 ${Player.money(raise)} 원\n능력치: ${Coach.STATS.map(([k, l]) => `${l} ${(v => Number.isInteger(+v) ? v : (+v).toFixed(1))(st[k])}`).join(' · ')}${st.traits.length ? `\n특성: ${st.traits.map(x => (Coach.TRAITS[x] || [x])[0]).join(', ')}` : ''}`,
+          body: `${p.name} 코치의 계약이 ${Fmt.dayLabel(c.end)}에 끝납니다.\n\n지금 연봉 ${Player.money(c.salary)} 원 · 재계약 요구 ${Player.money(raise)} 원\n능력치: ${Coach.STATS.map(([k, l]) => `${l} ${(v => Number.isInteger(+v) ? v : (+v).toFixed(1))(st[k])}`).join(' · ')}${st.traits.length ? `\n특성: ${st.traits.map(x => (Coach.TRAITS[x] || [x])[0]).join(', ')}` : ''}${App.state.sxAuto === false ? '\n\n코치 계약 자동 연장이 꺼져 있어, 답하지 않으면 계약이 끝나는 날 팀을 떠납니다.' : ''}`,
           choices: [{ label: `2년 재계약 (${Player.money(raise)})`, act: 'sxRenew', arg: 2, reply: '2년 재계약을 맺었습니다.' }, { label: `1년 재계약 (${Player.money(raise)})`, act: 'sxRenew', arg: 1, reply: '1년 재계약을 맺었습니다.' }, { label: '계약이 끝나면 내보낸다', act: 'sxLet', reply: '계약이 끝나면 팀을 떠납니다.' }] });
       }
-      if (s.renew['let:' + p.id] && today >= c.end) { delete s.renew['let:' + p.id]; this.move(p, t.id, null); Market.post(`[오피셜] ${t.short}, ${p.name} 코치와 결별`, `${Sim.josa(t.name, '이', '가')} 계약이 끝난 ${p.name} 코치와 작별했습니다.`, null); }
+      if ((s.renew['let:' + p.id] || App.state.sxAuto === false) && today >= c.end) {   // 자동 연장을 끈 커리어: 재계약하지 않은 코치는 끝나는 날 떠난다 (설정 › 코치 계약 자동 연장)
+       delete s.renew['let:' + p.id]; this.move(p, t.id, null); Market.post(`[오피셜] ${t.short}, ${p.name} 코치와 결별`, `${Sim.josa(t.name, '이', '가')} 계약이 끝난 ${p.name} 코치와 작별했습니다.`, null); }
     });
     // 코치 빼가기
     const stove = Market.stove(today);

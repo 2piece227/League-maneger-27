@@ -210,7 +210,8 @@ Engine.on(today => {
   (t.staff || []).forEach(p => {
     const c = Contract.of(p, t);
     if (!c.end || Contract.due(c.end) >= today) return;
-    if (typeof StaffC !== 'undefined' && StaffC.st().renew['let:' + p.id]) return;   // 내보내기로 정한 코치 (js/staffc.js)
+    if (typeof StaffC !== 'undefined' && StaffC.st().renew['let:' + p.id]) return;
+    if (App.state.sxAuto === false) return;   // 설정에서 자동 연장을 껐다 → 계약이 끝나면 떠난다 (js/staffc.js)   // 내보내기로 정한 코치 (js/staffc.js)
     const end = Contract.addYears(c.end, 1);
     Contract.put(p.id, { ...c, end }, 'auto'); p.contractEnd = end;
     Inbox.push({ from: board, subject: `${p.name} 코치 계약 1년 연장`, link: 'club-staff', body: `${p.name} 코치의 계약이 끝나 사무국이 같은 조건으로 1년 연장했습니다. 새 만료일은 ${Fmt.dayLabel(end)}입니다.` });
