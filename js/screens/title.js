@@ -95,6 +95,7 @@ Screens.title = {
   actions: {
     ranking() { if (typeof Ranking !== 'undefined') Ranking.open(); },
     discord() { window.open(G.DISCORD, '_blank', 'noopener'); },
+    instagram() { window.open('https://www.instagram.com/trip1ec0de/', '_blank', 'noopener'); },
     home() { location.href = '/'; },
     updates() { Updates.open(); },
     new() {

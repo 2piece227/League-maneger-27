@@ -86,7 +86,7 @@
   .tt-top { flex-direction: column; align-items: stretch; gap: 10px; }
   .tt-mark { justify-content: center; } .tt-mark small { display: none; }
   #screen-title.tt .t2-sub { justify-content: center; flex-wrap: wrap; }
-  #screen-title.tt .t2-sub .t2-mini { padding: 7px 11px; } #screen-title.tt .t2-sub .t2-mini b { font-size: 12px; }
+  #screen-title.tt .t2-sub { gap: 5px; } #screen-title.tt .t2-sub .t2-mini { padding: 6px 9px; } #screen-title.tt .t2-sub .t2-mini b { font-size: 11.5px; }
   #screen-title.tt .title-left { padding: 18px 0 12px; justify-content: flex-start; }
   #screen-title.tt .logo-block { margin-bottom: 20px; }
   #screen-title.tt .logo-main { font-size: 68px; }

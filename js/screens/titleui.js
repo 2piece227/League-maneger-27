@@ -10,7 +10,7 @@
     el.classList.add('t2');
     // 보조 메뉴(설정 · 업데이트 노트 · 디스코드)는 아래 한 줄로
     const sub = document.createElement('div'); sub.className = 't2-sub';
-    ['settings', 'updates', 'ranking', 'discord', 'home'].forEach(k => { const b = menu.querySelector(`[data-action="${k}"]`); if (b) { b.classList.add('t2-mini'); sub.appendChild(b); } });
+    ['settings', 'updates', 'ranking', 'discord', 'instagram', 'home'].forEach(k => { const b = menu.querySelector(`[data-action="${k}"]`); if (b) { b.classList.add('t2-mini'); sub.appendChild(b); } });
     menu.after(sub);
     // AP26 올프로 투표 배너 (진행 중일 때만)
     const vb = document.createElement('div'); vb.className = 't2-vbox'; sub.before(vb);
