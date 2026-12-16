@@ -22,7 +22,7 @@ const AdminLog = {
   async load(what) {
     try {
       if (what === 'dash') this.data = await this.call('admin_dashboard', { p_days: this.days >= 91 ? 0 : this.days });
-      if (what === 'logs') { this.logs = await this.call('admin_logs'); try { this.ipl = await this.call('admin_iplist'); this.iplErr = ''; } catch (e) { this.ipl = null; this.iplErr = e.message; } }
+      if (what === 'logs') { this.logs = await this.call('admin_logs'); this.ipKeep(this.logs); try { this.bans = await this.call('admin_bans'); } catch (e) {} }
       if (what === 'bans') this.bans = await this.call('admin_bans');
       this.err = '';
     } catch (e) { this.err = e.message; }
@@ -139,25 +139,35 @@ const AdminLog = {
     return `<div class="al-term"><div class="al-term-bar"><i></i><i></i><i></i><span>활동 로그 — 최근 ${L.length}건 (최대 100줄, 이전 기록 자동 삭제) · 형식: [시간] 유저 이름/로그인 유무/IP/모드/내용</span></div>
       <div class="al-term-body">${rows}<div class="al-tl al-cur">$ <span class="al-blink">▍</span></div></div></div>${this.suspects(L)}${this.ipList()}`;
   },
-  // IP 목록: 계정(기기)별 IP 전부 — 줄 수 제한 없음 (supabase/migrations/20261216000000_ip_list.sql 의 ip_seen)
+  // IP 목록: 로그 탭에 불러온 로그를 이 브라우저에 계속 모아 둔다 (서버 SQL 없음 · 줄 수 제한 없음)
+  //   이름별로 IP · 모드 · 처음/마지막 본 때. 이 기기에서 로그 탭을 열거나 새로고침할 때만 쌓인다 (안 본 사이 100줄 밖으로 밀린 기록은 없음)
   //   상태: 밴된 IP가 있으면 정지 · IP 6개 이상이거나 한 IP를 이름 SUS.ipNames개 이상이 쓰면 의심
+  IPK: 'lm27_admin_ipseen',
+  ipLoad() { try { return JSON.parse(localStorage.getItem(this.IPK)) || {}; } catch (e) { return {}; } },
+  ipKeep(L) {
+    const S = this.ipLoad(); let n = Object.keys(S).length;
+    [...(L || [])].reverse().forEach(r => {
+      const w = r.who || '?', t = r.at; const p = S[w] ||= { sn: ++n, ips: {}, mode: '', at: t };
+      if (r.mode) p.mode = r.mode; if (t > p.at) p.at = t;
+      if (r.ip) { const q = p.ips[r.ip] ||= { f: t, l: t }; if (t < q.f) q.f = t; if (t > q.l) q.l = t; }
+    });
+    try { localStorage.setItem(this.IPK, JSON.stringify(S)); } catch (e) {}
+    this.ipl = S;
+  },
   ipSort: 'name',
   ipList() {
-    if (this.iplErr) return `<div class="al-err">⚠ IP 목록: ${this.esc(this.iplErr)}</div>`;
-    const D = this.ipl || {}, R = D.rows || [], ban = new Set(D.banned || []), by = new Map(), ipWho = new Map();
-    R.forEach(r => { (by.get(r.dev) || by.set(r.dev, []).get(r.dev)).push(r); (ipWho.get(r.ip) || ipWho.set(r.ip, new Map()).get(r.ip)).set(r.dev, r.who || '?'); });
-    const list = [...by.entries()].map(([dev, X]) => {
-      X.sort((a, b) => new Date(a.first) - new Date(b.first));
-      const last = X.reduce((a, b) => new Date(b.last) > new Date(a.last) ? b : a), ips = X.map(x => x.ip);
-      const same = ips.map(ip => { const o = [...ipWho.get(ip)].filter(([d]) => d !== dev).map(([, w]) => w); return o.length ? `${ip}: ${o.join(', ')}` : ''; }).filter(Boolean);
-      const shared = ips.some(ip => ipWho.get(ip).size >= this.SUS.ipNames);
-      const st = ips.some(ip => ban.has(ip)) ? '정지' : ips.length > 5 || shared ? '의심' : '정상';
-      return { who: last.who || '?', sn: String(dev).replace(/-/g, '').slice(0, 8), mode: last.mode || '—', ips, st, same: [...same, ...(ips.length > 5 ? [`추가 IP: ${ips.slice(5).join(', ')}`] : [])].join(' / ') };
+    const St = this.ipl || this.ipLoad(), ban = new Set(((this.bans || {}).list || []).map(x => x.ip)), ipWho = new Map();
+    const P = Object.entries(St).map(([who, p]) => ({ who, p, ips: Object.entries(p.ips).sort((a, b) => a[1].f < b[1].f ? -1 : 1).map(x => x[0]) }));
+    P.forEach(x => x.ips.forEach(ip => (ipWho.get(ip) || ipWho.set(ip, new Set()).get(ip)).add(x.who)));
+    const list = P.map(({ who, p, ips }) => {
+      const same = ips.map(ip => { const o = [...ipWho.get(ip)].filter(w => w !== who); return o.length ? `${ip}: ${o.join(', ')}` : ''; }).filter(Boolean);
+      const st = ips.some(ip => ban.has(ip)) ? '정지' : ips.length > 5 || ips.some(ip => ipWho.get(ip).size >= this.SUS.ipNames) ? '의심' : '정상';
+      return { who, sn: String(p.sn).padStart(4, '0'), mode: p.mode || '—', ips, st, same: [...same, ...(ips.length > 5 ? [`추가 IP: ${ips.slice(5).join(', ')}`] : [])].join(' / ') };
     });
     const fz = x => x.mode === '판타지' ? 0 : 1, S = this.ipSort;
     list.sort((a, b) => (S === 'career' ? 1 - fz(a) - (1 - fz(b)) : S === 'fantasy' ? fz(a) - fz(b) : 0) || a.who.localeCompare(b.who, 'ko'));
     const rows = list.map(x => `<tr class="al-ip-${x.st === '정지' ? 'ban' : x.st === '의심' ? 'sus' : 'ok'}"><th>${this.esc(x.who)}</th><td>${x.sn}</td><td>${this.esc(x.mode)}</td>${[0, 1, 2, 3, 4].map(i => `<td class="ip">${this.esc(x.ips[i] || '')}</td>`).join('')}<td>${x.st}</td><td>${this.esc(x.same)}</td></tr>`).join('');
-    return `<div class="al-sub al-ip-head">IP 목록 <small>계정(기기)별 · ${list.length}명 · 줄 수 제한 없음</small>
+    return `<div class="al-sub al-ip-head">IP 목록 <small>이름별 · ${list.length}명 · 이 브라우저에 계속 모음 (줄 수 제한 없음)</small>
       <span class="al-ip-sort">${[['name', '닉네임'], ['career', '커리어 우선'], ['fantasy', '판타지 우선']].map(([k, l]) => `<button data-ips="${k}"${S === k ? ' class="on"' : ''}>${l}</button>`).join('')}</span></div>
       <div class="al-ip-wrap">${this.tbl(['닉네임', '일련번호', '모드', 'IP1', 'IP2', 'IP3', 'IP4', 'IP5', '상태', '동일IP계정'], rows)}</div>`;
   },
