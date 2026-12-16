@@ -2,7 +2,7 @@
 //   팀 경력: 지금 팀(입단일: Fame.joined) + 게임 중 떠난 팀(Persona.hist = App.state.careerT). 실제 과거 경력은 data/careers.json이 생기면 붙인다
 //   우승 경력: Awards 수상 기록(App.state.aw.hon). 대회 우승(worlds · intl · league)은 트로피, 나머지는 개인 수상
 const PPCareer = {
-  HOW: { expired: '계약 만료', released: '방출', moved: '이적', traded: '트레이드' },
+  HOW: { expired: '계약 만료', released: '방출', moved: '이적', traded: '트레이드', retired: '은퇴', military: '입대' },
   TEAMK: ['worlds', 'intl', 'league'],
   team(id) { return (App.db.teams || []).find(t => t.id === id) || null; },
   ym(d) { return d ? d.slice(0, 7).replace('-', '.') : '?'; },
