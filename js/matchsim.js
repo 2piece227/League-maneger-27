@@ -128,7 +128,10 @@ const Rift = {
   // 그물 위 최단 경로 (A*, 결과는 기억해 둔다)
   route(a, b) {
     const key = a * 4096 + b, hit = this.rc.get(key); if (hit) return hit;
-    const P = this.P, n = P.length, gs = new Float32Array(n).fill(1e9), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n), h = i => { const dx = P[i][0] - P[b][0], dy = P[i][1] - P[b][1]; return Math.sqrt(dx * dx + dy * dy); };
+    const P = this.P, n = P.length, h = i => { const dx = P[i][0] - P[b][0], dy = P[i][1] - P[b][1]; return Math.sqrt(dx * dx + dy * dy); };
+    // 작업 배열은 다시 쓴다 (매번 새로 만들던 것 — 같은 초기값으로 채우므로 결과는 같다)
+    if (!this._rw || this._rw.n !== n) this._rw = { n, gs: new Float32Array(n), prev: new Int32Array(n), done: new Uint8Array(n) };
+    const gs = this._rw.gs.fill(1e9), prev = this._rw.prev.fill(-1), done = this._rw.done.fill(0);
     // 힙: [값, 점] 쌍 대신 두 배열 (비교 · 자리 바꿈 순서는 예전과 똑같다)
     const hk = [h(a)], hv = [a]; gs[a] = 0;
     const sw = (i, j) => { const k = hk[i]; hk[i] = hk[j]; hk[j] = k; const v = hv[i]; hv[i] = hv[j]; hv[j] = v; };
