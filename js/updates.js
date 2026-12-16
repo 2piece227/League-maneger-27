@@ -4,6 +4,37 @@ const Updates = {
   KEY: 'lm27.updSeen',
   LIST: [
     {
+      v: '2.0.0', date: '2026.12.16', title: '새 경기 엔진 v3 · 새 중계 화면 · 커리어 개편',
+      sections: [
+        { h: '✨ 새 기능', items: [
+          '경기 엔진 v3 — 챔피언 173명의 스킬과 전투 · 운영을 새로 만든 엔진입니다. 설정에서 v3 · v2를 고를 수 있고, 다음 경기부터 적용됩니다.',
+          'v3 중계 화면 — 회색 체력(파이크 · 문도 W · 탐 켄치 · 세트 투지)과 사건으로 걸리는 패시브 버프(P 아이콘 · 남은 시간)를 보여 줍니다.',
+          '인트로 — 게임을 열면 TRIP1EC0DE 스튜디오 영상이 나오고, 이어서 짧은 고지 한 장이 잠깐 떴다가 넘어갑니다. 화면을 누르면 건너뜁니다.',
+          '메인 화면 — 새 디자인입니다. 위에 메뉴, 가운데 이어하기 · 커리어 · 판타지 카드를 한눈에 볼 수 있게 바꿨습니다.',
+          '색감 — 게임 전체의 강조색을 금색에서 청록 · 파랑으로 바꿨습니다. 트로피 · MVP · 경기 골드처럼 금색이 어울리는 곳은 그대로입니다.',
+          '접속이 끊겼다 다시 열면 모드 선택 화면부터 시작하고, 끊기기 직전 커리어를 이어할 수 있는 카드를 보여 줍니다.',
+          '커리어 — 감독 평판이 오르내린 기록을 커리어 화면에서 볼 수 있습니다.',
+          '커리어 — 1군 자리가 비면 2군 선수를 자동으로 올리고 메일로 알려 줍니다.',
+          '커리어 — 감독 재계약 회의(만료 30일 · 5일 전)에서 목표와 영입 예산을 함께 협상하고, 시즌 목표는 매 시즌 협상합니다.',
+          '커리어 — 은퇴 선수 화면, 라커룸 선수 교체(시리즈 한정), 선수 · 구단 옵션 미리 결정이 추가됐습니다.',
+          '설정 · 코칭스태프 — 코치 계약 자동 연장을 켜고 끌 수 있습니다.',
+          '불러오기 — 커리어 삭제 옆에 최근 저장으로 바로 시작하는 버튼이 생겼습니다.',
+        ] },
+        { h: '🔧 변경 사항', items: [
+          '스카우트 — 배정한 지역에 맞춰 보고서가 나오고, 실제 인원 수를 보여 줍니다.',
+          '개인 방송 요청 — 팀은 30일, 선수마다 90일 간격을 둡니다.',
+          '재정 — 재정 등급과 예산 기준(2027 로스터 연봉)을 다시 맞췄습니다.',
+          '설정 — 인트로 건너뛰기에 스튜디오 영상도 함께 생략됩니다.',
+          '[버그] 교체 출전 선수의 출전 불만이 잘못 생기던 문제, 예전 세이브에서 시즌 목표 회의가 두 번 열리던 문제를 고쳤습니다.',
+          '[버그] 소리가 일시정지가 풀리거나 음악 끔을 무시하던 문제를 고쳤습니다.',
+        ] },
+        { h: '⚡ 최적화', items: [
+          '경기 엔진 v3 — 계산을 가볍게 해 경기 계산이 약 10% 빨라졌습니다. 경기 결과와 판단은 예전과 같습니다.',
+          '커리어 — 날짜 계산 · 능력치 평균 · 기본 챔피언 · FA 정렬을 가볍게 했습니다.',
+        ] },
+      ],
+    },
+    {
       v: '1.1.4', date: '2026.12.14', title: '경기 중계 · 해설 개편 · 최적화',
       sections: [
         { h: '✨ 새 기능', items: [
@@ -1138,18 +1169,18 @@ const Updates = {
   returning() { try { return SaveSystem.any(); } catch (e) { return false; } },
   seen() { try { return localStorage.getItem(this.KEY); } catch (e) { return null; } },
   isNew() { return this.seen() !== this.latest().v; },
-  mark() { try { localStorage.setItem(this.KEY, this.latest().v); } catch (e) {} document.querySelectorAll('.upd-new').forEach(x => x.remove()); },
+  mark() { try { localStorage.setItem(this.KEY, this.latest().v); } catch (e) {} document.querySelectorAll('.upd-new').forEach(x => x.remove()); document.querySelectorAll('.tb-upd.has-new').forEach(x => x.classList.remove('has-new')); },
 
   body(list = this.LIST) {
     return list.map((u, i) => `
-      <article class="upd ${i ? 'old' : ''}">
-        <header><b>v${u.v}</b><span>${u.date}</span><h3>${window.LM_BETA ? u.title : u.title.replace(/ · 판타지 팩 미리보기| \(베타\)/g, '')}</h3></header>
-        ${u.intro ? `<p class="upd-intro">${u.intro}</p>` : ''}
-        ${u.sections.filter(s => window.LM_BETA || !/판타지/.test(s.h)).map(s => `<section><h4>${s.h}</h4><ul>${s.items.map(x => `<li>${x.replace(/^\[버그\]\s*/, '<i class="upd-bug">버그 수정</i> ')}</li>`).join('')}</ul></section>`).join('')}
-      </article>`).join('');
+      <details class="upd ${i ? 'old' : ''}"${i ? '' : ' open'}>
+        <summary><b>v${u.v}</b><span>${u.date}</span><h3>${window.LM_BETA ? u.title : u.title.replace(/ · 판타지 팩 미리보기| \(베타\)/g, '')}</h3></summary>
+        <div class="upd-bd">${u.intro ? `<p class="upd-intro">${u.intro}</p>` : ''}
+        ${u.sections.filter(s => window.LM_BETA || !/판타지/.test(s.h)).map(s => `<section><h4>${s.h}</h4><ul>${s.items.map(x => `<li>${x.replace(/^\[버그\]\s*/, '<i class="upd-bug">버그 수정</i> ')}</li>`).join('')}</ul></section>`).join('')}</div>
+      </details>`).join('');
   },
   open() {
-    UI.modal({ title: `업데이트 노트 <small class="upd-cur">현재 v${this.latest().v}</small>`, body: `<div class="upd-wrap">${this.body()}</div>`, actions: [{ label: '닫기', primary: true }] });
+    UI.modal({ title: `업데이트 노트 <small class="upd-cur">현재 v${this.latest().v} · 지금까지 업데이트 ${this.LIST.length}번</small>`, body: `<div class="upd-wrap">${this.body()}</div>`, actions: [{ label: '닫기', primary: true }] });
     const m = document.querySelector('.modal-back:last-child .modal'); if (m) m.classList.add('upd-modal');
     this.mark();
   },

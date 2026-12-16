@@ -39,7 +39,8 @@ const Talk = {
     // 2. 개인 방송 요청 (한 달에 한 번쯤, 비시즌에 더 자주)
     if (this.r(today + 'stream') < (Market.stove(today) ? .06 : .025)) {
       const ps = t.players.filter(x => x.role !== 'COACH'), p = ps[Math.floor(this.r(today + 'sp') * ps.length)];
-      if (p && Engine.once('talk:stream:' + p.id + ':' + today.slice(0, 7))) this.push({ from: { name: p.name, role: 'player', photo: p.photo }, subject: `${p.name}, 개인 방송을 하고 싶다고 합니다`, due: 3, ctx: { pid: p.id, player: p.name },
+      const S = (App.state.talkGap ||= {}), gap = d => !d || Fmt.daysBetween(d, today) >= 30, gapP = d => !d || Fmt.daysBetween(d, today) >= 90;   // 같은 요청이 몇 주마다 돌아오지 않게: 팀 전체 30일 · 같은 선수 90일에 한 번
+      if (p && gap(S.stream) && gapP(S['stream:' + p.id]) && Engine.once('talk:stream:' + p.id + ':' + today.slice(0, 7)) && (S.stream = S['stream:' + p.id] = today)) this.push({ from: { name: p.name, role: 'player', photo: p.photo }, subject: `${p.name}, 개인 방송을 하고 싶다고 합니다`, due: 3, ctx: { pid: p.id, player: p.name },
         body: [`감독님, 쉬는 날 개인 방송을 좀 하고 싶습니다. 팬들이 계속 요청하기도 하고요. 연습에는 지장 없게 하겠습니다.`, `감독님, 팬분들이 방송 언제 하냐고 계속 물어보셔서요. 쉬는 날에 두세 시간 정도만 켜도 될까요?`, `감독님, 솔랭 방송을 해 보고 싶습니다. 연습 겸 할 수 있어서 손해는 없을 것 같아요.`][Math.floor(this.r(today + 'sv') * 3)],
         choices: [
           { label: '허락한다', fx: { fans: 2, morale: 1 }, act: 'condDelta', arg: -1, reply: '팬들이 반가워합니다. 다만 연습 시간이 조금 줄었습니다.' },
@@ -69,7 +70,7 @@ const Talk = {
         ] });
     });
     // 6. 후보 선수의 출전 요청 (후보가 있을 때 두 달에 한 번쯤)
-    const subs = t.players.filter(p => p.sub && p.role !== 'COACH');
+    const lp = App.state.lp || {}, subs = t.players.filter(p => p.sub && p.role !== 'COACH' && !(lp[p.id] && Fmt.daysBetween(lp[p.id], today) <= 14));   // 최근 2주 안에 공식전에 뛴 후보(라커룸 교체 · 로테이션)는 출전 기회를 묻지 않는다
     if (subs.length && !S.promise && this.r(today + 'sub') < .02) {
       const p = subs[Math.floor(this.r(today + 'sb') * subs.length)];
       if (Engine.once('talk:sub:' + p.id + ':' + today.slice(0, 7))) this.push({ from: { name: p.name, role: 'player', photo: p.photo }, subject: `${p.name}, 출전 기회를 묻습니다`, due: 3, ctx: { pid: p.id, player: p.name },

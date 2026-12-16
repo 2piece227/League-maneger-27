@@ -58,6 +58,8 @@ const World = {
     return App.state.rel;
   },
   morale() { return (App.state.morale ||= {}); },
+  // 감독 평판 변화 기록 (커리어 › 감독 › 평판의 '평판 기록'에 보인다)
+  repLog(label, v) { const L = (App.state.repLog ||= []); L.push([Clock.today(), String(label).slice(0, 60), v]); if (L.length > 200) L.splice(0, L.length - 200); },
   ledger() { return (App.state.ledger ||= []); },
 
   // fx: { board, squad, fans, media, rep, money, morale(대상 선수), moraleAll } → 바뀐 내용 문구
@@ -67,7 +69,7 @@ const World = {
       if (!v) return;
       const sign = v > 0 ? '+' : '';
       if (k in this.KEYS) { r[k] = clamp(r[k] + v); out.push(`${this.KEYS[k]} ${sign}${v}`); }
-      else if (k === 'rep' && App.state.manager) { App.state.manager.reputation = clamp(App.state.manager.reputation + v); out.push(`감독 평판 ${sign}${v}`); }
+      else if (k === 'rep' && App.state.manager) { App.state.manager.reputation = clamp(App.state.manager.reputation + v); World.repLog(ctx.rep || (typeof Rel !== 'undefined' && Rel.why) || (ctx.ledger || '').replace(/ 상금$/, '') || '기타', v); out.push(`감독 평판 ${sign}${v}`); }
       else if (k === 'money') { this.ledger().push({ date: Clock.today(), label: ctx.ledger || '기타', amount: v }); out.push(`구단 수입 ${sign}${Player.money(v / 1e8)} 원`); }
       else if (k === 'morale' && ctx.pid) { const m = this.morale(); m[ctx.pid] = (m[ctx.pid] || 0) + v * Coach.moraleMul(Roster.team(), v);   /* 선수 관리 · 정신적 지주 */ out.push(`${ctx.player} 사기 ${sign}${v}`); }
       else if (k === 'moraleAll') { const m = this.morale(), f = Coach.moraleMul(Roster.team(), v); Roster.team().players.forEach(p => m[p.id] = (m[p.id] || 0) + v * f); out.push(`선수단 사기 ${sign}${v}`); }
@@ -91,8 +93,6 @@ const Engine = {
   clockTime() {
     const d = Clock.today(), r = G.rand(App.state.seed + d, 'time' + this.today.length), last = Inbox.list().filter(x => x.date === d).map(x => x.time || '').sort().at(-1);
     let min = last ? +last.slice(0, 2) * 60 + +last.slice(3, 5) + 10 + Math.floor(r * 4) * 10 : 9 * 60 + Math.floor(r * 12) * 10;
-    // 오늘 우리 경기가 끝났으면 그 뒤 메시지는 경기 시작 2시간 반 뒤부터 (19:00 경기 뒤 메시지가 09:40으로 찍히던 문제)
-    try { const id = App.state.teamId, done = Season.st(), m = id && Schedule.forTeam(id).find(x => x.t.slice(0, 10) === d && done[x.id]); if (m && /T\d\d:\d\d/.test(m.t)) { const st = +m.t.slice(11, 13) * 60 + +m.t.slice(14, 16) + 150; if (min < st) min = st + Math.floor(r * 3) * 10; } } catch (e) {}
     min = Math.min(min, 23 * 60 + 50);
     return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
   },

@@ -19,6 +19,7 @@ const Data = {
       Contract.stars = c.stars || {};
       this.attachCl(db.teams, cl);
       this.applyMilitary([...db.teams, db.free], c.military || {});
+      this.milNew = ((c.military || {}).exemptNew) || [];   // 새 커리어부터만 면제 (Game.start가 세이브의 병역 기록에 넣는다)
       db.history.worlds = MOCK.worldsHistory.map(w => ({ ...w, logo: (h.worldsLogos || {})[w.page || w.team] || ((db.teams || []).find(t => t.name === w.team) || {}).logo || null, photo: (h.worldsPhotos || {})[w.year] || w.photo0 || null }));
       db.source = 'scraped';
     } catch (e) {
@@ -133,14 +134,15 @@ const Game = {
   // 새 커리어: 이전 커리어의 진행 상태(날짜·경기 결과·메시지·이적…)를 모두 비우고 시작한다.
   // 이미 다른 커리어를 한 번 돌린 페이지면 선수 데이터가 메모리에서 바뀌어 있으므로 페이지를 새로 읽고 시작한다.
   start(manager, team, extra) {   // extra: 처음부터 상태에 넣을 값 (판타지 모드: { fantasy })
-    try { if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch (e) {}   // 새 커리어 · 판타지는 홈에서 시작 (전에 보던 화면 주소가 남아 창단 직후 설정 > 저장으로 가던 문제)
     const fresh = { settings: App.state.settings, manager, leagueId: App.state.leagueId || team.league, teamId: team.id, ...(extra || {}) };
     fresh.seed = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
     fresh.cupV2 = true;
     fresh.potV2 = true;
     fresh.attrV2 = true;   // 1.1.0 능력치: 리그 보정 다시 (data/attributes-auto-v2.json) · 해태 특별 잠재력 없음
     fresh.econV2 = true;   // 1.1.0 경제 밸런스: 예산 = 실제 연봉 + 재정 여유 · 완만한 연봉 곡선 · 우승 요구 OVR 90+ · 플옵/리빌딩 약속 (예전 세이브는 예전 방식)
+    fresh.life = { mil: Object.fromEntries((Data.milNew || []).map(id => [id, { v: 'exempt', why: 'special' }])) };   // 새 커리어부터 병역 면제 (data/custom.json military.exemptNew: Rich · Teddy)
     fresh.fameV2 = true;   // 1.1.0 구단 명성 관성: 꼭대기일수록 오르내리기 어렵고, 한 해 상승 +15 · 명문 하락 −6까지 (js/fame2.js upT)
+    fresh.bud27 = true;    // 예산 기준 연봉 = 2027 로스터 연봉 (js/club.js pay27). 예전 세이브는 시작 로스터 기준 그대로
     fresh.stoveV2 = true;   // 1.1.0 스토브리그: 아무것도 안 건드리면 2027 공식 결과대로 (js/stove.js)   // 1.1.0 잠재력: 2군 기록 기반 + 세이브마다 다른 유망주 (js/squad.js). 예전 세이브는 예전 방식   // LCK컵 새 그룹 드래프트 · 그룹 대항전 (js/cupdraft.js). 예전 세이브는 예전 방식
     if (App.careerActive) return SaveSystem.restart({ state: fresh });
     App.state = fresh;

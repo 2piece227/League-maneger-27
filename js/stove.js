@@ -78,7 +78,9 @@ const Stove = {
   // 이 팀에 그 포지션으로 실제 들어올 선수가 아직 안 왔나 (AI가 그 자리를 다른 FA로 먼저 채우지 않게)
   incoming(t, role, today = Clock.today()) {
     if (!this.on() || !t || t.id === this.my()) return false;
-    return Object.entries(this.plans()).some(([pid, P]) => {
+    // 계획 목록은 불러올 때 한 번 만들고 바뀌지 않는다 → 들어갈 팀별로 묶어 두고 그 팀 것만 본다 (예전: 매번 전체 계획을 훑음 · 결과 같음)
+    const PL = this.plans(); if (this._btP !== PL) { this._btP = PL; this._bt = {}; Object.entries(PL).forEach(e => (this._bt[e[1].to] ||= []).push(e)); }
+    return (this._bt[t.id] || []).some(([pid, P]) => {
       if (P.to !== t.id || P.cl || !this.follows(pid)) return false;
       const hit = Player.find(pid); if (!hit || hit.p.role !== role || hit.t.id === t.id) return false;
       // 계획이 깨졌으면 기다리지 않는다: 우리 팀이 먼저 데려갔거나 · 원래 팀 말고 다른 팀에 있거나 · 입단 예정일 2주가 지났으면 그 자리는 일반 AI 규칙으로 채운다

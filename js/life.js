@@ -12,7 +12,7 @@ const Life = {
   ENLIST_MIN: 2027,          // 유예: 가장 빠른 입대 시즌
   SERVICE_DAYS: 548,         // 18개월
   BACK: [.10, .25],          // 전역 뒤 복귀 확률 (입대 전 OVR 85 이상이면 뒤쪽)
-  st() { const s = (App.state.life ||= {}); ['retired', 'service', 'dance', 'mil', 'coaches', 'rookies', 'ask', 'cask'].forEach(k => s[k] ||= {}); return s; },
+  st() { const s = (App.state.life ||= {}); ['retired', 'service', 'dance', 'mil', 'coaches', 'rookies', 'ask'].forEach(k => s[k] ||= {}); return s; },
   r(...k) { return G.rand((App.state.seed || '') + ':life:' + k.join(':'), 'lf'); },
   year(d) { return +String(d).slice(0, 4); },
 
@@ -34,8 +34,6 @@ const Life = {
   canDelay(p, cy) { if ((this.st().mil[p.id] || {}).ext || this.year(p.birthdate) + 30 <= cy) return false; const amb = ((p.attributes || {}).hidden || {}).ambition || 11; return (p.ovr || 0) >= 85 || ((p.ovr || 0) >= 80 && amb >= 14); },
   delay(p, t, why) {
     this.st().mil[p.id] = { v: 'none', ext: 30, why };
-    const rc = Contract.rec(p.id);   // 입대 기한 때문에 잘렸던 계약은 원래 만료일로 (새 기한 안에서)
-    if (rc && rc.want) { const e0 = rc.end, nc = Contract.put(p.id, { ...rc }); if (t && t.id === App.state.teamId && nc.end !== e0) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 계약 기간 복원`, body: `입영 연기로 입대 기한에 맞춰 줄였던 계약이 원래대로 ${nc.end.replace(/-/g, '.')}까지 이어집니다.` }); }
     Market.post(`[병역] ${p.name}, 입영 연기`, `${Sim.josa(p.name, '이', '가')} 입영을 연기했습니다. ${this.year(p.birthdate) + 30}년 시즌까지 현역으로 뜁니다.`, p.id);
     if (t && t.id === App.state.teamId) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 입영 연기`, body: `${Sim.josa(p.name, '이', '가')} 입영을 연기했습니다 (만 30세 상한). 입대 기한은 ${this.year(p.birthdate) + 30}년 시즌 뒤입니다.` });
   },
@@ -75,7 +73,6 @@ const Life = {
     const stv = Schedule.events.find(e => e.kind === 'stove' && e.end === today); if (stv) this.unsigned(today);
     Object.entries(s.service).forEach(([pid, x]) => { if (x.until <= today) this.discharge(pid, x, today); });
     Object.entries(s.ask).forEach(([pid, a]) => { if (a.due <= today) { delete s.ask[pid]; const h = Player.find(pid); if (h) this.retire(h.p, h.t, 'age'); } });
-    Object.entries(s.cask).forEach(([pid, a]) => { if (a.due <= today) this.coachLet(pid); });   // 코치 제안에 답이 없으면 다른 팀으로
   },
   // 결산: 입대 → 은퇴 → 신인
   close(cy, today) {
@@ -129,7 +126,8 @@ const Life = {
   },
   enlist(p, t, today) {
     const s = this.st();
-    s.service[p.id] = { from: today, until: Store.addDays(today, this.SERVICE_DAYS), ovr0: p.ovr || 0, name: p.name, role: p.role, team: t.id };
+    s.service[p.id] = { from: today, until: Store.addDays(today, this.SERVICE_DAYS), ovr0: p.ovr || 0, name: p.name, role: p.role, team: t.id, age: p.age, nation: p.nation, realName: p.realName || '', nativeName: p.nativeName || '', birthdate: p.birthdate || '', photo: p.photo || null };
+    if (t.id !== 'free' && typeof Persona !== 'undefined') Persona.leave(p, t, 'military');
     delete Contract.st().contracts[p.id];
     Market.post(`[병역] ${p.name}, 군 입대`, `${t.name || ''}의 ${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '이', '가')} 병역 의무를 위해 입대합니다. 복무 기간은 18개월입니다.`, p.id);
     if (t.id === App.state.teamId) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 군 입대`, link: 'roster-first-team', body: `${Sim.josa(p.name, '이', '가')} 병역 의무를 위해 입대합니다. 전역은 ${Fmt.dayLabel(s.service[p.id].until)} 예정입니다.\n\n그동안 선수는 로스터에서 빠집니다.` });
@@ -137,7 +135,7 @@ const Life = {
   discharge(pid, x, today) {
     const s = this.st(); delete s.service[pid];
     const back = this.r('back', pid) < this.BACK[x.ovr0 >= 85 ? 1 : 0];
-    if (!back) { s.retired[pid] = { date: today, why: 'service', name: x.name, role: x.role, team: x.team }; Market.post(`[오피셜] ${x.name}, 전역 후 은퇴`, `${Sim.josa(x.name, '이', '가')} 전역과 함께 선수 생활을 마무리합니다.`, pid); Squad.apply(); return; }
+    if (!back) { s.retired[pid] = { date: today, why: 'service', name: x.name, role: x.role, team: x.team, ovr: x.ovr0, age: x.age, nation: x.nation, realName: x.realName, nativeName: x.nativeName, birthdate: x.birthdate, photo: x.photo }; Market.post(`[오피셜] ${x.name}, 전역 후 은퇴`, `${Sim.josa(x.name, '이', '가')} 전역과 함께 선수 생활을 마무리합니다.`, pid); Squad.apply(); return; }
     s.mil[pid] = { v: 'served' };
     Contract.moveTo(pid, 'free'); delete Contract.st().contracts[pid];
     Squad.apply();
@@ -178,7 +176,8 @@ const Life = {
   },
   retire(p, t, why, quiet) {
     const s = this.st(); if (s.retired[p.id]) return;
-    s.retired[p.id] = { date: Clock.today(), why, name: p.name, role: p.role, team: t && t.id, age: p.age, ovr: p.ovr };
+    s.retired[p.id] = { date: Clock.today(), why, name: p.name, role: p.role, team: t && t.id, age: p.age, ovr: p.ovr, nation: p.nation, realName: p.realName || '', nativeName: p.nativeName || '', birthdate: p.birthdate || '', photo: p.photo || null, sub: p.level === 'cl' && t && t.clTeam ? t.clTeam.name : p.level === 'academy' && t ? t.name + ' 아카데미' : undefined };   // 은퇴 선수 화면(js/retired.js)에서 쓰는 정보
+    if (t && t.id !== 'free' && typeof Persona !== 'undefined') Persona.leave(p, t, 'retired');   // 마지막 팀도 팀 경력에 남긴다
     delete Contract.st().contracts[p.id];
     if (p.gen) { delete Squad.gen()[p.id]; delete Squad.moves()[p.id]; }
     const W = { military: '입대를 앞두고', unsigned: '새 팀을 찾지 못하고', age: '', service: '' }[why] || '';
@@ -187,58 +186,21 @@ const Life = {
     this.toCoach(p, t);
     if (!quiet) Squad.apply();
   },
-  // 코치 전향: 1군 경험이 있는 23세 이상 일부 → 같은 리그 AI 팀 중 코치가 5명 미만인 팀 (예전 팀 우선)
-  //   1.1.1: 우리 팀 선수는 먼저 '우리 팀 코치로 남길까요?'를 묻는다 (7일 · 답이 없거나 보내 주면 다른 팀으로). 디스코드 피드백 '은퇴 선수 데이터 활용'
+  // 코치 전향: 1군 경험이 있는 23세 이상 일부 → 같은 리그 AI 팀 중 코치가 4명 미만인 팀 (예전 팀 우선)
   toCoach(p, t) {
     if (!p.attributes || p.gen || (p.age || 0) < 23 || p.level === 'academy') return;
     const A = p.attributes, avg = o => { const v = Object.values(o || {}); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 10; };
     const mac = avg(A.macro), men = avg(A.mental), pr = .25 + ((p.ovr || 0) >= 80 ? .1 : 0) + (mac >= 14 ? .1 : 0);
     if (this.r('coach', p.id) >= pr) return;
+    const home = App.db.teams.find(x => x.id === ((p._o || {}).team || p.team)), lg = (t && t.league) || (home || {}).league;   // FA로 은퇴했으면 원 소속 리그
+    const ok = x => x.id !== App.state.teamId && (x.staff || []).length < 5;
+    const dest = (t && t.league && ok(t) ? t : null) || (home && ok(home) ? home : null) || App.db.teams.filter(x => x.league === lg && ok(x)).sort((a, b) => this.r('cdest', p.id, a.id) - this.r('cdest', p.id, b.id))[0];
+    if (!dest) return;
     const r = k => this.r('cst', p.id, k), cl = v => Math.max(3, Math.min(17, Math.round(v)));
     const stats = { draft: cl(((A.macro || {}).mapAwareness || mac) * .5 + ((A.macro || {}).objective || mac) * .5 - 2 + (r(1) - .5) * 4), manage: cl(men - 2 + (r(2) - .5) * 5), tactic: cl(mac - 2 + (r(3) - .5) * 4), develop: cl(8 + r(4) * 7), head: false,
       traits: r(5) < .3 ? [Object.keys(Coach.TRAITS).filter(x => !Coach.TRAITS[x][3])[Math.floor(r(6) * 19)]].filter(Boolean) : [] };
-    const home = App.db.teams.find(x => x.id === ((p._o || {}).team || p.team));
-    const x = { stats, team: t && t.id, home: home && home.id, lg: (t && t.league) || (home || {}).league, p: { name: p.name, realName: p.realName, nativeName: p.nativeName, nation: p.nation, birthdate: p.birthdate, photo: p.photo, age: p.age } };
-    const my = App.state.teamId;
-    if (my && !App.state.unemployed && t && t.id === my) {
-      this.st().cask[p.id] = { ...x, due: Store.addDays(Clock.today(), 7) };
-      this.coachAsk(p.id);
-      return;
-    }
-    this.coachAway(p.id, x);
-  },
-  coachAsk(id, again) {
-    const x = this.st().cask[id]; if (!x) return; const st = x.stats;
-    const S = Coach.STATS.map(([k, l]) => `${l} ${st[k]}`).join(' · ') + (st.traits.length ? `\n특성: ${st.traits.map(k => (Coach.TRAITS[k] || [k])[0]).join(', ')}` : '');
-    Inbox.push({ from: { name: x.p.name, role: 'player', photo: x.p.photo }, subject: again ? `${x.p.name}, 코치 자리를 기다리고 있습니다` : `${x.p.name}, 코치로 새 출발하고 싶습니다`, priority: 'todo', link: 'club-staff', ctx: { pid: id },
-      body: `${again ? `코칭스태프 자리가 나면 합류하겠습니다. (${Fmt.dayLabel(x.due)}까지 기다립니다)` : '감독님, 선수 생활은 여기까지지만 이 팀에서 배운 걸 후배들에게 전하고 싶습니다. 코치로 남을 수 있을까요?'}\n\n코치 능력치: ${S}\n연봉 요구: ${Player.money(StaffC.salaryFor(st, Roster.team()))} 원 · 2년\n\n(${Fmt.dayLabel(x.due)}까지 답이 없으면 다른 팀 코치 제안을 받아들입니다)`,
-      choices: [{ label: '우리 팀 코치로 남긴다', act: 'lifeCoachKeep', reply: '코칭스태프로 함께하기로 했습니다.' }, { label: '다른 팀으로 보내 준다', act: 'lifeCoachLet', reply: '새 팀에서의 출발을 응원하기로 했습니다.' }] });
-  },
-  // AI 팀으로 (우리 팀 제외)
-  coachAway(id, x) {
-    const t = App.db.teams.find(y => y.id === x.team), home = App.db.teams.find(y => y.id === x.home);
-    const ok = y => y.id !== App.state.teamId && (y.staff || []).length < 5;
-    const dest = (t && t.league && ok(t) ? t : null) || (home && ok(home) ? home : null) || App.db.teams.filter(y => y.league === x.lg && ok(y)).sort((a, b) => this.r('cdest', id, a.id) - this.r('cdest', id, b.id))[0];
-    if (!dest) return false;
-    this.st().coaches[id] = { team: dest.id, end: `${this.year(Clock.today()) + 2}-11-16`, stats: x.stats, p: x.p };
-    Market.post(`[오피셜] ${x.p.name}, ${dest.short} 코치로 새 출발`, `현역에서 물러난 ${Sim.josa(x.p.name, '이', '가')} ${dest.name} 코칭스태프에 합류합니다.`, id, 3);
-    return dest;
-  },
-  // 우리 팀 코치로
-  coachKeep(id) {
-    const x = this.st().cask[id], my = Roster.team(); if (!x || !my) return '이미 지난 일입니다.';
-    if ((my.staff || []).length >= StaffC.MAX) return `코칭스태프가 가득 찼습니다 (${StaffC.MAX}명). 코치를 정리한 뒤 다시 답해 주세요.`;
-    delete this.st().cask[id];
-    const S = StaffC.st(); S.stats[id] = { ...x.stats };
-    StaffC.move({ id, ...x.p, role: 'COACH', made: true }, null, my.id, { salary: StaffC.salaryFor(x.stats, my), end: Contract.addYears(Contract.seasonEnd(my), 2), years: 2 });
-    Market.post(`[오피셜] ${x.p.name}, ${my.short} 코치로 새 출발`, `현역에서 물러난 ${Sim.josa(x.p.name, '이', '가')} ${my.name} 코칭스태프로 남습니다.`, id, 1);
-    return null;
-  },
-  coachLet(id) {
-    const x = this.st().cask[id]; if (!x) return; delete this.st().cask[id];
-    const d = this.coachAway(id, x);
-    if (App.state.teamId) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${x.p.name}, ${d ? d.short + ' 코치로' : '지도자 준비'}`, body: d ? `${Sim.josa(x.p.name, '이', '가')} ${d.name} 코칭스태프에 합류합니다. 코치 찾기에서 계약 만료 무렵 다시 데려올 수 있습니다.` : `${Sim.josa(x.p.name, '이', '가')} 자리가 나는 팀을 기다리며 지도자 공부를 하기로 했습니다.` });
-    Squad.apply();
+    this.st().coaches[p.id] = { team: dest.id, end: `${this.year(Clock.today()) + 2}-11-16`, stats, p: { name: p.name, realName: p.realName, nativeName: p.nativeName, nation: p.nation, birthdate: p.birthdate, photo: p.photo } };
+    Market.post(`[오피셜] ${p.name}, ${dest.short} 코치로 새 출발`, `현역에서 물러난 ${Sim.josa(p.name, '이', '가')} ${dest.name} 코칭스태프에 합류합니다.`, p.id, 3);
   },
   // 신인: LPL · LEC · LCS에 FA로 (빠진 만큼 + 2)
   rookies(cy, today, byLg) {
@@ -267,8 +229,6 @@ Engine.ACTS.lifeKeep = m => {
   if (stay) { const mo = World.morale(); mo[pid] = (mo[pid] || 0) + 1; Inbox.push({ from: { name: h.p.name, role: 'player' }, subject: `${h.p.name}, 한 시즌 더 뛰기로`, body: '감독님 말씀 듣고 마음을 바꿨습니다. 한 시즌 더 해 보겠습니다.' }); }
   else { Inbox.push({ from: { name: h.p.name, role: 'player' }, subject: `${h.p.name}, 은퇴 결정`, body: '붙잡아 주셔서 감사합니다. 그래도 지금이 떠날 때인 것 같습니다.' }); Life.retire(h.p, h.t, 'age'); }
 };
-Engine.ACTS.lifeCoachKeep = m => { const no = Life.coachKeep(m.ctx.pid); if (no) { m.choices[0].reply = no; if (Life.st().cask[m.ctx.pid]) Life.coachAsk(m.ctx.pid, true); } };
-Engine.ACTS.lifeCoachLet = m => { if (!Life.st().cask[m.ctx.pid]) { m.choices[1].reply = '이미 지난 일입니다.'; return; } Life.coachLet(m.ctx.pid); };
 Engine.ACTS.lifeLet = m => { const pid = m.ctx.pid; delete Life.st().ask[pid]; const h = Player.find(pid); if (h) Life.retire(h.p, h.t, 'age'); };
 (() => {
   const apply = Squad.apply.bind(Squad);

@@ -188,7 +188,7 @@ const Chal = {
   // ---------- 화면: 커리어 → 업적 ----------
   _cat: 'all',
   view(el) {
-    if (typeof Fantasy !== 'undefined' && Fantasy.on()) { el.innerHTML = `<div class="cr-page">${Career.head('업적', '커리어 모드 전용입니다.')}<div class="card"><p class="pk-note">업적는 커리어 모드 감독 기록으로 매깁니다. 판타지에는 없습니다.</p></div></div>`; return; }
+    if (typeof Fantasy !== 'undefined' && Fantasy.on()) { el.innerHTML = `<div class="cr-page">${Career.head('업적', '커리어 모드 전용입니다.')}<div class="card"><p class="pk-note">업적은 커리어 모드 감독 기록으로 매깁니다. 판타지에는 없습니다.</p></div></div>`; return; }
     const R = this.eval(); if (!R) { el.innerHTML = '<div class="placeholder-view"><p>업적를 불러오지 못했습니다</p></div>'; return; }
     const C = Ranking.careerScore() || { trophy: 0, score: R.total, intl: 0, S: { won: [] } }, trophy = C.trophy, T = Ranking.tier(C.score);   // 감독 티어: 랭킹과 같은 감독 점수로
     const cats = this.CATS.map(([k, ic, n]) => { const L = R.L.filter(x => x.cat === k); return { k, ic, n, p: L.reduce((s, x) => s + x.p, 0), max: L.reduce((s, x) => s + this.pts(6), 0), done: L.filter(x => x.t >= 0).length, all: L.length }; });
@@ -200,7 +200,7 @@ const Chal = {
             <i class="rk-mt-bar"><u style="width:${T.div ? T.lp : 100}%;background:${T.color}"></u></i><span class="ch-nx">${T.next ? `${UI.esc(T.next)}까지 ${T.need.toLocaleString()}점` : '마스터 · 랭킹 10위 안 그랜드마스터 · 3위 안 챌린저'}</span></div></div>
           <div class="ch-sum"><div><small>감독 점수</small><b>${C.score.toLocaleString()}</b></div><div><small>업적 포인트</small><b>${R.total.toLocaleString()}</b></div><div><small>우승 포인트</small><b>${trophy.toLocaleString()}</b></div><div><small>달성한 업적</small><b>${R.L.filter(x => x.t >= 0).length} / ${R.L.length}</b></div></div>
           ${R.titles.length ? `<div class="ch-titles"><small>칭호</small>${R.titles.map(t => `<span>${UI.esc(t)}</span>`).join('')}</div>` : ''}
-          <p class="ch-note">감독 점수 = 우승 포인트 + 업적 포인트 + 국제대회 출전(30) · 승리(1). 이 점수로 감독 티어(아이언 ~ 마스터, 단계마다 IV → I)가 정해지고 커리어 랭킹에 그대로 올라갑니다. 업적는 단계마다 아이언 5 · 브론즈 10 · 실버 20 · 골드 35 · 플래티넘 55 · 다이아 80 · 마스터 120점이 쌓입니다.</p>
+          <p class="ch-note">감독 점수 = 우승 포인트 + 업적 포인트 + 국제대회 출전(30) · 승리(1). 이 점수로 감독 티어(아이언 ~ 마스터, 단계마다 IV → I)가 정해지고 커리어 랭킹에 그대로 올라갑니다. 업적은 단계마다 아이언 5 · 브론즈 10 · 실버 20 · 골드 35 · 플래티넘 55 · 다이아 80 · 마스터 120점이 쌓입니다.</p>
         </div>
         <div class="ch-cats"><button data-c="all" class="${this._cat === 'all' ? 'on' : ''}">전체<small>${R.total.toLocaleString()}</small></button>${cats.map(x => `<button data-c="${x.k}" class="${this._cat === x.k ? 'on' : ''}"><i>${x.ic}</i>${x.n}<small>${x.p.toLocaleString()} · ${x.done}/${x.all}</small></button>`).join('')}</div>
         <div class="ch-grid">${L.map(x => this.cell(x)).join('')}</div>

@@ -4,12 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LM 27</title>
-<script src="js/beta.js?v=2612092000"></script>
-<script>
-// 신규 기능 체험하기 (설정 > 게임 설정): 켠 기기에서만 새 중계 화면 · 경기 엔진 v3 파일을 읽는다. 끄면 지금 라이브와 같은 파일
-window.LM_LAB = (() => { try { return localStorage.getItem('lm27.lab') === '1'; } catch (e) { return false; } })();
-function LMJ(n, v, only) { if (only && !LM_LAB) return; document.write('<script src="js/' + n + (LM_LAB && !only ? '.lab' : '') + '.js?v=' + v + '"><\/script>'); }
-</script>
+<script src="js/beta.js?v=2612101030"></script>
 <script>
 /* 스크립트 파일이 하나라도 못 받아지면 (모바일 데이터가 잠깐 끊김 등) 나머지만으로 돌다가 'Can't find variable: App' 같은 오류가 난다 (베타 제보, 아이폰 LTE)
    → 못 받은 파일이 있으면 자동으로 다시 읽고(두 번까지), 그래도 안 되면 어떤 파일인지 알려 준다 */
@@ -39,48 +34,46 @@ function LMJ(n, v, only) { if (only && !LM_LAB) return; document.write('<script 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Noto+Sans+KR:wght@400;500;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/main.css?v=2614151000">
-<link rel="stylesheet" href="css/portal.css?v=2612092000">
-<link rel="stylesheet" href="css/roster.css?v=2612092000">
-<link rel="stylesheet" href="css/champions.css?v=2612092000">
-<link rel="stylesheet" href="css/mastery.css?v=2612092000">
-<link rel="stylesheet" href="css/soloq.css?v=2612092000">
-<link rel="stylesheet" href="css/schedule.css?v=2612092000">
-<link rel="stylesheet" href="css/career.css?v=2612092000">
-<link rel="stylesheet" href="css/pages.css?v=2612092000">
-<link rel="stylesheet" href="css/nego.css?v=2612092000">
-<link rel="stylesheet" href="css/draft.css?v=2612092000">
-<link rel="stylesheet" href="css/draft2.css?v=2612092000">
-<link rel="stylesheet" href="css/live.css?v=2612111700">
-<link rel="stylesheet" href="css/live2.css?v=2612092000">
-<script>if (LM_LAB) document.write('<link rel="stylesheet" href="css/live3.css?v=2612111700"><link rel="stylesheet" href="css/live4.css?v=2614150000">');</script>
-<link rel="stylesheet" href="css/tutorial.css?v=2612092000">
-<link rel="stylesheet" href="css/shell.css?v=2612092000">
-<link rel="stylesheet" href="css/music.css?v=2612092000">
-<link rel="stylesheet" href="css/title2.css?v=2612112400">
-<link rel="stylesheet" href="css/meta.css?v=2612092000">
-<link rel="stylesheet" href="css/packs.css?v=2614151000">
-<link rel="stylesheet" href="css/ranking.css?v=2614150000">
-<link rel="stylesheet" href="css/fantasy.css?v=2612092000">
-<link rel="stylesheet" href="css/mobile.css?v=2614150000">
+<link rel="stylesheet" href="css/main.css?v=2616310000">
+<link rel="stylesheet" href="css/portal.css?v=2616300000">
+<link rel="stylesheet" href="css/roster.css?v=2616300000">
+<link rel="stylesheet" href="css/champions.css?v=2616300000">
+<link rel="stylesheet" href="css/mastery.css?v=2616300000">
+<link rel="stylesheet" href="css/soloq.css?v=2616300000">
+<link rel="stylesheet" href="css/schedule.css?v=2616300000">
+<link rel="stylesheet" href="css/career.css?v=2616300000">
+<link rel="stylesheet" href="css/pages.css?v=2616300000">
+<link rel="stylesheet" href="css/nego.css?v=2616300000">
+<link rel="stylesheet" href="css/draft.css?v=2616300000">
+<link rel="stylesheet" href="css/draft2.css?v=2616300000">
+<link rel="stylesheet" href="css/live.css?v=2612111200">
+<link rel="stylesheet" href="css/live2.css?v=2612101030">
+<link rel="stylesheet" href="css/live3.css?v=2616300000">
+<link rel="stylesheet" href="css/live4.css?v=2614141000">
+<link rel="stylesheet" href="css/tutorial.css?v=2614187000">
+<link rel="stylesheet" href="css/shell.css?v=2616300000">
+<link rel="stylesheet" href="css/music.css?v=2612101030">
+<link rel="stylesheet" href="css/title2.css?v=2616300000">
+<link rel="stylesheet" href="css/meta.css?v=2616300000">
+<link rel="stylesheet" href="css/packs.css?v=2612101100">
+<link rel="stylesheet" href="css/ranking.css?v=2616300000">
+<link rel="stylesheet" href="css/fantasy.css?v=2616300000">
+<link rel="stylesheet" href="css/mobile.css?v=2616300000">
+<link rel="stylesheet" href="css/title3.css?v=2616300000">
 </head>
 <body>
 <div id="app">
 
-  <!-- ============ 인트로: 고지 ============ -->
+  <!-- ============ 인트로: 스튜디오 영상 → 한 줄 고지 ============ -->
   <section id="screen-intro" class="screen">
-    <div class="intro-box">
-      <div class="intro-badge">NOTICE</div>
-      <h2 class="intro-head">시작하기 전에</h2>
-      <ul class="intro-lines">
-        <li>LM 27은 팬이 만든 <b>비영리 팬게임</b>입니다. 광고, 후원, 유료 기능이 없으며 어떠한 수익도 창출하지 않습니다.</li>
-        <li>이 게임은 <b>Riot Games의 보증이나 후원을 받지 않았으며</b>, Riot Games 및 각 리그·구단과 공식적인 관계가 없습니다.</li>
-        <li>팀·선수 명칭, 로고, 사진 등 모든 권리는 각 권리자에게 있으며, 게임 내 선수 능력치와 특성은 실제 평가가 아닌 게임용 해석입니다.</li>
-        <li>권리자의 요청이나 정책 변경에 따라 <b>예고 없이 서비스가 중단되거나 내용이 변경될 수 있습니다.</b></li>
-      </ul>
-      <p class="intro-en">LM 27 was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</p>
-      <div class="intro-prompt">화면을 누르거나 아무 키나 눌러 계속</div>
+    <video class="intro-vid" src="assets/intro/trip1ec0de.mp4" playsinline preload="auto"></video>
+    <div class="intro-note" aria-live="polite">
+      <div class="intro-note-in">
+        <b>LM 27 · 비영리 팬게임</b>
+        <p>Riot Games의 보증 · 후원을 받지 않았고, 리그 · 구단과 공식 관계가 없습니다.<br> 팀 · 선수 명칭과 이미지의 권리는 각 권리자에게 있으며, 능력치는 게임용 해석입니다.</p>
+      </div>
     </div>
+    <div class="intro-skip">화면을 누르면 건너뜁니다</div>
   </section>
 
   <!-- ============ 메인 타이틀 ============ -->
@@ -101,7 +94,7 @@ function LMJ(n, v, only) { if (only && !LM_LAB) return; document.write('<script 
           <button data-action="ranking"><b>랭킹</b><span>판타지 · 커리어 순위</span></button>
           <button data-action="discord"><b>디스코드 참여</b><span>버그 제보 · 피드백 · 베타 소식</span></button>
         </nav>
-        <div class="version">v0.4.4 · 베타</div>
+        <div class="version">v2.0.0 · 베타</div>
       </div>
 
       <div class="title-center">
@@ -259,6 +252,7 @@ function LMJ(n, v, only) { if (only && !LM_LAB) return; document.write('<script 
   <section id="screen-game" class="screen">
     <aside class="sidebar" id="sidebar">
       <div class="sb-team"><div class="tb-badge" id="tb-badge"></div><div class="sb-tname" id="sb-tname"></div></div>
+      <div class="sb-res" id="sb-res"></div>
       <nav class="tb-menu" id="tb-menu"></nav>
     </aside>
     <div class="sb-scrim"></div>
@@ -286,151 +280,170 @@ function LMJ(n, v, only) { if (only && !LM_LAB) return; document.write('<script 
 <div id="modal-root"></div>
 
 <footer class="legal">
-  LM 27 was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
+  <div class="lg-row"><b>LM 27</b><span class="lg-dot">·</span><span id="lg-ver">v2.0.0</span><span class="lg-dot">·</span><span>제작 <b>TRIP1EC0DE Team</b></span><span class="lg-dot">·</span><a href="https://discord.com/invite/exEqjKpTQ" target="_blank" rel="noopener">디스코드</a><span class="lg-dot">·</span><a href="https://www.instagram.com/trip1ec0de/" target="_blank" rel="noopener">인스타그램</a><span class="lg-c"><span class="lg-dot">·</span>© 2026 TRIP1EC0DE Team</span></div>
+  <div class="lg-law lg-warn">비인가 프로그램 사용 · 데이터 조작 · 서비스 방해 등 허가되지 않은 행위로 생기는 모든 불이익과 책임은 본인에게 있습니다.</div>
+  <div class="lg-law">LM 27 was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</div>
 </footer>
 
-<script src="js/mock-data.js?v=2612092000"></script>
-<script src="js/attributes.js?v=2612092000"></script>
-<script src="js/clock.js?v=2612092000"></script>
-<script src="js/fame.js?v=2612092000"></script>
-<script src="js/identity.js?v=2612092000"></script>
-<script src="js/coaches.js?v=2614150000"></script>
-<script src="js/stubs.js?v=2612112100"></script>
+<script src="js/mock-data.js?v=2612101030"></script>
+<script src="js/attributes.js?v=2614187800"></script>
+<script src="js/clock.js?v=2612101030"></script>
+<script src="js/fame.js?v=2612101030"></script>
+<script src="js/identity.js?v=2612101030"></script>
+<script src="js/coaches.js?v=2614186000"></script>
+<script src="js/stubs.js?v=2616110000"></script>
 <script src="js/vendor/lz-string.min.js"></script>
-<script src="js/save.js?v=2614150000"></script>
-<script src="js/backup.js?v=2612092000"></script>
-<script src="js/manager.js?v=2612092000"></script>
-<script src="js/ui.js?v=2614150000"></script>
-<script src="js/imgfix.js?v=2614151000"></script>
-<script src="js/coin.js?v=2612092000"></script>
-<script src="js/avatar.js?v=2612092000"></script>
-<script src="js/screens/intro.js?v=2612092000"></script>
-<script src="js/screens/title.js?v=2612092000"></script>
-<script src="js/screens/titleui.js?v=2614150000"></script>
-<script src="js/sha.js?v=2614187400"></script>
-<script src="js/screens/profile.js?v=2614187400"></script>
-<script src="js/screens/team.js?v=2612092000"></script>
-<script src="js/router.js?v=2612092000"></script>
-<script src="js/nav.js?v=2612125600"></script>
-<script src="js/hotkeys.js?v=2612092000"></script>
-<script src="js/updates.js?v=2614151000"></script>
-<script src="js/gameui.js?v=2614150000"></script>
-<script src="js/rivalry.js?v=2612092000"></script>
-<script src="js/schedule.js?v=2614150000"></script>
-<script src="js/portal.js?v=2614150000"></script>
-<script src="js/roster.js?v=2612112400"></script>
-<script src="js/champions.js?v=2612092000"></script>
-<script src="js/mastery-model.js?v=2612092000"></script>
-<script src="js/mastery.js?v=2612092000"></script>
-<script src="js/traits.js?v=2612092000"></script>
-<script src="js/soloq.js?v=2612092000"></script>
-<script src="js/fixtures.js?v=2612092000"></script>
-<script src="js/career.js?v=2614150000"></script>
-<script src="js/adminlog.js?v=2614187400"></script>
-<script src="js/player.js?v=2614150000"></script>
-<script src="js/recruit.js?v=2614150000"></script>
-<script src="js/match.js?v=2612092000"></script>
-<script src="js/stats.js?v=2614150000"></script>
-<script src="js/draft.js?v=2614150000"></script>
-<script src="js/draftui.js?v=2614150000"></script>
-<script src="js/tacticsui.js?v=2614150000"></script>
-<script src="js/riftwalk.js?v=2612092000"></script>
-<script>LMJ('champstats', '2614150000')</script>
-<script>LMJ('lines', '2614150000')</script>
-<script>LMJ('matchsim', '2614150000')</script>
-<script>LMJ('waves', '2612111700')</script>
-<script src="js/vision.js?v=2614150000"></script>
-<script src="js/skills.js?v=2612092000"></script>
-<script>LMJ('kits', '2612111700')</script>
-  <script>LMJ('spells', '2614150000')</script>
-<script>LMJ('engine2', '2614150000')</script>
-<script>LMJ('combat3', '2612111700', 1); LMJ('items3', '2612111700', 1); LMJ('champs3', '2612111700', 1)</script>
-<script>LMJ('objcall', '2614150000')</script>
-<script>LMJ('commentary2', '2614150000')</script>
-<script>LMJ('commentary3', '2612111700', 1)</script>
-<script>LMJ('live', '2614150000')</script>
-<script src="js/training.js?v=2612112100"></script>
-<script src="js/club.js?v=2612092000"></script>
-<script src="js/news.js?v=2612112100"></script>
-<script src="js/engine.js?v=2612112100"></script>
-<script src="js/squad.js?v=2612092000"></script>
-<script src="js/growth.js?v=2612092000"></script>
-<script src="js/contract.js?v=2612092000"></script>
-<script src="js/persona.js?v=2612092000"></script>
-<script src="js/negotiate.js?v=2612092000"></script>
-<script src="js/negotiate2.js?v=2612112100"></script>
-<script src="js/transfer.js?v=2612092000"></script>
-<script src="js/deal.js?v=2612092000"></script>
-<script src="js/market.js?v=2612112100"></script>
-<script src="js/loan.js?v=2612092000"></script>
-<script src="js/life.js?v=2612092000"></script>
-<script src="js/finance.js?v=2612092000"></script>
-<script src="js/bonus.js?v=2612092000"></script>
-<script src="js/mutual.js?v=2612092000"></script>
-<script src="js/condition.js?v=2612092000"></script>
-<script src="js/results.js?v=2612092000"></script>
-<script src="js/brackets-data.js?v=2612092000"></script>
-<script src="js/season.js?v=2614150000"></script>
-<script src="js/swiss.js?v=2612092000"></script>
-<script src="js/kespa.js?v=2612092000"></script>
-<script src="js/lpl.js?v=2612092000"></script>
-<script src="js/register.js?v=2612092000"></script>
-<script src="js/scrim.js?v=2614150000"></script>
-<script src="js/locker.js?v=2612092000"></script>
-<script src="js/lockerui.js?v=2614150000"></script>
-<script src="js/cupdraft.js?v=2614150000"></script>
-<script src="js/interviews.js?v=2612092000"></script>
-<script src="js/community.js?v=2612092000"></script>
-<script src="js/relations.js?v=2612092000"></script>
-<script src="js/meet.js?v=2612092000"></script>
-<script src="js/board.js?v=2612092000"></script>
-<script src="js/contract2.js?v=2612092000"></script>
-<script src="js/boardmeet.js?v=2612092000"></script>
-<script src="js/patch.js?v=2612092000"></script>
-<script src="js/awards.js?v=2612092000"></script>
-<script src="js/ppcareer.js?v=2614150000"></script>
-<script src="js/finance2.js?v=2612092000"></script>
-<script src="js/away.js?v=2612092000"></script>
-<script src="js/trainui.js?v=2614150000"></script>
-<script src="js/practice.js?v=2612092000"></script>
-<script src="js/staffc.js?v=2614150000"></script>
-<script src="js/coachmkt.js?v=2612092000"></script>
-<script src="js/asiangames.js?v=2612092000"></script>
-<script src="js/genmove.js?v=2612092000"></script>
-<script src="js/genpool.js?v=2612092000"></script>
-<script src="js/prospect.js?v=2612092000"></script>
-<script src="js/negotiate3.js?v=2612092000"></script>
-<script src="js/contracts-ui.js?v=2614150000"></script>
-<script src="js/surplus.js?v=2612092000"></script>
-<script src="js/stove.js?v=2612092000"></script>
-<script src="js/fame2.js?v=2612101000"></script>
-<script src="js/finance3.js?v=2612092000"></script>
-<script src="js/eventpage.js?v=2612092000"></script>
-<script src="js/pstats.js?v=2614150000"></script>
-<script src="js/champledger.js?v=2612092000"></script>
-<script src="js/newsgen.js?v=2612092000"></script>
-<script src="js/newsgen2.js?v=2612092000"></script>
-<script src="js/meta2.js?v=2612092000"></script>
-<script src="js/metaview.js?v=2612092000"></script>
-<script src="js/packs.js?v=2614151000"></script>
-<script src="js/fantasy.js?v=2614187400"></script>
-<script src="js/fzai.js?v=2612092000"></script>
-<script src="js/online.js?v=2612111700"></script>
-<script src="js/online-match.js?v=2614150000"></script>
-<script src="js/ranking.js?v=2612101500"></script>
-<script src="js/challenges.js?v=2612112400"></script>
-<script src="js/ap26vote.js?v=2612092000"></script>
-<script src="js/presence.js?v=2612092000" data-r="play"></script>
-<script src="js/cloud.js?v=2612092000"></script>
-<script src="js/cloudsave.js?v=2614150000"></script>
-<script src="js/setui.js?v=2614150000"></script>
-<script src="js/coupon.js?v=2614187500"></script>
-<script src="js/playstats.js?v=2614150000"></script>
-<script src="js/track.js?v=2614187400"></script>
-<script src="js/faces.js?v=2612092000"></script>
-<script src="js/tutorial.js?v=2612112100"></script>
-<script src="js/app.js?v=2612092000"></script>
-<script src="js/music.js?v=2612092000"></script>
+<script src="js/save.js?v=2616161500"></script>
+<script src="js/backup.js?v=2612101030"></script>
+<script src="js/manager.js?v=2612101030"></script>
+<script src="js/ui.js?v=2612101100"></script>
+<script src="js/imgfix.js?v=2612101100"></script>
+<script src="js/coin.js?v=2612101030"></script>
+<script src="js/avatar.js?v=2612101030"></script>
+<script src="js/screens/intro.js?v=2616310000"></script>
+<script src="js/screens/title.js?v=2614187700"></script>
+<script src="js/screens/titleui.js?v=2616310000"></script>
+<script src="js/sha.js?v=2614187300"></script>
+<script src="js/screens/profile.js?v=2614187300"></script>
+<script src="js/screens/team.js?v=2612101030"></script>
+<script src="js/router.js?v=2612101030"></script>
+<script src="js/nav.js?v=2614190000"></script>
+<script src="js/hotkeys.js?v=2612101030"></script>
+<script src="js/updates.js?v=2616330000"></script>
+<script>try { document.getElementById('lg-ver').textContent = 'v' + Updates.LIST[0].v; } catch (e) {}</script>
+<script src="js/footer.js?v=2616240000"></script>
+<script src="js/gameui.js?v=2614121700"></script>
+<script src="js/rivalry.js?v=2612101030"></script>
+<script src="js/schedule.js?v=2612101100"></script>
+<script src="js/portal.js?v=2614187800"></script>
+<script src="js/roster.js?v=2612111610"></script>
+<script src="js/champions.js?v=2612101030"></script>
+<script src="js/mastery-model.js?v=2612101030"></script>
+<script src="js/mastery.js?v=2612101030"></script>
+<script src="js/traits.js?v=2612101030"></script>
+<script src="js/soloq.js?v=2612101100"></script>
+<script src="js/fixtures.js?v=2612101030"></script>
+<script src="js/career.js?v=2616161600"></script>
+<script src="js/adminlog.js?v=2614187305"></script>
+<script src="js/player.js?v=2612101100"></script>
+<script src="js/recruit.js?v=2616161600"></script>
+<script src="js/match.js?v=2612101030"></script>
+<script src="js/stats.js?v=2612126200"></script>
+<script src="js/draft.js?v=2616161600"></script>
+<script src="js/draftui.js?v=2612111800"></script>
+<script src="js/tacticsui.js?v=2612101100"></script>
+<script src="js/riftwalk.js?v=2612101030"></script>
+<script src="js/champstats.js?v=2612132000"></script>
+<script src="js/lines.js?v=2612111810"></script>
+<script src="js/matchsim.js?v=2616170000"></script>
+<script src="js/waves.js?v=2616170000"></script>
+<script src="js/vision.js?v=2616170000"></script>
+<script src="js/skills.js?v=2612131500"></script>
+<script src="js/kits.js?v=2612131500"></script>
+  <script src="js/spells.js?v=2612131500"></script>
+<script src="js/engine2.js?v=2616170000"></script>
+<script src="js/combat3.js?v=2612131100"></script>
+<script src="js/items3.js?v=2616170000"></script>
+<script src="js/champs3.js?v=2612121800"></script>
+<script src="js/kit3.js?v=2616170000"></script>
+<script src="js/kits3/a.js?v=2612140700"></script>
+<script src="js/kits3/bcde.js?v=2612140800"></script>
+<script src="js/kits3/fghij.js?v=2612140100"></script>
+<script src="js/kits3/kl.js?v=2612131100"></script>
+<script src="js/kits3/mno.js?v=2612140300"></script>
+<script src="js/kits3/pqr.js?v=2612140800"></script>
+<script src="js/kits3/s.js?v=2612140800"></script>
+<script src="js/kits3/tuv.js?v=2612131100"></script>
+<script src="js/kits3/wxyz.js?v=2612131100"></script>
+<script src="js/kits3/hud.js?v=2612161000"></script>
+<script src="js/objcall.js?v=2612111800"></script>
+<script src="js/commentary2.js?v=2612111810"></script>
+<script src="js/commentary3.js?v=2612111810"></script>
+<script src="js/live.js?v=2612161000"></script>
+<script src="js/training.js?v=2612101030"></script>
+<script src="js/club.js?v=2616121000"></script>
+<script src="js/news.js?v=2612101030"></script>
+<script src="js/engine.js?v=2616161600"></script>
+<script src="js/squad.js?v=2612101030"></script>
+<script src="js/growth.js?v=2612101030"></script>
+<script src="js/contract.js?v=2614190200"></script>
+<script src="js/persona.js?v=2614190200"></script>
+<script src="js/negotiate.js?v=2612101030"></script>
+<script src="js/negotiate2.js?v=2612101030"></script>
+<script src="js/transfer.js?v=2612101030"></script>
+<script src="js/deal.js?v=2612101030"></script>
+<script src="js/market.js?v=2612101030"></script>
+<script src="js/loan.js?v=2612101030"></script>
+<script src="js/life.js?v=2614190000"></script>
+<script src="js/finance.js?v=2614187200"></script>
+<script src="js/bonus.js?v=2612101030"></script>
+<script src="js/mutual.js?v=2614190200"></script>
+<script src="js/condition.js?v=2614190300"></script>
+<script src="js/results.js?v=2612101030"></script>
+<script src="js/brackets-data.js?v=2612101030"></script>
+<script src="js/season.js?v=2612111800"></script>
+<script src="js/swiss.js?v=2612101030"></script>
+<script src="js/kespa.js?v=2612101030"></script>
+<script src="js/lpl.js?v=2612101030"></script>
+<script src="js/register.js?v=2612101030"></script>
+<script src="js/scrim.js?v=2612111800"></script>
+<script src="js/locker.js?v=2614186000"></script>
+<script src="js/lockerui.js?v=2614190300"></script>
+<script src="js/cupdraft.js?v=2612101030"></script>
+<script src="js/interviews.js?v=2616161600"></script>
+<script src="js/community.js?v=2612101030"></script>
+<script src="js/relations.js?v=2614186000"></script>
+<script src="js/meet.js?v=2612101030"></script>
+<script src="js/board.js?v=2616161600"></script>
+<script src="js/contract2.js?v=2612101030"></script>
+<script src="js/boardmeet.js?v=2614190200"></script>
+<script src="js/patch.js?v=2612101030"></script>
+<script src="js/awards.js?v=2616161600"></script>
+<script src="js/ppcareer.js?v=2614190000"></script>
+<script src="js/finance2.js?v=2612101030"></script>
+<script src="js/away.js?v=2612101030"></script>
+<script src="js/trainui.js?v=2614175000"></script>
+<script src="js/practice.js?v=2612101030"></script>
+<script src="js/staffc.js?v=2614188000"></script>
+<script src="js/coachmkt.js?v=2612101030"></script>
+<script src="js/asiangames.js?v=2612101030"></script>
+<script src="js/genmove.js?v=2612101030"></script>
+<script src="js/genpool.js?v=2614187800"></script>
+<script src="js/prospect.js?v=2612101030"></script>
+<script src="js/negotiate3.js?v=2614190000"></script>
+<script src="js/contracts-ui.js?v=2612101100"></script>
+<script src="js/surplus.js?v=2612101030"></script>
+<script src="js/stove.js?v=2614187600"></script>
+<script src="js/fame2.js?v=1796907742"></script>
+<script src="js/finance3.js?v=2616120000"></script>
+<script src="js/eventpage.js?v=2612101030"></script>
+<script src="js/pstats.js?v=2612126200"></script>
+<script src="js/champledger.js?v=2612101030"></script>
+<script src="js/newsgen.js?v=2612101030"></script>
+<script src="js/newsgen2.js?v=2612101030"></script>
+<script src="js/meta2.js?v=2612101030"></script>
+<script src="js/metaview.js?v=2614186000"></script>
+<script src="js/packs.js?v=2614190100"></script>
+<script src="js/fantasy.js?v=2614190000"></script>
+<script src="js/fzai.js?v=2612101030"></script>
+<script src="js/online.js?v=2612101030"></script>
+<script src="js/online-match.js?v=2612101030"></script>
+<script src="js/ranking.js?v=2614186000"></script>
+<script src="js/challenges.js?v=2614186000"></script>
+<script src="js/ap26vote.js?v=2612101030"></script>
+<script src="js/presence.js?v=2612101030" data-r="play"></script>
+<script src="js/cloud.js?v=2612101030"></script>
+<script src="js/cloudsave.js?v=2612101100"></script>
+<script src="js/setui.js?v=2616310000"></script>
+<script src="js/coupon.js?v=2616340000"></script>
+<script src="js/playstats.js?v=2612126200"></script>
+<script src="js/faces.js?v=2612101030"></script>
+<script src="js/retired.js?v=2614190000"></script>
+<script src="js/tutorial.js?v=2614186800"></script>
+<script src="js/app.js?v=2616310000"></script>
+<script src="js/music.js?v=2614188100"></script>
+<script src="js/actlog.js?v=2613131500"></script>
+<script src="js/bancheck.js?v=2616340000"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",

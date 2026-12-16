@@ -32,7 +32,7 @@ const MetaView = {
   // ---------- 티어 ----------
   tierTab() {
     const T = this.roleTiers(), snap = Meta2.st().snap || {}, R = { S: 0, A: 1, B: 2, C: 3 };
-    return `<p class="mv-note">우리 팀(코칭스태프 · 분석관)이 보는 지금 메타입니다. 실제 강도보다 늦게 따라가며, 분석력이 높을수록 빨리 맞춥니다. ▲▼는 지난 패치 직전 대비.</p>
+    return `<p class="mv-note">우리 팀(코칭스태프 · 분석관)이 보는 지금 메타입니다. 실제 강도보다 늦게 따라가며, 분석력이 높을수록 빨리 맞춥니다.</p><p class="mv-note"><small>▲▼: 지난 패치 직전과 비교</small></p>
       <div class="mv-tiers">${G.ROLES.map(r => `<div class="mv-role"><h4>${G.pos(r, true)} ${G.ROLE_KO[r]}</h4>${['S', 'A', 'B', 'C'].map(tr => { const L = T[r].filter(x => x.t === tr); return L.length ? `<div class="mv-trow"><i class="mt-tier t${tr}">${tr}</i><div class="mv-ics">${L.map(x => { const p = snap[x.c + '@' + r], d = p ? R[p] - R[tr] : 0; return `<span class="mv-ic${x.hot ? ' hot' : ''}${x.sec ? ' sec' : ''}" title="${UI.esc(this.nm(x.c))}${x.sec ? ' — 우리만 아는 숨은 카드' : x.hot ? ' — 떠오르는 픽' : ''}">${this.ic(x.c)}${d ? `<em class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'}</em>` : ''}${x.hot ? '<em class="fire">🔥</em>' : ''}${x.sec ? '<em class="fire">🔒</em>' : ''}</span>`; }).join('')}</div></div>` : ''; }).join('')}</div>`).join('')}</div>`;
   },
   // ---------- 기록 ----------

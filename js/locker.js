@@ -129,7 +129,7 @@ const Locker = {
     el.innerHTML = '<div class="placeholder-view"><p>라커룸 준비 중…</p></div>';
     await Promise.all([Portal.ready, Champions.load(), Mastery.load()]);   // 새로고침 직후 라커룸으로 바로 올 수 있다
     const L = this.st();
-    if (!L) { if (MatchLock.on()) return Router.go('match-draft'); el.innerHTML = `<div class="cr-page">${Career.head('라커룸', '진행 중인 회의가 없습니다.')}</div>`; return; }
+    if (!L) { if (MatchLock.on()) return Router.go('match-draft'); el.innerHTML = `<div class="cr-page">${Career.head('라커룸', '경기 전 라커룸 토크가 없습니다.')}</div>`; return; }
     this.el = el; L.sc ||= this.script(L);
     const my = Roster.team(), opp = Schedule.team(L.oppTeam);
     el.innerHTML = `<div class="lk-wrap">

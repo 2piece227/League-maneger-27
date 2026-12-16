@@ -395,3 +395,10 @@ const SoloQ = {
 };
 
 Views['training-soloq'] = el => SoloQ.render(el);
+
+// 솔랭 래더는 처음 열 때 수천 판을 시뮬레이션해서 1초 가까이 멈춤 (상대 분석·솔랭 화면).
+// 게임이 뜬 뒤 한가할 때 미리 만들어 둔다 — 결과는 build()의 캐시에 남고, 날짜·연습이 바뀌면 다시 계산됨.
+(function prewarm() {
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 1));
+  setTimeout(() => idle(() => { try { if (Roster.team()) SoloQ.build(); } catch (e) {} }, { timeout: 4000 }), 2500);
+})();

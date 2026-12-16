@@ -8,6 +8,7 @@ const Mutual = {
   cool(pid) { const d = this.st().cd[pid]; return d && Clock.today() < d; },
   // 남은 연봉 (억): 연봉 × 남은 기간
   left(p) { const t = this.team(), c = Contract.of(p, t), days = Math.max(0, Fmt.daysBetween(Clock.today(), c.end || p.contractEnd || Clock.today())); return Math.round((c.salary || 0) * days / 365 * 10) / 10; },
+  recent(p) { const lp = (App.state.lp || {})[p.id]; return !!lp && Fmt.daysBetween(lp, Clock.today()) <= 14; },
   played(p) { const lp = (App.state.lp || {})[p.id]; return (lp && Fmt.daysBetween(lp, Clock.today()) <= 30) || this.clPlayed(p); },
   // 2군 경기(챌린저스 · 해외 2군 대회) 출전: 예전에는 1군 공식전만 세어 2군 주전도 '출전 없음'으로 해지를 요청했다
   clPlayed(p) { const d = (App.state.clp || {})[p.id]; return !!d && Fmt.daysBetween(d, Clock.today()) <= 30; },
@@ -17,7 +18,7 @@ const Mutual = {
     const P = Persona.of(p) || { w: { play: .3, loyal: .3 } }, lv = p.level || 'first', amb = ((p.attributes || {}).hidden || {}).ambition || 11, rel = typeof Rel !== 'undefined' ? Rel.of(p.id) : 50;
     let v = .1;
     if (lv === 'cl' && this.clPlayed(p)) v += .05 + P.w.play * .15;   // 2군 주전으로 뛰고 있다: 불만이 작다
-    else if (lv !== 'first' || p.sub) v += .3 + P.w.play * .35; else v -= .3;
+    else if (lv !== 'first' || (p.sub && !this.recent(p))) v += .3 + P.w.play * .35; else v -= .3;   // 후보라도 최근 2주 안에 뛰었으면(라커룸 교체 · 로테이션) 주전처럼 본다
     if (!this.played(p) && App.state.lpAny && Fmt.daysBetween(App.state.lpAny, Clock.today()) <= 14) v += .12;   // 시즌 중인데 못 뛰고 있다
     v += (amb - 11) * .02 - P.w.loyal * .35 + (rel < 40 ? .15 : rel > 70 ? -.1 : 0);
     v += (p.ovr || 60) >= 75 ? .1 : (p.ovr || 60) < 62 ? -.2 : 0;   // 다른 팀을 구할 자신이 있나

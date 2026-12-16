@@ -116,7 +116,7 @@ const Career = {
           <div class="card">
             <div class="card-head"><h3>경력 배경</h3></div>
             <p class="cr-bg"><b>${bg.label}</b> — ${bg.desc}</p>
-            ${m.background.type === 'ex-pro' ? `<p class="cr-bg">선수 시절 ${G.ROLE_KO[m.background.role]} · ${m.background.years}년 · ${(Manager.PRO_PEAK[m.background.peak] || ['선수 출신'])[0]}${m.background.formerTeam ? ' · ' + UI.esc((Schedule.team(m.background.formerTeam) || {}).name || '') : ''}</p>` : ''}
+            ${m.background.type === 'ex-pro' ? `<p class="cr-bg">선수 시절 ${[G.ROLE_KO[m.background.role], m.background.years ? m.background.years + '년' : ''].filter(Boolean).map(x => x + ' · ').join('')}${(Manager.PRO_PEAK[m.background.peak] || ['선수 출신'])[0]}${m.background.formerTeam ? ' · ' + UI.esc((Schedule.team(m.background.formerTeam) || {}).name || '') : ''}</p>` : ''}
             <p class="cr-bg">지도자 경력 ${m.coachYears ? m.coachYears + '년' : '없음'}</p>
             ${tac ? `<p class="cr-bg">즐겨 쓰는 전술: <b>${UI.esc((Draft.TEAM_TAC[tac[0]] || {}).n || tac[0])}</b> (${tac[1]}경기)</p>` : ''}
           </div>
@@ -148,11 +148,12 @@ const Career = {
     const reg = Manager.regionRep(m);
     const lv = Manager.REP_LEVELS;
     const next = lv.find(([min]) => min > m.reputation);
-    // 평판 변화 기록. TODO: 기능 연결 — 경기 결과·우승·인터뷰·이적 등으로 쌓기
+    // 평판 변화 기록: 시작 경력 + 커리어 중 바뀐 기록(App.state.repLog — 우승 · 수상 · 이벤트 · 해임)
     const log = [[m.createdAt || Clock.START, `${t.name} 감독 부임`, +2]];
     if (m.background.type === 'ex-pro') log.push(['경력', `선수 시절 ${(Manager.PRO_PEAK[m.background.peak] || ['선수 출신'])[0]}`, (Manager.PRO_PEAK[m.background.peak] || [0, 0])[1]]);
     if (m.coachYears) log.push(['경력', `지도자 경력 ${m.coachYears}년`, Math.min(10, m.coachYears * 2)]);
     log.push(['경력', Manager.BACKGROUNDS[m.background.type].label, Manager.BACKGROUNDS[m.background.type].rep]);
+    log.unshift(...(App.state.repLog || []).slice(-30).reverse());   // 최근 변화가 맨 위
 
     el.innerHTML = `
       <div class="cr-page">
@@ -204,7 +205,7 @@ const Career = {
     const won = k => S.titles.filter(x => x.kind === k);
     el.innerHTML = `
       <div class="cr-page">
-        ${this.head('커리어 기록', '감독으로서의 모든 기록. 시즌이 끝날 때마다 쌓입니다.')}
+        ${this.head('커리어 기록', '감독으로서의 모든 기록. 경기마다 쌓이고, 시즌이 끝나면 시즌 기록으로 정리됩니다.')}
         <div class="cr-tiles">
           ${[['감독 경기', `${S.games.length}`], ['승률', S.games.length ? Math.round(S.won.length / S.games.length * 100) + '%' : '-'], ['우승', `${S.titles.length}`], ['국제대회 출전', `${new Set(S.intl.map(e => e.year + ':' + e.base.replace('-playin', ''))).size}`], ['감독 경력', `${S.seasons}시즌`]].map(([k, v]) => `<div class="card"><span>${k}</span><b>${v}</b></div>`).join('')}
         </div>
@@ -241,7 +242,7 @@ const Career = {
       <div class="fx-page">
         <div class="fx-main">
           <div class="card rs-head">
-            <div class="rs-title"><h2>다른 팀 보기</h2><span>감독 자리가 비었거나 감독을 찾는 팀에 이력서를 보낼 수 있습니다.</span></div>
+            <div class="rs-title"><h2>다른 팀 보기</h2><span>다른 팀 전력 · 감독 현황. 감독 자리가 빈 팀에는 이력서를 보낼 수 있습니다.</span></div>
             <div class="rs-stats">
               <div><span class="k">구인 중</span><b>${openN}</b></div>
               <div><span class="k">보낸 이력서</span><b>${Object.keys(this.apps()).length}</b></div>
@@ -386,7 +387,7 @@ const Career = {
       if (SaveSystem.fz()) { const d = SaveSystem.fantasy();
         return `<div class="card-head"><h3>저장 <small>판타지</small></h3></div>
           <p class="sv-note">판타지는 저장 칸이 <b>하나</b>이고, 카드를 뽑거나 강화하는 순간 · 날짜가 넘어갈 때마다 <b>바로 저장</b>됩니다. 예전 시점으로 되돌리는 불러오기는 없습니다.</p>
-          <div class="sv-slots"><div class="sv-slot"><div class="sv-slot-ic"><span>F</span></div><div class="sv-slot-main"><b>판타지${d ? ` · ${UI.esc(d.label.replace(/^\[판타지\] /, ''))}` : ''}</b><small>${d ? `게임 날짜 ${this.ymd(d.date)} · 저장 ${SaveSystem.when(d.savedAt)}` : '아직 저장 전'}</small></div></div></div>`; }
+          <div class="sv-slots"><div class="sv-slot"><div class="sv-slot-ic"><span>F</span></div><div class="sv-slot-main"><b>판타지${d ? ` · ${UI.esc(d.label)}` : ''}</b><small>${d ? `게임 날짜 ${this.ymd(d.date)} · 저장 ${SaveSystem.when(d.savedAt)}` : '아직 저장 전'}</small></div></div></div>`; }
       const mine = SaveSystem.mine(), by = Object.fromEntries(mine.saves.map(x => [x.tag, x])), cid = mine.cid;
       const row = tag => slot(by[tag] && by[tag].d, by[tag] ? by[tag].k : SaveSystem.ckey(cid, tag), tag);
       const extra = SaveSystem.EXTRA.filter(t => by[t]), next = SaveSystem.EXTRA.find(t => !by[t]), old = ['s1', 's2', 's3'].filter(t => by[t]);
@@ -402,7 +403,7 @@ const Career = {
     const draw = () => {
       el.innerHTML = `
         <div class="cr-page sv-page">
-          ${this.head('저장', '저장은 이 브라우저에만 남습니다. 브라우저 데이터를 지우면 함께 사라집니다.')}
+          ${this.head('저장', '기본 저장은 이 브라우저에 남습니다. 계정으로 로그인하면 클라우드에도 저장돼 다른 기기에서 이어 할 수 있습니다.')}
           <div class="card sv-card">
               ${saveCard()}
           </div>
@@ -440,7 +441,13 @@ const Career = {
 
 Views['career-profile'] = el => Career.profile(el);
 Views['career-reputation'] = el => Career.reputation(el);
-Views['career-record'] = el => Career.record(el);
+// 커리어 기록 + 플레이 기록 한 탭 (플레이 시간 카드를 맨 아래에)
+Views['career-record'] = async el => {
+  await Career.record(el);
+  const pg = el.querySelector('.cr-page'); if (!pg || typeof Play === 'undefined') return;
+  pg.insertAdjacentHTML('beforeend', `<div class="card"><div class="card-head"><h3>플레이 기록 <small>이 기기에서 플레이한 시간 · 자리를 비운 시간은 빠집니다</small></h3></div><div id="st-play"></div></div>`);
+  const pl = pg.querySelector('#st-play'); pl.innerHTML = Play.card(); Play.bind(pl);
+};
 Views['career-other-teams'] = el => Career.otherTeams(el);
 // 구단에서 나가기 (설정 › 저장): 커리어는 기본 저장 칸에 저장한 뒤, 판타지는 이미 저장돼 있으니 바로 메인 화면으로.
 //   메인 화면 이동은 게임 설정의 '메인 화면으로'와 같은 방식(페이지를 새로 읽어 원본 데이터로)
@@ -463,11 +470,11 @@ Views['settings-game'] = el => {
   const toTitle = () => UI.modal({ title: '메인 화면으로', body: '저장하지 않은 진행은 사라집니다. 메인 화면으로 갈까요?', actions: [{ label: '취소' }, { label: '메인 화면으로', primary: true, onClick: () => {
     try { sessionStorage.removeItem(SaveSystem.TAB); sessionStorage.removeItem(SaveSystem.PENDING); sessionStorage.setItem('lm27.toTitle', '1'); } catch (e) {}
     App.careerActive = false; location.reload(); } }] });
-  el.innerHTML = `<div class="cr-page st-page">${Career.head('게임 설정', '바꾸면 바로 저장돼요. 이 기기 · 브라우저에만 적용됩니다.')}<div id="st-set"></div></div>`;
+  el.innerHTML = `<div class="cr-page st-page">${Career.head('게임 설정', '바꾸면 바로 저장돼요. 게임 설정은 이 기기에 적용되고, 계정 · 로그인은 아래에서 관리합니다.')}<div id="st-set"></div></div>`;
   const box = $('#st-set', el), draw = () => { box.innerHTML = SetUI.body(s, { career: 1 }); SetUI.bind(box, s, { career: 1, toTitle, redraw: draw }); };
   draw();
 };
-Views['settings-play'] = el => {
+Views['career-play'] = Views['settings-play'] = el => {
   el.innerHTML = `<div class="cr-page st-page">${Career.head('플레이 기록', '이 기기에서 플레이한 시간입니다. 화면을 켜 두고 자리를 비운 시간은 빠집니다.')}<div class="card"><div id="st-play"></div></div></div>`;
   const pl = $('#st-play', el); pl.innerHTML = Play.card(); Play.bind(pl);
 };

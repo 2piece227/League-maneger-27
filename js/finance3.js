@@ -11,6 +11,8 @@
   if (typeof Fin === 'undefined') return;
   const F3 = {
     RANGE: { parent: [.8, 1.2, 1], investor: [.65, 1.35, 1.75] },
+    // 시작할 때 모기업 · 투자사 지원 배율 (기본 1.0): 디플러스 기아는 재정이 위태로운 편 (2026-12-16 사용자 결정) — 적자를 다 메워 주지 않고, 영입 예산도 조금 깎인다. 해마다 30%씩 1.0 쪽으로 돌아간다
+    INV0: { 'dplus-kia': .85 },
     st() { const s = Fin.st(); s.inv ||= {}; s.invF ||= {}; return s; },
     inv(t) { return (t && this.st().inv[t.id]) || 1; },
     on() { return !!(App.state && App.state.teamId && App.db && App.db.teams && !(typeof Fantasy !== 'undefined' && Fantasy.on && Fantasy.on())); },
@@ -21,7 +23,7 @@
     // ---------- 1) 모기업 투자 ----------
     review(today) {
       const s = this.st(), Y = +today.slice(0, 4);
-      if (s.invY == null) { s.invY = today.slice(5) >= '11-16' ? Y : Y - 1; App.db.teams.forEach(t => { s.invF[t.id] = Fin.fame(t); }); return; }   // 처음(새 커리어 · 예전 세이브): 기준 명성만 기록
+      if (s.invY == null) { s.invY = today.slice(5) >= '11-16' ? Y : Y - 1; App.db.teams.forEach(t => { s.invF[t.id] = Fin.fame(t); if (this.INV0[t.id] && s.inv[t.id] == null) s.inv[t.id] = this.INV0[t.id]; }); return; }   // 처음(새 커리어 · 예전 세이브): 기준 명성만 기록
       if (s.invY >= Y) return; s.invY = Y; const first = false;
       App.db.teams.forEach(t => {
         const own = Fin.owner(t), R = this.RANGE[own], f = Fin.fame(t);
@@ -43,7 +45,9 @@
           if (!P.intl && fin >= 4 && f >= 70 && !(rb[t.id] && Y - rb[t.id] < 3)) { d += ((f >= 85 ? .04 : 0) + .08) * R[2]; rb[t.id] = Y; tag = 'reb'; }
           else if (fin <= 2 && rk >= .7 && !P.intl && !((s.cut ||= {})[t.id] && Y - s.cut[t.id] < 3)) { d -= .07 * R[2]; s.cut[t.id] = Y; tag = 'cut'; }   // 3년에 한 번 (해마다 깎이면 바닥에 붙어 약팀이 계속 약해진다)
         }
-        const nv = Math.round(Math.max(R[0], Math.min(R[1], 1 + (prev - 1) * .7 + d)) * 100) / 100;
+        let nv = Math.round(Math.max(R[0], Math.min(R[1], 1 + (prev - 1) * .7 + d)) * 100) / 100;
+        // 우승한 해에는 지원을 줄이지 않는다 (베타 제보: 그랜드슬램을 해도 '우승의 홍보 효과'를 이유로 지원 축소 — 명성이 100에 막혀 오를 수 없고, 작년 증액분이 보통 쪽으로 돌아가며 깎였다)
+        if (P.won && nv < prev) nv = prev;
         s.inv[t.id] = nv;
         const ch = nv - prev; if (Math.abs(ch) < .06) return;
         const loud = Math.abs(ch) >= .1 || this.mine(t) || (t.league === App.state.leagueId && Math.abs(ch) >= .08);   // 소식은 큰 변화 · 우리 리그 위주

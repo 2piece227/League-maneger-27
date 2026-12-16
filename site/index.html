@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LM 27 — LoL e스포츠 감독 게임</title>
-<meta name="description" content="LCK · LPL · LEC · LCS 팀의 감독이 되어 밴픽, 경기, 계약, 이적 시장을 운영하는 무료 브라우저 게임. 커리어 모드와 판타지 모드.">
+<meta name="description" content="LCK · LPL · LEC · LCS 팀의 감독이 되어 밴픽을 짜고, 경기를 지휘하고, 선수단을 꾸리는 LoL e스포츠 감독 게임. 커리어 모드와 판타지 모드, 그리고 새 경기 엔진 v3.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="LM 27 — LoL e스포츠 감독 게임">
-<meta property="og:description" content="실제 일정 위에서 감독이 되어 보세요. 커리어 모드 · 판타지 모드, 설치 없이 무료.">
+<meta property="og:description" content="실제 2026 시즌 일정 위에서 감독이 되어 보세요. 2.0.0 — 새 경기 엔진 v3와 새 중계 화면.">
 <meta property="og:image" content="assets/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,7 +16,7 @@
 :root {
   --bg: #070b14; --bg2: #0c1322; --card: #111a2c; --line: #24304a; --line2: #33415f;
   --text: #e8ecf5; --dim: #9aa5bd; --mute: #6b7690;
-  --gold: #c8a24a; --gold-2: #f0d58a; --blue: #3aa0ff; --violet: #8b5cf6; --green: #2fbf71;
+  --gold: #33bfff; --gold-2: #9ae6ff; --blue: #3aa0ff; --violet: #8b5cf6; --green: #2fbf71;
   --f-body: 'Noto Sans KR', system-ui, sans-serif; --f-ui: 'Rajdhani', 'Noto Sans KR', sans-serif; --f-brand: 'Cinzel', serif;
   --wrap: 1180px;
 }
@@ -30,8 +30,8 @@ img { display: block; max-width: 100%; height: auto; }
 /* ---------- 버튼 ---------- */
 .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 10px; font-weight: 700; font-size: 15px; border: 1px solid transparent; transition: transform .15s, box-shadow .15s, border-color .15s; white-space: nowrap; }
 .btn:hover { transform: translateY(-1px); }
-.btn-gold { background: linear-gradient(180deg, var(--gold-2), var(--gold)); color: #1c1404; box-shadow: 0 6px 24px rgba(200, 162, 74, .28); }
-.btn-gold:hover { box-shadow: 0 8px 30px rgba(200, 162, 74, .45); }
+.btn-gold { background: linear-gradient(180deg, var(--gold-2), var(--gold)); color: #04121f; box-shadow: 0 6px 24px rgba(51, 191, 255, .28); }
+.btn-gold:hover { box-shadow: 0 8px 30px rgba(51, 191, 255, .45); }
 .btn-ghost { border-color: var(--line2); color: var(--text); background: rgba(255, 255, 255, .02); }
 .btn-ghost:hover { border-color: var(--gold); }
 .btn svg { width: 18px; height: 18px; }
@@ -47,9 +47,9 @@ img { display: block; max-width: 100%; height: auto; }
 
 /* ---------- 히어로 ---------- */
 .hero { position: relative; padding: 88px 0 40px; overflow: hidden; }
-.hero::before { content: ''; position: absolute; inset: -20% -10% auto; height: 760px; background: radial-gradient(ellipse at 30% 30%, rgba(58, 160, 255, .18), transparent 55%), radial-gradient(ellipse at 75% 20%, rgba(200, 162, 74, .16), transparent 50%); pointer-events: none; }
+.hero::before { content: ''; position: absolute; inset: -20% -10% auto; height: 760px; background: radial-gradient(ellipse at 30% 30%, rgba(58, 160, 255, .18), transparent 55%), radial-gradient(ellipse at 75% 20%, rgba(51, 191, 255, .16), transparent 50%); pointer-events: none; }
 .hero .wrap { position: relative; display: grid; grid-template-columns: 1fr 1.15fr; gap: 48px; align-items: center; }
-.ver { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border: 1px solid rgba(200, 162, 74, .5); border-radius: 99px; font-family: var(--f-ui); font-weight: 700; font-size: 13px; color: var(--gold-2); letter-spacing: .08em; }
+.ver { text-decoration: none; display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border: 1px solid rgba(51, 191, 255, .5); border-radius: 99px; font-family: var(--f-ui); font-weight: 700; font-size: 13px; color: var(--gold-2); letter-spacing: .08em; }
 .ver i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
 .hero h1 { margin: 18px 0 14px; font-size: clamp(36px, 5.4vw, 60px); line-height: 1.15; font-weight: 900; letter-spacing: -.02em; }
 .hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--gold-2), var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -91,7 +91,7 @@ h2 { margin: 8px 0 14px; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.25;
 /* 기능 */
 .feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
 .feat { padding: 22px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
-.feat .ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: rgba(200, 162, 74, .12); color: var(--gold-2); margin-bottom: 14px; }
+.feat .ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: rgba(51, 191, 255, .12); color: var(--gold-2); margin-bottom: 14px; }
 .feat .ic svg { width: 22px; height: 22px; }
 .feat h4 { margin: 0 0 6px; font-size: 17px; }
 .feat p { margin: 0; color: var(--dim); font-size: 14px; }
@@ -99,7 +99,7 @@ h2 { margin: 8px 0 14px; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.25;
 /* 스크린샷 */
 .gal-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 32px 0 18px; }
 .gal-tabs button { font: 600 14px var(--f-body); color: var(--dim); background: transparent; border: 1px solid var(--line2); border-radius: 99px; padding: 8px 16px; cursor: pointer; }
-.gal-tabs button.on { color: #1c1404; background: var(--gold-2); border-color: var(--gold-2); }
+.gal-tabs button.on { color: #04121f; background: var(--gold-2); border-color: var(--gold-2); }
 .gal .shot img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
 .gal figcaption { margin-top: 12px; color: var(--dim); font-size: 14px; text-align: center; }
 
@@ -124,7 +124,7 @@ h2 { margin: 8px 0 14px; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.25;
 .on-go:hover { text-decoration: underline; }
 
 /* 세이브 이전 */
-.move { display: flex; gap: 28px; align-items: center; padding: 30px; border-radius: 18px; background: linear-gradient(120deg, rgba(58, 160, 255, .12), rgba(200, 162, 74, .1)); border: 1px solid var(--line2); }
+.move { display: flex; gap: 28px; align-items: center; padding: 30px; border-radius: 18px; background: linear-gradient(120deg, rgba(58, 160, 255, .12), rgba(51, 191, 255, .1)); border: 1px solid var(--line2); }
 .move h3 { margin: 0 0 6px; font-size: 22px; }
 .move p { margin: 0; color: var(--dim); }
 .move ol { margin: 10px 0 0; padding-left: 20px; color: var(--dim); font-size: 14px; }
@@ -140,12 +140,25 @@ h2 { margin: 8px 0 14px; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.25;
 .faq details p { margin: 0 0 16px; color: var(--dim); font-size: 14px; }
 
 /* 마지막 CTA · 바닥 */
-.final { text-align: center; padding: 96px 0; background: radial-gradient(ellipse at 50% 0, rgba(200, 162, 74, .16), transparent 60%); }
+.final { text-align: center; padding: 96px 0; background: radial-gradient(ellipse at 50% 0, rgba(51, 191, 255, .16), transparent 60%); }
 .final .cta { justify-content: center; margin-top: 26px; }
 footer { border-top: 1px solid var(--line); padding: 32px 0 40px; color: var(--mute); font-size: 13px; }
 footer .wrap { display: grid; gap: 12px; }
 footer .row { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
 footer .brand { font-size: 16px; }
+.ft-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+.ft-cols h5 { margin: 0 0 10px; color: var(--text); font-size: 14px; }
+.ft-cols a { display: block; padding: 4px 0; color: var(--dim); }
+.ft-cols a:hover, .ft-dc:hover { color: var(--gold-2); }
+.ft-info { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.ft-info p { margin: 0 0 6px; }
+.ft-info b { color: var(--dim); }
+.ft-sep { margin: 0 8px; opacity: .5; }
+.ft-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 6px; }
+.ft-dc { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--line2); border-radius: 999px; color: var(--dim); }
+.ft-sns { display: flex; gap: 8px; flex-wrap: wrap; }
+.ft-dc svg { width: 18px; height: 18px; }
+@media (max-width: 560px) { .ft-cols { grid-template-columns: 1fr 1fr; } .ft-sep { display: none; } .ft-info p:first-child b { margin-right: 6px; } }
 
 /* ---------- 모바일 ---------- */
 @media (max-width: 900px) {
@@ -183,9 +196,9 @@ footer .brand { font-size: 16px; }
   <section class="hero">
     <div class="wrap">
       <div>
-        <span class="ver"><i></i>v1.0.0 정식 출시</span>
+        <a class="ver" href="#update"><i></i>v2.0.0 · 새 경기 엔진 v3</a>
         <h1>오늘부터 당신이<br><em>LCK 감독</em>입니다</h1>
-        <p class="lead">실제 2026 시즌 일정 위에서 팀을 맡아 밴픽을 짜고, 경기를 지휘하고, 선수와 계약하세요. LCK부터 월즈까지, 브라우저에서 바로. 설치도 결제도 없습니다.</p>
+        <p class="lead">실제 2026 시즌 일정 위에서 팀을 맡아 밴픽을 짜고, 경기를 지휘하고, 선수와 계약하세요. 이적 시장의 눈치 싸움부터 월즈 결승 5세트까지, 시즌의 모든 결정이 당신 몫입니다.</p>
         <div class="cta">
           <a class="btn btn-gold" href="play/"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>지금 플레이</a>
           <a class="btn btn-ghost" href="https://discord.com/invite/exEqjKpTQ" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.4C.6 9 0 13.6.3 18.1a19.8 19.8 0 0 0 6 3l1.3-2a12.8 12.8 0 0 1-2-1l.5-.4a14.1 14.1 0 0 0 11.8 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.7 19.7 0 0 0 6-3c.5-5.2-.8-9.7-3.4-13.7zM8.5 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm7 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg>디스코드</a>
@@ -199,6 +212,21 @@ footer .brand { font-size: 16px; }
       <div class="hero-art">
         <div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="img/career-mastery.webp" alt="챔피언 숙련도 화면" width="1440" height="900"></div>
         <div class="shot float"><img src="img/fantasy-enhance.webp" alt="판타지 카드 강화 결과" width="1280" height="800"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2.0.0 -->
+  <section id="update">
+    <div class="wrap">
+      <span class="eyebrow">Update 2.0.0</span>
+      <h2>경기가 완전히 새로 짜였습니다</h2>
+      <p class="sub">챔피언 173명의 스킬과 전투 · 운영을 처음부터 다시 만든 경기 엔진 v3, 그리고 그 경기를 보여 줄 새 중계 화면.</p>
+      <div class="feats">
+        <div class="feat"><h4>경기 엔진 v3</h4><p>스킬 하나하나가 실제처럼 맞고, 끊기고, 엇갈립니다. 한타 · 다이브 · 오브젝트 싸움이 매 판 다르게 흘러갑니다.</p></div>
+        <div class="feat"><h4>새 중계 화면</h4><p>회색 체력, 패시브 버프, 강타 스틸까지 — 경기 중 무슨 일이 일어나는지 한눈에 보입니다.</p></div>
+        <div class="feat"><h4>커리어 개편</h4><p>감독 재계약 협상, 라커룸 선수 교체, 평판 기록, 2군 자동 콜업, 다시 맞춘 구단 재정.</p></div>
+        <div class="feat"><h4>새 얼굴</h4><p>새 메인 화면과 청록 · 파랑 색감, 그리고 TRIP1EC0DE 스튜디오 인트로.</p></div>
       </div>
     </div>
   </section>
@@ -317,7 +345,7 @@ footer .brand { font-size: 16px; }
 
   <section class="final">
     <div class="wrap">
-      <h2>시즌이 곧 시작됩니다</h2>
+      <h2>2027 시즌, 감독석이 비어 있습니다</h2>
       <p class="sub" style="margin:0 auto">팀을 고르고, 첫 이사회 미팅에 들어가세요.</p>
       <div class="cta"><a class="btn btn-gold" href="play/"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>지금 플레이</a></div>
     </div>
@@ -326,11 +354,32 @@ footer .brand { font-size: 16px; }
 
 <footer>
   <div class="wrap">
-    <div class="row"><span class="brand">LM 27</span><span>v1.0.0</span><a href="https://discord.com/invite/exEqjKpTQ" target="_blank" rel="noopener">디스코드</a></div>
-    <p style="margin:0">LM 27은 팬이 만든 비영리 게임이며 Riot Games 및 각 리그 · 구단과 공식적인 관계가 없습니다.</p>
-    <p style="margin:0">LM 27 was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</p>
+    <div class="ft-cols">
+      <div><h5>바로가기</h5><a href="#update">2.0.0 업데이트</a><a href="#modes">게임 모드</a><a href="#features">주요 기능</a><a href="#screens">스크린샷</a><a href="#online">온라인 · 랭킹</a><a href="#faq">자주 묻는 질문</a></div>
+      <div><h5>플레이</h5><a href="play/">지금 플레이</a><a href="play/">커리어 모드</a><a href="play/">판타지 모드</a></div>
+      <div><h5>커뮤니티</h5><a href="https://discord.com/invite/exEqjKpTQ" target="_blank" rel="noopener">디스코드 참여 ↗</a><a href="https://discord.com/invite/exEqjKpTQ" target="_blank" rel="noopener">버그 제보 · 피드백 ↗</a><a href="https://www.instagram.com/trip1ec0de/" target="_blank" rel="noopener">공식 인스타그램 @trip1ec0de ↗</a></div>
+    </div>
+    <div class="ft-info">
+      <p><b>LM 27</b> · League Manager 27 <span class="ft-sep">|</span> 제작 <b>TRIP1EC0DE Team</b> (Lee · Kim) <span class="ft-sep">|</span> 버전 <b id="ft-ver">v2.0.0</b> <span id="ft-date">(2026.12.16)</span></p>
+      <p>팬이 만든 비영리 LoL e스포츠 감독 게임입니다. 세이브는 지금 쓰는 브라우저에 저장되고, 로그인하면 계정에도 함께 보관됩니다.</p>
+      <p>LM 27은 팬이 만든 비영리 게임이며 Riot Games 및 각 리그 · 구단과 공식적인 관계가 없습니다. 팀 · 선수 명칭과 로고 등 모든 권리는 각 권리자에게 있습니다.</p>
+      <p>비인가 프로그램 사용 · 데이터 조작 · 서비스 방해 등 허가되지 않은 행위로 생기는 모든 불이익과 책임은 본인에게 있습니다.</p>
+      <p>LM 27 was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</p>
+    </div>
+    <div class="ft-bottom">
+      <span>© 2026 TRIP1EC0DE Team. Some rights reserved.</span>
+      <span class="ft-sns"><a class="ft-dc" href="https://www.instagram.com/trip1ec0de/" target="_blank" rel="noopener" aria-label="인스타그램"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>@trip1ec0de</a>
+      <a class="ft-dc" href="https://discord.com/invite/exEqjKpTQ" target="_blank" rel="noopener" aria-label="디스코드"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.4C.6 9 0 13.6.3 18.1a19.8 19.8 0 0 0 6 3l1.3-2a12.8 12.8 0 0 1-2-1l.5-.4a14.1 14.1 0 0 0 11.8 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.7 19.7 0 0 0 6-3c.5-5.2-.8-9.7-3.4-13.7zM8.5 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm7 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg>디스코드</a></span>
+    </div>
   </div>
 </footer>
+<script>
+  // 버전: 게임의 업데이트 노트 맨 앞 항목을 따른다 (못 읽으면 위 고정값)
+  fetch('play/js/updates.js').then(r => r.ok ? r.text() : '').then(t => {
+    const m = /v:\s*'([^']+)',\s*date:\s*'([^']+)'/.exec(t || '');
+    if (m) { document.getElementById('ft-ver').textContent = 'v' + m[1]; document.getElementById('ft-date').textContent = '(' + m[2] + ')'; }
+  }).catch(() => {});
+</script>
 
 <script src="play/js/presence.js" data-r="view"></script>
 <script>

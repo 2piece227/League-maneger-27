@@ -11,4 +11,5 @@ chprof3/
 chprof4/
 .wrangler
 dist/
+tools/kit3-result.json
 tools/discord-bot/out/

@@ -19,7 +19,7 @@ Object.assign(Sim3, {
   SLOW: .3,           // 둔화 세기 (스킬 데이터에 세기가 없어 기본값)
   // 효과 훅: js/items3.js · js/champs3.js가 등록한다. 각 함수는 (g, a, v, ctx)
   //  amp: 피해 배율 (g, a, v, skill) → 곱할 값 · hit: 평타 1타 (ctx.r = {p, m, t} 실제 피해를 더하거나 고친다) · skill: 스킬 적중 (ctx.s, ctx.hits) · take: 받는 피해 (ctx.fr 비율을 고친다) · tick: 1초마다 (g, p)
-  H: { hit: [], skill: [], take: [], tick: [], amp: [] },
+  H: { hit: [], skill: [], take: [], tick: [], amp: [], heal: [], shield: [] },
   hook(kind, fn) { this.H[kind].push(fn); },
 
   init(g) {
@@ -75,6 +75,7 @@ Object.assign(Sim3, {
     return Math.max(1, memo[lvl][key] || 0);
   },
   costOf(a, key) {
+    if (a.vgC) return null;   // 빙의 중(비에고): 빌린 스킬은 비용 없음
     const b = CStats.of(a.c), s = b && b.sk && b.sk[key]; if (!s || !s.cost || !s.resource || /MANA/.test(s.resource)) return null;
     return { r: s.resource, v: s.cost[this.rank(a, key) - 1] ?? s.cost[0] ?? 0 };
   },
@@ -115,10 +116,12 @@ Object.assign(Sim3, {
   // 평타 가동률 (유형별): 메이지 · 서폿은 스킬을 쓰고 자리를 잡느라 평타를 덜 친다. v2의 CStats.AUTO 몫을 실제 타수로 옮긴 것
   UP: { tank: .7, bruiser: .8, dive: .75, adc: 1, mage: .15, arti: .15, ench: .2 },
   // 라인 견제: v2 값 + 스킬은 한 발 걸어 나가서 쓴다 (reach: 사거리 + 3 = 약 450 유닛, see: 상대를 보는 거리 10.5). 엔진의 라이너 간격이 실제보다 넓어(대부분 1200~1800 유닛) 사거리 안에 드는 때가 3%뿐이었다
-  UP_C: { Azir: .3 },   // 챔피언별 평타 가동률 (유형값 대신). 아지르: 유형이 원딜이라 1이었는데, 실제로는 병사를 세우고 Q·E로 자리 잡느라 쉬는 시간이 많다 (DPM +54%였음)
+  UP_C: { Azir: .3, Senna: .4, Zed: 1.35 },   // 챔피언별 평타 가동률 (유형값 대신). 아지르: 유형이 원딜이라 1이었는데, 실제로는 병사를 세우고 Q·E로 자리 잡느라 쉬는 시간이 많다 (DPM +54%였음) · 세나: 유형이 유틸이라 .2 (원딜로 서면 -32%였음) · 제드: 정글 돌진형 보정(×.55)을 상쇄 (-30%였음)
+  // 유형 × 포지션별 평타 가동률 보정 (v3 173명 300판: 원딜 바텀 +25% · 탱커 정글 +34% · 돌진형 정글 +25% · 탱커 탑 +19% · 돌진형 미드 +37%, 평타 몫 37~67%)
+  UP_R: { 'adc.BOT': .65, 'tank.JGL': .45, 'dive.JGL': .55, 'tank.TOP': .55, 'dive.MID': .5 },   // 1차(.75 · .6 · .65 · .75 · .7)로는 +16~36%가 남음
   UP_SUP_T: .2,   // 탱커 · 돌진형 서폿 (라칸 · 알리스타 · 노틸러스 +46~61%였음)
   UP_SUP: .7,   // 유틸 서폿 평타 가동률 (.5에서 룰루 -54% · 바드 -48%)
-  ENG_SUP: { Rakan: 1 },   // 유형이 탱커 · 돌진형이 아니어도 이니시 서폿으로 묶는 챔피언 (라칸 +75%였음)
+  ENG_SUP: { Rakan: 1, Thresh: 1 },   // 쓰레쉬: 유틸로 묶여 평타 · 스킬 보정을 받아 +142%였음   // 유형이 탱커 · 돌진형이 아니어도 이니시 서폿으로 묶는 챔피언 (라칸 +75%였음)
   supT(a) { return a.role === 'SUP' && (a.kind === 'tank' || a.kind === 'dive' || !!this.ENG_SUP[a.c]); },
   SK_SUP_U: 1.25,   // 유틸 서폿(룰루 · 바드 · 나미 · 카르마) 스킬 피해: v3 300판 -28~-54%
   SK_SUP_T: .8,   // 탱커 · 돌진형 서폿 스킬 피해 (임시 보정: 평타를 줄여도 노틸러스 +41% · 알리스타 +32%. 시전 수는 실제 수준이라 원인은 더 찾아야 함 — 스킬 선마 순서가 없는 것도 후보)   // 서폿은 평타를 더 적게 (솔랭 탱커 서폿 물리 피해 17~32%, 엔진 42~55%였음)
@@ -127,7 +130,7 @@ Object.assign(Sim3, {
   autoHit(g, a, v, f, k, opt = {}) {
     const A = CStats.now(a); if (!A || v.dead) return;
     const t = g.tt ?? g.t;
-    const up = (this.UP_C[a.c] ?? this.UP[a.kind] ?? .8) * (a.role === 'SUP' ? (this.supT(a) ? this.UP_SUP_T : this.UP_SUP) : 1), as = typeof Champs3 !== 'undefined' && Champs3.as ? Champs3.as(a, A) : A.as;
+    const up = (this.UP_C[a.c] ?? this.UP[a.kind] ?? .8) * (this.UP_R[a.kind + '.' + a.role] ?? 1) * (a.role === 'SUP' ? (this.supT(a) ? this.UP_SUP_T : this.UP_SUP) : 1), as = typeof Champs3 !== 'undefined' && Champs3.as ? Champs3.as(a, A) : A.as;
     if (t - a.atkLast > k + .01) a.atkT = Math.max(a.atkT, Math.min(1, a.atkT + (t - a.atkLast - k) * as * up));
     a.atkLast = t;
     a.atkT = Math.min(1.5, a.atkT + k * as * up);
@@ -157,7 +160,10 @@ Object.assign(Sim3, {
   deal(g, a, v, fr, f, opt = {}) {
     if (!(fr > 0) || v.dead) return 0;
     const tag = opt.tag || 'skill';
-    if (this.H.take.length) { const ctx = { fr, tag }; for (const fn of this.H.take) fn(g, a, v, ctx); fr = ctx.fr; if (!(fr > 0)) return 0; }
+    // dt: 피해 종류 몫 { p, m, t } (합 1). 직전 frac이 같은 두 사람이면 그 몫, 처형 등 frac 없는 피해는 고정
+    const L = this.LD && this.LD.a === a && this.LD.v === v ? this.LD : null, sum = L ? L.P + L.M + L.T : 0; this.LD = null;
+    const dt = opt.dt || (sum > 0 ? { p: L.P / sum, m: L.M / sum, t: L.T / sum } : { p: 0, m: 0, t: 1 });
+    if (this.H.take.length) { const ctx = { fr, tag, dt }; for (const fn of this.H.take) fn(g, a, v, ctx); fr = ctx.fr; if (!(fr > 0)) return 0; }
     const hp0 = v.hp, sh0 = v.sh && v.sh.until > g.t ? v.sh.v : 0, mhp = Sim.hpOf(v);
     const out = Sim2.deal.call(this, g, a, v, fr, f, opt);
     const sh1 = v.sh && v.sh.until > g.t ? v.sh.v : 0, got = Math.max(0, hp0 - Math.max(0, v.hp)) + Math.max(0, sh0 - sh1);
@@ -172,13 +178,15 @@ Object.assign(Sim3, {
     return out;
   },
   // 회복 (실제 수치): 치유 감소(p.gw) 반영
-  heal(g, p, amt) {
+  heal(g, p, amt, src) {
     if (p.dead || !(amt > 0)) return;
+    if (this.H.heal.length) { const ctx = { amt, src }; for (const fn of this.H.heal) fn(g, p, ctx); amt = ctx.amt; if (!(amt > 0)) return; }   // 받는 회복 증가 · 회복 계기 (v3)
     const gw = p.gw && p.gw.until > g.t ? 1 - p.gw.v : 1;
     p.hp = Math.min(1, p.hp + amt * gw / this.maxHP(p));
   },
   // 보호막: 이미 있으면 더한다 (지속은 긴 쪽)
   addShield(g, q, v, dur) {
+    if (this.H.shield.length) { const ctx = { v, dur }; for (const fn of this.H.shield) fn(g, q, ctx); v = ctx.v; if (!(v > 0)) return; }   // 받는 보호막 계기 (v3)
     const on = q.sh && q.sh.until > g.t;
     q.sh = { v: (on ? q.sh.v : 0) + v, until: Math.max(on ? q.sh.until : 0, g.t + dur) };
   },
@@ -199,6 +207,10 @@ Object.assign(Sim3, {
   // ---------- 스킬 ----------
   cast(g, f, a, o, foes, us, far) {
     const D = this.DISP[a.c + '.' + o.s.key], pos0 = D ? new Map(foes.map(q => [q, [...q.pos]])) : null;
+    if (o.s.ccEvery) {   // n번째 시전에만 상태이상 (야스오 · 요네 · 크산테 Q 3타, 질리언 폭탄 두 개)
+      const n = ((a.ccN ||= {})[o.s.key] = (a.ccN[o.s.key] || 0) + 1);
+      if (n % o.s.ccEvery) o = { ...o, s: { ...o.s, cc: '' } };
+    }
     const hit = Sim2.cast.call(this, g, f, a, o, foes, us, far);
     if (D) hit.forEach(q => { if (!q.dead && pos0.has(q)) { q.pos = pos0.get(q); this.displace(g, a, q, D, o, foes); } });
     if (hit.length) hit.forEach(q => { if (o.s.cc === 'slow' || q.slow > g.t) q.slowV = Math.max(q.slow > g.t ? q.slowV || 0 : 0, this.SLOW); });
@@ -269,7 +281,8 @@ Object.assign(Sim3, {
     const A = CStats.now(a), V = CStats.now(v); if (!A || !V || !d) return 0;
     const t = Sim.T ?? 0, sh = v.shred && v.shred.until > t ? v.shred.v : 0, msh = v.mshred && v.mshred.until > t ? v.mshred.v : 0;
     const ea = Math.max(0, V.arm * (1 - sh) * (1 - A.armPen) - A.leth), em = Math.max(0, V.mr * (1 - msh) * (1 - A.mpenP) - A.mpen);
-    return ((d.p || 0) * 100 / (100 + ea) + (d.m || 0) * 100 / (100 + em) + (d.t || 0)) / V.maxHP;
+    const P = (d.p || 0) * 100 / (100 + ea), M = (d.m || 0) * 100 / (100 + em), T = d.t || 0; this.LD = { a, v, P, M, T };   // 피해 종류 몫 (바로 뒤 deal이 take 훅에 넘긴다)
+    return (P + M + T) / V.maxHP;
   },
 
   // ---------- 소환사 주문 ----------
@@ -410,6 +423,3 @@ if (Sim3.beta() && typeof Sim !== 'undefined' && Sim.V3 === undefined) Sim.V3 = 
 
 // 솔랭 선마 순서 (data/soloq-skillorder.json, 805판): 8판 이상 나온 챔피언은 표(SO0) 대신 이것을 쓴다
 if (typeof fetch !== 'undefined') fetch('data/soloq-skillorder.json?v=2612102000').then(r => r.ok ? r.json() : null).then(d => { if (d && d.champs) { Sim3.SO = d.champs; Sim3._ord = {}; } }).catch(() => {});
-
-// 신규 기능 체험하기를 켠 기기: 다음 경기부터 v3
-if (window.LM_LAB && typeof Sim !== 'undefined') Sim.V3 = true;

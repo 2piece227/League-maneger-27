@@ -45,8 +45,16 @@ const Fin = {
   INC_KO: { league: '리그 분배금', parent: '모기업 지원', sponsor: '스폰서', stream: '스트리밍·굿즈', prize: '상금', bonus: '스폰서 보너스', ledger: '이적료·계약금 등' },
   EXP_KO: { pay: '선수 연봉', staff: '스태프 인건비', ops: '숙소·운영', tax: '샐러리캡 부담금' },
   bal(t) { const s = this.st(); if (s.bal[t.id] == null) s.bal[t.id] = Math.round((10 + (t.fin || 2) * 12 + this.fame(t) * .2) * (this.LG[t.league] || 1) * 10) / 10; return s.bal[t.id]; },
+  // 연간 지출 합계만 (annual(t).te와 같은 값 · 같은 순서로 더함). 예산 배율은 지출만 보므로 수입 · 스폰서 · 예산 재귀 계산을 건너뛴다 (최적화 2026-12-15)
+  //   annual을 감싸는 finance2 · finance3은 수입만 바꾸고 지출은 그대로라 결과가 같다. 스폰서 계약 생성(ensure)은 annual처럼 그대로 일어나게 둔다
+  te(t) {
+    const L = this.LG[t.league] || 1, f = this.fame(t);
+    const pay = Club.payroll(t); this.ensure(t);
+    const exp = { pay, staff: Club.staffPay(t), ops: (10 + f * .15) * L, tax: t.league === 'LCK' ? (Club.tax(t).tax || 0) : 0 };
+    return Object.values(exp).reduce((a, b) => a + b, 0);
+  },
   // 예산 배율: 적자면 줄고 넉넉하면 는다 (Club.budget에 곱한다)
-  budgetMul(t) { if (!App.state || !App.state.fin) return 1; const b = this.st().bal[t.id]; if (b == null) return 1; const a = this.annual(t).te || 1; return b < -a * .3 ? .7 : b < 0 ? .85 : b > a * 1.5 ? 1.1 : 1; },
+  budgetMul(t) { if (!App.state || !App.state.fin) return 1; const b = this.st().bal[t.id]; if (b == null) return 1; const a = this.te(t) || 1; return b < -a * .3 ? .7 : b < 0 ? .85 : b > a * 1.5 ? 1.1 : 1; },
 
   // ---------- 매달 1일 정산 ----------
   monthly(today) {

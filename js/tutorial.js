@@ -115,7 +115,7 @@ const Tutorial = {
     return {
       intro: [
         { who: 'head', text: `감독님, ${UI.esc(t.name)} 부임을 축하드립니다. 저는 ${N(P.head)}, 밴픽을 맡고 있습니다. 시즌 준비, 같이 하시죠.` },
-        { who: 'head', text: `스태프를 소개할게요. ${N(P.ops) === N(P.ana) ? `${this.j(N(P.ops), '이', '가')} 선수단 컨디션 · 훈련과 영입 · 상대 분석을 함께 봅니다.` : `${this.j(N(P.ops), '이', '가')} 선수단 컨디션과 훈련, ${this.j(N(P.ana), '이', '가')} 영입과 상대 분석을 봅니다.`} 구단 살림은 ${P.gm.name} 사무국장님 담당이고요.` },
+        { who: 'head', text: `스태프를 소개할게요. ${this.j(N(P.ops), '이', '가')} 선수단 컨디션과 훈련, ${this.j(N(P.ana), '이', '가')} 영입과 상대 분석을 봅니다. 구단 살림은 ${P.gm.name} 사무국장님 담당이고요.` },
         { who: 'cap', text: `주장 ${cap}입니다. 선수들 대표로 인사드려요. 하고 싶은 말이 있으면 라커룸에서 솔직하게 말씀드리겠습니다.` },
         { who: 'head', choose: true, text: '안내는 어떻게 해 드릴까요? 언제든 위쪽 <b>?</b> 단추로 그 화면 안내를 다시 볼 수 있습니다.' },
       ],
@@ -123,7 +123,7 @@ const Tutorial = {
         { who: 'head', choose: true, text: '감독님, 코치진이 화면마다 안내를 준비했습니다. 보시겠어요? 위쪽 <b>?</b> 단추로 언제든 다시 볼 수 있습니다.' },
       ],
       'portal-overview': [
-        { who: 'head', at: '#tb-menu', text: '위쪽 메뉴가 감독실입니다. 홈 · 선수단 · 영입 · 경기 · 훈련 · 구단 · 커리어, 아래 줄은 그 메뉴의 세부 화면이에요.' },
+        { who: 'head', at: '#tb-menu', text: '왼쪽 메뉴가 감독실입니다. 홈 · 선수단 · 영입 · 경기 · 훈련 · 구단 · 커리어, 아래 줄은 그 메뉴의 세부 화면이에요.' },
         { who: 'head', at: '.msg-panel', text: '중요한 일은 전부 메시지로 옵니다. 계약 · 이적 제안 · 이사회 연락 · 선수 면담 요청은 여기서 답하시면 됩니다.' },
         { who: 'head', at: '.portal-cards', text: '오른쪽에는 다음 경기, 리그 순위, 이번 주 일정이 있습니다.' },
         { who: 'head', at: '.btn-continue', text: '준비가 끝나면 <b>계속</b>을 누르세요. 하루씩 시간이 흐르고, 경기 날에는 <b>경기로</b>, 스크림 날에는 <b>스크림으로</b> 단추로 바뀝니다.' },
@@ -220,6 +220,11 @@ const Tutorial = {
     if (bar && !document.querySelector('.tut-help')) {
       const b = document.createElement('button'); b.className = 'icon-btn tut-help'; b.title = '이 화면 안내'; b.textContent = '?';
       b.onclick = () => this.replay(); bar.appendChild(b);
+      // 업데이트 노트 (커리어 메뉴의 업데이트 노트 탭 대신 — 2026-12-15)
+      const u = document.createElement('button'); u.className = 'icon-btn tb-upd'; u.title = '업데이트 노트';
+      u.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+      u.onclick = () => { if (typeof Updates !== 'undefined') Updates.open(); }; bar.appendChild(u);
+      try { if (typeof Updates !== 'undefined' && Updates.isNew()) u.classList.add('has-new'); } catch (e) {}   // 안 본 새 업데이트 노트 → 빨간 불
       const d = document.createElement('a'); d.className = 'icon-btn tb-discord'; d.href = G.DISCORD; d.target = '_blank'; d.rel = 'noopener'; d.title = '디스코드 (버그 제보 · 피드백)';
       d.innerHTML = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M19.3 5.3A16.6 16.6 0 0 0 15.2 4l-.5 1a15.4 15.4 0 0 0-5.4 0l-.5-1a16.6 16.6 0 0 0-4.1 1.3C2.1 9.2 1.4 13 1.7 16.7a16.7 16.7 0 0 0 5 2.6l1.1-1.7a10.7 10.7 0 0 1-1.7-.8l.4-.3a11.9 11.9 0 0 0 11 0l.4.3-1.7.8 1.1 1.7a16.6 16.6 0 0 0 5-2.6c.4-4.3-.7-8-3-11.4ZM8.7 14.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z"/></svg>';
       bar.appendChild(d);
@@ -295,12 +300,8 @@ const Tutorial = {
     if (q('.tut-skip')) q('.tut-skip').onclick = () => {
       const bt = q('.tut-btns'), keep = bt.innerHTML, p = bub.querySelector('p'), was = p.innerHTML;
       p.innerHTML = '앞으로 화면 안내를 띄우지 않습니다. 위쪽 <b>?</b> 단추나 커리어 › 설정에서 다시 볼 수 있어요.';
-      // '화면마다 처음만'을 고른 사람에게는 이 화면 안내만 닫는 길도 준다 (끄기를 누르면 전체를 끌지 되물어 헷갈렸다 — 베타 제보)
-      const first = this.st().mode === 'first';
-      if (first) p.innerHTML = '이 화면 안내만 닫을까요, 앞으로 모든 화면 안내를 끌까요? 위쪽 <b>?</b> 단추나 커리어 › 설정에서 다시 볼 수 있어요.';
-      bt.innerHTML = `<button class="btn-ghost tut-no">취소</button>${first ? '<button class="btn-ghost tut-one">이 화면만 닫기</button>' : ''}<button class="btn-primary tut-yes">${first ? '모든 안내 끄기' : '안내 끄기'}</button>`;
+      bt.innerHTML = '<button class="btn-ghost tut-no">취소</button><button class="btn-primary tut-yes">안내 끄기</button>';
       q('.tut-yes').onclick = () => this.finish(true);
-      if (q('.tut-one')) q('.tut-one').onclick = () => this.finish(false);
       q('.tut-no').onclick = () => this.show();
       requestAnimationFrame(() => { try { this.place(); } catch (e) {} });
     };

@@ -26,7 +26,7 @@ const Spells = {
   ready(g, p, s) { return this.has(p, s) && g.t >= (p.ssCd[s] || 0) && !p.dead; },
   use(g, p, s, to, say) {
     p.ssCd[s] = g.t + this.CD[s];
-    (g.sk ||= []).push({ t: g.t, i: g.pl.indexOf(p), key: s === 'Flash' ? 'F' : 'D', kind: s === 'Flash' ? 'dash' : 'self', shape: '', cc: '', name: this.KO[s], icon: this.icon(s), from: [...p.pos], to: to ? [...to] : [...p.pos], hit: [], miss: [], ally: [], big: false, col: '255,236,150', kit: true, ss: s });
+    (g.sk ||= []).push({ t: Sim.fxT(g), i: g.pl.indexOf(p), key: s === 'Flash' ? 'F' : 'D', kind: s === 'Flash' ? 'dash' : 'self', shape: '', cc: '', name: this.KO[s], icon: this.icon(s), from: [...p.pos], to: to ? [...to] : [...p.pos], hit: [], miss: [], ally: [], big: false, col: '255,236,150', kit: true, ss: s });
     // 점멸 도주 · 추격 같은 흔한 장면은 30초에 한 번, 절반만 부른다 (한 경기에 열 번 넘게 나오던 것). 점멸 이니시 · 마무리 같은 큰 장면은 그대로
     const minor = say && Lines.MINOR.includes(g.ltKey);   // 어떤 대사인지는 키로 (문장이 바뀌어도 그대로)
     if (say && g.r() < .7 && (!minor || (g.t - (g.ssSay ?? -99) >= 30 && g.r() < .5))) { Sim.say(g, 'cast', say); if (minor) g.ssSay = g.t; }

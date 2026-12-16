@@ -119,7 +119,7 @@ Object.assign(Coach, {
   // 팀 코칭 요약 (분업 결과)
   teamHtml(t) {
     const c = this.team(t);
-    return `<div class="card co-team"><div class="card-head"><h3>팀 코칭 <small>${this.mine(t) ? '분업 · 헤드 코치 자리는 감독(나)' : `분업 · 헤드 코치 ×${this.HEAD}`}</small></h3></div>
+    return `<div class="card co-team"><div class="card-head"><h3>팀 코칭 <small>${this.mine(t) ? '분업 · 헤드 코치 자리는 감독(나)이 맡습니다' : `분업 · 헤드 코치 ×${this.HEAD}`}</small></h3></div>
       <div class="co-st">${this.STATS.map(([k, l]) => `<div class="co-row"><span>${l}</span>${this.bar(c[k])}<b>${Number.isInteger(+c[k]) ? c[k] : (+c[k]).toFixed(1)}</b><small>${c.by[k] ? UI.esc(c.by[k].name) : '-'}</small></div>`).join('')}</div>
       ${c.traits.size ? `<div class="co-trs">${[...c.traits].map(x => this.chip(x)).join('')}</div>` : '<p class="ms-none">적용 중인 특성 없음</p>'}</div>`;
   },

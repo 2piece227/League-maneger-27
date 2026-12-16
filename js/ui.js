@@ -57,16 +57,6 @@ const UI = {
   },
 };
 
-// 게임 안 확인창 (브라우저 기본 confirm 대신 — 베타 제보: 게임 화면이랑 따로 논다). 확인이면 true, 취소 · 바깥 · Esc면 false
-UI.ask = function (text, ok = '확인', title = '확인') {
-  return new Promise(res => {
-    let done = false; const fin = v => { if (!done) { done = true; res(v); } };
-    UI.modal({ title, body: `<p style="white-space:pre-line">${UI.esc(text)}</p>`, actions: [{ label: '취소', onClick: () => fin(false) }, { label: ok, primary: true, onClick: () => fin(true) }] });
-    const back = document.querySelectorAll('.modal-back'), last = back[back.length - 1];
-    if (last) new MutationObserver((m, o) => { if (!last.isConnected) { o.disconnect(); fin(false); } }).observe(last.parentNode || document.body, { childList: true });
-  });
-};
-
 // 긴 표 가볍게: 앞 60줄만 보여 주고 나머지는 숨겼다가(레이아웃·그리기 생략) 스크롤이 끝에 닿으면 60줄씩 펼침 (2026-12-09)
 UI.lazyRows = function (tb, first = 60) {
   if (!tb) return;

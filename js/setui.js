@@ -19,15 +19,14 @@ const SetUI = {
       ${this.acct()}
       ${this.sec('🎮', '플레이', '경기 진행과 안내', `
         ${this.row('⏱', '기본 시뮬레이션 속도', '경기 화면에서도 언제든 바꿀 수 있어요', speed)}
+        ${o.career ? this.row('🤝', '코치 계약 자동 연장', '켜 두면 재계약을 정하지 않은 코치는 사무국이 1년 연장해요. 끄면 계약이 끝나는 날 팀을 떠나요', this.sw('su-sxauto', App.state.sxAuto !== false)) : ''}
         ${o.career ? this.row('🎓', '튜토리얼 다시 보기', '코치진이 화면마다 처음 들어갈 때 안내해요', `<button class="btn-ghost sm" data-su="tut">처음부터</button>`) : ''}
-        ${this.row('⏩', '인트로 건너뛰기', '다음 실행부터 시작 고지 화면을 생략해요', this.sw('su-skip', s.skipIntro))}`)}
+        ${typeof Sim3 !== 'undefined' && Sim3.beta() ? this.row('⚙', '경기 엔진 (베타)', 'v3: 새 전투 · 운영 엔진 · v2: 예전 엔진. 다음 경기부터 적용돼요', `<div class="su-seg" data-su="engine">${[['v3', 'v3'], ['v2', 'v2']].map(([v, l]) => `<button data-v="${v}" class="${Sim3.pref() === v ? 'on' : ''}">${l}</button>`).join('')}</div>`) : ''}
+        ${this.row('⏩', '인트로 건너뛰기', '다음 실행부터 스튜디오 영상과 시작 고지를 생략해요', this.sw('su-skip', s.skipIntro))}`)}
       ${this.sec('🔊', '소리', '효과음과 배경 음악', `
         ${this.row('🔈', '효과음 볼륨', '', `<div class="su-vol"><input type="range" id="su-vol" min="0" max="100" value="${s.volume}"><output>${s.volume}</output></div>`)}
         ${M ? this.row('🎵', '배경 음악', '밴픽에서는 밴픽 음악, 그 밖에는 월즈 주제가', this.sw('su-music', mu.on && !mu.hide)) : ''}
         ${M ? this.row('🙈', '음악 재생기 숨기기', '화면 아래 음악 버튼을 없애요 (음악도 꺼져요)', this.sw('su-muhide', mu.hide)) : ''}`)}
-      ${this.sec('🧪', '신규 기능', '준비 중인 기능 먼저 써 보기', `
-        ${this.row('🧪', '신규 기능 체험하기', '준비 중인 새 중계 화면 · 새 경기 엔진을 먼저 써 봅니다. 아직 다듬는 중이라 어색한 곳이 있을 수 있어요 · 이 기기에만 적용', this.sw('su-lab', window.LM_LAB))}
-        <div class="su-row su-lab-go" style="display:none"><i class="su-ic">↻</i><div class="su-t"><b>새로고침해야 바뀝니다</b><small>진행 중인 커리어는 저장한 뒤 다시 엽니다</small></div><div class="su-c"><button class="btn-primary sm" data-su="labgo">저장하고 적용</button></div></div>`)}
       ${this.sec('💾', '데이터', '저장 파일 옮기기 · 지키기', `
         ${this.row('📦', '세이브 백업', '모든 저장을 파일로 내보내거나, 다른 기기 · 주소에서 가져와요', `<button class="btn-ghost sm" data-su="backup">내보내기 / 가져오기</button>`)}`)}
       ${o.career ? this.sec('🚪', '나가기', '저장하지 않은 진행은 사라져요 — 먼저 저장하세요', `
@@ -36,27 +35,15 @@ const SetUI = {
   },
   bind(el, s, o = {}) {
     const q = x => el.querySelector(x), save = () => Settings.save(s);
+    const sx = q('#su-sxauto'); if (sx) sx.onchange = () => { App.state.sxAuto = sx.checked; UI.toast(sx.checked ? '코치 계약 자동 연장 켜짐' : '코치 계약 자동 연장 꺼짐 — 재계약하지 않은 코치는 계약이 끝나면 떠나요'); };
     const sk = q('#su-skip'); if (sk) sk.onchange = () => { s.skipIntro = sk.checked; save(); };
     el.querySelectorAll('[data-su="speed"] button').forEach(b => b.onclick = () => { s.simSpeed = b.dataset.v; save(); el.querySelectorAll('[data-su="speed"] button').forEach(x => x.classList.toggle('on', x === b)); });
+    el.querySelectorAll('[data-su="engine"] button').forEach(b => b.onclick = () => { Sim3.setPref(b.dataset.v); el.querySelectorAll('[data-su="engine"] button').forEach(x => x.classList.toggle('on', x === b)); UI.toast(`경기 엔진 ${b.dataset.v} — 다음 경기부터`); });
     const v = q('#su-vol'); if (v) { v.oninput = () => { v.nextElementSibling.textContent = v.value; }; v.onchange = () => { s.volume = +v.value; save(); }; }
     const mu = q('#su-music'), mh = q('#su-muhide');
     if (mu) mu.onchange = () => { if (mu.checked && mh && mh.checked) { mh.checked = false; Music.setHidden(false); } Music.setOn(mu.checked); UI.toast(mu.checked ? '배경 음악 켜짐' : '배경 음악 꺼짐'); };
     if (mh) mh.onchange = () => { Music.setHidden(mh.checked); if (mu) mu.checked = !mh.checked && !!Music.pref.on; UI.toast(mh.checked ? '음악 재생기를 숨겼습니다' : '음악 재생기를 다시 보여 줍니다'); };
-    // 신규 기능 체험하기: 켠 기기만 새 화면 · 엔진 파일을 읽는다 (index.html LMJ). 파일을 바꿔 읽어야 해서 새로고침
-    const lab = q('#su-lab'), labGo = q('.su-lab-go');
-    if (lab) lab.onchange = () => { try { if (lab.checked) localStorage.setItem('lm27.lab', '1'); else localStorage.removeItem('lm27.lab'); } catch (e) {} if (labGo) labGo.style.display = lab.checked === !!window.LM_LAB ? "none" : ""; };
-    // 저장하고 적용: 지금 진행을 저장 칸에 쓰고, 그 쓰기가 끝난 뒤(IndexedDB 쓰기는 비동기라 바로 새로고침하면 끊겼다 — 하루 전 자동 저장으로 돌아가던 문제)
-    //   새로 읽은 페이지가 '지금 상태 그대로' 이어지게 PENDING(탭 저장소)에도 넣는다
-    const labApply = async e => {
-      const btn = e && e.currentTarget; if (btn) btn.disabled = true;
-      if (typeof SaveSystem !== 'undefined' && App.careerActive && SaveSystem.canSave()) {
-        if (!SaveSystem.save('main')) { if (btn) btn.disabled = false; UI.toast('지금은 저장할 수 없어요 (경기 중 등). 경기를 마친 뒤 다시 눌러 주세요', 3000); return; }
-        try { if (typeof BigStore !== 'undefined' && BigStore.ok) await BigStore.put('lm27.flush', Date.now()); } catch (x) {}   // 같은 저장소의 앞선 쓰기가 다 끝난 뒤에 끝난다
-        try { sessionStorage.setItem(SaveSystem.PENDING, Store.pack({ state: App.state })); } catch (x) { SaveSystem.keep(true); try { if (BigStore.ok) await BigStore.put('lm27.flush', Date.now()); } catch (y) {} }
-      }
-      location.reload();
-    };
-    const act = { labgo: labApply, backup: () => Backup.open(), tut: () => Tutorial.reset(), title: o.toTitle, logout: async () => { await Cloud.logout(); o.redraw && o.redraw(); } };
+    const act = { backup: () => Backup.open(), tut: () => Tutorial.reset(), title: o.toTitle, logout: async () => { await Cloud.logout(); o.redraw && o.redraw(); } };
     el.querySelectorAll('button[data-su]').forEach(b => { if (act[b.dataset.su]) b.onclick = act[b.dataset.su]; });
     if (typeof Cloud !== 'undefined' && Cloud.bindLogin) Cloud.bindLogin(el);
   },

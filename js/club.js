@@ -10,12 +10,32 @@ const Club = {
   //     (예전 공식은 재정 바닥이 커서 연봉이 20억인 BFX · DNS도 연봉 여유가 50~75억이었다 — 디스코드 피드백 2026-12-07)
   //     H(재정 1~5) = 1.05 · 1.1 · 1.18 · 1.27 · 1.36. 성적 · 명성에 따른 증감은 모기업 지원 배율(js/finance3.js)이 budgetMul로 붙인다
   pay0(t) { const k = App.state && App.state.econV2 ? '_pay0e' : '_pay0'; return (t[k] ||= (t._base ? t._base.players : t.players).reduce((s, p) => s + Contract.base(p, t).salary, 0)); },
+  // 2027 로스터 연봉 (2026-12-16 베타 피드백: 하위권 팀이 너무 여유롭다): 예산 기준을 시작 로스터(2026) 대신 2027 공식 스토브 결과 로스터로.
+  //   BFX처럼 2026 주전이 다 떠나고 싼 선수로 채운 팀이 옛 연봉 기준 예산을 그대로 들고 시작해 연봉 여유가 30억 가까이 남던 문제.
+  //   데이터에 없는 선수가 들어온 포지션은 리그 연봉 중간값 · 그 팀이 원래 쓰던 1인당 연봉 중 작은 쪽으로 채운다. 한 번 계산해 두고 바뀌지 않는다 (세이브의 bud27 = 새 커리어만)
+  pay27(t) {
+    if (t._pay27 != null) return t._pay27;
+    const R = (typeof Stove !== 'undefined' && Stove.D && Stove.D.result) || {}, T = App.db.teams, first = new Set(T.map(x => x.id)), by = {};
+    const add = (p, cur) => { if (!p || p.role === 'COACH') return; const r = R[p.id], to = r && r.to !== undefined ? r.to : cur; if (first.has(to)) (by[to] ||= []).push(p); };
+    T.forEach(x => { const B = x._base || { players: x.players, cl: x.cl || [] }; B.players.forEach(p => add(p, x.id)); (B.cl || []).forEach(p => add(p, null)); });
+    const F = App.db.free; ((F && (F._base || F.players)) || []).forEach(p => add(p, null));
+    const med = {}; T.forEach(x => (by[x.id] || []).forEach(p => (med[x.league] ||= []).push(Contract.base(p, x).salary)));
+    Object.values(med).forEach(a => a.sort((a, b) => a - b));
+    T.forEach(x => { const L = by[x.id] || [], m = med[x.league] || [1], n0 = ((x._base || x).players || []).filter(p => p.role !== 'COACH').length, fill = Math.min(m[Math.floor(m.length / 2)], this.pay0(x) / Math.max(5, n0));   // 빈 자리: 리그 중간값과 그 팀이 원래 쓰던 1인당 연봉 중 작은 쪽
+      x._pay27 = L.reduce((s, p) => s + Contract.base(p, x).salary, 0) + G.ROLES.filter(r => !L.some(p => p.role === r)).length * fill; });
+    return t._pay27;
+  },
+  base0(t) { return App.state && App.state.bud27 && !(typeof Fantasy !== 'undefined' && Fantasy.on && Fantasy.on()) ? this.pay27(t) : this.pay0(t); },
   budgetV2(t) {
-    const L = { LCK: 1, LPL: 1.3, LEC: .6, LCS: .7 }[t.league] || 1, f = Math.max(1, Math.min(5, Math.round(t.fin || 2))), p0 = this.pay0(t);
+    const L = { LCK: 1, LPL: 1.3, LEC: .6, LCS: .7 }[t.league] || 1, f = Math.max(1, Math.min(5, Math.round(t.fin || 2))), p0 = this.base0(t);
     const extra = Math.min(p0 * ([1.05, 1.1, 1.18, 1.27, 1.36][f - 1] - 1), f * 4 * L) + 3 * L, floor = (f * 3 + 10) * L;
     return Math.round(Math.max(floor, p0 + extra) / .65 * (typeof Fin !== 'undefined' ? Fin.budgetMul(t) : 1));
   },
   budget(t) { if (App.state && App.state.econV2) return this.budgetV2(t); return Math.round((Math.round(Math.max(((t.fin || 2) * 40 + 30) * ({ LCK: 1, LPL: 1.3, LEC: .6, LCS: .7 }[t.league] || 1), this.pay0(t) / .65 * 1.02))) * (typeof Fin !== 'undefined' ? Fin.budgetMul(t) : 1)); },   // 잔고 배율 (js/finance.js): 적자면 줄고 넉넉하면 는다
+  // 오늘로 계약이 끝나는 선수 (재정 화면용): 커리어 첫날(11/16)에는 2026 계약이 그날 끝나 연봉에 잡혀 있어, 2027 기준 예산보다 크게 넘친 것처럼 빨간 경고가 떴다
+  expiring(t) { const d = Clock.today(), L = t.players.filter(p => { const c = Contract.of(p, t); return c && c.end && c.end <= d; }); return { n: L.length, pay: L.reduce((s, p) => s + Player.salary(p, t), 0) }; },
+  // 재정 화면의 연간 수지도 오늘 끝나는 계약은 빼고 본다 (첫날 '연 예상 수지 −11억'처럼 끝나는 2026 연봉 기준으로 빨갛게 뜨던 것)
+  annualNow(t) { const d = Clock.today(), keep = t.players, L = keep.filter(p => { const c = Contract.of(p, t); return !(c && c.end && c.end <= d); }); if (L.length === keep.length) return Fin.annual(t); t.players = L; try { return Fin.annual(t); } finally { t.players = keep; } },
   wageRoom(t) { return this.budget(t) * .65 - this.payroll(t); },
   payroll(t) { return t.players.reduce((s, p) => s + Player.salary(p, t), 0); },
   staffPay(t) { return (t.staff || []).reduce((s, p) => s + Player.salary(p, t), 0); },
@@ -29,8 +49,8 @@ const Club = {
   //   아래: 월별 수지 · 주요 스폰서 · 최근 큰 거래(장부)
   async finance(el) {
     await Promise.all([Portal.ready, Mastery.load()]);
-    const t = this.team(), A = Fin.annual(t), bal = Fin.bal(t), S = Fin.st(), hist = (S.hist || []).slice(-12), net = A.ti - A.te, M = v => Fin.money(Math.round(v * 10) / 10);
-    const c = Board.contract(), wageLim = Club.budget(t) * .65, wage = this.payroll(t), tLeft = Board.transferLeft(), tTot = c && c.budget ? c.budget.transfer : null;
+    const t = this.team(), A = this.annualNow(t), bal = Fin.bal(t), S = Fin.st(), hist = (S.hist || []).slice(-12), net = A.ti - A.te, M = v => Fin.money(Math.round(v * 10) / 10);
+    const c = Board.contract(), wageLim = Club.budget(t) * .65, wage = this.payroll(t) - this.expiring(t).pay, expN = this.expiring(t).n, tLeft = Board.transferLeft(), tTot = c && c.budget ? c.budget.transfer : null;
     const lastNet = hist.length ? hist.at(-1).net : net / 12, negN = S.neg[t.id] || 0;
     // 잔고 추이: 정산 기록 + 앞으로 12개월 예상 (지금 수지 그대로 가면)
     const past = hist.map(x => ({ m: x.m, v: x.bal, real: true })), start = past.length ? past.at(-1) : { m: Clock.today().slice(0, 7), v: bal, real: true };
@@ -50,7 +70,7 @@ const Club = {
           <div class="card fn2-hero"><small>구단 잔고 · ${Fin.OWNER_KO[Fin.owner(t)]}</small><b class="${bal < 0 ? 'neg' : ''}">${Fin.money(bal)}</b>
             <span class="${lastNet < 0 ? 'neg' : 'pos'}">${lastNet >= 0 ? '▲' : '▼'} ${M(Math.abs(lastNet))} ${hist.length ? `지난달(${hist.at(-1).m.slice(5)}월) 정산` : '한 달 예상'}</span>
             <p>연 예상 수지 <b class="${net < 0 ? 'neg' : 'pos'}">${net >= 0 ? '+' : '−'}${M(Math.abs(net))}</b>${negN ? ` · <em class="neg">적자 ${negN}개월째</em>` : ''}</p></div>
-          <div class="card fn2-kpi"><small>선수 연봉 예산</small><b>${M(wage)} <i>/ ${M(wageLim)}</i></b>${gauge(wage, wageLim, wage > wageLim)}<p>${wage > wageLim ? `예산보다 ${M(wage - wageLim)} 많습니다` : `여유 ${M(wageLim - wage)}`}</p></div>
+          <div class="card fn2-kpi"><small>선수 연봉 예산</small><b>${M(wage)} <i>/ ${M(wageLim)}</i></b>${gauge(wage, wageLim, wage > wageLim)}<p>${wage > wageLim ? `예산보다 ${M(wage - wageLim)} 많습니다` : `여유 ${M(wageLim - wage)}`}${expN ? ` <small class="cr-dim">· 오늘 계약이 끝나는 ${expN}명 제외</small>` : ''}</p></div>
           <div class="card fn2-kpi"><small>이번 시즌 영입 예산 <span>바이아웃 · 이적</span></small>${tTot != null ? `<b>${M(Math.max(0, tLeft))} <i>남음 / ${M(tTot)}</i></b>${gauge(tTot - Math.max(0, tLeft), tTot, tLeft < 0)}<p>스토브리그마다 이사회가 새로 정합니다</p>` : '<b>-</b><p>이사회 미팅 뒤 정해집니다</p>'}</div>
           <div class="card fn2-kpi"><small>감독 계약 · 시즌 목표</small><b>${c && c.to ? c.to.replace(/-/g, '.') : '-'}<i>까지</i></b><p>${c && c.goal ? `${UI.esc(c.goal.text)} (리그 ${c.goal.rank}위 안)` : '목표 미정'}</p><p>이사회 신뢰 <b>${Math.round(World.rel().board)}</b></p></div>
         </div>
@@ -257,7 +277,6 @@ const Club = {
           </div>
         </div>
         ${Rivalry.forTeam(t.id).length ? `<div class="card"><div class="card-head"><h3>라이벌</h3></div><div class="rv-list">${Rivalry.forTeam(t.id).map(r => { const o = Schedule.team(Rivalry.other(r, t.id)), rec = t.id === App.state.teamId ? Rivalry.record(r) : null; return `<div class="rv-row">${G.team(o, 'sm')}<div>${Rivalry.badge(r)} <b>vs ${UI.esc(o.name)}</b><p>${UI.esc(r.desc)}</p></div>${rec ? `<span class="num">${rec.w}승 ${rec.l}패</span>` : ''}</div>`; }).join('')}</div></div>` : ''}
-        <div class="card"><div class="card-head"><h3>리그 우승·명예의 전당</h3></div><p class="ms-none">역대 리그 우승과 구단 레전드 기록은 데이터 수집 후 채울 예정입니다.</p></div>
       </div>`;
   },
 };

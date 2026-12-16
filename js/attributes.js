@@ -72,7 +72,7 @@ const Attributes = {
   // 원점수 = 0.4·기술평균 + 0.3·운영평균 + 0.1·멘탈평균 + 0.2·특화평균
   raw(a, role) {
     const skip = this.SKIP[role] || [];
-    const avg = (vals, keys) => { const v = keys.filter(k => !skip.includes(k)).map(k => vals?.[k] ?? this.DEFAULT); return v.reduce((s, x) => s + x, 0) / (v.length || 1); };
+    const avg = (vals, keys) => { let s = 0, n = 0; for (const k of keys) { if (skip.includes(k)) continue; s += vals?.[k] ?? this.DEFAULT; n++; } return s / (n || 1); };   // 배열을 만들지 않고 같은 순서로 더한다 (결과 같음)
     const g = this.groups;
     return g.physical.w * avg(a.physical, Object.keys(g.physical.keys)) + g.macro.w * avg(a.macro, Object.keys(g.macro.keys))
       + g.mental.w * avg(a.mental, Object.keys(g.mental.keys)) + this.ROLE_W * avg(a.role, Object.keys(this.role[role] || a.role || {}));

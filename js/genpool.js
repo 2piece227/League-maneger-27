@@ -22,8 +22,15 @@
   };
   const noRecord = p => !(Mastery.base && Mastery.base[p.id] && Mastery.base[p.id].length);
   // 기록 없는 선수의 기본 챔피언 8개 (선수마다 고정)
+  // 같은 선수 · 포지션이면 결과가 늘 같다 (선수 id 고정 난수 + 한 번 읽은 빈도표) → 기억해 둔다. 빈도표가 바뀌면 비운다
+  let seedF = null, seedC = new Map();
   const seed = p => {
     const F = roleFreq(), f = F && F[p.role]; if (!f) return null;
+    if (seedF !== F) { seedF = F; seedC = new Map(); }
+    const sk = p.id + '|' + p.role; if (seedC.has(sk)) return seedC.get(sk);
+    const res = seed1(p, f); seedC.set(sk, res); return res;
+  };
+  const seed1 = (p, f) => {
     const cand = Object.entries(f).filter(([c]) => Champions.byId[c]).map(([c, n]) => [c, Math.pow(n, .8)]), out = [];
     for (let i = 0; out.length < 8 && cand.length && i < 60; i++) {
       const tot = cand.reduce((a, x) => a + x[1], 0); let v = G.rand(p.id, 'gp' + i) * tot, k = 0;

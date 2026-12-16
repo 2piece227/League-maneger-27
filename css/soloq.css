@@ -6,7 +6,7 @@
 .sq-wrap { padding: 0; }
 .sq-table td { padding: 6px 10px; }
 .sq-table tbody tr.mine td { background: rgba(58, 160, 255, .07); }
-.sq-table tbody tr.mine.sel td, .sq-table tbody tr.sel td { background: rgba(200, 162, 74, .12); }
+.sq-table tbody tr.mine.sel td, .sq-table tbody tr.sel td { background: rgba(51, 191, 255, .12); }
 .sq-rank { font-family: var(--f-ui); font-size: 15px; }
 .sq-delta { display: block; font-size: 10px; color: #5f6b84; line-height: 1; }
 .sq-delta.up { color: #3fbf7f; }
@@ -16,13 +16,13 @@
 .sq-name .team-logo, .sq-d-sub .team-logo { width: 18px; height: 18px; }
 
 .sq-type { font-style: normal; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 3px; white-space: nowrap; }
-.sq-type.pro { background: rgba(200, 162, 74, .18); color: var(--gold-2); }
+.sq-type.pro { background: rgba(51, 191, 255, .18); color: var(--gold-2); }
 .sq-type.str { background: rgba(167, 112, 255, .18); color: #c4a2ff; }
 .sq-type.ama { background: #1f2a44; color: var(--muted); }
 .sq-type.otp { background: rgba(255, 128, 64, .16); color: #ff9a5c; }
 .sq-type.prodigy { background: rgba(63, 191, 127, .16); color: #4fd690; }
 .sq-type.offered { background: rgba(58, 160, 255, .16); color: #7fc0ff; }
-.sq-type.prac { background: rgba(240, 213, 138, .14); color: var(--gold-2); margin-left: auto; }
+.sq-type.prac { background: rgba(154, 230, 255, .14); color: var(--gold-2); margin-left: auto; }
 
 .sq-tier { font-size: 12px; font-weight: 700; }
 .sq-tier.ch { color: #f4d06f; }

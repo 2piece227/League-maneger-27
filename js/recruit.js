@@ -52,7 +52,7 @@ const Recruit = {
     const sel = (k, opts) => `<select class="ch-sort" data-f="${k}">${opts.map(([v, l]) => `<option value="${v}" ${this.f[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
     el.innerHTML = `
       <div class="cr-page">
-        ${Career.head('스카우트 검색', '4개 리그 1군 · 2군(CL) · 아카데미 선수 전체. 행을 누르면 선수 프로필, ★로 관심 목록에 추가합니다.')}
+        ${Career.head('전체 선수', '4개 리그 1군 · 2군(CL) · 아카데미 선수 전체. 행을 누르면 선수 프로필, ★로 관심 목록에 추가합니다.')}
         <div class="ch-bar">
           <input class="ch-search rc-q" type="search" placeholder="이름 검색" value="${UI.esc(this.f.q)}">
           ${sel('league', [['ALL', '모든 리그'], ['LCK', 'LCK'], ['LPL', 'LPL'], ['LEC', 'LEC'], ['LCS', 'LCS']])}
@@ -118,7 +118,7 @@ const Recruit = {
       const sel = (k, opts) => `<select class="ch-sort" data-sf="${k}">${opts.map(([v, l]) => `<option value="${v}" ${f[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
       el.innerHTML = `
         <div class="cr-page">
-          ${Career.head('관심 목록', '스카우트 검색·FA 시장·선수 프로필·다른 팀 스쿼드에서 ★로 추가한 선수')}
+          ${Career.head('관심 목록', '전체 선수 · FA 시장 · 팀별 · 선수 프로필에서 ★로 추가한 선수')}
           ${all.length ? `<div class="ch-bar">
             ${sel('role', [['ALL', '모든 포지션'], ...G.ROLES.map(r => [r, G.ROLE_KO[r]])])}
             ${sel('lv', [['ALL', '모든 소속'], ['first', '1군'], ['cl', '2군 (CL)'], ['academy', '아카데미']])}
@@ -146,15 +146,17 @@ const Recruit = {
     await Promise.all([Portal.ready, Mastery.load()]);
     const t = Player.team();
     const scouts = this.scouts();
-    // 관심 목록 + 주목할 만한 선수(시그니처 보유·계약 만료 임박)를 리포트로
-    const picks = [...new Set([...Player.shortlist(), ...this.pool().filter(({ p, t: tt }) => tt.id !== t.id && (Mastery.signatures(p.id).length || (Player.days(p) ?? 999) <= 30)).sort((a, b) => Player.value(b.p, b.t) - Player.value(a.p, a.t)).slice(0, 8).map(x => x.p.id)])].map(id => Player.find(id)).filter(Boolean);
+    // 관심 목록 + 스카우트가 배정 지역에서 찾은 선수 (커리어 › 영입 › 스카우트 배정)
+    const by = {}, found = this.scoutPicks();
+    found.forEach(x => { by[x.p.id] = x.scout; });
+    const picks = [...new Set([...Player.shortlist(), ...found.map(x => x.p.id)])].map(id => Player.find(id)).filter(Boolean);
     const report = ({ p, t: tt }, i) => {
       const pool = Mastery.pool(p.id), sig = pool.filter(e => e.sig), wide = pool.filter(e => e.m >= 13).length;
       const r = k => G.rand(p.id, 'rep' + k);
       const pros = [sig.length && `시그니처 ${sig.map(e => Champions.byId[e.c].name).join('·')}`, wide >= 8 && `넓은 챔피언 폭 (숙련 ${wide}개)`, p.age <= 21 && '어린 나이, 성장 여지 큼', r(1) > .5 && '라인전 압박이 강함', r(2) > .6 && '한타 집중력이 좋음'].filter(Boolean).slice(0, 3);
       const cons = [wide < 4 && '챔피언 폭이 좁음', p.age >= 27 && '전성기 이후 하락 가능성', r(3) > .7 && '원거리 견제에 약함', r(4) > .75 && '기복이 있음', (Player.days(p) ?? 999) > 365 && '계약이 길어 이적료 부담'].filter(Boolean).slice(0, 2);
       const stars = Math.max(1, Math.min(5, Math.round(1 + sig.length + wide / 5 + (p.age <= 22 ? 1 : 0))));
-      const scout = scouts[i % scouts.length];
+      const scout = by[p.id] || scouts[i % scouts.length];
       return `
         <div class="card rp-card" data-pid="${p.id}">
           <div class="rp-head">${G.face(p, 'pl-ph')}<div>${G.ovr(p)}<b>${UI.esc(p.name)}</b><span>${G.team(tt, 'xs')} ${UI.esc(tt.short)} · ${G.pos(p.role, true)} · ${p.age || '-'}세</span></div>${this.star(p.id)}</div>
@@ -182,7 +184,7 @@ const Recruit = {
     const draw = () => {
       const src = [...App.db.teams, ...(App.db.free ? [App.db.free] : [])].flatMap(t => (this.faStaff ? t.staff || [] : t.players).map(p => ({ p, t })));
       const rows = src.filter(({ p, t }) => (p.free || (p.contractEnd && p.contractEnd <= lim)) && t.id !== this.mineId())
-        .sort((a, b) => Player.value(b.p, b.t) - Player.value(a.p, a.t));
+        .map(x => (x.v = Player.value(x.p, x.t), x)).sort((a, b) => b.v - a.v);   // 가치는 한 번씩만 계산해 두고 정렬 (예전: 비교할 때마다 두 번씩 · 순서 같음)
       el.innerHTML = `
         <div class="cr-page">
           <div class="card rs-head">
@@ -292,11 +294,29 @@ const Recruit = {
     const extra = ['수석 스카우트', '데이터 스카우트', '해외 스카우트'].map((n, i) => ({ id: `scout-${t.id}-${i}`, name: n, staff: false }));
     return [...base, ...extra];
   },
+  // 스카우트마다 배정 지역에서 눈에 띄는 선수 3명 (우리 팀 제외).
+  //   1군 리그: 시그니처 보유 · 계약 만료 임박 선수 중 가치순 · 2군 리그: 2군 선수 · 솔랭 상위권: FA · 아마추어 대회: 각 팀 아카데미
+  scoutPicks() {
+    const t = Player.team(), map = App.state.scoutJobs || {}, seen = new Set(), out = [];
+    const all = this.every().filter(x => x.t.id !== t.id && !(x.p.role === 'COACH'));
+    const val = x => Player.value(x.p, x.t) || x.p.ca || x.p.ovr || 0;
+    this.scouts().forEach((sc, i) => {
+      const R = map[sc.id] || this.REGIONS[i % this.REGIONS.length][0];
+      let c;
+      if (R === 'CL') c = all.filter(x => x.lv === 'cl');
+      else if (R === 'AMA') c = all.filter(x => x.lv === 'academy');
+      else if (R === 'SOLOQ') c = all.filter(x => x.lv === 'free' || (App.db.free && x.t === App.db.free));
+      else c = all.filter(x => x.lv === 'first' && x.t.league === R && (Mastery.signatures(x.p.id).length || (Player.days(x.p) ?? 999) <= 30));
+      c.filter(x => !seen.has(x.p.id)).sort((a, b) => val(b) - val(a)).slice(0, 3).forEach(x => { seen.add(x.p.id); out.push({ p: x.p, t: x.t, scout: sc }); });
+    });
+    return out;
+  },
   async assignments(el) {
-    await Portal.ready;
+    await Promise.all([Portal.ready, Mastery.load()]);
     const map = (App.state.scoutJobs ||= {});
     const list = this.scouts();
     list.forEach((s, i) => { map[s.id] ||= this.REGIONS[i % this.REGIONS.length][0]; });
+    const cnt = {}; this.scoutPicks().forEach(x => { cnt[x.scout.id] = (cnt[x.scout.id] || 0) + 1; });
     el.innerHTML = `
       <div class="cr-page">
         ${Career.head('스카우트 배정', '스카우트를 지역·대회에 보내면 그쪽 선수 리포트가 늘어납니다. 일반인 유망주는 솔랭·아마추어 대회에서 발견됩니다.')}
@@ -304,10 +324,10 @@ const Recruit = {
           <div class="card sc-card">
             <div class="sc-head">${s.photo ? UI.img(s.photo, 'pl-ph', '') : `<div class="pl-ph pl-ph-empty">${UI.esc(s.name.slice(0, 1))}</div>`}<div><b>${UI.esc(s.name)}</b><span>${s.staff ? '코치 겸임' : '전담 스카우트'}</span></div></div>
             <label class="field"><span>배정 지역</span><select data-sid="${s.id}">${this.REGIONS.map(([v, l]) => `<option value="${v}" ${map[s.id] === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-            <div class="sc-meta"><span>판단력 ${UI.stars(2 + Math.floor(G.rand(s.id, 'j') * 3))}</span><span>이번 달 리포트 ${Math.floor(G.rand(s.id, 'n') * 6)}건</span></div>
+            <div class="sc-meta"><span>판단력 ${UI.stars(2 + Math.floor(G.rand(s.id, 'j') * 3))}</span><span>리포트 ${cnt[s.id] || 0}건</span></div>
           </div>`).join('')}</div>
       </div>`;
-    $$('select[data-sid]', el).forEach(s => s.onchange = () => { map[s.dataset.sid] = s.value; UI.toast('배정을 바꿨습니다'); }); // TODO: 기능 연결 — 배정 지역으로 리포트 생성
+    $$('select[data-sid]', el).forEach(s => s.onchange = () => { map[s.dataset.sid] = s.value; UI.toast('배정을 바꿨습니다 — 그 지역 선수 리포트가 올라옵니다'); this.assignments(el); }); // 리포트는 scoutPicks. 원래 TODO: 기능 연결 — 배정 지역으로 리포트 생성
   },
 };
 

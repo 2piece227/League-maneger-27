@@ -20,6 +20,8 @@ const Persona = {
     'cloud-moon-hyeon-ho': { until: '2027-03-31', tag: 'play', fav: ['gen-g'], w: { money: .15, play: .85, win: .35, home: .5, loyal: .05 } },   // 클라우드 — T1 아카데미에서 1군 기회를 찾아 젠지로 (2026.11.24 실제 이적, 예전엔 한화생명으로 잘못 적혀 있었음)
     'doran-choi-hyeon-jun': { until: '2027-03-31', tag: 'coach', favCoach: ['cvmax'], w: { money: .15, play: .45, win: .35, home: .5, loyal: .1 } },
   },
+  // 새 커리어에도 적용하는 지정 성향 (그 팀에 있는 동안만). 디스코드 제안: Bdd — KT와 재계약한 모습을 보면 원클럽맨이 어울림
+  TAG: { bdd: { tag: 'oneclub', club: 'kt-rolster', loyal: .9 } },
   LABEL: { oneclub: '원클럽맨', loyal: '의리파', money: '연봉 우선', win: '우승 우선', play: '출전 우선', abroad: '해외 진출 의향', stay: '익숙한 리그 선호' },
   LOY: {},
   // 숨겨진 능력치. 1.1.0 새 커리어(econV2)의 충성도는 실제 경력 기반 값(data/loyalty.json)을 먼저 쓴다 — 숨은 값은 모두 기본값이라 구분이 없었다
@@ -44,8 +46,10 @@ const Persona = {
       loyal: Math.max(0, Math.min(1, (loy - 9) * .07 + Math.min(4, yrs) * .06 + r(5) * .15)),
     };
     if (F) w = { ...w, ...F.w };
+    const TG = this.TAG[p.id] && team && !p.free && team.id === this.TAG[p.id].club ? this.TAG[p.id] : null;
+    if (TG) w.loyal = Math.max(w.loyal, TG.loyal);
     // 꼬리표: 지정값 → 가장 두드러진 성향
-    let tag = F && F.tag;
+    let tag = (F && F.tag) || (TG && TG.tag);
     if (!tag) {
       if (w.loyal >= .8 && yrs >= 4) tag = 'oneclub';
       else if (w.loyal >= .6) tag = 'loyal';
@@ -82,7 +86,8 @@ const Persona = {
     let v = .55 + w.loyal * .45 + (G.rand(p.id + yr, 'stn') - .5) * .2;
     if (P.tag === 'oneclub' && P.club === t.id) { v += .5; pos.push('loyal'); }
     if (rk >= .6) { v -= .12 + w.win * .2; neg.push('team'); } else if (rk <= .2) { v += .08; pos.push('team'); }
-    if ((p.sub || p.level === 'cl') && (p.ovr || 0) >= 72) { v -= .1 + w.play * .25; neg.push('play'); }
+    const lp = (App.state.lp || {})[p.id], recent = mine && lp && Fmt.daysBetween(lp, Clock.today()) <= 14;   // 최근 2주 안에 공식전에 뛴 후보는 출전 불만으로 치지 않는다
+    if (((p.sub && !recent) || p.level === 'cl') && (p.ovr || 0) >= 72) { v -= .1 + w.play * .25; neg.push('play'); }
     if (mine && rel < 35) { v -= .2; neg.push('rel'); } else if (mine && rel >= 70) { v += .08; pos.push('rel'); }
     if ((c.salary || 0) < mkt * .8) { v -= .08 + w.money * .25; neg.push('money'); }
     if (w.win >= .55 && rk >= .4) { v -= .1; if (!neg.includes('team')) neg.push('win'); }

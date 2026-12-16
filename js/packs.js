@@ -10,10 +10,15 @@ const PackFX = {
   // 파일이 없을 때 쓰는 기본음
   SYN: { shake: 'rumble', monitor: 'riser', flare: 'riser', nation: 'boom', role: 'boom', team: 'boom', icon: 'boom', card: 'boom', walkout: 'boom', cheer: 'cheer', reveal: 'whoosh', open: 'whoosh' },
   vol: .8, _bgm: null,
+  // 배경 음악 설정을 따른다: 음악을 끄거나 재생기를 숨기면 팩 소리도 끄고, 음량도 같이
+  muted() { return typeof Music !== 'undefined' && Music.pref && (!Music.pref.on || Music.pref.hide); },
+  mv() { return typeof Music !== 'undefined' && Music.pref ? Music.pref.vol / 100 : 1; },
+  resume() { if (this._mu && typeof Music !== 'undefined' && Music.play) { this._mu = 0; if (Music.pref.on && !Music.pref.hide && !Music.held) Music.play(); } },
   sfx(k) {
+    if (this.muted()) return;
     const u = this.SOUND[k];
     if (!u) { if (this.SYN[k]) this.synth(this.SYN[k]); return; }
-    try { const a = new Audio(u); a.volume = this.vol; a.play().catch(() => {}); } catch (e) {}
+    try { const a = new Audio(u); a.volume = this.vol * this.mv(); a.play().catch(() => {}); } catch (e) {}
   },
   // 사운드클라우드 브금: 화면 밖 퍼가기 재생기 (팩을 열기 전에 미리 만들어 둔다 — warm)
   scPrep(slug) {
@@ -27,7 +32,7 @@ const PackFX = {
     return o;
   },
   scBgm(k, u) {
-    const [slug, at] = u.slice(3).split('@'), o = this.scPrep(slug), ms = (+at || 0) * 1000; let vol = this.vol * .5;
+    const [slug, at] = u.slice(3).split('@'), o = this.scPrep(slug), ms = (+at || 0) * 1000; let vol = this.vol * .5 * this.mv();
     const run = g => o.ready ? g() : o.q.push(g);
     const a = { get volume() { return vol; }, set volume(v) { vol = v; if (o.ready && !a.dead) o.w.setVolume(Math.round(v * 100)); }, pause() { a.dead = 1; run(() => o.w.pause()); } };
     run(() => { if (a.dead) return; o.w.setVolume(Math.round(vol * 100)); o.w.seekTo(ms); o.w.play();
@@ -35,14 +40,14 @@ const PackFX = {
     this._bgm = { k, a }; if (typeof Music !== 'undefined' && Music.playing && Music.pause) { this._mu = 1; Music.pause(); }
   },
   bgm(k) {
-    const u = this.BGM[k]; if (!u || (this._bgm && this._bgm.k === k)) return; this.stopBgm();
+    const u = this.BGM[k]; if (!u || this.muted() || (this._bgm && this._bgm.k === k)) return; this.stopBgm();
     if (u.startsWith('sc:')) { try { this.scBgm(k, u); } catch (e) {} return; }
-    try { const a = new Audio(u); a.loop = true; a.volume = this.vol * .5; a.play().catch(() => {}); this._bgm = { k, a }; if (typeof Music !== 'undefined' && Music.playing && Music.pause) { this._mu = 1; Music.pause(); } } catch (e) {}
+    try { const a = new Audio(u); a.loop = true; a.volume = this.vol * .5 * this.mv(); a.play().catch(() => {}); this._bgm = { k, a }; if (typeof Music !== 'undefined' && Music.playing && Music.pause) { this._mu = 1; Music.pause(); } } catch (e) {}
   },
-  fadeBgm(ms = 900) { const b = this._bgm; if (!b) return; this._bgm = null; this.stopCheer(); clearTimeout(this._dk); const v0 = b.a.volume, t0 = Date.now(), f = () => { const k = Math.min(1, (Date.now() - t0) / ms); b.a.volume = v0 * (1 - k); if (k < 1) requestAnimationFrame(f); else { b.a.pause(); if (this._mu && typeof Music !== 'undefined' && Music.play) { this._mu = 0; Music.play(); } } }; f(); },
-  stopBgm() { this.stopCheer(); if (this._bgm) { this._bgm.a.pause(); this._bgm = null; } clearTimeout(this._dk); if (this._mu && typeof Music !== 'undefined' && Music.play) { this._mu = 0; Music.play(); } },
+  fadeBgm(ms = 900) { const b = this._bgm; if (!b) return; this._bgm = null; this.stopCheer(); clearTimeout(this._dk); const v0 = b.a.volume, t0 = Date.now(), f = () => { const k = Math.min(1, (Date.now() - t0) / ms); b.a.volume = v0 * (1 - k); if (k < 1) requestAnimationFrame(f); else { b.a.pause(); this.resume(); } }; f(); },
+  stopBgm() { this.stopCheer(); if (this._bgm) { this._bgm.a.pause(); this._bgm = null; } clearTimeout(this._dk); this.resume(); },
   // 환호성: 크게, 그동안 브금은 낮춘다 (팩 소리에 묻히지 않게)
-  cheer() { const b = this._bgm; if (b) { b.a.volume = this.vol * .15; clearTimeout(this._dk); this._dk = setTimeout(() => { if (this._bgm === b) b.a.volume = this.vol * .5; }, 4500); } const u = this.SOUND.cheer; if (!u) return this.synth('cheer'); try { this.stopCheer(); const a = new Audio(u); a.volume = 1; a.play().catch(() => {}); this._ch = a; } catch (e) {} },
+  cheer() { if (this.muted()) return; const b = this._bgm; if (b) { b.a.volume = this.vol * .15 * this.mv(); clearTimeout(this._dk); this._dk = setTimeout(() => { if (this._bgm === b) b.a.volume = this.vol * .5 * this.mv(); }, 4500); } const u = this.SOUND.cheer; if (!u) return this.synth('cheer'); try { this.stopCheer(); const a = new Audio(u); a.volume = this.mv(); a.play().catch(() => {}); this._ch = a; } catch (e) {} },
   stopCheer() { if (this._ch) { this._ch.pause(); this._ch = null; } },
   // 팩 화면을 떠나면 브금도 끈다 (판타지 창단 화면은 라우트가 그대로라 예외)
   // ---------- Web Audio 기본음 ----------
@@ -50,7 +55,8 @@ const PackFX = {
   noise(ac, sec) { const b = ac.createBuffer(1, Math.ceil(ac.sampleRate * sec), ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = ac.createBufferSource(); n.buffer = b; return n; },
   env(ac, g, t, pts) { g.gain.setValueAtTime(0.0001, t); pts.forEach(([dt, v, lin]) => lin ? g.gain.linearRampToValueAtTime(v, t + dt) : g.gain.exponentialRampToValueAtTime(Math.max(.0001, v), t + dt)); },
   synth(kind) {
-    const ac = this.ac(); if (!ac) return; const t = ac.currentTime + .02, out = ac.createGain(); out.gain.value = this.vol; out.connect(ac.destination);
+    if (this.muted()) return;
+    const ac = this.ac(); if (!ac) return; const t = ac.currentTime + .02, out = ac.createGain(); out.gain.value = this.vol * this.mv(); out.connect(ac.destination);
     const chain = (...n) => { n.reduce((a, b) => (a.connect(b), b)); return n[0]; };
     if (kind === 'riser') {   // 모니터로 빨려 들어가는 상승음
       const n = this.noise(ac, 2), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.Q.value = 4; f.frequency.setValueAtTime(250, t); f.frequency.exponentialRampToValueAtTime(7000, t + 1.8);
@@ -180,8 +186,9 @@ const Packs = {
   CL_W: .25,   // 2군 카드 가중치: 2군이 들어와도 팩 등급 확률이 크게 안 흔들리게
   PITY: { e: 120, i: 600, p: 30 },   // ELITE(90+) · ICON 천장 (카드 장수) · 픽업 천장 (픽업 팩 개수)
   coins: 500000, opened: [], sel: { role: 'MID', league: 'LCK', scout: 'MID', 'icon-pick': 'LCK', 'staff-field': 'draft' }, pity: { e: 0, i: 0, p: 0 }, used: { wk: null },
-  mk(id, extra) { const b = this.LIST.find(x => x.id === id); if (!b) return null; const v = extra || this.sel[id], pk = { ...b };
-    if (b.choose === 'role') pk.role = v || 'MID'; if (b.choose === 'league') pk.league = v || 'LCK'; if (b.choose === 'field') pk.field = v || 'draft'; return pk; },
+  mk(id, extra) { let fix = 0; if (!extra && typeof id === 'string' && id.includes(':')) { [id, extra] = id.split(':'); fix = 1; }   // 'role:TOP' = 탑 고정 라인 팩 (보상 팩)
+    const b = this.LIST.find(x => x.id === id); if (!b) return null; const v = extra || this.sel[id], pk = { ...b };
+    if (b.choose === 'role') { pk.role = v || 'MID'; if (fix) { pk.fixed = 1; delete pk.choose; } } if (b.choose === 'league') pk.league = v || 'LCK'; if (b.choose === 'field') pk.field = v || 'draft'; return pk; },
   FIELD: { draft: '밴픽', manage: '관리', tactic: '전술', develop: '육성' },
   // 게임 날짜 기준 주 (월요일 시작) — 주간 한도 · 픽업 교체
   week() { const d = new Date((typeof Schedule !== 'undefined' && Schedule.today ? Schedule.today() : '2027-01-04') + 'T00:00:00Z'); return Math.floor((d.getTime() / 864e5 + 3) / 7); },
@@ -421,7 +428,7 @@ const Packs = {
   },
   // 카드 시즌 표시 (확률표 등): RS27 · ICON · LIVE 27 · 스태프 · 재료
   seaOf(c) { const Y = this.yy() % 100; return c.rs ? [c.season || 'RS' + Y, 's-rs'] : c.icon ? ['ICON', 's-icon'] : c.mat ? ['재료', 's-mat'] : c.staff ? [`STAFF ${Y}`, 's-staff'] : [`LIVE ${Y}`, 's-live']; },
-  showOdds(pk) {
+  showOdds(pk, onClose) {   // onClose: 닫으면 돌아갈 창 (예: 보상 팩 정보)
     const ov = document.createElement('div'), up = this.pickups(); ov.className = 'pk-ov';
     const draw = () => { const O = this.odds(pk), best = O.reduce((m, o) => o.c.ovr > m.c.ovr ? o : m, O[0]);
       const tabs = pk.choose ? (pk.choose === 'role' ? Object.keys(this.RK) : pk.choose === 'field' ? Object.keys(this.FIELD) : this.LGS) : null;
@@ -432,7 +439,7 @@ const Packs = {
         <div class="pk-odds pk-seas">${(() => { const M = {}; O.forEach(({ c, p }) => { const [n, k] = this.seaOf(c); (M[n] ||= [k, 0])[1] += p; }); return Object.entries(M).map(([n, [k, p]]) => `<span><q class="pk-sea ${k}">${n}</q> ${this.pct(p)}</span>`).join(''); })()}</div>
         <div class="pk-ovl">${O.map(({ c, p }) => `<div class="pk-orow t-${c.mat ? 'm-' + c.mat : c.icon ? 'icon' : this.tierOf(c.ovr)}${up.includes(c.id) ? ' up' : ''}"><b>${c.mat ? this.MAT[c.mat][0] : c.ovr}</b><span>${c.staff ? (c.head ? '헤드' : '코치') + (pk.field ? ' · ' + c.st[pk.field] : '') : G.ROLE_KO[c.role]}</span><em>${UI.esc(c.name)}${up.includes(c.id) ? ' <u>PICK UP</u>' : ''}</em><q class="pk-sea ${this.seaOf(c)[1]}">${this.seaOf(c)[0]}</q><small>${c.mat ? UI.esc(c.league) : c.icon ? 'ICON · ' + c.league : UI.esc(c.team.short)}</small><i>${this.pct(p)}</i></div>`).join('')}</div></div>`; };
     draw(); document.body.appendChild(ov);
-    ov.onclick = e => { if (e.target === ov || e.target.closest('.pk-ovx')) return ov.remove(); const t = e.target.closest('[data-r]'); if (t) { pk = { ...pk, [pk.choose]: t.dataset.r }; draw(); } };
+    ov.onclick = e => { if (e.target === ov || e.target.closest('.pk-ovx')) { ov.remove(); return onClose && onClose(); } const t = e.target.closest('[data-r]'); if (t) { pk = { ...pk, [pk.choose]: t.dataset.r }; draw(); } };
   },
   // 판타지 리그 승급 보상 (판타지 모드 본편에서 — 지금은 안내만)
   PROMO: [['아이언', '-'], ['브론즈', '프로 팩 ×3'], ['실버', '프로 플러스 팩'], ['골드', '하이라이트 팩'], ['플래티넘', '스카우트 팩'], ['다이아', '메가 팩'], ['마스터', 'ELITE 선택 (90+ 3장 중 1장)'], ['챌린저', 'ICON 확정 팩']],
@@ -460,7 +467,7 @@ const Packs = {
       ${FZ && (Fantasy.F().gift || []).length ? `<div class="pk-sec pk-gifts"><h3>받은 보상 팩 <small>대회 우승 · 이벤트 보상 — 눌러서 여세요</small></h3><div class="pk-shop">${Fantasy.F().gift.map((id, i) => { const pk = this.mk(id); return pk ? `<div class="pk-pack">${this.packArt(pk)}<div class="pk-odds">${this.tierP(pk).map(([t, p]) => `<span class="t-${t}">${this.TIER_KO[t]} ${this.pct(p)}</span>`).join('')}</div><div class="pk-buy"><button data-gift="${i}">열기</button><button data-odds="${pk.id}">확률</button></div></div>` : ''; }).join('')}</div></div>` : ''}
       ${this.opened.length ? `<div class="card"><div class="card-head"><h3>방금 뽑은 카드 <small>${this.opened.length}장</small></h3></div><div class="pk-grid">${this.opened.slice(0, 40).map(c => this.card(c, 'sm')).join('')}</div></div>` : ''}
     </div>`;
-    el.onclick = async e => {
+    el.onclick = e => {
       if (e.target.closest('[data-icon],[data-live],[data-staff]')) return;   // 카드 → 프로필 (전역)
       const sl = e.target.closest('[data-sel]'); if (sl) { this.sel[sl.dataset.sel] = sl.dataset.v; return this.render(el); }
       const ob = e.target.closest('[data-odds]'); if (ob) return this.showOdds(this.mk(ob.dataset.odds));
@@ -468,7 +475,7 @@ const Packs = {
       if (gb && FZ) { const F = Fantasy.F(), i = +gb.dataset.gift, pk = this.mk(F.gift[i]); if (!pk) return; F.gift.splice(i, 1); PackFX.sfx('open');   // 보상 팩: 목록에서 빼고 바로 연다 (빼는 것도 같은 저장에 묶인다)
         const cs = this.open(pk); if (pk.scout) { Fantasy.pendScout(pk, cs); return this.play(pk, cs, sel => { Fantasy.gain(sel); Fantasy.pendScout(null); this.render(el); }); }
         if (typeof FzEvent !== 'undefined') FzEvent.hit('pack');
-        typeof Track !== 'undefined' && Track.pack(pk, 1, cs); Fantasy.gain(cs); return this.play(pk, cs, () => this.render(el)); }
+        Fantasy.gain(cs); return this.play(pk, cs, () => this.render(el)); }
       const b = e.target.closest('[data-buy]'); if (!b || b.disabled) return;
       const pk = this.mk(b.dataset.buy), x = +b.dataset.x || 1; if (!pk) return;
       if (pk.g === 'admin' && !(typeof Fantasy !== 'undefined' && Fantasy.admin())) return UI.toast('관리자 전용 팩입니다');   // 화면에 안 보여도 구매 단계에서 한 번 더 막는다
@@ -477,17 +484,15 @@ const Packs = {
       if (pk.ev && FZ && typeof FzEvent !== 'undefined' && !FzEvent.live(pk.ev)) return UI.toast('이벤트가 끝난 팩입니다');
       const cost = pk.price * (x === 10 ? 9 : 1);
       if (FZ) { if (!pk.price) return; if (this.coins < cost) return UI.toast(`코인이 부족합니다 (🪙 ${(cost - this.coins).toLocaleString()} 더 필요)`); }
-      // 비싼 팩(3만 코인 이상 · 가진 코인의 절반 이상)은 한 번 묻는다 (5만 코인 팩이 확인 없이 바로 사지던 문제 — 베타 제보)
-      if (FZ && (cost >= 30000 || cost >= this.coins / 2)) { b.disabled = true; const yes = await UI.ask(`${this.title(pk).replace(/<[^>]+>/g, '')}${x === 10 ? ' 10개' : ''}를 🪙 ${cost.toLocaleString()}에 살까요?\n(가진 코인 🪙 ${this.coins.toLocaleString()} → ${(this.coins - cost).toLocaleString()})`, '구매'); b.disabled = false; if (!yes || this.coins < cost) return; }
       if (pk.limit) this.used[pk.id] = this.usedN(pk) + 1;
       if (pk.total) this.totAdd(pk);
       if (FZ && typeof FzEvent !== 'undefined') FzEvent.hit('pack', x === 10 ? 10 : 1);
       this.coins = FZ ? this.coins - cost : Math.max(0, this.coins - cost) || 500000; PackFX.sfx('open');
-      const got = cards => { if (FZ) { Fantasy.gain(cards); typeof Track !== 'undefined' && Track.pack(pk, x === 10 ? 10 : 1, cards); } return cards; };
+      const got = cards => { if (FZ) Fantasy.gain(cards); return cards; };
       if (x === 10) { const bonus = typeof pk.bulk === 'string' ? this.mk(pk.bulk) : null, cards = [];
         for (let i = 0; i < 10; i++) cards.push(...this.open(pk)); if (bonus) cards.push(...this.open(bonus));
         return this.play({ ...pk, bulkOf: 10, bonusName: bonus && bonus.name }, got(cards.sort((a, c) => c.ovr - a.ovr))); }
-      if (pk.scout && FZ) { const cs = this.open(pk); typeof Track !== 'undefined' && Track.pack(pk, 1, cs); Fantasy.pendScout(pk, cs); return this.play(pk, cs, sel => { Fantasy.gain(sel); Fantasy.pendScout(null); this.render(el); }); }   // 스카우트: 고른 1장만 (고르기 전 3장은 저장해 둔다)
+      if (pk.scout && FZ) { const cs = this.open(pk); Fantasy.pendScout(pk, cs); return this.play(pk, cs, sel => { Fantasy.gain(sel); Fantasy.pendScout(null); this.render(el); }); }   // 스카우트: 고른 1장만 (고르기 전 3장은 저장해 둔다)
       this.play(pk, got(this.open(pk)));
     };
   },

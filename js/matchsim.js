@@ -128,7 +128,10 @@ const Rift = {
   // 그물 위 최단 경로 (A*, 결과는 기억해 둔다)
   route(a, b) {
     const key = a * 4096 + b, hit = this.rc.get(key); if (hit) return hit;
-    const P = this.P, n = P.length, gs = new Float32Array(n).fill(1e9), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n), h = i => { const dx = P[i][0] - P[b][0], dy = P[i][1] - P[b][1]; return Math.sqrt(dx * dx + dy * dy); };
+    const P = this.P, n = P.length, h = i => { const dx = P[i][0] - P[b][0], dy = P[i][1] - P[b][1]; return Math.sqrt(dx * dx + dy * dy); };
+    // 작업 배열은 다시 쓴다 (매번 새로 만들던 것 — 같은 초기값으로 채우므로 결과는 같다)
+    if (!this._rw || this._rw.n !== n) this._rw = { n, gs: new Float32Array(n), prev: new Int32Array(n), done: new Uint8Array(n) };
+    const gs = this._rw.gs.fill(1e9), prev = this._rw.prev.fill(-1), done = this._rw.done.fill(0);
     // 힙: [값, 점] 쌍 대신 두 배열 (비교 · 자리 바꿈 순서는 예전과 똑같다)
     const hk = [h(a)], hv = [a]; gs[a] = 0;
     const sw = (i, j) => { const k = hk[i]; hk[i] = hk[j]; hk[j] = k; const v = hv[i]; hv[i] = hv[j]; hv[j] = v; };
@@ -196,7 +199,7 @@ const Sim = {
   objDps(g, p, o) {
     const key = o + '|' + p.lvl + '|' + p.inv.length; if (p._od && p._od.k === key) return p._od.v;
     const A = CStats.now(p); if (!A) return 150;
-    let ph = A.ad * A.as * (1 + A.crit * .75), mg = 0, tr = 0;
+    let ph = A.ad * A.as * (1 + A.crit * (A.critX || .75)), mg = 0, tr = 0;
     (typeof Skills !== 'undefined' ? Skills.of(p.c) : []).forEach(s => { if (s.key === 'R') return; const d = CStats.skillDmg(p, s.key, p), cd = CStats.cd(p, s.key); if (!d || !cd) return; const n = .7 / (cd * .85); ph += (d.p || 0) * n; mg += (d.m || 0) * n; tr += (d.t || 0) * n; });
     const [arm, mr] = this.OBJ_DEF[o === 'drag' && this.elder(g) ? 'elder' : o];
     const v = ph * 100 / (100 + Math.max(0, arm * (1 - A.armPen) - A.leth)) + mg * 100 / (100 + Math.max(0, mr * (1 - A.mpenP) - A.mpen)) + tr + (p.role === 'JGL' ? 25 + p.lvl * 3 : 0);
@@ -424,7 +427,7 @@ const Sim = {
     return w + (jong && !(ro && rieul) ? a : b);
   },
   // 오브젝트 · 구조물 기록: 기록 목록(ev)과 화면 알림(feed)에 함께 남긴다
-  mark(g, side, kind, icon, txt) { const e = { t: g.t, side, kind, icon, txt, obj: true }; g.ev.push(e); g.feed.push(e); if (this.OBJ_XP[kind]) this.objXp(g, side, kind); if (this.OBJ_XP[kind]) this.bounty(g, side, kind); },
+  mark(g, side, kind, icon, txt) { const st = g._stl; if (st) { g._stl = null; txt = `${Sim.josa(st.name, '이', '가')} ${Sim.josa(String(txt).replace(/ 처치/, ''), '을', '를')} 빼앗았습니다!`; } const e = { t: g.t, side, kind, icon, txt, obj: true, steal: !!st };   /* 강타 스틸: 실제 롤처럼 'OOO이(가) 드래곤을 빼앗았습니다!' */ g.ev.push(e); g.feed.push(e); if (this.OBJ_XP[kind]) this.objXp(g, side, kind); if (this.OBJ_XP[kind]) this.bounty(g, side, kind); },
   // 오브젝트 현상금 (실제 역전 장치): 14분 이후 골드가 1000 이상 뒤진 팀이 오브젝트 · 포탑을 잡으면 격차에 비례한 골드를 팀 전체가 나눠 받는다 (최대 팀 합계 1500)
   //   예전에는 없어서 초반에 조금만 앞서도 그대로 이기는 경기가 많았다 (10분에 앞선 팀 승률 86% — 실제 약 70%) — 베타 피드백
   BOUNTY: { drag: .25, herald: .2, baron: .35, grubs: .06, tower: .15 },
@@ -436,9 +439,12 @@ const Sim = {
     const x = Math.max(-1, Math.min(1, (kd / 12 + gl / 8) / 2));   // 킬 12 · 골드 8천 차이면 최대
     return Math.max(.35, 1 + x * (x > 0 ? this.CTL_MAX : this.CTL_K * 1.3));
   },
-  // 피해량 집계용 대략적 최대 체력 (레벨에 따라). DMG_K: 실제 프로 경기 DPM 눈금에 맞춘 배율
+  // 피해량 집계용 최대 체력: 교전 피해는 '상대 최대 체력 대비 비율'로 오가므로, DPM은 그 비율 × 상대의 실제 최대 체력(레벨 · 아이템 반영)으로 센다.
+  //   예전에는 1150 + 레벨×105 로 어림해서 1레벨 피해가 약 2배, 체력 아이템을 두른 탱커에게 준 피해는 약 60%로 잡혔다. DMG_K: 전체 눈금 보정
   DMG_K: 1,
-  hpOf(v) { return (1150 + (v.lvl || 1) * 105) * this.DMG_K; },
+  // 10초마다 체력 회복 (최대 체력 대비). LANE_REGEN: 14분 전 라인에 있을 때 더 (체력 재생 · 포션 · 흡혈 — 견제를 주고받고도 라인에 남는다)
+  REGEN: .04, LANE_REGEN: 0,   // .02 → .04: 견제 v2로 주고받는 피해가 늘어 (체력 재생 · 흡혈 · 회복 몫)
+  hpOf(v) { const s = typeof CStats !== 'undefined' && v.inv && CStats.now(v); return (s ? s.maxHP : 1150 + (v.lvl || 1) * 105) * this.DMG_K; },
   bounty(g, side, kind) {
     if (this.min(g) < 14) return; const lag = -this.lead(g, side); if (lag < 1000) return;
     const v = Math.min(1500, lag * (this.BOUNTY[kind] || 0)); if (v < 100) return;
@@ -514,7 +520,8 @@ const Sim = {
     if (this.audit && !far && this.dist(killer.pos, victim.pos) > 22) this.audit.push(`${this.clock(g.t)} 먼 거리 처치 ${killer.name}(${killer.pos.map(Math.round)}) → ${victim.name}(${victim.pos.map(Math.round)})`);
     const first = !g.kills.length;
     victim.baronUntil = 0;   // 죽으면 바론 버프가 사라진다
-    victim.dead = g.t + Math.round(8 + this.min(g) * 1.3); victim.d++; victim.hp = 0; victim.recall = 0; victim.jq = []; victim.tpCh = null; victim.hold = null; victim.fled = 0;
+    if (g.v3) Sim3.buffDrop(g, killer, victim);   // 레드 · 블루는 처치한 쪽으로
+    victim.dead = g.t + Math.round(g.v3 ? Sim3.respawn(g, victim) : 8 + this.min(g) * 1.3); victim.d++; victim.hp = 0; victim.recall = 0; victim.jq = []; victim.tpCh = null; victim.hold = null; victim.fled = 0;
     // 처치 골드 (실제 규칙): 300 + 현상금(2킬 이상 앞서 있던 상대부터, 최대 700) + 첫 킬 100. 어시스트는 150을 나눠 갖는다 (예전에는 한 명당 120이라 초반 골드가 실제의 약 2배로 벌어졌다 — 베타 피드백)
     killer.k++; killer.gold += 300 + Math.min(700, Math.max(0, victim.k - victim.d - 1) * 100) + (first ? 100 : 0);
     { const as = assists.filter(a => a !== killer && !a.dead); as.forEach(a => { a.a++; a.gold += Math.max(50, 150 / as.length); }); }
@@ -602,7 +609,7 @@ const Sim = {
     const unit = (a, b) => { const d = D(a, b) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
     ['B', 'R'].forEach(k => {
       const us = live.filter(p => p.side === k), foes = live.filter(p => p.side !== k); if (!us.length) return;
-      if (!foes.length) { us.forEach(p => { p.hold = { to: this.clampP([f.at[0] + p.off[0], f.at[1] + p.off[1]]), until: g.t + 2 }; }); return; }
+      if (!foes.length) { us.forEach(p => { p.hold = { to: g.v3 ? [...p.pos] : this.clampP([f.at[0] + p.off[0], f.at[1] + p.off[1]]), until: g.t + (g.v3 ? 1 : 2) }; }); return; }   // v3: 적이 다 빠지면 싸움 한가운데로 되돌아가지 않고 그 자리에서 잠깐 멈춘다
       const O = cen(us), E = cen(foes), u = unit(O, E), front = us.some(p => p.kind === 'tank' || p.kind === 'bruiser'), taken = [];
       us.forEach((p, i) => {
         // 가장 가까운 적. 방금 보던 적이 비슷하게 가까우면 그대로 본다 (매초 대상이 바뀌며 좌우로 떨지 않게)
@@ -846,7 +853,11 @@ const Sim = {
   // 교전 자리로 다가간다 (평소 속도, 몇 초 동안)
   engage(g, p, at, sec = 5) { p.hold = { to: this.clampP([at[0] + p.off[0] * .7, at[1] + p.off[1] * .7]), until: g.t + sec }; },
   // 본진 쪽으로 d만큼 물러난다
-  retreat(g, p, d, wait = 0) { p.hold = { to: this.toward(p.pos, p.side, d), until: g.t + wait + Math.ceil(d / (this.SPEED / 10)) }; },
+  retreat(g, p, d, wait = 0) {
+    p.hold = { to: this.toward(p.pos, p.side, d), until: g.t + wait + Math.ceil(d / (this.SPEED / 10)) };
+    // v3: 빠진 뒤 25초 동안은 피한 적 쪽으로 다시 걸어 들어가지 않는다 (빠졌다 · 같은 목적지로 돌아왔다 · 또 빠지는 오락가락이 중계에서 가장 이상해 보였다)
+    if (this.cur3 && (g.t >= 840 || !this.inLane(p))) { const e = g.pl.filter(q => q.side !== p.side && !q.dead).sort((x, y) => this.dist(x.pos, p.pos) - this.dist(y.pos, p.pos))[0]; if (e && this.dist(e.pos, p.pos) < 16) p.shy = { at: [...e.pos], until: p.hold.until + 25 }; }
+  },
 
   // ---------- 구조물 ----------
   structOf(g, o, lane) {
@@ -905,8 +916,17 @@ const Sim = {
     const m = this.min(g), lead = this.lead(g, k);
     const mine = lead > 7000 || (deadO - deadK >= 3 && lead > -2000) || (m >= 24 && (lead > 3000 || deadO - deadK >= 2)) || (m >= 26 && lead > 2500) || (m >= 31 && lead > -1000) || m >= 35;   // 팽팽한 경기도 26분 이후 앞서면 · 30분 이후 크게 뒤지지 않으면 · 34분 이후면 바론을 노린다
     const contest = this.near(g, this.other(k), Rift.pos('BAR'), 18).length >= 3 && this.lead(g, k) > -6000;
+    // v3: 바론은 이유가 있을 때만 (LCK 1.17개 · 바론 팀 승률 높음). 뒤진 팀이 시간만 보고 치던 것(31분 -1000 · 35분 무조건) → 인원 우위나 앞설 때
+    //   엔진 1.83개 · 바론 팀 승률 .69 · 22분에 골드 뒤진 팀이 먹기도 했다
+    if (g.v3) {
+      const up = deadO - deadK;
+      const mine3 = lead > 7000 || (up >= 3 && lead > -3000) || (up >= 2 && m >= 22) || (m >= 24 && lead > 3000) || (m >= 27 && lead > 1500 && up >= 0) || (m >= 31 && lead > 0 && up >= 0) || (m >= 38 && up >= 1);
+      return mine3 || (contest && (lead > -2500 || up >= 1));
+    }
     return mine || contest;
   },
+  GRP3: { e: 3, m: 27, lead: 3000 },   // v3 모이기: 원딜 · 서폿이 라인을 떠나는 시간을 e분 당김 · m분이면(또는 골드 lead 차이) 미드도 모인다
+  BAN3: 15,   // v3: 포탑에 막힌 목적지 앞에서 기다리는 시간 (초)
   OBJ_SETUP: 75, OBJ_EARLY: 45, OBJ_EARLY_LANER: 30,
   JGL_TAKE: 1,   // 정글이 받는 교전 피해 배율 (데스 비중 33%로 실제 약 20%보다 높다 — .82로 낮춰도 그대로라 원인이 다른 곳: 보류)
   KILL_CR: { mage: 1.45, dive: 1.45, arti: 1.15, bruiser: 1.05, adc: .75, tank: .75, ench: .55 },
@@ -920,6 +940,7 @@ const Sim = {
       if (o === 'baron' ? !this.baronCall(g, p.side) || g.t < go - 30 - early : go - g.t > win) continue;
       const roles = m >= 20 && o === 'drag' ? ['JGL', 'MID', 'BOT', 'SUP', p.tac === 'split' ? '' : 'TOP'] : this.OBJ_ROLES[o];
       if (!roles.includes(p.role)) continue;
+      if (ob.cede && ob.cede[p.side] > g.t) continue;   // 방금 밀려서 내준 오브젝트
       // 많이 밀리거나 2명 이상 죽었으면 내준다
       const k = p.side, deadK = g.pl.filter(q => q.side === k && q.dead).length, deadO = g.pl.filter(q => q.side !== k && q.dead).length;
       if (o !== 'baron' && (deadK - deadO >= 2 || (1 / (1 + Math.exp(-(this.tpow(g, k) - this.tpow(g, this.other(k))) / 13)) < (pri > 0 ? .17 : pri < 0 ? .36 : .24)))) continue;   // 우선 오브젝트는 끝까지, 나머지는 쉽게 내준다
@@ -946,7 +967,7 @@ const Sim = {
         continue;
       } else if (nb.length && nr.length) {
         const db = this.tpow(g, 'B', nb) + nb.length * 6 - this.tpow(g, 'R', nr) - nr.length * 6, k = db > 0 || (db === 0 && g.r() < .5) ? 'B' : 'R';
-        this.near(g, this.other(k), pit, 20).forEach(p => this.retreat(g, p, 16));
+        this.near(g, this.other(k), pit, 20).forEach(p => this.retreat(g, p, 16)); if (this.cur3) (ob.cede ||= {})[this.other(k)] = g.t + 45;   // v3: 밀린 팀은 45초 동안 이 오브젝트를 내준다 (다시 걸어 들어왔다 또 빠지는 오락가락 방지)
         ob.prog[k] = (ob.prog[k] || 0) + this.objHit(g, o, hitters(k === 'B' ? nb : nr)); (ob.hitT ||= {})[k] = g.t; if (ob.prog[k] >= this.objNeed(g, o)) wk = k;
       } else for (const [k, ps] of [['B', nb], ['R', nr]]) {
         const hs = hitters(ps); if (!hs.length) continue;
@@ -962,7 +983,7 @@ const Sim = {
     const ob = g.obj[o], pit = Rift.pos(this.PIT[o]);
     // 오브젝트 도둑: 상대가 치는 걸 가로챈다
     const thief = thief0 || this.near(g, this.other(wk), pit, 12).find(p => Rift.los(p.pos, pit) && (p.fx || {}).steal && g.r() < p.fx.steal);   /* thief0: 강타 스틸 (v2) */
-    if (thief) { (this.line(g, 'steal', { p: thief.name, o: this.OBJ[o] }), this.line(g, 'stealHype', { p: thief.name })); wk = thief.side; }
+    if (thief) { (this.line(g, 'steal', { p: thief.name, o: this.OBJ[o] }), this.line(g, 'stealHype', { p: thief.name })); wk = thief.side; g._stl = thief; }
     const s = g.side[wk];
     ob.prog = {}; ob.hitT = {}; if (o !== 'grubs' || (ob.left ?? 3) <= 1) ob.fought = false;
     if (o === 'drag') {
@@ -1001,20 +1022,27 @@ const Sim = {
     return wk;
   },
 
+  // 갱 걸기 (정글 동선 jungle · v3는 매초 Sim3 tick에서도)
+  gankHit(g, p, head) {
+    if (p.jq[0] === head) p.jq.shift();
+    return this.fightAt(g, head.e.pos, 12, { bonus: { side: p.side, v: 6 }, dive: head.dive ? p.side : null, onEnd: f => { if (f.n) (f.wk === p.side ? this.line(g, 'gankKill', { p: p.name, lane: this.laneKo(head.lane) }) : this.line(g, 'gankCounter', { t: g.side[f.wk].t.short })); else if (g.r() < .4) this.line(g, 'gankEscape', { p: p.name }); } });
+  },
   // ---------- 정글러 ----------
   // 첫 정글: 버프에서 시작해 6캠프 → 바위게 → 갱 또는 캠프. 갱은 상대 라이너에게 실제로 걸어가서 건다
-  jungle(g, p, m) {
-    const own = n => Rift.pos((p.side === 'B' ? 'b' : 'r') + n), s = g.side[p.side];
+  jungle(g, p, m, dep = 0) {
+    const ck = n => (p.side === 'B' ? 'b' : 'r') + n, own = n => Rift.pos(ck(n)), s = g.side[p.side], v3 = g.v3 && g.camps;
+    const camp = n => ({ pos: own(n), wait: 15, camp: ck(n) });
     if (!p.jq.length) {
       if (g.t < 90) p.jq = [{ pos: own(s.jstart === 'top' ? 'JB' : 'JD'), wait: 99, until: 90 }];
       else if (!p.cleared && p.tac === 'gank' && s.focus) {
         // 초반 갱킹 + 공략 라인: 그 라인 쪽 세 캠프만 돌고 3레벨에 바로 그 라인으로 (풀캠프를 다 돌고 4~5분에야 첫 갱을 가던 문제)
         const L = Rift.lane(s.focus, .5), near = Rift.CAMPS.slice().sort((a, b) => this.dist(own(a), L) - this.dist(own(b), L)).slice(0, 3).reverse();
-        p.jq = near.map(n => ({ pos: own(n), wait: 15 })); p.cleared = true; p.l3 = true;
+        p.jq = near.map(camp); p.cleared = true; p.l3 = true;
       } else if (!p.cleared) {
         const order = s.jstart === 'top' ? ['JB', 'JG', 'JW', 'JR', 'JD', 'JK'] : ['JD', 'JK', 'JR', 'JW', 'JB', 'JG'];
-        p.jq = order.map(n => ({ pos: own(n), wait: 15 }));
-        p.jq.push({ pos: Rift.pos(s.jstart === 'top' ? (p.side === 'B' ? 'CRb' : 'CRt') : (p.side === 'B' ? 'CRt' : 'CRb')), wait: 10, kind: 'crab' });
+        p.jq = order.map(camp);
+        const cr = s.jstart === 'top' ? (p.side === 'B' ? 'CRb' : 'CRt') : (p.side === 'B' ? 'CRt' : 'CRb');
+        p.jq.push({ pos: Rift.pos(cr), wait: 10, kind: 'crab', camp: cr });
         p.cleared = true;
       } else {
         const gankRate = .35 + p.st.early * .3 + (p.tac === 'gank' ? .25 : 0) - (p.tac === 'farm' ? .2 : 0) - (p.tac === 'invade' ? .1 : 0);
@@ -1029,11 +1057,20 @@ const Sim = {
         }
         // 카정: 상대 정글 안쪽이 아닌 강가 쪽 캠프로 들어간다
         const foe = n => Rift.pos((p.side === 'B' ? 'r' : 'b') + n);
-        if (!p.jq.length && (p.tac === 'invade' || (p.fx || {}).invade) && m < 15 && g.r() < (g.side[this.other(p.side)].ins.vision === 'home' ? .2 : .4) * ((p.fx || {}).invade || 1) * (p.tac === 'invade' ? 1 : .5)) {   /* 상대가 자기 정글 시야를 잡고 있으면 카정이 어렵다 */ p.jq = [{ pos: foe(g.r() < .5 ? 'JW' : 'JR'), wait: 15, invade: true }]; p.invades = (p.invades || 0) + 1; }
+        if (!p.jq.length && (p.tac === 'invade' || (p.fx || {}).invade) && m < 15 && g.r() < (g.side[this.other(p.side)].ins.vision === 'home' ? .2 : .4) * ((p.fx || {}).invade || 1) * (p.tac === 'invade' ? 1 : .5)) {   /* 상대가 자기 정글 시야를 잡고 있으면 카정이 어렵다 */ const fk = n => (p.side === 'B' ? 'r' : 'b') + n, opts = ['JW', 'JR'].filter(n => !v3 || Sim3.campUp(g, fk(n), 10)), pick = opts[g.r() < .5 ? 0 : opts.length - 1];
+          if (pick) { p.jq = [{ pos: foe(pick), wait: 15, invade: true, camp: fk(pick) }]; p.invades = (p.invades || 0) + 1; } }
         // 오브젝트 중심: 생성 75초 전부터 그쪽 강가에서 시야를 잡고 기다린다
         const nextObj = ['drag', 'grubs', 'herald'].find(o => { const ob = g.obj[o]; return ob.at && (!ob.until || g.t < ob.until) && ob.at - g.t > 0 && ob.at - g.t <= 75; });
         if (!p.jq.length && p.tac === 'obj' && nextObj) p.jq = [{ pos: this.objWait(nextObj, p.side), wait: 20, kind: 'setup' }];
-        if (!p.jq.length) p.jq = Rift.CAMPS.slice().sort(() => g.r() - .5).slice(0, 2).map(n => ({ pos: own(n), wait: 15 }));
+        if (!p.jq.length && v3) {
+          // v3: 살아 있는(또는 20초 안에 나오는) 우리 캠프 중 가까운 두 곳. 바위게가 있으면 하나 끼운다. 다 비었으면 가장 먼저 나오는 곳으로 가서 기다린다
+          const up = Rift.CAMPS.filter(n => Sim3.campUp(g, ck(n), 20)).sort((a, b) => this.dist(p.pos, own(a)) - this.dist(p.pos, own(b)) + (g.r() - .5) * 8);
+          p.jq = up.slice(0, 2).map(camp);
+          const cr = ['CRt', 'CRb'].filter(k => Sim3.campUp(g, k) && this.dist(p.pos, Rift.pos(k)) < 30)[0];
+          if (cr && m < 20 && g.r() < .5) p.jq.unshift({ pos: Rift.pos(cr), wait: 10, kind: 'crab', camp: cr });
+          if (!p.jq.length) { const n = Rift.CAMPS.slice().sort((a, b) => g.camps[ck(a)].at - g.camps[ck(b)].at)[0]; p.jq = [{ ...camp(n), w8: true }]; }
+        }
+        if (!p.jq.length) p.jq = Rift.CAMPS.slice().sort(() => g.r() - .5).slice(0, 2).map(camp);
       }
     }
     const head = p.jq[0];
@@ -1044,13 +1081,18 @@ const Sim = {
       // 상대가 포탑 밑에 있으면 기다린다. 오래 노렸으면 가끔 다이브
       if (this.danger(g, p.side, head.e.pos)) { if (m >= 4 && head.left <= 3 && g.r() < .3) head.dive = true; else if (!head.dive) return this.safeTo(g, p, head.pos); }
       if (this.dist(p.pos, head.pos) < 6) {
-        p.jq.shift();
-        this.fightAt(g, head.e.pos, 12, { bonus: { side: p.side, v: 6 }, dive: head.dive ? p.side : null, onEnd: f => { if (f.n) (f.wk === p.side ? this.line(g, 'gankKill', { p: p.name, lane: this.laneKo(head.lane) }) : this.line(g, 'gankCounter', { t: g.side[f.wk].t.short })); else if (g.r() < .4) this.line(g, 'gankEscape', { p: p.name }); } });
+        this.gankHit(g, p, head);
         return p.pos;
       }
       return head.pos;
     }
     if (head.until && g.t >= head.until) { p.jq.shift(); return this.jungle(g, p, m); }
+    if (v3 && head.camp && !head.until && head.kind !== 'setup') {
+      // v3: 캠프 상태 · 챔피언별 정글링 속도 (Sim3.campWork). 죽은 캠프는 멀리서도 미리 거른다 (시야 밖이어도 타이머는 정글러가 안다)
+      if (!head.w8 && !Sim3.campUp(g, head.camp, 25) || (head.kind === 'crab' && !Sim3.campUp(g, head.camp, 10))) { p.jq.shift(); return dep < 3 ? this.jungle(g, p, m, dep + 1) : p.pos; }
+      if (this.dist(p.pos, head.pos) < 3 && Sim3.campWork(g, p, head.camp, m, head.w8)) { p.jq.shift(); return dep < 3 ? this.jungle(g, p, m, dep + 1) : p.pos; }   // 다 잡았으면 바로 다음 캠프로 (10초를 서 있지 않는다)
+      return head.pos;
+    }
     if (this.dist(p.pos, head.pos) < 3) {
       head.wait -= 10;
       if (head.wait <= 0) p.jq.shift();
@@ -1142,7 +1184,7 @@ const Sim = {
           }
         }
       }
-      if (p.role === 'MID' && m >= 3.5 && g.t % 120 < 10 && g.r() < (p.tac === 'roam' ? .55 : p.tac === 'farm' ? .05 : .15) * ((p.fx || {}).roam || 1)) {
+      if (p.role === 'MID' && m >= 3.5 && g.t % 120 < 10 && g.r() < (p.tac === 'roam' ? .55 : p.tac === 'farm' ? .05 : .15) * ((p.fx || {}).roam || 1) * (g.v3 ? 1 + ((p.at2 || {}).roaming || 0) * .4 : 1)) {   // v3: 미드 특화 능력치 '로밍'이 로밍 빈도에 들어간다 (예전엔 어디에도 안 쓰였다)
         // 미드 로밍: 웨이브를 밀어 두고 사이드 라인·강가로
         const to = g.r(); p.roam = g.t + 35; p.roams = (p.roams || 0) + 1;
         p.roamTo = to < .4 ? this.laneSpot(g, p, m, 'bot') : to < .7 ? this.laneSpot(g, p, m, 'top') : Rift.pos(g.r() < .5 ? sideR : topR);
@@ -1155,12 +1197,12 @@ const Sim = {
     if (m >= 14 && !['JGL', 'SUP'].includes(p.role)) { const cl = this.catchLane(g, p); if (cl) return this.laneSpot(g, p, m, cl); }
     // 중후반: 실제 경기처럼 흩어져 있다 (같이 다니는 인원 20분 약 3명, 30분 약 3.4명 — 솔랭 타임라인). 모이는 건 오브젝트·공성·한타 호출 때만
     // 운영 구도 지시: 5인 뭉치기(18분부터 다 같이) / 1-4(탑이 사이드) / 1-3-1(탑·원딜이 양 사이드)
-    const lead = this.lead(g, p.side), call = Math.abs(lead) > 4000 || m >= 30, setup = s.ins.setup;
+    const lead = this.lead(g, p.side), call = Math.abs(lead) > (this.cur3 ? this.GRP3.lead : 4000) || m >= (this.cur3 ? this.GRP3.m : 30), setup = s.ins.setup, e3 = this.cur3 ? this.GRP3.e : 0;   // v3: 프로는 솔랭보다 일찍 모인다 (14~25분 킬이 LCK의 절반이었다)
     if (p.role === 'TOP' && setup === 'five' && m >= 18 && p.tac !== 'split') return this.groupSpot(g, p, m);
     if (p.role === 'TOP' && (setup === '131' || p.tac === 'split' || m < 28 || !call) && !(p.tac === 'skirm' && m >= 18)) return this.laneSpot(g, p, m, 'top');
     if (p.role === 'BOT' && setup === '131' && m < 36) return this.laneSpot(g, p, m, 'bot');
-    if (p.role === 'BOT' && m < (setup === 'five' ? 18 : p.tac === 'join' ? 18 : p.tac === 'safe' ? 26 : 23)) return this.laneSpot(g, p, m, 'bot');
-    if (p.role === 'SUP' && m < 23) { const ad = g.pl.find(q => q.side === p.side && q.role === 'BOT' && !q.dead); return ad && this.LANE_OF.BOT === 'bot' && ad.goal && this.distLane(ad.goal, 'bot') < 8 ? this.clampP([ad.goal[0] + p.off[0] * .7, ad.goal[1] + p.off[1] * .7]) : this.toward(Rift.pos('DRA'), p.side, 9); }
+    if (p.role === 'BOT' && m < (setup === 'five' ? 18 : p.tac === 'join' ? 18 : p.tac === 'safe' ? 26 : 23) - e3) return this.laneSpot(g, p, m, 'bot');
+    if (p.role === 'SUP' && m < 23 - e3) { const ad = g.pl.find(q => q.side === p.side && q.role === 'BOT' && !q.dead); return ad && this.LANE_OF.BOT === 'bot' && ad.goal && this.distLane(ad.goal, 'bot') < 8 ? this.clampP([ad.goal[0] + p.off[0] * .7, ad.goal[1] + p.off[1] * .7]) : this.toward(Rift.pos('DRA'), p.side, 9); }
     if (p.role === 'JGL' && m < 28 && !Object.keys(g.obj).some(k => g.obj[k].at && g.obj[k].at - g.t < 90 && (!g.obj[k].until || g.t < g.obj[k].until))) return this.jungle(g, p, m);
     if (p.role === 'MID' && !call) return this.laneSpot(g, p, m, 'mid');
     return this.groupSpot(g, p, m);
@@ -1206,7 +1248,7 @@ const Sim = {
     const prev = this.audit ? g.pl.map(p => [...p.pos]) : null;
     g.t += 1;
     const m = this.min(g), dec = g.t % 10 === 0, v = this.SPEED / 10;
-    g.pl.forEach(p => { p.trail = null; p.budget = v * (p.msF || 1); if (p.mpMax && !p.dead) p.mpCur = Math.min(p.mpMax, p.mpCur + p.mp5 / 5); });   // 이동 속도 · 마나 회복 (5초당 → 1초)
+    g.pl.forEach(p => { p.trail = null; p.dv = 0; p.budget = v * (p.msF || 1); if (p.mpMax && !p.dead) p.mpCur = Math.min(p.mpMax, p.mpCur + p.mp5 / 5); });   // 이동 속도 · 마나 회복 (5초당 → 1초)
     g.pl.forEach(p => {
       if (p.tpCh && g.t >= p.tpCh.at) { p.pos = p.tpCh.to; p.trail = [p.pos]; p.warp = g.t; p.tpCh = null; p.rt = null; }
       if (p.dead && g.t >= p.dead) { p.dead = 0; this.atBase(g, p, m); }
@@ -1217,8 +1259,12 @@ const Sim = {
     g.pl.forEach((p, i) => {
       if (p.dead || p.recall || p.tpCh || p.warp === g.t) return;
       if (p.hold && p.hold.until <= g.t) p.hold = null;
-      if (p.gl && !p.hold && !dec) { const ng = this.laneSpot(g, p, m, p.gl); if (this.dist(ng, p.goal) > 1.2) p.goal = ng; }   // 라이너는 웨이브를 따라 움직인다
+      if (p.gl && !p.hold && !dec) { const ng = this.laneSpot(g, p, m, p.gl), dg = this.dist(ng, p.goal); if (dg > (this.cur3 ? 2.5 : 1.2) && !(this.cur3 && dg > 6 && this.dist(p.pos, p.goal) > 2)) p.goal = ng; }   // v3: 작은 흔들림은 무시, 크게 튀는 갱신은 닿은 뒤에   // 라이너는 웨이브를 따라 움직인다
       let to = p.hold ? p.hold.to : p.goal; if (!to) return;
+      // v3: 방금 피한 적 쪽으로 가는 길이면 그 자리에서 기다린다 (거리를 지킨다)
+      if (p.shy && !p.hold) { if (p.shy.until <= g.t || g.fights.some(f => f.mem.has(p))) p.shy = null; else { const ds = this.dist(p.pos, p.shy.at); if (ds < 14 && this.dist(to, p.shy.at) < ds) to = p.pos; } }
+      // v3: 포탑 사거리에 막혀 포기한 목적지(p.ban)는 15초 동안 그 앞(30초는 제자리에 오래 서 있는 장면이 늘었다)(우리 쪽으로 9칸)에서 기다린다 — 막힘 → 억지 통과 → 밀려남을 되풀이하던 것
+      if (this.cur3 && p.ban && !p.hold) { if (p.ban.until <= g.t) p.ban = null; else if (this.dist(to, p.ban.at) < 6) to = p.ban.wait; }
       to = this.safeTo(g, p, to);   // 포탑 사거리 안으로는 웨이브가 있을 때 · 다이브 때만
       if (this.dist(p.pos, to) < 2.5 && !(p.hold && p.fmt && g.fights.some(f => f.id === p.fmt))) to = this.clampP([to[0] + Math.sin((g.t + i * 13) / 6) * 1.1, to[1] + Math.cos((g.t + i * 7) / 8) * 1.1]);
       // 싸우지 않는 상대와는 몸이 겹치지 않게: 2.6 안에 들어오면 비켜 간다 (그대로 뚫고 지나가지 않는다)
@@ -1235,7 +1281,8 @@ const Sim = {
           else if (tx * -ax + ty * -ay > 0 || d < 2.7) { const sd = (tx * -ay + ty * ax) >= 0 ? 1 : -1, out = d < 2.7 ? 1 : .25; to = this.clampP([p.pos[0] + (-ay * sd + ax * out) * 3, p.pos[1] + (ax * sd + ay * out) * 3]); }
         }
       }
-      const dv = (p.dash >= g.t && p.hold ? v * this.KIND[p.kind].dash : v) * (p.msF || 1); p.budget = dv;
+      const dv = (p.dash >= g.t && p.hold ? v * this.KIND[p.kind].dash : v) * (p.msF || 1); p.budget = dv; p.dv = dv;   // 감사(audit)용: 이번 초에 실제로 허용된 이동 거리 (이동 뒤 가속이 풀려도 오탐하지 않게)
+      if (g.v3 && Sim2.MV3 !== false && g.fights.some(f => f.mem.has(p))) { p.mv3 = { to, dv, n: 0 }; return; }   // v3: 싸움 중 걸음은 0.25초 틱 안에서 나눠 걷는다 (Sim2.step3)
       const was = p.pos; this.walk(p, to, dv);
       // 지나가는 길이라도 포탑 사거리는 밟지 않는다. 막히면 사거리를 피해 돌아가는 길로 (예전에는 매초 되돌리기만 해서 몇 분씩 제자리에 서 있었다 — 베타 제보)
       //   두 포탑 사거리 사이에 갇혀 피해 갈 길이 없으면 3초 뒤에는 사거리 가장자리를 스치며 빠져나간다 (4초)
@@ -1243,11 +1290,16 @@ const Sim = {
       if (blocked()) {
         p.pos = was; p.trail = [was]; p.rt = null;
         const sp = Rift.safePath(was, to, q => this.danger(g, p.side, q, 0));
-        if (sp && sp.length) { p.rt = { to, pts: sp, safe: true }; p.budget = dv; this.walk(p, to, dv); if (blocked()) { p.pos = was; p.trail = [was]; p.rt = null; } }
-        if (this.dist(p.pos, was) < .05 && (p.blk = (p.blk || 0) + 1) >= 3) { p.pass = g.t + 4; p.blk = 0; }
+        if (sp && sp.length) { p.rt = { to, pts: sp, safe: true, t: g.t }; p.budget = dv; this.walk(p, to, dv); if (blocked()) { p.pos = was; p.trail = [was]; p.rt = null; } }
+        if (this.dist(p.pos, was) < .05 && (p.blk = (p.blk || 0) + 1) >= 3) {
+          if (this.cur3 && !p.hold && !this.danger(g, p.side, was, 0)) { const w = this.toward(to, p.side, 9); p.ban = { at: [...to], wait: this.danger(g, p.side, w, 0) ? [...was] : w, until: g.t + this.BAN3 }; }
+          else p.pass = g.t + 4;
+          p.blk = 0;
+        }
       } else p.blk = 0;
     });
     this.fightTick(g);
+    if (g.v3 && typeof Sim2 !== 'undefined') Sim2.rest3(g);
     this.waves(g, m); this.towers(g, m); this.heraldTick(g, m); this.inhibTick(g); this.siegeTick(g, m); if (g.over) return;
     if (!g.over) this.objectives(g, m);   // 오브젝트는 매초 깎인다 (예전에는 10초마다 한 번에 깎여 체력이 갑자기 0이 됐다)
     if (g.t % 2 === 0 && !g.over) this.encounter(g, m);
@@ -1256,7 +1308,7 @@ const Sim = {
     g.fx = g.fx.filter(f => g.t - f.t <= (f.dur || 2));
     if (prev) g.pl.forEach((p, i) => {
       const d = this.dist(prev[i], p.pos);
-      if (d > v * (p.msF || 1) * (p.dash >= g.t - 1 ? this.KIND[p.kind].dash : 1) + .6 && p.warp !== g.t && !p.dead) this.audit.push(`${this.clock(g.t)} 순간 이동 ${p.name} ${prev[i].map(Math.round)} → ${p.pos.map(Math.round)} (${d.toFixed(1)})`);
+      if (d > Math.max(p.dv || 0, v * (p.msF || 1) * (p.dash >= g.t - 1 ? this.KIND[p.kind].dash : 1)) + .6 && p.warp !== g.t && !p.dead) this.audit.push(`${this.clock(g.t)} 순간 이동 ${p.name} ${prev[i].map(Math.round)} → ${p.pos.map(Math.round)} (${d.toFixed(1)})`);
       if (!p.dead && Rift.wall(p.pos)) this.audit.push(`${this.clock(g.t)} 벽 안 ${p.name} ${p.pos.map(v => v.toFixed(1))}`);
       if (p.pos[0] < 2 || p.pos[0] > 98 || p.pos[1] < 2 || p.pos[1] > 98) this.audit.push(`${this.clock(g.t)} 맵 밖 ${p.name} ${p.pos.map(Math.round)}`);
       if (!p.dead && m < 12 && dec && this.dist(p.pos, this.fountain(this.other(p.side))) < 22) this.audit.push(`${this.clock(g.t)} 초반 상대 본진 ${p.name} ${p.pos.map(Math.round)}`);
@@ -1277,10 +1329,10 @@ const Sim = {
       // 포지션별 경험치 속도(실제 30분 기준 탑·미드 16, 원딜·정글 15, 서폿 13 안팎) + 킬·어시 − 데스. 예전에는 30분이면 모두 18이 됐다
       if (p.xp == null) p.xp = this.XP[(p.lvl || 1) - 1];
       p.lvl = Math.max(p.lvl || 1, this.levelOf(p.xp));   // 경험치로만 (js 위 XP)
-      { const cap = typeof Kits !== 'undefined' ? Kits.hpCap(p, g) : 1; if (this.dist(p.pos, this.fountain(p.side)) < 14) p.hp = cap; else p.hp = Math.min(cap, p.hp + .02 + (this.soul(g, p.side, '바다') ? .06 : 0) + g.side[p.side].drag.filter(d => d[0] === '바다').length * .01); }   // 바다 드래곤 · 영혼: 회복   // 크산테 총공세: 체력 상한 65%
+      { const cap = typeof Kits !== 'undefined' ? Kits.hpCap(p, g) : 1; if (this.dist(p.pos, this.fountain(p.side)) < 14) p.hp = cap; else p.hp = Math.min(cap, p.hp + (g.v3 ? Sim3.regen(p) : this.REGEN) + (m < 14 && (inLane || (p.role === 'SUP' && this.distLane(p.pos, 'bot') < 6)) ? this.LANE_REGEN : 0) + (this.soul(g, p.side, '바다') ? .06 : 0) + g.side[p.side].drag.filter(d => d[0] === '바다').length * .01); }   // 바다 드래곤 · 영혼: 회복   // 크산테 총공세: 체력 상한 65%
       this.refresh(p);
       // 라인전 견제로 마나를 쓴다 (맞상대가 근처에 있으면 10초에 Q 소모의 0.4배, 1분 40초부터)
-      if (p.mpMax && m < 14 && g.t >= 100 && inLane && this.near(g, this.other(p.side), p.pos, 10).length && typeof CStats !== 'undefined') p.mpCur = Math.max(0, p.mpCur - CStats.cost(p, 'Q') * .4);
+      if (p.mpMax && m < 14 && g.t >= 100 && inLane && !(g.v2 && Sim2.LANE2) && this.near(g, this.other(p.side), p.pos, 10).length && typeof CStats !== 'undefined') p.mpCur = Math.max(0, p.mpCur - CStats.cost(p, 'Q') * .4);
       if (p.mpMax && this.dist(p.pos, this.fountain(p.side)) < 14) p.mpCur = p.mpMax;
     });
     // 사건: 공성(넥서스가 깨지면 이 틱의 다른 일은 없다) · 오브젝트 · 라인전 · 근접 교전 · 귀환
@@ -1291,7 +1343,7 @@ const Sim = {
     this.filler(g, m);
     // 시간 제한 없음: 넥서스는 실제로 부숴야만 끝난다 (50분부터 구조물이 점점 약해져 결국 밀린다 — hit())
     // 목적지가 조금만 바뀐 건 무시한다 (10초마다 앞뒤로 왔다 갔다 하지 않게)
-    g.pl.forEach(p => { if (p.dead || p.recall) return; p.gl = null; const ng = this.target(g, p, m); if (p.gl && this.dist(ng, p.glPt) > .1) p.gl = null; if (!p.goal || this.dist(ng, p.goal) > 2.5) p.goal = ng; });
+    g.pl.forEach(p => { if (p.dead || p.recall) return; p.gl = null; const ng = this.target(g, p, m); if (p.gl && this.dist(ng, p.glPt) > .1) p.gl = null; if (!p.goal || this.dist(ng, p.goal) > 2.5) { if (this.cur3 && p.goalPrev && g.t - p.goalT < 20 && this.dist(ng, p.goalPrev) < 3 && !p.gl) return; p.goalPrev = p.goal; p.goalT = g.t; p.goal = ng; } });   // v3: 20초 안에 바로 전 목적지로 되돌아가는 결정은 미룬다 (A → B → A)
   },
   // 라인전: 맞상대끼리 붙어 있을 때 가끔 솔로킬 (선수 차이 + 실제 매치업 + 압박 전술), 바텀은 2대2
   laning(g, m) {
@@ -1509,12 +1561,14 @@ const Sim = {
     p.trail = (p.trail && p.trail.length ? p.trail.slice() : [p.pos]).concat([q]); p.pos = q;
   },
   // 길을 따라 최대 maxD만큼 걷는다 (trail = 이번 틱에 지나간 점). 목적지가 크게 바뀔 때만 길을 다시 찾는다
+  // 스킬 · 효과 기록 시각: v3 교전의 0.25초 틱이면 그 틱이 화면에 그려지는 때 (한 초 안의 스킬이 한꺼번에 그려지지 않게)
+  fxT(g) { return g.v3 && g.tt != null ? g.tt + 1 : g.t; },
   walk(p, to, maxD = this.SPEED / 10) {
     to = this.clampP(to); maxD = Math.min(maxD, p.budget ?? maxD);
     const trail = p.trail && p.trail.length ? p.trail.slice() : [p.pos];
     const n0 = p.rt ? p.rt.pts.length : 0;
     // 바로 보이면 곧장 간다 (예전 길의 꺾이는 점을 따라가다 목적지를 지나치지 않게). 아니면 목적지가 바뀌었을 때만 길을 다시 찾는다
-    if (p.rt && p.rt.safe && n0 && this.dist(p.rt.to, to) <= 2.5) { /* 포탑 사거리를 피해 돌아가는 중 */ }
+    if (p.rt && p.rt.safe && n0 && (this.dist(p.rt.to, to) <= 2.5 || (this.cur3 && p.rt.t > (Sim.T ?? 0) - 4 && this.dist(p.rt.to, to) <= 8))) { /* 포탑 사거리를 피해 돌아가는 중 (v3: 4초 동안은 목적지가 조금 움직여도 돌아가는 길을 버리지 않는다 — 곧장 → 막힘 → 돌아감을 매초 번갈아 제자리에서 튀던 것) */ }
     else if (Rift.los(p.pos, to)) p.rt = { to, pts: [to] };
     else if (!p.rt || this.dist(p.rt.to, to) > 1.5 || !n0) p.rt = { to, pts: Rift.path(p.pos, to) };
     let left = maxD, cur = p.pos;
