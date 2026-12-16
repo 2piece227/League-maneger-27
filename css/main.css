@@ -59,6 +59,13 @@ button { cursor: pointer; }
   z-index: 100;
 }
 
+/* 게임 화면: 띄우는 하단 바 대신 화면 내용 맨 아래에 붙인다 (js/footer.js) */
+:root:has(#screen-game.active) { --footer-h: 0px !important; }
+body:has(#screen-game.active) > footer.legal { display: none; }
+.legal.legal-in { position: static; height: auto; margin: 28px 0 0; padding: 14px 12px; border: 0; border-top: 1px solid #141b2b; background: transparent; z-index: auto; }
+.legal.legal-in .lg-row, .legal.legal-in .lg-law { white-space: normal; overflow: visible; }
+.legal.legal-in .lg-warn { display: block; }
+.legal .lg-warn { display: none; }
 .legal .lg-row { color: #8a94ab; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .legal .lg-row b { color: #b7c0d4; font-weight: 600; }
 .legal .lg-row a { color: #8ea2ff; text-decoration: none; }
