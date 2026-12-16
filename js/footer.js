@@ -3,9 +3,19 @@
 (() => {
   const src = document.querySelector('footer.legal'), body = document.getElementById('game-body');
   if (!src || !body) return;
-  const make = () => { const f = src.cloneNode(true); f.className = 'legal legal-in'; f.removeAttribute('id'); f.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); return f; };
+  const make = () => {
+    const f = document.createElement('footer'); f.className = 'legal legal-in';
+    const ver = (src.querySelector('#lg-ver') || {}).textContent || '', law = [...src.querySelectorAll('.lg-law')].map(x => x.textContent);
+    const ln = [...src.querySelectorAll('.lg-row a')].map(a => `<a href="${a.href}" target="_blank" rel="noopener">${a.textContent}</a>`).join('<span class="lg-dot">·</span>');
+    f.innerHTML = `<div class="li-brand"><b>LM 27</b><span class="li-ver">${ver}</span></div>`
+      + `<div class="li-line">제작 <b>TRIP1EC0DE Team</b></div>`
+      + `<div class="li-line li-links">${ln}</div>`
+      + law.map(t => `<p class="li-p">${t}</p>`).join('')
+      + `<div class="li-copy">© 2026 TRIP1EC0DE Team. All rights reserved.</div>`;
+    return f;
+  };
   let foot = make();
-  const fix = () => { if (body.lastElementChild !== foot) { if (!foot.querySelector('.lg-row b')) foot = make(); body.appendChild(foot); } };
+  const fix = () => { if (body.lastElementChild !== foot) { body.appendChild(foot); } };
   new MutationObserver(fix).observe(body, { childList: true });
   fix();
 })();
