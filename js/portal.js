@@ -404,7 +404,7 @@ const Fmt = {
   dow(s) { return this.DOW[this.parse(s).getDay()]; },
   date(s) { return `${s.slice(0, 4)}.${s.slice(5, 7)}.${s.slice(8, 10)} (${this.dow(s)})`; },
   dayLabel(s) { const d = this.parse(s); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${this.dow(s)})`; },
-  _ms(s) { this.parse(s); return this._pc.get(s.slice(0, 10)); },
+  _ms(s) { const k = s.slice(0, 10), t = this._pc.get(k); if (t !== undefined) return t; this.parse(s); return this._pc.get(k); },   // 날짜 객체를 만들지 않고 기억해 둔 값만 (결과 같음)
   daysBetween(a, b) { return Math.round((this._ms(b) - this._ms(a)) / 864e5); },
   dateTime(s) { return `${this.dayLabel(s)} ${s.slice(11, 16)}`; },
 };
