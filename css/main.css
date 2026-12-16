@@ -901,3 +901,14 @@ html { -webkit-tap-highlight-color: transparent; }
 summary::marker { font-size: 2.6em; }
 .al-fold summary::before { font-size: 2.7em; line-height: .5; vertical-align: -.12em; }
 .upd > summary::after { font-size: 40px; line-height: 1; top: 0; right: 12px; }
+/* 관리자 로그 탭: IP 목록 (js/adminlog.js ipList) */
+.al-ip-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+.al-ip-sort { margin-left: auto; display: flex; gap: 4px; }
+.al-ip-sort button { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.15); background: transparent; color: inherit; cursor: pointer; }
+.al-ip-sort button.on { background: rgba(255,255,255,.14); font-weight: 700; }
+.al-ip-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.al-ip-wrap .al-table { min-width: 900px; font-size: 13px; }
+.al-ip-wrap .al-table th, .al-ip-wrap .al-table td { padding: 8px 10px; white-space: nowrap; }
+.al-ip-wrap .ip { font-variant-numeric: tabular-nums; }
+.al-ip-sus td, .al-ip-sus th { background: rgba(255, 214, 80, .16); }
+.al-ip-ban td, .al-ip-ban th { background: rgba(255, 90, 90, .2); }

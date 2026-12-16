@@ -22,7 +22,7 @@ const AdminLog = {
   async load(what) {
     try {
       if (what === 'dash') this.data = await this.call('admin_dashboard', { p_days: this.days >= 91 ? 0 : this.days });
-      if (what === 'logs') this.logs = await this.call('admin_logs');
+      if (what === 'logs') { this.logs = await this.call('admin_logs'); try { this.ipl = await this.call('admin_iplist'); this.iplErr = ''; } catch (e) { this.ipl = null; this.iplErr = e.message; } }
       if (what === 'bans') this.bans = await this.call('admin_bans');
       this.err = '';
     } catch (e) { this.err = e.message; }
@@ -137,7 +137,29 @@ const AdminLog = {
     const rows = L.map(r => { const d = new Date(r.at), tm = `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
       return `<div class="al-tl"><span class="t">[${tm}]</span> <span class="u">${this.esc(r.who || '?')}</span><span class="s">/</span><span class="${r.member ? 'lm' : 'lg'}">${r.member ? '로그인' : '비로그인'}</span><span class="s">/</span><span class="ip">${this.esc(r.ip || '—')}</span><span class="s">/</span><span class="md">${this.esc(r.mode || '—')}</span><span class="s">/</span><span class="al-ev ${cls(r.kind)}">${this.esc(r.content || r.kind)}</span></div>`; }).join('') || '<div class="al-tl t">아직 기록이 없어요</div>';
     return `<div class="al-term"><div class="al-term-bar"><i></i><i></i><i></i><span>활동 로그 — 최근 ${L.length}건 (최대 100줄, 이전 기록 자동 삭제) · 형식: [시간] 유저 이름/로그인 유무/IP/모드/내용</span></div>
-      <div class="al-term-body">${rows}<div class="al-tl al-cur">$ <span class="al-blink">▍</span></div></div></div>${this.suspects(L)}`;
+      <div class="al-term-body">${rows}<div class="al-tl al-cur">$ <span class="al-blink">▍</span></div></div></div>${this.suspects(L)}${this.ipList()}`;
+  },
+  // IP 목록: 계정(기기)별 IP 전부 — 줄 수 제한 없음 (supabase/migrations/20261216000000_ip_list.sql 의 ip_seen)
+  //   상태: 밴된 IP가 있으면 정지 · IP 6개 이상이거나 한 IP를 이름 SUS.ipNames개 이상이 쓰면 의심
+  ipSort: 'name',
+  ipList() {
+    if (this.iplErr) return `<div class="al-err">⚠ IP 목록: ${this.esc(this.iplErr)}</div>`;
+    const D = this.ipl || {}, R = D.rows || [], ban = new Set(D.banned || []), by = new Map(), ipWho = new Map();
+    R.forEach(r => { (by.get(r.dev) || by.set(r.dev, []).get(r.dev)).push(r); (ipWho.get(r.ip) || ipWho.set(r.ip, new Map()).get(r.ip)).set(r.dev, r.who || '?'); });
+    const list = [...by.entries()].map(([dev, X]) => {
+      X.sort((a, b) => new Date(a.first) - new Date(b.first));
+      const last = X.reduce((a, b) => new Date(b.last) > new Date(a.last) ? b : a), ips = X.map(x => x.ip);
+      const same = ips.map(ip => { const o = [...ipWho.get(ip)].filter(([d]) => d !== dev).map(([, w]) => w); return o.length ? `${ip}: ${o.join(', ')}` : ''; }).filter(Boolean);
+      const shared = ips.some(ip => ipWho.get(ip).size >= this.SUS.ipNames);
+      const st = ips.some(ip => ban.has(ip)) ? '정지' : ips.length > 5 || shared ? '의심' : '정상';
+      return { who: last.who || '?', sn: String(dev).replace(/-/g, '').slice(0, 8), mode: last.mode || '—', ips, st, same: [...same, ...(ips.length > 5 ? [`추가 IP: ${ips.slice(5).join(', ')}`] : [])].join(' / ') };
+    });
+    const fz = x => x.mode === '판타지' ? 0 : 1, S = this.ipSort;
+    list.sort((a, b) => (S === 'career' ? 1 - fz(a) - (1 - fz(b)) : S === 'fantasy' ? fz(a) - fz(b) : 0) || a.who.localeCompare(b.who, 'ko'));
+    const rows = list.map(x => `<tr class="al-ip-${x.st === '정지' ? 'ban' : x.st === '의심' ? 'sus' : 'ok'}"><th>${this.esc(x.who)}</th><td>${x.sn}</td><td>${this.esc(x.mode)}</td>${[0, 1, 2, 3, 4].map(i => `<td class="ip">${this.esc(x.ips[i] || '')}</td>`).join('')}<td>${x.st}</td><td>${this.esc(x.same)}</td></tr>`).join('');
+    return `<div class="al-sub al-ip-head">IP 목록 <small>계정(기기)별 · ${list.length}명 · 줄 수 제한 없음</small>
+      <span class="al-ip-sort">${[['name', '닉네임'], ['career', '커리어 우선'], ['fantasy', '판타지 우선']].map(([k, l]) => `<button data-ips="${k}"${S === k ? ' class="on"' : ''}>${l}</button>`).join('')}</span></div>
+      <div class="al-ip-wrap">${this.tbl(['닉네임', '일련번호', '모드', 'IP1', 'IP2', 'IP3', 'IP4', 'IP5', '상태', '동일IP계정'], rows)}</div>`;
   },
   // 의심스러운 기록: 불러온 로그(최근 100줄)에서 사람(이름 + IP)별로 바로 검사한다 — 판단은 관리자가 (밴은 관리 탭)
   SUS: { fastN: 4, fastSec: 60, coinWin: 600, coinMax: 60000, bigOne: 30000, ipNames: 3, upRow: 5 },
@@ -274,7 +296,7 @@ const AdminLog = {
     if (this.err) { B.innerHTML = `<div class="al-err">⚠ ${this.esc(this.err)}</div>`; return; }
     if (tab === 'events') { B.innerHTML = this.coins() + this.couponList(); B.querySelectorAll('.al-cps button').forEach(x => x.onclick = () => { this.cpSort = x.dataset.so; this.cpPage = 1; const y = scrollY; this.draw(el); scrollTo(0, y); }); B.querySelectorAll('.al-pager button').forEach(x => x.onclick = () => { this.cpPage = +x.dataset.pg; const y = scrollY; this.draw(el); scrollTo(0, y); }); return; }
     if (tab === 'ban') { this.banView(B); return; }
-    if (tab === 'access') { B.innerHTML = this.events(); return; }
+    if (tab === 'access') { const put = () => { B.innerHTML = this.events(); B.querySelectorAll('[data-ips]').forEach(x => x.onclick = () => { this.ipSort = x.dataset.ips; const y = scrollY; put(); scrollTo(0, y); }); }; put(); return; }
     if (tab !== 'graph') { B.innerHTML = this.logBody(); el.querySelectorAll('.al-fold').forEach(f => f.ontoggle = () => { (this.openBox ||= {})[f.dataset.k] = f.open; }); return; }
     const C = this.M('career'), F = this.M('fantasy'), T = this.T(), N = v => this.N(v);
     const cs = C.ms + C.gs, fs = F.ms + F.gs, cp = cs + fs ? Math.round(cs / (cs + fs) * 1000) / 10 : 50;
