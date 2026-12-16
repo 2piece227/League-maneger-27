@@ -21,7 +21,8 @@ const SetUI = {
         ${this.row('⏱', '기본 시뮬레이션 속도', '경기 화면에서도 언제든 바꿀 수 있어요', speed)}
         ${o.career ? this.row('🤝', '코치 계약 자동 연장', '켜 두면 재계약을 정하지 않은 코치는 사무국이 1년 연장해요. 끄면 계약이 끝나는 날 팀을 떠나요', this.sw('su-sxauto', App.state.sxAuto !== false)) : ''}
         ${o.career ? this.row('🎓', '튜토리얼 다시 보기', '코치진이 화면마다 처음 들어갈 때 안내해요', `<button class="btn-ghost sm" data-su="tut">처음부터</button>`) : ''}
-        ${typeof Sim3 !== 'undefined' && Sim3.beta() ? this.row('⚙', '경기 엔진 (베타)', 'v3: 새 전투 · 운영 엔진 · v2: 예전 엔진. 다음 경기부터 적용돼요', `<div class="su-seg" data-su="engine">${[['v3', 'v3'], ['v2', 'v2']].map(([v, l]) => `<button data-v="${v}" class="${Sim3.pref() === v ? 'on' : ''}">${l}</button>`).join('')}</div>`) : ''}`)}
+        ${typeof Sim3 !== 'undefined' && Sim3.beta() ? this.row('⚙', '경기 엔진 (베타)', 'v3: 새 전투 · 운영 엔진 · v2: 예전 엔진. 다음 경기부터 적용돼요', `<div class="su-seg" data-su="engine">${[['v3', 'v3'], ['v2', 'v2']].map(([v, l]) => `<button data-v="${v}" class="${Sim3.pref() === v ? 'on' : ''}">${l}</button>`).join('')}</div>`) : ''}
+        ${this.row('⏩', '인트로 건너뛰기', '다음 실행부터 스튜디오 영상과 시작 고지를 생략해요', this.sw('su-skip', s.skipIntro))}`)}
       ${this.sec('🔊', '소리', '효과음과 배경 음악', `
         ${this.row('🔈', '효과음 볼륨', '', `<div class="su-vol"><input type="range" id="su-vol" min="0" max="100" value="${s.volume}"><output>${s.volume}</output></div>`)}
         ${M ? this.row('🎵', '배경 음악', '밴픽에서는 밴픽 음악, 그 밖에는 월즈 주제가', this.sw('su-music', mu.on && !mu.hide)) : ''}
@@ -35,6 +36,7 @@ const SetUI = {
   bind(el, s, o = {}) {
     const q = x => el.querySelector(x), save = () => Settings.save(s);
     const sx = q('#su-sxauto'); if (sx) sx.onchange = () => { App.state.sxAuto = sx.checked; UI.toast(sx.checked ? '코치 계약 자동 연장 켜짐' : '코치 계약 자동 연장 꺼짐 — 재계약하지 않은 코치는 계약이 끝나면 떠나요'); };
+    const sk = q('#su-skip'); if (sk) sk.onchange = () => { s.skipIntro = sk.checked; save(); };
     el.querySelectorAll('[data-su="speed"] button').forEach(b => b.onclick = () => { s.simSpeed = b.dataset.v; save(); el.querySelectorAll('[data-su="speed"] button').forEach(x => x.classList.toggle('on', x === b)); });
     el.querySelectorAll('[data-su="engine"] button').forEach(b => b.onclick = () => { Sim3.setPref(b.dataset.v); el.querySelectorAll('[data-su="engine"] button').forEach(x => x.classList.toggle('on', x === b)); UI.toast(`경기 엔진 ${b.dataset.v} — 다음 경기부터`); });
     const v = q('#su-vol'); if (v) { v.oninput = () => { v.nextElementSibling.textContent = v.value; }; v.onchange = () => { s.volume = +v.value; save(); }; }

@@ -133,21 +133,19 @@ body > footer.legal { display: none !important; }
 .step-dots span.on { border-color: var(--gold); color: var(--gold-2); }
 .step-dots span.done { color: var(--text); }
 
-/* ---------- 인트로: 스튜디오 영상(건너뛸 수 없음) → 한 장짜리 고지 (js/screens/intro.js) ---------- */
-#screen-intro { background: #000; cursor: pointer; }
-.intro-video { position: absolute; inset: 0; z-index: 5; background: #000; transition: opacity .45s ease; }
-.intro-video video { width: 100%; height: 100%; object-fit: contain; display: block; }
-.introvid { position: fixed; inset: 0; z-index: 99999; background: #000; }   /* 커리어 · 판타지 들어갈 때 (js/introvid.js) */
-.introvid video { width: 100%; height: 100%; object-fit: contain; display: block; }
+/* ---------- 인트로: 스튜디오 영상 → 한 줄 고지 (js/screens/intro.js) ---------- */
+#screen-intro { background: #06070b; cursor: pointer; }
+.intro-vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #06070b; transition: opacity .45s ease; }
 .intro-note { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity .45s ease;
-  background: radial-gradient(ellipse at 50% 45%, #0d1a30 0%, #04060b 65%); }
-.intro-note-in { max-width: 600px; text-align: center; transform: translateY(8px); transition: transform .6s ease; }
+  background: radial-gradient(ellipse at 50% 45%, #0d1a30 0%, #06070b 65%); }
+.intro-note-in { max-width: 560px; text-align: center; transform: translateY(8px); transition: transform .6s ease; }
 .intro-note-in b { display: inline-block; font-family: var(--f-ui); font-size: 13px; font-weight: 700; letter-spacing: .28em; color: var(--gold-2); padding: 4px 12px; border: 1px solid rgba(154, 230, 255, .35); border-radius: 4px; }
 .intro-note-in p { margin: 16px 0 0; font-size: 14px; line-height: 1.8; color: #b9c4d8; }
-#screen-intro.note .intro-video { opacity: 0; pointer-events: none; }
+.intro-skip { position: absolute; right: 22px; bottom: 18px; font-family: var(--f-ui); font-size: 12px; letter-spacing: .12em; color: rgba(255, 255, 255, .32); }
+#screen-intro.note .intro-vid { opacity: 0; }
 #screen-intro.note .intro-note { opacity: 1; } #screen-intro.note .intro-note-in { transform: none; }
-#screen-intro.out .intro-note, #screen-intro.out .intro-video { opacity: 0; }
-@media (max-width: 600px) { .intro-note-in p { font-size: 12.5px; } .intro-note-in p br { display: none; } }
+#screen-intro.out .intro-note, #screen-intro.out .intro-vid, #screen-intro.out .intro-skip { opacity: 0; }
+@media (max-width: 600px) { .intro-note-in p { font-size: 12.5px; } .intro-note-in p br { display: none; } .intro-skip { right: 0; left: 0; text-align: center; } }
 
 @keyframes rise { to { opacity: 1; transform: none; } }
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }

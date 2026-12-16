@@ -55,7 +55,7 @@
       box.innerHTML = `<button class="t2-resume"><div class="t2-logo">${t.logo ? `<img src="${t.logo}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<b>${UI.esc(t.short || '?')}</b>`}</div>
       <div class="t2-rt"><small>이어하기 · 커리어 · 접속 끊기기 직전</small><b>${UI.esc(R.label || '')}</b><span>${(R.date || '').replace(/-/g, '.')}${t.league ? ` · ${t.league}` : ''}</span></div><i>▶</i></button>`;
       const go = () => { SaveSystem.again = null; SaveSystem.restart({ state: R.state }); };
-      box.querySelector('.t2-resume').onclick = () => typeof IntroVideo !== 'undefined' ? IntroVideo.play(go) : go();
+      box.querySelector('.t2-resume').onclick = go;
       return;
     }
     if (!L) { box.innerHTML = ''; box.hidden = true; return; }
