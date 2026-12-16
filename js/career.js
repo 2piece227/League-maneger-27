@@ -148,11 +148,12 @@ const Career = {
     const reg = Manager.regionRep(m);
     const lv = Manager.REP_LEVELS;
     const next = lv.find(([min]) => min > m.reputation);
-    // 평판 변화 기록. TODO: 기능 연결 — 경기 결과·우승·인터뷰·이적 등으로 쌓기
+    // 평판 변화 기록: 시작 경력 + 커리어 중 바뀐 기록(App.state.repLog — 우승 · 수상 · 이벤트 · 해임)
     const log = [[m.createdAt || Clock.START, `${t.name} 감독 부임`, +2]];
     if (m.background.type === 'ex-pro') log.push(['경력', `선수 시절 ${(Manager.PRO_PEAK[m.background.peak] || ['선수 출신'])[0]}`, (Manager.PRO_PEAK[m.background.peak] || [0, 0])[1]]);
     if (m.coachYears) log.push(['경력', `지도자 경력 ${m.coachYears}년`, Math.min(10, m.coachYears * 2)]);
     log.push(['경력', Manager.BACKGROUNDS[m.background.type].label, Manager.BACKGROUNDS[m.background.type].rep]);
+    log.unshift(...(App.state.repLog || []).slice(-30).reverse());   // 최근 변화가 맨 위
 
     el.innerHTML = `
       <div class="cr-page">

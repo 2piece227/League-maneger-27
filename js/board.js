@@ -88,7 +88,7 @@ const Board = {
   fire(today, why, expired) {
     const t = Roster.team();
     App.state.unemployed = { since: today, from: t.id };
-    if (App.state.manager) App.state.manager.reputation = Math.max(0, (App.state.manager.reputation || 50) - 5);
+    if (App.state.manager) { const r0 = App.state.manager.reputation || 50; App.state.manager.reputation = Math.max(0, r0 - 5); World.repLog(`${t.short} 감독 ${expired ? '계약 만료' : '해임'}`, App.state.manager.reputation - r0); }
     App.state.draft = null; App.state.locker = null;
     (App.state.scrims || []).forEach(s => { if (!s.result && s.status !== 'declined') s.status = 'cancelled'; });
     Inbox.list().forEach(x => { if (x.choices && x.answered == null && !x.expired && !x.choices.some(c => ['interview', 'takeJob', 'declineJob'].includes(c.act))) { x.expired = true; x.done = true; } });
