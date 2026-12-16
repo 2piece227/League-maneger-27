@@ -33,7 +33,7 @@
 .rs-table .num { text-align: right; }
 .rs-table tbody tr { cursor: pointer; }
 .rs-table tbody tr:hover td { background: rgba(255, 255, 255, .03); }
-.rs-table tbody tr.sel td { background: rgba(200, 162, 74, .12); }
+.rs-table tbody tr.sel td { background: rgba(51, 191, 255, .12); }
 .rs-table tbody tr.sub td { color: #b3bccd; }
 .rs-table tbody tr.sub + tr:not(.sub) td, .rs-table tbody tr:not(.sub) + tr.sub td { border-top-color: #2a3550; }
 .rs-table .pl-cell { display: flex; align-items: center; gap: 10px; }

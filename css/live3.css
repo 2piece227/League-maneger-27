@@ -6,7 +6,7 @@
 
 /* 점수판 */
 .lv3 .lv-top { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 14px; padding: 6px 12px; min-height: 58px; position: relative; z-index: 5; }
-.lv3 .lv-sc { padding: 3px 22px 4px; border-radius: 10px; background: linear-gradient(180deg, #111b33, #0a1122); border: 1px solid #22304e; border-bottom: 2px solid var(--gold-2, #e9c25a); box-shadow: 0 4px 18px rgba(0, 0, 0, .35); }
+.lv3 .lv-sc { padding: 3px 22px 4px; border-radius: 10px; background: linear-gradient(180deg, #111b33, #0a1122); border: 1px solid #22304e; border-bottom: 2px solid var(--gold-2, #9ae6ff); box-shadow: 0 4px 18px rgba(0, 0, 0, .35); }
 .lv3 .lv-row .lv-k { font-size: 30px; min-width: 34px; }
 .lv3 .lv-gd { font-size: 15px; font-weight: 700; }
 .lv3 .lv-clock { font-size: 15px; padding: 0 6px; }
@@ -17,13 +17,13 @@
 .lv-info { font: 600 11.5px var(--f-ui); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
 .lv-btn { appearance: none; border: 1px solid #263452; background: #0f1729; color: #dfe6f5; font: 600 12.5px var(--f-ui); padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; line-height: 1.1; }
 .lv-btn:hover { border-color: #3a4c74; background: #142038; }
-.lv-btn.on { border-color: var(--gold-2, #e9c25a); color: var(--gold-2, #e9c25a); }
+.lv-btn.on { border-color: var(--gold-2, #9ae6ff); color: var(--gold-2, #9ae6ff); }
 .lv-btn:disabled { opacity: .55; cursor: default; }
 .lv3 .lv-speed { display: flex; background: #0f1729; border: 1px solid #263452; border-radius: 8px; padding: 2px; }
 .lv3 .lv-speed button { padding: 4px 8px; font-size: 12px; }
 .lv-opt { position: relative; }
 .lv-opt summary { list-style: none; } .lv-opt summary::-webkit-details-marker { display: none; }
-.lv-opt[open] summary { border-color: var(--gold-2, #e9c25a); }
+.lv-opt[open] summary { border-color: var(--gold-2, #9ae6ff); }
 .lv-optbox { position: absolute; right: 0; top: calc(100% + 6px); z-index: 80; width: 250px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 10px; padding: 12px; border-radius: 10px; background: #0c1324; border: 1px solid #263452; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); }
 .lv-optbox label { font: 600 12px var(--f-ui); color: var(--muted); }
 .lv-optbox .seg { display: flex; } .lv-optbox .seg button { flex: 1; font-size: 12px; padding: 5px 4px; white-space: nowrap; }

@@ -23,7 +23,7 @@
   font-family: inherit; color: var(--text); transition: border-color .15s, transform .15s;
 }
 .ch-card:hover { border-color: #3a4a6c; transform: translateY(-2px); }
-.ch-card.sel { border-color: var(--gold); background: rgba(200, 162, 74, .1); }
+.ch-card.sel { border-color: var(--gold); background: rgba(51, 191, 255, .1); }
 .ch-card img { width: 64px; height: 64px; border-radius: 6px; display: block; background: #1c2640; }
 .ch-card b { font-size: 12px; font-weight: 500; line-height: 1.2; text-align: center; word-break: keep-all; }
 .ch-card-pos { position: absolute; top: 4px; right: 4px; display: flex; flex-direction: column; gap: 2px; }
@@ -42,7 +42,7 @@
 
 .ch-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .ch-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 3px 8px; border-radius: 4px; background: #1f2a44; }
-.ch-tag.pos { background: rgba(200, 162, 74, .15); color: var(--gold-2); }
+.ch-tag.pos { background: rgba(51, 191, 255, .15); color: var(--gold-2); }
 .ch-tag.pos .pos-ic svg { width: 13px; height: 13px; }
 .ch-tag.dim { background: transparent; border: 1px solid var(--line); color: var(--muted); }
 .ch-tag.warn { background: rgba(240, 165, 74, .15); color: #f0a54a; }

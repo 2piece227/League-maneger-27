@@ -24,6 +24,16 @@
     info.innerHTML = `<span>실제 2026 시즌 데이터</span><i></i><span>LCK · LPL · LEC · LCS ${App.db.teams.length}개 팀</span><i></i><span>${App.db.teams.reduce((s, t) => s + t.players.length, 0)}명 선수</span><span class="t2-live" data-online-box hidden><i></i><span><em></em><b data-online></b>명 접속 중</span></span>`;
     sub.after(info);
     if (window.LMOnline) LMOnline.paint();
+    // 2.0.0 메인 화면: 위 줄(작은 로고 · 보조 메뉴) / 가운데(큰 로고 · 투표 · 이어하기 · 모드 카드) / 아래 줄(정보 · 버전). 요소는 옮기기만 해서 버튼 동작은 그대로
+    el.classList.add('tt');
+    const lay = $('.title-layout', el), left = $('.title-left', el);
+    const top = document.createElement('div'); top.className = 'tt-top';
+    top.innerHTML = '<div class="tt-mark"><b>LM<span>27</span></b><small>League of Legends Manager</small></div>';
+    top.appendChild(sub); lay.prepend(top);
+    const foot = document.createElement('div'); foot.className = 'tt-foot';
+    foot.append(info); const ver = $('.version', left); if (ver) foot.append(ver);
+    lay.append(foot);
+    const cap = $('.ceremony-cap', el); if (cap) foot.append(cap);
   };
   const enter = T.enter.bind(T);
   T.enter = function () {

@@ -18,7 +18,7 @@
 .fx-time { color: #b3bccd; }
 .fx-ev { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; justify-self: start; max-width: 100%; }
 .fx-ev.reg { background: rgba(58, 160, 255, .15); color: #8cc8ff; }
-.fx-ev.po { background: rgba(200, 162, 74, .18); color: var(--gold-2); }
+.fx-ev.po { background: rgba(51, 191, 255, .18); color: var(--gold-2); }
 .fx-ev.intl { background: rgba(167, 112, 255, .18); color: #c4a2ff; }
 .fx-ev.evt { background: #1f2a44; color: var(--muted); }
 .fx-ev.stove { background: rgba(63, 191, 127, .15); color: #4fd690; }
@@ -32,7 +32,7 @@
 .fx-tbd { font-style: normal; display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 50%; border: 1px dashed #3a4a6c; color: #5f6b84; font-size: 11px; }
 .fx-tab { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fx-bo { font-family: var(--f-ui); font-size: 12px; color: var(--muted); }
-.fx-next { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; background: var(--gold); color: #1a1406; }
+.fx-next { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; background: var(--gold); color: #04121f; }
 
 .fx-side { position: sticky; top: 0; max-height: calc(100vh - 170px); overflow: hidden auto; scrollbar-width: thin; }
 .fx-side-h { margin: 0 0 12px; font-size: 15px; }
@@ -72,8 +72,8 @@
 .cal-cell.empty { background: transparent; cursor: default; }
 .cal-cell.past { opacity: .5; }
 .cal-cell.today { border-color: var(--gold); }
-.cal-cell.today .cal-d { background: var(--gold); color: #1a1406; border-radius: 4px; padding: 0 5px; }
-.cal-cell.sel { border-color: var(--gold-2); background: rgba(200, 162, 74, .1); }
+.cal-cell.today .cal-d { background: var(--gold); color: #04121f; border-radius: 4px; padding: 0 5px; }
+.cal-cell.sel { border-color: var(--gold-2); background: rgba(51, 191, 255, .1); }
 .cal-d { font-family: var(--f-ui); font-size: 13px; font-weight: 700; align-self: flex-start; }
 .cal-bars { display: flex; flex-direction: column; gap: 2px; }
 .fx-bar { display: block; height: 3px; border-radius: 2px; }
@@ -195,4 +195,4 @@ div.ev-match { background: var(--panel); border: 1px solid var(--line); border-r
 .ev-swr.mine b { color: #7fc0ff; }
 .ev-tops { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .ev-body a, .cr-page p a { color: var(--gold-2); }
-.ev-match small .ev-side { font-weight: 700; } .ev-match small .ev-side.up { color: var(--gold, #c8a24a); } .ev-match small .ev-side.lo { color: #8fa3c7; }
+.ev-match small .ev-side { font-weight: 700; } .ev-match small .ev-side.up { color: var(--gold, #33bfff); } .ev-match small .ev-side.lo { color: #8fa3c7; }
