@@ -47,7 +47,8 @@ const Kit3 = {
     }
     const id = o.id || (src ? src.c + ':' : '') + type;
     k.st = k.st.filter(x => !(x.id === id && x.type === type));
-    k.st.push({ id, type, v, until: t + dur, src, tags: o.tags, ...(this.curKey && this.curKey[0] === 'R' && src === q && dur >= .9 ? { ult: 1, t0: t } : this.curKey && 'QWE'.includes(this.curKey[0]) && src === q && dur >= 1.2 && type !== 'ms' ? { sk: this.curKey[0], t0: t } : {}) });   // 궁으로 자신에게 건 효과: 화면 궁 아이콘에 남은 시간 (올라프 R처럼 늘어나면 같이)
+    k.st.push({ id, type, v, until: t + dur, src, tags: o.tags, ...(this.curKey && this.curKey[0] === 'R' && src === q && dur >= .9 ? { ult: 1, t0: t } : this.curKey && 'QWE'.includes(this.curKey[0]) && src === q && dur >= 1.2 && type !== 'ms' ? { sk: this.curKey[0], t0: t }
+      : !this.curKey && !this.inTick && (!this.curRK || this.curRK === 'P') && src === q && dur >= 1.2 && dur <= 20 && !['ms', 'stealth', 'unseen', 'untarget', 'disarm'].includes(type) && !this.CCT[type] ? { sk: 'P', t0: t } : {}) });   // 패시브로 자신에게 건 효과 (다리우스 녹서스의 힘 · 트런들 등): 화면 P 아이콘   // 궁으로 자신에게 건 효과: 화면 궁 아이콘에 남은 시간 (올라프 R처럼 늘어나면 같이)
     if (C && C.hard) { q.cc = Math.max(q.cc || 0, t + dur); if (q.chan || (q.k3 && q.k3.chan)) { q.chan = null; if (q.k3) q.k3.chan = null; q.castUntil = 0; } }
     if (type === 'root') { q.slow = Math.max(q.slow || 0, g.t + dur); q.slowV = Math.max(q.slow > g.t ? q.slowV || 0 : 0, .95); }
     if (type === 'stasis') q.stasis = Math.max(q.stasis || 0, t + dur);
@@ -275,12 +276,12 @@ const Kit3 = {
     else if (mode === 'ally') { const al = ctx.ally || this.pickAlly(g, a, ctx.us || [], d + 2); if (al) Sim3.moveToward(g, a, al.pos, Math.max(0, D(al.pos, a.pos) - .5)); }
   },
   // 지연 실행 (0.25초 단위로 처리)
-  later(g, at, fn) { (g.k3q ||= []).push({ at, fn }); },
+  later(g, at, fn) { (g.k3q ||= []).push({ at, fn, key: this.curKey || this.curRK || null }); },   // key: 예약한 스킬 (늦게 걸리는 버프도 그 스킬 아이콘으로)
   flush(g, t) {
     if (!g.k3q || !g.k3q.length) return;
     const due = g.k3q.filter(x => x.at <= t + 1e-6); if (!due.length) return;
     g.k3q = g.k3q.filter(x => x.at > t + 1e-6);
-    due.forEach(x => x.fn());
+    due.forEach(x => { const k0 = this.curKey; this.curKey = x.key || k0; try { x.fn(); } finally { this.curKey = k0; } });
   },
 
   // ---------- 소환수 · 지역 ----------
@@ -786,7 +787,7 @@ const Kit3 = {
   Sim3.hook('tick', (g, p) => {
     K.g = g; K.flush(g, g.t); K.zoneTick(g);
     if (!on(p) || p.dead) return;
-    const P = K.P(p); if (P && P.tick) P.tick(g, p);
+    const P = K.P(p); if (P && P.tick) { K.inTick = 1; try { P.tick(g, p); } finally { K.inTick = 0; } }   // inTick: 매초 갱신하는 상시 효과는 화면 패시브 버프로 치지 않는다
     if (p.k3 && !g.fights.some(f => f.mem.has(p))) { if (g.v3) K.unitWalk(g, p); p.k3.chan = null; p.k3.fid = null; for (const k of Object.keys(p.k3.tog)) p.k3.tog[k] = false; }
   });
   // 공격 속도 · 이동 속도 상태

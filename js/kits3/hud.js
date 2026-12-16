@@ -1,5 +1,5 @@
 // Kit3 화면 표 (v3): 명세가 자기 칸(K.st(a).xxx)에만 두는 상태를 화면에 그리는 법
-//  챔피언마다 (k, a, t, g) → { n, nMax, nKey, res: [값, 최대, 색], form, emp, on: [{ q, key, n }], ground: [{ p, r, kind, key, until }] }
+//  챔피언마다 (k, a, t, g) → { grey(회색 체력, 최대 체력 대비), n, nMax, nKey, res: [값, 최대, 색], form, emp, on: [{ q, key, n }], ground: [{ p, r, kind, key, until }] }
 //   n · nMax: 얼굴 오른쪽 아래 중첩 숫자 (nKey 스킬 아이콘)        res: 체력 막대 아래 자원 막대
 //   form: 체력 막대 위 작은 글자 (폼 · 무기)                        emp: 강화 평타 준비 (금빛 고리, 값이 스킬 키면 그 아이콘)
 //   on: 상대에게 붙은 고유 표식 (표식 아이콘과 같게)                  ground: 바닥 설치물 · 분신 (kind: dot · ball · face · smoke · ring)
@@ -15,6 +15,11 @@
     Fiora: (k, a, t, g) => ({ on: g.pl.filter(q => q.side !== a.side && !q.dead && q.k3).flatMap(q => { const V = q.k3.fioV && q.k3.fioV[a.c + a.side], R = q.k3.fioR; return R && R.a === a && R.until > t ? [{ q, key: 'R', n: R.left.length }] : V && V.until > t ? [{ q, key: 'P', n: 1 }] : []; }) }),
     Mordekaiser: (k, a, t, g) => ({ on: k.realm && k.realm.until > t && k.realm.w ? [{ q: k.realm.w, key: 'R', n: 1 }] : [] }),
     Ornn: (k, a, t, g) => ({ on: g.pl.filter(q => q.side !== a.side && !q.dead && q.k3 && K.live(q, t).some(x => x.type === 'brittle' && x.src === a)).map(q => ({ q, key: 'P', n: 1 })) }),
+    // ----- 회색 체력 (체력 막대 뒤에 회색으로: 회복될 수 있는 몫) -----
+    Pyke: k => ({ grey: k.grey || 0 }),
+    DrMundo: (k, a, t) => ({ grey: k.wOn && k.wOn > t ? k.grey || 0 : 0 }),
+    TahmKench: k => ({ grey: k.grey || 0 }),
+    Sett: (k, a) => ({ grey: k.grit ? k.grit / Sim3.maxHP(a) : 0 }),   // 투지(절대량) → 최대 체력 대비
     // ----- 바닥 설치물 · 분신 -----
     Orianna: (k, a) => { const b = k.ball; if (!b) return {}; return { ground: [{ p: b.on ? b.on.pos : b.pos, kind: 'ball', on: !!b.on }] }; },
     Xayah: (k, a, t) => ({ ground: (k.fea || []).filter(x => x.until > t).map(x => ({ p: x.pos, kind: 'dot', col: '200,120,255' })), n: (k.fea || []).filter(x => x.until > t).length || null, nKey: 'E' }),

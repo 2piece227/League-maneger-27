@@ -482,7 +482,8 @@ const Live = {
       c.fillStyle = 'rgba(5,8,14,.85)'; c.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
       const hp = this.hpAt(g, p, f), shv = p.sh && p.sh.until > g.t ? p.sh.v : 0, hs = Math.max(1, hp + shv), hw = bw * Math.max(0, Math.min(1, hp)) / hs;
       c.fillStyle = hp > .5 ? '#4cd964' : hp > .25 ? '#f0b400' : '#ef4b5f'; c.fillRect(bx, by, hw, bh);
-      if (shv > 0) { c.fillStyle = '#f4f6fb'; c.fillRect(bx + hw, by, bw * shv / hs, bh); }   // 보호막
+      const gry = g.v3 && this.hudF && (this.hudF.me.get(p) || {}).grey, gw = gry > 0 ? Math.min(bw - hw, bw * gry / hs) : 0; if (gw > 0) { c.fillStyle = 'rgba(165,170,180,.85)'; c.fillRect(bx + hw, by, gw, bh); }   // 회색 체력 (파이크 · 문도 W · 탐 켄치 · 세트 투지)
+      if (shv > 0) { c.fillStyle = '#f4f6fb'; c.fillRect(bx + hw + gw, by, Math.min(bw - hw - gw, bw * shv / hs), bh); }   // 보호막
       if (p.kit && p.kit.allout > now) { c.fillStyle = 'rgba(120,110,95,.75)'; c.fillRect(bx + bw * .65, by, bw * .35, bh); c.fillStyle = '#d6b878'; c.fillRect(bx + bw * .65 - 1, by - 1, 2, bh + 2); }   // 총공세 체력 상한 65%
       if (k3s) this.k3Over(c, k3s, x, y, R, TAU);
       if (g.v3) { this.castMark(c, g, p, x, y, R, TAU, now, k3s); this.k3Marks(c, g, p, x, y, R, TAU, now); this.buffBadges(c, g, p, x, y, R, TAU); this.ultBadge(c, g, p, x, y, R, TAU); }
