@@ -22,7 +22,7 @@ const AdminLog = {
   async load(what) {
     try {
       if (what === 'dash') this.data = await this.call('admin_dashboard', { p_days: this.days >= 91 ? 0 : this.days });
-      if (what === 'logs') { this.logs = await this.call('admin_logs'); this.ipKeep(this.logs); try { this.bans = await this.call('admin_bans'); } catch (e) {} }
+      if (what === 'logs') { const L = await this.call('admin_logs'); this.ipKeep(L); this.logs = this.logKeep(L); try { this.bans = await this.call('admin_bans'); } catch (e) {} }
       if (what === 'bans') this.bans = await this.call('admin_bans');
       this.err = '';
     } catch (e) { this.err = e.message; }
@@ -136,12 +136,28 @@ const AdminLog = {
     const z = v => String(v).padStart(2, '0');
     const rows = L.map(r => { const d = new Date(r.at), tm = `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
       return `<div class="al-tl"><span class="t">[${tm}]</span> <span class="u">${this.esc(r.who || '?')}</span><span class="s">/</span><span class="${r.member ? 'lm' : 'lg'}">${r.member ? '로그인' : '비로그인'}</span><span class="s">/</span><span class="ip">${this.esc(r.ip || '—')}</span><span class="s">/</span><span class="md">${this.esc(r.mode || '—')}</span><span class="s">/</span><span class="al-ev ${cls(r.kind)}">${this.esc(r.content || r.kind)}</span></div>`; }).join('') || '<div class="al-tl t">아직 기록이 없어요</div>';
-    return `<div class="al-term"><div class="al-term-bar"><i></i><i></i><i></i><span>활동 로그 — 최근 ${L.length}건 (최대 100줄, 이전 기록 자동 삭제) · 형식: [시간] 유저 이름/로그인 유무/IP/모드/내용</span></div>
-      <div class="al-term-body">${rows}<div class="al-tl al-cur">$ <span class="al-blink">▍</span></div></div></div>${this.suspects(L)}${this.ipList()}`;
+    return `<div class="al-term"><div class="al-term-bar"><i></i><i></i><i></i><span>활동 로그 — 전체 ${L.length}건 (이 브라우저에 계속 모음 · 30줄 넘으면 아래로 스크롤) · 형식: [시간] 유저 이름/로그인 유무/IP/모드/내용</span></div>
+      <div class="al-term-body al-log-main">${rows}<div class="al-tl al-cur">$ <span class="al-blink">▍</span></div></div></div>${this.suspects(L)}${this.ipList()}`;
   },
   // IP 목록: 로그 탭에 불러온 로그를 이 브라우저에 계속 모아 둔다 (서버 SQL 없음 · 줄 수 제한 없음)
   //   이름별로 IP · 모드 · 처음/마지막 본 때. 이 기기에서 로그 탭을 열거나 새로고침할 때만 쌓인다 (안 본 사이 100줄 밖으로 밀린 기록은 없음)
   //   상태: 밴된 IP가 있으면 정지 · IP 6개 이상이거나 한 IP를 이름 SUS.ipNames개 이상이 쓰면 의심
+  // 활동 로그도 이 브라우저에 계속 모은다 (서버는 최신 100줄만 남기지만, 여기선 지우지 않는다)
+  LGK: 'lm27_admin_logs',
+  logKeep(L) {
+    let A = []; try { A = JSON.parse(localStorage.getItem(this.LGK)) || []; } catch (e) {}
+    const k = r => [r.at, r.who, r.ip, r.kind, r.content].join('|'), seen = new Set(A.map(k));
+    (L || []).forEach(r => { if (!seen.has(k(r))) { seen.add(k(r)); A.push(r); } });
+    A.sort((a, b) => a.at < b.at ? 1 : a.at > b.at ? -1 : 0);
+    try { localStorage.setItem(this.LGK, JSON.stringify(A)); } catch (e) {}
+    return A;
+  },
+  // 로그 창 높이를 30줄까지로 (휴대폰에서 줄이 접혀도 30번째 줄 끝에서 자른다)
+  fit30(B) {
+    const body = B.querySelector('.al-log-main'), R = body && body.querySelectorAll('.al-tl'); if (!R || R.length <= 30) return;
+    const top = body.getBoundingClientRect().top, cs = getComputedStyle(body);
+    body.style.maxHeight = Math.ceil(R[29].getBoundingClientRect().bottom - top + parseFloat(cs.paddingBottom)) + 'px';
+  },
   IPK: 'lm27_admin_ipseen',
   ipLoad() { try { return JSON.parse(localStorage.getItem(this.IPK)) || {}; } catch (e) { return {}; } },
   ipKeep(L) {
@@ -306,7 +322,7 @@ const AdminLog = {
     if (this.err) { B.innerHTML = `<div class="al-err">⚠ ${this.esc(this.err)}</div>`; return; }
     if (tab === 'events') { B.innerHTML = this.coins() + this.couponList(); B.querySelectorAll('.al-cps button').forEach(x => x.onclick = () => { this.cpSort = x.dataset.so; this.cpPage = 1; const y = scrollY; this.draw(el); scrollTo(0, y); }); B.querySelectorAll('.al-pager button').forEach(x => x.onclick = () => { this.cpPage = +x.dataset.pg; const y = scrollY; this.draw(el); scrollTo(0, y); }); return; }
     if (tab === 'ban') { this.banView(B); return; }
-    if (tab === 'access') { const put = () => { B.innerHTML = this.events(); B.querySelectorAll('[data-ips]').forEach(x => x.onclick = () => { this.ipSort = x.dataset.ips; const y = scrollY; put(); scrollTo(0, y); }); }; put(); return; }
+    if (tab === 'access') { const put = () => { B.innerHTML = this.events(); B.querySelectorAll('[data-ips]').forEach(x => x.onclick = () => { this.ipSort = x.dataset.ips; const y = scrollY; put(); scrollTo(0, y); }); this.fit30(B); }; put(); return; }
     if (tab !== 'graph') { B.innerHTML = this.logBody(); el.querySelectorAll('.al-fold').forEach(f => f.ontoggle = () => { (this.openBox ||= {})[f.dataset.k] = f.open; }); return; }
     const C = this.M('career'), F = this.M('fantasy'), T = this.T(), N = v => this.N(v);
     const cs = C.ms + C.gs, fs = F.ms + F.gs, cp = cs + fs ? Math.round(cs / (cs + fs) * 1000) / 10 : 50;
