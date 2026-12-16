@@ -155,12 +155,14 @@ Engine.ACTS.sxPoach = (m, how) => {
     const box = document.createElement('div'); box.className = 'card sx-hire';
     const ad = s.ad && !s.ad.done;
     box.innerHTML = `<h3>코치 채용 <small>${(t.staff || []).length}/${StaffC.MAX}명</small></h3>
+      <label class="sx-auto" style="display:flex;align-items:center;gap:8px;margin:4px 0 10px;font-size:13px;cursor:pointer"><input type="checkbox" class="sx-auto-cb" ${App.state.sxAuto !== false ? 'checked' : ''}><span>코치 계약 자동 연장 <small class="cr-dim">(설정과 같은 항목 · 끄면 재계약하지 않은 코치는 계약이 끝나는 날 떠납니다)</small></span></label>
       ${ad ? `<p>채용 공고 진행 중 (${StaffC.ROLES.find(x => x[0] === s.ad.focus)[1]}) · ${Fmt.dayLabel(s.ad.ready)}에 지원자 정리</p>` : `<div class="sx-post"><select class="ch-sort sx-focus">${StaffC.ROLES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><button class="btn-primary sx-go">채용 공고 올리기</button></div>`}
       ${s.cands.length ? `<div class="sx-cands">${s.cands.map((c, i) => `<div class="sx-cand"><div class="sx-ch"><b>${UI.esc(c.name)}</b><span>${UI.esc(c.kind)} · ${c.age || '-'}세</span></div>
         <div class="sx-st">${Coach.STATS.map(([k, l]) => `<span><small>${l}</small><b class="${c.stats[k] >= 15 ? 'hi' : ''}">${(v => Number.isInteger(+v) ? v : (+v).toFixed(1))(c.stats[k])}</b></span>`).join('')}</div>
         ${c.stats.traits.length ? `<div class="sx-tr">${c.stats.traits.map(x => `<i title="${UI.esc((Coach.TRAITS[x] || [])[1] || '')}">${UI.esc((Coach.TRAITS[x] || [x])[0])}</i>`).join('')}</div>` : ''}
         <div class="sx-ft"><span>요구 연봉 <b>${Player.money(c.ask)}</b></span><button class="btn-ghost sx-hire-btn" data-i="${i}">계약</button></div></div>`).join('')}</div>` : ''}`;
     grid.after(box);
+    box.querySelector('.sx-auto-cb').onchange = e => { App.state.sxAuto = e.target.checked; UI.toast(e.target.checked ? '코치 계약 자동 연장 켜짐' : '코치 계약 자동 연장 꺼짐 — 재계약하지 않은 코치는 계약이 끝나면 떠나요', 3500); };   // 설정 › 코치 계약 자동 연장과 같은 값
     const go = box.querySelector('.sx-go'); if (go) go.onclick = () => { StaffC.post(box.querySelector('.sx-focus').value); Router.go('club-staff'); };
     box.querySelectorAll('.sx-hire-btn').forEach(b => b.onclick = () => StaffC.hire(+b.dataset.i));
   };
