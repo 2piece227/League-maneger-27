@@ -119,6 +119,8 @@ button { cursor: pointer; }
 .intro-video { position: absolute; inset: 0; z-index: 5; background: #000; display: none; }
 #screen-intro.video .intro-video { display: block; }
 .intro-video video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.introvid { position: fixed; inset: 0; z-index: 99999; background: #000; }
+.introvid video { width: 100%; height: 100%; object-fit: contain; display: block; }
 .intro-skip {
   position: absolute; right: 16px; bottom: 16px;
   font-family: var(--f-ui); font-size: 12px; letter-spacing: .1em; color: rgba(255,255,255,.55);
