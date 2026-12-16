@@ -22,7 +22,7 @@ const AdminLog = {
   async load(what) {
     try {
       if (what === 'dash') this.data = await this.call('admin_dashboard', { p_days: this.days >= 91 ? 0 : this.days });
-      if (what === 'logs') { const L = await this.call('admin_logs'); this.ipKeep(L); this.logs = this.logKeep(L); try { this.bans = await this.call('admin_bans'); } catch (e) {} }
+      if (what === 'logs') this.logs = await this.call('admin_logs');
       if (what === 'bans') this.bans = await this.call('admin_bans');
       this.err = '';
     } catch (e) { this.err = e.message; }
@@ -136,85 +136,17 @@ const AdminLog = {
     const z = v => String(v).padStart(2, '0');
     const rows = L.map(r => { const d = new Date(r.at), tm = `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
       return `<div class="al-tl"><span class="t">[${tm}]</span> <span class="u">${this.esc(r.who || '?')}</span><span class="s">/</span><span class="${r.member ? 'lm' : 'lg'}">${r.member ? '로그인' : '비로그인'}</span><span class="s">/</span><span class="ip">${this.esc(r.ip || '—')}</span><span class="s">/</span><span class="md">${this.esc(r.mode || '—')}</span><span class="s">/</span><span class="al-ev ${cls(r.kind)}">${this.esc(r.content || r.kind)}</span></div>`; }).join('') || '<div class="al-tl t">아직 기록이 없어요</div>';
-    return `<div class="al-term"><div class="al-term-bar"><i></i><i></i><i></i><span>활동 로그 — 전체 ${L.length}건 (이 브라우저에 계속 모음 · 30줄 넘으면 아래로 스크롤) · 형식: [시간] 유저 이름/로그인 유무/IP/모드/내용</span></div>
-      <div class="al-term-body al-log-main">${rows}<div class="al-tl al-cur">$ <span class="al-blink">▍</span></div></div></div>${this.suspects(L)}${this.ipList()}`;
+    return `<div class="al-term"><div class="al-term-bar"><i></i><i></i><i></i><span>활동 로그 — 최근 ${L.length}건 (최대 100줄, 이전 기록 자동 삭제 · 30줄 넘으면 아래로 스크롤) · 형식: [시간] 유저 이름/로그인 유무/IP/모드/내용</span></div>
+      <div class="al-term-body al-log-main">${rows}<div class="al-tl al-cur">$ <span class="al-blink">▍</span></div></div></div>${this.suspects(L)}`;
   },
   // IP 목록: 로그 탭에 불러온 로그를 이 브라우저에 계속 모아 둔다 (서버 SQL 없음 · 줄 수 제한 없음)
   //   이름별로 IP · 모드 · 처음/마지막 본 때. 이 기기에서 로그 탭을 열거나 새로고침할 때만 쌓인다 (안 본 사이 100줄 밖으로 밀린 기록은 없음)
   //   상태: 밴된 IP가 있으면 정지 · IP 6개 이상이거나 한 IP를 이름 SUS.ipNames개 이상이 쓰면 의심
-  // 활동 로그도 이 브라우저에 계속 모은다 (서버는 최신 100줄만 남기지만, 여기선 지우지 않는다)
-  LGK: 'lm27_admin_logs',
-  logKeep(L) {
-    let A = []; try { A = JSON.parse(localStorage.getItem(this.LGK)) || []; } catch (e) {}
-    const k = r => [r.at, r.who, r.ip, r.kind, r.content].join('|'), seen = new Set(A.map(k));
-    (L || []).forEach(r => { if (!seen.has(k(r))) { seen.add(k(r)); A.push(r); } });
-    A.sort((a, b) => a.at < b.at ? 1 : a.at > b.at ? -1 : 0);
-    try { localStorage.setItem(this.LGK, JSON.stringify(A)); } catch (e) {}
-    return A;
-  },
   // 로그 창 높이를 30줄까지로 (휴대폰에서 줄이 접혀도 30번째 줄 끝에서 자른다)
   fit30(B) {
     const body = B.querySelector('.al-log-main'), R = body && body.querySelectorAll('.al-tl'); if (!R || R.length <= 30) return;
     const top = body.getBoundingClientRect().top, cs = getComputedStyle(body);
     body.style.maxHeight = Math.ceil(R[29].getBoundingClientRect().bottom - top + parseFloat(cs.paddingBottom)) + 'px';
-  },
-  IPK: 'lm27_admin_ipseen',
-  ipLoad() { try { return JSON.parse(localStorage.getItem(this.IPK)) || {}; } catch (e) { return {}; } },
-  ipKeep(L) {
-    const S = this.ipLoad(); let n = Object.keys(S).length;
-    [...(L || [])].reverse().forEach(r => {
-      const w = r.who || '?', t = r.at; const p = S[w] ||= { sn: ++n, ips: {}, mode: '', at: t };
-      if (r.mode) p.mode = r.mode; if (t > p.at) p.at = t;
-      if (r.ip) { const q = p.ips[r.ip] ||= { f: t, l: t }; if (t < q.f) q.f = t; if (t > q.l) q.l = t; }
-    });
-    try { localStorage.setItem(this.IPK, JSON.stringify(S)); } catch (e) {}
-    this.ipl = S;
-  },
-  ipSort: 'name',
-  ipList() {
-    const St = this.ipl || this.ipLoad(), ban = new Set(((this.bans || {}).list || []).map(x => x.ip)), ipWho = new Map();
-    const P = Object.entries(St).map(([who, p]) => ({ who, p, ips: Object.entries(p.ips).sort((a, b) => a[1].f < b[1].f ? -1 : 1).map(x => x[0]) }));
-    P.forEach(x => x.ips.forEach(ip => (ipWho.get(ip) || ipWho.set(ip, new Set()).get(ip)).add(x.who)));
-    const list = P.map(({ who, p, ips }) => {
-      const same = ips.map(ip => { const o = [...ipWho.get(ip)].filter(w => w !== who); return o.length ? `${ip}: ${o.join(', ')}` : ''; }).filter(Boolean);
-      const st = ips.some(ip => ban.has(ip)) ? '정지' : ips.length > 5 || ips.some(ip => ipWho.get(ip).size >= this.SUS.ipNames) ? '의심' : '정상';
-      return { who, sn: String(p.sn).padStart(4, '0'), mode: p.mode || '—', ips, st, same: [...same, ...(ips.length > 5 ? [`추가 IP: ${ips.slice(5).join(', ')}`] : [])].join(' / ') };
-    });
-    const fz = x => x.mode === '판타지' ? 0 : 1, S = this.ipSort;
-    list.sort((a, b) => (S === 'career' ? 1 - fz(a) - (1 - fz(b)) : S === 'fantasy' ? fz(a) - fz(b) : 0) || a.who.localeCompare(b.who, 'ko'));
-    const rows = list.map(x => `<tr class="al-ip-${x.st === '정지' ? 'ban' : x.st === '의심' ? 'sus' : 'ok'}"><th>${this.esc(x.who)}</th><td>${x.sn}</td><td>${this.esc(x.mode)}</td>${[0, 1, 2, 3, 4].map(i => `<td class="ip">${this.esc(x.ips[i] || '')}</td>`).join('')}<td>${x.st}</td><td>${this.esc(x.same)}</td></tr>`).join('');
-    return `<div class="al-sub al-ip-head">IP 목록 <small>이름별 · ${list.length}명 · 이 브라우저에 계속 모음 (줄 수 제한 없음)</small>
-      <span class="al-ip-sort">${[['name', '닉네임'], ['career', '커리어 우선'], ['fantasy', '판타지 우선']].map(([k, l]) => `<button data-ips="${k}"${S === k ? ' class="on"' : ''}>${l}</button>`).join('')}</span></div>
-      <div class="al-ip-wrap">${this.tbl(['닉네임', '일련번호', '모드', 'IP1', 'IP2', 'IP3', 'IP4', 'IP5', '상태', '동일IP계정'], rows)}</div>`;
-  },
-  // 의심스러운 기록: 불러온 로그(최근 100줄)에서 사람(이름 + IP)별로 바로 검사한다 — 판단은 관리자가 (밴은 관리 탭)
-  SUS: { fastN: 4, fastSec: 60, coinWin: 600, coinMax: 60000, bigOne: 30000, ipNames: 3, upRow: 5 },
-  suspects(L) {
-    const C = this.SUS, by = new Map(), ips = new Map(), out = [], num = t => { const m = /([+-]?[\d,]{3,})\s*$/.exec(t || ''); return m ? +m[1].replace(/,/g, '') : 0; };
-    [...L].reverse().forEach(r => { const k = (r.who || '?') + '|' + (r.ip || ''); (by.get(k) || by.set(k, []).get(k)).push(r); if (r.ip) (ips.get(r.ip) || ips.set(r.ip, new Set()).get(r.ip)).add(r.who || '?'); });
-    const add = (who, ip, why, lv) => out.push({ who, ip, why, lv });
-    by.forEach((R, k) => {
-      const [who, ip] = k.split('|'), T = r => new Date(r.at).getTime() / 1000;
-      // 1) 판타지 정식 경기(스크림 제외)가 너무 빠르게
-      const fm = R.filter(r => r.kind === 'fz_match' && /^판타지 경기/.test(r.content || ''));
-      for (let i = 0; i + C.fastN - 1 < fm.length; i++) if (T(fm[i + C.fastN - 1]) - T(fm[i]) <= C.fastSec) { add(who, ip, `판타지 정식 경기 ${C.fastN}판 이상을 ${C.fastSec}초 안에`, 2); break; }
-      // 2) 짧은 시간에 코인을 너무 많이 · 3) 한 번에 큰 코인 (대회 상금 · 쿠폰 제외)
-      const gs = R.filter(r => r.kind === 'gain').map(r => ({ t: T(r), v: num(r.content), c: r.content || '' }));
-      let j = 0, sum = 0, peak = 0; for (let i = 0; i < gs.length; i++) { sum += gs[i].v; while (gs[i].t - gs[j].t > C.coinWin) sum -= gs[j++].v; peak = Math.max(peak, sum); }
-      if (peak > C.coinMax) add(who, ip, `${C.coinWin / 60}분 안에 코인 +${peak.toLocaleString()}`, 2);
-      const big = gs.filter(g => g.v > C.bigOne && !/상금|쿠폰/.test(g.c)); if (big.length) add(who, ip, `한 번에 큰 코인 +${Math.max(...big.map(g => g.v)).toLocaleString()} (${this.esc(big[0].c.split('·')[1] || '').trim()})`, 1);
-      // 4) 강화 연속 성공
-      let run = 0, best = 0; R.filter(r => r.kind === 'enhance').forEach(r => { run = /성공/.test(r.content || '') ? run + 1 : 0; best = Math.max(best, run); });
-      if (best >= C.upRow) add(who, ip, `강화 ${best}번 연속 성공`, 1);
-      // 5) 같은 쿠폰을 두 번 이상
-      const cp = {}; R.filter(r => r.kind === 'coupon').forEach(r => { cp[r.content] = (cp[r.content] || 0) + 1; }); Object.entries(cp).forEach(([c, n]) => { if (n > 1) add(who, ip, `같은 쿠폰 ${n}번 (${this.esc(c)})`, 2); });
-    });
-    // 6) 한 IP에서 여러 이름
-    ips.forEach((W, ip) => { if (W.size >= C.ipNames) add([...W].slice(0, 4).join(', ') + (W.size > 4 ? ' …' : ''), ip, `한 IP에서 이름 ${W.size}개`, 1); });
-    out.sort((a, b) => b.lv - a.lv);
-    const rows = out.map(x => `<div class="al-tl"><span class="${x.lv > 1 ? 'al-sus-hi' : 'al-sus-lo'}">${x.lv > 1 ? '⚠ 높음' : '△ 확인'}</span><span class="s">/</span><span class="u">${this.esc(x.who)}</span><span class="s">/</span><span class="ip">${this.esc(x.ip || '—')}</span><span class="s">/</span><span>${x.why}</span></div>`).join('')
-      || '<div class="al-tl t">의심스러운 기록이 없어요</div>';
-    return `<div class="al-term al-ban-term al-sus"><div class="al-term-bar"><i></i><i></i><i></i><span>의심스러운 명단 — 위 로그 ${L.length}줄에서 자동 검사 · 밴은 관리 탭에서 (IP 복사)</span></div><div class="al-term-body">${rows}</div></div>`;
   },
   coins() {
     const C = (this.data || {}).coins || {}, held = C.topHeld || [], given = +C.given || 0, ev = +C.event || 0;
@@ -322,7 +254,7 @@ const AdminLog = {
     if (this.err) { B.innerHTML = `<div class="al-err">⚠ ${this.esc(this.err)}</div>`; return; }
     if (tab === 'events') { B.innerHTML = this.coins() + this.couponList(); B.querySelectorAll('.al-cps button').forEach(x => x.onclick = () => { this.cpSort = x.dataset.so; this.cpPage = 1; const y = scrollY; this.draw(el); scrollTo(0, y); }); B.querySelectorAll('.al-pager button').forEach(x => x.onclick = () => { this.cpPage = +x.dataset.pg; const y = scrollY; this.draw(el); scrollTo(0, y); }); return; }
     if (tab === 'ban') { this.banView(B); return; }
-    if (tab === 'access') { const put = () => { B.innerHTML = this.events(); B.querySelectorAll('[data-ips]').forEach(x => x.onclick = () => { this.ipSort = x.dataset.ips; const y = scrollY; put(); scrollTo(0, y); }); this.fit30(B); }; put(); return; }
+    if (tab === 'access') { B.innerHTML = this.events(); this.fit30(B); return; }
     if (tab !== 'graph') { B.innerHTML = this.logBody(); el.querySelectorAll('.al-fold').forEach(f => f.ontoggle = () => { (this.openBox ||= {})[f.dataset.k] = f.open; }); return; }
     const C = this.M('career'), F = this.M('fantasy'), T = this.T(), N = v => this.N(v);
     const cs = C.ms + C.gs, fs = F.ms + F.gs, cp = cs + fs ? Math.round(cs / (cs + fs) * 1000) / 10 : 50;
