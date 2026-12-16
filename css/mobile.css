@@ -140,7 +140,7 @@
   :root { --footer-h: 40px; }
   .legal { font-size: 8px; line-height: 1.15; padding: 0 8px; overflow: hidden; }
   .legal .lg-row { font-size: 9px; } .legal .lg-dot { margin: 0 4px; } .legal .lg-c { display: none; }
-  .legal.legal-in { margin-bottom: 64px; }
+  .legal.legal-in:not(.legal-out) { margin-bottom: 64px; }
   .legal .lg-law { font-size: 8px; white-space: normal; text-align: center; }
   /* 경기 화면 위: 팀 이름이 세로로 깨져 세트 점수와 겹치던 문제 */
   .lv-tm b { font-size: 14px !important; white-space: nowrap; }

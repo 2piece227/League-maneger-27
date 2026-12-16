@@ -60,9 +60,11 @@ button { cursor: pointer; }
 }
 
 /* 게임 화면: 띄우는 하단 바 대신 화면 내용 맨 아래에 붙인다 (js/footer.js) */
-:root:has(#screen-game.active) { --footer-h: 0px !important; }
-body:has(#screen-game.active) > footer.legal { display: none; }
-.legal.legal-in { position: static; height: auto; margin: 32px 0 0; padding: 22px 12px 8px; gap: 6px; font-size: 11px; line-height: 1.6; border: 0; border-top: 1px solid #141b2b; background: transparent; z-index: auto; }
+:root { --footer-h: 0px !important; }
+body > footer.legal { display: none !important; }
+#screen-intro, #screen-title, #screen-profile, #screen-team { overflow-x: hidden; overflow-y: auto; }
+.legal.legal-in.legal-out { position: absolute; left: 0; right: 0; top: 100%; margin: 0; padding: 22px 16px 26px; background: transparent; border-top: 1px solid #141b2b; cursor: default; }
+.legal.legal-in { display: flex !important; white-space: normal; overflow: visible; text-overflow: clip; position: static; height: auto; margin: 32px 0 0; padding: 22px 12px 8px; gap: 6px; font-size: 11px; line-height: 1.6; border: 0; border-top: 1px solid #141b2b; background: transparent; z-index: auto; }
 .legal.legal-in .lg-row, .legal.legal-in .lg-law { white-space: normal; overflow: visible; }
 .legal-in .li-brand { font-size: 13px; color: #b7c0d4; } .legal-in .li-brand b { margin-right: 8px; letter-spacing: .04em; }
 .legal-in .li-ver { color: #8a94ab; }

@@ -18,4 +18,6 @@
   const fix = () => { if (body.lastElementChild !== foot) { body.appendChild(foot); } };
   new MutationObserver(fix).observe(body, { childList: true });
   fix();
+  // 게임 밖 화면(시작 · 타이틀 · 프로필 · 팀 선택): 화면 한 장 바로 아래에 붙여, 끝까지 내리면 보인다
+  ['screen-intro', 'screen-title', 'screen-profile', 'screen-team'].forEach(id => { const sc = document.getElementById(id); if (sc) { const f = make(); f.classList.add('legal-out'); f.addEventListener('click', e => e.stopPropagation()); sc.appendChild(f); } });
 })();
