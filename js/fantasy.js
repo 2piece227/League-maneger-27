@@ -756,10 +756,12 @@ const FzEvent = {
   },
   coupon(el) {
     const used = (App.state && App.state.coupons) || {}, today = this.today();
-    const L = Object.entries(Coupon.LIST).filter(([, c]) => !c.hidden && (!c.until || c.until >= today)).reverse();   // 최신 쿠폰이 앞, 오래된 쿠폰은 뒤 (LIST에 나중에 추가한 게 최신)
+    const L = Object.entries(Coupon.LIST).filter(([, c]) => !c.hidden && (!c.until || c.until >= today)).reverse();
+    // 비밀 코드(해시로 둔 쿠폰)는 코드를 보여 주지 않는다 — 사용 기록은 입력한 원문으로 남으니 해시로 맞춰 본다
+    const usedK = k => k[0] === '#' ? Object.keys(used).some(u => typeof LMHash === 'function' && '#' + LMHash(u) === k) : !!used[k];   // 최신 쿠폰이 앞, 오래된 쿠폰은 뒤 (LIST에 나중에 추가한 게 최신)
     el.innerHTML = this.head('쿠폰센터', '받은 쿠폰 코드를 입력하세요. 대소문자 · 띄어쓰기는 상관없고, 쿠폰마다 한 번씩만 받을 수 있어요.') + `
       <div class="card"><div class="fe-cp"><input id="fe-coupon" type="text" maxlength="40" placeholder="쿠폰 코드 입력" autocomplete="off" spellcheck="false"><button class="btn-primary" data-use>사용</button></div></div>
-      <h3 class="fe-cps-h">쿠폰 목록 <small>${L.length}개 · 사용하기를 누르면 코드가 입력돼요</small></h3>${L.length ? `<div class="fe-cps">${L.map(([k, c]) => `<div class="card fe-cpi${used[k] && !c.infinite ? ' used' : ''}"><div><b>${UI.esc(c.name || k)}</b><small>${UI.esc(k)}</small>${c.desc ? `<p>${UI.esc(c.desc)}</p>` : ''}</div>${used[k] && !c.infinite ? '<em>사용함 ✓</em>' : `<button class="btn-ghost sm" data-fill="${UI.esc(k)}">사용하기</button>`}</div>`).join('')}</div>` : '<div class="card"><p class="pk-note">지금 받을 수 있는 쿠폰이 없어요.</p></div>'}`;
+      <h3 class="fe-cps-h">쿠폰 목록 <small>${L.length}개 · 사용하기를 누르면 코드가 입력돼요</small></h3>${L.length ? `<div class="fe-cps">${L.map(([k, c]) => `<div class="card fe-cpi${usedK(k) && !c.infinite ? ' used' : ''}"><div><b>${UI.esc(c.name || (k[0] === '#' ? '쿠폰' : k))}</b>${k[0] === '#' ? '' : `<small>${UI.esc(k)}</small>`}${c.desc ? `<p>${UI.esc(c.desc)}</p>` : ''}</div>${usedK(k) && !c.infinite ? '<em>사용함 ✓</em>' : k[0] === '#' ? '<em class="fe-cp-sec">코드 입력</em>' : `<button class="btn-ghost sm" data-fill="${UI.esc(k)}">사용하기</button>`}</div>`).join('')}</div>` : '<div class="card"><p class="pk-note">지금 받을 수 있는 쿠폰이 없어요.</p></div>'}`;
     const inp = el.querySelector('#fe-coupon'), go = () => { const r = Coupon.redeem(inp.value); UI.toast(r.ok ? r.msg : r, 3200); if (r.ok) { this.coupon(el); this.badge(); } };
     inp.oninput = () => { const p = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(p, p); };
     inp.onkeydown = e => { if (e.key === 'Enter') go(); };
@@ -1207,7 +1209,7 @@ Object.assign(FzEvent, {
 FzEvent.todo = function () {
   if (!Fantasy.on()) return {};
   const F = App.state.fantasy || {}, D = F.daily || {}, used = (App.state && App.state.coupons) || {}, t = this.today();
-  const daily = !(D.days || {})[this.rday()], coupon = Object.entries(Coupon.LIST).some(([k, c]) => !c.hidden && !c.infinite && !used[k] && (!c.until || c.until >= t));
+  const daily = !(D.days || {})[this.rday()], coupon = Object.entries(Coupon.LIST).some(([k, c]) => !c.hidden && !c.infinite && !(k[0] === '#' ? Object.keys(used).some(u => typeof LMHash === 'function' && '#' + LMHash(u) === k) : used[k]) && (!c.until || c.until >= t));
   return { daily, coupon, more: this.EVS.some(e => this.claimable(e.id)) || this.claimable('puz') };
 };
 FzEvent.badge = function () {
