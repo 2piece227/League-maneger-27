@@ -45,12 +45,10 @@ const Board = {
     if (c && c.to) {
       const left = Fmt.daysBetween(today, c.to), r = World.rel().board;
       if (left <= 60 && left > 0 && !c.renewed && !c.leaving) {
-        if (r >= 65 && Engine.once('mgrRenewAsk:' + c.to)) {
-          const yrs = r >= 85 ? 3 : 2;
-          Board.meetRenew(yrs);   // 재계약 회의 (js/boardmeet.js)
-        } else if (r >= 45 && r < 65 && Engine.once('mgrRenewWait:' + c.to)) {
-          Inbox.push({ from: board, subject: '감독 재계약은 시즌을 보고 결정', body: `감독님 계약이 ${Fmt.dayLabel(c.to)}에 끝납니다. 이사회는 남은 시즌 결과를 보고 재계약 여부를 정하겠습니다.` });
-        }
+        // 재계약 회의: 만료 30일 전 필수, 결렬되면 5일 전에 한 번 더 (시즌 목표 · 영입 예산 · 기간을 함께 정한다)
+        const yrs = r >= 85 ? 3 : r >= 65 ? 2 : 1, broke = (c.renewBroke || {})[c.to] || 0;
+        if (left <= 30 && !BoardMeet.pending() && Engine.once('mgrRenew30:' + c.to)) Board.meetRenew(yrs);
+        else if (left <= 5 && broke === 1 && !BoardMeet.pending() && Engine.once('mgrRenew5:' + c.to)) Board.meetRenew(yrs, true);
         if (left <= 45 && !c.renewed) this.offersIn(today);
       }
       if (today >= c.to && Engine.once('mgrEnd:' + c.to)) {
