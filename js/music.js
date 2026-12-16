@@ -255,20 +255,22 @@ const Music = {
     if (t.src) {
       if (this.w && this.ready) this.w.pause();
       this.mkAudio();
-      this.audio.src = t.src; if (t.start) this.audio.addEventListener('loadedmetadata', () => { this.audio.currentTime = t.start; }, { once: true }); this.applyVol(); if (play) this.audio.play().catch(() => this.set(false));
+      this.audio.src = t.src; if (t.start) { const a = this.audio; a.addEventListener('loadedmetadata', () => { if (this.track() === t) a.currentTime = t.start; }, { once: true }); }   // 곡을 빨리 넘기면 다음 곡에 시작 위치가 붙지 않게 this.applyVol(); if (play) this.audio.play().catch(() => this.set(false));
       return;
     }
     if (this.audio) this.audio.pause();
     this.withSC(() => {
       clearTimeout(this._to);
-      this._to = setTimeout(() => { if (this.track() === t && !this.playing) this.skip(t); }, 15000);   // 15초 안에 안 나오면(지워진 곡 등) 다음 곡
+      if (play) this._to = setTimeout(() => { if (this.track() === t && !this.playing && !this.held) this.skip(t); }, 15000);   // 15초 안에 안 나오면(지워진 곡 등) 다음 곡
       this.w.load(this.url(t), { auto_play: !!play, show_artwork: true, visual: false, callback: () => {
         this.applyVol();
         this.w.getCurrentSound(s => { if (s && s.artwork_url) { this.art[this.url(t)] = s.artwork_url.replace('-large', '-t300x300'); this.paint(); } });
       } });
     });
   },
-  mkAudio() { return this.audio ||= Object.assign(new Audio(), { preload: 'auto', onended: () => { if (!this.audio.src.startsWith('data:')) this.step(1); }, onerror: () => { if (this.audio.src.startsWith('data:')) return; this.skip(this.track()); }, onplay: () => { if (!this.audio.src.startsWith('data:')) this.set(true); }, onpause: () => { if (!this.audio.src.startsWith('data:')) this.set(false); } }); },   // 무음(잠금 풀기)은 재생으로 치지 않는다
+  mkAudio() { return this.audio ||= Object.assign(new Audio(), { preload: 'auto', onended: () => { if (!this.audio.src.startsWith('data:')) this.step(1); }, onerror: () => { if (this.audio.src.startsWith('data:')) return; this.skip(this.track()); }, onplay: () => { if (!this.audio.src.startsWith('data:')) this.set(true); }, onpause: () => { if (!this.audio.src.startsWith('data:') && this.fileNow()) this.set(false); } }); },   // 무음(잠금 풀기)은 재생으로 치지 않는다
+  // 지금 곡이 파일 곡인지 (사운드클라우드 · 파일 재생기의 늦게 오는 멈춤 신호가 다른 쪽 재생 상태를 덮지 않게)
+  fileNow() { const t = this.track(); return !t || !!t.src; },
   // 아이폰 사파리는 사용자가 누른 그 순간에 한 번 재생해 둔 오디오만 나중에 틀 수 있다: 첫 터치에서 무음으로 한 번 열어 둔다
   unlockAudio() {
     const a = this.mkAudio(); if (a.src) return;
@@ -306,10 +308,10 @@ const Music = {
       this.w = SC.Widget(f);
       const E = SC.Widget.Events;
       this.w.bind(E.READY, () => { this.ready = true; const q = this._q; this._q = []; q.forEach(g => g()); });
-      this.w.bind(E.PLAY, () => this.set(true));
-      this.w.bind(E.PAUSE, () => this.set(false));
-      this.w.bind(E.FINISH, () => this.step(1));
-      this.w.bind(E.ERROR, () => this.skip(this.track()));
+      this.w.bind(E.PLAY, () => { if (!this.fileNow()) this.set(true); else this.w.pause(); });
+      this.w.bind(E.PAUSE, () => { if (!this.fileNow()) this.set(false); });
+      this.w.bind(E.FINISH, () => { if (!this.fileNow()) this.step(1); });
+      this.w.bind(E.ERROR, () => { if (!this.fileNow()) this.skip(this.track()); });
     };
     if (window.SC && SC.Widget) return make();
     const s = document.createElement('script'); s.src = 'https://w.soundcloud.com/player/api.js';

@@ -10,10 +10,15 @@ const PackFX = {
   // 파일이 없을 때 쓰는 기본음
   SYN: { shake: 'rumble', monitor: 'riser', flare: 'riser', nation: 'boom', role: 'boom', team: 'boom', icon: 'boom', card: 'boom', walkout: 'boom', cheer: 'cheer', reveal: 'whoosh', open: 'whoosh' },
   vol: .8, _bgm: null,
+  // 배경 음악 설정을 따른다: 음악을 끄거나 재생기를 숨기면 팩 소리도 끄고, 음량도 같이
+  muted() { return typeof Music !== 'undefined' && Music.pref && (!Music.pref.on || Music.pref.hide); },
+  mv() { return typeof Music !== 'undefined' && Music.pref ? Music.pref.vol / 100 : 1; },
+  resume() { if (this._mu && typeof Music !== 'undefined' && Music.play) { this._mu = 0; if (Music.pref.on && !Music.pref.hide && !Music.held) Music.play(); } },
   sfx(k) {
+    if (this.muted()) return;
     const u = this.SOUND[k];
     if (!u) { if (this.SYN[k]) this.synth(this.SYN[k]); return; }
-    try { const a = new Audio(u); a.volume = this.vol; a.play().catch(() => {}); } catch (e) {}
+    try { const a = new Audio(u); a.volume = this.vol * this.mv(); a.play().catch(() => {}); } catch (e) {}
   },
   // 사운드클라우드 브금: 화면 밖 퍼가기 재생기 (팩을 열기 전에 미리 만들어 둔다 — warm)
   scPrep(slug) {
@@ -27,7 +32,7 @@ const PackFX = {
     return o;
   },
   scBgm(k, u) {
-    const [slug, at] = u.slice(3).split('@'), o = this.scPrep(slug), ms = (+at || 0) * 1000; let vol = this.vol * .5;
+    const [slug, at] = u.slice(3).split('@'), o = this.scPrep(slug), ms = (+at || 0) * 1000; let vol = this.vol * .5 * this.mv();
     const run = g => o.ready ? g() : o.q.push(g);
     const a = { get volume() { return vol; }, set volume(v) { vol = v; if (o.ready && !a.dead) o.w.setVolume(Math.round(v * 100)); }, pause() { a.dead = 1; run(() => o.w.pause()); } };
     run(() => { if (a.dead) return; o.w.setVolume(Math.round(vol * 100)); o.w.seekTo(ms); o.w.play();
@@ -35,14 +40,14 @@ const PackFX = {
     this._bgm = { k, a }; if (typeof Music !== 'undefined' && Music.playing && Music.pause) { this._mu = 1; Music.pause(); }
   },
   bgm(k) {
-    const u = this.BGM[k]; if (!u || (this._bgm && this._bgm.k === k)) return; this.stopBgm();
+    const u = this.BGM[k]; if (!u || this.muted() || (this._bgm && this._bgm.k === k)) return; this.stopBgm();
     if (u.startsWith('sc:')) { try { this.scBgm(k, u); } catch (e) {} return; }
-    try { const a = new Audio(u); a.loop = true; a.volume = this.vol * .5; a.play().catch(() => {}); this._bgm = { k, a }; if (typeof Music !== 'undefined' && Music.playing && Music.pause) { this._mu = 1; Music.pause(); } } catch (e) {}
+    try { const a = new Audio(u); a.loop = true; a.volume = this.vol * .5 * this.mv(); a.play().catch(() => {}); this._bgm = { k, a }; if (typeof Music !== 'undefined' && Music.playing && Music.pause) { this._mu = 1; Music.pause(); } } catch (e) {}
   },
-  fadeBgm(ms = 900) { const b = this._bgm; if (!b) return; this._bgm = null; this.stopCheer(); clearTimeout(this._dk); const v0 = b.a.volume, t0 = Date.now(), f = () => { const k = Math.min(1, (Date.now() - t0) / ms); b.a.volume = v0 * (1 - k); if (k < 1) requestAnimationFrame(f); else { b.a.pause(); if (this._mu && typeof Music !== 'undefined' && Music.play) { this._mu = 0; Music.play(); } } }; f(); },
-  stopBgm() { this.stopCheer(); if (this._bgm) { this._bgm.a.pause(); this._bgm = null; } clearTimeout(this._dk); if (this._mu && typeof Music !== 'undefined' && Music.play) { this._mu = 0; Music.play(); } },
+  fadeBgm(ms = 900) { const b = this._bgm; if (!b) return; this._bgm = null; this.stopCheer(); clearTimeout(this._dk); const v0 = b.a.volume, t0 = Date.now(), f = () => { const k = Math.min(1, (Date.now() - t0) / ms); b.a.volume = v0 * (1 - k); if (k < 1) requestAnimationFrame(f); else { b.a.pause(); this.resume(); } }; f(); },
+  stopBgm() { this.stopCheer(); if (this._bgm) { this._bgm.a.pause(); this._bgm = null; } clearTimeout(this._dk); this.resume(); },
   // 환호성: 크게, 그동안 브금은 낮춘다 (팩 소리에 묻히지 않게)
-  cheer() { const b = this._bgm; if (b) { b.a.volume = this.vol * .15; clearTimeout(this._dk); this._dk = setTimeout(() => { if (this._bgm === b) b.a.volume = this.vol * .5; }, 4500); } const u = this.SOUND.cheer; if (!u) return this.synth('cheer'); try { this.stopCheer(); const a = new Audio(u); a.volume = 1; a.play().catch(() => {}); this._ch = a; } catch (e) {} },
+  cheer() { if (this.muted()) return; const b = this._bgm; if (b) { b.a.volume = this.vol * .15 * this.mv(); clearTimeout(this._dk); this._dk = setTimeout(() => { if (this._bgm === b) b.a.volume = this.vol * .5 * this.mv(); }, 4500); } const u = this.SOUND.cheer; if (!u) return this.synth('cheer'); try { this.stopCheer(); const a = new Audio(u); a.volume = this.mv(); a.play().catch(() => {}); this._ch = a; } catch (e) {} },
   stopCheer() { if (this._ch) { this._ch.pause(); this._ch = null; } },
   // 팩 화면을 떠나면 브금도 끈다 (판타지 창단 화면은 라우트가 그대로라 예외)
   // ---------- Web Audio 기본음 ----------
@@ -50,7 +55,8 @@ const PackFX = {
   noise(ac, sec) { const b = ac.createBuffer(1, Math.ceil(ac.sampleRate * sec), ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = ac.createBufferSource(); n.buffer = b; return n; },
   env(ac, g, t, pts) { g.gain.setValueAtTime(0.0001, t); pts.forEach(([dt, v, lin]) => lin ? g.gain.linearRampToValueAtTime(v, t + dt) : g.gain.exponentialRampToValueAtTime(Math.max(.0001, v), t + dt)); },
   synth(kind) {
-    const ac = this.ac(); if (!ac) return; const t = ac.currentTime + .02, out = ac.createGain(); out.gain.value = this.vol; out.connect(ac.destination);
+    if (this.muted()) return;
+    const ac = this.ac(); if (!ac) return; const t = ac.currentTime + .02, out = ac.createGain(); out.gain.value = this.vol * this.mv(); out.connect(ac.destination);
     const chain = (...n) => { n.reduce((a, b) => (a.connect(b), b)); return n[0]; };
     if (kind === 'riser') {   // 모니터로 빨려 들어가는 상승음
       const n = this.noise(ac, 2), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.Q.value = 4; f.frequency.setValueAtTime(250, t); f.frequency.exponentialRampToValueAtTime(7000, t + 1.8);
