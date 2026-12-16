@@ -132,7 +132,7 @@ const Awards = {
     if (App.state.unemployed) return;
     const mine = [[poy, '올해의 선수'], [roty, '신인상']].filter(([id]) => id && h(id) && h(id).t.id === App.state.teamId);
     mine.forEach(([id]) => World.apply({ morale: 3 }, { pid: id, player: h(id).p.name }));
-    if (myCoach) World.apply({ rep: 5, board: 3, media: 3 }, {});
+    if (myCoach) World.apply({ rep: 5, board: 3, media: 3 }, { rep: `${Y} LCK 올해의 감독상` });
     if (mine.length || myCoach) Inbox.push({ from: { name: 'LCK 운영사무국', role: 'media' }, subject: `${Y} LCK 어워드 — 우리 팀 수상`, priority: 'todo', link: 'portal-news',
       body: `${[...mine.map(([id, l]) => `${l}: ${h(id).p.name}`), myCoach ? `올해의 감독: ${coach}` : ''].filter(Boolean).join('\n')}\n\n축하합니다!\n\n${body}` });
   },

@@ -5,8 +5,10 @@
 const Items3 = {
   // 선수가 가진 완성 아이템 이름 (인벤토리가 바뀔 때만 다시 만든다)
   set(p) {
-    const k = p.inv.map(i => i.n).join(',');
-    if (p._i3k !== k) { p._i3k = k; p._i3 = new Set(p.inv.map(i => i.n)); }
+    // 지난번 아이템 이름들과 그대로 비교 (매번 이름을 이어 붙이던 것 — 결과는 같다)
+    const I = p.inv, n = p._i3n;
+    if (n && p._i3 && n.length === I.length) { let same = true; for (let i = 0; i < I.length; i++) if (n[i] !== I[i].n) { same = false; break; } if (same) return p._i3; }
+    p._i3n = I.map(i => i.n); p._i3 = new Set(p._i3n);
     return p._i3;
   },
   has(p, n) { return this.set(p).has(n); },

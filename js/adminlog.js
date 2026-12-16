@@ -136,8 +136,14 @@ const AdminLog = {
     const z = v => String(v).padStart(2, '0');
     const rows = L.map(r => { const d = new Date(r.at), tm = `${d.getMonth() + 1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
       return `<div class="al-tl"><span class="t">[${tm}]</span> <span class="u">${this.esc(r.who || '?')}</span><span class="s">/</span><span class="${r.member ? 'lm' : 'lg'}">${r.member ? '로그인' : '비로그인'}</span><span class="s">/</span><span class="ip">${this.esc(r.ip || '—')}</span><span class="s">/</span><span class="md">${this.esc(r.mode || '—')}</span><span class="s">/</span><span class="al-ev ${cls(r.kind)}">${this.esc(r.content || r.kind)}</span></div>`; }).join('') || '<div class="al-tl t">아직 기록이 없어요</div>';
-    return `<div class="al-term"><div class="al-term-bar"><i></i><i></i><i></i><span>활동 로그 — 최근 ${L.length}건 (최대 100줄, 이전 기록 자동 삭제) · 형식: [시간] 유저 이름/로그인 유무/IP/모드/내용</span></div>
-      <div class="al-term-body">${rows}<div class="al-tl al-cur">$ <span class="al-blink">▍</span></div></div></div>${this.suspects(L)}`;
+    return `<div class="al-term"><div class="al-term-bar"><i></i><i></i><i></i><span>활동 로그 — 최근 ${L.length}건 (최대 100줄, 이전 기록 자동 삭제 · 30줄 넘으면 아래로 스크롤) · 형식: [시간] 유저 이름/로그인 유무/IP/모드/내용</span></div>
+      <div class="al-term-body al-log-main">${rows}<div class="al-tl al-cur">$ <span class="al-blink">▍</span></div></div></div>${this.suspects(L)}`;
+  },
+  // 로그 창 높이를 30줄까지로 (휴대폰에서 줄이 접혀도 30번째 줄 끝에서 자른다)
+  fit30(B) {
+    const body = B.querySelector('.al-log-main'), R = body && body.querySelectorAll('.al-tl'); if (!R || R.length <= 30) return;
+    const top = body.getBoundingClientRect().top, cs = getComputedStyle(body);
+    body.style.maxHeight = Math.ceil(R[29].getBoundingClientRect().bottom - top + parseFloat(cs.paddingBottom)) + 'px';
   },
   // 의심스러운 기록: 불러온 로그(최근 100줄)에서 사람(이름 + IP)별로 바로 검사한다 — 판단은 관리자가 (밴은 관리 탭)
   SUS: { fastN: 4, fastSec: 60, coinWin: 600, coinMax: 60000, bigOne: 30000, ipNames: 3, upRow: 5 },
@@ -274,7 +280,7 @@ const AdminLog = {
     if (this.err) { B.innerHTML = `<div class="al-err">⚠ ${this.esc(this.err)}</div>`; return; }
     if (tab === 'events') { B.innerHTML = this.coins() + this.couponList(); B.querySelectorAll('.al-cps button').forEach(x => x.onclick = () => { this.cpSort = x.dataset.so; this.cpPage = 1; const y = scrollY; this.draw(el); scrollTo(0, y); }); B.querySelectorAll('.al-pager button').forEach(x => x.onclick = () => { this.cpPage = +x.dataset.pg; const y = scrollY; this.draw(el); scrollTo(0, y); }); return; }
     if (tab === 'ban') { this.banView(B); return; }
-    if (tab === 'access') { B.innerHTML = this.events(); return; }
+    if (tab === 'access') { B.innerHTML = this.events(); this.fit30(B); return; }
     if (tab !== 'graph') { B.innerHTML = this.logBody(); el.querySelectorAll('.al-fold').forEach(f => f.ontoggle = () => { (this.openBox ||= {})[f.dataset.k] = f.open; }); return; }
     const C = this.M('career'), F = this.M('fantasy'), T = this.T(), N = v => this.N(v);
     const cs = C.ms + C.gs, fs = F.ms + F.gs, cp = cs + fs ? Math.round(cs / (cs + fs) * 1000) / 10 : 50;

@@ -129,7 +129,7 @@ const Vision = {
     [60.5, 82, 1.3], [45.3, 65.5, 1.3], [74.8, 71.4, 1.4], [67.5, 77.2, 1.2], [77.5, 65.9, 1.2]],
   get BUSH() { return this._b ||= this.BUSH0.concat(this.BUSH0.map(([x, y, r]) => [100 - x, 100 - y, r])); },
   // 그 자리가 들어 있는 부쉬 (없으면 -1). 몸이 걸치면 안으로 친다
-  bushAt(pos) { const B = this.BUSH; for (let i = 0; i < B.length; i++) { const [x, y, r] = B[i]; if ((x - pos[0]) ** 2 + (y - pos[1]) ** 2 < (r + .6) ** 2) return i; } return -1; },
+  bushAt(pos) { const B = this.BUSH, R = this._br || (this._br = B.map(b => (b[2] + .6) ** 2)), px = pos[0], py = pos[1]; for (let i = 0; i < B.length; i++) { const b = B[i]; if ((b[0] - px) ** 2 + (b[1] - py) ** 2 < R[i]) return i; } return -1; },   // 반지름 제곱은 미리 (값은 같다)
   // k팀이 그 자리를 보나: 시야 원 안 + 부쉬 안이면 같은 부쉬에 들어가 있거나(바로 옆 2.5 포함) 그 부쉬에 와드가 있어야 보인다
   seen(g, k, pos) {
     if (!this.inSight(g, k, pos)) return false;

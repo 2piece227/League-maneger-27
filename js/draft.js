@@ -408,7 +408,16 @@ const Draft = {
   missing(t = Roster.team()) { return G.ROLES.filter((r, i) => !this.lineup(t)[i]); },
   matchDay() {
     const m = Season.today(); if (!m) return;
-    const miss = this.missing();
+    let miss = this.missing();
+    // 주전이 비었으면 그 포지션 2군 선수 중 가장 나은 선수를 1군으로 올린다 (못 채워서 진행이 막히지 않게). 국제대회 등록 명단 기간에는 명단을 바꿀 수 없으니 그대로
+    const my = Roster.team(), up = [];
+    if (miss.length && !(typeof Register !== 'undefined' && Register.forTeam(my))) {
+      miss.forEach(r => { const p = (my.cl || []).filter(x => x.role === r).sort((a, b) => (b.ca || b.ovr || 0) - (a.ca || a.ovr || 0))[0]; if (p && Squad.move(p.id, 'first')) up.push(p); });
+      if (up.length) {
+        Inbox.push({ from: { name: '코칭스태프', role: 'coach' }, subject: `${up.map(p => p.name).join(' · ')} 1군 콜업 (공석)`, priority: 'todo', link: 'roster-first-team', body: `오늘 경기에 나갈 ${up.map(p => G.ROLE_KO[p.role]).join('·')} 주전이 없어 2군에서 ${up.map(p => p.name).join(' · ')} 선수를 1군으로 올렸습니다. 로스터에서 바꿀 수 있습니다.` });
+        miss = this.missing();
+      }
+    }
     if (miss.length) {
       const txt = miss.map(r => G.ROLE_KO[r]).join('·');
       UI.toast(`${txt} 주전이 없어 경기에 나갈 수 없습니다. 1군 로스터를 채워 주세요.`, 5000);

@@ -200,14 +200,15 @@ const Sim2 = {
   // ---------- 예측: 누가 이기나 (교전을 돌려 보지 않고) ----------
   // 1초 피해(실제 수치, 상대 평균 방어 기준): 평타 + 스킬(재사용 대기마다 한 번, 명중 70%)
   dpsOf(g, a, V) {
-    const key = Math.floor(g.t / 3) + '|' + V.arm + '|' + V.mr;
-    if (a._dps && a._dps.k === key) return a._dps.v;
+    // 캐시 확인: 예전 문자열 키(3초 칸 | 방어 | 마저)와 같은 비교를 문자열 없이 (NaN끼리도 같다고 본다 — 문자열 비교와 같음)
+    const k3 = Math.floor(g.t / 3), ar = V.arm, mr = V.mr, eq = (x, y) => x === y || (x !== x && y !== y), c = a._dps;
+    if (c && c.k3 === k3 && eq(c.ar, ar) && eq(c.mr, mr)) return c.v;
     const A = CStats.now(a); if (!A) return 100;
     const r = this.autoRaw(a, a) || { p: 0, m: 0, t: 0 };
     this.kit(a).forEach(s => { if (!s.dmg || s.oh || (s.key === 'R' && a.lvl < 6)) return; const d = CStats.skillDmg(a, s.key, a); if (!d) return; const n = .7 / this.cdReal(a, s.key) * (s.key === 'R' && (a.cd2.R || 0) > g.t ? 0 : 1); r.p += (d.p || 0) * n; r.m += (d.m || 0) * n; r.t += (d.t || 0) * n; });
     const ea = Math.max(0, V.arm * (1 - A.armPen) - A.leth), em = Math.max(0, V.mr * (1 - A.mpenP) - A.mpen);
     const v = (r.p * 100 / (100 + ea) + r.m * 100 / (100 + em) + r.t) * (a.exe || 1) * this.buff(g, a) * (a.mpMax && a.mpCur < a.mpMax * .1 ? .7 : 1);
-    a._dps = { k: key, v }; return v;
+    a._dps = { k3, ar, mr, v }; return v;
   },
   ehp(p) { const S = CStats.now(p); if (!S) return 1000 * Math.max(.05, p.hp); return Math.max(.05, p.hp) * S.maxHP * (1 + (S.arm + S.mr) / 200) + (p.sh && p.sh.until > (p._g || {}).t ? p.sh.v * S.maxHP : 0); },
   avgDef(ps) { const L = ps.map(p => CStats.now(p)).filter(Boolean); if (!L.length) return { arm: 60, mr: 50 }; return { arm: Math.round(L.reduce((a, s) => a + s.arm, 0) / L.length), mr: Math.round(L.reduce((a, s) => a + s.mr, 0) / L.length) }; },

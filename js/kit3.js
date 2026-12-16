@@ -31,7 +31,7 @@ const Kit3 = {
     const S = this.S[p.c] || {};
     return (p.k3 = { st: [], stk: {}, mk: {}, re: {}, tog: {}, ammo: {}, n: {}, form: S.form0 || '', res: S.res0 || 0, last: {}, units: [], next: [] });
   },
-  live(p, t) { const k = this.st(p); if (k.st.length && k.st.some(x => x.until <= t)) k.st = k.st.filter(x => x.until > t); return k.st; },
+  live(p, t) { const k = this.st(p), L = k.st; for (let i = 0; i < L.length; i++) if (L[i].until <= t) { k.st = L.filter(x => x.until > t); break; } return k.st; },   // 끝난 상태가 있을 때만 새 목록 (예전과 같음)
   is(p, type, t) { return !!p.k3 && this.live(p, t).some(x => x.type === type); },
   sum(p, type, t) { if (!p.k3) return 0; let v = 0; for (const x of this.live(p, t)) if (x.type === type) v += x.v; return v; },
   max(p, type, t) { if (!p.k3) return 0; let v = 0; for (const x of this.live(p, t)) if (x.type === type) v = Math.max(v, x.v); return v; },
@@ -823,8 +823,9 @@ const Kit3 = {
       if (a.dead || a.recall || a.tpCh || busy.has(a) || !on(a) || (a.cc || 0) > t || g.t < 75) continue;
       if (a.role === 'JGL' ? S.inLane(a) : !S.inLane(a)) continue;
       if (S.dist(a.pos, S.fountain(a.side)) < 14) continue;
-      if (g.pl.some(q => q.side !== a.side && !q.dead && !q.recall && S.dist(q.pos, a.pos) < (a.role === 'JGL' ? 9 : 4))) continue;   // 라인에서는 맞상대가 보여도 웨이브에 쓴다
-      const dn = g.pl.reduce((m, q) => q.side !== a.side && !q.dead && !q.recall ? Math.min(m, S.dist(q.pos, a.pos)) : m, 99);
+      // 가장 가까운 상대 거리 한 번만 (예전: 가까운 상대가 있나 + 가장 가까운 거리를 따로 — 같은 상대들 · 같은 거리라 결과는 같다)
+      let dn = 99; for (const q of g.pl) if (q.side !== a.side && !q.dead && !q.recall) dn = Math.min(dn, S.dist(q.pos, a.pos));
+      if (dn < (a.role === 'JGL' ? 9 : 4)) continue;   // 라인에서는 맞상대가 보여도 웨이브에 쓴다
       for (const sk of this.kit(a)) {
         const sp = sk.k3, k = sk.key;
         const q = F.sq && SQ[a.c] && SQ[a.c].g >= 8 ? SQ[a.c].perMin : null;

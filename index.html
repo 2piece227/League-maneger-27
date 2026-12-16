@@ -34,46 +34,47 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Noto+Sans+KR:wght@400;500;700&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/main.css?v=2616160100">
-<link rel="stylesheet" href="css/portal.css?v=2616160100">
-<link rel="stylesheet" href="css/roster.css?v=2616160100">
-<link rel="stylesheet" href="css/champions.css?v=2616160100">
-<link rel="stylesheet" href="css/mastery.css?v=2616160100">
-<link rel="stylesheet" href="css/soloq.css?v=2616160100">
-<link rel="stylesheet" href="css/schedule.css?v=2616160100">
-<link rel="stylesheet" href="css/career.css?v=2616160100">
-<link rel="stylesheet" href="css/pages.css?v=2616160100">
-<link rel="stylesheet" href="css/nego.css?v=2616160100">
-<link rel="stylesheet" href="css/draft.css?v=2616160100">
-<link rel="stylesheet" href="css/draft2.css?v=2616160100">
+<link rel="stylesheet" href="css/main.css?v=2616300000">
+<link rel="stylesheet" href="css/portal.css?v=2616300000">
+<link rel="stylesheet" href="css/roster.css?v=2616300000">
+<link rel="stylesheet" href="css/champions.css?v=2616300000">
+<link rel="stylesheet" href="css/mastery.css?v=2616300000">
+<link rel="stylesheet" href="css/soloq.css?v=2616300000">
+<link rel="stylesheet" href="css/schedule.css?v=2616300000">
+<link rel="stylesheet" href="css/career.css?v=2616300000">
+<link rel="stylesheet" href="css/pages.css?v=2616300000">
+<link rel="stylesheet" href="css/nego.css?v=2616300000">
+<link rel="stylesheet" href="css/draft.css?v=2616300000">
+<link rel="stylesheet" href="css/draft2.css?v=2616300000">
 <link rel="stylesheet" href="css/live.css?v=2612111200">
 <link rel="stylesheet" href="css/live2.css?v=2612101030">
-<link rel="stylesheet" href="css/live3.css?v=2616160100">
+<link rel="stylesheet" href="css/live3.css?v=2616300000">
 <link rel="stylesheet" href="css/live4.css?v=2614141000">
 <link rel="stylesheet" href="css/tutorial.css?v=2614187000">
-<link rel="stylesheet" href="css/shell.css?v=2616160100">
+<link rel="stylesheet" href="css/shell.css?v=2616300000">
 <link rel="stylesheet" href="css/music.css?v=2612101030">
-<link rel="stylesheet" href="css/title2.css?v=2616160100">
-<link rel="stylesheet" href="css/meta.css?v=2616160100">
+<link rel="stylesheet" href="css/title2.css?v=2616300000">
+<link rel="stylesheet" href="css/meta.css?v=2616300000">
 <link rel="stylesheet" href="css/packs.css?v=2612101100">
-<link rel="stylesheet" href="css/ranking.css?v=2616160100">
-<link rel="stylesheet" href="css/fantasy.css?v=2616160100">
-<link rel="stylesheet" href="css/mobile.css?v=2616160100">
-<link rel="stylesheet" href="css/title3.css?v=2616160100">
+<link rel="stylesheet" href="css/ranking.css?v=2616300000">
+<link rel="stylesheet" href="css/fantasy.css?v=2616300000">
+<link rel="stylesheet" href="css/mobile.css?v=2616300000">
+<link rel="stylesheet" href="css/title3.css?v=2616300000">
 </head>
 <body>
 <div id="app">
 
   <!-- ============ 인트로: 스튜디오 영상 → 한 줄 고지 ============ -->
   <section id="screen-intro" class="screen">
-    <video class="intro-vid" src="assets/intro/trip1ec0de.mp4" playsinline preload="auto"></video>
+    <div class="intro-video" id="intro-video">
+      <video src="assets/intro/intro.mp4" playsinline preload="auto"></video>
+    </div>
     <div class="intro-note" aria-live="polite">
       <div class="intro-note-in">
         <b>LM 27 · 비영리 팬게임</b>
-        <p>Riot Games의 보증 · 후원을 받지 않았고, 리그 · 구단과 공식 관계가 없습니다.<br> 팀 · 선수 명칭과 이미지의 권리는 각 권리자에게 있으며, 능력치는 게임용 해석입니다.</p>
+        <p>Riot Games의 보증 · 후원을 받지 않았고, 리그 · 구단과 공식 관계가 없습니다.<br> 팀 · 선수 명칭과 이미지의 권리는 각 권리자에게 있으며, 능력치는 게임용 해석입니다.<br> 권리자 요청이나 정책 변경에 따라 예고 없이 중단될 수 있습니다.</p>
       </div>
     </div>
-    <div class="intro-skip">화면을 누르면 건너뜁니다</div>
   </section>
 
   <!-- ============ 메인 타이틀 ============ -->
@@ -94,7 +95,7 @@
           <button data-action="ranking"><b>랭킹</b><span>판타지 · 커리어 순위</span></button>
           <button data-action="discord"><b>디스코드 참여</b><span>버그 제보 · 피드백 · 베타 소식</span></button>
         </nav>
-        <div class="version">v0.4.4 · 베타</div>
+        <div class="version">v2.0.0 · 베타</div>
       </div>
 
       <div class="title-center">
@@ -280,7 +281,9 @@
 <div id="modal-root"></div>
 
 <footer class="legal">
-  LM 27 was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
+  <div class="lg-row"><b>LM 27</b><span class="lg-dot">·</span><span id="lg-ver">v2.0.0</span><span class="lg-dot">·</span><span>제작 <b>TRIP1EC0DE Team</b></span><span class="lg-dot">·</span><a href="https://discord.com/invite/exEqjKpTQ" target="_blank" rel="noopener">디스코드</a><span class="lg-dot">·</span><a href="https://www.instagram.com/trip1ec0de/" target="_blank" rel="noopener">인스타그램</a><span class="lg-c"><span class="lg-dot">·</span>© 2026 TRIP1EC0DE Team</span></div>
+  <div class="lg-law lg-warn">비인가 프로그램 사용 · 데이터 조작 · 서비스 방해 등 허가되지 않은 행위로 생기는 모든 불이익과 책임은 본인에게 있습니다.</div>
+  <div class="lg-law">LM 27 was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</div>
 </footer>
 
 <script src="js/mock-data.js?v=2612101030"></script>
@@ -291,23 +294,25 @@
 <script src="js/coaches.js?v=2614186000"></script>
 <script src="js/stubs.js?v=2616110000"></script>
 <script src="js/vendor/lz-string.min.js"></script>
-<script src="js/save.js?v=2612101100"></script>
+<script src="js/save.js?v=2616161500"></script>
 <script src="js/backup.js?v=2612101030"></script>
 <script src="js/manager.js?v=2612101030"></script>
 <script src="js/ui.js?v=2612101100"></script>
 <script src="js/imgfix.js?v=2612101100"></script>
 <script src="js/coin.js?v=2612101030"></script>
 <script src="js/avatar.js?v=2612101030"></script>
-<script src="js/screens/intro.js?v=2616160100"></script>
+<script src="js/screens/intro.js?v=2616300000"></script>
 <script src="js/screens/title.js?v=2614187700"></script>
-<script src="js/screens/titleui.js?v=2616160100"></script>
+<script src="js/screens/titleui.js?v=2616300000"></script>
 <script src="js/sha.js?v=2614187300"></script>
 <script src="js/screens/profile.js?v=2614187300"></script>
 <script src="js/screens/team.js?v=2612101030"></script>
 <script src="js/router.js?v=2612101030"></script>
 <script src="js/nav.js?v=2614190000"></script>
 <script src="js/hotkeys.js?v=2612101030"></script>
-<script src="js/updates.js?v=2614186800"></script>
+<script src="js/updates.js?v=2616180000"></script>
+<script>try { document.getElementById('lg-ver').textContent = 'v' + Updates.LIST[0].v; } catch (e) {}</script>
+<script src="js/footer.js?v=2616240000"></script>
 <script src="js/gameui.js?v=2614121700"></script>
 <script src="js/rivalry.js?v=2612101030"></script>
 <script src="js/schedule.js?v=2612101100"></script>
@@ -319,29 +324,29 @@
 <script src="js/traits.js?v=2612101030"></script>
 <script src="js/soloq.js?v=2612101100"></script>
 <script src="js/fixtures.js?v=2612101030"></script>
-<script src="js/career.js?v=2614186300"></script>
-<script src="js/adminlog.js?v=2614187300"></script>
+<script src="js/career.js?v=2616161600"></script>
+<script src="js/adminlog.js?v=2614187305"></script>
 <script src="js/player.js?v=2612101100"></script>
-<script src="js/recruit.js?v=2614187800"></script>
+<script src="js/recruit.js?v=2616161600"></script>
 <script src="js/match.js?v=2612101030"></script>
 <script src="js/stats.js?v=2612126200"></script>
-<script src="js/draft.js?v=2612111800"></script>
+<script src="js/draft.js?v=2616161600"></script>
 <script src="js/draftui.js?v=2612111800"></script>
 <script src="js/tacticsui.js?v=2612101100"></script>
 <script src="js/riftwalk.js?v=2612101030"></script>
 <script src="js/champstats.js?v=2612132000"></script>
 <script src="js/lines.js?v=2612111810"></script>
-<script src="js/matchsim.js?v=2614190300"></script>
-<script src="js/waves.js?v=2612102300"></script>
-<script src="js/vision.js?v=2612132000"></script>
+<script src="js/matchsim.js?v=2616170000"></script>
+<script src="js/waves.js?v=2616170000"></script>
+<script src="js/vision.js?v=2616170000"></script>
 <script src="js/skills.js?v=2612131500"></script>
 <script src="js/kits.js?v=2612131500"></script>
   <script src="js/spells.js?v=2612131500"></script>
-<script src="js/engine2.js?v=2614190300"></script>
+<script src="js/engine2.js?v=2616170000"></script>
 <script src="js/combat3.js?v=2612131100"></script>
-<script src="js/items3.js?v=2612101030"></script>
+<script src="js/items3.js?v=2616170000"></script>
 <script src="js/champs3.js?v=2612121800"></script>
-<script src="js/kit3.js?v=2612161000"></script>
+<script src="js/kit3.js?v=2616170000"></script>
 <script src="js/kits3/a.js?v=2612140700"></script>
 <script src="js/kits3/bcde.js?v=2612140800"></script>
 <script src="js/kits3/fghij.js?v=2612140100"></script>
@@ -359,7 +364,7 @@
 <script src="js/training.js?v=2612101030"></script>
 <script src="js/club.js?v=2616121000"></script>
 <script src="js/news.js?v=2612101030"></script>
-<script src="js/engine.js?v=2612101030"></script>
+<script src="js/engine.js?v=2616161600"></script>
 <script src="js/squad.js?v=2612101030"></script>
 <script src="js/growth.js?v=2612101030"></script>
 <script src="js/contract.js?v=2614190200"></script>
@@ -386,15 +391,15 @@
 <script src="js/locker.js?v=2614186000"></script>
 <script src="js/lockerui.js?v=2614190300"></script>
 <script src="js/cupdraft.js?v=2612101030"></script>
-<script src="js/interviews.js?v=2614190200"></script>
+<script src="js/interviews.js?v=2616161600"></script>
 <script src="js/community.js?v=2612101030"></script>
 <script src="js/relations.js?v=2614186000"></script>
 <script src="js/meet.js?v=2612101030"></script>
-<script src="js/board.js?v=2614190100"></script>
+<script src="js/board.js?v=2616161600"></script>
 <script src="js/contract2.js?v=2612101030"></script>
 <script src="js/boardmeet.js?v=2614190200"></script>
 <script src="js/patch.js?v=2612101030"></script>
-<script src="js/awards.js?v=2612101030"></script>
+<script src="js/awards.js?v=2616161600"></script>
 <script src="js/ppcareer.js?v=2614190000"></script>
 <script src="js/finance2.js?v=2612101030"></script>
 <script src="js/away.js?v=2612101030"></script>
@@ -421,6 +426,7 @@
 <script src="js/metaview.js?v=2614186000"></script>
 <script src="js/packs.js?v=2614190100"></script>
 <script src="js/fantasy.js?v=2614190000"></script>
+<script src="js/introvid.js?v=2616161400"></script>
 <script src="js/fzai.js?v=2612101030"></script>
 <script src="js/online.js?v=2612101030"></script>
 <script src="js/online-match.js?v=2612101030"></script>
@@ -430,13 +436,13 @@
 <script src="js/presence.js?v=2612101030" data-r="play"></script>
 <script src="js/cloud.js?v=2612101030"></script>
 <script src="js/cloudsave.js?v=2612101100"></script>
-<script src="js/setui.js?v=2616160100"></script>
+<script src="js/setui.js?v=2616161300"></script>
 <script src="js/coupon.js?v=2614187300"></script>
 <script src="js/playstats.js?v=2612126200"></script>
 <script src="js/faces.js?v=2612101030"></script>
 <script src="js/retired.js?v=2614190000"></script>
 <script src="js/tutorial.js?v=2614186800"></script>
-<script src="js/app.js?v=2612101030"></script>
+<script src="js/app.js?v=2616161500"></script>
 <script src="js/music.js?v=2614188100"></script>
 <script src="js/actlog.js?v=2613131500"></script>
 <script type="importmap">

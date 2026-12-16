@@ -1,52 +1,57 @@
-// 인트로: 스튜디오 영상(TRIP1EC0DE, 약 7초) → 한 줄 고지(잠깐 떴다 사라짐) → 메인 타이틀
-//   소리: 브라우저가 소리 있는 자동 재생을 막으면 소리 없이 재생한다 (첫 방문 등). 화면을 누르면 어느 단계든 바로 다음으로
-//   고지 전문은 예전처럼 길게 띄우지 않고 요약만 잠깐 (Riot 정책 문구 영어 원문은 화면 아래 바닥글에 늘 있다)
+// 인트로: 스튜디오 영상(건너뛸 수 없음) → 한 장짜리 고지(잠깐 떴다가 자동으로) → 메인 타이틀
 Screens.intro = {
-  NOTE_MS: 2600,     // 고지가 떠 있는 시간
-  VIDEO_MAX: 9000,   // 영상을 못 불러오거나 멈춰도 이 시간 뒤에는 넘어간다
+  NOTE_MS: 3200,     // 고지가 떠 있는 시간
+  VIDEO_MAX: 15000,  // 영상이 멈춰 버려도 갇히지 않도록
 
   init() {
     this.el = $('#screen-intro');
-    this.vid = $('.intro-vid', this.el);
+    this.video = this.el.querySelector('#intro-video video');
     this.el.addEventListener('click', () => this.next());
-    this.onKey = e => { if (!e.repeat) this.next(); };
-    this.vid.addEventListener('ended', () => { if (this.phase === 'video') this.note(); });
-    this.vid.addEventListener('error', () => { if (this.phase === 'video') this.note(); });
+    this.onKey = () => this.next();
+    if (this.video) {
+      this.video.addEventListener('ended', () => this.note());
+      this.video.addEventListener('error', () => this.note());
+    }
   },
 
   enter() {
     this.done = false;
     this.el.classList.remove('note', 'out');
     document.addEventListener('keydown', this.onKey);
+    if (!this.video) return this.note();
     this.phase = 'video';
-    const v = this.vid;
-    try { v.currentTime = 0; } catch (e) {}
-    v.muted = false; v.volume = .8;
-    const p = v.play();
-    if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(() => this.note()); });
-    this.timer = setTimeout(() => { if (this.phase === 'video') this.note(); }, this.VIDEO_MAX);
+    this.el.classList.add('video');
+    this.video.currentTime = 0;
+    this.video.muted = false;
+    // 소리 있는 자동 재생이 막히면 음소거로 다시 시도, 그것도 막히면 고지로 넘어간다
+    this.video.play().catch(() => { this.video.muted = true; return this.video.play(); }).catch(() => this.note());
+    this.timer = setTimeout(() => this.note(), this.VIDEO_MAX);
+  },
+
+  // 영상이 끝나면: 짧은 고지 한 장 → 자동으로 타이틀
+  note() {
+    if (this.phase === 'note' || this.done) return;
+    this.phase = 'note';
+    clearTimeout(this.timer);
+    if (this.video) try { this.video.pause(); } catch (e) {}
+    this.el.classList.add('note');
+    this.timer = setTimeout(() => this.finish(), this.NOTE_MS);
+  },
+
+  next() {
+    if (this.phase === 'video') return;   // 영상은 건너뛸 수 없다
+    this.finish();
   },
 
   leave() {
     clearTimeout(this.timer);
     document.removeEventListener('keydown', this.onKey);
-    try { this.vid.pause(); } catch (e) {}
-  },
-
-  next() { if (this.phase === 'video') this.note(); else this.finish(); },
-
-  note() {
-    if (this.phase !== 'video') return;
-    this.phase = 'note';
-    clearTimeout(this.timer);
-    try { this.vid.pause(); } catch (e) {}
-    this.el.classList.add('note');
-    this.timer = setTimeout(() => this.finish(), this.NOTE_MS);
+    if (this.video) try { this.video.pause(); } catch (e) {}
   },
 
   finish() {
     if (this.done) return;
-    this.done = true; this.phase = 'end';
+    this.done = true;
     clearTimeout(this.timer);
     this.el.classList.add('out');
     setTimeout(() => App.show('title'), 350);

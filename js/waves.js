@@ -28,7 +28,7 @@ Object.assign(Sim, {
   buffed(g, k, at) { return g.pl.some(p => p.side === k && this.baronOn(g, p) && (!at || this.dist(p.pos, at) <= 12)); },
   frontW(g, lane, k) { const W = g.wv[lane][k]; let b = null; for (const w of W) if (w.n > .05 && (!b || (k === 'B' ? w.s > b.s : w.s < b.s))) b = w; return b; },
   // 그 자리 근처에 있는 side 팀 미니언 무리
-  minNear(g, side, pos, r) { const out = []; for (const l of this.LANES3) for (const w of g.wv[l][side]) if (w.n > .05 && this.dist(w.p, pos) <= r) out.push(w); return out; },
+  minNear(g, side, pos, r) { const out = [], px = pos[0], py = pos[1]; for (const l of this.LANES3) for (const w of g.wv[l][side]) { if (!(w.n > .05)) continue; const x = w.p[0] - px, y = w.p[1] - py; if (Math.sqrt(x * x + y * y) <= r) out.push(w); } return out; },   // Sim.dist와 같은 식을 바로 (자주 불림)
 
   // ---------- 포탑 ----------
   twList(g, k) {
@@ -41,7 +41,7 @@ Object.assign(Sim, {
   // 포탑이 미니언을 쏘고 있나 (상대 미니언이 사거리 안에 충분히 있나). 웨이브가 거의 다 죽으면 챔피언은 미리 빠진다
   tanked(g, tw) { const st = (g.tw[tw.key] ||= { heat: 0 }); if (st.tkT === g.t) return st.tk; st.tkT = g.t; return (st.tk = this.minNear(g, this.other(tw.side), tw.pos, this.TW_R + .5).reduce((a, w) => a + w.n, 0) >= 2); },
   // k팀 챔피언이 pos에 서면 포탑에 맞나: 맞는 포탑을 돌려준다
-  danger(g, k, pos, pad = .6, any = false) { for (const tw of this.twList(g, this.other(k))) if (this.dist(pos, tw.pos) < this.TW_R + pad && (any || !this.tanked(g, tw))) return tw; return null; },
+  danger(g, k, pos, pad = .6, any = false) { const R = this.TW_R + pad, px = pos[0], py = pos[1]; for (const tw of this.twList(g, this.other(k))) { const x = px - tw.pos[0], y = py - tw.pos[1]; if (Math.sqrt(x * x + y * y) < R && (any || !this.tanked(g, tw))) return tw; } return null; },   // Sim.dist와 같은 식을 바로 (자주 불림)
   // 목적지가 위험한 포탑 사거리 안이면 사거리 밖(오던 쪽)에서 멈춘다. 다이브 중(p.dive)이면 그대로 들어간다
   // 우물 레이저: 상대 우물 반경 안으로는 다이브 중에도 들어가지 않는다 (예전에는 우물까지 쫓아 들어갔다 — 베타 제보)
   LASER_R: 8,

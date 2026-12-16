@@ -146,6 +146,19 @@ footer { border-top: 1px solid var(--line); padding: 32px 0 40px; color: var(--m
 footer .wrap { display: grid; gap: 12px; }
 footer .row { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
 footer .brand { font-size: 16px; }
+.ft-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+.ft-cols h5 { margin: 0 0 10px; color: var(--text); font-size: 14px; }
+.ft-cols a { display: block; padding: 4px 0; color: var(--dim); }
+.ft-cols a:hover, .ft-dc:hover { color: var(--gold-2); }
+.ft-info { padding: 18px 0; border-bottom: 1px solid var(--line); }
+.ft-info p { margin: 0 0 6px; }
+.ft-info b { color: var(--dim); }
+.ft-sep { margin: 0 8px; opacity: .5; }
+.ft-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 6px; }
+.ft-dc { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--line2); border-radius: 999px; color: var(--dim); }
+.ft-sns { display: flex; gap: 8px; flex-wrap: wrap; }
+.ft-dc svg { width: 18px; height: 18px; }
+@media (max-width: 560px) { .ft-cols { grid-template-columns: 1fr 1fr; } .ft-sep { display: none; } .ft-info p:first-child b { margin-right: 6px; } }
 
 /* ---------- 모바일 ---------- */
 @media (max-width: 900px) {
@@ -183,7 +196,7 @@ footer .brand { font-size: 16px; }
   <section class="hero">
     <div class="wrap">
       <div>
-        <span class="ver"><i></i>v1.0.0 정식 출시</span>
+        <span class="ver"><i></i>v2.0.0 업데이트</span>
         <h1>오늘부터 당신이<br><em>LCK 감독</em>입니다</h1>
         <p class="lead">실제 2026 시즌 일정 위에서 팀을 맡아 밴픽을 짜고, 경기를 지휘하고, 선수와 계약하세요. LCK부터 월즈까지, 브라우저에서 바로. 설치도 결제도 없습니다.</p>
         <div class="cta">
@@ -326,11 +339,32 @@ footer .brand { font-size: 16px; }
 
 <footer>
   <div class="wrap">
-    <div class="row"><span class="brand">LM 27</span><span>v1.0.0</span><a href="https://discord.com/invite/exEqjKpTQ" target="_blank" rel="noopener">디스코드</a></div>
-    <p style="margin:0">LM 27은 팬이 만든 비영리 게임이며 Riot Games 및 각 리그 · 구단과 공식적인 관계가 없습니다.</p>
-    <p style="margin:0">LM 27 was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</p>
+    <div class="ft-cols">
+      <div><h5>바로가기</h5><a href="#modes">게임 모드</a><a href="#features">주요 기능</a><a href="#screens">스크린샷</a><a href="#online">온라인 · 랭킹</a><a href="#faq">자주 묻는 질문</a></div>
+      <div><h5>플레이</h5><a href="play/">지금 플레이</a><a href="play/">커리어 모드</a><a href="play/">판타지 모드</a></div>
+      <div><h5>커뮤니티</h5><a href="https://discord.com/invite/exEqjKpTQ" target="_blank" rel="noopener">디스코드 참여 ↗</a><a href="https://discord.com/invite/exEqjKpTQ" target="_blank" rel="noopener">버그 제보 · 피드백 ↗</a><a href="https://www.instagram.com/trip1ec0de/" target="_blank" rel="noopener">공식 인스타그램 @trip1ec0de ↗</a></div>
+    </div>
+    <div class="ft-info">
+      <p><b>LM 27</b> · League Manager 27 <span class="ft-sep">|</span> 제작 <b>TRIP1EC0DE Team</b> (Lee · Kim) <span class="ft-sep">|</span> 버전 <b id="ft-ver">v2.0.0</b> <span id="ft-date">(2026.12.16)</span></p>
+      <p>브라우저에서 바로 하는 무료 비영리 팬 게임입니다. 세이브는 지금 쓰는 브라우저에 저장됩니다.</p>
+      <p>LM 27은 팬이 만든 비영리 게임이며 Riot Games 및 각 리그 · 구단과 공식적인 관계가 없습니다. 팀 · 선수 명칭과 로고 등 모든 권리는 각 권리자에게 있습니다.</p>
+      <p>비인가 프로그램 사용 · 데이터 조작 · 서비스 방해 등 허가되지 않은 행위로 생기는 모든 불이익과 책임은 본인에게 있습니다.</p>
+      <p>LM 27 was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</p>
+    </div>
+    <div class="ft-bottom">
+      <span>© 2026 TRIP1EC0DE Team. Some rights reserved.</span>
+      <span class="ft-sns"><a class="ft-dc" href="https://www.instagram.com/trip1ec0de/" target="_blank" rel="noopener" aria-label="인스타그램"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>@trip1ec0de</a>
+      <a class="ft-dc" href="https://discord.com/invite/exEqjKpTQ" target="_blank" rel="noopener" aria-label="디스코드"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.4C.6 9 0 13.6.3 18.1a19.8 19.8 0 0 0 6 3l1.3-2a12.8 12.8 0 0 1-2-1l.5-.4a14.1 14.1 0 0 0 11.8 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.7 19.7 0 0 0 6-3c.5-5.2-.8-9.7-3.4-13.7zM8.5 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm7 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg>디스코드</a></span>
+    </div>
   </div>
 </footer>
+<script>
+  // 버전: 게임의 업데이트 노트 맨 앞 항목을 따른다 (못 읽으면 위 고정값)
+  fetch('play/js/updates.js').then(r => r.ok ? r.text() : '').then(t => {
+    const m = /v:\s*'([^']+)',\s*date:\s*'([^']+)'/.exec(t || '');
+    if (m) { document.getElementById('ft-ver').textContent = 'v' + m[1]; document.getElementById('ft-date').textContent = '(' + m[2] + ')'; }
+  }).catch(() => {});
+</script>
 
 <script src="play/js/presence.js" data-r="view"></script>
 <script>
