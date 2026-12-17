@@ -415,11 +415,12 @@ Sim3.hook('hit', (g, a, v) => {
   v.slowV = Math.max(v.slow > g.t ? v.slowV || 0 : 0, .1); v.slow = Math.max(v.slow || 0, g.t + 1.5);
 });
 
-// 베타(관리자 빌드 · beta.lm27.party)에서는 v3가 기본. 설정 > 게임 설정 > 경기 엔진에서 v2로 바꿔 비교할 수 있다 (이 기기에만 저장). 정식 사이트는 v2 그대로
+// 베타(관리자 빌드 · beta.lm27.party)에서는 v3가 기본. 설정 > 게임 설정 > 경기 엔진에서 v2로 바꿔 비교할 수 있다 (이 기기에만 저장)
+// 정식 사이트(lm27.party · 라이브 복사본)도 2.0.0부터 v3 고정 (엔진 선택은 보이지 않는다). 예전엔 정식 사이트가 v2로 남아 정글 캠프 · 아이템 효과 등 v3가 빠져 있었다 (2026-12-16)
 Sim3.beta = () => typeof window !== 'undefined' && !!window.LM_BETA && !window.LM_SITE;
 Sim3.pref = () => { try { return localStorage.getItem('lm27.engine') === 'v2' ? 'v2' : 'v3'; } catch (e) { return 'v3'; } };
 Sim3.setPref = v => { try { localStorage.setItem('lm27.engine', v); } catch (e) {} Sim.V3 = v === 'v3'; };
-if (Sim3.beta() && typeof Sim !== 'undefined' && Sim.V3 === undefined) Sim.V3 = Sim3.pref() === 'v3';
+if (typeof Sim !== 'undefined' && Sim.V3 === undefined && typeof window !== 'undefined' && (Sim3.beta() || window.LM_SITE)) Sim.V3 = Sim3.beta() ? Sim3.pref() === 'v3' : true;
 
 // 솔랭 선마 순서 (data/soloq-skillorder.json, 805판): 8판 이상 나온 챔피언은 표(SO0) 대신 이것을 쓴다
 if (typeof fetch !== 'undefined') fetch('data/soloq-skillorder.json?v=2612102000').then(r => r.ok ? r.json() : null).then(d => { if (d && d.champs) { Sim3.SO = d.champs; Sim3._ord = {}; } }).catch(() => {});

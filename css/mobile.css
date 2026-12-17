@@ -182,3 +182,20 @@
   /* 개인 훈련 카드: 오른쪽 '컨디션'이 카드 밖으로 밀리던 것 */
   .pc2-who > div:nth-child(2) { min-width: 0; } .pc2-cond { flex: none; }
 }
+
+/* 휴대폰: 옆으로 넘치는 표(영입 · FA · 코치 · 계약 · 유망주 · 솔랭 등)를 촘촘하게 — 글씨 · 칸 여백을 줄여 덜 밀어도 보이게 (내용 · 열은 그대로) */
+@media (max-width: 760px) {
+  .rs-table { font-size: 12px; }
+  .rs-table th { padding: 8px 6px; font-size: 10.5px; }
+  .rs-table td { padding: 7px 6px; }
+  .rs-table td:first-child, .rs-table th:first-child { padding-left: 10px; }
+  .rs-table td:last-child, .rs-table th:last-child { padding-right: 10px; }
+  .rs-table .pl-cell { gap: 6px; } .rs-table .pl-cell b { font-size: 12.5px; }
+  .rs-table .pl-ph { width: 28px; height: 28px; flex: none; }
+  .rs-table td small, .rs-table td .dim { font-size: 10.5px; }
+  /* 긴 칸(특성 칩 · 버튼 묶음 · 입장 문구)은 한 줄로 늘이지 않고 줄을 바꿔 표 너비를 줄인다 */
+  .rs-table td:not(.num) { white-space: normal; }
+  .rs-table td:not(.num) > div, .rs-table td:not(.num) > span { flex-wrap: wrap; }
+  .rs-table td .pl-cell b, .rs-table td .pl-cell small { white-space: nowrap; }
+  .rs-table td:not(.num):not(:first-child) { min-width: 64px; max-width: 150px; }
+}

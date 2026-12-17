@@ -9,7 +9,7 @@ window.Coupon = {
     '#c1777d9c0a381a9e19ef22d41881001297f12727faeaaf5f24c1f28c9509d93e': { name: '관리자 통계', stats: 1, hidden: 1 },   // 상단바 '관리자 통계' 메뉴를 이 기기에서 보이게
     '#3d914f9348c9cc0ff8a79716700b9fcd4d2f3e711608004eb8f138bcba7f14d9': { name: '스페셜 퍼즐 조각', puzzle: '4-1', infinite: 1, adminOnly: 1, hidden: 1, desc: '스페셜 퍼즐판 조각 · 무제한 사용' },   // infinite: 몇 번이든 사용 가능
     BOSANGTEST: { name: '보상테스트', coins: 1000, desc: '🪙 1,000 · 쿠폰 사용 테스트용' },   // 2026-12-08   // 판타지 관리자 모드(무제한 코인 · 관리자 팩 등)를 이 세이브와 이 기기에 준다. 이름 ADMIN과 같은 권한
-    '#00a31ecdd52de27642c3951c330605c6b7e1f6946acad0d7c4f01fef6310dfb5': { name: '2.0.0업데이트기념 !!!', coins: 2000, desc: '🪙 2,000 · 2.0.0 업데이트 기념' },   // 2026-12-16 · 원문은 드라이브 대외비 문서
+    V3CHULSIGINYEOM: { name: '2.0.0업데이트기념 !!!', coins: 2000, desc: '🪙 2,000 · 2.0.0 업데이트 기념' },   // 2026-12-16 · 공개 쿠폰 (보상테스트처럼 목록에 코드 표시)
   },
   // 비밀 쿠폰은 원문 대신 '#' + SHA-256(정리한 코드)로만 둔다 (js/sha.js). 원문 · 효과는 드라이브 대외비 문서 'secret code'
   find(code) { return this.LIST[code] || (typeof LMHash === 'function' ? this.LIST['#' + LMHash(code)] : null) || null; },
