@@ -8,9 +8,27 @@
   const own = /^beta\.lm27\.party$|\.workers\.dev$/.test(location.hostname);
   if (!own && !/\/beta-[a-z0-9]+\//.test(location.pathname)) return;
   window.LM_BETA = true;
-  // 깃허브 숨은 경로의 '라이브 복사본'(입장 코드 트리플코드개발자 · 베타 브랜치): lm27.party와 똑같이 보이게 (BETA 표시 · '베타' 꼬리표 없음)
+  // 깃허브 숨은 경로의 '라이브 복사본'(입장 코드는 드라이브 대외비 문서 · 베타 브랜치): lm27.party와 똑같이 보이게 (BETA 표시 · '베타' 꼬리표 없음)
   //   배포(.github/workflows/pages.yml, main)가 index.html 머리에 window.LM_COPY = 1을 넣는다. 저장소는 'live:'로 관리자 빌드('beta:')와도 따로
   const copy = !own && !!window.LM_COPY; if (copy) window.LM_SITE = true;
+  // 베타 서버 · 관리자 숨은 경로: 입장 비밀번호를 맞춰야 게임이 열린다 (원문은 드라이브 대외비 문서, 여기엔 SHA-256만). 라이브 복사본은 제외
+  if (!copy) {
+    const KEY = 'lm27.betaPass', PASS = '4ca90a677e22029cb0ef996f72db092bca668c6eb3325ff25327eb1a01980fb1';
+    const G = Storage.prototype.getItem, St = Storage.prototype.setItem;   // 아래 'beta:' 접두어 바꿔치기 전 원래 함수
+    let ok = false; try { ok = G.call(localStorage, KEY) === PASS; } catch (e) {}
+    if (!ok) window.LM_GATE = new Promise(done => addEventListener('DOMContentLoaded', () => {
+      const d = document.createElement('div'); d.id = 'lm-gate';
+      d.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:#0b1020;color:#e8ecf5;font:15px/1.5 sans-serif;text-align:center';
+      d.innerHTML = '<form style="width:100%;max-width:340px"><b style="font-size:19px">LM27 베타 테스트</b><p style="margin:8px 0 16px;color:#9aa6bf">입장 비밀번호를 입력해 주세요</p><input type="password" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #33405e;background:#141b30;color:#fff;font-size:16px"><p class="e" style="min-height:22px;margin:8px 0;color:#ff7b7b;font-size:13px"></p><button style="width:100%;padding:12px;border:0;border-radius:10px;background:#3b82f6;color:#fff;font-weight:800;font-size:15px">입장</button></form>';
+      document.body.appendChild(d);
+      const f = d.querySelector('form'), i = d.querySelector('input'); i.focus();
+      f.onsubmit = e => {
+        e.preventDefault();
+        if (window.LMHash && LMHash(i.value.trim().toLowerCase()) === PASS) { try { St.call(localStorage, KEY, PASS); } catch (x) {} d.remove(); done(); }
+        else { d.querySelector('.e').textContent = '비밀번호가 맞지 않습니다'; i.select(); }
+      };
+    }));
+  }
   if (own) { addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.textContent = 'BETA'; b.title = '베타 테스트 빌드'; b.style.cssText = 'position:fixed;left:6px;bottom:30px;z-index:99999;padding:2px 8px;border-radius:6px;background:#e2575c;color:#fff;font:700 11px/1.6 sans-serif;letter-spacing:.08em;opacity:.85'; document.body.appendChild(b); }); return; }
   const P = copy ? 'live:' : 'beta:', S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem, k = S.key, len = Object.getOwnPropertyDescriptor(S, 'length').get;
   const mine = st => { const out = [], n = len.call(st); for (let i = 0; i < n; i++) { const x = k.call(st, i); if (x && x.startsWith(P)) out.push(x.slice(P.length)); } return out; };
