@@ -407,9 +407,9 @@ footer .brand { font-size: 16px; }
         if (!r.ok) throw new Error(r.status);
         const rows = await r.json();
         if (!rows.length) { ol.innerHTML = '<li class="rk-wait">아직 기록이 없습니다. 첫 번째 감독이 되어 보세요!</li>'; continue; }
-        // 감독 티어 (게임 js/ranking.js Ranking.TIERS와 같은 기준)
+        // 감독 티어 (게임 js/ranking.js Ranking.TIERS · TOP과 같은 기준: 마스터 점수 이상에서 1~3위 챌린저 · 4~10위 그랜드마스터)
         const TI = [['아이언', 0, '#8b8f99'], ['브론즈', 400, '#b0703f'], ['실버', 1200, '#b9c4d4'], ['골드', 2500, '#e0b84f'], ['플래티넘', 4500, '#3fc6b2'], ['에메랄드', 7500, '#2ecc71'], ['다이아몬드', 12000, '#6aa8ff'], ['마스터', 20000, '#c06cff']];
-        const tier = (n, rank) => { let i = 0; while (i + 1 < TI.length && n >= TI[i + 1][1]) i++; if (i === TI.length - 1) return rank <= 10 ? ['챌린저', '#ffd86b'] : rank <= 50 ? ['그랜드마스터', '#ff5a5a'] : ['마스터', TI[i][2]]; const st = (TI[i + 1][1] - TI[i][1]) / 4, d = Math.min(3, Math.floor((n - TI[i][1]) / st)); return [`${TI[i][0]} ${['IV', 'III', 'II', 'I'][d]}`, TI[i][2]]; };
+        const tier = (n, rank) => { let i = 0; while (i + 1 < TI.length && n >= TI[i + 1][1]) i++; if (i === TI.length - 1) return rank <= 3 ? ['챌린저', '#ffd86b'] : rank <= 10 ? ['그랜드마스터', '#ff5a5a'] : ['마스터', TI[i][2]]; const st = (TI[i + 1][1] - TI[i][1]) / 4, d = Math.min(3, Math.floor((n - TI[i][1]) / st)); return [`${TI[i][0]} ${['IV', 'III', 'II', 'I'][d]}`, TI[i][2]]; };
         ol.innerHTML = rows.map((x, i) => {
           const d = x.detail || {}, n = Number(x.score) || 0;
           if (b === 'career') { const [tn, tc] = tier(n, i + 1); return `<li><i>${i + 1}</i><b>${esc(x.name)}<small class="rk-tg" style="--tc:${tc}">${tn}</small></b><em>${n.toLocaleString('ko-KR')}점</em></li>`; }
