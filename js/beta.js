@@ -13,20 +13,40 @@
   const copy = !own && !!window.LM_COPY; if (copy) window.LM_SITE = true;
   // 베타 서버 · 관리자 숨은 경로: 입장 비밀번호를 맞춰야 게임이 열린다 (원문은 드라이브 대외비 문서, 여기엔 SHA-256만). 라이브 복사본은 제외
   if (!copy) {
+    // 관리자 메뉴 › 관리 › '모든 베타 서버 잠그기'를 누르면 서버(Supabase beta_lock_ver) 번호가 바뀌고, 열려 있는 기기도 20초 안에 다시 잠긴다
     const KEY = 'lm27.betaPass', PASS = '4ca90a677e22029cb0ef996f72db092bca668c6eb3325ff25327eb1a01980fb1';
-    const G = Storage.prototype.getItem, St = Storage.prototype.setItem;   // 아래 'beta:' 접두어 바꿔치기 전 원래 함수
-    let ok = false; try { ok = G.call(localStorage, KEY) === PASS; } catch (e) {}
-    if (!ok) window.LM_GATE = new Promise(done => addEventListener('DOMContentLoaded', () => {
+    const G = Storage.prototype.getItem, St = Storage.prototype.setItem, R = Storage.prototype.removeItem;   // 아래 'beta:' 접두어 바꿔치기 전 원래 함수
+    const saved = () => { try { const [h, v] = String(G.call(localStorage, KEY) || '').split('|'); return h === PASS ? +v || 0 : null; } catch (e) { return null; } };
+    const server = async () => {   // 잠금 번호 (못 받으면 null → 지금 상태 유지)
+      try {
+        const C = typeof Cloud !== 'undefined' ? Cloud : null; if (!C || !C.URL) return null;
+        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 5000);
+        const r = await fetch(C.URL + '/rest/v1/rpc/beta_lock_ver', { method: 'POST', headers: { apikey: C.KEY, 'Content-Type': 'application/json' }, body: '{}', signal: ac.signal, cache: 'no-store' });
+        clearTimeout(tm); if (!r.ok) return null; const v = await r.json(); return Number.isFinite(+v) ? +v : null;
+      } catch (e) { return null; }
+    };
+    let ver = null, shown = null;
+    const lock = () => shown || (shown = new Promise(done => {
+      document.querySelectorAll('video,audio').forEach(m => { try { m.pause(); } catch (e) {} });
       const d = document.createElement('div'); d.id = 'lm-gate';
       d.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:#0b1020;color:#e8ecf5;font:15px/1.5 sans-serif;text-align:center';
       d.innerHTML = '<form style="width:100%;max-width:340px"><b style="font-size:19px">LM27 베타 테스트</b><p style="margin:8px 0 16px;color:#9aa6bf">입장 비밀번호를 입력해 주세요</p><input type="password" autocomplete="off" style="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #33405e;background:#141b30;color:#fff;font-size:16px"><p class="e" style="min-height:22px;margin:8px 0;color:#ff7b7b;font-size:13px"></p><button style="width:100%;padding:12px;border:0;border-radius:10px;background:#3b82f6;color:#fff;font-weight:800;font-size:15px">입장</button></form>';
       document.body.appendChild(d);
-      const f = d.querySelector('form'), i = d.querySelector('input'); i.focus();
+      const f = d.querySelector('form'), i = d.querySelector('input'); setTimeout(() => i.focus(), 50);
       f.onsubmit = e => {
         e.preventDefault();
-        if (window.LMHash && LMHash(i.value.trim().toLowerCase()) === PASS) { try { St.call(localStorage, KEY, PASS); } catch (x) {} d.remove(); done(); }
+        if (window.LMHash && LMHash(i.value.trim().toLowerCase()) === PASS) { try { St.call(localStorage, KEY, PASS + '|' + (ver ?? saved() ?? 0)); } catch (x) {} d.remove(); shown = null; done(); }
         else { d.querySelector('.e').textContent = '비밀번호가 맞지 않습니다'; i.select(); }
       };
+    }));
+    window.LM_GATE = new Promise(open => addEventListener('DOMContentLoaded', async () => {
+      const s = saved(); ver = await server();
+      if (s === null || (ver !== null && s !== ver)) await lock();
+      open();
+      setInterval(async () => {   // 관리자가 잠그면 열려 있는 화면에도 바로 비밀번호 창
+        if (shown) return; const v = await server(); if (v === null) return; ver = v;
+        if (saved() !== v) { try { R.call(localStorage, KEY); } catch (e) {} lock(); }
+      }, 20000);
     }));
   }
   if (own) { addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.textContent = 'BETA'; b.title = '베타 테스트 빌드'; b.style.cssText = 'position:fixed;left:6px;bottom:30px;z-index:99999;padding:2px 8px;border-radius:6px;background:#e2575c;color:#fff;font:700 11px/1.6 sans-serif;letter-spacing:.08em;opacity:.85'; document.body.appendChild(b); }); return; }

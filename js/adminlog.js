@@ -230,6 +230,13 @@ const AdminLog = {
     };
     body.querySelectorAll('.al-seg2 button').forEach(t => t.onclick = () => { this.banMode = t.dataset.m; const keep = ip.value; this.banView(body); body.querySelector('.al-ban-ip').value = keep; body.querySelector('.al-ban-ip').focus(); });
     ip.onkeydown = e => { if (e.key === 'Enter') body.querySelector('.al-ban-go').click(); };
+    // 맨 아래: 모든 베타 서버 잠그기 (서버 잠금 번호 +1 → 모든 기기의 베타 화면에 입장 비밀번호 창)
+    body.insertAdjacentHTML('beforeend', '<h4 class="al-sub">베타 서버</h4><button class="al-beta-lock" style="width:100%;padding:12px;border:0;border-radius:10px;background:#e2575c;color:#fff;font-weight:800;font-size:14px;cursor:pointer">🔒 모든 베타 서버 잠그기</button><p class="al-beta-msg" style="min-height:1.2em;margin:8px 0;font-size:13px;opacity:.85">누르면 모든 기기의 베타 서버에 입장 비밀번호 창이 바로 뜹니다 (열려 있는 화면은 20초 안에)</p>');
+    body.querySelector('.al-beta-lock').onclick = async () => {
+      if (!confirm('모든 베타 서버를 잠글까요? 모든 기기에서 입장 비밀번호를 다시 입력해야 합니다')) return;
+      const m = body.querySelector('.al-beta-msg');
+      try { const r = await this.call('admin_beta_lock'); m.textContent = r && r.ok ? `잠갔어요 (잠금 ${r.ver}번째) · 모든 기기에 비밀번호 창이 뜹니다` : '실패했어요'; } catch (e) { m.textContent = e.message; }
+    };
   },
   reasonBox(ip, done) {
     const w = document.createElement('div'); w.className = 'al-modal';
