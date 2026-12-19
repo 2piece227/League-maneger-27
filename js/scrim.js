@@ -53,8 +53,19 @@ const Scrim = {
     Inbox.push({ from: { name: `${((t.staff || [])[1] || (t.staff || [])[0] || {}).name || '코치'} 코치`, role: 'coach' }, subject: `${o.short} 스크림 결과 ${s.result}`, link: 'training-scrims',
       body: `${Sim.josa(o.name, '과', '와')}의 스크림 ${n}판을 ${Sim.josa(s.result, '으로', '로')} 마쳤습니다.\n\n${w > n / 2 ? '준비한 운영이 잘 통했습니다.' : w === n / 2 ? '주고받은 스크림이었습니다. 보완할 점을 정리하겠습니다.' : '초반 설계에서 밀렸습니다. 다음 스크림 전에 보완하겠습니다.'}` });
     if (App.state.draft && App.state.draft.scrim === id) App.state.draft = null;
+    if (App.state.plans) delete App.state.plans['scrim:' + id];   // 끝난 스크림의 밴픽 기록은 더 쓰지 않는다 (예전에는 세이브에 계속 쌓였다)
+    // 결과가 나오면 바로 저장: 예전에는 날짜를 넘길 때만 저장해, 스크림 뒤 페이지가 다시 읽히면(휴대폰 메모리 부족 · 탭 전환) 스크림과 그날 진행이 사라졌다 — 제보
+    //   판타지 보상 · 기록(js/fantasy.js · actlog.js의 감싼 finish)까지 반영된 뒤 저장하도록 한 박자 뒤에
+    setTimeout(() => { try { SaveSystem.autosave(); SaveSystem.keep(true); } catch (e) { console.warn('[scrim] 저장', e); } }, 0);
   },
 };
+
+// 밴픽 기록(App.state.plans)은 그날 경기 계산에만 쓴다: 7일 지난 것은 지워 세이브 크기 · 저장 부담을 줄인다
+Engine.on(today => {
+  const P = App.state.plans; if (!P) return;
+  const old = Store.addDays(today, -7);
+  Object.keys(P).forEach(k => { const d = P[k] && P[k].date; if (!d || d < old) delete P[k]; });
+});
 
 // 답장 · 지나간 스크림은 코치가 대신
 Engine.on(today => {
