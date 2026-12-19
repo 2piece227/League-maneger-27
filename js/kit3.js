@@ -6,7 +6,7 @@
 //  명세 모양 (요약 — 자세한 것은 docs/kit3-design.md 4절)
 //   Kit3.def('Poppy', {
 //     dm: { Q2: { t, b, r } },                 // 데이터에 없는 피해 표 (형식은 data/skill-dmg.json)
-//     P: { hit(g, a, v, ctx), tick(g, a), take(g, a, v, ctx), kill(g, a, v), cast(g, a, sk, hits), init(g, a), fight(g, a, f), amp(g, a, v, skill) },
+//     P: { hit(g, a, v, ctx), tick(g, a), take(g, a, v, ctx), revive(g, v, rv, src) → false면 부활 취소, kill(g, a, v), cast(g, a, sk, hits), init(g, a), fight(g, a, f), amp(g, a, v, skill) },
 //     Q: { shape: 'line', r: 430, w: 160, spd, hit: 'sure', fx: [ {dmg:'Q'}, {slow:.2, dur:1} ], self: [...], after: [...], use: 'always' },
 //     R: { modes: { tap: {...}, full: {...} } } · { toggle: {...} } · { stages: [ {...}, {...} ], win: 4 } · { chan: 2.5, tick: [...] } · { ammo: { n: 2, re: [..] } }
 //   });
@@ -757,7 +757,11 @@ const Kit3 = {
     if (v.k3 && fr >= v.hp && fr > 0) {
       const t = T(g);
       if (K.is(v, 'nodie', t)) fr = Math.max(0, v.hp - .01);
-      else { const rv = K.live(v, t).find(x => x.type === 'revive'); if (rv) { K.clear(v, x => x === rv); fr = 0; v.hp = rv.v; K.add(g, v, 'stasis', 1, 2, v, { id: 'rev:' + (rv.id || '') }); K.add(g, v, 'untarget', 1, 2, v); } }
+      else { const rv = K.live(v, t).find(x => x.type === 'revive');
+        // 부활은 여기서 쓰인다: 패시브의 revive 계기(재사용 대기 시작 · 깨짐 판정)를 먼저 부른다. false면 부활 없이 죽는다
+        //   (예전에는 애니비아가 맞는 쪽 계기(take)에서 대기를 셌는데, 부활이 여기서 먼저 쓰여 대기가 안 걸려 매번 부활했다 — 제보)
+        if (rv) { const Pv = on(v) && K.P(v), ok = !(Pv && Pv.revive) || Pv.revive(g, v, rv, a) !== false; K.clear(v, x => x === rv);
+          if (ok) { fr = 0; v.hp = rv.v; K.add(g, v, 'stasis', 1, 2, v, { id: 'rev:' + (rv.id || '') }); K.add(g, v, 'untarget', 1, 2, v); } } }
     }
     return old.call(this, g, a, v, fr, f, opt);
   });

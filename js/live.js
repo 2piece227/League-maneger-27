@@ -1051,6 +1051,8 @@ const Live = {
     if (over && S.scrim) Scrim.finish(S.scrim, S.series);
     // 시리즈가 안 끝났으면 라커룸을 바로 준비해 둔다 (새로고침해도 라커룸으로 이어진다)
     if (!over) Locker.prepare(S, g);
+    // 세트마다 진행을 바로 남긴다: 시리즈 중간에 페이지가 다시 읽혀도 '이어하기'로 라커룸부터 이어진다 (스크림 끝은 Scrim.finish가 저장)
+    if (!(over && S.scrim)) try { SaveSystem.keep(true); } catch (e) { console.warn('[live] 저장', e); }
     // 상단 매치 스코어 갱신
     set2('.lv-sp.b', this.pips(sc.B, sc.need, 'b')); set2('.lv-sp.r', this.pips(sc.R, sc.need, 'r'));
     const mine = w.t.id === my, us = S.teams.B === my ? 'B' : 'R', them = us === 'B' ? 'R' : 'B';
