@@ -161,7 +161,7 @@ const SaveSystem = {
       date: Clock.today(),
       label: `${state.fantasy ? '[판타지] ' : ''}${m.displayName || m.name || '감독'} · ${team ? team.name : '팀 없음'}`, fantasy: !!state.fantasy,
       team: team ? { id: team.id, short: team.short, logo: team.logo, league: team.league } : null,
-      state: JSON.parse(JSON.stringify(state)),
+      state,   // 복사하지 않는다: 저장하는 쪽(Store.set)이 곧바로 문자열로 바꾼다 (예전에는 통째로 한 번 더 복사해, 긴 세이브에서 저장 순간 메모리가 크게 뛰었다)
     };
   },
   canSave() { return !!(App.state.manager && App.state.teamId); },
