@@ -1,0 +1,122 @@
+{
+ "year": 2022,
+ "note": "2022 시작 선수 특성 지정 (data/traits.json의 give와 같은 형식). 지금 커리어의 전용 특성을 그대로 옮기고 2026-12-19 사용자가 정한 특성을 더함. 나머지는 traits.json의 auto 규칙으로 채운다. 판타지 카드 특성은 쓰지 않는다",
+ "give": {
+  "22-kingen": [
+   "stamina",
+   "shonen",
+   "worlds"
+  ],
+  "22-bin": [
+   "big-game",
+   "lck-killer"
+  ],
+  "22-scout": [
+   "big-game"
+  ],
+  "22-faker": [
+   "clutch",
+   "immortal",
+   "worlds"
+  ],
+  "22-kiin": [
+   "shield",
+   "otp"
+  ],
+  "22-ruler": [
+   "kill-catch",
+   "ruler"
+  ],
+  "22-aiming": [
+   "kill-catch"
+  ],
+  "22-zeus": [
+   "lone-wolf"
+  ],
+  "22-gumayusi": [
+   "selfless",
+   "obj-thief",
+   "worlds"
+  ],
+  "22-kanavi": [
+   "why-yours"
+  ],
+  "22-doran": [
+   "dice",
+   "daehwang"
+  ],
+  "22-on": [
+   "dice",
+   "on-god"
+  ],
+  "22-chovy": [
+   "cs-king",
+   "white-tiger"
+  ],
+  "22-teddy": [
+   "cs-king",
+   "human-nexus"
+  ],
+  "22-delight": [
+   "kitten"
+  ],
+  "22-kellin": [
+   "kitten"
+  ],
+  "22-viper": [
+   "adc-god"
+  ],
+  "22-keria": [
+   "reverse"
+  ],
+  "22-showmaker": [
+   "librarian",
+   "silver-scraps"
+  ],
+  "22-bdd": [
+   "maestro",
+   "agumon"
+  ],
+  "22-caps": [
+   "crown"
+  ],
+  "22-zeka": [
+   "stamina",
+   "shonen",
+   "worlds"
+  ],
+  "22-canyon": [
+   "north-bear"
+  ],
+  "22-jackeylove": [
+   "fast-ending"
+  ],
+  "22-oner": [
+   "ochangseop"
+  ],
+  "22-xiaohu": [
+   "chunjie"
+  ],
+  "22-knight-zhuo-ding": [
+   "golden-left"
+  ],
+  "22-juhan": [
+   "shonen"
+  ],
+  "22-deft": [
+   "shonen"
+  ],
+  "22-beryl": [
+   "shonen"
+  ],
+  "22-peanut": [
+   "ossns"
+  ],
+  "22-nuguri": [
+   "perfectionist"
+  ],
+  "22-umti": [
+   "early-jungle"
+  ]
+ }
+}

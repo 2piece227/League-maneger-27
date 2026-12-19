@@ -529,6 +529,48 @@
     }
    },
    "exclusive": true
+  },
+  {
+   "id": "shonen",
+   "icon": "📖",
+   "name": "소년 만화",
+   "desc": "기적이 일어날 확률이 높아집니다. 불리한 경기를 뒤집는 힘이 커집니다.",
+   "fx": {
+    "behindScale": 2.5
+   }
+  },
+  {
+   "id": "ossns",
+   "icon": "🧭",
+   "name": "ㅇㅅㄴㅅ",
+   "desc": "운영 능력치가 오릅니다.",
+   "fx": {
+    "at": {
+     "mapAwareness": 2,
+     "rotation": 2,
+     "objective": 2,
+     "vision": 1,
+     "teamfight": 1
+    }
+   }
+  },
+  {
+   "id": "perfectionist",
+   "icon": "🎯",
+   "name": "완벽주의",
+   "desc": "컨디션의 영향이 커집니다. 컨디션이 좋으면 더 잘하고, 나쁘면 더 아쉽습니다.",
+   "fx": {
+    "formFx": 1.5
+   }
+  },
+  {
+   "id": "early-jungle",
+   "icon": "⏱️",
+   "name": "15분 세체정",
+   "desc": "경기 시작 후 15분까지 기량이 오릅니다.",
+   "fx": {
+    "earlyOvr": 3
+   }
   }
  ],
  "give": {
