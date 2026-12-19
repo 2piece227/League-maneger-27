@@ -3,7 +3,7 @@
  "note": "2022 시작 선수 특성 지정 (data/traits.json의 give와 같은 형식). 지금 커리어의 전용 특성을 그대로 옮기고 2026-12-19 사용자가 정한 특성을 더함. 나머지는 traits.json의 auto 규칙으로 채운다. 판타지 카드 특성은 쓰지 않는다",
  "give": {
   "22-kingen": [
-   "stamina",
+   "big-game",
    "shonen",
    "worlds"
   ],
