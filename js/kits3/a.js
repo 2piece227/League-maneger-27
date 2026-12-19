@@ -60,7 +60,8 @@
       // 부활: 240초마다 한 번. 알(6초)이 버티면 알 체력으로 — 싸움 한가운데선 자주 깨진다(근처 적 수로 확률)
       tick(g, a) { const k = K.st(a), t = K.t(g); if (t - k.egg > 240 && !K.is(a, 'revive', t)) K.add(g, a, 'revive', .35, 9999, a, { id: 'egg' }); },
       // 부활이 쓰이는 순간 (엔진 kit3.js deal): 재사용 대기는 알이 깨져도 시작. 근처 적이 많으면 알이 깨져 그대로 죽는다
-      revive(g, v) {
+      revive(g, v, rv) {
+        if (rv.id !== 'egg') return true;   // 다른 챔피언이 걸어 준 부활(레나타 W · 질리언 R)은 건드리지 않는다
         K.st(v).egg = K.t(g);
         const n = g.pl.filter(q => q.side !== v.side && !q.dead && D(q, v) < 5).length;
         return !(g.r() < Math.min(.85, n * .22));

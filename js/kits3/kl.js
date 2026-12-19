@@ -449,7 +449,7 @@
   K.def('Kayn', {
     dm: { QD: { t: 'p', b: [0], r: [[[65], 'ad'], [[6], 'tmax', { bad: 3.5 }]] }, RD: { t: 'p', b: [0], r: [[[15], 'tmax', { bad: 10 }]] } },
     P: {
-      tick(g, a) { const k = K.st(a); if (inFight(g, a)) k.lastF = K.t(g); kOrbTick(g, a); },
+      tick(g, a) { const k = K.st(a); if (inFight(g, a) && a.k3.fid) k.lastF = K.t(g); kOrbTick(g, a); },   // fid: 싸움 시작 계기(fight)가 이미 돈 뒤에만 — 같은 초에 먼저 적으면 싸움 시작 효과가 안 나왔다
       fight(g, a) { const k = K.st(a), t = K.t(g); if (kForm(a) === 'S' && t - (k.lastF ?? -99) > 8) K.add(g, a, 'kaynS', 1, 3, a); },
       kill(g, a, v) { kOrb(g, a, v, [6, 7]); },
       deal(g, a, v, ctx) {
@@ -516,7 +516,7 @@
   const evo = (a, k) => ({ Q: 6, E: 11, W: 16 })[k] <= a.lvl;
   K.def('Khazix', {
     P: {
-      tick(g, a) { if (inFight(g, a)) K.st(a).lastF = K.t(g); },
+      tick(g, a) { if (inFight(g, a) && a.k3.fid) K.st(a).lastF = K.t(g); },   // 케인과 같은 이유 (싸움 시작 계기보다 먼저 적지 않게)
       fight(g, a) { const k = K.st(a), t = K.t(g); if (t - (k.lastF ?? -99) > 6) K.add(g, a, 'unseen', 1, 10, a); },
       hit(g, a, v, ctx) { if (!K.is(a, 'unseen', K.t(g))) return; K.clear(a, x => x.type === 'unseen'); ctx.r.m += L(a, 17, 136) + .5 * ctx.A.bonusAD; K.add(g, v, 'ms', -.25, 2, a, { id: 'khaP' }); },
       kill(g, a) { if (evo(a, 'E')) a.cd2.E = K.t(g); },
