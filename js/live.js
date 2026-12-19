@@ -168,7 +168,8 @@ const Live = {
     const mw = cover ? Math.max(VW, VH * r) : Math.min(VW, this.mAvail * r);
     this.vw = VW; this.vh = VH; this.mw = Math.round(mw); this.mh = Math.round(mw / r);
     map.style.width = this.mw + 'px'; map.style.height = this.mh + 'px';
-    const d = Math.min(2, window.devicePixelRatio || 1), cv = v.querySelector('.lv-cv');
+    if (this.mob == null) this.mob = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+    const d = Math.min(this.mob ? 1.5 : 2, window.devicePixelRatio || 1), cv = v.querySelector('.lv-cv');   // 휴대폰은 1.5배까지 (그림 메모리 절반 가까이)
     if (cv) { cv.width = Math.round(VW * d); cv.height = Math.round(VH * d); this.dpr = d; this.ctx = cv.getContext('2d'); }
     const mc = this.el.querySelector('.lv-mini canvas');
     if (mc) { const box = mc.parentNode, s = Math.max(60, Math.min(box.clientWidth, box.clientHeight) - 8); mc.style.width = mc.style.height = s + 'px'; mc.width = mc.height = Math.round(s * d); this.ms = s; this.mctx = mc.getContext('2d'); }
