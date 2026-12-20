@@ -217,7 +217,7 @@ const Music = {
   },
   setOn(on) {
     this.pref.on = on; this.save(); $('#mu-on', this.el).checked = on;
-    if (on) { this.unlocked = true; this.start(); } else this.pause();
+    if (on) { this.unlocked = true; this.start(); } else { this.pause(); this.dropSC(); }
     this.paint();
   },
   async start() {
@@ -297,6 +297,8 @@ const Music = {
     let k = 1; clearInterval(this._fade);
     this._fade = setInterval(() => { k -= .1; this.fadeK = Math.max(0, k); this.applyVol(); if (k <= 0) { clearInterval(this._fade); this.fadeK = 1; then(); } }, 60);
   },
+  // 음악을 끄면 숨은 사운드클라우드 재생기(웹페이지 하나만큼 메모리를 쓴다)를 내려놓는다. 다시 켜면 withSC가 새로 만든다 (2.0.4)
+  dropSC() { const f = this.el && $('.mu-sc iframe', this.el); if (!f) return; f.remove(); this.w = null; this.ready = false; this._loading = false; this._q = []; },
   // 사운드클라우드 퍼가기 재생기: 처음 한 번만 만든다 (소리만 쓰므로 화면 밖에 둔다)
   withSC(fn) {
     if (this.ready) return fn();

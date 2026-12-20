@@ -1091,3 +1091,5 @@ const Live = {
 };
 
 Views['match-live'] = el => Live.render(el);
+// 중계 화면을 떠나면 그림판 참조와 안개용 보조 그림판(중계 화면 크기만큼 메모리)을 놓아준다. 경기 상태(Live.g)는 그대로 — 다시 들어오면 새로 만든다 (2.0.4)
+if (typeof Router !== 'undefined' && Router.onRoute) Router.onRoute(r => { if (r === 'match-live') return; Live.ctx = null; if (Live.fog) { Live.fog.width = Live.fog.height = 0; Live.fog = null; } });
