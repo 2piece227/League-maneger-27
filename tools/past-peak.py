@@ -98,13 +98,15 @@ for pid, x in A['players'].items():
     p = CL.get(pid) or BASE.get(pid) or {}
     bd = p.get('birthdate') or p.get('birth')
     link = (p.get('link') or '').lower()
-    if not bd or not link: continue
-    if age_on(bd) > MAX_AGE: continue
+    if not link: continue
+    # 생년월일이 없는 선수(LDL 등)는 나이 대신 실제 기록만 본다: 이후에 더 잘했으면 오르고, 아니면 지금 OVR 그대로
+    if bd and age_on(bd) > MAX_AGE: continue
     cand = [(x['ovr'], str(Y))] + [(YEARS[y][link][0], str(y)) for y in YEARS if link in YEARS[y]] + ([(live[link], f'{LIVE_YEAR}(지금 게임)')] if link in live else [])
     best = max(cand)
     v = MANUAL.get(pid, best[0])
     out[pid] = min(99, max(x['ovr'], v))
     detail[pid] = {'by': '직접' if pid in MANUAL else best[1], 'path': {c[1]: c[0] for c in cand}}
-json.dump({'year': Y, 'rand': RAND, 'note': f'잠재력(최고 OVR) = 실제 커리어 정점 (tools/past-peak.py). {Y}년 1월 1일 기준 {MAX_AGE}세 이하. 게임은 세이브마다 ±{RAND}',
+    if not bd: detail[pid]['noBirth'] = 1
+json.dump({'year': Y, 'rand': RAND, 'note': f'잠재력(최고 OVR) = 실제 커리어 정점 (tools/past-peak.py). {Y}년 1월 1일 기준 {MAX_AGE}세 이하(생년월일 없으면 기록만 봄). 게임은 세이브마다 ±{RAND}',
            'players': out, 'detail': detail}, open(os.path.join(PD, f'{Y}-potential.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 print(f'잠재력 {len(out)}명 (해마다 기록: {", ".join(f"{y} {len(v)}명" for y, v in YEARS.items())} · 지금 게임 {len(live)}명)')
