@@ -255,7 +255,8 @@ const Music = {
     if (t.src) {
       if (this.w && this.ready) this.w.pause();
       this.mkAudio();
-      this.audio.src = t.src; if (t.start) { const a = this.audio; a.addEventListener('loadedmetadata', () => { if (this.track() === t) a.currentTime = t.start; }, { once: true }); }   // 곡을 빨리 넘기면 다음 곡에 시작 위치가 붙지 않게 this.applyVol(); if (play) this.audio.play().catch(() => this.set(false));
+      this.audio.src = t.src; if (t.start) { const a = this.audio; a.addEventListener('loadedmetadata', () => { if (this.track() === t) a.currentTime = t.start; }, { once: true }); }   // 곡을 빨리 넘기면 다음 곡에 시작 위치가 붙지 않게
+      this.applyVol(); if (play) this.audio.play().catch(() => this.set(false));   // (예전에는 이 줄이 위 주석 안에 들어가 있어 다음 곡이 저절로 재생되지 않았다)
       return;
     }
     if (this.audio) this.audio.pause();
@@ -264,6 +265,7 @@ const Music = {
       if (play) this._to = setTimeout(() => { if (this.track() === t && !this.playing && !this.held) this.skip(t); }, 15000);   // 15초 안에 안 나오면(지워진 곡 등) 다음 곡
       this.w.load(this.url(t), { auto_play: !!play, show_artwork: true, visual: false, callback: () => {
         this.applyVol();
+        if (play && this.track() === t && !this.held) this.w.play();   // auto_play만으로는 곡이 바뀐 뒤 바로 재생되지 않는 경우가 있어 직접 한 번 더 튼다
         this.w.getCurrentSound(s => { if (s && s.artwork_url) { this.art[this.url(t)] = s.artwork_url.replace('-large', '-t300x300'); this.paint(); } });
       } });
     });
