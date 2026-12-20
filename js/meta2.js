@@ -156,7 +156,8 @@ const Meta2 = {
   lightDraft(t1, t2, r, prev) {
     const L = [Draft.lineup(t1), Draft.lineup(t2)]; if (L.some(l => l.filter(Boolean).length < 5)) return null;
     const used = new Set(prev.flatMap(x => [...((x.picks || {}).B || []), ...((x.picks || {}).R || [])].map(p => p.c))), T = [t1, t2], bans = { B: [], R: [] }, picks = { B: [], R: [] };
-    const top = (t, k) => { const live = this.live().filter(x => this.seenKey(t, x) >= .3).map(x => [x.c, this.seenKey(t, x) + .2]); const L2 = [...live, ...Champions.list.map(ch => [ch.id, this.seen(t, ch.id)])].filter(([c]) => !used.has(c) && !bans.B.includes(c) && !bans.R.includes(c)).sort((a, b) => b[1] - a[1]).slice(0, 12); return L2; };
+    const pre = new Map();   // 팀별 후보 목록은 이 밴픽 안에서 바뀌지 않아 한 번만 만든다 (밴마다 다시 만들던 것 — 같은 순서 · 같은 값)
+    const top = (t, k) => { let A = pre.get(t); if (!A) { const live = this.live().filter(x => this.seenKey(t, x) >= .3).map(x => [x.c, this.seenKey(t, x) + .2]); pre.set(t, A = [...live, ...Champions.list.map(ch => [ch.id, this.seen(t, ch.id)])]); } const L2 = A.filter(([c]) => !used.has(c) && !bans.B.includes(c) && !bans.R.includes(c)).sort((a, b) => b[1] - a[1]).slice(0, 12); return L2; };
     ['B', 'R'].forEach((k, i) => { for (let j = 0; j < 5; j++) { const L2 = top(T[i], k), c = L2.length ? Mastery.wpick(L2, r()) : null; if (c) bans[k].push(c); } });
     const out = new Set([...used, ...bans.B, ...bans.R]);
     ['B', 'R'].forEach((k, i) => L[i].forEach(p => {

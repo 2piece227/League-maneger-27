@@ -204,12 +204,14 @@ const Draft = {
     const i = S.step, kind = this.ORDER[i][1], w = ((this.M.by_mode || {}).fearless || this.M.phases)[this.PHASE_OF(i)] || this.M.phases[this.PHASE_OF(i)],   // 게임은 피어리스 규칙이라 피어리스 시기 가중치
       taken = this.taken(S), r20 = this.coachR(S, k) / 20, joker = Coach.has(this.side(S, k), 'joker');
     const insight = .5 + .5 * r20, W = w.map((v, j) => [2, 7, 8].includes(j) ? v * insight : v);
-    const out = [];
-    Champions.list.forEach(ch => {
+    const out = [], L0 = this.lineup, lc = new Map();
+    // 이 추천 안에서는 라인업이 바뀌지 않는다: 팀마다 한 번만 짠다 (챔피언마다 두 번씩 다시 짜던 것 — 같은 결과)
+    this.lineup = function (t, raw) { if (raw !== undefined) return L0.call(this, t, raw); if (!lc.has(t)) lc.set(t, L0.call(this, t)); return lc.get(t); };
+    try { Champions.list.forEach(ch => {
       const c = ch.id; if (taken.has(c)) return;
       const f = this.feats(S, k, c); if (kind === 'pick' && !f.x[4]) return;
       out.push({ c, f, s: W.reduce((a, v, j) => a + v * f.x[j], 0) + (kind === 'pick' ? this.slotRole(S, c, k) : 0) + (kind === 'ban' ? this.planBan(S, k, c) : 0) + (G.rand(`${S.id}:${i}:${k}:${c}`, 'cn') - .5) * Math.max(0, 1 - r20) * 1.6 + (joker && kind === 'pick' && f.x[0] < .08 ? f.x[1] * .5 : 0) });   // 조커픽: 메타 밖이어도 선수가 잘하는 챔피언
-    });
+    }); } finally { this.lineup = L0; }
     out.sort((a, b) => b.s - a.s);
     return out.slice(0, n).map(x => ({ c: x.c, s: x.s, role: kind === 'pick' ? this.bestRole(S, k, x.c) : undefined, why: this.reasons(x, W, kind) }));
   },

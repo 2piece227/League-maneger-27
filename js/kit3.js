@@ -820,6 +820,12 @@ const Kit3 = {
   K.castCount = function (g) {   // g.sk는 4초만 남으니 매 초 새 기록만 센다 (e.nc 표시)
     for (const e of g.sk || []) { if (e.nc) continue; e.nc = 1; const p = g.pl[e.i]; if (p && e.key && String(e.key).length <= 2) { const k = String(e.key)[0]; (p.nC ||= {})[k] = (p.nC[k] || 0) + 1; } }
   };
+  //  정리에 쓸 수 있는 스킬 (스킬 목록과 솔랭 데이터 유무로만 정해지는 조건 — 예전에는 매초 스킬마다 다시 따졌다. 순서 · 결과는 같다)
+  //   솔랭 맞추기에서는 피해 없는 스킬(돌진 · 분신 · 자기 강화)과 재시전 스킬 첫 단계도 쓴다 (재시전은 단계 수만큼 센다). 아군에게 거는 스킬은 빼고
+  K.farmKit = function (a, q) {
+    const kit = this.kit(a), f = q ? '_fq' : '_fn'; if (kit[f]) return kit[f];
+    return (kit[f] = kit.filter(sk => { const sp = sk.k3, k = sk.key; return !(k.length > 1 || k === 'R' || (!sk.dmg && !(q && sk.kind !== 'ally')) || (sk.stage != null && !(q && sk.stage === 0)) || sk.mode && sk !== kit.find(x => x.key === k) || sp.ammo || sp.toggle || sp.chan || sp.form || sp.need || sp.noFarm); }));
+  };
   K.farmTick = function (g) {
     const S = Sim, F = this.FARM, busy = S.busySet(g), t = g.t, SQ = Sim3.SC || {};
     this.castCount(g);
@@ -830,11 +836,9 @@ const Kit3 = {
       // 가장 가까운 상대 거리 한 번만 (예전: 가까운 상대가 있나 + 가장 가까운 거리를 따로 — 같은 상대들 · 같은 거리라 결과는 같다)
       let dn = 99; for (const q of g.pl) if (q.side !== a.side && !q.dead && !q.recall) dn = Math.min(dn, S.dist(q.pos, a.pos));
       if (dn < (a.role === 'JGL' ? 9 : 4)) continue;   // 라인에서는 맞상대가 보여도 웨이브에 쓴다
-      for (const sk of this.kit(a)) {
+      const q = F.sq && SQ[a.c] && SQ[a.c].g >= 8 ? SQ[a.c].perMin : null;   // 챔피언마다 한 번 (예전: 스킬마다 같은 값)
+      for (const sk of this.farmKit(a, !!q)) {
         const sp = sk.k3, k = sk.key;
-        const q = F.sq && SQ[a.c] && SQ[a.c].g >= 8 ? SQ[a.c].perMin : null;
-        //  솔랭 맞추기에서는 피해 없는 스킬(돌진 · 분신 · 자기 강화)과 재시전 스킬 첫 단계도 쓴다 (재시전은 단계 수만큼 센다). 아군에게 거는 스킬은 빼고
-        if (k.length > 1 || k === 'R' || (!sk.dmg && !(q && sk.kind !== 'ally')) || (sk.stage != null && !(q && sk.stage === 0)) || sk.mode && sk !== this.kit(a).find(x => x.key === k) || sp.ammo || sp.toggle || sp.chan || sp.form || sp.need || sp.noFarm) continue;
         if (!this.ready(g, a, sk)) continue;
         const need = q && (q[k] || 0) * t / 60 * F.sq - ((a.nC || {})[k] || 0);
         if (q && !(need > 0)) continue;
