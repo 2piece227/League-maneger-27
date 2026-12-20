@@ -1,14 +1,13 @@
 # 과거 시즌 능력치 자동 산정 (1군 + 2군) — 지금 선수용 tools/attr-auto.py 와 같은 방식
 #   입력: data/past/{YEAR}-stats.json (tools/scrape/past-stats.mjs), {YEAR}.json, {YEAR}-ovr.json (기준 선수 OVR), {YEAR}-auto.json (꾸준함 · 올프로 · 우승, tools/past-ovr.py)
 #         data/leagues.json (리그 등급: 평균 보정 off · 기록 폭 scale · 상한 cap)
-#   출력: data/past/{YEAR}-attrs.json (선수별 세부 능력치 · OVR), {YEAR}-cl.json (2군 선수 명단), {YEAR}-potential.json (2군 22세 이하 잠재력)
+#   출력: data/past/{YEAR}-attrs.json (선수별 세부 능력치 · OVR), {YEAR}-cl.json (2군 선수 명단) (잠재력은 tools/past-peak.py)
 #   attr-auto.py 와 같은 것: 지표(KDA · 킬 관여 · 데스 · 분당 CS · 골드 비중 · 분당 딜 · 시야 · 킬 비중 · 승률), 리그 안 표준화, 판수 적으면 평균 쪽으로,
-#     포지션별 비중, 팀 명성, 국제전 가산, 기준 선수로 눈금(최소제곱, 최소 기울기), 리그 등급 보정, 세부 능력치 배분, 2군 잠재력
+#     포지션별 비중, 팀 명성, 국제전 가산, 기준 선수로 눈금(최소제곱, 최소 기울기), 리그 등급 보정, 세부 능력치 배분
 #   과거 시즌만 더하는 것: 꾸준함(스프링 · 서머 차이 감점) · 올프로/MVP · 우승 (EXTRA 배), 적게 뛴 선수 감점(FEW),
 #     기준 아닌 선수가 포지션 기준 최저값을 넘으면 넘은 만큼의 절반(OVER)
 # 실행: YEAR=2022 python3 tools/past-ovr.py && YEAR=2022 python3 tools/past-attr.py
 import json, math, os, re, unicodedata
-from datetime import date
 
 Y = int(os.environ.get('YEAR', '2022'))
 ROOT = os.path.join(os.path.dirname(__file__), '..', 'data')
@@ -156,27 +155,12 @@ out = {}
 for r in rows:
     out[r['id']] = {**build(r), 'lvl': r['lvl'], 'league': r['lgkey'], 'team': r['s']['team'], 'g': r['s']['g'], 'pi': round(r['pi'], 2)}
 
-# ---------- 2군 잠재력 (attr-auto.py 와 같게, 기준일 = 그해 1월 1일) ----------
-POT_K, POT_AGE, REFD = 7.5, {16: 11, 17: 10, 18: 8, 19: 6, 20: 5, 21: 3, 22: 2}, date(Y, 1, 1)
-def age_on(bd):
-    y, m, d = map(int, bd[:10].split('-'))
-    return REFD.year - y - ((REFD.month, REFD.day) < (m, d))
-pot = {}
-for r in rows:
-    s = r['s']
-    if r['lvl'] != 'cl' or not s.get('birth'): continue
-    ag = age_on(s['birth'])
-    if ag > 22: continue
-    L1 = LG['leagues'].get({'LCK Challengers League': 'LCK', 'LoL Development League': 'LPL', 'NA Academy League': 'LCS'}.get(r['lgkey'], 'LCK'), LG['default'])
-    w = s['g'] / (s['g'] + 60)
-    v = a + POT_K * r['pi'] * w * L1['scale'] + L1['off'] + POT_AGE.get(ag, POT_AGE[17] if ag < 17 else 0)
-    pot[r['id']] = min(99, max(r['ovr'], round(v)))
+# 잠재력은 tools/past-peak.py (실제 커리어 정점)
 
 cl = [{'id': r['id'], 'name': r['s'].get('name') or r['s']['link'], 'realName': r['s'].get('realName'), 'nativeName': r['s'].get('nativeName'), 'role': r['role'],
        'team': r['s']['team'], 'circuit': r['lgkey'], 'nation': r['s'].get('nation'), 'birthdate': r['s'].get('birth'), 'link': r['s']['link'], 'g': r['s']['g']} for r in rows if r['lvl'] == 'cl']
 J2 = lambda name, obj: json.dump(obj, open(os.path.join(PD, f'{Y}-{name}.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 J2('attrs', {'year': Y, 'note': '과거 시즌 능력치 (tools/past-attr.py, 지금 선수용 attr-auto.py 와 같은 방식 + 꾸준함 · 올프로 · 우승). 기준 선수는 OVR만 정한 값', 'scale': {'a': round(a, 2), 'b': round(b, 2)}, 'players': out})
 J2('cl', {'year': Y, 'note': '2군 선수 명단 (LCK CL · LDL · NA Academy). tools/past-attr.py', 'players': cl})
-J2('potential', {'year': Y, 'note': '2군 22세 이하 잠재력 (최고 OVR). tools/past-attr.py, attr-auto.py 와 같은 식 · 기준일 그해 1월 1일', 'players': pot})
-print(f'눈금: OVR = {a:.1f} + {b:.2f} x 지수 (기준 {len(anc)}명) / 1군 {sum(r["lvl"] == "first" for r in rows)} · 2군 {len(cl)} · 잠재력 {len(pot)}')
+print(f'눈금: OVR = {a:.1f} + {b:.2f} x 지수 (기준 {len(anc)}명) / 1군 {sum(r["lvl"] == "first" for r in rows)} · 2군 {len(cl)}')
 print('기준 선수 (정한 값 / 공식 값):', ', '.join(f"{r['s']['link']} {FIX[r['id']]}/{round(a + b * r['pi'] * r['tier']['scale'] + r['tier']['off'])}" for r in sorted(anc, key=lambda r: -FIX[r['id']])))

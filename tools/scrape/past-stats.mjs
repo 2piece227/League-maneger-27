@@ -9,7 +9,7 @@ import { init, api, inList, OUT, log } from './lp.mjs';
 
 const Y = +(process.env.YEAR || 2022);
 const FIRST = Y <= 2015 ? { LCK: 'Champions', LPL: 'LPL', LEC: 'EU LCS', LCS: 'NA LCS' }
-  : Y <= 2018 ? { LCK: 'LCK', LPL: 'LPL', LEC: 'EU LCS', LCS: 'NA LCS' } : { LCK: 'LCK', LPL: 'LPL', LEC: 'LEC', LCS: 'LCS' };
+  : Y <= 2018 ? { LCK: 'LCK', LPL: 'LPL', LEC: 'EU LCS', LCS: 'NA LCS' } : Y >= 2025 ? { LCK: 'LCK', LPL: 'LPL', LEC: 'LEC', LCS: 'LTA North' } : { LCK: 'LCK', LPL: 'LPL', LEC: 'LEC', LCS: 'LCS' };   // 2025: LCS → LTA North
 const SECOND = { 'LCK Challengers League': Y <= 2018 ? 'Challengers Korea' : 'LCK CL', 'LoL Development League': 'LDL', 'NA Academy League': 'NA Academy League' };
 const ROLE = { Top: 'TOP', Jungle: 'JGL', Mid: 'MID', Bot: 'BOT', ADC: 'BOT', Support: 'SUP' };
 const INTL = [`${Y} Mid-Season Invitational%`, `${Y} Season World Championship%`];
