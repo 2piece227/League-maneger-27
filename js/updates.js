@@ -4,6 +4,14 @@ const Updates = {
   KEY: 'lm27.updSeen',
   LIST: [
     {
+      v: '2.0.3', date: '2026.12.20', title: '배경 음악 버그 수정',
+      sections: [
+        { h: '🐞 버그 수정', items: [
+          '배경 음악이 끝나거나 다음 곡으로 넘겼을 때 바로 재생되지 않던 문제가 수정되었습니다.',
+        ] },
+      ],
+    },
+    {
       v: '2.0.2', date: '2026.12.19', title: '모바일 최적화',
       sections: [
         { h: '⚡ 최적화', items: [
