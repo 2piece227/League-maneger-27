@@ -199,3 +199,6 @@
   .rs-table td .pl-cell b, .rs-table td .pl-cell small { white-space: nowrap; }
   .rs-table td:not(.num):not(:first-child) { min-width: 64px; max-width: 150px; }
 }
+
+/* 개인 훈련 카드: 이름 줄을 자르는(말줄임) 상자가 오버롤 배지 위 ▲숫자까지 잘라 먹던 것 — 위로 여유를 두고 같은 만큼 끌어올린다 (자리는 그대로) */
+.pc2-who b { padding-top: 8px; margin-top: -8px; }
