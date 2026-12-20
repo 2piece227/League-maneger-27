@@ -486,10 +486,16 @@ const Packs = {
       if (pk.ev && FZ && typeof FzEvent !== 'undefined' && !FzEvent.live(pk.ev)) return UI.toast('이벤트가 끝난 팩입니다');
       const cost = pk.price * (x === 10 ? 9 : 1);
       if (FZ) { if (!pk.price) return; if (this.coins < cost) return UI.toast(`코인이 부족합니다 (🪙 ${(cost - this.coins).toLocaleString()} 더 필요)`); }
+      // 판타지: 서버 지갑이 차감을 확인한 뒤에 연다 (js/wallet.js). 관리자 모드는 그대로
+      if (FZ && typeof Wallet !== 'undefined' && !(typeof Fantasy !== 'undefined' && Fantasy.admin()) && !b._paid) {
+        if (b._wait) return; b._wait = 1;
+        return Wallet.spend(cost, 'pack', `${pk.id}:${x === 10 ? 10 : 1}`).then(ok => { b._wait = 0; if (!ok || !b.isConnected) return; b._paid = 1; try { b.click(); } finally { b._paid = 0; } });
+      }
+      const paid = !!b._paid;
       if (pk.limit) this.used[pk.id] = this.usedN(pk) + 1;
       if (pk.total) this.totAdd(pk);
       if (FZ && typeof FzEvent !== 'undefined') FzEvent.hit('pack', x === 10 ? 10 : 1);
-      this.coins = FZ ? this.coins - cost : Math.max(0, this.coins - cost) || 500000; PackFX.sfx('open');
+      if (!paid) this.coins = FZ ? this.coins - cost : Math.max(0, this.coins - cost) || 500000; PackFX.sfx('open');   // 서버가 이미 뺐으면(paid) 화면 코인도 이미 맞춰져 있다
       const got = cards => { if (FZ) Fantasy.gain(cards); return cards; };
       if (x === 10) { const bonus = typeof pk.bulk === 'string' ? this.mk(pk.bulk) : null, cards = [];
         for (let i = 0; i < 10; i++) cards.push(...this.open(pk)); if (bonus) cards.push(...this.open(bonus));

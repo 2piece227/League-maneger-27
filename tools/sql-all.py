@@ -1,5 +1,5 @@
 import re,sys
-order=['20261205000000_cloud_init','20261206020000_play_stats','20261207000000_rankings','20261207010000_ap26_vote','20261206030000_ap26_tally_all','20261206010000_login','20261208000000_play_member','20261211000000_admin_log','20261220000000_anticheat']
+order=['20261205000000_cloud_init','20261206020000_play_stats','20261207000000_rankings','20261207010000_ap26_vote','20261206030000_ap26_tally_all','20261206010000_login','20261208000000_play_member','20261211000000_admin_log','20261220000000_anticheat','20261221000000_fz_wallet']
 def idem(s):
   s=re.sub(r'(?i)create table (?!if not exists)','create table if not exists ',s)
   s=re.sub(r'(?i)create function ','create or replace function ',s)
@@ -13,7 +13,7 @@ def idem(s):
     return f'drop trigger if exists {m.group(1)} on {m.group(3)};\n'+m.group(0)
   s=re.sub(r'(?i)create trigger (\w+)\s+((?:after|before)[^;]*?) on ([\w.]+)',trg,s)
   return s
-out=["-- LM 27 Supabase SQL 전체 (한 번에 붙여 실행용) — supabase/migrations/의 파일 9개를 실행 순서대로 이어 붙인 것",
+out=["-- LM 27 Supabase SQL 전체 (한 번에 붙여 실행용) — supabase/migrations/의 파일들를 실행 순서대로 이어 붙인 것",
 "-- ⚠ 기존 표 · 데이터를 지우지 않는다. 이미 있는 것은 건너뛰거나 새 버전으로 바꾼다 → 이미 쓰던 Supabase에 다시 실행해도 데이터는 그대로",
 "-- 사용: Supabase 대시보드 → SQL Editor → New query → 이 파일 전체를 붙여 넣고 Run (여러 번 실행해도 된다)",
 "-- 만드는 법: python3 tools/sql-all.py (migrations 파일이 원본 — 다시 실행할 수 있게 create table/index/policy/trigger만 바꿔 이어 붙인다)",""]

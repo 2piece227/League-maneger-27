@@ -28,7 +28,7 @@ window.Coupon = {
     const used = (App.state.coupons ||= {}); if (used[code] && !c.infinite) return '이미 사용한 쿠폰입니다.';
     const got = [];
     if (c.puzzle) { const F = App.state.fantasy; if (!F) return '판타지 모드에서 쓸 수 있는 쿠폰입니다.'; const P = (F.puzzle ||= { have: {} }); const had = !!P.have[c.puzzle]; P.have[c.puzzle] = 1; got.push(had ? '스페셜 퍼즐 조각 (이미 있음)' : '스페셜 퍼즐 조각'); try { FzEvent.puzReward(); } catch (e) {} }
-    if (c.coins) { const F = App.state.fantasy; if (!F) return '판타지 모드에서 쓸 수 있는 쿠폰입니다.'; if (!F.admin) F.coins += c.coins; got.push(`🪙 ${c.coins.toLocaleString()}`); }
+    if (c.coins) { const F = App.state.fantasy; if (!F) return '판타지 모드에서 쓸 수 있는 쿠폰입니다.'; if (!F.admin) Wallet.gain(c.coins, 'coupon', LMHash(code)); got.push(`🪙 ${c.coins.toLocaleString()}`); }
     if (!c.infinite) used[code] = today;
     try { Fantasy.saveSoon(); } catch (e) {}
     try { if (typeof Act !== 'undefined') { Act.ev('coupon', code, 1, 0, `쿠폰 사용 · ${code}`); if (c.coins) Act.gain('coupon', c.coins, `쿠폰 ${code}`); } } catch (e) {}

@@ -302,7 +302,7 @@ const Fantasy = {
       const ms = Season.evMatches(e.id); if (!ms.some(m => Season.pair(m).includes(my))) return;
       const R = Season.ranking(e), place = R.indexOf(my) + 1; if (!place) return;
       const q = Season.qual(e.base), [c, pr] = this.prizeOf(q ? 'qual' : e.kind, place, R.length); ev[e.id] = { place, c, pr };
-      F.coins += c; F.prot = (F.prot || 0) + pr; try { typeof Act !== 'undefined' && Act.gain('prize', c, `대회 상금 · ${place}위`); } catch (x) {}
+      Wallet.gain(c, 'prize', e.id); F.prot = (F.prot || 0) + pr; try { typeof Act !== 'undefined' && Act.gain('prize', c, `대회 상금 · ${place}위`); } catch (x) {}
       const gid = place === 1 ? this.champPack(e) : null, gpk = gid && Packs.LIST.find(x => x.id === gid); if (gpk) { (F.gift ||= []).push(gid); ev[e.id].gift = gid; }
       const pl = `${q ? '예선 ' : ''}${place}위`, msg = `${e.label || e.name} ${pl} — 🪙 +${c.toLocaleString()}${pr ? ` · 강화 보호권 +${pr}` : ''}${gpk ? ` · 🎁 ${gpk.name}` : ''}`;
       UI.toast(`판타지 순위 보상: ${msg}`, 5000);
@@ -316,12 +316,12 @@ const Fantasy = {
     const F = this.F(), my = F.team; let got = 0, w = 0, l = 0;
     Schedule.matches.forEach(m => {
       if ((m.t1 !== my && m.t2 !== my) || F.paid[m.id] || !Season.rec(m)) return;
-      F.paid[m.id] = 1; const won = Season.winner(m) === my; won ? w++ : l++; got += won ? this.WIN : this.LOSS;
+      F.paid[m.id] = 1; const won = Season.winner(m) === my; won ? w++ : l++; got += won ? this.WIN : this.LOSS; Wallet.gain(won ? this.WIN : this.LOSS, 'match', m.id);   // 경기마다 서버에 (근거 = 경기 id)
     });
     try { FzEvent.settle(); } catch (e) {}
     if (!got) return;
     try { FzEvent.hit('play', w + l); if (w) FzEvent.hit('win', w); } catch (e) {}
-    F.coins += got; F.W += w; F.L += l;
+    F.W += w; F.L += l;   // 코인은 위에서 경기마다 (Wallet.gain)
     try { if (typeof Act !== 'undefined') { if (w) Act.ev('fz_match', 'win', w, 0, `판타지 경기 · 승리 ${w}`); if (l) Act.ev('fz_match', 'loss', l, 0, `판타지 경기 · 패배 ${l}`); Act.gain('match', got, `경기 보상 · ${w}승 ${l}패`); } } catch (x) {}
     const mats = w ? Packs.open({ mat: this.MAT_WIN, n: w }) : []; if (mats.length) this.gain(mats);
     UI.toast(`판타지 보상: ${w ? `승리 ${w}` : ''}${w && l ? ' · ' : ''}${l ? `패배 ${l}` : ''} → 🪙 +${got.toLocaleString()}${mats.length ? ` · 재료 카드 ${mats.map(c => Packs.MAT[c.mat][0]).join(' · ')}` : ''}`, 3500);
@@ -426,7 +426,7 @@ const Fantasy = {
     const back = UI.modal({ title: kind === 'co' ? '코치 카드 일괄 판매' : kind === 'mat' ? '재료 카드 일괄 판매' : '일괄 판매', body: '<div class="bk-sell"></div>', actions: [{ label: '취소' }, { label: '판매', primary: true, onClick: () => {
       const L = pick().filter(c => !off.has(c.uid)); if (!L.length) { UI.toast('팔 카드가 없습니다'); return false; }
       const sum = L.reduce((a, c) => a + this.SELL(c), 0), ids = new Set(L.map(c => c.uid));
-      F.cards = F.cards.filter(c => !ids.has(c.uid)); F.coins += sum; try { typeof Act !== 'undefined' && Act.gain('sell', sum, `카드 ${L.length}장 판매`); } catch (x) {} ids.forEach(u => delete this._cl['fz-' + u]);
+      F.cards = F.cards.filter(c => !ids.has(c.uid)); Wallet.gain(sum, 'sell', `${L.length}|${Math.min(...ids)}|${Math.max(...ids)}|${sum}`); try { typeof Act !== 'undefined' && Act.gain('sell', sum, `카드 ${L.length}장 판매`); } catch (x) {} ids.forEach(u => delete this._cl['fz-' + u]);
       try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
       UI.toast(`카드 ${L.length}장 판매 · 🪙 +${sum.toLocaleString()}`, 4000);
       Squad.apply(); if (this._el && this._el.isConnected) this.club(this._el);
@@ -462,7 +462,7 @@ ${kind === 'pl' ? `
     if (a === 'start') F.lineup[c.role] = uid;
     if (a === 'staff') { if (F.staff.length >= 3) return UI.toast('스태프는 3명까지 배치할 수 있습니다. 먼저 한 명을 해제하세요'); F.staff.push(uid); }
     if (a === 'unstaff') F.staff = F.staff.filter(x => x !== uid);
-    if (a === 'sell') { F.cards = F.cards.filter(x => x.uid !== uid); F.coins += this.SELL(c); try { typeof Act !== 'undefined' && Act.gain('sell', this.SELL(c), `${c.name} 카드 판매`); } catch (x) {} delete this._cl['fz-' + uid]; UI.toast(`${c.name} 카드 판매 · 🪙 +${this.SELL(c).toLocaleString()}`); }
+    if (a === 'sell') { F.cards = F.cards.filter(x => x.uid !== uid); Wallet.gain(this.SELL(c), 'sell', `1|${c.uid}|${c.uid}|${this.SELL(c)}`); try { typeof Act !== 'undefined' && Act.gain('sell', this.SELL(c), `${c.name} 카드 판매`); } catch (x) {} delete this._cl['fz-' + uid]; UI.toast(`${c.name} 카드 판매 · 🪙 +${this.SELL(c).toLocaleString()}`); }
     if (a === 'start') UI.toast(`${c.name} → ${G.ROLE_KO[c.role]} 주전`);
     Squad.apply(); if (el && el.isConnected && Router.current() === 'fantasy-club') this.club(el); else if (typeof Nav !== 'undefined') Router.go(Router.current());
   },
@@ -696,7 +696,7 @@ if (typeof Scrim !== 'undefined') { const sf = Scrim.finish; Scrim.finish = func
     if (Fantasy.on() && s0 && !had && s0.result) {
       const F = Fantasy.F(), my = App.state.teamId, gs = (series.games || []).filter(x => x.result), w = gs.filter(x => x.result.win === my).length, l = gs.length - w;
       const got = w * Fantasy.SCRIM_WIN + l * Fantasy.SCRIM_LOSS;
-      if (got && F) { F.coins += got; try { typeof Act !== 'undefined' && Act.gain('scrim', got, `스크림 보상 · ${w}승 ${l}패`); } catch (x) {} UI.toast(`스크림 보상: ${w}승 ${l}패 → 🪙 +${got.toLocaleString()}`, 3500); }
+      if (got && F) { Wallet.gain(got, 'scrim', 'scrim:' + id); try { typeof Act !== 'undefined' && Act.gain('scrim', got, `스크림 보상 · ${w}승 ${l}패`); } catch (x) {} UI.toast(`스크림 보상: ${w}승 ${l}패 → 🪙 +${got.toLocaleString()}`, 3500); }
     }
   } catch (e) { console.warn('[fantasy] 스크림 보상', e); }
   return r;
@@ -748,7 +748,7 @@ const FzEvent = {
       days[this.rday()] = 1; D.n++; D.last = this.rday();
       let add = this.DAILY, msg = `일일보상 — 🪙 +${this.DAILY}`;
       if (W.every(x => days[x]) && !bon[wk]) { bon[wk] = 1; add += this.WEEK_BONUS; msg += ` · 주간 개근 보너스 🪙 +${this.WEEK_BONUS}!`; }
-      if (!F.admin) F.coins += add; try { typeof Act !== 'undefined' && Act.gain('daily', add, '일일보상'); } catch (x) {}
+      if (!F.admin) Wallet.gain(add, 'daily', this.rday()); try { typeof Act !== 'undefined' && Act.gain('daily', add, '일일보상'); } catch (x) {}
       Object.keys(days).forEach(k => { if (k < W[0]) delete days[k]; });   // 지난 주 기록은 지운다 (저장 크기)
       Fantasy.saveSoon();
       UI.toast(msg, 3500); this.daily(el); this.badge();
@@ -860,9 +860,10 @@ Object.assign(FzEvent, {
     back.querySelectorAll('[data-tb]').forEach(b => b.onclick = () => {
       const [n, c] = this.PTK_BUY.find(x => x[0] === +b.dataset.tb), X = this.st('puz');
       if (!F.admin && (F.coins || 0) < c) return UI.toast('코인이 부족합니다');
-      if (!F.admin) F.coins -= c; X.tok += n; this.save();
-      UI.toast(`퍼즐 토큰 +${n} (🪙 -${c.toLocaleString()})`);
-      back.querySelector('[data-tbc]').textContent = F.admin ? '∞' : F.coins.toLocaleString(); back.querySelector('[data-tbt]').textContent = X.tok.toLocaleString();
+      const go = () => { X.tok += n; this.save();
+        UI.toast(`퍼즐 토큰 +${n} (🪙 -${c.toLocaleString()})`);
+        back.querySelector('[data-tbc]').textContent = F.admin ? '∞' : F.coins.toLocaleString(); back.querySelector('[data-tbt]').textContent = X.tok.toLocaleString(); };
+      if (F.admin) return go(); b.disabled = true; Wallet.spend(c, 'token', String(n)).then(ok => { b.disabled = false; if (ok) go(); });   // 서버가 차감을 확인한 뒤
     });
     back.addEventListener('click', e => { if (e.target === back && after) after(); });
   },
@@ -904,7 +905,7 @@ Object.assign(FzEvent, {
   settle() {
     if (!Fantasy.on()) return; const F = Fantasy.F(), t = this.rday();
     [...this.EVS, this.PUZ_EV].forEach(e => { const X = (F.evx || {})[e.id]; if (!X || X.conv || t <= e.until) return; X.conv = 1; const c = (X.tok || 0) * e.conv; X.tok = 0; if (!c) return;
-      if (!F.admin) F.coins += c; try { typeof Act !== 'undefined' && Act.gain('event', c, `${e.name} 이벤트 토큰 전환`); } catch (x) {}
+      if (!F.admin) Wallet.gain(c, 'event', e.id); try { typeof Act !== 'undefined' && Act.gain('event', c, `${e.name} 이벤트 토큰 전환`); } catch (x) {}
       UI.toast(`${e.name} 이벤트 종료 — 남은 토큰을 🪙 ${c.toLocaleString()}로 바꿨어요`, 4500);
       if (typeof Inbox !== 'undefined') Inbox.push({ from: { name: '판타지', role: 'coach' }, subject: `${e.name} 이벤트 종료`, link: 'fantasy-shop', body: `${e.title} 이벤트가 끝났습니다. 남은 이벤트 토큰을 🪙 ${c.toLocaleString()}(토큰 1개당 ${e.conv})으로 바꿔 드렸어요.` }); });
   },
@@ -968,7 +969,7 @@ Object.assign(FzEvent, {
       const isNew = !P.have[k]; P.have[k] = (P.have[k] || 0) + 1; out.push({ k, isNew });
       const PL = (P.pulled ||= {}); PL[k] = (PL[k] || 0) + 1;   // 뽑은 기록 (조각별 뽑은 횟수)
     }
-    const dn = out.filter(o => !o.isNew).length; out.coin = dn * this.DUP_COIN; if (out.coin && !F.admin) F.coins = (F.coins || 0) + out.coin;
+    const dn = out.filter(o => !o.isNew).length; out.coin = dn * this.DUP_COIN; if (out.coin && !F.admin) Wallet.gain(out.coin, 'dup');
     const g = this.puzReward(true); out.push(...g); out.rw = g.rw;
     Fantasy.saveSoon();
     return out;
@@ -1154,7 +1155,8 @@ Object.assign(FzEvent, {
       const tb = ev.target.closest('.pz-tb[data-tb]');
       if (tb && !tb.disabled) { const [n, c] = this.PTK_BUY.find(x => x[0] === +tb.dataset.tb), X = this.st('puz');
         if (!F.admin && (F.coins || 0) < c) return UI.toast('코인이 부족합니다');
-        if (!F.admin) F.coins -= c; X.tok += n; this.save(); UI.toast(`퍼즐 토큰 +${n} (🪙 -${c.toLocaleString()})`); return this.puzzle(el); }
+        const go = () => { X.tok += n; this.save(); UI.toast(`퍼즐 토큰 +${n} (🪙 -${c.toLocaleString()})`); if (el.isConnected) this.puzzle(el); };
+        if (F.admin) return go(); tb.disabled = true; Wallet.spend(c, 'token', String(n)).then(ok => { tb.disabled = false; if (ok) go(); }); return; }   // 서버가 차감을 확인한 뒤
       const pi = ev.target.closest('[data-pzinfo]'); if (pi) { const [g, n] = pi.dataset.pzinfo.split(/:(?=\d+$)/); return this.puzPackInfo(g, +n); }
       const pc = ev.target.closest('[data-pzclaim]'); if (pc) { const v = pc.dataset.pzclaim; return this.puzClaim(v === 'sp' ? 'sp' : +v, () => { if (el.isConnected) this.puzzle(el); }); }
       const pg = ev.target.closest('[data-pzgift]'); if (pg) return this.puzOpenGift(pg.dataset.pzgift, () => { if (el.isConnected) this.puzzle(el); });
