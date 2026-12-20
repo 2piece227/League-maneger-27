@@ -727,3 +727,7 @@ body.ol-live .mu { z-index: 9060; right: auto; left: 14px; bottom: 64px; flex-di
 .pk-art > i::after { content: attr(data-n); position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%); font: 800 20px var(--f-ui, sans-serif); color: #fff; opacity: .85; }
 .pk-card.sm .pk-art > i, .pk-card.xs .pk-art > i { width: 64px; height: 70px; }
 .pk-card.sm .pk-art > i::after, .pk-card.xs .pk-art > i::after { font-size: 14px; }
+
+/* 컬렉션 · 카드 목록: 화면 밖 카드는 그리지 않는다 (보이면 그대로 그린다 — 카드 수백 장을 한 번에 그려 화면 넘길 때 끊기던 것)
+   카드는 크기가 정해져 있고 원래 넘치는 부분을 자르므로(overflow: hidden) 보이는 모습은 같다. 카드 자신의 그림자는 잘리지 않는다 */
+.fz-colg > .pk-card { content-visibility: auto; contain-intrinsic-size: 170px 240px; }
