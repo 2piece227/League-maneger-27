@@ -4,7 +4,8 @@
 //   주간 초기화: 실제 시간 한국 월요일 0시 (팩 주간 한도 · 픽업 · 이벤트 주간 미션 · 이벤트 상점). 일일은 지금처럼 오전 10시
 //   서버를 쓸 수 없으면(지갑 SQL 없음 · Supabase 꺼짐 · 관리자 모드) 예전처럼 브라우저 안에서 (js/wallet.js와 같은 조건)
 const FzSrv = {
-  on() { return typeof Wallet !== 'undefined' && Wallet.live() && !Wallet.off2; },
+  ok: false,   // 서버(fz_state)가 한 번이라도 응답했나 — 그 전에는 브라우저 경로 (SQL이 없는 서버에서 첫 시도가 실패하지 않게)
+  on() { return this.ok && typeof Wallet !== 'undefined' && Wallet.live() && !Wallet.off2; },
   F() { return typeof Wallet !== 'undefined' ? Wallet.F() : null; },
   async call(fn, args) { await Cloud.ensure(); return Cloud.call(fn, args || {}); },
   bad(e) {
@@ -38,7 +39,7 @@ const FzSrv = {
   },
   // 맞추기: 처음이면 세이브의 보호권 · 토큰 · 퍼즐을 서버로 옮긴다
   async sync() {
-    const F = this.F(); if (!this.on() || !F) return;
+    const F = this.F(); if (typeof Wallet === 'undefined' || !Wallet.live() || Wallet.off2 || !F) return;
     try {
       let S = await this.call('fz_state');
       if (S && !S.inited) {
@@ -47,6 +48,7 @@ const FzSrv = {
         if (F.puzzle) await this.call('fz_puz_init', { p_have: F.puzzle.have || {}, p_rew: F.puzzle.rew || {} });
         S = await this.call('fz_state');
       }
+      if (S && S.ok) this.ok = true;
       this.apply(S);
     } catch (e) { if (typeof Wallet !== 'undefined' && Wallet.missing(e)) Wallet.off2 = true; }
   },
