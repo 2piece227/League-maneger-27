@@ -239,7 +239,7 @@ const Sim = {
   other: k => k === 'B' ? 'R' : 'B',
   dist: (a, b) => { const x = a[0] - b[0], y = a[1] - b[1]; return Math.sqrt(x * x + y * y); },   // Math.hypot보다 빠르다 (자주 불림)
   clampP: p => Rift.snap([Math.max(4, Math.min(96, p[0])), Math.max(4, Math.min(96, p[1]))], 1),   // 벽에서 한 칸은 띄운다 (벽 모서리에 걸려 헤매지 않게)   // 맵 안 + 벽 밖
-  alive(g, k) { return g.pl.filter(p => p.side === k && !p.dead); },
+  alive(g, k) { const P = g.pl, o = []; for (let i = 0; i < P.length; i++) { const p = P[i]; if (p.side === k && !p.dead) o.push(p); } return o; },   // filter와 같은 결과 (자주 불려 콜백 없이)
   gold(g, k) { return g.pl.filter(p => p.side === k).reduce((a, p) => a + p.gold, 0); },
   lead(g, k) { return this.gold(g, k) - this.gold(g, this.other(k)); },
   near(g, k, at, r) { return this.alive(g, k).filter(p => !p.recall && this.dist(p.pos, at) <= r); },

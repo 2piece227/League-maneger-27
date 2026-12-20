@@ -19,10 +19,10 @@ const Vision = {
   //   팀 지시: 깊게 → 상대 정글 쪽 2배, 우리 정글 → 우리 쪽 2배 · 상대 쪽 0.6배. 순서는 가중치를 따르는 무작위 (같은 자리만 고집하지 않게)
   dataSpots(g, k) {
     const ins = g.side[k].ins.vision, m = Sim.min(g);
-    return this.SD.map(s => {
-      const w = s.n * (m < 14 ? s.early * 2 + .05 : (1 - s.early) * 1.4 + .1) * (ins === 'deep' ? (s.foe ? 2 : 1) : ins === 'home' ? (s.own ? 2 : s.foe ? .6 : 1) : 1);
-      return { at: k === 'B' ? s.at : this.mir(s.at), key: g.r() ** (1 / Math.max(w, 1e-6)) };
-    }).sort((a, b) => b.key - a.key).slice(0, 24).map(x => x.at);
+    // 자리마다의 가중치는 (14분 전후 · 시야 지시)로만 정해져 한 번 계산해 둔다 (매번 같은 식을 다시 — 같은 값)
+    const C = (this._dw ||= new Map()), ck = (m < 14 ? 'e' : 'l') + ins, SD = this.SD;
+    let iw = C.get(ck); if (!iw || iw.sd !== SD) { iw = SD.map(s => 1 / Math.max(s.n * (m < 14 ? s.early * 2 + .05 : (1 - s.early) * 1.4 + .1) * (ins === 'deep' ? (s.foe ? 2 : 1) : ins === 'home' ? (s.own ? 2 : s.foe ? .6 : 1) : 1), 1e-6)); iw.sd = SD; C.set(ck, iw); }
+    return SD.map((s, i) => ({ at: k === 'B' ? s.at : this.mir(s.at), key: g.r() ** iw[i] })).sort((a, b) => b.key - a.key).slice(0, 24).map(x => x.at);
   },
   near(arr, at, r) { return arr.find(w => Sim.dist(w.at, at) < r); },
   // 설치 한도: 투명 와드는 한 사람당 3개(넘으면 가장 오래된 것이 사라진다), 제어 와드는 한 사람당 1개

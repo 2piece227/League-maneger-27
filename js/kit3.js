@@ -839,9 +839,9 @@ const Kit3 = {
       const q = F.sq && SQ[a.c] && SQ[a.c].g >= 8 ? SQ[a.c].perMin : null;   // 챔피언마다 한 번 (예전: 스킬마다 같은 값)
       for (const sk of this.farmKit(a, !!q)) {
         const sp = sk.k3, k = sk.key;
-        if (!this.ready(g, a, sk)) continue;
         const need = q && (q[k] || 0) * t / 60 * F.sq - ((a.nC || {})[k] || 0);
-        if (q && !(need > 0)) continue;
+        if (q && !(need > 0)) continue;   // 이미 솔랭 횟수를 채웠으면 준비 확인(무겁다)을 건너뛴다 — 둘 다 그냥 넘어가는 조건이라 순서를 바꿔도 같다
+        if (!this.ready(g, a, sk)) continue;
         const cd = this.cdOf(a, sk); if (cd > (q ? F.cd2 : F.cd)) continue;
         if (q && (!sk.dmg || cd > F.keepCd) && dn < F.keep) continue;   // 적이 가까우면 돌진 · 강화 · 긴 쿨 스킬은 싸움에 아낀다
         const co = Sim3.costOf ? Sim3.costOf(a, k) : null, close = dn < F.keep, mp = q && !close ? F.mp2 : F.mp;   // 상대가 가까우면 기력 · 마나를 싸움 몫으로 남긴다

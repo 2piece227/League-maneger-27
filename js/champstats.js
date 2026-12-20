@@ -22,7 +22,7 @@ const CStats = {
     ['hp', 'hpL', 'hp5', 'hp5L', 'mp', 'mpL', 'mp5', 'mp5L', 'arm', 'armL', 'mr', 'mrL', 'ad', 'adL', 'as', 'asL', 'asR', 'range', 'ms'].forEach(f => { o[f] = L.reduce((a, b) => a + (b[f] || 0), 0) / L.length; });
     return (this[k] = o);
   },
-  of(c) { const ch = Champions.byId[c] || {}; return this.base[c] || this.avg(ch.attackType === 'RANGED' ? 'RANGED' : 'MELEE'); },
+  of(c) { const b = this.base[c]; if (b) return b; const ch = Champions.byId[c] || {}; return this.avg(ch.attackType === 'RANGED' ? 'RANGED' : 'MELEE'); },   // 기본 스탯이 있으면 바로 (같은 결과)
   grow: L => (L - 1) * (.7025 + .0175 * (L - 1)),     // 라이엇 레벨 성장 공식
   // 스킬 피해 비중 (유형별): 메이지 · 포킹은 스킬이 대부분, 원딜은 평타가 대부분
   SPELL_K: .25,
