@@ -235,7 +235,7 @@ const AdminLog = {
     body.querySelector('.al-sec-load').onclick = () => this.secView(body.querySelector('.al-sec'));
   },
   // 조작 의심 기록 · 숨긴 랭킹 · 랭킹 참여 금지
-  SEC_KO: { rank_jump: '랭킹 급상승(의심)', rank_bad: '랭킹 조작(확실)', coin_jump: '코인 급증(의심)', client: '게임이 찾은 흔적', tamper_coins: '코인 직접 수정', tamper_duel: '대련 기록 직접 수정', tamper_save: '세이브 직접 수정', bad_card: '이상한 카드', tamper_other: '기타 조작' },
+  SEC_KO: { rank_jump: '랭킹 급상승(의심)', rank_bad: '랭킹 조작 의심(강함)', coin_jump: '코인 급증(의심)', client: '게임이 찾은 흔적', tamper_coins: '코인 직접 수정', tamper_duel: '대련 기록 직접 수정', tamper_save: '세이브 직접 수정', bad_card: '이상한 카드', tamper_other: '기타 조작' },
   BOARD_KO: { fz_value: '판타지 구단 가치', fz_duel: '판타지 대련', career: '커리어' },
   WHY_KO: { score_jump: '짧은 시간에 점수가 크게 오름', duel_fast: '짧은 시간에 대련 판수가 너무 많음', duel_mismatch: '대련 점수와 승패가 맞지 않음' },
   async secView(box) {
@@ -244,7 +244,7 @@ const AdminLog = {
     const F = d.flags || [], H = d.hidden || [], B = d.bans || [], ko = k => this.SEC_KO[k] || k, bk = b => this.BOARD_KO[b] || b;
     const why = x => { const t = x.detail || {}; return [t.board ? bk(t.board) : '', (this.WHY_KO[t.why] || t.why || ''), t.from != null && t.to != null ? `${Number(t.from).toLocaleString()} → ${Number(t.to).toLocaleString()}` : ''].filter(Boolean).join(' · '); };
     box.innerHTML = `
-      ${this.term(`의심 기록 — ${F.length}건 · 형식: [시간] 종류/누구/내용`, F.map(x => `<div class="al-tl"><span class="t">[${this.ts(x.at)}]</span> <span class="${x.level >= 2 ? 'out' : 'mv'}">${E(ko(x.kind))}</span> / ${E(x.who || '-')}${x.ip ? ` (${E(x.ip)})` : ''} / ${E(why(x))}${x.uid ? ` <button class="btn-ghost sm" data-ban="${E(x.uid)}">랭킹 금지</button>` : ''}</div>`).join(''))}
+      ${this.term(`의심 기록 — ${F.length}건 · 형식: [시간] 종류/누구/내용`, F.map(x => `<div class="al-tl"><span class="t">[${this.ts(x.at)}]</span> <span class="${x.level >= 2 ? 'out' : 'mv'}">${E(ko(x.kind))}</span> / ${E(x.who || '-')}${x.ip ? ` (${E(x.ip)})` : ''} / ${E(why(x))}${x.uid && (x.detail || {}).board ? ` <button class="btn-ghost sm" data-hide="${E(x.uid)}" data-board="${E(x.detail.board)}">랭킹에서 숨기기</button>` : ''}${x.uid ? ` <button class="btn-ghost sm" data-ban="${E(x.uid)}">랭킹 금지</button>` : ''}</div>`).join(''))}
       <h4 class="al-sub">숨긴 랭킹 <small>${H.length}줄</small></h4>
       ${H.length ? `<table class="al-table"><thead><tr><th>이름</th><th>랭킹</th><th>점수</th><th>이유</th><th></th></tr></thead><tbody>${H.map(x => `<tr><td>${E(x.name)}</td><td>${E(bk(x.board))}</td><td class="al-mono">${Number(x.score).toLocaleString()}</td><td>${E(this.WHY_KO[x.flag] || ko(x.flag))}</td><td><button class="btn-ghost sm" data-show="${E(x.uid)}" data-board="${E(x.board)}">다시 보이기</button></td></tr>`).join('')}</tbody></table>` : '<p class="al-empty">숨긴 랭킹이 없어요</p>'}
       <h4 class="al-sub">랭킹 참여 금지 <small>${B.length}명</small></h4>
@@ -252,6 +252,7 @@ const AdminLog = {
       <p class="al-ban-msg al-sec-msg"></p>`;
     const msg = t => box.querySelector('.al-sec-msg').textContent = t, again = r => { if (r && r.ok === false) return msg(r.msg || '실패했어요'); this.secView(box); };
     box.querySelectorAll('[data-show]').forEach(b => b.onclick = async () => { try { again(await this.call('admin_rank_hide', { p_uid: b.dataset.show, p_board: b.dataset.board, p_hide: false })); } catch (e) { msg(e.message); } });
+    box.querySelectorAll('[data-hide]').forEach(b => b.onclick = async () => { if (!confirm('이 랭킹 줄을 숨길까요? (다시 보이기로 되돌릴 수 있습니다)')) return; try { again(await this.call('admin_rank_hide', { p_uid: b.dataset.hide, p_board: b.dataset.board, p_hide: true })); } catch (e) { msg(e.message); } });
     box.querySelectorAll('[data-unban]').forEach(b => b.onclick = async () => { if (!confirm('랭킹 참여 금지를 풀까요? (숨긴 랭킹은 따로 다시 보이기를 눌러야 합니다)')) return; try { again(await this.call('admin_rank_ban', { p_uid: b.dataset.unban, p_reason: '', p_ban: false })); } catch (e) { msg(e.message); } });
     box.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => this.reasonBox('이 계정', async reason => { try { again(await this.call('admin_rank_ban', { p_uid: b.dataset.ban, p_reason: reason, p_ban: true })); } catch (e) { msg(e.message); } }));
   },

@@ -1,7 +1,7 @@
 -- LM 27 조작 방지 (2.0.4)
 --   게임 진행은 각자 브라우저에 저장되므로, 남과 겨루는 값(랭킹 · 코인 기록)은 서버가 다시 확인한다.
---   1) 랭킹 올리기(submit_score): 지난번 기록과 비교해 짧은 시간에 너무 크게 오르거나 앞뒤가 맞지 않으면
---      의심 기록(sec_flags)을 남기고, 확실한 조작이면 그 줄을 랭킹에서 숨긴다 (본인에게는 보인다)
+--   1) 랭킹 올리기(submit_score): 지난번 기록과 비교해 짧은 시간에 너무 크게 오르거나 앞뒤가 맞지 않으면 의심 기록(sec_flags)만 남긴다
+--      자동으로 랭킹에서 빼지 않는다 (억울하게 빠지는 사람이 없게) — 관리자가 관리 탭에서 보고 숨기기 · 참여 금지를 정한다
 --   2) 게임이 스스로 찾아낸 조작 흔적(콘솔로 코인 · 대련 기록 바꾸기, 손댄 세이브 등)을 report_flag로 받는다
 --   3) 코인 기록(log_coins): 짧은 시간에 코인이 너무 크게 늘면 의심 기록
 --   4) 관리자: 의심 기록 보기 · 랭킹 숨기기/다시 보이기 · 랭킹 참여 금지/해제
@@ -28,7 +28,7 @@ create table if not exists public.sec_flags (
   at timestamptz not null default now(),
   uid uuid, dev uuid, who text, ip text,
   kind text not null,           -- rank_jump · rank_bad · coin_jump · tamper_coins · tamper_duel · tamper_save · bad_card · client
-  level smallint not null default 1,   -- 1 의심 · 2 확실(자동으로 랭킹 숨김)
+  level smallint not null default 1,   -- 1 의심 · 2 확실 (둘 다 기록만 — 숨기기 · 금지는 관리자가)
   detail jsonb not null default '{}'::jsonb check (pg_column_size(detail) <= 4000)
 );
 create index if not exists sec_flags_uid on public.sec_flags (uid, at desc);
@@ -58,8 +58,7 @@ revoke all on function public.sec_flag(uuid, uuid, text, int, jsonb) from public
 --   오를 수 있는 한도 (지난번 기록과 비교, 분 = 지난번 뒤로 지난 시간)
 --     판타지 구단 가치: 100만 + 분당 10만      커리어 감독 점수: 3,000 + 분당 200
 --     판타지 대련: 승 · 패는 분당 1판 + 2판까지 (대련 한 판은 몇 분 걸린다) · 점수 = 승 × 1000 + 승률(0~999)와 맞아야 한다
---   한도를 넘으면 의심 기록, 10배를 넘거나 앞뒤가 맞지 않으면 확실 → 랭킹에서 숨김
---   게임이 조작 흔적을 찾아 보낸 기록(detail.tp)이 있으면 숨김
+--   한도를 넘으면 의심(1), 10배를 넘거나 앞뒤가 맞지 않거나 게임이 조작 흔적(detail.tp)을 보냈으면 확실(2) — 둘 다 기록만 (숨기지 않음)
 create or replace function public.submit_score(p_board text, p_name text, p_team text, p_score bigint, p_detail jsonb)
 returns void language plpgsql security definer set search_path = public as $$
 declare uid uuid := auth.uid(); r record; mins numeric; cap numeric; up numeric; bad text := ''; lvl int := 0; w bigint; l bigint; w0 bigint; l0 bigint;
@@ -100,15 +99,15 @@ begin
   end if;
 
   insert into rankings (user_id, board, name, team, score, detail, updated_at, hidden, flag)
-  values (uid, p_board, p_name, left(coalesce(p_team, ''), 40), p_score, p_detail, now(), lvl = 2, case when lvl = 2 then bad else '' end)
+  values (uid, p_board, p_name, left(coalesce(p_team, ''), 40), p_score, p_detail, now(), false, '')
   on conflict (user_id, board) do update set name = excluded.name, team = excluded.team, score = excluded.score, detail = excluded.detail, updated_at = now(),
-    hidden = rankings.hidden or excluded.hidden, flag = case when excluded.hidden then excluded.flag else rankings.flag end;   -- 한 번 숨긴 줄은 관리자가 풀 때까지 숨김
+    hidden = rankings.hidden, flag = rankings.flag;   -- 숨김은 관리자만 정한다 (숨긴 줄은 관리자가 풀 때까지 숨김)
 end $$;
 revoke all on function public.submit_score(text, text, text, bigint, jsonb) from public, anon;
 grant execute on function public.submit_score(text, text, text, bigint, jsonb) to authenticated;
 
 -- ---------- 게임이 찾아낸 조작 흔적 ----------
---   p_kind: tamper_coins · tamper_duel · tamper_save · bad_card · tamper_other. 로그인한 계정이면 그 계정의 랭킹을 숨긴다 (bad_card는 기록만)
+--   p_kind: tamper_coins · tamper_duel · tamper_save · bad_card · tamper_other. 기록만 남긴다 (랭킹은 관리자가 정한다)
 create or replace function public.report_flag(p_dev uuid, p_kind text, p_detail jsonb)
 returns void language plpgsql security definer set search_path = public as $$
 declare k text := left(coalesce(p_kind, ''), 40); hide boolean;
@@ -116,7 +115,6 @@ begin
   if k !~ '^(tamper_coins|tamper_duel|tamper_save|bad_card|tamper_other)$' then return; end if;
   hide := k <> 'bad_card';
   perform sec_flag(case when lm_member() then auth.uid() end, p_dev, k, case when hide then 2 else 1 end, coalesce(p_detail, '{}'::jsonb));
-  if hide and lm_member() then update rankings set hidden = true, flag = k where user_id = auth.uid() and board like 'fz_%'; end if;
 end $$;
 revoke all on function public.report_flag(uuid, text, jsonb) from public;
 grant execute on function public.report_flag(uuid, text, jsonb) to anon, authenticated;

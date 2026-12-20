@@ -1,9 +1,10 @@
 // 조작 방지 (2.0.4) — 서버 확인(supabase/migrations/20261220000000_anticheat.sql)과 함께 쓴다
 //   브라우저에 저장되는 게임은 완전히 막을 수 없다. 여기서는 흔한 조작을 찾아내 서버에 알리고, 남과 겨루는 랭킹에서 빼게 한다
-//   1) 판타지 코인 · 대련 승패: 게임 코드가 아닌 곳(개발자 도구 콘솔 등)에서 값을 바꾸면 알아챈다 (값을 바꾼 호출 위치로 판단)
+//   1) 판타지 코인 · 대련 승패: 게임 코드(경기 보상 · 판매 · 일일보상 · 팩 구매 등)로만 바뀐다. 개발자 도구 콘솔 같은 게임 밖에서 바꾸려 하면
+//      값이 바뀌지 않고 기록만 남는다 (값을 바꾼 호출 위치로 판단)
 //   2) 세이브 봉인: 저장할 때 코인 · 카드 · 대련 기록으로 확인값을 붙이고, 불러올 때 맞춰 본다 (저장 파일 · 브라우저 저장소를 직접 고치면 어긋난다)
 //   3) 카드 검사: 번호가 겹치거나 범위를 벗어난 카드 (서버에 기록만, 랭킹은 그대로)
-//   찾아내면: 세이브에 표시(F._tp)를 남기고 서버에 한 번 알린다(report_flag). 랭킹에 올릴 때 표시를 함께 보내 서버가 그 줄을 숨긴다
+//   찾아내면: 세이브에 표시(F._tp)를 남기고 서버에 한 번 알린다(report_flag). 랭킹에서 자동으로 빼지는 않는다 — 관리자가 관리 탭에서 보고 정한다
 //   관리자 이름(무제한 코인) 판타지는 검사하지 않는다. 게임 화면 · 기능은 그대로 (조작이 없으면 아무 일도 일어나지 않는다)
 const Guard = {
   SALT: 'lm27·seal·2.0.4',
@@ -22,13 +23,16 @@ const Guard = {
         body: JSON.stringify({ p_dev: typeof Play !== 'undefined' && Play.dev ? Play.dev() : null, p_kind: kind, p_detail: detail || {} }) }).catch(() => {});
     } catch (e) {}
   },
-  // 값 지키기: 게임 코드가 바꾸는 것은 그대로, 다른 곳에서 바꾸면 기록 (값은 바뀐다 — 화면 · 기능은 그대로 두고 랭킹에서만 뺀다)
+  // 값 지키기: 게임 코드가 바꾸는 것만 받아들인다
   watch(o, key, F, kind) {
     const d = Object.getOwnPropertyDescriptor(o, key); if (d && (d.get || !d.configurable)) return;
     let v = d ? d.value : undefined; const self = this;
     Object.defineProperty(o, key, { configurable: true, enumerable: true,
       get() { return v; },
-      set(x) { if (x !== v && !self.fromGame()) self.hit(F, kind, { key, from: typeof v === 'number' ? v : null, to: typeof x === 'number' ? x : null }); v = x; if (key === 'duel' && x && typeof x === 'object') self.watchDuel(x, F); } });
+      set(x) {
+        if (x !== v && !self.fromGame()) { self.hit(F, kind, { key, from: typeof v === 'number' ? v : null, to: typeof x === 'number' ? x : null }); return; }   // 게임 밖에서 바꾸려 하면 받아들이지 않는다 (값은 그대로)
+        v = x; if (key === 'duel' && x && typeof x === 'object') self.watchDuel(x, F);
+      } });
   },
   watchDuel(D, F) { if (!D || typeof D !== 'object') return; this.watch(D, 'w', F, 'tamper_duel'); this.watch(D, 'l', F, 'tamper_duel'); },
   // 봉인값: 코인 · 대련 · 카드 번호 · 카드(번호 · id · OVR · 강화 단계) · 조작 표시
@@ -66,6 +70,6 @@ const Guard = {
   setInterval(() => { try { Guard.arm(); } catch (e) {} }, 3000);   // Fantasy.F를 거치지 않고 바뀐 경우
   // 저장할 때 봉인값을 새로 붙인다
   if (typeof SaveSystem !== 'undefined') { const s0 = SaveSystem.snapshot; SaveSystem.snapshot = function (...a) { const F = Guard.F(); if (F && !F.admin) { try { Guard.arm(); F._sg = Guard.seal(F); } catch (e) {} } return s0.apply(this, a); }; }
-  // 랭킹에 올릴 때 조작 표시를 함께 보낸다 → 서버가 그 줄을 숨긴다
+  // 랭킹에 올릴 때 조작 표시를 함께 보낸다 → 서버는 의심 기록만 남긴다 (자동으로 숨기지 않음)
   if (typeof Ranking !== 'undefined' && Ranking.mine) { const m0 = Ranking.mine; Ranking.mine = function (...a) { const out = m0.apply(this, a), F = Guard.F(); if (F && F._tp) out.forEach(r => { if (/^fz_/.test(r.board)) r.detail = { ...r.detail, tp: F._tp }; }); return out; }; }
 })();
