@@ -264,7 +264,8 @@ const Packs = {
   },
   // ---------- 카드 ----------
   flagUrl(n, w = 320) { const h = G.NATION[n]; return h ? `https://flagcdn.com/w${w}/${h[0]}.png` : ''; },
-  // 카드 사진 · 국기는 화면 가까이 올 때 받는다 (loading="lazy" — 카드 수백 장인 내 카드 · 컬렉션에서 사진을 한꺼번에 받아 메모리를 크게 쓰던 것, 2.0.4)
+  // 카드 사진 · 국기는 화면 가까이 올 때 받는다 (data-src — 아래 「카드 사진 미리 받기」가 보이는 화면 위아래 4장 거리 안에 들어오면 src로 바꾼다).
+  //   카드 수백 장인 내 카드 · 컬렉션에서 사진을 한꺼번에 받아 메모리를 크게 쓰던 것 (2.0.4)
   card(c, cls = '') {
     if (c.staff) return this.staffCard(c, cls);
     if (c.mat) return this.matHtml(c, cls);
@@ -273,10 +274,10 @@ const Packs = {
     return `<div class="pk-card ${c.rs ? `t-rs rs-sv live sz3 ${c.ovr >= 94 ? 'rs-top ' : ''}` : `t-${tr} ${c.icon ? '' : `live sz${this.yy() % 4} `}`}${cls}${full ? ' art' : ''}${full && c.photoFit === 'head' ? ' head' : ''}"${c.icon ? ` data-icon="${c.id}"` : c.staff ? '' : ` data-live="${c.id}"`}${full ? ` style="--art:url('${UI.esc(new URL(c.photo, location.href).href)}')"` : ''}>
       ${c.icon ? '' : `<span class="pk-wm">${c.rs ? 27 : Y}</span>`}
       ${full ? '<i class="pk-photo"></i>' : ''}${c.rs && c.ovr >= 94 ? '<i class="rs-fx"><s></s><b></b></i>' : ''}<div class="pk-ovr"${c.tmp ? ' title="OVR 미정 (임시)"' : ''}><b>${c.ovr}${c.tmp ? '<sup>*</sup>' : ''}</b><span class="pk-pos">${c.role}</span>${c.lv ? `<em class="pk-lv l${c.lv >= 8 ? 3 : c.lv >= 5 ? 2 : 1}">${c.lv}</em>` : ''}</div>
-      <div class="pk-art">${full ? '' : c.photo ? `<img src="${UI.esc(c.photo)}" alt="" decoding="async" loading="lazy" data-pf="${UI.esc(c.name.slice(0, 1))}">` : `<i data-n="${UI.esc(c.name.slice(0, 1))}">${UI.esc(c.name.slice(0, 1))}</i>`}</div>
+      <div class="pk-art">${full ? '' : c.photo ? `<img data-src="${UI.esc(c.photo)}" alt="" decoding="async" data-pf="${UI.esc(c.name.slice(0, 1))}">` : `<i data-n="${UI.esc(c.name.slice(0, 1))}">${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${c.season && !c.rs ? `<small class="pk-yy">${UI.esc(c.season)}</small>` : ''}${UI.esc(c.name)}</div>
       ${!c.icon && c.trait && c.trait.name ? `<div class="pk-trait" title="${UI.esc(c.trait.desc || '')}">✦ ${UI.esc(c.trait.name)}</div>` : ''}
-      <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="" loading="lazy">` : ''}${c.icon ? `${this.lgLogo(c.league, 'sm')}<span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}${this.lgMark(c.league)}`}</div>
+      <div class="pk-meta">${f ? `<img class="pk-flag" data-src="${f}" alt="">` : ''}${c.icon ? `${this.lgLogo(c.league, 'sm')}<span class="pk-ictag">ICON</span>` : `${G.team(c.team, 'xs')}${this.lgMark(c.league)}`}</div>
     </div>`;
   },
   // 재료 카드: OVR 대신 등급 보석 · '강화 재료' 띠 — 한눈에 선수 카드와 다르게
@@ -286,7 +287,7 @@ const Packs = {
       <div class="pm-gem"><i></i><b>${tk}</b></div><span class="pm-pos">${c.role}</span>
       <div class="pm-mono">${UI.esc(c.name.slice(0, 1).toUpperCase())}</div>
       <div class="pk-name">${UI.esc(c.name)}</div>
-      <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="" loading="lazy">` : ''}${this.lgMark(c.league)}</div>
+      <div class="pk-meta">${f ? `<img class="pk-flag" data-src="${f}" alt="">` : ''}${this.lgMark(c.league)}</div>
       <div class="pm-band">강화 재료</div>
     </div>`;
   },
@@ -294,11 +295,11 @@ const Packs = {
     const tr = this.tierOf(c.ovr), f = this.flagUrl(c.nation, 80), Y = this.yy() % 100;
     return `<div class="pk-card t-${tr} live staff sz${this.yy() % 4} ${cls}" data-staff="${c.id}"><span class="pk-wm">${Y}</span>
       <div class="pk-ovr"><b>${c.ovr}</b><span class="pk-pos">${c.head ? 'HEAD' : 'COACH'}</span></div>
-      <div class="pk-art">${c.photo ? `<img src="${UI.esc(c.photo)}" alt="" loading="lazy" onerror="this.remove()">` : `<i data-n="${UI.esc(c.name.slice(0, 1))}">${UI.esc(c.name.slice(0, 1))}</i>`}</div>
+      <div class="pk-art">${c.photo ? `<img data-src="${UI.esc(c.photo)}" alt="" onerror="this.remove()">` : `<i data-n="${UI.esc(c.name.slice(0, 1))}">${UI.esc(c.name.slice(0, 1))}</i>`}</div>
       <div class="pk-name">${UI.esc(c.name)}</div>
       <div class="pk-cst">${Object.entries(this.FIELD).map(([k, v]) => `<span><small>${v}</small><b>${(v => Number.isInteger(+v) ? v : (+v).toFixed(1))(c.st[k])}</b></span>`).join('')}</div>
       ${c.traits.length ? `<div class="pk-trait">✦ ${UI.esc(c.traits[0])}${c.traits.length > 1 ? ` +${c.traits.length - 1}` : ''}</div>` : ''}
-      <div class="pk-meta">${f ? `<img class="pk-flag" src="${f}" alt="" loading="lazy">` : ''}${G.team(c.team, 'xs')}${this.lgMark(c.league)}</div>
+      <div class="pk-meta">${f ? `<img class="pk-flag" data-src="${f}" alt="">` : ''}${G.team(c.team, 'xs')}${this.lgMark(c.league)}</div>
     </div>`;
   },
   // ---------- 상점 ----------
@@ -558,6 +559,30 @@ document.addEventListener('click', e => {
   const el = e.target.closest('.pk-card[data-icon], .pk-card[data-live], .pk-card[data-staff]'); if (!el) return;
   Packs.load().then(() => Packs.openAny(el));
 });
+// 카드 사진 미리 받기 (2.0.4): data-src 사진은 보이는 화면 위아래로 화면 4장 거리 안에 들어오면 받는다
+//   (브라우저 기본 loading="lazy"는 거리를 정할 수 없어 크롬 기준 화면 1.5장 정도라, 빠르게 내리면 사진이 잠깐 비었다)
+//   스크롤되는 상자(가장 가까운 overflow auto · scroll 조상) 기준으로 잰다. IntersectionObserver가 없는 브라우저는 바로 받는다
+(function () {
+  const load = im => { const s = im.getAttribute('data-src'); if (s == null) return; im.removeAttribute('data-src'); im.setAttribute('src', s); };
+  if (typeof IntersectionObserver === 'undefined' || typeof MutationObserver === 'undefined') {
+    const all = n => { if (n.nodeType !== 1) return; if (n.hasAttribute && n.hasAttribute('data-src')) load(n); n.querySelectorAll && n.querySelectorAll('img[data-src]').forEach(load); };
+    const go = () => { all(document.body); new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(all))).observe(document.body, { childList: true, subtree: true }); };
+    document.body ? go() : document.addEventListener('DOMContentLoaded', go); return;
+  }
+  //   재는 대상은 사진이 아니라 카드(내 카드 화면은 카드를 감싼 칸): 화면 밖 카드는 그리기를 건너뛰어(content-visibility) 그 안의 사진으로는 거리를 잴 수 없다
+  const IO = new Map(), seen = new WeakSet();
+  const rootOf = el => { for (let x = el.parentElement; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x).overflowY; if (s === 'auto' || s === 'scroll') return x; } return null; };
+  const hit = es => es.forEach(e => { if (!e.isIntersecting) return; const T = e.target; IO.get(T._lzr).unobserve(T); if (T.hasAttribute('data-src')) load(T); T.querySelectorAll('img[data-src]').forEach(load); });
+  const obs = im => {
+    const T = im.closest('.fc-grid > div, [data-uid]') || im.closest('.pk-card') || im; if (seen.has(T)) return; seen.add(T);
+    const r = rootOf(T); T._lzr = r;
+    let io = IO.get(r); if (!io) { io = new IntersectionObserver(hit, { root: r, rootMargin: '400% 0px' }); IO.set(r, io); }
+    io.observe(T);
+  };
+  const scan = n => { if (n.nodeType !== 1) return; if (n.tagName === 'IMG' && n.hasAttribute('data-src')) obs(n); else if (n.firstElementChild) n.querySelectorAll('img[data-src]').forEach(obs); };
+  const go = () => { scan(document.body); new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(scan); }).observe(document.body, { childList: true, subtree: true }); };
+  document.body ? go() : document.addEventListener('DOMContentLoaded', go);
+})();
 // 반짝이는 카드(ICON · RS27 94) 렉 줄이기: 화면 밖에 있는 카드는 효과를 멈춘다 (컬렉션처럼 카드가 많은 화면)
 (function () {
   if (typeof IntersectionObserver === 'undefined' || typeof MutationObserver === 'undefined') return;
