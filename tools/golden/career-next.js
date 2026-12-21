@@ -125,6 +125,17 @@ const TABLE = {
       '/js/relations.js': 'const Relations = __GAME.fame.Relations; __GAME.fame.install3();',
     },
   },
+  people: {   // Scrim.days/today/go · Meet.topics/react의 선수단 일정 처리는 away 모듈과 함께일 때 한 벌
+    link: '__GAME.people.link(__GAME.lazyGlobals(__GAME.people.ENV));',
+    files: {
+      '/js/scrim.js': 'const Scrim = __GAME.people.Scrim; __GAME.people.install1();',
+      '/js/cupdraft.js': 'const CupDraft = __GAME.people.CupDraft; __GAME.people.install2();',
+      '/js/interviews.js': 'const Talk = __GAME.people.Talk; __GAME.people.install3();',
+      '/js/community.js': 'const Rel = __GAME.people.Rel, Community = __GAME.people.Community; __GAME.people.install4();',
+      '/js/meet.js': 'const Meet = __GAME.people.Meet; __GAME.people.install5();',
+      '/js/asiangames.js': 'const AG = __GAME.people.AG; __GAME.people.install6();',
+    },
+  },
   neg: {   // Persona.refuses · Market.util · Trade.propose 감싸기는 transfer · market · club 모듈과 함께일 때 한 벌
     link: '__GAME.neg.link(__GAME.lazyGlobals(__GAME.neg.ENV));',
     files: {

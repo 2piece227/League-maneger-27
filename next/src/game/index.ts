@@ -18,3 +18,4 @@ export * as meta from './meta';
 export * as neg from './neg';
 export * as mastery from './mastery';
 export * as fame from './fame';
+export * as people from './people';

@@ -95,6 +95,7 @@ $.Engine.on(today => { try { if ($.App.state.teamId) Away.daily(today); } catch 
     return $.G.ROLES.map(r => pick(t.players, r) || pick(t.cl || [], r) || null);   // 대신 뛸 1군 후보가 없으면 2군에서
   };
   // 스크림: 팀 일정 날은 잡을 수 없다 · 그날 스크림이 있으면 막는다
+  if (!flags.people) {   // 사람 모듈이 있으면 Scrim · Meet에서 (people.ts)
   const days = $.Scrim.days.bind($.Scrim);
   $.Scrim.days = oppId => days(oppId).filter(d => !Away.teamOn(d));
   // 선수단 일정(스폰서 행사 · 초청전) 날 잡혀 있던 스크림은 취소한다. 예전에는 '오늘 스크림'으로 남아 진행이 막히고 스크림도 못 해 게임이 멈췄다
@@ -102,6 +103,7 @@ $.Engine.on(today => { try { if ($.App.state.teamId) Away.daily(today); } catch 
   $.Scrim.today = function () { const d = $.Clock.today(), ev = Away.teamOn(d); if (!ev) return today0(); ($.App.state.scrims || []).forEach(s => { if (s.on === d && !s.result && s.status === 'accepted') { s.status = 'cancelled'; s.why = ev; } }); return null; };
   const go = $.Scrim.go.bind($.Scrim);
   $.Scrim.go = function (s) { const ev = Away.teamOn(); if (ev) { $.UI.toast(`오늘은 선수단 일정(${ev})이 있어 스크림을 할 수 없습니다.`, 3500); return; } return go(s); };
+  }
   // 훈련: 팀 일정 날은 훈련 없음, 휴가 · 일정 중인 선수는 훈련 효과를 받지 않는다
   if (!flags.growth) { const tr = $.Training.daily.bind($.Training);   // 성장 모듈이 있으면 Training.daily에서 (growth.ts)
   $.Training.daily = function (today) {
@@ -129,6 +131,7 @@ $.Engine.on(today => { try { if ($.App.state.teamId) Away.daily(today); } catch 
     foot.insertBefore(b, foot.firstChild);
   };
   // 면담: 지쳐 보이거나 사기가 낮으면 '며칠 쉬고 오라고 한다'
+  if (!flags.people) {
   const tp = $.Meet.topics.bind($.Meet);
   $.Meet.topics = function (p) { const L = tp(p); const st = $.Roster.status(p); if (!Away.on(p.id) && (st.morale <= 2 || (typeof $.Cond !== 'undefined' && ($.Cond.st().f[p.id] || 0) < -.3))) L.push({ k: 'rest', label: '며칠 쉬고 오라고 한다', desc: '이틀 휴가를 줍니다. 그동안 훈련 · 스크림에서 빠집니다.' }); return L; };
   const rc = $.Meet.react.bind($.Meet);
@@ -138,5 +141,6 @@ $.Engine.on(today => { try { if ($.App.state.teamId) Away.daily(today); } catch 
     Away.set(p.id, 'leave', from, to, '면담 후 휴식');
     return [5, 2, ['감사합니다. 솔직히 좀 지쳐 있었어요. 푹 쉬고 오겠습니다.', '정말요? 이틀만 쉬어도 훨씬 나을 것 같아요.', '배려해 주셔서 감사합니다. 머리 좀 비우고 오겠습니다.'][Math.floor($.G.rand(p.id + from, 'rest') * 3)]];
   };
+  }
 })();
 }
