@@ -287,7 +287,7 @@
   <div class="lg-law">LM 27 was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</div>
 </footer>
 
-<script src="next-build/game.js?v=e5441b600c"></script>
+<script src="next-build/game.js?v=d3012759b8"></script>
 <script src="js/mock-data.js?v=2612101030"></script>
 <script>/* js/attributes.js → 새 구조 */ const Attributes = __GAME.core.Attributes; __GAME.core.install1();</script>
 <script>/* js/clock.js → 새 구조 */ const Clock = __GAME.world.Clock; __GAME.world.install1();</script>
@@ -296,8 +296,8 @@
 <script>/* js/coaches.js → 새 구조 */ const Coach = __GAME.club.Coach; __GAME.club.install1();</script>
 <script>/* js/stubs.js → 새 구조 */ const Data = __GAME.base.Data, Game = __GAME.base.Game, GameStubs = __GAME.base.GameStubs; __GAME.base.install1();</script>
 <script src="js/vendor/lz-string.min.js"></script>
-<script src="js/save.js?v=2621120000"></script>
-<script src="js/backup.js?v=2621120000"></script>
+<script>/* js/save.js → 새 구조 */ const Store = __GAME.save.Store, Settings = __GAME.save.Settings, BigStore = __GAME.save.BigStore, SaveSystem = __GAME.save.SaveSystem; __GAME.save.install1();</script>
+<script>/* js/backup.js → 새 구조 */ const Backup = __GAME.save.Backup;</script>
 <script>/* js/manager.js → 새 구조 */ const Manager = __GAME.core.Manager; __GAME.core.install3();</script>
 <script src="js/ui.js?v=2612101100"></script>
 <script src="js/imgfix.js?v=2619120000"></script>
@@ -439,7 +439,7 @@
 <script src="js/ap26vote.js?v=2612101030"></script>
 <script src="js/presence.js?v=2612101030" data-r="play"></script>
 <script src="js/cloud.js?v=2621120000"></script>
-<script src="js/cloudsave.js?v=2621120000"></script>
+<script>/* js/cloudsave.js → 새 구조 */ const CloudSave = __GAME.save.CloudSave; __GAME.save.install3();</script>
 <script src="js/setui.js?v=2617010000"></script>
 <script src="js/coupon.js?v=2621010000"></script>
 <script src="js/playstats.js?v=2612126200"></script>
@@ -452,7 +452,7 @@
 <script src="js/fzdraw.js?v=2625020000"></script>
 <script src="js/fzduel.js?v=2621130000"></script>
 <script src="js/guard.js?v=2620120000"></script>
-<script src="js/keepsave.js?v=2620070000"></script>
+<script>/* js/keepsave.js → 새 구조 */ __GAME.save.install4();</script>
 <script src="js/legacy.js?v=2617100000"></script>
 <script src="js/app.js?v=2617040000"></script>
 <script src="js/music.js?v=2620080000"></script>
