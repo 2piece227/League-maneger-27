@@ -150,7 +150,13 @@
      - Season.recordSeries: 옛 lockerui(교체 출전 되돌리기) → newsgen(경기 뒤 기사) → meta2(메타 기록) → actlog(활동 기록) 감싸기를 `season.ts`의 recordSeries 한 곳에서 차례대로 (`flatSeries()`: 다섯 모듈이 모두 새것일 때만). 400일 같음 (관리자 빌드 · season+news+meta만(옛 방식) · +shell+pages(편 방식)) · 기사 처리를 빼면 2027-01-25 `st.ng`에서 어긋남
      - Squad.apply 맨 바깥 faces(넣은 사진): 선수단 apply 끝에서 (페이지를 다 읽은 뒤부터 — 옛 파일과 같게). 사진 넣기 → 명단 다시 짜기 → 원래대로가 옛/새 같음
      - 화면 모듈을 손볼 때는 `tools/port/specs-ui/*.json`의 `edits`에 적는다 → screens.py로 다시 만들어도 남고, 옛 파일이 바뀌어 고칠 곳이 사라지면 도구가 멈춘다
-   - 다음: patch.js의 Sim.create 감싸기 빼기(엔진 쪽) · 새 화면(과거 모드 선택 · 시즌 카드)부터 React
+   - ✅ **React 첫 화면: 설정** (2026-12-21, 사용자 요청으로 기존 화면도 React로 옮기기 시작) `next/src/ui/react/`
+     - `Settings.tsx`(화면) · `parts.tsx`(작은 부품: 묶음 · 한 줄 · 스위치 · 고르기) · `mount.tsx`(옛 화면 안에 끼우는 다리) · `index.tsx`(옛 코드가 부르는 입구). 부르는 쪽은 예전처럼 `SetUI.body` → `SetUI.bind`
+     - 확인: `node tools/golden/check-settings.js` — 옛 · 새 화면에서 같은 버튼을 눌러 모양 · 저장값 · 알림 비교 (휴대폰 · PC, 78개 시점 같음)
+     - React는 읽힐 때 무작위 수를 한 번 뽑는다 → 화면 비교 도구는 커리어 시작 직전에 시드를 다시 맞춘다
+     - 비용: game.js +218KB, 메모리 약 +0.6MB (그래도 옛 구조보다 7~15% 적다)
+     - `shell.ts`는 이제 손으로 고친다 (`specs-ui/shell.json`의 frozen)
+   - 다음: 화면을 작은 것부터 React로 (경기 중계 캔버스는 그대로) · patch.js의 Sim.create 감싸기 빼기(엔진 쪽)
 11. **과거 모드** (2~9와 같이 진행 가능): `docs/past-seasons-plan.md` (브랜치 `claude/optimistic-gates-zmhwz4`) — 자료 수집은 사용자 PC
 12. **확인 → 관리자 빌드 → 베타 → 메인**
     - 휴대폰 메모리 측정: 지금 베타와 새 구조를 같은 조작(커리어 시작 → 경기 여러 판 → 시즌 진행)으로 재서, 줄어든 것을 숫자로 확인한 뒤 내보낸다 (모바일 강제 새로고침 대책)

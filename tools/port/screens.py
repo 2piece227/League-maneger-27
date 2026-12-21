@@ -7,6 +7,7 @@
 #   끼우는 줄은 stdout에 JSON으로 (tools/golden/career-next.js TABLE에 넣는다) · 확인 뒤 `node tools/next-build.js --stamp`로 옮긴 원본의 해시를 적는다
 import json, subprocess, sys, os, re
 cfg = json.load(open(sys.argv[1], encoding='utf-8'))
+if cfg.get('frozen'): sys.exit('멈춤: ' + cfg['frozen'])
 root = os.path.join(os.path.dirname(__file__), '..', '..')
 names_js = os.path.join(os.path.dirname(__file__), 'toplevel.cjs')
 used, parts, table = set(), [], {}

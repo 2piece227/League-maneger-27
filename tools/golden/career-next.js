@@ -274,7 +274,7 @@ const TABLE = {
 exports.TABLE = TABLE;
 exports.build = (names, root) => {
   const esbuild = require(path.join(root, 'next/node_modules/esbuild'));
-  const bundle = esbuild.buildSync({ entryPoints: [path.join(root, 'next/src/game/index.ts')], bundle: true, format: 'iife', globalName: '__GAME', write: false, target: 'es2022' }).outputFiles[0].text;
+  const bundle = esbuild.buildSync({ entryPoints: [path.join(root, 'next/src/game/index.ts')], bundle: true, format: 'iife', globalName: '__GAME', write: false, target: 'es2022', jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' } }).outputFiles[0].text;
   const out = { '/__game.js': bundle + '\n' + names.map(n => { if (!TABLE[n]) throw new Error('표에 없음: ' + n); return TABLE[n].link; }).join('\n') };
   names.forEach(n => Object.assign(out, TABLE[n].files));
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace('<script src="js/mock-data.js', '<script src="/__game.js"></script>\n<script src="js/mock-data.js');
