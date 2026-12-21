@@ -127,3 +127,5 @@
 3. [ ] `package.json` · `vite.config.ts` 추가, `npm run dev`로 지금 게임이 그대로 열리는지 확인
 4. [ ] `build.sh` · `pages.yml`이 빌드 결과를 쓰도록 고치는 방법 검토 (실제 변경은 1단계에서)
 5. [ ] 결과 보고 후 1단계 진행 여부 결정
+
+> 파일별 이동표: `docs/migration-map.md`
