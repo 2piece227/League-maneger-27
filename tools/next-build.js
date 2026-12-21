@@ -40,5 +40,8 @@ for (const [f, code] of Object.entries(files)) {
 const anchor = '<script src="js/mock-data.js'; if (!html.includes(anchor)) throw new Error('mock-data.js 자리 없음');
 html = html.replace(anchor, `<script src="next-build/game.js?v=${ver}"></script>\n${anchor}`);
 html = html.replace('<head>', '<head><meta name="robots" content="noindex,nofollow"><script>window.LM_NEXT = 1</script>');
+// 판타지 경기 입력 남기기 (서버가 같은 엔진으로 다시 돌려 승패 확인 — next/src/game/replay.ts). 모든 파일이 Sim.create를 감싼 뒤에
+if (!html.includes('</body>')) throw new Error('</body> 없음');
+html = html.replace('</body>', '<script>/* 경기 입력 남기기 */ __GAME.replay.link(__GAME.lazyGlobals(__GAME.replay.ENV)); __GAME.replay.Replay.install(Sim);</script>\n</body>');
 fs.writeFileSync(path.join(out, 'next.html'), html);
 console.log(`next-build/game.js ${(js.length / 1024).toFixed(0)}KB · next.html (옛 파일 ${Object.keys(files).length}개 + ${NO_ENGINE ? '엔진은 옛 것' : '엔진 ' + ENGINE_FILES.length + '개'}를 새 구조로) · v=${ver}`);

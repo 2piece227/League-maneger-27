@@ -66,4 +66,8 @@ export interface MatchInput {
   bans: Record<Side, string[]>;  // 밴 (해설에 쓴다)
   sides: Record<Side, SideInput>;
   players: PlayerInput[];     // B 다섯 + R 다섯, 진영 안에서는 포지션 순서 (TOP → SUP)
+  /** 시리즈 상황 (다전제 2세트부터 중계 · 세트 끝 처리가 읽는다). 없으면 단판 */
+  series?: { bo: number; score: Record<string, number>; done: number };
+  /** 중계 톤 (옛 Sim.tone: 대회 이름 · 결승 · 순위 · 연승 — 시즌 기록에서 계산한 값을 그대로). 없으면 엔진이 계산 */
+  tone?: { big: boolean; decider: boolean; ev: string; final?: boolean; rank: { B: number; R: number } | null; streak: Record<string, number> };
 }

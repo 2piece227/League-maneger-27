@@ -26,3 +26,4 @@ export * as base from './base';
 export * as engine from '../engine/index';
 export * as save from './save';
 export * as fantasy from './fantasy';
+export * as replay from './replay';
