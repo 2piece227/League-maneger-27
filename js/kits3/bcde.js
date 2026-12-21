@@ -39,7 +39,7 @@
   const reset = a => { a.atkT = Math.max(a.atkT || 0, 1); };
   const inFight = (g, a) => g.fights.some(f => f.mem.has(a));
   // a → q 방향으로 q 뒤에 벽이 있나 (d 맵 단위 안)
-  const wallBehind = (g, a, q, d = 2) => { const dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1; for (let s = .5; s <= d; s += .5) if (K.blocked(g, [q.pos[0] + dx / Lh * s, q.pos[1] + dy / Lh * s])) return true; return false; };
+  const wallBehind = (g, a, q, d = 2) => { const dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1; for (let s = .5; s <= d; s += .5) if (K.blocked(g, [q.pos[0] + dx / Lh * s, q.pos[1] + dy / Lh * s])) return true; return false; };
 
   // 바드: 패시브 정령(평타 추가 마법 피해 · 둔화, 종 수에 따라) · Q 두 번째 대상이나 벽에 닿으면 둘 다 기절 · W 회복 성소(2개 충전, 10초에 걸쳐 차오름 · 적이 밟으면 부서짐) · E 지형 통로(벽 너머로) · R 운명의 소용돌이(적 · 아군 모두 정지)
   //  설계: 종(차임) 수 = 경기 분 × 0.9 (프로 바드 분당 약 1개) — 종이 생기는 자리 · 줍는 동선은 운영(이동) 엔진 몫
@@ -58,7 +58,7 @@
   const portal = (g, a, foes) => {
     let best = null;
     for (let i = 0; i < 16; i++) {
-      const dx = Math.cos(i * Math.PI / 8), dy = Math.sin(i * Math.PI / 8); let wall = 0;
+      const dx = DMath.cos(i * Math.PI / 8), dy = DMath.sin(i * Math.PI / 8); let wall = 0;
       for (let s = .25; s <= 900 / 150 + 1e-6; s += .25) {
         const p = [a.pos[0] + dx * s, a.pos[1] + dy * s];
         if (K.isWall(g, p)) { if (!wall && s > 1.5) break; wall = 1; continue; }
@@ -86,7 +86,7 @@
     // Q 우주의 결속: 첫 대상 피해 + 둔화 60%, 뒤 300 유닛 안에 두 번째 대상이나 벽이 있으면 둘 다 기절
     Q: { shape: 'line', r: 850, w: 120, spd: 1500,
       hits(a, to, tg, foes) {
-        const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, end = [a.pos[0] + dx / Lh * 850 / 150, a.pos[1] + dy / Lh * 850 / 150];
+        const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, end = [a.pos[0] + dx / Lh * 850 / 150, a.pos[1] + dy / Lh * 850 / 150];
         const on = foes.filter(q => Sim3.seg(a.pos, end, q.pos) < 120 / 300 + .8).sort((x, y) => D(x, a) - D(y, a)); if (!on.length) return [];
         const f0 = on[0], e2 = [f0.pos[0] + dx / Lh * 2.4, f0.pos[1] + dy / Lh * 2.4];
         const b = foes.find(q => q !== f0 && Sim3.seg(f0.pos, e2, q.pos) < 1); return b ? [f0, b] : [f0];
@@ -130,9 +130,9 @@
   //  Q는 맵 기준 4방향(동 · 서 · 남 · 북)마다 재사용 대기가 따로 돈다 (추가 공속 · 스킬 가속으로 줄어듦). W에 맞은 챔피언 쪽 방향은 바로 돌아온다
   const BVD = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   const bvCd = a => { const A = CStats.now(a), b = CStats.of(a.c), bas = A && b ? Math.max(0, (A.as - b.as) / (b.asR || b.as)) : 0; return RK(a, 'Q', [16, 14, 12, 10, 8]) * 100 / (100 + Math.max(0, A ? A.ah : 0)) / (1 + Math.min(1.5, bas)); };
-  const bvDir = (p, to) => { const dx = to[0] - p[0], dy = to[1] - p[1], L0 = Math.hypot(dx, dy) || 1; let bi = 0, bv = -9; BVD.forEach((d, i) => { const v = (d[0] * dx + d[1] * dy) / L0; if (v > bv) { bv = v; bi = i; } }); return bi; };
+  const bvDir = (p, to) => { const dx = to[0] - p[0], dy = to[1] - p[1], L0 = DMath.hypot(dx, dy) || 1; let bi = 0, bv = -9; BVD.forEach((d, i) => { const v = (d[0] * dx + d[1] * dy) / L0; if (v > bv) { bv = v; bi = i; } }); return bi; };
   // 쓸 수 있는 방향 중 to 쪽에 가장 가까운 방향 (없으면 -1)
-  const bvPick = (g, a, to) => { const cd = K.st(a).bvQ || [], t = NOW(g), dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], L0 = Math.hypot(dx, dy) || 1; let bi = -1, bv = -9; BVD.forEach((d, i) => { if ((cd[i] || 0) > t) return; const v = (d[0] * dx + d[1] * dy) / L0; if (v > bv) { bv = v; bi = i; } }); return bi; };
+  const bvPick = (g, a, to) => { const cd = K.st(a).bvQ || [], t = NOW(g), dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], L0 = DMath.hypot(dx, dy) || 1; let bi = -1, bv = -9; BVD.forEach((d, i) => { if ((cd[i] || 0) > t) return; const v = (d[0] * dx + d[1] * dy) / L0; if (v > bv) { bv = v; bi = i; } }); return bi; };
   const bvEnd = (g, a, i) => { for (const k of [1, .75, .5, .25]) { const e = Sim.clampP([a.pos[0] + BVD[i][0] * 400 / 150 * k, a.pos[1] + BVD[i][1] * 400 / 150 * k]); if (!K.isWall(g, e)) return e; } return [...a.pos]; };
   const BVE = { call(g, c, q) { const d = K.scale(K.amt(c.a, 'E1', q, 'E'), 1 + 3 * (1 - q.hp)); const fr = Sim3.frac(c.a, q, d); K.hurt(g, c.a, q, d, c.f, 'skill:E'); Sim3.heal(g, c.a, fr * MH(q) * .2); } };
   K.def('Belveth', {
@@ -286,10 +286,10 @@
     E: { shape: 'self', kind: 'self', hit: 'sure', fx: [],
       // 방패 방향: 시전 지점 쪽 (원거리 적들 가운데). 브라움은 방패를 든 채 돌지 않는다
       self: [{ buff: 'ms', v: .1, dur: 3.5 },
-        { call(g, c) { const a = c.a, k = K.st(a), t = NOW(g), n = (c.foes || []).filter(q => !q.dead).sort((x, y) => D(x, a) - D(y, a))[0], to = Sim.dist(c.to, a.pos) > .3 ? c.to : n ? n.pos : [a.pos[0] + 1, a.pos[1]], dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], L0 = Math.hypot(dx, dy) || 1; k.brE1 = k.brEnd = t + 3.5; k.brEd = [dx / L0, dy / L0]; } }],
+        { call(g, c) { const a = c.a, k = K.st(a), t = NOW(g), n = (c.foes || []).filter(q => !q.dead).sort((x, y) => D(x, a) - D(y, a))[0], to = Sim.dist(c.to, a.pos) > .3 ? c.to : n ? n.pos : [a.pos[0] + 1, a.pos[1]], dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], L0 = DMath.hypot(dx, dy) || 1; k.brE1 = k.brEnd = t + 3.5; k.brEd = [dx / L0, dy / L0]; } }],
       when(g, f, a, foes, us) { const r = foes.filter(q => q.rng >= 4 && D(q, a) < 9); if (!r.length || !(Sim3.incoming(g, a, foes) > 0 || us.some(x => x !== a && Sim.isCarry(x) && D(x, a) < 3.5))) return null; const to = [r.reduce((s2, q) => s2 + q.pos[0], 0) / r.length, r.reduce((s2, q) => s2 + q.pos[1], 0) / r.length]; return { v: .2 + r.length * .08, tg: a, to }; } },
     R: { shape: 'line', r: 1250, w: 230, spd: 1400,
-      hits(a, to, tg, foes) { const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, end = [a.pos[0] + dx / Lh * 1250 / 150, a.pos[1] + dy / Lh * 1250 / 150]; return foes.filter(q => Sim3.seg(a.pos, end, q.pos) < 230 / 300 + .8 || D(q, a) < 2.8).sort((x, y) => D(x, a) - D(y, a)); },
+      hits(a, to, tg, foes) { const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, end = [a.pos[0] + dx / Lh * 1250 / 150, a.pos[1] + dy / Lh * 1250 / 150]; return foes.filter(q => Sim3.seg(a.pos, end, q.pos) < 230 / 300 + .8 || D(q, a) < 2.8).sort((x, y) => D(x, a) - D(y, a)); },
       fx: [{ dmg: 'R' }, { cc: 'knockup', dur: .6, durF: (g, c, q) => { if (c.hits[0] !== q) return 1; const mx = RK(c.a, 'R', [1, 1.5, 2]); return (.6 + (mx - .6) * Math.min(1, D(q, c.a) / (1250 / 150))) / .6; } }],
       after: [{ zone: { rad: 350, dur: 4, every: 1, at: 'to', fx: [{ call(g, c, q) { K.add(g, q, 'ms', -RK(c.a, 'R', [.4, .5, .6]), 1, c.a, { id: 'braumR' }); } }] } }] },
   });
@@ -393,12 +393,12 @@
   // 카밀: 패시브 적응형 방어(주기적 보호막) · Q 정밀 프로토콜(다시 쓰면 1.5초 뒤 강화: 피해 2배 · 일부 고정 피해) · W 전술적 휩쓸기(바깥쪽 최대 체력 비례 + 회복 · 둔화) · E 갈고리(벽이 있어야, 챔피언에 박으면 기절 · 공속) · R 마법공학 최후통첩(대상 못 빠져나감, 평타 현재 체력 비례)
   //  W는 1.1초 휘두른 뒤 그때 부채꼴(시전 방향 고정, 카밀 자리 기준) 안 적에게 · 휘두르는 중 상태이상이면 끊김
   //  E는 800 유닛 안 벽에 갈고리를 걸고, 그 벽에서 400 유닛 뛰어들어 닿는 대상만 · R 구역은 0.25초마다 대상을 경계 안으로 (구역 안 돌진은 됨)
-  const camCone = (a, dir, q) => { const dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], L0 = Math.hypot(dx, dy); if (L0 > 610 / 150 + .6) return false; if (L0 < 1) return true; return (dx * dir[0] + dy * dir[1]) / L0 >= Math.cos(35 * Math.PI / 180 + .15); };
+  const camCone = (a, dir, q) => { const dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], L0 = DMath.hypot(dx, dy); if (L0 > 610 / 150 + .6) return false; if (L0 < 1) return true; return (dx * dir[0] + dy * dir[1]) / L0 >= DMath.cos(35 * Math.PI / 180 + .15); };
   // 갈고리 걸 벽 (16방향 첫 벽 앞자리). tg가 있으면 그 벽에서 뛰어들어 닿는 곳 중 가장 가까운 것
   const hookWall = (g, a, tg) => {
     let best = null;
     for (let i = 0; i < 16; i++) {
-      const dx = Math.cos(i * Math.PI / 8), dy = Math.sin(i * Math.PI / 8);
+      const dx = DMath.cos(i * Math.PI / 8), dy = DMath.sin(i * Math.PI / 8);
       for (let s2 = .5; s2 <= 800 / 150 + 1e-6; s2 += .25) {
         if (!K.isWall(g, [a.pos[0] + dx * s2, a.pos[1] + dy * s2])) continue;
         const w = [a.pos[0] + dx * (s2 - .25), a.pos[1] + dy * (s2 - .25)], d = tg ? Sim.dist(w, tg.pos) : 0;
@@ -429,7 +429,7 @@
         when(g, f, a, foes) { return foes.some(q => D(q, a) < a.rng + 1.5) ? { v: .35, tg: a, to: [...a.pos] } : null; } },
     ] },
     W: { shape: 'cone', r: 610, ang: 70, hit: 'sure', ct: 1.1, fx: [],
-      self: [{ call(g, c) { const a = c.a, dx = c.to[0] - a.pos[0], dy = c.to[1] - a.pos[1], L0 = Math.hypot(dx, dy) || 1; c.camWd = [dx / L0, dy / L0]; c.camT0 = NOW(g); } }],
+      self: [{ call(g, c) { const a = c.a, dx = c.to[0] - a.pos[0], dy = c.to[1] - a.pos[1], L0 = DMath.hypot(dx, dy) || 1; c.camWd = [dx / L0, dy / L0]; c.camT0 = NOW(g); } }],
       after: [{ delay: 1.1, call(g, c) {
         const a = c.a, t = NOW(g); if (!K.canAct(a, t, 'sk') || (a.cc || 0) > c.camT0 + 1e-6) return;   // 휘두르는 중 묶이면 끊긴다
         foesOf(g, a).filter(q => !K.untargetable(q, t) && camCone(a, c.camWd, q)).forEach(q => {
@@ -520,13 +520,13 @@
   //  E: 코르키가 바라보는 쪽(K.facing) 600 유닛 · 35도 부채꼴, 0.25초마다 · W: 지나간 길 전체가 2.5초 불탄다
   //  소포: 4:00부터 본진에서 받는다(받고 240초 뒤 다음) → 다음 W가 특급 배송(1800 유닛 · 길 위 적 띄워 밀침 · 불길)
   //  엔진 한계: 특급 배송 불길 피해는 데이터에 표가 없어 W 표 그대로
-  const coneIn = (from, dir, q, r, ang) => { const dx = q.pos[0] - from[0], dy = q.pos[1] - from[1], L0 = Math.hypot(dx, dy); if (L0 > r) return false; if (L0 < 1) return true; return (dx * dir[0] + dy * dir[1]) / L0 >= Math.cos(ang * Math.PI / 360 + .15); };
+  const coneIn = (from, dir, q, r, ang) => { const dx = q.pos[0] - from[0], dy = q.pos[1] - from[1], L0 = DMath.hypot(dx, dy); if (L0 > r) return false; if (L0 < 1) return true; return (dx * dir[0] + dy * dir[1]) / L0 >= DMath.cos(ang * Math.PI / 360 + .15); };
   // 불타는 길: from → to 선분 둘레 (폭 200 유닛), every 0.25초
   const burn = (g, c, from, to, dur) => {
     const mid = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2], half = Sim.dist(from, to) / 2, n = Math.round(dur / .25);
     K.zone(g, c.a, { rad: (half + 1) * 150, dur, every: .25, at: 'to', fx: [{ call(g2, z, q) { if (Sim3.seg(from, to, q.pos) < 200 / 150 + .3) K.hurt(g2, z.a, q, K.scale(K.amt(z.a, 'W', q), 1 / n), z.f, 'skill:W'); } }] }, { ...c, to: mid });
   };
-  const pathHits = (a, to, R, foes) => { const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], L0 = Math.hypot(dx, dy) || 1, e = [a.pos[0] + dx / L0 * Math.min(R, L0), a.pos[1] + dy / L0 * Math.min(R, L0)]; return foes.filter(q => Sim3.seg(a.pos, e, q.pos) < 200 / 150 + .3); };
+  const pathHits = (a, to, R, foes) => { const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], L0 = DMath.hypot(dx, dy) || 1, e = [a.pos[0] + dx / L0 * Math.min(R, L0), a.pos[1] + dy / L0 * Math.min(R, L0)]; return foes.filter(q => Sim3.seg(a.pos, e, q.pos) < 200 / 150 + .3); };
   const CW = (pkg) => ({ shape: 'point', r: pkg ? 1800 : 600, rad: 200, kind: 'dash', use: ['escape', 'always'], hit: 'sure',
     need: a => !!K.st(a).pkg === pkg,
     hits(a, to, tg, foes) { return pathHits(a, to, (pkg ? 1800 : 600) / 150, foes); },
@@ -602,7 +602,7 @@
         const k = K.st(a), t = NOW(g), on = K.is(a, 'sshield', t);
         if (k.mpOn && !on) {
           k.mpOn = 0; k.mpAt = t + L(a, 60, 49.4); a.hp = Math.max(.02, a.hp * .96);
-          const an = g.r() * Math.PI * 2, at = [a.pos[0] + Math.cos(an) * 2, a.pos[1] + Math.sin(an) * 2];
+          const an = g.r() * Math.PI * 2, at = [a.pos[0] + DMath.cos(an) * 2, a.pos[1] + DMath.sin(an) * 2];
           if (!K.isWall(g, at)) K.zone(g, a, CAN, { g, a, key: 'P', to: at, foes: [], us: [] });
         }
         if (!on && t >= (k.mpAt || 0)) { K.add(g, a, 'sshield', 1, 9999, a, { id: 'mundoP' }); k.mpOn = 1; }
@@ -772,7 +772,7 @@
   const evWait = (g, a, q) => { const w = q && q.k3 && q.k3.evW; return !!w && w.a === a && w.until > NOW(g) && NOW(g) - w.t0 < 2.5; };
   const QMk = (q, a) => mk(q, 'evQ', a);
   // Q 다시 쓰기: 가장 가까운 적 쪽 직선 (관통)
-  const spikes = (a, foes) => { const n = foes.slice().sort((x, y) => D(x, a) - D(y, a))[0]; if (!n || D(n, a) > 800 / 150 + 1) return []; const dx = n.pos[0] - a.pos[0], dy = n.pos[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, end = [a.pos[0] + dx / Lh * 800 / 150, a.pos[1] + dy / Lh * 800 / 150]; return foes.filter(q => Sim3.seg(a.pos, end, q.pos) < 1.2).sort((x, y) => D(x, a) - D(y, a)); };
+  const spikes = (a, foes) => { const n = foes.slice().sort((x, y) => D(x, a) - D(y, a))[0]; if (!n || D(n, a) > 800 / 150 + 1) return []; const dx = n.pos[0] - a.pos[0], dy = n.pos[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, end = [a.pos[0] + dx / Lh * 800 / 150, a.pos[1] + dy / Lh * 800 / 150]; return foes.filter(q => Sim3.seg(a.pos, end, q.pos) < 1.2).sort((x, y) => D(x, a) - D(y, a)); };
   const hook = { call(g, c, q) { evHit(g, c.a, q, c.f, 1); } };
   const evHit = (g, a, q, f, skill) => {
     const t = NOW(g), m = QMk(q, a);

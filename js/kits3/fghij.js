@@ -569,7 +569,7 @@
     R: { shape: 'line', r: 1000, w: 200, spd: 2100, ct: .25,
       hits(a, to, tg, foes) { const q = firstOn(a, to, foes, 200, 1000 / 150); if (!q) return []; return [q, ...foes.filter(x => x !== q && Sim.dist(x.pos, q.pos) < 740 / 150 && D(x, a) > D(q, a) - .3)]; },
       fx: [{ dmg: 'R', if: (g, c, q) => q === c.hits[0] }, { dmg: 'R2', ifEst: false, if: (g, c, q) => q !== c.hits[0] }],
-      after: [{ call(g, c) { if (c.tg) { const a = c.a, dx = a.pos[0] - c.tg.pos[0], dy = a.pos[1] - c.tg.pos[1], Lh = Math.hypot(dx, dy) || 1; Sim3.move(g, a, [a.pos[0] + dx / Lh * 2.7, a.pos[1] + dy / Lh * 2.7]); } } }] },
+      after: [{ call(g, c) { if (c.tg) { const a = c.a, dx = a.pos[0] - c.tg.pos[0], dy = a.pos[1] - c.tg.pos[1], Lh = DMath.hypot(dx, dy) || 1; Sim3.move(g, a, [a.pos[0] + dx / Lh * 2.7, a.pos[1] + dy / Lh * 2.7]); } } }] },
   });
 
   // ================= 그웬 =================
@@ -641,7 +641,7 @@
   const upg = a => K.g && (K.st(a).upg || 0) > T(K.g);
   const useUpg = key => ({ call(g, c) { K.st(c.a).upg = 0; c.a.cd2[key] = Math.max(c.a.cd2[key] || 0, c.a.cd2[key + '2'] || 0); } });
   const tur = (name, dur, dmg, rk) => ({ call(g, c) { const a = c.a; K.summon(g, a, { name, dur, follow: false, max: 3, dmg, rk, as: 1, rng: 2, fragile: .03 }, c); const u = K.st(a).units.filter(x => x.name === name).slice(-1)[0]; u.pos = Sim.clampP(c.to); } });
-  const turTo = (a, tg) => { const dx = tg.pos[0] - a.pos[0], dy = tg.pos[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, d = Math.min(2.2, Lh * .5); return [a.pos[0] + dx / Lh * d, a.pos[1] + dy / Lh * d]; };
+  const turTo = (a, tg) => { const dx = tg.pos[0] - a.pos[0], dy = tg.pos[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, d = Math.min(2.2, Lh * .5); return [a.pos[0] + dx / Lh * d, a.pos[1] + dy / Lh * d]; };
   K.def('Heimerdinger', {
     dm: {
       QT: { t: 'm', b: [7, 11.5, 16, 20.5, 25], r: [[[35, 35, 35, 35, 35], 'ap']] },
@@ -745,7 +745,7 @@
   // 가장 가까운 벽 가 (벽 바로 앞, 일라오이 쪽): 16방향 · 0.5칸 간격으로 6칸까지
   const tentWall = (g, a) => {
     for (let r = .5; r <= 6 + 1e-6; r += .5) for (let i = 0; i < 16; i++) {
-      const an = i / 16 * Math.PI * 2, c = Math.cos(an), s2 = Math.sin(an), p = [a.pos[0] + c * r, a.pos[1] + s2 * r];
+      const an = i / 16 * Math.PI * 2, c = DMath.cos(an), s2 = DMath.sin(an), p = [a.pos[0] + c * r, a.pos[1] + s2 * r];
       if (K.isWall(g, p)) { const q = [a.pos[0] + c * Math.max(0, r - .5), a.pos[1] + s2 * Math.max(0, r - .5)]; return K.isWall(g, q) ? null : q; }
     }
     return null;
@@ -770,7 +770,7 @@
     Sim3.heal(g, a, (1 - a.hp) * mhp(a) * .05);
   };
   const slamAll = (g, a, q, f) => tents(a, T(g)).filter(u => Sim.dist(u.pos, q.pos) < 850 / 150 + .5).forEach(() => slam(g, a, q, f));
-  const offs = (p, i) => [p[0] + Math.cos(i * 2.1) * 2, p[1] + Math.sin(i * 2.1) * 2];
+  const offs = (p, i) => [p[0] + DMath.cos(i * 2.1) * 2, p[1] + DMath.sin(i * 2.1) * 2];
   K.def('Illaoi', {
     _tent: (g, a, at) => tentAt(g, a, at),   // 테스트용
     P: {
@@ -812,7 +812,7 @@
       need: (a, g) => !g || !spOf(g, a),
       hits(a, to, tg, foes) { const q = firstOn(a, to, foes, 100, 950 / 150); return q ? [q] : []; },
       fx: [{ mark: 'spirit', n: 1, max: 1, dur: 7 }, { call(g, c, q) {
-        const a = c.a, dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1;
+        const a = c.a, dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1;
         K.st(a).spirit = { q, hp: Math.max(0, q.hp) * mhp(q), pos: Sim.clampP([a.pos[0] + dx / Lh * 1.2, a.pos[1] + dy / Lh * 1.2]), until: T(g) + 7 };
       } }],
       dmgEst(g, a) { return tents(a, T(g)).length * .05 + .06; } },
@@ -949,14 +949,14 @@
   //   돌진 · 점멸(엔진의 순간 이동)은 넘을 수 있다 (실제로도 벽 너머로 넘는 돌진 · 점멸로 빠져나간다)
   const jvRing = (g, a, at) => {
     const t = T(g), RR = 350 / 150, inside = new Set(g.pl.filter(q => !q.dead && Sim.dist(q.pos, at) < RR));
-    for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2, p = [at[0] + Math.cos(an) * RR, at[1] + Math.sin(an) * RR]; (g.k3w ||= []).push({ at: p, from: [...at], len: 2 * RR * Math.tan(Math.PI / 8) + .1, until: g.t + 3.5, side: a.side, jv: 1 }); }
+    for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2, p = [at[0] + DMath.cos(an) * RR, at[1] + DMath.sin(an) * RR]; (g.k3w ||= []).push({ at: p, from: [...at], len: 2 * RR * DMath.tan(Math.PI / 8) + .1, until: g.t + 3.5, side: a.side, jv: 1 }); }
     const keep = () => {
       if (T(g) > t + 3.5 - 1e-6) return;
       g.pl.forEach(q => {
         if (q.dead) { inside.delete(q); return; }
         const inn = Sim.dist(q.pos, at) < RR, jumped = q.warp === g.t;   // 이번 초에 돌진 · 점멸 · 밀려남(엔진 Sim3.move)
         if (inn !== inside.has(q) && !jumped) {   // 걸어서 넘으려 함 → 벽 앞으로
-          const dx = q.pos[0] - at[0], dy = q.pos[1] - at[1], Lh = Math.hypot(dx, dy) || 1, r = inside.has(q) ? RR - .3 : RR + .3;
+          const dx = q.pos[0] - at[0], dy = q.pos[1] - at[1], Lh = DMath.hypot(dx, dy) || 1, r = inside.has(q) ? RR - .3 : RR + .3;
           q.pos = Sim.clampP([at[0] + dx / Lh * r, at[1] + dy / Lh * r]);
         } else if (inn !== inside.has(q)) { if (inn) inside.add(q); else inside.delete(q); }
       });
@@ -1165,7 +1165,7 @@
     //  5초가 지나면 저절로 터져 주변 피해. 엔진 한계: 적이 보이는 덫을 돌아서 걷지는 않는다 (그래서 묶인 적 · 가까이 달려드는 적에게만 던진다)
     E: { shape: 'circle', r: 925, rad: 225, hit: 'sure', fx: [],
       after: [{ call(g, c) {
-        const a = c.a, at = [...c.to], dx = at[0] - a.pos[0], dy = at[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, px = -dy / Lh * 1.5, py = dx / Lh * 1.5, t0 = T(g) + 1.15;
+        const a = c.a, at = [...c.to], dx = at[0] - a.pos[0], dy = at[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, px = -dy / Lh * 1.5, py = dx / Lh * 1.5, t0 = T(g) + 1.15;
         const ch = [-1, 0, 1].map(i => ({ p: [at[0] + px * i, at[1] + py * i], on: true })), got = new Set(), Rc = 115 / 150 + .5, Rb = 225 / 150 + .3;
         const boom = (u, g2) => { u.on = false; foesOf(g2, a, u.p, Rb).forEach(q => { if (got.has(q)) return; got.add(q); K.add(g2, q, 'root', 1, 1.5, a); hit(g2, { a, f: g2.fights.find(f => f.mem.has(q)), key: 'E' }, q, 'E'); }); };
         K.zone(g, a, { rad: 600, show: 0, marks: () => ch.filter(u => u.on).map(u => ({ p: u.p, r: 115 })), dur: 1.15 + 5, every: .25, at: 'to', self: [{ always: 1, call(g2) {   // 판정용 지역(안 그림) · 덫 셋만 그린다

@@ -36,7 +36,7 @@ const Spells = {
   reach(p) { return p.rng < 5 ? p.rng + 1.6 : p.rng; },
   // 점멸: from에서 dir 쪽으로 2.7. 벽이면 넘어간 자리(벽 너머 걸을 수 있는 곳)로, 아니면 갈 수 있는 만큼
   blinkTo(from, dir, d = this.FLASH) {
-    const L = Math.hypot(dir[0], dir[1]) || 1, u = [dir[0] / L, dir[1] / L];
+    const L = DMath.hypot(dir[0], dir[1]) || 1, u = [dir[0] / L, dir[1] / L];
     for (let s = d; s >= .8; s -= .3) { const q = Sim.clampP([from[0] + u[0] * s, from[1] + u[1] * s]); if (!Rift.wall(q)) return Rift.snap(q, 1); }
     return null;
   },
@@ -115,10 +115,10 @@ const Spells = {
       }
       // 점멸 도주: 빠지는 중인데 붙어 있으면 본진 쪽으로, 벽을 넘을 수 있으면 넘는다 (점멸 없는 상대는 못 따라온다)
       if ((p.fled === f.id || low) && p.hp < .3 && this.ready(g, p, 'Flash') && g.r() < .55 * sk) {
-        const home = Sim.fountain(p.side), base = Math.atan2(home[1] - p.pos[1], home[0] - p.pos[0]);
+        const home = Sim.fountain(p.side), base = DMath.atan2(home[1] - p.pos[1], home[0] - p.pos[0]);
         let best = null;
         for (const da of [0, -.5, .5, -1, 1]) {
-          const a = base + da, to = this.blinkTo(p.pos, [Math.cos(a), Math.sin(a)]); if (!to) continue;
+          const a = base + da, to = this.blinkTo(p.pos, [DMath.cos(a), DMath.sin(a)]); if (!to) continue;
           const over = !Rift.los(p.pos, to), far = threat.reduce((m, q) => Math.min(m, D(q.pos, to)), 99);
           const sc = far + (over ? 3 : 0) - Math.abs(da);
           if (!best || sc > best.sc) best = { to, sc, over };

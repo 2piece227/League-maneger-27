@@ -197,12 +197,12 @@ const Skills = {
     const D = Sim.dist, U = this.U;
     if (s.kind === 'ally' || s.kind === 'self' || s.kind === 'esc') return [];
     if (!fx) return s.shape === 'global' ? foes : s.shape === 'circle' ? foes.filter(q => D(q.pos, to) < 4) : s.shape === 'cone' ? foes.filter(q => D(q.pos, p.pos) < 6 && D(q.pos, to) < 5) : s.shape === 'line' ? foes.filter(q => seg(p.pos, to, q.pos) < 2) : tg ? [tg] : [];
-    const r = Math.min(40, (fx.r || 600) / U + 1), dx = to[0] - p.pos[0], dy = to[1] - p.pos[1], L = Math.hypot(dx, dy) || 1, end = [p.pos[0] + dx / L * r, p.pos[1] + dy / L * r];
+    const r = Math.min(40, (fx.r || 600) / U + 1), dx = to[0] - p.pos[0], dy = to[1] - p.pos[1], L = DMath.hypot(dx, dy) || 1, end = [p.pos[0] + dx / L * r, p.pos[1] + dy / L * r];
     let h;
     switch (fx.s) {
       case 'global': return foes;
       case 'line': h = foes.filter(q => seg(p.pos, end, q.pos) < (fx.w || 90) / U / 2 + .8); break;
-      case 'cone': { const a0 = Math.atan2(dy, dx), half = (fx.ang || 60) * Math.PI / 360; h = foes.filter(q => { const d = D(q.pos, p.pos); if (d > r) return false; let da = Math.abs(Math.atan2(q.pos[1] - p.pos[1], q.pos[0] - p.pos[0]) - a0); if (da > Math.PI) da = 2 * Math.PI - da; return da <= half + .15 || d < 1.2; }); break; }
+      case 'cone': { const a0 = DMath.atan2(dy, dx), half = (fx.ang || 60) * Math.PI / 360; h = foes.filter(q => { const d = D(q.pos, p.pos); if (d > r) return false; let da = Math.abs(DMath.atan2(q.pos[1] - p.pos[1], q.pos[0] - p.pos[0]) - a0); if (da > Math.PI) da = 2 * Math.PI - da; return da <= half + .15 || d < 1.2; }); break; }
       case 'circle': { const c = L > r ? end : to; h = foes.filter(q => D(q.pos, c) < (fx.rad || 200) / U + .8); break; }
       case 'aura': h = foes.filter(q => D(q.pos, p.pos) < (fx.rad || 300) / U + .8); break;
       case 'wall': { const px = -dy / L, py = dx / L; h = foes.filter(q => seg([to[0] - px * 3, to[1] - py * 3], [to[0] + px * 3, to[1] + py * 3], q.pos) < 1.2); break; }
