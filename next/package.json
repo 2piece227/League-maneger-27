@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "check": "tsc --noEmit",
     "test": "vitest run",
-    "golden": "node ../tools/golden/check-node.js --next map,vision"
+    "golden": "node ../tools/golden/check-node.js --next map,vision,core,waves,objcall,commentary,sim2"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

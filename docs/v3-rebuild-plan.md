@@ -18,7 +18,7 @@
 | `tools/golden/record.js` | 옛 엔진 정답지 기록: `node tools/golden/record.js 200` → `tools/golden/v3-golden.json` |
 | `tools/golden/node-engine.js` | 옛 엔진 파일을 고치지 않고 Node에서 돌리는 틀. 경기 입력(MatchInput)만 받아 같은 결과를 낸다 |
 | `tools/golden/check-node.js` | Node 엔진 결과 = 정답지인지 확인: `node tools/golden/check-node.js [판 수]` |
-| `npm run golden` (next 폴더) | 옮긴 모듈을 옛 엔진에 끼워 정답지 200판과 비교 (`check-node.js --next map,vision`) |
+| `npm run golden` (next 폴더) | 옮긴 모듈을 옛 엔진에 끼워 정답지 200판과 비교 (`check-node.js --next map,vision,core,…`) |
 | `next/src/engine/input.ts` | 경기 입력 형식 (팀 · 감독 · 작전 · 밴픽 · 선수 능력치/특성/숙련도/컨디션 · 패치) |
 
 ## 정답지 (golden)
@@ -40,10 +40,12 @@
 2. **엔진 입력 정리** ✅: 경기 하나에 들어가는 것을 한 덩어리로 — 밴픽 결과 · 선수(능력치 · 컨디션 반영 OVR · 숙련도 · 특성) · 패치 · 작전 · 시드. 옛 `Sim.create`가 전역(`App.state` · `Player` · `Cond` · `Patch` · `Mastery`)에서 읽던 것을 입력으로 받게. 정답지에 입력도 함께 기록
 3. **맵 · 시야** ✅: `next/src/engine/map.ts`(옛 `Rift`) · `vision.ts`(옛 `Vision`) · `core/dmath.ts`. 옛 엔진에 끼워 돌려도 정답지 200판이 같다 (`npm run golden`)
    - 미니언(`waves.js`)은 옛 `Sim`에 붙어 있고 `engine2.js`가 덮어써서 4단계에서 같이 옮긴다
-4. **경기 흐름**: `matchsim.js` · `engine2.js` · `waves.js` (운영 · 오브젝트 · 한타 판단 · 미니언 · 포탑)
-   - 지금 구조: `matchsim.js`(처음 엔진) 위에 `engine2.js`가 함수 17개를 `g.v2`면 바꾸는 식으로 덮고, `combat3.js`(v3)가 다시 고른다. `kit3.js`도 17개를 덮는다
-   - 새 구조는 **v3 한 갈래만**: 함수마다 v3 경기에서 실제로 쓰이는 한 벌만 남긴다 (v1 · v2 갈래는 옮기지 않는다)
-   - 순서: 덮어쓰기 표(함수마다 v3에서 최종으로 불리는 것) 만들기 → 경기 상태 타입 → 미니언 · 포탑 → 운영 → 오브젝트 → 싸움 판단
+4. **경기 흐름** ✅ (1차 옮김): `next/src/engine/flow/` — `core.ts`(옛 matchsim.js Sim) · `waves.ts` · `objcall.ts` · `commentary.ts`(commentary2+3) · `sim2.ts`(engine2.js Sim2). 정답지 200판 같음
+   - 여러 파일이 겹겹이 덮던 `Sim` 함수(create · step · decide · fightTick · line · sayFight …)는 v3에서 실제로 불리는 순서대로 한 곳에 적었다. v1 갈래 본문은 버렸다
+   - 겹이 남은 것은 이름으로 구분: `lineBase`(엔진 기본) → `line2`(commentary2) → `line`(commentary3)
+   - 덮어쓰기 지도: `node tools/golden/overrides.js` → `tools/golden/overrides.md` (함수 491개 · 덮어쓴 것 45개)
+   - 1차 옮김은 `// @ts-nocheck`로 옛 코드를 그대로 둔다. 2차에서 경기 상태 타입을 붙이고 v2 조건(`g.v2 ?`) · 쓰지 않는 갈래를 걷어낸다 (정답지로 확인하며)
+   - 남은 것: `Sim.useUlt`(kit3.js가 덮음) → 5단계
 5. **전투 v3**: `combat3.js` · `items3.js` · `champs3.js` · `kit3.js` + 챔피언 173명(`kits3/*`) — 챔피언 묶음마다 정답지 비교
 6. **밴픽 AI**: `draft.js`
 7. **게임 계산**: 시즌 · 계약 · 성장 · 이적 · 재정 (덮어쓰기 파일들을 기능별 모듈 하나로)
