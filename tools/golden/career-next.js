@@ -69,6 +69,10 @@ const TABLE = {
       '/js/mutual.js': 'const Mutual = __GAME.life.Mutual; __GAME.life.install3();',
     },
   },
+  staff: {
+    link: '__GAME.staff.link(__GAME.lazyGlobals(__GAME.staff.ENV));',
+    files: { '/js/staffc.js': 'const StaffC = __GAME.staff.StaffC, CoachFind = __GAME.staff.CoachFind; __GAME.staff.install1();' },
+  },
 };
 exports.TABLE = TABLE;
 exports.build = (names, root) => {
