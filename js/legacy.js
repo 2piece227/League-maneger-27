@@ -7,7 +7,8 @@
 // - 국제대회: MSI(리그당 2팀 · 조별 리그 → 럼블 → 4강) · 월즈(리그당 4팀 · 조별 리그 → 8강). 방식은 data/past/<연도>/intl.json
 // - 실제 타임라인: 신인은 실제 데뷔 날 실제 팀으로(debuts.json), 선수는 실제 마지막 해 시즌 결산 때 은퇴(retire.json),
 //   챔피언은 실제 출시일 3주 뒤부터 대회에서 고를 수 있다. AI 팀 선수는 스토브리그 때 실제 다음 시즌 팀으로(moves.json)
-// 아직 없는 것: 연도별 오브젝트 · 아이템, 그해 메타
+// - 그해 경기: 오브젝트(Legacy.era), 프로 기록 메타 · 매치업 · 빌드, 월즈 패치 아이템(data/past/<연도>/items.json · item-stats.json, 효과 js/items-past.js), 피어리스는 2025년부터
+// 아직 없는 것: 신화 아이템 '전설 아이템마다' 능력치, 2023년 이후 아이템 · 메타(2022 것을 계속 씀), 2015 · 2017 · 2020
 const Legacy = {
   KEY: 'lm27.legacyDb',
   V: '2612213',   // data/past/<연도>/ 자료를 바꾸면 올린다 (캐시 갱신)
@@ -323,6 +324,9 @@ const Legacy = {
       return B;
     };
   }
+
+  // 랭킹: 레거시 커리어는 올리지 않는다 (BETA · 2026 커리어와 조건이 달라 같은 표에 섞이지 않게)
+  if (typeof Ranking !== 'undefined' && Ranking.mine) { const mn = Ranking.mine; Ranking.mine = function () { return App.state && App.state.legacy ? [] : mn.call(this); }; }
 
   // 그해 아이템 효과 (js/items-past.js)
   if (typeof ItemsPast !== 'undefined') ItemsPast.install(Y);
