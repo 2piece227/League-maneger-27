@@ -80,6 +80,7 @@ const Fantasy = {
   },
   open(id, after) {
     if (this.S.srv) return FzDraw.setupOpen(id, after);   // 서버가 스타터 팩을 뽑는다 (js/fzdraw.js)
+    if (!(typeof Coupon !== 'undefined' && Coupon.isDev())) { UI.toast('서버에 연결된 뒤 열 수 있어요 — 창단을 다시 눌러 주세요', 3500); return after && after(); }   // 서버 전용: 관리자만 브라우저에서
     const key = id === 'staff-start' ? 'STAFF' : id.slice(6), pk = { ...Packs.mk(id), ...(key === this.S.lucky ? { sure: [80] } : {}) };
     const got = Packs.open(pk); if (got[0]) { if (key === 'STAFF') this.S.staff = got; else this.S.slots[key] = got[0]; } this.setupSave();   // 결과는 연출 전에 확정 · 저장
     Packs.play(pk, got, () => { if (this.ov) this.draw(); if (after) after(); });
@@ -89,7 +90,7 @@ const Fantasy = {
     if (act === 'close') return this.close();
     const lg = e.target.closest('[data-lg]'); if (lg) { S.lg = lg.dataset.lg; S.team = null; return this.draw(); }
     const tm = e.target.closest('[data-team]'); if (tm) { S.team = tm.dataset.team; return this.draw(); }
-    if (act === 'found') { if (a.disabled) return; a.disabled = true; return FzDraw.found(S).then(() => { S.step = 2; this.setupSave(); this.draw(); }); }   // 서버를 쓰면 여기서 새 판타지 지갑 · 스타터 팩
+    if (act === 'found') { if (a.disabled) return; a.disabled = true; return FzDraw.found(S).then(() => { if (!S.srv && !(typeof Coupon !== 'undefined' && Coupon.isDev())) { a.disabled = false; return UI.toast('서버에 연결할 수 없어 창단할 수 없어요 — 잠시 후 다시 시도해 주세요', 4000); } S.step = 2; this.setupSave(); this.draw(); }); }   // 서버를 쓰면 여기서 새 판타지 지갑 · 스타터 팩
     const op = e.target.closest('[data-open]'); if (op) return this.open(op.dataset.open);
     if (act === 'all') {   // 남은 팩을 하나씩 차례로 (연출은 각각)
       const left = [...this.ROLES.filter(r => !S.slots[r]).map(r => 'start-' + r), ...(S.staff ? [] : ['staff-start'])];
@@ -159,6 +160,8 @@ const Fantasy = {
   ADMIN: '6912a533aad0a0dffea3ef38ac362773742424e5222d37d4e904acf9f22e6756', ADMINS: ['8475305659335041bb8c535b29d2baabc3b68434d19c6c26d90684401af3b054'], INF: 999999999,   // 관리자 감독 이름: 원문 대신 SHA-256 (js/sha.js)   // ADMINS: 관리자 모드를 같이 쓰는 감독 이름 (2026-12-06 추가)
     // 2026-12-05 바꿈 — 예전 관리자 이름(비통한비버통)으로 만든 저장은 F()에서 관리자 권한을 거둔다
   admin() { return this.on() && !!(this.F() || {}).admin; },
+  // 서버 전용 (2.0.4): 재화 · 카드가 바뀌는 일은 서버(SQL)에서만 — 서버에 연결되기 전에는 막는다 (관리자 모드는 예외)
+  srvNo() { const F = App.state && App.state.fantasy; if (!F || F.admin || (typeof FzDraw !== 'undefined' && FzDraw.on())) return false; UI.toast('서버에 연결된 뒤 할 수 있어요 — 잠시 후 다시 시도해 주세요', 3500); try { Wallet.sync(); } catch (e) {} return true; },
   begin() {
     const S = this.S, t = App.db.teams.find(x => x.id === S.team), inp = document.getElementById('fz-mname'), name = ((inp && inp.value) || '').trim();
     if (!name) { S.mname = ''; UI.toast('감독 이름을 입력해 주세요'); inp && inp.focus(); return; }
@@ -220,7 +223,8 @@ const Fantasy = {
   },
   resumeScout(after) {
     const F = this.F(); if (!F || !F.scout || document.querySelector('.pk-stage')) return false;
-    if (FzDraw.on() && !F.admin) return FzDraw.resumeScout(after);   // 서버에 맡겨 둔 3장에서 고른다
+    if (FzDraw.on() && !F.admin) return FzDraw.resumeScout(after);
+    if (!F.admin) return false;   // 서버 전용: 서버에 연결되면 이어서 고른다   // 서버에 맡겨 둔 3장에서 고른다
     const pk = F.scout.pk, cs = F.scout.ids.map(x => this.findCard(x)).filter(Boolean); if (cs.length !== F.scout.ids.length) { this.pendScout(null); return false; }
     Packs.play(pk, cs, sel => { this.gain(sel); this.pendScout(null); if (after) after(); }); return true;
   },
@@ -327,8 +331,8 @@ const Fantasy = {
     try { FzEvent.hit('play', w + l); if (w) FzEvent.hit('win', w); } catch (e) {}
     F.W += w; F.L += l;   // 코인은 위에서 경기마다 (Wallet.gain)
     try { if (typeof Act !== 'undefined') { if (w) Act.ev('fz_match', 'win', w, 0, `판타지 경기 · 승리 ${w}`); if (l) Act.ev('fz_match', 'loss', l, 0, `판타지 경기 · 패배 ${l}`); Act.gain('match', got, `경기 보상 · ${w}승 ${l}패`); } } catch (x) {}
-    const srvMat = FzDraw.on() && !F.admin, mats = w && !srvMat ? Packs.open({ mat: this.MAT_WIN, n: w }) : []; if (mats.length) this.gain(mats);
-    if (w && srvMat) FzDraw.winMats(w);   // 서버가 재료 카드를 뽑는다 (경기 보상 확인 뒤)
+    const srvMat = !F.admin, mats = w && !srvMat ? Packs.open({ mat: this.MAT_WIN, n: w }) : []; if (mats.length) this.gain(mats);
+    if (w && srvMat) FzDraw.winMats(w);   // 서버 전용: 서버가 재료 카드를 뽑는다 (연결 전이면 모아 두었다가)   // 서버가 재료 카드를 뽑는다 (경기 보상 확인 뒤)
     UI.toast(`판타지 보상: ${w ? `승리 ${w}` : ''}${w && l ? ' · ' : ''}${l ? `패배 ${l}` : ''} → 🪙 +${got.toLocaleString()}${mats.length ? ` · 재료 카드 ${mats.map(c => Packs.MAT[c.mat][0]).join(' · ')}` : ''}`, 3500);
   },
   // ---------- 메뉴: 판타지 탭 추가 · 커리어 전용 화면 끄기 ----------
@@ -431,6 +435,7 @@ const Fantasy = {
     const back = UI.modal({ title: kind === 'co' ? '코치 카드 일괄 판매' : kind === 'mat' ? '재료 카드 일괄 판매' : '일괄 판매', body: '<div class="bk-sell"></div>', actions: [{ label: '취소' }, { label: '판매', primary: true, onClick: () => {
       const L = pick().filter(c => !off.has(c.uid)); if (!L.length) { UI.toast('팔 카드가 없습니다'); return false; }
       const sum = L.reduce((a, c) => a + this.SELL(c), 0), ids = new Set(L.map(c => c.uid));
+      if (this.srvNo()) return false;
       if (FzVer.on() && !F.admin) { FzVer.sell(L, add => { F.cards = F.cards.filter(c => !ids.has(c.uid)); ids.forEach(u => delete this._cl['fz-' + u]); UI.toast(`카드 ${L.length}장 판매 · 🪙 +${Number(add).toLocaleString()}`, 4000); Squad.apply(); if (this._el && this._el.isConnected) this.club(this._el); }); return; }   // 서버가 판매가를 계산
       F.cards = F.cards.filter(c => !ids.has(c.uid)); Wallet.gain(sum, 'sell', `${L.length}|${Math.min(...ids)}|${Math.max(...ids)}|${sum}`); try { typeof Act !== 'undefined' && Act.gain('sell', sum, `카드 ${L.length}장 판매`); } catch (x) {} ids.forEach(u => delete this._cl['fz-' + u]);
       try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
@@ -468,6 +473,7 @@ ${kind === 'pl' ? `
     if (a === 'start') F.lineup[c.role] = uid;
     if (a === 'staff') { if (F.staff.length >= 3) return UI.toast('스태프는 3명까지 배치할 수 있습니다. 먼저 한 명을 해제하세요'); F.staff.push(uid); }
     if (a === 'unstaff') F.staff = F.staff.filter(x => x !== uid);
+    if (a === 'sell' && !c._srv && this.srvNo()) return;
     if (a === 'sell' && FzVer.on() && !F.admin && !c._srv) return FzVer.sell([c], () => { c._srv = 1; this.act(el, a, uid); });   // 서버가 판매가를 계산한 뒤
     if (a === 'sell') { F.cards = F.cards.filter(x => x.uid !== uid); if (!c._srv) Wallet.gain(this.SELL(c), 'sell', `1|${c.uid}|${c.uid}|${this.SELL(c)}`); try { typeof Act !== 'undefined' && Act.gain('sell', this.SELL(c), `${c.name} 카드 판매`); } catch (x) {} delete this._cl['fz-' + uid]; UI.toast(`${c.name} 카드 판매 · 🪙 +${this.SELL(c).toLocaleString()}`); }
     if (a === 'start') UI.toast(`${c.name} → ${G.ROLE_KO[c.role]} 주전`);
@@ -642,6 +648,7 @@ ${kind === 'pl' ? `
       if (u && (u.dataset.u === 'go' || u.dataset.u === 'wyes') && sel.length && (c.lv || 0) < this.MAXLV) {
         if (u.dataset.u === 'go' && !noWarn) { const pr = sel.map(y => this.card(y)).filter(x => this.precious(x)); if (pr.length) { warn = pr; return draw(); } }
         // 서버 검증(js/fzverify.js)이 켜져 있으면 성공 여부 · 보호권 · 재료를 서버가 정한다 (확률은 같은 식)
+        if (!u._srv && this.srvNo()) return;
         if (FzVer.on() && !F.admin && !u._srv) { busy = 1; draw(); return FzVer.up(c, sel, guard).then(r => { busy = 0; if (!r) return draw(); u._srv = r; try { ov.onclick({ target: u, stopPropagation() {} }); } finally { u._srv = null; } }); }
         const srv = u._srv, lv0 = c.lv || 0, nx = lv0 + 1, ok = srv ? !!srv.success : Math.random() * 100 < this.chance(c, sel);
         const A0 = this.attrOf(c), o0 = this.cur(c), pre = Packs.card(this.view(c), 'in'), mats = sel.map(y => this.card(y)).filter(Boolean).map(x => Packs.card(this.view(x), 'xs'));
@@ -850,6 +857,7 @@ Object.assign(FzEvent, {
     F.gift = G.filter(x => x !== gid); this.puzOpenMany(gid, n, after);
   },
   puzOpenMany(gid, n, after) {
+    if (Fantasy.srvNo()) { const F = Fantasy.F(); (F.gift ||= []).push(...Array(n).fill(gid)); return after && after(); }   // 서버 전용: 보상 팩은 그대로 둔다
     if (FzDraw.on() && !Fantasy.admin()) return FzDraw.ent(gid, n, after);   // 서버가 뽑는다
     const pk = Packs.mk(gid); if (!pk) return after && after();
     if (n === 1) { this.save(); return this.openPack(gid, after); }
@@ -875,7 +883,7 @@ Object.assign(FzEvent, {
       const go = r => { if (r !== 'srv') X.tok += n; this.save();
         UI.toast(`퍼즐 토큰 +${n} (🪙 -${c.toLocaleString()})`);
         back.querySelector('[data-tbc]').textContent = F.admin ? '∞' : F.coins.toLocaleString(); back.querySelector('[data-tbt]').textContent = X.tok.toLocaleString(); };
-      if (F.admin) return go(); b.disabled = true; (FzSrv.on() ? FzSrv.puzBuy(n) : Wallet.spend(c, 'token', String(n))).then(ok => { b.disabled = false; if (ok) go(ok); });   // 서버가 코인을 빼고 토큰을 준다
+      if (F.admin) return go(); b.disabled = true; (Fantasy.srvNo() ? Promise.resolve(false) : FzSrv.puzBuy(n)).then(ok => { b.disabled = false; if (ok) go(ok); });   // 서버가 코인을 빼고 토큰을 준다
     });
     back.addEventListener('click', e => { if (e.target === back && after) after(); });
   },
@@ -907,6 +915,7 @@ Object.assign(FzEvent, {
   claimable(id) { const e = this.ev(id); if (!e || !this.live(id) || !Fantasy.on()) return false; const X = this.st(id); return ['daily', 'weekly'].some(k => e[k].some((m, i) => this.mState(e, X, k, i) === 'ok')); },
   // 팩 바로 열기 (스카우트형은 고르기 전까지 저장)
   openPack(id, after) {
+    if (Fantasy.srvNo()) return after && after();   // 서버 전용 (받은 팩은 서버에 남아 있다)
     if (FzDraw.on() && !Fantasy.admin()) return FzDraw.ent(id, 1, after);   // 서버가 뽑는다
     const pk = Packs.mk(id); if (!pk) return;
     PackFX.sfx('open'); const cs = Packs.open(pk);
@@ -916,7 +925,8 @@ Object.assign(FzEvent, {
   save() { Fantasy.saveSoon(); },
   // 이벤트가 끝나면: 남은 토큰 → 코인 (한 번)
   settle() {
-    if (!Fantasy.on()) return; if (FzSrv.on()) { FzSrv.settle(); return; }   // 서버가 남은 토큰을 코인으로
+    if (!Fantasy.on()) return; if (FzSrv.on()) { FzSrv.settle(); return; }
+    if (!Fantasy.F().admin) return;   // 서버 전용: 서버에 연결되면 서버가 바꾼다   // 서버가 남은 토큰을 코인으로
     const F = Fantasy.F(), t = this.rday();
     [...this.EVS, this.PUZ_EV].forEach(e => { const X = (F.evx || {})[e.id]; if (!X || X.conv || t <= e.until) return; X.conv = 1; const c = (X.tok || 0) * e.conv; X.tok = 0; if (!c) return;
       if (!F.admin) Wallet.gain(c, 'event', e.id); try { typeof Act !== 'undefined' && Act.gain('event', c, `${e.name} 이벤트 토큰 전환`); } catch (x) {}
@@ -1014,6 +1024,7 @@ Object.assign(FzEvent, {
   },
   // [획득]: bi = 0~2 (일반 판: 비밀 조각 + 보상 팩) · 'sp' (스페셜 판: 보상 팩). 팩은 한 번에 모두 열린다
   puzClaim(bi, after) {
+    if (Fantasy.srvNo()) return after && after();
     if (FzSrv.on()) return FzSrv.puzClaim(bi, after);   // 서버가 완성을 확인하고 보상 팩을 정한다
     const F = Fantasy.F(), P = F.puzzle, H = P.have, rw = (P.rew ||= {});
     if (bi === 'sp') { if (rw.sp || !this.puzSpFull()) return; rw.sp = 1; this.save(); return this.puzOpenMany(this.PUZ_SP.pack, this.PUZ_SP.n, after); }
@@ -1107,6 +1118,7 @@ Object.assign(FzEvent, {
       const c = ev.target.closest('[data-claim]');
       if (c && !c.disabled) { const [kind, i] = c.dataset.claim.split(':'), m = e[kind][+i];
         if (this.mState(e, X, kind, +i) !== 'ok') return;
+        if (Fantasy.srvNo()) return;
         if (FzSrv.on()) { c.disabled = true; return FzSrv.claim(e.id, kind, +i, X, m, redraw); }   // 서버가 미션 보상을 준다
         (kind === 'daily' ? X.d : X.w).got[i] = 1;
         if (kind === 'daily' && m.k === 'all') X.w.c.days = (X.w.c.days || 0) + 1;
@@ -1117,6 +1129,7 @@ Object.assign(FzEvent, {
       const b = ev.target.closest('[data-buy2]');
       if (b && !b.disabled) { const it = e.shop.find(x => x.id === b.dataset.buy2); if (!it || !this.live(e.id)) return;
         const n = it.once ? (X.once[it.id] || 0) : (X.buy.n[it.id] || 0); if (n >= (it.once || it.lim)) return; if (X.tok < it.tok) return UI.toast('이벤트 토큰이 부족합니다');
+        if (Fantasy.srvNo()) return;
         if (FzSrv.on()) return FzSrv.buy(e.id, it, X, b, redraw);   // 서버가 토큰을 빼고 한도를 센다
         X.tok -= it.tok; if (it.once) X.once[it.id] = n + 1; else X.buy.n[it.id] = n + 1;
         if (it.prot) { Fantasy.F().prot = (Fantasy.F().prot || 0) + it.prot; this.save(); UI.toast(`강화 보호권 +${it.prot}`); return redraw(); }
@@ -1164,6 +1177,7 @@ Object.assign(FzEvent, {
       <div class="pz-dev"><button class="btn-ghost sm" data-pzreset>퍼즐 초기화 (개발용)</button></div>`}`;
     el.querySelectorAll('[data-pz]').forEach(b => b.onclick = () => {
       const n = +b.dataset.pz, show = out => this.puzOpen(n, out, () => { this.puzzle(el); out.forEach(o => { const c = el.querySelector(`.pz-pc[data-k="${o.k}"]`); if (c && o.isNew) c.classList.add('pop'); }); });
+      if (Fantasy.srvNo()) return;
       if (FzSrv.on() && !F.admin) { b.disabled = true; return FzSrv.puzPull(n).then(out => { b.disabled = false; if (out) show(out); }); }   // 서버가 뽑는다
       const out = this.puzPull(n); if (!out) return; show(out);
     });
@@ -1174,7 +1188,7 @@ Object.assign(FzEvent, {
       if (tb && !tb.disabled) { const [n, c] = this.PTK_BUY.find(x => x[0] === +tb.dataset.tb), X = this.st('puz');
         if (!F.admin && (F.coins || 0) < c) return UI.toast('코인이 부족합니다');
         const go = r => { if (r !== 'srv') X.tok += n; this.save(); UI.toast(`퍼즐 토큰 +${n} (🪙 -${c.toLocaleString()})`); if (el.isConnected) this.puzzle(el); };
-        if (F.admin) return go(); tb.disabled = true; (FzSrv.on() ? FzSrv.puzBuy(n) : Wallet.spend(c, 'token', String(n))).then(ok => { tb.disabled = false; if (ok) go(ok); }); return; }   // 서버가 코인을 빼고 토큰을 준다   // 서버가 차감을 확인한 뒤
+        if (F.admin) return go(); tb.disabled = true; (Fantasy.srvNo() ? Promise.resolve(false) : FzSrv.puzBuy(n)).then(ok => { tb.disabled = false; if (ok) go(ok); }); return; }   // 서버가 코인을 빼고 토큰을 준다   // 서버가 차감을 확인한 뒤
       const pi = ev.target.closest('[data-pzinfo]'); if (pi) { const [g, n] = pi.dataset.pzinfo.split(/:(?=\d+$)/); return this.puzPackInfo(g, +n); }
       const pc = ev.target.closest('[data-pzclaim]'); if (pc) { const v = pc.dataset.pzclaim; return this.puzClaim(v === 'sp' ? 'sp' : +v, () => { if (el.isConnected) this.puzzle(el); }); }
       const pg = ev.target.closest('[data-pzgift]'); if (pg) return this.puzOpenGift(pg.dataset.pzgift, () => { if (el.isConnected) this.puzzle(el); });
@@ -1182,6 +1196,7 @@ Object.assign(FzEvent, {
       if (ev.target.closest('[data-ptbuy]')) return this.ptkBuy(() => { if (el.isConnected) this.puzzle(el); });
       const c = ev.target.closest('[data-pclaim]'); if (!c || c.disabled) return;
       const [kind, i] = c.dataset.pclaim.split(':'), m = E2[kind][+i]; if (this.mState(E2, PX, kind, +i) !== 'ok') return;
+      if (Fantasy.srvNo()) return;
       if (FzSrv.on()) { c.disabled = true; return FzSrv.claim('puz', kind, +i, PX, m, () => this.puzzle(el)); }
       (kind === 'daily' ? PX.d : PX.w).got[i] = 1;
       if (kind === 'daily' && m.k === 'all') PX.w.c.days = (PX.w.c.days || 0) + 1;
@@ -1191,6 +1206,7 @@ Object.assign(FzEvent, {
     el.querySelectorAll('.pz-board.picking .pz-hole').forEach(h => h.onclick = () => {
       const bi = +h.closest('.pz-board').dataset.bi, k = h.dataset.k;
       const done = () => { this._pzPick = null; this.puzzle(el); const c = el.querySelector(`.pz-pc[data-k="${k}"]`); if (c) c.classList.add('pop'); UI.toast(`중복 조각 ${NF}개로 ${UI.esc(Z.boards[bi].name)} 한 칸을 채웠어요`, 3000); };
+      if (Fantasy.srvNo()) return;
       if (FzSrv.on() && !F.admin) return FzSrv.puzFill(bi, k).then(ok => { if (ok) done(); });   // 서버가 채운다
       if (!this.puzFill(bi, k)) return;
       this._pzPick = null; this.puzzle(el); const c = el.querySelector(`.pz-pc[data-k="${k}"]`); if (c) c.classList.add('pop');
@@ -1219,6 +1235,7 @@ Object.assign(FzEvent, {
       const [u, how] = b.dataset.tr.split(':'), c = F.cards.find(x => String(x.uid) === u); if (!c || on(c.uid)) return;
       const key = u + ':' + how; if (this._arm !== key) { this._arm = key; el.querySelectorAll('.arm').forEach(x => { x.classList.remove('arm'); x.textContent = x.dataset.t || x.textContent; }); b.dataset.t = b.textContent; b.classList.add('arm'); b.textContent = '한 번 더 누르면 교환'; return; }
       this._arm = null; const [, tk, pr] = val(c);
+      if (Fantasy.srvNo()) return;
       if (FzSrv.on()) { if (how === 'prot' && !pr) return; return FzSrv.trade(c, how, () => this.trade(el)); }   // 서버가 토큰 · 보호권을 준 뒤 카드를 뺀다
       F.cards = F.cards.filter(x => x !== c); delete Fantasy._cl['fz-' + c.uid]; F.staff = F.staff.filter(x => x !== c.uid);
       if (how === 'prot' && !pr) return;

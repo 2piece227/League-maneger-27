@@ -9,7 +9,7 @@ const FzSrv = {
   F() { return typeof Wallet !== 'undefined' ? Wallet.F() : null; },
   async call(fn, args) { await Cloud.ensure(); return Cloud.call(fn, args || {}); },
   bad(e) {
-    if (typeof Wallet !== 'undefined' && Wallet.missing(e)) { Wallet.off2 = true; return '서버 준비 중 — 잠시 뒤 다시 시도해 주세요'; }
+    if (typeof Wallet !== 'undefined' && Wallet.missing(e)) { return '서버 준비 중 — 잠시 뒤 다시 시도해 주세요'; }
     return '서버에 연결할 수 없어요 — 연결된 뒤 다시 시도해 주세요';
   },
   // 한국 시간 기준 월요일 0시 (YYYY-MM-DD) · 주 번호
@@ -50,7 +50,7 @@ const FzSrv = {
       }
       if (S && S.ok) this.ok = true;
       this.apply(S);
-    } catch (e) { if (typeof Wallet !== 'undefined' && Wallet.missing(e)) Wallet.off2 = true; }
+    } catch (e) {}
   },
 
   // ---------- 보호권 ----------
