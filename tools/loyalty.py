@@ -2,12 +2,14 @@
 # 실제 경력(data/careers.json)으로 선수 충성도(1~20)를 계산해 data/loyalty.json 에 쓴다 — 1.1.0 새 커리어(econV2)의 계약 성향(js/persona.js)이 쓴다
 #   기준일(게임 시작 2026-11-16) 이전 기록만 본다 (그 뒤 스토브 이동은 미래 일)
 #   지금 팀 근속(최대 8년 · 친정 복귀는 예전 기간 절반) · 거친 1군 팀 수 · 한 팀 평균 근속 · 원클럽(1군 팀 하나 + 근속 4년 이상)
-import json, re, os
+import json, re, os, sys
 from datetime import date
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-AS_OF = date(2026, 11, 16)
+PAST = sys.argv[1] if len(sys.argv) > 1 else ''   # python3 tools/loyalty.py 2022 → 레거시 자료 (data/past/2022/, 기준일 1월 1일)
+DIR = os.path.join(ROOT, 'data', *(['past', PAST] if PAST else []))
+AS_OF = date(int(PAST), 1, 1) if PAST else date(2026, 11, 16)
 SUB = re.compile(r'academy|rookies|challengers|youth|\bjr\b|\b2\b', re.I)
-d = json.load(open(os.path.join(ROOT, 'data', 'careers.json'), encoding='utf-8'))
+d = json.load(open(os.path.join(DIR, 'careers.json'), encoding='utf-8'))
 def dt(s): return date.fromisoformat(s[:10]) if s else None
 out = {}
 for pid, rows in d.get('teams', {}).items():
@@ -30,5 +32,5 @@ for pid, rows in d.get('teams', {}).items():
     v += 1 if clubs <= 2 else -2 if clubs >= 5 else -1 if clubs == 4 else 0
     v += 1 if avg >= 3 else -1.5 if avg < 1.2 else 0
     out[pid] = max(3, min(20, round(v)))
-json.dump({'meta': {'source': 'data/careers.json', 'asOf': str(AS_OF), 'n': len(out)}, 'players': dict(sorted(out.items()))}, open(os.path.join(ROOT, 'data', 'loyalty.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+json.dump({'meta': {'source': 'data/careers.json', 'asOf': str(AS_OF), 'n': len(out)}, 'players': dict(sorted(out.items()))}, open(os.path.join(DIR, 'loyalty.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(len(out), {k: out.get(k) for k in ['faker', 'showmaker', 'keria', 'oner', 'chovy', 'zeus', 'gumayusi', 'canyon', 'kiin', 'ruler', 'peyz', 'smash-shin-geum-jae', 'doran-choi-hyeon-jun', 'deft', 'bdd', 'viper']})

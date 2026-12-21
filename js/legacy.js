@@ -12,14 +12,14 @@
 // 아직 없는 것: 2015 · 2017 · 2020 시작
 const Legacy = {
   KEY: 'lm27.legacyDb',
-  V: '2612214',   // data/past/<연도>/ 자료를 바꾸면 올린다 (캐시 갱신)
+  V: '2612215',   // data/past/<연도>/ 자료를 바꾸면 올린다 (캐시 갱신)
   YEARS: [2022],
   Y: 0,
   // 베타 빌드에서만 (lm27.party 정식 주소도 LM_BETA가 켜져 있어 LM_SITE로 가른다) · 로컬 시험
   allowed() { return (!!window.LM_BETA && !window.LM_SITE) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); },
   // data/ 에서 레거시 데이터로 바꿔 읽는 파일
   FILES: ['teams.json', 'players.json', 'cl.json', 'attributes.json', 'attributes-auto.json', 'attributes-auto-v2.json', 'potential.json',
-    'reputation.json', 'reputation-auto.json', 'tenures.json', 'overrides.json', 'custom.json', 'loyalty.json', 'traits.json', 'season-template.json', 'sponsors.json'],
+    'reputation.json', 'reputation-auto.json', 'tenures.json', 'overrides.json', 'custom.json', 'loyalty.json', 'traits.json', 'season-template.json', 'sponsors.json', 'champion-pools.json', 'careers.json', 'coaches-auto.json'],
   // 연도별 경기 자료: 지금 게임 연도의 프로 경기 기록 · 밴픽 메타 · 그해 월즈 패치 아이템 (data/past/era/<연도>/, tools/past-champ.py). 2026년부터는 지금 게임 자료
   ERA_FILES: ['champ-stats.json', 'draft-model.json', 'items.json', 'item-stats.json'],
   ERA_YEARS: [2022, 2023, 2024, 2025],
@@ -71,7 +71,7 @@ const Legacy = {
     if (!seat || seat[0] !== C.seat) return;
     st.lgGoal = { done: today };
     const t = Roster.team();
-    Inbox.push({ from: { name: '구단주', role: 'board' }, subject: `레거시 목표 달성: ${C.goal}`, body: `${C.line}. ${t ? t.name : '우리 팀'}이 ${cy} 월즈를 ${C.seat.replace('LCK', 'LCK ')}번 시드로 우승했습니다. 레거시 모드 ${this.Y} 목표를 이뤘습니다.` });
+    Inbox.push({ from: { name: '구단주', role: 'board' }, subject: `레거시 목표 달성: ${C.goal}`, body: `${C.line}. ${Sim.josa(t ? t.name : '우리 팀', '이', '가')} ${cy} 월즈를 ${C.seat.replace('LCK', 'LCK ')}번 시드로 우승했습니다. 레거시 모드 ${this.Y} 목표를 이뤘습니다.` });
     Market.post(`[레거시] ${C.line} — ${t ? t.short : ''}, ${C.seat.replace('LCK', 'LCK ')}번 시드 월즈 우승`, `${C.goal}. ${cy}년 기적의 주인공이 탄생했습니다.`, null);
   },
 

@@ -11,7 +11,7 @@
 - reputation.json · overrides.json · tenures.json · custom.json · traits.json · loyalty.json · stove-2027.json(없음)
 사용: python3 tools/past-build.py   (YEAR=2022 기본)
 """
-import json, os, re, datetime
+import json, os, re, datetime, unicodedata
 
 Y = int(os.environ.get('YEAR', '2022'))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -98,6 +98,18 @@ for p in WORLD:
         'contractEnd': max(contract_end(a.get('ovr'), age_of(p.get('birth'))), f'{Y + 1}-11-16' if seenY.get((p.get('link') or p['name']).lower(), Y) > Y else ''),
         'photo': p.get('photo'), 'sourcePage': p.get('link') or p['name'],
     })
+
+# ---------- 코치 (tools/scrape/past-coaches.mjs, 능력치는 tools/coach-auto.py --past) ----------
+COF = D('past', f'{Y}-coaches.json')
+for i, c in enumerate(load(COF)['coaches'] if os.path.exists(COF) else []):
+    tid = teamByName.get(c['team']) or teamBySp.get(c['team'])
+    pid = f"{str(Y)[2:]}-{re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFKD', c['link']).lower()).strip('-')}"
+    if not tid: print('코치 팀 없음:', c['team'], c['link']); continue
+    if pid in seen: pid += '-coach'
+    if pid in seen: continue
+    seen.add(pid)
+    players.append({'id': pid, 'team': tid, 'name': c['name'], 'realName': c.get('realName'), 'nativeName': c.get('nativeName'), 'role': 'COACH', 'nation': c.get('nation'),
+                    'birthdate': c.get('birth'), 'contractEnd': f'{Y + (2 if c.get("head") else 1)}-11-16', 'photo': c.get('photo'), 'sourcePage': c['link'], **({'headCoach': True} if c.get('head') else {})})
 
 # ---------- 2군 ----------
 SUFFIX = re.compile(r'\s+(Challengers|Youth Team|Youth|Academy|Young Generation|Esports Academy)$', re.I)
@@ -295,7 +307,8 @@ for q in liveP:
 for q in LIVE_CL.get('players', []):
     par = liveClParent.get(q.get('team'))
     if q.get('role') != 'COACH' and q.get('sourcePage') and par in ourIds: moves.setdefault(q['sourcePage'].lower(), {}).setdefault('2026', par + ':cl')
-idByLink = {(q.get('sourcePage') or '').lower(): q['id'] for q in players + clPlayers}
+PLAY = [q for q in players if q['role'] != 'COACH'] + clPlayers   # 코치 빼고
+idByLink = {(q.get('sourcePage') or '').lower(): q['id'] for q in PLAY}
 idByLink.update({(d.get('link') or '').lower(): d['id'] for d in DEB})
 mvOut = {idByLink[k]: v for k, v in moves.items() if k in idByLink}
 dump('moves.json', {'_note': f'레거시 {Y}: 선수별 해마다 실제 소속 (게임 팀 id, 2군은 :cl, 게임에 없는 팀은 null). 그 해 스토브리그 때 AI 팀 선수를 옮긴다', 'moves': mvOut})
@@ -304,7 +317,7 @@ dump('debuts.json', {'_note': f'레거시 {Y}: 실제 데뷔 시점에 나오는
 
 # ---------- 실제 은퇴 시점: 그해 이후 기록이 없는 선수는 그 시즌을 끝으로 떠난다 ----------
 last = {}
-for q in players + clPlayers:
+for q in PLAY:
     ly = seenY.get((q.get('sourcePage') or '').lower(), Y)
     if ly < 2026: last[q['id']] = ly
 last.update({d['id']: d['last'] for d in debuts if d['last'] < 2026})
@@ -314,7 +327,7 @@ dump('retire.json', {'_note': f'레거시 {Y}: 선수별 실제 마지막 활동
 liveBySp = {}
 for q in load(D('players.json'))['players'] + LIVE_CL.get('players', []):
     if q.get('sourcePage'): liveBySp.setdefault(q['id'], q['sourcePage'].lower())
-oursBySp = {(q.get('sourcePage') or '').lower(): q['id'] for q in players + clPlayers}
+oursBySp = {(q.get('sourcePage') or '').lower(): q['id'] for q in PLAY}
 oursBySp.update({(d.get('link') or '').lower(): d['id'] for d in DEB})
 cus = load(D('custom.json')); mil = cus.get('military', {})
 mp = lambda lid: oursBySp.get(liveBySp.get(lid, lid.lower()))
@@ -324,7 +337,7 @@ milOut = {'_note': f'레거시 {Y}: 지금 게임의 면제 · 군필 기록을 
           'why': {mp(k): v for k, v in mil.get('why', {}).items() if mp(k) and mp(k) in set(map(mp, mil.get('exempt', [])))}}
 
 dump('custom.json', {'_note': f'레거시 {Y}', 'freeAgents': [], 'military': milOut, 'stars': {}, 'roles': {}})
-dump('loyalty.json', {'players': {}})
+if not os.path.exists(os.path.join(OUT, 'loyalty.json')): dump('loyalty.json', {'players': {}})   # tools/loyalty.py <연도>가 채운다
 
 # ---------- 스폰서: 이름이 바뀐 LCK 구단은 지금 모기업 스폰서를 빼고 그해 메인 스폰서를 앞에 ----------
 sp = load(D('sponsors.json'))
@@ -348,7 +361,7 @@ dump('traits.json', {**tr, 'give': {k: [x for x in v if x in known] for k, v in 
 
 print(f'레거시 {Y}: 팀 {len(teams)} · 1군 {len(players)} · 2군 팀 {len(clTeams)} · 2군 {len(clPlayers)} · 일정 {len(ev)}개 대회')
 print('팀 id:', {k: v for k, v in TID.items() if not v.startswith('22-')})
-miss = [p['id'] for p in players + clPlayers if p['id'] not in sheet]
+miss = [p['id'] for p in PLAY if p['id'] not in sheet]
 print('능력치 없는 선수', len(miss), miss[:10])
 print(f'실제 이적 기록 {len(mvOut)}명')
 print(f'신인 {len(debuts)}명 (팀 없음 {nofit}) · 은퇴 시점 {len(last)}명 · 병역 면제 {len(milOut["exempt"])} 군필 {len(milOut["served"])}')

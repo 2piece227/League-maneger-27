@@ -1,11 +1,13 @@
 # 코치 능력치 · 특성 자동 산정 → data/coaches-auto.json  (수동 값 data/coaches.json 이 우선)
 #   python tools/coach-auto.py            (헤드 코치 여부를 Leaguepedia RosterChanges에서 받는다. 오프라인이면 --offline)
+#   python tools/coach-auto.py --past 2022   (레거시 모드: data/past/2022/ 의 코치 → 같은 폴더 coaches-auto.json. 헤드 코치는 players.json의 headCoach)
 # 능력치(1~19): 팀 명성(reputation.json, 2군은 1군 명성의 0.6배) 기준 + 헤드 코치 +1.5 + 코치마다 고정 편차 + 주특기 하나 +2.5
 # 특성 0~3개: 코치 수준이 높을수록 많이, 능력치가 높은 분야의 특성이 잘 붙는다. 전용 특성(대대대 · C언어)은 수동으로만
 import hashlib, json, math, os, sys, time, urllib.parse, urllib.request
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-D = lambda f: os.path.join(ROOT, 'data', f)
+PAST = sys.argv[sys.argv.index('--past') + 1] if '--past' in sys.argv else ''
+D = lambda f: os.path.join(ROOT, 'data', *(['past', PAST] if PAST else []), f)
 STATS = ['draft', 'manage', 'tactic', 'develop']
 # 분야별 범용 특성 (js/coaches.js Coach.TRAITS 와 같은 키)
 POOL = {
@@ -57,12 +59,12 @@ def main():
     P = json.load(open(D('players.json'), encoding='utf8'))['players']
     C = json.load(open(D('cl.json'), encoding='utf8'))
     parent = {t['id']: t.get('parent') for t in C.get('teams', [])}
-    manual = json.load(open(D('coaches.json'), encoding='utf8'))['coaches']
+    manual = {} if PAST else json.load(open(D('coaches.json'), encoding='utf8'))['coaches']
     coaches = [(p, False) for p in P if p['role'] == 'COACH'] + [(p, True) for p in C['players'] if p['role'] == 'COACH']
     seen, uniq = set(), []
     for p, cl in coaches:
         if p['id'] not in seen: seen.add(p['id']); uniq.append((p, cl))
-    H = {} if '--offline' in sys.argv else heads(sorted({p['sourcePage'] for p, _ in uniq if p.get('sourcePage')}))
+    H = {p['sourcePage'].lower(): 'Head Coach' for p, _ in uniq if p.get('headCoach')} if PAST else {} if '--offline' in sys.argv else heads(sorted({p['sourcePage'] for p, _ in uniq if p.get('sourcePage')}))
     out, nTr = {}, {}
     for p, cl in uniq:
         r = rng('coach:' + p['id'])
@@ -83,7 +85,7 @@ def main():
             for k, v in w.items():
                 x -= v
                 if x <= 0: cat = k; break
-            cand = [t for t in POOL[cat or 'any'] if t not in tr and not (t == 'star' and fame < 70)]
+            cand = [t for t in POOL[cat or 'any'] if t not in tr and not (PAST and int(PAST) < 2025 and t == 'fearless-pro') and not (t == 'star' and fame < 70)]
             if cand: tr.append(cand[int(r() * len(cand))])
         for t in tr: nTr[t] = nTr.get(t, 0) + 1
         out[p['id']] = {**st, 'traits': tr, 'head': head}
