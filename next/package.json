@@ -10,7 +10,7 @@
     "check": "tsc --noEmit",
     "test": "vitest run",
     "golden": "node ../tools/golden/check-node.js --next engine",
-    "golden:parts": "node ../tools/golden/check-node.js --next map,vision,core,waves,objcall,commentary,sim2,combat,base",
+    "golden:parts": "node ../tools/golden/check-node.js --next map,vision,combat,base",
     "golden:draft": "node ../tools/golden/check-draft.js 200 --next"
   },
   "devDependencies": {

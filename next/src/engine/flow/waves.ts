@@ -212,17 +212,6 @@ export const wavesPart = (env) => {
         if (dmg > 0) { atk.forEach(p => { p.hitTw = g.t; p.hitTwAt = st.pos; }); this.hit(g, k, lane, st, dmg * grub * laneK); }
       }
     },
-
-    // ---------- 웨이브 ----------
-    // 라인 주도권 (-0.5 ~ 0.5): 매치업 승률 · 전투력 · 전술(압박 ↔ 버티기) · 체력. 맞상대가 라인에 없으면 +0.5
-    prioBase(g, p, m) {
-      if (p.role === 'JGL') return 0;
-      if (p.prC && g.t - p.prC.t < 5) return p.prC.v;
-      const key = p.role === 'SUP' ? 'BOT' : p.role, me = p.role === 'SUP' ? (g.pl.find(q => q.side === p.side && q.role === 'BOT') || p) : p, o = g.pl.find(q => q.side !== p.side && q.role === key), lane = this.LANE_OF[key];
-      const here = q => !q.dead && !q.recall && this.distLane(q.pos, lane) < 8, tv = q => q.tac === 'press' ? .2 : ['hold', 'safe', 'farm'].includes(q.tac) ? -.2 : 0;
-      const v = !o ? 0 : !here(o) || this.dist(o.pos, me.pos) > 25 ? .5 : !here(me) ? -.5 : Math.max(-.5, Math.min(.5, (me.mu.wr - .5) * 2 + (this.ppow(me, m) - this.ppow(o, m)) / 30 + tv(me) - tv(o) + (me.hp - o.hp) * .4));
-      p.prC = { t: g.t, v }; return v;
-    },
     inLane(p) { return p.role !== 'JGL' && this.distLane(p.pos, this.LANE_OF[p.role]) < 8; },
     // 챔피언이 1초에 정리하는 미니언 수
     pushRate(g, p, m) {
@@ -280,15 +269,20 @@ export const wavesPart = (env) => {
     },
 
     // ---------- v3 한 벌로 합친 것 (옛 waves.js 기본 → engine2.js가 g.v2면 바꾸던 것) ----------
-    // 라인 주도권 = 기본값(prioBase) + 사거리 차이 · 라인전 능력치 (옛 engine2 prioAdj)
-    prio(g, p, m) { return this.prioAdj(g, p, m, this.prioBase(g, p, m)); },
-    // (옛 engine2.js prioAdj)
-    prioAdj(g, p, m, v) {
+    // 라인 주도권 = 기본값 + 사거리 차이 · 라인전 능력치 (옛 engine2 prioAdj)
+    prio(g, p, m) { return ((g, p, m, v) => {
       if (p.role === 'JGL') return v;
       const key = p.role === 'SUP' ? 'BOT' : p.role, me = p.role === 'SUP' ? (g.pl.find(q => q.side === p.side && q.role === 'BOT') || p) : p, o = g.pl.find(q => q.side !== p.side && q.role === key);
       if (!o || Math.abs(v) >= .5) return v;
       return Math.max(-.5, Math.min(.5, v + (me.rng - o.rng) * .04 + (C.A(me, 'laning') - C.A(o, 'laning')) * .12));
-    },
+    })(g, p, m, ((g, p, m) => {
+      if (p.role === 'JGL') return 0;
+      if (p.prC && g.t - p.prC.t < 5) return p.prC.v;
+      const key = p.role === 'SUP' ? 'BOT' : p.role, me = p.role === 'SUP' ? (g.pl.find(q => q.side === p.side && q.role === 'BOT') || p) : p, o = g.pl.find(q => q.side !== p.side && q.role === key), lane = this.LANE_OF[key];
+      const here = q => !q.dead && !q.recall && this.distLane(q.pos, lane) < 8, tv = q => q.tac === 'press' ? .2 : ['hold', 'safe', 'farm'].includes(q.tac) ? -.2 : 0;
+      const v = !o ? 0 : !here(o) || this.dist(o.pos, me.pos) > 25 ? .5 : !here(me) ? -.5 : Math.max(-.5, Math.min(.5, (me.mu.wr - .5) * 2 + (this.ppow(me, m) - this.ppow(o, m)) / 30 + tv(me) - tv(o) + (me.hp - o.hp) * .4));
+      p.prC = { t: g.t, v }; return v;
+    })(g, p, m)); },
     // 막타: 미니언이 죽으면 근처(10) 챔피언이 친다. 주도권이 밀리거나 체력이 낮아 상대 곁에 못 서면 덜 먹는다 · 성장 능력치 (옛 engine2.js csGive)
     csGive(g, k, at, dn, m, tower) {
       const S = this; if (dn <= 0) return;
