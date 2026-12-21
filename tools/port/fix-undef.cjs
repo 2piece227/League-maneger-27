@@ -6,7 +6,7 @@ const cfgPath = path.join(root, 'tsconfig.json');
 for (let round = 0; round < 10; round++) {
   const cfg = ts.getParsedCommandLineOfConfigFile(cfgPath, {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} });
   const prog = ts.createProgram(cfg.fileNames, cfg.options);
-  const ds = ts.getPreEmitDiagnostics(prog).filter(d => d.file && /src\/engine\/flow\//.test(d.file.fileName) && (d.code === 2532 || d.code === 18048));
+  const ds = ts.getPreEmitDiagnostics(prog).filter(d => d.file && new RegExp(process.env.ONLY || 'src/engine/flow/').test(d.file.fileName) && (d.code === 2532 || d.code === 18048));
   if (!ds.length) { console.log('끝', round); break; }
   const by = {}; for (const d of ds) (by[d.file.fileName] ||= new Set()).add(d.start + d.length);
   let n = 0;

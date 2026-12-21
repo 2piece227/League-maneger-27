@@ -1,8 +1,10 @@
-// @ts-nocheck
+// 타입 검사 켬 (6단계 정리: 밴픽 상태 DraftState는 draft/types.ts, 나머지 인자는 아직 any)
 // 챔피언 · 조합 성향 (js/draft.js의 Style 1차 옮김)
+import { part } from '../engine/types';
+import type { Dict } from '../engine/types';
 let $: any = {};
-export function link(env) { $ = env; }
-export const style = {
+export function link(env: Dict) { $ = env; }
+export const style = part({
   DIMS: { early: '초반', late: '후반', fight: '한타', pick: '끊기', split: '스플릿', poke: '포킹', engage: '이니시', peel: '보호' },
   ROLE_W: {
     ASSASSIN: { early: .7, pick: .9, split: .3 }, BURST: { pick: .7, poke: .3, fight: .4 }, BATTLEMAGE: { fight: .9, late: .4 },
@@ -24,10 +26,10 @@ export const style = {
     Taliyah: { pick: .7, early: .6 }, Sylas: { fight: .8, pick: .6 }, Corki: { late: .8, poke: .7 }, Lulu: { peel: 1, late: .6 }, Braum: { peel: 1, engage: .5 },
   },
   cache: {},
-  of(c) {
+  of(c: any) {
     if (this.cache[c]) return this.cache[c];
-    const ch = $.Champions.byId[c] || { roles: [] }, s = Object.fromEntries(Object.keys(this.DIMS).map(k => [k, 0]));
-    (ch.roles || []).forEach(r => Object.entries(this.ROLE_W[r] || {}).forEach(([k, v]) => { s[k] = Math.max(s[k], v); }));
+    const ch = $.Champions.byId[c] || { roles: [] }, s = Object.fromEntries(Object.keys(this.DIMS).map((k: any) => [k, 0]));
+    (ch.roles || []).forEach((r: any) => Object.entries(this.ROLE_W[r] || {}).forEach(([k, v]: any) => { s[k] = Math.max(s[k], v); }));
     Object.assign(s, this.FIX[c] || {});
     // 실데이터: 짧은 경기(27분 미만) 승률과 긴 경기(33분 이상) 승률 차이로 초반/후반 성향을 보정
     if (typeof $.Stats !== 'undefined' && $.Stats.of(c) && $.Stats.of(c).g >= 15) {
@@ -36,16 +38,16 @@ export const style = {
       s.real = true;
     }
     const roles = ch.roles || [];
-    s.front = roles.some(r => ['TANK', 'VANGUARD', 'WARDEN', 'JUGGERNAUT'].includes(r)) ? 1 : 0;
+    s.front = roles.some((r: any) => ['TANK', 'VANGUARD', 'WARDEN', 'JUGGERNAUT'].includes(r)) ? 1 : 0;
     s.ap = ch.damageType === 'MAGIC_DAMAGE' ? 1 : ch.damageType === 'MIXED_DAMAGE' ? .5 : 0;
     s.ranged = ch.attackType === 'RANGED' ? 1 : 0;
     return (this.cache[c] = s);
   },
   // 조합 성향: 다섯 챔피언 평균 (이니시·보호는 가장 강한 챔피언 기준을 섞는다)
-  comp(cs) {
-    const list = cs.filter(Boolean).map(c => this.of(c)), n = list.length || 1, o = {};
-    Object.keys(this.DIMS).forEach(k => { const avg = list.reduce((a, s) => a + s[k], 0) / n, mx = Math.max(0, ...list.map(s => s[k])); o[k] = ['engage', 'peel'].includes(k) ? avg * .5 + mx * .5 : avg; });
-    o.front = list.reduce((a, s) => a + s.front, 0); o.ap = list.reduce((a, s) => a + s.ap, 0) / n; o.n = list.length;
+  comp(cs: any) {
+    const list = cs.filter(Boolean).map((c: any) => this.of(c)), n = list.length || 1, o: Dict = {};
+    Object.keys(this.DIMS).forEach((k: any) => { const avg = list.reduce((a: any, s: any) => a + s[k], 0) / n, mx = Math.max(0, ...list.map((s: any) => s[k])); (o as Dict)[k] = ['engage', 'peel'].includes(k) ? avg * .5 + mx * .5 : avg; });
+    o.front = list.reduce((a: any, s: any) => a + s.front, 0); o.ap = list.reduce((a: any, s: any) => a + s.ap, 0) / n; o.n = list.length;
     return o;
   },
-};
+});

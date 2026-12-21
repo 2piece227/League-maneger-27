@@ -85,15 +85,7 @@ $.Engine.ACTS.awLeave = (m, how) => {
 $.Engine.on(today => { try { if ($.App.state.teamId) Away.daily(today); } catch (e) { console.warn('[away]', e); } });
 
 (() => {
-  // 라인업: 우리 팀에서 휴가 · 일정 중인 선수는 빼고 (스크림 · 훈련용). 공식전 날에는 위에서 휴가를 끝낸다
-  const lu = $.Draft.lineup.bind($.Draft);
-  $.Draft.lineup = function (t, raw) {
-    if (!t || t.id !== $.App.state.teamId || (typeof $.Register !== 'undefined' && !raw && $.Register.forTeam(t))) return lu(t, raw);
-    const out = Away.st().p, today = $.Clock.today();
-    if (!t.players.some(p => Away.on(p.id, today))) return lu(t, raw);
-    const pick = (L, r) => L.filter(p => p.role === r && !Away.on(p.id, today)).sort((a, b) => (a.sub - b.sub) || (b.ovr || 0) - (a.ovr || 0))[0];
-    return $.G.ROLES.map(r => pick(t.players, r) || pick(t.cl || [], r) || null);   // 대신 뛸 1군 후보가 없으면 2군에서
-  };
+  // 라인업(휴가 · 일정 중인 선수 빼기)은 밴픽 모듈의 Draft.lineup에서 (6단계 정리)
   // 스크림: 팀 일정 날은 잡을 수 없다 · 그날 스크림이 있으면 막는다
   if (!flags.people) {   // 사람 모듈이 있으면 Scrim · Meet에서 (people.ts)
   const days = $.Scrim.days.bind($.Scrim);

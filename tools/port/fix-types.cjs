@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '../../next'), ts = require(path.join(root,
 for (let round = 0; round < 6; round++) {
   const cfg = ts.getParsedCommandLineOfConfigFile(path.join(root, 'tsconfig.json'), {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} });
   const prog = ts.createProgram(cfg.fileNames, cfg.options);
-  const ds = ts.getPreEmitDiagnostics(prog).filter(d => d.file && /src\/engine\/flow\//.test(d.file.fileName) && [2683, 7053, 7005, 7034, 7022, 7023].includes(d.code));
+  const ds = ts.getPreEmitDiagnostics(prog).filter(d => d.file && new RegExp(process.env.ONLY || 'src/engine/flow/').test(d.file.fileName) && [2683, 7053, 7005, 7034, 7022, 7023].includes(d.code));
   if (!ds.length) { console.log('끝', round); break; }
   const edits = {};
   const at = (sf, pos, test) => { let hit = null; (function w(n) { if (n.getStart(sf) <= pos && pos < n.getEnd()) { if (test(n)) hit = n; ts.forEachChild(n, w); } })(sf); return hit; };

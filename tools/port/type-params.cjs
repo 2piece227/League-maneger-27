@@ -2,7 +2,7 @@
 //   g → Game · p, q → MatchPlayer · env → Dict · 나머지 → any (다음 정리에서 좁힌다). 실행 결과는 바뀌지 않는다 (타입만)
 const fs = require('fs'), path = require('path');
 const ts = require(path.resolve(__dirname, '../../next/node_modules/typescript'));
-const TYPE = { g: 'Game', p: 'MatchPlayer', q: 'MatchPlayer', env: 'Dict' };
+const TYPE = process.env.TYPES ? JSON.parse(process.env.TYPES) : { g: 'Game', p: 'MatchPlayer', q: 'MatchPlayer', env: 'Dict' };   // TYPES='{"S":"DraftState"}'로 바꿀 수 있다
 for (const file of process.argv.slice(2)) {
   const src = fs.readFileSync(file, 'utf8'), sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true);
   const ins = [];
@@ -16,7 +16,7 @@ for (const file of process.argv.slice(2)) {
       if (ts.isArrowFunction(n) && n.parameters.length === 1 && !src.slice(n.getStart(sf), pr.getStart(sf)).includes('(')) { ins.push([pr.getStart(sf), '(']); ins.push([end, `: ${pr.dotDotDotToken ? 'any[]' : ty})`]); }
       else ins.push([end, pr.dotDotDotToken ? ': any[]' : (pr.questionToken ? '' : '') + `: ${ty}`]);
     }
-    if (ts.isReturnStatement(n) && n.expression && ts.isObjectLiteralExpression(n.expression) && n.expression.properties.length > 3) {
+    if (!process.env.NOPART && ts.isReturnStatement(n) && n.expression && ts.isObjectLiteralExpression(n.expression) && n.expression.properties.length > 3) {
       ins.push([n.expression.getStart(sf), 'part(']); ins.push([n.expression.getEnd(), ')']);
     }
     ts.forEachChild(n, w);
