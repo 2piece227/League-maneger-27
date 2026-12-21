@@ -54,11 +54,19 @@
      - core.ts를 구역별 파일로 (`tools/port/split-part.cjs`): setup · comment · xp · shop · structures · objectives · jungle · position · recall · step · v3. corePart가 같은 순서로 펼쳐 합친다
      - 타입 검사 켬 (`@ts-nocheck` 없음, strict 그대로): `engine/types.ts`의 `Game`(경기 상태) · `MatchPlayer`(선수) · `Fight`(교전) · `Dict`, `part()`(파트 객체의 this). 나머지 인자는 아직 `any`, 배열 · 진영 읽기는 `!`로 표시 (`tools/port/type-params.cjs` · `fix-undef.cjs` · `fix-types.cjs`) — 다음 정리에서 좁힌다. 전역 `G`는 `engine/globals.d.ts`
    - 남은 것: `Sim.useUlt`(kit3.js가 덮음) → 5단계 · 인자 타입 좁히기(any → 실제 타입) · 중계 난수 분리 · DMath(결과가 바뀌는 정리 — 정답지 다시 기록과 같이)
-5. **전투 v3 · 엔진 조립** ✅ (1차 옮김)
+5. **전투 v3 · 엔진 조립** ✅ (2차 정리까지, 2026-12-21)
    - `next/src/engine/combat/`(combat3 · items3 · champs3 · kit3 · kits3 9개) · `base/`(champstats · lines · skills · kits · spells): 옛 파일을 그대로 옮긴 '설치 함수'. 엔진 조립이 먼저 만든 빈 객체를 옛 순서대로 채운다 (훅 · 챔피언 등록 순서 = 결과)
    - **`next/src/engine/index.ts`의 `createEngine(게임 객체)`**: 옛 엔진 파일을 하나도 읽지 않고 새 구조만으로 조립. 정답지 200판 같음 (`npm run golden`)
      - 게임 쪽(선수 · 코치 · 패치 · 일정 · 숙련도)은 받아서 쓴다 → 서버 · 시험에서는 대역을 넣어 같은 경기를 다시 돌릴 수 있다 (9단계 서버 판정의 바탕)
-   - 남은 2차 작업 (정답지로 확인하며): 1차 옮김 파일의 `@ts-nocheck`를 걷고 타입 붙이기 · `kit3.js`가 Sim3 함수 17개를 감싸는 것 한 벌로 · 쓰지 않는 v1 · v2 갈래 걷어내기 · 훅 등록을 표(데이터)로
+   - 2차 정리 (결과 그대로 — 아래 확인):
+     - 정답지 400판 새로 기록 (`tools/golden/v3-golden-400.json`, 옛 엔진 · 고정 시드): 새 엔진 400판 모두 같음을 먼저 확인
+     - 사용 조사 400판 (함수마다 표시) + 이름으로 부르는 곳 조사(next/src 전체 · next.html이 읽는 옛 js): 안 불리고 아무도 이름으로 부르지 않는 함수 42개 제거 — 대부분 v2 스킬 계통(base/kits.ts 31KB → 12KB · spells.ts 12.5KB → 4.8KB). 챔피언 · 아이템 명세(kits-*.ts · champs3 · items3의 챔피언별)는 그 챔피언이 나오면 쓰이므로 지우지 않음
+       - 4단계에서 지운 Sim2.choose · value를 되살렸다: Kit3 명세가 없는 챔피언일 때의 예비 경로 (지금은 173명 모두 명세가 있어 안 쓰이지만 동작을 지키려고)
+     - 겹 합치기: kit3가 W('이름', …)로 Sim3 함수 17개(init · kit · ready · choose · value · cast · oneHit · act · autoTarget · hitP · frac · slay · deal · pre · fightTick · pWin · laneTick)를 감싸던 것을 combat3.ts 메서드 한 벌로 (`tools/port/fold-wraps.cjs`: old.call → 원래 본문 · Sim2에서 물려받던 것은 Sim2.이름.call). Kit3 도우미(K · on · T · rEdge)는 combat3로 옮김
+       - 엔진 조립(index.ts)에 남아 있던 연결 둘: Kits.tick → 부르는 곳(core/v3.ts)에서 Sim3.laneTick 직접 · Sim.useUlt → kit3.ts에서 한 번에 정의
+       - 남긴 것: 챔피언 명세(kits-*.ts)가 그 챔피언이 처음 나올 때 감싸는 frac · deal · autoTarget (챔피언 고유 효과) · combat3의 Sim2.ready · cast 호출(물려받은 기본 동작을 부르는 것) · core의 atBase(kits-kl이 부름)
+     - 타입 검사 켬: combat · base 18개 파일 @ts-nocheck 제거 · strict 오류 0 (g → Game, 나머지 인자 any, `tools/port/fix-optional.cjs`: 덜 넘겨 부르는 매개변수는 ?)
+   - 남은 것: 인자 타입 좁히기 · 결과가 바뀌는 정리(DMath · 중계 난수)
    - `patch.js`의 `Sim.create` 감싸기는 `core.create`로 옮겼다 → 10단계에서 화면에 붙일 때 patch.js 쪽 감싸기를 뺀다
 6. **밴픽 AI** ✅ (2차 정리까지, 2026-12-21): `draft.js`
    - 2차 정리 (결과 그대로 — 밴픽 100판 · 경기 100판 · 커리어 400일 · 판타지 · 서버 다시 돌리기 39경기 · 화면 60개 같음):
