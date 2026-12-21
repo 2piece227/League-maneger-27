@@ -1,0 +1,9 @@
+{ "out": "next/src/game/neg.ts", "title": "계약 협상 (3.0.0 7단계): 옛 js/negotiate.js + negotiate2.js + negotiate3.js",
+  "notes": ["1차 옮김: Neg 안의 덮어쓰기(open · table · session · finish · can · judge · offer …)는 옛 파일 자리 순서대로 installN()에서 그대로 감싼다 (화면 코드가 많아 2차에서 한 벌로)",
+            "다른 모듈에서 편 것: negotiate3의 Persona.refuses(비전 제시로 열린 대화, transfer.ts) · Market.util(비전에 끌린 만큼, market.ts) · Trade.propose(잦은 문의 거절, club.ts)"],
+  "local": ["Neg"],
+  "files": [
+    { "file": "js/negotiate.js", "objects": [[3, 405]], "install": [[406, 419]] },
+    { "file": "js/negotiate2.js", "install": [[6, 198]] },
+    { "file": "js/negotiate3.js", "install": [[10, 473]] }
+  ] }

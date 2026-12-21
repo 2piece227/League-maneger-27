@@ -102,6 +102,18 @@ const TABLE = {
       '/js/newsgen2.js': 'const Recap = __GAME.news.Recap; __GAME.news.install2();',
     },
   },
+  meta: {
+    link: '__GAME.meta.link(__GAME.lazyGlobals(__GAME.meta.ENV));',
+    files: { '/js/meta2.js': 'const Meta2 = __GAME.meta.Meta2; __GAME.meta.install1();' },
+  },
+  neg: {   // Persona.refuses · Market.util · Trade.propose 감싸기는 transfer · market · club 모듈과 함께일 때 한 벌
+    link: '__GAME.neg.link(__GAME.lazyGlobals(__GAME.neg.ENV));',
+    files: {
+      '/js/negotiate.js': 'const Neg = __GAME.neg.Neg; __GAME.neg.install1();',
+      '/js/negotiate2.js': '__GAME.neg.install2();',
+      '/js/negotiate3.js': '__GAME.neg.install3();',
+    },
+  },
 };
 exports.TABLE = TABLE;
 exports.build = (names, root) => {

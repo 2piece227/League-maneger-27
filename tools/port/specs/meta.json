@@ -1,0 +1,4 @@
+{ "out": "next/src/game/meta.ts", "title": "메타 변화 (3.0.0 7단계): 옛 js/meta2.js",
+  "notes": ["그대로 감싸는 것: Draft.share · metaNow · metaMap (밴픽 모듈 쪽 정리 때) · Season.recordSeries의 메타 기록 (라커룸 · 뉴스 · 활동 기록과 같은 사슬이라 10단계에서 함께)"],
+  "local": ["Meta2"],
+  "files": [ { "file": "js/meta2.js", "objects": [[8, 187]], "install": [[188, 210]] } ] }

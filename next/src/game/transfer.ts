@@ -617,7 +617,8 @@ export const Persona = {
   STANCE: Deal.STANCE, REASON: Deal.REASON,
   stance: (p, t) => Deal.stance(p, t),
   stays: (p, t) => Deal.stays(p, t),
-  refuses: (p, t, today) => Deal.refuses(p, t, today),
+  // 비전 제시로 대화가 열린 선수는 '우승 가능성' 거절을 풀어 준다 (우리 팀만, 옛 negotiate3 · 협상 모듈이 있으면)
+  refuses(p, t, today) { const r = Deal.refuses(p, t, today); if (flags.neg && r === 'win' && t && t.id === $.App.state.teamId && $.Neg.Pitch.open(p)) return null; return r; },
   appeal: (p, t) => Deal.appeal(p, t),
 };
 

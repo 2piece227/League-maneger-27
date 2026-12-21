@@ -307,7 +307,9 @@ export const Market = {
   // 제안 하나의 연봉 (계약금은 연수로 나눠). 예전 세이브의 배수형 제안(mult)도 읽는다
   pay(p, o) { if (o.salary != null) return o.salary + (o.signing || 0) / (o.years || 1); const t = $.App.db.teams.find(x => x.id === o.team); return t ? (o.mult || 1) * $.Contract.pay(p, $.Contract.score(p, t), t.league) : 0; },
   // 제안 하나의 매력 = 계약 엔진 rate (우리 제안 · AI 제안 같은 저울)
-  util(p, o) {
+  // 최종: FA 결정 — 비전 제시에 끌린 만큼 우리 제안이 더 매력적 (옛 negotiate3 · 협상 모듈이 있으면)
+  util(p, o, pay0) { return Market.utilBase(p, o, pay0) + (flags.neg && o.mine ? (($.Neg.Pitch.open(p) || {}).u || 0) * 1.5 : 0); },
+  utilBase(p, o) {
     const t = $.App.db.teams.find(x => x.id === o.team); if (!t) return -9;
     const sheet = o.salary != null ? o : { ...this.deal(p, t), salary: this.pay(p, o) };
     return $.Deal.rate(p, t, { ...sheet, promise: sheet.promise || 'none' }, 'fa');

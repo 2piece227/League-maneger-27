@@ -534,7 +534,9 @@ export const Trade = {
       ] });
   },
   // 우리 → 다른 구단
-  propose(theirId) {
+  // 최종: 문의가 잦아 불쾌해진 구단은 트레이드 제안을 받지 않는다 (옛 negotiate3 · 협상 모듈이 있으면)
+  propose(theirId) { if (flags.neg) { const h = $.Player.find(theirId), ban = h && ($.App.state.inqBan || {})[h.t.id]; if (ban && ban > $.Clock.today()) { $.UI.toast(`${h.t.short}이(가) 잦은 문의에 불쾌해하며 ${$.Fmt.dayLabel(ban)}까지 제안을 받지 않겠다고 합니다.`, 3500); return; } } return Trade.proposeBase(theirId); },
+  proposeBase(theirId) {
     if ($.App.state.unemployed) { $.UI.toast('무직 상태에서는 구단 업무를 볼 수 없습니다. 커리어 › 다른 팀 보기에서 새 팀을 구하세요.', 3500); return; }
     const hit = $.Player.find(theirId); if (!hit) return;
     const { p, t } = hit, my = $.Roster.team();
