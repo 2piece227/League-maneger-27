@@ -43,7 +43,7 @@
       const lite = c => { const v = Fantasy.view(c), id = 'fz-' + c.uid;
         let m = []; try { m = Mastery.pool(id).slice().sort((a, b) => (b.m || 0) - (a.m || 0)).slice(0, c.icon ? 14 : 40).map(e => ({ c: e.c, m: e.m || 0, sig: !!e.sig, g: e.g || 0 })); } catch (e) {}   // ICON은 받는 쪽에서 전 챔피언 20으로 채운다 (teamOf)
         let tr = []; try { tr = (Traits.of ? Traits.of(id) : []).map(x => x.id); } catch (e) {}
-        return { name: v.name, role: v.role, ovr: v.ovr, base: c.ovr, nation: v.nation, photo: v.photo, icon: v.icon, lv: v.lv, league: v.league, tm: v.tm, yy: v.yy, photoFit: v.photoFit, m, tr,
+        return { u: c.uid, cid: c.id, name: v.name, role: v.role, ovr: v.ovr, base: c.ovr, nation: v.nation, photo: v.photo, icon: v.icon, lv: v.lv, league: v.league, tm: v.tm, yy: v.yy, photoFit: v.photoFit, m, tr,
           team: { id: v.team.id, short: v.team.short, logo: v.team.logo, league: v.team.league, color: v.team.color } }; };
       const cards = Fantasy.ROLES.map(r => Fantasy.card(F.lineup[r])).filter(Boolean).map(lite);
       if (cards[0]) cards[0]._ft = { short: t.short || '', logo: t.logo || '', color: t.color || '#888', league: t.league || '' };
