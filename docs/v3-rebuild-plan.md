@@ -60,7 +60,12 @@
      - 게임 쪽(선수 · 코치 · 패치 · 일정 · 숙련도)은 받아서 쓴다 → 서버 · 시험에서는 대역을 넣어 같은 경기를 다시 돌릴 수 있다 (9단계 서버 판정의 바탕)
    - 남은 2차 작업 (정답지로 확인하며): 1차 옮김 파일의 `@ts-nocheck`를 걷고 타입 붙이기 · `kit3.js`가 Sim3 함수 17개를 감싸는 것 한 벌로 · 쓰지 않는 v1 · v2 갈래 걷어내기 · 훅 등록을 표(데이터)로
    - `patch.js`의 `Sim.create` 감싸기는 `core.create`로 옮겼다 → 10단계에서 화면에 붙일 때 patch.js 쪽 감싸기를 뺀다
-6. **밴픽 AI** ✅ (1차 옮김): `draft.js`
+6. **밴픽 AI** ✅ (2차 정리까지, 2026-12-21): `draft.js`
+   - 2차 정리 (결과 그대로 — 밴픽 100판 · 경기 100판 · 커리어 400일 · 판타지 · 서버 다시 돌리기 39경기 · 화면 60개 같음):
+     - 사용 조사: 함수마다 표시 → 밴픽 정답지 200판 + 커리어 400일(경기 61) + 판타지 200일(34) + 화면. 안 불린 것 7개 중 화면이 부르는 PHASE · roleGuess · advice, 밴픽 자료가 없을 때 쓰는 suggestOld · value(예비 경로)는 남기고, meta가 통째로 바꿔 끼워 한 번도 안 쓰이던 옛 metaMap · metaNow(달력 무작위 흔들림)를 지웠다
+     - 덮어쓰기 한 곳으로: 옛 meta2(game/meta.ts)가 바꾸던 share · metaNow · metaMap, 옛 away(game/away.ts)가 감싸던 lineup을 draft/ai.ts 안에. 밴픽 모듈이 Meta2 · Away를 전역 이름으로 읽는다 (ENV에 Away 추가)
+     - 타입 검사 켬: draft/types.ts의 DraftState(밴픽 상태) · DraftPick, 나머지 인자는 아직 any
+     - 남은 것: 화면 쪽 덮어쓰기(act · aiAct · initTactics · drive · render — 10단계) · 온라인 대련 쪽(team · coachR · matchDay · tacticsView — 9단계) · Math.exp/log/log1p/pow → DMath(결과가 바뀜)
    - `next/src/draft/`: `style.ts`(챔피언 · 조합 성향) · `ai.ts`(밴픽 규칙 · 추천 · AI 선택 · 포지션 배치 · 전술 고르기) · `index.ts`(`install`)
    - 화면 코드(setup · board · tacticsView …)는 옮기지 않았다. `install(Draft, Style)`이 옛 객체의 규칙 · AI 부분만 바꾼다
    - js/draft.js를 읽은 **바로 뒤에** 설치한다 → 뒤 파일들의 덮어쓰기(meta2: share · metaNow · metaMap / away: lineup / draftui: act · aiAct 연출 / tacticsui: initTactics / online-match: team · coachR)는 지금처럼 그 위에 얹힌다
