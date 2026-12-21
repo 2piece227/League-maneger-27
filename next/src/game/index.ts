@@ -7,3 +7,4 @@ export * as market from './market';
 export * as season from './season';
 export * as growth from './growth';
 export * as transfer from './transfer';
+export * as squad from './squad';

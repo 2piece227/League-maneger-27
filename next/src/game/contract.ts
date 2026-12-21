@@ -10,6 +10,8 @@ export const ENV = ['App', 'Clock', 'Club', 'Coach', 'Deal', 'Engine', 'Fame', '
 export function link(env) { $ = env; }
 
 // (옛 contract2 · genmove 공용) 팀에 있는 선수 · 생성 선수 · 우리 팀
+// 계약 장부 채우기 (install1에서 만든다)
+export const cbook: { run: any } = { run: null };
 const teamOf = pid => { const h = $.Player.find(pid); return h && !h.p.free ? h : null; };
 const gen = () => $.Squad.gen(), my = () => $.App.state.teamId;
 
@@ -501,8 +503,9 @@ $.Engine.on(today => { if ($.App.state.teamId) Lapse.daily(today); });
       if (n && typeof $.Inbox !== 'undefined' && $.App.state.date && $.App.state.date > $.Clock.START) $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: '계약 장부 정리 완료', body: `계약 시스템이 바뀌어 리그 전체 선수 · 코치 ${n}명의 지금 계약을 계약서로 옮겼습니다. 연봉 · 만료일 · 옵션 · 바이아웃은 그대로입니다.` });
     }
   };
-  const ap = $.Squad.apply.bind($.Squad);
-  $.Squad.apply = function (...a) { const r = ap(...a); try { if ($.App.state && $.App.state.teamId && $.App.state.cv !== 3) run(true); } catch (e) { console.warn('[cbook]', e); } return r; };
+  cbook.run = run;   // 선수단 모듈이 Squad.apply에서 부른다 (squad.ts)
+  if (!flags.squad) { const ap = $.Squad.apply.bind($.Squad);
+  $.Squad.apply = function (...a) { const r = ap(...a); try { if ($.App.state && $.App.state.teamId && $.App.state.cv !== 3) run(true); } catch (e) { console.warn('[cbook]', e); } return r; }; }
   $.Engine.on(() => { try { run(false); } catch (e) { console.warn('[cbook]', e); } });
 })();
 }

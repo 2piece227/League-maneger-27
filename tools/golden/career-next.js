@@ -57,6 +57,10 @@ const TABLE = {
       '/js/surplus.js': 'const Surplus = __GAME.transfer.Surplus; __GAME.transfer.install3();',
     },
   },
+  squad: {   // contract · transfer 다음에 (두 모듈이 감싸던 Squad.apply 안쪽 겹을 여기서 편다)
+    link: '__GAME.squad.link(__GAME.lazyGlobals(__GAME.squad.ENV));',
+    files: { '/js/squad.js': 'const Squad = __GAME.squad.Squad, SquadView = __GAME.squad.SquadView; __GAME.squad.install1();' },
+  },
 };
 exports.TABLE = TABLE;
 exports.build = (names, root) => {
