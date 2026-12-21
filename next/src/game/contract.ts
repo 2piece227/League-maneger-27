@@ -4,6 +4,7 @@
 //   네 파일이 함께 바꾸던 다른 객체(Squad.apply · Market.free/write · Trade.swap · Transfer.* · Squad.poach…)는
 //   아직 그 객체의 모듈이 없어 옛 파일 자리의 installN()에서 그대로 감싼다 (등록 순서 = 결과). 시장 · 선수단 모듈을 옮길 때 그쪽에서 편다
 //   확인: node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --next finance,contract
+import { flags } from './flags';
 let $: any = {};
 export const ENV = ['App', 'Clock', 'Club', 'Coach', 'Deal', 'Engine', 'Fame', 'Fmt', 'G', 'Inbox', 'LPL', 'Life', 'MOCK', 'Market', 'Mastery', 'Neg', 'Persona', 'Player', 'Roster', 'Router', 'Schedule', 'Sim', 'Squad', 'StaffC', 'Store', 'Trade', 'Traits', 'Transfer', 'UI', 'World'] as const;
 export function link(env) { $ = env; }
@@ -507,10 +508,12 @@ $.Engine.on(today => { if ($.App.state.teamId) Lapse.daily(today); });
 }
 // contract2.js 자리: AI 구단 방출 · 영입 · 트레이드 때 떠난 기록 · 재계약 입장 이적설
 export function install2() {
-  const free0 = $.Market.free.bind($.Market);
-  $.Market.free = p => { const h = teamOf(p.id); if (h) $.Persona.leave(p, h.t, $.Player.days(p) != null && $.Player.days(p) > 1 ? 'released' : 'expired'); return free0(p); };
-  const write0 = $.Market.write.bind($.Market);
-  $.Market.write = (p, t, c) => { const h = teamOf(p.id); if (h && h.t.id !== t.id) $.Persona.leave(p, h.t, 'moved'); return write0(p, t, c); };
+  if (!flags.market) {   // 시장 모듈이 들어오면 Market.free/write에서 한 벌로 (market.ts)
+    const free0 = $.Market.free.bind($.Market);
+    $.Market.free = p => { const h = teamOf(p.id); if (h) $.Persona.leave(p, h.t, $.Player.days(p) != null && $.Player.days(p) > 1 ? 'released' : 'expired'); return free0(p); };
+    const write0 = $.Market.write.bind($.Market);
+    $.Market.write = (p, t, c) => { const h = teamOf(p.id); if (h && h.t.id !== t.id) $.Persona.leave(p, h.t, 'moved'); return write0(p, t, c); };
+  }
   // 트레이드
   if (typeof $.Trade !== 'undefined') { const sw0 = $.Trade.swap.bind($.Trade); $.Trade.swap = (a, b) => { [a, b].forEach(x => { const h = teamOf(x.id); if (h) $.Persona.leave(x, h.t, 'traded'); }); return sw0(a, b); }; }
 
@@ -682,7 +685,7 @@ export function install4() {
       try { return bid0(today); } finally { Contract.of = of1; }
     };
   }
-  if (typeof $.Market !== 'undefined' && $.Market.poach) {
+  if (!flags.market && typeof $.Market !== 'undefined' && $.Market.poach) {   // 시장 모듈이 들어오면 Market.poach에서 (market.ts)
     const mp0 = $.Market.poach.bind($.Market);
     $.Market.poach = function (t, g, today) {
       const of1 = Contract.of;

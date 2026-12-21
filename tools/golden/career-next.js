@@ -20,6 +20,14 @@ const TABLE = {
       '/js/prospect.js': 'const Prospect = __GAME.contract.Prospect; __GAME.contract.install4();',
     },
   },
+  market: {   // contract 다음에 (contract가 감싸던 Market.free/write/poach를 여기서 편다)
+    link: '__GAME.market.link(__GAME.lazyGlobals(__GAME.market.ENV));',
+    files: {
+      '/js/market.js': 'const Market = __GAME.market.Market; __GAME.market.install1();',
+      '/js/stove.js': 'const Stove = __GAME.market.Stove;',
+      '/js/coachmkt.js': 'const CoachMkt = __GAME.market.CoachMkt; __GAME.market.install3();',
+    },
+  },
 };
 exports.TABLE = TABLE;
 exports.build = (names, root) => {

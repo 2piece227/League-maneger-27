@@ -2,3 +2,5 @@
 export { lazyGlobals } from '../core/env';
 export * as finance from './finance';
 export * as contract from './contract';
+export { flags } from './flags';
+export * as market from './market';
