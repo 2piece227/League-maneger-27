@@ -190,6 +190,15 @@ const TABLE = {
       '/js/negotiate3.js': '__GAME.neg.install3();',
     },
   },
+  save: {   // 저장 · 설정 · 백업 · 계정 세이브 (8단계) — 불러올 때 세이브 버전 변환(next/src/save/migrate.ts)
+    link: '__GAME.save.link(__GAME.lazyGlobals(__GAME.save.ENV));',
+    files: {
+      '/js/save.js': 'const Store = __GAME.save.Store, Settings = __GAME.save.Settings, BigStore = __GAME.save.BigStore, SaveSystem = __GAME.save.SaveSystem; __GAME.save.install1();',
+      '/js/backup.js': 'const Backup = __GAME.save.Backup;',
+      '/js/cloudsave.js': 'const CloudSave = __GAME.save.CloudSave; __GAME.save.install3();',
+      '/js/keepsave.js': '__GAME.save.install4();',
+    },
+  },
 };
 exports.TABLE = TABLE;
 exports.build = (names, root) => {
