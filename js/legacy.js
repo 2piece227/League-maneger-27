@@ -37,6 +37,8 @@ const Legacy = {
   // 데이터를 바꿔 페이지를 새로 읽는다 (타이틀에서 모드 전환)
   switchTo(y) { try { y ? sessionStorage.setItem(this.KEY, String(y)) : sessionStorage.removeItem(this.KEY); sessionStorage.removeItem(SaveSystem.PENDING); } catch (e) {} location.reload(); },
   stateY(st) { return +((st && st.legacy) || {}).start || 0; },
+  // 그해 오브젝트 규칙 (null = 지금 게임 그대로). herald: [등장, 사라짐] 초, heraldRe: [이 시각 전에 잡으면, 이만큼 뒤 다시]
+  era(y) { return y && y <= 2023 ? { grubs: false, herald: [480, 1185], heraldRe: [825, 360] } : null; },
 
   // ── 국제대회 ──
   // 출전 자리(LCK1 …): MSI = 스프링 순위, 월즈 = 서머 우승 · 준우승 + 지역 결승 통과 2팀(LCK · LPL), 나머지 리그는 서머 플레이오프 순위
@@ -270,6 +272,26 @@ const Legacy = {
 
   // 2026 방식 대회 설정은 끈다: 같은 이름의 대회(LCS 락인 = 2026 스위스)가 그해 방식과 다르다
   if (typeof Swiss !== 'undefined') Swiss.CFG = {};
+
+  // 연도별 오브젝트 (경기 날짜의 연도 기준. 2024년부터는 지금 게임 규칙)
+  //   ~2023: 공허 유충 없음(14.1 패치에서 추가), 전령 8:00 등장 · 13:45 전에 잡으면 6분 뒤 한 번 더 · 19:45 사라짐
+  if (typeof Sim !== 'undefined') {
+    const c0 = Sim.create, a0 = Sim.objAward;
+    Sim.create = function (...a) {
+      const g = c0.apply(this, a), E = g && g.obj && Legacy.era(+String(Clock.today()).slice(0, 4));
+      if (E) {
+        g.era = E;
+        if (!E.grubs) { g.obj.grubs.at = null; g.obj.grubs.go = null; }
+        if (E.herald) { const h = g.obj.herald; h.at = E.herald[0]; h.until = E.herald[1]; this.objGo(g, h); }
+      }
+      return g;
+    };
+    Sim.objAward = function (g, o, ...a) {
+      const r = a0.call(this, g, o, ...a), E = g && g.era, h = g && g.obj && g.obj.herald;
+      if (o === 'herald' && E && E.heraldRe && !h.re && g.t < E.heraldRe[0]) { h.re = 1; h.at = g.t + E.heraldRe[1]; h.prog = {}; this.objGo(g, h); }
+      return r;
+    };
+  }
 
   // 새 커리어에 레거시 표시
   const gs = Game.start.bind(Game);
