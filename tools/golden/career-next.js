@@ -175,6 +175,13 @@ const TABLE = {
       '/js/locker.js': 'const Locker = __GAME.world.Locker; __GAME.world.install6();',
     },
   },
+  base: {   // 자료 · 커리어 시작 · 포털 · 날짜 표기 · 아이콘
+    link: '__GAME.base.link(__GAME.lazyGlobals(__GAME.base.ENV));',
+    files: {
+      '/js/stubs.js': 'const Data = __GAME.base.Data, Game = __GAME.base.Game, GameStubs = __GAME.base.GameStubs; __GAME.base.install1();',
+      '/js/portal.js': 'const Portal = __GAME.base.Portal, Fmt = __GAME.base.Fmt, Icons = __GAME.base.Icons; __GAME.base.install2();',
+    },
+  },
   neg: {   // Persona.refuses · Market.util · Trade.propose 감싸기는 transfer · market · club 모듈과 함께일 때 한 벌
     link: '__GAME.neg.link(__GAME.lazyGlobals(__GAME.neg.ENV));',
     files: {

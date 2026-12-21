@@ -96,6 +96,8 @@
    - ✅ **바탕 객체** `next/src/game/core.ts`: attributes · identity · manager · schedule · roster · champions · traits · fixtures · career · player · match(Results · Match) · stats · champstats. 1차는 그대로 (뒤 파일 · 옮긴 모듈이 이 객체들을 감싸는 것은 그쪽 install에 남아 있다 — 2차에서 겹을 펼 때 정리). 400일 같음 (이 모듈만 켜도, 전부 켜도 같음) · 숨은 능력치 범위를 바꾸면 2026-11-26 선수단 전체에서 어긋남
    - ✅ **시계 · 밴픽 AI · 뉴스 · 하루 진행 · 대회 결과 · 라커룸** `next/src/game/world.ts`: clock · draft(진행 · 화면 부분만 — 밴픽 규칙 · AI · 성향 49+6개는 지웠고 draft.js 자리에서 6단계 모듈 `next/src/draft`의 install을 부른다) · news · engine(Inbox · World · Engine · Proc · Events · KEEP_ACTS) · results · locker. 그 밖은 1차 그대로. 400일 같음 (이 모듈만 켜도, 전부 켜도 같음) · 메시지 번호 규칙을 바꾸면 2026-11-26 `st.inbox`, 6단계 밴픽 모듈의 포지션 적합 기준을 바꾸면 2027-01-25에서 어긋남
      - 정답지가 못 보는 부분: 답하지 않은 메시지의 7일 기한 · 감독 평판 기록 200개 자르기는 400일 자동 진행에서 걸리지 않아, 일부러 바꿔 봐도 같았다
+   - ✅ **자료 · 커리어 시작 · 포털 · 날짜 표기 · 아이콘** `next/src/game/base.ts`: stubs(Data · Game · GameStubs) · portal(Portal · Fmt · Icons). 1차는 그대로. 400일 같음 (이 모듈만 켜도, 전부 켜도 같음) · 나이 계산을 바꾸면 2026-11-26 거의 모든 항목에서 어긋남
+   - 게임 계산 쪽 옛 파일은 여기까지 다 옮겼다. 남은 옛 파일은 경기 엔진(5단계 모듈이 있고, 화면에 붙이는 것은 10단계) · 세이브(save · backup → 8단계) · 판타지 · 온라인 · 랭킹 · 지갑(fantasy · packs · fz* · online* · ranking · wallet · guard → 9단계) · 화면 · 바탕(ui · nav · router · updates · live · draftui · lockerui · tutorial 등 → 10단계)
    - 다음: Squad.apply 바깥 겹(fantasy · faces) · Season.recordSeries 사슬(lockerui → newsgen → meta2 → actlog: 한 사슬이라 같이 펴야 순서가 그대로)
 8. **세이브**: 버전 + 변환 단계 · 계정에 묶기 (비로그인은 이 기기 전용)
 9. **판타지 서버 판정**: 베타 2.0.4의 서버 지갑(`js/wallet.js`) · 조작 감지(`js/guard.js`)를 이어받아, 경기 보상은 서버가 같은 엔진으로 다시 돌려 확인
