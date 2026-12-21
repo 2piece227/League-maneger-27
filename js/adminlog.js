@@ -235,13 +235,13 @@ const AdminLog = {
     body.querySelector('.al-sec-load').onclick = () => this.secView(body.querySelector('.al-sec'));
   },
   // 조작 의심 기록 · 숨긴 랭킹 · 랭킹 참여 금지
-  SEC_KO: { rank_jump: '랭킹 급상승(의심)', rank_bad: '랭킹 조작 의심(강함)', coin_jump: '코인 급증(의심)', client: '게임이 찾은 흔적', tamper_coins: '코인 직접 수정', tamper_duel: '대련 기록 직접 수정', tamper_save: '세이브 직접 수정', bad_card: '이상한 카드', tamper_other: '기타 조작', wallet_reject: '코인 요청 거절', wallet_migrate_big: '처음 옮긴 코인이 많음', wallet_reset_many: '판타지 새로 시작이 잦음' },
+  SEC_KO: { win_rate: '판타지 승률 이상(전승 · 50경기 49승 이상)', champ_rate: '판타지 우승 비율 이상', career_bad: '커리어 점수가 기록과 안 맞음', rank_jump: '랭킹 급상승(의심)', rank_bad: '랭킹 조작 의심(강함)', coin_jump: '코인 급증(의심)', client: '게임이 찾은 흔적', tamper_coins: '코인 직접 수정', tamper_duel: '대련 기록 직접 수정', tamper_save: '세이브 직접 수정', bad_card: '이상한 카드', tamper_other: '기타 조작', wallet_reject: '코인 요청 거절', wallet_migrate_big: '처음 옮긴 코인이 많음', wallet_reset_many: '판타지 새로 시작이 잦음' },
   BOARD_KO: { fz_value: '판타지 구단 가치', fz_duel: '판타지 대련', career: '커리어' },
-  WHY_KO: { score_jump: '짧은 시간에 점수가 크게 오름', duel_fast: '짧은 시간에 대련 판수가 너무 많음', duel_mismatch: '대련 점수와 승패가 맞지 않음' },
+  WHY_KO: { all_win: '한 해 전승', win50: '최근 50경기 49승 이상', champ_rate: '대회 우승 90% 이상', career_mismatch: '점수와 우승 · 승리 기록이 안 맞음', score_jump: '짧은 시간에 점수가 크게 오름', duel_fast: '짧은 시간에 대련 판수가 너무 많음', duel_mismatch: '대련 점수와 승패가 맞지 않음' },
   async secView(box) {
     const E = v => this.esc(v); box.innerHTML = '<p class="al-empty">불러오는 중…</p>';
     let d; try { d = await this.call('admin_flags'); } catch (e) { box.innerHTML = `<p class="al-ban-msg">${E(/does not exist|Could not find/i.test(e.message) ? '서버에 조작 방지 SQL(20261220000000_anticheat.sql)을 먼저 실행해 주세요' : e.message)}</p>`; return; }
-    const F = d.flags || [], H = d.hidden || [], B = d.bans || [], ko = k => this.SEC_KO[k] || k, bk = b => this.BOARD_KO[b] || b;
+    const F = d.flags || [], H = d.hidden || [], B = d.bans || [], ko = k => this.SEC_KO[k] || k, bk = b => this.BOARD_KO[b] || (String(b).startsWith('watch:') ? '판타지 감시' : b);
     const why = x => { const t = x.detail || {}; return [t.board ? bk(t.board) : '', (this.WHY_KO[t.why] || t.why || ''), t.from != null && t.to != null ? `${Number(t.from).toLocaleString()} → ${Number(t.to).toLocaleString()}` : ''].filter(Boolean).join(' · '); };
     box.innerHTML = `
       ${this.term(`의심 기록 — ${F.length}건 · 형식: [시간] 종류/누구/내용`, F.map(x => `<div class="al-tl"><span class="t">[${this.ts(x.at)}]</span> <span class="${x.level >= 2 ? 'out' : 'mv'}">${E(ko(x.kind))}</span> / ${E(x.who || '-')}${x.ip ? ` (${E(x.ip)})` : ''} / ${E(why(x))}${x.uid && (x.detail || {}).board ? ` <button class="btn-ghost sm" data-hide="${E(x.uid)}" data-board="${E(x.detail.board)}">랭킹에서 숨기기</button>` : ''}${x.uid ? ` <button class="btn-ghost sm" data-wl="${E(x.uid)}">코인 장부</button> <button class="btn-ghost sm" data-ban="${E(x.uid)}">랭킹 금지</button>` : ''}</div>`).join(''))}

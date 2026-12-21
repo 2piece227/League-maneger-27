@@ -1,5 +1,5 @@
 import re,sys
-order=['20261205000000_cloud_init','20261206020000_play_stats','20261207000000_rankings','20261207010000_ap26_vote','20261206030000_ap26_tally_all','20261206010000_login','20261208000000_play_member','20261211000000_admin_log','20261220000000_anticheat','20261221000000_fz_wallet','20261222000000_fz_events','20261223000001_fz_seed','20261223000000_fz_verify','20261224000000_fz_draw','20261224000001_fz_duel']
+order=['20261205000000_cloud_init','20261206020000_play_stats','20261207000000_rankings','20261207010000_ap26_vote','20261206030000_ap26_tally_all','20261206010000_login','20261208000000_play_member','20261211000000_admin_log','20261220000000_anticheat','20261221000000_fz_wallet','20261222000000_fz_events','20261223000001_fz_seed','20261223000000_fz_verify','20261224000000_fz_draw','20261224000001_fz_duel','20261225000000_fz_watch']
 def idem(s):
   s=re.sub(r'(?i)create table (?!if not exists)','create table if not exists ',s)
   s=re.sub(r'(?i)create function ','create or replace function ',s)
