@@ -1,4 +1,4 @@
-// @ts-nocheck — 5단계 1차 옮김: 옛 js/items3.js를 그대로 옮겼다. 엔진 조립이 미리 만든 빈 객체(Sim3 · Kit3 · Items3 · Champs3)를 채운다
+// 타입 검사 켬 (5단계 정리: 경기 상태 Game · 선수 MatchPlayer는 engine/types.ts, 나머지 인자는 아직 any) — 5단계 1차 옮김: 옛 js/items3.js를 그대로 옮겼다. 엔진 조립이 미리 만든 빈 객체(Sim3 · Kit3 · Items3 · Champs3)를 채운다
 //   훅 · Kit3.add 등록 순서가 결과를 정하므로, 설치 순서는 옛 index.html 순서 그대로 (engine/combat/index.ts)
 // 경기 엔진 v3: 아이템 효과 (설계: docs/engine-v3-plan.md 2.6)
 //  능력치(공격력 · 공속 · 관통 · 흡혈 …)는 champstats가 이미 더한다. 여기는 그 밖의 '효과'만
@@ -6,36 +6,38 @@
 //  훅 종류 (Sim3.H): hit 평타 1타 · skill 스킬 적중 · take 받는 피해 · tick 1초마다 · amp 피해 배율
 import { DMath } from '../../core/dmath';
 import { def } from './def';
+import { part } from '../types';
+import type { Game, MatchPlayer, Fight, Dict } from '../types';
 
 export const ENV = ["Sim", "Sim3", "CStats", "Items3"] as const;
 
-export const install = (env) => {
+export const install = (env: Dict) => {
   const { Sim, Sim3, CStats, Items3 } = env;
-  def(Items3, {
+  def(Items3, part({
     // 선수가 가진 완성 아이템 이름 (인벤토리가 바뀔 때만 다시 만든다)
-    set(p) {
+    set(p: any) {
       // 지난번 아이템 이름들과 그대로 비교 (매번 이름을 이어 붙이던 것 — 결과는 같다)
       const I = p.inv, n = p._i3n;
       if (n && p._i3 && n.length === I.length) { let same = true; for (let i = 0; i < I.length; i++) if (n[i] !== I[i].n) { same = false; break; } if (same) return p._i3; }
-      p._i3n = I.map(i => i.n); p._i3 = new Set(p._i3n);
+      p._i3n = I.map((i: any) => i.n); p._i3 = new Set(p._i3n);
       return p._i3;
     },
-    has(p, n) { return this.set(p).has(n); },
-    T: g => g.tt ?? g.t,
-    ranged: p => p.rng >= 5,
-    base(A) { return A.ad - A.bonusAD; },
+    has(p: any, n: any) { return this.set(p).has(n); },
+    T: (g: Game) => g.tt ?? g.t,
+    ranged: (p: any) => p.rng >= 5,
+    base(A: any) { return A.ad - A.bonusAD; },
     // 같은 효과의 재사용 대기 (선수 · 효과마다)
-    cd(p, id, t, n) { const m = (p._icd ||= {}); if ((m[id] ?? -1e9) > t) return false; m[id] = t + n; return true; },
+    cd(p: any, id: any, t: any, n: any) { const m = (p._icd ||= {}); if ((m[id] ?? -1e9) > t) return false; m[id] = t + n; return true; },
     // 지속 피해를 쌓아 두는 버프 (마법 공학 · 리안드리 등)
-    dot(g, a, v, d, n, id) { Sim3.dot(g, a, v, d, n, 'item:' + id, 'item'); },
-  });
+    dot(g: Game, a: any, v: any, d: any, n: any, id: any) { Sim3.dot(g, a, v, d, n, 'item:' + id, 'item'); },
+  }));
 
   (() => {
     if (typeof Sim3 === 'undefined') return;
-    const I = Items3, has = (p, n) => p.inv && I.has(p, n);
+    const I = Items3, has = (p: any, n: any) => p.inv && I.has(p, n);
 
     // ---------- 평타 1타 ----------
-    Sim3.hook('hit', (g, a, v, ctx) => {
+    Sim3.hook('hit', (g: Game, a: any, v: any, ctx: any) => {
       const A = CStats.now(a), t = I.T(g), r = ctx.r, V = CStats.now(v);
       // 주문검 계열: 스킬을 쓴 뒤 다음 평타 (1.5초 재사용 대기)
       if (a.sb && a.sb > t - 10 && I.cd(a, 'sb', t, 1.5)) {
@@ -67,14 +69,14 @@ export const install = (env) => {
     });
 
     // 칠흑: 물리 피해를 줄 때마다 방어력 6% 감소, 5번까지 (30%), 6초
-    function shred(g, v, t) { const s = v.shred && v.shred.until > t ? v.shred.v : 0; v.shred = { v: Math.min(.3, s + .06), until: t + 6 }; }
-    function mshred(g, v, t) { const s = v.mshred && v.mshred.until > t ? v.mshred.v : 0; v.mshred = { v: Math.min(.3, s + .075), until: t + 6 }; }
+    function shred(g: Game, v: any, t: any) { const s = v.shred && v.shred.until > t ? v.shred.v : 0; v.shred = { v: Math.min(.3, s + .06), until: t + 6 }; }
+    function mshred(g: Game, v: any, t: any) { const s = v.mshred && v.mshred.until > t ? v.mshred.v : 0; v.mshred = { v: Math.min(.3, s + .075), until: t + 6 }; }
 
     // ---------- 스킬 적중 ----------
-    Sim3.hook('skill', (g, a, _, ctx) => {
+    Sim3.hook('skill', (g: Game, a: any, _: any, ctx: any) => {
       const A = CStats.now(a), t = I.T(g), hits = ctx.hits || [];
       if (!A) return;
-      if (['Trinity Force', 'Essence Reaver', 'Iceborn Gauntlet', 'Lich Bane'].some(n => has(a, n))) a.sb = t;
+      if (['Trinity Force', 'Essence Reaver', 'Iceborn Gauntlet', 'Lich Bane'].some((n: any) => has(a, n))) a.sb = t;
       if (!hits.length) return;
       for (const v of hits) {
         if (v.dead) continue;
@@ -93,7 +95,7 @@ export const install = (env) => {
     });
 
     // ---------- 피해 배율 ----------
-    Sim3.hook('amp', (g, a, v, skill) => {
+    Sim3.hook('amp', (g: Game, a: any, v: any, skill: any) => {
       const A = CStats.now(a), V = CStats.now(v), t = I.T(g); let k = 1;
       if (!A || !V) return 1;
       if (has(a, "Lord Dominik's Regards")) k *= 1 + Math.min(.15, Math.max(0, V.maxHP - A.maxHP) / 2000 * .15);   // 거인 학살자
@@ -106,7 +108,7 @@ export const install = (env) => {
     });
 
     // ---------- 받는 피해 ----------
-    Sim3.hook('take', (g, a, v, ctx) => {
+    Sim3.hook('take', (g: Game, a: any, v: any, ctx: any) => {
       const t = I.T(g); if (!v.inv) return;
       if (v.stasis > t) { ctx.fr = 0; return; }                                                       // 존야 · 수호 천사 정지 중
       const V = CStats.now(v); if (!V) return;
@@ -138,24 +140,24 @@ export const install = (env) => {
     });
 
     // ---------- 1초마다 ----------
-    Sim3.hook('tick', (g, p) => {
+    Sim3.hook('tick', (g: Game, p: any) => {
       if (!p.inv || !p.inv.length) return;
-      const t = g.t, f = g.fights.find(x => x.mem.has(p));
+      const t = g.t, f = g.fights.find((x: any) => x.mem.has(p));
       p.fightT0 = f ? p.fightT0 ?? t : null;   // 이번 싸움에 들어온 때 (균열 생성기 · 리안드리)
       if (!f) return;
       const A = CStats.now(p); if (!A) return;
-      const foes = [...f.mem].filter(q => q.side !== p.side && !q.dead && Sim.dist(q.pos, p.pos) < 2.5);
-      const us = [...f.mem].filter(q => q.side === p.side && !q.dead && Sim.dist(q.pos, p.pos) < 6);
+      const foes = [...f.mem].filter((q: any) => q.side !== p.side && !q.dead && Sim.dist(q.pos, p.pos) < 2.5);
+      const us = [...f.mem].filter((q: any) => q.side === p.side && !q.dead && Sim.dist(q.pos, p.pos) < 6);
       // 불타는 아이템 (태양불꽃 · 공허한 광휘 · 잭쇼 · 끝없는 절망): 가까운 적에게 초당 피해
       const bonusHP = A.maxHP - (CStats.of(p.c).hp + CStats.of(p.c).hpL * CStats.grow(p.lvl));
       const burn = (has(p, 'Sunfire Aegis') || has(p, 'Hollow Radiance') ? 20 + bonusHP * .01 : 0) + (has(p, 'Unending Despair') ? (15 + bonusHP * .015) / 5 : 0);
-      if (burn > 0) foes.forEach(q => Sim3.deal(g, p, q, Sim3.frac(p, q, { m: burn }) * Sim3.mul(g, p, q, true), f, { tag: 'item' }));
+      if (burn > 0) foes.forEach((q: any) => Sim3.deal(g, p, q, Sim3.frac(p, q, { m: burn }) * Sim3.mul(g, p, q, true), f, { tag: 'item' }));
       if (has(p, 'Unending Despair') && foes.length) Sim3.heal(g, p, (25 + bonusHP * .025) / 5 * foes.length);
       // 서폿 액티브: 강철의 솔라리 펜던트(아군 보호막) · 구원(회복) — 싸움이 커지고 우리가 맞고 있으면 (90초)
-      const hurt = us.filter(q => q.hp < .6).length;
+      const hurt = us.filter((q: any) => q.hp < .6).length;
       if (f.size >= 6 && hurt >= 2) {
-        if (has(p, 'Locket of the Iron Solari') && I.cd(p, 'locket', t, 90)) us.forEach(q => Sim3.addShield(g, q, (200 + 10 * p.lvl) / Sim3.maxHP(q) * (1 + A.hsp), 2.5));
-        else if (has(p, 'Redemption') && I.cd(p, 'redem', t, 90)) us.forEach(q => Sim3.heal(g, q, (200 + 10 * p.lvl) * (1 + A.hsp)));
+        if (has(p, 'Locket of the Iron Solari') && I.cd(p, 'locket', t, 90)) us.forEach((q: any) => Sim3.addShield(g, q, (200 + 10 * p.lvl) / Sim3.maxHP(q) * (1 + A.hsp), 2.5));
+        else if (has(p, 'Redemption') && I.cd(p, 'redem', t, 90)) us.forEach((q: any) => Sim3.heal(g, q, (200 + 10 * p.lvl) * (1 + A.hsp)));
       }
     });
   })();

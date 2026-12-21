@@ -19,6 +19,10 @@ for (const file of process.argv.slice(2)) {
     if (!process.env.NOPART && ts.isReturnStatement(n) && n.expression && ts.isObjectLiteralExpression(n.expression) && n.expression.properties.length > 3) {
       ins.push([n.expression.getStart(sf), 'part(']); ins.push([n.expression.getEnd(), ')']);
     }
+    // def(X, { … }) · Object.assign(X, { … })의 객체도 part()로 (this를 느슨하게)
+    if (!process.env.NOPART && ts.isCallExpression(n) && /^(def|Object\.assign)$/.test(n.expression.getText(sf)) && n.arguments[1] && ts.isObjectLiteralExpression(n.arguments[1]) && n.arguments[1].properties.some(p => ts.isMethodDeclaration(p))) {
+      ins.push([n.arguments[1].getStart(sf), 'part(']); ins.push([n.arguments[1].getEnd(), ')']);
+    }
     ts.forEachChild(n, w);
   })(sf);
   let out = src; ins.sort((a, b) => b[0] - a[0] || 0).forEach(([i, t]) => { out = out.slice(0, i) + t + out.slice(i); });
