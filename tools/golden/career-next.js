@@ -11,6 +11,15 @@ const TABLE = {
       '/js/finance3.js': '__GAME.finance.install3();',
     },
   },
+  contract: {
+    link: '__GAME.contract.link(__GAME.lazyGlobals(__GAME.contract.ENV));',
+    files: {
+      '/js/contract.js': 'const Contract = __GAME.contract.Contract, Lapse = __GAME.contract.Lapse; __GAME.contract.install1();',
+      '/js/contract2.js': '__GAME.contract.install2();',
+      '/js/genmove.js': '__GAME.contract.install3();',
+      '/js/prospect.js': 'const Prospect = __GAME.contract.Prospect; __GAME.contract.install4();',
+    },
+  },
 };
 exports.TABLE = TABLE;
 exports.build = (names, root) => {
