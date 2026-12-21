@@ -546,7 +546,8 @@ export function install3() {
   // 우리가 다른 팀 생성 선수(아카데미 · 2군 유망주)를 바이아웃으로 영입: 계약서는 생성 선수용(유스 기록에 만료일만)이라 Contract.sign을 거치지 않아
   //   돈은 나가고 계약은 갱신되는데 소속은 원래 팀 그대로였다 (베타 제보: BFX 아카데미 Aecesk). 이적이 끝나는 순간 우리 팀으로 옮긴다 (원래 자리 그대로)
   const take = pid => { const g = gen()[pid]; if (!g || g.org === my()) return; const lv = g.pro || (g.level === 'first' || g.level === 'cl' ? g.level : 'academy'); g.org = my(); delete g.pro; $.Squad.moves()[pid] = lv; };
-  if (typeof $.Transfer !== 'undefined') { const comp0 = $.Transfer.complete.bind($.Transfer); $.Transfer.complete = function (pid) { const r = comp0(pid); take(pid); $.Squad.apply(); return r; }; }
+  if (!flags.transfer && typeof $.Transfer !== 'undefined') { const comp0 = $.Transfer.complete.bind($.Transfer);   // 이적 모듈이 들어오면 Transfer.complete에서 (transfer.ts)
+  $.Transfer.complete = function (pid) { const r = comp0(pid); take(pid); $.Squad.apply(); return r; }; }
   // 예전 세이브: 바이아웃을 내고도 원래 팀에 남아 있던 생성 선수를 데려온다 (한 번)
   const fixIn = () => {
     if ($.App.state.genFix2 || typeof $.Transfer === 'undefined') return; $.App.state.genFix2 = true;
@@ -677,7 +678,7 @@ export function install4() {
   };
 
   // 다른 구단이 보호 선수를 빼 가는 일은 드물게: AI는 자금이 넉넉하고 그 포지션이 급할 때만 (원래 판정 위에 15%)
-  if (typeof $.Transfer !== 'undefined') {
+  if (!flags.transfer && typeof $.Transfer !== 'undefined') {   // 이적 모듈이 들어오면 Transfer.bidFor에서 (transfer.ts)
     const bid0 = $.Transfer.bidFor.bind($.Transfer);
     $.Transfer.bidFor = function (today) {
       const of1 = Contract.of;

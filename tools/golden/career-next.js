@@ -47,6 +47,16 @@ const TABLE = {
       '/js/practice.js': 'const Practice = __GAME.growth.Practice; __GAME.growth.install4();',
     },
   },
+  transfer: {   // contract 다음에 (contract가 감싸던 Transfer.complete/bidFor를 여기서 편다)
+    link: '__GAME.transfer.link(__GAME.lazyGlobals(__GAME.transfer.ENV));',
+    files: {
+      '/js/persona.js': 'const Persona = __GAME.transfer.Persona; __GAME.transfer.install5();',
+      '/js/transfer.js': 'const Transfer = __GAME.transfer.Transfer; __GAME.transfer.install1();',
+      '/js/deal.js': 'const Deal = __GAME.transfer.Deal;',
+      '/js/loan.js': 'const Loan = __GAME.transfer.Loan; __GAME.transfer.install2();',
+      '/js/surplus.js': 'const Surplus = __GAME.transfer.Surplus; __GAME.transfer.install3();',
+    },
+  },
 };
 exports.TABLE = TABLE;
 exports.build = (names, root) => {
