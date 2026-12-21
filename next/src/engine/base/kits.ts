@@ -77,21 +77,6 @@ export const install = (env) => {
       if (typeof CStats !== 'undefined' && p.mpMax && !this.allout(p) && CStats.cost(p, key) > p.mpCur) return false;   // 총공세 스킬은 소모 없음
       return true;
     },
-    // 1초마다 (Sim.step 뒤): 자원 · 충전 · 콤보 대기열 · 한타 밖 스킬
-    tick(g) {
-      Sim.T = g.t;
-      for (const p of g.pl) {
-        if (!this.has(p.c)) continue;
-        const k = this.on(p), d = this.def(p.c);
-        if (p.dead || p.recall) { k.q = []; if (p.dead) { k.heat = 0; k.stack = 0; k.allout = 0; } continue; }
-        // 럼블 열기: 3초 동안 스킬을 안 쓰면 초당 10씩 식는다. 과열이 끝나면 0
-        if (d.res === 'heat') { if ((k.over || 0) > 0 && k.over <= g.t) { k.over = 0; k.heat = 0; } else if (!k.over && g.t - k.lastCast > 3) k.heat = Math.max(0, k.heat - 10); }
-        if (d.E && d.E.charges && k.charges < d.E.charges && g.t >= k.chT) { k.charges++; k.chT = g.t + this.cdOf(p, 'E'); }
-        if (this.busy(g, p)) continue;
-        // 한타 밖: 라인에서 클리어 · 견제 · 포탑 밑 챙기기 · 과열 유지
-        this.laneCast(g, p);
-      }
-    },
     // ---------- 한타 안 (Skills.cast에서 키트 챔피언만 넘어온다) ----------
     cast(g, f, p, live) {
       const k = this.on(p), D = Sim.dist;

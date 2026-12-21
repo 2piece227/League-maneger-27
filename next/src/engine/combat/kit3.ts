@@ -704,71 +704,11 @@ export const install = (env) => {
     },
   });
 
-  // ---------- 엔진에 잇기 (Sim3 메서드를 감싼다) ----------
+  // ---------- 엔진에 잇기 (훅 등록 — Sim3 메서드 감싸기는 combat3.ts 메서드에 합쳤다, 5단계 정리) ----------
   (() => {
     if (typeof Sim3 === 'undefined') return;
     const K = Kit3, on = p => !!(p && K.S[p.c]);
     const T = g => g.tt ?? g.t;
-    const W = (name, fn) => { const old = Sim3[name]; Sim3[name] = function (...args) { return fn.call(this, old, ...args); }; };
-    W('init', function (old, g) { K.g = g; old.call(this, g); g.pl.forEach(p => { p.k3 = null; p.k2 = null; if (on(p)) { K.st(p); const P = K.P(p); if (P && P.init) P.init(g, p); } }); });
-    W('kit', function (old, p) { return on(p) ? K.kit(p) : old.call(this, p); });
-    W('ready', function (old, g, a, s) { if (s && s.k3) return K.ready(g, a, s); if (!K.canAct(a, T(g), 'sk')) return false; return old.call(this, g, a, s); });
-    W('choose', function (old, g, f, a, foes, us) { return on(a) ? K.choose(g, f, a, foes, us) : old.call(this, g, f, a, foes, us); });
-    W('value', function (old, g, f, a, s, foes, us, low) { return s && s.k3 ? K.value(g, f, a, s, foes, us, low) : old.call(this, g, f, a, s, foes, us, low); });
-    W('cast', function (old, g, f, a, o, foes, us, far) {
-      if (o && o.s && o.s.k3 && a.vgC) {   // 빙의 중: R을 쓰면 빙의가 끝난다 · 빌린 킷이 터지면 빙의를 끝내고 넘어간다
-        if (o.s.key[0] === 'R') K.unpossess(g, a);
-        else { try { return K.cast(g, f, a, o, foes, us, far); } catch (e) { K.unpossess(g, a); return []; } }
-      }
-      if (o && o.s && o.s.k3) { const r = K.cast(g, f, a, o, foes, us, far); if (o.s.key[0] === 'R' && g.v3) a.ultAt = Math.max(a.ultAt || 0, a.cd2[o.s.key] || 0); return r; }   // 운영 엔진의 합류 궁 · 저격 궁과 재사용 대기를 같이 쓴다
-      const hit = old.call(this, g, f, a, o, foes, us, far);
-      // 옛 층 챔피언의 띄우기 · 밀기 · 끌기도 '공중' 상태로 남긴다 (야스오 R 같은 연계가 본다)
-      const cc = o && o.s && o.s.cc; if (hit && (cc === 'up' || cc === 'back' || cc === 'pull')) hit.forEach(q => { if (!q.dead) K.add(g, q, 'knockup', 1, Math.max(.5, (q.cc || 0) - T(g)), null, { id: 'old:' + a.c }); });
-      return hit;
-    });
-    W('oneHit', function (old, g, a, v, f, opt, A) { if (on(a)) return K.oneHit(g, a, v, f, opt, A); if (!K.canAct(a, T(g), 'atk') || K.noTarget(v, T(g))) return; return old.call(this, g, a, v, f, opt, A); });
-    W('act', function (old, g, f, a, chasing) {
-      K.g = g; K.flush(g, T(g)); K.zoneTick(g, 1);
-      if (a.k3 && !a.dead) {
-        if (a.k3.fid !== f.id) { a.k3.fid = f.id; const P = on(a) && K.P(a); if (P && P.fight) P.fight(g, a, f); }
-        const foes = g.pl.filter(q => q.side !== a.side && !q.dead && !q.recall && (f.mem.has(q) || q.fled === f.id));
-        K.sub(g, f, a, foes);
-      }
-      return old.call(this, g, f, a, chasing);
-    });
-    W('autoTarget', function (old, g, f, a, foes) { const t = T(g); return old.call(this, g, f, a, foes.filter(q => !K.noTarget(q, t))); });
-    W('hitP', function (old, g, a, fx, q, s) { const t = T(g); if (q.k3 && K.live(q, t).some(x => x.type === 'root' || x.type === 'sleep' || x.type === 'polymorph')) return 1; return old.call(this, g, a, fx, q, s); });
-    // 방어 · 관통 상태: 받는 쪽 방어 · 마저 증감(arm · mr, 비율) · 주는 쪽 관통
-    W('frac', function (old, a, v, d) {
-      if (!(a.k3 || v.k3) || !d) return old.call(this, a, v, d);
-      const t = K.g ? T(K.g) : 0, A = K.stat(a), V = CStats.now(v); if (!A || !V) return 0;
-      const sh = v.shred && v.shred.until > t ? v.shred.v : 0, msh = v.mshred && v.mshred.until > t ? v.mshred.v : 0;
-      const arm = V.arm * (1 + K.sum(v, 'arm', t)) + K.sum(v, 'armF', t), mr = V.mr * (1 + K.sum(v, 'mr', t)) + K.sum(v, 'mrF', t);
-      const ea = Math.max(0, arm * (1 - sh) * (1 - A.armPen) - A.leth), em = Math.max(0, mr * (1 - msh) * (1 - A.mpenP) - A.mpen);
-      const P = (d.p || 0) * 100 / (100 + ea), M = (d.m || 0) * 100 / (100 + em), Tt = d.t || 0; Sim3.LD = { a, v, P, M, T: Tt };
-      return (P + M + Tt) / V.maxHP;
-    });
-    // 처치: 관여한 모두에게 'kill' 계기 (초기화 · 중첩)
-    W('slay', function (old, g, a, v, f, far) {
-      const ctb = f && f.dmg.get(v), who = new Set([a, ...(ctb ? [...ctb.keys()] : [])].filter(x => x && x.side !== v.side));
-      old.call(this, g, a, v, f, far);
-      if (v.vgC) K.unpossess(g, v);
-      for (const p of who) { const P = on(p) && K.P(p); if (P && P.kill) P.kill(g, p, v, p === a); }
-      if (on(v)) { const P = K.P(v); if (P && P.death) P.death(g, v); }
-    });
-    // 죽을 피해: 부활(revive) · 죽지 않음(nodie)
-    W('deal', function (old, g, a, v, fr, f, opt = {}) {
-      if (v.k3 && fr >= v.hp && fr > 0) {
-        const t = T(g);
-        if (K.is(v, 'nodie', t)) fr = Math.max(0, v.hp - .01);
-        else { const rv = K.live(v, t).find(x => x.type === 'revive');
-          // 부활은 여기서 쓰인다: 패시브의 revive 계기(재사용 대기 시작 · 깨짐 판정)를 먼저 부른다. false면 부활 없이 죽는다
-          //   (예전에는 애니비아가 맞는 쪽 계기(take)에서 대기를 셌는데, 부활이 여기서 먼저 쓰여 대기가 안 걸려 매번 부활했다 — 제보)
-          if (rv) { const Pv = on(v) && K.P(v), ok = !(Pv && Pv.revive) || Pv.revive(g, v, rv, a) !== false; K.clear(v, x => x === rv);
-            if (ok) { fr = 0; v.hp = rv.v; K.add(g, v, 'stasis', 1, 2, v, { id: 'rev:' + (rv.id || '') }); K.add(g, v, 'untarget', 1, 2, v); } } }
-      }
-      return old.call(this, g, a, v, fr, f, opt);
-    });
     Sim3.hook('take', (g, a, v, ctx) => {
       const Pa = a && on(a) && K.P(a); if (Pa && Pa.deal) Pa.deal(g, a, v, ctx);   // 주는 쪽 계기 (제드 R 표식 · 요네 E에 쌓기) — 맞는 쪽 상태가 없어도
       if (!v.k3) return;
@@ -800,9 +740,6 @@ export const install = (env) => {
     });
     // 공격 속도 · 이동 속도 상태
     if (typeof Champs3 !== 'undefined') { const as0 = Champs3.as.bind(Champs3); Champs3.as = (a, A) => { let v = as0(a, A); if (a.k3 && K.g) { const t = T(K.g), b = K.sum(a, 'as', t); if (b) v = Math.min(K.is(a, 'asUncap', t) ? 5 : 2.5, v * (1 + b)); const P = on(a) && K.P(a); if (P && P.as) v = P.as(a, A, v); } return v; }; }
-    W('pre', function (old, g) { old.call(this, g); for (const p of g.pl) { if (p.dead || !p.k3) continue; const ms = K.sum(p, 'ms', g.t); if (ms > 0) p.msF *= 1 + ms; if (!K.canAct(p, g.t, 'mv')) p.msF = 0; } });
-    // 0.25초 큐는 싸움 밖에서도 돈다 (전역 궁 · 지연 효과)
-    W('fightTick', function (old, g) { K.g = g; return old.call(this, g); });
 
     // ---------- 솔랭 경향 (data/soloq-casts.json, 800판) ----------
     //  share(c, k): 그 챔피언이 Q · W · E 중 k를 얼마나 쓰는지 (가장 많이 쓰는 스킬 = 1). 데이터가 없으면 1
@@ -863,12 +800,10 @@ export const install = (env) => {
       }
     };
     // 운영 엔진이 궁을 쓰면 (합류 궁 · 저격) 명세 재사용 대기도 같이 돌린다. 몇 번 썼는지는 a.joinR
-    if (typeof Sim !== 'undefined' && Sim.useUlt) { const uu = Sim.useUlt.bind(Sim); Sim.useUlt = (g, p) => { uu(g, p); if (g.v3 && on(p)) { const R = K.kit(p).find(s => s.key === 'R'); if (R) p.cd2.R = Math.max(p.cd2.R || 0, g.t + K.cdOf(p, R)); p.ultAt = Math.max(p.ultAt || 0, p.cd2.R || 0); p.ultX = p.cd2.R || 0; p.joinR = (p.joinR || 0) + 1; } }; }
+    // 궁극기 쿨타임: 기본(전투 엔진 실제 쿨) + Kit3 명세 — 옛 engine2 연결부(엔진 조립)와 kit3 감싸기를 한 곳에 (5단계 정리)
+    if (typeof Sim !== 'undefined') { Sim.useUlt = (g, p) => { p.cd2.R = g.t + Sim3.cdReal(p, 'R'); p.ultAt = p.cd2.R; if (g.v3 && on(p)) { const R = K.kit(p).find(s => s.key === 'R'); if (R) p.cd2.R = Math.max(p.cd2.R || 0, g.t + K.cdOf(p, R)); p.ultAt = Math.max(p.ultAt || 0, p.cd2.R || 0); p.ultX = p.cd2.R || 0; p.joinR = (p.joinR || 0) + 1; } }; }
     // 교전 판단에 궁: 궁이 준비된 쪽이 유리하다고 본다 (상대 궁이 빠졌으면 들어갈 근거). 1인당 .06, 묶는 궁(이니시)은 .09
     K.R_EDGE = { v: .06, init: .09 };
-    const rEdge = (g, L) => { let e = 0; for (const p of L) { if (p.dead || p.lvl < 6 || !on(p)) continue; const R = K.kit(p).find(s => s.key === 'R'); if (!R || (p.cd2.R || 0) > g.t || (p.ultAt || 0) > g.t) continue; e += R.kind === 'init' || ['up', 'stun', 'pull', 'back'].includes(R.cc) ? K.R_EDGE.init : K.R_EDGE.v; } return e; };
-    W('pWin', function (old, g, A, B, bonus = 0) { return old.call(this, g, A, B, g.v3 && A.length && B.length ? bonus + rEdge(g, A) - rEdge(g, B) : bonus); });
-    W('laneTick', function (old, g) { const r = old.call(this, g); if (g.v3) K.farmTick(g); return r; });
     if (typeof fetch !== 'undefined') fetch('data/soloq-casts.json?v=2612122300').then(r => r.ok ? r.json() : null).then(d => { if (d && d.champs) Sim3.SC = d.champs; }).catch(() => {});
   })();
 };

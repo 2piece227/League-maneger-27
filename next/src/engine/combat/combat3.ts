@@ -17,10 +17,14 @@
 import { DMath } from '../../core/dmath';
 import { def } from './def';
 
-export const ENV = ["Sim", "Sim2", "Sim3", "Rift", "Kits", "Skills", "CStats", "Champs3"] as const;
+export const ENV = ["Sim", "Sim2", "Sim3", "Rift", "Kits", "Skills", "CStats", "Champs3", "Kit3"] as const;
 
 export const install = (env) => {
-  const { Sim, Sim2, Sim3, Rift, Kits, Skills, CStats, Champs3 } = env;
+  const { Sim, Sim2, Sim3, Rift, Kits, Skills, CStats, Champs3, Kit3 } = env;
+  // Kit3 명세 (옛 kit3.js가 Sim3 메서드를 감싸며 쓰던 도우미 — 감싸기를 이 파일 메서드에 합치면서 옮김)
+  const K = Kit3, on = p => !!(p && K.S[p.c]);
+  const T = g => g.tt ?? g.t;
+  const rEdge = (g, L) => { let e = 0; for (const p of L) { if (p.dead || p.lvl < 6 || !on(p)) continue; const R = K.kit(p).find(s => s.key === 'R'); if (!R || (p.cd2.R || 0) > g.t || (p.ultAt || 0) > g.t) continue; e += R.kind === 'init' || ['up', 'stun', 'pull', 'back'].includes(R.cc) ? K.R_EDGE.init : K.R_EDGE.v; } return e; };
   Object.assign(Sim3, {
     REGEN_X: .03,       // 실제 체력 재생 외에 10초마다 더하는 회복 (최대 체력 대비). v2의 REGEN .04를 실제 재생 + 이 값으로 나눔
     ENERGY: { max: 200, regen: 10 },
@@ -29,8 +33,8 @@ export const install = (env) => {
     //  amp: 피해 배율 (g, a, v, skill) → 곱할 값 · hit: 평타 1타 (ctx.r = {p, m, t} 실제 피해를 더하거나 고친다) · skill: 스킬 적중 (ctx.s, ctx.hits) · take: 받는 피해 (ctx.fr 비율을 고친다) · tick: 1초마다 (g, p)
     H: { hit: [], skill: [], take: [], tick: [], amp: [], heal: [], shield: [] },
     hook(kind, fn) { this.H[kind].push(fn); },
-
-    init(g) {
+    // init: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
+    init(g) { K.g = g; ((g) => {
       g.v3 = true;
       g.pl.forEach(p => {
         p.atkT = 1; p.atkLast = -99; p.src = {}; p.dots = [];
@@ -39,7 +43,7 @@ export const install = (env) => {
       });
       if (typeof Champs3 !== 'undefined' && Champs3.init) Champs3.init(g);
       this.campInit(g);
-    },
+    })(g); g.pl.forEach(p => { p.k3 = null; p.k2 = null; if (on(p)) { K.st(p); const P = K.P(p); if (P && P.init) P.init(g, p); } }); },
     maxHP(p) { const s = CStats.now(p); return s ? s.maxHP : 1000; },
 
     // ---------- 자원 ----------
@@ -87,7 +91,8 @@ export const install = (env) => {
       const b = CStats.of(a.c), s = b && b.sk && b.sk[key]; if (!s || !s.cost || !s.resource || /MANA/.test(s.resource)) return null;
       return { r: s.resource, v: s.cost[this.rank(a, key) - 1] ?? s.cost[0] ?? 0 };
     },
-    ready(g, a, s) {
+    // ready: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
+    ready(g, a, s) { if (s && s.k3) return K.ready(g, a, s); if (!K.canAct(a, T(g), 'sk')) return false; return ((g, a, s) => {
       if (typeof Champs3 !== 'undefined' && !Champs3.formOk(g, a, s)) return false;   // 변신 챔피언: 지금 폼의 스킬만
       if (!Sim2.ready.call(this, g, a, s)) return false;
       const c = this.costOf(a, s.key); if (!c) return true;
@@ -95,7 +100,7 @@ export const install = (env) => {
       if (c.r === 'HEALTH') return a.hp * this.maxHP(a) > c.v * 1.5;
       if (c.r === 'CURRENT_HEALTH' || c.r === 'MAXIMUM_HEALTH') return a.hp > .08;
       return true;
-    },
+    })(g, a, s); },
     pay(a, key) {
       Sim2.pay.call(this, a, key);
       const c = this.costOf(a, key); if (!c) return;
@@ -144,8 +149,8 @@ export const install = (env) => {
       a.atkT = Math.min(1.5, a.atkT + k * as * up);
       while (a.atkT >= 1 && !v.dead && !a.dead) { a.atkT -= 1; this.oneHit(g, a, v, f, opt, A); }
     },
-    // 1타의 실제 피해: 공격력(치명타면 × (1 + 치명타 피해)) + 평타 강화 스킬 + 일반 패시브 몫(챔피언 훅이 없을 때)
-    oneHit(g, a, v, f, opt, A) {
+    // oneHit: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
+    oneHit(g, a, v, f, opt, A) { if (on(a)) return K.oneHit(g, a, v, f, opt, A); if (!K.canAct(a, T(g), 'atk') || K.noTarget(v, T(g))) return; return ((g, a, v, f, opt, A) => {
       const crit = A.crit > 0 && g.r() < A.crit;
       let auto = A.ad * (crit ? 1 + A.critX : 1), p = 0, m = 0, t = 0;
       const OH = CStats.OH[a.c];
@@ -161,11 +166,19 @@ export const install = (env) => {
       const ctx = { r: { p: p + auto, m, t }, crit, f, opt };
       for (const fn of this.H.hit) fn(g, a, v, ctx);
       this.deal(g, a, v, this.frac(a, v, ctx.r) * this.mul(g, a, v), f, { ...opt, tag: 'auto' });
-    },
-
-    // ---------- 피해 ----------
-    // v2 deal(보호막 → 체력 → 처치)을 감싸서: 받는 피해 훅 · 출처 기록 · 흡혈 · 죽으면 정리
+    })(g, a, v, f, opt, A); },
+    // deal: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
     deal(g, a, v, fr, f, opt = {}) {
+      if (v.k3 && fr >= v.hp && fr > 0) {
+        const t = T(g);
+        if (K.is(v, 'nodie', t)) fr = Math.max(0, v.hp - .01);
+        else { const rv = K.live(v, t).find(x => x.type === 'revive');
+          // 부활은 여기서 쓰인다: 패시브의 revive 계기(재사용 대기 시작 · 깨짐 판정)를 먼저 부른다. false면 부활 없이 죽는다
+          //   (예전에는 애니비아가 맞는 쪽 계기(take)에서 대기를 셌는데, 부활이 여기서 먼저 쓰여 대기가 안 걸려 매번 부활했다 — 제보)
+          if (rv) { const Pv = on(v) && K.P(v), ok = !(Pv && Pv.revive) || Pv.revive(g, v, rv, a) !== false; K.clear(v, x => x === rv);
+            if (ok) { fr = 0; v.hp = rv.v; K.add(g, v, 'stasis', 1, 2, v, { id: 'rev:' + (rv.id || '') }); K.add(g, v, 'untarget', 1, 2, v); } } }
+      }
+      return ((g, a, v, fr, f, opt = {}) => {
       if (!(fr > 0) || v.dead) return 0;
       const tag = opt.tag || 'skill';
       // dt: 피해 종류 몫 { p, m, t } (합 1). 직전 frac이 같은 두 사람이면 그 몫, 처형 등 frac 없는 피해는 고정
@@ -184,6 +197,7 @@ export const install = (env) => {
       }
       if (v.dead) { v.sh = null; v.dots = []; }
       return out;
+    })(g, a, v, fr, f, opt);
     },
     // 회복 (실제 수치): 치유 감소(p.gw) 반영
     heal(g, p, amt, src) {
@@ -211,9 +225,14 @@ export const install = (env) => {
         for (const x of v.dots) { if (v.dead) break; this.deal(g, x.a, v, this.frac(x.a, v, x.d) * this.mul(g, x.a, v, true), g.fights.find(f => f.mem.has(v)), { tag: x.tag }); }
       }
     },
-
-    // ---------- 스킬 ----------
+    // cast: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
     cast(g, f, a, o, foes, us, far) {
+      if (o && o.s && o.s.k3 && a.vgC) {   // 빙의 중: R을 쓰면 빙의가 끝난다 · 빌린 킷이 터지면 빙의를 끝내고 넘어간다
+        if (o.s.key[0] === 'R') K.unpossess(g, a);
+        else { try { return K.cast(g, f, a, o, foes, us, far); } catch (e) { K.unpossess(g, a); return []; } }
+      }
+      if (o && o.s && o.s.k3) { const r = K.cast(g, f, a, o, foes, us, far); if (o.s.key[0] === 'R' && g.v3) a.ultAt = Math.max(a.ultAt || 0, a.cd2[o.s.key] || 0); return r; }   // 운영 엔진의 합류 궁 · 저격 궁과 재사용 대기를 같이 쓴다
+      const hit = ((g, f, a, o, foes, us, far) => {
       const D = this.DISP[a.c + '.' + o.s.key], pos0 = D ? new Map(foes.map(q => [q, [...q.pos]])) : null;
       if (o.s.ccEvery) {   // n번째 시전에만 상태이상 (야스오 · 요네 · 크산테 Q 3타, 질리언 폭탄 두 개)
         const n = ((a.ccN ||= {})[o.s.key] = (a.ccN[o.s.key] || 0) + 1);
@@ -223,6 +242,10 @@ export const install = (env) => {
       if (D) hit.forEach(q => { if (!q.dead && pos0.has(q)) { q.pos = pos0.get(q); this.displace(g, a, q, D, o, foes); } });
       if (hit.length) hit.forEach(q => { if (o.s.cc === 'slow' || q.slow > g.t) q.slowV = Math.max(q.slow > g.t ? q.slowV || 0 : 0, this.SLOW); });
       if (this.H.skill.length) { const ctx = { s: o.s, hits: hit, f }; for (const fn of this.H.skill) fn(g, a, null, ctx); }
+      return hit;
+    })(g, f, a, o, foes, us, far);
+      // 옛 층 챔피언의 띄우기 · 밀기 · 끌기도 '공중' 상태로 남긴다 (야스오 R 같은 연계가 본다)
+      const cc = o && o.s && o.s.cc; if (hit && (cc === 'up' || cc === 'back' || cc === 'pull')) hit.forEach(q => { if (!q.dead) K.add(g, q, 'knockup', 1, Math.max(.5, (q.cc || 0) - T(g)), null, { id: 'old:' + a.c }); });
       return hit;
     },
     // 날리기: 방향 · 거리(맵 단위, 1 = 실제 150) · 띄우는 시간. 벽이면 그 앞까지
@@ -269,14 +292,21 @@ export const install = (env) => {
         * (ins(v.side).target === 'peel' && carry ? .85 : 1) * (ins(a.side).target === 'peel' ? .95 : 1)
         * (f && [...f.mem].some(q => q.side === a.side && !q.dead && (q.fx || {}).teamDmg) ? 1.03 : 1);
     },
-
-    // 방어 계산: v2 + 방어력 · 마법 저항 감소 (칠흑의 양날 도끼 v.shred · 저주받은 피 v.mshred)
+    // frac: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
     frac(a, v, d) {
+      if (!(a.k3 || v.k3) || !d) return ((a, v, d) => {
       const A = CStats.now(a), V = CStats.now(v); if (!A || !V || !d) return 0;
       const t = Sim.T ?? 0, sh = v.shred && v.shred.until > t ? v.shred.v : 0, msh = v.mshred && v.mshred.until > t ? v.mshred.v : 0;
       const ea = Math.max(0, V.arm * (1 - sh) * (1 - A.armPen) - A.leth), em = Math.max(0, V.mr * (1 - msh) * (1 - A.mpenP) - A.mpen);
       const P = (d.p || 0) * 100 / (100 + ea), M = (d.m || 0) * 100 / (100 + em), T = d.t || 0; this.LD = { a, v, P, M, T };   // 피해 종류 몫 (바로 뒤 deal이 take 훅에 넘긴다)
       return (P + M + T) / V.maxHP;
+    })(a, v, d);
+      const t = K.g ? T(K.g) : 0, A = K.stat(a), V = CStats.now(v); if (!A || !V) return 0;
+      const sh = v.shred && v.shred.until > t ? v.shred.v : 0, msh = v.mshred && v.mshred.until > t ? v.mshred.v : 0;
+      const arm = V.arm * (1 + K.sum(v, 'arm', t)) + K.sum(v, 'armF', t), mr = V.mr * (1 + K.sum(v, 'mr', t)) + K.sum(v, 'mrF', t);
+      const ea = Math.max(0, arm * (1 - sh) * (1 - A.armPen) - A.leth), em = Math.max(0, mr * (1 - msh) * (1 - A.mpenP) - A.mpen);
+      const P = (d.p || 0) * 100 / (100 + ea), M = (d.m || 0) * 100 / (100 + em), Tt = d.t || 0; Sim3.LD = { a, v, P, M, T: Tt };
+      return (P + M + Tt) / V.maxHP;
     },
 
     // ---------- 소환사 주문 ----------
@@ -284,10 +314,8 @@ export const install = (env) => {
     //  탈진: 3초 동안 주는 피해 35% 감소 + 둔화 30%. 예전: 2.5초 · 40% · 둔화 없음
     ignite(g, f, p, v, amt) { this.dot(g, p, v, { t: amt / 5 }, 5, 'ignite', 'summoner'); v.gw = { v: .4, until: g.t + 5 }; },
     exhaust(g, p, v) { v.exh = g.t + 3; v.exhV = .65; v.slow = Math.max(v.slow || 0, g.t + 3); v.slowV = Math.max(v.slowV || 0, .3); },
-
-    // ---------- 1초마다 ----------
-    // 이동 전: 둔화 · 묶기를 이동 속도에 (refresh가 기본값을 다시 잡는다)
-    pre(g) {
+    // pre: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
+    pre(g) { ((g) => {
       this.gNow = g;
       for (const p of g.pl) {
         if (p.dead) continue;
@@ -296,9 +324,9 @@ export const install = (env) => {
         else if ((p.cc || 0) > g.t && !g.fights.some(f => f.mem.has(p))) p.msF = 0;
         else if ((p.slow || 0) > g.t) p.msF *= 1 - (p.slowV || this.SLOW);
       }
-    },
-    // 스킬 목록: 변신 챔피언은 두 번째 폼 스킬(Q2 · W2 · E2)을 더한다 (js/champs3.js FORM)
-    kit(p) {
+    })(g); for (const p of g.pl) { if (p.dead || !p.k3) continue; const ms = K.sum(p, 'ms', g.t); if (ms > 0) p.msF *= 1 + ms; if (!K.canAct(p, g.t, 'mv')) p.msF = 0; } },
+    // kit: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
+    kit(p) { return on(p) ? K.kit(p) : ((p) => {
       if (p.k2) return p.k2;
       if (typeof Champs3 !== 'undefined') Champs3.patch(p.c);   // 피해 데이터가 없는 챔피언 (아펠리오스 · 흐웨이 · 신챔)
       const K = typeof Champs3 !== 'undefined' && Champs3.KIND[p.c];
@@ -308,7 +336,7 @@ export const install = (env) => {
       p.k2 = base;
       if (typeof Champs3 !== 'undefined' && Champs3.FORM[p.c]) p.k2 = Champs3.formKit(p, base);
       return p.k2;
-    },
+    })(p); },
     tick(g) {
       Sim2.tick.call(this, g);
       this.dotTick(g);
@@ -399,6 +427,38 @@ export const install = (env) => {
       v.buffs = null;
     },
     regen(p) { const A = CStats.now(p); return (A ? A.hp5 * 2 / A.maxHP : 0) + this.REGEN_X; },
+    // choose: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
+    choose(g, f, a, foes, us) { return on(a) ? K.choose(g, f, a, foes, us) : Sim2.choose.call(this, g, f, a, foes, us); },
+    // value: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
+    value(g, f, a, s, foes, us, low) { return s && s.k3 ? K.value(g, f, a, s, foes, us, low) : Sim2.value.call(this, g, f, a, s, foes, us, low); },
+    // act: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
+    act(g, f, a, chasing) {
+      K.g = g; K.flush(g, T(g)); K.zoneTick(g, 1);
+      if (a.k3 && !a.dead) {
+        if (a.k3.fid !== f.id) { a.k3.fid = f.id; const P = on(a) && K.P(a); if (P && P.fight) P.fight(g, a, f); }
+        const foes = g.pl.filter(q => q.side !== a.side && !q.dead && !q.recall && (f.mem.has(q) || q.fled === f.id));
+        K.sub(g, f, a, foes);
+      }
+      return Sim2.act.call(this, g, f, a, chasing);
+    },
+    // autoTarget: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
+    autoTarget(g, f, a, foes) { const t = T(g); return Sim2.autoTarget.call(this, g, f, a, foes.filter(q => !K.noTarget(q, t))); },
+    // hitP: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
+    hitP(g, a, fx, q, s) { const t = T(g); if (q.k3 && K.live(q, t).some(x => x.type === 'root' || x.type === 'sleep' || x.type === 'polymorph')) return 1; return Sim2.hitP.call(this, g, a, fx, q, s); },
+    // slay: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
+    slay(g, a, v, f, far) {
+      const ctb = f && f.dmg.get(v), who = new Set([a, ...(ctb ? [...ctb.keys()] : [])].filter(x => x && x.side !== v.side));
+      Sim2.slay.call(this, g, a, v, f, far);
+      if (v.vgC) K.unpossess(g, v);
+      for (const p of who) { const P = on(p) && K.P(p); if (P && P.kill) P.kill(g, p, v, p === a); }
+      if (on(v)) { const P = K.P(v); if (P && P.death) P.death(g, v); }
+    },
+    // fightTick: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
+    fightTick(g) { K.g = g; return Sim2.fightTick.call(this, g); },
+    // pWin: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
+    pWin(g, A, B, bonus = 0) { return Sim2.pWin.call(this, g, A, B, g.v3 && A.length && B.length ? bonus + rEdge(g, A) - rEdge(g, B) : bonus); },
+    // laneTick: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
+    laneTick(g) { const r = Sim2.laneTick.call(this, g); if (g.v3) K.farmTick(g); return r; },
   });
 
   Sim3.hook('tick', (g, p) => { if (p.role === 'JGL' && g.t < 900) Sim3.gankTick(g, p); });

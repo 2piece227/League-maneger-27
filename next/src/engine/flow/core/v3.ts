@@ -70,7 +70,7 @@ export const v3Part = (env: Dict) => {
       if (g && g.pl) { Sim2.init(g); Sim3.init(g); }   // 3.0.0: 모든 경기가 v3 (v1 · v2 선택 없음)
       return g;
     },
-    //   step (1초): v3 준비(Sim3.pre) → 소환사 주문 → 기본 → 라인 스킬(Kits.tick) → v2 · v3 판단(tick)
+    //   step (1초): v3 준비(Sim3.pre) → 소환사 주문 → 기본 → 라인 스킬(Sim3.laneTick) → v2 · v3 판단(tick)
     step(g: Game) {
       this.cur3 = true; Sim3.pre(g);   // cur3: 게임 쪽(champstats)이 아직 읽는다
       if (!g.over) Spells.tick(g);
@@ -146,7 +146,7 @@ export const v3Part = (env: Dict) => {
         if (!p.dead && m < 12 && dec && this.dist(p.pos, this.fountain(this.other(p.side))) < 22) this.audit.push(`${this.clock(g.t)} 초반 상대 본진 ${p.name} ${p.pos.map(Math.round)}`);
       });
     })(g);
-      if (!g.over) Kits.tick(g);
+      if (!g.over) Sim3.laneTick(g);
       if (!g.over) Sim3.tick(g);
     },
     //   decide (10초): 수행력 다시 계산(tick10) → 기본 → 시야(Vision.tick) → 정글 펫(skills.js)
