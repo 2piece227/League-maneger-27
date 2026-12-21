@@ -474,6 +474,7 @@ const Packs = {
       const sl = e.target.closest('[data-sel]'); if (sl) { this.sel[sl.dataset.sel] = sl.dataset.v; return this.render(el); }
       const ob = e.target.closest('[data-odds]'); if (ob) return this.showOdds(this.mk(ob.dataset.odds));
       const gb = e.target.closest('[data-gift]');
+      if (gb && FZ && FzDraw.on() && !Fantasy.admin()) { const F = Fantasy.F(), i = +gb.dataset.gift, gid = F.gift[i]; if (!gid || gb._w) return; gb._w = 1; return FzDraw.ent(gid, 1, () => this.render(el), () => { F.gift.splice(F.gift.indexOf(gid), 1); }); }   // 받은 보상 팩: 서버가 뽑는다
       if (gb && FZ) { const F = Fantasy.F(), i = +gb.dataset.gift, pk = this.mk(F.gift[i]); if (!pk) return; F.gift.splice(i, 1); PackFX.sfx('open');   // 보상 팩: 목록에서 빼고 바로 연다 (빼는 것도 같은 저장에 묶인다)
         const cs = this.open(pk); if (pk.scout) { Fantasy.pendScout(pk, cs); return this.play(pk, cs, sel => { Fantasy.gain(sel); Fantasy.pendScout(null); this.render(el); }); }
         if (typeof FzEvent !== 'undefined') FzEvent.hit('pack');
@@ -486,6 +487,8 @@ const Packs = {
       if (pk.ev && FZ && typeof FzEvent !== 'undefined' && !FzEvent.live(pk.ev)) return UI.toast('이벤트가 끝난 팩입니다');
       const cost = pk.price * (x === 10 ? 9 : 1);
       if (FZ) { if (!pk.price) return; if (this.coins < cost) return UI.toast(`코인이 부족합니다 (🪙 ${(cost - this.coins).toLocaleString()} 더 필요)`); }
+      // 판타지 · 서버 뽑기: 서버가 코인을 빼고 카드를 뽑는다 (js/fzdraw.js)
+      if (FZ && FzDraw.on() && !(typeof Fantasy !== 'undefined' && Fantasy.admin())) { if (b._wait) return; b._wait = 1; return FzDraw.buy(pk, x, () => this.render(el)).finally(() => { b._wait = 0; }); }
       // 판타지: 서버 지갑이 차감을 확인한 뒤에 연다 (js/wallet.js). 관리자 모드는 그대로
       if (FZ && typeof Wallet !== 'undefined' && !(typeof Fantasy !== 'undefined' && Fantasy.admin()) && !b._paid) {
         if (b._wait) return; b._wait = 1;

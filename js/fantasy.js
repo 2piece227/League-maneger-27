@@ -79,6 +79,7 @@ const Fantasy = {
       <button class="fz-go" data-a="season">첫 시즌 시작</button></div>`;
   },
   open(id, after) {
+    if (this.S.srv) return FzDraw.setupOpen(id, after);   // 서버가 스타터 팩을 뽑는다 (js/fzdraw.js)
     const key = id === 'staff-start' ? 'STAFF' : id.slice(6), pk = { ...Packs.mk(id), ...(key === this.S.lucky ? { sure: [80] } : {}) };
     const got = Packs.open(pk); if (got[0]) { if (key === 'STAFF') this.S.staff = got; else this.S.slots[key] = got[0]; } this.setupSave();   // 결과는 연출 전에 확정 · 저장
     Packs.play(pk, got, () => { if (this.ov) this.draw(); if (after) after(); });
@@ -88,7 +89,7 @@ const Fantasy = {
     if (act === 'close') return this.close();
     const lg = e.target.closest('[data-lg]'); if (lg) { S.lg = lg.dataset.lg; S.team = null; return this.draw(); }
     const tm = e.target.closest('[data-team]'); if (tm) { S.team = tm.dataset.team; return this.draw(); }
-    if (act === 'found') { S.step = 2; return this.draw(); }
+    if (act === 'found') { if (a.disabled) return; a.disabled = true; return FzDraw.found(S).then(() => { S.step = 2; this.setupSave(); this.draw(); }); }   // 서버를 쓰면 여기서 새 판타지 지갑 · 스타터 팩
     const op = e.target.closest('[data-open]'); if (op) return this.open(op.dataset.open);
     if (act === 'all') {   // 남은 팩을 하나씩 차례로 (연출은 각각)
       const left = [...this.ROLES.filter(r => !S.slots[r]).map(r => 'start-' + r), ...(S.staff ? [] : ['staff-start'])];
@@ -192,8 +193,9 @@ const Fantasy = {
   gain(cards) {
     const F = this.F(); if (!F) return;
     cards.forEach(c => {
-      const o = { ...this.snap(c), uid: ++F.n, got: Clock.today() }; F.cards.push(o); if (!c.mat && !c.staff) (F.seen ||= {})[this.colKey(o)] = 1;
-      FzVer.card(o);   // 서버 카드 기록 (js/fzverify.js)
+      const o = { ...this.snap(c), uid: c._u || ++F.n, got: Clock.today() }; if (c._u) F.n = Math.max(F.n || 0, c._u);   // _u: 서버가 뽑아 붙인 번호 (js/fzdraw.js)
+      F.cards.push(o); if (!c.mat && !c.staff) (F.seen ||= {})[this.colKey(o)] = 1;
+      if (!c._u) FzVer.card(o);   // 서버 카드 기록 (js/fzverify.js)
       if (o.mat) return;
       if (o.staff) { if (F.staff.length < 3) F.staff.push(o.uid); }
       else if (!F.lineup[o.role]) F.lineup[o.role] = o.uid;
@@ -218,6 +220,7 @@ const Fantasy = {
   },
   resumeScout(after) {
     const F = this.F(); if (!F || !F.scout || document.querySelector('.pk-stage')) return false;
+    if (FzDraw.on() && !F.admin) return FzDraw.resumeScout(after);   // 서버에 맡겨 둔 3장에서 고른다
     const pk = F.scout.pk, cs = F.scout.ids.map(x => this.findCard(x)).filter(Boolean); if (cs.length !== F.scout.ids.length) { this.pendScout(null); return false; }
     Packs.play(pk, cs, sel => { this.gain(sel); this.pendScout(null); if (after) after(); }); return true;
   },
@@ -324,7 +327,8 @@ const Fantasy = {
     try { FzEvent.hit('play', w + l); if (w) FzEvent.hit('win', w); } catch (e) {}
     F.W += w; F.L += l;   // 코인은 위에서 경기마다 (Wallet.gain)
     try { if (typeof Act !== 'undefined') { if (w) Act.ev('fz_match', 'win', w, 0, `판타지 경기 · 승리 ${w}`); if (l) Act.ev('fz_match', 'loss', l, 0, `판타지 경기 · 패배 ${l}`); Act.gain('match', got, `경기 보상 · ${w}승 ${l}패`); } } catch (x) {}
-    const mats = w ? Packs.open({ mat: this.MAT_WIN, n: w }) : []; if (mats.length) this.gain(mats);
+    const srvMat = FzDraw.on() && !F.admin, mats = w && !srvMat ? Packs.open({ mat: this.MAT_WIN, n: w }) : []; if (mats.length) this.gain(mats);
+    if (w && srvMat) FzDraw.winMats(w);   // 서버가 재료 카드를 뽑는다 (경기 보상 확인 뒤)
     UI.toast(`판타지 보상: ${w ? `승리 ${w}` : ''}${w && l ? ' · ' : ''}${l ? `패배 ${l}` : ''} → 🪙 +${got.toLocaleString()}${mats.length ? ` · 재료 카드 ${mats.map(c => Packs.MAT[c.mat][0]).join(' · ')}` : ''}`, 3500);
   },
   // ---------- 메뉴: 판타지 탭 추가 · 커리어 전용 화면 끄기 ----------
@@ -846,6 +850,7 @@ Object.assign(FzEvent, {
     F.gift = G.filter(x => x !== gid); this.puzOpenMany(gid, n, after);
   },
   puzOpenMany(gid, n, after) {
+    if (FzDraw.on() && !Fantasy.admin()) return FzDraw.ent(gid, n, after);   // 서버가 뽑는다
     const pk = Packs.mk(gid); if (!pk) return after && after();
     if (n === 1) { this.save(); return this.openPack(gid, after); }
     PackFX.sfx('open'); const cs = []; for (let i = 0; i < n; i++) cs.push(...Packs.open(pk));
@@ -902,6 +907,7 @@ Object.assign(FzEvent, {
   claimable(id) { const e = this.ev(id); if (!e || !this.live(id) || !Fantasy.on()) return false; const X = this.st(id); return ['daily', 'weekly'].some(k => e[k].some((m, i) => this.mState(e, X, k, i) === 'ok')); },
   // 팩 바로 열기 (스카우트형은 고르기 전까지 저장)
   openPack(id, after) {
+    if (FzDraw.on() && !Fantasy.admin()) return FzDraw.ent(id, 1, after);   // 서버가 뽑는다
     const pk = Packs.mk(id); if (!pk) return;
     PackFX.sfx('open'); const cs = Packs.open(pk);
     if (pk.scout) { Fantasy.pendScout(pk, cs); return Packs.play(pk, cs, sel => { Fantasy.gain(sel); Fantasy.pendScout(null); if (after) after(); }); }

@@ -1646,664 +1646,713 @@ end $$;
 -- 자동 생성: node tools/fz-seed.js (직접 고치지 말 것 — 데이터를 바꾸면 다시 만들어 Supabase에 다시 실행)
 -- 판타지 서버 검증 기준: 카드 목록 648장 · 대회 30개 · 경기 자리 863개 · 팩 34종
 create table if not exists public.fz_pool (id text not null, kind text not null, ovr int not null, dev int not null default 0, primary key (id, kind));
+alter table public.fz_pool add column if not exists role text not null default '';
+alter table public.fz_pool add column if not exists league text not null default '';
+alter table public.fz_pool add column if not exists cl int not null default 0;
+alter table public.fz_pool add column if not exists st jsonb;
+create table if not exists public.fz_pack_spec (id text primary key, spec jsonb not null);
+create table if not exists public.fz_const (k text primary key, v jsonb not null);
 create table if not exists public.fz_tmpl_ev (base text primary key, league text not null, kind text not null, prize_kind text not null, champ text not null default '');
 create table if not exists public.fz_tmpl_slot (n int primary key, base text not null, league text not null, dropped int not null default 0);
 create table if not exists public.fz_prize_tbl (kind text not null, i int not null, coins int not null, prot int not null, primary key (kind, i));
 create table if not exists public.fz_pack_n (id text primary key, n int not null, bulk text not null default '');
 create table if not exists public.fz_tmpl_league (league text primary key, teams int not null);
 alter table public.fz_pool enable row level security; alter table public.fz_tmpl_ev enable row level security; alter table public.fz_tmpl_slot enable row level security;
-alter table public.fz_prize_tbl enable row level security; alter table public.fz_pack_n enable row level security; alter table public.fz_tmpl_league enable row level security;
-revoke all on public.fz_pool, public.fz_tmpl_ev, public.fz_tmpl_slot, public.fz_prize_tbl, public.fz_pack_n, public.fz_tmpl_league from anon, authenticated;
-insert into public.fz_pool (id, kind, ovr, dev) values
-  ('clear-song-hyeon-min', 'live', 83, 0),
-  ('raptor-jeon-eo-jin', 'live', 85, 0),
-  ('vicla', 'live', 83, 0),
-  ('taeyoon-kim-tae-yoon', 'live', 83, 0),
-  ('kellin', 'live', 86, 0),
-  ('grizzly', 'live', 73, 0),
-  ('kangin', 'live', 70, 0),
-  ('luon', 'live', 70, 0),
-  ('mg-lee-ji-hoon', 'live', 72, 0),
-  ('slayer-kim-jin-young', 'live', 70, 0),
-  ('dudu-lee-dong-ju', 'live', 86, 0),
-  ('sharvel', 'live', 87, 0),
-  ('clozer', 'live', 80, 0),
-  ('deokdam', 'live', 81, 0),
-  ('peter-jeong-yoon-su', 'live', 80, 0),
-  ('ddoiv', 'live', 70, 0),
-  ('enosh', 'live', 71, 0),
-  ('flip-kim-sang-wook', 'live', 72, 0),
-  ('lancer', 'live', 69, 0),
-  ('quantum-son-jeong-hwan', 'live', 71, 0),
-  ('siwoo', 'live', 91, 0),
-  ('lucid-choi-yong-hyeok', 'live', 88, 0),
-  ('showmaker', 'live', 95, 0),
-  ('smash-shin-geum-jae', 'live', 93, 0),
-  ('career', 'live', 93, 0),
-  ('garden-seol-jeong-won', 'live', 72, 0),
-  ('jaehyuk', 'live', 70, 0),
-  ('loopy', 'live', 71, 0),
-  ('solid-nam-hyeon-seo', 'live', 68, 0),
-  ('wayne-hwang-seo-hyeon', 'live', 71, 0),
-  ('kiin', 'live', 99, 0),
-  ('canyon', 'live', 99, 0),
-  ('chovy', 'live', 99, 0),
-  ('ruler', 'live', 98, 0),
-  ('duro', 'live', 95, 0),
-  ('courage-jeon-hyun-min', 'live', 67, 0),
-  ('kemish', 'live', 70, 0),
-  ('lumos', 'live', 64, 0),
-  ('mudai', 'live', 66, 0),
-  ('ripple', 'live', 71, 0),
-  ('casting', 'live', 84, 0),
-  ('gideon', 'live', 81, 0),
-  ('roamer', 'live', 81, 0),
-  ('teddy', 'live', 85, 0),
-  ('namgung', 'live', 82, 0),
-  ('ddahyuk', 'live', 69, 0),
-  ('dinai', 'live', 70, 0),
-  ('oddeye', 'live', 76, 0),
-  ('planb', 'live', 71, 0),
-  ('tempester', 'live', 70, 0),
-  ('zeus', 'live', 98, 0),
-  ('kanavi', 'live', 91, 0),
-  ('zeka-kim-geon-woo', 'live', 95, 0),
-  ('gumayusi', 'live', 96, 0),
-  ('delight', 'live', 95, 0),
-  ('bluffing', 'live', 71, 0),
-  ('cracker-lee-jeong-wook', 'live', 70, 0),
-  ('jackal-lee-su-min', 'live', 72, 0),
-  ('panther-park-ji-ho', 'live', 73, 0),
-  ('pyeonsik', 'live', 71, 0),
-  ('valiant-han-kang-hyun', 'live', 67, 0),
-  ('frog-lee-min-hoi', 'live', 80, 0),
-  ('willer', 'live', 84, 0),
-  ('ucal', 'live', 84, 0),
-  ('aiming', 'live', 88, 0),
-  ('andil', 'live', 78, 0),
-  ('lazyfeel', 'live', 71, 0),
-  ('minous', 'live', 71, 0),
-  ('akaje', 'live', 69, 0),
-  ('rich-lee-jae-won', 'live', 69, 0),
-  ('winner-woo-joo-sung', 'live', 72, 0),
-  ('perfect-lee-seung-min', 'live', 93, 0),
-  ('cuzz', 'live', 89, 0),
-  ('bdd', 'live', 93, 0),
-  ('fenrir-park-kang-jun', 'live', 73, 0),
-  ('effort', 'live', 83, 0),
-  ('jiwoo', 'live', 69, 0),
-  ('ghost-jang-yong-jun', 'live', 67, 0),
-  ('hwichan', 'live', 75, 0),
-  ('pollu', 'live', 70, 0),
-  ('sero', 'live', 68, 0),
-  ('sylvie', 'live', 71, 0),
-  ('kingen', 'live', 83, 0),
-  ('sponge', 'live', 78, 0),
-  ('scout', 'live', 86, 0),
-  ('diable', 'live', 85, 0),
-  ('lehends', 'live', 75, 0),
-  ('calix-syun-hyun-bin', 'live', 78, 0),
-  ('janus-eom-ye-jun', 'live', 73, 0),
-  ('lucy-hyun-soo-hoon', 'live', 72, 0),
-  ('mihawk', 'live', 70, 0),
-  ('pleata', 'live', 74, 0),
-  ('setab', 'live', 70, 0),
-  ('doran-choi-hyeon-jun', 'live', 83, 0),
-  ('oner', 'live', 94, 0),
-  ('faker', 'live', 96, 0),
-  ('peyz', 'live', 99, 0),
-  ('keria', 'live', 99, 0),
-  ('painter', 'live', 72, 0),
-  ('carim', 'live', 75, 0),
-  ('cloud-moon-hyeon-ho', 'live', 80, 0),
-  ('cypher', 'live', 70, 0),
-  ('eclipse-kim-min-jun', 'live', 75, 0),
-  ('guardian-seong-tae-hyo', 'live', 75, 0),
-  ('guti-moon-jeong-hwan', 'live', 74, 0),
-  ('haetae', 'live', 78, 0),
-  ('breathe', 'live', 85, 0),
-  ('tarzan-lee-seung-yong', 'live', 92, 0),
-  ('shanks', 'live', 91, 0),
-  ('hope-wang-jie', 'live', 92, 0),
-  ('kael-kim-jin-hong', 'live', 94, 0),
-  ('coward', 'live', 67, 0),
-  ('hran', 'live', 67, 0),
-  ('jiahao-li-jia-hao', 'live', 67, 0),
-  ('lime-zhang-xing-che', 'live', 67, 0),
-  ('luxury', 'live', 67, 0),
-  ('yuanyue', 'live', 67, 0),
-  ('bin-chen-ze-bin', 'live', 93, 0),
-  ('xun', 'live', 92, 0),
-  ('knight-zhuo-ding', 'live', 98, 0),
-  ('viper-park-do-hyeon', 'live', 99, 0),
-  ('on', 'live', 98, 0),
-  ('flandre', 'live', 88, 0),
-  ('wenbo-yang-wen-bo', 'live', 72, 0),
-  ('chesterbb', 'live', 70, 0),
-  ('liangchen', 'live', 70, 0),
-  ('luoyiyu', 'live', 68, 0),
-  ('sanling', 'live', 66, 0),
-  ('thehank', 'live', 67, 0),
-  ('zdz', 'live', 82, 0),
-  ('jiejie', 'live', 84, 0),
-  ('bulldog-lee-tae-young', 'live', 79, 0),
-  ('leave', 'live', 86, 0),
-  ('parukia', 'live', 78, 0),
-  ('sinian', 'live', 68, 0),
-  ('13day', 'live', 69, 0),
-  ('hui-xu-da', 'live', 68, 0),
-  ('jerry-zhou-ke-xue', 'live', 74, 0),
-  ('linn', 'live', 70, 0),
-  ('theshy', 'live', 83, 0),
-  ('wei-yan-yang-wei', 'live', 83, 0),
-  ('rookie', 'live', 87, 0),
-  ('jiaqi', 'live', 83, 0),
-  ('meiko', 'live', 86, 0),
-  ('assum', 'live', 81, 0),
-  ('xiaoxu', 'live', 84, 0),
-  ('junjia', 'live', 87, 0),
-  ('hongq', 'live', 89, 0),
-  ('gala', 'live', 86, 0),
-  ('vampire', 'live', 86, 0),
-  ('xiaofang', 'live', 78, 0),
-  ('burdol', 'live', 86, 0),
-  ('heng', 'live', 82, 0),
-  ('tangyuan', 'live', 81, 0),
-  ('shaoye', 'live', 76, 0),
-  ('crisp', 'live', 83, 0),
-  ('cc-yan-cheng-chao', 'live', 65, 0),
-  ('fishone', 'live', 65, 0),
-  ('guts-yan-feng-ying', 'live', 61, 0),
-  ('mires-dong-ming-xiang', 'live', 67, 0),
-  ('today', 'live', 61, 0),
-  ('xiaopaike', 'live', 63, 0),
-  ('yishen', 'live', 62, 0),
-  ('sheer', 'live', 82, 0),
-  ('weiwei', 'live', 79, 0),
-  ('nia-zou-guang-lu', 'live', 86, 0),
-  ('1xn', 'live', 82, 0),
-  ('missing', 'live', 82, 0),
-  ('ycx', 'live', 82, 0),
-  ('5t5', 'live', 67, 0),
-  ('cyku', 'live', 67, 0),
-  ('ovo', 'live', 67, 0),
-  ('xinsheng', 'live', 67, 0),
-  ('hoya', 'live', 83, 0),
-  ('guwon', 'live', 80, 0),
-  ('care', 'live', 79, 0),
-  ('photic', 'live', 84, 0),
-  ('fengyue', 'live', 82, 0),
-  ('cube-dai-yi', 'live', 79, 0),
-  ('monki', 'live', 87, 0),
-  ('karis', 'live', 81, 0),
-  ('about', 'live', 83, 0),
-  ('erha', 'live', 82, 0),
-  ('beluga', 'live', 71, 0),
-  ('relax-zhuang-yu-kai', 'live', 68, 0),
-  ('teng', 'live', 69, 0),
-  ('yanxiang', 'live', 69, 0),
-  ('keshi-li-qing-hua', 'live', 79, 0),
-  ('junhao', 'live', 83, 0),
-  ('heru', 'live', 83, 0),
-  ('ahn', 'live', 77, 0),
-  ('feather', 'live', 77, 0),
-  ('jiux', 'live', 66, 0),
-  ('keb', 'live', 67, 0),
-  ('putaogou', 'live', 67, 0),
-  ('ryan3', 'live', 67, 0),
-  ('zuian', 'live', 88, 0),
-  ('tian', 'live', 84, 0),
-  ('creme', 'live', 88, 0),
-  ('jackeylove', 'live', 85, 0),
-  ('zhuo', 'live', 84, 0),
-  ('bolt-ding-hong', 'live', 64, 0),
-  ('hanghang', 'live', 65, 0),
-  ('pool', 'live', 69, 0),
-  ('sywjj', 'live', 64, 0),
-  ('xby', 'live', 66, 0),
-  ('zika', 'live', 83, 0),
-  ('xiaohao', 'live', 88, 0),
-  ('xiaohu', 'live', 81, 0),
-  ('elk', 'live', 89, 0),
-  ('jwei', 'live', 81, 0),
-  ('moham', 'live', 78, 0),
-  ('0909', 'live', 70, 0),
-  ('later', 'live', 67, 0),
-  ('wen-liao-wen-wei', 'live', 67, 0),
-  ('xiaoshen', 'live', 67, 0),
-  ('ziye', 'live', 67, 0),
-  ('soboro', 'live', 77, 0),
-  ('razork', 'live', 76, 0),
-  ('vladi', 'live', 79, 0),
-  ('upset', 'live', 81, 0),
-  ('lospa', 'live', 79, 0),
-  ('brokenblade', 'live', 83, 0),
-  ('skewmond', 'live', 86, 0),
-  ('caps', 'live', 83, 0),
-  ('hans-sama', 'live', 82, 0),
-  ('labrov', 'live', 81, 0),
-  ('markoon', 'live', 62, 0),
-  ('rin-khalil-sahraoui', 'live', 62, 0),
-  ('shelfmade', 'live', 62, 0),
-  ('toasty', 'live', 62, 0),
-  ('tockimo', 'live', 62, 0),
-  ('oscarinin', 'live', 76, 0),
-  ('isma', 'live', 77, 0),
-  ('jackies', 'live', 77, 0),
-  ('flakked', 'live', 74, 0),
-  ('jun-yoon-se-jun', 'live', 78, 0),
-  ('attila', 'live', 60, 0),
-  ('dyenn', 'live', 60, 0),
-  ('rayito', 'live', 60, 0),
-  ('th3antonio', 'live', 60, 0),
-  ('time-tiago-almeida', 'live', 60, 0),
-  ('canna', 'live', 85, 0),
-  ('yike', 'live', 82, 0),
-  ('kyeahoo', 'live', 83, 0),
-  ('caliste', 'live', 86, 0),
-  ('busio', 'live', 85, 0),
-  ('kamiloo', 'live', 64, 0),
-  ('looki', 'live', 71, 0),
-  ('prime-olivier-payet', 'live', 64, 0),
-  ('tao-xu-hongtao-alessandro', 'live', 63, 0),
-  ('yukino', 'live', 65, 0),
-  ('myrwn', 'live', 78, 0),
-  ('elyoya', 'live', 84, 0),
-  ('jojopyun', 'live', 81, 0),
-  ('supa', 'live', 80, 0),
-  ('alvaro-a-lvaro-ferna-ndez', 'live', 81, 0),
-  ('13', 'live', 65, 0),
-  ('fresskowy', 'live', 66, 0),
-  ('myrtus', 'live', 64, 0),
-  ('nightslayer', 'live', 66, 0),
-  ('xns', 'live', 66, 0),
-  ('maynter', 'live', 78, 0),
-  ('rhilech', 'live', 80, 0),
-  ('poby', 'live', 78, 0),
-  ('samd', 'live', 76, 0),
-  ('parus', 'live', 78, 0),
-  ('rooster', 'live', 78, 0),
-  ('sheo', 'live', 73, 0),
-  ('nuc', 'live', 76, 0),
-  ('paduck', 'live', 77, 0),
-  ('stend', 'live', 75, 0),
-  ('wunder', 'live', 74, 0),
-  ('skeanz', 'live', 72, 0),
-  ('slowq', 'live', 80, 0),
-  ('jopa', 'live', 77, 0),
-  ('mikyx', 'live', 74, 0),
-  ('tracyn', 'live', 80, 0),
-  ('daglas', 'live', 80, 0),
-  ('serin', 'live', 74, 0),
-  ('hype-byeon-jeong-hyeon', 'live', 76, 0),
-  ('way-han-gil', 'live', 75, 0),
-  ('batuuu', 'live', 67, 0),
-  ('lure-shin-jae-yoon', 'live', 70, 0),
-  ('lurox', 'live', 63, 0),
-  ('mercy9', 'live', 67, 0),
-  ('papiteero', 'live', 65, 0),
-  ('naak-nako', 'live', 79, 0),
-  ('lyncas', 'live', 75, 0),
-  ('fiesta-an-hyeon-seo', 'live', 76, 0),
-  ('carzzy', 'live', 78, 0),
-  ('fleshy', 'live', 80, 0),
-  ('czajek', 'live', 60, 0),
-  ('dawciu', 'live', 60, 0),
-  ('dekap', 'live', 60, 0),
-  ('potent', 'live', 60, 0),
-  ('yakkey', 'live', 60, 0),
-  ('thanatos-park-seung-gyu', 'live', 75, 0),
-  ('blaber', 'live', 82, 0),
-  ('loki-lee-sang-min', 'live', 77, 0),
-  ('tactical', 'live', 81, 0),
-  ('vulcan-philippe-laflamme', 'live', 81, 0),
-  ('denathor', 'live', 76, 0),
-  ('dardoch', 'live', 76, 0),
-  ('palafox', 'live', 68, 0),
-  ('fbi', 'live', 74, 0),
-  ('ignar', 'live', 73, 0),
-  ('exyu', 'live', 71, 0),
-  ('srtty', 'live', 71, 0),
-  ('kryra', 'live', 73, 0),
-  ('callme', 'live', 75, 0),
-  ('sajed', 'live', 73, 0),
-  ('lyonz', 'live', 71, 0),
-  ('gakgos', 'live', 79, 0),
-  ('gryffinn', 'live', 80, 0),
-  ('quad', 'live', 85, 0),
-  ('massu', 'live', 78, 0),
-  ('cryogen', 'live', 78, 0),
-  ('dhokla', 'live', 80, 0),
-  ('inspired', 'live', 90, 0),
-  ('saint-kang-sung-in', 'live', 86, 0),
-  ('berserker-kim-min-cheol', 'live', 85, 0),
-  ('isles', 'live', 82, 0),
-  ('armao', 'live', 76, 0),
-  ('kase', 'live', 57, 0),
-  ('nanini', 'live', 57, 0),
-  ('starhide', 'live', 57, 0),
-  ('sweeho', 'live', 57, 0),
-  ('winder', 'live', 57, 0),
-  ('zhayend', 'live', 57, 0),
-  ('impact', 'live', 73, 0),
-  ('hambak', 'live', 77, 0),
-  ('darkwings', 'live', 77, 0),
-  ('rahel', 'live', 77, 0),
-  ('huhi', 'live', 78, 0),
-  ('fudge', 'live', 74, 0),
-  ('contractz', 'live', 73, 0),
-  ('zinie', 'live', 76, 0),
-  ('bvoy', 'live', 72, 0),
-  ('zeyzal', 'live', 76, 0),
-  ('morgan', 'live', 79, 0),
-  ('josedeodo', 'live', 83, 0),
-  ('quid', 'live', 83, 0),
-  ('yeon-sean-sung', 'live', 80, 0),
-  ('corejj', 'live', 81, 0),
-  ('hery', 'live', 77, 0),
-  ('juhan', 'live', 77, 0),
-  ('haichao', 'live', 77, 0),
-  ('starry', 'live', 77, 0),
-  ('re0', 'live', 77, 0),
-  ('sasi-yan-rui', 'live', 77, 0),
-  ('climber', 'live', 77, 0),
-  ('saber-song-dai-lin', 'live', 77, 0),
-  ('hena', 'live', 77, 0),
-  ('xiaoxia', 'live', 77, 0),
-  ('rs27-haetae', 'rs', 94, 0),
-  ('rs27-sharvel', 'rs', 94, 0),
-  ('rs27-calix-syun-hyun-bin', 'rs', 94, 0),
-  ('rs27-jiaqi', 'rs', 94, 0),
-  ('rs27-cloud-moon-hyeon-ho', 'rs', 94, 0),
-  ('rs27-painter', 'rs', 89, 0),
-  ('rs27-eclipse-kim-min-jun', 'rs', 89, 0),
-  ('rs27-carim', 'rs', 88, 0),
-  ('rs27-panther-park-ji-ho', 'rs', 88, 0),
-  ('rs27-hwichan', 'rs', 87, 0),
-  ('rs27-flip-kim-sang-wook', 'rs', 87, 0),
-  ('rs27-bluffing', 'rs', 86, 0),
-  ('rs27-oddeye', 'rs', 86, 0),
-  ('rs27-janus-eom-ye-jun', 'rs', 86, 0),
-  ('rs27-mihawk', 'rs', 85, 0),
-  ('rs27-valiant-han-kang-hyun', 'rs', 85, 0),
-  ('rs27-fenrir-park-kang-jun', 'rs', 85, 0),
-  ('rs27-garden-seol-jeong-won', 'rs', 84, 0),
-  ('rs27-jackal-lee-su-min', 'rs', 84, 0),
-  ('rs27-cracker-lee-jeong-wook', 'rs', 83, 0),
-  ('rs27-lucy-hyun-soo-hoon', 'rs', 82, 0),
-  ('rs27-lazyfeel', 'rs', 82, 0),
-  ('rs27-solid-nam-hyeon-seo', 'rs', 81, 0),
-  ('rs27-grizzly', 'rs', 80, 0),
-  ('icon-smeb', 'icon', 105, 0),
-  ('icon-cuvee', 'icon', 104, 0),
-  ('icon-khan', 'icon', 106, 0),
-  ('icon-bengi', 'icon', 106, 0),
-  ('icon-score', 'icon', 105, 0),
-  ('icon-peanut', 'icon', 107, 0),
-  ('icon-faker', 'icon', 119, 0),
-  ('icon-kuro', 'icon', 105, 0),
-  ('icon-pawn', 'icon', 107, 0),
-  ('icon-bang', 'icon', 109, 0),
-  ('icon-pray', 'icon', 112, 0),
-  ('icon-deft', 'icon', 107, 0),
-  ('icon-wolf', 'icon', 107, 0),
-  ('icon-madlife', 'icon', 104, 0),
-  ('icon-gorilla', 'icon', 106, 0),
-  ('icon-mata', 'icon', 107, 0),
-  ('icon-beryl', 'icon', 107, 0),
-  ('icon-theshy', 'icon', 110, 0),
-  ('icon-369', 'icon', 104, 0),
-  ('icon-clearlove', 'icon', 106, 0),
-  ('icon-mlxg', 'icon', 104, 0),
-  ('icon-karsa', 'icon', 105, 0),
-  ('icon-rookie', 'icon', 106, 0),
-  ('icon-doinb', 'icon', 106, 0),
-  ('icon-scout', 'icon', 106, 0),
-  ('icon-cool', 'icon', 104, 0),
-  ('icon-uzi', 'icon', 113, 0),
-  ('icon-jackeylove', 'icon', 107, 0),
-  ('icon-ming', 'icon', 107, 0),
-  ('icon-meiko', 'icon', 108, 0),
-  ('icon-soaz', 'icon', 103, 0),
-  ('icon-odoamne', 'icon', 102, 0),
-  ('icon-wunder', 'icon', 103, 0),
-  ('icon-jankos', 'icon', 104, 0),
-  ('icon-diamondprox', 'icon', 100, 0),
-  ('icon-caps', 'icon', 106, 0),
-  ('icon-xpeke', 'icon', 102, 0),
-  ('icon-froggen', 'icon', 101, 0),
-  ('icon-powerofevil', 'icon', 101, 0),
-  ('icon-rekkles', 'icon', 103, 0),
-  ('icon-perkz', 'icon', 104, 0),
-  ('icon-upset', 'icon', 101, 0),
-  ('icon-yellowstar', 'icon', 102, 0),
-  ('icon-mikyx', 'icon', 104, 0),
-  ('icon-hylissang', 'icon', 103, 0),
-  ('icon-dyrus', 'icon', 100, 0),
-  ('icon-hauntzer', 'icon', 101, 0),
-  ('icon-licorice', 'icon', 101, 0),
-  ('icon-meteos', 'icon', 102, 0),
-  ('icon-svenskeren', 'icon', 102, 0),
-  ('icon-xmithie', 'icon', 102, 0),
-  ('icon-bjergsen', 'icon', 103, 0),
-  ('icon-jensen', 'icon', 102, 0),
-  ('icon-doublelift', 'icon', 103, 0),
-  ('icon-sneaky', 'icon', 103, 0),
-  ('icon-zven', 'icon', 103, 0),
-  ('icon-aphromoo', 'icon', 101, 0),
-  ('icon-xpecial', 'icon', 100, 0),
-  ('edo-park-jun-seok', 'staff', 84, 13),
-  ('lira', 'staff', 71, 12),
-  ('rather', 'staff', 82, 19),
-  ('ggoong', 'staff', 77, 12),
-  ('minit', 'staff', 76, 9),
-  ('cvmax', 'staff', 98, 20),
-  ('hachani', 'staff', 79, 12),
-  ('poohmandu', 'staff', 74, 13),
-  ('lyn', 'staff', 81, 12),
-  ('nova-park-chan-ho', 'staff', 85, 16),
-  ('ryu', 'staff', 97, 19),
-  ('duke-lee-ho-seong', 'staff', 69, 12),
-  ('ssong', 'staff', 76, 11),
-  ('homme', 'staff', 83, 15),
-  ('mowgli', 'staff', 88, 16),
-  ('sin-yeon-hyeong-mo', 'staff', 79, 12),
-  ('joker-cho-jae-eup', 'staff', 82, 16),
-  ('naehyun', 'staff', 74, 8),
-  ('saroo', 'staff', 74, 10),
-  ('museong', 'staff', 78, 16),
-  ('score', 'staff', 85, 17),
-  ('sonstar', 'staff', 81, 13),
-  ('chelly-park-seung-jin', 'staff', 72, 10),
-  ('crazy-kim-jae-hee', 'staff', 78, 12),
-  ('dandy', 'staff', 79, 16),
-  ('easyhoon', 'staff', 77, 15),
-  ('mata', 'staff', 84, 19),
-  ('tom-im-jae-hyeon', 'staff', 96, 17),
-  ('bigwei', 'staff', 91, 16),
-  ('despa1r', 'staff', 79, 15),
-  ('teacherma', 'staff', 71, 15),
-  ('ben', 'staff', 86, 15),
-  ('chieh', 'staff', 80, 11),
-  ('daeny', 'staff', 94, 16),
-  ('zyb', 'staff', 84, 15),
-  ('liet', 'staff', 74, 9),
-  ('maokai-yang-ji-song', 'staff', 81, 13),
-  ('mni', 'staff', 78, 18),
-  ('chengz', 'staff', 68, 8),
-  ('fury-lee-jin-yong', 'staff', 75, 13),
-  ('helper-kwon-yeong-jae', 'staff', 75, 14),
-  ('kezman', 'staff', 87, 16),
-  ('tabe', 'staff', 86, 19),
-  ('xiaobai', 'staff', 79, 14),
-  ('zoom', 'staff', 77, 17),
-  ('1874', 'staff', 74, 12),
-  ('chelizi', 'staff', 65, 12),
-  ('lvmao', 'staff', 72, 9),
-  ('xiasu', 'staff', 67, 14),
-  ('maizijian', 'staff', 74, 14),
-  ('renzhe', 'staff', 62, 8),
-  ('694', 'staff', 77, 9),
-  ('jinjin-jin-guang-hua', 'staff', 81, 15),
-  ('benny-lien-hsiu-chi', 'staff', 67, 6),
-  ('noname-zhou-qi-lin', 'staff', 82, 12),
-  ('bobo-he-wen-bo', 'staff', 80, 15),
-  ('leo-li-yu-ming', 'staff', 75, 14),
-  ('poppy-chang-po-hao', 'staff', 81, 16),
-  ('clearlove', 'staff', 79, 16),
-  ('shine-shin-dong-wook', 'staff', 73, 11),
-  ('tselin', 'staff', 73, 14),
-  ('gaax', 'staff', 67, 10),
-  ('grabbz', 'staff', 87, 17),
-  ('odoamne', 'staff', 82, 16),
-  ('memento', 'staff', 77, 12),
-  ('perkz', 'staff', 87, 18),
-  ('rodrigo', 'staff', 84, 15),
-  ('guilhoto', 'staff', 81, 13),
-  ('maxlore', 'staff', 69, 13),
-  ('rhuckz', 'staff', 68, 9),
-  ('reapered', 'staff', 73, 12),
-  ('zeph', 'staff', 72, 15),
-  ('alphari', 'staff', 76, 13),
-  ('independent', 'staff', 74, 10),
-  ('melzhet', 'staff', 79, 13),
-  ('gotoone', 'staff', 67, 11),
-  ('lopon', 'staff', 70, 12),
-  ('therock', 'staff', 78, 18),
-  ('cabochard', 'staff', 71, 14),
-  ('jujutw0', 'staff', 65, 12),
-  ('menq', 'staff', 68, 14),
-  ('striker-yanis-kella', 'staff', 70, 9),
-  ('baguette-coach', 'staff', 77, 15),
-  ('duffman', 'staff', 68, 10),
-  ('own3r-david-rodriguez-de-la-torre', 'staff', 67, 11),
-  ('hidon', 'staff', 68, 9),
-  ('mithy', 'staff', 68, 9),
-  ('nukeduck', 'staff', 77, 12),
-  ('arvindir', 'staff', 64, 10),
-  ('garih', 'staff', 67, 11),
-  ('pad', 'staff', 76, 8),
-  ('arrow', 'staff', 75, 15),
-  ('iwdominate', 'staff', 77, 17),
-  ('veigar-v2', 'staff', 68, 14),
-  ('yamatocannon', 'staff', 76, 15),
-  ('emi', 'staff', 66, 10),
-  ('swiffer', 'staff', 76, 12),
-  ('ido', 'staff', 76, 12),
-  ('apollo-apollo-price', 'staff', 67, 13),
-  ('thinkcard', 'staff', 85, 16),
-  ('reignover', 'staff', 87, 16),
-  ('rigby', 'staff', 72, 12),
-  ('dayos', 'staff', 75, 10),
-  ('goldenglue', 'staff', 71, 15),
-  ('damonte', 'staff', 64, 11),
-  ('reven-seong-sang-hyeon', 'staff', 77, 12),
-  ('spawn-jake-tiberi', 'staff', 80, 11),
-  ('spookz', 'staff', 71, 12),
-  ('yondaime', 'staff', 67, 9),
-  ('screamm', 'staff', 68, 10),
-  ('yuzhang', 'staff', 74, 10),
-  ('mat-bronze-levi', 'mat', 80, 0),
-  ('mat-bronze-optimus', 'mat', 80, 0),
-  ('mat-bronze-zeros', 'mat', 80, 0),
-  ('mat-bronze-kiaya', 'mat', 80, 0),
-  ('mat-bronze-palette', 'mat', 80, 0),
-  ('mat-bronze-slayder', 'mat', 80, 0),
-  ('mat-bronze-maple', 'mat', 80, 0),
-  ('mat-bronze-westdoor', 'mat', 80, 0),
-  ('mat-bronze-ziv', 'mat', 80, 0),
-  ('mat-bronze-swordart', 'mat', 80, 0),
-  ('mat-bronze-bebe', 'mat', 80, 0),
-  ('mat-bronze-hanabi', 'mat', 80, 0),
-  ('mat-bronze-evi', 'mat', 80, 0),
-  ('mat-bronze-ceros', 'mat', 80, 0),
-  ('mat-bronze-yutapon', 'mat', 80, 0),
-  ('mat-bronze-steal', 'mat', 80, 0),
-  ('mat-bronze-brtt', 'mat', 80, 0),
-  ('mat-bronze-robo', 'mat', 80, 0),
-  ('mat-bronze-tinowns', 'mat', 80, 0),
-  ('mat-bronze-titan', 'mat', 80, 0),
-  ('mat-bronze-ranger', 'mat', 80, 0),
-  ('mat-bronze-oddie', 'mat', 80, 0),
-  ('mat-bronze-closer', 'mat', 80, 0),
-  ('mat-bronze-edward', 'mat', 80, 0),
-  ('mat-bronze-darien', 'mat', 80, 0),
-  ('mat-silver-levi', 'mat', 86, 0),
-  ('mat-silver-optimus', 'mat', 86, 0),
-  ('mat-silver-zeros', 'mat', 86, 0),
-  ('mat-silver-kiaya', 'mat', 86, 0),
-  ('mat-silver-palette', 'mat', 86, 0),
-  ('mat-silver-slayder', 'mat', 86, 0),
-  ('mat-silver-maple', 'mat', 86, 0),
-  ('mat-silver-westdoor', 'mat', 86, 0),
-  ('mat-silver-ziv', 'mat', 86, 0),
-  ('mat-silver-swordart', 'mat', 86, 0),
-  ('mat-silver-bebe', 'mat', 86, 0),
-  ('mat-silver-hanabi', 'mat', 86, 0),
-  ('mat-silver-evi', 'mat', 86, 0),
-  ('mat-silver-ceros', 'mat', 86, 0),
-  ('mat-silver-yutapon', 'mat', 86, 0),
-  ('mat-silver-steal', 'mat', 86, 0),
-  ('mat-silver-brtt', 'mat', 86, 0),
-  ('mat-silver-robo', 'mat', 86, 0),
-  ('mat-silver-tinowns', 'mat', 86, 0),
-  ('mat-silver-titan', 'mat', 86, 0),
-  ('mat-silver-ranger', 'mat', 86, 0),
-  ('mat-silver-oddie', 'mat', 86, 0),
-  ('mat-silver-closer', 'mat', 86, 0),
-  ('mat-silver-edward', 'mat', 86, 0),
-  ('mat-silver-darien', 'mat', 86, 0),
-  ('mat-gold-levi', 'mat', 91, 0),
-  ('mat-gold-optimus', 'mat', 91, 0),
-  ('mat-gold-zeros', 'mat', 91, 0),
-  ('mat-gold-kiaya', 'mat', 91, 0),
-  ('mat-gold-palette', 'mat', 91, 0),
-  ('mat-gold-slayder', 'mat', 91, 0),
-  ('mat-gold-maple', 'mat', 91, 0),
-  ('mat-gold-westdoor', 'mat', 91, 0),
-  ('mat-gold-ziv', 'mat', 91, 0),
-  ('mat-gold-swordart', 'mat', 91, 0),
-  ('mat-gold-bebe', 'mat', 91, 0),
-  ('mat-gold-hanabi', 'mat', 91, 0),
-  ('mat-gold-evi', 'mat', 91, 0),
-  ('mat-gold-ceros', 'mat', 91, 0),
-  ('mat-gold-yutapon', 'mat', 91, 0),
-  ('mat-gold-steal', 'mat', 91, 0),
-  ('mat-gold-brtt', 'mat', 91, 0),
-  ('mat-gold-robo', 'mat', 91, 0),
-  ('mat-gold-tinowns', 'mat', 91, 0),
-  ('mat-gold-titan', 'mat', 91, 0),
-  ('mat-gold-ranger', 'mat', 91, 0),
-  ('mat-gold-oddie', 'mat', 91, 0),
-  ('mat-gold-closer', 'mat', 91, 0),
-  ('mat-gold-edward', 'mat', 91, 0),
-  ('mat-gold-darien', 'mat', 91, 0),
-  ('mat-dia-levi', 'mat', 95, 0),
-  ('mat-dia-optimus', 'mat', 95, 0),
-  ('mat-dia-zeros', 'mat', 95, 0),
-  ('mat-dia-kiaya', 'mat', 95, 0),
-  ('mat-dia-palette', 'mat', 95, 0),
-  ('mat-dia-slayder', 'mat', 95, 0),
-  ('mat-dia-maple', 'mat', 95, 0),
-  ('mat-dia-westdoor', 'mat', 95, 0),
-  ('mat-dia-ziv', 'mat', 95, 0),
-  ('mat-dia-swordart', 'mat', 95, 0),
-  ('mat-dia-bebe', 'mat', 95, 0),
-  ('mat-dia-hanabi', 'mat', 95, 0),
-  ('mat-dia-evi', 'mat', 95, 0),
-  ('mat-dia-ceros', 'mat', 95, 0),
-  ('mat-dia-yutapon', 'mat', 95, 0),
-  ('mat-dia-steal', 'mat', 95, 0),
-  ('mat-dia-brtt', 'mat', 95, 0),
-  ('mat-dia-robo', 'mat', 95, 0),
-  ('mat-dia-tinowns', 'mat', 95, 0),
-  ('mat-dia-titan', 'mat', 95, 0),
-  ('mat-dia-ranger', 'mat', 95, 0),
-  ('mat-dia-oddie', 'mat', 95, 0),
-  ('mat-dia-closer', 'mat', 95, 0),
-  ('mat-dia-edward', 'mat', 95, 0),
-  ('mat-dia-darien', 'mat', 95, 0)
-on conflict (id, kind) do update set ovr = excluded.ovr, dev = excluded.dev;
+alter table public.fz_prize_tbl enable row level security; alter table public.fz_pack_n enable row level security; alter table public.fz_tmpl_league enable row level security; alter table public.fz_pack_spec enable row level security; alter table public.fz_const enable row level security;
+revoke all on public.fz_pool, public.fz_tmpl_ev, public.fz_tmpl_slot, public.fz_prize_tbl, public.fz_pack_n, public.fz_tmpl_league, public.fz_pack_spec, public.fz_const from anon, authenticated;
+insert into public.fz_pool (id, kind, ovr, dev, role, league, cl, st) values
+  ('clear-song-hyeon-min', 'live', 83, 0, 'TOP', 'LCK', 0, null),
+  ('raptor-jeon-eo-jin', 'live', 85, 0, 'JGL', 'LCK', 0, null),
+  ('vicla', 'live', 83, 0, 'MID', 'LCK', 0, null),
+  ('taeyoon-kim-tae-yoon', 'live', 83, 0, 'BOT', 'LCK', 0, null),
+  ('kellin', 'live', 86, 0, 'SUP', 'LCK', 0, null),
+  ('grizzly', 'live', 73, 0, 'JGL', 'LCK', 1, null),
+  ('kangin', 'live', 70, 0, 'TOP', 'LCK', 1, null),
+  ('luon', 'live', 70, 0, 'SUP', 'LCK', 1, null),
+  ('mg-lee-ji-hoon', 'live', 72, 0, 'MID', 'LCK', 1, null),
+  ('slayer-kim-jin-young', 'live', 70, 0, 'BOT', 'LCK', 1, null),
+  ('dudu-lee-dong-ju', 'live', 86, 0, 'TOP', 'LCK', 0, null),
+  ('sharvel', 'live', 87, 0, 'JGL', 'LCK', 0, null),
+  ('clozer', 'live', 80, 0, 'MID', 'LCK', 0, null),
+  ('deokdam', 'live', 81, 0, 'BOT', 'LCK', 0, null),
+  ('peter-jeong-yoon-su', 'live', 80, 0, 'SUP', 'LCK', 0, null),
+  ('ddoiv', 'live', 70, 0, 'JGL', 'LCK', 1, null),
+  ('enosh', 'live', 71, 0, 'BOT', 'LCK', 1, null),
+  ('flip-kim-sang-wook', 'live', 72, 0, 'MID', 'LCK', 1, null),
+  ('lancer', 'live', 69, 0, 'TOP', 'LCK', 1, null),
+  ('quantum-son-jeong-hwan', 'live', 71, 0, 'SUP', 'LCK', 1, null),
+  ('siwoo', 'live', 91, 0, 'TOP', 'LCK', 0, null),
+  ('lucid-choi-yong-hyeok', 'live', 88, 0, 'JGL', 'LCK', 0, null),
+  ('showmaker', 'live', 95, 0, 'MID', 'LCK', 0, null),
+  ('smash-shin-geum-jae', 'live', 93, 0, 'BOT', 'LCK', 0, null),
+  ('career', 'live', 93, 0, 'SUP', 'LCK', 0, null),
+  ('garden-seol-jeong-won', 'live', 72, 0, 'MID', 'LCK', 1, null),
+  ('jaehyuk', 'live', 70, 0, 'TOP', 'LCK', 1, null),
+  ('loopy', 'live', 71, 0, 'SUP', 'LCK', 1, null),
+  ('solid-nam-hyeon-seo', 'live', 68, 0, 'JGL', 'LCK', 1, null),
+  ('wayne-hwang-seo-hyeon', 'live', 71, 0, 'BOT', 'LCK', 1, null),
+  ('kiin', 'live', 99, 0, 'TOP', 'LCK', 0, null),
+  ('canyon', 'live', 99, 0, 'JGL', 'LCK', 0, null),
+  ('chovy', 'live', 99, 0, 'MID', 'LCK', 0, null),
+  ('ruler', 'live', 98, 0, 'BOT', 'LCK', 0, null),
+  ('duro', 'live', 95, 0, 'SUP', 'LCK', 0, null),
+  ('courage-jeon-hyun-min', 'live', 67, 0, 'JGL', 'LCK', 1, null),
+  ('kemish', 'live', 70, 0, 'MID', 'LCK', 1, null),
+  ('lumos', 'live', 64, 0, 'SUP', 'LCK', 1, null),
+  ('mudai', 'live', 66, 0, 'BOT', 'LCK', 1, null),
+  ('ripple', 'live', 71, 0, 'TOP', 'LCK', 1, null),
+  ('casting', 'live', 84, 0, 'TOP', 'LCK', 0, null),
+  ('gideon', 'live', 81, 0, 'JGL', 'LCK', 0, null),
+  ('roamer', 'live', 81, 0, 'MID', 'LCK', 0, null),
+  ('teddy', 'live', 85, 0, 'BOT', 'LCK', 0, null),
+  ('namgung', 'live', 82, 0, 'SUP', 'LCK', 0, null),
+  ('ddahyuk', 'live', 69, 0, 'TOP', 'LCK', 1, null),
+  ('dinai', 'live', 70, 0, 'JGL', 'LCK', 1, null),
+  ('oddeye', 'live', 76, 0, 'BOT', 'LCK', 1, null),
+  ('planb', 'live', 71, 0, 'SUP', 'LCK', 1, null),
+  ('tempester', 'live', 70, 0, 'MID', 'LCK', 1, null),
+  ('zeus', 'live', 98, 0, 'TOP', 'LCK', 0, null),
+  ('kanavi', 'live', 91, 0, 'JGL', 'LCK', 0, null),
+  ('zeka-kim-geon-woo', 'live', 95, 0, 'MID', 'LCK', 0, null),
+  ('gumayusi', 'live', 96, 0, 'BOT', 'LCK', 0, null),
+  ('delight', 'live', 95, 0, 'SUP', 'LCK', 0, null),
+  ('bluffing', 'live', 71, 0, 'SUP', 'LCK', 0, null),
+  ('cracker-lee-jeong-wook', 'live', 70, 0, 'MID', 'LCK', 1, null),
+  ('jackal-lee-su-min', 'live', 72, 0, 'JGL', 'LCK', 1, null),
+  ('panther-park-ji-ho', 'live', 73, 0, 'TOP', 'LCK', 1, null),
+  ('pyeonsik', 'live', 71, 0, 'BOT', 'LCK', 1, null),
+  ('valiant-han-kang-hyun', 'live', 67, 0, 'MID', 'LCK', 1, null),
+  ('frog-lee-min-hoi', 'live', 80, 0, 'TOP', 'LCK', 0, null),
+  ('willer', 'live', 84, 0, 'JGL', 'LCK', 0, null),
+  ('ucal', 'live', 84, 0, 'MID', 'LCK', 0, null),
+  ('aiming', 'live', 88, 0, 'BOT', 'LCK', 0, null),
+  ('andil', 'live', 78, 0, 'SUP', 'LCK', 0, null),
+  ('lazyfeel', 'live', 71, 0, 'BOT', 'LCK', 0, null),
+  ('minous', 'live', 71, 0, 'SUP', 'LCK', 0, null),
+  ('akaje', 'live', 69, 0, 'MID', 'LCK', 1, null),
+  ('rich-lee-jae-won', 'live', 69, 0, 'TOP', 'LCK', 1, null),
+  ('winner-woo-joo-sung', 'live', 72, 0, 'JGL', 'LCK', 1, null),
+  ('perfect-lee-seung-min', 'live', 93, 0, 'TOP', 'LCK', 0, null),
+  ('cuzz', 'live', 89, 0, 'JGL', 'LCK', 0, null),
+  ('bdd', 'live', 93, 0, 'MID', 'LCK', 0, null),
+  ('fenrir-park-kang-jun', 'live', 73, 0, 'BOT', 'LCK', 0, null),
+  ('effort', 'live', 83, 0, 'SUP', 'LCK', 0, null),
+  ('jiwoo', 'live', 69, 0, 'BOT', 'LCK', 0, null),
+  ('ghost-jang-yong-jun', 'live', 67, 0, 'BOT', 'LCK', 1, null),
+  ('hwichan', 'live', 75, 0, 'MID', 'LCK', 1, null),
+  ('pollu', 'live', 70, 0, 'SUP', 'LCK', 1, null),
+  ('sero', 'live', 68, 0, 'TOP', 'LCK', 1, null),
+  ('sylvie', 'live', 71, 0, 'JGL', 'LCK', 1, null),
+  ('kingen', 'live', 83, 0, 'TOP', 'LCK', 0, null),
+  ('sponge', 'live', 78, 0, 'JGL', 'LCK', 0, null),
+  ('scout', 'live', 86, 0, 'MID', 'LCK', 0, null),
+  ('diable', 'live', 85, 0, 'BOT', 'LCK', 0, null),
+  ('lehends', 'live', 75, 0, 'SUP', 'LCK', 0, null),
+  ('calix-syun-hyun-bin', 'live', 78, 0, 'MID', 'LCK', 0, null),
+  ('janus-eom-ye-jun', 'live', 73, 0, 'TOP', 'LCK', 1, null),
+  ('lucy-hyun-soo-hoon', 'live', 72, 0, 'BOT', 'LCK', 1, null),
+  ('mihawk', 'live', 70, 0, 'JGL', 'LCK', 1, null),
+  ('pleata', 'live', 74, 0, 'SUP', 'LCK', 1, null),
+  ('setab', 'live', 70, 0, 'MID', 'LCK', 1, null),
+  ('doran-choi-hyeon-jun', 'live', 83, 0, 'TOP', 'LCK', 0, null),
+  ('oner', 'live', 94, 0, 'JGL', 'LCK', 0, null),
+  ('faker', 'live', 96, 0, 'MID', 'LCK', 0, null),
+  ('peyz', 'live', 99, 0, 'BOT', 'LCK', 0, null),
+  ('keria', 'live', 99, 0, 'SUP', 'LCK', 0, null),
+  ('painter', 'live', 72, 0, 'JGL', 'LCK', 0, null),
+  ('carim', 'live', 75, 0, 'JGL', 'LCK', 1, null),
+  ('cloud-moon-hyeon-ho', 'live', 80, 0, 'SUP', 'LCK', 1, null),
+  ('cypher', 'live', 70, 0, 'BOT', 'LCK', 1, null),
+  ('eclipse-kim-min-jun', 'live', 75, 0, 'BOT', 'LCK', 1, null),
+  ('guardian-seong-tae-hyo', 'live', 75, 0, 'TOP', 'LCK', 1, null),
+  ('guti-moon-jeong-hwan', 'live', 74, 0, 'MID', 'LCK', 1, null),
+  ('haetae', 'live', 78, 0, 'TOP', 'LCK', 1, null),
+  ('breathe', 'live', 85, 0, 'TOP', 'LPL', 0, null),
+  ('tarzan-lee-seung-yong', 'live', 92, 0, 'JGL', 'LPL', 0, null),
+  ('shanks', 'live', 91, 0, 'MID', 'LPL', 0, null),
+  ('hope-wang-jie', 'live', 92, 0, 'BOT', 'LPL', 0, null),
+  ('kael-kim-jin-hong', 'live', 94, 0, 'SUP', 'LPL', 0, null),
+  ('coward', 'live', 67, 0, 'JGL', 'LPL', 1, null),
+  ('hran', 'live', 67, 0, 'BOT', 'LPL', 1, null),
+  ('jiahao-li-jia-hao', 'live', 67, 0, 'BOT', 'LPL', 1, null),
+  ('lime-zhang-xing-che', 'live', 67, 0, 'MID', 'LPL', 1, null),
+  ('luxury', 'live', 67, 0, 'SUP', 'LPL', 1, null),
+  ('yuanyue', 'live', 67, 0, 'TOP', 'LPL', 1, null),
+  ('bin-chen-ze-bin', 'live', 93, 0, 'TOP', 'LPL', 0, null),
+  ('xun', 'live', 92, 0, 'JGL', 'LPL', 0, null),
+  ('knight-zhuo-ding', 'live', 98, 0, 'MID', 'LPL', 0, null),
+  ('viper-park-do-hyeon', 'live', 99, 0, 'BOT', 'LPL', 0, null),
+  ('on', 'live', 98, 0, 'SUP', 'LPL', 0, null),
+  ('flandre', 'live', 88, 0, 'TOP', 'LPL', 0, null),
+  ('wenbo-yang-wen-bo', 'live', 72, 0, 'TOP', 'LPL', 0, null),
+  ('chesterbb', 'live', 70, 0, 'BOT', 'LPL', 1, null),
+  ('liangchen', 'live', 70, 0, 'TOP', 'LPL', 1, null),
+  ('luoyiyu', 'live', 68, 0, 'JGL', 'LPL', 1, null),
+  ('sanling', 'live', 66, 0, 'MID', 'LPL', 1, null),
+  ('thehank', 'live', 67, 0, 'SUP', 'LPL', 1, null),
+  ('zdz', 'live', 82, 0, 'TOP', 'LPL', 0, null),
+  ('jiejie', 'live', 84, 0, 'JGL', 'LPL', 0, null),
+  ('bulldog-lee-tae-young', 'live', 79, 0, 'MID', 'LPL', 0, null),
+  ('leave', 'live', 86, 0, 'BOT', 'LPL', 0, null),
+  ('parukia', 'live', 78, 0, 'SUP', 'LPL', 0, null),
+  ('sinian', 'live', 68, 0, 'MID', 'LPL', 0, null),
+  ('13day', 'live', 69, 0, 'JGL', 'LPL', 1, null),
+  ('hui-xu-da', 'live', 68, 0, 'TOP', 'LPL', 1, null),
+  ('jerry-zhou-ke-xue', 'live', 74, 0, 'SUP', 'LPL', 1, null),
+  ('linn', 'live', 70, 0, 'BOT', 'LPL', 1, null),
+  ('theshy', 'live', 83, 0, 'TOP', 'LPL', 0, null),
+  ('wei-yan-yang-wei', 'live', 83, 0, 'JGL', 'LPL', 0, null),
+  ('rookie', 'live', 87, 0, 'MID', 'LPL', 0, null),
+  ('jiaqi', 'live', 83, 0, 'BOT', 'LPL', 0, null),
+  ('meiko', 'live', 86, 0, 'SUP', 'LPL', 0, null),
+  ('assum', 'live', 81, 0, 'BOT', 'LPL', 0, null),
+  ('xiaoxu', 'live', 84, 0, 'TOP', 'LPL', 0, null),
+  ('junjia', 'live', 87, 0, 'JGL', 'LPL', 0, null),
+  ('hongq', 'live', 89, 0, 'MID', 'LPL', 0, null),
+  ('gala', 'live', 86, 0, 'BOT', 'LPL', 0, null),
+  ('vampire', 'live', 86, 0, 'SUP', 'LPL', 0, null),
+  ('xiaofang', 'live', 78, 0, 'JGL', 'LPL', 0, null),
+  ('burdol', 'live', 86, 0, 'TOP', 'LPL', 0, null),
+  ('heng', 'live', 82, 0, 'JGL', 'LPL', 0, null),
+  ('tangyuan', 'live', 81, 0, 'MID', 'LPL', 0, null),
+  ('shaoye', 'live', 76, 0, 'BOT', 'LPL', 0, null),
+  ('crisp', 'live', 83, 0, 'SUP', 'LPL', 0, null),
+  ('cc-yan-cheng-chao', 'live', 65, 0, 'JGL', 'LPL', 1, null),
+  ('fishone', 'live', 65, 0, 'BOT', 'LPL', 1, null),
+  ('guts-yan-feng-ying', 'live', 61, 0, 'TOP', 'LPL', 1, null),
+  ('mires-dong-ming-xiang', 'live', 67, 0, 'BOT', 'LPL', 1, null),
+  ('today', 'live', 61, 0, 'SUP', 'LPL', 1, null),
+  ('xiaopaike', 'live', 63, 0, 'MID', 'LPL', 1, null),
+  ('yishen', 'live', 62, 0, 'TOP', 'LPL', 1, null),
+  ('sheer', 'live', 82, 0, 'TOP', 'LPL', 0, null),
+  ('weiwei', 'live', 79, 0, 'JGL', 'LPL', 0, null),
+  ('nia-zou-guang-lu', 'live', 86, 0, 'MID', 'LPL', 0, null),
+  ('1xn', 'live', 82, 0, 'BOT', 'LPL', 0, null),
+  ('missing', 'live', 82, 0, 'SUP', 'LPL', 0, null),
+  ('ycx', 'live', 82, 0, 'SUP', 'LPL', 0, null),
+  ('5t5', 'live', 67, 0, 'JGL', 'LPL', 1, null),
+  ('cyku', 'live', 67, 0, 'MID', 'LPL', 1, null),
+  ('ovo', 'live', 67, 0, 'SUP', 'LPL', 1, null),
+  ('xinsheng', 'live', 67, 0, 'TOP', 'LPL', 1, null),
+  ('hoya', 'live', 83, 0, 'TOP', 'LPL', 0, null),
+  ('guwon', 'live', 80, 0, 'JGL', 'LPL', 0, null),
+  ('care', 'live', 79, 0, 'MID', 'LPL', 0, null),
+  ('photic', 'live', 84, 0, 'BOT', 'LPL', 0, null),
+  ('fengyue', 'live', 82, 0, 'SUP', 'LPL', 0, null),
+  ('cube-dai-yi', 'live', 79, 0, 'TOP', 'LPL', 0, null),
+  ('monki', 'live', 87, 0, 'JGL', 'LPL', 0, null),
+  ('karis', 'live', 81, 0, 'MID', 'LPL', 0, null),
+  ('about', 'live', 83, 0, 'BOT', 'LPL', 0, null),
+  ('erha', 'live', 82, 0, 'SUP', 'LPL', 0, null),
+  ('beluga', 'live', 71, 0, 'TOP', 'LPL', 1, null),
+  ('relax-zhuang-yu-kai', 'live', 68, 0, 'BOT', 'LPL', 1, null),
+  ('teng', 'live', 69, 0, 'SUP', 'LPL', 1, null),
+  ('yanxiang', 'live', 69, 0, 'JGL', 'LPL', 1, null),
+  ('keshi-li-qing-hua', 'live', 79, 0, 'TOP', 'LPL', 0, null),
+  ('junhao', 'live', 83, 0, 'JGL', 'LPL', 0, null),
+  ('heru', 'live', 83, 0, 'MID', 'LPL', 0, null),
+  ('ahn', 'live', 77, 0, 'BOT', 'LPL', 0, null),
+  ('feather', 'live', 77, 0, 'SUP', 'LPL', 0, null),
+  ('jiux', 'live', 66, 0, 'TOP', 'LPL', 1, null),
+  ('keb', 'live', 67, 0, 'SUP', 'LPL', 1, null),
+  ('putaogou', 'live', 67, 0, 'JGL', 'LPL', 1, null),
+  ('ryan3', 'live', 67, 0, 'BOT', 'LPL', 1, null),
+  ('zuian', 'live', 88, 0, 'TOP', 'LPL', 0, null),
+  ('tian', 'live', 84, 0, 'JGL', 'LPL', 0, null),
+  ('creme', 'live', 88, 0, 'MID', 'LPL', 0, null),
+  ('jackeylove', 'live', 85, 0, 'BOT', 'LPL', 0, null),
+  ('zhuo', 'live', 84, 0, 'SUP', 'LPL', 0, null),
+  ('bolt-ding-hong', 'live', 64, 0, 'BOT', 'LPL', 1, null),
+  ('hanghang', 'live', 65, 0, 'SUP', 'LPL', 1, null),
+  ('pool', 'live', 69, 0, 'TOP', 'LPL', 1, null),
+  ('sywjj', 'live', 64, 0, 'MID', 'LPL', 1, null),
+  ('xby', 'live', 66, 0, 'JGL', 'LPL', 1, null),
+  ('zika', 'live', 83, 0, 'TOP', 'LPL', 0, null),
+  ('xiaohao', 'live', 88, 0, 'JGL', 'LPL', 0, null),
+  ('xiaohu', 'live', 81, 0, 'MID', 'LPL', 0, null),
+  ('elk', 'live', 89, 0, 'BOT', 'LPL', 0, null),
+  ('jwei', 'live', 81, 0, 'SUP', 'LPL', 0, null),
+  ('moham', 'live', 78, 0, 'SUP', 'LPL', 0, null),
+  ('0909', 'live', 70, 0, 'MID', 'LPL', 1, null),
+  ('later', 'live', 67, 0, 'BOT', 'LPL', 1, null),
+  ('wen-liao-wen-wei', 'live', 67, 0, 'TOP', 'LPL', 1, null),
+  ('xiaoshen', 'live', 67, 0, 'JGL', 'LPL', 1, null),
+  ('ziye', 'live', 67, 0, 'SUP', 'LPL', 1, null),
+  ('soboro', 'live', 77, 0, 'TOP', 'LEC', 0, null),
+  ('razork', 'live', 76, 0, 'JGL', 'LEC', 0, null),
+  ('vladi', 'live', 79, 0, 'MID', 'LEC', 0, null),
+  ('upset', 'live', 81, 0, 'BOT', 'LEC', 0, null),
+  ('lospa', 'live', 79, 0, 'SUP', 'LEC', 0, null),
+  ('brokenblade', 'live', 83, 0, 'TOP', 'LEC', 0, null),
+  ('skewmond', 'live', 86, 0, 'JGL', 'LEC', 0, null),
+  ('caps', 'live', 83, 0, 'MID', 'LEC', 0, null),
+  ('hans-sama', 'live', 82, 0, 'BOT', 'LEC', 0, null),
+  ('labrov', 'live', 81, 0, 'SUP', 'LEC', 0, null),
+  ('markoon', 'live', 62, 0, 'JGL', 'LEC', 1, null),
+  ('rin-khalil-sahraoui', 'live', 62, 0, 'BOT', 'LEC', 1, null),
+  ('shelfmade', 'live', 62, 0, 'TOP', 'LEC', 1, null),
+  ('toasty', 'live', 62, 0, 'MID', 'LEC', 1, null),
+  ('tockimo', 'live', 62, 0, 'SUP', 'LEC', 1, null),
+  ('oscarinin', 'live', 76, 0, 'TOP', 'LEC', 0, null),
+  ('isma', 'live', 77, 0, 'JGL', 'LEC', 0, null),
+  ('jackies', 'live', 77, 0, 'MID', 'LEC', 0, null),
+  ('flakked', 'live', 74, 0, 'BOT', 'LEC', 0, null),
+  ('jun-yoon-se-jun', 'live', 78, 0, 'SUP', 'LEC', 0, null),
+  ('attila', 'live', 60, 0, 'SUP', 'LEC', 1, null),
+  ('dyenn', 'live', 60, 0, 'MID', 'LEC', 1, null),
+  ('rayito', 'live', 60, 0, 'BOT', 'LEC', 1, null),
+  ('th3antonio', 'live', 60, 0, 'TOP', 'LEC', 1, null),
+  ('time-tiago-almeida', 'live', 60, 0, 'JGL', 'LEC', 1, null),
+  ('canna', 'live', 85, 0, 'TOP', 'LEC', 0, null),
+  ('yike', 'live', 82, 0, 'JGL', 'LEC', 0, null),
+  ('kyeahoo', 'live', 83, 0, 'MID', 'LEC', 0, null),
+  ('caliste', 'live', 86, 0, 'BOT', 'LEC', 0, null),
+  ('busio', 'live', 85, 0, 'SUP', 'LEC', 0, null),
+  ('kamiloo', 'live', 64, 0, 'MID', 'LEC', 1, null),
+  ('looki', 'live', 71, 0, 'BOT', 'LEC', 1, null),
+  ('prime-olivier-payet', 'live', 64, 0, 'SUP', 'LEC', 1, null),
+  ('tao-xu-hongtao-alessandro', 'live', 63, 0, 'TOP', 'LEC', 1, null),
+  ('yukino', 'live', 65, 0, 'JGL', 'LEC', 1, null),
+  ('myrwn', 'live', 78, 0, 'TOP', 'LEC', 0, null),
+  ('elyoya', 'live', 84, 0, 'JGL', 'LEC', 0, null),
+  ('jojopyun', 'live', 81, 0, 'MID', 'LEC', 0, null),
+  ('supa', 'live', 80, 0, 'BOT', 'LEC', 0, null),
+  ('alvaro-a-lvaro-ferna-ndez', 'live', 81, 0, 'SUP', 'LEC', 0, null),
+  ('13', 'live', 65, 0, 'BOT', 'LEC', 1, null),
+  ('fresskowy', 'live', 66, 0, 'MID', 'LEC', 1, null),
+  ('myrtus', 'live', 64, 0, 'SUP', 'LEC', 1, null),
+  ('nightslayer', 'live', 66, 0, 'TOP', 'LEC', 1, null),
+  ('xns', 'live', 66, 0, 'JGL', 'LEC', 1, null),
+  ('maynter', 'live', 78, 0, 'TOP', 'LEC', 0, null),
+  ('rhilech', 'live', 80, 0, 'JGL', 'LEC', 0, null),
+  ('poby', 'live', 78, 0, 'MID', 'LEC', 0, null),
+  ('samd', 'live', 76, 0, 'BOT', 'LEC', 0, null),
+  ('parus', 'live', 78, 0, 'SUP', 'LEC', 0, null),
+  ('rooster', 'live', 78, 0, 'TOP', 'LEC', 0, null),
+  ('sheo', 'live', 73, 0, 'JGL', 'LEC', 0, null),
+  ('nuc', 'live', 76, 0, 'MID', 'LEC', 0, null),
+  ('paduck', 'live', 77, 0, 'BOT', 'LEC', 0, null),
+  ('stend', 'live', 75, 0, 'SUP', 'LEC', 0, null),
+  ('wunder', 'live', 74, 0, 'TOP', 'LEC', 0, null),
+  ('skeanz', 'live', 72, 0, 'JGL', 'LEC', 0, null),
+  ('slowq', 'live', 80, 0, 'MID', 'LEC', 0, null),
+  ('jopa', 'live', 77, 0, 'BOT', 'LEC', 0, null),
+  ('mikyx', 'live', 74, 0, 'SUP', 'LEC', 0, null),
+  ('tracyn', 'live', 80, 0, 'TOP', 'LEC', 0, null),
+  ('daglas', 'live', 80, 0, 'JGL', 'LEC', 0, null),
+  ('serin', 'live', 74, 0, 'MID', 'LEC', 0, null),
+  ('hype-byeon-jeong-hyeon', 'live', 76, 0, 'BOT', 'LEC', 0, null),
+  ('way-han-gil', 'live', 75, 0, 'SUP', 'LEC', 0, null),
+  ('batuuu', 'live', 67, 0, 'SUP', 'LEC', 1, null),
+  ('lure-shin-jae-yoon', 'live', 70, 0, 'BOT', 'LEC', 1, null),
+  ('lurox', 'live', 63, 0, 'JGL', 'LEC', 1, null),
+  ('mercy9', 'live', 67, 0, 'MID', 'LEC', 1, null),
+  ('papiteero', 'live', 65, 0, 'TOP', 'LEC', 1, null),
+  ('naak-nako', 'live', 79, 0, 'TOP', 'LEC', 0, null),
+  ('lyncas', 'live', 75, 0, 'JGL', 'LEC', 0, null),
+  ('fiesta-an-hyeon-seo', 'live', 76, 0, 'MID', 'LEC', 0, null),
+  ('carzzy', 'live', 78, 0, 'BOT', 'LEC', 0, null),
+  ('fleshy', 'live', 80, 0, 'SUP', 'LEC', 0, null),
+  ('czajek', 'live', 60, 0, 'MID', 'LEC', 1, null),
+  ('dawciu', 'live', 60, 0, 'JGL', 'LEC', 1, null),
+  ('dekap', 'live', 60, 0, 'SUP', 'LEC', 1, null),
+  ('potent', 'live', 60, 0, 'TOP', 'LEC', 1, null),
+  ('yakkey', 'live', 60, 0, 'BOT', 'LEC', 1, null),
+  ('thanatos-park-seung-gyu', 'live', 75, 0, 'TOP', 'LCS', 0, null),
+  ('blaber', 'live', 82, 0, 'JGL', 'LCS', 0, null),
+  ('loki-lee-sang-min', 'live', 77, 0, 'MID', 'LCS', 0, null),
+  ('tactical', 'live', 81, 0, 'BOT', 'LCS', 0, null),
+  ('vulcan-philippe-laflamme', 'live', 81, 0, 'SUP', 'LCS', 0, null),
+  ('denathor', 'live', 76, 0, 'TOP', 'LCS', 0, null),
+  ('dardoch', 'live', 76, 0, 'JGL', 'LCS', 0, null),
+  ('palafox', 'live', 68, 0, 'MID', 'LCS', 0, null),
+  ('fbi', 'live', 74, 0, 'BOT', 'LCS', 0, null),
+  ('ignar', 'live', 73, 0, 'SUP', 'LCS', 0, null),
+  ('exyu', 'live', 71, 0, 'JGL', 'LCS', 0, null),
+  ('srtty', 'live', 71, 0, 'TOP', 'LCS', 0, null),
+  ('kryra', 'live', 73, 0, 'JGL', 'LCS', 0, null),
+  ('callme', 'live', 75, 0, 'MID', 'LCS', 0, null),
+  ('sajed', 'live', 73, 0, 'BOT', 'LCS', 0, null),
+  ('lyonz', 'live', 71, 0, 'SUP', 'LCS', 0, null),
+  ('gakgos', 'live', 79, 0, 'TOP', 'LCS', 0, null),
+  ('gryffinn', 'live', 80, 0, 'JGL', 'LCS', 0, null),
+  ('quad', 'live', 85, 0, 'MID', 'LCS', 0, null),
+  ('massu', 'live', 78, 0, 'BOT', 'LCS', 0, null),
+  ('cryogen', 'live', 78, 0, 'SUP', 'LCS', 0, null),
+  ('dhokla', 'live', 80, 0, 'TOP', 'LCS', 0, null),
+  ('inspired', 'live', 90, 0, 'JGL', 'LCS', 0, null),
+  ('saint-kang-sung-in', 'live', 86, 0, 'MID', 'LCS', 0, null),
+  ('berserker-kim-min-cheol', 'live', 85, 0, 'BOT', 'LCS', 0, null),
+  ('isles', 'live', 82, 0, 'SUP', 'LCS', 0, null),
+  ('armao', 'live', 76, 0, 'JGL', 'LCS', 0, null),
+  ('kase', 'live', 57, 0, 'JGL', 'LCS', 1, null),
+  ('nanini', 'live', 57, 0, 'BOT', 'LCS', 1, null),
+  ('starhide', 'live', 57, 0, 'SUP', 'LCS', 1, null),
+  ('sweeho', 'live', 57, 0, 'MID', 'LCS', 1, null),
+  ('winder', 'live', 57, 0, 'TOP', 'LCS', 1, null),
+  ('zhayend', 'live', 57, 0, 'TOP', 'LCS', 1, null),
+  ('impact', 'live', 73, 0, 'TOP', 'LCS', 0, null),
+  ('hambak', 'live', 77, 0, 'JGL', 'LCS', 0, null),
+  ('darkwings', 'live', 77, 0, 'MID', 'LCS', 0, null),
+  ('rahel', 'live', 77, 0, 'BOT', 'LCS', 0, null),
+  ('huhi', 'live', 78, 0, 'SUP', 'LCS', 0, null),
+  ('fudge', 'live', 74, 0, 'TOP', 'LCS', 0, null),
+  ('contractz', 'live', 73, 0, 'JGL', 'LCS', 0, null),
+  ('zinie', 'live', 76, 0, 'MID', 'LCS', 0, null),
+  ('bvoy', 'live', 72, 0, 'BOT', 'LCS', 0, null),
+  ('zeyzal', 'live', 76, 0, 'SUP', 'LCS', 0, null),
+  ('morgan', 'live', 79, 0, 'TOP', 'LCS', 0, null),
+  ('josedeodo', 'live', 83, 0, 'JGL', 'LCS', 0, null),
+  ('quid', 'live', 83, 0, 'MID', 'LCS', 0, null),
+  ('yeon-sean-sung', 'live', 80, 0, 'BOT', 'LCS', 0, null),
+  ('corejj', 'live', 81, 0, 'SUP', 'LCS', 0, null),
+  ('hery', 'live', 77, 0, 'TOP', 'LPL', 0, null),
+  ('juhan', 'live', 77, 0, 'JGL', 'LPL', 0, null),
+  ('haichao', 'live', 77, 0, 'MID', 'LPL', 0, null),
+  ('starry', 'live', 77, 0, 'BOT', 'LPL', 0, null),
+  ('re0', 'live', 77, 0, 'JGL', 'LPL', 0, null),
+  ('sasi-yan-rui', 'live', 77, 0, 'TOP', 'LPL', 0, null),
+  ('climber', 'live', 77, 0, 'JGL', 'LPL', 0, null),
+  ('saber-song-dai-lin', 'live', 77, 0, 'MID', 'LPL', 0, null),
+  ('hena', 'live', 77, 0, 'BOT', 'LPL', 0, null),
+  ('xiaoxia', 'live', 77, 0, 'SUP', 'LPL', 0, null),
+  ('rs27-haetae', 'rs', 94, 0, 'TOP', 'LCK', 0, null),
+  ('rs27-sharvel', 'rs', 94, 0, 'JGL', 'LCK', 0, null),
+  ('rs27-calix-syun-hyun-bin', 'rs', 94, 0, 'MID', 'LCK', 0, null),
+  ('rs27-jiaqi', 'rs', 94, 0, 'BOT', 'LPL', 0, null),
+  ('rs27-cloud-moon-hyeon-ho', 'rs', 94, 0, 'SUP', 'LCK', 0, null),
+  ('rs27-painter', 'rs', 89, 0, 'JGL', 'LCK', 0, null),
+  ('rs27-eclipse-kim-min-jun', 'rs', 89, 0, 'BOT', 'LCK', 0, null),
+  ('rs27-carim', 'rs', 88, 0, 'JGL', 'LCK', 0, null),
+  ('rs27-panther-park-ji-ho', 'rs', 88, 0, 'TOP', 'LCK', 0, null),
+  ('rs27-hwichan', 'rs', 87, 0, 'MID', 'LCK', 0, null),
+  ('rs27-flip-kim-sang-wook', 'rs', 87, 0, 'MID', 'LCK', 0, null),
+  ('rs27-bluffing', 'rs', 86, 0, 'SUP', 'LCK', 0, null),
+  ('rs27-oddeye', 'rs', 86, 0, 'BOT', 'LCK', 0, null),
+  ('rs27-janus-eom-ye-jun', 'rs', 86, 0, 'TOP', 'LCK', 0, null),
+  ('rs27-mihawk', 'rs', 85, 0, 'JGL', 'LCK', 0, null),
+  ('rs27-valiant-han-kang-hyun', 'rs', 85, 0, 'MID', 'LCK', 0, null),
+  ('rs27-fenrir-park-kang-jun', 'rs', 85, 0, 'BOT', 'LCK', 0, null),
+  ('rs27-garden-seol-jeong-won', 'rs', 84, 0, 'MID', 'LCK', 0, null),
+  ('rs27-jackal-lee-su-min', 'rs', 84, 0, 'JGL', 'LCK', 0, null),
+  ('rs27-cracker-lee-jeong-wook', 'rs', 83, 0, 'MID', 'LCK', 0, null),
+  ('rs27-lucy-hyun-soo-hoon', 'rs', 82, 0, 'BOT', 'LCK', 0, null),
+  ('rs27-lazyfeel', 'rs', 82, 0, 'BOT', 'LCK', 0, null),
+  ('rs27-solid-nam-hyeon-seo', 'rs', 81, 0, 'JGL', 'LCK', 0, null),
+  ('rs27-grizzly', 'rs', 80, 0, 'JGL', 'LCK', 0, null),
+  ('icon-smeb', 'icon', 105, 0, 'TOP', 'LCK', 0, null),
+  ('icon-cuvee', 'icon', 104, 0, 'TOP', 'LCK', 0, null),
+  ('icon-khan', 'icon', 106, 0, 'TOP', 'LCK', 0, null),
+  ('icon-bengi', 'icon', 106, 0, 'JGL', 'LCK', 0, null),
+  ('icon-score', 'icon', 105, 0, 'JGL', 'LCK', 0, null),
+  ('icon-peanut', 'icon', 107, 0, 'JGL', 'LCK', 0, null),
+  ('icon-faker', 'icon', 119, 0, 'MID', 'LCK', 0, null),
+  ('icon-kuro', 'icon', 105, 0, 'MID', 'LCK', 0, null),
+  ('icon-pawn', 'icon', 107, 0, 'MID', 'LCK', 0, null),
+  ('icon-bang', 'icon', 109, 0, 'BOT', 'LCK', 0, null),
+  ('icon-pray', 'icon', 112, 0, 'BOT', 'LCK', 0, null),
+  ('icon-deft', 'icon', 107, 0, 'BOT', 'LCK', 0, null),
+  ('icon-wolf', 'icon', 107, 0, 'SUP', 'LCK', 0, null),
+  ('icon-madlife', 'icon', 104, 0, 'SUP', 'LCK', 0, null),
+  ('icon-gorilla', 'icon', 106, 0, 'SUP', 'LCK', 0, null),
+  ('icon-mata', 'icon', 107, 0, 'SUP', 'LCK', 0, null),
+  ('icon-beryl', 'icon', 107, 0, 'SUP', 'LCK', 0, null),
+  ('icon-theshy', 'icon', 110, 0, 'TOP', 'LPL', 0, null),
+  ('icon-369', 'icon', 104, 0, 'TOP', 'LPL', 0, null),
+  ('icon-clearlove', 'icon', 106, 0, 'JGL', 'LPL', 0, null),
+  ('icon-mlxg', 'icon', 104, 0, 'JGL', 'LPL', 0, null),
+  ('icon-karsa', 'icon', 105, 0, 'JGL', 'LPL', 0, null),
+  ('icon-rookie', 'icon', 106, 0, 'MID', 'LPL', 0, null),
+  ('icon-doinb', 'icon', 106, 0, 'MID', 'LPL', 0, null),
+  ('icon-scout', 'icon', 106, 0, 'MID', 'LPL', 0, null),
+  ('icon-cool', 'icon', 104, 0, 'MID', 'LPL', 0, null),
+  ('icon-uzi', 'icon', 113, 0, 'BOT', 'LPL', 0, null),
+  ('icon-jackeylove', 'icon', 107, 0, 'BOT', 'LPL', 0, null),
+  ('icon-ming', 'icon', 107, 0, 'SUP', 'LPL', 0, null),
+  ('icon-meiko', 'icon', 108, 0, 'SUP', 'LPL', 0, null),
+  ('icon-soaz', 'icon', 103, 0, 'TOP', 'LEC', 0, null),
+  ('icon-odoamne', 'icon', 102, 0, 'TOP', 'LEC', 0, null),
+  ('icon-wunder', 'icon', 103, 0, 'TOP', 'LEC', 0, null),
+  ('icon-jankos', 'icon', 104, 0, 'JGL', 'LEC', 0, null),
+  ('icon-diamondprox', 'icon', 100, 0, 'JGL', 'LEC', 0, null),
+  ('icon-caps', 'icon', 106, 0, 'MID', 'LEC', 0, null),
+  ('icon-xpeke', 'icon', 102, 0, 'MID', 'LEC', 0, null),
+  ('icon-froggen', 'icon', 101, 0, 'MID', 'LEC', 0, null),
+  ('icon-powerofevil', 'icon', 101, 0, 'MID', 'LEC', 0, null),
+  ('icon-rekkles', 'icon', 103, 0, 'BOT', 'LEC', 0, null),
+  ('icon-perkz', 'icon', 104, 0, 'BOT', 'LEC', 0, null),
+  ('icon-upset', 'icon', 101, 0, 'BOT', 'LEC', 0, null),
+  ('icon-yellowstar', 'icon', 102, 0, 'SUP', 'LEC', 0, null),
+  ('icon-mikyx', 'icon', 104, 0, 'SUP', 'LEC', 0, null),
+  ('icon-hylissang', 'icon', 103, 0, 'SUP', 'LEC', 0, null),
+  ('icon-dyrus', 'icon', 100, 0, 'TOP', 'LCS', 0, null),
+  ('icon-hauntzer', 'icon', 101, 0, 'TOP', 'LCS', 0, null),
+  ('icon-licorice', 'icon', 101, 0, 'TOP', 'LCS', 0, null),
+  ('icon-meteos', 'icon', 102, 0, 'JGL', 'LCS', 0, null),
+  ('icon-svenskeren', 'icon', 102, 0, 'JGL', 'LCS', 0, null),
+  ('icon-xmithie', 'icon', 102, 0, 'JGL', 'LCS', 0, null),
+  ('icon-bjergsen', 'icon', 103, 0, 'MID', 'LCS', 0, null),
+  ('icon-jensen', 'icon', 102, 0, 'MID', 'LCS', 0, null),
+  ('icon-doublelift', 'icon', 103, 0, 'BOT', 'LCS', 0, null),
+  ('icon-sneaky', 'icon', 103, 0, 'BOT', 'LCS', 0, null),
+  ('icon-zven', 'icon', 103, 0, 'BOT', 'LCS', 0, null),
+  ('icon-aphromoo', 'icon', 101, 0, 'SUP', 'LCS', 0, null),
+  ('icon-xpecial', 'icon', 100, 0, 'SUP', 'LCS', 0, null),
+  ('edo-park-jun-seok', 'staff', 84, 13, 'COACH', 'LCK', 0, '{"draft":17,"manage":16,"tactic":13,"develop":13}'),
+  ('lira', 'staff', 71, 12, 'COACH', 'LCK', 0, '{"draft":12,"manage":10,"tactic":14,"develop":12}'),
+  ('rather', 'staff', 82, 19, 'COACH', 'LCK', 0, '{"draft":14,"manage":13,"tactic":12,"develop":19}'),
+  ('ggoong', 'staff', 77, 12, 'COACH', 'LCK', 0, '{"draft":12,"manage":13,"tactic":14,"develop":12}'),
+  ('minit', 'staff', 76, 9, 'COACH', 'LCK', 0, '{"draft":17,"manage":11,"tactic":13,"develop":9}'),
+  ('cvmax', 'staff', 98, 20, 'COACH', 'LCK', 0, '{"draft":17,"manage":20,"tactic":19,"develop":20}'),
+  ('hachani', 'staff', 79, 12, 'COACH', 'LCK', 0, '{"draft":14,"manage":16,"tactic":13,"develop":12}'),
+  ('poohmandu', 'staff', 74, 13, 'COACH', 'LCK', 0, '{"draft":13,"manage":10,"tactic":14,"develop":13}'),
+  ('lyn', 'staff', 81, 12, 'COACH', 'LCK', 0, '{"draft":14,"manage":16,"tactic":16,"develop":12}'),
+  ('nova-park-chan-ho', 'staff', 85, 16, 'COACH', 'LCK', 0, '{"draft":14,"manage":16,"tactic":15,"develop":16}'),
+  ('ryu', 'staff', 97, 19, 'COACH', 'LCK', 0, '{"draft":19,"manage":18,"tactic":19,"develop":19}'),
+  ('duke-lee-ho-seong', 'staff', 69, 12, 'COACH', 'LCK', 0, '{"draft":11,"manage":12,"tactic":11,"develop":12}'),
+  ('ssong', 'staff', 76, 11, 'COACH', 'LCK', 0, '{"draft":11,"manage":16,"tactic":11,"develop":11}'),
+  ('homme', 'staff', 83, 15, 'COACH', 'LCK', 0, '{"draft":16,"manage":12,"tactic":16,"develop":15}'),
+  ('mowgli', 'staff', 88, 16, 'COACH', 'LCK', 0, '{"draft":14,"manage":19,"tactic":13,"develop":16}'),
+  ('sin-yeon-hyeong-mo', 'staff', 79, 12, 'COACH', 'LCK', 0, '{"draft":19,"manage":12,"tactic":14,"develop":12}'),
+  ('joker-cho-jae-eup', 'staff', 82, 16, 'COACH', 'LCK', 0, '{"draft":17,"manage":13,"tactic":11,"develop":16}'),
+  ('naehyun', 'staff', 74, 8, 'COACH', 'LCK', 0, '{"draft":14,"manage":15,"tactic":14,"develop":8}'),
+  ('saroo', 'staff', 74, 10, 'COACH', 'LCK', 0, '{"draft":15,"manage":14,"tactic":12,"develop":10}'),
+  ('museong', 'staff', 78, 16, 'COACH', 'LCK', 0, '{"draft":14,"manage":10,"tactic":15,"develop":16}'),
+  ('score', 'staff', 85, 17, 'COACH', 'LCK', 0, '{"draft":14,"manage":17,"tactic":14,"develop":17}'),
+  ('sonstar', 'staff', 81, 13, 'COACH', 'LCK', 0, '{"draft":16,"manage":13,"tactic":16,"develop":13}'),
+  ('chelly-park-seung-jin', 'staff', 72, 10, 'COACH', 'LCK', 0, '{"draft":16,"manage":13,"tactic":10,"develop":10}'),
+  ('crazy-kim-jae-hee', 'staff', 78, 12, 'COACH', 'LCK', 0, '{"draft":14,"manage":13,"tactic":16,"develop":12}'),
+  ('dandy', 'staff', 79, 16, 'COACH', 'LCK', 0, '{"draft":14,"manage":11,"tactic":14,"develop":16}'),
+  ('easyhoon', 'staff', 77, 15, 'COACH', 'LCK', 0, '{"draft":13,"manage":11,"tactic":15,"develop":15}'),
+  ('mata', 'staff', 84, 19, 'COACH', 'LCK', 0, '{"draft":15,"manage":16,"tactic":11,"develop":19}'),
+  ('tom-im-jae-hyeon', 'staff', 96, 17, 'COACH', 'LCK', 0, '{"draft":18,"manage":20,"tactic":19,"develop":17}'),
+  ('bigwei', 'staff', 91, 16, 'COACH', 'LPL', 0, '{"draft":17,"manage":19,"tactic":16,"develop":16}'),
+  ('despa1r', 'staff', 79, 15, 'COACH', 'LPL', 0, '{"draft":9,"manage":18,"tactic":14,"develop":15}'),
+  ('teacherma', 'staff', 71, 15, 'COACH', 'LPL', 0, '{"draft":11,"manage":12,"tactic":10,"develop":15}'),
+  ('ben', 'staff', 86, 15, 'COACH', 'LPL', 0, '{"draft":17,"manage":15,"tactic":15,"develop":15}'),
+  ('chieh', 'staff', 80, 11, 'COACH', 'LPL', 0, '{"draft":14,"manage":15,"tactic":16,"develop":11}'),
+  ('daeny', 'staff', 94, 16, 'COACH', 'LPL', 0, '{"draft":20,"manage":17,"tactic":19,"develop":16}'),
+  ('zyb', 'staff', 84, 15, 'COACH', 'LPL', 0, '{"draft":19,"manage":14,"tactic":12,"develop":15}'),
+  ('liet', 'staff', 74, 9, 'COACH', 'LPL', 0, '{"draft":15,"manage":11,"tactic":15,"develop":9}'),
+  ('maokai-yang-ji-song', 'staff', 81, 13, 'COACH', 'LPL', 0, '{"draft":11,"manage":16,"tactic":15,"develop":13}'),
+  ('mni', 'staff', 78, 18, 'COACH', 'LPL', 0, '{"draft":11,"manage":15,"tactic":11,"develop":18}'),
+  ('chengz', 'staff', 68, 8, 'COACH', 'LPL', 0, '{"draft":11,"manage":12,"tactic":14,"develop":8}'),
+  ('fury-lee-jin-yong', 'staff', 75, 13, 'COACH', 'LPL', 0, '{"draft":15,"manage":12,"tactic":12,"develop":13}'),
+  ('helper-kwon-yeong-jae', 'staff', 75, 14, 'COACH', 'LPL', 0, '{"draft":15,"manage":9,"tactic":13,"develop":14}'),
+  ('kezman', 'staff', 87, 16, 'COACH', 'LPL', 0, '{"draft":16,"manage":17,"tactic":15,"develop":16}'),
+  ('tabe', 'staff', 86, 19, 'COACH', 'LPL', 0, '{"draft":11,"manage":16,"tactic":15,"develop":19}'),
+  ('xiaobai', 'staff', 79, 14, 'COACH', 'LPL', 0, '{"draft":14,"manage":16,"tactic":12,"develop":14}'),
+  ('zoom', 'staff', 77, 17, 'COACH', 'LPL', 0, '{"draft":11,"manage":14,"tactic":12,"develop":17}'),
+  ('1874', 'staff', 74, 12, 'COACH', 'LPL', 0, '{"draft":12,"manage":11,"tactic":13,"develop":12}'),
+  ('chelizi', 'staff', 65, 12, 'COACH', 'LPL', 0, '{"draft":14,"manage":5,"tactic":10,"develop":12}'),
+  ('lvmao', 'staff', 72, 9, 'COACH', 'LPL', 0, '{"draft":11,"manage":11,"tactic":15,"develop":9}'),
+  ('xiasu', 'staff', 67, 14, 'COACH', 'LPL', 0, '{"draft":10,"manage":8,"tactic":12,"develop":14}'),
+  ('maizijian', 'staff', 74, 14, 'COACH', 'LPL', 0, '{"draft":13,"manage":13,"tactic":9,"develop":14}'),
+  ('renzhe', 'staff', 62, 8, 'COACH', 'LPL', 0, '{"draft":13,"manage":9,"tactic":8,"develop":8}'),
+  ('694', 'staff', 77, 9, 'COACH', 'LPL', 0, '{"draft":14,"manage":16,"tactic":15,"develop":9}'),
+  ('jinjin-jin-guang-hua', 'staff', 81, 15, 'COACH', 'LPL', 0, '{"draft":17,"manage":12,"tactic":12,"develop":15}'),
+  ('benny-lien-hsiu-chi', 'staff', 67, 6, 'COACH', 'LPL', 0, '{"draft":12,"manage":11,"tactic":14,"develop":6}'),
+  ('noname-zhou-qi-lin', 'staff', 82, 12, 'COACH', 'LPL', 0, '{"draft":16,"manage":12,"tactic":16,"develop":12}'),
+  ('bobo-he-wen-bo', 'staff', 80, 15, 'COACH', 'LPL', 0, '{"draft":13,"manage":14,"tactic":14,"develop":15}'),
+  ('leo-li-yu-ming', 'staff', 75, 14, 'COACH', 'LPL', 0, '{"draft":11,"manage":14,"tactic":12,"develop":14}'),
+  ('poppy-chang-po-hao', 'staff', 81, 16, 'COACH', 'LPL', 0, '{"draft":14,"manage":13,"tactic":13,"develop":16}'),
+  ('clearlove', 'staff', 79, 16, 'COACH', 'LPL', 0, '{"draft":16,"manage":13,"tactic":10,"develop":16}'),
+  ('shine-shin-dong-wook', 'staff', 73, 11, 'COACH', 'LPL', 0, '{"draft":12,"manage":16,"tactic":12,"develop":11}'),
+  ('tselin', 'staff', 73, 14, 'COACH', 'LPL', 0, '{"draft":17,"manage":10,"tactic":8,"develop":14}'),
+  ('gaax', 'staff', 67, 10, 'COACH', 'LEC', 0, '{"draft":10,"manage":7,"tactic":14,"develop":10}'),
+  ('grabbz', 'staff', 87, 17, 'COACH', 'LEC', 0, '{"draft":18,"manage":13,"tactic":13,"develop":17}'),
+  ('odoamne', 'staff', 82, 16, 'COACH', 'LEC', 0, '{"draft":13,"manage":17,"tactic":14,"develop":16}'),
+  ('memento', 'staff', 77, 12, 'COACH', 'LEC', 0, '{"draft":13,"manage":16,"tactic":11,"develop":12}'),
+  ('perkz', 'staff', 87, 18, 'COACH', 'LEC', 0, '{"draft":19,"manage":16,"tactic":9,"develop":18}'),
+  ('rodrigo', 'staff', 84, 15, 'COACH', 'LEC', 0, '{"draft":15,"manage":17,"tactic":14,"develop":15}'),
+  ('guilhoto', 'staff', 81, 13, 'COACH', 'LEC', 0, '{"draft":13,"manage":12,"tactic":16,"develop":13}'),
+  ('maxlore', 'staff', 69, 13, 'COACH', 'LEC', 0, '{"draft":13,"manage":11,"tactic":9,"develop":13}'),
+  ('rhuckz', 'staff', 68, 9, 'COACH', 'LEC', 0, '{"draft":11,"manage":13,"tactic":11,"develop":9}'),
+  ('reapered', 'staff', 73, 12, 'COACH', 'LEC', 0, '{"draft":10,"manage":13,"tactic":13,"develop":12}'),
+  ('zeph', 'staff', 72, 15, 'COACH', 'LEC', 0, '{"draft":13,"manage":10,"tactic":10,"develop":15}'),
+  ('alphari', 'staff', 76, 13, 'COACH', 'LEC', 0, '{"draft":11,"manage":13,"tactic":13,"develop":13}'),
+  ('independent', 'staff', 74, 10, 'COACH', 'LEC', 0, '{"draft":15,"manage":13,"tactic":13,"develop":10}'),
+  ('melzhet', 'staff', 79, 13, 'COACH', 'LEC', 0, '{"draft":18,"manage":9,"tactic":14,"develop":13}'),
+  ('gotoone', 'staff', 67, 11, 'COACH', 'LEC', 0, '{"draft":10,"manage":12,"tactic":11,"develop":11}'),
+  ('lopon', 'staff', 70, 12, 'COACH', 'LEC', 0, '{"draft":10,"manage":11,"tactic":14,"develop":12}'),
+  ('therock', 'staff', 78, 18, 'COACH', 'LEC', 0, '{"draft":8,"manage":11,"tactic":13,"develop":18}'),
+  ('cabochard', 'staff', 71, 14, 'COACH', 'LEC', 0, '{"draft":10,"manage":15,"tactic":8,"develop":14}'),
+  ('jujutw0', 'staff', 65, 12, 'COACH', 'LEC', 0, '{"draft":9,"manage":11,"tactic":9,"develop":12}'),
+  ('menq', 'staff', 68, 14, 'COACH', 'LEC', 0, '{"draft":8,"manage":8,"tactic":14,"develop":14}'),
+  ('striker-yanis-kella', 'staff', 70, 9, 'COACH', 'LEC', 0, '{"draft":13,"manage":10,"tactic":12,"develop":9}'),
+  ('baguette-coach', 'staff', 77, 15, 'COACH', 'LEC', 0, '{"draft":15,"manage":14,"tactic":8,"develop":15}'),
+  ('duffman', 'staff', 68, 10, 'COACH', 'LEC', 0, '{"draft":10,"manage":13,"tactic":12,"develop":10}'),
+  ('own3r-david-rodriguez-de-la-torre', 'staff', 67, 11, 'COACH', 'LEC', 0, '{"draft":13,"manage":11,"tactic":6,"develop":11}'),
+  ('hidon', 'staff', 68, 9, 'COACH', 'LEC', 0, '{"draft":12,"manage":15,"tactic":9,"develop":9}'),
+  ('mithy', 'staff', 68, 9, 'COACH', 'LEC', 0, '{"draft":14,"manage":8,"tactic":14,"develop":9}'),
+  ('nukeduck', 'staff', 77, 12, 'COACH', 'LEC', 0, '{"draft":12,"manage":15,"tactic":10,"develop":12}'),
+  ('arvindir', 'staff', 64, 10, 'COACH', 'LEC', 0, '{"draft":13,"manage":9,"tactic":8,"develop":10}'),
+  ('garih', 'staff', 67, 11, 'COACH', 'LEC', 0, '{"draft":11,"manage":12,"tactic":9,"develop":11}'),
+  ('pad', 'staff', 76, 8, 'COACH', 'LEC', 0, '{"draft":14,"manage":17,"tactic":11,"develop":8}'),
+  ('arrow', 'staff', 75, 15, 'COACH', 'LCS', 0, '{"draft":16,"manage":9,"tactic":13,"develop":15}'),
+  ('iwdominate', 'staff', 77, 17, 'COACH', 'LCS', 0, '{"draft":15,"manage":11,"tactic":7,"develop":17}'),
+  ('veigar-v2', 'staff', 68, 14, 'COACH', 'LCS', 0, '{"draft":8,"manage":14,"tactic":9,"develop":14}'),
+  ('yamatocannon', 'staff', 76, 15, 'COACH', 'LCS', 0, '{"draft":14,"manage":12,"tactic":12,"develop":15}'),
+  ('emi', 'staff', 66, 10, 'COACH', 'LCS', 0, '{"draft":14,"manage":5,"tactic":13,"develop":10}'),
+  ('swiffer', 'staff', 76, 12, 'COACH', 'LCS', 0, '{"draft":11,"manage":13,"tactic":15,"develop":12}'),
+  ('ido', 'staff', 76, 12, 'COACH', 'LCS', 0, '{"draft":12,"manage":10,"tactic":16,"develop":12}'),
+  ('apollo-apollo-price', 'staff', 67, 13, 'COACH', 'LCS', 0, '{"draft":8,"manage":10,"tactic":11,"develop":13}'),
+  ('thinkcard', 'staff', 85, 16, 'COACH', 'LCS', 0, '{"draft":12,"manage":15,"tactic":16,"develop":16}'),
+  ('reignover', 'staff', 87, 16, 'COACH', 'LCS', 0, '{"draft":15,"manage":15,"tactic":17,"develop":16}'),
+  ('rigby', 'staff', 72, 12, 'COACH', 'LCS', 0, '{"draft":13,"manage":13,"tactic":10,"develop":12}'),
+  ('dayos', 'staff', 75, 10, 'COACH', 'LCS', 0, '{"draft":11,"manage":15,"tactic":13,"develop":10}'),
+  ('goldenglue', 'staff', 71, 15, 'COACH', 'LCS', 0, '{"draft":10,"manage":12,"tactic":8,"develop":15}'),
+  ('damonte', 'staff', 64, 11, 'COACH', 'LCS', 0, '{"draft":9,"manage":9,"tactic":10,"develop":11}'),
+  ('reven-seong-sang-hyeon', 'staff', 77, 12, 'COACH', 'LCS', 0, '{"draft":12,"manage":9,"tactic":16,"develop":12}'),
+  ('spawn-jake-tiberi', 'staff', 80, 11, 'COACH', 'LCS', 0, '{"draft":17,"manage":13,"tactic":13,"develop":11}'),
+  ('spookz', 'staff', 71, 12, 'COACH', 'LCS', 0, '{"draft":13,"manage":13,"tactic":10,"develop":12}'),
+  ('yondaime', 'staff', 67, 9, 'COACH', 'LPL', 0, '{"draft":8,"manage":14,"tactic":12,"develop":9}'),
+  ('screamm', 'staff', 68, 10, 'COACH', 'LPL', 0, '{"draft":18,"manage":7,"tactic":10,"develop":10}'),
+  ('yuzhang', 'staff', 74, 10, 'COACH', 'LPL', 0, '{"draft":11,"manage":14,"tactic":14,"develop":10}'),
+  ('mat-bronze-levi', 'mat', 80, 0, 'JGL', 'VCS', 0, null),
+  ('mat-bronze-optimus', 'mat', 80, 0, 'MID', 'VCS', 0, null),
+  ('mat-bronze-zeros', 'mat', 80, 0, 'TOP', 'VCS', 0, null),
+  ('mat-bronze-kiaya', 'mat', 80, 0, 'TOP', 'VCS', 0, null),
+  ('mat-bronze-palette', 'mat', 80, 0, 'SUP', 'VCS', 0, null),
+  ('mat-bronze-slayder', 'mat', 80, 0, 'BOT', 'VCS', 0, null),
+  ('mat-bronze-maple', 'mat', 80, 0, 'MID', 'PCS', 0, null),
+  ('mat-bronze-westdoor', 'mat', 80, 0, 'MID', 'PCS', 0, null),
+  ('mat-bronze-ziv', 'mat', 80, 0, 'TOP', 'PCS', 0, null),
+  ('mat-bronze-swordart', 'mat', 80, 0, 'SUP', 'PCS', 0, null),
+  ('mat-bronze-bebe', 'mat', 80, 0, 'BOT', 'PCS', 0, null),
+  ('mat-bronze-hanabi', 'mat', 80, 0, 'TOP', 'PCS', 0, null),
+  ('mat-bronze-evi', 'mat', 80, 0, 'TOP', 'LJL', 0, null),
+  ('mat-bronze-ceros', 'mat', 80, 0, 'MID', 'LJL', 0, null),
+  ('mat-bronze-yutapon', 'mat', 80, 0, 'BOT', 'LJL', 0, null),
+  ('mat-bronze-steal', 'mat', 80, 0, 'JGL', 'LJL', 0, null),
+  ('mat-bronze-brtt', 'mat', 80, 0, 'BOT', 'CBLOL', 0, null),
+  ('mat-bronze-robo', 'mat', 80, 0, 'TOP', 'CBLOL', 0, null),
+  ('mat-bronze-tinowns', 'mat', 80, 0, 'MID', 'CBLOL', 0, null),
+  ('mat-bronze-titan', 'mat', 80, 0, 'BOT', 'CBLOL', 0, null),
+  ('mat-bronze-ranger', 'mat', 80, 0, 'JGL', 'CBLOL', 0, null),
+  ('mat-bronze-oddie', 'mat', 80, 0, 'JGL', 'LLA', 0, null),
+  ('mat-bronze-closer', 'mat', 80, 0, 'JGL', 'TCL', 0, null),
+  ('mat-bronze-edward', 'mat', 80, 0, 'SUP', 'LCL', 0, null),
+  ('mat-bronze-darien', 'mat', 80, 0, 'TOP', 'LCL', 0, null),
+  ('mat-silver-levi', 'mat', 86, 0, 'JGL', 'VCS', 0, null),
+  ('mat-silver-optimus', 'mat', 86, 0, 'MID', 'VCS', 0, null),
+  ('mat-silver-zeros', 'mat', 86, 0, 'TOP', 'VCS', 0, null),
+  ('mat-silver-kiaya', 'mat', 86, 0, 'TOP', 'VCS', 0, null),
+  ('mat-silver-palette', 'mat', 86, 0, 'SUP', 'VCS', 0, null),
+  ('mat-silver-slayder', 'mat', 86, 0, 'BOT', 'VCS', 0, null),
+  ('mat-silver-maple', 'mat', 86, 0, 'MID', 'PCS', 0, null),
+  ('mat-silver-westdoor', 'mat', 86, 0, 'MID', 'PCS', 0, null),
+  ('mat-silver-ziv', 'mat', 86, 0, 'TOP', 'PCS', 0, null),
+  ('mat-silver-swordart', 'mat', 86, 0, 'SUP', 'PCS', 0, null),
+  ('mat-silver-bebe', 'mat', 86, 0, 'BOT', 'PCS', 0, null),
+  ('mat-silver-hanabi', 'mat', 86, 0, 'TOP', 'PCS', 0, null),
+  ('mat-silver-evi', 'mat', 86, 0, 'TOP', 'LJL', 0, null),
+  ('mat-silver-ceros', 'mat', 86, 0, 'MID', 'LJL', 0, null),
+  ('mat-silver-yutapon', 'mat', 86, 0, 'BOT', 'LJL', 0, null),
+  ('mat-silver-steal', 'mat', 86, 0, 'JGL', 'LJL', 0, null),
+  ('mat-silver-brtt', 'mat', 86, 0, 'BOT', 'CBLOL', 0, null),
+  ('mat-silver-robo', 'mat', 86, 0, 'TOP', 'CBLOL', 0, null),
+  ('mat-silver-tinowns', 'mat', 86, 0, 'MID', 'CBLOL', 0, null),
+  ('mat-silver-titan', 'mat', 86, 0, 'BOT', 'CBLOL', 0, null),
+  ('mat-silver-ranger', 'mat', 86, 0, 'JGL', 'CBLOL', 0, null),
+  ('mat-silver-oddie', 'mat', 86, 0, 'JGL', 'LLA', 0, null),
+  ('mat-silver-closer', 'mat', 86, 0, 'JGL', 'TCL', 0, null),
+  ('mat-silver-edward', 'mat', 86, 0, 'SUP', 'LCL', 0, null),
+  ('mat-silver-darien', 'mat', 86, 0, 'TOP', 'LCL', 0, null),
+  ('mat-gold-levi', 'mat', 91, 0, 'JGL', 'VCS', 0, null),
+  ('mat-gold-optimus', 'mat', 91, 0, 'MID', 'VCS', 0, null),
+  ('mat-gold-zeros', 'mat', 91, 0, 'TOP', 'VCS', 0, null),
+  ('mat-gold-kiaya', 'mat', 91, 0, 'TOP', 'VCS', 0, null),
+  ('mat-gold-palette', 'mat', 91, 0, 'SUP', 'VCS', 0, null),
+  ('mat-gold-slayder', 'mat', 91, 0, 'BOT', 'VCS', 0, null),
+  ('mat-gold-maple', 'mat', 91, 0, 'MID', 'PCS', 0, null),
+  ('mat-gold-westdoor', 'mat', 91, 0, 'MID', 'PCS', 0, null),
+  ('mat-gold-ziv', 'mat', 91, 0, 'TOP', 'PCS', 0, null),
+  ('mat-gold-swordart', 'mat', 91, 0, 'SUP', 'PCS', 0, null),
+  ('mat-gold-bebe', 'mat', 91, 0, 'BOT', 'PCS', 0, null),
+  ('mat-gold-hanabi', 'mat', 91, 0, 'TOP', 'PCS', 0, null),
+  ('mat-gold-evi', 'mat', 91, 0, 'TOP', 'LJL', 0, null),
+  ('mat-gold-ceros', 'mat', 91, 0, 'MID', 'LJL', 0, null),
+  ('mat-gold-yutapon', 'mat', 91, 0, 'BOT', 'LJL', 0, null),
+  ('mat-gold-steal', 'mat', 91, 0, 'JGL', 'LJL', 0, null),
+  ('mat-gold-brtt', 'mat', 91, 0, 'BOT', 'CBLOL', 0, null),
+  ('mat-gold-robo', 'mat', 91, 0, 'TOP', 'CBLOL', 0, null),
+  ('mat-gold-tinowns', 'mat', 91, 0, 'MID', 'CBLOL', 0, null),
+  ('mat-gold-titan', 'mat', 91, 0, 'BOT', 'CBLOL', 0, null),
+  ('mat-gold-ranger', 'mat', 91, 0, 'JGL', 'CBLOL', 0, null),
+  ('mat-gold-oddie', 'mat', 91, 0, 'JGL', 'LLA', 0, null),
+  ('mat-gold-closer', 'mat', 91, 0, 'JGL', 'TCL', 0, null),
+  ('mat-gold-edward', 'mat', 91, 0, 'SUP', 'LCL', 0, null),
+  ('mat-gold-darien', 'mat', 91, 0, 'TOP', 'LCL', 0, null),
+  ('mat-dia-levi', 'mat', 95, 0, 'JGL', 'VCS', 0, null),
+  ('mat-dia-optimus', 'mat', 95, 0, 'MID', 'VCS', 0, null),
+  ('mat-dia-zeros', 'mat', 95, 0, 'TOP', 'VCS', 0, null),
+  ('mat-dia-kiaya', 'mat', 95, 0, 'TOP', 'VCS', 0, null),
+  ('mat-dia-palette', 'mat', 95, 0, 'SUP', 'VCS', 0, null),
+  ('mat-dia-slayder', 'mat', 95, 0, 'BOT', 'VCS', 0, null),
+  ('mat-dia-maple', 'mat', 95, 0, 'MID', 'PCS', 0, null),
+  ('mat-dia-westdoor', 'mat', 95, 0, 'MID', 'PCS', 0, null),
+  ('mat-dia-ziv', 'mat', 95, 0, 'TOP', 'PCS', 0, null),
+  ('mat-dia-swordart', 'mat', 95, 0, 'SUP', 'PCS', 0, null),
+  ('mat-dia-bebe', 'mat', 95, 0, 'BOT', 'PCS', 0, null),
+  ('mat-dia-hanabi', 'mat', 95, 0, 'TOP', 'PCS', 0, null),
+  ('mat-dia-evi', 'mat', 95, 0, 'TOP', 'LJL', 0, null),
+  ('mat-dia-ceros', 'mat', 95, 0, 'MID', 'LJL', 0, null),
+  ('mat-dia-yutapon', 'mat', 95, 0, 'BOT', 'LJL', 0, null),
+  ('mat-dia-steal', 'mat', 95, 0, 'JGL', 'LJL', 0, null),
+  ('mat-dia-brtt', 'mat', 95, 0, 'BOT', 'CBLOL', 0, null),
+  ('mat-dia-robo', 'mat', 95, 0, 'TOP', 'CBLOL', 0, null),
+  ('mat-dia-tinowns', 'mat', 95, 0, 'MID', 'CBLOL', 0, null),
+  ('mat-dia-titan', 'mat', 95, 0, 'BOT', 'CBLOL', 0, null),
+  ('mat-dia-ranger', 'mat', 95, 0, 'JGL', 'CBLOL', 0, null),
+  ('mat-dia-oddie', 'mat', 95, 0, 'JGL', 'LLA', 0, null),
+  ('mat-dia-closer', 'mat', 95, 0, 'JGL', 'TCL', 0, null),
+  ('mat-dia-edward', 'mat', 95, 0, 'SUP', 'LCL', 0, null),
+  ('mat-dia-darien', 'mat', 95, 0, 'TOP', 'LCL', 0, null)
+on conflict (id, kind) do update set ovr = excluded.ovr, dev = excluded.dev, role = excluded.role, league = excluded.league, cl = excluded.cl, st = excluded.st;
+
+insert into public.fz_pack_spec (id, spec) values
+  ('start-TOP', '{"role":"TOP","n":1,"live":1,"mid":77,"k":2.5}'),
+  ('start-JGL', '{"role":"JGL","n":1,"live":1,"mid":77,"k":2.5}'),
+  ('start-MID', '{"role":"MID","n":1,"live":1,"mid":77,"k":2.5}'),
+  ('start-BOT', '{"role":"BOT","n":1,"live":1,"mid":77,"k":2.5}'),
+  ('start-SUP', '{"role":"SUP","n":1,"live":1,"mid":77,"k":2.5}'),
+  ('rookie', '{"n":3,"mid":72,"k":3}'),
+  ('pro', '{"n":5,"mid":80,"k":3}'),
+  ('role', '{"choose":"role","n":3,"mid":80,"k":3}'),
+  ('league', '{"choose":"league","n":5,"mid":80,"k":3}'),
+  ('plus', '{"n":5,"mid":82,"k":3,"sure":[80],"pity":1,"eMul":2}'),
+  ('highlight', '{"n":3,"mid":84,"k":3,"sure":[85],"pity":1,"eMul":2}'),
+  ('scout', '{"choose":"role","scout":1,"n":3,"min":80,"mid":86,"k":3,"pity":1,"eMul":2}'),
+  ('mega', '{"n":12,"mid":82,"k":3,"sure":[80,80,80],"pity":1,"eMul":2}'),
+  ('pickup', '{"n":3,"mid":84,"k":3,"sure":[85],"pity":1,"eMul":2,"pickup":25}'),
+  ('staff-start', '{"staff":1,"n":3,"mid":70,"k":3}'),
+  ('staff', '{"staff":1,"n":1,"mid":76,"k":3}'),
+  ('staff-field', '{"staff":1,"choose":"field","n":1,"mid":80,"k":3}'),
+  ('staff-prem', '{"staff":1,"n":3,"mid":82,"k":3,"sure":[80]}'),
+  ('icon-sure', '{"iconOnly":1,"n":1,"mid":101,"k":3}'),
+  ('worlds', '{"top":50,"n":1,"mid":101,"k":3}'),
+  ('msi', '{"top":100,"n":1,"mid":101,"k":3}'),
+  ('elite-pick', '{"live":1,"min":90,"flat":1,"scout":1,"n":3,"mid":95,"k":3}'),
+  ('adm-top50', '{"top":50,"n":1,"mid":80,"k":3}'),
+  ('adm-top100', '{"top":100,"n":1,"mid":80,"k":3}'),
+  ('adm-top200', '{"top":200,"n":1,"mid":80,"k":3}'),
+  ('adm-top1000', '{"top":1000,"n":1,"mid":80,"k":3}'),
+  ('adm-icon', '{"iconOnly":1,"flat":1,"n":1,"mid":101,"k":3}'),
+  ('mat', '{"mat":{"bronze":0.7,"silver":0.25,"gold":0.045,"dia":0.005},"n":3}'),
+  ('mat-gold', '{"mat":{"gold":0.9,"dia":0.1},"n":1}'),
+  ('icon-pick', '{"iconOnly":1,"choose":"league","scout":1,"n":3,"mid":101,"k":3}'),
+  ('rs27', '{"rsOnly":1,"n":1,"mid":86,"k":3}'),
+  ('rs27-85', '{"rsOnly":1,"min":85,"n":1,"mid":88,"k":3}'),
+  ('rs27-pick', '{"rsOnly":1,"min":88,"scout":1,"n":3,"mid":90,"k":3}'),
+  ('rs-up', '{"n":3,"mid":84,"k":3,"sure":[85],"rsMul":9,"pity":1,"eMul":2}'),
+  ('mat-win', '{"mat":{"bronze":0.75,"silver":0.22,"gold":0.03},"n":1}')
+on conflict (id) do update set spec = excluded.spec;
+
+insert into public.fz_const (k, v) values
+  ('PITY', '{"e":120,"i":600,"p":30}'),
+  ('CL_W', '0.25')
+on conflict (k) do update set v = excluded.v;
 
 insert into public.fz_tmpl_ev (base, league, kind, prize_kind, champ) values
   ('lck-cup', 'LCK', 'regular', 'regular', 'plus'),
@@ -3716,4 +3765,368 @@ do $$ declare f text; begin
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+
+
+-- ============================================================================
+-- 20261224000000_fz_draw.sql
+-- ============================================================================
+-- LM 27 판타지 서버 팩 뽑기 · 구단 가치 랭킹 (2.0.4)
+--   팩(상점 · 보상 · 미션 · 퍼즐 · 승리 재료 · 스타터)에서 나오는 카드를 서버가 뽑고 바로 서버 카드 기록에 넣는다
+--   확률 · 천장 · 픽업 · 스카우트는 js/packs.js(odds · open)와 같은 식 — 기준(카드 목록 · 팩 정의)은 20261223000001_fz_seed.sql
+--   픽업 2명은 서버가 주마다(실제 시간 월요일 0시) 정한다. 천장 · 스카우트 대기도 서버에
+--   받을 수 있는 팩(보상 · 미션 · 퍼즐 · 승리 재료 · 스타터)은 서버가 fz_ent에 쌓아 두고, 열 때 하나씩 쓴다
+--   판타지 구단 가치 랭킹은 서버 카드 기록으로 서버가 계산한다
+-- 적용: all-in-one.sql 안에 순서대로 (20261223000000_fz_verify.sql 다음)
+
+alter table public.fz_wallet add column if not exists pity_e int not null default 0;
+alter table public.fz_wallet add column if not exists pity_i int not null default 0;
+alter table public.fz_wallet add column if not exists pity_p int not null default 0;
+alter table public.fz_wallet add column if not exists next_cuid int not null default 1;
+alter table public.fz_wallet add column if not exists scout jsonb;
+alter table public.fz_wallet add column if not exists lucky text;
+create table if not exists public.fz_ent (uid uuid not null references auth.users (id) on delete cascade, pack text not null, n int not null default 0 check (n >= 0), primary key (uid, pack));
+alter table public.fz_ent enable row level security;
+revoke all on public.fz_ent from anon, authenticated;
+
+-- 주 번호 (js FzSrv.weekNo와 같음 — 한국 시간 월요일 0시)
+create or replace function public.fz_week_no() returns int language sql stable as $$ select floor((floor(extract(epoch from now() + interval '9 hours') / 86400) + 3) / 7)::int $$;
+-- 이번 주 픽업 2명: 현역 OVR 88+ 중 (주 번호로 섞어) 앞 2명
+create or replace function public.fz_pickups() returns text[] language sql stable security definer set search_path = public as $$
+  select coalesce(array_agg(id), '{}') from (select id from fz_pool where kind = 'live' and ovr >= 88 order by md5(id || ':' || fz_week_no()) limit 2) t $$;
+
+-- 팩 정의 + 고르기 ('role:TOP' = 탑 고정 라인 팩 · choose: role/league/field)
+create or replace function public.fz_spec(p_pack text, p_choose text) returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare pid text := split_part(p_pack, ':', 1); fx text := nullif(split_part(p_pack, ':', 2), ''); s jsonb; ch text := coalesce(fx, p_choose);
+begin
+  select spec into s from fz_pack_spec where fz_pack_spec.id = pid; if s is null then return null; end if;
+  if s ->> 'choose' = 'role' then s := s || jsonb_build_object('role', coalesce(case when ch in ('TOP', 'JGL', 'MID', 'BOT', 'SUP') then ch end, 'MID'));
+  elsif s ->> 'choose' = 'league' then s := s || jsonb_build_object('league', coalesce(case when ch in ('LCK', 'LPL', 'LEC', 'LCS') then ch end, 'LCK'));
+  elsif s ->> 'choose' = 'field' then s := s || jsonb_build_object('field', coalesce(case when ch in ('draft', 'manage', 'tactic', 'develop') then ch end, 'draft')); end if;
+  return s || jsonb_build_object('id', pid);
+end $$;
+
+-- 카드 1장 뽑기 (js Packs.odds + draw): 무게 = (ICON ×0.1) × (2군 ×CL_W) × (픽업 ×pickup) × (90+ ×eMul) × (RS ×rsMul) / (1 + e^((OVR − mid) / k))
+create or replace function public.fz_pick(q jsonb, ups text[]) returns public.fz_pool language plpgsql volatile security definer set search_path = public as $$
+declare rc fz_pool; tier text; r float; p float; clw float := (select v::text::float from fz_const where k = 'CL_W');
+begin
+  if q ? 'mat' then
+    r := random(); tier := null;
+    for tier, p in select key, value::text::float from jsonb_each(q -> 'mat') loop r := r - p; exit when r <= 0; end loop;
+    select * into rc from fz_pool where kind = 'mat' and id like 'mat-' || tier || '-%' order by random() limit 1;
+    return rc;
+  end if;
+  with L as (
+    select * from fz_pool c where
+      (case when (q ->> 'staff') is not null then c.kind = 'staff' when (q ->> 'iconOnly') is not null then c.kind = 'icon' when (q ->> 'rsOnly') is not null then c.kind = 'rs'
+            when (q ->> 'live') is not null then c.kind = 'live' else c.kind in ('live', 'rs', 'icon') end)
+      and (q ->> 'role' is null or c.role = q ->> 'role') and (q ->> 'league' is null or c.league = q ->> 'league')
+      and (coalesce((q ->> 'min')::int, 0) = 0 or c.ovr >= (q ->> 'min')::int)
+      and (q -> 'only' is null or c.id in (select jsonb_array_elements_text(q -> 'only')))
+  ), W as (
+    select L.*, case
+      when (q ->> 'flat') is not null then 1.0
+      when (q ->> 'top') is not null then case when L.kind <> 'staff' and L.id in (select id from L l2 where l2.kind <> 'staff' order by l2.ovr desc limit (q ->> 'top')::int) then 1.0 else 0 end
+      else (case when L.kind = 'icon' and (q ->> 'iconOnly') is null then 0.1 else 1 end) * (case when L.cl = 1 then clw else 1 end)
+        * (case when L.id = any (ups) then coalesce((q ->> 'pickup')::float, 3) else 1 end)
+        * (case when L.kind <> 'icon' and L.ovr >= 90 then coalesce((q ->> 'eMul')::float, 1) else 1 end)
+        * (case when L.kind = 'rs' then coalesce((q ->> 'rsMul')::float, 1) else 1 end)
+        / (1 + exp(((case when q ? 'field' then 30 + coalesce((L.st ->> (q ->> 'field'))::float, 0) * 3.4 else L.ovr end) - (q ->> 'mid')::float) / (q ->> 'k')::float))
+    end w from L
+  )
+  select id, kind, ovr, dev, role, league, cl, st into rc from W where w > 0 order by ln(random()) / w desc limit 1;
+  return rc;
+end $$;
+
+-- 팩 하나 열기 (js Packs.open): 확정 칸(sure) · 천장(ELITE 120 · ICON 600 · 픽업 30) · 픽업 확정 · 스카우트 중복 없음
+create or replace function public.fz_draw(p_uid uuid, p_pack text, p_choose text, p_extra jsonb default '{}') returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare s jsonb := fz_spec(p_pack, p_choose) || coalesce(p_extra, '{}'); W fz_wallet; P jsonb := (select v from fz_const where k = 'PITY'); ups text[] := fz_pickups();
+  q jsonb; out jsonb := '[]'; c fz_pool; i int; t int; force boolean; el boolean; pe int; pi int; pp int; n int;
+begin
+  if s is null then raise exception '없는 팩: %', p_pack; end if;
+  select * into W from fz_wallet where uid = p_uid for update;
+  pe := W.pity_e; pi := W.pity_i; pp := W.pity_p; n := coalesce((s ->> 'n')::int, 1);
+  if s ? 'mat' then
+    for i in 1 .. n loop c := fz_pick(s, ups); out := out || jsonb_build_object('id', c.id, 'k', c.kind, 'o', c.ovr); end loop;
+    return out;
+  end if;
+  force := (s ->> 'pickup') is not null and pp >= (P ->> 'p')::int - 1;
+  for i in 0 .. n - 1 loop
+    q := s || jsonb_build_object('min', greatest(coalesce((s ->> 'min')::int, 0), coalesce((s -> 'sure' ->> i)::int, 0)));
+    if (s ->> 'pity') is not null then
+      if pi >= (P ->> 'i')::int - 1 then q := q || '{"iconOnly": 1, "min": 0}';
+      elsif pe >= (P ->> 'e')::int - 1 then q := q || '{"min": 90}';
+      elsif pe > (P ->> 'e')::int * .8 then q := q || jsonb_build_object('eMul', coalesce((s ->> 'eMul')::float, 1) + 4 * (pe - (P ->> 'e')::int * .8) / ((P ->> 'e')::int * .2));
+      end if;
+    end if;
+    if force and i = 0 then q := q || jsonb_build_object('only', to_jsonb(ups), 'min', 0); end if;
+    c := fz_pick(q, ups);
+    if (s ->> 'scout') is not null then
+      t := 0; while t < 30 and exists (select 1 from jsonb_array_elements(out) x where x ->> 'id' = c.id and (x ->> 'k' = 'icon') = (c.kind = 'icon')) loop c := fz_pick(q, ups); t := t + 1; end loop;
+    end if;
+    if c.id is null then continue; end if;
+    out := out || jsonb_build_object('id', c.id, 'k', c.kind, 'o', c.ovr);
+    if (s ->> 'pity') is not null then el := c.kind = 'icon' or c.ovr >= 90; pe := case when el then 0 else pe + 1 end; pi := case when c.kind = 'icon' then 0 else pi + 1 end; end if;
+  end loop;
+  if (s ->> 'pickup') is not null then pp := case when exists (select 1 from jsonb_array_elements(out) x where x ->> 'id' = any (ups)) then 0 else pp + 1 end; end if;
+  update fz_wallet set pity_e = pe, pity_i = pi, pity_p = pp where uid = p_uid;
+  if (s ->> 'scout') is null then select coalesce(jsonb_agg(x order by (x ->> 'o')::int desc), '[]') into out from jsonb_array_elements(out) x; end if;
+  return out;
+end $$;
+
+-- 뽑은 카드를 서버 카드 기록에 넣고 번호를 붙인다
+create or replace function public.fz_keep(p_uid uuid, p_cards jsonb) returns jsonb language plpgsql security definer set search_path = public as $$
+declare x jsonb; nx int; out jsonb := '[]'; P fz_pool;
+begin
+  for x in select * from jsonb_array_elements(p_cards) loop
+    update fz_wallet set next_cuid = greatest(next_cuid, coalesce((select max(cuid) from fz_cards where uid = p_uid), 0) + 1) + 1 where uid = p_uid returning next_cuid - 1 into nx;
+    select * into P from fz_pool where id = x ->> 'id' and kind = x ->> 'k';
+    insert into fz_cards (uid, cuid, cid, kind, ovr, dev) values (p_uid, nx, P.id, P.kind, P.ovr, P.dev);
+    out := out || (x || jsonb_build_object('u', nx));
+  end loop;
+  return out;
+end $$;
+
+do $$ begin
+  revoke all on function public.fz_pick(jsonb, text[]), public.fz_draw(uuid, text, text, jsonb), public.fz_keep(uuid, jsonb), public.fz_spec(text, text) from public, anon, authenticated;
+end $$;
+
+-- 팩을 받을 수 있게 (보상 · 미션 · 퍼즐 · 상점 토큰 팩) — 사서 바로 여는 팩(src 'buy')은 쌓지 않는다
+create or replace function public.fz_pack_got(p_uid uuid, p_pack text, p_cnt int, p_src text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into fz_pack_log (uid, pack, n, src) values (p_uid, p_pack, p_cnt, p_src);
+  if p_src <> 'buy' then insert into fz_ent (uid, pack, n) values (p_uid, p_pack, p_cnt) on conflict (uid, pack) do update set n = fz_ent.n + excluded.n; end if;
+end $$;
+revoke all on function public.fz_pack_got(uuid, text, int, text) from public, anon, authenticated;
+
+-- ---------- 상점에서 사서 열기 ----------
+--   p_x: 1 또는 10 (10개 묶음은 9개 값 + 덤 팩). 스카우트는 3장을 서버에 맡겨 두고 fz_scout_pick으로 1장
+create or replace function public.fz_open(p_pack text, p_choose text, p_x int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); pr bigint; d jsonb; cards jsonb := '[]'; i int; bn text; s jsonb;
+begin
+  if p_x not in (1, 10) then return '{"ok": false, "msg": "잘못된 개수"}'; end if;
+  select price into pr from fz_prices where pack = p_pack; s := fz_spec(p_pack, p_choose);
+  if pr is null or s is null then return '{"ok": false, "msg": "살 수 없는 팩입니다"}'; end if;
+  if (s ->> 'scout') is not null and p_x <> 1 then return '{"ok": false, "msg": "스카우트 팩은 1개씩"}'; end if;
+  if (s ->> 'scout') is not null and (select scout from fz_wallet where uid = u) is not null then return '{"ok": false, "msg": "먼저 고르지 않은 스카우트 카드를 고르세요"}'; end if;
+  d := fz_coin('pack', -(pr * case when p_x = 10 then 9 else 1 end), p_pack || ':' || p_x);
+  if not (d ->> 'ok')::boolean then return d; end if;
+  for i in 1 .. p_x loop cards := cards || fz_draw(u, p_pack, p_choose); end loop;
+  if p_x = 10 then select bulk into bn from fz_pack_n where id = p_pack; if coalesce(bn, '') <> '' then cards := cards || fz_draw(u, bn, null); end if;
+    select coalesce(jsonb_agg(x order by (x ->> 'o')::int desc), '[]') into cards from jsonb_array_elements(cards) x; end if;
+  if (s ->> 'scout') is not null then update fz_wallet set scout = jsonb_build_object('pack', p_pack, 'cards', cards) where uid = u; return jsonb_build_object('ok', true, 'scout', true, 'cards', cards, 'coins', d -> 'coins', 'pity', (select jsonb_build_object('e', pity_e, 'i', pity_i, 'p', pity_p) from fz_wallet where uid = u)); end if;
+  return jsonb_build_object('ok', true, 'cards', fz_keep(u, cards), 'coins', d -> 'coins', 'pity', (select jsonb_build_object('e', pity_e, 'i', pity_i, 'p', pity_p) from fz_wallet where uid = u));
+end $$;
+
+-- ---------- 받은 팩 열기 (보상 · 미션 · 퍼즐 · 상점 토큰 팩 · 승리 재료 · 스타터) ----------
+create or replace function public.fz_open_ent(p_pack text, p_n int default 1, p_choose text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); have int; cards jsonb := '[]'; i int; s jsonb := fz_spec(p_pack, p_choose); lk text;
+begin
+  if s is null or coalesce(p_n, 0) < 1 then return '{"ok": false, "msg": "없는 팩입니다"}'; end if;
+  select n into have from fz_ent where uid = u and pack = p_pack for update;
+  if coalesce(have, 0) < p_n then
+    perform sec_flag(u, null, 'wallet_reject', 1, jsonb_build_object('board', 'wallet:ent', 'pack', p_pack, 'n', p_n, 'have', coalesce(have, 0), 'why', '받지 않은 팩 열기'));
+    return '{"ok": false, "msg": "받지 않은 팩입니다"}';
+  end if;
+  if (s ->> 'scout') is not null and (select scout from fz_wallet where uid = u) is not null then return '{"ok": false, "msg": "먼저 고르지 않은 스카우트 카드를 고르세요"}'; end if;
+  update fz_ent set n = n - p_n where uid = u and pack = p_pack;
+  select lucky into lk from fz_wallet where uid = u;
+  for i in 1 .. p_n loop
+    if p_pack = 'start-' || lk then cards := cards || fz_draw(u, p_pack, null, '{"sure": [80]}');   -- 창단 행운 라인: 80+ 확정 (js Fantasy.open의 lucky)
+    else cards := cards || fz_draw(u, p_pack, p_choose); end if;
+  end loop;
+  if (s ->> 'scout') is not null then update fz_wallet set scout = jsonb_build_object('pack', p_pack, 'cards', cards) where uid = u; return jsonb_build_object('ok', true, 'scout', true, 'cards', cards); end if;
+  if p_n > 1 then select coalesce(jsonb_agg(x order by (x ->> 'o')::int desc), '[]') into cards from jsonb_array_elements(cards) x; end if;
+  return jsonb_build_object('ok', true, 'cards', fz_keep(u, cards));
+end $$;
+
+-- 스카우트: 맡겨 둔 3장 중 1장
+create or replace function public.fz_scout_pick(p_i int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); S jsonb; x jsonb;
+begin
+  select scout into S from fz_wallet where uid = u for update;
+  if S is null or p_i not between 0 and jsonb_array_length(S -> 'cards') - 1 then return '{"ok": false, "msg": "고를 카드가 없습니다"}'; end if;
+  x := S -> 'cards' -> p_i;
+  update fz_wallet set scout = null where uid = u;
+  return jsonb_build_object('ok', true, 'cards', fz_keep(u, jsonb_build_array(x)));
+end $$;
+
+-- ---------- 새 판타지: 스타터 팩 5 + 스태프 스타터 1 · 행운 라인(80+ 확정) · 천장 · 번호 처음부터 ----------
+create or replace function public.fz_wallet_reset() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); n int; lk text := (array['TOP', 'JGL', 'MID', 'BOT', 'SUP'])[1 + floor(random() * 5)::int];
+begin
+  insert into fz_wallet (uid, coins) values (u, 50000) on conflict (uid) do update set coins = 50000, updated_at = now();
+  update fz_wallet set quota = 0, league = null, cards_in = true, pity_e = 0, pity_i = 0, pity_p = 0, next_cuid = 1, scout = null, lucky = lk where uid = u;
+  delete from fz_cards where uid = u;
+  delete from fz_ent where uid = u;
+  insert into fz_ent (uid, pack, n) values (u, 'start-TOP', 1), (u, 'start-JGL', 1), (u, 'start-MID', 1), (u, 'start-BOT', 1), (u, 'start-SUP', 1), (u, 'staff-start', 1);
+  insert into fz_ledger (uid, reason, ref, amount, bal) values (u, 'reset', '', 0, 50000);
+  select count(*) into n from fz_ledger where uid = u and reason = 'reset' and at > now() - interval '1 day';
+  if n > 3 then perform sec_flag(u, null, 'wallet_reset_many', 1, jsonb_build_object('n', n)); end if;
+  return jsonb_build_object('ok', true, 'coins', 50000, 'lucky', lk);
+end $$;
+
+-- 승리 재료: 이긴 경기마다 재료 팩 1개를 받을 수 있게 (fz_match_reward를 감싼다)
+create or replace function public.fz_match_win_ent() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.won then insert into fz_ent (uid, pack, n) values (new.uid, 'mat-win', 1) on conflict (uid, pack) do update set n = fz_ent.n + 1; end if;
+  return null;
+end $$;
+drop trigger if exists fz_match_win_ent on public.fz_matches;
+drop trigger if exists fz_match_win_ent on public.fz_matches;
+create trigger fz_match_win_ent after insert on public.fz_matches for each row execute function public.fz_match_win_ent();
+
+-- 예전 카드 기록 통로(브라우저가 카드를 보내던 것)는 닫는다 — 이제 카드는 서버가 뽑아 기록한다 (처음 옮기기 fz_cards_migrate만 남김)
+create or replace function public.fz_cards_add(p_cards jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  perform sec_flag(fz_u(), null, 'wallet_reject', 1, jsonb_build_object('board', 'wallet:cards', 'n', jsonb_array_length(coalesce(p_cards, '[]')), 'why', '서버가 뽑지 않은 카드 기록'));
+  return '{"ok": false, "msg": "카드는 서버가 뽑아 기록합니다"}';
+end $$;
+-- 처음 옮긴 뒤 번호가 겹치지 않게
+create or replace function public.fz_cards_migrate(p_cards jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); x jsonb; P fz_pool; n int := 0; ic int := 0;
+begin
+  perform fz_wallet_get(50000);
+  if (select cards_in from fz_wallet where uid = u) then return '{"ok": true, "dup": true}'; end if;
+  for x in select * from jsonb_array_elements(coalesce(p_cards, '[]')) loop
+    select * into P from fz_pool where id = x ->> 'id' and kind = x ->> 'k';
+    insert into fz_cards (uid, cuid, cid, kind, ovr, dev, lv) values (u, (x ->> 'u')::int, x ->> 'id', coalesce(P.kind, x ->> 'k'),
+      coalesce(P.ovr, least(coalesce((x ->> 'o')::int, 60), 99)), coalesce(P.dev, 0), least(greatest(coalesce((x ->> 'lv')::int, 0), 0), 10)) on conflict do nothing;
+    n := n + 1; if x ->> 'k' = 'icon' then ic := ic + 1; end if;
+  end loop;
+  update fz_wallet set cards_in = true, quota = 0, next_cuid = coalesce((select max(cuid) from fz_cards where uid = u), 0) + 1 where uid = u;
+  if n > 500 or ic > 20 then perform sec_flag(u, null, 'wallet_migrate_big', 1, jsonb_build_object('cards', n, 'icons', ic)); end if;
+  return jsonb_build_object('ok', true, 'n', n);
+end $$;
+
+-- 화면 맞추기: 천장 · 픽업 · 받은 팩 · 스카우트 대기 · 행운 라인도
+create or replace function public.fz_state3() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u();
+begin
+  return fz_state2() || jsonb_build_object(
+    'pity', (select jsonb_build_object('e', pity_e, 'i', pity_i, 'p', pity_p) from fz_wallet where uid = u),
+    'pickups', to_jsonb(fz_pickups()), 'weekNo', fz_week_no(),
+    'ent', coalesce((select jsonb_object_agg(pack, n) from fz_ent where uid = u and n > 0), '{}'::jsonb),
+    'scout', (select scout from fz_wallet where uid = u), 'lucky', (select lucky from fz_wallet where uid = u),
+    'nextCuid', (select next_cuid from fz_wallet where uid = u));
+end $$;
+
+-- ---------- 판타지 구단 가치 랭킹: 서버 카드 기록으로 서버가 계산 ----------
+create or replace function public.submit_score(p_board text, p_name text, p_team text, p_score bigint, p_detail jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); me uuid := auth.uid(); r record; mins numeric; cap numeric; up numeric; bad text := ''; lvl int := 0; w bigint; l bigint; w0 bigint; l0 bigint; sv bigint;
+begin
+  if uid is null then raise exception '로그인이 필요합니다'; end if;
+  if p_board not in ('fz_value', 'fz_duel', 'career') then raise exception '잘못된 랭킹'; end if;
+  p_name := btrim(coalesce(p_name, ''));
+  if char_length(p_name) < 1 or char_length(p_name) > 16 then raise exception '이름은 1~16자'; end if;
+  if p_score < 0 or p_score > 100000000000 then raise exception '잘못된 점수'; end if;
+  if exists (select 1 from rank_bans where user_id = uid) then return; end if;
+  select * into r from rankings where user_id = uid and board = p_board;
+  if r.updated_at is not null and r.updated_at > now() - interval '20 seconds' then return; end if;
+  p_detail := coalesce(p_detail, '{}'::jsonb);
+  if p_board = 'fz_value' and exists (select 1 from fz_wallet fw where fw.uid = me and fw.cards_in) then
+    select coalesce(sum(fz_price(kind, cid, ovr, lv)), 0), count(*) into sv, w from fz_cards fc where fc.uid = me and fc.st = 'own' and fc.kind <> 'mat';
+    if sv <> p_score then p_detail := p_detail || jsonb_build_object('client', p_score); end if;   -- 브라우저 값은 참고로만
+    p_score := sv; p_detail := p_detail || jsonb_build_object('n', w, 'srv', 1);
+  end if;
+  if p_board = 'fz_duel' then
+    w := coalesce((p_detail->>'w')::bigint, -1); l := coalesce((p_detail->>'l')::bigint, -1);
+    if w < 0 or l < 0 or w + l = 0 or abs(p_score - (w * 1000 + least(999, round(w::numeric / (w + l) * 999)))) > 1 then bad := 'duel_mismatch'; lvl := 2; end if;
+  end if;
+  if r.user_id is not null and lvl < 2 and p_board <> 'fz_value' then
+    mins := greatest(extract(epoch from now() - r.updated_at) / 60, 0.34);
+    if p_board = 'fz_duel' then
+      w0 := coalesce((r.detail->>'w')::bigint, 0); l0 := coalesce((r.detail->>'l')::bigint, 0); cap := floor(mins) + 2;
+      if (w - w0) + (l - l0) > cap then bad := 'duel_fast'; lvl := case when (w - w0) + (l - l0) > cap * 5 then 2 else 1 end; end if;
+    else
+      cap := 3000 + mins * 200; up := p_score - r.score;
+      if up > cap then bad := 'score_jump'; lvl := case when up > cap * 10 then 2 else 1 end; end if;
+    end if;
+  end if;
+  if coalesce(p_detail->>'tp', '') <> '' then bad := 'client:' || left(p_detail->>'tp', 30); lvl := 2; end if;
+  if lvl > 0 then
+    perform sec_flag(uid, null, case when bad like 'client:%' then 'client' when lvl = 2 then 'rank_bad' else 'rank_jump' end, lvl,
+      jsonb_build_object('board', p_board, 'why', bad, 'from', r.score, 'to', p_score, 'detail', p_detail));
+  end if;
+  insert into rankings (user_id, board, name, team, score, detail, updated_at, hidden, flag)
+  values (uid, p_board, p_name, left(coalesce(p_team, ''), 40), p_score, p_detail, now(), false, '')
+  on conflict (user_id, board) do update set name = excluded.name, team = excluded.team, score = excluded.score, detail = excluded.detail, updated_at = now(),
+    hidden = rankings.hidden, flag = rankings.flag;
+end $$;
+
+do $$ declare f text; begin
+  foreach f in array array['fz_open(text, text, int)', 'fz_open_ent(text, int, text)', 'fz_scout_pick(int)', 'fz_wallet_reset()', 'fz_cards_add(jsonb)', 'fz_cards_migrate(jsonb)', 'fz_state3()'] loop
+    execute format('revoke all on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+  revoke all on function public.submit_score(text, text, text, bigint, jsonb) from public, anon;
+  grant execute on function public.submit_score(text, text, text, bigint, jsonb) to authenticated;
+end $$;
+
+
+-- ============================================================================
+-- 20261224000001_fz_duel.sql
+-- ============================================================================
+-- LM 27 판타지 온라인 대련 결과 확인 (2.0.4)
+--   대련이 끝나면 두 사람이 각자 서버에 결과를 보낸다 (방 코드 + 대련 번호 · 상대 계정 · 내가 이겼나)
+--   두 사람의 보고가 서로 맞을 때(한 명은 승 · 한 명은 패)만 서버가 승패를 센다. 맞지 않으면 의심 기록
+--   같은 두 사람끼리는 하루 10판까지만 센다 (부계정으로 승수를 쌓지 못하게 · 넘으면 의심 기록)
+--   판타지 대련 랭킹은 서버가 센 승패로 올라간다 (브라우저가 보낸 승패는 참고로만)
+-- 적용: all-in-one.sql 안에 순서대로
+
+create table if not exists public.fz_duel_rep (key text not null, uid uuid not null, opp uuid not null, win boolean not null, at timestamptz not null default now(), primary key (key, uid));
+create table if not exists public.fz_duel_done (key text primary key, a uuid not null, b uuid not null, winner uuid not null, at timestamptz not null default now());
+create table if not exists public.fz_duel_tally (uid uuid primary key references auth.users (id) on delete cascade, w int not null default 0, l int not null default 0, updated_at timestamptz not null default now());
+alter table public.fz_duel_rep enable row level security; alter table public.fz_duel_done enable row level security; alter table public.fz_duel_tally enable row level security;
+revoke all on public.fz_duel_rep, public.fz_duel_done, public.fz_duel_tally from anon, authenticated;
+
+create or replace function public.fz_duel_report(p_key text, p_opp uuid, p_win boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare me uuid := fz_u(); o fz_duel_rep; n int; w uuid; lo uuid;
+begin
+  if p_opp is null or p_opp = me or coalesce(p_key, '') = '' or length(p_key) > 120 then return '{"ok": false}'; end if;
+  insert into fz_duel_rep (key, uid, opp, win) values (p_key, me, p_opp, p_win) on conflict do nothing;
+  select * into o from fz_duel_rep where key = p_key and uid = p_opp;
+  if o.key is null then return '{"ok": true, "wait": true}'; end if;   -- 상대 보고를 기다린다
+  if o.opp <> me or o.win = p_win then
+    perform sec_flag(me, null, 'duel_mismatch', 1, jsonb_build_object('board', 'duel', 'key', p_key, 'me', p_win, 'opp', o.win));
+    return '{"ok": false, "msg": "두 사람의 결과가 맞지 않습니다"}';
+  end if;
+  select count(*) into n from fz_duel_done where ((a = me and b = p_opp) or (a = p_opp and b = me)) and at > now() - interval '1 day';
+  if n >= 10 then
+    perform sec_flag(me, null, 'duel_pair_many', 1, jsonb_build_object('board', 'duel', 'opp', p_opp, 'n', n));
+    return '{"ok": false, "msg": "같은 상대와는 하루 10판까지만 기록됩니다"}';
+  end if;
+  w := case when p_win then me else p_opp end; lo := case when p_win then p_opp else me end;
+  insert into fz_duel_done (key, a, b, winner) values (p_key, me, p_opp, w) on conflict do nothing;
+  if not found then return '{"ok": true, "dup": true}'; end if;
+  insert into fz_duel_tally (uid, w) values (w, 1) on conflict (uid) do update set w = fz_duel_tally.w + 1, updated_at = now();
+  insert into fz_duel_tally (uid, l) values (lo, 1) on conflict (uid) do update set l = fz_duel_tally.l + 1, updated_at = now();
+  return jsonb_build_object('ok', true, 'tally', (select jsonb_build_object('w', t.w, 'l', t.l) from fz_duel_tally t where t.uid = me));
+end $$;
+revoke all on function public.fz_duel_report(text, uuid, boolean) from public, anon;
+grant execute on function public.fz_duel_report(text, uuid, boolean) to authenticated;
+
+-- 대련 랭킹은 서버 승패로 (submit_score 앞에서 바꿔 넣는다)
+create or replace function public.fz_duel_rank() returns trigger language plpgsql security definer set search_path = public as $$
+declare T fz_duel_tally;
+begin
+  if new.board <> 'fz_duel' then return new; end if;
+  select * into T from fz_duel_tally where uid = new.user_id;
+  if T.uid is null then new.score := 0; new.detail := coalesce(new.detail, '{}') || jsonb_build_object('w', 0, 'l', 0, 'srv', 1); return new; end if;
+  new.detail := coalesce(new.detail, '{}') || jsonb_build_object('w', T.w, 'l', T.l, 'srv', 1);
+  new.score := T.w * 1000 + least(999, round(T.w::numeric / greatest(T.w + T.l, 1) * 999));
+  return new;
+end $$;
+drop trigger if exists fz_duel_rank on public.rankings;
+drop trigger if exists fz_duel_rank on public.rankings;
+create trigger fz_duel_rank before insert or update on public.rankings for each row execute function public.fz_duel_rank();
 
