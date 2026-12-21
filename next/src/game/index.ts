@@ -20,3 +20,4 @@ export * as mastery from './mastery';
 export * as fame from './fame';
 export * as people from './people';
 export * as recruit from './recruit';
+export * as core from './core';

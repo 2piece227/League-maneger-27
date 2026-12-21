@@ -93,7 +93,8 @@
      - 정답지가 못 보는 부분: 스크림 잡기 · 선수단 일정 날 스크림 취소 · 면담의 '며칠 쉬고 오라고 한다'는 감독이 직접 하는 일이라, 일부러 꺼 봐도 400일이 같았다
    - ✅ **영입 · 은퇴 선수 · 선수 경력 · 생성 선수 챔피언 폭 · 업적** `next/src/game/recruit.ts`: recruit · ppcareer · genpool · challenges · retired. 한 벌로 편 것: ppcareer의 Awards.give(수상 기록에 소속팀) → records.ts (fame2 겹은 바깥이라 club 쪽 감싸기 그대로). 400일 같음 (이 모듈만 켜도 같음) · 소속팀 기록을 바꾸면 2027-03-06 `st.aw`, 챔피언 폭 비중을 바꾸면 2026-11-26 `st.mx`에서 어긋남
    - 옮기는 도구: `tools/port/module.py 설정.json`(덮어쓰기를 펴지 않는 묶음) · `tools/port/globals.cjs`(전역 → `$.이름`, TypeScript 파서로 범위를 봐서 지역 변수와 이름이 같은 전역도 구분)
-   - 다음: 남은 게임 계산 파일 — 하루 진행(engine.js: World · Engine) · 일정 · 결과(schedule · match · fixtures) · 선수 · 로스터 · 커리어(player · roster · career · manager · identity · attributes · traits · stats) · Squad.apply 바깥 겹(fantasy · faces) · Season.recordSeries 사슬(lockerui → newsgen → meta2 → actlog: 한 사슬이라 같이 펴야 순서가 그대로)
+   - ✅ **바탕 객체** `next/src/game/core.ts`: attributes · identity · manager · schedule · roster · champions · traits · fixtures · career · player · match(Results · Match) · stats · champstats. 1차는 그대로 (뒤 파일 · 옮긴 모듈이 이 객체들을 감싸는 것은 그쪽 install에 남아 있다 — 2차에서 겹을 펼 때 정리). 400일 같음 (이 모듈만 켜도, 전부 켜도 같음) · 숨은 능력치 범위를 바꾸면 2026-11-26 선수단 전체에서 어긋남
+   - 다음: 남은 게임 계산 파일 — 하루 진행(engine.js: World · Engine) · results · news.js · locker · draft(밴픽 AI) · Squad.apply 바깥 겹(fantasy · faces) · Season.recordSeries 사슬(lockerui → newsgen → meta2 → actlog: 한 사슬이라 같이 펴야 순서가 그대로)
 8. **세이브**: 버전 + 변환 단계 · 계정에 묶기 (비로그인은 이 기기 전용)
 9. **판타지 서버 판정**: 베타 2.0.4의 서버 지갑(`js/wallet.js`) · 조작 감지(`js/guard.js`)를 이어받아, 경기 보상은 서버가 같은 엔진으로 다시 돌려 확인
    - 2026-12-21: 팀원 SQL(`supabase/migrations/` ~ `20261225000000_fz_watch.sql`)이 Supabase에 적용됨 — 서버 지갑 · 카드 기록 · 서버 팩 뽑기 · 경기/대회/스크림 보상 확인 · 서버 강화 · 미션 진행 · 대련 결과 맞추기 · 감시 기록이 이미 서버에 있다. 9단계는 이걸 출발점으로 (남은 것: 경기 승패를 서버가 엔진으로 다시 돌려 확인)

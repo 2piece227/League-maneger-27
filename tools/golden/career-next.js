@@ -146,6 +146,24 @@ const TABLE = {
       '/js/retired.js': 'const Retired = __GAME.recruit.Retired; __GAME.recruit.install5();',
     },
   },
+  core: {   // 바탕 객체들 (뒤 파일이 감싸는 것은 그 파일 쪽에서)
+    link: '__GAME.core.link(__GAME.lazyGlobals(__GAME.core.ENV));',
+    files: {
+      '/js/attributes.js': 'const Attributes = __GAME.core.Attributes; __GAME.core.install1();',
+      '/js/identity.js': 'const Ident = __GAME.core.Ident; __GAME.core.install2();',
+      '/js/manager.js': 'const Manager = __GAME.core.Manager; __GAME.core.install3();',
+      '/js/schedule.js': 'const Schedule = __GAME.core.Schedule; __GAME.core.install4();',
+      '/js/roster.js': 'const Roster = __GAME.core.Roster; __GAME.core.install5();',
+      '/js/champions.js': 'const Champions = __GAME.core.Champions; __GAME.core.install6();',
+      '/js/traits.js': 'const Traits = __GAME.core.Traits; __GAME.core.install7();',
+      '/js/fixtures.js': 'const Fixtures = __GAME.core.Fixtures; __GAME.core.install8();',
+      '/js/career.js': 'const Career = __GAME.core.Career; __GAME.core.install9();',
+      '/js/player.js': 'const Player = __GAME.core.Player; __GAME.core.install10();',
+      '/js/match.js': 'const Results = __GAME.core.Results, Match = __GAME.core.Match; __GAME.core.install11();',
+      '/js/stats.js': 'const Stats = __GAME.core.Stats; __GAME.core.install12();',
+      '/js/champstats.js': 'const CStats = __GAME.core.CStats; __GAME.core.install13();',
+    },
+  },
   neg: {   // Persona.refuses · Market.util · Trade.propose 감싸기는 transfer · market · club 모듈과 함께일 때 한 벌
     link: '__GAME.neg.link(__GAME.lazyGlobals(__GAME.neg.ENV));',
     files: {
