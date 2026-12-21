@@ -7,20 +7,8 @@ import { style, link as linkStyle } from './style';
 import { draftAI, link as linkAI, ENV } from './ai';
 export { ENV };
 type Obj = Record<string, unknown>;
-// 브라우저 전역 묶음: ENV 이름마다 처음 쓸 때 전역에서 찾아 값으로 바꿔 둔다 (그 뒤로는 보통 속성처럼 빠르다)
-export function globalEnv(extra: Obj = {}): Obj {
-  const ev = globalThis.eval as (s: string) => unknown;   // 간접 eval: 전역 범위에서 이름을 찾는다 (const 전역 포함)
-  const env: Obj = {};
-  for (const n of ENV) {
-    if (n in extra) { env[n] = extra[n]; continue; }
-    Object.defineProperty(env, n, { configurable: true, enumerable: true, get() {
-      let v: unknown; try { v = ev(n); } catch { return undefined; }
-      if (v !== undefined) Object.defineProperty(env, n, { value: v, enumerable: true });   // 찾은 전역은 기억한다 (전역 객체는 바뀌지 않는다 — 안의 값만 바뀐다)
-      return v;
-    } });
-  }
-  return env;
-}
+import { lazyGlobals } from '../core/env';
+export const globalEnv = (extra: Obj = {}): Obj => lazyGlobals(ENV, extra);
 export function install(Draft: Obj, Style: Obj, env?: Obj) {
   Object.assign(Style, style, { cache: {} });
   Object.assign(Draft, draftAI, { _meta: null, _tier: null });

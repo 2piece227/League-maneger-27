@@ -19,6 +19,7 @@
 | `tools/golden/node-engine.js` | 옛 엔진 파일을 고치지 않고 Node에서 돌리는 틀. 경기 입력(MatchInput)만 받아 같은 결과를 낸다 |
 | `tools/golden/check-node.js` | Node 엔진 결과 = 정답지인지 확인: `node tools/golden/check-node.js [판 수]` |
 | `npm run golden` (next 폴더) | 새 엔진만(`createEngine`)으로 정답지 200판 비교. `npm run golden:parts`는 옮긴 모듈을 옛 엔진에 하나씩 끼워 비교 |
+| `tools/golden/record-career.js` | 커리어 진행 정답지 기록 · 비교 (`--check` · `--next`) |
 | `tools/golden/check-draft.js` | 밴픽 AI 결과 = 정답지인지 브라우저에서 확인 (`--next`: 새 모듈로) |
 | `next/src/engine/input.ts` | 경기 입력 형식 (팀 · 감독 · 작전 · 밴픽 · 선수 능력치/특성/숙련도/컨디션 · 패치) |
 
@@ -60,7 +61,15 @@
    - 전역은 쓰는 순간에 읽는다 (`globalEnv`: 처음 쓸 때 찾아 값으로 바꿔 둠). draft.js보다 늦게 정의되는 Coach · Mastery도 되고, 서버 · 시험에선 값을 담은 객체를 넘긴다
    - 확인: `node tools/golden/check-draft.js 200 --next` (next 폴더에선 `npm run golden:draft`) — 정답지 200판의 밴 · 픽 · 포지션 · 팀 전술 · 지시 · 적합도가 같음. 일부러 값을 바꾸면 어긋나는 것도 확인 (127/200)
    - 남은 2차 작업: meta2 · away의 덮어쓰기를 한 벌로 (draftui · tacticsui · online-match는 화면이라 10단계) · 타입 · Math.exp/log/log1p/pow → DMath (DMath에 log1p 추가, 정답지 다시 기록)
-7. **게임 계산**: 시즌 · 계약 · 성장 · 이적 · 재정 (덮어쓰기 파일들을 기능별 모듈 하나로)
+7. **게임 계산** (진행 중): 시즌 · 계약 · 성장 · 이적 · 재정 (덮어쓰기 파일들을 기능별 모듈 하나로)
+   - **커리어 정답지** `tools/golden/career-golden.json`: 고정 시드 새 커리어(T1)로 400일(2026-11 → 2027-12, 경기 61번 · LCK컵 드래프트 · 스토브리그까지). 10일마다 저장 상태(App.state 항목별 · 팀별 · FA)의 해시
+     - 감독 몫은 정해진 규칙: 답해야 하는 메시지 = 첫 선택지 · 경기날 = 코치에게 맡기기 · LCK컵 드래프트 = AI 규칙 · 스크림 = 자동
+     - 무작위(`Math.random`) · 시각(`Date`)을 처음부터 고정 → 같은 코드로 두 번 돌리면 해시가 같음 (확인함)
+     - `node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --next 이름,…` — 처음 어긋난 날짜 · 항목(예: `st.fin`)을 알려 준다
+   - 끼우는 방법 (`tools/golden/career-next.js`): 새 모듈 묶음을 맨 앞에 읽고, 옛 파일 자리에는 `installN()`만 부른다. 매일 처리(`Engine.on`)는 등록 순서가 하루 처리 순서라 옛 파일 자리에서 등록한다
+   - 전역은 `$.이름`으로 읽는다 (`next/src/core/env.ts`의 `lazyGlobals`, 옮길 때 `tools/port/globals.py`로 바꿈)
+   - ✅ **재정** `next/src/game/finance.ts`: finance · finance2 · finance3 세 파일을 한 모듈로. `annual` · `yearEnd` · `mkDeal` · `budgetMul`을 파일마다 감싸던 겹을 한 벌로 폈다. 400일 같음 · 일부러 값을 바꾸면 2026-12-06 `st.fin`에서 어긋나는 것 확인
+   - 다음: 계약(contract · contract2 · genmove · prospect · negotiate1~3) · 시장(market · stove · transfer · deal · loan · surplus) · 시즌(season · swiss · kespa · lpl · register) · 성장(growth · training · practice · condition)
 8. **세이브**: 버전 + 변환 단계 · 계정에 묶기 (비로그인은 이 기기 전용)
 9. **판타지 서버 판정**: 베타 2.0.4의 서버 지갑(`js/wallet.js`) · 조작 감지(`js/guard.js`)를 이어받아, 경기 보상은 서버가 같은 엔진으로 다시 돌려 확인
 10. **화면**: 기존 화면을 새 모듈에 연결. 새로 만드는 화면(과거 모드 선택 · 시즌 카드)부터 React

@@ -1,0 +1,24 @@
+// 커리어 정답지용 끼우기 표 (3.0.0 7단계): 옛 파일 → 새 모듈
+//   build(이름들): next/src/game 묶음(/__game.js)을 index.html 맨 앞 스크립트로 넣고, 표의 옛 파일 내용을 대신 내보낸다
+//   새 모듈은 옛 파일 자리에서 installN()으로 매일 처리 · 답 처리를 등록한다 (등록 순서 = 하루 처리 순서)
+const fs = require('fs'), path = require('path');
+const TABLE = {
+  finance: {
+    link: '__GAME.finance.link(__GAME.lazyGlobals(__GAME.finance.ENV));',
+    files: {
+      '/js/finance.js': 'const Fin = __GAME.finance.Fin; __GAME.finance.install1();',
+      '/js/finance2.js': '__GAME.finance.install2();',
+      '/js/finance3.js': '__GAME.finance.install3();',
+    },
+  },
+};
+exports.TABLE = TABLE;
+exports.build = (names, root) => {
+  const esbuild = require(path.join(root, 'next/node_modules/esbuild'));
+  const bundle = esbuild.buildSync({ entryPoints: [path.join(root, 'next/src/game/index.ts')], bundle: true, format: 'iife', globalName: '__GAME', write: false, target: 'es2022' }).outputFiles[0].text;
+  const out = { '/__game.js': bundle + '\n' + names.map(n => { if (!TABLE[n]) throw new Error('표에 없음: ' + n); return TABLE[n].link; }).join('\n') };
+  names.forEach(n => Object.assign(out, TABLE[n].files));
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace('<script src="js/mock-data.js', '<script src="/__game.js"></script>\n<script src="js/mock-data.js');
+  out['/'] = out['/index.html'] = html;
+  return out;
+};

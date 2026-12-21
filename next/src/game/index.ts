@@ -1,0 +1,3 @@
+// 게임 계산 (3.0.0 7단계): 시즌 · 계약 · 성장 · 이적 · 재정. 옛 파일 자리마다 installN()을 불러 끼운다 (tools/golden/career-next.js)
+export { lazyGlobals } from '../core/env';
+export * as finance from './finance';
