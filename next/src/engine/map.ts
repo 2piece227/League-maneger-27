@@ -52,7 +52,11 @@ export class Rift {
   P: Pt[] = []; padj: [number, number][][] = []; bk = new Map<number, number[]>(); private rc = new Map<number, number[]>();
   private rw: { n: number; gs: Float32Array; prev: Int32Array; done: Uint8Array } | null = null;
 
-  constructor() {
+  /** lazy: 지도를 바로 만들지 않고 첫 경기(Sim.create)의 init()에서 — 옛 구조와 같게 (경기를 안 보면 메모리 0.5MB를 안 쓴다) */
+  constructor(lazy = false) { if (!lazy) this.init(); }
+
+  init(): void {
+    if (this.G) return;
     const m = ([x, y]: Pt): Pt => [100 - x, 100 - y], N: Record<string, Pt> = {}, adj: Record<string, [string, number][]> = {};
     for (const [k, p] of Object.entries(BLUE)) { N['b' + k] = p; N['r' + k] = RED[k] || m(p); }
     Object.assign(N, NEUTRAL);

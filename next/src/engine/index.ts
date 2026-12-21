@@ -30,7 +30,7 @@ export function createEngine(game: GameEnv, opts: EngineOpts = {}) {
   // 1) 빈 객체
   const Sim: Obj = {}, Sim2: Obj = {};
   const R: Obj = { ...game, Sim, Sim2, ...base.createShells(), ...combat.createShells(Sim2) };
-  const Rift: Obj = Object.assign(new RiftMap(), MAP, { init() {} });
+  const Rift: Obj = Object.assign(new RiftMap(true), MAP);
   R.Rift = Rift;
   const Vision: Obj = new VisionC(R);
   for (const k of ['RIVER', 'OWN', 'LANE_PTS', 'LIMIT', 'BUSH0'] as const) Vision[k] = (VisionC as Obj)[k];
