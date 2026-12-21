@@ -19,6 +19,7 @@
 | `tools/golden/node-engine.js` | 옛 엔진 파일을 고치지 않고 Node에서 돌리는 틀. 경기 입력(MatchInput)만 받아 같은 결과를 낸다 |
 | `tools/golden/check-node.js` | Node 엔진 결과 = 정답지인지 확인: `node tools/golden/check-node.js [판 수]` |
 | `npm run golden` (next 폴더) | 새 엔진만(`createEngine`)으로 정답지 200판 비교. `npm run golden:parts`는 옮긴 모듈을 옛 엔진에 하나씩 끼워 비교 |
+| `tools/golden/check-draft.js` | 밴픽 AI 결과 = 정답지인지 브라우저에서 확인 (`--next`: 새 모듈로) |
 | `next/src/engine/input.ts` | 경기 입력 형식 (팀 · 감독 · 작전 · 밴픽 · 선수 능력치/특성/숙련도/컨디션 · 패치) |
 
 ## 정답지 (golden)
@@ -52,7 +53,13 @@
      - 게임 쪽(선수 · 코치 · 패치 · 일정 · 숙련도)은 받아서 쓴다 → 서버 · 시험에서는 대역을 넣어 같은 경기를 다시 돌릴 수 있다 (9단계 서버 판정의 바탕)
    - 남은 2차 작업 (정답지로 확인하며): 1차 옮김 파일의 `@ts-nocheck`를 걷고 타입 붙이기 · `kit3.js`가 Sim3 함수 17개를 감싸는 것 한 벌로 · 쓰지 않는 v1 · v2 갈래 걷어내기 · 훅 등록을 표(데이터)로
    - `patch.js`의 `Sim.create` 감싸기는 `core.create`로 옮겼다 → 10단계에서 화면에 붙일 때 patch.js 쪽 감싸기를 뺀다
-6. **밴픽 AI**: `draft.js`
+6. **밴픽 AI** ✅ (1차 옮김): `draft.js`
+   - `next/src/draft/`: `style.ts`(챔피언 · 조합 성향) · `ai.ts`(밴픽 규칙 · 추천 · AI 선택 · 포지션 배치 · 전술 고르기) · `index.ts`(`install`)
+   - 화면 코드(setup · board · tacticsView …)는 옮기지 않았다. `install(Draft, Style)`이 옛 객체의 규칙 · AI 부분만 바꾼다
+   - js/draft.js를 읽은 **바로 뒤에** 설치한다 → 뒤 파일들의 덮어쓰기(meta2: share · metaNow · metaMap / away: lineup / draftui: act · aiAct 연출 / tacticsui: initTactics / online-match: team · coachR)는 지금처럼 그 위에 얹힌다
+   - 전역은 쓰는 순간에 읽는다 (`globalEnv`: 처음 쓸 때 찾아 값으로 바꿔 둠). draft.js보다 늦게 정의되는 Coach · Mastery도 되고, 서버 · 시험에선 값을 담은 객체를 넘긴다
+   - 확인: `node tools/golden/check-draft.js 200 --next` (next 폴더에선 `npm run golden:draft`) — 정답지 200판의 밴 · 픽 · 포지션 · 팀 전술 · 지시 · 적합도가 같음. 일부러 값을 바꾸면 어긋나는 것도 확인 (127/200)
+   - 남은 2차 작업: meta2 · away의 덮어쓰기를 한 벌로 (draftui · tacticsui · online-match는 화면이라 10단계) · 타입 · Math.exp/log/log1p/pow → DMath (DMath에 log1p 추가, 정답지 다시 기록)
 7. **게임 계산**: 시즌 · 계약 · 성장 · 이적 · 재정 (덮어쓰기 파일들을 기능별 모듈 하나로)
 8. **세이브**: 버전 + 변환 단계 · 계정에 묶기 (비로그인은 이 기기 전용)
 9. **판타지 서버 판정**: 베타 2.0.4의 서버 지갑(`js/wallet.js`) · 조작 감지(`js/guard.js`)를 이어받아, 경기 보상은 서버가 같은 엔진으로 다시 돌려 확인
@@ -74,4 +81,5 @@
 옮기면서 찾은 옛 코드의 문제. 결과 비교가 끝난 뒤 고친다.
 - (2.0.3 점검에서 미룬 것) 코르키 꾸러미 재사용 대기가 집을 때부터 · 부활이 시비르 E · 사미라 W · 신 짜오 R 막기보다 먼저 쓰임 · 트린다미어 R 판정이 `ctx.fr < v.hp`만 봄 · 제리 `zc`가 싸움마다 초기화
 - 아칼리 장막 고리 번호에 `Math.random` (결과에는 영향 없음, 번호만)
+- 밴픽 AI(draft.js)가 아직 `Math.exp/log/log1p/pow`를 쓴다 → 브라우저마다 밴픽이 드물게 다를 수 있다 (온라인 대전 · 서버 판정 전에 DMath로)
 - 중계 문구(commentary2/3)가 경기 무작위(`g.r()`)를 같이 쓴다. 문구를 바꾸면 경기 결과도 바뀜 → 새 엔진에서는 문구용 무작위를 따로 둔다 (그때 정답지 다시 기록)
