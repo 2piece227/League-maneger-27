@@ -28,6 +28,16 @@ const TABLE = {
       '/js/coachmkt.js': 'const CoachMkt = __GAME.market.CoachMkt; __GAME.market.install3();',
     },
   },
+  season: {
+    link: '__GAME.season.link(__GAME.lazyGlobals(__GAME.season.ENV));',
+    files: {
+      '/js/season.js': 'const Season = __GAME.season.Season; __GAME.season.install1();',
+      '/js/swiss.js': 'const Swiss = __GAME.season.Swiss; __GAME.season.install2();',
+      '/js/kespa.js': 'const KeSPA = __GAME.season.KeSPA;',
+      '/js/lpl.js': 'const LPL = __GAME.season.LPL; __GAME.season.install4();',
+      '/js/register.js': 'const Register = __GAME.season.Register; __GAME.season.install5();',
+    },
+  },
 };
 exports.TABLE = TABLE;
 exports.build = (names, root) => {
