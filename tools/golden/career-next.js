@@ -104,7 +104,26 @@ const TABLE = {
   },
   meta: {
     link: '__GAME.meta.link(__GAME.lazyGlobals(__GAME.meta.ENV));',
-    files: { '/js/meta2.js': 'const Meta2 = __GAME.meta.Meta2; __GAME.meta.install1();' },
+    files: {
+      '/js/patch.js': 'const Patch = __GAME.meta.Patch; __GAME.meta.install1();',
+      '/js/meta2.js': 'const Meta2 = __GAME.meta.Meta2; __GAME.meta.install2();',
+    },
+  },
+  mastery: {
+    link: '__GAME.mastery.link(__GAME.lazyGlobals(__GAME.mastery.ENV));',
+    files: {
+      '/js/mastery-model.js': 'const MasteryModel = __GAME.mastery.MasteryModel;',
+      '/js/mastery.js': 'const Mastery = __GAME.mastery.Mastery; __GAME.mastery.install2();',
+      '/js/soloq.js': 'const SoloQ = __GAME.mastery.SoloQ; __GAME.mastery.install3();',
+    },
+  },
+  fame: {
+    link: '__GAME.fame.link(__GAME.lazyGlobals(__GAME.fame.ENV));',
+    files: {
+      '/js/fame.js': 'const Fame = __GAME.fame.Fame;',
+      '/js/rivalry.js': 'const Rivalry = __GAME.fame.Rivalry;',
+      '/js/relations.js': 'const Relations = __GAME.fame.Relations; __GAME.fame.install3();',
+    },
   },
   neg: {   // Persona.refuses · Market.util · Trade.propose 감싸기는 transfer · market · club 모듈과 함께일 때 한 벌
     link: '__GAME.neg.link(__GAME.lazyGlobals(__GAME.neg.ENV));',

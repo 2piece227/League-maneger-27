@@ -16,3 +16,5 @@ export * as records from './records';
 export * as news from './news';
 export * as meta from './meta';
 export * as neg from './neg';
+export * as mastery from './mastery';
+export * as fame from './fame';
