@@ -42,12 +42,18 @@
 2. **엔진 입력 정리** ✅: 경기 하나에 들어가는 것을 한 덩어리로 — 밴픽 결과 · 선수(능력치 · 컨디션 반영 OVR · 숙련도 · 특성) · 패치 · 작전 · 시드. 옛 `Sim.create`가 전역(`App.state` · `Player` · `Cond` · `Patch` · `Mastery`)에서 읽던 것을 입력으로 받게. 정답지에 입력도 함께 기록
 3. **맵 · 시야** ✅: `next/src/engine/map.ts`(옛 `Rift`) · `vision.ts`(옛 `Vision`) · `core/dmath.ts`. 옛 엔진에 끼워 돌려도 정답지 200판이 같다 (`npm run golden`)
    - 미니언(`waves.js`)은 옛 `Sim`에 붙어 있고 `engine2.js`가 덮어써서 4단계에서 같이 옮긴다
-4. **경기 흐름** ✅ (1차 옮김): `next/src/engine/flow/` — `core.ts`(옛 matchsim.js Sim) · `waves.ts` · `objcall.ts` · `commentary.ts`(commentary2+3) · `sim2.ts`(engine2.js Sim2). 정답지 200판 같음
-   - 여러 파일이 겹겹이 덮던 `Sim` 함수(create · step · decide · fightTick · line · sayFight …)는 v3에서 실제로 불리는 순서대로 한 곳에 적었다. v1 갈래 본문은 버렸다
-   - 겹이 남은 것은 이름으로 구분: `lineBase`(엔진 기본) → `line2`(commentary2) → `line`(commentary3)
-   - 덮어쓰기 지도: `node tools/golden/overrides.js` → `tools/golden/overrides.md` (함수 491개 · 덮어쓴 것 45개)
-   - 1차 옮김은 `// @ts-nocheck`로 옛 코드를 그대로 둔다. 2차에서 경기 상태 타입을 붙이고 v2 조건(`g.v2 ?`) · 쓰지 않는 갈래를 걷어낸다 (정답지로 확인하며)
-   - 남은 것: `Sim.useUlt`(kit3.js가 덮음) → 5단계
+4. **경기 흐름** ✅ (2차 정리까지, 2026-12-21): `next/src/engine/flow/` — `core.ts`(옛 matchsim.js Sim, 구역별 `core/` 11개 파일) · `waves.ts` · `objcall.ts` · `commentary.ts`(commentary2+3) · `sim2.ts`(engine2.js Sim2)
+   - 1차: 여러 파일이 겹겹이 덮던 `Sim` 함수를 v3에서 실제로 불리는 순서대로 한 곳에. 덮어쓰기 지도: `node tools/golden/overrides.js` → `tools/golden/overrides.md`
+   - 2차 정리 (모두 결과 그대로 — 마지막에 정답지 100판 같음 · 커리어 400일 · 판타지 · 서버 다시 돌리기 · 화면 비교):
+     - 안 쓰는 함수 18개 · 꺼진 라인전 갈래 제거 (sim2.ts 106KB → 80KB). 찾는 법: `tools/port/instrument.cjs`로 함수 맨 앞에 표시를 넣고 정답지 200판 → 한 번도 안 불린 것 (kit3가 잡아 두고 부르는 것도 잡힌다 — 엔진을 만든 뒤 감싸서 세면 놓친다). 지우기: `tools/port/drop-methods.cjs`
+       - 일부러 남긴 것: `Sim2.ready` · `cast` · `chanTick`(combat3가 `Sim2.x.call`로 이름을 불러 둠 — 5단계에서), `Sim.clock`(화면이 씀)
+     - v1 · v2 갈래 제거: **모든 경기가 v3** (`Sim.create`가 늘 Sim2 · Sim3을 준비, 판단 엔진은 언제나 Sim3). `g.v3 ?` · `this.cur3 ?` · `g.v2 ?`의 다른 쪽, `EXE_S` · `CONTACT_GO` · `REGEN` · `LANE2` · `useUltBase` 제거. `Sim.cur3`는 champstats가 읽어서 true로 둔다
+       - 관리자 설정의 '경기 엔진 v2' 단추는 새 구조에서 효과가 없다 (화면은 그대로 둠 — 화면을 고칠 때 뺀다)
+     - 겹 합치기: 기본 판 21개(`createBase` · `stepBase` · `decideBase` · `refreshBase` · `targetBase` · `fightAtBase` · `objHitBase`, objcall이 감싸던 5개, 중계가 감싸던 7개, 미니언 `prioBase` · `prioAdj`)를 부르는 함수 안에 넣었다 (`tools/port/inline-base.cjs`: `this.xBase(…)` → 같은 본문의 화살표 함수 — this · return 그대로). 남은 기본 판: `atBase`(kits-kl이 부름 → 5단계)
+       - 중계 이름 둘은 남는다: `line2`(옛 commentary2 + 엔진 기본, 꾸밈 없이 바로) · `line`(옛 commentary3, 묶음 말하기) — 부르는 곳이 골라 쓴다
+     - core.ts를 구역별 파일로 (`tools/port/split-part.cjs`): setup · comment · xp · shop · structures · objectives · jungle · position · recall · step · v3. corePart가 같은 순서로 펼쳐 합친다
+     - 타입 검사 켬 (`@ts-nocheck` 없음, strict 그대로): `engine/types.ts`의 `Game`(경기 상태) · `MatchPlayer`(선수) · `Fight`(교전) · `Dict`, `part()`(파트 객체의 this). 나머지 인자는 아직 `any`, 배열 · 진영 읽기는 `!`로 표시 (`tools/port/type-params.cjs` · `fix-undef.cjs` · `fix-types.cjs`) — 다음 정리에서 좁힌다. 전역 `G`는 `engine/globals.d.ts`
+   - 남은 것: `Sim.useUlt`(kit3.js가 덮음) → 5단계 · 인자 타입 좁히기(any → 실제 타입) · 중계 난수 분리 · DMath(결과가 바뀌는 정리 — 정답지 다시 기록과 같이)
 5. **전투 v3 · 엔진 조립** ✅ (1차 옮김)
    - `next/src/engine/combat/`(combat3 · items3 · champs3 · kit3 · kits3 9개) · `base/`(champstats · lines · skills · kits · spells): 옛 파일을 그대로 옮긴 '설치 함수'. 엔진 조립이 먼저 만든 빈 객체를 옛 순서대로 채운다 (훅 · 챔피언 등록 순서 = 결과)
    - **`next/src/engine/index.ts`의 `createEngine(게임 객체)`**: 옛 엔진 파일을 하나도 읽지 않고 새 구조만으로 조립. 정답지 200판 같음 (`npm run golden`)
