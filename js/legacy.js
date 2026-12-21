@@ -12,7 +12,7 @@
 // 아직 없는 것: 2015 · 2017 · 2020 시작
 const Legacy = {
   KEY: 'lm27.legacyDb',
-  V: '2612215',   // data/past/<연도>/ 자료를 바꾸면 올린다 (캐시 갱신)
+  V: '2612221',   // data/past/<연도>/ 자료를 바꾸면 올린다 (캐시 갱신)
   YEARS: [2022],
   Y: 0,
   // 베타 빌드에서만 (lm27.party 정식 주소도 LM_BETA가 켜져 있어 LM_SITE로 가른다) · 로컬 시험
@@ -50,7 +50,13 @@ const Legacy = {
   },
   on() { return !!this.Y; },
   // 데이터를 바꿔 페이지를 새로 읽는다 (타이틀에서 모드 전환)
-  switchTo(y) { try { y ? sessionStorage.setItem(this.KEY, String(y)) : sessionStorage.removeItem(this.KEY); sessionStorage.removeItem(SaveSystem.PENDING); } catch (e) {} location.reload(); },
+  //   go: 새로 읽은 뒤 바로 할 일('new' = 새 커리어 …). 있으면 인트로 없이 일반 모드처럼 바로 그 화면으로 간다
+  GO: 'lm27.legacyGo',
+  switchTo(y, go) {
+    try { y ? sessionStorage.setItem(this.KEY, String(y)) : sessionStorage.removeItem(this.KEY); sessionStorage.removeItem(SaveSystem.PENDING); go ? sessionStorage.setItem(this.GO, go) : sessionStorage.removeItem(this.GO); } catch (e) {}
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    location.reload();
+  },
   stateY(st) { return +((st && st.legacy) || {}).start || 0; },
   // 그해 오브젝트 규칙 (null = 지금 게임 그대로). herald: [등장, 사라짐] 초, heraldRe: [이 시각 전에 잡으면, 이만큼 뒤 다시]
   era(y) { return y && y <= 2023 ? { grubs: false, herald: [480, 1185], heraldRe: [825, 360] } : null; },
@@ -203,9 +209,9 @@ const Legacy = {
     return of(u, o);
   };
 
-  // 이 파일보다 먼저 읽기 시작한 자료는 다시 읽는다 (프로 경기 기록 · 아이템 능력치)
+  // 이 파일보다 먼저 읽기 시작한 자료는 다시 읽는다 (프로 경기 기록 · 아이템 능력치 · 선수 챔피언 기록)
   //   (먼저 시작한 읽기가 끝난 다음에 다시 읽어야 늦게 끝난 옛 자료가 덮어쓰지 않는다)
-  Legacy.eraY = Legacy.eraOf(Y); [typeof Stats !== 'undefined' && Stats, typeof CStats !== 'undefined' && CStats].forEach(O => { if (O && O._p) { const p0 = O._p; O._p = p0.catch(() => null).then(() => { O._p = null; return O.load(); }); } });
+  Legacy.eraY = Legacy.eraOf(Y); [typeof Stats !== 'undefined' && Stats, typeof CStats !== 'undefined' && CStats, typeof Mastery !== 'undefined' && Mastery].forEach(O => { if (O && O._p) { const p0 = O._p; O._p = p0.catch(() => null).then(() => { O._p = null; return O.load(); }); } });
 
   // 시작일: 그해 1월 1일 (스토브리그 막바지)
   Clock.START = `${Y}-01-01`;
@@ -413,29 +419,33 @@ const Legacy = {
 // ── 타이틀: 레거시 모드 카드 ──
 (() => {
   if (typeof Screens === 'undefined' || !Screens.title || !Screens.title.modes) return;
-  const T = Screens.title, modes = T.modes, mode = T.mode;
+  const T = Screens.title, modes = T.modes, mode = T.mode, YR = 2022;
+  // 메인 화면은 어느 데이터를 읽었든 똑같다: 커리어 · 판타지 · 레거시 카드
   T.modes = function () {
     modes.call(this);
     const box = $('.t2-modes', this.el); if (!box || !Legacy.allowed()) return;
-    const Y = Legacy.Y, card = document.createElement('div');
-    card.className = 't2-mode legacy';
-    if (!Y) {
-      card.innerHTML = `<div class="t2-mh"><b>레거시 모드 <em>BETA</em></b><span>2022년 1월, 실제 선수 · 실제 일정에서 시작하는 커리어 · DRX 미라클런</span></div>
-        <div class="t2-mb"><button data-m="lg-on" class="pri">2022 시작</button></div>`;
-      box.appendChild(card);
-    } else {
-      // 레거시 데이터일 때: 일반 커리어 카드는 레거시 커리어용으로 (판타지는 숨김)
-      box.querySelectorAll('.t2-mode.fz').forEach(x => x.remove());
-      const c = box.querySelector('.t2-mode:not(.fz)'); if (c) { const h = c.querySelector('.t2-mh'); if (h) h.innerHTML = `<b>레거시 모드 ${Y} <em>BETA</em></b><span>${Y}년 1월 1일 · 실제 선수 · 실제 일정 · 실제 신인 데뷔 · 챔피언 출시일</span>`; }
-      card.innerHTML = `<div class="t2-mh"><b>일반 모드로</b><span>2026 데이터로 돌아갑니다</span></div><div class="t2-mb"><button data-m="lg-off">돌아가기</button></div>`;
-      box.appendChild(card);
-    }
+    const card = document.createElement('div'); card.className = 't2-mode legacy';
+    card.innerHTML = `<div class="t2-mh"><b>레거시 모드 <em>BETA</em></b><span>${YR}년 1월, 실제 선수 · 실제 일정에서 시작하는 커리어 · DRX 미라클런</span></div>
+      <div class="t2-mb"><button data-m="lg-new">새 커리어</button></div>`;
+    box.appendChild(card);
   };
   // 아래 안내 줄: 그해 데이터라고
   const init = T.init; T.init = function () { init.apply(this, arguments); if (!Legacy.Y) return; const s = this.el && this.el.querySelector('.t2-info span'); if (s && /2026/.test(s.textContent)) s.textContent = `레거시 모드 · 실제 ${Legacy.Y} 시즌 데이터`; };
+  // 누른 모드의 데이터가 지금 읽은 것과 다르면 바꿔 읽고 그 화면으로 바로 들어간다 (불러오기는 SaveSystem이 알아서 바꾼다)
   T.mode = function (m) {
-    if (m === 'lg-on') return Legacy.switchTo(2022);
-    if (m === 'lg-off') return Legacy.switchTo(0);
+    if (m === 'lg-new') return Legacy.Y === YR ? mode.call(this, 'new') : Legacy.switchTo(YR, 'new');
+    if (Legacy.Y && m !== 'load') return Legacy.switchTo(0, m);
     return mode.call(this, m);
   };
+  // 데이터를 바꿔 새로 읽은 페이지: 인트로 대신 하려던 화면으로 (app.js보다 먼저 등록되어 App.show('intro') 전에 걸린다)
+  let go = null; try { go = sessionStorage.getItem(Legacy.GO); sessionStorage.removeItem(Legacy.GO); } catch (e) {}
+  if (go) document.addEventListener('DOMContentLoaded', () => {
+    const show = App.show;
+    App.show = function (id, ...a) {
+      if (id !== 'intro') return show.call(this, id, ...a);
+      App.show = show;
+      if (go === 'new') return show.call(this, 'profile');
+      show.call(this, 'title'); T.mode(go);
+    };
+  });
 })();

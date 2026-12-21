@@ -76,6 +76,7 @@ body.on-title .mu { bottom: calc(var(--footer-h, 34px) + 196px); }
 #screen-title.t2.play.go .t2-cont { animation: t2in .55s cubic-bezier(.2, .7, .2, 1) .22s forwards; }
 #screen-title.t2.play.go .t2-mode:nth-child(1) { animation: t2in .55s cubic-bezier(.2, .7, .2, 1) .32s forwards; }
 #screen-title.t2.play.go .t2-mode:nth-child(2) { animation: t2in .55s cubic-bezier(.2, .7, .2, 1) .4s forwards; }
+#screen-title.t2.play.go .t2-mode:nth-child(n+3) { animation: t2in .55s cubic-bezier(.2, .7, .2, 1) .48s forwards; }
 #screen-title.t2.play.go .t2-sub, #screen-title.t2.play.go .main-menu button { animation: t2in .55s cubic-bezier(.2, .7, .2, 1) .5s forwards; }
 #screen-title.t2.play.go .t2-info, #screen-title.t2.play.go .version { animation: fade .6s ease .62s forwards; }
 #screen-title.t2.play.go .winners-strip { animation: fade .8s ease .7s forwards; }

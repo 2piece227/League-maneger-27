@@ -85,6 +85,17 @@ def age_of(b):
     return Y - y - ((1, 1) < (m, d))
 
 
+# 실명 · 모국어 이름 (tools/scrape/past-names.mjs). 없으면 게임이 가짜 이름을 붙인다
+NF = D('past', f'{Y}-names.json')
+NAMES = load(NF) if os.path.exists(NF) else {}
+def real_name(p):
+    n = NAMES.get((p.get('link') or p['name']).lower()) or [None, None]
+    if len(n) > 2:   # 페이지 이름이 바뀌었거나 소문자로 시작하는 선수는 국적 · 생일도 비어 있었다
+        p['nation'] = p.get('nation') or n[2]; p['birth'] = p['birthdate'] = p.get('birth') or p.get('birthdate') or n[3]
+    n = [x.replace('&nbsp;', ' ') if x else x for x in n]
+    return {'realName': n[0] or p.get('realName'), 'nativeName': n[1] or p.get('nativeName')}
+
+
 # ---------- 1군 선수 ----------
 players, seen = [], set()
 for p in WORLD:
@@ -93,7 +104,7 @@ for p in WORLD:
     seen.add(p['id'])
     a = ATTR['players'].get(p['id'], {})
     players.append({
-        'id': p['id'], 'team': tid, 'name': p['name'], 'realName': p.get('realName'), 'nativeName': p.get('nativeName'),
+        'id': p['id'], 'team': tid, 'name': re.sub(r' \(.*\)$', '', p['name']), **real_name(p),
         'role': p['role'], 'nation': p.get('nation'), 'birthdate': p.get('birth'),
         'contractEnd': max(contract_end(a.get('ovr'), age_of(p.get('birth'))), f'{Y + 1}-11-16' if seenY.get((p.get('link') or p['name']).lower(), Y) > Y else ''),
         'photo': p.get('photo'), 'sourcePage': p.get('link') or p['name'],
@@ -139,7 +150,7 @@ for p in CL:
     cid = clId.get(p['team'])
     if not cid or p['id'] in seen or p['role'] not in ('TOP', 'JGL', 'MID', 'BOT', 'SUP'): continue
     seen.add(p['id'])
-    clPlayers.append({'id': p['id'], 'team': cid, 'name': p['name'], 'realName': p.get('realName'), 'nativeName': p.get('nativeName'),
+    clPlayers.append({'id': p['id'], 'team': cid, 'name': re.sub(r' \(.*\)$', '', p['name']), **real_name(p),
                       'role': p['role'], 'nation': p.get('nation'), 'birthdate': p.get('birthdate'),
                       'contractEnd': cl_end(p), 'photo': None, 'sourcePage': p.get('link') or p['name']})
 
@@ -240,8 +251,43 @@ dump('reputation.json', {**rep, '_note': f'레거시 {Y}: 지금 평판 설정 +
                          'icon': ['22-faker'], 'franchise': {**rep.get('franchise', {}), 'asOf': f'{Y}-01-01'}})
 dump('reputation-auto.json', {'players': {}})
 dump('tenures.json', {'join': {}})
+# 팀 색깔 태그: 그해 기록으로 (같은 리그 팀끼리 비교해 가장 두드러진 두 가지)
+def team_tags():
+    by = {}
+    for r in load(D('past', f'{Y}-stats.json'))['players']:
+        tid = teamByName.get(r['team']) or teamBySp.get(r['team'])
+        if tid and r['lvl'] == 'first' and r['min']: 
+            c = by.setdefault(tid, {}).get(r['role'])
+            if not c or r['g'] > c['g']: by[tid][r['role']] = r
+    M = {}
+    for role in ('TOP', 'JGL', 'MID', 'BOT', 'SUP'):   # 포지션을 옮겨 빈 자리: 모든 팀 합계(평균)로 채워 그 포지션은 두드러지지 않게
+        L = [R[role] for R in by.values() if role in R]; avg = {k: sum(x[k] for x in L) for k in ('g', 'w', 'k', 'd', 'a', 'cs', 'gold', 'dmg', 'vs', 'min', 'tk')}
+        for R in by.values():
+            if role not in R:
+                f = max(x['min'] for x in R.values()) / avg['min']; R[role] = {k: v * f for k, v in avg.items()}
+    for tid, R in by.items():
+        pm = lambda role, k: R[role][k] / R[role]['min']
+        dmg, gold = sum(pm(x, 'dmg') for x in R), sum(pm(x, 'gold') for x in R)
+        car = lambda role: pm(role, 'dmg') / dmg + pm(role, 'gold') / gold
+        kp = lambda role: (R[role]['k'] + R[role]['a']) / max(1, R[role]['tk'])
+        P = list(R.values()); mn = sum(x['min'] for x in P); length = mn / sum(x['g'] for x in P); wr = sum(x['w'] for x in P) / sum(x['g'] for x in P)
+        kills, deaths = sum(x['tk'] for x in P) / mn, sum(x['d'] for x in P) / mn * 5
+        M[tid] = {'탑 캐리': car('TOP'), '바텀 캐리': car('BOT'), '미드-정글 연계': kp('MID') + kp('JGL') + car('MID') * .5, '시야 장악': sum(pm(x, 'vs') for x in R),
+                  '한타 지향': kills + deaths, '초반 주도': kills * 2 + wr * .5 - length / 60, '후반 집중': length, '운영 중심': wr - deaths, '스플릿 운영': pm('TOP', 'cs') - kp('TOP') * 3}
+    lg = {t['id']: t['league'] for t in teams}; out = {}
+    for tid, m in M.items():
+        z = {}
+        for k in m:
+            v = [M[x][k] for x in M if lg[x] == lg[tid]]; mu = sum(v) / len(v); sd = (sum((a - mu) ** 2 for a in v) / len(v)) ** .5 or 1
+            z[k] = (m[k] - mu) / sd
+        top = sorted(z, key=lambda k: -z[k]); pick = [top[0]]
+        for k in top[1:]:
+            if {pick[0], k} not in ({'초반 주도', '후반 집중'}, {'한타 지향', '운영 중심'}, {'탑 캐리', '스플릿 운영'}): pick.append(k); break
+        out[tid] = pick
+    return out
+TAGS = team_tags()
 ov = load(D('overrides.json'))
-dump('overrides.json', {'_note': f'레거시 {Y}', 'teams': {sp: ({**v, 'fin': CAP[t['id']]} if t['id'] in CAP else v)
+dump('overrides.json', {'_note': f'레거시 {Y}', 'teams': {sp: ({**v, **({'fin': CAP[t['id']]} if t['id'] in CAP else {}), **({'tags': TAGS[t['id']]} if t['id'] in TAGS else {})})
                                                         for t in teams for sp, v in [(t['sourcePage'], ov['teams'].get(t['sourcePage'], {}))]}})
 
 # ---------- 신인 등장 (past-debuts.py) ----------
