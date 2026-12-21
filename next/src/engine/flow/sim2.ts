@@ -111,6 +111,66 @@ export const sim2Part: any = (env: Dict) => {
     isCarry(p: MatchPlayer) { return Sim.isCarry(p); },
     // 자원 쓰기 · 보호막 · 평타 (v3가 같은 이름으로 다시 정의한다)
     pay(a: any, key: any) { if (a.mpMax) a.mpCur = Math.max(0, a.mpCur - CStats.cost(a, key)); },
+    // ---- 아래 두 함수는 Kit3 명세가 없는 챔피언일 때만 쓰는 예비 경로 (kit3의 choose · value가 old로 부른다 — 지금은 173명 모두 명세가 있어 안 쓰이지만 동작을 지키려고 남김) ----
+    choose(g: Game, f: any, a: any, foes: any, us: any) {
+      const low = a.hp < .3 || a.fled === f.id; let best = null;
+      for (const s of this.kit(a)) {
+        if (!this.ready(g, a, s)) continue;
+        const o = this.value(g, f, a, s, foes, us, low); if (!o) continue;
+        // 궁은 아낀다: 한타(4인 이상)에서 큰 값일 때 · 작은 싸움은 확실한 마무리나 큰 값일 때만. 한타 · 이니쉬 능력치가 높을수록 제때 쓴다
+        const need = s.key === 'R' ? (f.size >= 4 ? .32 - this.A(a, 'teamfight') * .05 - (s.kind === 'init' ? this.A(a, 'engage') * .05 : 0) : .5 - this.A(a, 'crack') * .06) : .03;
+        if (o.v >= need && (!best || o.v - (s.key === 'R' ? .1 : 0) > best.v)) best = o;
+      }
+      return best;
+    },
+    // 스킬 하나의 가치: 기대 피해(죽일 수 있으면 더) × 명중 + 묶기 + 보호막 − 위험
+    value(g: Game, f: any, a: any, s: any, foes: any, us: any, low: any) {
+      const fx = s.fx, D = Sim.dist, kind = s.kind, fled = a.fled === f.id;
+      if (kind === 'esc' || (fled && kind === 'dash' && !this.CC[s.cc] && !(s.key === 'R' && s.dmg))) {   // 피해 있는 돌진 궁(제드 R 등)은 도주에 쓰지 않는다 (점검: 제드 R 22회 모두 빈 도주)
+        if (!low) return null;
+        const th = foes.filter((q: MatchPlayer) => D(q.pos, a.pos) < q.rng + 3).length; if (!th) return null;
+        return { s, v: .2 + th * .08, to: Sim.toward(a.pos, a.side, Math.min(6, this.range(a, s))), hits: [], esc: true };
+      }
+      if (kind === 'ally' || (kind === 'self' && !s.dmg && !s.oh)) {
+        if (!s.sh) return null;
+        const cand = (kind === 'ally' ? us : [a]).filter((q: MatchPlayer) => !q.dead && D(q.pos, a.pos) <= Math.max(6, this.range(a, s)));
+        let best = null;
+        for (const q of cand) {
+          const inc = this.incoming(g, q, foes); if (inc <= 0) continue;
+          const sh = CStats.shield(a, s.key, q); if (!sh) continue;
+          const v = Math.min(sh.v, inc * Math.max(1, sh.dur)) * (1.2 + this.A(a, 'protect') * .3) + (q.hp < inc * 2 ? .15 : 0) + (this.isCarry(q) && q !== a ? .03 : 0);
+          if (!best || v > best.v) best = { s, v, tg: q, to: [...q.pos], hits: [], ally: s.shape === 'circle' || s.shape === 'global' ? us.filter((x: any) => !x.dead) : [q] };
+        }
+        return best;
+      }
+      if (fled) return null;
+      const R = this.range(a, s), glob = fx && fx.s === 'global';
+      const cand = foes.filter((q: MatchPlayer) => D(q.pos, a.pos) <= R + .3 && (glob || Rift.los(a.pos, q.pos))).sort((x: any, y: any) => D(x.pos, a.pos) - D(y.pos, a.pos)).slice(0, 4);
+      if (!cand.length) return null;
+      const A = s.oh ? CStats.now(a) : null;
+      let best = null;
+      for (const tg of cand) {
+        const to = [...tg.pos];
+        let hits = kind === 'self' ? (D(tg.pos, a.pos) <= a.rng + 1.2 ? [tg] : []) : glob && fx.w ? foes.filter((q: MatchPlayer) => this.seg(a.pos, this.past(a.pos, to, R), q.pos) < fx.w / 300 + .8) : Skills.hits(a, s, fx, to, tg, foes, this.seg);
+        if (!fx && s.shape === 'target') hits = [tg];
+        if (!hits.length) continue;
+        let v = 0;
+        for (const q of hits) {
+          const ph = this.hitP(g, a, fx, q, s);
+          let dv = 0;
+          if (s.oh && A) { const d = CStats.skillDmg(a, s.key, q); if (d) dv = this.frac(a, q, d) * A.as * s.oh.e * Math.max(2, (s.oh.d || 3) * 2) * .6 * this.mul(g, a, q, true); }
+          else if (s.dmg) { const d = CStats.skillDmg(a, s.key, q), fr = d ? this.frac(a, q, d) * this.mul(g, a, q, true) * this.sx(a) * (this.TICK[a.c] === s.key ? .55 : 1) : 0; dv = Math.min(fr, Math.max(0, q.hp)) * (fr >= q.hp ? 1.6 : 1); }
+          const cc = this.CC[s.cc] ? this.CC[s.cc] * (s.key === 'R' ? 1.4 : 1) * .2 * (this.isCarry(q) ? 1.2 : 1) * (us.length >= 2 ? 1.15 : .8) : s.cc === 'slow' ? .03 : 0;
+          v += ph * (dv * (1 + this.A(a, 'teamfight') * (this.isCarry(q) ? .15 : 0)) + cc);
+        }
+        if (kind === 'dash' || kind === 'init') {
+          const n = foes.filter((q: MatchPlayer) => D(q.pos, to) < 6).length, m2 = us.filter((q: MatchPlayer) => D(q.pos, to) < 8).length;
+          v -= Math.max(0, n - m2) * .06 * (a.kind === 'tank' ? .4 : 1) * (1.3 - a.hp);
+        }
+        if (!best || v > best.v) best = { s, v, tg, to, hits };
+      }
+      return best;
+    },
 
     // ---------- 피해 ----------
     // 1초 평타 피해 (실제 수치): 평타 + 평타 강화 스킬 + 자잘한 패시브

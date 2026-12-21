@@ -5,7 +5,7 @@ const ts = require(path.resolve(__dirname, '../../next/node_modules/typescript')
 const [file, names] = process.argv.slice(2), want = new Set(names.split(','));
 const src = fs.readFileSync(file, 'utf8'), sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true);
 let big = null;   // 속성이 가장 많은 객체 리터럴
-(function walk(n) { if (ts.isObjectLiteralExpression(n) && ts.isReturnStatement(n.parent) && (!big || n.properties.length > big.properties.length)) big = n; ts.forEachChild(n, walk); })(sf);
+(function walk(n) { if (ts.isObjectLiteralExpression(n) && (ts.isReturnStatement(n.parent) || ts.isVariableDeclaration(n.parent) || (ts.isCallExpression(n.parent) && n.parent.arguments[1] === n && /^(Object\.assign|def)$/.test(n.parent.expression.getText(sf)))) && (!big || n.properties.length > big.properties.length)) big = n; ts.forEachChild(n, walk); })(sf);
 const cut = [], found = new Set();
 for (const p of big.properties) {
   const nm = p.name && (p.name.text || p.name.escapedText); if (!want.has(nm)) continue;

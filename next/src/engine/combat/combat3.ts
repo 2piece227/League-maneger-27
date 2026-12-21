@@ -22,7 +22,6 @@ export const ENV = ["Sim", "Sim2", "Sim3", "Rift", "Kits", "Skills", "CStats", "
 export const install = (env) => {
   const { Sim, Sim2, Sim3, Rift, Kits, Skills, CStats, Champs3 } = env;
   Object.assign(Sim3, {
-    on() { return typeof Sim !== 'undefined' && Sim.V3 === true; },
     REGEN_X: .03,       // 실제 체력 재생 외에 10초마다 더하는 회복 (최대 체력 대비). v2의 REGEN .04를 실제 재생 + 이 값으로 나눔
     ENERGY: { max: 200, regen: 10 },
     SLOW: .3,           // 둔화 세기 (스킬 데이터에 세기가 없어 기본값)
@@ -255,20 +254,6 @@ export const install = (env) => {
       if (c) return { dir: 'away', from: c.pos, why: 'peel' };
       const al = Sim.alive(g, a.side).filter(x => x !== a && Sim.dist(x.pos, a.pos) < 15);
       return al.length ? { dir: 'ally', why: 'shuffle' } : { dir: 'away', why: 'self' };
-    },
-    displace(g, a, q, D, o, foes) {
-      let dx, dy;
-      if (D.dir === 'azir') { const m = this.azirDir(g, a, q); D = { ...D, dir: m.dir, from: m.from }; (g.azr ||= {})[m.why] = ((g.azr || {})[m.why] || 0) + 1; }
-      if (D.from) { dx = q.pos[0] - D.from[0]; dy = q.pos[1] - D.from[1]; }
-      else if (D.dir === 'home') { const h = Sim.fountain(q.side); dx = h[0] - q.pos[0]; dy = h[1] - q.pos[1]; }
-      else if (D.dir === 'ally') { const al = Sim.alive(g, a.side).filter(x => x !== a && Sim.dist(x.pos, a.pos) < 15), c = al.length ? [al.reduce((s, x) => s + x.pos[0], 0) / al.length, al.reduce((s, x) => s + x.pos[1], 0) / al.length] : Sim.fountain(a.side); dx = c[0] - q.pos[0]; dy = c[1] - q.pos[1]; }
-      else if (D.dir === 'center') { const c = o.to || o.tg.pos; dx = q.pos[0] - c[0]; dy = q.pos[1] - c[1]; if (DMath.hypot(dx, dy) < .1) { dx = q.pos[0] - a.pos[0]; dy = q.pos[1] - a.pos[1]; } }
-      else { dx = q.pos[0] - a.pos[0]; dy = q.pos[1] - a.pos[1]; }
-      const L = DMath.hypot(dx, dy) || 1, from = [...q.pos];
-      for (const k of [1, .75, .5, .25]) { const to = Sim.clampP([q.pos[0] + dx / L * D.d * k, q.pos[1] + dy / L * D.d * k]); if (!Rift.wall(to)) { this.move(g, q, to); break; } }
-      if (D.up) q.cc = Math.max(q.cc || 0, (g.tt ?? g.t) + D.up);
-      // 리 신 R: 날아가는 길에 부딪힌 적도 띄우고 같은 피해
-      if (D.coll) foes.forEach(x => { if (x === q || x.dead || this.seg(from, q.pos, x.pos) > 1) return; x.cc = Math.max(x.cc || 0, (g.tt ?? g.t) + 1); const d = CStats.skillDmg(a, o.s.key, x); if (d) this.deal(g, a, x, this.frac(a, x, d) * this.mul(g, a, x, true), g.fights.find(f => f.mem.has(x)), { tag: 'skill:' + o.s.key }); });
     },
 
     // 피해 배율: v2 + v1에 있다가 v2에서 빠진 두 가지

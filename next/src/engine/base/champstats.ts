@@ -107,25 +107,6 @@ export const install = (env) => {
       Gwen: { E: { d: 2, e: 1 } }, Shen: { Q: { d: 4, e: .5 } }, Sett: { Q: { d: 2.5, e: .6 } }, Udyr: { Q: { d: 2, e: .6 } }, Yunara: { Q: { d: 3, e: 1 } },
       Shyvana: { W: { d: 1.5, e: 1 } }, Ivern: { W: { d: 1.5, e: .5 } } },
     ohOn(a, key) { const c = (this.OH[a.c] || {})[key]; return !!c && (c.always || (a.oh && a.oh[key] > (typeof Sim !== 'undefined' ? Sim.T ?? 0 : 0))); },
-    // 1초 동안 a가 v에게 주는 피해 (v 최대 체력 대비 비율). 마나가 바닥나면 스킬 피해가 크게 준다
-    hit(a, v) {
-      const A = this.now(a), V = this.now(v); if (!A || !V) return null;
-      let auto = A.ad * A.as * (1 + A.crit * A.critX) * this.AUTO[a.kind], ohP = 0, ohM = 0, ohT = 0;
-      const OH = this.OH[a.c];
-      if (OH) for (const [key, c] of Object.entries(OH)) {
-        if (!this.ohOn(a, key)) continue;
-        const d = this.skillDmg(a, key, v); if (!d) continue;
-        const n = A.as * c.e * Math.max(1, this.AUTO[a.kind]);                  // 평타 횟수 (원딜 보정 배율은 그대로)
-        ohP += (d.p || 0) * n; ohM += (d.m || 0) * n; ohT += (d.t || 0) * n;
-        if (c.rep) auto = 0;                                                    // 병사 · Q가 평타를 대신한다
-      }
-      const oom = A.mpMax && (a.mpCur ?? A.mpMax) < A.mpMax * .1;
-      const spell = this.SPELL_K * this.SPELL[a.kind] * (9 * a.lvl + .6 * A.ap + .35 * A.bonusAD + 20) * (oom ? .35 : 1);   // 스킬 피해는 이제 스킬을 쓸 때 실제로 (Kits.deal) — 여기는 패시브 · 자잘한 효과 몫만
-      const ao = A.aoB ? A.aoB * V.maxHP * (A.as * this.AUTO[a.kind] + .35) : 0;   // 총공세: 평타마다 + 스킬 몇 번
-      const phys = auto + ao + ohP + spell * (1 - A.magic), mag = spell * A.magic + ohM;
-      const ea = Math.max(0, V.arm * (1 - A.armPen) - A.leth), em = Math.max(0, V.mr * (1 - A.mpenP) - A.mpen);
-      return (phys * 100 / (100 + ea) + mag * 100 / (100 + em) + ohT) / V.maxHP;
-    },
     // 평타 사거리 → 맵 % (맵 가로 약 14,900 = 100%). 아이콘 몸집(서로 닿는 거리 약 3.6)을 더한 실제 거리
     //  근접 125 → 3.6 · 175 → 3.9 · 원딜 550 → 6.4 · 650 → 7.1. 메이지 · 포킹은 스킬 사거리(중간값의 80%, 최대 1000)
     range(p) {
@@ -164,8 +145,6 @@ export const install = (env) => {
       const amt = at(d.b) + d.r.reduce((a, [v, t]) => a + at(v) / 100 * (st[t] || 0), 0);
       return amt > 0 ? { v: amt / T.maxHP, dur: d.dur } : null;
     },
-    // 이동 속도 배율 (345 = 1)
-    speed(p) { const s = this.now(p); return s ? s.ms / 345 : 1; },
     // 스킬 소모 (현재 레벨의 랭크)
     cost(p, key) {
       const b = this.of(p.c), s = b && b.sk && b.sk[key]; if (!s || !s.cost || (s.resource && !/MANA/.test(s.resource))) return 0;

@@ -22,7 +22,6 @@ export const install = (env) => {
   def(Kit3, {
     S: {}, T: {},
     def(c, s) { this.S[c] = s; },
-    has(c) { return !!this.S[c]; },
     U: 150,
     t(g) { return g.tt ?? g.t; },
 
@@ -43,7 +42,6 @@ export const install = (env) => {
     live(p, t) { const k = this.st(p), L = k.st; for (let i = 0; i < L.length; i++) if (L[i].until <= t) { k.st = L.filter(x => x.until > t); break; } return k.st; },   // 끝난 상태가 있을 때만 새 목록 (예전과 같음)
     is(p, type, t) { return !!p.k3 && this.live(p, t).some(x => x.type === type); },
     sum(p, type, t) { if (!p.k3) return 0; let v = 0; for (const x of this.live(p, t)) if (x.type === type) v += x.v; return v; },
-    max(p, type, t) { if (!p.k3) return 0; let v = 0; for (const x of this.live(p, t)) if (x.type === type) v = Math.max(v, x.v); return v; },
     // 상태 걸기. id가 같으면 새로 건다(중첩 안 함). 반환: 걸렸는지
     add(g, q, type, v, dur, src, o = {}) {
       if (!q || q.dead || !(dur > 0)) return false;
@@ -247,11 +245,8 @@ export const install = (env) => {
     //  벽: 협곡 지형 + 스킬 벽(애니비아 · 탈리야 등). 강: 미드 대각선을 가로지르는 띠(x ≈ y). 덤불: Vision.BUSH
     isWall(g, p) { return this.blocked(g, p); },
     wallNear(g, pos, r = 1.2, n = 12) { for (let i = 0; i < n; i++) { const an = i / n * Math.PI * 2; for (const k of [.5, 1]) if (this.isWall(g, [pos[0] + DMath.cos(an) * r * k, pos[1] + DMath.sin(an) * r * k])) return [pos[0] + DMath.cos(an) * r * k, pos[1] + DMath.sin(an) * r * k]; } return null; },
-    // from → to 방향으로 d만큼 밀 때 처음 닿는 벽 자리 (없으면 null): 벽 쿵(베인 E · 판테온 W 등)
-    wallHit(g, from, to, d, step = .25) { const dx = to[0] - from[0], dy = to[1] - from[1], L = DMath.hypot(dx, dy) || 1; for (let s = step; s <= d + 1e-6; s += step) { const q = [to[0] + dx / L * s, to[1] + dy / L * s]; if (this.isWall(g, q)) return [to[0] + dx / L * (s - step), to[1] + dy / L * (s - step)]; } return null; },
     inBush(pos) { return typeof Vision !== 'undefined' && Vision.bushAt && Vision.bushAt(pos) >= 0; },
     inRiver(pos) { return Math.abs(pos[0] - pos[1]) < 6.5 && DMath.hypot(pos[0] - 50, pos[1] - 50) < 40 && !Rift.wall(pos); },
-    terrain(g, pos) { return this.inRiver(pos) ? 'river' : this.inBush(pos) ? 'bush' : this.wallNear(g, pos, 1.3) ? 'wall' : ''; },
     // 바라보는 방향: 방금 친 대상 → 이번 틱 움직인 방향 → 가장 가까운 적 쪽
     facing(g, p) {
       const t = g.t, v = p.hitTo && !p.hitTo.dead && (p.hitAt ?? -9) >= t - 1 ? p.hitTo.pos : null;

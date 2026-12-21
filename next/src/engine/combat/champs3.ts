@@ -101,14 +101,6 @@ export const install = (env) => {
         cd: { Q: [6], E: [22, 21, 20, 19, 18] },
         pick(g, p, d) { const t = g.tt ?? g.t, hq = (p.cd2 || {}).Q || 0; return d < 3.2 && hq > t + 1.5 ? 'S' : ''; } },
     },
-    // 두 번째 폼 스킬의 피해 · 쿨타임을 CStats에 넣는다 (Q2 · W2 · E2). 데이터가 늦게 읽혀도 처음 쓸 때 넣는다
-    formData(c) {
-      const F = this.FORM[c], b = CStats.of(c); if (!F || !b || F._in) return;
-      const D = (CStats.dmg[c] ||= {});
-      for (const [k, d] of Object.entries(F.dm)) D[k + '2'] = d;
-      const sk = (b.sk ||= {}); for (const [k, cd] of Object.entries(F.cd)) sk[k + '2'] = { cd, cost: null, resource: null };
-      F._in = 1;
-    },
     formKit(p, base) {
       const F = this.FORM[p.c]; this.formData(p.c);
       const out = base.map(s => (['Q', 'W', 'E'].includes(s.key) ? { ...s, form: F.base } : s.key === 'R' && F.rOnly ? { ...s, form: F.rOnly } : s));
