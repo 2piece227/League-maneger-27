@@ -5,6 +5,7 @@
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 let $: any = {};
 export const ENV = ['Act', 'App', 'Attributes', 'Avatar', 'Board', 'BoardMeet', 'Career', 'Chal', 'Champions', 'Clock', 'Cloud', 'CloudSave', 'Coach', 'Cond', 'Contract', 'Coupon', 'Data', 'Draft', 'Engine', 'G', 'Game', 'Inbox', 'LMHash', 'Live', 'MOCK', 'Manager', 'Mastery', 'MasteryModel', 'Match', 'MetaView', 'Music', 'NAV', 'NAV_GONE', 'NAV_ICON', 'Nav', 'Neg', 'Patch', 'Play', 'Player', 'Register', 'Rel', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Scrim', 'Season', 'Settings', 'Sim', 'SoloQ', 'Squad', 'Stats', 'Store', 'Trade', 'Traits', 'Transfer', 'UI', 'Views', 'Vote', 'nameBanned'] as const;
+import { flags, flatSquad } from './flags';
 export function link(env) { $ = env; }
 
 // ---------- js/packs.js ----------
@@ -2325,7 +2326,8 @@ document.addEventListener('click', e => {
 export function install2() {
 // ---------- 커리어 엔진과 연결 ----------
 document.addEventListener('DOMContentLoaded', () => {
-  const ap = $.Squad.apply; $.Squad.apply = function (...a) { const r = ap.apply(this, a); try { Fantasy.inject(); } catch (e) { console.warn('[fantasy]', e); } return r; };
+  if (!flatSquad()) { const ap = $.Squad.apply; $.Squad.apply = function (...a) { const r = ap.apply(this, a); try { Fantasy.inject(); } catch (e) { console.warn('[fantasy]', e); } return r; }; }
+  else flags.fzInject = true;   // 선수단 모듈이 있으면 그쪽 apply 끝에서 (squad.ts)
   if (typeof $.Engine !== 'undefined') $.Engine.on(() => { try { Fantasy.daily(); } catch (e) { console.warn('[fantasy]', e); } });
   // 판타지에서 끄는 커리어 기능: 이사회(평가 · 회의 · 경질 · 재계약 · 이직 제안) · 트레이드설 · 다른 구단 바이아웃 · 계약 협상
   const off = (O, keys, msg) => O && keys.forEach(k => { const f = O[k]; if (typeof f === 'function') O[k] = function (...a) { if (Fantasy.on()) { if (msg) $.UI.toast(msg, 2500); return; } return f.apply(this, a); }; });

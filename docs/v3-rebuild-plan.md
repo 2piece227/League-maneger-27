@@ -98,7 +98,9 @@
      - 정답지가 못 보는 부분: 답하지 않은 메시지의 7일 기한 · 감독 평판 기록 200개 자르기는 400일 자동 진행에서 걸리지 않아, 일부러 바꿔 봐도 같았다
    - ✅ **자료 · 커리어 시작 · 포털 · 날짜 표기 · 아이콘** `next/src/game/base.ts`: stubs(Data · Game · GameStubs) · portal(Portal · Fmt · Icons). 1차는 그대로. 400일 같음 (이 모듈만 켜도, 전부 켜도 같음) · 나이 계산을 바꾸면 2026-11-26 거의 모든 항목에서 어긋남
    - 게임 계산 쪽 옛 파일은 여기까지 다 옮겼다. 남은 옛 파일은 경기 엔진(5단계 모듈이 있고, 화면에 붙이는 것은 10단계) · 세이브(save · backup → 8단계) · 판타지 · 온라인 · 랭킹 · 지갑(fantasy · packs · fz* · online* · ranking · wallet · guard → 9단계) · 화면 · 바탕(ui · nav · router · updates · live · draftui · lockerui · tutorial 등 → 10단계)
-   - 다음: Squad.apply 바깥 겹(fantasy · faces) · Season.recordSeries 사슬(lockerui → newsgen → meta2 → actlog: 한 사슬이라 같이 펴야 순서가 그대로)
+   - ✅ Squad.apply 바깥 겹 (2026-12-21): 옛 genmove(생성 선수 소속 앞뒤 · 2군 자동 충원) · prospect(유망주 보호 되살리기) · fantasy(강화 얹기) 감싸기를 `squad.ts`의 `Squad.apply` 한 곳에서 차례대로 부른다. 사이에 감싸던 파일(life · staffc · contract)이 하나라도 옛 파일이면 옛 방식대로 감싼다(`flatSquad()`, 순서가 뒤집히지 않게). 400일 같음 (관리자 빌드 · squad만 · contract+squad+fantasy · +life+staff) · 생성 선수 소속 뒤 처리를 빼면 2026-11-26에서 어긋남. faces는 화면 파일이라 10단계에서
+     - 옮기며 찾은 것: 2군 화면 '자동 충원' 버튼의 onclick 글자 안 `Router`가 옮기는 도구에서 `$.Router`로 바뀌어 눌러도 꺼지지/켜지지 않았다(관리자 빌드만) → 원래대로. 다른 문자열에는 같은 경우 없음 (TypeScript 파서로 전체 확인)
+   - 다음: Season.recordSeries 사슬(lockerui → newsgen → meta2 → actlog: 한 사슬이라 같이 펴야 순서가 그대로 — lockerui가 화면 파일이라 10단계와 같이)
 8. **세이브**: 버전 + 변환 단계 · 계정에 묶기 (비로그인은 이 기기 전용)
    - ✅ (지금 게임에 먼저, 2026-12-21) 계정에 묶기: 다른 계정 · 로그아웃 상태에서는 그 계정에 묶인 저장이 목록에 안 보이고 불러올 수도 없다. 판타지 칸은 계정이 바뀌면 그 계정 것과 바꿔 끼운다(다른 계정 것은 `lm27.save.x.fz.<계정>`에 보관). 게임 중에 계정이 바뀌면 저장하고 처음 화면으로. 백업 코드에서 로그인 정보(`lm27.cloud…`) · 다른 계정 저장을 뺐다 (`js/save.js` · `cloudsave.js` · `backup.js` · `cloud.js`)
    - ✅ 새 구조로 옮김 (2026-12-21) `next/src/game/save.ts`: save · backup · cloudsave · keepsave (그대로 옮김). 400일 같음 · 날짜 계산(Store.addDays)을 바꾸면 2026-11-26에 어긋남

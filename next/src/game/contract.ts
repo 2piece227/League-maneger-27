@@ -4,7 +4,7 @@
 //   네 파일이 함께 바꾸던 다른 객체(Squad.apply · Market.free/write · Trade.swap · Transfer.* · Squad.poach…)는
 //   아직 그 객체의 모듈이 없어 옛 파일 자리의 installN()에서 그대로 감싼다 (등록 순서 = 결과). 시장 · 선수단 모듈을 옮길 때 그쪽에서 편다
 //   확인: node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --next finance,contract
-import { flags } from './flags';
+import { flags, flatSquad } from './flags';
 let $: any = {};
 export const ENV = ['App', 'Clock', 'Club', 'Coach', 'Deal', 'Engine', 'Fame', 'Fmt', 'G', 'Inbox', 'LPL', 'Life', 'MOCK', 'Market', 'Mastery', 'Neg', 'Persona', 'Player', 'Roster', 'Router', 'Schedule', 'Sim', 'Squad', 'StaffC', 'Store', 'Trade', 'Traits', 'Transfer', 'UI', 'World'] as const;
 export function link(env) { $ = env; flags.contract = true; }
@@ -12,6 +12,8 @@ export function link(env) { $ = env; flags.contract = true; }
 // (옛 contract2 · genmove 공용) 팀에 있는 선수 · 생성 선수 · 우리 팀
 // 계약 장부 채우기 (install1에서 만든다)
 export const cbook: { run: any } = { run: null };
+// 옛 genmove.js · prospect.js의 Squad.apply 감싸기 — 선수단 모듈이 있으면 그쪽 apply에서 한 벌로 부른다
+export const sqx: { genPre: any; genPost: any; clFill: any; protFix: any } = { genPre: null, genPost: null, clFill: null, protFix: null };
 const teamOf = pid => { const h = $.Player.find(pid); return h && !h.p.free ? h : null; };
 const gen = () => $.Squad.gen(), my = () => $.App.state.teamId;
 
@@ -596,10 +598,8 @@ export function install3() {
     });
   };
   // 명단 다시 짤 때: 다른 팀 소속 생성 선수를 그 팀 1군 · 2군에 넣는다 · FA 생성 선수는 FA 명단에
-  const apply0 = $.Squad.apply.bind($.Squad);
-  $.Squad.apply = function () {
-    if ($.App.db && $.App.state && $.App.state.teamId) { fixOld(); try { fixIn(); fixLong(); genMoves(); signedFa(); } catch (e) { console.warn('[ctFix]', e); } }
-    apply0();
+  const genPre = () => { if ($.App.db && $.App.state && $.App.state.teamId) { fixOld(); try { fixIn(); fixLong(); genMoves(); signedFa(); } catch (e) { console.warn('[ctFix]', e); } } };
+  const genPost = () => {
     if (!$.App.db) return;
     const touched = new Set(), F = $.App.db.free;
     Object.values(gen()).forEach(g => {
@@ -620,6 +620,8 @@ export function install3() {
     });
     touched.forEach(t => { t.players.sort((a, b) => (b.ovr || 0) - (a.ovr || 0)); if (typeof $.MOCK !== 'undefined') $.MOCK.markSubs(t.players); });
   };
+  if (flatSquad()) { sqx.genPre = genPre; sqx.genPost = genPost; }   // 선수단 모듈이 Squad.apply에서 차례대로 부른다 (squad.ts)
+  else { const apply0 = $.Squad.apply.bind($.Squad); $.Squad.apply = function () { genPre(); apply0(); genPost(); }; }
 
   // 우리 2군 자동 충원 (0.3.5): 선수가 팀을 떠나 2군 포지션이 비면(바이아웃 · 만료 · 해지 · 방출) 바로 아카데미에서 그 포지션 최고 OVR을 올린다.
   //   아카데미에 없으면 유스를 새로 뽑아 올린다. 감독이 직접 콜업 · 강등한 경우는 건드리지 않는다. 2군 화면에서 끌 수 있다
@@ -642,10 +644,12 @@ export function install3() {
     return did;
   };
   window.ClAuto = {
-    btn() { const on = $.App.state.clAuto !== false; return `<button class="btn-ghost btn-sm" style="margin-left:10px" onclick="App.state.clAuto=${on ? 'false' : 'true'};$.Router.go($.Router.current())" title="2군 선수가 팀을 떠나 포지션이 비면 아카데미에서 바로 올립니다">자동 충원 ${on ? '켜짐' : '꺼짐'}</button>`; },
+    btn() { const on = $.App.state.clAuto !== false; return `<button class="btn-ghost btn-sm" style="margin-left:10px" onclick="App.state.clAuto=${on ? 'false' : 'true'};Router.go(Router.current())" title="2군 선수가 팀을 떠나 포지션이 비면 아카데미에서 바로 올립니다">자동 충원 ${on ? '켜짐' : '꺼짐'}</button>`; },
   };
-  const apply1 = $.Squad.apply;
-  $.Squad.apply = function () { apply1.call(this); if (this._fill || !$.App.db || !$.App.state.teamId) return; this._fill = true; try { if (fillMine()) apply1.call(this); $.App.state.clSeen = (($.App.db.teams.find(x => x.id === my()) || {}).cl || []).map(p => p.id); } catch (e) { console.warn('[clAuto]', e); } finally { this._fill = false; } };
+  // 자동 충원: 명단을 짠 뒤 비는 2군 포지션을 채우고, 채웠으면 안쪽 명단 짜기를 한 번 더 (sq: Squad, inner: 안쪽 명단 짜기)
+  const clFill = (sq, inner) => { if (sq._fill || !$.App.db || !$.App.state.teamId) return; sq._fill = true; try { if (fillMine()) inner(); $.App.state.clSeen = (($.App.db.teams.find(x => x.id === my()) || {}).cl || []).map(p => p.id); } catch (e) { console.warn('[clAuto]', e); } finally { sq._fill = false; } };
+  if (flatSquad()) sqx.clFill = clFill;
+  else { const apply1 = $.Squad.apply; $.Squad.apply = function () { apply1.call(this); clFill(this, () => apply1.call(this)); }; }
 
   // 다른 팀 2군 충원: 비는 포지션은 그 팀 아카데미에서 같은 포지션 최고 OVR을 올리고, 없으면 유스를 새로 뽑는다
   $.Engine.on(today => {
@@ -710,7 +714,7 @@ export function install4() {
     });
     if (back.length) $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `유망주 보호 복구 — ${back.join(', ')}`, body: `${back.join(', ')} 선수의 유망주 보호 바이아웃을 되살렸습니다.\n\n보호는 계약 조항이라 1군 주전이 돼도 풀리지 않고, 재계약 · 만료 · 이적 때 끝납니다. 예전 버전에서 잘못 풀렸던 것을 바로잡았습니다.` });
   };
-  const ap = $.Squad.apply.bind($.Squad);
-  $.Squad.apply = function (...a) { const r = ap(...a); try { restore(); } catch (e) { console.warn('[protFix]', e); } return r; };
+  if (flatSquad()) sqx.protFix = restore;   // 선수단 모듈이 Squad.apply 끝에서 (squad.ts)
+  else { const ap = $.Squad.apply.bind($.Squad); $.Squad.apply = function (...a) { const r = ap(...a); try { restore(); } catch (e) { console.warn('[protFix]', e); } return r; }; }
   // (0.3.8) 보호는 계약 조항이라 1군 주전 · 21세가 돼도 풀지 않는다 — 재계약 · 만료 · 이적 때 끝난다
 }
