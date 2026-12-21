@@ -17,8 +17,10 @@ const Legacy = {
   allowed() { return (!!window.LM_BETA && !window.LM_SITE) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); },
   // data/ 에서 레거시 데이터로 바꿔 읽는 파일
   FILES: ['teams.json', 'players.json', 'cl.json', 'attributes.json', 'attributes-auto.json', 'attributes-auto-v2.json', 'potential.json',
-    'reputation.json', 'reputation-auto.json', 'tenures.json', 'overrides.json', 'custom.json', 'loyalty.json', 'traits.json', 'season-template.json', 'sponsors.json'],
-  EMPTY: ['stove-2027.json'],   // 2027 스토브리그 공식 흐름은 끈다 (Stove.load가 result 없으면 꺼짐). results-<기준 연도>.json(실제 결과 기록)도 빈 것으로
+    'reputation.json', 'reputation-auto.json', 'tenures.json', 'overrides.json', 'custom.json', 'loyalty.json', 'traits.json', 'season-template.json', 'sponsors.json',
+    'champ-stats.json', 'draft-model.json', 'items.json', 'item-stats.json'],   // 그해 프로 경기 기록 · 밴픽 메타 · 그해 월즈 패치 아이템 (tools/past-champ.py)
+  EMPTY: ['stove-2027.json'],
+  GONE: ['soloq-meta.json'],   // 2026 솔로 랭크 메타는 없는 것으로 (메타 = 그해 프로 밴픽률만)   // 2027 스토브리그 공식 흐름은 끈다 (Stove.load가 result 없으면 꺼짐). results-<기준 연도>.json(실제 결과 기록)도 빈 것으로
   DROP: ['worlds-playin'],   // 월즈 플레이-인은 치르지 않는다 (지금 게임과 같이 리그마다 4팀이 바로 본선)
   FILES2: ['sponsors.json'],
   LAG: 21,   // 새 챔피언: 출시 후 이 날수가 지나야 대회에서 고를 수 있다
@@ -180,11 +182,16 @@ const Legacy = {
   window.fetch = function (u, o) {
     if (typeof u === 'string') {
       const m = /^(?:\.\/)?data\/([\w.-]+\.json)(\?.*)?$/.exec(u);
+      if (m && Legacy.GONE.includes(m[1])) return Promise.resolve(new Response('', { status: 404 }));
       if (m && (E.has(m[1]) || /^results-\d+\.json$/.test(m[1]))) return Promise.resolve(new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
       if (m && F.has(m[1])) u = `data/past/${Y}/${m[1]}?v=${Legacy.V || 1}`;
     }
     return of(u, o);
   };
+
+  // 이 파일보다 먼저 읽기 시작한 자료는 다시 읽는다 (프로 경기 기록 · 아이템 능력치)
+  //   (먼저 시작한 읽기가 끝난 다음에 다시 읽어야 늦게 끝난 옛 자료가 덮어쓰지 않는다)
+  [typeof Stats !== 'undefined' && Stats, typeof CStats !== 'undefined' && CStats].forEach(O => { if (O && O._p) { const p0 = O._p; O._p = p0.catch(() => null).then(() => { O._p = null; return O.load(); }); } });
 
   // 시작일: 그해 1월 1일 (스토브리그 막바지)
   Clock.START = `${Y}-01-01`;
@@ -292,6 +299,30 @@ const Legacy = {
 
   // 2026 방식 대회 설정은 끈다: 같은 이름의 대회(LCS 락인 = 2026 스위스)가 그해 방식과 다르다
   if (typeof Swiss !== 'undefined') Swiss.CFG = {};
+
+  // 아이템 빌드: 그해 시작 아이템 (정글 = 잉걸불 칼 · 우박 칼날, 서폿 = 퀘스트 아이템 첫 단계). 그해 기록이 없는 챔피언(이후 출시)은 같은 포지션 · 같은 유형 챔피언의 빌드
+  if (typeof Stats !== 'undefined') {
+    const b0 = Stats.build, SUP0 = { 'Shard of True Ice': "Spellthief's Edge", 'Frostfang': "Spellthief's Edge", 'Bulwark of the Mountain': 'Relic Shield', "Targon's Buckler": 'Relic Shield',
+      'Pauldrons of Whiterock': 'Steel Shoulderguards', 'Runesteel Spaulders': 'Steel Shoulderguards', 'Black Mist Scythe': 'Spectral Sickle', 'Harrowing Crescent': 'Spectral Sickle' };
+    const proxy = {};
+    const like = (c, role) => {
+      const k = c + '@' + role; if (k in proxy) return proxy[k];
+      const ch = Champions.byId[c] || {}, R = new Set(ch.roles || []);
+      let best = null, bs = -1;
+      (Champions.list || []).forEach(o => { if (o.id === c) return; const x = Stats.champs[Stats.name(o.id)]; if (!x || !(x.roles || {})[role]) return;
+        const s = (o.roles || []).filter(r => R.has(r)).length * 1000 + (o.attackType === ch.attackType ? 500 : 0) + (o.damageType === ch.damageType ? 300 : 0) + Math.min(299, x.roles[role].g); if (s > bs) { bs = s; best = o.id; } });
+      return (proxy[k] = best);
+    };
+    Stats.build = function (c, role) {
+      const alt = !this.of(c) && like(c, role), B = b0.call(this, alt || c, role);
+      if (role === 'JGL') { const ch = Champions.byId[c] || {}; B.start = this.it((ch.roles || []).some(r => ['TANK', 'VANGUARD', 'WARDEN'].includes(r)) ? 'Hailblade' : 'Emberknife') || B.start; }
+      else if (role === 'SUP') {
+        const x = this.of(alt || c), fin = x && x.items.map(([n]) => n).find(n => SUP0[n]);
+        B.sup = (fin && this.it(fin)) || this.it('Shard of True Ice'); B.start = this.it(SUP0[B.sup ? B.sup.n : 'Shard of True Ice']) || B.start;
+      }
+      return B;
+    };
+  }
 
   // 피어리스 드래프트는 2025년부터 (그 전에는 같은 시리즈에서도 앞 세트 챔피언을 다시 고를 수 있다)
   const noFL = () => +String(Clock.today()).slice(0, 4) < 2025;
