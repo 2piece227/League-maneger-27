@@ -215,8 +215,7 @@ export const corePart = (env) => {
     //   예전에는 드래곤 하나하나엔 효과가 없고 영혼도 종류와 상관없이 같은 +4였다
     DRAG_FX: { 화염: [1, 5], 대지: [.8, 4], 바다: [.6, 3], 바람: [.6, 3], 마법공학: [.9, 4.5], 화학공학: [.8, 4] },
     dragPow(s) { const fx = d => this.DRAG_FX[d[0]] || [.8, 4]; let v = s.drag.slice(0, 4).reduce((a, d) => a + fx(d)[0], 0); if (s.drag.length >= 4) v += fx(s.drag[3])[1]; return v; },
-    soul(g, k, name) { const s = g.side[k]; return s.drag.length >= 4 && s.drag[3][0] === name; },
-    win(g, kA, a, b, bonus = 0) { const d = this.tpow(g, kA, a) - this.tpow(g, this.other(kA), b) + (a.length - b.length) * 6 + bonus; return g.r() < 1 / (1 + DMath.exp(-d / 11.5)); },   // 11.5: 실제 강팀·약팀 승률 곡선에 맞춘 값 (tools/validate-engine.md 참고)
+    soul(g, k, name) { const s = g.side[k]; return s.drag.length >= 4 && s.drag[3][0] === name; },   // 11.5: 실제 강팀·약팀 승률 곡선에 맞춘 값 (tools/validate-engine.md 참고)
 
     // ---------- 해설 ----------
     // 중계진 (가상 인물): 캐스터 — 장면을 크게 외친다 / 해설 정민 — 차분한 분석 / 해설 태오 — 텐션 높은 리액션
@@ -359,12 +358,6 @@ export const corePart = (env) => {
       g.kills.push({ t: g.t, k: killer, v: victim, at: [...victim.pos] });
       g.feed.push({ t: g.t, killer, victim, first });
       if (first) this.line(g, 'firstBlood', { k: killer.name, v: victim.name, t: g.side[killer.side].t.short });
-    },
-    pickKiller(g, ps) {
-      const w = ps.map(p => ({ p, w: ({ MID: 1.3, BOT: 1.5, JGL: 1.1, TOP: 1, SUP: .35 }[p.role]) * (1 + p.st.pick * .5 + p.st.early * .2) }));
-      let x = g.r() * w.reduce((a, o) => a + o.w, 0);
-      for (const o of w) { x -= o.w; if (x <= 0) return o.p; }
-      return w[0].p;
     },
     // 그 자리 근처(radius)에 실제로 있는 선수끼리만 싸운다. 큰 싸움에는 텔레포트가 있는 선수가 날아올 수 있다
     // 합류 반경: 교전 합류(미드·원딜 join)는 +8, 탑 소규모 교전(skirm)은 강가 쪽 싸움에 +6
@@ -521,26 +514,6 @@ export const corePart = (env) => {
         else this.line(g, 'preGrubs');
       }
     },
-    // 흐름 해설 재료: 운영 구도 · 조합 · 사이드
-    flowBase(g, m) {
-      const out = [];
-      ['B', 'R'].forEach(k => {
-        const s = g.side[k], t = s.t.short, top = g.pl.find(p => p.side === k && p.role === 'TOP'), bot = g.pl.find(p => p.side === k && p.role === 'BOT'), o = g.side[this.other(k)];
-        if (s.ins.setup === '131') out.push(['split131', { t, a: top.name, b: bot.name }]);
-        if (s.ins.setup === 'five' && m >= 18) out.push(['five', { t }]);
-        if (top.tac === 'split' && !top.dead) out.push(['topSplit', { p: top.name }]);
-        if (s.comp.late - o.comp.late > .12 && this.lead(g, k) < 2000) out.push(['lateComp', { t }]);
-        if (s.comp.early - o.comp.early > .12 && m >= 18 && this.lead(g, k) < 2000) out.push(['earlyStall', { t }]);
-        if (s.ins.vision === 'deep') out.push(['deepWard', { t }]);
-        if (s.ins.aggr === 'aggr') out.push(['aggr', { t }]);
-        const carry = g.pl.filter(p => p.side === k && this.isCarry(p)).sort((a, b) => b.gold - a.gold)[0];
-        if (carry && carry.k >= 4 && carry.d <= 1 && !(g.fedSaid || {})[carry.name]) out.push(['fed', { p: carry.name, k: carry.k, d: carry.d, c: this.cn(carry) }]);
-      });
-      out.push(['sideLane', {}], ['vision', {}]);
-      const fresh = out.filter(([k, v]) => !(g.said || {})[this.lt(g, k, v)]), [key, v] = this.pick(g, fresh.length ? fresh : out);
-      if (key === 'fed') (g.fedSaid ||= {})[v.p] = 1;   // 잘 큰 선수 얘기는 선수마다 한 번
-      this.line(g, key, v);
-    },
     fightEndBase(g, f) {
       g.pl.forEach(p => { if (p.fled === f.id) p.fled = 0; });
       const nB = f.kills.B, nR = f.kills.R;
@@ -585,8 +558,6 @@ export const corePart = (env) => {
       g.fx.push({ type: 'tp', side: p.side, at: to, from: [...p.pos], t: g.t, dur: this.TP_CH });
       p.tpCh = { to, at: g.t + this.TP_CH }; p.tpReady = g.t + (this.min(g) < 14 ? 360 : 240); p.hold = null; (p.ssCd ||= {}).Teleport = p.tpReady;   /* 중계 화면의 주문 쿨타임 표시 (예전에는 텔레포트만 늘 준비로 보였다) */
     },
-    // 교전 자리로 다가간다 (평소 속도, 몇 초 동안)
-    engage(g, p, at, sec = 5) { p.hold = { to: this.clampP([at[0] + p.off[0] * .7, at[1] + p.off[1] * .7]), until: g.t + sec }; },
     // 본진 쪽으로 d만큼 물러난다
     retreat(g, p, d, wait = 0) {
       p.hold = { to: this.toward(p.pos, p.side, d), until: g.t + wait + Math.ceil(d / (this.SPEED / 10)) };
@@ -1066,8 +1037,7 @@ export const corePart = (env) => {
         p.lvl = Math.max(p.lvl || 1, this.levelOf(p.xp));   // 경험치로만 (js 위 XP)
         { const cap = typeof Kits !== 'undefined' ? Kits.hpCap(p, g) : 1; if (this.dist(p.pos, this.fountain(p.side)) < 14) p.hp = cap; else p.hp = Math.min(cap, p.hp + (g.v3 ? Sim3.regen(p) : this.REGEN) + (m < 14 && (inLane || (p.role === 'SUP' && this.distLane(p.pos, 'bot') < 6)) ? this.LANE_REGEN : 0) + (this.soul(g, p.side, '바다') ? .06 : 0) + g.side[p.side].drag.filter(d => d[0] === '바다').length * .01); }   // 바다 드래곤 · 영혼: 회복   // 크산테 총공세: 체력 상한 65%
         this.refresh(p);
-        // 라인전 견제로 마나를 쓴다 (맞상대가 근처에 있으면 10초에 Q 소모의 0.4배, 1분 40초부터)
-        if (p.mpMax && m < 14 && g.t >= 100 && inLane && !(g.v2 && Sim2.LANE2) && this.near(g, this.other(p.side), p.pos, 10).length && typeof CStats !== 'undefined') p.mpCur = Math.max(0, p.mpCur - CStats.cost(p, 'Q') * .4);
+        // 라인전 견제 마나는 Sim2.laneTick(라인전 v2)이 맡는다
         if (p.mpMax && this.dist(p.pos, this.fountain(p.side)) < 14) p.mpCur = p.mpMax;
       });
       // 사건: 공성(넥서스가 깨지면 이 틱의 다른 일은 없다) · 오브젝트 · 라인전 · 근접 교전 · 귀환
@@ -1182,42 +1152,6 @@ export const corePart = (env) => {
       const mvp = W.sort((a, b) => pf(b) - pf(a))[0];
       g.over.mvp = mvp;
       this.line(g, 'pog', { p: mvp.name, c: this.cn(mvp), kda: `${mvp.k}/${mvp.d}/${mvp.a}` });
-    },
-    fillerBase(g, m) {
-      // 흐름 해설: 3분 전보다 앞서던 팀의 격차가 크게 줄었거나 뒤집혔을 때
-      if (g.t % 60 === 0) {
-        (g.leadHist ||= []).push(this.lead(g, 'B'));
-        const h = g.leadHist, now = h[h.length - 1], before = h[h.length - 4];
-        if (before != null && Math.abs(before) > 3000) {
-          const k = before > 0 ? 'B' : 'R', o = this.other(k), ks = g.side[k].t.short, os = g.side[o].t.short, cur = k === 'B' ? now : -now, was = Math.abs(before);
-          if (cur < 0) { this.line(g, 'leadFlip', { t: os }); g.leadHist = [now]; return; }
-          if (was - cur > 2500) { this.line(g, 'leadCut', { t: ks, was: (was / 1000).toFixed(1), cur: (cur / 1000).toFixed(1) }); g.leadHist = [now]; return; }
-        }
-      }
-      if (g.t % 90 || g.over) return;
-      const dg = this.lead(g, 'B'), s = g.side[dg > 0 ? 'B' : 'R'];
-      // 골드 차이: 처음 3K를 넘을 때와 그 뒤로 2.5K 넘게 바뀌었을 때만 (90초마다 같은 말을 숫자만 바꿔 반복하지 않게)
-      const lastL = g.leadSaid, big = Math.abs(dg) > 3000 && (lastL == null || Math.sign(lastL) !== Math.sign(dg) || Math.abs(dg - lastL) >= 2500);
-      if (big) g.leadSaid = dg;
-      const os2 = g.side[dg > 0 ? 'R' : 'B'].t.short, gk = (Math.abs(dg) / 1000).toFixed(1);
-      // 궁극기가 여럿 빠진 쪽이 있으면 '지금이 턴'
-      const ultDown = k => g.pl.filter(p => p.side === k && !p.dead && p.lvl >= 6 && (p.ultAt || 0) > g.t).length, uB = ultDown('B'), uR = ultDown('R');
-      if (big) this.line(g, m > 25 ? 'leadBigLate' : 'leadBig', { t: s.t.short, o: os2, gk });
-      else if (m >= 8 && Math.abs(uB - uR) >= 2 && g.r() < .5) { const dn = uB > uR ? 'B' : 'R'; this.line(g, 'ultTurn', { d: g.side[dn].t.short, n: Math.max(uB, uR), u: g.side[this.other(dn)].t.short }); }
-      else if (m < 10) {
-        const lp = g.pl.filter(p => p.side === 'B' && p.role !== 'JGL' && p.role !== 'SUP').sort((a, b) => Math.abs(b.mu.gd) - Math.abs(a.mu.gd))[0];
-        const o = lp && g.pl.find(q => q.side === 'R' && q.role === lp.role);
-        (lp && Math.abs(lp.mu.gd) > 40 ? this.line(g, 'csLead', { role: G.ROLE_KO[lp.role], p: lp.mu.gd > 0 ? lp.name : o.name }) : this.line(g, 'early'));
-      } else if (m < 20 || g.r() < .6) this.flow(g, m);
-      else if (!g.fights.length) (Math.abs(dg) < 3000 ? this.line(g, 'lateClose') : this.line(g, 'lateBig', { t: s.t.short, o: os2 }));   // 아직 안 한 말부터
-    },
-
-    // ---------- 이동 ----------
-    // 짧은 거리를 곧장 다가간다 (교전 중 붙기)
-    shift(p, to, maxD) {
-      to = this.clampP(to); maxD = Math.min(maxD, p.budget ?? 40); p.budget = (p.budget ?? 40) - Math.min(maxD, this.dist(p.pos, to));
-      const d = this.dist(p.pos, to), q = d <= maxD ? to : [p.pos[0] + (to[0] - p.pos[0]) / d * maxD, p.pos[1] + (to[1] - p.pos[1]) / d * maxD];
-      p.trail = (p.trail && p.trail.length ? p.trail.slice() : [p.pos]).concat([q]); p.pos = q;
     },
     // 길을 따라 최대 maxD만큼 걷는다 (trail = 이번 틱에 지나간 점). 목적지가 크게 바뀔 때만 길을 다시 찾는다
     // 스킬 · 효과 기록 시각: v3 교전의 0.25초 틱이면 그 틱이 화면에 그려지는 때 (한 초 안의 스킬이 한꺼번에 그려지지 않게)
