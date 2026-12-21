@@ -23,3 +23,4 @@ export * as recruit from './recruit';
 export * as core from './core';
 export * as world from './world';
 export * as base from './base';
+export * as engine from '../engine/index';

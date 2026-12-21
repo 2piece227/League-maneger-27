@@ -15,6 +15,23 @@ fs.writeFileSync(path.join(out, 'next-build/game.js'), js);
 let html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
 html = html.replace(/<script>\/\* next-redirect \*\/.*?<\/script>\n?/, '');
 const files = Object.assign({}, ...names.map(n => TABLE[n].files));
+// 경기 엔진 (5단계 createEngine): 옛 엔진 파일을 읽지 않고, 엔진이 읽는 게임 객체가 다 생긴 뒤(patch.js 다음)에 한 번에 조립한다
+//   CStats는 엔진 것을 쓴다 (core 모듈의 champstats 자리는 비운다) · kits3/hud.js(화면 표)는 Kit3가 생긴 뒤로 옮긴다
+//   patch.js의 감싸기는 그때 엔진이 없어 건너뛴다: Sim.create 쪽 패치 덮어쓰기는 엔진의 Sim.create가 하고, CStats.load 쪽(엔진 자료를 읽은 뒤 덮어쓰기)은 조립 줄에서 같은 것을 한다
+const NO_ENGINE = process.argv.includes('--old-engine');
+const ENGINE_FILES = ['champstats', 'lines', 'matchsim', 'waves', 'vision', 'skills', 'kits', 'spells', 'engine2', 'combat3', 'items3', 'champs3', 'kit3',
+  ...fs.readdirSync(path.join(out, 'js/kits3')).filter(f => f.endsWith('.js') && f !== 'hud.js').map(f => 'kits3/' + f.slice(0, -3)), 'objcall', 'commentary2', 'commentary3'];
+const ENGINE_VARS = ['Sim', 'Sim2', 'Sim3', 'Vision', 'Skills', 'JunglePet', 'Kits', 'Spells', 'Items3', 'Champs3', 'CStats', 'Lines', 'Rift', 'Kit3'];
+const GAME_FOR_ENGINE = ['Champions', 'Stats', 'Draft', 'Patch', 'Player', 'Cond', 'Coach', 'Style', 'Rivalry', 'Schedule', 'Season', 'Traits', 'Mastery', 'G'];
+const tag = f => new RegExp(`<script src="js/${f.replace(/[.]/g, '\\.')}\\.js(\\?v=[^"]*)?"></script>\n?`, 'g');
+const one = (h, f, to) => { const re = tag(f), n = (h.match(re) || []).length; if (n !== 1) throw new Error(`js/${f}.js: index.html에 ${n}번`); return h.replace(re, to); };
+if (!NO_ENGINE) {
+  delete files['/js/champstats.js'];
+  for (const f of ENGINE_FILES) html = one(html, f, `<script>/* js/${f}.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>\n`);
+  const hud = (html.match(tag('kits3/hud')) || [])[0]; if (!hud) throw new Error('kits3/hud.js 자리 없음');
+  html = one(html, 'kits3/hud', '');
+  html = one(html, 'patch', m => `${m.trimEnd()}\n<script>/* 새 엔진 조립 */ var __E = __GAME.engine.createEngine(__GAME.lazyGlobals(${JSON.stringify(GAME_FOR_ENGINE)}), { fetch: u => fetch(u) }); var { ${ENGINE_VARS.join(', ')} } = __E; { const l0 = CStats.load.bind(CStats); CStats.load = function () { return l0().then(r => { try { Patch.overlay(); } catch (e) { console.warn('[patch]', e); } return r; }); }; }</script>\n${hud.trimEnd()}\n`);
+}
 for (const [f, code] of Object.entries(files)) {
   const re = new RegExp(`<script src="${f.slice(1).replace(/[.]/g, '\\.')}(\\?v=[^"]*)?"></script>`, 'g');
   const n = (html.match(re) || []).length; if (n !== 1) throw new Error(`${f}: index.html에 ${n}번`);
@@ -24,4 +41,4 @@ const anchor = '<script src="js/mock-data.js'; if (!html.includes(anchor)) throw
 html = html.replace(anchor, `<script src="next-build/game.js?v=${ver}"></script>\n${anchor}`);
 html = html.replace('<head>', '<head><meta name="robots" content="noindex,nofollow"><script>window.LM_NEXT = 1</script>');
 fs.writeFileSync(path.join(out, 'next.html'), html);
-console.log(`next-build/game.js ${(js.length / 1024).toFixed(0)}KB · next.html (옛 파일 ${Object.keys(files).length}개를 새 구조로) · v=${ver}`);
+console.log(`next-build/game.js ${(js.length / 1024).toFixed(0)}KB · next.html (옛 파일 ${Object.keys(files).length}개 + ${NO_ENGINE ? '엔진은 옛 것' : '엔진 ' + ENGINE_FILES.length + '개'}를 새 구조로) · v=${ver}`);

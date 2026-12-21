@@ -1,8 +1,10 @@
-// 커리어 진행 정답지 (3.0.0 7단계): node tools/golden/record-career.js [일수=200] [--out 파일] [--check 파일] [--next 이름,…] [--port 5543]
+// 커리어 진행 정답지 (3.0.0 7단계): node tools/golden/record-career.js [일수=200] [--out 파일] [--check 파일] [--next 이름,…] [--port 5543] [--page next.html]
 //   고정 시드로 새 커리어(T1)를 만들고 하루씩 넘긴다. 감독 몫은 정해진 규칙으로 대신한다:
 //   답해야 하는 메시지 = 첫 선택지 · 경기날 = 코치에게 맡기기(Season.delegate) · 스크림 = 자동 · LCK컵 드래프트 = AI 규칙
 //   10일마다 저장 상태(App.state 항목별 · 팀 · 선수)의 해시를 남긴다. --check: 기록과 비교해 처음 어긋난 날 · 항목을 알려 준다
 //   --next: tools/golden/career-next.js의 표대로 옛 파일 대신(또는 뒤에) 새 모듈을 끼운다
+//   --page: index.html 대신 열 페이지 (tools/next-build.js가 만든 next.html — 경기 엔진까지 새 구조)
+//   경기는 v3(Sim.V3 = true): 실제 사이트(라이브 · 베타)와 같다. 로컬은 원래 v2로 돌아서 2026-12-21에 v3로 다시 기록함
 const { chromium } = require('playwright'); const http = require('http'); const fs = require('fs'); const path = require('path'); const crypto = require('crypto');
 const root = path.resolve(__dirname, '../..'), args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const P = +(opt('--port') || 5543), D = +(args.find(x => /^\d+$/.test(x) && x !== opt('--port')) || 200);
@@ -26,10 +28,10 @@ const srv = http.createServer((q, r) => {
     try { localStorage.clear(); } catch (e) {}
   });
   await pg.route('**/*', r => r.request().url().startsWith('http://localhost:' + P) ? r.continue() : r.abort());
-  await pg.goto('http://localhost:' + P + '/', { waitUntil: 'load' }); await pg.waitForTimeout(2500);
+  await pg.goto('http://localhost:' + P + '/' + (opt('--page') || ''), { waitUntil: 'load' }); await pg.waitForTimeout(2500);
   const t0 = Date.now();
   const res = await pg.evaluate(async D => {
-    await import('/tools/bench.js'); __seed(20261221); await LMBench.setup(); App.state.seed = 'golden-career';
+    await import('/tools/bench.js'); __seed(20261221); await LMBench.setup(); App.state.seed = 'golden-career'; Sim.V3 = true;   // 실제 사이트(라이브 · 베타)와 같은 v3 경기
     await Promise.all([Events.load(), Results.load()].map(p => p && p.catch ? p.catch(() => null) : p));
     const H = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, '0'); };
     const J = v => { try { return JSON.stringify(v); } catch (e) { return 'ERR'; } };

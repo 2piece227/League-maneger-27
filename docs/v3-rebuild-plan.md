@@ -117,7 +117,10 @@
   - ✅ 첫 배포 (2026-12-21): 베타 브랜치에 `next-build/game.js`(게임 계산 · 밴픽 새 구조) · `next.html`(옮긴 옛 파일 83개 자리를 새 모듈 설치로 바꾼 index) · index.html 맨 앞 이동 줄(깃허브 숨김 경로에서만 next.html로, `?old`면 옛 구조)
   - 만드는 법: 작업 브랜치에서 `node tools/next-build.js <베타 체크아웃 폴더>` — 베타의 index.html을 읽어 next.html을 다시 만든다. **베타의 index.html · 옮긴 js가 바뀌면 다시 만들어 함께 커밋**
   - 확인: 만든 next.html을 그대로 열어 400일 커리어 정답지 같음 · 휴대폰 크기 페이지 오류 없음 · 숨김 경로 흉내로 이동 확인
-  - 아직 옛 것: 경기 엔진(matchsim · engine2 · combat3 등 — 5단계 모듈을 브라우저에 붙이는 것은 다음) · 세이브 · 판타지 · 화면 파일
+  - ✅ 경기 엔진도 새 구조 (2026-12-21): next.html이 옛 엔진 파일 25개(champstats · lines · matchsim · waves · vision · skills · kits · spells · engine2 · combat3 · items3 · champs3 · kit3 · kits3 · objcall · commentary2/3)를 빼고 `__GAME.engine.createEngine`으로 만든 Sim · Sim2 · Sim3 · CStats 등을 쓴다 (`--old-engine`이면 옛 엔진 그대로)
+    - 확인: `node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --page next.html` 400일 같음 · 같은 시드 경기 한 판 index/next 2080초 모두 같음 · 엔진 값(포탑 피해 .11→.12)을 바꾸면 2027-01-25에 어긋남 · 휴대폰 크기 중계 화면 정상 (오류는 막힌 온라인 접속뿐, 옛 구조도 같음)
+    - 커리어 정답지를 v3 경기로 다시 기록했다: 로컬에서는 `Sim.V3`가 꺼져 v2로 돌고 있었다 (실제 사이트는 라이브 · 베타 모두 v3). 옛 구조로 다시 기록 → 옛 구조 + 모듈 22개 `--next` 같음 확인
+  - 아직 옛 것: 세이브 · 판타지 · 화면 파일
 - 새 구조를 관리자 빌드에서 보려면 둘 중 하나
   - A. `next/`를 빌드한 결과를 베타 브랜치의 폴더(예: `next-build/`)에 커밋 — 워크플로는 그대로
   - B. 워크플로에 `npm run build` 단계 추가 — `.github/`는 사람이 직접 고치는 곳
@@ -128,4 +131,5 @@
 - (2.0.3 점검에서 미룬 것) 코르키 꾸러미 재사용 대기가 집을 때부터 · 부활이 시비르 E · 사미라 W · 신 짜오 R 막기보다 먼저 쓰임 · 트린다미어 R 판정이 `ctx.fr < v.hp`만 봄 · 제리 `zc`가 싸움마다 초기화
 - 아칼리 장막 고리 번호에 `Math.random` (결과에는 영향 없음, 번호만)
 - 밴픽 AI(draft.js)가 아직 `Math.exp/log/log1p/pow`를 쓴다 → 브라우저마다 밴픽이 드물게 다를 수 있다 (온라인 대전 · 서버 판정 전에 DMath로)
+- 새 엔진은 v3 한 벌로 합쳤다. 관리자 빌드 설정의 경기 엔진 v2 선택은 옛 v2와 결과가 다르다 (공성 판단이 Sim3로 계산되는 등). v2 선택을 없애거나 옛 구조(`?old`)에서만 쓴다
 - 중계 문구(commentary2/3)가 경기 무작위(`g.r()`)를 같이 쓴다. 문구를 바꾸면 경기 결과도 바뀜 → 새 엔진에서는 문구용 무작위를 따로 둔다 (그때 정답지 다시 기록)

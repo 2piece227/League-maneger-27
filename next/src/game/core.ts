@@ -3,7 +3,7 @@
 //   게임의 바탕 객체들. 뒤 파일들이 감싸는 것은 그 파일 쪽에서 (옮긴 모듈은 flags로 한 벌). 화면(Views · render)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 let $: any = {};
-export const ENV = ['$', '$$', 'App', 'Avatar', 'Awards', 'Board', 'Bonus', 'Clock', 'Coach', 'CompResults', 'Cond', 'Contract', 'CupDraft', 'Draft', 'Faces', 'Fame', 'Fantasy', 'Fmt', 'FzAI', 'G', 'GameStubs', 'Growth', 'Icons', 'Kits', 'LPL', 'Lapse', 'Life', 'Mastery', 'Meet', 'Mutual', 'Neg', 'Packs', 'Patch', 'Persona', 'Play', 'Portal', 'Rel', 'Rivalry', 'Router', 'SaveSystem', 'Season', 'SetUI', 'Settings', 'Sim', 'Sim3', 'Skills', 'SoloQ', 'Squad', 'Store', 'Style', 'Trade', 'Training', 'Transfer', 'UI', 'Views', 'World'] as const;
+export const ENV = ['$', '$$', 'App', 'Avatar', 'Awards', 'Board', 'Bonus', 'CStats', 'Clock', 'Coach', 'CompResults', 'Cond', 'Contract', 'CupDraft', 'Draft', 'Faces', 'Fame', 'Fantasy', 'Fmt', 'FzAI', 'G', 'GameStubs', 'Growth', 'Icons', 'Kits', 'LPL', 'Lapse', 'Life', 'Mastery', 'Meet', 'Mutual', 'Neg', 'Packs', 'Patch', 'Persona', 'Play', 'Portal', 'Rel', 'Rivalry', 'Router', 'SaveSystem', 'Season', 'SetUI', 'Settings', 'Sim', 'Sim3', 'Skills', 'SoloQ', 'Squad', 'Store', 'Style', 'Trade', 'Training', 'Transfer', 'UI', 'Views', 'World'] as const;
 export function link(env) { $ = env; }
 
 // ---------- js/attributes.js ----------
@@ -2283,7 +2283,7 @@ export const Stats = {
       Champions.load().then(() => typeof Traits !== 'undefined' ? Traits.load() : null),
       fetch('data/draft-model.json').then(r => r.ok ? r.json() : null).catch(() => null),
       fetch('data/soloq-meta.json').then(r => r.ok ? r.json() : null).catch(() => null),
-      typeof CStats !== 'undefined' ? CStats.load() : null,
+      typeof $.CStats !== 'undefined' ? $.CStats.load() : null,   // 전역 이름으로: 새 엔진을 붙이면 엔진의 CStats (관리자 빌드 next.html)
     ]).then(([s, it, , dm, sq]) => {
       this.soloq = sq;
       if (typeof $.Draft !== 'undefined') $.Draft._meta = null;
