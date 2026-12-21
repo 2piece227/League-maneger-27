@@ -81,8 +81,11 @@
    - ✅ **구단 · 이사회 · 회의실 · 명성 · 코치 능력치** `next/src/game/club.ts`: coaches · club · board · boardmeet · fame2. 한 벌로 편 것: Club.budget(회의실 연봉 예산) · Board.meet(회의실) · Board.fire(감독 교체 명성) · Trade.swap(트레이드 선수 마음 정리, 옛 contract2) — 다른 모듈 쪽: Transfer.complete의 영입 예산(transfer.ts) · Season.today의 무직(season.ts). 400일 같음 · 예산 식을 바꾸면 2026-11-26 `st.market` 등에서 어긋남
      - 정답지가 못 보는 부분: 400일 동안 해임 · 무직 · 트레이드가 일어나지 않아 Board.fire · Season.today(무직) · Trade.swap 갈래는 같은 값 시험으로 확인되지 않았다 (코드를 옛 순서대로 옮긴 것만 확인)
    - ✅ **선수 일정 · 휴가** `next/src/game/away.ts`: away. Training.daily 감싸기는 성장 모듈의 Training.daily에서 한 벌. 400일 같음 · 훈련 날 처리를 바꾸면 2026-11-26 `st.cond`에서 어긋남
+   - ✅ **시상 · 선수 기록 · 챔피언 통계** `next/src/game/records.ts`: awards · pstats · champledger. Season.rate(세트마다 기록 세 겹) · Season.champions(우승 뒤 시상)는 시즌 모듈에서 한 벌. 400일 같음 (기록 모듈만 켜도 같음) · 평점 식을 바꾸면 2027-01-15 `st.aw`에서 어긋남
+     - 정답지가 못 보는 부분: 400일 동안 모든 세트에 선수 기록(stats)이 있어 '기록 없는 세트' 평점 갈래는 확인되지 않았다
+   - ✅ **뉴스 기사** `next/src/game/news.ts`: newsgen · newsgen2. NewsGen.weekly(메타 기사) · after(순위 기준 이변 · 리뷰)를 한 벌로. 400일 같음 · 연승 기사 조건을 바꾸면 2027-01-25 `st.ng`에서 어긋남
    - 옮기는 도구: `tools/port/module.py 설정.json`(덮어쓰기를 펴지 않는 묶음) · `tools/port/globals.cjs`(전역 → `$.이름`, TypeScript 파서로 범위를 봐서 지역 변수와 이름이 같은 전역도 구분)
-   - 다음: 협상(negotiate1~3 — negotiate3의 Market.util · Persona.refuses · Trade.propose 감싸기 포함, 화면 코드가 많아 정답지로 확인되는 부분이 적다) · Squad.apply 바깥 겹(fantasy · faces) · 시즌 바깥 감싸기(awards · newsgen · pstats · champledger · lockerui · meta2 · actlog)
+   - 다음: 협상(negotiate1~3 — negotiate3의 Market.util · Persona.refuses · Trade.propose 감싸기 포함, 화면 코드가 많아 정답지로 확인되는 부분이 적다) · Squad.apply 바깥 겹(fantasy · faces) · Season.recordSeries 사슬(lockerui → newsgen → meta2 → actlog: 한 사슬이라 같이 펴야 순서가 그대로)
 8. **세이브**: 버전 + 변환 단계 · 계정에 묶기 (비로그인은 이 기기 전용)
 9. **판타지 서버 판정**: 베타 2.0.4의 서버 지갑(`js/wallet.js`) · 조작 감지(`js/guard.js`)를 이어받아, 경기 보상은 서버가 같은 엔진으로 다시 돌려 확인
    - 2026-12-21: 팀원 SQL(`supabase/migrations/` ~ `20261225000000_fz_watch.sql`)이 Supabase에 적용됨 — 서버 지갑 · 카드 기록 · 서버 팩 뽑기 · 경기/대회/스크림 보상 확인 · 서버 강화 · 미션 진행 · 대련 결과 맞추기 · 감시 기록이 이미 서버에 있다. 9단계는 이걸 출발점으로 (남은 것: 경기 승패를 서버가 엔진으로 다시 돌려 확인)

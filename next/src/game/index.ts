@@ -12,3 +12,5 @@ export * as life from './life';
 export * as staff from './staff';
 export * as club from './club';
 export * as away from './away';
+export * as records from './records';
+export * as news from './news';

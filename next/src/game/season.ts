@@ -4,6 +4,7 @@
 //   Results 보강(옛 season.js 끝)은 results 모듈이 생기면 그쪽으로 · Views(화면 등록)는 10단계에서 화면 모듈로
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 import { flags } from './flags';
+import { recordsRate, recordsChampions } from './records';
 let $: any = {};
 export const ENV = ['$', '$$', 'App', 'BRACKETS', 'Career', 'Champions', 'Clock', 'Coach', 'Cond', 'CupDraft', 'Draft', 'Engine', 'Fantasy', 'Fmt', 'G', 'Ident', 'Inbox', 'Market', 'Mastery', 'Meta2', 'Player', 'Portal', 'Recap', 'Results', 'Rivalry', 'Roster', 'Schedule', 'Sim', 'Store', 'Talk', 'UI', 'Views'] as const;
 export function link(env) { $ = env; flags.season = true; }
@@ -171,7 +172,9 @@ export const Season = {
   },
   // 한 세트 활약 점수: 평점과 POG가 같은 기준을 쓴다 (예전에는 POG가 킬 위주라 데스가 많은 선수가 평점 1위 선수 대신 POG를 받았다 — 베타 제보). dmgShare: 팀 피해량 중 비율(동점 정리용)
   perf(k, d, a, dmgShare = 0) { return k * .22 + a * .09 - d * .3 + dmgShare * .5; },
-  rate(series, m) {
+  // 최종: 세트마다 시즌 기록 · 대회별 선수 기록 · 챔피언 통계를 쌓는다 (옛 awards · pstats · champledger, 기록 모듈이 있으면)
+  rate(series, m) { Season.rateBase(series, m); if (flags.records) recordsRate(series, m); },
+  rateBase(series, m) {
     const R = ($.App.state.ratings ||= {}), push = (id, v) => { if (!id) return; const l = R[id] ||= []; l.push(Math.round(Math.max(3, Math.min(10, v)) * 10) / 10); if (l.length > 5) l.shift(); };
     series.games.forEach((x, gi) => {
       const res = x.result; if (!res) return;
@@ -526,7 +529,9 @@ export const Season = {
   },
   qual(b) { return /rtm|-rf$|playin|ewcq/.test(b || ''); },   // 예선 대회 (1위 = 진출, 우승 아님)
   // 우승 소식 (한 번만)
-  champions() {
+  // 최종: 새 우승이 정해지면 시상 (옛 awards, 기록 모듈이 있으면)
+  champions() { if (!flags.records) return Season.championsBase(); recordsChampions(() => Season.championsBase()); },
+  championsBase() {
     const c = ($.App.state.champs ||= {});
     Object.keys(c).forEach(id => { const e = $.Schedule.byEvent && $.Schedule.byEvent[id]; if (e && this.qual(e.base)) delete c[id]; });   // 예전 저장에 우승으로 남은 예선 1위 정리
     $.Schedule.events.filter(e => !e.past && e.kind !== 'stove' && !c[e.id] && this.bracket(e.id).length >= 3 && !this.qual(e.base) && this.done(e.id)).forEach(e => {   /* 예선(플레이-인 · Road to MSI · 월즈 선발전 · Road to EWC)은 우승이 아니다 — 소식 · 우승 기록 없음 */

@@ -87,6 +87,21 @@ const TABLE = {
     link: '__GAME.away.link(__GAME.lazyGlobals(__GAME.away.ENV));',
     files: { '/js/away.js': 'const Away = __GAME.away.Away; __GAME.away.install1();' },
   },
+  records: {   // Season.rate · champions 뒤 처리는 season 모듈과 함께일 때 한 벌
+    link: '__GAME.records.link(__GAME.lazyGlobals(__GAME.records.ENV));',
+    files: {
+      '/js/awards.js': 'const Awards = __GAME.records.Awards; __GAME.records.install1();',
+      '/js/pstats.js': 'const PStats = __GAME.records.PStats; __GAME.records.install2();',
+      '/js/champledger.js': 'const CLedger = __GAME.records.CLedger; __GAME.records.install3();',
+    },
+  },
+  news: {
+    link: '__GAME.news.link(__GAME.lazyGlobals(__GAME.news.ENV));',
+    files: {
+      '/js/newsgen.js': 'const NewsGen = __GAME.news.NewsGen; __GAME.news.install1();',
+      '/js/newsgen2.js': 'const Recap = __GAME.news.Recap; __GAME.news.install2();',
+    },
+  },
 };
 exports.TABLE = TABLE;
 exports.build = (names, root) => {

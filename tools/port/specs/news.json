@@ -1,0 +1,8 @@
+{ "out": "next/src/game/news.ts", "title": "뉴스 기사 (3.0.0 7단계): 옛 js/newsgen.js + newsgen2.js",
+  "notes": ["한 벌로 편 것: NewsGen.weekly(주간 결산 + 메타 기사, 옛 newsgen2) · NewsGen.after(순위 기준 이변 · 다른 팀 리뷰, 옛 newsgen2 — 옛 판은 afterOld) · metaWeek는 NewsGen 안으로",
+            "그대로 감싸는 것: Season.recordSeries의 경기 뒤 기사 (라커룸 · 메타 기록 · 활동 기록과 같은 사슬이라 그 파일들을 옮길 때 한 벌로)"],
+  "local": ["NewsGen", "Recap"],
+  "files": [
+    { "file": "js/newsgen.js", "objects": [[3, 111]], "install": [[112, 113]] },
+    { "file": "js/newsgen2.js", "objects": [[5, 100]], "install": [[102, 135]] }
+  ] }
