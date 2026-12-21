@@ -114,6 +114,27 @@ const SaveSystem = {
   meta(k) { const M = this.metas(); if (!M[k] && this.has(k)) { M[k] = this.sum(Store.get(k)); this.metaSave(); } return M[k] || null; },
   put(k, d, quiet, pre) { if (!Store.set(k, d, pre)) return false; const u = (this.metas()[k] || {}).uid; this.metas()[k] = { ...this.sum(d), ...(u ? { uid: u } : {}) }; this.metaSave(); if (!quiet && typeof CloudSave !== 'undefined') CloudSave.queue(k); return true; },   // uid: 묶인 계정 · 로그인했으면 계정에도 올린다 (js/cloudsave.js)
   drop(k) { Store.del(k); delete this.metas()[k]; this.metaSave(); },
+  // 계정에 묶인 저장: 저장 요약의 uid가 주인 계정 (계정 세이브에 올린 저장 · js/cloudsave.js). 주인이 아닌 계정 · 로그아웃 상태에서는 목록에 보이지 않는다
+  //   아직 어느 계정에도 안 묶인 저장(비로그인으로 만든 것)은 이 기기 전용이라 언제나 보이고, 처음 로그인한 계정에 묶인다
+  //   판타지는 칸이 하나뿐이라, 계정이 바뀌면 그 계정 것과 바꿔 끼운다 (다른 계정 것은 STASH 칸에 보관 — 목록에는 안 나온다)
+  STASH: 'lm27.save.x.fz.',
+  acct() {   // 지금 로그인한 계정 (익명 · 비로그인은 null). 서버 연결 전에는 이 브라우저에 남은 로그인 정보로
+    const C = typeof Cloud !== 'undefined' ? Cloud : null; if (!C || !C.on()) return null;
+    let u = C.session && C.session.user;
+    if (!u && !C.ready) { try { const s = JSON.parse(localStorage.getItem('lm27.cloud') || 'null'); u = s && (s.user || (s.currentSession && s.currentSession.user)); } catch (e) {} }
+    return u && !u.is_anonymous ? u.id : null;
+  },
+  visible(k) { const o = (this.metas()[k] || {}).uid; return !o || o === this.acct(); },
+  fzSwap() {
+    if (App.careerActive && App.state && App.state.fantasy) return;   // 하고 있는 판타지는 건드리지 않는다
+    const me = this.acct(), want = me || '_', here = this.has(this.FZ), o = here ? (this.metas()[this.FZ] || {}).uid || null : null;
+    if (here && (o || '_') === want) return;
+    if (here && !o && me && !this.has(this.STASH + me)) return;   // 안 묶인 판타지 + 이 계정 보관분 없음: 이 계정 것이 된다 (계정 세이브에 판타지가 있으면 CloudSave.sync가 맞춘다)
+    if (here && !this.stash(o || '_')) return;
+    this.unstash(want);
+  },
+  stash(o) { const d = Store.get(this.FZ); if (!d || !Store.set(this.STASH + o, d)) return false; this.drop(this.FZ); return true; },
+  unstash(o) { const k = this.STASH + o, d = Store.get(k); if (!d || !this.put(this.FZ, d, true)) return; if (o !== '_') { this.metas()[this.FZ].uid = o; this.metaSave(); } Store.del(k); },
   // 예전 저장 옮기기: 슬롯 1~3 · 자동 저장 → 그 커리어의 칸 (커리어는 시드로 구분), 판타지 칸 f1~f3 · fauto → 가장 최근 것 하나만
   migrate() {
     if (this._mig) return; this._mig = 1;
@@ -136,11 +157,11 @@ const SaveSystem = {
   // 커리어 목록: [{ cid, saves: [{ k, tag, d }], last }] — 최근 순
   careers() {
     this.migrate(); const C = {};
-    this.keys().forEach(k => { const p = this.parse(k); if (!p || !p.cid) return; const d = this.meta(k); if (!d) return; (C[p.cid] ||= { cid: p.cid, saves: [] }).saves.push({ k, tag: p.tag, d }); });
+    this.keys().forEach(k => { const p = this.parse(k); if (!p || !p.cid || !this.visible(k)) return; const d = this.meta(k); if (!d) return; (C[p.cid] ||= { cid: p.cid, saves: [] }).saves.push({ k, tag: p.tag, d }); });
     return Object.values(C).map(c => { c.saves.sort((a, b) => (b.d.savedAt || '').localeCompare(a.d.savedAt || '')); c.last = c.saves[0]; return c; })
       .sort((a, b) => (b.last.d.savedAt || '').localeCompare(a.last.d.savedAt || ''));
   },
-  fantasy() { this.migrate(); return this.meta(this.FZ); },
+  fantasy() { this.migrate(); this.fzSwap(); const m = this.meta(this.FZ); return m && this.visible(this.FZ) ? m : null; },
   // 가장 최근 저장 (타이틀 '이어하기'): { k, d }
   latest() {
     const c = this.careers()[0], f = this.fantasy(), a = c && c.last, b = f && { k: this.FZ, d: f };
@@ -203,7 +224,7 @@ const SaveSystem = {
   resume() {
     let p = null; try { p = Store.unpack(sessionStorage.getItem(this.PENDING)); sessionStorage.removeItem(this.PENDING); } catch {}
     if (!p) { let tab = null; try { tab = sessionStorage.getItem(this.TAB); } catch (e) {} let r = tab && Store.get(this.RESUME);
-      if (r && r.state && r.state.fantasy) { const f = Store.get(this.FZ); r = f && f.state && f.state.fantasy ? f : null; }   // 판타지: 저장 칸이 언제나 가장 새것
+      if (r && r.state && r.state.fantasy) { const f = this.visible(this.FZ) && Store.get(this.FZ); r = f && f.state && f.state.fantasy ? f : null; }   // 판타지: 저장 칸이 언제나 가장 새것
       // 같은 탭이 다시 열리면(휴대폰 메모리 부족으로 브라우저가 강제로 새로고침 · 당겨서 새로고침) 남겨 둔 진행으로 하던 화면에 바로 들어간다 (2.0.4)
       //   남겨 둔 진행이 없으면 예전처럼 모드 선택(메인 타이틀)부터
       if (tab) { if (r && r.state && r.state.manager && r.state.teamId) { this.resumed = true; p = r; } else { this.reconnected = true; this.again = null; return false; } } }
@@ -216,6 +237,7 @@ const SaveSystem = {
   // k: 저장 키 (예전처럼 '1' · 'auto' 같은 칸 이름이면 지금 커리어의 칸)
   load(k) {
     k = String(k); if (!k.startsWith(this.PRE)) k = this.fz() ? this.FZ : this.ckey(this.cid(), k);
+    if (!this.visible(k)) return false;   // 다른 계정의 저장
     const s = Store.get(k);
     if (!s) return false;
     if (App.careerActive) { this.restart({ state: s.state }); return true; }

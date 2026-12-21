@@ -9,11 +9,26 @@
   if (Online.matchStart) { const m0 = Online.matchStart; Online.matchStart = function (...a) { const r = m0.apply(this, a); sendUid(this); return r; }; }
   const on0 = Online.on;
   Online.on = function (m) {
-    if (m && m.t === 'relay' && m.kind === 'uid') { if (m.from !== this.slot && m.data && m.data.uid) this._oppUid = String(m.data.uid); else if (m.from === this.slot && !this._uidSent) this._uidSent = 1; return; }
-    if (m && m.t === 'hi') this._oppUid = null;
+    if (m && m.t === 'relay' && m.kind === 'uid') { if (m.from !== this.slot && m.data && m.data.uid) { this._oppUid = String(m.data.uid); checkOpp(this); } else if (m.from === this.slot && !this._uidSent) this._uidSent = 1; return; }
+    if (m && m.t === 'hi') { this._oppUid = null; this._chk = null; this._noRank = 0; }
     return on0.call(this, m);
   };
-  if (Online.relay) { const r0 = Online.relay; Online.relay = function (x) { if (x && x.kind === 'uid') { if (x.from !== this.slot && x.data && x.data.uid) this._oppUid = String(x.data.uid); return; } return r0.call(this, x); }; }   // 다시 들어왔을 때 (지난 relay 다시 처리)
+  if (Online.relay) { const r0 = Online.relay; Online.relay = function (x) { if (x && x.kind === 'uid') { if (x.from !== this.slot && x.data && x.data.uid) { this._oppUid = String(x.data.uid); checkOpp(this); } return; } return r0.call(this, x); }; }   // 다시 들어왔을 때 (지난 relay 다시 처리)
+  // 상대 팀 확인 (supabase/migrations/20261226000000_fz_secure.sql): 상대 주전 카드(번호 · 카드 · OVR)가 서버 카드 기록과 맞는지
+  //   안 맞으면 대련을 끝낸다. 카드 번호를 안 보내는 상대(예전 버전)는 대련은 하되 서버에 결과를 보내지 않는다 (랭킹에 안 셈)
+  //   서버에 확인 함수가 아직 없으면 예전처럼
+  const checkOpp = o => {
+    const opp = o._oppUid, seat = o.room && o.room.seats && o.room.seats[o.slot === 1 ? 2 : 1];
+    if (!opp || !seat || o._chk === opp || typeof Cloud === 'undefined' || !Cloud.on() || !myUid()) return;
+    o._chk = opp; o._noRank = 0;
+    const cards = (seat.cards || []).map(c => ({ u: c.u, id: c.cid, ovr: c.ovr, base: c.base }));
+    if (!cards.length || cards.some(c => c.u == null || !c.id)) { o._noRank = 1; return; }
+    Cloud.call('fz_team_check', { p_uid: opp, p_cards: cards }).then(d => {
+      if (!d || d.ok !== false || o._oppUid !== opp) return;
+      o._noRank = 1; UI.toast('상대 팀 카드가 서버 기록과 맞지 않아 대련을 끝냅니다', 5000);
+      try { o.close(); } catch (e) {} try { o.draw && o.draw(); } catch (e) {}
+    }).catch(e => { if (!(typeof Wallet !== 'undefined' && Wallet.missing(e))) console.warn('[fzduel] 상대 팀 확인', e.message); });
+  };
   // 결과 보내기
   if (Online.record) {
     const rec0 = Online.record;
@@ -21,7 +36,7 @@
       const r = rec0.call(this, w);
       try {
         const key = `${this.code}:${this.room && this.room.seed}`, opp = this._oppUid;
-        if (opp && this.room && this.room.seed && typeof Cloud !== 'undefined' && Cloud.on() && myUid())
+        if (opp && !this._noRank && this.room && this.room.seed && typeof Cloud !== 'undefined' && Cloud.on() && myUid())
           Cloud.call('fz_duel_report', { p_key: key, p_opp: opp, p_win: w === this.slot }).then(d => {
             if (d && d.tally) { const F = Fantasy.F(); if (F) F.duel = { w: d.tally.w, l: d.tally.l }; }   // 화면 승패도 서버 값으로
           }).catch(() => {});

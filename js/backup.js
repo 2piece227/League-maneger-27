@@ -9,7 +9,9 @@ const Backup = {
     const s = new Set();
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('lm27.')) s.add(k); } } catch (e) {}
     if (typeof BigStore !== 'undefined' && BigStore.ok) Object.keys(BigStore.cache).forEach(k => { if (k.startsWith('lm27.')) s.add(k); });
-    return [...s].filter(k => !this.SKIP.includes(k)).sort();
+    // 로그인 정보(lm27.cloud…)는 넣지 않는다 (백업 코드로 남의 계정에 들어가지 않게) · 다른 계정에 묶인 저장 · 보관 칸도 빼고 지금 계정 것만
+    const S = typeof SaveSystem !== 'undefined' ? SaveSystem : null;
+    return [...s].filter(k => !this.SKIP.includes(k) && !k.startsWith('lm27.cloud') && k !== 'lm27.login' && !(S && (k.startsWith(S.STASH) || (S.parse(k) && !S.visible(k))))).sort();
   },
   raw(k) { return Store.big(k) && BigStore.ok ? BigStore.cache[k] ?? null : localStorage.getItem(k); },
   collect() {

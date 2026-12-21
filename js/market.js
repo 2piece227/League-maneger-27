@@ -7,7 +7,7 @@
 //   협상 과정은 보이지 않고 결과만 뉴스로 나온다
 const Market = {
   news() { return (Contract.st().news ||= []); },
-  post(title, body, pid, delay = 0) { const n = this.news(); n.unshift({ date: delay ? Store.addDays(Clock.today(), delay) : Clock.today(), title, body, pid }); if (n.length > 300) n.length = 300; },
+  post(title, body, pid, delay = 0, extra) { const n = this.news(); n.unshift({ date: delay ? Store.addDays(Clock.today(), delay) : Clock.today(), title, body, pid, ...(extra || {}) });   /* extra.aw: 시상 기사 포스터 (js/awardpost.js) */ if (n.length > 300) n.length = 300; },
   fa() { return (Contract.st().fa ||= {}); },
   ai() { return App.db.teams.filter(t => App.state.unemployed || t.id !== App.state.teamId); },
   rnd(...k) { return G.rand((App.state.seed || '') + '|' + k.join('|'), 'mk'); },

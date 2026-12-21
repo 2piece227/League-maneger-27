@@ -71,6 +71,8 @@ const CloudSave = {
       const tb = this.tombs()[me] || {};
       for (const s of Object.keys(tb)) { try { await this.req(`/${this.ns()}/${s}`, { method: 'DELETE' }); const u = this.tombs(); delete u[me][s]; this.setTombs(u); } catch (e) {} }
       let C; try { C = (await this.list()).filter(s => !(this.tombs()[me] || {})[s.slot]); } catch (e) { this.state = 'err'; console.warn('[cloudsave] 목록', e.message); return; }
+      // 이 기기의 안 묶인 판타지(비로그인으로 한 것)는 계정에 판타지가 있으면 덮어쓰지 않고 보관해 둔다 (로그아웃하면 다시 나온다)
+      if (live !== 'fz' && C.some(s => s.slot === 'fz') && SaveSystem.has(SaveSystem.FZ) && !this.owner(SaveSystem.FZ)) SaveSystem.stash('_');
       const L = this.local(), byL = Object.fromEntries(L.map(x => [x.slot, x])); let got = 0, put = 0;
       for (const s of C) {
         const x = byL[s.slot], cAt = (s.meta && s.meta.savedAt) || '';
@@ -118,5 +120,16 @@ const CloudSave = {
 };
 // 로그인 상태가 바뀌면(로그인 · 게임을 열 때 세션 복구) 계정과 맞춘다
 if (typeof Cloud !== 'undefined' && Cloud.sub) Cloud.sub(() => { const me = CloudSave.uid(); if (me && me !== CloudSave._uid) setTimeout(() => CloudSave.sync(), 300); if (!me) CloudSave._uid = null; });
+// 계정이 바뀌면(로그아웃 · 다른 계정) 그 계정의 저장만 보이게: 게임 중이면 지금 진행을 저장하고 처음 화면으로, 처음 화면이면 목록을 다시 그린다
+if (typeof Cloud !== 'undefined' && Cloud.sub) { let was = SaveSystem.acct(); Cloud.sub(() => {
+  const now = SaveSystem.acct(); if (now === was) return; was = now;
+  if (App.careerActive) {
+    try { SaveSystem.fz() ? SaveSystem.commit() : SaveSystem.save('auto'); CloudSave.flush(); } catch (e) { console.warn('[save] 계정 변경', e); }
+    try { sessionStorage.removeItem(SaveSystem.TAB); } catch (e) {}
+    UI.toast('계정이 바뀌어 처음 화면으로 돌아갑니다 — 저장은 그 계정에 남아 있습니다', 3000); setTimeout(() => location.reload(), 1500); return;
+  }
+  SaveSystem.fzSwap();
+  if (App.current && App.current.id === 'screen-title' && Screens.title && Screens.title.enter) Screens.title.enter();
+}); }
 // 화면을 벗어날 때 남은 것 바로 올리기
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') CloudSave.flush(); });
