@@ -2,7 +2,7 @@
 //   코인 잔액은 서버가 정본. 게임은 코인이 바뀔 때마다 이유 · 근거 · 금액을 서버(fz_coin)에 보내고, 서버가 확인한 잔액으로 화면을 맞춘다
 //   받기(경기 보상 · 판매 · 일일보상 …): 화면에는 바로 더하고, 서버 확인은 뒤에서 (끊겨 있으면 저장해 두었다가 연결되면 보낸다 — 같은 근거는 서버가 한 번만 받는다)
 //   쓰기(팩 · 토큰 구매): 서버가 차감을 확인해야 진행한다. 연결이 안 되면 '연결 후 다시 시도' 안내
-//   서버에 지갑 SQL이 아직 없거나 Supabase가 꺼져 있으면 예전처럼 브라우저 안에서만 계산한다 (게임이 멈추지 않게)
+//   서버 전용 (2.0.4): 브라우저 안에서만 계산하는 예비 경로는 없앴다 — 서버에 연결되기 전에는 받기는 모아 두고, 쓰기는 막는다
 //   관리자 모드(무제한 코인) 판타지는 서버 지갑을 쓰지 않는다
 const Wallet = {
   ok: false,   // 서버 지갑이 한 번이라도 응답했나 (그 전에는 서버 경로를 쓰지 않는다 — SQL이 없는 서버에서 첫 시도가 실패하지 않게)
@@ -18,7 +18,7 @@ const Wallet = {
   gain(a, reason, ref = '') {
     const F = this.F(); a = Math.round(+a || 0); if (!F || a <= 0) return;
     F.coins = (F.coins || 0) + a;
-    if (!this.can()) return;   // 서버 확인 전이어도 쌓아 두고, 확인되면 보낸다 (서버에 SQL이 없으면 버린다)
+    // 서버 확인 전 · 연결이 끊겨도 쌓아 두고(세이브에 저장), 연결되면 보낸다
     this.q(F).push({ r: reason, a, ref: String(ref || (reason === 'dup' ? Date.now().toString(36) + Math.random().toString(36).slice(2, 6) : '')) });
     clearTimeout(this._t); this._t = setTimeout(() => this.flush(), 300);
   },
@@ -28,7 +28,7 @@ const Wallet = {
     if (this.can() && !this.ok) await this.sync();   // 아직 서버 확인 전이면 먼저
     if (!this.live()) {
       if (this.can() && !this.ok) { UI.toast('서버에 연결할 수 없어 코인을 쓸 수 없어요 — 연결된 뒤 다시 시도해 주세요', 4000); return false; }
-      if ((F.coins || 0) < cost) { UI.toast('코인이 부족합니다'); return false; } F.coins -= cost; return true; }
+      UI.toast('서버에 연결할 수 없어 코인을 쓸 수 없어요 — 연결된 뒤 다시 시도해 주세요', 4000); return false; }
     try {
       await this.flush(true);
       const d = await Cloud.call('fz_coin', { p_reason: reason, p_amount: -cost, p_ref: String(ref) });
@@ -36,7 +36,6 @@ const Wallet = {
       if (!d || !d.ok) { UI.toast(d && d.msg ? d.msg : '코인을 쓸 수 없습니다'); return false; }
       return true;
     } catch (e) {
-      if (this.missing(e)) { this.off = true; return this.spend(cost, reason, ref); }
       UI.toast('서버에 연결할 수 없어 코인을 쓸 수 없어요 — 연결된 뒤 다시 시도해 주세요', 4000); return false;
     }
   },
@@ -54,7 +53,7 @@ const Wallet = {
           Q.shift();   // 받음 · 이미 받음 · 거절 모두 끝난 것 (거절은 서버가 의심 기록)
           if (d && Number.isFinite(d.coins)) this.show(F, d.coins);
         }
-      } catch (e) { if (this.missing(e)) { this.off = true; F._wq = []; } }
+      } catch (e) {}   // 끊기면 그대로 두었다가 다음에
       finally { this._busy = null; }
     })();
     return this._busy;
@@ -68,13 +67,13 @@ const Wallet = {
       if (d && d.ok) this.ok = true;
       this.show(F, d && d.coins);
       await this.flush(true);
-    } catch (e) { if (this.missing(e)) { this.off = true; F._wq = []; } }
+    } catch (e) {}
   },
   // 새 판타지: 서버 지갑도 50,000으로
   async reset() {
     const F = this.F(); if (!this.can() || !F) return;
     F._wq = [];
-    try { await Cloud.ensure(); const d = await Cloud.call('fz_wallet_reset'); this.show(F, d && d.coins); } catch (e) { if (this.missing(e)) this.off = true; }
+    try { await Cloud.ensure(); const d = await Cloud.call('fz_wallet_reset'); this.show(F, d && d.coins); } catch (e) {}
   },
 };
 

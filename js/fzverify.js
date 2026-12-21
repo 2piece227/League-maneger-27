@@ -14,13 +14,12 @@ const FzVer = {
     Wallet.q(F).push({ fn, args, a: coins });
     clearTimeout(Wallet._t); Wallet._t = setTimeout(() => Wallet.flush(), 300);
   },
-  match(mid, won, amt) { if (this.on()) this.rpc('fz_match_reward', { p_mid: mid, p_won: !!won }, amt); else Wallet.gain(amt, 'match', mid); },
+  match(mid, won, amt) { this.rpc('fz_match_reward', { p_mid: mid, p_won: !!won }, amt); },   // 서버 전용: 연결 전이면 모아 두었다가 보낸다
   prize(ev, place, n, coins, prot) {
-    if (!this.on()) { Wallet.gain(coins, 'prize', ev); if (prot) FzSrv.prot('prize', prot, ev); return; }
     const F = Wallet.F(); if (F && prot) F.prot = (F.prot || 0) + prot;   // 화면은 바로 (서버 답으로 다시 맞춘다)
     this.rpc('fz_prize', { p_ev: ev, p_place: place, p_n: n }, coins);
   },
-  scrim(id, w, l, coins) { if (this.on()) this.rpc('fz_scrim', { p_id: id, p_w: w, p_l: l }, coins); else Wallet.gain(coins, 'scrim', id); },
+  scrim(id, w, l, coins) { this.rpc('fz_scrim', { p_id: id, p_w: w, p_l: l }, coins); },
   card(o) { if (this.on() && Wallet.F()) this.rpc('fz_cards_add', { p_cards: [{ u: o.uid, id: o.id, k: this.kind(o) }] }, 0); },
   // 판매: 서버가 확인하고 판매가를 정한 뒤 done(받은 코인)
   async sell(cards, done) {
@@ -78,7 +77,7 @@ const FzVer = {
           if (x.fn === 'fz_prize' && d && d.protBal != null) F.prot = +d.protBal;
         }
         if (rej) setTimeout(() => this.sync(), 0);
-      } catch (e) { if (this.missing(e)) { this.off = true; F._wq = []; } }
+      } catch (e) {}
       finally { this._busy = null; }
     })();
     return this._busy;

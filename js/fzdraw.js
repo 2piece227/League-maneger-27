@@ -74,6 +74,8 @@ const FzDraw = {
   },
   // 승리 재료: 경기 보상(서버 확인)이 끝난 뒤 이긴 수만큼
   async winMats(w) {
+    const F = Wallet.F(); if (!F) return;
+    if (!this.on()) { F._mw = (F._mw || 0) + w; return; }   // 서버 연결 전: 모아 두었다가 연결되면
     try {
       await Wallet.flush(true);
       const d = await FzSrv.call('fz_open_ent', { p_pack: 'mat-win', p_n: w, p_choose: null });
@@ -115,6 +117,7 @@ const FzDraw = {
     if (!FzVer.ok) { FzDraw.ok = false; return; }
     try {
       const S = await this.call('fz_state3'); FzDraw.ok = true;
+      const F = Wallet.F(); if (F && F._mw && FzDraw.on()) { const n = F._mw; F._mw = 0; FzDraw.winMats(n); }
       if (S.pity) Packs.pity = { ...Packs.pity, ...S.pity };
       if (S.pickups && S.pickups.length) Packs._pk = { w: Packs.week(), ids: S.pickups };   // 이번 주 픽업은 서버가 정한 2명
     } catch (e) { if (Wallet.missing(e)) FzDraw.ok = false; }
