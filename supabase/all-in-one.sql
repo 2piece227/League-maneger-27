@@ -4137,6 +4137,7 @@ create trigger fz_duel_rank before insert or update on public.rankings for each 
 -- LM 27 판타지 · 커리어 감시 (무료 한도 안에서 서버가 할 수 있는 검사 · 모두 '의심 기록'에만 남기고 보상 · 랭킹은 건드리지 않는다)
 --   1) 판타지 경기: 한 해 20경기마다 승률을 보고 전승(20판 이상 100%)이면 기록 · 최근 50경기 49승 이상이면 기록
 --   2) 판타지 대회: 대회 보상 8번 이상 중 우승이 90% 이상이면 기록
+--   4) 일일보상 금액은 서버가 계산 (fz_coin을 다시 정의: 200 · 주간 개근 날만 400)
 --   3) 커리어 랭킹: 점수가 기록(우승 수 · 국제대회 · 승리 · 업적)으로 나올 수 있는 값인지 확인
 -- 적용: all-in-one.sql 안에 순서대로 들어 있다
 
@@ -4222,6 +4223,53 @@ begin
   values (uid, p_board, p_name, left(coalesce(p_team, ''), 40), p_score, p_detail, now(), false, '')
   on conflict (user_id, board) do update set name = excluded.name, team = excluded.team, score = excluded.score, detail = excluded.detail, updated_at = now(),
     hidden = rankings.hidden, flag = rankings.flag;
+end $$;
+
+create or replace function public.fz_coin(p_reason text, p_amount bigint, p_ref text default '') returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); r text := left(coalesce(p_reason, ''), 20); a bigint := coalesce(p_amount, 0); ref text := left(coalesce(p_ref, ''), 200);
+  c bigint; bad text := ''; today date := lm_today(); n int; pr bigint; lm int; k int; lid bigint; rd date; dd date;
+begin
+  perform fz_wallet_get(50000);
+  select coins into c from fz_wallet where uid = u for update;
+  if r = 'daily' then   -- 하루 200 · 그 주(월~일) 7일을 다 받는 날(일요일)만 +200 — 금액은 서버가 계산한다 (하루는 오전 10시 기준)
+    rd := ((now() at time zone 'Asia/Seoul') - interval '10 hours')::date;
+    if ref !~ '^\d{4}-\d{2}-\d{2}$' or ref::date not in (rd, rd - 1) then bad := '일일보상 날짜';
+    else
+      dd := ref::date;
+      select count(distinct fz_ledger.ref) into n from fz_ledger where uid = u and reason = 'daily'
+        and fz_ledger.ref in (select to_char(dd - g, 'YYYY-MM-DD') from generate_series(1, 6) g);
+      pr := case when extract(isodow from dd) = 7 and n = 6 then 400 else 200 end;
+      if a <> pr then
+        perform sec_flag(u, null, 'wallet_reject', 1, jsonb_build_object('board', 'wallet:daily', 'ref', ref, 'amount', a, 'why', '일일보상 금액을 서버 값으로 바꿈'));
+        a := pr;
+      end if;
+    end if;
+  elsif r = 'coupon' then
+    select coins into pr from fz_coupons where hash = ref and (from_d is null or today >= from_d) and (until_d is null or today <= until_d);
+    if pr is null or a <> pr then bad := '쿠폰'; end if;
+  elsif r = 'dup' then bad := '예전 통로';   -- 퍼즐 중복 코인은 서버 뽑기(fz_puz_pull)가 직접 준다
+  elsif r = 'pack' then
+    select price, fz_prices.lim into pr, lm from fz_prices where pack = split_part(ref, ':', 1);
+    k := coalesce(nullif(split_part(ref, ':', 2), '')::int, 1);
+    if pr is null or k not in (1, 10) or -a <> pr * (case when k = 10 then 9 else 1 end) then bad := '팩 가격';
+    elsif lm is not null then
+      select count(*) into n from fz_ledger where uid = u and cur = 'coin' and reason = 'pack' and split_part(fz_ledger.ref, ':', 1) = split_part(p_ref, ':', 1) and at >= fz_week_at();
+      if n >= lm then return jsonb_build_object('ok', false, 'coins', c, 'msg', '이번 주 구매 한도를 다 썼습니다 (월요일 0시에 초기화)'); end if;
+    end if;
+  elsif r = 'token' then if -a not in (600, 1800, 2900, 5850) then bad := '토큰 가격'; end if;
+  elsif r in ('match', 'prize', 'scrim', 'sell', 'event') then bad := '예전 통로';
+  else bad := '모르는 이유';
+  end if;
+  if bad = '' and a < 0 and c + a < 0 then return jsonb_build_object('ok', false, 'coins', c, 'msg', '코인이 부족합니다'); end if;
+  if bad <> '' then
+    perform sec_flag(u, null, 'wallet_reject', 1, jsonb_build_object('board', 'wallet:' || r, 'reason', r, 'amount', a, 'ref', ref, 'why', bad));
+    return jsonb_build_object('ok', false, 'coins', c, 'msg', bad);
+  end if;
+  insert into fz_ledger (uid, reason, ref, amount, bal) values (u, r, ref, a, c + a) on conflict do nothing returning fz_ledger.id into lid;
+  if lid is null then return jsonb_build_object('ok', true, 'dup', true, 'coins', c); end if;
+  update fz_wallet set coins = c + a, updated_at = now() where uid = u;
+  return jsonb_build_object('ok', true, 'coins', c + a);
 end $$;
 
 do $$ begin
