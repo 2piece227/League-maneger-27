@@ -94,7 +94,7 @@
    - ✅ **영입 · 은퇴 선수 · 선수 경력 · 생성 선수 챔피언 폭 · 업적** `next/src/game/recruit.ts`: recruit · ppcareer · genpool · challenges · retired. 한 벌로 편 것: ppcareer의 Awards.give(수상 기록에 소속팀) → records.ts (fame2 겹은 바깥이라 club 쪽 감싸기 그대로). 400일 같음 (이 모듈만 켜도 같음) · 소속팀 기록을 바꾸면 2027-03-06 `st.aw`, 챔피언 폭 비중을 바꾸면 2026-11-26 `st.mx`에서 어긋남
    - 옮기는 도구: `tools/port/module.py 설정.json`(덮어쓰기를 펴지 않는 묶음) · `tools/port/globals.cjs`(전역 → `$.이름`, TypeScript 파서로 범위를 봐서 지역 변수와 이름이 같은 전역도 구분)
    - ✅ **바탕 객체** `next/src/game/core.ts`: attributes · identity · manager · schedule · roster · champions · traits · fixtures · career · player · match(Results · Match) · stats · champstats. 1차는 그대로 (뒤 파일 · 옮긴 모듈이 이 객체들을 감싸는 것은 그쪽 install에 남아 있다 — 2차에서 겹을 펼 때 정리). 400일 같음 (이 모듈만 켜도, 전부 켜도 같음) · 숨은 능력치 범위를 바꾸면 2026-11-26 선수단 전체에서 어긋남
-   - ✅ **시계 · 밴픽 AI · 뉴스 · 하루 진행 · 대회 결과 · 라커룸** `next/src/game/world.ts`: clock · draft(Style · Draft) · news · engine(Inbox · World · Engine · Proc · Events · KEEP_ACTS) · results · locker. 1차는 그대로. 400일 같음 (이 모듈만 켜도, 전부 켜도 같음) · 메시지 번호 규칙을 바꾸면 2026-11-26 `st.inbox`에서 어긋남
+   - ✅ **시계 · 밴픽 AI · 뉴스 · 하루 진행 · 대회 결과 · 라커룸** `next/src/game/world.ts`: clock · draft(진행 · 화면 부분만 — 밴픽 규칙 · AI · 성향 49+6개는 지웠고 draft.js 자리에서 6단계 모듈 `next/src/draft`의 install을 부른다) · news · engine(Inbox · World · Engine · Proc · Events · KEEP_ACTS) · results · locker. 그 밖은 1차 그대로. 400일 같음 (이 모듈만 켜도, 전부 켜도 같음) · 메시지 번호 규칙을 바꾸면 2026-11-26 `st.inbox`, 6단계 밴픽 모듈의 포지션 적합 기준을 바꾸면 2027-01-25에서 어긋남
      - 정답지가 못 보는 부분: 답하지 않은 메시지의 7일 기한 · 감독 평판 기록 200개 자르기는 400일 자동 진행에서 걸리지 않아, 일부러 바꿔 봐도 같았다
    - 다음: Squad.apply 바깥 겹(fantasy · faces) · Season.recordSeries 사슬(lockerui → newsgen → meta2 → actlog: 한 사슬이라 같이 펴야 순서가 그대로)
 8. **세이브**: 버전 + 변환 단계 · 계정에 묶기 (비로그인은 이 기기 전용)
