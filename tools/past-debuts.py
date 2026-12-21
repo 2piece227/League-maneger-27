@@ -4,7 +4,7 @@
 #     2026: 지금 게임 선수(data/players.json · cl.json) 중 그 전 해 기록에 없는 선수
 #   첫 OVR = 데뷔 해 기록 OVR ({YEAR} 눈금, tools/past-peak.py 와 같은 식). 2026 데뷔는 지금 게임 OVR
 #   잠재력 = 실제 커리어 정점 (데뷔 해 · 그 뒤 해 기록 OVR · 지금 게임 OVR 중 최고, 10경기 미만 해는 뺌)
-#     2026 데뷔는 지금 게임 잠재력(data/potential.json)을 그대로, 없으면 비워 두고 게임이 지금처럼 굴린다
+#     2026 데뷔는 지금 게임 잠재력(data/potential.json)의 성장 폭을 LIVE_K(.75)배로 줄여 쓴다, 없으면 비워 두고 게임이 지금처럼 굴린다
 #     데뷔 해 1월 1일 기준 25세 이상이면 잠재력 없음(성장 없음). 생년월일 없으면 기록만 본다
 #   등장 시점: 데뷔 해 첫 경기가 1~4월이면 그해 1월 1일(스프링 전), 5월 이후면 6월 1일(서머 전)
 #   from: 'rookie'(프로 첫 경기가 데뷔 해) / 'other'(그 전에 다른 리그 · 지역에서 뛰었거나 복귀)
@@ -20,6 +20,7 @@ pk = importlib.util.module_from_spec(spec); spec.loader.exec_module(pk)
 Y, PD, ROOT, J = pk.Y, pk.PD, pk.ROOT, pk.J
 LAST = pk.LIVE_YEAR   # 2026 = 지금 게임 자료
 ROLES = {'TOP', 'JGL', 'MID', 'BOT', 'SUP'}
+LIVE_K = .75   # 2026 데뷔 잠재력 성장 폭 비율
 
 world = {s['link'].lower() for s in J(os.path.join(PD, f'{Y}-stats.json'))['players']}
 for f in (f'{Y}.json', f'{Y}-cl.json'):
@@ -86,6 +87,8 @@ for l, c in cand.items():
         if ovr is None: continue
         path = {f'{LAST}(지금 게임)': ovr}
         pot, by = POT.get(c['liveId']), '지금 게임 잠재력' if c['liveId'] in POT else None
+        # 지금 게임 잠재력은 2군 기록으로 추정한 값이라 실제 정점보다 후하다 → 성장 폭을 LIVE_K 만큼 줄여 2023~2025 신인(최고 93)과 비슷하게
+        if pot is not None: pot = round(ovr + max(0, pot - ovr) * LIVE_K)
     if bd and age_on(bd, y) > pk.MAX_AGE: pot, by = None, '25세 이상'
     if pot is not None: pot = min(99, max(pot, ovr))
     sf = f.get('scopeFirst')
