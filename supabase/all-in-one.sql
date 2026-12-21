@@ -1639,3 +1639,2081 @@ do $$ declare f text; begin
   end loop;
 end $$;
 
+
+-- ============================================================================
+-- 20261223000001_fz_seed.sql
+-- ============================================================================
+-- 자동 생성: node tools/fz-seed.js (직접 고치지 말 것 — 데이터를 바꾸면 다시 만들어 Supabase에 다시 실행)
+-- 판타지 서버 검증 기준: 카드 목록 648장 · 대회 30개 · 경기 자리 863개 · 팩 34종
+create table if not exists public.fz_pool (id text not null, kind text not null, ovr int not null, dev int not null default 0, primary key (id, kind));
+create table if not exists public.fz_tmpl_ev (base text primary key, league text not null, kind text not null, prize_kind text not null, champ text not null default '');
+create table if not exists public.fz_tmpl_slot (n int primary key, base text not null, league text not null, dropped int not null default 0);
+create table if not exists public.fz_prize_tbl (kind text not null, i int not null, coins int not null, prot int not null, primary key (kind, i));
+create table if not exists public.fz_pack_n (id text primary key, n int not null, bulk text not null default '');
+create table if not exists public.fz_tmpl_league (league text primary key, teams int not null);
+alter table public.fz_pool enable row level security; alter table public.fz_tmpl_ev enable row level security; alter table public.fz_tmpl_slot enable row level security;
+alter table public.fz_prize_tbl enable row level security; alter table public.fz_pack_n enable row level security; alter table public.fz_tmpl_league enable row level security;
+revoke all on public.fz_pool, public.fz_tmpl_ev, public.fz_tmpl_slot, public.fz_prize_tbl, public.fz_pack_n, public.fz_tmpl_league from anon, authenticated;
+insert into public.fz_pool (id, kind, ovr, dev) values
+  ('clear-song-hyeon-min', 'live', 83, 0),
+  ('raptor-jeon-eo-jin', 'live', 85, 0),
+  ('vicla', 'live', 83, 0),
+  ('taeyoon-kim-tae-yoon', 'live', 83, 0),
+  ('kellin', 'live', 86, 0),
+  ('grizzly', 'live', 73, 0),
+  ('kangin', 'live', 70, 0),
+  ('luon', 'live', 70, 0),
+  ('mg-lee-ji-hoon', 'live', 72, 0),
+  ('slayer-kim-jin-young', 'live', 70, 0),
+  ('dudu-lee-dong-ju', 'live', 86, 0),
+  ('sharvel', 'live', 87, 0),
+  ('clozer', 'live', 80, 0),
+  ('deokdam', 'live', 81, 0),
+  ('peter-jeong-yoon-su', 'live', 80, 0),
+  ('ddoiv', 'live', 70, 0),
+  ('enosh', 'live', 71, 0),
+  ('flip-kim-sang-wook', 'live', 72, 0),
+  ('lancer', 'live', 69, 0),
+  ('quantum-son-jeong-hwan', 'live', 71, 0),
+  ('siwoo', 'live', 91, 0),
+  ('lucid-choi-yong-hyeok', 'live', 88, 0),
+  ('showmaker', 'live', 95, 0),
+  ('smash-shin-geum-jae', 'live', 93, 0),
+  ('career', 'live', 93, 0),
+  ('garden-seol-jeong-won', 'live', 72, 0),
+  ('jaehyuk', 'live', 70, 0),
+  ('loopy', 'live', 71, 0),
+  ('solid-nam-hyeon-seo', 'live', 68, 0),
+  ('wayne-hwang-seo-hyeon', 'live', 71, 0),
+  ('kiin', 'live', 99, 0),
+  ('canyon', 'live', 99, 0),
+  ('chovy', 'live', 99, 0),
+  ('ruler', 'live', 98, 0),
+  ('duro', 'live', 95, 0),
+  ('courage-jeon-hyun-min', 'live', 67, 0),
+  ('kemish', 'live', 70, 0),
+  ('lumos', 'live', 64, 0),
+  ('mudai', 'live', 66, 0),
+  ('ripple', 'live', 71, 0),
+  ('casting', 'live', 84, 0),
+  ('gideon', 'live', 81, 0),
+  ('roamer', 'live', 81, 0),
+  ('teddy', 'live', 85, 0),
+  ('namgung', 'live', 82, 0),
+  ('ddahyuk', 'live', 69, 0),
+  ('dinai', 'live', 70, 0),
+  ('oddeye', 'live', 76, 0),
+  ('planb', 'live', 71, 0),
+  ('tempester', 'live', 70, 0),
+  ('zeus', 'live', 98, 0),
+  ('kanavi', 'live', 91, 0),
+  ('zeka-kim-geon-woo', 'live', 95, 0),
+  ('gumayusi', 'live', 96, 0),
+  ('delight', 'live', 95, 0),
+  ('bluffing', 'live', 71, 0),
+  ('cracker-lee-jeong-wook', 'live', 70, 0),
+  ('jackal-lee-su-min', 'live', 72, 0),
+  ('panther-park-ji-ho', 'live', 73, 0),
+  ('pyeonsik', 'live', 71, 0),
+  ('valiant-han-kang-hyun', 'live', 67, 0),
+  ('frog-lee-min-hoi', 'live', 80, 0),
+  ('willer', 'live', 84, 0),
+  ('ucal', 'live', 84, 0),
+  ('aiming', 'live', 88, 0),
+  ('andil', 'live', 78, 0),
+  ('lazyfeel', 'live', 71, 0),
+  ('minous', 'live', 71, 0),
+  ('akaje', 'live', 69, 0),
+  ('rich-lee-jae-won', 'live', 69, 0),
+  ('winner-woo-joo-sung', 'live', 72, 0),
+  ('perfect-lee-seung-min', 'live', 93, 0),
+  ('cuzz', 'live', 89, 0),
+  ('bdd', 'live', 93, 0),
+  ('fenrir-park-kang-jun', 'live', 73, 0),
+  ('effort', 'live', 83, 0),
+  ('jiwoo', 'live', 69, 0),
+  ('ghost-jang-yong-jun', 'live', 67, 0),
+  ('hwichan', 'live', 75, 0),
+  ('pollu', 'live', 70, 0),
+  ('sero', 'live', 68, 0),
+  ('sylvie', 'live', 71, 0),
+  ('kingen', 'live', 83, 0),
+  ('sponge', 'live', 78, 0),
+  ('scout', 'live', 86, 0),
+  ('diable', 'live', 85, 0),
+  ('lehends', 'live', 75, 0),
+  ('calix-syun-hyun-bin', 'live', 78, 0),
+  ('janus-eom-ye-jun', 'live', 73, 0),
+  ('lucy-hyun-soo-hoon', 'live', 72, 0),
+  ('mihawk', 'live', 70, 0),
+  ('pleata', 'live', 74, 0),
+  ('setab', 'live', 70, 0),
+  ('doran-choi-hyeon-jun', 'live', 83, 0),
+  ('oner', 'live', 94, 0),
+  ('faker', 'live', 96, 0),
+  ('peyz', 'live', 99, 0),
+  ('keria', 'live', 99, 0),
+  ('painter', 'live', 72, 0),
+  ('carim', 'live', 75, 0),
+  ('cloud-moon-hyeon-ho', 'live', 80, 0),
+  ('cypher', 'live', 70, 0),
+  ('eclipse-kim-min-jun', 'live', 75, 0),
+  ('guardian-seong-tae-hyo', 'live', 75, 0),
+  ('guti-moon-jeong-hwan', 'live', 74, 0),
+  ('haetae', 'live', 78, 0),
+  ('breathe', 'live', 85, 0),
+  ('tarzan-lee-seung-yong', 'live', 92, 0),
+  ('shanks', 'live', 91, 0),
+  ('hope-wang-jie', 'live', 92, 0),
+  ('kael-kim-jin-hong', 'live', 94, 0),
+  ('coward', 'live', 67, 0),
+  ('hran', 'live', 67, 0),
+  ('jiahao-li-jia-hao', 'live', 67, 0),
+  ('lime-zhang-xing-che', 'live', 67, 0),
+  ('luxury', 'live', 67, 0),
+  ('yuanyue', 'live', 67, 0),
+  ('bin-chen-ze-bin', 'live', 93, 0),
+  ('xun', 'live', 92, 0),
+  ('knight-zhuo-ding', 'live', 98, 0),
+  ('viper-park-do-hyeon', 'live', 99, 0),
+  ('on', 'live', 98, 0),
+  ('flandre', 'live', 88, 0),
+  ('wenbo-yang-wen-bo', 'live', 72, 0),
+  ('chesterbb', 'live', 70, 0),
+  ('liangchen', 'live', 70, 0),
+  ('luoyiyu', 'live', 68, 0),
+  ('sanling', 'live', 66, 0),
+  ('thehank', 'live', 67, 0),
+  ('zdz', 'live', 82, 0),
+  ('jiejie', 'live', 84, 0),
+  ('bulldog-lee-tae-young', 'live', 79, 0),
+  ('leave', 'live', 86, 0),
+  ('parukia', 'live', 78, 0),
+  ('sinian', 'live', 68, 0),
+  ('13day', 'live', 69, 0),
+  ('hui-xu-da', 'live', 68, 0),
+  ('jerry-zhou-ke-xue', 'live', 74, 0),
+  ('linn', 'live', 70, 0),
+  ('theshy', 'live', 83, 0),
+  ('wei-yan-yang-wei', 'live', 83, 0),
+  ('rookie', 'live', 87, 0),
+  ('jiaqi', 'live', 83, 0),
+  ('meiko', 'live', 86, 0),
+  ('assum', 'live', 81, 0),
+  ('xiaoxu', 'live', 84, 0),
+  ('junjia', 'live', 87, 0),
+  ('hongq', 'live', 89, 0),
+  ('gala', 'live', 86, 0),
+  ('vampire', 'live', 86, 0),
+  ('xiaofang', 'live', 78, 0),
+  ('burdol', 'live', 86, 0),
+  ('heng', 'live', 82, 0),
+  ('tangyuan', 'live', 81, 0),
+  ('shaoye', 'live', 76, 0),
+  ('crisp', 'live', 83, 0),
+  ('cc-yan-cheng-chao', 'live', 65, 0),
+  ('fishone', 'live', 65, 0),
+  ('guts-yan-feng-ying', 'live', 61, 0),
+  ('mires-dong-ming-xiang', 'live', 67, 0),
+  ('today', 'live', 61, 0),
+  ('xiaopaike', 'live', 63, 0),
+  ('yishen', 'live', 62, 0),
+  ('sheer', 'live', 82, 0),
+  ('weiwei', 'live', 79, 0),
+  ('nia-zou-guang-lu', 'live', 86, 0),
+  ('1xn', 'live', 82, 0),
+  ('missing', 'live', 82, 0),
+  ('ycx', 'live', 82, 0),
+  ('5t5', 'live', 67, 0),
+  ('cyku', 'live', 67, 0),
+  ('ovo', 'live', 67, 0),
+  ('xinsheng', 'live', 67, 0),
+  ('hoya', 'live', 83, 0),
+  ('guwon', 'live', 80, 0),
+  ('care', 'live', 79, 0),
+  ('photic', 'live', 84, 0),
+  ('fengyue', 'live', 82, 0),
+  ('cube-dai-yi', 'live', 79, 0),
+  ('monki', 'live', 87, 0),
+  ('karis', 'live', 81, 0),
+  ('about', 'live', 83, 0),
+  ('erha', 'live', 82, 0),
+  ('beluga', 'live', 71, 0),
+  ('relax-zhuang-yu-kai', 'live', 68, 0),
+  ('teng', 'live', 69, 0),
+  ('yanxiang', 'live', 69, 0),
+  ('keshi-li-qing-hua', 'live', 79, 0),
+  ('junhao', 'live', 83, 0),
+  ('heru', 'live', 83, 0),
+  ('ahn', 'live', 77, 0),
+  ('feather', 'live', 77, 0),
+  ('jiux', 'live', 66, 0),
+  ('keb', 'live', 67, 0),
+  ('putaogou', 'live', 67, 0),
+  ('ryan3', 'live', 67, 0),
+  ('zuian', 'live', 88, 0),
+  ('tian', 'live', 84, 0),
+  ('creme', 'live', 88, 0),
+  ('jackeylove', 'live', 85, 0),
+  ('zhuo', 'live', 84, 0),
+  ('bolt-ding-hong', 'live', 64, 0),
+  ('hanghang', 'live', 65, 0),
+  ('pool', 'live', 69, 0),
+  ('sywjj', 'live', 64, 0),
+  ('xby', 'live', 66, 0),
+  ('zika', 'live', 83, 0),
+  ('xiaohao', 'live', 88, 0),
+  ('xiaohu', 'live', 81, 0),
+  ('elk', 'live', 89, 0),
+  ('jwei', 'live', 81, 0),
+  ('moham', 'live', 78, 0),
+  ('0909', 'live', 70, 0),
+  ('later', 'live', 67, 0),
+  ('wen-liao-wen-wei', 'live', 67, 0),
+  ('xiaoshen', 'live', 67, 0),
+  ('ziye', 'live', 67, 0),
+  ('soboro', 'live', 77, 0),
+  ('razork', 'live', 76, 0),
+  ('vladi', 'live', 79, 0),
+  ('upset', 'live', 81, 0),
+  ('lospa', 'live', 79, 0),
+  ('brokenblade', 'live', 83, 0),
+  ('skewmond', 'live', 86, 0),
+  ('caps', 'live', 83, 0),
+  ('hans-sama', 'live', 82, 0),
+  ('labrov', 'live', 81, 0),
+  ('markoon', 'live', 62, 0),
+  ('rin-khalil-sahraoui', 'live', 62, 0),
+  ('shelfmade', 'live', 62, 0),
+  ('toasty', 'live', 62, 0),
+  ('tockimo', 'live', 62, 0),
+  ('oscarinin', 'live', 76, 0),
+  ('isma', 'live', 77, 0),
+  ('jackies', 'live', 77, 0),
+  ('flakked', 'live', 74, 0),
+  ('jun-yoon-se-jun', 'live', 78, 0),
+  ('attila', 'live', 60, 0),
+  ('dyenn', 'live', 60, 0),
+  ('rayito', 'live', 60, 0),
+  ('th3antonio', 'live', 60, 0),
+  ('time-tiago-almeida', 'live', 60, 0),
+  ('canna', 'live', 85, 0),
+  ('yike', 'live', 82, 0),
+  ('kyeahoo', 'live', 83, 0),
+  ('caliste', 'live', 86, 0),
+  ('busio', 'live', 85, 0),
+  ('kamiloo', 'live', 64, 0),
+  ('looki', 'live', 71, 0),
+  ('prime-olivier-payet', 'live', 64, 0),
+  ('tao-xu-hongtao-alessandro', 'live', 63, 0),
+  ('yukino', 'live', 65, 0),
+  ('myrwn', 'live', 78, 0),
+  ('elyoya', 'live', 84, 0),
+  ('jojopyun', 'live', 81, 0),
+  ('supa', 'live', 80, 0),
+  ('alvaro-a-lvaro-ferna-ndez', 'live', 81, 0),
+  ('13', 'live', 65, 0),
+  ('fresskowy', 'live', 66, 0),
+  ('myrtus', 'live', 64, 0),
+  ('nightslayer', 'live', 66, 0),
+  ('xns', 'live', 66, 0),
+  ('maynter', 'live', 78, 0),
+  ('rhilech', 'live', 80, 0),
+  ('poby', 'live', 78, 0),
+  ('samd', 'live', 76, 0),
+  ('parus', 'live', 78, 0),
+  ('rooster', 'live', 78, 0),
+  ('sheo', 'live', 73, 0),
+  ('nuc', 'live', 76, 0),
+  ('paduck', 'live', 77, 0),
+  ('stend', 'live', 75, 0),
+  ('wunder', 'live', 74, 0),
+  ('skeanz', 'live', 72, 0),
+  ('slowq', 'live', 80, 0),
+  ('jopa', 'live', 77, 0),
+  ('mikyx', 'live', 74, 0),
+  ('tracyn', 'live', 80, 0),
+  ('daglas', 'live', 80, 0),
+  ('serin', 'live', 74, 0),
+  ('hype-byeon-jeong-hyeon', 'live', 76, 0),
+  ('way-han-gil', 'live', 75, 0),
+  ('batuuu', 'live', 67, 0),
+  ('lure-shin-jae-yoon', 'live', 70, 0),
+  ('lurox', 'live', 63, 0),
+  ('mercy9', 'live', 67, 0),
+  ('papiteero', 'live', 65, 0),
+  ('naak-nako', 'live', 79, 0),
+  ('lyncas', 'live', 75, 0),
+  ('fiesta-an-hyeon-seo', 'live', 76, 0),
+  ('carzzy', 'live', 78, 0),
+  ('fleshy', 'live', 80, 0),
+  ('czajek', 'live', 60, 0),
+  ('dawciu', 'live', 60, 0),
+  ('dekap', 'live', 60, 0),
+  ('potent', 'live', 60, 0),
+  ('yakkey', 'live', 60, 0),
+  ('thanatos-park-seung-gyu', 'live', 75, 0),
+  ('blaber', 'live', 82, 0),
+  ('loki-lee-sang-min', 'live', 77, 0),
+  ('tactical', 'live', 81, 0),
+  ('vulcan-philippe-laflamme', 'live', 81, 0),
+  ('denathor', 'live', 76, 0),
+  ('dardoch', 'live', 76, 0),
+  ('palafox', 'live', 68, 0),
+  ('fbi', 'live', 74, 0),
+  ('ignar', 'live', 73, 0),
+  ('exyu', 'live', 71, 0),
+  ('srtty', 'live', 71, 0),
+  ('kryra', 'live', 73, 0),
+  ('callme', 'live', 75, 0),
+  ('sajed', 'live', 73, 0),
+  ('lyonz', 'live', 71, 0),
+  ('gakgos', 'live', 79, 0),
+  ('gryffinn', 'live', 80, 0),
+  ('quad', 'live', 85, 0),
+  ('massu', 'live', 78, 0),
+  ('cryogen', 'live', 78, 0),
+  ('dhokla', 'live', 80, 0),
+  ('inspired', 'live', 90, 0),
+  ('saint-kang-sung-in', 'live', 86, 0),
+  ('berserker-kim-min-cheol', 'live', 85, 0),
+  ('isles', 'live', 82, 0),
+  ('armao', 'live', 76, 0),
+  ('kase', 'live', 57, 0),
+  ('nanini', 'live', 57, 0),
+  ('starhide', 'live', 57, 0),
+  ('sweeho', 'live', 57, 0),
+  ('winder', 'live', 57, 0),
+  ('zhayend', 'live', 57, 0),
+  ('impact', 'live', 73, 0),
+  ('hambak', 'live', 77, 0),
+  ('darkwings', 'live', 77, 0),
+  ('rahel', 'live', 77, 0),
+  ('huhi', 'live', 78, 0),
+  ('fudge', 'live', 74, 0),
+  ('contractz', 'live', 73, 0),
+  ('zinie', 'live', 76, 0),
+  ('bvoy', 'live', 72, 0),
+  ('zeyzal', 'live', 76, 0),
+  ('morgan', 'live', 79, 0),
+  ('josedeodo', 'live', 83, 0),
+  ('quid', 'live', 83, 0),
+  ('yeon-sean-sung', 'live', 80, 0),
+  ('corejj', 'live', 81, 0),
+  ('hery', 'live', 77, 0),
+  ('juhan', 'live', 77, 0),
+  ('haichao', 'live', 77, 0),
+  ('starry', 'live', 77, 0),
+  ('re0', 'live', 77, 0),
+  ('sasi-yan-rui', 'live', 77, 0),
+  ('climber', 'live', 77, 0),
+  ('saber-song-dai-lin', 'live', 77, 0),
+  ('hena', 'live', 77, 0),
+  ('xiaoxia', 'live', 77, 0),
+  ('rs27-haetae', 'rs', 94, 0),
+  ('rs27-sharvel', 'rs', 94, 0),
+  ('rs27-calix-syun-hyun-bin', 'rs', 94, 0),
+  ('rs27-jiaqi', 'rs', 94, 0),
+  ('rs27-cloud-moon-hyeon-ho', 'rs', 94, 0),
+  ('rs27-painter', 'rs', 89, 0),
+  ('rs27-eclipse-kim-min-jun', 'rs', 89, 0),
+  ('rs27-carim', 'rs', 88, 0),
+  ('rs27-panther-park-ji-ho', 'rs', 88, 0),
+  ('rs27-hwichan', 'rs', 87, 0),
+  ('rs27-flip-kim-sang-wook', 'rs', 87, 0),
+  ('rs27-bluffing', 'rs', 86, 0),
+  ('rs27-oddeye', 'rs', 86, 0),
+  ('rs27-janus-eom-ye-jun', 'rs', 86, 0),
+  ('rs27-mihawk', 'rs', 85, 0),
+  ('rs27-valiant-han-kang-hyun', 'rs', 85, 0),
+  ('rs27-fenrir-park-kang-jun', 'rs', 85, 0),
+  ('rs27-garden-seol-jeong-won', 'rs', 84, 0),
+  ('rs27-jackal-lee-su-min', 'rs', 84, 0),
+  ('rs27-cracker-lee-jeong-wook', 'rs', 83, 0),
+  ('rs27-lucy-hyun-soo-hoon', 'rs', 82, 0),
+  ('rs27-lazyfeel', 'rs', 82, 0),
+  ('rs27-solid-nam-hyeon-seo', 'rs', 81, 0),
+  ('rs27-grizzly', 'rs', 80, 0),
+  ('icon-smeb', 'icon', 105, 0),
+  ('icon-cuvee', 'icon', 104, 0),
+  ('icon-khan', 'icon', 106, 0),
+  ('icon-bengi', 'icon', 106, 0),
+  ('icon-score', 'icon', 105, 0),
+  ('icon-peanut', 'icon', 107, 0),
+  ('icon-faker', 'icon', 119, 0),
+  ('icon-kuro', 'icon', 105, 0),
+  ('icon-pawn', 'icon', 107, 0),
+  ('icon-bang', 'icon', 109, 0),
+  ('icon-pray', 'icon', 112, 0),
+  ('icon-deft', 'icon', 107, 0),
+  ('icon-wolf', 'icon', 107, 0),
+  ('icon-madlife', 'icon', 104, 0),
+  ('icon-gorilla', 'icon', 106, 0),
+  ('icon-mata', 'icon', 107, 0),
+  ('icon-beryl', 'icon', 107, 0),
+  ('icon-theshy', 'icon', 110, 0),
+  ('icon-369', 'icon', 104, 0),
+  ('icon-clearlove', 'icon', 106, 0),
+  ('icon-mlxg', 'icon', 104, 0),
+  ('icon-karsa', 'icon', 105, 0),
+  ('icon-rookie', 'icon', 106, 0),
+  ('icon-doinb', 'icon', 106, 0),
+  ('icon-scout', 'icon', 106, 0),
+  ('icon-cool', 'icon', 104, 0),
+  ('icon-uzi', 'icon', 113, 0),
+  ('icon-jackeylove', 'icon', 107, 0),
+  ('icon-ming', 'icon', 107, 0),
+  ('icon-meiko', 'icon', 108, 0),
+  ('icon-soaz', 'icon', 103, 0),
+  ('icon-odoamne', 'icon', 102, 0),
+  ('icon-wunder', 'icon', 103, 0),
+  ('icon-jankos', 'icon', 104, 0),
+  ('icon-diamondprox', 'icon', 100, 0),
+  ('icon-caps', 'icon', 106, 0),
+  ('icon-xpeke', 'icon', 102, 0),
+  ('icon-froggen', 'icon', 101, 0),
+  ('icon-powerofevil', 'icon', 101, 0),
+  ('icon-rekkles', 'icon', 103, 0),
+  ('icon-perkz', 'icon', 104, 0),
+  ('icon-upset', 'icon', 101, 0),
+  ('icon-yellowstar', 'icon', 102, 0),
+  ('icon-mikyx', 'icon', 104, 0),
+  ('icon-hylissang', 'icon', 103, 0),
+  ('icon-dyrus', 'icon', 100, 0),
+  ('icon-hauntzer', 'icon', 101, 0),
+  ('icon-licorice', 'icon', 101, 0),
+  ('icon-meteos', 'icon', 102, 0),
+  ('icon-svenskeren', 'icon', 102, 0),
+  ('icon-xmithie', 'icon', 102, 0),
+  ('icon-bjergsen', 'icon', 103, 0),
+  ('icon-jensen', 'icon', 102, 0),
+  ('icon-doublelift', 'icon', 103, 0),
+  ('icon-sneaky', 'icon', 103, 0),
+  ('icon-zven', 'icon', 103, 0),
+  ('icon-aphromoo', 'icon', 101, 0),
+  ('icon-xpecial', 'icon', 100, 0),
+  ('edo-park-jun-seok', 'staff', 84, 13),
+  ('lira', 'staff', 71, 12),
+  ('rather', 'staff', 82, 19),
+  ('ggoong', 'staff', 77, 12),
+  ('minit', 'staff', 76, 9),
+  ('cvmax', 'staff', 98, 20),
+  ('hachani', 'staff', 79, 12),
+  ('poohmandu', 'staff', 74, 13),
+  ('lyn', 'staff', 81, 12),
+  ('nova-park-chan-ho', 'staff', 85, 16),
+  ('ryu', 'staff', 97, 19),
+  ('duke-lee-ho-seong', 'staff', 69, 12),
+  ('ssong', 'staff', 76, 11),
+  ('homme', 'staff', 83, 15),
+  ('mowgli', 'staff', 88, 16),
+  ('sin-yeon-hyeong-mo', 'staff', 79, 12),
+  ('joker-cho-jae-eup', 'staff', 82, 16),
+  ('naehyun', 'staff', 74, 8),
+  ('saroo', 'staff', 74, 10),
+  ('museong', 'staff', 78, 16),
+  ('score', 'staff', 85, 17),
+  ('sonstar', 'staff', 81, 13),
+  ('chelly-park-seung-jin', 'staff', 72, 10),
+  ('crazy-kim-jae-hee', 'staff', 78, 12),
+  ('dandy', 'staff', 79, 16),
+  ('easyhoon', 'staff', 77, 15),
+  ('mata', 'staff', 84, 19),
+  ('tom-im-jae-hyeon', 'staff', 96, 17),
+  ('bigwei', 'staff', 91, 16),
+  ('despa1r', 'staff', 79, 15),
+  ('teacherma', 'staff', 71, 15),
+  ('ben', 'staff', 86, 15),
+  ('chieh', 'staff', 80, 11),
+  ('daeny', 'staff', 94, 16),
+  ('zyb', 'staff', 84, 15),
+  ('liet', 'staff', 74, 9),
+  ('maokai-yang-ji-song', 'staff', 81, 13),
+  ('mni', 'staff', 78, 18),
+  ('chengz', 'staff', 68, 8),
+  ('fury-lee-jin-yong', 'staff', 75, 13),
+  ('helper-kwon-yeong-jae', 'staff', 75, 14),
+  ('kezman', 'staff', 87, 16),
+  ('tabe', 'staff', 86, 19),
+  ('xiaobai', 'staff', 79, 14),
+  ('zoom', 'staff', 77, 17),
+  ('1874', 'staff', 74, 12),
+  ('chelizi', 'staff', 65, 12),
+  ('lvmao', 'staff', 72, 9),
+  ('xiasu', 'staff', 67, 14),
+  ('maizijian', 'staff', 74, 14),
+  ('renzhe', 'staff', 62, 8),
+  ('694', 'staff', 77, 9),
+  ('jinjin-jin-guang-hua', 'staff', 81, 15),
+  ('benny-lien-hsiu-chi', 'staff', 67, 6),
+  ('noname-zhou-qi-lin', 'staff', 82, 12),
+  ('bobo-he-wen-bo', 'staff', 80, 15),
+  ('leo-li-yu-ming', 'staff', 75, 14),
+  ('poppy-chang-po-hao', 'staff', 81, 16),
+  ('clearlove', 'staff', 79, 16),
+  ('shine-shin-dong-wook', 'staff', 73, 11),
+  ('tselin', 'staff', 73, 14),
+  ('gaax', 'staff', 67, 10),
+  ('grabbz', 'staff', 87, 17),
+  ('odoamne', 'staff', 82, 16),
+  ('memento', 'staff', 77, 12),
+  ('perkz', 'staff', 87, 18),
+  ('rodrigo', 'staff', 84, 15),
+  ('guilhoto', 'staff', 81, 13),
+  ('maxlore', 'staff', 69, 13),
+  ('rhuckz', 'staff', 68, 9),
+  ('reapered', 'staff', 73, 12),
+  ('zeph', 'staff', 72, 15),
+  ('alphari', 'staff', 76, 13),
+  ('independent', 'staff', 74, 10),
+  ('melzhet', 'staff', 79, 13),
+  ('gotoone', 'staff', 67, 11),
+  ('lopon', 'staff', 70, 12),
+  ('therock', 'staff', 78, 18),
+  ('cabochard', 'staff', 71, 14),
+  ('jujutw0', 'staff', 65, 12),
+  ('menq', 'staff', 68, 14),
+  ('striker-yanis-kella', 'staff', 70, 9),
+  ('baguette-coach', 'staff', 77, 15),
+  ('duffman', 'staff', 68, 10),
+  ('own3r-david-rodriguez-de-la-torre', 'staff', 67, 11),
+  ('hidon', 'staff', 68, 9),
+  ('mithy', 'staff', 68, 9),
+  ('nukeduck', 'staff', 77, 12),
+  ('arvindir', 'staff', 64, 10),
+  ('garih', 'staff', 67, 11),
+  ('pad', 'staff', 76, 8),
+  ('arrow', 'staff', 75, 15),
+  ('iwdominate', 'staff', 77, 17),
+  ('veigar-v2', 'staff', 68, 14),
+  ('yamatocannon', 'staff', 76, 15),
+  ('emi', 'staff', 66, 10),
+  ('swiffer', 'staff', 76, 12),
+  ('ido', 'staff', 76, 12),
+  ('apollo-apollo-price', 'staff', 67, 13),
+  ('thinkcard', 'staff', 85, 16),
+  ('reignover', 'staff', 87, 16),
+  ('rigby', 'staff', 72, 12),
+  ('dayos', 'staff', 75, 10),
+  ('goldenglue', 'staff', 71, 15),
+  ('damonte', 'staff', 64, 11),
+  ('reven-seong-sang-hyeon', 'staff', 77, 12),
+  ('spawn-jake-tiberi', 'staff', 80, 11),
+  ('spookz', 'staff', 71, 12),
+  ('yondaime', 'staff', 67, 9),
+  ('screamm', 'staff', 68, 10),
+  ('yuzhang', 'staff', 74, 10),
+  ('mat-bronze-levi', 'mat', 80, 0),
+  ('mat-bronze-optimus', 'mat', 80, 0),
+  ('mat-bronze-zeros', 'mat', 80, 0),
+  ('mat-bronze-kiaya', 'mat', 80, 0),
+  ('mat-bronze-palette', 'mat', 80, 0),
+  ('mat-bronze-slayder', 'mat', 80, 0),
+  ('mat-bronze-maple', 'mat', 80, 0),
+  ('mat-bronze-westdoor', 'mat', 80, 0),
+  ('mat-bronze-ziv', 'mat', 80, 0),
+  ('mat-bronze-swordart', 'mat', 80, 0),
+  ('mat-bronze-bebe', 'mat', 80, 0),
+  ('mat-bronze-hanabi', 'mat', 80, 0),
+  ('mat-bronze-evi', 'mat', 80, 0),
+  ('mat-bronze-ceros', 'mat', 80, 0),
+  ('mat-bronze-yutapon', 'mat', 80, 0),
+  ('mat-bronze-steal', 'mat', 80, 0),
+  ('mat-bronze-brtt', 'mat', 80, 0),
+  ('mat-bronze-robo', 'mat', 80, 0),
+  ('mat-bronze-tinowns', 'mat', 80, 0),
+  ('mat-bronze-titan', 'mat', 80, 0),
+  ('mat-bronze-ranger', 'mat', 80, 0),
+  ('mat-bronze-oddie', 'mat', 80, 0),
+  ('mat-bronze-closer', 'mat', 80, 0),
+  ('mat-bronze-edward', 'mat', 80, 0),
+  ('mat-bronze-darien', 'mat', 80, 0),
+  ('mat-silver-levi', 'mat', 86, 0),
+  ('mat-silver-optimus', 'mat', 86, 0),
+  ('mat-silver-zeros', 'mat', 86, 0),
+  ('mat-silver-kiaya', 'mat', 86, 0),
+  ('mat-silver-palette', 'mat', 86, 0),
+  ('mat-silver-slayder', 'mat', 86, 0),
+  ('mat-silver-maple', 'mat', 86, 0),
+  ('mat-silver-westdoor', 'mat', 86, 0),
+  ('mat-silver-ziv', 'mat', 86, 0),
+  ('mat-silver-swordart', 'mat', 86, 0),
+  ('mat-silver-bebe', 'mat', 86, 0),
+  ('mat-silver-hanabi', 'mat', 86, 0),
+  ('mat-silver-evi', 'mat', 86, 0),
+  ('mat-silver-ceros', 'mat', 86, 0),
+  ('mat-silver-yutapon', 'mat', 86, 0),
+  ('mat-silver-steal', 'mat', 86, 0),
+  ('mat-silver-brtt', 'mat', 86, 0),
+  ('mat-silver-robo', 'mat', 86, 0),
+  ('mat-silver-tinowns', 'mat', 86, 0),
+  ('mat-silver-titan', 'mat', 86, 0),
+  ('mat-silver-ranger', 'mat', 86, 0),
+  ('mat-silver-oddie', 'mat', 86, 0),
+  ('mat-silver-closer', 'mat', 86, 0),
+  ('mat-silver-edward', 'mat', 86, 0),
+  ('mat-silver-darien', 'mat', 86, 0),
+  ('mat-gold-levi', 'mat', 91, 0),
+  ('mat-gold-optimus', 'mat', 91, 0),
+  ('mat-gold-zeros', 'mat', 91, 0),
+  ('mat-gold-kiaya', 'mat', 91, 0),
+  ('mat-gold-palette', 'mat', 91, 0),
+  ('mat-gold-slayder', 'mat', 91, 0),
+  ('mat-gold-maple', 'mat', 91, 0),
+  ('mat-gold-westdoor', 'mat', 91, 0),
+  ('mat-gold-ziv', 'mat', 91, 0),
+  ('mat-gold-swordart', 'mat', 91, 0),
+  ('mat-gold-bebe', 'mat', 91, 0),
+  ('mat-gold-hanabi', 'mat', 91, 0),
+  ('mat-gold-evi', 'mat', 91, 0),
+  ('mat-gold-ceros', 'mat', 91, 0),
+  ('mat-gold-yutapon', 'mat', 91, 0),
+  ('mat-gold-steal', 'mat', 91, 0),
+  ('mat-gold-brtt', 'mat', 91, 0),
+  ('mat-gold-robo', 'mat', 91, 0),
+  ('mat-gold-tinowns', 'mat', 91, 0),
+  ('mat-gold-titan', 'mat', 91, 0),
+  ('mat-gold-ranger', 'mat', 91, 0),
+  ('mat-gold-oddie', 'mat', 91, 0),
+  ('mat-gold-closer', 'mat', 91, 0),
+  ('mat-gold-edward', 'mat', 91, 0),
+  ('mat-gold-darien', 'mat', 91, 0),
+  ('mat-dia-levi', 'mat', 95, 0),
+  ('mat-dia-optimus', 'mat', 95, 0),
+  ('mat-dia-zeros', 'mat', 95, 0),
+  ('mat-dia-kiaya', 'mat', 95, 0),
+  ('mat-dia-palette', 'mat', 95, 0),
+  ('mat-dia-slayder', 'mat', 95, 0),
+  ('mat-dia-maple', 'mat', 95, 0),
+  ('mat-dia-westdoor', 'mat', 95, 0),
+  ('mat-dia-ziv', 'mat', 95, 0),
+  ('mat-dia-swordart', 'mat', 95, 0),
+  ('mat-dia-bebe', 'mat', 95, 0),
+  ('mat-dia-hanabi', 'mat', 95, 0),
+  ('mat-dia-evi', 'mat', 95, 0),
+  ('mat-dia-ceros', 'mat', 95, 0),
+  ('mat-dia-yutapon', 'mat', 95, 0),
+  ('mat-dia-steal', 'mat', 95, 0),
+  ('mat-dia-brtt', 'mat', 95, 0),
+  ('mat-dia-robo', 'mat', 95, 0),
+  ('mat-dia-tinowns', 'mat', 95, 0),
+  ('mat-dia-titan', 'mat', 95, 0),
+  ('mat-dia-ranger', 'mat', 95, 0),
+  ('mat-dia-oddie', 'mat', 95, 0),
+  ('mat-dia-closer', 'mat', 95, 0),
+  ('mat-dia-edward', 'mat', 95, 0),
+  ('mat-dia-darien', 'mat', 95, 0)
+on conflict (id, kind) do update set ovr = excluded.ovr, dev = excluded.dev;
+
+insert into public.fz_tmpl_ev (base, league, kind, prize_kind, champ) values
+  ('lck-cup', 'LCK', 'regular', 'regular', 'plus'),
+  ('lck-r12', 'LCK', 'regular', 'regular', 'plus'),
+  ('lck-rtm', 'LCK', 'playoffs', 'qual', ''),
+  ('lck-r34', 'LCK', 'regular', 'regular', 'plus'),
+  ('lck-playin', 'LCK', 'playoffs', 'qual', ''),
+  ('lck-po', 'LCK', 'playoffs', 'playoffs', 'icon-sure'),
+  ('lpl-s1', 'LPL', 'regular', 'regular', 'plus'),
+  ('lpl-s1po', 'LPL', 'playoffs', 'playoffs', 'highlight'),
+  ('lpl-s2', 'LPL', 'regular', 'regular', 'plus'),
+  ('lpl-s2po', 'LPL', 'playoffs', 'playoffs', 'highlight'),
+  ('lpl-s3', 'LPL', 'regular', 'regular', 'plus'),
+  ('lpl-gf', 'LPL', 'playoffs', 'playoffs', 'icon-sure'),
+  ('lpl-rf', 'LPL', 'playoffs', 'qual', ''),
+  ('lec-versus', 'LEC', 'regular', 'regular', 'plus'),
+  ('lec-versuspo', 'LEC', 'playoffs', 'playoffs', 'highlight'),
+  ('lec-spring', 'LEC', 'regular', 'regular', 'plus'),
+  ('lec-springpo', 'LEC', 'playoffs', 'playoffs', 'highlight'),
+  ('lec-summer', 'LEC', 'regular', 'regular', 'plus'),
+  ('lec-summerpo', 'LEC', 'playoffs', 'playoffs', 'icon-sure'),
+  ('lcs-lockin', 'LCS', 'regular', 'regular', 'plus'),
+  ('lcs-spring', 'LCS', 'regular', 'regular', 'plus'),
+  ('lcs-springpo', 'LCS', 'playoffs', 'playoffs', 'highlight'),
+  ('lcs-summer', 'LCS', 'regular', 'regular', 'plus'),
+  ('lcs-summerpo', 'LCS', 'playoffs', 'playoffs', 'icon-sure'),
+  ('first-stand', 'INTL', 'intl', 'intl', 'elite-pick'),
+  ('msi', 'INTL', 'intl', 'intl', 'msi'),
+  ('ewc', 'INTL', 'intl', 'intl', 'elite-pick'),
+  ('worlds-playin', 'INTL', 'intl', 'qual', ''),
+  ('worlds', 'INTL', 'intl', 'intl', 'worlds'),
+  ('kespa', 'LCK', 'event', 'event', 'plus')
+on conflict (base) do update set league = excluded.league, kind = excluded.kind, prize_kind = excluded.prize_kind, champ = excluded.champ;
+
+insert into public.fz_tmpl_slot (n, base, league, dropped) values
+  (0, 'lck-cup', 'LCK', 0),
+  (1, 'lck-cup', 'LCK', 0),
+  (2, 'lck-cup', 'LCK', 0),
+  (3, 'lck-cup', 'LCK', 0),
+  (4, 'lck-cup', 'LCK', 0),
+  (5, 'lck-cup', 'LCK', 0),
+  (6, 'lck-cup', 'LCK', 0),
+  (7, 'lck-cup', 'LCK', 0),
+  (8, 'lck-cup', 'LCK', 0),
+  (9, 'lck-cup', 'LCK', 0),
+  (10, 'lck-cup', 'LCK', 0),
+  (11, 'lck-cup', 'LCK', 0),
+  (12, 'lck-cup', 'LCK', 0),
+  (13, 'lck-cup', 'LCK', 0),
+  (14, 'lck-cup', 'LCK', 0),
+  (15, 'lck-cup', 'LCK', 0),
+  (16, 'lck-cup', 'LCK', 0),
+  (17, 'lck-cup', 'LCK', 0),
+  (18, 'lck-cup', 'LCK', 0),
+  (19, 'lck-cup', 'LCK', 0),
+  (20, 'lck-cup', 'LCK', 0),
+  (21, 'lck-cup', 'LCK', 0),
+  (22, 'lck-cup', 'LCK', 0),
+  (23, 'lck-cup', 'LCK', 0),
+  (24, 'lck-cup', 'LCK', 0),
+  (25, 'lck-cup', 'LCK', 0),
+  (26, 'lck-cup', 'LCK', 0),
+  (27, 'lck-cup', 'LCK', 0),
+  (28, 'lck-cup', 'LCK', 0),
+  (29, 'lck-cup', 'LCK', 0),
+  (30, 'lck-cup', 'LCK', 0),
+  (31, 'lck-cup', 'LCK', 0),
+  (32, 'lck-cup', 'LCK', 0),
+  (33, 'lck-cup', 'LCK', 0),
+  (34, 'lck-cup', 'LCK', 0),
+  (35, 'lck-cup', 'LCK', 0),
+  (36, 'lck-cup', 'LCK', 0),
+  (37, 'lck-cup', 'LCK', 0),
+  (38, 'lck-cup', 'LCK', 0),
+  (39, 'lck-cup', 'LCK', 0),
+  (40, 'lck-r12', 'LCK', 0),
+  (41, 'lck-r12', 'LCK', 0),
+  (42, 'lck-r12', 'LCK', 0),
+  (43, 'lck-r12', 'LCK', 0),
+  (44, 'lck-r12', 'LCK', 0),
+  (45, 'lck-r12', 'LCK', 0),
+  (46, 'lck-r12', 'LCK', 0),
+  (47, 'lck-r12', 'LCK', 0),
+  (48, 'lck-r12', 'LCK', 0),
+  (49, 'lck-r12', 'LCK', 0),
+  (50, 'lck-r12', 'LCK', 0),
+  (51, 'lck-r12', 'LCK', 0),
+  (52, 'lck-r12', 'LCK', 0),
+  (53, 'lck-r12', 'LCK', 0),
+  (54, 'lck-r12', 'LCK', 0),
+  (55, 'lck-r12', 'LCK', 0),
+  (56, 'lck-r12', 'LCK', 0),
+  (57, 'lck-r12', 'LCK', 0),
+  (58, 'lck-r12', 'LCK', 0),
+  (59, 'lck-r12', 'LCK', 0),
+  (60, 'lck-r12', 'LCK', 0),
+  (61, 'lck-r12', 'LCK', 0),
+  (62, 'lck-r12', 'LCK', 0),
+  (63, 'lck-r12', 'LCK', 0),
+  (64, 'lck-r12', 'LCK', 0),
+  (65, 'lck-r12', 'LCK', 0),
+  (66, 'lck-r12', 'LCK', 0),
+  (67, 'lck-r12', 'LCK', 0),
+  (68, 'lck-r12', 'LCK', 0),
+  (69, 'lck-r12', 'LCK', 0),
+  (70, 'lck-r12', 'LCK', 0),
+  (71, 'lck-r12', 'LCK', 0),
+  (72, 'lck-r12', 'LCK', 0),
+  (73, 'lck-r12', 'LCK', 0),
+  (74, 'lck-r12', 'LCK', 0),
+  (75, 'lck-r12', 'LCK', 0),
+  (76, 'lck-r12', 'LCK', 0),
+  (77, 'lck-r12', 'LCK', 0),
+  (78, 'lck-r12', 'LCK', 0),
+  (79, 'lck-r12', 'LCK', 0),
+  (80, 'lck-r12', 'LCK', 0),
+  (81, 'lck-r12', 'LCK', 0),
+  (82, 'lck-r12', 'LCK', 0),
+  (83, 'lck-r12', 'LCK', 0),
+  (84, 'lck-r12', 'LCK', 0),
+  (85, 'lck-r12', 'LCK', 0),
+  (86, 'lck-r12', 'LCK', 0),
+  (87, 'lck-r12', 'LCK', 0),
+  (88, 'lck-r12', 'LCK', 0),
+  (89, 'lck-r12', 'LCK', 0),
+  (90, 'lck-r12', 'LCK', 0),
+  (91, 'lck-r12', 'LCK', 0),
+  (92, 'lck-r12', 'LCK', 0),
+  (93, 'lck-r12', 'LCK', 0),
+  (94, 'lck-r12', 'LCK', 0),
+  (95, 'lck-r12', 'LCK', 0),
+  (96, 'lck-r12', 'LCK', 0),
+  (97, 'lck-r12', 'LCK', 0),
+  (98, 'lck-r12', 'LCK', 0),
+  (99, 'lck-r12', 'LCK', 0),
+  (100, 'lck-r12', 'LCK', 0),
+  (101, 'lck-r12', 'LCK', 0),
+  (102, 'lck-r12', 'LCK', 0),
+  (103, 'lck-r12', 'LCK', 0),
+  (104, 'lck-r12', 'LCK', 0),
+  (105, 'lck-r12', 'LCK', 0),
+  (106, 'lck-r12', 'LCK', 0),
+  (107, 'lck-r12', 'LCK', 0),
+  (108, 'lck-r12', 'LCK', 0),
+  (109, 'lck-r12', 'LCK', 0),
+  (110, 'lck-r12', 'LCK', 0),
+  (111, 'lck-r12', 'LCK', 0),
+  (112, 'lck-r12', 'LCK', 0),
+  (113, 'lck-r12', 'LCK', 0),
+  (114, 'lck-r12', 'LCK', 0),
+  (115, 'lck-r12', 'LCK', 0),
+  (116, 'lck-r12', 'LCK', 0),
+  (117, 'lck-r12', 'LCK', 0),
+  (118, 'lck-r12', 'LCK', 0),
+  (119, 'lck-r12', 'LCK', 0),
+  (120, 'lck-r12', 'LCK', 0),
+  (121, 'lck-r12', 'LCK', 0),
+  (122, 'lck-r12', 'LCK', 0),
+  (123, 'lck-r12', 'LCK', 0),
+  (124, 'lck-r12', 'LCK', 0),
+  (125, 'lck-r12', 'LCK', 0),
+  (126, 'lck-r12', 'LCK', 0),
+  (127, 'lck-r12', 'LCK', 0),
+  (128, 'lck-r12', 'LCK', 0),
+  (129, 'lck-r12', 'LCK', 0),
+  (130, 'lck-rtm', 'LCK', 0),
+  (131, 'lck-rtm', 'LCK', 0),
+  (132, 'lck-rtm', 'LCK', 0),
+  (133, 'lck-rtm', 'LCK', 0),
+  (134, 'lck-rtm', 'LCK', 0),
+  (135, 'lck-r34', 'LCK', 0),
+  (136, 'lck-r34', 'LCK', 0),
+  (137, 'lck-r34', 'LCK', 0),
+  (138, 'lck-r34', 'LCK', 0),
+  (139, 'lck-r34', 'LCK', 0),
+  (140, 'lck-r34', 'LCK', 0),
+  (141, 'lck-r34', 'LCK', 0),
+  (142, 'lck-r34', 'LCK', 0),
+  (143, 'lck-r34', 'LCK', 0),
+  (144, 'lck-r34', 'LCK', 0),
+  (145, 'lck-r34', 'LCK', 0),
+  (146, 'lck-r34', 'LCK', 0),
+  (147, 'lck-r34', 'LCK', 0),
+  (148, 'lck-r34', 'LCK', 0),
+  (149, 'lck-r34', 'LCK', 0),
+  (150, 'lck-r34', 'LCK', 0),
+  (151, 'lck-r34', 'LCK', 0),
+  (152, 'lck-r34', 'LCK', 0),
+  (153, 'lck-r34', 'LCK', 0),
+  (154, 'lck-r34', 'LCK', 0),
+  (155, 'lck-r34', 'LCK', 0),
+  (156, 'lck-r34', 'LCK', 0),
+  (157, 'lck-r34', 'LCK', 0),
+  (158, 'lck-r34', 'LCK', 0),
+  (159, 'lck-r34', 'LCK', 0),
+  (160, 'lck-r34', 'LCK', 0),
+  (161, 'lck-r34', 'LCK', 0),
+  (162, 'lck-r34', 'LCK', 0),
+  (163, 'lck-r34', 'LCK', 0),
+  (164, 'lck-r34', 'LCK', 0),
+  (165, 'lck-r34', 'LCK', 0),
+  (166, 'lck-r34', 'LCK', 0),
+  (167, 'lck-r34', 'LCK', 0),
+  (168, 'lck-r34', 'LCK', 0),
+  (169, 'lck-r34', 'LCK', 0),
+  (170, 'lck-r34', 'LCK', 0),
+  (171, 'lck-r34', 'LCK', 0),
+  (172, 'lck-r34', 'LCK', 0),
+  (173, 'lck-r34', 'LCK', 0),
+  (174, 'lck-r34', 'LCK', 0),
+  (175, 'lck-playin', 'LCK', 0),
+  (176, 'lck-playin', 'LCK', 0),
+  (177, 'lck-playin', 'LCK', 0),
+  (178, 'lck-po', 'LCK', 0),
+  (179, 'lck-po', 'LCK', 0),
+  (180, 'lck-po', 'LCK', 0),
+  (181, 'lck-po', 'LCK', 0),
+  (182, 'lck-po', 'LCK', 0),
+  (183, 'lck-po', 'LCK', 0),
+  (184, 'lck-po', 'LCK', 0),
+  (185, 'lck-po', 'LCK', 0),
+  (186, 'lck-po', 'LCK', 0),
+  (187, 'lck-po', 'LCK', 0),
+  (188, 'lpl-s1', 'LPL', 0),
+  (189, 'lpl-s1', 'LPL', 0),
+  (190, 'lpl-s1', 'LPL', 0),
+  (191, 'lpl-s1', 'LPL', 0),
+  (192, 'lpl-s1', 'LPL', 0),
+  (193, 'lpl-s1', 'LPL', 0),
+  (194, 'lpl-s1', 'LPL', 0),
+  (195, 'lpl-s1', 'LPL', 0),
+  (196, 'lpl-s1', 'LPL', 0),
+  (197, 'lpl-s1', 'LPL', 0),
+  (198, 'lpl-s1', 'LPL', 0),
+  (199, 'lpl-s1', 'LPL', 0),
+  (200, 'lpl-s1', 'LPL', 0),
+  (201, 'lpl-s1', 'LPL', 0),
+  (202, 'lpl-s1', 'LPL', 0),
+  (203, 'lpl-s1', 'LPL', 0),
+  (204, 'lpl-s1', 'LPL', 0),
+  (205, 'lpl-s1', 'LPL', 0),
+  (206, 'lpl-s1', 'LPL', 0),
+  (207, 'lpl-s1', 'LPL', 0),
+  (208, 'lpl-s1', 'LPL', 0),
+  (209, 'lpl-s1', 'LPL', 0),
+  (210, 'lpl-s1', 'LPL', 0),
+  (211, 'lpl-s1', 'LPL', 0),
+  (212, 'lpl-s1', 'LPL', 0),
+  (213, 'lpl-s1', 'LPL', 0),
+  (214, 'lpl-s1', 'LPL', 0),
+  (215, 'lpl-s1', 'LPL', 0),
+  (216, 'lpl-s1', 'LPL', 0),
+  (217, 'lpl-s1', 'LPL', 0),
+  (218, 'lpl-s1', 'LPL', 0),
+  (219, 'lpl-s1', 'LPL', 0),
+  (220, 'lpl-s1', 'LPL', 0),
+  (221, 'lpl-s1', 'LPL', 0),
+  (222, 'lpl-s1', 'LPL', 0),
+  (223, 'lpl-s1', 'LPL', 0),
+  (224, 'lpl-s1', 'LPL', 0),
+  (225, 'lpl-s1', 'LPL', 0),
+  (226, 'lpl-s1', 'LPL', 0),
+  (227, 'lpl-s1', 'LPL', 0),
+  (228, 'lpl-s1', 'LPL', 0),
+  (229, 'lpl-s1', 'LPL', 0),
+  (230, 'lpl-s1', 'LPL', 0),
+  (231, 'lpl-s1', 'LPL', 0),
+  (232, 'lpl-s1', 'LPL', 0),
+  (233, 'lpl-s1', 'LPL', 0),
+  (234, 'lpl-s1', 'LPL', 0),
+  (235, 'lpl-s1', 'LPL', 0),
+  (236, 'lpl-s1', 'LPL', 0),
+  (237, 'lpl-s1', 'LPL', 0),
+  (238, 'lpl-s1', 'LPL', 0),
+  (239, 'lpl-s1', 'LPL', 0),
+  (240, 'lpl-s1', 'LPL', 0),
+  (241, 'lpl-s1', 'LPL', 0),
+  (242, 'lpl-s1', 'LPL', 0),
+  (243, 'lpl-s1po', 'LPL', 0),
+  (244, 'lpl-s1po', 'LPL', 0),
+  (245, 'lpl-s1po', 'LPL', 0),
+  (246, 'lpl-s1po', 'LPL', 0),
+  (247, 'lpl-s1po', 'LPL', 0),
+  (248, 'lpl-s1po', 'LPL', 0),
+  (249, 'lpl-s1po', 'LPL', 0),
+  (250, 'lpl-s1po', 'LPL', 0),
+  (251, 'lpl-s1po', 'LPL', 0),
+  (252, 'lpl-s1po', 'LPL', 0),
+  (253, 'lpl-s1po', 'LPL', 0),
+  (254, 'lpl-s1po', 'LPL', 0),
+  (255, 'lpl-s1po', 'LPL', 0),
+  (256, 'lpl-s1po', 'LPL', 0),
+  (257, 'lpl-s1po', 'LPL', 0),
+  (258, 'lpl-s1po', 'LPL', 0),
+  (259, 'lpl-s1po', 'LPL', 0),
+  (260, 'lpl-s1po', 'LPL', 0),
+  (261, 'lpl-s1po', 'LPL', 0),
+  (262, 'lpl-s1po', 'LPL', 0),
+  (263, 'lpl-s2', 'LPL', 0),
+  (264, 'lpl-s2', 'LPL', 0),
+  (265, 'lpl-s2', 'LPL', 0),
+  (266, 'lpl-s2', 'LPL', 0),
+  (267, 'lpl-s2', 'LPL', 0),
+  (268, 'lpl-s2', 'LPL', 0),
+  (269, 'lpl-s2', 'LPL', 0),
+  (270, 'lpl-s2', 'LPL', 0),
+  (271, 'lpl-s2', 'LPL', 0),
+  (272, 'lpl-s2', 'LPL', 0),
+  (273, 'lpl-s2', 'LPL', 0),
+  (274, 'lpl-s2', 'LPL', 0),
+  (275, 'lpl-s2', 'LPL', 0),
+  (276, 'lpl-s2', 'LPL', 0),
+  (277, 'lpl-s2', 'LPL', 0),
+  (278, 'lpl-s2', 'LPL', 0),
+  (279, 'lpl-s2', 'LPL', 0),
+  (280, 'lpl-s2', 'LPL', 0),
+  (281, 'lpl-s2', 'LPL', 0),
+  (282, 'lpl-s2', 'LPL', 0),
+  (283, 'lpl-s2', 'LPL', 0),
+  (284, 'lpl-s2', 'LPL', 0),
+  (285, 'lpl-s2', 'LPL', 0),
+  (286, 'lpl-s2', 'LPL', 0),
+  (287, 'lpl-s2', 'LPL', 0),
+  (288, 'lpl-s2', 'LPL', 0),
+  (289, 'lpl-s2', 'LPL', 0),
+  (290, 'lpl-s2', 'LPL', 0),
+  (291, 'lpl-s2', 'LPL', 0),
+  (292, 'lpl-s2', 'LPL', 0),
+  (293, 'lpl-s2', 'LPL', 0),
+  (294, 'lpl-s2', 'LPL', 0),
+  (295, 'lpl-s2', 'LPL', 0),
+  (296, 'lpl-s2', 'LPL', 0),
+  (297, 'lpl-s2', 'LPL', 0),
+  (298, 'lpl-s2', 'LPL', 0),
+  (299, 'lpl-s2', 'LPL', 0),
+  (300, 'lpl-s2', 'LPL', 0),
+  (301, 'lpl-s2', 'LPL', 0),
+  (302, 'lpl-s2', 'LPL', 0),
+  (303, 'lpl-s2', 'LPL', 0),
+  (304, 'lpl-s2', 'LPL', 0),
+  (305, 'lpl-s2', 'LPL', 0),
+  (306, 'lpl-s2', 'LPL', 0),
+  (307, 'lpl-s2', 'LPL', 0),
+  (308, 'lpl-s2', 'LPL', 0),
+  (309, 'lpl-s2', 'LPL', 0),
+  (310, 'lpl-s2', 'LPL', 0),
+  (311, 'lpl-s2', 'LPL', 0),
+  (312, 'lpl-s2', 'LPL', 0),
+  (313, 'lpl-s2', 'LPL', 0),
+  (314, 'lpl-s2', 'LPL', 0),
+  (315, 'lpl-s2', 'LPL', 0),
+  (316, 'lpl-s2', 'LPL', 0),
+  (317, 'lpl-s2', 'LPL', 0),
+  (318, 'lpl-s2', 'LPL', 0),
+  (319, 'lpl-s2', 'LPL', 0),
+  (320, 'lpl-s2', 'LPL', 0),
+  (321, 'lpl-s2', 'LPL', 0),
+  (322, 'lpl-s2', 'LPL', 0),
+  (323, 'lpl-s2', 'LPL', 0),
+  (324, 'lpl-s2', 'LPL', 0),
+  (325, 'lpl-s2', 'LPL', 0),
+  (326, 'lpl-s2', 'LPL', 0),
+  (327, 'lpl-s2', 'LPL', 0),
+  (328, 'lpl-s2', 'LPL', 0),
+  (329, 'lpl-s2', 'LPL', 0),
+  (330, 'lpl-s2', 'LPL', 0),
+  (331, 'lpl-s2', 'LPL', 0),
+  (332, 'lpl-s2', 'LPL', 0),
+  (333, 'lpl-s2', 'LPL', 0),
+  (334, 'lpl-s2po', 'LPL', 0),
+  (335, 'lpl-s2po', 'LPL', 0),
+  (336, 'lpl-s2po', 'LPL', 0),
+  (337, 'lpl-s2po', 'LPL', 0),
+  (338, 'lpl-s2po', 'LPL', 0),
+  (339, 'lpl-s2po', 'LPL', 0),
+  (340, 'lpl-s2po', 'LPL', 0),
+  (341, 'lpl-s2po', 'LPL', 0),
+  (342, 'lpl-s2po', 'LPL', 0),
+  (343, 'lpl-s2po', 'LPL', 0),
+  (344, 'lpl-s2po', 'LPL', 0),
+  (345, 'lpl-s2po', 'LPL', 0),
+  (346, 'lpl-s2po', 'LPL', 0),
+  (347, 'lpl-s2po', 'LPL', 0),
+  (348, 'lpl-s2po', 'LPL', 0),
+  (349, 'lpl-s2po', 'LPL', 0),
+  (350, 'lpl-s2po', 'LPL', 0),
+  (351, 'lpl-s2po', 'LPL', 0),
+  (352, 'lpl-s3', 'LPL', 0),
+  (353, 'lpl-s3', 'LPL', 0),
+  (354, 'lpl-s3', 'LPL', 0),
+  (355, 'lpl-s3', 'LPL', 0),
+  (356, 'lpl-s3', 'LPL', 0),
+  (357, 'lpl-s3', 'LPL', 0),
+  (358, 'lpl-s3', 'LPL', 0),
+  (359, 'lpl-s3', 'LPL', 0),
+  (360, 'lpl-s3', 'LPL', 0),
+  (361, 'lpl-s3', 'LPL', 0),
+  (362, 'lpl-s3', 'LPL', 0),
+  (363, 'lpl-s3', 'LPL', 0),
+  (364, 'lpl-s3', 'LPL', 0),
+  (365, 'lpl-s3', 'LPL', 0),
+  (366, 'lpl-s3', 'LPL', 0),
+  (367, 'lpl-s3', 'LPL', 0),
+  (368, 'lpl-s3', 'LPL', 0),
+  (369, 'lpl-s3', 'LPL', 0),
+  (370, 'lpl-s3', 'LPL', 0),
+  (371, 'lpl-s3', 'LPL', 0),
+  (372, 'lpl-s3', 'LPL', 0),
+  (373, 'lpl-s3', 'LPL', 0),
+  (374, 'lpl-s3', 'LPL', 0),
+  (375, 'lpl-s3', 'LPL', 0),
+  (376, 'lpl-s3', 'LPL', 0),
+  (377, 'lpl-s3', 'LPL', 0),
+  (378, 'lpl-s3', 'LPL', 0),
+  (379, 'lpl-s3', 'LPL', 0),
+  (380, 'lpl-s3', 'LPL', 0),
+  (381, 'lpl-s3', 'LPL', 0),
+  (382, 'lpl-s3', 'LPL', 0),
+  (383, 'lpl-s3', 'LPL', 0),
+  (384, 'lpl-s3', 'LPL', 0),
+  (385, 'lpl-s3', 'LPL', 0),
+  (386, 'lpl-s3', 'LPL', 0),
+  (387, 'lpl-s3', 'LPL', 0),
+  (388, 'lpl-s3', 'LPL', 0),
+  (389, 'lpl-s3', 'LPL', 0),
+  (390, 'lpl-s3', 'LPL', 0),
+  (391, 'lpl-s3', 'LPL', 0),
+  (392, 'lpl-s3', 'LPL', 0),
+  (393, 'lpl-s3', 'LPL', 0),
+  (394, 'lpl-s3', 'LPL', 0),
+  (395, 'lpl-s3', 'LPL', 0),
+  (396, 'lpl-s3', 'LPL', 0),
+  (397, 'lpl-s3', 'LPL', 0),
+  (398, 'lpl-s3', 'LPL', 0),
+  (399, 'lpl-s3', 'LPL', 0),
+  (400, 'lpl-s3', 'LPL', 0),
+  (401, 'lpl-s3', 'LPL', 0),
+  (402, 'lpl-s3', 'LPL', 0),
+  (403, 'lpl-s3', 'LPL', 0),
+  (404, 'lpl-s3', 'LPL', 0),
+  (405, 'lpl-s3', 'LPL', 0),
+  (406, 'lpl-s3', 'LPL', 0),
+  (407, 'lpl-s3', 'LPL', 0),
+  (408, 'lpl-s3', 'LPL', 0),
+  (409, 'lpl-s3', 'LPL', 0),
+  (410, 'lpl-s3', 'LPL', 0),
+  (411, 'lpl-s3', 'LPL', 0),
+  (412, 'lpl-s3', 'LPL', 0),
+  (413, 'lpl-s3', 'LPL', 0),
+  (414, 'lpl-s3', 'LPL', 0),
+  (415, 'lpl-s3', 'LPL', 0),
+  (416, 'lpl-s3', 'LPL', 0),
+  (417, 'lpl-s3', 'LPL', 0),
+  (418, 'lpl-s3', 'LPL', 0),
+  (419, 'lpl-s3', 'LPL', 0),
+  (420, 'lpl-gf', 'LPL', 0),
+  (421, 'lpl-gf', 'LPL', 0),
+  (422, 'lpl-gf', 'LPL', 0),
+  (423, 'lpl-gf', 'LPL', 0),
+  (424, 'lpl-gf', 'LPL', 0),
+  (425, 'lpl-gf', 'LPL', 0),
+  (426, 'lpl-gf', 'LPL', 0),
+  (427, 'lpl-gf', 'LPL', 0),
+  (428, 'lpl-gf', 'LPL', 0),
+  (429, 'lpl-gf', 'LPL', 0),
+  (430, 'lpl-gf', 'LPL', 0),
+  (431, 'lpl-gf', 'LPL', 0),
+  (432, 'lpl-gf', 'LPL', 0),
+  (433, 'lpl-gf', 'LPL', 0),
+  (434, 'lpl-rf', 'LPL', 0),
+  (435, 'lpl-rf', 'LPL', 0),
+  (436, 'lpl-rf', 'LPL', 0),
+  (437, 'lec-versus', 'LEC', 0),
+  (438, 'lec-versus', 'LEC', 0),
+  (439, 'lec-versus', 'LEC', 0),
+  (440, 'lec-versus', 'LEC', 0),
+  (441, 'lec-versus', 'LEC', 0),
+  (442, 'lec-versus', 'LEC', 0),
+  (443, 'lec-versus', 'LEC', 0),
+  (444, 'lec-versus', 'LEC', 0),
+  (445, 'lec-versus', 'LEC', 0),
+  (446, 'lec-versus', 'LEC', 0),
+  (447, 'lec-versus', 'LEC', 0),
+  (448, 'lec-versus', 'LEC', 0),
+  (449, 'lec-versus', 'LEC', 0),
+  (450, 'lec-versus', 'LEC', 0),
+  (451, 'lec-versus', 'LEC', 0),
+  (452, 'lec-versus', 'LEC', 0),
+  (453, 'lec-versus', 'LEC', 0),
+  (454, 'lec-versus', 'LEC', 0),
+  (455, 'lec-versus', 'LEC', 0),
+  (456, 'lec-versus', 'LEC', 0),
+  (457, 'lec-versus', 'LEC', 0),
+  (458, 'lec-versus', 'LEC', 0),
+  (459, 'lec-versus', 'LEC', 0),
+  (460, 'lec-versus', 'LEC', 0),
+  (461, 'lec-versus', 'LEC', 0),
+  (462, 'lec-versus', 'LEC', 0),
+  (463, 'lec-versus', 'LEC', 0),
+  (464, 'lec-versus', 'LEC', 0),
+  (465, 'lec-versus', 'LEC', 0),
+  (466, 'lec-versus', 'LEC', 0),
+  (467, 'lec-versus', 'LEC', 0),
+  (468, 'lec-versus', 'LEC', 0),
+  (469, 'lec-versus', 'LEC', 0),
+  (470, 'lec-versus', 'LEC', 0),
+  (471, 'lec-versus', 'LEC', 0),
+  (472, 'lec-versus', 'LEC', 0),
+  (473, 'lec-versus', 'LEC', 0),
+  (474, 'lec-versus', 'LEC', 0),
+  (475, 'lec-versus', 'LEC', 0),
+  (476, 'lec-versus', 'LEC', 0),
+  (477, 'lec-versus', 'LEC', 0),
+  (478, 'lec-versus', 'LEC', 0),
+  (479, 'lec-versus', 'LEC', 0),
+  (480, 'lec-versus', 'LEC', 0),
+  (481, 'lec-versus', 'LEC', 0),
+  (482, 'lec-versus', 'LEC', 0),
+  (483, 'lec-versus', 'LEC', 0),
+  (484, 'lec-versus', 'LEC', 0),
+  (485, 'lec-versus', 'LEC', 0),
+  (486, 'lec-versus', 'LEC', 0),
+  (487, 'lec-versus', 'LEC', 0),
+  (488, 'lec-versus', 'LEC', 0),
+  (489, 'lec-versus', 'LEC', 0),
+  (490, 'lec-versus', 'LEC', 0),
+  (491, 'lec-versus', 'LEC', 0),
+  (492, 'lec-versus', 'LEC', 0),
+  (493, 'lec-versus', 'LEC', 0),
+  (494, 'lec-versus', 'LEC', 0),
+  (495, 'lec-versus', 'LEC', 0),
+  (496, 'lec-versus', 'LEC', 0),
+  (497, 'lec-versus', 'LEC', 0),
+  (498, 'lec-versus', 'LEC', 0),
+  (499, 'lec-versus', 'LEC', 0),
+  (500, 'lec-versus', 'LEC', 0),
+  (501, 'lec-versus', 'LEC', 0),
+  (502, 'lec-versus', 'LEC', 0),
+  (503, 'lec-versuspo', 'LEC', 0),
+  (504, 'lec-versuspo', 'LEC', 0),
+  (505, 'lec-versuspo', 'LEC', 0),
+  (506, 'lec-versuspo', 'LEC', 0),
+  (507, 'lec-versuspo', 'LEC', 0),
+  (508, 'lec-versuspo', 'LEC', 0),
+  (509, 'lec-versuspo', 'LEC', 0),
+  (510, 'lec-versuspo', 'LEC', 0),
+  (511, 'lec-versuspo', 'LEC', 0),
+  (512, 'lec-versuspo', 'LEC', 0),
+  (513, 'lec-versuspo', 'LEC', 0),
+  (514, 'lec-versuspo', 'LEC', 0),
+  (515, 'lec-versuspo', 'LEC', 0),
+  (516, 'lec-versuspo', 'LEC', 0),
+  (517, 'lec-spring', 'LEC', 0),
+  (518, 'lec-spring', 'LEC', 0),
+  (519, 'lec-spring', 'LEC', 0),
+  (520, 'lec-spring', 'LEC', 0),
+  (521, 'lec-spring', 'LEC', 0),
+  (522, 'lec-spring', 'LEC', 0),
+  (523, 'lec-spring', 'LEC', 0),
+  (524, 'lec-spring', 'LEC', 0),
+  (525, 'lec-spring', 'LEC', 0),
+  (526, 'lec-spring', 'LEC', 0),
+  (527, 'lec-spring', 'LEC', 0),
+  (528, 'lec-spring', 'LEC', 0),
+  (529, 'lec-spring', 'LEC', 0),
+  (530, 'lec-spring', 'LEC', 0),
+  (531, 'lec-spring', 'LEC', 0),
+  (532, 'lec-spring', 'LEC', 0),
+  (533, 'lec-spring', 'LEC', 0),
+  (534, 'lec-spring', 'LEC', 0),
+  (535, 'lec-spring', 'LEC', 0),
+  (536, 'lec-spring', 'LEC', 0),
+  (537, 'lec-spring', 'LEC', 0),
+  (538, 'lec-spring', 'LEC', 0),
+  (539, 'lec-spring', 'LEC', 0),
+  (540, 'lec-spring', 'LEC', 0),
+  (541, 'lec-spring', 'LEC', 0),
+  (542, 'lec-spring', 'LEC', 0),
+  (543, 'lec-spring', 'LEC', 0),
+  (544, 'lec-spring', 'LEC', 0),
+  (545, 'lec-spring', 'LEC', 0),
+  (546, 'lec-spring', 'LEC', 0),
+  (547, 'lec-spring', 'LEC', 0),
+  (548, 'lec-spring', 'LEC', 0),
+  (549, 'lec-spring', 'LEC', 0),
+  (550, 'lec-spring', 'LEC', 0),
+  (551, 'lec-spring', 'LEC', 0),
+  (552, 'lec-spring', 'LEC', 0),
+  (553, 'lec-spring', 'LEC', 0),
+  (554, 'lec-spring', 'LEC', 0),
+  (555, 'lec-spring', 'LEC', 0),
+  (556, 'lec-spring', 'LEC', 0),
+  (557, 'lec-spring', 'LEC', 0),
+  (558, 'lec-spring', 'LEC', 0),
+  (559, 'lec-spring', 'LEC', 0),
+  (560, 'lec-spring', 'LEC', 0),
+  (561, 'lec-spring', 'LEC', 0),
+  (562, 'lec-springpo', 'LEC', 0),
+  (563, 'lec-springpo', 'LEC', 0),
+  (564, 'lec-springpo', 'LEC', 0),
+  (565, 'lec-springpo', 'LEC', 0),
+  (566, 'lec-springpo', 'LEC', 0),
+  (567, 'lec-springpo', 'LEC', 0),
+  (568, 'lec-springpo', 'LEC', 0),
+  (569, 'lec-springpo', 'LEC', 0),
+  (570, 'lec-summer', 'LEC', 0),
+  (571, 'lec-summer', 'LEC', 0),
+  (572, 'lec-summer', 'LEC', 0),
+  (573, 'lec-summer', 'LEC', 0),
+  (574, 'lec-summer', 'LEC', 0),
+  (575, 'lec-summer', 'LEC', 0),
+  (576, 'lec-summer', 'LEC', 0),
+  (577, 'lec-summer', 'LEC', 0),
+  (578, 'lec-summer', 'LEC', 0),
+  (579, 'lec-summer', 'LEC', 0),
+  (580, 'lec-summer', 'LEC', 0),
+  (581, 'lec-summer', 'LEC', 0),
+  (582, 'lec-summer', 'LEC', 0),
+  (583, 'lec-summer', 'LEC', 0),
+  (584, 'lec-summer', 'LEC', 0),
+  (585, 'lec-summer', 'LEC', 0),
+  (586, 'lec-summer', 'LEC', 0),
+  (587, 'lec-summer', 'LEC', 0),
+  (588, 'lec-summer', 'LEC', 0),
+  (589, 'lec-summer', 'LEC', 0),
+  (590, 'lec-summer', 'LEC', 0),
+  (591, 'lec-summer', 'LEC', 0),
+  (592, 'lec-summer', 'LEC', 0),
+  (593, 'lec-summer', 'LEC', 0),
+  (594, 'lec-summer', 'LEC', 0),
+  (595, 'lec-summer', 'LEC', 0),
+  (596, 'lec-summer', 'LEC', 0),
+  (597, 'lec-summer', 'LEC', 0),
+  (598, 'lec-summer', 'LEC', 0),
+  (599, 'lec-summer', 'LEC', 0),
+  (600, 'lec-summer', 'LEC', 0),
+  (601, 'lec-summer', 'LEC', 0),
+  (602, 'lec-summer', 'LEC', 0),
+  (603, 'lec-summer', 'LEC', 0),
+  (604, 'lec-summer', 'LEC', 0),
+  (605, 'lec-summer', 'LEC', 0),
+  (606, 'lec-summer', 'LEC', 0),
+  (607, 'lec-summer', 'LEC', 0),
+  (608, 'lec-summer', 'LEC', 0),
+  (609, 'lec-summer', 'LEC', 0),
+  (610, 'lec-summer', 'LEC', 0),
+  (611, 'lec-summer', 'LEC', 0),
+  (612, 'lec-summer', 'LEC', 0),
+  (613, 'lec-summer', 'LEC', 0),
+  (614, 'lec-summer', 'LEC', 0),
+  (615, 'lec-summerpo', 'LEC', 0),
+  (616, 'lec-summerpo', 'LEC', 0),
+  (617, 'lec-summerpo', 'LEC', 0),
+  (618, 'lec-summerpo', 'LEC', 0),
+  (619, 'lec-summerpo', 'LEC', 0),
+  (620, 'lec-summerpo', 'LEC', 0),
+  (621, 'lec-summerpo', 'LEC', 0),
+  (622, 'lec-summerpo', 'LEC', 0),
+  (623, 'lcs-lockin', 'LCS', 0),
+  (624, 'lcs-lockin', 'LCS', 0),
+  (625, 'lcs-lockin', 'LCS', 0),
+  (626, 'lcs-lockin', 'LCS', 0),
+  (627, 'lcs-lockin', 'LCS', 0),
+  (628, 'lcs-lockin', 'LCS', 0),
+  (629, 'lcs-lockin', 'LCS', 0),
+  (630, 'lcs-lockin', 'LCS', 0),
+  (631, 'lcs-lockin', 'LCS', 0),
+  (632, 'lcs-lockin', 'LCS', 0),
+  (633, 'lcs-lockin', 'LCS', 0),
+  (634, 'lcs-lockin', 'LCS', 0),
+  (635, 'lcs-lockin', 'LCS', 0),
+  (636, 'lcs-lockin', 'LCS', 0),
+  (637, 'lcs-lockin', 'LCS', 0),
+  (638, 'lcs-lockin', 'LCS', 0),
+  (639, 'lcs-lockin', 'LCS', 0),
+  (640, 'lcs-lockin', 'LCS', 0),
+  (641, 'lcs-lockin', 'LCS', 0),
+  (642, 'lcs-lockin', 'LCS', 0),
+  (643, 'lcs-lockin', 'LCS', 0),
+  (644, 'lcs-spring', 'LCS', 0),
+  (645, 'lcs-spring', 'LCS', 0),
+  (646, 'lcs-spring', 'LCS', 0),
+  (647, 'lcs-spring', 'LCS', 0),
+  (648, 'lcs-spring', 'LCS', 0),
+  (649, 'lcs-spring', 'LCS', 0),
+  (650, 'lcs-spring', 'LCS', 0),
+  (651, 'lcs-spring', 'LCS', 0),
+  (652, 'lcs-spring', 'LCS', 0),
+  (653, 'lcs-spring', 'LCS', 0),
+  (654, 'lcs-spring', 'LCS', 0),
+  (655, 'lcs-spring', 'LCS', 0),
+  (656, 'lcs-spring', 'LCS', 0),
+  (657, 'lcs-spring', 'LCS', 0),
+  (658, 'lcs-spring', 'LCS', 0),
+  (659, 'lcs-spring', 'LCS', 0),
+  (660, 'lcs-spring', 'LCS', 0),
+  (661, 'lcs-spring', 'LCS', 0),
+  (662, 'lcs-spring', 'LCS', 0),
+  (663, 'lcs-spring', 'LCS', 0),
+  (664, 'lcs-spring', 'LCS', 0),
+  (665, 'lcs-spring', 'LCS', 0),
+  (666, 'lcs-spring', 'LCS', 0),
+  (667, 'lcs-spring', 'LCS', 0),
+  (668, 'lcs-spring', 'LCS', 0),
+  (669, 'lcs-spring', 'LCS', 0),
+  (670, 'lcs-spring', 'LCS', 0),
+  (671, 'lcs-spring', 'LCS', 0),
+  (672, 'lcs-springpo', 'LCS', 0),
+  (673, 'lcs-springpo', 'LCS', 0),
+  (674, 'lcs-springpo', 'LCS', 0),
+  (675, 'lcs-springpo', 'LCS', 0),
+  (676, 'lcs-springpo', 'LCS', 0),
+  (677, 'lcs-springpo', 'LCS', 0),
+  (678, 'lcs-springpo', 'LCS', 0),
+  (679, 'lcs-springpo', 'LCS', 0),
+  (680, 'lcs-summer', 'LCS', 0),
+  (681, 'lcs-summer', 'LCS', 0),
+  (682, 'lcs-summer', 'LCS', 0),
+  (683, 'lcs-summer', 'LCS', 0),
+  (684, 'lcs-summer', 'LCS', 0),
+  (685, 'lcs-summer', 'LCS', 0),
+  (686, 'lcs-summer', 'LCS', 0),
+  (687, 'lcs-summer', 'LCS', 0),
+  (688, 'lcs-summer', 'LCS', 0),
+  (689, 'lcs-summer', 'LCS', 0),
+  (690, 'lcs-summer', 'LCS', 0),
+  (691, 'lcs-summer', 'LCS', 0),
+  (692, 'lcs-summer', 'LCS', 0),
+  (693, 'lcs-summer', 'LCS', 0),
+  (694, 'lcs-summer', 'LCS', 0),
+  (695, 'lcs-summer', 'LCS', 0),
+  (696, 'lcs-summer', 'LCS', 0),
+  (697, 'lcs-summer', 'LCS', 0),
+  (698, 'lcs-summer', 'LCS', 0),
+  (699, 'lcs-summer', 'LCS', 0),
+  (700, 'lcs-summer', 'LCS', 0),
+  (701, 'lcs-summer', 'LCS', 0),
+  (702, 'lcs-summer', 'LCS', 0),
+  (703, 'lcs-summer', 'LCS', 0),
+  (704, 'lcs-summer', 'LCS', 0),
+  (705, 'lcs-summer', 'LCS', 0),
+  (706, 'lcs-summer', 'LCS', 0),
+  (707, 'lcs-summer', 'LCS', 0),
+  (708, 'lcs-summerpo', 'LCS', 0),
+  (709, 'lcs-summerpo', 'LCS', 0),
+  (710, 'lcs-summerpo', 'LCS', 0),
+  (711, 'lcs-summerpo', 'LCS', 0),
+  (712, 'lcs-summerpo', 'LCS', 0),
+  (713, 'lcs-summerpo', 'LCS', 0),
+  (714, 'lcs-summerpo', 'LCS', 0),
+  (715, 'lcs-summerpo', 'LCS', 0),
+  (716, 'lcs-summerpo', 'LCS', 0),
+  (717, 'lcs-summerpo', 'LCS', 0),
+  (718, 'first-stand', 'INTL', 0),
+  (719, 'first-stand', 'INTL', 0),
+  (720, 'first-stand', 'INTL', 0),
+  (721, 'first-stand', 'INTL', 0),
+  (722, 'first-stand', 'INTL', 0),
+  (723, 'first-stand', 'INTL', 0),
+  (724, 'first-stand', 'INTL', 0),
+  (725, 'first-stand', 'INTL', 0),
+  (726, 'first-stand', 'INTL', 0),
+  (727, 'first-stand', 'INTL', 0),
+  (728, 'first-stand', 'INTL', 0),
+  (729, 'first-stand', 'INTL', 0),
+  (730, 'first-stand', 'INTL', 0),
+  (731, 'msi', 'INTL', 0),
+  (732, 'msi', 'INTL', 0),
+  (733, 'msi', 'INTL', 0),
+  (734, 'msi', 'INTL', 0),
+  (735, 'msi', 'INTL', 0),
+  (736, 'msi', 'INTL', 0),
+  (737, 'msi', 'INTL', 0),
+  (738, 'msi', 'INTL', 0),
+  (739, 'msi', 'INTL', 0),
+  (740, 'msi', 'INTL', 0),
+  (741, 'msi', 'INTL', 0),
+  (742, 'msi', 'INTL', 0),
+  (743, 'msi', 'INTL', 0),
+  (744, 'msi', 'INTL', 0),
+  (745, 'msi', 'INTL', 0),
+  (746, 'msi', 'INTL', 0),
+  (747, 'msi', 'INTL', 0),
+  (748, 'msi', 'INTL', 0),
+  (749, 'msi', 'INTL', 0),
+  (750, 'msi', 'INTL', 0),
+  (751, 'ewc', 'INTL', 0),
+  (752, 'ewc', 'INTL', 0),
+  (753, 'ewc', 'INTL', 0),
+  (754, 'ewc', 'INTL', 0),
+  (755, 'ewc', 'INTL', 0),
+  (756, 'ewc', 'INTL', 0),
+  (757, 'ewc', 'INTL', 0),
+  (758, 'ewc', 'INTL', 0),
+  (759, 'ewc', 'INTL', 0),
+  (760, 'ewc', 'INTL', 0),
+  (761, 'ewc', 'INTL', 0),
+  (762, 'ewc', 'INTL', 0),
+  (763, 'ewc', 'INTL', 0),
+  (764, 'ewc', 'INTL', 0),
+  (765, 'ewc', 'INTL', 0),
+  (766, 'ewc', 'INTL', 0),
+  (767, 'ewc', 'INTL', 0),
+  (768, 'ewc', 'INTL', 0),
+  (769, 'ewc', 'INTL', 0),
+  (770, 'ewc', 'INTL', 0),
+  (771, 'ewc', 'INTL', 0),
+  (772, 'ewc', 'INTL', 0),
+  (773, 'ewc', 'INTL', 0),
+  (774, 'ewc', 'INTL', 0),
+  (775, 'ewc', 'INTL', 0),
+  (776, 'ewc', 'INTL', 0),
+  (777, 'ewc', 'INTL', 0),
+  (778, 'ewc', 'INTL', 0),
+  (779, 'worlds-playin', 'INTL', 1),
+  (780, 'worlds-playin', 'INTL', 1),
+  (781, 'worlds-playin', 'INTL', 1),
+  (782, 'worlds-playin', 'INTL', 1),
+  (783, 'worlds-playin', 'INTL', 1),
+  (784, 'worlds-playin', 'INTL', 1),
+  (785, 'worlds', 'INTL', 0),
+  (786, 'worlds', 'INTL', 0),
+  (787, 'worlds', 'INTL', 0),
+  (788, 'worlds', 'INTL', 0),
+  (789, 'worlds', 'INTL', 0),
+  (790, 'worlds', 'INTL', 0),
+  (791, 'worlds', 'INTL', 0),
+  (792, 'worlds', 'INTL', 0),
+  (793, 'worlds', 'INTL', 0),
+  (794, 'worlds', 'INTL', 0),
+  (795, 'worlds', 'INTL', 0),
+  (796, 'worlds', 'INTL', 0),
+  (797, 'worlds', 'INTL', 0),
+  (798, 'worlds', 'INTL', 0),
+  (799, 'worlds', 'INTL', 0),
+  (800, 'worlds', 'INTL', 0),
+  (801, 'worlds', 'INTL', 0),
+  (802, 'worlds', 'INTL', 0),
+  (803, 'worlds', 'INTL', 0),
+  (804, 'worlds', 'INTL', 0),
+  (805, 'worlds', 'INTL', 0),
+  (806, 'worlds', 'INTL', 0),
+  (807, 'worlds', 'INTL', 0),
+  (808, 'worlds', 'INTL', 0),
+  (809, 'worlds', 'INTL', 0),
+  (810, 'worlds', 'INTL', 0),
+  (811, 'worlds', 'INTL', 0),
+  (812, 'worlds', 'INTL', 0),
+  (813, 'worlds', 'INTL', 0),
+  (814, 'worlds', 'INTL', 0),
+  (815, 'worlds', 'INTL', 0),
+  (816, 'worlds', 'INTL', 0),
+  (817, 'worlds', 'INTL', 0),
+  (818, 'worlds', 'INTL', 0),
+  (819, 'worlds', 'INTL', 0),
+  (820, 'worlds', 'INTL', 0),
+  (821, 'worlds', 'INTL', 0),
+  (822, 'worlds', 'INTL', 0),
+  (823, 'worlds', 'INTL', 0),
+  (824, 'worlds', 'INTL', 0),
+  (825, 'kespa', 'LCK', 0),
+  (826, 'kespa', 'LCK', 0),
+  (827, 'kespa', 'LCK', 0),
+  (828, 'kespa', 'LCK', 0),
+  (829, 'kespa', 'LCK', 0),
+  (830, 'kespa', 'LCK', 0),
+  (831, 'kespa', 'LCK', 0),
+  (832, 'kespa', 'LCK', 0),
+  (833, 'kespa', 'LCK', 0),
+  (834, 'kespa', 'LCK', 0),
+  (835, 'kespa', 'LCK', 0),
+  (836, 'kespa', 'LCK', 0),
+  (837, 'kespa', 'LCK', 0),
+  (838, 'kespa', 'LCK', 0),
+  (839, 'kespa', 'LCK', 0),
+  (840, 'kespa', 'LCK', 0),
+  (841, 'kespa', 'LCK', 0),
+  (842, 'kespa', 'LCK', 0),
+  (843, 'kespa', 'LCK', 0),
+  (844, 'kespa', 'LCK', 0),
+  (845, 'kespa', 'LCK', 0),
+  (846, 'kespa', 'LCK', 0),
+  (847, 'kespa', 'LCK', 0),
+  (848, 'kespa', 'LCK', 0),
+  (849, 'kespa', 'LCK', 0),
+  (850, 'kespa', 'LCK', 0),
+  (851, 'kespa', 'LCK', 0),
+  (852, 'kespa', 'LCK', 0),
+  (853, 'kespa', 'LCK', 0),
+  (854, 'kespa', 'LCK', 0),
+  (855, 'kespa', 'LCK', 0),
+  (856, 'kespa', 'LCK', 0),
+  (857, 'kespa', 'LCK', 0),
+  (858, 'kespa', 'LCK', 0),
+  (859, 'kespa', 'LCK', 0),
+  (860, 'kespa', 'LCK', 0),
+  (861, 'kespa', 'LCK', 0),
+  (862, 'kespa', 'LCK', 0)
+on conflict (n) do update set base = excluded.base, league = excluded.league, dropped = excluded.dropped;
+
+insert into public.fz_prize_tbl (kind, i, coins, prot) values
+  ('regular', 0, 50000, 2),
+  ('regular', 1, 35000, 1),
+  ('regular', 2, 25000, 1),
+  ('regular', 3, 15000, 0),
+  ('regular', 4, 8000, 0),
+  ('playoffs', 0, 80000, 3),
+  ('playoffs', 1, 50000, 2),
+  ('playoffs', 2, 30000, 1),
+  ('playoffs', 3, 20000, 1),
+  ('playoffs', 4, 20000, 1),
+  ('event', 0, 40000, 2),
+  ('event', 1, 25000, 1),
+  ('event', 2, 15000, 0),
+  ('event', 3, 10000, 0),
+  ('event', 4, 10000, 0),
+  ('intl', 0, 150000, 5),
+  ('intl', 1, 100000, 3),
+  ('intl', 2, 60000, 2),
+  ('intl', 3, 30000, 1),
+  ('intl', 4, 30000, 1),
+  ('qual', 0, 30000, 1),
+  ('qual', 1, 20000, 1),
+  ('qual', 2, 15000, 0),
+  ('qual', 3, 10000, 0),
+  ('qual', 4, 10000, 0)
+on conflict (kind, i) do update set coins = excluded.coins, prot = excluded.prot;
+
+insert into public.fz_pack_n (id, n, bulk) values
+  ('start-TOP', 1, ''),
+  ('start-JGL', 1, ''),
+  ('start-MID', 1, ''),
+  ('start-BOT', 1, ''),
+  ('start-SUP', 1, ''),
+  ('rookie', 3, 'pro'),
+  ('pro', 5, 'plus'),
+  ('role', 3, ''),
+  ('league', 5, ''),
+  ('plus', 5, ''),
+  ('highlight', 3, ''),
+  ('scout', 3, ''),
+  ('mega', 12, ''),
+  ('pickup', 3, ''),
+  ('staff-start', 3, ''),
+  ('staff', 1, ''),
+  ('staff-field', 1, ''),
+  ('staff-prem', 3, ''),
+  ('icon-sure', 1, ''),
+  ('worlds', 1, ''),
+  ('msi', 1, ''),
+  ('elite-pick', 3, ''),
+  ('adm-top50', 1, ''),
+  ('adm-top100', 1, ''),
+  ('adm-top200', 1, ''),
+  ('adm-top1000', 1, ''),
+  ('adm-icon', 1, ''),
+  ('mat', 3, ''),
+  ('mat-gold', 1, ''),
+  ('icon-pick', 3, ''),
+  ('rs27', 1, ''),
+  ('rs27-85', 1, ''),
+  ('rs27-pick', 3, ''),
+  ('rs-up', 3, '')
+on conflict (id) do update set n = excluded.n, bulk = excluded.bulk;
+
+insert into public.fz_tmpl_league (league, teams) values
+  ('LCK', 10),
+  ('LPL', 14),
+  ('LEC', 10),
+  ('LCS', 8)
+on conflict (league) do update set teams = excluded.teams;
+
+
+-- ============================================================================
+-- 20261223000000_fz_verify.sql
+-- ============================================================================
+-- LM 27 판타지 서버 검증 (2.0.4 · 카드 단계 전): 경기 · 대회 · 스크림 보상 · 카드 기록 · 판매 · 교환 · 강화 · 미션
+--   기준 데이터(카드 목록 · 대회 · 경기 자리 · 보상표 · 팩 장수)는 20261223000001_fz_seed.sql (node tools/fz-seed.js로 만든다)
+--   1) 경기 보상 fz_match_reward: 경기 번호가 그 해 일정에 실제로 있는 자리인지 · 내 리그(또는 국제대회) 경기인지 · 한 해에 한 팀이 치를 수 있는 경기 수 안인지 확인
+--      승패는 경기 계산이 브라우저라 서버가 알 수 없다 → 이긴 경기 수가 경기 수를 넘지 않게만 (금액은 승 6,000 · 패 2,000 그대로)
+--   2) 대회 보상 fz_prize: 대회 번호가 실제 대회인지 · 내 리그(또는 국제)인지 · 대회마다 한 번 · 금액과 보호권은 서버 보상표로 계산
+--   3) 스크림 보상 fz_scrim: 승패 수가 실제 경기 방식(1 · 3 · 5판)에 맞는지 · 하루 30번까지 · 금액은 서버가 계산
+--   4) 카드 기록 fz_cards: 서버가 '받을 수 있는 카드 수'(팩 · 보상 · 승리 재료로 늘어난다)를 세고, 그 안에서만 카드를 기록한다. 카드는 서버 목록에 있는 카드만
+--      판매 fz_sell: 서버에 기록된 내 카드만 · 판매가는 서버가 계산 (기본 OVR은 서버 목록 · 강화 단계는 서버 기록)
+--   5) 교환 fz_trade: 서버에 기록된 내 RS27 카드만 · 교환표는 서버
+--   6) 강화 fz_up: 성공 확률을 서버가 계산하고 결과도 서버가 정한다 (재료 · 보호권도 서버에서 빠진다)
+--   7) 미션 fz_ev_claim: 서버 기록(경기 · 승리 · 팩 · 강화 · 출석)으로 진행을 세어 조건을 채운 미션만 보상
+--   팩에서 나온 카드가 무엇인지(확률)는 아직 브라우저가 정한다 — 카드 수와 카드 종류(서버 목록에 있는지)만 확인 (카드 단계에서 서버 뽑기로)
+-- 적용: SQL Editor에 통째로 붙여 실행 (all-in-one.sql 안에 순서대로 들어 있다)
+
+alter table public.fz_wallet add column if not exists league text;
+alter table public.fz_wallet add column if not exists quota int not null default 8;     -- 더 기록할 수 있는 카드 수 (새 판타지 = 스타터 8장)
+alter table public.fz_wallet add column if not exists cards_in boolean not null default false;   -- 세이브 카드를 처음 옮겼나
+
+create table if not exists public.fz_cards (
+  uid uuid not null references auth.users (id) on delete cascade, cuid int not null, cid text not null, kind text not null,
+  ovr int not null, dev int not null default 0, lv int not null default 0 check (lv between 0 and 10), st text not null default 'own',
+  at timestamptz not null default now(), primary key (uid, cuid)
+);
+create table if not exists public.fz_matches (uid uuid not null, mid text not null, yr int not null, won boolean not null, at timestamptz not null default now(), primary key (uid, mid));
+create table if not exists public.fz_ups (id bigint generated always as identity primary key, uid uuid not null, at timestamptz not null default now(), cuid int, chance numeric, ok boolean);
+create table if not exists public.fz_pack_log (id bigint generated always as identity primary key, uid uuid not null, at timestamptz not null default now(), pack text not null, n int not null default 1, src text not null default '');
+create index if not exists fz_ups_uid on public.fz_ups (uid, at); create index if not exists fz_pack_log_uid on public.fz_pack_log (uid, at);
+alter table public.fz_cards enable row level security; alter table public.fz_matches enable row level security;
+alter table public.fz_ups enable row level security; alter table public.fz_pack_log enable row level security;
+revoke all on public.fz_cards, public.fz_matches, public.fz_ups, public.fz_pack_log from anon, authenticated;
+
+-- 미션 조건 수(n)를 이벤트 정의에 (js FzEvent와 같게)
+update public.fz_events set
+  daily = '[{"k":"play","n":1,"tok":10},{"k":"win","n":1,"tok":10},{"k":"pack","n":1,"tok":10},{"k":"up","n":1,"tok":10},{"k":"all","pack":"rs27"}]',
+  weekly = '[{"k":"days","n":5,"tok":50},{"k":"win","n":10,"tok":50},{"k":"pack","n":10,"tok":30},{"k":"all","pack":"rs27-85"}]' where id = 'rs27';
+update public.fz_events set
+  daily = '[{"k":"play","n":1,"tok":1},{"k":"win","n":1,"tok":1},{"k":"pack","n":1,"tok":1},{"k":"up","n":1,"tok":1},{"k":"all","tok":2}]',
+  weekly = '[{"k":"days","n":5,"tok":5},{"k":"win","n":10,"tok":3},{"k":"pack","n":10,"tok":3},{"k":"all","tok":5}]' where id = 'puz';
+
+-- ---------- 공통 ----------
+create or replace function public.fz_u() returns uuid language plpgsql stable as $$ begin if auth.uid() is null then raise exception '로그인이 필요합니다'; end if; return auth.uid(); end $$;
+-- 코인 더하기 (안에서만)
+create or replace function public.fz_coins_add(p_uid uuid, p_a bigint, p_reason text, p_ref text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare c bigint;
+begin
+  perform fz_wallet_get(50000);
+  update fz_wallet set coins = coins + p_a, updated_at = now() where uid = p_uid returning coins into c;
+  insert into fz_ledger (uid, reason, ref, amount, bal) values (p_uid, p_reason, left(p_ref, 200), p_a, c);
+  return c;
+end $$;
+-- 팩을 받았다: 카드 기록 한도 + 팩 기록 (미션 '팩 열기')
+create or replace function public.fz_pack_got(p_uid uuid, p_pack text, p_cnt int, p_src text) returns void
+language plpgsql security definer set search_path = public as $$
+declare n int; bn text; bn_n int := 0;
+begin
+  select pn.n, pn.bulk into n, bn from fz_pack_n pn where pn.id = split_part(p_pack, ':', 1);
+  n := coalesce(n, 3);
+  if p_cnt = 10 and coalesce(bn, '') <> '' then select pn.n into bn_n from fz_pack_n pn where pn.id = bn; end if;   -- 10개 묶음 보너스 팩
+  update fz_wallet set quota = quota + n * p_cnt + coalesce(bn_n, 0) where uid = p_uid;
+  insert into fz_pack_log (uid, pack, n, src) values (p_uid, p_pack, p_cnt, p_src);
+end $$;
+do $$ begin
+  revoke all on function public.fz_coins_add(uuid, bigint, text, text), public.fz_pack_got(uuid, text, int, text) from public, anon, authenticated;
+end $$;
+
+-- 내 리그 (판타지 팀의 리그 — 경기 · 대회 보상 확인에 쓴다). 새 판타지 전에는 한 번만 정한다
+create or replace function public.fz_league(p_league text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform fz_wallet_get(50000);
+  if p_league in ('LCK', 'LPL', 'LEC', 'LCS') then update fz_wallet set league = p_league where uid = fz_u() and league is null; end if;
+end $$;
+
+-- 새 판타지: 코인 50,000 · 카드 기록 비우기 · 스타터 8장 · 리그 다시
+create or replace function public.fz_wallet_reset() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); n int;
+begin
+  insert into fz_wallet (uid, coins) values (u, 50000) on conflict (uid) do update set coins = 50000, updated_at = now();
+  update fz_wallet set quota = 8, league = null, cards_in = true where uid = u;
+  update fz_cards set st = 'reset' where uid = u and st = 'own';
+  delete from fz_cards where uid = u and st = 'reset';
+  insert into fz_ledger (uid, reason, ref, amount, bal) values (u, 'reset', '', 0, 50000);
+  select count(*) into n from fz_ledger where uid = u and reason = 'reset' and at > now() - interval '1 day';
+  if n > 3 then perform sec_flag(u, null, 'wallet_reset_many', 1, jsonb_build_object('n', n)); end if;
+  return jsonb_build_object('ok', true, 'coins', 50000);
+end $$;
+
+-- ---------- 1) 경기 보상 ----------
+--   p_mid: '2027-m123' (해 · 경기 자리 번호). 같은 경기는 한 번
+create or replace function public.fz_match_reward(p_mid text, p_won boolean) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); W fz_wallet; my int; sn int; S fz_tmpl_slot; cap int; got int; wins int; c bigint; bad text := ''; y0 int;
+begin
+  perform fz_wallet_get(50000); select * into W from fz_wallet where uid = u;
+  if p_mid !~ '^\d{4}-m\d+$' then bad := '경기 번호 형식';
+  else
+    my := split_part(p_mid, '-m', 1)::int; sn := split_part(p_mid, '-m', 2)::int;
+    select * into S from fz_tmpl_slot where fz_tmpl_slot.n = sn;
+    y0 := extract(year from W.created_at at time zone 'Asia/Seoul')::int + 1;   -- 판타지 첫 시즌
+    if S.n is null or S.dropped = 1 then bad := '없는 경기 자리';
+    elsif W.league is not null and S.league not in (W.league, 'INTL') then bad := '다른 리그 경기';
+    elsif my < y0 - 1 or my > y0 + 1 + floor(extract(epoch from now() - W.created_at) / 7200) then bad := '진행할 수 없는 해';   -- 2시간에 한 시즌보다 빠를 수 없다
+    end if;
+  end if;
+  if bad = '' then
+    select greatest(ceil(2.0 * count(*) / greatest(coalesce((select teams from fz_tmpl_league where league = coalesce(W.league, 'LCK')), 10), 2))::int, 1) + 40 into cap
+      from fz_tmpl_slot where league = coalesce(W.league, 'LCK') and dropped = 0;   -- 리그 경기 몫 + 국제대회 여유
+    select count(*), count(*) filter (where won) into got, wins from fz_matches where uid = u and fz_matches.yr = my;
+    if got >= cap then bad := '한 해 경기 수를 넘음'; end if;
+  end if;
+  if bad <> '' then
+    perform sec_flag(u, null, 'wallet_reject', 1, jsonb_build_object('board', 'wallet:match', 'ref', p_mid, 'why', bad));
+    return jsonb_build_object('ok', false, 'msg', bad);
+  end if;
+  insert into fz_matches (uid, mid, yr, won) values (u, p_mid, my, p_won) on conflict do nothing;
+  if not found then return jsonb_build_object('ok', true, 'dup', true, 'coins', W.coins); end if;
+  c := fz_coins_add(u, case when p_won then 6000 else 2000 end, 'match', p_mid);
+  if p_won then update fz_wallet set quota = quota + 1 where uid = u; end if;   -- 승리 재료 카드 1장
+  return jsonb_build_object('ok', true, 'coins', c);
+end $$;
+
+-- ---------- 2) 대회 보상 ----------
+--   p_ev: '2027:lck-cup', p_place: 순위, p_n: 참가 팀 수. 금액 · 보호권 · 우승 보상 팩은 서버 보상표로
+create or replace function public.fz_prize(p_ev text, p_place int, p_n int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); W fz_wallet; E fz_tmpl_ev; pi int; T fz_prize_tbl; c bigint; bad text := '';
+begin
+  perform fz_wallet_get(50000); select * into W from fz_wallet where uid = u;
+  select * into E from fz_tmpl_ev where base = split_part(p_ev, ':', 2);
+  if p_ev !~ '^\d{4}:' or E.base is null then bad := '없는 대회';
+  elsif W.league is not null and E.league not in (W.league, 'INTL') then bad := '다른 리그 대회';
+  elsif p_place < 1 or p_n < 2 or p_place > p_n then bad := '순위';
+  end if;
+  if bad <> '' then perform sec_flag(u, null, 'wallet_reject', 1, jsonb_build_object('board', 'wallet:prize', 'ref', p_ev, 'why', bad)); return jsonb_build_object('ok', false, 'msg', bad); end if;
+  if exists (select 1 from fz_ledger where uid = u and reason = 'prize' and ref = p_ev) then return jsonb_build_object('ok', true, 'dup', true, 'coins', W.coins); end if;
+  pi := case when p_place = 1 then 0 when p_place = 2 then 1 when p_place <= 4 then 2 when p_place <= ceil(p_n / 2.0) then 3 else 4 end;
+  select * into T from fz_prize_tbl where kind = E.prize_kind and fz_prize_tbl.i = pi;
+  if T.kind is null then select * into T from fz_prize_tbl where kind = 'event' and fz_prize_tbl.i = pi; end if;
+  c := fz_coins_add(u, T.coins, 'prize', p_ev);
+  if T.prot > 0 then perform fz_bal_add(u, 'prot', T.prot, 'prot_prize', p_ev); end if;
+  if p_place = 1 and E.champ <> '' then perform fz_pack_got(u, E.champ, 1, 'prize'); end if;
+  return jsonb_build_object('ok', true, 'coins', c, 'add', T.coins, 'prot', T.prot, 'gift', case when p_place = 1 then nullif(E.champ, '') end,
+    'protBal', (select amt from fz_bal where uid = u and cur = 'prot'));
+end $$;
+
+-- ---------- 3) 스크림 보상 (승 800 · 패 300) ----------
+create or replace function public.fz_scrim(p_id text, p_w int, p_l int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); c bigint; n int; ok boolean;
+begin
+  ok := (p_w, p_l) in ((1, 0), (0, 1), (2, 0), (2, 1), (0, 2), (1, 2), (3, 0), (3, 1), (3, 2), (0, 3), (1, 3), (2, 3));
+  select count(*) into n from fz_ledger where uid = u and reason = 'scrim' and at > now() - interval '1 day';
+  if not ok or n >= 30 or coalesce(p_id, '') = '' then
+    perform sec_flag(u, null, 'wallet_reject', 1, jsonb_build_object('board', 'wallet:scrim', 'ref', p_id, 'w', p_w, 'l', p_l, 'why', case when not ok then '승패 수' else '스크림이 너무 많음' end));
+    return '{"ok": false, "msg": "스크림 보상을 받을 수 없습니다"}';
+  end if;
+  if exists (select 1 from fz_ledger where uid = u and reason = 'scrim' and ref = p_id) then return '{"ok": true, "dup": true}'; end if;
+  c := fz_coins_add(u, p_w * 800 + p_l * 300, 'scrim', p_id);
+  return jsonb_build_object('ok', true, 'coins', c);
+end $$;
+
+-- ---------- 4) 카드 기록 · 판매 ----------
+--   p_cards: [{ u: 카드 번호, id: 카드 id, k: 'live'|'icon'|'rs'|'staff'|'mat' }] — 한도 안에서 서버 목록에 있는 카드만 기록
+create or replace function public.fz_cards_add(p_cards jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); x jsonb; P fz_pool; q int; okn int := 0; bad jsonb := '[]';
+begin
+  perform fz_wallet_get(50000);
+  for x in select * from jsonb_array_elements(coalesce(p_cards, '[]')) loop
+    select quota into q from fz_wallet where uid = u for update;
+    select * into P from fz_pool where id = x ->> 'id' and kind = x ->> 'k';
+    if P.id is null then bad := bad || jsonb_build_object('u', x -> 'u', 'why', '없는 카드');
+    elsif q < 1 then bad := bad || jsonb_build_object('u', x -> 'u', 'why', '받을 수 있는 카드 수를 넘음');
+    elsif exists (select 1 from fz_cards where uid = u and cuid = (x ->> 'u')::int) then null;   -- 이미 기록 (다시 보내도 괜찮게)
+    else
+      insert into fz_cards (uid, cuid, cid, kind, ovr, dev) values (u, (x ->> 'u')::int, P.id, P.kind, P.ovr, P.dev);
+      update fz_wallet set quota = quota - 1 where uid = u; okn := okn + 1;
+    end if;
+  end loop;
+  if jsonb_array_length(bad) > 0 then perform sec_flag(u, null, 'bad_card', 1, jsonb_build_object('board', 'wallet:cards', 'bad', bad)); end if;
+  return jsonb_build_object('ok', jsonb_array_length(bad) = 0, 'added', okn, 'bad', bad, 'quota', (select quota from fz_wallet where uid = u));
+end $$;
+
+-- 처음 한 번: 세이브의 카드를 그대로 옮긴다 (많으면 의심 기록 — 관리자가 판단)
+create or replace function public.fz_cards_migrate(p_cards jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); x jsonb; P fz_pool; n int := 0; ic int := 0;
+begin
+  perform fz_wallet_get(50000);
+  if (select cards_in from fz_wallet where uid = u) then return '{"ok": true, "dup": true}'; end if;
+  for x in select * from jsonb_array_elements(coalesce(p_cards, '[]')) loop
+    select * into P from fz_pool where id = x ->> 'id' and kind = x ->> 'k';
+    insert into fz_cards (uid, cuid, cid, kind, ovr, dev, lv) values (u, (x ->> 'u')::int, x ->> 'id', coalesce(P.kind, x ->> 'k'),
+      coalesce(P.ovr, least(coalesce((x ->> 'o')::int, 60), 99)), coalesce(P.dev, 0), least(greatest(coalesce((x ->> 'lv')::int, 0), 0), 10)) on conflict do nothing;
+    n := n + 1; if x ->> 'k' = 'icon' then ic := ic + 1; end if;
+  end loop;
+  update fz_wallet set cards_in = true, quota = 0 where uid = u;   -- 옮긴 뒤로는 새로 받는 것(팩 · 보상)만큼만
+  if n > 500 or ic > 20 then perform sec_flag(u, null, 'wallet_migrate_big', 1, jsonb_build_object('cards', n, 'icons', ic)); end if;
+  return jsonb_build_object('ok', true, 'n', n);
+end $$;
+
+-- 판매가 (js Fantasy.SELL과 같은 식): 재료는 등급별 · 선수 카드는 2^((기본 OVR + 강화 OVR − 60) / 6) × 100 (100 단위 반올림 · 최소 100)
+create or replace function public.fz_price(p_kind text, p_cid text, p_ovr int, p_lv int) returns bigint language sql immutable as $$
+  select case when p_kind = 'mat' then case split_part(p_cid, '-', 2) when 'bronze' then 1000 when 'silver' then 2000 when 'gold' then 3500 when 'dia' then 6000 else 500 end
+    else greatest(100, round(power(2, (p_ovr + (array[0, 2, 4, 6, 8, 11, 13, 15, 18, 21, 25])[p_lv + 1] - 60) / 6.0)) * 100)::bigint end $$;
+
+create or replace function public.fz_sell(p_cuids int[]) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); s bigint := 0; n int := 0; c bigint; bad int;
+begin
+  select count(*) into bad from unnest(p_cuids) x where not exists (select 1 from fz_cards where uid = u and cuid = x and st = 'own');
+  if bad > 0 or coalesce(array_length(p_cuids, 1), 0) = 0 then
+    perform sec_flag(u, null, 'wallet_reject', 1, jsonb_build_object('board', 'wallet:sell', 'n', array_length(p_cuids, 1), 'missing', bad, 'why', '서버에 없는 카드 판매'));
+    return jsonb_build_object('ok', false, 'msg', '서버에 기록되지 않은 카드는 팔 수 없습니다', 'missing', bad);
+  end if;
+  select coalesce(sum(fz_price(kind, cid, ovr, lv)), 0), count(*) into s, n from fz_cards where uid = u and cuid = any (p_cuids) and st = 'own';
+  update fz_cards set st = 'sold' where uid = u and cuid = any (p_cuids) and st = 'own';
+  c := fz_coins_add(u, s, 'sell', n || '|' || md5(array_to_string(p_cuids, ',')));
+  return jsonb_build_object('ok', true, 'add', s, 'coins', c);
+end $$;
+
+-- ---------- 5) RS27 교환 ----------
+create or replace function public.fz_trade(p_cuid int, p_how text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); K fz_cards; E fz_events; tr jsonb; tk int; pr int;
+begin
+  select * into K from fz_cards where uid = u and cuid = p_cuid and st = 'own';
+  select * into E from fz_events where id = 'rs27';
+  if K.cuid is null or K.kind <> 'rs' then
+    perform sec_flag(u, null, 'wallet_reject', 1, jsonb_build_object('board', 'wallet:trade', 'cuid', p_cuid, 'why', '서버에 없는 RS27 카드'));
+    return '{"ok": false, "msg": "서버에 기록되지 않은 카드는 교환할 수 없습니다"}';
+  end if;
+  select value into tr from jsonb_array_elements(E.trade) where K.ovr >= (value ->> 0)::int order by (value ->> 0)::int desc limit 1;
+  tk := (tr ->> 1)::int; pr := (tr ->> 2)::int;
+  if p_how = 'tok' and fz_rday() between E.from_d and E.until_d then
+    update fz_cards set st = 'traded' where uid = u and cuid = p_cuid;
+    perform fz_bal_add(u, E.cur, tk, 'ev_trade', 'rs27:' || p_cuid);
+    return jsonb_build_object('ok', true, 'tok', tk, 'bal', (select amt from fz_bal where uid = u and cur = E.cur));
+  elsif p_how = 'prot' and pr > 0 then
+    update fz_cards set st = 'traded' where uid = u and cuid = p_cuid;
+    perform fz_bal_add(u, 'prot', pr, 'ev_trade', 'rs27:' || p_cuid);
+    return jsonb_build_object('ok', true, 'prot', pr, 'protBal', (select amt from fz_bal where uid = u and cur = 'prot'));
+  end if;
+  return '{"ok": false, "msg": "교환할 수 없습니다"}';
+end $$;
+
+-- ---------- 6) 강화 (js Fantasy.fill · gauge · chance와 같은 식 · 결과는 서버 난수) ----------
+--   p_mats: 재료 카드 번호(1~3장) · p_guard: 보호권 쓰기 · p_staff: 배치한 코치 카드 번호(육성 보너스)
+create or replace function public.fz_up(p_cuid int, p_mats int[], p_guard boolean, p_staff int[]) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); T fz_cards; M fz_cards; g numeric := 0; need int; d int; mul numeric; ch numeric; ok boolean; keep boolean := false; lv0 int; lv1 int; prot boolean := false;
+  RATE int[] := array[0, 100, 95, 90, 80, 70, 55, 45, 35, 25, 15]; STEP int[] := array[0, 0, 0, 0, 1, 1, 2, 2, 3, 4, 5];
+begin
+  select * into T from fz_cards where uid = u and cuid = p_cuid and st = 'own';
+  if T.cuid is null or T.kind in ('mat', 'staff') or T.lv >= 10 or coalesce(array_length(p_mats, 1), 0) not between 1 and 3 or p_cuid = any (p_mats)
+     or (select count(distinct x) from unnest(p_mats) x) <> array_length(p_mats, 1)
+     or exists (select 1 from unnest(p_mats) x where not exists (select 1 from fz_cards where uid = u and cuid = x and st = 'own' and kind <> 'staff')) then
+    perform sec_flag(u, null, 'wallet_reject', 1, jsonb_build_object('board', 'wallet:up', 'cuid', p_cuid, 'mats', p_mats, 'why', '서버에 없는 카드로 강화'));
+    return '{"ok": false, "err": true, "msg": "서버에 기록되지 않은 카드로는 강화할 수 없습니다"}';
+  end if;
+  lv0 := T.lv; need := least(95, T.ovr) + STEP[lv0 + 2];
+  for M in select * from fz_cards where uid = u and cuid = any (p_mats) loop
+    d := greatest(-11, M.ovr + case when M.cid = T.cid then 5 else 0 end - need);
+    g := g + case when d >= 0 then least(50, 34 + 2 * d) else round(34 * power(0.8, -d) * 10) / 10 end;
+  end loop;
+  g := least(100, round(g * 10) / 10);
+  select 1 + coalesce(sum(greatest(0, dev - 8)), 0) * 0.01 into mul from fz_cards where uid = u and cuid = any (coalesce(p_staff[1:3], '{}')) and st = 'own' and kind = 'staff';
+  ch := least(100, g * RATE[lv0 + 2] / 100 * mul);
+  ok := random() * 100 < ch;
+  if p_guard and lv0 > 0 then prot := fz_bal_add(u, 'prot', -1, 'prot_use', p_cuid || ':' || lv0); end if;   -- 보호권은 성공 · 실패 모두 1장 (지금 게임과 같음)
+  keep := not ok and prot;
+  lv1 := case when ok then lv0 + 1 when keep then lv0 else greatest(0, lv0 - 1) end;
+  update fz_cards set lv = lv1 where uid = u and cuid = p_cuid;
+  update fz_cards set st = 'used' where uid = u and cuid = any (p_mats);
+  insert into fz_ups (uid, cuid, chance, ok) values (u, p_cuid, ch, ok);
+  return jsonb_build_object('ok', true, 'success', ok, 'keep', keep, 'lv', lv1, 'chance', ch, 'prot', (select amt from fz_bal where uid = u and cur = 'prot'));
+end $$;
+
+-- ---------- 7) 미션: 서버 기록으로 진행을 센다 ----------
+create or replace function public.fz_ev_progress(p_uid uuid, p_ev text, p_k text, p_kind text) returns int
+language plpgsql stable security definer set search_path = public as $$
+declare t0 timestamptz; t1 timestamptz;
+begin
+  if p_kind = 'd' then t0 := ((fz_rday()::timestamp + interval '10 hours') at time zone 'Asia/Seoul'); t1 := t0 + interval '1 day';
+  else t0 := fz_week_at(); t1 := t0 + interval '7 days'; end if;
+  return case p_k
+    when 'play' then (select count(*) from fz_matches where uid = p_uid and at >= t0 and at < t1)
+    when 'win' then (select count(*) from fz_matches where uid = p_uid and won and at >= t0 and at < t1)
+    when 'pack' then (select coalesce(sum(n), 0) from fz_pack_log where uid = p_uid and at >= t0 and at < t1)
+    when 'up' then (select count(*) from fz_ups where uid = p_uid and at >= t0 and at < t1)
+    when 'days' then (select count(distinct period) from fz_ev_claims c where c.uid = p_uid and c.ev = p_ev and c.kind = 'd' and c.period >= fz_week()
+      and c.idx = (select jsonb_array_length(daily) - 1 from fz_events where id = p_ev))
+    else 0 end;
+end $$;
+revoke all on function public.fz_ev_progress(uuid, text, text, text) from public, anon, authenticated;
+
+create or replace function public.fz_ev_claim(p_ev text, p_kind text, p_idx int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); E fz_events; L jsonb; m jsonb; k text := case when p_kind = 'daily' then 'd' else 'w' end; per date; n int; have int;
+begin
+  select * into E from fz_events where id = p_ev;
+  if E.id is null or fz_rday() < E.from_d or fz_rday() > E.until_d then return '{"ok": false, "msg": "진행 중인 이벤트가 아닙니다"}'; end if;
+  L := case when k = 'd' then E.daily else E.weekly end; m := L -> p_idx;
+  if m is null then return '{"ok": false, "msg": "없는 미션입니다"}'; end if;
+  per := case when k = 'd' then fz_rday() else fz_week() end;
+  if m ->> 'k' = 'all' then
+    select count(*) into n from fz_ev_claims where uid = u and ev = p_ev and kind = k and period = per and idx <> p_idx;
+    if n < jsonb_array_length(L) - 1 then return '{"ok": false, "msg": "다른 미션을 먼저 받아야 합니다"}'; end if;
+  else
+    have := fz_ev_progress(u, p_ev, m ->> 'k', k);
+    if have < coalesce((m ->> 'n')::int, 1) then return jsonb_build_object('ok', false, 'msg', format('서버 기록으로는 아직 조건을 채우지 않았어요 (%s / %s)', have, coalesce((m ->> 'n')::int, 1))); end if;
+  end if;
+  insert into fz_ev_claims (uid, ev, kind, period, idx) values (u, p_ev, k, per, p_idx) on conflict do nothing;
+  if not found then return jsonb_build_object('ok', false, 'dup', true, 'msg', '이미 받은 보상입니다'); end if;
+  if coalesce((m ->> 'tok')::int, 0) > 0 then perform fz_bal_add(u, E.cur, (m ->> 'tok')::int, 'ev_claim', p_ev || ':' || k || ':' || per || ':' || p_idx); end if;
+  if m ->> 'pack' is not null then perform fz_pack_got(u, m ->> 'pack', 1, 'ev_claim'); end if;
+  return jsonb_build_object('ok', true, 'tok', coalesce((m ->> 'tok')::int, 0), 'pack', m ->> 'pack', 'bal', (select amt from fz_bal where uid = u and cur = E.cur));
+end $$;
+
+-- 팩을 주는 다른 곳들도 카드 한도 · 팩 기록에 (이벤트 상점 · 퍼즐 보상)
+create or replace function public.fz_ev_buy(p_ev text, p_item text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); E fz_events; it jsonb; per text; mx int; n int;
+begin
+  select * into E from fz_events where id = p_ev;
+  if E.id is null or fz_rday() < E.from_d or fz_rday() > E.until_d then return '{"ok": false, "msg": "이벤트가 끝났습니다"}'; end if;
+  select value into it from jsonb_array_elements(E.shop) where value ->> 'id' = p_item;
+  if it is null then return '{"ok": false, "msg": "없는 상품입니다"}'; end if;
+  per := case when coalesce((it ->> 'once')::int, 0) > 0 then 'once' else fz_week()::text end;
+  mx := coalesce(nullif((it ->> 'once')::int, 0), (it ->> 'lim')::int, 999);
+  select coalesce(max(b.n), 0) into n from fz_ev_buys b where b.uid = u and b.ev = p_ev and b.item = p_item and b.period = per;
+  if n >= mx then return jsonb_build_object('ok', false, 'msg', case when per = 'once' then '이벤트 기간 한도를 다 썼습니다' else '이번 주 한도를 다 썼습니다 (월요일 0시에 초기화)' end); end if;
+  if not fz_bal_add(u, E.cur, -(it ->> 'tok')::int, 'ev_buy', p_ev || ':' || p_item) then return '{"ok": false, "msg": "이벤트 토큰이 부족합니다"}'; end if;
+  insert into fz_ev_buys (uid, ev, item, period, n) values (u, p_ev, p_item, per, 1) on conflict (uid, ev, item, period) do update set n = fz_ev_buys.n + 1;
+  if coalesce((it ->> 'prot')::int, 0) > 0 then perform fz_bal_add(u, 'prot', (it ->> 'prot')::int, 'ev_buy', p_ev || ':' || p_item); end if;
+  if it ->> 'pack' is not null then perform fz_pack_got(u, it ->> 'pack', 1, 'ev_buy'); end if;
+  return jsonb_build_object('ok', true, 'pack', it ->> 'pack', 'prot', (it ->> 'prot')::int, 'bal', (select amt from fz_bal where uid = u and cur = E.cur),
+    'protBal', (select amt from fz_bal where uid = u and cur = 'prot'));
+end $$;
+
+-- 팩 구매(fz_coin 'pack')가 성공하면 카드 한도 · 팩 기록 (트리거)
+create or replace function public.fz_ledger_pack() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.cur = 'coin' and new.reason = 'pack' then perform fz_pack_got(new.uid, split_part(new.ref, ':', 1), coalesce(nullif(split_part(new.ref, ':', 2), '')::int, 1), 'buy'); end if;
+  if new.cur = 'coin' and new.reason = 'reset' then null; end if;
+  return null;
+end $$;
+drop trigger if exists fz_ledger_pack on public.fz_ledger;
+drop trigger if exists fz_ledger_pack on public.fz_ledger;
+create trigger fz_ledger_pack after insert on public.fz_ledger for each row execute function public.fz_ledger_pack();
+
+-- 퍼즐 완성 보상 팩도 카드 한도에
+create or replace function public.fz_puz_claim(p_b text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); P fz_puzzle; bi int; i int; done boolean := true; pk text; n int;
+begin
+  select * into P from fz_puzzle where uid = u for update; if P.uid is null then return '{"ok": false}'; end if;
+  if coalesce((P.rew ->> p_b)::int, 0) > 0 then return '{"ok": false, "msg": "이미 받은 보상입니다"}'; end if;
+  if p_b = 'sp' then
+    for i in 1 .. 4 loop if coalesce((P.have ->> ('4-' || i))::int, 0) = 0 then done := false; end if; end loop;
+    if not done then return '{"ok": false, "msg": "아직 완성하지 않았습니다"}'; end if;
+    update fz_puzzle set rew = jsonb_set(rew, '{sp}', '1'), updated_at = now() where uid = u;
+    perform fz_pack_got(u, 'rs-up', 2, 'puzzle');
+    return jsonb_build_object('ok', true, 'pack', 'rs-up', 'n', 2);
+  end if;
+  bi := p_b::int; if bi not between 0 and 2 then return '{"ok": false}'; end if;
+  for i in 1 .. 9 loop if coalesce((P.have ->> ((bi + 1) || '-' || i))::int, 0) = 0 then done := false; end if; end loop;
+  if not done then return '{"ok": false, "msg": "아직 완성하지 않았습니다"}'; end if;
+  pk := (array['rookie', 'role:TOP', 'role:MID'])[bi + 1]; n := (array[10, 1, 1])[bi + 1];
+  update fz_puzzle set rew = jsonb_set(rew, array[p_b], '1'), have = jsonb_set(have, array['4-' || (bi + 2)], '1'), updated_at = now() where uid = u;
+  perform fz_pack_got(u, pk, n, 'puzzle');
+  return jsonb_build_object('ok', true, 'pack', pk, 'n', n);
+end $$;
+
+-- 예전 통로 닫기: 경기 · 대회 · 스크림 · 판매 · 이벤트 전환은 위 함수로만 (fz_coin으로 오면 거절) · 보호권은 fz_prize · fz_up · 상점 · 교환으로만
+create or replace function public.fz_coin(p_reason text, p_amount bigint, p_ref text default '') returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); r text := left(coalesce(p_reason, ''), 20); a bigint := coalesce(p_amount, 0); ref text := left(coalesce(p_ref, ''), 200);
+  c bigint; bad text := ''; today date := lm_today(); n int; pr bigint; lm int; k int; lid bigint;
+begin
+  perform fz_wallet_get(50000);
+  select coins into c from fz_wallet where uid = u for update;
+  if r = 'daily' then if a not in (200, 400) or ref not in (today::text, (today - 1)::text) then bad := '일일보상 날짜 · 금액'; end if;
+  elsif r = 'coupon' then
+    select coins into pr from fz_coupons where hash = ref and (from_d is null or today >= from_d) and (until_d is null or today <= until_d);
+    if pr is null or a <> pr then bad := '쿠폰'; end if;
+  elsif r = 'dup' then bad := '예전 통로';   -- 퍼즐 중복 코인은 서버 뽑기(fz_puz_pull)가 직접 준다
+  elsif r = 'pack' then
+    select price, fz_prices.lim into pr, lm from fz_prices where pack = split_part(ref, ':', 1);
+    k := coalesce(nullif(split_part(ref, ':', 2), '')::int, 1);
+    if pr is null or k not in (1, 10) or -a <> pr * (case when k = 10 then 9 else 1 end) then bad := '팩 가격';
+    elsif lm is not null then
+      select count(*) into n from fz_ledger where uid = u and cur = 'coin' and reason = 'pack' and split_part(fz_ledger.ref, ':', 1) = split_part(p_ref, ':', 1) and at >= fz_week_at();
+      if n >= lm then return jsonb_build_object('ok', false, 'coins', c, 'msg', '이번 주 구매 한도를 다 썼습니다 (월요일 0시에 초기화)'); end if;
+    end if;
+  elsif r = 'token' then if -a not in (600, 1800, 2900, 5850) then bad := '토큰 가격'; end if;
+  elsif r in ('match', 'prize', 'scrim', 'sell', 'event') then bad := '예전 통로';
+  else bad := '모르는 이유';
+  end if;
+  if bad = '' and a < 0 and c + a < 0 then return jsonb_build_object('ok', false, 'coins', c, 'msg', '코인이 부족합니다'); end if;
+  if bad <> '' then
+    perform sec_flag(u, null, 'wallet_reject', 1, jsonb_build_object('board', 'wallet:' || r, 'reason', r, 'amount', a, 'ref', ref, 'why', bad));
+    return jsonb_build_object('ok', false, 'coins', c, 'msg', bad);
+  end if;
+  insert into fz_ledger (uid, reason, ref, amount, bal) values (u, r, ref, a, c + a) on conflict do nothing returning fz_ledger.id into lid;
+  if lid is null then return jsonb_build_object('ok', true, 'dup', true, 'coins', c); end if;
+  update fz_wallet set coins = c + a, updated_at = now() where uid = u;
+  return jsonb_build_object('ok', true, 'coins', c + a);
+end $$;
+create or replace function public.fz_prot(p_reason text, p_n int, p_ref text default '') returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin return jsonb_build_object('ok', false, 'msg', '예전 통로', 'prot', (select amt from fz_bal where uid = fz_u() and cur = 'prot')); end $$;
+create or replace function public.fz_ev_trade(p_ev text, p_ovr int, p_how text) returns jsonb
+language plpgsql security definer set search_path = public as $$ begin return '{"ok": false, "msg": "예전 통로"}'; end $$;
+
+-- 화면 맞추기에 카드 기록 · 한도도 (fz_state를 감싼다)
+create or replace function public.fz_state2() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u();
+begin
+  return fz_state() || jsonb_build_object('cardsIn', (select cards_in from fz_wallet where uid = u), 'quota', (select quota from fz_wallet where uid = u),
+    'league', (select league from fz_wallet where uid = u),
+    'cards', coalesce((select jsonb_object_agg(cuid, jsonb_build_object('lv', lv, 'st', st)) from fz_cards where uid = u and st = 'own'), '{}'::jsonb));
+end $$;
+
+do $$ declare f text; begin
+  foreach f in array array['fz_league(text)', 'fz_wallet_reset()', 'fz_match_reward(text, boolean)', 'fz_prize(text, int, int)', 'fz_scrim(text, int, int)', 'fz_cards_add(jsonb)',
+    'fz_cards_migrate(jsonb)', 'fz_sell(int[])', 'fz_trade(int, text)', 'fz_up(int, int[], boolean, int[])', 'fz_ev_claim(text, text, int)', 'fz_ev_buy(text, text)',
+    'fz_puz_claim(text)', 'fz_coin(text, bigint, text)', 'fz_prot(text, int, text)', 'fz_ev_trade(text, int, text)', 'fz_state2()'] loop
+    execute format('revoke all on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
+

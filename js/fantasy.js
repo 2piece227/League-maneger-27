@@ -193,6 +193,7 @@ const Fantasy = {
     const F = this.F(); if (!F) return;
     cards.forEach(c => {
       const o = { ...this.snap(c), uid: ++F.n, got: Clock.today() }; F.cards.push(o); if (!c.mat && !c.staff) (F.seen ||= {})[this.colKey(o)] = 1;
+      FzVer.card(o);   // 서버 카드 기록 (js/fzverify.js)
       if (o.mat) return;
       if (o.staff) { if (F.staff.length < 3) F.staff.push(o.uid); }
       else if (!F.lineup[o.role]) F.lineup[o.role] = o.uid;
@@ -302,7 +303,7 @@ const Fantasy = {
       const ms = Season.evMatches(e.id); if (!ms.some(m => Season.pair(m).includes(my))) return;
       const R = Season.ranking(e), place = R.indexOf(my) + 1; if (!place) return;
       const q = Season.qual(e.base), [c, pr] = this.prizeOf(q ? 'qual' : e.kind, place, R.length); ev[e.id] = { place, c, pr };
-      Wallet.gain(c, 'prize', e.id); if (pr) FzSrv.prot('prize', pr, e.id); try { typeof Act !== 'undefined' && Act.gain('prize', c, `대회 상금 · ${place}위`); } catch (x) {}
+      FzVer.prize(e.id, place, R.length, c, pr); try { typeof Act !== 'undefined' && Act.gain('prize', c, `대회 상금 · ${place}위`); } catch (x) {}
       const gid = place === 1 ? this.champPack(e) : null, gpk = gid && Packs.LIST.find(x => x.id === gid); if (gpk) { (F.gift ||= []).push(gid); ev[e.id].gift = gid; }
       const pl = `${q ? '예선 ' : ''}${place}위`, msg = `${e.label || e.name} ${pl} — 🪙 +${c.toLocaleString()}${pr ? ` · 강화 보호권 +${pr}` : ''}${gpk ? ` · 🎁 ${gpk.name}` : ''}`;
       UI.toast(`판타지 순위 보상: ${msg}`, 5000);
@@ -316,7 +317,7 @@ const Fantasy = {
     const F = this.F(), my = F.team; let got = 0, w = 0, l = 0;
     Schedule.matches.forEach(m => {
       if ((m.t1 !== my && m.t2 !== my) || F.paid[m.id] || !Season.rec(m)) return;
-      F.paid[m.id] = 1; const won = Season.winner(m) === my; won ? w++ : l++; got += won ? this.WIN : this.LOSS; Wallet.gain(won ? this.WIN : this.LOSS, 'match', m.id);   // 경기마다 서버에 (근거 = 경기 id)
+      F.paid[m.id] = 1; const won = Season.winner(m) === my; won ? w++ : l++; got += won ? this.WIN : this.LOSS; FzVer.match(m.id, won, won ? this.WIN : this.LOSS);   // 경기마다 서버에 (서버가 경기 자리 · 리그 · 횟수를 확인)
     });
     try { FzEvent.settle(); } catch (e) {}
     if (!got) return;
@@ -426,6 +427,7 @@ const Fantasy = {
     const back = UI.modal({ title: kind === 'co' ? '코치 카드 일괄 판매' : kind === 'mat' ? '재료 카드 일괄 판매' : '일괄 판매', body: '<div class="bk-sell"></div>', actions: [{ label: '취소' }, { label: '판매', primary: true, onClick: () => {
       const L = pick().filter(c => !off.has(c.uid)); if (!L.length) { UI.toast('팔 카드가 없습니다'); return false; }
       const sum = L.reduce((a, c) => a + this.SELL(c), 0), ids = new Set(L.map(c => c.uid));
+      if (FzVer.on() && !F.admin) { FzVer.sell(L, add => { F.cards = F.cards.filter(c => !ids.has(c.uid)); ids.forEach(u => delete this._cl['fz-' + u]); UI.toast(`카드 ${L.length}장 판매 · 🪙 +${Number(add).toLocaleString()}`, 4000); Squad.apply(); if (this._el && this._el.isConnected) this.club(this._el); }); return; }   // 서버가 판매가를 계산
       F.cards = F.cards.filter(c => !ids.has(c.uid)); Wallet.gain(sum, 'sell', `${L.length}|${Math.min(...ids)}|${Math.max(...ids)}|${sum}`); try { typeof Act !== 'undefined' && Act.gain('sell', sum, `카드 ${L.length}장 판매`); } catch (x) {} ids.forEach(u => delete this._cl['fz-' + u]);
       try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
       UI.toast(`카드 ${L.length}장 판매 · 🪙 +${sum.toLocaleString()}`, 4000);
@@ -462,7 +464,8 @@ ${kind === 'pl' ? `
     if (a === 'start') F.lineup[c.role] = uid;
     if (a === 'staff') { if (F.staff.length >= 3) return UI.toast('스태프는 3명까지 배치할 수 있습니다. 먼저 한 명을 해제하세요'); F.staff.push(uid); }
     if (a === 'unstaff') F.staff = F.staff.filter(x => x !== uid);
-    if (a === 'sell') { F.cards = F.cards.filter(x => x.uid !== uid); Wallet.gain(this.SELL(c), 'sell', `1|${c.uid}|${c.uid}|${this.SELL(c)}`); try { typeof Act !== 'undefined' && Act.gain('sell', this.SELL(c), `${c.name} 카드 판매`); } catch (x) {} delete this._cl['fz-' + uid]; UI.toast(`${c.name} 카드 판매 · 🪙 +${this.SELL(c).toLocaleString()}`); }
+    if (a === 'sell' && FzVer.on() && !F.admin && !c._srv) return FzVer.sell([c], () => { c._srv = 1; this.act(el, a, uid); });   // 서버가 판매가를 계산한 뒤
+    if (a === 'sell') { F.cards = F.cards.filter(x => x.uid !== uid); if (!c._srv) Wallet.gain(this.SELL(c), 'sell', `1|${c.uid}|${c.uid}|${this.SELL(c)}`); try { typeof Act !== 'undefined' && Act.gain('sell', this.SELL(c), `${c.name} 카드 판매`); } catch (x) {} delete this._cl['fz-' + uid]; UI.toast(`${c.name} 카드 판매 · 🪙 +${this.SELL(c).toLocaleString()}`); }
     if (a === 'start') UI.toast(`${c.name} → ${G.ROLE_KO[c.role]} 주전`);
     Squad.apply(); if (el && el.isConnected && Router.current() === 'fantasy-club') this.club(el); else if (typeof Nav !== 'undefined') Router.go(Router.current());
   },
@@ -634,12 +637,16 @@ ${kind === 'pl' ? `
       if (m) { const x = +m.dataset.m; res = null; sel = sel.includes(x) ? sel.filter(y => y !== x) : sel.length < this.MATS ? [...sel, x] : sel; return draw(); }
       if (u && (u.dataset.u === 'go' || u.dataset.u === 'wyes') && sel.length && (c.lv || 0) < this.MAXLV) {
         if (u.dataset.u === 'go' && !noWarn) { const pr = sel.map(y => this.card(y)).filter(x => this.precious(x)); if (pr.length) { warn = pr; return draw(); } }
-        const lv0 = c.lv || 0, nx = lv0 + 1, ok = Math.random() * 100 < this.chance(c, sel);
+        // 서버 검증(js/fzverify.js)이 켜져 있으면 성공 여부 · 보호권 · 재료를 서버가 정한다 (확률은 같은 식)
+        if (FzVer.on() && !F.admin && !u._srv) { busy = 1; draw(); return FzVer.up(c, sel, guard).then(r => { busy = 0; if (!r) return draw(); u._srv = r; try { ov.onclick({ target: u, stopPropagation() {} }); } finally { u._srv = null; } }); }
+        const srv = u._srv, lv0 = c.lv || 0, nx = lv0 + 1, ok = srv ? !!srv.success : Math.random() * 100 < this.chance(c, sel);
         const A0 = this.attrOf(c), o0 = this.cur(c), pre = Packs.card(this.view(c), 'in'), mats = sel.map(y => this.card(y)).filter(Boolean).map(x => Packs.card(this.view(x), 'xs'));
         // 결과는 먼저 정한다 (연출 도중 닫아도 결과는 그대로)
         F.cards = F.cards.filter(x => !sel.includes(x.uid)); sel.forEach(y => delete this._cl['fz-' + y]); sel = [];
-        const keep = !ok && guard && F.prot > 0 && lv0 > 0; if (guard && F.prot > 0 && lv0 > 0) { if (F.admin) F.prot = 999; else FzSrv.prot('use', 1, `${c.uid}:${lv0}`); if (!F.prot) guard = false; }   // 보호권: 서버에서 1장 (js/fzsrv.js)
-        c.lv = ok ? nx : keep ? lv0 : Math.max(0, lv0 - 1); if (!c.lv) delete c.lv;
+        const keep = srv ? !!srv.keep : !ok && guard && F.prot > 0 && lv0 > 0;
+        if (srv) { if (srv.prot != null) F.prot = +srv.prot; if (!F.prot) guard = false; }
+        else if (guard && F.prot > 0 && lv0 > 0) { if (F.admin) F.prot = 999; else FzSrv.prot('use', 1, `${c.uid}:${lv0}`); if (!F.prot) guard = false; }   // 보호권: 서버에서 1장 (js/fzsrv.js)
+        c.lv = srv ? srv.lv : ok ? nx : keep ? lv0 : Math.max(0, lv0 - 1); if (!c.lv) delete c.lv;
         res = ok ? 'ok' : keep ? 'kept' : 'no';
         try { if (typeof Act !== 'undefined') { Act.ev('enhance', ok ? 'ok' : 'fail', 1, 0, `강화 · ${c.name || ''} +${lv0} → +${c.lv || 0} ${ok ? '성공' : keep ? '실패 (보호권)' : '실패'}`); if (keep) Act.ev('enhance', 'prot', 1, 0, '강화 보호권 사용'); } } catch (x) {}
         try { FzEvent.hit('up'); } catch (e) {}
@@ -696,7 +703,7 @@ if (typeof Scrim !== 'undefined') { const sf = Scrim.finish; Scrim.finish = func
     if (Fantasy.on() && s0 && !had && s0.result) {
       const F = Fantasy.F(), my = App.state.teamId, gs = (series.games || []).filter(x => x.result), w = gs.filter(x => x.result.win === my).length, l = gs.length - w;
       const got = w * Fantasy.SCRIM_WIN + l * Fantasy.SCRIM_LOSS;
-      if (got && F) { Wallet.gain(got, 'scrim', 'scrim:' + id); try { typeof Act !== 'undefined' && Act.gain('scrim', got, `스크림 보상 · ${w}승 ${l}패`); } catch (x) {} UI.toast(`스크림 보상: ${w}승 ${l}패 → 🪙 +${got.toLocaleString()}`, 3500); }
+      if (got && F) { FzVer.scrim('scrim:' + id, w, l, got); try { typeof Act !== 'undefined' && Act.gain('scrim', got, `스크림 보상 · ${w}승 ${l}패`); } catch (x) {} UI.toast(`스크림 보상: ${w}승 ${l}패 → 🪙 +${got.toLocaleString()}`, 3500); }
     }
   } catch (e) { console.warn('[fantasy] 스크림 보상', e); }
   return r;
