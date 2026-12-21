@@ -20,6 +20,9 @@ const Awards = {
   vets() { const s = this.st(); if (!s.vets && App.db && App.db.teams) s.vets = [...App.db.teams.flatMap(t => t.players.map(p => p.id)), ...((App.db.free || {}).players || []).map(p => p.id)]; /* FA였던 베테랑도 */ return s.vets || []; },
   rookie(pid, Y) {
     if (this.vets().includes(pid)) return false;
+    // 실제 경력에 1군 팀 기록이 있으면 신인이 아니다 (2.0.1: 2군에서 시작해 콜업된 Pollu가 신인상을 받던 문제 — 예전에 1군에서 뛰었다)
+    const C = typeof PPCareer !== 'undefined' && PPCareer.data && PPCareer.data.teams && PPCareer.data.teams[pid];
+    if (C && C.some(x => x.team && x.from && x.from < Y + '-01-01')) return false;
     return !Object.entries(this.st().ps).some(([y, P]) => +y < +Y && Object.entries(P).some(([lg, L]) => lg !== 'ALL' && L[pid]));
   },
   // 시즌 점수: 평균 평점 + POG 비율 + 승률 + 기량 조금
@@ -31,6 +34,13 @@ const Awards = {
       const h = Player.find(pid); if (!h || h.p.role === 'COACH' || !G.ROLES.includes(h.p.role)) return null;
       return { pid, p: h.p, t: h.t, r, s: this.score(r, h.p.ovr) + this.honorPts(pid, Y) * hw };
     }).filter(Boolean).sort((a, b) => b.s - a.s);
+  },
+  // 그 해에 뛴 팀 (12월 시상 때는 계약이 끝나 FA인 선수가 많다 → 뉴스에 '무소속'으로 나오던 문제, 2.0.1)
+  teamOf(pid, Y) {
+    const h = Player.find(pid); if (!h) return null;
+    if (h.t && h.t.id !== 'free') return h.t;
+    const L = (((App.state || {}).careerT || {})[pid] || []).filter(x => x.to && x.to >= Y + '-01-01' && !x.lvl);
+    const last = L[L.length - 1]; return (last && App.db.teams.find(t => t.id === last.team)) || h.t;
   },
   honorPts(pid, Y) { return (this.st().hon[pid] || []).filter(h => h.y === +Y).reduce((s, h) => s + (({ worlds: .6, fmvp: .4, intl: .3, league: .2 })[h.k] || 0), 0); },
 
@@ -94,7 +104,7 @@ const Awards = {
     G.ROLES.forEach(role => R.filter(x => x.p.role === role).slice(0, 3).forEach((x, i) => teams[i].push(x.pid)));
     s.allpro[Y] = { teams, date: Clock.today() };
     teams.forEach((ids, i) => ids.forEach(pid => this.give(pid, Y, 'ap' + (i + 1), `${Y} LCK 올프로 ${i + 1}${['st', 'nd', 'rd'][i]} 팀`)));
-    const nm = pid => { const h = Player.find(pid); return h ? `${h.p.name}(${h.t.short} · ${this.why(pid, Y)})` : pid; };
+    const nm = pid => { const h = Player.find(pid), t = this.teamOf(pid, Y); return h ? `${h.p.name}(${(t || h.t).short} · ${this.why(pid, Y)})` : pid; };
     const list = teams.map((ids, i) => `${i + 1}${['st', 'nd', 'rd'][i]} 팀: ${ids.map(nm).join(' · ')}`).join('\n');
     Market.post(`[올프로] ${Y} LCK 올프로 발표 — 1st 팀 ${teams[0].map(id => (Player.find(id) || { p: { name: id } }).p.name).join(' · ')}`, `${Y} 시즌 LCK 올프로가 발표됐습니다. 월드 챔피언십을 앞두고 포지션별로 한 해 최고의 활약을 펼친 선수들입니다.\n\n${list}`, teams[0][0]);
     const mine = teams.flatMap((ids, i) => ids.map(pid => ({ pid, i }))).filter(x => { const h = Player.find(x.pid); return h && h.t.id === App.state.teamId; });
@@ -124,7 +134,7 @@ const Awards = {
     const myCoach = coy.id === App.state.teamId && !App.state.unemployed, coach = myCoach ? (App.state.manager || {}).name || '감독' : Draft.coach(coy).name || `${coy.short} 감독`;
     s.gala[Y] = { poy, roty, coy: coy.id, date: Clock.today() };
     this.give(poy, Y, 'mvp', `${Y} LCK 올해의 선수`); if (roty) this.give(roty, Y, 'roty', `${Y} LCK 신인상`);
-    const h = id => Player.find(id), nm = id => { const x = h(id); return x ? `${x.p.name}(${x.t.short})` : '-'; };
+    const h = id => Player.find(id), nm = id => { const x = h(id), t = this.teamOf(id, Y); return x ? `${x.p.name}(${(t || x.t).short})` : '-'; };
     const ap = (s.allpro[Y] || {}).teams, fms = Object.entries(s.fmvp).filter(([id]) => id.startsWith(Y + ':'));
     const body = [`${Y} LCK 어워드가 열렸습니다.`, '', `올해의 선수: ${nm(poy)} — ${this.why(poy, Y)}`, `신인상: ${roty ? `${nm(roty)} — ${this.why(roty, Y)}` : '수상자 없음'}`, `올해의 감독: ${coach} (${coy.short})`,
       ap ? `올프로 1st 팀: ${ap[0].map(nm).join(' · ')}` : '', fms.length ? `\n올해의 파이널 MVP\n${fms.map(([id, pid]) => `${(Schedule.byEvent[id] || { label: id }).label} — ${nm(pid)}`).join('\n')}` : ''].filter(x => x !== null).join('\n');
@@ -186,6 +196,7 @@ const Awards = {
 Engine.on(today => {
   if (!App.state.teamId) return;
   Awards.vets();
+  if (typeof PPCareer !== 'undefined' && !PPCareer.data) PPCareer.load();   // 신인상 판단에 실제 경력을 쓴다
   if (today.slice(5) === Awards.GALA) Awards.gala(today.slice(0, 4));
 });
 document.addEventListener('DOMContentLoaded', () => {

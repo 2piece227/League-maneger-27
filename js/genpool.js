@@ -50,6 +50,46 @@
     return [...w.entries()];
   };
 
+  // 기록 없는 선수의 기본 숙련도 (2.0.1, 디스코드 제보: 가상 선수 숙련도가 아예 0)
+  //  아카데미 · 솔랭에서 쌓았을 경험을 기본 챔피언 8개에 나눠 준다 (나이 · OVR이 높을수록 조금 더).
+  //  원본(base)은 그대로 두고 합칠 때만 끼워 넣는다 → noRecord · 예전 세이브 정리 판단은 그대로.
+  const synC = new Map();
+  const synth = () => {
+    if (!App.db || !roleFreq()) return null;
+    const out = {};
+    Player.all().forEach(({ p }) => {
+      if (!p || !G.ROLES.includes(p.role) || !noRecord(p)) return;
+      const S = seed(p); if (!S) return;
+      const age = p.age || 19, ovr = p.ovr || 60, tot = Math.max(10, Math.min(45, Math.round(14 + (age - 17) * 4 + (ovr - 60) * .4)));
+      const k = p.id + '|' + p.role + '|' + tot; let L = synC.get(k);
+      if (!L) {
+        const sw = S.reduce((a, x) => a + x[1], 0);
+        L = S.map(([c, w]) => { const g = Math.max(1, Math.round(tot * w / sw)), wn = Math.round(g * (.45 + G.rand(p.id, 'sw' + c) * .1)); return { c, g, w: wn, k: g * 3, d: g * 3, a: g * 6, est: true }; });
+        synC.set(k, L);
+      }
+      out[p.id] = L;
+    });
+    return out;
+  };
+  const merge0 = Mastery.merge.bind(Mastery);
+  Mastery.merge = function () {
+    const b = this.base; let syn = null;
+    try { syn = synth(); } catch (e) { console.warn('[mxSyn]', e); }
+    this._synMiss = null;
+    if (syn) this.base = Object.assign({}, b, syn);
+    try { merge0(); } finally { this.base = b; }
+  };
+  // 합친 뒤에 새로 생긴 선수(유스 생성 등) · 선수 데이터가 늦게 읽힌 경우: 한 번 다시 합친다
+  const pool0 = Mastery.pool.bind(Mastery);
+  Mastery.pool = function (pid) {
+    const L = pool0(pid); if (L.length || !pid || /^fz-/.test(pid) || !this.base) return L;
+    const miss = (this._synMiss ||= new Set()); if (miss.has(pid)) return L;
+    miss.add(pid);
+    const h = Player.find(pid); if (!h || !G.ROLES.includes(h.p.role) || !noRecord(h.p) || !seed(h.p)) return L;
+    this.merge(); this.recalc(); (this._synMiss ||= new Set()).add(pid);
+    return pool0(pid);
+  };
+
   // 예전 세이브 정리 (한 번): 포지션에 안 맞거나(감독 연습 제외) 기록 없는 선수의 비주류 챔피언 기록 → 새 주력 챔피언으로
   const fix = () => {
     if (App.state.mxFix1 || !App.state.teamId || !App.db || !Mastery.base) return false;

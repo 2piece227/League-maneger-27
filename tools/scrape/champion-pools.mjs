@@ -5,7 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { init, api, inList, OUT, log } from './lp.mjs';
 
-const FROM = '2024-01-01';
+const FROM = process.env.FROM || '2024-01-01';   // FROM=2021-01-01: 최근 기록이 거의 없는 선수만 더 예전 기록까지 (ONLY와 함께)
 const RECENT = '2026-01-01';
 
 // 1군(players.json) + 2군(cl.json) + 직접 추가한 FA(custom.json, sourcePage가 없으면 이름). 예전에는 1군만 받아 2군 · 추가 선수는 숙련도가 모두 0이었다
