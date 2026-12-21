@@ -16,7 +16,6 @@ const deadN = (g, k) => g.pl.filter(q => q.side === k && q.dead).length;
 
 export const objcallPart = (env) => {
   const { Sim, Sim2, Sim3, Rift, Lines } = env, S = Sim;
-  const E = g => (g.v3 && typeof Sim3 !== 'undefined' ? Sim3 : Sim2);
   const spot = (g, p, o) => { const pit = Rift.pos(S.PIT[o]); return [pit[0] + p.off[0], pit[1] + p.off[1]]; };
   Object.assign(Lines.L, {
     ocDead: { who: 'anal', all: ['{t}, 상대 {n}명이 없는 틈을 놓치지 않네요. 바로 {o:으로} 가는 것 같습니다.', '인원 차이가 납니다. {t:이} {o:을} 치러 들어가요.'], cloud: ['{n}명 없어요! {t}, {o} 바로 가요, 바로 가요!'] },
@@ -98,7 +97,7 @@ export const objcallPart = (env) => {
       }
     },
     // 오브젝트를 먹으면 콜도 끝 (engine2.js가 g.v2면 Sim2 · Sim3로 넘기던 것까지 합침)
-    objAward(g, o, wk, ...a) { const r = E(g).objAward(g, o, wk, a[0], (...x) => this.objAwardBase(...x)); const ob = g.obj[o]; if (ob) ob.cm = null; return r; },
+    objAward(g, o, wk, ...a) { const r = Sim3.objAward(g, o, wk, a[0], (...x) => this.objAwardBase(...x)); const ob = g.obj[o]; if (ob) ob.cm = null; return r; },
 
     // 오브젝트에 맞아도 30% 아래로는 안 깎는다 (예전 20% → 25% 미만이면 무조건 귀환이라 치던 도중 빠졌다)
     objBite(g, o, ps) { const keep = ps.map(p => p.hp); this.objBiteBase(g, o, ps); ps.forEach((p, i) => { if (p.hp < .3) p.hp = Math.min(keep[i], .3); }); },

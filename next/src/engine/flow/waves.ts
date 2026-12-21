@@ -123,7 +123,7 @@ export const wavesPart = (env) => {
     gate(st, m) {
       const deep = st.kind === 'inhib' || (st.kind === 'tower' && st.i === 2) || st.kind === 'nexusT' || st.kind === 'nexus';
       if ((deep && m < 14) || ((st.kind === 'nexusT' || st.kind === 'nexus') && m < 21)) return 0;
-      const V = this.cur3 && typeof Sim3 !== 'undefined' ? Sim3.GATE : null;   // v3 경기: LCK 실제 포탑 시간대(14분 0.2개 · 20분 3.0개 · 25분 5.3개)에 맞춘 값
+      const V = Sim3.GATE;   // v3 경기: LCK 실제 포탑 시간대(14분 0.2개 · 20분 3.0개 · 25분 5.3개)에 맞춘 값
       if (V && st.kind === 'tower' && st.i === 0) return m < 14 ? V.o14 : V.out;
       if (V && st.kind === 'tower' && st.i === 1 && m >= 14 && m < 25) return V.in25;   // 2차 포탑 25분 전 (LCK 20분 3.0개 · 25분 5.3개)
       return st.kind === 'tower' && st.i === 1 && m < 14 ? .6 : deep && m < 23 ? this.G1 : deep && m < 28 ? this.G2 : st.kind === 'tower' && st.i === 0 && m >= 14 ? this.TW_OUT : 1;   // 방패가 떨어진 외곽 포탑은 무르다
@@ -203,7 +203,7 @@ export const wavesPart = (env) => {
         // 우리 미니언이 포탑을 받아 주고 있으면 사거리 안(8)에 선 챔피언도 같이 친다. 예전에는 6.5라 웨이브 뒤에 선 라이너가 경계 밖에서 구경만 했다 (미니언이 붙어 있고 2명 이상 근처일 때 67%가 안 쳤다 — 베타 피드백)
         const atk = this.alive(g, k).filter(p => !p.recall && !p.tpCh && !busy.has(p) && this.dist(p.pos, st.pos) <= (shoot && !bare0 ? 8 : 6.5)); if (!atk.length) continue;
         const bare = bare0 && !forced;   // 탱킹 공성 중이면 미니언 없이도 제대로 친다
-        const dmg = atk.reduce((a, p) => a + this.ctOf(p, m) * (this.dist(p.pos, st.pos) <= 6.5 ? 1 : .5), 0) * (st.kind === 'nexus' ? 1.4 : 1) * (this.cur3 && /nexus/.test(st.kind) ? this.NEXUS3 : 1) * (bare ? .4 : 1) * (this.cur3 && this.buffed(g, k, st.pos) ? Math.max(this.gate(st, m), .8) * this.BARON_SIEGE3 : this.gate(st, m)) * this.TW_K * (1 + Math.max(0, Math.min(1, (this.lead(g, k) - 6000) / 8000)) * this.CLOSE);
+        const dmg = atk.reduce((a, p) => a + this.ctOf(p, m) * (this.dist(p.pos, st.pos) <= 6.5 ? 1 : .5), 0) * (st.kind === 'nexus' ? 1.4 : 1) * (/nexus/.test(st.kind) ? this.NEXUS3 : 1) * (bare ? .4 : 1) * (this.buffed(g, k, st.pos) ? Math.max(this.gate(st, m), .8) * this.BARON_SIEGE3 : this.gate(st, m)) * this.TW_K * (1 + Math.max(0, Math.min(1, (this.lead(g, k) - 6000) / 8000)) * this.CLOSE);
         // v3: 바론 버프를 든 공성은 시간 보정(G1 · G2)을 받지 않고 1.5배 — 바론을 잡고도 억제기를 못 깨 경기당 바론 1.9개 · 40분 넘는 경기가 많았다 (LCK 1.2개)
         // 공허 유충: 한 마리당 포탑 피해 +5% (최대 +15%), 전령: 잡은 뒤 처음 닿은 바깥 · 2차 포탑에 돌진 (포탑 체력 30%)
         const sd = g.side[k], grub = st.kind === 'tower' ? 1 + Math.min(3, sd.grubs || 0) * .05 : 1;
@@ -228,7 +228,7 @@ export const wavesPart = (env) => {
     pushRate(g, p, m) {
       // 챔피언 차이는 Kits.clearOf(챔피언별 계수)가 맡는다. 여기서는 원딜이 초반엔 약하고 아이템이 붙으면 세지는 시간 흐름만 (예전: 유형별 고정값 메이지 1.2 · 탱커 .85 …)
       const kf = p.kind === 'adc' ? (m < 10 ? .88 : 1.08) : 1;
-      return Math.min(.7, .08 + .017 * m) * kf * (typeof Kits !== 'undefined' ? (this.cur3 && m < 14 ? 1 + (Kits.clearOf(p.c, m) - 1) * .5 : Kits.clearOf(p.c, m)) : 1) * this.PUSH * (p.role === 'SUP' ? .3 : p.role === 'JGL' ? .6 : 1) * (m < 14 && this.inLane(p) ? 1 + this.prio(g, p, m) * (this.cur3 ? .3 : 1) : 1);   // v3: 주도권이 라인 정리 속도에 주는 몫 절반 (14분 CS 차이 탑 37 · 원딜 33, 프로는 10~15)
+      return Math.min(.7, .08 + .017 * m) * kf * (typeof Kits !== 'undefined' ? (m < 14 ? 1 + (Kits.clearOf(p.c, m) - 1) * .5 : Kits.clearOf(p.c, m)) : 1) * this.PUSH * (p.role === 'SUP' ? .3 : p.role === 'JGL' ? .6 : 1) * (m < 14 && this.inLane(p) ? 1 + this.prio(g, p, m) * (this.cur3 ? .3 : 1) : 1);   // v3: 주도권이 라인 정리 속도에 주는 몫 절반 (14분 CS 차이 탑 37 · 원딜 33, 프로는 10~15)
     },
     waves(g, m) {
       const busy = this.busySet(g), ok = p => !p.recall && !p.tpCh && !busy.has(p);
@@ -298,8 +298,8 @@ export const wavesPart = (env) => {
       L.forEach(p => {
         const pr = m < 14 && S.inLane(p) ? S.prio(g, p, m) : 0;
         const zoned = m < 14 && p.hp < .4 && g.pl.some(q => q.side !== k && !q.dead && q.role !== 'JGL' && S.dist(q.pos, p.pos) < 7);
-        const V3 = g.v3;   // v3: 실력 차 절반 · 포탑 밑 .9 · 주도권 패널티 .6→.3 — 14분 CS 차이 라인당 26 (같은 라인 시간 · 같은 미니언 수인데 막타율 .83 vs .68, LCK ~12)
-        const lh = Math.min(.97, (S.LH + (p.ovr - 75) * (V3 ? .003 : .006) + C.A(p, 'farming') * (V3 ? .025 : .04)) * ((p.fx || {}).cs || 1) * (['farm', 'safe', 'hold'].includes(p.tac) ? 1.05 : 1) * (tower ? (V3 ? .9 : .8) + C.A(p, 'farming') * .05 : 1) * (1 + Math.min(0, pr) * (V3 ? .3 : .6)) * (zoned ? .8 : 1)) * (p.role === 'SUP' ? .5 : 1);
+        // v3: 실력 차 절반 · 포탑 밑 .9 · 주도권 패널티 .6→.3 — 14분 CS 차이 라인당 26 (같은 라인 시간 · 같은 미니언 수인데 막타율 .83 vs .68, LCK ~12)
+        const lh = Math.min(.97, (S.LH + (p.ovr - 75) * .003 + C.A(p, 'farming') * .025) * ((p.fx || {}).cs || 1) * (['farm', 'safe', 'hold'].includes(p.tac) ? 1.05 : 1) * (tower ? .9 + C.A(p, 'farming') * .05 : 1) * (1 + Math.min(0, pr) * .3) * (zoned ? .8 : 1)) * (p.role === 'SUP' ? .5 : 1);
         const c = dn / L.length * lh; p.cs += c; p.gold += c * gold;
       });
     },
@@ -309,7 +309,7 @@ export const wavesPart = (env) => {
       if (m < 14 || !['tower', 'nexusT', 'inhib', 'nexus'].includes(st.kind)) return false;
       if (S.objUp(g, 'baron') && S.baronCall(g, k) && !/nexus/.test(st.kind)) return false;
       const o = S.other(k), nx = /nexus/.test(st.kind), W = (g.nxW ||= {});
-      const hpMin = g.v3 && g.pl.filter(q => q.side === o && q.dead).length >= 3 ? .15 : .35;   // v3: 상대가 셋 이상 죽어 있으면 다친 채로도 민다 (한타 대승 뒤 체력 35% 아래라 공성에서 빠져 60초 동안 쌍둥이 포탑 하나만 깨던 것)
+      const hpMin = g.pl.filter(q => q.side === o && q.dead).length >= 3 ? .15 : .35;   // v3: 상대가 셋 이상 죽어 있으면 다친 채로도 민다 (한타 대승 뒤 체력 35% 아래라 공성에서 빠져 60초 동안 쌍둥이 포탑 하나만 깨던 것)
       const atk = S.alive(g, k).filter(p => !p.recall && !p.tpCh && S.dist(p.pos, st.pos) <= (nx ? 16 : 14) && p.hp > hpMin), def = S.alive(g, o).filter(p => !p.recall && S.dist(p.pos, st.pos) <= 16);
       if (nx) { if (!W[k] || g.t - W[k].last > 15) W[k] = { t0: g.t }; W[k].last = g.t; }
       const wait = nx ? g.t - W[k].t0 : 0;

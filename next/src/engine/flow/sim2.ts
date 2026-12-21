@@ -20,8 +20,7 @@ export const sim2Part = (env) => {
   return {
     DT: .25,            // 교전 쪼개기 (초)
     K: .9,              // 전체 피해 배율 (보정용). 1.1 → 0.9: 견제 v2로 주고받는 피해가 늘어 교전 치명도를 낮춤 (DPM 검증 2026-12-09)
-    FORM: .6,           // 싸움마다 그날 손이 얼마나 잘 풀리나 (침착함이 높을수록 덜 흔들린다)
-    EXE_S: 90,          // 선수 · 팀 수행력 차이 → 피해 배율 (exp(차이 / EXE_S))
+    FORM: .6,          // 선수 · 팀 수행력 차이 → 피해 배율 (exp(차이 / EXE_S))
     G: 1.6,             // 예측 승률의 날카로움 (힘 비율^G)
     CC: { stun: 1.25, up: 1, pull: .75, back: .6 },
     R_FREE: { Udyr: 1 },   // R이 궁극기가 아닌 챔피언 (1레벨부터 · 우디르는 네 번째 자세)
@@ -72,7 +71,7 @@ export const sim2Part = (env) => {
     },
     // v3: 실제 스탯 전투라 같은 수행력 차이도 교전마다 쌓여 더 크게 갈린다 — 전력 차이 12 이상에서 약팀 승률이 3~5%(v2 14%)라 '한 번 기울면 끝'(베타 후기). 배율을 누그러뜨린다
     EXE_S3: 150,   // 400판: 2~4천 뒤진 팀 역전 14분 13.5% · 20분 15.5% (LCK 14 · 16%), 전력 차이 12+ 약팀 9.5% (90일 때 3~5%)
-    exeOf(g, p) { p.exe = DMath.exp((this.pp(g, p) + this.teamPP(g, p.side) - g.pp0) / (g.v3 ? this.EXE_S3 : this.EXE_S)); return p.exe; },
+    exeOf(g, p) { p.exe = DMath.exp((this.pp(g, p) + this.teamPP(g, p.side) - g.pp0) / this.EXE_S3); return p.exe; },
     // 버프: 바론 · 장로 · 드래곤
     buff(g, p) {
       const s = g.side[p.side];
@@ -246,10 +245,10 @@ export const sim2Part = (env) => {
         const B = mem.filter(p => p.side === 'B' && !p.fled), R = mem.filter(p => p.side === 'R' && !p.fled);
         // 추격: 한쪽이 다 빠졌는데 체력이 바닥난 채 도망가는 상대가 가까우면 잠깐(5초) 쫓는다 — 쫓아가도 질 싸움이 아닐 때만
         let chase = null;
-        const CH = g.v3 ? this.CH3 : { t0: 25, hp: .3, see: 0, dur: 5 };   // v3: 추격을 조금 더 길게 · 벽 뒤로 막 돌아간 상대도 (보이지 않아도 3칸 안이면)
+        const CH = this.CH3;   // v3: 추격을 조금 더 길게 · 벽 뒤로 막 돌아간 상대도 (보이지 않아도 3칸 안이면)
         if ((!B.length || !R.length) && (B.length || R.length) && g.t - f.t0 <= CH.t0) {
           const k = B.length ? 'B' : 'R', hunters = (k === 'B' ? B : R).filter(p => p.hp > .25);
-          const prey = g.pl.filter(q => q.side !== k && q.fled === f.id && !q.dead && !q.recall && q.hp < CH.hp && hunters.some(p => S.dist(p.pos, q.pos) < p.rng + 6 && (Rift.los(p.pos, q.pos) || S.dist(p.pos, q.pos) < p.rng + CH.see) && (!g.v3 || (p.dive || 0) > g.t || !S.danger(g, p.side, q.pos, .6))));   // v3: 포탑 아래로 도망간 적은 다이브 허가가 있을 때만
+          const prey = g.pl.filter(q => q.side !== k && q.fled === f.id && !q.dead && !q.recall && q.hp < CH.hp && hunters.some(p => S.dist(p.pos, q.pos) < p.rng + 6 && (Rift.los(p.pos, q.pos) || S.dist(p.pos, q.pos) < p.rng + CH.see) && ((p.dive || 0) > g.t || !S.danger(g, p.side, q.pos, .6))));   // v3: 포탑 아래로 도망간 적은 다이브 허가가 있을 때만
           const help = prey.length && S.alive(g, S.other(k)).filter(q => !q.fled && S.dist(q.pos, prey[0].pos) < 14);
           if (hunters.length && prey.length && g.t - (f.chase ||= g.t) <= CH.dur && this.pWin(g, hunters, [...prey, ...help]) > .5) chase = { k, hunters, prey };
         }
@@ -263,9 +262,9 @@ export const sim2Part = (env) => {
         for (let i = 0; i < 4; i++) {
           g.tt = g.t - 1 + (i + 1) * this.DT;
           const ord = act.slice(); for (let j = ord.length - 1; j > 0; j--) { const r = Math.floor(g.r() * (j + 1)); [ord[j], ord[r]] = [ord[r], ord[j]]; }   /* 같은 0.25초 안에서는 순서를 섞는다 (늘 블루가 먼저 치던 편향) */
-          if (g.v3) for (const p of act) this.step3(g, f, p, i);   // v3: 0.25초마다 조금씩 걷고 → 친다 (예전: 1초어치를 먼저 걷고 그 자리에 서서 4번)
+          for (const p of act) this.step3(g, f, p, i);   // v3: 0.25초마다 조금씩 걷고 → 친다 (예전: 1초어치를 먼저 걷고 그 자리에 서서 4번)
           for (const a of ord) this.act(g, f, a, !!chase);
-          if (g.v3) for (const p of act) this.mark3(g, p, i);
+          for (const p of act) this.mark3(g, p, i);
           if (!mem.some(p => p.side === 'B' && !p.dead) || !mem.some(p => p.side === 'R' && !p.dead)) break;
         }
         g.tt = null; g.fNow = 0;
@@ -457,13 +456,13 @@ export const sim2Part = (env) => {
       if (!B.length || !R.length) return;
       const pB = this.pWin(g, B, R), go = new Set();
       // v3: 거의 죽은 적을 칠 수 있고 나는 한 대 더 버틸 수 있으면 마무리하고 빠진다 (한 틱 남은 적을 두고 돌아서던 것)
-      const fin = (q, foes) => g.v3 && this.FIN3 && !(!((q.dive || 0) > g.t) && Sim.danger(g, q.side, q.pos, .6)) && q.hp > this.incoming(g, q, foes) * this.FIN3[0] && foes.some(e => { const d = Sim.dist(e.pos, q.pos), reach = q.rng < 5 ? q.rng + 1.2 : q.rng + .3; if (d > reach + 1 || !Rift.los(q.pos, e.pos)) return false; const A = this.autoRaw(q, e); return !!A && this.frac(q, e, A) * this.mul(g, q, e) * this.FIN3[1] >= e.hp + (e.sh && e.sh.until > g.t ? e.sh.v : 0); });
+      const fin = (q, foes) => this.FIN3 && !(!((q.dive || 0) > g.t) && Sim.danger(g, q.side, q.pos, .6)) && q.hp > this.incoming(g, q, foes) * this.FIN3[0] && foes.some(e => { const d = Sim.dist(e.pos, q.pos), reach = q.rng < 5 ? q.rng + 1.2 : q.rng + .3; if (d > reach + 1 || !Rift.los(q.pos, e.pos)) return false; const A = this.autoRaw(q, e); return !!A && this.frac(q, e, A) * this.mul(g, q, e) * this.FIN3[1] >= e.hp + (e.sh && e.sh.until > g.t ? e.sh.v : 0); });
       for (const [k, us, foes, pw] of [['B', B, R, pB], ['R', R, B, 1 - pB]]) {
         const ag = ({ safe: .06, norm: 0, aggr: -.06 })[g.side[k].ins.aggr] || 0;
         const home = ['top', 'mid', 'bot'].some(l => { const st = Sim.structOf(g, k, l); return /nexus|inhib/.test(st.kind) && Sim.dist(st.pos, f.at) < 18; });
         if (g.t - f.t0 >= 2 && pw < .2 + ag && !home) { us.forEach(q => { if (!fin(q, foes) && g.r() < .75 + this.A(q, 'composure') * .15) go.add(q); }); continue; }
         us.forEach(q => {
-          const inc = this.incoming(g, q, foes), thr = (Sim.min(g) < 10 ? .4 : .3) + ag - this.A(q, 'survival') * .05 + (g.v3 ? this.RT3 : 0);   // v3: 도망도 0.25초씩 걸어서 빠지므로(예전엔 1초어치를 한 번에) 조금 일찍 판단
+          const inc = this.incoming(g, q, foes), thr = (Sim.min(g) < 10 ? .4 : .3) + ag - this.A(q, 'survival') * .05 + this.RT3;   // v3: 도망도 0.25초씩 걸어서 빠지므로(예전엔 1초어치를 한 번에) 조금 일찍 판단
           if (q.hp < thr && (inc * 2 > q.hp || pw < .45) && !home && !fin(q, foes) && g.r() < .65 + this.A(q, 'survival') * .15 + this.A(q, 'composure') * .1) go.add(q);
         });
         // 둘 이상 잘렸고 숫자에서 밀리면 남은 팀원도 빠진다
@@ -628,7 +627,7 @@ export const sim2Part = (env) => {
         const cand = this.kit(a).filter(x => x.key !== 'R' && x.dmg && !x.oh && x.kind === 'atk' && this.ready(g, a, x) && Math.min(this.range(a, x), L.maxR || 99) + (L.reach || 0) >= d && (!a.mpMax || a.mpCur - CStats.cost(a, x.key) >= a.mpMax * L.reserve));
         const s = this.pokePick ? this.pokePick(g, a, cand) : cand[0];   // v3: 솔랭에서 자주 쓰는 스킬을 더 자주
         // v3 근접: 사거리 밖에서 치지 않는다 — 이번 초에는 파고들고(hold), 붙은 다음 초에 친다 (멀리서 근접 평타 · 근접 스킬이 날아가 보이던 것)
-        const mel = g.v3 && a.rng < 3, lunge = r0 => { const u = [(a.pos[0] - v.pos[0]) / (d || 1), (a.pos[1] - v.pos[1]) / (d || 1)], r = Math.max(.5, r0 - .3); a.hold = { to: S.clampP([v.pos[0] + u[0] * r, v.pos[1] + u[1] * r]), until: g.t + 1 }; a.dash = g.t + 1; };
+        const mel = a.rng < 3, lunge = r0 => { const u = [(a.pos[0] - v.pos[0]) / (d || 1), (a.pos[1] - v.pos[1]) / (d || 1)], r = Math.max(.5, r0 - .3); a.hold = { to: S.clampP([v.pos[0] + u[0] * r, v.pos[1] + u[1] * r]), until: g.t + 1 }; a.dash = g.t + 1; };
         if (s && mel && this.range(a, s) < 3 && d > this.range(a, s) + .6) { if (g.r() < w) lunge(this.range(a, s)); continue; }
         if (s && g.r() < w) {
           a.cd2[s.key] = g.t + this.cdReal(a, s.key); this.pay(a, s.key);
@@ -640,7 +639,7 @@ export const sim2Part = (env) => {
         if (mel && d > a.rng + .6) { if (d <= a.rng + L.step + 2 && g.r() < w * L.auto * .8) lunge(a.rng); continue; }
         if (d <= a.rng + L.step && g.r() < w * L.auto * (a.rng >= 3 ? 1.3 : .8)) {
           this.autoHit(g, a, v, null, .5, { floor }); a.hitTo = v; a.hitAt = g.t; v.tradeT = g.t;
-          if (d <= v.rng + (g.v3 && v.rng < 3 ? .6 : L.step) && g.r() < .5 + this.A(v, 'laning') * .2) { this.autoHit(g, v, a, null, .5, { floor }); v.hitTo = a; v.hitAt = g.t; }   // 맞받아치기
+          if (d <= v.rng + (v.rng < 3 ? .6 : L.step) && g.r() < .5 + this.A(v, 'laning') * .2) { this.autoHit(g, v, a, null, .5, { floor }); v.hitTo = a; v.hitAt = g.t; }   // 맞받아치기
         }
       }
     },
@@ -660,9 +659,6 @@ export const sim2Part = (env) => {
         if (m >= 6 && !soon && safe && (hp < .5 || oom >= 3) && g.t - (s.reset2 || -99) > 60) { s.reset = g.t; s.reset2 = g.t; s.plan = 'RESET'; }
       });
     },
-    // 접촉 (1초마다): 평타 사거리 안에 보이는 적이 들어오면 그냥 지나치지 않는다 — 친다(견제). 맞은 쪽은 싸우거나 물러난다. 둘 다 이길 만하면 교전
-    //   (예전에는 마주침을 5.5 안에서만 보고, 그마저 확률로 '대치'로 넘겨 사거리 안에서 서로 요리조리 움직이기만 하는 장면이 있었다 — 베타 피드백)
-    CONTACT_GO: .9,
     CONTACT_GO3: .78,
     EVEN3: 0,   // v3 14~25분: 비슷한 힘끼리 마주쳤을 때 붙을 확률
     CATCH3: { b: .24, t: .24 },   // v3 14분 이후: 밀리는 쪽이 빠지다 잡힐 확률 (기본 · 붙을 수단이 있을 때 추가). .06/.14는 14~25분 킬 6.3 (LCK 11) → 9.5   // v3: 마주쳤을 때 들어가는 기준 승률. .9는 거의 이길 때만 싸워 14~25분 킬이 LCK의 절반(5.1 vs 11.0) → 경기가 늘어졌다
@@ -687,18 +683,18 @@ export const sim2Part = (env) => {
         // 확실히 강한 쪽만 들어간다 (교전 성향 · 이니쉬 능력치). 비슷하면 약한 쪽이 거리를 벌린다 — 사거리 안에서 그냥 서 있지 않는다
         const ag = k => ({ safe: .05, norm: 0, aggr: -.05 })[g.side[k].ins.aggr] || 0, eng = ps => ps.reduce((s, q) => s + this.A(q, 'engage') + this.A(q, 'crack') * .5, 0) * .02;
         const edge = (us, them) => us.length > them.length || Math.min(...them.map(q => q.hp)) < .5;   /* 끊기는 인원 우위나 빈사 상대가 있을 때만 (골드 차이만으로는 아니다) */
-        const CG = g.v3 ? this.CONTACT_GO3 : this.CONTACT_GO, goA = eA >= CG + ag(a.side) - eng(A) && edge(A, Bv), goV = eV >= CG + ag(v.side) - eng(Bv) && edge(Bv, A);
+        const CG = this.CONTACT_GO3, goA = eA >= CG + ag(a.side) - eng(A) && edge(A, Bv), goV = eV >= CG + ag(v.side) - eng(Bv) && edge(Bv, A);
         // v3 14~25분: 비슷한 힘끼리 마주치면 가끔은 그냥 붙는다 (EVEN3) — 프로 중반의 주고받는 교전. 지는 쪽은 싸움 안에서 빠진다
-        const even = g.v3 && m >= 14 && m < 25 && this.EVEN3 > 0 && A.length >= 2 && Bv.length >= 2 && Math.abs(eA - eV) < .2 && g.r() < this.EVEN3;
-        if (!goA && !goV && !even) { const [ps, k] = eA < eV ? [A, a.side] : [Bv, v.side]; if (!home(k)) { ps.forEach(q => S.retreat(g, q, 12)); if (g.v3) this.cede(g, k, at); } continue; }
+        const even = m >= 14 && m < 25 && this.EVEN3 > 0 && A.length >= 2 && Bv.length >= 2 && Math.abs(eA - eV) < .2 && g.r() < this.EVEN3;
+        if (!goA && !goV && !even) { const [ps, k] = eA < eV ? [A, a.side] : [Bv, v.side]; if (!home(k)) { ps.forEach(q => S.retreat(g, q, 12)); this.cede(g, k, at); } continue; }
         if (even && !goA && !goV) { const lane = ['top', 'mid', 'bot'].sort((x, y) => S.distLane(at, x) - S.distLane(at, y))[0]; S.fightAt(g, at, 12, { where: S.distLane(at, lane) < 6 ? S.laneKo(lane) : '정글' }); continue; }
         // 밀리는 쪽은 보자마자 빠진다. 잡히는 건 강한 쪽에 붙을 수단(돌진기 · 묶기)이 준비됐거나 약한 쪽이 맵을 못 볼 때
         { const [hs, ws, wk] = goA ? [A, Bv, v.side] : [Bv, A, a.side];
           if (!hs.length || !ws.length) continue;   // 앞에서 친 평타로 한쪽이 죽었거나(v3 1타씩) 묶여서 빠진 경우
           if (!home(wk)) {
             const tool = hs.some(q => this.kit(q).some(x => (['dash', 'init'].includes(x.kind) || ['stun', 'up', 'pull'].includes(x.cc)) && this.ready(g, q, x) && this.range(q, x) >= S.dist(q.pos, ws[0].pos)));
-            const C3 = g.v3 && m >= 14 ? this.CATCH3 : null, catchP = (C3 ? C3.b : .06) + (tool ? (C3 ? C3.t : .14) : 0) - ws.reduce((s2, q) => s2 + this.A(q, 'mapAwareness'), 0) / Math.max(1, ws.length) * .12 + (ws.some(q => (q.slow || 0) > g.t) ? .15 : 0);
-            ws.forEach(q => S.retreat(g, q, 14)); if (g.v3) this.cede(g, wk, at);
+            const C3 = m >= 14 ? this.CATCH3 : null, catchP = (C3 ? C3.b : .06) + (tool ? (C3 ? C3.t : .14) : 0) - ws.reduce((s2, q) => s2 + this.A(q, 'mapAwareness'), 0) / Math.max(1, ws.length) * .12 + (ws.some(q => (q.slow || 0) > g.t) ? .15 : 0);
+            ws.forEach(q => S.retreat(g, q, 14)); this.cede(g, wk, at);
             if (g.r() > catchP) continue;
           } }
         const lane = ['top', 'mid', 'bot'].sort((x, y) => S.distLane(at, x) - S.distLane(at, y))[0];
@@ -720,7 +716,7 @@ export const sim2Part = (env) => {
         const busy = S.busySet(g), used = new Set();
         // v3: 맡은 수비는 기한(15초)까지 지킨다 — 5초마다 새로 짜면서 빠졌다 들어갔다 하며 맵을 오가던 것 (이상행동 1순위)
         const keep = new Set();
-        if (g.v3) for (const [id, a] of Object.entries(prev)) {
+        for (const [id, a] of Object.entries(prev)) {
           const q = S.alive(g, k).find(x => x.p.id == id), st = S.structOf(g, k, a.lane);
           if (!q || q.recall || q.hp < .3 || a.until <= g.t || !st || !S.alive(g, o).some(x => !x.recall && S.dist(x.pos, st.pos) < 22)) continue;
           s.asg[id] = a; used.add(q); keep.add(a.lane);
@@ -779,7 +775,7 @@ export const sim2Part = (env) => {
         const busy = S.busySet(g), def = s.asg || {}, used = new Set(), amb = s.amb && s.amb.until > g.t ? s.amb.id : null;
         const jobs = [], keep = new Set();
         // v3: 웨이브 정리도 기한(12초)까지는 그 웨이브가 남아 있는 한 그대로 — 목표가 5초마다 맵 반대편으로 바뀌던 것
-        if (g.v3) for (const [id, a] of Object.entries(prev)) {
+        for (const [id, a] of Object.entries(prev)) {
           const q = S.alive(g, k).find(x => x.p.id == id), w = S.frontW(g, a.lane, o);
           if (!q || q.recall || q.hp < .3 || a.until <= g.t || busy.has(q) || def[id] || !w || w.n < .5 || !this.waveOk(g, k, w)) continue;
           s.wasg[id] = a; used.add(q); keep.add(a.lane);
@@ -981,14 +977,14 @@ export const sim2Part = (env) => {
           if (!this.waveOk(g, k, w)) { delete W[id]; p.goal = Sim.target(g, p, Sim.min(g)); p.gl = null; continue; }   // 본진이 맞기 시작하면 바깥 웨이브는 버리고 바로 돌아온다 (다음 10초 판단까지 기다리지 않는다)
           const ws = this.waveSpot(g, p, w, a.lane);
           // v3: 앞 웨이브가 죽어 '맨 앞 웨이브'가 멀리 뒤 웨이브로 바뀌면 목적지가 튄다 — 그 자리에 닿기 전엔 크게 튀는 갱신은 미룬다
-          if (g.v3 && p.goal && Sim.dist(ws, p.goal) > 6 && Sim.dist(p.pos, p.goal) > 2) continue;
+          if (p.goal && Sim.dist(ws, p.goal) > 6 && Sim.dist(p.pos, p.goal) > 2) continue;
           p.goal = ws; p.gl = null; } });
     },
     // v3: 혼자 상대 진영에 나가 있는 선수의 안전 판단 (2초마다, 14분부터). 실제 선수는 적 정글 · 미드가 안 보이면 깊이 들어가지 않는다
     //   빠진다: 보이는 적 2명 이상이 22 안 · 또는 적 4명 이상이 6초 넘게 안 보임 (근처 아군 15 안에 없을 때만). 빠진 뒤 20초는 다시 판단하지 않는다
     //   예전: 1 대 3 · 1 대 4로 잡혀 죽는 '혼자 끊김'이 후반 죽음의 큰 몫이었다
     isoSafe(g) {
-      const S = Sim; if (!g.v3 || g.t % 2 || S.min(g) < 14) return;
+      const S = Sim; if (g.t % 2 || S.min(g) < 14) return;
       const busy = S.busySet(g);
       g.pl.forEach(p => {
         if (p.dead || p.recall || p.tpCh || p.hold || busy.has(p) || (p.isoT || 0) > g.t) return;

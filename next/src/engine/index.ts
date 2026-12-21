@@ -44,9 +44,9 @@ export function createEngine(game: GameEnv, opts: EngineOpts = {}) {
   inst(base.ORDER[2][1]); inst(base.ORDER[3][1]); inst(base.ORDER[4][1]);
   Object.assign(Sim2, sim2Part(R));
   // 3) 옛 engine2.js 끝의 '엔진에 붙이기' 중 남은 두 개 (kit3.js가 이 위를 다시 감싼다)
-  const E = (g: Obj) => (g.v3 ? R.Sim3 : Sim2);
-  { const kt = R.Kits.tick.bind(R.Kits); R.Kits.tick = (g: Obj) => (g.v2 ? E(g).laneTick(g) : kt(g)); }
-  Sim.useUlt = (g: Obj, p: Obj) => { if (!g.v2) return Sim.useUltBase(g, p); p.cd2.R = g.t + E(g).cdReal(p, 'R'); p.ultAt = p.cd2.R; };
+  //    (3.0.0부터 모든 경기가 v3라 판단 엔진은 언제나 Sim3)
+  R.Kits.tick = (g: Obj) => R.Sim3.laneTick(g);
+  Sim.useUlt = (g: Obj, p: Obj) => { p.cd2.R = g.t + R.Sim3.cdReal(p, 'R'); p.ultAt = p.cd2.R; };
   for (const [, M] of combat.ORDER) inst(M);
   Object.assign(Sim, objcallPart(R));
   Object.assign(Sim, commentaryPart(R));
