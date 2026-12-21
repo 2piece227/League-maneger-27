@@ -1,4 +1,4 @@
-// @ts-nocheck — 5단계 1차 옮김: 옛 js/lines.js를 그대로 옮겼다. 엔진 조립이 미리 만든 빈 객체(Lines)를 채운다
+// 타입 검사 켬 (5단계 정리: 경기 상태 Game · 선수 MatchPlayer는 engine/types.ts, 나머지 인자는 아직 any) — 5단계 1차 옮김: 옛 js/lines.js를 그대로 옮겼다. 엔진 조립이 미리 만든 빈 객체(Lines)를 채운다
 // 중계 대사 모음. 엔진(matchsim · spells · kits · skills · waves)은 여기 키만 부르고, 문장은 전부 이 파일에 있다.
 // 2026-12 개편: 실제 LCK 한국어 중계 6경기 분석본(말투 종합)을 바탕으로 전부 새로 썼다. 실존 해설의 멘트를 그대로 옮기지 않고 유형과 리듬만 가져온다.
 //
@@ -29,16 +29,18 @@
 //   중계를 아예 끄려면 Lines.OFF = true (엔진은 그대로 돌고 g.comm만 비어 있다). 자세한 건 docs/commentary.md
 import { DMath } from '../../core/dmath';
 import { def } from '../combat/def';
+import { part } from '../types';
+import type { Game, MatchPlayer, Fight, Dict } from '../types';
 
 export const ENV = ["Sim", "Lines"] as const;
 
 // 옛 코드가 부르는 다른 엔진 객체. 이 파일이 설치될 때 아직 없는 것(뒤 파일이 만드는 Sim 등)은 나중에 link()로 다시 잇는다
-let Sim, Lines;
-export const link = (env) => { ({ Sim, Lines } = env); };
+let Sim: any, Lines: any;
+export const link = (env: Dict) => { ({ Sim, Lines } = env); };
 
-export const install = (env) => {
+export const install: any = (env: Dict) => {
   link(env);
-  def(Lines, {
+  def(Lines, part({
     OFF: false,
     // 중계진: 캐스터는 경기마다 하나를 고른다 (L 항목의 jin / castle 문장 묶음 이름과 같아야 한다)
     CASTERS: ['jin', 'castle'],
@@ -262,26 +264,26 @@ export const install = (env) => {
       comeback: { who: 'anal', all: ['{l:이} {gk}K까지 앞섰던 경기예요. 현상 유지만 해도 괜찮았는데, 그 플랜이 다 무너졌습니다.'], cloud: ['{l:이} {gk}K 앞섰던 경기를 뒤집었어요! 이게 롤이에요, 진짜!'] },
       pog: { who: 'anal', all: ['오늘 POG는 {p}. {c:으로} {kda:을} 기록했습니다.', 'POG는 {p} 선수가 될 것 같습니다. {c} {kda}, 결정적인 순간마다 있었거든요.'] },
     },
-    fill(s, v) {
-      return s.replace(/\{(\w+)(?::([가-힣]+))?\}/g, (m, k, j) => {
+    fill(s: any, v: any) {
+      return s.replace(/\{(\w+)(?::([가-힣]+))?\}/g, (m: any, k: any, j: any) => {
         const x = v[k] == null ? '' : String(v[k]); if (!j) return x;
         const P = this.JOSA[j]; return P ? Sim.josa(x, P[0], P[1]) : x + j;
       });
     },
     // 이번에 말할 해설: 왕자 · 구름 문장이 다 있으면 직전 해설자가 아닌 쪽을 70%로
-    voice(g, key) {
+    voice(g: Game, key: any) {
       const e = this.L[key]; if (!e) return null;
       if (e.who !== 'anal' || !e.cloud) return e.who;
       const last = g.lastAn || 'hype', other = last === 'anal' ? 'hype' : 'anal';
       return g.r() < .7 ? other : last;
     },
     // 이번 경기에서 쓸 문장 하나: 캐스터별 → 공통, 아직 안 한 말부터
-    text(g, key, v = {}, who) {
+    text(g: Game, key: any, v: any = {}, who: any) {
       const e = this.L[key]; if (!e || this.OFF) return null;
       g.ltKey = key;
       const pool = (e.who === 'cast' && g.caster && e[g.caster]) || (who === 'hype' && e.cloud) || e.all || e.jin || [];
-      const filled = pool.map(s => this.fill(s, v)), fresh = filled.filter(s => !(g.said || {})[s]);
+      const filled = pool.map((s: any) => this.fill(s, v)), fresh = filled.filter((s: any) => !(g.said || {})[s]);
       const L = fresh.length ? fresh : filled; return L.length ? L[Math.floor(g.r() * L.length)] : null;
     },
-  });
+  }));
 };

@@ -1,7 +1,7 @@
 // 경기 엔진 조립 (3.0.0): 옛 index.html이 <script> 순서로 하던 일을 한 함수에서
 //   1) 엔진 객체를 모두 빈 객체로 먼저 만든다 (서로 부르는 객체가 많아서, 채우기 전에 이름부터 있어야 한다)
 //   2) 옛 파일 순서대로 채운다 — 훅 · 챔피언 등록 · 중계 문구 · 감싸기 순서가 결과를 정한다
-//   3) 옛 파일 사이를 잇던 '엔진에 붙이기' 중 아직 한 벌로 합치지 않은 두 개(Kits.tick · Sim.useUlt)를 여기서 잇는다
+//   3) 옛 파일 사이를 잇던 '엔진에 붙이기'는 모두 제자리로 옮겼다 (Kits.tick → Sim3.laneTick 직접 · Sim.useUlt → kit3.ts, 5단계 정리)
 // 게임 쪽 객체(선수 · 코치 · 패치 · 일정 …)는 받아서 쓴다: 브라우저에서는 게임 전역, 서버 · 시험에서는 대역
 import { Rift as RiftMap, MAP } from './map';
 import { Vision as VisionC } from './vision';
@@ -43,10 +43,7 @@ export function createEngine(game: GameEnv, opts: EngineOpts = {}) {
   Object.assign(Sim, wavesPart(R));
   inst(base.ORDER[2][1]); inst(base.ORDER[3][1]); inst(base.ORDER[4][1]);
   Object.assign(Sim2, sim2Part(R));
-  // 3) 옛 engine2.js 끝의 '엔진에 붙이기' 중 남은 두 개 (kit3.js가 이 위를 다시 감싼다)
-  const E = (g: Obj) => (g.v3 ? R.Sim3 : Sim2);
-  { const kt = R.Kits.tick.bind(R.Kits); R.Kits.tick = (g: Obj) => (g.v2 ? E(g).laneTick(g) : kt(g)); }
-  Sim.useUlt = (g: Obj, p: Obj) => { if (!g.v2) return Sim.useUltBase(g, p); p.cd2.R = g.t + E(g).cdReal(p, 'R'); p.ultAt = p.cd2.R; };
+  // 3) 전투 v3 (옛 파일 순서 — 훅 · 챔피언 등록 순서가 결과를 정한다)
   for (const [, M] of combat.ORDER) inst(M);
   Object.assign(Sim, objcallPart(R));
   Object.assign(Sim, commentaryPart(R));

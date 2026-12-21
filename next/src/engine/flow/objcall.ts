@@ -1,5 +1,5 @@
-// @ts-nocheck — 4단계 1차 옮김: 옛 js/objcall.js(오브젝트 콜)를 그대로 옮겼다. 옛 파일은 Sim 함수 다섯 개를 감싸 덮었는데,
-//   여기서는 감싼 기본 판(objForBase · objectivesBase · objAwardBase · objBiteBase · decideRecallsBase, flow/core.ts)을 이름으로 부른다
+// 타입 검사 켬 (4단계 정리: 경기 상태 Game · 선수 MatchPlayer · 교전 Fight는 engine/types.ts, 나머지 인자는 아직 any) — 4단계: 옛 js/objcall.js(오브젝트 콜). 옛 파일은 Sim 함수 다섯 개(objFor · objectives · objAward · objBite · decideRecalls)를 감싸 덮었다
+//   4단계 정리: 감싸던 기본 판(core.ts의 …Base)을 각 함수 안에 합쳤다 — 이제 이 다섯 함수는 여기 한 곳에만 있다
 // 오브젝트 콜 (0.3.1): 팀 단위로 '간다'를 정하고, 정한 뒤에는 끝까지 친다
 //  예전 문제 (베타 피드백 · 엔진 계측 18경기):
 //   · 바론을 치기 시작한 141번 중 23번만 먹었다 (드래곤 139→79, 전령 61→14). 나머지는 치다가 그냥 떠났다
@@ -9,15 +9,16 @@
 //  이제: 팀이 이유(인원 우위 · 상대 정글 위치 · 골드 · 영혼 · 라인 주도권 · 시간)를 갖고 콜을 하고, 콜한 뒤에는
 //   상대가 실제로 더 많이 붙거나 한타에서 밀릴 때만 포기한다 (포기도 해설). 치는 동안은 체력이 깎여도 귀환하지 않는다
 import { DMath } from '../../core/dmath';
+import { part } from '../types';
+import type { Game, MatchPlayer, Fight, Dict } from '../types';
 
 const OBJS = ['drag', 'grubs', 'herald', 'baron'];
-const cm = (ob, k) => ob.cm && ob.cm[k];
-const deadN = (g, k) => g.pl.filter(q => q.side === k && q.dead).length;
+const cm = (ob: any, k: any) => ob.cm && ob.cm[k];
+const deadN = (g: Game, k: any) => g.pl.filter((q: MatchPlayer) => q.side === k && q.dead).length;
 
-export const objcallPart = (env) => {
-  const { Sim, Sim2, Sim3, Rift, Lines } = env, S = Sim;
-  const E = g => (g.v3 && typeof Sim3 !== 'undefined' ? Sim3 : Sim2);
-  const spot = (g, p, o) => { const pit = Rift.pos(S.PIT[o]); return [pit[0] + p.off[0], pit[1] + p.off[1]]; };
+export const objcallPart = (env: Dict) => {
+  const { Sim, Sim2, Sim3, Rift, Lines, CStats } = env, S = Sim;
+  const spot = (g: Game, p: MatchPlayer, o: any) => { const pit = Rift.pos(S.PIT[o]); return [pit[0] + p.off[0], pit[1] + p.off[1]]; };
   Object.assign(Lines.L, {
     ocDead: { who: 'anal', all: ['{t}, 상대 {n}명이 없는 틈을 놓치지 않네요. 바로 {o:으로} 가는 것 같습니다.', '인원 차이가 납니다. {t:이} {o:을} 치러 들어가요.'], cloud: ['{n}명 없어요! {t}, {o} 바로 가요, 바로 가요!'] },
     ocJgl: { who: 'anal', all: ['상대 정글 {p:이} 반대편에서 보였어요. {t}, 지금 {o:을} 치는 게 맞아 보입니다.', '{p:이} 멀리 있는 걸 확인했거든요. {t:이} {o:으로} 향합니다.'], cloud: ['{p} 반대쪽에 찍혔어요! {t}, {o} 쳐요, 쳐요!'] },
@@ -31,16 +32,16 @@ export const objcallPart = (env) => {
     ocAbort: { who: 'anal', all: ['{t}, 상대가 합류하자 {o:을} 포기하고 빠집니다. 무리하지 않는 판단으로 보입니다.', '{o:은} 여기까지. {t:이} 숫자에서 밀리니까 바로 빠지네요.'], cloud: ['{t} 빠져요! 상대 다 왔어요, {o:은} 포기!', '빠져, 빠져! {o} 욕심내면 안 돼!'] },
     ocAbortLost: { who: 'anal', all: ['앞에서 싸움을 졌어요. {t:은} {o:을} 치던 걸 멈추고 물러날 수밖에 없어 보입니다.'] },
   });
-  return {
+  return part({
 
     // 콜할 때 붙일 이유: 실제로 맞는 것 중 가장 강한 것 하나
-    ocWhy(g, k, o) {
+    ocWhy(g: Game, k: any, o: any) {
       const o2 = this.other(k), m = this.min(g), my = g.side[k], op = g.side[o2], dO = deadN(g, o2) - deadN(g, k), lead = this.lead(g, k);
       if (dO >= 2) return ['ocDead', { n: dO }];
-      const jg = g.pl.find(p => p.side === o2 && p.role === 'JGL');
+      const jg = g.pl.find((p: MatchPlayer) => p.side === o2 && p.role === 'JGL');
       if (jg && jg.dead) return ['ocJglDead', {}];
-      if (o === 'drag' && !this.elder(g) && my.drag.length === 3) return ['ocSoul', { n: 3 }];
-      if (o === 'drag' && !this.elder(g) && op.drag.length >= 2) return ['ocDeny', { n: op.drag.length }];
+      if (o === 'drag' && !this.elder(g) && my!.drag.length === 3) return ['ocSoul', { n: 3 }];
+      if (o === 'drag' && !this.elder(g) && op!.drag.length >= 2) return ['ocDeny', { n: op!.drag.length }];
       const pit = Rift.pos(this.PIT[o]);
       if (jg && !jg.recall && this.dist(jg.pos, pit) > 70 && (typeof Sim2 === 'undefined' || !Sim2.known || Sim2.known(g, k, jg))) return ['ocJgl', { p: jg.name }];
       if (lead >= 2500) return ['ocLead', { gk: Math.round(lead / 1000) }];
@@ -51,14 +52,32 @@ export const objcallPart = (env) => {
     },
 
     // 선수 이동: 팀이 콜한 오브젝트면 다른 조건 없이 둥지로 (포기 직후 30초는 다시 가지 않는다)
-    objFor(g, p, m) {
+    objFor(g: Game, p: MatchPlayer, m: any) {
       for (const o of OBJS) {
         const ob = g.obj[o]; if (!ob || !cm(ob, p.side) || !this.objUp(g, o)) continue;
         const roles = o === 'baron' || m >= 20 ? null : this.OBJ_ROLES[o];
         if (roles && !roles.includes(p.role) && this.dist(p.pos, Rift.pos(this.PIT[o])) > 30) continue;
         return spot(g, p, o);
       }
-      const r = this.objForBase(g, p, m);
+      const r = ((g: Game, p: MatchPlayer, m: any) => {
+      for (const o of ['drag', 'grubs', 'herald', 'baron']) {
+        const ob = g.obj[o]; if (!ob.at || (ob.until && g.t >= ob.until)) continue;
+        const pri = this.objPri(g, p.side, o), vis = ({ deep: 20, norm: 0, home: -20 } as Dict)[g.side[p.side]!.ins.vision];
+        const go = (ob.go && ob.go[p.side]) || ob.at, early = ((p.role === 'JGL' && p.tac === 'obj') || (p.role === 'MID' && p.tac === 'join') ? 40 : 0) + pri * 30 + vis;   // 우선 오브젝트·깊은 시야는 먼저 자리 잡는다
+        const win = m < 14 ? (['TOP', 'MID', 'BOT'].includes(p.role) ? this.OBJ_EARLY_LANER : this.OBJ_EARLY) : this.OBJ_SETUP + early;   // 14분 전에는 라인을 오래 비우지 않는다 (예전에는 교전 중시면 첫 용 2분 30초 전부터 다 모여 라인을 버렸다 — 베타 피드백)
+        if (o === 'baron' ? !this.baronCall(g, p.side) || g.t < go - 30 - early : go - g.t > win) continue;
+        const roles = m >= 20 && o === 'drag' ? ['JGL', 'MID', 'BOT', 'SUP', p.tac === 'split' ? '' : 'TOP'] : this.OBJ_ROLES[o];
+        if (!roles.includes(p.role)) continue;
+        if (ob.cede && ob.cede[p.side] > g.t) continue;   // 방금 밀려서 내준 오브젝트
+        // 많이 밀리거나 2명 이상 죽었으면 내준다
+        const k = p.side, deadK = g.pl.filter((q: MatchPlayer) => q.side === k && q.dead).length, deadO = g.pl.filter((q: MatchPlayer) => q.side !== k && q.dead).length;
+        if (o !== 'baron' && (deadK - deadO >= 2 || (1 / (1 + DMath.exp(-(this.tpow(g, k) - this.tpow(g, this.other(k))) / 13)) < (pri > 0 ? .17 : pri < 0 ? .36 : .24)))) continue;   // 우선 오브젝트는 끝까지, 나머지는 쉽게 내준다
+        const pit = Rift.pos(this.PIT[o]), spot = [pit[0] + p.off[0], pit[1] + p.off[1]];
+        const door = Rift.MOUTH[this.PIT[o]] || pit;
+        return g.t >= go ? spot : this.objWait(o, p.side, p.off);             // 준비가 끝나기 전에는 둥지 입구 앞 강가에서 대기 (둥지 뒤 정글 벽 너머가 아니라)
+      }
+      return null;
+    })(g, p, m);
       if (!r) return r;
       // 포기 직후에는 같은 오브젝트로 바로 돌아가지 않는다
       for (const o of OBJS) { const ob = g.obj[o]; if (ob && ob.quit && ob.quit[p.side] > g.t) { const pit = Rift.pos(this.PIT[o]); if (this.dist(r, pit) < 20) return null; } }
@@ -66,53 +85,146 @@ export const objcallPart = (env) => {
     },
 
     // 진행: 처음 치기 시작한 팀이 콜 → 해설 · 콜한 팀은 상대가 더 많이 붙거나 싸움에서 밀리면 포기
-    objectives(g, m) {
+    objectives(g: Game, m: any) {
       const before = {};
-      OBJS.forEach(o => { const ob = g.obj[o]; if (ob) before[o] = { B: (ob.prog || {}).B || 0, R: (ob.prog || {}).R || 0 }; });
-      this.objectivesBase(g, m);
+      OBJS.forEach((o: any) => { const ob = g.obj[o]; if (ob) (before as Dict)[o] = { B: (ob.prog || {}).B || 0, R: (ob.prog || {}).R || 0 }; });
+      ((g: Game, m: any) => {
+      for (const o of ['drag', 'grubs', 'herald', 'baron']) {
+        if (!this.objUp(g, o) || g.over) continue;
+        const ob = g.obj[o], pit = Rift.pos(this.PIT[o]), ready = (k: any) => g.t >= ((ob.go && ob.go[k]) || ob.at);
+        // 리셋: 치던 팀이 둥지 근처를 모두 떠나 8초가 지나면 체력이 다시 다 찬다 (실제 게임의 어그로 풀림)
+        for (const k of ['B', 'R']) { const hp = ob.prog[k] || 0; if (this.near(g, k, pit, 16).length) (ob.hitT ||= {})[k] = g.t; if (hp > 0 && g.t - ((ob.hitT || {})[k] ?? g.t) > 8) { ob.prog[k] = 0; if (hp >= this.objNeed(g, o) * .4 && g.r() < .5) this.line(g, 'objReset', { o: this.OBJ[o], t: g.side[k]!.t.short }); } }
+        const door = Rift.MOUTH[this.PIT[o]] || pit, inPit = (k: any) => this.near(g, k, pit, 16).filter((p: MatchPlayer) => this.reach(p.pos, door, 7));   // 둥지 안이나 입구 앞까지 온 선수만 (벽 건너편은 아직 안 온 것)
+        const nb = ready('B') ? inPit('B') : [], nr = ready('R') ? inPit('R') : [];
+        const hitters = (ps: any) => ps.filter((p: MatchPlayer) => Rift.los(p.pos, pit) ? this.dist(p.pos, pit) <= 12 : Rift.wdist(p.pos, pit) <= 12);   // 실제로 몬스터를 치는 선수: 둥지 안 · 벽에 가리지 않은 곳
+        let wk = null;
+        if (g.fights.some((f: any) => this.dist(f.at, pit) < 22)) continue;          // 둥지 앞에서 싸우는 중에는 못 친다
+        if (nb.length && nr.length && !ob.fought) {
+          ob.fought = true;                                              // 오브젝트 한타는 생성마다 한 번
+          this.fightAt(g, Rift.MOUTH[this.PIT[o]] || pit, 20, { where: `${this.OBJ[o]} 앞` });
+          continue;
+        } else if (nb.length && nr.length) {
+          const db = this.tpow(g, 'B', nb) + nb.length * 6 - this.tpow(g, 'R', nr) - nr.length * 6, k = db > 0 || (db === 0 && g.r() < .5) ? 'B' : 'R';
+          this.near(g, this.other(k), pit, 20).forEach((p: MatchPlayer) => this.retreat(g, p, 16)); (ob.cede ||= {})[this.other(k)] = g.t + 45;   // v3: 밀린 팀은 45초 동안 이 오브젝트를 내준다 (다시 걸어 들어왔다 또 빠지는 오락가락 방지)
+          ob.prog[k] = (ob.prog[k] || 0) + this.objHit(g, o, hitters(k === 'B' ? nb : nr)); (ob.hitT ||= {})[k] = g.t; if (ob.prog[k] >= this.objNeed(g, o)) wk = k;
+        } else for (const [k, ps] of [['B', nb], ['R', nr]]) {
+          const hs = hitters(ps); if (!hs.length) continue;
+          ob.prog[k] = (ob.prog[k] || 0) + this.objHit(g, o, hs); (ob.hitT ||= {})[k] = g.t;
+          if (ob.prog[k] >= this.objNeed(g, o)) { wk = k; if (g.r() < .5 && !(o === 'grubs' && (ob.left ?? 3) > 1)) this.line(g, 'objFree', { w: g.side[k]!.t.short, l: g.side[this.other(k)]!.t.short, o: this.OBJ[o] }); }
+        }
+        if (!wk) continue;
+        this.objAward(g, o, wk);
+      }
+    })(g, m);
       if (g.over) return;
       for (const o of OBJS) {
         const ob = g.obj[o]; if (!ob) continue;
         if (!this.objUp(g, o)) { ob.cm = null; continue; }
         const pit = Rift.pos(this.PIT[o]);
         for (const k of ['B', 'R']) {
-          const now = (ob.prog || {})[k] || 0, was = (before[o] || {})[k] || 0;
+          const now = (ob.prog || {})[k] || 0, was = ((before as Dict)[o] || {})[k] || 0;
           if (!cm(ob, k) && was === 0 && now > 0) {
             (ob.cm ||= {})[k] = { t: g.t };
             const [key, v] = this.ocWhy(g, k, o);
-            if (!(o === 'grubs' && (ob.left ?? 3) < 3)) this.line(g, key, Object.assign({ t: g.side[k].t.short, o: this.OBJ[o] }, v));
+            if (!(o === 'grubs' && (ob.left ?? 3) < 3)) this.line(g, key, Object.assign({ t: g.side[k]!.t.short, o: this.OBJ[o] }, v));
             continue;
           }
           const c = cm(ob, k); if (!c) continue;
           // 포기 판단: 둥지 근처 상대가 우리보다 2명 이상 많거나, 둥지 앞 싸움에서 크게 밀리거나, 우리가 다 떠났을 때
           const us = this.near(g, k, pit, 22), them = this.near(g, this.other(k), pit, 26);
-          const lost = g.fights.some(f => this.dist(f.at, pit) < 22) && us.length && them.length && typeof Sim2 !== 'undefined' && Sim2.pWin && Sim2.pWin(g, us, them) < .3;
+          const lost = g.fights.some((f: any) => this.dist(f.at, pit) < 22) && us.length && them.length && typeof Sim2 !== 'undefined' && Sim2.pWin && Sim2.pWin(g, us, them) < .3;
           const out = them.length - us.length >= 2 && now < this.objNeed(g, o) * .75;
           const gone = !us.length && g.t - c.t > 25;
           if (lost || out || gone) {
             ob.cm[k] = null; (ob.quit ||= {})[k] = g.t + 30;
-            if (!gone) this.line(g, lost ? 'ocAbortLost' : 'ocAbort', { t: g.side[k].t.short, o: this.OBJ[o] });
-            us.forEach(p => this.retreat && this.retreat(g, p, 18));
+            if (!gone) this.line(g, lost ? 'ocAbortLost' : 'ocAbort', { t: g.side[k]!.t.short, o: this.OBJ[o] });
+            us.forEach((p: MatchPlayer) => this.retreat && this.retreat(g, p, 18));
           }
         }
       }
     },
     // 오브젝트를 먹으면 콜도 끝 (engine2.js가 g.v2면 Sim2 · Sim3로 넘기던 것까지 합침)
-    objAward(g, o, wk, ...a) { const r = E(g).objAward(g, o, wk, a[0], (...x) => this.objAwardBase(...x)); const ob = g.obj[o]; if (ob) ob.cm = null; return r; },
+    objAward(g: Game, o: any, wk: any, ...a: any[]) { const r = Sim3.objAward(g, o, wk, a[0], (g: Game, o: any, wk: any, thief0: any) => {
+      const ob = g.obj[o], pit = Rift.pos(this.PIT[o]);
+      // 오브젝트 도둑: 상대가 치는 걸 가로챈다
+      const thief = thief0 || this.near(g, this.other(wk), pit, 12).find((p: MatchPlayer) => Rift.los(p.pos, pit) && (p.fx || {}).steal && g.r() < p.fx.steal);   /* thief0: 강타 스틸 (v2) */
+      if (thief) { (this.line(g, 'steal', { p: thief.name, o: this.OBJ[o] }), this.line(g, 'stealHype', { p: thief.name })); wk = thief.side; g._stl = thief; }
+      const s = g.side[wk];
+      ob.prog = {}; ob.hitT = {}; if (o !== 'grubs' || (ob.left ?? 3) <= 1) ob.fought = false;
+      if (o === 'drag') {
+        if (this.elder(g)) {
+          // 영혼이 나온 뒤에는 장로 드래곤: 2분 30초 동안 강력한 버프
+          s!.elder = (s!.elder || 0) + 1; s!.elderUntil = g.t + 150;
+          this.mark(g, wk, 'drag', 'dragon_elder', '장로 드래곤 처치');
+          (this.line(g, 'elder', { t: s!.t.short }), this.crisis(g, 'elderLost', { d: g.side[this.other(wk)]!.t.short }));
+          ob.at = g.t + 360; this.objGo(g, ob);
+        } else {
+          const n = g.side.B!.drag.length + g.side.R!.drag.length, d = g.dragSeq[Math.min(n, 2)]; s!.drag.push(d);
+          this.mark(g, wk, 'drag', d[1], `${d[0]} 드래곤 처치`);
+          if (s!.drag.length === 3) this.line(g, 'drag3', { t: s!.t.short });
+          if (s!.drag.length === 4) { (this.line(g, 'soul', { t: s!.t.short, d: d[0] }), this.line(g, 'soulWhy', { t: s!.t.short })); ob.at = g.t + 360; }
+          else ob.at = g.t + 330;
+          this.objGo(g, ob);
+        }
+      } else if (o === 'grubs') {
+        // 유충 3마리는 한 마리씩: 상대가 오면 나눠 먹기도 한다
+        ob.left = (ob.left ?? 3) - 1; s!.grubs++;
+        this.mark(g, wk, 'grubs', 'grub', `공허 유충 처치 (${3 - ob.left}/3)`);
+        if (ob.left > 0) return wk;
+        const o2 = g.side[this.other(wk)];
+        if (o2!.grubs) this.line(g, 'grubs', { a: s!.t.short, an: s!.grubs, b: o2!.t.short, bn: o2!.grubs });
+        ob.at = null;
+      }
+      else if (o === 'herald') { s!.herald++; s!.heraldReady = g.t + 150; this.mark(g, wk, 'herald', 'riftherald', '전령 처치'); ob.at = null; s!.push = { lane: g.r() < .5 ? 'top' : 'mid', until: g.t + 60 }; s!.heraldLane = s!.push.lane; this.line(g, 'herald', { t: s!.t.short, lane: this.laneKo(s!.push.lane) }); }
+      else {
+        s!.baron++; s!.baronUntil = g.t + 180; g.pl.forEach((p: MatchPlayer) => { if (p.side === wk && !p.dead) p.baronUntil = g.t + 180; });   /* 살아 있던 선수만 (죽으면 사라진다) */ this.mark(g, wk, 'baron', 'baron', '바론 처치'); ob.at = g.t + 420; this.objGo(g, ob);
+        // 사람을 잃어 가며 먹은 바론이면 '상처뿐인 바론'
+        const hurt = g.pl.filter((p: MatchPlayer) => p.side === wk && p.dead).length >= 2;
+        (this.line(g, hurt ? 'baronHurt' : 'baron', { t: s!.t.short }), !hurt && g.r() < .5 && this.line(g, 'baronWhy', { l: g.side[this.other(wk)]!.t.short }));
+        s!.push = { lane: ['mid', 'bot', 'top'].sort((a: any, b: any) => g.side[this.other(wk)]!.towers[a] - g.side[this.other(wk)]!.towers[b])[0], until: g.t + 170 };
+      }
+      s!.reset = g.t;   // 오브젝트 뒤에는 다 같이 귀환해서 정비
+      return wk;
+    }); const ob = g.obj[o]; if (ob) ob.cm = null; return r; },
 
     // 오브젝트에 맞아도 30% 아래로는 안 깎는다 (예전 20% → 25% 미만이면 무조건 귀환이라 치던 도중 빠졌다)
-    objBite(g, o, ps) { const keep = ps.map(p => p.hp); this.objBiteBase(g, o, ps); ps.forEach((p, i) => { if (p.hp < .3) p.hp = Math.min(keep[i], .3); }); },
+    objBite(g: Game, o: any, ps: any) { const keep = ps.map((p: MatchPlayer) => p.hp); ((g: Game, o: any, ps: any) => {
+      const m = this.min(g), base = o === 'baron' || (o === 'drag' && this.elder(g)) ? 260 + 10 * Math.max(0, m - 20) : o === 'drag' ? 110 + 7 * m : o === 'herald' ? 150 + 6 * m : 45 + 3 * m;
+      const tk = ps.slice().sort((a: any, b: any) => (+(b.kind === 'tank') - +(a.kind === 'tank')) || (+(b.role === 'JGL') - +(a.role === 'JGL')) || b.hp - a.hp)[0];
+      const bite = (p: MatchPlayer, d: any) => { const S = CStats.now(p); if (!S) return; const fr = d * 100 / (100 + S.arm) / S.maxHP; p.hp = Math.max(Math.min(p.hp, .2), p.hp - fr); };
+      bite(tk, base);
+      if (o === 'baron') ps.forEach((p: MatchPlayer) => { if (p !== tk) bite(p, base * .25); });
+    })(g, o, ps); ps.forEach((p: MatchPlayer, i: any) => { if (p.hp < .3) p.hp = Math.min(keep[i], .3); }); },
 
     // 귀환: 콜한 오브젝트를 치는 중이면 체력이 적어도(15% 이상) 귀환하지 않는다
-    decideRecalls(g, m) {
-      const hold = [];
-      g.pl.forEach(p => {
+    decideRecalls(g: Game, m: any) {
+      const hold: any = [];
+      g.pl.forEach((p: MatchPlayer) => {
         if (p.dead || p.recall || p.hp < .15) return;
-        const on = OBJS.some(o => { const ob = g.obj[o]; return ob && cm(ob, p.side) && this.objUp(g, o) && this.dist(p.pos, Rift.pos(this.PIT[o])) < 24; });
+        const on = OBJS.some((o: any) => { const ob = g.obj[o]; return ob && cm(ob, p.side) && this.objUp(g, o) && this.dist(p.pos, Rift.pos(this.PIT[o])) < 24; });
         if (on) hold.push(p);
       });
-      const keep = hold.map(p => [p, p.hp]); keep.forEach(([p]) => { p.hp = Math.max(p.hp, .5); });
-      try { this.decideRecallsBase(g, m); } finally { keep.forEach(([p, h]) => { p.hp = h; }); }
+      const keep: any = hold.map((p: MatchPlayer) => [p, p.hp]); keep.forEach(([p]: any) => { p.hp = Math.max(p.hp, .5); });
+      try { ((g: Game, m: any) => {
+      g.pl.forEach((p: MatchPlayer) => {
+        if (p.dead || p.recall) return;
+        const s = g.side[p.side];
+        if (this.dist(p.pos, this.fountain(p.side)) < 14) return;
+        if (this.near(g, this.other(p.side), p.pos, 14).length) return;            // 적이 근처에 있으면 못 탄다
+        if (this.danger(g, p.side, p.pos, 3, true)) return;                        // 상대 포탑 앞에서는 안 탄다 (먼저 빠진다)
+        const th = this.threat(g, p.side), rush = th && this.dist(p.pos, th.st.pos) > 45;   // 본진이 위험한데 멀리 있으면 바로 귀환
+        const hurt = p.hp < .45 && !g.fights.some((f: any) => this.dist(f.at, p.pos) < 20);   // 싸움 뒤 체력이 없으면 오브젝트를 기다리지 않고 귀환
+        const busy = !rush && !hurt && ((s!.push && s!.push.until > g.t) || this.objFor(g, p, m) || (p.jq[0] && p.jq[0].kind === 'gank') || this.threat(g, this.other(p.side)));
+        const money = this.free(p) >= Math.max(m < 14 ? 1250 : 1100, this.nextCost(p)) && g.t - p.lastBack >= (m < 14 ? 180 : 210) && m >= 3.3;
+        const reset = g.t - s!.reset < 25 && g.t - p.lastBack > 60;
+        const oom = p.mpMax && p.mpCur < p.mpMax * .15 && m >= 3;   // 마나가 바닥나면 귀환
+        if (p.hp < .25 || rush || (oom && !busy) || (!busy && (reset || (money && g.r() < .35)))) {
+          const ch = this.baronOn(g, p) ? Math.ceil(this.RECALL_CH / 2) : this.RECALL_CH;   // 바론 버프: 강화 귀환 (절반, 버프 가진 선수만)
+          p.recall = g.t + ch; p.jq = []; p.hold = null;
+          g.fx.push({ type: 'recall', side: p.side, at: [...p.pos], t: g.t, dur: ch, empowered: ch < this.RECALL_CH });
+        }
+      });
+    })(g, m); } finally { keep.forEach(([p, h]: any) => { p.hp = h; }); }
     },
-  };
+  });
 };

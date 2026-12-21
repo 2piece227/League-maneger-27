@@ -369,21 +369,7 @@ export function install2() {
 
 // ---------- 연결 ----------
 (() => {
-  // 밴픽 데이터: 숨은 카드 포지션 열기 (공식전에 등장했거나 우리가 알면)
-  const share0 = $.Draft.share.bind($.Draft);
-  $.Draft.share = function (c) {
-    const r = share0(c); if (!$.App.state || !$.App.state.meta2) return r;
-    const add = Meta2.live().filter(x => x.c === c && x.stage !== 'nerfed' && (x.stage !== 'hidden' || Meta2.knows(Meta2.my(), x)));
-    if (!add.length) return r; const o = { ...r }; add.forEach(x => { o[x.role] = Math.max(o[x.role] || 0, .4); }); return o;
-  };
-  // 메타 등급 · 화면: 우리 팀이 인식하는 메타 (예전: 14일 달력 무작위 흔들림)
-  $.Draft.metaNow = function (c) { return Meta2.seen($.Roster.team(), c); };
-  // 실제 강도 순위 (경기 엔진의 메타 보정 · 추천 값): 패치까지 반영
-  $.Draft.metaMap = function () {
-    const key = $.Clock.today() + ':' + Patch.st().list.length; if (this._meta && this._metaK === key) return this._meta;
-    const ranked = $.Champions.list.map(ch => [ch.id, Meta2.target(ch.id)]).filter(([, g]) => g > 0).sort((a, b) => b[1] - a[1]);
-    this._meta = {}; ranked.forEach(([c], i) => { this._meta[c] = Math.pow(1 - i / ranked.length, 1.6); }); this._metaK = key; return this._meta;
-  };
+  // 밴픽 쪽(share · metaNow · metaMap)은 밴픽 모듈(draft/ai.ts)이 Meta2를 직접 읽는다 (6단계 정리)
   // 공식전 기록
   if (flatSeries()) seriesAfter.meta = (id, series) => Meta2.record(id, series);   // 시즌 모듈의 recordSeries에서 (season.ts)
   else { const rec0 = $.Season.recordSeries.bind($.Season);
