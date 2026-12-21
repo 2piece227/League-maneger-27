@@ -110,7 +110,7 @@
     // R 직조자의 벽: 전장 합류 궁 (운영 엔진이 싸움 밖에서 쓴다). 효과: 지나는 길의 챔피언을 옆으로 밀고 4초 벽
     R: { shape: 'line', r: 2500, w: 200, spd: 1500, hit: 'sure', use: ['peel', 'engage'],   // 싸움 안: 벽으로 적을 갈라 밀어낸다 (합류는 운영 엔진)
       fx: [{ move: 'away', d: 1.2 }],
-      after: [{ call(g, c) { const a = c.a, dx = c.to[0] - a.pos[0], dy = c.to[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, mid = [(a.pos[0] + c.to[0]) / 2, (a.pos[1] + c.to[1]) / 2];
+      after: [{ call(g, c) { const a = c.a, dx = c.to[0] - a.pos[0], dy = c.to[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, mid = [(a.pos[0] + c.to[0]) / 2, (a.pos[1] + c.to[1]) / 2];
         (g.k3w ||= []).push({ at: mid, from: [mid[0] - dy / Lh, mid[1] + dx / Lh], len: Math.min(2500 / 150, Lh), until: K.t(g) + 4 + Lh * 150 / 1500, side: a.side }); } }] },
   });
 
@@ -120,7 +120,7 @@
   // E 암살자의 길: 바로 옆(300유닛 안) 지형을 넘어 최대 800유닛. 같은 지형은 160/135/110/85/60초 동안 다시 못 넘는다
   const hopOf = (g, a, foes) => {
     const t = K.t(g), k = K.st(a), used = (k.hops || []).filter(h => h.until > t), n = nearest(a, foes || []), home = Sim.fountain(a.side), dirs = [];
-    const push = (x, y) => { const Lh = Math.hypot(x, y); if (Lh > .01) dirs.push([x / Lh, y / Lh]); };
+    const push = (x, y) => { const Lh = DMath.hypot(x, y); if (Lh > .01) dirs.push([x / Lh, y / Lh]); };
     push(home[0] - a.pos[0], home[1] - a.pos[1]); if (n) push(a.pos[0] - n.pos[0], a.pos[1] - n.pos[1]);
     for (const [dx, dy] of [...dirs, ...dirs.map(([x, y]) => [x * .7 - y * .7, x * .7 + y * .7]), ...dirs.map(([x, y]) => [x * .7 + y * .7, -x * .7 + y * .7])]) {
       let w0 = null; for (let s = .25; s <= 2 + 1e-6; s += .25) { const q = [a.pos[0] + dx * s, a.pos[1] + dy * s]; if (K.isWall(g, q)) { w0 = [q, s]; break; } }
@@ -293,7 +293,7 @@
       when(g, f, a, foes, us) { const al = us.filter(q => q !== a && !q.dead && D(q, a) < 950 / 150 + 1 && Sim3.incoming(g, q, foes) > 0).sort((x, y) => x.hp - y.hp)[0]; return al && (al.hp < .6 || Sim.isCarry(al)) ? { v: .25 + (1 - al.hp) * .3, tg: al, to: [...al.pos], ally: [al] } : null; } },
     // E 사슬 채찍: 우리 딜러를 무는 적은 밀어내고, 아니면 끌어온다
     E: { shape: 'line', r: 500, w: 220, spd: 2000, hit: 'sure', ct: .25,
-      hits(a, to, tg, foes) { const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, s0 = [a.pos[0] - dx / Lh * 1.8, a.pos[1] - dy / Lh * 1.8], s1 = [a.pos[0] + dx / Lh * (500 / 150 + .5), a.pos[1] + dy / Lh * (500 / 150 + .5)]; return foes.filter(q => Sim3.seg(s0, s1, q.pos) < 220 / 300 + .7); },
+      hits(a, to, tg, foes) { const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, s0 = [a.pos[0] - dx / Lh * 1.8, a.pos[1] - dy / Lh * 1.8], s1 = [a.pos[0] + dx / Lh * (500 / 150 + .5), a.pos[1] + dy / Lh * (500 / 150 + .5)]; return foes.filter(q => Sim3.seg(s0, s1, q.pos) < 220 / 300 + .7); },
       fx: [{ dmg: 'E' },
         { call(g, c, q) { const peel = (c.us || []).some(x => x !== c.a && Sim.isCarry(x) && D(x, q) < 3); K.push(g, c.a, q, { dir: peel ? 'away' : 'toward', d: 1.33, up: .25 }, c); K.add(g, q, 'ms', -by(c.a, 'E', [.2, .25, .3, .35, .4]), 1, c.a, { id: 'thE' }); } }],
       bonus(g, a, tg) { return (tg.dash || 0) >= g.t ? .15 : 0; } },
@@ -585,7 +585,7 @@
   const purge = (g, a, q) => { const k = K.st(a); k.pm = { q, until: K.t(g) + 5 }; };
   // 다리 6개는 방향이 고정(맵 기준 60도씩)이고 다리마다 재사용 대기 30~2.5초. 대상이 있는 방향의 다리가 쉬고 있으면 쏜다
   //  → 같은 자리에서 같은 적만 치면 한 다리만 돌고, 움직이며(상대를 돌며) 치면 여러 다리가 번갈아 쏜다
-  const legOf = (a, v) => { const an = Math.atan2(v.pos[1] - a.pos[1], v.pos[0] - a.pos[0]); return ((Math.floor((an + Math.PI) / (Math.PI / 3)) % 6) + 6) % 6; };
+  const legOf = (a, v) => { const an = DMath.atan2(v.pos[1] - a.pos[1], v.pos[0] - a.pos[0]); return ((Math.floor((an + Math.PI) / (Math.PI / 3)) % 6) + 6) % 6; };
   const leg = (g, a, v) => {
     const k = K.st(a), t = K.t(g), i = legOf(a, v), cd = (k.legs ||= [0, 0, 0, 0, 0, 0]); if (t < cd[i] - 1e-6 || v.dead) return;
     cd[i] = t + L(a, 30, 2.5);
@@ -683,7 +683,7 @@
       cd(a, r) { const b = [4, 3.5, 3, 2.5, 2][r - 1]; return K.g && K.is(a, 'vayR', K.t(K.g)) ? b * (1 - by(a, 'R', [.3, .4, .5])) : b; },
       self: [{ call(g, c) {
         const a = c.a, foes = c.foes || [], m = foes.filter(q => !q.dead && q.rng < 5 && D(q, a) < 3).sort((x, y) => D(x, a) - D(y, a))[0];
-        if (m) { const dx = a.pos[0] - m.pos[0], dy = a.pos[1] - m.pos[1], Lh = Math.hypot(dx, dy) || 1; Sim3.move(g, a, Sim.clampP([a.pos[0] + dx / Lh * 2, a.pos[1] + dy / Lh * 2])); }
+        if (m) { const dx = a.pos[0] - m.pos[0], dy = a.pos[1] - m.pos[1], Lh = DMath.hypot(dx, dy) || 1; Sim3.move(g, a, Sim.clampP([a.pos[0] + dx / Lh * 2, a.pos[1] + dy / Lh * 2])); }
         else if (c.tg && c.tg.side !== a.side) { const d = D(c.tg, a); if (d > a.rng) Sim3.moveToward(g, a, c.tg.pos, Math.min(2, d - a.rng + .3)); }
         if (finalHour(g, a)) K.add(g, a, 'stealth', 1, 1, a, { id: 'vayQs' });
         atkReset(a);
@@ -694,7 +694,7 @@
     E: { shape: 'target', r: 550, spd: 2200, hit: 'sure',
       fx: [{ dmg: 'E', x: .4 }, { call(g, c, q) { const t = silver(g, c.a, q); if (t) hurt(g, c.a, q, { t }, 'W'); } },
         { move: 'away', d: 475 / 150, wall: [{ cc: 'stun', dur: 1.5 }, { dmg: 'E', x: .6 }] }],
-      bonus(g, a, tg) { const dx = tg.pos[0] - a.pos[0], dy = tg.pos[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1; for (const k of [.5, 1, 1.5, 2, 2.5, 3.2]) if (K.blocked(g, [tg.pos[0] + dx / Lh * k, tg.pos[1] + dy / Lh * k])) return .45; return (tg.rng < 5 && D(tg, a) < 2.5) ? .15 : -.08; } },
+      bonus(g, a, tg) { const dx = tg.pos[0] - a.pos[0], dy = tg.pos[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1; for (const k of [.5, 1, 1.5, 2, 2.5, 3.2]) if (K.blocked(g, [tg.pos[0] + dx / Lh * k, tg.pos[1] + dy / Lh * k])) return .45; return (tg.rng < 5 && D(tg, a) < 2.5) ? .15 : -.08; } },
     R: { shape: 'self', kind: 'self', hit: 'sure', fx: [],
       self: [{ call(g, c) { const d = by(c.a, 'R', [8, 10, 12]); K.add(g, c.a, 'vayR', 1, d, c.a, { id: 'vayR' }); K.add(g, c.a, 'adF', by(c.a, 'R', [35, 50, 65]), d, c.a, { id: 'vayRad' }); } }],
       when(g, f, a, foes) { const n = foes.filter(q => D(q, a) < a.rng + 3).length; return n && (f.size >= 4 || foes.some(q => q.hp < .6 && D(q, a) < a.rng + 2)) ? { v: .45 + n * .05, tg: a, to: [...a.pos] } : null; } },
@@ -886,7 +886,7 @@
     //  1초 넘게 평타 · 스킬을 쓰지 않으면 이속 25~35%
     E: { shape: 'self', kind: 'self', hit: 'sure', fx: [], use: ['onFight'], v: .3,
       self: [{ call(g, c) {
-        const a = c.a, tg = c.tg && c.tg !== a ? c.tg : nearest(a, c.foes || []), f0 = [...a.pos], dx = tg ? tg.pos[0] - f0[0] : 1, dy = tg ? tg.pos[1] - f0[1] : 0, Lh = Math.hypot(dx, dy) || 1, R = 750 / 150;
+        const a = c.a, tg = c.tg && c.tg !== a ? c.tg : nearest(a, c.foes || []), f0 = [...a.pos], dx = tg ? tg.pos[0] - f0[0] : 1, dy = tg ? tg.pos[1] - f0[1] : 0, Lh = DMath.hypot(dx, dy) || 1, R = 750 / 150;
         let end = [f0[0] + dx / Lh * R, f0[1] + dy / Lh * R], wall = null;
         for (let s = .25; s <= R + 1e-6; s += .25) { const q = [f0[0] + dx / Lh * s, f0[1] + dy / Lh * s]; if (K.isWall(g, q)) { end = q; wall = q; break; } }
         const mist = { f0, end, wall, until: K.t(g) + 8 }; K.st(a).mist = mist;

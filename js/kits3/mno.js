@@ -83,7 +83,7 @@
   const every = (g, dt, fn, d0 = dt) => { const step = () => { if (fn(K.t(g)) !== false) K.later(g, K.t(g) + dt, step); }; K.later(g, K.t(g) + d0, step); };
   // 경기 화면에 보이는 설치물 · 투사체 (k.units — 피해는 따로 준다. dmg가 없어 소환수 틱은 건너뛴다)
   const prop = (g, a, name, pos, dur) => { const u = { name, pos: [...pos], hp: 1, until: K.t(g) + dur, S: { tank: false }, key: name, acc: 0 }; K.st(a).units.push(u); return u; };
-  const unit = v => { const L = Math.hypot(v[0], v[1]) || 1; return [v[0] / L, v[1] / L]; };
+  const unit = v => { const L = DMath.hypot(v[0], v[1]) || 1; return [v[0] / L, v[1] / L]; };
   // 직선으로 움직이는 큰 투사체 (마오카이 R 벽 · 오른 R 정령): from에서 dir로 len(맵)까지, speed(지난 초) 유닛/초, 반폭 w(맵)
   //  0.25초마다 앞머리가 지나간 자리의 적을 한 번씩 (elig: 명중 판정을 통과한 대상만). hit(q, 간 거리, 옆 거리) → false면 그 대상은 맞지 않은 것
   const sweep = (g, a, o) => {
@@ -349,7 +349,7 @@
       after: [{ call(g, c) {
         const a = c.a, n = RK(a, 'Q', [6, 7, 8, 9, 10]), at = [...c.to], el = c.hits.slice(), t0 = K.t(g);
         for (let i = 0; i < n; i++) {
-          const an = i / n * Math.PI * 2, p = [at[0] + Math.cos(an) * 60 / K.U, at[1] + Math.sin(an) * 60 / K.U];
+          const an = i / n * Math.PI * 2, p = [at[0] + DMath.cos(an) * 60 / K.U, at[1] + DMath.sin(an) * 60 / K.U];
           K.later(g, t0 + .25 + .7 * i / n, () => { if (a.dead) return; const t = K.t(g); el.filter(q => !q.dead && Sim.dist(q.pos, p) < (220 + 65) / K.U && !K.untargetable(q, t)).forEach(q => { K.hurt(g, a, q, K.scale(K.amt(a, 'Q', q), 1 / n), FT(g, q) || c.f, 'skill:Q'); owStack(g, a, q, 1); }); });
         }
       } }],
@@ -684,7 +684,7 @@
     W: { shape: 'self', kind: 'self', hit: 'sure',
       self: [{ buff: 'stealth', v: 1, dur: .5 }, { buff: 'ms', v: (g, c) => RK(c.a, 'W', [.2, .25, .3, .35, .4]), dur: 3 }, { summon: { name: 'decoy', dur: 3, follow: 0, run: 2.6 } },
         { call(g, c) { const a = c.a, u = K.st(a).units.filter(x => x.name === 'decoy').slice(-1)[0]; if (!u) return;   // 분신은 적 쪽으로 달려간다 (낮은 체력이면 도망 반대쪽)
-          const q = (c.foes || []).filter(x => !x.dead).sort((x, y) => D(x, a) - D(y, a))[0]; if (!q) return; const s = a.hp < .35 ? -1 : 1, dx = (q.pos[0] - a.pos[0]) * s, dy = (q.pos[1] - a.pos[1]) * s, L = Math.hypot(dx, dy) || 1; u.dir = [dx / L, dy / L]; } }],
+          const q = (c.foes || []).filter(x => !x.dead).sort((x, y) => D(x, a) - D(y, a))[0]; if (!q) return; const s = a.hp < .35 ? -1 : 1, dx = (q.pos[0] - a.pos[0]) * s, dy = (q.pos[1] - a.pos[1]) * s, L = DMath.hypot(dx, dy) || 1; u.dir = [dx / L, dy / L]; } }],
       //  싸움 시작에 분신으로 속이고 들어간다 (솔랭: 경기당 W가 Q보다 많다) · 몰리면 도망
       when(g, f, a, foes) { const th = foes.filter(q => D(q, a) < q.rng + 2).length; if (th && (a.hp < .35 || (a.hp < .6 && th >= 2))) return { v: .3, tg: a, to: [...a.pos] }; return foes.some(q => D(q, a) < 7) && a.hp > .5 ? { v: .12, tg: a, to: [...a.pos] } : null; } },
     E: { shape: 'line', r: 1000, w: 140, spd: 1300,
@@ -933,7 +933,7 @@
     K.live(q, t).filter(x => K.CCT[x.type] && (K.CCT[x.type].hard || x.type === 'root')).forEach(x => { x.until += (x.until - t) * .3; });
   };
   const ornnPath = (g, a, to, d) => {   // 목표 쪽으로 d(맵 단위)까지, 벽 · 기둥에 막히면 멈춘다
-    const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, ux = dx / Lh, uy = dy / Lh;
+    const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, ux = dx / Lh, uy = dy / Lh;
     let s = 0; for (; s < d; s += .25) { if (K.blocked(g, [a.pos[0] + ux * (s + .25), a.pos[1] + uy * (s + .25)])) return { end: [a.pos[0] + ux * s, a.pos[1] + uy * s], wall: true }; }
     return { end: [a.pos[0] + ux * d, a.pos[1] + uy * d], wall: false };
   };
@@ -950,7 +950,7 @@
     Q: { shape: 'line', r: 750, w: 130, spd: 1800,
       fx: [{ dmg: 'Q' }, { slow: .4, dur: 2, id: 'ornnQ' }],
       after: [{ call(g, c) {
-        const a = c.a, h = c.hits.slice().sort((x, y) => D(x, a) - D(y, a))[0], dx = c.to[0] - a.pos[0], dy = c.to[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1;
+        const a = c.a, h = c.hits.slice().sort((x, y) => D(x, a) - D(y, a))[0], dx = c.to[0] - a.pos[0], dy = c.to[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1;
         const at = h ? [h.pos[0] + dx / Lh * 1.33, h.pos[1] + dy / Lh * 1.33] : [a.pos[0] + dx / Lh * 5, a.pos[1] + dy / Lh * 5];
         K.later(g, K.t(g) + 1.125, () => { (g.k3w ||= []).push({ at, from: [...a.pos], len: 1.2, until: K.t(g) + 4, side: a.side, ornn: 1 }); });
       } }] },

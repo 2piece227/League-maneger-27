@@ -12,7 +12,7 @@
   const slowed = (g, q) => (q.slow || 0) > g.t || (!!q.k3 && K.live(q, T(g)).some(x => x.type === 'ms' && x.v < 0));
   const foesIn = (g, a, f) => g.pl.filter(q => q.side !== a.side && !q.dead && !q.recall && (!f || f.mem.has(q)));
   const near = (g, a, at, R) => g.pl.filter(q => q.side !== a.side && !q.dead && !q.recall && Sim.dist(q.pos, at) < R);
-  const fwd = (from, to, d) => { const dx = to[0] - from[0], dy = to[1] - from[1], Lh = Math.hypot(dx, dy) || 1; return Sim.clampP([from[0] + dx / Lh * d, from[1] + dy / Lh * d]); };
+  const fwd = (from, to, d) => { const dx = to[0] - from[0], dy = to[1] - from[1], Lh = DMath.hypot(dx, dy) || 1; return Sim.clampP([from[0] + dx / Lh * d, from[1] + dy / Lh * d]); };
   const reset = { call(g, c) { c.a.atkT = Math.max(c.a.atkT || 0, 1); } };   // 평타 초기화
   const isCh = q => !!q && !!q.c;
   const ranged = p => !!p && ((typeof Champions !== 'undefined' && Champions.byId[p.c]) || {}).attackType === 'RANGED';
@@ -237,7 +237,7 @@
     // R 앙코르: 챔피언(아군 포함)을 맞힐 때마다 남은 거리가 다시 1200
     R: { shape: 'line', r: 1200, w: 320, spd: 1600,
       hits(a, to, tg, foes) {
-        const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, ux = dx / Lh, uy = dy / Lh, W = 320 / 300 + .6;
+        const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, ux = dx / Lh, uy = dy / Lh, W = 320 / 300 + .6;
         const all = K.g.pl.filter(q => q !== a && !q.dead && !q.recall);
         let end = 1200 / 150, got = new Set(), grew = true;
         while (grew) { grew = false; for (const q of all) { if (got.has(q)) continue; const px = q.pos[0] - a.pos[0], py = q.pos[1] - a.pos[1], pr = px * ux + py * uy, pe = Math.abs(px * uy - py * ux); if (pr > 0 && pr <= end && pe < W) { got.add(q); if (pr + 1200 / 150 > end) { end = pr + 1200 / 150; grew = true; } } } }
@@ -270,7 +270,7 @@
       dmgEst(g, a, q) { const v = by(a, 'W', [80, 100, 120, 140, 160]) + (K.st(a).grit || 0) * (.25 + .25 * bonusAD(a) / 100); return Sim3.frac(a, q, { p: v }); },
       bonus(g, a) { return (K.st(a).grit || 0) / mhp(a) * .8; } },
     E: { shape: 'self', rad: 490, hit: 'sure', ct: .25,
-      hits(a, to, tg, foes) { const dx = tg.pos[0] - a.pos[0], dy = tg.pos[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1; return foes.filter(q => { const px = q.pos[0] - a.pos[0], py = q.pos[1] - a.pos[1]; return Math.abs(px * dx / Lh + py * dy / Lh) < 490 / 150 + .6 && Math.abs(px * dy / Lh - py * dx / Lh) < 280 / 300 + .6; }); },
+      hits(a, to, tg, foes) { const dx = tg.pos[0] - a.pos[0], dy = tg.pos[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1; return foes.filter(q => { const px = q.pos[0] - a.pos[0], py = q.pos[1] - a.pos[1]; return Math.abs(px * dx / Lh + py * dy / Lh) < 490 / 150 + .6 && Math.abs(px * dy / Lh - py * dx / Lh) < 280 / 300 + .6; }); },
       fx: [{ call(g, c) { if (c.both != null) return; const t = c.tg || c.hits[0], dx = t.pos[0] - c.a.pos[0], dy = t.pos[1] - c.a.pos[1]; const s = c.hits.map(q => (q.pos[0] - c.a.pos[0]) * dx + (q.pos[1] - c.a.pos[1]) * dy); c.both = s.some(x => x > 0) && s.some(x => x < 0); } },
         { dmg: 'E' }, { slow: .7, dur: .5 }, { move: 'toward', d: 3 }, { cc: 'stun', dur: 1, if: (g, c) => c.both }] },
     // R 쇼 마무리: 대상 제압 · 600 앞으로 뛰어 메치기. 중심 대상 전체 피해, 주변은 거리 따라 최대 75% 감소 · 모두 둔화 99% 1초
@@ -476,7 +476,7 @@
     // E 내던지기: 대상을 싱지드 머리 위로 550 (싱지드 뒤쪽에 떨어진다)
     E: { shape: 'target', r: 125, hit: 'sure',
       fx: [{ dmg: 'E' }, { cc: 'knockup', dur: .7 }, { call(g, c, q) {
-        const a = c.a, d0 = D(a, q), dx = a.pos[0] - q.pos[0], dy = a.pos[1] - q.pos[1], Lh = Math.hypot(dx, dy) || 1, far = Math.max(1, 550 / 150 - d0);
+        const a = c.a, d0 = D(a, q), dx = a.pos[0] - q.pos[0], dy = a.pos[1] - q.pos[1], Lh = DMath.hypot(dx, dy) || 1, far = Math.max(1, 550 / 150 - d0);
         let to = Sim.clampP([a.pos[0] + dx / Lh * far, a.pos[1] + dy / Lh * far]);
         if (K.blocked(g, to)) to = Sim.clampP([a.pos[0] + dx / Lh * .8, a.pos[1] + dy / Lh * .8]);
         Sim3.move(g, q, to);
@@ -668,7 +668,7 @@
         { execute: (g, c) => (sm(c.a) >= 225 ? .065 : 0) }],
       after: [{ call(g, c) {
         const a = c.a, tg = c.tg; if (sm(a) < 125 || !tg || !c.hits.includes(tg)) return;
-        const n = Math.ceil(2 + .8 * sm(a) / 100), dx = tg.pos[0] - a.pos[0], dy = tg.pos[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1;
+        const n = Math.ceil(2 + .8 * sm(a) / 100), dx = tg.pos[0] - a.pos[0], dy = tg.pos[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1;
         near(g, a, tg.pos, 500 / 150 + .8).filter(q => !c.hits.includes(q) && ((q.pos[0] - tg.pos[0]) * dx + (q.pos[1] - tg.pos[1]) * dy) / Lh > 0)
           .sort((x, y) => Sim.dist(x.pos, tg.pos) - Sim.dist(y.pos, tg.pos)).slice(0, n)
           .forEach(q => { K.hurt(g, a, q, K.scale(K.amt(a, 'Q', q), .5 * (1 + .75 * smCrit(a))), c.f, 'skill:Q'); K.hurt(g, a, q, { m: .5 * (.4 + .3 * smCrit(a)) * sm(a) }, c.f, 'skill:Q'); });

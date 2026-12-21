@@ -35,12 +35,12 @@ const Rift = {
     Object.assign(N, this.NEUTRAL);
     this.terrain();
     Object.keys(N).forEach(k => { N[k] = /^[br][TB]\d$/.test(k) ? this.center(N[k], 2) : this.snap(N[k], /F$/.test(k) ? 0 : 2); });   // 사이드 라인 노드는 통로 한가운데로   // 그림과 어긋나 벽에 걸친 노드는 가장 가까운 길 위로
-    const link = (a, b) => { const d = Math.hypot(N[a][0] - N[b][0], N[a][1] - N[b][1]); (adj[a] ||= []).push([b, d]); (adj[b] ||= []).push([a, d]); };
+    const link = (a, b) => { const d = DMath.hypot(N[a][0] - N[b][0], N[a][1] - N[b][1]); (adj[a] ||= []).push([b, d]); (adj[b] ||= []).push([a, d]); };
     const bn = k => this.NEUTRAL[k] ? k : 'b' + k, rn = k => this.NEUTRAL[k] ? this.MIRN[k] : 'r' + k;
     this.EDGES.forEach(([a, b]) => { link(bn(a), bn(b)); link(rn(a), rn(b)); });
     this.NEDGES.forEach(([a, b]) => link(a, b));
     this.N = N; this.adj = adj; this.cache = {}; this.L = {}; this.nav();
-    Object.keys(this.LANES).forEach(l => { const pts = this.LPTS[l] ? this.LPTS[l]() : this.LANES[l].map(n => N[n]), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); this.L[l] = { pts, cum, len: cum[cum.length - 1] }; });
+    Object.keys(this.LANES).forEach(l => { const pts = this.LPTS[l] ? this.LPTS[l]() : this.LANES[l].map(n => N[n]), cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + DMath.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); this.L[l] = { pts, cum, len: cum[cum.length - 1] }; });
   },
   pos(n) { return this.N[n]; },
   // 쌍둥이 포탑: 넥서스에서 본진 입구 쪽 두 개 (블루 기준 하나는 위 · 하나는 오른쪽, 레드는 대칭). 실제 맵 비율 (넥서스 ↔ 포탑 약 4.5)
@@ -88,19 +88,19 @@ const Rift = {
     const key = (cy * G + cx) * 8 + min, hit = this.snapC.get(key); if (hit) return hit;
     let best = null, bd = 1e9;
     for (let r = 1; r < 60 && (!best || r <= bd + 1); r++) for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x += (y === cy - r || y === cy + r) ? 1 : 2 * r) {
-      if (!ok(x, y)) continue; const d = Math.hypot(x - cx, y - cy); if (d < bd) { bd = d; best = [(x + .5) / K, (y + .5) / K]; }
+      if (!ok(x, y)) continue; const d = DMath.hypot(x - cx, y - cy); if (d < bd) { bd = d; best = [(x + .5) / K, (y + .5) / K]; }
     }
     best ||= p; this.snapC.set(key, best); return best;
   },
   // p 근처(r %)에서 벽에서 가장 먼 자리
   center(p, r) {
     const G = this.G, K = this.K, cx = Math.floor(p[0] * K), cy = Math.floor(p[1] * K), R = Math.round(r * K); let best = null, bc = 0;
-    for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) { if (x < 0 || y < 0 || x >= G || y >= G) continue; const c = this.C[y * G + x] - Math.hypot(x - cx, y - cy) * .3; if (c > bc) { bc = c; best = [(x + .5) / K, (y + .5) / K]; } }
+    for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) { if (x < 0 || y < 0 || x >= G || y >= G) continue; const c = this.C[y * G + x] - DMath.hypot(x - cx, y - cy) * .3; if (c > bc) { bc = c; best = [(x + .5) / K, (y + .5) / K]; } }
     return best || this.snap(p, 2);
   },
   // 길찾기 그물: 이름 있는 노드 + 3% 칸마다 가장 넓은 자리 하나. 서로 보이는(벽에 안 막힌) 가까운 점끼리 잇는다
   nav() {
-    const G = this.G, B = 6, D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]); let P = Object.values(this.N).map(p => [...p]);
+    const G = this.G, B = 6, D = (a, b) => DMath.hypot(a[0] - b[0], a[1] - b[1]); let P = Object.values(this.N).map(p => [...p]);
     for (let by = 0; by < G; by += B) for (let bx = 0; bx < G; bx += B) {
       let best = -1, bc = 0;
       for (let y = by; y < by + B && y < G; y++) for (let x = bx; x < bx + B && x < G; x++) { const c = this.C[y * G + x]; if (c > bc) { bc = c; best = y * G + x; } }
@@ -151,8 +151,8 @@ const Rift = {
   path(start, to) {
     if (this.los(start, to)) return [to];
     // 바로 옆인데 벽 모서리에 살짝 걸린 경우: 그물 점으로 돌아가지 않고 갈 수 있는 데까지만 간다 (제자리에서 지그재그로 뛰던 원인)
-    const dd = Math.hypot(to[0] - start[0], to[1] - start[1]);
-    if (dd < 4) { let q = null; for (let f = .2; f < dd; f += .2) { const c = [start[0] + (to[0] - start[0]) * f / dd, start[1] + (to[1] - start[1]) * f / dd]; if (this.wall(c)) break; q = c; } if (!q) return [start]; if (dd < 2.5 || Math.hypot(to[0] - q[0], to[1] - q[1]) < 1.6) return [q]; }
+    const dd = DMath.hypot(to[0] - start[0], to[1] - start[1]);
+    if (dd < 4) { let q = null; for (let f = .2; f < dd; f += .2) { const c = [start[0] + (to[0] - start[0]) * f / dd, start[1] + (to[1] - start[1]) * f / dd]; if (this.wall(c)) break; q = c; } if (!q) return [start]; if (dd < 2.5 || DMath.hypot(to[0] - q[0], to[1] - q[1]) < 1.6) return [q]; }
     const a = this.nodeNear(start), b = this.nodeNear(to); if (a < 0 || b < 0) return [to];
     const pts = this.route(a, b).map(i => this.P[i]); if (this.los(this.P[b], to)) pts.push(to);   // 목적지가 벽 뒤 구석이면 가장 가까운 길목까지만 간다 (두 점 사이를 오가던 원인)
     const out = []; let cur = start, i = 0;
@@ -172,13 +172,13 @@ const Rift = {
     // 끝까지 가는 안전한 길이 없으면 목적지에 가장 가까운 안전한 점까지 (포탑 사거리 가장자리에서 기다린다)
     let end = b; if (!done[b]) { let best = 1e9; end = -1; for (let i = 0; i < n; i++) if (done[i] && h(i) < best) { best = h(i); end = i; } if (end < 0 || end === a) return null; }
     const pts = []; for (let c = end; c >= 0; c = prev[c]) pts.unshift(P[c]); if (end === b && this.los(P[b], to) && !bad(to)) pts.push(to);
-    const clear = (x, y) => { if (!this.los(x, y)) return false; const d = Math.hypot(y[0] - x[0], y[1] - x[1]); for (let f = 1; f < d; f += 1) if (bad([x[0] + (y[0] - x[0]) * f / d, x[1] + (y[1] - x[1]) * f / d])) return false; return true; };
+    const clear = (x, y) => { if (!this.los(x, y)) return false; const d = DMath.hypot(y[0] - x[0], y[1] - x[1]); for (let f = 1; f < d; f += 1) if (bad([x[0] + (y[0] - x[0]) * f / d, x[1] + (y[1] - x[1]) * f / d])) return false; return true; };
     const out = []; let cur = start, i = 0;
     while (i < pts.length) { let j = Math.min(pts.length - 1, i + 10); while (j > i && !clear(cur, pts[j])) j--; out.push(pts[j]); cur = pts[j]; i = j + 1; }
     return out;
   },
   // 걸어서 가는 거리
-  wdist(a, b) { if (this.los(a, b)) return Math.hypot(a[0] - b[0], a[1] - b[1]); let d = 0, c = a; for (const q of this.path(a, b)) { d += Math.hypot(q[0] - c[0], q[1] - c[1]); c = q; } return d; },
+  wdist(a, b) { if (this.los(a, b)) return DMath.hypot(a[0] - b[0], a[1] - b[1]); let d = 0, c = a; for (const q of this.path(a, b)) { d += DMath.hypot(q[0] - c[0], q[1] - c[1]); c = q; } return d; },
 };
 
 const Sim = {
@@ -233,6 +233,8 @@ const Sim = {
   OFF: { TOP: [-2.2, -1.2], JGL: [.4, -2.6], MID: [0, 0], BOT: [2.2, 1.2], SUP: [-.6, 2.4] },
   audit: null, // 배열을 넣으면 원칙 위반을 기록한다 (검사용)
 
+  // 섞기 (피셔-예이츠): sort(() => r() - .5)는 브라우저(자바스크립트 엔진)마다 결과가 달라 같은 시드에서 크롬 · 사파리 · 서버의 경기가 갈렸다 (2026-12-21)
+  shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; },
   rng(seed) { let h = 1779033703 ^ seed.length; for (let i = 0; i < seed.length; i++) { h = Math.imul(h ^ seed.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; },
   fountain(k) { return Rift.pos(k === 'B' ? 'bF' : 'rF'); },
   min: g => g.t / 60,
@@ -284,7 +286,7 @@ const Sim = {
     g.pl.forEach(p => { p.kind = this.kindOf(p); p.rng = (typeof CStats !== 'undefined' && CStats.range(p)) || this.KIND[p.kind].rng; this.refresh(p); p.mpCur = p.mpMax; });
     g.pl.forEach(p => this.shop(g, p));
     // 드래곤: 첫 두 마리는 서로 다른 속성, 세 번째부터는 같은 속성(협곡 속성)
-    const ds = this.DRAGONS.slice().sort(() => r() - .5); g.dragSeq = [ds[0], ds[1], ds[2]];
+    const ds = this.shuffle(this.DRAGONS.slice(), r); g.dragSeq = [ds[0], ds[1], ds[2]];
     g.pl.forEach(p => Object.defineProperty(p, '_g', { value: g, enumerable: false, writable: true }));   // 선수 → 경기 (바람 영혼 이동 속도 등). 저장 · 복사에 끼지 않게 숨긴다
     g.obj = { drag: { at: 300, prog: {} }, grubs: { at: 360, prog: {}, until: 840 }, herald: { at: 900, prog: {}, until: 1185 }, baron: { at: 1200, prog: {} } };
     Object.values(g.obj).forEach(ob => this.objGo(g, ob));
@@ -388,7 +390,7 @@ const Sim = {
   DRAG_FX: { 화염: [1, 5], 대지: [.8, 4], 바다: [.6, 3], 바람: [.6, 3], 마법공학: [.9, 4.5], 화학공학: [.8, 4] },
   dragPow(s) { const fx = d => this.DRAG_FX[d[0]] || [.8, 4]; let v = s.drag.slice(0, 4).reduce((a, d) => a + fx(d)[0], 0); if (s.drag.length >= 4) v += fx(s.drag[3])[1]; return v; },
   soul(g, k, name) { const s = g.side[k]; return s.drag.length >= 4 && s.drag[3][0] === name; },
-  win(g, kA, a, b, bonus = 0) { const d = this.tpow(g, kA, a) - this.tpow(g, this.other(kA), b) + (a.length - b.length) * 6 + bonus; return g.r() < 1 / (1 + Math.exp(-d / 11.5)); },   // 11.5: 실제 강팀·약팀 승률 곡선에 맞춘 값 (tools/validate-engine.md 참고)
+  win(g, kA, a, b, bonus = 0) { const d = this.tpow(g, kA, a) - this.tpow(g, this.other(kA), b) + (a.length - b.length) * 6 + bonus; return g.r() < 1 / (1 + DMath.exp(-d / 11.5)); },   // 11.5: 실제 강팀·약팀 승률 곡선에 맞춘 값 (tools/validate-engine.md 참고)
 
   // ---------- 해설 ----------
   // 중계진 (가상 인물): 캐스터 — 장면을 크게 외친다 / 해설 정민 — 차분한 분석 / 해설 태오 — 텐션 높은 리액션
@@ -572,7 +574,7 @@ const Sim = {
       const us = k === 'B' ? A : Bp, foes = k === 'B' ? Bp : A, o = this.other(k), under = foes.filter(q => this.danger(g, k, q.pos));
       if (!under.length && !this.danger(g, k, at)) { dv[k] = false; continue; }
       const d = this.tpow(g, k, us) - this.tpow(g, o, foes) + (us.length - foes.length) * 6 + (k === 'B' ? bonus : -bonus);
-      dv[k] = opt.dive === k || (mF >= 3 && 1 / (1 + Math.exp(-d / 11.5)) > this.DIVE_P + ({ safe: .1, norm: 0, aggr: -.1 })[g.side[k].ins.aggr]);
+      dv[k] = opt.dive === k || (mF >= 3 && 1 / (1 + DMath.exp(-d / 11.5)) > this.DIVE_P + ({ safe: .1, norm: 0, aggr: -.1 })[g.side[k].ins.aggr]);
       if (!dv[k] && under.length === foes.length && opt.dive !== o) return null;
     }
     g.calm = g.t + 40;
@@ -639,7 +641,7 @@ const Sim = {
           const th = foes.filter(q => q.rng < 5 && D(q.pos, p.pos) < 5.5).sort((a, b) => D(a.pos, p.pos) - D(b.pos, p.pos))[0];
           if (th) { const v = unit(th.pos, p.pos); to = [p.pos[0] + v[0] * 2.4 - u[0] * 1.2, p.pos[1] + v[1] * 2.4 - u[1] * 1.2]; }
           else if (dn > p.rng - .5) to = stick(nf, p.rng - .8);
-          else to = [p.pos[0] + u[1] * Math.sin((g.t + i * 3) / 2) * .8, p.pos[1] - u[0] * Math.sin((g.t + i * 3) / 2) * .8];
+          else to = [p.pos[0] + u[1] * DMath.sin((g.t + i * 3) / 2) * .8, p.pos[1] - u[0] * DMath.sin((g.t + i * 3) / 2) * .8];
         }
         // 같은 팀끼리 겹쳐 서지 않는다 (3 이상 벌린다)
         for (let n = 0; n < 3; n++) for (const q of taken) { const d = D(to, q); if (d < 3) { const v = d > .05 ? [(to[0] - q[0]) / d, (to[1] - q[1]) / d] : [-u[1] * (i % 2 ? 1 : -1), u[0] * (i % 2 ? 1 : -1)]; to = [q[0] + v[0] * 3, q[1] + v[1] * 3]; } }
@@ -672,7 +674,7 @@ const Sim = {
       f.quiet = 0;
       if (chase) chase.hunters.forEach(p => { const t = chase.prey.slice().sort((a, b) => (a.hp - b.hp) + (this.dist(a.pos, p.pos) - this.dist(b.pos, p.pos)) * .05)[0]; p.hold = { to: this.clampP(t.pos), until: g.t + 2 }; p.dash = g.t + 1; });
       const Bp = B.length ? B : chase ? chase.prey : B, Rp = R.length ? R : chase ? chase.prey : R;
-      const d = this.tpow(g, 'B', Bp) - this.tpow(g, 'R', Rp) + f.bonus, mult = { B: Math.exp(d / (2 * this.FIGHT_S)), R: Math.exp(-d / (2 * this.FIGHT_S)) };
+      const d = this.tpow(g, 'B', Bp) - this.tpow(g, 'R', Rp) + f.bonus, mult = { B: DMath.exp(d / (2 * this.FIGHT_S)), R: DMath.exp(-d / (2 * this.FIGHT_S)) };
       const avg = (ps) => ps.length ? ps.reduce((a, p) => a + this.ppow(p, m), 0) / ps.length : 0, av = { B: avg(Bp), R: avg(Rp) };
       const early = m < 10 ? .7 : m < 18 ? .9 : 1;                     // 초반은 피해가 낮다 (레벨·아이템)
       const hits = [];
@@ -712,7 +714,7 @@ const Sim = {
         const ctb = f.dmg.get(v) || new Map(); ctb.set(a, (ctb.get(a) || 0) + dmg); f.dmg.set(v, ctb); v.lastHit = a; v.lastHitT = g.t;
         if (v.hp <= 0) {
           // 킬 주인: 그 싸움에서 이 상대에게 준 피해(스킬 포함) 비중대로 (예전에는 막타만 봐서 꾸준히 때리는 원딜이 킬을 42%나 가져가고, 스킬로 터뜨린 미드는 16%였다)
-          { const L = [...ctb.entries()].filter(([x]) => !x.dead && x.side === a.side), w = ([x, d]) => Math.pow(d, 1.2) * (this.KILL_CR[x.kind] || 1), tot = L.reduce((s, e) => s + w(e), 0); if (tot > 0) { let r = g.r() * tot; for (const e of L) { r -= w(e); if (r <= 0) { a = e[0]; break; } } } }   // 암살자 · 메이지는 마무리를 잘 가져가고 원딜 · 탱커는 덜 (실제 킬 비중: 원딜 약 33% · 미드 약 25%)
+          { const L = [...ctb.entries()].filter(([x]) => !x.dead && x.side === a.side), w = ([x, d]) => DMath.pow(d, 1.2) * (this.KILL_CR[x.kind] || 1), tot = L.reduce((s, e) => s + w(e), 0); if (tot > 0) { let r = g.r() * tot; for (const e of L) { r -= w(e); if (r <= 0) { a = e[0]; break; } } } }   // 암살자 · 메이지는 마무리를 잘 가져가고 원딜 · 탱커는 덜 (실제 킬 비중: 원딜 약 33% · 미드 약 25%)
           const helpers = [...ctb.keys()].filter(x => x !== a && !x.dead);
           this.kill(g, a, v, helpers); f.kills[a.side]++; (f.kb ||= new Map()).set(a, (f.kb.get(a) || 0) + 1);
           if (f.size >= 5 && f.kills.B + f.kills.R === 1 && this.isCarry(v) && v.role !== 'SUP' && g.t - (g.cutT || -999) > 240 && (g.cutT = g.t)) this.line(g, 'cutFirst', { p: v.name });
@@ -904,7 +906,7 @@ const Sim = {
   elder(g) { return g.side.B.drag.length >= 4 || g.side.R.drag.length >= 4; },
   // 오브젝트가 나오기 전 대기 자리: 둥지 입구에서 강 쪽으로. 둥지가 있는 쪽 팀은 입구 바로 앞, 건너편 팀은 강 건너 자기 정글 입구 (벽 뒤 X, 붙어 서면 생성 전부터 싸움이 난다)
   objWait(o, k, off) {
-    const pit = Rift.pos(this.PIT[o]), door = Rift.MOUTH[this.PIT[o]] || pit, dx = door[0] - pit[0], dy = door[1] - pit[1], L = Math.hypot(dx, dy) || 1, ox = dx / L, oy = dy / L, f = this.fountain(k);
+    const pit = Rift.pos(this.PIT[o]), door = Rift.MOUTH[this.PIT[o]] || pit, dx = door[0] - pit[0], dy = door[1] - pit[1], L = DMath.hypot(dx, dy) || 1, ox = dx / L, oy = dy / L, f = this.fountain(k);
     const mine = (f[0] - door[0]) * ox + (f[1] - door[1]) * oy <= 0, o2 = off || [0, 0];
     const at = d => Rift.snap(this.clampP([door[0] + ox * d + o2[0] * .7, door[1] + oy * d + o2[1] * .7]), 1);
     if (mine) return at(1.5);
@@ -945,7 +947,7 @@ const Sim = {
       if (ob.cede && ob.cede[p.side] > g.t) continue;   // 방금 밀려서 내준 오브젝트
       // 많이 밀리거나 2명 이상 죽었으면 내준다
       const k = p.side, deadK = g.pl.filter(q => q.side === k && q.dead).length, deadO = g.pl.filter(q => q.side !== k && q.dead).length;
-      if (o !== 'baron' && (deadK - deadO >= 2 || (1 / (1 + Math.exp(-(this.tpow(g, k) - this.tpow(g, this.other(k))) / 13)) < (pri > 0 ? .17 : pri < 0 ? .36 : .24)))) continue;   // 우선 오브젝트는 끝까지, 나머지는 쉽게 내준다
+      if (o !== 'baron' && (deadK - deadO >= 2 || (1 / (1 + DMath.exp(-(this.tpow(g, k) - this.tpow(g, this.other(k))) / 13)) < (pri > 0 ? .17 : pri < 0 ? .36 : .24)))) continue;   // 우선 오브젝트는 끝까지, 나머지는 쉽게 내준다
       const pit = Rift.pos(this.PIT[o]), spot = [pit[0] + p.off[0], pit[1] + p.off[1]];
       const door = Rift.MOUTH[this.PIT[o]] || pit;
       return g.t >= go ? spot : this.objWait(o, p.side, p.off);             // 준비가 끝나기 전에는 둥지 입구 앞 강가에서 대기 (둥지 뒤 정글 벽 너머가 아니라)
@@ -1066,13 +1068,13 @@ const Sim = {
         if (!p.jq.length && p.tac === 'obj' && nextObj) p.jq = [{ pos: this.objWait(nextObj, p.side), wait: 20, kind: 'setup' }];
         if (!p.jq.length && v3) {
           // v3: 살아 있는(또는 20초 안에 나오는) 우리 캠프 중 가까운 두 곳. 바위게가 있으면 하나 끼운다. 다 비었으면 가장 먼저 나오는 곳으로 가서 기다린다
-          const up = Rift.CAMPS.filter(n => Sim3.campUp(g, ck(n), 20)).sort((a, b) => this.dist(p.pos, own(a)) - this.dist(p.pos, own(b)) + (g.r() - .5) * 8);
+          const up = Rift.CAMPS.filter(n => Sim3.campUp(g, ck(n), 20)).map(n => [n, this.dist(p.pos, own(n)) + (g.r() - .5) * 4]).sort((a, b) => a[1] - b[1]).map(x => x[0]);   // 흔들림은 캠프마다 한 번 (비교 함수 안에서 무작위를 뽑으면 비교 횟수가 브라우저마다 달라 경기가 갈렸다)
           p.jq = up.slice(0, 2).map(camp);
           const cr = ['CRt', 'CRb'].filter(k => Sim3.campUp(g, k) && this.dist(p.pos, Rift.pos(k)) < 30)[0];
           if (cr && m < 20 && g.r() < .5) p.jq.unshift({ pos: Rift.pos(cr), wait: 10, kind: 'crab', camp: cr });
           if (!p.jq.length) { const n = Rift.CAMPS.slice().sort((a, b) => g.camps[ck(a)].at - g.camps[ck(b)].at)[0]; p.jq = [{ ...camp(n), w8: true }]; }
         }
-        if (!p.jq.length) p.jq = Rift.CAMPS.slice().sort(() => g.r() - .5).slice(0, 2).map(camp);
+        if (!p.jq.length) p.jq = this.shuffle(Rift.CAMPS.slice(), g.r).slice(0, 2).map(camp);
       }
     }
     const head = p.jq[0];
@@ -1245,8 +1247,10 @@ const Sim = {
 
   // ---------- 진행 (1초) ----------
   // 매초: 텔레포트 도착 · 부활 · 귀환 완료 · 이동(평소 속도) · 미뤄 둔 처치. 10초마다: 성장 · 사건 판정 · 다음 목적지
+  MAX_T: 3900,   // 65분: 이때까지 안 끝나면 골드가 앞선 팀이 이긴다 (드물게 양쪽이 끝내지 못하고 버티면, 시즌 · 스크림 자동 진행이 4000초에서 결과 없이 멈춰 오류가 났다)
   step(g) {
     if (g.over) return;
+    if (g.t >= this.MAX_T) return this.endGame(g, this.lead(g, 'B') >= 0 ? 'B' : 'R');
     const prev = this.audit ? g.pl.map(p => [...p.pos]) : null;
     g.t += 1;
     const m = this.min(g), dec = g.t % 10 === 0, v = this.SPEED / 10;
@@ -1268,7 +1272,7 @@ const Sim = {
       // v3: 포탑 사거리에 막혀 포기한 목적지(p.ban)는 15초 동안 그 앞(30초는 제자리에 오래 서 있는 장면이 늘었다)(우리 쪽으로 9칸)에서 기다린다 — 막힘 → 억지 통과 → 밀려남을 되풀이하던 것
       if (this.cur3 && p.ban && !p.hold) { if (p.ban.until <= g.t) p.ban = null; else if (this.dist(to, p.ban.at) < 6) to = p.ban.wait; }
       to = this.safeTo(g, p, to);   // 포탑 사거리 안으로는 웨이브가 있을 때 · 다이브 때만
-      if (this.dist(p.pos, to) < 2.5 && !(p.hold && p.fmt && g.fights.some(f => f.id === p.fmt))) to = this.clampP([to[0] + Math.sin((g.t + i * 13) / 6) * 1.1, to[1] + Math.cos((g.t + i * 7) / 8) * 1.1]);
+      if (this.dist(p.pos, to) < 2.5 && !(p.hold && p.fmt && g.fights.some(f => f.id === p.fmt))) to = this.clampP([to[0] + DMath.sin((g.t + i * 13) / 6) * 1.1, to[1] + DMath.cos((g.t + i * 7) / 8) * 1.1]);
       // 싸우지 않는 상대와는 몸이 겹치지 않게: 2.6 안에 들어오면 비켜 간다 (그대로 뚫고 지나가지 않는다)
       if (this.AVOID !== false && !g.fights.some(f => f.mem.has(p))) {
         const e = g.pl.filter(q => q.side !== p.side && !q.dead && !q.recall && !g.fights.some(f => f.mem.has(q)) && this.dist(q.pos, p.pos) < 4).sort((a, b) => this.dist(a.pos, p.pos) - this.dist(b.pos, p.pos))[0];
@@ -1278,7 +1282,7 @@ const Sim = {
         if (e && face && this.dist(to, p.pos) < 6) { if (d < 3.6) to = this.clampP([p.pos[0] + (p.pos[0] - e.pos[0]) / d * (3.8 - d), p.pos[1] + (p.pos[1] - e.pos[1]) / d * (3.8 - d)]); }
         else if (e && d < 3.2) {
           // 비켜 가기: 튕겨 나갔다 돌아오지 않고, 가려던 쪽으로 상대를 끼고 돈다. 목적지가 상대 바로 옆이면 그 자리에 선다 (너무 붙었으면 한 발만 뗀다)
-          const ax = (p.pos[0] - e.pos[0]) / d, ay = (p.pos[1] - e.pos[1]) / d, tx = to[0] - p.pos[0], ty = to[1] - p.pos[1], tl = Math.hypot(tx, ty) || 1;
+          const ax = (p.pos[0] - e.pos[0]) / d, ay = (p.pos[1] - e.pos[1]) / d, tx = to[0] - p.pos[0], ty = to[1] - p.pos[1], tl = DMath.hypot(tx, ty) || 1;
           if (this.dist(to, e.pos) < 3.2) to = d < 2.7 ? this.clampP([p.pos[0] + ax * (2.9 - d), p.pos[1] + ay * (2.9 - d)]) : p.pos;
           else if (tx * -ax + ty * -ay > 0 || d < 2.7) { const sd = (tx * -ay + ty * ax) >= 0 ? 1 : -1, out = d < 2.7 ? 1 : .25; to = this.clampP([p.pos[0] + (-ay * sd + ax * out) * 3, p.pos[1] + (ax * sd + ay * out) * 3]); }
         }
@@ -1372,7 +1376,7 @@ const Sim = {
         const st = this.structOf(g, o, lane), atk = this.near(g, k, st.pos, 20).filter(q => !q.goal || this.dist(q.goal, st.pos) < 24), def = this.near(g, o, st.pos, 15);   // 그 라인을 실제로 밀러 온 선수만 (오브젝트로 가다 미드 포탑 근처를 지나는 선수는 빼고)
         if (atk.length < 3 || def.length < 1) continue;
         // 본진(억제기 안쪽) 대치는 오래 끌지 않는다: 비슷하면 공격 쪽이 한타를 연다
-        const deepS = /nexus/.test(st.kind), d = this.tpow(g, k, atk) - this.tpow(g, o, def) + (atk.length - def.length) * 6 - (deepS ? 0 : 6), p = 1 / (1 + Math.exp(-d / 13));
+        const deepS = /nexus/.test(st.kind), d = this.tpow(g, k, atk) - this.tpow(g, o, def) + (atk.length - def.length) * 6 - (deepS ? 0 : 6), p = 1 / (1 + DMath.exp(-d / 13));
         if (g.r() < Math.max(0, p - { safe: .55, norm: .47, aggr: .4 }[g.side[k].ins.aggr] + (deepS ? this.BASE_DIVE : 0)) * (deepS ? 1 : this.min(g) >= 28 ? .8 : .5) * (lane === 'mid' && !deepS && this.min(g) < 30 && !atk.some(q => this.baronOn(g, q)) ? this.MID_DIVE : 1)) {
           const at = [def.reduce((a, q) => a + q.pos[0], 0) / def.length, def.reduce((a, q) => a + q.pos[1], 0) / def.length];
           this.fightAt(g, at, 18, { where: `${this.laneKo(lane)} 포탑 앞`, dive: k });
@@ -1431,7 +1435,7 @@ const Sim = {
     [...A, ...Bp].forEach(p => { p.metAt = g.t + 12; p.metN = tries + 1; p.metT = g.t; });
     let d = this.tpow(g, 'B', A) - this.tpow(g, 'R', Bp) + (A.length - Bp.length) * 6;
     ['B', 'R'].forEach(k => { if (['top', 'mid', 'bot'].some(l => { const st = this.structOf(g, k, l); return st.kind !== 'nexus' && this.dist(st.pos, at) < 12; })) d += k === 'B' ? 6 : -6; });
-    const pB = 1 / (1 + Math.exp(-d / 11.5)), weak = pB < .5 ? 'B' : 'R', pw = Math.min(pB, 1 - pB), home = ['top', 'mid', 'bot'].some(l => /nexus|inhib/.test(this.structOf(g, weak, l).kind) && this.dist(this.structOf(g, weak, l).pos, at) < 20);
+    const pB = 1 / (1 + DMath.exp(-d / 11.5)), weak = pB < .5 ? 'B' : 'R', pw = Math.min(pB, 1 - pB), home = ['top', 'mid', 'bot'].some(l => /nexus|inhib/.test(this.structOf(g, weak, l).kind) && this.dist(this.structOf(g, weak, l).pos, at) < 20);
     // 많이 불리하면 물러난다 (본진 안에서는 물러날 곳이 없으니 싸운다)
     // 잡을 수 있는 상황: 한쪽에 체력이 바닥난(20% 미만) 선수가 있고 반대쪽은 모두 성하면(50% 이상) 서로 빠지지 않고 들어간다
     const lowB = A.some(p => p.hp < .2), lowR = Bp.some(p => p.hp < .2), kill = ((lowR && !lowB && A.length && A.every(p => p.hp > .5)) || (lowB && !lowR && Bp.length && Bp.every(p => p.hp > .5))) && g.r() < (this.KILLP ?? .6);

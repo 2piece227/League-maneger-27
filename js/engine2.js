@@ -63,11 +63,11 @@ const Sim2 = {
   },
   // v3: 실제 스탯 전투라 같은 수행력 차이도 교전마다 쌓여 더 크게 갈린다 — 전력 차이 12 이상에서 약팀 승률이 3~5%(v2 14%)라 '한 번 기울면 끝'(베타 후기). 배율을 누그러뜨린다
   EXE_S3: 150,   // 400판: 2~4천 뒤진 팀 역전 14분 13.5% · 20분 15.5% (LCK 14 · 16%), 전력 차이 12+ 약팀 9.5% (90일 때 3~5%)
-  exeOf(g, p) { p.exe = Math.exp((this.pp(g, p) + this.teamPP(g, p.side) - g.pp0) / (g.v3 ? this.EXE_S3 : this.EXE_S)); return p.exe; },
+  exeOf(g, p) { p.exe = DMath.exp((this.pp(g, p) + this.teamPP(g, p.side) - g.pp0) / (g.v3 ? this.EXE_S3 : this.EXE_S)); return p.exe; },
   // 버프: 바론 · 장로 · 드래곤
   buff(g, p) {
     const s = g.side[p.side];
-    return (Sim.baronOn(g, p) ? 1.12 : 1) * (s.elderUntil > g.t ? 1.15 : 1) * Math.exp(Sim.dragPow(s) / 40);
+    return (Sim.baronOn(g, p) ? 1.12 : 1) * (s.elderUntil > g.t ? 1.15 : 1) * DMath.exp(Sim.dragPow(s) / 40);
   },
   // 스킬 목록: 실제로 쓸 수 있는 것만 (피해 · 보호막 · 평타 강화 · 묶기 · 이동기). 데이터 없는 본인 강화는 뺀다
   kit(p) {
@@ -158,7 +158,7 @@ const Sim2 = {
   slay(g, a, v, f, far) {
     let k = a;
     const ctb = f && f.dmg.get(v);
-    if (ctb) { const L = [...ctb.entries()].filter(([x]) => !x.dead && x.side === a.side), w = ([x, d]) => Math.pow(d, 1.2) * (Sim.KILL_CR[x.kind] || 1), tot = L.reduce((s, e) => s + w(e), 0); if (tot > 0) { let r = g.r() * tot; for (const e of L) { r -= w(e); if (r <= 0) { k = e[0]; break; } } } }
+    if (ctb) { const L = [...ctb.entries()].filter(([x]) => !x.dead && x.side === a.side), w = ([x, d]) => DMath.pow(d, 1.2) * (Sim.KILL_CR[x.kind] || 1), tot = L.reduce((s, e) => s + w(e), 0); if (tot > 0) { let r = g.r() * tot; for (const e of L) { r -= w(e); if (r <= 0) { k = e[0]; break; } } } }
     const helpers = ctb ? [...ctb.keys()].filter(x => x !== k && !x.dead && x.side === k.side) : [];
     Sim.kill(g, k, v, helpers, far || Sim.dist(k.pos, v.pos) > 12);
     v.cc = 0; v.castUntil = 0; v.slow = 0;
@@ -215,14 +215,14 @@ const Sim2 = {
   strength(g, us, them) { const V = this.avgDef(them); return { d: us.reduce((a, p) => a + this.dpsOf(g, p, V), 0), h: us.reduce((a, p) => a + this.ehp(p), 0) }; },
   pWin(g, A, B, bonus = 0) {
     if (!A.length) return 0; if (!B.length) return 1;
-    const a = this.strength(g, A, B), b = this.strength(g, B, A), r = (a.d * a.h) / Math.max(1, b.d * b.h) * Math.exp(bonus);
-    return 1 / (1 + Math.pow(r, -this.G));
+    const a = this.strength(g, A, B), b = this.strength(g, B, A), r = (a.d * a.h) / Math.max(1, b.d * b.h) * DMath.exp(bonus);
+    return 1 / (1 + DMath.pow(r, -this.G));
   },
   // tpow 대신: 1인당 힘(DPS × 유효 체력)의 로그. 부르는 쪽이 인원 차이(1명당 6)를 따로 더하므로 1인당으로 준다 → 차이/11.5 ≈ G × ln(힘 비율)
   tpow(g, k, who) {
     const ps = (who || Sim.alive(g, k)).filter(p => !p.dead); if (!ps.length) return 0;
     const foes = Sim.alive(g, Sim.other(k)), s = this.strength(g, ps, foes.length ? foes : ps), n = ps.length;
-    return 11.5 * this.G * Math.log(Math.max(1, s.d * s.h / (n * n)) / 1e5);
+    return 11.5 * this.G * DMath.log(Math.max(1, s.d * s.h / (n * n)) / 1e5);
   },
 
   // ---------- 안개: 보이는 상대 · 방금 본 상대 ----------
@@ -258,7 +258,7 @@ const Sim2 = {
       if (chase) chase.hunters.forEach(p => { const t = chase.prey.slice().sort((a, b) => (a.hp - b.hp) + (S.dist(a.pos, p.pos) - S.dist(b.pos, p.pos)) * .05)[0]; p.hold = { to: S.clampP(t.pos), until: g.t + 2 }; p.dash = g.t + 1; });
       this.summoners(g, f, g.r() < .5 ? mem : mem.slice().reverse());
       const act = mem.filter(p => !p.dead);
-      act.forEach(p => { if (!p.ff || p.ff.id !== f.id) p.ff = { id: f.id, v: Math.exp((g.r() - .5) * this.FORM * (1 - this.A(p, 'composure') * .35 - this.A(p, 'focus') * (Sim.min(g) >= 30 ? .2 : 0))) }; });
+      act.forEach(p => { if (!p.ff || p.ff.id !== f.id) p.ff = { id: f.id, v: DMath.exp((g.r() - .5) * this.FORM * (1 - this.A(p, 'composure') * .35 - this.A(p, 'focus') * (Sim.min(g) >= 30 ? .2 : 0))) }; });
       g.fNow = f.id;
       for (let i = 0; i < 4; i++) {
         g.tt = g.t - 1 + (i + 1) * this.DT;
@@ -408,9 +408,9 @@ const Sim2 = {
     }
     return best;
   },
-  past(from, to, R) { const dx = to[0] - from[0], dy = to[1] - from[1], L = Math.hypot(dx, dy) || 1, r = Math.min(R, 150); return [from[0] + dx / L * r, from[1] + dy / L * r]; },
+  past(from, to, R) { const dx = to[0] - from[0], dy = to[1] - from[1], L = DMath.hypot(dx, dy) || 1, r = Math.min(R, 150); return [from[0] + dx / L * r, from[1] + dy / L * r]; },
   move(g, p, to) { const q = Sim.clampP(to); if (Rift.wall(q)) return; p.pos = q; p.warp = g.t; p.trail = [q]; p.dash = g.t + 1; p.rt = null; },
-  moveToward(g, p, at, d) { if (!(d > .2)) return; const dx = at[0] - p.pos[0], dy = at[1] - p.pos[1], L = Math.hypot(dx, dy) || 1; this.move(g, p, [p.pos[0] + dx / L * d, p.pos[1] + dy / L * d]); },
+  moveToward(g, p, at, d) { if (!(d > .2)) return; const dx = at[0] - p.pos[0], dy = at[1] - p.pos[1], L = DMath.hypot(dx, dy) || 1; this.move(g, p, [p.pos[0] + dx / L * d, p.pos[1] + dy / L * d]); },
   cast(g, f, a, o, foes, us, far) {
     const s = o.s, fx = s.fx, D = Sim.dist, from = [...a.pos], t = g.tt ?? g.t;
     a.cd2[s.key] = t + this.cdReal(a, s.key);
@@ -436,7 +436,7 @@ const Sim2 = {
       if (a.c === 'Zoe' && s.key === 'E' && g.r() > .5 + (this.mz(a) - .5) * .3 - this.A(q, 'reflex') * .15) { q.slow = Math.max(q.slow || 0, g.t + 2); return; }
       q.cc = Math.max(q.cc || 0, t + ccd * (s.key === 'R' ? 1.4 : 1));
       if (s.cc === 'pull') this.moveToward(g, q, a.pos, Math.min(2.5, D(q.pos, a.pos) - 1.5));
-      else if (s.cc === 'back') { const dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], L = Math.hypot(dx, dy) || 1; this.move(g, q, [q.pos[0] + dx / L * 2, q.pos[1] + dy / L * 2]); }
+      else if (s.cc === 'back') { const dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], L = DMath.hypot(dx, dy) || 1; this.move(g, q, [q.pos[0] + dx / L * 2, q.pos[1] + dy / L * 2]); }
     });
     if (s.cc === 'slow') hit.forEach(q => { q.slow = Math.max(q.slow || 0, g.t + 2); });
     if (s.kind !== 'ally' && s.kind !== 'esc' && hit.length) a.km = { v: Math.max(a.km && a.km.until > t ? a.km.v : 1, s.kind === 'self' ? 1.15 : 1.05), until: t + 3 };   // 스킬 뒤 평타 강화 (짧게)
@@ -468,9 +468,9 @@ const Sim2 = {
       }
       // 점멸 도주: 1.5초 안에 죽을 만큼 맞고 있거나 도망 중인데 붙어 있으면
       if ((p.fled === f.id || inc * 1.5 >= p.hp) && p.hp < .3 && inc > 0 && Spells.ready(g, p, 'Flash') && g.r() < sk + this.A(p, 'survival') * .1) {
-        const home = Sim.fountain(p.side), base = Math.atan2(home[1] - p.pos[1], home[0] - p.pos[0]);
+        const home = Sim.fountain(p.side), base = DMath.atan2(home[1] - p.pos[1], home[0] - p.pos[0]);
         let best = null;
-        for (const da of [0, -.5, .5, -1, 1]) { const ang = base + da, to = Spells.blinkTo(p.pos, [Math.cos(ang), Math.sin(ang)]); if (!to) continue; const over = !Rift.los(p.pos, to), far = foes.reduce((m, q) => Math.min(m, D(q.pos, to)), 99), sc = far + (over ? 3 : 0) - Math.abs(da); if (!best || sc > best.sc) best = { to, sc, over }; }
+        for (const da of [0, -.5, .5, -1, 1]) { const ang = base + da, to = Spells.blinkTo(p.pos, [DMath.cos(ang), DMath.sin(ang)]); if (!to) continue; const over = !Rift.los(p.pos, to), far = foes.reduce((m, q) => Math.min(m, D(q.pos, to)), 99), sc = far + (over ? 3 : 0) - Math.abs(da); if (!best || sc > best.sc) best = { to, sc, over }; }
         if (best) { Spells.flash(g, p, best.to, Sim.lt(g, best.over ? 'flashWall' : 'flashEscape', { p: p.name })); p.fled = f.id; Sim.retreat(g, p, 18); continue; }
       }
       if (p.fled) { if (Spells.ready(g, p, 'Ghost') && inc > 0 && g.r() < sk) { p.ghost = g.t + 5; Sim.refresh(p); Spells.use(g, p, 'Ghost'); } continue; }
@@ -998,7 +998,7 @@ const Sim2 = {
     const S = Sim; if (g.over || g.t < g.calm || m < 14) return;
     for (const k of (g.r() < .5 ? ['B', 'R'] : ['R', 'B'])) {
       const o = S.other(k);
-      for (const lane of S.LANES3.slice().sort(() => g.r() - .5)) {
+      for (const lane of Sim.shuffle(S.LANES3.slice(), g.r)) {
         const st = S.structOf(g, o, lane), atk = S.near(g, k, st.pos, 20).filter(q => !q.goal || S.dist(q.goal, st.pos) < 24), def = S.near(g, o, st.pos, 15);
         if (atk.length < 3 || def.length < 1) continue;
         const deep = /nexus/.test(st.kind), ok = this.diveOk(g, k, atk, def, st.pos);

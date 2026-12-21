@@ -295,7 +295,7 @@ const Kits = {
     const D = Sim.dist, d = 2;                                              // 약 300 유닛
     let dir;
     if (ctx === 'flee' || p.hp < .3) { const f = Sim.fountain(p.side), L = D(f, p.pos) || 1; dir = [(f[0] - p.pos[0]) / L, (f[1] - p.pos[1]) / L]; }
-    else if (tg) { const dx = tg.pos[0] - p.pos[0], dy = tg.pos[1] - p.pos[1], L = Math.hypot(dx, dy) || 1; dir = L > 2.2 ? [dx / L, dy / L] : (g.r() < .5 ? [-dy / L, dx / L] : [dy / L, -dx / L]); }
+    else if (tg) { const dx = tg.pos[0] - p.pos[0], dy = tg.pos[1] - p.pos[1], L = DMath.hypot(dx, dy) || 1; dir = L > 2.2 ? [dx / L, dy / L] : (g.r() < .5 ? [-dy / L, dx / L] : [dy / L, -dx / L]); }
     else return;
     const to = Rift.snap(Sim.clampP([p.pos[0] + dir[0] * d, p.pos[1] + dir[1] * d]), 1);
     if (!Rift.los(p.pos, to)) return;
@@ -304,13 +304,13 @@ const Kits = {
   },
   // 암베사 R: 대상 뒤로 (벽이면 가까운 길 위로)
   blink(g, p, tg, d) {
-    const dx = tg.pos[0] - p.pos[0], dy = tg.pos[1] - p.pos[1], L = Math.hypot(dx, dy) || 1;
+    const dx = tg.pos[0] - p.pos[0], dy = tg.pos[1] - p.pos[1], L = DMath.hypot(dx, dy) || 1;
     const to = Rift.snap(Sim.clampP([tg.pos[0] + dx / L * d, tg.pos[1] + dy / L * d]), 1);
     p.pos = to; p.warp = g.t; p.dash = g.t + 1;
   },
   // 크산테 R: 대상 뒤 방향에 벽이 있나 (6 이내)
   wallBehind(p, tg, u) {
-    if (!u) { const dx = tg.pos[0] - p.pos[0], dy = tg.pos[1] - p.pos[1], L = Math.hypot(dx, dy) || 1; u = [dx / L, dy / L]; }
+    if (!u) { const dx = tg.pos[0] - p.pos[0], dy = tg.pos[1] - p.pos[1], L = DMath.hypot(dx, dy) || 1; u = [dx / L, dy / L]; }
     for (let s = .5; s <= 2.4; s += .25) if (Rift.wall([tg.pos[0] + u[0] * s, tg.pos[1] + u[1] * s])) return true;   // 데이터: 대상에서 350 유닛 안에 지형
     return false;
   },
@@ -320,17 +320,17 @@ const Kits = {
     const ec = cen(tg.side), mc = cen(p.side) || p.pos;
     let best = null;
     for (let i = 0; i < 16; i++) {
-      const a = i * Math.PI / 8, u = [Math.cos(a), Math.sin(a)]; if (!this.wallBehind(p, tg, u)) continue;
+      const a = i * Math.PI / 8, u = [DMath.cos(a), DMath.sin(a)]; if (!this.wallBehind(p, tg, u)) continue;
       const away = ec ? -((ec[0] - tg.pos[0]) * u[0] + (ec[1] - tg.pos[1]) * u[1]) : 0, sc = away + g.r() * .5;
       if (!best || sc > best.sc) best = { u, sc };
     }
     if (best) return { u: best.u, wall: true };
-    const dx = mc[0] - tg.pos[0], dy = mc[1] - tg.pos[1], L = Math.hypot(dx, dy);
+    const dx = mc[0] - tg.pos[0], dy = mc[1] - tg.pos[1], L = DMath.hypot(dx, dy);
     if (L > .5) return { u: [dx / L, dy / L], wall: false };
-    const ex = tg.pos[0] - p.pos[0], ey = tg.pos[1] - p.pos[1], L2 = Math.hypot(ex, ey) || 1; return { u: [ex / L2, ey / L2], wall: false };
+    const ex = tg.pos[0] - p.pos[0], ey = tg.pos[1] - p.pos[1], L2 = DMath.hypot(ex, ey) || 1; return { u: [ex / L2, ey / L2], wall: false };
   },
   kick(g, p, tg, wall, u) {
-    if (!u) { const dx = tg.pos[0] - p.pos[0], dy = tg.pos[1] - p.pos[1], L = Math.hypot(dx, dy) || 1; u = [dx / L, dy / L]; }
+    if (!u) { const dx = tg.pos[0] - p.pos[0], dy = tg.pos[1] - p.pos[1], L = DMath.hypot(dx, dy) || 1; u = [dx / L, dy / L]; }
     const ux = u[0], uy = u[1];
     // 데이터: 벽이 없으면 300 유닛(2) 밀고 크산테는 그 175 유닛(1.2) 뒤로. 벽이 있으면 벽 반대편 끝에서 450 유닛(3) 더 간 곳으로, 크산테는 100 유닛(.7) 뒤
     let d = 2, back = 1.2;

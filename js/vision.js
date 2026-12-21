@@ -22,7 +22,7 @@ const Vision = {
     // 자리마다의 가중치는 (14분 전후 · 시야 지시)로만 정해져 한 번 계산해 둔다 (매번 같은 식을 다시 — 같은 값)
     const C = (this._dw ||= new Map()), ck = (m < 14 ? 'e' : 'l') + ins, SD = this.SD;
     let iw = C.get(ck); if (!iw || iw.sd !== SD) { iw = SD.map(s => 1 / Math.max(s.n * (m < 14 ? s.early * 2 + .05 : (1 - s.early) * 1.4 + .1) * (ins === 'deep' ? (s.foe ? 2 : 1) : ins === 'home' ? (s.own ? 2 : s.foe ? .6 : 1) : 1), 1e-6)); iw.sd = SD; C.set(ck, iw); }
-    return SD.map((s, i) => ({ at: k === 'B' ? s.at : this.mir(s.at), key: g.r() ** iw[i] })).sort((a, b) => b.key - a.key).slice(0, 24).map(x => x.at);
+    return SD.map((s, i) => ({ at: k === 'B' ? s.at : this.mir(s.at), key: DMath.pow(g.r(), iw[i]) })).sort((a, b) => b.key - a.key).slice(0, 24).map(x => x.at);
   },
   near(arr, at, r) { return arr.find(w => Sim.dist(w.at, at) < r); },
   // 설치 한도: 투명 와드는 한 사람당 3개(넘으면 가장 오래된 것이 사라진다), 제어 와드는 한 사람당 1개
@@ -42,7 +42,7 @@ const Vision = {
   // 그 자리에 와드를 박으면 새로 밝아지는 비율 (와드 시야 원 안 13점 중 아직 어두운 점)
   gain(g, k, at) {
     let n = 0, d = 0;
-    for (let i = -1; i < 12; i++) { const q = i < 0 ? at : [at[0] + Math.cos(i * Math.PI / 6) * 6, at[1] + Math.sin(i * Math.PI / 6) * 6]; n++; if (!this.lit(g, k, q, true)) d++; }
+    for (let i = -1; i < 12; i++) { const q = i < 0 ? at : [at[0] + DMath.cos(i * Math.PI / 6) * 6, at[1] + DMath.sin(i * Math.PI / 6) * 6]; n++; if (!this.lit(g, k, q, true)) d++; }
     return d / n;
   },
   lens(p) { return p.trinket && p.trinket.n === 'Oracle Lens'; },
@@ -120,7 +120,7 @@ const Vision = {
     const src = this.sources(g, k), N = 25, on = this._cv || (this._cv = new Uint8Array(N * N)); on.fill(0); let c = 0;
     for (const [sx, sy, r] of src) {
       const i0 = Math.max(0, Math.ceil((sx - r - 2) / 4)), i1 = Math.min(N - 1, Math.floor((sx + r - 2) / 4)), j0 = Math.max(0, Math.ceil((sy - r - 2) / 4)), j1 = Math.min(N - 1, Math.floor((sy + r - 2) / 4));
-      for (let j = j0; j <= j1; j++) { const y = 2 + j * 4; for (let i = i0; i <= i1; i++) { const x = 2 + i * 4; if (!on[j * N + i] && (sx - x) ** 2 + (sy - y) ** 2 < r * r) { on[j * N + i] = 1; c++; } } }
+      for (let j = j0; j <= j1; j++) { const y = 2 + j * 4; for (let i = i0; i <= i1; i++) { const x = 2 + i * 4; if (!on[j * N + i] && DMath.pow(sx - x, 2) + DMath.pow(sy - y, 2) < r * r) { on[j * N + i] = 1; c++; } } }
     }
     return Math.round(c / (N * N) * 100);
   },
@@ -129,7 +129,7 @@ const Vision = {
     [60.5, 82, 1.3], [45.3, 65.5, 1.3], [74.8, 71.4, 1.4], [67.5, 77.2, 1.2], [77.5, 65.9, 1.2]],
   get BUSH() { return this._b ||= this.BUSH0.concat(this.BUSH0.map(([x, y, r]) => [100 - x, 100 - y, r])); },
   // 그 자리가 들어 있는 부쉬 (없으면 -1). 몸이 걸치면 안으로 친다
-  bushAt(pos) { const B = this.BUSH, R = this._br || (this._br = B.map(b => (b[2] + .6) ** 2)), px = pos[0], py = pos[1]; for (let i = 0; i < B.length; i++) { const b = B[i]; if ((b[0] - px) ** 2 + (b[1] - py) ** 2 < R[i]) return i; } return -1; },   // 반지름 제곱은 미리 (값은 같다)
+  bushAt(pos) { const B = this.BUSH, R = this._br || (this._br = B.map(b => DMath.pow(b[2] + .6, 2))), px = pos[0], py = pos[1]; for (let i = 0; i < B.length; i++) { const b = B[i]; if (DMath.pow(b[0] - px, 2) + DMath.pow(b[1] - py, 2) < R[i]) return i; } return -1; },   // 반지름 제곱은 미리 (값은 같다)
   // k팀이 그 자리를 보나: 시야 원 안 + 부쉬 안이면 같은 부쉬에 들어가 있거나(바로 옆 2.5 포함) 그 부쉬에 와드가 있어야 보인다
   seen(g, k, pos) {
     if (!this.inSight(g, k, pos)) return false;

@@ -15,7 +15,7 @@
       },
     },
     W: { shape: 'point', r: 525, hit: 'sure', kind: 'self', ammo: { n: 2, re: [10, 9, 8, 7, 6] }, gapA: .5, fx: [],
-      self: [{ call(g, c) { const tg = c.tg, a = c.a, dx = tg.pos[0] - a.pos[0], dy = tg.pos[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, d = Math.min(3.5, Math.max(1, Lh - 1.5));
+      self: [{ call(g, c) { const tg = c.tg, a = c.a, dx = tg.pos[0] - a.pos[0], dy = tg.pos[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, d = Math.min(3.5, Math.max(1, Lh - 1.5));
         K.summon(g, a, { name: 'sold', dur: 10, follow: false, max: 3 }, c); K.st(a).units.slice(-1)[0].pos = Sim.clampP([a.pos[0] + dx / Lh * d, a.pos[1] + dy / Lh * d]); } }],
       when(g, f, a, foes) {
         const t = K.t(g), S = sold(a, t), tg = foes.filter(q => D(q, a) < 3.5 + 2.6 + 1).sort((x, y) => D(x, a) - D(y, a))[0]; if (!tg) return null;
@@ -41,7 +41,7 @@
         const a = c.a, tg = c.tg, t = K.t(g), E = Sim3.kit(a).find(s => s.key === 'E');
         if (!tg || !E || !K.ready(g, a, E) || !Sim.isCarry(tg)) return;
         const al = Sim.alive(g, a.side).filter(x => x !== a && D(x, a) < 12); if (!al.length) return;
-        const cx = al.reduce((s, x) => s + x.pos[0], 0) / al.length, cy = al.reduce((s, x) => s + x.pos[1], 0) / al.length, dx = tg.pos[0] - cx, dy = tg.pos[1] - cy, Lh = Math.hypot(dx, dy) || 1;
+        const cx = al.reduce((s, x) => s + x.pos[0], 0) / al.length, cy = al.reduce((s, x) => s + x.pos[1], 0) / al.length, dx = tg.pos[0] - cx, dy = tg.pos[1] - cy, Lh = DMath.hypot(dx, dy) || 1;
         const behind = Sim.clampP([tg.pos[0] + dx / Lh * 1.2, tg.pos[1] + dy / Lh * 1.2]);
         if (Sim.dist(behind, a.pos) > 1100 / 150 + 1 || Rift.wall(behind)) return;
         Sim3.move(g, a, behind); a.cd2.E = t + K.cdOf(a, E); c.shuffle = 1;
@@ -88,9 +88,9 @@
   const bhp = a => { const A = CStats.now(a), b = CStats.of(a.c); return Math.max(0, A.maxHP - (b.hp + b.hpL * CStats.grow(a.lvl))); };
   const nearest = (a, foes) => foes.filter(q => !q.dead).sort((x, y) => D(x, a) - D(y, a))[0];
   // p에서 to 쪽으로 d만큼 (맵 단위)
-  const along = (p, to, d) => { const dx = to[0] - p[0], dy = to[1] - p[1], Lh = Math.hypot(dx, dy) || 1; return Sim.clampP([p[0] + dx / Lh * d, p[1] + dy / Lh * d]); };
+  const along = (p, to, d) => { const dx = to[0] - p[0], dy = to[1] - p[1], Lh = DMath.hypot(dx, dy) || 1; return Sim.clampP([p[0] + dx / Lh * d, p[1] + dy / Lh * d]); };
   // 가장 가까운 적 반대쪽 (없으면 우리 본진 쪽) d만큼 떨어진 자리
-  const awayPt = (a, foes, d) => { const n = nearest(a, foes || []); if (!n) return Sim.toward(a.pos, a.side, d); const dx = a.pos[0] - n.pos[0], dy = a.pos[1] - n.pos[1], Lh = Math.hypot(dx, dy) || 1; const p = Sim.clampP([a.pos[0] + dx / Lh * d, a.pos[1] + dy / Lh * d]); return Rift.wall(p) ? Sim.toward(a.pos, a.side, d) : p; };
+  const awayPt = (a, foes, d) => { const n = nearest(a, foes || []); if (!n) return Sim.toward(a.pos, a.side, d); const dx = a.pos[0] - n.pos[0], dy = a.pos[1] - n.pos[1], Lh = DMath.hypot(dx, dy) || 1; const p = Sim.clampP([a.pos[0] + dx / Lh * d, a.pos[1] + dy / Lh * d]); return Rift.wall(p) ? Sim.toward(a.pos, a.side, d) : p; };
   const hop = (g, a, to, d) => { if (K.canAct(a, T(g), 'dash')) Sim3.moveToward(g, a, to, Math.min(d, Sim.dist(a.pos, to))); };
   const threat = (a, foes, r = 4) => foes.filter(q => !q.dead && D(q, a) < r).length;
   const fleeW = (g, f, a, foes, d, v = .35) => ((a.hp < .3 || a.fled === f.id) && threat(a, foes, 5) ? { v, tg: a, to: awayPt(a, foes, d) } : null);
@@ -279,8 +279,8 @@
   // 그네: 고리를 중심으로 원을 그리며 돈다 (0.25초마다 이동 속도만큼 호를 따라, 대상에게 가까워지는 쪽으로). 벽에 부딪히면 그 자리
   const akSwing = (g, a, c) => {
     const s = K.st(a).akE; if (!s || !K.canAct(a, T(g), 'dash')) return;
-    const th = Math.atan2(a.pos[1] - s.c[1], a.pos[0] - s.c[0]), dth = CStats.now(a).ms / 150 * Sim3.DT / s.r;
-    const at = x => Sim.clampP([s.c[0] + Math.cos(th + x) * s.r, s.c[1] + Math.sin(th + x) * s.r]);
+    const th = DMath.atan2(a.pos[1] - s.c[1], a.pos[0] - s.c[0]), dth = CStats.now(a).ms / 150 * Sim3.DT / s.r;
+    const at = x => Sim.clampP([s.c[0] + DMath.cos(th + x) * s.r, s.c[1] + DMath.sin(th + x) * s.r]);
     if (!s.dir) { const n = c.tg && c.tg !== a && !c.tg.dead ? c.tg : nearest(a, c.foes || []); s.dir = !n || Sim.dist(at(dth), n.pos) <= Sim.dist(at(-dth), n.pos) ? 1 : -1; }
     const p = at(s.dir * dth); if (!K.isWall(g, p)) Sim3.move(g, a, p);
   };
@@ -426,7 +426,7 @@
     // R 공개 처형: 직선 위 가장 먼 챔피언 뒤로 순간이동해 0.75초 제압 → 피해 + 0.4초 기절
     R: { shape: 'line', r: 1250, w: 160, ct: .75,
       hits(a, to, tg, foes) { const L2 = lineFoes(a, to, 1250, 160, foes); return L2.length ? [L2[L2.length - 1]] : []; },
-      fx: [{ call(g, c, q) { const dx = q.pos[0] - c.a.pos[0], dy = q.pos[1] - c.a.pos[1], Lh = Math.hypot(dx, dy) || 1; Sim3.move(g, c.a, [q.pos[0] + dx / Lh * .8, q.pos[1] + dy / Lh * .8]); } },
+      fx: [{ call(g, c, q) { const dx = q.pos[0] - c.a.pos[0], dy = q.pos[1] - c.a.pos[1], Lh = DMath.hypot(dx, dy) || 1; Sim3.move(g, c.a, [q.pos[0] + dx / Lh * .8, q.pos[1] + dy / Lh * .8]); } },
         { cc: 'suppress', dur: .75 }, { dmg: 'R', delay: .75 }, { cc: 'stun', dur: .4, delay: .75 }],
       bonus(g, a, tg) { return Sim.isCarry(tg) ? .12 : 0; } },
   });

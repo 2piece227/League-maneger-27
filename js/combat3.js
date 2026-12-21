@@ -253,9 +253,9 @@ Object.assign(Sim3, {
     if (D.from) { dx = q.pos[0] - D.from[0]; dy = q.pos[1] - D.from[1]; }
     else if (D.dir === 'home') { const h = Sim.fountain(q.side); dx = h[0] - q.pos[0]; dy = h[1] - q.pos[1]; }
     else if (D.dir === 'ally') { const al = Sim.alive(g, a.side).filter(x => x !== a && Sim.dist(x.pos, a.pos) < 15), c = al.length ? [al.reduce((s, x) => s + x.pos[0], 0) / al.length, al.reduce((s, x) => s + x.pos[1], 0) / al.length] : Sim.fountain(a.side); dx = c[0] - q.pos[0]; dy = c[1] - q.pos[1]; }
-    else if (D.dir === 'center') { const c = o.to || o.tg.pos; dx = q.pos[0] - c[0]; dy = q.pos[1] - c[1]; if (Math.hypot(dx, dy) < .1) { dx = q.pos[0] - a.pos[0]; dy = q.pos[1] - a.pos[1]; } }
+    else if (D.dir === 'center') { const c = o.to || o.tg.pos; dx = q.pos[0] - c[0]; dy = q.pos[1] - c[1]; if (DMath.hypot(dx, dy) < .1) { dx = q.pos[0] - a.pos[0]; dy = q.pos[1] - a.pos[1]; } }
     else { dx = q.pos[0] - a.pos[0]; dy = q.pos[1] - a.pos[1]; }
-    const L = Math.hypot(dx, dy) || 1, from = [...q.pos];
+    const L = DMath.hypot(dx, dy) || 1, from = [...q.pos];
     for (const k of [1, .75, .5, .25]) { const to = Sim.clampP([q.pos[0] + dx / L * D.d * k, q.pos[1] + dy / L * D.d * k]); if (!Rift.wall(to)) { this.move(g, q, to); break; } }
     if (D.up) q.cc = Math.max(q.cc || 0, (g.tt ?? g.t) + D.up);
     // 리 신 R: 날아가는 길에 부딪힌 적도 띄우고 같은 피해

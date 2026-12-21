@@ -220,12 +220,12 @@ const Kit3 = {
     if (D.from) { dx = q.pos[0] - D.from[0]; dy = q.pos[1] - D.from[1]; }
     else if (D.dir === 'home') { const h = Sim.fountain(q.side); dx = h[0] - q.pos[0]; dy = h[1] - q.pos[1]; }
     else if (D.dir === 'mine') { const h = Sim.fountain(a.side); dx = h[0] - q.pos[0]; dy = h[1] - q.pos[1]; }
-    else if (D.dir === 'toward') { dx = a.pos[0] - q.pos[0]; dy = a.pos[1] - q.pos[1]; const L = Math.hypot(dx, dy); D = { ...D, d: Math.min(D.d, Math.max(0, L - 1.2)) }; }
+    else if (D.dir === 'toward') { dx = a.pos[0] - q.pos[0]; dy = a.pos[1] - q.pos[1]; const L = DMath.hypot(dx, dy); D = { ...D, d: Math.min(D.d, Math.max(0, L - 1.2)) }; }
     else if (D.dir === 'ally') { const al = Sim.alive(g, a.side).filter(x => x !== a && Sim.dist(x.pos, a.pos) < 15), c = al.length ? [al.reduce((s, x) => s + x.pos[0], 0) / al.length, al.reduce((s, x) => s + x.pos[1], 0) / al.length] : Sim.fountain(a.side); dx = c[0] - q.pos[0]; dy = c[1] - q.pos[1]; }
-    else if (D.dir === 'center') { const c = ctx.to || a.pos; dx = q.pos[0] - c[0]; dy = q.pos[1] - c[1]; if (Math.hypot(dx, dy) < .1) { dx = q.pos[0] - a.pos[0]; dy = q.pos[1] - a.pos[1]; } }
-    else if (D.dir === 'over') { dx = a.pos[0] - q.pos[0]; dy = a.pos[1] - q.pos[1]; D = { ...D, d: Math.hypot(dx, dy) * 2 }; }   // 머리 위로 넘기기 (신지드 E · 리신 반대편)
+    else if (D.dir === 'center') { const c = ctx.to || a.pos; dx = q.pos[0] - c[0]; dy = q.pos[1] - c[1]; if (DMath.hypot(dx, dy) < .1) { dx = q.pos[0] - a.pos[0]; dy = q.pos[1] - a.pos[1]; } }
+    else if (D.dir === 'over') { dx = a.pos[0] - q.pos[0]; dy = a.pos[1] - q.pos[1]; D = { ...D, d: DMath.hypot(dx, dy) * 2 }; }   // 머리 위로 넘기기 (신지드 E · 리신 반대편)
     else { dx = q.pos[0] - a.pos[0]; dy = q.pos[1] - a.pos[1]; }
-    const L = Math.hypot(dx, dy) || 1;
+    const L = DMath.hypot(dx, dy) || 1;
     let full = true;
     for (const k of [1, .75, .5, .25]) { const to = Sim.clampP([q.pos[0] + dx / L * D.d * k, q.pos[1] + dy / L * D.d * k]); if (!this.blocked(g, to)) { Sim3.move(g, q, to); break; } full = false; }
     if (D.d > 0 && full && this.blocked(g, Sim.clampP([q.pos[0] + dx / L * .6, q.pos[1] + dy / L * .6]))) full = false;
@@ -237,11 +237,11 @@ const Kit3 = {
   // ---------- 지형 · 방향 · 영구 스탯 (근사 대신 쓰는 공통 도구) ----------
   //  벽: 협곡 지형 + 스킬 벽(애니비아 · 탈리야 등). 강: 미드 대각선을 가로지르는 띠(x ≈ y). 덤불: Vision.BUSH
   isWall(g, p) { return this.blocked(g, p); },
-  wallNear(g, pos, r = 1.2, n = 12) { for (let i = 0; i < n; i++) { const an = i / n * Math.PI * 2; for (const k of [.5, 1]) if (this.isWall(g, [pos[0] + Math.cos(an) * r * k, pos[1] + Math.sin(an) * r * k])) return [pos[0] + Math.cos(an) * r * k, pos[1] + Math.sin(an) * r * k]; } return null; },
+  wallNear(g, pos, r = 1.2, n = 12) { for (let i = 0; i < n; i++) { const an = i / n * Math.PI * 2; for (const k of [.5, 1]) if (this.isWall(g, [pos[0] + DMath.cos(an) * r * k, pos[1] + DMath.sin(an) * r * k])) return [pos[0] + DMath.cos(an) * r * k, pos[1] + DMath.sin(an) * r * k]; } return null; },
   // from → to 방향으로 d만큼 밀 때 처음 닿는 벽 자리 (없으면 null): 벽 쿵(베인 E · 판테온 W 등)
-  wallHit(g, from, to, d, step = .25) { const dx = to[0] - from[0], dy = to[1] - from[1], L = Math.hypot(dx, dy) || 1; for (let s = step; s <= d + 1e-6; s += step) { const q = [to[0] + dx / L * s, to[1] + dy / L * s]; if (this.isWall(g, q)) return [to[0] + dx / L * (s - step), to[1] + dy / L * (s - step)]; } return null; },
+  wallHit(g, from, to, d, step = .25) { const dx = to[0] - from[0], dy = to[1] - from[1], L = DMath.hypot(dx, dy) || 1; for (let s = step; s <= d + 1e-6; s += step) { const q = [to[0] + dx / L * s, to[1] + dy / L * s]; if (this.isWall(g, q)) return [to[0] + dx / L * (s - step), to[1] + dy / L * (s - step)]; } return null; },
   inBush(pos) { return typeof Vision !== 'undefined' && Vision.bushAt && Vision.bushAt(pos) >= 0; },
-  inRiver(pos) { return Math.abs(pos[0] - pos[1]) < 6.5 && Math.hypot(pos[0] - 50, pos[1] - 50) < 40 && !Rift.wall(pos); },
+  inRiver(pos) { return Math.abs(pos[0] - pos[1]) < 6.5 && DMath.hypot(pos[0] - 50, pos[1] - 50) < 40 && !Rift.wall(pos); },
   terrain(g, pos) { return this.inRiver(pos) ? 'river' : this.inBush(pos) ? 'bush' : this.wallNear(g, pos, 1.3) ? 'wall' : ''; },
   // 바라보는 방향: 방금 친 대상 → 이번 틱 움직인 방향 → 가장 가까운 적 쪽
   facing(g, p) {
@@ -250,10 +250,10 @@ const Kit3 = {
     if (v) { dx = v[0] - p.pos[0]; dy = v[1] - p.pos[1]; }
     else if (p.trail && p.trail.length > 1) { const a = p.trail[0], b = p.trail[p.trail.length - 1]; dx = b[0] - a[0]; dy = b[1] - a[1]; }
     if (!dx && !dy) { const q = g.pl.filter(x => x.side !== p.side && !x.dead).sort((x, y) => Sim.dist(x.pos, p.pos) - Sim.dist(y.pos, p.pos))[0]; if (q) { dx = q.pos[0] - p.pos[0]; dy = q.pos[1] - p.pos[1]; } }
-    const L = Math.hypot(dx, dy); return L ? [dx / L, dy / L] : [1, 0];
+    const L = DMath.hypot(dx, dy); return L ? [dx / L, dy / L] : [1, 0];
   },
   // q가 at 쪽을 보고 있나 (cos 문턱: .5 = 앞쪽 120도)
-  faces(g, q, at, cos = .5) { const f = this.facing(g, q), dx = at[0] - q.pos[0], dy = at[1] - q.pos[1], L = Math.hypot(dx, dy) || 1; return (f[0] * dx + f[1] * dy) / L > cos; },
+  faces(g, q, at, cos = .5) { const f = this.facing(g, q), dx = at[0] - q.pos[0], dy = at[1] - q.pos[1], L = DMath.hypot(dx, dy) || 1; return (f[0] * dx + f[1] * dy) / L > cos; },
   // 뒤에서 치나 (a가 v의 등 뒤 120도 안)
   behind(g, a, v) { return !this.faces(g, v, a.pos, -.5); },
   // 영구 스탯 (사이온 W · 스웨인 영혼 · 초가스 포식 · 블라디미르 주문력→체력 등): CStats.now에 더해진다. 체력은 늘어난 만큼 채워 준다
@@ -263,16 +263,16 @@ const Kit3 = {
     X[k] = (X[k] || 0) + n; p._csk = null;
   },
   setX(g, p, k, v) { const X = p.k3x ||= { hp: 0, ad: 0, ap: 0, arm: 0, mr: 0, mp: 0, as: 0, ms: 0 }; const d = v - (X[k] || 0); if (Math.abs(d) > 1e-9) this.addX(g, p, k, d); },
-  wallEnds(w) { const dx = w.at[0] - w.from[0], dy = w.at[1] - w.from[1], L = Math.hypot(dx, dy) || 1, px = -dy / L * w.len / 2, py = dx / L * w.len / 2; return [[w.at[0] - px, w.at[1] - py], [w.at[0] + px, w.at[1] + py]]; },
+  wallEnds(w) { const dx = w.at[0] - w.from[0], dy = w.at[1] - w.from[1], L = DMath.hypot(dx, dy) || 1, px = -dy / L * w.len / 2, py = dx / L * w.len / 2; return [[w.at[0] - px, w.at[1] - py], [w.at[0] + px, w.at[1] + py]]; },
   // 내 이동: target 대상 앞까지 · behind 대상 뒤 · point 지점 · back 우리 본진 쪽 · away 가장 가까운 적 반대쪽 · ally 아군에게
   dash(g, a, e, ctx) {
     const t = this.t(g); if (!this.canAct(a, t, 'dash')) return;
     const D = Sim.dist, d = e.d ?? 3, tg = ctx.tg, mode = e.dash;
     if (mode === 'target' && tg) Sim3.moveToward(g, a, tg.pos, Math.min(d, D(tg.pos, a.pos) - (e.gap ?? 1)));
-    else if (mode === 'behind' && tg) { const dx = tg.pos[0] - a.pos[0], dy = tg.pos[1] - a.pos[1], L = Math.hypot(dx, dy) || 1; Sim3.move(g, a, [tg.pos[0] + dx / L * .8, tg.pos[1] + dy / L * .8]); }
+    else if (mode === 'behind' && tg) { const dx = tg.pos[0] - a.pos[0], dy = tg.pos[1] - a.pos[1], L = DMath.hypot(dx, dy) || 1; Sim3.move(g, a, [tg.pos[0] + dx / L * .8, tg.pos[1] + dy / L * .8]); }
     else if (mode === 'point') Sim3.moveToward(g, a, ctx.to || (tg && tg.pos) || a.pos, Math.min(d, D(ctx.to || a.pos, a.pos)));
     else if (mode === 'back') Sim3.moveToward(g, a, Sim.fountain(a.side), d);
-    else if (mode === 'away') { const n = (ctx.foes || []).filter(q => !q.dead).sort((x, y) => D(x.pos, a.pos) - D(y.pos, a.pos))[0]; if (n) { const dx = a.pos[0] - n.pos[0], dy = a.pos[1] - n.pos[1], L = Math.hypot(dx, dy) || 1; Sim3.move(g, a, Sim.clampP([a.pos[0] + dx / L * d, a.pos[1] + dy / L * d])); } else Sim3.moveToward(g, a, Sim.fountain(a.side), d); }
+    else if (mode === 'away') { const n = (ctx.foes || []).filter(q => !q.dead).sort((x, y) => D(x.pos, a.pos) - D(y.pos, a.pos))[0]; if (n) { const dx = a.pos[0] - n.pos[0], dy = a.pos[1] - n.pos[1], L = DMath.hypot(dx, dy) || 1; Sim3.move(g, a, Sim.clampP([a.pos[0] + dx / L * d, a.pos[1] + dy / L * d])); } else Sim3.moveToward(g, a, Sim.fountain(a.side), d); }
     else if (mode === 'ally') { const al = ctx.ally || this.pickAlly(g, a, ctx.us || [], d + 2); if (al) Sim3.moveToward(g, a, al.pos, Math.max(0, D(al.pos, a.pos) - .5)); }
   },
   // 지연 실행 (0.25초 단위로 처리)
@@ -328,7 +328,7 @@ const Kit3 = {
   unitMove(g, a, u, foes, t) {
     const D = Sim.dist, S = u.S, i = g.tt != null ? Math.min(3, Math.max(0, Math.round((g.tt - g.t + 1) * 4) - 1)) : 3;
     if (u.tr4T !== g.t) { u.tr4T = g.t; u.tr4 = [[Math.max(0, i) / 4, [...u.pos]]]; }
-    if (!g.v3) { if (D(u.pos, a.pos) > 3) { const dx = a.pos[0] - u.pos[0], dy = a.pos[1] - u.pos[1], L = Math.hypot(dx, dy) || 1; u.pos = [u.pos[0] + dx / L * 2, u.pos[1] + dy / L * 2]; } return; }
+    if (!g.v3) { if (D(u.pos, a.pos) > 3) { const dx = a.pos[0] - u.pos[0], dy = a.pos[1] - u.pos[1], L = DMath.hypot(dx, dy) || 1; u.pos = [u.pos[0] + dx / L * 2, u.pos[1] + dy / L * 2]; } return; }
     const ok = q => q && !q.dead && foes.includes(q) && !this.noTarget(q, t) && D(q.pos, a.pos) < 9;
     const tg = [a.hitTo, a.ft].find(ok) || foes.filter(q => ok(q) && D(q.pos, a.pos) < 7).sort((x, y) => D(x.pos, u.pos) - D(y.pos, u.pos))[0];
     const leash = D(u.pos, a.pos) > 9, goal = !leash && tg ? tg.pos : a.pos, stop = !leash && tg ? Math.max(.4, (S.rng ?? 2) - .2) : 1.5;
@@ -807,7 +807,7 @@ const Kit3 = {
   // 라인 견제에 쓸 스킬: 솔랭에서 자주 쓰는 스킬일수록 잘 고른다 (예전: 쓸 수 있는 첫 스킬)
   Sim3.pokePick = function (g, a, cand) {
     if (cand.length < 2) return cand[0];
-    const w = cand.map(s => K.share(a.c, s.key[0]) ** 1.5), sum = w.reduce((x, y) => x + y, 0); let r = g.r() * sum;
+    const w = cand.map(s => DMath.pow(K.share(a.c, s.key[0]), 1.5)), sum = w.reduce((x, y) => x + y, 0); let r = g.r() * sum;
     for (let i = 0; i < cand.length; i++) { r -= w[i]; if (r <= 0) return cand[i]; }
     return cand[cand.length - 1];
   };

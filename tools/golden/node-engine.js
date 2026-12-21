@@ -1,0 +1,75 @@
+// 옛 경기 엔진을 브라우저 없이 Node에서 돌린다 (3.0.0 구조 개편 · 서버 검증 준비)
+//   입력: 경기 입력(next/src/engine/input.ts의 MatchInput) 하나 + 고정 데이터(data/*.json)
+//   하는 일: 엔진 파일(js/matchsim.js · engine2.js · combat3.js · kits3/* …)을 그대로 읽고, 엔진이 찾는 게임 전역(Player · Cond · Coach · Traits · Draft …)을
+//           경기 입력에서 답하는 작은 대역으로 채운다. 엔진 코드는 한 글자도 바꾸지 않는다
+//   쓰임: 1) 경기 입력이 빠짐없다는 증명 (정답지와 결과가 같아야 한다)  2) 새 TS 엔진의 함수별 비교 시험  3) 서버에서 경기를 다시 돌려 검증
+//   사용: const E = await require('./node-engine').load(); E.run(input) → 정답지와 같은 모양의 결과
+const fs = require('fs'), path = require('path');
+const root = path.resolve(__dirname, '../..'), js = f => fs.readFileSync(path.join(root, 'js', f), 'utf8');
+const ENGINE = ['riftwalk.js', 'champstats.js', 'lines.js', 'matchsim.js', 'waves.js', 'vision.js', 'skills.js', 'kits.js', 'spells.js', 'engine2.js', 'combat3.js', 'items3.js', 'champs3.js', 'kit3.js',
+  ...fs.readdirSync(path.join(root, 'js/kits3')).filter(f => f !== 'hud.js').sort().map(f => 'kits3/' + f), 'objcall.js',
+  // 엔진 밖에 있지만 경기 결과에 닿는 파일: 중계 멘트(경기 무작위 g.r()를 쓴다) · 패치 보정(경기 시작 때 챔피언 수치를 덮어쓴다)
+  'commentary2.js', 'commentary3.js', 'patch.js'];
+// 엔진 파일 순서는 index.html과 같아야 한다 (뒤 파일이 앞 파일을 감싼다)
+const order = (() => { const s = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), L = [...s.matchAll(/src="js\/([^"?]+)/g)].map(m => m[1]); return f => L.indexOf(f); })();
+ENGINE.sort((a, b) => order(a) - order(b));
+
+async function load() {
+  const store = new Map();
+  const localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
+  const fetch = async u => { const f = path.join(root, String(u).split('?')[0]); return fs.existsSync(f) ? { ok: true, json: async () => JSON.parse(fs.readFileSync(f, 'utf8')) } : { ok: false, json: async () => null }; };
+  // 모든 파일을 함수 하나 안에 이어 붙인다: 파일끼리 나누는 전역(Sim · Rift · Kit3 …)이 함수 지역 변수가 되어 찾기가 빠르다 (vm 격리 전역보다 3배쯤)
+  const part = (src, file) => '\n// ---- ' + file + ' ----\n' + src.replace(/^(const|let) ([A-Za-z_$][\w$]*) =/gm, 'var $2 =');
+  let src = part(`var window = {}, Views = {}, Router = { on() {} }, UI = { esc: s => String(s) }, App = { state: {} }, Engine = { on() {}, once() { return false; } };
+    var G = { ROLES: ['TOP', 'JGL', 'MID', 'BOT', 'SUP'], ROLE_KO: { TOP: '탑', JGL: '정글', MID: '미드', BOT: '원딜', SUP: '서포터' } };`, '공용');
+  // 고정 데이터를 읽는 원래 파일 (화면 코드 없이 객체만 쓴다) → 엔진 파일 (index.html 순서)
+  ['dmath.js', 'champions.js', 'stats.js', 'draft.js', ...ENGINE].forEach(f => { src += part(js(f), f); });
+  // 게임 전역 대역: 경기 입력(__H.in)에서 답한다
+  src += part(`
+    var Traits = { cfg: 1, byId: {}, load: async () => {}, of: () => [] };
+    var Player = { find: id => __H.ix.pid[id] ? { p: __H.P[id] } : null };
+    var Cond = { ovr: () => 0, of: id => (__H.ix.pid[id] || {}).cond || 0, team: t => __H.in.sides[t.__k].condTeam };
+    var Coach = { tacticFor: t => __H.in.sides[t.__k].coach, team: t => ({ by: {}, draft: 6, traits: new Set(__H.in.sides[t.__k].coachTraits) }) };
+    // 숙련도 목록: 판수(g) 순으로 앞 3개 = mainTop3, 점수(m) 순으로 앞 4개 = mastTop4가 되게 만든다 (엔진은 이 두 가지로만 쓴다)
+    var Mastery = { pool: id => { const p = __H.ix.pid[id]; if (!p) return []; const cs = [...new Set([...p.mainTop3, ...p.mastTop4])];
+      return cs.map(c => ({ c, g: p.mainTop3.includes(c) ? 1000 - p.mainTop3.indexOf(c) : 0, m: p.mastTop4.includes(c) ? 1000 - p.mastTop4.indexOf(c) : 0 })); } };
+    Patch.pow = (c, r) => (__H.ix.cr[c + '|' + r] || {}).patch || 0;
+    var Schedule = { all: [], eventOf: () => null };
+    // 시즌 객체 중 경기 엔진이 쓰는 것: 시리즈 점수(입력에서는 단판) · MVP 평점 식(js/season.js의 PB · PW · perfR를 그대로 꺼내 쓴다)
+    var Season = { seriesScore: () => ({}), ...__H.seasonPerf };
+    var Rivalry = { of: () => __H.in.rivalry };
+    Draft.side = (S, k) => S.__t[k];
+    Draft.fitTotal = (S, k) => __H.in.sides[k].fit;
+    Draft.insOf = tac => tac.ins;
+    Draft.mast = (p, c) => { const x = __H.ix.pid[p.id]; return x && x.c === c ? { m: x.m, sig: x.sig } : { m: 0, sig: false }; };
+    Draft.meta = c => (__H.ix.c[c] || {}).meta || 0;
+    return { Sim, Traits, App, Champions, Stats, CStats, Lines, Draft, Rift, Kit3 };`, '대역');
+  // MVP 평점 식은 js/season.js에서 그대로 꺼낸다 (파일 전체는 화면 · 일정 코드라 읽지 않는다)
+  const sea = js('season.js'), grab = re => { const m = sea.match(re); if (!m) throw new Error('season.js에서 ' + re + '를 찾지 못했습니다'); return m[0]; };
+  const seasonPerf = new Function('return {' + grab(/  PB: \{[^\n]*\n/) + grab(/  PW: \{[^\n]*\n/) + grab(/  perfR\(role[\s\S]*?\n  \},/) + '}')();
+  const H = { seasonPerf }, ctx = new Function('__H', 'fetch', 'localStorage', 'setInterval', 'clearInterval', src)(H, fetch, localStorage, () => 0, () => {});
+  ctx.__H = H;
+  await Promise.all([ctx.Champions.load(), ctx.Stats.load(), ctx.CStats.load ? ctx.CStats.load() : null]);
+  ctx.Sim.V3 = true;
+  return {
+    ctx,
+    run(input) {
+      const P = {}; input.players.forEach(p => { if (p.pid) P[p.pid] = { id: p.pid, name: p.name, ovr: p.ovr, attributes: p.attributes }; });
+      const tf = {}; input.players.forEach(p => Object.entries(p.traitFx).forEach(([id, fx]) => { tf[id] = { id, fx }; }));
+      ctx.Traits.byId = tf; ctx.Traits.of = id => { const p = input.players.find(q => q.pid === id); return p ? p.traits.map(t => ({ id: t })) : []; };
+      const ix = { pid: {}, c: {}, cr: {} }; input.players.forEach(p => { if (p.pid) ix.pid[p.pid] = p; ix.c[p.c] ??= p; ix.cr[p.c + '|' + p.role] ??= p; });
+      Object.assign(ctx.__H, { ix, in: input, P }); ctx.App.state = { patch: { list: [], adj: {}, data: JSON.parse(JSON.stringify(input.patchData || {})) } };
+      const team = k => ({ ...input.sides[k].team, __k: k });
+      const tactics = {}; ['B', 'R'].forEach(k => { const roles = {}; input.players.filter(p => p.side === k).forEach(p => { if (p.roleTac !== undefined) roles[p.role] = p.roleTac; }); tactics[k] = { team: input.sides[k].tac, roles, ins: input.sides[k].ins }; });
+      const picks = {}; ['B', 'R'].forEach(k => { picks[k] = input.sides[k].picks.map(c => { const p = input.players.find(q => q.side === k && q.c === c); return { c, role: p.role, pid: p.pid }; }); });
+      const S = { id: input.id, series: { key: 'node', bo: 1, games: [] }, game: input.gameNo, teams: { B: input.sides.B.team.id, R: input.sides.R.team.id }, __t: { B: team('B'), R: team('R') }, bans: { B: input.bans.B.slice(), R: input.bans.R.slice() }, picks, tactics, us: null, done: true };
+      const Sim = ctx.Sim, g = Sim.create(S, input.gameNo);
+      // 시너지 · 조합 성향은 고정 데이터로 다시 계산된다 — 입력과 다르면 데이터가 어긋난 것
+      ['B', 'R'].forEach(k => { const I = input.sides[k], s = g.side[k]; if (Math.abs(s.syn - I.syn) > 1e-12 || JSON.stringify(s.comp) !== JSON.stringify(I.comp)) throw new Error('고정 데이터 불일치 ' + input.id + ' ' + k + ' syn ' + s.syn + '≠' + I.syn + ' comp ' + JSON.stringify(s.comp) + '≠' + JSON.stringify(I.comp)); s.focus = I.focus; });
+      let c = 0; while (!g.over && c++ < 4000) Sim.step(g);
+      const R = v => Math.round(v * 100) / 100, sd = k => ({ kills: g.side[k].kills, drag: g.side[k].drag.length, baron: g.side[k].baron, herald: g.side[k].herald, towers: g.side[k].down, gold: Math.round(Sim.gold(g, k)) });
+      return { win: g.over ? g.over.win : null, mvp: g.over ? g.pl.indexOf(g.over.mvp) : null, t: g.t, side: { B: sd('B'), R: sd('R') }, pl: g.pl.map(p => [p.c, p.role, p.k, p.d, p.a, R(p.cs || 0), Math.round(p.dmg || 0), Math.round(p.gold || 0)]) };
+    },
+  };
+}
+module.exports = { load, ENGINE };

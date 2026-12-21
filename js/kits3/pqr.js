@@ -14,7 +14,7 @@
         const sh = () => Sim3.addShield(g, a, L(a, .11, .2), 3);
         K.later(g, t + .25, () => {
           if (a.dead) return; if (v.dead) { sh(); return; }
-          const dx = a.pos[0] - v.pos[0], dy = a.pos[1] - v.pos[1], l = Math.hypot(dx, dy) || 1, sd = (g.r() - .5) * .8;
+          const dx = a.pos[0] - v.pos[0], dy = a.pos[1] - v.pos[1], l = DMath.hypot(dx, dy) || 1, sd = (g.r() - .5) * .8;
           const at = Sim.clampP([v.pos[0] + dx / l * .9 - dy / l * sd, v.pos[1] + dy / l * .9 + dx / l * sd]), b = (k.buck = { at });
           for (let i = 4; i <= 20; i++) K.later(g, t + i * .25, () => {
             if (k.buck !== b || a.dead) return;
@@ -49,7 +49,7 @@
   const near = (foes, a, r) => foes.filter(q => !q.dead && D(q, a) < r);
   const closest = (foes, a) => foes.filter(q => !q.dead).sort((x, y) => D(x, a) - D(y, a))[0] || null;
   // 지점 쪽으로 d만큼 (벽이면 짧게)
-  const aheadP = (a, to, d) => { const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], l = Math.hypot(dx, dy) || 1; return Sim.clampP([a.pos[0] + dx / l * d, a.pos[1] + dy / l * d]); };
+  const aheadP = (a, to, d) => { const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], l = DMath.hypot(dx, dy) || 1; return Sim.clampP([a.pos[0] + dx / l * d, a.pos[1] + dy / l * d]); };
   const ahead = (g, a, to, d) => { for (const k of [1, .75, .5, .25]) { const p = aheadP(a, to, d * k); if (!K.blocked(g, p)) { Sim3.move(g, a, p); return; } } };
   // 직선 첫 대상 + 그 둘레 (터지는 투사체)
   const firstOn = (a, to, foes, r, w, rad) => {
@@ -64,20 +64,20 @@
   const unhide = (a, id) => K.clear(a, x => x.id === id);
   // 걷기 (돌진이 아닌 이동 — 돌진 막기에 걸리지 않는다). 벽이면 멈춘다
   const walk = (g, p, at, d) => {
-    if (!(d > .05)) return; const dx = at[0] - p.pos[0], dy = at[1] - p.pos[1], l = Math.hypot(dx, dy) || 1, q = Sim.clampP([p.pos[0] + dx / l * d, p.pos[1] + dy / l * d]);
+    if (!(d > .05)) return; const dx = at[0] - p.pos[0], dy = at[1] - p.pos[1], l = DMath.hypot(dx, dy) || 1, q = Sim.clampP([p.pos[0] + dx / l * d, p.pos[1] + dy / l * d]);
     if (K.isWall(g, q)) return; p.trail = [[...p.pos], q]; p.pos = q; p.rt = null;
   };
   // 앞 부채꼴 안인가 (dir 단위 벡터 · 사거리 R(맵) · 반각 cos)
-  const inCone = (a, dir, q, R, cs) => { const ex = q.pos[0] - a.pos[0], ey = q.pos[1] - a.pos[1], l = Math.hypot(ex, ey); if (l > R) return false; if (l < .8) return true; const pr = ex * dir[0] + ey * dir[1]; return pr > 0 && pr / l > cs - .8 / l; };
+  const inCone = (a, dir, q, R, cs) => { const ex = q.pos[0] - a.pos[0], ey = q.pos[1] - a.pos[1], l = DMath.hypot(ex, ey); if (l > R) return false; if (l < .8) return true; const pr = ex * dir[0] + ey * dir[1]; return pr > 0 && pr / l > cs - .8 / l; };
 
   // 판테온: 패시브 필멸의 의지(5중첩 → 다음 기본 스킬 강화) · Q 짧게 찌르기(쿨 60% 반환) / 길게 던지기 · W 방패 도약 기절 · E 방패 돌격(채널 · 앞쪽 피해 막기) · R 대낙하(합류 궁)
   const mwS = { call(g, c) { c.mw = K.stk(c.a, 'mw') >= 5; } };
   const panLow = (g, c, q) => (q.hp < .2 ? 2 : 1);   // 체력 20% 아래 강화 (155/70 · 230/115)
   const panQ = { if: (g, c) => c.mw, call(g, c, q) { hurtP(g, c, q, (L(c.a, 20, 240) + 1.15 * K.stat(c.a).bonusAD) * (c.hits[0] === q ? 1 : .5) * panLow(g, c, q), 'Q'); } };
   // E 방패 돌격: 시전 방향으로 방패 — 0.25초마다 앞 부채꼴(60도, 400) 찌르기 6번 → 1.5초에 방패 강타(525). 상태이상에 끊기지 않아 엔진 채널 대신 예약으로 돈다
-  const panCone = (a, e, R) => q => !q.dead && q.side !== a.side && !K.untargetable(q, K.t(K.g)) && inCone(a, e.dir, q, R, Math.cos(Math.PI / 6));
+  const panCone = (a, e, R) => q => !q.dead && q.side !== a.side && !K.untargetable(q, K.t(K.g)) && inCone(a, e.dir, q, R, DMath.cos(Math.PI / 6));
   const panE = (g, c) => {
-    const a = c.a, t = K.t(g), k = K.st(a), dx = c.to[0] - a.pos[0], dy = c.to[1] - a.pos[1], l = Math.hypot(dx, dy) || 1, e = (k.panE = { dir: [dx / l, dy / l], until: t + 1.5 }), mw = c.mw;
+    const a = c.a, t = K.t(g), k = K.st(a), dx = c.to[0] - a.pos[0], dy = c.to[1] - a.pos[1], l = DMath.hypot(dx, dy) || 1, e = (k.panE = { dir: [dx / l, dy / l], until: t + 1.5 }), mw = c.mw;
     for (let i = 1; i <= 6; i++) K.later(g, t + i * .25, () => {
       if (a.dead || k.panE !== e) return;
       g.pl.filter(panCone(a, e, 400 / 150 + .8)).forEach(q => K.hurt(g, a, q, K.amt(a, 'E1', q, 'E'), c.f, 'skill:E'));
@@ -195,7 +195,7 @@
     const k = K.st(a), key = K.t(g) + ':' + a.pos.join(','); if (k.qiS && k.qiS.key === key) return k.qiS.r;
     const r = {};
     for (let d = .5; d <= 1100 / 150 + .01; d += .75) for (let i = 0; i < 16; i++) {
-      const an = i / 16 * Math.PI * 2, p = [a.pos[0] + Math.cos(an) * d, a.pos[1] + Math.sin(an) * d];
+      const an = i / 16 * Math.PI * 2, p = [a.pos[0] + DMath.cos(an) * d, a.pos[1] + DMath.sin(an) * d];
       if (p[0] < 0 || p[1] < 0 || p[0] > 100 || p[1] > 100) continue;
       const ty = qiAt(g, p); if (ty && !r[ty]) r[ty] = p;
     }
@@ -205,7 +205,7 @@
   const qiPick = (g, a, tg) => { const s = qiScan(g, a), want = a.hp < .35 ? ['brush', 'river', 'terrain'] : tg && tg.hp < .5 ? ['terrain', 'river', 'brush'] : ['river', 'terrain', 'brush']; const el = want.find(x => s[x]); return el ? { el, at: s[el] } : null; };
   // R 바람: 시전 방향 875 — 지나는 강 · 덤불 자리마다 충격파, 벽(근처)에 닿으면 멈추고 벽 테두리에 충격파
   const qiWave = (g, from, to) => {
-    const dx = to[0] - from[0], dy = to[1] - from[1], l = Math.hypot(dx, dy) || 1, pts = []; let stop = null;
+    const dx = to[0] - from[0], dy = to[1] - from[1], l = DMath.hypot(dx, dy) || 1, pts = []; let stop = null;
     for (let s = .5; s <= 875 / 150 + .01; s += .5) {
       const p = [from[0] + dx / l * s, from[1] + dy / l * s];
       if (Rift.wall(p) || K.wallNear(g, p, .9)) { stop = p; pts.push(p); break; }
@@ -639,7 +639,7 @@
   const rgEmp = { call(g, c) { c.emp = rgFer(c.a); } };
   const rgLeap = (g, a, foes) => { const n = closest(foes.filter(q => D(q, a) < 725 / 150 + 1 && !K.untargetable(q, K.t(g))), a); if (!n) return; Sim3.moveToward(g, a, n.pos, Math.max(0, D(n, a) - .7)); };
   // 덤불: 서 있는 자리가 덤불이거나 한 걸음(1.5) 안에 덤불이 있다 (싸움 직전 덤불로 들어가 기다린다)
-  const rgBush = a => K.inBush(a.pos) || [0, 1, 2, 3, 4, 5, 6, 7].some(i => K.inBush([a.pos[0] + Math.cos(i * Math.PI / 4) * 1.5, a.pos[1] + Math.sin(i * Math.PI / 4) * 1.5]));
+  const rgBush = a => K.inBush(a.pos) || [0, 1, 2, 3, 4, 5, 6, 7].some(i => K.inBush([a.pos[0] + DMath.cos(i * Math.PI / 4) * 1.5, a.pos[1] + DMath.sin(i * Math.PI / 4) * 1.5]));
   // R이 끝난다 (평타 · Q 말고 스킬): 위장 · 이동 속도 · 다음 평타 강화
   const rgREnd = a => K.clear(a, x => x.type === 'rgR' || x.id === 'rgRu' || x.id === 'rgRm');
   // R: 2초 뒤 위장 → 0.25초마다 도약 거리(725) 안 적을 찾아 도약 (평타 사거리 안이면 도약하지 않는다). 도약 = 평타라 위장이 풀린다
@@ -746,7 +746,7 @@
   const rumLine = (to, foes) => {
     let best = null;
     for (let i = 0; i < 6; i++) {
-      const an = i * Math.PI / 6, ex = Math.cos(an) * 500 / 150, ey = Math.sin(an) * 500 / 150, p1 = [to[0] - ex, to[1] - ey], p2 = [to[0] + ex, to[1] + ey];
+      const an = i * Math.PI / 6, ex = DMath.cos(an) * 500 / 150, ey = DMath.sin(an) * 500 / 150, p1 = [to[0] - ex, to[1] - ey], p2 = [to[0] + ex, to[1] + ey];
       const n = foes.filter(q => !q.dead && Sim3.seg(p1, p2, q.pos) < 205 / 150 + .6).length; if (!best || n > best.n) best = { p1, p2, n };
     }
     return best;
@@ -761,7 +761,7 @@
     },
     // Q 화염방사: 3초 동안 바라보는 쪽 부채꼴(64도, 600) — 0.25초마다 피해 (합계의 12분의 1씩)
     Q: { shape: 'self', kind: 'self', hit: 'sure', need: a => !rumOH(a), fx: [],
-      self: [rumHot, { zone: { rad: 600, dur: 3, every: .25, at: 'self', follow: 1, look: 'cone', ang: 32, fx: [{ if: (g, c, q) => inCone(c.a, K.facing(g, c.a), q, 600 / 150 + .6, Math.cos(Math.PI * 32 / 180)), dmg: 'Q', x: 1 / 12, xf: (g, c) => c.dz }] } }],
+      self: [rumHot, { zone: { rad: 600, dur: 3, every: .25, at: 'self', follow: 1, look: 'cone', ang: 32, fx: [{ if: (g, c, q) => inCone(c.a, K.facing(g, c.a), q, 600 / 150 + .6, DMath.cos(Math.PI * 32 / 180)), dmg: 'Q', x: 1 / 12, xf: (g, c) => c.dz }] } }],
       when(g, f, a, foes) { const n = near(foes, a, 3.3).length; return n ? { v: .3 + n * .08, tg: a, to: [...a.pos] } : null; } },
     W: { shape: 'self', kind: 'self', hit: 'sure', need: a => !rumOH(a), fx: [], use: ['buff'], v: .25,
       self: [rumHot, { call(g, c) { const a = c.a, r = rk(a, 'W'), A = K.stat(a); Sim3.addShield(g, a, ((-5 + 30 * r) + .3 * A.ap + .04 * A.maxHP) * c.dz / A.maxHP, 1.5); K.add(g, a, 'ms', (.05 + .05 * r) * c.dz, 1.2, a, { id: 'rumW' }); } }] },

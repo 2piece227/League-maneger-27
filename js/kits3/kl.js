@@ -148,7 +148,7 @@
   });
   // 크산테 R 날리기: 지형 벽(스킬 벽 아님)만 넘긴다. 건너편이 없거나(맵 끝) 너무 두꺼우면 그냥 300유닛
   function ksR(g, c, q) {
-    const a = c.a, f = fOf(g, q) || c.f, dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, ux = dx / Lh, uy = dy / Lh, at = s => [q.pos[0] + ux * s, q.pos[1] + uy * s];
+    const a = c.a, f = fOf(g, q) || c.f, dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, ux = dx / Lh, uy = dy / Lh, at = s => [q.pos[0] + ux * s, q.pos[1] + uy * s];
     let w0 = null; for (let s = .25; s <= 350 / 150 + 1e-6; s += .25) if (Rift.wall(at(s))) { w0 = s; break; }
     let w1 = null; if (w0 != null) for (let s = w0; s <= w0 + 2000 / 150; s += .25) { const p = at(s); if (p[0] < 1 || p[0] > 99 || p[1] < 1 || p[1] > 99) break; if (!Rift.wall(p)) { w1 = s; break; } }
     if (w1 != null && !K.is(q, 'unstop', K.t(g))) {
@@ -349,14 +349,14 @@
     W: { shape: 'self', kind: 'self', use: ['buff'], v: .3,
       self: [{ next: { n: 1, add: 'W2', dur: 5, fx: [{ call(g, c) { c.a.mpCur = Math.min(c.a.mpMax, c.a.mpCur + (c.a.mpMax - c.a.mpCur) * RK(c.a, 'W', [.2, .225, .25, .275, .3])); } }] } }, atkReset] },
     E: { shape: 'cone', r: 600, ang: 78, hit: 'sure', ct: .25, fx: [{ dmg: 'E' }, { slow: .7, dur: 1 }] },
-    R: { cd: [5, 3.5, 2], need: a => a.mpCur >= CStats.cost(a, 'R') * Math.pow(2, stkN(a, 'rift')),
+    R: { cd: [5, 3.5, 2], need: a => a.mpCur >= CStats.cost(a, 'R') * DMath.pow(2, stkN(a, 'rift')),
       modes: {
         go: { shape: 'circle', r: 500, rad: 270, hit: 'sure', kind: 'dash', self: [{ dash: 'point', d: 500 / 150 }],
           fx: [{ dmg: 'R' }, { call(g, c, q) { const n = stkN(c.a, 'rift'); if (n) hurtX(g, c.a, q, 'R2', 'R', n); } }],
-          after: [{ call(g, c) { c.a.mpCur = Math.max(0, c.a.mpCur - CStats.cost(c.a, 'R') * (Math.pow(2, stkN(c.a, 'rift')) - 1)); } }, { stack: 'rift', n: 1, max: 4, dur: 15 }],
+          after: [{ call(g, c) { c.a.mpCur = Math.max(0, c.a.mpCur - CStats.cost(c.a, 'R') * (DMath.pow(2, stkN(c.a, 'rift')) - 1)); } }, { stack: 'rift', n: 1, max: 4, dur: 15 }],
           dmgEst(g, a, q) { return Sim3.frac(a, q, K.amt(a, 'R2', q, 'R')) * stkN(a, 'rift'); } },
         run: { shape: 'self', kind: 'esc', use: ['escape'], self: [],   // 도주: 엔진 도주 이동(본진 쪽)으로
-          after: [{ call(g, c) { c.a.mpCur = Math.max(0, c.a.mpCur - CStats.cost(c.a, 'R') * (Math.pow(2, stkN(c.a, 'rift')) - 1)); } }, { stack: 'rift', n: 1, max: 4, dur: 15 }] },
+          after: [{ call(g, c) { c.a.mpCur = Math.max(0, c.a.mpCur - CStats.cost(c.a, 'R') * (DMath.pow(2, stkN(c.a, 'rift')) - 1)); } }, { stack: 'rift', n: 1, max: 4, dur: 15 }] },
       } },
   });
 
@@ -380,7 +380,7 @@
     Q: { shape: 'target', r: 625, spd: 1600, hit: 'sure', ct: .25,
       hits(a, to, tg, foes) { if (D(tg, a) > 625 / 150 + 1.3) return []; return [tg, ...foes.filter(q => q !== tg && Sim.dist(q.pos, tg.pos) < 450 / 150).sort((x, y) => Sim.dist(x.pos, tg.pos) - Sim.dist(y.pos, tg.pos)).slice(0, 2)]; },
       fx: [{ dmg: 'Q' }],
-      after: [{ call(g, c) { const tg = c.tg; if (!tg) return; const dx = tg.pos[0] - c.a.pos[0], dy = tg.pos[1] - c.a.pos[1], Lh = Math.hypot(dx, dy) || 1; dagger(g, c.a, [tg.pos[0] + dx / Lh * 2.33, tg.pos[1] + dy / Lh * 2.33], 1); } }] },
+      after: [{ call(g, c) { const tg = c.tg; if (!tg) return; const dx = tg.pos[0] - c.a.pos[0], dy = tg.pos[1] - c.a.pos[1], Lh = DMath.hypot(dx, dy) || 1; dagger(g, c.a, [tg.pos[0] + dx / Lh * 2.33, tg.pos[1] + dy / Lh * 2.33], 1); } }] },
     W: { shape: 'self', kind: 'self', hit: 'sure', fx: [],
       self: [{ buff: 'ms', v: (g, c) => RK(c.a, 'W', [.5, .6, .7, .8, .9]) * .6, dur: 1.25 }, { call(g, c) { dagger(g, c.a, [...c.a.pos], 1.25); } }],
       when(g, f, a, foes) { const n = foes.filter(q => D(q, a) < 3.5).length; return n ? { v: .25 + n * .05, tg: a, to: [...a.pos] } : null; } },
@@ -390,7 +390,7 @@
         const a = c.a, tg = c.tg, t = K.t(g); if (!tg) return;
         const u = daggers(a, t, .3).filter(x => Sim.dist(x.pos, a.pos) < 725 / 150 + .5 && Sim.dist(x.pos, tg.pos) < 3.2).sort((x, y) => Sim.dist(x.pos, tg.pos) - Sim.dist(y.pos, tg.pos))[0];
         if (u) { Sim3.move(g, a, u.pos); katPick(g, a, u); }
-        else { const dx = tg.pos[0] - a.pos[0], dy = tg.pos[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1; Sim3.move(g, a, [tg.pos[0] + dx / Lh * .7, tg.pos[1] + dy / Lh * .7]); }
+        else { const dx = tg.pos[0] - a.pos[0], dy = tg.pos[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1; Sim3.move(g, a, [tg.pos[0] + dx / Lh * .7, tg.pos[1] + dy / Lh * .7]); }
       } }, atkReset],
       fx: [{ dmg: 'E' }],
       bonus(g, a, tg) { const t = K.t(g); return daggers(a, t, .3).some(x => Sim.dist(x.pos, tg.pos) < 3.2 && Sim.dist(x.pos, a.pos) < 725 / 150 + .5) ? .2 : 0; } },
@@ -526,7 +526,7 @@
       after: [{ if: (g, c) => evo(c.a, 'Q') && c.tg && iso(g, c.tg), call(g, c) { const t = K.t(g); c.a.cd2.Q = t + (c.a.cd2.Q - t) * .55; } }],
       bonus(g, a, tg) { return iso(g, tg) ? .1 : 0; } },
     W: { shape: 'line', r: 1025, w: 140, spd: 1700, stop: 1, ct: .25,
-      hits(a, to, tg, foes) { const L2 = evo(a, 'W') ? foes.filter(q => D(q, a) < 1025 / 150 + .5 && Math.abs(Math.atan2(q.pos[1] - a.pos[1], q.pos[0] - a.pos[0]) - Math.atan2(to[1] - a.pos[1], to[0] - a.pos[0])) < .45) : lineHits(a, to, 1025, 140, foes); const h = L2.sort((x, y) => D(x, a) - D(y, a))[0]; return h ? foes.filter(q => Sim.dist(q.pos, h.pos) < 275 / 150 + .8 || (evo(a, 'W') && L2.includes(q))) : []; },
+      hits(a, to, tg, foes) { const L2 = evo(a, 'W') ? foes.filter(q => D(q, a) < 1025 / 150 + .5 && Math.abs(DMath.atan2(q.pos[1] - a.pos[1], q.pos[0] - a.pos[0]) - DMath.atan2(to[1] - a.pos[1], to[0] - a.pos[0])) < .45) : lineHits(a, to, 1025, 140, foes); const h = L2.sort((x, y) => D(x, a) - D(y, a))[0]; return h ? foes.filter(q => Sim.dist(q.pos, h.pos) < 275 / 150 + .8 || (evo(a, 'W') && L2.includes(q))) : []; },
       fx: [{ dmg: 'W' }, { if: (g, c) => evo(c.a, 'W'), call(g, c, q) { K.add(g, q, 'ms', iso(g, q) ? -.6 : -.4, 2, c.a, { id: 'khaW' }); } }],
       after: [{ if: (g, c) => c.hits.some(q => D(q, c.a) < 275 / 150 + .8), heal: { b: [55, 75, 95, 115, 135], r: [[[50], 'ap']] }, rk: 'W' }] },
     E: { shape: 'circle', r: 900, rad: 300, hit: 'sure', use: ['escape', 'always'],
@@ -765,7 +765,7 @@
       self: [{ buff: 'armF', v: (g, c) => RK(c.a, 'W', [20, 27.5, 35, 42.5, 50]) + .2 * resB(c.a).arm, dur: 3 }, { buff: 'mrF', v: (g, c) => RK(c.a, 'W', [20, 27.5, 35, 42.5, 50]) + .2 * resB(c.a).mr, dur: 3 },
         { delay: 3, call(g, c) { const a = c.a, L2 = foesOf(g, a).filter(q => D(q, a) < 450 / 150 + .8); L2.forEach(q => { hurtX(g, a, q, 'W', 'W'); sun.call(g, c, q); }); if (L2.length) { K.add(g, a, 'armF', RK(a, 'W', [20, 27.5, 35, 42.5, 50]) + .2 * resB(a).arm, 3, a, { id: 'leoW2' }); K.add(g, a, 'mrF', RK(a, 'W', [20, 27.5, 35, 42.5, 50]) + .2 * resB(a).mr, 3, a, { id: 'leoW3' }); } } }] },
     E: { shape: 'line', r: 900, w: 140, spd: 2000, ct: .25,
-      fx: [{ dmg: 'E' }, sun, { call(g, c, q) { if (c.leoE) return; c.leoE = 1; const a = c.a, dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1; Sim3.moveToward(g, a, q.pos, Math.max(0, Lh - .9)); } }, { cc: 'root', dur: .5 }],
+      fx: [{ dmg: 'E' }, sun, { call(g, c, q) { if (c.leoE) return; c.leoE = 1; const a = c.a, dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1; Sim3.moveToward(g, a, q.pos, Math.max(0, Lh - .9)); } }, { cc: 'root', dur: .5 }],
       bonus(g, a, tg) { return Sim.isCarry(tg) ? .08 : 0; } },
     R: { shape: 'circle', r: 1200, rad: 325, land: .625, ct: .25, use: ['engage'],
       fx: [{ dmg: 'R' }, sun, { cc: 'stun', dur: 1.75, if: (g, c, q) => Sim.dist(q.pos, c.to) < 175 / 150 + .7 }, { slow: .8, dur: 1.75, if: (g, c, q) => Sim.dist(q.pos, c.to) >= 175 / 150 + .7 }] },
@@ -774,7 +774,7 @@
   // 릴리아: 꿈가루(스킬이 맞히면 3초 지속 피해 + 회복) · 춤추기(스킬 적중마다 이속) · Q 바깥 고리 고정 피해 · W 가운데 3배 · E 굴러가는 씨앗 · R 꿈가루 묻은 적 모두 1.5초 뒤 2초 잠 (깨면 추가 피해)
   //  E 씨앗: 700 안의 지점에 떨어져 그 방향으로 끝없이 굴러간다 → 땅에서 적이나 지형 벽에 닿으면 터져 원뿔 피해 · 둔화 (lilSeed가 터지는 자리를 찾고, 굴러간 거리만큼 늦게 터진다)
   const lilSeed = (g, a, to, foes) => {
-    const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, ux = dx / Lh, uy = dy / Lh, l0 = Math.min(Lh, 700 / 150);
+    const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, ux = dx / Lh, uy = dy / Lh, l0 = Math.min(Lh, 700 / 150);
     const alive = foes.filter(q => !q.dead), at = s => [a.pos[0] + ux * s, a.pos[1] + uy * s];
     for (let s = l0; s <= l0 + 150; s += .25) {
       const p = at(s), q = alive.find(x => Sim.dist(x.pos, p) < 120 / 300 + .5);
@@ -815,7 +815,7 @@
         u.n++;
         const q = foesOf(g, a).filter(x => Sim.dist(x.pos, u.pos) < 8).sort((x, y) => Sim.dist(x.pos, u.pos) - Sim.dist(y.pos, u.pos))[0];
         const v = (33.48 + (325 - 33.48) * Math.min(1, u.n * .25 / 4)) / 150 * .25;
-        if (q) { const dx = q.pos[0] - u.pos[0], dy = q.pos[1] - u.pos[1], Lh = Math.hypot(dx, dy) || 1, d = Math.min(Lh, v); u.pos = [u.pos[0] + dx / Lh * d, u.pos[1] + dy / Lh * d]; }
+        if (q) { const dx = q.pos[0] - u.pos[0], dy = q.pos[1] - u.pos[1], Lh = DMath.hypot(dx, dy) || 1, d = Math.min(Lh, v); u.pos = [u.pos[0] + dx / Lh * d, u.pos[1] + dy / Lh * d]; }
         foesOf(g, a).filter(x => Sim.dist(x.pos, u.pos) < 2).forEach(x => K.add(g, x, 'ms', -.25, .5, a, { id: 'thrall' }));
       }
       if (u.n < 16) return step();
@@ -832,7 +832,7 @@
     W: { shape: 'self', rad: 275, hit: 'sure', fx: [{ dmg: 'W' }, { cc: 'root', dur: 1.45 }] },
     E: { win: 1.5, stages: [
       { shape: 'line', r: 1050, w: 250, spd: 1200, ct: .25, fx: [{ dmg: 'E' }],
-        self: [{ call(g, c) { const a = c.a, dx = c.to[0] - a.pos[0], dy = c.to[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1; K.st(a).claw = { from: [...a.pos], dx: dx / Lh * 7, dy: dy / Lh * 7, t0: K.t(g) }; } }] },
+        self: [{ call(g, c) { const a = c.a, dx = c.to[0] - a.pos[0], dy = c.to[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1; K.st(a).claw = { from: [...a.pos], dx: dx / Lh * 7, dy: dy / Lh * 7, t0: K.t(g) }; } }] },
       { shape: 'self', kind: 'self', hit: 'sure', fx: [], free: 1,
         self: [{ call(g, c) { const p = clawAt(c.a, K.t(g)); if (p) Sim3.move(g, c.a, p); K.st(c.a).claw = null; } }],
         when(g, f, a, foes, us) { const p = clawAt(a, K.t(g)); if (!p || a.hp < .45) return null; const t = K.t(g), up = k => (a.cd2[k] || 0) <= t; const tg = foes.find(q => Sim.dist(q.pos, p) < 2.5); if (!tg || !(up('W') || (a.lvl >= 6 && up('R')))) return null; return { v: .3 + (Sim.isCarry(tg) ? .1 : 0), tg: a, to: p }; } },

@@ -26,7 +26,7 @@
     // W 바람 장막: 적 쪽으로 350 앞에 폭 320~600 바람 벽을 4초 세운다. 벽을 가로질러 아군에게 날아오는 적 투사체(원거리 평타 · 속도가 있는 스킬)를 막는다 (아래 yasWall)
     W: { shape: 'self', rad: 600, kind: 'self', hit: 'sure',
       self: [{ call(g, c) {
-        const a = c.a, to = c.tg && c.tg !== a ? c.tg.pos : c.to, dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, ux = dx / Lh, uy = dy / Lh;
+        const a = c.a, to = c.tg && c.tg !== a ? c.tg.pos : c.to, dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, ux = dx / Lh, uy = dy / Lh;
         const cx = a.pos[0] + ux * 350 / 150, cy = a.pos[1] + uy * 350 / 150, h = at(a, 'W', [320, 390, 460, 530, 600]) / 150 / 2;
         (g.yasW ||= []).push({ side: a.side, p1: [cx - uy * h, cy + ux * h], p2: [cx + uy * h, cy - ux * h], until: T(g) + 4 });
       } }],
@@ -57,7 +57,7 @@
     // W 살아있는 그림자: 대상 쪽에 그림자 · 다시 쓰면 자리 바꾸기 (도주 · 추격)
     W: { win: 5, stages: [
       { shape: 'point', r: 650, hit: 'sure', kind: 'self', fx: [],
-        self: [{ call(g, c) { const tg = c.tg, a = c.a, dx = tg ? tg.pos[0] - a.pos[0] : 0, dy = tg ? tg.pos[1] - a.pos[1] : 0, Lh = Math.hypot(dx, dy) || 1, d = Math.min(4.3, Lh + 1.2);
+        self: [{ call(g, c) { const tg = c.tg, a = c.a, dx = tg ? tg.pos[0] - a.pos[0] : 0, dy = tg ? tg.pos[1] - a.pos[1] : 0, Lh = DMath.hypot(dx, dy) || 1, d = Math.min(4.3, Lh + 1.2);
           K.summon(g, a, { name: 'shadow', dur: 5, follow: false, max: 1 }, { ...c, to: Sim.clampP([a.pos[0] + dx / Lh * d, a.pos[1] + dy / Lh * d]) }); K.st(a).units.slice(-1)[0].pos = Sim.clampP([a.pos[0] + dx / Lh * d, a.pos[1] + dy / Lh * d]); } }],
         when(g, f, a, foes) { const tg = foes.filter(q => D(q, a) < 9).sort((x, y) => x.hp - y.hp)[0]; return tg ? { v: .3, tg, to: [...tg.pos] } : null; } },
       { shape: 'self', kind: 'self', hit: 'sure', fx: [],
@@ -150,7 +150,7 @@
     // R 무한의 구속: 도약(약 2.5 × 이동 속도) · 첫 챔피언에서 멈춰 1.5초 제압 · 0.25초마다 피해 · 준 피해 100% 회복 · 평타 효과 3번
     //  도약 거리 = 이동 속도 × 2.5 (지금 이동 속도: 장화 · 아이템 · 가속 버프 포함). 그 직선에서 처음 닿는 챔피언
     R: { shape: 'line', r: 2500, w: 120, spd: 1800, stop: 1, chan: 1.25, every: .25,
-      hits(a, to, tg, foes) { const R = wwLeap(a), dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, end = [a.pos[0] + dx / Lh * R, a.pos[1] + dy / Lh * R];
+      hits(a, to, tg, foes) { const R = wwLeap(a), dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, end = [a.pos[0] + dx / Lh * R, a.pos[1] + dy / Lh * R];
         const h = foes.filter(q => Sim3.seg(a.pos, end, q.pos) < 120 / 300 + .8).sort((x, y) => D(x, a) - D(y, a)); return h.length ? [h[0]] : []; },
       self: [{ buff: 'unstop', v: 1, dur: .5 }, { call(g, c) { K.dash(g, c.a, { dash: 'target', d: wwLeap(c.a), gap: .6 }, c); } }],
       fx: [{ cc: 'suppress', dur: 1.5 }, { call(g, c, q) { Sim3.heal(g, c.a, dealt(g, c.a, q, K.scale(K.amt(c.a, 'R', q), 1 / 6), c.f, 'skill:R')); wwOn(g, c.a, q, c.f, .5); } }],
@@ -162,8 +162,8 @@
   // 자야: 깃털(6초 남는다) · 스킬마다 평타 3번 깃털 · Q 깃털 둘 · W 공속 + 평타 25% 더 · E 깃털을 불러들여 지나는 적 피해, 3개 이상이면 속박 · R 1.5초 대상 지정 불가 + 깃털 다섯
   const feaOf = (a, t) => { const k = K.st(a); return (k.fea = (k.fea || []).filter(x => x.until > t)); };
   const plant = (g, a, to, dist, n = 1, spread = 0) => {
-    const t = T(g), dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], a0 = Math.atan2(dy, dx), F = feaOf(a, t);
-    for (let i = 0; i < n; i++) { const an = a0 + (n > 1 ? (i / (n - 1) - .5) * spread : 0); F.push({ pos: Sim.clampP([a.pos[0] + Math.cos(an) * dist, a.pos[1] + Math.sin(an) * dist]), until: t + 6 }); }
+    const t = T(g), dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], a0 = DMath.atan2(dy, dx), F = feaOf(a, t);
+    for (let i = 0; i < n; i++) { const an = a0 + (n > 1 ? (i / (n - 1) - .5) * spread : 0); F.push({ pos: Sim.clampP([a.pos[0] + DMath.cos(an) * dist, a.pos[1] + DMath.sin(an) * dist]), until: t + 6 }); }
   };
   const feaOn = (a, q, t) => feaOf(a, t).filter(x => Sim3.seg(x.pos, a.pos, q.pos) < 160 / 300 + .6).length;
   const feaX = n => { let s = 0; for (let i = 0; i < n; i++) s += Math.max(.1, 1 - .1 * i); return s; };   // 같은 대상에게 두 번째 깃털부터 10%씩 덜 들어간다 (최소 10%)
@@ -227,8 +227,8 @@
   });
 
   // 신 짜오: 3타마다 추가 피해 + 회복 · Q 다음 평타 3번 강화(3번째 띄움 · 다른 스킬 쿨 1초씩) · W 찌르기(둔화 · 도전) · E 돌진(도전 대상은 멀리서) + 공속 · R 도전 대상 빼고 밀어내기 + 멀리서 오는 피해 무시 4초
-  const xzDir = (a, to) => { const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], L2 = Math.hypot(dx, dy) || 1; return [dx / L2, dy / L2]; };
-  const xzSlash = (a, to, q) => { const u = xzDir(a, to), dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], L2 = Math.hypot(dx, dy); return L2 < 450 / 150 + .8 && (L2 < .8 || (u[0] * dx + u[1] * dy) / L2 > .5); };   // 앞 120도 · 450
+  const xzDir = (a, to) => { const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], L2 = DMath.hypot(dx, dy) || 1; return [dx / L2, dy / L2]; };
+  const xzSlash = (a, to, q) => { const u = xzDir(a, to), dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], L2 = DMath.hypot(dx, dy); return L2 < 450 / 150 + .8 && (L2 < .8 || (u[0] * dx + u[1] * dy) / L2 > .5); };   // 앞 120도 · 450
   const xzThrust = (a, to, q) => Sim3.seg(a.pos, Sim3.past(a.pos, to, 900 / 150), q.pos) < 100 / 300 + .8;
   K.def('XinZhao', {
     dm: { W1: { t: 'p', b: [30, 40, 50, 60, 70], r: [[[30, 30, 30, 30, 30], 'ad']] }, W2: { t: 'p', b: [50, 85, 120, 155, 190], r: [[[90, 90, 90, 90, 90], 'ad'], [[65, 65, 65, 65, 65], 'ap']] } },
@@ -299,7 +299,7 @@
     R: { shape: 'line', r: 1000, w: 225, ct: .75,
       fx: [{ dmg: 'R' }, { cc: 'stun', dur: .3 }, { cc: 'knockup', dur: .75, delay: .3 }],
       after: [{ call(g, c) {
-        const a = c.a, h = c.hits.filter(q => !q.dead), dx = c.to[0] - a.pos[0], dy = c.to[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1;
+        const a = c.a, h = c.hits.filter(q => !q.dead), dx = c.to[0] - a.pos[0], dy = c.to[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1;
         const far = h.length ? Math.max(...h.map(q => D(q, a))) : 1000 / 150;
         Sim3.move(g, a, Sim.clampP([a.pos[0] + dx / Lh * Math.min(1000 / 150, far + 200 / 150), a.pos[1] + dy / Lh * Math.min(1000 / 150, far + 200 / 150)]));
         K.later(g, T(g) + .3, () => h.forEach(q => { if (!q.dead) K.push(g, a, q, { dir: 'toward', d: 5 }, c); }));
@@ -482,7 +482,7 @@
   //  세포 분열: 죽을 피해를 받으면 8초 동안 작은 젤리 넷(하나에 최대 체력 12%)으로 갈라진다(정지 · 대상 지정 불가). 근처 적의 평타가 젤리를 깨고,
   //   8초 뒤 남은 젤리 체력 비율만큼(최대 체력 10~50%, 레벨) 되살아난다. 다 깨지면 죽는다 — 젤리 하나의 체력 비율(12%)은 공개 데이터가 없어 정한 값
   //  E: 사거리 1200~1800(랭크) · 충전 0.9~1.3초. 노린 곳까지 닿는 만큼만 충전하고, 날아가는 속도 1350. 띄움은 충전에 따라 0.5~1초
-  const goo = (g, a, q, n = 1) => { const k = K.st(a), t = T(g); for (let i = 0; i < n; i++) { const an = g.r() * Math.PI * 2 + i * 2.1, d = 1.5 + ((g.r() + i * .37) % 1); (k.goo ||= []).push({ pos: Sim.clampP([q.pos[0] + Math.cos(an) * d, q.pos[1] + Math.sin(an) * d]), until: t + 6 }); } };
+  const goo = (g, a, q, n = 1) => { const k = K.st(a), t = T(g); for (let i = 0; i < n; i++) { const an = g.r() * Math.PI * 2 + i * 2.1, d = 1.5 + ((g.r() + i * .37) % 1); (k.goo ||= []).push({ pos: Sim.clampP([q.pos[0] + DMath.cos(an) * d, q.pos[1] + DMath.sin(an) * d]), until: t + 6 }); } };
   const gooEat = (g, a, x) => { Sim3.heal(g, a, L(a, .04, .08) * MH(a)); a.cd2.W = Math.max(T(g), (a.cd2.W || 0) - 1); K.st(a).goo = K.st(a).goo.filter(y => y !== x); };
   const zacE = a => ({ R: at(a, 'E', [1200, 1350, 1500, 1650, 1800]), C: at(a, 'E', [.9, 1, 1.1, 1.2, 1.3]) });
   const zacSplit = (g, v, src) => {
@@ -565,7 +565,7 @@
   const zeriAS = a => { const A = CStats.now(a), t = K.g ? T(K.g) : 0, on = K.is(a, 'zeriR', t); return Math.min(1.5 + (on ? .3 : 0), A.as * (1 + K.sum(a, 'as', t))); };
   // W 경로: 1200 안에서 첫 적보다 벽이 먼저면 레이저(2700, 관통)
   const zeriW = (a, to, foes) => {
-    const g = K.g, dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, ux = dx / Lh, uy = dy / Lh, R = 1200 / 150;
+    const g = K.g, dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, ux = dx / Lh, uy = dy / Lh, R = 1200 / 150;
     const on = (q, len) => Sim3.seg(a.pos, [a.pos[0] + ux * len, a.pos[1] + uy * len], q.pos) < 80 / 300 + .8;
     const first = foes.filter(q => !q.dead && on(q, R)).sort((x, y) => D(x, a) - D(y, a))[0];
     let wall = null; if (g) for (let s2 = .25; s2 <= R; s2 += .25) if (K.isWall(g, [a.pos[0] + ux * s2, a.pos[1] + uy * s2])) { wall = s2; break; }
@@ -610,13 +610,13 @@
   //  E: 지뢰 10개(가운데 1 · 안쪽 고리 3 · 바깥 고리 6)를 10초 깔아 두고, 적 챔피언이 닿은 지뢰가 터진다. 같은 대상에게 두 번째 지뢰부터 40%
   //  엔진 한계: W 포탑 처형은 포탑이 운영 엔진 몫이라 싸움 계층에서는 다루지 않는다
   const zgQ = (a, to, foes) => {
-    const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = Math.hypot(dx, dy) || 1, ux = dx / Lh, uy = dy / Lh, d = Lh * 150;
+    const dx = to[0] - a.pos[0], dy = to[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, ux = dx / Lh, uy = dy / Lh, d = Lh * 150;
     const d1 = d > 1175 ? Math.min(850, d - 550) : d > 850 ? d - 325 : d, R = 240 / 150 + .8;
     for (const s2 of [d1, d1 + 325, d1 + 550]) { const p = [a.pos[0] + ux * s2 / 150, a.pos[1] + uy * s2 / 150], h = foes.filter(q => !q.dead && Sim.dist(q.pos, p) < R); if (h.length) return { at: p, hits: h }; }
     return { at: null, hits: [] };
   };
   const zgMines = (g, a, to) => {
-    const t0 = T(g), M = [[0, 0]]; for (let i = 0; i < 3; i++) M.push([Math.cos(i * 2.094) * 1, Math.sin(i * 2.094) * 1]); for (let i = 0; i < 6; i++) M.push([Math.cos(i * 1.047 + .5) * 2, Math.sin(i * 1.047 + .5) * 2]);
+    const t0 = T(g), M = [[0, 0]]; for (let i = 0; i < 3; i++) M.push([DMath.cos(i * 2.094) * 1, DMath.sin(i * 2.094) * 1]); for (let i = 0; i < 6; i++) M.push([DMath.cos(i * 1.047 + .5) * 2, DMath.sin(i * 1.047 + .5) * 2]);
     const mines = M.map(o => Sim.clampP([to[0] + o[0], to[1] + o[1]])), cnt = new Map();
     const step = () => {
       const t = T(g); if (a.dead || t > t0 + 10 || !mines.length) return;
