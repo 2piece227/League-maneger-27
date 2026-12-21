@@ -40,6 +40,26 @@ const Legacy = {
   // 그해 오브젝트 규칙 (null = 지금 게임 그대로). herald: [등장, 사라짐] 초, heraldRe: [이 시각 전에 잡으면, 이만큼 뒤 다시]
   era(y) { return y && y <= 2023 ? { grubs: false, herald: [480, 1185], heraldRe: [825, 360] } : null; },
 
+  // ── 컨셉: 추천 팀 · 시즌 목표 (목표는 어느 팀으로든 도전할 수 있다) ──
+  CONCEPT: {
+    2022: { title: 'DRX 미라클런', line: '중요한 건 꺾이지 않는 마음', team: 'kiwoom-drx',
+      why: '실제 2022년: LCK 4번 시드로 월즈에 나가 플레이-인부터 우승까지',
+      goal: 'LCK 4번 시드로 월즈 우승', seat: 'LCK4' },
+  },
+  concept() { return this.CONCEPT[this.Y] || null; },
+  // 목표 달성: 그해 월즈 우승 + 그 월즈 출전 자리가 목표 자리
+  goalCheck(today) {
+    const C = this.concept(), st = App.state; if (!C || !st.teamId || (st.lgGoal || {}).done) return;
+    const cy = +today.slice(0, 4), id = `${cy}:worlds`, my = st.teamId;
+    if ((st.champs || {})[id] !== my) return;
+    const seat = Object.entries((st.lgSeat || {})[id] || {}).find(([, t]) => t === my);
+    if (!seat || seat[0] !== C.seat) return;
+    st.lgGoal = { done: today };
+    const t = Roster.team();
+    Inbox.push({ from: { name: '구단주', role: 'board' }, subject: `레거시 목표 달성: ${C.goal}`, body: `${C.line}. ${t ? t.name : '우리 팀'}이 ${cy} 월즈를 ${C.seat.replace('LCK', 'LCK ')}번 시드로 우승했습니다. 레거시 모드 ${this.Y} 목표를 이뤘습니다.` });
+    Market.post(`[레거시] ${C.line} — ${t ? t.short : ''}, ${C.seat.replace('LCK', 'LCK ')}번 시드 월즈 우승`, `${C.goal}. ${cy}년 기적의 주인공이 탄생했습니다.`, null);
+  },
+
   // ── 국제대회 ──
   // 출전 자리(LCK1 …): MSI = 스프링 순위, 월즈 = 서머 우승 · 준우승 + 지역 결승 통과 2팀(LCK · LPL), 나머지 리그는 서머 플레이오프 순위
   worldsSeeds(lg, e) {
@@ -273,6 +293,12 @@ const Legacy = {
   // 2026 방식 대회 설정은 끈다: 같은 이름의 대회(LCS 락인 = 2026 스위스)가 그해 방식과 다르다
   if (typeof Swiss !== 'undefined') Swiss.CFG = {};
 
+  // 피어리스 드래프트는 2025년부터 (그 전에는 같은 시리즈에서도 앞 세트 챔피언을 다시 고를 수 있다)
+  const noFL = () => +String(Clock.today()).slice(0, 4) < 2025;
+  if (typeof Draft !== 'undefined') { const mk = Draft.make; Draft.make = function (...a) { const S = mk.apply(this, a); if (S && noFL()) S.fearless = []; return S; }; }
+  { const fs = Season.fakeStats; Season.fakeStats = function (res, t1, t2, r, prev, pre) { return fs.call(this, res, t1, t2, r, noFL() ? [] : prev, pre); }; }
+  if (typeof Meta2 !== 'undefined') { const ld2 = Meta2.lightDraft; Meta2.lightDraft = function (t1, t2, r, prev) { return ld2.call(this, t1, t2, r, noFL() ? [] : prev); }; }
+
   // 연도별 오브젝트 (경기 날짜의 연도 기준. 2024년부터는 지금 게임 규칙)
   //   ~2023: 공허 유충 없음(14.1 패치에서 추가), 전령 8:00 등장 · 13:45 전에 잡으면 6분 뒤 한 번 더 · 19:45 사라짐
   if (typeof Sim !== 'undefined') {
@@ -295,7 +321,34 @@ const Legacy = {
 
   // 새 커리어에 레거시 표시
   const gs = Game.start.bind(Game);
-  Game.start = function (manager, team, extra) { return gs(manager, team, { ...(extra || {}), legacy: { start: Y } }); };
+  Game.start = function (manager, team, extra) {
+    const r = gs(manager, team, { ...(extra || {}), legacy: { start: Y } }), C = Legacy.concept();
+    try {
+      if (C && team) {
+        Inbox.push({ from: { name: '구단주', role: 'board' }, subject: `레거시 모드 ${Y}: ${C.title}`,
+          body: `${Y}년 1월, 실제 선수와 실제 일정으로 시즌이 시작됩니다. 신인은 실제 데뷔 날 실제 팀으로 들어오고, 챔피언은 실제 출시일에 나옵니다.\n\n레거시 목표: ${C.goal}\n(${C.why})${team.id === C.team ? '' : `\n추천 팀은 ${(App.db.teams.find(t => t.id === C.team) || {}).name || C.team}이지만, 어느 팀으로든 도전할 수 있습니다.`}` });
+        Market.post(`[레거시 ${Y}] ${team.name}, ${manager && manager.name ? manager.name + ' 감독 체제로 ' : ''}${Y} 시즌 출발`, `${C.title} — ${C.line}. 목표: ${C.goal}.`, null);
+      }
+    } catch (e) { console.warn('[legacy] 시작 안내', e); }
+    return r;
+  };
+  // 목표 달성 확인 (월즈 결승 다음 날)
+  Engine.on(today => { if (!App.state.legacy || !Schedule.tpl) return; const cy = +today.slice(0, 4); if (today !== Store.addDays(Schedule.worldsEnd(cy), 1)) return; try { Legacy.goalCheck(today); } catch (e) { console.warn('[legacy] 목표', e); } });
+  // 팀 선택: 컨셉 팀에 '추천', 상세에 레거시 목표
+  { const st = document.createElement('style'); st.textContent = '.lgc-rec{font-style:normal;font-size:11px;font-weight:800;color:#1a1305;background:#e3b84e;border-radius:6px;padding:1px 6px;margin-right:4px;vertical-align:2px}.lgc-goal .td-goal b{color:#e3b84e}'; document.head.appendChild(st); }
+  if (Screens.team) {
+    const card = Screens.team.card, det = Screens.team.renderDetail;
+    Screens.team.card = function (t) {
+      const h = card.call(this, t), C = Legacy.concept(); if (!C || t.id !== C.team) return h;
+      return h.replace('<div class="tc-name">', '<div class="tc-name"><em class="lgc-rec">추천</em> ');
+    };
+    Screens.team.renderDetail = function () {
+      det.call(this); const C = Legacy.concept(), box = $('#team-detail'), head = box && box.querySelector('.td-head'); if (!C || !head || !App.state.teamId) return;
+      const d = document.createElement('div'); d.className = 'td-sec lgc-goal';
+      d.innerHTML = `<div class="panel-title">레거시 목표 · ${UI.esc(C.title)}</div><div class="td-goal"><b>${UI.esc(C.goal)}</b><br><small>${UI.esc(C.why)}${App.state.teamId === C.team ? ' · 이 팀이 실제 주인공입니다' : ' · 어느 팀으로든 도전할 수 있습니다'}</small></div>`;
+      head.after(d);
+    };
+  }
 })();
 
 // ── 타이틀: 레거시 모드 카드 ──
