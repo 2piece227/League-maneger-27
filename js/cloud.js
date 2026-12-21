@@ -27,7 +27,7 @@ const Cloud = {
       const { createClient } = await import(this.LIB);
       const sb = createClient(this.URL, this.KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'lm27.cloud' } });
       sb.auth.onAuthStateChange((ev, s) => { this.session = s; this.emit(); });
-      const { data } = await sb.auth.getSession(); this.session = data.session; this.emit();
+      const { data } = await sb.auth.getSession(); this.session = data.session; this.ready = true; this.emit();
       return sb;
     })().catch(e => { this._sb = null; console.warn('[cloud] 연결 실패', e); return null; });
     return this._sb;
