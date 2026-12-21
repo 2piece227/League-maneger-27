@@ -7,7 +7,7 @@
 import { flags } from './flags';
 let $: any = {};
 export const ENV = ['App', 'Clock', 'Club', 'Coach', 'Deal', 'Engine', 'Fame', 'Fmt', 'G', 'Inbox', 'LPL', 'Life', 'MOCK', 'Market', 'Mastery', 'Neg', 'Persona', 'Player', 'Roster', 'Router', 'Schedule', 'Sim', 'Squad', 'StaffC', 'Store', 'Trade', 'Traits', 'Transfer', 'UI', 'World'] as const;
-export function link(env) { $ = env; }
+export function link(env) { $ = env; flags.contract = true; }
 
 // (옛 contract2 · genmove 공용) 팀에 있는 선수 · 생성 선수 · 우리 팀
 // 계약 장부 채우기 (install1에서 만든다)
@@ -518,7 +518,7 @@ export function install2() {
     $.Market.write = (p, t, c) => { const h = teamOf(p.id); if (h && h.t.id !== t.id) $.Persona.leave(p, h.t, 'moved'); return write0(p, t, c); };
   }
   // 트레이드
-  if (typeof $.Trade !== 'undefined') { const sw0 = $.Trade.swap.bind($.Trade); $.Trade.swap = (a, b) => { [a, b].forEach(x => { const h = teamOf(x.id); if (h) $.Persona.leave(x, h.t, 'traded'); }); return sw0(a, b); }; }
+  if (!flags.club && typeof $.Trade !== 'undefined') { const sw0 = $.Trade.swap.bind($.Trade); $.Trade.swap = (a, b) => { [a, b].forEach(x => { const h = teamOf(x.id); if (h) $.Persona.leave(x, h.t, 'traded'); }); return sw0(a, b); }; }
 
 // 재계약 입장 이적설: 우리 리그 정상급 선수(OVR 80 이상)가 계약 만료 45일 안쪽인데 시장 평가 · 떠날 생각이면 한 번 기사
 $.Engine.on(today => {

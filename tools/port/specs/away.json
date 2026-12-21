@@ -1,0 +1,5 @@
+{ "out": "next/src/game/away.ts", "title": "선수 일정 · 휴가 (3.0.0 7단계): 옛 js/away.js",
+  "notes": ["away의 Training.daily 감싸기(팀 일정 날 훈련 없음 · 휴가 중인 선수는 훈련 효과 없음)는 성장 모듈이 있으면 그쪽 Training.daily에서 한 벌로 (growth.ts)",
+            "그대로 감싸는 것: Draft.lineup · Scrim.days/today/go · Meet.topics/react (그 파일을 옮길 때) · Roster.cell · Player.open 화면은 10단계"],
+  "local": ["Away"],
+  "files": [ { "file": "js/away.js", "objects": [[8, 70]], "install": [[71, 133]] } ] }

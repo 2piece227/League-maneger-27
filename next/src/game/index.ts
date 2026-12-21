@@ -10,3 +10,5 @@ export * as transfer from './transfer';
 export * as squad from './squad';
 export * as life from './life';
 export * as staff from './staff';
+export * as club from './club';
+export * as away from './away';

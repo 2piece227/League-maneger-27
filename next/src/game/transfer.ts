@@ -6,7 +6,7 @@
 //   확인: node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --next finance,contract,market,season,growth,transfer
 import { flags } from './flags';
 let $: any = {};
-export const ENV = ['$', '$$', 'App', 'Awards', 'Bonus', 'Clock', 'Club', 'Coach', 'Contract', 'Engine', 'Fame', 'Fin', 'Fmt', 'G', 'Inbox', 'Lapse', 'Life', 'MOCK', 'Market', 'Neg', 'PStats', 'Player', 'Prospect', 'Rel', 'Roster', 'Schedule', 'Season', 'Sim', 'Squad', 'Store', 'Stove', 'Trade', 'UI', 'World'] as const;
+export const ENV = ['$', '$$', 'App', 'Awards', 'Board', 'Bonus', 'Clock', 'Club', 'Coach', 'Contract', 'Engine', 'Fame', 'Fin', 'Fmt', 'G', 'Inbox', 'Lapse', 'Life', 'MOCK', 'Market', 'Neg', 'PStats', 'Player', 'Prospect', 'Rel', 'Roster', 'Schedule', 'Season', 'Sim', 'Squad', 'Store', 'Stove', 'Trade', 'UI', 'World'] as const;
 export function link(env) { $ = env; flags.transfer = true; }
 
 // (옛 genmove) 생성 선수 · 우리 팀
@@ -119,6 +119,7 @@ export const Transfer = {
   // ---------- 최종 (덮어쓰기를 편 것) ----------
   // 이적 완료: 기본 → 다른 팀 생성 선수(아카데미 · 2군 유망주)를 데려왔으면 우리 팀으로 옮기고 명단을 다시 짠다 (옛 genmove)
   complete(pid) {
+    if (flags.club) { const b = Transfer.open$(pid), c = $.Board.contract(); if (b && c) c.spent = (c.spent || 0) + b.fee; }   // 바이아웃 지급은 이번 시즌 영입 예산에서 (옛 board.js, 구단 모듈이 있으면)
     const r = Transfer.completeBase(pid);
     const g = gen()[pid];
     if (g && g.org !== my()) { const lv = g.pro || (g.level === 'first' || g.level === 'cl' ? g.level : 'academy'); g.org = my(); delete g.pro; $.Squad.moves()[pid] = lv; }

@@ -3,9 +3,10 @@
 //   Training.daily를 감싸는 away.js · Cond를 감싸는 fantasy · online-match는 그 파일을 옮길 때 편다. practice의 SoloQ · Mastery 감싸기는 install4에서 그대로
 //   training의 매일 처리는 옛 코드처럼 DOMContentLoaded 때 등록한다 (등록 순서 = 하루 처리 순서)
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import { flags } from './flags';
 let $: any = {};
 export const ENV = ['$', '$$', 'App', 'Away', 'Career', 'Champions', 'Clock', 'Coach', 'Draft', 'Engine', 'Fame', 'Fmt', 'G', 'Inbox', 'Loan', 'Market', 'Mastery', 'MasteryModel', 'Player', 'Portal', 'Rel', 'Roster', 'Schedule', 'Scrim', 'Season', 'Sim', 'SoloQ', 'Store', 'Traits', 'UI', 'Views', 'World'] as const;
-export function link(env) { $ = env; }
+export function link(env) { $ = env; flags.growth = true; }
 
 // ---------- js/growth.js ----------
 export const Growth = {
@@ -230,7 +231,16 @@ export const Training = {
     const o = { cond: 0, tw: 0, fat: 0, mor: 0 }; grid.flat().forEach(a => { const e = this.EFF[a] || {}; Object.keys(o).forEach(k => { o[k] += e[k] || 0; }); });
     o.tw -= .03 * 7; o.fat -= 3 * 7; return o;   // 팀워크는 하루 0.03씩, 피로는 하루 3씩 자연히 빠진다
   },
+  // 최종: 팀 일정 날은 훈련 없음 · 휴가 · 일정 중인 선수는 훈련 효과(컨디션)를 받지 않는다 (옛 away.js, 일정 모듈이 있으면)
   daily(today) {
+    if (!flags.away) return Training.dailyBase(today);
+    if ($.Away.teamOn(today)) return;
+    const t = $.Roster.team(), S = Cond.st(), keep = {};
+    if (t && S) t.players.forEach(p => { if ($.Away.on(p.id, today)) keep[p.id] = S.f[p.id]; });
+    Training.dailyBase(today);
+    if (S) Object.entries(keep).forEach(([pid, v]) => { S.f[pid] = v; });
+  },
+  dailyBase(today) {
     const t = $.Roster.team(); if (!t || $.App.state.unemployed) return;
     const s = this.plan(), F = this.st(), acts = s.grid[this.dayIdx(today)] || [], ind = $.App.state.individual || {};
     let cond = 0, tw = -.03, fat = -3, mor = 0;

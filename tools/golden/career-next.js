@@ -73,6 +73,20 @@ const TABLE = {
     link: '__GAME.staff.link(__GAME.lazyGlobals(__GAME.staff.ENV));',
     files: { '/js/staffc.js': 'const StaffC = __GAME.staff.StaffC, CoachFind = __GAME.staff.CoachFind; __GAME.staff.install1();' },
   },
+  club: {   // 이사회 예산(Transfer.complete) · 무직(Season.today) · 트레이드 마음 정리(Trade.swap)는 transfer · season · contract 모듈과 함께일 때 한 벌
+    link: '__GAME.club.link(__GAME.lazyGlobals(__GAME.club.ENV));',
+    files: {
+      '/js/coaches.js': 'const Coach = __GAME.club.Coach; __GAME.club.install1();',
+      '/js/club.js': 'const Club = __GAME.club.Club; __GAME.club.install2();',
+      '/js/board.js': 'const Board = __GAME.club.Board, Trade = __GAME.club.Trade; __GAME.club.install3();',
+      '/js/boardmeet.js': 'const BoardMeet = __GAME.club.BoardMeet; __GAME.club.install4();',
+      '/js/fame2.js': 'const FameDyn = __GAME.club.FameDyn; __GAME.club.install5();',
+    },
+  },
+  away: {   // 훈련 날 처리(Training.daily)는 growth 모듈과 함께일 때 한 벌
+    link: '__GAME.away.link(__GAME.lazyGlobals(__GAME.away.ENV));',
+    files: { '/js/away.js': 'const Away = __GAME.away.Away; __GAME.away.install1();' },
+  },
 };
 exports.TABLE = TABLE;
 exports.build = (names, root) => {

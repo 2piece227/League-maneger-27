@@ -3,9 +3,10 @@
 //   Season을 감싸는 다른 파일들(awards · board · champledger · lockerui · meta2 · newsgen · pstats · actlog)은 그 파일을 옮길 때 편다
 //   Results 보강(옛 season.js 끝)은 results 모듈이 생기면 그쪽으로 · Views(화면 등록)는 10단계에서 화면 모듈로
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import { flags } from './flags';
 let $: any = {};
 export const ENV = ['$', '$$', 'App', 'BRACKETS', 'Career', 'Champions', 'Clock', 'Coach', 'Cond', 'CupDraft', 'Draft', 'Engine', 'Fantasy', 'Fmt', 'G', 'Ident', 'Inbox', 'Market', 'Mastery', 'Meta2', 'Player', 'Portal', 'Recap', 'Results', 'Rivalry', 'Roster', 'Schedule', 'Sim', 'Store', 'Talk', 'UI', 'Views'] as const;
-export function link(env) { $ = env; }
+export function link(env) { $ = env; flags.season = true; }
 
 // ---------- js/season.js ----------
 export const Season = {
@@ -123,8 +124,10 @@ export const Season = {
     const tk = Math.max(1, res.kills[res.side] || wk.reduce((s, x) => s + x[2], 0)), role = pid => (($.Player.find(pid) || {}).p || {}).role;
     return wk.map(x => [x[0], role(x[0]) ? this.perfR(role(x[0]), x[2], x[3], x[4], (x[7] || 0) / tot, (x[2] + x[4]) / tk) : this.perf(x[2], x[3], x[4], (x[7] || 0) / tot)]).sort((a, b) => b[1] - a[1])[0][0];
   },
+  // 최종: 무직(해임된 뒤)이면 우리 경기 없음 (옛 board.js, 구단 모듈이 있으면)
+  today() { return flags.club && $.App.state.unemployed ? null : Season.todayBase(); },
   // 오늘 아직 치르지 않은 우리 경기
-  today() { const my = $.App.state.teamId, d = $.Clock.today(); return $.Schedule.matches.find(m => (m.t1 === my || m.t2 === my) && m.t1 && m.t2 && m.t.slice(0, 10) === d && !this.st()[m.id]) || null; },
+  todayBase() { const my = $.App.state.teamId, d = $.Clock.today(); return $.Schedule.matches.find(m => (m.t1 === my || m.t2 === my) && m.t1 && m.t2 && m.t.slice(0, 10) === d && !this.st()[m.id]) || null; },
   // 경기를 코치에게 맡기고 결과만 (이미 치른 세트는 그대로 두고 남은 세트를 정식 엔진으로)
   delegate(m) {
     const plan = ($.App.state.plans || {})[m.id], d = $.App.state.draft;
