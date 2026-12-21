@@ -6,18 +6,29 @@
 import json, os
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 J = lambda f: json.load(open(os.path.join(ROOT, 'data', f), encoding='utf8'))
-R = J('results-2026.json')['matches']
-TPL = {e['id']: e for e in J('season-template.json')['events']}
-GAME = {t['id']: t['league'] for t in J('teams.json')['teams']}
-FEED = {'lck-po': 'lck-playin'}                              # 앞 플레이-인 → 본선
-SKIP = {'lpl-s1', 'worlds-playin'}                          # worlds-playin: 게임에서 치르지 않는다 (js/schedule.js DROP)
-# 리그별 출전 쿼터: 다른 지역 팀 · 플레이-인 자리 없이 4대 리그 팀으로 채운다
-# 디펜딩 챔피언 자리 (2026 실제 대회의 전년도 우승팀). 게임에서는 'DEF' = 전년도 이 대회 우승팀 (첫 해는 2026 실제 우승팀)
-DEFENDER = {'ewc': 'gen-g'}
-QUOTA = {'worlds': {'LCK': 4, 'LPL': 4, 'LEC': 4, 'LCS': 4}, 'msi': {'LCK': 2, 'LPL': 2, 'LEC': 2, 'LCS': 2}}
-DROPTAB = {'msi': 'Play-In'}                                # 대회 안에서 치르지 않는 단계 (js/schedule.js DROPTAB)                                           # 동률 결정전 한 경기: 그때그때 순위로 (일반 규칙)
-TOP = {'lck-rtm': ['W2', 'W4', 'L4', 'L3']}                 # Road to MSI: 1·2위전 승자 · 최종전 승자가 MSI
-
+PAST = os.environ.get('YEAR')   # 과거 시즌: YEAR=2022 → data/past/2022-{results,season,teams}.json 을 읽고 data/past/2022-brackets.json 을 쓴다
+if PAST:
+    R = J(f'past/{PAST}-results.json')['matches']
+    TPL = {e['id']: e for e in J(f'past/{PAST}-season.json')['events']}
+    GAME = {t['id']: t['league'] for t in J(f'past/{PAST}-teams.json')['teams']}
+    P = {'2022': {
+        # 국제대회는 조별 리그(같은 조끼리 두 번씩)라 이 연결표(앞 경기 승자 · 패자)로 나타낼 수 없다 → 게임 쪽 조별 방식으로 따로 (docs/past-seasons-plan.md)
+        'SKIP': {'msi', 'worlds-playin', 'worlds'},
+    }}[PAST]
+    FEED, SKIP, DEFENDER, QUOTA, TOP = {}, P['SKIP'], {}, {}, {}
+    DROPTAB = {ev: 'Tiebreakers' for ev in TPL}   # 동률 결정전은 실제 순위에 따라 생긴 경기라 게임 순위로 다시 정한다
+else:
+    R = J('results-2026.json')['matches']
+    TPL = {e['id']: e for e in J('season-template.json')['events']}
+    GAME = {t['id']: t['league'] for t in J('teams.json')['teams']}
+    FEED = {'lck-po': 'lck-playin'}                              # 앞 플레이-인 → 본선
+    SKIP = {'lpl-s1', 'worlds-playin'}                          # worlds-playin: 게임에서 치르지 않는다 (js/schedule.js DROP)
+    # 리그별 출전 쿼터: 다른 지역 팀 · 플레이-인 자리 없이 4대 리그 팀으로 채운다
+    # 디펜딩 챔피언 자리 (2026 실제 대회의 전년도 우승팀). 게임에서는 'DEF' = 전년도 이 대회 우승팀 (첫 해는 2026 실제 우승팀)
+    DEFENDER = {'ewc': 'gen-g'}
+    QUOTA = {'worlds': {'LCK': 4, 'LPL': 4, 'LEC': 4, 'LCS': 4}, 'msi': {'LCK': 2, 'LPL': 2, 'LEC': 2, 'LCS': 2}}
+    DROPTAB = {'msi': 'Play-In'}                                # 대회 안에서 치르지 않는 단계 (js/schedule.js DROPTAB)
+    TOP = {'lck-rtm': ['W2', 'W4', 'L4', 'L3']}                 # Road to MSI: 1·2위전 승자 · 최종전 승자가 MSI
 tid = lambda m, k: m['t' + k] or m['n' + k]
 # 템플릿 칸 순서(같은 시각이면 템플릿 순서 — 게임의 정렬과 같다)대로 실제 경기를 (시각 · Bo)로 짝짓는다. 아직 안 열린 경기는 None
 def slotted(ev):
@@ -102,7 +113,8 @@ for ev, e in TPL.items():
         num = {t: f'R{base + n}' for n, t in enumerate(srt)}
         # 시드만 들어오는 첫 라운드(앞 단계 순위로 정하는 대회)는 표준 짝: 강한 쪽 순으로 1 대 2k, 2 대 2k-1 … (실제 시드 기준과 우리 순위 계산이 달라 1위 대 4위 같은 짝이 생기지 않게)
         r0 = [i for i in range(len(wire)) if rnd[i] == 0]
-        if not fixed and len(r0) >= 2 and all(isinstance(x, tuple) for i in r0 for x in wire[i]):
+        # (과거 시즌은 그해 실제 순위 · 대진을 그대로 쓴다: LEC처럼 1라운드에 승자조 · 패자조가 섞인 방식이 있어 표준 짝을 쓰면 틀린다)
+        if not PAST and not fixed and len(r0) >= 2 and all(isinstance(x, tuple) for i in r0 for x in wire[i]):
             r0.sort(key=lambda i: min(rk(x[1]) for x in wire[i]))
             nums = sorted(int(num[x[1]][1:]) for i in r0 for x in wire[i]); k = len(r0)
             for j, i in enumerate(r0): num[wire[i][0][1]], num[wire[i][1][1]] = f'R{nums[j]}', f'R{nums[2 * k - 1 - j]}'
@@ -156,7 +168,8 @@ for ev, e in TPL.items():
 # 플레이-인 adv가 먼저 계산된 대회 순서와 무관하게 남도록 정리
 out = {k: v for k, v in out.items() if 'm' in v}
 js = '// tools/bracket-wire.py가 만든 대진 연결표 (2026 실제 경기 기준). 직접 고치지 말고 스크립트를 다시 돌린다\nconst BRACKETS = ' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n'
-open(os.path.join(ROOT, 'js', 'brackets-data.js'), 'w', encoding='utf8').write(js)
+if PAST: json.dump({'year': int(PAST), 'note': 'tools/bracket-wire.py (YEAR=%s) 가 그해 실제 경기에서 뽑은 대진 연결표. 토큰 뜻은 js/brackets-data.js 와 같다' % PAST, 'brackets': out}, open(os.path.join(ROOT, 'data', 'past', f'{PAST}-brackets.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+else: open(os.path.join(ROOT, 'js', 'brackets-data.js'), 'w', encoding='utf8').write(js)
 for k, v in out.items():
     toks = [t for p in v['m'] for t in p if not (t[0] in 'WL' and t[1:].isdigit())]
     print(f"{k:14s} {len(v['m']):2d}경기 시드 {' '.join(toks)}{'  adv ' + ' '.join(v['adv']) if 'adv' in v else ''}")
