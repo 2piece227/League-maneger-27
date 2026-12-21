@@ -73,8 +73,9 @@
    - ✅ **시장** `next/src/game/market.ts`: market · stove · coachmkt를 한 모듈로. `Market.expire`(옛 coachmkt) · `shop`(옛 stove) · `free` · `write`(옛 contract2) · `poach`(옛 prospect)를 한 벌로. 400일 같음 · 값을 바꾸면 2026-11-26에 어긋남
      - 옮기는 중 표시 `next/src/game/flags.ts`: 앞서 옮긴 모듈(계약)이 감싸던 Market 함수는 시장 모듈이 들어오면 시장 쪽에서 맡는다 (다 옮기면 지운다)
    - ✅ **시즌 · 대회** `next/src/game/season.ts`: season · swiss · kespa · lpl · register (덮어쓰기 없이 그대로 옮김). Season을 감싸는 쪽(awards · board · champledger · lockerui · meta2 · newsgen · pstats · actlog)은 그 파일을 옮길 때 편다. 400일 같음 · 값을 바꾸면 2027-01-15 `st.pst`에서 어긋남
+   - ✅ **성장 · 컨디션 · 훈련** `next/src/game/growth.ts`: growth · condition · training · practice (그대로 옮김). 400일 같음 · 값을 바꾸면 2026-11-26 `st.growth`에서 어긋남
    - 옮기는 도구: `tools/port/module.py 설정.json`(덮어쓰기를 펴지 않는 묶음) · `tools/port/globals.cjs`(전역 → `$.이름`, TypeScript 파서로 범위를 봐서 지역 변수와 이름이 같은 전역도 구분)
-   - 다음: 협상(negotiate1~3 · deal · persona — negotiate3의 Market.util 감싸기 포함, 화면 코드가 많아 정답지로 확인되는 부분이 적다) · 이적(transfer · loan · surplus) · 성장(growth · training · practice · condition) · 선수단(squad — Squad.apply를 여러 파일이 감싼다)(market · stove · transfer · deal · loan · surplus) · 시즌(season · swiss · kespa · lpl · register) · 성장(growth · training · practice · condition)
+   - 다음: 협상(negotiate1~3 · deal · persona — negotiate3의 Market.util 감싸기 포함, 화면 코드가 많아 정답지로 확인되는 부분이 적다) · 이적(transfer · loan · surplus) · 선수단(squad — Squad.apply를 여러 파일이 감싼다)(market · stove · transfer · deal · loan · surplus) · 시즌(season · swiss · kespa · lpl · register) · 성장(growth · training · practice · condition)
 8. **세이브**: 버전 + 변환 단계 · 계정에 묶기 (비로그인은 이 기기 전용)
 9. **판타지 서버 판정**: 베타 2.0.4의 서버 지갑(`js/wallet.js`) · 조작 감지(`js/guard.js`)를 이어받아, 경기 보상은 서버가 같은 엔진으로 다시 돌려 확인
 10. **화면**: 기존 화면을 새 모듈에 연결. 새로 만드는 화면(과거 모드 선택 · 시즌 카드)부터 React

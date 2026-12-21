@@ -1,0 +1,10 @@
+{ "out": "next/src/game/growth.ts", "title": "성장 · 컨디션 · 훈련 (3.0.0 7단계): 옛 js/growth.js + condition.js + training.js + practice.js",
+  "notes": ["Training.daily를 감싸는 away.js · Cond를 감싸는 fantasy · online-match는 그 파일을 옮길 때 편다. practice의 SoloQ · Mastery 감싸기는 install4에서 그대로",
+            "training의 매일 처리는 옛 코드처럼 DOMContentLoaded 때 등록한다 (등록 순서 = 하루 처리 순서)"],
+  "local": ["Growth", "Cond", "Training", "Practice"],
+  "files": [
+    { "file": "js/growth.js", "objects": [[3, 58]], "install": [[59, 59]] },
+    { "file": "js/condition.js", "objects": [[11, 139]], "install": [[140, 148]] },
+    { "file": "js/training.js", "objects": [[2, 172]], "install": [[173, 178]] },
+    { "file": "js/practice.js", "objects": [[5, 33]], "install": [[34, 108]] }
+  ] }

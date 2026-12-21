@@ -38,6 +38,15 @@ const TABLE = {
       '/js/register.js': 'const Register = __GAME.season.Register; __GAME.season.install5();',
     },
   },
+  growth: {
+    link: '__GAME.growth.link(__GAME.lazyGlobals(__GAME.growth.ENV));',
+    files: {
+      '/js/growth.js': 'const Growth = __GAME.growth.Growth; __GAME.growth.install1();',
+      '/js/condition.js': 'const Cond = __GAME.growth.Cond; __GAME.growth.install2();',
+      '/js/training.js': 'const Training = __GAME.growth.Training; __GAME.growth.install3();',
+      '/js/practice.js': 'const Practice = __GAME.growth.Practice; __GAME.growth.install4();',
+    },
+  },
 };
 exports.TABLE = TABLE;
 exports.build = (names, root) => {
