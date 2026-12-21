@@ -18,7 +18,7 @@
 | `tools/golden/record.js` | 옛 엔진 정답지 기록: `node tools/golden/record.js 200` → `tools/golden/v3-golden.json` |
 | `tools/golden/node-engine.js` | 옛 엔진 파일을 고치지 않고 Node에서 돌리는 틀. 경기 입력(MatchInput)만 받아 같은 결과를 낸다 |
 | `tools/golden/check-node.js` | Node 엔진 결과 = 정답지인지 확인: `node tools/golden/check-node.js [판 수]` |
-| `npm run golden` (next 폴더) | 옮긴 모듈을 옛 엔진에 끼워 정답지 200판과 비교 (`check-node.js --next map,vision,core,…`) |
+| `npm run golden` (next 폴더) | 새 엔진만(`createEngine`)으로 정답지 200판 비교. `npm run golden:parts`는 옮긴 모듈을 옛 엔진에 하나씩 끼워 비교 |
 | `next/src/engine/input.ts` | 경기 입력 형식 (팀 · 감독 · 작전 · 밴픽 · 선수 능력치/특성/숙련도/컨디션 · 패치) |
 
 ## 정답지 (golden)
@@ -46,7 +46,12 @@
    - 덮어쓰기 지도: `node tools/golden/overrides.js` → `tools/golden/overrides.md` (함수 491개 · 덮어쓴 것 45개)
    - 1차 옮김은 `// @ts-nocheck`로 옛 코드를 그대로 둔다. 2차에서 경기 상태 타입을 붙이고 v2 조건(`g.v2 ?`) · 쓰지 않는 갈래를 걷어낸다 (정답지로 확인하며)
    - 남은 것: `Sim.useUlt`(kit3.js가 덮음) → 5단계
-5. **전투 v3**: `combat3.js` · `items3.js` · `champs3.js` · `kit3.js` + 챔피언 173명(`kits3/*`) — 챔피언 묶음마다 정답지 비교
+5. **전투 v3 · 엔진 조립** ✅ (1차 옮김)
+   - `next/src/engine/combat/`(combat3 · items3 · champs3 · kit3 · kits3 9개) · `base/`(champstats · lines · skills · kits · spells): 옛 파일을 그대로 옮긴 '설치 함수'. 엔진 조립이 먼저 만든 빈 객체를 옛 순서대로 채운다 (훅 · 챔피언 등록 순서 = 결과)
+   - **`next/src/engine/index.ts`의 `createEngine(게임 객체)`**: 옛 엔진 파일을 하나도 읽지 않고 새 구조만으로 조립. 정답지 200판 같음 (`npm run golden`)
+     - 게임 쪽(선수 · 코치 · 패치 · 일정 · 숙련도)은 받아서 쓴다 → 서버 · 시험에서는 대역을 넣어 같은 경기를 다시 돌릴 수 있다 (9단계 서버 판정의 바탕)
+   - 남은 2차 작업 (정답지로 확인하며): 1차 옮김 파일의 `@ts-nocheck`를 걷고 타입 붙이기 · `kit3.js`가 Sim3 함수 17개를 감싸는 것 한 벌로 · 쓰지 않는 v1 · v2 갈래 걷어내기 · 훅 등록을 표(데이터)로
+   - `patch.js`의 `Sim.create` 감싸기는 `core.create`로 옮겼다 → 10단계에서 화면에 붙일 때 patch.js 쪽 감싸기를 뺀다
 6. **밴픽 AI**: `draft.js`
 7. **게임 계산**: 시즌 · 계약 · 성장 · 이적 · 재정 (덮어쓰기 파일들을 기능별 모듈 하나로)
 8. **세이브**: 버전 + 변환 단계 · 계정에 묶기 (비로그인은 이 기기 전용)

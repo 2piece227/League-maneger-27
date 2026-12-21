@@ -31,16 +31,31 @@ const NEXT = {
     export const commentary = commentaryPart;` },
   sim2: { after: '(끝)', code: `{ const P = __NEXT.sim2({ Sim: typeof Sim !== 'undefined' ? Sim : undefined, CStats: typeof CStats !== 'undefined' ? CStats : undefined, Skills: typeof Skills !== 'undefined' ? Skills : undefined, Kits: typeof Kits !== 'undefined' ? Kits : undefined, Vision: typeof Vision !== 'undefined' ? Vision : undefined, Rift: typeof Rift !== 'undefined' ? Rift : undefined, Spells: typeof Spells !== 'undefined' ? Spells : undefined, Style: typeof Style !== 'undefined' ? Style : undefined, JunglePet: typeof JunglePet !== 'undefined' ? JunglePet : undefined }); for (const k of Object.keys(P)) if (typeof P[k] === 'function' || !(k in Sim2)) Sim2[k] = P[k]; }`, entry: `import { sim2Part } from './src/engine/flow/sim2';
     export const sim2 = sim2Part;` },
+  // 새 엔진만: 옛 엔진 파일을 하나도 읽지 않고 next/src/engine/index.ts의 createEngine으로 조립한다 (patch.js는 게임 쪽 파일이라 읽는다)
+  engine: { entry: `import { createEngine } from './src/engine/index';
+    export const engine = { createEngine };` },
+  // 5단계: 엔진 기본 객체 5개 파일을 옛 파일 대신. 옛 파일이 하던 Sim 감싸기는 core에 있으므로 core와 같이 써야 한다
+  base: { replace: true, entry: `import { ORDER as BASE_ORDER, createShells as baseShells } from './src/engine/base/index';
+    export const base = { ORDER: BASE_ORDER, createShells: baseShells };` },
+  // 5단계: 전투 v3 파일 13개를 옛 파일 대신 (옛 파일은 읽지 않는다). 빈 객체를 먼저 만들고 옛 자리마다 설치 함수를 부른다
+  combat: { replace: true, entry: `import { ORDER, createShells } from './src/engine/combat/index';
+    export const combat = { ORDER, createShells };` },
   waves: { after: '(끝)', code: 'Object.assign(Sim, __NEXT.waves({ Sim, Rift, Sim3, Kits }));', entry: `import { wavesPart } from './src/engine/flow/waves';
     export const waves = wavesPart;` },
 };
 function buildNext(names) {
   if (!names.length) return '';
+  names = names.filter(n => NEXT[n].entry);
   const esbuild = require(path.join(root, 'next/node_modules/esbuild'));
   const r = esbuild.buildSync({ stdin: { contents: names.map(n => NEXT[n].entry).join('\n'), resolveDir: path.join(root, 'next'), loader: 'ts' }, bundle: true, format: 'iife', globalName: '__NEXT', write: false, target: 'es2022' });
   return r.outputFiles[0].text;
 }
 
+// 옛 파일 대신 끼우는 묶음: 파일 목록 · 먼저 만들 빈 객체
+const __REP = {
+  base: { files: ['champstats.js', 'lines.js', 'skills.js', 'kits.js', 'spells.js'], shells: 'var { CStats, Lines, Skills, JunglePet, Kits, Spells } = __NEXT.base.createShells();' },
+  combat: { files: ['combat3.js', 'items3.js', 'champs3.js', 'kit3.js', 'kits3/a.js', 'kits3/bcde.js', 'kits3/fghij.js', 'kits3/kl.js', 'kits3/mno.js', 'kits3/pqr.js', 'kits3/s.js', 'kits3/tuv.js', 'kits3/wxyz.js'], shells: 'var { Sim3, Kit3, Items3, Champs3 } = __NEXT.combat.createShells(Sim2);' },
+};
 async function load(opt = {}) {
   const next = opt.next || [];
   const store = new Map();
@@ -52,7 +67,19 @@ async function load(opt = {}) {
     var G = { ROLES: ['TOP', 'JGL', 'MID', 'BOT', 'SUP'], ROLE_KO: { TOP: '탑', JGL: '정글', MID: '미드', BOT: '원딜', SUP: '서포터' } };`, '공용');
   // 고정 데이터를 읽는 원래 파일 (화면 코드 없이 객체만 쓴다) → 엔진 파일 (index.html 순서)
   src += buildNext(next);
-  ['dmath.js', 'champions.js', 'stats.js', 'draft.js', ...ENGINE].forEach(f => { src += part(js(f), f); Object.keys(NEXT).filter(n => next.includes(n) && NEXT[n].after === f).forEach(n => { src += part(NEXT[n].code, '새 구조: ' + n); }); if (opt.after) src += opt.after(f); });   // opt.after: 조사 도구가 파일마다 끼울 코드
+  if (next.includes('base') && !next.includes('core')) throw new Error('base는 core와 같이 써야 합니다 (Sim 감싸기가 core에 있다)');
+  const FULL = next.includes('engine');
+  if (FULL && next.length > 1) throw new Error('engine은 혼자 쓴다 (나머지를 다 포함)');
+  const groups = Object.entries(__REP).filter(([n]) => next.includes(n));
+  const ENVOF = "Object.fromEntries(M.ENV.map(n => [n, (() => { try { return eval(n); } catch (e) { return undefined; } })()]))";
+  ['dmath.js', 'champions.js', 'stats.js', 'draft.js', ...ENGINE].forEach(f => {
+    if (FULL && ENGINE.includes(f) && f !== 'patch.js') return;   // 새 엔진만: 옛 엔진 파일은 읽지 않는다
+    const gr = groups.find(([, g]) => g.files.includes(f));
+    if (gr) {   // 옛 파일 대신 새 구조의 설치 함수
+      const [n, g] = gr;
+      if (f === g.files[0]) src += part(g.shells, '새 구조: ' + n + ' 빈 객체');
+      src += part(`{ const M = __NEXT.${n}.ORDER.find(x => x[0] === ${JSON.stringify(f)})[1]; M.install(${ENVOF}); }`, '새 구조: ' + f);
+    } else src += part(js(f), f); Object.keys(NEXT).filter(n => next.includes(n) && NEXT[n].after === f).forEach(n => { src += part(NEXT[n].code, '새 구조: ' + n); }); if (opt.after) src += opt.after(f); });   // opt.after: 조사 도구가 파일마다 끼울 코드
   // 게임 전역 대역: 경기 입력(__H.in)에서 답한다
   src += part(`
     var Traits = { cfg: 1, byId: {}, load: async () => {}, of: () => [] };
@@ -74,14 +101,17 @@ async function load(opt = {}) {
     Draft.meta = c => (__H.ix.c[c] || {}).meta || 0;
 `, '대역');
   // 4단계 모듈은 게임 전역 대역까지 생긴 뒤(맨 끝)에 끼운다
+  if (next.includes('base')) src += part(`__NEXT.base.ORDER.forEach(([, M]) => M.link(${ENVOF}));`, '새 구조: base 다시 잇기');
   Object.keys(NEXT).filter(n => next.includes(n) && NEXT[n].after === '(끝)').forEach(n => { src += part(NEXT[n].code, '새 구조: ' + n); });
-  src += '\n    return { Sim, Sim2, Sim3, Vision, Skills, JunglePet, Kits, Spells, Items3, Champs3, Traits, App, Champions, Stats, CStats, Lines, Draft, Rift, Kit3 };';
+  if (FULL) src += part(`var __E = __NEXT.engine.createEngine({ Champions, Stats, Draft, Patch, Player, Cond, Coach, Style: typeof Style !== 'undefined' ? Style : undefined, Rivalry, Schedule, Season, Traits, Mastery, G }, { fetch });
+    var { Sim, Sim2, Sim3, Vision, Skills, JunglePet, Kits, Spells, Items3, Champs3, CStats, Lines, Rift, Kit3 } = __E;`, '새 엔진 조립');
+  src += '\n    return { Sim, Sim2, Sim3, Vision, Skills, JunglePet, Kits, Spells, Items3, Champs3, Traits, App, Champions, Stats, CStats, Lines, Draft, Rift, Kit3' + (FULL ? ', __ready: __E.ready' : '') + ' };';
   // MVP 평점 식은 js/season.js에서 그대로 꺼낸다 (파일 전체는 화면 · 일정 코드라 읽지 않는다)
   const sea = js('season.js'), grab = re => { const m = sea.match(re); if (!m) throw new Error('season.js에서 ' + re + '를 찾지 못했습니다'); return m[0]; };
   const seasonPerf = new Function('return {' + grab(/  PB: \{[^\n]*\n/) + grab(/  PW: \{[^\n]*\n/) + grab(/  perfR\(role[\s\S]*?\n  \},/) + '}')();
   const H = { seasonPerf }, ctx = new Function('__H', 'fetch', 'localStorage', 'setInterval', 'clearInterval', src)(H, fetch, localStorage, () => 0, () => {});
   ctx.__H = H;
-  await Promise.all([ctx.Champions.load(), ctx.Stats.load(), ctx.CStats.load ? ctx.CStats.load() : null]);
+  await Promise.all([ctx.Champions.load(), ctx.Stats.load(), ctx.CStats.load ? ctx.CStats.load() : null, ctx.__ready]);
   ctx.Sim.V3 = true;
   return {
     ctx,
