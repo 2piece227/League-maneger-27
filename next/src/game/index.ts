@@ -8,3 +8,4 @@ export * as season from './season';
 export * as growth from './growth';
 export * as transfer from './transfer';
 export * as squad from './squad';
+export * as life from './life';

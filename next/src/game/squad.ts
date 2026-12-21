@@ -1,11 +1,12 @@
 // @ts-nocheck
 // 선수단 (3.0.0 7단계): 옛 js/squad.js (1군 · 2군 · 아카데미 · 생성 선수 · 명단 다시 짜기)
-//   Squad.apply를 감싸던 겹 중 안쪽 두 겹(옛 contract.js 계약 장부 · loan.js 임대 배치 + 계약 만료일 맞추기)을 한 벌로 폈다
-//   바깥 겹(life · staffc · genmove · prospect · fantasy · faces)은 감싸는 순서가 결과라 그 파일들 자리에서 그대로 감싼다 (옮길 때 안쪽부터 편다)
+//   Squad.apply를 감싸던 겹 중 안쪽 세 겹(옛 contract.js 계약 장부 · loan.js 임대 배치 + 계약 만료일 맞추기 · life.js 앞뒤 처리)을 한 벌로 폈다
+//   바깥 겹(staffc · genmove · prospect · fantasy · faces)은 감싸는 순서가 결과라 그 파일들 자리에서 그대로 감싼다 (옮길 때 안쪽부터 편다)
 //   확인: node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --next finance,contract,market,season,growth,transfer,squad
 import { flags } from './flags';
 import { cbook } from './contract';
 import { Loan } from './transfer';
+import { Life } from './life';
 let $: any = {};
 export const ENV = ['$$', 'App', 'Attributes', 'ClAuto', 'Clock', 'Coach', 'Contract', 'Data', 'Engine', 'Fantasy', 'Fmt', 'G', 'Ident', 'Inbox', 'Loan', 'MOCK', 'Market', 'Mutual', 'Player', 'Portal', 'Router', 'Sim', 'Store', 'Traits', 'UI', 'Views', 'World'] as const;
 export function link(env) { $ = env; flags.squad = true; }
@@ -533,10 +534,12 @@ export const Squad = {
   // ---------- 최종: 명단 다시 짜기 ----------
   // 기본 → 계약 장부 첫 정리 (옛 contract.js) → 임대 선수 배치 · 표시용 계약 만료일을 실제 계약에 맞추기 (옛 loan.js). 돌려주는 값 없음 (옛 loan 감싸기와 같게)
   apply() {
+    if (flags.life) try { Life.pre(); } catch (e) { console.warn('[life]', e); }   // (옛 life.js 앞 처리)
     Squad.applyBase();
     try { if ($.App.state && $.App.state.teamId && $.App.state.cv !== 3) cbook.run(true); } catch (e) { console.warn('[cbook]', e); }
     try { Loan.place(); } catch (e) { console.warn('[loan]', e); }
     try { const M = $.Contract.st().contracts || {}; $.App.db.teams.forEach(t => [...t.players, ...(t.cl || []), ...(t.academy || [])].forEach(p => { const c = M[p.id]; if (c && c.end && !p.free) p.contractEnd = c.end; })); } catch (e) { console.warn('[contract sync]', e); }
+    if (flags.life) try { Life.post(); } catch (e) { console.warn('[life]', e); }   // (옛 life.js 뒤 처리)
   },
 };
 

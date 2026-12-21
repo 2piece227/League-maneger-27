@@ -61,6 +61,14 @@ const TABLE = {
     link: '__GAME.squad.link(__GAME.lazyGlobals(__GAME.squad.ENV));',
     files: { '/js/squad.js': 'const Squad = __GAME.squad.Squad, SquadView = __GAME.squad.SquadView; __GAME.squad.install1();' },
   },
+  life: {
+    link: '__GAME.life.link(__GAME.lazyGlobals(__GAME.life.ENV));',
+    files: {
+      '/js/life.js': 'const Life = __GAME.life.Life; __GAME.life.install1();',
+      '/js/bonus.js': 'const Bonus = __GAME.life.Bonus; __GAME.life.install2();',
+      '/js/mutual.js': 'const Mutual = __GAME.life.Mutual; __GAME.life.install3();',
+    },
+  },
 };
 exports.TABLE = TABLE;
 exports.build = (names, root) => {
