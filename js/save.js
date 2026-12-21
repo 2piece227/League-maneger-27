@@ -227,6 +227,7 @@ const SaveSystem = {
       if (r && r.state && r.state.fantasy) { const f = this.visible(this.FZ) && Store.get(this.FZ); r = f && f.state && f.state.fantasy ? f : null; }   // 판타지: 저장 칸이 언제나 가장 새것
       // 같은 탭이 다시 열리면(휴대폰 메모리 부족으로 브라우저가 강제로 새로고침 · 당겨서 새로고침) 남겨 둔 진행으로 하던 화면에 바로 들어간다 (2.0.4)
       //   남겨 둔 진행이 없으면 예전처럼 모드 선택(메인 타이틀)부터
+      if (r && this.newer(r)) r = null;
       if (tab) { if (r && r.state && r.state.manager && r.state.teamId) { this.resumed = true; p = r; } else { this.reconnected = true; this.again = null; return false; } } }
     if (!p || !p.state) return false;
     App.state = { ...p.state, settings: App.state.settings };
@@ -240,6 +241,7 @@ const SaveSystem = {
     if (!this.visible(k)) return false;   // 다른 계정의 저장
     const s = Store.get(k);
     if (!s) return false;
+    if (this.newer(s)) { UI.toast('더 새 버전의 게임에서 만든 저장이라 불러올 수 없습니다', 3500); return false; }
     if (App.careerActive) { this.restart({ state: s.state }); return true; }
     const settings = App.state.settings;
     App.state = { ...s.state, settings };      // 합치지 않고 통째로 바꾼다 (이전 커리어 값이 남지 않게)
@@ -252,6 +254,8 @@ const SaveSystem = {
     return true;
   },
 
+  // 지금 게임보다 새 형식의 저장 (3.0.0 새 구조에서 형식을 바꾼 뒤 만든 것) — 읽고 다시 저장하면 망가지므로 불러오지 않는다
+  newer(s) { return !!s && typeof s.version === 'number' && s.version > this.VERSION; },
   // 날짜가 하루 넘어갈 때 호출. 판타지는 설정과 상관없이 언제나
   autosave() {
     if (!this.canSave()) return false;

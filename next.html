@@ -61,6 +61,7 @@
 <link rel="stylesheet" href="css/fantasy.css?v=2616300000">
 <link rel="stylesheet" href="css/mobile.css?v=2620040000">
 <link rel="stylesheet" href="css/title3.css?v=2616350000">
+<link rel="stylesheet" href="css/awards.css?v=2620050001">
 </head>
 <body>
 <div id="app">
@@ -286,7 +287,7 @@
   <div class="lg-law">LM 27 was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</div>
 </footer>
 
-<script src="next-build/game.js?v=405e812619"></script>
+<script src="next-build/game.js?v=d164625b7c"></script>
 <script src="js/mock-data.js?v=2612101030"></script>
 <script>/* js/attributes.js → 새 구조 */ const Attributes = __GAME.core.Attributes; __GAME.core.install1();</script>
 <script>/* js/clock.js → 새 구조 */ const Clock = __GAME.world.Clock; __GAME.world.install1();</script>
@@ -295,26 +296,26 @@
 <script>/* js/coaches.js → 새 구조 */ const Coach = __GAME.club.Coach; __GAME.club.install1();</script>
 <script>/* js/stubs.js → 새 구조 */ const Data = __GAME.base.Data, Game = __GAME.base.Game, GameStubs = __GAME.base.GameStubs; __GAME.base.install1();</script>
 <script src="js/vendor/lz-string.min.js"></script>
-<script src="js/save.js?v=2621120000"></script>
-<script src="js/backup.js?v=2621120000"></script>
+<script>/* js/save.js → 새 구조 */ const Store = __GAME.save.Store, Settings = __GAME.save.Settings, BigStore = __GAME.save.BigStore, SaveSystem = __GAME.save.SaveSystem; __GAME.save.install1();</script>
+<script>/* js/backup.js → 새 구조 */ const Backup = __GAME.save.Backup;</script>
 <script>/* js/manager.js → 새 구조 */ const Manager = __GAME.core.Manager; __GAME.core.install3();</script>
 <script src="js/ui.js?v=2612101100"></script>
-<script src="js/imgfix.js?v=2619120000"></script>
-<script src="js/coin.js?v=2612101030"></script>
-<script src="js/avatar.js?v=2612101030"></script>
-<script src="js/screens/intro.js?v=2617010000"></script>
-<script src="js/screens/title.js?v=2616350000"></script>
-<script src="js/screens/titleui.js?v=2616350000"></script>
+<script>/* js/imgfix.js → 새 구조 */ __GAME.shell.install1();</script>
+<script>/* js/coin.js → 새 구조 */ __GAME.shell.install2();</script>
+<script>/* js/avatar.js → 새 구조 */ const { Avatar } = __GAME.shell.install3();</script>
+<script>/* js/screens/intro.js → 새 구조 */ __GAME.title.install1();</script>
+<script>/* js/screens/title.js → 새 구조 */ __GAME.title.install2();</script>
+<script>/* js/screens/titleui.js → 새 구조 */ __GAME.title.install3();</script>
 <script src="js/sha.js?v=2614187300"></script>
-<script src="js/screens/profile.js?v=2614187300"></script>
-<script src="js/screens/team.js?v=2612101030"></script>
-<script src="js/router.js?v=2612101030"></script>
-<script src="js/nav.js?v=2614190000"></script>
-<script src="js/hotkeys.js?v=2612101030"></script>
-<script src="js/updates.js?v=2620040000"></script>
+<script>/* js/screens/profile.js → 새 구조 */ __GAME.title.install4();</script>
+<script>/* js/screens/team.js → 새 구조 */ __GAME.title.install5();</script>
+<script>/* js/router.js → 새 구조 */ const { Router } = __GAME.shell.install4();</script>
+<script>/* js/nav.js → 새 구조 */ const { NAV, NAV_GONE, NAV_ICON, MatchLock, Nav, Views } = __GAME.shell.install5();</script>
+<script>/* js/hotkeys.js → 새 구조 */ const { Hotkeys } = __GAME.shell.install6();</script>
+<script>/* js/updates.js → 새 구조 */ const { Updates } = __GAME.updates.install1();</script>
 <script>try { document.getElementById('lg-ver').textContent = 'v' + Updates.LIST[0].v; } catch (e) {}</script>
-<script src="js/footer.js?v=2616240000"></script>
-<script src="js/gameui.js?v=2614121700"></script>
+<script>/* js/footer.js → 새 구조 */ __GAME.shell.install7();</script>
+<script>/* js/gameui.js → 새 구조 */ const { G, Links } = __GAME.shell.install8();</script>
 <script>/* js/rivalry.js → 새 구조 */ const Rivalry = __GAME.fame.Rivalry;</script>
 <script>/* js/schedule.js → 새 구조 */ const Schedule = __GAME.core.Schedule; __GAME.core.install4();</script>
 <script>/* js/portal.js → 새 구조 */ const Portal = __GAME.base.Portal, Fmt = __GAME.base.Fmt, Icons = __GAME.base.Icons; __GAME.base.install2();</script>
@@ -326,43 +327,42 @@
 <script>/* js/soloq.js → 새 구조 */ const SoloQ = __GAME.mastery.SoloQ; __GAME.mastery.install3();</script>
 <script>/* js/fixtures.js → 새 구조 */ const Fixtures = __GAME.core.Fixtures; __GAME.core.install8();</script>
 <script>/* js/career.js → 새 구조 */ const Career = __GAME.core.Career; __GAME.core.install9();</script>
-<script src="js/adminlog.js?v=2625010000"></script>
+<script>/* js/adminlog.js → 새 구조 */ const { AdminLog } = __GAME.pages.install1();</script>
 <script>/* js/player.js → 새 구조 */ const Player = __GAME.core.Player; __GAME.core.install10();</script>
 <script>/* js/recruit.js → 새 구조 */ const Recruit = __GAME.recruit.Recruit, YouthView = __GAME.recruit.YouthView; __GAME.recruit.install1();</script>
 <script>/* js/match.js → 새 구조 */ const Results = __GAME.core.Results, Match = __GAME.core.Match; __GAME.core.install11();</script>
 <script>/* js/stats.js → 새 구조 */ const Stats = __GAME.core.Stats; __GAME.core.install12();</script>
 <script>/* js/draft.js → 새 구조 */ const Style = __GAME.world.Style, Draft = __GAME.world.Draft; __GAME.world.install2();</script>
-<script src="js/draftui.js?v=2612111800"></script>
-<script src="js/tacticsui.js?v=2612101100"></script>
+<script>/* js/draftui.js → 새 구조 */ __GAME.pages.install2();</script>
+<script>/* js/tacticsui.js → 새 구조 */ __GAME.pages.install3();</script>
 <script src="js/dmath.js?v=2621060000"></script>
 <script src="js/riftwalk.js?v=2612101030"></script>
-<script>/* js/champstats.js → 새 구조 */ const CStats = __GAME.core.CStats; __GAME.core.install13();</script>
-<script src="js/lines.js?v=2612111810"></script>
-<script src="js/matchsim.js?v=2621060000"></script>
-<script src="js/waves.js?v=2616170000"></script>
-<script src="js/vision.js?v=2621060000"></script>
-<script src="js/skills.js?v=2621060000"></script>
-<script src="js/kits.js?v=2621060000"></script>
-  <script src="js/spells.js?v=2621060000"></script>
-<script src="js/engine2.js?v=2621060000"></script>
-<script src="js/combat3.js?v=2621060000"></script>
-<script src="js/items3.js?v=2616170000"></script>
-<script src="js/champs3.js?v=2612121800"></script>
-<script src="js/kit3.js?v=2621060000"></script>
-<script src="js/kits3/a.js?v=2621060000"></script>
-<script src="js/kits3/bcde.js?v=2621060000"></script>
-<script src="js/kits3/fghij.js?v=2621060000"></script>
-<script src="js/kits3/kl.js?v=2621060000"></script>
-<script src="js/kits3/mno.js?v=2621060000"></script>
-<script src="js/kits3/pqr.js?v=2621060000"></script>
-<script src="js/kits3/s.js?v=2621060000"></script>
-<script src="js/kits3/tuv.js?v=2621060000"></script>
-<script src="js/kits3/wxyz.js?v=2621060000"></script>
-<script src="js/kits3/hud.js?v=2612161000"></script>
-<script src="js/objcall.js?v=2612111800"></script>
-<script src="js/commentary2.js?v=2612111810"></script>
-<script src="js/commentary3.js?v=2612111810"></script>
-<script src="js/live.js?v=2620080000"></script>
+<script>/* js/champstats.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/lines.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/matchsim.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/waves.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/vision.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/skills.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/kits.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+  <script>/* js/spells.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/engine2.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/combat3.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/items3.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/champs3.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/kit3.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/kits3/a.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/kits3/bcde.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/kits3/fghij.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/kits3/kl.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/kits3/mno.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/kits3/pqr.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/kits3/s.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/kits3/tuv.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/kits3/wxyz.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/objcall.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/commentary2.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/commentary3.js → 새 엔진 (아래 patch.js 다음에서 조립) */</script>
+<script>/* js/live.js → 새 구조 */ const { Live } = __GAME.pages.install4();</script>
 <script>/* js/training.js → 새 구조 */ const Training = __GAME.growth.Training; __GAME.growth.install3();</script>
 <script>/* js/club.js → 새 구조 */ const Club = __GAME.club.Club; __GAME.club.install2();</script>
 <script>/* js/news.js → 새 구조 */ const News = __GAME.world.News; __GAME.world.install3();</script>
@@ -391,7 +391,7 @@
 <script>/* js/register.js → 새 구조 */ const Register = __GAME.season.Register; __GAME.season.install5();</script>
 <script>/* js/scrim.js → 새 구조 */ const Scrim = __GAME.people.Scrim; __GAME.people.install1();</script>
 <script>/* js/locker.js → 새 구조 */ const Locker = __GAME.world.Locker; __GAME.world.install6();</script>
-<script src="js/lockerui.js?v=2614190300"></script>
+<script>/* js/lockerui.js → 새 구조 */ __GAME.pages.install5();</script>
 <script>/* js/cupdraft.js → 새 구조 */ const CupDraft = __GAME.people.CupDraft; __GAME.people.install2();</script>
 <script>/* js/interviews.js → 새 구조 */ const Talk = __GAME.people.Talk; __GAME.people.install3();</script>
 <script>/* js/community.js → 새 구조 */ const Rel = __GAME.people.Rel, Community = __GAME.people.Community; __GAME.people.install4();</script>
@@ -401,59 +401,63 @@
 <script>/* js/contract2.js → 새 구조 */ __GAME.contract.install2();</script>
 <script>/* js/boardmeet.js → 새 구조 */ const BoardMeet = __GAME.club.BoardMeet; __GAME.club.install4();</script>
 <script>/* js/patch.js → 새 구조 */ const Patch = __GAME.meta.Patch; __GAME.meta.install1();</script>
+<script>/* 새 엔진 조립 */ var __E = __GAME.engine.createEngine(__GAME.lazyGlobals(["Champions","Stats","Draft","Patch","Player","Cond","Coach","Style","Rivalry","Schedule","Season","Traits","Mastery","G"]), { fetch: u => fetch(u) }); var { Sim, Sim2, Sim3, Vision, Skills, JunglePet, Kits, Spells, Items3, Champs3, CStats, Lines, Rift, Kit3 } = __E; { const l0 = CStats.load.bind(CStats); CStats.load = function () { return l0().then(r => { try { Patch.overlay(); } catch (e) { console.warn('[patch]', e); } return r; }); }; }</script>
+<script src="js/kits3/hud.js?v=2612161000"></script>
 <script>/* js/awards.js → 새 구조 */ const Awards = __GAME.records.Awards; __GAME.records.install1();</script>
 <script>/* js/ppcareer.js → 새 구조 */ const PPCareer = __GAME.recruit.PPCareer; __GAME.recruit.install2();</script>
 <script>/* js/finance2.js → 새 구조 */ __GAME.finance.install2();</script>
 <script>/* js/away.js → 새 구조 */ const Away = __GAME.away.Away; __GAME.away.install1();</script>
-<script src="js/trainui.js?v=2614175000"></script>
+<script>/* js/trainui.js → 새 구조 */ __GAME.pages.install6();</script>
 <script>/* js/practice.js → 새 구조 */ const Practice = __GAME.growth.Practice; __GAME.growth.install4();</script>
 <script>/* js/staffc.js → 새 구조 */ const StaffC = __GAME.staff.StaffC, CoachFind = __GAME.staff.CoachFind; __GAME.staff.install1();</script>
 <script>/* js/coachmkt.js → 새 구조 */ const CoachMkt = __GAME.market.CoachMkt; __GAME.market.install3();</script>
 <script>/* js/asiangames.js → 새 구조 */ const AG = __GAME.people.AG; __GAME.people.install6();</script>
 <script>/* js/genmove.js → 새 구조 */ __GAME.contract.install3();</script>
 <script>/* js/genpool.js → 새 구조 */ __GAME.recruit.install3();</script>
+<script>/* js/awardpost.js → 새 구조 */ const { AwardPost } = __GAME.pages.install7();</script>
 <script>/* js/prospect.js → 새 구조 */ const Prospect = __GAME.contract.Prospect; __GAME.contract.install4();</script>
 <script>/* js/negotiate3.js → 새 구조 */ __GAME.neg.install3();</script>
-<script src="js/contracts-ui.js?v=2612101100"></script>
+<script>/* js/contracts-ui.js → 새 구조 */ const { CView } = __GAME.pages.install8();</script>
 <script>/* js/surplus.js → 새 구조 */ const Surplus = __GAME.transfer.Surplus; __GAME.transfer.install3();</script>
 <script>/* js/stove.js → 새 구조 */ const Stove = __GAME.market.Stove;</script>
 <script>/* js/fame2.js → 새 구조 */ const FameDyn = __GAME.club.FameDyn; __GAME.club.install5();</script>
 <script>/* js/finance3.js → 새 구조 */ __GAME.finance.install3();</script>
-<script src="js/eventpage.js?v=2612101030"></script>
+<script>/* js/eventpage.js → 새 구조 */ const { EventPage } = __GAME.pages.install9();</script>
 <script>/* js/pstats.js → 새 구조 */ const PStats = __GAME.records.PStats; __GAME.records.install2();</script>
 <script>/* js/champledger.js → 새 구조 */ const CLedger = __GAME.records.CLedger; __GAME.records.install3();</script>
 <script>/* js/newsgen.js → 새 구조 */ const NewsGen = __GAME.news.NewsGen; __GAME.news.install1();</script>
 <script>/* js/newsgen2.js → 새 구조 */ const Recap = __GAME.news.Recap; __GAME.news.install2();</script>
 <script>/* js/meta2.js → 새 구조 */ const Meta2 = __GAME.meta.Meta2; __GAME.meta.install2();</script>
-<script src="js/metaview.js?v=2614186000"></script>
-<script src="js/packs.js?v=2625020000"></script>
-<script src="js/fantasy.js?v=2625020000"></script>
-<script src="js/fzai.js?v=2612101030"></script>
-<script src="js/online.js?v=2612101030"></script>
-<script src="js/online-match.js?v=2621130000"></script>
-<script src="js/ranking.js?v=2614186000"></script>
+<script>/* js/metaview.js → 새 구조 */ const { MetaView } = __GAME.pages.install10();</script>
+<script>/* js/packs.js → 새 구조 */ const PackFX = __GAME.fantasy.PackFX, Packs = __GAME.fantasy.Packs; __GAME.fantasy.install1();</script>
+<script>/* js/fantasy.js → 새 구조 */ const Fantasy = __GAME.fantasy.Fantasy, FzEvent = __GAME.fantasy.FzEvent; __GAME.fantasy.install2();</script>
+<script>/* js/fzai.js → 새 구조 */ const FzAI = __GAME.fantasy.FzAI; __GAME.fantasy.install3();</script>
+<script>/* js/online.js → 새 구조 */ const Online = __GAME.fantasy.Online; __GAME.fantasy.install4();</script>
+<script>/* js/online-match.js → 새 구조 */ __GAME.fantasy.install5();</script>
+<script>/* js/ranking.js → 새 구조 */ const Ranking = __GAME.fantasy.Ranking; __GAME.fantasy.install6();</script>
 <script>/* js/challenges.js → 새 구조 */ const Chal = __GAME.recruit.Chal; __GAME.recruit.install4();</script>
-<script src="js/ap26vote.js?v=2612101030"></script>
+<script>/* js/ap26vote.js → 새 구조 */ const { Vote } = __GAME.pages.install11();</script>
 <script src="js/presence.js?v=2612101030" data-r="play"></script>
-<script src="js/cloud.js?v=2621120000"></script>
-<script src="js/cloudsave.js?v=2621120000"></script>
-<script src="js/setui.js?v=2617010000"></script>
-<script src="js/coupon.js?v=2621010000"></script>
-<script src="js/playstats.js?v=2612126200"></script>
-<script src="js/faces.js?v=2612101030"></script>
+<script>/* js/cloud.js → 새 구조 */ const { Cloud } = __GAME.shell.install9();</script>
+<script>/* js/cloudsave.js → 새 구조 */ const CloudSave = __GAME.save.CloudSave; __GAME.save.install3();</script>
+<script>/* js/setui.js → 새 구조 */ const { SetUI } = __GAME.shell.install10();</script>
+<script>/* js/coupon.js → 새 구조 */ __GAME.shell.install11();</script>
+<script>/* js/playstats.js → 새 구조 */ const { Play } = __GAME.shell.install12();</script>
+<script>/* js/faces.js → 새 구조 */ const { Faces } = __GAME.shell.install13();</script>
 <script>/* js/retired.js → 새 구조 */ const Retired = __GAME.recruit.Retired; __GAME.recruit.install5();</script>
-<script src="js/tutorial.js?v=2614186800"></script>
-<script src="js/wallet.js?v=2625020000"></script>
-<script src="js/fzsrv.js?v=2625020000"></script>
-<script src="js/fzverify.js?v=2625020000"></script>
-<script src="js/fzdraw.js?v=2625020000"></script>
-<script src="js/fzduel.js?v=2621130000"></script>
-<script src="js/guard.js?v=2620120000"></script>
-<script src="js/keepsave.js?v=2620070000"></script>
-<script src="js/items-past.js?v=2621140000"></script>
-<script src="js/legacy.js?v=2621140000"></script>
-<script src="js/app.js?v=2617040000"></script>
-<script src="js/music.js?v=2620080000"></script>
-<script src="js/actlog.js?v=2613131500"></script>
+<script>/* js/tutorial.js → 새 구조 */ const { Tutorial } = __GAME.title.install6();</script>
+<script>/* js/wallet.js → 새 구조 */ const Wallet = __GAME.fantasy.Wallet; __GAME.fantasy.install7();</script>
+<script>/* js/fzsrv.js → 새 구조 */ const FzSrv = __GAME.fantasy.FzSrv; __GAME.fantasy.install8();</script>
+<script>/* js/fzverify.js → 새 구조 */ const FzVer = __GAME.fantasy.FzVer; __GAME.fantasy.install9();</script>
+<script>/* js/fzdraw.js → 새 구조 */ const FzDraw = __GAME.fantasy.FzDraw; __GAME.fantasy.install10();</script>
+<script>/* js/fzduel.js → 새 구조 */ __GAME.fantasy.install11();</script>
+<script>/* js/guard.js → 새 구조 */ const Guard = __GAME.fantasy.Guard; __GAME.fantasy.install12();</script>
+<script>/* js/keepsave.js → 새 구조 */ __GAME.save.install4();</script>
+<script src="js/items-past.js?v=2621150000"></script>
+<script src="js/legacy.js?v=2621150000"></script>
+<script>/* js/app.js → 새 구조 */ const { App } = __GAME.shell.install14();</script>
+<script>/* js/music.js → 새 구조 */ const { Music } = __GAME.shell.install15();</script>
+<script>/* js/actlog.js → 새 구조 */ const { Act } = __GAME.shell.install16();</script>
+<script>/* 경기 입력 남기기 */ __GAME.replay.link(__GAME.lazyGlobals(__GAME.replay.ENV)); __GAME.replay.Replay.install(Sim);</script>
 </body>
 </html>

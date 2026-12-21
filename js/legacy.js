@@ -8,7 +8,8 @@
 // - 실제 타임라인: 신인은 실제 데뷔 날 실제 팀으로(debuts.json), 선수는 실제 마지막 해 시즌 결산 때 은퇴(retire.json),
 //   챔피언은 실제 출시일 3주 뒤부터 대회에서 고를 수 있다. AI 팀 선수는 스토브리그 때 실제 다음 시즌 팀으로(moves.json)
 // - 그해 경기: 오브젝트(Legacy.era), 프로 기록 메타 · 매치업 · 빌드, 월즈 패치 아이템(data/past/<연도>/items.json · item-stats.json, 효과 js/items-past.js), 피어리스는 2025년부터
-// 아직 없는 것: 신화 아이템 '전설 아이템마다' 능력치, 2023년 이후 아이템 · 메타(2022 것을 계속 씀), 2015 · 2017 · 2020
+// - 해가 바뀌면 그해 자료로 바꾼다(data/past/era/<연도>/, 2022~2025. 2026년부터는 지금 자료). 신화 아이템 지속 효과는 2022 · 2023년만
+// 아직 없는 것: 2015 · 2017 · 2020 시작
 const Legacy = {
   KEY: 'lm27.legacyDb',
   V: '2612214',   // data/past/<연도>/ 자료를 바꾸면 올린다 (캐시 갱신)
@@ -27,7 +28,7 @@ const Legacy = {
   // 게임 날짜가 바뀐 연도로 들어가면 그해 자료로 다시 읽는다
   syncEra() {
     const e = this.eraOf(+String(Clock.today()).slice(0, 4)); if (e === this.eraY) return false;
-    this.eraY = e;
+    this.eraY = e; if (typeof ItemsPast !== 'undefined') ItemsPast.y = e;
     [typeof Stats !== 'undefined' && Stats, typeof CStats !== 'undefined' && CStats].forEach(O => { if (!O) return; const p0 = O._p || Promise.resolve(); O._p = p0.catch(() => null).then(() => { O._p = null; return O.load(); }); });
     return true;
   },
@@ -349,7 +350,7 @@ const Legacy = {
   if (typeof Meta2 !== 'undefined') { const rb = Meta2.rebase; Meta2.rebase = function (Yr) { if (App.state.legacy && Yr <= 2025) { const s = this.st(); s.base = null; (s.hist ||= []).push({ y: Yr, real: true }); return true; } return rb.call(this, Yr); }; }
 
   // 그해 아이템 효과 (js/items-past.js)
-  if (typeof ItemsPast !== 'undefined') ItemsPast.install(Y);
+  if (typeof ItemsPast !== 'undefined') { ItemsPast.y = Legacy.eraY; ItemsPast.install(Y); }
 
   // 피어리스 드래프트는 2025년부터 (그 전에는 같은 시리즈에서도 앞 세트 챔피언을 다시 고를 수 있다)
   const noFL = () => +String(Clock.today()).slice(0, 4) < 2025;
