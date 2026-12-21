@@ -27,3 +27,7 @@ export * as engine from '../engine/index';
 export * as save from './save';
 export * as fantasy from './fantasy';
 export * as replay from './replay';
+export * as shell from '../ui/shell';
+export * as title from '../ui/title';
+export * as pages from '../ui/pages';
+export * as updates from '../ui/updates';

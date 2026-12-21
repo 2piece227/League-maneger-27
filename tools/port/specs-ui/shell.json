@@ -1,0 +1,2 @@
+{ "out": "next/src/ui/shell.ts", "mod": "shell", "title": "화면 바탕 (3.0.0 10단계): 이미지 · 코인 · 아바타 · 라우터 · 메뉴 · 단축키 · 바닥글 · 게임 표시 · 앱 시작 · 음악 · 얼굴 · 행동 기록 · 플레이 통계 · 세트 · 계정 · 쿠폰",
+  "files": ["js/imgfix.js", "js/coin.js", "js/avatar.js", "js/router.js", "js/nav.js", "js/hotkeys.js", "js/footer.js", "js/gameui.js", "js/cloud.js", "js/setui.js", "js/coupon.js", "js/playstats.js", "js/faces.js", "js/app.js", "js/music.js", "js/actlog.js"] }

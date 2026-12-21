@@ -1,0 +1,2 @@
+{ "out": "next/src/ui/pages.ts", "mod": "pages", "title": "게임 화면 (3.0.0 10단계): 관리 기록 · 밴픽 · 전술 · 중계 · 라커룸 · 훈련 · 시상 포스터 · 계약 · 행사 · 메타 · 투표",
+  "files": ["js/adminlog.js", "js/draftui.js", "js/tacticsui.js", "js/live.js", "js/lockerui.js", "js/trainui.js", "js/awardpost.js", "js/contracts-ui.js", "js/eventpage.js", "js/metaview.js", "js/ap26vote.js"] }

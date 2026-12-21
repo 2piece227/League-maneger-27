@@ -216,6 +216,60 @@ const TABLE = {
       '/js/guard.js': 'const Guard = __GAME.fantasy.Guard; __GAME.fantasy.install12();',
     },
   },
+  shell: {   // 화면 바탕 — 라우터 · 메뉴 · 앱 시작 · 음악 등 (10단계, 1차: 파일 본문 그대로 installN 안에 · tools/port/screens.py)
+    link: '__GAME.shell.link(__GAME.lazyGlobals(__GAME.shell.ENV));',
+    files: {
+      '/js/imgfix.js': '__GAME.shell.install1();',
+      '/js/coin.js': '__GAME.shell.install2();',
+      '/js/avatar.js': 'const { Avatar } = __GAME.shell.install3();',
+      '/js/router.js': 'const { Router } = __GAME.shell.install4();',
+      '/js/nav.js': 'const { NAV, NAV_GONE, NAV_ICON, MatchLock, Nav, Views } = __GAME.shell.install5();',
+      '/js/hotkeys.js': 'const { Hotkeys } = __GAME.shell.install6();',
+      '/js/footer.js': '__GAME.shell.install7();',
+      '/js/gameui.js': 'const { G, Links } = __GAME.shell.install8();',
+      '/js/cloud.js': 'const { Cloud } = __GAME.shell.install9();',
+      '/js/setui.js': 'const { SetUI } = __GAME.shell.install10();',
+      '/js/coupon.js': '__GAME.shell.install11();',
+      '/js/playstats.js': 'const { Play } = __GAME.shell.install12();',
+      '/js/faces.js': 'const { Faces } = __GAME.shell.install13();',
+      '/js/app.js': 'const { App } = __GAME.shell.install14();',
+      '/js/music.js': 'const { Music } = __GAME.shell.install15();',
+      '/js/actlog.js': 'const { Act } = __GAME.shell.install16();',
+    },
+  },
+  title: {   // 처음 화면 — 인트로 · 타이틀 · 프로필 · 팀 고르기 · 튜토리얼 (10단계, 1차 그대로)
+    link: '__GAME.title.link(__GAME.lazyGlobals(__GAME.title.ENV));',
+    files: {
+      '/js/screens/intro.js': '__GAME.title.install1();',
+      '/js/screens/title.js': '__GAME.title.install2();',
+      '/js/screens/titleui.js': '__GAME.title.install3();',
+      '/js/screens/profile.js': '__GAME.title.install4();',
+      '/js/screens/team.js': '__GAME.title.install5();',
+      '/js/tutorial.js': 'const { Tutorial } = __GAME.title.install6();',
+    },
+  },
+  pages: {   // 게임 화면 — 밴픽 · 전술 · 중계 · 라커룸 · 계약 등 (10단계, 1차 그대로)
+    link: '__GAME.pages.link(__GAME.lazyGlobals(__GAME.pages.ENV));',
+    files: {
+      '/js/adminlog.js': 'const { AdminLog } = __GAME.pages.install1();',
+      '/js/draftui.js': '__GAME.pages.install2();',
+      '/js/tacticsui.js': '__GAME.pages.install3();',
+      '/js/live.js': 'const { Live } = __GAME.pages.install4();',
+      '/js/lockerui.js': '__GAME.pages.install5();',
+      '/js/trainui.js': '__GAME.pages.install6();',
+      '/js/awardpost.js': 'const { AwardPost } = __GAME.pages.install7();',
+      '/js/contracts-ui.js': 'const { CView } = __GAME.pages.install8();',
+      '/js/eventpage.js': 'const { EventPage } = __GAME.pages.install9();',
+      '/js/metaview.js': 'const { MetaView } = __GAME.pages.install10();',
+      '/js/ap26vote.js': 'const { Vote } = __GAME.pages.install11();',
+    },
+  },
+  updates: {   // 업데이트 소식 (10단계, 1차 그대로)
+    link: '__GAME.updates.link(__GAME.lazyGlobals(__GAME.updates.ENV));',
+    files: {
+      '/js/updates.js': 'const { Updates } = __GAME.updates.install1();',
+    },
+  },
 };
 exports.TABLE = TABLE;
 exports.build = (names, root) => {

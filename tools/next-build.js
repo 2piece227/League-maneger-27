@@ -3,9 +3,10 @@
 //   바꾸는 표는 정답지 대조와 같은 것(tools/golden/career-next.js TABLE) — 400일 커리어가 옛 게임과 같은 것을 확인한 조합
 //   관리자 빌드(깃허브 숨김 경로)에서는 index.html 맨 앞의 짧은 줄이 next.html로 보낸다 (?old 를 붙이면 옛 구조 그대로)
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const root = path.resolve(__dirname, '..'), out = path.resolve(process.argv[2] || root);
+const root = path.resolve(__dirname, '..'), out = path.resolve(process.argv.slice(2).find(a => !a.startsWith('--')) || root);
 const { TABLE } = require('./golden/career-next.js');
-const names = Object.keys(TABLE);
+const SKIP = (process.argv.find(a => a.startsWith('--skip=')) || '').slice(7).split(',').filter(Boolean);   // 조사용: 표의 모듈을 빼고 만든다 (--skip=pages,title)
+const names = Object.keys(TABLE).filter(n => !SKIP.includes(n));
 const esbuild = require(path.join(root, 'next/node_modules/esbuild'));
 const bundle = esbuild.buildSync({ entryPoints: [path.join(root, 'next/src/game/index.ts')], bundle: true, format: 'iife', globalName: '__GAME', write: false, target: 'es2020', minify: true, legalComments: 'none' }).outputFiles[0].text;
 const js = '// LM27 새 구조 (자동 생성: node tools/next-build.js — 직접 고치지 말 것)\n' + bundle + '\n' + names.map(n => TABLE[n].link).join('\n') + '\n';
@@ -15,6 +16,7 @@ fs.writeFileSync(path.join(out, 'next-build/game.js'), js);
 let html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
 html = html.replace(/<script>\/\* next-redirect \*\/.*?<\/script>\n?/, '');
 const files = Object.assign({}, ...names.map(n => TABLE[n].files));
+SKIP.filter(k => k.startsWith('/js/')).forEach(k => delete files[k]);   // --skip=/js/nav.js: 그 파일만 옛 것으로
 // 경기 엔진 (5단계 createEngine): 옛 엔진 파일을 읽지 않고, 엔진이 읽는 게임 객체가 다 생긴 뒤(patch.js 다음)에 한 번에 조립한다
 //   CStats는 엔진 것을 쓴다 (core 모듈의 champstats 자리는 비운다) · kits3/hud.js(화면 표)는 Kit3가 생긴 뒤로 옮긴다
 //   patch.js의 감싸기는 그때 엔진이 없어 건너뛴다: Sim.create 쪽 패치 덮어쓰기는 엔진의 Sim.create가 하고, CStats.load 쪽(엔진 자료를 읽은 뒤 덮어쓰기)은 조립 줄에서 같은 것을 한다
@@ -44,4 +46,14 @@ html = html.replace('<head>', '<head><meta name="robots" content="noindex,nofoll
 if (!html.includes('</body>')) throw new Error('</body> 없음');
 html = html.replace('</body>', '<script>/* 경기 입력 남기기 */ __GAME.replay.link(__GAME.lazyGlobals(__GAME.replay.ENV)); __GAME.replay.Replay.install(Sim);</script>\n</body>');
 fs.writeFileSync(path.join(out, 'next.html'), html);
+// 옮긴 옛 파일이 옮긴 뒤 바뀌었는지 (tools/port/sources.json: 옮길 때의 해시). 바뀌었으면 그 변경을 next/src에 옮겨야 관리자 빌드에 들어간다
+//   --stamp: 지금 파일로 해시를 다시 적는다 (변경을 next/src에 옮기고 정답지로 확인한 뒤에)
+{
+  const crypto = require('crypto'), SRC = path.join(root, 'tools/port/sources.json'), H = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(out, f))).digest('hex').slice(0, 16);
+  const list = [...Object.keys(files).map(f => f.slice(1)), ...(NO_ENGINE ? [] : ENGINE_FILES.map(f => `js/${f}.js`))].filter(f => fs.existsSync(path.join(out, f)));
+  if (process.argv.includes('--stamp')) { fs.writeFileSync(SRC, JSON.stringify(Object.fromEntries(list.sort().map(f => [f, H(f)])), null, 1) + '\n'); console.log(`옮긴 옛 파일 해시 ${list.length}개 다시 적음`); }
+  else { const S = fs.existsSync(SRC) ? JSON.parse(fs.readFileSync(SRC, 'utf8')) : {}, ch = list.filter(f => S[f] && S[f] !== H(f)), none = list.filter(f => !S[f]);
+    if (ch.length) console.warn(`⚠ 옮긴 뒤 바뀐 옛 파일 ${ch.length}개 — next/src에 옮겨야 관리자 빌드에 들어감: ${ch.join(' ')}`);
+    if (none.length) console.warn(`⚠ 해시 기록 없는 옛 파일 ${none.length}개 (--stamp로 적기): ${none.slice(0, 8).join(' ')}${none.length > 8 ? ' …' : ''}`); }
+}
 console.log(`next-build/game.js ${(js.length / 1024).toFixed(0)}KB · next.html (옛 파일 ${Object.keys(files).length}개 + ${NO_ENGINE ? '엔진은 옛 것' : '엔진 ' + ENGINE_FILES.length + '개'}를 새 구조로) · v=${ver}`);
