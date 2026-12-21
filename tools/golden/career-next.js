@@ -164,6 +164,17 @@ const TABLE = {
       '/js/champstats.js': 'const CStats = __GAME.core.CStats; __GAME.core.install13();',
     },
   },
+  world: {   // 하루 진행 · 밴픽 AI · 뉴스 · 대회 결과 · 라커룸
+    link: '__GAME.world.link(__GAME.lazyGlobals(__GAME.world.ENV));',
+    files: {
+      '/js/clock.js': 'const Clock = __GAME.world.Clock; __GAME.world.install1();',
+      '/js/draft.js': 'const Style = __GAME.world.Style, Draft = __GAME.world.Draft; __GAME.world.install2();',
+      '/js/news.js': 'const News = __GAME.world.News; __GAME.world.install3();',
+      '/js/engine.js': 'const Inbox = __GAME.world.Inbox, World = __GAME.world.World, Engine = __GAME.world.Engine, Proc = __GAME.world.Proc, Events = __GAME.world.Events, KEEP_ACTS = __GAME.world.KEEP_ACTS; __GAME.world.install4();',
+      '/js/results.js': 'const CompResults = __GAME.world.CompResults; __GAME.world.install5();',
+      '/js/locker.js': 'const Locker = __GAME.world.Locker; __GAME.world.install6();',
+    },
+  },
   neg: {   // Persona.refuses · Market.util · Trade.propose 감싸기는 transfer · market · club 모듈과 함께일 때 한 벌
     link: '__GAME.neg.link(__GAME.lazyGlobals(__GAME.neg.ENV));',
     files: {
