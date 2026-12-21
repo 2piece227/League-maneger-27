@@ -4120,6 +4120,7 @@ create or replace function public.fz_duel_rank() returns trigger language plpgsq
 declare T fz_duel_tally;
 begin
   if new.board <> 'fz_duel' then return new; end if;
+  if not exists (select 1 from fz_wallet where uid = new.user_id) then return new; end if;   -- 서버 지갑이 없는 계정(메인 · 라이브 코드)은 예전처럼 브라우저 값 그대로
   select * into T from fz_duel_tally where uid = new.user_id;
   if T.uid is null then new.score := 0; new.detail := coalesce(new.detail, '{}') || jsonb_build_object('w', 0, 'l', 0, 'srv', 1); return new; end if;
   new.detail := coalesce(new.detail, '{}') || jsonb_build_object('w', T.w, 'l', T.l, 'srv', 1);
