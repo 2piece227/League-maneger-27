@@ -2,7 +2,7 @@
    · 시상 기사(올프로 1st · 2nd · 3rd 팀, 올해의 선수 · 신인상 · 올해의 감독 · 파이널 MVP)는 글 대신 포스터로 보여 준다
      기사에 aw: { k, y, i?, ids[], tm[], label? } 가 붙어 있으면 뉴스 카드 · 기사 화면에서 이 포스터를 그린다 (js/news.js)
    · 올프로 투표: LCK 플레이오프(시즌 결승)가 끝나면 LCK 감독에게 투표 용지가 온다. 3일 뒤 발표
-     미디어 20표 + LCK 10개 팀 감독 10표, 포지션마다 1위 5점 · 2위 3점 · 3위 1점. 감독은 자기 팀 선수를 뽑을 수 없다
+     미디어 20표 + LCK 10개 팀 감독 10표, 포지션마다 1위 5점 · 2위 3점 · 3위 1점. 자기 팀 선수에게도 투표할 수 있다
      감독(사용자)이 투표하지 않거나 기권하면 우리 팀 표는 다른 감독들과 같은 방식으로 정해진다 */
 const AwardPost = {
   TITLE: {
@@ -50,7 +50,7 @@ const AwardPost = {
     G.ROLES.forEach(role => {
       const C = this.cands(R, role);
       voters.forEach(v => {
-        const ok = C.filter(x => !v.tid || x.t.id !== v.tid);
+        const ok = C;
         let order = ok.map(x => ({ x, s: x.s + (G.rand(Y + v.id + x.pid, 'apv') - .5) * .6 })).sort((a, b) => b.s - a.s).map(o => o.x);
         if (mine && v.tid === my && mine[role] && mine[role].length) {   // 감독이 고른 순서 → 빈 자리는 같은 방식으로 채운다
           const picked = mine[role].map(pid => ok.find(x => x.pid === pid)).filter(Boolean);
@@ -72,8 +72,8 @@ const AwardPost = {
     G.ROLES.forEach(r => { picks[r] = ((V.mine || {})[r] || []).slice(); });
     let sent = false;
     const body = `<div class="apb">
-      <p class="apb-how">포지션마다 최대 3명을 순서대로 누르세요 (1위 5점 · 2위 3점 · 3위 1점). 우리 팀 선수에게는 투표할 수 없습니다. 미디어 20표와 LCK 감독 10표를 합쳐 ${Fmt.dayLabel(V.due)}에 발표합니다.</p>
-      ${G.ROLES.map(role => `<section class="apb-r" data-r="${role}"><h4>${G.ROLE_KO[role]}</h4><div class="apb-list">${this.cands(R, role, 9).filter(x => x.t.id !== my).slice(0, 6).map(x =>
+      <p class="apb-how">포지션마다 최대 3명을 순서대로 누르세요 (1위 5점 · 2위 3점 · 3위 1점). 우리 팀 선수에게도 투표할 수 있습니다. 미디어 20표와 LCK 감독 10표를 합쳐 ${Fmt.dayLabel(V.due)}에 발표합니다.</p>
+      ${G.ROLES.map(role => `<section class="apb-r" data-r="${role}"><h4>${G.ROLE_KO[role]}</h4><div class="apb-list">${this.cands(R, role, 9).slice(0, 6).map(x =>
         `<button type="button" class="apb-c" data-p="${x.pid}"><i class="apb-n"></i><span class="apb-ph">${this.photo(x.p)}</span><b>${UI.esc(x.p.name)}</b><small>${UI.esc(x.t.short)} · ${UI.esc(Awards.why(x.pid, Y))}</small></button>`).join('') || '<small class="muted">후보가 없습니다</small>'}</div></section>`).join('')}
     </div>`;
     const back = UI.modal({ title: `${Y} LCK 올프로 투표`, body, actions: [
@@ -104,7 +104,7 @@ Awards.apStart = function (Y) {
   const V = AwardPost.st(Y); if (V.due) return;
   V.due = Store.addDays(Clock.today(), 3);
   const m = Inbox.push({ from: { name: 'LCK 운영사무국', role: 'media' }, subject: `${Y} LCK 올프로 투표 — 감독 투표권`, priority: 'todo', link: 'portal-news',
-    body: `${Y} 시즌 LCK 올프로 투표에 감독 투표권이 주어졌습니다.\n\n포지션마다 최대 3명을 순서대로 뽑습니다 (1위 5점 · 2위 3점 · 3위 1점). 자기 팀 선수에게는 투표할 수 없습니다.\n미디어 20표와 LCK 10개 팀 감독 표를 합쳐 ${Fmt.dayLabel(V.due)}에 1st · 2nd · 3rd 팀을 발표합니다.`,
+    body: `${Y} 시즌 LCK 올프로 투표에 감독 투표권이 주어졌습니다.\n\n포지션마다 최대 3명을 순서대로 뽑습니다 (1위 5점 · 2위 3점 · 3위 1점). 자기 팀 선수에게도 투표할 수 있습니다.\n미디어 20표와 LCK 10개 팀 감독 표를 합쳐 ${Fmt.dayLabel(V.due)}에 1st · 2nd · 3rd 팀을 발표합니다.`,
     choices: [{ label: '투표 용지 열기', act: 'apVote', arg: Y }, { label: '기권한다', act: 'apSkip', arg: Y, reply: '이번 올프로 투표는 기권했습니다.' }] });
   V.msg = m.id;
 };

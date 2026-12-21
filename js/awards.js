@@ -100,7 +100,7 @@ const Awards = {
   allPro(Y) {
     const s = this.st(); if (s.allpro[Y]) return;
     const R = this.ranked(Y, 'LCK'); if (R.length < 15) return;
-    // 투표 (2.0.5): 미디어 20표 + LCK 감독 10표, 1위 5점 · 2위 3점 · 3위 1점. 감독은 자기 팀 선수를 뽑을 수 없다. 우리 팀 감독 표는 감독(사용자)이 직접 낸 표
+    // 투표 (2.0.5): 미디어 20표 + LCK 감독 10표, 1위 5점 · 2위 3점 · 3위 1점. 우리 팀 감독 표는 감독(사용자)이 직접 낸 표
     const V = (s.apVote || {})[Y] || {}, pts = typeof AwardPost !== 'undefined' ? AwardPost.count(Y, R, V.mine) : null;
     const teams = [[], [], []];
     G.ROLES.forEach(role => R.filter(x => x.p.role === role).map(x => ({ x, v: pts ? pts[x.pid] || 0 : 0 })).sort((a, b) => b.v - a.v || b.x.s - a.x.s).slice(0, 3).forEach((o, i) => teams[i].push(o.x.pid)));
@@ -110,7 +110,7 @@ const Awards = {
     const vt = pid => pts ? ` · ${pts[pid] || 0}점` : '';
     const nm = pid => { const h = Player.find(pid), t = this.teamOf(pid, Y); return h ? `${h.p.name}(${(t || h.t).short} · ${this.why(pid, Y)}${vt(pid)})` : pid; };
     const list = teams.map((ids, i) => `${i + 1}${['st', 'nd', 'rd'][i]} 팀: ${ids.map(nm).join(' · ')}`).join('\n');
-    const how = pts ? '\n\n미디어 20표와 LCK 10개 팀 감독 투표로 정했습니다 (1위 5점 · 2위 3점 · 3위 1점, 감독은 자기 팀 선수 제외).' : '';
+    const how = pts ? '\n\n미디어 20표와 LCK 10개 팀 감독 투표로 정했습니다 (1위 5점 · 2위 3점 · 3위 1점).' : '';
     // 팀별로 기사 하나씩 (포스터: 다섯 명 사진 · 소속) — 3rd 팀부터 실어서 목록 맨 위에 1st 팀이 온다
     [2, 1, 0].forEach(i => {
       const ids = teams[i], tag = `${i + 1}${['st', 'nd', 'rd'][i]}`;
