@@ -287,7 +287,7 @@
   <div class="lg-law">LM 27 was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</div>
 </footer>
 
-<script src="next-build/game.js?v=dba1ec58db"></script>
+<script src="next-build/game.js?v=9724556509"></script>
 <script src="js/mock-data.js?v=2612101030"></script>
 <script>/* js/attributes.js → 새 구조 */ const Attributes = __GAME.core.Attributes; __GAME.core.install1();</script>
 <script>/* js/clock.js → 새 구조 */ const Clock = __GAME.world.Clock; __GAME.world.install1();</script>
@@ -457,5 +457,6 @@
 <script src="js/app.js?v=2617040000"></script>
 <script src="js/music.js?v=2620080000"></script>
 <script src="js/actlog.js?v=2613131500"></script>
+<script>/* 경기 입력 남기기 */ __GAME.replay.link(__GAME.lazyGlobals(__GAME.replay.ENV)); __GAME.replay.Replay.install(Sim);</script>
 </body>
 </html>
