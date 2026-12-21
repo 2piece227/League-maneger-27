@@ -5,7 +5,7 @@
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 import { flags } from './flags';
 let $: any = {};
-export const ENV = ['$', '$$', 'App', 'Champions', 'Clock', 'Draft', 'Engine', 'G', 'Inbox', 'Market', 'Player', 'Portal', 'Rel', 'Results', 'Roster', 'Router', 'Schedule', 'Season', 'Sim', 'SoloQ', 'UI', 'Views', 'World'] as const;
+export const ENV = ['$', '$$', 'App', 'AwardPost', 'Champions', 'Clock', 'Draft', 'Engine', 'G', 'Inbox', 'Market', 'Player', 'Portal', 'PPCareer', 'Rel', 'Results', 'Roster', 'Router', 'Schedule', 'Season', 'Sim', 'SoloQ', 'UI', 'Views', 'World'] as const;
 export function link(env) { $ = env; flags.records = true; }
 
 // ---------- js/awards.js ----------
@@ -24,6 +24,9 @@ export const Awards = {
   vets() { const s = this.st(); if (!s.vets && $.App.db && $.App.db.teams) s.vets = [...$.App.db.teams.flatMap(t => t.players.map(p => p.id)), ...(($.App.db.free || {}).players || []).map(p => p.id)]; /* FA였던 베테랑도 */ return s.vets || []; },
   rookie(pid, Y) {
     if (this.vets().includes(pid)) return false;
+    // 실제 경력에 1군 팀 기록이 있으면 신인이 아니다 (2.0.1: 2군에서 시작해 콜업된 Pollu가 신인상을 받던 문제 — 예전에 1군에서 뛰었다)
+    const C = typeof $.PPCareer !== 'undefined' && $.PPCareer.data && $.PPCareer.data.teams && $.PPCareer.data.teams[pid];
+    if (C && C.some(x => x.team && x.from && x.from < Y + '-01-01')) return false;
     return !Object.entries(this.st().ps).some(([y, P]) => +y < +Y && Object.entries(P).some(([lg, L]) => lg !== 'ALL' && L[pid]));
   },
   // 시즌 점수: 평균 평점 + POG 비율 + 승률 + 기량 조금
@@ -35,6 +38,13 @@ export const Awards = {
       const h = $.Player.find(pid); if (!h || h.p.role === 'COACH' || !$.G.ROLES.includes(h.p.role)) return null;
       return { pid, p: h.p, t: h.t, r, s: this.score(r, h.p.ovr) + this.honorPts(pid, Y) * hw };
     }).filter(Boolean).sort((a, b) => b.s - a.s);
+  },
+  // 그 해에 뛴 팀 (12월 시상 때는 계약이 끝나 FA인 선수가 많다 → 뉴스에 '무소속'으로 나오던 문제, 2.0.1)
+  teamOf(pid, Y) {
+    const h = $.Player.find(pid); if (!h) return null;
+    if (h.t && h.t.id !== 'free') return h.t;
+    const L = ((($.App.state || {}).careerT || {})[pid] || []).filter(x => x.to && x.to >= Y + '-01-01' && !x.lvl);
+    const last = L[L.length - 1]; return (last && $.App.db.teams.find(t => t.id === last.team)) || h.t;
   },
   honorPts(pid, Y) { return (this.st().hon[pid] || []).filter(h => h.y === +Y).reduce((s, h) => s + (({ worlds: .6, fmvp: .4, intl: .3, league: .2 })[h.k] || 0), 0); },
 
@@ -73,10 +83,10 @@ export const Awards = {
     const fm = /rtm|-rf$|playin|ewcq/.test(b) ? null : this.finalsMvp(eid, tid);   // 선발전에는 파이널 MVP가 없다
     if (fm) {
       this.st().fmvp[eid] = fm.id; this.give(fm.id, Y, 'fmvp', `${e.label} 파이널 MVP`);
-      $.Market.post(`[파이널 MVP] ${e.label} — ${fm.name} (${t.short})`, `${e.label} 결승 MVP는 ${t.name}의 ${$.G.ROLE_KO[fm.role] || ''} ${$.Sim.josa(fm.name, '이', '가')} 차지했습니다. 결승 무대에서 팀 우승을 이끈 활약이었습니다.`, fm.id);
+      $.Market.post(`[파이널 MVP] ${e.label} — ${fm.name} (${t.short})`, `${e.label} 결승 MVP는 ${t.name}의 ${$.G.ROLE_KO[fm.role] || ''} ${$.Sim.josa(fm.name, '이', '가')} 차지했습니다. 결승 무대에서 팀 우승을 이끈 활약이었습니다.`, fm.id, 0, { aw: { k: 'fmvp', y: +Y, ids: [fm.id], tm: [tid], label: e.label } });
     }
     if (tid === $.App.state.teamId && !$.App.state.unemployed) this.ours(e, t, five, fm);
-    if (b === 'lck-po') this.allPro(Y);
+    if (b === 'lck-po') (this.apStart || this.allPro).call(this, Y);   // 감독 투표가 있으면 투표 뒤 발표 (js/awardpost.js)
   },
   // 우리 팀 우승: 보상 + 축하 화면 예약
   ours(e, t, five, fm) {
@@ -96,13 +106,24 @@ export const Awards = {
   allPro(Y) {
     const s = this.st(); if (s.allpro[Y]) return;
     const R = this.ranked(Y, 'LCK'); if (R.length < 15) return;
+    // 투표 (2.0.5): 미디어 20표 + LCK 감독 10표, 1위 5점 · 2위 3점 · 3위 1점. 우리 팀 감독 표는 감독(사용자)이 직접 낸 표
+    const V = (s.apVote || {})[Y] || {}, pts = typeof $.AwardPost !== 'undefined' ? $.AwardPost.count(Y, R, V.mine) : null;
     const teams = [[], [], []];
-    $.G.ROLES.forEach(role => R.filter(x => x.p.role === role).slice(0, 3).forEach((x, i) => teams[i].push(x.pid)));
-    s.allpro[Y] = { teams, date: $.Clock.today() };
+    $.G.ROLES.forEach(role => R.filter(x => x.p.role === role).map(x => ({ x, v: pts ? pts[x.pid] || 0 : 0 })).sort((a, b) => b.v - a.v || b.x.s - a.x.s).slice(0, 3).forEach((o, i) => teams[i].push(o.x.pid)));
+    s.allpro[Y] = { teams, pts: pts || undefined, date: $.Clock.today() };
+    if (V.msg) { const m = $.Inbox.find(V.msg); if (m && m.answered == null) m.expired = true; }
     teams.forEach((ids, i) => ids.forEach(pid => this.give(pid, Y, 'ap' + (i + 1), `${Y} LCK 올프로 ${i + 1}${['st', 'nd', 'rd'][i]} 팀`)));
-    const nm = pid => { const h = $.Player.find(pid); return h ? `${h.p.name}(${h.t.short} · ${this.why(pid, Y)})` : pid; };
+    const vt = pid => pts ? ` · ${pts[pid] || 0}점` : '';
+    const nm = pid => { const h = $.Player.find(pid), t = this.teamOf(pid, Y); return h ? `${h.p.name}(${(t || h.t).short} · ${this.why(pid, Y)}${vt(pid)})` : pid; };
     const list = teams.map((ids, i) => `${i + 1}${['st', 'nd', 'rd'][i]} 팀: ${ids.map(nm).join(' · ')}`).join('\n');
-    $.Market.post(`[올프로] ${Y} LCK 올프로 발표 — 1st 팀 ${teams[0].map(id => ($.Player.find(id) || { p: { name: id } }).p.name).join(' · ')}`, `${Y} 시즌 LCK 올프로가 발표됐습니다. 월드 챔피언십을 앞두고 포지션별로 한 해 최고의 활약을 펼친 선수들입니다.\n\n${list}`, teams[0][0]);
+    const how = pts ? '\n\n미디어 20표와 LCK 10개 팀 감독 투표로 정했습니다 (1위 5점 · 2위 3점 · 3위 1점).' : '';
+    // 팀별로 기사 하나씩 (포스터: 다섯 명 사진 · 소속) — 3rd 팀부터 실어서 목록 맨 위에 1st 팀이 온다
+    [2, 1, 0].forEach(i => {
+      const ids = teams[i], tag = `${i + 1}${['st', 'nd', 'rd'][i]}`;
+      $.Market.post(`[올프로] ${Y} LCK 올프로 ${tag} 팀 — ${ids.map(id => ($.Player.find(id) || { p: { name: id } }).p.name).join(' · ')}`,
+        `${Y} 시즌 LCK 올프로 ${tag} 팀이 발표됐습니다. 월드 챔피언십을 앞두고 포지션별로 한 해 최고의 활약을 펼친 선수들입니다.\n\n${$.G.ROLES.map((r, j) => `${$.G.ROLE_KO[r]} ${nm(ids[j])}`).join('\n')}${i === 0 ? `\n\n전체 명단\n${list}${how}` : ''}`,
+        ids[2], 0, { aw: { k: 'allpro', y: +Y, i, ids, tm: ids.map(id => (this.teamOf(id, Y) || {}).id || null) } });
+    });
     const mine = teams.flatMap((ids, i) => ids.map(pid => ({ pid, i }))).filter(x => { const h = $.Player.find(x.pid); return h && h.t.id === $.App.state.teamId; });
     if (mine.length && !$.App.state.unemployed) {
       mine.forEach(x => { const h = $.Player.find(x.pid); $.World.apply({ morale: 3 - x.i }, { pid: x.pid, player: h.p.name }); });
@@ -130,11 +151,15 @@ export const Awards = {
     const myCoach = coy.id === $.App.state.teamId && !$.App.state.unemployed, coach = myCoach ? ($.App.state.manager || {}).name || '감독' : $.Draft.coach(coy).name || `${coy.short} 감독`;
     s.gala[Y] = { poy, roty, coy: coy.id, date: $.Clock.today() };
     this.give(poy, Y, 'mvp', `${Y} LCK 올해의 선수`); if (roty) this.give(roty, Y, 'roty', `${Y} LCK 신인상`);
-    const h = id => $.Player.find(id), nm = id => { const x = h(id); return x ? `${x.p.name}(${x.t.short})` : '-'; };
+    const h = id => $.Player.find(id), nm = id => { const x = h(id), t = this.teamOf(id, Y); return x ? `${x.p.name}(${(t || x.t).short})` : '-'; };
     const ap = (s.allpro[Y] || {}).teams, fms = Object.entries(s.fmvp).filter(([id]) => id.startsWith(Y + ':'));
     const body = [`${Y} LCK 어워드가 열렸습니다.`, '', `올해의 선수: ${nm(poy)} — ${this.why(poy, Y)}`, `신인상: ${roty ? `${nm(roty)} — ${this.why(roty, Y)}` : '수상자 없음'}`, `올해의 감독: ${coach} (${coy.short})`,
       ap ? `올프로 1st 팀: ${ap[0].map(nm).join(' · ')}` : '', fms.length ? `\n올해의 파이널 MVP\n${fms.map(([id, pid]) => `${($.Schedule.byEvent[id] || { label: id }).label} — ${nm(pid)}`).join('\n')}` : ''].filter(x => x !== null).join('\n');
-    $.Market.post(`[LCK 어워드] ${Y} 올해의 선수 ${(h(poy) || { p: { name: '-' } }).p.name}`, body, poy);
+    // 상마다 기사 하나씩 (포스터) — 올해의 선수가 목록 맨 위에 오도록 마지막에 싣는다
+    const tmOf = id => (this.teamOf(id, Y) || {}).id || null, pn = id => (h(id) || { p: { name: '-' } }).p.name;
+    $.Market.post(`[LCK 어워드] ${Y} 올해의 감독 ${coach} (${coy.short})`, `${Y} LCK 어워드 올해의 감독상은 ${coy.name}의 ${$.Sim.josa(coach, '이', '가')} 받았습니다.`, null, 0, { aw: { k: 'coy', y: +Y, ids: [], tm: [coy.id], label: coach } });
+    if (roty) $.Market.post(`[LCK 어워드] ${Y} 신인상 ${pn(roty)}`, `${Y} LCK 신인상은 ${nm(roty)}에게 돌아갔습니다. ${this.why(roty, Y)}`, roty, 0, { aw: { k: 'roty', y: +Y, ids: [roty], tm: [tmOf(roty)] } });
+    $.Market.post(`[LCK 어워드] ${Y} 올해의 선수 ${pn(poy)}`, body, poy, 0, { aw: { k: 'poy', y: +Y, ids: [poy], tm: [tmOf(poy)] } });
     if ($.App.state.unemployed) return;
     const mine = [[poy, '올해의 선수'], [roty, '신인상']].filter(([id]) => id && h(id) && h(id).t.id === $.App.state.teamId);
     mine.forEach(([id]) => $.World.apply({ morale: 3 }, { pid: id, player: h(id).p.name }));
@@ -368,6 +393,7 @@ if (!flags.season) (() => {   // 시즌 모듈이 있으면 Season.rate · champ
 $.Engine.on(today => {
   if (!$.App.state.teamId) return;
   Awards.vets();
+  if (typeof $.PPCareer !== 'undefined' && !$.PPCareer.data) $.PPCareer.load();   // 신인상 판단에 실제 경력을 쓴다
   if (today.slice(5) === Awards.GALA) Awards.gala(today.slice(0, 4));
 });
 document.addEventListener('DOMContentLoaded', () => {

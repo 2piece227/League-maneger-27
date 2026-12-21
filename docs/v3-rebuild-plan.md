@@ -120,6 +120,9 @@
   - ✅ 경기 엔진도 새 구조 (2026-12-21): next.html이 옛 엔진 파일 25개(champstats · lines · matchsim · waves · vision · skills · kits · spells · engine2 · combat3 · items3 · champs3 · kit3 · kits3 · objcall · commentary2/3)를 빼고 `__GAME.engine.createEngine`으로 만든 Sim · Sim2 · Sim3 · CStats 등을 쓴다 (`--old-engine`이면 옛 엔진 그대로)
     - 확인: `node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --page next.html` 400일 같음 · 같은 시드 경기 한 판 index/next 2080초 모두 같음 · 엔진 값(포탑 피해 .11→.12)을 바꾸면 2027-01-25에 어긋남 · 휴대폰 크기 중계 화면 정상 (오류는 막힌 온라인 접속뿐, 옛 구조도 같음)
     - 커리어 정답지를 v3 경기로 다시 기록했다: 로컬에서는 `Sim.V3`가 꺼져 v2로 돌고 있었다 (실제 사이트는 라이브 · 베타 모두 v3). 옛 구조로 다시 기록 → 옛 구조 + 모듈 22개 `--next` 같음 확인
+  - **베타에서 옮긴 파일(career-next.js 표 · 엔진 25개)이 바뀌면 그 변경을 새 모듈에도 옮겨야 한다** — next.html은 그 파일 대신 새 모듈을 쓰므로, 안 옮기면 관리자 빌드에서 그 수정이 빠진다
+    - 순서: 작업 브랜치의 js · css · index.html · data를 베타와 맞춤 → 옛 구조로 정답지 다시 기록 → 바뀐 부분을 `next/src`에 옮김 → `--next` 전체 · `--page next.html` 같음 확인 → next.html 다시 만들기
+    - 2026-12-21: 베타 2.0.4 · 2.0.5(신인상 판정 · 시상 팀 표기 · 올프로 투표 · 시상 포스터 기사 · 기록 없는 선수 기본 숙련도)를 records · market · world(News) · recruit(genpool)에 옮김. 음성 확인: 기본 숙련도 값 → 2026-11-26 st.mx · 올프로 기사 제목 → 2027-09-22 st.market
   - 아직 옛 것: 세이브 · 판타지 · 화면 파일
 - 새 구조를 관리자 빌드에서 보려면 둘 중 하나
   - A. `next/`를 빌드한 결과를 베타 브랜치의 폴더(예: `next-build/`)에 커밋 — 워크플로는 그대로
