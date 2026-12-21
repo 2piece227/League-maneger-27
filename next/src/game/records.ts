@@ -1,7 +1,7 @@
 // @ts-nocheck
 // 시상 · 선수 기록 · 챔피언 통계 (3.0.0 7단계): 옛 js/awards.js + pstats.js + champledger.js
 //   Season.rate(세트마다 기록) · Season.champions(우승 뒤 시상) 감싸기는 시즌 모듈이 있으면 그쪽에서 한 벌로 (season.ts → recordsRate · recordsChampions)
-//   그대로 감싸는 것: fame2 · ppcareer의 Awards.give. 화면(Views · 축하 화면)은 10단계
+//   한 벌로 편 것: ppcareer의 Awards.give(소속팀, 영입 모듈이 있으면). 그대로 감싸는 것: fame2의 Awards.give. 화면(Views · 축하 화면)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 import { flags } from './flags';
 let $: any = {};
@@ -39,7 +39,9 @@ export const Awards = {
   honorPts(pid, Y) { return (this.st().hon[pid] || []).filter(h => h.y === +Y).reduce((s, h) => s + (({ worlds: .6, fmvp: .4, intl: .3, league: .2 })[h.k] || 0), 0); },
 
   // ---------- 수상 경력 ----------
-  give(pid, Y, k, label) { const L = (this.st().hon[pid] ||= []); if (!L.some(h => h.label === label)) L.push({ y: +Y, k, label }); },
+  // 수상 기록에 그때 소속팀 (옛 ppcareer, 영입 모듈이 있으면)
+  give(pid, Y, k, label) { this.giveBase(pid, Y, k, label); if (!flags.recruit) return; const h = (this.st().hon[pid] || []).find(x => x.label === label); const f = $.Player.find(pid); if (h && !h.team && f && f.t) h.team = f.t.id; },
+  giveBase(pid, Y, k, label) { const L = (this.st().hon[pid] ||= []); if (!L.some(h => h.label === label)) L.push({ y: +Y, k, label }); },
   of(pid) { return (this.st().hon[pid] || []).slice().sort((a, b) => b.y - a.y); },
   html(p) {
     const L = this.of(p.id); if (!L.length) return '';

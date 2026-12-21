@@ -136,6 +136,16 @@ const TABLE = {
       '/js/asiangames.js': 'const AG = __GAME.people.AG; __GAME.people.install6();',
     },
   },
+  recruit: {   // ppcareer의 Awards.give(소속팀)는 records 모듈과 함께일 때 한 벌
+    link: '__GAME.recruit.link(__GAME.lazyGlobals(__GAME.recruit.ENV));',
+    files: {
+      '/js/recruit.js': 'const Recruit = __GAME.recruit.Recruit, YouthView = __GAME.recruit.YouthView; __GAME.recruit.install1();',
+      '/js/ppcareer.js': 'const PPCareer = __GAME.recruit.PPCareer; __GAME.recruit.install2();',
+      '/js/genpool.js': '__GAME.recruit.install3();',
+      '/js/challenges.js': 'const Chal = __GAME.recruit.Chal; __GAME.recruit.install4();',
+      '/js/retired.js': 'const Retired = __GAME.recruit.Retired; __GAME.recruit.install5();',
+    },
+  },
   neg: {   // Persona.refuses · Market.util · Trade.propose 감싸기는 transfer · market · club 모듈과 함께일 때 한 벌
     link: '__GAME.neg.link(__GAME.lazyGlobals(__GAME.neg.ENV));',
     files: {

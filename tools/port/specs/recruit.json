@@ -1,0 +1,10 @@
+{ "out": "next/src/game/recruit.ts", "title": "영입 · 은퇴 선수 · 선수 경력 · 생성 선수 챔피언 폭 · 업적 (3.0.0 7단계): 옛 js/recruit.js + retired.js + ppcareer.js + genpool.js + challenges.js",
+  "notes": ["한 벌로 편 것: ppcareer의 Awards.give(수상 기록에 소속팀) → records.ts의 Awards.give (기록 모듈이 있으면)", "그대로 감싸는 것: genpool의 Mastery.mains/load/refresh · Player.open(화면). 화면(Views · 프로필 탭)은 10단계"],
+  "local": ["Recruit", "YouthView", "Retired", "PPCareer", "Chal"],
+  "files": [
+    { "file": "js/recruit.js", "objects": [[2, 332], [341, 366]], "install": [[334, 339], [367, 368]] },
+    { "file": "js/ppcareer.js", "objects": [[4, 55]], "install": [[56, 82]] },
+    { "file": "js/genpool.js", "install": [[1, 82]] },
+    { "file": "js/challenges.js", "objects": [[6, 225]], "install": [[226, 228]] },
+    { "file": "js/retired.js", "objects": [[4, 73]], "install": [[74, 82]] }
+  ] }
