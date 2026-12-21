@@ -63,6 +63,16 @@ teamBySp = {t['sourcePage']: TID[t['id']] for t in PT}
 NEW = {t['id']: t for t in teams}
 
 
+# 실제 활동 마지막 해 (그해 뒤 기록 · 지금 게임 데이터)
+seenY = {}
+for yy in range(Y + 1, 2026):
+    f = D('past', f'{yy}-stats.json')
+    if os.path.exists(f):
+        for r in load(f)['players']: seenY[r['link'].lower()] = max(seenY.get(r['link'].lower(), 0), yy)
+for q in load(D('players.json'))['players'] + LIVE_CL.get('players', []):
+    if q.get('role') != 'COACH' and q.get('sourcePage'): seenY[q['sourcePage'].lower()] = 2026
+
+
 def contract_end(ovr, age):
     # 계약 만료 추정: 잘하고 어린 선수일수록 길게 (시즌 종료일 11-16)
     n = 2 if (ovr or 0) >= 85 and (age or 30) <= 24 else 1 if (ovr or 0) >= 78 else 0
@@ -85,7 +95,7 @@ for p in WORLD:
     players.append({
         'id': p['id'], 'team': tid, 'name': p['name'], 'realName': p.get('realName'), 'nativeName': p.get('nativeName'),
         'role': p['role'], 'nation': p.get('nation'), 'birthdate': p.get('birth'),
-        'contractEnd': contract_end(a.get('ovr'), age_of(p.get('birth'))),
+        'contractEnd': max(contract_end(a.get('ovr'), age_of(p.get('birth'))), f'{Y + 1}-11-16' if seenY.get((p.get('link') or p['name']).lower(), Y) > Y else ''),
         'photo': p.get('photo'), 'sourcePage': p.get('link') or p['name'],
     })
 
@@ -105,13 +115,21 @@ for p in CL:
     clId[p['team']] = cid
     clTeams.append({'id': cid, 'name': p['team'], 'short': (lc or {}).get('short') or NEW[par]['short'] + '.C',
                     'logo': (lc or {}).get('logo') or NEW[par]['logo'], 'sourcePage': p['team'], 'parent': par, 'circuit': p['circuit']})
+def cl_end(p):
+    # 2군 계약: 실제로 다음 해에도 뛴 선수는 최소 1년 더, 20세 이하 유망주는 2년 (예전에는 전원 그해 만료라 스토브에 한꺼번에 풀렸다)
+    ly = seenY.get((p.get('link') or p['name']).lower(), Y)
+    if ly <= Y: return f'{Y}-11-16'
+    a = age_of(p.get('birthdate'))
+    return f'{Y + (2 if a is not None and a <= 20 else 1)}-11-16'
+
+
 for p in CL:
     cid = clId.get(p['team'])
     if not cid or p['id'] in seen or p['role'] not in ('TOP', 'JGL', 'MID', 'BOT', 'SUP'): continue
     seen.add(p['id'])
     clPlayers.append({'id': p['id'], 'team': cid, 'name': p['name'], 'realName': p.get('realName'), 'nativeName': p.get('nativeName'),
                       'role': p['role'], 'nation': p.get('nation'), 'birthdate': p.get('birthdate'),
-                      'contractEnd': f'{Y}-11-16', 'photo': None, 'sourcePage': p.get('link') or p['name']})
+                      'contractEnd': cl_end(p), 'photo': None, 'sourcePage': p.get('link') or p['name']})
 
 meta = {'source': f'LM27 레거시 {Y} (tools/past-build.py)', 'season': str(Y), 'legacy': Y}
 dump('teams.json', {'meta': meta, 'teams': teams})
@@ -138,14 +156,66 @@ def shift(s):
     return d.strftime('%Y-%m-%dT%H:%M:%SZ') if 'T' in s else d.isoformat()
 
 
+INTL = load(D('past', f'{Y}-intl.json'))
+
+
+def rr(teams, rounds):
+    # 원형 방식 리그 일정: 라운드마다 모든 팀이 한 번씩. rounds=2면 진영을 바꿔 한 번 더
+    t = list(teams) + ([None] if len(teams) % 2 else [])
+    n, out = len(t), []
+    for r in range(n - 1):
+        out.append([(t[i], t[n - 1 - i]) for i in range(n // 2) if t[i] and t[n - 1 - i]])
+        t = [t[0], t[-1]] + t[1:-1]
+    return out + [[(b, a) for a, b in rd] for rd in out] if rounds == 2 else out
+
+
+def intl_slots(e):
+    # 국제대회: 경기마다 x = 단계 · 자리 (js/legacy.js가 팀을 채운다). a · b는 비워 둔다
+    cfg = INTL.get(e['id'])
+    if not cfg: return e['slots']
+    st = {x['id']: x for x in cfg['stages']}
+    g = st['groups']; G = sorted(g['groups'])
+    rounds = {k: rr(g['groups'][k], g.get('rounds', 2)) for k in G}
+    out = []
+    if e['id'] == 'msi':
+        # 조별 리그 6일: 하루에 조마다 한 라운드 (실제 날의 앞 슬롯 시각을 쓴다)
+        days = {}
+        for x in e['slots']:
+            if x['tab'].startswith('Groups'): days.setdefault(x['tab'], []).append(x)
+        for d, (tab, L) in enumerate(days.items()):
+            pairs = [(k, a, b) for k in G for a, b in rounds[k][d]]
+            out += [{**L[i], 'a': None, 'b': None, 'x': {'st': 'g', 'g': k, 'a': a, 'b': b}} for i, (k, a, b) in enumerate(pairs)]
+        rum = st['rumble']; rds = rr(rum['teams'], rum.get('rounds', 2))
+        R = [x for x in e['slots'] if x['tab'].startswith('Rumble')]
+        pairs = [p for rd in rds for p in rd]
+        out += [{**R[i], 'x': {'st': 'r', 'a': a, 'b': b}} for i, (a, b) in enumerate(pairs)]
+    else:
+        # 월즈: Day 1~4 = A~D조 첫 바퀴, Day 5~8 = 둘째 바퀴 (조마다 하루 6경기). 순위 결정전은 치르지 않는다
+        for x in e['slots']:
+            m = re.match(r'^Day (\d+)$', x['tab'])
+            if not m: continue
+            k = int(m.group(1)) - 1; grp = G[k % 4]; half = k // 4
+            L = [p for rd in rounds[grp][half * 3:half * 3 + 3] for p in rd]
+            i = sum(1 for y in out if y['tab'] == x['tab'])
+            a, b = L[i]
+            out.append({**x, 'x': {'st': 'g', 'g': grp, 'a': a, 'b': b}})
+    K = [x for x in e['slots'] if x['tab'] in ('Quarterfinals', 'Semifinals', 'Finals')]
+    out += [{**x, 'x': {'st': 'k', 'i': i}} for i, x in enumerate(K)]
+    return sorted(out, key=lambda x: x['t'])
+
+
 ev = []
 for e in SEASON['events']:
+    if e['id'] in INTL: e = {**e, 'slots': intl_slots(e)}
     e = {**e, 'start': shift(e['start']), 'end': shift(e['end']),
          'slots': [{**s, 't': shift(s.get('t')), 'a': tok(s.get('a')), 'b': tok(s.get('b'))} for s in e['slots']]}
     ev.append(e)
 LCK_SEED = ['t1', 'gen-g', 'dplus-kia', 'kt-rolster', 'hanwha-life-esports', 'kiwoom-drx', 'dn-soopers', 'nongshim-redforce', 'bnk-fearx', 'hanjin-brion']
 dump('season-template.json', {'meta': {**SEASON['meta'], 'baseYear': Y - 1, 'realYear': Y, 'shift': -364, 'seeds': {'LCK': LCK_SEED}}, 'events': ev})
-dump('brackets.json', {'year': Y, 'brackets': BR['brackets']})
+# 국제대회 토너먼트: 앞 단계 순위 자리(S1 · A1 …)와 승자(W0) — 자리는 js/legacy.js가 채운다
+KO = {k: {'m': [x for x in v['stages'] if x['type'] == 'ko'][0]['m'], 'intl': True} for k, v in INTL.items() if isinstance(v, dict) and 'stages' in v}
+dump('brackets.json', {'year': Y, 'brackets': {**BR['brackets'], **KO}})
+dump('intl.json', {k: v for k, v in INTL.items() if isinstance(v, dict) and 'stages' in v})
 
 # ---------- 평판 · 팀 성향 · 기타 ----------
 rep = load(D('reputation.json'))
@@ -161,8 +231,116 @@ dump('tenures.json', {'join': {}})
 ov = load(D('overrides.json'))
 dump('overrides.json', {'_note': f'레거시 {Y}', 'teams': {sp: ({**v, 'fin': CAP[t['id']]} if t['id'] in CAP else v)
                                                         for t in teams for sp, v in [(t['sourcePage'], ov['teams'].get(t['sourcePage'], {}))]}})
-dump('custom.json', {'_note': f'레거시 {Y}', 'freeAgents': [], 'military': {}, 'stars': {}, 'roles': {}})
+
+# ---------- 신인 등장 (past-debuts.py) ----------
+DEB = load(D('past', f'{Y}-debuts.json'))['players']
+liveTeams = {t['id']: t for t in LIVE_T}
+clIds = {c['id']: c['parent'] for c in clTeams}
+liveClParent = {t['id']: t.get('parent') for t in LIVE_CL.get('teams', [])}
+ourIds = {t['id'] for t in teams}
+
+
+ALIAS = {  # 이름이 바뀌었거나 2군 이름이 다른 구단 → 2022 구단
+    'Royal Club': '22-royal-never-give-up', 'Joy Dream': '22-jd-gaming', 'LNG Academy': '22-lng-esports', 'Oh My Dream': '22-oh-my-god',
+    'Nongshim Esports Academy': '22-nongshim-redforce', 'BRION Challengers': '22-fredit-brion', 'OKSavingsBank BRION Challengers': '22-fredit-brion',
+    'FearX': '22-liiv-sandbox', 'FearX Youth': '22-liiv-sandbox', 'MAD Lions KOI': '22-mad-lions', 'KOI (Spanish Team)': '22-mad-lions',
+    'Team Heretics': '22-misfits-gaming', 'Karmine Corp': '22-astralis', 'GIANTX': '22-excel-esports', 'Natus Vincere': '22-rogue',
+    'Shopify Rebellion': '22-golden-guardians', 'Ninjas in Pyjamas.CN': '22-victory-five',
+}
+MAJOR = {'LCK', 'LPL', 'LEC', 'LCS'}
+allNames = {**{n: teamByName[n] for n in teamByName}, **{t['name']: t['id'] for t in LIVE_T if t['id'] in ourIds}}
+
+
+def deb_team(d):
+    return map_team(d.get('team') or '', d.get('league'), d.get('teamId'))
+
+
+def map_team(nm, league, tid=None):
+    # 실제 팀 이름 → 게임 팀 (1군 id 또는 2군). 게임에 없는 팀(LDL 독립 팀 등)이면 None
+    lv = 'first' if league in MAJOR else 'cl'
+    if tid in ourIds: return tid, lv
+    if tid in clIds: return clIds[tid], 'cl'
+    if tid and liveClParent.get(tid) in ourIds: return liveClParent[tid], 'cl'
+    if nm in ALIAS: return TID[ALIAS[nm]], lv
+    base = SUFFIX.sub('', nm).strip()
+    for cand in (nm, base):
+        if cand in allNames: return allNames[cand], lv
+    for n in sorted(allNames, key=len, reverse=True):   # 'Bilibili Gaming Junior' → Bilibili Gaming
+        if nm.startswith(n + ' ') or nm.startswith(n + '.'): return allNames[n], lv
+    return None, lv
+
+
+debuts, nofit = [], 0
+for d in DEB:
+    tid, lv = deb_team(d)
+    if not tid: nofit += 1
+    debuts.append({'id': d['id'], 'name': d['name'], 'realName': d.get('realName'), 'nativeName': d.get('nativeName'), 'nation': d.get('nation'),
+                   'birthdate': d.get('birth'), 'role': d['role'], 'join': d['join'], 'team': tid, 'lvl': lv if tid else None,
+                   'ovr': d['ovr'], 'pot': d.get('pot'), 'last': max(int(str(k)[:4]) for k in (d.get('path') or {str(d['year']): 0}))})
+# ---------- 실제 이적: 해마다 실제 소속 (스토브리그 때 AI 팀 선수를 그 팀으로) ----------
+moves = {}
+for yy in range(Y + 1, 2026):
+    f = D('past', f'{yy}-stats.json')
+    if not os.path.exists(f): continue
+    best = {}
+    for r in load(f)['players']:   # 한 해에 여러 팀이면 가장 많이 뛴 팀
+        k = r['link'].lower()
+        if k not in best or r.get('g', 0) > best[k].get('g', 0): best[k] = r
+    for k, r in best.items():
+        tid, lv = map_team(r.get('team') or '', r.get('league'))
+        moves.setdefault(k, {})[str(yy)] = (tid + (':cl' if lv == 'cl' else '')) if tid else None
+liveP = load(D('players.json'))['players']
+for q in liveP:
+    if q.get('role') != 'COACH' and q.get('sourcePage') and q.get('team') in ourIds: moves.setdefault(q['sourcePage'].lower(), {})['2026'] = q['team']
+for q in LIVE_CL.get('players', []):
+    par = liveClParent.get(q.get('team'))
+    if q.get('role') != 'COACH' and q.get('sourcePage') and par in ourIds: moves.setdefault(q['sourcePage'].lower(), {}).setdefault('2026', par + ':cl')
+idByLink = {(q.get('sourcePage') or '').lower(): q['id'] for q in players + clPlayers}
+idByLink.update({(d.get('link') or '').lower(): d['id'] for d in DEB})
+mvOut = {idByLink[k]: v for k, v in moves.items() if k in idByLink}
+dump('moves.json', {'_note': f'레거시 {Y}: 선수별 해마다 실제 소속 (게임 팀 id, 2군은 :cl, 게임에 없는 팀은 null). 그 해 스토브리그 때 AI 팀 선수를 옮긴다', 'moves': mvOut})
+
+dump('debuts.json', {'_note': f'레거시 {Y}: 실제 데뷔 시점에 나오는 선수 (tools/past-debuts.py). team = 게임 팀 id(없으면 FA), lvl first/cl, last = 실제 마지막 활동 해', 'players': debuts})
+
+# ---------- 실제 은퇴 시점: 그해 이후 기록이 없는 선수는 그 시즌을 끝으로 떠난다 ----------
+last = {}
+for q in players + clPlayers:
+    ly = seenY.get((q.get('sourcePage') or '').lower(), Y)
+    if ly < 2026: last[q['id']] = ly
+last.update({d['id']: d['last'] for d in debuts if d['last'] < 2026})
+dump('retire.json', {'_note': f'레거시 {Y}: 선수별 실제 마지막 활동 해 (4대 리그 · 2군 기록 기준). 그 시즌 결산 때 은퇴(다른 지역으로 떠남 포함). 없으면 2026년 이후까지 활동', 'last': last})
+
+# ---------- 병역: 지금 게임 기록(면제 · 군필)을 같은 선수에게 ----------
+liveBySp = {}
+for q in load(D('players.json'))['players'] + LIVE_CL.get('players', []):
+    if q.get('sourcePage'): liveBySp.setdefault(q['id'], q['sourcePage'].lower())
+oursBySp = {(q.get('sourcePage') or '').lower(): q['id'] for q in players + clPlayers}
+oursBySp.update({(d.get('link') or '').lower(): d['id'] for d in DEB})
+cus = load(D('custom.json')); mil = cus.get('military', {})
+mp = lambda lid: oursBySp.get(liveBySp.get(lid, lid.lower()))
+milOut = {'_note': f'레거시 {Y}: 지금 게임의 면제 · 군필 기록을 같은 선수에게 (실제 역사대로 면제받는다고 본다)',
+          'exempt': [x for x in map(mp, mil.get('exempt', [])) if x], 'served': [],   # 군필은 그해 기준으로는 아직 (지금 게임의 Deft 등)
+          'exemptNew': [x for x in map(mp, mil.get('exemptNew', [])) if x],
+          'why': {mp(k): v for k, v in mil.get('why', {}).items() if mp(k) and mp(k) in set(map(mp, mil.get('exempt', [])))}}
+
+dump('custom.json', {'_note': f'레거시 {Y}', 'freeAgents': [], 'military': milOut, 'stars': {}, 'roles': {}})
 dump('loyalty.json', {'players': {}})
+
+# ---------- 스폰서: 이름이 바뀐 LCK 구단은 지금 모기업 스폰서를 빼고 그해 메인 스폰서를 앞에 ----------
+sp = load(D('sponsors.json'))
+TITLE = {'dplus-kia': ('KIA', r'^$'), 'bnk-fearx': ('KB Kookmin Bank Liiv', r'BNK|SOOP|FEARX'), 'dn-soopers': ('Kwangdong Pharmaceutical', r'SOOP|DN '),
+         'hanjin-brion': ('Fredit', r'Hanjin|HANJIN'), 'kiwoom-drx': (None, r'Kiwoom')}
+spT = {}
+for t in teams:
+    v = sp['teams'].get(t['id'])
+    if not v: continue
+    L = v.get('sponsors', [])
+    if t['id'] in TITLE:
+        nm, drop = TITLE[t['id']]
+        L = ([{'name': nm}] if nm else []) + [x for x in L if not re.search(drop, str(x.get('name', ''))) or drop == r'^$']
+    spT[t['id']] = {**v, 'team': t['name'], 'sponsors': L}
+dump('sponsors.json', {'meta': {**sp.get('meta', {}), 'note': f'레거시 {Y}: 지금 스폰서 명단을 바탕으로, 이름이 바뀐 구단만 그해 메인 스폰서로'}, 'teams': spT})
+
 tr = load(D('traits.json'))
 known = {x['id'] for x in tr.get('traits', [])}
 tg = load(D('past', f'{Y}-traits.json'))['give']
@@ -172,3 +350,5 @@ print(f'레거시 {Y}: 팀 {len(teams)} · 1군 {len(players)} · 2군 팀 {len(
 print('팀 id:', {k: v for k, v in TID.items() if not v.startswith('22-')})
 miss = [p['id'] for p in players + clPlayers if p['id'] not in sheet]
 print('능력치 없는 선수', len(miss), miss[:10])
+print(f'실제 이적 기록 {len(mvOut)}명')
+print(f'신인 {len(debuts)}명 (팀 없음 {nofit}) · 은퇴 시점 {len(last)}명 · 병역 면제 {len(milOut["exempt"])} 군필 {len(milOut["served"])}')

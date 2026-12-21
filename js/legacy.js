@@ -4,18 +4,25 @@
 // - 일정: 틀(season-template)의 날짜를 364일 당기고 baseYear를 하나 줄여 두었으므로, 게임의 첫 시즌이 실제 날짜 그대로 나온다.
 //   첫 시즌은 실제 대진 그대로(팀 재배치 없음), 그다음 해부터는 같은 틀에 팀을 새로 배치한다
 // - 데이터가 다른 세이브를 불러오면 페이지를 새로 읽어 맞는 데이터로 들어간다
-// 아직 없는 것: MSI · 월즈 조별 리그(3-4), 2026 전용 시스템 끄기(3-5), 신인 등장 · 챔피언 출시 · 시대 목표(3-6)
+// - 국제대회: MSI(리그당 2팀 · 조별 리그 → 럼블 → 4강) · 월즈(리그당 4팀 · 조별 리그 → 8강). 방식은 data/past/<연도>/intl.json
+// - 실제 타임라인: 신인은 실제 데뷔 날 실제 팀으로(debuts.json), 선수는 실제 마지막 해 시즌 결산 때 은퇴(retire.json),
+//   챔피언은 실제 출시일 3주 뒤부터 대회에서 고를 수 있다. AI 팀 선수는 스토브리그 때 실제 다음 시즌 팀으로(moves.json)
+// 아직 없는 것: 연도별 오브젝트 · 아이템, 그해 메타
 const Legacy = {
   KEY: 'lm27.legacyDb',
+  V: '2612213',   // data/past/<연도>/ 자료를 바꾸면 올린다 (캐시 갱신)
   YEARS: [2022],
   Y: 0,
   // 베타 빌드에서만 (lm27.party 정식 주소도 LM_BETA가 켜져 있어 LM_SITE로 가른다) · 로컬 시험
   allowed() { return (!!window.LM_BETA && !window.LM_SITE) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); },
   // data/ 에서 레거시 데이터로 바꿔 읽는 파일
   FILES: ['teams.json', 'players.json', 'cl.json', 'attributes.json', 'attributes-auto.json', 'attributes-auto-v2.json', 'potential.json',
-    'reputation.json', 'reputation-auto.json', 'tenures.json', 'overrides.json', 'custom.json', 'loyalty.json', 'traits.json', 'season-template.json'],
+    'reputation.json', 'reputation-auto.json', 'tenures.json', 'overrides.json', 'custom.json', 'loyalty.json', 'traits.json', 'season-template.json', 'sponsors.json'],
   EMPTY: ['stove-2027.json'],   // 2027 스토브리그 공식 흐름은 끈다 (Stove.load가 result 없으면 꺼짐). results-<기준 연도>.json(실제 결과 기록)도 빈 것으로
-  DROP: ['worlds-playin', 'msi', 'worlds'],   // 조별 리그 국제대회는 아직 (3-4)
+  DROP: ['worlds-playin'],   // 월즈 플레이-인은 치르지 않는다 (지금 게임과 같이 리그마다 4팀이 바로 본선)
+  FILES2: ['sponsors.json'],
+  LAG: 21,   // 새 챔피언: 출시 후 이 날수가 지나야 대회에서 고를 수 있다
+  DEB: [], LAST: {}, INTL: {}, MIL: {},
 
   // 페이지를 읽을 때 한 번: 어느 해 데이터인지
   detect() {
@@ -30,6 +37,103 @@ const Legacy = {
   // 데이터를 바꿔 페이지를 새로 읽는다 (타이틀에서 모드 전환)
   switchTo(y) { try { y ? sessionStorage.setItem(this.KEY, String(y)) : sessionStorage.removeItem(this.KEY); sessionStorage.removeItem(SaveSystem.PENDING); } catch (e) {} location.reload(); },
   stateY(st) { return +((st && st.legacy) || {}).start || 0; },
+
+  // ── 국제대회 ──
+  // 출전 자리(LCK1 …): MSI = 스프링 순위, 월즈 = 서머 우승 · 준우승 + 지역 결승 통과 2팀(LCK · LPL), 나머지 리그는 서머 플레이오프 순위
+  worldsSeeds(lg, e) {
+    const f = b => Schedule.events.find(x => x.year === e.year && x.base === b), po = f(lg.toLowerCase() + '-summerpo') || f(lg.toLowerCase() + '-champ'), rf = f(lg.toLowerCase() + '-rf');
+    if (!po || !Season.done(po.id)) return null;
+    const R = Season.ranking(po);
+    if (!rf) return [...new Set([...R, ...Season.byPower(lg)])];
+    if (!Season.done(rf.id)) return null;
+    const ms = Season.byTime(Season.bracket(rf.id)), q = [ms[0] && Season.winner(ms[0]), ms[2] && Season.winner(ms[2])];
+    return [...new Set([...R.slice(0, 2), ...q, ...R, ...Season.byPower(lg)].filter(Boolean))];
+  },
+  seats(e) {
+    const C = (App.state.lgSeat ||= {}); if (C[e.id]) return C[e.id];
+    if (!Season.sourcesDone(e)) return null;
+    const S = {};
+    for (const lg of ['LCK', 'LPL', 'LEC', 'LCS']) {
+      const L = e.base === 'worlds' ? this.worldsSeeds(lg, e) : Season.leagueRank(lg, e.year, e.start); if (!L) return null;
+      L.slice(0, 4).forEach((id, i) => { S[lg + (i + 1)] = id; });
+    }
+    return (C[e.id] = S);
+  },
+  // 끝난 단계의 순위 자리: A1 = A조 1위, S1 = 럼블 1위
+  places(e) {
+    const ms = Season.evMatches(e.id), P = {}, g = ms.filter(m => m.x && m.x.st === 'g'), r = ms.filter(m => m.x && m.x.st === 'r');
+    if (!g.length || !g.every(m => m.dead || Season.rec(m))) return P;
+    [...new Set(g.map(m => m.x.g))].forEach(k => Season.standings(g.filter(m => m.x.g === k && !m.dead), null).forEach((id, i) => { P[k + (i + 1)] = id; }));
+    if (r.length && r.every(m => m.dead || Season.rec(m))) Season.standings(r.filter(m => !m.dead), null).forEach((id, i) => { P['S' + (i + 1)] = id; });
+    return P;
+  },
+  // 조별 리그 · 럼블 경기에 팀을 채운다 (토너먼트는 연결표 + wireSeeds)
+  fill(e) {
+    const ms = Season.evMatches(e.id).filter(m => m.x && m.x.st !== 'k'); if (!ms.length) return;
+    let S, P;
+    ms.forEach(m => {
+      const r = Season.rec(m); if (r && r.t1) { m.t1 = r.t1; m.t2 = r.t2; m.open = false; return; }
+      const src = m.x.st === 'g' ? (S ??= this.seats(e)) : (P ??= this.places(e));
+      const a = src && src[m.x.a], b = src && src[m.x.b];
+      if (a && b && a !== b) { m.t1 = a; m.t2 = b; m.open = false; }
+    });
+  },
+
+  // ── 신인 등장 ──
+  makeDebut(d, today) {
+    const r = Squad.rng((App.state.seed || '') + ':deb:' + d.id), role = d.role;
+    const ca = Attributes.caFor(d.ovr, role), pa = Attributes.caFor(Math.max(d.ovr + 1, d.pot || d.ovr + 6), role);
+    const p = { id: d.id, name: d.name, realName: d.realName || '', nativeName: d.nativeName || '', role, nation: d.nation || '', photo: null, team: 'free', free: true, contractEnd: null, sub: false,
+      debut: d.join, attributes: Attributes.generate(role, ca, pa, r) };
+    if (d.birthdate) p.birthdate = d.birthdate;
+    if (p.nation === 'South Korea') p.military = (this.MIL.exempt || []).includes(d.id) ? 'exempt' : 'none';
+    Ident.fill(p, { ref: today, age: 18 + Math.floor(r() * 2), level: 'cl' }); p.age = Data.ageOn(p.birthdate, today);
+    p.ovr = Attributes.overall(p.attributes, role); if (Math.abs(p.ovr - d.ovr) > 1) Squad.scaleTo(p, d.ovr);
+    p.pa = null; Squad.rate(p, 50);
+    return p;
+  },
+  // ── 실제 이적 ──
+  // 다음 시즌 실제 소속이 있으면: 같은 팀이면 계약을 그 시즌까지 늘리고, 다른 팀이면 옮긴다. 우리 팀 선수 · 우리 팀으로 오는 이동은 건드리지 않는다
+  MOVES: {},
+  realMoves(ny, today) {
+    const done = (App.state.lgMv ||= {}); if (done[ny]) return; done[ny] = true;
+    const my = App.state.teamId, end = `${ny}-11-16`, news = [];
+    Object.entries(this.MOVES).forEach(([id, M]) => {
+      const dest = M[String(ny)]; if (!dest) return;
+      const h = Player.find(id); if (!h || h.t.id === my || Life.gone(id) || h.p.role === 'COACH') return;
+      const cl = dest.endsWith(':cl'), tid = cl ? dest.slice(0, -3) : dest; if (tid === my) return;
+      const t = App.db.teams.find(x => x.id === tid); if (!t) return;
+      const c = Contract.of(h.p, h.t) || {};
+      if (h.t.id === tid) { if (!c.end || c.end < end) Contract.put(id, { ...c, end }, 'renew'); if (!cl && h.p.level === 'cl') Contract.st().moves[id] = tid; return; }
+      let o = null; try { o = Market.deal(h.p, t, 1, 'fa'); } catch (e) {}
+      Contract.put(id, { ...(o || c), salary: (o && o.salary) || c.salary || .5, end: o && o.end && o.end > end ? o.end : end, option: null, promise: null }, 'sign');
+      Contract.st().moves[id] = cl ? tid + ':cl' : tid;
+      if (!h.t.free && h.t.id !== 'free' && !cl && (h.p.ovr || 0) >= 82) news.push([h.p, h.t, t]);
+    });
+    Squad.apply();
+    news.sort((a, b) => (b[0].ovr || 0) - (a[0].ovr || 0)).slice(0, 8).forEach(([p, f, t]) => Market.post(`[오피셜] ${p.name}, ${f.short} → ${t.short}`, `${G.ROLE_KO[p.role] || ''} ${Sim.josa(p.name, '이', '가')} ${f.name}을 떠나 ${t.name}에 합류합니다.`, p.id, 3));
+  },
+
+  debutTick(today) {
+    if (!App.state.teamId || !App.db || !App.db.free) return null;
+    const S = (App.state.lgDeb ||= {}), due = this.DEB.filter(d => d.join <= today && !S[d.id]); if (!due.length) return null;
+    due.forEach(d => { S[d.id] = this.makeDebut(d, today); });
+    Squad.apply();   // FA 명단에 넣고 (Life.pre 다음에 붙인다) 실제 데뷔 팀과 계약
+    const my = App.state.teamId, mine = [], big = [];
+    due.forEach(d => {
+      const t = d.team && App.db.teams.find(x => x.id === d.team), h = Player.find(d.id); if (!t || !h) return;
+      let c = null; try { c = Market.deal(h.p, t, 1, 'fa'); } catch (e) {}
+      const end = `${+d.join.slice(0, 4) + (d.lvl === 'first' ? 1 : 2)}-11-16`;
+      Contract.put(d.id, { ...(c || {}), salary: (c && c.salary) || .5, end, option: null }, 'sign');
+      Contract.st().moves[d.id] = d.lvl === 'cl' ? t.id + ':cl' : t.id;
+      if (t.id === my) mine.push(h.p); else if ((d.pot || 0) >= 88 || d.lvl === 'first') big.push([h.p, t]);
+    });
+    Squad.apply();
+    big.slice(0, 6).forEach(([p, t]) => Market.post(`[오피셜] ${t.short}, 신인 ${p.name} 영입`, `${t.name}이 ${p.role} ${p.name}과 계약했습니다.`, p.id, 2));
+    if (mine.length) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `신인 ${mine.map(p => p.name).join(' · ')} 합류`, link: 'roster-challengers',
+      body: `${mine.map(p => `${p.name}(${p.role})`).join(', ')} 선수가 우리 구단과 첫 계약을 맺었습니다. 선수단 화면에서 확인해 주세요.` });
+    return null;
+  },
 };
 
 (() => {
@@ -73,16 +177,95 @@ const Legacy = {
     // 진출 팀 수: 연결표에 나오는 정규 시즌 순위(R숫자) 중 가장 큰 값
     Object.entries(B).forEach(([id, w]) => { const n = Math.max(0, ...w.m.flat().map(s => (/^R(\d+)$/.exec(s) || [])[1] || 0).map(Number)); if (n) Season.Q[id] = n; });
   });
-  Schedule.load = function () { return Legacy._br.then(() => sl()); };
+  // 신인 등장 · 은퇴 시점 · 국제대회 방식 · 병역
+  const J = n => of(`data/past/${Y}/${n}.json?v=${Legacy.V || 1}`).then(r => r.ok ? r.json() : null).catch(() => null);
+  Legacy._extra = Promise.all([J('debuts'), J('retire'), J('intl'), J('custom'), J('moves')]).then(([d, r, i, c, mv]) => {
+    Legacy.DEB = (d && d.players) || []; Legacy.LAST = (r && r.last) || {}; Legacy.INTL = i || {}; Legacy.MIL = (c && c.military) || {}; Legacy.MOVES = (mv && mv.moves) || {};
+  });
+  Schedule.load = function () { return Promise.all([Legacy._br, Legacy._extra]).then(() => sl()); };
   // 순위 결정전(Tiebreak)은 치르지 않는다 (순위는 승 · 세트 득실 · 전력으로). 일정을 처음 만들 때부터 적용돼야 경기 번호가 바뀌지 않는다
   const DT = { ...Schedule.DROPTAB };
   Schedule.DROPTAB = new Proxy(DT, { get: (o, k) => o[k] || (typeof k === 'string' ? /^Tiebreak/ : undefined) });
   // 첫 시즌(실제 연도)은 실제 대진 그대로
   const bs = Schedule.buildSeason.bind(Schedule);
   Schedule.buildSeason = function (seed, y) {
-    if (y !== this.BASE + 1) return bs(seed, y);
-    const sh = this.shuffle; this.shuffle = a => [...a];
-    try { return bs(seed, y); } finally { this.shuffle = sh; }
+    const n0 = this.all.length;
+    if (y !== this.BASE + 1) bs(seed, y);
+    else { const sh = this.shuffle; this.shuffle = a => [...a]; try { bs(seed, y); } finally { this.shuffle = sh; } }
+    // 국제대회 경기에 단계 · 자리(x)를 붙인다: 틀의 경기 순서 그대로 (경기 번호를 매기는 순서와 같다)
+    const added = this.all.slice(n0);
+    this.tpl.events.forEach(e => {
+      if (!e.slots.some(x => x.x)) return;
+      const D = this.DROPTAB[e.id], sl2 = e.slots.filter(x => !(D && D.test(x.tab || '')));
+      added.filter(m => m.event === `${y}:${e.id}`).forEach((m, i) => { m.x = sl2[i] && sl2[i].x; });
+    });
+  };
+
+  // 국제대회 진행
+  const isI = id => { const e = Schedule.byEvent && Schedule.byEvent[id]; return !!(e && Legacy.INTL[e.base]); };
+  const br0 = Season.bracket.bind(Season);
+  Season.bracket = function (id) { return isI(id) ? this.evMatches(id).filter(m => m.open && !m.dead && m.x && m.x.st === 'k') : br0(id); };   // 토너먼트 경기만 대진으로
+  const ws = Season.wireSeeds.bind(Season);
+  Season.wireSeeds = function (e, Wd, l) {
+    if (Legacy.INTL[e.base]) {
+      const C = (App.state.wseed ||= {}); if (C[e.id]) return C[e.id];
+      const P = Legacy.places(e), out = {}; let ok = true;
+      Wd.m.forEach((pr, i) => pr.forEach((x, j) => { if (/^[WL]\d+$/.test(x)) return; out[i + ':' + j] = P[x]; if (!P[x]) ok = false; }));
+      return ok ? (C[e.id] = out) : null;
+    }
+    // 지역 결승 시드는 서머 플레이오프가 끝난 뒤에 (우승 · 준우승은 월즈 직행)
+    if (/-rf$/.test(e.base)) { const po = Schedule.events.find(x => x.year === e.year && x.base === e.league.toLowerCase() + '-summerpo'); if (po && !this.done(po.id)) return null; }
+    return ws(e, Wd, l);
+  };
+  const pl = Season.pool.bind(Season);
+  Season.pool = function (e) {
+    const L = pl(e); if (!/-rf$/.test(e.base)) return L;
+    const po = Schedule.events.find(x => x.year === e.year && x.base === e.league.toLowerCase() + '-summerpo'); if (!po || !this.done(po.id)) return L;
+    const D = this.ranking(po).slice(0, 2); return [...D, ...L.filter(id => !D.includes(id))];   // 지역 결승 자리 R3~ = 직행 2팀을 뺀 서머 순위
+  };
+  const rs = Season.resolve.bind(Season);
+  Season.resolve = function () {
+    if (App.db && Schedule.all && Schedule.events) { this._em = null; Schedule.events.forEach(e => { if (Legacy.INTL[e.base] && !e.past) { try { Legacy.fill(e); } catch (er) { console.warn('[legacy]', er); } } }); }
+    return rs();
+  };
+
+  // 신인: 실제 데뷔 날. 잠재력은 실제 커리어 정점 ±2 (지금 게임 2군은 ±3)
+  Engine.on(today => { if (App.state.legacy) { try { Legacy.debutTick(today); } catch (e) { console.warn('[legacy] 신인', e); } } });
+  // 실제 이적: 월즈 결승 사흘 뒤(결산 · 은퇴 다음) AI 팀 선수를 다음 시즌 실제 팀으로 (계약 만료 처리보다 먼저)
+  Engine.on(today => { if (!App.state.legacy || !Schedule.tpl) return; const cy = +today.slice(0, 4); if (today !== Store.addDays(Schedule.worldsEnd(cy), 3)) return; try { Legacy.realMoves(cy + 1, today); } catch (e) { console.warn('[legacy] 이적', e); } });
+  const lpre = Life.pre.bind(Life);
+  Life.pre = function () { lpre(); const F = App.db && App.db.free; if (!F || !F._base) return; const have = new Set(F._base.map(p => p.id)); Object.values(App.state.lgDeb || {}).forEach(p => { if (!have.has(p.id)) F._base.push(p); }); };
+  const rate = Squad.rate.bind(Squad);
+  Squad.rate = function (p, q) {
+    const pv = p && p.pa == null && p.attributes && p.role !== 'COACH' && this.v2() && this.POT[p.id];
+    if (pv) { const r = this.rng(this.pkey(p) + ':cl'); p.pa = this.round(Attributes.caFor(Math.min(99, pv + Math.round((r() - .5) * 4)), p.role)); }
+    return rate(p, q);
+  };
+  // 은퇴: 실제 마지막 해의 시즌 결산 때. 실제 기록이 2026년 이후까지 이어지는 선수는 그때까지 은퇴하지 않는다
+  const rp = Life.retireP.bind(Life);
+  Life.retireP = function (p, t, today) {
+    const cy = +String(today).slice(0, 4), L = Legacy.LAST[p.id];
+    if (L != null) return cy >= L ? 1 : 0;
+    if (/^22-/.test(p.id) && cy < 2026) return 0;
+    return rp(p, t, today);
+  };
+  // 챔피언: 출시일 + LAG일이 지나야 (도감 · 밴픽 모두). 출시 전 챔피언은 목록에서 빠진다
+  if (typeof Champions !== 'undefined') {
+    let full = Champions.list || null, key = '', cut = null;
+    Object.defineProperty(Champions, 'list', { configurable: true,
+      get() { if (!full) return full; const d = Clock.today(); if (d !== key) { key = d; const lim = Store.addDays(d, -Legacy.LAG); cut = full.filter(c => !c.releaseDate || c.releaseDate <= lim); } return cut; },
+      set(v) { full = v; key = ''; } });
+  }
+  // 데이터: 신인 잠재력 · 그해 이전 월즈 역사만
+  if (typeof Screens !== 'undefined' && Screens.title && Screens.title.CEREMONY) Screens.title.CEREMONY = Screens.title.CEREMONY.filter(c => !c[1] || c[1] < Y);   // 타이틀 우승 사진도 그해 전까지
+  const W = (typeof MOCK !== 'undefined' && MOCK.worldsHistory) || []; for (let i = W.length - 1; i >= 0; i--) if (+W[i].year >= Y) W.splice(i, 1);
+  const ld = Data.loadDatabase.bind(Data);
+  Data.loadDatabase = async function () {
+    await Legacy._extra;
+    const db = await ld();
+    Legacy.DEB.forEach(d => { if (d.pot) Squad.POT[d.id] = d.pot; });
+    if (db.history && db.history.worlds) db.history.worlds = db.history.worlds.filter(w => +w.year < Y);
+    return db;
   };
 
   // 2026 방식 대회 설정은 끈다: 같은 이름의 대회(LCS 락인 = 2026 스위스)가 그해 방식과 다르다
@@ -109,11 +292,13 @@ const Legacy = {
     } else {
       // 레거시 데이터일 때: 일반 커리어 카드는 레거시 커리어용으로 (판타지는 숨김)
       box.querySelectorAll('.t2-mode.fz').forEach(x => x.remove());
-      const c = box.querySelector('.t2-mode:not(.fz)'); if (c) { const h = c.querySelector('.t2-mh'); if (h) h.innerHTML = `<b>레거시 모드 ${Y} <em>BETA</em></b><span>${Y}년 1월 1일 · 실제 선수 · 실제 일정 (MSI · 월즈는 아직 준비 중)</span>`; }
+      const c = box.querySelector('.t2-mode:not(.fz)'); if (c) { const h = c.querySelector('.t2-mh'); if (h) h.innerHTML = `<b>레거시 모드 ${Y} <em>BETA</em></b><span>${Y}년 1월 1일 · 실제 선수 · 실제 일정 · 실제 신인 데뷔 · 챔피언 출시일</span>`; }
       card.innerHTML = `<div class="t2-mh"><b>일반 모드로</b><span>2026 데이터로 돌아갑니다</span></div><div class="t2-mb"><button data-m="lg-off">돌아가기</button></div>`;
       box.appendChild(card);
     }
   };
+  // 아래 안내 줄: 그해 데이터라고
+  const init = T.init; T.init = function () { init.apply(this, arguments); if (!Legacy.Y) return; const s = this.el && this.el.querySelector('.t2-info span'); if (s && /2026/.test(s.textContent)) s.textContent = `레거시 모드 · 실제 ${Legacy.Y} 시즌 데이터`; };
   T.mode = function (m) {
     if (m === 'lg-on') return Legacy.switchTo(2022);
     if (m === 'lg-off') return Legacy.switchTo(0);
