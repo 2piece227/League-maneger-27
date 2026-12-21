@@ -9,7 +9,7 @@ import { init, cargo, log } from './lp.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const Y = +(process.env.YEAR || 2022);
-const LG = Y <= 2018 ? ['Champions/%', 'LCK/%', 'LPL/%', 'EU LCS/%', 'NA LCS/%'] : ['LCK/%', 'LPL/%', 'LEC/%', 'LCS/%'];
+const LG = Y <= 2018 ? ['Champions/%', 'LCK/%', 'LPL/%', 'EU LCS/%', 'NA LCS/%'] : Y >= 2025 ? ['LCK/%', 'LPL/%', 'LEC/%', 'LTA North/%', 'LTA/%', '%First Stand%'] : ['LCK/%', 'LPL/%', 'LEC/%', 'LCS/%'];
 const lg = A => '(' + [...LG, '%Mid-Season Invitational%', '%World Championship%'].map(p => `${A}.OverviewPage LIKE "${p}"`).join(' OR ') + ')';
 const when = `SG.DateTime_UTC >= "${Y}-01-01" AND SG.DateTime_UTC < "${Y + 1}-01-01"`;
 

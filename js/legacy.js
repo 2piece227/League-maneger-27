@@ -11,15 +11,26 @@
 // 아직 없는 것: 신화 아이템 '전설 아이템마다' 능력치, 2023년 이후 아이템 · 메타(2022 것을 계속 씀), 2015 · 2017 · 2020
 const Legacy = {
   KEY: 'lm27.legacyDb',
-  V: '2612213',   // data/past/<연도>/ 자료를 바꾸면 올린다 (캐시 갱신)
+  V: '2612214',   // data/past/<연도>/ 자료를 바꾸면 올린다 (캐시 갱신)
   YEARS: [2022],
   Y: 0,
   // 베타 빌드에서만 (lm27.party 정식 주소도 LM_BETA가 켜져 있어 LM_SITE로 가른다) · 로컬 시험
   allowed() { return (!!window.LM_BETA && !window.LM_SITE) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname); },
   // data/ 에서 레거시 데이터로 바꿔 읽는 파일
   FILES: ['teams.json', 'players.json', 'cl.json', 'attributes.json', 'attributes-auto.json', 'attributes-auto-v2.json', 'potential.json',
-    'reputation.json', 'reputation-auto.json', 'tenures.json', 'overrides.json', 'custom.json', 'loyalty.json', 'traits.json', 'season-template.json', 'sponsors.json',
-    'champ-stats.json', 'draft-model.json', 'items.json', 'item-stats.json'],   // 그해 프로 경기 기록 · 밴픽 메타 · 그해 월즈 패치 아이템 (tools/past-champ.py)
+    'reputation.json', 'reputation-auto.json', 'tenures.json', 'overrides.json', 'custom.json', 'loyalty.json', 'traits.json', 'season-template.json', 'sponsors.json'],
+  // 연도별 경기 자료: 지금 게임 연도의 프로 경기 기록 · 밴픽 메타 · 그해 월즈 패치 아이템 (data/past/era/<연도>/, tools/past-champ.py). 2026년부터는 지금 게임 자료
+  ERA_FILES: ['champ-stats.json', 'draft-model.json', 'items.json', 'item-stats.json'],
+  ERA_YEARS: [2022, 2023, 2024, 2025],
+  eraY: 0,
+  eraOf(y) { const L = this.ERA_YEARS.filter(e => e <= y); return y >= 2026 ? 0 : L.length ? L[L.length - 1] : this.ERA_YEARS[0]; },
+  // 게임 날짜가 바뀐 연도로 들어가면 그해 자료로 다시 읽는다
+  syncEra() {
+    const e = this.eraOf(+String(Clock.today()).slice(0, 4)); if (e === this.eraY) return false;
+    this.eraY = e;
+    [typeof Stats !== 'undefined' && Stats, typeof CStats !== 'undefined' && CStats].forEach(O => { if (!O) return; const p0 = O._p || Promise.resolve(); O._p = p0.catch(() => null).then(() => { O._p = null; return O.load(); }); });
+    return true;
+  },
   EMPTY: ['stove-2027.json'],
   GONE: ['soloq-meta.json'],   // 2026 솔로 랭크 메타는 없는 것으로 (메타 = 그해 프로 밴픽률만)   // 2027 스토브리그 공식 흐름은 끈다 (Stove.load가 result 없으면 꺼짐). results-<기준 연도>.json(실제 결과 기록)도 빈 것으로
   DROP: ['worlds-playin'],   // 월즈 플레이-인은 치르지 않는다 (지금 게임과 같이 리그마다 4팀이 바로 본선)
@@ -186,13 +197,14 @@ const Legacy = {
       if (m && Legacy.GONE.includes(m[1])) return Promise.resolve(new Response('', { status: 404 }));
       if (m && (E.has(m[1]) || /^results-\d+\.json$/.test(m[1]))) return Promise.resolve(new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
       if (m && F.has(m[1])) u = `data/past/${Y}/${m[1]}?v=${Legacy.V || 1}`;
+      else if (m && Legacy.eraY && Legacy.ERA_FILES.includes(m[1])) u = `data/past/era/${Legacy.eraY}/${m[1]}?v=${Legacy.V || 1}`;
     }
     return of(u, o);
   };
 
   // 이 파일보다 먼저 읽기 시작한 자료는 다시 읽는다 (프로 경기 기록 · 아이템 능력치)
   //   (먼저 시작한 읽기가 끝난 다음에 다시 읽어야 늦게 끝난 옛 자료가 덮어쓰지 않는다)
-  [typeof Stats !== 'undefined' && Stats, typeof CStats !== 'undefined' && CStats].forEach(O => { if (O && O._p) { const p0 = O._p; O._p = p0.catch(() => null).then(() => { O._p = null; return O.load(); }); } });
+  Legacy.eraY = Legacy.eraOf(Y); [typeof Stats !== 'undefined' && Stats, typeof CStats !== 'undefined' && CStats].forEach(O => { if (O && O._p) { const p0 = O._p; O._p = p0.catch(() => null).then(() => { O._p = null; return O.load(); }); } });
 
   // 시작일: 그해 1월 1일 (스토브리그 막바지)
   Clock.START = `${Y}-01-01`;
@@ -316,6 +328,7 @@ const Legacy = {
     };
     Stats.build = function (c, role) {
       const alt = !this.of(c) && like(c, role), B = b0.call(this, alt || c, role);
+      if (Legacy.eraY && Legacy.eraY > 2023) return B;   // 2024년부터는 지금과 같은 시작 아이템 (정글 펫 · 세계 지도집)
       if (role === 'JGL') { const ch = Champions.byId[c] || {}; B.start = this.it((ch.roles || []).some(r => ['TANK', 'VANGUARD', 'WARDEN'].includes(r)) ? 'Hailblade' : 'Emberknife') || B.start; }
       else if (role === 'SUP') {
         const x = this.of(alt || c), fin = x && x.items.map(([n]) => n).find(n => SUP0[n]);
@@ -327,6 +340,13 @@ const Legacy = {
 
   // 랭킹: 레거시 커리어는 올리지 않는다 (BETA · 2026 커리어와 조건이 달라 같은 표에 섞이지 않게)
   if (typeof Ranking !== 'undefined' && Ranking.mine) { const mn = Ranking.mine; Ranking.mine = function () { return App.state && App.state.legacy ? [] : mn.call(this); }; }
+
+  // 연도별 경기 자료: 세이브를 불러오거나 이어 하면 그 날짜의 연도로, 진행 중에는 해가 바뀌는 날
+  ['load', 'resume'].forEach(fn => { const f0 = SaveSystem[fn]; SaveSystem[fn] = function (...a) { const r = f0.apply(this, a); try { if (r && App.state && App.state.legacy) Legacy.syncEra(); } catch (e) { console.warn('[legacy] 연도 자료', e); } return r; }; });
+  Engine.on(today => { if (App.state.legacy && today.endsWith('-01-01')) Legacy.syncEra(); });
+
+  // 프리시즌 큰 패치: 2025년까지는 그해 실제 프로 밴픽률이 새 기본 메타 (게임 안 기록과 섞지 않는다). 2026년부터는 게임 규칙
+  if (typeof Meta2 !== 'undefined') { const rb = Meta2.rebase; Meta2.rebase = function (Yr) { if (App.state.legacy && Yr <= 2025) { const s = this.st(); s.base = null; (s.hist ||= []).push({ y: Yr, real: true }); return true; } return rb.call(this, Yr); }; }
 
   // 그해 아이템 효과 (js/items-past.js)
   if (typeof ItemsPast !== 'undefined') ItemsPast.install(Y);
@@ -399,7 +419,7 @@ const Legacy = {
     const Y = Legacy.Y, card = document.createElement('div');
     card.className = 't2-mode legacy';
     if (!Y) {
-      card.innerHTML = `<div class="t2-mh"><b>레거시 모드 <em>BETA</em></b><span>2022년 1월, 실제 선수 · 실제 일정에서 시작하는 커리어</span></div>
+      card.innerHTML = `<div class="t2-mh"><b>레거시 모드 <em>BETA</em></b><span>2022년 1월, 실제 선수 · 실제 일정에서 시작하는 커리어 · DRX 미라클런</span></div>
         <div class="t2-mb"><button data-m="lg-on" class="pri">2022 시작</button></div>`;
       box.appendChild(card);
     } else {

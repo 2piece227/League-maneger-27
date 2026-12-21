@@ -1,4 +1,4 @@
-# 레거시 모드: 그해 프로 경기 챔피언 자료 → data/past/{YEAR}/
+# 레거시 모드: 그해 프로 경기 챔피언 자료 → data/past/era/{YEAR}/
 #   champ-stats.json  챔피언 승률 · 시간대별 승률 · 매치업 · 시너지 · 아이템 빌드 · 주문 (tools/scrape/champ-stats.mjs 와 같은 형식)
 #   draft-model.json  밴픽 모델: 학습 가중치는 지금 것 그대로, 메타(픽+밴 비율) · 포지션 · 같이 고르는 조합만 그해 기록으로
 #   items.json        아이템 이름 · 가격 · 재료 (그해 월즈 패치 Data Dragon, tools/scrape/items.mjs 와 같은 형식)
@@ -9,16 +9,17 @@
 import json, os, re, math, collections, urllib.request
 
 YEAR = int(os.environ.get('YEAR', 2022))
-PATCH = {2015: '5.18.1', 2017: '7.18.1', 2020: '10.19.1', 2022: '12.18.1'}[YEAR]   # 그해 월즈 패치
+PATCH = {2015: '5.18.1', 2016: '6.18.1', 2017: '7.18.1', 2018: '8.19.1', 2019: '9.19.1', 2020: '10.19.1', 2021: '11.19.1', 2022: '12.18.1', 2023: '13.19.1', 2024: '14.18.1', 2025: '15.18.1'}[YEAR]   # 그해 월즈 패치
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-OUTD = os.path.join(ROOT, 'data/past', str(YEAR))
+OUTD = os.path.join(ROOT, 'data/past/era', str(YEAR))   # 연도별(레거시 시작 연도와 상관없이 그해 경기에 쓴다)
+os.makedirs(OUTD, exist_ok=True)
 SC = os.path.join(ROOT, 'tools/scrape')
 sp = json.load(open(os.path.join(SC, f'out/past-{YEAR}-sp.json'), encoding='utf8'))
 pb = json.load(open(os.path.join(SC, f'out/past-{YEAR}-pb.json'), encoding='utf8'))
 ROLE = {'Top': 'TOP', 'Jungle': 'JGL', 'Mid': 'MID', 'Bot': 'BOT', 'Support': 'SUP'}
 ROLES = ['TOP', 'JGL', 'MID', 'BOT', 'SUP']
 # Leaguepedia 이름 → Data Dragon 이름 (같은 아이템, 표기만 다름)
-ALIAS = {}
+ALIAS = {'Navori Quickblades': 'Navori Flickerblade'}   # 2024 중간에 이름이 바뀐 아이템
 
 # ---------- champ-stats ----------
 games = {}
@@ -118,6 +119,7 @@ for iid, it in en.items():
 # 시작 · 서폿 퀘스트 · 와드 (경기 기록의 마지막 아이템 칸에는 잘 안 나온다)
 EXTRA = ["Doran's Blade", "Doran's Ring", "Doran's Shield", 'Emberknife', 'Hailblade', "Spellthief's Edge", 'Relic Shield', 'Steel Shoulderguards', 'Spectral Sickle',
          'Frostfang', 'Shard of True Ice', "Targon's Buckler", 'Bulwark of the Mountain', 'Runesteel Spaulders', 'Pauldrons of Whiterock', 'Harrowing Crescent', 'Black Mist Scythe',
+         'Gustwalker Hatchling', 'Mosstomper Seedling', 'Scorchclaw Pup', 'World Atlas', 'Runic Compass', 'Bounty of Worlds', 'Celestial Opposition',
          'Control Ward', 'Stealth Ward', 'Oracle Lens', 'Farsight Alteration', 'Health Potion', 'Plated Steelcaps', 'Dark Seal', 'Tear of the Goddess', 'Cull']
 used = {n for x in cs['champs'].values() for n, _ in x['items']} | set(EXTRA)
 out = {}
@@ -158,4 +160,4 @@ for o in out.values():
     f = os.path.join(ROOT, 'assets/items', o['id'] + '.png')
     if os.path.exists(f): continue
     open(f, 'wb').write(dd(f'img/item/{o["id"]}.png')); got += 1
-print(f'items: {PATCH} · {len(out)}개 (신화 {sum(1 for x in out.values() if x.get("mythic"))}) · 아이콘 새로 {got} · 이름 못 찾음: {", ".join(miss) or "없음"}')
+print(f'items: {PATCH} · {len(out)}개 (신화 {sum(1 for x in out.values() if x.get("mythic"))}) · 아이콘 새로 {got} · 이름 못 찾음: {", ".join(n for n in miss if n not in EXTRA) or "없음"}')
