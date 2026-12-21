@@ -36,7 +36,7 @@ const News = {
     try {
     (App.state.market?.news || []).filter(n => n.date >= d(30) && n.date <= today).forEach(n => {
       const cat = /^\[(패치|패치 예고|메타)\]/.test(n.title) ? 'patch' : /^\[(결과|우승|이슈|이변|연승|연패|프리뷰|결승 프리뷰|개막|파워랭킹|주간 결산|최종 순위|국제|올프로|LCK 어워드|파이널 MVP|LPL|LCK컵|아시안게임|LCS Lock-In[^\]]*|[^\]]*스위스[^\]]*)\]/.test(n.title) ? 'league' : 'transfer';
-      out.push({ cat, date: n.date, title: n.title, body: n.body, pid: n.pid, link: { patch: '#match-meta', league: '#match-results', transfer: '#recruit-fa' }[cat] });
+      out.push({ cat, date: n.date, title: n.title, body: n.body, pid: n.pid, aw: n.aw, link: { patch: '#match-meta', league: '#match-results', transfer: '#recruit-fa' }[cat] });
     });
     } catch (e) { console.warn('[news] 기사 묶음 제외', e); }
     // 일정 발표 예정
@@ -129,8 +129,8 @@ const News = {
     if (this.open) { const x = items.find(i => this.key(i) === this.open); if (x) return this.read(el, x, items); this.open = null; }
     const all = items.filter(x => this.cat === 'all' || x.cat === this.cat), list = all.slice(0, this.shown);
     const [hero, ...rest] = list;
-    const card = (x, big = false) => `<button class="card nw-card ${big ? 'hero' : ''}" data-k="${UI.esc(this.key(x))}">
-        ${this.visual(x, 'nw-ph')}
+    const card = (x, big = false) => `<button class="card nw-card ${big ? 'hero' : ''} ${x.aw && typeof AwardPost !== 'undefined' ? 'nw-aw-card' : ''}" data-k="${UI.esc(this.key(x))}">
+        ${x.aw && typeof AwardPost !== 'undefined' ? AwardPost.poster(x.aw, big ? '' : 'sm') : this.visual(x, 'nw-ph')}
         <div class="nw-txt"><span class="nw-tag ${x.cat}">${this.CATS[x.cat]}</span><small>${Fmt.dayLabel(x.date)}</small>
         <b>${UI.esc(x.title)}</b><p>${UI.esc(x.body)}</p><small class="nw-cm">💬 댓글 ${this.ncm(x)}</small></div></button>`;
     el.innerHTML = `
@@ -156,7 +156,7 @@ const News = {
           <article class="card nw-art">
             <div class="nw-art-meta"><span class="nw-tag ${x.cat}">${this.CATS[x.cat]}</span><small>${Fmt.dayLabel(x.date)} · ${UI.esc(A.by)}</small>${A.rv ? Rivalry.badge(A.rv) : ''}</div>
             <h1>${Links.text(x.title)}</h1>
-            <div class="nw-art-hero">${A.teams.length >= 2 && !A.p ? A.teams.map(t => this.teamPic(t, 'nw-big')).join('<b class="nw-vs">VS</b>') : this.visual(x, 'nw-big')}</div>
+            <div class="nw-art-hero">${x.aw && typeof AwardPost !== 'undefined' ? AwardPost.poster(x.aw) : A.teams.length >= 2 && !A.p ? A.teams.map(t => this.teamPic(t, 'nw-big')).join('<b class="nw-vs">VS</b>') : this.visual(x, 'nw-big')}</div>
             ${A.paras.map(t => `<p>${Links.text(t)}</p>`).join('')}
             ${A.facts.length ? `<dl class="nw-facts">${A.facts.map(([k, v]) => `<dt>${UI.esc(String(k))}</dt><dd>${typeof v === 'string' && v.includes('<em') ? v : Links.text(String(v))}</dd>`).join('')}</dl>` : ''}
             <div class="nw-rel">
