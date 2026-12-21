@@ -324,6 +324,9 @@ const Legacy = {
     };
   }
 
+  // 그해 아이템 효과 (js/items-past.js)
+  if (typeof ItemsPast !== 'undefined') ItemsPast.install(Y);
+
   // 피어리스 드래프트는 2025년부터 (그 전에는 같은 시리즈에서도 앞 세트 챔피언을 다시 고를 수 있다)
   const noFL = () => +String(Clock.today()).slice(0, 4) < 2025;
   if (typeof Draft !== 'undefined') { const mk = Draft.make; Draft.make = function (...a) { const S = mk.apply(this, a); if (S && noFL()) S.fearless = []; return S; }; }
