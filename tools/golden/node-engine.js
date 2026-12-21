@@ -14,7 +14,23 @@ const ENGINE = ['riftwalk.js', 'champstats.js', 'lines.js', 'matchsim.js', 'wave
 const order = (() => { const s = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), L = [...s.matchAll(/src="js\/([^"?]+)/g)].map(m => m[1]); return f => L.indexOf(f); })();
 ENGINE.sort((a, b) => order(a) - order(b));
 
-async function load() {
+// 새 구조(next/src)로 옮긴 모듈을 옛 엔진에 끼워 돌린다: load({ next: ['map'] }) — 결과가 정답지와 같으면 옮긴 것이 맞다
+//   각 모듈은 옛 전역 하나를 대신한다. 끼우는 자리 = 그 전역을 만드는 옛 파일 바로 뒤
+const NEXT = {
+  map: { after: 'matchsim.js', code: 'Rift = __NEXT.map();', entry: `import { Rift, MAP } from './src/engine/map';
+    export const map = () => { const r = new Rift(); Object.assign(r, MAP); r.init = () => {}; return r; };` },
+  vision: { after: 'vision.js', code: 'Vision = __NEXT.vision({ Sim, Rift, Stats }); Sim.wardOn = (g, k, l) => Vision.wardOn(g, k, l);', entry: `import { Vision } from './src/engine/vision';
+    export const vision = env => { const v = new Vision(env); for (const k of ['RIVER', 'OWN', 'LANE_PTS', 'LIMIT', 'BUSH0']) v[k] = Vision[k]; return v; };` },
+};
+function buildNext(names) {
+  if (!names.length) return '';
+  const esbuild = require(path.join(root, 'next/node_modules/esbuild'));
+  const r = esbuild.buildSync({ stdin: { contents: names.map(n => NEXT[n].entry).join('\n'), resolveDir: path.join(root, 'next'), loader: 'ts' }, bundle: true, format: 'iife', globalName: '__NEXT', write: false, target: 'es2022' });
+  return r.outputFiles[0].text;
+}
+
+async function load(opt = {}) {
+  const next = opt.next || [];
   const store = new Map();
   const localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
   const fetch = async u => { const f = path.join(root, String(u).split('?')[0]); return fs.existsSync(f) ? { ok: true, json: async () => JSON.parse(fs.readFileSync(f, 'utf8')) } : { ok: false, json: async () => null }; };
@@ -23,7 +39,8 @@ async function load() {
   let src = part(`var window = {}, Views = {}, Router = { on() {} }, UI = { esc: s => String(s) }, App = { state: {} }, Engine = { on() {}, once() { return false; } };
     var G = { ROLES: ['TOP', 'JGL', 'MID', 'BOT', 'SUP'], ROLE_KO: { TOP: '탑', JGL: '정글', MID: '미드', BOT: '원딜', SUP: '서포터' } };`, '공용');
   // 고정 데이터를 읽는 원래 파일 (화면 코드 없이 객체만 쓴다) → 엔진 파일 (index.html 순서)
-  ['dmath.js', 'champions.js', 'stats.js', 'draft.js', ...ENGINE].forEach(f => { src += part(js(f), f); });
+  src += buildNext(next);
+  ['dmath.js', 'champions.js', 'stats.js', 'draft.js', ...ENGINE].forEach(f => { src += part(js(f), f); next.filter(n => NEXT[n].after === f).forEach(n => { src += part(NEXT[n].code, '새 구조: ' + n); }); });
   // 게임 전역 대역: 경기 입력(__H.in)에서 답한다
   src += part(`
     var Traits = { cfg: 1, byId: {}, load: async () => {}, of: () => [] };
@@ -72,4 +89,4 @@ async function load() {
     },
   };
 }
-module.exports = { load, ENGINE };
+module.exports = { load, ENGINE, NEXT };

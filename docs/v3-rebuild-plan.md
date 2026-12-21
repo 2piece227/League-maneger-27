@@ -18,6 +18,7 @@
 | `tools/golden/record.js` | 옛 엔진 정답지 기록: `node tools/golden/record.js 200` → `tools/golden/v3-golden.json` |
 | `tools/golden/node-engine.js` | 옛 엔진 파일을 고치지 않고 Node에서 돌리는 틀. 경기 입력(MatchInput)만 받아 같은 결과를 낸다 |
 | `tools/golden/check-node.js` | Node 엔진 결과 = 정답지인지 확인: `node tools/golden/check-node.js [판 수]` |
+| `npm run golden` (next 폴더) | 옮긴 모듈을 옛 엔진에 끼워 정답지 200판과 비교 (`check-node.js --next map,vision`) |
 | `next/src/engine/input.ts` | 경기 입력 형식 (팀 · 감독 · 작전 · 밴픽 · 선수 능력치/특성/숙련도/컨디션 · 패치) |
 
 ## 정답지 (golden)
@@ -37,8 +38,12 @@
 ## 순서
 1. **틀** ✅ Vite + TS · 시험(vitest) · 정답지 기록 도구 · 첫 모듈(시드 무작위 `core/rng.ts` = 옛 `Sim.rng` · `G.rand`)
 2. **엔진 입력 정리** ✅: 경기 하나에 들어가는 것을 한 덩어리로 — 밴픽 결과 · 선수(능력치 · 컨디션 반영 OVR · 숙련도 · 특성) · 패치 · 작전 · 시드. 옛 `Sim.create`가 전역(`App.state` · `Player` · `Cond` · `Patch` · `Mastery`)에서 읽던 것을 입력으로 받게. 정답지에 입력도 함께 기록
-3. **맵 · 이동**: `Rift`(맵 · 길찾기) · 미니언(`waves.js`) · 시야(`vision.js`)
-4. **경기 흐름**: `matchsim.js` · `engine2.js` (운영 · 오브젝트 · 한타 판단)
+3. **맵 · 시야** ✅: `next/src/engine/map.ts`(옛 `Rift`) · `vision.ts`(옛 `Vision`) · `core/dmath.ts`. 옛 엔진에 끼워 돌려도 정답지 200판이 같다 (`npm run golden`)
+   - 미니언(`waves.js`)은 옛 `Sim`에 붙어 있고 `engine2.js`가 덮어써서 4단계에서 같이 옮긴다
+4. **경기 흐름**: `matchsim.js` · `engine2.js` · `waves.js` (운영 · 오브젝트 · 한타 판단 · 미니언 · 포탑)
+   - 지금 구조: `matchsim.js`(처음 엔진) 위에 `engine2.js`가 함수 17개를 `g.v2`면 바꾸는 식으로 덮고, `combat3.js`(v3)가 다시 고른다. `kit3.js`도 17개를 덮는다
+   - 새 구조는 **v3 한 갈래만**: 함수마다 v3 경기에서 실제로 쓰이는 한 벌만 남긴다 (v1 · v2 갈래는 옮기지 않는다)
+   - 순서: 덮어쓰기 표(함수마다 v3에서 최종으로 불리는 것) 만들기 → 경기 상태 타입 → 미니언 · 포탑 → 운영 → 오브젝트 → 싸움 판단
 5. **전투 v3**: `combat3.js` · `items3.js` · `champs3.js` · `kit3.js` + 챔피언 173명(`kits3/*`) — 챔피언 묶음마다 정답지 비교
 6. **밴픽 AI**: `draft.js`
 7. **게임 계산**: 시즌 · 계약 · 성장 · 이적 · 재정 (덮어쓰기 파일들을 기능별 모듈 하나로)
@@ -47,6 +52,7 @@
 10. **화면**: 기존 화면을 새 모듈에 연결. 새로 만드는 화면(과거 모드 선택 · 시즌 카드)부터 React
 11. **과거 모드** (2~9와 같이 진행 가능): `docs/past-seasons-plan.md` (브랜치 `claude/optimistic-gates-zmhwz4`) — 자료 수집은 사용자 PC
 12. **확인 → 관리자 빌드 → 베타 → 메인**
+    - 휴대폰 메모리 측정: 지금 베타와 새 구조를 같은 조작(커리어 시작 → 경기 여러 판 → 시즌 진행)으로 재서, 줄어든 것을 숫자로 확인한 뒤 내보낸다 (모바일 강제 새로고침 대책)
 
 각 단계는 "옛 코드와 같은 값" 시험이 통과해야 다음으로 간다.
 
