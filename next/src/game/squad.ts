@@ -1,7 +1,7 @@
 // @ts-nocheck
 // 선수단 (3.0.0 7단계): 옛 js/squad.js (1군 · 2군 · 아카데미 · 생성 선수 · 명단 다시 짜기)
 //   Squad.apply를 감싸던 겹 중 안쪽 네 겹(옛 contract.js 계약 장부 · loan.js 임대 배치 + 계약 만료일 맞추기 · life.js 앞뒤 처리 · staffc.js 뒤 처리)을 한 벌로 폈다
-//   바깥 겹(genmove · prospect · fantasy · faces)은 감싸는 순서가 결과라 그 파일들 자리에서 그대로 감싼다 (옮길 때 안쪽부터 편다)
+//   바깥 겹(genmove · prospect · fantasy · faces)도 그 파일들이 모두 새것이면 apply 한 곳에서 차례대로 부른다 (flatSquad · flags.fzInject)
 //   확인: node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --next finance,contract,market,season,growth,transfer,squad
 import { flags } from './flags';
 import { cbook, sqx } from './contract';
@@ -536,13 +536,14 @@ export const Squad = {
   // ---------- 최종: 명단 다시 짜기 ----------
   // 기본 → 계약 장부 첫 정리 (옛 contract.js) → 임대 선수 배치 · 표시용 계약 만료일을 실제 계약에 맞추기 (옛 loan.js). 돌려주는 값 없음 (옛 loan 감싸기와 같게)
   //   그 바깥: 생성 선수 소속 맞추기 앞뒤(옛 genmove.js) → 2군 자동 충원(채웠으면 안쪽을 한 번 더) → 유망주 보호 되살리기(옛 prospect.js) → 판타지 강화 얹기(옛 fantasy.js)
-  //   (얼굴 그림 faces.js는 화면 파일이라 10단계까지 바깥에서 감싼다)
+  //   → 넣은 사진 바꿔 끼우기(옛 faces.js — 페이지를 다 읽은 뒤부터)
   apply() {
     const own = !!sqx.genPre;   // 사이에 옛 파일이 있으면(flatSquad 아님) 옛 방식대로 그쪽이 감싼다
     if (own) sqx.genPre();
     Squad.applyIn();
     if (own) { sqx.genPost(); if (sqx.clFill) sqx.clFill(Squad, () => { sqx.genPre(); Squad.applyIn(); sqx.genPost(); }); if (sqx.protFix) try { sqx.protFix(); } catch (e) { console.warn('[protFix]', e); } }
     if (flags.fzInject) try { Fantasy.inject(); } catch (e) { console.warn('[fantasy]', e); }
+    if (sqx.faces) sqx.faces();   // 넣은 사진 바꿔 끼우기 (옛 faces.js, 맨 바깥)
   },
   applyIn() {
     if (flags.life) try { Life.pre(); } catch (e) { console.warn('[life]', e); }   // (옛 life.js 앞 처리)

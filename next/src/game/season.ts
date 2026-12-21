@@ -8,6 +8,8 @@ import { recordsRate, recordsChampions } from './records';
 let $: any = {};
 export const ENV = ['$', '$$', 'App', 'BRACKETS', 'Career', 'Champions', 'Clock', 'Coach', 'Cond', 'CupDraft', 'Draft', 'Engine', 'Fantasy', 'Fmt', 'G', 'Ident', 'Inbox', 'Market', 'Mastery', 'Meta2', 'Player', 'Portal', 'Recap', 'Results', 'Rivalry', 'Roster', 'Schedule', 'Sim', 'Store', 'Talk', 'UI', 'Views'] as const;
 export function link(env) { $ = env; flags.season = true; }
+// 시리즈 기록 뒤 처리 (옛 lockerui · newsgen · meta2 · actlog) — 각 모듈이 넣는다 (flatSeries일 때)
+export const seriesAfter: { locker: any; news: any; meta: any; act: any } = { locker: null, news: null, meta: null, act: null };
 
 // ---------- js/season.js ----------
 export const Season = {
@@ -137,7 +139,19 @@ export const Season = {
     if ($.App.state.draft && $.App.state.draft.series && $.App.state.draft.series.key === m.id) $.App.state.draft = null;
     return series;
   },
+  // 공식전 시리즈 기록 → 그 뒤: 라커룸 교체 출전 되돌리기(옛 lockerui) → 경기 뒤 기사(옛 newsgen) → 메타 기록(옛 meta2) → 활동 기록(옛 actlog).
+  //   네 파일이 모두 새것이면(flatSeries) 여기서 차례대로, 아니면 옛 파일들이 감싼다 (seriesAfter가 비어 기록만)
   recordSeries(id, series) {
+    const A = seriesAfter; if (!A.act) return this.recordBase(id, series);
+    const had = this.st()[id];
+    this.recordBase(id, series);
+    try { A.locker(id); } catch (e) { console.warn('[locker]', e); }
+    if (had) return;
+    try { const m = $.Schedule.all.find(x => x.id === id); if (m) A.news(m); } catch (e) { console.warn('[newsgen]', e); }
+    if (this.st()[id]) try { A.meta(id, series); } catch (e) { console.warn('[meta2]', e); }
+    A.act.call(this, id, series, had);
+  },
+  recordBase(id, series) {
     const m = $.Schedule.all.find(x => x.id === id); if (!m || this.st()[id]) return;
     const sc = this.seriesScore(series), s1 = sc[m.t1] || 0, s2 = sc[m.t2] || 0;
     this.st()[id] = { e: m.event, t1: m.t1, t2: m.t2, s1, s2, w: s1 > s2 ? 1 : 2, games: series.games.filter(x => x.result).map(x => ({ win: x.result.win, t: x.result.t, k: x.result.kills, mvp: x.result.mvp, teams: x.result.teams, ...(x.result.stats && x.result.stats.length ? { s: x.result.stats } : { picks: { B: (x.picks.B || []).map(p => p.c), R: (x.picks.R || []).map(p => p.c) } }) })) };

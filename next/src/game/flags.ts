@@ -6,3 +6,6 @@ export const flags: Record<string, boolean> = {};
 // Squad.apply 바깥 겹(옛 genmove · prospect · fantasy)을 선수단 모듈에서 한 벌로 펴도 되는지: 그 사이에 감싸던 옛 파일(life · staffc · contract)이 모두 새것일 때만
 //   (하나라도 옛 파일이면 그 파일의 감싸기가 바깥에 생겨 순서가 뒤집히므로 옛 방식대로 감싼다)
 export const flatSquad = () => !!(flags.squad && flags.life && flags.staff && flags.contract);
+
+// Season.recordSeries 바깥 겹(옛 lockerui → newsgen → meta2 → actlog)을 시즌 모듈에서 한 벌로 펴도 되는지: 네 파일과 시즌이 모두 새것일 때만
+export const flatSeries = () => !!(flags.season && flags.news && flags.meta && flags.pages && flags.shell);

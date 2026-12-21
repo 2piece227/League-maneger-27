@@ -1,2 +1,46 @@
-{ "out": "next/src/ui/shell.ts", "mod": "shell", "title": "화면 바탕 (3.0.0 10단계): 이미지 · 코인 · 아바타 · 라우터 · 메뉴 · 단축키 · 바닥글 · 게임 표시 · 앱 시작 · 음악 · 얼굴 · 행동 기록 · 플레이 통계 · 세트 · 계정 · 쿠폰",
-  "files": ["js/imgfix.js", "js/coin.js", "js/avatar.js", "js/router.js", "js/nav.js", "js/hotkeys.js", "js/footer.js", "js/gameui.js", "js/cloud.js", "js/setui.js", "js/coupon.js", "js/playstats.js", "js/faces.js", "js/app.js", "js/music.js", "js/actlog.js"] }
+{
+ "out": "next/src/ui/shell.ts",
+ "mod": "shell",
+ "title": "화면 바탕 (3.0.0 10단계): 이미지 · 코인 · 아바타 · 라우터 · 메뉴 · 단축키 · 바닥글 · 게임 표시 · 앱 시작 · 음악 · 얼굴 · 행동 기록 · 플레이 통계 · 세트 · 계정 · 쿠폰",
+ "files": [
+  "js/imgfix.js",
+  "js/coin.js",
+  "js/avatar.js",
+  "js/router.js",
+  "js/nav.js",
+  "js/hotkeys.js",
+  "js/footer.js",
+  "js/gameui.js",
+  "js/cloud.js",
+  "js/setui.js",
+  "js/coupon.js",
+  "js/playstats.js",
+  "js/faces.js",
+  "js/app.js",
+  "js/music.js",
+  "js/actlog.js"
+ ],
+ "flag": true,
+ "imports": [
+  "import { flags, flatSeries } from '../game/flags';",
+  "import { seriesAfter } from '../game/season';",
+  "import { sqx } from '../game/contract';"
+ ],
+ "edits": [
+  {
+   "why": "Season.recordSeries 사슬(actlog) — 시즌 모듈의 recordSeries에서 한 벌로 (flatSeries)",
+   "old": "if (typeof $.Season !== 'undefined') { const rs = $.Season.recordSeries; $.Season.recordSeries = function (id, series) {\n      const had = this.st()[id], r = rs.apply(this, arguments);\n      try {",
+   "new": "if (typeof $.Season !== 'undefined') { const after = function (id, series, had) {   // 공식 경기 기록 뒤 (this: Season)\n      try {"
+  },
+  {
+   "why": "Season.recordSeries 사슬(actlog) 끝",
+   "old": "        } } catch (e) {}\n      return r; }; }\n",
+   "new": "        } } catch (e) {}\n    };\n      if (flatSeries()) seriesAfter.act = after;   // 시즌 모듈의 recordSeries 끝에서 (season.ts)\n      else { const rs = $.Season.recordSeries; $.Season.recordSeries = function (id, series) { const had = this.st()[id], r = rs.apply(this, arguments); after.call(this, id, series, had); return r; }; } }\n"
+  },
+  {
+   "why": "Squad.apply 맨 바깥 겹(faces) — 선수단 모듈의 apply 끝에서 한 벌로 (판타지 겹까지 펴졌을 때 = flags.fzInject)",
+   "old": "  const ap = $.Squad.apply.bind($.Squad); $.Squad.apply = (...a) => { const r = ap(...a); Faces.apply(); return r; };",
+   "new": "  if (flags.fzInject) { sqx.faces = () => Faces.apply(); return; }   // 선수단 모듈의 Squad.apply 끝에서 (squad.ts) — 옛 파일처럼 페이지를 다 읽은 뒤부터\n  const ap = $.Squad.apply.bind($.Squad); $.Squad.apply = (...a) => { const r = ap(...a); Faces.apply(); return r; };"
+  }
+ ]
+}

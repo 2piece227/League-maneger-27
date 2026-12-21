@@ -1,9 +1,12 @@
 // @ts-nocheck
 // 화면 바탕 (3.0.0 10단계): 이미지 · 코인 · 아바타 · 라우터 · 메뉴 · 단축키 · 바닥글 · 게임 표시 · 앱 시작 · 음악 · 얼굴 · 행동 기록 · 플레이 통계 · 세트 · 계정 · 쿠폰
 //   1차 옮김 (tools/port/screens.py가 만듦): 옛 파일 본문을 그대로 installN() 안에 (전역은 $.이름). 옛 파일 자리에서 불러 계산 시점 · 순서가 같다
+import { flags, flatSeries } from '../game/flags';
+import { seriesAfter } from '../game/season';
+import { sqx } from '../game/contract';
 let $: any = {};
 export const ENV = ['$', '$$', 'Act', 'App', 'Avatar', 'Backup', 'BigStore', 'Clock', 'Cloud', 'Cond', 'CupDraft', 'Data', 'Draft', 'Engine', 'FameDyn', 'Fantasy', 'Fin', 'FzEvent', 'G', 'LMHash', 'Live', 'Match', 'Music', 'NAV', 'Nav', 'Online', 'Packs', 'Play', 'Player', 'Portal', 'Ranking', 'Results', 'Rivalry', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Screens', 'Scrim', 'Season', 'Settings', 'Sim3', 'Squad', 'StaffC', 'Stats', 'Tutorial', 'UI', 'Updates', 'Vote', 'Wallet'] as const;
-export function link(env) { $ = env; }
+export function link(env) { $ = env; flags.shell = true; }
 
 // ---------- js/imgfix.js ----------
 export function install1() {
@@ -1218,6 +1221,7 @@ const Faces = {
 };
 document.addEventListener('DOMContentLoaded', () => {
   if (typeof $.Squad === 'undefined') return;
+  if (flags.fzInject) { sqx.faces = () => Faces.apply(); return; }   // 선수단 모듈의 Squad.apply 끝에서 (squad.ts) — 옛 파일처럼 페이지를 다 읽은 뒤부터
   const ap = $.Squad.apply.bind($.Squad); $.Squad.apply = (...a) => { const r = ap(...a); Faces.apply(); return r; };
 });
   return { Faces };
@@ -1655,15 +1659,16 @@ const Act = {
       const sd = $.Play.send; $.Play.send = function (leaving) { const r = sd.apply(this, arguments); Act.hourSend(leaving); Act.coins(); return r; };
     }
     // 커리어 공식 경기: 내 팀 경기만 (직접 관전 = live.js, 그 밖 = 결과만 보기). 시간 = 직접 관전한 경기의 게임 시간(초), 결과만은 0. 판타지는 판타지 보상 때 따로
-    if (typeof $.Season !== 'undefined') { const rs = $.Season.recordSeries; $.Season.recordSeries = function (id, series) {
-      const had = this.st()[id], r = rs.apply(this, arguments);
+    if (typeof $.Season !== 'undefined') { const after = function (id, series, had) {   // 공식 경기 기록 뒤 (this: Season)
       try { const m = $.Schedule.all.find(x => x.id === id), my = $.App.state && $.App.state.teamId;
         if (!had && this.st()[id] && m && my && (m.t1 === my || m.t2 === my) && !this._stale && !$.Fantasy.on()) {
           const gs = (series.games || []).filter(x => x.result), sec = Act._direct ? gs.reduce((a, x) => a + (+x.result.t || 0), 0) : 0, won = this.winner(m) === my;
           const kind = m.league === 'INTL' ? 'intl' : Act._direct ? 'official' : 'auto';
           Act.ev('match', kind, 1, sec, `${kind === 'intl' ? '국제대회' : '공식 경기'}${Act._direct ? ' · 직접 관전' : ' · 결과만'} · ${won ? '승리' : '패배'}`);
         } } catch (e) {}
-      return r; }; }
+    };
+      if (flatSeries()) seriesAfter.act = after;   // 시즌 모듈의 recordSeries 끝에서 (season.ts)
+      else { const rs = $.Season.recordSeries; $.Season.recordSeries = function (id, series) { const had = this.st()[id], r = rs.apply(this, arguments); after.call(this, id, series, had); return r; }; } }
     // 스크림 (커리어 · 판타지)
     if (typeof $.Scrim !== 'undefined') { const sf = $.Scrim.finish; $.Scrim.finish = function (id, series) {
       const s0 = this.find && this.find(id), had = s0 && s0.result, r = sf.apply(this, arguments);

@@ -1,9 +1,11 @@
 // @ts-nocheck
 // 게임 화면 (3.0.0 10단계): 관리 기록 · 밴픽 · 전술 · 중계 · 라커룸 · 훈련 · 시상 포스터 · 계약 · 행사 · 메타 · 투표
 //   1차 옮김 (tools/port/screens.py가 만듦): 옛 파일 본문을 그대로 installN() 안에 (전역은 $.이름). 옛 파일 자리에서 불러 계산 시점 · 순서가 같다
+import { flags, flatSeries } from '../game/flags';
+import { seriesAfter } from '../game/season';
 let $: any = {};
 export const ENV = ['$', '$$', 'Act', 'App', 'Awards', 'Away', 'Bonus', 'CStats', 'Career', 'Champions', 'Clock', 'Cloud', 'Club', 'CompResults', 'Cond', 'Contract', 'Coupon', 'CupDraft', 'Draft', 'Engine', 'Fantasy', 'Fmt', 'G', 'Inbox', 'JunglePet', 'Kit3', 'LMHash', 'LPL', 'Lapse', 'Lines', 'Live', 'Locker', 'Market', 'Mastery', 'Match', 'MatchLock', 'Meta2', 'Music', 'NAV', 'Nav', 'Neg', 'PStats', 'Packs', 'Patch', 'Persona', 'Player', 'Portal', 'Prospect', 'Ranking', 'Register', 'Rel', 'Results', 'Rift', 'Rivalry', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Scrim', 'Season', 'Sim', 'Sim3', 'SoloQ', 'Spells', 'Squad', 'Stats', 'Store', 'Style', 'Training', 'Traits', 'UI', 'Views', 'Vision', 'World'] as const;
-export function link(env) { $ = env; }
+export function link(env) { $ = env; flags.pages = true; }
 
 // ---------- js/adminlog.js ----------
 export function install1() {
@@ -2138,8 +2140,9 @@ Object.assign($.Locker, {
 
 // 시리즈가 끝나면 라커룸 교체를 되돌린다: 공식 경기 기록 때 + 매일 (스크림 · 중간에 그만둔 시리즈)
 (() => {
-  const rec = $.Season.recordSeries.bind($.Season);
-  $.Season.recordSeries = (id, series) => { const r = rec(id, series); try { if ($.App.state.lockerSub && $.App.state.lockerSub.key === id) $.Locker.subRestore(); } catch (e) { console.warn('[locker]', e); } return r; };
+  const after = id => { if ($.App.state.lockerSub && $.App.state.lockerSub.key === id) $.Locker.subRestore(); };   // 시리즈가 끝나면 교체 출전 되돌리기
+  if (flatSeries()) seriesAfter.locker = after;   // 시즌 모듈의 recordSeries에서 (season.ts)
+  else { const rec = $.Season.recordSeries.bind($.Season); $.Season.recordSeries = (id, series) => { const r = rec(id, series); try { after(id); } catch (e) { console.warn('[locker]', e); } return r; }; }
   $.Engine.daily.unshift(() => { const X = $.App.state.lockerSub; if (!X) return; const S = $.App.state.draft; if (!S || !S.series || S.series.key !== X.key || $.Season.seriesOver(S.series)) $.Locker.subRestore(); });
 })();
 }

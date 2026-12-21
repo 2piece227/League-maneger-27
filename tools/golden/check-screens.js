@@ -19,7 +19,8 @@ async function sweep(b, page, P, routes) {
   for (let i = 0; i < queue.length && i < MAX; i++) {
     const r = queue[i]; const before = errs.length;
     await pg.evaluate(r => Router.go(r), r); await pg.waitForTimeout(350);
-    shots[r] = { html: await pg.evaluate(() => { const b = document.querySelector('#game-body'); return (b ? b.innerHTML : document.body.innerHTML).replace(/\?v=[\w.]+/g, '?v='); }), errs: errs.slice(before) };
+    // '많이 본 화면'(pl-top)은 실제 시간을 세어 옛/옛도 달라 빼고 비교한다
+    shots[r] = { html: await pg.evaluate(() => { const b = document.querySelector('#game-body'); return (b ? b.innerHTML : document.body.innerHTML).replace(/\?v=[\w.]+/g, '?v=').replace(/<ol class="pl-top">.*?<\/ol>/gs, '<ol class="pl-top">(실제 시간)</ol>'); }), errs: errs.slice(before) };
     if (!routes) for (const x of await grab()) if (!seen.has(x) && !/^(player|team|coach|match|news|staff)-/.test(x)) { seen.add(x); queue.push(x); }
   }
   await pg.close(); return { shots, order: queue.slice(0, MAX), errs };

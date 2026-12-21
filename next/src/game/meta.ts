@@ -4,7 +4,9 @@
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 let $: any = {};
 export const ENV = ['App', 'CStats', 'Champions', 'Clock', 'Coach', 'Draft', 'Engine', 'Fmt', 'G', 'Inbox', 'Market', 'Mastery', 'Player', 'Roster', 'Schedule', 'Season', 'Sim', 'Stats', 'Store'] as const;
-export function link(env) { $ = env; }
+import { flags, flatSeries } from './flags';
+import { seriesAfter } from './season';
+export function link(env) { $ = env; flags.meta = true; }
 
 // ---------- js/patch.js ----------
 export const Patch = {
@@ -383,8 +385,9 @@ export function install2() {
     this._meta = {}; ranked.forEach(([c], i) => { this._meta[c] = Math.pow(1 - i / ranked.length, 1.6); }); this._metaK = key; return this._meta;
   };
   // 공식전 기록
-  const rec0 = $.Season.recordSeries.bind($.Season);
-  $.Season.recordSeries = function (id, series) { const had = !!this.st()[id]; const r = rec0(id, series); if (!had && this.st()[id]) { try { Meta2.record(id, series); } catch (e) { console.warn('[meta2]', e); } } return r; };
+  if (flatSeries()) seriesAfter.meta = (id, series) => Meta2.record(id, series);   // 시즌 모듈의 recordSeries에서 (season.ts)
+  else { const rec0 = $.Season.recordSeries.bind($.Season);
+  $.Season.recordSeries = function (id, series) { const had = !!this.st()[id]; const r = rec0(id, series); if (!had && this.st()[id]) { try { Meta2.record(id, series); } catch (e) { console.warn('[meta2]', e); } } return r; }; }
   $.Engine.on(today => { if ($.App.state.teamId && $.Champions.list && $.Schedule.events) { try { Meta2.daily(today); } catch (e) { console.warn('[meta2]', e); } } });
 })();
 }

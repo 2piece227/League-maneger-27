@@ -100,7 +100,7 @@
    - 게임 계산 쪽 옛 파일은 여기까지 다 옮겼다. 남은 옛 파일은 경기 엔진(5단계 모듈이 있고, 화면에 붙이는 것은 10단계) · 세이브(save · backup → 8단계) · 판타지 · 온라인 · 랭킹 · 지갑(fantasy · packs · fz* · online* · ranking · wallet · guard → 9단계) · 화면 · 바탕(ui · nav · router · updates · live · draftui · lockerui · tutorial 등 → 10단계)
    - ✅ Squad.apply 바깥 겹 (2026-12-21): 옛 genmove(생성 선수 소속 앞뒤 · 2군 자동 충원) · prospect(유망주 보호 되살리기) · fantasy(강화 얹기) 감싸기를 `squad.ts`의 `Squad.apply` 한 곳에서 차례대로 부른다. 사이에 감싸던 파일(life · staffc · contract)이 하나라도 옛 파일이면 옛 방식대로 감싼다(`flatSquad()`, 순서가 뒤집히지 않게). 400일 같음 (관리자 빌드 · squad만 · contract+squad+fantasy · +life+staff) · 생성 선수 소속 뒤 처리를 빼면 2026-11-26에서 어긋남. faces는 화면 파일이라 10단계에서
      - 옮기며 찾은 것: 2군 화면 '자동 충원' 버튼의 onclick 글자 안 `Router`가 옮기는 도구에서 `$.Router`로 바뀌어 눌러도 꺼지지/켜지지 않았다(관리자 빌드만) → 원래대로. 다른 문자열에는 같은 경우 없음 (TypeScript 파서로 전체 확인)
-   - 다음: Season.recordSeries 사슬(lockerui → newsgen → meta2 → actlog: 한 사슬이라 같이 펴야 순서가 그대로 — lockerui가 화면 파일이라 10단계와 같이)
+   - ✅ Season.recordSeries 사슬 → 10단계에서 폈다
 8. **세이브**: 버전 + 변환 단계 · 계정에 묶기 (비로그인은 이 기기 전용)
    - ✅ (지금 게임에 먼저, 2026-12-21) 계정에 묶기: 다른 계정 · 로그아웃 상태에서는 그 계정에 묶인 저장이 목록에 안 보이고 불러올 수도 없다. 판타지 칸은 계정이 바뀌면 그 계정 것과 바꿔 끼운다(다른 계정 것은 `lm27.save.x.fz.<계정>`에 보관). 게임 중에 계정이 바뀌면 저장하고 처음 화면으로. 백업 코드에서 로그인 정보(`lm27.cloud…`) · 다른 계정 저장을 뺐다 (`js/save.js` · `cloudsave.js` · `backup.js` · `cloud.js`)
    - ✅ 새 구조로 옮김 (2026-12-21) `next/src/game/save.ts`: save · backup · cloudsave · keepsave (그대로 옮김). 400일 같음 · 날짜 계산(Store.addDays)을 바꾸면 2026-11-26에 어긋남
@@ -127,7 +127,11 @@
      - 옮기며 찾은 것: 도구가 `fetch`를 게임 전역으로 알아 `$.fetch`로 바꿔, 음악 폴더 목록을 못 읽고(조용히 실패) 곡 수가 달라져 그 뒤 난수가 모두 어긋났다 → 도구에서 `fetch`는 그대로 두게 고침 (브라우저 함수 중 겹치는 이름은 fetch 하나뿐인 것 확인)
      - 남은 옛 파일 (일부러 둠): beta.js(맨 앞 이동) · mock-data · lz-string · ui.js(`$` 이름이 모듈의 `$`와 겹침) · sha.js(비밀 코드 해시) · dmath.js(var) · riftwalk · brackets-data(자료) · kits3/hud.js(엔진 조립 뒤 자리) · presence.js(태그의 data-r을 읽음) · legacy.js(과거 모드 — 다른 작업이 베타에서 진행 중)
    - 옮긴 옛 파일이 베타에서 바뀌면: `node tools/next-build.js <베타 폴더>`가 '옮긴 뒤 바뀐 옛 파일'을 알려 준다 (`tools/port/sources.json` 해시와 비교). 그 변경을 next/src에 옮기고 정답지 · 화면 비교로 확인한 뒤 `--stamp`로 해시를 다시 적는다. 화면 파일은 `python3 tools/port/screens.py tools/port/specs-ui/<묶음>.json`으로 다시 만들면 된다
-   - 다음: 화면 파일의 겹(Season.recordSeries 사슬 · faces의 Squad.apply · patch.js의 Sim.create) 펴기 · 새 화면(과거 모드 선택 · 시즌 카드)부터 React
+   - ✅ 겹 펴기 (2026-12-21)
+     - Season.recordSeries: 옛 lockerui(교체 출전 되돌리기) → newsgen(경기 뒤 기사) → meta2(메타 기록) → actlog(활동 기록) 감싸기를 `season.ts`의 recordSeries 한 곳에서 차례대로 (`flatSeries()`: 다섯 모듈이 모두 새것일 때만). 400일 같음 (관리자 빌드 · season+news+meta만(옛 방식) · +shell+pages(편 방식)) · 기사 처리를 빼면 2027-01-25 `st.ng`에서 어긋남
+     - Squad.apply 맨 바깥 faces(넣은 사진): 선수단 apply 끝에서 (페이지를 다 읽은 뒤부터 — 옛 파일과 같게). 사진 넣기 → 명단 다시 짜기 → 원래대로가 옛/새 같음
+     - 화면 모듈을 손볼 때는 `tools/port/specs-ui/*.json`의 `edits`에 적는다 → screens.py로 다시 만들어도 남고, 옛 파일이 바뀌어 고칠 곳이 사라지면 도구가 멈춘다
+   - 다음: patch.js의 Sim.create 감싸기 빼기(엔진 쪽) · 새 화면(과거 모드 선택 · 시즌 카드)부터 React
 11. **과거 모드** (2~9와 같이 진행 가능): `docs/past-seasons-plan.md` (브랜치 `claude/optimistic-gates-zmhwz4`) — 자료 수집은 사용자 PC
 12. **확인 → 관리자 빌드 → 베타 → 메인**
     - 휴대폰 메모리 측정: 지금 베타와 새 구조를 같은 조작(커리어 시작 → 경기 여러 판 → 시즌 진행)으로 재서, 줄어든 것을 숫자로 확인한 뒤 내보낸다 (모바일 강제 새로고침 대책)

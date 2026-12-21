@@ -13,7 +13,7 @@ export function link(env) { $ = env; flags.contract = true; }
 // 계약 장부 채우기 (install1에서 만든다)
 export const cbook: { run: any } = { run: null };
 // 옛 genmove.js · prospect.js의 Squad.apply 감싸기 — 선수단 모듈이 있으면 그쪽 apply에서 한 벌로 부른다
-export const sqx: { genPre: any; genPost: any; clFill: any; protFix: any } = { genPre: null, genPost: null, clFill: null, protFix: null };
+export const sqx: { genPre: any; genPost: any; clFill: any; protFix: any; faces: any } = { genPre: null, genPost: null, clFill: null, protFix: null, faces: null };   // faces: 옛 faces.js (shell 모듈이 넣는다)
 const teamOf = pid => { const h = $.Player.find(pid); return h && !h.p.free ? h : null; };
 const gen = () => $.Squad.gen(), my = () => $.App.state.teamId;
 

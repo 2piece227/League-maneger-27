@@ -5,7 +5,9 @@
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 let $: any = {};
 export const ENV = ['App', 'Champions', 'Clock', 'Draft', 'Engine', 'Fmt', 'G', 'Market', 'Match', 'PStats', 'Player', 'Results', 'Rivalry', 'Roster', 'Schedule', 'Season', 'Sim', 'Store'] as const;
-export function link(env) { $ = env; }
+import { flags, flatSeries } from './flags';
+import { seriesAfter } from './season';
+export function link(env) { $ = env; flags.news = true; }
 
 // ---------- js/newsgen.js ----------
 export const NewsGen = {
@@ -249,7 +251,8 @@ export const Recap = {
 // js/newsgen.js 자리
 export function install1() {
 $.Engine.on(today => { try { NewsGen.day(today); } catch (e) { console.warn('[newsgen]', e); } });
-(() => { const rec = $.Season.recordSeries.bind($.Season); $.Season.recordSeries = (id, series) => { const had = !!($.App.state.season || {})[id]; rec(id, series); if (had) return; try { const m = $.Schedule.all.find(x => x.id === id); if (m) NewsGen.after(m); } catch (e) { console.warn('[newsgen]', e); } }; })();
+if (flatSeries()) seriesAfter.news = m => NewsGen.after(m);   // 시즌 모듈의 recordSeries에서 (season.ts)
+else (() => { const rec = $.Season.recordSeries.bind($.Season); $.Season.recordSeries = (id, series) => { const had = !!($.App.state.season || {})[id]; rec(id, series); if (had) return; try { const m = $.Schedule.all.find(x => x.id === id); if (m) NewsGen.after(m); } catch (e) { console.warn('[newsgen]', e); } }; })();
 }
 // js/newsgen2.js 자리
 export function install2() {}   // (옛 newsgen2의 감싸기는 NewsGen 안에서 한 벌)
