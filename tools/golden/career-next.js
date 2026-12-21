@@ -199,6 +199,23 @@ const TABLE = {
       '/js/keepsave.js': '__GAME.save.install4();',
     },
   },
+  fantasy: {   // 판타지 · 카드팩 · 온라인 대전 · 랭킹 · 서버 지갑 · 조작 감지 (9단계, 1차 그대로)
+    link: '__GAME.fantasy.link(__GAME.lazyGlobals(__GAME.fantasy.ENV));',
+    files: {
+      '/js/packs.js': 'const PackFX = __GAME.fantasy.PackFX, Packs = __GAME.fantasy.Packs; __GAME.fantasy.install1();',
+      '/js/fantasy.js': 'const Fantasy = __GAME.fantasy.Fantasy, FzEvent = __GAME.fantasy.FzEvent; __GAME.fantasy.install2();',
+      '/js/fzai.js': 'const FzAI = __GAME.fantasy.FzAI; __GAME.fantasy.install3();',
+      '/js/online.js': 'const Online = __GAME.fantasy.Online; __GAME.fantasy.install4();',
+      '/js/online-match.js': '__GAME.fantasy.install5();',
+      '/js/ranking.js': 'const Ranking = __GAME.fantasy.Ranking; __GAME.fantasy.install6();',
+      '/js/wallet.js': 'const Wallet = __GAME.fantasy.Wallet; __GAME.fantasy.install7();',
+      '/js/fzsrv.js': 'const FzSrv = __GAME.fantasy.FzSrv; __GAME.fantasy.install8();',
+      '/js/fzverify.js': 'const FzVer = __GAME.fantasy.FzVer; __GAME.fantasy.install9();',
+      '/js/fzdraw.js': 'const FzDraw = __GAME.fantasy.FzDraw; __GAME.fantasy.install10();',
+      '/js/fzduel.js': '__GAME.fantasy.install11();',
+      '/js/guard.js': 'const Guard = __GAME.fantasy.Guard; __GAME.fantasy.install12();',
+    },
+  },
 };
 exports.TABLE = TABLE;
 exports.build = (names, root) => {

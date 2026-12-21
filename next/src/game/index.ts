@@ -25,3 +25,4 @@ export * as world from './world';
 export * as base from './base';
 export * as engine from '../engine/index';
 export * as save from './save';
+export * as fantasy from './fantasy';
