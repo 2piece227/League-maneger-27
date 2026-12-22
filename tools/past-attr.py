@@ -15,6 +15,12 @@ PD = os.path.join(ROOT, 'past')
 J = lambda f: json.load(open(f, encoding='utf8'))
 ST = J(os.path.join(PD, f'{Y}-stats.json'))['players']
 BASE = J(os.path.join(PD, f'{Y}.json'))['players']
+EMF = os.path.join(PD, f'{Y}-emea.json')   # LEC 2군 (tools/scrape/past-emea.mjs): our = 2군 선수, 나머지는 표준화에만 쓴다
+EM = J(EMF) if os.path.exists(EMF) else {'years': {}, 'info': {}}
+have = {s['link'].lower() for s in ST}
+for s in EM['years'].get(str(Y), []):
+    if s['link'].lower() in have: continue
+    ST.append({**s, **EM['info'].get(s['link'], {}), 'fit': not s.get('our')})
 FIX = {k: v['ovr'] for k, v in J(os.path.join(PD, f'{Y}-ovr.json'))['players'].items() if v.get('ovr') is not None}
 AUTO = J(os.path.join(PD, f'{Y}-auto.json'))['detail']
 LG = J(os.path.join(ROOT, 'leagues.json'))
@@ -51,6 +57,7 @@ for p in BASE:
 rows = []
 for s in ST:
     if s.get('role') not in S: continue
+    if s.get('fit'): rows.append({'id': None, 's': s, 'role': s['role'], 'lvl': 'fit', 'lgkey': s['league'], 'tier': LG['circuits'][s['league']], 'rep': 2}); continue
     # 1군 카드({YEAR}.json)가 있는 선수는 그 id (2군에서 더 많이 뛴 선수도 같은 사람). 없으면 새 id, 다른 사람과 겹치면 리그 · cl을 붙인다
     #   (예: 2022 Hoya(DWG KIA) · HOYA(TT) 가 원본에서 같은 id)
     pid = (id1.get(s['link'].lower()) or (None,))[0] or f"{yy}-{slug(s['link'] if s['lvl'] == 'first' else (s.get('name') or s['link']))}"
@@ -104,6 +111,7 @@ for r in rows:
     r['pi'] = sum(w * r['z'][k] for k, w in W[r['role']].items()) + (r['rep'] - 3) * REPW + intl_bonus(r) + r['ex']
     r['pi'] -= .8 * max(0, 1 - r['s']['g'] / FEW)   # 과거 시즌: 적게 뛴 선수 감점 (attr-auto.py 는 기록이 아예 없을 때만 -.8)
 
+rows = [r for r in rows if r['lvl'] != 'fit']
 # ---------- 기준 선수로 눈금 (attr-auto.py 와 같게: 최소제곱 · 최소 기울기 6 · 리그 보정) ----------
 anc = [r for r in rows if r['id'] in FIX]
 xs, ys = [r['pi'] for r in anc], [FIX[r['id']] for r in anc]
@@ -161,6 +169,6 @@ cl = [{'id': r['id'], 'name': r['s'].get('name') or r['s']['link'], 'realName': 
        'team': r['s']['team'], 'circuit': r['lgkey'], 'nation': r['s'].get('nation'), 'birthdate': r['s'].get('birth'), 'link': r['s']['link'], 'g': r['s']['g']} for r in rows if r['lvl'] == 'cl']
 J2 = lambda name, obj: json.dump(obj, open(os.path.join(PD, f'{Y}-{name}.json'), 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
 J2('attrs', {'year': Y, 'note': '과거 시즌 능력치 (tools/past-attr.py, 지금 선수용 attr-auto.py 와 같은 방식 + 꾸준함 · 올프로 · 우승). 기준 선수는 OVR만 정한 값', 'scale': {'a': round(a, 2), 'b': round(b, 2)}, 'players': out})
-J2('cl', {'year': Y, 'note': '2군 선수 명단 (LCK CL · LDL · NA Academy). tools/past-attr.py', 'players': cl})
+J2('cl', {'year': Y, 'note': '2군 선수 명단 (LCK CL · LDL · NA Academy · LEC 2군). tools/past-attr.py', 'players': cl})
 print(f'눈금: OVR = {a:.1f} + {b:.2f} x 지수 (기준 {len(anc)}명) / 1군 {sum(r["lvl"] == "first" for r in rows)} · 2군 {len(cl)}')
 print('기준 선수 (정한 값 / 공식 값):', ', '.join(f"{r['s']['link']} {FIX[r['id']]}/{round(a + b * r['pi'] * r['tier']['scale'] + r['tier']['off'])}" for r in sorted(anc, key=lambda r: -FIX[r['id']])))
