@@ -469,28 +469,44 @@ export const Fantasy: Dict = {
   departures(t: any) { return [...t.players.filter((p: any) => p.role !== 'COACH').map((p: any) => ({ p })), ...(t.staff || []).map((s: any) => ({ p: { ...s, role: 'COACH' } }))]; },
   async start() {
     await Packs.load(); if (typeof $.Traits !== 'undefined') $.Traits.load();
-    this.S = this.setupLoad() || { step: 1, lg: 'LCK', team: null, slots: {}, staff: null, lucky: this.ROLES[Math.floor(Math.random() * 5)] };   // lucky: 스타터 5개 중 한 라인은 OVR 80+ 확정 (어느 라인인지는 비밀)
-    this.st = openSetupStage(this); this.ov = this.st.el; this.draw();
+    this.S = this.setupLoad() || this.fresh();
+    this.st = openSetupStage(this); this.ov = this.st.el; this.draw(); this.resume();
+  },
+  fresh() { return { step: 1, lg: 'LCK', team: null, slots: {}, staff: null, lucky: this.ROLES[Math.floor(Math.random() * 5)] }; },   // lucky: 스타터 5개 중 한 라인은 OVR 80+ 확정 (어느 라인인지는 비밀)
+  dev() { return typeof $.Coupon !== 'undefined' && $.Coupon.isDev(); },
+  // 창단을 하다 만 저장(새로고침 · 앱 종료): 서버의 안 연 스타터 팩 · 받은 카드와 맞으면 이어서, 맞지 않으면 팀 선택부터 (js/fzdraw.js resume)
+  resume() {
+    const S = this.S; if (S.step !== 2 || (!S.srv && this.dev())) return;
+    S.wait = FzDraw.resume(S).then((ok: any) => {
+      S.wait = null; if (ok !== false || this.S !== S || !this.ov) return;
+      this.S = this.fresh(); this.draw(); $.UI.toast('이어서 할 창단 기록이 없어 팀 선택부터 다시 시작해요', 4000);
+    });
+  },
+  // 서버 창단이 확인된 뒤에 go() — 확인 중이면 기다리고, 연결이 안 되면 알린다
+  ready(go: any) {
+    const S = this.S; if (!S.wait && (S.srv || this.dev())) return go();
+    if (!S.wait) this.resume();
+    return S.wait.then(() => { if (this.S !== S || !this.ov) return; if (S.srv) return go(); $.UI.toast('서버에 연결할 수 없어요 — 잠시 후 다시 시도해 주세요', 3500); });
   },
   close() { PackFX.stopBgm(); if (this.st) this.st.close(); this.ov = this.st = null; },
   // 창단 진행은 브라우저에 남긴다: 스타터 팩 결과가 마음에 안 든다고 닫거나 새로고침해서 다시 뽑지 못하게 (무한 리세마라 방지)
   //   카드는 id만 — 다시 열 때 팩 후보에서 찾는다
   SETUP: 'lm27.fzSetup',
   setupSave() {
-    const S = this.S; if (!S) return; const id = (c: any) => c && { id: c.id, icon: c.icon ? 1 : 0, staff: c.staff ? 1 : 0 };
-    try { localStorage.setItem(this.SETUP, JSON.stringify({ step: S.step, lg: S.lg, team: S.team, lucky: S.lucky, slots: Object.fromEntries(Object.entries(S.slots).map(([r, c]: any) => [r, id(c)])), staff: S.staff ? S.staff.map(id) : null })); } catch (e: any) {}
+    const S = this.S; if (!S) return; const id = (c: any) => c && { id: c.id, icon: c.icon ? 1 : 0, staff: c.staff ? 1 : 0, u: c._u };   // u: 서버 카드 번호
+    try { localStorage.setItem(this.SETUP, JSON.stringify({ step: S.step, srv: S.srv, lg: S.lg, team: S.team, lucky: S.lucky, slots: Object.fromEntries(Object.entries(S.slots).map(([r, c]: any) => [r, id(c)])), staff: S.staff ? S.staff.map(id) : null })); } catch (e: any) {}
   },
   findCard(x: any) { if (!x) return null; if (String(x.id).startsWith('mat-')) return Packs.matOf(x.id); const P = Packs.pool(); if (String(x.id).startsWith('rs27-')) return P.rs.find((c: any) => c.id === x.id) || null; return (x.staff ? P.staff : x.icon ? P.icon : P.live).find((c: any) => c.id === x.id) || P.all.find((c: any) => c.id === x.id) || null; },
   setupLoad() {
     let o: any = null; try { o = JSON.parse((localStorage.getItem(this.SETUP) as any)); } catch (e: any) {} if (!o || !o.lucky) return null;
-    const slots: Dict = {}; Object.entries(o.slots || {}).forEach(([r, x]: any) => { const c = this.findCard(x); if (c) slots[r] = c; });
-    const staff = o.staff ? o.staff.map((x: any) => this.findCard(x)).filter(Boolean) : null;
-    return { step: o.step || 1, lg: o.lg || 'LCK', team: o.team || null, lucky: o.lucky, slots, staff: staff && staff.length ? staff : null };
+    const card = (x: any) => { const c = this.findCard(x); return c && x.u ? { ...c, _u: x.u } : c; };
+    const slots: Dict = {}; Object.entries(o.slots || {}).forEach(([r, x]: any) => { const c = card(x); if (c) slots[r] = c; });
+    const staff = o.staff ? o.staff.map((x: any) => card(x)).filter(Boolean) : null;
+    return { step: o.step || 1, srv: o.srv, lg: o.lg || 'LCK', team: o.team || null, lucky: o.lucky, slots, staff: staff && staff.length ? staff : null };
   },
   draw() { this.setupSave(); this.st.redraw(); },
   open(id: any, after: any) {
     if (this.S.srv) return FzDraw.setupOpen(id, after);   // 서버가 스타터 팩을 뽑는다 (js/fzdraw.js)
-    if (!(typeof $.Coupon !== 'undefined' && $.Coupon.isDev())) { $.UI.toast('서버에 연결된 뒤 열 수 있어요 — 창단을 다시 눌러 주세요', 3500); return after && after(); }   // 서버 전용: 관리자만 브라우저에서
     const key = id === 'staff-start' ? 'STAFF' : id.slice(6), pk: Dict = { ...Packs.mk(id), ...(key === this.S.lucky ? { sure: [80] } : {}) };
     const got = Packs.open(pk); if (got[0]) { if (key === 'STAFF') this.S.staff = got; else this.S.slots[key] = got[0]; } this.setupSave();   // 결과는 연출 전에 확정 · 저장
     Packs.play(pk, got, () => { if (this.ov) this.draw(); if (after) after(); });
@@ -498,7 +514,7 @@ export const Fantasy: Dict = {
   // 창단하기 (b: 누른 단추). 서버를 쓰면 여기서 새 판타지 지갑 · 스타터 팩
   found(b: any) {
     const S = this.S; b.disabled = true;
-    return FzDraw.found(S).then(() => { if (!S.srv && !(typeof $.Coupon !== 'undefined' && $.Coupon.isDev())) { b.disabled = false; return $.UI.toast('서버에 연결할 수 없어 창단할 수 없어요 — 잠시 후 다시 시도해 주세요', 4000); } S.step = 2; this.setupSave(); this.draw(); });
+    return FzDraw.found(S).then(() => { if (!S.srv && !this.dev()) { b.disabled = false; return $.UI.toast('서버에 연결할 수 없어 창단할 수 없어요 — 잠시 후 다시 시도해 주세요', 4000); } S.step = 2; this.setupSave(); this.draw(); });
   },
   // 남은 팩을 하나씩 차례로 (연출은 각각)
   openAll() {
@@ -1695,7 +1711,19 @@ export const FzDraw: Dict = {
       S.srv = 1; S.lucky = d.lucky;   // 행운 라인(80+ 확정)도 서버가 정한다
     } catch (e: any) { /* 서버를 못 쓰면 예전처럼 브라우저가 뽑는다 */ }
   },
+  // 하다 만 창단이 서버 기록과 맞나: 이미 연 자리의 카드가 서버에 있고, 남은 자리의 스타터 팩이 안 열린 채로 있으면 true (연결이 안 되면 undefined)
+  async resume(S: any) {
+    try {
+      await $.Cloud.ensure();
+      const st = await $.Cloud.call('fz_state3'); if (!st || !st.ok) return;
+      const own: any[] = [...Object.values(S.slots), ...(S.staff || [])], left = [...Fantasy.ROLES.filter((r: any) => !S.slots[r]).map((r: any) => 'start-' + r), ...(S.staff ? [] : ['staff-start'])];
+      const ok = own.every(c => c._u && (st.cards || {})[c._u]) && left.every(k => (st.ent || {})[k] > 0);
+      if (ok) { S.srv = 1; Fantasy.setupSave(); }
+      return ok;
+    } catch (e: any) { /* 연결 안 됨 — 저장은 그대로 두고 다음에 다시 */ }
+  },
   async setupOpen(id: any, after: any) {
+    if (this._so) return; this._so = 1;   // 응답을 기다리는 동안 두 번 눌러도 한 번만 (두 번째가 '받지 않은 팩'으로 거절 · 기록되지 않게)
     const S = Fantasy.S, key = id === 'staff-start' ? 'STAFF' : id.slice(6);
     try {
       const d = await $.Cloud.call('fz_open_ent', { p_pack: id, p_n: 1, p_choose: null });
@@ -1703,6 +1731,7 @@ export const FzDraw: Dict = {
       const got = this.cards(d.cards); if (got[0]) { if (key === 'STAFF') S.staff = got; else S.slots[key] = got[0]; } Fantasy.setupSave();
       Packs.play(Packs.mk(id), got, () => { if (Fantasy.ov) Fantasy.draw(); if (after) after(); });
     } catch (e: any) { this.fail(null, e); if (after) after(); }
+    finally { this._so = 0; }
   },
 };
 
