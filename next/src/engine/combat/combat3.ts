@@ -135,8 +135,8 @@ export const install = (env: Dict) => {
     // 유형 × 포지션별 평타 가동률 보정 (v3 173명 300판: 원딜 바텀 +25% · 탱커 정글 +34% · 돌진형 정글 +25% · 탱커 탑 +19% · 돌진형 미드 +37%, 평타 몫 37~67%)
     UP_R: { 'adc.BOT': .65, 'tank.JGL': .45, 'dive.JGL': .55, 'tank.TOP': .55, 'dive.MID': .5 },   // 1차(.75 · .6 · .65 · .75 · .7)로는 +16~36%가 남음
     // v3.5: 바텀에만 있던 원딜 보정을 다른 라인에도 (탑 베인 82% 승 · DPM 944, 실제 652) · 탑 브루저/돌진형 (탑 DPM +18%)
-    UP_R35: { 'adc.TOP': .6, 'adc.MID': .65, 'bruiser.TOP': .75, 'dive.TOP': .7, 'adc.BOT': .6 },
-    UP_C35: { Caitlyn: .7, Ashe: .85, Yunara: .9 },
+    UP_R35: { 'adc.TOP': .6, 'adc.MID': .65, 'bruiser.TOP': .68, 'dive.TOP': .62, 'adc.BOT': .6 },
+    UP_C35: { Sion: .55, Caitlyn: .7, Ashe: .85, Yunara: .9 },
     UP_SUP_T: .2,   // 탱커 · 돌진형 서폿 (라칸 · 알리스타 · 노틸러스 +46~61%였음)
     UP_SUP: .7,   // 유틸 서폿 평타 가동률 (.5에서 룰루 -54% · 바드 -48%)
     ENG_SUP: { Rakan: 1, Thresh: 1 },   // 쓰레쉬: 유틸로 묶여 평타 · 스킬 보정을 받아 +142%였음   // 유형이 탱커 · 돌진형이 아니어도 이니시 서폿으로 묶는 챔피언 (라칸 +75%였음)
@@ -374,7 +374,9 @@ export const install = (env: Dict) => {
       const tif = m <= 15 ? 0 : Math.min(.5, (Math.min(m, 30) - 15) * 2 * .00425 + Math.max(0, Math.min(m, 45) - 30) * 2 * .003 + Math.max(0, m - 45) * 2 * .0145);
       return b * (1 + tif);
     },
+    GATE35: { o14: .4, out: 3, in25: 1.8 },   // v3.5: 미니언 없이 치지 않는 만큼, 웨이브와 함께 칠 때 더 빨리
     GATE: { o14: .35, out: 1.3, in25: .8 },   // 외곽 포탑 피해 보정 (14분 전 · 뒤). v1 · v2는 1 · 2.5 → 14분 포탑 0.9개 (LCK 0.2)
+    TRADE35: .06, GANK35: 9.5,   // v3.5 라인전 교전 확률 · 갱을 거는 거리
     TRADE0: .03,   // 라인전 교전(10초마다) 기본 확률. v2 .018 — LCK 0~14분 킬 6.1인데 v3는 3.5
 
     // 10초마다 체력 회복 (최대 체력 대비): 실제 재생 10초어치 + REGEN_X
@@ -383,7 +385,7 @@ export const install = (env: Dict) => {
     GANK_R: 7.5,
     gankTick(g: Game, p: any) {
       const h = p.jq && p.jq[0]; if (!h || h.kind !== 'gank' || p.dead || p.recall || (p.cc || 0) > g.t || g.fights.some((f: any) => f.mem.has(p))) return;
-      const e = h.e; if (e.dead || e.recall || Sim.dist(p.pos, e.pos) > this.GANK_R || !Rift.los(p.pos, e.pos)) return;
+      const e = h.e; if (e.dead || e.recall || Sim.dist(p.pos, e.pos) > (Sim.V35 ? this.GANK35 : this.GANK_R) || !Rift.los(p.pos, e.pos)) return;
       if (Sim.danger(g, p.side, e.pos) && !h.dive) return;
       Sim.gankHit(g, p, h);
     },
