@@ -1,13 +1,13 @@
-// @ts-nocheck
 // 챔피언 숙련도 · 솔랭 (3.0.0 7단계): 옛 js/mastery-model.js + mastery.js + soloq.js
 //   그대로 감싸는 것: practice(SoloQ.pracOn · render · Mastery.soloDay) · genpool(Mastery.mains · load · refresh) · online-match(Mastery.pool) — 그 파일을 옮길 때 편다. 화면(Views)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import type { Dict } from '../engine/types';
 let $: any = {};
 export const ENV = ['$', '$$', 'App', 'Attributes', 'Champions', 'Clock', 'Coach', 'Contract', 'Draft', 'Engine', 'Fantasy', 'Fmt', 'G', 'Market', 'Packs', 'Player', 'Portal', 'Roster', 'Schedule', 'Store', 'Traits', 'UI', 'Views'] as const;
-export function link(env) { $ = env; }
+export function link(env: any) { $ = env; }
 
 // ---------- js/mastery-model.js ----------
-export const MasteryModel = {
+export const MasteryModel: Dict = {
   A: 3.83,
   K: 10,
   SOLO_XP: 0.2,   // 솔랭 1판
@@ -16,25 +16,25 @@ export const MasteryModel = {
 
   // 실제 솔랭 기록이 없으므로 대회에서 꺼낸 챔피언은 그만큼 솔랭으로도 연습했다고 추정한다.
   // TODO: 기능 연결 — 게임 안 솔랭·스크림 시뮬레이션 결과로 누적
-  estSoloGames(proGames) { return 30 + proGames * 8; },
+  estSoloGames(proGames: any) { return 30 + proGames * 8; },
 
   // 경기력 계수: 승률(표본 보정)과 KDA
-  perf(g, w, k, d, a) {
+  perf(g: any, w: any, k: any, d: any, a: any) {
     const wr = (w + 5) / (g + 10);
     const kda = (k + a) / Math.max(1, d);
     return Math.max(0.6, Math.min(1.4, 1 + (wr - 0.5) * 1.6 + Math.max(-0.2, Math.min(0.2, (kda - 3) * 0.07))));
   },
 
-  xpOf(e, mods = {}) {
+  xpOf(e: any, mods: any = {}) {
     const solo = e.solo != null ? e.solo : this.estSoloGames(e.g);
     return solo * this.SOLO_XP * (mods.soloMul || 1)
       + e.g * this.PRO_XP * this.perf(e.g, e.w, e.k, e.d, e.a) * (mods.proMul || 1);
   },
-  level(xp) { return Math.min(this.MAX, this.A * Math.log1p(xp / this.K)); },
-  xpFor(level) { return this.K * Math.expm1(level / this.A); },
+  level(xp: any) { return Math.min(this.MAX, this.A * Math.log1p(xp / this.K)); },
+  xpFor(level: any) { return this.K * Math.expm1(level / this.A); },
 
   // e: { g, w, k, d, a, solo? } → { xp, value, level, next(0~1), need }
-  calc(e, mods) {
+  calc(e: any, mods: any) {
     const xp = this.xpOf(e, mods);
     const value = this.level(xp);
     const level = Math.floor(value);
@@ -49,10 +49,10 @@ export const MasteryModel = {
 };
 
 // ---------- js/mastery.js ----------
-export const Mastery = {
+export const Mastery: Dict = {
   _pools: null,
   get pools() { this.sync(); return this._pools; },   // 어디서 읽어도 지금 커리어 기록과 맞춘다
-  set pools(v) { this._pools = v; },
+  set pools(v: any) { this._pools = v; },
   meta: null,
   selId: null,
   sort: 'm',
@@ -61,8 +61,8 @@ export const Mastery = {
     if (!this._p) {
       this._p = Promise.all([
         $.Champions.load(),
-        fetch('data/champion-pools.json').then(r => r.ok ? r.json() : { pools: {}, meta: {} }).catch(() => ({ pools: {}, meta: {} })),
-      ]).then(([, d]) => { this.base = d.pools || {}; this.meta = d.meta; this.merge(); this.recalc(); });
+        fetch('data/champion-pools.json').then((r: any) => r.ok ? r.json() : { pools: {}, meta: {} }).catch(() => ({ pools: {}, meta: {} })),
+      ]).then(([, d]: any) => { this.base = d.pools || {}; this.meta = d.meta; this.merge(); this.recalc(); });
     }
     return this._p;
   },
@@ -73,20 +73,20 @@ export const Mastery = {
     const M = MasteryModel, T = typeof $.Traits !== 'undefined' && $.Traits.cfg ? $.Traits : null;
     for (const [pid, list] of Object.entries(this.pools)) {
       const solo = T ? T.fx(pid, 'soloqXp', 1) : 1, xr = T && T.fx(pid, 'xpRole', null), fast = T && T.fx(pid, 'xpFast17', null), plus = T ? T.fx(pid, 'mastery', 0) : 0;
-      list.forEach(e => {
+      (list as any).forEach((e: any) => {
         const pos = (($.Champions.byId[e.c] || {}).positions || [])[0];
         let mul = xr && pos === xr[0] ? xr[1] : 1;
         if (fast && pos === fast[0] && M.calc(e).value < 17) mul *= fast[1];
         const r = M.calc(e, { soloMul: solo * mul, proMul: mul });
         e.xp = r.xp; e.mv = Math.min(M.MAX, r.value + plus); e.m = Math.min(M.MAX, r.level + plus); e.next = r.next; e.need = r.need; e.sig = false;
       });
-      list.sort((a, b) => b.mv - a.mv || b.g - a.g);
-      list.filter(e => e.m >= M.SIG_MIN).slice(0, M.SIG_MAX).forEach(e => { e.sig = true; });
+      (list as any).sort((a: any, b: any) => b.mv - a.mv || b.g - a.g);
+      (list as any).filter((e: any) => e.m >= M.SIG_MIN).slice(0, M.SIG_MAX).forEach((e: any) => { e.sig = true; });
     }
   },
 
   // 다음 단계까지 진행도
-  progress(e) {
+  progress(e: any) {
     if (e.m >= MasteryModel.MAX) return '<div class="ms-next max"><i style="width:100%"></i></div>';
     return `<div class="ms-next" title="다음 단계(${e.m + 1})까지 ${Math.round(e.next * 100)}% · 대회 약 ${Math.max(1, Math.ceil(e.need / MasteryModel.PRO_XP))}판 필요"><i style="width:${Math.round(e.next * 100)}%"></i></div>`;
   },
@@ -95,19 +95,19 @@ export const Mastery = {
   //   원본(data/champion-pools.json, 2024년 이후 실제 기록)은 그대로 두고, 게임에서 쌓인 판수를 App.state.mx에 따로 모아 합친다.
   //   예전에는 숙련도가 처음 계산된 뒤로 공식전 · 솔랭을 아무리 해도 그대로였다 (베타 제보)
   extra() { return ($.App.state.mx ||= {}); },
-  slot(pid, c) { return ((this.extra()[pid] ||= {})[c] ||= { g: 0, w: 0, k: 0, d: 0, a: 0, s: 0 }); },
-  addPro(pid, c, win, k = 0, d = 0, a = 0) { if (!pid || !c) return; const x = this.slot(pid, c); x.g++; if (win) x.w++; x.k += k; x.d += d; x.a += a; this.dirty = true; },
-  addSolo(pid, c, n = 1) { if (!pid || !c) return; this.slot(pid, c).s += n; this.dirty = true; },
+  slot(pid: any, c: any) { return ((this.extra()[pid] ||= {})[c] ||= { g: 0, w: 0, k: 0, d: 0, a: 0, s: 0 }); },
+  addPro(pid: any, c: any, win: any, k: any = 0, d: any = 0, a: any = 0) { if (!pid || !c) return; const x = this.slot(pid, c); x.g++; if (win) x.w++; x.k += k; x.d += d; x.a += a; this.dirty = true; },
+  addSolo(pid: any, c: any, n: any = 1) { if (!pid || !c) return; this.slot(pid, c).s += n; this.dirty = true; },
   merge() {
-    const base = this.base || {}, X = this.extra(), out = {};
-    for (const [pid, list] of Object.entries(base)) out[pid] = list.map(e => ({ ...e }));
+    const base = this.base || {}, X = this.extra(), out: Dict = {};
+    for (const [pid, list] of Object.entries(base)) out[pid] = (list as any).map((e: any) => ({ ...e }));
     for (const [pid, cs] of Object.entries(X)) {
       const L = out[pid] ||= [];
-      for (const [c, x] of Object.entries(cs)) {
-        let e = L.find(y => y.c === c);
+      for (const [c, x] of Object.entries((cs as any))) {
+        let e = L.find((y: any) => y.c === c);
         if (!e) { e = { c, g: 0, w: 0, k: 0, d: 0, a: 0, g26: 0 }; L.push(e); }
-        const g0 = e.g; e.g += x.g; e.w += x.w; e.k += x.k; e.d += x.d; e.a += x.a; e.g26 = (e.g26 || 0) + x.g;
-        e.solo = (g0 ? MasteryModel.estSoloGames(g0) : 0) + x.s;   // 원본 기록이 있으면 그만큼 추정한 솔랭 + 게임 안 솔랭
+        const g0 = e.g; e.g += (x as any).g; e.w += (x as any).w; e.k += (x as any).k; e.d += (x as any).d; e.a += (x as any).a; e.g26 = (e.g26 || 0) + (x as any).g;
+        e.solo = (g0 ? MasteryModel.estSoloGames(g0) : 0) + (x as any).s;   // 원본 기록이 있으면 그만큼 추정한 솔랭 + 게임 안 솔랭
       }
     }
     this.pools = out; this._st = $.App.state;
@@ -115,44 +115,44 @@ export const Mastery = {
   // 불러오기 · 새 커리어로 App.state가 통째로 바뀌었으면 게임 기록(mx)을 다시 합친다
   //   (타이틀 화면에서 이미 계산된 숙련도가 그대로 남아, 불러온 뒤 숙련도가 처음 값으로 보이던 문제 — 새로고침해야 돌아왔다)
   sync() { if (this.base && this._st !== $.App.state) { this.merge(); this.recalc(); this.dirty = false; } },
-  refresh() { this.sync(); if (!this.dirty || !this.base) return; this.dirty = false; this.merge(); this.recalc(); if (typeof $.Contract !== 'undefined') $.App.db && $.App.db.teams.forEach(t => t.players.forEach(p => { delete p._sc; })); },
+  refresh() { this.sync(); if (!this.dirty || !this.base) return; this.dirty = false; this.merge(); this.recalc(); if (typeof $.Contract !== 'undefined') $.App.db && $.App.db.teams.forEach((t: any) => t.players.forEach((p: any) => { delete p._sc; })); },
   // 주력 챔피언 (기록이 없는 선수는 포지션 챔피언 6개를 시드로 고정)
-  mains(p) {
-    const L = this.pool(p.id); if (L.length) return L.map(e => [e.c, e.g + (e.g26 || 0) * 2 + (e.solo || 0) * .05 + 1]);
-    const cs = $.Champions.list.filter(c => (c.positions || []).includes(p.role)); if (!cs.length) return [];
-    const r = k => $.G.rand(p.id, 'mx' + k), pick = []; for (let i = 0; pick.length < Math.min(6, cs.length) && i < 40; i++) { const c = cs[Math.floor(r(i) * cs.length)].id; if (!pick.includes(c)) pick.push(c); }
-    return pick.map((c, i) => [c, 6 - i]);
+  mains(p: any) {
+    const L = this.pool(p.id); if (L.length) return L.map((e: any) => [e.c, e.g + (e.g26 || 0) * 2 + (e.solo || 0) * .05 + 1]);
+    const cs = $.Champions.list.filter((c: any) => (c.positions || []).includes(p.role)); if (!cs.length) return [];
+    const r = (k: any) => $.G.rand(p.id, 'mx' + k), pick: any[] = []; for (let i = 0; pick.length < Math.min(6, cs.length) && i < 40; i++) { const c = cs[Math.floor(r(i) * cs.length)].id; if (!pick.includes(c)) pick.push(c); }
+    return pick.map((c: any, i: any) => [c, 6 - i]);
   },
-  wpick(list, x) { const tot = list.reduce((s, e) => s + e[1], 0); let v = x * tot; for (const e of list) { v -= e[1]; if (v <= 0) return e[0]; } return list.length ? list[0][0] : null; },
+  wpick(list: any, x: any) { const tot = list.reduce((s: any, e: any) => s + e[1], 0); let v = x * tot; for (const e of list) { v -= e[1]; if (v <= 0) return e[0]; } return list.length ? list[0][0] : null; },
   // 공식전 한 시리즈: 우리 경기(정밀 엔진)는 실제로 쓴 챔피언, 다른 팀끼리의 간이 경기는 주력 챔피언 중에서
-  fromSeries(series, m) {
-    (series.games || []).forEach((x, gi) => {
+  fromSeries(series: any, m: any) {
+    (series.games || []).forEach((x: any, gi: any) => {
       const res = x.result; if (!res) return;
-      if (res.stats && res.stats.length) res.stats.forEach(([pid, c, k, d, a]) => { const h = $.Player.find(pid); this.addPro(pid, c, !!h && h.t.id === res.win, k, d, a); });
-      else [m.t1, m.t2].forEach(tid => { const t = $.Schedule.team(tid); if (!t) return; $.Draft.lineup(t).forEach(p => { if (!p) return; const c = this.wpick(this.mains(p), $.G.rand(p.id + m.id + gi, 'mxp')); this.addPro(p.id, c, tid === res.win); }); });
+      if (res.stats && res.stats.length) res.stats.forEach(([pid, c, k, d, a]: any) => { const h = $.Player.find(pid); this.addPro(pid, c, !!h && h.t.id === res.win, k, d, a); });
+      else [m.t1, m.t2].forEach((tid: any) => { const t = $.Schedule.team(tid); if (!t) return; $.Draft.lineup(t).forEach((p: any) => { if (!p) return; const c = this.wpick(this.mains(p), $.G.rand(p.id + m.id + gi, 'mxp')); this.addPro(p.id, c, tid === res.win); }); });
     });
   },
 
   // 다른 화면(프로필·밴픽)에서도 쓰는 조회 함수
-  pool(pid) {
+  pool(pid: any) {
     if (/^fz-/.test(pid || '') && typeof $.Fantasy !== 'undefined' && $.App.state.fantasy) { const c = $.Fantasy.card(pid.slice(3)); if (c) return c.icon ? this.iconPool(c) : this.pool(c.pid || c.id); }   // 판타지 카드: ICON은 전부 20 · 라이브 · RS는 원래 선수 기록 (RS 카드 id는 rs27-선수id라 pid로)
     return (this.pools && this.pools[pid]) || [];
   },
   // ICON 카드: 모든 챔피언 숙련도 20 (대표 챔피언 2개는 시그니처)
-  iconPool(c) {
+  iconPool(c: any) {
     const k = c.id + ':' + ($.Champions.list || []).length; if ((this._ic ||= {})[k]) return this._ic[k];
-    const ib = (typeof $.Packs !== 'undefined' && $.Packs.iconData ? $.Packs.pool().icon.find(x => x.id === c.id) : null) || {}, sig = (ib.champs || []).slice(0, MasteryModel.SIG_MAX), M = MasteryModel.MAX;
-    const L = ($.Champions.list || []).map(ch => ({ c: ch.id, g: 0, w: 0, k: 0, d: 0, a: 0, m: M, mv: M, next: 1, need: 0, sig: sig.includes(ch.id), icon: true }));
-    L.sort((a, b) => b.sig - a.sig || (((($.Champions.byId[b.c] || {}).positions || []).includes(c.role)) - ((($.Champions.byId[a.c] || {}).positions || []).includes(c.role))));   // 시그니처 → 자기 포지션 챔피언 먼저
+    const ib = (typeof $.Packs !== 'undefined' && $.Packs.iconData ? $.Packs.pool().icon.find((x: any) => x.id === c.id) : null) || {}, sig = (ib.champs || []).slice(0, MasteryModel.SIG_MAX), M = MasteryModel.MAX;
+    const L = ($.Champions.list || []).map((ch: any) => ({ c: ch.id, g: 0, w: 0, k: 0, d: 0, a: 0, m: M, mv: M, next: 1, need: 0, sig: sig.includes(ch.id), icon: true }));
+    L.sort((a: any, b: any) => b.sig - a.sig || (((($.Champions.byId[b.c] || {}).positions || []).includes(c.role)) - ((($.Champions.byId[a.c] || {}).positions || []).includes(c.role))));   // 시그니처 → 자기 포지션 챔피언 먼저
     return (this._ic[k] = L);
   },
-  signatures(pid) { return this.pool(pid).filter(e => e.sig); },
+  signatures(pid: any) { return this.pool(pid).filter((e: any) => e.sig); },
 
-  tier(m) { return m >= MasteryModel.SIG_MIN ? 'm4' : m >= 13 ? 'm3' : m >= 9 ? 'm2' : 'm1'; },
-  wr(e) { return e.g ? Math.round(e.w / e.g * 100) : 0; },
-  kda(e) { return ((e.k + e.a) / Math.max(1, e.d)).toFixed(1); },
+  tier(m: any) { return m >= MasteryModel.SIG_MIN ? 'm4' : m >= 13 ? 'm3' : m >= 9 ? 'm2' : 'm1'; },
+  wr(e: any) { return e.g ? Math.round(e.w / e.g * 100) : 0; },
+  kda(e: any) { return ((e.k + e.a) / Math.max(1, e.d)).toFixed(1); },
 
-  chip(e, big = false) {
+  chip(e: any, big: any = false) {
     const c = $.Champions.byId[e.c];
     if (!c) return '';
     return `
@@ -163,16 +163,16 @@ export const Mastery = {
       </div>`;
   },
 
-  async render(el) {
+  async render(el: any) {
     el.innerHTML = '<div class="placeholder-view"><p>챔피언 숙련도를 불러오는 중…</p></div>';
     await Promise.all([$.Portal.ready, this.load()]);
     const t = $.Roster.team();
-    const ps = t.players.filter(p => p.role !== 'COACH')
-      .sort((a, b) => (a.sub - b.sub) || $.G.ROLES.indexOf(a.role) - $.G.ROLES.indexOf(b.role));
-    if (!ps.some(p => p.id === this.selId)) this.selId = ps[0] && ps[0].id;
+    const ps = t.players.filter((p: any) => p.role !== 'COACH')
+      .sort((a: any, b: any) => (a.sub - b.sub) || $.G.ROLES.indexOf(a.role) - $.G.ROLES.indexOf(b.role));
+    if (!ps.some((p: any) => p.id === this.selId)) this.selId = ps[0] && ps[0].id;
 
-    const sigs = ps.flatMap(p => this.signatures(p.id).map(e => ({ p, e })));
-    const uniq = new Set(ps.flatMap(p => this.pool(p.id).filter(e => e.m >= 13).map(e => e.c)));
+    const sigs = ps.flatMap((p: any) => this.signatures(p.id).map((e: any) => ({ p, e })));
+    const uniq = new Set(ps.flatMap((p: any) => this.pool(p.id).filter((e: any) => e.m >= 13).map((e: any) => e.c)));
     const from = (this.meta.from || '2024').slice(0, 4);
 
     el.innerHTML = `
@@ -193,52 +193,52 @@ export const Mastery = {
             <span><i class="ms-m m2">9+</i>사용 가능</span><span><i class="ms-m m1">~8</i>미숙</span>
             <span><i class="ms-sig static">SIG</i>시그니처 — 리그 최상급 장인 챔피언 (숙련도 18+, 선수당 최대 2개)</span>
           </div>
-          <div class="ms-list">${ps.map(p => {
+          <div class="ms-list">${ps.map((p: any) => {
             const pool = this.pool(p.id);
             return `
             <div class="card ms-row ${p.id === this.selId ? 'sel' : ''}" data-id="${p.id}">
               <div class="ms-pl">
                 ${$.G.face(p, 'pl-ph')}
-                <div>${$.G.ovr(p)}<b>${$.UI.esc(p.name)}</b>${p.sub ? '<i class="sub-tag">후보</i>' : ''}<div class="ms-pl-pos">${$.G.pos(p.role, true)}<small>${pool.length}개 챔피언 · ${pool.reduce((s, e) => s + e.g, 0)}판</small></div></div>
+                <div>${$.G.ovr(p)}<b>${$.UI.esc(p.name)}</b>${p.sub ? '<i class="sub-tag">후보</i>' : ''}<div class="ms-pl-pos">${$.G.pos(p.role, true)}<small>${pool.length}개 챔피언 · ${pool.reduce((s: any, e: any) => s + e.g, 0)}판</small></div></div>
               </div>
-              <div class="ms-chips">${pool.length ? pool.slice(0, 10).map(e => this.chip(e)).join('') : '<span class="ms-none">최근 3시즌 프로 경기 기록 없음</span>'}</div>
+              <div class="ms-chips">${pool.length ? pool.slice(0, 10).map((e: any) => this.chip(e)).join('') : '<span class="ms-none">최근 3시즌 프로 경기 기록 없음</span>'}</div>
             </div>`;
           }).join('')}</div>
         </div>
         <aside class="card ms-detail"></aside>
       </div>`;
 
-    $.$('.ms-list', el).addEventListener('click', e => {
+    $.$('.ms-list', el).addEventListener('click', (e: any) => {
       const row = e.target.closest('.ms-row');
       if (!row) return;
       this.selId = row.dataset.id;
-      $.$$('.ms-row', el).forEach(r => r.classList.toggle('sel', r === row));
+      $.$$('.ms-row', el).forEach((r: any) => r.classList.toggle('sel', r === row));
       this.drawDetail(el, ps);
       if (matchMedia('(max-width: 1023px)').matches) $.$('.ms-detail', el).scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     this.drawDetail(el, ps);
   },
 
-  drawDetail(el, ps) {
-    const p = ps.find(x => x.id === this.selId);
+  drawDetail(el: any, ps: any) {
+    const p = ps.find((x: any) => x.id === this.selId);
     const box = $.$('.ms-detail', el);
     if (!p) { box.innerHTML = ''; return; }
     const pool = [...this.pool(p.id)];
-    const by = { m: (a, b) => b.mv - a.mv || b.g - a.g, g: (a, b) => b.g - a.g, wr: (a, b) => this.wr(b) - this.wr(a) || b.g - a.g, g26: (a, b) => b.g26 - a.g26 || b.g - a.g }[this.sort];
+    const by = ({ m: (a: any, b: any) => b.mv - a.mv || b.g - a.g, g: (a: any, b: any) => b.g - a.g, wr: (a: any, b: any) => this.wr(b) - this.wr(a) || b.g - a.g, g26: (a: any, b: any) => b.g26 - a.g26 || b.g - a.g } as Dict)[this.sort];
     pool.sort(by);
-    const th = (k, label) => `<th class="num sortable ${this.sort === k ? 'desc' : ''}" data-sort="${k}">${label}</th>`;
+    const th = (k: any, label: any) => `<th class="num sortable ${this.sort === k ? 'desc' : ''}" data-sort="${k}">${label}</th>`;
     const sig = this.signatures(p.id);
     box.innerHTML = `
       <div class="ms-d-head">
         ${$.G.face(p, 'pl-ph')}
         <div><h3>${$.G.ovr(p, 'lg')}${$.UI.esc(p.name)}</h3><div class="ms-pl-pos">${$.G.pos(p.role, true)}<small>${$.UI.esc(p.nativeName || p.realName || '')}</small></div></div>
       </div>
-      ${sig.length ? `<h4>시그니처</h4><div class="ms-sigs">${sig.map(e => this.chip(e, true)).join('')}</div>` : ''}
+      ${sig.length ? `<h4>시그니처</h4><div class="ms-sigs">${sig.map((e: any) => this.chip(e, true)).join('')}</div>` : ''}
       <h4>챔피언 풀 <small>${pool.length}개</small></h4>
       ${pool.length ? `
       <div class="ms-table-wrap"><table class="rs-table ms-table">
         <thead><tr><th>챔피언</th>${th('m', '숙련도')}<th>다음 단계</th>${th('g', '판수')}${th('wr', '승률')}<th class="num">KDA</th>${th('g26', (this.meta.recentFrom || '').slice(0, 4) || '최근')}</tr></thead>
-        <tbody>${pool.map(e => {
+        <tbody>${pool.map((e: any) => {
           const c = $.Champions.byId[e.c];
           return `<tr>
             <td><div class="ms-c"><img src="${c.icon}" alt="" loading="lazy">${$.UI.esc(c.name)}${e.sig ? '<i class="ms-sig static">SIG</i>' : ''}</div></td>
@@ -251,12 +251,12 @@ export const Mastery = {
           </tr>`;
         }).join('')}</tbody>
       </table></div>` : '<p class="ms-none">기록이 없어 숙련도를 계산할 수 없습니다. <!-- TODO: 기능 연결 — 솔랭·스크림 기반 숙련도 --></p>'}`;
-    $.$$('th[data-sort]', box).forEach(h => h.onclick = () => { this.sort = h.dataset.sort; this.drawDetail(el, ps); });
+    $.$$('th[data-sort]', box).forEach((h: any) => h.onclick = () => { this.sort = h.dataset.sort; this.drawDetail(el, ps); });
   },
 };
 
 // ---------- js/soloq.js ----------
-export const SoloQ = {
+export const SoloQ: Dict = {
   DAYS: 45,          // 시즌 시작부터 시뮬레이션하는 일수
   HISTORY: 20,       // 전적으로 남기는 최근 판수
   PRACTICE_DAYS: 7,
@@ -269,7 +269,7 @@ export const SoloQ = {
   TYPES: { pro: ['프로', 'pro'], streamer: ['스트리머', 'str'], amateur: ['일반인', 'ama'], otp: ['장인', 'otp'] },
 
   // 시드 고정 난수 (mulberry32)
-  rng(seed) {
+  rng(seed: any) {
     let a = Math.floor($.G.rand(seed) * 4294967296) >>> 0;
     return () => {
       a = (a + 0x6D2B79F5) >>> 0;
@@ -279,9 +279,9 @@ export const SoloQ = {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   },
-  pick(r, arr) { return arr[Math.floor(r() * arr.length)]; },
-  weighted(r, items) { // [[value, weight]]
-    const sum = items.reduce((s, x) => s + x[1], 0);
+  pick(r: any, arr: any) { return arr[Math.floor(r() * arr.length)]; },
+  weighted(r: any, items: any) { // [[value, weight]]
+    const sum = items.reduce((s: any, x: any) => s + x[1], 0);
     let v = r() * sum;
     for (const [val, w] of items) { if ((v -= w) <= 0) return val; }
     return items[items.length - 1][0];
@@ -305,7 +305,7 @@ export const SoloQ = {
   },
 
   // 같은 형태라도 한두 글자를 바꿔 비슷하지만 다른 이름으로
-  tweak(r, s) {
+  tweak(r: any, s: any) {
     if (r() < .5) return s;
     const i = Math.floor(r() * s.length), c = s[i];
     if (/\d/.test(c)) return s.slice(0, i) + ((+c + 1 + Math.floor(r() * 8)) % 10) + s.slice(i + 1);
@@ -313,15 +313,15 @@ export const SoloQ = {
     return s;
   },
 
-  nick(r, lang, type, champ) {
+  nick(r: any, lang: any, type: any, champ: any) {
     const N = this.NICK[lang], K = this.NICK.keys;
-    const digits = n => Array.from({ length: n }, () => Math.floor(r() * 10)).join('');
-    const mash = n => Array.from({ length: n }, () => K[Math.floor(r() * K.length)]).join('');
+    const digits = (n: any) => Array.from({ length: n }, () => Math.floor(r() * 10)).join('');
+    const mash = (n: any) => Array.from({ length: n }, () => K[Math.floor(r() * K.length)]).join('');
     const yy = () => String(r() < .5 ? 95 + Math.floor(r() * 5) : Math.floor(r() * 10)).padStart(2, '0');
     const mmdd = () => String(1 + Math.floor(r() * 12)).padStart(2, '0') + String(1 + Math.floor(r() * 28)).padStart(2, '0');
     if (type === 'otp' && r() < .3) return this.tweak(r, `${champ.nameEn.replace(/[^A-Za-z]/g, '').toLowerCase().slice(0, 6)}${digits(2 + Math.floor(r() * 2))}`);
     const kind = this.weighted(r, [['mash', 30], ['name', 22], ['word', 18], ['phrase', 14], ['jamo', 4], ['short', 12]]);
-    let s;
+    let s: any;
     if (kind === 'mash') s = mash(3 + Math.floor(r() * 4)) + (r() < .8 ? digits(1 + Math.floor(r() * 3)) : '');
     else if (kind === 'name') s = this.pick(r, N.names) + (r() < .5 ? this.pick(r, N.names) : '') + (r() < .5 ? mmdd() : yy());
     else if (kind === 'word') s = this.pick(r, N.words) + (r() < .35 ? digits(1 + Math.floor(r() * 2)) : '');
@@ -334,14 +334,14 @@ export const SoloQ = {
   practice() { return ($.App.state.practice ||= {}); },
   // 지난 연습 지시 기록 (전적이 지난 날의 지시대로 남도록)
   practiceLog() { return ($.App.state.practiceLog ||= {}); },
-  setPractice(pid, c) {
+  setPractice(pid: any, c: any) {
     const cur = this.practice()[pid], today = this.today();
     if (cur && cur.from < today) (this.practiceLog()[pid] ||= []).push({ ...cur, to: today });
     if (c) this.practice()[pid] = { c, from: today }; else delete this.practice()[pid];
     this.cache = null;
   },
   // 그 날짜에 효과가 있는 연습 챔피언: 지정한 다음 날부터 PRACTICE_DAYS일
-  pracOn(pid, date) {
+  pracOn(pid: any, date: any) {
     const cur = this.practice()[pid];
     const list = [...(this.practiceLog()[pid] || []), ...(cur ? [cur] : [])];
     for (let i = list.length - 1; i >= 0; i--) {
@@ -353,20 +353,20 @@ export const SoloQ = {
   offers() { return ($.App.state.testOffers ||= {}); },
 
   // 계정 목록: 리그 프로 + 가상 일반 계정
-  accounts(league) {
+  accounts(league: any) {
     const r = this.rng('accounts:' + league);
     const lang = league === 'LCK' ? 'ko' : 'en';
-    const byPos = role => $.Champions.list.filter(c => c.positions.includes(role));
-    const out = [];
-    $.App.db.teams.filter(t => t.league === league).forEach(t => t.players.filter(p => p.role !== 'COACH' && $.G.role(p.role)).forEach(p => {   // 포지션이 이상한 선수(데이터 오류)는 건너뛴다: 하나만 있어도 솔랭 전체가 멈췄다 (팀 정보 화면 오류)
+    const byPos = (role: any) => $.Champions.list.filter((c: any) => c.positions.includes(role));
+    const out: any[] = [];
+    $.App.db.teams.filter((t: any) => t.league === league).forEach((t: any) => t.players.filter((p: any) => p.role !== 'COACH' && $.G.role(p.role)).forEach((p: any) => {   // 포지션이 이상한 선수(데이터 오류)는 건너뛴다: 하나만 있어도 솔랭 전체가 멈췄다 (팀 정보 화면 오류)
 
       const pr = this.rng('pro:' + p.id);
-      const pool = Mastery.pool(p.id).filter(e => $.Champions.byId[e.c]);
+      const pool = Mastery.pool(p.id).filter((e: any) => $.Champions.byId[e.c]);
       out.push({
         id: 'pro:' + p.id, type: 'pro', player: p, team: t, name: p.name, role: $.G.role(p.role),
         skill: 58 + pr() * 18 + (p.sub ? -4 : 0),
         games: [4, 9], // 스토브 시즌이라 하루 판수가 많다
-        pool: pool.length ? pool.map(e => [e.c, e.g + e.g26 * 2 + 1]) : byPos($.G.role(p.role)).slice(0, 8).map(c => [c.id, 1]),
+        pool: pool.length ? pool.map((e: any) => [e.c, e.g + e.g26 * 2 + 1]) : byPos($.G.role(p.role)).slice(0, 8).map((c: any) => [c.id, 1]),
       });
     }));
     const n = 130 - out.length;
@@ -379,7 +379,7 @@ export const SoloQ = {
       const pool = [[main.id, type === 'otp' ? 30 : 5]];
       while (pool.length < size + (type === 'otp' ? 2 : 0)) {
         const c = this.pick(r, cands).id;
-        if (!pool.some(x => x[0] === c)) pool.push([c, 1 + r() * 3]);
+        if (!pool.some((x: any) => x[0] === c)) pool.push([c, 1 + r() * 3]);
       }
       const id = `${type}:${league}:${i}`;
       const g = this.genAbility(id, type, role);
@@ -397,7 +397,7 @@ export const SoloQ = {
 
   // 생성 선수 능력: 현재 기량 ca / 잠재력 pa (1~20). 잠재력이 아주 높은 솔랭 괴물은 1%.
   // prodigy(유망주)는 스카우트 사이의 소문일 뿐이라 틀릴 때도 있다. 실제 수치는 테스트 후에 보인다.
-  genAbility(id, type, role) {
+  genAbility(id: any, type: any, role: any) {
     const r = this.rng('gen:' + id);
     const ca = type === 'streamer' ? 8 + r() * 4 : type === 'otp' ? 7 + r() * 4 : 5 + r() * 5;
     const roll = r();
@@ -407,13 +407,13 @@ export const SoloQ = {
       : roll < .40 ? 11 + r() * 3
       : ca + r() * 3;
     pa = Math.max(pa, ca);
-    const round = v => Math.round(v * 10) / 10;
+    const round = (v: any) => Math.round(v * 10) / 10;
     return { ca: round(ca), pa: round(pa), attrs: $.Attributes.generate(role, ca, pa, r), prodigy: type !== 'streamer' && (pa >= 14 ? r() < .75 : r() < .06) };
   },
 
   // 한 계정의 시즌 시뮬레이션
-  simulate(acc, avgSkill) {
-    const res = { lp: 0, w: 0, l: 0, lpYesterday: 0, champs: {}, roles: {}, history: [] };
+  simulate(acc: any, avgSkill: any) {
+    const res: Dict = { lp: 0, w: 0, l: 0, lpYesterday: 0, champs: {}, roles: {}, history: [] };
     const all = $.Champions.list, today = this.today();
     for (let day = this.DAYS; day >= 1; day--) {
       // 날짜마다 고정 시드: 날이 지나도 그날 전적은 그대로
@@ -426,8 +426,8 @@ export const SoloQ = {
       for (let i = 0; i < n; i++) {
         // 라인: 대부분 주 라인, 가끔 튄다
         const offRole = r() < (acc.type === 'otp' ? .06 : .14);
-        const role = offRole ? this.pick(r, $.G.ROLES.filter(x => x !== acc.role)) : acc.role;
-        const pracRoll = rc(), offPick = (this.pick(rc, all.filter(c => c.positions.includes(role))) || {}).id, mainPick = this.weighted(rc, acc.pool);
+        const role = offRole ? this.pick(r, $.G.ROLES.filter((x: any) => x !== acc.role)) : acc.role;
+        const pracRoll = rc(), offPick = (this.pick(rc, all.filter((c: any) => c.positions.includes(role))) || {}).id, mainPick = this.weighted(rc, acc.pool);
         const champ = prac && pracRoll < .45 ? prac.c : offRole ? offPick : mainPick;
         // 승률: 실력 차는 작게, 팀운은 크게
         const p = Math.max(.45, Math.min(.62, .5 + (acc.skill - avgSkill) * .006 - (offRole ? .05 : 0)));
@@ -457,31 +457,31 @@ export const SoloQ = {
     const key = team.league + '|' + this.today() + '|' + JSON.stringify(this.practice()) + JSON.stringify(this.practiceLog());
     if (this.cache && this.cache.key === key) return this.cache;
     const accs = this.accounts(team.league);
-    const avg = accs.reduce((s, a) => s + a.skill, 0) / accs.length;
-    accs.forEach(a => Object.assign(a, this.simulate(a, avg)));
+    const avg = accs.reduce((s: any, a: any) => s + a.skill, 0) / accs.length;
+    accs.forEach((a: any) => Object.assign(a, this.simulate(a, avg)));
     const base = 900; // 챌린저 컷 근처에서 출발
-    accs.forEach(a => { a.lpNow = base + a.lp; a.lpPrev = base + a.lpYesterday; });
-    const prevRank = [...accs].sort((x, y) => y.lpPrev - x.lpPrev).reduce((m, a, i) => (m[a.id] = i + 1, m), {});
-    const ladder = accs.sort((x, y) => y.lpNow - x.lpNow).slice(0, 100);
-    ladder.forEach((a, i) => { a.rank = i + 1; a.delta = prevRank[a.id] - a.rank; });
+    accs.forEach((a: any) => { a.lpNow = base + a.lp; a.lpPrev = base + a.lpYesterday; });
+    const prevRank = [...accs].sort((x: any, y: any) => y.lpPrev - x.lpPrev).reduce((m: any, a: any, i: any) => (m[a.id] = i + 1, m), {});
+    const ladder = accs.sort((x: any, y: any) => y.lpNow - x.lpNow).slice(0, 100);
+    ladder.forEach((a: any, i: any) => { a.rank = i + 1; a.delta = prevRank[a.id] - a.rank; });
     this.cache = { key, ladder, team };
     return this.cache;
   },
 
   // 서버 상위 100명은 모두 챌린저 (챌린저 정원 300명)
   tier() { return ['챌린저', 'ch']; },
-  wr(a) { return Math.round(a.w / Math.max(1, a.w + a.l) * 100); },
-  topChamps(a, n) { return Object.entries(a.champs).sort((x, y) => y[1].g - x[1].g).slice(0, n); },
-  ic(c, cls = '') { const ch = $.Champions.byId[c]; return ch ? `<img class="sq-ic ${cls}" src="${ch.icon}" alt="" title="${$.UI.esc(ch.name)}" loading="lazy">` : ''; },
-  dayLabel(d) { return d === 1 ? '오늘' : d === 2 ? '어제' : `${d - 1}일 전`; },
+  wr(a: any) { return Math.round(a.w / Math.max(1, a.w + a.l) * 100); },
+  topChamps(a: any, n: any) { return Object.entries(a.champs).sort((x: any, y: any) => y[1].g - x[1].g).slice(0, n); },
+  ic(c: any, cls: any = '') { const ch = $.Champions.byId[c]; return ch ? `<img class="sq-ic ${cls}" src="${ch.icon}" alt="" title="${$.UI.esc(ch.name)}" loading="lazy">` : ''; },
+  dayLabel(d: any) { return d === 1 ? '오늘' : d === 2 ? '어제' : `${d - 1}일 전`; },
 
-  async render(el) {
+  async render(el: any) {
     el.innerHTML = '<div class="placeholder-view"><p>솔랭 순위를 불러오는 중…</p></div>';
     await Promise.all([$.Portal.ready, Mastery.load()]);
     const { ladder, team } = this.build();
-    const mine = ladder.filter(a => a.team && a.team.id === team.id);
-    if (!ladder.some(a => a.id === this.selId)) this.selId = (mine[0] || ladder[0]).id;
-    const count = t => ladder.filter(a => a.type === t).length;
+    const mine = ladder.filter((a: any) => a.team && a.team.id === team.id);
+    if (!ladder.some((a: any) => a.id === this.selId)) this.selId = (mine[0] || ladder[0]).id;
+    const count = (t: any) => ladder.filter((a: any) => a.type === t).length;
     const F = [['all', '전체'], ['mine', `우리 팀 ${mine.length}`], ['pro', `프로 ${count('pro')}`], ['streamer', `스트리머 ${count('streamer')}`], ['amateur', `일반인 ${count('amateur')}`], ['otp', `장인 ${count('otp')}`], ['prodigy', '유망주']];
 
     el.innerHTML = `
@@ -490,16 +490,16 @@ export const SoloQ = {
           <div class="card rs-head">
             <div class="rs-title">
               <h2>솔랭 순위 <small>${this.SERVER[team.league]} 서버 상위 100</small></h2>
-              <span>${this.today().replace(/-/g, '.')} 기준 · ${$.Schedule.season()} 시즌 ${$.UI.esc(($.Schedule.eventsOn(team.league, this.today()).find(e => !e.past) || { short: '' }).short)}</span>
+              <span>${this.today().replace(/-/g, '.')} 기준 · ${$.Schedule.season()} 시즌 ${$.UI.esc(($.Schedule.eventsOn(team.league, this.today()).find((e: any) => !e.past) || { short: '' }).short)}</span>
             </div>
             <div class="rs-stats">
               <div><span class="k">우리 팀 최고 순위</span><b>${mine.length ? mine[0].rank + '위' : '-'}</b></div>
               <div><span class="k">100위 내 우리 선수</span><b>${mine.length}</b></div>
-              <div><span class="k">유망주</span><b>${ladder.filter(a => a.prodigy).length}</b></div>
+              <div><span class="k">유망주</span><b>${ladder.filter((a: any) => a.prodigy).length}</b></div>
             </div>
           </div>
           <div class="ch-bar">
-            <div class="seg sq-filter">${F.map(([k, l]) => `<button class="${this.filter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
+            <div class="seg sq-filter">${F.map(([k, l]: any) => `<button class="${this.filter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
             <input class="ch-search sq-search" type="search" placeholder="소환사명 검색" value="${$.UI.esc(this.q)}">
           </div>
           <div class="card rs-table-wrap sq-wrap">
@@ -512,17 +512,17 @@ export const SoloQ = {
         <aside class="card sq-detail"></aside>
       </div>`;
 
-    $.$('.sq-filter', el).onclick = e => {
+    $.$('.sq-filter', el).onclick = (e: any) => {
       const b = e.target.closest('button'); if (!b) return;
       this.filter = b.dataset.f;
-      $.$$('.sq-filter button', el).forEach(x => x.classList.toggle('on', x === b));
+      $.$$('.sq-filter button', el).forEach((x: any) => x.classList.toggle('on', x === b));
       this.drawTable(el);
     };
-    $.$('.sq-search', el).oninput = e => { this.q = e.target.value; this.drawTable(el); };
-    $.$('.sq-table tbody', el).onclick = e => {
+    $.$('.sq-search', el).oninput = (e: any) => { this.q = e.target.value; this.drawTable(el); };
+    $.$('.sq-table tbody', el).onclick = (e: any) => {
       const tr = e.target.closest('tr[data-id]'); if (!tr) return;
       this.selId = tr.dataset.id;
-      $.$$('.sq-table tbody tr', el).forEach(x => x.classList.toggle('sel', x === tr));
+      $.$$('.sq-table tbody tr', el).forEach((x: any) => x.classList.toggle('sel', x === tr));
       this.drawDetail(el);
       if (matchMedia('(max-width: 1023px)').matches) $.$('.sq-detail', el).scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
@@ -530,13 +530,13 @@ export const SoloQ = {
     this.drawDetail(el);
   },
 
-  drawTable(el) {
+  drawTable(el: any) {
     const { ladder, team } = this.cache;
     const q = this.q.trim().toLowerCase();
-    const rows = ladder.filter(a =>
+    const rows = ladder.filter((a: any) =>
       (this.filter === 'all' || (this.filter === 'mine' ? a.team && a.team.id === team.id : this.filter === 'prodigy' ? a.prodigy : a.type === this.filter)) &&
       (!q || a.name.toLowerCase().includes(q)));
-    $.$('.sq-table tbody', el).innerHTML = rows.map(a => {
+    $.$('.sq-table tbody', el).innerHTML = rows.map((a: any) => {
       const [tl, tc] = this.tier(a);
       const [typeLabel, typeCls] = this.TYPES[a.type];
       const wr = this.wr(a);
@@ -548,14 +548,14 @@ export const SoloQ = {
           <td><span class="sq-tier ${tc}">${tl}</span></td>
           <td class="num"><b>${a.lpNow.toLocaleString()}</b></td>
           <td><div class="sq-wl"><span>${a.w}승 ${a.l}패</span><div class="sq-wr"><i style="width:${wr}%"></i></div><b class="${wr >= 58 ? 'good' : ''}">${wr}%</b></div></td>
-          <td><div class="sq-most">${this.topChamps(a, 3).map(([c]) => this.ic(c)).join('')}</div></td>
-          <td><div class="sq-form">${a.history.slice(0, 10).map(h => `<i class="${h.win ? 'w' : 'l'}"></i>`).join('')}</div></td>
+          <td><div class="sq-most">${this.topChamps(a, 3).map(([c]: any) => this.ic(c)).join('')}</div></td>
+          <td><div class="sq-form">${a.history.slice(0, 10).map((h: any) => `<i class="${h.win ? 'w' : 'l'}"></i>`).join('')}</div></td>
         </tr>`;
     }).join('') || '<tr><td colspan="8" class="ms-none" style="text-align:center;padding:30px">해당하는 소환사가 없습니다.</td></tr>';
   },
 
-  drawDetail(el) {
-    const a = this.cache.ladder.find(x => x.id === this.selId);
+  drawDetail(el: any) {
+    const a = this.cache.ladder.find((x: any) => x.id === this.selId);
     const box = $.$('.sq-detail', el);
     if (!a) { box.innerHTML = ''; return; }
     const mine = a.team && a.team.id === this.cache.team.id;
@@ -585,7 +585,7 @@ export const SoloQ = {
           <div class="sq-prac">
             <select class="sq-prac-sel">
               <option value="">지시 없음</option>
-              ${$.Champions.list.filter(c => c.positions.includes(a.role)).map(c => `<option value="${c.id}" ${prac && prac.c === c.id ? 'selected' : ''}>${$.UI.esc(c.name)}</option>`).join('')}
+              ${$.Champions.list.filter((c: any) => c.positions.includes(a.role)).map((c: any) => `<option value="${c.id}" ${prac && prac.c === c.id ? 'selected' : ''}>${$.UI.esc(c.name)}</option>`).join('')}
             </select>
             ${prac ? `${this.ic(prac.c)}<span class="sq-prac-on">${prac.from === this.today() ? '내일부터 연습' : this.pracDaysLeft(a.player.id) > 0 ? `연습 중 · ${this.pracDaysLeft(a.player.id)}일 남음` : '연습 끝'}</span>` : ''}
           </div>
@@ -602,18 +602,18 @@ export const SoloQ = {
         ${offered && offered.status === 'done' && offered.attrs ? `<h4>테스트 평가 <small>${$.UI.esc(offered.grade)}</small></h4>${$.Attributes.table(offered.attrs, a.role)}` : ''}` : ''}
 
       <h4>라인 분포</h4>
-      <div class="sq-roles">${$.G.ROLES.map(r => {
+      <div class="sq-roles">${$.G.ROLES.map((r: any) => {
         const v = Math.round((a.roles[r] || 0) / total * 100);
         return `<div class="${r === a.role ? 'main' : ''}">${$.G.pos(r)}<div class="sq-bar"><i style="width:${v}%"></i></div><span class="num">${v}%</span></div>`;
       }).join('')}</div>
 
       <h4>솔랭 챔피언 <small>${this.DAYS}일</small></h4>
-      <div class="sq-champs">${this.topChamps(a, 6).map(([c, s]) => `
+      <div class="sq-champs">${this.topChamps(a, 6).map(([c, s]: any) => `
         <div>${this.ic(c)}<b>${$.UI.esc($.Champions.byId[c].name)}</b><span class="num">${s.g}판</span><span class="num ${s.w / s.g >= .6 ? 'good' : ''}">${Math.round(s.w / s.g * 100)}%</span></div>`).join('')}
       </div>
 
       <h4>최근 전적 <small>${this.HISTORY}판</small></h4>
-      <div class="sq-hist">${a.history.map(h => `
+      <div class="sq-hist">${a.history.map((h: any) => `
         <div class="sq-game ${h.win ? 'w' : 'l'}">
           <b class="sq-res">${h.win ? '승' : '패'}</b>
           ${this.ic(h.champ)}
@@ -652,19 +652,19 @@ export function install1() {
 // js/mastery.js 자리
 export function install2() {
 
-$.Views['roster-mastery'] = el => Mastery.render(el);
+$.Views['roster-mastery'] = (el: any) => Mastery.render(el);
 // 매일: 솔랭 숙련도 · 그날 쌓인 기록 반영
-document.addEventListener('DOMContentLoaded', () => $.Engine.on(today => { if (!$.App.state.teamId || !Mastery.base) return; Mastery.soloDay(today); Mastery.refresh(); }));   // engine.js가 뒤에 읽힌다
+document.addEventListener('DOMContentLoaded', () => $.Engine.on((today: any) => { if (!$.App.state.teamId || !Mastery.base) return; Mastery.soloDay(today); Mastery.refresh(); }));   // engine.js가 뒤에 읽힌다
 }
 // js/soloq.js 자리
 export function install3() {
 
-$.Views['training-soloq'] = el => SoloQ.render(el);
+$.Views['training-soloq'] = (el: any) => SoloQ.render(el);
 
 // 솔랭 래더는 처음 열 때 수천 판을 시뮬레이션해서 1초 가까이 멈춤 (상대 분석·솔랭 화면).
 // 게임이 뜬 뒤 한가할 때 미리 만들어 둔다 — 결과는 build()의 캐시에 남고, 날짜·연습이 바뀌면 다시 계산됨.
 (function prewarm() {
-  const idle = window.requestIdleCallback || (f => setTimeout(f, 1));
-  setTimeout(() => idle(() => { try { if ($.Roster.team()) SoloQ.build(); } catch (e) {} }, { timeout: 4000 }), 2500);
+  const idle = window.requestIdleCallback || ((f: any) => setTimeout(f, 1));
+  setTimeout(() => idle(() => { try { if ($.Roster.team()) SoloQ.build(); } catch (e: any) {} }, { timeout: 4000 }), 2500);
 })();
 }

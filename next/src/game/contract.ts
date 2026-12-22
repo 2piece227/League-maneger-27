@@ -1,23 +1,23 @@
-// @ts-nocheck
 // 계약 (3.0.0 7단계): 옛 js/contract.js + contract2.js + genmove.js + prospect.js를 한 모듈로
 //   Contract.sign · release · of · clauseText를 파일마다 감싸던 겹을 한 벌로 폈다 (기본 계산은 xxxBase).
 //   네 파일이 함께 바꾸던 다른 객체(Squad.apply · Market.free/write · Trade.swap · Transfer.* · Squad.poach…)는
 //   아직 그 객체의 모듈이 없어 옛 파일 자리의 installN()에서 그대로 감싼다 (등록 순서 = 결과). 시장 · 선수단 모듈을 옮길 때 그쪽에서 편다
 //   확인: node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --next finance,contract
+import type { Dict } from '../engine/types';
 import { flags, flatSquad } from './flags';
 let $: any = {};
 export const ENV = ['App', 'Clock', 'Club', 'Coach', 'Deal', 'Engine', 'Fame', 'Fmt', 'G', 'Inbox', 'LPL', 'Life', 'MOCK', 'Market', 'Mastery', 'Neg', 'Persona', 'Player', 'Roster', 'Router', 'Schedule', 'Sim', 'Squad', 'StaffC', 'Store', 'Trade', 'Traits', 'Transfer', 'UI', 'World'] as const;
-export function link(env) { $ = env; flags.contract = true; }
+export function link(env: any) { $ = env; flags.contract = true; }
 
 // (옛 contract2 · genmove 공용) 팀에 있는 선수 · 생성 선수 · 우리 팀
 // 계약 장부 채우기 (install1에서 만든다)
 export const cbook: { run: any } = { run: null };
 // 옛 genmove.js · prospect.js의 Squad.apply 감싸기 — 선수단 모듈이 있으면 그쪽 apply에서 한 벌로 부른다
 export const sqx: { genPre: any; genPost: any; clFill: any; protFix: any; faces: any } = { genPre: null, genPost: null, clFill: null, protFix: null, faces: null };   // faces: 옛 faces.js (shell 모듈이 넣는다)
-const teamOf = pid => { const h = $.Player.find(pid); return h && !h.p.free ? h : null; };
+const teamOf = (pid: any) => { const h = $.Player.find(pid); return h && !h.p.free ? h : null; };
 const gen = () => $.Squad.gen(), my = () => $.App.state.teamId;
 
-export const Contract = {
+export const Contract: Dict = {
   stars: {},                                   // custom.json stars: 선수별 가치 점수 직접 지정
   LG: { LCK: 1, LPL: 1.15, LEC: .55, LCS: .65 },  // 2군·최저 연봉 리그 배율
   CURVE: { LCK: [.7, 14], LPL: [.85, 14], LEC: [1.2, 16], LCS: [1.5, 16] }, // 1군 연봉 곡선: a·e^((점수-45)/k). 해외는 스타와 평균 차이가 작다
@@ -27,47 +27,47 @@ export const Contract = {
   BONUS: { league: '리그 우승', intl: '국제대회 진출', worlds: '월즈 우승' },
 
   st() { const m = ($.App.state.market ||= {}); m.contracts ||= {}; m.moves ||= {}; m.neg ||= {}; return m; },
-  r1: v => Math.round(v * 10) / 10,
-  endDay(t) { return t && t.league === 'LPL' ? '11-17' : '11-16'; },
+  r1: (v: any) => Math.round(v * 10) / 10,
+  endDay(t: any) { return t && t.league === 'LPL' ? '11-17' : '11-16'; },
   // 계약 기간 계산 기준일: 9월 이후(오프시즌) 계약은 올해 만료일부터, 시즌 중 계약은 작년 만료일부터 센다 → 1년 계약 = 다음 만료일까지
-  seasonEnd(t) { const e = `${$.Clock.year()}-${this.endDay(t)}`; return +$.Clock.today().slice(5, 7) >= 9 ? e : this.addYears(e, -1); },
+  seasonEnd(t: any) { const e = `${$.Clock.year()}-${this.endDay(t)}`; return +$.Clock.today().slice(5, 7) >= 9 ? e : this.addYears(e, -1); },
   // 재계약 기준점 (0.3.11): 이번 시즌 끝(그해 11월 16일)부터 N년. 9월 전 재계약도 이번 시즌 끝부터 센다
   //   (예전에는 지난 시즌 끝부터 세어 3월에 1년 재계약을 하면 만료일이 그대로였다). 남은 계약 끝에 덧붙이지는 않는다 (2035년 문제)
-  renewEnd(t, years, cur) { const e = this.addYears(`${$.Clock.year()}-${this.endDay(t)}`, years); return cur && cur > e ? cur : e; },
-  addYears(ymd, n) { return `${+ymd.slice(0, 4) + n}${ymd.slice(4)}`; },
+  renewEnd(t: any, years: any, cur: any) { const e = this.addYears(`${$.Clock.year()}-${this.endDay(t)}`, years); return cur && cur > e ? cur : e; },
+  addYears(ymd: any, n: any) { return `${+ymd.slice(0, 4) + n}${ymd.slice(4)}`; },
   // 실제로 만료 처리하는 날의 기준: 가을(10월 이후) 만료 계약은 그 해 월즈 결승이 끝날 때까지 유지된다 (결승 다음 날 처리).
   //   경기 일정은 요일을 맞추느라 해마다 밀려 결승이 11/12~11/18인데, 만료일은 매년 같은 날짜라 결승 전에 선수가 FA로 풀렸다 (베타 제보: 2030 월즈 결승 당일 로스터 공중분해)
-  due(end) { if (!end || end.slice(5) < '10-01' || typeof $.Schedule === 'undefined' || !$.Schedule.worldsEnd) return end; const w = $.Schedule.worldsEnd(+end.slice(0, 4)); return w > end ? w : end; },
+  due(end: any) { if (!end || end.slice(5) < '10-01' || typeof $.Schedule === 'undefined' || !$.Schedule.worldsEnd) return end; const w = $.Schedule.worldsEnd(+end.slice(0, 4)); return w > end ? w : end; },
 
   // ---------- 가치 ----------
   // 0~100 점수. 1군 주전 평균 60~70, 리그 정상급 85+, 페이커급 95+
-  score(p, t) {
+  score(p: any, t: any) {
     if (p._sc != null) return p._sc;
-    let s;
+    let s: any;
     if (this.stars[p.id]) s = this.stars[p.id];
     else if (p.ca != null || p.level === 'cl' || p.level === 'academy' || p.gen || p.made) s = 26 + (p.ca || 8) * 2.2; // 2군 출신은 현재 기량으로
     else if (p.role === 'COACH') { const c = $.Coach.of(p, t); s = 22 + (c.draft + c.manage + c.tactic + c.develop) / 4 * 2.6 + (c.head ? 5 : 0) + (c.traits || []).length * 1.5; }   // 코치 가치: 능력치 · 헤드 · 특성 (계약은 추후 개편)
     else {
       const pool = (typeof $.Mastery !== 'undefined' && $.Mastery.pools) ? $.Mastery.pool(p.id) : [];
-      const g = pool.reduce((a, e) => a + e.g, 0), sig = pool.filter(e => e.sig).length;
+      const g = pool.reduce((a: any, e: any) => a + e.g, 0), sig = pool.filter((e: any) => e.sig).length;
       const tr = (typeof $.Traits !== 'undefined' && $.Traits.cfg) ? $.Traits.of(p.id).length : 0;
       const age = p.age || 22;
-      s = ({ LCK: 62, LPL: 61, LEC: 52, LCS: 48 }[t.league] || 55) + ((t.rep || 2) - 2.5) * 5 + Math.min(sig, 4) * 2.5 + tr * 2
+      s = (({ LCK: 62, LPL: 61, LEC: 52, LCS: 48 } as Dict)[t.league] || 55) + ((t.rep || 2) - 2.5) * 5 + Math.min(sig, 4) * 2.5 + tr * 2
         + Math.min(g, 300) / 300 * 6 - (p.sub ? 12 : 0) + (age <= 19 ? -2 : age >= 29 ? -3 : age >= 27 ? -1 : 0) + ($.G.rand(p.id, 'sc') - .5) * 6;
     }
     s = Math.max(20, Math.min(99, s));
     if (typeof $.Mastery !== 'undefined' && $.Mastery.pools && typeof $.Traits !== 'undefined' && $.Traits.cfg) p._sc = s;
     return s;
   },
-  tier(p) { return p.level === 'cl' ? 'cl' : p.level === 'academy' || (p.gen && p.level !== 'first') ? 'academy' : 'first'; },   // 아카데미 출신도 1군에 올라가면 1군 계약
+  tier(p: any) { return p.level === 'cl' ? 'cl' : p.level === 'academy' || (p.gen && p.level !== 'first') ? 'academy' : 'first'; },   // 아카데미 출신도 1군에 올라가면 1군 계약
   // 에이전트와 협상하나: 1군 선수, 또는 2군 · 아카데미라도 OVR 75 이상 (실력이 1군급이면 에이전트가 붙는다). 나머지는 계약서 한 장
-  agent(p) { return p.role !== 'COACH' && (this.tier(p) === 'first' || (p.ovr || 0) >= 75); },
+  agent(p: any) { return p.role !== 'COACH' && (this.tier(p) === 'first' || (p.ovr || 0) >= 75); },
   // 이 점수의 선수가 이 리그에서 받는 시장 연봉
-  pay(p, s, league) {
+  pay(p: any, s: any, league: any) {
     const tier = this.tier(p);
     // 1군 선수: 실력 연봉(OVR) × 평판 배수 (js/fame.js). 코치·OVR 없는 선수는 예전 점수 곡선
     if (tier === 'first' && p.role !== 'COACH' && p.ovr != null) return this.r1(Math.max(this.MIN.first, $.Fame.pay(p, league)));
-    let v = tier === 'cl' ? .2 + Math.max(0, (p.ca || 8) - 8) * .06 : tier === 'academy' ? .1 + Math.max(0, (p.ca || 7) - 7) * .02 : (([a, k]) => a * Math.exp((s - 45) / k))(this.CURVE[league] || [.8, 14]);
+    let v = tier === 'cl' ? .2 + Math.max(0, (p.ca || 8) - 8) * .06 : tier === 'academy' ? .1 + Math.max(0, (p.ca || 7) - 7) * .02 : (([a, k]: any) => a * Math.exp((s - 45) / k))(this.CURVE[league] || [.8, 14]);
     if (p.role === 'COACH') v *= .5;
     if (tier !== 'first') v *= this.LG[league] || .8;
     v *= .88 + $.G.rand(p.id, 'pay') * .24;
@@ -78,24 +78,24 @@ export const Contract = {
     return this.r1(v);
   },
   // 계약서: 저장된 새 계약 > 데이터 원본(+선수별 고정 옵션)
-  base(p, t) {
+  base(p: any, t: any) {
     const s = this.score(p, t), r = $.G.rand(p.id, 'opt');
     return { salary: this.pay(p, s, t.league), end: p.contractEnd, option: this.tier(p) === 'first' && p.role !== 'COACH' && r < .22 ? (s >= 78 ? 'player' : 'team') : null, promise: null, bonus: [] };
   },
   // 부임 유예: 새로 맡은 팀에서 계약이 이미 끝났거나 곧 끝나는 선수 · 코치는 부임일 + days까지 늘려 둔다
   // (커리어 첫날이 스토브리그 첫날이라 예전에는 하루 만에 주전이 FA로 나갔다)
-  grace(t, days = 10) {
+  grace(t: any, days: any = 10) {
     const until = $.Store.addDays($.Clock.today(), days);
     void until;   // 더 이상 만료일을 늘리지 않는다: 선수는 모든 팀과 같은 날 만료되고 '계약 만료 선수' 명단에서 협상, 코치진은 만료되면 사무국이 1년 연장한다
   },
-  ofBase(p, t) {
+  ofBase(p: any, t: any) {
     if (!t) { const hit = $.Player.find(p.id); t = hit ? hit.t : { league: 'LCK' }; }
     const c = this.st().contracts[p.id];
     if (p.free) return { salary: 0, end: null, option: null, bonus: [] };
     // 계약서가 있으면 계약서 그대로. 없으면(새로 생긴 선수 · 예전 세이브 변환 전) 지금 보이는 기본 계약 — 계약 장부(materialize)가 그날 계약서로 옮긴다
     //   예전의 '처음 볼 때 고정(b0 · bo)'은 쓰지 않는다 (0.4). 변환 전 세이브의 고정값은 읽기만 한다
     const F = this.st().b0 || {}, B = this.st().bo || {};
-    let o;
+    let o: any;
     if (c) o = { ...this.base(p, t), ...c };
     else { const f = F[p.id] && F[p.id].team === t.id ? F[p.id] : null; o = { ...this.base(p, t), ...(f ? { salary: f.salary, option: f.option } : {}) }; }
     if (o.core === undefined) {
@@ -109,16 +109,16 @@ export const Contract = {
   // 핵심 플랜(1군 주전) 계약에는 바이아웃이 없다. 후보 · 2군 · 아카데미 계약은 바이아웃을 넣을지 계약 때 정한다 (AI 구단은 대부분 넣는다)
   //   바이아웃 기준 금액: 시장 가치 × (1군 후보 2 · 2군 1.5 · 아카데미 1.2). 계약을 갱신하지 않는 한 콜업 · 주전 승격 뒤에도 그대로
   BO_MULT: { first: 2, cl: 1.5, academy: 1.2 },
-  starter(p) { return this.tier(p) === 'first' && !p.sub; },
+  starter(p: any) { return this.tier(p) === 'first' && !p.sub; },
   BO_MIN: { first: 3, cl: 1.5, academy: 1 },   // 최소 금액 (2군 유망주를 헐값에 빼 가지 못하게)
-  boSuggest(p, t, c) { const tr = this.tier(p); return Math.max(this.BO_MIN[tr] || 1, Math.round(this.value(p, t, c) * (this.BO_MULT[tr] || 1.5) * 2) / 2 + Math.max(0, ((p.ovr || 60) - 70) * .15)); },
-  clause(p, t, c) {
+  boSuggest(p: any, t: any, c: any) { const tr = this.tier(p); return Math.max(this.BO_MIN[tr] || 1, Math.round(this.value(p, t, c) * (this.BO_MULT[tr] || 1.5) * 2) / 2 + Math.max(0, ((p.ovr || 60) - 70) * .15)); },
+  clause(p: any, t: any, c: any) {
     if (p.role === 'COACH' || this.starter(p)) return { core: true, buyout: null };
     return { core: false, buyout: $.G.rand(p.id + ':' + t.id, 'bo') < .8 ? this.boSuggest(p, t, c) : null };
   },
-  clauseTextBase(c) { return c.core ? '핵심 플랜 · 바이아웃 없음' : c.buyout ? `바이아웃 ${$.Player.money(c.buyout)}` : '바이아웃 없음'; },
+  clauseTextBase(c: any) { return c.core ? '핵심 플랜 · 바이아웃 없음' : c.buyout ? `바이아웃 ${$.Player.money(c.buyout)}` : '바이아웃 없음'; },
   // 이적 시장 가치: 연봉 × 남은 기간 × 나이
-  value(p, t, c = this.of(p, t)) {
+  value(this: any, p: any, t: any, c: any = this.of(p, t)) {
     const s = this.score(p, t), age = p.age || 22;
     const yrs = c.end ? Math.max(0, $.Fmt.daysBetween($.Clock.today(), c.end) / 365) : 0;
     const am = age <= 21 ? 1.4 : age <= 24 ? 1.2 : age <= 27 ? 1 : .7;
@@ -126,8 +126,8 @@ export const Contract = {
     return this.r1(sal * (.6 + yrs * .9) * am * (t.league === 'LPL' ? 1.3 : 1));
   },
   // 계약 기간 표기: 2년 + 구단 옵션 → "2+1년 (구단 옵션)"
-  term(years, option) { return option ? `${years}+1년 (${this.OPT[option]})` : `${years}년`; },
-  label(c) { return c.end ? `${c.end.replace(/-/g, '.')}${c.option ? ` (+1 ${this.OPT[c.option]})` : ''}` : '-'; },
+  term(years: any, option: any) { return option ? `${years}+1년 (${this.OPT[option]})` : `${years}년`; },
+  label(c: any) { return c.end ? `${c.end.replace(/-/g, '.')}${c.option ? ` (+1 ${this.OPT[c.option]})` : ''}` : '-'; },
 
   // ---------- 이적 기록 ----------
   // 원본 데이터에 저장된 이동(moves: pid → 팀 id | 'free')과 새 계약을 덮어쓴다. Squad.apply 가 부른다.
@@ -137,31 +137,31 @@ export const Contract = {
     free._base ||= [...free.players];
     free.players = [...free._base];
     const teams = [...db.teams, free], byId = new Map();
-    teams.forEach(t => [...t.players, ...(t.cl || []), ...(t.staff || [])].forEach(p => {
+    teams.forEach((t: any) => [...t.players, ...(t.cl || []), ...(t.staff || [])].forEach((p: any) => {
       p._o ||= { team: p.team, free: !!p.free, end: p.contractEnd };
       p.team = p._o.team; p.free = p._o.free; p.contractEnd = p._o.end; p._sc = null;
       byId.set(p.id, [p, t]);
     }));
-    Object.entries(M.moves).forEach(([pid, to]) => {
+    Object.entries(M.moves).forEach(([pid, to]: any) => {
       const hit = byId.get(pid); if (!hit) return;
       const toCl = typeof to === 'string' && to.endsWith(':cl'), tid = toCl ? to.slice(0, -3) : to;   // 'team:cl' = 그 팀 2군으로 (1.1.0 스토브 공식 흐름)
-      const [p, from] = hit, dest = tid === 'free' ? free : db.teams.find(x => x.id === tid);
+      const [p, from] = hit, dest = tid === 'free' ? free : db.teams.find((x: any) => x.id === tid);
       if (!dest || p.role === 'COACH') return;
-      if (toCl && dest !== free) { from.players = from.players.filter(x => x !== p); if (from.cl) from.cl = from.cl.filter(x => x !== p); p.team = dest.id; p.free = false; p.sub = false; p.level = 'cl'; (dest.cl ||= []).push(p); return; }
-      if (dest === from) { if (from.cl && from.cl.includes(p)) { from.cl = from.cl.filter(x => x !== p); from.players.push(p); p.level = 'first'; } return; } // 같은 팀 2군 → 1군 콜업
-      from.players = from.players.filter(x => x !== p); if (from.cl) from.cl = from.cl.filter(x => x !== p);
+      if (toCl && dest !== free) { from.players = from.players.filter((x: any) => x !== p); if (from.cl) from.cl = from.cl.filter((x: any) => x !== p); p.team = dest.id; p.free = false; p.sub = false; p.level = 'cl'; (dest.cl ||= []).push(p); return; }
+      if (dest === from) { if (from.cl && from.cl.includes(p)) { from.cl = from.cl.filter((x: any) => x !== p); from.players.push(p); p.level = 'first'; } return; } // 같은 팀 2군 → 1군 콜업
+      from.players = from.players.filter((x: any) => x !== p); if (from.cl) from.cl = from.cl.filter((x: any) => x !== p);
       p.team = dest.id; p.free = to === 'free'; p.sub = false;
       if (p.free) p.contractEnd = null; else p.level = 'first';
       dest.players.push(p);
     });
-    Object.entries(M.contracts).forEach(([pid, c]) => { const hit = byId.get(pid); if (hit && !hit[0].free) hit[0].contractEnd = c.end; });
+    Object.entries(M.contracts).forEach(([pid, c]: any) => { const hit = byId.get(pid); if (hit && !hit[0].free) hit[0].contractEnd = c.end; });
   },
   // ---------- 계약 장부 (계약 v2 1단계, 0.3.18) ----------
   //   모든 계약서 쓰기는 put 하나로 (예전에는 13곳에서 기록을 직접 덮어써, 보호 조항이 새거나 생성 선수 만료일이 따로 놀았다)
   //   계약서: 연봉 · 만료 · 옵션 · 종류(핵심 플랜 core / 로테이션 바이아웃) · 약속 · 보너스 · 계약금 · 기간 · 사인일 · 구단
-  put(pid, c, why, keep) {   // why: 사인 사유(있으면 오늘 사인으로 기록) · keep: 사인일을 그대로 둔다 (옵션 정리 등)
+  put(pid: any, c: any, why: any, keep: any) {   // why: 사인 사유(있으면 오늘 사인으로 기록) · keep: 사인일을 그대로 둔다 (옵션 정리 등)
     const M = this.st(), hit = $.Player.find(pid), p = hit && hit.p;
-    const r = { salary: c.salary, end: p && typeof $.Life !== 'undefined' ? $.Life.capEnd(p, c.end) : c.end, option: c.option || null, promise: c.promise || null, bonus: c.bonus || [],
+    const r: Dict = { salary: c.salary, end: p && typeof $.Life !== 'undefined' ? $.Life.capEnd(p, c.end) : c.end, option: c.option || null, promise: c.promise || null, bonus: c.bonus || [],
       signing: c.signing || 0, years: c.years || null, core: c.core, buyout: c.core ? null : (c.buyout ?? null), signed: why && !keep ? $.Clock.today() : (c.signed ?? null), team: c.team || (hit && hit.t && hit.t.id) || null };   // 계약은 입대 시점을 넘길 수 없다 (js/life.js)
     if (r.core === undefined) delete r.core;
     M.contracts[pid] = r;
@@ -169,14 +169,14 @@ export const Contract = {
     if (why) { const H = (($.App.state.chist ||= {})[pid] ||= []); H.push({ d: $.Clock.today(), why, team: r.team, salary: r.salary, end: r.end }); if (H.length > 12) H.shift(); }
     return r;
   },
-  rec(pid) { return this.st().contracts[pid] || null; },
+  rec(pid: any) { return this.st().contracts[pid] || null; },
   // 계약서가 없는 선수 · 코치에게 지금 보이는 계약 그대로 계약서를 만들어 둔다 (게임 시작 · 예전 세이브 한 번 · 새로 생긴 선수)
   //   예전에는 계약서가 없으면 볼 때마다 다시 계산하고 '처음 볼 때 고정(b0 · bo)'으로 땜질했다
   materialize() {
     if (!$.App.db || !$.App.state.teamId) return 0;
     const M = this.st(), of0 = typeof Prospect !== 'undefined' && Prospect._of0 ? Prospect._of0 : this.of.bind(this);
     let n = 0;
-    $.App.db.teams.forEach(t => [...t.players, ...(t.cl || []), ...(t.academy || []), ...(t.staff || [])].forEach(p => {
+    $.App.db.teams.forEach((t: any) => [...t.players, ...(t.cl || []), ...(t.academy || []), ...(t.staff || [])].forEach((p: any) => {
       if (!p || p.free || p.gen || M.contracts[p.id]) return;   // 생성 선수의 만료일은 생성 선수 기록(contractEnd)에 있다 (재계약하면 put이 함께 맞춘다)
       const c = of0(p, t); if (!c || !c.end) return;
       this.put(p.id, { ...c, team: t.id, signed: null }); n++;
@@ -184,7 +184,7 @@ export const Contract = {
     return n;
   },
   // 계약 확정 (재계약 · FA 영입 · 이적)
-  signBase(pid, teamId, c) {
+  signBase(pid: any, teamId: any, c: any) {
     const M = this.st(), hit = $.Player.find(pid);
     this.put(pid, { ...c, team: teamId }, hit && hit.t.id === teamId ? 'renew' : 'sign');
     if (hit && hit.t.id !== teamId) this.moveTo(pid, teamId);
@@ -193,22 +193,22 @@ export const Contract = {
     $.Squad.apply();
   },
   // 이동 통로: 선수를 다른 구단 · FA로 옮긴다 (트레이드 · 콜업 · 이적 · 방출이 모두 이것만 쓴다). 생성 선수는 js/genmove.js의 genMoves가 소속을 옮긴다
-  moveTo(pid, to) {
+  moveTo(pid: any, to: any) {
     const M = this.st(), hit = $.Player.find(pid);
     // 원래 팀으로 돌아가면 이동 기록을 지운다. 같은 팀 안(2군 → 1군 콜업)은 기록을 남겨야 applyWorld가 콜업으로 처리한다
     if (hit && hit.t.id !== to && hit.p._o && hit.p._o.team === to && !hit.p._o.free && !hit.p.gen && hit.p.level !== 'cl') delete M.moves[pid]; else M.moves[pid] = to;
   },
   // 구단 표준 조건: 다른 구단이 만료 선수에게 주는 조건과 같다 (Market.deal, 원클럽맨은 연봉을 깎는다)
-  stdOffer(p, t) {
+  stdOffer(p: any, t: any) {
     return $.Market.deal(p, t, 1.03, 'renew');   // 계약 엔진의 재계약 표준 제안 (원클럽맨 할인 · 의리 할인은 요구액에 들어 있다)
   },
-  releaseBase(pid) {
+  releaseBase(pid: any) {
     const M = this.st();
     this.moveTo(pid, 'free'); delete M.contracts[pid];
     delete $.Squad.moves()[pid];
     $.Squad.apply();
   },
-  exercise(pid) {
+  exercise(pid: any) {
     const hit = $.Player.find(pid); if (!hit) return;
     const c = this.of(hit.p, hit.t);
     this.put(pid, { ...c, end: this.addYears(c.end, 1), option: null }, 'option');
@@ -217,7 +217,7 @@ export const Contract = {
 
   // ---------- 최종 (덮어쓰기를 편 것) ----------
   // 계약 확정: 생성 선수 소속 옮기기 (옛 genmove) → 다른 팀 선수면 원 소속팀을 떠난 기록 (옛 contract2) → 만료 명단 · FA 목록에서 빼기 (옛 contract.js 끝) → 기본
-  sign(pid, teamId, c) {
+  sign(pid: any, teamId: any, c: any) {
     const g = gen()[pid];
     if (g) {
       if (teamId !== my()) { g.org = teamId; g.pro = 'first'; delete $.Squad.moves()[pid]; }
@@ -228,14 +228,14 @@ export const Contract = {
     return Contract.signBase(pid, teamId, c);
   },
   // 방출 · 만료: 우리 생성 선수는 FA 시장으로 (옛 genmove) → 떠난 기록 (옛 contract2) → 기본
-  release(pid) {
+  release(pid: any) {
     const g = gen()[pid];
     if (g && g.org === my()) { g.org = 'free'; delete g.pro; g.contractEnd = null; }
     const h = teamOf(pid); if (h) $.Persona.leave(h.p, h.t, $.Player.days(h.p) != null && $.Player.days(h.p) > 1 ? 'released' : 'expired');
     return Contract.releaseBase(pid);
   },
   // 계약 조회: 코치는 바이아웃 없음 · 유망주 보호 대상이면 바이아웃을 보호 금액으로 (옛 prospect)
-  of(p, t) {
+  of(p: any, t: any) {
     // 보호 조항이 계약서 기록에 새어 들어간 경우(옵션 행사 · 2군 자동 연장 · AI 계약이 조회 결과를 그대로 저장) 지운다:
     //   보호는 그 계약에만 붙는다. 남아 있으면 갱신 · 만료 뒤에도 보호 표시와 예전 금액이 이어지고 AI는 3명 이상을 보호했다
     const raw = p && Contract.st().contracts[p.id]; if (raw && raw.protect) { delete raw.protect; delete raw.core; delete raw.buyout; }
@@ -246,38 +246,38 @@ export const Contract = {
     if (r.legacy) { Prospect._in = true; try { Prospect.st()[p.id] = { team: T.id, end: c.end || null, fee: Prospect.fee(p, T, c) }; } finally { Prospect._in = false; } return Contract.of(p, T); }   // 0.3.3~0.3.7 세이브: 지금 계약에 고정
     return { ...c, core: false, protect: true, buyout: r.fee || Prospect.MIN };
   },
-  clauseText(c) {
+  clauseText(c: any) {
     return c && c.protect ? `유망주 보호 · 바이아웃 ${$.Player.money(c.buyout)}` : Contract.clauseTextBase(c);
   },
 };
 
 // ---------- 계약 만료 선수 (옛 contract.js) ----------
-export const Lapse = {
+export const Lapse: Dict = {
   WAIT: 10,
   st() { return (Contract.st().lapsed ||= {}); },
-  add(p, t, stay) { this.st()[p.id] = { team: t.id, date: $.Clock.today(), ...(stay != null ? { stay: !!stay } : {}) }; },
-  of(pid) { return this.st()[pid] || null; },
-  mine() { const me = $.App.state.teamId; return Object.entries(this.st()).filter(([, v]) => v.team === me && !v.thanked).map(([pid, v]) => ({ p: ($.Player.find(pid) || {}).p, ...v })).filter(x => x.p && x.p.free); },
+  add(p: any, t: any, stay: any) { this.st()[p.id] = { team: t.id, date: $.Clock.today(), ...(stay != null ? { stay: !!stay } : {}) }; },
+  of(pid: any) { return this.st()[pid] || null; },
+  mine() { const me = $.App.state.teamId; return Object.entries(this.st()).filter(([, v]: any) => v.team === me && !v.thanked).map(([pid, v]: any) => ({ p: ($.Player.find(pid) || {}).p, ...v })).filter((x: any) => x.p && x.p.free); },
   // 원 소속팀 제안을 기다리나: 만료 열흘 안 · 작별 전 · 남을 마음이 있거나 그 팀과 협상 중
-  waits(p) {
+  waits(p: any) {
     const L = this.of(p.id); if (!L || L.thanked || $.Fmt.daysBetween(L.date, $.Clock.today()) > this.WAIT) return false;
-    const t = $.App.db.teams.find(x => x.id === L.team), S = Contract.st().neg[p.id];
+    const t = $.App.db.teams.find((x: any) => x.id === L.team), S = Contract.st().neg[p.id];
     const talking = S && !S.done && !(S.cool && S.cool > $.Clock.today()) && $.Fmt.daysBetween(S.date, $.Clock.today()) <= 3;
     return !!t && (talking || (L.stay != null ? L.stay : typeof $.Persona !== 'undefined' && $.Persona.stays(p, t, L.date)));   // 만료 때 정한 것과 같은 판정
   },
-  thank(pid, silent) {
+  thank(pid: any, silent: any) {
     const L = this.of(pid), hit = $.Player.find(pid); if (!L || !hit) return;
     L.thanked = $.Clock.today();
-    const t = $.App.db.teams.find(x => x.id === L.team), p = hit.p, me = $.Roster.team();
+    const t = $.App.db.teams.find((x: any) => x.id === L.team), p = hit.p, me = $.Roster.team();
     if (silent && !(me && t.league === me.league) && (p.ovr || 0) < 85) return;   // 다른 리그 작별 기사는 정상급 선수만 (뉴스가 넘치지 않게)
     $.Market.post(`[Thank you] ${t.short}, ${$.Sim.josa(p.name, '과', '와')} 작별`, `${$.Sim.josa(t.name, '이', '가')} 계약이 끝난 ${$.G.ROLE_KO[p.role] || ''} ${p.name}에게 작별 인사를 전했습니다. "${p.name} 선수, 그동안 ${t.short}에서 보여 준 모든 순간에 감사합니다. 앞날을 응원합니다." ${$.Sim.josa(p.name, '은', '는')} 이제 FA 시장에서 새 팀을 찾습니다.`, pid);
     if (!silent && t.id === $.App.state.teamId) $.UI.toast(`${p.name} 선수에게 작별 인사를 전했습니다`, 3000);
   },
   // 누군가와 계약하면 명단에서 뺀다
-  signed(pid) { delete this.st()[pid]; },
+  signed(pid: any) { delete this.st()[pid]; },
   // 다른 구단: 놓아준 선수에게 3~7일 뒤 Thank you
-  daily(today) {
-    Object.entries(this.st()).forEach(([pid, L]) => {
+  daily(today: any) {
+    Object.entries(this.st()).forEach(([pid, L]: any) => {
       const hit = $.Player.find(pid);
       if (!hit || !hit.p.free) { delete this.st()[pid]; return; }          // 이미 어딘가와 계약
       if (L.thanked) { if ($.Fmt.daysBetween(L.thanked, today) > 60) delete this.st()[pid]; return; }
@@ -287,49 +287,49 @@ export const Lapse = {
 };
 
 // ---------- 유망주 보호 바이아웃 (옛 prospect.js) ----------
-export const Prospect = {
+export const Prospect: Dict = {
   MAX: 2, MUL: 4, MIN: 5, AGE: 20, TOP: 85, RAISE: 1.1,
   st() { return ($.App.state.prot ||= {}); },        // 우리 팀: pid → { team, end, fee }
   ai() { return ($.App.state.protAI ||= {}); },      // 다른 팀: pid → { team, end, fee }
-  top(p) { return $.Squad.toOvr(p.pa ?? p.ca ?? 0, p.role); },
-  elig(p) {
+  top(p: any) { return $.Squad.toOvr(p.pa ?? p.ca ?? 0, p.role); },
+  elig(p: any) {
     if (!p || p.role === 'COACH' || p.free || (p.age || 99) > this.AGE) return false;
     if ((p.level || 'first') === 'first' && !p.sub) return false;
     if ((p.ovr || 0) >= 85) return false;   // 이미 정상급(OVR 85 이상)은 유망주가 아니다 (0.3.25: AI가 벤치의 OVR 90대 선수를 보호해 묵혀 두었다)
     return this.top(p) >= this.TOP;
   },
   // 그 계약에 붙은 보호인가: 같은 팀 · 같은 계약(만료일)일 때만. 재계약 · 이적 · 만료면 끝
-  rec(p, t) { const r = (t.id === $.App.state.teamId ? this.st() : this.ai())[p.id]; if (!r || r === true) return r === true ? { legacy: true } : null; return r.team === t.id && r.end === (this._of0(p, t).end || null) ? r : null; },
+  rec(p: any, t: any) { const r = (t.id === $.App.state.teamId ? this.st() : this.ai())[p.id]; if (!r || r === true) return r === true ? { legacy: true } : null; return r.team === t.id && r.end === (this._of0(p, t).end || null) ? r : null; },
   // 다른 팀: 이미 붙은 보호는 그대로, 2명이 안 되면 지금 조건에 맞는 선수를 새로 보호 (하루 한 번)
-  aiSet(t) {
+  aiSet(t: any) {
     const d = $.Clock.today(), C = (this._c ||= {}); if (C[t.id] && C[t.id].d === d) return C[t.id].s;
     const all = [...t.players, ...(t.cl || []), ...(t.academy || [])], A = this.ai();
-    const kept = all.filter(p => this.rec(p, t)), s = new Set(kept.map(p => p.id));
-    all.filter(p => !s.has(p.id) && this.elig(p)).sort((a, b) => this.top(b) - this.top(a)).slice(0, Math.max(0, this.MAX - s.size)).forEach(p => {
+    const kept = all.filter((p: any) => this.rec(p, t)), s = new Set(kept.map((p: any) => p.id));
+    all.filter((p: any) => !s.has(p.id) && this.elig(p)).sort((a: any, b: any) => this.top(b) - this.top(a)).slice(0, Math.max(0, this.MAX - s.size)).forEach((p: any) => {
       const c = this._of0(p, t); this._in = true; try { A[p.id] = { team: t.id, end: c.end || null, fee: this.fee(p, t, c) }; } finally { this._in = false; } s.add(p.id);
     });
     C[t.id] = { d, s }; return s;
   },
-  on(p, t) { if (!p || !t || !t.players) return false; return t.id === $.App.state.teamId ? !!this.rec(p, t) : this.aiSet(t).has(p.id); },
-  mine() { const t = $.Roster.team(); return t ? Object.keys(this.st()).filter(pid => { const h = $.Player.find(pid); return h && h.t.id === t.id && this.rec(h.p, t); }) : []; },
-  can(p) { const t = $.Roster.team(); return this.elig(p) && ((t && this.rec(p, t)) || this.mine().length < this.MAX); },   // 지금 계약에 붙은 보호만 (끝난 계약의 기록으로 2명 제한을 넘지 않게)
+  on(p: any, t: any) { if (!p || !t || !t.players) return false; return t.id === $.App.state.teamId ? !!this.rec(p, t) : this.aiSet(t).has(p.id); },
+  mine() { const t = $.Roster.team(); return t ? Object.keys(this.st()).filter((pid: any) => { const h = $.Player.find(pid); return h && h.t.id === t.id && this.rec(h.p, t); }) : []; },
+  can(p: any) { const t = $.Roster.team(); return this.elig(p) && ((t && this.rec(p, t)) || this.mine().length < this.MAX); },   // 지금 계약에 붙은 보호만 (끝난 계약의 기록으로 2명 제한을 넘지 않게)
   // 계약할 때 보호를 건다 (금액 고정)
-  lock(p) { const t = $.Roster.team(), c = this._of0(p, t); this._in = true; try { this.st()[p.id] = { team: t.id, end: c.end || null, fee: this.fee(p, t, c) }; } finally { this._in = false; } },
-  fee(p, t, c) { let v = 1; try { v = Contract.value(p, t, c) || 1; } catch (e) { /* 값이 없으면 최소 금액 */ } return Contract.r1(Math.max(this.MIN, v * this.MUL)); },
+  lock(p: any) { const t = $.Roster.team(), c = this._of0(p, t); this._in = true; try { this.st()[p.id] = { team: t.id, end: c.end || null, fee: this.fee(p, t, c) }; } finally { this._in = false; } },
+  fee(p: any, t: any, c: any) { let v = 1; try { v = Contract.value(p, t, c) || 1; } catch (e: any) { /* 값이 없으면 최소 금액 */ } return Contract.r1(Math.max(this.MIN, v * this.MUL)); },
 };
-Prospect._of0 = (p, t) => Contract.ofBase(p, t);   // 보호를 보지 않은 계약 (옛 prospect가 감싸기 전의 Contract.of)
+Prospect._of0 = (p: any, t: any) => Contract.ofBase(p, t);   // 보호를 보지 않은 계약 (옛 prospect가 감싸기 전의 Contract.of)
 
 // contract.js 자리: 만료 · 옵션 답 · 매일 처리 · 계약 장부
 export function install1() {
 
 // 계약 만료 처리 (우리 팀): 구단 옵션은 7일 전에 묻고, 선수 옵션은 만료일에 선수가 정한다. 그 외에는 FA.
-$.Engine.ACTS.optExercise = m => Contract.exercise(m.ctx.pid);
-$.Engine.ACTS.optDecline = m => { const h = $.Player.find(m.ctx.pid); if (h) Contract.put(m.ctx.pid, { ...Contract.of(h.p, h.t), option: null }, 'option', true); };
-$.Engine.on(today => {
+$.Engine.ACTS.optExercise = (m: any) => Contract.exercise(m.ctx.pid);
+$.Engine.ACTS.optDecline = (m: any) => { const h = $.Player.find(m.ctx.pid); if (h) Contract.put(m.ctx.pid, { ...Contract.of(h.p, h.t), option: null }, 'option', true); };
+$.Engine.on((today: any) => {
   const t = $.Roster.team(); if (!t || $.App.state.unemployed) return;   // 무직이면 옛 구단 계약은 AI가 처리한다 (Market.ai)
-  const board = { name: '사무국장', role: 'board' };
+  const board: Dict = { name: '사무국장', role: 'board' };
   // 코칭스태프는 사무국이 1년씩 자동 연장한다 (코치 영입·해임은 추후)
-  (t.staff || []).forEach(p => {
+  (t.staff || []).forEach((p: any) => {
     const c = Contract.of(p, t);
     if (!c.end || Contract.due(c.end) >= today) return;
     if (typeof $.StaffC !== 'undefined' && $.StaffC.st().renew['let:' + p.id]) return;
@@ -340,16 +340,16 @@ $.Engine.on(today => {
   });
   // 2군 선수도 계약이 끝나면 같은 조건으로 1년 연장 (만료일이 지난 날짜로 남아 있던 문제). 내보내려면 방출을 쓴다.
   // 단, 1군 계약(연봉 1억 넘게)으로 챌린저스에 내려간 선수는 자동 연장하지 않는다 → 아래 1군과 똑같이 만료 안내 · FA
-  const big = p => Contract.of(p, t).salary > 1 || (typeof $.Persona !== 'undefined' && ($.Persona.stance(p, t) || {}).k === 'leave');   // 1군급 연봉이거나 떠날 생각인 2군 선수는 자동 연장하지 않는다
-  const clRenew = [];
-  (t.cl || []).forEach(p => {
+  const big = (p: any) => Contract.of(p, t).salary > 1 || (typeof $.Persona !== 'undefined' && ($.Persona.stance(p, t) || {}).k === 'leave');   // 1군급 연봉이거나 떠날 생각인 2군 선수는 자동 연장하지 않는다
+  const clRenew: any[] = [];
+  (t.cl || []).forEach((p: any) => {
     const c = Contract.of(p, t);
     if (!c.end || Contract.due(c.end) >= today || big(p)) return;
     let end = Contract.addYears(c.end, 1); while (end < today) end = Contract.addYears(end, 1);
     Contract.put(p.id, { ...c, end }, 'auto'); p.contractEnd = end; clRenew.push(p.name);
   });
   if (clRenew.length) $.Inbox.push({ from: board, subject: `2군 계약 1년 연장 (${clRenew.length}명)`, link: 'roster-challengers', body: `계약이 끝난 2군 선수 ${clRenew.join(', ')}의 계약을 같은 조건으로 1년 연장했습니다.\n\n내보낼 선수는 챌린저스 화면에서 방출할 수 있습니다.` });
-  [...t.players, ...(t.cl || []).filter(big)].forEach(p => {
+  [...t.players, ...(t.cl || []).filter(big)].forEach((p: any) => {
     const c = Contract.of(p, t), d = c.end ? $.Fmt.daysBetween(today, Contract.due(c.end)) : null;   // 남은 날 = 실제 처리일(월즈 결승) 기준
     if (d == null) return;
     // 선수 옵션: 60일 전에 선수가 미리 정해서 알려 준다 (행사하면 그 자리에서 1년 연장, 안 쓰면 그동안 재계약 협상을 할 수 있다)
@@ -395,12 +395,12 @@ $.Engine.on(today => {
 });
 
 // 계약서의 역할 약속: 매달 1일 확인. 주전 보장인데 후보·2군이면 사기가 떨어지고, 두 달 연속이면 이적을 요청한다.
-$.Engine.on(today => {
+$.Engine.on((today: any) => {
   if (today.slice(8) !== '01') return;
   const t = $.Roster.team(); if (!t || $.App.state.unemployed) return;
   const all = [...t.players, ...(t.cl || []), ...(t.academy || [])], mor = $.World.morale();
-  ($.App.state.promises || []).filter(x => x.src === 'contract' && !x.over).forEach(pr => {
-    const p = all.find(x => x.id === pr.pid);
+  ($.App.state.promises || []).filter((x: any) => x.src === 'contract' && !x.over).forEach((pr: any) => {
+    const p = all.find((x: any) => x.id === pr.pid);
     if (!p || (pr.due && pr.due < today)) { pr.over = true; return; }
     const lp = ($.App.state.lp || {})[p.id], playing = lp && $.Fmt.daysBetween(lp, today) <= 14;   // 1일에 마침 후보로 내려가 있어도 최근 2주 안에 공식전에 뛰었으면 (라커룸 교체 · 로테이션) 약속을 어긴 게 아니다
     const broken = pr.kind === 'starter' ? p.level !== 'first' || (p.sub && !playing) : p.level !== 'first';
@@ -425,14 +425,14 @@ $.Engine.on(today => {
 // 핵심 플랜인데 1군에서 빠진 선수 (0.4.0): 핵심 플랜은 '1군 핵심'이라는 약속이다.
 //   2군 · 아카데미에 있던 날이 (누적) 30일이면 면담 요청(사기 ↓), 60일이면 핵심 플랜이 풀리고 바이아웃 조항이 생긴다 (사기 ↓ · 이적 요청). 1군에서 연속 30일을 뛰어야 초기화
 //   (베타 제보: 아카데미 유망주를 1군에 올려 핵심 플랜 장기 계약을 걸고 다시 내려 바이아웃을 막는 꼼수)
-$.Engine.on(today => {
+$.Engine.on((today: any) => {
   const t = $.Roster.team(); if (!t || $.App.state.unemployed) return;
   const D = ($.App.state.coreDown ||= {}), mor = $.World.morale(), all = [...(t.cl || []), ...(t.academy || [])];
   // 1군에 있는 날: 연속 30일을 채워야 기록이 지워진다 (하루만 올렸다 내려 기간을 초기화하던 구멍)
-  Object.keys(D).forEach(id => { const d = D[id]; if (!d.days) { d.days = d.since ? $.Fmt.daysBetween(d.since, today) : 0; delete d.since; }   // 예전 기록(시작일) → 누적 일수
-    d.up ||= 0; if (!t.players.some(p => p.id === id) && !all.some(p => p.id === id)) { delete D[id]; return; }   // 팀을 떠났다
-    if (t.players.some(p => p.id === id) && ++d.up >= 30) delete D[id]; });
-  all.forEach(p => {
+  Object.keys(D).forEach((id: any) => { const d = D[id]; if (!d.days) { d.days = d.since ? $.Fmt.daysBetween(d.since, today) : 0; delete d.since; }   // 예전 기록(시작일) → 누적 일수
+    d.up ||= 0; if (!t.players.some((p: any) => p.id === id) && !all.some((p: any) => p.id === id)) { delete D[id]; return; }   // 팀을 떠났다
+    if (t.players.some((p: any) => p.id === id) && ++d.up >= 30) delete D[id]; });
+  all.forEach((p: any) => {
     const c = Contract.st().contracts[p.id]; if (!c || !c.core || c.prot) { delete D[p.id]; return; }
     const d = (D[p.id] ||= { days: 0, up: 0 }); d.up = 0; const n = ++d.days;   // 2군 · 아카데미에 있던 날을 누적
     if (n >= 30 && !d.warn) {
@@ -451,13 +451,13 @@ $.Engine.on(today => {
 });
 
 // LCK 균형 지출 제도: 상위 5인 연봉 합산이 상한을 넘으면 11월 1일에 부담금을 낸다. 6월 1일에 예상액을 알린다.
-$.Engine.on(today => {
+$.Engine.on((today: any) => {
   const t = $.Roster.team(); if (!t || t.league !== 'LCK' || $.App.state.unemployed) return;
   const md = today.slice(5);
   if (md !== '06-01' && md !== '11-01') return;
   const { used, tax } = $.Club.tax(t);
   if (!tax) return;
-  const board = { name: '사무국장', role: 'board' };
+  const board: Dict = { name: '사무국장', role: 'board' };
   if (md === '06-01') $.Inbox.push({ from: board, subject: '균형 지출 부담금 예상', priority: 'todo', link: 'club-salary-cap', body: `상위 5인 연봉 합산이 ${$.Player.money(used)} 원으로 상한(${$.Club.CAP.LCK.cap}억)을 넘었습니다.
 
 지금 그대로면 11월 1일에 부담금 약 ${$.Player.money(tax)} 원을 내야 합니다.` });
@@ -465,17 +465,17 @@ $.Engine.on(today => {
 });
 
 // 연봉 예산 점검 (매달 1일): 선수단 연봉이 예산의 65%를 넘으면 이사회 신뢰가 떨어진다. 많이 넘으면 크게.
-$.Engine.on(today => {
+$.Engine.on((today: any) => {
   const t = $.Roster.team(); if (!t || $.App.state.unemployed || today.slice(8) !== '01') return;
   const room = $.Club.wageRoom(t), B = $.Club.budget(t); if (room >= 0) return;
-  const big = room < -B * .1, board = { name: '사무국장', role: 'board' };
+  const big = room < -B * .1, board: Dict = { name: '사무국장', role: 'board' };
   $.World.apply({ board: big ? -3 : -1 }, {});
   $.Inbox.push({ from: board, subject: big ? '재정 경고: 연봉 지출이 예산을 크게 넘었습니다' : '연봉 지출이 예산을 넘었습니다', priority: big ? 'urgent' : 'todo', link: 'club-finance',
     body: `선수단 연봉이 예산보다 ${$.Player.money(-room)} 원 많습니다.\n\n${big ? '이대로면 이사회 신뢰가 매달 크게 떨어집니다. 연봉이 높은 선수를 정리하거나 트레이드로 지출을 줄여 주세요.' : '당분간 큰 계약은 이사회 승인을 받기 어렵습니다.'}` });
 });
 
 // '재계약 의사 확인'에서 표준 조건 제안: 다른 구단과 같은 판정 (선수 성향) + 우리 연봉 예산
-$.Engine.ACTS.stdRenew = m => {
+$.Engine.ACTS.stdRenew = (m: any) => {
   const hit = $.Player.find(m.ctx.pid), t = $.Roster.team(); if (!hit || hit.t !== t) { m.choices[0].reply = '그사이 상황이 바뀌어 제안할 수 없습니다.'; return; }
   const p = hit.p, o = Contract.stdOffer(p, t), cur = Contract.of(p, t).salary || 0;
   const over = $.Club.wageRoom(t) + cur - o.salary < 0 && o.salary > cur && $.World.rel().board < 55;
@@ -492,10 +492,10 @@ $.Engine.ACTS.none ||= () => {};
 // 계약이 끝난 선수는 FA가 되지만 원 소속팀의 '계약 만료' 명단에 남는다. 거기서 재계약하거나, 'Thank you'(작별 인사)를 띄우거나,
 // 다른 팀이 데려가면 명단에서 사라진다. 다른 구단은 놓아준 선수에게 며칠 뒤 Thank you 기사를 낸다.
 // 만료 직후 열흘은 남을 마음이 있는 선수가 원 소속팀 제안을 기다린다 (다른 팀과 같은 기회) — Market.shop의 FA 결정에서 본다
-$.Engine.on(today => { if ($.App.state.teamId) Lapse.daily(today); });
+$.Engine.on((today: any) => { if ($.App.state.teamId) Lapse.daily(today); });
 // 계약 장부 채우기 (0.3.18): 처음 불러올 때 한 번(예전 세이브 변환) + 매일 새로 생긴 선수 · 코치
 (() => {
-  const run = first => {
+  const run = (first: any) => {
     if (!$.App.db || !$.App.state || !$.App.state.teamId) return;
     const n = Contract.materialize();
     if (first) {
@@ -507,25 +507,25 @@ $.Engine.on(today => { if ($.App.state.teamId) Lapse.daily(today); });
   };
   cbook.run = run;   // 선수단 모듈이 Squad.apply에서 부른다 (squad.ts)
   if (!flags.squad) { const ap = $.Squad.apply.bind($.Squad);
-  $.Squad.apply = function (...a) { const r = ap(...a); try { if ($.App.state && $.App.state.teamId && $.App.state.cv !== 3) run(true); } catch (e) { console.warn('[cbook]', e); } return r; }; }
-  $.Engine.on(() => { try { run(false); } catch (e) { console.warn('[cbook]', e); } });
+  $.Squad.apply = function (...a: any[]) { const r = ap(...a); try { if ($.App.state && $.App.state.teamId && $.App.state.cv !== 3) run(true); } catch (e: any) { console.warn('[cbook]', e); } return r; }; }
+  $.Engine.on(() => { try { run(false); } catch (e: any) { console.warn('[cbook]', e); } });
 })();
 }
 // contract2.js 자리: AI 구단 방출 · 영입 · 트레이드 때 떠난 기록 · 재계약 입장 이적설
 export function install2() {
   if (!flags.market) {   // 시장 모듈이 들어오면 Market.free/write에서 한 벌로 (market.ts)
     const free0 = $.Market.free.bind($.Market);
-    $.Market.free = p => { const h = teamOf(p.id); if (h) $.Persona.leave(p, h.t, $.Player.days(p) != null && $.Player.days(p) > 1 ? 'released' : 'expired'); return free0(p); };
+    $.Market.free = (p: any) => { const h = teamOf(p.id); if (h) $.Persona.leave(p, h.t, $.Player.days(p) != null && $.Player.days(p) > 1 ? 'released' : 'expired'); return free0(p); };
     const write0 = $.Market.write.bind($.Market);
-    $.Market.write = (p, t, c) => { const h = teamOf(p.id); if (h && h.t.id !== t.id) $.Persona.leave(p, h.t, 'moved'); return write0(p, t, c); };
+    $.Market.write = (p: any, t: any, c: any) => { const h = teamOf(p.id); if (h && h.t.id !== t.id) $.Persona.leave(p, h.t, 'moved'); return write0(p, t, c); };
   }
   // 트레이드
-  if (!flags.club && typeof $.Trade !== 'undefined') { const sw0 = $.Trade.swap.bind($.Trade); $.Trade.swap = (a, b) => { [a, b].forEach(x => { const h = teamOf(x.id); if (h) $.Persona.leave(x, h.t, 'traded'); }); return sw0(a, b); }; }
+  if (!flags.club && typeof $.Trade !== 'undefined') { const sw0 = $.Trade.swap.bind($.Trade); $.Trade.swap = (a: any, b: any) => { [a, b].forEach((x: any) => { const h = teamOf(x.id); if (h) $.Persona.leave(x, h.t, 'traded'); }); return sw0(a, b); }; }
 
 // 재계약 입장 이적설: 우리 리그 정상급 선수(OVR 80 이상)가 계약 만료 45일 안쪽인데 시장 평가 · 떠날 생각이면 한 번 기사
-$.Engine.on(today => {
+$.Engine.on((today: any) => {
   const my = $.Roster.team(); if (!my || $.App.state.unemployed) return;
-  $.App.db.teams.filter(t => t.league === my.league).forEach(t => t.players.forEach(p => {
+  $.App.db.teams.filter((t: any) => t.league === my.league).forEach((t: any) => t.players.forEach((p: any) => {
     if ((p.ovr || 0) < 80 || p.free) return;
     const d = $.Player.days(p); if (d == null || d > 45 || d < 0) return;
     const S = $.Persona.stance(p, t); if (!S || !['market', 'leave'].includes(S.k)) return;
@@ -550,25 +550,25 @@ export function install3() {
 
   // 우리가 다른 팀 생성 선수(아카데미 · 2군 유망주)를 바이아웃으로 영입: 계약서는 생성 선수용(유스 기록에 만료일만)이라 Contract.sign을 거치지 않아
   //   돈은 나가고 계약은 갱신되는데 소속은 원래 팀 그대로였다 (베타 제보: BFX 아카데미 Aecesk). 이적이 끝나는 순간 우리 팀으로 옮긴다 (원래 자리 그대로)
-  const take = pid => { const g = gen()[pid]; if (!g || g.org === my()) return; const lv = g.pro || (g.level === 'first' || g.level === 'cl' ? g.level : 'academy'); g.org = my(); delete g.pro; $.Squad.moves()[pid] = lv; };
+  const take = (pid: any) => { const g = gen()[pid]; if (!g || g.org === my()) return; const lv = g.pro || (g.level === 'first' || g.level === 'cl' ? g.level : 'academy'); g.org = my(); delete g.pro; $.Squad.moves()[pid] = lv; };
   if (!flags.transfer && typeof $.Transfer !== 'undefined') { const comp0 = $.Transfer.complete.bind($.Transfer);   // 이적 모듈이 들어오면 Transfer.complete에서 (transfer.ts)
-  $.Transfer.complete = function (pid) { const r = comp0(pid); take(pid); $.Squad.apply(); return r; }; }
+  $.Transfer.complete = function (pid: any) { const r = comp0(pid); take(pid); $.Squad.apply(); return r; }; }
   // 예전 세이브: 바이아웃을 내고도 원래 팀에 남아 있던 생성 선수를 데려온다 (한 번)
   const fixIn = () => {
     if ($.App.state.genFix2 || typeof $.Transfer === 'undefined') return; $.App.state.genFix2 = true;
-    $.Transfer.bids().filter(b => b.dir === 'in' && b.status === 'done' && gen()[b.pid] && gen()[b.pid].org !== my()).forEach(b => take(b.pid));
+    $.Transfer.bids().filter((b: any) => b.dir === 'in' && b.status === 'done' && gen()[b.pid] && gen()[b.pid].org !== my()).forEach((b: any) => take(b.pid));
   };
   // 예전 세이브: 바이아웃을 받고도 남아 있던 생성 선수는 사 간 팀으로 보낸다 (한 번)
   // 예전 세이브: 재계약이 남은 계약 끝에 덧붙어 생긴 지나치게 긴 계약(시즌 끝 + 4년 넘게)을 줄인다 (한 번)
   const fixLong = () => {
-    if ($.App.state.ctFix1) return; const t = $.App.db.teams.find(x => x.id === $.App.state.teamId); if (!t) return; $.App.state.ctFix1 = true;
+    if ($.App.state.ctFix1) return; const t = $.App.db.teams.find((x: any) => x.id === $.App.state.teamId); if (!t) return; $.App.state.ctFix1 = true;
     const cap = Contract.addYears(Contract.seasonEnd(t), 4), M = Contract.st().contracts || {};
-    Object.values(M).forEach(c => { if (c && c.end && c.end > cap) c.end = cap; });
-    Object.values(gen()).forEach(g => { if (g.contractEnd && g.contractEnd > cap) g.contractEnd = cap; });
+    Object.values(M).forEach((c: any) => { if (c && c.end && c.end > cap) c.end = cap; });
+    Object.values(gen()).forEach((g: any) => { if (g.contractEnd && g.contractEnd > cap) g.contractEnd = cap; });
   };
   const fixOld = () => {
     if ($.App.state.genFix1 || typeof $.Transfer === 'undefined') return; $.App.state.genFix1 = true;
-    $.Transfer.bids().filter(b => b.dir === 'out' && b.status === 'done' && gen()[b.pid] && gen()[b.pid].org === my()).forEach(b => { const g = gen()[b.pid]; g.org = b.to; g.pro = 'first'; delete $.Squad.moves()[b.pid]; });
+    $.Transfer.bids().filter((b: any) => b.dir === 'out' && b.status === 'done' && gen()[b.pid] && gen()[b.pid].org === my()).forEach((b: any) => { const g = gen()[b.pid]; g.org = b.to; g.pro = 'first'; delete $.Squad.moves()[b.pid]; });
   };
 
   // 생성 선수 FA (0.3.12): 1군 · 2군 생성 선수의 계약이 끝나거나(만료 · 해지 · 상호 해지 · 방출) 풀리면 선수 기록을 지우지 않고 FA 시장으로 보낸다.
@@ -576,11 +576,11 @@ export function install3() {
   //   소속(org)을 'free'로 두고 명단 다시 짤 때 FA 명단에 넣는다. 다른 팀이 FA로 데려가면(Market.write → 이동 기록) 그 팀 1군으로 옮긴다
   const signedFa = () => {
     const M = Contract.st().moves || {};
-    Object.values(gen()).forEach(g => {
+    Object.values(gen()).forEach((g: any) => {
       if (g.org !== 'free') return;
       const to = M[g.id]; if (!to || to === 'free') return;
       if (to === my()) { g.org = my(); delete g.pro; $.Squad.moves()[g.id] = 'first'; }
-      else if ($.App.db.teams.some(x => x.id === to)) { g.org = to; g.pro = 'first'; }
+      else if ($.App.db.teams.some((x: any) => x.id === to)) { g.org = to; g.pro = 'first'; }
     });
   };
 
@@ -589,7 +589,7 @@ export function install3() {
   //   (베타 제보: 트레이드하면 상대 선수만 오고 우리 생성 선수는 그대로 남음 · AI 팀 콜업 뉴스가 매일 반복되고 자리는 계속 빔)
   const genMoves = () => {
     const M = Contract.st().moves || {}, G2 = gen();
-    Object.keys(M).forEach(pid => {
+    Object.keys(M).forEach((pid: any) => {
       const g = G2[pid]; if (!g) return;
       const to = M[pid]; delete M[pid];
       if (to === 'free') { g.org = 'free'; delete g.pro; g.contractEnd = null; delete $.Squad.moves()[pid]; delete (Contract.st().contracts || {})[pid]; return; }   // 계약이 풀린 생성 선수는 FA 명단으로 (0.3.12 생성 선수 FA와 같은 규칙)
@@ -598,13 +598,13 @@ export function install3() {
     });
   };
   // 명단 다시 짤 때: 다른 팀 소속 생성 선수를 그 팀 1군 · 2군에 넣는다 · FA 생성 선수는 FA 명단에
-  const genPre = () => { if ($.App.db && $.App.state && $.App.state.teamId) { fixOld(); try { fixIn(); fixLong(); genMoves(); signedFa(); } catch (e) { console.warn('[ctFix]', e); } } };
+  const genPre = () => { if ($.App.db && $.App.state && $.App.state.teamId) { fixOld(); try { fixIn(); fixLong(); genMoves(); signedFa(); } catch (e: any) { console.warn('[ctFix]', e); } } };
   const genPost = () => {
     if (!$.App.db) return;
     const touched = new Set(), F = $.App.db.free;
-    Object.values(gen()).forEach(g => {
+    Object.values(gen()).forEach((g: any) => {
       if (g.org === 'free') {
-        if ($.Squad.vanish(g)) { if (F) F.players = F.players.filter(x => x.id !== g.id); delete gen()[g.id]; delete $.Squad.moves()[g.id]; delete (Contract.st().contracts || {})[g.id]; return; }   // 계약이 풀린 OVR 55 이하 생성 선수는 FA 명단에 남기지 않는다 (0.4.0: 만료 · 해지 · AI 방출 모두)
+        if ($.Squad.vanish(g)) { if (F) F.players = F.players.filter((x: any) => x.id !== g.id); delete gen()[g.id]; delete $.Squad.moves()[g.id]; delete (Contract.st().contracts || {})[g.id]; return; }   // 계약이 풀린 OVR 55 이하 생성 선수는 FA 명단에 남기지 않는다 (0.4.0: 만료 · 해지 · AI 방출 모두)
         if (!F || (typeof $.Life !== 'undefined' && $.Life.gone(g.id))) return;
         g.team = 'free'; g.free = true; g.level = 'first'; g.sub = false; g.contractEnd = null;
         if (!F.players.includes(g)) F.players.push(g);
@@ -612,13 +612,13 @@ export function install3() {
       }
       if (g.org === my()) { g.free = false; g.team = my(); if (g._o) g._o = { ...g._o, team: my(), free: false }; return; }   // 우리 팀 생성 선수: FA에서 영입한 선수의 무소속 표시가 남아 계약이 '무소속 · 0원'으로 보이던 문제
       if (!g.pro) return;
-      const t = $.App.db.teams.find(x => x.id === g.org); if (!t) return;
-      t.academy = (t.academy || []).filter(x => x.id !== g.id);
+      const t = $.App.db.teams.find((x: any) => x.id === g.org); if (!t) return;
+      t.academy = (t.academy || []).filter((x: any) => x.id !== g.id);
       if (t.players.includes(g) || (t.cl || []).includes(g)) return;
       g.team = t.id; g.free = false; g.level = g.pro;
       (g.pro === 'cl' ? (t.cl ||= []) : t.players).push(g); touched.add(t);
     });
-    touched.forEach(t => { t.players.sort((a, b) => (b.ovr || 0) - (a.ovr || 0)); if (typeof $.MOCK !== 'undefined') $.MOCK.markSubs(t.players); });
+    touched.forEach((t: any) => { t.players.sort((a: any, b: any) => (b.ovr || 0) - (a.ovr || 0)); if (typeof $.MOCK !== 'undefined') $.MOCK.markSubs(t.players); });
   };
   if (flatSquad()) { sqx.genPre = genPre; sqx.genPost = genPost; }   // 선수단 모듈이 Squad.apply에서 차례대로 부른다 (squad.ts)
   else { const apply0 = $.Squad.apply.bind($.Squad); $.Squad.apply = function () { genPre(); apply0(); genPost(); }; }
@@ -626,40 +626,40 @@ export function install3() {
   // 우리 2군 자동 충원 (0.3.5): 선수가 팀을 떠나 2군 포지션이 비면(바이아웃 · 만료 · 해지 · 방출) 바로 아카데미에서 그 포지션 최고 OVR을 올린다.
   //   아카데미에 없으면 유스를 새로 뽑아 올린다. 감독이 직접 콜업 · 강등한 경우는 건드리지 않는다. 2군 화면에서 끌 수 있다
   const fillMine = () => {
-    const t = $.App.db.teams.find(x => x.id === my()); if (!t || $.App.state.unemployed) return false;
-    const cur = (t.cl || []).map(p => p.id), moved = $.App.state.clSeenTeam && $.App.state.clSeenTeam !== t.id, seen = moved ? cur : $.App.state.clSeen;   // 팀을 옮긴 직후에는 옛 팀 명단과 비교하지 않는다
-    const R = ($.App.state.clSeenRole ||= {}), R0 = { ...R };   // 방출한 생성 선수도 포지션을 알 수 있게 (기록이 지워져도). 지난번 2군 명단의 포지션
-    Object.keys(R).forEach(id => { if (!cur.includes(id)) delete R[id]; }); (t.cl || []).forEach(p => { R[p.id] = p.role; });
+    const t = $.App.db.teams.find((x: any) => x.id === my()); if (!t || $.App.state.unemployed) return false;
+    const cur = (t.cl || []).map((p: any) => p.id), moved = $.App.state.clSeenTeam && $.App.state.clSeenTeam !== t.id, seen = moved ? cur : $.App.state.clSeen;   // 팀을 옮긴 직후에는 옛 팀 명단과 비교하지 않는다
+    const R = ($.App.state.clSeenRole ||= {}), R0: Dict = { ...R };   // 방출한 생성 선수도 포지션을 알 수 있게 (기록이 지워져도). 지난번 2군 명단의 포지션
+    Object.keys(R).forEach((id: any) => { if (!cur.includes(id)) delete R[id]; }); (t.cl || []).forEach((p: any) => { R[p.id] = p.role; });
     $.App.state.clSeen = cur; $.App.state.clSeenTeam = t.id; if ($.App.state.clAuto === false) return false;
-    const onTeam = id => [...t.players, ...(t.cl || []), ...(t.academy || [])].some(p => p.id === id);
-    const gone = !seen ? $.G.ROLES.filter(r => !(t.cl || []).some(p => p.role === r)) : seen.filter(id => !cur.includes(id) && !onTeam(id)).map(id => { const g = gen()[id], h = $.Player.find(id); return (g || (h && h.p) || {}).role || R0[id]; }).filter(r => $.G.ROLES.includes(r));   // 처음(예전 세이브 · 새 커리어)에는 지금 빈 포지션을 한 번 채운다
+    const onTeam = (id: any) => [...t.players, ...(t.cl || []), ...(t.academy || [])].some((p: any) => p.id === id);
+    const gone = !seen ? $.G.ROLES.filter((r: any) => !(t.cl || []).some((p: any) => p.role === r)) : seen.filter((id: any) => !cur.includes(id) && !onTeam(id)).map((id: any) => { const g = gen()[id], h = $.Player.find(id); return (g || (h && h.p) || {}).role || R0[id]; }).filter((r: any) => $.G.ROLES.includes(r));   // 처음(예전 세이브 · 새 커리어)에는 지금 빈 포지션을 한 번 채운다
     let did = false;
-    [...new Set(gone)].forEach(role => {
-      if ((t.cl || []).some(p => p.role === role)) return;
-      let g = (t.academy || []).filter(x => x.role === role).sort((a, b) => (b.ovr || 0) - (a.ovr || 0))[0], fresh = false;
+    [...new Set(gone)].forEach((role: any) => {
+      if ((t.cl || []).some((p: any) => p.role === role)) return;
+      let g = (t.academy || []).filter((x: any) => x.role === role).sort((a: any, b: any) => (b.ovr || 0) - (a.ovr || 0))[0], fresh = false;
       if (!g) { g = $.Squad.youth(t, `mycl-${$.Clock.today()}-${role}`, [17, 20], [52, 66], role); fresh = true; }
       $.Squad.moves()[g.id] = 'cl'; did = true;
       $.Inbox.push({ from: { name: '2군 코치', role: 'coach' }, subject: `2군 ${$.G.ROLE_KO[role] || role} 공백 — ${g.name} 콜업`, body: `2군 ${$.G.ROLE_KO[role] || role} 자리가 비어 ${fresh ? `새로 뽑은 유스 ${g.name}(${g.age}세)` : `아카데미의 ${g.name}(${g.age}세)`} 선수를 올렸습니다.\n\n(2군 화면의 '자동 충원'으로 끌 수 있습니다)` });
     });
     return did;
   };
-  window.ClAuto = {
+  (window as any).ClAuto = {
     btn() { const on = $.App.state.clAuto !== false; return `<button class="btn-ghost btn-sm" style="margin-left:10px" onclick="App.state.clAuto=${on ? 'false' : 'true'};Router.go(Router.current())" title="2군 선수가 팀을 떠나 포지션이 비면 아카데미에서 바로 올립니다">자동 충원 ${on ? '켜짐' : '꺼짐'}</button>`; },
   };
   // 자동 충원: 명단을 짠 뒤 비는 2군 포지션을 채우고, 채웠으면 안쪽 명단 짜기를 한 번 더 (sq: Squad, inner: 안쪽 명단 짜기)
-  const clFill = (sq, inner) => { if (sq._fill || !$.App.db || !$.App.state.teamId) return; sq._fill = true; try { if (fillMine()) inner(); $.App.state.clSeen = (($.App.db.teams.find(x => x.id === my()) || {}).cl || []).map(p => p.id); } catch (e) { console.warn('[clAuto]', e); } finally { sq._fill = false; } };
+  const clFill = (sq: any, inner: any) => { if (sq._fill || !$.App.db || !$.App.state.teamId) return; sq._fill = true; try { if (fillMine()) inner(); $.App.state.clSeen = (($.App.db.teams.find((x: any) => x.id === my()) || {}).cl || []).map((p: any) => p.id); } catch (e: any) { console.warn('[clAuto]', e); } finally { sq._fill = false; } };
   if (flatSquad()) sqx.clFill = clFill;
   else { const apply1 = $.Squad.apply; $.Squad.apply = function () { apply1.call(this); clFill(this, () => apply1.call(this)); }; }
 
   // 다른 팀 2군 충원: 비는 포지션은 그 팀 아카데미에서 같은 포지션 최고 OVR을 올리고, 없으면 유스를 새로 뽑는다
-  $.Engine.on(today => {
+  $.Engine.on((today: any) => {
     if (!$.App.db || !$.App.state.teamId) return;
     let changed = false;
-    $.App.db.teams.forEach(t => {
+    $.App.db.teams.forEach((t: any) => {
       if (t.id === my() || !t._base || !t._base.cl || !t._base.cl.length) return;   // 원래 2군이 있는 팀만
-      const miss = [...new Set(t._base.cl.map(p => p.role))].filter(r => $.G.ROLES.includes(r) && !(t.cl || []).some(p => p.role === r));   // 원래 있던 포지션이 빈 경우만
-      miss.forEach(role => {
-        let g = (t.academy || []).filter(x => x.role === role && x.gen).sort((a, b) => (b.ovr || 0) - (a.ovr || 0))[0];
+      const miss = [...new Set(t._base.cl.map((p: any) => p.role))].filter((r: any) => $.G.ROLES.includes(r) && !(t.cl || []).some((p: any) => p.role === r));   // 원래 있던 포지션이 빈 경우만
+      miss.forEach((role: any) => {
+        let g = (t.academy || []).filter((x: any) => x.role === role && x.gen).sort((a: any, b: any) => (b.ovr || 0) - (a.ovr || 0))[0];
         if (!g && !($.Squad.NATION || {})[t.league]) return;
         if (!g) g = $.Squad.youth(t, `cl-${today}-${role}`, [17, 20], [52, 66], role);
         g.org = t.id; g.pro = 'cl'; changed = true;
@@ -673,10 +673,10 @@ export function install3() {
 export function install4() {
   // 아카데미 영입 제안: 무조건 거절 대신 — 보호 선수는 '보호 바이아웃을 내면 데려갈 수 있다', 나머지는 일반 제안
   const pi0 = $.Squad.poachInfo.bind($.Squad);
-  $.Squad.poachInfo = function (g) { const I = pi0(g); I.locked = false; return I; };
+  $.Squad.poachInfo = function (g: any) { const I = pi0(g); I.locked = false; return I; };
   const poach0 = $.Squad.poach.bind($.Squad);
-  $.Squad.poach = function (gid) {
-    const g = this.gen()[gid], from = g && $.App.db.teams.find(t => t.id === g.org);
+  $.Squad.poach = function (gid: any) {
+    const g = this.gen()[gid], from = g && $.App.db.teams.find((t: any) => t.id === g.org);
     if (!g || !from || !Prospect.on(g, from) || $.App.state.unemployed) return poach0(gid);
     const c = Contract.of(g, from);
     $.UI.modal({ title: `${g.name} 영입 문의 (${from.short})`, body: `<p>${$.Sim.josa(from.short, '은', '는')} ${$.UI.esc(g.name)}(${g.age}세)를 <b>구단의 미래</b>로 보고 있어 팔 생각이 없다고 합니다.</p>
@@ -687,17 +687,17 @@ export function install4() {
   // 다른 구단이 보호 선수를 빼 가는 일은 드물게: AI는 자금이 넉넉하고 그 포지션이 급할 때만 (원래 판정 위에 15%)
   if (!flags.transfer && typeof $.Transfer !== 'undefined') {   // 이적 모듈이 들어오면 Transfer.bidFor에서 (transfer.ts)
     const bid0 = $.Transfer.bidFor.bind($.Transfer);
-    $.Transfer.bidFor = function (today) {
+    $.Transfer.bidFor = function (today: any) {
       const of1 = Contract.of;
-      Contract.of = function (p, t) { const c = of1.call(this, p, t); return c.protect && $.G.rand(p.id + today, 'pt') > .15 ? { ...c, buyout: null, core: true } : c; };
+      Contract.of = function (p: any, t: any) { const c = of1.call(this, p, t); return c.protect && $.G.rand(p.id + today, 'pt') > .15 ? { ...c, buyout: null, core: true } : c; };
       try { return bid0(today); } finally { Contract.of = of1; }
     };
   }
   if (!flags.market && typeof $.Market !== 'undefined' && $.Market.poach) {   // 시장 모듈이 들어오면 Market.poach에서 (market.ts)
     const mp0 = $.Market.poach.bind($.Market);
-    $.Market.poach = function (t, g, today) {
+    $.Market.poach = function (t: any, g: any, today: any) {
       const of1 = Contract.of;
-      Contract.of = function (p, x) { const c = of1.call(this, p, x); return c.protect && $.G.rand(p.id + today + t.id, 'mpt') > .1 ? { ...c, buyout: null, core: true } : c; };
+      Contract.of = function (p: any, x: any) { const c = of1.call(this, p, x); return c.protect && $.G.rand(p.id + today + t.id, 'mpt') > .1 ? { ...c, buyout: null, core: true } : c; };
       try { return mp0(t, g, today); } finally { Contract.of = of1; }
     };
   }
@@ -705,9 +705,9 @@ export function install4() {
   // 0.3.3~0.3.7 세이브: 1군 주전이 됐다는 이유로 지워진 보호를 되살린다 (그 뒤로 재계약하지 않았으면). '유망주 보호 해제' 메시지로 찾는다 (한 번)
   const restore = () => {
     if ($.App.state.protFix2 || !$.App.state.teamId || typeof $.Inbox === 'undefined' || !$.App.db) return; $.App.state.protFix1 = $.App.state.protFix2 = true;   // 0.3.11: 만 21세로 풀린 보호까지 (0.3.10에서 이미 돌았던 세이브도 한 번 더)
-    const t = $.Roster.team(); if (!t) return; const back = [];
-    $.Inbox.list().filter(m => / 유망주 보호 해제$/.test(m.subject || '') && /1군 주전이 되어|만 21세가 되어/.test(m.body || '')).forEach(m => {
-      const name = m.subject.replace(/ 유망주 보호 해제$/, ''), p = [...t.players, ...(t.cl || []), ...(t.academy || [])].find(x => x.name === name);
+    const t = $.Roster.team(); if (!t) return; const back: any[] = [];
+    $.Inbox.list().filter((m: any) => / 유망주 보호 해제$/.test(m.subject || '') && /1군 주전이 되어|만 21세가 되어/.test(m.body || '')).forEach((m: any) => {
+      const name = m.subject.replace(/ 유망주 보호 해제$/, ''), p = [...t.players, ...(t.cl || []), ...(t.academy || [])].find((x: any) => x.name === name);
       if (!p || Prospect.st()[p.id]) return;
       const c = Contract.st().contracts[p.id]; if (c && c.signed && m.date && c.signed >= m.date) return;   // 그 뒤 재계약했으면 그대로
       Prospect.lock(p); back.push(p.name);
@@ -715,6 +715,6 @@ export function install4() {
     if (back.length) $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `유망주 보호 복구 — ${back.join(', ')}`, body: `${back.join(', ')} 선수의 유망주 보호 바이아웃을 되살렸습니다.\n\n보호는 계약 조항이라 1군 주전이 돼도 풀리지 않고, 재계약 · 만료 · 이적 때 끝납니다. 예전 버전에서 잘못 풀렸던 것을 바로잡았습니다.` });
   };
   if (flatSquad()) sqx.protFix = restore;   // 선수단 모듈이 Squad.apply 끝에서 (squad.ts)
-  else { const ap = $.Squad.apply.bind($.Squad); $.Squad.apply = function (...a) { const r = ap(...a); try { restore(); } catch (e) { console.warn('[protFix]', e); } return r; }; }
+  else { const ap = $.Squad.apply.bind($.Squad); $.Squad.apply = function (...a: any[]) { const r = ap(...a); try { restore(); } catch (e: any) { console.warn('[protFix]', e); } return r; }; }
   // (0.3.8) 보호는 계약 조항이라 1군 주전 · 21세가 돼도 풀지 않는다 — 재계약 · 만료 · 이적 때 끝난다
 }

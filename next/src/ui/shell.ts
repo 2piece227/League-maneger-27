@@ -1,19 +1,19 @@
-// @ts-nocheck
 // 화면 바탕 (3.0.0 10단계): 이미지 · 코인 · 아바타 · 라우터 · 메뉴 · 단축키 · 바닥글 · 게임 표시 · 앱 시작 · 음악 · 얼굴 · 행동 기록 · 플레이 통계 · 세트 · 계정 · 쿠폰
 //   1차 옮김 (tools/port/screens.py가 만듦): 옛 파일 본문을 그대로 installN() 안에 (전역은 $.이름). 옛 파일 자리에서 불러 계산 시점 · 순서가 같다
+import type { Dict } from '../engine/types';
 import { flags, flatSeries } from '../game/flags';
 import { seriesAfter } from '../game/season';
 import { sqx } from '../game/contract';
 import { mountSettings } from './react';
 let $: any = {};
 export const ENV = ['$', '$$', 'Act', 'App', 'Avatar', 'Backup', 'BigStore', 'Clock', 'Cloud', 'Cond', 'CupDraft', 'Data', 'Draft', 'Engine', 'FameDyn', 'Fantasy', 'Fin', 'FzEvent', 'G', 'LMHash', 'Live', 'Match', 'Music', 'NAV', 'Nav', 'Online', 'Packs', 'Play', 'Player', 'Portal', 'Ranking', 'Results', 'Rivalry', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Screens', 'Scrim', 'Season', 'Settings', 'Sim3', 'Squad', 'StaffC', 'Stats', 'Tutorial', 'UI', 'Updates', 'Vote', 'Wallet'] as const;
-export function link(env) { $ = env; flags.shell = true; }
+export function link(env: any) { $ = env; flags.shell = true; }
 
 // ---------- js/imgfix.js ----------
 export function install1() {
 // 이미지가 가끔 깨져 보이는 문제 (네트워크 순간 끊김 등): 실패하면 잠시 뒤 한 번 다시 받고, 그래도 안 되면 깨진 아이콘 대신 숨긴다.
 (function () {
-  document.addEventListener('error', e => {
+  document.addEventListener('error', (e: any) => {
     const im = e.target;
     if (!im || im.tagName !== 'IMG' || !im.isConnected || im.hasAttribute('onerror') || im.onerror || !im.getAttribute('src')) return;   // 자체 대체 처리가 있는 이미지는 건드리지 않음
     const n = +(im.dataset.retry || 0);
@@ -31,19 +31,19 @@ export function install1() {
 //   여기서는 예전 세이브 · 캐시된 데이터처럼 원본 주소가 들어와도 화면에 넣는 순간 작은 주소로 바꾼다 (로고 512px · 그 밖 640px)
 (function () {
   const RX = /^(https:\/\/static\.wikia\.nocookie\.net\/[^?#]+?\/revision\/latest)(?!\/scale)([?#].*)?$/;
-  const small = u => { if (typeof u !== 'string') return u; const m = RX.exec(u); if (!m) return u;
-    return m[1] + '/scale-to-width-down/' + (/logo/i.test(m[1].split('/revision/')[0].split('/').pop()) ? 512 : 640) + (m[2] || ''); };
-  window.LMImg = { small };
+  const small = (u: any) => { if (typeof u !== 'string') return u; const m = RX.exec(u); if (!m) return u;
+    return m[1] + '/scale-to-width-down/' + (/logo/i.test((m[1]!.split('/revision/')[0]!.split('/').pop() as any)) ? 512 : 640) + (m[2] || ''); };
+  (window as any).LMImg = { small };
   try {
     const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
-    if (d && d.set) Object.defineProperty(HTMLImageElement.prototype, 'src', { ...d, set(v) { d.set.call(this, small(String(v))); } });   // im.src = … · new Image()
-  } catch (e) {}
+    if (d && d.set) Object.defineProperty(HTMLImageElement.prototype, 'src', { ...d, set(v: any) { d.set!.call(this, small(String(v))); } });   // im.src = … · new Image()
+  } catch (e: any) {}
   const sa = Element.prototype.setAttribute;
-  Element.prototype.setAttribute = function (n, v) { return sa.call(this, n, this.tagName === 'IMG' && n === 'src' ? small(String(v)) : v); };
-  const fix = im => { const s = im.getAttribute('src'), t = small(s); if (t !== s) sa.call(im, 'src', t); };
+  Element.prototype.setAttribute = function (n: any, v: any) { return sa.call(this, n, this.tagName === 'IMG' && n === 'src' ? small(String(v)) : v); };
+  const fix = (im: any) => { const s = im.getAttribute('src'), t = small(s); if (t !== s) sa.call(im, 'src', t); };
   // innerHTML로 들어온 이미지: 화면에 붙자마자 (그리기 전) 주소를 바꿔 원본을 펼치지 않게
-  const scan = n => { if (n.nodeType !== 1) return; if (n.tagName === 'IMG') fix(n); else if (n.firstElementChild) n.querySelectorAll('img[src*="static.wikia"]').forEach(fix); };
-  new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(scan); }).observe(document.documentElement, { childList: true, subtree: true });
+  const scan = (n: any) => { if (n.nodeType !== 1) return; if (n.tagName === 'IMG') fix(n); else if (n.firstElementChild) n.querySelectorAll('img[src*="static.wikia"]').forEach(fix); };
+  new MutationObserver((ms: any) => { for (const m of ms) m.addedNodes.forEach(scan); }).observe(document.documentElement, { childList: true, subtree: true });
 })();
 }
 
@@ -53,27 +53,27 @@ export function install2() {
 // 코인 아이콘 통일: 화면에 나오는 🪙 이모지를 모두 같은 그림(assets/img/coin.png)으로 바꾼다.
 //   이모지는 기기마다(아이폰 · 갤럭시 · 윈도우) 모양이 달라서, 글자 대신 그림을 넣는다. 토스트 · 메일 · 버튼 등 어디서 나오든 자동으로.
 (function () {
-  const RE = /🪙|🛡\uFE0F?/, IMG = { '🪙': ['assets/img/coin.png', '코인'], '🛡': ['assets/img/prot.png?v=2', '강화 보호권'] }, SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, OPTION: 1, TITLE: 1 };
+  const RE = /🪙|🛡\uFE0F?/, IMG: Dict = { '🪙': ['assets/img/coin.png', '코인'], '🛡': ['assets/img/prot.png?v=2', '강화 보호권'] }, SKIP: Dict = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, OPTION: 1, TITLE: 1 };
   const st = document.createElement('style');
   st.textContent = '.coin-i{display:inline-block;width:1.05em;height:1.05em;vertical-align:-.17em;margin:0 .08em;object-fit:contain;user-select:none;pointer-events:none}';
   document.head.appendChild(st);
-  const fix = n => {
+  const fix = (n: any) => {
     const p = n.parentNode; if (!p || SKIP[p.nodeName] || p.isContentEditable) return;
     const parts = n.nodeValue.split(/(🪙|🛡\uFE0F?)/); if (parts.length < 2) return;
     const f = document.createDocumentFragment();
-    parts.forEach((s, i) => { if (i % 2) { const [src, alt] = IMG[s.replace('\uFE0F', '')]; const im = document.createElement('img'); im.src = src; im.alt = alt; im.className = 'coin-i'; im.draggable = false; f.appendChild(im); } else if (s) f.appendChild(document.createTextNode(s)); });
+    parts.forEach((s: any, i: any) => { if (i % 2) { const [src, alt] = IMG[s.replace('\uFE0F', '')]; const im = document.createElement('img'); im.src = src; im.alt = alt; im.className = 'coin-i'; im.draggable = false; f.appendChild(im); } else if (s) f.appendChild(document.createTextNode(s)); });
     p.replaceChild(f, n);
   };
-  const scan = root => {
+  const scan = (root: any) => {
     if (root.nodeType === 3) { if (RE.test(root.nodeValue)) fix(root); return; }
     if (root.nodeType !== 1 || SKIP[root.nodeName]) return;
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: t => RE.test(t.nodeValue) ? 1 : 3 }), L = [];
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (t: any) => RE.test(t.nodeValue) ? 1 : 3 }), L: any[] = [];
     while (w.nextNode()) L.push(w.currentNode);
     L.forEach(fix);
   };
   const start = () => {
     scan(document.body);
-    new MutationObserver(ms => ms.forEach(m => { if (m.type === 'characterData') scan(m.target); else m.addedNodes.forEach(scan); }))
+    new MutationObserver((ms: any) => ms.forEach((m: any) => { if (m.type === 'characterData') scan(m.target); else m.addedNodes.forEach(scan); }))
       .observe(document.body, { childList: true, subtree: true, characterData: true });
   };
   document.body ? start() : document.addEventListener('DOMContentLoaded', start);
@@ -83,7 +83,7 @@ export function install2() {
 // ---------- js/avatar.js ----------
 export function install3() {
 // 감독 아바타: 옵션 조합 → SVG 문자열 (사실적인 증명사진 느낌: 실제 비율 + 그라데이션 음영)
-const Avatar = {
+const Avatar: Dict = {
   options: {
     face: [{ id: 'oval', label: '갸름형' }, { id: 'round', label: '둥근형' }, { id: 'square', label: '각진형' }],
     skin: ['#f3d5bf', '#e8bf9f', '#d4a07c', '#b27b57', '#80563b'],
@@ -111,20 +111,20 @@ const Avatar = {
   },
 
   random() {
-    const a = {};
+    const a: Dict = {};
     for (const [key, opts] of Object.entries(this.options)) {
-      const i = Math.floor(Math.random() * opts.length);
-      a[key] = typeof opts[0] === 'string' ? i : opts[i].id;
+      const i = Math.floor(Math.random() * (opts as any).length);
+      a[key] = typeof (opts as any)[0] === 'string' ? i : (opts as any)[i].id;
     }
     if (Math.random() < .6) a.beard = 'none';
     if (Math.random() < .6) a.glasses = 'none';
     return a;
   },
 
-  shade(hex, amt) {
+  shade(hex: any, amt: any) {
     const n = parseInt(hex.slice(1), 16);
-    const f = c => Math.max(0, Math.min(255, Math.round(c + 255 * amt)));
-    return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map(v => v.toString(16).padStart(2, '0')).join('');
+    const f = (c: any) => Math.max(0, Math.min(255, Math.round(c + 255 * amt)));
+    return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map((v: any) => v.toString(16).padStart(2, '0')).join('');
   },
 
   FACE: {
@@ -135,7 +135,7 @@ const Avatar = {
 
   _n: 0,
 
-  render(a) {
+  render(a: any) {
     a = { ...this.defaults(), ...a };
     if (a.outfit === 'hoodie') a.outfit = 'shirt'; // 예전 저장 호환
     const id = 'av' + (++this._n);
@@ -145,7 +145,7 @@ const Avatar = {
     const face = this.FACE[a.face] || this.FACE.oval;
     const sD = this.shade(skin, -0.12), sDD = this.shade(skin, -0.22), sL = this.shade(skin, 0.06);
     const hL = this.shade(hc, 0.14);
-    const p = [];
+    const p: any[] = [];
 
     p.push(`<defs>
       <radialGradient id="${id}f" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="${sL}"/><stop offset=".65" stop-color="${skin}"/><stop offset="1" stop-color="${sD}"/></radialGradient>
@@ -228,7 +228,7 @@ const Avatar = {
     p.push(`<path d="M89,130 Q100,132 111,130" stroke="${this.shade(skin, -0.3)}" stroke-width="1" fill="none" stroke-linecap="round"/>`);
 
     // 앞머리
-    const front = {
+    const front: Dict = {
       short: 'M61,94 C56,58 72,35 102,34 C131,34 146,56 139,94 C138,82 135,72 130,66 C118,60 104,62 92,58 C80,62 68,74 63,90 Z',
       part: 'M60,96 C53,56 73,31 104,32 C135,33 149,58 140,96 C139,80 136,69 130,62 C120,56 108,52 96,56 C82,60 68,74 62,94 Z',
       slick: 'M61,90 C57,52 76,33 101,33 C126,33 144,52 139,90 C137,74 131,62 120,57 C108,53 92,53 80,57 C69,62 63,74 61,90 Z',
@@ -239,10 +239,10 @@ const Avatar = {
       // 짧은 곱슬: 두피를 덮는 돔 + 촘촘한 컬 두 줄
       p.push(`<path d="M60,94 C55,54 72,32 100,32 C128,32 145,54 140,94 C137,80 132,70 126,64 C112,58 88,58 74,64 C68,70 63,80 60,94 Z" fill="${hc}"/>`);
       for (const [ry, n, r] of [[40, 13, 5.2], [33, 11, 4.6]]) {
-        for (let i = 0; i < n; i++) {
-          const t = Math.PI * (1.14 + i * (0.72 / (n - 1)));
+        for (let i = 0; i < n!; i++) {
+          const t = Math.PI * (1.14 + i * (0.72 / (n! - 1)));
           const x = 100 + Math.cos(t) * (ry === 40 ? 39 : 30), y = 84 + Math.sin(t) * (ry === 40 ? 46 : 40);
-          p.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${(i + ry) % 2 ? hc : this.shade(hc, 0.05)}"/>`);
+          p.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${(i + ry!) % 2 ? hc : this.shade(hc, 0.05)}"/>`);
         }
       }
     } else if (front[a.hair]) {
@@ -271,7 +271,7 @@ const Avatar = {
 // ---------- js/router.js ----------
 export function install4() {
 // 게임 화면 안의 해시 라우팅 (#portal-overview 등) + 뒤로/앞으로 기록
-const Router = {
+const Router: Dict = {
   stack: [],
   pos: -1,
   handlers: [],
@@ -280,11 +280,11 @@ const Router = {
     window.addEventListener('hashchange', () => this.onChange());
   },
 
-  onRoute(fn) {
+  onRoute(fn: any) {
     this.handlers.push(fn);
   },
 
-  go(route) {
+  go(route: any) {
     if (location.hash === '#' + route) this.onChange();
     else location.hash = route;
   },
@@ -313,7 +313,7 @@ const Router = {
       this.stack.push(route);
       this.pos = this.stack.length - 1;
     }
-    this.handlers.forEach(fn => fn(route));
+    this.handlers.forEach((fn: any) => fn(route));
   },
 };
   return { Router };
@@ -334,11 +334,11 @@ const NAV = [
   { id: 'club', label: '구단', icon: 'club', tabs: [['money', '재정', 0, [['club-finance', '재정'], ['club-salary-cap', '샐러리캡'], ['club-sponsors', '스폰서']]], ['staff', '코칭스태프'], ['board', '이사회'], ['meeting', '이사회 회의실', 1], ['history', '구단 역사']] },
   { id: 'career', label: '커리어', icon: 'career', tabs: [['me', '감독', 0, [['career-profile', '프로필'], ['career-reputation', '평판'], ['career-record', '기록']]], ['chal', '업적'], ['ranking', '랭킹']] },
   { id: 'settings', label: '설정', icon: 'gear', tabs: [['save', '저장'], ['game', '게임 설정']] },
-  { id: 'admin', get hidden() { try { return localStorage.getItem('lm27.adminStats') !== '1'; } catch (e) { return true; } }, label: '관리자', icon: 'career', tabs: [['log', '통계'], ['graph', '그래프'], ['events', '코인 · 쿠폰'], ['access', '로그'], ['ban', '관리']] },   // 베타: 접속 통계 (js/adminlog.js)
+  { id: 'admin', get hidden() { try { return localStorage.getItem('lm27.adminStats') !== '1'; } catch (e: any) { return true; } }, label: '관리자', icon: 'career', tabs: [['log', '통계'], ['graph', '그래프'], ['events', '코인 · 쿠폰'], ['access', '로그'], ['ban', '관리']] },   // 베타: 접속 통계 (js/adminlog.js)
 ];
 // 메뉴에서 뺀 화면 → 갈 곳
-const NAV_GONE = { 'match-champions': 'match-meta', 'recruit-reports': 'recruit-shortlist', 'recruit-assignments': 'recruit-shortlist', 'portal-opponent-report': 'match-opponent', 'career-settings': 'settings-save', 'settings-play': 'career-record', 'career-play': 'career-record', 'career-updates': 'career-profile', 'training-personal': 'training-individual' };
-const NAV_ICON = {
+const NAV_GONE: Dict = { 'match-champions': 'match-meta', 'recruit-reports': 'recruit-shortlist', 'recruit-assignments': 'recruit-shortlist', 'portal-opponent-report': 'match-opponent', 'career-settings': 'settings-save', 'settings-play': 'career-record', 'career-play': 'career-record', 'career-updates': 'career-profile', 'training-personal': 'training-individual' };
+const NAV_ICON: Dict = {
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   squad: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 10v-1a6 6 0 0 1 12 0v1M17 11a3 3 0 1 0 0-6M22 21v-1a5 5 0 0 0-4-4.9',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm10 3l-5-5',
@@ -351,7 +351,7 @@ const NAV_ICON = {
 
 // 경기 중 잠금 (FM 방식): 경기로·스크림으로 들어가면 그 시리즈가 끝날 때까지 밴픽 · 경기 · 라커룸 화면만 쓴다.
 // 잠금 여부는 저장 상태에서 계산한다(진행 중인 오늘의 공식전 또는 스크림 밴픽이 있으면 잠김). 저장을 불러와도 이어진다.
-const MatchLock = {
+const MatchLock: Dict = {
   ROUTES: ['match-draft', 'match-live', 'match-locker'],
   on() {
     const D = $.App.state.draft; if (!D || !$.App.state.teamId) return false;
@@ -360,11 +360,11 @@ const MatchLock = {
     const today = $.Clock.today();
     if (D.official) {
       if (($.App.state.season || {})[D.series.key]) return false;
-      const m = typeof $.Schedule !== 'undefined' && ($.Schedule.all || []).find(x => x.id === D.series.key);
+      const m = typeof $.Schedule !== 'undefined' && ($.Schedule.all || []).find((x: any) => x.id === D.series.key);
       if (!m) return !($.Schedule.all || []).length;   // 일정을 읽었는데 그 경기가 없으면(예전 저장을 옮긴 뒤 경기 번호가 바뀜) 갇히지 않게 푼다
       return m.t.slice(0, 10) === today;
     }
-    if (D.scrim) { const s = ($.App.state.scrims || []).find(x => x.id === D.scrim); return !!s && !s.result && (!s.on || s.on === today); }
+    if (D.scrim) { const s = ($.App.state.scrims || []).find((x: any) => x.id === D.scrim); return !!s && !s.result && (!s.on || s.on === today); }
     return false;
   },
   // 지금 있어야 할 화면
@@ -375,27 +375,27 @@ const MatchLock = {
     return 'match-draft';
   },
   // 하위 탭 자리에 보이는 진행 표시
-  bar(route) {
+  bar(route: any) {
     const D = $.App.state.draft, my = $.Roster.team(), opp = $.Draft.side(D, D.us === 'B' ? 'R' : 'B');
-    const m = D.official && ($.Schedule.all || []).find(x => x.id === D.series.key), title = D.official ? (m && ($.Schedule.eventOf(m) || {}).label) || '공식전' : '스크림';
+    const m = D.official && ($.Schedule.all || []).find((x: any) => x.id === D.series.key), title = D.official ? (m && ($.Schedule.eventOf(m) || {}).label) || '공식전' : '스크림';
     const steps = [['match-draft', '밴픽·전술'], ['match-live', '경기'], ['match-locker', '라커룸']];
     const rv = $.Rivalry.of(my.id, opp.id);
     return `<span class="ml-title"><b>${$.UI.esc(title)}</b>${rv ? ` <em class="ml-rv">⚔ ${$.UI.esc(rv.name)}</em>` : ''} ${$.UI.esc(my.short)} vs ${$.UI.esc(opp.short)} · ${D.series.fixed ? `${D.series.fixed}판 중 ${D.game}판` : D.series.bo > 1 ? `Bo${D.series.bo} ${D.game}세트` : '단판'}</span>
-      ${steps.map(([r, l]) => `<span class="ml-step ${r === route ? 'on' : ''}">${l}</span>`).join('')}
+      ${steps.map(([r, l]: any) => `<span class="ml-step ${r === route ? 'on' : ''}">${l}</span>`).join('')}
       <span class="ml-note">경기가 끝나면 다른 화면으로 이동할 수 있습니다</span>`;
   },
 };
 
-const Nav = {
+const Nav: Dict = {
   DEFAULT: 'portal-overview',
   seg: {},   // 탭마다 마지막으로 본 세그먼트
 
   // 라우트 → { menu, tab, seg(세그먼트 라우트 | null), view(실제로 그릴 화면 라우트) }
-  parse(route) {
+  parse(route: any) {
     for (const menu of NAV) for (const t of menu.tabs) {
-      const tab = { id: t[0], label: t[1], hidden: !!t[2], group: t[3] || null, key: menu.id + '-' + t[0] };
-      if (route === tab.key) { const seg = tab.group ? (this.seg[tab.key] && tab.group.some(g => g[0] === this.seg[tab.key]) ? this.seg[tab.key] : tab.group[0][0]) : null; return { menu, tab, seg, view: seg || route }; }
-      if (tab.group && tab.group.some(g => g[0] === route)) return { menu, tab, seg: route, view: route };
+      const tab: Dict = { id: t[0], label: t[1], hidden: !!t[2], group: t[3] || null, key: menu.id + '-' + t[0] };
+      if (route === tab.key) { const seg = tab.group ? (this.seg[tab.key] && tab.group.some((g: any) => g[0] === this.seg[tab.key]) ? this.seg[tab.key] : tab.group[0][0]) : null; return { menu, tab, seg, view: seg || route }; }
+      if (tab.group && tab.group.some((g: any) => g[0] === route)) return { menu, tab, seg: route, view: route };
     }
     return null;
   },
@@ -406,15 +406,15 @@ const Nav = {
     try {
       if (typeof $.Fantasy !== 'undefined' && $.Fantasy.on && $.Fantasy.on() && $.App.state && $.App.state.fantasy) { const F = $.App.state.fantasy; h = F.admin ? '<span>🪙 <b>∞</b></span><span>🛡 <b>∞</b></span>' : `<span title="코인">🪙 <b>${(F.coins || 0).toLocaleString()}</b></span><span title="강화 보호권">🛡 <b>${(F.prot || 0).toLocaleString()}</b></span>`; }
       else { const t = $.Roster.team && $.Roster.team(), b = t && typeof $.Fin !== 'undefined' && $.App.state && $.App.state.fin ? ($.App.state.fin.bal || {})[t.id] : null; if (b != null) h = `<span title="구단 잔고">💰 <b class="${b < 0 ? 'neg' : ''}">${$.Fin.money(b)}</b></span>`; }
-    } catch (e) {}
+    } catch (e: any) {}
     if (el.innerHTML !== h) el.innerHTML = h;
     if (!this._resT) this._resT = setInterval(() => { if (!document.hidden && Nav.mode() !== 'top') Nav.resDraw(); }, 1500);
   },
-  icon(k) { return `<svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_ICON[k] || ''}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`; },
+  icon(k: any) { return `<svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_ICON[k] || ''}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`; },
 
   // 메뉴 모양: side(왼쪽 사이드바) | top(위쪽 툴바). 마지막 선택을 기억한다
-  mode() { try { return localStorage.getItem('lm27.navmode') || 'top'; } catch (e) { return 'top'; } },   // 기본값: 위쪽 툴바
-  setMode(m) { try { localStorage.setItem('lm27.navmode', m); } catch (e) {} $.$('#screen-game').classList.toggle('nav-top', m === 'top'); },
+  mode() { try { return localStorage.getItem('lm27.navmode') || 'top'; } catch (e: any) { return 'top'; } },   // 기본값: 위쪽 툴바
+  setMode(m: any) { try { localStorage.setItem('lm27.navmode', m); } catch (e: any) {} $.$('#screen-game').classList.toggle('nav-top', m === 'top'); },
   init() {
     this.setMode(this.mode());
     $.$('#nav-mode').onclick = () => { this.setMode(this.mode() === 'top' ? 'side' : 'top'); $.UI.toast(this.mode() === 'top' ? '위쪽 툴바 메뉴' : '왼쪽 사이드바 메뉴', 1500); };
@@ -422,28 +422,28 @@ const Nav = {
     $.$('#nav-back').onclick = () => $.Router.back();
     $.$('#nav-fwd').onclick = () => $.Router.forward();
     $.$('#nav-burger').onclick = () => $.$('#screen-game').classList.toggle('menu-open');
-    $.$('#tb-menu').addEventListener('click', e => { if (e.target.closest('a')) $.$('#screen-game').classList.remove('menu-open'); });
+    $.$('#tb-menu').addEventListener('click', (e: any) => { if (e.target.closest('a')) $.$('#screen-game').classList.remove('menu-open'); });
     const sc = $.$('.sb-scrim'); if (sc) sc.onclick = () => $.$('#screen-game').classList.remove('menu-open');
-    $.$$('.btn-continue').forEach(b => b.onclick = () => $.Engine.continue());
-    $.Router.onRoute(route => this.render(route));
+    $.$$('.btn-continue').forEach((b: any) => b.onclick = () => $.Engine.continue());
+    $.Router.onRoute((route: any) => this.render(route));
   },
-  drawMenu(cur) {
-    $.$('#tb-menu').innerHTML = NAV.filter(m => !m.hidden).map(m => `
+  drawMenu(cur: any) {
+    $.$('#tb-menu').innerHTML = NAV.filter((m: any) => !m.hidden).map((m: any) => `
       <div class="tb-item ${cur && cur.menu.id === m.id ? 'on' : ''}" data-menu="${m.id}">
         <a class="tb-link" href="#${m.id}-${m.tabs[0][0]}">${this.icon(m.icon)}<span>${m.label}</span></a>
-        <div class="sb-tabs">${m.tabs.filter(t => !t[2]).map(([id, label]) => `<a href="#${m.id}-${id}" class="${cur && cur.tab.key === m.id + '-' + id ? 'on' : ''}">${label}</a>`).join('')}</div>
+        <div class="sb-tabs">${m.tabs.filter((t: any) => !t[2]).map(([id, label]: any) => `<a href="#${m.id}-${id}" class="${cur && cur.tab.key === m.id + '-' + id ? 'on' : ''}">${label}</a>`).join('')}</div>
       </div>`).join('');
   },
 
   // 경기날이면 계속 버튼이 "경기로"가 된다
   continueLabel() {
     const lock = typeof MatchLock !== 'undefined' && MatchLock.on();
-    document.querySelectorAll('.btn-continue').forEach(b => { b.classList.toggle('locked', lock); b.disabled = lock; });
-    if (lock) { document.querySelectorAll('.btn-continue').forEach(b => { b.classList.remove('match'); b.firstChild.textContent = '경기 중 '; }); return; }
+    document.querySelectorAll('.btn-continue').forEach((b: any) => { b.classList.toggle('locked', lock); b.disabled = lock; });
+    if (lock) { document.querySelectorAll('.btn-continue').forEach((b: any) => { b.classList.remove('match'); b.firstChild.textContent = '경기 중 '; }); return; }
     const cd = typeof $.CupDraft !== 'undefined' && $.CupDraft.todayLive(), day = !cd && typeof $.Season !== 'undefined' && $.App.state.teamId && $.Season.today(), scr = !cd && !day && typeof $.Scrim !== 'undefined' && $.App.state.teamId && $.Scrim.today();
-    document.querySelectorAll('.btn-continue').forEach(b => { b.classList.toggle('match', !!(cd || day || scr)); b.firstChild.textContent = cd ? '드래프트로 ' : day ? '경기로 ' : scr ? '스크림으로 ' : '계속 '; });
+    document.querySelectorAll('.btn-continue').forEach((b: any) => { b.classList.toggle('match', !!(cd || day || scr)); b.firstChild.textContent = cd ? '드래프트로 ' : day ? '경기로 ' : scr ? '스크림으로 ' : '계속 '; });
   },
-  render(route) {
+  render(route: any) {
     if (!$.App.current || $.App.current.id !== 'screen-game') return;
     if (NAV_GONE[route]) { history.replaceState(null, '', '#' + NAV_GONE[route]); $.Router.onChange(); return; }
     const hit = this.parse(route);
@@ -455,7 +455,7 @@ const Nav = {
       history.replaceState(null, '', '#' + MatchLock.home()); $.Router.onChange(); return;
     }
     // 밴픽 · 경기 · 라커룸은 진행 중인 경기(공식전 · 스크림)가 있을 때만
-    if (!lock && MatchLock.ROUTES.includes(route) && !(typeof $.Live !== 'undefined' && $.Live.g && !$.Live.g.over && route === 'match-live') && !(route === 'match-draft' && (() => { try { return $.Season.today(); } catch (e) { return null; } })())) {
+    if (!lock && MatchLock.ROUTES.includes(route) && !(typeof $.Live !== 'undefined' && $.Live.g && !$.Live.g.over && route === 'match-live') && !(route === 'match-draft' && (() => { try { return $.Season.today(); } catch (e: any) { return null; } })())) {
       history.replaceState(null, '', '#' + this.DEFAULT); $.Router.onChange(); return;
     }
     $.$('#screen-game').classList.toggle('locked', lock);
@@ -465,14 +465,14 @@ const Nav = {
 
     this.drawMenu(hit);
     const t = $.Roster.team && $.Roster.team(), nm = $.$('#sb-tname'); if (nm) nm.innerHTML = t ? `<b>${$.UI.esc(t.name)}</b><small>${$.UI.esc(t.league || '')}</small>` : '';
-    $.$('#tb-tabs').innerHTML = menu.tabs.filter(x => !x[2] || menu.id + '-' + x[0] === tab.key).map(([id, label]) => `<a href="#${menu.id}-${id}" class="${menu.id + '-' + id === tab.key ? 'on' : ''}">${label}</a>`).join('');
+    $.$('#tb-tabs').innerHTML = menu.tabs.filter((x: any) => !x[2] || menu.id + '-' + x[0] === tab.key).map(([id, label]: any) => `<a href="#${menu.id}-${id}" class="${menu.id + '-' + id === tab.key ? 'on' : ''}">${label}</a>`).join('');
     { const on = $.$('#tb-tabs a.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }   // 휴대폰: 고른 탭이 보이게
     $.$('#tb-crumb').innerHTML = `<span>${menu.label}</span><svg viewBox="0 0 10 10"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><b>${tab.label}</b>`;
     this.resDraw();
     this.continueLabel();
     const sub = $.$('#subtabs');
     if (lock) { sub.innerHTML = MatchLock.bar(route); sub.hidden = false; }
-    else if (tab.group) { sub.innerHTML = tab.group.map(([r, l]) => `<a href="#${r}" class="${r === seg ? 'on' : ''}">${l}</a>`).join(''); sub.hidden = false; }
+    else if (tab.group) { sub.innerHTML = tab.group.map(([r, l]: any) => `<a href="#${r}" class="${r === seg ? 'on' : ''}">${l}</a>`).join(''); sub.hidden = false; }
     else { sub.innerHTML = ''; sub.hidden = true; }
 
     $.$('#nav-back').disabled = !$.Router.canBack();
@@ -491,15 +491,15 @@ const Nav = {
     // 화면을 그리다 오류가 나면 빈 화면으로 남지 않게 오류 카드를 띄운다 (디스코드 제보: 예전 저장을 불러온 뒤 대시보드가 비고 아무것도 안 눌림)
     if (fn) {
       const host = document.createElement('div'); host.className = 'gb-host'; body.replaceChildren(host);
-      const fail = e => { console.error('[view ' + view + ']', e); if (!host.isConnected) return; host.innerHTML = `<div class="cr-page"><div class="card fx-empty"><b>이 화면을 여는 중 문제가 생겼습니다</b><span>${$.UI.esc(String((e && e.message) || e))}</span><small class="fx-where">화면 ${$.UI.esc(view)}${(() => { const m = String((e && e.stack) || '').match(/js\/[\w/.-]+\.js[^:\s]*:\d+/); return m ? ' · ' + $.UI.esc(m[0].replace(/\?v=\d+/, '')) : ''; })()}</small><span>다른 메뉴는 그대로 쓸 수 있고, 계속 버튼으로 진행할 수 있습니다. 이 문구를 캡처해 디스코드로 보내 주세요.</span><a class="btn-ghost" href="#career-profile">감독 프로필로</a></div></div>`; };
-      try { const r = fn(host); if (r && typeof r.catch === 'function') r.catch(fail); } catch (e) { fail(e); }
+      const fail = (e: any) => { console.error('[view ' + view + ']', e); if (!host.isConnected) return; host.innerHTML = `<div class="cr-page"><div class="card fx-empty"><b>이 화면을 여는 중 문제가 생겼습니다</b><span>${$.UI.esc(String((e && e.message) || e))}</span><small class="fx-where">화면 ${$.UI.esc(view)}${(() => { const m = String((e && e.stack) || '').match(/js\/[\w/.-]+\.js[^:\s]*:\d+/); return m ? ' · ' + $.UI.esc(m[0].replace(/\?v=\d+/, '')) : ''; })()}</small><span>다른 메뉴는 그대로 쓸 수 있고, 계속 버튼으로 진행할 수 있습니다. 이 문구를 캡처해 디스코드로 보내 주세요.</span><a class="btn-ghost" href="#career-profile">감독 프로필로</a></div></div>`; };
+      try { const r = fn(host); if (r && typeof r.catch === 'function') r.catch(fail); } catch (e: any) { fail(e); }
     }
     else body.innerHTML = `<div class="placeholder-view"><div class="ph-crumb">${menu.label} › ${tab.label}</div><h2>${tab.label}</h2><p>준비 중인 화면입니다.</p></div>`;
   },
 };
 
 // 라우트별 화면 렌더러. 없으면 "준비 중" 자리표시.
-const Views = {};
+const Views: Dict = {};
 
 $.Screens.game = {
   init() {
@@ -514,8 +514,8 @@ $.Screens.game = {
     const today = $.Clock.today();
     if ($.Data.useSheet() && typeof $.Squad !== 'undefined') $.Squad.apply();   // 1.1.0 새 커리어: 새 능력치표
     if (typeof $.FameDyn !== 'undefined') $.FameDyn.syncAll();   // 게임 중 바뀐 구단 명성 → 별 · 이사회 기대
-    $.Player.all().forEach(({ p }) => { if (p.birthdate) p.age = $.Data.ageOn(p.birthdate, today); });
-    const team = $.App.db.teams.find(t => t.id === $.App.state.teamId);
+    $.Player.all().forEach(({ p }: any) => { if (p.birthdate) p.age = $.Data.ageOn(p.birthdate, today); });
+    const team = $.App.db.teams.find((t: any) => t.id === $.App.state.teamId);
     $.Portal.setTeam(team);
     $.Router.stack = [];
     $.Router.pos = -1;
@@ -542,11 +542,11 @@ $.Screens.game = {
 // ---------- js/hotkeys.js ----------
 export function install6() {
 // 단축키 (FM 방식). PC 전용 · 글 입력 중에는 꺼진다 (Esc 제외). ? 키로 도움말, 도움말 창에서 켜고 끈다.
-const Hotkeys = {
+const Hotkeys: Dict = {
   KEY: 'lm27.hotkeys', SLOT: 'lm27.lastSlot',
-  on() { try { return localStorage.getItem(this.KEY) !== 'off'; } catch (e) { return true; } },
-  set(v) { try { localStorage.setItem(this.KEY, v ? 'on' : 'off'); } catch (e) {} },
-  slot() { try { return localStorage.getItem(this.SLOT) || '1'; } catch (e) { return '1'; } },
+  on() { try { return localStorage.getItem(this.KEY) !== 'off'; } catch (e: any) { return true; } },
+  set(v: any) { try { localStorage.setItem(this.KEY, v ? 'on' : 'off'); } catch (e: any) {} },
+  slot() { try { return localStorage.getItem(this.SLOT) || '1'; } catch (e: any) { return '1'; } },
 
   HELP: [
     ['전체', [['Space', '계속 (하루 진행)'], ['Backspace · Alt+←', '뒤로'], ['Alt+→', '앞으로'], ['Ctrl+S', '빠른 저장 (이 커리어의 저장 칸)'], ['Ctrl+L', '불러오기'],
@@ -557,14 +557,14 @@ const Hotkeys = {
   ],
 
   init() {
-    document.addEventListener('keydown', e => this.key(e));
+    document.addEventListener('keydown', (e: any) => this.key(e));
   },
-  vis(el) { return !!el && !el.disabled && el.offsetParent !== null; },
-  click(sel, root = document) { const b = typeof sel === 'string' ? $.$(sel, root) : sel; if (this.vis(b)) { b.click(); return true; } return false; },
-  typing(t) { return t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)); },
+  vis(el: any) { return !!el && !el.disabled && el.offsetParent !== null; },
+  click(sel: any, root: any = document) { const b = typeof sel === 'string' ? $.$(sel, root) : sel; if (this.vis(b)) { b.click(); return true; } return false; },
+  typing(t: any) { return t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)); },
   inGame() { return !!document.querySelector('#screen-game.active'); },
 
-  key(e) {
+  key(e: any) {
     if (e.key === '?' && !this.typing(e.target)) { e.preventDefault(); return this.help(); }
     if (!this.on() || e.isComposing) return;
     const k = e.key, r = this.inGame() ? $.Router.current() : '', modal = $.$$('.modal-back').pop();
@@ -579,7 +579,7 @@ const Hotkeys = {
       return;
     }
     if (!this.inGame()) return;
-    const go = (fn) => { e.preventDefault(); fn(); };
+    const go = (fn: any) => { e.preventDefault(); fn(); };
     if (e.ctrlKey || e.metaKey) {
       if (k === 's' || k === 'S') return go(() => this.quickSave());
       if (k === 'l' || k === 'L') return go(() => $.Screens.title.actions.load.call($.Screens.title));
@@ -588,7 +588,7 @@ const Hotkeys = {
     if (e.altKey) {
       if (k === 'ArrowLeft') return go(() => this.click('#nav-back'));
       if (k === 'ArrowRight') return go(() => this.click('#nav-fwd'));
-      if (/^[1-7]$/.test(k)) return go(() => { const m = $.NAV[+k - 1]; if (m) $.Router.go(m.id + '-' + m.tabs.find(t => !t[2])[0]); });
+      if (/^[1-7]$/.test(k)) return go(() => { const m = $.NAV[+k - 1]; if (m) $.Router.go(m.id + '-' + m.tabs.find((t: any) => !t[2])[0]); });
       return;
     }
     // 화면별
@@ -600,7 +600,7 @@ const Hotkeys = {
     }
     if (r === 'match-live') {
       if (k === ' ') return go(() => this.click('.lv-pause') || this.click('.lv-res-btn .btn-primary'));
-      if (k === '+' || k === '=' || k === '-') return go(() => { const bs = $.$$('.lv-speed button'), i = bs.findIndex(b => b.classList.contains('on')), j = Math.max(0, Math.min(bs.length - 1, i + (k === '-' ? -1 : 1))); if (bs[j]) bs[j].click(); });
+      if (k === '+' || k === '=' || k === '-') return go(() => { const bs = $.$$('.lv-speed button'), i = bs.findIndex((b: any) => b.classList.contains('on')), j = Math.max(0, Math.min(bs.length - 1, i + (k === '-' ? -1 : 1))); if (bs[j]) bs[j].click(); });
       if (k === 's' || k === 'S') return go(() => this.click('.lv-skip'));
       if (k === 'Enter') return go(() => this.click('.lv-res-btn .btn-primary'));
     }
@@ -617,9 +617,9 @@ const Hotkeys = {
     if (k === 'Escape') $.$('#screen-game').classList.remove('menu-open');
   },
 
-  tab(d) {
+  tab(d: any) {
     const hit = $.Nav.parse($.Router.current()); if (!hit) return; const m = hit.menu;
-    const tabs = m.tabs.filter(t => !t[2]).map(t => m.id + '-' + t[0]), i = tabs.indexOf(hit.tab.key);
+    const tabs = m.tabs.filter((t: any) => !t[2]).map((t: any) => m.id + '-' + t[0]), i = tabs.indexOf(hit.tab.key);
     $.Router.go(tabs[(i + d + tabs.length) % tabs.length] || tabs[0]);
   },
   quickSave() {
@@ -631,24 +631,24 @@ const Hotkeys = {
   search() {
     $.UI.modal({ title: '선수 · 팀 검색', body: `<input class="ch-search hk-q" type="search" placeholder="이름 · 팀 약칭 (예: Faker, T1)" autocomplete="off"><div class="hk-res"></div>` });
     const back = $.$$('.modal-back').pop(), q = $.$('.hk-q', back), res = $.$('.hk-res', back);
-    const norm = s => String(s || '').toLowerCase().replace(/\s/g, '');
+    const norm = (s: any) => String(s || '').toLowerCase().replace(/\s/g, '');
     const draw = () => {
       const v = norm(q.value); if (!v) { res.innerHTML = '<p class="cr-dim">두 글자 이상 입력하세요</p>'; return; }
-      const teams = $.App.db.teams.filter(t => norm(t.name).includes(v) || norm(t.short).includes(v)).slice(0, 4);
-      const pls = $.Player.all().filter(({ p }) => p.role !== 'COACH' && (norm(p.name).includes(v) || norm(p.realName).includes(v))).sort((a, b) => (norm(a.p.name) === v ? -1 : 0) - (norm(b.p.name) === v ? -1 : 0) || (b.p.ovr || 0) - (a.p.ovr || 0)).slice(0, 8);
-      res.innerHTML = [...teams.map(t => `<button class="hk-row" data-tid="${t.id}">${$.G.team(t, 'xs')}<b>${$.UI.esc(t.name)}</b><small>${t.league}</small></button>`),
-        ...pls.map(({ p, t }) => `<button class="hk-row" data-pid="${p.id}">${$.G.pos(p.role)}<b>${$.UI.esc(p.name)}</b><small>${$.UI.esc(t.short || '')} · OVR ${p.ovr || '-'}</small></button>`)].join('') || '<p class="cr-dim">결과 없음</p>';
+      const teams = $.App.db.teams.filter((t: any) => norm(t.name).includes(v) || norm(t.short).includes(v)).slice(0, 4);
+      const pls = $.Player.all().filter(({ p }: any) => p.role !== 'COACH' && (norm(p.name).includes(v) || norm(p.realName).includes(v))).sort((a: any, b: any) => (norm(a.p.name) === v ? -1 : 0) - (norm(b.p.name) === v ? -1 : 0) || (b.p.ovr || 0) - (a.p.ovr || 0)).slice(0, 8);
+      res.innerHTML = [...teams.map((t: any) => `<button class="hk-row" data-tid="${t.id}">${$.G.team(t, 'xs')}<b>${$.UI.esc(t.name)}</b><small>${t.league}</small></button>`),
+        ...pls.map(({ p, t }: any) => `<button class="hk-row" data-pid="${p.id}">${$.G.pos(p.role)}<b>${$.UI.esc(p.name)}</b><small>${$.UI.esc(t.short || '')} · OVR ${p.ovr || '-'}</small></button>`)].join('') || '<p class="cr-dim">결과 없음</p>';
     };
-    const open = b => { if (!b) return; $.$('.modal-foot button', back).click(); if (b.dataset.pid) $.Player.open(b.dataset.pid); else { const id = b.dataset.tid; if (id === $.App.state.teamId) $.Router.go('roster-first-team'); else { $.Match.oppId = id; $.Router.go('match-opponent'); } } };
-    q.oninput = draw; q.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); open($.$('.hk-row', res)); } };
-    res.onclick = e => open(e.target.closest('.hk-row'));
+    const open = (b: any) => { if (!b) return; $.$('.modal-foot button', back).click(); if (b.dataset.pid) $.Player.open(b.dataset.pid); else { const id = b.dataset.tid; if (id === $.App.state.teamId) $.Router.go('roster-first-team'); else { $.Match.oppId = id; $.Router.go('match-opponent'); } } };
+    q.oninput = draw; q.onkeydown = (e: any) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); open($.$('.hk-row', res)); } };
+    res.onclick = (e: any) => open(e.target.closest('.hk-row'));
     draw(); setTimeout(() => q.focus(), 30);
   },
 
   help() {
     $.UI.modal({ title: '단축키', body: `<label class="hk-toggle"><input type="checkbox" class="hk-on" ${this.on() ? 'checked' : ''}> 단축키 사용 <small>(PC · 글 입력 중에는 꺼짐)</small></label>
-      ${this.HELP.map(([h, l]) => `<h4 class="hk-h">${h}</h4><table class="hk-t">${l.map(([a, b]) => `<tr><td><kbd>${a}</kbd></td><td>${b}</td></tr>`).join('')}</table>`).join('')}` });
-    const back = $.$$('.modal-back').pop(); $.$('.hk-on', back).onchange = e => this.set(e.target.checked);
+      ${this.HELP.map(([h, l]: any) => `<h4 class="hk-h">${h}</h4><table class="hk-t">${l.map(([a, b]: any) => `<tr><td><kbd>${a}</kbd></td><td>${b}</td></tr>`).join('')}</table>`).join('')}` });
+    const back = $.$$('.modal-back').pop(); $.$('.hk-on', back).onchange = (e: any) => this.set(e.target.checked);
   },
 };
 document.addEventListener('DOMContentLoaded', () => Hotkeys.init());
@@ -664,11 +664,11 @@ export function install7() {
   if (!src || !body) return;
   const make = () => {
     const f = document.createElement('footer'); f.className = 'legal legal-in';
-    const ver = (src.querySelector('#lg-ver') || {}).textContent || '', law = [...src.querySelectorAll('.lg-law')].map(x => x.textContent);
-    const ln = [...src.querySelectorAll('.lg-row a')].map(a => `<a href="${a.href}" target="_blank" rel="noopener">${a.textContent}</a>`).join('<span class="lg-dot">·</span>');
+    const ver = (src.querySelector('#lg-ver') || {}).textContent || '', law = [...(src.querySelectorAll('.lg-law') as any)].map((x: any) => x.textContent);
+    const ln = [...(src.querySelectorAll('.lg-row a') as any)].map((a: any) => `<a href="${a.href}" target="_blank" rel="noopener">${a.textContent}</a>`).join('<span class="lg-dot">·</span>');
     f.innerHTML = `<div class="li-line">제작 <b>TRIP1EC0DE Team</b></div>`
       + `<div class="li-line li-links">${ln}</div>`
-      + law.map(t => `<p class="li-p">${t}</p>`).join('')
+      + law.map((t: any) => `<p class="li-p">${t}</p>`).join('')
       + `<div class="li-copy">© 2026 TRIP1EC0DE Team. Some rights reserved.</div>`
       + `<div class="li-brand"><b>LM 27</b><span class="li-ver">${ver}</span></div>`;
     return f;
@@ -678,33 +678,33 @@ export function install7() {
   new MutationObserver(fix).observe(body, { childList: true });
   fix();
   // 게임 밖 화면(시작 · 타이틀 · 프로필 · 팀 선택): 화면 한 장 바로 아래에 붙여, 끝까지 내리면 보인다
-  ['screen-intro', 'screen-title', 'screen-profile', 'screen-team'].forEach(id => { const sc = document.getElementById(id); if (sc) { const f = make(); f.classList.add('legal-out'); f.addEventListener('click', e => e.stopPropagation()); sc.appendChild(f); } });
+  ['screen-intro', 'screen-title', 'screen-profile', 'screen-team'].forEach((id: any) => { const sc = document.getElementById(id); if (sc) { const f = make(); f.classList.add('legal-out'); f.addEventListener('click', (e: any) => e.stopPropagation()); sc.appendChild(f); } });
 })();
 }
 
 // ---------- js/gameui.js ----------
 export function install8() {
 // 게임 화면 공용 그래픽: 팀 로고 배지, 포지션 아이콘, 국기, 결정적 목업 값
-const G = {
+const G: Dict = {
   DISCORD: 'https://discord.com/invite/exEqjKpTQ',   // 베타 디스코드 (타이틀 메뉴 · 상단바)
   // 경기 단계 이름 (일정 데이터는 영어): Week 3 → 3주 차, Playoffs Round 1 → 플레이오프 1라운드
-  tab(t) {
+  tab(t: any) {
     if (!t) return '';
     const R = [[/^Week (\d+)$/, '$1주 차'], [/^Group Stage Day (\d+)$/, '그룹 $1일 차'], [/^Groups Day (\d+)$/, '그룹 $1일 차'], [/^Group Stage$/, '그룹 스테이지'], [/^Playoffs Round (\d+)$/, '플레이오프 $1라운드'], [/^Bracket Round (\d+)$/, '토너먼트 $1라운드'], [/^Swiss Round (\d+)$/, '스위스 스테이지 $1라운드'], [/^Play-In Round (\d+)$/, '플레이-인 $1라운드'], [/^Play-In Day (\d+)$/, '플레이-인 $1일 차'], [/^Play-In$/, '플레이-인'], [/^Round (\d+)$/, '$1라운드'], [/^Quarterfinals$/, '8강'], [/^Semifinals$/, '4강'], [/^Finals$/, '결승'], [/^Third-Place Match$/, '3·4위전'], [/^Tiebreakers$/, '순위 결정전'], [/^Last Chance$/, '최종 선발전'], [/^Knight's Road$/, '나이츠 로드']];
-    for (const [re, to] of R) if (re.test(t)) return t.replace(re, to);
+    for (const [re, to] of R) if ((re! as any).test(t)) return t.replace(re, to);
     return t;
   },
   ROLES: ['TOP', 'JGL', 'MID', 'BOT', 'SUP'],
   // 포지션 정규화: 데이터에 'Bot,Support' · 'Support' 같은 값이 섞여 오면 다섯 포지션 중 하나로 (첫 항목 기준). 모르면 null
-  role(x) {
+  role(x: any) {
     if (G.ROLES.includes(x)) return x;
-    const s = String(x || '').toLowerCase().split(/[,/]/)[0].trim();
+    const s = String(x || '').toLowerCase().split(/[,/]/)[0]!.trim();
     return /^top/.test(s) ? 'TOP' : /^(jun|jgl|jg)/.test(s) ? 'JGL' : /^mid/.test(s) ? 'MID' : /^(bot|adc|ad)/.test(s) ? 'BOT' : /^sup/.test(s) ? 'SUP' : null;
   },
   ROLE_KO: { TOP: '탑', JGL: '정글', MID: '미드', BOT: '원딜', SUP: '서포터' },
 
   // 팀 로고. 로고가 없거나 깨지면 팀 컬러 원 + 약칭.
-  team(t, cls = '') {
+  team(t: any, cls: any = '') {
     if (!t) return '';
     const mono = `<span class="team-badge ${cls}" style="--c:${t.color || '#555'}">${$.UI.esc(t.short || '?')}</span>`;
     const tt = t.id && t.id !== 'free' ? ` data-tt="${t.id}"` : '';
@@ -712,7 +712,7 @@ const G = {
   },
 
   // 선수 이름 앞에 붙는 OVR 배지 (코치·능력치 없는 선수는 비움)
-  ovr(p, cls = '') {
+  ovr(p: any, cls: any = '') {
     if (!p || p.role === 'COACH' || p.ovr == null) return '';
     const v = p.ovr, c = v >= 90 ? 'top' : v >= 80 ? 'hi' : v >= 70 ? 'mid' : 'lo';
     // 컨디션 · 사기 · 감독 관계로 오르내린 만큼 (경기에 실제로 들어가는 값). 1 미만이면 표시하지 않는다
@@ -722,7 +722,7 @@ const G = {
   },
 
   // 선수 사진(없으면 이니셜)
-  face(p, cls = 'pl-ph') {
+  face(p: any, cls: any = 'pl-ph') {
     const pp = p.id && !(p.name || '').startsWith('?') ? ` data-pp="${p.id}"` : '';
     return $.UI.img(p.photo, cls, `<div class="${cls} pl-ph-empty"${pp}>${$.UI.esc((p.name || '?').slice(0, 1))}</div>`).replace('<img class=', `<img${pp} class=`);
   },
@@ -735,7 +735,7 @@ const G = {
     BOT: '<path class="pi-dim" fill-rule="evenodd" d="M13,20h7V13H13v7ZM4,4V26.984l3.955-4L8,8,22.986,8l4-4H4Z"/><polygon class="pi-on" points="29.997 5.955 25 11 25 25 11 25 5.955 29.997 30 30 29.997 5.955"/>',
     SUP: '<path class="pi-on" fill-rule="evenodd" d="M26,13c3.535,0,8-4,8-4H23l-3,3,2,7,5-2-3-4h2ZM22,5L20.827,3H13.062L12,5l5,6Zm-5,9-1-1L13,28l4,3,4-3L18,13ZM11,9H0s4.465,4,8,4h2L7,17l5,2,2-7Z"/>',
   },
-  pos(role, withLabel = false) {
+  pos(role: any, withLabel: any = false) {
     const svg = this.POS_SVG[role];
     if (!svg) return `<span class="pos-ic none">${$.UI.esc(role || '-')}</span>`;
     return `<span class="pos-ic" title="${this.ROLE_KO[role]}"><svg viewBox="0 0 34 34" aria-hidden="true">${svg}</svg>${withLabel ? `<b>${role}</b>` : ''}</span>`;
@@ -758,17 +758,17 @@ const G = {
     Latvia: ['lv', '라트비아'], Israel: ['il', '이스라엘'], Morocco: ['ma', '모로코'], Egypt: ['eg', '이집트'], Peru: ['pe', '페루'], Colombia: ['co', '콜롬비아'],
     Malaysia: ['my', '말레이시아'], Singapore: ['sg', '싱가포르'], Indonesia: ['id', '인도네시아'], Kazakhstan: ['kz', '카자흐스탄'], Mongolia: ['mn', '몽골'], Macau: ['mo', '마카오'],
   },
-  nationName(n) { return (this.NATION[n] || [null, n || '-'])[1]; },
+  nationName(n: any) { return (this.NATION[n] || [null, n || '-'])[1]; },
   // 팀 연고 국가 (데이터의 city 칸은 국가명, 비어 있으면 리그 기준)
-  country(t) { const c = t.city || { LCK: 'South Korea', LPL: 'China' }[t.league] || ''; return c ? this.nationName(c) : t.league || ''; },
-  flag(n) {
+  country(t: any) { const c = t.city || ({ LCK: 'South Korea', LPL: 'China' } as Dict)[t.league] || ''; return c ? this.nationName(c) : t.league || ''; },
+  flag(n: any) {
     const hit = this.NATION[n];
     if (!hit) return '<span class="flag none"></span>';
     return `<img class="flag" src="https://flagcdn.com/w40/${hit[0]}.png" alt="" title="${hit[1]}" loading="lazy">`;
   },
 
   // 같은 선수는 항상 같은 값이 나오는 목업 난수 (0~1). TODO: 실제 시뮬레이션 값으로 교체
-  rand(key, salt = '') {
+  rand(key: any, salt: any = '') {
     // 예전 for...of(글자 단위)와 같은 값: 글자마다 첫 코드 단위만 섞는다 (이모지 같은 두 칸 글자는 뒤 칸을 건너뜀) — 문자열을 쪼개지 않아 빠르다
     const s = key + '|' + salt, L = s.length; let h = 2166136261;
     for (let i = 0; i < L; i++) { const c = s.charCodeAt(i); h ^= c; h = Math.imul(h, 16777619); if (c >= 0xD800 && c <= 0xDBFF && i + 1 < L) { const d = s.charCodeAt(i + 1); if (d >= 0xDC00 && d <= 0xDFFF) i++; } }
@@ -779,30 +779,30 @@ const G = {
 // ---------- 바로가기 (편의성) ----------
 // 게임 화면 어디서든 선수 사진 · OVR 배지 · 이름(배지 바로 뒤) → 선수 프로필, 팀 로고 → 상대 분석(우리 팀은 1군 로스터).
 // 캡처 단계에서 먼저 받아서, 행 전체에 걸린 다른 동작(솔랭 상세 등)보다 프로필이 우선한다. 입력·버튼·대화상자 안은 건드리지 않는다.
-const Links = {
+const Links: Dict = {
   // 글 속 이름을 링크로 (FM처럼 어디서든 이름을 누르면 프로필 · 팀으로): 선수 이름 → data-pp, 팀 이름 · 약칭 → data-tt. 베타 피드백
   //   영문 이름은 앞뒤가 영문 · 숫자가 아닐 때만 (조사가 붙은 'Zeus가'는 된다). 긴 이름부터 맞춘다
   _ix: null, _ixN: -1,
   index() {
-    const teams = ($.App.db && $.App.db.teams) || [], n = teams.reduce((s, t) => s + t.players.length + (t.cl || []).length, 0) + (($.App.db && $.App.db.free && $.App.db.free.players.length) || 0) + Object.keys(($.App.state && $.App.state.gen) || {}).length;
+    const teams = ($.App.db && $.App.db.teams) || [], n = teams.reduce((s: any, t: any) => s + t.players.length + (t.cl || []).length, 0) + (($.App.db && $.App.db.free && $.App.db.free.players.length) || 0) + Object.keys(($.App.state && $.App.state.gen) || {}).length;
     if (this._ix && this._ixN === n) return this._ix;
-    const map = new Map(), add = (k, v) => { if (k && k.length >= 2 && !map.has(k)) map.set(k, v); };
-    teams.forEach(t => { add(t.name, ['tt', t.id]); add(t.short, ['tt', t.id]); });
-    teams.forEach(t => t.players.forEach(p => { if (p.fz) add(p.name, ['pp', p.id]); }));   // 판타지: 같은 이름의 실제 선수보다 내 카드 선수가 먼저
+    const map = new Map(), add = (k: any, v: any) => { if (k && k.length >= 2 && !map.has(k)) map.set(k, v); };
+    teams.forEach((t: any) => { add(t.name, ['tt', t.id]); add(t.short, ['tt', t.id]); });
+    teams.forEach((t: any) => t.players.forEach((p: any) => { if (p.fz) add(p.name, ['pp', p.id]); }));   // 판타지: 같은 이름의 실제 선수보다 내 카드 선수가 먼저
     // 같은 이름이 둘 이상이면(예전 저장의 유스 ↔ 실제 선수) 엉뚱한 선수로 가지 않게 링크하지 않는다
-    const cnt = new Map(), seen = p => cnt.set(p.name, (cnt.get(p.name) || 0) + 1);
-    const ppl = [...teams.flatMap(t => [...t.players, ...(t.cl || [])]), ...(($.App.db.free || {}).players || [])].filter(p => p.role !== 'COACH' && !p.made && !p.fz);
-    ppl.forEach(seen); if (typeof $.Squad !== 'undefined' && $.App.state && $.App.state.gen) Object.values($.Squad.gen()).forEach(g => { if (!ppl.some(p => p.id === g.id)) seen(g); });
-    ppl.forEach(p => { if (cnt.get(p.name) > 1) { if (!map.has(p.name)) map.set(p.name, null); } else add(p.name, ['pp', p.id]); });
-    const keys = [...map.keys()].sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const cnt = new Map(), seen = (p: any) => cnt.set(p.name, (cnt.get(p.name) || 0) + 1);
+    const ppl = [...teams.flatMap((t: any) => [...t.players, ...(t.cl || [])]), ...(($.App.db.free || {}).players || [])].filter((p: any) => p.role !== 'COACH' && !p.made && !p.fz);
+    ppl.forEach(seen); if (typeof $.Squad !== 'undefined' && $.App.state && $.App.state.gen) Object.values($.Squad.gen()).forEach((g: any) => { if (!ppl.some((p: any) => p.id === g.id)) seen(g); });
+    ppl.forEach((p: any) => { if (cnt.get(p.name) > 1) { if (!map.has(p.name)) map.set(p.name, null); } else add(p.name, ['pp', p.id]); });
+    const keys = [...map.keys()].sort((a: any, b: any) => b.length - a.length).map((k: any) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     this._ix = { map, re: keys.length ? new RegExp(`(?<![A-Za-z0-9])(${keys.join('|')})(?![A-Za-z0-9])`, 'g') : null }; this._ixN = n;
     return this._ix;
   },
-  text(s) {
+  text(s: any) {
     const e = $.UI.esc(s == null ? '' : String(s)), ix = this.index(); if (!ix.re) return e;
-    return e.replace(ix.re, m => { const v = ix.map.get(m); return v ? `<span class="lk" data-${v[0]}="${v[1]}">${m}</span>` : m; });
+    return e.replace(ix.re, (m: any) => { const v = ix.map.get(m); return v ? `<span class="lk" data-${v[0]}="${v[1]}">${m}</span>` : m; });
   },
-  player(target) {
+  player(target: any) {
     const hit = target.closest('[data-pp]');
     if (hit) return hit.dataset.pp;
     const name = target.closest('b, h2, h3, .ng-name');
@@ -813,7 +813,7 @@ const Links = {
     return inner ? inner.dataset.pp : null;
   },
   init() {
-    document.addEventListener('click', e => {
+    document.addEventListener('click', (e: any) => {
       const t = e.target;
       if (!(t instanceof Element) || !t.closest('#screen-game')) return;
       if (t.closest('input, select, textarea, button, a, label, .modal, .modal-back, [role="dialog"], .pp-modal, .cr-row[data-mid]')) return;   /* 결과 행은 경기 리포트 */
@@ -823,7 +823,7 @@ const Links = {
       if (!tl) { const nm = t.closest('b, span.fx-team > b, .fx-team b'); const prev = nm && nm.previousElementSibling; if (prev && prev.matches('[data-tt]')) tl = prev; else if (prev && prev.querySelector && prev.querySelector('[data-tt]')) tl = prev.querySelector('[data-tt]'); }   // 로고 바로 뒤 팀 이름
       if (tl && !tl.closest('tr[data-tid], .nav, .topbar, header')) {
         e.stopPropagation(); e.preventDefault();
-        const id = tl.dataset.tt, my = $.App.state.teamId;
+        const id = (tl as any).dataset.tt, my = $.App.state.teamId;
         if (id === my) $.Router.go('roster-first-team'); else { $.Match.oppId = id; $.Router.go('match-opponent'); }
       }
     }, true);
@@ -839,7 +839,7 @@ export function install9() {
 //   공개 키(anon / publishable)는 브라우저에 그대로 나가도 되는 값이다 — 쓰기 권한은 서버의 행 보안(RLS) · 함수가 막는다
 //   비밀 키(service_role / secret)는 절대 여기 · 저장소 · 채팅에 넣지 않는다 (Supabase 대시보드의 Edge Function 비밀 값에만)
 //   서버 쪽: supabase/migrations (테이블 · 함수) · supabase/functions/open-pack (팩) · 설정 순서는 docs/supabase.md
-const Cloud = {
+const Cloud: Dict = {
   URL: 'https://hehqavwgpeuwlzehwtst.supabase.co',
   KEY: 'sb_publishable_kusdYrAnhdngNNM3hK5Jqw_wLadC6nr',   // 공개 키 (publishable) — 브라우저에 나가도 되는 값
   DISCORD: false,   // 예전 온라인 계정 줄 (토큰 · 카드 거래) — 쓰지 않음
@@ -854,51 +854,51 @@ const Cloud = {
   anon() { const u = this.user(); return !!(u && u.is_anonymous); },
   // 계정 이름: 디스코드 표시 이름 → 이름 → 이메일 앞부분
   name() { const m = (this.user() || {}).user_metadata || {}, c = m.custom_claims || {}; return String(c.global_name || m.full_name || m.name || m.user_name || (m.email || '').split('@')[0] || '감독').slice(0, 16); },
-  via() { const u = this.user(), p = u && u.app_metadata && u.app_metadata.provider; return (this.PROVIDERS.find(x => x[0] === p) || [p, p || ''])[1]; },
-  sub(fn) { this._subs.push(fn); return () => { this._subs = this._subs.filter(f => f !== fn); }; },
-  emit() { this._subs.forEach(f => { try { f(this.user()); } catch (e) { console.warn('[cloud]', e); } }); },
+  via() { const u = this.user(), p = u && u.app_metadata && u.app_metadata.provider; return (this.PROVIDERS.find((x: any) => x[0] === p) || [p, p || ''])[1]; },
+  sub(fn: any) { this._subs.push(fn); return () => { this._subs = this._subs.filter((f: any) => f !== fn); }; },
+  emit() { this._subs.forEach((f: any) => { try { f(this.user()); } catch (e: any) { console.warn('[cloud]', e); } }); },
   // 라이브러리는 처음 쓸 때만 받는다 (게임 시작이 느려지지 않게)
   async sb() {
     if (!this.on()) return null;
     if (!this._sb) this._sb = (async () => {
       const { createClient } = await import(this.LIB);
       const sb = createClient(this.URL, this.KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storageKey: 'lm27.cloud' } });
-      sb.auth.onAuthStateChange((ev, s) => { this.session = s; this.emit(); });
+      sb.auth.onAuthStateChange((ev: any, s: any) => { this.session = s; this.emit(); });
       const { data } = await sb.auth.getSession(); this.session = data.session; this.ready = true; this.emit();
       return sb;
-    })().catch(e => { this._sb = null; console.warn('[cloud] 연결 실패', e); return null; });
+    })().catch((e: any) => { this._sb = null; console.warn('[cloud] 연결 실패', e); return null; });
     return this._sb;
   },
   // 로그인 (디스코드 · 구글). 이 브라우저에 익명 계정(예전 투표)이 있으면 그 계정에 연결해 투표를 그대로 살린다
   //   돌아오면 ?code=… 를 라이브러리가 받아 세션으로 바꾼다. after: 돌아온 뒤 할 일 (vote · rank)
-  async login(provider = 'discord', after) {
+  async login(provider: any = 'discord', after: any) {
     const sb = await this.sb(); if (!sb) return $.UI.toast('서버에 연결하지 못했습니다');
     const back = location.origin + location.pathname;   // 게임 주소 그대로 (해시 라우트는 버린다)
-    try { localStorage.setItem('lm27.login', JSON.stringify({ provider, after: after || '', at: Date.now() })); } catch (e) {}
-    const opt = { provider, options: { redirectTo: back } };
+    try { localStorage.setItem('lm27.login', JSON.stringify({ provider, after: after || '', at: Date.now() })); } catch (e: any) {}
+    const opt: Dict = { provider, options: { redirectTo: back } };
     const { error } = this.anon() && sb.auth.linkIdentity ? await sb.auth.linkIdentity(opt) : await sb.auth.signInWithOAuth(opt);
     if (error) $.UI.toast('로그인하지 못했습니다: ' + (/not enabled|Unsupported provider/i.test(error.message) ? '이 로그인은 아직 준비 중입니다' : /manual linking/i.test(error.message) ? '서버 설정(계정 연결)이 꺼져 있습니다' : error.message), 4500);
   },
   // 로그인에서 돌아왔을 때: 그 소셜 계정이 이미 다른 계정에 연결돼 있으면(다른 브라우저에서 먼저 로그인) 익명 계정을 버리고 그 계정으로 로그인
   async back() {
-    let L = null; try { L = JSON.parse(localStorage.getItem('lm27.login') || 'null'); } catch (e) {}
+    let L: any = null; try { L = JSON.parse(localStorage.getItem('lm27.login') || 'null'); } catch (e: any) {}
     const q = new URLSearchParams(location.search + '&' + location.hash.replace(/^#/, ''));
     const err = q.get('error_code') || q.get('error');
     if (err) {
       history.replaceState(null, '', location.pathname);
       if (L && /identity_already_exists|already linked|exists/i.test(err + ' ' + (q.get('error_description') || '')) && !L.retry) {
-        try { localStorage.setItem('lm27.login', JSON.stringify({ ...L, retry: 1 })); } catch (e) {}
+        try { localStorage.setItem('lm27.login', JSON.stringify({ ...L, retry: 1 })); } catch (e: any) {}
         const sb = await this.sb(); if (sb) { await sb.auth.signOut(); await sb.auth.signInWithOAuth({ provider: L.provider, options: { redirectTo: location.origin + location.pathname } }); }
         return;
       }
-      try { localStorage.removeItem('lm27.login'); } catch (e) {}
+      try { localStorage.removeItem('lm27.login'); } catch (e: any) {}
       setTimeout(() => $.UI.toast('로그인하지 못했습니다: ' + (q.get('error_description') || err), 5000), 1500);
       return;
     }
     await this.sb();
     if (!L || Date.now() - L.at > 10 * 60 * 1000) return;
     if (!this.member()) return;
-    try { localStorage.removeItem('lm27.login'); } catch (e) {}
+    try { localStorage.removeItem('lm27.login'); } catch (e: any) {}
     this._after = L.after || '';
     setTimeout(() => {
       $.UI.toast(`${typeof $.Ranking !== 'undefined' ? $.Ranking.name() : this.via()} 님, ${this.via()} 계정으로 로그인했습니다`, 3500);
@@ -908,12 +908,12 @@ const Cloud = {
     }, 1800);
   },
   // 로그인 버튼 줄 (투표 · 랭킹 · 설정)
-  loginBtns(after, label = '로 로그인') { return `<span class="cl-login">${this.PROVIDERS.map(([k, n]) => `<button class="cl-lg ${k}" data-login="${k}" data-after="${after || ''}">${this.icon(k)}<span>${n}${label}</span></button>`).join('')}</span>`; },
-  icon(k) {
+  loginBtns(after: any, label: any = '로 로그인') { return `<span class="cl-login">${this.PROVIDERS.map(([k, n]: any) => `<button class="cl-lg ${k}" data-login="${k}" data-after="${after || ''}">${this.icon(k)}<span>${n}${label}</span></button>`).join('')}</span>`; },
+  icon(k: any) {
     if (k === 'discord') return '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.8 19.8 0 0 0 6 3l1.3-2.1a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4-2 1 1.3 2.1a19.7 19.7 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>';
     return '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3a7.2 7.2 0 0 1-10.8-3.8h-4v3.1A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1A7.2 7.2 0 0 1 12 4.8Z"/></svg>';
   },
-  bindLogin(el) { el.querySelectorAll('[data-login]').forEach(b => { b.onclick = () => this.login(b.dataset.login, b.dataset.after); }); },
+  bindLogin(el: any) { el.querySelectorAll('[data-login]').forEach((b: any) => { b.onclick = () => this.login(b.dataset.login, b.dataset.after); }); },
   // 계정이 없으면 익명 계정을 만든다 (랭킹용 · Supabase Authentication → Allow anonymous sign-ins)
   async ensure() {
     const sb = await this.sb(); if (!sb) return null;
@@ -923,26 +923,26 @@ const Cloud = {
     this.session = data.session; this.emit(); return this.user();
   },
   async logout() { const sb = await this.sb(); if (sb) await sb.auth.signOut(); this.session = null; this.emit(); },
-  async call(fn, args) { const sb = await this.sb(); if (!sb) throw new Error('온라인 계정이 꺼져 있습니다'); const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; },
+  async call(fn: any, args: any) { const sb = await this.sb(); if (!sb) throw new Error('온라인 계정이 꺼져 있습니다'); const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; },
   async wallet() { const sb = await this.sb(); if (!sb || !this.user()) return null; const { data } = await sb.from('wallets').select('tokens,last_daily').maybeSingle(); return data; },
   async myCards() { const sb = await this.sb(); if (!sb || !this.user()) return []; const { data } = await sb.from('cards').select('*').eq('owner', this.user().id).order('created_at', { ascending: false }); return data || []; },
-  async market(limit = 50) { const sb = await this.sb(); if (!sb) return []; const { data } = await sb.from('listings').select('id,price,created_at,seller,card:cards(id,card_key,season,ovr,lvl)').order('created_at', { ascending: false }).limit(limit); return data || []; },
+  async market(limit: any = 50) { const sb = await this.sb(); if (!sb) return []; const { data } = await sb.from('listings').select('id,price,created_at,seller,card:cards(id,card_key,season,ovr,lvl)').order('created_at', { ascending: false }).limit(limit); return data || []; },
   daily() { return this.call('claim_daily'); },
-  list(card, price) { return this.call('list_card', { p_card: card, p_price: price }); },
-  unlist(id) { return this.call('cancel_listing', { p_listing: id }); },
-  buy(id) { return this.call('buy_listing', { p_listing: id }); },
-  async openPack(pack) { const sb = await this.sb(); if (!sb) throw new Error('온라인 계정이 꺼져 있습니다'); const { data, error } = await sb.functions.invoke('open-pack', { body: { pack } }); if (error) throw new Error(error.message); return data.cards; },
+  list(card: any, price: any) { return this.call('list_card', { p_card: card, p_price: price }); },
+  unlist(id: any) { return this.call('cancel_listing', { p_listing: id }); },
+  buy(id: any) { return this.call('buy_listing', { p_listing: id }); },
+  async openPack(pack: any) { const sb = await this.sb(); if (!sb) throw new Error('온라인 계정이 꺼져 있습니다'); const { data, error } = await sb.functions.invoke('open-pack', { body: { pack } }); if (error) throw new Error(error.message); return data.cards; },
   // 온라인 대련 화면 위쪽 계정 줄 (켜져 있을 때만)
   box() {
     if (!this.on() || !this.DISCORD) return typeof $.Ranking !== 'undefined' ? $.Ranking.box('fz_duel') : '';
     const u = this.user();
     return `<div class="card cl-acct">${u ? `<span>온라인 계정 <b>${$.UI.esc(this.name())}</b></span><button class="btn-ghost sm" data-cl="out">로그아웃</button>` : `<span>온라인 계정으로 로그인하면 토큰 · 온라인 카드 · 이적시장을 쓸 수 있습니다 (준비 중)</span><button class="btn-primary sm" data-cl="in">디스코드로 로그인</button>`}</div>`;
   },
-  bind(el) {
-    if (typeof $.Ranking !== 'undefined') $.Ranking.bind(el); el.querySelectorAll('[data-cl]').forEach(b => { b.onclick = () => b.dataset.cl === 'in' ? this.login() : this.logout(); }); },
+  bind(el: any) {
+    if (typeof $.Ranking !== 'undefined') $.Ranking.bind(el); el.querySelectorAll('[data-cl]').forEach((b: any) => { b.onclick = () => b.dataset.cl === 'in' ? this.login() : this.logout(); }); },
 };
 // 로그인에서 돌아왔거나(?code=) 예전에 로그인했으면 바로 연결해 세션을 살린다
-if (Cloud.on()) { let had = false; try { had = !!localStorage.getItem('lm27.cloud'); } catch (e) {} if (had || /[?&#](code|error)=/.test(location.search + location.hash)) Cloud.back(); }
+if (Cloud.on()) { let had = false; try { had = !!localStorage.getItem('lm27.cloud'); } catch (e: any) {} if (had || /[?&#](code|error)=/.test(location.search + location.hash)) Cloud.back(); }
   return { Cloud };
 }
 
@@ -951,9 +951,9 @@ export function install10() {
 // 설정 화면 (1.0.0 개편): 타이틀 설정 창 · 커리어 > 설정·저장이 같은 모양을 쓴다
 //   바꾸는 즉시 저장 (예전 타이틀 설정은 '저장'을 눌러야 했다). 묶음: 계정 · 화면 · 소리 · 데이터
 //   2026-12-21 React로 옮김: 화면은 ui/react/Settings.tsx. 부르는 쪽(타이틀 · 커리어)은 예전처럼 body → bind 순서로 쓴다
-const SetUI = {
+const SetUI: Dict = {
   body() { return ''; },
-  bind(el, s, o = {}) { mountSettings(el, $, s, o); },
+  bind(el: any, s: any, o: any = {}) { mountSettings(el, $, s, o); },
 };
   return { SetUI };
 }
@@ -964,7 +964,7 @@ export function install11() {
 //   LIST에 쿠폰을 추가한다:  'CODE': { name: '표시 이름', coins: 판타지 코인, desc: '보상 설명', from: 'YYYY-MM-DD'(선택, 그날부터), until: 'YYYY-MM-DD'(선택, 그날까지), limit: 선착순 인원(선택 · 관리자 통계 표시용, 서버 집계 연결 전), hidden: 1(목록에서 숨김) }
 //   쿠폰센터(이벤트 › 쿠폰센터) 아래에 hidden이 아닌 쿠폰이 목록으로 뜬다 — 새 쿠폰은 LIST 맨 아래에 추가 (화면에는 최신이 맨 앞)
 //   한 세이브(진행 중인 게임)에 쿠폰마다 한 번씩만 받는다 (App.state.coupons)
-window.Coupon = {
+(window as any).Coupon = {
   LIST: {
     '#b52f4f8a4db7b27a1bd5e6695e075bc493db243ab7043e0a1d1e71c2bc7097da': { name: '개발자 권한', admin: 1, hidden: 1 },   // hidden: 쿠폰센터 목록에 안 보임
     '#902e85732af39ef72279070ba9b94e44799e4f4c4918ac4743740a8dca046467': { name: '개발자 권한 해제', unadmin: 1, hidden: 1 },   // 관리자 권한을 빼고 일반 계정처럼 본다
@@ -974,44 +974,44 @@ window.Coupon = {
     V3CHULSIGINYEOM: { name: '2.0.0업데이트기념 !!!', coins: 2000, desc: '🪙 2,000 · 2.0.0 업데이트 기념' },   // 2026-12-16 · 공개 쿠폰 (보상테스트처럼 목록에 코드 표시)
   },
   // 비밀 쿠폰은 원문 대신 '#' + SHA-256(정리한 코드)로만 둔다 (js/sha.js). 원문 · 효과는 드라이브 대외비 문서 'secret code'
-  find(code) { return this.LIST[code] || (typeof $.LMHash === 'function' ? this.LIST['#' + $.LMHash(code)] : null) || null; },
-  norm(v) { return String(v || '').replace(/\s+/g, '').normalize('NFC').toUpperCase(); },
-  redeem(raw) {
+  find(code: any) { return this.LIST[code] || (typeof $.LMHash === 'function' ? this.LIST['#' + $.LMHash(code)] : null) || null; },
+  norm(v: any) { return String(v || '').replace(/\s+/g, '').normalize('NFC').toUpperCase(); },
+  redeem(raw: any) {
     const code = this.norm(raw); if (!code) return '쿠폰 코드를 입력하세요.';
     const c = this.find(code); if (!c) return '없는 쿠폰입니다.';
     const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);   // 한국 날짜
     if (c.until && today > c.until) return '기간이 끝난 쿠폰입니다.';
     if (c.from && today < c.from) return '아직 시작하지 않은 쿠폰입니다.';
-    if (c.stats) { try { localStorage.setItem('lm27.adminStats', '1'); } catch (e) {} try { if (typeof $.Router !== 'undefined' && document.getElementById('tb-menu')) $.Router.onChange(); } catch (e) {} return { ok: true, msg: '관리자 메뉴가 열렸어요 — 상단바 설정 옆' }; }
+    if (c.stats) { try { localStorage.setItem('lm27.adminStats', '1'); } catch (e: any) {} try { if (typeof $.Router !== 'undefined' && document.getElementById('tb-menu')) $.Router.onChange(); } catch (e: any) {} return { ok: true, msg: '관리자 메뉴가 열렸어요 — 상단바 설정 옆' }; }
     if (c.admin) return this.admin();
     if (c.unadmin) return this.unadmin();
     if (c.adminOnly && !($.App.state && $.App.state.fantasy && $.App.state.fantasy.admin)) return '관리자만 사용할 수 있는 쿠폰입니다.';
     if (!$.App.state || !$.App.state.teamId) return '게임을 시작하거나 불러온 뒤 입력하세요.';
     const used = ($.App.state.coupons ||= {}); if (used[code] && !c.infinite) return '이미 사용한 쿠폰입니다.';
-    const got = [];
-    if (c.puzzle) { const F = $.App.state.fantasy; if (!F) return '판타지 모드에서 쓸 수 있는 쿠폰입니다.'; const P = (F.puzzle ||= { have: {} }); const had = !!P.have[c.puzzle]; P.have[c.puzzle] = 1; got.push(had ? '스페셜 퍼즐 조각 (이미 있음)' : '스페셜 퍼즐 조각'); try { $.FzEvent.puzReward(); } catch (e) {} }
+    const got: any[] = [];
+    if (c.puzzle) { const F = $.App.state.fantasy; if (!F) return '판타지 모드에서 쓸 수 있는 쿠폰입니다.'; const P = (F.puzzle ||= { have: {} }); const had = !!P.have[c.puzzle]; P.have[c.puzzle] = 1; got.push(had ? '스페셜 퍼즐 조각 (이미 있음)' : '스페셜 퍼즐 조각'); try { $.FzEvent.puzReward(); } catch (e: any) {} }
     if (c.coins) { const F = $.App.state.fantasy; if (!F) return '판타지 모드에서 쓸 수 있는 쿠폰입니다.'; if (!F.admin) $.Wallet.gain(c.coins, 'coupon', $.LMHash(code)); got.push(`🪙 ${c.coins.toLocaleString()}`); }
     if (!c.infinite) used[code] = today;
-    try { $.Fantasy.saveSoon(); } catch (e) {}
-    try { if (typeof $.Act !== 'undefined') { $.Act.ev('coupon', code, 1, 0, `쿠폰 사용 · ${code}`); if (c.coins) $.Act.gain('coupon', c.coins, `쿠폰 ${code}`); } } catch (e) {}
+    try { $.Fantasy.saveSoon(); } catch (e: any) {}
+    try { if (typeof $.Act !== 'undefined') { $.Act.ev('coupon', code, 1, 0, `쿠폰 사용 · ${code}`); if (c.coins) $.Act.gain('coupon', c.coins, `쿠폰 ${code}`); } } catch (e: any) {}
     return { ok: true, msg: `쿠폰 사용 완료: ${c.name || code}${got.length ? ' — ' + got.join(' · ') : ''}` };
   },
   // 개발자 권한: 이 기기에 기억해 두고(새 판타지도 관리자로 시작 — js/fantasy.js begin) 진행 중인 판타지에도 바로 준다
   ADMIN_KEY: 'lm27.fzAdmin',
-  isDev() { try { return localStorage.getItem(this.ADMIN_KEY) === '1'; } catch (e) { return false; } },
+  isDev() { try { return localStorage.getItem(this.ADMIN_KEY) === '1'; } catch (e: any) { return false; } },
   unadmin() {
-    try { localStorage.removeItem(this.ADMIN_KEY); } catch (e) {}
+    try { localStorage.removeItem(this.ADMIN_KEY); } catch (e: any) {}
     const F = $.App.state && $.App.state.fantasy;
-    if (F && F.admin) { delete F.admin; delete F.adk; F.coins = 50000; F.prot = 0; try { $.Fantasy.saveSoon(); } catch (e) {} }
-    try { $.FzEvent.badge(); } catch (e) {}
+    if (F && F.admin) { delete F.admin; delete F.adk; F.coins = 50000; F.prot = 0; try { $.Fantasy.saveSoon(); } catch (e: any) {} }
+    try { $.FzEvent.badge(); } catch (e: any) {}
     return { ok: true, msg: '개발자 권한 해제 — 이제 일반 계정과 같아요 (코인 50,000 · 보호권 0)' };
   },
   admin() {
-    try { localStorage.setItem(this.ADMIN_KEY, '1'); } catch (e) { return '이 브라우저에서는 저장할 수 없어 권한을 줄 수 없습니다.'; }
+    try { localStorage.setItem(this.ADMIN_KEY, '1'); } catch (e: any) { return '이 브라우저에서는 저장할 수 없어 권한을 줄 수 없습니다.'; }
     const F = $.App.state && $.App.state.fantasy;
     if (!F) return { ok: true, msg: '개발자 권한 등록 — 다음에 새로 시작하는 판타지부터 관리자 모드입니다' };
     Object.assign(F, { admin: 1, adk: 2, prot: 999, coins: $.Fantasy.INF }); delete F.exAdmin;
-    try { $.Fantasy.saveSoon(); } catch (e) {}
+    try { $.Fantasy.saveSoon(); } catch (e: any) {}
     return { ok: true, msg: '개발자 권한 적용 — 이 판타지는 관리자 모드입니다 (무제한 코인 · 관리자 팩)' };
   },
 };
@@ -1025,19 +1025,19 @@ export function install12() {
 //   익명 통계: 기기마다 무작위 번호 하나(lm27.dev)와 오늘 모드별 · 화면별 초, PC/모바일, 버전만 보낸다. 계정 · 이름 · 세이브는 보내지 않는다
 //     로그인한 채면 토큰을 붙여 서버가 '로그인함' 표시만 남긴다 (계정 id는 저장하지 않는다 · 20261208000000_play_member.sql)
 //     받는 곳: Supabase log_play() (supabase/migrations/20261206020000_play_stats.sql). 설정에서 끌 수 있다
-const Play = {
+const Play: Dict = {
   KEY: 'lm27.play', DEV: 'lm27.dev', TICK: 15, IDLE: 180,
   MODES: [['career', '커리어', '#3aa0ff'], ['fantasy', '판타지', '#c8a24a'], ['online', '온라인 대련', '#3ddc84'], ['menu', '메인 화면 · 기타', '#7b8aa8']],
   last: Date.now(), sentAt: 0, day: null,
 
   get() {
-    let s = null; try { s = JSON.parse(localStorage.getItem(this.KEY) || 'null'); } catch (e) {}
+    let s: any = null; try { s = JSON.parse(localStorage.getItem(this.KEY) || 'null'); } catch (e: any) {}
     if (!s || typeof s !== 'object') s = {};
     return { first: s.first || this.today(), total: s.total || 0, sess: s.sess || 0, m: s.m || {}, d: s.d || {}, r: s.r || {}, t: s.t || {} };
   },
-  put(s) { try { localStorage.setItem(this.KEY, JSON.stringify(s)); } catch (e) {} },
+  put(s: any) { try { localStorage.setItem(this.KEY, JSON.stringify(s)); } catch (e: any) {} },
   today() { const t = new Date(Date.now() + 9 * 3600e3); return t.toISOString().slice(0, 10); },   // 한국 날짜
-  dev() { let d = null; try { d = localStorage.getItem(this.DEV); if (!d) { d = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)); localStorage.setItem(this.DEV, d); } } catch (e) {} return d; },
+  dev() { let d: any = null; try { d = localStorage.getItem(this.DEV); if (!d) { d = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)); localStorage.setItem(this.DEV, d); } } catch (e: any) {} return d; },
   share() { const s = typeof $.Settings !== 'undefined' ? $.Settings.load() : {}; return s.shareStats !== false; },
 
   mode() {
@@ -1060,34 +1060,34 @@ const Play = {
     if (s.t.day !== day) s.t = { day, m: {}, r: {} };          // 오늘 몫 (익명 통계로 보낼 것)
     s.t.m[m] = (s.t.m[m] || 0) + n;
     if (s.t.r[r] || Object.keys(s.t.r).length < 80) s.t.r[r] = (s.t.r[r] || 0) + n;
-    const days = Object.keys(s.d).sort(); while (days.length > 90) delete s.d[days.shift()];
+    const days = Object.keys(s.d).sort(); while (days.length > 90) delete s.d[(days.shift() as any)];
     this.put(s);
     if (Date.now() - this.sentAt > 5 * 60e3) this.send();
   },
 
   // 로그인(디스코드 · 구글)한 채면 토큰을 붙인다: 서버는 계정 id 없이 '로그인했나'만 남긴다 (만료가 가까운 토큰은 붙이지 않는다 — 거절되면 통계가 빠지니까)
-  auth() { try { const s = $.Cloud.session; return $.Cloud.member() && s && s.access_token && (s.expires_at || 0) * 1000 > Date.now() + 60000 ? { Authorization: 'Bearer ' + s.access_token } : {}; } catch (e) { return {}; } },
+  auth() { try { const s = $.Cloud.session; return $.Cloud.member() && s && s.access_token && (s.expires_at || 0) * 1000 > Date.now() + 60000 ? { Authorization: 'Bearer ' + s.access_token } : {}; } catch (e: any) { return {}; } },
   // 오늘 누적을 통째로 보낸다 (서버는 더 큰 값을 남긴다 → 여러 번 보내도 두 번 세지 않는다)
-  send(leaving) {
+  send(leaving: any) {
     if (!this.share() || typeof $.Cloud === 'undefined' || !$.Cloud.on()) return;
     const s = this.get(); if (!s.t.day || !Object.keys(s.t.m).length) return;
     this.sentAt = Date.now();
     const body = JSON.stringify({ p_dev: this.dev(), p_day: s.t.day, p_m: s.t.m, p_r: s.t.r, p_mobile: matchMedia('(hover:none)').matches, p_ver: (typeof $.Updates !== 'undefined' && $.Updates.LIST && $.Updates.LIST[0] && $.Updates.LIST[0].v) || '' });
-    try { fetch(`${$.Cloud.URL}/rest/v1/rpc/log_play`, { method: 'POST', keepalive: !!leaving, headers: { apikey: $.Cloud.KEY, 'Content-Type': 'application/json', ...this.auth() }, body }).catch(() => {}); } catch (e) {}
+    try { fetch(`${$.Cloud.URL}/rest/v1/rpc/log_play`, { method: 'POST', keepalive: !!leaving, headers: { apikey: $.Cloud.KEY, 'Content-Type': 'application/json', ...this.auth() }, body }).catch(() => {}); } catch (e: any) {}
   },
 
-  fmt(sec, short) {
+  fmt(sec: any, short: any) {
     const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
     if (short) return h ? `${h}시간${m ? ` ${m}분` : ''}` : `${m}분`;
     return h ? `${h.toLocaleString('ko-KR')}시간 ${m}분` : `${m}분`;
   },
-  label(r) {
+  label(r: any) {
     if (r === 'title') return '메인 화면';
-    const fix = { 'online-duel': '온라인 대련', 'fantasy-online': '판타지 · 온라인 대련 로비', 'fantasy-club': '판타지 · 내 카드', 'fantasy-collection': '판타지 · 컬렉션', 'fantasy-shop': '판타지 · 팩 상점', 'match-live': '경기 · 경기 중계', 'match-draft': '경기 · 밴픽' };
+    const fix: Dict = { 'online-duel': '온라인 대련', 'fantasy-online': '판타지 · 온라인 대련 로비', 'fantasy-club': '판타지 · 내 카드', 'fantasy-collection': '판타지 · 컬렉션', 'fantasy-shop': '판타지 · 팩 상점', 'match-live': '경기 · 경기 중계', 'match-draft': '경기 · 밴픽' };
     if (fix[r]) return fix[r];
     if (typeof $.NAV !== 'undefined') for (const g of $.NAV) for (const t of g.tabs) {
       if (`${g.id}-${t[0]}` === r) return `${g.label} · ${t[1]}`;
-      if (Array.isArray(t[3])) { const x = t[3].find(y => y[0] === r); if (x) return `${g.label} · ${x[1]}`; }
+      if (Array.isArray(t[3])) { const x = t[3].find((y: any) => y[0] === r); if (x) return `${g.label} · ${x[1]}`; }
     }
     if (/^fantasy-/.test(r)) return `판타지 · ${r.slice(8)}`;
     return r;
@@ -1096,10 +1096,10 @@ const Play = {
   // 설정 화면에 넣는 카드
   card() {
     const s = this.get(), tot = s.total || 0;
-    const modes = this.MODES.map(([k, l, c]) => ({ k, l, c, v: s.m[k] || 0 })).filter(x => x.v > 0);
-    const days = []; for (let i = 6; i >= 0; i--) { const t = new Date(Date.now() + 9 * 3600e3 - i * 86400e3).toISOString().slice(0, 10); days.push([t, s.d[t] || 0]); }
-    const mx = Math.max(60, ...days.map(d => d[1]));
-    const top = Object.entries(s.r).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const modes = this.MODES.map(([k, l, c]: any) => ({ k, l, c, v: s.m[k] || 0 })).filter((x: any) => x.v > 0);
+    const days: any[] = []; for (let i = 6; i >= 0; i--) { const t = new Date(Date.now() + 9 * 3600e3 - i * 86400e3).toISOString().slice(0, 10); days.push([t, s.d[t] || 0]); }
+    const mx = Math.max(60, ...days.map((d: any) => d[1]));
+    const top = Object.entries(s.r).sort((a: any, b: any) => b[1] - a[1]).slice(0, 5);
     const wk = ['일', '월', '화', '수', '목', '금', '토'];
     return `<div class="pl-card">
       <div class="pl-sum">
@@ -1107,25 +1107,25 @@ const Play = {
         <div><small>오늘</small><b>${this.fmt(s.d[this.today()] || 0)}</b></div>
         <div><small>처음 시작</small><b>${$.UI.esc(s.first.replace(/-/g, '.'))}</b></div>
       </div>
-      ${tot ? `<div class="pl-bar">${modes.map(x => `<i style="width:${(x.v / tot * 100).toFixed(1)}%;background:${x.c}" title="${x.l}"></i>`).join('')}</div>
-      <ul class="pl-modes">${modes.map(x => `<li><i style="background:${x.c}"></i>${x.l}<b>${this.fmt(x.v, 1)}</b><small>${Math.round(x.v / tot * 100)}%</small></li>`).join('')}</ul>` : '<p class="pl-none">아직 기록이 없습니다. 플레이한 시간이 여기 쌓입니다.</p>'}
+      ${tot ? `<div class="pl-bar">${modes.map((x: any) => `<i style="width:${(x.v / tot * 100).toFixed(1)}%;background:${x.c}" title="${x.l}"></i>`).join('')}</div>
+      <ul class="pl-modes">${modes.map((x: any) => `<li><i style="background:${x.c}"></i>${x.l}<b>${this.fmt(x.v, 1)}</b><small>${Math.round(x.v / tot * 100)}%</small></li>`).join('')}</ul>` : '<p class="pl-none">아직 기록이 없습니다. 플레이한 시간이 여기 쌓입니다.</p>'}
       <h5>최근 7일</h5>
-      <div class="pl-week">${days.map(([t, v]) => `<div title="${t} · ${this.fmt(v)}"><i style="height:${Math.max(v ? 6 : 2, v / mx * 100)}%"></i><small>${wk[new Date(t + 'T00:00:00').getDay()]}</small></div>`).join('')}</div>
-      ${top.length ? `<h5>많이 본 화면</h5><ol class="pl-top">${top.map(([r, v]) => `<li><span>${$.UI.esc(this.label(r))}</span><b>${this.fmt(v, 1)}</b></li>`).join('')}</ol>` : ''}
+      <div class="pl-week">${days.map(([t, v]: any) => `<div title="${t} · ${this.fmt(v)}"><i style="height:${Math.max(v ? 6 : 2, v / mx * 100)}%"></i><small>${wk[new Date(t + 'T00:00:00').getDay()]}</small></div>`).join('')}</div>
+      ${top.length ? `<h5>많이 본 화면</h5><ol class="pl-top">${top.map(([r, v]: any) => `<li><span>${$.UI.esc(this.label(r))}</span><b>${this.fmt(v, 1)}</b></li>`).join('')}</ol>` : ''}
       <label class="pl-share"><input type="checkbox" class="pl-share-in" ${this.share() ? 'checked' : ''}><span><b>익명 플레이 통계 보내기</b><small>모드 · 화면별 플레이 시간만 이름 없이 보냅니다. 어떤 기능을 더 다듬을지 정하는 데 씁니다.</small></span></label>
     </div>`;
   },
-  bind(el) {
+  bind(el: any) {
     const c = el.querySelector('.pl-share-in'); if (!c) return;
     c.onchange = () => { const s = $.Settings.load(); s.shareStats = c.checked; $.Settings.save(s); if ($.App.state && $.App.state.settings) $.App.state.settings.shareStats = c.checked; $.UI.toast(c.checked ? '익명 통계를 보냅니다' : '익명 통계를 보내지 않습니다'); };
   },
 
   init() {
     const s = this.get(); s.sess++; this.put(s);
-    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(e => addEventListener(e, () => { this.last = Date.now(); }, { passive: true, capture: true }));
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((e: any) => addEventListener(e, () => { this.last = Date.now(); }, { passive: true, capture: true }));
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.send(true); else this.last = Date.now(); });
     addEventListener('pagehide', () => this.send(true));
-    setInterval(() => { try { this.tick(); } catch (e) { console.warn('[play]', e); } }, this.TICK * 1000);
+    setInterval(() => { try { this.tick(); } catch (e: any) { console.warn('[play]', e); } }, this.TICK * 1000);
   },
 };
 Play.init();
@@ -1136,7 +1136,7 @@ Play.init();
 export function install13() {
 // 선수 · 감독 사진 직접 넣기 (베타 건의: 얼굴 없는 유망주 · 내 얼굴): 이미지 주소나 파일. 파일은 160px로 줄여 저장 파일에 둔다.
 //   넣은 사진은 불러올 때 선수 사진(p.photo) 자리에 바꿔 끼워 프로필 · 중계 · 뉴스 · 메시지 어디서나 보인다
-const Faces = {
+const Faces: Dict = {
   st() { return ($.App.state.faces ||= {}); },
   apply() {
     if (!$.App.db || typeof $.Player === 'undefined' || !$.Player.all) return;
@@ -1144,26 +1144,26 @@ const Faces = {
     // 원래 사진은 따로 적어 둔다 (0.3.11): 코치 풀 · 이적한 코치는 저장 파일에 든 객체라, 바꾼 사진이 그대로 저장돼
     //   다시 불러오면 바꾼 사진을 원래 사진으로 알아 '원래대로'가 듣지 않았다
     const O = ($.App.state.faces0 ||= {});
-    const put = p => { if (!p || !p.id) return;
+    const put = (p: any) => { if (!p || !p.id) return;
       if (!('_ph0' in p)) { let ph = p.photo || null; if (F[p.id] && ph === F[p.id]) ph = O[p.id] ?? null; Object.defineProperty(p, '_ph0', { value: ph, writable: true, enumerable: false }); }
       if (F[p.id] && !(p.id in O)) O[p.id] = p._ph0;
       p.photo = F[p.id] || p._ph0; };
-    $.Player.all().forEach(({ p }) => put(p));
+    $.Player.all().forEach(({ p }: any) => put(p));
     if (typeof $.StaffC !== 'undefined' && $.StaffC.st) ($.StaffC.st().pool || []).forEach(put);   // 코치 찾기의 FA 코치 후보도 (코칭스태프 사진 바꾸기, 0.3.9)
   },
-  set(pid, url) { const F = this.st(); if (url) F[pid] = url; else delete F[pid]; this.apply(); },
+  set(pid: any, url: any) { const F = this.st(); if (url) F[pid] = url; else delete F[pid]; this.apply(); },
   // 파일 → 160px 정사각 JPEG (data URL)
-  shrink(file) {
-    return new Promise((ok, no) => {
+  shrink(file: any) {
+    return new Promise((ok: any, no: any) => {
       const rd = new FileReader(); rd.onerror = no;
       rd.onload = () => { const im = new Image(); im.onerror = no; im.onload = () => {
         const S = 160, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), m = Math.min(im.width, im.height);
-        x.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, S, S); ok(c.toDataURL('image/jpeg', .82)); }; im.src = rd.result; };
+        x!.drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, S, S); ok(c.toDataURL('image/jpeg', .82)); }; im.src = rd.result as string; };
       rd.readAsDataURL(file);
     });
   },
   // 사진 고르기 창. cur: 지금 사진, orig: 원래 사진(있으면 '원래대로')
-  pick(title, cur, onSave) {
+  pick(title: any, cur: any, onSave: any) {
     let val = cur || '';
     const back = $.UI.modal({ title, body: `<div class="fc-pick">
         <div class="fc-prev">${val ? `<img src="${$.UI.esc(val)}" alt="" referrerpolicy="no-referrer">` : '<span>사진 없음</span>'}</div>
@@ -1171,24 +1171,24 @@ const Faces = {
         <label class="btn-ghost fc-file">파일에서 고르기<input type="file" accept="image/*" hidden></label>
         <p class="cr-note">사진은 이 브라우저의 저장 파일에만 남습니다. 정사각형으로 잘려 보입니다.</p></div>`,
       actions: [{ label: '원래대로', onClick: () => { onSave(null); } }, { label: '취소' }, { label: '저장', primary: true, onClick: () => { onSave(val || null); } }] });
-    const prev = u => { back.querySelector('.fc-prev').innerHTML = u ? `<img src="${$.UI.esc(u)}" alt="" referrerpolicy="no-referrer">` : '<span>사진 없음</span>'; };
-    back.querySelector('.fc-url').oninput = e => { val = e.target.value.trim(); prev(val); };
-    back.querySelector('.fc-file input').onchange = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; try { val = await this.shrink(f); prev(val); } catch (x) { $.UI.toast('이미지를 읽지 못했습니다'); } };
+    const prev = (u: any) => { back.querySelector('.fc-prev').innerHTML = u ? `<img src="${$.UI.esc(u)}" alt="" referrerpolicy="no-referrer">` : '<span>사진 없음</span>'; };
+    back.querySelector('.fc-url').oninput = (e: any) => { val = e.target.value.trim(); prev(val); };
+    back.querySelector('.fc-file input').onchange = async (e: any) => { const f = e.target.files && e.target.files[0]; if (!f) return; try { val = await this.shrink(f); prev(val); } catch (x: any) { $.UI.toast('이미지를 읽지 못했습니다'); } };
   },
   // 감독 얼굴: 사진이 있으면 사진, 없으면 만든 아바타
-  manager(m, cls = '') { return m && m.photo ? `<img class="fc-man ${cls}" src="${$.UI.esc(m.photo)}" alt="" referrerpolicy="no-referrer">` : (typeof $.Avatar !== 'undefined' && m ? $.Avatar.render(m.avatar) : ''); },
+  manager(m: any, cls: any = '') { return m && m.photo ? `<img class="fc-man ${cls}" src="${$.UI.esc(m.photo)}" alt="" referrerpolicy="no-referrer">` : (typeof $.Avatar !== 'undefined' && m ? $.Avatar.render(m.avatar) : ''); },
 };
 document.addEventListener('DOMContentLoaded', () => {
   if (typeof $.Squad === 'undefined') return;
   if (flags.fzInject) { sqx.faces = () => Faces.apply(); return; }   // 선수단 모듈의 Squad.apply 끝에서 (squad.ts) — 옛 파일처럼 페이지를 다 읽은 뒤부터
-  const ap = $.Squad.apply.bind($.Squad); $.Squad.apply = (...a) => { const r = ap(...a); Faces.apply(); return r; };
+  const ap = $.Squad.apply.bind($.Squad); $.Squad.apply = (...a: any[]) => { const r = ap(...a); Faces.apply(); return r; };
 });
   return { Faces };
 }
 
 // ---------- js/app.js ----------
 export function install14() {
-const App = {
+const App: Dict = {
   db: null,
   current: null,
   state: {
@@ -1198,7 +1198,7 @@ const App = {
     teamId: null,
   },
 
-  show(id) {
+  show(id: any) {
     const next = document.getElementById('screen-' + id);
     if (this.current === next) return;
     if (this.current) {
@@ -1206,9 +1206,9 @@ const App = {
       if (leaving && leaving.leave) leaving.leave();
       this.current.classList.remove('active');
     }
-    next.classList.add('active');
+    next!.classList.add('active');
     this.current = next;
-    try { if (id === 'game') sessionStorage.setItem('lm27.tab', '1'); else if (id === 'title' || id === 'intro') sessionStorage.removeItem('lm27.tab'); } catch (e) {}   // 새로고침 이어 가기 (js/save.js)
+    try { if (id === 'game') sessionStorage.setItem('lm27.tab', '1'); else if (id === 'title' || id === 'intro') sessionStorage.removeItem('lm27.tab'); } catch (e: any) {}   // 새로고침 이어 가기 (js/save.js)
     const s = $.Screens[id];
     if (s && s.enter) s.enter();
   },
@@ -1216,16 +1216,16 @@ const App = {
 
 document.addEventListener('DOMContentLoaded', async () => {
   [App.db] = await Promise.all([$.Data.loadDatabase(), $.BigStore.init()]);   // 저장본(IndexedDB)도 같이 읽어 둔다
-  try { $.Data.useSheet(); } catch (e) { console.warn('[data] 능력치표', e); }   // 1.1.0: 커리어 밖 화면은 새 능력치표 (커리어에 들어가면 그 세이브에 맞게 다시 바꾼다)
-  Object.values($.Screens).forEach(s => s.init && s.init());
+  try { $.Data.useSheet(); } catch (e: any) { console.warn('[data] 능력치표', e); }   // 1.1.0: 커리어 밖 화면은 새 능력치표 (커리어에 들어가면 그 세이브에 맞게 다시 바꾼다)
+  Object.values($.Screens).forEach((s: any) => s.init && s.init());
 
   // data-nav="화면id" 버튼은 해당 화면으로 이동
-  document.addEventListener('click', e => {
+  document.addEventListener('click', (e: any) => {
     const nav = e.target.closest('[data-nav]');
     if (nav) App.show(nav.dataset.nav);
   });
 
-  { let t = null; try { t = sessionStorage.getItem('lm27.toTitle'); sessionStorage.removeItem('lm27.toTitle'); } catch (e) {} if (t) { App.show('title'); return; } }   // 설정의 '메인 화면으로' (js/career.js)
+  { let t: any = null; try { t = sessionStorage.getItem('lm27.toTitle'); sessionStorage.removeItem('lm27.toTitle'); } catch (e: any) {} if (t) { App.show('title'); return; } }   // 설정의 '메인 화면으로' (js/career.js)
   if ($.SaveSystem.resume()) return;      // 커리어를 바꾸느라 새로 읽은 페이지
   if ($.SaveSystem.reconnected) { App.show('title'); return; }   // 접속이 끊겼다 다시 열림: 모드 선택부터
   App.show('intro');   // 인트로 영상은 건너뛸 수 없다 (건너뛰기 설정 없음)
@@ -1244,7 +1244,7 @@ export function install15() {
    (GitHub 웹에서 올리기만 하면 됨, 코드 수정 없음). 파일 이름은 "가수 - 제목 (연도).mp3".
    폴더 목록은 GitHub API로 읽고, 안 되면 assets/music/playlist.json을 읽는다. 폴더 곡과 아래 사운드클라우드 곡을 함께 튼다.
    화면: 오른쪽 아래 떠 있는 재생기. 접으면 음표 버튼 하나. 밴픽 · 중계 화면에서는 자동으로 접힌다. */
-const Music = {
+const Music: Dict = {
   SC: 'https://soundcloud.com/leagueoflegends/',
   LISTS: {
     worlds: { name: '월즈 플레이리스트', tracks: [
@@ -1272,28 +1272,28 @@ const Music = {
 
   init() {
     this.files = this.scan();
-    try { Object.assign(this.pref, JSON.parse(localStorage.getItem(this.KEY) || '{}')); } catch (e) {}
+    try { Object.assign(this.pref, JSON.parse(localStorage.getItem(this.KEY) || '{}')); } catch (e: any) {}
     this.mount();
-    $.Router.onRoute(r => this.route(r));
+    $.Router.onRoute((r: any) => this.route(r));
     // 브라우저는 사용자가 화면을 한 번 누르기 전에는 소리를 못 낸다 (어느 사이트나 같다).
     // 그래서 첫 곡을 미리 불러와 대기시켜 두고, 첫 터치 · 클릭 · 키 입력 그 순간에 바로 튼다.
     // 휴대폰은 손을 뗄 때(touchend · click)가 '누름'으로 쳐지므로 여러 이벤트에서 시도하고, 소리가 나면 그만둔다
     this.files.then(() => this.cue());
     const EV = ['pointerdown', 'touchend', 'click', 'keydown'];
-    this._kick = e => {
+    this._kick = (e: any) => {
       if (e.target && e.target.closest && e.target.closest('.mu')) return;   // 재생기 버튼은 그 버튼이 처리
       this.unlocked = true; this.unlockAudio();
       if (this.pref.on && !this.playing) { if (this.cued && this.list === this.want()) this.play(); else this.start(); }
     };
-    this._unkick = () => EV.forEach(k => document.removeEventListener(k, this._kick, true));
-    EV.forEach(k => document.addEventListener(k, this._kick, true));
+    this._unkick = () => EV.forEach((k: any) => document.removeEventListener(k, this._kick, true));
+    EV.forEach((k: any) => document.addEventListener(k, this._kick, true));
     // 메인 화면 · 감독 만들기 화면에서도 같은 월즈 플레이리스트가 이어진다. 게임 화면에서는 화면에 맞는 목록으로
     const show = $.App.show.bind($.App);
-    $.App.show = id => { show(id); this.screen(); };
+    $.App.show = (id: any) => { show(id); this.screen(); };
   },
-  save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.pref)); } catch (e) {} },
+  save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.pref)); } catch (e: any) {} },
   inGame() { return !!document.querySelector('#screen-game.active'); },
-  want(r = $.Router.current()) { return this.inGame() && r === 'match-draft' ? 'draft' : 'worlds'; },
+  want(r: any = $.Router.current()) { return this.inGame() && r === 'match-draft' ? 'draft' : 'worlds'; },
   // 화면(메인 ↔ 게임)이 바뀔 때: 게임 밖에서는 늘 월즈 목록, 작게 줄인 소리도 원래대로
   screen() {
     const r = this.inGame() ? $.Router.current() : '';
@@ -1308,8 +1308,8 @@ const Music = {
   IMG: /\.(jpe?g|png|webp)$/i,
   async scan() {
     const KEY = 'lm27.music.files3', now = Date.now();
-    let got = null;
-    try { const c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (c && now - c.t < 30 * 60 * 1000) got = c.d; } catch (e) {}   // 30분 캐시 (GitHub API는 시간당 60번 제한)
+    let got: any = null;
+    try { const c = JSON.parse(localStorage.getItem(KEY) || 'null'); if (c && now - c.t < 30 * 60 * 1000) got = c.d; } catch (e: any) {}   // 30분 캐시 (GitHub API는 시간당 60번 제한)
     if (!got) {
       got = {};
       const gh = location.hostname.match(/^([^.]+)\.github\.io$/), repo = location.pathname.split('/')[1];
@@ -1317,38 +1317,38 @@ const Music = {
         for (const k of ['worlds', 'draft', 'victory', 'decider']) {
           try {
             const r = await fetch(`https://api.github.com/repos/${gh[1]}/${repo}/contents/assets/music/${k}`);
-            if (r.ok) got[k] = (await r.json()).filter(f => f.type === 'file' && (this.EXT.test(f.name) || this.IMG.test(f.name))).map(f => f.name);
-          } catch (e) {}
+            if (r.ok) got[k] = (await r.json()).filter((f: any) => f.type === 'file' && (this.EXT.test(f.name) || this.IMG.test(f.name))).map((f: any) => f.name);
+          } catch (e: any) {}
         }
       }
       // 폴더마다 API가 실패하면(로컬 · 시간당 60번 제한 초과) 그 폴더만 목록 파일로 채운다.
       //   예전에는 메뉴 · 밴픽이 둘 다 실패할 때만 목록 파일을 읽어, 밴픽만 실패하면 밴픽 곡이 사운드클라우드 기본 곡으로 바뀌고 그 상태로 30분 저장됐다 (베타 제보)
-      const K4 = ['worlds', 'draft', 'victory', 'decider'], full = K4.every(k => got[k]);
-      if (!full) { try { const r = await fetch('assets/music/playlist.json', { cache: 'no-cache' }); if (r.ok) { const pl = await r.json(); K4.forEach(k => { if (!got[k] && pl[k]) got[k] = pl[k]; }); } } catch (e) {} }
-      if (full) try { localStorage.setItem(KEY, JSON.stringify({ t: now, d: got })); } catch (e) {}   // 다 읽었을 때만 저장
+      const K4 = ['worlds', 'draft', 'victory', 'decider'], full = K4.every((k: any) => got[k]);
+      if (!full) { try { const r = await fetch('assets/music/playlist.json', { cache: 'no-cache' }); if (r.ok) { const pl = await r.json(); K4.forEach((k: any) => { if (!got[k] && pl[k]) got[k] = pl[k]; }); } } catch (e: any) {} }
+      if (full) try { localStorage.setItem(KEY, JSON.stringify({ t: now, d: got })); } catch (e: any) {}   // 다 읽었을 때만 저장
     }
     for (const k of ['worlds', 'draft', 'victory', 'decider']) {
-      const names = (got[k] || []).filter(n => this.EXT.test(n));
+      const names = (got[k] || []).filter((n: any) => this.EXT.test(n));
       // 메뉴(worlds)만: 올린 파일 + 원래 사운드클라우드 월즈 주제가를 함께 (밴픽은 올린 연주곡만 — 사운드클라우드 곡은 폴더가 비었을 때만). 예전에는 파일을 올리면 사운드클라우드 곡이 목록에서 빠졌다). 같은 제목은 파일 쪽을 쓴다
-      this._sc ||= Object.fromEntries(Object.entries(this.LISTS).map(([x, L]) => [x, L.tracks.filter(t => t.sc)]));
-      if (names.length) { const files = names.map(n => this.parse(n, `assets/music/${k}/`)), low = t => t.title.toLowerCase(); this.LISTS[k].tracks = [...files, ...(k === 'worlds' ? this._sc[k] || [] : []).filter(t => !files.some(f => low(f) === low(t)))]; }
+      this._sc ||= Object.fromEntries(Object.entries(this.LISTS).map(([x, L]: any) => [x, L.tracks.filter((t: any) => t.sc)]));
+      if (names.length) { const files = names.map((n: any) => this.parse(n, `assets/music/${k}/`)), low = (t: any) => t.title.toLowerCase(); this.LISTS[k].tracks = [...files, ...(k === 'worlds' ? this._sc[k] || [] : []).filter((t: any) => !files.some((f: any) => low(f) === low(t)))]; }
       // 표지: 곡과 같은 이름의 이미지(예: "가수 - 제목 (2024).jpg"), 없으면 폴더의 cover.jpg
-      const imgs = (got[k] || []).filter(n => this.IMG.test(n)), base = n => n.replace(this.EXT, '').replace(this.IMG, '');
-      const cover = imgs.find(n => /^cover\./i.test(n));
-      names.forEach((n, i) => { const im = imgs.find(x => base(x) === base(n)) || cover; if (im && this.LISTS[k].tracks[i]) this.art[this.LISTS[k].tracks[i].src] = `assets/music/${k}/` + encodeURIComponent(im); });
+      const imgs = (got[k] || []).filter((n: any) => this.IMG.test(n)), base = (n: any) => n.replace(this.EXT, '').replace(this.IMG, '');
+      const cover = imgs.find((n: any) => /^cover\./i.test(n));
+      names.forEach((n: any, i: any) => { const im = imgs.find((x: any) => base(x) === base(n)) || cover; if (im && this.LISTS[k].tracks[i]) this.art[this.LISTS[k].tracks[i].src] = `assets/music/${k}/` + encodeURIComponent(im); });
     }
     if (this.el) this.paint();
   },
   // "가수 - 제목 (2024).mp3" → { artist, title, year }. 하이픈이 없으면 파일 이름이 제목
-  parse(n, dir) {
-    let b = n.replace(this.EXT, '').replace(/_/g, ' ').trim(), year = null, start = 0;
+  parse(n: any, dir: any) {
+    let b = n.replace(this.EXT, '').replace(/_/g, ' ').trim(), year: any = null, start = 0;
     const st = b.match(/\s*\[(\d+)s\]/); if (st) { start = +st[1]; b = b.replace(st[0], '').trim(); }   // "[55s]": 55초부터 (하이라이트가 뒤에 있는 곡)
     const y = b.match(/[\(\[]\s*((?:19|20)\d\d)\s*[\)\]]/); if (y) { year = +y[1]; b = b.replace(y[0], '').trim(); }
     const i = b.indexOf(' - ');
     return { src: dir + encodeURIComponent(n), title: i > 0 ? b.slice(i + 3).trim() : b, artist: i > 0 ? b.slice(0, i).trim() : 'League of Legends', year, start };
   },
   track() { const L = this.LISTS[this.list]; return L && L.tracks[this.order[this.idx]]; },
-  url(t) { return t.sc ? this.SC + t.sc : t.src; },
+  url(t: any) { return t.sc ? this.SC + t.sc : t.src; },
 
   // ---------- 화면: 오른쪽 아래 떠 있는 재생기 ----------
   mount() {
@@ -1383,23 +1383,23 @@ const Music = {
     $.$('.mu-fab', el).onclick = () => { const open = !this.el.classList.contains('open'); if (this.el.classList.contains('busy')) this._userOpen = open; else { this.pref.open = open; this.save(); } this.layout(); };
     const vol = $.$('#mu-vol', el); vol.value = this.pref.vol; vol.oninput = () => { this.pref.vol = +vol.value; this.applyVol(); this.save(); };
     const on = $.$('#mu-on', el); on.checked = this.pref.on; on.onchange = () => this.setOn(on.checked);
-    $.$('.mu-tracks', el).onclick = e => { const li = e.target.closest('[data-i]'); if (!li) return; if (!this.pref.on) this.setOn(true); this.idx = this.order.indexOf(+li.dataset.i); this.load(true); };
-    document.addEventListener('pointerdown', e => { if (!el.contains(e.target)) $.$('.mu-pop', el).hidden = true; });
+    $.$('.mu-tracks', el).onclick = (e: any) => { const li = e.target.closest('[data-i]'); if (!li) return; if (!this.pref.on) this.setOn(true); this.idx = this.order.indexOf(+li.dataset.i); this.load(true); };
+    document.addEventListener('pointerdown', (e: any) => { if (!el.contains(e.target)) $.$('.mu-pop', el).hidden = true; });
     this.layout(); this.paint();
   },
   // 밴픽 · 중계 · 휴대폰에서는 접은 채로 (게임 화면을 가리지 않게), 그 밖에는 마지막으로 둔 대로
-  layout(r = $.Router.current()) {
+  layout(r: any = $.Router.current()) {
     // 밴픽 · 중계 · 라커룸, 그리고 게임 밖 화면(처음 화면 · 감독 만들기 · 팀 선택: 오른쪽 아래에 '다음' 버튼이 있다)에서는 접어 둔다
     const busy = !this.inGame() || r === 'match-draft' || r === 'match-live' || r === 'match-locker';
     this.el.classList.toggle('busy', busy);
     this.el.classList.toggle('open', busy ? !!this._userOpen : !!this.pref.open);
   },
-  ic(k) {
-    return { play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', pause: '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
+  ic(k: any) {
+    return ({ play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', pause: '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
       next: '<svg viewBox="0 0 24 24"><path d="M6 5v14l9-7zM16 5h2v14h-2z"/></svg>', prev: '<svg viewBox="0 0 24 24"><path d="M18 5v14l-9-7zM6 5h2v14H6z"/></svg>',
       list: '<svg viewBox="0 0 24 24"><path d="M4 6h12v2H4zM4 11h12v2H4zM4 16h8v2H4zM18 13v-7h3v2h-1.5v8a2.5 2.5 0 1 1-1.5-2.3z"/></svg>',
       note: '<svg viewBox="0 0 24 24"><path d="M9 4v10.6A3.5 3.5 0 1 0 11 18V8h7V4z"/></svg>',
-      vol: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>' }[k];
+      vol: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>' } as Dict)[k];
   },
   paint() {
     if (!this.el) return;
@@ -1413,7 +1413,7 @@ const Music = {
     img.style.visibility = a ? '' : 'hidden'; if (a && img.src !== a) img.src = a;
     $.$('.mu-list', el).textContent = L ? L.name : '';
     $.$('.mu-src', el).hidden = !!(t && t.src);
-    $.$('.mu-tracks', el).innerHTML = L ? L.tracks.map((x, i) => `<li data-i="${i}" class="${t === x ? 'cur' : ''} ${this.bad.has(this.url(x)) ? 'bad' : ''}"><b>${$.UI.esc(x.title)}</b><small>${x.year || ''}</small></li>`).join('') : '';
+    $.$('.mu-tracks', el).innerHTML = L ? L.tracks.map((x: any, i: any) => `<li data-i="${i}" class="${t === x ? 'cur' : ''} ${this.bad.has(this.url(x)) ? 'bad' : ''}"><b>${$.UI.esc(x.title)}</b><small>${x.year || ''}</small></li>`).join('') : '';
   },
 
   // ---------- 재생 ----------
@@ -1421,20 +1421,20 @@ const Music = {
   cue() {
     if (!this.pref.on || this.list) return;
     const L = this.LISTS[this.want()]; this.list = this.want();
-    this.order = L.tracks.map((_, i) => i);
+    this.order = L.tracks.map((_: any, i: any) => i);
     for (let i = this.order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.order[i], this.order[j]] = [this.order[j], this.order[i]]; }
     this.idx = 0; const t = this.track(); this.paint();
     if (t.src) { const a = this.mkAudio(); a.src = t.src; a.load(); this.cued = true; }
-    else this.withSC(() => { this.cued = true; this.applyVol(); this.w.getCurrentSound(s => { if (s && s.artwork_url) { this.art[this.url(t)] = s.artwork_url.replace('-large', '-t300x300'); this.paint(); } }); });
+    else this.withSC(() => { this.cued = true; this.applyVol(); this.w.getCurrentSound((s: any) => { if (s && s.artwork_url) { this.art[this.url(t)] = s.artwork_url.replace('-large', '-t300x300'); this.paint(); } }); });
   },
   // 승리 음악: 세트 승리는 앞 25초(끝에서 서서히 줄임), 매치 승리는 최대 90초. 그동안 원래 음악은 멈췄다가 끝나면 이어서
-  victory(kind = 'set') { this.shot('victory', kind === 'match' ? 90 : 25); },
+  victory(kind: any = 'set') { this.shot('victory', kind === 'match' ? 90 : 25); },
   // Bo5 마지막(5)세트: 밴픽 들어가기 전에 입장 음악을 잠깐 (밴픽이 시작되거나 중계로 넘어가면 줄어들며 끝난다)
-  decider(S) {
+  decider(S: any) {
     if (!S || S.series.bo !== 5 || S.game !== 5 || S.series._dec) return;
     S.series._dec = 1; this.shot('decider', 60);
   },
-  shot(list, lim) {
+  shot(list: any, lim: any) {
     const L = this.LISTS[list].tracks; if (!L.length || !this.pref.on || this.pref.hide || this.held || !this.unlocked) return;
     const t = L[Math.floor(Math.random() * L.length)], was = this.playing;
     if (this.vAudio) { this.vAudio.pause(); clearInterval(this._vf); }
@@ -1448,11 +1448,11 @@ const Music = {
     a.onended = done;
     this._vf = setInterval(() => { const left = lim - (a.currentTime - t0); if (left <= 3) a.volume = Math.max(0, vol * left / 3); if (left <= 0) done(); }, 200);
   },
-  setHidden(h) {
+  setHidden(h: any) {
     this.pref.hide = h; this.save(); if (this.el) this.el.style.display = h ? 'none' : '';
     if (h) this.setOn(false); else if (!this.pref.on) this.setOn(true);
   },
-  setOn(on) {
+  setOn(on: any) {
     this.pref.on = on; this.save(); $.$('#mu-on', this.el).checked = on;
     if (on) { this.unlocked = true; this.start(); } else { this.pause(); this.dropSC(); }
     this.paint();
@@ -1464,7 +1464,7 @@ const Music = {
     if (this.list !== w || !this.order.length) this.use(w); else this.play();
   },
   // 화면이 바뀌면: 밴픽 ↔ 메뉴 플레이리스트 전환, 중계 중에는 작게, 재생기 접기
-  route(r) {
+  route(r: any) {
     this._userOpen = false; this.layout(r);
     this.duck = r === 'match-live' ? .35 : 1; this.applyVol();
     if (!this.pref.on || !this.unlocked) return;
@@ -1472,20 +1472,20 @@ const Music = {
     if (this.endShot && this.shotKind === 'victory' && !/^match-(live|locker|draft)$/.test(r)) this.endShot();   // 승리 음악이 메인 화면까지 따라오지 않게
     const w = this.want(r); if (w !== this.list) this.fade(() => this.use(w));
   },
-  async use(name) {
+  async use(name: any) {
     await this.files;
     const L = this.LISTS[name]; this.list = name;
-    this.order = L.tracks.map((_, i) => i);
+    this.order = L.tracks.map((_: any, i: any) => i);
     for (let i = this.order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.order[i], this.order[j]] = [this.order[j], this.order[i]]; }   // 매번 다른 순서
     this.idx = 0; this.load(!this.held);   // 일시정지해 둔 상태면 목록만 바꾸고 멈춘 채로
   },
-  step(d) {
+  step(d: any) {
     this.held = false;
     if (!this.pref.on) return this.setOn(true);
     if (!this.list) return this.start();
     const n = this.order.length; this.idx = (this.idx + d + n) % n; this.load(true);
   },
-  load(play) {
+  load(play: any) {
     const t = this.track(); if (!t) return;
     if (play && this.vAudio) { this._resume = true; play = false; }   // 승리 · 입장 음악이 끝나면 이어서 튼다
     this.paint();
@@ -1503,7 +1503,7 @@ const Music = {
       this.w.load(this.url(t), { auto_play: !!play, show_artwork: true, visual: false, callback: () => {
         this.applyVol();
         if (play && this.track() === t && !this.held) this.w.play();   // auto_play만으로는 곡이 바뀐 뒤 바로 재생되지 않는 경우가 있어 직접 한 번 더 튼다
-        this.w.getCurrentSound(s => { if (s && s.artwork_url) { this.art[this.url(t)] = s.artwork_url.replace('-large', '-t300x300'); this.paint(); } });
+        this.w.getCurrentSound((s: any) => { if (s && s.artwork_url) { this.art[this.url(t)] = s.artwork_url.replace('-large', '-t300x300'); this.paint(); } });
       } });
     });
   },
@@ -1516,20 +1516,20 @@ const Music = {
     a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
     const p = a.play(); if (p) p.then(() => { a.pause(); }).catch(() => {});
   },
-  skip(t) {
+  skip(t: any) {
     if (!t) return; this.bad.add(this.url(t));
-    if (this.LISTS[this.list].tracks.every(x => this.bad.has(this.url(x)))) { this.set(false); $.$('.mu-a', this.el).textContent = '사운드클라우드에 연결할 수 없습니다'; return; }
+    if (this.LISTS[this.list].tracks.every((x: any) => this.bad.has(this.url(x)))) { this.set(false); $.$('.mu-a', this.el).textContent = '사운드클라우드에 연결할 수 없습니다'; return; }
     this.step(1);
   },
   play() { const t = this.track(); if (!t) return; if (t.src && this.audio) this.audio.play().catch(() => {}); else this.withSC(() => this.w.play()); },
   pause() { if (this.audio) this.audio.pause(); if (this.w && this.ready) this.w.pause(); this.set(false); },
   // 사용자가 직접 일시정지하면 화면을 옮겨도 다시 켜지 않는다 (베타 건의). 다시 재생 · 다음 곡을 누르면 풀린다
   toggle() { if (!this.pref.on) return this.setOn(true); this.unlocked = true; if (this.playing) { this.held = true; this.pause(); } else { this.held = false; if (!this.list) this.start(); else this.play(); } },
-  set(p) { this.playing = p; if (p) { clearTimeout(this._to); if (this._unkick) { this._unkick(); this._unkick = null; } } this.paint(); },
+  set(p: any) { this.playing = p; if (p) { clearTimeout(this._to); if (this._unkick) { this._unkick(); this._unkick = null; } } this.paint(); },
   vol() { return Math.round(this.pref.vol * this.duck * (this.fadeK ?? 1)); },
   applyVol() { const v = this.vol(); if (this.audio) this.audio.volume = v / 100; if (this.w && this.ready) this.w.setVolume(v); },
   // 플레이리스트가 바뀔 때 0.6초 동안 소리를 줄였다가 넘긴다
-  fade(then) {
+  fade(then: any) {
     if (!this.playing) { then(); return; }
     let k = 1; clearInterval(this._fade);
     this._fade = setInterval(() => { k -= .1; this.fadeK = Math.max(0, k); this.applyVol(); if (k <= 0) { clearInterval(this._fade); this.fadeK = 1; then(); } }, 60);
@@ -1537,7 +1537,7 @@ const Music = {
   // 음악을 끄면 숨은 사운드클라우드 재생기(웹페이지 하나만큼 메모리를 쓴다)를 내려놓는다. 다시 켜면 withSC가 새로 만든다 (2.0.4)
   dropSC() { const f = this.el && $.$('.mu-sc iframe', this.el); if (!f) return; f.remove(); this.w = null; this.ready = false; this._loading = false; this._q = []; },
   // 사운드클라우드 퍼가기 재생기: 처음 한 번만 만든다 (소리만 쓰므로 화면 밖에 둔다)
-  withSC(fn) {
+  withSC(fn: any) {
     if (this.ready) return fn();
     (this._q ||= []).push(fn);
     if (this._loading) return; this._loading = true;
@@ -1546,15 +1546,15 @@ const Music = {
       f.allow = 'autoplay'; f.title = '사운드클라우드 재생기';
       f.src = 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(this.url(this.track() || this.LISTS.worlds.tracks[0])) + '&auto_play=false&visual=false';
       $.$('.mu-sc', this.el).appendChild(f);
-      this.w = SC.Widget(f);
-      const E = SC.Widget.Events;
-      this.w.bind(E.READY, () => { this.ready = true; const q = this._q; this._q = []; q.forEach(g => g()); });
+      this.w = (window as any).SC.Widget(f);
+      const E = (window as any).SC.Widget.Events;
+      this.w.bind(E.READY, () => { this.ready = true; const q = this._q; this._q = []; q.forEach((g: any) => g()); });
       this.w.bind(E.PLAY, () => { if (!this.fileNow()) this.set(true); else this.w.pause(); });
       this.w.bind(E.PAUSE, () => { if (!this.fileNow()) this.set(false); });
       this.w.bind(E.FINISH, () => { if (!this.fileNow()) this.step(1); });
       this.w.bind(E.ERROR, () => { if (!this.fileNow()) this.skip(this.track()); });
     };
-    if (window.SC && SC.Widget) return make();
+    if ((window as any).SC && (window as any).SC.Widget) return make();
     const s = document.createElement('script'); s.src = 'https://w.soundcloud.com/player/api.js';
     s.onload = make; s.onerror = () => { this._loading = false; $.$('.mu-a', this.el).textContent = '사운드클라우드에 연결할 수 없습니다'; };
     document.head.appendChild(s);
@@ -1571,41 +1571,41 @@ export function install16() {
 //   log_hour : 시간대별 플레이 초 (js/playstats.js의 15초 틱을 시간마다 모은다)
 //   log_coins: 판타지 코인 보유 · 지금까지 번 코인
 //   설정 '익명 통계 보내기'(Play.share)가 꺼져 있으면 아무것도 보내지 않는다. 실패해도 게임에는 영향 없음
-const Act = {
+const Act: Dict = {
   HOUR: 'lm27.hour', EARN: 'lm27.earned', t0: Date.now(), active: 0,
-  ok() { try { return typeof $.Play !== 'undefined' && $.Play.share() && typeof $.Cloud !== 'undefined' && $.Cloud.on(); } catch (e) { return false; } },
-  rpc(fn, args, leaving) {
+  ok() { try { return typeof $.Play !== 'undefined' && $.Play.share() && typeof $.Cloud !== 'undefined' && $.Cloud.on(); } catch (e: any) { return false; } },
+  rpc(fn: any, args: any, leaving: any) {
     if (!this.ok()) return;
-    try { fetch(`${$.Cloud.URL}/rest/v1/rpc/${fn}`, { method: 'POST', keepalive: !!leaving, headers: { apikey: $.Cloud.KEY, 'Content-Type': 'application/json', ...$.Play.auth() }, body: JSON.stringify(args) }).catch(() => {}); } catch (e) {}
+    try { fetch(`${$.Cloud.URL}/rest/v1/rpc/${fn}`, { method: 'POST', keepalive: !!leaving, headers: { apikey: $.Cloud.KEY, 'Content-Type': 'application/json', ...$.Play.auth() }, body: JSON.stringify(args) }).catch(() => {}); } catch (e: any) {}
   },
-  modeKo() { try { return typeof $.Fantasy !== 'undefined' && $.Fantasy.on() ? '판타지' : $.App.careerActive ? '커리어' : '메인'; } catch (e) { return ''; } },
-  ev(kind, sub = '', n = 1, v = 0, content = '', leaving) {
+  modeKo() { try { return typeof $.Fantasy !== 'undefined' && $.Fantasy.on() ? '판타지' : $.App.careerActive ? '커리어' : '메인'; } catch (e: any) { return ''; } },
+  ev(kind: any, sub: any = '', n: any = 1, v: any = 0, content: any = '', leaving: any) {
     this.rpc('log_event', { p_dev: $.Play.dev(), p_kind: kind, p_sub: String(sub || '').slice(0, 40), p_n: Math.max(1, Math.round(n) || 1), p_v: Math.max(0, Math.round(v) || 0), p_mode: this.modeKo(), p_content: String(content || '').slice(0, 120) }, leaving);
   },
   // 자원(코인) 획득: 통계 + 로그, 번 코인 누적 → 보유 코인도 같이
-  gain(src, amt, label) {
+  gain(src: any, amt: any, label: any) {
     amt = Math.round(+amt || 0); if (amt <= 0) return;
-    try { const F = $.Fantasy.on() && $.Fantasy.F(); if (F && F.admin) return; } catch (e) {}   // 관리자 모드(무제한 코인)는 빼고
-    let e = 0; try { e = (+localStorage.getItem(this.EARN) || 0) + amt; localStorage.setItem(this.EARN, String(e)); } catch (x) {}
+    try { const F = $.Fantasy.on() && $.Fantasy.F(); if (F && F.admin) return; } catch (e: any) {}   // 관리자 모드(무제한 코인)는 빼고
+    let e = 0; try { e = (+localStorage.getItem(this.EARN)! || 0) + amt; localStorage.setItem(this.EARN, String(e)); } catch (x: any) {}
     this.ev('gain', src, 1, amt, `자원 획득 · ${label || src} · 🪙 +${amt.toLocaleString()}`);
     this.coins();
   },
   coins() {
     try { if (!$.Fantasy.on()) return; const F = $.Fantasy.F(); if (!F || F.admin) return;
-      this.rpc('log_coins', { p_dev: $.Play.dev(), p_coins: Math.max(0, Math.round(F.coins || 0)), p_earned: Math.max(0, +localStorage.getItem(this.EARN) || 0) }); } catch (e) {}
+      this.rpc('log_coins', { p_dev: $.Play.dev(), p_coins: Math.max(0, Math.round(F.coins || 0)), p_earned: Math.max(0, +localStorage.getItem(this.EARN)! || 0) }); } catch (e: any) {}
   },
   // 시간대별: Play.tick이 센 초를 지금 시(한국 시간)에 더하고, Play.send 때 오늘 몫을 보낸다
-  hourAdd(n) {
+  hourAdd(n: any) {
     const t = new Date(Date.now() + 9 * 36e5), day = t.toISOString().slice(0, 10), h = t.getUTCHours();
-    let s = {}; try { s = JSON.parse(localStorage.getItem(this.HOUR) || '{}') || {}; } catch (e) {}
+    let s: Dict = {}; try { s = JSON.parse(localStorage.getItem(this.HOUR) || '{}') || {}; } catch (e: any) {}
     if (s.day !== day) s = { day, h: {} };
     s.h[h] = Math.min(3600, (s.h[h] || 0) + n);
-    try { localStorage.setItem(this.HOUR, JSON.stringify(s)); } catch (e) {}
+    try { localStorage.setItem(this.HOUR, JSON.stringify(s)); } catch (e: any) {}
   },
-  hourSend(leaving) {
-    let s = {}; try { s = JSON.parse(localStorage.getItem(this.HOUR) || '{}') || {}; } catch (e) {}
+  hourSend(leaving: any) {
+    let s: Dict = {}; try { s = JSON.parse(localStorage.getItem(this.HOUR) || '{}') || {}; } catch (e: any) {}
     if (!s.day) return; const now = new Date(Date.now() + 9 * 36e5).getUTCHours();
-    Object.entries(s.h || {}).forEach(([h, sec]) => { if (+h >= now - 1 || leaving) this.rpc('log_hour', { p_dev: $.Play.dev(), p_day: s.day, p_hour: +h, p_sec: sec }, leaving); });
+    Object.entries(s.h || {}).forEach(([h, sec]: any) => { if (+h >= now - 1 || leaving) this.rpc('log_hour', { p_dev: $.Play.dev(), p_day: s.day, p_hour: +h, p_sec: sec }, leaving); });
   },
   wire() {
     // 접속 · 나감 (머문 시간 = 실제로 플레이한 초)
@@ -1615,38 +1615,38 @@ const Act = {
     // 시간대: Play.tick이 실제로 센 때만
     if (typeof $.Play !== 'undefined') {
       const tk = $.Play.tick; $.Play.tick = function () { const a = this.get().total; const r = tk.apply(this, arguments); const d = this.get().total - a; if (d > 0) { Act.active += d; Act.hourAdd(d); } return r; };
-      const sd = $.Play.send; $.Play.send = function (leaving) { const r = sd.apply(this, arguments); Act.hourSend(leaving); Act.coins(); return r; };
+      const sd = $.Play.send; $.Play.send = function (leaving: any) { const r = sd.apply(this, arguments); Act.hourSend(leaving); Act.coins(); return r; };
     }
     // 커리어 공식 경기: 내 팀 경기만 (직접 관전 = live.js, 그 밖 = 결과만 보기). 시간 = 직접 관전한 경기의 게임 시간(초), 결과만은 0. 판타지는 판타지 보상 때 따로
-    if (typeof $.Season !== 'undefined') { const after = function (id, series, had) {   // 공식 경기 기록 뒤 (this: Season)
-      try { const m = $.Schedule.all.find(x => x.id === id), my = $.App.state && $.App.state.teamId;
+    if (typeof $.Season !== 'undefined') { const after = function (this: any, id: any, series: any, had: any) {   // 공식 경기 기록 뒤 (this: Season)
+      try { const m = $.Schedule.all.find((x: any) => x.id === id), my = $.App.state && $.App.state.teamId;
         if (!had && this.st()[id] && m && my && (m.t1 === my || m.t2 === my) && !this._stale && !$.Fantasy.on()) {
-          const gs = (series.games || []).filter(x => x.result), sec = Act._direct ? gs.reduce((a, x) => a + (+x.result.t || 0), 0) : 0, won = this.winner(m) === my;
+          const gs = (series.games || []).filter((x: any) => x.result), sec = Act._direct ? gs.reduce((a: any, x: any) => a + (+x.result.t || 0), 0) : 0, won = this.winner(m) === my;
           const kind = m.league === 'INTL' ? 'intl' : Act._direct ? 'official' : 'auto';
           Act.ev('match', kind, 1, sec, `${kind === 'intl' ? '국제대회' : '공식 경기'}${Act._direct ? ' · 직접 관전' : ' · 결과만'} · ${won ? '승리' : '패배'}`);
-        } } catch (e) {}
+        } } catch (e: any) {}
     };
       if (flatSeries()) seriesAfter.act = after;   // 시즌 모듈의 recordSeries 끝에서 (season.ts)
-      else { const rs = $.Season.recordSeries; $.Season.recordSeries = function (id, series) { const had = this.st()[id], r = rs.apply(this, arguments); after.call(this, id, series, had); return r; }; } }
+      else { const rs = $.Season.recordSeries; $.Season.recordSeries = function (id: any, series: any) { const had = this.st()[id], r = rs.apply(this, arguments); after.call(this, id, series, had); return r; }; } }
     // 스크림 (커리어 · 판타지)
-    if (typeof $.Scrim !== 'undefined') { const sf = $.Scrim.finish; $.Scrim.finish = function (id, series) {
+    if (typeof $.Scrim !== 'undefined') { const sf = $.Scrim.finish; $.Scrim.finish = function (id: any, series: any) {
       const s0 = this.find && this.find(id), had = s0 && s0.result, r = sf.apply(this, arguments);
-      try { if (s0 && !had && s0.result) { const gs = (series.games || []).filter(x => x.result), sec = gs.reduce((a, x) => a + (+x.result.t || 0), 0);
+      try { if (s0 && !had && s0.result) { const gs = (series.games || []).filter((x: any) => x.result), sec = gs.reduce((a: any, x: any) => a + (+x.result.t || 0), 0);
         if (!$.Fantasy.on()) Act.ev('match', 'scrim', 1, sec, `스크림 · ${gs.length}세트`);
-        else { const w = gs.filter(x => x.result.win === $.App.state.teamId).length; Act.ev('fz_match', 'scrim', gs.length, sec, `판타지 스크림 · ${gs.length}세트 · ${w}승 ${gs.length - w}패`); } } } catch (e) {}   // 판타지 스크림은 경기 판 수(승 · 패)에 넣지 않는다
+        else { const w = gs.filter((x: any) => x.result.win === $.App.state.teamId).length; Act.ev('fz_match', 'scrim', gs.length, sec, `판타지 스크림 · ${gs.length}세트 · ${w}승 ${gs.length - w}패`); } } } catch (e: any) {}   // 판타지 스크림은 경기 판 수(승 · 패)에 넣지 않는다
       return r; }; }
     // 팩 개봉 (판타지): 연출(Packs.play)을 시작할 때 한 번
-    if (typeof $.Packs !== 'undefined') { const pl = $.Packs.play; $.Packs.play = function (pk, cards) {
-      try { if ($.Fantasy.on() && pk && !pk.mat) { const n = pk.bulkOf || 1, best = Math.max(0, ...(cards || []).map(c => +c.ovr || 0));
-        Act.ev('pack', pk.id, n, 0, `팩 개봉 · ${pk.name || pk.id}${n > 1 ? ` ×${n}` : ''}${best ? ` · 최고 OVR ${best}` : ''}`); } } catch (e) {}
+    if (typeof $.Packs !== 'undefined') { const pl = $.Packs.play; $.Packs.play = function (pk: any, cards: any) {
+      try { if ($.Fantasy.on() && pk && !pk.mat) { const n = pk.bulkOf || 1, best = Math.max(0, ...(cards || []).map((c: any) => +c.ovr || 0));
+        Act.ev('pack', pk.id, n, 0, `팩 개봉 · ${pk.name || pk.id}${n > 1 ? ` ×${n}` : ''}${best ? ` · 최고 OVR ${best}` : ''}`); } } catch (e: any) {}
       return pl.apply(this, arguments); }; }
     // 온라인 대련: 무대(ol-live)가 열리면 시작, 닫히면 끝 (승리 · 패배 · 기권/끊김)
-    let ol = null;
-    const opp = () => { try { const R = $.Online.room, o = $.Online.slot === 1 ? 2 : 1, s = R && R.seats && R.seats[o]; return (s && s.name) || '상대'; } catch (e) { return '상대'; } };
+    let ol: any = null;
+    const opp = () => { try { const R = $.Online.room, o = $.Online.slot === 1 ? 2 : 1, s = R && R.seats && R.seats[o]; return (s && s.name) || '상대'; } catch (e: any) { return '상대'; } };
     new MutationObserver(() => {
       const on = document.body.classList.contains('ol-live');
       if (on && !ol) { ol = { t: Date.now(), vs: opp() }; this.ev('online_start', '', 1, 0, `온라인 경기 시작 · vs ${ol.vs}`); }
-      else if (!on && ol) { let res = 'quit', sc = ''; try { const f = $.Online.M && $.Online.over && $.Online.over(), s = $.Online.score && $.Online.score(); if (f) res = f === $.Online.slot ? 'win' : 'loss'; if (s) sc = ` ${s[$.Online.slot] || 0}:${s[$.Online.slot === 1 ? 2 : 1] || 0}`; } catch (e) {}
+      else if (!on && ol) { let res = 'quit', sc = ''; try { const f = $.Online.M && $.Online.over && $.Online.over(), s = $.Online.score && $.Online.score(); if (f) res = f === $.Online.slot ? 'win' : 'loss'; if (s) sc = ` ${s[$.Online.slot] || 0}:${s[$.Online.slot === 1 ? 2 : 1] || 0}`; } catch (e: any) {}
         this.ev('online', res, 1, (Date.now() - ol.t) / 1000, `온라인 경기 끝 · vs ${ol.vs} · ${res === 'win' ? '승리' : res === 'loss' ? '패배' : '기권 · 끊김'}${sc}`); ol = null; }
     }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   },
