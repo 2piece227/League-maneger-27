@@ -12,7 +12,7 @@ export const ENV = ['Act', 'App', 'Attributes', 'Avatar', 'Board', 'BoardMeet', 
 import { rulesAt } from '../rules';
 import type { Dict } from '../engine/types';
 import { flags, flatSquad } from './flags';
-import { openBestTeam, openBoardsDone, openBulkSell, openCardProfile, openCardVersus, openMatInfo, openOdds, openOnlineStage, openPackInfo, openPackStage, openPuzzleOdds, openPuzzleStage, openRanking, openSetupStage, openStaffProfile, openUpgradeStage, showClub, showCollection, showCoupons, showDaily, showEvent, showNoEvent, showOnline, showOnlineDraft, showOnlineIntro, showPuzzle, showRanking, showSetResult, showShop, showTrade } from '../ui/react';
+import { showApGift, openBestTeam, openBoardsDone, openBulkSell, openCardProfile, openCardVersus, openMatInfo, openOdds, openOnlineStage, openPackInfo, openPackStage, openPuzzleOdds, openPuzzleStage, openRanking, openSetupStage, openStaffProfile, openUpgradeStage, showClub, showCollection, showCoupons, showDaily, showEvent, showNoEvent, showOnline, showOnlineDraft, showOnlineIntro, showPuzzle, showRanking, showSetResult, showShop, showTrade } from '../ui/react';
 export function link(env: Env) { $ = env; }
 
 // ---------- js/packs.js ----------
@@ -1636,6 +1636,7 @@ export const FzDraw: Dict = {
     const P = Packs.pool(); let c: any = null;
     if (x.k === 'mat') c = Packs.matOf(x.id);
     else if (x.k === 'staff') c = P.staff.find((s: any) => s.id === x.id);
+    else if (x.k === 'ap') c = (P.ap || []).find((s: { id: string }) => s.id === x.id);   // AP26은 보통 팩에 섞이지 않아 all에 없을 수 있다 (js/ap26.js OPEN)
     else c = P.all.find((s: any) => s.id === x.id && (x.k === 'icon') === !!s.icon && (x.k === 'rs') === !!s.rs);
     return c ? { ...c, _u: x.u } : null;
   },
@@ -2139,11 +2140,43 @@ Object.assign(FzEvent, {
   },
   more(el: any) {
     if (this._ev === 'puzzle') return this.puzzle(el);
+    if (this._ev === 'ap26') return showApGift(el, this, () => { if (el.isConnected) this.more(el); });
     const E = this.lives();
     if (!E.length && !this.PUZ) return showNoEvent(el);
     if (!E.length) { this._ev = 'puzzle'; return this.puzzle(el); }
     const e = E.find((x: any) => x.id === this._ev) || E[0]; this._ev = e!.id;
     showEvent(el, this, e, () => { if (el.isConnected) this.more(el); });
+  },
+  // ---------- AP26 투표 보상 (이벤트 › 기간 이벤트 › AP26) ----------
+  //   투표한 로그인 계정마다 1번 · AP26 1ST ~ 3RD 같은 확률 (서버 ap26_gift — supabase/migrations/20261230000000_fz_ap26.sql)
+  //   gift: 서버 상태 { member, voted, open, got, card } · null 아직 모름 · err 연결 안 됨
+  gift: null, giftErr: false,
+  async giftLoad() {
+    this.giftErr = false;
+    try {
+      if (!$.Cloud.on()) throw new Error('off');
+      await $.Cloud.sb();
+      this.gift = $.Cloud.user() ? await $.Cloud.call('ap26_gift_state') : { member: false };
+      this.giftFix();
+    } catch { this.gift = null; this.giftErr = true; }
+  },
+  // 서버는 카드를 줬는데 응답이 끊겨 화면에 없는 경우: 다시 넣는다
+  giftFix() {
+    const c = this.gift && this.gift.card, F = Fantasy.on() && Fantasy.F(); if (!c || !F || !FzDraw.on() || F.cards.some((x: { uid: number }) => x.uid === c.u)) return;
+    const got = FzDraw.cards([c]); if (got.length) { Fantasy.gain(got); this.save(); $.UI.toast(`${got[0].name} AP26 카드를 다시 받아 왔습니다`, 3500); }
+  },
+  async giftOpen(after?: () => void) {
+    if (this._gb) return; this._gb = 1;
+    try {
+      if (!FzDraw.on()) { $.UI.toast('서버와 연결된 판타지에서 받을 수 있습니다', 3500); return; }
+      await Wallet.flush(true);
+      const d = await FzSrv.call('ap26_gift');
+      if (!d || !d.ok) { FzDraw.fail(d); await this.giftLoad(); return; }
+      const cs = FzDraw.cards(d.cards); this.gift = { ...this.gift, got: true, card: d.cards[0] };
+      PackFX.sfx('open'); Fantasy.gain(cs); this.save();
+      Packs.play(Packs.mk('ap26-vote'), cs, () => after?.());
+    } catch (e) { FzDraw.fail(null, e); await this.giftLoad(); }
+    finally { this._gb = 0; after?.(); }
   },
   // 이벤트 › 기간 이벤트 › 행운의 퍼즐판 (2026-12-08: RS27 옆 탭으로)
   puzzle(el: any) {

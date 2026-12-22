@@ -41,7 +41,7 @@ export function CouponPage({ list, onUse }: { list: { code?: string; name: strin
 /** 진행 중 이벤트들 + 행운의 퍼즐판 */
 export function EventTabs({ ev, now, onPick }: { ev: Game; now: string; onPick: () => void }) {
   const fz: boolean = useGame().Fantasy.on(), tab = (id: string, name: string, key = id) => <button key={id} data-ev={id} className={id === now ? 'on' : ''} onClick={() => { ev._ev = id; onPick(); }}>{name}{fz && ev.claimable(key) && <i className="fe-ndot" />}</button>;
-  return <div className="fe-evtabs">{ev.lives().map((x: Game) => tab(x.id, x.name))}{tab('puzzle', '행운의 퍼즐판', 'puz')}</div>;
+  return <div className="fe-evtabs">{ev.lives().map((x: Game) => tab(x.id, x.name))}{tab('ap26', 'AP26')}{tab('puzzle', '행운의 퍼즐판', 'puz')}</div>;
 }
 export const Until = ({ ev, e, data }: { ev: Game; e: Game; data: string }) => { useTick(); return <span>{`~ ${mmdd(e.until)} 오전 10시 · `}<b {...{ [data]: '' }}>{ev.left2(e)}</b> 남음</span>; };
 /** 미션 묶음. reward: 보상 칸 · onClaim(번호, 단추) */
@@ -71,6 +71,22 @@ export function EventPage({ ev, e, redraw }: { ev: Game; e: Game; redraw: () => 
     {!fz ? <div className="card"><p className="pk-note">판타지 모드에서 참여할 수 있어요.</p></div> : <>
       <div className="fe-evsub">{tab('mission', '미션', ev.claimable(e.id))}{tab('shop', '이벤트 상점')}</div>
       {sub === 'mission' ? <>{list('daily', '일간 미션', '매일 오전 10시(한국 시간) 초기화 · 4개를 다 받으면 RS27 팩')}{list('weekly', '주간 미션', '매주 월요일 오전 10시 초기화 · 3개를 다 받으면 RS27 85+ 팩')}</> : <EventShop ev={ev} e={e} st={st} redraw={redraw} />}</>}</>;
+}
+
+// ---------- AP26 투표 보상 ----------
+/** 투표한 로그인 계정마다 1번 받는 팩. 상태는 서버가 준다 (ev.gift) */
+export function ApGiftPage({ ev, redraw }: { ev: Game; redraw: () => void }) {
+  const { Fantasy, Packs, Vote, AP26 } = useGame(), fz: boolean = Fantasy.on(), [busy, setBusy] = useState(true), g = ev.gift, pk = Packs.mk('ap26-vote');
+  const load = () => { setBusy(true); void ev.giftLoad().then(() => setBusy(false)); };
+  useEffect(load, []);
+  const [label, act]: [string, (() => void) | null] = busy ? ['확인 중…', null] : ev.giftErr || !g ? ['다시 확인', load] : g.got ? ['받음 ✓', null] : !g.member ? ['로그인이 필요해요', null] : !g.voted ? [Vote.open() ? '투표하러 가기' : '투표에 참여하지 않았어요', Vote.open() ? () => Vote.show() : null]
+    : !g.open ? ['출시되면 받을 수 있어요', null] : !fz ? ['판타지 모드에서 받을 수 있어요', null] : ['팩 받고 열기', () => { setBusy(true); void ev.giftOpen(redraw).then(() => setBusy(false)); }];
+  const note = busy ? '' : ev.giftErr || !g ? '서버와 연결하지 못했어요. 잠시 뒤 다시 확인해 주세요.' : g.got ? '이 계정은 투표 보상을 받았어요.' : !g.member ? '투표할 때 쓴 디스코드 · 구글 계정으로 로그인하면 받을 수 있어요.' : g.voted ? '투표에 참여해 주셔서 고맙습니다! 받은 카드는 지금 판타지 팀에 들어가요.' : '';
+  return <>
+    <EventHead title="기간 이벤트" desc="AP26 투표에 참여한 분께 드리는 보상" /><EventTabs ev={ev} now="ap26" onPick={redraw} />
+    <div className="card fe-gift"><PackArt pk={pk} /><div><small>AP26 투표 보상</small><h2>AP26 카드 1장</h2><p>AP26 <b>1ST · 2ND · 3RD</b> 15장 중 1장이 <b>같은 확률</b>로 나와요. Nominated 카드는 나오지 않아요. 로그인 계정마다 1번.</p>
+      <div className="fe-giftb"><button className="btn-primary" data-gift="" disabled={!act} onClick={() => act?.()}>{label}</button><button className="btn-ghost" data-godds="" onClick={() => Packs.showOdds(pk)}>확률</button></div>{note && <p className="pk-note">{note}</p>}</div></div>
+    {[1, 2, 3].map(r => <div key={r} className="card"><div className="card-head"><h3>{AP26.RANK[r]}</h3></div><div className="pk-grid">{Packs.cands(pk).filter((c: Game) => c.ap === r).map((c: Game) => <Card key={c.id} c={c} className="xs" />)}</div></div>)}</>;
 }
 
 // ---------- 교환 ----------

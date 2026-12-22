@@ -78,8 +78,8 @@ function StaffCard({ c, className }: { c: Game; className?: string }) {
 }
 
 // ---------- 팩 ----------
-const PACK_MARK: Record<string, string> = { rookie: 'ROOKIE', pro: 'PRO', plus: 'PRO+', highlight: 'HL', mega: 'MEGA', pickup: 'PICK|UP', 'adm-top50': 'TOP|50', 'adm-top100': 'TOP|100', 'adm-top200': 'TOP|200', 'adm-top1000': 'TOP|1000', 'adm-ap26': 'AP|26', 'elite-pick': 'ELITE|PICK', rs27: 'RS|27', 'rs27-85': 'RS|85+', 'rs27-pick': 'RS|PICK', 'rs-up': 'RS|UP' };
-const PACK_TAG: Record<string, string> = { start: 'STARTER', shop: 'SEASON 27', prem: 'PREMIUM', pickup: 'PICK UP', special: 'REWARD', staff: 'COACHING STAFF', admin: 'ADMIN TEST', event: 'RISING STAR 27', evshop: 'RISING STAR 27' };
+const PACK_MARK: Record<string, string> = { rookie: 'ROOKIE', pro: 'PRO', plus: 'PRO+', highlight: 'HL', mega: 'MEGA', pickup: 'PICK|UP', 'adm-top50': 'TOP|50', 'adm-top100': 'TOP|100', 'adm-top200': 'TOP|200', 'adm-top1000': 'TOP|1000', 'adm-ap26': 'AP|26', 'ap26-vote': 'AP|26', 'elite-pick': 'ELITE|PICK', rs27: 'RS|27', 'rs27-85': 'RS|85+', 'rs27-pick': 'RS|PICK', 'rs-up': 'RS|UP' };
+const PACK_TAG: Record<string, string> = { start: 'STARTER', shop: 'SEASON 27', prem: 'PREMIUM', pickup: 'PICK UP', special: 'REWARD', staff: 'COACHING STAFF', admin: 'ADMIN TEST', gift: 'ALL-PRO 26', event: 'RISING STAR 27', evshop: 'RISING STAR 27' };
 const lines = (s: string): ReactNode => s.split('|').map((x, i) => <Fragment key={i}>{i > 0 && <br />}{x}</Fragment>);
 
 export function PackArt({ pk, className }: { pk: Game; className?: string }) {

@@ -33,3 +33,11 @@
 /* 뒷배경: 전광판이 뜬 뒤로는 어둡게 눌러 글자 · 카드가 먼저 보이게 */
 .pk-stage.ap.bgimg { background: linear-gradient(180deg, rgba(3,6,24,.3), rgba(3,6,24,.62)), url(../assets/img/packs/bg-ap26.webp) 60% 40% / cover no-repeat, #050a26; }
 @media (max-aspect-ratio: 1/1) { .pk-stage.ap.bgimg { background-position: center, 76% 40%, center; } }
+/* 이벤트 › 기간 이벤트 › AP26 투표 보상 */
+.fe-gift { display: flex; gap: 24px; align-items: center; background: linear-gradient(100deg, rgba(10,12,16,.9) 35%, rgba(10,12,16,.5)), url(../assets/img/packs/bg-ap26.webp) 70% 40% / cover; }
+.fe-gift .pk-box { flex: 0 0 auto; width: 170px; }
+.fe-gift small { letter-spacing: .16em; color: #e8d9a8; font-weight: 700; }
+.fe-gift h2 { margin: 4px 0 6px; font-size: 24px; color: #fff; }
+.fe-gift p { margin: 0; color: #d5d9e2; font-size: 13px; line-height: 1.6; max-width: 560px; }
+.fe-giftb { display: flex; gap: 8px; margin: 14px 0 8px; }
+@media (max-width: 640px) { .fe-gift { flex-direction: column; text-align: center; } .fe-gift .pk-box { width: 150px; } .fe-giftb { justify-content: center; } }

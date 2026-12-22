@@ -1,5 +1,5 @@
 // 판타지 › 내 카드 · 컬렉션, 그리고 거기서 뜨는 팝업(일괄 판매 · 최적 팀 · 재료 카드). 계산 · 저장은 game/fantasy.ts Fantasy
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useGame, useRedraw, type Game } from '../game';
 import { Coins, cx, RoleIcon, TeamLogo } from '../common';
 import { Sample } from './Awards';
@@ -67,6 +67,10 @@ export function CollectionPage({ fz }: { fz: Game }) {
   const { Packs, Vote } = useGame(), redraw = useRedraw(), seasons: Game[] = fz.SEASONS, S = seasons.find(x => x.id === fz._col) || seasons[0], { seen } = fz.F();
   const count = (s: Game): [number, number] => { const L: Game[] = s.cards ? s.cards() : []; return [L.filter(c => seen[s.key(c)]).length, L.length || s.slots || 0]; }, [got, all] = count(S);
   const cards: Game[] = S.soon ? [] : S.cards().slice().sort((a: Game, b: Game) => b.ovr - a.ovr || (a.name < b.name ? -1 : 1));
+  const wait = !!S.load && !cards.length;   // 데이터를 탭을 열 때 받는 시즌 (LC22)
+  useEffect(() => { if (wait) void S.load().then(redraw); }, [S.id]);
+  const groups: string[] = S.group ? [...new Set<string>(cards.slice().sort((a, b) => (a.ap || 0) - (b.ap || 0)).map(c => S.group(c)))] : [];
+  const inGroup = (g: string) => cards.filter(c => S.group(c) === g).sort((a, b) => fz.ROLES.indexOf(a.role) - fz.ROLES.indexOf(b.role));   // 라인 순서
   return (
     <div className="cr-page pk-page">
       <div className="card pk-head"><div><h2>컬렉션 <small>판타지</small></h2><p>한 번이라도 뽑은 카드가 시즌별로 채워집니다. 판매하거나 강화 재료로 써도 기록은 남아요. 아직 못 뽑은 카드는 <b>?</b>로 보입니다.</p></div></div>
@@ -76,7 +80,7 @@ export function CollectionPage({ fz }: { fz: Game }) {
           {S.id === 'allpro26' && Vote.on() && Vote.open() && <div className="fz-vote"><Sample /><div><b>AP26 선수는 투표로 정합니다</b><p>라인별 1~3명을 골라 주세요. 투표하면 출시 때 AP26 카드 1장을 무작위로 드립니다.</p><button className="btn-primary" data-vote="" onClick={() => Vote.show()}>투표하러 가기</button></div></div>}
           <div className="pk-grid fz-colg">{Array.from({ length: S.slots }, (_, i) => <Unknown key={i} label={['TOP', 'JGL', 'MID', 'BOT', 'SUP'][i % 5]!} />)}</div></>
           : <><div className="fz-colbar"><i style={{ width: (all ? got / all * 100 : 0) + '%' }} /><span>{`${got} / ${all} · ${all ? Math.floor(got / all * 100) : 0}%`}</span></div>
-            {Packs.LGS.map((lg: string) => { const L = cards.filter(c => c.league === lg); return L.length > 0 && <LeagueShelf key={S.id + lg} league={lg} cards={L} season={S} />; })}</>}</div></div>
+            {wait ? <p className="fz-colsoon">카드를 불러오는 중…</p> : S.group ? groups.map(g => <div key={g} className="fz-collg"><div className="fz-colh"><b>{g}</b><small>{`${inGroup(g).filter(c => seen[S.key(c)]).length} / ${inGroup(g).length}`}</small></div><div className="pk-grid fz-colg">{inGroup(g).map(c => seen[S.key(c)] ? <Card key={c.id} c={c} className="xs" /> : <Unknown key={c.id} label={c.role} />)}</div></div>) : Packs.LGS.map((lg: string) => { const L = cards.filter(c => c.league === lg); return L.length > 0 && <LeagueShelf key={S.id + lg} league={lg} cards={L} season={S} />; })}</>}</div></div>
   );
 }
 

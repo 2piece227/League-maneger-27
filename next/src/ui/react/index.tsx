@@ -45,7 +45,7 @@ import { PlayerProfile, RetiredProfile } from './screens/PlayerProfile';
 import { CoachFire, CoachPreOffer, CoachTerms, HotkeyHelp, LoanOffer, MeetingTalk, MutualOffer, NoBuyout, PhotoPick, ProtectedYouth, ReleaseConfirm, ScrimRequest, SearchBox, StoveOnly, TestOffer, TradeOffer, YouthOffer } from './screens/Popups';
 import { CardVersus, OddsSheet } from './screens/FantasyCard';
 import { type BestPick, BestTeam, type BulkSale, BulkSell, ClubPage, CollectionPage, MatInfo } from './screens/FantasyClub';
-import { CouponPage, DailyPage, EventHead, EventPage, TradePage } from './screens/FantasyEvents';
+import { ApGiftPage, CouponPage, DailyPage, EventHead, EventPage, TradePage } from './screens/FantasyEvents';
 import { OnlineDraft, OnlineIntro, OnlinePage, OnlineStage, SetResult } from './screens/FantasyOnline';
 import { RankingBoard, RankingPage } from './screens/Ranking';
 import { type PackSceneProps, PackStage } from './screens/FantasyPlay';
@@ -256,6 +256,7 @@ export function openSetupStage(fz: Game): Stage & { redraw: () => void } {
 // 이벤트
 export const showDaily = (el: Element, ev: Game, redraw: () => void, claim: () => void) => showReact(el, game, <DailyPage ev={ev} onReset={redraw} onClaim={claim} />);
 export const showCoupons = (el: Element, list: Parameters<typeof CouponPage>[0]['list'], use: (code: string) => void) => showReact(el, game, <CouponPage list={list} onUse={use} />);
+export const showApGift = (el: Element, ev: Game, redraw: () => void) => showReact(el, game, <ApGiftPage ev={ev} redraw={redraw} />);
 export const showEvent = (el: Element, ev: Game, e: Game, redraw: () => void) => showReact(el, game, <EventPage ev={ev} e={e} redraw={redraw} />);
 export const showNoEvent = (el: Element) => showReact(el, game, <><EventHead title="기간 이벤트" desc="기간 한정 이벤트가 여기에 열립니다." /><div className="card"><p className="pk-note" style={{ textAlign: 'center', padding: '40px 0' }}>지금 진행 중인 기간 이벤트가 없습니다. 새 이벤트가 열리면 여기에서 알려 드릴게요.</p></div></>);
 export const showPuzzle = (el: Element, ev: Game, redraw: () => void) => showReact(el, game, <PuzzlePage ev={ev} redraw={redraw} />);

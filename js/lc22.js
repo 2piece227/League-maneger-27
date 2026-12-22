@@ -4,6 +4,8 @@
 const LC22 = {
   // false: 공개 전 — 데이터도 받지 않고 팩 · 확률표 · 컬렉션에 나오지 않는다. 미리 보기는 콘솔에서 LC22.preview()
   OPEN: false,
+  // true: 컬렉션에만 연다 (팩 · 확률표에는 그대로 나오지 않는다). 데이터는 LC22 탭을 열 때 받는다. 새 구조(3.0.0)에서만
+  COL: true, N: 656,   // N: 전체 장수 (데이터를 받기 전 표시용 · tools/lc22-build.py가 확인)
   BACK: { desc: '', fx: [] },   // 카드 뒷면 문구 (나중에 적기)
   data: null,
   load() { return this._ld ||= fetch('data/lc22.json').then(r => r.ok ? r.json() : null).then(d => { if (d) { this.data = d; this._L = null; Packs._pool = null; } }).catch(() => { this._ld = null; }); },
@@ -73,6 +75,6 @@ const LC22 = {
       view(c) { const v = F.view.call(this, c); return c.lc && c.tn ? { ...v, team: c.tn } : v; },
       findCard(x) { return x && String(x.id).startsWith('lc22-') ? LC22.find(x.id) : F.findCard.call(this, x); },
     });
-    if (LC22.OPEN) Fantasy.SEASONS.push({ id: 'lc22', name: 'LC22', desc: '레거시 2022 — 2022 시즌 4대 리그 선수 전원 · 1군과 2군', cards: () => Packs.pool().lc, key: c => 'LC22:' + c.id });
+    if (LC22.OPEN || (LC22.COL && typeof __GAME !== 'undefined')) Fantasy.SEASONS.push({ id: 'lc22', slots: LC22.N, load: () => LC22.load(), name: 'LC22', desc: '레거시 2022 — 2022 시즌 4대 리그 선수 전원 · 1군과 2군', cards: () => Packs.pool().lc, key: c => 'LC22:' + c.id });
   }
 }

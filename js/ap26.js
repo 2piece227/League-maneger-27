@@ -5,6 +5,8 @@
 const AP26 = {
   // false: 공개 전 — 팩 · 확률표에 섞이지 않고 컬렉션도 '공개 예정' 그대로. 미리 보기는 콘솔에서 AP26.preview()
   OPEN: false,
+  // true: 컬렉션에만 연다 (팩 · 확률표에는 그대로 섞이지 않는다). 새 구조(3.0.0)에서만
+  COL: true,
   // 라인별 [1위, 2위, 3위] 선수 id (2026-12-22 확정). 순서만 바꾸면 틀 · OVR이 따라간다
   LIST: {
     TOP: ['zeus', 'kiin', 'bin-chen-ze-bin'],
@@ -63,6 +65,8 @@ const AP26 = {
   BG: 'assets/img/packs/bg-ap26.webp', BGM: 'assets/sfx/packs/ap26-know-my-name.mp3',   // Know My Name ft. True Damage — 25초부터 80초
   // 관리자 전용 팩: OPEN과 상관없이 AP26 전원(+ NOMINATED)이 같은 확률
   PACK: { id: 'adm-ap26', g: 'admin', apOnly: 1, flat: 1, name: 'AP26 동일 확률 팩', n: 1, price: 1000, mid: 101, k: 3, skin: 'k-ap', desc: '모든 AP26 같은 확률' },
+  // 투표 보상 팩: 1ST ~ 3RD 15장만 같은 확률 (Nominated 제외). 상점에는 없고 이벤트 › 기간 이벤트 › AP26에서 받는다. 실제 뽑기는 서버(ap26_gift)
+  GIFT: { id: 'ap26-vote', g: 'gift', apOnly: 1, apMax: 3, flat: 1, name: 'AP26 투표 보상 팩', n: 1, mid: 101, k: 3, skin: 'k-ap', desc: 'AP26 1ST · 2ND · 3RD 같은 확률' },
 
   list() {
     const live = Packs.pool().live;
@@ -106,7 +110,7 @@ const AP26 = {
 };
 {
   const P = { pool: Packs.pool, card: Packs.card, profile: Packs.profile, openAny: Packs.openAny, seaOf: Packs.seaOf, cands: Packs.cands, play: Packs.play };
-  Packs.LIST.splice(Packs.LIST.findIndex(x => x.id === 'adm-icon') + 1, 0, AP26.PACK);
+  Packs.LIST.splice(Packs.LIST.findIndex(x => x.id === 'adm-icon') + 1, 0, AP26.PACK, AP26.GIFT);
   Object.assign(Packs, {
     pool() { const o = P.pool.call(this); if (!o.ap) { o.ap = []; o.ap = AP26.list(); if (AP26.OPEN) o.all = [...o.all, ...o.ap]; } return o; },
     card(c, cls) { return c && c.ap ? AP26.card(c, cls) : P.card.call(this, c, cls); },
@@ -118,7 +122,7 @@ const AP26 = {
       return r;
     },
     openAny(el) { const c = el.dataset.live && AP26.find(el.dataset.live); return c ? this.profile(c) : P.openAny.call(this, el); },
-    cands(pk) { return pk.apOnly ? this.pool().ap : P.cands.call(this, pk); },
+    cands(pk) { return pk.apOnly ? this.pool().ap.filter(c => c.ap <= (pk.apMax || 9)) : P.cands.call(this, pk); },
     play(pk, cards, done) {
       const best = pk.scout ? cards.reduce((a, c) => (c.ovr > a.ovr ? c : a), cards[0]) : cards[0], on = !!(best && best.ap);
       AP26._play = on; if (on) { this.preImg(AP26.BG); if (AP26.BGM && !AP26.BGM.startsWith('sc:') && !AP26._pre && !PackFX.muted()) { AP26._pre = new Audio(); AP26._pre.preload = 'auto'; AP26._pre.src = AP26.BGM; } }   // 음악은 처음 열 때 미리 받아 둔다
@@ -152,6 +156,6 @@ const AP26 = {
     }
     const S = Fantasy.SEASONS.find(x => x.id === 'allpro26');
     if (S) S.slots = 15 + AP26.NOM.length;
-    if (S && AP26.OPEN) { delete S.soon; S.cards = () => Packs.pool().ap; S.key = c => 'AP26:' + c.id; }
+    if (S && (AP26.OPEN || (AP26.COL && typeof __GAME !== 'undefined'))) { delete S.soon; S.desc = 'ALL-PRO 26 — 2026 올해의 선수 · 라인별 3명과 Nominated'; S.group = c => AP26.RANK[c.ap]; S.cards = () => Packs.pool().ap; S.key = c => 'AP26:' + c.id; }
   }
 }

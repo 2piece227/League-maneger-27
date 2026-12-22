@@ -253,3 +253,8 @@
 - 밴픽 AI(draft.js)가 아직 `Math.exp/log/log1p/pow`를 쓴다 → 브라우저마다 밴픽이 드물게 다를 수 있다 (온라인 대전 · 서버 판정 전에 DMath로)
 - 새 엔진은 v3 한 벌로 합쳤다. 관리자 빌드 설정의 경기 엔진 v2 선택은 옛 v2와 결과가 다르다 (공성 판단이 Sim3로 계산되는 등). v2 선택을 없애거나 옛 구조(`?old`)에서만 쓴다
 - 중계 문구(commentary2/3)가 경기 무작위(`g.r()`)를 같이 쓴다. 문구를 바꾸면 경기 결과도 바뀜 → 새 엔진에서는 문구용 무작위를 따로 둔다 (그때 정답지 다시 기록)
+
+## AP26 · LC22 (2026-12-22)
+- 컬렉션: `js/ap26.js` · `js/lc22.js`의 `COL: true` = 컬렉션에만 열림. `OPEN`은 팩 · 확률표에 섞을지 (아직 false).
+- AP26 투표 보상: 이벤트 › 기간 이벤트 › AP26. 투표한 로그인 계정마다 1번, 1ST ~ 3RD 15장 같은 확률(Nominated 제외). 서버 `ap26_gift` (`supabase/migrations/20261230000000_fz_ap26.sql`, `python3 tools/ap26-sql.py`로 만듦). 적용 뒤에도 `ap26_released()`를 true로 바꿔야 받을 수 있다.
+- LC22 숙련도: 2020 ~ 2022년 3시즌 실제 기록 (`tools/scrape/lc22-pools.mjs` → `data/past/2022-lc-pools.json` → `python3 tools/lc22-build.py`). 레거시 모드 기록은 2022년 시작 전까지라 따로 받는다.
