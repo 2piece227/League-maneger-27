@@ -38,10 +38,10 @@ export function CouponPage({ list, onUse }: { list: { code?: string; name: strin
 }
 
 // ---------- 기간 이벤트 ----------
-/** 진행 중 이벤트들 + 행운의 퍼즐판 */
+/** 진행 중 이벤트들 + 2026 한 해를 돌아보며 */
 export function EventTabs({ ev, now, onPick }: { ev: Game; now: string; onPick: () => void }) {
   const fz: boolean = useGame().Fantasy.on(), tab = (id: string, name: string, key = id) => <button key={id} data-ev={id} className={id === now ? 'on' : ''} onClick={() => { ev._ev = id; onPick(); }}>{name}{fz && ev.claimable(key) && <i className="fe-ndot" />}</button>;
-  return <div className="fe-evtabs">{ev.lives().map((x: Game) => tab(x.id, x.name))}{tab('ap26', 'AP26')}{tab('puzzle', '행운의 퍼즐판', ev.PUZ_EV.id)}</div>;
+  return <div className="fe-evtabs">{ev.lives().map((x: Game) => tab(x.id, x.name))}{tab('ap26', 'AP26')}{tab('puzzle', '2026 한 해를 돌아보며', ev.PUZ_EV.id)}</div>;
 }
 export const Until = ({ ev, e, data }: { ev: Game; e: Game; data: string }) => { useTick(); return <span>{`~ ${mmdd(e.until)} 오전 10시 · `}<b {...{ [data]: '' }}>{ev.left2(e)}</b> 남음</span>; };
 /** 미션 묶음. reward: 보상 칸 · onClaim(번호, 단추) */

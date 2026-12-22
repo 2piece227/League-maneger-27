@@ -1,4 +1,4 @@
-// 판타지 › 이벤트 › 행운의 퍼즐판: 퍼즐판 · 퀘스트 · 조각 받기 · 우승 이야기. 퀘스트 · 보상 · 저장 · 조각 모양 계산은 game/fantasy/puzzle.ts
+// 판타지 › 이벤트 › 2026 한 해를 돌아보며: 퍼즐판 · 퀘스트 · 조각 받기 · 우승 이야기. 퀘스트 · 보상 · 저장 · 조각 모양 계산은 game/fantasy/puzzle.ts
 import { useEffect, useId, useRef } from 'react';
 import type { PuzzleBoard, PuzzlePull, PuzzleQuest } from '../../../../game/fantasy/puzzle';
 import { useGame, type Game } from '../../game';
@@ -75,8 +75,8 @@ export function PuzzlePage({ ev, redraw }: { ev: Game; redraw: () => void }) {
   const reward = (m: PuzzleQuest) => <span className="fe-rw pz-qrw"><PieceIcon />{m.sp ? '월즈 조각' : m.b != null ? `${boards[m.b]!.name} 확정` : `조각 ${m.pc}개`}</span>;
   const list = (kind: 'daily' | 'weekly' | 'once', title: string, note: string) => <Missions ev={ev} e={E} st={st} kind={kind} title={title} note={note} data="data-pclaim" onClaim={(i, b) => ev.puzQuest(kind, i, b, redraw)} reward={reward} />;
   return <>
-    <EventHead title="기간 이벤트" desc="행운의 퍼즐판 — 퀘스트로 조각을 모아 2026년 우승팀 그림을 완성해요." /><EventTabs ev={ev} now="puzzle" onPick={redraw} />
-    <div className="card fe-evhero ev-puz"><div><small>{E.title}</small><h2>🧩 행운의 퍼즐판</h2><p>올해 정상에 오른 팀들의 그림을 조각으로 맞춰 보세요. 조각을 맞출 때마다 코인을, 판을 완성하면 보상 팩을 받아요. 완성한 그림을 누르면 우승 이야기가 나와요.</p></div>
+    <EventHead title="기간 이벤트" desc="2026 한 해를 돌아보며 — 퀘스트로 조각을 모아 2026년 우승팀 그림을 완성해요." /><EventTabs ev={ev} now="puzzle" onPick={redraw} />
+    <div className="card fe-evhero ev-puz"><div><small>{E.title}</small><h2>🧩 2026 한 해를 돌아보며</h2><p>올해 정상에 오른 팀들의 그림을 조각으로 맞춰 보세요. 조각을 맞출 때마다 코인을, 판을 완성하면 보상 팩을 받아요. 완성한 그림을 누르면 우승 이야기가 나와요.</p></div>
       <div className="fe-evside"><Period ev={ev} /><b className="fe-tok">{`${got} / ${total}`}</b><small>모은 조각</small></div></div>
     <div className="fe-evsub">{tab('board', '퍼즐판')}{tab('mission', '퀘스트', ev.claimable(E.id))}</div>
     {sub === 'mission' ? <div className="pz-quest">{list('daily', '일일 퀘스트', '매일 오전 10시(한국 시간) 초기화')}{list('weekly', '주간 퀘스트', '매주 월요일 초기화')}{list('once', '이벤트 퀘스트', '이벤트 기간에 한 번 · 그 대회의 없는 조각을 줘요')}</div> : <>

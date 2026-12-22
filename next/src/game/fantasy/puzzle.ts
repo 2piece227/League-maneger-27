@@ -1,4 +1,4 @@
-// 이벤트 › 기간 이벤트 › 행운의 퍼즐판 (2026 챔피언 퍼즐): 퀘스트로 조각을 받아 올해 우승팀 그림을 완성한다
+// 이벤트 › 기간 이벤트 › 2026 한 해를 돌아보며 (2026 챔피언 퍼즐): 퀘스트로 조각을 받아 올해 우승팀 그림을 완성한다
 //   조각은 무작위 (중복 있음) · 한 판의 중복 3개 = 그 판의 빈 칸 하나. 이벤트 퀘스트만 그 대회의 없는 조각을 확정으로 준다
 //   횟수 · 조각 수 · 보상은 서버와 같은 값: supabase/migrations/20270101000000_fz_puz26.sql. 화면은 ui/react/screens/fantasy/FantasyPuzzle.tsx
 import type { Dict } from '../../engine/types';
@@ -30,7 +30,7 @@ Object.assign(FzEvent, {
   PUZ_V: 26,   // 세이브의 퍼즐 기록 번호 (예전 퍼즐판 조각은 쓰지 않는다)
   PTK_OLD: { id: 'puz', name: '행운의 퍼즐판', title: 'LUCKY PUZZLE', until: '2026-12-22', conv: 50 },   // 예전 퍼즐 토큰: 남은 것을 코인으로 바꿔 준다
   // 날짜는 오전 10시에 바뀐다: 12월 24일 10시 ~ 1월 14일 10시 (3주)
-  PUZ_EV: { id: 'puz26', name: '행운의 퍼즐판', title: '2026 CHAMPIONS PUZZLE', from: '2026-12-24', until: '2027-01-13',
+  PUZ_EV: { id: 'puz26', name: '2026 한 해를 돌아보며', title: '2026 CHAMPIONS PUZZLE', from: '2026-12-24', until: '2027-01-13',
     daily: [
       { k: 'play', n: 3, lb: '공식 경기 3판 치르기', pc: 1 },
       { k: 'pack', n: 2, lb: '팩 2개 열기', pc: 1 },

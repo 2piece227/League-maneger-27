@@ -1,4 +1,4 @@
-// 행운의 퍼즐판: 2026년 우승 이야기 (판을 완성한 뒤 그림을 누르면 나온다). 경기 결과는 data/results-2026.json · 월즈 결승은 기사로 확인
+// 2026 한 해를 돌아보며: 2026년 우승 이야기 (판을 완성한 뒤 그림을 누르면 나온다). 경기 결과는 data/results-2026.json · 월즈 결승은 기사로 확인
 export interface PuzzleStory {
   /** 우승팀 · 대회 이름 · 날짜와 장소 · MVP (mvpOf: 이름표, 없으면 '결승 MVP') */
   title: string; sub: string; when: string; mvp?: string; mvpOf?: string;

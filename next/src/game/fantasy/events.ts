@@ -198,7 +198,7 @@ Object.assign(FzEvent, {
     } catch (e) { FzDraw.fail(null, e); await this.giftLoad(); }
     finally { this._gb = 0; after?.(); }
   },
-  // 이벤트 › 기간 이벤트 › 행운의 퍼즐판 (RS27 옆 탭). 퀘스트 · 조각 · 보상은 puzzle.ts
+  // 이벤트 › 기간 이벤트 › 2026 한 해를 돌아보며 (RS27 옆 탭). 퀘스트 · 조각 · 보상은 puzzle.ts
   puzzle(el: any) {
     this._ev = 'puzzle'; if (Fantasy.on()) this.puzP();
     showPuzzle(el, this, () => { if (el.isConnected) this.more(el); }); this._pzEl = el;
