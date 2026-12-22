@@ -54,8 +54,8 @@ const AdminLog = {
     <div class="al-hd-box">${this.hourDetail(sel)}</div>`;
   },
   // 메뉴 · 탭 목록: 커리어는 상단바 메뉴(NAV), 판타지는 판타지 모드 메뉴(js/fantasy.js navEdit) — 새 탭은 자동 반영
-  navOf(list) { return list.filter(m => m.id !== 'admin').map(m => ({ id: m.id, label: m.label, tabs: m.tabs.filter(t => !t[2]).map(t => ({ id: t[0], label: t[1] })) })); },
-  BASE_NAV: JSON.stringify((typeof NAV !== 'undefined' ? NAV : []).filter(m => m.id !== 'admin').map(m => ({ id: m.id, label: m.label, tabs: m.tabs }))),
+  navOf(list) { return list.filter(m => m.id !== 'admin' && m.id !== 'test').map(m => ({ id: m.id, label: m.label, tabs: m.tabs.filter(t => !t[2]).map(t => ({ id: t[0], label: t[1] })) })); },
+  BASE_NAV: JSON.stringify((typeof NAV !== 'undefined' ? NAV : []).filter(m => m.id !== 'admin' && m.id !== 'test').map(m => ({ id: m.id, label: m.label, tabs: m.tabs }))),
   get CAREER_NAV() { return this.navOf(JSON.parse(this.BASE_NAV)); },
   get FANTASY_NAV() { try { return this.navOf(Fantasy.navEdit(JSON.parse(this.BASE_NAV))); } catch (e) { return []; } },
   tbl(head, rows) { return `<table class="al-table al-t2"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="${head.length}" class="al-empty-td">아직 기록이 없어요</td></tr>`}</tbody></table>`; },
@@ -342,3 +342,4 @@ Views['admin-graph'] = el => AdminLog.render(el, 'graph');
 Views['admin-events'] = el => AdminLog.render(el, 'events');
 Views['admin-access'] = el => AdminLog.render(el, 'access');
 Views['admin-ban'] = el => AdminLog.render(el, 'ban');
+Views['test-main'] = el => { el.innerHTML = '<div style="min-height:78vh;display:grid;place-items:center;text-align:center;padding:16px">apk자동 업로드 테스트창입니다 지우지마세요</div>'; };   // 테스트 메뉴 (APK 자동 업로드 확인용 — 지우지 않는다)
