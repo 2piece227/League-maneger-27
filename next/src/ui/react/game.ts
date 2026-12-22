@@ -9,13 +9,14 @@ export type Game = any;
 export const GLOBALS = [
   'App', 'Attributes', 'AwardPost', 'Awards', 'Away', 'Backup', 'Board', 'BoardMeet', 'Bonus',
   'Career', 'Champions', 'Clock', 'Cloud', 'Club', 'Coach', 'CoachMkt', 'Community', 'CompResults',
-  'Cond', 'Contract', 'CStats', 'Draft', 'Faces', 'Fame', 'Fantasy', 'Fin', 'Fmt', 'FzAI', 'G',
-  'GameStubs', 'Growth', 'Icons', 'Inbox', 'JunglePet', 'Links', 'Live', 'Loan', 'Manager', 'Market',
-  'Mastery', 'MasteryModel', 'Match', 'MatchLock', 'Meet', 'Meta2', 'Music', 'Mutual', 'Nav', 'Neg',
-  'Packs', 'Patch', 'Persona', 'Player', 'PPCareer', 'Practice', 'Prospect', 'PStats', 'Ranking',
-  'Recruit', 'Rel', 'Relations', 'Results', 'Rift', 'Rivalry', 'Roster', 'Router', 'SaveSystem',
-  'Schedule', 'Scrim', 'Season', 'Settings', 'Sim', 'Sim3', 'SoloQ', 'Spells', 'Squad', 'StaffC',
-  'Stats', 'Style', 'Trade', 'Traits', 'Transfer', 'Tutorial', 'UI', 'Vote', 'World',
+  'Cond', 'Contract', 'CStats', 'Draft', 'Faces', 'Fame', 'Fantasy', 'Fin', 'Fmt', 'FzAI', 'FzDraw',
+  'FzEvent', 'G', 'GameStubs', 'Growth', 'Icons', 'Inbox', 'JunglePet', 'Links', 'Live', 'Loan',
+  'Manager', 'Market', 'Mastery', 'MasteryModel', 'Match', 'MatchLock', 'Meet', 'Meta2', 'Music',
+  'Mutual', 'Nav', 'Neg', 'Online', 'Packs', 'Patch', 'Persona', 'Player', 'PPCareer', 'Practice',
+  'Prospect', 'PStats', 'Ranking', 'Recruit', 'Rel', 'Relations', 'Results', 'Rift', 'Rivalry',
+  'Roster', 'Router', 'SaveSystem', 'Schedule', 'Scrim', 'Season', 'Settings', 'Sim', 'Sim3', 'SoloQ',
+  'Spells', 'Squad', 'StaffC', 'Stats', 'Style', 'Trade', 'Traits', 'Transfer', 'Tutorial', 'UI',
+  'Vote', 'Wallet', 'World',
 ] as const;
 export type Globals = Record<(typeof GLOBALS)[number], Game>;
 

@@ -70,3 +70,14 @@ export function htmlOf(game: Globals, view: ReactNode): string {
   flushSync(() => root.render(<GameContext value={game}>{view}</GameContext>));
   const html = box.innerHTML; root.unmount(); return html;
 }
+
+/** 화면 전체를 덮는 무대(카드 프로필 · 팩 열기 · 강화 …). 상자 자체가 React의 뿌리라 사이에 낀 상자가 없다 */
+export interface Stage { el: HTMLElement; draw: (view: ReactNode) => void; close: () => void }
+export function openStage(game: Globals, className: string, view?: ReactNode): Stage {
+  const el = document.createElement('div'), root = createRoot(el); el.className = className;
+  const draw = (v: ReactNode) => flushSync(() => root.render(<GameContext value={game}>{v}</GameContext>));
+  if (view) draw(view);
+  document.body.appendChild(el);
+  // 누른 자리에서 닫아도 같은 클릭을 보는 전역 처리(카드 → 프로필)가 무대 안이었는지 알 수 있게, 정리는 한 박자 뒤에
+  return { el, draw, close: () => { el.remove(); setTimeout(() => root.unmount()); } };
+}

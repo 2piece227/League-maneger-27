@@ -1,7 +1,8 @@
 // 로스터 > 선수 비교: 두 명을 골라 나란히 · 능력치 막대 비교 (강화 단계 반영). 계산은 game/core.ts Player.cmp…
 import { Fragment, useCallback, type ReactNode } from 'react';
 import { useGame, useRedraw, type Game } from '../game';
-import { cx, dots, Face, Flag, Meter, OldHtml, Ovr, RoleIcon, TeamLogo, TraitChips, Military, FameLabel } from '../common';
+import { cx, dots, Face, FameLabel, Flag, Meter, Military, OldHtml, Ovr, RoleIcon, TeamLogo, TraitChips } from '../common';
+import { Card as PackCard } from './FantasyCard';
 import { MasteryChip } from './Mastery';
 
 export function Compare({ player }: { player: Game }) {
@@ -52,7 +53,7 @@ function SearchBox({ i, onSearch }: { i: number; onSearch: (text: string) => voi
 function Card({ p, t, lv, player, children }: { p: Game; t: Game; lv: number; player: Game; children: ReactNode }) {
   const { Fame, G, Growth, Mastery, Roster, SoloQ } = useGame();
   const pool: Game[] = Mastery.pool(p.id), rank = (SoloQ.cache || SoloQ.build()).ladder.find((a: Game) => a.player && a.player.id === p.id);
-  const spark = Growth.spark(p.id), card = player.cmpCard(p, t, lv);
+  const spark = Growth.spark(p.id), card: Game = player.cmpCard(p, t, lv);
   const row = (k: string, v: ReactNode) => <><dt>{k}</dt><dd>{v}</dd></>;
   return (
     <div className="cmp-card">
@@ -70,7 +71,7 @@ function Card({ p, t, lv, player, children }: { p: Game; t: Game; lv: number; pl
           {row('시장 가치', player.money(player.value(p, t)))}
           {row('솔랭', rank ? `${rank.rank}위 · ${SoloQ.wr(rank)}%` : '100위 밖')}
         </dl>
-        {card && <div className="cmp-pc"><OldHtml html={card} /></div>}
+        <div className="cmp-pc"><PackCard c={card} /></div>
       </div>
       <Meter label="컨디션" value={Roster.status(p).condition} />
       <h4>특성</h4><TraitChips id={p.id} empty={<span className="ms-none">없음</span>} />

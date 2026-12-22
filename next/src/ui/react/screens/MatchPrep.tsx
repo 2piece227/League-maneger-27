@@ -1,6 +1,7 @@
 // 경기 › 다음 경기 · 상대 분석. 계산은 game/core.ts Match
 import { useGame, useRedraw, type Game } from '../game';
-import { CardHead, ChampIcon, cx, Face, OldHtml, Ovr, PageHead, RoleIcon, Seg, TeamLogo } from '../common';
+import { CardHead, ChampIcon, cx, Face, Ovr, PageHead, RoleIcon, Seg, TeamLogo } from '../common';
+import { CardVersus } from './FantasyCard';
 import { MasteryChip } from './Mastery';
 import { RivalBadge } from './News';
 import { FormDots } from './Standings';
@@ -8,7 +9,7 @@ import { FormDots } from './Standings';
 const PREP: [string, string][] = [['#roster-contracts', '계약 만료 선수 정리'], ['#recruit-fa', 'FA 시장에서 빈자리 보강'], ['#training-scrims', '프리시즌 스크림 잡기'], ['#match-meta', '새 패치 메타 확인'], ['#match-opponent', '경쟁 팀 전력 분석']];
 
 export function NextMatch({ match }: { match: Game }) {
-  const { FzAI, Fantasy, Fmt, G, Results, Rivalry, Schedule } = useGame(), t = match.team(), nm = Schedule.upcoming(t.id, match.today());
+  const { Fantasy, Fmt, G, Results, Rivalry, Schedule } = useGame(), t = match.team(), nm = Schedule.upcoming(t.id, match.today());
   if (!nm) return <BeforeSeason league={t.league} today={match.today()} />;
   const opp = Schedule.opponent(nm, t.id), ev = Schedule.eventOf(nm), rival = Rivalry.ofMatch(nm), order = Schedule.orderLabel(nm);
   const h: Game[] = Results.h2h(t.id, opp ? opp.id : ''), wins = h.filter(m => Results.won(m, t.id)).length;
@@ -30,7 +31,7 @@ export function NextMatch({ match }: { match: Game }) {
             <div className="ms-chips">{match.teamChamps(opp).map((x: Game) => <MasteryChip key={x.c} e={{ ...x, sig: !!x.sig }} />)}</div>
           </div>
         </div>
-        {FzAI && Fantasy.on() ? <div className="card"><CardHead title="라인별 카드 비교" /><OldHtml html={FzAI.vsHtml(t, opp)} /></div> : <div className="card"><CardHead title="상대 선발 예상" /><Starters team={opp} /></div>}
+        {Fantasy.on() ? <div className="card"><CardHead title="라인별 카드 비교" /><CardVersus my={t} opp={opp} /></div> : <div className="card"><CardHead title="상대 선발 예상" /><Starters team={opp} /></div>}
       </>}
     </div>
   );

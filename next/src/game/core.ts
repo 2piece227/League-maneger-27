@@ -967,11 +967,10 @@ export const Player: Dict = {
   },
   // 선수 비교: 그 선수의 이번 시즌 카드 (판타지 LIVE 카드 · 강화 단계 반영). 카드 풀에 없으면 선수 정보로 그린다
   cmpCard(p: any, t: any, lv: any) {
-    if (typeof $.Packs === 'undefined' || !$.Packs.card) return '';
     let x: any = null; try { x = ($.Packs.pool().live || []).find((y: any) => y.id === p.id); } catch (e: any) {}
     x = x ? { ...x } : { id: p.id, name: p.name, role: p.role, nation: p.nation, photo: p.photo, team: t, league: t && t.league };
     x.ovr = (x.ovr || p.ovr || 0) + this.cmpUP[lv || 0]; x.lv = lv || 0;
-    try { return $.Packs.card(x); } catch (e: any) { return ''; }
+    return x;
   },
   cmpOvr(p: any, lv: any) { return (p.ovr || 0) + this.cmpUP[lv || 0]; },
   // 화면: ui/react/screens/Compare.tsx (처음에는 아무도 고르지 않은 상태)
