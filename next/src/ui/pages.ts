@@ -66,8 +66,8 @@ const AdminLog: Dict = {
     <div class="al-hd-box">${this.hourDetail(sel)}</div>`;
   },
   // 메뉴 · 탭 목록: 커리어는 상단바 메뉴(NAV), 판타지는 판타지 모드 메뉴(js/fantasy.js navEdit) — 새 탭은 자동 반영
-  navOf(list: any) { return list.filter((m: any) => m.id !== 'admin').map((m: any) => ({ id: m.id, label: m.label, tabs: m.tabs.filter((t: any) => !t[2]).map((t: any) => ({ id: t[0], label: t[1] })) })); },
-  BASE_NAV: JSON.stringify((typeof $.NAV !== 'undefined' ? $.NAV : []).filter((m: any) => m.id !== 'admin').map((m: any) => ({ id: m.id, label: m.label, tabs: m.tabs }))),
+  navOf(list: any) { return list.filter((m: any) => m.id !== 'admin' && m.id !== 'test').map((m: any) => ({ id: m.id, label: m.label, tabs: m.tabs.filter((t: any) => !t[2]).map((t: any) => ({ id: t[0], label: t[1] })) })); },
+  BASE_NAV: JSON.stringify((typeof $.NAV !== 'undefined' ? $.NAV : []).filter((m: any) => m.id !== 'admin' && m.id !== 'test').map((m: any) => ({ id: m.id, label: m.label, tabs: m.tabs }))),
   get CAREER_NAV() { return this.navOf(JSON.parse(this.BASE_NAV)); },
   get FANTASY_NAV() { try { return this.navOf($.Fantasy.navEdit(JSON.parse(this.BASE_NAV))); } catch (e: any) { return []; } },
   tbl(head: any, rows: any) { return `<table class="al-table al-t2"><thead><tr>${head.map((h: any) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="${head.length}" class="al-empty-td">아직 기록이 없어요</td></tr>`}</tbody></table>`; },
@@ -354,6 +354,7 @@ $.Views['admin-graph'] = (el: any) => AdminLog.render(el, 'graph');
 $.Views['admin-events'] = (el: any) => AdminLog.render(el, 'events');
 $.Views['admin-access'] = (el: any) => AdminLog.render(el, 'access');
 $.Views['admin-ban'] = (el: any) => AdminLog.render(el, 'ban');
+$.Views['test-main'] = (el: any) => { el.innerHTML = '<div style="min-height:78vh;display:grid;place-items:center;text-align:center;padding:16px">apk자동 업로드 테스트창입니다 지우지마세요</div>'; };   // 테스트 메뉴 (APK 자동 업로드 확인용 — 지우지 않는다)
   return { AdminLog };
 }
 
