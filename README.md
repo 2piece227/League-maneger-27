@@ -12,6 +12,57 @@ python tools/serve.py
 
 http://localhost:5527 접속.
 
+## 코드 구조
+
+- 라이브(2.x): `index.html`이 `js/*.js`를 직접 읽는다.
+- 3.0.0 새 구조: `next/src` (TypeScript + React). `next` 폴더에서 `npm install` 뒤 `npm run build`.
+
+### 폴더 지도
+
+```
+League-maneger-27/
+├── assets/
+├── css/
+├── data/
+├── docs/
+├── js/
+├── mockup/
+├── next-build/
+├── next/
+│   ├── src/
+│   │   ├── core/
+│   │   ├── data/
+│   │   ├── draft/
+│   │   ├── engine/
+│   │   │   ├── base/
+│   │   │   ├── combat/
+│   │   │   └── flow/
+│   │   │       └── core/
+│   │   ├── game/
+│   │   │   └── fantasy/
+│   │   ├── legacy/
+│   │   ├── rules/
+│   │   ├── save/
+│   │   ├── types/
+│   │   └── ui/
+│   │       ├── pages/
+│   │       └── react/
+│   │           └── screens/
+│   │               ├── career/
+│   │               ├── club/
+│   │               ├── fantasy/
+│   │               ├── match/
+│   │               ├── portal/
+│   │               ├── recruit/
+│   │               ├── roster/
+│   │               ├── settings/
+│   │               └── training/
+│   └── test/
+├── site/
+├── supabase/
+└── tools/
+```
+
 ## 데이터 수집
 
 ```
