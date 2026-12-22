@@ -160,6 +160,8 @@ export const SaveSystem: Dict = {
       old.forEach(([k]: any) => Store.del(k));
     }
   },
+  // 레거시 모드 저장인가: 저장 이름 앞의 [레거시 2022] 표시로 본다 (js/legacy.js snapshot — 예전에 만든 저장 · 계정 저장 요약에도 있다)
+  isLegacy(d: any) { return /^\[레거시 \d{4}\]/.test((d && d.label) || ''); },
   // 커리어 목록: [{ cid, saves: [{ k, tag, d }], last }] — 최근 순
   careers() {
     this.migrate(); const C: Dict = {};
