@@ -17,7 +17,7 @@ http://localhost:5527 접속.
 - 라이브(2.x): `index.html`이 `js/*.js`를 직접 읽는다.
 - 3.0.0 새 구조: `next/src` (TypeScript + React). `next` 폴더에서 `npm install` 뒤 `npm run build`.
 
-### 파일 지도
+### 폴더 지도
 
 ```
 League-maneger-27/
@@ -31,230 +31,36 @@ League-maneger-27/
 ├── next/
 │   ├── src/
 │   │   ├── core/
-│   │   │   ├── dmath.ts
-│   │   │   ├── env.ts
-│   │   │   └── rng.ts
 │   │   ├── data/
-│   │   │   └── riftwalk.ts
 │   │   ├── draft/
-│   │   │   ├── ai.ts
-│   │   │   ├── index.ts
-│   │   │   ├── style.ts
-│   │   │   └── types.ts
 │   │   ├── engine/
 │   │   │   ├── base/
-│   │   │   │   ├── champstats.ts
-│   │   │   │   ├── index.ts
-│   │   │   │   ├── kits.ts
-│   │   │   │   ├── lines.ts
-│   │   │   │   ├── skills.ts
-│   │   │   │   └── spells.ts
 │   │   │   ├── combat/
-│   │   │   │   ├── champs3.ts
-│   │   │   │   ├── combat3.ts
-│   │   │   │   ├── def.ts
-│   │   │   │   ├── index.ts
-│   │   │   │   ├── items-past.ts
-│   │   │   │   ├── items3.ts
-│   │   │   │   ├── kit3.ts
-│   │   │   │   ├── kits-a.ts
-│   │   │   │   ├── kits-bcde.ts
-│   │   │   │   ├── kits-fghij.ts
-│   │   │   │   ├── kits-kl.ts
-│   │   │   │   ├── kits-mno.ts
-│   │   │   │   ├── kits-pqr.ts
-│   │   │   │   ├── kits-s.ts
-│   │   │   │   ├── kits-tuv.ts
-│   │   │   │   └── kits-wxyz.ts
-│   │   │   ├── flow/
-│   │   │   │   ├── core/
-│   │   │   │   │   ├── comment.ts
-│   │   │   │   │   ├── jungle.ts
-│   │   │   │   │   ├── objectives.ts
-│   │   │   │   │   ├── position.ts
-│   │   │   │   │   ├── recall.ts
-│   │   │   │   │   ├── setup.ts
-│   │   │   │   │   ├── shop.ts
-│   │   │   │   │   ├── step.ts
-│   │   │   │   │   ├── structures.ts
-│   │   │   │   │   ├── v3.ts
-│   │   │   │   │   └── xp.ts
-│   │   │   │   ├── commentary.ts
-│   │   │   │   ├── core.ts
-│   │   │   │   ├── objcall.ts
-│   │   │   │   ├── sim2.ts
-│   │   │   │   └── waves.ts
-│   │   │   ├── globals.d.ts
-│   │   │   ├── index.ts
-│   │   │   ├── input.ts
-│   │   │   ├── map.ts
-│   │   │   ├── types.ts
-│   │   │   └── vision.ts
+│   │   │   └── flow/
+│   │   │       └── core/
 │   │   ├── game/
-│   │   │   ├── fantasy/
-│   │   │   │   ├── ai.ts
-│   │   │   │   ├── club.ts
-│   │   │   │   ├── draw.ts
-│   │   │   │   ├── duel.ts
-│   │   │   │   ├── env.ts
-│   │   │   │   ├── events.ts
-│   │   │   │   ├── guard.ts
-│   │   │   │   ├── index.ts
-│   │   │   │   ├── online-match.ts
-│   │   │   │   ├── online.ts
-│   │   │   │   ├── pack-fx.ts
-│   │   │   │   ├── packs.ts
-│   │   │   │   ├── ranking.ts
-│   │   │   │   ├── server.ts
-│   │   │   │   ├── verify.ts
-│   │   │   │   └── wallet.ts
-│   │   │   ├── away.ts
-│   │   │   ├── base.ts
-│   │   │   ├── club.ts
-│   │   │   ├── contract.ts
-│   │   │   ├── core.ts
-│   │   │   ├── fame.ts
-│   │   │   ├── finance.ts
-│   │   │   ├── flags.ts
-│   │   │   ├── growth.ts
-│   │   │   ├── index.ts
-│   │   │   ├── life.ts
-│   │   │   ├── market.ts
-│   │   │   ├── mastery.ts
-│   │   │   ├── meta.ts
-│   │   │   ├── neg.ts
-│   │   │   ├── news.ts
-│   │   │   ├── people.ts
-│   │   │   ├── records.ts
-│   │   │   ├── recruit.ts
-│   │   │   ├── replay.ts
-│   │   │   ├── save.ts
-│   │   │   ├── season.ts
-│   │   │   ├── squad.ts
-│   │   │   ├── staff.ts
-│   │   │   ├── transfer.ts
-│   │   │   └── world.ts
+│   │   │   └── fantasy/
 │   │   ├── legacy/
-│   │   │   ├── eras.ts
-│   │   │   ├── index.ts
-│   │   │   ├── intl.ts
-│   │   │   ├── items.ts
-│   │   │   ├── mode.ts
-│   │   │   ├── scenarios.ts
-│   │   │   ├── source.ts
-│   │   │   └── timeline.ts
 │   │   ├── rules/
-│   │   │   ├── index.ts
-│   │   │   ├── residency.ts
-│   │   │   └── types.ts
 │   │   ├── save/
-│   │   │   └── migrate.ts
 │   │   ├── types/
-│   │   │   └── game.ts
 │   │   └── ui/
 │   │       ├── pages/
-│   │       │   ├── admin-log.ts
-│   │       │   ├── award-poster.ts
-│   │       │   ├── contracts.ts
-│   │       │   ├── draft.ts
-│   │       │   ├── env.ts
-│   │       │   ├── event.ts
-│   │       │   ├── index.ts
-│   │       │   ├── live.ts
-│   │       │   ├── locker.ts
-│   │       │   ├── meta.ts
-│   │       │   ├── tactics.ts
-│   │       │   ├── training.ts
-│   │       │   └── vote.ts
-│   │       ├── react/
-│   │       │   ├── screens/
-│   │       │   │   ├── career/
-│   │       │   │   │   ├── Awards.tsx
-│   │       │   │   │   ├── Career.tsx
-│   │       │   │   │   ├── Challenges.tsx
-│   │       │   │   │   ├── Legacy.tsx
-│   │       │   │   │   ├── PlayTime.tsx
-│   │       │   │   │   └── Ranking.tsx
-│   │       │   │   ├── club/
-│   │       │   │   │   ├── Board.tsx
-│   │       │   │   │   └── Finance.tsx
-│   │       │   │   ├── fantasy/
-│   │       │   │   │   ├── FantasyCard.tsx
-│   │       │   │   │   ├── FantasyClub.tsx
-│   │       │   │   │   ├── FantasyEvents.tsx
-│   │       │   │   │   ├── FantasyOnline.tsx
-│   │       │   │   │   ├── FantasyPlay.tsx
-│   │       │   │   │   ├── FantasyProfile.tsx
-│   │       │   │   │   ├── FantasyPuzzle.tsx
-│   │       │   │   │   ├── FantasySetup.tsx
-│   │       │   │   │   ├── FantasyShop.tsx
-│   │       │   │   │   └── FantasyUpgrade.tsx
-│   │       │   │   ├── match/
-│   │       │   │   │   ├── ChampStats.tsx
-│   │       │   │   │   ├── Draft.tsx
-│   │       │   │   │   ├── DraftTactics.tsx
-│   │       │   │   │   ├── Live.tsx
-│   │       │   │   │   ├── Locker.tsx
-│   │       │   │   │   ├── MatchDraws.tsx
-│   │       │   │   │   ├── MatchEvent.tsx
-│   │       │   │   │   ├── MatchHistory.tsx
-│   │       │   │   │   ├── MatchPrep.tsx
-│   │       │   │   │   ├── Meta.tsx
-│   │       │   │   │   ├── PlayerStats.tsx
-│   │       │   │   │   ├── Results.tsx
-│   │       │   │   │   └── Standings.tsx
-│   │       │   │   ├── portal/
-│   │       │   │   │   ├── Calendar.tsx
-│   │       │   │   │   ├── News.tsx
-│   │       │   │   │   ├── Portal.tsx
-│   │       │   │   │   └── Updates.tsx
-│   │       │   │   ├── recruit/
-│   │       │   │   │   ├── Negotiation.tsx
-│   │       │   │   │   └── Recruit.tsx
-│   │       │   │   ├── roster/
-│   │       │   │   │   ├── Compare.tsx
-│   │       │   │   │   ├── Condition.tsx
-│   │       │   │   │   ├── Contracts.tsx
-│   │       │   │   │   ├── Mastery.tsx
-│   │       │   │   │   ├── PlayerProfile.tsx
-│   │       │   │   │   ├── Relations.tsx
-│   │       │   │   │   ├── Roster.tsx
-│   │       │   │   │   ├── SecondTeam.tsx
-│   │       │   │   │   └── Staff.tsx
-│   │       │   │   ├── settings/
-│   │       │   │   │   ├── Admin.tsx
-│   │       │   │   │   └── Saves.tsx
-│   │       │   │   ├── training/
-│   │       │   │   │   ├── SoloQ.tsx
-│   │       │   │   │   └── Training.tsx
-│   │       │   │   └── Popups.tsx
-│   │       │   ├── common.tsx
-│   │       │   ├── game.ts
-│   │       │   ├── index.tsx
-│   │       │   ├── mount.tsx
-│   │       │   ├── parts.tsx
-│   │       │   └── Settings.tsx
-│   │       ├── shell.ts
-│   │       ├── title.ts
-│   │       └── updates.ts
-│   ├── test/
-│   ├── eslint-suppressions.json
-│   ├── eslint.config.js
-│   ├── package-lock.json
-│   ├── package.json
-│   ├── tsconfig.json
-│   └── vite.config.ts
+│   │       └── react/
+│   │           └── screens/
+│   │               ├── career/
+│   │               ├── club/
+│   │               ├── fantasy/
+│   │               ├── match/
+│   │               ├── portal/
+│   │               ├── recruit/
+│   │               ├── roster/
+│   │               ├── settings/
+│   │               └── training/
+│   └── test/
 ├── site/
 ├── supabase/
-├── tools/
-├── build.sh
-├── CLAUDE.md
-├── HANDOFF.md
-├── index.html
-├── next.html
-├── README.md
-├── worker.js
-└── wrangler.jsonc
+└── tools/
 ```
 
 <details>
