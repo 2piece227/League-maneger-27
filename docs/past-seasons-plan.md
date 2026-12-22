@@ -194,3 +194,4 @@
   - 시작 흐름: 레거시 '새 커리어'를 누르면 인트로 없이 바로 프로필 화면. 메인 화면 카드는 어느 데이터를 읽었든 같다.
   - 자료를 다시 만들 때 순서: past-pools · careers · past-names · past-coaches → past-build.py → coach-auto.py --past → loyalty.py
 - 2026-12-22: **새 구조로 옮김** — `next/src/rules` · `next/src/legacy` (설계 `docs/legacy-rebuild-design.md`). 시즌 고르기 화면(2022만 열림, 나머지는 연도를 가린 COMING SOON, 고를 때마다 배경이 그해 팀 사진). 레거시 목표 삭제, 추천은 유지. 2022 전용 특성 4종(소년 만화 · ㅇㅅㄴㅅ · 완벽주의 · 15분 세체정)의 정의가 베타에 없어 빠지던 것을 고침(정의는 `data/past/2022-traits.json`), 지정 특성은 OVR과 상관없이 모두 붙게 함.
+- 2026-12-22: **2군 명단 보충** — 이름이 1군과 다른 2군(Royal Club · Joy Dream · Oh My Dream · LNG Academy · V5 87 · CLG Academy)이 연결되지 않아 실제 선수가 빠지던 것을 고침(+57명). 게임에 없는 독립 LDL 팀 출신으로 나중에 게임 팀에 간 11명은 그해 신인으로 나온다. LEC 10팀은 2022 2군 자료를 모은 적이 없어 생성 선수로 채운다(LEC 신인은 실제 1군 데뷔 해에 1군으로 바로 나온다).
