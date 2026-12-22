@@ -33,6 +33,7 @@ WORLD = load(D('past', f'{Y}.json'))['players']
 CL = load(D('past', f'{Y}-cl.json'))['players']
 ATTR = load(D('past', f'{Y}-attrs.json'))
 POT = load(D('past', f'{Y}-potential.json'))
+DEB = load(D('past', f'{Y}-debuts.json'))['players']
 SEASON = load(D('past', f'{Y}-season.json'))
 BR = load(D('past', f'{Y}-brackets.json'))
 
@@ -63,12 +64,18 @@ teamBySp = {t['sourcePage']: TID[t['id']] for t in PT}
 NEW = {t['id']: t for t in teams}
 
 
+EMF = D('past', f'{Y}-emea.json')   # LEC 2군 (tools/scrape/past-emea.mjs)
+EM = load(EMF) if os.path.exists(EMF) else {'teams': {}, 'years': {}}
+year_rows = lambda yy, L: L + [r for r in EM['years'].get(str(yy), []) if r.get('our')]
+# 실명 · 모국어 이름 (tools/scrape/past-names.mjs). 없으면 게임이 가짜 이름을 붙인다
+NF = D('past', f'{Y}-names.json')
+NAMES = load(NF) if os.path.exists(NF) else {}
 # 실제 활동 마지막 해 (그해 뒤 기록 · 지금 게임 데이터)
 seenY = {}
 for yy in range(Y + 1, 2026):
     f = D('past', f'{yy}-stats.json')
     if os.path.exists(f):
-        for r in load(f)['players']: seenY[r['link'].lower()] = max(seenY.get(r['link'].lower(), 0), yy)
+        for r in year_rows(yy, load(f)['players']): seenY[r['link'].lower()] = max(seenY.get(r['link'].lower(), 0), yy)
 for q in load(D('players.json'))['players'] + LIVE_CL.get('players', []):
     if q.get('role') != 'COACH' and q.get('sourcePage'): seenY[q['sourcePage'].lower()] = 2026
 
@@ -85,9 +92,6 @@ def age_of(b):
     return Y - y - ((1, 1) < (m, d))
 
 
-# 실명 · 모국어 이름 (tools/scrape/past-names.mjs). 없으면 게임이 가짜 이름을 붙인다
-NF = D('past', f'{Y}-names.json')
-NAMES = load(NF) if os.path.exists(NF) else {}
 def real_name(p):
     n = NAMES.get((p.get('link') or p['name']).lower()) or [None, None]
     if len(n) > 2:   # 페이지 이름이 바뀌었거나 소문자로 시작하는 선수는 국적 · 생일도 비어 있었다
@@ -95,6 +99,26 @@ def real_name(p):
     n = [x.replace('&nbsp;', ' ') if x else x for x in n]
     return {'realName': n[0] or p.get('realName'), 'nativeName': n[1] or p.get('nativeName')}
 
+
+# ---------- 닉네임을 바꾼 선수 ----------
+# Leaguepedia 기록은 그때 이름의 페이지로 남아, 같은 사람이 두 명(옛 이름 · 새 이름)으로 들어온다 → 실명 + 생일이 같으면 한 명으로 (시작 연도 이름을 쓰고 이후 기록은 이어받는다)
+def who(p):
+    n = (NAMES.get((p.get('link') or p.get('name') or '').lower()) or []) + [None] * 4
+    a, b = n[0] or p.get('realName'), n[3] or p.get('birth') or p.get('birthdate')
+    return (a.lower(), b[:10]) if a and b else None
+SAME, first = {}, {}   # 버리는 페이지 → 남기는 선수
+for p in sorted([p for p in WORLD + CL if p.get('role') != 'COACH'], key=lambda p: (not (p.get('circuit') or (p.get('league') != 'INTL' and p.get('team') in teamByName)), -(p.get('g') or 0))) + DEB:
+    w = who(p); l = (p.get('link') or p['name']).lower()
+    if not w: continue
+    q = first.setdefault(w, p)
+    if (q.get('link') or q['name']).lower() == l or q['id'] == p['id']: continue
+    SAME[l] = q; print('같은 사람:', p['name'], '→', q['name'])
+    seenY[(q.get('link') or q['name']).lower()] = max(seenY.get((q.get('link') or q['name']).lower(), 0), seenY.get(l, 0)) or Y
+    if p['id'] != q['id'] and age_of(who(q)[1]) <= 24:
+        v = max(POT['players'].get(q['id'], 0), POT['players'].get(p['id'], 0), p.get('pot') or 0)
+        if v: POT['players'][q['id']] = max(v, ATTR['players'][q['id']]['ovr'])
+drop = lambda L: [p for p in L if (p.get('link') or p['name']).lower() not in SAME]
+WORLD, CL, DEB = drop(WORLD), drop(CL), drop(DEB)
 
 # ---------- 1군 선수 ----------
 players, seen = [], set()
@@ -133,15 +157,15 @@ CL_PARENT = {  # 이름만으로는 1군을 알 수 없는 2군 (2022)
 for p in CL:
     if p['team'] in clId: continue
     base = SUFFIX.sub('', p['team']).strip()
-    par = TID.get(CL_PARENT.get(p['team'])) or teamByName.get(base) or teamBySp.get(base)
+    par = TID.get(CL_PARENT.get(p['team'])) or teamByName.get(EM['teams'].get(p['team'])) or teamByName.get(base) or teamBySp.get(base)
     if not par:  # 'Weibo Gaming Youth Team' 같은 이름: 앞부분이 맞는 1군
         par = next((teamByName[n] for n in sorted(teamByName, key=len, reverse=True) if p['team'].startswith(n)), None)
     if not par: clId[p['team']] = None; continue
-    lc = liveCl.get(par)
+    lc = liveCl.get(par); same = lc and (p['team'] not in EM['teams'] or lc['name'] == p['team'])   # LEC 2군은 이름이 자주 바뀌어(G2 Arctic → G2 NORD) 같은 팀일 때만 지금 약칭 · 로고
     cid = (lc['id'] if lc else par + '-cl')
     clId[p['team']] = cid
-    clTeams.append({'id': cid, 'name': p['team'], 'short': (lc or {}).get('short') or NEW[par]['short'] + '.C',
-                    'logo': (lc or {}).get('logo') or NEW[par]['logo'], 'sourcePage': p['team'], 'parent': par, 'circuit': p['circuit']})
+    clTeams.append({'id': cid, 'name': p['team'], 'short': (lc['short'] if same else None) or NEW[par]['short'] + '.C',
+                    'logo': (lc.get('logo') if same else None) or NEW[par]['logo'], 'sourcePage': p['team'], 'parent': par, 'circuit': p['circuit']})
 def cl_end(p):
     # 2군 계약: 실제로 다음 해에도 뛴 선수는 최소 1년 더, 20세 이하 유망주는 2년 (예전에는 전원 그해 만료라 스토브에 한꺼번에 풀렸다)
     ly = seenY.get((p.get('link') or p['name']).lower(), Y)
@@ -295,7 +319,6 @@ dump('overrides.json', {'_note': f'레거시 {Y}', 'teams': {sp: ({**v, **({'fin
                                                         for t in teams for sp, v in [(t['sourcePage'], ov['teams'].get(t['sourcePage'], {}))]}})
 
 # ---------- 신인 등장 (past-debuts.py) ----------
-DEB = load(D('past', f'{Y}-debuts.json'))['players']
 liveTeams = {t['id']: t for t in LIVE_T}
 clIds = {c['id']: c['parent'] for c in clTeams}
 liveClParent = {t['id']: t.get('parent') for t in LIVE_CL.get('teams', [])}
@@ -324,6 +347,7 @@ def map_team(nm, league, tid=None):
     if tid in clIds: return clIds[tid], 'cl'
     if tid and liveClParent.get(tid) in ourIds: return liveClParent[tid], 'cl'
     if nm in ALIAS: return TID[ALIAS[nm]], lv
+    if nm in EM['teams']: return teamByName[EM['teams'][nm]], 'cl'
     base = SUFFIX.sub('', nm).strip()
     for cand in (nm, base):
         if cand in allNames: return allNames[cand], lv
@@ -345,7 +369,7 @@ for yy in range(Y + 1, 2026):
     f = D('past', f'{yy}-stats.json')
     if not os.path.exists(f): continue
     best = {}
-    for r in load(f)['players']:   # 한 해에 여러 팀이면 가장 많이 뛴 팀
+    for r in year_rows(yy, load(f)['players']):   # 한 해에 여러 팀이면 가장 많이 뛴 팀
         k = r['link'].lower()
         if k not in best or r.get('g', 0) > best[k].get('g', 0): best[k] = r
     for k, r in best.items():
@@ -357,6 +381,8 @@ for q in liveP:
 for q in LIVE_CL.get('players', []):
     par = liveClParent.get(q.get('team'))
     if q.get('role') != 'COACH' and q.get('sourcePage') and par in ourIds: moves.setdefault(q['sourcePage'].lower(), {}).setdefault('2026', par + ':cl')
+for k, q in SAME.items():   # 닉네임을 바꾼 뒤의 소속
+    for yy, t in moves.pop(k, {}).items(): moves.setdefault((q.get('link') or q['name']).lower(), {}).setdefault(yy, t)
 PLAY = [q for q in players if q['role'] != 'COACH'] + clPlayers   # 코치 빼고
 idByLink = {(q.get('sourcePage') or '').lower(): q['id'] for q in PLAY}
 idByLink.update({(d.get('link') or '').lower(): d['id'] for d in DEB})
