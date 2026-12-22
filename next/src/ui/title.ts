@@ -3,9 +3,10 @@
 import { legacyAllowed, legacyYear, scenario, switchData } from '../legacy/mode';
 import { mountPlayTime, openLegacyYears } from './react';
 import type { Dict } from '../engine/types';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$', '$$', 'App', 'Avatar', 'BANNED_NAMES', 'BoardMeet', 'Clock', 'Cond', 'Draft', 'Fame', 'Fantasy', 'Fmt', 'G', 'Game', 'LMHash', 'LMOnline', 'Live', 'Locker', 'Manager', 'MatchLock', 'Play', 'Ranking', 'Roster', 'Router', 'SaveSystem', 'Screens', 'SetUI', 'Sim', 'Store', 'Traits', 'Tutorial', 'UI', 'Updates', 'Vote', 'nameBanned'] as const;
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 // ---------- js/screens/intro.js ----------
 export function install1() {
@@ -532,13 +533,13 @@ $.Screens.team = {
     $.App.state.leagueId = id;
     const league = $.App.db.leagues.find((l: any) => l.id === id);
     const teams = $.App.db.teams.filter((t: any) => t.league === id);
-    if (!teams.some((t: any) => t.id === $.App.state.teamId)) $.App.state.teamId = null;
+    if (!teams.some((t: any) => t.id === $.App.state.teamId)) $.App.state.teamId = null as any;
 
     $.$$('.league-tab').forEach((b: any) => b.classList.toggle('on', b.dataset.league === id));
     $.$('#league-info').innerHTML = `
       <span><span class="li-k">참가 팀</span>${teams.length}</span>
-      <span><span class="li-k">연봉 규정</span>${league.rules.join(' · ')}</span>
-      <span><span class="li-k">FA 개장</span>${league.faOpen}</span>
+      <span><span class="li-k">연봉 규정</span>${league!.rules.join(' · ')}</span>
+      <span><span class="li-k">FA 개장</span>${league!.faOpen}</span>
       ${$.App.db.source === 'mock' ? '<span class="mock-tag">목업 데이터 · 수집 스크립트 실행 전</span>' : ''}`;
 
     $.$('#team-list').innerHTML = teams.map((t: any) => this.card(t)).join('');

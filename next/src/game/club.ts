@@ -6,9 +6,10 @@
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
 import { openSponsorOffers, openTrade, showBoard, showFinance, showHistory, showMeeting, showSalaryCap, showSponsors, showStaff } from '../ui/react';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$', 'App', 'Awards', 'Career', 'Clock', 'Cond', 'Contract', 'Draft', 'Engine', 'Faces', 'Fame', 'Fantasy', 'Fin', 'Fmt', 'G', 'Game', 'Ident', 'Inbox', 'MOCK', 'Manager', 'Market', 'Mastery', 'MatchLock', 'Meet', 'Neg', 'Persona', 'Player', 'Portal', 'Rel', 'Results', 'Rivalry', 'Roster', 'Router', 'Schedule', 'Season', 'Sim', 'Squad', 'Store', 'Stove', 'Transfer', 'UI', 'Views', 'World'] as const;
-export function link(env: any) { $ = env; flags.club = true; }
+export function link(env: Env) { $ = env; flags.club = true; }
 
 // ---------- js/coaches.js ----------
 export const Coach: Dict = {
@@ -895,7 +896,7 @@ $.Engine.ACTS.rumorTalk = (m: any, arg: any) => {
 $.Engine.on((today: any) => { if ($.App.state.teamId && $.App.db.free) Trade.daily(today); });
 
 // 새 커리어: 부임하자마자 이사회 첫 미팅
-(() => { const gs = $.Game.start.bind($.Game); $.Game.start = (...a: any[]) => { const r = gs(...a); try { $.App.state.mgrContract = null; Board.contract().met = false; Board.meet(); } catch (e: any) { console.warn('[board]', e); } return r; }; })();
+(() => { const gs = $.Game.start.bind($.Game); $.Game.start = (...a: any[]) => { const r = gs(...a); try { $.App.state.mgrContract = null as any; Board.contract().met = false; Board.meet(); } catch (e: any) { console.warn('[board]', e); } return r; }; })();
 // 바이아웃 지급은 영입 예산에서: 넘으면 이사회 신뢰 60 이상이어야 승인 (승인되면 신뢰 -2)
 (() => {
   const ok = (fee: any) => { const left = Board.transferLeft(); if (fee <= left) return true; if ($.World.rel().board >= 60) { $.World.apply({ board: -2 }, {}); $.UI.toast(`영입 예산(남은 ${$.Player.money(Math.max(0, left))} 원)을 넘지만 이사회가 승인했습니다`, 3500); return true; } $.UI.toast(`이사회가 승인하지 않았습니다. 이번 시즌 남은 영입 예산은 ${$.Player.money(Math.max(0, left))} 원입니다.`, 4000); return false; };

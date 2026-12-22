@@ -2,13 +2,15 @@
 //   1차는 그대로 옮김 (감싸기도 옛 순서대로). 화면(Views)은 10단계
 //   Guard.fromGame: 게임 코드에서 온 호출인지 스택 주소로 본다 — 새 구조에서는 게임 코드가 next-build/game.js에 있어 그 주소도 게임 코드로 본다
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
-let $: any = {};
+import type { ManagerInfo, Team } from '../types/game';
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['Act', 'App', 'Attributes', 'Avatar', 'Board', 'BoardMeet', 'Career', 'Chal', 'Champions', 'Clock', 'Cloud', 'CloudSave', 'Coach', 'Cond', 'Contract', 'Coupon', 'Data', 'Draft', 'Engine', 'G', 'Game', 'Inbox', 'LMHash', 'Live', 'MOCK', 'Manager', 'Mastery', 'MasteryModel', 'Match', 'MetaView', 'Music', 'NAV', 'NAV_GONE', 'NAV_ICON', 'Nav', 'Neg', 'Patch', 'Play', 'Player', 'Register', 'Rel', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Scrim', 'Season', 'Settings', 'Sim', 'SoloQ', 'Squad', 'Stats', 'Store', 'Trade', 'Traits', 'Transfer', 'UI', 'Views', 'Vote', 'nameBanned'] as const;
 import { rulesAt } from '../rules';
 import type { Dict } from '../engine/types';
 import { flags, flatSquad } from './flags';
 import { openBestTeam, openBoardsDone, openBulkSell, openCardProfile, openCardVersus, openMatInfo, openOdds, openOnlineStage, openPackInfo, openPackStage, openPuzzleOdds, openPuzzleStage, openRanking, openSetupStage, openStaffProfile, openUpgradeStage, showClub, showCollection, showCoupons, showDaily, showEvent, showNoEvent, showOnline, showOnlineDraft, showOnlineIntro, showPuzzle, showRanking, showSetResult, showShop, showTrade } from '../ui/react';
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 // ---------- js/packs.js ----------
 export const PackFX: Dict = {
@@ -595,18 +597,18 @@ export const Fantasy: Dict = {
     const discordAs = (n: any) => { if (typeof $.Cloud === 'undefined' || !$.Cloud.member()) return false; const u = $.Cloud.user(), m = u.user_metadata || {}, c = m.custom_claims || {};
       return (u.app_metadata || {}).provider === 'discord' && [c.global_name, m.full_name, m.name, m.user_name, m.preferred_username].some((x: any) => x && String(x).trim() === n); };
     const nh = $.LMHash(name), admin = nh === this.ADMIN || (this.ADMINS.includes(nh) && discordAs(name)) || (typeof $.Coupon !== 'undefined' && $.Coupon.isDev());   // 쿠폰으로 받은 개발자 권한 (js/coupon.js)
-    const F: Dict = { v: 1, team: t.id, n: 0, cards: [], lineup: {}, staff: [], coins: admin ? this.INF : 50000, ...(admin ? { admin: 1, adk: 2, prot: 999 } : {}), pity: { e: 0, i: 0, p: 0 }, used: { wk: null }, paid: {}, W: 0, L: 0, since: $.Clock.today() };
+    const F: Dict = { v: 1, team: t!.id, n: 0, cards: [], lineup: {}, staff: [], coins: admin ? this.INF : 50000, ...(admin ? { admin: 1, adk: 2, prot: 999 } : {}), pity: { e: 0, i: 0, p: 0 }, used: { wk: null }, paid: {}, W: 0, L: 0, since: $.Clock.today() };
     $.App.state.fantasy = F;   // gain()이 F를 쓴다 — 아래 Game.start가 상태를 새로 만들 때 함께 넘긴다
     [...this.ROLES.map((r: any) => S.slots[r]), ...(S.staff || [])].filter(Boolean).forEach((c: any) => this.gain([c]));
     const m: Dict = { name, nick: '', display: 'name', displayName: name, birthdate: '1992-06-15', nation: 'South Korea', birthplace: '', languages: ['ko', 'en'],
       background: { type: 'coach', role: 'MID', years: 4, peak: 'first', formerTeam: null }, coachYears: 5, avatar: typeof $.Avatar !== 'undefined' ? $.Avatar.defaults() : {} };
     m.age = $.Store.ageOn(m.birthdate, $.Clock.today()); m.reputation = $.Manager.startRep(m); m.createdAt = $.Clock.today();
-    $.App.state.manager = m; this.close();
+    $.App.state.manager = m as ManagerInfo; this.close();
     $.Game.start(m, t, { fantasy: F }); $.App.show('game'); $.SaveSystem.commit();
     if (admin) setTimeout(() => $.UI.toast('관리자 모드: 코인 · 강화 보호권 무제한, 팩 주간 한도 없음', 4000), 800);
   },
   // ---------- 카드 → 저장용 스냅숏 (능력치는 뽑은 날 그대로 고정) ----------
-  src(id: any) { for (const t of [...$.App.db.teams, $.App.db.free].filter(Boolean)) for (const p of [...t.players, ...(t.cl || []), ...(t.staff || [])]) if (p.id === id) return [p, t]; return [null, null]; },
+  src(id: any) { for (const t of [...$.App.db.teams, $.App.db.free].filter(Boolean)) for (const p of [...t!.players, ...(t!.cl || []), ...(t!.staff || [])]) if (p.id === id) return [p, t]; return [null, null]; },
   snap(c: any) {
     if (c.mat) return { id: c.id, name: c.name, role: c.role, nation: c.nation, league: c.league, ovr: c.ovr, mat: c.mat };   // 재료 카드: 등급(= 게이지 기준 OVR)만
     const o: Dict = { id: c.id, name: c.name, role: c.role, nation: c.nation, photo: c.photo, league: c.league, tm: c.team && c.team.id, ovr: c.ovr, yy: Packs.yy() % 100 };
@@ -2290,7 +2292,7 @@ export function install5() {
     sim(fn: any) { this.simOn = true; try { return fn(); } finally { this.simOn = false; } },
     // 내 카드 스냅샷 (대기실 표시 + 경기 계산용 숙련도 · 특성)
     mine() {
-      const F = Fantasy.F(), t = $.App.db.teams.find((x: any) => x.id === F.team) || {};
+      const F = Fantasy.F(), t = $.App.db.teams.find((x: any) => x.id === F.team) || {} as Partial<Team>;
       const lite = (c: any) => { const v = Fantasy.view(c), id = 'fz-' + c.uid;
         let m: any[] = []; try { m = $.Mastery.pool(id).slice().sort((a: any, b: any) => (b.m || 0) - (a.m || 0)).slice(0, c.icon ? 14 : 40).map((e: any) => ({ c: e.c, m: e.m || 0, sig: !!e.sig, g: e.g || 0 })); } catch (e: any) {}   // ICON은 받는 쪽에서 전 챔피언 20으로 채운다 (teamOf)
         let tr: any[] = []; try { tr = ($.Traits.of ? $.Traits.of(id) : []).map((x: any) => x.id); } catch (e: any) {}

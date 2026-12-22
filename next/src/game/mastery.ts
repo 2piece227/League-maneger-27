@@ -4,9 +4,10 @@
 import { dataFetch } from '../legacy/source';
 import { openTestOffer, showMastery, showSoloQ } from '../ui/react';
 import type { Dict } from '../engine/types';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$', '$$', 'App', 'Attributes', 'Champions', 'Clock', 'Coach', 'Contract', 'Draft', 'Engine', 'Fantasy', 'Fmt', 'G', 'Market', 'Packs', 'Player', 'Portal', 'Roster', 'Schedule', 'Store', 'Traits', 'UI', 'Views'] as const;
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 // ---------- js/mastery-model.js ----------
 export const MasteryModel: Dict = {

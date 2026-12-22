@@ -5,9 +5,11 @@
 import { openPracticePicker, openScrimRequest, showPersonalTraining, showScrims } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
-let $: any = {};
+import type { GameState } from '../types/game';
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$', '$$', 'App', 'Away', 'Career', 'Champions', 'Clock', 'Coach', 'Draft', 'Engine', 'Fame', 'Fmt', 'G', 'Inbox', 'Loan', 'Market', 'Mastery', 'MasteryModel', 'Player', 'Portal', 'Rel', 'Roster', 'Schedule', 'Scrim', 'Season', 'Sim', 'SoloQ', 'Store', 'Traits', 'UI', 'Views', 'World'] as const;
-export function link(env: any) { $ = env; flags.growth = true; }
+export function link(env: Env) { $ = env; flags.growth = true; }
 
 // ---------- js/growth.js ----------
 export const Growth: Dict = {
@@ -213,7 +215,7 @@ export const Training: Dict = {
     big: { label: '결전 주간 (플레이오프)', grid: ['review,scrim,scrim', 'review,scrim,scrim', 'ind,scrim,review', 'review,scrim,scrim', 'meet,review,rest', 'media,rest,rest', 'rest,rest,rest'] },
   },
   plan() {
-    const s = ($.App.state.training ||= {});
+    const s = ($.App.state.training ||= {} as GameState['training']);
     // 직접 고친 적이 없으면 시기에 맞는 기본 계획을 따른다 (시즌이 시작됐는데 '스토브' 계획이 그대로 남지 않게)
     const want = typeof $.Market !== 'undefined' && $.Market.stove($.Clock.today()) ? 'stove' : 'season';
     const plain = s.grid && this.PRESETS[s.preset] && JSON.stringify(s.grid) === JSON.stringify(this.PRESETS[s.preset].grid.map((r: any) => r.split(',')));   // 기본 계획 그대로인가 (고친 계획은 건드리지 않는다)

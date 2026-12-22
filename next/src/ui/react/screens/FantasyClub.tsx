@@ -30,7 +30,7 @@ export function ClubPage({ fz, el }: { fz: Game; el: Element }) {
   const avg: number = fz.avg(line.filter(Boolean).map(c => ({ ovr: fz.cur(c) })));
   return (
     <div className="cr-page fc-page">
-      <div className="card fc-head"><TeamLogo team={team} size="fz-tlogo" /><div><h2>{team.name + ' '}<small>판타지</small></h2><p>{`${F.W}승 ${F.L}패 · 카드 ${mine.length}장 · 스태프 ${staff.length}장 · 주전 평균 OVR `}<b>{avg.toFixed(1)}</b></p></div>
+      <div className="card fc-head"><TeamLogo team={team} size="fz-tlogo" /><div><h2>{team!.name + ' '}<small>판타지</small></h2><p>{`${F.W}승 ${F.L}패 · 카드 ${mine.length}장 · 스태프 ${staff.length}장 · 주전 평균 OVR `}<b>{avg.toFixed(1)}</b></p></div>
         <div className="pk-coins">{F.admin && <b className="fz-adm">관리자</b>}<Coins text={F.admin ? ' 🪙 ∞ ' : `🪙 ${n(F.coins)} `} /><small><Coins text={F.admin ? '🛡 ∞' : `🛡 ${F.prot || 0}`} /></small></div><a className="btn-primary" href="#fantasy-shop">팩 상점</a></div>
       <div className="card"><div className="card-head"><h3>주전 라인업 <small>카드를 누르면 카드 프로필 · 주전 지정 · 판매</small></h3><button className="btn-primary sm" data-best="" title="선수 · 코치를 기준을 골라 자동으로 구성합니다" onClick={() => fz.bestTeam(el)}>최적 팀 자동 구성</button></div>
         <div className="fc-line">{fz.ROLES.map((r: string, i: number) => <Slot key={r} c={line[i]} name={G.ROLE_KO[r]} empty={<><RoleIcon role={r} /><span>{G.ROLE_KO[r]}</span></>} />)}<div className="fz-sep" />{[0, 1, 2].map(i => <Slot key={i} c={fz.card(F.staff[i])} name={`코치 ${i + 1}`} empty={<b>COACH</b>} />)}</div></div>

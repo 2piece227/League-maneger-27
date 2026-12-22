@@ -4,9 +4,10 @@ import type { Dict } from '../engine/types';
 import { legacyYear } from './mode';
 import { past } from './source';
 
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['App', 'Attributes', 'Clock', 'Contract', 'Data', 'G', 'Ident', 'Inbox', 'Life', 'Market', 'Player', 'Sim', 'Squad', 'Store'] as const;
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 const seasonEnd = (y: number) => `${y}-11-16`;
 const deal = (p: any, t: any): Dict | null => { try { return $.Market.deal(p, t, 1, 'fa'); } catch { return null; } };

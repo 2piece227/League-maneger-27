@@ -12,9 +12,10 @@ import { Fantasy } from './fantasy';
 import { Loan } from './transfer';
 import { Life } from './life';
 import { StaffC } from './staff';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$$', 'App', 'Attributes', 'ClAuto', 'Clock', 'Coach', 'Contract', 'Data', 'Engine', 'Fantasy', 'Fmt', 'G', 'Ident', 'Inbox', 'Loan', 'MOCK', 'Market', 'Mutual', 'Player', 'Portal', 'Router', 'Sim', 'Store', 'Traits', 'UI', 'Views', 'World'] as const;
-export function link(env: any) { $ = env; flags.squad = true; }
+export function link(env: Env) { $ = env; flags.squad = true; }
 
 export const Squad: Dict = {
   CL_MAX: 10,
@@ -258,7 +259,7 @@ export const Squad: Dict = {
     const from = $.App.db.teams.find((t: any) => t.id === g.org), me = this.team(), top = this.toOvr(g.pa, g.role), q = this.q(g.org);
     const fee = $.Contract.r1(Math.max(.1, (.15 + Math.max(0, top - 60) * .045) * (q / 60) * ((g.age || 17) <= 17 ? 1.2 : 1)));
     const locked = q >= 80 && top >= 85;
-    const want = ((me.rep || 2) - (from.rep || 2)) * .12 + (this.q(me.id) - q) / 120 + ($.G.rand(g.id + me.id, 'pc') - .5) * .5;
+    const want = ((me.rep || 2) - (from!.rep || 2)) * .12 + (this.q(me.id) - q) / 120 + ($.G.rand(g.id + me.id, 'pc') - .5) * .5;
     return { from, fee, locked, willing: want > -.2, top };
   },
   poach(gid: any) {

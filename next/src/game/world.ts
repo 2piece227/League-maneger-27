@@ -5,9 +5,10 @@ import * as Res from '../rules/residency';
 import { openReport, showMessages, showNews, showResults } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { install as installDraft } from '../draft';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$', '$$', 'App', 'Attributes', 'AwardPost', 'Career', 'Champions', 'Coach', 'Community', 'Contract', 'CupDraft', 'Data', 'Faces', 'Fantasy', 'Fmt', 'G', 'Icons', 'Links', 'Live', 'Manager', 'Mastery', 'Match', 'MatchLock', 'Meta2', 'Music', 'Nav', 'Patch', 'Player', 'Portal', 'Register', 'Rel', 'Results', 'Rivalry', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Scrim', 'Season', 'Sim', 'SoloQ', 'Squad', 'Stats', 'Store', 'Traits', 'Transfer', 'Tutorial', 'UI', 'Views'] as const;
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 // ---------- js/clock.js ----------
 export const Clock: Dict = {
@@ -45,7 +46,7 @@ export const Draft: Dict = {
     const prev = this.st(), series = o.continueSeries && prev && prev.series ? prev.series : { key: o.key || (o.scrim ? 'scrim:' + o.scrim : 'practice:' + Clock.today() + ':' + opp.id), bo: o.bo || 1, games: [], ...(o.fixed ? { fixed: o.fixed } : {}) };
     const us = o.side || 'B', scrim = o.scrim || (o.continueSeries && prev && prev.scrim) || null;
     $.App.state.draft = this.make({ series, teams: us === 'B' ? { B: my.id, R: opp.id } : { B: opp.id, R: my.id }, us, mode: o.mode, official: !!o.key });
-    if (scrim) $.App.state.draft.scrim = scrim;
+    if (scrim) $.App.state.draft!.scrim = scrim;
     this.sel = null; this.selRole = null; this.left = this.TIME;
     if (typeof $.Music !== 'undefined') $.Music.decider($.App.state.draft);   // Bo5 5세트: 입장 음악
   },
@@ -162,7 +163,7 @@ export const News: Dict = {
     $.App.db.teams.flatMap((x: any) => x.players.map((p: any) => ({ p, t: x }))).filter(({ p, t: x }: any) => x.id !== t.id && !p.free && p.contractEnd && p.contractEnd > today && rumorDay(p) <= today)
       .sort((a: any, b: any) => $.Player.value(b.p, b.t) - $.Player.value(a.p, a.t)).slice(0, 6).forEach(({ p, t: x }: any) => {
         const to = $.App.db.teams.filter((y: any) => y.id !== x.id && !(typeof $.Fantasy !== 'undefined' && $.Fantasy.on() && y.id === $.App.state.teamId) && (y.rep || 2) >= (x.rep || 2) - 1)[Math.floor($.G.rand(p.id, 'rumor') * 6)] || $.App.db.teams[0];
-        out.push({ cat: 'transfer', date: rumorDay(p), title: `[이적설] ${p.name}, ${$.Sim.josa(x.short, '과', '와')} 계약 만료 앞두고 ${to.short} 관심설`, body: `${x.name}의 ${$.G.ROLE_KO[p.role]} ${p.name}(${p.age}세)의 계약이 ${p.contractEnd.replace(/-/g, '.')}에 끝납니다. 업계에서는 ${$.Sim.josa(to.name, '이', '가')} 영입을 검토하고 있다는 이야기가 나옵니다.`, pid: p.id, link: '#recruit-fa' });
+        out.push({ cat: 'transfer', date: rumorDay(p), title: `[이적설] ${p.name}, ${$.Sim.josa(x.short, '과', '와')} 계약 만료 앞두고 ${to!.short} 관심설`, body: `${x.name}의 ${$.G.ROLE_KO[p.role]} ${p.name}(${p.age}세)의 계약이 ${p.contractEnd.replace(/-/g, '.')}에 끝납니다. 업계에서는 ${$.Sim.josa(to!.name, '이', '가')} 영입을 검토하고 있다는 이야기가 나옵니다.`, pid: p.id, link: '#recruit-fa' });
       });
     } catch (e: any) { console.warn('[news] 기사 묶음 제외', e); }
     // 이적시장 오피셜 (다른 구단 AI 결과, 최근 30일)
@@ -449,7 +450,7 @@ export const Engine: Dict = {
     ($.App.state.jobs ||= []).push({ team: old.id, until: Clock.today() });
     $.App.state.teamId = t.id;
     $.App.state.applications = {};
-    $.App.state.rel = null; World.rel();
+    $.App.state.rel = null as any; World.rel();
     $.App.state.morale = {};
     $.App.state.squad = {}; $.App.state.clTable = null;   // 성장 기록(App.state.dev)은 리그 전체 선수 것이라 지우지 않는다 // 하부 선수단은 옛 구단에 남는다 (생성 유스는 소속(org)이 있어 그대로 둔다 — 비우면 리그 전체 아카데미가 사라졌다)
     $.Squad.apply();

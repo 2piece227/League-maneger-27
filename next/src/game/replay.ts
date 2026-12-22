@@ -2,9 +2,10 @@
 //   서버는 이 입력을 같은 엔진(tools/server/build-replay.js가 만든 묶음)으로 다시 돌려 승패를 확인한다
 //   계산은 tools/golden/record.js의 inputOf와 같다 (정답지 200판에서 옛 Sim.create가 실제로 쓴 값과 같다는 것을 확인한 식)
 import type { Dict } from '../engine/types';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['App', 'Coach', 'Cond', 'Draft', 'G', 'Mastery', 'Patch', 'Player', 'Rivalry', 'Schedule', 'Season', 'Sim', 'Stats', 'Style', 'Traits'] as const;
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 export function inputOf(S: any, gameNo: any) {
   const { Schedule, Season, Draft, Stats, G, Player, Traits, Mastery, Cond, Patch, Coach, Style, Rivalry } = $;

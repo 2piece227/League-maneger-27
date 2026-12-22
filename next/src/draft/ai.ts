@@ -7,9 +7,10 @@ import * as Res from '../rules/residency';
 import { part } from '../engine/types';
 import type { Dict } from '../engine/types';
 import type { DraftState } from './types';
-let $: any = {};   // 전역 묶음: 쓰는 순간에 읽는다 (브라우저는 전역을 늦게 찾는 Proxy, 서버는 그냥 객체)
+import type { Env } from '../core/env';
+let $ = {} as Env;   // 전역 묶음: 쓰는 순간에 읽는다 (브라우저는 전역을 늦게 찾는 Proxy, 서버는 그냥 객체)
 export const ENV = ['App', 'Champions', 'Stats', 'Mastery', 'Coach', 'Clock', 'Fmt', 'G', 'Patch', 'Meta2', 'Register', 'Sim', 'Style', 'Roster', 'Away'] as const;
-export function link(env: Dict) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 
 // 밴픽 규칙 · AI: Draft 객체에 덮어쓴다 (M · 캐시 · 화면 상태는 건드리지 않는다)

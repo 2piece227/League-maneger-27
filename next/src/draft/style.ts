@@ -2,8 +2,9 @@
 // 챔피언 · 조합 성향 (js/draft.js의 Style 1차 옮김)
 import { part } from '../engine/types';
 import type { Dict } from '../engine/types';
-let $: any = {};
-export function link(env: Dict) { $ = env; }
+import type { Env } from '../core/env';
+let $ = {} as Env;
+export function link(env: Env) { $ = env; }
 export const style = part({
   DIMS: { early: '초반', late: '후반', fight: '한타', pick: '끊기', split: '스플릿', poke: '포킹', engage: '이니시', peel: '보호' },
   ROLE_W: {

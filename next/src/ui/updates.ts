@@ -2,9 +2,10 @@
 //   1차 옮김 (tools/port/screens.py가 만듦): 옛 파일 본문을 그대로 installN() 안에 (전역은 $.이름). 옛 파일 자리에서 불러 계산 시점 · 순서가 같다
 import type { Dict } from '../engine/types';
 import { openNotice, openUpdates } from './react';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['Cloud', 'SaveSystem', 'Screens', 'UI', 'Views', 'Vote'] as const;
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 // ---------- js/updates.js ----------
 export function install1(this: any) {

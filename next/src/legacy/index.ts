@@ -8,9 +8,10 @@ import * as timeline from './timeline';
 export { dataFetch } from './source';
 export { legacyYear } from './mode';
 
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = [...new Set(['App', 'Clock', 'Engine', 'Inbox', 'MOCK', 'Market', 'Schedule', 'Store', 'Swiss', ...intl.ENV, ...mode.ENV, ...source.ENV, ...timeline.ENV])];
-export function link(env: any) { $ = env; [intl, mode, source, timeline].forEach(m => m.link(env)); }
+export function link(env: Env) { $ = env; [intl, mode, source, timeline].forEach(m => m.link(env)); }
 
 /** 새 커리어 상태에 넣을 값 */
 export const startState = (): Dict => mode.legacyYear() ? { legacy: { start: mode.legacyYear() } } : {};

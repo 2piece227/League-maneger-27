@@ -6,9 +6,10 @@ import { dataFetch } from '../legacy/source';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
 import { openRetired, showChallenges, showFreeAgents, showOffers, showRetired, showSearch, showShortlist, showTeams, showYouth } from '../ui/react';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$', '$$', 'App', 'Attributes', 'Awards', 'Career', 'Champions', 'Clock', 'Club', 'Contract', 'Data', 'Draft', 'Engine', 'Fame', 'Fantasy', 'Fmt', 'G', 'Inbox', 'Life', 'Mastery', 'Match', 'Persona', 'Player', 'Portal', 'Ranking', 'Results', 'Roster', 'Router', 'Schedule', 'Season', 'SoloQ', 'Squad', 'Store', 'Traits', 'Transfer', 'UI', 'Views'] as const;
-export function link(env: any) { $ = env; flags.recruit = true; }
+export function link(env: Env) { $ = env; flags.recruit = true; }
 
 // ---------- js/recruit.js ----------
 export const Recruit: Dict = {

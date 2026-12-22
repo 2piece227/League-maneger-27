@@ -5,9 +5,10 @@ import { openBallot, openVote, showAdmin, showContracts, showDone, showDraft, sh
 import type { Dict } from '../engine/types';
 import { flags, flatSeries } from '../game/flags';
 import { seriesAfter } from '../game/season';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$', '$$', 'Act', 'App', 'Awards', 'Away', 'Bonus', 'CStats', 'Career', 'Champions', 'Clock', 'Cloud', 'Club', 'CompResults', 'Cond', 'Contract', 'Coupon', 'CupDraft', 'Draft', 'Engine', 'Fantasy', 'Fmt', 'G', 'Inbox', 'JunglePet', 'Kit3', 'LMHash', 'LPL', 'Lapse', 'Lines', 'Live', 'Locker', 'Market', 'Mastery', 'Match', 'MatchLock', 'Meta2', 'Music', 'NAV', 'Nav', 'Neg', 'PStats', 'Packs', 'Patch', 'Persona', 'Player', 'Portal', 'Prospect', 'Ranking', 'Register', 'Rel', 'Results', 'Rift', 'Rivalry', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Scrim', 'Season', 'Sim', 'Sim3', 'SoloQ', 'Spells', 'Squad', 'Stats', 'Store', 'Style', 'Training', 'Traits', 'UI', 'Views', 'Vision', 'World'] as const;
-export function link(env: any) { $ = env; flags.pages = true; }
+export function link(env: Env) { $ = env; flags.pages = true; }
 
 // ---------- js/adminlog.js ----------
 export function install1() {

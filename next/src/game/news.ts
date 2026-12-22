@@ -2,12 +2,13 @@
 //   한 벌로 편 것: NewsGen.weekly(주간 결산 + 메타 기사, 옛 newsgen2) · NewsGen.after(순위 기준 이변 · 다른 팀 리뷰, 옛 newsgen2 — 옛 판은 afterOld) · metaWeek는 NewsGen 안으로
 //   그대로 감싸는 것: Season.recordSeries의 경기 뒤 기사 (라커룸 · 메타 기록 · 활동 기록과 같은 사슬이라 그 파일들을 옮길 때 한 벌로)
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['App', 'Champions', 'Clock', 'Draft', 'Engine', 'Fmt', 'G', 'Market', 'Match', 'PStats', 'Player', 'Results', 'Rivalry', 'Roster', 'Schedule', 'Season', 'Sim', 'Store'] as const;
 import type { Dict } from '../engine/types';
 import { flags, flatSeries } from './flags';
 import { seriesAfter } from './season';
-export function link(env: any) { $ = env; flags.news = true; }
+export function link(env: Env) { $ = env; flags.news = true; }
 
 // ---------- js/newsgen.js ----------
 export const NewsGen: Dict = {
@@ -56,7 +57,7 @@ export const NewsGen: Dict = {
     this.st().pwr[e.league] = R.map((x: any) => x.t.id);
     const mv = (id: any) => { const i = prev.indexOf(id), j = R.findIndex((x: any) => x.t.id === id); return i < 0 ? '' : i > j ? ` ▲${i - j}` : i < j ? ` ▼${j - i}` : ' -'; };
     const note = (x: any) => { const s = this.streak(x.t.id); return s >= 3 ? `${s}연승 중` : s <= -3 ? `${-s}연패 중` : ''; };
-    $.Market.post(`[파워랭킹] ${e.label} — 1위 ${R[0].t.short}, 2위 ${R[1].t.short}`, `${e.label} 개막에 맞춘 파워랭킹입니다.\n\n${R.map((x: any, i: any) => `${i + 1}. ${x.t.name}${mv(x.t.id)}${note(x) ? ' · ' + note(x) : ''}`).join('\n')}`, null);
+    $.Market.post(`[파워랭킹] ${e.label} — 1위 ${R[0]!.t.short}, 2위 ${R[1]!.t.short}`, `${e.label} 개막에 맞춘 파워랭킹입니다.\n\n${R.map((x: any, i: any) => `${i + 1}. ${x.t.name}${mv(x.t.id)}${note(x) ? ' · ' + note(x) : ''}`).join('\n')}`, null);
   },
   // ---------- 주간 결산 (월요일) ----------
   // 최종: 주간 결산 날 메타 기사도 (옛 newsgen2)

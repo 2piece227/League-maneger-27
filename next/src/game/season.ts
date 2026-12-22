@@ -9,9 +9,10 @@ import type { Dict } from '../engine/types';
 import { showRegister, showSwiss } from '../ui/react';
 import { flags } from './flags';
 import { recordsRate, recordsChampions } from './records';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$', '$$', 'App', 'BRACKETS', 'Career', 'Champions', 'Clock', 'Coach', 'Cond', 'CupDraft', 'Draft', 'Engine', 'Fantasy', 'Fmt', 'G', 'Ident', 'Inbox', 'Market', 'Mastery', 'Meta2', 'Player', 'Portal', 'Recap', 'Results', 'Rivalry', 'Roster', 'Schedule', 'Sim', 'Store', 'Talk', 'UI', 'Views'] as const;
-export function link(env: any) { $ = env; flags.season = true; }
+export function link(env: Env) { $ = env; flags.season = true; }
 // 시리즈 기록 뒤 처리 (옛 lockerui · newsgen · meta2 · actlog) — 각 모듈이 넣는다 (flatSeries일 때)
 export const seriesAfter: { locker: any; news: any; meta: any; act: any } = { locker: null, news: null, meta: null, act: null };
 

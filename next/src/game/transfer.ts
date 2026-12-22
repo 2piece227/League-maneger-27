@@ -6,9 +6,10 @@
 import { openLoan, openNoBuyout, openStoveOnly } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$', '$$', 'App', 'Awards', 'Board', 'Bonus', 'Clock', 'Club', 'Coach', 'Contract', 'Engine', 'Fame', 'Fin', 'Fmt', 'G', 'Inbox', 'Lapse', 'Life', 'MOCK', 'Market', 'Neg', 'PStats', 'Player', 'Prospect', 'Rel', 'Roster', 'Schedule', 'Season', 'Sim', 'Squad', 'Store', 'Stove', 'Trade', 'UI', 'World'] as const;
-export function link(env: any) { $ = env; flags.transfer = true; }
+export function link(env: Env) { $ = env; flags.transfer = true; }
 
 // (옛 genmove) 생성 선수 · 우리 팀
 const gen = () => $.Squad.gen(), my = () => $.App.state.teamId;
@@ -85,21 +86,21 @@ export const Transfer: Dict = {
       && $.Market.importOk(t, p, 'bo') && $.Club.wageRoom(t) > $.Contract.pay(p, s, t.league) * .5 && (typeof $.Fin === 'undefined' || c.buyout <= $.Fin.bal(t) * .6));   // 잔고의 60% 안에서만 (AI끼리 바이아웃과 같은 기준). 예전에는 잔고가 1.2배만 되면 80억 바이아웃도 바로 냈다
     if (!buyers.length) return;
     const t = buyers[Math.floor($.Engine.rnd('buyer') * buyers.length)], fee = c.buyout;
-    const starterThere = t.players.filter((x: any) => x.role === p.role).every((x: any) => $.Contract.score(x, t) < s), rel = typeof $.Rel !== 'undefined' ? $.Rel.of(p.id) : 50, mor = ($.World.morale()[p.id] || 0);
+    const starterThere = t!.players.filter((x: any) => x.role === p.role).every((x: any) => $.Contract.score(x, t) < s), rel = typeof $.Rel !== 'undefined' ? $.Rel.of(p.id) : 50, mor = ($.World.morale()[p.id] || 0);
     // 선수의 선택 = 계약 엔진: 새 팀 제안의 만족도 vs 지금 계약으로 남는 만족도 (+ 주전 · 관계 · 사기, 이적 요청 선수는 떠나는 쪽)
     const go = Deal.rate(p, t, $.Market.deal(p, t, 1.05)), cc = $.Contract.of(p, my);
     const stayR = Deal.rate(p, my, { ...cc, promise: cc.promise || 'none' }, 'renew') + ($.Contract.starter(p) ? .05 : 0) + (rel - 50) / 400 + mor * .01 - (listed[p.id] ? .25 : 0) - (starterThere ? .03 : 0);
     const agree = go > stayR + ($.Engine.rnd('agree') - .5) * .1;
-    const b: Dict = { id: 'b' + Date.now().toString(36) + p.id, dir: 'out', pid: p.id, from: my.id, to: t.id, fee, status: agree ? 'pending' : 'rejected', date: today, buyout: true };
+    const b: Dict = { id: 'b' + Date.now().toString(36) + p.id, dir: 'out', pid: p.id, from: my.id, to: t!.id, fee, status: agree ? 'pending' : 'rejected', date: today, buyout: true };
     this.bids().push(b);
     if (agree) {
       this.sell(b);
-      $.Inbox.push({ from: { name: `${t.short} 단장`, role: 'board' }, subject: `${t.short}, ${p.name} 바이아웃 ${$.Player.money(fee)} 지급`, priority: 'urgent', link: 'roster-contracts',
-        body: `${$.Sim.josa(t.name, '이', '가')} ${p.name}에게 ${starterThere ? '주전 자리를 약속하며 ' : ''}개인 조건을 제시했고, 선수가 동의했습니다. 계약서의 바이아웃 ${$.Player.money(fee)} 원을 지급했습니다.\n\n계약서 조항이라 구단은 이적을 막을 수 없습니다. 이적료는 구단 수입으로 들어옵니다.\n\n(핵심 선수를 지키려면 미리 재계약해 바이아웃 없는 핵심 플랜 계약으로 바꿔 두세요)` });
+      $.Inbox.push({ from: { name: `${t!.short} 단장`, role: 'board' }, subject: `${t!.short}, ${p.name} 바이아웃 ${$.Player.money(fee)} 지급`, priority: 'urgent', link: 'roster-contracts',
+        body: `${$.Sim.josa(t!.name, '이', '가')} ${p.name}에게 ${starterThere ? '주전 자리를 약속하며 ' : ''}개인 조건을 제시했고, 선수가 동의했습니다. 계약서의 바이아웃 ${$.Player.money(fee)} 원을 지급했습니다.\n\n계약서 조항이라 구단은 이적을 막을 수 없습니다. 이적료는 구단 수입으로 들어옵니다.\n\n(핵심 선수를 지키려면 미리 재계약해 바이아웃 없는 핵심 플랜 계약으로 바꿔 두세요)` });
     } else {
-      $.Inbox.push({ from: { name: p.name, role: 'player', photo: p.photo }, subject: `${p.name}, ${t.short}의 제안을 거절했습니다`, link: 'roster-contracts',
-        body: `감독님, ${$.Sim.josa(t.short, '이', '가')} 제 바이아웃을 내고 데려가겠다고 연락이 왔었어요. 그래도 저는 여기서 더 해 보고 싶어서 거절했습니다.` });
-      if (typeof $.Rel !== 'undefined') $.Rel.add(p.id, 2, `${t.short} 바이아웃 제안 거절`);
+      $.Inbox.push({ from: { name: p.name, role: 'player', photo: p.photo }, subject: `${p.name}, ${t!.short}의 제안을 거절했습니다`, link: 'roster-contracts',
+        body: `감독님, ${$.Sim.josa(t!.short, '이', '가')} 제 바이아웃을 내고 데려가겠다고 연락이 왔었어요. 그래도 저는 여기서 더 해 보고 싶어서 거절했습니다.` });
+      if (typeof $.Rel !== 'undefined') $.Rel.add(p.id, 2, `${t!.short} 바이아웃 제안 거절`);
     }
   },
   // 다른 구단으로 이적: 이적료 수입 + 새 팀 계약
@@ -108,11 +109,11 @@ export const Transfer: Dict = {
     const { p } = hit, t = $.App.db.teams.find((x: any) => x.id === b.to);
     b.fee = $.Contract.r1(b.fee * mult); b.status = 'done'; b.done = $.Clock.today();
     $.World.ledger().push({ date: $.Clock.today(), label: `${p.name} 이적료 수입`, amount: Math.round(b.fee * 1e8) });
-    $.Contract.sign(p.id, t.id, $.Market.deal(p, t, 1.05));   // 새 팀 계약도 계약 엔진의 표준 제안
+    $.Contract.sign(p.id, t!.id, $.Market.deal(p, t, 1.05));   // 새 팀 계약도 계약 엔진의 표준 제안
     if (typeof $.Fin !== 'undefined') $.Fin.add(t, 'transfer', -b.fee);
-    if (!b.buyout) $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name}, ${$.Sim.josa(t.short, '으로', '로')} 이적 확정`, body: `${$.Sim.josa(p.name, '이', '가')} 이적료 ${$.Player.money(b.fee)} 원에 ${$.Sim.josa(t.name, '으로', '로')} 떠납니다. 오피셜은 내일 발표됩니다.` });
+    if (!b.buyout) $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name}, ${$.Sim.josa(t!.short, '으로', '로')} 이적 확정`, body: `${$.Sim.josa(p.name, '이', '가')} 이적료 ${$.Player.money(b.fee)} 원에 ${$.Sim.josa(t!.name, '으로', '로')} 떠납니다. 오피셜은 내일 발표됩니다.` });
     const my = $.Roster.team();
-    $.Market.post(`[오피셜] ${p.name}, ${b.buyout ? '바이아웃으로 ' : ''}${my.short} 떠나 ${$.Sim.josa(t.short, '으로', '로')}`, `${my.name}의 ${$.G.ROLE_KO[p.role] || ''} ${$.Sim.josa(p.name, '이', '가')} ${b.buyout ? `바이아웃 ${$.Player.money(b.fee)} 원` : `이적료 ${$.Player.money(b.fee)} 원`}에 ${$.Sim.josa(t.name, '으로', '로')} 이적했습니다.`, p.id, 1);
+    $.Market.post(`[오피셜] ${p.name}, ${b.buyout ? '바이아웃으로 ' : ''}${my.short} 떠나 ${$.Sim.josa(t!.short, '으로', '로')}`, `${my.name}의 ${$.G.ROLE_KO[p.role] || ''} ${$.Sim.josa(p.name, '이', '가')} ${b.buyout ? `바이아웃 ${$.Player.money(b.fee)} 원` : `이적료 ${$.Player.money(b.fee)} 원`}에 ${$.Sim.josa(t!.name, '으로', '로')} 이적했습니다.`, p.id, 1);
   },
 
   // ---------- 최종 (덮어쓰기를 편 것) ----------
@@ -176,8 +177,8 @@ export const Loan: Dict = {
     const t = $.App.db.teams.find((x: any) => x.id === to), my = $.Roster.team();
     this.st()[p.id] = { to, from: my.id, start: $.Clock.today(), until, ovr0: p.ovr || 0, name: p.name, gen: !!p.gen };
     $.Squad.apply();
-    $.UI.toast(`${p.name} → ${t.short} 임대 (${until.slice(5).replace('-', '.')}까지)`, 3000);
-    $.Market.post(`[오피셜] ${p.name}, ${t.short}로 임대`, `${$.Sim.josa(my.name, '이', '가')} ${$.G.ROLE_KO[p.role]} ${$.Sim.josa(p.name, '을', '를')} ${$.Fmt.dayLabel(until)}까지 ${$.Sim.josa(t.name, '으로', '로')} 임대 보냈습니다. 출전 시간을 얻어 성장하기 위한 선택입니다.`, p.id);
+    $.UI.toast(`${p.name} → ${t!.short} 임대 (${until.slice(5).replace('-', '.')}까지)`, 3000);
+    $.Market.post(`[오피셜] ${p.name}, ${t!.short}로 임대`, `${$.Sim.josa(my.name, '이', '가')} ${$.G.ROLE_KO[p.role]} ${$.Sim.josa(p.name, '을', '를')} ${$.Fmt.dayLabel(until)}까지 ${$.Sim.josa(t!.name, '으로', '로')} 임대 보냈습니다. 출전 시간을 얻어 성장하기 위한 선택입니다.`, p.id);
   },
   // Squad.apply 뒤: 임대 중인 선수를 임대 팀 1군으로 옮긴다
   place() {

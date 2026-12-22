@@ -6,9 +6,11 @@
 import { openProtectedYouth } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags, flatSquad } from './flags';
-let $: any = {};
+import type { GameState } from '../types/game';
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['App', 'Clock', 'Club', 'Coach', 'Deal', 'Engine', 'Fame', 'Fmt', 'G', 'Inbox', 'LPL', 'Life', 'MOCK', 'Market', 'Mastery', 'Neg', 'Persona', 'Player', 'Roster', 'Router', 'Schedule', 'Sim', 'Squad', 'StaffC', 'Store', 'Trade', 'Traits', 'Transfer', 'UI', 'World'] as const;
-export function link(env: any) { $ = env; flags.contract = true; }
+export function link(env: Env) { $ = env; flags.contract = true; }
 
 // (옛 contract2 · genmove 공용) 팀에 있는 선수 · 생성 선수 · 우리 팀
 // 계약 장부 채우기 (install1에서 만든다)
@@ -27,7 +29,7 @@ export const Contract: Dict = {
   PROMISE: { starter: '주전 보장', rotation: '로테이션', none: '약속 없음' },
   BONUS: { league: '리그 우승', intl: '국제대회 진출', worlds: '월즈 우승' },
 
-  st() { const m = ($.App.state.market ||= {}); m.contracts ||= {}; m.moves ||= {}; m.neg ||= {}; return m; },
+  st() { const m = ($.App.state.market ||= {} as GameState['market']); m.contracts ||= {}; m.moves ||= {}; m.neg ||= {}; return m; },
   r1: (v: any) => Math.round(v * 10) / 10,
   endDay(t: any) { return t && t.league === 'LPL' ? '11-17' : '11-16'; },
   // 계약 기간 계산 기준일: 9월 이후(오프시즌) 계약은 올해 만료일부터, 시즌 중 계약은 작년 만료일부터 센다 → 1년 계약 = 다음 만료일까지
@@ -270,9 +272,9 @@ export const Lapse: Dict = {
     const L = this.of(pid), hit = $.Player.find(pid); if (!L || !hit) return;
     L.thanked = $.Clock.today();
     const t = $.App.db.teams.find((x: any) => x.id === L.team), p = hit.p, me = $.Roster.team();
-    if (silent && !(me && t.league === me.league) && (p.ovr || 0) < 85) return;   // 다른 리그 작별 기사는 정상급 선수만 (뉴스가 넘치지 않게)
-    $.Market.post(`[Thank you] ${t.short}, ${$.Sim.josa(p.name, '과', '와')} 작별`, `${$.Sim.josa(t.name, '이', '가')} 계약이 끝난 ${$.G.ROLE_KO[p.role] || ''} ${p.name}에게 작별 인사를 전했습니다. "${p.name} 선수, 그동안 ${t.short}에서 보여 준 모든 순간에 감사합니다. 앞날을 응원합니다." ${$.Sim.josa(p.name, '은', '는')} 이제 FA 시장에서 새 팀을 찾습니다.`, pid);
-    if (!silent && t.id === $.App.state.teamId) $.UI.toast(`${p.name} 선수에게 작별 인사를 전했습니다`, 3000);
+    if (silent && !(me && t!.league === me.league) && (p.ovr || 0) < 85) return;   // 다른 리그 작별 기사는 정상급 선수만 (뉴스가 넘치지 않게)
+    $.Market.post(`[Thank you] ${t!.short}, ${$.Sim.josa(p.name, '과', '와')} 작별`, `${$.Sim.josa(t!.name, '이', '가')} 계약이 끝난 ${$.G.ROLE_KO[p.role] || ''} ${p.name}에게 작별 인사를 전했습니다. "${p.name} 선수, 그동안 ${t!.short}에서 보여 준 모든 순간에 감사합니다. 앞날을 응원합니다." ${$.Sim.josa(p.name, '은', '는')} 이제 FA 시장에서 새 팀을 찾습니다.`, pid);
+    if (!silent && t!.id === $.App.state.teamId) $.UI.toast(`${p.name} 선수에게 작별 인사를 전했습니다`, 3000);
   },
   // 누군가와 계약하면 명단에서 뺀다
   signed(pid: any) { delete this.st()[pid]; },
@@ -639,8 +641,8 @@ export function install3() {
       if ((t.cl || []).some((p: any) => p.role === role)) return;
       let g = (t.academy || []).filter((x: any) => x.role === role).sort((a: any, b: any) => (b.ovr || 0) - (a.ovr || 0))[0], fresh = false;
       if (!g) { g = $.Squad.youth(t, `mycl-${$.Clock.today()}-${role}`, [17, 20], [52, 66], role); fresh = true; }
-      $.Squad.moves()[g.id] = 'cl'; did = true;
-      $.Inbox.push({ from: { name: '2군 코치', role: 'coach' }, subject: `2군 ${$.G.ROLE_KO[role] || role} 공백 — ${g.name} 콜업`, body: `2군 ${$.G.ROLE_KO[role] || role} 자리가 비어 ${fresh ? `새로 뽑은 유스 ${g.name}(${g.age}세)` : `아카데미의 ${g.name}(${g.age}세)`} 선수를 올렸습니다.\n\n(2군 화면의 '자동 충원'으로 끌 수 있습니다)` });
+      $.Squad.moves()[g!.id] = 'cl'; did = true;
+      $.Inbox.push({ from: { name: '2군 코치', role: 'coach' }, subject: `2군 ${$.G.ROLE_KO[role] || role} 공백 — ${g!.name} 콜업`, body: `2군 ${$.G.ROLE_KO[role] || role} 자리가 비어 ${fresh ? `새로 뽑은 유스 ${g!.name}(${g!.age}세)` : `아카데미의 ${g!.name}(${g!.age}세)`} 선수를 올렸습니다.\n\n(2군 화면의 '자동 충원'으로 끌 수 있습니다)` });
     });
     return did;
   };

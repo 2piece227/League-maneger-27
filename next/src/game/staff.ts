@@ -5,9 +5,10 @@
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
 import { openCoachFire, openCoachPreOffer, openCoachTerms, showCoachFind } from '../ui/react';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$', 'App', 'Career', 'Clock', 'Club', 'Coach', 'CoachMkt', 'Contract', 'Engine', 'Fame', 'Fmt', 'G', 'Ident', 'Inbox', 'KEEP_ACTS', 'Market', 'Player', 'Roster', 'Router', 'Sim', 'Squad', 'Store', 'UI', 'Views', 'World'] as const;
-export function link(env: any) { $ = env; flags.staff = true; }
+export function link(env: Env) { $ = env; flags.staff = true; }
 
 // ---------- js/staffc.js ----------
 export const StaffC: Dict = {

@@ -6,9 +6,10 @@ import { legacyYear, stateYear } from '../legacy/mode';
 import { syncEra } from '../legacy/source';
 import type { Dict } from '../engine/types';
 import { upgrade, SAVE_VERSION } from '../save/migrate';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['App', 'Clock', 'Cloud', 'Draft', 'Engine', 'Fantasy', 'LZString', 'Live', 'Neg', 'Screens', 'Season', 'Sim', 'SoloQ', 'Transfer', 'UI'] as const;
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 // ---------- js/save.js ----------
 export const Store: Dict = {

@@ -7,11 +7,11 @@ import { style, link as linkStyle } from './style';
 import { draftAI, link as linkAI, ENV } from './ai';
 export { ENV };
 type Obj = Record<string, unknown>;
-import { lazyGlobals } from '../core/env';
+import { lazyGlobals, type Env } from '../core/env';
 export const globalEnv = (extra: Obj = {}): Obj => lazyGlobals(ENV, extra);
 export function install(Draft: Obj, Style: Obj, env?: Obj) {
   Object.assign(Style, style, { cache: {} });
   Object.assign(Draft, draftAI, { _meta: null, _tier: null });
   const e = env ? { ...env, Style } : globalEnv({ Style });
-  linkStyle(e); linkAI(e);
+  linkStyle(e as Env); linkAI(e as Env);
 }

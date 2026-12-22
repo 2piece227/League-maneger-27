@@ -5,16 +5,18 @@ import { addRookies, realRetire } from '../legacy/timeline';
 import { openMutual } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
-let $: any = {};
+import type { GameState } from '../types/game';
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$', 'App', 'Attributes', 'Career', 'Clock', 'Coach', 'Contract', 'Data', 'Deal', 'Engine', 'Fmt', 'G', 'Ident', 'Inbox', 'Market', 'Neg', 'Persona', 'Player', 'Rel', 'Roster', 'Schedule', 'Sim', 'Squad', 'Store', 'UI', 'World'] as const;
-export function link(env: any) { $ = env; flags.life = true; }
+export function link(env: Env) { $ = env; flags.life = true; }
 
 // ---------- js/life.js ----------
 export const Life: Dict = {
   ENLIST_MIN: 2027,          // 유예: 가장 빠른 입대 시즌
   SERVICE_DAYS: 548,         // 18개월
   BACK: [.10, .25],          // 전역 뒤 복귀 확률 (입대 전 OVR 85 이상이면 뒤쪽)
-  st() { const s = ($.App.state.life ||= {}); ['retired', 'service', 'dance', 'mil', 'coaches', 'rookies', 'ask'].forEach((k: any) => s[k] ||= {}); return s; },
+  st() { const s = ($.App.state.life ||= {} as GameState['life']); ['retired', 'service', 'dance', 'mil', 'coaches', 'rookies', 'ask'].forEach((k: any) => s[k] ||= {}); return s; },
   r(...k: any[]) { return $.G.rand(($.App.state.seed || '') + ':life:' + k.join(':'), 'lf'); },
   year(d: any) { return +String(d).slice(0, 4); },
 

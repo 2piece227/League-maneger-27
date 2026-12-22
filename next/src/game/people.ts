@@ -6,9 +6,10 @@ import { openMeeting } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { showCupDraft, showCupGroups } from '../ui/react';
 import { flags } from './flags';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['App', 'Awards', 'Away', 'Career', 'Champions', 'Clock', 'Cond', 'Draft', 'Engine', 'Fame', 'Fmt', 'G', 'Inbox', 'Life', 'Links', 'Market', 'Nav', 'Persona', 'Player', 'Portal', 'Recap', 'Results', 'Rivalry', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Season', 'Sim', 'StaffC', 'Store', 'UI', 'Views', 'World'] as const;
-export function link(env: any) { $ = env; flags.people = true; }
+export function link(env: Env) { $ = env; flags.people = true; }
 
 // ---------- js/scrim.js ----------
 export const Scrim: Dict = {
@@ -561,7 +562,7 @@ export const Community: Dict = {
     const S = $.App.state.season || {}; if (!w || !l) return {};
     // 기사 날짜(당일 · 전날)에 열린 그 두 팀의 경기를 일정에서 찾아 그 경기의 기록을 쓴다
     //   예전에는 같은 두 팀의 아무 기록이나 집어 와서, 지난 맞대결에 뛴 선수(로스터에 없는 선수)가 POG로 칭찬받았다 (베타 제보: 카림이 뛰었는데 오너 칭찬)
-    const days = [x.date, $.Store.addDays(x.date, -1)], ms = ($.Schedule.all || []).filter((m: any) => [m.t1, m.t2].includes(w.id) && [m.t1, m.t2].includes(l.id) && days.includes(m.t.slice(0, 10)) && S[m.id] && (S[m.id].games || []).length);
+    const days = [x.date, $.Store.addDays(x.date, -1)], ms = ($.Schedule.all || []).filter((m: any) => [m.t1, m.t2].includes(w.id) && [m.t1, m.t2].includes(l.id) && days.includes(m.t.slice(0, 10)) && S[m.id] && (S[m.id]!.games || []).length);
     const hit = ms.length ? S[ms[ms.length - 1].id] : null;
     let pog: any = null, pogc: any = null, kda: any = null, min: any = null, gap: any = null, comeback = false;
     if (hit) {
@@ -575,7 +576,7 @@ export const Community: Dict = {
       // '○○ 차이': 이긴 팀과 진 팀의 포지션별 (킬+어시−데스) 차이가 가장 큰 라인
       const diff = [0, 0, 0, 0, 0]; hit.games.forEach((g: any) => { const st = g.s || g.stats || [], wb = (g.teams || {}).B === w.id; if (st.length !== 10) return; for (let r = 0; r < 5; r++) { const a = st[wb ? r : r + 5], b = st[wb ? r + 5 : r], v = (q: any) => q[2] + q[4] * .6 - q[3]; diff[r]! += v(a) - v(b); } });
       const gi = diff.indexOf(Math.max(...diff)); if (diff[gi]! >= 6) gap = ['탑', '정글', '미드', '바텀', '서폿'][gi];
-      comeback = hit.games.length >= 3 && hit.games[0].win && hit.games[0].win !== w.id;
+      comeback = (hit.games.length >= 3 && hit.games[0]!.win && hit.games[0]!.win !== w.id) as boolean;
     }
     const strk = (id: any) => { try { const L = $.Results.forTeam(id); let n = 0, sgn = 0; for (let i = L.length - 1; i >= 0; i--) { const v = $.Results.won(L[i], id) ? 1 : -1; if (!sgn) sgn = v; if (v !== sgn) break; n++; } return sgn * n; } catch (e: any) { return 0; } };
     const sw = strk(w.id), sl = strk(l.id);

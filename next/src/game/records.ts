@@ -5,9 +5,10 @@
 import { showChampStats, showPlayerStats } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$', '$$', 'App', 'AwardPost', 'Champions', 'Clock', 'Draft', 'Engine', 'G', 'Inbox', 'Market', 'Player', 'Portal', 'PPCareer', 'Rel', 'Results', 'Roster', 'Router', 'Schedule', 'Season', 'Sim', 'SoloQ', 'UI', 'Views', 'World'] as const;
-export function link(env: any) { $ = env; flags.records = true; }
+export function link(env: Env) { $ = env; flags.records = true; }
 
 // ---------- js/awards.js ----------
 export const Awards: Dict = {
@@ -144,7 +145,7 @@ export const Awards: Dict = {
       const pts = champs.filter(([, w]: any) => w === t.id).reduce((a: any, [id]: any) => a + (PTS[this.base(id)] || 1), 0);
       const ms = ($.Results.list || []).filter((m: any) => (m.t1 === t.id || m.t2 === t.id) && String(m.e).startsWith(Y + ':') && m.w), wr = ms.length ? ms.filter((m: any) => (m.w === 1 ? m.t1 : m.t2) === t.id).length / ms.length : 0;
       return { t, v: pts + wr * 4 };
-    }).sort((a: any, b: any) => b.v - a.v)[0].t;
+    }).sort((a: any, b: any) => b.v - a.v)[0]!.t;
     const myCoach = coy.id === $.App.state.teamId && !$.App.state.unemployed, coach = myCoach ? ($.App.state.manager || {}).name || '감독' : $.Draft.coach(coy).name || `${coy.short} 감독`;
     s.gala[Y] = { poy, roty, coy: coy.id, date: $.Clock.today() };
     this.give(poy, Y, 'mvp', `${Y} LCK 올해의 선수`); if (roty) this.give(roty, Y, 'roty', `${Y} LCK 신인상`);
@@ -365,7 +366,7 @@ $.Engine.on(() => {
 $.Engine.on(() => {
   const Y = $.Schedule.season && $.Schedule.season(); if (!Y || ($.App.state.pruned2 || 0) >= Y - 2) return;
   const my = $.App.state.teamId, S = $.App.state.season || {};
-  ($.Schedule.all || []).forEach((m: any) => { if (m.year >= Y - 1 || m.t1 === my || m.t2 === my) return; const r = S[m.id]; if (r && r.games) delete r.games; });
+  ($.Schedule.all || []).forEach((m: any) => { if (m.year >= Y - 1 || m.t1 === my || m.t2 === my) return; const r = S[m.id]; if (r && r.games) delete (r as Dict).games; });
   $.App.state.pruned2 = Y - 2;
 });
 

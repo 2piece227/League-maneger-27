@@ -3,9 +3,10 @@
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 import { showRelations } from '../ui/react';
 import type { Dict } from '../engine/types';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['App', 'Clock', 'Cond', 'Contract', 'Draft', 'Fmt', 'G', 'Mastery', 'Meet', 'Portal', 'Rel', 'Roster', 'Season', 'UI', 'Views', 'World'] as const;
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 // ---------- js/fame.js ----------
 export const Fame: Dict = {

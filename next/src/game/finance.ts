@@ -4,9 +4,11 @@
 //     — 등록 순서가 하루 처리 순서라 결과가 바뀌지 않게. 확인: node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --next finance
 //   전역은 $.이름으로 읽는다 (core/env.ts). 화면 코드(재정 화면 굿즈 상위)는 10단계에서 화면 모듈로
 import type { Dict } from '../engine/types';
-let $: any = {};
+import type { GameState } from '../types/game';
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['App', 'G', 'Fame', 'Club', 'Store', 'Clock', 'Roster', 'World', 'Inbox', 'Player', 'Schedule', 'Coach', 'Fmt', 'Market', 'Away', 'Engine', 'Season', 'Sim', 'Awards', 'Fantasy', 'FameDyn', 'Persona', 'UI', 'MatchLock'] as const;
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 export const Fin: Dict = {
   // 모기업 형태: parent 대기업 지원형 · investor 투자 유치형 · self 자립형
@@ -28,7 +30,7 @@ export const Fin: Dict = {
   ],
   OWNER_SPON: { 'dplus-kia': 'Kia', 'kiwoom-drx': 'Kiwoom Securities' },   // 실제 명단이 비어 있는 팀: 팀 이름에 들어 있는 네이밍 스폰서만
   names: {},
-  st() { const s = ($.App.state.fin ||= {}); ['bal', 'last', 'neg', 'spon', 'srch'].forEach((k: any) => s[k] ||= {}); return s; },
+  st() { const s = ($.App.state.fin ||= {} as GameState['fin']); ['bal', 'last', 'neg', 'spon', 'srch'].forEach((k: any) => s[k] ||= {}); return s; },
   r(...k: any[]) { return $.G.rand(($.App.state.seed || '') + ':fin:' + k.join(':'), 'fn'); },
   owner(t: any) { return this.OWNER[t.id] || (t.league === 'LPL' ? 'parent' : t.league === 'LCK' ? 'parent' : 'investor'); },
   fame(t: any) { return typeof $.Fame !== 'undefined' ? $.Fame.team(t) : 50; },
@@ -409,11 +411,11 @@ export function install2() {
       const o = pool[Math.floor(Fin.r('rbo', today) * pool.length)] || $.App.db.teams.find((x: any) => x.id !== t.id);
       const p = Math.max(.2, Math.min(.8, .5 + ($.Season.power(t) - $.Season.power(o)) / 40)), fee = 1, prize = 1.5, day = $.Away.nextFree(today, 6), dl = $.Fmt.dayLabel(day);
       $.Inbox.push({ from: { name: 'Red Bull 이스포츠', role: 'board' }, subject: `Red Bull League of Its Own ${today.slice(0, 4)} 초청`, priority: 'todo', ctx: { slot: i, ledger: 'Red Bull 초청전', date: day, on: $.Store.addDays(day, -1) },
-        body: `레드불이 주관하는 초청전 'Red Bull League of Its Own'에 ${$.Sim.josa(t.name, '을', '를')} 초대합니다.\n\n일정: ${dl} (그날은 선수단 전원 일정 — 훈련 · 스크림 없음)\n상대: ${o.name} (${o.league})\n출전료 ${Fin.money(fee)} · 승리 상금 ${Fin.money(prize)}\n\n쇼매치라 순위에는 영향이 없지만, 팬들과 스폰서가 크게 주목하는 무대입니다. 선수들은 조금 지칩니다.`,
+        body: `레드불이 주관하는 초청전 'Red Bull League of Its Own'에 ${$.Sim.josa(t.name, '을', '를')} 초대합니다.\n\n일정: ${dl} (그날은 선수단 전원 일정 — 훈련 · 스크림 없음)\n상대: ${o!.name} (${o!.league})\n출전료 ${Fin.money(fee)} · 승리 상금 ${Fin.money(prize)}\n\n쇼매치라 순위에는 영향이 없지만, 팬들과 스폰서가 크게 주목하는 무대입니다. 선수들은 조금 지칩니다.`,
         choices: [
           { label: '참가한다', odds: p, outcomes: [
-            { act: 'rbEv', arg: 'win', fx: { money: Math.round((fee + prize) * 1e8), fans: 4, board: 2, moraleAll: 1 }, reply: `${dl} 초청전에서 ${$.Sim.josa(o.short, '을', '를')} 꺾었습니다! 레드불 무대에서 이겨 팬들이 열광합니다.` },
-            { act: 'rbEv', arg: 'lose', fx: { money: Math.round(fee * 1e8), fans: 1 }, reply: `${dl} 초청전에서 ${o.short}에 졌습니다. 그래도 팬들은 즐거운 쇼매치였다고 합니다.` }] },
+            { act: 'rbEv', arg: 'win', fx: { money: Math.round((fee + prize) * 1e8), fans: 4, board: 2, moraleAll: 1 }, reply: `${dl} 초청전에서 ${$.Sim.josa(o!.short, '을', '를')} 꺾었습니다! 레드불 무대에서 이겨 팬들이 열광합니다.` },
+            { act: 'rbEv', arg: 'lose', fx: { money: Math.round(fee * 1e8), fans: 1 }, reply: `${dl} 초청전에서 ${o!.short}에 졌습니다. 그래도 팬들은 즐거운 쇼매치였다고 합니다.` }] },
           { label: '이번에는 사양한다', act: 'rbEv', arg: 'no', fx: { board: -1 }, reply: '레드불이 아쉬워했습니다.' },
         ] });
     } catch (e: any) { console.warn('[rb]', e); }

@@ -1,17 +1,19 @@
 // 패치 · 메타 변화 (3.0.0 7단계): 옛 js/patch.js + meta2.js
 //   그대로 감싸는 것: Patch의 CStats.load · Sim.create(경기 엔진 쪽 정리 때) · meta2의 Draft.share · metaNow · metaMap (밴픽 모듈 쪽 정리 때) · Season.recordSeries의 메타 기록 (라커룸 · 뉴스 · 활동 기록과 같은 사슬이라 10단계에서 함께)
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
-let $: any = {};
+import type { GameState } from '../types/game';
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['App', 'CStats', 'Champions', 'Clock', 'Coach', 'Draft', 'Engine', 'Fmt', 'G', 'Inbox', 'Market', 'Mastery', 'Player', 'Roster', 'Schedule', 'Season', 'Sim', 'Stats', 'Store'] as const;
 import { rulesAt, rulesOf } from '../rules';
 import type { Dict } from '../engine/types';
 import { flags, flatSeries } from './flags';
 import { seriesAfter } from './season';
-export function link(env: any) { $ = env; flags.meta = true; }
+export function link(env: Env) { $ = env; flags.meta = true; }
 
 // ---------- js/patch.js ----------
 export const Patch: Dict = {
-  st() { const s = ($.App.state.patch ||= { list: [], adj: {} }); s.adj ||= {}; s.data ||= {}; s.list ||= []; return s; },
+  st() { const s = ($.App.state.patch ||= { list: [], adj: {} } as unknown as GameState['patch']); s.adj ||= {}; s.data ||= {}; s.list ||= []; return s; },
   adj(c: any) { return this.st().adj[c] || 0; },
   // 경기 엔진이 쓰는 챔피언 강도 (패치 방향 + 숨은 카드)
   pow(c: any, role: any) { return this.adj(c) + (typeof Meta2 !== 'undefined' ? Meta2.sleepPow(c, role) : 0); },
@@ -241,7 +243,7 @@ export const Meta2: Dict = {
       if (!x.by && $.G.rand(($.App.state.seed || '') + today + x.c, 'sd') < .14) {
         const T = $.App.db.teams.filter((t: any) => t.id !== $.App.state.teamId && ['LCK', 'LPL', 'LEC', 'LCS'].includes(t.league)), w = T.map((t: any) => this.iq(t)), tot = w.reduce((a: any, b: any) => a + b, 0);
         let v = $.G.rand(($.App.state.seed || '') + today + x.c, 'sdt') * tot, pick = T[0]; for (let i = 0; i < T.length; i++) { v -= w[i]; if (v <= 0) { pick = T[i]; break; } }
-        x.by = pick.id; (s.know[pick.id] ||= {})[this.key(x.c, x.role)] = 1;
+        x.by = pick!.id; (s.know[pick!.id] ||= {})[this.key(x.c, x.role)] = 1;
       }
       // 우리 팀 발견: 분석력 + 스크림
       if (mine && !$.App.state.unemployed && !this.knows(mine, x) && $.G.rand(($.App.state.seed || '') + today + x.c, 'sme') < .03 + this.iq(mine) * .18) {

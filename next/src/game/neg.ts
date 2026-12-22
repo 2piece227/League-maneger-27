@@ -5,9 +5,10 @@
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
 import { openCoachContract, openCoachRenewal, openNegotiation } from '../ui/react';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$', '$$', 'App', 'Awards', 'Bonus', 'Clock', 'Club', 'Contract', 'Deal', 'Engine', 'Fame', 'Fin', 'Fmt', 'G', 'Inbox', 'Life', 'Market', 'Persona', 'Player', 'Prospect', 'Rel', 'Roster', 'Router', 'Schedule', 'Season', 'Sim', 'Squad', 'Store', 'Trade', 'Transfer', 'UI', 'World'] as const;
-export function link(env: any) { $ = env; flags.neg = true; }
+export function link(env: Env) { $ = env; flags.neg = true; }
 
 // ---------- js/negotiate.js ----------
 export const Neg: Dict = {

@@ -5,9 +5,10 @@ import type { Dict } from '../engine/types';
 import { legacyYear } from './mode';
 import { past } from './source';
 
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['App', 'Schedule', 'Season'] as const;
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 const LEAGUES = ['LCK', 'LPL', 'LEC', 'LCS'];
 const eventOf = (id: string) => $.Schedule.byEvent && $.Schedule.byEvent[id];

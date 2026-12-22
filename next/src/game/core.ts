@@ -9,9 +9,10 @@ import { released } from '../legacy/timeline';
 import { rulesAt } from '../rules';
 import { openProfile, openResume, showCalendar, showCompare, showCondition, showFixtures, showMatchHistory, showNextMatch, showOpponent, showOtherTeams, showPlayTime, showProfile, showRecord, showReputation, showRoster, showSaves, showSettings, showStandings } from '../ui/react';
 import type { Dict } from '../engine/types';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$', '$$', 'App', 'Avatar', 'Awards', 'Board', 'Bonus', 'CStats', 'Clock', 'Coach', 'CompResults', 'Cond', 'Contract', 'CupDraft', 'Draft', 'Faces', 'Fame', 'Fantasy', 'Fmt', 'FzAI', 'G', 'GameStubs', 'Growth', 'Icons', 'Kits', 'LPL', 'Lapse', 'Life', 'Mastery', 'Meet', 'Mutual', 'Neg', 'Packs', 'Patch', 'Persona', 'Play', 'Portal', 'Rel', 'Retired', 'Rivalry', 'Router', 'SaveSystem', 'Season', 'SetUI', 'Settings', 'Sim', 'Sim3', 'Skills', 'SoloQ', 'Squad', 'Store', 'Style', 'Trade', 'Training', 'Transfer', 'UI', 'Views', 'World'] as const;
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 // ---------- js/attributes.js ----------
 export const Attributes: Dict = {
@@ -788,7 +789,7 @@ export const Career: Dict = {
   // 진행 중에는 저장된 관계 수치(World), 처음에는 배경·평판으로 정한 값
   relations(m: any) {
     const r = $.App.state.rel;
-    if (r) return Object.entries($.World.KEYS).map(([k, l]: any) => [l, Math.round(r[k])]);
+    if (r) return Object.entries($.World.KEYS).map(([k, l]: any) => [l, Math.round(r[k]!)]);
     return this.baseRelations(m);
   },
   baseRelations(m: any) {
@@ -877,7 +878,7 @@ export const Career: Dict = {
     await $.Portal.ready;
     const today = this.today();
     const list = $.App.db.teams.map((t: any) => ({ t, st: Manager.jobStatus(t, today) }));
-    if (!this.selTeam) this.selTeam = (list.find((x: any) => Manager.canApply(x.st)) || list[0]).t.id;
+    if (!this.selTeam) this.selTeam = (list.find((x: any) => Manager.canApply(x.st)) || list[0])!.t.id;
     showOtherTeams(el, this, list);
   },
   applyModal(t: any, redraw: any) {

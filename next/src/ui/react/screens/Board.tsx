@@ -44,13 +44,13 @@ export function MeetingRoom({ meet }: { meet: Game }) {
   const name = (App.state.manager || {}).name || '감독', options: Game[] = D.done || D.busy ? [] : meet.opts();
   return (
     <div className={cx('bm', first && !D.done && 'bm-full')}>
-      <header className="bm-hd"><TeamLogo team={t} size="bm-logo" /><div><b>{first ? (D.legacy ? '이사회 정기 회의' : '부임 첫 이사회 미팅') : season ? '새 시즌 이사회 회의' : '이사회 회의실'}</b><span>{`${t.name} · ${renew ? '감독 재계약' : season ? '시즌 목표' : '감독 계약 조건'}`}</span></div>
+      <header className="bm-hd"><TeamLogo team={t} size="bm-logo" /><div><b>{first ? (D.legacy ? '이사회 정기 회의' : '부임 첫 이사회 미팅') : season ? '새 시즌 이사회 회의' : '이사회 회의실'}</b><span>{`${t!.name} · ${renew ? '감독 재계약' : season ? '시즌 목표' : '감독 계약 조건'}`}</span></div>
         <div className="bm-steps">{D.agenda.map((a: string, i: number) => <i key={a} className={D.agreed[a] || (a === 'sign' && D.done) ? 'ok' : i === D.step && !D.done ? 'now' : ''}>{AGENDA[a]}</i>)}</div>
         <div className="bm-trust"><small>이사회 신뢰</small><b>{Math.round(World.rel().board)}</b>{D.mood !== 0 && <em className={D.mood > 0 ? 'pos' : 'neg'}>{(D.mood > 0 ? '+' : '') + D.mood}</em>}</div></header>
       <div className="bm-body">
         <section className="bm-room">
           <div className="bm-table">
-            <div className="bm-seat b"><span className="bm-av" style={{ '--c': t.color || '#3a4a6a' } as React.CSSProperties}>대표</span><div><b>{t.short + ' 대표이사'}</b><small>이사진 4명 배석</small></div><em className={cx('bm-mood', moodCls)}>{mood}</em></div>
+            <div className="bm-seat b"><span className="bm-av" style={{ '--c': t!.color || '#3a4a6a' } as React.CSSProperties}>대표</span><div><b>{t!.short + ' 대표이사'}</b><small>이사진 4명 배석</small></div><em className={cx('bm-mood', moodCls)}>{mood}</em></div>
             <div className="bm-seat m"><div><b>{name}</b><small>감독</small></div><span className="bm-av me">{name.slice(0, 1)}</span></div>
           </div>
           <div className="bm-log" ref={log}>{D.log.map((x: Game, i: number) => <div key={i} className={cx('bm-say', x.who, x.mood > 0 ? 'up' : x.mood < 0 && 'down')}><p dangerouslySetInnerHTML={{ __html: x.text }} /></div>)}{D.busy && <div className="bm-say b typing"><p><i /><i /><i /></p></div>}</div>

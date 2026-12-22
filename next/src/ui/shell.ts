@@ -6,9 +6,10 @@ import { flags, flatSeries } from '../game/flags';
 import { seriesAfter } from '../game/season';
 import { sqx } from '../game/contract';
 import { mountSettings, openHotkeyHelp, openPhotoPick, openSearch } from './react';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$', '$$', 'Act', 'App', 'Avatar', 'Backup', 'BigStore', 'Clock', 'Cloud', 'Cond', 'CupDraft', 'Data', 'Draft', 'Engine', 'FameDyn', 'Fantasy', 'Fin', 'FzEvent', 'G', 'LMHash', 'Live', 'Match', 'Music', 'NAV', 'Nav', 'Online', 'Packs', 'Play', 'Player', 'Portal', 'Ranking', 'Results', 'Rivalry', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Screens', 'Scrim', 'Season', 'Settings', 'Sim3', 'Squad', 'StaffC', 'Stats', 'Tutorial', 'UI', 'Updates', 'Vote', 'Wallet'] as const;
-export function link(env: any) { $ = env; flags.shell = true; }
+export function link(env: Env) { $ = env; flags.shell = true; }
 
 // ---------- js/imgfix.js ----------
 export function install1() {
@@ -378,11 +379,11 @@ const MatchLock: Dict = {
   },
   // 하위 탭 자리에 보이는 진행 표시
   bar(route: any) {
-    const D = $.App.state.draft, my = $.Roster.team(), opp = $.Draft.side(D, D.us === 'B' ? 'R' : 'B');
-    const m = D.official && ($.Schedule.all || []).find((x: any) => x.id === D.series.key), title = D.official ? (m && ($.Schedule.eventOf(m) || {}).label) || '공식전' : '스크림';
+    const D = $.App.state.draft, my = $.Roster.team(), opp = $.Draft.side(D, D!.us === 'B' ? 'R' : 'B');
+    const m = D!.official && ($.Schedule.all || []).find((x: any) => x.id === D!.series.key), title = D!.official ? (m && ($.Schedule.eventOf(m) || {}).label) || '공식전' : '스크림';
     const steps = [['match-draft', '밴픽·전술'], ['match-live', '경기'], ['match-locker', '라커룸']];
     const rv = $.Rivalry.of(my.id, opp.id);
-    return `<span class="ml-title"><b>${$.UI.esc(title)}</b>${rv ? ` <em class="ml-rv">⚔ ${$.UI.esc(rv.name)}</em>` : ''} ${$.UI.esc(my.short)} vs ${$.UI.esc(opp.short)} · ${D.series.fixed ? `${D.series.fixed}판 중 ${D.game}판` : D.series.bo > 1 ? `Bo${D.series.bo} ${D.game}세트` : '단판'}</span>
+    return `<span class="ml-title"><b>${$.UI.esc(title)}</b>${rv ? ` <em class="ml-rv">⚔ ${$.UI.esc(rv.name)}</em>` : ''} ${$.UI.esc(my.short)} vs ${$.UI.esc(opp.short)} · ${D!.series.fixed ? `${D!.series.fixed}판 중 ${D!.game}판` : D!.series.bo > 1 ? `Bo${D!.series.bo} ${D!.game}세트` : '단판'}</span>
       ${steps.map(([r, l]: any) => `<span class="ml-step ${r === route ? 'on' : ''}">${l}</span>`).join('')}
       <span class="ml-note">경기가 끝나면 다른 화면으로 이동할 수 있습니다</span>`;
   },

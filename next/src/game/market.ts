@@ -5,9 +5,10 @@
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
 import * as Res from '../rules/residency';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['App', 'Champions', 'Clock', 'Club', 'Coach', 'Contract', 'Deal', 'Engine', 'Fame', 'Fin', 'Fmt', 'G', 'Inbox', 'Lapse', 'Neg', 'Persona', 'Player', 'Rivalry', 'Roster', 'Schedule', 'Sim', 'Squad', 'StaffC', 'Store', 'Surplus'] as const;
-export function link(env: any) { $ = env; flags.market = true; }
+export function link(env: Env) { $ = env; flags.market = true; }
 
 const teamOf = (pid: any) => { const h = $.Player.find(pid); return h && !h.p.free ? h : null; };
 
@@ -121,7 +122,7 @@ export const Market: Dict = {
   // 스토브: 주전보다 확실히 나은 FA가 감당되면 제안 (육성형은 21세 이하 유망주를 더 반긴다). 한 포지션 2명까지
   upgrade(t: any, sty: any, today: any) {
     if (this.rnd(t.id, today, 'upg') > (sty === 'contend' ? .35 : .25)) return false;
-    const F = this.fa(), free = $.App.db.free.players;
+    const F = this.fa(), free = $.App.db.free!.players;
     for (const role of $.G.ROLES) {
       if (t.players.filter((x: any) => x.role === role).length >= 2 || (typeof Stove !== 'undefined' && Stove.incoming(t, role, today))) continue;
       const st = t.players.filter((x: any) => x.role === role).sort((a: any, b: any) => (b.ovr || 0) - (a.ovr || 0))[0]; if (!st) continue;
@@ -151,7 +152,7 @@ export const Market: Dict = {
     return true;
   },
   shopBase(today: any) {
-    const stove = this.stove(today), free = $.App.db.free.players, F = this.fa();
+    const stove = this.stove(today), free = $.App.db.free!.players, F = this.fa();
     let changed = false;
     this.ai().forEach((t: any) => {
       const n = (r: any) => t.players.filter((x: any) => x.role === r).length, asked = (r: any) => Object.entries(F).some(([pid, os]: any) => os.some((o: any) => o.team === t.id && (!o.until || o.until >= today)) && !$.Neg.held($.Contract.st().neg[pid]) && ($.Player.find(pid) || { p: {} }).p.role === r);   /* 기한이 지난 제안 · 우리와 합의해 사인 대기 중인 선수에게 넣은 제안은 치지 않는다 (예전에는 그 제안이 계속 남아 AI가 빈자리를 영영 안 채웠다 — 베타 제보: 개막까지 GEN 2명) */
@@ -231,7 +232,7 @@ export const Market: Dict = {
       }
       if (!o) return;
       const best = $.App.db.teams.find((x: any) => x.id === o.team), stove = this.stove(today);
-      if ((p.ovr || 0) >= 80 && (best.rep || 2) <= 2 && (p.age || 25) >= 23 && $.Persona.of(p).w.play < .6 && this.rnd(pid, today, 'rest') < .55) {   // 높은 OVR 선수에게 약팀 제안만 왔다면 휴식을 택하기도 한다
+      if ((p.ovr || 0) >= 80 && (best!.rep || 2) <= 2 && (p.age || 25) >= 23 && $.Persona.of(p).w.play < .6 && this.rnd(pid, today, 'rest') < .55) {   // 높은 OVR 선수에게 약팀 제안만 왔다면 휴식을 택하기도 한다
         const nx = $.Schedule.events.find((e: any) => e.kind === 'stove' && e.start > today), until = stove ? (nx ? nx.start : $.Store.addDays(today, 300)) : $.Store.addDays(today, 90);
         ($.Contract.st().rest ||= {})[pid] = until;
         this.post(`[FA] ${p.name}, 휴식 선언`, `FA ${$.Sim.josa(p.name, '이', '가')} ${ok.length}개 팀의 제안을 받았지만 원하는 조건이 아니라며 당분간 휴식하기로 했습니다. ${$.Fmt.dayLabel(until)}까지 다른 구단의 제안을 받지 않을 전망입니다.`, pid);
@@ -239,15 +240,15 @@ export const Market: Dict = {
       }
       const t = best, { team, until, mine: _m, ...deal } = o; void team; void until; void _m;
       this.write(p, t, deal.salary ? deal : this.deal(p, t)); changed = true;
-      const back = p._o && p._o.team === t.id;
-      this.post(back ? `[오피셜] ${p.name}, ${t.short} 잔류` : `[오피셜] ${p.name}, ${t.short} 입단`,
-        (back ? `FA ${$.Sim.josa(p.name, '이', '가')} 원 소속팀 ${$.Sim.josa(t.name, '과', '와')} 다시 계약했습니다.` : `FA ${$.Sim.josa(p.name, '이', '가')} ${$.Sim.josa(t.name, '과', '와')} 계약했습니다.`) + (n > 1 ? ` ${n}개 팀이 경쟁한 끝에 ${$.Sim.josa(t.short, '을', '를')} 택했습니다.` : ''), p.id);
+      const back = p._o && p._o.team === t!.id;
+      this.post(back ? `[오피셜] ${p.name}, ${t!.short} 잔류` : `[오피셜] ${p.name}, ${t!.short} 입단`,
+        (back ? `FA ${$.Sim.josa(p.name, '이', '가')} 원 소속팀 ${$.Sim.josa(t!.name, '과', '와')} 다시 계약했습니다.` : `FA ${$.Sim.josa(p.name, '이', '가')} ${$.Sim.josa(t!.name, '과', '와')} 계약했습니다.`) + (n > 1 ? ` ${n}개 팀이 경쟁한 끝에 ${$.Sim.josa(t!.short, '을', '를')} 택했습니다.` : ''), p.id);
       const neg = $.Contract.st().neg[pid], talking = !!(neg && !neg.signed && neg.mode === 'fa' && $.Fmt.daysBetween(neg.date, today) <= 14);
       const from = p._o && p._o.team ? $.App.db.teams.find((x: any) => x.id === p._o.team) : null, myT = $.Roster.team();
-      const shortl = $.Player.shortlist().includes(pid), rival = [t.id, from && from.id].some((id: any) => id && $.Rivalry.isRival(id)), local = myT && [t, from].some((x: any) => x && x.league === myT.league && x.id !== myT.id);
+      const shortl = $.Player.shortlist().includes(pid), rival = [t!.id, from && from.id].some((id: any) => id && $.Rivalry.isRival(id)), local = myT && [t, from].some((x: any) => x && x.league === myT.league && x.id !== myT.id);
       if (!$.App.state.unemployed && !(neg && neg._told) && (talking || shortl || rival || local))
-        $.Inbox.push({ from: { name: '스카우트 팀', role: 'coach' }, subject: `${p.name}, ${$.Sim.josa(t.short, '과', '와')} 계약${rival ? ' (라이벌)' : ''}`, priority: talking ? 'todo' : 'normal', link: 'portal-news', ctx: { pid },
-          body: `${talking ? (neg.deal ? '합의했지만 사인하지 않았던 ' : '협상 중이던 ') : shortl ? '관심 목록에 있던 ' : rival ? '라이벌 구단 관련 소식입니다. ' : ''}${$.Sim.josa(p.name, '이', '가')} ${$.Sim.josa(t.name, '과', '와')} 계약했습니다.` });
+        $.Inbox.push({ from: { name: '스카우트 팀', role: 'coach' }, subject: `${p.name}, ${$.Sim.josa(t!.short, '과', '와')} 계약${rival ? ' (라이벌)' : ''}`, priority: talking ? 'todo' : 'normal', link: 'portal-news', ctx: { pid },
+          body: `${talking ? (neg.deal ? '합의했지만 사인하지 않았던 ' : '협상 중이던 ') : shortl ? '관심 목록에 있던 ' : rival ? '라이벌 구단 관련 소식입니다. ' : ''}${$.Sim.josa(p.name, '이', '가')} ${$.Sim.josa(t!.name, '과', '와')} 계약했습니다.` });
       if (neg) { neg.done = true; neg.lapsed = true; }
     });
     return changed;

@@ -6,9 +6,11 @@ import { legacyYear } from '../legacy/mode';
 import { dataFetch, past, pastReady } from '../legacy/source';
 import type { Dict } from '../engine/types';
 import { showHome } from '../ui/react';
-let $: any = {};
+import type { GameState } from '../types/game';
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['$', '$$', 'App', 'Attributes', 'Champions', 'Clock', 'Coach', 'Contract', 'Engine', 'Fame', 'Fin', 'G', 'Ident', 'Inbox', 'Links', 'MOCK', 'Mastery', 'Persona', 'Player', 'Results', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Season', 'Sim', 'SoloQ', 'Squad', 'Store', 'Stove', 'UI', 'Views'] as const;
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 // ---------- js/stubs.js ----------
 export const Data: Dict = {
@@ -158,7 +160,7 @@ export const Game: Dict = {
     fresh.stoveV2 = true;   // 1.1.0 스토브리그: 아무것도 안 건드리면 2027 공식 결과대로 (js/stove.js)   // 1.1.0 잠재력: 2군 기록 기반 + 세이브마다 다른 유망주 (js/squad.js). 예전 세이브는 예전 방식   // LCK컵 새 그룹 드래프트 · 그룹 대항전 (js/cupdraft.js). 예전 세이브는 예전 방식
     if (!fresh.fantasy && !fresh.legacy) fresh.impRule = true;   // 3.0.0 비거주 선수(용병) 규정: 선발 2명까지 (rules/residency.ts). 예전 세이브 · 판타지 · 레거시는 없음
     if ($.App.careerActive) return $.SaveSystem.restart({ state: fresh });
-    $.App.state = fresh;
+    $.App.state = fresh as GameState;
     $.App.careerActive = true;
     try { welcome(manager, team); } catch (e: any) { console.warn('[legacy] 시작 안내', e); }
   },
