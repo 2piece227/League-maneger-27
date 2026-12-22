@@ -68,7 +68,7 @@
   // 모드 카드 (들어올 때마다 다시: 저장 수 · 판타지 진행 여부가 바뀐다)
   T.modes = function () {
     const box = $('.t2-modes', this.el); if (!box) return;
-    const n = SaveSystem.careers().length, F = window.LM_BETA && typeof Fantasy !== 'undefined' ? SaveSystem.fantasy() : null; let setup = false; try { setup = !!localStorage.getItem('lm27.fzSetup'); } catch (e) {}
+    const n = SaveSystem.careers().filter(c => !SaveSystem.isLegacy(c.last.d)).length, F = window.LM_BETA && typeof Fantasy !== 'undefined' ? SaveSystem.fantasy() : null; let setup = false; try { setup = !!localStorage.getItem('lm27.fzSetup'); } catch (e) {}
     box.innerHTML = `<div class="t2-mode">
         <div class="t2-mh"><b>커리어</b><span>실제 2026 시즌 일정 위에서 한 팀의 감독으로</span></div>
         <div class="t2-mb"><button data-m="new" class="${n ? '' : 'pri'}">새 커리어</button><button data-m="load"${n ? '' : ' disabled'}>불러오기${n ? ` <small>${n}</small>` : ''}</button></div>

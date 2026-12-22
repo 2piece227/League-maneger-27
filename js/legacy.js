@@ -424,9 +424,10 @@ const Legacy = {
   T.modes = function () {
     modes.call(this);
     const box = $('.t2-modes', this.el); if (!box || !Legacy.allowed()) return;
+    const n = SaveSystem.careers().filter(c => SaveSystem.isLegacy(c.last.d)).length;   // 레거시 저장은 커리어 불러오기에 섞이지 않고 여기서 연다
     const card = document.createElement('div'); card.className = 't2-mode legacy';
     card.innerHTML = `<div class="t2-mh"><b>레거시 모드 <em>BETA</em></b><span>${YR}년 1월, 실제 선수 · 실제 일정에서 시작하는 커리어 · DRX 미라클런</span></div>
-      <div class="t2-mb"><button data-m="lg-new">새 커리어</button></div>`;
+      <div class="t2-mb"><button data-m="lg-new">새 커리어</button><button data-m="lg-load"${n ? '' : ' disabled'}>불러오기${n ? ` <small>${n}</small>` : ''}</button></div>`;
     box.appendChild(card);
   };
   // 아래 안내 줄: 그해 데이터라고
@@ -434,6 +435,7 @@ const Legacy = {
   // 누른 모드의 데이터가 지금 읽은 것과 다르면 바꿔 읽고 그 화면으로 바로 들어간다 (불러오기는 SaveSystem이 알아서 바꾼다)
   T.mode = function (m) {
     if (m === 'lg-new') return Legacy.Y === YR ? mode.call(this, 'new') : Legacy.switchTo(YR, 'new');
+    if (m === 'lg-load') return this.actions.load.call(this, true);
     if (Legacy.Y && m !== 'load') return Legacy.switchTo(0, m);
     return mode.call(this, m);
   };

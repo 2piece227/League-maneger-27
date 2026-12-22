@@ -104,13 +104,15 @@ Screens.title = {
     fantasy() { Fantasy.start(); },
 
     // 불러오기: 커리어마다 한 줄(가장 최근 저장) → 누르면 그 커리어의 저장 시점(저장 · 자동 저장 · 따로 남긴 시점)
-    load() {
+    //   레거시 모드 저장은 커리어 목록에 섞지 않는다: lg가 true면 레거시 저장만 (레거시 카드의 불러오기 — js/legacy.js)
+    load(lg) {
+      lg = lg === true; const list = () => SaveSystem.careers().filter(c => SaveSystem.isLegacy(c.last.d) === lg);
       const ymd = d => (d || '').replace(/-/g, '.'), logo = t => t && t.logo ? `<img src="${t.logo}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<b>${UI.esc((t && t.short) || '?')}</b>`;
-      const F = window.LM_BETA || SaveSystem.fantasy() ? SaveSystem.fantasy() : null;
-      const back = UI.modal({ title: '불러오기', body: '<div class="ld-list"></div>' }), box = $('.ld-list', back);
+      const F = !lg && (window.LM_BETA || SaveSystem.fantasy()) ? SaveSystem.fantasy() : null;
+      const back = UI.modal({ title: lg ? '레거시 모드 불러오기' : '불러오기', body: '<div class="ld-list"></div>' }), box = $('.ld-list', back);
       const close = () => $('.modal-foot button', back).click();
       const draw = open => {
-        const C = SaveSystem.careers();
+        const C = list();
         box.innerHTML = `${C.length ? '' : '<p class="ld-empty">저장된 커리어가 없습니다.</p>'}${C.map(c => { const d = c.last.d;
           return `<div class="ld-car${open === c.cid ? ' on' : ''}">
             <button class="ld-row" data-cid="${c.cid}"><span class="ld-logo">${logo(d.team)}</span><span class="ld-t"><b>${UI.esc(d.label || '')}</b><small>게임 날짜 ${ymd(d.date)} · ${SaveSystem.when(d.savedAt)} · 저장 ${c.saves.length}개</small></span><i>${open === c.cid ? '▴' : '▾'}</i></button>
@@ -125,7 +127,7 @@ Screens.title = {
           return UI.modal({ title: '커리어 삭제', body: `<b>${UI.esc(c.last.d.label || '')}</b>의 저장 ${c.saves.length}개를 모두 삭제합니다. 되돌릴 수 없습니다.`, actions: [{ label: '취소' }, { label: '삭제', primary: true, onClick: () => { SaveSystem.removeCareer(c.cid); draw(null); this.modes && this.modes(); } }] }); }
         if (r) return draw(box.querySelector(`.ld-car.on [data-cid="${r.dataset.cid}"]`) ? null : r.dataset.cid);
       };
-      draw(SaveSystem.careers().length === 1 ? SaveSystem.careers()[0].cid : null);
+      draw(list().length === 1 ? list()[0].cid : null);
     },
 
     // 설정 (1.0.0 개편): 바꾸는 즉시 저장 · 탭 두 개 (설정 · 플레이 기록)
