@@ -142,8 +142,8 @@ const Fantasy = {
   fill(mat, tgt) { const d = Math.max(-11, (mat.ovr || 0) + (mat.id === tgt.id ? this.SAME : 0) - this.need(tgt)); return d >= 0 ? Math.min(50, 34 + 2 * d) : Math.round(34 * Math.pow(.8, -d) * 10) / 10; },
   chance(c, sel) { return Math.min(100, this.gauge(c, sel.map(u => this.card(u))) * this.RATE[(c.lv || 0) + 1] / 100 * this.coachMul()); },
   // ---------- 코치 '육성' 능력치 → 강화 성공 확률: 판타지 카드는 자라지 않으니, 육성 능력치를 강화에 쓴다 ----------
-  //   배치된 코치마다 (육성 − 8) × 1% (0 아래는 0) — 육성 12 코치 3명이면 ×1.12, 육성 20 코치 3명이면 ×1.36
-  DEV_BASE: 8, DEV_PER: .01,
+  //   배치된 코치마다 (육성 − 8) × 0.5% (0 아래는 0) — 육성 12 코치 3명이면 ×1.06, 육성 20 코치 3명이면 ×1.18
+  DEV_BASE: 8, DEV_PER: .005,   // 2026-12-22: 너무 높다는 의견으로 1% → 0.5%
   coachDev() { const F = this.F(); return F ? F.staff.map(u => this.card(u)).filter(Boolean).reduce((s, c) => s + Math.max(0, ((c.st || {}).develop || 0) - this.DEV_BASE), 0) : 0; },
   coachMul() { return 1 + this.coachDev() * this.DEV_PER; },
   gauge(tgt, mats) { return Math.min(100, Math.round(mats.reduce((a, m) => a + this.fill(m, tgt), 0) * 10) / 10); },
