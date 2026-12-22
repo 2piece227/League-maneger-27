@@ -1,6 +1,7 @@
 // 로스터 > 1군: 표(일반 · 능력치 · 계약) + 고른 선수 요약. 자료 · 정렬 값은 game/core.ts Roster
 import { useGame, useRedraw, type Game } from '../game';
 import { cx, dots, Face, HeadStats, Morale, Nation, OldHtml, Ovr, PlayerCell, RoleIcon, Seg, SubTag, TeamLogo, useScrollTo } from '../common';
+import { FantasyBench } from './FantasyClub';
 
 export function Roster({ roster }: { roster: Game }) {
   const { Fantasy, G } = useGame(), redraw = useRedraw(), [side, goSide] = useScrollTo();
@@ -35,7 +36,7 @@ export function Roster({ roster }: { roster: Game }) {
           </table>
         </div>
 
-        {fz && <OldHtml html={Fantasy.bench()} />}
+        {fz && <FantasyBench />}
         {!fz && (t.staff || []).length > 0 && (
           <div className="panel rs-staff">
             <div className="panel-title">코칭스태프</div>

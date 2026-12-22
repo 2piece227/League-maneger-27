@@ -198,3 +198,9 @@ export function EmptyRow({ span, pad = 30, children }: { span: number; pad?: num
 export function Bar({ ratio, color }: { ratio: number; color?: string }) {
   return <div className="cr-bar"><i style={{ width: ratio * 100 + '%', background: color }} /></div>;
 }
+
+/** 🪙 · 🛡가 든 글: shell.ts가 글자를 그림으로 바꿔 끼우면 React가 놓치므로 처음부터 그림으로 그린다 */
+const COIN: Record<string, [string, string]> = { '🪙': ['assets/img/coin.png', '코인'], '🛡': ['assets/img/prot.png?v=2', '강화 보호권'] };
+export function Coins({ text }: { text: string }) {
+  return <>{text.split(/(🪙|🛡)/).map((s, i) => i % 2 ? <img key={i} src={COIN[s]![0]} alt={COIN[s]![1]} className="coin-i" draggable={false} /> : s)}</>;
+}

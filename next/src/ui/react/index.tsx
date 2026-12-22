@@ -1,7 +1,8 @@
 // React로 옮긴 화면을 옛 코드에서 부르는 입구: 이름이 show…면 화면(상자) 전체, open…이면 팝업, mount…면 화면 한쪽
+import type { ReactNode } from 'react';
 import { lazyGlobals } from '../../core/env';
 import { GLOBALS, type Game, type Globals } from './game';
-import { mountReact, openModal, showReact } from './mount';
+import { mountReact, openModal, openStage, showReact, type Stage } from './mount';
 import { ChampStats } from './screens/ChampStats';
 import { MatchHistory } from './screens/MatchHistory';
 import { NewsPage } from './screens/News';
@@ -23,6 +24,15 @@ import { ChallengesPage } from './screens/Challenges';
 import { FinancePage, SalaryCap, SponsorOffers, Sponsors } from './screens/Finance';
 import { FreeAgents, OffersPage, RetiredPage, SearchPage, ShortlistPage, TeamsPage, YouthPage } from './screens/Recruit';
 import { CoachFindPage, StaffPage } from './screens/Staff';
+import { OddsSheet } from './screens/FantasyCard';
+import { BestTeam, BulkSell, ClubPage, CollectionPage, MatInfo, type BestPick, type BulkSale } from './screens/FantasyClub';
+import { CouponPage, DailyPage, EventHead, EventPage, TradePage } from './screens/FantasyEvents';
+import { PackStage, type PackSceneProps } from './screens/FantasyPlay';
+import { CardProfile, StaffProfile, type CardAct, type ProfileData } from './screens/FantasyProfile';
+import { BoardsDone, PackInfo, PuzzleOdds, PuzzlePage, PuzzleStage, type Pull } from './screens/FantasyPuzzle';
+import { FantasySetup } from './screens/FantasySetup';
+import { ShopPage } from './screens/FantasyShop';
+import { Upgrade, type UpView } from './screens/FantasyUpgrade';
 import { Settings, type SettingsOptions } from './Settings';
 
 const game = lazyGlobals(GLOBALS) as Globals;
@@ -80,3 +90,50 @@ export const showBoard = (el: Element, club: Game) => showReact(el, game, <Board
 export const showMeeting = (el: Element, meet: Game) => showReact(el, game, <MeetingRoom meet={meet} />);
 export const showHistory = (el: Element, club: Game) => showReact(el, game, <HistoryPage club={club} />);
 export const showChallenges = (el: Element, chal: Game) => showReact(el, game, <ChallengesPage chal={chal} />);
+
+// 판타지
+export const showShop = (el: Element, packs: Game, redraw: () => void) => showReact(el, game, <ShopPage packs={packs} redraw={redraw} />);
+/** 확률표. onClose: 닫으면 돌아갈 창 (예: 보상 팩 정보) */
+export function openOdds(pk: Game, onClose?: () => void) {
+  const st = openStage(game, 'pk-ov'), close = () => { st.close(); onClose?.(); };
+  const draw = () => st.draw(<OddsSheet pk={pk} onClose={close} onPick={v => { pk = { ...pk, [pk.choose]: v }; draw(); }} />);
+  draw(); st.el.onclick = e => { if (e.target === st.el) close(); };
+}
+/** 카드 프로필 무대. act: 아래 할 일 단추를 누르면 (무대를 닫은 뒤) */
+function openProfile(className: string, act: ((key: string) => void) | undefined, view: (pick: (key: string) => void, close: () => void) => ReactNode) {
+  const st = openStage(game, className); st.draw(view(k => { st.close(); act?.(k); }, st.close));
+  st.el.onclick = e => { if (e.target === st.el) st.close(); };
+}
+export const openCardProfile = (className: string, data: ProfileData, act?: (key: string) => void) => openProfile(className, act, (pick, close) => <CardProfile data={data} onAct={pick} onClose={close} />);
+export const openStaffProfile = (className: string, data: { x: Game; yy: number; traits: [string, string][]; acts?: CardAct[] }, act?: (key: string) => void) => openProfile(className, act, (pick, close) => <StaffProfile {...data} onAct={pick} onClose={close} />);
+/** 팩 열기 무대: 장면을 그리는 함수 · 닫는 함수 · 상자를 돌려준다 */
+export function openPackStage(className: string): Stage & { scene: (p: PackSceneProps) => void } {
+  const st = openStage(game, className); return { ...st, scene: p => st.draw(<PackStage {...p} />) };
+}
+export const showClub = (el: Element, fz: Game) => showReact(el, game, <ClubPage fz={fz} el={el} />);
+export const showCollection = (el: Element, fz: Game) => showReact(el, game, <CollectionPage fz={fz} />);
+export const openMatInfo = (c: Game, name: string, power: number, actions: Game[]) => openModal(game, { title: `강화 재료 · ${name}`, body: <MatInfo c={c} power={power} />, actions });
+export const openBulkSell = (title: string, sale: BulkSale, sell: () => boolean | void) => openModal(game, { title, body: <BulkSell sale={sale} />, actions: [{ label: '취소' }, { label: '판매', primary: true, onClick: sell }] });
+export const openBestTeam = (data: { players: [string, string, string][]; coaches: [string, string, string][] | null }, pick: BestPick, apply: () => void) => openModal(game, { title: '최적 팀 자동 구성', body: <BestTeam {...data} pick={pick} />, actions: [{ label: '취소' }, { label: '구성하기', primary: true, onClick: apply }] });
+export function openUpgradeStage(): Stage & { view: (v: UpView) => void } {
+  const st = openStage(game, 'ug-stage'); return { ...st, view: v => st.draw(<Upgrade v={v} />) };
+}
+/** 창단 무대. draw(): fz.S를 고친 뒤 다시 그린다 */
+export function openSetupStage(fz: Game): Stage & { redraw: () => void } {
+  const st = openStage(game, 'fz-stage'); return { ...st, redraw: () => st.draw(<FantasySetup fz={fz} />) };
+}
+// 이벤트
+export const showDaily = (el: Element, ev: Game, redraw: () => void, claim: () => void) => showReact(el, game, <DailyPage ev={ev} onReset={redraw} onClaim={claim} />);
+export const showCoupons = (el: Element, list: Parameters<typeof CouponPage>[0]['list'], use: (code: string) => void) => showReact(el, game, <CouponPage list={list} onUse={use} />);
+export const showEvent = (el: Element, ev: Game, e: Game, redraw: () => void) => showReact(el, game, <EventPage ev={ev} e={e} redraw={redraw} />);
+export const showNoEvent = (el: Element) => showReact(el, game, <><EventHead title="기간 이벤트" desc="기간 한정 이벤트가 여기에 열립니다." /><div className="card"><p className="pk-note" style={{ textAlign: 'center', padding: '40px 0' }}>지금 진행 중인 기간 이벤트가 없습니다. 새 이벤트가 열리면 여기에서 알려 드릴게요.</p></div></>);
+export const showPuzzle = (el: Element, ev: Game, redraw: () => void) => showReact(el, game, <PuzzlePage ev={ev} redraw={redraw} />);
+export const showTrade = (el: Element, ev: Game, redraw: () => void) => showReact(el, game, <TradePage ev={ev} redraw={redraw} />);
+export const openPackInfo = (title: string, pk: Game, n: number, actions: Game[]) => openModal(game, { title, body: <PackInfo pk={pk} n={n} />, actions });
+export const openBoardsDone = (boards: string[]) => openModal(game, { title: '🧩 퍼즐판 완성', body: <BoardsDone boards={boards} />, actions: [{ label: '확인', primary: true }] });
+export function openPuzzleOdds() {
+  const st = openStage(game, 'pk-ov'); st.draw(<PuzzleOdds onClose={st.close} />); st.el.onclick = e => { if (e.target === st.el) st.close(); };
+}
+export function openPuzzleStage(n: number, pulls: Pull[], coin: number, done: string[]): Stage & { step: (step: number) => void } {
+  const st = openStage(game, 'pk-stage f-none pz-stage'); return { ...st, step: step => st.draw(<PuzzleStage step={step} n={n} pulls={pulls} coin={coin} done={done} />) };
+}

@@ -6,6 +6,7 @@ let $: any = {};
 export const ENV = ['Act', 'App', 'Attributes', 'Avatar', 'Board', 'BoardMeet', 'Career', 'Chal', 'Champions', 'Clock', 'Cloud', 'CloudSave', 'Coach', 'Cond', 'Contract', 'Coupon', 'Data', 'Draft', 'Engine', 'G', 'Game', 'Inbox', 'LMHash', 'Live', 'MOCK', 'Manager', 'Mastery', 'MasteryModel', 'Match', 'MetaView', 'Music', 'NAV', 'NAV_GONE', 'NAV_ICON', 'Nav', 'Neg', 'Patch', 'Play', 'Player', 'Register', 'Rel', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Scrim', 'Season', 'Settings', 'Sim', 'SoloQ', 'Squad', 'Stats', 'Store', 'Trade', 'Traits', 'Transfer', 'UI', 'Views', 'Vote', 'nameBanned'] as const;
 import type { Dict } from '../engine/types';
 import { flags, flatSquad } from './flags';
+import { openBestTeam, openBoardsDone, openBulkSell, openCardProfile, openMatInfo, openOdds, openPackInfo, openPackStage, openPuzzleOdds, openPuzzleStage, openSetupStage, openStaffProfile, openUpgradeStage, showClub, showCollection, showCoupons, showDaily, showEvent, showNoEvent, showPuzzle, showShop, showTrade } from '../ui/react';
 export function link(env: any) { $ = env; }
 
 // ---------- js/packs.js ----------
@@ -336,53 +337,16 @@ export const Packs: Dict = {
     const IC = !!x.icon, RS = !!x.rs, real = !IC && $.Player.find(x.pid || x.id), live = IC ? x.photoOf && $.Player.find(x.photoOf) : real;
     const a = o.attr || (IC ? this.iconAttrs(x) : RS ? this.rsAttrs(x) : real && real.p.attributes); if (!a) return;
     const MAXV = Math.max(IC ? 30 : 20, ...(['physical', 'macro', 'mental', 'role'].flatMap((g: any) => Object.values(a[g] || {})) as any)), YY = x.yy || this.yy() % 100;
-    const card = IC ? { ...x, icon: true, photo: x.photo || (live && live.p.photo) } : x;
-    const G2 = $.Attributes.groups, skip = $.Attributes.SKIP[x.role] || [];
-    // o.base: 강화·진화 전 기본 능력치. 기본값을 보여주고, 오른 만큼은 초록 막대 + 초록 +n
-    const B = o.base || a;
-    const bar = (g: any, k: any, label: any) => { const v = a[g][k], b0 = Math.min(v, (B[g] || {})[k] ?? v), d = Math.round(v) - Math.round(b0), w = (x: any) => Math.min(100, x / MAXV * 100);
-      return `<div class="ip-attr"><span>${label}</span><i><b style="width:${w(b0)}%"></b>${d > 0 ? `<b class="ip-up" style="left:${w(b0)}%;width:${Math.max(0, w(v) - w(b0))}%"></b>` : ''}</i><em>${Math.round(b0)}${d > 0 ? `<u class="ip-plus">+${d}</u>` : ''}</em></div>`; };
-    const grp = (g: any, label: any, keys: any) => `<div class="ip-grp"><h4>${label}</h4>${Object.entries(keys).filter(([k]: any) => !skip.includes(k)).map(([k, l]: any) => bar(g, k, l)).join('')}</div>`;
-    const tr = IC ? (x.traits || []).map((id: any) => $.Traits.byId && $.Traits.byId[id]).filter(Boolean) : (typeof $.Traits !== 'undefined' ? $.Traits.of(x.pid || x.id) : []).filter(Boolean);
+    const traits = IC ? (x.traits || []).map((id: any) => $.Traits.byId && $.Traits.byId[id]).filter(Boolean) : (typeof $.Traits !== 'undefined' ? $.Traits.of(x.pid || x.id) : []).filter(Boolean);
     const pool = x.champs && x.champs.length ? x.champs.map((c: any) => ({ c })) : live ? $.Mastery.pool(live.p.id).slice().sort((p: any, q: any) => (q.g || 0) - (p.g || 0)).slice(0, 5) : [];
-    const flag = this.flagUrl(x.nation, 80);
-    const ov = document.createElement('div'); ov.className = `ip-stage${IC ? '' : RS ? ` t-${this.tierOf(x.ovr)} sz3 rs` : ` t-${this.tierOf(x.ovr)} sz${(x.yy || this.yy()) % 4}`}`;   // 현역 카드: 등급 색 · 시즌 무늬
-    ov.innerHTML = `<div class="ip-box">
-      <div class="ip-left"><div class="ip-flip" title="카드를 눌러 뒤집기"><div class="ip-in">
-          <div class="ip-front">${this.card(card, 'big2 in')}</div>
-          <div class="ip-back"><div class="ip-bk"><span class="ip-icon">${IC ? 'ICON' : RS ? 'RS 27' : `LIVE ${YY}`}</span><h3>${$.UI.esc(x.name)}</h3><small>${IC ? `${$.UI.esc(x.league)} 레전드` : `${$.UI.esc((x.team || {}).name || x.league || '')}`} · ${$.G.ROLE_KO[x.role]}</small>
-            <p class="ip-desc">${IC ? 'ICON — 각 리그를 빛낸 레전드들. 한 시즌이 아니라 커리어 전체를 기리는 카드입니다.' : RS ? 'RS 27 — 라이징 스타 27. 2027 시즌 떠오르는 신인을 기리는 카드로, 실제보다 높은 특별 OVR이 고정됩니다.' : `LIVE ${YY} — 20${YY} 시즌 능력치를 담은 카드입니다. 판타지 카드는 뽑은 날 능력치 그대로 고정됩니다.`}</p>
-            ${IC ? (x.bio ? `<p class="ip-bio">${$.UI.esc(x.bio)}</p>` : '<p class="ip-bio">약력 준비 중</p>') : `<p class="ip-bio">${$.UI.esc($.G.nationName(x.nation))} · ${$.UI.esc(x.league || '')} · OVR ${x.ovr} · ${this.TIER_KO[this.tierOf(x.ovr)]}</p>`}
-            <div class="ip-sfx"><b>카드 시즌 효과</b>${(IC ? this.SEASON_FX.icon : RS ? this.SEASON_FX.rs : this.SEASON_FX.live).map((t: any) => `<span>${t}</span>`).join('')}</div></div></div>
-        </div></div><p class="ip-tag">카드를 눌러 뒤집기</p></div>
-      <div class="ip-right">
-        <div class="ip-head"><div><span class="ip-icon">${IC ? 'ICON' : RS ? 'RS 27' : `LIVE ${YY}`}</span><span class="ip-lg">${IC ? `${$.UI.esc(x.league)} 레전드` : `${$.UI.esc((x.team || {}).short || '')} · ${$.UI.esc(x.league || '')}`}</span>
-          <h2>${$.UI.esc(x.name)}</h2><p>${flag ? `<img src="${flag}" alt="">` : ''}${$.UI.esc($.G.nationName(x.nation))} · ${$.G.ROLE_KO[x.role]}</p></div>
-          <div class="ip-ovr"><b>${x.ovr}</b><small>${x.lv ? `${x.lv}강` : 'OVR'}</small></div></div>
-        <div class="ip-attrs">${grp('physical', G2.physical.label, G2.physical.keys)}${grp('macro', G2.macro.label, G2.macro.keys)}${grp('mental', G2.mental.label, G2.mental.keys)}${grp('role', '포지션 특화', $.Attributes.role[x.role])}</div>
-        <h4 class="ip-h">특성</h4>
-        <div class="ip-traits">${tr.map((t: any) => `<div class="ip-tr"><span>${t.icon || '★'}</span><div><b>${$.UI.esc(t.name)}</b><p>${$.UI.esc(t.desc)}</p></div></div>`).join('')}
-          ${x.trait ? `<div class="ip-tr"><span>${x.trait.icon || '✦'}</span><div><b>${$.UI.esc(x.trait.name)}</b><p>${$.UI.esc(x.trait.desc || '')}</p></div></div>` : ''}</div>
-        ${pool.length ? `<h4 class="ip-h">대표 챔피언</h4><div class="ip-champs">${pool.map((e: any) => `<div>${$.SoloQ.ic(e.c)}<small>${$.UI.esc(($.Champions.byId[e.c] || {}).name || e.c)}</small></div>`).join('')}</div>` : ''}
-      </div>
-      <div class="ip-foot"><button class="ip-close">닫기</button>${o.acts ? `<div class="ip-acts">${o.acts}</div>` : ''}<span>LM 27 · 판타지 카드</span></div>
-    </div>`;
-    document.body.appendChild(ov);
-    ov.onclick = (e: any) => { if (e.target === ov || e.target.closest('.ip-close')) return ov.remove(); const ia = e.target.closest('[data-ipa]'); if (ia) { ov.remove(); return o.onAct && o.onAct(ia.dataset.ipa); } const f = e.target.closest('.ip-flip'); if (f) f.classList.toggle('flip'); };
+    // o.base: 강화·진화 전 기본 능력치 · o.acts: 아래 할 일 단추 [{ key, label, primary }] · 현역 카드: 등급 색 · 시즌 무늬
+    openCardProfile(`ip-stage${IC ? '' : RS ? ` t-${this.tierOf(x.ovr)} sz3 rs` : ` t-${this.tierOf(x.ovr)} sz${(x.yy || this.yy()) % 4}`}`,
+      { x, card: IC ? { ...x, icon: true, photo: x.photo || (live && live.p.photo) } : x, attrs: a, base: o.base || a, max: MAXV, yy: YY, traits, pool, acts: o.acts }, o.onAct);
   },
   // 코치 카드 프로필
   staffProfile(x: any, o: any = {}) {
-    const tr = this.tierOf(x.ovr), Y = x.yy || this.yy() % 100, st = x.st || {}, flag = this.flagUrl(x.nation, 80);
-    const desc = typeof $.Coach !== 'undefined' ? (x.traits || []).map((n: any) => Object.values($.Coach.TRAITS).find((t: any) => t[0] === n)).filter(Boolean) : [];
-    const ov = document.createElement('div'); ov.className = `ip-stage t-${tr} sz${(x.yy || this.yy()) % 4}`;
-    ov.innerHTML = `<div class="ip-box"><div class="ip-left"><div class="ip-front">${this.card(x, 'big2 in')}</div></div>
-      <div class="ip-right"><div class="ip-head"><div><span class="ip-icon">STAFF ${Y}</span><span class="ip-lg">${$.UI.esc((x.team || {}).short || '')} · ${$.UI.esc(x.league || '')}</span>
-        <h2>${$.UI.esc(x.name)}</h2><p>${flag ? `<img src="${flag}" alt="">` : ''}${$.UI.esc($.G.nationName(x.nation))} · ${x.head ? '헤드 코치' : '코치'}</p></div><div class="ip-ovr"><b>${x.ovr}</b><small>OVR</small></div></div>
-        <div class="ip-attrs"><div class="ip-grp"><h4>코칭 능력치</h4>${Object.entries(this.FIELD).map(([k, l]: any) => `<div class="ip-attr"><span>${l}</span><i><b style="width:${Math.min(100, (st[k] || 0) / 20 * 100)}%"></b></i><em>${st[k] ?? '-'}</em></div>`).join('')}</div></div>
-        <h4 class="ip-h">특성</h4><div class="ip-traits">${desc.map((t: any) => `<div class="ip-tr"><span>✦</span><div><b>${$.UI.esc(t[0])}</b><p>${$.UI.esc(t[1] || '')}</p></div></div>`).join('') || '<p class="pk-note">특성 없음</p>'}</div></div>
-      <div class="ip-foot"><button class="ip-close">닫기</button>${o.acts ? `<div class="ip-acts">${o.acts}</div>` : ''}<span>LM 27 · 판타지 카드</span></div></div>`;
-    document.body.appendChild(ov);
-    ov.onclick = (e: any) => { if (e.target === ov || e.target.closest('.ip-close')) return ov.remove(); const ia = e.target.closest('[data-ipa]'); if (ia) { ov.remove(); return o.onAct && o.onAct(ia.dataset.ipa); } };
+    const traits = typeof $.Coach !== 'undefined' ? (x.traits || []).map((n: any) => Object.values($.Coach.TRAITS).find((t: any) => t[0] === n)).filter(Boolean) : [];
+    openStaffProfile(`ip-stage t-${this.tierOf(x.ovr)} sz${(x.yy || this.yy()) % 4}`, { x, yy: x.yy || this.yy() % 100, traits, acts: o.acts }, o.onAct);
   },
   // 어느 화면이든 카드를 누르면 프로필 (팩깡 연출 · 프로필 창 안은 제외). 판타지 내 카드는 Fantasy가 먼저 처리한다
   openAny(el: any) {
@@ -409,161 +373,90 @@ export const Packs: Dict = {
     return `<div class="pk-box ${this.skin(pk)} ${cls}"><span class="pk-tag">${tag}</span><span class="pk-n">${pk.n}장</span><div class="pk-em">${em}</div>
       <div class="pk-bn">${pk.role && pk.g !== 'start' ? this.RK[pk.role] + ' ' : pk.g === 'start' ? this.RK[pk.role] + ' ' : ''}${pk.league && !pk.iconOnly ? pk.league + ' ' : ''}${$.UI.esc(pk.name)}${pk.desc ? `<small>${$.UI.esc(pk.desc)}</small>` : ''}</div></div>`;
   },
-  chooser(pk: any) {
-    if (!pk.choose) return '';
-    const L = pk.choose === 'role' ? Object.keys(this.RK) : pk.choose === 'field' ? Object.keys(this.FIELD) : this.LGS;
-    return `<div class="pk-roles">${L.map((v: any) => `<button data-sel="${pk.id}" data-v="${v}" class="${pk.role === v || pk.league === v || pk.field === v ? 'on' : ''}" title="${this.RK[v] || this.FIELD[v] || v}">${pk.choose === 'role' ? $.G.pos(v) : pk.choose === 'field' ? `<b>${this.FIELD[v]}</b>` : this.lgLogo(v)}</button>`).join('')}</div>`;
-  },
-  packCard(base: any) {
-    const pk = this.mk(base.id) || base, n = pk.limit ? this.usedN(pk) : 0, tn = pk.total ? this.totN(pk) : 0, out = (pk.limit && n >= pk.limit) || (pk.total && tn >= pk.total);
-    const bonus = typeof pk.bulk === 'string' ? this.LIST.find((x: any) => x.id === pk.bulk) : null, sid = pk.g === 'start' ? ` data-role="${pk.role}"` : '';
-    return `<div class="pk-pack${out ? ' out' : ''}">${this.packArt(pk)}${this.chooser(pk)}
-      <div class="pk-odds">${this.tierP(pk).map(([t, p]: any) => `<span class="t-${t}">${this.TIER_KO[t]} ${this.pct(p)}</span>`).join('')}</div>
-      <div class="pk-buy"><button data-buy="${pk.id}" data-x="1"${sid}${out ? ' disabled' : ''}>${pk.price ? '🪙 ' + pk.price.toLocaleString() : '무료'}</button>
-        ${pk.bulk ? `<button data-buy="${pk.id}" data-x="10">10개 🪙 ${(pk.price * 9).toLocaleString()}${bonus ? `<small>+ ${$.UI.esc(bonus.name)}</small>` : ''}</button>` : ''}</div>
-      <div class="pk-pf">${pk.total ? `<span class="pk-lim">이벤트 기간 ${tn}/${pk.total}</span>` : pk.limit ? `<span class="pk-lim">이번 주 ${n}/${pk.limit}</span>` : '<span></span>'}<button class="pk-ob" data-odds="${pk.id}"${sid}>확률</button></div></div>`;
-  },
   // 이벤트 기간 구매 횟수 (pk.total): 판타지는 저장에 (F.tot), 미리보기는 이 화면 동안만
   tot: {},
   totS() { return typeof Fantasy !== 'undefined' && Fantasy.on() ? (Fantasy.F().tot ||= {}) : this.tot; },
   totN(pk: any) { return this.totS()[pk.id] || 0; },
   totAdd(pk: any) { const T = this.totS(); T[pk.id] = (T[pk.id] || 0) + 1; },
-  // 상점 맨 위: 진행 중인 이벤트의 기간 한정 팩 (미리보기에서는 항상)
-  evShop(FZ: any) {
-    const L = this.LIST.filter((pk: any) => pk.g === 'evshop' && (!FZ || typeof FzEvent === 'undefined' || FzEvent.live(pk.ev))); if (!L.length) return '';
-    const E = typeof FzEvent !== 'undefined' ? FzEvent.ev('rs27') : null;
-    return `<div class="pk-sec pk-evsec"><h3>RS27 이벤트 <small>기간 한정${E ? ` · ~ ${E.until.slice(5).replace('-', '.')}까지` : ''} · 이벤트 기간 동안 ${L[0].total}번까지 · RS27 카드는 다른 팩에서도 나옵니다</small></h3><div class="pk-shop">${L.map((pk: any) => this.packCard(pk)).join('')}</div></div>`;
-  },
   // 카드 시즌 표시 (확률표 등): RS27 · ICON · LIVE 27 · 스태프 · 재료
   seaOf(c: any) { const Y = this.yy() % 100; return c.rs ? [c.season || 'RS' + Y, 's-rs'] : c.icon ? ['ICON', 's-icon'] : c.mat ? ['재료', 's-mat'] : c.staff ? [`STAFF ${Y}`, 's-staff'] : [`LIVE ${Y}`, 's-live']; },
-  showOdds(pk: any, onClose: any) {   // onClose: 닫으면 돌아갈 창 (예: 보상 팩 정보)
-    const ov = document.createElement('div'), up = this.pickups(); ov.className = 'pk-ov';
-    const draw = () => { const O = this.odds(pk), best = O.reduce((m: any, o: any) => o.c.ovr > m.c.ovr ? o : m, O[0]);
-      const tabs = pk.choose ? (pk.choose === 'role' ? Object.keys(this.RK) : pk.choose === 'field' ? Object.keys(this.FIELD) : this.LGS) : null;
-      ov.innerHTML = `<div class="pk-ovb"><div class="pk-ovh"><div><h3>${pk.g === 'start' ? this.RK[pk.role] + ' ' : ''}${$.UI.esc(pk.name)} <small>확률 · 1장당${pk.sure ? ' · 확정 칸 제외' : ''}</small></h3>
-        <p>${pk.mat ? `재료 카드 ${this.MAT_P.length}명 × 등급 — 등급이 강화 게이지 기준값입니다 (${Object.values(this.MAT).map(([k, v]: any) => k + ' ' + v).join(' · ')})` : `후보 ${O.length}명 전부 나올 수 있습니다.`} ${pk.mat ? '' : best ? `최고 OVR ${$.UI.esc(best.c.name)} (${best.c.ovr}) ${this.pct(best.p)}` : ''}</p></div><button class="pk-ovx">닫기</button></div>
-        ${tabs ? `<div class="pk-ovr-tabs">${tabs.map((r: any) => `<button data-r="${r}" class="${r === pk.role || r === pk.league || r === pk.field ? 'on' : ''}">${this.RK[r] || this.FIELD[r] || r}</button>`).join('')}</div>` : ''}
-        <div class="pk-odds">${this.tierP(pk).map(([t, p]: any) => `<span class="t-${t}">${this.TIER_KO[t]} ${this.pct(p)}</span>`).join('')}</div>
-        <div class="pk-odds pk-seas">${(() => { const M: Dict = {}; O.forEach(({ c, p }: any) => { const [n, k] = this.seaOf(c); (M[n] ||= [k, 0])[1] += p; }); return Object.entries(M).map(([n, [k, p]]: any) => `<span><q class="pk-sea ${k}">${n}</q> ${this.pct(p)}</span>`).join(''); })()}</div>
-        <div class="pk-ovl">${O.map(({ c, p }: any) => `<div class="pk-orow t-${c.mat ? 'm-' + c.mat : c.icon ? 'icon' : this.tierOf(c.ovr)}${up.includes(c.id) ? ' up' : ''}"><b>${c.mat ? this.MAT[c.mat][0] : c.ovr}</b><span>${c.staff ? (c.head ? '헤드' : '코치') + (pk.field ? ' · ' + c.st[pk.field] : '') : $.G.ROLE_KO[c.role]}</span><em>${$.UI.esc(c.name)}${up.includes(c.id) ? ' <u>PICK UP</u>' : ''}</em><q class="pk-sea ${this.seaOf(c)[1]}">${this.seaOf(c)[0]}</q><small>${c.mat ? $.UI.esc(c.league) : c.icon ? 'ICON · ' + c.league : $.UI.esc(c.team.short)}</small><i>${this.pct(p)}</i></div>`).join('')}</div></div>`; };
-    draw(); document.body.appendChild(ov);
-    ov.onclick = (e: any) => { if (e.target === ov || e.target.closest('.pk-ovx')) { ov.remove(); return onClose && onClose(); } const t = e.target.closest('[data-r]'); if (t) { pk = { ...pk, [pk.choose]: t.dataset.r }; draw(); } };
-  },
+  showOdds(pk: any, onClose?: any) { openOdds(pk, onClose); },   // onClose: 닫으면 돌아갈 창 (예: 보상 팩 정보)
   // 판타지 리그 승급 보상 (판타지 모드 본편에서 — 지금은 안내만)
   PROMO: [['아이언', '-'], ['브론즈', '프로 팩 ×3'], ['실버', '프로 플러스 팩'], ['골드', '하이라이트 팩'], ['플래티넘', '스카우트 팩'], ['다이아', '메가 팩'], ['마스터', 'ELITE 선택 (90+ 3장 중 1장)'], ['챌린저', 'ICON 확정 팩']],
   async render(el: any) {
     await this.load(); if (typeof $.Traits !== 'undefined') $.Traits.load();
-    this.el = el; this.warm();
-    const FZ = typeof Fantasy !== 'undefined' && Fantasy.on();
-    const P = this.PITY, up = this.pickups().map((id: any) => this.pool().live.find((c: any) => c.id === id)).filter(Boolean), pkp = this.LIST.find((x: any) => x.id === 'pickup');
-    const days = 7 - ((new Date(($.Schedule.today ? $.Schedule.today() : '2027-01-04') + 'T00:00:00Z').getUTCDay() + 6) % 7);
-    const bar = (v: any, m: any, lb: any) => `<div class="pk-pity"><span>${lb}</span><div><i style="width:${Math.min(100, v / m * 100)}%"></i></div><b>${m - v}</b></div>`;
-    el.innerHTML = `<div class="cr-page pk-page">
-      <div class="card pk-head"><div>${FZ ? '<h2>팩 상점 <small>판타지</small></h2><p>경기에서 번 코인으로 팩을 삽니다. 뽑은 카드는 <a href="#fantasy-club">내 카드</a>에 쌓이고, 빈 라인은 바로 주전이 됩니다.<br>' : '<h2>판타지 팩 <small>미리보기</small></h2><p>판타지 모드 본편 전에 팩깡 · 전광판 연출을 먼저 체험하는 화면입니다. 코인은 무제한이고 뽑은 카드는 저장되지 않습니다.<br>'}모든 팩은 조건에 맞는 선수가 <b>전부</b> 후보에 있고, OVR이 높을수록 확률이 급격히 낮아집니다. <b>확률</b>을 누르면 선수별 확률이 나옵니다.</p></div><div class="pk-coins">${FZ && Fantasy.admin() ? '<b class="fz-adm">관리자</b> 🪙 ∞' : `🪙 ${this.coins.toLocaleString()}`}</div></div>
-      <div class="pk-top">
-        <div class="card pk-banner"><div class="pk-bh"><b>PICK UP</b><span>이번 주 픽업 · ${days}일 남음</span></div>
-          <div class="pk-bbody"><div class="pk-grid">${up.map((c: any) => this.card(c, 'sm')).join('')}</div>
-            <div class="pk-binfo"><p>픽업 팩에서 픽업 선수 확률 <b>×${pkp.pickup}</b> · 다른 팩에서도 <b>×3</b></p>${bar(this.pity.p, P.p, '픽업 천장 (팩)')}<div class="pk-shop one">${this.packCard(pkp)}</div></div></div></div>
-        <div class="card pk-side"><h3>천장 <small>고급 · 픽업 팩 카드 장수</small></h3>${bar(this.pity.e, P.e, 'ELITE (90+)')}${bar(this.pity.i, P.i, 'ICON')}
-          <p class="pk-note">남은 장수 안에 반드시 나옵니다. ELITE는 천장 80%부터 확률이 조금씩 오릅니다.</p>
-          ${FZ ? `<h3>코인 버는 법</h3><p class="pk-note">공식 경기 승리 🪙 ${Fantasy.WIN.toLocaleString()} + 재료 카드 1장 · 패배 🪙 ${Fantasy.LOSS.toLocaleString()} · 남는 카드는 <a href="#fantasy-club">내 카드</a>에서 판매</p>
-            <p class="pk-note"><b>대회 순위 보상</b> (코인 · 🛡 강화 보호권) — 정규 시즌 1위 🪙 50,000 + 🛡2 · 플레이오프 우승 🪙 80,000 + 🛡3 · 국제대회 우승 🪙 150,000 + 🛡5 · 예선(플레이-인 · Road to MSI · 월즈 선발전 · Road to EWC)은 우승이 아니라 1위 🪙 30,000 + 🛡1, 보상 팩 없음. 꼴찌여도 🪙 8,000</p>
-            <p class="pk-note"><b>우승 보상 팩</b> — 월즈: 월즈 우승 팩 (모든 카드 OVR 상위 50장) · MSI: MSI 우승 팩 (상위 100장) · 퍼스트 스탠드 · EWC: ELITE 선택 팩 · 리그 최종 플레이오프: ICON 확정 팩 · 다른 플레이오프: 하이라이트 팩 · 정규 시즌 · 컵: 프로 플러스 팩</p>` : `<h3>판타지 리그 승급 보상 <small>첫 승급 1회 · 판타지 모드에서</small></h3><div class="pk-promo">${this.PROMO.map(([t, r]: any) => `<div><b>${t}</b><span>${r}</span></div>`).join('')}</div>`}</div>
-      </div>
-      ${this.evShop(FZ)}
-      ${this.GROUPS.filter(([g]: any) => g === 'admin' ? FZ && typeof Fantasy !== 'undefined' && Fantasy.admin() : !FZ || !['start', 'special', 'event'].includes(g)).map(([g, h, d]: any) => `<div class="pk-sec"><h3>${h} <small>${d}</small></h3><div class="pk-shop">${this.LIST.filter((pk: any) => pk.g === g && (pk.price || !FZ)).map((pk: any) => this.packCard(pk)).join('')}</div></div>`).join('')}
-      ${FZ && (Fantasy.F().gift || []).length ? `<div class="pk-sec pk-gifts"><h3>받은 보상 팩 <small>대회 우승 · 이벤트 보상 — 눌러서 여세요</small></h3><div class="pk-shop">${Fantasy.F().gift.map((id: any, i: any) => { const pk = this.mk(id); return pk ? `<div class="pk-pack">${this.packArt(pk)}<div class="pk-odds">${this.tierP(pk).map(([t, p]: any) => `<span class="t-${t}">${this.TIER_KO[t]} ${this.pct(p)}</span>`).join('')}</div><div class="pk-buy"><button data-gift="${i}">열기</button><button data-odds="${pk.id}">확률</button></div></div>` : ''; }).join('')}</div></div>` : ''}
-      ${this.opened.length ? `<div class="card"><div class="card-head"><h3>방금 뽑은 카드 <small>${this.opened.length}장</small></h3></div><div class="pk-grid">${this.opened.slice(0, 40).map((c: any) => this.card(c, 'sm')).join('')}</div></div>` : ''}
-    </div>`;
-    el.onclick = (e: any) => {
-      if (e.target.closest('[data-icon],[data-live],[data-staff]')) return;   // 카드 → 프로필 (전역)
-      const sl = e.target.closest('[data-sel]'); if (sl) { this.sel[sl.dataset.sel] = sl.dataset.v; return this.render(el); }
-      const ob = e.target.closest('[data-odds]'); if (ob) return this.showOdds(this.mk(ob.dataset.odds));
-      const gb = e.target.closest('[data-gift]');
-      if (gb && FZ && Fantasy.srvNo()) return;   // 서버 전용
-      if (gb && FZ && FzDraw.on() && !Fantasy.admin()) { const F = Fantasy.F(), i = +gb.dataset.gift, gid = F.gift[i]; if (!gid || gb._w) return; gb._w = 1; return FzDraw.ent(gid, 1, () => this.render(el), () => { F.gift.splice(F.gift.indexOf(gid), 1); }); }   // 받은 보상 팩: 서버가 뽑는다
-      if (gb && FZ) { const F = Fantasy.F(), i = +gb.dataset.gift, pk = this.mk(F.gift[i]); if (!pk) return; F.gift.splice(i, 1); PackFX.sfx('open');   // 보상 팩: 목록에서 빼고 바로 연다 (빼는 것도 같은 저장에 묶인다)
-        const cs = this.open(pk); if (pk.scout) { Fantasy.pendScout(pk, cs); return this.play(pk, cs, (sel: any) => { Fantasy.gain(sel); Fantasy.pendScout(null); this.render(el); }); }
-        if (typeof FzEvent !== 'undefined') FzEvent.hit('pack');
-        Fantasy.gain(cs); return this.play(pk, cs, () => this.render(el)); }
-      const b = e.target.closest('[data-buy]'); if (!b || b.disabled) return;
-      const pk = this.mk(b.dataset.buy), x = +b.dataset.x || 1; if (!pk) return;
-      if (pk.g === 'admin' && !(typeof Fantasy !== 'undefined' && Fantasy.admin())) return $.UI.toast('관리자 전용 팩입니다');   // 화면에 안 보여도 구매 단계에서 한 번 더 막는다
-      if (pk.limit && this.usedN(pk) >= pk.limit) return;
-      if (pk.total && this.totN(pk) >= pk.total) return $.UI.toast('이벤트 기간 구매 횟수를 다 썼습니다');
-      if (pk.ev && FZ && typeof FzEvent !== 'undefined' && !FzEvent.live(pk.ev)) return $.UI.toast('이벤트가 끝난 팩입니다');
-      const cost = pk.price * (x === 10 ? 9 : 1);
-      if (FZ) { if (!pk.price) return; if (this.coins < cost) return $.UI.toast(`코인이 부족합니다 (🪙 ${(cost - this.coins).toLocaleString()} 더 필요)`); }
-      // 판타지 · 서버 뽑기: 서버가 코인을 빼고 카드를 뽑는다 (js/fzdraw.js)
-      if (FZ && Fantasy.srvNo()) return;   // 서버 전용: 서버가 뽑는다
-      if (FZ && FzDraw.on() && !(typeof Fantasy !== 'undefined' && Fantasy.admin())) { if (b._wait) return; b._wait = 1; return FzDraw.buy(pk, x, () => this.render(el)).finally(() => { b._wait = 0; }); }
-      // 판타지: 서버 지갑이 차감을 확인한 뒤에 연다 (js/wallet.js). 관리자 모드는 그대로
-      if (FZ && typeof Wallet !== 'undefined' && !(typeof Fantasy !== 'undefined' && Fantasy.admin()) && !b._paid) {
-        if (b._wait) return; b._wait = 1;
-        return Wallet.spend(cost, 'pack', `${pk.id}:${x === 10 ? 10 : 1}`).then((ok: any) => { b._wait = 0; if (!ok || !b.isConnected) return; b._paid = 1; try { b.click(); } finally { b._paid = 0; } });
-      }
-      const paid = !!b._paid;
-      if (pk.limit) this.used[pk.id] = this.usedN(pk) + 1;
-      if (pk.total) this.totAdd(pk);
-      if (FZ && typeof FzEvent !== 'undefined') FzEvent.hit('pack', x === 10 ? 10 : 1);
-      if (!paid) this.coins = FZ ? this.coins - cost : Math.max(0, this.coins - cost) || 500000; PackFX.sfx('open');   // 서버가 이미 뺐으면(paid) 화면 코인도 이미 맞춰져 있다
-      const got = (cards: any) => { if (FZ) Fantasy.gain(cards); return cards; };
-      if (x === 10) { const bonus = typeof pk.bulk === 'string' ? this.mk(pk.bulk) : null, cards: any[] = [];
-        for (let i = 0; i < 10; i++) cards.push(...this.open(pk)); if (bonus) cards.push(...this.open(bonus));
-        return this.play({ ...pk, bulkOf: 10, bonusName: bonus && bonus.name }, got(cards.sort((a: any, c: any) => c.ovr - a.ovr))); }
-      if (pk.scout && FZ) { const cs = this.open(pk); Fantasy.pendScout(pk, cs); return this.play(pk, cs, (sel: any) => { Fantasy.gain(sel); Fantasy.pendScout(null); this.render(el); }); }   // 스카우트: 고른 1장만 (고르기 전 3장은 저장해 둔다)
-      this.play(pk, got(this.open(pk)));
-    };
+    this.el = el; this.warm(); showShop(el, this, () => this.render(el));
   },
-  title(pk: any) { return `${pk.role ? this.RK[pk.role] + ' ' : ''}${pk.league && !pk.iconOnly ? pk.league + ' ' : ''}${$.UI.esc(pk.name)}${pk.bulkOf ? ' ×' + pk.bulkOf + (pk.bonusName ? ' + ' + $.UI.esc(pk.bonusName) : '') : ''}`; },
+  // 받은 보상 팩 열기 (b: 누른 단추 — 서버 답을 기다리는 동안 다시 못 누르게)
+  openGift(b: any, i: any, redraw: any) {
+    if (Fantasy.srvNo()) return;   // 서버 전용
+    const F = Fantasy.F(), gid = F.gift[i];
+    if (FzDraw.on() && !Fantasy.admin()) { if (!gid || b._w) return; b._w = 1; return FzDraw.ent(gid, 1, redraw, () => { F.gift.splice(F.gift.indexOf(gid), 1); }); }   // 서버가 뽑는다
+    const pk = this.mk(gid); if (!pk) return; F.gift.splice(i, 1); PackFX.sfx('open');   // 목록에서 빼고 바로 연다 (빼는 것도 같은 저장에 묶인다)
+    const cs = this.open(pk); if (pk.scout) return this.scout(pk, cs, redraw);
+    FzEvent.hit('pack'); Fantasy.gain(cs); this.play(pk, cs, redraw);
+  },
+  // 스카우트: 고른 1장만 (고르기 전 3장은 저장해 둔다)
+  scout(pk: any, cs: any, redraw: any) { Fantasy.pendScout(pk, cs); this.play(pk, cs, (sel: any) => { Fantasy.gain(sel); Fantasy.pendScout(null); redraw(); }); },
+  // 팩 사기. b: 누른 단추 · x: 1 또는 10 · paid: 서버 지갑이 이미 뺐다
+  buy(b: any, id: any, x: any, redraw: any, paid = false): any {
+    const pk = this.mk(id), FZ = Fantasy.on(), adm = Fantasy.admin(); if (!pk) return;
+    if (pk.g === 'admin' && !adm) return $.UI.toast('관리자 전용 팩입니다');   // 화면에 안 보여도 구매 단계에서 한 번 더 막는다
+    if (pk.limit && this.usedN(pk) >= pk.limit) return;
+    if (pk.total && this.totN(pk) >= pk.total) return $.UI.toast('이벤트 기간 구매 횟수를 다 썼습니다');
+    if (pk.ev && FZ && !FzEvent.live(pk.ev)) return $.UI.toast('이벤트가 끝난 팩입니다');
+    const cost = pk.price * (x === 10 ? 9 : 1);
+    if (FZ) { if (!pk.price) return; if (this.coins < cost) return $.UI.toast(`코인이 부족합니다 (🪙 ${(cost - this.coins).toLocaleString()} 더 필요)`); }
+    if (FZ && Fantasy.srvNo()) return;   // 서버 전용: 서버가 뽑는다
+    // 판타지 · 서버 뽑기: 서버가 코인을 빼고 카드를 뽑는다 (js/fzdraw.js)
+    if (FZ && FzDraw.on() && !adm) { if (b._wait) return; b._wait = 1; return FzDraw.buy(pk, x, redraw).finally(() => { b._wait = 0; }); }
+    // 판타지: 서버 지갑이 차감을 확인한 뒤에 연다 (js/wallet.js). 관리자 모드는 그대로
+    if (FZ && !adm && !paid) {
+      if (b._wait) return; b._wait = 1;
+      return Wallet.spend(cost, 'pack', `${pk.id}:${x === 10 ? 10 : 1}`).then((ok: any) => { b._wait = 0; if (ok && b.isConnected) this.buy(b, id, x, redraw, true); });
+    }
+    if (pk.limit) this.used[pk.id] = this.usedN(pk) + 1;
+    if (pk.total) this.totAdd(pk);
+    if (FZ) FzEvent.hit('pack', x === 10 ? 10 : 1);
+    if (!paid) this.coins = FZ ? this.coins - cost : Math.max(0, this.coins - cost) || 500000; PackFX.sfx('open');   // 서버가 이미 뺐으면(paid) 화면 코인도 이미 맞춰져 있다
+    const got = (cards: any) => { if (FZ) Fantasy.gain(cards); return cards; };
+    if (x === 10) { const bonus = typeof pk.bulk === 'string' ? this.mk(pk.bulk) : null, cards: any[] = [];
+      for (let i = 0; i < 10; i++) cards.push(...this.open(pk)); if (bonus) cards.push(...this.open(bonus));
+      return this.play({ ...pk, bulkOf: 10, bonusName: bonus && bonus.name }, got(cards.sort((a: any, c: any) => c.ovr - a.ovr))); }
+    if (pk.scout && FZ) return this.scout(pk, this.open(pk), redraw);
+    this.play(pk, got(this.open(pk)));
+  },
+  title(pk: any) { return `${pk.role ? this.RK[pk.role] + ' ' : ''}${pk.league && !pk.iconOnly ? pk.league + ' ' : ''}${pk.name}${pk.bulkOf ? ' ×' + pk.bulkOf + (pk.bonusName ? ' + ' + pk.bonusName : '') : ''}`; },
   // ---------- 팩깡 · 전광판 ----------
   // done(받은 카드들): 판타지 창단처럼 상점 밖에서 열 때 — 닫으면 호출
   play(pk: any, cards: any, done: any) {
     // 스카우트(3장 중 1장): 다른 팩처럼 가장 좋은 카드로 전광판을 띄운 뒤, 마지막 화면에서 1장을 고른다. 고르기 전엔 닫을 수 없다 (새로고침하면 같은 3장)
     const SC = !!pk.scout, best = SC ? cards.reduce((a: any, c: any) => (c.ovr > a.ovr ? c : a), cards[0]) : cards[0], walk = !best.mat && (best.icon || best.ovr >= 80), tr = best.icon ? 'icon' : this.tierOf(best.ovr);
     this.warm(best);
-    const ov = document.createElement('div'); ov.className = `pk-stage f-${walk ? tr : 'none'}${best.icon ? '' : ` sz${best.rs ? 3 : this.yy() % 4}`}${best.rs ? ' rs' : ''}`; document.body.appendChild(ov);
-    const S: Dict = { i: 0, timer: null, pick: -1 }, steps: any[] = [], flag = this.flagUrl(best.nation);
-    // 전광판은 뽑힌 카드 디자인을 따라간다: 시즌 무늬 · 모양(연도 % 4) · 등급 색 · 연도 워터마크 · LIVE YY / ICON 칩
-    const Y = this.yy() % 100, beams = `<div class="pk-arena"><i class="sl l"></i><i class="sl r"></i><div class="pk-crowd"></div></div>`;
-    const board = (inner: any) => `<div class="pk-board"><i class="pb-pat"></i><span class="pb-wm">${best.icon ? 'ICON' : best.rs ? 27 : Y}</span><span class="pb-ed">${best.icon ? 'ICON' : best.staff ? `STAFF <b>${Y}</b>` : best.rs ? 'RS <b>27</b>' : `LIVE <b>${Y}</b>`}</span><div class="pk-step in">${inner}</div></div>`;
-    // 단계: { html, ms(이 시간이 지나면 저절로 다음), scr(모니터 속 화면 질감) }
+    const st = openPackStage(`pk-stage f-${walk ? tr : 'none'}${best.icon ? '' : ` sz${best.rs ? 3 : this.yy() % 4}`}${best.rs ? ' rs' : ''}`), ov = st.el;
+    const S: Dict = { i: 0, timer: null, pick: -1 };
+    // 장면(그림은 ui/react FantasyPlay): { step, ms(이 시간이 지나면 저절로 다음), scr(모니터 속 화면 질감), bg(전광판 뒷그림), fx(소리) }
     // 1) 팩 흔들림 → 2) 모니터 속으로 → 3) 국적 → 4) 포지션 → 5) 팀 / 리그 → 6) 카드 + 환호 → 7) 나머지 카드
     // 전광판 없이 여는 팩: 흔들리던 팩이 하얗게 번쩍이며 터지고, 흰 화면이 걷히면서 카드가 나온다
-    steps.push({ ms: 0, idle: 1, run: () => this.packArt(pk, 'big idle') + '<p class="pk-tap">팩을 눌러 여세요</p>' });
-    steps.push({ ms: walk ? 1300 : 1150, run: () => { PackFX.sfx('shake'); return this.packArt(pk, 'big shake') + (walk ? '' : '<div class="pk-whiteout"></div>'); } });
-    if (walk) {
-      steps.push({ ms: 1900, run: () => { PackFX.sfx('monitor'); PackFX.bgm(best.icon ? 'icon' : best.rs ? 'rs' : 'shop'); return `<div class="pk-mon"><div class="pk-mon-scr"><b>LM 27</b><small>LIVE</small></div><div class="pk-mon-stand"></div></div><div class="pk-flash"></div>`; } });
-      steps.push({ ms: 1700, scr: 1, bg: 1, run: () => { PackFX.sfx('nation'); return `<div class="pk-unflash"></div>${beams}${board(`${flag ? `<img class="pk-bflag" src="${flag}" alt="">` : ''}<b>${$.UI.esc($.G.nationName(best.nation))}</b>`)}`; } });
-      steps.push({ ms: 1500, scr: 1, bg: 1, run: () => { PackFX.sfx('role'); return `${beams}${board(`${best.staff ? `<b class="pk-role">COACH</b><small>${best.head ? '헤드 코치' : '코칭스태프'}</small>` : `${$.G.pos(best.role)}<b class="pk-role">${best.role}</b><small>${$.G.ROLE_KO[best.role]}</small>`}`)}`; } });
-      steps.push({ ms: 1800, scr: 1, bg: 1, run: () => { PackFX.sfx(best.icon ? 'icon' : 'team'); return `${beams}${board(`${best.icon ? `${this.lgLogo(best.league, 'board')}<small class="pk-ic">ICON</small>` : `${$.G.team(best.team, 'pk-logo')}<b>${$.UI.esc(best.team.short)}</b><small>${$.UI.esc(best.league)}</small>`}`)}`; } });
-    }
-    const rv = steps.length, conf = () => Array.from({ length: 34 }, (_: any, i: any) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 9) * .12}s;animation-duration:${2.2 + (i % 5) * .35}s;--r:${(i * 53) % 360}deg"></i>`).join('');
-    steps.push({ ms: cards.length > 1 ? (walk ? 4200 : 2600) : 0, bg: walk, run: () => {
-      PackFX.sfx(walk ? 'walkout' : 'card'); if (walk) setTimeout(() => PackFX.cheer(), 350);
-      return walk ? `<div class="pk-burst"></div><div class="pk-ring"></div>${beams}<div class="pk-conf">${conf()}</div><div class="pk-reveal">${this.card(best, 'big in')}</div>` : `<div class="pk-unflash"></div><div class="pk-reveal">${this.card(best, 'big in')}</div>`;
-    } });
-    const pickGrid = () => `<div class="pk-rest"><h3>${this.title(pk)} — ${S.pick < 0 ? '1장을 고르세요' : '선택 완료'}</h3>
-      <div class="pk-grid pk-scout">${cards.map((c: any, i: any) => `<div class="pk-sc${S.pick === i ? ' on' : S.pick >= 0 ? ' off' : ''}" data-pick="${i}">${this.card(c, 'in d' + i)}${S.pick < 0 ? '<button>이 카드 선택</button>' : ''}</div>`).join('')}</div></div>`;
-    if (cards.length > 1) steps.push({ ms: 0, run: () => { if (S.pick < 0) { PackFX.fadeBgm(); PackFX.sfx('reveal'); } if (SC) return pickGrid(); return `<div class="pk-rest"><h3>${this.title(pk)} — ${cards.length}장</h3><div class="pk-grid">${cards.slice(0, 6).map((c: any, i: any) => this.card(c, `sm in d${i}`)).join('')}</div></div>`; },
-      // 카드가 많으면 한 프레임에 다 그리지 않고 6장씩 나눠 붙인다 (느린 기기에서 결과 화면으로 넘어갈 때 끊기지 않게) — 등장 연출은 같은 순서로 이어진다
-      after: (ov: any) => { let k = 6; const g = ov.querySelector('.pk-rest .pk-grid'); if (!g || SC) return;
-        const add = () => { if (!g.isConnected || k >= cards.length) return; g.insertAdjacentHTML('beforeend', cards.slice(k, k + 6).map((c: any, j: any) => this.card(c, `sm in d${j}`)).join('')); k += 6; requestAnimationFrame(add); };
-        requestAnimationFrame(add); } });
+    const steps: any[] = [{ step: 'idle', ms: 0 }, { step: 'shake', ms: walk ? 1300 : 1150, fx: () => PackFX.sfx('shake') }];
+    if (walk) steps.push({ step: 'monitor', ms: 1900, fx: () => { PackFX.sfx('monitor'); PackFX.bgm(best.icon ? 'icon' : best.rs ? 'rs' : 'shop'); } },
+      { step: 'nation', ms: 1700, scr: 1, bg: 1, fx: () => PackFX.sfx('nation') }, { step: 'role', ms: 1500, scr: 1, bg: 1, fx: () => PackFX.sfx('role') }, { step: 'team', ms: 1800, scr: 1, bg: 1, fx: () => PackFX.sfx(best.icon ? 'icon' : 'team') });
+    const rv = steps.length;
+    steps.push({ step: 'reveal', ms: cards.length > 1 ? (walk ? 4200 : 2600) : 0, bg: walk, fx: () => { PackFX.sfx(walk ? 'walkout' : 'card'); if (walk) setTimeout(() => PackFX.cheer(), 350); } });
+    if (cards.length > 1) steps.push({ step: 'rest', ms: 0, fx: () => { if (S.pick < 0) { PackFX.fadeBgm(); PackFX.sfx('reveal'); } } });
     const last = () => S.i >= steps.length - 1;
     const draw = () => {
-      clearTimeout(S.timer); const st = steps[S.i];
-      ov.classList.toggle('scr', !!st.scr); ov.classList.toggle('bgimg', !!st.bg);
-      ov.innerHTML = `<div class="pk-scene">${st.run()}</div><div class="pk-ctl">${!last() ? '<button class="pk-skip">건너뛰기</button>' : ''}${SC && S.pick < 0 ? '' : `<button class="pk-close">${!last() ? '닫기' : '확인'}</button>`}</div>`;
-      if (st.after) st.after(ov);
-      if (st.ms && !last()) S.timer = setTimeout(() => { if (ov.isConnected) { S.i++; draw(); } }, st.ms);   // 전광판은 누르지 않아도 저절로 넘어간다
+      clearTimeout(S.timer); const now = steps[S.i];
+      ov.classList.toggle('scr', !!now.scr); ov.classList.toggle('bgimg', !!now.bg);
+      if (now.fx) now.fx(); st.scene({ step: now.step, pk, cards, best, walk, pick: S.pick, last: last() });
+      if (now.ms && !last()) S.timer = setTimeout(() => { if (ov.isConnected) { S.i++; draw(); } }, now.ms);   // 전광판은 누르지 않아도 저절로 넘어간다
     };
-    const close = () => { clearTimeout(S.timer); const got = SC ? [cards[S.pick]] : cards; this.opened = [...got, ...this.opened].slice(0, 80); PackFX.stopBgm(); ov.remove(); if (done) return done(got); if (this.el && ['career-packs', 'fantasy-shop'].includes($.Router.current())) this.render(this.el); };
+    const close = () => { clearTimeout(S.timer); const got = SC ? [cards[S.pick]] : cards; this.opened = [...got, ...this.opened].slice(0, 80); PackFX.stopBgm(); st.close(); if (done) return done(got); if (this.el && ['career-packs', 'fantasy-shop'].includes($.Router.current())) this.render(this.el); };
     ov.onclick = (e: any) => {
       if (e.target.closest('.pk-close')) return close();
       if (SC && last()) { const p = e.target.closest('[data-pick]'); if (p && S.pick < 0) { S.pick = +p.dataset.pick; const c = cards[S.pick]; PackFX.sfx(c.icon || c.ovr >= 90 ? 'walkout' : 'card'); if (c.icon || c.ovr >= 90) setTimeout(() => PackFX.cheer(), 350); draw(); } return; }
       if (e.target.closest('.pk-skip')) { S.i = S.i < rv ? rv : steps.length - 1; return draw(); }
-      if (steps[S.i].idle && !e.target.closest('.pk-box')) return;   // 처음엔 팩을 눌러야 열린다
+      if (!S.i && !e.target.closest('.pk-box')) return;   // 처음엔 팩을 눌러야 열린다
       if (!last()) { S.i++; draw(); }   // 누르면 빨리 넘기기
     };
     draw();
@@ -583,10 +476,9 @@ export const Fantasy: Dict = {
   async start() {
     await Packs.load(); if (typeof $.Traits !== 'undefined') $.Traits.load();
     this.S = this.setupLoad() || { step: 1, lg: 'LCK', team: null, slots: {}, staff: null, lucky: this.ROLES[Math.floor(Math.random() * 5)] };   // lucky: 스타터 5개 중 한 라인은 OVR 80+ 확정 (어느 라인인지는 비밀)
-    const ov = document.createElement('div'); ov.className = 'fz-stage'; document.body.appendChild(ov); this.ov = ov;
-    ov.onclick = (e: any) => this.click(e); this.draw();
+    this.st = openSetupStage(this); this.ov = this.st.el; this.draw();
   },
-  close() { PackFX.stopBgm(); this.ov && this.ov.remove(); this.ov = null; },
+  close() { PackFX.stopBgm(); if (this.st) this.st.close(); this.ov = this.st = null; },
   // 창단 진행은 브라우저에 남긴다: 스타터 팩 결과가 마음에 안 든다고 닫거나 새로고침해서 다시 뽑지 못하게 (무한 리세마라 방지)
   //   카드는 id만 — 다시 열 때 팩 후보에서 찾는다
   SETUP: 'lm27.fzSetup',
@@ -601,50 +493,7 @@ export const Fantasy: Dict = {
     const staff = o.staff ? o.staff.map((x: any) => this.findCard(x)).filter(Boolean) : null;
     return { step: o.step || 1, lg: o.lg || 'LCK', team: o.team || null, lucky: o.lucky, slots, staff: staff && staff.length ? staff : null };
   },
-  draw() {
-    this.setupSave();
-    const S = this.S, steps = ['팀 선택', '창단', '시즌 준비'];
-    this.ov.innerHTML = `<div class="fz-top"><div class="fz-brand"><b>FANTASY</b><span>판타지 모드</span></div>
-      <div class="fz-steps">${steps.map((s: any, i: any) => `<span class="${S.step === i + 1 ? 'on' : S.step > i + 1 ? 'done' : ''}"><i>${i + 1}</i>${s}</span>`).join('')}</div>
-      <button class="fz-x" data-a="close">닫기</button></div>
-      <div class="fz-body">${S.step === 1 ? this.stepTeam() : this.stepBuild()}</div>`;
-  },
-  // ---------- 1) 팀 선택 ----------
-  stepTeam() {
-    const S = this.S, T = this.teams(S.lg), t = T.find((x: any) => x.id === S.team);
-    return `<div class="fz-pick"><div class="fz-left">
-        <div class="fz-lgs">${this.LGS.map((l: any) => `<button data-lg="${l}" class="${l === S.lg ? 'on' : ''}">${Packs.lgLogo(l)}<span>${l}</span><small>난이도 ${this.diff(l)[0]}</small></button>`).join('')}</div>
-        <div class="fz-teams">${T.map((x: any) => `<button data-team="${x.id}" class="${x.id === S.team ? 'on' : ''}" style="--c:${x.color || '#888'}">${$.G.team(x, 'fz-tlogo')}<b>${$.UI.esc(x.short)}</b><small>${$.UI.esc(x.name)}</small></button>`).join('')}</div>
-      </div>
-      <div class="fz-detail">${t ? this.teamDetail(t) : `<div class="fz-empty"><b>어느 팀으로 다시 시작할까요?</b><p>고른 팀의 선수와 코칭스태프는 <b>전원 FA가 됩니다.</b><br>팀 이름 · 로고 · 리그 자리만 남고, 카드로 새 로스터를 꾸립니다.<br><br>내 카드는 실제 선수와 별개인 <b>클론</b>이라, FA가 된 Faker가 다른 팀과 계약하면 내 Faker 카드와 맞붙을 수도 있습니다.</p></div>`}</div></div>`;
-  },
-  teamDetail(t: any) {
-    const D = this.departures(t), dl = this.diff(t.league);
-    return `<div class="fz-th" style="--c:${t.color || '#888'}">${$.G.team(t, 'fz-biglogo')}<div><small>${t.league}</small><h2>${$.UI.esc(t.name)}</h2>
-        <p>난이도 ${'★'.repeat(dl[1])}${'☆'.repeat(5 - dl[1])} <b>${dl[0]}</b> · 상대 팀 주전 평균 OVR ${this.avg(this.teams(t.league).filter((x: any) => x.id !== t.id).flatMap((x: any) => this.starters(x))).toFixed(1)}</p></div></div>
-      <h4>떠나는 선수 · 코칭스태프 <small>${D.length}명 — 전원 FA</small></h4>
-      <div class="fz-leave">${D.map(({ p, to }: any) => `<div><span class="fz-r">${p.role === 'COACH' ? '코치' : p.role}</span><b>${$.UI.esc(p.name)}</b>${p.ovr ? `<em>${p.ovr}</em>` : '<em></em>'}<i>→</i><small class="fz-fa">FA</small></div>`).join('')}</div>
-      <button class="fz-go" data-a="found">${$.UI.esc(t.short)}(으)로 창단하기</button>`;
-  },
-  // ---------- 2) 창단 ----------
-  stepBuild() {
-    const S = this.S, t = $.App.db.teams.find((x: any) => x.id === S.team), done = this.ROLES.every((r: any) => S.slots[r]) && S.staff;
-    const slot = (key: any, card: any, pk: any, lab: any) => `<div class="fz-slot${card ? ' got' : ''}">${card ? Packs.card(card, 'sm in') : `<div class="fz-ph">${key === 'STAFF' ? '<b>COACH</b>' : $.G.pos(key)}<span>${lab}</span></div>`}
-      ${card ? '' : `<button data-open="${pk}">${Packs.packArt(Packs.mk(pk), 'mini')}<span>열기</span></button>`}</div>`;
-    return `<div class="fz-build"><div class="fz-bh">${$.G.team(t, 'fz-tlogo')}<div><h2>${$.UI.esc(t.name)} 창단</h2><p>빈 자리마다 스타터 팩을 열어 채우세요. 스타터 팩은 그 라인 현역 선수만 나오고, <b>다섯 라인 중 한 곳은 OVR 80+ 확정</b>입니다. 스태프 스타터에서는 코치 3명이 나옵니다.</p></div>
-        ${done ? '' : '<button class="fz-all" data-a="all">남은 팩 모두 열기</button>'}</div>
-      <div class="fz-slots">${this.ROLES.map((r: any) => slot(r, S.slots[r], 'start-' + r, $.G.ROLE_KO[r])).join('')}<div class="fz-sep"></div>${S.staff ? `<div class="fz-slot got fz-staff3">${S.staff.map((c: any) => Packs.card(c, 'xs in')).join('')}</div>` : slot('STAFF', null, 'staff-start', '코칭스태프 3명')}</div>
-      ${done ? this.summary(t) : ''}</div>`;
-  },
-  summary(t: any) {
-    const S = this.S, mine = this.ROLES.map((r: any) => S.slots[r]), my = this.avg(mine), others = this.teams(t.league).filter((x: any) => x.id !== t.id);
-    const rank = 1 + others.filter((x: any) => this.avg(this.starters(x)) > my).length, n = others.length + 1;
-    const goal = rank <= 2 ? '정규 시즌 우승' : rank <= Math.ceil(n / 2) ? '플레이오프 진출' : rank < n ? '꼴찌 탈출 · 플레이오프 경쟁' : '첫 승 · 꼴찌 탈출';
-    return `<div class="fz-sum"><div><small>팀 평균 OVR</small><b>${my.toFixed(1)}</b></div><div><small>예상 순위</small><b>${t.league} ${rank}위</b><em>/ ${n}팀</em></div>
-      <div><small>구단 목표</small><b>${goal}</b></div><div><small>시작 코인</small><b>🪙 50,000</b></div>
-      <label class="fz-name"><small>감독 이름</small><input id="fz-mname" maxlength="16" value="${$.UI.esc(this.S.mname || '')}" placeholder="이름을 입력하세요"></label>
-      <button class="fz-go" data-a="season">첫 시즌 시작</button></div>`;
-  },
+  draw() { this.setupSave(); this.st.redraw(); },
   open(id: any, after: any) {
     if (this.S.srv) return FzDraw.setupOpen(id, after);   // 서버가 스타터 팩을 뽑는다 (js/fzdraw.js)
     if (!(typeof $.Coupon !== 'undefined' && $.Coupon.isDev())) { $.UI.toast('서버에 연결된 뒤 열 수 있어요 — 창단을 다시 눌러 주세요', 3500); return after && after(); }   // 서버 전용: 관리자만 브라우저에서
@@ -652,18 +501,15 @@ export const Fantasy: Dict = {
     const got = Packs.open(pk); if (got[0]) { if (key === 'STAFF') this.S.staff = got; else this.S.slots[key] = got[0]; } this.setupSave();   // 결과는 연출 전에 확정 · 저장
     Packs.play(pk, got, () => { if (this.ov) this.draw(); if (after) after(); });
   },
-  click(e: any) {
-    const S = this.S, a = e.target.closest('[data-a]'), act = a && a.dataset.a;
-    if (act === 'close') return this.close();
-    const lg = e.target.closest('[data-lg]'); if (lg) { S.lg = lg.dataset.lg; S.team = null; return this.draw(); }
-    const tm = e.target.closest('[data-team]'); if (tm) { S.team = tm.dataset.team; return this.draw(); }
-    if (act === 'found') { if (a.disabled) return; a.disabled = true; return FzDraw.found(S).then(() => { if (!S.srv && !(typeof $.Coupon !== 'undefined' && $.Coupon.isDev())) { a.disabled = false; return $.UI.toast('서버에 연결할 수 없어 창단할 수 없어요 — 잠시 후 다시 시도해 주세요', 4000); } S.step = 2; this.setupSave(); this.draw(); }); }   // 서버를 쓰면 여기서 새 판타지 지갑 · 스타터 팩
-    const op = e.target.closest('[data-open]'); if (op) return this.open(op.dataset.open);
-    if (act === 'all') {   // 남은 팩을 하나씩 차례로 (연출은 각각)
-      const left = [...this.ROLES.filter((r: any) => !S.slots[r]).map((r: any) => 'start-' + r), ...(S.staff ? [] : ['staff-start'])];
-      const next = () => { const id = left.shift(); if (id && this.ov) this.open(id, next); }; return next();
-    }
-    if (act === 'season') return this.begin();
+  // 창단하기 (b: 누른 단추). 서버를 쓰면 여기서 새 판타지 지갑 · 스타터 팩
+  found(b: any) {
+    const S = this.S; b.disabled = true;
+    return FzDraw.found(S).then(() => { if (!S.srv && !(typeof $.Coupon !== 'undefined' && $.Coupon.isDev())) { b.disabled = false; return $.UI.toast('서버에 연결할 수 없어 창단할 수 없어요 — 잠시 후 다시 시도해 주세요', 4000); } S.step = 2; this.setupSave(); this.draw(); });
+  },
+  // 남은 팩을 하나씩 차례로 (연출은 각각)
+  openAll() {
+    const S = this.S, left = [...this.ROLES.filter((r: any) => !S.slots[r]).map((r: any) => 'start-' + r), ...(S.staff ? [] : ['staff-start'])];
+    const next = () => { const id = left.shift(); if (id && this.ov) this.open(id, next); }; next();
   },
 
   // ================= 본편 =================
@@ -801,20 +647,17 @@ export const Fantasy: Dict = {
   show(c: any) {
     if (c.mat) return this.matShow(c);
     const F = this.F(), base = c.icon ? (Packs.pool().icon.find((x: any) => x.id === c.id) || {}) : {}, on = Object.values(F.lineup).includes(c.uid) || F.staff.includes(c.uid);
-    const b = (a: any, l: any, p?: any) => `<button data-ipa="${a}" class="${p ? 'pri' : ''}">${l}</button>`;
-    const acts = (c.staff ? (F.staff.includes(c.uid) ? b('unstaff', '배치 해제') : b('staff', '스태프로 배치', 1)) : F.lineup[c.role] === c.uid ? '<em>주전</em>' : b('start', `${$.G.ROLE_KO[c.role]} 주전으로`, 1))
-      + (c.staff ? '' : (c.lv || 0) < this.MAXLV ? b('up', `${(c.lv || 0) + 1}강 도전`) : '<em>최대 강화</em>')
-      + (on ? '' : b('sell', `판매 🪙 ${this.SELL(c).toLocaleString()}`));
+    const acts: any[] = [c.staff ? (F.staff.includes(c.uid) ? { key: 'unstaff', label: '배치 해제' } : { key: 'staff', label: '스태프로 배치', primary: true }) : F.lineup[c.role] === c.uid ? { label: '주전' } : { key: 'start', label: `${$.G.ROLE_KO[c.role]} 주전으로`, primary: true }];
+    if (!c.staff) acts.push((c.lv || 0) < this.MAXLV ? { key: 'up', label: `${(c.lv || 0) + 1}강 도전` } : { label: '최대 강화' });
+    if (!on) acts.push({ key: 'sell', label: `판매 🪙 ${this.SELL(c).toLocaleString()}` });
     Packs.profile({ ...base, ...this.view(c), traits: c.icon ? base.traits : c.traits }, { attr: this.attrOf(c), base: c.attr, acts, onAct: (a: any) => this.act(this._el, a, c.uid) });
   },
   // 재료 카드: 프로필 대신 짧은 안내 + 판매
   matShow(c: any) {
     const [tk, ref] = Packs.MAT[c.mat] || ['재료', c.ovr];
-    $.UI.modal({ title: `강화 재료 · ${tk}`, body: `<div class="fz-matinfo">${Packs.card(c)}<div><p><b>${$.UI.esc(c.name)}</b> <small>${$.UI.esc(c.league)} · ${$.G.ROLE_KO[c.role] || c.role}</small></p>
-        <p>강화 재료 전용 카드입니다. 경기에는 나갈 수 없습니다.</p><p>강화 게이지에서 <b>OVR ${ref}</b> 카드로 칩니다 (기준 OVR ${ref} 이상인 강화라면 1장에 34%+).</p></div></div>`,
-      actions: [{ label: '닫기' }, { label: `판매 🪙 ${this.SELL(c).toLocaleString()}`, primary: true, onClick: () => this.act(this._el, 'sell', c.uid) }] });
+    openMatInfo(c, tk, ref, [{ label: '닫기' }, { label: `판매 🪙 ${this.SELL(c).toLocaleString()}`, primary: true, onClick: () => this.act(this._el, 'sell', c.uid) }]);
   },
-  // 화면용 카드 (Packs.card가 쓰는 모양)
+  // 화면용 카드 (ui/react FantasyCard가 쓰는 모양)
   view(c: any) { return { ...c, ovr: this.cur(c), team: $.App.db.teams.find((x: any) => x.id === c.tm) || { short: c.tm || '', league: c.league }, st: c.st || {}, traits: c.traits || [] }; },
   // ---------- 클론: 경기 엔진이 쓰는 선수 · 코치 객체 ----------
   _cl: {},
@@ -935,48 +778,10 @@ export const Fantasy: Dict = {
   colKey(c: any) { return (c.icon ? 'i:' : c.season ? c.season + ':' : 'l:') + c.id; },
   collection(el: any) {
     const F = this.F(); F.seen ||= {}; F.cards.forEach((c: any) => { if (!c.mat && !c.staff) F.seen[this.colKey(c)] = 1; });   // 팔거나 강화 재료로 써도 도감에는 남는다
-    const sel = this.SEASONS.find((x: any) => x.id === this._col) || this.SEASONS[0];
-    const unk = (lb: any = '') => `<div class="pk-card xs fz-unk"><b>?</b>${lb ? `<small>${lb}</small>` : ''}</div>`;
-    const stat = (S: any) => { const L = S.cards ? S.cards() : []; const n = L.filter((c: any) => F.seen[S.key(c)]).length; return [n, L.length || S.slots || 0]; };
-    const grid = (L: any) => `<div class="pk-grid fz-colg">${L.map((c: any) => F.seen[sel.key(c)] ? Packs.card(c, 'xs') : unk()).join('')}</div>`;
-    let body: any;
-    if (sel.soon) body = `<p class="fz-colsoon">공개 예정 — 시즌이 열리면 여기에 카드가 채워집니다.</p>${sel.id === 'allpro26' && typeof $.Vote !== 'undefined' && $.Vote.on() && $.Vote.open() ? `<div class="fz-vote">${$.Vote.sample()}<div><b>AP26 선수는 투표로 정합니다</b><p>라인별 1~3명을 골라 주세요. 투표하면 출시 때 AP26 카드 1장을 무작위로 드립니다.</p><button class="btn-primary" data-vote>투표하러 가기</button></div></div>` : ''}<div class="pk-grid fz-colg">${Array.from({ length: sel.slots }, (_: any, i: any) => unk(['TOP', 'JGL', 'MID', 'BOT', 'SUP'][i % 5])).join('')}</div>`;
-    else { const L = sel.cards().slice().sort((a: any, b: any) => b.ovr - a.ovr || (a.name < b.name ? -1 : 1));
-      body = Packs.LGS.map((lg: any) => { const M = L.filter((c: any) => c.league === lg); if (!M.length) return ''; const n = M.filter((c: any) => F.seen[sel.key(c)]).length;
-        const M2 = M.filter((c: any) => c.cl);
-        return `<div class="fz-collg"><div class="fz-colh">${Packs.lgLogo(lg, 'big')}<b>${lg}</b><small>${n} / ${M.length}</small></div>${M2.length ? `<h4 class="fz-colsub">1군</h4>${grid(M.filter((c: any) => !c.cl))}<h4 class="fz-colsub">2군 · 아카데미</h4>${grid(M2)}` : grid(M)}</div>`; }).join(''); }
-    const [n, N] = stat(sel);
-    el.innerHTML = `<div class="cr-page pk-page">
-      <div class="card pk-head"><div><h2>컬렉션 <small>판타지</small></h2><p>한 번이라도 뽑은 카드가 시즌별로 채워집니다. 판매하거나 강화 재료로 써도 기록은 남아요. 아직 못 뽑은 카드는 <b>?</b>로 보입니다.</p></div></div>
-      <div class="fz-coltabs">${this.SEASONS.map((S: any) => { const [a, b] = stat(S); return `<button data-col="${S.id}" class="${S.id === sel.id ? 'on' : ''}"><b>${S.name}</b><small>${S.soon ? '공개 예정' : `${a} / ${b}`}</small></button>`; }).join('')}</div>
-      <div class="card"><div class="card-head"><h3>${sel.name} <small>${sel.desc}</small></h3></div>
-        ${sel.soon ? '' : `<div class="fz-colbar"><i style="width:${N ? n / N * 100 : 0}%"></i><span>${n} / ${N} · ${N ? Math.floor(n / N * 100) : 0}%</span></div>`}
-        ${body}</div></div>`;
-    el.onclick = (e: any) => { if (e.target.closest('[data-vote]')) return $.Vote.show(); const t = e.target.closest('[data-col]'); if (t) { this._col = t.dataset.col; this.collection(el); } };
+    showCollection(el, this);
   },
   // ---------- 내 카드 화면 ----------
-  club(el: any) {
-    const F = this.F(), t = $.App.db.teams.find((x: any) => x.id === F.team), mine = F.cards.filter((c: any) => !c.staff && !c.mat).sort((a: any, b: any) => this.cur(b) - this.cur(a)), staff = F.cards.filter((c: any) => c.staff).sort((a: any, b: any) => b.ovr - a.ovr), mats = F.cards.filter((c: any) => c.mat).sort((a: any, b: any) => b.ovr - a.ovr || b.uid - a.uid);
-    const used = (u: any) => Object.values(F.lineup).includes(u) || F.staff.includes(u);
-    const slot = (r: any) => { const c = this.card(F.lineup[r]); return `<div class="fc-slot">${c ? `<div data-uid="${c.uid}">${Packs.card(this.view(c), 'sm')}</div>` : `<div class="fz-ph">${$.G.pos(r)}<span>${$.G.ROLE_KO[r]}</span><small>빈 자리</small></div>`}<b>${$.G.ROLE_KO[r]}</b></div>`; };
-    const avg = this.avg(this.ROLES.map((r: any) => this.card(F.lineup[r])).filter(Boolean).map((c: any) => ({ ovr: this.cur(c) })));
-    el.innerHTML = `<div class="cr-page fc-page">
-      <div class="card fc-head">${$.G.team(t, 'fz-tlogo')}<div><h2>${$.UI.esc(t.name)} <small>판타지</small></h2><p>${F.W}승 ${F.L}패 · 카드 ${mine.length}장 · 스태프 ${staff.length}장 · 주전 평균 OVR <b>${avg.toFixed(1)}</b></p></div>
-        <div class="pk-coins">${F.admin ? '<b class="fz-adm">관리자</b> 🪙 ∞ <small>🛡 ∞</small>' : `🪙 ${F.coins.toLocaleString()} <small>🛡 ${F.prot || 0}</small>`}</div><a class="btn-primary" href="#fantasy-shop">팩 상점</a></div>
-      <div class="card"><div class="card-head"><h3>주전 라인업 <small>카드를 누르면 카드 프로필 · 주전 지정 · 판매</small></h3><button class="btn-primary sm" data-best title="선수 · 코치를 기준을 골라 자동으로 구성합니다">최적 팀 자동 구성</button></div>
-        <div class="fc-line">${this.ROLES.map(slot).join('')}<div class="fz-sep"></div>${[0, 1, 2].map((i: any) => { const c = this.card(F.staff[i]); return `<div class="fc-slot">${c ? `<div data-uid="${c.uid}">${Packs.card(this.view(c), 'sm')}</div>` : `<div class="fz-ph"><b>COACH</b><small>빈 자리</small></div>`}<b>코치 ${i + 1}</b></div>`; }).join('')}</div></div>
-      <div class="card"><div class="card-head"><h3>🎮 선수 카드 <small>${mine.length}장</small></h3><button class="btn-ghost sm" data-bulk>일괄 판매</button></div><div class="pk-grid fc-grid">${mine.map((c: any) => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('')}</div></div>
-      <div class="card"><div class="card-head"><h3>🧑‍🏫 코치 카드 <small>${staff.length}장 · 최대 3명 배치 · 배치한 코치의 육성 능력치가 강화 성공 확률을 올립니다: 지금 ×${this.coachMul().toFixed(2)}</small></h3><button class="btn-ghost sm" data-bulk="co">일괄 판매</button></div><div class="pk-grid fc-grid">${staff.map((c: any) => `<div data-uid="${c.uid}" class="${used(c.uid) ? 'fc-on' : ''}">${Packs.card(this.view(c), 'sm')}</div>`).join('') || '<p class="pk-note">스태프 팩에서 코치 카드를 뽑을 수 있습니다.</p>'}</div></div>
-      <div class="card"><div class="card-head"><h3>재료 카드 <small>${mats.length}장 · 강화 전용 (경기 출전 불가) · ${Object.entries(Packs.MAT).map(([k, [n]]: any) => `${n} ${mats.filter((c: any) => c.mat === k).length}`).join(' · ')}</small></h3><button class="btn-ghost sm" data-bulk="mat">일괄 판매</button></div><div class="pk-grid fc-grid">${mats.map((c: any) => `<div data-uid="${c.uid}">${Packs.card(c, 'sm')}</div>`).join('') || '<p class="pk-note">팩 상점의 재료 팩 · 경기 승리로 얻습니다. 강화할 때 재료로 쓰세요.</p>'}</div></div>
-    </div>`;
-    this._el = el;
-    // 선수 · 코치 · 재료 카드 묶음 접기 (제목 줄 누르기) — 접은 상태는 이 기기에 기억
-    { let FO: Dict = {}; try { FO = JSON.parse(localStorage.getItem('lm27.fzFold') || '{}'); } catch (e: any) {}
-      el.querySelectorAll('.card').forEach((cd: any) => { const h = cd.querySelector(':scope > .card-head h3'); const m = h && /(선수|코치|재료) 카드/.exec(h.textContent); if (!m) return;
-        const k = m[1]; cd.classList.add('fz-fold'); cd.classList.toggle('folded', !!FO[k]);
-        cd.querySelector(':scope > .card-head').addEventListener('click', (ev: any) => { if (ev.target.closest('button,a,select')) return; ev.stopPropagation(); const f = cd.classList.toggle('folded'); FO[k] = f ? 1 : 0; try { localStorage.setItem('lm27.fzFold', JSON.stringify(FO)); } catch (e: any) {} }); }); }
-    el.onclick = (e: any) => { if (e.target.closest('[data-best]')) return this.bestTeam(el); { const bk = e.target.closest('[data-bulk]'); if (bk) return this.bulkSell(bk.dataset.bulk || 'pl'); } const u = e.target.closest('[data-uid]'); if (u) { const c = this.card(+u.dataset.uid); if (c) this.show(c); } };   // 카드를 누르면 프로필 · 주전 지정 · 배치 · 판매
-  },
+  club(el: any) { this._el = el; showClub(el, this); },
   // ---------- 일괄 판매 ----------
   //   조건(OVR 이하 · 중복만 · 재료 포함)으로 고른 뒤, 미리보기에서 카드를 눌러 빼거나 넣고 한 번에 판다
   //   주전 · 배치한 코치 카드는 언제나 제외. ICON · 강화한 카드는 켜야만 들어간다
@@ -985,7 +790,7 @@ export const Fantasy: Dict = {
   bulkSell(kind: any = 'pl') {
     const F = this.F(), KEY = kind === 'pl' ? this.BULK_KEY : this.BULK_KEY + '.' + kind; let o: Dict = {}; try { o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e: any) {}
     o = { max: 79, dup: false, mat: false, icon: false, lv: false, ...o };
-    const off = new Set(), used = (u: any) => Object.values(F.lineup).includes(u) || F.staff.includes(u);
+    const off = new Set<number>(), used = (u: any) => Object.values(F.lineup).includes(u) || F.staff.includes(u);
     const pick = () => {
       if (kind === 'mat') return F.cards.filter((c: any) => c.mat);
       if (kind === 'co') {
@@ -999,7 +804,7 @@ export const Fantasy: Dict = {
       const out = L.filter((c: any) => c.mat || ((!o.dup || best[c.id].uid !== c.uid) && (o.max >= 999 || this.cur(c) <= o.max)));
       return out.sort((a: any, b: any) => ((!!a.mat as any) - (!!b.mat as any)) || this.cur(b) - this.cur(a));
     };
-    const back = $.UI.modal({ title: kind === 'co' ? '코치 카드 일괄 판매' : kind === 'mat' ? '재료 카드 일괄 판매' : '일괄 판매', body: '<div class="bk-sell"></div>', actions: [{ label: '취소' }, { label: '판매', primary: true, onClick: () => {
+    openBulkSell(kind === 'co' ? '코치 카드 일괄 판매' : kind === 'mat' ? '재료 카드 일괄 판매' : '일괄 판매', { kind, o, off, list: pick }, () => {
       const L = pick().filter((c: any) => !off.has(c.uid)); if (!L.length) { $.UI.toast('팔 카드가 없습니다'); return false; }
       const sum = L.reduce((a: any, c: any) => a + this.SELL(c), 0), ids = new Set(L.map((c: any) => c.uid));
       if (this.srvNo()) return false;
@@ -1008,30 +813,7 @@ export const Fantasy: Dict = {
       try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e: any) {}
       $.UI.toast(`카드 ${L.length}장 판매 · 🪙 +${sum.toLocaleString()}`, 4000);
       $.Squad.apply(); if (this._el && this._el.isConnected) this.club(this._el);
-    } }] });
-    back.querySelector('.modal').classList.add('bk-modal');
-    const box = back.querySelector('.bk-sell'), btn = back.querySelector('.modal-foot .btn-primary');
-    const draw = () => {
-      const L = pick(), on = L.filter((c: any) => !off.has(c.uid)), sum = on.reduce((a: any, c: any) => a + this.SELL(c), 0);
-      box.innerHTML = `${kind === 'mat' ? '' : `<div class="bk-f">
-          <label class="bk-ovr">OVR <b>${o.max >= 999 ? '전부' : o.max + ' 이하'}</b><input type="range" min="60" max="100" step="1" value="${Math.min(100, o.max >= 999 ? 100 : o.max)}" data-k="max"></label>
-          <label><input type="checkbox" data-k="dup" ${o.dup ? 'checked' : ''}> 중복만 (같은 ${kind === "co" ? "코치" : "선수"}는 가장 좋은 1장 남김)</label>
-${kind === 'pl' ? `
-          <label><input type="checkbox" data-k="mat" ${o.mat ? 'checked' : ''}> 재료 카드 포함</label>
-          <label><input type="checkbox" data-k="lv" ${o.lv ? 'checked' : ''}> 강화한 카드 포함</label>
-          <label><input type="checkbox" data-k="icon" ${o.icon ? 'checked' : ''}> ICON 포함</label>` : ''}
-        </div>`}
-        <p class="bk-sum">선택 <b>${on.length}장</b> · 받는 코인 <b>🪙 ${sum.toLocaleString()}</b>${off.size ? ` <small>(${L.length - on.length}장 뺌)</small>` : ''}<small> · 주전 · 배치한 코치는 팔지 않습니다 · 카드를 눌러 빼거나 다시 넣기</small></p>
-        <div class="pk-grid fc-grid bk-grid">${L.map((c: any) => `<div data-u="${c.uid}" class="${off.has(c.uid) ? 'bk-off' : 'fc-sel'}">${Packs.card(this.view(c), 'xs')}<span class="bk-pr">🪙 ${this.SELL(c).toLocaleString()}</span></div>`).join('') || '<p class="pk-note">조건에 맞는 카드가 없습니다.</p>'}</div>`;
-      btn.textContent = on.length ? `${on.length}장 판매 · 🪙 ${sum.toLocaleString()}` : '판매'; btn.disabled = !on.length;
-      box.querySelectorAll('input[data-k]').forEach((i: any) => {
-        const val = () => i.type === 'checkbox' ? i.checked : (+i.value >= 100 ? 999 : +i.value);
-        if (i.type === 'range') i.oninput = () => { i.previousElementSibling.textContent = +i.value >= 100 ? '전부' : i.value + ' 이하'; };   // 끄는 동안은 글자만, 놓으면 다시 고른다
-        i.onchange = () => { o[i.dataset.k] = val(); off.clear(); draw(); };
-      });
-      box.querySelectorAll('[data-u]').forEach((d: any) => { d.onclick = () => { const u = +d.dataset.u; off.has(u) ? off.delete(u) : off.add(u); draw(); }; });
-    };
-    draw();
+    });
   },
   act(el: any, a: any, uid: any) {
     const F = this.F(), c = this.card(uid); if (!c) return;
@@ -1054,17 +836,8 @@ ${kind === 'pl' ? `
     const trDesc = (n: any) => { try { const x = Object.values($.Coach.TRAITS).find((t: any) => t[0] === n); return x ? (x as Dict)[1] || '' : ''; } catch (e: any) { return ''; } };
     const P = [['cur', '현재 OVR (강화 포함)', '라인마다 강화까지 더한 지금 OVR이 가장 높은 카드'], ['base', '기본 OVR (강화 전)', '강화 전 카드 OVR이 가장 높은 카드 — 같으면 현재 OVR'], ['lv', '강화 단계', '강화를 가장 많이 한 카드 — 같으면 현재 OVR'], ['keep', '선수는 그대로', '선수 라인업은 바꾸지 않음']];
     const C = [['ovr', '코치 OVR 순', '특성과 상관없이 OVR이 높은 코치 3명'], ...Object.keys(TR).sort((a: any, b: any) => TR[b] - TR[a] || a.localeCompare(b)).map((t: any) => ['t:' + t, `✦ ${t}`, `${trDesc(t) ? trDesc(t) + ' · ' : ''}이 특성 코치 ${TR[t]}명 중 OVR 높은 순`]), ['keep', '코치는 그대로', '코치 배치는 바꾸지 않음']];
-    const f1 = (x: any) => x ? x.toFixed(1) : '-';
-    const ovrOf = (nm: any, v: any) => { const o = this.bestOvr(this.bestPick(nm === 'btp' ? v : 'keep', nm === 'btc' ? v : 'keep')); return nm === 'btp' ? `주전 평균 OVR ${f1(o.pl)}` : `코치 평균 OVR ${f1(o.co)}`; };
-    const opt = (nm: any, L: any, on: any) => L.map(([v, l, d]: any) => `<label class="bt-opt"><input type="radio" name="${nm}" value="${$.UI.esc(v)}"${v === on ? ' checked' : ''}><span><b>${$.UI.esc(l)} <em class="bt-ovr">${ovrOf(nm, v)}</em></b><small>${$.UI.esc(d)}</small></span></label>`).join('');
-    const back = $.UI.modal({ title: '최적 팀 자동 구성', body: `<div class="bt-set"><p class="bt-sum"></p><h4>선수 — 어떤 기준으로 고를까요?</h4><div class="bt-list">${opt('btp', P, 'cur')}</div>
-      <h4>코치 — 어떤 특성으로 3명을 고를까요?</h4>${staff.length ? `<div class="bt-list bt-co">${opt('btc', C, 'ovr')}</div><p class="pk-note">특성을 고르면 그 특성을 가진 코치를 OVR 높은 순으로 넣고, 3명이 안 되면 남은 자리는 다른 코치 중 OVR 높은 순으로 채워요.</p>` : '<p class="pk-note">가진 코치 카드가 없어요.</p>'}</div>`,
-      actions: [{ label: '취소' }, { label: '구성하기', primary: true, onClick: () => { const b = [...(document.querySelectorAll('.modal-back .bt-set') as any)].pop(); const v = (n: any) => (b.querySelector(`input[name="${n}"]:checked`) || {}).value; this.bestApply(el, v('btp') || 'cur', v('btc') || 'keep'); } }] });
-    // 고른 기준으로 구성하면 몇 OVR이 되는지 (지금 → 구성 후)
-    const bx = back.querySelector('.bt-set'), sum = bx.querySelector('.bt-sum');
-    const upd = () => { const v = (n: any) => (bx.querySelector(`input[name="${n}"]:checked`) || {}).value || 'keep', now = this.bestOvr({ lineup: F.lineup, staff: F.staff }), o = this.bestOvr(this.bestPick(v('btp'), v('btc'))), d = (a: any, b: any) => { const x = b - a; return Math.abs(x) < .05 ? '' : ` <i class="${x > 0 ? 'up' : 'dn'}">${x > 0 ? '+' : ''}${x.toFixed(1)}</i>`; };
-      sum.innerHTML = `구성 후 — 주전 평균 OVR <b>${f1(o.pl)}</b>${d(now.pl, o.pl)}${staff.length ? ` · 코치 평균 OVR <b>${f1(o.co)}</b>${d(now.co, o.co)}` : ''} <small>(지금 ${f1(now.pl)}${staff.length ? ` · ${f1(now.co)}` : ''})</small>`; };
-    bx.addEventListener('change', upd); upd();
+    const pick = { pl: 'cur', co: staff.length ? 'ovr' : 'keep' };
+    openBestTeam({ players: P as any, coaches: staff.length ? C as any : null }, pick, () => this.bestApply(el, pick.pl, pick.co));
   },
   // 고르기만 (적용 X): 선수 기준 pm → 라인업, 코치 기준 cm → 스태프 3명. 미리보기 OVR과 실제 적용이 같은 결과를 쓴다
   bestPick(pm: any, cm: any) {
@@ -1097,14 +870,6 @@ ${kind === 'pl' ? `
   },
 
   // ---------- 선수단 화면(판타지): 후보 · 코치는 카드로 ----------
-  bench() {
-    const F = this.F(), on = (u: any) => Object.values(F.lineup).includes(u), pl = F.cards.filter((c: any) => !c.staff && !c.mat && !on(c.uid)).sort((a: any, b: any) => this.cur(b) - this.cur(a));
-    const st = F.staff.map((u: any) => this.card(u)).filter(Boolean), cd = (c: any) => `<div data-uid="${c.uid}">${Packs.card(this.view(c), 'sm')}</div>`;
-    return `<div class="panel fz-bench" onclick="const u=event.target.closest('[data-uid]');if(u){const c=Fantasy.card(+u.dataset.uid);if(c)Fantasy.show(c)}">
-        <div class="panel-title">코칭스태프 <small>${st.length}/3</small></div><div class="pk-grid fc-grid">${st.map(cd).join('') || '<p class="pk-note">배치된 코치가 없습니다.</p>'}</div>
-        <div class="panel-title">후보 카드 <small>${pl.length}장 · 누르면 주전 지정 · 강화 · 판매</small></div><div class="pk-grid fc-grid">${pl.map(cd).join('') || '<p class="pk-note">후보 카드가 없습니다.</p>'}</div>
-      </div>`;
-  },
   // ---------- 강화 화면 ----------
   SKIP_KEY: 'lm27.fzUgSkip', SORT_KEY: 'lm27.fzUgSort', WARN_KEY: 'lm27.fzUgNoWarn',
   // 재료로 갈면 아까운 카드: ICON · 강화된 카드 · OVR 80 이상
@@ -1118,124 +883,69 @@ ${kind === 'pl' ? `
     }));
     return out.sort((x: any, y: any) => Math.abs(y.d) - Math.abs(x.d));
   },
-  f1(v: any) { return (Math.round(v * 10) / 10).toFixed(1); },
-  rowsHtml(L: any) {
-    const sg = (v: any) => (v > 0 ? '+' : '') + this.f1(v);
-    return `<div class="ua-row ovr" style="--i:0"><span>OVR</span><b>${L.o0}</b><em>→</em><b>${L.o1}</b><small class="${L.o1 > L.o0 ? 'up' : L.o1 < L.o0 ? 'dn' : ''}">${L.o1 === L.o0 ? '±0' : (L.o1 > L.o0 ? '+' : '') + (L.o1 - L.o0)}</small></div>`
-      + (L.rows.length ? L.rows.map((r: any, i: any) => `<div class="ua-row" style="--i:${i + 1}"><span>${r.n}</span><b>${this.f1(r.a)}</b><em>→</em><b>${this.f1(r.b)}</b><small class="${r.d > 0 ? 'up' : 'dn'}">${sg(r.d)}</small></div>`).join('') : '<p class="ua-none">능력치 변화 없음</p>');
-  },
-  // 결과 요약 (강화 창 오른쪽): OVR 변화 + 많이 바뀐 능력치
-  lastHtml(L: any) {
-    const t = L.res === 'ok' ? `성공 · ${L.lv}강` : L.res === 'kept' ? `실패 · 보호권으로 ${L.lv}강 유지` : `실패 · ${L.lv0}강 → ${L.lv}강`;
-    return `<div class="ug-last ${L.res}"><b>${t}</b> <span>OVR ${L.o0} → ${L.o1}</span>${L.rows.length ? `<div>${L.rows.slice(0, 8).map((r: any) => `<i class="${r.d > 0 ? 'up' : 'dn'}">${r.n} ${r.d > 0 ? '+' : ''}${this.f1(r.d)}</i>`).join('')}${L.rows.length > 8 ? `<i>외 ${L.rows.length - 8}개</i>` : ''}</div>` : ''}</div>`;
-  },
   // 강화 연출: 재료가 빨려 들어감 → 충전 → 결과(성공 빛 · 실패 균열 · 보호막) → 오른 능력치. 건너뛰기 가능
-  ugPlay(ov: any, d: any, sfx: any, done: any) {
-    const L = d.last, el = document.createElement('div'), T: any[] = [], at = (ms: any, f: any) => T.push(setTimeout(f, ms)), n = d.mats.length;
-    el.className = 'ug-anim';
-    el.innerHTML = `<div class="ua-sky"></div><div class="ua-core"><i class="ua-ring"></i><i class="ua-ring r2"></i><i class="ua-rays"></i>
-        <div class="ua-card">${d.pre}</div>${d.mats.map((h: any, i: any) => `<div class="ua-mat" style="--a:${Math.round(i * 360 / n + (n === 2 ? 0 : -90))}deg;--d:${i * .12}s">${h}</div>`).join('')}
-        ${Array.from({ length: 14 }, (_: any, i: any) => `<i class="ua-spark" style="--a:${i * 360 / 14}deg;--l:${90 + (i % 3) * 40}px"></i>`).join('')}</div>
-      <p class="ua-cap">${L.nx}강 도전</p><div class="ua-out"></div><button class="ua-skip">건너뛰기 ▶▶</button>`;
-    ov.appendChild(el);
-    const card = el.querySelector('.ua-card'), cap = el.querySelector('.ua-cap'), out = el.querySelector('.ua-out'), btn = el.querySelector('.ua-skip');
-    let shown = false, ended = false;
+  ugPlay(a: any, draw: any, sfx: any, done: any) {   // a: ui/react FantasyUpgrade의 UpAnim. 돌려주는 함수 = 건너뛰기 / 확인 단추
+    const L = a.last, T: any[] = [], at = (ms: any, f: any) => T.push(setTimeout(f, ms)), step = (c: any) => { if (c) a.cls.push(c); draw(); };
     const reveal = () => {
-      if (shown) return; shown = true;
-      el.classList.add('reveal', L.res); card!.innerHTML = d.post + (L.res === 'no' ? '<i class="ug-boom"></i>' : '');
-      cap!.textContent = L.res === 'ok' ? `강화 성공! ${L.lv}강` : L.res === 'kept' ? `실패 · 보호권으로 ${L.lv}강 유지` : `강화 실패 · ${L.lv}강`;
-      sfx();
+      if (a.shown) return; a.shown = true;
+      a.cap = L.res === 'ok' ? `강화 성공! ${L.lv}강` : L.res === 'kept' ? `실패 · 보호권으로 ${L.lv}강 유지` : `강화 실패 · ${L.lv}강`;
+      step('reveal'); sfx();
     };
-    const stats = () => { reveal(); if (ended) return; ended = true; out!.innerHTML = this.rowsHtml(L); el.classList.add('done'); btn!.textContent = '확인'; };
-    const close = () => { T.forEach(clearTimeout); el.remove(); done(); };
-    el.onclick = (e: any) => { e.stopPropagation(); if (e.target.closest('.ua-skip')) { if (ended) close(); else { T.forEach(clearTimeout); el.classList.add('fast'); stats(); } } };
-    at(60, () => el.classList.add('feed'));
-    at(950, () => { el.classList.add('charge'); cap!.textContent = '강화 중…'; PackFX.sfx('shake'); });
+    const stats = () => { reveal(); if (a.ended) return; a.ended = true; step('done'); };
+    step('');
+    at(60, () => step('feed'));
+    at(950, () => { a.cap = '강화 중…'; step('charge'); PackFX.sfx('shake'); });
     at(2400, reveal);
     at(3000, stats);
+    return () => { T.forEach(clearTimeout); if (a.ended) return done(); step('fast'); stats(); };
   },
   upgrade(uid: any) {
     const F = this.F(), c = this.card(uid); if (!c || c.staff) return;
-    const used = (u: any) => Object.values(F.lineup).includes(u) || F.staff.includes(u);
-    const ov = document.createElement('div'); ov.className = 'ug-stage'; document.body.appendChild(ov);
-    let sel: any[] = [], busy = 0, res: any = null, guard = false, last: any = null, skip = false;
+    const used = (u: any) => Object.values(F.lineup).includes(u) || F.staff.includes(u), st = openUpgradeStage();
+    let sel: any[] = [], busy = 0, res: any = null, guard = false, last: any = null, skip = false, anim: any = null, skipAnim: any = () => {};
     let warn: any = null, noWarn = false;
+    const keepSet = (k: any, v: any) => { try { $.Store.set(k, v); } catch (e: any) {} };
     try { skip = !!$.Store.get(this.SKIP_KEY); noWarn = !!$.Store.get(this.WARN_KEY); } catch (e: any) {}
     // 재료 정렬 (기억함). ICON도 똑같이 정렬 — 대신 아까운 카드를 갈 때 경고
-    const SORTS = [['cheap', '싼 재료 먼저'], ['fill', '게이지 많이 차는 순'], ['ovrD', 'OVR 높은 순'], ['ovrA', 'OVR 낮은 순'], ['role', '같은 포지션 먼저'], ['new', '최근 얻은 순']];
+    const SORTS: [string, string][] = [['cheap', '싼 재료 먼저'], ['fill', '게이지 많이 차는 순'], ['ovrD', 'OVR 높은 순'], ['ovrA', 'OVR 낮은 순'], ['role', '같은 포지션 먼저'], ['new', '최근 얻은 순']];
     let sort = 'cheap'; try { const v = $.Store.get(this.SORT_KEY); if (SORTS.some((x: any) => x[0] === v)) sort = v; } catch (e: any) {}
     const cmp = (a: any, b: any) => (({
       cheap: () => this.cur(a) - this.cur(b), fill: () => this.fill(b, c) - this.fill(a, c) || this.cur(a) - this.cur(b), ovrD: () => this.cur(b) - this.cur(a), ovrA: () => this.cur(a) - this.cur(b),
       role: () => ((b.role === c.role) as any) - ((a.role === c.role) as any) || this.cur(a) - this.cur(b), new: () => b.uid - a.uid }) as Dict)[sort]();
-    const draw = () => {
-      // 다시 그려도 보던 자리 그대로 (예전에는 재료를 누를 때마다 맨 위로 튀었다 — 베타 제보)
-      const box0 = ov.querySelector('.ug-box'), y0 = box0 ? box0.scrollTop : 0, py0 = ov.scrollTop;
-      const lv = c.lv || 0, nx = lv + 1, g = this.gauge(c, sel.map((u: any) => this.card(u))), p = this.chance(c, sel);
-      const pool = F.cards.filter((x: any) => x.uid !== uid && !x.staff && !used(x.uid)).sort(cmp);
-      ov.innerHTML = `<div class="ug-box">
-        <div class="ug-top"><h3>카드 강화</h3><button class="ug-x" data-u="close">닫기</button></div>
-        <div class="ug-main">
-          <div class="ug-card${res ? ' ' + res : ''}">${Packs.card(this.view(c), 'in')}${res === 'no' ? '<i class="ug-boom"></i>' : ''}${res ? `<b class="ug-res">${res === 'ok' ? `성공! ${c.lv}강` : res === 'kept' ? `실패 · 보호권으로 ${c.lv || 0}강 유지` : `강화 실패 → ${c.lv || 0}강`}</b>` : ''}</div>
-          <div class="ug-info">${res && last ? this.lastHtml(last) : ''}${lv >= this.MAXLV ? '<p class="ug-big">최대 강화 (10강)</p>' : `
-            <p class="ug-big">${lv}강 → <b>${nx}강</b></p>
-            <p>OVR <b>${this.cur(c)}</b> → <b class="up">${c.ovr + this.UP[nx]}</b> <small>(+${this.UP[nx] - this.UP[lv]})</small></p>
-            <div class="ug-gauge"><i style="width:${g}%"></i><span>게이지 ${g}%</span></div>
-            <p>성공 확률 <b class="ug-p">${p.toFixed(p < 10 ? 1 : 0)}%</b> <small>· 풀게이지 ${this.RATE[nx]}%${this.coachDev() ? ` · 코치 육성 보너스 ×${this.coachMul().toFixed(2)}` : ''}</small></p>
-            ${lv ? `<label class="ug-prot${F.prot ? '' : ' off'}"><input type="checkbox" data-u="prot"${guard && F.prot ? ' checked' : ''}${F.prot ? '' : ' disabled'}> 🛡 강화 보호권 사용 <small>보유 ${F.prot || 0}장 · 실패해도 단계 유지 · 쓰면 성공 · 실패 모두 1장 소모</small></label>` : ''}
-            <p class="ug-note">${lv ? (guard && F.prot ? '실패해도 <b>단계가 그대로</b>입니다 (보호권).' : `실패하면 <b>${lv - 1}강</b>으로 떨어집니다.`) : '실패하면 재료만 사라집니다.'} 재료는 성공 · 실패 모두 사라집니다.<br>재료 기본 OVR이 <b>${this.need(c)}</b>${this.STEP[nx] ? ` (기본 ${Math.min(this.REF, c.ovr)} + ${nx}강 도전 +${this.STEP[nx]})` : ''}${c.ovr > this.REF ? ` · 기본 OVR ${c.ovr}이지만 기준은 ${this.REF}까지만` : ''} 이상이면 1장에 34% 이상 — 3장이면 풀게이지. 1 낮을 때마다 20%씩 줄고 11 낮은 데서 멈춥니다. 같은 선수 카드는 +${this.SAME}로 칩니다. 강화로 오른 OVR은 보지 않습니다.</p>
-            <button class="ug-go" data-u="go"${sel.length && !busy ? '' : ' disabled'}>강화하기</button>
-            <label class="ug-skipc"><input type="checkbox" data-u="skip"${skip ? ' checked' : ''}> 애니메이션 스킵 <small>결과와 오른 능력치만 바로 봅니다</small></label>`}</div>
-        </div>
-        <div class="ug-mh"><h4>재료 <small>${sel.length}/${this.MATS} · 주전 · 배치된 카드는 쓸 수 없습니다</small></h4>
-          <select class="ug-sort" data-u="sort" aria-label="재료 정렬">${SORTS.map(([k, l]: any) => `<option value="${k}"${k === sort ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
-        <div class="ug-pool">${pool.map((x: any) => `<div data-m="${x.uid}" class="${sel.includes(x.uid) ? 'on' : ''}">${Packs.card(this.view(x), 'xs')}<small>${this.precious(x) ? '<b class="ug-warn-i" title="중요 카드">⚠</b>' : ''}${this.fill(x, c)}%</small></div>`).join('') || '<p class="pk-note">재료로 쓸 카드가 없습니다. 팩에서 카드를 더 모으세요.</p>'}</div>
-        ${warn ? `<div class="ug-warn"><div><h4>⚠ 중요 카드가 재료에 있습니다</h4>
-          <p>${warn.map((x: any) => `<b>${x.icon ? 'ICON ' : ''}${$.UI.esc(x.name || x.nick || '')}</b> <small>OVR ${this.cur(x)}${x.lv ? ` · ${x.lv}강` : ''}</small>`).join('<br>')}</p>
-          <p class="ug-note">재료로 쓴 카드는 성공 · 실패와 상관없이 사라집니다.</p>
-          <label><input type="checkbox" data-u="nowarn"> 다시 묻지 않기 <small>(설정은 이 창에서 바꿀 수 있습니다)</small></label>
-          <div class="ug-warn-b"><button data-u="wno">취소</button><button class="ug-go" data-u="wyes">그래도 강화</button></div></div></div>` : ''}
-        <label class="ug-skipc"><input type="checkbox" data-u="warnopt"${noWarn ? '' : ' checked'}> 중요 카드(ICON · 강화된 카드 · OVR 80+)를 재료로 쓸 때 경고</label>
-      </div>`;
-      const box1 = ov.querySelector('.ug-box'); if (box1) box1.scrollTop = y0; ov.scrollTop = py0;
+    const close = () => { st.close(); $.Squad.apply(); if (this._el && this._el.isConnected && $.Router.current() === 'fantasy-club') this.club(this._el); };
+    const free = (f: any) => (...a: any[]) => { if (!busy) f(...a); };   // 연출 · 서버 답을 기다리는 동안에는 누르지 못한다
+    const draw = () => st.view({
+      c, sel, busy: !!busy, res, last, guard, skip, noWarn, warn, sort, sorts: SORTS, anim, pool: F.cards.filter((x: any) => x.uid !== uid && !x.staff && !used(x.uid)).sort(cmp),
+      close: free(close), setGuard: free((v: any) => { guard = v; draw(); }), setSkip: free((v: any) => { skip = v; keepSet(this.SKIP_KEY, v ? 1 : 0); draw(); }), setNoWarn: free((v: any) => { noWarn = v; keepSet(this.WARN_KEY, v ? 1 : 0); draw(); }),
+      setSort: (v: any) => { sort = v; keepSet(this.SORT_KEY, v); draw(); }, unwarn: free(() => { warn = null; draw(); }), skipAnim: () => skipAnim(),
+      toggle: free((x: any) => { if (warn) return; res = null; sel = sel.includes(x) ? sel.filter((y: any) => y !== x) : sel.length < this.MATS ? [...sel, x] : sel; draw(); }),
+      go: free(() => { if (warn) return; const pr = noWarn ? [] : sel.map((y: any) => this.card(y)).filter((x: any) => this.precious(x)); if (pr.length) { warn = pr; return draw(); } go(); }),
+      goAnyway: free((noMore: any) => { if (noMore) { noWarn = true; keepSet(this.WARN_KEY, 1); } warn = null; go(); }),
+    });
+    // 서버 검증(js/fzverify.js)이 켜져 있으면 성공 여부 · 보호권 · 재료를 서버가 정한다 (확률은 같은 식). srv: 서버의 답
+    const go = (srv?: any): any => {
+      if (!sel.length || (c.lv || 0) >= this.MAXLV) return;
+      if (!srv && this.srvNo()) return;
+      if (FzVer.on() && !F.admin && !srv) { busy = 1; draw(); return FzVer.up(c, sel, guard).then((r: any) => { busy = 0; if (!r) return draw(); go(r); }); }
+      const lv0 = c.lv || 0, nx = lv0 + 1, ok = srv ? !!srv.success : Math.random() * 100 < this.chance(c, sel);
+      const A0 = this.attrOf(c), o0 = this.cur(c), pre = this.view(c), mats = sel.map((y: any) => this.card(y)).filter(Boolean).map((x: any) => this.view(x));
+      // 결과는 먼저 정한다 (연출 도중 닫아도 결과는 그대로)
+      F.cards = F.cards.filter((x: any) => !sel.includes(x.uid)); sel.forEach((y: any) => delete this._cl['fz-' + y]); sel = [];
+      const keep = srv ? !!srv.keep : !ok && guard && F.prot > 0 && lv0 > 0;
+      if (srv) { if (srv.prot != null) F.prot = +srv.prot; if (!F.prot) guard = false; }
+      else if (guard && F.prot > 0 && lv0 > 0) { if (F.admin) F.prot = 999; else FzSrv.prot('use', 1, `${c.uid}:${lv0}`); if (!F.prot) guard = false; }   // 보호권: 서버에서 1장 (js/fzsrv.js)
+      c.lv = srv ? srv.lv : ok ? nx : keep ? lv0 : Math.max(0, lv0 - 1); if (!c.lv) delete c.lv;
+      res = ok ? 'ok' : keep ? 'kept' : 'no';
+      try { if (typeof $.Act !== 'undefined') { $.Act.ev('enhance', ok ? 'ok' : 'fail', 1, 0, `강화 · ${c.name || ''} +${lv0} → +${c.lv || 0} ${ok ? '성공' : keep ? '실패 (보호권)' : '실패'}`); if (keep) $.Act.ev('enhance', 'prot', 1, 0, '강화 보호권 사용'); } } catch (x: any) {}
+      try { FzEvent.hit('up'); } catch (e: any) {}
+      $.SaveSystem.commit();   // 강화 결과는 연출 전에 저장
+      last = { res, nx, lv0, lv: c.lv || 0, o0, o1: this.cur(c), rows: this.attrDiff(A0, this.attrOf(c)) };
+      const fin = () => { PackFX.sfx(ok ? 'upgrade' : 'shake'); if (ok && nx >= 7) PackFX.cheer(); };
+      if (skip) { fin(); return draw(); }
+      busy = 1; anim = { last, pre, post: this.view(c), mats, cls: [], cap: `${nx}강 도전`, shown: false, ended: false };
+      skipAnim = this.ugPlay(anim, draw, fin, () => { busy = 0; anim = null; draw(); });
     };
-    ov.onchange = (e: any) => { const t = e.target; if (t.dataset && t.dataset.u === 'sort') { sort = t.value; try { $.Store.set(this.SORT_KEY, sort); } catch (x: any) {} draw(); } };
-    ov.onclick = (e: any) => {
-      e.stopPropagation();   // 다시 그리면 누른 요소가 떨어져 나가 전역 카드 클릭(프로필)이 열리므로
-      if (busy) return;
-      const u = e.target.closest('[data-u]'), m = e.target.closest('[data-m]');
-      if (u && u.dataset.u === 'close' || e.target === ov) { ov.remove(); $.Squad.apply(); if (this._el && this._el.isConnected && $.Router.current() === 'fantasy-club') this.club(this._el); return; }
-      if (u && u.dataset.u === 'prot') { guard = !!u.checked; return draw(); }
-      if (u && u.dataset.u === 'skip') { skip = !!u.checked; try { $.Store.set(this.SKIP_KEY, skip ? 1 : 0); } catch (e: any) {} return; }
-      if (u && u.dataset.u === 'warnopt') { noWarn = !u.checked; try { $.Store.set(this.WARN_KEY, noWarn ? 1 : 0); } catch (e: any) {} return; }
-      if (u && u.dataset.u === 'nowarn') return;
-      if (u && u.dataset.u === 'wno') { warn = null; return draw(); }
-      if (u && u.dataset.u === 'wyes') { const nw = ov.querySelector('[data-u="nowarn"]'); if (nw && (nw as any).checked) { noWarn = true; try { $.Store.set(this.WARN_KEY, 1); } catch (e: any) {} } warn = null; }
-      else if (warn) return;
-      if (m) { const x = +m.dataset.m; res = null; sel = sel.includes(x) ? sel.filter((y: any) => y !== x) : sel.length < this.MATS ? [...sel, x] : sel; return draw(); }
-      if (u && (u.dataset.u === 'go' || u.dataset.u === 'wyes') && sel.length && (c.lv || 0) < this.MAXLV) {
-        if (u.dataset.u === 'go' && !noWarn) { const pr = sel.map((y: any) => this.card(y)).filter((x: any) => this.precious(x)); if (pr.length) { warn = pr; return draw(); } }
-        // 서버 검증(js/fzverify.js)이 켜져 있으면 성공 여부 · 보호권 · 재료를 서버가 정한다 (확률은 같은 식)
-        if (!u._srv && this.srvNo()) return;
-        if (FzVer.on() && !F.admin && !u._srv) { busy = 1; draw(); return FzVer.up(c, sel, guard).then((r: any) => { busy = 0; if (!r) return draw(); u._srv = r; try { ov.onclick!(({ target: u, stopPropagation() {} } as any)); } finally { u._srv = null; } }); }
-        const srv = u._srv, lv0 = c.lv || 0, nx = lv0 + 1, ok = srv ? !!srv.success : Math.random() * 100 < this.chance(c, sel);
-        const A0 = this.attrOf(c), o0 = this.cur(c), pre = Packs.card(this.view(c), 'in'), mats = sel.map((y: any) => this.card(y)).filter(Boolean).map((x: any) => Packs.card(this.view(x), 'xs'));
-        // 결과는 먼저 정한다 (연출 도중 닫아도 결과는 그대로)
-        F.cards = F.cards.filter((x: any) => !sel.includes(x.uid)); sel.forEach((y: any) => delete this._cl['fz-' + y]); sel = [];
-        const keep = srv ? !!srv.keep : !ok && guard && F.prot > 0 && lv0 > 0;
-        if (srv) { if (srv.prot != null) F.prot = +srv.prot; if (!F.prot) guard = false; }
-        else if (guard && F.prot > 0 && lv0 > 0) { if (F.admin) F.prot = 999; else FzSrv.prot('use', 1, `${c.uid}:${lv0}`); if (!F.prot) guard = false; }   // 보호권: 서버에서 1장 (js/fzsrv.js)
-        c.lv = srv ? srv.lv : ok ? nx : keep ? lv0 : Math.max(0, lv0 - 1); if (!c.lv) delete c.lv;
-        res = ok ? 'ok' : keep ? 'kept' : 'no';
-        try { if (typeof $.Act !== 'undefined') { $.Act.ev('enhance', ok ? 'ok' : 'fail', 1, 0, `강화 · ${c.name || ''} +${lv0} → +${c.lv || 0} ${ok ? '성공' : keep ? '실패 (보호권)' : '실패'}`); if (keep) $.Act.ev('enhance', 'prot', 1, 0, '강화 보호권 사용'); } } catch (x: any) {}
-        try { FzEvent.hit('up'); } catch (e: any) {}
-        $.SaveSystem.commit();   // 강화 결과는 연출 전에 저장
-        last = { res, nx, lv0, lv: c.lv || 0, o0, o1: this.cur(c), rows: this.attrDiff(A0, this.attrOf(c)) };
-        const fin = () => { PackFX.sfx(ok ? 'upgrade' : 'shake'); if (ok && nx >= 7) PackFX.cheer(); };
-        if (skip) { fin(); return draw(); }
-        busy = 1; draw();
-        this.ugPlay(ov, { pre, post: Packs.card(this.view(c), 'in'), mats, last }, fin, () => { busy = 0; draw(); });
-      }
-    };
+    st.el.onclick = (e: any) => { e.stopPropagation(); if (e.target === st.el && !busy) close(); };   // 전역 카드 클릭(프로필)이 열리지 않게
     draw();
   },
 };
@@ -1252,7 +962,6 @@ export const FzEvent: Dict = {
   left(ms: any) { ms = Math.max(0, ms); const h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4), sec = Math.floor(ms % 6e4 / 1e3), p = (n: any) => String(n).padStart(2, '0');
     return h >= 24 ? `${Math.floor(h / 24)}일 ${h % 24}시간` : `${p(h)}:${p(m)}:${p(sec)}`; },
   rday() { return new Date(Date.now() + (9 - this.RESET_H) * 36e5).toISOString().slice(0, 10); },
-  head(t: any, d: any) { return `<div class="card pk-head"><div><h2>${t} <small>이벤트</small></h2><p>${d}</p></div></div>`; },
   // 이번 주 월요일부터 7일 (한국 날짜 'YYYY-MM-DD')
   week() {
     const t = this.rday(), d = new Date(t + 'T00:00:00Z'), off = (d.getUTCDay() + 6) % 7;
@@ -1260,25 +969,9 @@ export const FzEvent: Dict = {
   },
   daily(el: any) {
     const F = Fantasy.F(), D = (F.daily ||= { n: 0, last: '' }), days = (D.days ||= {}), bon = (D.bonus ||= {});
-    const t = this.rday(), W = this.week(), wk = W[0], done = !!days[t], got = W.filter((x: any) => days[x]).length, full = got === 7;
-    const DN = ['월', '화', '수', '목', '금', '토', '일'];
-    el.innerHTML = this.head('일일보상', `매일 🪙 ${this.DAILY} — 실제 시간으로 하루 한 번, 매일 오전 10시(한국 시간)에 초기화돼요. 이번 주 7일을 모두 받으면 🪙 ${this.WEEK_BONUS} 추가! 달력은 매주 월요일 오전 10시에 새로 시작합니다.`) + `
-      <div class="card"><div class="card-head"><h3>이번 주 <small>${W[0].slice(5).replace('-', '.')} ~ ${W[6].slice(5).replace('-', '.')} · ${got}/7일</small></h3></div>
-        <div class="fe-days">${W.map((x: any, i: any) => { const st = days[x] ? 'got' : x === t ? 'now' : x < t ? 'miss' : 'soon';
-          return `<div class="fe-day ${st}"><small>${DN[i]}</small><span class="fe-dt">${+x.slice(8)}</span><b>🪙 ${this.DAILY}</b><em>${st === 'got' ? '받음 ✓' : st === 'now' ? '오늘' : st === 'miss' ? '놓침' : ''}</em>${st === 'now' ? `<span class="fe-cd" data-cd="end" data-d="${x}"></span>` : st === 'soon' ? `<span class="fe-cd soon" data-cd="open" data-d="${x}"></span>` : ''}</div>`; }).join('')}</div>
-        <div class="fe-bonus ${bon[wk] ? 'got' : ''}"><span>주간 개근 보너스</span><b>🪙 ${this.WEEK_BONUS}</b><i><u style="width:${got / 7 * 100}%"></u></i><em>${bon[wk] ? '받음 ✓' : W.some((x: any) => x < t && !days[x]) ? '이번 주는 놓쳤어요' : `${got}/7`}</em></div>
-        <div class="fe-act"><button class="btn-primary" data-claim ${done ? 'disabled' : ''}>${done ? '오늘 보상을 받았어요 · 내일 오전 10시에 다시 받을 수 있어요' : '오늘 보상 받기'}</button>${done ? '<p class="fe-next">다음 보상까지 <b data-cd="next"></b></p>' : ''}<p class="pk-note">지금까지 ${D.n}일 받음</p></div></div>`;
-    // 남은 시간: 1초마다 갱신 (화면을 떠나면 멈춤). 초기화 시각이 지나면 화면을 다시 그린다
-    clearInterval(this._tm);
-    const nextAt = this.openAt(t) + 864e5;
-    const tick = () => {
-      if (!el.isConnected || !el.querySelector('.fe-days')) return clearInterval(this._tm);
-      const now = Date.now(); if (now >= nextAt) return this.daily(el);
-      el.querySelectorAll('[data-cd]').forEach((e: any) => { const k = e.dataset.cd;
-        e.textContent = k === 'next' ? this.left(nextAt - now) : k === 'end' ? `${this.left(nextAt - now)} 남음` : `${this.left(this.openAt(e.dataset.d) - now)} 후 열림`; });
-    };
-    tick(); this._tm = setInterval(tick, 1000);
-    el.querySelector('[data-claim]').onclick = () => {
+    const W = this.week(), wk = W[0];
+    const redraw = () => { if (el.isConnected) this.daily(el); };
+    showDaily(el, this, redraw, () => {
       if (days[this.rday()]) return;
       days[this.rday()] = 1; D.n++; D.last = this.rday();
       let add = this.DAILY, msg = `일일보상 — 🪙 +${this.DAILY}`;
@@ -1287,21 +980,15 @@ export const FzEvent: Dict = {
       Object.keys(days).forEach((k: any) => { if (k < W[0]) delete days[k]; });   // 지난 주 기록은 지운다 (저장 크기)
       Fantasy.saveSoon();
       $.UI.toast(msg, 3500); this.daily(el); this.badge();
-    };
+    });
   },
   coupon(el: any) {
     const used = ($.App.state && $.App.state.coupons) || {}, today = this.today();
     const L = Object.entries($.Coupon.LIST).filter(([, c]: any) => !c.hidden && (!c.until || c.until >= today)).reverse();
     // 비밀 코드(해시로 둔 쿠폰)는 코드를 보여 주지 않는다 — 사용 기록은 입력한 원문으로 남으니 해시로 맞춰 본다
     const usedK = (k: any) => k[0] === '#' ? Object.keys(used).some((u: any) => typeof $.LMHash === 'function' && '#' + $.LMHash(u) === k) : !!used[k];   // 최신 쿠폰이 앞, 오래된 쿠폰은 뒤 (LIST에 나중에 추가한 게 최신)
-    el.innerHTML = this.head('쿠폰센터', '받은 쿠폰 코드를 입력하세요. 대소문자 · 띄어쓰기는 상관없고, 쿠폰마다 한 번씩만 받을 수 있어요.') + `
-      <div class="card"><div class="fe-cp"><input id="fe-coupon" type="text" maxlength="40" placeholder="쿠폰 코드 입력" autocomplete="off" spellcheck="false"><button class="btn-primary" data-use>사용</button></div></div>
-      <h3 class="fe-cps-h">쿠폰 목록 <small>${L.length}개 · 사용하기를 누르면 코드가 입력돼요</small></h3>${L.length ? `<div class="fe-cps">${L.map(([k, c]: any) => `<div class="card fe-cpi${usedK(k) && !c.infinite ? ' used' : ''}"><div><b>${$.UI.esc(c.name || (k[0] === '#' ? '쿠폰' : k))}</b>${k[0] === '#' ? '' : `<small>${$.UI.esc(k)}</small>`}${c.desc ? `<p>${$.UI.esc(c.desc)}</p>` : ''}</div>${usedK(k) && !c.infinite ? '<em>사용함 ✓</em>' : k[0] === '#' ? '<em class="fe-cp-sec">코드 입력</em>' : `<button class="btn-ghost sm" data-fill="${$.UI.esc(k)}">사용하기</button>`}</div>`).join('')}</div>` : '<div class="card"><p class="pk-note">지금 받을 수 있는 쿠폰이 없어요.</p></div>'}`;
-    const inp = el.querySelector('#fe-coupon'), go = () => { const r = $.Coupon.redeem(inp.value); $.UI.toast(r.ok ? r.msg : r, 3200); if (r.ok) { this.coupon(el); this.badge(); } };
-    inp.oninput = () => { const p = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(p, p); };
-    inp.onkeydown = (e: any) => { if (e.key === 'Enter') go(); };
-    el.querySelector('[data-use]').onclick = go;
-    el.querySelectorAll('[data-fill]').forEach((b: any) => b.onclick = () => { inp.value = b.dataset.fill; inp.focus(); inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+    showCoupons(el, L.map(([k, c]: any) => ({ code: k[0] === '#' ? undefined : k, name: c.name || (k[0] === '#' ? '쿠폰' : k), desc: c.desc, used: usedK(k) && !c.infinite })),
+      (code: any) => { const r = $.Coupon.redeem(code); $.UI.toast(r.ok ? r.msg : r, 3200); if (r.ok) { this.coupon(el); this.badge(); } });
   },
 };
 
@@ -2404,12 +2091,7 @@ Object.assign(FzEvent, {
   // 보상 팩 눌러 자세히 보기: 무슨 팩인지 · 몇 장 · 확률 보기
   puzPackInfo(gid: any, n: any) {
     const pk = Packs.mk(gid); if (!pk) return;
-    const tier = Packs.tierP(pk).map(([t, p]: any) => `<span class="t-${t}">${Packs.TIER_KO[t]} ${Packs.pct(p)}</span>`).join('');
-    $.UI.modal({ title: `${$.UI.esc(this.pkLabel(pk))} ×${n}`, body: `<div class="pz-pinfo"><div class="pz-pia">${Packs.packArt(pk)}</div><div>
-        <p><b>${$.UI.esc(this.pkLabel(pk))}</b> ${n}개 — 한 팩에 카드 ${pk.n}장${n > 1 ? ` (총 ${pk.n * n}장)` : ''}</p>
-        ${pk.desc ? `<p class="pk-note">${$.UI.esc(pk.desc)}</p>` : ''}${pk.fixed && pk.role ? `<p class="pk-note">${$.G.ROLE_KO[pk.role] || pk.role} 포지션 선수만 나와요</p>` : ''}
-        <p class="pk-note">등급별 확률 (1장당)</p><div class="pk-odds">${tier}</div></div></div>`,
-      actions: [{ label: '선수별 확률 보기', onClick: () => { Packs.showOdds(pk, () => this.puzPackInfo(gid, n)); } }, { label: '닫기', primary: true }] });
+    openPackInfo(`${this.pkLabel(pk)} ×${n}`, pk, n, [{ label: '선수별 확률 보기', onClick: () => { Packs.showOdds(pk, () => this.puzPackInfo(gid, n)); } }, { label: '닫기', primary: true }]);
   },
   puzGiftN(gid: any) { return (Fantasy.F().gift || []).filter((x: any) => x === gid).length; },
   // 획득: 그 보상 팩을 한꺼번에 모두 연다 (루키 팩 10개 → 한 번에 10개)
@@ -2426,29 +2108,12 @@ Object.assign(FzEvent, {
     cs.sort((a: any, b: any) => b.ovr - a.ovr); Fantasy.gain(cs); this.save();
     Packs.play({ ...pk, bulkOf: n }, cs, () => { if (after) after(); });
   },
-  ptkBuyHtml(F: any, X: any) {
-    return `<div class="card"><div class="card-head"><h3>퍼즐 토큰 추가 구매 <small>코인으로 구매 · 퍼즐 토큰 1개 = 퍼즐 조각 팩 1번</small></h3></div>
-      <div class="pz-tbuy pz-tbuy4">${this.PTK_BUY.map(([n, c]: any) => `<button class="pz-tb" data-tb="${n}" ${!F.admin && (F.coins || 0) < c ? 'disabled' : ''}><span class="pz-tbn">${this.ptk()}<b>×${n}</b></span><span class="pz-tbc">🪙 ${c.toLocaleString()}</span></button>`).join('')}</div>
-      <p class="pk-note pz-tbh">보유 🪙 <b>${F.admin ? '∞' : (F.coins || 0).toLocaleString()}</b> · 퍼즐 토큰 <b>${X.tok.toLocaleString()}</b> · 이벤트가 끝나면 남은 토큰은 1개당 🪙 ${this.PUZ_EV.conv}로 바뀌어요</p></div>`;
+  // 퍼즐 토큰 추가 구매 (코인). b: 누른 단추 — 서버가 코인을 빼고 토큰을 준 뒤 화면을 고친다
+  ptkBuy(n: any, c: any, b: any, redraw: any) {
+    const F = Fantasy.F(); if (!F.admin && (F.coins || 0) < c) return $.UI.toast('코인이 부족합니다');
+    const go = (r?: any) => { if (r !== 'srv') this.st('puz').tok += n; this.save(); $.UI.toast(`퍼즐 토큰 +${n} (🪙 -${c.toLocaleString()})`); redraw(); };
+    if (F.admin) return go(); b.disabled = true; (Fantasy.srvNo() ? Promise.resolve(false) : FzSrv.puzBuy(n)).then((ok: any) => { b.disabled = false; if (ok) go(ok); });
   },
-  // 퍼즐 토큰 추가 구매 창 (코인)
-  ptkBuy(after: any) {
-    const F = Fantasy.F();
-    const back = $.UI.modal({ title: '퍼즐 토큰 추가 구매', body: `<p class="pk-note">코인으로 퍼즐 토큰을 살 수 있어요. 퍼즐 토큰 1개 = 퍼즐 조각 팩 1번.</p>
-      <div class="pz-tbuy">${this.PTK_BUY.map(([n, c]: any) => `<button class="pz-tb" data-tb="${n}"><span class="pz-tbn">${this.ptk()}<b>×${n}</b></span><span class="pz-tbc">🪙 ${c.toLocaleString()}</span></button>`).join('')}</div>
-      <p class="pk-note pz-tbh">보유 🪙 <b data-tbc>${F.admin ? '∞' : (F.coins || 0).toLocaleString()}</b> · 퍼즐 토큰 <b data-tbt>${this.st('puz').tok.toLocaleString()}</b></p>`,
-      actions: [{ label: '닫기', primary: true, onClick: () => { if (after) after(); } }] });
-    back.querySelectorAll('[data-tb]').forEach((b: any) => b.onclick = () => {
-      const [n, c] = this.PTK_BUY.find((x: any) => x[0] === +b.dataset.tb), X = this.st('puz');
-      if (!F.admin && (F.coins || 0) < c) return $.UI.toast('코인이 부족합니다');
-      const go = (r?: any) => { if (r !== 'srv') X.tok += n; this.save();
-        $.UI.toast(`퍼즐 토큰 +${n} (🪙 -${c.toLocaleString()})`);
-        back.querySelector('[data-tbc]').textContent = F.admin ? '∞' : F.coins.toLocaleString(); back.querySelector('[data-tbt]').textContent = X.tok.toLocaleString(); };
-      if (F.admin) return go(); b.disabled = true; (Fantasy.srvNo() ? Promise.resolve(false) : FzSrv.puzBuy(n)).then((ok: any) => { b.disabled = false; if (ok) go(ok); });   // 서버가 코인을 빼고 토큰을 준다
-    });
-    back.addEventListener('click', (e: any) => { if (e.target === back && after) after(); });
-  },
-  ptk(n?: any) { return `<span class="fe-ptk">🎟</span>${n != null ? ` ${n}` : ''}`; },   // 퍼즐 토큰: 이벤트 토큰 그림 그대로 파란색
   ev(id: any) { return id === 'puz' ? this.PUZ_EV : this.EVS.find((e: any) => e.id === id) || null; },
   live(id: any) { const e = this.ev(id), t = this.rday(); return !!e && t >= e.from && t <= e.until; },
   lives() { return this.EVS.filter((e: any) => this.live(e.id)); },
@@ -2527,23 +2192,6 @@ Object.assign(FzEvent, {
         + edge(x + cw, y + ch, x, y + ch, r < N - 1 && [0, hs[r]![c]]) + edge(x, y + ch, x, y, c > 0 && [vs[r]![c - 1], 0]) + 'Z'; };
     return { B, N, W, Hh, cw, ch, m, piece };
   },
-  puzSvg(B: any, bi: any, H: any, done: any) {
-    const { N, W, Hh, cw, ch, m, piece } = this.puzGeo(bi), f = (n: any) => Math.round(n * 10) / 10;
-    const id = `pz${bi}`, img = $.UI.esc(B.img);
-    let defs = '', cells = '';
-    for (let i = 0; i < N * N; i++) { const r = Math.floor(i / N), c = i % N, k = `${bi + 1}-${i + 1}`, d = piece(r, c);
-      if (H[k]) { defs += `<clipPath id="${id}-${i}"><path d="${d}"/></clipPath>`;
-        cells += `<g class="pz-pc" data-k="${k}"><image href="${img}" width="${W}" height="${Hh}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id}-${i})"/><path d="${d}" class="pz-ln"/></g>`; }
-      else cells += `<g class="pz-hole" data-k="${k}"><path d="${d}"/></g>`; }
-    return `<svg class="pz-grid pz-svg${done ? ' done' : ''}${B.special ? ' sp' : ''}" viewBox="0 0 ${W} ${Hh}" style="width:min(100%, ${Math.round(300 * W! / Hh!)}px)"><defs>${defs}</defs>
-      ${B.special ? '' : `<image href="${img}" width="${W}" height="${Hh}" preserveAspectRatio="xMidYMid slice" class="pz-ghost"/>`}${cells}</svg>`;
-  },
-  // 조각 하나 그림 (결과 창 · 중복 목록): 그 조각 모양 그대로 잘라서 보여 준다
-  puzPiece(k: any, cls: any = '') {
-    const [b, n] = k.split('-').map(Number), bi = b - 1, i = n - 1, { B, N, W, Hh, cw, ch, m, piece } = this.puzGeo(bi), r = Math.floor(i / N), c = i % N, pad = m * .25;
-    const x = c * cw - pad, y = r * ch - pad, w = cw + pad * 2, h = ch + pad * 2, id = `pzp${b}${n}${Math.random().toString(36).slice(2, 6)}`, d = piece(r, c);
-    return `<svg class="pz-thumb ${cls}" viewBox="${x} ${y} ${w} ${h}" style="aspect-ratio:${w} / ${h}"><defs><clipPath id="${id}"><path d="${d}"/></clipPath></defs><image href="${$.UI.esc(B!.img)}" width="${W}" height="${Hh}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/><path d="${d}" class="pz-ln"/></svg>`;
-  },
   puzPull(n: any) {
     const F = Fantasy.F(), P = (F.puzzle ||= { have: {} }), X = this.st('puz');   // 퍼즐 토큰 1개 = 1번 (3개 뽑기도 할인 없이 3개)
     if (!F.admin && X.tok < n) { $.UI.toast('퍼즐 토큰이 부족합니다 — 위 미션으로 모을 수 있어요'); return null; }
@@ -2563,24 +2211,17 @@ Object.assign(FzEvent, {
   // 퍼즐판 1~3 완성 보상 팩 (받은 보상 팩 → 팩 상점에서 연다) + 스페셜 조각 4-(번호+1)
   PUZ_RW: [['rookie', 10], ['role:TOP', 1], ['role:MID', 1]],   // [팩 id, 개수]
   PUZ_SP: { pack: 'rs-up', n: 2 },   // 스페셜 퍼즐판 완성 보상
-  // 보상 미리보기: 작은 팩 그림 ×1 + 검은 퍼즐 조각(스페셜 판 조각 · 스포 방지) ×1
   pkLabel(pk: any) { return pk.fixed && pk.role ? `${$.G.ROLE_KO[pk.role] || pk.role} ${pk.name}` : pk.name; },
-  puzRwHtml(bi: any, got: any) {
-    const [gid, n] = this.PUZ_RW[bi] || [], pk = gid && Packs.mk(gid), left = got && gid ? this.puzGiftN(gid) : 0, ready = !got && this.puzFull(bi);
-    return `<div class="pz-rw${got ? ' got' : ''}"><span class="pz-rwl">완성 보상${got ? ' · 받음 ✓' : ''}</span>${ready ? `<button class="btn-primary sm pz-rwo" data-pzclaim="${bi}">획득</button>` : left ? `<button class="btn-primary sm pz-rwo" data-pzgift="${gid}">획득</button>` : ''}
-      ${pk ? `<span class="pz-rwi pz-rwp" data-pzinfo="${gid}:${n}" title="눌러서 팩 정보 · 확률 보기"><span class="pz-mini">${Packs.packArt(pk)}</span><b>${$.UI.esc(this.pkLabel(pk))} ×${n}</b></span>` : ''}
-      <span class="pz-rwi" title="스페셜 퍼즐 조각 (무엇이 나올지는 비밀)">${this.puzPiece(`4-${bi + 2}`, 'blk')}<b>×1</b></span></div>`;
-  },
   // 일반 퍼즐판 bi(0~2)를 다 채우면 스페셜 조각 4-(bi+2)를 확정으로 한 번 준다. 받은 조각 목록을 돌려준다
   // 완성 확인: 보상은 자동으로 주지 않는다 — 퍼즐판 아래 [획득]을 눌러야 비밀 조각 + 보상 팩(바로 열림)을 받는다. 여기서는 완성 알림만 (판마다 한 번)
   puzFull(bi: any) { const H = Fantasy.F().puzzle.have; for (let i = 1; i <= 9; i++) if (!H[`${bi + 1}-${i}`]) return false; return true; },
   puzSpFull() { const H = Fantasy.F().puzzle.have, si = this.PUZ.boards.findIndex((B: any) => B.special); return si >= 0 && [1, 2, 3, 4].every((i: any) => H[`${si + 1}-${i}`]); },
   puzReward(quiet?: any) {
     const F = Fantasy.F(), P = F.puzzle, rw = (P.rew ||= {}), an = (P.ann ||= {}), got: any[] = [], msg: any[] = [];
-    this.puzReg().forEach((B: any, bi: any) => { if (rw[bi] || an[bi] || !this.puzFull(bi)) return; an[bi] = 1; msg.push(`🎉 <b>${B.name} 완성!</b> 퍼즐판 아래 <b>획득</b>을 눌러 보상을 받으세요`); });
-    if (!rw.sp && !an.sp && this.puzSpFull()) { an.sp = 1; msg.push(`✦ <b>스페셜 퍼즐판 완성!</b> <b>획득</b>을 눌러 보상을 받으세요`); }
+    this.puzReg().forEach((B: any, bi: any) => { if (rw[bi] || an[bi] || !this.puzFull(bi)) return; an[bi] = 1; msg.push(B.name); });
+    if (!rw.sp && !an.sp && this.puzSpFull()) { an.sp = 1; msg.push('sp'); }
     (got as any).rw = msg;
-    if (msg.length && !quiet) $.UI.modal({ title: '🧩 퍼즐판 완성', body: `<div class="pz-rwbox">${msg.map((m: any) => `<p>${m}</p>`).join('')}</div>`, actions: [{ label: '확인', primary: true }] });
+    if (msg.length && !quiet) openBoardsDone(msg);
     return got;
   },
   // [획득]: bi = 0~2 (일반 판: 비밀 조각 + 보상 팩) · 'sp' (스페셜 판: 보상 팩). 팩은 한 번에 모두 열린다
@@ -2595,40 +2236,21 @@ Object.assign(FzEvent, {
     if (this.puzSpFull() && !rw.sp) setTimeout(() => $.UI.toast('✦ 스페셜 퍼즐판 완성! 획득을 눌러 보상을 받으세요', 4000), 1200);
     if (gid && n) this.puzOpenMany(gid, n, after); else if (after) after();
   },
-  // 퍼즐 조각 팩 (선수 팩 디자인 · 여는 연출을 따른다)
   DUP_COIN: 100,   // 중복 조각이 나오면 1개당 🪙 100
   DUP_FILL: 10,   // 한 퍼즐판의 중복 조각이 이만큼 모이면 원하는 빈 칸 하나를 채울 수 있다
-  puzArt(n: any, cls: any = '') {
-    const ic = '<svg viewBox="0 0 64 64" class="pz-ic"><path d="M10 14h14a6 6 0 1 1 10 0h14v14a6 6 0 1 0 0 10v14H34a6 6 0 1 1-10 0H10V38a6 6 0 1 0 0-10z"/></svg>';
-    return `<div class="pk-box k-puz ${cls}"><span class="pk-tag">PUZZLE EVENT</span>${n ? `<span class="pk-n">${n}조각</span>` : ''}<div class="pk-em">${ic}</div><div class="pk-bn">퍼즐 조각 팩<small>${n ? `조각 ${n}개` : '1개 · 3개 뽑기'}</small></div></div>`;
-  },
   // 확률: 퍼즐판 3개 × 9조각 = 27조각, 모두 같은 확률
   puzN() { return this.puzReg().length * 9; },
   puzPct() { return (100 / this.puzN()).toFixed(2) + '%'; },
-  // 확률표는 팩 상점 확률표와 같은 창(pk-ov)·같은 줄 모양으로
-  puzOdds() {
-    const pc = this.puzPct(), R = this.puzReg(), ov = document.createElement('div'); ov.className = 'pk-ov';
-    ov.innerHTML = `<div class="pk-ovb"><div class="pk-ovh"><div><h3>퍼즐 조각 팩 <small>확률 · 1번 뽑기당</small></h3>
-      <p>조각 ${this.puzN()}개 전부 같은 확률(${pc})로 나옵니다. 이미 가진 조각도 다시 나올 수 있고, 3개 뽑기는 1개 뽑기를 3번 한 것과 같아요.</p></div><button class="pk-ovx">닫기</button></div>
-      <div class="pk-odds">${R.map((B: any) => `<span>${$.UI.esc(B.name)} ${(100 / R.length).toFixed(2)}%</span>`).join('')}</div>
-      <div class="pk-ovl">${R.map((B: any, bi: any) => `<details class="pz-ogrp"${bi ? '' : ' open'}><summary><b>${$.UI.esc(B.name)}</b><span>조각 9개 · 합계 ${(100 / R.length).toFixed(2)}%</span></summary>${Array.from({ length: 9 }, (_: any, i: any) => `<div class="pk-orow t-star pz-orow"><span class="pz-oth">${this.puzPiece(`${bi + 1}-${i + 1}`)}</span><span>${$.UI.esc(B.name)} 조각</span><em>${pc}</em></div>`).join('')}</details>`).join('')}</div></div>`;
-    document.body.appendChild(ov);
-    ov.onclick = (e: any) => { if (e.target === ov || e.target.closest('.pk-ovx')) ov.remove(); };
-  },
+  puzOdds() { openPuzzleOdds(); },
+  // 퍼즐 조각 팩 열기 (선수 팩과 같은 연출)
   puzOpen(n: any, out: any, done: any) {
-    const fx = (k: any) => { try { if (typeof PackFX !== 'undefined') PackFX.sfx(k); } catch (e: any) {} };
-    const ov = document.createElement('div'); ov.className = 'pk-stage f-none pz-stage'; document.body.appendChild(ov);
-    let st = 0, tm: any;
-    const nw = out.filter((o: any) => o.isNew).length;
-    const sc = (h: any) => `<div class="pk-scene">${h}</div><div class="pk-ctl">${st < 2 ? '<button class="pk-skip">건너뛰기</button>' : ''}<button class="pk-close">${st < 2 ? '닫기' : '확인'}</button></div>`;
+    const stage = openPuzzleStage(n, out, out.coin, out.rw || []), ov = stage.el; let st = 0, tm: any;
     const draw = () => {
-      clearTimeout(tm);
-      if (st === 0) ov.innerHTML = sc(this.puzArt(n, 'big idle') + '<p class="pk-tap">팩을 눌러 여세요</p>');
-      else if (st === 1) { fx('shake'); ov.innerHTML = sc(this.puzArt(n, 'big shake') + '<div class="pk-whiteout"></div>'); tm = setTimeout(() => { if (ov.isConnected) { st = 2; draw(); } }, 1150); }
-      else { fx('card'); ov.innerHTML = sc(`<div class="pk-unflash"></div><div class="pk-reveal pz-reveal"><h3>퍼즐 조각 ${out.length}개</h3><div class="pz-res">${out.map((o: any, i: any) => `<span class="pz-rchip ${o.isNew ? 'new' : ''}" style="animation-delay:${i * .18}s">${this.puzPiece(o.k)}<em>${o.reward !== undefined ? '완성 보상!' : o.isNew ? 'NEW' : '중복'}</em></span>`).join('')}</div><p class="pk-note">새 조각 ${nw}개 · 중복 ${out.length - nw}개${out.coin ? ` — 중복 보상 🪙 +${out.coin.toLocaleString()}` : ''}</p>${(out.rw || []).length ? `<div class="pz-rwbox">${out.rw.map((m: any) => `<p>${m}</p>`).join('')}</div>` : ''}</div>`); }
+      clearTimeout(tm); if (st) PackFX.sfx(st === 1 ? 'shake' : 'card'); stage.step(st);
+      if (st === 1) tm = setTimeout(() => { if (ov.isConnected) { st = 2; draw(); } }, 1150);
     };
     ov.onclick = (e: any) => {
-      if (e.target.closest('.pk-close')) { clearTimeout(tm); ov.remove(); return done && done(); }
+      if (e.target.closest('.pk-close')) { clearTimeout(tm); stage.close(); return done && done(); }
       if (e.target.closest('.pk-skip')) { st = 2; return draw(); }
       if (st === 0) { st = 1; draw(); }
     };
@@ -2649,162 +2271,74 @@ Object.assign(FzEvent, {
   more(el: any) {
     if (this._ev === 'puzzle') return this.puzzle(el);
     const E = this.lives();
-    if (!E.length && !this.PUZ) { el.innerHTML = this.head('기간 이벤트', '기간 한정 이벤트가 여기에 열립니다.') + '<div class="card"><p class="pk-note" style="text-align:center;padding:40px 0">지금 진행 중인 기간 이벤트가 없습니다. 새 이벤트가 열리면 여기에서 알려 드릴게요.</p></div>'; return; }
+    if (!E.length && !this.PUZ) return showNoEvent(el);
     if (!E.length) { this._ev = 'puzzle'; return this.puzzle(el); }
     const e = E.find((x: any) => x.id === this._ev) || E[0]; this._ev = e!.id;
-    const FZ = Fantasy.on(), X = FZ ? this.st(e!.id) : null, sub = this._evTab || 'mission';
-    const tabs = this.evTabs(e!.id, FZ);
-    const hero = `<div class="card fe-evhero ev-${e!.id}"><div><small>${e!.title}</small><h2>${e!.name} 출시 이벤트</h2><p>${e!.desc}</p></div>
-      <div class="fe-evside"><span>~ ${e!.until.slice(5).replace('-', '.')} 오전 10시 · <b data-cd2></b> 남음</span>${FZ ? `<b class="fe-tok">🎟 ${X.tok.toLocaleString()}</b><small>이벤트 토큰 · 끝나면 1개당 🪙 ${e!.conv}</small>` : ''}</div></div>`;
-    const sw = `<div class="fe-evsub"><button data-sub="mission" class="${sub === 'mission' ? 'on' : ''}">미션${FZ && this.claimable(e!.id) ? '<i class="fe-ndot"></i>' : ''}</button><button data-sub="shop" class="${sub === 'shop' ? 'on' : ''}">이벤트 상점</button></div>`;
-    if (!FZ) { el.innerHTML = this.head('기간 이벤트', '') + tabs + hero + '<div class="card"><p class="pk-note">판타지 모드에서 참여할 수 있어요.</p></div>'; return; }
-    const rew = (m: any) => m.pack ? `<span class="fe-rw pk">🎁 ${$.UI.esc(Packs.mk(m.pack).name)}</span>` : `<span class="fe-rw">🎟 ${m.tok}</span>`;
-    const list = (kind: any, h: any, note: any) => `<div class="card"><div class="card-head"><h3>${h} <small>${note}</small></h3></div><div class="fe-ms">${(e as Dict)[kind].map((m: any, i: any) => { const s = this.mState(e, X, kind, i), [a, b] = this.prog(e, X, kind, i);
-      return `<div class="fe-m ${s}${m.k === 'all' ? ' fin' : ''}"><div class="fe-mt"><b>${$.UI.esc(m.lb)}</b><i><u style="width:${b ? a / b * 100 : 0}%"></u></i><small>${a} / ${b}</small></div>${rew(m)}<button class="${s === 'ok' ? 'btn-primary' : 'btn-ghost'} sm" data-claim="${kind}:${i}" ${s === 'ok' ? '' : 'disabled'}>${s === 'got' ? '받음 ✓' : s === 'ok' ? '받기' : '진행 중'}</button></div>`; }).join('')}</div></div>`;
-    const body = sub === 'mission'
-      ? list('daily', '일간 미션', '매일 오전 10시(한국 시간) 초기화 · 4개를 다 받으면 RS27 팩') + list('weekly', '주간 미션', '매주 월요일 오전 10시 초기화 · 3개를 다 받으면 RS27 85+ 팩')
-      : `<div class="card"><div class="card-head"><h3>이벤트 상점 <small>이벤트 토큰으로 구매 · 팩은 바로 열려요</small></h3><b class="fe-tok sm">🎟 ${X.tok.toLocaleString()}</b></div><div class="fe-shop">${e!.shop.map((it: any) => {
-          const pk = it.pack && Packs.mk(it.pack), n = it.once ? (X.once[it.id] || 0) : (X.buy.n[it.id] || 0), max = it.once || it.lim, out = n >= max, poor = X.tok < it.tok;
-          return `<div class="fe-it${out ? ' out' : ''}">${pk ? Packs.packArt(pk) : `<div class="pk-box k-mat2"><span class="pk-tag">ITEM</span><div class="pk-em"><b>🛡</b></div><div class="pk-bn">${$.UI.esc(it.name)}<small>${$.UI.esc(it.desc || '')}</small></div></div>`}
-            ${pk ? `<div class="pk-odds">${Packs.tierP(pk).map(([t, p]: any) => `<span class="t-${t}">${Packs.TIER_KO[t]} ${Packs.pct(p)}</span>`).join('')}</div>` : ''}
-            <div class="pk-buy"><button data-buy2="${it.id}" ${out || poor ? 'disabled' : ''}>🎟 ${it.tok}</button>${pk ? `<button data-odds2="${pk.id}">확률</button>` : ''}</div>
-            <div class="pk-pf"><span class="pk-lim">${it.once ? `이벤트 기간 ${n}/${max}` : `이번 주 ${n}/${max}`}</span></div></div>`; }).join('')}</div></div>`;
-    el.innerHTML = this.head('기간 이벤트', '진행 중인 이벤트 — 미션과 이벤트 상점') + tabs + hero + sw + body;
-    clearInterval(this._tm2); const cd = () => { const b = el.querySelector('[data-cd2]'); if (!b) return clearInterval(this._tm2); b.textContent = this.left2(e); }; cd(); this._tm2 = setInterval(cd, 1000);
-    const redraw = () => { if (el.isConnected) this.more(el); };
-    el.onclick = (ev: any) => {
-      const t = ev.target.closest('[data-ev]'); if (t) { this._ev = t.dataset.ev; return redraw(); }
-      const sb = ev.target.closest('[data-sub]'); if (sb) { this._evTab = sb.dataset.sub; return redraw(); }
-      const od = ev.target.closest('[data-odds2]'); if (od) return Packs.showOdds(Packs.mk(od.dataset.odds2));
-      const c = ev.target.closest('[data-claim]');
-      if (c && !c.disabled) { const [kind, i] = c.dataset.claim.split(':'), m = (e as Dict)[kind][+i];
-        if (this.mState(e, X, kind, +i) !== 'ok') return;
-        if (Fantasy.srvNo()) return;
-        if (FzSrv.on()) { c.disabled = true; return FzSrv.claim(e!.id, kind, +i, X, m, redraw); }   // 서버가 미션 보상을 준다
-        (kind === 'daily' ? X.d : X.w).got[i] = 1;
-        if (kind === 'daily' && m.k === 'all') X.w.c.days = (X.w.c.days || 0) + 1;
-        if (m.tok) { X.tok += m.tok; $.UI.toast(`미션 보상 🎟 +${m.tok}`); }
-        this.save(); this.badge();
-        if (m.pack) return this.openPack(m.pack, redraw);
-        return redraw(); }
-      const b = ev.target.closest('[data-buy2]');
-      if (b && !b.disabled) { const it = e!.shop.find((x: any) => x.id === b.dataset.buy2); if (!it || !this.live(e!.id)) return;
-        const n = it.once ? (X.once[it.id] || 0) : (X.buy.n[it.id] || 0); if (n >= (it.once || it.lim)!) return; if (X.tok < it.tok) return $.UI.toast('이벤트 토큰이 부족합니다');
-        if (Fantasy.srvNo()) return;
-        if (FzSrv.on()) return FzSrv.buy(e!.id, it, X, b, redraw);   // 서버가 토큰을 빼고 한도를 센다
-        X.tok -= it.tok; if (it.once) X.once[it.id] = n + 1; else X.buy.n[it.id] = n + 1;
-        if (it.prot) { Fantasy.F().prot = (Fantasy.F().prot || 0) + it.prot; this.save(); $.UI.toast(`강화 보호권 +${it.prot}`); return redraw(); }
-        this.save(); return this.openPack(it.pack, redraw); }
-    };
-  },
-  // 기간 이벤트 탭 줄: 진행 중 이벤트들 + 행운의 퍼즐판 (RS27 옆)
-  evTabs(cur: any, FZ: any) {
-    return `<div class="fe-evtabs">${this.lives().map((x: any) => `<button data-ev="${x.id}" class="${x.id === cur ? 'on' : ''}">${x.name}${FZ && this.claimable(x.id) ? '<i class="fe-ndot"></i>' : ''}</button>`).join('')}<button data-ev="puzzle" class="${cur === 'puzzle' ? 'on' : ''}">행운의 퍼즐판${FZ && this.claimable('puz') ? '<i class="fe-ndot"></i>' : ''}</button></div>`;
+    showEvent(el, this, e, () => { if (el.isConnected) this.more(el); });
   },
   // 이벤트 › 기간 이벤트 › 행운의 퍼즐판 (2026-12-08: RS27 옆 탭으로)
   puzzle(el: any) {
-    this._ev = 'puzzle';
-    if (!Fantasy.on()) { el.innerHTML = this.head('기간 이벤트', '') + this.evTabs('puzzle', false) + '<div class="card"><p class="pk-note">판타지 모드에서 참여할 수 있어요.</p></div>'; el.onclick = (ev: any) => { const t = ev.target.closest('[data-ev]'); if (t) { this._ev = t.dataset.ev; this.more(el); } }; return; }
-    const F = Fantasy.F(), P = (F.puzzle ||= { have: {} }), H = P.have, Z = this.PUZ, NF = this.DUP_FILL;
-    const dups = Object.entries(H).filter(([, c]: any) => c > 1).sort(([a]: any, [b]: any) => a.localeCompare(b, undefined, { numeric: true }));
-    const dupN = dups.reduce((a: any, [, c]: any) => a + c - 1, 0);
-    const board = (B: any, bi: any) => { const got = Array.from({ length: 9 }, (_: any, i: any) => !!H[`${bi + 1}-${i + 1}`]).filter(Boolean).length, d = this.puzDup(H, bi), can = d >= NF && got < 9, pick = this._pzPick === bi && can;
-      return `<div class="card pz-board${pick ? ' picking' : ''}" data-bi="${bi}"><div class="pz-bh"><b>${$.UI.esc(B.name)}</b><small>${got}/9${got === 9 ? ' · 완성!' : ''}</small></div>${this.puzSvg(B, bi, H, got === 9)}
-        <div class="pz-bar"><div class="pz-bt"><span>중복 조각</span><b>${Math.min(d, NF)}/${NF}${d > NF ? ` <small>(보유 ${d})</small>` : ''}</b></div><i><u style="width:${Math.min(100, d / NF * 100)}%"></u></i>
-          ${this.puzRwHtml(bi, !!(P.rew || {})[bi])}${got === 9 ? '<p class="pz-bn">완성한 퍼즐판이에요</p>' : pick ? `<p class="pz-bn on">채울 빈 칸을 눌러 주세요 <button class="btn-ghost sm" data-pzc>취소</button></p>` : can ? `<button class="btn-primary sm pz-fillb" data-pzf="${bi}">중복 ${NF}개로 원하는 칸 채우기</button>` : `<p class="pz-bn">중복 ${NF}개를 모으면 원하는 칸을 골라 채울 수 있어요</p>`}</div></div>`; };
-    const E2 = this.PUZ_EV, PX = this.st('puz');
-    const mlist = (kind: any, h: any, note: any) => `<div class="card"><div class="card-head"><h3>${h} <small>${note}</small></h3></div><div class="fe-ms">${(E2 as Dict)[kind].map((m: any, i: any) => { const s = this.mState(E2, PX, kind, i), [a, b] = this.prog(E2, PX, kind, i);
-      return `<div class="fe-m ${s}${m.k === 'all' ? ' fin' : ''}"><div class="fe-mt"><b>${$.UI.esc(m.lb)}</b><i><u style="width:${b ? a / b * 100 : 0}%"></u></i><small>${a} / ${b}</small></div><span class="fe-rw">${this.ptk(m.tok)}</span><button class="${s === 'ok' ? 'btn-primary' : 'btn-ghost'} sm" data-pclaim="${kind}:${i}" ${s === 'ok' ? '' : 'disabled'}>${s === 'got' ? '받음 ✓' : s === 'ok' ? '받기' : '진행 중'}</button></div>`; }).join('')}</div></div>`;
-    const sub = this._pzSub || 'board', mOk = this.claimable('puz');
-    const hero = `<div class="card fe-evhero ev-puz"><div><small>LUCKY PUZZLE</small><h2>🧩 행운의 퍼즐판</h2><p>미션으로 퍼즐 토큰을 모아 퍼즐 조각 팩을 열고, 조각을 끼워 그림을 완성하세요! 퍼즐판을 완성할 때마다 보상 팩과 비밀 조각을 드리고, 비밀 조각을 모두 모으면 스페셜 퍼즐판 보상까지.</p></div>
-      <div class="fe-evside"><span>~ ${E2.until.slice(5).replace('-', '.')} 오전 10시 · <b data-cd3></b> 남음</span><b class="fe-tok">${this.ptk(PX.tok.toLocaleString())}</b><small>퍼즐 토큰 · 끝나면 1개당 🪙 ${E2.conv}</small></div></div>`;
-    const psw = `<div class="fe-evsub"><button data-psub="mission" class="${sub === 'mission' ? 'on' : ''}">미션${mOk ? '<i class="fe-ndot"></i>' : ''}</button><button data-psub="board" class="${sub === 'board' ? 'on' : ''}">퍼즐판</button><button data-psub="buy" class="${sub === 'buy' ? 'on' : ''}">추가 구매</button></div>`;
-    el.innerHTML = this.head('기간 이벤트', '행운의 퍼즐판 — 퍼즐 조각을 모아 그림을 완성하고 보상을 받아요.') + this.evTabs('puzzle', true) + `
-      ${hero}${psw}${sub === 'buy' ? this.ptkBuyHtml(F, PX) : sub === 'mission' ? mlist('daily', '일간 미션', '매일 오전 10시(한국 시간) 초기화') + mlist('weekly', '주간 미션', '매주 월요일 오전 10시 초기화') : `
-      <div class="card pz-top"><div><h3>행운의 퍼즐판</h3><p>퍼즐 조각 팩을 열면 퍼즐판 3개의 27조각 중 하나가 <b>같은 확률</b>로 나와요. 새 조각은 퍼즐판 자기 자리에 끼워지고, 이미 가진 조각은 <b>중복</b>으로 모여요. 한 퍼즐판의 중복이 ${NF}개가 되면 원하는 칸을 골라 채울 수 있어요.</p></div></div>
-      <div class="pz-packs"><div class="pk-pack pz-pack">${this.puzArt(0)}
-        <div class="pk-odds pz-eq"><span>모든 조각 동일 확률 · 조각당 ${this.puzPct()}</span></div>
-        <div class="pk-buy"><button data-pz="1" ${!F.admin && PX.tok < 1 ? 'disabled' : ''}>1개 뽑기 · ${this.ptk(1)}</button><button data-pz="${Z.MULTI}" ${!F.admin && PX.tok < Z.MULTI ? 'disabled' : ''}>${Z.MULTI}개 뽑기 · ${this.ptk(Z.MULTI)}</button></div>
-        <div class="pk-pf"><span></span><button class="pk-ob" data-pzodds>확률</button></div></div></div>
-      <div class="pz-boards">${this.puzReg().map(board).join('')}</div>
-      ${Z.boards.map((B: any, bi: any) => [B, bi]).filter(([B]: any) => B.special).map(([B, bi]: any) => { const got = [1, 2, 3, 4].filter((i: any) => H[`${bi + 1}-${i}`]).length, src = ['관리자 쿠폰', '퍼즐판 1 완성', '퍼즐판 2 완성', '퍼즐판 3 완성'];
-        return `<div class="card pz-board pz-spb"><div class="pz-bh"><b>✦ ${$.UI.esc(B.name)}</b><small>${got}/4${got === 4 ? ' · 완성!' : ''}</small></div><div class="pz-spw">${this.puzSvg(B, bi, H, got === 4)}
-          <ul class="pz-src">${src.map((t: any, i: any) => `<li class="${H[`${bi + 1}-${i + 1}`] ? 'on' : ''}"><span>${t}</span><em>${H[`${bi + 1}-${i + 1}`] ? '획득 ✓' : '미획득'}</em></li>`).join('')}</ul></div>
-          <div class="pz-rw${(P.rew || {}).sp ? ' got' : ''}"><span class="pz-rwl">완성 보상${(P.rew || {}).sp ? ' · 받음 ✓' : ''}</span>${!(P.rew || {}).sp && this.puzSpFull() ? `<button class="btn-primary sm pz-rwo" data-pzclaim="sp">획득</button>` : (P.rew || {}).sp && this.puzGiftN(this.PUZ_SP.pack) ? `<button class="btn-primary sm pz-rwo" data-pzgift="${this.PUZ_SP.pack}">획득</button>` : ''}${(() => { const pk = Packs.mk(this.PUZ_SP.pack); return pk ? `<span class="pz-rwi pz-rwp" data-pzinfo="${this.PUZ_SP.pack}:${this.PUZ_SP.n}" title="눌러서 팩 정보 · 확률 보기"><span class="pz-mini">${Packs.packArt(pk)}</span><b>${$.UI.esc(pk.name)} ×${this.PUZ_SP.n}</b></span>` : ''; })()}</div>
-          <p class="pz-bn">조각 팩으로는 나오지 않는 스페셜 퍼즐이에요. 조각 하나는 관리자 쿠폰, 나머지 셋은 퍼즐판 1~3을 완성하면 하나씩 확정으로 드려요.</p></div>`; }).join('')}
-      ${(() => { const PL = P.pulled || {}, tot = Object.values(PL).reduce((a: any, b: any) => a + b, 0);
-        return `<div class="card pz-dup"><div class="card-head"><h3>뽑은 조각 <small>총 ${tot}개 뽑음</small></h3></div>${tot ? this.puzReg().map((B: any, bi: any) => { const ks = Array.from({ length: 9 }, (_: any, i: any) => `${bi + 1}-${i + 1}`), sum = ks.reduce((a: any, k: any) => a + (PL[k] || 0), 0);
-          return `<div class="pz-pl"><h4>${$.UI.esc(B.name)} <small>${sum}개</small></h4><div class="pz-dups">${ks.map((k: any) => `<span class="pz-dchip${PL[k] ? '' : ' none'}">${this.puzPiece(k)}<b>×${PL[k] || 0}</b></span>`).join('')}</div></div>`; }).join('') : '<p class="pk-note">아직 뽑은 조각이 없어요.</p>'}</div>`; })()}
-      <div class="pz-dev"><button class="btn-ghost sm" data-pzreset>퍼즐 초기화 (개발용)</button></div>`}`;
-    el.querySelectorAll('[data-pz]').forEach((b: any) => b.onclick = () => {
-      const n = +b.dataset.pz, show = (out: any) => this.puzOpen(n, out, () => { this.puzzle(el); out.forEach((o: any) => { const c = el.querySelector(`.pz-pc[data-k="${o.k}"]`); if (c && o.isNew) c.classList.add('pop'); }); });
-      if (Fantasy.srvNo()) return;
-      if (FzSrv.on() && !F.admin) { b.disabled = true; return FzSrv.puzPull(n).then((out: any) => { b.disabled = false; if (out) show(out); }); }   // 서버가 뽑는다
-      const out = this.puzPull(n); if (!out) return; show(out);
-    });
-    clearInterval(this._tm3); const cd3 = () => { const b = el.querySelector('[data-cd3]'); if (!b) return clearInterval(this._tm3); b.textContent = this.left2(E2); }; cd3(); this._tm3 = setInterval(cd3, 1000);
-    const od = el.querySelector('[data-pzodds]'); if (od) od.onclick = () => this.puzOdds();
-    el.onclick = (ev: any) => { const t = ev.target.closest('[data-ev]'); if (t && t.dataset.ev !== 'puzzle') { this._ev = t.dataset.ev; this.more(el); return; }
-      const tb = ev.target.closest('.pz-tb[data-tb]');
-      if (tb && !tb.disabled) { const [n, c] = this.PTK_BUY.find((x: any) => x[0] === +tb.dataset.tb), X = this.st('puz');
-        if (!F.admin && (F.coins || 0) < c) return $.UI.toast('코인이 부족합니다');
-        const go = (r?: any) => { if (r !== 'srv') X.tok += n; this.save(); $.UI.toast(`퍼즐 토큰 +${n} (🪙 -${c.toLocaleString()})`); if (el.isConnected) this.puzzle(el); };
-        if (F.admin) return go(); tb.disabled = true; (Fantasy.srvNo() ? Promise.resolve(false) : FzSrv.puzBuy(n)).then((ok: any) => { tb.disabled = false; if (ok) go(ok); }); return; }   // 서버가 코인을 빼고 토큰을 준다   // 서버가 차감을 확인한 뒤
-      const pi = ev.target.closest('[data-pzinfo]'); if (pi) { const [g, n] = pi.dataset.pzinfo.split(/:(?=\d+$)/); return this.puzPackInfo(g, +n); }
-      const pc = ev.target.closest('[data-pzclaim]'); if (pc) { const v = pc.dataset.pzclaim; return this.puzClaim(v === 'sp' ? 'sp' : +v, () => { if (el.isConnected) this.puzzle(el); }); }
-      const pg = ev.target.closest('[data-pzgift]'); if (pg) return this.puzOpenGift(pg.dataset.pzgift, () => { if (el.isConnected) this.puzzle(el); });
-      const ps = ev.target.closest('[data-psub]'); if (ps) { this._pzSub = ps.dataset.psub; return this.puzzle(el); }
-      if (ev.target.closest('[data-ptbuy]')) return this.ptkBuy(() => { if (el.isConnected) this.puzzle(el); });
-      const c = ev.target.closest('[data-pclaim]'); if (!c || c.disabled) return;
-      const [kind, i] = c.dataset.pclaim.split(':'), m = (E2 as Dict)[kind][+i]; if (this.mState(E2, PX, kind, +i) !== 'ok') return;
-      if (Fantasy.srvNo()) return;
-      if (FzSrv.on()) { c.disabled = true; return FzSrv.claim('puz', kind, +i, PX, m, () => this.puzzle(el)); }
-      (kind === 'daily' ? PX.d : PX.w).got[i] = 1;
-      if (kind === 'daily' && m.k === 'all') PX.w.c.days = (PX.w.c.days || 0) + 1;
-      PX.tok += m.tok; $.UI.toast(`미션 보상 — 퍼즐 토큰 +${m.tok}`); this.save(); this.badge(); this.puzzle(el); };
-    el.querySelectorAll('[data-pzf]').forEach((b: any) => b.onclick = () => { this._pzPick = +b.dataset.pzf; this.puzzle(el); });
-    const cc = el.querySelector('[data-pzc]'); if (cc) cc.onclick = () => { this._pzPick = null; this.puzzle(el); };
-    el.querySelectorAll('.pz-board.picking .pz-hole').forEach((h: any) => h.onclick = () => {
-      const bi = +h.closest('.pz-board').dataset.bi, k = h.dataset.k;
-      const done = () => { this._pzPick = null; this.puzzle(el); const c = el.querySelector(`.pz-pc[data-k="${k}"]`); if (c) c.classList.add('pop'); $.UI.toast(`중복 조각 ${NF}개로 ${$.UI.esc(Z.boards[bi]!.name)} 한 칸을 채웠어요`, 3000); };
-      if (Fantasy.srvNo()) return;
-      if (FzSrv.on() && !F.admin) return FzSrv.puzFill(bi, k).then((ok: any) => { if (ok) done(); });   // 서버가 채운다
-      if (!this.puzFill(bi, k)) return;
-      this._pzPick = null; this.puzzle(el); const c = el.querySelector(`.pz-pc[data-k="${k}"]`); if (c) c.classList.add('pop');
-      $.UI.toast(`중복 조각 ${NF}개로 ${$.UI.esc(Z.boards[bi]!.name)} 한 칸을 채웠어요`, 3000);
-    });
-    const rs = el.querySelector('[data-pzreset]'); if (rs) rs.onclick = () => {
-      if (!confirm('퍼즐 진행(모은 조각 · 중복)을 모두 지울까요? 개발 테스트용입니다.')) return;
-      F.puzzle = { have: {} }; this._pzPick = null;
-      Fantasy.saveSoon();
-      $.UI.toast('퍼즐을 초기화했어요'); this.puzzle(el);
-    };
+    this._ev = 'puzzle'; if (Fantasy.on()) Fantasy.F().puzzle ||= { have: {} };
+    showPuzzle(el, this, () => { if (el.isConnected) this.more(el); }); this._pzEl = el;
+  },
+  // 미션 보상 받기 (b: 누른 단추)
+  claim(e: any, kind: any, i: any, b: any, redraw: any) {
+    const X = this.st(e.id), m = e[kind][i]; if (this.mState(e, X, kind, i) !== 'ok') return;
+    if (Fantasy.srvNo()) return;
+    if (FzSrv.on()) { b.disabled = true; return FzSrv.claim(e.id, kind, i, X, m, redraw); }   // 서버가 미션 보상을 준다
+    (kind === 'daily' ? X.d : X.w).got[i] = 1;
+    if (kind === 'daily' && m.k === 'all') X.w.c.days = (X.w.c.days || 0) + 1;
+    if (m.tok) { X.tok += m.tok; $.UI.toast(e.id === 'puz' ? `미션 보상 — 퍼즐 토큰 +${m.tok}` : `미션 보상 🎟 +${m.tok}`); }
+    this.save(); this.badge();
+    if (m.pack) return this.openPack(m.pack, redraw);
+    redraw();
+  },
+  // 이벤트 상점: 지금까지 산 개수 (이벤트 기간 한도 once · 주간 한도 lim) · 사기
+  bought(X: any, it: any) { return it.once ? (X.once[it.id] || 0) : (X.buy.n[it.id] || 0); },
+  buyItem(e: any, it: any, b: any, redraw: any) {
+    if (!this.live(e.id)) return;
+    const X = this.st(e.id), n = this.bought(X, it); if (n >= (it.once || it.lim)) return; if (X.tok < it.tok) return $.UI.toast('이벤트 토큰이 부족합니다');
+    if (Fantasy.srvNo()) return;
+    if (FzSrv.on()) return FzSrv.buy(e.id, it, X, b, redraw);   // 서버가 토큰을 빼고 한도를 센다
+    X.tok -= it.tok; if (it.once) X.once[it.id] = n + 1; else X.buy.n[it.id] = n + 1;
+    if (it.prot) { Fantasy.F().prot = (Fantasy.F().prot || 0) + it.prot; this.save(); $.UI.toast(`강화 보호권 +${it.prot}`); return redraw(); }
+    this.save(); this.openPack(it.pack, redraw);
+  },
+  puzPop(k: any) { const c = this._pzEl && this._pzEl.querySelector(`.pz-pc[data-k="${k}"]`); if (c) c.classList.add('pop'); },   // 방금 끼운 조각 강조
+  // 조각 팩 뽑기 (토큰 n개)
+  puzDraw(n: any, b: any, redraw: any) {
+    const show = (out: any) => this.puzOpen(n, out, () => { redraw(); out.forEach((o: any) => { if (o.isNew) this.puzPop(o.k); }); });
+    if (Fantasy.srvNo()) return;
+    if (FzSrv.on() && !Fantasy.F().admin) { b.disabled = true; return FzSrv.puzPull(n).then((out: any) => { b.disabled = false; if (out) show(out); }); }   // 서버가 뽑는다
+    const out = this.puzPull(n); if (out) show(out);
+  },
+  // 고른 빈 칸 k를 중복 조각으로 채운다
+  puzFillAt(bi: any, k: any, redraw: any) {
+    const done = () => { this._pzPick = null; redraw(); this.puzPop(k); $.UI.toast(`중복 조각 ${this.DUP_FILL}개로 ${$.UI.esc(this.PUZ.boards[bi]!.name)} 한 칸을 채웠어요`, 3000); };
+    if (Fantasy.srvNo()) return;
+    if (FzSrv.on() && !Fantasy.F().admin) return FzSrv.puzFill(bi, k).then((ok: any) => { if (ok) done(); });   // 서버가 채운다
+    if (this.puzFill(bi, k)) done();
+  },
+  puzReset(redraw: any) {
+    if (!confirm('퍼즐 진행(모은 조각 · 중복)을 모두 지울까요? 개발 테스트용입니다.')) return;
+    Fantasy.F().puzzle = { have: {} }; this._pzPick = null;
+    Fantasy.saveSoon();
+    $.UI.toast('퍼즐을 초기화했어요'); redraw();
   },
   // 교환: RS27 카드 → 이벤트 토큰(진행 중일 때) 또는 강화 보호권. 주전 · 강화한 카드는 빼고 고른다
-  trade(el: any) {
-    const FZ = Fantasy.on(), e = this.ev('rs27');
-    if (!FZ) { el.innerHTML = this.head('교환', 'RS27 카드를 이벤트 토큰이나 강화 보호권으로 바꿀 수 있어요.') + '<div class="card"><p class="pk-note">판타지 모드에서 쓸 수 있어요.</p></div>'; return; }
-    const F = Fantasy.F(), on = (u: any) => Object.values(F.lineup || {}).includes(u), L = F.cards.filter((c: any) => c.rs).sort((a: any, b: any) => b.ovr - a.ovr || a.uid - b.uid), lv = this.live('rs27');
-    const val = (c: any) => (e as any)!.trade.find(([m]: any) => c.ovr >= m), X = lv ? this.st('rs27') : null;
-    el.innerHTML = this.head('교환', `RS27 카드 1장을 ${lv ? '이벤트 토큰이나 ' : ''}강화 보호권(OVR 85 이상)으로 바꿀 수 있어요. 주전으로 뛰는 카드는 교환할 수 없어요.`) + `
-      <div class="card"><div class="card-head"><h3>RS27 카드 <small>${L.length}장${lv ? ` · 🎟 ${X.tok.toLocaleString()} 보유` : ' · 이벤트가 끝나 토큰 교환은 닫혔어요'}</small></h3></div>
-        <div class="fe-trg">${L.length ? L.map((c: any) => { const [, tk, pr] = val(c), busy = on(c.uid), arm: any = this._arm === c.uid;
-          return `<div class="fe-tr${busy ? ' busy' : ''}"><div data-uid="${c.uid}">${Packs.card(Fantasy.view(c), 'xs')}</div><div class="fe-tra">${busy ? '<small>주전 출전 중</small>' : `${lv ? `<button class="btn-ghost sm${arm === 'tok' ? ' arm' : ''}" data-tr="${c.uid}:tok">🎟 ${tk}</button>` : ''}${pr ? `<button class="btn-ghost sm" data-tr="${c.uid}:prot">🛡 ${pr}</button>` : ''}`}${c.lv ? `<small>${c.lv}강</small>` : ''}</div></div>`; }).join('')
-          : '<p class="pk-note" style="padding:20px 0">RS27 카드가 없어요. 이벤트 미션 · 이벤트 상점 · 팩에서 얻을 수 있어요.</p>'}</div></div>`;
-    el.onclick = (ev: any) => {
-      const b = ev.target.closest('[data-tr]'); if (!b) return;
-      const [u, how] = b.dataset.tr.split(':'), c = F.cards.find((x: any) => String(x.uid) === u); if (!c || on(c.uid)) return;
-      const key = u + ':' + how; if (this._arm !== key) { this._arm = key; el.querySelectorAll('.arm').forEach((x: any) => { x.classList.remove('arm'); x.textContent = x.dataset.t || x.textContent; }); b.dataset.t = b.textContent; b.classList.add('arm'); b.textContent = '한 번 더 누르면 교환'; return; }
-      this._arm = null; const [, tk, pr] = val(c);
-      if (Fantasy.srvNo()) return;
-      if (FzSrv.on()) { if (how === 'prot' && !pr) return; return FzSrv.trade(c, how, () => this.trade(el)); }   // 서버가 토큰 · 보호권을 준 뒤 카드를 뺀다
-      F.cards = F.cards.filter((x: any) => x !== c); delete Fantasy._cl['fz-' + c.uid]; F.staff = F.staff.filter((x: any) => x !== c.uid);
-      if (how === 'prot' && !pr) return;
-      if (how === 'tok' && this.live('rs27')) { this.st('rs27').tok += tk; $.UI.toast(`${c.name} RS27 → 🎟 +${tk}`); } else { F.prot = (F.prot || 0) + pr; $.UI.toast(`${c.name} RS27 → 🛡 강화 보호권 +${pr}`); }
-      try { typeof $.Act !== 'undefined' && $.Act.ev('trade', how === 'tok' && this.live('rs27') ? 'token' : 'prot', 1, 0, `교환 · RS27 ${c.name} (OVR ${c.ovr}) → ${how === 'tok' && this.live('rs27') ? `이벤트 토큰 🎟 ${tk}` : `강화 보호권 ${pr}장`}`); } catch (x: any) {}
-      if ($.App.careerActive) $.SaveSystem.commit(); else this.save();
-      this.trade(el);
-    };
+  trade(el: any) { showTrade(el, this, () => { if (el.isConnected) this.trade(el); }); },
+  tradeOf(c: any) { return this.ev('rs27').trade.find(([m]: any) => c.ovr >= m); },   // [기준 OVR, 토큰, 보호권]
+  exchange(c: any, how: any, redraw: any) {
+    const F = Fantasy.F(); this._arm = null; if (!F.cards.includes(c) || Object.values(F.lineup || {}).includes(c.uid)) return;
+    const [, tk, pr] = this.tradeOf(c), tok = how === 'tok' && this.live('rs27');
+    if (Fantasy.srvNo()) return;
+    if (how === 'prot' && !pr) return;
+    if (FzSrv.on()) return FzSrv.trade(c, how, redraw);   // 서버가 토큰 · 보호권을 준 뒤 카드를 뺀다
+    F.cards = F.cards.filter((x: any) => x !== c); delete Fantasy._cl['fz-' + c.uid]; F.staff = F.staff.filter((x: any) => x !== c.uid);
+    if (tok) { this.st('rs27').tok += tk; $.UI.toast(`${c.name} RS27 → 🎟 +${tk}`); } else { F.prot = (F.prot || 0) + pr; $.UI.toast(`${c.name} RS27 → 🛡 강화 보호권 +${pr}`); }
+    try { typeof $.Act !== 'undefined' && $.Act.ev('trade', tok ? 'token' : 'prot', 1, 0, `교환 · RS27 ${c.name} (OVR ${c.ovr}) → ${tok ? `이벤트 토큰 🎟 ${tk}` : `강화 보호권 ${pr}장`}`); } catch (x: any) {}
+    if ($.App.careerActive) $.SaveSystem.commit(); else this.save();
+    redraw();
   },
 } as Dict);
 // 안 받은 보상 표시: 이벤트 메뉴 글씨 오른쪽 위 빨간 점 (오늘 일일보상 · 안 쓴 쿠폰). 해당 탭에도 점
