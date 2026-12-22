@@ -5,7 +5,7 @@
 #   1군 · 2군 선수 전원 (코치 제외). OVR · 능력치는 레거시 모드 값 그대로, 2군 카드의 팀은 1군 팀 (LIVE 카드와 같은 방식)
 
 # 실행: python3 tools/lc22-build.py
-import json, os, re
+import json, os, re, collections
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data')
 J = lambda *p: json.load(open(os.path.join(R, *p), encoding='utf8'))
 A, B, T = J('past', '2022', 'players.json')['players'], J('past', '2022', 'cl.json'), J('past', '2022', 'teams.json')['teams']
@@ -25,7 +25,18 @@ def add(p, team, cl):
     ch = [[e['c'], e['g'], e['w'], e['k'], e['d'], e['a'], e.get('g26', 0)] for e in (NEW.get(p['id']) or PO.get(p['id'], []))[:20]]
     rows.append([p['id'][3:], p['name'], p['role'], p.get('nation') or '', team, a['ovr'], [a[k] for k in 'toms'], (p.get('photo') or '').replace(PH, '~'), bd or '', cl, ch])
 PH = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/'
-for p in A: add(p, p['team'], 0)
+# 1군 카드의 팀 = 2022 시즌에 가장 많이 뛴 팀 (레거시 모드 명단은 시즌 시작 때 팀이라, 시즌 중에 옮긴 선수가 다르다)
+S22 = {p['id']: p['team'] for p in J('past', '2022.json')['players'] if p.get('team') and p.get('league') in ('LCK', 'LPL', 'LEC', 'LCS')}
+vote = collections.defaultdict(collections.Counter)
+for p in A:
+    if p['id'] in S22 and p['role'] != 'COACH': vote[S22[p['id']]][p['team']] += 1
+season = {n: c.most_common(1)[0][0] for n, c in vote.items()}; assert len(set(season.values())) == len(season) == len(T), len(season)
+moved = []
+for p in A:
+    t = season.get(S22.get(p['id']), p['team'])
+    if t != p['team'] and p['role'] != 'COACH': moved.append(p['name'] + ' ' + p['team'] + ' → ' + t)
+    add(p, t, 0)
+print('시즌 중 이적:', len(moved), ' · '.join(moved))
 for p in B['players']: add(p, parent[p['team']], 1)
 teams = {t['id']: [t['name'], t['short'], t['league'], (t['logo'] or '').replace(PH, '~')] for t in T}
 f = ['{"_note":"LC22 카드 (tools/lc22-build.py). players: id · 이름 · 라인 · 국적 · 팀 · OVR · 능력치[기술,운영,멘탈,포지션] · 사진 · 생일 · 2군 · 챔피언[이름,판,승,킬,데스,어시,최근]"', '"ph":' + json.dumps(PH), '"teams":' + json.dumps(teams, ensure_ascii=False, separators=(',', ':')), '"players":[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in rows) + '\n]}']

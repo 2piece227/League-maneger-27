@@ -258,3 +258,4 @@
 - 컬렉션: `js/ap26.js` · `js/lc22.js`의 `COL: true` = 컬렉션에만 열림. `OPEN`은 팩 · 확률표에 섞을지 (아직 false).
 - AP26 투표 보상: 이벤트 › 기간 이벤트 › AP26. 투표한 로그인 계정마다 1번, 1ST ~ 3RD 15장 같은 확률(Nominated 제외). 서버 `ap26_gift` (`supabase/migrations/20261230000000_fz_ap26.sql`, `python3 tools/ap26-sql.py`로 만듦). 적용 뒤에도 `ap26_released()`를 true로 바꿔야 받을 수 있다.
 - LC22 숙련도: 2020 ~ 2022년 3시즌 실제 기록 (`tools/scrape/lc22-pools.mjs` → `data/past/2022-lc-pools.json` → `python3 tools/lc22-build.py`). 레거시 모드 기록은 2022년 시작 전까지라 따로 받는다.
+- LC22 명단: 2022 시즌 로스터 그대로 656장 (사용자 결정 2026-12-22, 줄이지 않는다). 1군 카드의 팀은 그 시즌에 가장 많이 뛴 팀.
