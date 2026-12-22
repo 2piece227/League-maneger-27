@@ -13,6 +13,14 @@
 - 세션마다 정해진 작업 브랜치가 있으면 그 브랜치에 하고, 개발 브랜치로는 PR로 올립니다.
 - 커밋 메시지는 한국어로 짧게 씁니다. 모델 이름은 커밋 · 코드 · 노트 어디에도 넣지 않습니다.
 
+## 구조가 두 가지입니다 (3.0.0 준비 중) — 고치기 전에 먼저 봅니다
+- **지금 라이브(2.x)**: 옛 구조. `index.html`이 `js/*.js`를 직접 읽습니다. `main`이 이 구조입니다.
+- **3.0.0(숨김 베타)**: 새 구조. TypeScript + React로 다시 지은 `next/src`입니다. 원본은 작업 브랜치 `claude/upbeat-bohr-8x9nsw`에만 있고, 베타 브랜치에는 빌드한 결과(`next.html` · `next-build/game.js`)만 있습니다.
+- 3.0.0에 들어갈 것은 작업 브랜치의 `next/src`에서 고칩니다. 베타의 `js/`만 고치면 새 구조로 바뀐 부분은 숨김 베타에 반영되지 않습니다 (`css/` · `data/`는 함께 씁니다).
+- `next.html` · `next-build/`는 직접 고치지 않습니다. `node tools/next-build.js`로 만들어 베타 브랜치에만 복사합니다. `main`에는 3.0.0을 내기 전까지 새 구조 파일을 올리지 않습니다.
+- 라이브 버그를 `js/`에서 고치면 같은 버그가 `next/src`에도 있는지 보고 함께 고칩니다 (안 그러면 3.0.0에서 다시 생깁니다).
+- 자세한 것(폴더 · 정답지 검사 · 남은 순서)은 작업 브랜치의 `docs/v3-rebuild-plan.md`를 봅니다.
+
 ## 코드 수정
 - 최적화 · UI 정리 작업에서는 기능과 판단 결과를 바꾸지 않습니다.
 - JS · CSS를 고치면 `index.html`의 `?v=` 숫자(또는 `LMJ('이름', '숫자')`)를 올려 캐시를 갱신합니다.
@@ -42,7 +50,7 @@
 - 비밀 코드 원문은 저장소 · 커밋 메시지 · 채팅에 쓰지 않습니다.
 
 ## 메인에 원래 있던 규칙 (HANDOFF.md에서 옮김)
-- 정적 HTML/JS 게임입니다(빌드 없음). `index.html`이 `js/*.js`, `css/*.css`를 직접 읽습니다. 자세한 배포 · 구조 설명은 HANDOFF.md를 봅니다.
+- 지금 라이브(2.x)는 정적 HTML/JS 게임입니다(빌드 없음). `index.html`이 `js/*.js`, `css/*.css`를 직접 읽습니다. 자세한 배포 · 구조 설명은 HANDOFF.md를 봅니다.
 - 기존 기능은 새 파일에서 `Object.assign`이나 함수 래핑으로 덮어씁니다. 새 파일은 `index.html`에서 원본보다 뒤에 둡니다.
   - 예: `draftui.js`, `tacticsui.js`, `lockerui.js`, `newsgen2.js`, `commentary2.js`, `contract2.js`, `boardmeet.js`
 - 로컬 실행: `python3 tools/serve.py 5527` → http://localhost:5527. 자동 시험은 Playwright로 페이지를 열고 `/tools/bench.js`를 주입해 `LMBench.setup('t1')`.
