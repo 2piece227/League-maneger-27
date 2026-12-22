@@ -33,6 +33,8 @@ export default {
 //   ns: live(lm27.party · 라이브 복사본) · dev(관리자 빌드) — 개발 중인 세이브가 라이브 게임에 섞이지 않게
 //   칸: fz(판타지) · c-<커리어 id> — 계정마다 ns별 최대 SAVE_MAX칸(꽉 차면 가장 오래된 커리어 칸을 비운다), 한 칸 최대 SAVE_SIZE
 //   GET /api/save?ns=live → 목록 · GET/PUT/DELETE /api/save/<ns>/<칸> → 받기 · 올리기 · 지우기
+//   저장 번호(rev): 저장할 때마다 바뀐다 (R2 etag). 목록 · 받기 · 올리기 답에 준다. 올릴 때 X-Save-Base에 '알고 있던 번호'(처음이면 none)를 보내면
+//     서버 것이 그 번호일 때만 바꾸고, 아니면 409 conflict + 지금 서버 것(cur) → 다른 기기의 진행을 모르고 덮어쓰지 않는다. 안 보내면 예전처럼 바로 덮어쓴다 (예전 게임)
 //   토큰 확인은 Supabase에 직접 묻는다 (/auth/v1/user). 공개 키(publishable)만 쓴다 — 비밀 키는 여기 두지 않는다
 const SB_URL = 'https://hehqavwgpeuwlzehwtst.supabase.co', SB_KEY = 'sb_publishable_kusdYrAnhdngNNM3hK5Jqw_wLadC6nr';
 const SAVE_ORIGIN = /^https:\/\/((www\.|beta\.)?lm27\.party|2piece227\.github\.io|[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev)$/;
@@ -50,8 +52,9 @@ async function saveUser(req) {
   if (authCache.size > 500) authCache.clear();
   authCache.set(tok, v); return v;
 }
+function saveInfo(x) { let meta = null; try { meta = JSON.parse((x.customMetadata || {}).meta || 'null'); } catch (e) {} return { slot: x.key.split('/').pop(), size: x.size, at: x.uploaded, rev: x.etag, meta }; }
 async function cloudSave(req, env, p) {
-  const o = req.headers.get('Origin') || '', cors = { 'Access-Control-Allow-Origin': SAVE_ORIGIN.test(o) ? o : 'https://lm27.party', 'Access-Control-Allow-Methods': 'GET,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type,X-Save-Meta', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
+  const o = req.headers.get('Origin') || '', cors = { 'Access-Control-Allow-Origin': SAVE_ORIGIN.test(o) ? o : 'https://lm27.party', 'Access-Control-Allow-Methods': 'GET,PUT,DELETE,OPTIONS', 'Access-Control-Allow-Headers': 'Authorization,Content-Type,X-Save-Meta,X-Save-Base', 'Access-Control-Expose-Headers': 'X-Save-Rev', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
   const out = (body, status = 200, h = {}) => new Response(typeof body === 'string' || body instanceof ReadableStream ? body : JSON.stringify(body), { status, headers: { 'Cache-Control': 'no-store', ...(typeof body === 'object' && !(body instanceof ReadableStream) ? { 'Content-Type': 'application/json' } : {}), ...cors, ...h } });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (!env.SAVES) return out({ error: 'off' }, 503);
@@ -61,19 +64,22 @@ async function cloudSave(req, env, p) {
     if (req.method !== 'GET' || !/^\/api\/save\/?$/.test(p)) return out({ error: 'bad' }, 400);
     const ns = u.searchParams.get('ns') || 'live'; if (!SAVE_NS.test(ns)) return out({ error: 'bad' }, 400);
     const L = await env.SAVES.list({ prefix: `${ns}/${me.uid}/`, include: ['customMetadata'] });
-    return out({ max: SAVE_MAX, saves: L.objects.map(x => { let meta = null; try { meta = JSON.parse((x.customMetadata || {}).meta || 'null'); } catch (e) {} return { slot: x.key.split('/').pop(), size: x.size, at: x.uploaded, meta }; }) });
+    return out({ v: 2, max: SAVE_MAX, saves: L.objects.map(saveInfo) });
   }
   const [, ns, slot] = m; if (!SAVE_NS.test(ns) || !SAVE_SLOT.test(slot)) return out({ error: 'bad' }, 400);
   const key = `${ns}/${me.uid}/${slot}`;
-  if (req.method === 'GET') { const ob = await env.SAVES.get(key); return ob ? out(ob.body, 200, { 'Content-Type': 'application/octet-stream' }) : out({ error: 'none' }, 404); }
+  if (req.method === 'GET') { const ob = await env.SAVES.get(key); return ob ? out(ob.body, 200, { 'Content-Type': 'application/octet-stream', 'X-Save-Rev': ob.etag }) : out({ error: 'none' }, 404); }
   if (req.method === 'DELETE') { await env.SAVES.delete(key); return out({ ok: true }); }
   if (req.method !== 'PUT') return out({ error: 'bad' }, 405);
   const n = +(req.headers.get('Content-Length') || 0); if (n > SAVE_SIZE) return out({ error: 'big' }, 413);
   const body = await req.arrayBuffer(); if (!body.byteLength || body.byteLength > SAVE_SIZE) return out({ error: body.byteLength ? 'big' : 'bad' }, body.byteLength ? 413 : 400);
   let meta = '{}'; try { const x = JSON.parse(decodeURIComponent(req.headers.get('X-Save-Meta') || '%7B%7D')); meta = JSON.stringify({ label: String(x.label || '').slice(0, 80), date: String(x.date || '').slice(0, 10), savedAt: String(x.savedAt || '').slice(0, 30), team: String(x.team || '').slice(0, 12), fantasy: !!x.fantasy, k: /^lm27\.save\.[\w.-]{1,90}$/.test(x.k || '') ? x.k : '' }); } catch (e) {}
-  if (!(await env.SAVES.head(key))) { const L = await env.SAVES.list({ prefix: `${ns}/${me.uid}/` }); if (L.objects.length >= SAVE_MAX) { const old = L.objects.filter(x => !x.key.endsWith('/fz')).sort((a, b) => new Date(a.uploaded) - new Date(b.uploaded)).slice(0, L.objects.length - SAVE_MAX + 1); if (!old.length) return out({ error: 'full', max: SAVE_MAX }, 409); await env.SAVES.delete(old.map(x => x.key)); } }   // 꽉 차면 가장 오래된 커리어 칸을 비운다
-  await env.SAVES.put(key, body, { customMetadata: { meta } });
-  return out({ ok: true, size: body.byteLength });
+  const base = req.headers.get('X-Save-Base'), cur = await env.SAVES.head(key);
+  if (base && (cur ? cur.etag : 'none') !== base) return out({ error: 'conflict', cur: cur && saveInfo(cur) }, 409);
+  if (!cur) { const L = await env.SAVES.list({ prefix: `${ns}/${me.uid}/` }); if (L.objects.length >= SAVE_MAX) { const old = L.objects.filter(x => !x.key.endsWith('/fz')).sort((a, b) => new Date(a.uploaded) - new Date(b.uploaded)).slice(0, L.objects.length - SAVE_MAX + 1); if (!old.length) return out({ error: 'full', max: SAVE_MAX }, 409); await env.SAVES.delete(old.map(x => x.key)); } }   // 꽉 차면 가장 오래된 커리어 칸을 비운다
+  const put = await env.SAVES.put(key, body, { customMetadata: { meta }, ...(base ? { onlyIf: new Headers(cur ? { 'If-Match': cur.httpEtag } : { 'If-None-Match': '*' }) } : {}) });   // 확인한 뒤 그 사이에 다른 기기가 올렸으면 null
+  if (!put) { const now = await env.SAVES.head(key); return out({ error: 'conflict', cur: now && saveInfo(now) }, 409); }
+  return out({ ok: true, size: body.byteLength, rev: put.etag });
 }
 
 // ---------- 온라인 대련 방 ----------
