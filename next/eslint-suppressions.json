@@ -234,9 +234,74 @@
       "count": 17
     }
   },
-  "src/game/fantasy.ts": {
+  "src/game/fantasy/ai.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 879
+      "count": 11
+    }
+  },
+  "src/game/fantasy/club.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 205
+    }
+  },
+  "src/game/fantasy/draw.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 43
+    }
+  },
+  "src/game/fantasy/duel.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 14
+    }
+  },
+  "src/game/fantasy/events.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 138
+    }
+  },
+  "src/game/fantasy/guard.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 20
+    }
+  },
+  "src/game/fantasy/online-match.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 148
+    }
+  },
+  "src/game/fantasy/online.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 12
+    }
+  },
+  "src/game/fantasy/pack-fx.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 33
+    }
+  },
+  "src/game/fantasy/packs.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 118
+    }
+  },
+  "src/game/fantasy/ranking.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 28
+    }
+  },
+  "src/game/fantasy/server.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 52
+    }
+  },
+  "src/game/fantasy/verify.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 33
+    }
+  },
+  "src/game/fantasy/wallet.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 24
     }
   },
   "src/game/finance.ts": {
@@ -364,9 +429,59 @@
       "count": 44
     }
   },
-  "src/ui/pages.ts": {
+  "src/ui/pages/admin-log.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 397
+      "count": 46
+    }
+  },
+  "src/ui/pages/award-poster.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 20
+    }
+  },
+  "src/ui/pages/contracts.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 33
+    }
+  },
+  "src/ui/pages/draft.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 57
+    }
+  },
+  "src/ui/pages/event.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 29
+    }
+  },
+  "src/ui/pages/live.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 108
+    }
+  },
+  "src/ui/pages/locker.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 41
+    }
+  },
+  "src/ui/pages/meta.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 17
+    }
+  },
+  "src/ui/pages/tactics.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 26
+    }
+  },
+  "src/ui/pages/training.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/ui/pages/vote.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 14
     }
   },
   "src/ui/shell.ts": {

@@ -19,6 +19,9 @@
 | `npm run check` (next 폴더) | 타입 검사 + 린트. 새 `any`가 늘면 실패한다 (`npm run build`도 먼저 이것을 돌린다). 남은 `any` 개수는 `next/eslint-suppressions.json`, 줄였으면 `npm run lint:prune` |
 | `next/src/core` | 공용 바탕 (시드 무작위 등) |
 | `next/src/types/game.ts` | 게임 자료의 타입: 선수 · 팀 · 커리어 상태(`App.state`) · 저장 파일. 상태에 칸을 더하면 여기도 적는다 |
+| `next/src/ui/pages` | 화면 계산 · 진행: 밴픽 · 전술 · 중계 · 라커룸 · 훈련 · 투표 등 기능마다 한 파일. `index.ts`가 옛 순서(installN)로 묶는다 |
+| `next/src/game/fantasy` | 판타지: 카드팩 · 구단 · 이벤트 · 온라인 대련 · 랭킹 · 지갑 · 서버 확인 등 기능마다 한 파일. 묶는 방법은 위와 같다 |
+| `next/src/ui/react/screens` | React 화면. 게임 메뉴와 같은 폴더로 나눈다: portal · roster · training · recruit · club · match · career · fantasy · settings. 여러 메뉴에서 뜨는 작은 팝업은 `Popups.tsx` |
 | `next/src/engine` | 경기 엔진 (옮기는 중) |
 | `next/test` | 옛 코드와 같은 값을 내는지 비교하는 시험 — 옛 함수는 `js/`에서 그대로 읽어 와 비교 |
 | `tools/golden/record.js` | 옛 엔진 정답지 기록: `node tools/golden/record.js 200` → `tools/golden/v3-golden.json` |
@@ -136,7 +139,7 @@
     - 시험: `tools/golden/check-cloudsave.js` (진짜 worker.js를 miniflare로 · 두 기기)
 9. **판타지 서버 판정**: 베타 2.0.4의 서버 지갑(`js/wallet.js`) · 조작 감지(`js/guard.js`)를 이어받아, 경기 보상은 서버가 같은 엔진으로 다시 돌려 확인
    - 2026-12-21: 팀원 SQL(`supabase/migrations/` ~ `20261225000000_fz_watch.sql`)이 Supabase에 적용됨 — 서버 지갑 · 카드 기록 · 서버 팩 뽑기 · 경기/대회/스크림 보상 확인 · 서버 강화 · 미션 진행 · 대련 결과 맞추기 · 감시 기록이 이미 서버에 있다. 9단계는 이걸 출발점으로 (남은 것: 경기 승패를 서버가 엔진으로 다시 돌려 확인)
-   - ✅ 1차 옮김 (2026-12-21) `next/src/game/fantasy.ts`: packs · fantasy · fzai · online · online-match · ranking · wallet · fzsrv · fzverify · fzdraw · fzduel · guard (그대로, 감싸기도 옛 순서대로)
+   - ✅ 1차 옮김 (2026-12-21) `next/src/game/fantasy/` (처음에는 한 파일이었고 2026-12-22에 기능별로 나눔): packs · fantasy · fzai · online · online-match · ranking · wallet · fzsrv · fzverify · fzdraw · fzduel · guard (그대로, 감싸기도 옛 순서대로)
      - 판타지 정답지 `tools/golden/record-fantasy.js`(`fantasy-golden.json`): 고정 시드 · 고정 스타터(OVR 88+)로 판타지 200일 (34경기 · 19승 15패 · 코인 249,000). 10일마다 상태 해시 전부 · 코인 · 승패. 끝에 조작 감지 확인(게임 밖에서 코인을 바꾸면 값 그대로 + tamper_coins). 새 구조 21개 시점 모두 같음 · 패배 보상을 2000→2001로 바꾸면 어긋남
      - 커리어 400일도 같음 (판타지 파일이 커리어 함수를 감싸는 부분 포함) · 판타지 화면 10개(카드 · 컬렉션 · 상점 · 랭킹 · 일일 · 교환 · 쿠폰 · 이벤트 · 구단 역사 등) 휴대폰 크기에서 옛 구조와 같은 내용 · 오류 없음
      - 옮기며 고친 것(동작 유지에 필요): 조작 감지 `Guard.fromGame`은 호출 스택에 `/js/*.js`가 있으면 게임 코드로 봤다 → 새 구조는 게임 코드가 `next-build/game.js`라 그 주소도 받고, 자기 자리(fromGame · set)는 파일 이름 대신 자리 순서로 뺀다. 안 고치면 정상 보상까지 조작으로 잡히고, 콘솔 조작은 통과한다

@@ -164,7 +164,7 @@ export const Mastery: Dict = {
       </div>`;
   },
 
-  // 화면: ui/react/screens/Mastery.tsx
+  // 화면: ui/react/screens/roster/Mastery.tsx
   async render(el: HTMLElement) {
     el.innerHTML = '<div class="placeholder-view"><p>챔피언 숙련도를 불러오는 중…</p></div>';
     await Promise.all([$.Portal.ready, this.load()]);
@@ -393,7 +393,7 @@ export const SoloQ: Dict = {
   ic(c: any, cls: any = '') { const ch = $.Champions.byId[c]; return ch ? `<img class="sq-ic ${cls}" src="${ch.icon}" alt="" title="${$.UI.esc(ch.name)}" loading="lazy">` : ''; },
   dayLabel(d: number) { return d === 1 ? '오늘' : d === 2 ? '어제' : `${d - 1}일 전`; },
 
-  // 화면: ui/react/screens/SoloQ.tsx
+  // 화면: ui/react/screens/training/SoloQ.tsx
   async render(el: HTMLElement) {
     el.innerHTML = '<div class="placeholder-view"><p>솔랭 순위를 불러오는 중…</p></div>';
     await Promise.all([$.Portal.ready, Mastery.load()]);

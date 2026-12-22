@@ -269,7 +269,7 @@ export const Training: Dict = {
 
 
   // ---------- 스크림 ----------
-  // 화면: ui/react/screens/Training.tsx (팀 훈련 · 개인 훈련 · 스크림)
+  // 화면: ui/react/screens/training/Training.tsx (팀 훈련 · 개인 훈련 · 스크림)
   scrimData() {
     const t = $.Roster.team(), booked = ($.App.state.scrims ||= []), today = $.Clock.today();
     return { booked, home: $.App.db.teams.filter((x) => x.id !== t.id && x.league === t.league),
