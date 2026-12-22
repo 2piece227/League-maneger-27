@@ -4434,7 +4434,7 @@ grant execute on function public.fz_puz_coupon(text) to authenticated;
 -- 판타지 처음 옮기기 막기 (2026-12-22): 라이브 세이브의 코인 · 카드 · 보호권 · 토큰을 서버로 처음 옮길 때, 브라우저가 말한 값을 그대로 믿지 않는다
 --   라이브(2.x)는 재화가 브라우저에 있어 콘솔로 바꿀 수 있다 → 3.0.0에서 처음 옮길 때 상한까지만 옮긴다
 --   · 상한을 넘은 몫은 지우지 않고 보류함(fz_hold)에 원래 값을 남긴다 → 정상 유저면 관리자가 되돌려준다: select fz_hold_release(번호);
---   · 상한 기준 (2026-12-22 라이브 기록): 코인 보유 상위 1% 약 53만 · 강화 성공 가장 많은 사람 68번 · 팩 상위 1% 약 1,100개
+--   · 상한은 정상 유저가 걸리지 않게 넉넉히 (사람이 하나하나 확인하지 않도록 — 사용자 결정 2026-12-22). 라이브 기록: 코인 300만 넘게 든 사람 1명 · 그다음이 약 100만 · 강화 성공 가장 많은 사람 68번 · 팩 상위 1% 약 1,100개
 --   · 상한보다 적게 고친 값은 여기서 가려낼 수 없다 (옮긴 뒤로는 서버가 정본이라 더 늘릴 수 없다)
 --   · 이미 옮긴 지갑은 건드리지 않는다. 다시 실행해도 괜찮다
 -- 순서: 20261227000000_fz_puz_hard.sql 다음에. 3.0.0을 라이브에 내기 전에 적용한다
@@ -4442,7 +4442,7 @@ grant execute on function public.fz_puz_coupon(text) to authenticated;
 -- 상한 (바꾸려면 이 줄의 숫자를 고쳐 다시 실행)
 --   coins 코인 · icon ICON 장수 · rs RS27 장수 · cards 모든 카드 장수(재료 · 스태프 포함) · lv 강화 단계 합계 · prot 보호권 · tok 이벤트 토큰(종류마다)
 create or replace function public.fz_cap(p_k text) returns bigint language sql immutable set search_path = public as $$
-  select ('{"coins": 600000, "icon": 30, "rs": 60, "cards": 1500, "lv": 100, "prot": 100, "tok": 3000}'::jsonb ->> p_k)::bigint
+  select ('{"coins": 3000000, "icon": 100, "rs": 200, "cards": 3000, "lv": 300, "prot": 300, "tok": 10000}'::jsonb ->> p_k)::bigint
 $$;
 revoke all on function public.fz_cap(text) from public, anon, authenticated;
 
