@@ -156,7 +156,15 @@
      - React는 읽힐 때 무작위 수를 한 번 뽑는다 → 화면 비교 도구는 커리어 시작 직전에 시드를 다시 맞춘다
      - 비용: game.js +218KB, 메모리 약 +0.6MB (그래도 옛 구조보다 7~15% 적다)
      - `shell.ts`는 이제 손으로 고친다 (`specs-ui/shell.json`의 frozen)
-   - 다음: 화면을 작은 것부터 React로 (경기 중계 캔버스는 그대로) · patch.js의 Sim.create 감싸기 빼기(엔진 쪽)
+   - ✅ **짐 정리** (2026-12-22): 안 쓰는 함수 29개 · 옛 v1 스킬 경로(Kits · Skills의 cast) · 두 벌이던 CStats · 새 구조에서 효과 없던 '경기 엔진 v2' 단추를 지움. 스킬 명세(Kit3)가 없는 챔피언용 예비 함수 둘(displace · formData)은 되살림
+     - 타입 검사를 꺼 둔 29개 파일(`@ts-nocheck`)을 모두 켬. 타입을 뺀 코드는 앞뒤가 같다. 게임 객체는 아직 `Dict`(속성 any)라, 없는 함수를 부르는 곳은 `tools/port/missing.cjs`로 따로 본다
+     - 도구: `tools/port/dead.cjs [--qual]`(안 쓰는 함수) · `missing.cjs` · `open-dict.cjs` · `fix-loose.cjs`(타입 붙이기) · `tools/golden/check-champs.js [--nospec]`(173명 모두 출전)
+   - ✅ **공통 부품 + 보기만 하는 화면** (2026-12-22): 플레이 기록(타이틀 창 · 커리어 기록 포함) · 뉴스(목록 · 기사) · 선수 통계 · 챔피언 통계 · 순위표 · 경기 기록 · 대회 결과(+ 세트 리포트 팝업)
+     - 구조: 자료 계산은 `src/game/`(table() · choices() · summary() …), 그리기는 `src/ui/react/screens/`. 여러 화면이 쓰는 부품은 `common.tsx`(제목 카드 · 고르기 단추 · 정렬 표 머리 · 팀 · 포지션 · 이름 링크 · 그림), 팝업은 `mount.tsx openModal`, 전역은 `game.ts GLOBALS`에 이름을 더해 쓴다
+     - 확인: `node tools/golden/check-react.js` — 옛 · 새 화면에서 같은 곳을 누르며 모양 · 그림(픽셀) · 주소 비교 (휴대폰 · PC, 168개 시점 같음). 화면을 옮기면 `SCENES`에 더한다
+     - 주의: `OldHtml`은 아직 안 옮긴 부품(시상 포스터)을 끼우는 임시 부품. 🪙 · 🛡는 shell.ts가 글자를 그림으로 바꿔 끼우므로 React에서 그 글자가 바뀌는 자리는 key를 단다
+   - 화면 84개 중 React 8개 (설정 · 플레이 기록 · 뉴스 · 선수 통계 · 챔피언 통계 · 순위표 · 경기 기록 · 대회 결과)
+   - 다음: 누르는 게 많은 화면(선수단 · 훈련 · 영입 · 구단)을 React로 (경기 중계 캔버스는 그대로) · patch.js의 Sim.create 감싸기 빼기(엔진 쪽)
 11. **과거 모드** (2~9와 같이 진행 가능): `docs/past-seasons-plan.md` (브랜치 `claude/optimistic-gates-zmhwz4`) — 자료 수집은 사용자 PC
 12. **확인 → 관리자 빌드 → 베타 → 메인**
     - 휴대폰 메모리 측정: 지금 베타와 새 구조를 같은 조작(커리어 시작 → 경기 여러 판 → 시즌 진행)으로 재서, 줄어든 것을 숫자로 확인한 뒤 내보낸다 (모바일 강제 새로고침 대책)

@@ -1,12 +1,11 @@
 // 설정 화면 (React로 옮긴 첫 화면) — 타이틀 설정 창과 커리어 > 설정이 같이 쓴다. 옛 js/setui.js와 같은 모양 · 같은 동작
 //   바꾸는 즉시 저장한다. game: 게임 전역 묶음 (Settings · Music · Cloud …), 없는 것은 undefined
 import { useLayoutEffect, useRef, useState } from 'react';
+import type { Game, Globals } from './game';
 import { Row, Section, Segments, Switch } from './parts';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Game = any;
 export interface SettingsOptions { career?: number; toTitle?: () => void; redraw?: () => void }
-interface Props { game: Game; settings: { simSpeed: string; volume: number }; options: SettingsOptions }
+interface Props { game: Globals; settings: { simSpeed: string; volume: number }; options: SettingsOptions }
 
 export function Settings({ game, settings, options }: Props) {
   const career = !!options.career;
@@ -31,7 +30,7 @@ export function Settings({ game, settings, options }: Props) {
   );
 }
 
-function Account({ game, redraw }: { game: Game; redraw?: () => void }) {
+function Account({ game, redraw }: { game: Globals; redraw?: () => void }) {
   const { Cloud, Ranking } = game;
   if (!Cloud || !Cloud.on()) return null;
   const member = Cloud.member && Cloud.member();
@@ -58,7 +57,7 @@ function LoginButtons({ cloud }: { cloud: Game }) {
   return cloud.loginBtns ? <span ref={box} style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: cloud.loginBtns('settings') }} /> : null;
 }
 
-function Play({ game, settings, career }: { game: Game; settings: Props['settings']; career: boolean }) {
+function Play({ game, settings, career }: { game: Globals; settings: Props['settings']; career: boolean }) {
   const { App, Settings: Store, Tutorial, UI } = game;
   const [speed, setSpeed] = useState(settings.simSpeed);
   const [autoRenew, setAutoRenew] = useState(App.state.sxAuto !== false);
@@ -86,7 +85,7 @@ function Play({ game, settings, career }: { game: Game; settings: Props['setting
   );
 }
 
-function Sound({ game, settings }: { game: Game; settings: Props['settings'] }) {
+function Sound({ game, settings }: { game: Globals; settings: Props['settings'] }) {
   const { Music, UI } = game, pref = Music ? Music.pref : {};
   const [hidden, setHidden] = useState(!!pref.hide);
   const [music, setMusic] = useState(!!(pref.on && !pref.hide));

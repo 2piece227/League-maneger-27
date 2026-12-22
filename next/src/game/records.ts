@@ -2,6 +2,7 @@
 //   Season.rate(세트마다 기록) · Season.champions(우승 뒤 시상) 감싸기는 시즌 모듈이 있으면 그쪽에서 한 벌로 (season.ts → recordsRate · recordsChampions)
 //   한 벌로 편 것: ppcareer의 Awards.give(소속팀, 영입 모듈이 있으면). 그대로 감싸는 것: fame2의 Awards.give. 화면(Views · 축하 화면)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import { showChampStats, showPlayerStats } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
 let $: any = {};
@@ -229,36 +230,20 @@ export const PStats: Dict = {
   // ---------- 화면 ----------
   f: { league: null, ev: 'all', role: 'ALL', min: 'auto', sort: 'rat', desc: true },
   COLS: [['g', '세트'], ['wr', '승률'], ['k', 'K'], ['d', 'D'], ['a', 'A'], ['kda', 'KDA'], ['kp', '킬관여'], ['cspm', 'CS/분'], ['dpm', 'DPM'], ['rat', '평점'], ['pog', 'POG']],
+  // 고른 값(f)에 맞는 표 (없어진 대회를 고르고 있으면 '시즌 전체'로 돌린다)
+  table() {
+    const f = this.f, season = $.Schedule.season();
+    const events = $.Schedule.events.filter((e: any) => e.year === season && (f.league === 'INTL' ? e.league === 'INTL' : e.league === f.league) && this.st()[e.id]);
+    if (f.ev !== 'all' && !events.some((e: any) => e.id === f.ev)) f.ev = 'all';
+    const all = this.rows(f.ev === 'all' ? events.map((e: any) => e.id) : [f.ev]).filter((r: any) => f.role === 'ALL' || r.p.role === f.role);
+    const mx = Math.max(0, ...all.map((r: any) => r.g)), min = f.min === 'auto' ? Math.max(1, Math.floor(mx * .4)) : +f.min;
+    const rows = all.filter((r: any) => r.g >= min).sort((a: any, b: any) => (f.desc ? -1 : 1) * ((a[f.sort] || 0) - (b[f.sort] || 0)) || b.rat - a.rat);
+    return { season, events, rows, min };
+  },
   async view(el: any) {
     await $.Portal.ready; await $.Schedule.load();
-    const f = this.f, my = $.Roster.team(); f.league ||= my.league;
-    const Y = $.Schedule.season(), evs = $.Schedule.events.filter((e: any) => e.year === Y && (f.league === 'INTL' ? e.league === 'INTL' : e.league === f.league) && this.st()[e.id]);
-    if (f.ev !== 'all' && !evs.some((e: any) => e.id === f.ev)) f.ev = 'all';
-    let rows = this.rows(f.ev === 'all' ? evs.map((e: any) => e.id) : [f.ev]).filter((r: any) => f.role === 'ALL' || r.p.role === f.role);
-    const mx = Math.max(0, ...rows.map((r: any) => r.g)), minG = f.min === 'auto' ? Math.max(1, Math.floor(mx * .4)) : +f.min;
-    rows = rows.filter((r: any) => r.g >= minG).sort((a: any, b: any) => (f.desc ? -1 : 1) * ((a[f.sort] || 0) - (b[f.sort] || 0)) || b.rat - a.rat);
-    const fmt = (k: any, v: any) => k === 'wr' || k === 'kp' ? Math.round(v * 100) + '%' : ['kda', 'cspm', 'rat'].includes(k) ? v.toFixed(1) : k === 'dpm' ? Math.round(v) : v;
-    const sel = (k: any, opts: any) => `<select class="ch-sort" data-ps="${k}">${opts.map(([v, l]: any) => `<option value="${v}" ${String(f[k]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-    el.innerHTML = `
-      <div class="cr-page">
-        <div class="card rs-head"><div class="rs-title"><h2>선수 통계 <small>${Y} 시즌</small></h2><span>모든 공식 경기의 세트 기록 · 열 이름을 누르면 정렬 · 선수를 누르면 프로필</span></div></div>
-        <div class="ch-bar">
-          <div class="seg ps-lg">${['LCK', 'LPL', 'LEC', 'LCS', 'INTL'].map((l: any) => `<button class="${f.league === l ? 'on' : ''}" data-l="${l}">${l === 'INTL' ? '국제대회' : l}</button>`).join('')}</div>
-          ${sel('ev', [['all', '시즌 전체'], ...evs.map((e: any) => [e.id, e.label])])}
-          ${sel('role', [['ALL', '모든 포지션'], ...$.G.ROLES.map((r: any) => [r, $.G.ROLE_KO[r]])])}
-          ${sel('min', [['auto', `최소 출전 자동 (${minG}세트)`], ['1', '1세트 이상'], ['5', '5세트 이상'], ['10', '10세트 이상'], ['20', '20세트 이상']])}
-          <span class="ch-count">${rows.length}명</span>
-        </div>
-        <div class="card rs-table-wrap" style="padding:0">
-          ${rows.length ? `<table class="rs-table ps-table"><thead><tr><th class="num">#</th><th>선수</th><th>팀</th>${this.COLS.map(([k, l]: any) => `<th class="num ps-h ${f.sort === k ? 'on' : ''}" data-k="${k}">${l}${f.sort === k ? (f.desc ? ' ▼' : ' ▲') : ''}</th>`).join('')}</tr></thead>
-          <tbody>${rows.slice(0, 150).map((r: any, i: any) => `<tr data-pid="${r.pid}" class="${r.t && r.t.id === my.id ? 'mine' : ''}"><td class="num">${i + 1}</td><td><span class="ps-pl">${$.G.pos(r.p.role)}<b>${$.UI.esc(r.p.name)}</b></span></td><td>${r.t ? `<span class="fx-team">${$.G.team(r.t, 'xs')}<b>${$.UI.esc(r.t.short)}</b></span>` : '-'}</td>${this.COLS.map(([k]: any) => `<td class="num ${f.sort === k ? 'ps-on' : ''}">${fmt(k, r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table>`
-          : `<div class="fx-empty" style="padding:30px"><b>아직 기록이 없습니다</b><span>경기가 끝나면 세트 기록이 쌓입니다.</span></div>`}
-        </div>
-      </div>`;
-    $.$('.ps-lg', el).onclick = (e: any) => { const b = e.target.closest('button'); if (!b) return; f.league = b.dataset.l; f.ev = 'all'; this.view(el); };
-    $.$$('select[data-ps]', el).forEach((s: any) => s.onchange = () => { f[s.dataset.ps] = s.value; this.view(el); });
-    $.$$('.ps-h', el).forEach((h: any) => h.onclick = () => { const k = h.dataset.k; if (f.sort === k) f.desc = !f.desc; else { f.sort = k; f.desc = k !== 'd'; } this.view(el); });
-    const tb = $.$('.ps-table', el); if (tb) tb.onclick = (e: any) => { const r = e.target.closest('[data-pid]'); if (r) $.Player.open(r.dataset.pid); };
+    this.f.league ||= $.Roster.team().league;
+    showPlayerStats(el, this);
   },
 };
 
@@ -290,59 +275,35 @@ export const CLedger: Dict = {
 
   // ---------- 화면 ----------
   f: { league: null, ev: 'all', mode: 'champ', team: 'all', sort: 'g', desc: true },
-  async view(el: any) {
-    await $.Portal.ready; await $.Schedule.load(); await $.Champions.load();
-    const f = this.f, my = $.Roster.team(); f.league ||= my.league;
-    const Y = $.Schedule.season(), S = this.st();
-    const evs = $.Schedule.events.filter((e: any) => (f.league === 'INTL' ? e.league === 'INTL' : e.league === f.league) && S[e.id]);
-    const cur = evs.filter((e: any) => e.year === Y);
-    if (!['all', 'career'].includes(f.ev) && !evs.some((e: any) => e.id === f.ev)) f.ev = 'all';
-    const ids = f.ev === 'all' ? cur.map((e: any) => e.id) : f.ev === 'career' ? evs.map((e: any) => e.id) : [f.ev];
-    const M = this.merge(ids), pc = (v: any) => Math.round(v * 100) + '%', nm = (c: any) => ($.Champions.byId[c] || { name: c }).name;
-    const who = (pid: any) => ($.Player.find(pid) || { p: { name: pid } }).p.name;
-    const sel = (k: any, opts: any) => `<select class="ch-sort" data-cs="${k}">${opts.map(([v, l]: any) => `<option value="${v}" ${String(f[k]) === String(v) ? 'selected' : ''}>${$.UI.esc(l)}</option>`).join('')}</select>`;
-    const th = (k: any, l: any) => `<th class="num cs-h ${f.sort === k ? 'on' : ''}" data-k="${k}">${l}${f.sort === k ? (f.desc ? ' ▼' : ' ▲') : ''}</th>`;
+  // 고른 값(f)에 맞는 표: 챔피언별(champs) 또는 선수별(players · 고를 수 있는 팀 teams)
+  table() {
+    const f = this.f, season = $.Schedule.season(), S = this.st();
+    const events = $.Schedule.events.filter((e: any) => (f.league === 'INTL' ? e.league === 'INTL' : e.league === f.league) && S[e.id]);
+    if (!['all', 'career'].includes(f.ev) && !events.some((e: any) => e.id === f.ev)) f.ev = 'all';
+    const ids = f.ev === 'all' ? events.filter((e: any) => e.year === season).map((e: any) => e.id) : f.ev === 'career' ? events.map((e: any) => e.id) : [f.ev];
+    const M = this.merge(ids), out: Dict = { season, events, sets: M.n, champs: [], players: [], teams: [] };
     const ord = (rows: any, tie: any) => rows.sort((a: any, b: any) => (f.desc ? -1 : 1) * ((a[f.sort] ?? 0) - (b[f.sort] ?? 0)) || tie(a, b));
-    let body = '', count = '';
     if (f.mode === 'champ') {
-      const rows = ord(Object.entries(M.c).map(([c, r]: any) => {
+      out.champs = ord(Object.entries(M.c).map(([c, r]: any) => {
         const users = Object.entries(M.p).map(([pid, m]: any) => [pid, (m[c] || [0, 0])]).filter((x: any) => x[1][0]).sort((a: any, b: any) => b[1][0] - a[1][0] || b[1][1] - a[1][1]).slice(0, 3);
         return { c, g: r[0], w: r[1], wr: r[1] / r[0], pr: M.n ? r[0] / M.n : 0, kda: (r[2] + r[4]) / Math.max(1, r[3]), users };
       }), (a: any, b: any) => b.g - a.g);
-      count = `${rows.length}개 챔피언 · ${M.n}세트`;
-      body = rows.length ? `<table class="rs-table cs-table"><thead><tr><th class="num">#</th><th>챔피언</th>${th('g', '픽')}${th('pr', '픽률')}${th('w', '승')}${th('wr', '승률')}${th('kda', 'KDA')}<th>많이 쓴 선수</th></tr></thead>
-        <tbody>${rows.map((x: any, i: any) => `<tr><td class="num">${i + 1}</td><td><div class="ms-c">${$.SoloQ.ic(x.c)}${$.UI.esc(nm(x.c))}</div></td><td class="num">${x.g}</td><td class="num">${pc(x.pr)}</td><td class="num">${x.w}</td><td class="num ${x.g >= 3 ? (x.wr >= .6 ? 'good' : x.wr <= .4 ? 'bad' : '') : ''}">${pc(x.wr)}</td><td class="num">${x.kda.toFixed(1)}</td>
-          <td class="cs-users">${x.users.map(([pid, r]: any) => `<span data-pid="${pid}"><b>${$.UI.esc(who(pid))}</b> ${r[0]}판 ${pc(r[1] / r[0])}</span>`).join('')}</td></tr>`).join('')}</tbody></table>` : '';
     } else {
-      let rows = Object.entries(M.p).map(([pid, m]: any) => {
+      const rows = Object.entries(M.p).map(([pid, m]: any) => {
         const h = $.Player.find(pid), list = Object.entries(m).map(([c, r]: any) => ({ c, g: r[0], w: r[1] })).sort((a: any, b: any) => b.g - a.g || b.w - a.w);
         const g = list.reduce((s: any, x: any) => s + x.g, 0), w = list.reduce((s: any, x: any) => s + x.w, 0);
         return { pid, p: h ? h.p : { name: pid, role: '' }, t: h && h.t, g, w, wr: g ? w / g : 0, n: list.length, list };
       });
-      const tms = [...new Map(rows.filter((r: any) => r.t).map((r: any) => [r.t.id, r.t])).values()].sort((a: any, b: any) => a.short.localeCompare(b.short));
-      if (f.team !== 'all' && !tms.some((t: any) => t.id === f.team)) f.team = 'all';
-      rows = ord(rows.filter((r: any) => f.team === 'all' || (r.t && r.t.id === f.team)), (a: any, b: any) => b.g - a.g);
-      count = `${rows.length}명`;
-      body = (rows.length ? `<div class="cs-team">${sel('team', [['all', '모든 팀'], ...tms.map((t: any) => [t.id, t.name])])}</div>` : '') + (rows.length ? `<table class="rs-table cs-table"><thead><tr><th class="num">#</th><th>선수</th><th>팀</th>${th('g', '세트')}${th('wr', '승률')}${th('n', '챔피언 수')}<th>챔피언 (판 · 승률)</th></tr></thead>
-        <tbody>${rows.slice(0, 200).map((r: any, i: any) => `<tr data-pid="${r.pid}" class="${r.t && r.t.id === my.id ? 'mine' : ''}"><td class="num">${i + 1}</td><td><span class="ps-pl">${$.G.pos(r.p.role)}<b>${$.UI.esc(r.p.name)}</b></span></td><td>${r.t ? `<span class="fx-team">${$.G.team(r.t, 'xs')}<b>${$.UI.esc(r.t.short)}</b></span>` : '-'}</td><td class="num">${r.g}</td><td class="num">${pc(r.wr)}</td><td class="num">${r.n}</td>
-          <td class="cs-pool">${r.list.slice(0, 6).map((x: any) => `<span title="${$.UI.esc(nm(x.c))} ${x.g}판 ${x.w}승">${$.SoloQ.ic(x.c)}<small>${x.g} · ${pc(x.w / x.g)}</small></span>`).join('')}</td></tr>`).join('')}</tbody></table>` : '');
+      out.teams = [...new Map(rows.filter((r: any) => r.t).map((r: any) => [r.t.id, r.t])).values()].sort((a: any, b: any) => a.short.localeCompare(b.short));
+      if (f.team !== 'all' && !out.teams.some((t: any) => t.id === f.team)) f.team = 'all';
+      out.players = ord(rows.filter((r: any) => f.team === 'all' || (r.t && r.t.id === f.team)), (a: any, b: any) => b.g - a.g);
     }
-    el.innerHTML = `
-      <div class="cr-page">
-        <div class="card rs-head"><div class="rs-title"><h2>챔피언 통계 <small>${f.ev === 'career' ? '통산' : `${Y} 시즌`}</small></h2><span>공식 경기 세트 기록 · 열 이름을 누르면 정렬 · 선수를 누르면 프로필 · 이 화면이 생긴 뒤 치른 경기부터 집계됩니다</span></div></div>
-        <div class="ch-bar">
-          <div class="seg cs-md">${[['champ', '챔피언별'], ['player', '선수별']].map(([v, l]: any) => `<button class="${f.mode === v ? 'on' : ''}" data-m="${v}">${l}</button>`).join('')}</div>
-          <div class="seg cs-lg">${['LCK', 'LPL', 'LEC', 'LCS', 'INTL'].map((l: any) => `<button class="${f.league === l ? 'on' : ''}" data-l="${l}">${l === 'INTL' ? '국제대회' : l}</button>`).join('')}</div>
-          ${sel('ev', [['all', `${Y} 시즌 전체`], ['career', '통산 (모든 시즌)'], ...evs.slice().reverse().map((e: any) => [e.id, e.label])])}
-          <span class="ch-count">${count}</span>
-        </div>
-        <div class="card rs-table-wrap" style="padding:0">${body || `<div class="fx-empty" style="padding:30px"><b>아직 기록이 없습니다</b><span>이 화면이 생긴 뒤 치른 공식 경기부터 챔피언 기록이 쌓입니다.</span></div>`}</div>
-      </div>`;
-    $.$('.cs-md', el).onclick = (e: any) => { const b = e.target.closest('button'); if (!b) return; f.mode = b.dataset.m; f.sort = 'g'; f.desc = true; this.view(el); };
-    $.$('.cs-lg', el).onclick = (e: any) => { const b = e.target.closest('button'); if (!b) return; f.league = b.dataset.l; f.ev = 'all'; f.team = 'all'; this.view(el); };
-    $.$$('select[data-cs]', el).forEach((s: any) => s.onchange = () => { f[s.dataset.cs] = s.value; this.view(el); });
-    $.$$('.cs-h', el).forEach((h: any) => h.onclick = () => { const k = h.dataset.k; if (f.sort === k) f.desc = !f.desc; else { f.sort = k; f.desc = true; } this.view(el); });
-    el.querySelectorAll('.cs-table').forEach((tb: any) => tb.onclick = (e: any) => { const r = e.target.closest('[data-pid]'); if (r) $.Player.open(r.dataset.pid); });
+    return out;
+  },
+  async view(el: any) {
+    await $.Portal.ready; await $.Schedule.load(); await $.Champions.load();
+    this.f.league ||= $.Roster.team().league;
+    showChampStats(el, this);
   },
 };
 

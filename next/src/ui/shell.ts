@@ -953,7 +953,7 @@ export function install10() {
 //   2026-12-21 React로 옮김: 화면은 ui/react/Settings.tsx. 부르는 쪽(타이틀 · 커리어)은 예전처럼 body → bind 순서로 쓴다
 const SetUI: Dict = {
   body() { return ''; },
-  bind(el: any, s: any, o: any = {}) { mountSettings(el, $, s, o); },
+  bind(el: any, s: any, o: any = {}) { mountSettings(el, s, o); },
 };
   return { SetUI };
 }
@@ -1091,33 +1091,6 @@ const Play: Dict = {
     }
     if (/^fantasy-/.test(r)) return `판타지 · ${r.slice(8)}`;
     return r;
-  },
-
-  // 설정 화면에 넣는 카드
-  card() {
-    const s = this.get(), tot = s.total || 0;
-    const modes = this.MODES.map(([k, l, c]: any) => ({ k, l, c, v: s.m[k] || 0 })).filter((x: any) => x.v > 0);
-    const days: any[] = []; for (let i = 6; i >= 0; i--) { const t = new Date(Date.now() + 9 * 3600e3 - i * 86400e3).toISOString().slice(0, 10); days.push([t, s.d[t] || 0]); }
-    const mx = Math.max(60, ...days.map((d: any) => d[1]));
-    const top = Object.entries(s.r).sort((a: any, b: any) => b[1] - a[1]).slice(0, 5);
-    const wk = ['일', '월', '화', '수', '목', '금', '토'];
-    return `<div class="pl-card">
-      <div class="pl-sum">
-        <div><small>총 플레이</small><b>${this.fmt(tot)}</b></div>
-        <div><small>오늘</small><b>${this.fmt(s.d[this.today()] || 0)}</b></div>
-        <div><small>처음 시작</small><b>${$.UI.esc(s.first.replace(/-/g, '.'))}</b></div>
-      </div>
-      ${tot ? `<div class="pl-bar">${modes.map((x: any) => `<i style="width:${(x.v / tot * 100).toFixed(1)}%;background:${x.c}" title="${x.l}"></i>`).join('')}</div>
-      <ul class="pl-modes">${modes.map((x: any) => `<li><i style="background:${x.c}"></i>${x.l}<b>${this.fmt(x.v, 1)}</b><small>${Math.round(x.v / tot * 100)}%</small></li>`).join('')}</ul>` : '<p class="pl-none">아직 기록이 없습니다. 플레이한 시간이 여기 쌓입니다.</p>'}
-      <h5>최근 7일</h5>
-      <div class="pl-week">${days.map(([t, v]: any) => `<div title="${t} · ${this.fmt(v)}"><i style="height:${Math.max(v ? 6 : 2, v / mx * 100)}%"></i><small>${wk[new Date(t + 'T00:00:00').getDay()]}</small></div>`).join('')}</div>
-      ${top.length ? `<h5>많이 본 화면</h5><ol class="pl-top">${top.map(([r, v]: any) => `<li><span>${$.UI.esc(this.label(r))}</span><b>${this.fmt(v, 1)}</b></li>`).join('')}</ol>` : ''}
-      <label class="pl-share"><input type="checkbox" class="pl-share-in" ${this.share() ? 'checked' : ''}><span><b>익명 플레이 통계 보내기</b><small>모드 · 화면별 플레이 시간만 이름 없이 보냅니다. 어떤 기능을 더 다듬을지 정하는 데 씁니다.</small></span></label>
-    </div>`;
-  },
-  bind(el: any) {
-    const c = el.querySelector('.pl-share-in'); if (!c) return;
-    c.onchange = () => { const s = $.Settings.load(); s.shareStats = c.checked; $.Settings.save(s); if ($.App.state && $.App.state.settings) $.App.state.settings.shareStats = c.checked; $.UI.toast(c.checked ? '익명 통계를 보냅니다' : '익명 통계를 보내지 않습니다'); };
   },
 
   init() {

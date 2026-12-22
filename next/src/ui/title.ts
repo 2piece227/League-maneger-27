@@ -1,5 +1,6 @@
 // 처음 화면 (3.0.0 10단계): 인트로 · 타이틀 · 프로필 · 팀 고르기 · 튜토리얼
 //   1차 옮김 (tools/port/screens.py가 만듦): 옛 파일 본문을 그대로 installN() 안에 (전역은 $.이름). 옛 파일 자리에서 불러 계산 시점 · 순서가 같다
+import { mountPlayTime } from './react';
 import type { Dict } from '../engine/types';
 let $: any = {};
 export const ENV = ['$', '$$', 'App', 'Avatar', 'BANNED_NAMES', 'BoardMeet', 'Clock', 'Cond', 'Draft', 'Fame', 'Fantasy', 'Fmt', 'G', 'Game', 'LMHash', 'LMOnline', 'Live', 'Locker', 'Manager', 'MatchLock', 'Play', 'Ranking', 'Roster', 'Router', 'SaveSystem', 'Screens', 'SetUI', 'Sim', 'Store', 'Traits', 'Tutorial', 'UI', 'Updates', 'Vote', 'nameBanned'] as const;
@@ -204,7 +205,7 @@ $.Screens.title = {
       const draw = (t: any) => {
         root.querySelectorAll('.su-tabs button').forEach((b: any) => b.classList.toggle('on', b.dataset.t === t));
         const box = root.querySelector('.su-body');
-        if (t === 'play') { box.innerHTML = $.Play.card(); $.Play.bind(box); }
+        if (t === 'play') { box.innerHTML = ''; mountPlayTime(box, $.Play); }
         else { box.innerHTML = $.SetUI.body(s); $.SetUI.bind(box, s, { redraw: () => draw('set') }); }
       };
       root.querySelectorAll('.su-tabs button').forEach((b: any) => b.onclick = () => draw(b.dataset.t));

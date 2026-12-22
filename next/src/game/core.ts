@@ -1,6 +1,7 @@
 // 능력치 · 정체성 · 감독 · 일정 · 로스터 · 챔피언 · 특성 · 대진 · 커리어 · 선수 · 경기 결과 · 통계 (3.0.0 7단계): 옛 js/attributes.js + identity.js + manager.js + schedule.js + roster.js + champions.js + traits.js + fixtures.js + career.js + player.js + match.js + stats.js + champstats.js
 //   게임의 바탕 객체들. 뒤 파일들이 감싸는 것은 그 파일 쪽에서 (옮긴 모듈은 flags로 한 벌). 화면(Views · render)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import { mountPlayTime, showMatchHistory, showPlayTime, showStandings } from '../ui/react';
 import type { Dict } from '../engine/types';
 let $: any = {};
 export const ENV = ['$', '$$', 'App', 'Avatar', 'Awards', 'Board', 'Bonus', 'CStats', 'Clock', 'Coach', 'CompResults', 'Cond', 'Contract', 'CupDraft', 'Draft', 'Faces', 'Fame', 'Fantasy', 'Fmt', 'FzAI', 'G', 'GameStubs', 'Growth', 'Icons', 'Kits', 'LPL', 'Lapse', 'Life', 'Mastery', 'Meet', 'Mutual', 'Neg', 'Packs', 'Patch', 'Persona', 'Play', 'Portal', 'Rel', 'Rivalry', 'Router', 'SaveSystem', 'Season', 'SetUI', 'Settings', 'Sim', 'Sim3', 'Skills', 'SoloQ', 'Squad', 'Store', 'Style', 'Trade', 'Training', 'Transfer', 'UI', 'Views', 'World'] as const;
@@ -2165,31 +2166,17 @@ export const Match: Dict = {
 
   // ---------- 경기 기록 ----------
   hSeason: null,
-  async history(el: any) {
-    await this.ready();
+  // 우리 팀이 치른 경기: 시즌별(이 커리어에서 치른 시즌) · 대회별
+  historyData() {
     const t = this.team(), all = Results.forTeam(t.id), yr = (m: any) => String(m.e).slice(0, 4);
-    // 시즌별 탭 (이 커리어에서 치른 시즌)
     const years = [...new Set([String(Schedule.season()), ...all.map(yr)])].sort().reverse();
-    const which = years.includes(this.hSeason) ? this.hSeason : years[0], list = all.filter((m: any) => yr(m) === which);
-    const rec: Dict = { w: list.filter((m: any) => Results.won(m, t.id)).length, l: list.filter((m: any) => !Results.won(m, t.id)).length };
+    const season = years.includes(this.hSeason) ? this.hSeason : years[0], list = all.filter((m: any) => yr(m) === season), byEvent: Dict = {};
+    list.forEach((m: any) => (byEvent[m.e] ||= []).push(m));
+    const w = list.filter((m: any) => Results.won(m, t.id)).length;
     const sets = list.reduce((s: any, m: any) => { const mine = m.t1 === t.id; s.w += mine ? m.s1 : m.s2; s.l += mine ? m.s2 : m.s1; return s; }, { w: 0, l: 0 });
-    const byEv: Dict = {};
-    list.forEach((m: any) => (byEv[m.e] ||= []).push(m));
-    el.innerHTML = `
-      <div class="cr-page">
-        <div class="card rs-head">
-          <div class="rs-title"><h2>경기 기록 <small>${$.UI.esc(t.name)}</small></h2><span>${years.length > 1 ? (list.length ? '' : '경기를 치르면 여기에 쌓입니다') : `${which} 시즌${list.length ? '' : ' · 경기를 치르면 여기에 쌓입니다'}`}</span>
-            ${years.length > 1 ? `<div class="seg mh-season" style="margin-top:8px">${years.map((y: any) => `<button class="${which === y ? 'on' : ''}" data-s="${y}">${y} 시즌</button>`).join('')}</div>` : ''}</div>
-          <div class="rs-stats"><div><span class="k">경기</span><b>${rec.w}승 ${rec.l}패</b></div><div><span class="k">세트</span><b>${sets.w}-${sets.l}</b></div><div><span class="k">승률</span><b>${list.length ? Math.round(rec.w / list.length * 100) + '%' : '-'}</b></div></div>
-        </div>
-        ${Object.entries(byEv).map(([id, ms]: any) => {
-          const w = ms.filter((m: any) => Results.won(m, t.id)).length;
-          return `<div class="card mh-card"><div class="card-head"><h3>${$.UI.esc(Results.ev(id).name)} <small>${w}승 ${ms.length - w}패</small></h3></div>
-            ${ms.map((m: any) => { const o = this.oppOf(m, t.id), win = Results.won(m, t.id); return `<div class="mh-row ${win ? 'w' : 'l'} ${m.id ? 'cr-row played' : ''}" ${m.id ? `data-mid="${m.id}"` : ''}><span class="num">${m.kst.slice(5, 10).replace('-', '.')}</span><span class="fx-team">${o.logo ? $.G.team(o, 'xs') : ''}<b>${$.UI.esc(o.short || o.name || '?')}</b></span><span class="mh-tab">${$.UI.esc($.G.tab(m.tab))}</span><b class="mh-score">${this.score(m, t.id)}</b><i>${win ? '승' : '패'}</i></div>`; }).join('')}</div>`;
-        }).join('') || '<div class="card fx-empty"><b>기록이 없습니다</b></div>'}
-      </div>`;
-    const hs = el.querySelector('.mh-season'); if (hs) hs.onclick = (e: any) => { const b = e.target.closest('button'); if (!b) return; this.hSeason = b.dataset.s; this.history(el); };
-    el.onclick = (e: any) => { const r = e.target.closest('[data-mid]'); if (r && typeof $.CompResults !== 'undefined') $.CompResults.report(r.dataset.mid); };   // 경기를 누르면 세트별 리포트 (베타 건의)
+    return { years, season, list, byEvent, rec: { w, l: list.length - w }, sets };
+  },
+  async history(el: any) { await this.ready(); showMatchHistory(el, this);
   },
 
   // ---------- 메타·패치 노트 ----------
@@ -2228,28 +2215,12 @@ export const Match: Dict = {
 
   // ---------- 순위표 ----------
   stLeague: null, stEvent: 'all',
-  async standings(el: any) {
-    await this.ready();
-    const t = this.team();
-    this.stLeague ||= t.league;
-    const evs = Results.regularEvents(this.stLeague);
-    const ids = this.stEvent === 'all' || !evs.includes(this.stEvent) ? Results.mainEvents(this.stLeague) : [this.stEvent];
-    const rows = Results.officialTable(this.stLeague, ids);   // 그룹 단계는 위 그룹 먼저 (레전드 · 라이즈, LPL 상위 · 하위)
-    const first = Schedule.firstEvent(this.stLeague);
-    el.innerHTML = `
-      <div class="cr-page">
-        <div class="card rs-head"><div class="rs-title"><h2>순위표</h2><span>${rows.length ? `${Schedule.season()} 시즌` : `${Schedule.season()} 시즌은 ${first ? `${$.Fmt.dayLabel(first.start)} ${$.UI.esc(first.short)} 개막 후` : '개막 후'} 집계됩니다`}</span></div></div>
-        <div class="ch-bar">
-          <div class="seg st-lg">${['LCK', 'LPL', 'LEC', 'LCS'].map((l: any) => `<button class="${this.stLeague === l ? 'on' : ''}" data-l="${l}">${l}</button>`).join('')}</div>
-          <select class="ch-sort st-ev"><option value="all">정규 시즌 종합</option>${evs.map((id: any) => `<option value="${id}" ${this.stEvent === id ? 'selected' : ''}>${$.UI.esc(Results.ev(id).name)}</option>`).join('')}</select>
-        </div>
-        <div class="card rs-table-wrap" style="padding:0">
-          <table class="rs-table st-table"><thead><tr><th class="num">#</th><th>팀</th><th class="num">승</th><th class="num">패</th><th class="num">승률</th><th class="num">세트 득실</th><th>최근 5경기</th></tr></thead>
-          <tbody>${rows.map((r: any, i: any) => `${r.g && (i === 0 || rows[i - 1].g !== r.g) ? `<tr class="st-grp"><td colspan="7">${$.UI.esc(r.g)}</td></tr>` : ''}<tr class="${r.t.id === t.id ? 'mine' : ''}"><td class="num"><b>${i + 1}</b></td><td><span class="fx-team">${$.G.team(r.t, 'xs')}<b>${$.UI.esc(r.t.name)}</b></span></td><td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${Math.round(r.w / (r.w + r.l) * 100)}%</td><td class="num ${r.sw - r.sl > 0 ? 'good' : r.sw - r.sl < 0 ? 'bad' : ''}">${r.sw - r.sl > 0 ? '+' : ''}${r.sw - r.sl}</td><td>${this.formDots(this.form(r.t.id))}</td></tr>`).join('') || '<tr><td colspan="7" class="ms-none" style="text-align:center;padding:30px">기록 없음</td></tr>'}</tbody></table>
-        </div>
-      </div>`;
-    $.$('.st-lg', el).onclick = (e: any) => { const b = e.target.closest('button'); if (!b) return; this.stLeague = b.dataset.l; this.stEvent = 'all'; this.standings(el); };
-    $.$('.st-ev', el).onchange = (e: any) => { this.stEvent = e.target.value; this.standings(el); };
+  standingsData() {
+    const events = Results.regularEvents(this.stLeague);
+    const ids = this.stEvent === 'all' || !events.includes(this.stEvent) ? Results.mainEvents(this.stLeague) : [this.stEvent];
+    return { events, rows: Results.officialTable(this.stLeague, ids) };   // 그룹 단계는 위 그룹 먼저 (레전드 · 라이즈, LPL 상위 · 하위)
+  },
+  async standings(el: any) { await this.ready(); this.stLeague ||= this.team().league; showStandings(el, this);
   },
 };
 
@@ -2365,7 +2336,7 @@ $.Views['career-record'] = async (el: any) => {
   await Career.record(el);
   const pg = el.querySelector('.cr-page'); if (!pg || typeof $.Play === 'undefined') return;
   pg.insertAdjacentHTML('beforeend', `<div class="card"><div class="card-head"><h3>플레이 기록 <small>이 기기에서 플레이한 시간 · 자리를 비운 시간은 빠집니다</small></h3></div><div id="st-play"></div></div>`);
-  const pl = pg.querySelector('#st-play'); pl.innerHTML = $.Play.card(); $.Play.bind(pl);
+  mountPlayTime(pg.querySelector('#st-play'), $.Play);
 };
 $.Views['career-other-teams'] = (el: any) => Career.otherTeams(el);
 // 구단에서 나가기 (설정 › 저장): 커리어는 기본 저장 칸에 저장한 뒤, 판타지는 이미 저장돼 있으니 바로 메인 화면으로.
@@ -2393,10 +2364,7 @@ $.Views['settings-game'] = (el: any) => {
   const box = $.$('#st-set', el), draw = () => { box.innerHTML = $.SetUI.body(s, { career: 1 }); $.SetUI.bind(box, s, { career: 1, toTitle, redraw: draw }); };
   draw();
 };
-$.Views['career-play'] = $.Views['settings-play'] = (el: any) => {
-  el.innerHTML = `<div class="cr-page st-page">${Career.head('플레이 기록', '이 기기에서 플레이한 시간입니다. 화면을 켜 두고 자리를 비운 시간은 빠집니다.')}<div class="card"><div id="st-play"></div></div></div>`;
-  const pl = $.$('#st-play', el); pl.innerHTML = $.Play.card(); $.Play.bind(pl);
-};
+$.Views['career-play'] = $.Views['settings-play'] = (el: any) => showPlayTime(el, $.Play);
 }
 // js/player.js 자리
 export function install10() {

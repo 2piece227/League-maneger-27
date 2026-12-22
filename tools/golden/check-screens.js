@@ -1,8 +1,9 @@
 // 화면 비교 (3.0.0 10단계): 같은 시드로 커리어를 시작해 화면(라우트)을 모두 돌며 옛 구조(index.html)와 새 구조(next.html)의 그림을 비교
 //   node tools/golden/check-screens.js [최대 화면 수=250] [--days 하루 진행 수=40] [--pages 옛,새 (기본 ,next.html — 빈 칸은 index.html)]
+//   모양은 domshape.js로 뽑는다 (React가 끼운 투명 상자 · 속성 순서는 무시). 설정 화면은 글자만 → 자세히는 check-settings.js, 누르는 동작은 check-react.js
 //   React는 읽힐 때 무작위 수를 한 번 뽑는다 → 커리어를 시작하기 직전에 시드를 다시 맞춘다
 //   휴대폰 크기(390×844) · 페이지 오류도 모은다. 다르면 처음 다른 곳을 보여 준다
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), domShape = require('./domshape.js');
 const root = path.resolve(__dirname, '../..'), MAX = +process.argv[2] || 250, arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; }, DAYS = +(arg('--days') || 40);
 const type = f => /\.m?js$/.test(f) ? 'text/javascript' : /\.css$/.test(f) ? 'text/css' : /\.json$/.test(f) ? 'application/json' : /\.svg$/.test(f) ? 'image/svg+xml' : /\.png$/.test(f) ? 'image/png' : /\.webp$/.test(f) ? 'image/webp' : 'text/html';
 const serve = P => http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]), f = path.join(root, u === '/' ? 'index.html' : u); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': type(f) }); fs.createReadStream(f).pipe(r); }).listen(P);
@@ -20,9 +21,7 @@ async function sweep(b, page, P, routes) {
   for (let i = 0; i < queue.length && i < MAX; i++) {
     const r = queue[i]; const before = errs.length;
     await pg.evaluate(r => Router.go(r), r); await pg.waitForTimeout(350);
-    // '많이 본 화면'(pl-top)은 실제 시간을 세어 옛/옛도 달라 빼고 비교한다
-    shots[r] = { html: await pg.evaluate(() => { const b = document.querySelector('#game-body'); const src = b || document.body, su = src.querySelector('#st-set'); if (su) return su.innerText;   // 설정 화면은 React라 태그가 다르다 → check-settings.js에서 자세히 비교
-      return src.innerHTML.replace(/\?v=[\w.]+/g, '?v=').replace(/<ol class="pl-top">.*?<\/ol>/gs, '<ol class="pl-top">(실제 시간)</ol>'); }), errs: errs.slice(before) };
+    shots[r] = { html: await pg.evaluate(`document.querySelector('#st-set') ? document.querySelector('#st-set').innerText : (${domShape})(document.querySelector('#game-body') || document.body)`), errs: errs.slice(before) };
     if (!routes) for (const x of await grab()) if (!seen.has(x) && !/^(player|team|coach|match|news|staff)-/.test(x)) { seen.add(x); queue.push(x); }
   }
   await pg.close(); return { shots, order: queue.slice(0, MAX), errs };

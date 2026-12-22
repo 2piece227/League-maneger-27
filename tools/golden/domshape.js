@@ -1,0 +1,16 @@
+// 화면 모양 뽑기 (옛 화면 ↔ React 화면 비교용): 태그 · 속성(순서 무시) · class(순서 무시) · style(정리) · 글자만. React가 끼운 투명 상자(data-react · data-html)는 없는 셈 친다
+//   브라우저 안에서 돈다: page.evaluate(`(${domShape})(선택자)`)
+module.exports = function domShape(sel) {
+  const SKIP = new Set(['selected', 'value', 'checked', 'onerror', 'data-fb', 'data-retry', 'loading', 'aria-hidden']), sp = s => s.replace(/\s+/g, ' ');
+  const kids = n => { const out = []; for (const c of n.childNodes) { if (c.nodeType === 3) out.push(c.data); else if (c.nodeType === 1) { if (c.dataset && ('react' in c.dataset || 'html' in c.dataset)) out.push(...kids(c)); else out.push(node(c)); } }
+    const L = []; for (const x of out) { if (typeof x === 'string' && typeof L[L.length - 1] === 'string') L[L.length - 1] += x; else L.push(x); }
+    return L.map(x => typeof x === 'string' ? sp(x).trim() : x).filter(x => x !== ''); };
+  const node = n => {
+    if (/^ol|OL$/.test(n.tagName) && n.classList.contains('pl-top') && !window.__fixedPlay) return ['OL', 'pl-top (실제 시간)'];
+    const at = []; for (const a of n.attributes) { if (SKIP.has(a.name)) continue; let v = a.value; if (a.name === 'class') { v = [...new Set(v.split(/\s+/).filter(Boolean))].sort().join(' '); if (!v) continue; } else if (a.name === 'style') { v = n.style.cssText.replace(/\s+/g, ''); if (!v) continue; } else if (a.name === 'src') v = v.replace(/([?&])(v|r)=[\w.]+/g, ''); at.push(a.name + '=' + v); }
+    if (n.tagName === 'SELECT') at.push('고른 값=' + n.value); if (n.tagName === 'INPUT') at.push('값=' + (/checkbox|radio/.test(n.type) ? n.checked : n.value));
+    if (n.tagName === 'svg') return ['svg', n.innerHTML.replace(/\s+/g, ' ')];
+    return [n.tagName, at.sort().join('|'), ...kids(n)];
+  };
+  const b = typeof sel === 'string' ? document.querySelector(sel) : sel; return b ? JSON.stringify(kids(b)) : '(없음)';
+};

@@ -1,17 +1,40 @@
 // 옛 화면(HTML 글자를 넣는 방식) 안에 React 화면을 끼우는 다리.
-//   mountReact(상자, <화면 />) — 부르고 나면 바로 화면에 그려져 있다 (옛 bind()와 같은 순서)
+//   mountReact(상자, <화면 />) — 상자 끝에 끼운다. 부르고 나면 바로 화면에 그려져 있다 (옛 bind()와 같은 순서)
+//   showReact(상자, <화면 />) — 상자를 비우고 화면 전체를 React로 채운다
+//   openModal(game, { title, body }) — 게임 팝업(UI.modal)의 제목 · 내용을 React로 채운다
 //   옛 화면은 상자를 innerHTML = '…'로 갈아 끼우므로, 화면에서 떨어져 나간 React는 다음에 끼울 때 정리한다
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
+import { GameContext, type Globals } from './game';
 
 const live = new Map<HTMLElement, Root>();
 
-export function mountReact(box: Element, view: ReactNode): void {
+export function mountReact(box: Element, game: Globals, view: ReactNode): void {
   for (const [host, root] of live) if (!host.isConnected || host.parentElement === box) { root.unmount(); host.remove(); live.delete(host); }
   const host = document.createElement('div');
   host.dataset.react = ''; host.style.display = 'contents';   // 배치(CSS)에는 없는 것처럼
   box.append(host);
-  const root = createRoot(host); live.set(host, root);
-  flushSync(() => root.render(view));
+  // 처음 그리다 난 오류는 부른 쪽(화면 전환)으로 던져 옛 화면처럼 오류 카드가 뜨게 하고, 그 뒤에 난 오류는 이 자리에 알린다
+  let failed: { error: unknown } | null = null, first = true;
+  const root = createRoot(host, { onUncaughtError: error => {
+    if (first) { failed = { error }; return; }
+    console.error('[react]', error);
+    if (host.isConnected) host.innerHTML = '<div class="cr-page"><div class="card fx-empty"><b>이 화면을 그리는 중 문제가 생겼습니다</b><span>다른 화면에 갔다 오면 다시 열립니다.</span></div></div>';
+  } });
+  live.set(host, root);
+  flushSync(() => root.render(<GameContext value={game}>{view}</GameContext>));
+  first = false;
+  if (failed) { live.delete(host); host.remove(); throw (failed as { error: unknown }).error; }
+}
+
+export function showReact(box: Element, game: Globals, view: ReactNode): void {
+  box.replaceChildren();
+  mountReact(box, game, view);
+}
+
+export function openModal(game: Globals, { title, body }: { title: ReactNode; body: ReactNode }): void {
+  const back: HTMLElement = game.UI.modal({ title: '', body: '' });
+  mountReact(back.querySelector('.modal-head')!, game, title);
+  mountReact(back.querySelector('.modal-body')!, game, body);
 }
