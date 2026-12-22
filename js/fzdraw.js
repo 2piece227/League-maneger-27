@@ -97,7 +97,19 @@ const FzDraw = {
       S.srv = 1; S.lucky = d.lucky;   // 행운 라인(80+ 확정)도 서버가 정한다
     } catch (e) { /* 서버를 못 쓰면 예전처럼 브라우저가 뽑는다 */ }
   },
+  // 하다 만 창단이 서버 기록과 맞나: 이미 연 자리의 카드가 서버에 있고, 남은 자리의 스타터 팩이 안 열린 채로 있으면 true (연결이 안 되면 undefined)
+  async resume(S) {
+    try {
+      await Cloud.ensure();
+      const st = await Cloud.call('fz_state3'); if (!st || !st.ok) return;
+      const own = [...Object.values(S.slots), ...(S.staff || [])], left = [...Fantasy.ROLES.filter(r => !S.slots[r]).map(r => 'start-' + r), ...(S.staff ? [] : ['staff-start'])];
+      const ok = own.every(c => c._u && (st.cards || {})[c._u]) && left.every(k => (st.ent || {})[k] > 0);
+      if (ok) { S.srv = 1; Fantasy.setupSave(); }
+      return ok;
+    } catch (e) { /* 연결 안 됨 — 저장은 그대로 두고 다음에 다시 */ }
+  },
   async setupOpen(id, after) {
+    if (this._so) return; this._so = 1;   // 응답을 기다리는 동안 두 번 눌러도 한 번만 (두 번째가 '받지 않은 팩'으로 거절 · 기록되지 않게)
     const S = Fantasy.S, key = id === 'staff-start' ? 'STAFF' : id.slice(6);
     try {
       const d = await Cloud.call('fz_open_ent', { p_pack: id, p_n: 1, p_choose: null });
@@ -105,6 +117,7 @@ const FzDraw = {
       const got = this.cards(d.cards); if (got[0]) { if (key === 'STAFF') S.staff = got; else S.slots[key] = got[0]; } Fantasy.setupSave();
       Packs.play(Packs.mk(id), got, () => { if (Fantasy.ov) Fantasy.draw(); if (after) after(); });
     } catch (e) { this.fail(null, e); if (after) after(); }
+    finally { this._so = 0; }
   },
 };
 
