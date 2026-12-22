@@ -2,7 +2,7 @@
 //   여는 곳은 ui/react/index.tsx의 openXxx, 규칙과 결과 처리는 부른 game 모듈. 고른 값은 form에 담아 돌려준다
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useGame, type Game } from '../game';
-import { cx, Face, OldHtml, Ovr, RoleIcon, Select, Stars, TeamLogo } from '../common';
+import { cx, Face, RoleIcon, Select, Stars, TeamLogo } from '../common';
 
 type Items = [string, string][];
 /** 이름 붙은 고르기 한 줄. 고르면 form[k]가 바뀐다 */

@@ -67,7 +67,7 @@ function AutoButton({ on, onClick }: { on: boolean; onClick: () => void }) {
 
 // ---------- 개인 훈련 ----------
 export function PersonalTraining({ training }: { training: Game }) {
-  const { App, Away, Roster, UI } = useGame(), redraw = useRedraw(), auto = training.plan().auto, goals = App.state.individual;
+  const { App, Roster, UI } = useGame(), redraw = useRedraw(), auto = training.plan().auto, goals = App.state.individual;
   const toggleAuto = () => { const S = training.plan(); S.auto = !S.auto; if (S.auto) { S.preset = null; S.touched = false; training.plan(); training.autoInd(); } redraw(); };
   const set = (id: string, k: 'focus' | 'int', v: string) => { const S = training.plan(); if (S.auto) { S.auto = false; UI.toast('직접 바꿔서 코치 맡기기를 껐습니다'); } goals[id][k] = v; redraw(); };
   return (

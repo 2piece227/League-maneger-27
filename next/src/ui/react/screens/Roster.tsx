@@ -50,7 +50,7 @@ export function Roster({ roster }: { roster: Game }) {
 }
 
 function Cell({ p, k, roster }: { p: Game; k: string; roster: Game }) {
-  const { Away } = useGame(), s = roster.status(p);
+  const s = roster.status(p);
   switch (k) {
     case 'pos': return <RoleIcon role={p.role} label />;
     case 'name': return <PlayerCell p={p} tag={<AwayTag p={p} />}>{p.sub && <SubTag />}</PlayerCell>;

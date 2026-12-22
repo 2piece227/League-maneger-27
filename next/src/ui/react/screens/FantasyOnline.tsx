@@ -1,8 +1,9 @@
 // 판타지 › 온라인 대련: 방 만들기 · 대기실 화면과 경기 무대(위 줄 · 입장 연출 · 메타 · 밴픽 완료 · 세트 결과 · 채팅).
 //   연결 · 규칙 · 시간 재기는 game/fantasy.ts Online. 밴픽판 · 전술 회의 · 중계는 커리어 화면(Draft · Live)을 무대 가운데 칸에 그대로 넣는다
-import { Fragment, useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type RefObject } from 'react';
 import { useGame, useRedraw, type Game } from '../game';
-import { ChampIcon, cx, RoleIcon, useChampName } from '../common';
+import { ChampIcon, cx, RoleIcon, TeamLogo, useChampName } from '../common';
+import { BanRow, ChampGrid, LiveText, PickCard, PickSlot, type Side } from './Draft';
 import { Card } from './FantasyCard';
 import { AccountBox } from './Ranking';
 
@@ -23,7 +24,7 @@ function ChatInput({ ol, className, inputClass, button = 'btn-ghost', o = 'say',
   return <div className={className}><input id="ol-msg" ref={ref} className={inputClass} maxLength={200} placeholder="메시지 입력 (Enter)" autoComplete="off" onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) say(); }} /><button className={button} data-o={o} onClick={say}>보내기</button></div>;
 }
 /** 밴픽판 옆 채팅 (커리어의 코치 노트 자리) */
-export const DraftChat = ({ ol }: { ol: Game }) => <><div className="d2-ch-h"><div><b>채팅</b><small>{`${ol.seatName('B')} vs ${ol.seatName('R')}`}</small></div></div><ChatLog ol={ol} className="od-log" /><ChatInput ol={ol} className="od-say" inputClass="od-msg" button="btn-primary" o="say2" /></>;
+const DraftChat = ({ ol }: { ol: Game }) => <><div className="d2-ch-h"><div><b>채팅</b><small>{`${ol.seatName('B')} vs ${ol.seatName('R')}`}</small></div></div><ChatLog ol={ol} className="od-log" /><ChatInput ol={ol} className="od-say" inputClass="od-msg" button="btn-primary" o="say2" /></>;
 
 // ---------- 화면 ----------
 function Entry({ ol }: { ol: Game }) {
@@ -105,6 +106,60 @@ function Scene({ ol, sub }: { ol: Game; sub: string }) {
   if (sub === 'ready') return <ReadyBody ol={ol} />;
   if (sub === 'draft' && !ol.M) return <div className="ols-title"><small>BAN / PICK</small><h1>밴픽 준비 중…</h1></div>;
   return null;
+}
+
+/** 밴픽판(d2): 커리어의 칸 · 밴 줄 · 정보 카드 · 챔피언 목록을 같이 쓰고, 코치 노트 자리에 채팅. 확정은 두 화면이 같이 두도록 서버로 보낸다 */
+const SORTS: [string, string][] = [['meta', '메타 등급'], ['us', '내 숙련도'], ['opp', '상대 숙련도'], ['name', '이름']];
+const seat = (t: Game) => +t.id.slice(3), logo = (t: Game) => ({ ...t, id: undefined });
+export function OnlineDraft({ ol, S }: { ol: Game; S: Game }) {
+  const { Draft, G } = useGame(), M = ol.M, step = Draft.ORDER[Math.min(S.step, Draft.ORDER.length - 1)], k: Side = step[0], mine: boolean = ol.myTurn(), us = S.us, sc = ol.score(), limit = +ol.room.rules.timer || 0;
+  const many = M.series.bo > 1, fearless = (S.fearless || []).length, B = Draft.side(S, 'B'), R = Draft.side(S, 'R'), redraw = () => ol.draftDraw();
+  const score = (t: Game) => many && <span className="d2-sc">{sc[seat(t)] || 0}</span>;
+  const side = (s: Side) => (
+    <section className={'d2-team ' + s.toLowerCase()}><h4><span>{s === 'B' ? `${ol.seatName('B')} · 블루` : `레드 · ${ol.seatName('R')}`}</span></h4>{[0, 1, 2, 3, 4].map(i => <PickSlot key={i} S={S} k={s} i={i} />)}
+      <p className="d2-hint">{s === us ? '포지션은 고른 챔피언에 맞춰 자동으로 배치됩니다.' : '상대 픽은 순서대로 놓입니다.'}</p></section>);
+  const pick = (e: MouseEvent) => { const c = (e.target as Element).closest<HTMLElement>('[data-c]'); return c && !c.classList.contains('off') ? c.dataset.c : null; };
+  return (
+    <div className="d2 od2">
+      <header className="d2-top">
+        <div className="d2-tm"><TeamLogo team={logo(B)} size="lg" /><b>{ol.seatName('B')}</b><small>{'블루' + (us === 'B' ? ' · 나' : '')}</small>{score(B)}</div>
+        <div className="d2-mid">
+          <div className="d2-ev">{`SET ${M.set}${many ? ` · ${M.series.bo}판 ${ol.need()}선승` : ' · 단판'}${fearless ? ' · 피어리스' : ''}`}</div>
+          <div className="d2-ph"><span>{Draft.PHASE(S.step)}</span><b className={cx(k.toLowerCase(), mine && 'od-me')}>{`${mine ? '▶ 내 차례' : ol.seatName(k) + ' 차례 · 기다리는 중'} · ${step[1] === 'ban' ? '밴' : '픽'}`}</b><LiveText className={cx('dr-timer od-time', mine && 'on')} text={limit || '∞'} /></div>
+          <div className="d2-steps">{Draft.ORDER.map(([s, kind]: [string, string], i: number) => <i key={i} className={cx(i < S.step ? s.toLowerCase() : i === S.step && 'now', kind)} />)}</div>
+        </div>
+        <div className="d2-tm r">{score(R)}<small>{(us === 'R' ? '나 · ' : '') + '레드'}</small><b>{ol.seatName('R')}</b><TeamLogo team={logo(R)} size="lg" /></div>
+      </header>
+      <div className="d2-bans"><div className="d2-bside"><BanRow S={S} k="B" /></div><div className="d2-lock">{fearless > 0 && <><b>{fearless}</b>피어리스로 잠김</>}</div><div className="d2-bside r"><BanRow S={S} k="R" /></div></div>
+      <main className="d2-main">
+        {side('B')}
+        <section className="d2-pool">
+          <div className="d2-bar">
+            <div className="d2-tabs">{['ALL', ...G.ROLES].map((r: string) => <button key={r} className={cx(Draft.roleF === r && 'on')} data-r={r} onClick={() => { Draft.roleF = r; redraw(); }}>{r === 'ALL' ? '전체' : <><RoleIcon role={r} />{G.ROLE_KO[r]}</>}</button>)}</div>
+            <input className="d2-q" type="search" placeholder="챔피언 검색" value={Draft.q} autoComplete="off" onChange={e => { Draft.q = e.target.value; redraw(); }} />
+            <select className="d2-sort" value={Draft.sort} onChange={e => { Draft.sort = e.target.value; redraw(); }}>{SORTS.map(([v, l]) => <option key={v} value={v}>{'정렬: ' + l}</option>)}</select>
+          </div>
+          <div className="d2-legend"><span><i className="d2-t S">S</i> 메타 등급 (방장 패치)</span><span><i className="d2-s">SIG</i> 내 시그니처</span><span><i className="d2-o" /> 상대가 잘함</span><span>두 번 누르면 바로 확정</span></div>
+          {/* 상대 차례에도 눌러서 정보를 볼 수 있다. 확정은 내 차례에만 */}
+          <div className="d2-grid" onClick={e => { const c = pick(e); if (c) ol.choose(c); }} onDoubleClick={e => { const c = pick(e); if (c && ol.myTurn()) { Draft.sel = c; ol.lockSel(); } }}><ChampGrid key={[M.set, S.step, Draft.roleF, Draft.sort, Draft.q].join('|')} S={S} /></div>
+          <PickCard S={S} onLock={() => ol.lockSel()} />
+        </section>
+        {side('R')}
+        <aside className="d2-coach od-chat"><DraftChat ol={ol} /></aside>
+      </main>
+    </div>
+  );
+}
+/** 세트 시작 전환 화면 */
+export function OnlineIntro({ ol, S }: { ol: Game; S: Game }) {
+  const { Draft } = useGame(), M = ol.M, B = Draft.side(S, 'B'), R = Draft.side(S, 'R'), sc = ol.score();
+  return (
+    <div className="d2-intro"><div className="d2-vs">
+      <div className="d2-vsd"><TeamLogo team={logo(B)} size="xl" /><b>{ol.seatName('B')}</b><small>{'블루 진영' + (S.us === 'B' ? ' · 나' : '')}</small></div>
+      <div className="d2-vsc"><small>{`온라인 대련 · SET ${M.set}`}</small>{M.series.bo > 1 ? <><b>{`${sc[seat(B)] || 0} : ${sc[seat(R)] || 0}`}</b><em>{`${M.series.bo}판 ${ol.need()}선승`}</em></> : <><b>VS</b><em>단판</em></>}</div>
+      <div className="d2-vsd r"><TeamLogo team={logo(R)} size="xl" /><b>{ol.seatName('R')}</b><small>{'레드 진영' + (S.us === 'R' ? ' · 나' : '')}</small></div>
+    </div><div className="d2-lt">밴픽 준비 중…</div><div className="d2-lbar"><i /></div></div>
+  );
 }
 
 /** bodyKey: 단계 · 세트가 바뀌면 가운데 칸을 새로 만든다 */

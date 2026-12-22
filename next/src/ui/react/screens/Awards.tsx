@@ -1,7 +1,7 @@
 // 시상 포스터(뉴스 카드 · 기사) · 올프로 감독 투표 용지 · AP26 선수 투표. 계산과 규칙은 ui/pages.ts AwardPost · Vote
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { useGame, useRedraw, type Game } from '../game';
-import { cx, Img, OldHtml, RoleIcon, TeamLogo } from '../common';
+import { cx, Img, LoginButtons, RoleIcon, TeamLogo } from '../common';
 
 const colored = (t: Game) => ({ '--c': (t && t.color) || '#334' }) as CSSProperties;
 const Initial = ({ text }: { text: string }) => <b className="awp-ini">{text}</b>;
@@ -60,12 +60,11 @@ export function Sample() {
   );
 }
 
+/** 로그인하러 갈 때는 고른 선수를 적어 둔다 (vote.keep) */
 export function VotePopup({ vote, load }: { vote: Game; load: () => Promise<void> }) {
-  const { Cloud, Packs, Ranking } = useGame(), redraw = useRedraw(), login = useRef<HTMLDivElement>(null);
+  const { Cloud, Packs, Ranking } = useGame(), redraw = useRedraw();
   const { ROLES, MAX, sel, role, q } = vote, member = vote.loaded && Cloud.member();
   useEffect(() => { void load().then(redraw); }, []);
-  // 로그인하러 가는 동안 고른 선수를 잃지 않게 적어 둔다
-  useEffect(() => { login.current?.querySelectorAll<HTMLElement>('[data-login]').forEach(b => { b.onclick = () => { vote.keep(); Cloud.login(b.dataset.login, 'vote'); }; }); });
   if (!vote.loaded) return <div className="vt"><div className="vt-load">불러오는 중…</div></div>;
   const word = q.trim().toLowerCase(), list: Game[] = vote.cands(role).filter((c: Game) => !word || c.name.toLowerCase().includes(word) || teamName(c).toLowerCase().includes(word));
   const pick: string[] = sel[role], empty: string[] = ROLES.filter((r: string) => !sel[r].length), byId = (id: string) => Packs.pool().live.find((c: Game) => c.id === id);
@@ -88,9 +87,9 @@ export function VotePopup({ vote, load }: { vote: Game; load: () => Promise<void
       <button key={c.id} className={cx('vt-p', on && 'on')} data-vp={c.id} disabled={!on && pick.length >= MAX} onClick={() => toggle(c.id)}>
         <span className="vt-ph"><Img src={c.photo} fallback={null} /><i>{c.name.slice(0, 1)}</i></span>
         <b>{c.name}</b><small><TeamLogo team={c.team} size="xs" />{`${teamName(c)} · ${c.league}`}</small>{on && <em>✓</em>}</button>); }) : <div className="vt-load">검색 결과가 없습니다</div>}</div>
-    <div className="vt-foot" ref={login}><span>{`${ROLES.reduce((n: number, r: string) => n + sel[r].length, 0)}명 선택 · ${empty.length ? empty.join(' · ') + ' 남음' : '모든 라인 선택 완료'}`}</span>
+    <div className="vt-foot"><span>{`${ROLES.reduce((n: number, r: string) => n + sel[r].length, 0)}명 선택 · ${empty.length ? empty.join(' · ') + ' 남음' : '모든 라인 선택 완료'}`}</span>
       {!vote.open() ? <button className="btn-primary" disabled>마감되었습니다</button>
         : member ? <><span className="vt-acct">{`${Ranking ? Ranking.name() : Cloud.name()} · ${Cloud.via()}`}</span><button className="btn-primary" data-vs="" disabled={vote.sending || !vote.done()} onClick={() => vote.submit(redraw)}>{vote.sending ? '보내는 중…' : vote.mine ? '투표 바꾸기' : '투표하기'}</button></>
-        : <><span className="vt-need">투표는 로그인 후</span><OldHtml html={Cloud.loginBtns('vote')} /></>}</div>
+        : <><span className="vt-need">투표는 로그인 후</span><LoginButtons after="vote" before={() => vote.keep()} /></>}</div>
   </div>;
 }

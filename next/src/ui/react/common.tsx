@@ -228,3 +228,9 @@ const COIN: Record<string, [string, string]> = { '🪙': ['assets/img/coin.png',
 export function Coins({ text }: { text: string }) {
   return <>{text.split(/(🪙|🛡)/).map((s, i) => i % 2 ? <img key={i} src={COIN[s]![0]} alt={COIN[s]![1]} className="coin-i" draggable={false} /> : s)}</>;
 }
+
+/** 로그인 단추 줄. after: 로그인하고 돌아왔을 때 다시 열 화면 · before: 떠나기 전에 할 일 */
+export function LoginButtons({ after, before }: { after: string; before?: () => void }) {
+  const { Cloud } = useGame();
+  return <span className="cl-login">{Cloud.PROVIDERS.map(([k, name]: [string, string]) => <button key={k} className={'cl-lg ' + k} data-login={k} data-after={after} onClick={() => { before?.(); Cloud.login(k, after); }}><OldHtml html={Cloud.icon(k)} /><span>{name + '로 로그인'}</span></button>)}</span>;
+}

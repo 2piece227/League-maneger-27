@@ -34,7 +34,7 @@ function Contract() {
 // ---------- 회의실 ----------
 const AGENDA: Record<string, string> = { goal: '시즌 목표', budget: '예산', wage: '연봉 예산', transfer: '영입 예산', years: '계약 기간', renew: '재계약 기간', sign: '서명' };
 export function MeetingRoom({ meet }: { meet: Game }) {
-  const { App, Fin, Router, World } = useGame(), redraw = useRedraw(), log = useRef<HTMLDivElement>(null), D = meet.st(), exit = () => Router.go('club-board');
+  const { App, Router, World } = useGame(), redraw = useRedraw(), log = useRef<HTMLDivElement>(null), D = meet.st(), exit = () => Router.go('club-board');
   // 이사회가 답하는 데 시간이 걸린다(타이머) → 답이 오면 게임 쪽에서 다시 그리라고 부른다
   useEffect(() => { meet.redraw = redraw; return () => { if (meet.redraw === redraw) meet.redraw = null; }; }, [meet, redraw]);
   useLayoutEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; });

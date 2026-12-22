@@ -64,13 +64,6 @@ export function drawReact(box: Element, game: Globals, view: ReactNode): void {
   if (root) flushSync(() => root.render(<GameContext value={game}>{view}</GameContext>)); else showReact(box, game, view);
 }
 
-/** 아직 HTML 글자로 만드는 화면에 끼울 조각: 그려진 모양을 글자로 돌려준다 (누름 처리는 바깥에서) */
-export function htmlOf(game: Globals, view: ReactNode): string {
-  const box = document.createElement('div'), root = createRoot(box);
-  flushSync(() => root.render(<GameContext value={game}>{view}</GameContext>));
-  const html = box.innerHTML; root.unmount(); return html;
-}
-
 /** 화면 전체를 덮는 무대(카드 프로필 · 팩 열기 · 강화 …). 상자 자체가 React의 뿌리라 사이에 낀 상자가 없다 */
 export interface Stage { el: HTMLElement; draw: (view: ReactNode) => void; close: () => void }
 export function openStage(game: Globals, className: string, view?: ReactNode): Stage {

@@ -6,7 +6,7 @@ let $: any = {};
 export const ENV = ['Act', 'App', 'Attributes', 'Avatar', 'Board', 'BoardMeet', 'Career', 'Chal', 'Champions', 'Clock', 'Cloud', 'CloudSave', 'Coach', 'Cond', 'Contract', 'Coupon', 'Data', 'Draft', 'Engine', 'G', 'Game', 'Inbox', 'LMHash', 'Live', 'MOCK', 'Manager', 'Mastery', 'MasteryModel', 'Match', 'MetaView', 'Music', 'NAV', 'NAV_GONE', 'NAV_ICON', 'Nav', 'Neg', 'Patch', 'Play', 'Player', 'Register', 'Rel', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Scrim', 'Season', 'Settings', 'Sim', 'SoloQ', 'Squad', 'Stats', 'Store', 'Trade', 'Traits', 'Transfer', 'UI', 'Views', 'Vote', 'nameBanned'] as const;
 import type { Dict } from '../engine/types';
 import { flags, flatSquad } from './flags';
-import { addDraftChat, openBestTeam, openBoardsDone, openBulkSell, openCardProfile, openCardVersus, openMatInfo, openOdds, openOnlineStage, openPackInfo, openPackStage, openPuzzleOdds, openPuzzleStage, openRanking, openSetupStage, openStaffProfile, openUpgradeStage, showClub, showCollection, showCoupons, showDaily, showEvent, showNoEvent, showOnline, showPuzzle, showRanking, showSetResult, showShop, showTrade } from '../ui/react';
+import { openBestTeam, openBoardsDone, openBulkSell, openCardProfile, openCardVersus, openMatInfo, openOdds, openOnlineStage, openPackInfo, openPackStage, openPuzzleOdds, openPuzzleStage, openRanking, openSetupStage, openStaffProfile, openUpgradeStage, showClub, showCollection, showCoupons, showDaily, showEvent, showNoEvent, showOnline, showOnlineDraft, showOnlineIntro, showPuzzle, showRanking, showSetResult, showShop, showTrade } from '../ui/react';
 export function link(env: any) { $ = env; }
 
 // ---------- js/packs.js ----------
@@ -367,12 +367,6 @@ export const Packs: Dict = {
   lgLogo(lg: any, cls: any = '') { return this.LGS.includes(lg) ? `<img class="lg-logo lg-${lg.toLowerCase()} ${cls}" src="assets/leagues/${lg.toLowerCase()}.png" alt="${lg}" title="${lg}">` : `<b>${$.UI.esc(lg || '')}</b>`; },
   // ---------- 팩 디자인 ----------
   skin(pk: any) { return pk.g === 'start' ? 'k-start' : pk.choose === 'league' && !pk.iconOnly ? 'k-lg lg-' + pk.league : pk.skin || ''; },
-  packArt(pk: any, cls: any = '') {
-    const em = pk.logo ? `<img class="pk-trophy" src="assets/img/trophy/${pk.logo}.png" alt="">` : pk.staff ? `<b>${pk.field ? this.FIELD[pk.field] : pk.id === 'staff-prem' ? 'STAFF<br>PRE' : 'STAFF'}</b>` : pk.iconOnly ? (pk.league ? this.lgLogo(pk.league) : '<b>ICON</b>') : pk.role ? $.G.pos(pk.role) : pk.league ? this.lgLogo(pk.league) : `<b>${({ rookie: 'ROOKIE', pro: 'PRO', plus: 'PRO+', highlight: 'HL', mega: 'MEGA', pickup: 'PICK<br>UP', 'adm-top50': 'TOP<br>50', 'adm-top100': 'TOP<br>100', 'adm-top200': 'TOP<br>200', 'adm-top1000': 'TOP<br>1000', 'elite-pick': 'ELITE<br>PICK', rs27: 'RS<br>27', 'rs27-85': 'RS<br>85+', 'rs27-pick': 'RS<br>PICK', 'rs-up': 'RS<br>UP' } as Dict)[pk.id] || 'LM'}</b>`;
-    const tag = ({ start: 'STARTER', shop: 'SEASON 27', prem: 'PREMIUM', pickup: 'PICK UP', special: 'REWARD', staff: 'COACHING STAFF', admin: 'ADMIN TEST', event: 'RISING STAR 27', evshop: 'RISING STAR 27' } as Dict)[pk.g] || '';
-    return `<div class="pk-box ${this.skin(pk)} ${cls}"><span class="pk-tag">${tag}</span><span class="pk-n">${pk.n}장</span><div class="pk-em">${em}</div>
-      <div class="pk-bn">${pk.role && pk.g !== 'start' ? this.RK[pk.role] + ' ' : pk.g === 'start' ? this.RK[pk.role] + ' ' : ''}${pk.league && !pk.iconOnly ? pk.league + ' ' : ''}${$.UI.esc(pk.name)}${pk.desc ? `<small>${$.UI.esc(pk.desc)}</small>` : ''}</div></div>`;
-  },
   // 이벤트 기간 구매 횟수 (pk.total): 판타지는 저장에 (F.tot), 미리보기는 이 화면 동안만
   tot: {},
   totS() { return typeof Fantasy !== 'undefined' && Fantasy.on() ? (Fantasy.F().tot ||= {}) : this.tot; },
@@ -2300,7 +2294,7 @@ export function install5() {
       const S = $.Draft.make({ series: M!.series, teams, us: this.slot === b ? 'B' : 'R', mode: 'direct' });
       S.id = `ol:${this.room.seed}:${M!.set}`; S.online = true; S.game = M!.set; if (!this.room.rules.fearless) S.fearless = [];
       M!.S = S; this.dsel = null; this.drole = null; $.Draft.sel = null; $.Draft.q = ''; $.Draft.roleF = 'ALL'; this.turnAt = Date.now();
-      try { $.Draft.overlay(this.introHtml(), 2400); } catch (e: any) {}
+      try { $.Draft.overlay((d: any) => showOnlineIntro(d, this, this.M!.S), 2400); } catch (e: any) {}
       this.stageDraw(true);
     },
     // relay 처리 (서버 순서 그대로)
@@ -2355,54 +2349,14 @@ export function install5() {
       if (left <= -8 && !this.myTurn() && this._autoStep !== S.step) { this._autoStep = S.step; const a = this.autoPick(k); if (a) this.lock(a.c, a.role, 'away'); }
     },
     // ---------- 밴픽 화면: 커리어 밴픽 보드(draftui.js의 d2)를 그대로 쓴다. 코치 노트 자리에 채팅 ----------
-    //   칸 · 밴 · 정보 카드 · 챔피언 목록은 Draft.slot/banRow/card/drawGrid. 확정만 relay로 보낸다 (두 화면이 같은 순서로 Draft.act)
-    tm(t: any, cls: any) { return $.G.team(t, cls).replace(/ data-tt="[^"]*"/, ''); },
+    //   화면은 ui/react/screens/FantasyOnline.tsx OnlineDraft. 확정만 relay로 보낸다 (두 화면이 같은 순서로 Draft.act)
     seatName(k: any) { const t = $.Draft.side(this.M!.S, k); return (this.room.seats[+t.id.slice(3)] || {}).name || t.short; },
     // 메타 등급은 방장이 보낸 표 기준 (두 화면이 같은 등급을 본다)
     withTier(fn: any) { const t0 = $.Draft.tier; $.Draft.tier = (c: any) => this.tierOf(c) || 'C'; try { return this.sim(fn); } finally { $.Draft.tier = t0; } },
-    draftBody() {
-      const M = this.M, S = M!.S, st = $.Draft.ORDER[Math.min(S.step, $.Draft.ORDER.length - 1)], k = st[0], mine = this.myTurn(), us = S.us, sc = this.score();
-      const B = $.Draft.side(S, 'B'), R = $.Draft.side(S, 'R'), lim = +this.room.rules.timer || 0, nB = +B.id.slice(3), nR = +R.id.slice(3);
-      const side = (k2: any) => `<section class="d2-team ${k2 === 'B' ? 'b' : 'r'}"><h4>${k2 === 'B' ? `<span>${$.UI.esc(this.seatName('B'))} · 블루</span>` : `<span>레드 · ${$.UI.esc(this.seatName('R'))}</span>`}</h4>${[0, 1, 2, 3, 4].map((i: any) => $.Draft.slot(S, k2, i)).join('')}
-        <p class="d2-hint">${k2 === us ? '포지션은 고른 챔피언에 맞춰 자동으로 배치됩니다.' : '상대 픽은 순서대로 놓입니다.'}</p></section>`;
-      return this.withTier(() => `
-      <div class="d2 od2">
-        <header class="d2-top">
-          <div class="d2-tm">${this.tm(B, 'lg')}<b>${$.UI.esc(this.seatName('B'))}</b><small>블루${us === 'B' ? ' · 나' : ''}</small>${M!.series.bo > 1 ? `<span class="d2-sc">${sc[nB] || 0}</span>` : ''}</div>
-          <div class="d2-mid">
-            <div class="d2-ev">SET ${M!.set}${M!.series.bo > 1 ? ' · ' + M!.series.bo + '판 ' + this.need() + '선승' : ' · 단판'}${(S.fearless || []).length ? ' · 피어리스' : ''}</div>
-            <div class="d2-ph"><span>${$.Draft.PHASE(S.step)}</span><b class="${k === 'B' ? 'b' : 'r'}${mine ? ' od-me' : ''}">${mine ? '▶ 내 차례' : $.UI.esc(this.seatName(k)) + ' 차례 · 기다리는 중'} · ${st[1] === 'ban' ? '밴' : '픽'}</b><em class="dr-timer od-time ${mine ? 'on' : ''}">${lim || '∞'}</em></div>
-            <div class="d2-steps">${$.Draft.ORDER.map(([k2, kind]: any, i: any) => `<i class="${i < S.step ? k2.toLowerCase() : i === S.step ? 'now' : ''} ${kind}"></i>`).join('')}</div>
-          </div>
-          <div class="d2-tm r">${M!.series.bo > 1 ? `<span class="d2-sc">${sc[nR] || 0}</span>` : ''}<small>${us === 'R' ? '나 · ' : ''}레드</small><b>${$.UI.esc(this.seatName('R'))}</b>${this.tm(R, 'lg')}</div>
-        </header>
-        <div class="d2-bans"><div class="d2-bside">${$.Draft.banRow(S, 'B')}</div><div class="d2-lock">${(S.fearless || []).length ? `<b>${S.fearless.length}</b>피어리스로 잠김` : ''}</div><div class="d2-bside r">${$.Draft.banRow(S, 'R')}</div></div>
-        <main class="d2-main">
-          ${side('B')}
-          <section class="d2-pool">
-            <div class="d2-bar">
-              <div class="d2-tabs">${['ALL', ...$.G.ROLES].map((r: any) => `<button class="${$.Draft.roleF === r ? 'on' : ''}" data-r="${r}">${r === 'ALL' ? '전체' : $.G.pos(r) + $.G.ROLE_KO[r]}</button>`).join('')}</div>
-              <input class="d2-q" type="search" placeholder="챔피언 검색" value="${$.UI.esc($.Draft.q)}" autocomplete="off">
-              <select class="d2-sort">${[['meta', '메타 등급'], ['us', '내 숙련도'], ['opp', '상대 숙련도'], ['name', '이름']].map(([v, l]: any) => `<option value="${v}" ${$.Draft.sort === v ? 'selected' : ''}>정렬: ${l}</option>`).join('')}</select>
-            </div>
-            <div class="d2-legend"><span><i class="d2-t S">S</i> 메타 등급 (방장 패치)</span><span><i class="d2-s">SIG</i> 내 시그니처</span><span><i class="d2-o"></i> 상대가 잘함</span><span>두 번 누르면 바로 확정</span></div>
-            <div class="d2-grid"></div>
-            ${$.Draft.card(S)}
-          </section>
-          ${side('R')}
-          <aside class="d2-coach od-chat"></aside>
-        </main>
-      </div>`);
-    },
-    gridDraw(b: any) { const S = this.M!.S, e0 = $.Draft.el; $.Draft.el = b; try { this.withTier(() => $.Draft.drawGrid(S)); } finally { $.Draft.el = e0; } },
     draftDraw() {
-      const b = this.stage && this.stage.querySelector('.ols-body'); if (!b || !this.M || (this.M as any).sub !== 'draft') return;
-      const q = b.querySelector('.d2-q'), m = b.querySelector('.od-msg'), act = document.activeElement, foc = q && act === q ? 'q' : m && act === m ? 'm' : '';
-      const gs = (b.querySelector('.d2-grid') || {}).scrollTop || 0, mv = m ? m.value : '';
-      b.innerHTML = this.draftBody(); this.gridDraw(b); addDraftChat(b.querySelector('.od-chat'), this);
-      const g = b.querySelector('.d2-grid'); if (g) g.scrollTop = gs;
-      const m2 = b.querySelector('.od-msg'); if (m2) m2.value = mv;
-      if (foc) { const n = b.querySelector(foc === 'q' ? '.d2-q' : '.od-msg'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
+      const M: any = this.M, b = this.stage && this.stage.querySelector('.ols-body'); if (!b || !M || M.sub !== 'draft') return;
+      const grid = () => b.querySelector('.d2-grid') || {}, top = grid().scrollTop || 0;
+      this.withTier(() => showOnlineDraft(b, this, M.S)); if (top) grid().scrollTop = top;
       this.tick(); this.topDraw(); this.turnAlert();
     },
     // 내 차례가 되면: 화면 테두리가 빛나고, 가운데에 '내 차례' 배너 · 짧은 알림음, 다른 탭을 보고 있으면 탭 제목이 깜빡인다
@@ -2428,28 +2382,8 @@ export function install5() {
       if (this._blink) return; const t0 = document.title; let on = false;
       this._blink = setInterval(() => { if (!document.hidden || !this.M || (this.M as any).sub !== 'draft' || !this.myTurn()) { clearInterval(this._blink); this._blink = null; document.title = t0; return; } on = !on; document.title = on ? txt : t0; }, 900);
     },
-    introHtml() {
-      const M = this.M, S = M!.S, B = $.Draft.side(S, 'B'), R = $.Draft.side(S, 'R'), sc = this.score(), nB = +B.id.slice(3), nR = +R.id.slice(3);
-      return `<div class="d2-intro"><div class="d2-vs">
-        <div class="d2-vsd">${this.tm(B, 'xl')}<b>${$.UI.esc(this.seatName('B'))}</b><small>블루 진영${S.us === 'B' ? ' · 나' : ''}</small></div>
-        <div class="d2-vsc"><small>온라인 대련 · SET ${M!.set}</small>${M!.series.bo > 1 ? `<b>${sc[nB] || 0} : ${sc[nR] || 0}</b><em>${M!.series.bo}판 ${this.need()}선승</em>` : '<b>VS</b><em>단판</em>'}</div>
-        <div class="d2-vsd r">${this.tm(R, 'xl')}<b>${$.UI.esc(this.seatName('R'))}</b><small>레드 진영${S.us === 'R' ? ' · 나' : ''}</small></div>
-      </div><div class="d2-lt">밴픽 준비 중…</div><div class="d2-lbar"><i></i></div></div>`;
-    },
     choose(c: any) { if (!c) return; $.Draft.sel = c; this.dsel = c; this.draftDraw(); },
     lockSel() { const c = $.Draft.sel; if (!this.myTurn() || !c || $.Draft.taken(this.M!.S).has(c)) return; this.lock(c, null); },
-    draftBind(b: any) {
-      b.addEventListener('input', (e: any) => { if (e.target.classList.contains('d2-q')) { $.Draft.q = e.target.value; this.gridDraw(b); } });
-      b.addEventListener('change', (e: any) => { if (e.target.classList.contains('d2-sort')) { $.Draft.sort = e.target.value; this.gridDraw(b); } });
-      b.addEventListener('click', (e: any) => {
-        if (!this.M || (this.M as any).sub !== 'draft') return;
-        const tab = e.target.closest('.d2-tabs [data-r]'); if (tab) { $.Draft.roleF = tab.dataset.r; return this.draftDraw(); }
-        if (e.target.closest('.dr-lockin')) return this.lockSel();
-        const pb = e.target.closest('[data-pair]'); if (pb) return;
-        const c = e.target.closest('.d2-grid [data-c]'); if (c && !c.classList.contains('off')) return this.choose(c.dataset.c);   // 상대 차례에도 눌러서 정보를 볼 수 있다
-      });
-      b.addEventListener('dblclick', (e: any) => { const c = e.target.closest('.d2-grid [data-c]'); if (c && !c.classList.contains('off') && this.myTurn()) { $.Draft.sel = c.dataset.c; this.lockSel(); } });
-    },
     // ---------- 밴픽 끝 → 경기 ----------
     // ---------- 밴픽 끝 → 전술 회의 (60초) → 경기 ----------
     //   커리어 전술 화면(tacticsui.js)을 그대로 쓴다. 확정하면 relay 'tac' { set, k, T, picks } — 픽 스왑까지 담는다
@@ -2615,10 +2549,8 @@ export function install5() {
       this._st = openOnlineStage(this); this.stage = this._st.el; document.body.classList.add('ol-live');
       clearInterval(this._dt); this._dt = setInterval(() => { if (!this.stage || !document.body.contains(this.stage)) return clearInterval(this._dt); this.tick(); }, 250);
     }
-    const sub = this.stageSub(), set = this.M ? this.M.set : 0, step = sub + ':' + set, body = this.stage.querySelector('.ols-body');
+    const sub = this.stageSub(), set = this.M ? this.M.set : 0, step = sub + ':' + set;
     this.stage.className = `ol-stage s-${sub}`; this._bodyKey = `${sub === 'res' ? 'live' : sub}:${set}`; this.topDraw();
-    const b = this.stage.querySelector('.ols-body');
-    if (b !== body) this.draftBind(b);
     if (!force && !fresh && step === this._step) return;
     this._step = step;
     if (sub === 'draft' && this.M) this.draftDraw(); else if (sub === 'tac') this.tacDraw(); else if (sub === 'res') this.resDraw();

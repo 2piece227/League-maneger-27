@@ -50,8 +50,8 @@ export function BanRow({ S, k }: { S: Game; k: Side }) {
   return <>{[0, 1, 2, 3, 4].map(i => { const c = S.bans[k][i], id = c || (i === at && k === S.us && Draft.sel); return <div key={i} className={cx('d2-ban', c && 'x', i === at && 'cur', i === 2 && 'gap')}>{id && <ChampIcon id={id} />}</div>; })}</>;
 }
 
-/** 고른 챔피언(없으면 코치 1순위)의 정보와 확정 단추. onLock이 없으면(온라인) 바깥에서 누름을 받는다 */
-export function PickCard({ S, onLock }: { S: Game; onLock?: () => void }) {
+/** 고른 챔피언(없으면 코치 1순위)의 정보와 확정 단추.  */
+export function PickCard({ S, onLock }: { S: Game; onLock: () => void }) {
   const { Draft, G, Stats } = useGame(), champs = useChamps(), us = S.us, step = Draft.ORDER[S.step];
   const c = Draft.sel || (us && step && step[0] === us ? (Draft.suggest(S, us, 1)[0] || {}).c : null), ch = c && champs[c];
   if (!ch) return <div className="d2-card empty"><p>챔피언을 누르면 메타 · 숙련 정보가 여기에 나옵니다.</p></div>;
@@ -74,7 +74,7 @@ export function PickCard({ S, onLock }: { S: Game; onLock?: () => void }) {
   );
 }
 
-/** 챔피언 목록 단추들 (필터 · 검색 · 정렬은 Draft.gridRows). onPick이 없으면(온라인) 바깥에서 누름을 받는다 */
+/** 챔피언 목록 단추들 (필터 · 검색 · 정렬은 Draft.gridRows). onPick이 없으면(온라인) 목록 상자가 누름을 받는다 */
 export function ChampGrid({ S, onPick }: { S: Game; onPick?: (c: string) => void }) {
   const { Draft } = useGame();
   return <>{Draft.gridRows(S).map(({ c, t, u, o, off }: Game) => (

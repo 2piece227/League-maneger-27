@@ -1,7 +1,7 @@
 // 랭킹 화면 · 랭킹 창 · 감독 티어 문장 · 온라인 계정 줄. 점수 계산 · 올리기 · 읽기는 game/fantasy.ts Ranking, 로그인은 ui/shell.ts Cloud
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useGame, type Game } from '../game';
-import { Coins, cx, Img, OldHtml, PageHead } from '../common';
+import { Coins, cx, Img, LoginButtons, PageHead } from '../common';
 
 const n = (v: number) => v.toLocaleString('ko-KR'), color = (c: string) => ({ '--tc': c }) as CSSProperties;
 const ORDER = ['iron', 'bronze', 'silver', 'gold', 'plat', 'emerald', 'dia', 'master', 'gm', 'chal'];
@@ -25,12 +25,6 @@ export function Emblem({ tier: t, size = 'sm' }: { tier: { k: string; name?: str
 
 function Avatar({ name, url }: { name: string; url?: string }) {
   return <Img className="rk-av" src={url} lazy={false} fallback={<i className="rk-av">{String(name || '?').slice(0, 1)}</i>} />;
-}
-
-/** 로그인 단추 줄. after: 로그인하고 돌아왔을 때 다시 열 화면 */
-function LoginButtons({ after }: { after: string }) {
-  const { Cloud } = useGame();
-  return <span className="cl-login">{Cloud.PROVIDERS.map(([k, name]: [string, string]) => <button key={k} className={'cl-lg ' + k} data-login={k} data-after={after} onClick={() => Cloud.login(k, after)}><OldHtml html={Cloud.icon(k)} /><span>{name + '로 로그인'}</span></button>)}</span>;
 }
 
 function Account({ rk, onChange }: { rk: Game; onChange: () => void }) {

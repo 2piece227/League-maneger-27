@@ -53,7 +53,7 @@ function Log({ locker, L }: { locker: Game; L: Game }) {
 
 const SUB_ROW: CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', margin: '6px 0' };
 export function LockerRoom({ locker, L }: { locker: Game; L: Game }) {
-  const { App, G, Roster, Schedule, Season } = useGame(), redraw = useRedraw(), logBox = useRef<HTMLDivElement>(null), down = useRef(false);
+  const { App, Roster, Schedule, Season } = useGame(), redraw = useRedraw(), logBox = useRef<HTMLDivElement>(null), down = useRef(false);
   const act = (f: () => void) => { f(); down.current = true; redraw(); };
   useLayoutEffect(() => { if (down.current && logBox.current) logBox.current.scrollTop = logBox.current.scrollHeight; down.current = false; });
   const my = Roster.team(), opp = Schedule.team(L.oppTeam), S = App.state.draft, sc = S && S.series ? Season.seriesScore(S.series) : {}, u = L.scrim ? '판' : '세트', subs = locker.subRows(my);

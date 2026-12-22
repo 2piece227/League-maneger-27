@@ -29,7 +29,7 @@ const cups = (career: Game, p: Game): number => career.titles(p).filter((h: Game
 
 // ---------- 현역 ----------
 export function PlayerProfile({ player, p, t, solo, close }: { player: Game; p: Game; t: Game; solo: Game; close: () => void }) {
-  const { G, Mastery, PPCareer } = useGame(), redraw = useRedraw(), loaded = !!PPCareer.data, coach = p.role === 'COACH';
+  const { Mastery, PPCareer } = useGame(), redraw = useRedraw(), loaded = !!PPCareer.data, coach = p.role === 'COACH';
   useEffect(() => { if (!loaded) PPCareer.load().then(redraw); }, [loaded]);   // 실제 경력 자료는 처음 한 번 읽는다. 오면 탭이 생긴다
   const cl = p.level === 'cl' && t.clTeam, pool: Game[] = Mastery.pool(p.id), body = (
     <>

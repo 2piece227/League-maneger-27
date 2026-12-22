@@ -39,7 +39,7 @@ function Say({ mine, first, text }: { mine?: boolean; first: string; text: strin
 
 // ---------- 선수 협상 ----------
 export function Negotiation({ neg, p, t, mode, S, init, close }: { neg: Game; p: Game; t: Game; mode: string; S: Game; init: Game; close: () => void }) {
-  const { Contract, G, Market, Persona, Player, Roster, Squad, Transfer, Fmt, UI } = useGame(), redraw = useRedraw();
+  const { Contract, Market, Persona, Player, Roster, Squad, Transfer, Fmt, UI } = useGame(), redraw = useRedraw();
   const { o, maxY, canProt, canCore } = init, my = Roster.team(), A = neg.agent(p), W = neg.wants(p), M = (v: number): string => Player.money(v);
   const cur = !p.free ? Contract.of(p, t) : null, bid = mode === 'transfer' ? Transfer.open$(p.id) : null, st = mode === 'renew' ? Persona.stance(p, my) : null, cond = st && st.k === 'cond' ? st.cond : null;
   const [who] = useState(() => <div className="nx-pl"><Face p={p} className="nx-ph" /><div><b><Ovr p={p} size="lg" />{p.name}</b><span><RoleIcon role={p.role} label />{` · ${p.age || '-'}세 · ${p.free ? 'FA' : t.short} · ${Squad.LV[Contract.tier(p)] || '1군'}`}</span></div></div>);   // 여는 순간의 기량 그대로

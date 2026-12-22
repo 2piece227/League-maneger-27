@@ -51,7 +51,7 @@ function SearchBox({ i, onSearch }: { i: number; onSearch: (text: string) => voi
 }
 
 function Card({ p, t, lv, player, children }: { p: Game; t: Game; lv: number; player: Game; children: ReactNode }) {
-  const { Fame, G, Growth, Mastery, Roster, SoloQ } = useGame();
+  const { G, Growth, Mastery, Roster, SoloQ } = useGame();
   const pool: Game[] = Mastery.pool(p.id), rank = (SoloQ.cache || SoloQ.build()).ladder.find((a: Game) => a.player && a.player.id === p.id);
   const spark = Growth.spark(p.id), card: Game = player.cmpCard(p, t, lv);
   const row = (k: string, v: ReactNode) => <><dt>{k}</dt><dd>{v}</dd></>;

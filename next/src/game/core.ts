@@ -1,7 +1,7 @@
 // 능력치 · 정체성 · 감독 · 일정 · 로스터 · 챔피언 · 특성 · 대진 · 커리어 · 선수 · 경기 결과 · 통계 (3.0.0 7단계): 옛 js/attributes.js + identity.js + manager.js + schedule.js + roster.js + champions.js + traits.js + fixtures.js + career.js + player.js + match.js + stats.js + champstats.js
 //   게임의 바탕 객체들. 뒤 파일들이 감싸는 것은 그 파일 쪽에서 (옮긴 모듈은 flags로 한 벌). 화면(Views · render)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
-import { mountPlayTime, openProfile, openResume, showCalendar, showCompare, showCondition, showFixtures, showMatchHistory, showNextMatch, showOpponent, showOtherTeams, showPlayTime, showProfile, showRecord, showReputation, showRoster, showSaves, showSettings, showStandings } from '../ui/react';
+import { openProfile, openResume, showCalendar, showCompare, showCondition, showFixtures, showMatchHistory, showNextMatch, showOpponent, showOtherTeams, showPlayTime, showProfile, showRecord, showReputation, showRoster, showSaves, showSettings, showStandings } from '../ui/react';
 import type { Dict } from '../engine/types';
 let $: any = {};
 export const ENV = ['$', '$$', 'App', 'Avatar', 'Awards', 'Board', 'Bonus', 'CStats', 'Clock', 'Coach', 'CompResults', 'Cond', 'Contract', 'CupDraft', 'Draft', 'Faces', 'Fame', 'Fantasy', 'Fmt', 'FzAI', 'G', 'GameStubs', 'Growth', 'Icons', 'Kits', 'LPL', 'Lapse', 'Life', 'Mastery', 'Meet', 'Mutual', 'Neg', 'Packs', 'Patch', 'Persona', 'Play', 'Portal', 'Rel', 'Retired', 'Rivalry', 'Router', 'SaveSystem', 'Season', 'SetUI', 'Settings', 'Sim', 'Sim3', 'Skills', 'SoloQ', 'Squad', 'Store', 'Style', 'Trade', 'Training', 'Transfer', 'UI', 'Views', 'World'] as const;
@@ -787,12 +787,6 @@ export const Career: Dict = {
       ['팬 지지', c(35 + m.reputation * .5 + (bg === 'caster' ? 12 : 0))],
       ['미디어 관계', c(45 + m.reputation * .2 + (bg === 'caster' ? 15 : 0))],
     ];
-  },
-  meter(label: any, v: any, cls: any = '') {
-    // cls에 inv가 있으면 낮을수록 좋은 수치 (피로도 등)
-    const g = cls.includes('inv') ? 100 - v : v;
-    const tone = g >= 70 ? 'good' : g >= 45 ? 'mid' : 'bad';
-    return `<div class="cr-meter ${cls}"><span>${label}</span><div class="cr-bar"><i class="${tone}" style="width:${v}%"></i></div><b class="num">${v}</b></div>`;
   },
   ymd(s: any) { return (s || '').replace(/-/g, '.'); },
   head(title: any, sub: any) {

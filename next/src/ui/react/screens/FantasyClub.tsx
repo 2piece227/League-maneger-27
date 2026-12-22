@@ -1,7 +1,8 @@
 // 판타지 › 내 카드 · 컬렉션, 그리고 거기서 뜨는 팝업(일괄 판매 · 최적 팀 · 재료 카드). 계산 · 저장은 game/fantasy.ts Fantasy
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useGame, useRedraw, type Game } from '../game';
-import { Coins, cx, OldHtml, RoleIcon, TeamLogo } from '../common';
+import { Coins, cx, RoleIcon, TeamLogo } from '../common';
+import { Sample } from './Awards';
 import { Card, LeagueLogo } from './FantasyCard';
 
 const n = (v: number) => v.toLocaleString();
@@ -72,7 +73,7 @@ export function CollectionPage({ fz }: { fz: Game }) {
       <div className="fz-coltabs">{seasons.map(s => <button key={s.id} data-col={s.id} className={s === S ? 'on' : ''} onClick={() => { fz._col = s.id; redraw(); }}><b>{s.name}</b><small>{s.soon ? '공개 예정' : count(s).join(' / ')}</small></button>)}</div>
       <div className="card"><div className="card-head"><h3>{S.name + ' '}<small>{S.desc}</small></h3></div>
         {S.soon ? <><p className="fz-colsoon">공개 예정 — 시즌이 열리면 여기에 카드가 채워집니다.</p>
-          {S.id === 'allpro26' && Vote.on() && Vote.open() && <div className="fz-vote"><OldHtml html={Vote.sample()} /><div><b>AP26 선수는 투표로 정합니다</b><p>라인별 1~3명을 골라 주세요. 투표하면 출시 때 AP26 카드 1장을 무작위로 드립니다.</p><button className="btn-primary" data-vote="" onClick={() => Vote.show()}>투표하러 가기</button></div></div>}
+          {S.id === 'allpro26' && Vote.on() && Vote.open() && <div className="fz-vote"><Sample /><div><b>AP26 선수는 투표로 정합니다</b><p>라인별 1~3명을 골라 주세요. 투표하면 출시 때 AP26 카드 1장을 무작위로 드립니다.</p><button className="btn-primary" data-vote="" onClick={() => Vote.show()}>투표하러 가기</button></div></div>}
           <div className="pk-grid fz-colg">{Array.from({ length: S.slots }, (_, i) => <Unknown key={i} label={['TOP', 'JGL', 'MID', 'BOT', 'SUP'][i % 5]!} />)}</div></>
           : <><div className="fz-colbar"><i style={{ width: (all ? got / all * 100 : 0) + '%' }} /><span>{`${got} / ${all} · ${all ? Math.floor(got / all * 100) : 0}%`}</span></div>
             {Packs.LGS.map((lg: string) => { const L = cards.filter(c => c.league === lg); return L.length > 0 && <LeagueShelf key={S.id + lg} league={lg} cards={L} season={S} />; })}</>}</div></div>

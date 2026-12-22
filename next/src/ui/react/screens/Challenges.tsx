@@ -30,7 +30,7 @@ export function ChallengesPage({ chal }: { chal: Game }) {
 }
 
 function Cell({ x, chal }: { x: Game; chal: Game }) {
-  const { Ranking } = useGame(), now = x.t >= 0 ? chal.TIERS[x.t] : null, next = x.nx >= 0 ? chal.TIERS[x.nx] : null, unit = x.id === 'rate' ? '%' : '', shown = ko(x.v) + unit;
+  const now = x.t >= 0 ? chal.TIERS[x.t] : null, next = x.nx >= 0 ? chal.TIERS[x.nx] : null, unit = x.id === 'rate' ? '%' : '', shown = ko(x.v) + unit;
   const from = now ? x.th[x.t] : 0, goal = next ? x.th[x.nx] : 0, done = next ? Math.max(0, Math.min(100, (x.v - from) / Math.max(1, goal - from) * 100)) : 100;
   return (
     <div className={cx('ch-c', now ? 't-' + now[0] : 'none')}>

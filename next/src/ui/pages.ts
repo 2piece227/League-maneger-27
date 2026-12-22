@@ -1,6 +1,6 @@
 // 게임 화면 (3.0.0 10단계): 관리 기록 · 밴픽 · 전술 · 중계 · 라커룸 · 훈련 · 시상 포스터 · 계약 · 행사 · 메타 · 투표
 //   1차 옮김 (tools/port/screens.py가 만듦): 옛 파일 본문을 그대로 installN() 안에 (전역은 $.이름). 옛 파일 자리에서 불러 계산 시점 · 순서가 같다
-import { champGrid, draftHtml, openBallot, openVote, showAdmin, showContracts, showDone, showDraft, showDraftIntro, showLive, showLiveResult, showLocker, showMatchEvent, showMeta, showNoLive, showReveal, showTactics, showTeamTraining, voteSample } from './react';
+import { openBallot, openVote, showAdmin, showContracts, showDone, showDraft, showDraftIntro, showLive, showLiveResult, showLocker, showMatchEvent, showMeta, showNoLive, showReveal, showTactics, showTeamTraining } from './react';
 import type { Dict } from '../engine/types';
 import { flags, flatSeries } from '../game/flags';
 import { seriesAfter } from '../game/season';
@@ -246,14 +246,9 @@ Object.assign($.Draft, {
     const by: any = ({ meta: (a: any, b: any) => TO[a.t] - TO[b.t] || (this.M ? this.metaNow(b.c.id) - this.metaNow(a.c.id) : 0), us: (a: any, b: any) => b.u.m + (b.u.sig ? 5 : 0) - a.u.m - (a.u.sig ? 5 : 0), opp: (a: any, b: any) => b.o.m + (b.o.sig ? 5 : 0) - a.o.m - (a.o.sig ? 5 : 0), name: () => 0 } as Dict)[this.sort] || (() => 0);
     return rows.sort((a: any, b: any) => (a.off - b.off) || by(a, b) || a.c.name.localeCompare(b.c.name, 'ko'));
   },
-  // 온라인 대련 보드(HTML 글자)에 끼우는 조각: 칸 · 밴 줄 · 정보 카드 · 챔피언 목록(this.el 안의 .d2-grid)
-  slot(S: any, k: any, i: any) { return draftHtml.slot(S, k, i); },
-  banRow(S: any, k: any) { return draftHtml.bans(S, k); },
-  card(S: any) { return draftHtml.card(S); },
-  drawGrid(S: any) { champGrid($.$('.d2-grid', this.el), S); },
-  // 전환 화면: 보드를 다시 그려도 끊기지 않게 body에 따로 띄운다. fill: HTML 글자 또는 상자를 받아 채우는 함수
+  // 전환 화면: 보드를 다시 그려도 끊기지 않게 body에 따로 띄운다. fill: 상자를 받아 채우는 함수
   overlay(fill: any, ms: any) {
-    const d = document.createElement('div'); d.className = 'd2-ov'; document.body.appendChild(d); if (typeof fill === 'string') d.innerHTML = fill; else fill(d);
+    const d = document.createElement('div'); d.className = 'd2-ov'; document.body.appendChild(d); fill(d);
     setTimeout(() => d.remove(), ms + 100);
     const gone = () => { if (!document.querySelector('.d2')) d.remove(); }; setTimeout(gone, 300);
   },
@@ -1874,7 +1869,6 @@ const Vote: Dict = {
     } catch (e: any) { $.UI.toast('투표하지 못했습니다: ' + e.message, 4500); }
     this.sending = false; redraw();
   },
-  sample() { return voteSample(); },   // 카드 도감이 끼워 넣는 카드 시안
   local() { try { return localStorage.getItem('lm27.ap26vote2') === '1'; } catch (e: any) { return false; } },
   // 타이틀 화면 배너
   banner() {

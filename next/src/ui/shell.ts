@@ -900,12 +900,10 @@ const Cloud: Dict = {
     }, 1800);
   },
   // 로그인 버튼 줄 (투표 · 랭킹 · 설정)
-  loginBtns(after: any, label: any = '로 로그인') { return `<span class="cl-login">${this.PROVIDERS.map(([k, n]: any) => `<button class="cl-lg ${k}" data-login="${k}" data-after="${after || ''}">${this.icon(k)}<span>${n}${label}</span></button>`).join('')}</span>`; },
   icon(k: any) {
     if (k === 'discord') return '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.8 19.8 0 0 0 6 3l1.3-2.1a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4-2 1 1.3 2.1a19.7 19.7 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>';
     return '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3a7.2 7.2 0 0 1-10.8-3.8h-4v3.1A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1A7.2 7.2 0 0 1 12 4.8Z"/></svg>';
   },
-  bindLogin(el: any) { el.querySelectorAll('[data-login]').forEach((b: any) => { b.onclick = () => this.login(b.dataset.login, b.dataset.after); }); },
   // 계정이 없으면 익명 계정을 만든다 (랭킹용 · Supabase Authentication → Allow anonymous sign-ins)
   async ensure() {
     const sb = await this.sb(); if (!sb) return null;

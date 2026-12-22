@@ -1,7 +1,8 @@
 // 설정 화면 (React로 옮긴 첫 화면) — 타이틀 설정 창과 커리어 > 설정이 같이 쓴다. 옛 js/setui.js와 같은 모양 · 같은 동작
 //   바꾸는 즉시 저장한다. game: 게임 전역 묶음 (Settings · Music · Cloud …), 없는 것은 undefined
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { Game, Globals } from './game';
+import type { Globals } from './game';
+import { LoginButtons } from './common';
 import { Row, Section, Segments, Switch } from './parts';
 
 export interface SettingsOptions { career?: number; toTitle?: () => void; redraw?: () => void }
@@ -43,18 +44,11 @@ function Account({ game, redraw }: { game: Globals; redraw?: () => void }) {
         </Row>
       ) : (
         <Row icon="👤" title="로그인하지 않음" className="su-login" sub="디스코드 · 구글로 로그인하면 세이브가 계정에 묶여 어느 기기에서든 이어집니다 · AP26 투표 · 랭킹 참여">
-          <LoginButtons cloud={Cloud} />
+          <LoginButtons after="settings" />
         </Row>
       )}
     </Section>
   );
-}
-
-/** 로그인 버튼은 투표 · 랭킹 화면도 같이 쓰는 옛 HTML(Cloud.loginBtns)을 그대로 넣는다 */
-function LoginButtons({ cloud }: { cloud: Game }) {
-  const box = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => { if (box.current && cloud.bindLogin) cloud.bindLogin(box.current); }, [cloud]);
-  return cloud.loginBtns ? <span ref={box} data-html="" style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: cloud.loginBtns('settings') }} /> : null;
 }
 
 function Play({ game, settings, career }: { game: Globals; settings: Props['settings']; career: boolean }) {
