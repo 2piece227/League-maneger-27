@@ -1,7 +1,8 @@
 // 커리어 > 업적: 감독 티어 · 분야별 점수 · 업적 칸. 계산은 game/recruit.ts Chal
 import type { CSSProperties } from 'react';
 import { useGame, useRedraw, type Game } from '../game';
-import { cx, OldHtml, PageHead } from '../common';
+import { cx, PageHead } from '../common';
+import { Emblem } from './Ranking';
 
 const n = (v: number) => v.toLocaleString(), ko = (v: number) => v.toLocaleString('ko-KR');
 
@@ -15,7 +16,7 @@ export function ChallengesPage({ chal }: { chal: Game }) {
   return (
     <div className="cr-page ch-page">
       <div className="card ch-head">
-        <div className="ch-grade" style={color}><OldHtml html={Ranking.emblem(T, 'lg')} /><div><small>감독 티어</small><b style={{ color: T.color }}>{T.short + ' '}<em>{n(T.lp) + 'LP'}</em></b>
+        <div className="ch-grade" style={color}><Emblem tier={T} size="lg" /><div><small>감독 티어</small><b style={{ color: T.color }}>{T.short + ' '}<em>{n(T.lp) + 'LP'}</em></b>
           <i className="rk-mt-bar"><u style={{ width: (T.div ? T.lp : 100) + '%', background: T.color }} /></i><span className="ch-nx">{T.next ? `${T.next}까지 ${n(T.need)}점` : '마스터 · 랭킹 10위 안 그랜드마스터 · 3위 안 챌린저'}</span></div></div>
         <div className="ch-sum">{[['감독 점수', n(C.score)], ['업적 포인트', n(R.total)], ['우승 포인트', n(C.trophy)], ['달성한 업적', `${all.filter(x => x.t >= 0).length} / ${all.length}`]].map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}</div>
         {R.titles.length > 0 && <div className="ch-titles"><small>칭호</small>{R.titles.map((t: string) => <span key={t}>{t}</span>)}</div>}
@@ -33,7 +34,7 @@ function Cell({ x, chal }: { x: Game; chal: Game }) {
   const from = now ? x.th[x.t] : 0, goal = next ? x.th[x.nx] : 0, done = next ? Math.max(0, Math.min(100, (x.v - from) / Math.max(1, goal - from) * 100)) : 100;
   return (
     <div className={cx('ch-c', now ? 't-' + now[0] : 'none')}>
-      <div className="ch-badge">{now ? <OldHtml html={Ranking.emblem({ k: now[0], name: now[1], short: now[1] }, 'md')} /> : '·'}</div>
+      <div className="ch-badge">{now ? <Emblem tier={{ k: now[0], name: now[1] }} size="md" /> : '·'}</div>
       <div className="ch-main"><b>{x.name}{x.title && <>{' '}<em title="마스터 칭호">{'🎖 ' + x.title}</em></>}</b><small>{x.desc}</small>
         <div className="ch-pbar"><u style={{ width: done.toFixed(0) + '%' }} /></div>
         <div className="ch-foot"><span>{(now ? now[1] : '미달성') + (x.p ? ` · ${x.p}점` : '')}</span><span>{next ? `${shown} / ${ko(goal) + unit} → ${next[1]}` : `${shown} · 최고 단계`}</span></div>

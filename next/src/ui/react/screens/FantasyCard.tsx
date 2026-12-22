@@ -101,3 +101,14 @@ export function OddsSheet({ pk, onPick, onClose }: { pk: Game; onPick: (v: strin
         <div key={i} className={cx('pk-orow', 't-' + (c.mat ? 'm-' + c.mat : c.icon ? 'icon' : Packs.tierOf(c.ovr)), isUp && 'up')}><b>{c.mat ? Packs.MAT[c.mat][0] : c.ovr}</b><span>{c.staff ? (c.head ? '헤드' : '코치') + (pk.field ? ' · ' + c.st[pk.field] : '') : G.ROLE_KO[c.role]}</span><em>{c.name + (isUp ? ' ' : '')}{isUp && <u>PICK UP</u>}</em><q className={'pk-sea ' + sk}>{season}</q><small>{c.mat ? c.league : c.icon ? 'ICON · ' + c.league : c.team.short}</small><i>{Packs.pct(p)}</i></div>); })}</div></div>
   );
 }
+
+/** 경기 전 라인별 카드 비교 (내 팀 · 예상 승률 · 상대). 계산은 game/fantasy.ts FzAI */
+export function CardVersus({ my, opp }: { my: Game; opp: Game }) {
+  const { FzAI, G } = useGame(), { L, R, ma, oa, pct } = FzAI.versus(my, opp);
+  const side = (p: Game, t: Game) => <div className="vs-c">{p ? <Card c={FzAI.cardOf(p, t)} className="xs" /> : <div className="vs-empty">공석</div>}</div>;
+  const top = (t: Game, avg: number) => <div><TeamLogo team={t} size="md" /><b>{t.short || t.name}</b><small>{'평균 ' + avg.toFixed(1)}</small></div>;
+  return <div className="vs">
+    <div className="vs-top">{top(my, ma)}<div className="vs-odds"><small>예상 승률</small><b>{pct + '%'}</b><i><u style={{ width: pct + '%' }} /></i></div>{top(opp, oa)}</div>
+    {G.ROLES.map((r: string, i: number) => { const a = L[i], b = R[i], d = (a ? a.ovr : 0) - (b ? b.ovr : 0); return <div key={r} className="vs-row">{side(a, my)}<div className="vs-mid"><span className="vs-role"><RoleIcon role={r} /></span><b className={d > 0 ? 'up' : d < 0 ? 'dn' : ''}>{(d > 0 ? '+' : '') + d}</b></div>{side(b, opp)}</div>; })}
+    <p className="vs-note">상대 카드의 <b>+숫자</b>는 강화 단계입니다. 내 팀이 강해질수록 상대도 매주 강화합니다 (리그 난이도: LCK 최상 · LPL 상 · LEC 중 · LCS 하).</p></div>;
+}

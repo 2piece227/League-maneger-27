@@ -1,7 +1,7 @@
 // 능력치 · 정체성 · 감독 · 일정 · 로스터 · 챔피언 · 특성 · 대진 · 커리어 · 선수 · 경기 결과 · 통계 (3.0.0 7단계): 옛 js/attributes.js + identity.js + manager.js + schedule.js + roster.js + champions.js + traits.js + fixtures.js + career.js + player.js + match.js + stats.js + champstats.js
 //   게임의 바탕 객체들. 뒤 파일들이 감싸는 것은 그 파일 쪽에서 (옮긴 모듈은 flags로 한 벌). 화면(Views · render)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
-import { mountPlayTime, showCompare, showCondition, showMatchHistory, showPlayTime, showRoster, showStandings } from '../ui/react';
+import { addCardVersus, mountPlayTime, showCompare, showCondition, showMatchHistory, showPlayTime, showRoster, showStandings } from '../ui/react';
 import type { Dict } from '../engine/types';
 let $: any = {};
 export const ENV = ['$', '$$', 'App', 'Avatar', 'Awards', 'Board', 'Bonus', 'CStats', 'Clock', 'Coach', 'CompResults', 'Cond', 'Contract', 'CupDraft', 'Draft', 'Faces', 'Fame', 'Fantasy', 'Fmt', 'FzAI', 'G', 'GameStubs', 'Growth', 'Icons', 'Kits', 'LPL', 'Lapse', 'Life', 'Mastery', 'Meet', 'Mutual', 'Neg', 'Packs', 'Patch', 'Persona', 'Play', 'Portal', 'Rel', 'Rivalry', 'Router', 'SaveSystem', 'Season', 'SetUI', 'Settings', 'Sim', 'Sim3', 'Skills', 'SoloQ', 'Squad', 'Store', 'Style', 'Trade', 'Training', 'Transfer', 'UI', 'Views', 'World'] as const;
@@ -1681,11 +1681,10 @@ export const Player: Dict = {
   },
   // 선수 비교: 그 선수의 이번 시즌 카드 (판타지 LIVE 카드 · 강화 단계 반영). 카드 풀에 없으면 선수 정보로 그린다
   cmpCard(p: any, t: any, lv: any) {
-    if (typeof $.Packs === 'undefined' || !$.Packs.card) return '';
     let x: any = null; try { x = ($.Packs.pool().live || []).find((y: any) => y.id === p.id); } catch (e: any) {}
     x = x ? { ...x } : { id: p.id, name: p.name, role: p.role, nation: p.nation, photo: p.photo, team: t, league: t && t.league };
     x.ovr = (x.ovr || p.ovr || 0) + this.cmpUP[lv || 0]; x.lv = lv || 0;
-    try { return $.Packs.card(x); } catch (e: any) { return ''; }
+    return x;
   },
   cmpOvr(p: any, lv: any) { return (p.ovr || 0) + this.cmpUP[lv || 0]; },
   // 화면: ui/react/screens/Compare.tsx (처음에는 아무도 고르지 않은 상태)
@@ -1825,8 +1824,9 @@ export const Match: Dict = {
             <div class="ms-chips">${this.teamChamps(opp).map((x: any) => $.Mastery.chip({ c: x.c, m: x.m, g: x.g, w: x.w, k: x.k, d: x.d, a: x.a, sig: !!x.sig })).join('')}</div>
           </div>
         </div>
-        ${typeof $.FzAI !== 'undefined' && $.Fantasy.on() ? `<div class="card"><div class="card-head"><h3>라인별 카드 비교</h3></div>${$.FzAI.vsHtml(t, opp)}</div>` : `<div class="card"><div class="card-head"><h3>상대 선발 예상</h3></div>${this.rosterBlock(opp)}</div>`}` : ''}
+        ${typeof $.FzAI !== 'undefined' && $.Fantasy.on() ? `<div class="card" data-fzvs><div class="card-head"><h3>라인별 카드 비교</h3></div></div>` : `<div class="card"><div class="card-head"><h3>상대 선발 예상</h3></div>${this.rosterBlock(opp)}</div>`}` : ''}
       </div>`;
+    const vs = el.querySelector('[data-fzvs]'); if (vs) { vs.removeAttribute('data-fzvs'); addCardVersus(vs, t, opp); }
     this.bindPlayers(el);
   },
 

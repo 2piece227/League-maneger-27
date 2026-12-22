@@ -935,14 +935,6 @@ const Cloud: Dict = {
   unlist(id: any) { return this.call('cancel_listing', { p_listing: id }); },
   buy(id: any) { return this.call('buy_listing', { p_listing: id }); },
   async openPack(pack: any) { const sb = await this.sb(); if (!sb) throw new Error('온라인 계정이 꺼져 있습니다'); const { data, error } = await sb.functions.invoke('open-pack', { body: { pack } }); if (error) throw new Error(error.message); return data.cards; },
-  // 온라인 대련 화면 위쪽 계정 줄 (켜져 있을 때만)
-  box() {
-    if (!this.on() || !this.DISCORD) return typeof $.Ranking !== 'undefined' ? $.Ranking.box('fz_duel') : '';
-    const u = this.user();
-    return `<div class="card cl-acct">${u ? `<span>온라인 계정 <b>${$.UI.esc(this.name())}</b></span><button class="btn-ghost sm" data-cl="out">로그아웃</button>` : `<span>온라인 계정으로 로그인하면 토큰 · 온라인 카드 · 이적시장을 쓸 수 있습니다 (준비 중)</span><button class="btn-primary sm" data-cl="in">디스코드로 로그인</button>`}</div>`;
-  },
-  bind(el: any) {
-    if (typeof $.Ranking !== 'undefined') $.Ranking.bind(el); el.querySelectorAll('[data-cl]').forEach((b: any) => { b.onclick = () => b.dataset.cl === 'in' ? this.login() : this.logout(); }); },
 };
 // 로그인에서 돌아왔거나(?code=) 예전에 로그인했으면 바로 연결해 세션을 살린다
 if (Cloud.on()) { let had = false; try { had = !!localStorage.getItem('lm27.cloud'); } catch (e: any) {} if (had || /[?&#](code|error)=/.test(location.search + location.hash)) Cloud.back(); }

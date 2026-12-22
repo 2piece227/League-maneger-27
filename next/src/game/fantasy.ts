@@ -6,7 +6,7 @@ let $: any = {};
 export const ENV = ['Act', 'App', 'Attributes', 'Avatar', 'Board', 'BoardMeet', 'Career', 'Chal', 'Champions', 'Clock', 'Cloud', 'CloudSave', 'Coach', 'Cond', 'Contract', 'Coupon', 'Data', 'Draft', 'Engine', 'G', 'Game', 'Inbox', 'LMHash', 'Live', 'MOCK', 'Manager', 'Mastery', 'MasteryModel', 'Match', 'MetaView', 'Music', 'NAV', 'NAV_GONE', 'NAV_ICON', 'Nav', 'Neg', 'Patch', 'Play', 'Player', 'Register', 'Rel', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Scrim', 'Season', 'Settings', 'Sim', 'SoloQ', 'Squad', 'Stats', 'Store', 'Trade', 'Traits', 'Transfer', 'UI', 'Views', 'Vote', 'nameBanned'] as const;
 import type { Dict } from '../engine/types';
 import { flags, flatSquad } from './flags';
-import { openBestTeam, openBoardsDone, openBulkSell, openCardProfile, openMatInfo, openOdds, openPackInfo, openPackStage, openPuzzleOdds, openPuzzleStage, openSetupStage, openStaffProfile, openUpgradeStage, showClub, showCollection, showCoupons, showDaily, showEvent, showNoEvent, showPuzzle, showShop, showTrade } from '../ui/react';
+import { addDraftChat, openBestTeam, openBoardsDone, openBulkSell, openCardProfile, openCardVersus, openMatInfo, openOdds, openOnlineStage, openPackInfo, openPackStage, openPuzzleOdds, openPuzzleStage, openRanking, openSetupStage, openStaffProfile, openUpgradeStage, showClub, showCollection, showCoupons, showDaily, showEvent, showNoEvent, showOnline, showPuzzle, showRanking, showSetResult, showShop, showTrade } from '../ui/react';
 export function link(env: any) { $ = env; }
 
 // ---------- js/packs.js ----------
@@ -1058,22 +1058,9 @@ export const FzAI: Dict = {
     return { id: p.id, name: p.name, role: p.role, ovr: p.ovr, lv: p.fz ? 0 : this.lv(p), photo: p.photo, nation: p.nation, team: t, league: t.league, trait: null };
   },
   odds(a: any, b: any) { return Math.max(1, Math.min(99, Math.round(100 / (1 + Math.exp(-(a - b) / 4))))); },   // 대략 — 평균 OVR 차이만 본다
-  vsHtml(my: any, opp: any) {
-    const L = $.Draft.lineup(my), R = $.Draft.lineup(opp), av = (l: any) => Fantasy.avg(l.filter(Boolean));
-    const ma = av(L), oa = av(R), pct = this.odds(ma, oa);
-    const rows = $.G.ROLES.map((r: any, i: any) => {
-      const a = L[i], b = R[i], d = (a ? a.ovr : 0) - (b ? b.ovr : 0);
-      return `<div class="vs-row"><div class="vs-c">${a ? Packs.card(this.cardOf(a, my), 'xs') : '<div class="vs-empty">공석</div>'}</div>
-        <div class="vs-mid"><span class="vs-role">${$.G.pos(r)}</span><b class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '+' : ''}${d}</b></div>
-        <div class="vs-c">${b ? Packs.card(this.cardOf(b, opp), 'xs') : '<div class="vs-empty">공석</div>'}</div></div>`;
-    }).join('');
-    return `<div class="vs">
-      <div class="vs-top"><div>${$.G.team(my, 'md')}<b>${$.UI.esc(my.short || my.name)}</b><small>평균 ${ma.toFixed(1)}</small></div>
-        <div class="vs-odds"><small>예상 승률</small><b>${pct}%</b><i><u style="width:${pct}%"></u></i></div>
-        <div>${$.G.team(opp, 'md')}<b>${$.UI.esc(opp.short || opp.name)}</b><small>평균 ${oa.toFixed(1)}</small></div></div>
-      ${rows}
-      <p class="vs-note">상대 카드의 <b>+숫자</b>는 강화 단계입니다. 내 팀이 강해질수록 상대도 매주 강화합니다 (리그 난이도: LCK 최상 · LPL 상 · LEC 중 · LCS 하).</p>
-    </div>`;
+  versus(my: any, opp: any) {
+    const L = $.Draft.lineup(my), R = $.Draft.lineup(opp), av = (l: any) => Fantasy.avg(l.filter(Boolean)), ma = av(L), oa = av(R);
+    return { L, R, ma, oa, pct: this.odds(ma, oa) };
   },
   _shown: {},
   // 경기로 → 밴픽 전에 한 번 카드 비교
@@ -1082,8 +1069,7 @@ export const FzAI: Dict = {
     const opp = $.App.db.teams.find((t: any) => t.id === (m.t1 === my.id ? m.t2 : m.t1));
     if (!opp || this._shown[m.id] || $.Draft.st()) return go();
     this._shown[m.id] = 1;
-    const back = $.UI.modal({ title: '오늘의 매치업', body: this.vsHtml(my, opp), actions: [{ label: '나중에', onClick: () => { if ($.Router.current() === 'match-draft') $.Router.go('match-next'); } }, { label: '밴픽 시작', primary: true, onClick: () => { setTimeout(go, 0); } }] });
-    back.querySelector('.modal').classList.add('vs-modal');
+    openCardVersus(my, opp, [{ label: '나중에', onClick: () => { if ($.Router.current() === 'match-draft') $.Router.go('match-next'); } }, { label: '밴픽 시작', primary: true, onClick: () => { setTimeout(go, 0); } }]);
   },
 };
 
@@ -1100,12 +1086,6 @@ export const Online: Dict = {
   me() { let id: any; try { id = localStorage.getItem('lm27.oid'); } catch (e: any) {} if (!id) { id = 'u' + Array.from(crypto.getRandomValues(new Uint8Array(10)), (b: any) => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('lm27.oid', id); } catch (e: any) {} } return id; },
   server() { let o = ''; try { o = localStorage.getItem('lm27.oserver') || ''; } catch (e: any) {} if (o) return o; return /(^|\.)lm27\.party$|\.workers\.dev$/.test(location.hostname) ? location.origin : ''; },
   newCode() { return Array.from(crypto.getRandomValues(new Uint8Array(6)), (b: any) => this.CH[b % this.CH.length]).join(''); },
-  // 내 팀 정보: 대기실에 보여 줄 주전 5명 (가벼운 카드 정보만)
-  mine() {
-    const F = Fantasy.F(), t = $.App.db.teams.find((x: any) => x.id === F.team) || {};
-    const lite = (c: any) => { const v = Fantasy.view(c); return { name: v.name, role: v.role, ovr: v.ovr, nation: v.nation, photo: v.photo, icon: v.icon, lv: v.lv, league: v.league, tm: v.tm, yy: v.yy, photoFit: v.photoFit, team: { id: v.team.id, short: v.team.short, logo: v.team.logo, league: v.team.league, color: v.team.color } }; };
-    return { name: ($.App.state.manager && $.App.state.manager.name) || '감독', team: t.name || '', cards: Fantasy.ROLES.map((r: any) => Fantasy.card(F.lineup[r])).filter(Boolean).map(lite) };
-  },
   // ---------- 연결 ----------
   join(code: any) {
     code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -1126,7 +1106,7 @@ export const Online: Dict = {
     else if (m.t === 'state') { const was = this.room && this.room.phase; this.room = m.room; if (m.room.phase === 'meta' && was !== 'meta') this.metaStart(); }
     else if (m.t === 'chat') { this.chat.push(m); if (this.chat.length > 80) this.chat.shift();
       const live = this.stage && document.body.contains(this.stage);
-      if (m.slot !== this.slot) { if (live && !this.chatOpen) { this.unread++; const u = this.stage.querySelector('.ols-unread'); if (u) { u.textContent = this.unread; u.hidden = false; } } else if (!live && !this.here()) $.UI.toast(`💬 ${m.name}: ${m.text}`, 3000); }
+      if (m.slot !== this.slot) { if (live && !this.chatOpen) { this.unread++; this.topDraw(); } else if (!live && !this.here()) $.UI.toast(`💬 ${m.name}: ${m.text}`, 3000); }
       return this.chatDraw(); }
     else if (m.t === 'relay') { if (m.kind === 'meta') { this.meta = m.data; } }
     else if (m.t === 'err') { $.UI.toast(m.msg); if (m.full) { this.want = false; this.code = null; } }
@@ -1141,97 +1121,22 @@ export const Online: Dict = {
     const tick = () => {
       const e = Date.now() - this._t0, sub = e < this.T.vs ? 'vs' : e < this.T.title ? 'title' : 'meta';
       this._left = Math.max(0, Math.ceil((this.T.end - e) / 1000));
-      if (sub !== last) { last = sub; this.sub = sub; this.draw(); } else { const n = this.stage && this.stage.querySelector('.ols-left'); if (n) n.textContent = this._left; }
+      if (sub !== last) { last = sub; this.sub = sub; this.draw(); }
       if (e >= this.T.end) { clearInterval(this._mt); if (this.host() && this.room && this.room.phase === 'meta') this.send({ t: 'phase', v: 'draft' }); }
     };
     this._mt = setInterval(tick, 200); tick();
   },
   // ---------- 화면 ----------
-  view(el: any) { this.el = el; this.draw(); },
+  //   대기실 화면 · 무대 모양은 ui/react/screens/FantasyOnline.tsx. paint: 대기실 화면 다시 그리기 · logs: 떠 있는 채팅 목록들 (둘 다 React가 채운다)
+  paint: null, logs: new Set(),
+  view(el: any) { this.el = el; showOnline(el, this); this.draw(); },
   draw() {
-    const R = this.room, live = !!(this.code && R && R.phase !== 'lobby');
-    if (live) { if (R.phase === 'meta' && !this._t0) this.timeline(Date.now() - this.T.title); this.stageDraw(); } else this.stageOff();
-    const el = this.el; if (!this.here()) return;
-    const inp = el.querySelector('#ol-msg'), keep = inp ? [inp.value, document.activeElement === inp] : null;   // 다시 그려도 쓰던 채팅은 남긴다
-    this.draw0(el);
-    const ni = keep && el.querySelector('#ol-msg'); if (ni) { ni.value = keep[0]; if (keep[1]) ni.focus(); }
-  },
-  draw0(el: any) {
-    if (!this.code) return this.entry(el);
     const R = this.room;
-    if (!R) { el.innerHTML = `<div class="cr-page ol-page"><div class="card ol-wait"><h2>방 ${this.code}</h2><p>${this.ws ? '연결하는 중…' : '연결이 끊겼습니다. 다시 연결하는 중…'}</p><button class="btn-ghost" data-o="leave">나가기</button></div></div>`; return this.bind(); }
-    if (R.phase !== 'lobby') { el.innerHTML = `<div class="cr-page ol-page"><div class="card ol-wait"><h2>대련 진행 중</h2></div></div>`; return; }
-    this.lobby(el);
+    if (this.code && R && R.phase !== 'lobby') { if (R.phase === 'meta' && !this._t0) this.timeline(Date.now() - this.T.title); this.stageDraw(); } else this.stageOff();
+    if (this.here() && this.paint) this.paint();
   },
-  entry(el: any) {
-    const ok = !!this.server(), F = Fantasy.F(), ready = Fantasy.ROLES.every((r: any) => Fantasy.card(F.lineup[r]));
-    el.innerHTML = `<div class="cr-page ol-page">
-      <div class="card pk-head"><div><h2>온라인 대련 <small>베타</small></h2><p>친구와 방 코드로 만나 내 판타지 팀끼리 겨룹니다. 방장이 룰을 정하고, 둘 다 준비하면 메타 확인 → 밴픽 → 경기를 같이 봅니다. 승패는 코인 보상 없이 전적만 남습니다.</p></div></div>
-      ${typeof $.Cloud !== 'undefined' ? $.Cloud.box() : ''}
-      ${!ok ? '<div class="card ol-warn">온라인 대련은 <b>lm27.party</b>에서만 할 수 있습니다.</div>' : !ready ? '<div class="card ol-warn">주전 다섯 자리를 모두 채워야 대련에 나갈 수 있습니다 (<a href="#fantasy-club">내 카드</a>).</div>' : ''}
-      <div class="ol-entry">
-        <div class="card"><h3>방 만들기</h3><p class="pk-note">코드를 친구에게 알려 주세요. 방을 만든 사람이 1P(방장)입니다.</p><button class="btn-primary" data-o="make"${ok && ready ? '' : ' disabled'}>방 만들기</button></div>
-        <div class="card"><h3>코드로 입장</h3><div class="ol-join"><input id="ol-code" maxlength="6" placeholder="6자리 코드" autocomplete="off"><button class="btn-primary" data-o="join"${ok && ready ? '' : ' disabled'}>입장</button></div></div>
-      </div></div>`;
-    this.bind(); if (typeof $.Cloud !== 'undefined') $.Cloud.bind(el);
-    const inp = el.querySelector('#ol-code'); if (inp) inp.onkeydown = (e: any) => { if (e.key === 'Enter') this.join(inp.value); };
-  },
-  seat(n: any) {
-    const R = this.room, s = R.seats[n], me = s && s.id === this.me();
-    if (!s) return `<div class="ol-seat empty"><b class="ol-tag">${n}P</b><p>상대를 기다리는 중…<br><small>코드 <b>${this.code}</b>를 알려 주세요</small></p></div>`;
-    const avg = s.cards.length ? s.cards.reduce((a: any, c: any) => a + (c.ovr || 0), 0) / s.cards.length : 0;
-    return `<div class="ol-seat${s.ready ? ' ready' : ''}${me ? ' me' : ''}"><div class="ol-sh"><b class="ol-tag">${n}P${n === 1 ? ' · 방장' : ''}</b><i class="ol-dot${s.on ? ' on' : ''}" title="${s.on ? '접속 중' : '연결 끊김'}"></i>
-      <div><b>${$.UI.esc(s.name)}</b>${me ? ' <small>(나)</small>' : ''}<small>${$.UI.esc(s.team)} · 주전 평균 OVR ${avg.toFixed(1)}</small></div><span class="ol-rd">${s.ready ? '준비 완료' : '대기 중'}</span></div>
-      <div class="pk-grid ol-cards">${s.cards.map((c: any) => Packs.card(c, 'xs')).join('')}</div></div>`;
-  },
-  lobby(el: any) {
-    const R = this.room, H = this.host(), mine = R.seats[this.slot], both = R.seats[1] && R.seats[2] && R.seats[1].ready && R.seats[2].ready;
-    const rule = ([k, d]: any) => `<label class="ol-rule"><span>${d.label}</span>${H ? `<select data-rule="${k}">${d.opts.map(([v, n]: any) => `<option value="${v}"${R.rules[k] === v ? ' selected' : ''}>${n}</option>`).join('')}</select>` : `<b>${(d.opts.find(([v]: any) => v === R.rules[k]) || [0, '-'])[1]}</b>`}</label>`;
-    el.innerHTML = `<div class="cr-page ol-page">
-      <div class="card ol-top"><div><small>방 코드</small><b class="ol-code">${this.code}</b></div><button class="btn-ghost" data-o="copy">코드 복사</button><div class="ol-sp"></div><button class="btn-ghost" data-o="leave">나가기</button></div>
-      <div class="ol-seats">${this.seat(1)}<b class="ol-vs">VS</b>${this.seat(2)}</div>
-      <div class="ol-cols">
-        <div class="card"><div class="card-head"><h3>룰 <small>${H ? '방장이 정합니다 — 바꾸면 둘 다 준비를 다시 합니다' : '방장이 정합니다'}</small></h3></div><div class="ol-rules">${Object.entries(this.RULES).map(rule).join('')}</div>
-          <p class="pk-note">진영: 1세트는 1P 블루, 다음 세트부터는 진 쪽이 고릅니다.</p>
-          <div class="ol-act"><button class="${mine && mine.ready ? 'btn-ghost' : 'btn-primary'}" data-o="ready">${mine && mine.ready ? '준비 취소' : '준비'}</button>${H ? `<button class="btn-primary" data-o="start"${both ? '' : ' disabled'}>시작</button>` : ''}</div></div>
-        ${this.chatBox()}
-      </div></div>`;
-    this.bind();
-  },
-  side(n: any, cls: any) { const s = this.room.seats[n]; if (!s) return ''; const avg = s.cards.length ? s.cards.reduce((a: any, c: any) => a + (c.ovr || 0), 0) / s.cards.length : 0;
-    return `<div class="ols-team ${cls}"><small>${n}P${n === 1 ? ' · BLUE' : ' · RED'}</small><h2>${$.UI.esc(s.name)}</h2><p>${$.UI.esc(s.team)} · 평균 OVR <b>${avg.toFixed(1)}</b></p><div class="ols-cards">${s.cards.map((c: any, i: any) => `<div style="--d:${i * 90}ms">${Packs.card(c, 'xs')}</div>`).join('')}</div></div>`; },
-  stageBody(sub: any) {
-    if (sub === 'vs') return `<div class="ols-vs">${this.side(1, 'b')}<div class="ols-vsm"><b>VS</b><small>SET 1</small></div>${this.side(2, 'r')}</div>`;
-    if (sub === 'title') return `<div class="ols-title"><small>PRE-GAME</small><h1>메타를 확인하세요</h1><p>방장 패치 기준 · 포지션별 상위 챔피언</p></div>`;
-    if (sub === 'meta') {
-      const M = this.meta, CH = (r: any) => (M && M[r] || []).map(([c, t]: any, i: any) => `<div class="ol-mc t-${t}" style="--d:${i * 50}ms">${$.MetaView.ic(c)}<span>${$.UI.esc($.MetaView.nm(c))}</span><b>${t}</b></div>`).join('');
-      return `<div class="ols-meta"><div class="ols-mh"><div><small>PRE-GAME</small><h2>메타를 확인하세요</h2></div><div class="ols-cd"><b class="ols-left">${this._left ?? 12}</b><small>초 뒤 밴픽</small></div></div>
-        ${M ? `<div class="ol-mgrid">${$.G.ROLES.map((r: any) => `<div class="ols-role"><h4>${$.G.pos(r)} ${$.G.ROLE_KO[r]}</h4>${CH(r)}</div>`).join('')}</div>` : '<p class="ols-wait">방장 화면에서 메타를 받는 중…</p>'}</div>`;
-    }
-    return `<div class="ols-title"><small>BAN / PICK</small><h1>밴픽</h1><p>실시간 밴픽 · 경기 같이 보기는 다음 업데이트에서 이어집니다.</p>${this.host() ? '<button class="btn-primary" data-o="lobby">대기실로</button>' : '<p class="ols-wait">방장이 대기실로 돌아가면 함께 돌아갑니다.</p>'}</div>`;
-  },
-  chatBox() { return `<div class="card ol-chat"><div class="card-head"><h3>채팅</h3></div><div class="ol-log">${this.chatHtml()}</div><div class="ol-say"><input id="ol-msg" maxlength="200" placeholder="메시지 입력 (Enter)" autocomplete="off"><button class="btn-ghost" data-o="say">보내기</button></div></div>`; },
-  chatHtml() { return this.chat.map((m: any) => `<p class="${m.slot === this.slot ? 'me' : ''}"><b>${m.slot}P ${$.UI.esc(m.name)}</b>${$.UI.esc(m.text)}</p>`).join('') || '<p class="pk-note">아직 메시지가 없습니다.</p>'; },
-  chatDraw() { document.querySelectorAll('.ol-log').forEach((L: any) => { L.innerHTML = this.chatHtml(); L.scrollTop = L.scrollHeight; }); },
-  say(this: any, root: any = this.el) { const i = root.querySelector('#ol-msg'); if (!i) return; const v = i.value.trim(); if (!v) return; this.send({ t: 'chat', text: v }); i.value = ''; i.focus(); },
-  bind(this: any, el: any = this.el) {
-    const L = el.querySelector('.ol-log'); if (L) L.scrollTop = L.scrollHeight;
-    const i = el.querySelector('#ol-msg'); if (i) i.onkeydown = (e: any) => { if (e.key === 'Enter' && !e.isComposing) this.say(el); };
-    el.onchange = (e: any) => { const s = e.target.closest('[data-rule]'); if (!s) return; const k = s.dataset.rule, d = this.RULES[k], o = d.opts.find(([v]: any) => String(v) === s.value); if (o) this.send({ t: 'rules', rules: { [k]: o[0] } }); };
-    el.onclick = (e: any) => {
-      const b = e.target.closest('[data-o]'); if (!b || b.disabled) return; const o = b.dataset.o;
-      if (o === 'make') this.join(this.newCode());
-      else if (o === 'join') this.join(el.querySelector('#ol-code').value);
-      else if (o === 'leave') this.close();
-      else if (o === 'copy') { try { navigator.clipboard.writeText(this.code); $.UI.toast('방 코드를 복사했습니다'); } catch (x: any) { $.UI.toast('코드: ' + this.code); } }
-      else if (o === 'ready') { const s = this.room.seats[this.slot]; this.send({ t: 'ready', v: !(s && s.ready) }); }
-      else if (o === 'start') this.send({ t: 'start' });
-      else if (o === 'lobby') this.send({ t: 'phase', v: 'lobby' });
-      else if (o === 'say') this.say(el);
-      else if (o === 'chat') { this.chatOpen = !this.chatOpen; this.unread = 0; el.querySelector('.ols-chat').classList.toggle('open', this.chatOpen); const u = el.querySelector('.ols-unread'); if (u) u.hidden = true; if (this.chatOpen) { const q = el.querySelector('#ol-msg'); q && q.focus(); const L2 = el.querySelector('.ol-log'); if (L2) L2.scrollTop = L2.scrollHeight; } }
-      else if (o === 'forfeit') { if (confirm('대련에서 나갈까요? 진행 중인 대련은 끝나고 방에서 나갑니다.')) this.close(); }
-    };
-  },
+  chatDraw() { this.logs.forEach((f: any) => f()); },
+  toggleChat() { this.chatOpen = !this.chatOpen; this.unread = 0; this.topDraw(); },
 };
 
 // ---------- js/ranking.js ----------
@@ -1259,26 +1164,10 @@ export const Ranking: Dict = {
     const div = ['IV', 'III', 'II', 'I'][d], nx = d < 3 ? `${name} ${['IV', 'III', 'II', 'I'][d + 1]}` : `${T[i + 1][1]} IV`;
     return { k, name, short: `${name} ${div}`, div, color, lp, label: `${name} ${div} · ${lp}LP`, next: nx, need: Math.ceil(lo + (d + 1) * step - score) };
   },
-  // 티어 엠블럼: 날개 모양 문장 (SVG). 티어가 오를수록 뿔 · 가운데 창 · 큰 날개가 붙는다. size: sm | md | lg | xl
+  // 티어 문장 색 (밝은 · 가운데 · 어두운). 그림은 ui/react/screens/Ranking.tsx Emblem
   EMB: { iron: ['#a89a93', '#5e504a', '#2a211e'], bronze: ['#f0b090', '#a8634a', '#43241a'], silver: ['#f2f7ff', '#93a2b8', '#36404f'], gold: ['#ffe6a0', '#cf963c', '#563510'],
     plat: ['#b5f6ff', '#36a9c4', '#0e3c48'], emerald: ['#9ff5bf', '#1fa35e', '#09361d'], dia: ['#d4e0ff', '#5b7be6', '#18215c'], master: ['#f5c4ff', '#a64fd6', '#36114c'],
     gm: ['#ffc0b0', '#d6402c', '#470c08'], chal: ['#fff5cc', '#e3b84e', '#1f4f9e'] },
-  emblem(t: any, size: any = 'sm') {
-    const k = this.EMB[t.k] ? t.k : 'iron', [hi, mid, lo] = this.EMB[k], lv = ['iron', 'bronze', 'silver', 'gold', 'plat', 'emerald', 'dia', 'master', 'gm', 'chal'].indexOf(k), id = 'rke' + k;
-    const wing = lv >= 7 ? 'M50 66 L33 52 L12 46 L0 12 L20 24 L34 18 L50 32 L66 18 L80 24 L100 12 L88 46 L67 52 Z' : 'M50 64 L35 50 L13 43 L4 18 L22 27 L36 23 L50 35 L64 23 L78 27 L96 18 L87 43 L65 50 Z';
-    const horns = lv >= 4 ? `<path d="M39 27 L${lv >= 7 ? 24 : 29} ${lv >= 7 ? -2 : 2} L46 22 Z M61 27 L${lv >= 7 ? 76 : 71} ${lv >= 7 ? -2 : 2} L54 22 Z" fill="url(#${id})" stroke="${lo}" stroke-width="1.2" stroke-linejoin="round"/>` : '';
-    const flare = lv >= 7 ? `<path d="M12 46 L-4 30 L8 34 Z M88 46 L104 30 L92 34 Z" fill="url(#${id})" stroke="${lo}" stroke-width="1"/>` : '';
-    const spear = lv >= 6 ? `<path d="M50 30 L45 14 L50 0 L55 14 Z" fill="url(#${id}h)" stroke="${lo}" stroke-width="1"/>` : '';
-    const blue = k === 'chal' ? `<path d="${wing}" fill="none" stroke="#7fc4ff" stroke-width="1.6" opacity=".9"/>` : '';
-    return `<i class="rk-emb ${size} t-${k}" title="${$.UI.esc(t.short || t.name)}"><svg viewBox="0 -2 100 70" aria-hidden="true">
-      <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset=".55" stop-color="${mid}"/><stop offset="1" stop-color="${lo}"/></linearGradient>
-        <linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="${k === 'chal' ? '#7fc4ff' : hi}"/></linearGradient></defs>
-      ${flare}${horns}${spear}<path d="${wing}" fill="url(#${id})" stroke="${lo}" stroke-width="1.6" stroke-linejoin="round"/>${blue}
-      <path d="M50 60 L39 49 L24 44 L19 31 L34 35 L50 45 L66 35 L81 31 L76 44 L61 49 Z" fill="${lo}" opacity=".45"/>
-      <path d="M20 34 L36 38 M23 41 L38 44 M80 34 L64 38 M77 41 L62 44" stroke="${hi}" stroke-width="1" opacity=".55" fill="none"/>
-      <path d="M50 58 L40 47 L50 38 L60 47 Z" fill="url(#${id}h)" stroke="${lo}" stroke-width="1.2"/><path d="M50 52 L45 47 L50 42 L55 47 Z" fill="${k === 'chal' ? '#7fc4ff' : '#fff'}" opacity=".75"/>
-      <path d="M14 40 L9 24 L24 31 M86 40 L91 24 L76 31" fill="none" stroke="${hi}" stroke-width="1.2" opacity=".7"/></svg></i>`;
-  },
   // 지금 커리어 저장의 감독 점수 (랭킹에 올리는 값과 같다)
   careerScore() {
     if (!$.App.state || !$.App.state.manager || typeof $.Career === 'undefined') return null;
@@ -1383,7 +1272,7 @@ export const Ranking: Dict = {
     try { await $.Cloud.call('leave_ranking'); } catch (e: any) { $.UI.toast('지우지 못했습니다: ' + e.message, 4000); return false; }
     this.setPref({ ...this.pref(), off: true }); this._last = {}; $.UI.toast('랭킹에서 빠졌습니다'); return true;
   },
-  tick(retry: any) { if (!this.joined() || (document.hidden && !retry)) return; this.submit().then((n: any) => { const el = [...(document.querySelectorAll('.modal-back .rk') as any)].pop(); if (n && retry && el && el.dataset.board) this.draw(el, el.dataset.board); }).catch((e: any) => console.warn('[ranking]', e)); },   // 미뤘다 올린 뒤 랭킹 창이 열려 있으면 다시 그린다
+  tick(retry: any) { if (!this.joined() || (document.hidden && !retry)) return; this.submit().then((n: any) => { const el = [...(document.querySelectorAll('.modal-back .rk') as any)].pop(); if (n && retry && el && el.dataset.board && this._again) this._again(); }).catch((e: any) => console.warn('[ranking]', e)); },   // 미뤘다 올린 뒤 랭킹 창이 열려 있으면 다시 그린다
   // ---------- 읽기 ----------
   async top(board: any, limit: any = 50) {
     const sb = await $.Cloud.sb(); if (!sb) throw new Error('서버에 연결하지 못했습니다');
@@ -1413,74 +1302,19 @@ export const Ranking: Dict = {
     return this.BOARDS;
   },
   // 순위표 HTML (창 · 화면 공용)
-  rkHtml(BS: any, def: any) { return `<div class="rk"><div class="rk-acct"></div><div class="rk-tabs">${BS.map(([k, n]: any) => `<button data-rk="${k}"${k === def ? ' class="on"' : ''}><i>${this.ICON[k]}</i><span>${n.replace(/^(판타지|커리어) /, '<small>$1 </small>')}</span></button>`).join('')}</div><div class="rk-body"></div></div>`; },
-  rkBind(el: any, def: any) {
-    el.querySelectorAll('[data-rk]').forEach((b: any) => b.onclick = () => { el.querySelectorAll('[data-rk]').forEach((x: any) => x.classList.toggle('on', x === b)); this.draw(el, b.dataset.rk); });
-    $.Cloud.sb().then(() => this.draw(el, def));
-  },
   open(board: any) {
     if (!this.on()) return $.UI.toast('랭킹 서버가 아직 연결되지 않았습니다');
-    const BS = this.boards(); let def = board || (this.fz() ? 'fz_value' : $.App.state && $.App.state.manager ? 'career' : 'fz_value');
-    if (!BS.some((b: any) => b[0] === def)) def = BS[0][0];
-    $.UI.modal({ title: '랭킹', body: this.rkHtml(BS, def), actions: [{ label: '닫기' }] });
-    const el = [...(document.querySelectorAll('.modal-back .rk') as any)].pop(); if (!el) return;
-    el.closest('.modal').classList.add('rk-modal');
-    this.rkBind(el, def);
+    openRanking(this, this.board(board || (this.fz() ? 'fz_value' : $.App.state && $.App.state.manager ? 'career' : 'fz_value')));
   },
-  avatar(name: any, url: any) { return url ? `<img class="rk-av" src="${$.UI.esc(url)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'rk-av',textContent:'${$.UI.esc(String(name || '?').slice(0, 1))}'}))">` : `<i class="rk-av">${$.UI.esc(String(name || '?').slice(0, 1))}</i>`; },
-  acctDraw(el: any) {
-    const box = el.querySelector('.rk-acct'); if (!box) return;
-    if (!$.Cloud.member()) {
-      box.innerHTML = `<div class="rk-ac out"><div><b>로그인하면 내 기록이 자동으로 올라갑니다</b><small>디스코드 · 구글 계정 하나에 한 자리 · 구글 실명은 올라가지 않고 이름은 직접 정할 수 있음</small></div>${$.Cloud.loginBtns('rank')}</div>`;
-      $.Cloud.bindLogin(box); return;
-    }
-    const m = ($.Cloud.user() || {}).user_metadata || {}, on = this.joined();
-    box.innerHTML = `<div class="rk-ac">${this.avatar(this.name(), m.avatar_url)}<div><b>${$.UI.esc(this.name())}</b><small>${$.UI.esc($.Cloud.via())} 계정 · 랭킹 이름${this.chosen() ? '' : ' (기본)'} · ${on ? '<em class="on">랭킹 참여 중 · 자동으로 올라갑니다</em>' : '<em>랭킹에서 빠져 있음</em>'}</small></div>
-      <span class="rk-btns">${on ? '<button class="btn-ghost sm" data-rf="name">이름</button><button class="btn-ghost sm" data-rf="leave">빠지기</button>' : '<button class="btn-primary sm" data-rf="join">다시 참여</button>'}<button class="btn-ghost sm" data-rf="out">로그아웃</button></span></div>`;
-    box.querySelectorAll('[data-rf]').forEach((b: any) => b.onclick = async () => {
-      b.disabled = true; const k = b.dataset.rf;
-      const ok = k === 'leave' ? await this.leave() : k === 'name' ? await this.rename() : k === 'out' ? (await $.Cloud.logout(), true) : await this.join();
-      b.disabled = false; if (ok) this.draw(el, el.dataset.board);
-    });
-  },
-  async draw(el: any, board: any) {
-    const body = el.querySelector('.rk-body'), B = this.BOARDS.find((b: any) => b[0] === board);
-    el.dataset.board = board; this.acctDraw(el);
-    const can = this.mine().some((r: any) => r.board === board);
-    const note = $.Cloud.member() && !can ? `<p class="rk-note">${board === 'career' ? '커리어 저장을 플레이하는 동안' : '판타지 저장을 플레이하는 동안'} 이 랭킹에 기록이 올라갑니다.</p>` : '';
-    body.innerHTML = `<p class="rk-desc">${B[2]}</p>${note}<div class="rk-load">불러오는 중…</div>`;
+  board(id: any) { const BS = this.boards(); return BS.some((b: any) => b[0] === id) ? id : BS[0][0]; },   // 지금 모드에 없는 순위표면 첫 순위표
+  // 순위표 한 장 읽기 (내 기록을 먼저 올린다)
+  async load(board: any) {
     try {
       if (this.joined()) await this.submit().catch(() => {});
       const [{ rows, total }, me] = await Promise.all([this.top(board), this.myRank(board).catch(() => null)]);
-      if (el.dataset.board !== board) return;
-      const uid = ($.Cloud.user() || {}).id, team = (r: any) => board === 'career' ? [r.detail && r.detail.tt ? `🎖 ${r.detail.tt}` : '', r.detail && r.detail.s ? `감독 ${r.detail.s}시즌` : ''].filter(Boolean).join(' · ') : (r.detail && r.detail.tn) || ((this.team(r.team) || {}).short) || '';
-      const cr = board === 'career', T = (r: any, i: any) => this.tier(r.score, i + 1);
-      const tg = (t: any) => `<span class="rk-tg" style="--tc:${t.color}">${$.UI.esc(t.short)}</span>`;
-      const pod = (r: any, i: any) => { if (!r) return '<div class="rk-pd empty"></div>'; const [a, b] = this.fmt(board, r), t = cr && T(r, i); return `<div class="rk-pd p${i + 1}${r.user_id === uid ? ' me' : ''}${t ? ` t-${t.k}` : ''}"${t ? ` style="--tc:${t.color}"` : ''}><span class="rk-medal">${i + 1}</span>${this.avatar(r.name)}<b>${$.UI.esc(r.name)}</b>${t ? tg(t) : ''}<small>${$.UI.esc(team(r))}</small><em>${a}</em><span class="rk-sub">${$.UI.esc(b)}</span></div>`; };
-      const row = (r: any, i: any) => { const [a, b] = this.fmt(board, r), t = cr && T(r, i); return `<li class="${r.user_id === uid ? 'me' : ''}"><b class="rk-n">${i + 1}</b>${t ? this.emblem(t) : ''}<span class="rk-name">${$.UI.esc(r.name)}${t ? tg(t) : ''}<small>${$.UI.esc(team(r))}</small></span><span class="rk-sc"><b>${a}</b><small>${$.UI.esc(b)}</small></span></li>`; };
-      const mineCard = cr ? this.myTier(me, total) : me ? `<div class="rk-me"><span>내 순위</span><b>${me.rank}<small>위</small></b><span>${this.fmt(board, me)[0]} · 참여 ${total.toLocaleString('ko-KR')}명 중</span></div>` : '';
-      body.innerHTML = `<p class="rk-desc">${B[2]} · 참여 ${total.toLocaleString('ko-KR')}명</p>${note}${mineCard}${cr ? this.legend() : ''}`
-        + (rows.length ? `<div class="rk-podium">${pod(rows[1], 1)}${pod(rows[0], 0)}${pod(rows[2], 2)}</div>${rows.length > 3 ? `<ol class="rk-list" start="4">${rows.slice(3).map((r: any, i: any) => row(r, i + 3)).join('')}</ol>` : ''}`
-          : `<div class="rk-load">아직 기록이 없습니다. ${$.Cloud.member() ? '게임을 진행하면 첫 번째로 올라갑니다!' : '로그인하고 첫 번째로 올라가 보세요!'}</div>`);
-    } catch (e: any) { if (el.dataset.board === board) body.innerHTML = `<p class="rk-desc">${B[2]}</p><div class="rk-load">랭킹을 불러오지 못했습니다: ${$.UI.esc(e.message)}</div>`; }
+      return { rows, total, me };
+    } catch (e: any) { return { error: e.message }; }
   },
-  // 커리어: 내 티어 카드 (지금 저장 점수 → 다음 단계까지)
-  myTier(me: any, total: any) {
-    const C = this.careerScore(), score = C ? C.score : me ? Number(me.score) : null; if (score == null) return '';
-    const t = this.tier(score, me && me.rank), pct = t.div ? t.lp : 100;
-    return `<div class="rk-mt" style="--tc:${t.color}">${this.emblem(t, 'lg')}<div class="rk-mt-in"><small>내 감독 티어</small><b>${$.UI.esc(t.short)}${t.div ? ` <em>${t.lp}LP</em>` : ` <em>${t.lp.toLocaleString('ko-KR')}LP</em>`}</b>
-      <i class="rk-mt-bar"><u style="width:${pct}%"></u></i><span>${t.next ? `${$.UI.esc(t.next)}까지 ${t.need.toLocaleString('ko-KR')}점` : t.k === 'master' ? '10위 안에 들면 그랜드마스터 · 3위 안은 챌린저' : '최상위 티어'} · 감독 점수 ${score.toLocaleString('ko-KR')}${me ? ` · ${me.rank}위 / ${total.toLocaleString('ko-KR')}명` : ''}</span></div></div>`;
-  },
-  legend() {
-    return `<div class="rk-leg">${this.TIERS.map((x: any) => { const t: Dict = { k: x[0], name: x[1], short: x[1], color: x[3] }; return `<span>${this.emblem(t)}<small>${x[2] ? (x[2] >= 10000 ? `${x[2] / 10000}만` : x[2].toLocaleString('ko-KR')) : '0'}</small></span>`; }).join('')}${this.TOP.map((x: any) => `<span>${this.emblem({ k: x[0], name: x[1], short: x[1], color: x[3] })}<small>${x[2]}위</small></span>`).join('')}</div>`;
-  },
-  // 판타지 온라인 대련 화면 위쪽 한 줄
-  box(board: any) {
-    if (!this.on()) return '';
-    const F = this.fz() ? Fantasy.F() : null, d = (F && F.duel) || { w: 0, l: 0 };
-    return `<div class="card cl-acct rk-box"><span>🏆 대련 전적 <b>${d.w}승 ${d.l}패</b>${this.joined() ? ' · 랭킹 참여 중' : $.Cloud.member() ? '' : ' · 로그인하면 랭킹에 자동 등록'}</span><button class="btn-ghost sm" data-rk-open="${board}">랭킹 보기</button></div>`;
-  },
-  bind(el: any) { el.querySelectorAll('[data-rk-open]').forEach((b: any) => b.onclick = () => this.open(b.dataset.rkOpen)); },
 };
 
 // ---------- js/wallet.js ----------
@@ -2556,11 +2390,7 @@ export function install5() {
             ${$.Draft.card(S)}
           </section>
           ${side('R')}
-          <aside class="d2-coach od-chat">
-            <div class="d2-ch-h"><div><b>채팅</b><small>${$.UI.esc(this.seatName('B'))} vs ${$.UI.esc(this.seatName('R'))}</small></div></div>
-            <div class="ol-log od-log">${this.chatHtml()}</div>
-            <div class="od-say"><input id="ol-msg" class="od-msg" maxlength="200" placeholder="메시지 입력 (Enter)" autocomplete="off"><button class="btn-primary" data-o="say2">보내기</button></div>
-          </aside>
+          <aside class="d2-coach od-chat"></aside>
         </main>
       </div>`);
     },
@@ -2569,10 +2399,9 @@ export function install5() {
       const b = this.stage && this.stage.querySelector('.ols-body'); if (!b || !this.M || (this.M as any).sub !== 'draft') return;
       const q = b.querySelector('.d2-q'), m = b.querySelector('.od-msg'), act = document.activeElement, foc = q && act === q ? 'q' : m && act === m ? 'm' : '';
       const gs = (b.querySelector('.d2-grid') || {}).scrollTop || 0, mv = m ? m.value : '';
-      b.innerHTML = this.draftBody(); this.gridDraw(b);
+      b.innerHTML = this.draftBody(); this.gridDraw(b); addDraftChat(b.querySelector('.od-chat'), this);
       const g = b.querySelector('.d2-grid'); if (g) g.scrollTop = gs;
       const m2 = b.querySelector('.od-msg'); if (m2) m2.value = mv;
-      const L = b.querySelector('.od-log'); if (L) L.scrollTop = L.scrollHeight;
       if (foc) { const n = b.querySelector(foc === 'q' ? '.d2-q' : '.od-msg'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
       this.tick(); this.topDraw(); this.turnAlert();
     },
@@ -2612,10 +2441,8 @@ export function install5() {
     draftBind(b: any) {
       b.addEventListener('input', (e: any) => { if (e.target.classList.contains('d2-q')) { $.Draft.q = e.target.value; this.gridDraw(b); } });
       b.addEventListener('change', (e: any) => { if (e.target.classList.contains('d2-sort')) { $.Draft.sort = e.target.value; this.gridDraw(b); } });
-      b.addEventListener('keydown', (e: any) => { if (e.target.classList.contains('od-msg') && e.key === 'Enter' && !e.isComposing) this.say(b.querySelector('.od-chat')); });
       b.addEventListener('click', (e: any) => {
         if (!this.M || (this.M as any).sub !== 'draft') return;
-        if (e.target.closest('[data-o="say2"]')) return this.say(b.querySelector('.od-chat'));
         const tab = e.target.closest('.d2-tabs [data-r]'); if (tab) { $.Draft.roleF = tab.dataset.r; return this.draftDraw(); }
         if (e.target.closest('.dr-lockin')) return this.lockSel();
         const pb = e.target.closest('[data-pair]'); if (pb) return;
@@ -2698,10 +2525,6 @@ export function install5() {
       if (left <= 0 && !M!.tacSent) this.tacSend('time');
       if (left <= -8 && !M!.tac[opp] && M!.awayTac !== M!.set) { M!.awayTac = M!.set; this.send({ t: 'relay', kind: 'tac', data: { ...this.tacPack(opp, this.tacAway(opp)), by: 'away' } }); }
     },
-    readyBody() {
-      const S = this.M!.S, row = (k: any) => { const t = $.Draft.side(S, k); return `<div class="od-sum ${k === 'B' ? 'b' : 'r'}"><h4>${$.UI.esc((this.room.seats[+t.id.slice(3)] || {}).name || t.short)} <small>${k === 'B' ? 'BLUE' : 'RED'}</small></h4><div>${S.picks[k].slice().sort((a: any, b: any) => $.G.ROLES.indexOf(a.role) - $.G.ROLES.indexOf(b.role)).map((x: any) => { const ch = $.Champions.byId[x.c] || {}, p = $.Player.find(x.pid); return `<span><img src="${ch.icon}" alt=""><b>${$.UI.esc(ch.name || x.c)}</b><small>${$.UI.esc(p ? p.p.name : '')}</small></span>`; }).join('')}</div></div>`; };
-      return `<div class="ols-title od-ready"><small>SET ${this.M!.set}</small><h1>밴픽 완료</h1>${row('B')}${row('R')}<p class="ols-wait">곧 경기가 시작됩니다…</p></div>`;
-    },
     async liveStart() {
       const M = this.M; if (!M || (M as any).sub !== 'ready') return;
       (M as any).sub = 'live'; this.stageDraw(true);
@@ -2755,25 +2578,14 @@ export function install5() {
       const fin = this.over(); if (fin && !(M as any).done) { (M as any).done = true; this.record(fin); }
     },
     record(w: any) { try { const F = Fantasy.F(); const r = (F.duel ||= { w: 0, l: 0 }); if (w === this.slot) r.w++; else r.l++; } catch (e: any) {} },
-    resHtml() {
-      const M = this.M, game = M!.series.games.find((x: any) => x.game === M!.set), w = game && game.result ? +String(game.result.win).slice(3) : 0, sc = this.score(), fin = this.over(), me = this.slot, S = this.room.seats;
-      const nm = (n: any) => $.UI.esc((S[n] || {}).name || n + 'P');
-      const btn = fin ? (this.host() ? '<button class="btn-primary" data-o="lobby">대기실로</button>' : '<p class="ols-wait">방장이 대기실로 돌아가면 함께 돌아갑니다.</p>')
-        : `<button class="btn-primary" data-o="nx"${M!.nx[me] ? ' disabled' : ''}>${M!.nx[me] ? '상대를 기다리는 중…' : '다음 세트'}</button><small class="od-nx">${[1, 2].map((n: any) => `${nm(n)} ${M!.nx[n] ? '<b class="ok">준비 ✓</b>' : n === me || (M!.seen || {})[n] ? '결과 보는 중' : '<b class="wt">아직 경기 보는 중…</b>'}`).join(' · ')}</small>`;
-      return `<div class="od-res ${w === me ? 'win' : 'lose'}"><small>SET ${M!.set}${fin ? ' · 대련 종료' : ''}</small><b>${fin ? (fin === me ? '대련 승리' : '대련 패배') : w === me ? 'VICTORY' : 'DEFEAT'}</b>
-        <div class="od-sc"><span>${nm(1)}</span><em>${sc[1]} : ${sc[2]}</em><span>${nm(2)}</span></div>
-        ${M!.diff ? '<p class="od-diff">두 화면의 경기 계산이 달라 방장 화면 결과로 기록했습니다.</p>' : ''}${btn}</div>`;
-    },
     resDraw() {
       const M = this.M; if (!M || (M as any).sub !== 'res') return; this.topDraw();
       let ov = $.Live.el && $.Live.el.isConnected && $.Live.el.querySelector('.lv-over');
       if (!ov) { const b = this.stage && this.stage.querySelector('.ols-body'); if (!b) return; ov = b.querySelector('.od-ovr') || (() => { const d = document.createElement('div'); d.className = 'od-ovr solo'; b.replaceChildren(d); return d; })(); }
-      ov.classList.add('od-ovr'); ov.innerHTML = this.resHtml();
+      ov.classList.add('od-ovr'); showSetResult(ov, this);
     },
-    topDraw() {
-      const st = this.stage; if (!st) return; const sc = this.M ? this.score() : { 1: 0, 2: 0 }, b = st.querySelector('.ols-score b'); if (b) b.textContent = `${sc[1]} : ${sc[2]}`;
-      const i = st.querySelector('.ols-info'); if (i && this.M) i.textContent = `SET ${(this.M as any).set} · ${(this.RULES.sets.opts.find(([v]: any) => v === this.room.rules.sets) || [0, ''])[1]}${this.room.rules.fearless ? ' · 피어리스' : ''}`;
-    },
+    topDraw() { if (this.stage) this._st.paint(this.stageSub(), this._bodyKey); },   // 위 줄(점수 · 세트) · 채팅 단추
+    stageSub() { return this.M ? (this.M as any).sub : this.room.phase === 'meta' ? this.sub || 'meta' : this.room.phase; },
   } as Dict);
 
   // ---------- 기존 흐름에 끼우기 ----------
@@ -2803,53 +2615,24 @@ export function install5() {
     }
     this.timeline(Date.now());
   };
-  // 무대: 틀(위 · 아래 · 채팅)은 한 번만 만들고, 본문은 단계가 바뀔 때만 다시 그린다 (밴픽 · 관전 화면이 채팅 때문에 다시 그려지지 않게)
-  const body0 = Online.stageBody;
+  // 무대: 틀은 그대로 두고 가운데 칸(.ols-body)만 단계 · 세트가 바뀔 때 새로 만든다 (밴픽 · 관전 화면이 채팅 때문에 다시 그려지지 않게)
+  //   vs · title · meta · ready는 React가 칸을 채우고, 밴픽 · 전술 · 중계 · 결과는 여기서 채운다 (결과는 중계 화면 위에 뜨므로 같은 칸)
   Online.stageDraw = function (force: any) {
-    let st = this.stage, fresh = false;
-    if (!st || !document.body.contains(st)) { st = this.stage = document.createElement('div'); document.body.appendChild(st); document.body.classList.add('ol-live'); fresh = true; }
-    const R = this.room, S = R.seats, nm = (n: any) => S[n] ? $.UI.esc(S[n].name) : '-';
-    const sub = this.M ? this.M.sub : R.phase === 'meta' ? this.sub || 'meta' : R.phase;
-    st.className = `ol-stage s-${sub}`;
+    const fresh = !this.stage || !document.body.contains(this.stage);
     if (fresh) {
-      st.innerHTML = `<div class="ols-top"><b class="ols-brand">LM 27<span>RANKED DUEL</span></b>
-          <div class="ols-score"><span class="b">${nm(1)}</span><b>0 : 0</b><span class="r">${nm(2)}</span></div>
-          <div class="ols-info"></div><button class="ols-x" data-o="forfeit">나가기</button></div>
-        <div class="ols-body"></div>
-        <div class="ols-chat${this.chatOpen ? ' open' : ''}"><button class="ols-ct" data-o="chat">채팅 <b class="ols-unread"${this.unread ? '' : ' hidden'}>${this.unread}</b></button>
-          <div class="ols-cb"><div class="ol-log">${this.chatHtml()}</div><div class="ol-say"><input id="ol-msg" maxlength="200" placeholder="메시지 입력 (Enter)" autocomplete="off"><button class="btn-ghost" data-o="say">보내기</button></div></div></div>`;
-      this.bind(st);
-      const b = st.querySelector('.ols-body'); this.draftBind(b);
-      b.addEventListener('click', (e: any) => { const o = e.target.closest('[data-o]'); if (!o || o.disabled) return; if (o.dataset.o === 'nx' && this.M) { this.send({ t: 'relay', kind: 'nx', data: { set: this.M.set } }); } });
+      this._st = openOnlineStage(this); this.stage = this._st.el; document.body.classList.add('ol-live');
       clearInterval(this._dt); this._dt = setInterval(() => { if (!this.stage || !document.body.contains(this.stage)) return clearInterval(this._dt); this.tick(); }, 250);
     }
-    const key = sub + ':' + (this.M ? this.M.set : 0) + ':' + (sub === 'meta' ? !!this.meta : '');
-    if (force || fresh || key !== this._bodyKey) {
-      this._bodyKey = key; const b = st.querySelector('.ols-body');
-      if (sub === 'draft' && this.M) this.draftDraw();
-      else if (sub === 'tac') this.tacDraw();
-      else if (sub === 'ready') b.innerHTML = this.readyBody();
-      else if (sub === 'live') { /* liveStart가 채운다 */ }
-      else if (sub === 'res') this.resDraw();
-      else b.innerHTML = body0.call(this, sub);
-    }
-    this.topDraw();
+    const sub = this.stageSub(), set = this.M ? this.M.set : 0, step = sub + ':' + set, body = this.stage.querySelector('.ols-body');
+    this.stage.className = `ol-stage s-${sub}`; this._bodyKey = `${sub === 'res' ? 'live' : sub}:${set}`; this.topDraw();
+    const b = this.stage.querySelector('.ols-body');
+    if (b !== body) this.draftBind(b);
+    if (!force && !fresh && step === this._step) return;
+    this._step = step;
+    if (sub === 'draft' && this.M) this.draftDraw(); else if (sub === 'tac') this.tacDraw(); else if (sub === 'res') this.resDraw();
   };
   document.addEventListener('visibilitychange', () => { try { Online.bgSkip(); } catch (e: any) {} });
-  Online.stageOff = function () { clearInterval(this._mt); clearInterval(this._dt); this._t0 = null; this.liveStop(); if (this.stage) { this.stage.remove(); this.stage = null; } this._bodyKey = null; document.body.classList.remove('ol-live'); };
-  // 메타 화면 (상위 8개만 보여 준다)
-  Online.stageBody = function (sub: any) {
-    if (sub === 'meta') {
-      const M = this.meta, CH = (r: any) => (M && M[r] || []).slice(0, 8).map(([c, t]: any, i: any) => `<div class="ol-mc t-${t}" style="--d:${i * 50}ms">${$.MetaView.ic(c)}<span>${$.UI.esc($.MetaView.nm(c))}</span><b>${t}</b></div>`).join('');
-      return `<div class="ols-meta"><div class="ols-mh"><div><small>PRE-GAME</small><h2>메타를 확인하세요</h2></div><div class="ols-cd"><b class="ols-left">${this._left ?? 12}</b><small>초 뒤 밴픽</small></div></div>
-        ${M ? `<div class="ol-mgrid">${$.G.ROLES.map((r: any) => `<div class="ols-role"><h4>${$.G.pos(r)} ${$.G.ROLE_KO[r]}</h4>${CH(r)}</div>`).join('')}</div>` : '<p class="ols-wait">방장 화면에서 메타를 받는 중…</p>'}</div>`;
-    }
-    if (sub === 'draft') return '<div class="ols-title"><small>BAN / PICK</small><h1>밴픽 준비 중…</h1></div>';
-    return body0.call(this, sub);
-  };
-  // 채팅이 와도 무대 본문은 다시 그리지 않는다 (위의 stageDraw가 key로 막는다). 대기실 문구 수정
-  const lobby0 = Online.lobby;
-  Online.lobby = function (el: any) { lobby0.call(this, el); const n = el.querySelector('.ol-cols .pk-note'); if (n) n.textContent = '진영: 1세트는 1P가 블루, 다음 세트부터는 앞 세트에서 진 쪽이 블루입니다.'; };
+  Online.stageOff = function () { clearInterval(this._mt); clearInterval(this._dt); this._t0 = null; this.liveStop(); if (this.stage) { this._st.close(); this.stage = null; } this._bodyKey = this._step = null; document.body.classList.remove('ol-live'); };
   // 메타 단계가 끝나면 방장이 밴픽으로 (기존 timeline 그대로) — 그 전에 챔피언 자료를 읽어 둔다
   Promise.resolve().then(() => { try { $.Champions.load && $.Champions.load(); $.Stats.load && $.Stats.load(); $.Mastery.load && $.Mastery.load(); } catch (e: any) {} });
 })();
@@ -2865,13 +2648,7 @@ if (typeof Online !== 'undefined' && Online.record) { const rec = Online.record.
 if (typeof $.Cloud !== 'undefined' && $.Cloud.sub) { let was: any = null; $.Cloud.sub(() => { const m = $.Cloud.member(); if (m && was === false) setTimeout(() => Ranking.tick(), 1500); was = m; }); }
 
 // 모드 안 랭킹 화면 (커리어 > 랭킹 · 판타지 > 랭킹): 창을 띄우지 않고 화면에 바로 순위표 (지금 모드 순위표만)
-Ranking.page = function (el: any, def: any) {
-  const head = typeof $.Career !== 'undefined' && $.Career.head ? $.Career.head('랭킹', (Ranking.fz() ? '다른 구단과 구단 가치 · 대련 순위를 비교해요.' : '다른 감독들과 순위를 비교해요.') + ' 디스코드 · 구글로 로그인하면 자동으로 참여합니다.') : '<h2>랭킹</h2>';
-  if (!Ranking.on()) { el.innerHTML = `<div class="cr-page rk-page">${head}<div class="card"><p>랭킹 서버가 아직 연결되지 않았습니다</p></div></div>`; return; }
-  const BS = Ranking.boards(); if (!BS.some((b: any) => b[0] === def)) def = BS[0][0];
-  el.innerHTML = `<div class="cr-page rk-page">${head}<div class="card rk-inline">${Ranking.rkHtml(BS, def)}</div></div>`;
-  Ranking.rkBind(el.querySelector('.rk'), def);
-};
+Ranking.page = function (el: any, def: any) { showRanking(el, Ranking, Ranking.on() ? Ranking.board(def) : def); };
 $.Views['career-ranking'] = (el: any) => Ranking.page(el, 'career');
 $.Views['fantasy-ranking'] = (el: any) => Ranking.page(el, 'fz_value');
 }

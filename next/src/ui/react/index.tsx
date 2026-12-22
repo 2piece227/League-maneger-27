@@ -24,9 +24,11 @@ import { ChallengesPage } from './screens/Challenges';
 import { FinancePage, SalaryCap, SponsorOffers, Sponsors } from './screens/Finance';
 import { FreeAgents, OffersPage, RetiredPage, SearchPage, ShortlistPage, TeamsPage, YouthPage } from './screens/Recruit';
 import { CoachFindPage, StaffPage } from './screens/Staff';
-import { OddsSheet } from './screens/FantasyCard';
+import { OddsSheet, CardVersus } from './screens/FantasyCard';
 import { BestTeam, BulkSell, ClubPage, CollectionPage, MatInfo, type BestPick, type BulkSale } from './screens/FantasyClub';
 import { CouponPage, DailyPage, EventHead, EventPage, TradePage } from './screens/FantasyEvents';
+import { DraftChat, OnlinePage, OnlineStage, SetResult } from './screens/FantasyOnline';
+import { RankingBoard, RankingPage } from './screens/Ranking';
 import { PackStage, type PackSceneProps } from './screens/FantasyPlay';
 import { CardProfile, StaffProfile, type CardAct, type ProfileData } from './screens/FantasyProfile';
 import { BoardsDone, PackInfo, PuzzleOdds, PuzzlePage, PuzzleStage, type Pull } from './screens/FantasyPuzzle';
@@ -136,4 +138,23 @@ export function openPuzzleOdds() {
 }
 export function openPuzzleStage(n: number, pulls: Pull[], coin: number, done: string[]): Stage & { step: (step: number) => void } {
   const st = openStage(game, 'pk-stage f-none pz-stage'); return { ...st, step: step => st.draw(<PuzzleStage step={step} n={n} pulls={pulls} coin={coin} done={done} />) };
+}
+// 라인별 카드 비교: 다음 경기 화면에 끼우기 · 밴픽 전에 뜨는 창
+const lastModal = () => Array.from(document.querySelectorAll('.modal-back > .modal')).pop()!;
+export const addCardVersus = (el: Element, my: Game, opp: Game) => mountReact(el, game, <CardVersus my={my} opp={opp} />);
+export function openCardVersus(my: Game, opp: Game, actions: Game[]) {
+  openModal(game, { title: '오늘의 매치업', body: <CardVersus my={my} opp={opp} />, actions }); lastModal().classList.add('vs-modal');
+}
+// 랭킹
+export const showRanking = (el: Element, rk: Game, def: string) => showReact(el, game, <RankingPage rk={rk} def={def} />);
+export function openRanking(rk: Game, def: string) {
+  openModal(game, { title: '랭킹', body: <RankingBoard rk={rk} def={def} popup />, actions: [{ label: '닫기' }] }); lastModal().classList.add('rk-modal');
+}
+// 온라인 대련
+export const showOnline = (el: Element, ol: Game) => showReact(el, game, <OnlinePage ol={ol} />);
+export const addDraftChat = (el: Element, ol: Game) => mountReact(el, game, <DraftChat ol={ol} />);
+export const showSetResult = (el: Element, ol: Game) => showReact(el, game, <SetResult ol={ol} />);
+/** 대련 무대. paint(단계, 가운데 칸 열쇠) */
+export function openOnlineStage(ol: Game): Stage & { paint: (sub: string, bodyKey: string) => void } {
+  const st = openStage(game, 'ol-stage'); return { ...st, paint: (sub, bodyKey) => st.draw(<OnlineStage ol={ol} sub={sub} bodyKey={bodyKey} />) };
 }
