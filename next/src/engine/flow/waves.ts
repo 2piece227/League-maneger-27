@@ -92,7 +92,7 @@ export const wavesPart: any = (env: Dict) => {
               if (lh) { this.kill(g, lh, v, [], true); g.twKills++; const f = g.fights.find((x: any) => x.mem.has(v)); if (f) f.kills[k]++; if (g.r() < .6) this.line(g, 'towerKill', { v: v.name }); }
               else this.execute(g, v, k);
               st.tg = null; st.heat = 0;
-            } else if (!(v.dive > g.t) || v.hp < .35) { v.dive = 0; v.noDive = g.t + 15; v.shotT = g.t; v.recall = 0; if (!v.hold || this.danger(g, o, v.hold.to)) this.retreat(g, v, 10); }   // 다이브가 아니면 맞는 즉시 빠진다
+            } else if (!(v.dive > g.t) || v.hp < (this.V35 ? .45 : .35)) { v.dive = 0; v.noDive = g.t + 15; v.shotT = g.t; v.recall = 0; if (!v.hold || this.danger(g, o, v.hold.to)) this.retreat(g, v, 10); }   // 다이브가 아니면 맞는 즉시 빠진다
           } else {
             const w = mins.sort((x: any, y: any) => this.dist(x.p, tw.pos) - this.dist(y.p, tw.pos))[0], dn = Math.min(w.n, this.TW_MIN / (this.buffed(g, o, w.p) ? 2 : 1) / (w.sup ? 1.5 : 1));
             w.n -= dn; st.heat = 0; st.to = w; this.csGive(g, k, w.p, dn, m, true);
@@ -125,7 +125,7 @@ export const wavesPart: any = (env: Dict) => {
     gate(st: any, m: any) {
       const deep = st.kind === 'inhib' || (st.kind === 'tower' && st.i === 2) || st.kind === 'nexusT' || st.kind === 'nexus';
       if ((deep && m < 14) || ((st.kind === 'nexusT' || st.kind === 'nexus') && m < 21)) return 0;
-      const V = Sim3.GATE;   // v3 경기: LCK 실제 포탑 시간대(14분 0.2개 · 20분 3.0개 · 25분 5.3개)에 맞춘 값
+      const V = this.V35 ? Sim3.GATE35 : Sim3.GATE;   // v3 경기: LCK 실제 포탑 시간대(14분 0.2개 · 20분 3.0개 · 25분 5.3개)에 맞춘 값
       if (V && st.kind === 'tower' && st.i === 0) return m < 14 ? V.o14 : V.out;
       if (V && st.kind === 'tower' && st.i === 1 && m >= 14 && m < 25) return V.in25;   // 2차 포탑 25분 전 (LCK 20분 3.0개 · 25분 5.3개)
       return st.kind === 'tower' && st.i === 1 && m < 14 ? .6 : deep && m < 23 ? this.G1 : deep && m < 28 ? (this.V35 ? .8 : this.G2) : st.kind === 'tower' && st.i === 0 && m >= 14 ? this.TW_OUT : 1;   // 방패가 떨어진 외곽 포탑은 무르다
@@ -312,6 +312,8 @@ export const wavesPart: any = (env: Dict) => {
       const wait = nx ? g.t - W[k].t0 : 0;
       const giveUp = () => { W[k] = { t0: g.t, last: 0, give: g.t + 60 }; S.alive(g, k).filter((p: MatchPlayer) => S.dist(p.pos, st.pos) <= 30).forEach((p: MatchPlayer) => S.retreat(g, p, 24)); };
       if (atk.length < 2) return false;
+      // v3.5: 라인 포탑은 상대가 둘 이상 죽고 수비가 없을 때만 미니언 없이 친다. 아니면 웨이브를 기다린다 (예전에는 이길 것 같으면 그냥 몸으로 들어가 '포탑에 꼬라박는다' — 피드백)
+      if (S.V35 && st.kind === 'tower' && (def.length || atk.length < 3 || g.pl.filter((q: MatchPlayer) => q.side === o && q.dead).length < 2)) return false;
       const tanked = S.minNear(g, k, st.pos, S.TW_R + .5).reduce((a: any, w: any) => a + w.n, 0) >= 2;
       const tw = (tanked ? .25 : .75) * (st.kind === 'nexusT' || st.i >= 1 ? 1.15 : 1);
       const pw = C.pWin(g, atk, def, -tw), ag = (({ safe: .05, norm: 0, aggr: -.05 }) as Dict)[g.side[k]!.ins.aggr] || 0;

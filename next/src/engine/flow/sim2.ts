@@ -311,7 +311,7 @@ export const sim2Part: any = (env: Dict) => {
         const B = mem.filter((p: MatchPlayer) => p.side === 'B' && !p.fled), R = mem.filter((p: MatchPlayer) => p.side === 'R' && !p.fled);
         // 추격: 한쪽이 다 빠졌는데 체력이 바닥난 채 도망가는 상대가 가까우면 잠깐(5초) 쫓는다 — 쫓아가도 질 싸움이 아닐 때만
         let chase = null;
-        const CH = this.CH3;   // v3: 추격을 조금 더 길게 · 벽 뒤로 막 돌아간 상대도 (보이지 않아도 3칸 안이면)
+        const CH = S.V35 ? this.CH35 : this.CH3;   // v3: 추격을 조금 더 길게 · 벽 뒤로 막 돌아간 상대도 (보이지 않아도 3칸 안이면)
         if ((!B.length || !R.length) && (B.length || R.length) && g.t - f.t0 <= CH.t0) {
           const k = B.length ? 'B' : 'R', hunters = (k === 'B' ? B : R).filter((p: MatchPlayer) => p.hp > .25);
           const prey = g.pl.filter((q: MatchPlayer) => q.side !== k && q.fled === f.id && !q.dead && !q.recall && q.hp < CH.hp && hunters.some((p: MatchPlayer) => S.dist(p.pos, q.pos) < p.rng + 6 && (Rift.los(p.pos, q.pos) || S.dist(p.pos, q.pos) < p.rng + CH.see) && ((p.dive || 0) > g.t || !S.danger(g, p.side, q.pos, .6))));   // v3: 포탑 아래로 도망간 적은 다이브 허가가 있을 때만
@@ -355,6 +355,7 @@ export const sim2Part: any = (env: Dict) => {
       c.hit.forEach((q: MatchPlayer) => { const d = CStats.skillDmg(a, c.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) / c.n * this.mul(g, a, q, true) * this.sx(a), c.f, { far: c.far, tag: 'skill:' + c.key }); });
       if (--c.left <= 0 || !c.hit.length) { a.chan = null; if (!c.hit.length) a.castUntil = Math.min(a.castUntil || 0, g.tt + this.DT); }
     },
+    CH35: { t0: 35, hp: .45, see: 3, dur: 9 },   // v3.5 추격
     CH3: { t0: 35, hp: .3, see: 3, dur: 5 },   // v3 추격: 싸움 시작 뒤 몇 초까지 · 상대 체력 · 벽 뒤 몇 칸 · 최대 몇 초
     FIN3: [1.5, 1],
     RT3: .1,   // 100판 비교: 0.25초 걷기만 넣으면 킬 34.5 → 38.4, 후퇴를 0.1 일찍 하면 35.8                            // v3 마무리: [내 체력 > 받는 피해 × 이만큼, 내 1초 평타 × 이만큼 ≥ 적 체력]
@@ -366,7 +367,7 @@ export const sim2Part: any = (env: Dict) => {
       if (!p.tr4 || p.tr4T !== g.t) { p.tr4 = [[i / 4, [...p.pos], p.hp]]; p.tr4T = g.t; p.deadF = 0; }
       m.n = i + 1;
       if ((p.cc || 0) > g.tt || (p.castUntil || 0) > g.tt || p.chan) return;
-      const D = Sim.dist, chasing = f.chase && g.t - f.chase <= this.CH3.dur, foes = [...f.mem].filter((q: MatchPlayer) => q.side !== p.side && !q.dead && (q.fled !== f.id || chasing));   // 도망간 적은 추격 판단이 섰을 때만 쫓는다 (진형 · form과 같게)
+      const D = Sim.dist, chasing = f.chase && g.t - f.chase <= (Sim.V35 ? this.CH35 : this.CH3).dur, foes = [...f.mem].filter((q: MatchPlayer) => q.side !== p.side && !q.dead && (q.fled !== f.id || chasing));   // 도망간 적은 추격 판단이 섰을 때만 쫓는다 (진형 · form과 같게)
       let to = m.to;
       if (p.fled !== f.id && !(p.flank === f.id && g.t - f.t0 < 3)) {
         const tg = [p.kind === 'dive' ? p.dt : null, p.hitTo, p.ft].find((q: MatchPlayer) => q && foes.includes(q)) || foes.sort((a: any, b: any) => D(a.pos, p.pos) - D(b.pos, p.pos))[0];
@@ -645,7 +646,7 @@ export const sim2Part: any = (env: Dict) => {
         const a = S.alive(g, 'B').find((p: MatchPlayer) => p.role === role), b = S.alive(g, 'R').find((p: MatchPlayer) => p.role === role), lane = S.LANE_OF[role];
         if (g.t < 90 || !a || !b || a.tac === 'hold' || b.tac === 'hold' || a.recall || b.recall || a.tpCh || b.tpCh || S.dist(a.pos, b.pos) > 13 || S.distLane(a.pos, lane) > 5 || S.distLane(b.pos, lane) > 5) return;
         const pA = this.pWin(g, [a], [b]), edge = Math.abs(pA - .5), strong = pA > .5 ? a : b, weak = strong === a ? b : a;
-        const go = this.TRADE0 * S.agr(g) * Math.max((a.fx || {}).trade || 1, (b.fx || {}).trade || 1) * (strong.tac === 'press' ? 1.5 : 1) * (1 + this.A(strong, 'laning') * .3)
+        const go = (S.V35 ? this.TRADE35 : this.TRADE0) * S.agr(g) * Math.max((a.fx || {}).trade || 1, (b.fx || {}).trade || 1) * (strong.tac === 'press' ? 1.5 : 1) * (1 + this.A(strong, 'laning') * .3)
           + Math.max(0, edge - .12) * .6 * (weak.hp < .5 ? 1.6 : 1);
         if (g.r() > go) return;
         const press = (a.tac === 'press' ? 3 : 0) - (b.tac === 'press' ? 3 : 0) + ((a.fx || {}).duel || 0) - ((b.fx || {}).duel || 0), muE = (a.mu.wr - .5) * 25;
@@ -654,7 +655,7 @@ export const sim2Part: any = (env: Dict) => {
       const bb = S.near(g, 'B', Rift.lane('bot', .5), 60).filter((p: MatchPlayer) => ['BOT', 'SUP'].includes(p.role)), rb = S.near(g, 'R', Rift.lane('bot', .5), 60).filter((p: MatchPlayer) => ['BOT', 'SUP'].includes(p.role));
       if (g.t >= 90 && bb.length && rb.length && S.dist(bb[0].pos, rb[0].pos) < 13 && S.distLane(bb[0].pos, 'bot') < 5) {
         const pB = this.pWin(g, bb, rb), edge = Math.abs(pB - .5), weakHp = Math.min(...(pB > .5 ? rb : bb).map((p: MatchPlayer) => p.hp));
-        if (g.r() < this.TRADE0 * .9 * S.agr(g) + Math.max(0, edge - .12) * .6 * (weakHp < .5 ? 1.6 : 1)) S.fightAt(g, [(bb[0].pos[0] + rb[0].pos[0]) / 2, (bb[0].pos[1] + rb[0].pos[1]) / 2], 10, { where: '바텀' });
+        if (g.r() < (S.V35 ? this.TRADE35 : this.TRADE0) * .9 * S.agr(g) + Math.max(0, edge - .12) * .6 * (weakHp < .5 ? 1.6 : 1)) S.fightAt(g, [(bb[0].pos[0] + rb[0].pos[0]) / 2, (bb[0].pos[1] + rb[0].pos[1]) / 2], 10, { where: '바텀' });
       }
     },
     // 라인 견제 (1초마다, 14분 전): 사거리가 길수록 · 라인전 능력치가 높을수록 자주 친다. 견제로는 죽지 않는다(체력 18% 아래로는 안 깎음) — 마무리는 교전으로
@@ -727,7 +728,8 @@ export const sim2Part: any = (env: Dict) => {
     },
     CONTACT_GO3: .78,
     EVEN35: .2,    // v3.5: EVEN3 대신 (14~25분 비슷한 힘끼리 붙을 확률)
-    GO35: .72,     // v3.5: CONTACT_GO3 대신 (귀환 · 후퇴가 늘어 줄어든 킬을 되돌린다)
+    GO35: .66,     // v3.5: CONTACT_GO3 대신 (귀환 · 후퇴가 늘어 줄어든 킬을 되돌린다)
+    CATCH35: { b: .4, t: .35 },   // v3.5: CATCH3 대신
     KILL35: .5,   // v3.5: 빈사 상대를 봤을 때 잡으러 붙을 확률 추가
     EVEN3: 0,   // v3 14~25분: 비슷한 힘끼리 마주쳤을 때 붙을 확률
     CATCH3: { b: .24, t: .24 },   // v3 14분 이후: 밀리는 쪽이 빠지다 잡힐 확률 (기본 · 붙을 수단이 있을 때 추가). .06/.14는 14~25분 킬 6.3 (LCK 11) → 9.5   // v3: 마주쳤을 때 들어가는 기준 승률. .9는 거의 이길 때만 싸워 14~25분 킬이 LCK의 절반(5.1 vs 11.0) → 경기가 늘어졌다
@@ -763,7 +765,7 @@ export const sim2Part: any = (env: Dict) => {
           if (!hs.length || !ws.length) continue;   // 앞에서 친 평타로 한쪽이 죽었거나(v3 1타씩) 묶여서 빠진 경우
           if (!home(wk)) {
             const tool = hs.some((q: MatchPlayer) => this.kit(q).some((x: any) => (['dash', 'init'].includes(x.kind) || ['stun', 'up', 'pull'].includes(x.cc)) && this.ready(g, q, x) && this.range(q, x) >= S.dist(q.pos, ws[0].pos)));
-            const C3 = m >= 14 ? this.CATCH3 : null, catchP = (C3 ? C3.b : .06) + (tool ? (C3 ? C3.t : .14) : 0) - ws.reduce((s2: any, q: MatchPlayer) => s2 + this.A(q, 'mapAwareness'), 0) / Math.max(1, ws.length) * .12 + (ws.some((q: MatchPlayer) => (q.slow || 0) > g.t) ? .15 : 0);
+            const C3 = m >= 14 ? (S.V35 ? this.CATCH35 : this.CATCH3) : null, catchP = (C3 ? C3.b : .06) + (tool ? (C3 ? C3.t : .14) : 0) - ws.reduce((s2: any, q: MatchPlayer) => s2 + this.A(q, 'mapAwareness'), 0) / Math.max(1, ws.length) * .12 + (ws.some((q: MatchPlayer) => (q.slow || 0) > g.t) ? .15 : 0);
             ws.forEach((q: MatchPlayer) => S.retreat(g, q, 14)); this.cede(g, wk, at);
             if (g.r() > catchP + (kill && hs.includes(a) ? this.KILL35 : 0)) continue;
           } }
