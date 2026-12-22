@@ -3,6 +3,7 @@
 //   Results 보강(옛 season.js 끝)은 results 모듈이 생기면 그쪽으로 · Views(화면 등록)는 10단계에서 화면 모듈로
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 import type { Dict } from '../engine/types';
+import { showRegister, showSwiss } from '../ui/react';
 import { flags } from './flags';
 import { recordsRate, recordsChampions } from './records';
 let $: any = {};
@@ -702,6 +703,10 @@ export const Swiss: Dict = {
     if (this.set(po[6], lo(po[4]), w(po[5]))) ch = true; if (this.set(po[7], w(po[4]), w(po[6]))) ch = true;
     return ch;
   },
+  // 추첨 화면에 나오는 대회 (추첨한 라운드가 있는 것) · 지금 볼 대회: 고른 것 → 가장 최근 것
+  cur: null, sel: null,
+  drawn() { const S = this.st(); return $.Schedule.events.filter((e: any) => this.CFG[e.base] && S[e.id] && S[e.id].rounds.length); },
+  current() { const evs = this.drawn().sort((a: any, b: any) => b.start.localeCompare(a.start)); return evs.find((e: any) => e.id === this.cur) || evs[0] || null; },
   // 추첨 소식: 우리 팀이 나가면 메시지, 아니면 뉴스
   notify(e: any, r: any) {
     const S = this.st()[e.id], mine = S.teams.some((t: any) => t.id === $.App.state.teamId), lab = r === 'qf' ? '8강 대진 추첨' : `${r}라운드 대진 추첨`;
@@ -936,37 +941,8 @@ export const Register: Dict = {
   },
 
   // ---------- 화면 ----------
-  async render(el: any) {
-    await Promise.all([$.Portal.ready, $.Results.load()]);
-    const evs = this.events(), seen = new Set(), list = evs.filter((e: any) => { const k = this.key(e); if (seen.has(k)) return false; seen.add(k); return true; });
-    if (!list.length) { el.innerHTML = `<div class="cr-page">${$.Career.head('국제대회 로스터 등록', '진출이 확정된 국제대회가 없습니다.')}</div>`; return; }
-    const e = list.find((x: any) => x.id === this.cur) || list[0]; this.cur = e.id;
-    const k = this.key(e), saved = this.st()[k], d = this.draftFor(k, saved), pool = this.pool(), locked = $.Clock.today() > this.deadline(e);
-    const opt = (r: any) => pool.filter((p: any) => p.role === r).map((p: any) => `<option value="${p.id}" ${d.starters[r] === p.id ? 'selected' : ''}>${$.UI.esc(p.name)} · OVR ${p.ovr || '-'}${p.level === 'cl' ? ' (2군)' : ''}</option>`).join('');
-    const subs = pool.filter((p: any) => !Object.values(d.starters).includes(p.id));
-    const ok = $.G.ROLES.every((r: any) => d.starters[r]) && (!this.needSub(e) || d.subs.length >= 1) && d.subs.length <= 2;
-    el.innerHTML = `
-      <div class="cr-page">
-        ${$.Career.head('국제대회 로스터 등록', `${$.UI.esc(this.name(e))} · 마감 ${$.Fmt.dayLabel(this.deadline(e))}${saved ? (saved.auto ? ' · 자동 등록됨' : ' · 등록 완료') : ''}. 주전 5명 + 후보 최대 2명${this.needSub(e) ? ' (월즈는 후보 1명 필수)' : ''}. 등록한 선수끼리는 마감 뒤에도 선수단 화면에서 주전을 바꾸면 그대로 출전합니다. 대회 기간에는 등록한 선수만 뛸 수 있습니다.`)}
-        ${list.length > 1 ? `<div class="seg rg-ev">${list.map((x: any) => `<button class="${x === e ? 'on' : ''}" data-e="${x.id}">${$.UI.esc(this.name(x))}</button>`).join('')}</div>` : ''}
-        <div class="cr-grid">
-          <div class="card"><div class="card-head"><h3>주전</h3></div>
-            ${$.G.ROLES.map((r: any) => `<label class="rg-row">${$.G.pos(r, true)}<select class="ch-sort rg-st" data-r="${r}" ${locked ? 'disabled' : ''}><option value="">— 선택 —</option>${opt(r)}</select></label>`).join('')}
-          </div>
-          <div class="card"><div class="card-head"><h3>후보 <small>${d.subs.length}명</small></h3></div>
-            ${subs.map((p: any) => `<label class="rg-row rg-sub"><input type="checkbox" value="${p.id}" ${d.subs.includes(p.id) ? 'checked' : ''} ${locked ? 'disabled' : ''}>${$.G.face(p, 'pl-ph xs')}${$.G.ovr(p)}<b>${$.UI.esc(p.name)}</b>${$.G.pos(p.role)}${p.level === 'cl' ? '<small>2군</small>' : ''}</label>`).join('') || '<p class="ms-none">후보로 올릴 선수가 없습니다. 2군에서 올리거나 영입하세요.</p>'}
-          </div>
-        </div>
-        <div class="card rg-foot"><span class="cr-dim">${ok ? '등록 요건을 채웠습니다.' : this.needSub(e) && !d.subs.length ? '월즈는 후보 1명 이상을 등록해야 합니다.' : '포지션마다 주전을 고르고, 후보는 2명까지입니다.'}</span>
-          ${locked ? '<b>마감됨</b>' : `<button class="btn-ghost rg-auto">지금 주전으로 채우기</button><button class="btn-primary rg-save" ${ok ? '' : 'disabled'}>등록</button>`}</div>
-      </div>`;
-    const ev = $.$('.rg-ev', el); if (ev) ev.onclick = (x: any) => { const b = x.target.closest('button'); if (b) { this.cur = b.dataset.e; this.render(el); } };
-    if (locked) return;
-    $.$$('.rg-st', el).forEach((s: any) => s.onchange = () => { d.starters[s.dataset.r] = s.value || null; d.subs = d.subs.filter((id: any) => id !== s.value); this.render(el); });
-    $.$$('.rg-sub input', el).forEach((c: any) => c.onchange = () => { d.subs = c.checked ? [...d.subs, c.value] : d.subs.filter((id: any) => id !== c.value); this.render(el); });
-    $.$('.rg-auto', el).onclick = () => { Object.assign(d, JSON.parse(JSON.stringify(this.autoPick()))); this.render(el); };
-    $.$('.rg-save', el).onclick = () => { this.st()[k] = { starters: { ...d.starters }, subs: [...d.subs] }; delete this._d[k]; $.UI.toast(`${this.name(e)} 로스터를 등록했습니다`); this.render(el); };
-  },
+  async render(el: any) { await Promise.all([$.Portal.ready, $.Results.load()]); showRegister(el, this); },
+  save(k: any, d: any) { this.st()[k] = { starters: { ...d.starters }, subs: [...d.subs] }; delete this._d[k]; },
   _d: {},
   draftFor(k: any, saved: any) { return (this._d[k] ||= JSON.parse(JSON.stringify(saved ? { starters: saved.starters, subs: saved.subs } : this.autoPick()))); },
 };
@@ -1021,59 +997,7 @@ $.Engine.on((today: any) => { Season.process(today); });
 }
 // js/swiss.js 자리
 export function install2() {
-// ---------- 추첨 화면 (경기 > 스위스 추첨): 라운드를 고르면 추첨을 한 장면씩 다시 보여 준다 ----------
-Object.assign(Swiss, {
-  // 지금 볼 대회: 진행 중이거나 가장 최근에 추첨한 스위스 대회
-  current() {
-    const S = this.st(), evs = $.Schedule.events.filter((e: any) => this.CFG[e.base] && S[e.id] && S[e.id].rounds.length).sort((a: any, b: any) => b.start.localeCompare(a.start));
-    return evs.find((e: any) => e.id === this.cur) || evs[0] || null;
-  },
-  logo(id: any, big?: any) { const t = $.Schedule.team(id); return t ? $.G.team(t, big ? 'sm' : 'xs') : ''; },
-  render(el: any) {
-    const e = this.current();
-    if (!e) { el.innerHTML = `<div class="cr-page">${$.Career.head('스위스 추첨', '아직 추첨한 스위스 스테이지가 없습니다. 월즈 · LCS Lock-In이 시작되면 라운드마다 여기서 추첨을 볼 수 있습니다.')}</div>`; return; }
-    const S = this.st()[e.id], R = this.records(e, S), list = [...S.rounds.map((rd: any, i: any) => ({ k: 'r' + (i + 1), lab: `${i + 1}라운드`, rd })), ...(S.qf ? [{ k: 'qf', lab: '8강', rd: S.qf }] : [])];
-    const sel = list.find((x: any) => x.k === this.sel) || list[list.length - 1]; this.sel = sel.k;
-    const evs = $.Schedule.events.filter((x: any) => this.CFG[x.base] && this.st()[x.id] && this.st()[x.id].rounds.length);
-    el.innerHTML = `<div class="cr-page">
-      ${$.Career.head(`${e.label} · 스위스 추첨`, '같은 전적끼리 추첨합니다. 이미 맞붙은 상대(1라운드는 같은 리그)가 뽑히면 무효로 하고 다시 뽑습니다.')}
-      ${evs.length > 1 ? `<div class="seg sw-ev">${evs.map((x: any) => `<button class="${x === e ? 'on' : ''}" data-e="${x.id}">${$.UI.esc(x.label)}</button>`).join('')}</div>` : ''}
-      <div class="sw-tabs">${list.map((x: any) => `<button class="${x === sel ? 'on' : ''}" data-k="${x.k}">${x.lab}</button>`).join('')}<button class="btn-ghost btn-sm sw-replay">↻ 다시 보기</button></div>
-      <div class="sw-stage">${sel.rd.pools.map((p: any, i: any) => `<div class="card sw-pool" data-i="${i}"><div class="card-head"><h3>${$.UI.esc(/^\d/.test(p.key) ? p.key + ' 묶음' : p.key)}</h3><small>${p.pairs.length}경기</small></div>
-        <div class="sw-pot"></div><div class="sw-msg"></div><div class="sw-pairs"></div></div>`).join('')}</div>
-      <div class="card"><div class="card-head"><h3>전적</h3></div><div class="sw-rec">${S.teams.slice().sort((a: any, b: any) => (R[b.id].w - R[b.id].l) - (R[a.id].w - R[a.id].l) || R[b.id].w - R[a.id].w).map((t: any) => { const x = R[t.id], C = this.CFG[e.base], st = x.w >= C.W ? 'q' : x.l >= C.L ? 'x' : '';
-        return `<span class="sw-r ${st}">${this.logo(t.id)}<b>${$.UI.esc(this.T(t.id))}</b><i>${x.w}-${x.l}</i></span>`; }).join('')}</div></div>
-    </div>`;
-    el.querySelectorAll('.sw-tabs [data-k]').forEach((b: any) => b.onclick = () => { this.sel = b.dataset.k; this.render(el); });
-    el.querySelectorAll('.sw-ev [data-e]').forEach((b: any) => b.onclick = () => { this.cur = b.dataset.e; this.sel = null; this.render(el); });
-    el.querySelector('.sw-replay').onclick = () => this.play(el, sel, e, true);
-    const key = e.id + ':' + sel.k, seen = ($.App.state.swissSeen ||= {});
-    this.play(el, sel, e, !seen[key]); seen[key] = 1;
-  },
-  // 연출: 묶음마다 남은 팀(항아리)에서 한 팀 → 상대를 뽑는다. 무효면 빨갛게 표시하고 되돌린다
-  play(el: any, sel: any, e: any, anim: any) {
-    clearTimeout(this._tm);
-    const pools = [...el.querySelectorAll('.sw-pool')], q: any[] = [];
-    sel.rd.pools.forEach((p: any, i: any) => {
-      const box = pools[i], left = new Set(p.pairs.flat());
-      const pot = () => { box.querySelector('.sw-pot').innerHTML = [...left].map((id: any) => `<span class="sw-ball">${this.logo(id)}${$.UI.esc(this.T(id))}</span>`).join('') || '<small class="cr-dim">추첨 끝</small>'; };
-      box.querySelector('.sw-pairs').innerHTML = ''; box.querySelector('.sw-msg').innerHTML = ''; pot();
-      p.steps.forEach((s: any) => {
-        q.push(() => { box.querySelector('.sw-msg').innerHTML = `${this.logo(s.a, 1)} <b>${$.UI.esc(this.T(s.a))}</b> 추첨 …`; });
-        q.push(() => {
-          if (s.void) { box.querySelector('.sw-msg').innerHTML = `${this.logo(s.a, 1)} <b>${$.UI.esc(this.T(s.a))}</b> vs ${this.logo(s.b, 1)} <b>${$.UI.esc(this.T(s.b))}</b> <em class="sw-void">무효 — ${$.UI.esc(p.why || '이미 맞붙음')}, 다시 추첨</em>`; return; }
-          left.delete(s.a); left.delete(s.b); pot();
-          box.querySelector('.sw-msg').innerHTML = `${this.logo(s.a, 1)} <b>${$.UI.esc(this.T(s.a))}</b> vs ${this.logo(s.b, 1)} <b>${$.UI.esc(this.T(s.b))}</b> <em class="sw-ok">확정</em>`;
-          box.querySelector('.sw-pairs').insertAdjacentHTML('beforeend', `<div class="sw-pair ${[s.a, s.b].includes($.App.state.teamId) ? 'me' : ''}">${this.logo(s.a)}<b>${$.UI.esc(this.T(s.a))}</b><span>vs</span><b>${$.UI.esc(this.T(s.b))}</b>${this.logo(s.b)}</div>`);
-        });
-      });
-    });
-    if (!anim) { q.forEach((f: any) => f()); return; }
-    const run = (i: any) => { if (i >= q.length || !el.isConnected) return; q[i](); this._tm = setTimeout(() => run(i + 1), i % 2 ? 650 : 900); };
-    run(0);
-  },
-} as Dict);
-$.Views['match-swiss'] = (el: any) => Swiss.render(el);
+$.Views['match-swiss'] = (el: any) => showSwiss(el, Swiss);
 }
 // js/kespa.js 자리
 export function install3() {

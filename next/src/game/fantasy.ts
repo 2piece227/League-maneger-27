@@ -2887,7 +2887,7 @@ export function install5() {
     }
     // 경기 화면 진행(Live)도 공유 패치 수치로 계산: 예전에는 미리 계산만 공유값, 중계는 각자 로컬 패치값이라 같은 판 결과가 갈렸음
     if (typeof $.Sim !== 'undefined' && $.Sim.step) { const st = $.Sim.step; $.Sim.step = function (g: any) { return g && g.S && g.S.online && !Online.simOn ? Online.sim(() => st.apply(this, arguments)) : st.apply(this, arguments); }; }
-    const tv = $.Draft.tacticsView; $.Draft.tacticsView = function (el: any, S: any) { if (!S || !S.online) return tv.apply(this, arguments); Online.sim(() => tv.call(this, el, S)); Online.tacPost(el); };
+    const tv = $.Draft.tacticsView; $.Draft.tacticsView = function (el: any, S: any) { if (!S || !S.online) return tv.apply(this, arguments); Online.sim(() => tv.call(this, el, S, Online.tacInfo())); };
     const cr = $.Draft.coachR; $.Draft.coachR = function (S: any, k: any) { return S && S.online ? 10 : cr.apply(this, arguments); };   // 온라인: 코치 없이 같은 기준
     const lf = $.Live.finish; $.Live.finish = function () { const g = this.g; if (g && g.S && g.S.online) return Online.liveOver(g); return lf.apply(this, arguments); };
   };
@@ -2931,7 +2931,7 @@ export function install5() {
       const b = this.blueSlot(), teams: Dict = { B: 'ol-' + b, R: 'ol-' + (b === 1 ? 2 : 1) };
       const S = $.Draft.make({ series: M!.series, teams, us: this.slot === b ? 'B' : 'R', mode: 'direct' });
       S.id = `ol:${this.room.seed}:${M!.set}`; S.online = true; S.game = M!.set; if (!this.room.rules.fearless) S.fearless = [];
-      M!.S = S; this.dsel = null; this.drole = null; $.Draft.sel = null; $.Draft.sels = []; $.Draft.q = ''; $.Draft.roleF = 'ALL'; this.turnAt = Date.now();
+      M!.S = S; this.dsel = null; this.drole = null; $.Draft.sel = null; $.Draft.q = ''; $.Draft.roleF = 'ALL'; this.turnAt = Date.now();
       try { $.Draft.overlay(this.introHtml(), 2400); } catch (e: any) {}
       this.stageDraw(true);
     },
@@ -2953,7 +2953,7 @@ export function install5() {
       if (!$.Champions.byId[d.c] || $.Draft.taken(S).has(d.c)) return;
       try { this.sim(() => $.Draft.act(S, d.c, d.role || null)); } catch (e: any) { console.error('[online act]', e); }
       this.dsel = null; this.drole = null; this.turnAt = Date.now();
-      if ($.Draft.ORDER[d.step][1] === 'pick') { const k = $.Draft.ORDER[d.step][0]; try { $.Draft._reveal = [{ c: d.c, k, n: (S as any).picks[k].length }]; $.Draft.overlay($.Draft.revealHtml(S), 1700); } catch (e: any) {} $.Draft._reveal = null; }
+      if ($.Draft.ORDER[d.step][1] === 'pick') { const k = $.Draft.ORDER[d.step][0]; try { $.Draft.reveal(S, [{ c: d.c, k, n: (S as any).picks[k].length }], 1700); } catch (e: any) {} $.Draft._reveal = null; }
       if ((S as any).step >= $.Draft.ORDER.length) { (S as any).done = true; this.draftDone(); } else this.draftDraw();
     },
     // ---------- 밴픽 화면 ----------
@@ -3098,23 +3098,15 @@ export function install5() {
       const M = this.M, S = M!.S;
       if (!S.tactics || !S.tactics[S.us] || !S.tactics[S.us].plan) this.sim(() => $.Draft.initTactics(S));
       M!.tac = {}; M!.tacAt = Date.now(); M!.tacSent = false; $.Draft._swap = null;
-      try { const t0 = $.Draft.st; $.Draft.st = () => S; try { $.Draft.overlay($.Draft.doneHtml(S).replace('전술 회의로 넘어갑니다…', `전술 회의 ${this.TAC_TIME}초`), 2600); } finally { $.Draft.st = t0; } } catch (e: any) {}
+      try { const t0 = $.Draft.st; $.Draft.st = () => S; try { $.Draft.doneScreen(S, 2600, `전술 회의 ${this.TAC_TIME}초`); } finally { $.Draft.st = t0; } } catch (e: any) {}
       M!.sub = 'tac'; this.stageDraw(true);
       const early = M!.tacEarly && M!.tacEarly[M!.set]; if (early) Object.values(early).forEach((d: any) => this.tacIn(d));
     },
     tacDraw() { const b = this.stage && this.stage.querySelector('.ols-body'); if (!b || !this.M || (this.M as any).sub !== 'tac') return; $.Draft.tacticsView(b, (this.M as any).S); },
-    // 커리어 전술 화면을 온라인에 맞게: 타이머 · 확정 버튼 · 코치 이름 · 팀 툴팁
-    tacPost(el: any) {
-      const M = this.M; if (!M || (M as any).sub !== 'tac') return;
-      el.querySelectorAll('[data-tt]').forEach((x: any) => x.removeAttribute('data-tt'));
-      const ph = el.querySelector('.d2-ph'); if (ph) ph.innerHTML = `<span>전술 회의</span><em class="dr-timer od-tac-time on">${Math.max(0, Math.ceil(((M as any).tacAt + this.TAC_TIME * 1000 - Date.now()) / 1000))}</em>`;
-      const ch = el.querySelector('.t3-right .d2-ch-h'); if (ch) ch.innerHTML = '<div><b>전술 분석</b><small>두 조합을 비교한 조언입니다</small></div>';
-      const ft = el.querySelector('.dr-tac-foot'), opp = (M as any).S.us === 'B' ? 'R' : 'B';
-      if (ft) ft.innerHTML = (M as any).tacSent
-        ? `<span class="cr-dim">전술을 확정했습니다. ${(M as any).tac[opp] ? '' : $.UI.esc(this.seatName(opp)) + ' 님의 전술을 기다리는 중…'}</span><button class="btn-primary" disabled>확정 완료</button>`
-        : `<span class="cr-dim">★ 추천 · ${this.TAC_TIME}초 안에 확정하지 않으면 지금 고른 전술로 시작합니다${(M as any).tac[opp] ? ' · 상대는 확정했습니다' : ''}</span><button class="btn-ghost dr-rec">추천대로</button><button class="btn-primary od-tac-ok">전술 확정 ▶</button>`;
-      if ((M as any).tacSent) el.querySelectorAll('.t3-main button').forEach((x: any) => { x.disabled = true; });
-      if (!el._olTac) { el._olTac = 1; el.addEventListener('click', (e: any) => { if (e.target.closest('.od-tac-ok')) { e.stopPropagation(); this.tacSend(); } }, true); }
+    // 커리어 전술 화면을 온라인에 맞게: 타이머 · 확정 버튼 · 코치 자리 글 (ui/react/screens/DraftTactics.tsx OnlineTactics)
+    tacInfo() {
+      const M: any = this.M, opp = M.S.us === 'B' ? 'R' : 'B', left = Math.max(0, Math.ceil((M.tacAt + this.TAC_TIME * 1000 - Date.now()) / 1000));
+      return { left, low: false, limit: this.TAC_TIME, sent: !!M.tacSent, ready: !!M.tac[opp], opp: this.seatName(opp), send: () => this.tacSend() };
     },
     tacPack(k: any, T: any) { const S = this.M!.S; return { set: this.M!.set, k, T: JSON.parse(JSON.stringify({ ...T, ins: $.Draft.insOf(T) })), picks: S.picks[k].map((x: any) => ({ c: x.c, role: x.role, pid: x.pid })) }; },
     tacSend(by?: any) {
@@ -3202,8 +3194,8 @@ export function install5() {
       const g = $.Live.g, el = $.Live.el;
       if ((M as any).skip) { if (!g.over) { const sk = el.querySelector('.lv-skip'); if (sk) sk.click(); } return; }
       const s = (M as any).spd || 1; if ($.Live.speed !== s) { $.Live.acc = ($.Live.acc || 0) * $.Live.speed / s; $.Live.speed = s; }
-      el.querySelectorAll('.lv-speed button').forEach((b: any) => b.classList.toggle('on', +b.dataset.s === s));
-      if (!g.over) { $.Live.playing = !(M as any).pz; const pb = el.querySelector('.lv-pause'); if (pb) pb.textContent = (M as any).pz ? '방장이 일시정지' : '일시정지'; }
+      if (!g.over) { $.Live.playing = !(M as any).pz; $.Live.pauseText = (M as any).pz ? '방장이 일시정지' : '일시정지'; }
+      $.Live.signal('ctl');
     },
     liveStop() { try { $.Live.playing = false; clearInterval($.Live.timer); cancelAnimationFrame($.Live.raf); } catch (e: any) {} },
     // 세트 끝: 방장 결과가 있으면 그것으로 기록
