@@ -78,10 +78,11 @@ function Slot({ tag, k, data, redraw }: { tag: string; k: string; data: Game; re
 }
 
 export function SettingsPage({ settings, toTitle }: { settings: Game; toTitle: () => void }) {
+  const redraw = useRedraw();
   return (
     <div className="cr-page st-page">
       <PageHead title="게임 설정" sub="바꾸면 바로 저장돼요. 게임 설정은 이 기기에 적용되고, 계정 · 로그인은 아래에서 관리합니다." />
-      <div id="st-set"><Settings game={useGame()} settings={settings} options={{ career: 1, toTitle }} /></div>
+      <div id="st-set"><Settings game={useGame()} settings={settings} options={{ career: 1, toTitle, redraw }} /></div>
     </div>
   );
 }
