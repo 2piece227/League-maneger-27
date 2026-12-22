@@ -14,12 +14,14 @@ const AP26 = {
     SUP: ['keria', 'on', 'duro'],
   },
   // 2026년 소속팀으로 고정 (선수 데이터가 2027년 팀으로 바뀌어도 카드는 그대로)
-  TEAM: { 'hanwha-life-esports': ['zeus'], 'gen-g': ['kiin', 'canyon', 'chovy', 'ruler', 'duro'], 'bilibili-gaming': ['bin-chen-ze-bin', 'xun', 'knight-zhuo-ding', 'viper-park-do-hyeon', 'on'], 't1': ['oner', 'faker', 'peyz', 'keria'] },
+  TEAM: { 'hanwha-life-esports': ['zeus', 'kanavi', 'zeka-kim-geon-woo', 'gumayusi', 'delight'], 'gen-g': ['kiin', 'canyon', 'chovy', 'ruler', 'duro'], 'bilibili-gaming': ['bin-chen-ze-bin', 'xun', 'knight-zhuo-ding', 'viper-park-do-hyeon', 'on'], 't1': ['oner', 'faker', 'peyz', 'keria'],
+    'dplus-kia': ['siwoo', 'showmaker', 'smash-shin-geum-jae', 'career'], 'kt-rolster': ['perfect-lee-seung-min'], 'anyone-s-legend': ['tarzan-lee-seung-yong'] },
   OVR: { 1: 104, 2: 102, 3: 100 },
   // NOMINATED 선수 id (예: ['showmaker', 'gumayusi']). OVR은 NOM_OVR 범위에서 무작위 — 선수 id로 정해져 새로고침 · 기기가 달라도 같은 값
-  NOM: [], NOM_OVR: [85, 95],
+  NOM: ['siwoo', 'perfect-lee-seung-min', 'kanavi', 'tarzan-lee-seung-yong', 'zeka-kim-geon-woo', 'showmaker', 'gumayusi', 'smash-shin-geum-jae', 'delight', 'career'], NOM_OVR: [85, 95],
   nomOvr(pid) { let h = 2166136261; for (const x of 'ap26:' + pid) h = Math.imul(h ^ x.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; const [a, b] = this.NOM_OVR; return a + (h >>> 0) % (b - a + 1); },
-  OVR_OF: {},                        // 선수마다 다르게 줄 때: { chovy: 103 }
+  // 선수마다 직접 정한 OVR (여기 없는 NOMINATED만 위 범위에서 무작위) — 2026-12-22 확정
+  OVR_OF: { siwoo: 95, 'perfect-lee-seung-min': 94, kanavi: 95, 'tarzan-lee-seung-yong': 94, 'zeka-kim-geon-woo': 95, showmaker: 94, gumayusi: 95, 'smash-shin-geum-jae': 94, delight: 95, career: 94 },
   // 1 ~ 3위: 전용 미니페이스온 (assets/img/ap26, 배경 투명). 파일을 넣고 여기 한 줄 적으면 된다 — 아직 없으면 현역 카드 사진으로 대신한다
   // NOMINATED: 항상 현역(LIVE) 카드 사진 그대로
   PHOTO: { zeus: 'zeus.webp', canyon: 'canyon.webp', chovy: 'chovy.webp', 'viper-park-do-hyeon': 'viper.webp', keria: 'keria.webp',
@@ -58,7 +60,7 @@ const AP26 = {
   DIR: 'assets/img/ap26/',
   // 팩 연출: 가장 좋은 카드가 AP26이면 전광판 뒷배경 · 색 · 음악이 AP26으로 바뀐다 (css/ap26.css .pk-stage.ap)
   //   BGM: 음악 파일 경로 또는 'sc:사운드클라우드 곡@시작 초'. 비어 있으면 상점 음악
-  BG: 'assets/img/packs/bg-ap26.webp', BGM: '',
+  BG: 'assets/img/packs/bg-ap26.webp', BGM: 'assets/sfx/packs/ap26-know-my-name.mp3',   // Know My Name ft. True Damage — 25초부터 80초
   // 관리자 전용 팩: OPEN과 상관없이 AP26 전원(+ NOMINATED)이 같은 확률
   PACK: { id: 'adm-ap26', g: 'admin', apOnly: 1, flat: 1, name: 'AP26 동일 확률 팩', n: 1, price: 1000, mid: 101, k: 3, skin: 'k-ap', desc: '모든 AP26 같은 확률' },
 
@@ -119,7 +121,7 @@ const AP26 = {
     cands(pk) { return pk.apOnly ? this.pool().ap : P.cands.call(this, pk); },
     play(pk, cards, done) {
       const best = pk.scout ? cards.reduce((a, c) => (c.ovr > a.ovr ? c : a), cards[0]) : cards[0], on = !!(best && best.ap);
-      AP26._play = on; if (on) this.preImg(AP26.BG);
+      AP26._play = on; if (on) { this.preImg(AP26.BG); if (AP26.BGM && !AP26.BGM.startsWith('sc:') && !AP26._pre && !PackFX.muted()) { AP26._pre = new Audio(); AP26._pre.preload = 'auto'; AP26._pre.src = AP26.BGM; } }   // 음악은 처음 열 때 미리 받아 둔다
       const r = P.play.call(this, pk, cards, done);
       if (on) { const L = document.querySelectorAll('.pk-stage'); if (L.length) L[L.length - 1].classList.add('ap'); }
       return r;
@@ -149,6 +151,7 @@ const AP26 = {
       };
     }
     const S = Fantasy.SEASONS.find(x => x.id === 'allpro26');
+    if (S) S.slots = 15 + AP26.NOM.length;
     if (S && AP26.OPEN) { delete S.soon; S.cards = () => Packs.pool().ap; S.key = c => 'AP26:' + c.id; }
   }
 }
