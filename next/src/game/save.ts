@@ -183,6 +183,12 @@ export const SaveSystem: Dict = {
   // 지금 커리어의 저장 칸
   mine() { const id = this.cid(); return this.careers().find((c: any) => c.cid === id) || { cid: id, saves: [] }; },
 
+  // 저장 시각: 이 커리어의 마지막 저장보다 언제나 늦게 (시계가 늦은 기기에서 받은 저장을 이어서 해도 '이어하기'가 방금 한 것을 고르게)
+  stamp(st: Dict) {
+    const now = new Date().toISOString(), id = !st.fantasy && this.cid(), M = this.metas();
+    const top = Object.keys(M).reduce((a: string, k) => { const p = this.parse(k); return p && (st.fantasy ? k === this.FZ : p.cid === id) && (M[k].savedAt || '') > a ? M[k].savedAt : a; }, '');
+    return top >= now ? new Date(Date.parse(top) + 1).toISOString() : now;
+  },
   // 저장에 넣을 상태 (설정은 제외)
   snapshot() {
     const { settings, ...state } = $.App.state;
@@ -190,7 +196,7 @@ export const SaveSystem: Dict = {
     const m = state.manager || {};
     return {
       version: this.VERSION,
-      savedAt: new Date().toISOString(),
+      savedAt: this.stamp(state),
       date: $.Clock.today(),
       label: `${state.fantasy ? '[판타지] ' : stateYear(state) ? `[레거시 ${stateYear(state)}] ` : ''}${m.displayName || m.name || '감독'} · ${team ? team.name : '팀 없음'}`, fantasy: !!state.fantasy, ...(stateYear(state) && { legacy: stateYear(state) }),
       team: team ? { id: team.id, short: team.short, logo: team.logo, league: team.league } : null,
@@ -392,6 +398,8 @@ export const Backup: Dict = {
 };
 
 // ---------- js/cloudsave.js ----------
+type Cell = { slot: string; rev?: string; meta?: Dict | null };   // 계정의 저장 칸 하나 (worker.js saveInfo)
+const emsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export const CloudSave: Dict = {
   GAP: 60 * 1000, _last: {}, _timer: {}, _pend: {}, _sync: null, _uid: null, state: '',
   ns() { return /github\.io$/.test(location.hostname) && !(window as any).LM_COPY ? 'dev' : /^(localhost|127\.)/.test(location.hostname) ? 'dev' : 'live'; },
@@ -411,7 +419,7 @@ export const CloudSave: Dict = {
   async req(path: any, opt: any = {}) {
     const tok = await this.token(); if (!tok) throw new Error('login');
     const r = await fetch(this.base() + path, { ...opt, headers: { ...(opt.headers || {}), Authorization: 'Bearer ' + tok } });
-    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || 'http' + r.status); }
+    if (!r.ok) { const e = await r.json().catch(() => ({})); throw Object.assign(new Error(e.error || 'http' + r.status), { cur: e.cur }); }
     return r;
   },
   async pack(d: any) {
@@ -425,58 +433,133 @@ export const CloudSave: Dict = {
     if (b[0] === 76) return JSON.parse($.LZString.decompressFromUint8Array(body));
     throw new Error('format');
   },
-  async list() { return (await (await this.req('?ns=' + this.ns())).json()).saves || []; },
-  async up(k: any) {
-    const d = Store.get(k), slot = this.slotOf(k), me = this.uid(); if (!d || !d.state || !slot || !me || !this.mine(k)) return false;
-    const meta: Dict = { k, label: d.label, date: d.date, savedAt: d.savedAt, team: d.team && d.team.short, fantasy: !!d.fantasy };
-    await this.req(`/${this.ns()}/${slot}`, { method: 'PUT', body: await this.pack(d), headers: { 'Content-Type': 'application/octet-stream', 'X-Save-Meta': encodeURIComponent(JSON.stringify(meta)) } });
-    this.claim(k, me); this._last[slot] = Date.now();
+  // 목록. 서버가 저장 번호를 주면(v 2) 번호로 맞추고, 아니면(예전 서버) 저장 시각으로 맞춘다
+  async list() { const j = await (await this.req('?ns=' + this.ns())).json(); this._v = j.v || 1; return j.saves || []; },
+  // 칸마다 마지막으로 맞춘 서버 번호: { 계정: { 칸: { rev, at(그때 이 기기 저장의 savedAt), dirty(그 뒤에 새로 저장한 키), try(올리는 중인 savedAt) } } }
+  REV: 'lm27.cloudRev',
+  revs() { try { return JSON.parse(localStorage.getItem(this.REV) || '{}') || {}; } catch (e) { return {}; } },
+  rec(slot: string, uid: string = CloudSave.uid() || '') { return (this.revs()[uid] || {})[slot] || null; },
+  setRec(slot: string, v: Dict | null, uid: string | null = CloudSave.uid()) { if (!uid) return; const R = this.revs(); (R[uid] ||= {}); if (v) R[uid][slot] = { ...R[uid][slot], ...v }; else delete R[uid][slot]; try { localStorage.setItem(this.REV, JSON.stringify(R)); } catch (e) {} },
+  // 같은 칸의 올리기 · 지우기는 차례대로 하나씩
+  _q: {},
+  run(slot: string, fn: () => Promise<unknown>) { const p = (this._q[slot] || Promise.resolve()).catch(() => {}).then(fn); this._q[slot] = p; return p; },
+  up(k: string, over?: string) { const slot = this.slotOf(k); return slot ? this.run(slot, () => this._up(k, slot, over)) : Promise.resolve(false); },
+  // over: 이 서버 번호 위에 덮어쓴다 (물어보고 고른 경우)
+  async _up(k: string, slot: string, over?: string) {
+    if (!over && Date.now() - (this._conf[slot] || 0) < this.ASK) throw new Error('conflict');   // 아직 고르지 않았다
+    if (!this._v) await this.list();
+    const d = Store.get(k), me = this.uid(); if (!d || !d.state || !me || !this.mine(k)) return false;
+    const meta = { k, label: d.label, date: d.date, savedAt: d.savedAt, team: d.team && d.team.short, fantasy: !!d.fantasy }, body = await this.pack(d);
+    const R = this.rec(slot, me), v2 = this._v >= 2, mineTry = R && R.try;
+    let base: string | null | undefined = over || (R && R.rev) || 'none', res: Dict | null = null;
+    if (v2 && (this.tombs()[me] || {})[slot] && !over) base = null;   // 지웠는데 아직 서버에 못 전한 칸: 새로 만든 것으로 덮는다
+    if (v2) this.setRec(slot, { try: d.savedAt }, me);
+    for (let i = 0; ; i++) {
+      try {
+        res = await (await this.req(`/${this.ns()}/${slot}`, { method: 'PUT', body, headers: { 'Content-Type': 'application/octet-stream', 'X-Save-Meta': encodeURIComponent(JSON.stringify(meta)), ...(v2 && base ? { 'X-Save-Base': base } : {}) } })).json();
+        break;
+      } catch (e) {
+        if (emsg(e) !== 'conflict' || i > 1) throw e;
+        const c = (e as { cur?: Cell }).cur, at = (c && c.meta && c.meta.savedAt) || '';
+        if (!c) base = 'none';                                              // 다른 기기에서 지운 칸: 새로 올린다
+        else if (at && (at === d.savedAt || at === mineTry)) base = c.rev;   // 내가 올렸는데 답을 못 받은 것
+        else if ((!R || !R.rev) && this.owner(k) === me && (d.savedAt || '') > at) base = c.rev;   // 번호가 생기기 전부터 이 계정 것이던 저장: 예전 방식대로 최근 것
+        else { this.ask(slot, k, c); throw e; }
+      }
+    }
+    this.claim(k, me); this._last[slot] = Date.now(); delete this._conf[slot];
+    if (v2 && res && res.rev) { const m = SaveSystem.metas()[k]; this.setRec(slot, { rev: res.rev, at: d.savedAt, try: null, ...(m && m.savedAt === d.savedAt ? { dirty: null } : {}) }, me); }
     const t = this.tombs(); if (t[me] && t[me][slot]) { delete t[me][slot]; this.setTombs(t); }   // 같은 칸에 새로 올렸으면 지울 표시도 없앤다
     return true;
   },
   // 계정 칸을 받아 원래 키 그대로 이 기기에 넣는다
-  async down(s: any) {
-    const d = await this.unpack(await (await this.req(`/${this.ns()}/${s.slot}`)).arrayBuffer());
-    if (!d || !d.state) return null;
+  async down(s: Cell) {
+    const me = this.uid(), r = await this.req(`/${this.ns()}/${s.slot}`), rev = r.headers.get('X-Save-Rev') || s.rev, d = await this.unpack(await r.arrayBuffer());
+    if (!d || !d.state || !me || me !== this.uid()) return null;
     const want = s.meta && s.meta.k, k = want && this.slotOf(want) === s.slot ? want : s.slot === 'fz' ? SaveSystem.FZ : SaveSystem.ckey(SaveSystem.cid(d.state), 'main');
+    // 이 기기의 다른 칸(자동 저장 등)이 시계상 더 늦으면 '이어하기'가 그쪽을 고른다 → 받은 것을 가장 최근으로
+    const c = s.slot !== 'fz' && SaveSystem.careers().find((x: Dict) => 'c-' + x.cid === s.slot), top = c && c.last && c.last.k !== k ? c.last.d.savedAt || '' : '';
+    if (top && top >= (d.savedAt || '')) d.savedAt = new Date(Date.parse(top) + 1).toISOString();
     if (!SaveSystem.put(k, d, true)) return null;
-    this.claim(k, this.uid()); return k;
+    this.claim(k, me); if (rev) this.setRec(s.slot, { rev, at: d.savedAt, dirty: null, try: null }, me);
+    return k;
   },
+  // 다른 기기에서 먼저 저장했다: 어느 쪽을 쓸지 묻는다. 고르기 전에는 어느 쪽도 지우지 않는다 (닫으면 10분 뒤 다시)
+  ASK: 10 * 60 * 1000, _conf: {},
+  ask(slot: string, k: string, c: Cell) {
+    if (Date.now() - (this._conf[slot] || 0) < this.ASK) return; this._conf[slot] = Date.now();
+    const x = SaveSystem.metas()[k] || {}, m = c.meta || {}, tm = (t?: string) => { const d = new Date(t || NaN); return isNaN(+d) ? '-' : `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+    const row = (n: string, v: Dict) => `<p><b>${n}</b><br>게임 날짜 ${$.UI.esc(v.date || '-')} · 저장 ${tm(v.savedAt)}</p>`;
+    $.UI.modal({
+      title: '다른 기기에서 한 저장이 있습니다',
+      body: `<p>${$.UI.esc(m.label || x.label || '')}</p>${row('이 기기', x)}${row('계정 (다른 기기)', m)}<p>고르지 않은 쪽은 사라집니다.</p>`,
+      actions: [
+        { label: '이 기기 것 쓰기', onClick: () => { delete this._conf[slot]; this.up(k, c.rev).then(() => $.UI.toast('이 기기 저장을 계정에 올렸습니다')).catch((e: unknown) => { if (emsg(e) !== 'conflict') { $.UI.toast('올리지 못했습니다. 잠시 뒤 다시 시도합니다'); this.queue(k); } }); } },
+        { label: '계정 것 쓰기', primary: true, onClick: () => { this.take(slot, c); } },
+      ],
+    });
+  },
+  // 계정 것을 받아 바꾼다. 하고 있던 판이면 그 저장으로 다시 들어간다
+  async take(slot: string, c: Cell) {
+    clearTimeout(this._timer[slot]); delete this._pend[slot];
+    try {
+      const k = await this.down({ ...c, slot }); if (!k) throw new Error('put');
+      delete this._conf[slot];
+      if (this.live() === slot) { const s = Store.get(k); $.App.careerActive = false; SaveSystem.restart({ state: s.state }); return; }   // careerActive를 먼저 꺼야 나가면서 옛 진행을 다시 저장하지 않는다
+      this.title(); $.UI.toast('계정의 저장을 불러왔습니다');
+    } catch (e) { delete this._conf[slot]; console.warn('[cloudsave] 받기', slot, emsg(e)); $.UI.toast('불러오지 못했습니다. 잠시 뒤 다시 시도합니다'); }
+  },
+  live() { return $.App.careerActive ? ($.App.state.fantasy ? 'fz' : 'c-' + SaveSystem.cid()) : null; },
+  title() { if (!$.App.careerActive && $.App.current && $.App.current.id === 'screen-title' && $.Screens.title && $.Screens.title.enter) $.Screens.title.enter(); },
   // 이 기기의 저장: 커리어마다 가장 최근 것 + 판타지
   local() {
     const out = SaveSystem.careers().map((c: any) => ({ k: c.last.k, slot: 'c-' + c.cid, d: c.last.d }));
     const f = SaveSystem.fantasy(); if (f) out.unshift({ k: SaveSystem.FZ, slot: 'fz', d: f });
     return out;
   },
+  // 마지막으로 맞춘 뒤 이 기기에서 더 진행했나
+  dirty(R: Dict, x: Dict) { return !!(R.dirty && SaveSystem.has(R.dirty)) || (x.d.savedAt || '') > (R.at || ''); },
   // 계정 ↔ 이 기기 맞추기
   sync() {
     if (this._sync) return this._sync;
     this._sync = (async () => {
       if (!this.ok()) return;
-      const me = this.uid(), live = $.App.careerActive ? ($.App.state.fantasy ? 'fz' : 'c-' + SaveSystem.cid()) : null;   // 지금 하고 있는 판은 받지 않는다 (덮어쓰면 진행이 사라진다)
+      const me = this.uid(), live = this.live();   // 지금 하고 있는 판은 받지 않는다 (덮어쓰면 진행이 사라진다)
       this.state = 'sync';
       const tb = this.tombs()[me] || {};
-      for (const s of Object.keys(tb)) { try { await this.req(`/${this.ns()}/${s}`, { method: 'DELETE' }); const u = this.tombs(); delete u[me][s]; this.setTombs(u); } catch (e: any) {} }
-      let C: any; try { C = (await this.list()).filter((s: any) => !(this.tombs()[me] || {})[s.slot]); } catch (e: any) { this.state = 'err'; console.warn('[cloudsave] 목록', e.message); return; }
+      for (const s of Object.keys(tb)) { try { await this.req(`/${this.ns()}/${s}`, { method: 'DELETE' }); const u = this.tombs(); delete u[me][s]; this.setTombs(u); } catch (e) {} }
+      let C: any; try { C = (await this.list()).filter((s: any) => !(this.tombs()[me] || {})[s.slot]); } catch (e) { this.state = 'err'; console.warn('[cloudsave] 목록', emsg(e)); return; }
       // 이 기기의 안 묶인 판타지(비로그인으로 한 것)는 계정에 판타지가 있으면 덮어쓰지 않고 보관해 둔다 (로그아웃하면 다시 나온다)
       if (live !== 'fz' && C.some((s: any) => s.slot === 'fz') && SaveSystem.has(SaveSystem.FZ) && !this.owner(SaveSystem.FZ)) SaveSystem.stash('_');
       const L = this.local(), byL = Object.fromEntries(L.map((x: any) => [x.slot, x])); let got = 0, put = 0;
       for (const s of C) {
         const x = byL[s.slot], cAt = (s.meta && s.meta.savedAt) || '';
+        const R = this._v >= 2 ? this.rec(s.slot, me) : null;
+        if (R && R.rev) {   // 서버본이 원본: 번호가 그대로면 둘 것이 없고, 바뀌었으면 받는다. 이 기기에도 안 올린 진행이 있으면 묻는다
+          if (R.rev === s.rev || (x && !this.mine(x.k))) continue;
+          if (cAt && cAt === R.try) { this.setRec(s.slot, { rev: s.rev, at: cAt, try: null }, me); continue; }
+          if (x && (s.slot === live || this.dirty(R, x))) { this.ask(s.slot, R.dirty || x.k, s); continue; }
+          if (s.slot === live) continue;
+          try { if (await this.down(s)) got++; } catch (e) { console.warn('[cloudsave] 받기', s.slot, emsg(e)); }
+          continue;
+        }
+        if (s.rev && x && (x.d.savedAt || '') === cAt && this.mine(x.k)) this.setRec(s.slot, { rev: s.rev, at: cAt, dirty: null }, me);
         if (s.slot === live) continue;
         if (x && (x.d.savedAt || '') === cAt) { if (this.mine(x.k)) this.claim(x.k, me); continue; }
         if (x && !(cAt > (x.d.savedAt || '') && this.mine(x.k))) continue;   // 이 기기가 더 최근이거나 다른 계정의 저장
-        try { if (await this.down(s)) got++; } catch (e: any) { console.warn('[cloudsave] 받기', s.slot, e.message); }
+        try { if (await this.down(s)) got++; } catch (e) { console.warn('[cloudsave] 받기', s.slot, emsg(e)); }
       }
       const cs = Object.fromEntries(C.map((s: any) => [s.slot, s]));
       for (const x of L) {
         if (!this.mine(x.k)) continue;
         const c = cs[x.slot], cAt = (c && c.meta && c.meta.savedAt) || '';
+        const R = this._v >= 2 ? this.rec(x.slot, me) : null;
+        if (R && R.rev) { if (this.dirty(R, x) && (!c || c.rev === R.rev)) { try { if (await this.up(R.dirty || x.k)) put++; } catch (e) { console.warn('[cloudsave] 올리기', x.slot, emsg(e)); } } continue; }
         if (!c && this.owner(x.k)) continue;   // 계정에 올렸던 것이 계정에 없으면 다른 기기에서 지운 것 — 되살리지 않는다 (이 기기 것은 그대로 둔다)
-        if (!c || (x.d.savedAt || '') > cAt) { try { if (await this.up(x.k)) put++; } catch (e: any) { console.warn('[cloudsave] 올리기', x.slot, e.message); } }
+        if (!c || (x.d.savedAt || '') > cAt) { try { if (await this.up(x.k)) put++; } catch (e) { console.warn('[cloudsave] 올리기', x.slot, emsg(e)); } }
       }
       this.state = 'ok'; this._uid = me;
-      if (got && !$.App.careerActive && $.App.current && $.App.current.id === 'screen-title' && $.Screens.title && $.Screens.title.enter) $.Screens.title.enter();
+      if (got) this.title();
       if (got || put) console.info(`[cloudsave] 계정과 맞춤: 받음 ${got} · 올림 ${put}`);
       if (got) $.UI.toast(`계정에 있던 저장 ${got}개를 불러왔습니다`, 3000);
     })().finally(() => { this._sync = null; });
@@ -484,24 +567,25 @@ export const CloudSave: Dict = {
   },
   // 이 기기에서 지운 저장은 계정에서도 지운다 (연결이 안 되면 기억해 두었다가 다음에 맞출 때)
   TOMB: 'lm27.cloudDel',
-  tombs() { try { return JSON.parse(localStorage.getItem(this.TOMB) || '{}') || {}; } catch (e: any) { return {}; } },
-  setTombs(t: any) { try { localStorage.setItem(this.TOMB, JSON.stringify(t)); } catch (e: any) {} },
+  tombs() { try { return JSON.parse(localStorage.getItem(this.TOMB) || '{}') || {}; } catch (e) { return {}; } },
+  setTombs(t: any) { try { localStorage.setItem(this.TOMB, JSON.stringify(t)); } catch (e) {} },
   forget(slot: any) {
     const me = this.uid(); if (!me) return; const t = this.tombs(); (t[me] ||= {})[slot] = 1; this.setTombs(t);
-    clearTimeout(this._timer[slot]); delete this._pend[slot];
-    this.req(`/${this.ns()}/${slot}`, { method: 'DELETE' }).then(() => { const u = this.tombs(); if (u[me]) { delete u[me][slot]; this.setTombs(u); } }).catch(() => {});
+    clearTimeout(this._timer[slot]); delete this._pend[slot]; delete this._conf[slot]; this.setRec(slot, null, me);
+    this.run(slot, () => this.req(`/${this.ns()}/${slot}`, { method: 'DELETE' })).then(() => { const u = this.tombs(); if (u[me]) { delete u[me][slot]; this.setTombs(u); } }).catch(() => {});
   },
   // SaveSystem.put 뒤에 불린다
   queue(k: string) {
-    if (k === 'lm27.resume' || !this.ok() || !this.mine(k)) return;
     const slot = this.slotOf(k); if (!slot) return;
+    const o = this.owner(k); if (o && this.rec(slot, o)) this.setRec(slot, { dirty: k }, o);   // 연결이 안 돼 못 올려도 '더 진행했다'는 표시는 남긴다
+    if (!this.ok() || !this.mine(k)) return;
     this._pend[slot] = k; clearTimeout(this._timer[slot]);
     this._timer[slot] = setTimeout(() => this.flush(slot), Math.max(3000, (this._last[slot] || 0) + this.GAP - Date.now()));
   },
   flush(only: any) {
     Object.keys(this._pend).filter((s) => !only || s === only).forEach((s) => {
       const k = this._pend[s]; delete this._pend[s]; clearTimeout(this._timer[s]);
-      this.up(k).catch((e: any) => { console.warn('[cloudsave] 올리기', e.message); if (e.message !== 'login') { this._pend[s] ||= k; this._timer[s] = setTimeout(() => this.flush(s), 30000); } });
+      this.up(k).catch((e: unknown) => { console.warn('[cloudsave] 올리기', emsg(e)); if (emsg(e) !== 'login') { this._pend[s] ||= k; this._timer[s] = setTimeout(() => this.flush(s), emsg(e) === 'conflict' ? this.ASK : 30000); } });
     });
   },
 };
@@ -533,7 +617,11 @@ if (typeof $.Cloud !== 'undefined' && $.Cloud.sub) { let was = SaveSystem.acct()
   if ($.App.current && $.App.current.id === 'screen-title' && $.Screens.title && $.Screens.title.enter) $.Screens.title.enter();
 }); }
 // 화면을 벗어날 때 남은 것 바로 올리기
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') CloudSave.flush(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') return CloudSave.flush();
+  // 다시 돌아왔을 때: 그 사이 다른 기기에서 저장했는지 본다 (1분에 한 번까지)
+  if (CloudSave._uid && Date.now() - (CloudSave._seen || 0) > 60000) { CloudSave._seen = Date.now(); CloudSave.sync(); }
+});
 }
 // js/keepsave.js 자리
 export function install4() {

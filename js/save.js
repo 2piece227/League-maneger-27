@@ -173,6 +173,12 @@ const SaveSystem = {
   // 지금 커리어의 저장 칸
   mine() { const id = this.cid(); return this.careers().find(c => c.cid === id) || { cid: id, saves: [] }; },
 
+  // 저장 시각: 이 커리어의 마지막 저장보다 언제나 늦게 (시계가 늦은 기기에서 받은 저장을 이어서 해도 '이어하기'가 방금 한 것을 고르게)
+  stamp(st) {
+    const now = new Date().toISOString(), id = !st.fantasy && this.cid(), M = this.metas();
+    const top = Object.keys(M).reduce((a, k) => { const p = this.parse(k); return p && (st.fantasy ? k === this.FZ : p.cid === id) && (M[k].savedAt || '') > a ? M[k].savedAt : a; }, '');
+    return top >= now ? new Date(Date.parse(top) + 1).toISOString() : now;
+  },
   // 저장에 넣을 상태 (설정은 제외)
   snapshot() {
     const { settings, ...state } = App.state;
@@ -180,7 +186,7 @@ const SaveSystem = {
     const m = state.manager || {};
     return {
       version: this.VERSION,
-      savedAt: new Date().toISOString(),
+      savedAt: this.stamp(state),
       date: Clock.today(),
       label: `${state.fantasy ? '[판타지] ' : ''}${m.displayName || m.name || '감독'} · ${team ? team.name : '팀 없음'}`, fantasy: !!state.fantasy,
       team: team ? { id: team.id, short: team.short, logo: team.logo, league: team.league } : null,

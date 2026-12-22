@@ -131,7 +131,9 @@
    - ✅ 새 구조로 옮김 (2026-12-21) `next/src/game/save.ts`: save · backup · cloudsave · keepsave (그대로 옮김). 400일 같음 · 날짜 계산(Store.addDays)을 바꾸면 2026-11-26에 어긋남
   - ✅ 세이브 버전 + 변환 `next/src/save/migrate.ts`: 저장의 `version`을 불러올 때(load · 새로고침 대비 사본) 지금 번호까지 차례로 올린다. 형식을 바꿀 때는 번호를 올리고 변환 한 단계를 더한다. 번호가 없는 예전 저장은 0으로 본다. 지금 게임보다 새 번호의 저장은 불러오지 않는다 (안내 문구) — 관리자 빌드에서 만든 새 형식 저장을 옛 구조(`?old`)나 라이브가 읽어 망가뜨리지 않게. 시험 6개(`next/test/migrate.test.ts`) · 관리자 빌드에서 저장 → 새 번호 거절 → 번호 없는 저장 불러오기 → 백업 왕복 → 새로고침 이어하기 확인
     - 지금 번호는 1 (형식은 그대로). 옛 구조(js/save.js)에는 새 번호 거절이 없다 → 형식을 처음 바꿀 때 베타 js/save.js에도 거절을 먼저 넣는다
-  - 남은 것: 로그인 중에는 계정 서버본을 원본으로 (지금은 서로 최근 것을 맞추는 방식) · 세이브 버전 + 변환기 (새 구조로 옮길 때)
+  - ✅ 로그인 중에는 계정 서버본이 원본 (2026-12-22): 서버(`worker.js` cloudSave)가 저장마다 번호를 주고, 기기는 마지막으로 맞춘 번호(`lm27.cloudRev`) 위에만 올린다. 양쪽 다 더 진행했으면 묻는다. 비로그인은 이 기기에만 (`js/cloudsave.js` · `next/src/game/save.ts`)
+    - 라이브 `worker.js`(main)가 아직 옛것이면 예전처럼 저장 시각으로 맞춘다 → **3.0.0을 낼 때 worker.js도 main에 함께 올려야 켜진다** (베타 화면도 라이브 서버를 쓴다). 예전 게임은 번호를 안 보내므로 새 worker.js에서도 그대로 된다
+    - 시험: `tools/golden/check-cloudsave.js` (진짜 worker.js를 miniflare로 · 두 기기)
 9. **판타지 서버 판정**: 베타 2.0.4의 서버 지갑(`js/wallet.js`) · 조작 감지(`js/guard.js`)를 이어받아, 경기 보상은 서버가 같은 엔진으로 다시 돌려 확인
    - 2026-12-21: 팀원 SQL(`supabase/migrations/` ~ `20261225000000_fz_watch.sql`)이 Supabase에 적용됨 — 서버 지갑 · 카드 기록 · 서버 팩 뽑기 · 경기/대회/스크림 보상 확인 · 서버 강화 · 미션 진행 · 대련 결과 맞추기 · 감시 기록이 이미 서버에 있다. 9단계는 이걸 출발점으로 (남은 것: 경기 승패를 서버가 엔진으로 다시 돌려 확인)
    - ✅ 1차 옮김 (2026-12-21) `next/src/game/fantasy.ts`: packs · fantasy · fzai · online · online-match · ranking · wallet · fzsrv · fzverify · fzdraw · fzduel · guard (그대로, 감싸기도 옛 순서대로)
