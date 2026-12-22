@@ -2,6 +2,7 @@
 //   away의 Training.daily 감싸기(팀 일정 날 훈련 없음 · 휴가 중인 선수는 훈련 효과 없음)는 성장 모듈이 있으면 그쪽 Training.daily에서 한 벌로 (growth.ts)
 //   그대로 감싸는 것: Draft.lineup · Scrim.days/today/go · Meet.topics/react (그 파일을 옮길 때) · Player.open 화면은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import type { Player } from '../types/game';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
 import type { Env } from '../core/env';
@@ -13,21 +14,21 @@ export function link(env: Env) { $ = env; flags.away = true; }
 export const Away: Dict = {
   st() { const s = ($.App.state.away ||= {}); s.p ||= {}; s.team ||= {}; return s; },
   my() { return $.App.state.teamId; },
-  mine(pid: any) { const h = $.Player.find(pid); return !!(h && h.t && h.t.id === this.my()); },
-  on(pid: any, d: any = $.Clock.today()) { const r = this.st().p[pid]; return r && r.from <= d && d <= r.to ? r : null; },
-  teamOn(d: any = $.Clock.today()) { return this.st().team[d] || null; },
+  mine(pid: string) { const h = $.Player.find(pid); return !!(h && h.t && h.t.id === this.my()); },
+  on(pid: string, d: string = $.Clock.today()) { const r = this.st().p[pid]; return r && r.from <= d && d <= r.to ? r : null; },
+  teamOn(d: string = $.Clock.today()) { return this.st().team[d] || null; },
   // 이 선수가 오늘 빠지는 이유 (팀 일정 포함)
-  why(p: any, d: any = $.Clock.today()) { if (!p || !this.mine(p.id)) return null; const r = this.on(p.id, d); if (r) return r; const t = this.teamOn(d); return t ? { kind: 'event', why: t } : null; },
-  matchDay(d: any) { return typeof $.Scrim !== 'undefined' && $.Scrim.busy(this.my(), d); },
+  why(p: Player, d: string = $.Clock.today()) { if (!p || !this.mine(p.id)) return null; const r = this.on(p.id, d); if (r) return r; const t = this.teamOn(d); return t ? { kind: 'event', why: t } : null; },
+  matchDay(d: string) { return typeof $.Scrim !== 'undefined' && $.Scrim.busy(this.my(), d); },
   // 공식전 · 스크림 · 다른 일정이 없는 날 (from 다음 날부터)
-  nextFree(from: any, min: any = 1) {
-    for (let i = min; i < 40; i++) { const d = $.Store.addDays(from, i); if (!this.matchDay(d) && !this.teamOn(d) && !($.App.state.scrims || []).some((s: any) => s.on === d && s.status === 'accepted' && !s.result)) return d; }
+  nextFree(from: string, min: number = 1) {
+    for (let i = min; i < 40; i++) { const d = $.Store.addDays(from, i); if (!this.matchDay(d) && !this.teamOn(d) && !($.App.state.scrims || []).some((s) => s.on === d && s.status === 'accepted' && !s.result)) return d; }
     return $.Store.addDays(from, min);
   },
   // 공식전 전날까지로 자른다
-  clip(from: any, days: any) { let to = from; for (let i = 1; i < days; i++) { const d = $.Store.addDays(from, i); if (this.matchDay(d)) break; to = d; } return this.matchDay(from) ? null : to; },
+  clip(from: string, days: number) { let to = from; for (let i = 1; i < days; i++) { const d = $.Store.addDays(from, i); if (this.matchDay(d)) break; to = d; } return this.matchDay(from) ? null : to; },
   set(pid: any, kind: any, from: any, to: any, why: any) { this.st().p[pid] = { kind, from, to, why }; },
-  teamEvent(d: any, why: any) { this.st().team[d] = why; ($.App.state.scrims || []).forEach((s: any) => { if (s.on === d && !s.result && s.status !== 'declined') { s.status = 'cancelled'; } }); },
+  teamEvent(d: any, why: any) { this.st().team[d] = why; ($.App.state.scrims || []).forEach((s) => { if (s.on === d && !s.result && s.status !== 'declined') { s.status = 'cancelled'; } }); },
   recall(pid: any) {
     const r = this.on(pid); if (!r || r.kind !== 'leave') return;
     const h = $.Player.find(pid); if (!h) return;
@@ -37,7 +38,7 @@ export const Away: Dict = {
   },
 
   // 감독이 먼저 이틀 쉬게 한다 (선수 프로필 '휴가 주기'). 오늘 경기가 있으면 못 준다
-  rest(p: any) {
+  rest(p: Player) {
     const from = $.Clock.today(), to = this.clip(from, 2); if (!to) { $.UI.toast('오늘은 공식 경기가 있어 휴가를 줄 수 없습니다.'); return false; }
     this.set(p.id, 'leave', from, to, '감독이 준 휴식'); $.Rel.add(p.id, 3, '감독이 휴가를 줌'); const M = $.World.morale(); M[p.id] = (M[p.id] || 0) + 1;
     $.UI.toast(`${p.name}에게 ${$.Fmt.dayLabel(to)}까지 휴가를 줬습니다`); return true;
@@ -55,18 +56,18 @@ export const Away: Dict = {
     ['졸업식', '동생 졸업식이라 가족들이 다 모이는데 저도 가고 싶습니다.', 1],
     ['고향 방문', '고향에 못 간 지 너무 오래돼서 부모님 얼굴 좀 뵙고 오고 싶어요.', 3],
   ],
-  daily(today: any) {
+  daily(today: string) {
     const t = $.Roster.team(); if (!t || $.App.state.unemployed) return;
     // 공식전 날: 휴가 중인 선수는 돌아온다
     if (this.matchDay(today)) Object.entries(this.st().p).forEach(([pid, r]: any) => { if (r.kind === 'leave' && r.from <= today && today <= r.to) r.to = $.Store.addDays(today, -1); });   // 휴가만 (국가대표 소집 · 행사 일정은 그대로)
     // 휴가 중: 컨디션 회복 · 사기 조금
     const S = typeof $.Cond !== 'undefined' ? $.Cond.st() : null;
-    t.players.forEach((p: any) => { const r = this.on(p.id, today); if (r && r.kind === 'leave' && S) S.f[p.id] = Math.min($.Cond.amp(p), (S.f[p.id] || 0) + .25); });
+    t.players.forEach((p) => { const r = this.on(p.id, today); if (r && r.kind === 'leave' && S) S.f[p.id] = Math.min($.Cond.amp(p), (S.f[p.id] || 0) + .25); });
     // 요청: 스토브리그에 더 자주
     const r = $.G.rand(($.App.state.seed || '') + today, 'awq');
     if (r > ($.Market.stove(today) ? .035 : .015)) return;
-    const ps = t.players.filter((p: any) => p.role !== 'COACH' && !this.on(p.id, today)); if (!ps.length) return;
-    const p = ps[Math.floor($.G.rand(today, 'awp') * ps.length)], RS = this.REASONS.filter((x: any) => x[0] !== '병역 서류' || ((p!.nation || 'South Korea') === 'South Korea' && !['exempt', 'served'].includes(p!.military!))), [why, line, days] = RS[Math.floor($.G.rand(today + p!.id, 'awr') * RS.length)];   // 병역 서류: 병역이 남은 한국 선수만 (대만 선수 HongQ가 병무청에 가던 문제)
+    const ps = t.players.filter((p) => p.role !== 'COACH' && !this.on(p.id, today)); if (!ps.length) return;
+    const p = ps[Math.floor($.G.rand(today, 'awp') * ps.length)], RS = this.REASONS.filter((x: (number | string)[]) => x[0] !== '병역 서류' || ((p!.nation || 'South Korea') === 'South Korea' && !['exempt', 'served'].includes(p!.military!))), [why, line, days] = RS[Math.floor($.G.rand(today + p!.id, 'awr') * RS.length)];   // 병역 서류: 병역이 남은 한국 선수만 (대만 선수 HongQ가 병무청에 가던 문제)
     const from = this.nextFree(today, 1), to = this.clip(from, days); if (!to) return;
     if (!$.Engine.once('awReq:' + p!.id + ':' + today.slice(0, 7))) return;
     const n = $.Fmt.daysBetween(from, to) + 1;
@@ -89,7 +90,7 @@ $.Engine.ACTS.awLeave = (m: any, how: any) => {
   Away.set(pid, 'leave', c.from, to, c.why);
   $.Rel.add(pid, how === 'short' ? 1 : 4, `휴가 허락 (${c.why})`); M[pid] = (M[pid] || 0) + (how === 'short' ? 0 : 1);
 };
-$.Engine.on((today: any) => { try { if ($.App.state.teamId) Away.daily(today); } catch (e: any) { console.warn('[away]', e); } });
+$.Engine.on((today: string) => { try { if ($.App.state.teamId) Away.daily(today); } catch (e: any) { console.warn('[away]', e); } });
 
 (() => {
   // 라인업(휴가 · 일정 중인 선수 빼기)은 밴픽 모듈의 Draft.lineup에서 (6단계 정리)
@@ -99,7 +100,7 @@ $.Engine.on((today: any) => { try { if ($.App.state.teamId) Away.daily(today); }
   $.Scrim.days = (oppId: any) => days(oppId).filter((d: any) => !Away.teamOn(d));
   // 선수단 일정(스폰서 행사 · 초청전) 날 잡혀 있던 스크림은 취소한다. 예전에는 '오늘 스크림'으로 남아 진행이 막히고 스크림도 못 해 게임이 멈췄다
   const today0 = $.Scrim.today.bind($.Scrim);
-  $.Scrim.today = function () { const d = $.Clock.today(), ev = Away.teamOn(d); if (!ev) return today0(); ($.App.state.scrims || []).forEach((s: any) => { if (s.on === d && !s.result && s.status === 'accepted') { s.status = 'cancelled'; s.why = ev; } }); return null; };
+  $.Scrim.today = function () { const d = $.Clock.today(), ev = Away.teamOn(d); if (!ev) return today0(); ($.App.state.scrims || []).forEach((s) => { if (s.on === d && !s.result && s.status === 'accepted') { s.status = 'cancelled'; s.why = ev; } }); return null; };
   const go = $.Scrim.go.bind($.Scrim);
   $.Scrim.go = function (s: any) { const ev = Away.teamOn(); if (ev) { $.UI.toast(`오늘은 선수단 일정(${ev})이 있어 스크림을 할 수 없습니다.`, 3500); return; } return go(s); };
   }
@@ -108,9 +109,9 @@ $.Engine.on((today: any) => { try { if ($.App.state.teamId) Away.daily(today); }
   $.Training.daily = function (today: any) {
     if (Away.teamOn(today)) return;
     const t = $.Roster.team(), S = typeof $.Cond !== 'undefined' ? $.Cond.st() : null, keep: Dict = {};
-    if (t && S) t.players.forEach((p: any) => { if (Away.on(p.id, today)) keep[p.id] = S.f[p.id]; });
+    if (t && S) t.players.forEach((p) => { if (Away.on(p.id, today)) keep[p.id] = S.f[p.id]; });
     tr(today);
-    if (S) Object.entries(keep).forEach(([pid, v]: any) => { S.f[pid] = v; });
+    if (S) Object.entries(keep).forEach(([pid, v]) => { S.f[pid] = v; });
   } }
 
   // 면담: 지쳐 보이거나 사기가 낮으면 '며칠 쉬고 오라고 한다'

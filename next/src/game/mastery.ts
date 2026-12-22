@@ -1,6 +1,7 @@
 // 챔피언 숙련도 · 솔랭 (3.0.0 7단계): 옛 js/mastery-model.js + mastery.js + soloq.js
 //   그대로 감싸는 것: practice(SoloQ.pracOn · render · Mastery.soloDay) · genpool(Mastery.mains · load · refresh) · online-match(Mastery.pool) — 그 파일을 옮길 때 편다. 화면(Views)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import type { Player, ScheduledMatch } from '../types/game';
 import { dataFetch } from '../legacy/source';
 import { openTestOffer, showMastery, showSoloQ } from '../ui/react';
 import type { Dict } from '../engine/types';
@@ -19,10 +20,10 @@ export const MasteryModel: Dict = {
 
   // 실제 솔랭 기록이 없으므로 대회에서 꺼낸 챔피언은 그만큼 솔랭으로도 연습했다고 추정한다.
   // TODO: 기능 연결 — 게임 안 솔랭·스크림 시뮬레이션 결과로 누적
-  estSoloGames(proGames: any) { return 30 + proGames * 8; },
+  estSoloGames(proGames: number) { return 30 + proGames * 8; },
 
   // 경기력 계수: 승률(표본 보정)과 KDA
-  perf(g: any, w: any, k: any, d: any, a: any) {
+  perf(g: number, w: number, k: number, d: number, a: number) {
     const wr = (w + 5) / (g + 10);
     const kda = (k + a) / Math.max(1, d);
     return Math.max(0.6, Math.min(1.4, 1 + (wr - 0.5) * 1.6 + Math.max(-0.2, Math.min(0.2, (kda - 3) * 0.07))));
@@ -33,8 +34,8 @@ export const MasteryModel: Dict = {
     return solo * this.SOLO_XP * (mods.soloMul || 1)
       + e.g * this.PRO_XP * this.perf(e.g, e.w, e.k, e.d, e.a) * (mods.proMul || 1);
   },
-  level(xp: any) { return Math.min(this.MAX, this.A * Math.log1p(xp / this.K)); },
-  xpFor(level: any) { return this.K * Math.expm1(level / this.A); },
+  level(xp: number) { return Math.min(this.MAX, this.A * Math.log1p(xp / this.K)); },
+  xpFor(level: number) { return this.K * Math.expm1(level / this.A); },
 
   // e: { g, w, k, d, a, solo? } → { xp, value, level, next(0~1), need }
   calc(e: any, mods: any) {
@@ -64,8 +65,8 @@ export const Mastery: Dict = {
     if (!this._p) {
       this._p = Promise.all([
         $.Champions.load(),
-        dataFetch('data/champion-pools.json').then((r: any) => r.ok ? r.json() : { pools: {}, meta: {} }).catch(() => ({ pools: {}, meta: {} })),
-      ]).then(([, d]: any) => { this.base = d.pools || {}; this.meta = d.meta; this.merge(); this.recalc(); });
+        dataFetch('data/champion-pools.json').then((r) => r.ok ? r.json() : { pools: {}, meta: {} }).catch(() => ({ pools: {}, meta: {} })),
+      ]).then(([, d]) => { this.base = d.pools || {}; this.meta = d.meta; this.merge(); this.recalc(); });
     }
     return this._p;
   },
@@ -95,9 +96,9 @@ export const Mastery: Dict = {
   //   원본(data/champion-pools.json, 2024년 이후 실제 기록)은 그대로 두고, 게임에서 쌓인 판수를 App.state.mx에 따로 모아 합친다.
   //   예전에는 숙련도가 처음 계산된 뒤로 공식전 · 솔랭을 아무리 해도 그대로였다 (베타 제보)
   extra() { return ($.App.state.mx ||= {}); },
-  slot(pid: any, c: any) { return ((this.extra()[pid] ||= {})[c] ||= { g: 0, w: 0, k: 0, d: 0, a: 0, s: 0 }); },
-  addPro(pid: any, c: any, win: any, k: any = 0, d: any = 0, a: any = 0) { if (!pid || !c) return; const x = this.slot(pid, c); x.g++; if (win) x.w++; x.k += k; x.d += d; x.a += a; this.dirty = true; },
-  addSolo(pid: any, c: any, n: any = 1) { if (!pid || !c) return; this.slot(pid, c).s += n; this.dirty = true; },
+  slot(pid: string, c: string) { return ((this.extra()[pid] ||= {})[c] ||= { g: 0, w: 0, k: 0, d: 0, a: 0, s: 0 }); },
+  addPro(pid: string, c: string, win: boolean, k: number = 0, d: number = 0, a: number = 0) { if (!pid || !c) return; const x = this.slot(pid, c); x.g++; if (win) x.w++; x.k += k; x.d += d; x.a += a; this.dirty = true; },
+  addSolo(pid: string, c: string, n: number = 1) { if (!pid || !c) return; this.slot(pid, c).s += n; this.dirty = true; },
   merge() {
     const base = this.base || {}, X = this.extra(), out: Dict = {};
     for (const [pid, list] of Object.entries(base)) out[pid] = (list as any).map((e: any) => ({ ...e }));
@@ -115,26 +116,26 @@ export const Mastery: Dict = {
   // 불러오기 · 새 커리어로 App.state가 통째로 바뀌었으면 게임 기록(mx)을 다시 합친다
   //   (타이틀 화면에서 이미 계산된 숙련도가 그대로 남아, 불러온 뒤 숙련도가 처음 값으로 보이던 문제 — 새로고침해야 돌아왔다)
   sync() { if (this.base && this._st !== $.App.state) { this.merge(); this.recalc(); this.dirty = false; } },
-  refresh() { this.sync(); if (!this.dirty || !this.base) return; this.dirty = false; this.merge(); this.recalc(); if (typeof $.Contract !== 'undefined') $.App.db && $.App.db.teams.forEach((t: any) => t.players.forEach((p: any) => { delete p._sc; })); },
+  refresh() { this.sync(); if (!this.dirty || !this.base) return; this.dirty = false; this.merge(); this.recalc(); if (typeof $.Contract !== 'undefined') $.App.db && $.App.db.teams.forEach((t) => t.players.forEach((p: Player) => { delete p._sc; })); },
   // 주력 챔피언 (기록이 없는 선수는 포지션 챔피언 6개를 시드로 고정)
-  mains(p: any) {
+  mains(p: Player) {
     const L = this.pool(p.id); if (L.length) return L.map((e: any) => [e.c, e.g + (e.g26 || 0) * 2 + (e.solo || 0) * .05 + 1]);
     const cs = $.Champions.list.filter((c: any) => (c.positions || []).includes(p.role)); if (!cs.length) return [];
     const r = (k: any) => $.G.rand(p.id, 'mx' + k), pick: any[] = []; for (let i = 0; pick.length < Math.min(6, cs.length) && i < 40; i++) { const c = cs[Math.floor(r(i) * cs.length)].id; if (!pick.includes(c)) pick.push(c); }
-    return pick.map((c: any, i: any) => [c, 6 - i]);
+    return pick.map((c: any, i) => [c, 6 - i]);
   },
-  wpick(list: any, x: any) { const tot = list.reduce((s: any, e: any) => s + e[1], 0); let v = x * tot; for (const e of list) { v -= e[1]; if (v <= 0) return e[0]; } return list.length ? list[0][0] : null; },
+  wpick(list: any, x: number) { const tot = list.reduce((s: any, e: any) => s + e[1], 0); let v = x * tot; for (const e of list) { v -= e[1]; if (v <= 0) return e[0]; } return list.length ? list[0][0] : null; },
   // 공식전 한 시리즈: 우리 경기(정밀 엔진)는 실제로 쓴 챔피언, 다른 팀끼리의 간이 경기는 주력 챔피언 중에서
-  fromSeries(series: any, m: any) {
-    (series.games || []).forEach((x: any, gi: any) => {
+  fromSeries(series: any, m: ScheduledMatch) {
+    (series.games || []).forEach((x: any, gi: number) => {
       const res = x.result; if (!res) return;
       if (res.stats && res.stats.length) res.stats.forEach(([pid, c, k, d, a]: any) => { const h = $.Player.find(pid); this.addPro(pid, c, !!h && h.t.id === res.win, k, d, a); });
-      else [m.t1, m.t2].forEach((tid: any) => { const t = $.Schedule.team(tid); if (!t) return; $.Draft.lineup(t).forEach((p: any) => { if (!p) return; const c = this.wpick(this.mains(p), $.G.rand(p.id + m.id + gi, 'mxp')); this.addPro(p.id, c, tid === res.win); }); });
+      else [m.t1, m.t2].forEach((tid) => { const t = $.Schedule.team(tid); if (!t) return; $.Draft.lineup(t).forEach((p: any) => { if (!p) return; const c = this.wpick(this.mains(p), $.G.rand(p.id + m.id + gi, 'mxp')); this.addPro(p.id, c, tid === res.win); }); });
     });
   },
 
   // 다른 화면(프로필·밴픽)에서도 쓰는 조회 함수
-  pool(pid: any) {
+  pool(pid: string) {
     if (/^fz-/.test(pid || '') && typeof $.Fantasy !== 'undefined' && $.App.state.fantasy) { const c = $.Fantasy.card(pid.slice(3)); if (c) return c.icon ? this.iconPool(c) : this.pool(c.pid || c.id); }   // 판타지 카드: ICON은 전부 20 · 라이브 · RS는 원래 선수 기록 (RS 카드 id는 rs27-선수id라 pid로)
     return (this.pools && this.pools[pid]) || [];
   },
@@ -146,9 +147,9 @@ export const Mastery: Dict = {
     L.sort((a: any, b: any) => b.sig - a.sig || (((($.Champions.byId[b.c] || {}).positions || []).includes(c.role)) - ((($.Champions.byId[a.c] || {}).positions || []).includes(c.role))));   // 시그니처 → 자기 포지션 챔피언 먼저
     return (this._ic[k] = L);
   },
-  signatures(pid: any) { return this.pool(pid).filter((e: any) => e.sig); },
+  signatures(pid: string) { return this.pool(pid).filter((e: any) => e.sig); },
 
-  tier(m: any) { return m >= MasteryModel.SIG_MIN ? 'm4' : m >= 13 ? 'm3' : m >= 9 ? 'm2' : 'm1'; },
+  tier(m: number) { return m >= MasteryModel.SIG_MIN ? 'm4' : m >= 13 ? 'm3' : m >= 9 ? 'm2' : 'm1'; },
   wr(e: any) { return e.g ? Math.round(e.w / e.g * 100) : 0; },
   kda(e: any) { return ((e.k + e.a) / Math.max(1, e.d)).toFixed(1); },
 
@@ -164,7 +165,7 @@ export const Mastery: Dict = {
   },
 
   // 화면: ui/react/screens/Mastery.tsx
-  async render(el: any) {
+  async render(el: HTMLElement) {
     el.innerHTML = '<div class="placeholder-view"><p>챔피언 숙련도를 불러오는 중…</p></div>';
     await Promise.all([$.Portal.ready, this.load()]);
     showMastery(el, this);
@@ -186,7 +187,7 @@ export const SoloQ: Dict = {
   TYPES: { pro: ['프로', 'pro'], streamer: ['스트리머', 'str'], amateur: ['일반인', 'ama'], otp: ['장인', 'otp'] },
 
   // 시드 고정 난수 (mulberry32)
-  rng(seed: any) {
+  rng(seed: string) {
     let a = Math.floor($.G.rand(seed) * 4294967296) >>> 0;
     return () => {
       a = (a + 0x6D2B79F5) >>> 0;
@@ -222,18 +223,18 @@ export const SoloQ: Dict = {
   },
 
   // 같은 형태라도 한두 글자를 바꿔 비슷하지만 다른 이름으로
-  tweak(r: any, s: any) {
+  tweak(r: any, s: string) {
     if (r() < .5) return s;
     const i = Math.floor(r() * s.length), c = s[i];
-    if (/\d/.test(c)) return s.slice(0, i) + ((+c + 1 + Math.floor(r() * 8)) % 10) + s.slice(i + 1);
-    if (/[a-z]/.test(c)) return s.slice(0, i) + this.NICK.keys[Math.floor(r() * this.NICK.keys.length)] + s.slice(i + 1);
+    if (/\d/.test(c!)) return s.slice(0, i) + ((+c! + 1 + Math.floor(r() * 8)) % 10) + s.slice(i + 1);
+    if (/[a-z]/.test(c!)) return s.slice(0, i) + this.NICK.keys[Math.floor(r() * this.NICK.keys.length)] + s.slice(i + 1);
     return s;
   },
 
-  nick(r: any, lang: any, type: any, champ: any) {
+  nick(r: any, lang: string, type: string, champ: any) {
     const N = this.NICK[lang], K = this.NICK.keys;
-    const digits = (n: any) => Array.from({ length: n }, () => Math.floor(r() * 10)).join('');
-    const mash = (n: any) => Array.from({ length: n }, () => K[Math.floor(r() * K.length)]).join('');
+    const digits = (n: number) => Array.from({ length: n }, () => Math.floor(r() * 10)).join('');
+    const mash = (n: number) => Array.from({ length: n }, () => K[Math.floor(r() * K.length)]).join('');
     const yy = () => String(r() < .5 ? 95 + Math.floor(r() * 5) : Math.floor(r() * 10)).padStart(2, '0');
     const mmdd = () => String(1 + Math.floor(r() * 12)).padStart(2, '0') + String(1 + Math.floor(r() * 28)).padStart(2, '0');
     if (type === 'otp' && r() < .3) return this.tweak(r, `${champ.nameEn.replace(/[^A-Za-z]/g, '').toLowerCase().slice(0, 6)}${digits(2 + Math.floor(r() * 2))}`);
@@ -251,7 +252,7 @@ export const SoloQ: Dict = {
   practice() { return ($.App.state.practice ||= {}); },
   // 지난 연습 지시 기록 (전적이 지난 날의 지시대로 남도록)
   practiceLog() { return ($.App.state.practiceLog ||= {}); },
-  setPractice(pid: any, c: any) {
+  setPractice(pid: string, c: string) {
     const cur = this.practice()[pid], today = this.today();
     if (cur && cur.from < today) (this.practiceLog()[pid] ||= []).push({ ...cur, to: today });
     if (c) this.practice()[pid] = { c, from: today }; else delete this.practice()[pid];
@@ -270,12 +271,12 @@ export const SoloQ: Dict = {
   offers() { return ($.App.state.testOffers ||= {}); },
 
   // 계정 목록: 리그 프로 + 가상 일반 계정
-  accounts(league: any) {
+  accounts(league: string) {
     const r = this.rng('accounts:' + league);
     const lang = league === 'LCK' ? 'ko' : 'en';
-    const byPos = (role: any) => $.Champions.list.filter((c: any) => c.positions.includes(role));
+    const byPos = (role: string) => $.Champions.list.filter((c: any) => c.positions.includes(role));
     const out: any[] = [];
-    $.App.db.teams.filter((t: any) => t.league === league).forEach((t: any) => t.players.filter((p: any) => p.role !== 'COACH' && $.G.role(p.role)).forEach((p: any) => {   // 포지션이 이상한 선수(데이터 오류)는 건너뛴다: 하나만 있어도 솔랭 전체가 멈췄다 (팀 정보 화면 오류)
+    $.App.db.teams.filter((t) => t.league === league).forEach((t) => t.players.filter((p: Player) => p.role !== 'COACH' && $.G.role(p.role)).forEach((p: Player) => {   // 포지션이 이상한 선수(데이터 오류)는 건너뛴다: 하나만 있어도 솔랭 전체가 멈췄다 (팀 정보 화면 오류)
 
       const pr = this.rng('pro:' + p.id);
       const pool = Mastery.pool(p.id).filter((e: any) => $.Champions.byId[e.c]);
@@ -296,7 +297,7 @@ export const SoloQ: Dict = {
       const pool = [[main.id, type === 'otp' ? 30 : 5]];
       while (pool.length < size + (type === 'otp' ? 2 : 0)) {
         const c = this.pick(r, cands).id;
-        if (!pool.some((x: any) => x[0] === c)) pool.push([c, 1 + r() * 3]);
+        if (!pool.some((x) => x[0] === c)) pool.push([c, 1 + r() * 3]);
       }
       const id = `${type}:${league}:${i}`;
       const g = this.genAbility(id, type, role);
@@ -314,7 +315,7 @@ export const SoloQ: Dict = {
 
   // 생성 선수 능력: 현재 기량 ca / 잠재력 pa (1~20). 잠재력이 아주 높은 솔랭 괴물은 1%.
   // prodigy(유망주)는 스카우트 사이의 소문일 뿐이라 틀릴 때도 있다. 실제 수치는 테스트 후에 보인다.
-  genAbility(id: any, type: any, role: any) {
+  genAbility(id: string, type: string, role: string) {
     const r = this.rng('gen:' + id);
     const ca = type === 'streamer' ? 8 + r() * 4 : type === 'otp' ? 7 + r() * 4 : 5 + r() * 5;
     const roll = r();
@@ -324,12 +325,12 @@ export const SoloQ: Dict = {
       : roll < .40 ? 11 + r() * 3
       : ca + r() * 3;
     pa = Math.max(pa, ca);
-    const round = (v: any) => Math.round(v * 10) / 10;
+    const round = (v: number) => Math.round(v * 10) / 10;
     return { ca: round(ca), pa: round(pa), attrs: $.Attributes.generate(role, ca, pa, r), prodigy: type !== 'streamer' && (pa >= 14 ? r() < .75 : r() < .06) };
   },
 
   // 한 계정의 시즌 시뮬레이션
-  simulate(acc: any, avgSkill: any) {
+  simulate(acc: any, avgSkill: number) {
     const res: Dict = { lp: 0, w: 0, l: 0, lpYesterday: 0, champs: {}, roles: {}, history: [] };
     const all = $.Champions.list, today = this.today();
     for (let day = this.DAYS; day >= 1; day--) {
@@ -343,7 +344,7 @@ export const SoloQ: Dict = {
       for (let i = 0; i < n; i++) {
         // 라인: 대부분 주 라인, 가끔 튄다
         const offRole = r() < (acc.type === 'otp' ? .06 : .14);
-        const role = offRole ? this.pick(r, $.G.ROLES.filter((x: any) => x !== acc.role)) : acc.role;
+        const role = offRole ? this.pick(r, $.G.ROLES.filter((x) => x !== acc.role)) : acc.role;
         const pracRoll = rc(), offPick = (this.pick(rc, all.filter((c: any) => c.positions.includes(role))) || {}).id, mainPick = this.weighted(rc, acc.pool);
         const champ = prac && pracRoll < .45 ? prac.c : offRole ? offPick : mainPick;
         // 승률: 실력 차는 작게, 팀운은 크게
@@ -374,13 +375,13 @@ export const SoloQ: Dict = {
     const key = team.league + '|' + this.today() + '|' + JSON.stringify(this.practice()) + JSON.stringify(this.practiceLog());
     if (this.cache && this.cache.key === key) return this.cache;
     const accs = this.accounts(team.league);
-    const avg = accs.reduce((s: any, a: any) => s + a.skill, 0) / accs.length;
+    const avg = accs.reduce((s: number, a: any) => s + a.skill, 0) / accs.length;
     accs.forEach((a: any) => Object.assign(a, this.simulate(a, avg)));
     const base = 900; // 챌린저 컷 근처에서 출발
     accs.forEach((a: any) => { a.lpNow = base + a.lp; a.lpPrev = base + a.lpYesterday; });
-    const prevRank = [...accs].sort((x: any, y: any) => y.lpPrev - x.lpPrev).reduce((m: any, a: any, i: any) => (m[a.id] = i + 1, m), {});
+    const prevRank = [...accs].sort((x: any, y: any) => y.lpPrev - x.lpPrev).reduce((m: any, a: any, i) => (m[a.id] = i + 1, m), {});
     const ladder = accs.sort((x: any, y: any) => y.lpNow - x.lpNow).slice(0, 100);
-    ladder.forEach((a: any, i: any) => { a.rank = i + 1; a.delta = prevRank[a.id] - a.rank; });
+    ladder.forEach((a: any, i: number) => { a.rank = i + 1; a.delta = prevRank[a.id] - a.rank; });
     this.cache = { key, ladder, team };
     return this.cache;
   },
@@ -388,12 +389,12 @@ export const SoloQ: Dict = {
   // 서버 상위 100명은 모두 챌린저 (챌린저 정원 300명)
   tier() { return ['챌린저', 'ch']; },
   wr(a: any) { return Math.round(a.w / Math.max(1, a.w + a.l) * 100); },
-  topChamps(a: any, n: any) { return Object.entries(a.champs).sort((x: any, y: any) => y[1].g - x[1].g).slice(0, n); },
+  topChamps(a: any, n: number) { return Object.entries(a.champs).sort((x: any, y: any) => y[1].g - x[1].g).slice(0, n); },
   ic(c: any, cls: any = '') { const ch = $.Champions.byId[c]; return ch ? `<img class="sq-ic ${cls}" src="${ch.icon}" alt="" title="${$.UI.esc(ch.name)}" loading="lazy">` : ''; },
-  dayLabel(d: any) { return d === 1 ? '오늘' : d === 2 ? '어제' : `${d - 1}일 전`; },
+  dayLabel(d: number) { return d === 1 ? '오늘' : d === 2 ? '어제' : `${d - 1}일 전`; },
 
   // 화면: ui/react/screens/SoloQ.tsx
-  async render(el: any) {
+  async render(el: HTMLElement) {
     el.innerHTML = '<div class="placeholder-view"><p>솔랭 순위를 불러오는 중…</p></div>';
     await Promise.all([$.Portal.ready, Mastery.load()]);
     showSoloQ(el, this);
@@ -413,19 +414,19 @@ export function install1() {
 // js/mastery.js 자리
 export function install2() {
 
-$.Views['roster-mastery'] = (el: any) => Mastery.render(el);
+$.Views['roster-mastery'] = (el: HTMLElement) => Mastery.render(el);
 // 매일: 솔랭 숙련도 · 그날 쌓인 기록 반영
-document.addEventListener('DOMContentLoaded', () => $.Engine.on((today: any) => { if (!$.App.state.teamId || !Mastery.base) return; Mastery.soloDay(today); Mastery.refresh(); }));   // engine.js가 뒤에 읽힌다
+document.addEventListener('DOMContentLoaded', () => $.Engine.on((today: string) => { if (!$.App.state.teamId || !Mastery.base) return; Mastery.soloDay(today); Mastery.refresh(); }));   // engine.js가 뒤에 읽힌다
 }
 // js/soloq.js 자리
 export function install3() {
 
-$.Views['training-soloq'] = (el: any) => SoloQ.render(el);
+$.Views['training-soloq'] = (el: HTMLElement) => SoloQ.render(el);
 
 // 솔랭 래더는 처음 열 때 수천 판을 시뮬레이션해서 1초 가까이 멈춤 (상대 분석·솔랭 화면).
 // 게임이 뜬 뒤 한가할 때 미리 만들어 둔다 — 결과는 build()의 캐시에 남고, 날짜·연습이 바뀌면 다시 계산됨.
 (function prewarm() {
-  const idle = window.requestIdleCallback || ((f: any) => setTimeout(f, 1));
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1));
   setTimeout(() => idle(() => { try { if ($.Roster.team()) SoloQ.build(); } catch (e: any) {} }, { timeout: 4000 }), 2500);
 })();
 }

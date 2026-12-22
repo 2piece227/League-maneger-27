@@ -1,6 +1,9 @@
 // 시계 · 밴픽(진행 · 화면) · 뉴스 · 하루 진행 · 대회 결과 · 라커룸 (3.0.0 7단계): 옛 js/clock.js + draft.js + news.js + engine.js + results.js + locker.js
 //   하루 진행(World · Engine · Proc · Events)과 받은 편지함(Inbox). 뒤 파일 · 옮긴 모듈이 감싸는 것은 그쪽 install에 (2차에서 정리). 화면(Views · render)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import type { Team, Player, Message, ScheduledMatch, LeagueEvent, MatchResult } from '../types/game';
+import type { DraftState } from '../draft/types';
+import type { Game, MatchPlayer } from '../engine/types';
 import * as Res from '../rules/residency';
 import { openReport, showMessages, showNews, showResults } from '../ui/react';
 import type { Dict } from '../engine/types';
@@ -14,9 +17,9 @@ export function link(env: Env) { $ = env; }
 export const Clock: Dict = {
   START: '2026-11-16', // 커리어 시작일: 2026 월즈 결승(11월 15일 한국 시간 새벽) 다음 날 = 스토브리그 첫날
   today() { return (typeof $.App !== 'undefined' && $.App.state && $.App.state.date) || this.START; },
-  year(this: any, d: any = this.today()) { return +d.slice(0, 4); },
+  year(this: any, d: string = this.today()) { return +d.slice(0, 4); },
   // 계속 버튼(Engine.continue)이 하루씩 넘긴다
-  set(ymd: any) { $.App.state.date = ymd; },
+  set(ymd: string) { $.App.state.date = ymd; },
 };
 
 // ---------- js/draft.js ----------
@@ -34,8 +37,8 @@ export const Draft: Dict = {
 
   // ---------- 코치 ----------
   // 밴픽 역량: 스태프 중 밴픽 능력치가 가장 높은 코치가 밴픽을 맡는다 (헤드 코치는 ×1.15 — js/coaches.js). 세트 상황(특성)은 coachR
-  coach(t: any) { const c = $.Coach.team(t), p = c.by.draft; return p ? { name: p.name, r: c.draft, p } : { name: '코치 없음', r: 6, p: null }; },
-  grade(r: any) { return r >= 17 ? '최상급' : r >= 13 ? '우수' : r >= 9 ? '보통' : r >= 5 ? '미흡' : '부족'; },
+  coach(t: Team) { const c = $.Coach.team(t), p = c.by.draft; return p ? { name: p.name, r: c.draft, p } : { name: '코치 없음', r: 6, p: null }; },
+  grade(r: number) { return r >= 17 ? '최상급' : r >= 13 ? '우수' : r >= 9 ? '보통' : r >= 5 ? '미흡' : '부족'; },
   // ---------- 프로 밴픽 학습 모델 (data/draft-model.json, tools/draft-learn.py) ----------
   // 2023~2026 4대 리그·국제대회 밴픽을 "그 순간의 판단 기준"으로 학습한 페이즈별 가중치. 챔피언 이름은 학습에 쓰지 않아 메타가 바뀌어도 같은 논리로 고른다.
   M: null,
@@ -51,11 +54,11 @@ export const Draft: Dict = {
     if (typeof $.Music !== 'undefined') $.Music.decider($.App.state.draft);   // Bo5 5세트: 입장 음악
   },
   // 우리가 공식전에 쓴 팀 전술 (감독 프로필의 즐겨 쓰는 전술)
-  useTac(S: any) { if (!S.official || !S.us) return; const t = (S.tactics[S.us] || {}).team; if (t) { const u = ($.App.state.tacUse ||= {}); u[t] = (u[t] || 0) + 1; } },
-  ourTurn(S: any) { return !S.done && this.ORDER[S.step][0] === S.us && S.mode === 'direct'; },
-  confirm(S: any) {
-    const T = S.tactics[S.us];
-    if ($.G.ROLES.some((r: any) => !T.roles[r])) { $.UI.toast('다섯 포지션 전술을 모두 골라 주세요'); return false; }
+  useTac(S: DraftState) { if (!S.official || !S.us) return; const t = (S.tactics[S.us] || {}).team; if (t) { const u = ($.App.state.tacUse ||= {}); u[t] = (u[t] || 0) + 1; } },
+  ourTurn(S: DraftState) { return !S.done && this.ORDER[S.step][0] === S.us && S.mode === 'direct'; },
+  confirm(S: DraftState) {
+    const T = S.tactics[S.us!];
+    if ($.G.ROLES.some((r) => !T.roles[r])) { $.UI.toast('다섯 포지션 전술을 모두 골라 주세요'); return false; }
     T.ins = this.insOf(T);
     S.phase = 'ready';
     S.series.games.push({ game: S.game, teams: S.teams, bans: S.bans, picks: S.picks, tactics: S.tactics });
@@ -65,16 +68,16 @@ export const Draft: Dict = {
 
   // 경기날: 이 경기의 밴픽이 진행 중이면 이어서, 아니면 준비 화면으로
   // 주전이 비어 있는 포지션 (공식전은 5포지션이 다 차야 치른다)
-  missing(t: any = $.Roster.team()) { return $.G.ROLES.filter((r: any, i: any) => !this.lineup(t)[i]); },
+  missing(t: Team = $.Roster.team()) { return $.G.ROLES.filter((r, i) => !this.lineup(t)[i]); },
   // 비거주 선수(용병) 규정: 우리 선발이 넘긴 수 (0 = 문제없음)
-  overImports(t: any = $.Roster.team()) { return t ? Res.over($.App.state, this.lineup(t), t.league) : 0; },
+  overImports(t: Team = $.Roster.team()) { return t ? Res.over($.App.state, this.lineup(t), t.league) : 0; },
   matchDay() {
     const m = $.Season.today(); if (!m) return;
     let miss = this.missing();
     // 주전이 비었으면 그 포지션 2군 선수 중 가장 나은 선수를 1군으로 올린다 (못 채워서 진행이 막히지 않게). 국제대회 등록 명단 기간에는 명단을 바꿀 수 없으니 그대로
     const my = $.Roster.team(), up: any[] = [];
     if (miss.length && !(typeof $.Register !== 'undefined' && $.Register.forTeam(my))) {
-      miss.forEach((r: any) => { const p = (my.cl || []).filter((x: any) => x.role === r).sort((a: any, b: any) => (b.ca || b.ovr || 0) - (a.ca || a.ovr || 0))[0]; if (p && $.Squad.move(p.id, 'first')) up.push(p); });
+      miss.forEach((r: any) => { const p = (my.cl || []).filter((x) => x.role === r).sort((a, b) => (b.ca || b.ovr || 0) - (a.ca || a.ovr || 0))[0]; if (p && $.Squad.move(p.id, 'first')) up.push(p); });
       if (up.length) {
         Inbox.push({ from: { name: '코칭스태프', role: 'coach' }, subject: `${up.map((p: any) => p.name).join(' · ')} 1군 콜업 (공석)`, priority: 'todo', link: 'roster-first-team', body: `오늘 경기에 나갈 ${up.map((p: any) => $.G.ROLE_KO[p.role]).join('·')} 주전이 없어 2군에서 ${up.map((p: any) => p.name).join(' · ')} 선수를 1군으로 올렸습니다. 로스터에서 바꿀 수 있습니다.` });
         miss = this.missing();
@@ -101,7 +104,7 @@ export const Draft: Dict = {
   },
 
   // ---------- 화면 ----------
-  async render(el: any) {
+  async render(el: HTMLElement) {
     el.innerHTML = '<div class="placeholder-view"><p>밴픽 준비 중…</p></div>';
     await Promise.all([$.Portal.ready, $.Mastery.load(), $.Champions.load(), $.Results.load(), $.Stats.load()]);
     this.el = el; clearInterval(this._tick); clearTimeout(this._ai);
@@ -117,7 +120,7 @@ export const Draft: Dict = {
 
   reboard(el: any, S: any) { const t = this._tick, a = this._ai, left = this.left; this._noDrive = true; this.board(el, S); this._noDrive = false; this._tick = t; this._ai = a; this.left = left; const tm = $.$('.dr-timer', el); if (tm && this.timerOn) tm.textContent = left; },
   // 다음 차례: 상대(또는 위임한 우리 코치)는 잠깐 고민하는 척하고 고른다. 우리 차례면 타이머
-  drive(el: any, S: any) {
+  drive(el: HTMLElement, S: DraftState) {
     if (this._noDrive) return;
     clearInterval(this._tick); clearTimeout(this._ai);
     if (S.done) return;
@@ -141,34 +144,34 @@ export const News: Dict = {
 
   async items() {
     await Promise.all([$.Portal.ready, $.Mastery.load(), $.Results.load(), $.Champions.load()]);
-    const t = $.Roster.team(), today = this.today(), d = (n: any) => $.Store.addDays(today, -n);
+    const t = $.Roster.team(), today = this.today(), d = (n: number) => $.Store.addDays(today, -n);
     // 처음 실린 날을 저장해 두는 기사(패치·결산 등): 날이 지나도 날짜가 따라 움직이지 않는다
-    const seen = (k: any) => (($.App.state.newsSeen ||= {})[k] ||= today);
+    const seen = (k: string) => (($.App.state.newsSeen ||= {})[k] ||= today);
     const out: any[] = [];
     // 진행 중인 국제대회 (실제)
     try {
-    $.Schedule.events.filter((e: any) => e.past && e.end >= today).forEach((e: any) => out.push({
+    $.Schedule.events.filter((e) => e.past && e.end >= today).forEach((e) => out.push({
       cat: 'league', date: today, title: `${e.label}, ${$.Fmt.dayLabel(e.end)} 결승`, body: `${$.Sim.josa(e.label, '이', '가')} 막바지에 접어들었습니다. 결승이 끝나면 다음 날부터 스토브리그가 시작됩니다.`, link: '#portal-calendar',
     }));
     } catch (e: any) { console.warn('[news] 기사 묶음 제외', e); }
     // FA 시장: 개장 2주 전에 예고, 개장일에 개장 기사 (날짜 고정)
     try {
-    const stove = $.Schedule.events.find((e: any) => e.kind === 'stove' && e.end >= today && $.Store.addDays(e.start, -14) <= today);
+    const stove = $.Schedule.events.find((e) => e.kind === 'stove' && e.end >= today && $.Store.addDays(e.start, -14) <= today);
     if (stove && today < stove.start) out.push({ cat: 'transfer', date: $.Store.addDays(stove.start, -14), title: `FA 시장 ${$.Fmt.dayLabel(stove.start)} 개장 예정`, body: `각 구단의 재계약 협상 마감이 다가오고 있습니다. 계약이 끝나는 선수들은 ${$.Fmt.dayLabel(stove.start)}부터 자유롭게 협상할 수 있습니다.`, link: '#recruit-fa' });
     else if (stove) out.push({ cat: 'transfer', date: stove.start, title: `FA 시장 개장 — ${$.Fmt.dayLabel(stove.end)}까지`, body: `스토브리그가 시작됐습니다. 계약이 끝난 선수들은 이제 어느 팀과도 협상할 수 있습니다. FA 시장은 ${$.Fmt.dayLabel(stove.end)}까지 열립니다.`, link: '#recruit-fa' });
     } catch (e: any) { console.warn('[news] 기사 묶음 제외', e); }
     // 이적설: 계약 만료 10~30일 전(선수마다 고정)에 한 번 나온다. 이미 끝난 계약·무소속은 빼고
     try {
-    const rumorDay = (p: any) => $.Store.addDays(p.contractEnd, -(10 + Math.floor($.G.rand(p.id + p.contractEnd, 'rd') * 21)));
-    $.App.db.teams.flatMap((x: any) => x.players.map((p: any) => ({ p, t: x }))).filter(({ p, t: x }: any) => x.id !== t.id && !p.free && p.contractEnd && p.contractEnd > today && rumorDay(p) <= today)
-      .sort((a: any, b: any) => $.Player.value(b.p, b.t) - $.Player.value(a.p, a.t)).slice(0, 6).forEach(({ p, t: x }: any) => {
-        const to = $.App.db.teams.filter((y: any) => y.id !== x.id && !(typeof $.Fantasy !== 'undefined' && $.Fantasy.on() && y.id === $.App.state.teamId) && (y.rep || 2) >= (x.rep || 2) - 1)[Math.floor($.G.rand(p.id, 'rumor') * 6)] || $.App.db.teams[0];
-        out.push({ cat: 'transfer', date: rumorDay(p), title: `[이적설] ${p.name}, ${$.Sim.josa(x.short, '과', '와')} 계약 만료 앞두고 ${to!.short} 관심설`, body: `${x.name}의 ${$.G.ROLE_KO[p.role]} ${p.name}(${p.age}세)의 계약이 ${p.contractEnd.replace(/-/g, '.')}에 끝납니다. 업계에서는 ${$.Sim.josa(to!.name, '이', '가')} 영입을 검토하고 있다는 이야기가 나옵니다.`, pid: p.id, link: '#recruit-fa' });
+    const rumorDay = (p: Player) => $.Store.addDays(p.contractEnd!, -(10 + Math.floor($.G.rand(p.id + p.contractEnd, 'rd') * 21)));
+    $.App.db.teams.flatMap((x) => x.players.map((p: Player) => ({ p, t: x }))).filter(({ p, t: x }) => x.id !== t.id && !p.free && p.contractEnd && p.contractEnd > today && rumorDay(p) <= today)
+      .sort((a, b) => $.Player.value(b.p, b.t) - $.Player.value(a.p, a.t)).slice(0, 6).forEach(({ p, t: x }) => {
+        const to = $.App.db.teams.filter((y) => y.id !== x.id && !(typeof $.Fantasy !== 'undefined' && $.Fantasy.on() && y.id === $.App.state.teamId) && (y.rep || 2) >= (x.rep || 2) - 1)[Math.floor($.G.rand(p.id, 'rumor') * 6)] || $.App.db.teams[0];
+        out.push({ cat: 'transfer', date: rumorDay(p), title: `[이적설] ${p.name}, ${$.Sim.josa(x.short, '과', '와')} 계약 만료 앞두고 ${to!.short} 관심설`, body: `${x.name}의 ${$.G.ROLE_KO[p.role]} ${p.name}(${p.age}세)의 계약이 ${p.contractEnd!.replace(/-/g, '.')}에 끝납니다. 업계에서는 ${$.Sim.josa(to!.name, '이', '가')} 영입을 검토하고 있다는 이야기가 나옵니다.`, pid: p.id, link: '#recruit-fa' });
       });
     } catch (e: any) { console.warn('[news] 기사 묶음 제외', e); }
     // 이적시장 오피셜 (다른 구단 AI 결과, 최근 30일)
     try {
-    ($.App.state.market?.news || []).filter((n: any) => n.date >= d(30) && n.date <= today).forEach((n: any) => {
+    ($.App.state.market?.news || []).filter((n) => n.date >= d(30) && n.date <= today).forEach((n) => {
       const cat = /^\[(패치|패치 예고|메타)\]/.test(n.title) ? 'patch' : /^\[(결과|우승|이슈|이변|연승|연패|프리뷰|결승 프리뷰|개막|파워랭킹|주간 결산|최종 순위|국제|올프로|LCK 어워드|파이널 MVP|LPL|LCK컵|아시안게임|LCS Lock-In[^\]]*|[^\]]*스위스[^\]]*)\]/.test(n.title) ? 'league' : 'transfer';
       out.push({ cat, date: n.date, title: n.title, body: n.body, pid: n.pid, aw: n.aw, link: { patch: '#match-meta', league: '#match-results', transfer: '#recruit-fa' }[cat] });
     });
@@ -195,8 +198,8 @@ export const News: Dict = {
     } catch (e: any) { console.warn('[news] 기사 묶음 제외', e); }
     // 우리 팀
     try {
-    const exp = t.players.filter((p: any) => !p.free && p.contractEnd && p.contractEnd > today && $.Player.days(p)! <= 30);
-    if (exp.length) out.push({ cat: 'team', date: $.Store.addDays(exp.map((p: any) => p.contractEnd).sort()[0], -30), title: `${t.short}, ${exp.map((p: any) => p.name).join('·')} 재계약 여부 주목`, body: `${t.name}의 ${exp.length}명이 곧 계약 만료를 맞습니다. 팬들의 시선이 재계약 협상에 쏠리고 있습니다.`, link: '#roster-contracts' });
+    const exp = t.players.filter((p) => !p.free && p.contractEnd && p.contractEnd > today && $.Player.days(p)! <= 30);
+    if (exp.length) out.push({ cat: 'team', date: $.Store.addDays(exp.map((p) => p.contractEnd).sort()[0]!, -30), title: `${t.short}, ${exp.map((p) => p.name).join('·')} 재계약 여부 주목`, body: `${t.name}의 ${exp.length}명이 곧 계약 만료를 맞습니다. 팬들의 시선이 재계약 협상에 쏠리고 있습니다.`, link: '#roster-contracts' });
     } catch (e: any) { console.warn('[news] 기사 묶음 제외', e); }
     // 감독 부임 기사 (커리어 시작일 · 팀을 옮긴 날)
     try {
@@ -229,7 +232,7 @@ export const News: Dict = {
       const h = $.Results.h2h(t1.id, t2.id); if (h.length) { const w = h.filter((m: any) => $.Results.won(m, t1.id)).length; paras.push(`${String(Clock.START).slice(0, 4)}년 이후 두 팀의 상대 전적은 ${t1.short} 기준 ${w}승 ${h.length - w}패입니다.`); }
     }
     if (rv) paras.push(`두 팀의 맞대결은 '${rv.name}'${rv.alt ? `(${rv.alt})` : ''}${$.Sim.josa(rv.alt || rv.name, '으로', '로').slice((rv.alt || rv.name).length)} 불립니다. ${rv.desc}`);
-    if (k === 'title' && t1) { const n = Object.values($.App.state.champs || {}).filter((id: any) => id === t1.id).length; paras.push(`${$.Sim.josa(t1.short, '은', '는')} ${String(Clock.START).slice(0, 4)}년 이후 ${n}번째 우승을 차지했습니다.${$.Rivalry.forTeam(t1.id).length ? ` 라이벌 ${$.Rivalry.forTeam(t1.id).map((r: any) => $.Schedule.team($.Rivalry.other(r, t1.id))!.short).join('·')} 팬들의 속은 쓰릴 듯합니다.` : ''}`); }
+    if (k === 'title' && t1) { const n = Object.values($.App.state.champs || {}).filter((id) => id === t1.id).length; paras.push(`${$.Sim.josa(t1.short, '은', '는')} ${String(Clock.START).slice(0, 4)}년 이후 ${n}번째 우승을 차지했습니다.${$.Rivalry.forTeam(t1.id).length ? ` 라이벌 ${$.Rivalry.forTeam(t1.id).map((r: any) => $.Schedule.team($.Rivalry.other(r, t1.id))!.short).join('·')} 팬들의 속은 쓰릴 듯합니다.` : ''}`); }
     if (p && ['sign', 'fa', 'rumor', 'trade', 'rest', 'release', 'soloq', 'analysis'].includes(k)) {
       facts.push(['선수', `${p.name}${p.nativeName || p.realName ? ` (${p.nativeName || p.realName})` : ''}`], ['포지션', $.G.ROLE_KO[p.role] || '-'], ['나이', p.age ? p.age + '세' : '-'], ['국적', $.G.nationName(p.nation)], ['오버롤', p.ovr || '-']);
       if (F.pt && F.pt.id !== 'free') facts.push(['현 소속', F.pt.name]);
@@ -244,7 +247,7 @@ export const News: Dict = {
     return { paras: paras.filter(Boolean), facts, by, teams: F.teams.slice(0, 2), p, rv };
   },
   // 기사 하나가 깨져도(지난 선수 · 없어진 챔피언 등) 뉴스 화면 전체가 빈 화면이 되지 않게: 깨진 기사만 빼고 그린다
-  async render(el: any) {
+  async render(el: HTMLElement) {
     try { await this.render0(el); } catch (e: any) {
       console.error('[news]', e);
       // 열어 둔 기사 하나가 깨진 경우: 그 기사만 닫고 목록으로 (예전에는 open이 남아 뉴스 화면이 계속 오류였다)
@@ -252,12 +255,12 @@ export const News: Dict = {
       el.innerHTML = `<div class="cr-page">${$.Career.head('뉴스', 'e스포츠 소식')}<div class="card"><p>뉴스를 불러오지 못했습니다. 디스코드에 이 문구와 함께 제보해 주세요.</p><small class="muted">${$.UI.esc(String(e && e.message || e))}</small></div></div>`;
     }
   },
-  async render0(el: any) {
+  async render0(el: HTMLElement) {
     const items = (await this.items()).filter((x: any) => { try { this.visual(x); return true; } catch (e: any) { console.warn('[news] 기사 제외', x && x.title, e); return false; } });
     showNews(el, this, items);
   },
 
-  async messages(el: any) {
+  async messages(el: HTMLElement) {
     await $.Portal.ready;
     showMessages(el, $.Portal);
   },
@@ -266,7 +269,7 @@ export const News: Dict = {
 // ---------- js/engine.js ----------
 export const Inbox: Dict = {
   list() { return ($.App.state.inbox ||= []); },
-  find(id: any) { return this.list().find((m: any) => m.id === id); },
+  find(id: string) { return this.list().find((m: Message) => m.id === id); },
 
   // msg: { from:{name,role}, subject, body, priority('normal'|'todo'|'urgent'), choices?, link?, required?, stop? }
   push(msg: any) {
@@ -276,17 +279,17 @@ export const Inbox: Dict = {
       priority: 'normal', read: false, isNew: true, ...msg,
     };
     // 같은 날 메시지는 시각 순서대로 (목록은 최신이 위)
-    const L = this.list(), key = (x: any) => (x.date || '') + ' ' + (x.time || ''), i = L.findIndex((x: any) => key(x) <= key(m));
+    const L = this.list(), key = (x: any) => (x.date || '') + ' ' + (x.time || ''), i = L.findIndex((x: Message) => key(x) <= key(m));
     i < 0 ? L.push(m) : L.splice(i, 0, m);
     Engine.today.push(m);
     return m;
   },
 
   // 답이 필요한(선택지가 있고 아직 안 고른) 메시지
-  pending() { return this.list().filter((m: any) => m.choices && m.answered == null && !m.expired); },
-  blocking() { return this.pending().filter((m: any) => m.required); },
+  pending() { return this.list().filter((m: Message) => m.choices && m.answered == null && !m.expired); },
+  blocking() { return this.pending().filter((m: Message) => m.required); },
 
-  answer(id: any, i: any) {
+  answer(id: string, i: number) {
     const m = this.find(id);
     if (!m || m.answered != null || m.expired) return;
     const c = m.choices[i];
@@ -321,12 +324,12 @@ export const World: Dict = {
   },
   morale() { return ($.App.state.morale ||= {}); },
   // 감독 평판 변화 기록 (커리어 › 감독 › 평판의 '평판 기록'에 보인다)
-  repLog(label: any, v: any) { const L = ($.App.state.repLog ||= []); L.push([Clock.today(), String(label).slice(0, 60), v]); if (L.length > 200) L.splice(0, L.length - 200); },
+  repLog(label: string, v: number) { const L = ($.App.state.repLog ||= []); L.push([Clock.today(), String(label).slice(0, 60), v]); if (L.length > 200) L.splice(0, L.length - 200); },
   ledger() { return ($.App.state.ledger ||= []); },
 
   // fx: { board, squad, fans, media, rep, money, morale(대상 선수), moraleAll } → 바뀐 내용 문구
   apply(fx: any, ctx: any) {
-    const out: any[] = [], r = this.rel(), clamp = (v: any) => Math.max(0, Math.min(100, v));
+    const out: any[] = [], r = this.rel(), clamp = (v: number) => Math.max(0, Math.min(100, v));
     Object.entries(fx).forEach(([k, v]: any) => {
       if (!v) return;
       const sign = v > 0 ? '+' : '';
@@ -334,7 +337,7 @@ export const World: Dict = {
       else if (k === 'rep' && $.App.state.manager) { $.App.state.manager.reputation = clamp($.App.state.manager.reputation + v); World.repLog(ctx.rep || (typeof $.Rel !== 'undefined' && $.Rel.why) || (ctx.ledger || '').replace(/ 상금$/, '') || '기타', v); out.push(`감독 평판 ${sign}${v}`); }
       else if (k === 'money') { this.ledger().push({ date: Clock.today(), label: ctx.ledger || '기타', amount: v }); out.push(`구단 수입 ${sign}${$.Player.money(v / 1e8)} 원`); }
       else if (k === 'morale' && ctx.pid) { const m = this.morale(); m[ctx.pid] = (m[ctx.pid] || 0) + v * $.Coach.moraleMul($.Roster.team(), v);   /* 선수 관리 · 정신적 지주 */ out.push(`${ctx.player} 사기 ${sign}${v}`); }
-      else if (k === 'moraleAll') { const m = this.morale(), f = $.Coach.moraleMul($.Roster.team(), v); $.Roster.team().players.forEach((p: any) => m[p.id] = (m[p.id] || 0) + v * f); out.push(`선수단 사기 ${sign}${v}`); }
+      else if (k === 'moraleAll') { const m = this.morale(), f = $.Coach.moraleMul($.Roster.team(), v); $.Roster.team().players.forEach((p) => m[p.id] = (m[p.id] || 0) + v * f); out.push(`선수단 사기 ${sign}${v}`); }
     });
     return out.join(' · ');
   },
@@ -353,12 +356,12 @@ export const Engine: Dict = {
   on(fn: any) { this.daily.push(fn); },
   // 메시지 시각: 그날 앞 메시지보다 10~40분 뒤 (첫 메시지는 9~11시)
   clockTime() {
-    const d = Clock.today(), r = $.G.rand($.App.state.seed + d, 'time' + this.today.length), last = Inbox.list().filter((x: any) => x.date === d).map((x: any) => x.time || '').sort().at(-1);
+    const d = Clock.today(), r = $.G.rand($.App.state.seed + d, 'time' + this.today.length), last = Inbox.list().filter((x: Message) => x.date === d).map((x: Message) => x.time || '').sort().at(-1);
     let min = last ? +last.slice(0, 2) * 60 + +last.slice(3, 5) + 10 + Math.floor(r * 4) * 10 : 9 * 60 + Math.floor(r * 12) * 10;
     min = Math.min(min, 23 * 60 + 50);
     return `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
   },
-  rnd(salt: any) { return $.G.rand(($.App.state.seed || '') + '|' + Clock.today(), salt); },
+  rnd(salt: string) { return $.G.rand(($.App.state.seed || '') + '|' + Clock.today(), salt); },
 
   // 계속 버튼: 안에서 오류가 나면 아무 반응 없이 멈춰 보이던 것을, 오류 문구를 띄워 제보할 수 있게
   async continue() {
@@ -426,12 +429,12 @@ export const Engine: Dict = {
     // 그날 처리 중에 대진이 채워진 우리 경기(플레이오프·국제대회)도 경기날로 멈춘다.
     // (경기일 확인이 대진 채우기보다 먼저 돌아서, 멈추지 않고 다음 날 코치가 대신 치르던 문제)
     if (!reason && typeof $.Season !== 'undefined') { const m = $.Season.today(); if (m) reason = `오늘 ${$.Schedule.opponent(m, $.App.state.teamId)!.short}전 경기날입니다`; }
-    const important = this.today.find((m: any) => m.stop || m.priority !== 'normal' || m.choices);
+    const important = this.today.find((m: Message) => m.stop || m.priority !== 'normal' || m.choices);
     return reason || (important ? `새 메시지: ${important.subject}` : null);
   },
 
   flags() { return ($.App.state.flags ||= {}); },
-  once(key: any) { const f = this.flags(); if (f[key]) return false; f[key] = Clock.today(); return true; },
+  once(key: string) { const f = this.flags(); if (f[key]) return false; f[key] = Clock.today(); return true; },
 
   // 선택지에 붙는 코드 동작
   ACTS: {
@@ -537,7 +540,7 @@ export const Proc: Dict = {
     if (!got.length) return;
     const groups: Dict = {};
     got.forEach((m: any) => (groups[m.date] = groups[m.date] || []).push(m));
-    $.$('.proc-msg-list', this.el).innerHTML = Object.entries(groups).map(([date, ms]: any) => `
+    $.$('.proc-msg-list', this.el).innerHTML = Object.entries(groups).map(([date, ms]) => `
       <div class="proc-msg-day">${$.Fmt.dayLabel(date)}</div>
       ${ms.map((m: any) => `<div class="proc-msg pr-${m.priority}"><span>${$.UI.esc(m.from.name)}</span><b>${$.UI.esc(m.subject)}</b><time>${m.time}</time></div>`).join('')}`).join('');
   },
@@ -578,20 +581,20 @@ export const Events: Dict = {
 
   async load() {
     if (this.defs) return this.defs;
-    try { this.defs = (await fetch('data/events.json').then((r: any) => r.json())).events; }
+    try { this.defs = (await fetch('data/events.json').then((r) => r.json())).events; }
     catch (e: any) { console.warn('[events] 로드 실패', e); this.defs = []; }
     return this.defs;
   },
 
-  stove(d: any) { return $.Schedule.events.some((e: any) => e.kind === 'stove' && e.start <= d && d <= e.end); },
-  matchOn(d: any) { const t = $.Roster.team(); return $.Schedule.matches.some((m: any) => (m.t1 === t.id || m.t2 === t.id) && m.t.slice(0, 10) === d); },
+  stove(d: string) { return $.Schedule.events.some((e) => e.kind === 'stove' && e.start <= d && d <= e.end); },
+  matchOn(d: string) { const t = $.Roster.team(); return $.Schedule.matches.some((m) => (m.t1 === t.id || m.t2 === t.id) && m.t.slice(0, 10) === d); },
 
   COND: {
-    stove: (d: any) => Events.stove(d),
+    stove: (d: string) => Events.stove(d),
     season: (d: any) => !Events.stove(d),
-    noMatch: (d: any) => !Events.matchOn(d) && !Events.matchOn($.Store.addDays(d, 1)),
-    hasExpiring: () => $.Roster.team().players.some((p: any) => { const x = $.Player.days(p); return x != null && x >= 0 && x <= 30; }),
-    hasSub: () => $.Roster.team().players.some((p: any) => p.sub),
+    noMatch: (d: string) => !Events.matchOn(d) && !Events.matchOn($.Store.addDays(d, 1)),
+    hasExpiring: () => $.Roster.team().players.some((p) => { const x = $.Player.days(p); return x != null && x >= 0 && x <= 30; }),
+    hasSub: () => $.Roster.team().players.some((p) => p.sub),
     boardLow: () => World.rel().board < 45,
   },
 
@@ -599,11 +602,11 @@ export const Events: Dict = {
     player: (r: any, t: any) => t.players.filter((p: any) => !p.sub),
     expiring: (r: any, t: any) => t.players.filter((p: any) => { const x = $.Player.days(p); return x != null && x >= 0 && x <= 30; }),
     sub: (r: any, t: any) => t.players.filter((p: any) => p.sub),
-    star: (r: any, t: any) => [...t.players.filter((p: any) => !p.sub)].sort((a: any, b: any) => $.Player.value(b, t) - $.Player.value(a, t)).slice(0, 2),
+    star: (r: any, t: Team) => [...t.players.filter((p: Player) => !p.sub)].sort((a: Player, b: Player) => $.Player.value(b, t) - $.Player.value(a, t)).slice(0, 2),
   },
 
-  ctx(def: any, today: any) {
-    const t = $.Roster.team(), r = (s: any) => Engine.rnd(def.id + s);
+  ctx(def: any, today: string) {
+    const t = $.Roster.team(), r = (s: string) => Engine.rnd(def.id + s);
     const pick = (arr: any) => arr[Math.floor(r(arr.length + '') * arr.length)];
     const ctx: Dict = {
       myTeam: t.name, myShort: t.short, season: $.Schedule.season(), media: pick(this.MEDIA),
@@ -615,7 +618,7 @@ export const Events: Dict = {
       Object.assign(ctx, { pid: p.id, player: p.name, role: $.G.ROLE_KO[p.role] });
     }
     if (def.team) {
-      const o = pick($.App.db.teams.filter((x: any) => x.league === t.league && x.id !== t.id));
+      const o = pick($.App.db.teams.filter((x) => x.league === t.league && x.id !== t.id));
       Object.assign(ctx, { tid: o.id, team: o.name, teamShort: o.short, on: $.Store.addDays(today, 1 + Math.floor(r('on') * 3)) });
       ctx.onLabel = $.Fmt.dayLabel(ctx.on);
     }
@@ -623,25 +626,25 @@ export const Events: Dict = {
   },
 
   // {player}이(가) · {team}과(와) 처럼 빈칸 뒤 조사는 채운 말에 맞춘다
-  fill(s: any, ctx: any) {
+  fill(s: string, ctx: any) {
     const P: Dict = { '이(가)': ['이', '가'], '을(를)': ['을', '를'], '은(는)': ['은', '는'], '과(와)': ['과', '와'], '(으)로': ['으로', '로'] };
-    return String(s).replace(/\{(\w+)\}(이\(가\)|을\(를\)|은\(는\)|과\(와\)|\(으\)로)?/g, (m: any, k: any, j: any) => !(k in ctx) ? m : j ? $.Sim.josa(ctx[k], ...P[j]) : ctx[k]);
+    return String(s).replace(/\{(\w+)\}(이\(가\)|을\(를\)|은\(는\)|과\(와\)|\(으\)로)?/g, (m, k, j?: string) => !(k in ctx) ? m : j ? $.Sim.josa(ctx[k], ...P[j]) : ctx[k]);
   },
 
   // 하루에 무작위 이벤트는 최대 하나
-  run(today: any) {
+  run(today: string) {
     if ($.App.state.unemployed) return;                             // 무직이면 구단 이벤트는 오지 않는다
     if (!this.defs) { this.load(); return; }                     // 이벤트 목록을 아직 못 읽었으면 오늘은 건너뛴다
     const last = ($.App.state.evLast ||= {});
     const FZ = typeof $.Fantasy !== 'undefined' && $.Fantasy.on(), FZ_OFF = ['player-contract-talk', 'board-checkin', 'rumor-poach'];   // 판타지: 계약 · 이사회 · 영입설 이벤트 없음
-    const ok = this.defs.filter((d: any) => !(FZ && FZ_OFF.includes(d.id)) && (d.cond || []).every((c: any) => this.COND[c](today))
+    const ok = this.defs.filter((d: any) => !(FZ && FZ_OFF.includes(d.id)) && (d.cond || []).every((c: string) => this.COND[c](today))
       && (!d.once || !last[d.id]) && (!last[d.id] || $.Fmt.daysBetween(last[d.id], today) >= (d.cooldown || 14)));
     for (const def of ok) {
       if (Engine.rnd(def.id) >= def.chance) continue;
       const ctx = this.ctx(def, today);
       if (!ctx) continue;
       last[def.id] = today;
-      const f = (s: any) => this.fill(s, ctx);
+      const f = (s: string) => this.fill(s, ctx);
       Inbox.push({
         from: { name: f(def.from.name), role: def.from.role }, subject: f(def.subject), body: f(def.body),
         priority: def.priority || 'normal', link: def.link, required: def.required, ctx, ev: def.id,
@@ -659,20 +662,20 @@ export const KEEP_ACTS = ['optExercise', 'optDecline', 'negSign', 'interview', '
 export const CompResults: Dict = {
   league: null, eventId: null, status: 'done', teamId: 'all',
 
-  rec(m: any) { return ($.App.state.season || {})[m.id]; },
-  events(league: any) {
+  rec(m: ScheduledMatch) { return ($.App.state.season || {})[m.id]; },
+  events(league: string) {
     const Y = $.Schedule.season();
-    return $.Schedule.events.filter((e: any) => e.league === league && e.kind !== 'stove' && e.kind !== 'event' && (e.year === Y || e.past) && $.Schedule.all.some((m: any) => m.event === e.id))
-      .sort((a: any, b: any) => a.start.localeCompare(b.start));
+    return $.Schedule.events.filter((e) => e.league === league && e.kind !== 'stove' && e.kind !== 'event' && (e.year === Y || e.past) && $.Schedule.all.some((m) => m.event === e.id))
+      .sort((a, b) => a.start.localeCompare(b.start));
   },
   // 기본 대회: 결과가 있는 가장 최근 대회 (없으면 가장 가까운 대회)
-  pickEvent(league: any) {
+  pickEvent(league: string) {
     const evs = this.events(league); if (!evs.length) return null;
-    const played = evs.filter((e: any) => $.Schedule.all.some((m: any) => m.event === e.id && this.rec(m)));
-    return (played[played.length - 1] || evs.find((e: any) => e.end >= Clock.today()) || evs[0]).id;
+    const played = evs.filter((e: LeagueEvent) => $.Schedule.all.some((m) => m.event === e.id && this.rec(m)));
+    return (played[played.length - 1] || evs.find((e: LeagueEvent) => e.end >= Clock.today()) || evs[0]).id;
   },
   // 이변: 전력(주전 OVR 등) 차이가 3 이상 나는 약팀이 이겼을 때
-  upset(m: any) {
+  upset(m: ScheduledMatch) {
     const r = this.rec(m); if (!r) return false;
     const w = r.w === 1 ? r.t1 : r.t2, l = r.w === 1 ? r.t2 : r.t1;
     try { return $.Season.pw(l) - $.Season.pw(w) >= 3; } catch (e: any) { return false; }
@@ -680,29 +683,29 @@ export const CompResults: Dict = {
   // 고를 수 있는 대회 · 팀 (고른 것이 없어졌으면 기본값으로)
   choices() {
     const events = this.events(this.league);
-    if (!events.some((e: any) => e.id === this.eventId)) this.eventId = this.pickEvent(this.league);
-    const teams = $.App.db.teams.filter((t: any) => this.league === 'INTL' ? $.Schedule.all.some((m: any) => m.event === this.eventId && (m.t1 === t.id || m.t2 === t.id)) : t.league === this.league).sort((a: any, b: any) => a.short.localeCompare(b.short));
-    if (this.teamId !== 'all' && !teams.some((t: any) => t.id === this.teamId)) this.teamId = 'all';
+    if (!events.some((e: LeagueEvent) => e.id === this.eventId)) this.eventId = this.pickEvent(this.league);
+    const teams = $.App.db.teams.filter((t) => this.league === 'INTL' ? $.Schedule.all.some((m) => m.event === this.eventId && (m.t1 === t.id || m.t2 === t.id)) : t.league === this.league).sort((a, b) => a.short.localeCompare(b.short));
+    if (this.teamId !== 'all' && !teams.some((t) => t.id === this.teamId)) this.teamId = 'all';
     return { events, teams };
   },
   // 고른 대회의 경기: 전체(all) · 치른 것(done) · 화면에 보일 것(list, 결과는 최근 경기부터)
   matches() {
-    const all = $.Schedule.all.filter((m: any) => m.event === this.eventId && !m.dead && !m.void);
-    let list = all.filter((m: any) => this.teamId === 'all' || m.t1 === this.teamId || m.t2 === this.teamId);
-    if (this.status === 'done') list = list.filter((m: any) => this.rec(m));
-    if (this.status === 'next') list = list.filter((m: any) => !this.rec(m));
-    list.sort((a: any, b: any) => this.status === 'done' ? b.t.localeCompare(a.t) || b.order - a.order : a.t.localeCompare(b.t));
-    return { all, list, done: all.filter((m: any) => this.rec(m)), ev: $.Schedule.byEvent[this.eventId] };
+    const all = $.Schedule.all.filter((m) => m.event === this.eventId && !m.dead && !m.void);
+    let list = all.filter((m) => this.teamId === 'all' || m.t1 === this.teamId || m.t2 === this.teamId);
+    if (this.status === 'done') list = list.filter((m) => this.rec(m));
+    if (this.status === 'next') list = list.filter((m) => !this.rec(m));
+    list.sort((a, b) => this.status === 'done' ? b.t.localeCompare(a.t) || b.order - a.order : a.t.localeCompare(b.t));
+    return { all, list, done: all.filter((m) => this.rec(m)), ev: $.Schedule.byEvent[this.eventId] };
   },
   // 오른쪽 요약: 이 대회 순위(정규 단계) · 우승 팀 · 이변 · 최다 POG
-  summary(all: any, done: any, ev: any) {
+  summary(all: ScheduledMatch[], done: ScheduledMatch[], ev: LeagueEvent) {
     const table = ev.kind === 'regular' && ev.league !== 'INTL' ? $.Results.table(ev.league, [ev.id]).slice(0, 10) : [];
-    const champ = done.length === all.length && all.length ? (() => { const f = [...all].sort((a: any, b: any) => b.t.localeCompare(a.t))[0], r = this.rec(f); return r && /final|결승/i.test(f.tab || '') ? $.Schedule.team(r.w === 1 ? r.t1 : r.t2) : null; })() : null;
-    const upsets = done.filter((m: any) => this.upset(m)).sort((a: any, b: any) => b.t.localeCompare(a.t)).slice(0, 5), count: Dict = {};
-    done.forEach((m: any) => (this.rec(m).games || []).forEach((g: any) => { if (g.mvp) count[g.mvp] = (count[g.mvp] || 0) + 1; }));
-    return { table, champ, upsets, pog: Object.entries(count).sort((a: any, b: any) => b[1] - a[1]).slice(0, 5) };
+    const champ = done.length === all.length && all.length ? (() => { const f = [...all].sort((a, b) => b.t.localeCompare(a.t))[0], r = this.rec(f); return r && /final|결승/i.test(f!.tab || '') ? $.Schedule.team(r.w === 1 ? r.t1 : r.t2) : null; })() : null;
+    const upsets = done.filter((m: ScheduledMatch) => this.upset(m)).sort((a: ScheduledMatch, b: ScheduledMatch) => b.t.localeCompare(a.t)).slice(0, 5), count: Dict = {};
+    done.forEach((m: ScheduledMatch) => (this.rec(m).games || []).forEach((g: any) => { if (g.mvp) count[g.mvp] = (count[g.mvp] || 0) + 1; }));
+    return { table, champ, upsets, pog: Object.entries(count).sort((a, b) => b[1] - a[1]).slice(0, 5) };
   },
-  async render(el: any) {
+  async render(el: HTMLElement) {
     el.innerHTML = '<div class="placeholder-view"><p>대회 결과를 불러오는 중…</p></div>';
     await $.Portal.ready; await $.Schedule.load(); await $.Champions.load();
     this.league ||= $.Roster.team().league;
@@ -710,11 +713,11 @@ export const CompResults: Dict = {
   },
 
   // 빠른 시뮬(다른 팀끼리)은 밴픽 기록이 없다: 처음 리포트를 열 때 그 경기 두 팀 코치가 했을 법한 밴픽을 한 번 만들어 둔다
-  fillPicks(m: any, r: any) {
+  fillPicks(m: ScheduledMatch, r: MatchResult) {
     if (typeof Draft === 'undefined') return;
     const prev: any[] = [];
-    r.games.forEach((g: any, i: any) => {
-      if ((!g.picks || !g.picks.B.length) && g.s && g.s.length === 10 && g.s.every((x: any) => x[1])) { g.picks = { B: g.s.slice(0, 5).map((x: any) => x[1]), R: g.s.slice(5).map((x: any) => x[1]) }; }
+    r.games.forEach((g, i: number) => {
+      if ((!g.picks || !g.picks.B.length) && g.s && g.s.length === 10 && g.s.every((x: (number | string)[]) => x[1])) { g.picks = { B: g.s.slice(0, 5).map((x: (number | string)[]) => x[1]), R: g.s.slice(5).map((x: (number | string)[]) => x[1]) }; }
       if (!g.picks || !g.picks.B.length) {
         try {
           const series: Dict = { key: 'view:' + m.id, bo: m.bo || 1, games: prev.map((x: any) => ({ game: x.game, picks: x.picks, result: {} })) };
@@ -723,12 +726,12 @@ export const CompResults: Dict = {
           g.picks = { B: S.picks.B.map((p: any) => p.c), R: S.picks.R.map((p: any) => p.c) }; g.pp = { B: S.picks.B.map((p: any) => p.pid), R: S.picks.R.map((p: any) => p.pid) }; g.gen = 1;
         } catch (e: any) { g.picks = { B: [], R: [] }; }
       }
-      prev.push({ game: i + 1, picks: { B: g.picks.B.map((c: any) => ({ c })), R: g.picks.R.map((c: any) => ({ c })) } });
+      prev.push({ game: i + 1, picks: { B: g.picks.B.map((c: string) => ({ c })), R: g.picks.R.map((c: string) => ({ c })) } });
     });
   },
 
-  report(mid: any) {
-    const m = $.Schedule.all.find((x: any) => x.id === mid), r = m && this.rec(m); if (!r) return;
+  report(mid: string) {
+    const m = $.Schedule.all.find((x) => x.id === mid), r = m && this.rec(m); if (!r) return;
     this.fillPicks(m, r);
     openReport(m, r, this.upset(m));
   },
@@ -738,33 +741,33 @@ export const CompResults: Dict = {
 export const Locker: Dict = {
   st() { return $.App.state.locker || null; },
   // 세트가 끝나자마자 회의 내용을 만들어 저장한다 (이미 만든 세트면 그대로 둔다)
-  prepare(S: any, g: any) {
+  prepare(S: DraftState, g: Game) {
     const cur = this.st(); if (cur && cur.key === S.series.key && cur.game === S.game) return;
     const us = S.teams.B === $.App.state.teamId ? 'B' : 'R', them = us === 'B' ? 'R' : 'B', won = g.over.win === us;
-    const rate = (p: any) => Math.round(Math.max(3, Math.min(10, $.Season.rating(p.k, p.d, p.a, p.side === g.over.win, g.over.mvp === p))) * 10) / 10;
-    const pl = g.pl.map((p: any) => ({ id: p.p.id, name: p.name, role: p.role, side: p.side, c: p.c, k: p.k, d: p.d, a: p.a, gold: Math.round(p.gold), r: rate(p) }));
-    const lane = (r: any) => { const a = pl.find((x: any) => x.side === us && x.role === r), b = pl.find((x: any) => x.side === them && x.role === r); return a && b ? a.gold - b.gold : 0; };
-    const early = (s: any) => g.kills.filter((x: any) => x.t < 900 && x.k.side === s).length;
-    const ojg = g.pl.find((p: any) => p.side === them && p.role === 'JGL');
+    const rate = (p: MatchPlayer) => Math.round(Math.max(3, Math.min(10, $.Season.rating(p.k, p.d, p.a, p.side === g.over.win, g.over.mvp === p))) * 10) / 10;
+    const pl = g.pl.map((p: MatchPlayer) => ({ id: p.p.id, name: p.name, role: p.role, side: p.side, c: p.c, k: p.k, d: p.d, a: p.a, gold: Math.round(p.gold), r: rate(p) }));
+    const lane = (r: string) => { const a = pl.find((x) => x.side === us && x.role === r), b = pl.find((x) => x.side === them && x.role === r); return a && b ? a.gold - b.gold : 0; };
+    const early = (s: string) => g.kills.filter((x: any) => x.t < 900 && x.k.side === s).length;
+    const ojg = g.pl.find((p: MatchPlayer) => p.side === them && p.role === 'JGL');
     // 상대 정글이 초반(15분 전)에 킬을 낸 라인
-    const gankLanes: Dict = {}; g.kills.filter((x: any) => x.t < 900 && x.k === ojg).forEach((x: any) => { const l = ['top', 'mid', 'bot'].sort((a: any, b: any) => $.Sim.distLane(x.at, a) - $.Sim.distLane(x.at, b))[0]; gankLanes[(l as any)] = (gankLanes[(l as any)] || 0) + 1; });
+    const gankLanes: Dict = {}; g.kills.filter((x: any) => x.t < 900 && x.k === ojg).forEach((x: any) => { const l = ['top', 'mid', 'bot'].sort((a, b) => $.Sim.distLane(x.at, a) - $.Sim.distLane(x.at, b))[0]; gankLanes[(l as any)] = (gankLanes[(l as any)] || 0) + 1; });
     // 누가 15분 전에 잘렸나 · 누구에게 가장 많이 당했나 · 퍼스트 블러드 · 큰 오브젝트
     const early15: Dict = {}, byKiller: Dict = {}; g.kills.forEach((x: any) => { if (x.v.side === us) { if (x.t < 900) early15[x.v.p.id] = (early15[x.v.p.id] || 0) + 1; byKiller[x.k.p.id] = (byKiller[x.k.p.id] || 0) + 1; } });
-    const nem = Object.entries(byKiller).sort((a: any, b: any) => b[1] - a[1])[0];
+    const nem = Object.entries(byKiller).sort((a, b) => b[1] - a[1])[0];
     const fb = g.kills[0] ? { side: g.kills[0].k.side === us ? 'us' : 'them', t: g.kills[0].t, v: g.kills[0].v.p.id } : null;
-    const soul = g.side[us].drag.length >= 4 ? 'us' : g.side[them].drag.length >= 4 ? 'them' : null;
+    const soul = g.side[us]!.drag.length >= 4 ? 'us' : g.side[them]!.drag.length >= 4 ? 'them' : null;
     $.App.state.locker = {
-      early15, nemesis: nem ? { id: nem[0], n: nem[1] } : null, fb, soul, elder: { us: g.side[us].elder || 0, them: g.side[them].elder || 0 },
-      key: S.series.key, game: S.game, us, them, won, t: g.t, kills: { us: g.side[us].kills, them: g.side[them].kills },
-      drag: { us: g.side[us].drag.length, them: g.side[them].drag.length }, baron: { us: g.side[us].baron, them: g.side[them].baron }, towers: { us: g.side[them].down, them: g.side[us].down },
-      lanes: Object.fromEntries($.G.ROLES.map((r: any) => [r, lane(r)])), early: { us: early(us), them: early(them) }, gankLanes, pl,
+      early15, nemesis: nem ? { id: nem[0], n: nem[1] } : null, fb, soul, elder: { us: g.side[us]!.elder || 0, them: g.side[them]!.elder || 0 },
+      key: S.series.key, game: S.game, us, them, won, t: g.t, kills: { us: g.side[us]!.kills, them: g.side[them]!.kills },
+      drag: { us: g.side[us]!.drag.length, them: g.side[them]!.drag.length }, baron: { us: g.side[us]!.baron, them: g.side[them]!.baron }, towers: { us: g.side[them]!.down, them: g.side[us]!.down },
+      lanes: Object.fromEntries($.G.ROLES.map((r) => [r, lane(r)])), early: { us: early(us), them: early(them) }, gankLanes, pl,
       oppTeam: Draft.side(S, them).id, mode: S.mode, bo: S.series.bo, scrim: S.scrim || null, official: !!S.official,
       step: 0, log: [], picks: {},
     };
   },
   coach() { const t = $.Roster.team(); return ((t.staff || [])[1] || (t.staff || [])[0] || { name: '코치' }); },
   // 선수 성격: 침착함(멘탈) · 야망(숨은) · 특성
-  mind(pid: any) {
+  mind(pid: string) {
     const hit = $.Player.find(pid), p = hit ? hit.p : {} as Dict, a = p.attributes || {}, tr = (typeof $.Traits !== 'undefined' ? $.Traits.of(pid) : []).map((t: any) => t.id);
     return { calm: (a.mental || {}).composure || 12, amb: (a.hidden || {}).ambition || 11, vet: tr.includes('veteran') || (p.age || 20) >= 26, iron: tr.includes('iron-mind'), wild: tr.includes('dice') || tr.includes('killer'), young: (p.age || 20) <= 20, p };
   },
@@ -777,9 +780,9 @@ export const Locker: Dict = {
   script(L: any) {
     const mine = L.pl.filter((x: any) => x.side === L.us), theirs = L.pl.filter((x: any) => x.side === L.them);
     const worst = mine.slice().sort((a: any, b: any) => a.r - b.r)[0], best = mine.slice().sort((a: any, b: any) => b.r - a.r)[0], star = theirs.slice().sort((a: any, b: any) => b.r - a.r)[0];
-    const opp = $.Schedule.team(L.oppTeam), cn = (id: any) => ($.Champions.byId[id] || {}).name || id, nameOf = (id: any) => (L.pl.find((x: any) => x.id === id) || {}).name || '';
-    const vs = (r: any) => theirs.find((x: any) => x.role === r), lanes = ['TOP', 'MID', 'BOT'].map((r: any) => [r, L.lanes[r] || 0]).sort((a: any, b: any) => a[1] - b[1]);
-    const lost = lanes[0], ahead = lanes[2], k = (v: any) => (Math.abs(v) / 1000).toFixed(1) + 'K';
+    const opp = $.Schedule.team(L.oppTeam), cn = (id: string) => ($.Champions.byId[id] || {}).name || id, nameOf = (id: string) => (L.pl.find((x: any) => x.id === id) || {}).name || '';
+    const vs = (r: string) => theirs.find((x: any) => x.role === r), lanes = ['TOP', 'MID', 'BOT'].map((r) => [r, L.lanes[r] || 0]).sort((a, b) => a[1] - b[1]);
+    const lost = lanes[0], ahead = lanes[2], k = (v: number) => (Math.abs(v) / 1000).toFixed(1) + 'K';
     const fed = Object.entries(L.early15 || {}).sort((a: any, b: any) => b[1] - a[1])[0];
     const gl = Object.entries(L.gankLanes || {}).sort((a: any, b: any) => b[1] - a[1])[0];
     const say: any[] = [];
@@ -805,7 +808,7 @@ export const Locker: Dict = {
     if (L.nemesis && L.nemesis.n >= 4) say.push(['coach', `상대 ${nameOf(L.nemesis.id)}에게만 ${L.nemesis.n}번 잡혔습니다. 저 ${$.Sim.josa(cn((L.pl.find((x: any) => x.id === L.nemesis.id) || {}).c), '을', '를')} 막을 방법이 필요해요.`]);
     else if (gl && (gl[1] as any) >= 2) say.push(['coach', `상대 정글이 초반에 ${this.laneKo[gl[0]]} 쪽만 ${gl[1]}번 왔습니다. 동선을 읽고 대비해야 합니다.`]);
     // 2. 선수: 자기 포지션 시점
-    const line = (p: any, good: any) => {
+    const line = (p: any, good: boolean) => {
       const m = this.mind(p.id), lr = this.LANE_ROLE[p.role], d = L.lanes[p.role] || 0, o = vs(p.role), died = (L.early15 || {})[p.id] || 0;
       if (good) {
         if (p.role === 'JGL') return `초반 동선이 잘 맞았어요. 다음 판도 ${gl ? '같은 쪽' : '라인 상황 보고'} 먼저 풀게요.`;
@@ -846,32 +849,32 @@ export function install1() {
 // js/draft.js 자리
 export function install2() {
 installDraft(Draft, Style);   // 밴픽 규칙 · AI · 성향은 6단계 모듈(next/src/draft)에서. 여기 남은 것은 화면 · 진행 부분
-$.Views['match-draft'] = (el: any) => Draft.render(el);
+$.Views['match-draft'] = (el: HTMLElement) => Draft.render(el);
 }
 // js/news.js 자리
 export function install3() {
-$.Views['portal-news'] = (el: any) => News.render(el);
-$.Views['portal-messages'] = (el: any) => News.messages(el);
+$.Views['portal-news'] = (el: HTMLElement) => News.render(el);
+$.Views['portal-messages'] = (el: HTMLElement) => News.messages(el);
 
 // 다른 화면으로 가면 열어 둔 기사는 닫는다 (뉴스 탭을 다시 누르면 목록부터)
-$.Router.onRoute((r: any) => { if (r !== 'portal-news') News.open = null; });
+$.Router.onRoute((r: string) => { if (r !== 'portal-news') News.open = null; });
 }
 // js/engine.js 자리
 export function install4() {
-Engine.on((today: any) => {
+Engine.on((today: string) => {
   // 생일: 나이 갱신 (1군·2군·아카데미·스태프·FA 모두)
   const md = today.slice(5);
-  $.Player.all().forEach(({ p }: any) => { if (p.birthdate && p.birthdate.slice(5) === md) p.age = $.Data.ageOn(p.birthdate, today); });
+  $.Player.all().forEach(({ p }) => { if (p.birthdate && p.birthdate.slice(5) === md) p.age = $.Data.ageOn(p.birthdate, today); });
 });
 
-Engine.on((today: any) => {
+Engine.on((today: string) => {
   // 대회 일정 발표 · 개막 · 스토브리그 개장
   const t = $.Roster.team();
   let reason: any = null;
-  $.Schedule.eventsFor(t.league).filter((e: any) => !e.past).forEach((e: any) => {
+  $.Schedule.eventsFor(t.league).filter((e: LeagueEvent) => !e.past).forEach((e: LeagueEvent) => {
     if (e.kind !== 'stove' && e.pub <= today && e.start > today && Engine.once('pub:' + e.id)) {
-      const mine = $.Schedule.matches.filter((m: any) => m.event === e.id && (m.t1 === t.id || m.t2 === t.id));
-      const first = mine.sort((a: any, b: any) => a.t.localeCompare(b.t))[0];
+      const mine = $.Schedule.matches.filter((m) => m.event === e.id && (m.t1 === t.id || m.t2 === t.id));
+      const first = mine.sort((a, b) => a.t.localeCompare(b.t))[0];
       Inbox.push({ from: { name: `${e.league === 'ALL' ? '대회' : e.league} 운영사무국`, role: 'media' }, subject: `${e.label} 대진·일정 발표`, priority: 'normal', stop: true, link: 'portal-fixtures',
         body: `${e.label} 대진과 경기 일정이 공개됐습니다.\n\n${first ? `${t.short}의 첫 경기는 ${$.Fmt.dateTime(first.t)} ${$.Schedule.team($.Schedule.opponent(first, t.id)!.id)!.name}전입니다.` : '대진은 경기 일정 화면에서 확인할 수 있습니다.'}` });
     }
@@ -881,7 +884,7 @@ Engine.on((today: any) => {
     }
   });
   // 경기일
-  const m = $.Schedule.matches.find((x: any) => (x.t1 === t.id || x.t2 === t.id) && x.t.slice(0, 10) === today);
+  const m = $.Schedule.matches.find((x) => (x.t1 === t.id || x.t2 === t.id) && x.t.slice(0, 10) === today);
   if (m && !$.App.state.unemployed && !($.App.state.season || {})[m.id]) reason = `오늘 ${$.Schedule.opponent(m, t.id)!.short}전 경기날입니다`;
   // 스크림 날도 멈춘다 (안 멈추면 그날이 지나가 코치가 대신 치르고 결과만 왔다)
   const sc = !reason && !$.App.state.unemployed && typeof $.Scrim !== 'undefined' && $.Scrim.today();
@@ -893,7 +896,7 @@ Engine.on((today: any) => {
 
 // 스크림 답장 · 결과는 js/scrim.js
 
-Engine.on((today: any) => {
+Engine.on((today: string) => {
   // 솔랭 테스트 제의: 수락/거절 → 일주일 테스트 → 결과
   const offers = $.App.state.testOffers || {};
   Object.entries(offers).forEach(([id, o]: any) => {
@@ -926,7 +929,7 @@ Engine.on((today: any) => {
   });
 });
 
-Engine.on((today: any) => {
+Engine.on((today: string) => {
   // 이력서: 서류 결과 → 면접 → 최종 제안. 지원 사실이 현 구단에 알려질 수도 있다.
   const apps = $.App.state.applications || {};
   const P: Dict = { hi: .8, mid: .5, lo: .2, no: .03 };
@@ -963,17 +966,17 @@ Engine.on((today: any) => {
   });
 });
 
-Engine.on((today: any) => Events.run(today));
+Engine.on((today: string) => Events.run(today));
 // 답하지 않은 제안은 기한이 지나면 넘어간다 (날짜가 있는 요청은 그날이 지나면, 이벤트·이적 제안은 7일 뒤).
 // 꼭 답해야 하는 메시지(required)와 계약 옵션·구직처럼 자기 기한이 따로 있는 메시지는 건드리지 않는다.
-Engine.on((today: any) => {
-  Inbox.list().forEach((m: any) => {
+Engine.on((today: string) => {
+  Inbox.list().forEach((m: Message) => {
     if (!m.choices || m.answered != null || m.expired || m.required) return;
     // 자기 기한이 따로 있는 메시지(계약 옵션 · 사인 대기 · 구직 · 감독 재계약)는 제외. 나머지 선택 메시지(이벤트 · 인터뷰 · 면담 · 트레이드 · 이적 제안)는 모두 만료 대상
-    if (m.choices.some((c: any) => KEEP_ACTS.includes(c.act))) return;
+    if (m.choices.some((c) => KEEP_ACTS.includes(c.act))) return;
     const bid = m.ctx && m.ctx.bid, ctx = m.ctx || {};
     // 기한: 날짜가 있는 요청은 그날, 경기 전 티저는 그 경기일, 그 밖에는 7일
-    const mt = ctx.mid && ($.Schedule.all || []).find((x: any) => x.id === ctx.mid);
+    const mt = ctx.mid && ($.Schedule.all || []).find((x) => x.id === ctx.mid);
     const live = m.from && /기자회견|라커룸/.test(m.from.name || '');   // 예전 세이브의 경기 후 기자회견 · 선수단 한마디: 그날까지
     if (today <= (ctx.on || (mt ? mt.t.slice(0, 10) : live ? m.date : $.Store.addDays(m.date, 7)))) return;
     m.expired = true; m.done = true;
@@ -983,9 +986,9 @@ Engine.on((today: any) => {
 }
 // js/results.js 자리
 export function install5() {
-$.Views['match-results'] = (el: any) => CompResults.render(el);
+$.Views['match-results'] = (el: HTMLElement) => CompResults.render(el);
 }
 // js/locker.js 자리
 export function install6() {
-$.Views['match-locker'] = (el: any) => Locker.render(el);
+$.Views['match-locker'] = (el: HTMLElement) => Locker.render(el);
 }

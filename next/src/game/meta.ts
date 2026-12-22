@@ -360,7 +360,7 @@ export const Meta2: Dict = {
 
 // js/patch.js 자리
 export function install1() {
-$.Engine.on((today: any) => { if ($.App.state.teamId && $.Champions.list && $.Schedule.events) { try { Patch.daily(today); } catch (e: any) { console.warn('[patch]', e); } } });
+$.Engine.on((today: string) => { if ($.App.state.teamId && $.Champions.list && $.Schedule.events) { try { Patch.daily(today); } catch (e: any) { console.warn('[patch]', e); } } });
 // 엔진 데이터가 읽히면 · 경기가 시작될 때 패치 수치를 덮어쓴다
 (() => {
   if (typeof $.CStats !== 'undefined') { const l0 = $.CStats.load.bind($.CStats); $.CStats.load = function () { return l0().then((r: any) => { try { Patch.overlay(); } catch (e: any) { console.warn('[patch]', e); } return r; }); }; }
@@ -374,9 +374,9 @@ export function install2() {
 (() => {
   // 밴픽 쪽(share · metaNow · metaMap)은 밴픽 모듈(draft/ai.ts)이 Meta2를 직접 읽는다 (6단계 정리)
   // 공식전 기록
-  if (flatSeries()) seriesAfter.meta = (id: any, series: any) => Meta2.record(id, series);   // 시즌 모듈의 recordSeries에서 (season.ts)
+  if (flatSeries()) seriesAfter.meta = (id: string, series: any) => Meta2.record(id, series);   // 시즌 모듈의 recordSeries에서 (season.ts)
   else { const rec0 = $.Season.recordSeries.bind($.Season);
   $.Season.recordSeries = function (id: any, series: any) { const had = !!this.st()[id]; const r = rec0(id, series); if (!had && this.st()[id]) { try { Meta2.record(id, series); } catch (e: any) { console.warn('[meta2]', e); } } return r; }; }
-  $.Engine.on((today: any) => { if ($.App.state.teamId && $.Champions.list && $.Schedule.events) { try { Meta2.daily(today); } catch (e: any) { console.warn('[meta2]', e); } } });
+  $.Engine.on((today: string) => { if ($.App.state.teamId && $.Champions.list && $.Schedule.events) { try { Meta2.daily(today); } catch (e: any) { console.warn('[meta2]', e); } } });
 })();
 }
