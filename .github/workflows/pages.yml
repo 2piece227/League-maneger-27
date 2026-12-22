@@ -29,13 +29,13 @@ jobs:
         with:
           ref: old-site
       # 숨김 경로 두 개 (경로 = beta- + sha256('lm27:' + 공백을 뺀 입장 코드) 앞 16자. 게임(js/screens/profile.js)도 같은 식으로 계산한다)
-      #   관리자 빌드: 개발 브랜치(claude/fervent-planck-qsjvs4). 입장 코드는 저장소 비밀값 ADMIN_CODE (없으면 BETA_CODE · 저장소가 공개라 파일에 적지 않는다)
+      #   관리자 빌드: 개발 브랜치(beta). 입장 코드는 저장소 비밀값 ADMIN_CODE (없으면 BETA_CODE · 저장소가 공개라 파일에 적지 않는다)
       #   라이브 복사본: main = lm27.party와 같은 빌드. 입장 코드 '트리플코드개발자' (공개 코드)
       #   세이브는 js/beta.js가 나눈다 (관리자 'beta:' · 라이브 복사본 'live:' · 이 사이트 본체는 그대로). 브랜치나 코드가 없으면 건너뛴다
       - uses: actions/checkout@v4
         continue-on-error: true
         with:
-          ref: claude/fervent-planck-qsjvs4
+          ref: beta
           path: _admin
       - uses: actions/checkout@v4
         continue-on-error: true
