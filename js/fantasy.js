@@ -796,7 +796,7 @@ const FzEvent = {
     el.innerHTML = this.head('쿠폰센터', '받은 쿠폰 코드를 입력하세요. 대소문자 · 띄어쓰기는 상관없고, 쿠폰마다 한 번씩만 받을 수 있어요.') + `
       <div class="card"><div class="fe-cp"><input id="fe-coupon" type="text" maxlength="40" placeholder="쿠폰 코드 입력" autocomplete="off" spellcheck="false"><button class="btn-primary" data-use>사용</button></div></div>
       <h3 class="fe-cps-h">쿠폰 목록 <small>${L.length}개 · 사용하기를 누르면 코드가 입력돼요</small></h3>${L.length ? `<div class="fe-cps">${L.map(([k, c]) => `<div class="card fe-cpi${usedK(k) && !c.infinite ? ' used' : ''}"><div><b>${UI.esc(c.name || (k[0] === '#' ? '쿠폰' : k))}</b>${k[0] === '#' ? '' : `<small>${UI.esc(k)}</small>`}${c.desc ? `<p>${UI.esc(c.desc)}</p>` : ''}</div>${usedK(k) && !c.infinite ? '<em>사용함 ✓</em>' : k[0] === '#' ? '<em class="fe-cp-sec">코드 입력</em>' : `<button class="btn-ghost sm" data-fill="${UI.esc(k)}">사용하기</button>`}</div>`).join('')}</div>` : '<div class="card"><p class="pk-note">지금 받을 수 있는 쿠폰이 없어요.</p></div>'}`;
-    const inp = el.querySelector('#fe-coupon'), go = () => { const r = Coupon.redeem(inp.value); UI.toast(r.ok ? r.msg : r, 3200); if (r.ok) { this.coupon(el); this.badge(); } };
+    const inp = el.querySelector('#fe-coupon'), go = async () => { const r = await Coupon.redeem(inp.value); UI.toast(r.ok ? r.msg : r, 3200); if (r.ok) { if (el.isConnected) this.coupon(el); this.badge(); } };
     inp.oninput = () => { const p = inp.selectionStart; inp.value = inp.value.toUpperCase(); inp.setSelectionRange(p, p); };
     inp.onkeydown = e => { if (e.key === 'Enter') go(); };
     el.querySelector('[data-use]').onclick = go;
@@ -839,22 +839,22 @@ Object.assign(FzEvent, {
       trade: [[94, 120, 3], [88, 45, 1], [85, 30, 1], [0, 20, 0]],
     },
   ],
-  // 행운의 퍼즐판 미션 (상시): 퍼즐 토큰(파란 🎟) 지급 · 토큰 1개 = 퍼즐 조각 팩 1번
+  // 행운의 퍼즐판 미션 (상시): 퍼즐 토큰(파란 🎟) 지급 · 횟수는 서버 fz_events와 같은 값
   PUZ_EV: { id: 'puz', name: '행운의 퍼즐판', title: 'LUCKY PUZZLE', from: '2026-12-08', until: '2026-12-22', conv: 50,   // 끝나면 남은 퍼즐 토큰 1개당 🪙 50
     daily: [
-      { k: 'play', n: 1, lb: '공식 경기 1판 치르기', tok: 1 },
-      { k: 'win', n: 1, lb: '공식 경기 1승', tok: 1 },
-      { k: 'pack', n: 1, lb: '팩 1개 열기', tok: 1 },
-      { k: 'up', n: 1, lb: '강화 1번 시도', tok: 1 },
+      { k: 'play', n: 5, lb: '공식 경기 5판 치르기', tok: 1 },
+      { k: 'win', n: 3, lb: '공식 경기 3승', tok: 1 },
+      { k: 'pack', n: 5, lb: '팩 5개 열기', tok: 1 },
+      { k: 'up', n: 5, lb: '강화 5번 시도', tok: 1 },
       { k: 'all', lb: '오늘의 미션 4개 모두 완료', tok: 2 },
     ],
     weekly: [
-      { k: 'days', n: 5, lb: '일간 미션 5일 모두 완료', tok: 5 },
-      { k: 'win', n: 10, lb: '공식 경기 10승', tok: 3 },
-      { k: 'pack', n: 10, lb: '팩 10개 열기', tok: 3 },
+      { k: 'days', n: 6, lb: '일간 미션 6일 모두 완료', tok: 5 },
+      { k: 'win', n: 30, lb: '공식 경기 30승', tok: 3 },
+      { k: 'pack', n: 40, lb: '팩 40개 열기', tok: 3 },
       { k: 'all', lb: '이번 주 미션 3개 모두 완료', tok: 5 },
     ] },
-  PTK_BUY: [[1, 600], [3, 1800], [5, 2900], [10, 5850]],   // 퍼즐 토큰 코인 구매 [개수, 🪙]
+  PTK_BUY: [[1, 1800], [3, 5400], [5, 8700], [10, 17550]],   // 퍼즐 토큰 코인 구매 [개수, 🪙] — 서버 fz_puz_buy와 같은 값
   // 퍼즐판 완성 보상 팩 바로 열기: 받은 보상 팩 목록에서 하나 빼서 바로 연다
   // 보상 팩 눌러 자세히 보기: 무슨 팩인지 · 몇 장 · 확률 보기
   puzPackInfo(gid, n) {
@@ -882,14 +882,14 @@ Object.assign(FzEvent, {
     Packs.play({ ...pk, bulkOf: n }, cs, () => { if (after) after(); });
   },
   ptkBuyHtml(F, X) {
-    return `<div class="card"><div class="card-head"><h3>퍼즐 토큰 추가 구매 <small>코인으로 구매 · 퍼즐 토큰 1개 = 퍼즐 조각 팩 1번</small></h3></div>
+    return `<div class="card"><div class="card-head"><h3>퍼즐 토큰 추가 구매 <small>코인으로 구매 · 1개 뽑기에 토큰 2개 · 3개 뽑기에 토큰 5개</small></h3></div>
       <div class="pz-tbuy pz-tbuy4">${this.PTK_BUY.map(([n, c]) => `<button class="pz-tb" data-tb="${n}" ${!F.admin && (F.coins || 0) < c ? 'disabled' : ''}><span class="pz-tbn">${this.ptk()}<b>×${n}</b></span><span class="pz-tbc">🪙 ${c.toLocaleString()}</span></button>`).join('')}</div>
       <p class="pk-note pz-tbh">보유 🪙 <b>${F.admin ? '∞' : (F.coins || 0).toLocaleString()}</b> · 퍼즐 토큰 <b>${X.tok.toLocaleString()}</b> · 이벤트가 끝나면 남은 토큰은 1개당 🪙 ${this.PUZ_EV.conv}로 바뀌어요</p></div>`;
   },
   // 퍼즐 토큰 추가 구매 창 (코인)
   ptkBuy(after) {
     const F = Fantasy.F();
-    const back = UI.modal({ title: '퍼즐 토큰 추가 구매', body: `<p class="pk-note">코인으로 퍼즐 토큰을 살 수 있어요. 퍼즐 토큰 1개 = 퍼즐 조각 팩 1번.</p>
+    const back = UI.modal({ title: '퍼즐 토큰 추가 구매', body: `<p class="pk-note">코인으로 퍼즐 토큰을 살 수 있어요. 1개 뽑기에 토큰 2개 · 3개 뽑기에 토큰 5개.</p>
       <div class="pz-tbuy">${this.PTK_BUY.map(([n, c]) => `<button class="pz-tb" data-tb="${n}"><span class="pz-tbn">${this.ptk()}<b>×${n}</b></span><span class="pz-tbc">🪙 ${c.toLocaleString()}</span></button>`).join('')}</div>
       <p class="pk-note pz-tbh">보유 🪙 <b data-tbc>${F.admin ? '∞' : (F.coins || 0).toLocaleString()}</b> · 퍼즐 토큰 <b data-tbt>${this.st('puz').tok.toLocaleString()}</b></p>`,
       actions: [{ label: '닫기', primary: true, onClick: () => { if (after) after(); } }] });
@@ -961,7 +961,7 @@ Object.assign(FzEvent, {
       // 스페셜 퍼즐판 (2×2): 조각 팩으로는 안 나온다. 4-1 = 비밀 쿠폰 · 4-2~4-4 = 퍼즐판 1~3 완성 보상 (확정). 뒤 그림 안 보임
       { name: '스페셜 퍼즐판', img: 'assets/img/puzzle/p4.webp?v=3', ar: '1 / 1', n: 2, special: 1 },
     ],
-    MULTI: 3,   // 퍼즐 토큰 1개당 1번 · 3개 뽑기 = 토큰 3개 (할인 없음)
+    MULTI: 3, COST: { 1: 2, 3: 5 },   // 뽑는 개수 → 퍼즐 토큰 (1개 뽑기 2 · 3개 뽑기 5) — 서버 fz_puz_pull과 같은 값
   },
   // 퍼즐판 SVG: 뒤에 완성 그림을 흐리게 깔고, 조각은 직소 퍼즐 모양(볼록 · 오목)으로 잘라 끼운다
   //   이웃한 두 조각은 같은 경계선을 쓰므로 빈틈없이 맞물린다. 경계마다 볼록 방향은 판 번호로 고정
@@ -1000,9 +1000,9 @@ Object.assign(FzEvent, {
     return `<svg class="pz-thumb ${cls}" viewBox="${x} ${y} ${w} ${h}" style="aspect-ratio:${w} / ${h}"><defs><clipPath id="${id}"><path d="${d}"/></clipPath></defs><image href="${UI.esc(B.img)}" width="${W}" height="${Hh}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/><path d="${d}" class="pz-ln"/></svg>`;
   },
   puzPull(n) {
-    const F = Fantasy.F(), P = (F.puzzle ||= { have: {} }), X = this.st('puz');   // 퍼즐 토큰 1개 = 1번 (3개 뽑기도 할인 없이 3개)
-    if (!F.admin && X.tok < n) { UI.toast('퍼즐 토큰이 부족합니다 — 위 미션으로 모을 수 있어요'); return null; }
-    if (!F.admin) X.tok -= n;
+    const F = Fantasy.F(), P = (F.puzzle ||= { have: {} }), X = this.st('puz'), cost = this.PUZ.COST[n];
+    if (!F.admin && X.tok < cost) { UI.toast('퍼즐 토큰이 부족합니다 — 위 미션으로 모을 수 있어요'); return null; }
+    if (!F.admin) X.tok -= cost;
     const out = [];
     for (let i = 0; i < n; i++) {
       const k = `${1 + Math.floor(Math.random() * this.puzReg().length)}-${1 + Math.floor(Math.random() * 9)}`;   // 일반 퍼즐판 27조각 같은 확률 (스페셜 판은 안 나옴)
@@ -1179,18 +1179,17 @@ Object.assign(FzEvent, {
       <div class="card pz-top"><div><h3>행운의 퍼즐판</h3><p>퍼즐 조각 팩을 열면 퍼즐판 3개의 27조각 중 하나가 <b>같은 확률</b>로 나와요. 새 조각은 퍼즐판 자기 자리에 끼워지고, 이미 가진 조각은 <b>중복</b>으로 모여요. 한 퍼즐판의 중복이 ${NF}개가 되면 원하는 칸을 골라 채울 수 있어요.</p></div></div>
       <div class="pz-packs"><div class="pk-pack pz-pack">${this.puzArt(0)}
         <div class="pk-odds pz-eq"><span>모든 조각 동일 확률 · 조각당 ${this.puzPct()}</span></div>
-        <div class="pk-buy"><button data-pz="1" ${!F.admin && PX.tok < 1 ? 'disabled' : ''}>1개 뽑기 · ${this.ptk(1)}</button><button data-pz="${Z.MULTI}" ${!F.admin && PX.tok < Z.MULTI ? 'disabled' : ''}>${Z.MULTI}개 뽑기 · ${this.ptk(Z.MULTI)}</button></div>
+        <div class="pk-buy"><button data-pz="1" ${!F.admin && PX.tok < Z.COST[1] ? 'disabled' : ''}>1개 뽑기 · ${this.ptk(Z.COST[1])}</button><button data-pz="${Z.MULTI}" ${!F.admin && PX.tok < Z.COST[Z.MULTI] ? 'disabled' : ''}>${Z.MULTI}개 뽑기 · ${this.ptk(Z.COST[Z.MULTI])}</button></div>
         <div class="pk-pf"><span></span><button class="pk-ob" data-pzodds>확률</button></div></div></div>
       <div class="pz-boards">${this.puzReg().map(board).join('')}</div>
-      ${Z.boards.map((B, bi) => [B, bi]).filter(([B]) => B.special).map(([B, bi]) => { const got = [1, 2, 3, 4].filter(i => H[`${bi + 1}-${i}`]).length, src = ['관리자 쿠폰', '퍼즐판 1 완성', '퍼즐판 2 완성', '퍼즐판 3 완성'];
+      ${Z.boards.map((B, bi) => [B, bi]).filter(([B]) => B.special).map(([B, bi]) => { const got = [1, 2, 3, 4].filter(i => H[`${bi + 1}-${i}`]).length, src = ['쿠폰센터 쿠폰', '퍼즐판 1 완성', '퍼즐판 2 완성', '퍼즐판 3 완성'];
         return `<div class="card pz-board pz-spb"><div class="pz-bh"><b>✦ ${UI.esc(B.name)}</b><small>${got}/4${got === 4 ? ' · 완성!' : ''}</small></div><div class="pz-spw">${this.puzSvg(B, bi, H, got === 4)}
           <ul class="pz-src">${src.map((t, i) => `<li class="${H[`${bi + 1}-${i + 1}`] ? 'on' : ''}"><span>${t}</span><em>${H[`${bi + 1}-${i + 1}`] ? '획득 ✓' : '미획득'}</em></li>`).join('')}</ul></div>
           <div class="pz-rw${(P.rew || {}).sp ? ' got' : ''}"><span class="pz-rwl">완성 보상${(P.rew || {}).sp ? ' · 받음 ✓' : ''}</span>${!(P.rew || {}).sp && this.puzSpFull() ? `<button class="btn-primary sm pz-rwo" data-pzclaim="sp">획득</button>` : (P.rew || {}).sp && this.puzGiftN(this.PUZ_SP.pack) ? `<button class="btn-primary sm pz-rwo" data-pzgift="${this.PUZ_SP.pack}">획득</button>` : ''}${(() => { const pk = Packs.mk(this.PUZ_SP.pack); return pk ? `<span class="pz-rwi pz-rwp" data-pzinfo="${this.PUZ_SP.pack}:${this.PUZ_SP.n}" title="눌러서 팩 정보 · 확률 보기"><span class="pz-mini">${Packs.packArt(pk)}</span><b>${UI.esc(pk.name)} ×${this.PUZ_SP.n}</b></span>` : ''; })()}</div>
-          <p class="pz-bn">조각 팩으로는 나오지 않는 스페셜 퍼즐이에요. 조각 하나는 관리자 쿠폰, 나머지 셋은 퍼즐판 1~3을 완성하면 하나씩 확정으로 드려요.</p></div>`; }).join('')}
+          <p class="pz-bn">조각 팩으로는 나오지 않는 스페셜 퍼즐이에요. 조각 하나는 쿠폰센터의 쿠폰, 나머지 셋은 퍼즐판 1~3을 완성하면 하나씩 확정으로 드려요.</p></div>`; }).join('')}
       ${(() => { const PL = P.pulled || {}, tot = Object.values(PL).reduce((a, b) => a + b, 0);
         return `<div class="card pz-dup"><div class="card-head"><h3>뽑은 조각 <small>총 ${tot}개 뽑음</small></h3></div>${tot ? this.puzReg().map((B, bi) => { const ks = Array.from({ length: 9 }, (_, i) => `${bi + 1}-${i + 1}`), sum = ks.reduce((a, k) => a + (PL[k] || 0), 0);
-          return `<div class="pz-pl"><h4>${UI.esc(B.name)} <small>${sum}개</small></h4><div class="pz-dups">${ks.map(k => `<span class="pz-dchip${PL[k] ? '' : ' none'}">${this.puzPiece(k)}<b>×${PL[k] || 0}</b></span>`).join('')}</div></div>`; }).join('') : '<p class="pk-note">아직 뽑은 조각이 없어요.</p>'}</div>`; })()}
-      <div class="pz-dev"><button class="btn-ghost sm" data-pzreset>퍼즐 초기화 (개발용)</button></div>`}`;
+          return `<div class="pz-pl"><h4>${UI.esc(B.name)} <small>${sum}개</small></h4><div class="pz-dups">${ks.map(k => `<span class="pz-dchip${PL[k] ? '' : ' none'}">${this.puzPiece(k)}<b>×${PL[k] || 0}</b></span>`).join('')}</div></div>`; }).join('') : '<p class="pk-note">아직 뽑은 조각이 없어요.</p>'}</div>`; })()}`}`;
     el.querySelectorAll('[data-pz]').forEach(b => b.onclick = () => {
       const n = +b.dataset.pz, show = out => this.puzOpen(n, out, () => { this.puzzle(el); out.forEach(o => { const c = el.querySelector(`.pz-pc[data-k="${o.k}"]`); if (c && o.isNew) c.classList.add('pop'); }); });
       if (Fantasy.srvNo()) return;
@@ -1228,12 +1227,6 @@ Object.assign(FzEvent, {
       this._pzPick = null; this.puzzle(el); const c = el.querySelector(`.pz-pc[data-k="${k}"]`); if (c) c.classList.add('pop');
       UI.toast(`중복 조각 ${NF}개로 ${UI.esc(Z.boards[bi].name)} 한 칸을 채웠어요`, 3000);
     });
-    const rs = el.querySelector('[data-pzreset]'); if (rs) rs.onclick = () => {
-      if (!confirm('퍼즐 진행(모은 조각 · 중복)을 모두 지울까요? 개발 테스트용입니다.')) return;
-      F.puzzle = { have: {} }; this._pzPick = null;
-      Fantasy.saveSoon();
-      UI.toast('퍼즐을 초기화했어요'); this.puzzle(el);
-    };
   },
   // 교환: RS27 카드 → 이벤트 토큰(진행 중일 때) 또는 강화 보호권. 주전 · 강화한 카드는 빼고 고른다
   trade(el) {

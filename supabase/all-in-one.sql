@@ -4280,3 +4280,150 @@ do $$ begin
   revoke all on function public.fz_watch_prize() from public, anon, authenticated;
 end $$;
 
+
+-- ============================================================================
+-- 20261226000000_fz_secure.sql
+-- ============================================================================
+-- 판타지 보안 보강 (2026-12-21) — 동료 제보(세이브 조작)를 따라 남은 구멍 두 개를 막는다
+--   1) 온라인 대련: 상대에게 보내는 주전 카드(번호 · 카드 · OVR)가 서버 카드 기록과 맞는지 확인 (js/fzduel.js가 상대 팀을 대련 시작 때 확인)
+--   2) 처음 카드 옮기기(fz_cards_migrate): 같은 세이브를 새 계정(익명 계정을 새로 받는 등)으로 다시 옮겨 카드를 복제하지 못하게
+--      · 옮긴 카드 묶음의 지문(카드 · 강화 단계 목록)을 남기고, 다른 계정이 같은 지문을 옮기려 하면 거절 + 의심 기록
+--      · 옮기기는 예전 세이브(서버 카드 기록 전에 시작한 판타지)를 위한 통로라, 2027-01-31 이후 처음 만든 지갑은 옮기지 않는다
+--        (그 뒤 새 판타지는 서버가 스타터 팩을 뽑는다 — fz_wallet_reset)
+-- 다시 실행해도 괜찮다
+
+-- ---------- 1) 상대 팀 확인 ----------
+--   p_cards: [{ u: 카드 번호, id: 카드 id, ovr: 강화 포함 OVR, base: 기본 OVR }] (주전 최대 5장)
+--   OVR 기준: 서버 기록 OVR과 지금 카드표(fz_pool) OVR 중 큰 값 (카드표가 고쳐지면 브라우저가 기본 OVR을 다시 계산한다) + 1 여유
+create or replace function public.fz_team_check(p_uid uuid, p_cards jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare x jsonb; C fz_cards; pv int; b int; up int[] := array[0, 2, 4, 6, 8, 11, 13, 15, 18, 21, 25]; bad jsonb := '[]';
+begin
+  if auth.uid() is null then raise exception '로그인이 필요합니다'; end if;
+  if p_uid is null or not exists (select 1 from fz_wallet where uid = p_uid and cards_in) then return jsonb_build_object('ok', false, 'why', 'no_record'); end if;
+  if jsonb_typeof(p_cards) is distinct from 'array' or jsonb_array_length(p_cards) not between 1 and 5 then return jsonb_build_object('ok', false, 'why', 'count'); end if;
+  for x in select * from jsonb_array_elements(p_cards) loop
+    if coalesce(x ->> 'u', '') !~ '^\d{1,9}$' then bad := bad || jsonb_build_object('u', x -> 'u', 'why', 'num'); continue; end if;
+    select * into C from fz_cards where uid = p_uid and cuid = (x ->> 'u')::int and st = 'own';
+    if C.uid is null then bad := bad || jsonb_build_object('u', x -> 'u', 'why', 'not_owned'); continue; end if;
+    if C.kind not in ('live', 'icon', 'rs') or C.cid is distinct from (x ->> 'id') then bad := bad || jsonb_build_object('u', x -> 'u', 'why', 'card'); continue; end if;
+    select ovr into pv from fz_pool where id = C.cid and kind = C.kind;
+    b := greatest(C.ovr, coalesce(pv, 0)) + 1;
+    if coalesce((x ->> 'base')::numeric, 0) > b or coalesce((x ->> 'ovr')::numeric, 0) > b + up[C.lv + 1] then
+      bad := bad || jsonb_build_object('u', x -> 'u', 'why', 'ovr', 'got', x -> 'ovr', 'max', b + up[C.lv + 1]);
+    end if;
+  end loop;
+  if jsonb_array_length(bad) > 0 then perform sec_flag(p_uid, null, 'duel_team_bad', 1, jsonb_build_object('board', 'fz_duel', 'bad', bad, 'by', auth.uid())); end if;
+  return jsonb_build_object('ok', jsonb_array_length(bad) = 0, 'bad', bad);
+end $$;
+revoke all on function public.fz_team_check(uuid, jsonb) from public, anon;
+grant execute on function public.fz_team_check(uuid, jsonb) to authenticated;
+
+-- ---------- 2) 처음 카드 옮기기: 복제 막기 ----------
+create table if not exists public.fz_migrated (fp text primary key, uid uuid not null, n int not null, at timestamptz not null default now());
+alter table public.fz_migrated enable row level security;   -- 정책 없음: 함수(security definer)로만
+
+create or replace function public.fz_cards_migrate(p_cards jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); x jsonb; P fz_pool; n int := 0; ic int := 0; v_fp text; o uuid; W fz_wallet;
+begin
+  perform fz_wallet_get(50000); select * into W from fz_wallet where uid = u;
+  if W.cards_in then return '{"ok": true, "dup": true}'; end if;
+  -- 예전 세이브 전용 통로: 2027-01-31 이후 처음 만든 지갑은 옮기지 않는다
+  if W.created_at >= timestamptz '2027-01-31 00:00:00+09' then
+    update fz_wallet set cards_in = true, quota = 0 where uid = u;
+    perform sec_flag(u, null, 'wallet_migrate_late', 1, jsonb_build_object('cards', jsonb_array_length(coalesce(p_cards, '[]'))));
+    return '{"ok": false, "msg": "예전 세이브 카드 옮기기 기간이 끝났습니다"}';
+  end if;
+  -- 지문: 선수 · 스태프 카드(재료 제외)의 카드 id:강화 단계 목록
+  select md5(coalesce(string_agg((e ->> 'id') || ':' || coalesce(e ->> 'lv', '0'), ',' order by (e ->> 'id'), coalesce(e ->> 'lv', '0')), ''))
+    into v_fp from jsonb_array_elements(coalesce(p_cards, '[]')) e where coalesce(e ->> 'k', '') <> 'mat';
+  select fm.uid into o from fz_migrated fm where fm.fp = v_fp;
+  if o is not null and o <> u and jsonb_array_length(coalesce(p_cards, '[]')) > 0 then
+    update fz_wallet set cards_in = true, quota = 0 where uid = u;
+    perform sec_flag(u, null, 'wallet_migrate_copy', 1, jsonb_build_object('cards', jsonb_array_length(p_cards), 'first', o));
+    return '{"ok": false, "msg": "이미 다른 계정으로 옮긴 카드입니다"}';
+  end if;
+  for x in select * from jsonb_array_elements(coalesce(p_cards, '[]')) loop
+    select * into P from fz_pool where id = x ->> 'id' and kind = x ->> 'k';
+    insert into fz_cards (uid, cuid, cid, kind, ovr, dev, lv) values (u, (x ->> 'u')::int, x ->> 'id', coalesce(P.kind, x ->> 'k'),
+      coalesce(P.ovr, least(coalesce((x ->> 'o')::int, 60), 99)), coalesce(P.dev, 0), least(greatest(coalesce((x ->> 'lv')::int, 0), 0), 10)) on conflict do nothing;
+    n := n + 1; if x ->> 'k' = 'icon' then ic := ic + 1; end if;
+  end loop;
+  if n > 0 then insert into fz_migrated (fp, uid, n) values (v_fp, u, n) on conflict (fp) do nothing; end if;
+  update fz_wallet set cards_in = true, quota = 0, next_cuid = coalesce((select max(cuid) from fz_cards where uid = u), 0) + 1 where uid = u;
+  if n > 500 or ic > 20 then perform sec_flag(u, null, 'wallet_migrate_big', 1, jsonb_build_object('cards', n, 'icons', ic)); end if;
+  return jsonb_build_object('ok', true, 'n', n);
+end $$;
+
+
+-- ============================================================================
+-- 20261227000000_fz_puz_hard.sql
+-- ============================================================================
+-- 행운의 퍼즐판 조정 (2026-12-22): 토큰 가격 3배 · 미션 횟수 올림 · 뽑기 토큰(1개 2 · 3개 5) · 스페셜 조각 쿠폰(계정마다 한 번)
+--   게임 쪽 같은 값: js/fantasy.js · next/src/game/fantasy.ts PUZ_EV · PTK_BUY · PUZ.COST, 쿠폰은 js/coupon.js
+--   이미 가진 토큰 · 조각 · 받은 미션 보상은 그대로. 다시 실행해도 괜찮다
+
+update public.fz_events set
+  daily = '[{"k":"play","n":5,"tok":1},{"k":"win","n":3,"tok":1},{"k":"pack","n":5,"tok":1},{"k":"up","n":5,"tok":1},{"k":"all","tok":2}]',
+  weekly = '[{"k":"days","n":6,"tok":5},{"k":"win","n":30,"tok":3},{"k":"pack","n":40,"tok":3},{"k":"all","tok":5}]' where id = 'puz';
+
+-- 토큰 사기: 1 · 3 · 5 · 10개 = 1,800 · 5,400 · 8,700 · 17,550
+create or replace function public.fz_puz_buy(p_n int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid(); c bigint; price int := case p_n when 1 then 1800 when 3 then 5400 when 5 then 8700 when 10 then 17550 end;
+begin
+  if u is null then raise exception '로그인이 필요합니다'; end if;
+  if price is null then return '{"ok": false, "msg": "잘못된 개수"}'; end if;
+  perform fz_wallet_get(50000);
+  select coins into c from fz_wallet where uid = u for update;
+  if c < price then return jsonb_build_object('ok', false, 'msg', '코인이 부족합니다', 'coins', c); end if;
+  update fz_wallet set coins = c - price, updated_at = now() where uid = u;
+  insert into fz_ledger (uid, reason, ref, amount, bal) values (u, 'token', 'puz:' || p_n, -price, c - price);
+  perform fz_bal_add(u, 'tok:puz', p_n, 'puz_buy', p_n::text);
+  return jsonb_build_object('ok', true, 'coins', c - price, 'tok', (select amt from fz_bal where uid = u and cur = 'tok:puz'));
+end $$;
+
+-- 조각 뽑기: 1개 = 토큰 2 · 3개 = 토큰 5
+create or replace function public.fz_puz_pull(p_n int) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid(); H jsonb; out jsonb := '[]'; k text; i int; dn int := 0; c bigint; cost int := case p_n when 1 then 2 when 3 then 5 end;
+begin
+  if u is null then raise exception '로그인이 필요합니다'; end if;
+  if p_n not in (1, 3) then return '{"ok": false, "msg": "잘못된 개수"}'; end if;
+  if not exists (select 1 from fz_events where id = 'puz' and fz_rday() between from_d and until_d) then return '{"ok": false, "msg": "퍼즐 이벤트가 끝났습니다"}'; end if;
+  if not fz_bal_add(u, 'tok:puz', -cost, 'puz_pull', p_n::text) then return '{"ok": false, "msg": "퍼즐 토큰이 부족합니다"}'; end if;
+  insert into fz_puzzle (uid) values (u) on conflict do nothing;
+  select have into H from fz_puzzle where uid = u for update;
+  for i in 1 .. p_n loop
+    k := (1 + floor(random() * 3))::int || '-' || (1 + floor(random() * 9))::int;
+    out := out || jsonb_build_object('k', k, 'isNew', coalesce((H ->> k)::int, 0) = 0);
+    if coalesce((H ->> k)::int, 0) > 0 then dn := dn + 1; end if;
+    H := jsonb_set(H, array[k], to_jsonb(coalesce((H ->> k)::int, 0) + 1));
+  end loop;
+  update fz_puzzle set have = H, updated_at = now() where uid = u;
+  if dn > 0 then
+    perform fz_wallet_get(50000);
+    update fz_wallet set coins = coins + dn * 100, updated_at = now() where uid = u returning coins into c;
+    insert into fz_ledger (uid, reason, ref, amount, bal) values (u, 'dup', 'puz', dn * 100, c);
+  end if;
+  return jsonb_build_object('ok', true, 'out', out, 'coin', dn * 100, 'have', H, 'tok', (select amt from fz_bal where uid = u and cur = 'tok:puz'), 'coins', (select coins from fz_wallet where uid = u));
+end $$;
+
+-- 스페셜 퍼즐 조각(4-1) 쿠폰: 계정마다 한 번 (조각이 이미 있으면 사용한 것). 퍼즐 이벤트 기간에만
+create or replace function public.fz_puz_coupon(p_hash text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := fz_u(); H jsonb;
+begin
+  if p_hash is distinct from '3d914f9348c9cc0ff8a79716700b9fcd4d2f3e711608004eb8f138bcba7f14d9' then return '{"ok": false, "msg": "없는 쿠폰입니다."}'; end if;
+  if not exists (select 1 from fz_events where id = 'puz' and fz_rday() between from_d and until_d) then return '{"ok": false, "msg": "퍼즐 이벤트가 끝났습니다"}'; end if;
+  insert into fz_puzzle (uid) values (u) on conflict do nothing;
+  select have into H from fz_puzzle where uid = u for update;
+  if coalesce((H ->> '4-1')::int, 0) > 0 then return jsonb_build_object('ok', false, 'used', true, 'msg', '이미 사용한 쿠폰입니다.', 'have', H); end if;
+  H := jsonb_set(H, '{4-1}', '1');
+  update fz_puzzle set have = H, updated_at = now() where uid = u;
+  return jsonb_build_object('ok', true, 'have', H);
+end $$;
+revoke all on function public.fz_puz_coupon(text) from public, anon;
+grant execute on function public.fz_puz_coupon(text) to authenticated;
+

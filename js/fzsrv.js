@@ -127,6 +127,10 @@ const FzSrv = {
       FzEvent.st('puz').tok = +d.tok; return 'srv';
     } catch (e) { UI.toast(this.bad(e), 3500); return false; }
   },
+  // 퍼즐 조각 쿠폰: { ok, used, msg, have } · 서버 오류면 { ok: false, msg }
+  async puzCoupon(hash) {
+    try { return await this.call('fz_puz_coupon', { p_hash: hash }); } catch (e) { return { ok: false, msg: this.bad(e) }; }
+  },
   async puzPull(n) {
     const F = this.F();
     try {
