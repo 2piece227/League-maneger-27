@@ -3597,7 +3597,7 @@ begin
     g := g + case when d >= 0 then least(50, 34 + 2 * d) else round(34 * power(0.8, -d) * 10) / 10 end;
   end loop;
   g := least(100, round(g * 10) / 10);
-  select 1 + coalesce(sum(greatest(0, dev - 8)), 0) * 0.01 into mul from fz_cards where uid = u and cuid = any (coalesce(p_staff[1:3], '{}')) and st = 'own' and kind = 'staff';
+  select 1 + coalesce(sum(greatest(0, dev - 8)), 0) * 0.005 into mul from fz_cards where uid = u and cuid = any (coalesce(p_staff[1:3], '{}')) and st = 'own' and kind = 'staff';
   ch := least(100, g * RATE[lv0 + 2] / 100 * mul);
   ok := random() * 100 < ch;
   if p_guard and lv0 > 0 then prot := fz_bal_add(u, 'prot', -1, 'prot_use', p_cuid || ':' || lv0); end if;   -- 보호권은 성공 · 실패 모두 1장 (지금 게임과 같음)
