@@ -201,7 +201,7 @@ const Fantasy = {
     if (App.careerActive) this.saveSoon();   // 뽑은 카드는 저장 (불러오기로 되돌릴 수 없게)
   },
   // 판타지 저장 예약: 저장(압축)이 무거워(느린 기기에서 수백 ms) 팩 연출 중에 하면 화면이 끊긴다
-  //   → 팩 · 퍼즐 연출 화면이 닫힌 뒤 한 번에 저장. 여러 번 불러도 한 번. 창을 닫거나 다른 앱으로 가면 바로 저장 (되돌리기 방지 유지)
+  //   → 팩 연출 화면이 닫힌 뒤 한 번에 저장. 여러 번 불러도 한 번. 창을 닫거나 다른 앱으로 가면 바로 저장 (되돌리기 방지 유지)
   saveSoon() {
     this._dirty = 1; if (this._cmt) return;
     if (!this._cmtHook) { this._cmtHook = 1; addEventListener('pagehide', () => this.flush()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.flush(); }); }
