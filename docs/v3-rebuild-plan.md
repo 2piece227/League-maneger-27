@@ -15,8 +15,10 @@
 ## 폴더
 | 곳 | 무엇 |
 |---|---|
-| `next/` | 새 구조 (Vite + TS). `npm install` 뒤 `npm run dev` · `npm test` · `npm run build` (결과 `next/dist`, 커밋하지 않음) |
+| `next/` | 새 구조 (Vite + TS). `npm install` 뒤 `npm test` · `npm run build` (Vite로 묶어 저장소 맨 위에 `next-build/game.js` · `next.html`을 만든다. 원본과 같은 커밋에 올린다) · `npm run dev` (고칠 때마다 다시 만들기 — 화면은 `python3 tools/serve.py 5527`로 `/next.html`) |
+| `npm run check` (next 폴더) | 타입 검사 + 린트. 새 `any`가 늘면 실패한다 (`npm run build`도 먼저 이것을 돌린다). 남은 `any` 개수는 `next/eslint-suppressions.json`, 줄였으면 `npm run lint:prune` |
 | `next/src/core` | 공용 바탕 (시드 무작위 등) |
+| `next/src/types/game.ts` | 게임 자료의 타입: 선수 · 팀 · 커리어 상태(`App.state`) · 저장 파일. 상태에 칸을 더하면 여기도 적는다 |
 | `next/src/engine` | 경기 엔진 (옮기는 중) |
 | `next/test` | 옛 코드와 같은 값을 내는지 비교하는 시험 — 옛 함수는 `js/`에서 그대로 읽어 와 비교 |
 | `tools/golden/record.js` | 옛 엔진 정답지 기록: `node tools/golden/record.js 200` → `tools/golden/v3-golden.json` |

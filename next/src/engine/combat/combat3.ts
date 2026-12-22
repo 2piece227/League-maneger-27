@@ -24,9 +24,9 @@ export const ENV = ["Sim", "Sim2", "Sim3", "Rift", "Kits", "Skills", "CStats", "
 export const install = (env: Dict) => {
   const { Sim, Sim2, Sim3, Rift, Kits, Skills, CStats, Champs3, Kit3 } = env;
   // Kit3 명세 (옛 kit3.js가 Sim3 메서드를 감싸며 쓰던 도우미 — 감싸기를 이 파일 메서드에 합치면서 옮김)
-  const K = Kit3, on = (p: any) => !!(p && K.S[p.c]);
+  const K = Kit3, on = (p: MatchPlayer) => !!(p && K.S[p.c]);
   const T = (g: Game) => g.tt ?? g.t;
-  const rEdge = (g: Game, L: any) => { let e = 0; for (const p of L) { if (p.dead || p.lvl < 6 || !on(p)) continue; const R = K.kit(p).find((s: any) => s.key === 'R'); if (!R || (p.cd2.R || 0) > g.t || (p.ultAt || 0) > g.t) continue; e += R.kind === 'init' || ['up', 'stun', 'pull', 'back'].includes(R.cc) ? K.R_EDGE.init : K.R_EDGE.v; } return e; };
+  const rEdge = (g: Game, L: MatchPlayer[]) => { let e = 0; for (const p of L) { if (p.dead || p.lvl < 6 || !on(p)) continue; const R = K.kit(p).find((s: any) => s.key === 'R'); if (!R || (p.cd2.R || 0) > g.t || (p.ultAt || 0) > g.t) continue; e += R.kind === 'init' || ['up', 'stun', 'pull', 'back'].includes(R.cc) ? K.R_EDGE.init : K.R_EDGE.v; } return e; };
   Object.assign(Sim3, part({
     REGEN_X: .03,       // 실제 체력 재생 외에 10초마다 더하는 회복 (최대 체력 대비). v2의 REGEN .04를 실제 재생 + 이 값으로 나눔
     ENERGY: { max: 200, regen: 10 },
@@ -34,19 +34,19 @@ export const install = (env: Dict) => {
     // 효과 훅: js/items3.js · js/champs3.js가 등록한다. 각 함수는 (g, a, v, ctx)
     //  amp: 피해 배율 (g, a, v, skill) → 곱할 값 · hit: 평타 1타 (ctx.r = {p, m, t} 실제 피해를 더하거나 고친다) · skill: 스킬 적중 (ctx.s, ctx.hits) · take: 받는 피해 (ctx.fr 비율을 고친다) · tick: 1초마다 (g, p)
     H: { hit: [], skill: [], take: [], tick: [], amp: [], heal: [], shield: [] },
-    hook(kind: any, fn: any) { this.H[kind].push(fn); },
+    hook(kind: string, fn: any) { this.H[kind].push(fn); },
     // init: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
     init(g: Game) { K.g = g; ((g: Game) => {
       g.v3 = true;
-      g.pl.forEach((p: any) => {
+      g.pl.forEach((p) => {
         p.atkT = 1; p.atkLast = -99; p.src = {}; p.dots = [];
         const b = CStats.of(p.c); p.res = b ? b.res : 'NONE';
         if (p.res === 'ENERGY') { p.enMax = this.ENERGY.max; p.en = p.enMax; }
       });
       if (typeof Champs3 !== 'undefined' && Champs3.init) Champs3.init(g);
       this.campInit(g);
-    })(g); g.pl.forEach((p: any) => { p.k3 = null; p.k2 = null; if (on(p)) { K.st(p); const P = K.P(p); if (P && P.init) P.init(g, p); } }); },
-    maxHP(p: any) { const s = CStats.now(p); return s ? s.maxHP : 1000; },
+    })(g); g.pl.forEach((p) => { p.k3 = null; p.k2 = null; if (on(p)) { K.st(p); const P = K.P(p); if (P && P.init) P.init(g, p); } }); },
+    maxHP(p: MatchPlayer) { const s = CStats.now(p); return s ? s.maxHP : 1000; },
 
     // ---------- 자원 ----------
     // 스킬 랭크: 선마 순서대로 (1~3레벨은 셋 다 하나씩, 그다음은 먼저 올리는 스킬부터 — 랭크는 (레벨+1)/2를 넘지 못한다 · R은 6 · 11 · 16)
@@ -63,16 +63,16 @@ export const install = (env: Dict) => {
       Qiyana: 'QEW', Zeri: 'QEW', Senna: 'QEW', Tristana: 'EQW', Nidalee: 'QEW', Jinx: 'QWE', Viego: 'QEW', DrMundo: 'QEW', Lillia: 'QWE', Gragas: 'QEW', Leblanc: 'QWE', Elise: 'QWE',
       Vayne: 'QWE', Thresh: 'QEW', Kennen: 'QWE', Zyra: 'QEW', Smolder: 'QEW', Chogath: 'QEW', Pyke: 'EQW', Blitzcrank: 'QEW', Malphite: 'QEW', Draven: 'QWE', Lux: 'EQW', Zed: 'QEW',
       Yasuo: 'QEW', Lissandra: 'QWE', XinZhao: 'QEW', Wukong: 'QEW' },
-    order(c: any) {
+    order(c: string) {
       const C = (this._ord ||= {}); if (C[c]) return C[c];
       const so = this.SO && this.SO[c];
       if (so && so.g >= 8 && /^[QWE]{3}$/.test(so.max)) return (C[c] = { max: so.max.split(''), first: /^[QWE]{3}$/.test(so.first) ? so.first.split('') : so.max.split('') });
       const t = this.SO0[c]; if (t) return (C[c] = { max: t.split(''), first: t.split('') });
-      const D = (typeof CStats !== 'undefined' && CStats.dmg[c]) || {}, v = (k: any) => { const b = D[k] && D[k].b; return Array.isArray(b) ? b[b.length - 1] || 0 : +b || 0; };
-      const max = ['Q', ...['E', 'W'].sort((a: any, b: any) => v(b) - v(a))];   // 표에 없으면 Q 먼저 (대부분의 챔피언), 나머지는 기본 피해 순
+      const D = (typeof CStats !== 'undefined' && CStats.dmg[c]) || {}, v = (k: string) => { const b = D[k] && D[k].b; return Array.isArray(b) ? b[b.length - 1] || 0 : +b || 0; };
+      const max = ['Q', ...['E', 'W'].sort((a, b) => v(b) - v(a))];   // 표에 없으면 Q 먼저 (대부분의 챔피언), 나머지는 기본 피해 순
       return (C[c] = { max, first: max });
     },
-    rank(p: any, key: any) {
+    rank(p: MatchPlayer, key: any) {
       key = key[0];   // 변신 챔피언의 두 번째 폼 스킬(Q2 · W2 · E2)은 같은 칸의 랭크를 따른다
       const lvl = Math.max(1, Math.min(18, p.lvl || 1)), rR = Math.min(3, Math.max(1, Math.floor((lvl - 1) / 5)));
       if (key === 'R') return rR;
@@ -82,19 +82,19 @@ export const install = (env: Dict) => {
         for (let L = 1; L <= lvl; L++) {
           if (L === 6 || L === 11 || L === 16) continue;
           if (L <= 3) { (r as Dict)[O.first[L - 1]]++; continue; }
-          const cap = Math.min(5, Math.floor((L + 1) / 2)), k = O.max.find((x: any) => (r as Dict)[x] < cap); if (k) (r as Dict)[k]++;
+          const cap = Math.min(5, Math.floor((L + 1) / 2)), k = O.max.find((x: string) => (r as Dict)[x] < cap); if (k) (r as Dict)[k]++;
         }
         memo[lvl] = r;
       }
       return Math.max(1, memo[lvl][key] || 0);
     },
-    costOf(a: any, key: any) {
+    costOf(a: MatchPlayer, key: string) {
       if (a.vgC) return null;   // 빙의 중(비에고): 빌린 스킬은 비용 없음
       const b = CStats.of(a.c), s = b && b.sk && b.sk[key]; if (!s || !s.cost || !s.resource || /MANA/.test(s.resource)) return null;
       return { r: s.resource, v: s.cost[this.rank(a, key) - 1] ?? s.cost[0] ?? 0 };
     },
     // ready: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
-    ready(g: Game, a: any, s: any) { if (s && s.k3) return K.ready(g, a, s); if (!K.canAct(a, T(g), 'sk')) return false; return ((g: Game, a: any, s: any) => {
+    ready(g: Game, a: MatchPlayer, s: any) { if (s && s.k3) return K.ready(g, a, s); if (!K.canAct(a, T(g), 'sk')) return false; return ((g: Game, a: any, s: any) => {
       if (typeof Champs3 !== 'undefined' && !Champs3.formOk(g, a, s)) return false;   // 변신 챔피언: 지금 폼의 스킬만
       if (!Sim2.ready.call(this, g, a, s)) return false;
       const c = this.costOf(a, s.key); if (!c) return true;
@@ -103,7 +103,7 @@ export const install = (env: Dict) => {
       if (c.r === 'CURRENT_HEALTH' || c.r === 'MAXIMUM_HEALTH') return a.hp > .08;
       return true;
     })(g, a, s); },
-    pay(a: any, key: any) {
+    pay(a: MatchPlayer, key: string) {
       Sim2.pay.call(this, a, key);
       const c = this.costOf(a, key); if (!c) return;
       if (c.r === 'ENERGY') a.en = Math.max(0, (a.en || 0) - c.v);
@@ -120,7 +120,7 @@ export const install = (env: Dict) => {
       'Akshan.W': [999], 'Corki.W': [20], 'Kindred.Q': [9], 'Jhin.E': [28, 25, 22, 19, 16], 'Teemo.R': [30, 25, 20],
     },
     // 실제 스킬 가속: 아이템 + 집중력 능력치
-    cdReal(p: any, key: any) {
+    cdReal(p: MatchPlayer, key: string) {
       const am = this.AMMO[p.c + '.' + key];
       const rc = am ? am[Math.min(am.length, this.rank(p, key)) - 1] : CStats.cd(p, key) || (({ Q: 8, W: 12, E: 12, R: 100 }) as Dict)[key], A = CStats.now(p);
       const ah = (A ? A.ah : 0) + this.A(p, 'focus') * 3 + (this.buffOn(p, 'blue') ? this.BLUE_AH : 0);   // 블루 버프: 스킬 가속
@@ -140,12 +140,12 @@ export const install = (env: Dict) => {
     UP_SUP_T: .2,   // 탱커 · 돌진형 서폿 (라칸 · 알리스타 · 노틸러스 +46~61%였음)
     UP_SUP: .7,   // 유틸 서폿 평타 가동률 (.5에서 룰루 -54% · 바드 -48%)
     ENG_SUP: { Rakan: 1, Thresh: 1 },   // 쓰레쉬: 유틸로 묶여 평타 · 스킬 보정을 받아 +142%였음   // 유형이 탱커 · 돌진형이 아니어도 이니시 서폿으로 묶는 챔피언 (라칸 +75%였음)
-    supT(a: any) { return a.role === 'SUP' && (a.kind === 'tank' || a.kind === 'dive' || !!this.ENG_SUP[a.c]); },
+    supT(a: MatchPlayer) { return a.role === 'SUP' && (a.kind === 'tank' || a.kind === 'dive' || !!this.ENG_SUP[a.c]); },
     SK_SUP_U: 1.25,   // 유틸 서폿(룰루 · 바드 · 나미 · 카르마) 스킬 피해: v3 300판 -28~-54%
     SK_SUP_T: .8,   // 탱커 · 돌진형 서폿 스킬 피해 (임시 보정: 평타를 줄여도 노틸러스 +41% · 알리스타 +32%. 시전 수는 실제 수준이라 원인은 더 찾아야 함 — 스킬 선마 순서가 없는 것도 후보)   // 서폿은 평타를 더 적게 (솔랭 탱커 서폿 물리 피해 17~32%, 엔진 42~55%였음)
     LT: { ...Sim2.LT, reach: 3, see: 10.5, reserve: .15, w0: .8, maxR: 7.5, supTank: .35 },   // maxR: 견제에 쓰는 스킬 사거리 상한 (약 1100 유닛). 진 W(2500) 같은 초장거리 스킬로 라인 어디서나 견제하던 것   // 마나 여유 .3 → .15, 견제 의지 .6 → .8 (200판 비교: 한쪽으로 기운 경기 40% → 30%)
     // k초어치 평타: 공격 속도만큼 쌓아 1타씩. 한동안 안 쳤으면(쉬다가 붙으면) 바로 한 대
-    autoHit(g: Game, a: any, v: any, f: any, k: any, opt: any = {}) {
+    autoHit(g: Game, a: MatchPlayer, v: MatchPlayer, f: Fight | null, k: number, opt: any = {}) {
       const A = CStats.now(a); if (!A || v.dead) return;
       const t = g.tt ?? g.t;
       const v35 = Sim.V35, up = ((v35 ? this.UP_C35[a.c] : undefined) ?? this.UP_C[a.c] ?? this.UP[a.kind] ?? .8) * ((v35 ? this.UP_R35[a.kind + '.' + a.role] : undefined) ?? this.UP_R[a.kind + '.' + a.role] ?? 1) * (a.role === 'SUP' ? (this.supT(a) ? this.UP_SUP_T : this.UP_SUP) : 1), as = typeof Champs3 !== 'undefined' && Champs3.as ? Champs3.as(a, A) : A.as;
@@ -155,7 +155,7 @@ export const install = (env: Dict) => {
       while (a.atkT >= 1 && !v.dead && !a.dead) { a.atkT -= 1; this.oneHit(g, a, v, f, opt, A); }
     },
     // oneHit: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
-    oneHit(g: Game, a: any, v: any, f: any, opt: any, A: any) { if (on(a)) return K.oneHit(g, a, v, f, opt, A); if (!K.canAct(a, T(g), 'atk') || K.noTarget(v, T(g))) return; return ((g: Game, a: any, v: any, f: any, opt: any, A: any) => {
+    oneHit(g: Game, a: MatchPlayer, v: MatchPlayer, f: Fight | null, opt: any, A: any) { if (on(a)) return K.oneHit(g, a, v, f, opt, A); if (!K.canAct(a, T(g), 'atk') || K.noTarget(v, T(g))) return; return ((g: Game, a: any, v: any, f: any, opt: any, A: any) => {
       const crit = A.crit > 0 && g.r() < A.crit;
       let auto = A.ad * (crit ? 1 + A.critX : 1), p = 0, m = 0, t = 0;
       const OH = CStats.OH[a.c];
@@ -173,7 +173,7 @@ export const install = (env: Dict) => {
       this.deal(g, a, v, this.frac(a, v, ctx.r) * this.mul(g, a, v), f, { ...opt, tag: 'auto' });
     })(g, a, v, f, opt, A); },
     // deal: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
-    deal(g: Game, a: any, v: any, fr: any, f: any, opt: any = {}) {
+    deal(g: Game, a: MatchPlayer, v: MatchPlayer, fr: number, f?: Fight | null, opt: any = {}) {
       if (v.k3 && fr >= v.hp && fr > 0) {
         const t = T(g);
         if (K.is(v, 'nodie', t)) fr = Math.max(0, v.hp - .01);
@@ -183,7 +183,7 @@ export const install = (env: Dict) => {
           if (rv) { const Pv = on(v) && K.P(v), ok = !(Pv && Pv.revive) || Pv.revive(g, v, rv, a) !== false; K.clear(v, (x: any) => x === rv);
             if (ok) { fr = 0; v.hp = rv.v; K.add(g, v, 'stasis', 1, 2, v, { id: 'rev:' + (rv.id || '') }); K.add(g, v, 'untarget', 1, 2, v); } } }
       }
-      return ((g: Game, a: any, v: any, fr: any, f: any, opt: any = {}) => {
+      return ((g: Game, a: MatchPlayer, v: MatchPlayer, fr: number, f?: Fight | null, opt: any = {}) => {
       if (!(fr > 0) || v.dead) return 0;
       const tag = opt.tag || 'skill';
       // dt: 피해 종류 몫 { p, m, t } (합 1). 직전 frac이 같은 두 사람이면 그 몫, 처형 등 frac 없는 피해는 고정
@@ -205,20 +205,20 @@ export const install = (env: Dict) => {
     })(g, a, v, fr, f, opt);
     },
     // 회복 (실제 수치): 치유 감소(p.gw) 반영
-    heal(g: Game, p: any, amt: any, src: any) {
+    heal(g: Game, p: MatchPlayer, amt: number, src?: MatchPlayer) {
       if (p.dead || !(amt > 0)) return;
       if (this.H.heal.length) { const ctx = { amt, src }; for (const fn of this.H.heal) fn(g, p, ctx); amt = ctx.amt; if (!(amt > 0)) return; }   // 받는 회복 증가 · 회복 계기 (v3)
       const gw = p.gw && p.gw.until > g.t ? 1 - p.gw.v : 1;
       p.hp = Math.min(1, p.hp + amt * gw / this.maxHP(p));
     },
     // 보호막: 이미 있으면 더한다 (지속은 긴 쪽)
-    addShield(g: Game, q: any, v: any, dur: any) {
+    addShield(g: Game, q: MatchPlayer, v: number, dur: number) {
       if (this.H.shield.length) { const ctx = { v, dur }; for (const fn of this.H.shield) fn(g, q, ctx); v = ctx.v; if (!(v > 0)) return; }   // 받는 보호막 계기 (v3)
       const on = q.sh && q.sh.until > g.t;
       q.sh = { v: (on ? q.sh.v : 0) + v, until: Math.max(on ? q.sh.until : 0, g.t + dur) };
     },
     // 지속 피해: 1초마다 d(실제 피해/초)를 n초 동안. 같은 출처(id)면 새로 건다
-    dot(g: Game, a: any, v: any, d: any, n: any, id: any, tag: any = 'dot') {
+    dot(g: Game, a: MatchPlayer, v: MatchPlayer, d: any, n: number, id: string, tag: string = 'dot') {
       if (v.dead) return;
       v.dots = (v.dots || []).filter((x: any) => x.id !== id || x.a !== a);
       v.dots.push({ a, d, until: g.t + n, id, tag });
@@ -227,11 +227,11 @@ export const install = (env: Dict) => {
       for (const v of g.pl) {
         if (v.dead || !v.dots || !v.dots.length) continue;
         v.dots = v.dots.filter((x: any) => x.until > g.t - .01);
-        for (const x of v.dots) { if (v.dead) break; this.deal(g, x.a, v, this.frac(x.a, v, x.d) * this.mul(g, x.a, v, true), g.fights.find((f: any) => f.mem.has(v)), { tag: x.tag }); }
+        for (const x of v.dots) { if (v.dead) break; this.deal(g, x.a, v, this.frac(x.a, v, x.d) * this.mul(g, x.a, v, true), g.fights.find((f) => f.mem.has(v)), { tag: x.tag }); }
       }
     },
     // cast: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
-    cast(g: Game, f: any, a: any, o: any, foes: any, us: any, far: any) {
+    cast(g: Game, f: Fight | null, a: MatchPlayer, o: any, foes: MatchPlayer[], us: MatchPlayer[], far?: boolean) {
       if (o && o.s && o.s.k3 && a.vgC) {   // 빙의 중: R을 쓰면 빙의가 끝난다 · 빌린 킷이 터지면 빙의를 끝내고 넘어간다
         if (o.s.key[0] === 'R') K.unpossess(g, a);
         else { try { return K.cast(g, f, a, o, foes, us, far); } catch (e) { K.unpossess(g, a); return []; } }
@@ -290,31 +290,31 @@ export const install = (env: Dict) => {
       // 리 신 R: 날아가는 길에 부딪힌 적도 띄우고 같은 피해
       if (D.coll) foes.forEach((x: any) => { if (x === q || x.dead || this.seg(from, q.pos, x.pos) > 1) return; x.cc = Math.max(x.cc || 0, (g.tt ?? g.t) + 1); const d = CStats.skillDmg(a, o.s.key, x); if (d) this.deal(g, a, x, this.frac(a, x, d) * this.mul(g, a, x, true), g.fights.find(f => f.mem.has(x)), { tag: 'skill:' + o.s.key }); });
     },
-    azirDir(g: Game, a: any, q: any) {
+    azirDir(g: Game, a: MatchPlayer, q: MatchPlayer) {
       const d = Sim.dist(q.pos, a.pos);
       if (d < 3 && a.hp < .55) return { dir: 'away', why: 'self' };
-      const c = Sim.alive(g, a.side).find((x: any) => x !== a && (x.role === 'BOT' || x.role === 'MID') && Sim.dist(x.pos, q.pos) < 3 && Sim.dist(x.pos, q.pos) < d);
+      const c = Sim.alive(g, a.side).find((x: MatchPlayer) => x !== a && (x.role === 'BOT' || x.role === 'MID') && Sim.dist(x.pos, q.pos) < 3 && Sim.dist(x.pos, q.pos) < d);
       if (c) return { dir: 'away', from: c.pos, why: 'peel' };
-      const al = Sim.alive(g, a.side).filter((x: any) => x !== a && Sim.dist(x.pos, a.pos) < 15);
+      const al = Sim.alive(g, a.side).filter((x: MatchPlayer) => x !== a && Sim.dist(x.pos, a.pos) < 15);
       return al.length ? { dir: 'ally', why: 'shuffle' } : { dir: 'away', why: 'self' };
     },
 
     // 피해 배율: v2 + v1에 있다가 v2에서 빠진 두 가지
     //  보호 지시(한타 목표 '우리 딜러 보호'): 우리 원딜 · 미드가 받는 피해 15% 감소, 대신 우리가 주는 피해 5% 감소
     //  살신성인 팀 효과(fx.teamDmg): 같은 싸움에 그 선수가 있으면 우리 팀 피해 +3%
-    mul(g: Game, a: any, v: any, skill: any) {
-      const ins = (s: any) => (g.side[s] && g.side[s].ins) || {}, carry = v.role === 'BOT' || v.role === 'MID';
-      const f = g.fights.find((x: any) => x.mem.has(a));
+    mul(g: Game, a: MatchPlayer, v: MatchPlayer, skill?: boolean) {
+      const ins = (s: string) => (g.side[s] && g.side[s].ins) || {}, carry = v.role === 'BOT' || v.role === 'MID';
+      const f = g.fights.find((x) => x.mem.has(a));
       let k = 1; for (const fn of this.H.amp) k *= fn(g, a, v, skill);
       if (skill && this.supT(a)) k *= this.SK_SUP_T;
       if (skill && a.role === 'SUP' && !this.supT(a)) k *= this.SK_SUP_U;
       return k * Sim2.mul.call(this, g, a, v, skill)
         * (ins(v.side).target === 'peel' && carry ? .85 : 1) * (ins(a.side).target === 'peel' ? .95 : 1)
-        * (f && [...f.mem].some((q: any) => q.side === a.side && !q.dead && (q.fx || {}).teamDmg) ? 1.03 : 1);
+        * (f && [...f.mem].some((q) => q.side === a.side && !q.dead && (q.fx || {}).teamDmg) ? 1.03 : 1);
     },
     // frac: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
-    frac(a: any, v: any, d: any) {
-      if (!(a.k3 || v.k3) || !d) return ((a: any, v: any, d: any) => {
+    frac(a: MatchPlayer, v: MatchPlayer, d: any) {
+      if (!(a.k3 || v.k3) || !d) return ((a: MatchPlayer, v: MatchPlayer, d: any) => {
       const A = CStats.now(a), V = CStats.now(v); if (!A || !V || !d) return 0;
       const t = Sim.T ?? 0, sh = v.shred && v.shred.until > t ? v.shred.v : 0, msh = v.mshred && v.mshred.until > t ? v.mshred.v : 0;
       const ea = Math.max(0, V.arm * (1 - sh) * (1 - A.armPen) - A.leth), em = Math.max(0, V.mr * (1 - msh) * (1 - A.mpenP) - A.mpen);
@@ -332,8 +332,8 @@ export const install = (env: Dict) => {
     // ---------- 소환사 주문 ----------
     //  점화: 5초 동안 고정 피해(70 + 20×레벨) + 치유 감소 40%. 예전: 80%를 한 번에
     //  탈진: 3초 동안 주는 피해 35% 감소 + 둔화 30%. 예전: 2.5초 · 40% · 둔화 없음
-    ignite(g: Game, f: any, p: any, v: any, amt: any) { this.dot(g, p, v, { t: amt / 5 }, 5, 'ignite', 'summoner'); v.gw = { v: .4, until: g.t + 5 }; },
-    exhaust(g: Game, p: any, v: any) { v.exh = g.t + 3; v.exhV = .65; v.slow = Math.max(v.slow || 0, g.t + 3); v.slowV = Math.max(v.slowV || 0, .3); },
+    ignite(g: Game, f: Fight, p: MatchPlayer, v: MatchPlayer, amt: number) { this.dot(g, p, v, { t: amt / 5 }, 5, 'ignite', 'summoner'); v.gw = { v: .4, until: g.t + 5 }; },
+    exhaust(g: Game, p: MatchPlayer, v: MatchPlayer) { v.exh = g.t + 3; v.exhV = .65; v.slow = Math.max(v.slow || 0, g.t + 3); v.slowV = Math.max(v.slowV || 0, .3); },
     // pre: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
     pre(g: Game) { ((g: Game) => {
       this.gNow = g;
@@ -341,12 +341,12 @@ export const install = (env: Dict) => {
         if (p.dead) continue;
         Sim.refresh(p);
         if ((p.stasis || 0) > g.t) { p.msF = 0; p.hold = null; p.dash = 0; }   // 존야 · 수호 천사: 그 자리에 멈춤
-        else if ((p.cc || 0) > g.t && !g.fights.some((f: any) => f.mem.has(p))) p.msF = 0;
+        else if ((p.cc || 0) > g.t && !g.fights.some((f) => f.mem.has(p))) p.msF = 0;
         else if ((p.slow || 0) > g.t) p.msF *= 1 - (p.slowV || this.SLOW);
       }
     })(g); for (const p of g.pl) { if (p.dead || !p.k3) continue; const ms = K.sum(p, 'ms', g.t); if (ms > 0) p.msF *= 1 + ms; if (!K.canAct(p, g.t, 'mv')) p.msF = 0; } },
     // kit: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
-    kit(p: any) { return on(p) ? K.kit(p) : ((p: any) => {
+    kit(p: MatchPlayer) { return on(p) ? K.kit(p) : ((p: any) => {
       if (p.k2) return p.k2;
       if (typeof Champs3 !== 'undefined') Champs3.patch(p.c);   // 피해 데이터가 없는 챔피언 (아펠리오스 · 흐웨이 · 신챔)
       const K = typeof Champs3 !== 'undefined' && Champs3.KIND[p.c];
@@ -369,7 +369,7 @@ export const install = (env: Dict) => {
     // 부활 대기 (실제 공식): 레벨별 기본 시간 × 15분 뒤 시간 가중 (15~30분 30초마다 0.425%, 30~45분 0.3%, 45분~ 1.45%, 최대 50%)
     //  예전 v1 · v2: 8 + 분 × 1.3 (초반에 길고 후반에 짧았다 — LCK 실제 킬 시간대보다 후반 킬이 40% 많던 원인 중 하나)
     BRW: [6, 6, 8, 8, 10, 12, 16, 21, 26, 32.5, 35, 37.5, 40, 42.5, 45, 47.5, 50, 52.5],
-    respawn(g: Game, p: any) {
+    respawn(g: Game, p: MatchPlayer) {
       const m = g.t / 60, b = this.BRW[Math.min(18, Math.max(1, p.lvl)) - 1];
       const tif = m <= 15 ? 0 : Math.min(.5, (Math.min(m, 30) - 15) * 2 * .00425 + Math.max(0, Math.min(m, 45) - 30) * 2 * .003 + Math.max(0, m - 45) * 2 * .0145);
       return b * (1 + tif);
@@ -383,8 +383,8 @@ export const install = (env: Dict) => {
     // 갱 (v3): 동선은 10초마다 정하지만 붙는 건 매초 본다 — 10초 전 위치로 걸어가는 사이 대상이 움직여, 60초 안에 못 붙고 포기하던 것
     //   (14분 전 갱 경기당 2.3번 · 킬 0.5. 프로는 정글 한 명이 14분까지 3~4번). 대상이 보이고 GANK_R 안이고 상대 포탑 밑이 아니면(다이브 결정은 그대로) 건다
     GANK_R: 7.5,
-    gankTick(g: Game, p: any) {
-      const h = p.jq && p.jq[0]; if (!h || h.kind !== 'gank' || p.dead || p.recall || (p.cc || 0) > g.t || g.fights.some((f: any) => f.mem.has(p))) return;
+    gankTick(g: Game, p: MatchPlayer) {
+      const h = p.jq && p.jq[0]; if (!h || h.kind !== 'gank' || p.dead || p.recall || (p.cc || 0) > g.t || g.fights.some((f) => f.mem.has(p))) return;
       const e = h.e; if (e.dead || e.recall || Sim.dist(p.pos, e.pos) > (Sim.V35 ? this.GANK35 : this.GANK_R) || !Rift.los(p.pos, e.pos)) return;
       if (Sim.danger(g, p.side, e.pos) && !h.dive) return;
       Sim.gankHit(g, p, h);
@@ -403,10 +403,10 @@ export const install = (env: Dict) => {
     JG_CS: 1.25,   // 정글 CS 배율: 실제 몫 × 1.25 = 프로 10분 정글 CS 약 60 (캠프가 리스폰 대기라 프로보다 처치 수가 조금 적다)
     campInit(g: Game) {
       g.camps = {};
-      ['b', 'r'].forEach((k: any) => Object.keys(this.CAMP).forEach((n: any) => { if (n !== 'crab') g.camps[k + n] = { n, side: k === 'b' ? 'B' : 'R', at: this.CAMP_AT }; }));
-      ['CRt', 'CRb'].forEach((k: any) => { g.camps[k] = { n: 'crab', side: null, at: this.CRAB_AT }; });
+      ['b', 'r'].forEach((k) => Object.keys(this.CAMP).forEach((n) => { if (n !== 'crab') g.camps[k + n] = { n, side: k === 'b' ? 'B' : 'R', at: this.CAMP_AT }; }));
+      ['CRt', 'CRb'].forEach((k) => { g.camps[k] = { n: 'crab', side: null, at: this.CRAB_AT }; });
     },
-    campUp(g: Game, key: any, soon: any = 0) { const c = g.camps && g.camps[key]; return !c || c.at - g.t <= soon; },
+    campUp(g: Game, key: string, soon: number = 0) { const c = g.camps && g.camps[key]; return !c || c.at - g.t <= soon; },
     // 정글링 속도 (1 = 보통): 광역 · 지속 딜 정글러가 빠르고, 탱커 · 갱 위주 정글러는 느리다. 표에 없으면 라인 클리어 계수의 절반만 반영
     //   레벨이 오를수록 빨라진다 (3레벨 대비 레벨당 4%)
     JG_SPD: {
@@ -416,13 +416,13 @@ export const install = (env: Dict) => {
       Vi: .95, Sejuani: .95, Maokai: .95, Zac: .95, Amumu: .95, Elise: .95, RekSai: .95, Naafiri: .95, Volibear: .95, Evelynn: .95, Rengar: .95, Qiyana: .9,
       Talon: .9, Poppy: .85, Rammus: .85, Pantheon: .9, Nautilus: .85, Rell: .8,
     },
-    jgSpeed(p: any) {
+    jgSpeed(p: MatchPlayer) {
       const t = this.JG_SPD[p.c], cl = typeof Kits !== 'undefined' && Kits.clearOf ? Kits.clearOf(p.c, 4) : 1;
       const base = t ?? (1 + ((typeof cl === 'number' ? cl : 1) - 1) * .5) * (p.role === 'JGL' ? 1 : .85);
       return base * (1 + Math.max(0, (p.lvl || 1) - 3) * .04);
     },
     // 캠프에서 10초: 진행도를 쌓아 다 잡으면 몫을 받는다. 남는 시간은 다음 캠프로 (빠른 정글러는 가끔 10초에 한 캠프). 반환: 이 캠프를 끝냈는지(떠나도 되는지)
-    campWork(g: Game, p: any, key: any, m: any, w8: any) {
+    campWork(g: Game, p: MatchPlayer, key: string, m: number, w8?: boolean) {
       const c = g.camps[key];
       if (g.t < c.at) { if (w8 || c.at - g.t <= 15) return false; p.jprog = 0; return true; }   // 아직 없음: 곧 나오면 기다리고 아니면 건너뛴다
       const C = this.CAMP[c.n];
@@ -441,35 +441,35 @@ export const install = (env: Dict) => {
     //  블루: 스킬 가속 +10 · 마나 회복 (최대 마나 1%/초). 레드: 평타에 3초 화상(고정 피해) · 10% 둔화
     //  죽으면 처치한 선수에게 남은 시간만큼 넘어간다
     BLUE_AH: 10, RED_DOT: 1,
-    buffOn(p: any, k: any) { return !!(p.buffs && this.gNow && p.buffs[k] > this.gNow.t); },
-    buffGive(g: Game, p: any, k: any, sec: any) { (p.buffs ||= {})[k] = Math.max(p.buffs[k] || 0, g.t + sec); },
-    buffDrop(g: Game, killer: any, v: any) {
+    buffOn(p: MatchPlayer, k: string) { return !!(p.buffs && this.gNow && p.buffs[k] > this.gNow.t); },
+    buffGive(g: Game, p: MatchPlayer, k: string, sec: number) { (p.buffs ||= {})[k] = Math.max(p.buffs[k] || 0, g.t + sec); },
+    buffDrop(g: Game, killer: MatchPlayer, v: MatchPlayer) {
       if (!v.buffs) return;
       for (const k of ['red', 'blue']) { const left = (v.buffs[k] || 0) - g.t; if (left > 0 && killer && killer.side !== v.side && !killer.dead) this.buffGive(g, killer, k, left); }
       v.buffs = null;
     },
-    regen(p: any) { const A = CStats.now(p); return (A ? A.hp5 * 2 / A.maxHP : 0) + this.REGEN_X; },
+    regen(p: MatchPlayer) { const A = CStats.now(p); return (A ? A.hp5 * 2 / A.maxHP : 0) + this.REGEN_X; },
     // choose: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
-    choose(g: Game, f: any, a: any, foes: any, us: any) { return on(a) ? K.choose(g, f, a, foes, us) : Sim2.choose.call(this, g, f, a, foes, us); },
+    choose(g: Game, f: Fight, a: MatchPlayer, foes: MatchPlayer[], us: MatchPlayer[]) { return on(a) ? K.choose(g, f, a, foes, us) : Sim2.choose.call(this, g, f, a, foes, us); },
     // value: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
-    value(g: Game, f: any, a: any, s: any, foes: any, us: any, low: any) { return s && s.k3 ? K.value(g, f, a, s, foes, us, low) : Sim2.value.call(this, g, f, a, s, foes, us, low); },
+    value(g: Game, f: Fight, a: MatchPlayer, s: any, foes: MatchPlayer[], us: MatchPlayer[], low: boolean) { return s && s.k3 ? K.value(g, f, a, s, foes, us, low) : Sim2.value.call(this, g, f, a, s, foes, us, low); },
     // act: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
-    act(g: Game, f: any, a: any, chasing: any) {
+    act(g: Game, f: Fight, a: MatchPlayer, chasing: boolean) {
       K.g = g; K.flush(g, T(g)); K.zoneTick(g, 1);
       if (a.k3 && !a.dead) {
         if (a.k3.fid !== f.id) { a.k3.fid = f.id; const P = on(a) && K.P(a); if (P && P.fight) P.fight(g, a, f); }
-        const foes = g.pl.filter((q: any) => q.side !== a.side && !q.dead && !q.recall && (f.mem.has(q) || q.fled === f.id));
+        const foes = g.pl.filter((q) => q.side !== a.side && !q.dead && !q.recall && (f.mem.has(q) || q.fled === f.id));
         K.sub(g, f, a, foes);
       }
       return Sim2.act.call(this, g, f, a, chasing);
     },
     // autoTarget: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
-    autoTarget(g: Game, f: any, a: any, foes: any) { const t = T(g); return Sim2.autoTarget.call(this, g, f, a, foes.filter((q: any) => !K.noTarget(q, t))); },
+    autoTarget(g: Game, f: Fight, a: MatchPlayer, foes: MatchPlayer[]) { const t = T(g); return Sim2.autoTarget.call(this, g, f, a, foes.filter((q: MatchPlayer) => !K.noTarget(q, t))); },
     // hitP: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
-    hitP(g: Game, a: any, fx: any, q: any, s: any) { const t = T(g); if (q.k3 && K.live(q, t).some((x: any) => x.type === 'root' || x.type === 'sleep' || x.type === 'polymorph')) return 1; return Sim2.hitP.call(this, g, a, fx, q, s); },
+    hitP(g: Game, a: MatchPlayer, fx: any, q: MatchPlayer, s: any) { const t = T(g); if (q.k3 && K.live(q, t).some((x: any) => x.type === 'root' || x.type === 'sleep' || x.type === 'polymorph')) return 1; return Sim2.hitP.call(this, g, a, fx, q, s); },
     // slay: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
-    slay(g: Game, a: any, v: any, f: any, far: any) {
-      const ctb = f && f.dmg.get(v), who = new Set([a, ...(ctb ? [...ctb.keys()] : [])].filter((x: any) => x && x.side !== v.side));
+    slay(g: Game, a: MatchPlayer, v: MatchPlayer, f: Fight | undefined, far?: boolean) {
+      const ctb = f && f.dmg.get(v), who = new Set([a, ...(ctb ? [...ctb.keys()] : [])].filter((x: MatchPlayer) => x && x.side !== v.side));
       Sim2.slay.call(this, g, a, v, f, far);
       if (v.vgC) K.unpossess(g, v);
       for (const p of who) { const P = on(p) && K.P(p); if (P && P.kill) P.kill(g, p, v, p === a); }
@@ -478,14 +478,14 @@ export const install = (env: Dict) => {
     // fightTick: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
     fightTick(g: Game) { K.g = g; return Sim2.fightTick.call(this, g); },
     // pWin: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
-    pWin(g: Game, A: any, B: any, bonus: any = 0) { return Sim2.pWin.call(this, g, A, B, g.v3 && A.length && B.length ? bonus + rEdge(g, A) - rEdge(g, B) : bonus); },
+    pWin(g: Game, A: MatchPlayer[], B: MatchPlayer[], bonus: number = 0) { return Sim2.pWin.call(this, g, A, B, g.v3 && A.length && B.length ? bonus + rEdge(g, A) - rEdge(g, B) : bonus); },
     // laneTick: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
     laneTick(g: Game) { const r = Sim2.laneTick.call(this, g); if (g.v3) K.farmTick(g); return r; },
   }));
 
-  Sim3.hook('tick', (g: Game, p: any) => { if (p.role === 'JGL' && g.t < 900) Sim3.gankTick(g, p); });
-  Sim3.hook('tick', (g: Game, p: any) => { if (p.buffs && p.mpMax && !p.dead && p.buffs.blue > g.t) p.mpCur = Math.min(p.mpMax, p.mpCur + p.mpMax * .01); });
-  Sim3.hook('hit', (g: Game, a: any, v: any) => {
+  Sim3.hook('tick', (g: Game, p: MatchPlayer) => { if (p.role === 'JGL' && g.t < 900) Sim3.gankTick(g, p); });
+  Sim3.hook('tick', (g: Game, p: MatchPlayer) => { if (p.buffs && p.mpMax && !p.dead && p.buffs.blue > g.t) p.mpCur = Math.min(p.mpMax, p.mpCur + p.mpMax * .01); });
+  Sim3.hook('hit', (g: Game, a: MatchPlayer, v: MatchPlayer) => {
     if (!(a.buffs && a.buffs.red > g.t) || v.dead) return;
     if (Sim3.RED_DOT) Sim3.dot(g, a, v, Sim3.RED_DOT * (10 + 2 * (a.lvl || 1)) / 3, 3, 'red');
     v.slowV = Math.max(v.slow > g.t ? v.slowV || 0 : 0, .1); v.slow = Math.max(v.slow || 0, g.t + 1.5);
@@ -493,5 +493,5 @@ export const install = (env: Dict) => {
 
 
   // 솔랭 선마 순서 (data/soloq-skillorder.json, 805판): 8판 이상 나온 챔피언은 표(SO0) 대신 이것을 쓴다
-  if (typeof fetch !== 'undefined') fetch('data/soloq-skillorder.json?v=2612102000').then((r: any) => r.ok ? r.json() : null).then((d: any) => { if (d && d.champs) { Sim3.SO = d.champs; Sim3._ord = {}; } }).catch(() => {});
+  if (typeof fetch !== 'undefined') fetch('data/soloq-skillorder.json?v=2612102000').then((r) => r.ok ? r.json() : null).then((d: any) => { if (d && d.champs) { Sim3.SO = d.champs; Sim3._ord = {}; } }).catch(() => {});
 };

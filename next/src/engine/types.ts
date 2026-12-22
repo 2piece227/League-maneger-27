@@ -2,7 +2,7 @@
 //   나머지 칸은 아직 [이름: string]: any — 타입을 더 붙이면서 줄여 간다 (계획 문서 4단계 '남은 2차 작업')
 export type Side = 'B' | 'R';
 export type Role = 'TOP' | 'JGL' | 'MID' | 'BOT' | 'SUP';
-export type Pt = number[];   // [x, y] (맵 0~100)
+export type Pt = [number, number];   // [x, y] (맵 0~100)
 /** 느슨한 칸 묶음 (해설 값 · 설정 등) */
 export type Dict = Record<string, any>;
 

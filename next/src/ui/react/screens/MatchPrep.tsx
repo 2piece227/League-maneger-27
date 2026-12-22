@@ -17,7 +17,7 @@ export function NextMatch({ match }: { match: Game }) {
     <div className="cr-page">
       <div className="card nx-head">
         <div className="nx-side"><TeamLogo team={t} size="lg" /><b>{t.name}</b><FormDots form={match.form(t.id)} /></div>
-        <div className="nx-mid"><span className="ev-link" data-ev={ev.id}>{ev.label + (nm.tab ? ' · ' + G.tab(nm.tab) : '')}</span>{rival && <RivalBadge rivalry={rival} />}<b>VS</b><small>{`${Fmt.dateTime(nm.t)} · Bo${nm.bo}${order ? ' · ' + order : ''}`}</small><em>{`D-${Fmt.daysBetween(match.today(), nm.t)}`}</em></div>
+        <div className="nx-mid"><span className="ev-link" data-ev={ev!.id}>{ev!.label + (nm.tab ? ' · ' + G.tab(nm.tab) : '')}</span>{rival && <RivalBadge rivalry={rival} />}<b>VS</b><small>{`${Fmt.dateTime(nm.t)} · Bo${nm.bo}${order ? ' · ' + order : ''}`}</small><em>{`D-${Fmt.daysBetween(match.today(), nm.t)}`}</em></div>
         <div className="nx-side">{opp && <TeamLogo team={opp} size="lg" />}<b>{opp ? opp.name : '미정'}</b>{opp && <FormDots form={match.form(opp.id)} />}</div>
       </div>
       {opp && nm.t.slice(0, 10) === match.today() && <div className="nx-draft"><span>오늘 경기입니다. 위의 <b>경기로</b> 버튼을 누르면 밴픽이 시작됩니다.</span></div>}

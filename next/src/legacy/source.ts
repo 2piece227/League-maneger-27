@@ -5,9 +5,10 @@ import type { Dict } from '../engine/types';
 import { itemsPast } from '../engine/combat/items-past';
 import { legacyYear } from './mode';
 
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['CStats', 'Clock', 'Season', 'Stats'] as const;
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 const V = '2612225';   // data/past/ 자료를 바꾸면 올린다 (캐시 갱신)
 /** 시작 연도 자료로 바꾸는 파일 */

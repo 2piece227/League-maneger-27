@@ -21,16 +21,16 @@ export const install: any = (env: Dict) => {
     //   값: data/champ-clear.json (tools/clear-auto.py — 광역 범위 · 피해 · 재사용 · 마나를 종합한 등급, 시비르 1.4 최고 · 베인 · 쉔 .62)
     //   데이터를 못 받았을 때만 아래 CLEAR
     CLEAR: { Rumble: 1.2, Ambessa: .95, KSante: .72 },
-    clearOf(c: any, m: any = 14) {
+    clearOf(c: string, m: number = 14) {
       // 데이터: [초반(4레벨 · ~6분), 중반(14분), 후반(25분~)] — 사이는 이어서. 메이지 · 성장형은 초반이 느리고 후반이 빠르다
       const d: any = typeof CStats !== 'undefined' && CStats.clear && CStats.clear[c];
       if (!d) return this.CLEAR[c] ?? 1;
       if (!Array.isArray(d)) return d;
       return m <= 6 ? d[0] : m <= 14 ? d[0] + (d[1] - d[0]) * (m - 6) / 8 : m <= 25 ? d[1] + (d[2] - d[1]) * (m - 14) / 11 : d[2];
     },
-    allout(p: any) { return !!(p.kit && p.kit.allout > (Sim.T ?? 0)); },
-    hpCap(p: any, g: Game) { return p.kit && p.kit.allout > g.t ? .65 : 1; },
-    vamp(g: Game, a: any, v: any, dmg: any) {
+    allout(p: MatchPlayer) { return !!(p.kit && p.kit.allout > (Sim.T ?? 0)); },
+    hpCap(p: MatchPlayer, g: Game) { return p.kit && p.kit.allout > g.t ? .65 : 1; },
+    vamp(g: Game, a: MatchPlayer, v: MatchPlayer, dmg: number) {
       if (!this.allout(a) || a.dead || typeof CStats === 'undefined') return;
       const A = CStats.now(a), V = CStats.now(v); if (!A || !V) return;
       a.hp = Math.min(.65, a.hp + dmg * V.maxHP / A.maxHP * .2);

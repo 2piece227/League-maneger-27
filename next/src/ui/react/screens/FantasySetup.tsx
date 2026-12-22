@@ -41,9 +41,9 @@ function Build({ fz }: { fz: Game }) {
   const { App, G, Packs } = useGame(), S = fz.S, t = App.db.teams.find((x: Game) => x.id === S.team), done = fz.ROLES.every((r: string) => S.slots[r]) && S.staff;
   const slot = (key: string, card: Game, pack: string, icon: ReactNode, name: string) => <div key={key} className={cx('fz-slot', card && 'got')}>{card ? <Card c={card} className="sm in" /> : <><div className="fz-ph">{icon}<span>{name}</span></div><button data-open={pack} onClick={() => fz.ready(() => fz.open(pack))}><PackArt pk={Packs.mk(pack)} className="mini" /><span>열기</span></button></>}</div>;
   return (
-    <div className="fz-build"><div className="fz-bh"><TeamLogo team={t} size="fz-tlogo" /><div><h2>{t.name + ' 창단'}</h2><p>빈 자리마다 스타터 팩을 열어 채우세요. 스타터 팩은 그 라인 현역 선수만 나오고, <b>다섯 라인 중 한 곳은 OVR 80+ 확정</b>입니다. 스태프 스타터에서는 코치 3명이 나옵니다.</p></div>
+    <div className="fz-build"><div className="fz-bh"><TeamLogo team={t} size="fz-tlogo" /><div><h2>{t!.name + ' 창단'}</h2><p>빈 자리마다 스타터 팩을 열어 채우세요. 스타터 팩은 그 라인 현역 선수만 나오고, <b>다섯 라인 중 한 곳은 OVR 80+ 확정</b>입니다. 스태프 스타터에서는 코치 3명이 나옵니다.</p></div>
       {!done && <button className="fz-all" data-a="all" onClick={() => fz.ready(() => fz.openAll())}>남은 팩 모두 열기</button>}</div>
-      <div className="fz-slots">{fz.ROLES.map((r: string) => slot(r, S.slots[r], 'start-' + r, <RoleIcon role={r} />, G.ROLE_KO[r]))}<div className="fz-sep" />{S.staff ? <div className="fz-slot got fz-staff3">{S.staff.map((c: Game, i: number) => <Card key={i} c={c} className="xs in" />)}</div> : slot('STAFF', null, 'staff-start', <b>COACH</b>, '코칭스태프 3명')}</div>
+      <div className="fz-slots">{fz.ROLES.map((r: string) => slot(r, S.slots[r], 'start-' + r, <RoleIcon role={r} />, G.ROLE_KO[r]!))}<div className="fz-sep" />{S.staff ? <div className="fz-slot got fz-staff3">{S.staff.map((c: Game, i: number) => <Card key={i} c={c} className="xs in" />)}</div> : slot('STAFF', null, 'staff-start', <b>COACH</b>, '코칭스태프 3명')}</div>
       {done && <Summary fz={fz} t={t} />}</div>
   );
 }

@@ -1,17 +1,19 @@
 // 패치 · 메타 변화 (3.0.0 7단계): 옛 js/patch.js + meta2.js
 //   그대로 감싸는 것: Patch의 CStats.load · Sim.create(경기 엔진 쪽 정리 때) · meta2의 Draft.share · metaNow · metaMap (밴픽 모듈 쪽 정리 때) · Season.recordSeries의 메타 기록 (라커룸 · 뉴스 · 활동 기록과 같은 사슬이라 10단계에서 함께)
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
-let $: any = {};
+import type { GameState } from '../types/game';
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['App', 'CStats', 'Champions', 'Clock', 'Coach', 'Draft', 'Engine', 'Fmt', 'G', 'Inbox', 'Market', 'Mastery', 'Player', 'Roster', 'Schedule', 'Season', 'Sim', 'Stats', 'Store'] as const;
 import { rulesAt, rulesOf } from '../rules';
 import type { Dict } from '../engine/types';
 import { flags, flatSeries } from './flags';
 import { seriesAfter } from './season';
-export function link(env: any) { $ = env; flags.meta = true; }
+export function link(env: Env) { $ = env; flags.meta = true; }
 
 // ---------- js/patch.js ----------
 export const Patch: Dict = {
-  st() { const s = ($.App.state.patch ||= { list: [], adj: {} }); s.adj ||= {}; s.data ||= {}; s.list ||= []; return s; },
+  st() { const s = ($.App.state.patch ||= { list: [], adj: {} } as unknown as GameState['patch']); s.adj ||= {}; s.data ||= {}; s.list ||= []; return s; },
   adj(c: any) { return this.st().adj[c] || 0; },
   // 경기 엔진이 쓰는 챔피언 강도 (패치 방향 + 숨은 카드)
   pow(c: any, role: any) { return this.adj(c) + (typeof Meta2 !== 'undefined' ? Meta2.sleepPow(c, role) : 0); },
@@ -220,8 +222,8 @@ export const Meta2: Dict = {
     const s = this.st(), Y = $.Schedule.season(); if (s.sleep.filter((x: any) => x.y === Y).length >= 2) return;
     const R = (k: any) => $.G.rand(($.App.state.seed || '') + ':slp:' + date + k, 'sl');
     const role = $.G.ROLES[Math.floor(R('r') * 5)], taken = new Set(s.sleep.map((x: any) => x.c));
-    const off = $.Champions.list.filter((ch: any) => !taken.has(ch.id) && (ch.positions || []).includes(role) && ($.Draft.share(ch.id)[role] || 0) < .08 && this.base(ch.id) < .25);
-    const low = $.Champions.list.filter((ch: any) => !taken.has(ch.id) && ($.Draft.share(ch.id)[role] || 0) >= .15 && this.base(ch.id) < .03);
+    const off = $.Champions.list.filter((ch: any) => !taken.has(ch.id) && (ch.positions || []).includes(role) && ($.Draft.share(ch.id)[role!] || 0) < .08 && this.base(ch.id) < .25);
+    const low = $.Champions.list.filter((ch: any) => !taken.has(ch.id) && ($.Draft.share(ch.id)[role!] || 0) >= .15 && this.base(ch.id) < .03);
     const pool = off.length && R('p') < .7 ? off : low.length ? low : off; if (!pool.length) return;
     const ch = pool[Math.floor(R('c') * pool.length)];
     s.sleep.push({ c: ch.id, role, pow: Math.round((2.6 + R('w') * 1.2) * 10) / 10, stage: 'hidden', born: date, y: Y });
@@ -241,7 +243,7 @@ export const Meta2: Dict = {
       if (!x.by && $.G.rand(($.App.state.seed || '') + today + x.c, 'sd') < .14) {
         const T = $.App.db.teams.filter((t: any) => t.id !== $.App.state.teamId && ['LCK', 'LPL', 'LEC', 'LCS'].includes(t.league)), w = T.map((t: any) => this.iq(t)), tot = w.reduce((a: any, b: any) => a + b, 0);
         let v = $.G.rand(($.App.state.seed || '') + today + x.c, 'sdt') * tot, pick = T[0]; for (let i = 0; i < T.length; i++) { v -= w[i]; if (v <= 0) { pick = T[i]; break; } }
-        x.by = pick.id; (s.know[pick.id] ||= {})[this.key(x.c, x.role)] = 1;
+        x.by = pick!.id; (s.know[pick!.id] ||= {})[this.key(x.c, x.role)] = 1;
       }
       // 우리 팀 발견: 분석력 + 스크림
       if (mine && !$.App.state.unemployed && !this.knows(mine, x) && $.G.rand(($.App.state.seed || '') + today + x.c, 'sme') < .03 + this.iq(mine) * .18) {
@@ -274,7 +276,7 @@ export const Meta2: Dict = {
   roleMap() { const d = $.Clock.today(); if (this._rm && this._rm.d === d) return this._rm.m; const m = new Map(); $.Player.all().forEach(({ p }: any) => { if (p.role && p.role !== 'COACH') m.set(p.id, p.role); }); this._rm = { d, m }; return m; },
   record(id: any, series: any) {
     const m = $.Schedule.all.find((x: any) => x.id === id); if (!m) return;
-    const ev = $.Schedule.byEvent[m.event] || {}, lg = ev.league === 'INTL' ? 'INTL' : (m.league || ev.league || 'ETC'), big = ev.league === 'INTL' || ev.kind === 'playoffs';
+    const ev = $.Schedule.byEvent[m.event] || {} as Dict, lg = ev.league === 'INTL' ? 'INTL' : (m.league || ev.league || 'ETC'), big = ev.league === 'INTL' || ev.kind === 'playoffs';
     const s = this.st(), v = Patch.cur(), R = (s.rec[v] ||= {}), A = (R[lg] ||= {}), N = (s.n[v] ||= {}), rm = this.roleMap();
     series.games.filter((g: any) => g.result).forEach((g: any) => {
       N[lg] = (N[lg] || 0) + 1;
@@ -358,7 +360,7 @@ export const Meta2: Dict = {
 
 // js/patch.js 자리
 export function install1() {
-$.Engine.on((today: any) => { if ($.App.state.teamId && $.Champions.list && $.Schedule.events) { try { Patch.daily(today); } catch (e: any) { console.warn('[patch]', e); } } });
+$.Engine.on((today: string) => { if ($.App.state.teamId && $.Champions.list && $.Schedule.events) { try { Patch.daily(today); } catch (e: any) { console.warn('[patch]', e); } } });
 // 엔진 데이터가 읽히면 · 경기가 시작될 때 패치 수치를 덮어쓴다
 (() => {
   if (typeof $.CStats !== 'undefined') { const l0 = $.CStats.load.bind($.CStats); $.CStats.load = function () { return l0().then((r: any) => { try { Patch.overlay(); } catch (e: any) { console.warn('[patch]', e); } return r; }); }; }
@@ -372,9 +374,9 @@ export function install2() {
 (() => {
   // 밴픽 쪽(share · metaNow · metaMap)은 밴픽 모듈(draft/ai.ts)이 Meta2를 직접 읽는다 (6단계 정리)
   // 공식전 기록
-  if (flatSeries()) seriesAfter.meta = (id: any, series: any) => Meta2.record(id, series);   // 시즌 모듈의 recordSeries에서 (season.ts)
+  if (flatSeries()) seriesAfter.meta = (id: string, series: any) => Meta2.record(id, series);   // 시즌 모듈의 recordSeries에서 (season.ts)
   else { const rec0 = $.Season.recordSeries.bind($.Season);
   $.Season.recordSeries = function (id: any, series: any) { const had = !!this.st()[id]; const r = rec0(id, series); if (!had && this.st()[id]) { try { Meta2.record(id, series); } catch (e: any) { console.warn('[meta2]', e); } } return r; }; }
-  $.Engine.on((today: any) => { if ($.App.state.teamId && $.Champions.list && $.Schedule.events) { try { Meta2.daily(today); } catch (e: any) { console.warn('[meta2]', e); } } });
+  $.Engine.on((today: string) => { if ($.App.state.teamId && $.Champions.list && $.Schedule.events) { try { Meta2.daily(today); } catch (e: any) { console.warn('[meta2]', e); } } });
 })();
 }

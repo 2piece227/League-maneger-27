@@ -2,13 +2,18 @@
 //   1차는 그대로 옮김 (감싸기도 옛 순서대로). 화면(Views)은 10단계
 //   Guard.fromGame: 게임 코드에서 온 호출인지 스택 주소로 본다 — 새 구조에서는 게임 코드가 next-build/game.js에 있어 그 주소도 게임 코드로 본다
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
-let $: any = {};
+import type { Player, ScheduledMatch, LeagueEvent } from '../types/game';
+import type { Game } from '../engine/types';
+import type { DraftState } from '../draft/types';
+import type { ManagerInfo, Team } from '../types/game';
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['Act', 'App', 'Attributes', 'Avatar', 'Board', 'BoardMeet', 'Career', 'Chal', 'Champions', 'Clock', 'Cloud', 'CloudSave', 'Coach', 'Cond', 'Contract', 'Coupon', 'Data', 'Draft', 'Engine', 'G', 'Game', 'Inbox', 'LMHash', 'Live', 'MOCK', 'Manager', 'Mastery', 'MasteryModel', 'Match', 'MetaView', 'Music', 'NAV', 'NAV_GONE', 'NAV_ICON', 'Nav', 'Neg', 'Patch', 'Play', 'Player', 'Register', 'Rel', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Scrim', 'Season', 'Settings', 'Sim', 'SoloQ', 'Squad', 'Stats', 'Store', 'Trade', 'Traits', 'Transfer', 'UI', 'Views', 'Vote', 'nameBanned'] as const;
 import { rulesAt } from '../rules';
 import type { Dict } from '../engine/types';
 import { flags, flatSquad } from './flags';
 import { openBestTeam, openBoardsDone, openBulkSell, openCardProfile, openCardVersus, openMatInfo, openOdds, openOnlineStage, openPackInfo, openPackStage, openPuzzleOdds, openPuzzleStage, openRanking, openSetupStage, openStaffProfile, openUpgradeStage, showClub, showCollection, showCoupons, showDaily, showEvent, showNoEvent, showOnline, showOnlineDraft, showOnlineIntro, showPuzzle, showRanking, showSetResult, showShop, showTrade } from '../ui/react';
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 // ---------- js/packs.js ----------
 export const PackFX: Dict = {
@@ -128,8 +133,8 @@ export const Packs: Dict = {
   rsAttrs(x: any) {
     const h = $.Player.find(x.pid), A = h && h.p.attributes; if (!A) return $.Attributes.generate(x.role, $.Attributes.caFor(x.ovr, x.role), 20, $.Sim.rng('rs:' + x.id));
     const a = JSON.parse(JSON.stringify(A)), G4 = ['physical', 'macro', 'mental', 'role'];
-    for (let i = 0; i < 6; i++) { const b = $.Attributes.ovrFree(a, x.role) || 1; if (Math.abs(b - x.ovr) < .5) break; const k = x.ovr / b; G4.forEach((g: any) => Object.keys(a[g] || {}).forEach((q: any) => { a[g][q] *= k; })); }
-    G4.forEach((g: any) => Object.keys(a[g] || {}).forEach((q: any) => { a[g][q] = Math.round(a[g][q] * 10) / 10; }));
+    for (let i = 0; i < 6; i++) { const b = $.Attributes.ovrFree(a, x.role) || 1; if (Math.abs(b - x.ovr) < .5) break; const k = x.ovr / b; G4.forEach((g) => Object.keys(a[g] || {}).forEach((q) => { a[g][q] *= k; })); }
+    G4.forEach((g) => Object.keys(a[g] || {}).forEach((q) => { a[g][q] = Math.round(a[g][q] * 10) / 10; }));
     return a;
   },
   // 팩 = 후보 조건(라인 · 리그 · 최소 OVR) + 확률 곡선. FC 모바일처럼 조건에 맞는 선수는 전부 목록에 있지만,
@@ -139,7 +144,7 @@ export const Packs: Dict = {
   RK: { TOP: '탑', JGL: '정글', MID: '미드', BOT: '원딜', SUP: '서포터' },
   LGS: ['LCK', 'LPL', 'LEC', 'LCS'],
   LIST: [
-    ...['TOP', 'JGL', 'MID', 'BOT', 'SUP'].map((r: any) => ({ id: 'start-' + r, g: 'start', role: r, name: '스타터 팩', n: 1, price: 0, live: 1, mid: 77, k: 2.5 })),
+    ...['TOP', 'JGL', 'MID', 'BOT', 'SUP'].map((r) => ({ id: 'start-' + r, g: 'start', role: r, name: '스타터 팩', n: 1, price: 0, live: 1, mid: 77, k: 2.5 })),
     { id: 'rookie', g: 'shop', name: '루키 팩', n: 3, price: 2000, mid: 72, k: 3, bulk: 'pro', skin: 'k-rookie' },
     { id: 'pro', g: 'shop', name: '프로 팩', n: 5, price: 10000, mid: 80, k: 3, bulk: 'plus', skin: 'k-pro' },
     { id: 'role', g: 'shop', choose: 'role', name: '라인 팩', n: 3, price: 15000, mid: 80, k: 3, bulk: 1, skin: 'k-role' },
@@ -161,7 +166,7 @@ export const Packs: Dict = {
     { id: 'elite-pick', g: 'special', live: 1, min: 90, flat: 1, scout: 1, name: 'ELITE 선택 팩', n: 3, price: 0, mid: 95, k: 3, skin: 'k-elite', desc: '현역 90+ · 3장 중 1장' },
     // 관리자 전용: 현역 OVR 상위 N명 중 동일 확률 — 팩 설계 체감용
     // 모든 선수 카드(현역 + ICON, 앞으로 나올 시즌 카드도) OVR 상위 N장 — TOP 1000은 사실상 전체
-    ...[50, 100, 200, 1000].map((n: any) => ({ id: 'adm-top' + n, g: 'admin', top: n, name: `TOP ${n} 동일 확률 팩`, n: 1, price: 1000, mid: 80, k: 3, skin: 'k-hl', desc: `모든 카드 OVR 상위 ${n}장 · 같은 확률` })),
+    ...[50, 100, 200, 1000].map((n) => ({ id: 'adm-top' + n, g: 'admin', top: n, name: `TOP ${n} 동일 확률 팩`, n: 1, price: 1000, mid: 80, k: 3, skin: 'k-hl', desc: `모든 카드 OVR 상위 ${n}장 · 같은 확률` })),
     { id: 'adm-icon', g: 'admin', iconOnly: 1, flat: 1, name: 'ICON 동일 확률 팩', n: 1, price: 1000, mid: 101, k: 3, skin: 'k-icon', desc: '모든 ICON 같은 확률' },
     // 재료 카드: 경기에 못 나가는 강화 전용 카드. 등급(브론즈 · 실버 · 골드 · 다이아)이 강화 게이지 기준값 — OVR 숫자 대신 등급만 보인다
     { id: 'mat', g: 'mat', mat: { bronze: .7, silver: .25, gold: .045, dia: .005 }, name: '재료 팩', n: 3, price: 6000, bulk: 1, skin: 'k-mat', desc: '강화 재료 3장' },
@@ -190,7 +195,7 @@ export const Packs: Dict = {
     ['Evi', 'TOP', 'Japan', 'LJL'], ['Ceros', 'MID', 'Japan', 'LJL'], ['Yutapon', 'BOT', 'Japan', 'LJL'], ['Steal', 'JGL', 'Japan', 'LJL'],
     ['brTT', 'BOT', 'Brazil', 'CBLOL'], ['Robo', 'TOP', 'Brazil', 'CBLOL'], ['Tinowns', 'MID', 'Brazil', 'CBLOL'], ['Titan', 'BOT', 'Brazil', 'CBLOL'], ['Ranger', 'JGL', 'Brazil', 'CBLOL'],
     ['Oddie', 'JGL', 'Peru', 'LLA'], ['Closer', 'JGL', 'Turkey', 'TCL'], ['Edward', 'SUP', 'Russia', 'LCL'], ['Darien', 'TOP', 'Russia', 'LCL']],
-  matCard(tier: any, i: any) { const [name, role, nation, region] = this.MAT_P[i], [, ref] = this.MAT[tier];
+  matCard(tier: string, i: number) { const [name, role, nation, region] = this.MAT_P[i], [, ref] = this.MAT[tier];
     return { id: `mat-${tier}-${name.toLowerCase()}`, name, role, nation, league: region, mat: tier, ovr: ref }; },
   matOf(id: any) { const m = /^mat-(bronze|silver|gold|dia)-(.+)$/.exec(id || ''); if (!m) return null; const i = this.MAT_P.findIndex((p: any) => p[0].toLowerCase() === m[2]); return i < 0 ? null : this.matCard(m[1], i); },
   CL_W: .25,   // 2군 카드 가중치: 2군이 들어와도 팩 등급 확률이 크게 안 흔들리게
@@ -211,17 +216,17 @@ export const Packs: Dict = {
     return L.filter((c: any) => (!pk.role || c.role === pk.role) && (!pk.league || c.league === pk.league) && (!pk.min || c.ovr >= pk.min) && (!pk.only || pk.only.includes(c.id)));
   },
   odds(pk: any) {
-    if (pk.mat) { const O: any[] = []; Object.entries(pk.mat).forEach(([t, p]: any) => this.MAT_P.forEach((x: any, i: any) => O.push({ c: this.matCard(t, i), p: p / this.MAT_P.length }))); return O.sort((a: any, b: any) => b.c.ovr - a.c.ovr); }
+    if (pk.mat) { const O: any[] = []; Object.entries(pk.mat).forEach(([t, p]: any) => this.MAT_P.forEach((x: string[], i: number) => O.push({ c: this.matCard(t, i), p: p / this.MAT_P.length }))); return O.sort((a: any, b: any) => b.c.ovr - a.c.ovr); }
     const L = this.cands(pk), up = this.pickups();
     if (pk.flat) return L.map((c: any) => ({ c, p: 1 / L.length }));   // 관리자: 후보 전원 같은 확률
     if (pk.top) { const T = L.filter((c: any) => !c.staff).sort((a: any, b: any) => b.ovr - a.ovr).slice(0, pk.top); return T.map((c: any) => ({ c, p: 1 / T.length })); }
     const w = L.map((c: any) => (c.icon && !pk.iconOnly ? .1 : 1) * (c.cl ? this.CL_W : 1) * (up.includes(c.id) ? pk.pickup || 3 : 1) * (!c.icon && c.ovr >= 90 ? pk.eMul || 1 : 1) * (c.rs ? pk.rsMul || 1 : 1) / (1 + Math.exp(((pk.field ? 30 + c.st[pk.field] * 3.4 : c.ovr) - pk.mid) / pk.k)));
-    const s = w.reduce((a: any, b: any) => a + b, 0) || 1;
-    return L.map((c: any, i: any) => ({ c, p: w[i] / s })).sort((a: any, b: any) => b.c.ovr - a.c.ovr || b.p - a.p);
+    const s = w.reduce((a: number, b: number) => a + b, 0) || 1;
+    return L.map((c: any, i: number) => ({ c, p: w[i] / s })).sort((a: any, b: any) => b.c.ovr - a.c.ovr || b.p - a.p);
   },
-  tierP(pk: any) { if (pk.mat) return Object.entries(pk.mat).map(([t, p]: any) => ['m-' + t, p]); const o: Dict = {}; this.odds(pk).forEach(({ c, p }: any) => { const t = c.icon ? 'icon' : this.tierOf(c.ovr); o[t] = (o[t] || 0) + p; }); return ['base', 'star', 'elite', 'icon'].filter((t: any) => o[t] > 0).map((t: any) => [t, o[t]]); },
-  pct(p: any) { const v = p * 100; return v >= 10 ? v.toFixed(0) + '%' : v >= 1 ? v.toFixed(1) + '%' : v >= .01 ? v.toFixed(2) + '%' : v > 0 ? v.toPrecision(2).replace(/e-(\d+)/, (m: any, e: any) => '×10⁻' + e) + '%' : '0%'; },
-  tierOf(o: any) { return o >= 90 ? 'elite' : o >= 80 ? 'star' : 'base'; },   // 현역 카드 (ICON은 c.icon으로 따로) · 스타 기준 71 → 80 (스타가 너무 흔했다 — 베타 피드백)
+  tierP(pk: any) { if (pk.mat) return Object.entries(pk.mat).map(([t, p]: any) => ['m-' + t, p]); const o: Dict = {}; this.odds(pk).forEach(({ c, p }: any) => { const t = c.icon ? 'icon' : this.tierOf(c.ovr); o[t] = (o[t] || 0) + p; }); return ['base', 'star', 'elite', 'icon'].filter((t) => o[t] > 0).map((t) => [t, o[t]]); },
+  pct(p: number) { const v = p * 100; return v >= 10 ? v.toFixed(0) + '%' : v >= 1 ? v.toFixed(1) + '%' : v >= .01 ? v.toFixed(2) + '%' : v > 0 ? v.toPrecision(2).replace(/e-(\d+)/, (m, e) => '×10⁻' + e) + '%' : '0%'; },
+  tierOf(o: number) { return o >= 90 ? 'elite' : o >= 80 ? 'star' : 'base'; },   // 현역 카드 (ICON은 c.icon으로 따로) · 스타 기준 71 → 80 (스타가 너무 흔했다 — 베타 피드백)
   TIER_KO: { base: '베이스', star: '스타', elite: '엘리트', icon: 'ICON', 'm-bronze': '브론즈', 'm-silver': '실버', 'm-gold': '골드', 'm-dia': '다이아' },
   // 시즌 카드: 연도마다 무늬 · 모양이 바뀐다 (4가지가 돌아가며) · 'LIVE 27'
   yy() { let y = 0; try { y = typeof $.Schedule !== 'undefined' && $.Schedule.season ? +$.Schedule.season() : 0; } catch (e: any) {} return y > 2000 ? y : 2027; },
@@ -229,21 +234,21 @@ export const Packs: Dict = {
     if (this._pool) return this._pool;
     const out: Dict = { base: [], star: [], elite: [], icon: [], live: [] };
     // 카드 소속 = 원래(시즌 시작) 소속팀: 게임 속 이적 · 방출 · 판타지 FA 처리를 따라가지 않는다 (Faker가 이적해도 T1 카드)
-    const home = (p: any) => $.App.db.teams.find((x: any) => x.id === ((p._o && p._o.team) || p.team));
+    const home = (p: Player) => $.App.db.teams.find((x) => x.id === ((p._o && p._o.team) || p.team));
     // 2군(CL · 아카데미) 실명 선수도 현역 카드 — 게임이 만든 가상 2군(p.made)은 빼고, 카드 팀은 1군 팀 (T1 2군 Cloud → T1 카드)
     const seen = new Set();
-    const clIds = new Set($.App.db.teams.flatMap((t: any) => (t.cl || []).map((p: any) => p.id)));
-    [...$.App.db.teams.map((t: any) => [...t.players, ...(t.cl || [])]), ($.App.db.free && $.App.db.free.players) || []].flat().forEach((p: any) => { if (!p.ovr || p.role === 'COACH' || p.gen || p.made || p.rookie || p.fz || seen.has(p.id)) return; seen.add(p.id); const t = home(p); if (!t || !this.LGS.includes(t.league)) return;
+    const clIds = new Set($.App.db.teams.flatMap((t) => (t.cl || []).map((p: Player) => p.id)));
+    [...$.App.db.teams.map((t) => [...t.players, ...(t.cl || [])]), ($.App.db.free && $.App.db.free.players) || []].flat().forEach((p: Player) => { if (!p.ovr || p.role === 'COACH' || p.gen || p.made || p.rookie || p.fz || seen.has(p.id)) return; seen.add(p.id); const t = home(p); if (!t || !this.LGS.includes(t.league)) return;
       const c: Dict = { id: p.id, name: p.name, role: p.role, nation: p.nation, ovr: typeof FzAI !== 'undefined' ? FzAI.base(p) : p.ovr,   // 판타지 AI 강화분(+1~)은 카드 OVR에 넣지 않는다 (HongQ 89가 90 엘리트로 나왔다)
         photo: p.photo, team: t, league: t.league, ...(clIds.has(p.id) ? { cl: 1 } : {}) }; out[this.tierOf(p.ovr)].push(c); out.live.push(c); });
     out.icon = (this.iconData || this.ICONS).map((x: any) => ({ ...x, ovr: x.ovr || x.suggest || 100, tmp: !x.ovr, icon: true }));   // ovr을 아직 안 정한 ICON은 커리어 기록 참고값(suggest) · 없으면 100
-    const TM = (id: any) => id && ($.App.db.teams.find((x: any) => x.id === id) || $.App.db.teams.find((x: any) => x.clTeam && x.clTeam.id === id));
+    const TM = (id: string) => id && ($.App.db.teams.find((x) => x.id === id) || $.App.db.teams.find((x) => x.clTeam && x.clTeam.id === id));
     out.rs = this.RS27.map(([pid, ovr, tm, ph]: any) => { const h = $.Player.find(pid), t = TM(tm) || (h && h.t); if (!h || !t) return null;
       return { id: 'rs27-' + pid, pid, rs: 1, season: 'RS27', name: h.p.name, role: h.p.role, nation: h.p.nation, ovr, photo: ph ? `assets/img/rs27/${pid}.webp` : h.p.photo, team: t, league: t.league || 'LCK' }; }).filter(Boolean);
     out.all = [...out.live, ...out.rs, ...out.icon];
     out.staff = [];
-    $.App.db.teams.filter((t: any) => this.LGS.includes(t.league)).forEach((t: any) => (t.staff || []).forEach((s: any) => { const c = typeof $.Coach !== 'undefined' ? $.Coach.of(s, t) : null; if (!c) return;
-      const st: Dict = { draft: c.draft, manage: c.manage, tactic: c.tactic, develop: c.develop }, avg = (st.draft + st.manage + st.tactic + st.develop) / 4, tr = (c.traits || []).map((k: any) => $.Coach.TRAITS[k]).filter(Boolean);
+    $.App.db.teams.filter((t) => this.LGS.includes(t.league)).forEach((t) => (t.staff || []).forEach((s: Player) => { const c = typeof $.Coach !== 'undefined' ? $.Coach.of(s, t) : null; if (!c) return;
+      const st: Dict = { draft: c.draft, manage: c.manage, tactic: c.tactic, develop: c.develop }, avg = (st.draft + st.manage + st.tactic + st.develop) / 4, tr = (c.traits || []).map((k: string) => $.Coach.TRAITS[k]).filter(Boolean);
       out.staff.push({ id: s.id, name: s.name, role: 'COACH', staff: true, head: !!c.head, nation: s.nation, photo: s.photo, team: t, league: t.league, st, traits: tr.map((x: any) => x[0]), ovr: Math.min(99, Math.round(30 + avg * 3.4 + (c.head ? 2 : 0) + tr.length)) }); }));
     return (this._pool = out);
   },
@@ -271,7 +276,7 @@ export const Packs: Dict = {
     return pk.scout ? cards : cards.sort((a: any, b: any) => b.ovr - a.ovr);
   },
   // ---------- 카드 ----------
-  flagUrl(n: any, w: any = 320) { const h = $.G.NATION[n]; return h ? `https://flagcdn.com/w${w}/${h[0]}.png` : ''; },
+  flagUrl(n: string, w: number = 320) { const h = $.G.NATION[n]; return h ? `https://flagcdn.com/w${w}/${h[0]}.png` : ''; },
   // 카드 사진 · 국기는 화면 가까이 올 때 받는다 (data-src — 아래 「카드 사진 미리 받기」가 보이는 화면 위아래 4장 거리 안에 들어오면 src로 바꾼다).
   //   카드 수백 장인 내 카드 · 컬렉션에서 사진을 한꺼번에 받아 메모리를 크게 쓰던 것 (2.0.4)
   card(c: any, cls: any = '') {
@@ -312,17 +317,17 @@ export const Packs: Dict = {
   },
   // ---------- 상점 ----------
   // ICON 데이터: data/icons.json (ovr 100~119 · 전용 특성). 없으면 위 임시 목록
-  load() { return this._ld ||= fetch('data/icons.json').then((r: any) => r.ok ? r.json() : null).then((d: any) => { if (d && d.icons) { this.iconData = d.icons; this._pool = null; } }).catch(() => {}); },
+  load() { return this._ld ||= fetch('data/icons.json').then((r) => r.ok ? r.json() : null).then((d: any) => { if (d && d.icons) { this.iconData = d.icons; this._pool = null; } }).catch(() => {}); },
   // ICON 세부 능력치: OVR에 맞춰 포지션 기준값을 고르게 올린다 (ICON은 능력치 상한 22 — 99를 넘는 OVR을 위해). 판타지 모드 경기에서 쓴다
   iconAttrs(x: any) {
     // ICON은 능력치 상한 30 (현역은 20 · OVR 99를 크게 넘기 위해). 포지션 목표 평균 주변으로 넓게 흩뿌려 강점이 드러나게 한 뒤 평균을 OVR에 맞춘다
-    const MAX = 30, ca = $.Attributes.caFor(x.ovr || x.suggest || 100, x.role), r = $.Sim.rng('icon:' + x.id), cap = (v: any) => Math.max(1, Math.min(MAX, v));
-    const spread = (keys: any) => Object.fromEntries(Object.keys(keys).map((k: any) => [k, cap(ca + (r() - .5) * 8)]));
+    const MAX = 30, ca = $.Attributes.caFor(x.ovr || x.suggest || 100, x.role), r = $.Sim.rng('icon:' + x.id), cap = (v: number) => Math.max(1, Math.min(MAX, v));
+    const spread = (keys: any) => Object.fromEntries(Object.keys(keys).map((k) => [k, cap(ca + (r() - .5) * 8)]));
     const a: Dict = { physical: spread($.Attributes.groups.physical.keys), macro: spread($.Attributes.groups.macro.keys), mental: spread($.Attributes.groups.mental.keys), role: spread($.Attributes.role[x.role] || {}), hidden: {} };
-    for (let i = 0; i < 4; i++) { const k = ca / ($.Attributes.raw(a, x.role) || 1); ['physical', 'macro', 'mental', 'role'].forEach((g: any) => Object.keys(a[g]).forEach((q: any) => { a[g][q] = cap(a[g][q] * k); })); }
-    ['physical', 'macro', 'mental', 'role'].forEach((g: any) => Object.keys(a[g]).forEach((q: any) => { a[g][q] = Math.round(a[g][q] * 10) / 10; }));
+    for (let i = 0; i < 4; i++) { const k = ca / ($.Attributes.raw(a, x.role) || 1); ['physical', 'macro', 'mental', 'role'].forEach((g) => Object.keys(a[g]).forEach((q) => { a[g][q] = cap(a[g][q] * k); })); }
+    ['physical', 'macro', 'mental', 'role'].forEach((g) => Object.keys(a[g]).forEach((q) => { a[g][q] = Math.round(a[g][q] * 10) / 10; }));
     const up = x.trait && x.trait.fx && x.trait.fx.attrGroup;   // 전용 특성: 능력치 분류 전체 +n (예: 고전파 = 기술 전부 +2)
-    if (up && a[up[0]]) Object.keys(a[up[0]]).forEach((q: any) => { a[up[0]][q] = Math.round(cap(a[up[0]][q] + up[1]) * 10) / 10; });
+    if (up && a[up[0]]) Object.keys(a[up[0]]).forEach((q) => { a[up[0]][q] = Math.round(cap(a[up[0]][q] + up[1]) * 10) / 10; });
     return a;
   },
   // 카드 시즌별 효과 (카드 뒷면에 표시). 새 시즌 카드가 생기면 여기에 더한다
@@ -337,7 +342,7 @@ export const Packs: Dict = {
     if (x.staff) return this.staffProfile(x, o);
     const IC = !!x.icon, RS = !!x.rs, real = !IC && $.Player.find(x.pid || x.id), live = IC ? x.photoOf && $.Player.find(x.photoOf) : real;
     const a = o.attr || (IC ? this.iconAttrs(x) : RS ? this.rsAttrs(x) : real && real.p.attributes); if (!a) return;
-    const MAXV = Math.max(IC ? 30 : 20, ...(['physical', 'macro', 'mental', 'role'].flatMap((g: any) => Object.values(a[g] || {})) as any)), YY = x.yy || this.yy() % 100;
+    const MAXV = Math.max(IC ? 30 : 20, ...(['physical', 'macro', 'mental', 'role'].flatMap((g) => Object.values(a[g] || {})) as any)), YY = x.yy || this.yy() % 100;
     const traits = IC ? (x.traits || []).map((id: any) => $.Traits.byId && $.Traits.byId[id]).filter(Boolean) : (typeof $.Traits !== 'undefined' ? $.Traits.of(x.pid || x.id) : []).filter(Boolean);
     const pool = x.champs && x.champs.length ? x.champs.map((c: any) => ({ c })) : live ? $.Mastery.pool(live.p.id).slice().sort((p: any, q: any) => (q.g || 0) - (p.g || 0)).slice(0, 5) : [];
     // o.base: 강화·진화 전 기본 능력치 · o.acts: 아래 할 일 단추 [{ key, label, primary }] · 현역 카드: 등급 색 · 시즌 무늬
@@ -346,11 +351,11 @@ export const Packs: Dict = {
   },
   // 코치 카드 프로필
   staffProfile(x: any, o: any = {}) {
-    const traits = typeof $.Coach !== 'undefined' ? (x.traits || []).map((n: any) => Object.values($.Coach.TRAITS).find((t: any) => t[0] === n)).filter(Boolean) : [];
+    const traits = typeof $.Coach !== 'undefined' ? (x.traits || []).map((n: string) => Object.values($.Coach.TRAITS).find((t: any) => t[0] === n)).filter(Boolean) : [];
     openStaffProfile(`ip-stage t-${this.tierOf(x.ovr)} sz${(x.yy || this.yy()) % 4}`, { x, yy: x.yy || this.yy() % 100, traits, acts: o.acts }, o.onAct);
   },
   // 어느 화면이든 카드를 누르면 프로필 (팩깡 연출 · 프로필 창 안은 제외). 판타지 내 카드는 Fantasy가 먼저 처리한다
-  openAny(el: any) {
+  openAny(el: HTMLElement) {
     const P = this.pool();
     if (el.dataset.icon) { const x = P.icon.find((y: any) => y.id === el.dataset.icon); return x && this.profile(x); }
     if (el.dataset.live) { const x = P.live.find((y: any) => y.id === el.dataset.live) || P.rs.find((y: any) => y.id === el.dataset.live); return x && this.profile(x); }
@@ -359,7 +364,7 @@ export const Packs: Dict = {
   // 리그 로고 (assets/leagues) — 어두운 로고는 CSS에서 밝게
   // 전광판에 쓰는 이미지(뒷배경 · 국기 · 팀 로고 · 리그 로고 · 선수 사진)는 팩을 열기 전에 미리 받아 둔다 — 안 그러면 처음 열 때 전광판이 뜬 뒤에야 뒷배경이 늦게 채워진다
   BG: { live: 'assets/img/packs/bg-live.webp', icon: 'assets/img/packs/bg-icon.webp', rs: 'assets/img/packs/bg-rs27.webp' }, _img: {},
-  preImg(u: any) { if (!u || this._img[u]) return; const im = new Image(); im.decoding = 'async'; im.src = u; this._img[u] = im; if (im.decode) im.decode().catch(() => {}); },
+  preImg(u: string) { if (!u || this._img[u]) return; const im = new Image(); im.decoding = 'async'; im.src = u; this._img[u] = im; if (im.decode) im.decode().catch(() => {}); },
   warm(c: any) { Object.values(this.BG).forEach((u: any) => this.preImg(u)); if (!c) return;
     if (c.rs) { this.preImg(this.BG.rs); try { PackFX.scPrep(PackFX.BGM.rs.slice(3).split('@')[0]); } catch (e: any) {} }
     this.preImg(this.flagUrl(c.nation)); this.preImg(c.photo); if (c.team && c.team.logo) this.preImg(c.team.logo); if (c.icon && this.LGS.includes(c.league)) this.preImg(`assets/leagues/${c.league.toLowerCase()}.png`); },
@@ -378,7 +383,7 @@ export const Packs: Dict = {
   showOdds(pk: any, onClose?: any) { openOdds(pk, onClose); },   // onClose: 닫으면 돌아갈 창 (예: 보상 팩 정보)
   // 판타지 리그 승급 보상 (판타지 모드 본편에서 — 지금은 안내만)
   PROMO: [['아이언', '-'], ['브론즈', '프로 팩 ×3'], ['실버', '프로 플러스 팩'], ['골드', '하이라이트 팩'], ['플래티넘', '스카우트 팩'], ['다이아', '메가 팩'], ['마스터', 'ELITE 선택 (90+ 3장 중 1장)'], ['챌린저', 'ICON 확정 팩']],
-  async render(el: any) {
+  async render(el: HTMLElement) {
     await this.load(); if (typeof $.Traits !== 'undefined') $.Traits.load();
     this.el = el; this.warm(); showShop(el, this, () => this.render(el));
   },
@@ -462,12 +467,12 @@ export const Packs: Dict = {
 export const Fantasy: Dict = {
   LGS: ['LCK', 'LPL', 'LEC', 'LCS'], ROLES: ['TOP', 'JGL', 'MID', 'BOT', 'SUP'],
   S: null,
-  teams(lg: any) { return $.App.db.teams.filter((t: any) => t.league === lg); },
-  starters(t: any) { return this.ROLES.map((r: any) => t.players.filter((p: any) => p.role === r && !p.sub).sort((a: any, b: any) => (b.ovr || 0) - (a.ovr || 0))[0]).filter(Boolean); },
-  avg(L: any) { return L.length ? L.reduce((a: any, p: any) => a + (p.ovr || 0), 0) / L.length : 0; },
-  diff(lg: any) { return ({ LCK: ['최상', 5], LPL: ['상', 4], LEC: ['중', 3], LCS: ['하', 2] } as Dict)[lg]; },
+  teams(lg: string) { return $.App.db.teams.filter((t) => t.league === lg); },
+  starters(t: Team) { return this.ROLES.map((r: string) => t.players.filter((p: Player) => p.role === r && !p.sub).sort((a, b) => (b.ovr || 0) - (a.ovr || 0))[0]).filter(Boolean); },
+  avg(L: any) { return L.length ? L.reduce((a: number, p: any) => a + (p.ovr || 0), 0) / L.length : 0; },
+  diff(lg: string) { return ({ LCK: ['최상', 5], LPL: ['상', 4], LEC: ['중', 3], LCS: ['하', 2] } as Dict)[lg]; },
   // 떠나는 선수 · 코치: 전원 FA (다른 팀 로스터에 끼워 넣으면 원래 선수와 꼬인다)
-  departures(t: any) { return [...t.players.filter((p: any) => p.role !== 'COACH').map((p: any) => ({ p })), ...(t.staff || []).map((s: any) => ({ p: { ...s, role: 'COACH' } }))]; },
+  departures(t: Team) { return [...t.players.filter((p: Player) => p.role !== 'COACH').map((p: Player) => ({ p })), ...(t.staff || []).map((s: Player) => ({ p: { ...s, role: 'COACH' } }))]; },
   async start() {
     await Packs.load(); if (typeof $.Traits !== 'undefined') $.Traits.load();
     this.S = this.setupLoad() || this.fresh();
@@ -506,7 +511,7 @@ export const Fantasy: Dict = {
     return { step: o.step || 1, srv: o.srv, lg: o.lg || 'LCK', team: o.team || null, lucky: o.lucky, slots, staff: staff && staff.length ? staff : null };
   },
   draw() { this.setupSave(); this.st.redraw(); },
-  open(id: any, after: any) {
+  open(id: string, after: any) {
     if (this.S.srv) return FzDraw.setupOpen(id, after);   // 서버가 스타터 팩을 뽑는다 (js/fzdraw.js)
     const key = id === 'staff-start' ? 'STAFF' : id.slice(6), pk: Dict = { ...Packs.mk(id), ...(key === this.S.lucky ? { sure: [80] } : {}) };
     const got = Packs.open(pk); if (got[0]) { if (key === 'STAFF') this.S.staff = got; else this.S.slots[key] = got[0]; } this.setupSave();   // 결과는 연출 전에 확정 · 저장
@@ -519,7 +524,7 @@ export const Fantasy: Dict = {
   },
   // 남은 팩을 하나씩 차례로 (연출은 각각)
   openAll() {
-    const S = this.S, left = [...this.ROLES.filter((r: any) => !S.slots[r]).map((r: any) => 'start-' + r), ...(S.staff ? [] : ['staff-start'])];
+    const S = this.S, left = [...this.ROLES.filter((r: string) => !S.slots[r]).map((r: string) => 'start-' + r), ...(S.staff ? [] : ['staff-start'])];
     const next = () => { const id = left.shift(); if (id && this.ov) this.open(id, next); }; next();
   },
 
@@ -533,7 +538,7 @@ export const Fantasy: Dict = {
     this._cfx = true;
     try {
       F.cfx = 1; F.cards = []; F.lineup = {}; F.staff = []; F.gift = []; delete F.scout; F.coins = 50000; F.prot = 0;
-      const got = [...this.ROLES.map((r: any) => (Packs.open(Packs.mk('start-' + r)) || [])[0]), ...(Packs.open(Packs.mk('staff-start')) || [])].filter(Boolean);
+      const got = [...this.ROLES.map((r: string) => (Packs.open(Packs.mk('start-' + r)) || [])[0]), ...(Packs.open(Packs.mk('staff-start')) || [])].filter(Boolean);
       this.gain(got);
       if (typeof $.Inbox !== 'undefined') $.Inbox.push({ from: { name: '판타지', role: 'coach' }, subject: '관리자 테스트 저장 정리', priority: 'high', link: 'fantasy-club',
         body: '이 저장은 예전 관리자 테스트 이름으로 만들어져, 관리자 권한과 그동안 모은 카드 · 보상 팩을 회수했습니다. 시작 카드(라인별 1장 · 코치)와 코인 50,000으로 다시 시작합니다. 이 저장은 랭킹에 오르지 않습니다.' });
@@ -566,18 +571,18 @@ export const Fantasy: Dict = {
   // 재료 1장: 재료 기본 OVR − 대상 기본 OVR(최대 95). 같으면 34% (+2%/1, 최대 50) · 낮으면 1 낮을 때마다 ×0.8, −11에서 멈춤 (−1 27% · −5 11% · −11 2.9%) → 같은 OVR 3장이면 풀게이지
   //   양쪽 다 강화로 오른 OVR은 안 본다 (FC 모바일 진화 방식) — 고강화일수록 재료 구하기가 끝없이 어려워지지 않게
   fill(mat: any, tgt: any) { const d = Math.max(-11, (mat.ovr || 0) + (mat.id === tgt.id ? this.SAME : 0) - this.need(tgt)); return d >= 0 ? Math.min(50, 34 + 2 * d) : Math.round(34 * Math.pow(.8, -d) * 10) / 10; },
-  chance(c: any, sel: any) { return Math.min(100, this.gauge(c, sel.map((u: any) => this.card(u))) * this.RATE[(c.lv || 0) + 1] / 100 * this.coachMul()); },
+  chance(c: any, sel: number[]) { return Math.min(100, this.gauge(c, sel.map((u: number) => this.card(u))) * this.RATE[(c.lv || 0) + 1] / 100 * this.coachMul()); },
   // ---------- 코치 '육성' 능력치 → 강화 성공 확률: 판타지 카드는 자라지 않으니, 육성 능력치를 강화에 쓴다 ----------
   //   배치된 코치마다 (육성 − 8) × 1% (0 아래는 0) — 육성 12 코치 3명이면 ×1.12, 육성 20 코치 3명이면 ×1.36
   DEV_BASE: 8, DEV_PER: .01,
-  coachDev() { const F = this.F(); return F ? F.staff.map((u: any) => this.card(u)).filter(Boolean).reduce((s: any, c: any) => s + Math.max(0, ((c.st || {}).develop || 0) - this.DEV_BASE), 0) : 0; },
+  coachDev() { const F = this.F(); return F ? F.staff.map((u: number) => this.card(u)).filter(Boolean).reduce((s: number, c: any) => s + Math.max(0, ((c.st || {}).develop || 0) - this.DEV_BASE), 0) : 0; },
   coachMul() { return 1 + this.coachDev() * this.DEV_PER; },
-  gauge(tgt: any, mats: any) { return Math.min(100, Math.round(mats.reduce((a: any, m: any) => a + this.fill(m, tgt), 0) * 10) / 10); },
+  gauge(tgt: any, mats: any) { return Math.min(100, Math.round(mats.reduce((a: number, m: any) => a + this.fill(m, tgt), 0) * 10) / 10); },
   // 강화가 반영된 능력치 (모든 능력치를 같은 비율로 — 상한 없음)
   attrOf(c: any) {
     const a = JSON.parse(JSON.stringify(c.attr || {})); if (!c.lv || c.staff) return a;
     const b = $.Attributes.ovrFree(a, c.role), k = (b + this.UP[c.lv]) / (b || 1);
-    ['physical', 'macro', 'mental', 'role'].forEach((g: any) => Object.keys(a[g] || {}).forEach((q: any) => { a[g][q] = Math.round(a[g][q] * k * 10) / 10; }));
+    ['physical', 'macro', 'mental', 'role'].forEach((g) => Object.keys(a[g] || {}).forEach((q) => { a[g][q] = Math.round(a[g][q] * k * 10) / 10; }));
     return a;
   },
   WIN: 6000, LOSS: 2000,
@@ -587,7 +592,7 @@ export const Fantasy: Dict = {
   // 서버 전용 (2.0.4): 재화 · 카드가 바뀌는 일은 서버(SQL)에서만 — 서버에 연결되기 전에는 막는다 (관리자 모드는 예외)
   srvNo() { const F = $.App.state && $.App.state.fantasy; if (!F || F.admin || (typeof FzDraw !== 'undefined' && FzDraw.on())) return false; $.UI.toast('서버에 연결된 뒤 할 수 있어요 — 잠시 후 다시 시도해 주세요', 3500); try { Wallet.sync(); } catch (e: any) {} return true; },
   begin() {
-    const S = this.S, t = $.App.db.teams.find((x: any) => x.id === S.team), inp = document.getElementById('fz-mname'), name = ((inp && (inp as any).value) || '').trim();
+    const S = this.S, t = $.App.db.teams.find((x) => x.id === S.team), inp = document.getElementById('fz-mname'), name = ((inp && (inp as any).value) || '').trim();
     if (!name) { S.mname = ''; $.UI.toast('감독 이름을 입력해 주세요'); inp && inp.focus(); return; }
     if (typeof $.nameBanned === 'function' && $.nameBanned(name)) { $.UI.toast('사용할 수 없는 이름입니다'); inp && inp.focus(); return; }
     $.SaveSystem.dropFantasy();   // 판타지는 저장 1칸 — 새로 시작하면 예전 판타지는 지운다 (타이틀에서 확인을 받는다)
@@ -595,18 +600,18 @@ export const Fantasy: Dict = {
     const discordAs = (n: any) => { if (typeof $.Cloud === 'undefined' || !$.Cloud.member()) return false; const u = $.Cloud.user(), m = u.user_metadata || {}, c = m.custom_claims || {};
       return (u.app_metadata || {}).provider === 'discord' && [c.global_name, m.full_name, m.name, m.user_name, m.preferred_username].some((x: any) => x && String(x).trim() === n); };
     const nh = $.LMHash(name), admin = nh === this.ADMIN || (this.ADMINS.includes(nh) && discordAs(name)) || (typeof $.Coupon !== 'undefined' && $.Coupon.isDev());   // 쿠폰으로 받은 개발자 권한 (js/coupon.js)
-    const F: Dict = { v: 1, team: t.id, n: 0, cards: [], lineup: {}, staff: [], coins: admin ? this.INF : 50000, ...(admin ? { admin: 1, adk: 2, prot: 999 } : {}), pity: { e: 0, i: 0, p: 0 }, used: { wk: null }, paid: {}, W: 0, L: 0, since: $.Clock.today() };
+    const F: Dict = { v: 1, team: t!.id, n: 0, cards: [], lineup: {}, staff: [], coins: admin ? this.INF : 50000, ...(admin ? { admin: 1, adk: 2, prot: 999 } : {}), pity: { e: 0, i: 0, p: 0 }, used: { wk: null }, paid: {}, W: 0, L: 0, since: $.Clock.today() };
     $.App.state.fantasy = F;   // gain()이 F를 쓴다 — 아래 Game.start가 상태를 새로 만들 때 함께 넘긴다
-    [...this.ROLES.map((r: any) => S.slots[r]), ...(S.staff || [])].filter(Boolean).forEach((c: any) => this.gain([c]));
+    [...this.ROLES.map((r: string) => S.slots[r]), ...(S.staff || [])].filter(Boolean).forEach((c: any) => this.gain([c]));
     const m: Dict = { name, nick: '', display: 'name', displayName: name, birthdate: '1992-06-15', nation: 'South Korea', birthplace: '', languages: ['ko', 'en'],
       background: { type: 'coach', role: 'MID', years: 4, peak: 'first', formerTeam: null }, coachYears: 5, avatar: typeof $.Avatar !== 'undefined' ? $.Avatar.defaults() : {} };
     m.age = $.Store.ageOn(m.birthdate, $.Clock.today()); m.reputation = $.Manager.startRep(m); m.createdAt = $.Clock.today();
-    $.App.state.manager = m; this.close();
+    $.App.state.manager = m as ManagerInfo; this.close();
     $.Game.start(m, t, { fantasy: F }); $.App.show('game'); $.SaveSystem.commit();
     if (admin) setTimeout(() => $.UI.toast('관리자 모드: 코인 · 강화 보호권 무제한, 팩 주간 한도 없음', 4000), 800);
   },
   // ---------- 카드 → 저장용 스냅숏 (능력치는 뽑은 날 그대로 고정) ----------
-  src(id: any) { for (const t of [...$.App.db.teams, $.App.db.free].filter(Boolean)) for (const p of [...t.players, ...(t.cl || []), ...(t.staff || [])]) if (p.id === id) return [p, t]; return [null, null]; },
+  src(id: string) { for (const t of [...$.App.db.teams, $.App.db.free].filter(Boolean)) for (const p of [...t!.players, ...(t!.cl || []), ...(t!.staff || [])]) if (p.id === id) return [p, t]; return [null, null]; },
   snap(c: any) {
     if (c.mat) return { id: c.id, name: c.name, role: c.role, nation: c.nation, league: c.league, ovr: c.ovr, mat: c.mat };   // 재료 카드: 등급(= 게이지 기준 OVR)만
     const o: Dict = { id: c.id, name: c.name, role: c.role, nation: c.nation, photo: c.photo, league: c.league, tm: c.team && c.team.id, ovr: c.ovr, yy: Packs.yy() % 100 };
@@ -652,7 +657,7 @@ export const Fantasy: Dict = {
     const pk = F.scout.pk, cs = F.scout.ids.map((x: any) => this.findCard(x)).filter(Boolean); if (cs.length !== F.scout.ids.length) { this.pendScout(null); return false; }
     Packs.play(pk, cs, (sel: any) => { this.gain(sel); this.pendScout(null); if (after) after(); }); return true;
   },
-  card(uid: any) { return uid == null ? undefined : this.F().cards.find((c: any) => String(c.uid) === String(uid)); },   // 'fz-12'에서 떼어 낸 문자열도 받는다
+  card(uid?: number | string) { return uid == null ? undefined : this.F().cards.find((c: any) => String(c.uid) === String(uid)); },   // 'fz-12'에서 떼어 낸 문자열도 받는다
   // 카드 프로필 (ICON은 원래 ICON 정보 — 특성 · 약력 · 대표 챔피언 — 에 이 카드의 능력치)
   // 판타지 카드 프로필 + 할 일 (주전 · 배치 · 판매)
   show(c: any) {
@@ -661,7 +666,7 @@ export const Fantasy: Dict = {
     const acts: any[] = [c.staff ? (F.staff.includes(c.uid) ? { key: 'unstaff', label: '배치 해제' } : { key: 'staff', label: '스태프로 배치', primary: true }) : F.lineup[c.role] === c.uid ? { label: '주전' } : { key: 'start', label: `${$.G.ROLE_KO[c.role]} 주전으로`, primary: true }];
     if (!c.staff) acts.push((c.lv || 0) < this.MAXLV ? { key: 'up', label: `${(c.lv || 0) + 1}강 도전` } : { label: '최대 강화' });
     if (!on) acts.push({ key: 'sell', label: `판매 🪙 ${this.SELL(c).toLocaleString()}` });
-    Packs.profile({ ...base, ...this.view(c), traits: c.icon ? base.traits : c.traits }, { attr: this.attrOf(c), base: c.attr, acts, onAct: (a: any) => this.act(this._el, a, c.uid) });
+    Packs.profile({ ...base, ...this.view(c), traits: c.icon ? base.traits : c.traits }, { attr: this.attrOf(c), base: c.attr, acts, onAct: (a: string) => this.act(this._el, a, c.uid) });
   },
   // 재료 카드: 프로필 대신 짧은 안내 + 판매
   matShow(c: any) {
@@ -669,7 +674,7 @@ export const Fantasy: Dict = {
     openMatInfo(c, tk, ref, [{ label: '닫기' }, { label: `판매 🪙 ${this.SELL(c).toLocaleString()}`, primary: true, onClick: () => this.act(this._el, 'sell', c.uid) }]);
   },
   // 화면용 카드 (ui/react FantasyCard가 쓰는 모양)
-  view(c: any) { return { ...c, ovr: this.cur(c), team: $.App.db.teams.find((x: any) => x.id === c.tm) || { short: c.tm || '', league: c.league }, st: c.st || {}, traits: c.traits || [] }; },
+  view(c: any) { return { ...c, ovr: this.cur(c), team: $.App.db.teams.find((x) => x.id === c.tm) || { short: c.tm || '', league: c.league }, st: c.st || {}, traits: c.traits || [] }; },
   // ---------- 클론: 경기 엔진이 쓰는 선수 · 코치 객체 ----------
   _cl: {},
   clone(c: any) {
@@ -693,20 +698,20 @@ export const Fantasy: Dict = {
   inject() {
     if (!this.on() || this._inj || !$.App.db) return; this._inj = 1;
     try {
-      const F = this.F(), t = $.App.db.teams.find((x: any) => x.id === F.team); if (!t) return;
+      const F = this.F(), t = $.App.db.teams.find((x) => x.id === F.team); if (!t) return;
       if (!F.init) {   // 처음 한 번: 실제 선수는 정해 둔 팀으로 (2군은 FA). 이적 기록으로 남아 저장 · 불러오기에도 그대로
         F.init = 1;
-        t.players.filter((p: any) => !p.fz).forEach((p: any) => $.Contract.moveTo(p.id, 'free'));   // 전원 FA
-        (t.cl || []).forEach((p: any) => $.Contract.moveTo(p.id, 'free'));
+        t.players.filter((p) => !p.fz).forEach((p) => $.Contract.moveTo(p.id, 'free'));   // 전원 FA
+        (t.cl || []).forEach((p) => $.Contract.moveTo(p.id, 'free'));
         $.Squad.apply();
       }
-      if (!t._fzStaff) { t._fzStaff = 1; const fr = $.App.db.free; (t.staff || []).filter((s: any) => !s.fz).forEach((s: any) => { if (fr) (fr.staff ||= []).push({ ...s, team: 'free', free: true }); }); }
+      if (!t._fzStaff) { t._fzStaff = 1; const fr = $.App.db.free; (t.staff || []).filter((s) => !s.fz).forEach((s) => { if (fr) (fr.staff ||= []).push({ ...s, team: 'free', free: true }); }); }
       t.cl = []; t.academy = [];
       const st = $.App.state.starters = {};
-      this.ROLES.forEach((r: any) => { const u = F.lineup[r]; if (u && this.card(u)) (st as Dict)[r] = 'fz-' + u; });
-      t.players = this.ROLES.map((r: any) => this.card(F.lineup[r])).filter(Boolean).map((c: any) => this.clone(c));   // 팀 선수는 주전 5명뿐 — 후보는 카드로만 (선수 상태 · 관계 · 숙련도 같은 화면에 안 나온다)
-      t.players.sort((a: any, b: any) => ((((st as Dict)[b.role] === b.id) as any) - (((st as Dict)[a.role] === a.id) as any)) || (b.ovr - a.ovr)); $.MOCK.markSubs(t.players);
-      t.staff = F.staff.map((u: any) => this.card(u)).filter(Boolean).map((c: any) => this.staffClone(c));
+      this.ROLES.forEach((r: string) => { const u = F.lineup[r]; if (u && this.card(u)) (st as Dict)[r] = 'fz-' + u; });
+      t.players = this.ROLES.map((r: string) => this.card(F.lineup[r])).filter(Boolean).map((c: any) => this.clone(c));   // 팀 선수는 주전 5명뿐 — 후보는 카드로만 (선수 상태 · 관계 · 숙련도 같은 화면에 안 나온다)
+      t.players.sort((a, b) => ((((st as Dict)[b.role] === b.id) as any) - (((st as Dict)[a.role] === a.id) as any)) || (b.ovr - a.ovr)); $.MOCK.markSubs(t.players);
+      t.staff = F.staff.map((u: number) => this.card(u)).filter(Boolean).map((c: any) => this.staffClone(c));
       if (typeof $.Traits !== 'undefined') $.Traits.cache = null;
     } finally { this._inj = 0; }
   },
@@ -723,12 +728,12 @@ export const Fantasy: Dict = {
   // 우승 보상 팩 (코인 · 보호권에 더해서): 대회 기본 id → 팩. 목록에 없으면 플레이오프류 = 하이라이트 팩 · 정규 / 컵 / KeSPA = 프로 플러스 팩. null = 팩 없음
   CHAMP: { worlds: 'worlds', msi: 'msi', 'first-stand': 'elite-pick', ewc: 'elite-pick', 'lck-po': 'icon-sure', 'lpl-gf': 'icon-sure', 'lec-summerpo': 'icon-sure', 'lcs-summerpo': 'icon-sure', },
   champPack(e: any) { const b = e.base || String(e.id).split(':').pop(); if ($.Season.qual(b)) return null; if (b in this.CHAMP) return this.CHAMP[b]; return e.kind === 'playoffs' ? 'highlight' : e.kind === 'regular' || e.kind === 'event' ? 'plus' : null; },
-  prizeOf(kind: any, place: any, n: any) { const T = this.PRIZE[kind] || this.PRIZE.event; return T[place === 1 ? 0 : place === 2 ? 1 : place <= 4 ? 2 : place <= Math.ceil(n / 2) ? 3 : 4]; },
+  prizeOf(kind: string, place: number, n: number) { const T = this.PRIZE[kind] || this.PRIZE.event; return T[place === 1 ? 0 : place === 2 ? 1 : place <= 4 ? 2 : place <= Math.ceil(n / 2) ? 3 : 4]; },
   ranks() {
     const F = this.F(), my = F.team, ev = (F.ev ||= {});
-    ($.Schedule.events || []).forEach((e: any) => {
+    ($.Schedule.events || []).forEach((e) => {
       if (ev[e.id] || e.kind === 'stove' || e.past || e.start < F.since || !$.Season.done(e.id)) return;
-      const ms = $.Season.evMatches(e.id); if (!ms.some((m: any) => $.Season.pair(m).includes(my))) return;
+      const ms = $.Season.evMatches(e.id); if (!ms.some((m: ScheduledMatch) => $.Season.pair(m).includes(my))) return;
       const R = $.Season.ranking(e), place = R.indexOf(my) + 1; if (!place) return;
       const q = $.Season.qual(e.base), [c, pr] = this.prizeOf(q ? 'qual' : e.kind, place, R.length); ev[e.id] = { place, c, pr };
       FzVer.prize(e.id, place, R.length, c, pr); try { typeof $.Act !== 'undefined' && $.Act.gain('prize', c, `대회 상금 · ${place}위`); } catch (x: any) {}
@@ -743,7 +748,7 @@ export const Fantasy: Dict = {
     if (!this.on() || typeof $.Schedule === 'undefined' || !$.Schedule.matches) return;
     try { this.ranks(); } catch (e: any) { console.warn('[fantasy] 순위 보상', e); }
     const F = this.F(), my = F.team; let got = 0, w = 0, l = 0;
-    $.Schedule.matches.forEach((m: any) => {
+    $.Schedule.matches.forEach((m) => {
       if ((m.t1 !== my && m.t2 !== my) || F.paid[m.id] || !$.Season.rec(m)) return;
       F.paid[m.id] = 1; const won = $.Season.winner(m) === my; won ? w++ : l++; got += won ? this.WIN : this.LOSS; FzVer.match(m.id, won, won ? this.WIN : this.LOSS);   // 경기마다 서버에 (서버가 경기 자리 · 리그 · 횟수를 확인)
     });
@@ -763,12 +768,12 @@ export const Fantasy: Dict = {
   navEdit(N: any) {
     N.splice(1, 0, { id: 'event', label: '이벤트', icon: 'gift', tabs: [['daily', '일일보상'], ['trade', '교환'], ['coupon', '쿠폰센터'], ['more', '기간 이벤트']] });   // 홈과 판타지 사이 (2026-12-08)
     N.splice(2, 0, { id: 'fantasy', label: '판타지', icon: 'cards', tabs: [['club', '내 카드'], ['collection', '컬렉션'], ['shop', '팩 상점'], ['online', '온라인 대련'], ['ranking', '랭킹'], ['history', '구단 역사']] });
-    const R = N.find((m: any) => m.id === 'roster'); R.tabs = R.tabs.filter((t: any) => t[0] !== 'contracts'); R.tabs.forEach((t: any) => { if (t[3]) t[3] = t[3].filter((g: any) => !['roster-challengers', 'roster-academy', 'roster-relations'].includes(g[0])); });   // 선수 관계 · 팀합 화면도 없음
+    const R = N.find((m: any) => m.id === 'roster'); R.tabs = R.tabs.filter((t: any) => t[0] !== 'contracts'); R.tabs.forEach((t: any) => { if (t[3]) t[3] = t[3].filter((g: string[]) => !['roster-challengers', 'roster-academy', 'roster-relations'].includes(g[0]!)); });   // 선수 관계 · 팀합 화면도 없음
     const i = N.findIndex((m: any) => m.id === 'recruit'); if (i >= 0) N.splice(i, 1);
     const C = N.find((m: any) => m.id === 'club'); C.tabs = C.tabs.filter((t: any) => !['money', 'staff', 'board', 'meeting'].includes(t[0]));   // 재정 · 스폰서 · 샐러리캡도 없음 (코인만) C.tabs.forEach(t => { if (t[3]) t[3] = t[3].filter(g => g[0] !== 'club-salary-cap'); });
-    const ci = N.findIndex((m: any) => m.id === 'club'); if (ci >= 0 && !N[ci].tabs.some((t: any) => t[0] !== 'history')) N.splice(ci, 1);   // 구단 역사만 남으면 구단 메뉴는 빼고 판타지 > 구단 역사로 (2026-12-15)
+    const ci = N.findIndex((m: any) => m.id === 'club'); if (ci >= 0 && !N[ci].tabs.some((t: string[]) => t[0] !== 'history')) N.splice(ci, 1);   // 구단 역사만 남으면 구단 메뉴는 빼고 판타지 > 구단 역사로 (2026-12-15)
     const K = N.find((m: any) => m.id === 'career'); K.tabs = K.tabs.filter((t: any) => t[0] !== 'packs' && t[0] !== 'ranking' && t[0] !== 'chal');
-    K.tabs.forEach((t: any) => { if (t[3]) t[3] = t[3].filter((g: any) => g[0] !== 'career-reputation'); });   // 평판(감독 구직 수준)은 커리어 전용   // 랭킹은 판타지 > 랭킹 하나만
+    K.tabs.forEach((t: any) => { if (t[3]) t[3] = t[3].filter((g: string[]) => g[0] !== 'career-reputation'); });   // 평판(감독 구직 수준)은 커리어 전용   // 랭킹은 판타지 > 랭킹 하나만
     return N;
   },
   nav() {
@@ -787,12 +792,12 @@ export const Fantasy: Dict = {
     { id: 'allpro26', name: 'AP26', desc: 'ALL-PRO 26 — 2026 올해의 선수 · 라인별 3명', slots: 15, soon: 1, bg: 'assets/img/packs/bg-allpro26.webp' },   // 표시 이름은 AP26 (설명에만 ALL-PRO 26 전체 이름) · bg: 카드 · 전광판 뒷배경 (아직 안 씀)
   ],
   colKey(c: any) { return (c.icon ? 'i:' : c.season ? c.season + ':' : 'l:') + c.id; },
-  collection(el: any) {
+  collection(el: HTMLElement) {
     const F = this.F(); F.seen ||= {}; F.cards.forEach((c: any) => { if (!c.mat && !c.staff) F.seen[this.colKey(c)] = 1; });   // 팔거나 강화 재료로 써도 도감에는 남는다
     showCollection(el, this);
   },
   // ---------- 내 카드 화면 ----------
-  club(el: any) { this._el = el; showClub(el, this); },
+  club(el: HTMLElement) { this._el = el; showClub(el, this); },
   // ---------- 일괄 판매 ----------
   //   조건(OVR 이하 · 중복만 · 재료 포함)으로 고른 뒤, 미리보기에서 카드를 눌러 빼거나 넣고 한 번에 판다
   //   주전 · 배치한 코치 카드는 언제나 제외. ICON · 강화한 카드는 켜야만 들어간다
@@ -817,7 +822,7 @@ export const Fantasy: Dict = {
     };
     openBulkSell(kind === 'co' ? '코치 카드 일괄 판매' : kind === 'mat' ? '재료 카드 일괄 판매' : '일괄 판매', { kind, o, off, list: pick }, () => {
       const L = pick().filter((c: any) => !off.has(c.uid)); if (!L.length) { $.UI.toast('팔 카드가 없습니다'); return false; }
-      const sum = L.reduce((a: any, c: any) => a + this.SELL(c), 0), ids = new Set(L.map((c: any) => c.uid));
+      const sum = L.reduce((a: number, c: any) => a + this.SELL(c), 0), ids = new Set(L.map((c: any) => c.uid));
       if (this.srvNo()) return false;
       if (FzVer.on() && !F.admin) { FzVer.sell(L, (add: any) => { F.cards = F.cards.filter((c: any) => !ids.has(c.uid)); ids.forEach((u: any) => delete this._cl['fz-' + u]); $.UI.toast(`카드 ${L.length}장 판매 · 🪙 +${Number(add).toLocaleString()}`, 4000); $.Squad.apply(); if (this._el && this._el.isConnected) this.club(this._el); }); return; }   // 서버가 판매가를 계산
       F.cards = F.cards.filter((c: any) => !ids.has(c.uid)); Wallet.gain(sum, 'sell', `${L.length}|${Math.min(...(ids as any))}|${Math.max(...(ids as any))}|${sum}`); try { typeof $.Act !== 'undefined' && $.Act.gain('sell', sum, `카드 ${L.length}장 판매`); } catch (x: any) {} ids.forEach((u: any) => delete this._cl['fz-' + u]);
@@ -826,13 +831,13 @@ export const Fantasy: Dict = {
       $.Squad.apply(); if (this._el && this._el.isConnected) this.club(this._el);
     });
   },
-  act(el: any, a: any, uid: any) {
+  act(el: HTMLElement, a: string, uid: number) {
     const F = this.F(), c = this.card(uid); if (!c) return;
     if (a === 'view') return this.show(c);
-    if (a === 'up') { document.querySelectorAll('.ip-stage').forEach((x: any) => x.remove()); return this.upgrade(uid); }
+    if (a === 'up') { document.querySelectorAll('.ip-stage').forEach((x) => x.remove()); return this.upgrade(uid); }
     if (a === 'start') F.lineup[c.role] = uid;
     if (a === 'staff') { if (F.staff.length >= 3) return $.UI.toast('스태프는 3명까지 배치할 수 있습니다. 먼저 한 명을 해제하세요'); F.staff.push(uid); }
-    if (a === 'unstaff') F.staff = F.staff.filter((x: any) => x !== uid);
+    if (a === 'unstaff') F.staff = F.staff.filter((x: number) => x !== uid);
     if (a === 'sell' && !c._srv && this.srvNo()) return;
     if (a === 'sell' && FzVer.on() && !F.admin && !c._srv) return FzVer.sell([c], () => { c._srv = 1; this.act(el, a, uid); });   // 서버가 판매가를 계산한 뒤
     if (a === 'sell') { F.cards = F.cards.filter((x: any) => x.uid !== uid); if (!c._srv) Wallet.gain(this.SELL(c), 'sell', `1|${c.uid}|${c.uid}|${this.SELL(c)}`); try { typeof $.Act !== 'undefined' && $.Act.gain('sell', this.SELL(c), `${c.name} 카드 판매`); } catch (x: any) {} delete this._cl['fz-' + uid]; $.UI.toast(`${c.name} 카드 판매 · 🪙 +${this.SELL(c).toLocaleString()}`); }
@@ -840,22 +845,22 @@ export const Fantasy: Dict = {
     $.Squad.apply(); if (el && el.isConnected && $.Router.current() === 'fantasy-club') this.club(el); else if (typeof $.Nav !== 'undefined') $.Router.go($.Router.current());
   },
   // 최적 팀 자동 구성 (2026-12-15): 누르면 바로 바꾸지 않고 기준을 고른다 — 선수(OVR 기준) · 코치(특성)
-  bestTeam(el: any) {
+  bestTeam(el: HTMLElement) {
     const F = this.F(), staff = F.cards.filter((c: any) => c.staff), TR: Dict = {};
-    const seenT: Dict = {}; staff.forEach((c: any) => (c.traits || []).forEach((t: any) => { (seenT[t] ||= new Set()).add(c.id); }));
-    Object.entries(seenT).forEach(([t, S]: any) => { TR[t] = S.size; });
-    const trDesc = (n: any) => { try { const x = Object.values($.Coach.TRAITS).find((t: any) => t[0] === n); return x ? (x as Dict)[1] || '' : ''; } catch (e: any) { return ''; } };
+    const seenT: Dict = {}; staff.forEach((c: any) => (c.traits || []).forEach((t: string) => { (seenT[t] ||= new Set()).add(c.id); }));
+    Object.entries(seenT).forEach(([t, S]) => { TR[t] = S.size; });
+    const trDesc = (n: string) => { try { const x = Object.values($.Coach.TRAITS).find((t: any) => t[0] === n); return x ? (x as Dict)[1] || '' : ''; } catch (e: any) { return ''; } };
     const P = [['cur', '현재 OVR (강화 포함)', '라인마다 강화까지 더한 지금 OVR이 가장 높은 카드'], ['base', '기본 OVR (강화 전)', '강화 전 카드 OVR이 가장 높은 카드 — 같으면 현재 OVR'], ['lv', '강화 단계', '강화를 가장 많이 한 카드 — 같으면 현재 OVR'], ['keep', '선수는 그대로', '선수 라인업은 바꾸지 않음']];
-    const C = [['ovr', '코치 OVR 순', '특성과 상관없이 OVR이 높은 코치 3명'], ...Object.keys(TR).sort((a: any, b: any) => TR[b] - TR[a] || a.localeCompare(b)).map((t: any) => ['t:' + t, `✦ ${t}`, `${trDesc(t) ? trDesc(t) + ' · ' : ''}이 특성 코치 ${TR[t]}명 중 OVR 높은 순`]), ['keep', '코치는 그대로', '코치 배치는 바꾸지 않음']];
+    const C = [['ovr', '코치 OVR 순', '특성과 상관없이 OVR이 높은 코치 3명'], ...Object.keys(TR).sort((a, b) => TR[b] - TR[a] || a.localeCompare(b)).map((t) => ['t:' + t, `✦ ${t}`, `${trDesc(t) ? trDesc(t) + ' · ' : ''}이 특성 코치 ${TR[t]}명 중 OVR 높은 순`]), ['keep', '코치는 그대로', '코치 배치는 바꾸지 않음']];
     const pick = { pl: 'cur', co: staff.length ? 'ovr' : 'keep' };
     openBestTeam({ players: P as any, coaches: staff.length ? C as any : null }, pick, () => this.bestApply(el, pick.pl, pick.co));
   },
   // 고르기만 (적용 X): 선수 기준 pm → 라인업, 코치 기준 cm → 스태프 3명. 미리보기 OVR과 실제 적용이 같은 결과를 쓴다
-  bestPick(pm: any, cm: any) {
+  bestPick(pm: string, cm: string) {
     const F = this.F(), lineup: Dict = { ...F.lineup }; let staff = F.staff.slice(), trN = 0;
     if (pm !== 'keep') {
       const key = pm === 'base' ? (a: any, b: any) => (b.ovr - a.ovr) || (this.cur(b) - this.cur(a)) : pm === 'lv' ? (a: any, b: any) => ((b.lv || 0) - (a.lv || 0)) || (this.cur(b) - this.cur(a)) : (a: any, b: any) => this.cur(b) - this.cur(a) || b.ovr - a.ovr;
-      this.ROLES.forEach((r: any) => { const b = F.cards.filter((c: any) => !c.staff && !c.mat && c.role === r).sort(key)[0]; if (b) lineup[r] = b.uid; });
+      this.ROLES.forEach((r: string) => { const b = F.cards.filter((c: any) => !c.staff && !c.mat && c.role === r).sort(key)[0]; if (b) lineup[r] = b.uid; });
     }
     if (cm !== 'keep') {
       const all = F.cards.filter((c: any) => c.staff).sort((a: any, b: any) => b.ovr - a.ovr), seen = new Set(), st: any[] = [];
@@ -867,14 +872,14 @@ export const Fantasy: Dict = {
   },
   // 미리보기: 주전 5명 평균 OVR(강화 포함) · 코치 3명 평균 OVR
   bestOvr(pk: any) {
-    const avg = (L: any) => L.length ? L.reduce((a: any, b: any) => a + b, 0) / L.length : 0;
-    const pl = this.ROLES.map((r: any) => this.card(pk.lineup[r])).filter(Boolean).map((c: any) => this.cur(c)), co = pk.staff.map((u: any) => this.card(u)).filter(Boolean).map((c: any) => c.ovr || 0);
+    const avg = (L: number[]) => L.length ? L.reduce((a: number, b: number) => a + b, 0) / L.length : 0;
+    const pl = this.ROLES.map((r: string) => this.card(pk.lineup[r])).filter(Boolean).map((c: any) => this.cur(c)), co = pk.staff.map((u: number) => this.card(u)).filter(Boolean).map((c: any) => c.ovr || 0);
     return { pl: avg(pl), plN: pl.length, co: avg(co), coN: co.length };
   },
-  bestApply(el: any, pm: any, cm: any) {
+  bestApply(el: HTMLElement, pm: string, cm: string) {
     const F = this.F(), pk = this.bestPick(pm, cm), trN = pk.trN; let ch = 0;
-    if (pm !== 'keep') this.ROLES.forEach((r: any) => { if (pk.lineup[r] != null && F.lineup[r] !== pk.lineup[r]) { F.lineup[r] = pk.lineup[r]; ch++; } });
-    if (cm !== 'keep') { const st = pk.staff; if (st.join() !== F.staff.join()) { if (st.some((u: any) => !F.staff.includes(u)) || st.length !== F.staff.length) ch++; F.staff = st; } }
+    if (pm !== 'keep') this.ROLES.forEach((r: string) => { if (pk.lineup[r] != null && F.lineup[r] !== pk.lineup[r]) { F.lineup[r] = pk.lineup[r]; ch++; } });
+    if (cm !== 'keep') { const st = pk.staff; if (st.join() !== F.staff.join()) { if (st.some((u: number) => !F.staff.includes(u)) || st.length !== F.staff.length) ch++; F.staff = st; } }
     $.UI.toast(ch ? `팀을 구성했어요${cm.startsWith('t:') ? ` — '${cm.slice(2)}' 코치 ${trN}명${trN < 3 ? ' + OVR 순 채움' : ''}` : ''}` : '이미 그 기준의 최적 팀이에요');
     $.Squad.apply(); if (typeof Fantasy.saveSoon === 'function') Fantasy.saveSoon();
     if (el && el.isConnected) this.club(el);
@@ -889,14 +894,14 @@ export const Fantasy: Dict = {
   attrDiff(A0: any, A1: any) {
     const lab = this._lab ||= Object.assign({}, ...Object.values($.Attributes.groups).map((g: any) => g.keys), ...Object.values($.Attributes.role));
     const out: any[] = [];
-    ['physical', 'macro', 'mental', 'role'].forEach((g: any) => Object.keys({ ...(A0[g] || {}), ...(A1[g] || {}) }).forEach((k: any) => {
+    ['physical', 'macro', 'mental', 'role'].forEach((g) => Object.keys({ ...(A0[g] || {}), ...(A1[g] || {}) }).forEach((k) => {
       const a = (A0[g] || {})[k] || 0, b = (A1[g] || {})[k] || 0; if (Math.abs(b - a) >= .05) out.push({ n: lab[k] || k, a, b, d: b - a });
     }));
     return out.sort((x: any, y: any) => Math.abs(y.d) - Math.abs(x.d));
   },
   // 강화 연출: 재료가 빨려 들어감 → 충전 → 결과(성공 빛 · 실패 균열 · 보호막) → 오른 능력치. 건너뛰기 가능
   ugPlay(a: any, draw: any, sfx: any, done: any) {   // a: ui/react FantasyUpgrade의 UpAnim. 돌려주는 함수 = 건너뛰기 / 확인 단추
-    const L = a.last, T: any[] = [], at = (ms: any, f: any) => T.push(setTimeout(f, ms)), step = (c: any) => { if (c) a.cls.push(c); draw(); };
+    const L = a.last, T: any[] = [], at = (ms: number, f: any) => T.push(setTimeout(f, ms)), step = (c: string) => { if (c) a.cls.push(c); draw(); };
     const reveal = () => {
       if (a.shown) return; a.shown = true;
       a.cap = L.res === 'ok' ? `강화 성공! ${L.lv}강` : L.res === 'kept' ? `실패 · 보호권으로 ${L.lv}강 유지` : `강화 실패 · ${L.lv}강`;
@@ -910,16 +915,16 @@ export const Fantasy: Dict = {
     at(3000, stats);
     return () => { T.forEach(clearTimeout); if (a.ended) return done(); step('fast'); stats(); };
   },
-  upgrade(uid: any) {
+  upgrade(uid: number) {
     const F = this.F(), c = this.card(uid); if (!c || c.staff) return;
-    const used = (u: any) => Object.values(F.lineup).includes(u) || F.staff.includes(u), st = openUpgradeStage();
+    const used = (u: number) => Object.values(F.lineup).includes(u) || F.staff.includes(u), st = openUpgradeStage();
     let sel: any[] = [], busy = 0, res: any = null, guard = false, last: any = null, skip = false, anim: any = null, skipAnim: any = () => {};
     let warn: any = null, noWarn = false;
-    const keepSet = (k: any, v: any) => { try { $.Store.set(k, v); } catch (e: any) {} };
+    const keepSet = (k: string, v: number | string) => { try { $.Store.set(k, v); } catch (e: any) {} };
     try { skip = !!$.Store.get(this.SKIP_KEY); noWarn = !!$.Store.get(this.WARN_KEY); } catch (e: any) {}
     // 재료 정렬 (기억함). ICON도 똑같이 정렬 — 대신 아까운 카드를 갈 때 경고
     const SORTS: [string, string][] = [['cheap', '싼 재료 먼저'], ['fill', '게이지 많이 차는 순'], ['ovrD', 'OVR 높은 순'], ['ovrA', 'OVR 낮은 순'], ['role', '같은 포지션 먼저'], ['new', '최근 얻은 순']];
-    let sort = 'cheap'; try { const v = $.Store.get(this.SORT_KEY); if (SORTS.some((x: any) => x[0] === v)) sort = v; } catch (e: any) {}
+    let sort = 'cheap'; try { const v = $.Store.get(this.SORT_KEY); if (SORTS.some((x) => x[0] === v)) sort = v; } catch (e: any) {}
     const cmp = (a: any, b: any) => (({
       cheap: () => this.cur(a) - this.cur(b), fill: () => this.fill(b, c) - this.fill(a, c) || this.cur(a) - this.cur(b), ovrD: () => this.cur(b) - this.cur(a), ovrA: () => this.cur(a) - this.cur(b),
       role: () => ((b.role === c.role) as any) - ((a.role === c.role) as any) || this.cur(a) - this.cur(b), new: () => b.uid - a.uid }) as Dict)[sort]();
@@ -927,11 +932,11 @@ export const Fantasy: Dict = {
     const free = (f: any) => (...a: any[]) => { if (!busy) f(...a); };   // 연출 · 서버 답을 기다리는 동안에는 누르지 못한다
     const draw = () => st.view({
       c, sel, busy: !!busy, res, last, guard, skip, noWarn, warn, sort, sorts: SORTS, anim, pool: F.cards.filter((x: any) => x.uid !== uid && !x.staff && !used(x.uid)).sort(cmp),
-      close: free(close), setGuard: free((v: any) => { guard = v; draw(); }), setSkip: free((v: any) => { skip = v; keepSet(this.SKIP_KEY, v ? 1 : 0); draw(); }), setNoWarn: free((v: any) => { noWarn = v; keepSet(this.WARN_KEY, v ? 1 : 0); draw(); }),
-      setSort: (v: any) => { sort = v; keepSet(this.SORT_KEY, v); draw(); }, unwarn: free(() => { warn = null; draw(); }), skipAnim: () => skipAnim(),
-      toggle: free((x: any) => { if (warn) return; res = null; sel = sel.includes(x) ? sel.filter((y: any) => y !== x) : sel.length < this.MATS ? [...sel, x] : sel; draw(); }),
-      go: free(() => { if (warn) return; const pr = noWarn ? [] : sel.map((y: any) => this.card(y)).filter((x: any) => this.precious(x)); if (pr.length) { warn = pr; return draw(); } go(); }),
-      goAnyway: free((noMore: any) => { if (noMore) { noWarn = true; keepSet(this.WARN_KEY, 1); } warn = null; go(); }),
+      close: free(close), setGuard: free((v: boolean) => { guard = v; draw(); }), setSkip: free((v: boolean) => { skip = v; keepSet(this.SKIP_KEY, v ? 1 : 0); draw(); }), setNoWarn: free((v: boolean) => { noWarn = v; keepSet(this.WARN_KEY, v ? 1 : 0); draw(); }),
+      setSort: (v) => { sort = v; keepSet(this.SORT_KEY, v); draw(); }, unwarn: free(() => { warn = null; draw(); }), skipAnim: () => skipAnim(),
+      toggle: free((x: number) => { if (warn) return; res = null; sel = sel.includes(x) ? sel.filter((y: number) => y !== x) : sel.length < this.MATS ? [...sel, x] : sel; draw(); }),
+      go: free(() => { if (warn) return; const pr = noWarn ? [] : sel.map((y: number) => this.card(y)).filter((x: any) => this.precious(x)); if (pr.length) { warn = pr; return draw(); } go(); }),
+      goAnyway: free((noMore: boolean) => { if (noMore) { noWarn = true; keepSet(this.WARN_KEY, 1); } warn = null; go(); }),
     });
     // 서버 검증(js/fzverify.js)이 켜져 있으면 성공 여부 · 보호권 · 재료를 서버가 정한다 (확률은 같은 식). srv: 서버의 답
     const go = (srv?: any): any => {
@@ -939,9 +944,9 @@ export const Fantasy: Dict = {
       if (!srv && this.srvNo()) return;
       if (FzVer.on() && !F.admin && !srv) { busy = 1; draw(); return FzVer.up(c, sel, guard).then((r: any) => { busy = 0; if (!r) return draw(); go(r); }); }
       const lv0 = c.lv || 0, nx = lv0 + 1, ok = srv ? !!srv.success : Math.random() * 100 < this.chance(c, sel);
-      const A0 = this.attrOf(c), o0 = this.cur(c), pre = this.view(c), mats = sel.map((y: any) => this.card(y)).filter(Boolean).map((x: any) => this.view(x));
+      const A0 = this.attrOf(c), o0 = this.cur(c), pre = this.view(c), mats = sel.map((y: number) => this.card(y)).filter(Boolean).map((x: any) => this.view(x));
       // 결과는 먼저 정한다 (연출 도중 닫아도 결과는 그대로)
-      F.cards = F.cards.filter((x: any) => !sel.includes(x.uid)); sel.forEach((y: any) => delete this._cl['fz-' + y]); sel = [];
+      F.cards = F.cards.filter((x: any) => !sel.includes(x.uid)); sel.forEach((y: number) => delete this._cl['fz-' + y]); sel = [];
       const keep = srv ? !!srv.keep : !ok && guard && F.prot > 0 && lv0 > 0;
       if (srv) { if (srv.prot != null) F.prot = +srv.prot; if (!F.prot) guard = false; }
       else if (guard && F.prot > 0 && lv0 > 0) { if (F.admin) F.prot = 999; else FzSrv.prot('use', 1, `${c.uid}:${lv0}`); if (!F.prot) guard = false; }   // 보호권: 서버에서 1장 (js/fzsrv.js)
@@ -956,7 +961,7 @@ export const Fantasy: Dict = {
       busy = 1; anim = { last, pre, post: this.view(c), mats, cls: [], cap: `${nx}강 도전`, shown: false, ended: false };
       skipAnim = this.ugPlay(anim, draw, fin, () => { busy = 0; anim = null; draw(); });
     };
-    st.el.onclick = (e: any) => { e.stopPropagation(); if (e.target === st.el && !busy) close(); };   // 전역 카드 클릭(프로필)이 열리지 않게
+    st.el.onclick = (e) => { e.stopPropagation(); if (e.target === st.el && !busy) close(); };   // 전역 카드 클릭(프로필)이 열리지 않게
     draw();
   },
 };
@@ -976,7 +981,7 @@ export const FzEvent: Dict = {
   // 이번 주 월요일부터 7일 (한국 날짜 'YYYY-MM-DD')
   week() {
     const t = this.rday(), d = new Date(t + 'T00:00:00Z'), off = (d.getUTCDay() + 6) % 7;
-    return Array.from({ length: 7 }, (_: any, i: any) => new Date(d.getTime() + (i - off) * 864e5).toISOString().slice(0, 10));
+    return Array.from({ length: 7 }, (_: any, i) => new Date(d.getTime() + (i - off) * 864e5).toISOString().slice(0, 10));
   },
   daily(el: any) {
     const F = Fantasy.F(), D = (F.daily ||= { n: 0, last: '' }), days = (D.days ||= {}), bon = (D.bonus ||= {});
@@ -988,7 +993,7 @@ export const FzEvent: Dict = {
       let add = this.DAILY, msg = `일일보상 — 🪙 +${this.DAILY}`;
       if (W.every((x: any) => days[x]) && !bon[wk]) { bon[wk] = 1; add += this.WEEK_BONUS; msg += ` · 주간 개근 보너스 🪙 +${this.WEEK_BONUS}!`; }
       if (!F.admin) Wallet.gain(add, 'daily', this.rday()); try { typeof $.Act !== 'undefined' && $.Act.gain('daily', add, '일일보상'); } catch (x: any) {}
-      Object.keys(days).forEach((k: any) => { if (k < W[0]) delete days[k]; });   // 지난 주 기록은 지운다 (저장 크기)
+      Object.keys(days).forEach((k) => { if (k < W[0]) delete days[k]; });   // 지난 주 기록은 지운다 (저장 크기)
       Fantasy.saveSoon();
       $.UI.toast(msg, 3500); this.daily(el); this.badge();
     });
@@ -997,9 +1002,9 @@ export const FzEvent: Dict = {
     const used = ($.App.state && $.App.state.coupons) || {}, today = this.today();
     const L = Object.entries($.Coupon.LIST).filter(([, c]: any) => !c.hidden && (!c.until || c.until >= today)).reverse();
     // 비밀 코드(해시로 둔 쿠폰)는 코드를 보여 주지 않는다 — 사용 기록은 입력한 원문으로 남으니 해시로 맞춰 본다
-    const usedK = (k: any) => k[0] === '#' ? Object.keys(used).some((u: any) => typeof $.LMHash === 'function' && '#' + $.LMHash(u) === k) : !!used[k];   // 최신 쿠폰이 앞, 오래된 쿠폰은 뒤 (LIST에 나중에 추가한 게 최신)
+    const usedK = (k: any) => k[0] === '#' ? Object.keys(used).some((u) => typeof $.LMHash === 'function' && '#' + $.LMHash(u) === k) : !!used[k];   // 최신 쿠폰이 앞, 오래된 쿠폰은 뒤 (LIST에 나중에 추가한 게 최신)
     showCoupons(el, L.map(([k, c]: any) => ({ code: k[0] === '#' ? undefined : k, name: c.name || (k[0] === '#' ? '쿠폰' : k), desc: c.desc, used: usedK(k) && !c.infinite })),
-      (code: any) => { const r = $.Coupon.redeem(code); $.UI.toast(r.ok ? r.msg : r, 3200); if (r.ok) { this.coupon(el); this.badge(); } });
+      (code) => { const r = $.Coupon.redeem(code); $.UI.toast(r.ok ? r.msg : r, 3200); if (r.ok) { this.coupon(el); this.badge(); } });
   },
 };
 
@@ -1007,49 +1012,49 @@ export const FzEvent: Dict = {
 export const FzAI: Dict = {
   OFF: { LCK: 1, LPL: 0, LEC: -2, LCS: -4 }, GAP: 3,
   A() { const F = Fantasy.F(); return (F.ai ||= {}); },
-  lv(p: any) { return (p && Fantasy.on() && this.A()[p.id]) || 0; },
-  base(p: any) { return p._fzUp != null && p.ovr === p._fzOvr ? p._fzBase : p.ovr; },
+  lv(p: Player) { return (p && Fantasy.on() && this.A()[p.id]) || 0; },
+  base(p: Player) { return p._fzUp != null && p.ovr === p._fzOvr ? p._fzBase : p.ovr; },
 
   // 강화분을 OVR에 얹는다 (Squad.apply 뒤 · 하루마다). 여러 번 불러도 한 번만 얹힌다
   apply() {
     if (!Fantasy.on() || !$.App.db) return;
     const A = this.A(), my = Fantasy.F().team;
-    const one = (p: any) => {
+    const one = (p: Player) => {
       if (!p || p.fz || p.role === 'COACH' || p.ovr == null) return;
       const lv = A[p.id] || 0; if (!lv && p._fzUp == null) return;
       const b = this.base(p), up = Fantasy.UP[lv] || 0;
       p._fzBase = b; p._fzUp = up; p.ovr = p._fzOvr = b + up; p.lv = lv;
     };
-    $.App.db.teams.forEach((t: any) => { if (t.id !== my) [...t.players, ...(t.cl || [])].forEach(one); });
+    $.App.db.teams.forEach((t) => { if (t.id !== my) [...t.players, ...(t.cl || [])].forEach(one); });
     (($.App.db.free || {}).players || []).forEach(one);
   },
 
   // 모자란 OVR → 강화 단계 (목표를 넘지 않는 가장 높은 단계)
-  need(d: any) { if (d <= 0) return 0; let i = 0; while (i < 10 && Fantasy.UP[i + 1] <= d) i++; return i; },
-  monday(d: any) { const t = new Date(d + 'T00:00:00Z'), w = (t.getUTCDay() + 6) % 7; return $.Store.addDays(d, -w); },
+  need(d: number) { if (d <= 0) return 0; let i = 0; while (i < 10 && Fantasy.UP[i + 1] <= d) i++; return i; },
+  monday(d: string) { const t = new Date(d + 'T00:00:00Z'), w = (t.getUTCDay() + 6) % 7; return $.Store.addDays(d, -w); },
 
   week() {
     if (!Fantasy.on() || !$.App.db) return;
     const F = Fantasy.F(), today = $.Clock.today(), wk = this.monday(today);
     if (F.aiWk === wk) return; F.aiWk = wk;
-    const my = $.App.db.teams.find((t: any) => t.id === F.team); if (!my) return;
+    const my = $.App.db.teams.find((t) => t.id === F.team); if (!my) return;
     const M = Fantasy.avg(Fantasy.starters(my));
     // 연패 보호: 최근 10경기 승률이 40% 아래면 목표 −2, 80% 위면 +2
-    const fm = typeof $.Match !== 'undefined' ? $.Match.form(my.id, 10) : [], wr = fm.length >= 5 ? fm.filter((x: any) => x === 'W').length / fm.length : .6;
+    const fm = typeof $.Match !== 'undefined' ? $.Match.form(my.id, 10) : [], wr = fm.length >= 5 ? fm.filter((x: string) => x === 'W').length / fm.length : .6;
     const adj = wr < .4 ? -2 : wr > .8 ? 2 : 0;
     // 대상: 내 리그 + 내가 나가는 (곧 열리는) 국제대회 참가 팀
-    const ids = new Set($.App.db.teams.filter((t: any) => t.league === my.league).map((t: any) => t.id)), b = $.App.state.brk || {};
-    ($.Schedule.events || []).filter((e: any) => e.league === 'INTL' && !e.past && (b[e.id] || []).includes(my.id) && today <= e.end && $.Store.addDays(today, 14) >= e.start)
-      .forEach((e: any) => (b[e.id] || []).forEach((id: any) => ids.add(id)));
+    const ids = new Set($.App.db.teams.filter((t) => t.league === my.league).map((t) => t.id)), b = $.App.state.brk || {};
+    ($.Schedule.events || []).filter((e) => e.league === 'INTL' && !e.past && (b[e.id] || []).includes(my.id) && today <= e.end && $.Store.addDays(today, 14) >= e.start)
+      .forEach((e) => (b[e.id] || []).forEach((id: any) => ids.add(id)));
     ids.delete(my.id);
     const A = this.A(), ups: any[] = [];
     const byLg: Dict = {};
-    $.App.db.teams.filter((t: any) => ids.has(t.id)).forEach((t: any) => (byLg[t.league] ||= []).push(t));
-    Object.entries(byLg).forEach(([lg, ts]: any) => {
-      const st = (t: any) => Fantasy.starters(t), bavg = (t: any) => { const s = st(t); return s.length ? s.reduce((a: any, p: any) => a + this.base(p), 0) / s.length : 0; };
-      ts.sort((x: any, y: any) => bavg(y) - bavg(x)).forEach((t: any, i: any) => {
+    $.App.db.teams.filter((t) => ids.has(t.id)).forEach((t) => (byLg[t.league] ||= []).push(t));
+    Object.entries(byLg).forEach(([lg, ts]) => {
+      const st = (t: Team) => Fantasy.starters(t), bavg = (t: Team) => { const s = st(t); return s.length ? s.reduce((a: number, p: Player) => a + this.base(p), 0) / s.length : 0; };
+      ts.sort((x: Team, y: Team) => bavg(y) - bavg(x)).forEach((t: Team, i: number) => {
         const tgt = M + (this.OFF[lg] ?? -2) + adj - this.GAP * i;
-        st(t).forEach((p: any) => {
+        st(t).forEach((p: Player) => {
           const want = this.need(tgt - this.base(p)), cur = A[p.id] || 0;
           if (want > cur) { A[p.id] = cur + 1; ups.push([t, p, cur + 1]); }
         });
@@ -1064,20 +1069,20 @@ export const FzAI: Dict = {
   },
 
   // ---------- 경기 전 카드 비교 ----------
-  cardOf(p: any, t: any) {
+  cardOf(p: Player, t: Team) {
     if (p.fz) { const c = Fantasy.card(p.fz); if (c) return Fantasy.view(c); }
     return { id: p.id, name: p.name, role: p.role, ovr: p.ovr, lv: p.fz ? 0 : this.lv(p), photo: p.photo, nation: p.nation, team: t, league: t.league, trait: null };
   },
-  odds(a: any, b: any) { return Math.max(1, Math.min(99, Math.round(100 / (1 + Math.exp(-(a - b) / 4))))); },   // 대략 — 평균 OVR 차이만 본다
-  versus(my: any, opp: any) {
-    const L = $.Draft.lineup(my), R = $.Draft.lineup(opp), av = (l: any) => Fantasy.avg(l.filter(Boolean)), ma = av(L), oa = av(R);
+  odds(a: number, b: number) { return Math.max(1, Math.min(99, Math.round(100 / (1 + Math.exp(-(a - b) / 4))))); },   // 대략 — 평균 OVR 차이만 본다
+  versus(my: Team, opp: Team) {
+    const L = $.Draft.lineup(my), R = $.Draft.lineup(opp), av = (l: Player[]) => Fantasy.avg(l.filter(Boolean)), ma = av(L), oa = av(R);
     return { L, R, ma, oa, pct: this.odds(ma, oa) };
   },
   _shown: {},
   // 경기로 → 밴픽 전에 한 번 카드 비교
   preMatch(go: any) {
     const m = $.Season.today(), my = $.Roster.team(); if (!m || !my) return go();
-    const opp = $.App.db.teams.find((t: any) => t.id === (m.t1 === my.id ? m.t2 : m.t1));
+    const opp = $.App.db.teams.find((t) => t.id === (m.t1 === my.id ? m.t2 : m.t1));
     if (!opp || this._shown[m.id] || $.Draft.st()) return go();
     this._shown[m.id] = 1;
     openCardVersus(my, opp, [{ label: '나중에', onClick: () => { if ($.Router.current() === 'match-draft') $.Router.go('match-next'); } }, { label: '밴픽 시작', primary: true, onClick: () => { setTimeout(go, 0); } }]);
@@ -1094,11 +1099,11 @@ export const Online: Dict = {
     timer: { label: '픽 제한 시간', opts: [[30, '30초'], [60, '60초'], [0, '없음']] },
   },
   CH: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
-  me() { let id: any; try { id = localStorage.getItem('lm27.oid'); } catch (e: any) {} if (!id) { id = 'u' + Array.from(crypto.getRandomValues(new Uint8Array(10)), (b: any) => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('lm27.oid', id); } catch (e: any) {} } return id; },
+  me() { let id: any; try { id = localStorage.getItem('lm27.oid'); } catch (e: any) {} if (!id) { id = 'u' + Array.from(crypto.getRandomValues(new Uint8Array(10)), (b: number) => b.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('lm27.oid', id); } catch (e: any) {} } return id; },
   server() { let o = ''; try { o = localStorage.getItem('lm27.oserver') || ''; } catch (e: any) {} if (o) return o; return /(^|\.)lm27\.party$|\.workers\.dev$/.test(location.hostname) ? location.origin : ''; },
   newCode() { return Array.from(crypto.getRandomValues(new Uint8Array(6)), (b: any) => this.CH[b % this.CH.length]).join(''); },
   // ---------- 연결 ----------
-  join(code: any) {
+  join(code: string) {
     code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return $.UI.toast('방 코드는 6자리입니다 (영문 · 숫자)');
     const base = this.server(); if (!base) return $.UI.toast('온라인 대련은 lm27.party에서만 할 수 있습니다');
@@ -1107,11 +1112,11 @@ export const Online: Dict = {
   open() {
     const ws = this.ws = new WebSocket(this.server().replace(/^http/, 'ws') + '/api/room/' + this.code);
     ws.onopen = () => { this.tries = 0; ws.send(JSON.stringify({ t: 'hello', id: this.me(), ...this.mine() })); };
-    ws.onmessage = (e: any) => { let m: any; try { m = JSON.parse(e.data); } catch (x: any) { return; } this.on(m); };
+    ws.onmessage = (e) => { let m: any; try { m = JSON.parse(e.data); } catch (x: any) { return; } this.on(m); };
     ws.onclose = () => { if (this.ws !== ws) return; this.ws = null; if (this.want && this.tries++ < 8) { setTimeout(() => this.want && !this.ws && this.open(), 800 * this.tries); } this.draw(); };
   },
   send(o: any) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); },
-  close(silent: any) { this.want = false; const ws = this.ws; this.ws = null; if (ws) { try { if (!silent) ws.send(JSON.stringify({ t: 'leave' })); ws.close(); } catch (e: any) {} } if (!silent) { this.code = null; this.room = null; this.slot = 0; this.draw(); } },
+  close(silent?: boolean) { this.want = false; const ws = this.ws; this.ws = null; if (ws) { try { if (!silent) ws.send(JSON.stringify({ t: 'leave' })); ws.close(); } catch (e: any) {} } if (!silent) { this.code = null; this.room = null; this.slot = 0; this.draw(); } },
   on(m: any) {
     if (m.t === 'hi') { this.slot = m.slot; this.chat = m.chat || []; }
     else if (m.t === 'state') { const was = this.room && this.room.phase; this.room = m.room; if (m.room.phase === 'meta' && was !== 'meta') this.metaStart(); }
@@ -1127,7 +1132,7 @@ export const Online: Dict = {
   host() { return this.room && this.room.seats[1] && this.room.seats[1].id === this.me(); },
   // 경기 입장 연출: VS (3초) → "메타를 확인하세요" (1.6초) → 메타 (12초) → 방장이 밴픽으로 넘긴다
   T: { vs: 3000, title: 4600, end: 16600 },
-  timeline(t0: any) {
+  timeline(t0: number) {
     clearInterval(this._mt); this._t0 = t0; let last: any = null;
     const tick = () => {
       const e = Date.now() - this._t0, sub = e < this.T.vs ? 'vs' : e < this.T.title ? 'title' : 'meta';
@@ -1140,7 +1145,7 @@ export const Online: Dict = {
   // ---------- 화면 ----------
   //   대기실 화면 · 무대 모양은 ui/react/screens/FantasyOnline.tsx. paint: 대기실 화면 다시 그리기 · logs: 떠 있는 채팅 목록들 (둘 다 React가 채운다)
   paint: null, logs: new Set(),
-  view(el: any) { this.el = el; showOnline(el, this); this.draw(); },
+  view(el: HTMLElement) { this.el = el; showOnline(el, this); this.draw(); },
   draw() {
     const R = this.room;
     if (this.code && R && R.phase !== 'lobby') { if (R.phase === 'meta' && !this._t0) this.timeline(Date.now() - this.T.title); this.stageDraw(); } else this.stageOff();
@@ -1163,7 +1168,7 @@ export const Ranking: Dict = {
   //   기준: 첫 시즌 우승 하나 · 20승 정도면 브론즈, 한 시즌 대회를 휩쓸면 골드 · 플래티넘, 여러 시즌 왕조를 쌓으면 다이아 · 마스터
   TIERS: [['iron', '아이언', 0, '#8b8f99'], ['bronze', '브론즈', 400, '#b0703f'], ['silver', '실버', 1200, '#b9c4d4'], ['gold', '골드', 2500, '#e0b84f'], ['plat', '플래티넘', 4500, '#3fc6b2'], ['emerald', '에메랄드', 7500, '#2ecc71'], ['dia', '다이아몬드', 12000, '#6aa8ff'], ['master', '마스터', 20000, '#c06cff']],
   TOP: [['gm', '그랜드마스터', 10, '#ff5a5a'], ['chal', '챌린저', 3, '#ffd86b']],
-  tier(score: any, rank: any) {
+  tier(score: number, rank: any) {
     score = Number(score) || 0; const T = this.TIERS; let i = 0; while (i + 1 < T.length && score >= T[i + 1][2]) i++;
     const [k, name, lo, color] = T[i];
     if (k === 'master') {
@@ -1183,9 +1188,9 @@ export const Ranking: Dict = {
   careerScore() {
     if (!$.App.state || !$.App.state.manager || typeof $.Career === 'undefined') return null;
     let S: any; try { S = $.Career.stats(); } catch (e: any) { return null; }
-    const intl = new Set((S.intl || []).map((e: any) => e.year + ':' + e.base.replace('-playin', ''))).size;
+    const intl = new Set((S.intl || []).map((e: LeagueEvent) => e.year + ':' + e.base.replace('-playin', ''))).size;
     const R = typeof $.Chal !== 'undefined' ? $.Chal.eval() : null, cp = R ? R.total : 0;   // 업적 포인트 (js/challenges.js)
-    const trophy = S.titles.reduce((s: any, t: any) => s + (this.TROPHY[t.kind] || 10), 0) * 10;
+    const trophy = S.titles.reduce((s: number, t: any) => s + (this.TROPHY[t.kind] || 10), 0) * 10;
     return { S, R, intl, cp, trophy, score: trophy + intl * 30 + S.won.length + cp };
   },
   KEY: 'lm27.rank', EVERY: 5 * 60 * 1000,
@@ -1194,7 +1199,7 @@ export const Ranking: Dict = {
   setPref(p: any) { try { localStorage.setItem(this.KEY, JSON.stringify(p)); } catch (e: any) {} },
   on() { return typeof $.Cloud !== 'undefined' && $.Cloud.on(); },
   joined() { return this.on() && typeof $.Cloud !== 'undefined' && $.Cloud.member() && !this.pref().off && !(typeof $.CloudSave !== 'undefined' && $.CloudSave.ns() === 'dev'); },   // 관리자 빌드(개발 중 · 관리자 기능)는 라이브 랭킹에 올리지 않는다
-  team(id: any) { return (($.App.db && $.App.db.teams) || []).find((t: any) => t.id === id) || null; },
+  team(id: string) { return (($.App.db && $.App.db.teams) || []).find((t) => t.id === id) || null; },
   fz() { return typeof Fantasy !== 'undefined' && Fantasy.on && Fantasy.on() && $.App.state && $.App.state.fantasy; },
   // ---------- 지금 저장에서 점수 계산 ----------
   mine() {
@@ -1283,22 +1288,22 @@ export const Ranking: Dict = {
     try { await $.Cloud.call('leave_ranking'); } catch (e: any) { $.UI.toast('지우지 못했습니다: ' + e.message, 4000); return false; }
     this.setPref({ ...this.pref(), off: true }); this._last = {}; $.UI.toast('랭킹에서 빠졌습니다'); return true;
   },
-  tick(retry: any) { if (!this.joined() || (document.hidden && !retry)) return; this.submit().then((n: any) => { const el = [...(document.querySelectorAll('.modal-back .rk') as any)].pop(); if (n && retry && el && el.dataset.board && this._again) this._again(); }).catch((e: any) => console.warn('[ranking]', e)); },   // 미뤘다 올린 뒤 랭킹 창이 열려 있으면 다시 그린다
+  tick(retry: any) { if (!this.joined() || (document.hidden && !retry)) return; this.submit().then((n: number) => { const el = [...(document.querySelectorAll('.modal-back .rk') as any)].pop(); if (n && retry && el && el.dataset.board && this._again) this._again(); }).catch((e: any) => console.warn('[ranking]', e)); },   // 미뤘다 올린 뒤 랭킹 창이 열려 있으면 다시 그린다
   // ---------- 읽기 ----------
-  async top(board: any, limit: any = 50) {
+  async top(board: string, limit: number = 50) {
     const sb = await $.Cloud.sb(); if (!sb) throw new Error('서버에 연결하지 못했습니다');
     const { data, error, count } = await sb.from('rankings').select('user_id,name,team,score,detail,updated_at', { count: 'exact' }).eq('board', board).order('score', { ascending: false }).order('updated_at').limit(limit);
     if (error) throw new Error(error.message);
     return { rows: data || [], total: count || 0 };
   },
-  async myRank(board: any) {
+  async myRank(board: string) {
     const sb = await $.Cloud.sb(), u = $.Cloud.user(); if (!sb || !u) return null;
     const { data } = await sb.from('rankings').select('name,team,score,detail,updated_at').eq('board', board).eq('user_id', u.id).maybeSingle();
     if (!data) return null;
     const { count } = await sb.from('rankings').select('user_id', { count: 'exact', head: true }).eq('board', board).gt('score', data.score);
     return { ...data, rank: (count || 0) + 1 };
   },
-  fmt(board: any, r: any) {
+  fmt(board: string, r: any) {
     const d = r.detail || {};
     if (board === 'fz_value') return [`🪙 ${Number(r.score).toLocaleString('ko-KR')}`, `주전 OVR ${d.ovr || '-'} · 카드 ${d.n || 0}장`];
     if (board === 'fz_duel') { const g = (d.w || 0) + (d.l || 0); return [`${d.w || 0}승 ${d.l || 0}패`, `승률 ${g ? Math.round(d.w / g * 100) : 0}%`]; }
@@ -1308,18 +1313,18 @@ export const Ranking: Dict = {
   ICON: { fz_value: '🪙', fz_duel: '⚔️', career: '🏆' },
   // 지금 모드의 순위표만: 판타지 안 → 판타지 순위표, 커리어 안 → 커리어 순위표, 타이틀 등 모드 밖 → 전부
   boards() {
-    if (this.fz()) return this.BOARDS.filter((b: any) => b[0].startsWith('fz_'));
+    if (this.fz()) return this.BOARDS.filter((b: string[]) => b[0]!.startsWith('fz_'));
     if ($.App.careerActive && $.App.state && $.App.state.manager) return this.BOARDS.filter((b: any) => b[0] === 'career');
     return this.BOARDS;
   },
   // 순위표 HTML (창 · 화면 공용)
-  open(board: any) {
+  open(board: string) {
     if (!this.on()) return $.UI.toast('랭킹 서버가 아직 연결되지 않았습니다');
     openRanking(this, this.board(board || (this.fz() ? 'fz_value' : $.App.state && $.App.state.manager ? 'career' : 'fz_value')));
   },
-  board(id: any) { const BS = this.boards(); return BS.some((b: any) => b[0] === id) ? id : BS[0][0]; },   // 지금 모드에 없는 순위표면 첫 순위표
+  board(id: string) { const BS = this.boards(); return BS.some((b: string[]) => b[0] === id) ? id : BS[0][0]; },   // 지금 모드에 없는 순위표면 첫 순위표
   // 순위표 한 장 읽기 (내 기록을 먼저 올린다)
-  async load(board: any) {
+  async load(board: string) {
     try {
       if (this.joined()) await this.submit().catch(() => {});
       const [{ rows, total }, me] = await Promise.all([this.top(board), this.myRank(board).catch(() => null)]);
@@ -1422,7 +1427,7 @@ export const FzSrv: Dict = {
     const F = this.F(); if (!F || !S || !S.ok) return;
     const B = S.bal || {};
     if (B.prot != null) F.prot = +B.prot;
-    ['rs27', 'puz'].forEach((id: any) => {
+    ['rs27', 'puz'].forEach((id) => {
       if (typeof FzEvent === 'undefined' || !FzEvent.ev(id)) return;
       const X = FzEvent.st(id);
       if (B['tok:' + id] != null) X.tok = +B['tok:' + id];
@@ -1443,7 +1448,7 @@ export const FzSrv: Dict = {
     try {
       let S = await this.call('fz_state');
       if (S && !S.inited) {
-        const tok: Dict = {}; ['rs27', 'puz'].forEach((id: any) => { const X = (F.evx || {})[id]; if (X) tok[id] = Math.max(0, Math.round(X.tok || 0)); });
+        const tok: Dict = {}; ['rs27', 'puz'].forEach((id) => { const X = (F.evx || {})[id]; if (X) tok[id] = Math.max(0, Math.round(X.tok || 0)); });
         await this.call('fz_bal_init', { p_prot: Math.max(0, Math.round(F.prot || 0)), p_tok: tok });
         if (F.puzzle) await this.call('fz_puz_init', { p_have: F.puzzle.have || {}, p_rew: F.puzzle.rew || {} });
         S = await this.call('fz_state');
@@ -1454,7 +1459,7 @@ export const FzSrv: Dict = {
   },
 
   // ---------- 보호권 ----------
-  prot(reason: any, n: any, ref: any) {
+  prot(reason: string, n: number, ref: string) {
     const F = this.F(); if (!F || !n) return;
     F.prot = Math.max(0, (F.prot || 0) + (reason === 'use' ? -1 : n));   // 화면은 바로 (서버 답으로 다시 맞춘다)
     if (!this.on()) return;
@@ -1568,14 +1573,14 @@ export const FzVer: Dict = {
   on() { return this.ok && typeof FzSrv !== 'undefined' && FzSrv.on(); },
   kind(o: any) { return o.mat ? 'mat' : o.staff ? 'staff' : o.icon ? 'icon' : o.rs ? 'rs' : 'live'; },
   // 받기 (뒤에서 순서대로 보낸다 — js/wallet.js 대기열)
-  rpc(fn: any, args: any, coins: any = 0) {
+  rpc(fn: string, args: any, coins: number = 0) {
     const F = Wallet.F(); if (!F) return;
     if (coins) F.coins = (F.coins || 0) + coins;
     Wallet.q(F).push({ fn, args, a: coins });
     clearTimeout(Wallet._t); Wallet._t = setTimeout(() => Wallet.flush(), 300);
   },
-  match(mid: any, won: any, amt: any) { this.rpc('fz_match_reward', { p_mid: mid, p_won: !!won }, amt); },   // 서버 전용: 연결 전이면 모아 두었다가 보낸다
-  prize(ev: any, place: any, n: any, coins: any, prot: any) {
+  match(mid: string, won: boolean, amt: number) { this.rpc('fz_match_reward', { p_mid: mid, p_won: !!won }, amt); },   // 서버 전용: 연결 전이면 모아 두었다가 보낸다
+  prize(ev: string, place: number, n: number, coins: number, prot: number) {
     const F = Wallet.F(); if (F && prot) F.prot = (F.prot || 0) + prot;   // 화면은 바로 (서버 답으로 다시 맞춘다)
     this.rpc('fz_prize', { p_ev: ev, p_place: place, p_n: n }, coins);
   },
@@ -1611,7 +1616,7 @@ export const FzVer: Dict = {
   // 처음: 세이브 카드 옮기기 · 리그 정하기
   async setup(S: any) {
     const F = Wallet.F(); if (!F) return;
-    if (!S.league) { const t = $.App.db && $.App.db.teams.find((x: any) => x.id === F.team); if (t && t.league) await FzSrv.call('fz_league', { p_league: t.league }); }
+    if (!S.league) { const t = $.App.db && $.App.db.teams.find((x) => x.id === F.team); if (t && t.league) await FzSrv.call('fz_league', { p_league: t.league }); }
     if (!S.cardsIn) await FzSrv.call('fz_cards_migrate', { p_cards: (F.cards || []).map((c: any) => ({ u: c.uid, id: c.id, k: this.kind(c), o: c.ovr, lv: c.lv || 0 })) });
   },
 };
@@ -1688,7 +1693,7 @@ export const FzDraw: Dict = {
     Packs.play(pk, cs, (sel: any) => this.pick(cs.indexOf(sel[0]), after)); return true;
   },
   // 승리 재료: 경기 보상(서버 확인)이 끝난 뒤 이긴 수만큼
-  async winMats(w: any) {
+  async winMats(w: number) {
     const F = Wallet.F(); if (!F) return;
     if (!this.on()) { F._mw = (F._mw || 0) + w; return; }   // 서버 연결 전: 모아 두었다가 연결되면
     try {
@@ -1708,7 +1713,7 @@ export const FzDraw: Dict = {
       await $.Cloud.ensure();
       const st = await $.Cloud.call('fz_state3'); if (!st || !st.ok) return;
       const d = await $.Cloud.call('fz_wallet_reset'); if (!d || !d.ok) return;
-      const t = $.App.db.teams.find((x: any) => x.id === S.team); if (t && t.league) await $.Cloud.call('fz_league', { p_league: t.league });
+      const t = $.App.db.teams.find((x) => x.id === S.team); if (t && t.league) await $.Cloud.call('fz_league', { p_league: t.league });
       S.srv = 1; S.lucky = d.lucky;   // 행운 라인(80+ 확정)도 서버가 정한다
     } catch (e: any) { /* 서버를 못 쓰면 예전처럼 브라우저가 뽑는다 */ }
   },
@@ -1742,10 +1747,10 @@ export const Guard: Dict = {
   OWN: /\/(js\/[\w./-]+|next-build\/game)\.js/,   // 게임 스크립트에서 온 호출인지 (콘솔 · 북마클릿 · 확장 프로그램은 이 주소가 없다). 새 구조는 next-build/game.js
   sent: {},
   //   자기 자리(fromGame · 값 지키기 set)는 뺀다: 옛 구조는 guard.js 주소로 뺐지만 새 구조는 모두 game.js라 자리 순서로 뺀다 (fromGame 다음 줄이 set)
-  fromGame() { const L = String(new Error().stack || '').split('\n'), i = L.findIndex((l: any) => /fromGame/.test(l)); return (i >= 0 ? L.slice(i + 2) : L.filter((l: any) => !/guard\.js/.test(l))).some((l: any) => this.OWN.test(l)); },
+  fromGame() { const L = String(new Error().stack || '').split('\n'), i = L.findIndex((l) => /fromGame/.test(l)); return (i >= 0 ? L.slice(i + 2) : L.filter((l) => !/guard\.js/.test(l))).some((l) => this.OWN.test(l)); },
   F() { const F = $.App.state && $.App.state.fantasy; return F && typeof F === 'object' ? F : null; },
   // 조작 흔적 남기기 · 알리기 (같은 종류는 한 번)
-  hit(F: any, kind: any, detail: any) {
+  hit(F: any, kind: string, detail: any) {
     if (!F || F.admin) return;
     if (!F._tp && kind !== 'bad_card') F._tp = kind;   // 이상한 카드는 서버에 기록만 (랭킹은 그대로)
     if (this.sent[kind]) return; this.sent[kind] = 1;
@@ -1756,7 +1761,7 @@ export const Guard: Dict = {
     } catch (e: any) {}
   },
   // 값 지키기: 게임 코드가 바꾸는 것만 받아들인다
-  watch(o: any, key: any, F: any, kind: any) {
+  watch(o: any, key: string, F: any, kind: string) {
     const d = Object.getOwnPropertyDescriptor(o, key); if (d && (d.get || !d.configurable)) return;
     let v = d ? d.value : undefined; const self = this;
     Object.defineProperty(o, key, { configurable: true, enumerable: true,
@@ -1811,7 +1816,7 @@ document.addEventListener('click', (e: any) => {
   const load = (im: any) => { const s = im.getAttribute('data-src'); if (s == null) return; im.removeAttribute('data-src'); im.setAttribute('src', s); };
   if (typeof IntersectionObserver === 'undefined' || typeof MutationObserver === 'undefined') {
     const all = (n: any) => { if (n.nodeType !== 1) return; if (n.hasAttribute && n.hasAttribute('data-src')) load(n); n.querySelectorAll && n.querySelectorAll('img[data-src]').forEach(load); };
-    const go = () => { all(document.body); new MutationObserver((ms: any) => ms.forEach((m: any) => m.addedNodes.forEach(all))).observe(document.body, { childList: true, subtree: true }); };
+    const go = () => { all(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(all))).observe(document.body, { childList: true, subtree: true }); };
     document.body ? go() : document.addEventListener('DOMContentLoaded', go); return;
   }
   //   재는 대상은 사진이 아니라 카드(내 카드 화면은 카드를 감싼 칸): 화면 밖 카드는 그리기를 건너뛰어(content-visibility) 그 안의 사진으로는 거리를 잴 수 없다
@@ -1825,7 +1830,7 @@ document.addEventListener('click', (e: any) => {
     io.observe(T);
   };
   const scan = (n: any) => { if (n.nodeType !== 1) return; if (n.tagName === 'IMG' && n.hasAttribute('data-src')) obs(n); else if (n.firstElementChild) n.querySelectorAll('img[data-src]').forEach(obs); };
-  const go = () => { scan(document.body); new MutationObserver((ms: any) => { for (const m of ms) m.addedNodes.forEach(scan); }).observe(document.body, { childList: true, subtree: true }); };
+  const go = () => { scan(document.body); new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach(scan); }).observe(document.body, { childList: true, subtree: true }); };
   document.body ? go() : document.addEventListener('DOMContentLoaded', go);
 })();
 // 반짝이는 카드(ICON · RS27 94) 렉 줄이기: 화면 밖에 있는 카드는 효과를 멈춘다 (컬렉션처럼 카드가 많은 화면)
@@ -1834,7 +1839,7 @@ document.addEventListener('click', (e: any) => {
   const io = new IntersectionObserver((es: any) => es.forEach((e: any) => e.target.classList.toggle('fx-off', !e.isIntersecting)), { rootMargin: '100px' });
   const SEL = '.pk-card.t-icon, .pk-card.t-rs', seen = new WeakSet();
   const scan = (root: any) => { if (root.nodeType !== 1) return; if (root.matches && root.matches(SEL) && !seen.has(root)) { seen.add(root); io.observe(root); } root.querySelectorAll && root.querySelectorAll(SEL).forEach((c: any) => { if (!seen.has(c)) { seen.add(c); io.observe(c); } }); };
-  const start = () => { scan(document.body); new MutationObserver((ms: any) => ms.forEach((m: any) => m.addedNodes.forEach(scan))).observe(document.body, { childList: true, subtree: true }); };
+  const start = () => { scan(document.body); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(scan))).observe(document.body, { childList: true, subtree: true }); };
   document.body ? start() : document.addEventListener('DOMContentLoaded', start);
 })();
 }
@@ -1846,33 +1851,33 @@ document.addEventListener('DOMContentLoaded', () => {
   else flags.fzInject = true;   // 선수단 모듈이 있으면 그쪽 apply 끝에서 (squad.ts)
   if (typeof $.Engine !== 'undefined') $.Engine.on(() => { try { Fantasy.daily(); } catch (e: any) { console.warn('[fantasy]', e); } });
   // 판타지에서 끄는 커리어 기능: 이사회(평가 · 회의 · 경질 · 재계약 · 이직 제안) · 트레이드설 · 다른 구단 바이아웃 · 계약 협상
-  const off = (O: any, keys: any, msg?: any) => O && keys.forEach((k: any) => { const f = O[k]; if (typeof f === 'function') O[k] = function (...a: any[]) { if (Fantasy.on()) { if (msg) $.UI.toast(msg, 2500); return; } return f.apply(this, a); }; });
+  const off = (O: any, keys: string[], msg?: string) => O && keys.forEach((k: string) => { const f = O[k]; if (typeof f === 'function') O[k] = function (...a: any[]) { if (Fantasy.on()) { if (msg) $.UI.toast(msg, 2500); return; } return f.apply(this, a); }; });
   off($.Board, ['fire', 'offersIn', 'monthly', 'meet', 'meetRenew']);
   off(typeof $.BoardMeet !== 'undefined' && $.BoardMeet, ['open', 'ensure']);
   off(typeof $.Trade !== 'undefined' && $.Trade, ['daily', 'rumor', 'propose']);
   off(typeof $.Transfer !== 'undefined' && $.Transfer, ['bidFor']);
   off(typeof $.Neg !== 'undefined' && $.Neg, ['open'], '판타지 모드에서는 계약 협상이 없습니다 — 카드는 팩으로 모읍니다');
-  const po = $.Player.open; $.Player.open = function (id: any, ...a: any[]) { if (Fantasy.on() && String(id).startsWith('fz-')) { const c = Fantasy.card(+String(id).slice(3)); if (c) return Fantasy.show(c); } return po.call(this, id, ...a); };   // 내 카드 선수를 누르면 카드 프로필
+  const po = $.Player.open; $.Player.open = function (id: string, ...a: any[]) { if (Fantasy.on() && String(id).startsWith('fz-')) { const c = Fantasy.card(+String(id).slice(3)); if (c) return Fantasy.show(c); } return po.call(this, id, ...a); };   // 내 카드 선수를 누르면 카드 프로필
   // 판타지에서 오지 않는 메시지: 이사회 · 재무 · 스폰서 · 에이전트(계약) · 선수 개인 요청(휴가 · 불만 — 카드는 사람이 아니다) · 2군 · 아카데미 · 유망주
   const ip = $.Inbox.push; $.Inbox.push = function (m: any, ...a: any[]) {
     if (Fantasy.on() && m && ((m.from && ['board', 'agent', 'player'].includes(m.from.role)) || /\[CL\]|2군|콜업|아카데미|유망주|챌린저스|연습생|스폰서|예산|연봉|재계약|계약 만료/.test(m.subject || ''))) return m;
     return ip.call(this, m, ...a);
   };
-  const mv = $.Contract.moveTo; $.Contract.moveTo = function (pid: any, to: any) { if (Fantasy.on() && String(pid).startsWith('fz-')) return; return mv.call(this, pid, to); };   // 카드 클론은 어디로도 이적하지 않는다
+  const mv = $.Contract.moveTo; $.Contract.moveTo = function (pid: string, to: string) { if (Fantasy.on() && String(pid).startsWith('fz-')) return; return mv.call(this, pid, to); };   // 카드 클론은 어디로도 이적하지 않는다
   // 판타지 카드: 감독 관계 · 팀합(호흡) · 언어 소통이 없다 — 팀합은 모든 카드 조합이 같은 중간값(같이 1년 뛴 수준)으로 고정
-  const fz = (p: any) => Fantasy.on() && p && String(p.id).startsWith('fz-');
+  const fz = (p: Player) => Fantasy.on() && p && String(p.id).startsWith('fz-');
   if (typeof $.Cond !== 'undefined') {
-    const cp = $.Cond.parts; $.Cond.parts = function (p: any, ...a: any[]) { const r = cp.call(this, p, ...a); if (fz(p)) { r.total -= r.rel; r.rel = 0; } return r; };
-    const ch = $.Cond.chem; $.Cond.chem = function (line: any, ...a: any[]) { return (line || []).some(fz) ? 7 : ch.call(this, line, ...a); };
-    const cm = $.Cond.comm; $.Cond.comm = function (t: any, line: any, ...a: any[]) { return (line || []).some(fz) ? 0 : cm.call(this, t, line, ...a); };
+    const cp = $.Cond.parts; $.Cond.parts = function (p: Player, ...a: any[]) { const r = cp.call(this, p, ...a); if (fz(p)) { r.total -= r.rel; r.rel = 0; } return r; };
+    const ch = $.Cond.chem; $.Cond.chem = function (line: Player[], ...a: any[]) { return (line || []).some(fz) ? 7 : ch.call(this, line, ...a); };
+    const cm = $.Cond.comm; $.Cond.comm = function (t: Team, line: Player[], ...a: any[]) { return (line || []).some(fz) ? 0 : cm.call(this, t, line, ...a); };
   }
-  if (typeof $.Rel !== 'undefined') { const ra = $.Rel.add; $.Rel.add = function (pid: any, ...a: any[]) { if (Fantasy.on() && String(pid).startsWith('fz-')) return; return ra.call(this, pid, ...a); }; }
+  if (typeof $.Rel !== 'undefined') { const ra = $.Rel.add; $.Rel.add = function (pid: string, ...a: any[]) { if (Fantasy.on() && String(pid).startsWith('fz-')) return; return ra.call(this, pid, ...a); }; }
   // 계속: 판타지는 계약 · 이적 같은 끊김이 없으니 한 번에 최대 한 달 (경기날 · 답해야 하는 메시지에서는 그대로 멈춘다)
   if (typeof $.Engine !== 'undefined') { const md = $.Engine.MAX_DAYS; Object.defineProperty($.Engine, 'MAX_DAYS', { get() { return Fantasy.on() ? 30 : md; }, configurable: true }); 
     const dl = $.Engine.delay; $.Engine.delay = function (k: any, ...x: any[]) { const v = dl.call(this, k, ...x); return Fantasy.on() && k === 'day' ? v * .2 : v; }; }   // 하루 넘기는 연출도 빠르게 (한 달 ≈ 11초)
   const nr = $.Nav.render; $.Nav.render = function (...a: any[]) { Fantasy.nav(); return nr.apply(this, a); };
   // 팩 상점의 코인 · 천장 · 주간 한도는 판타지 저장에 (미리보기는 메모리)
-  ['coins', 'pity', 'used'].forEach((k: any) => { let v = Packs[k]; Object.defineProperty(Packs, k, { get() { if (k === 'coins' && Fantasy.admin()) Fantasy.F().coins = Fantasy.INF; return Fantasy.on() ? Fantasy.F()[k] : v; }, set(x: any) { if (Fantasy.on()) Fantasy.F()[k] = x; else v = x; } }); });
+  ['coins', 'pity', 'used'].forEach((k) => { let v = Packs[k]; Object.defineProperty(Packs, k, { get() { if (k === 'coins' && Fantasy.admin()) Fantasy.F().coins = Fantasy.INF; return Fantasy.on() ? Fantasy.F()[k] : v; }, set(x: any) { if (Fantasy.on()) Fantasy.F()[k] = x; else v = x; } }); });
   const un = Packs.usedN; Packs.usedN = function (...a: any[]) { return Fantasy.admin() ? 0 : un.apply(this, a); };   // 관리자: 주간 한도 없음
 });
 // 판타지 스크림 보상: 팀합(케미)이 없는 대신 코인 — 경기 보상(승 6,000 · 패 2,000)보다 적게, 판마다
@@ -1888,9 +1893,9 @@ if (typeof $.Scrim !== 'undefined') { const sf = $.Scrim.finish; $.Scrim.finish 
   } catch (e: any) { console.warn('[fantasy] 스크림 보상', e); }
   return r;
 }; }
-$.Views['fantasy-club'] = async (el: any) => { await Packs.load(); if (!Fantasy.on()) return $.Router.go('portal-overview'); Fantasy.club(el); Fantasy.resumeScout(() => Fantasy.club(el)); };
-$.Views['fantasy-collection'] = async (el: any) => { await Packs.load(); if (!Fantasy.on()) return $.Router.go('portal-overview'); Fantasy.collection(el); };
-$.Views['fantasy-shop'] = (el: any) => { if (!Fantasy.on()) return $.Router.go('portal-overview'); Packs.render(el); Fantasy.resumeScout(() => Packs.render(el)); };
+$.Views['fantasy-club'] = async (el: HTMLElement) => { await Packs.load(); if (!Fantasy.on()) return $.Router.go('portal-overview'); Fantasy.club(el); Fantasy.resumeScout(() => Fantasy.club(el)); };
+$.Views['fantasy-collection'] = async (el: HTMLElement) => { await Packs.load(); if (!Fantasy.on()) return $.Router.go('portal-overview'); Fantasy.collection(el); };
+$.Views['fantasy-shop'] = (el: HTMLElement) => { if (!Fantasy.on()) return $.Router.go('portal-overview'); Packs.render(el); Fantasy.resumeScout(() => Packs.render(el)); };
 
 // ---------- 이벤트 메뉴 (홈과 판타지 사이): 일일보상 · 쿠폰센터 · 추가 이벤트 ----------
 // ---------- 기간 이벤트 (이벤트 › 기간 이벤트): 이벤트마다 탭 하나 (RS27 · 나중에 AP26) ----------
@@ -1972,11 +1977,11 @@ Object.assign(FzEvent, {
     const go = (r?: any) => { if (r !== 'srv') this.st('puz').tok += n; this.save(); $.UI.toast(`퍼즐 토큰 +${n} (🪙 -${c.toLocaleString()})`); redraw(); };
     if (F.admin) return go(); b.disabled = true; (Fantasy.srvNo() ? Promise.resolve(false) : FzSrv.puzBuy(n)).then((ok: any) => { b.disabled = false; if (ok) go(ok); });
   },
-  ev(id: any) { return id === 'puz' ? this.PUZ_EV : this.EVS.find((e: any) => e.id === id) || null; },
-  live(id: any) { const e = this.ev(id), t = this.rday(); return !!e && t >= e.from && t <= e.until; },
+  ev(id: string) { return id === 'puz' ? this.PUZ_EV : this.EVS.find((e: any) => e.id === id) || null; },
+  live(id: string) { const e = this.ev(id), t = this.rday(); return !!e && t >= e.from && t <= e.until; },
   lives() { return this.EVS.filter((e: any) => this.live(e.id)); },
   monday() { const t = this.rday(), d = new Date(t + 'T00:00:00Z'); return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); },
-  st(id: any) {
+  st(id: string) {
     const F = Fantasy.F(), X = ((F.evx ||= {})[id] ||= { tok: 0, d: {}, w: {}, buy: {}, once: {} }), t = this.rday(), wk = this.monday();
     if (X.d.day !== t) X.d = { day: t, c: {}, got: {} };
     if (X.w.wk !== wk) X.w = { wk, c: {}, got: {} };
@@ -1984,19 +1989,19 @@ Object.assign(FzEvent, {
     return X;
   },
   // 미션 집계: 판타지 경기 결과(Fantasy.daily) · 팩 열기(js/packs.js) · 강화(Fantasy 강화 화면)
-  hit(k: any, n: any = 1) {
+  hit(k: string, n: number = 1) {
     if (!Fantasy.on() || !n) return;
     [...this.lives(), this.PUZ_EV].forEach((e: any) => { const X = this.st(e.id); X.d.c[k] = (X.d.c[k] || 0) + n; if (e.weekly.some((m: any) => m.k === k)) X.w.c[k] = (X.w.c[k] || 0) + n; });
   },
   // 미션 상태: 'got' 받음 · 'ok' 받을 수 있음 · 'no' 진행 중
-  mState(e: any, X: any, kind: any, i: any) {
+  mState(e: any, X: any, kind: string, i: number) {
     const L = e[kind], m = L[i], S = kind === 'daily' ? X.d : X.w;
     if (S.got[i]) return 'got';
-    if (m.k === 'all') return L.every((x: any, j: any) => x.k === 'all' || S.got[j]) ? 'ok' : 'no';
+    if (m.k === 'all') return L.every((x: any, j: number) => x.k === 'all' || S.got[j]) ? 'ok' : 'no';
     return (S.c[m.k] || 0) >= m.n ? 'ok' : 'no';
   },
   prog(e: any, X: any, kind: any, i: any) { const L = e[kind], m = L[i], S = kind === 'daily' ? X.d : X.w; if (m.k === 'all') { const o = L.filter((x: any) => x.k !== 'all'); return [o.filter((x: any) => S.got[L.indexOf(x)]).length, o.length]; } return [Math.min(m.n, S.c[m.k] || 0), m.n]; },
-  claimable(id: any) { const e = this.ev(id); if (!e || !this.live(id) || !Fantasy.on()) return false; const X = this.st(id); return ['daily', 'weekly'].some((k: any) => (e as Dict)[k].some((m: any, i: any) => this.mState(e, X, k, i) === 'ok')); },
+  claimable(id: string) { const e = this.ev(id); if (!e || !this.live(id) || !Fantasy.on()) return false; const X = this.st(id); return ['daily', 'weekly'].some((k) => (e as Dict)[k].some((m: any, i: number) => this.mState(e, X, k, i) === 'ok')); },
   // 팩 바로 열기 (스카우트형은 고르기 전까지 저장)
   openPack(id: any, after: any) {
     if (Fantasy.srvNo()) return after && after();   // 서버 전용 (받은 팩은 서버에 남아 있다)
@@ -2037,7 +2042,7 @@ Object.assign(FzEvent, {
     const B = this.PUZ.boards[bi], N = B!.n || 3;
     const [W, Hh] = String(B!.ar || '1 / 1').split('/').map(Number), cw = W! / N, ch = Hh! / N, m = Math.min(cw, ch);
     let seed = (bi + 1) * 9301; const rnd = () => (seed = (seed * 16807) % 2147483647) % 2 ? 1 : -1;
-    const R = (n: any) => Array.from({ length: n }, (_: any, i: any) => i), hs = R(N - 1).map(() => R(N).map(rnd)), vs = R(N).map(() => R(N - 1).map(rnd));   // hs[r][c]: r행 아래 경계 · vs[r][c]: c열 오른쪽 경계
+    const R = (n: any) => Array.from({ length: n }, (_: any, i) => i), hs = R(N - 1).map(() => R(N).map(rnd)), vs = R(N).map(() => R(N - 1).map(rnd));   // hs[r][c]: r행 아래 경계 · vs[r][c]: c열 오른쪽 경계
     const f = (n: any) => Math.round(n * 10) / 10;
     // (x0,y0)→(x1,y1) 경계. bv: 볼록이 튀어나가는 절대 방향 벡터 (없으면 직선)
     const edge = (x0: any, y0: any, x1: any, y1: any, bv: any) => {
@@ -2073,7 +2078,7 @@ Object.assign(FzEvent, {
   // 일반 퍼즐판 bi(0~2)를 다 채우면 스페셜 조각 4-(bi+2)를 확정으로 한 번 준다. 받은 조각 목록을 돌려준다
   // 완성 확인: 보상은 자동으로 주지 않는다 — 퍼즐판 아래 [획득]을 눌러야 비밀 조각 + 보상 팩(바로 열림)을 받는다. 여기서는 완성 알림만 (판마다 한 번)
   puzFull(bi: any) { const H = Fantasy.F().puzzle.have; for (let i = 1; i <= 9; i++) if (!H[`${bi + 1}-${i}`]) return false; return true; },
-  puzSpFull() { const H = Fantasy.F().puzzle.have, si = this.PUZ.boards.findIndex((B: any) => B.special); return si >= 0 && [1, 2, 3, 4].every((i: any) => H[`${si + 1}-${i}`]); },
+  puzSpFull() { const H = Fantasy.F().puzzle.have, si = this.PUZ.boards.findIndex((B: any) => B.special); return si >= 0 && [1, 2, 3, 4].every((i) => H[`${si + 1}-${i}`]); },
   puzReward(quiet?: any) {
     const F = Fantasy.F(), P = F.puzzle, rw = (P.rew ||= {}), an = (P.ann ||= {}), got: any[] = [], msg: any[] = [];
     this.puzReg().forEach((B: any, bi: any) => { if (rw[bi] || an[bi] || !this.puzFull(bi)) return; an[bi] = 1; msg.push(B.name); });
@@ -2203,13 +2208,13 @@ Object.assign(FzEvent, {
 FzEvent.todo = function () {
   if (!Fantasy.on()) return {};
   const F = $.App.state.fantasy || {}, D = F.daily || {}, used = ($.App.state && $.App.state.coupons) || {}, t = this.today();
-  const daily = !(D.days || {})[this.rday()], coupon = Object.entries($.Coupon.LIST).some(([k, c]: any) => !c.hidden && !c.infinite && !(k[0] === '#' ? Object.keys(used).some((u: any) => typeof $.LMHash === 'function' && '#' + $.LMHash(u) === k) : used[k]) && (!c.until || c.until >= t));
+  const daily = !(D.days || {})[this.rday()], coupon = Object.entries($.Coupon.LIST).some(([k, c]: any) => !c.hidden && !c.infinite && !(k[0] === '#' ? Object.keys(used).some((u) => typeof $.LMHash === 'function' && '#' + $.LMHash(u) === k) : used[k]) && (!c.until || c.until >= t));
   return { daily, coupon, more: this.EVS.some((e: any) => this.claimable(e.id)) || this.claimable('puz') };
 };
 FzEvent.badge = function () {
   const T = this.todo(), any = T.daily || T.coupon || T.more;
-  document.querySelectorAll('a[href^="#event-"]').forEach((a: any) => {
-    const tab = a.getAttribute('href').slice(7), top = a.classList.contains('tb-link');   // tb-link = 대메뉴 '이벤트'
+  document.querySelectorAll('a[href^="#event-"]').forEach((a) => {
+    const tab = a.getAttribute('href')!.slice(7), top = a.classList.contains('tb-link');   // tb-link = 대메뉴 '이벤트'
     a.classList.toggle('fe-dot', top ? !!any : !!T[tab]);
   });
 };
@@ -2245,7 +2250,7 @@ export function install3() {
 }
 // js/online.js 자리
 export function install4() {
-$.Views['fantasy-online'] = async (el: any) => { await Packs.load(); if (!Fantasy.on()) return $.Router.go('portal-overview'); Online.view(el); };
+$.Views['fantasy-online'] = async (el: HTMLElement) => { await Packs.load(); if (!Fantasy.on()) return $.Router.go('portal-overview'); Online.view(el); };
 }
 // js/online-match.js 자리
 export function install5() {
@@ -2256,31 +2261,31 @@ export function install5() {
 //   결과: 두 화면이 각자 계산하지만 점수는 방장 화면 결과(relay 'res')를 기준으로 한다 (브라우저마다 소수 계산이 아주 드물게 다를 때 대비)
 //   다음 세트: 둘 다 '다음 세트'(relay 'nx')를 누르면 시작. 진 쪽이 블루
 (() => {
-  const isOl = (id: any) => typeof id === 'string' && id.startsWith('ol-');
+  const isOl = (id: string) => typeof id === 'string' && id.startsWith('ol-');
   // ICON 카드: 모든 챔피언 숙련 최대 (시그니처는 스냅샷의 sig). 예전에는 숙련 상위 14개만 보내서, 전부 20인 ICON은 아무 14개만 남고 나머지 챔피언이 '기록 없음'이 됐다 (베타 제보)
   const iconMast = (c: any) => { const sig = new Set((c.m || []).filter((e: any) => e.sig).map((e: any) => e.c)), M = (typeof $.MasteryModel !== 'undefined' && $.MasteryModel.MAX) || 20;
     return ($.Champions.list || []).map((ch: any) => ({ c: ch.id, m: M, sig: sig.has(ch.id), g: 0 })); };
   // ---------- 엔진 연결: 'ol-' 팀 · 선수는 Online.T에서 찾고, 로컬 상태 대신 스냅샷을 쓴다 ----------
   const hook = () => {
     if ((hook as any).done) return; (hook as any).done = true;
-    const dt = $.Draft.team; $.Draft.team = function (id: any) { return isOl(id) ? Online.TM[id] : dt.apply(this, arguments); };
-    const pf = $.Player.find; $.Player.find = function (id: any) { if (isOl(id)) { for (const t of Object.values(Online.TM)) { const p = (t as any).players.find((x: any) => x.id === id); if (p) return { p, t }; } return null; } return pf.apply(this, arguments); };
-    const mp = $.Mastery.pool; $.Mastery.pool = function (pid: any) { if (isOl(pid)) { const h = $.Player.find(pid); return (h && h.p.mast) || []; } return mp.apply(this, arguments); };
-    if (typeof $.Traits !== 'undefined' && $.Traits.of) { const to = $.Traits.of; $.Traits.of = function (pid: any) { if (isOl(pid)) { const h = $.Player.find(pid); return ((h && h.p.tr) || []).map((id: any) => $.Traits.byId && $.Traits.byId[id]).filter(Boolean); } return to.apply(this, arguments); }; }
+    const dt = $.Draft.team; $.Draft.team = function (id: string) { return isOl(id) ? Online.TM[id] : dt.apply(this, arguments); };
+    const pf = $.Player.find; $.Player.find = function (id) { if (isOl(id!)) { for (const t of Object.values(Online.TM)) { const p = (t as any).players.find((x: any) => x.id === id); if (p) return { p, t: t as Team }; } return null; } return pf.apply(this, arguments as any); };
+    const mp = $.Mastery.pool; $.Mastery.pool = function (pid: string) { if (isOl(pid)) { const h = $.Player.find(pid); return (h && h.p.mast) || []; } return mp.apply(this, arguments); };
+    if (typeof $.Traits !== 'undefined' && $.Traits.of) { const to = $.Traits.of; $.Traits.of = function (pid: string) { if (isOl(pid)) { const h = $.Player.find(pid); return ((h && h.p.tr) || []).map((id: string) => $.Traits.byId && $.Traits.byId[id]).filter(Boolean); } return to.apply(this, arguments); }; }
     if (typeof $.Cond !== 'undefined') {
       const co = $.Cond.ovr; $.Cond.ovr = function (p: any) { return p && isOl(p.id) ? 0 : co.apply(this, arguments); };
-      const cf = $.Cond.of; $.Cond.of = function (pid: any) { return isOl(pid) ? 0 : cf.apply(this, arguments); };
-      const ct = $.Cond.team; $.Cond.team = function (t: any) { return t && isOl(t.id) ? 0 : ct.apply(this, arguments); };
+      const cf = $.Cond.of; $.Cond.of = function (pid: string) { return isOl(pid) ? 0 : cf.apply(this, arguments); };
+      const ct = $.Cond.team; $.Cond.team = function (t: Team) { return t && isOl(t.id) ? 0 : ct.apply(this, arguments); };
     }
-    if (typeof $.Register !== 'undefined' && $.Register.forTeam) { const rf = $.Register.forTeam; $.Register.forTeam = function (t: any) { return t && isOl(t.id) ? null : rf.apply(this, arguments); }; }
+    if (typeof $.Register !== 'undefined' && $.Register.forTeam) { const rf = $.Register.forTeam; $.Register.forTeam = function (t: Team) { return t && isOl(t.id) ? null : rf.apply(this, arguments); }; }
     if (typeof $.Patch !== 'undefined') {
-      const pp = $.Patch.pow; if (pp) $.Patch.pow = function (c: any, r: any) { return Online.simOn ? +((Online.pow || {})[c + '|' + r] || 0) : pp.apply(this, arguments); };
-      const pa = $.Patch.adj; $.Patch.adj = function (c: any) { return Online.simOn ? +((Online.pow || {})[c + '|'] || 0) : pa.apply(this, arguments); };
+      const pp = $.Patch.pow; if (pp) $.Patch.pow = function (c: string, r: string) { return Online.simOn ? +((Online.pow || {})[c + '|' + r] || 0) : pp.apply(this, arguments); };
+      const pa = $.Patch.adj; $.Patch.adj = function (c: string) { return Online.simOn ? +((Online.pow || {})[c + '|'] || 0) : pa.apply(this, arguments); };
     }
     // 경기 화면 진행(Live)도 공유 패치 수치로 계산: 예전에는 미리 계산만 공유값, 중계는 각자 로컬 패치값이라 같은 판 결과가 갈렸음
-    if (typeof $.Sim !== 'undefined' && $.Sim.step) { const st = $.Sim.step; $.Sim.step = function (g: any) { return g && g.S && g.S.online && !Online.simOn ? Online.sim(() => st.apply(this, arguments)) : st.apply(this, arguments); }; }
-    const tv = $.Draft.tacticsView; $.Draft.tacticsView = function (el: any, S: any) { if (!S || !S.online) return tv.apply(this, arguments); Online.sim(() => tv.call(this, el, S, Online.tacInfo())); };
-    const cr = $.Draft.coachR; $.Draft.coachR = function (S: any, k: any) { return S && S.online ? 10 : cr.apply(this, arguments); };   // 온라인: 코치 없이 같은 기준
+    if (typeof $.Sim !== 'undefined' && $.Sim.step) { const st = $.Sim.step; $.Sim.step = function (g: Game) { return g && g.S && g.S.online && !Online.simOn ? Online.sim(() => st.apply(this, arguments)) : st.apply(this, arguments); }; }
+    const tv = $.Draft.tacticsView; $.Draft.tacticsView = function (el: HTMLElement, S: DraftState) { if (!S || !S.online) return tv.apply(this, arguments); Online.sim(() => tv.call(this, el, S, Online.tacInfo())); };
+    const cr = $.Draft.coachR; $.Draft.coachR = function (S: DraftState, k: string) { return S && S.online ? 10 : cr.apply(this, arguments); };   // 온라인: 코치 없이 같은 기준
     const lf = $.Live.finish; $.Live.finish = function () { const g = this.g; if (g && g.S && g.S.online) return Online.liveOver(g); return lf.apply(this, arguments); };
   };
 
@@ -2290,27 +2295,27 @@ export function install5() {
     sim(fn: any) { this.simOn = true; try { return fn(); } finally { this.simOn = false; } },
     // 내 카드 스냅샷 (대기실 표시 + 경기 계산용 숙련도 · 특성)
     mine() {
-      const F = Fantasy.F(), t = $.App.db.teams.find((x: any) => x.id === F.team) || {};
+      const F = Fantasy.F(), t = $.App.db.teams.find((x) => x.id === F.team) || {} as Partial<Team>;
       const lite = (c: any) => { const v = Fantasy.view(c), id = 'fz-' + c.uid;
         let m: any[] = []; try { m = $.Mastery.pool(id).slice().sort((a: any, b: any) => (b.m || 0) - (a.m || 0)).slice(0, c.icon ? 14 : 40).map((e: any) => ({ c: e.c, m: e.m || 0, sig: !!e.sig, g: e.g || 0 })); } catch (e: any) {}   // ICON은 받는 쪽에서 전 챔피언 20으로 채운다 (teamOf)
         let tr: any[] = []; try { tr = ($.Traits.of ? $.Traits.of(id) : []).map((x: any) => x.id); } catch (e: any) {}
         return { u: c.uid, cid: c.id, name: v.name, role: v.role, ovr: v.ovr, base: c.ovr, nation: v.nation, photo: v.photo, icon: v.icon, lv: v.lv, league: v.league, tm: v.tm, yy: v.yy, photoFit: v.photoFit, m, tr,
           team: { id: v.team.id, short: v.team.short, logo: v.team.logo, league: v.team.league, color: v.team.color } }; };
-      const cards = Fantasy.ROLES.map((r: any) => Fantasy.card(F.lineup[r])).filter(Boolean).map(lite);
+      const cards = Fantasy.ROLES.map((r: string) => Fantasy.card(F.lineup[r])).filter(Boolean).map(lite);
       if (cards[0]) cards[0]._ft = { short: t.short || '', logo: t.logo || '', color: t.color || '#888', league: t.league || '' };
       return { name: ($.App.state.manager && $.App.state.manager.name) || '감독', team: t.name || '', cards };
     },
     // 자리(1 · 2)의 팀: 대기실 스냅샷으로 만든다 (두 화면이 같은 자료)
-    teamOf(n: any) {
+    teamOf(n: number) {
       const s = this.room.seats[n] || {}, cards = s.cards || [], ft = (cards[0] && cards[0]._ft) || {}, enh = this.room.rules.enh !== false;
       const t: Dict = { id: 'ol-' + n, name: s.team || s.name || n + 'P', short: (ft.short || s.name || n + 'P').slice(0, 6), league: ft.league || 'LCK', color: ft.color || (n === 1 ? '#3b7bff' : '#e2575c'), logo: ft.logo || '', staff: [], cl: [], rep: 3 };
-      t.players = cards.map((c: any, i: any) => ({ id: `ol-${n}-${c.role || i}`, name: c.name, role: c.role, ovr: enh ? c.ovr : (c.base || c.ovr), photo: c.photo, nation: c.nation, sub: false, mast: c.icon ? iconMast(c) : c.m || [], tr: c.tr || [], age: 22 }));
+      t.players = cards.map((c: any, i: number) => ({ id: `ol-${n}-${c.role || i}`, name: c.name, role: c.role, ovr: enh ? c.ovr : (c.base || c.ovr), photo: c.photo, nation: c.nation, sub: false, mast: c.icon ? iconMast(c) : c.m || [], tr: c.tr || [], age: 22 }));
       return t;
     },
     need() { return Math.ceil((this.room.rules.sets || 1) / 2); },
     score() { const sc: Dict = { 1: 0, 2: 0 }; ((this.M && (this.M as any).series.games) || []).forEach((x: any) => { if (x.result) sc[+String(x.result.win).slice(3)]++; }); return sc; },
     over() { const sc = this.score(), n = this.need(); return sc[1] >= n ? 1 : sc[2] >= n ? 2 : 0; },
-    blueSlot() { const G0 = this.M!.series.games.filter((x: any) => x.result); if (!G0.length) return 1; const last = G0[G0.length - 1], w = +String(last.result.win).slice(3); return w === 1 ? 2 : 1; },   // 진 쪽이 블루
+    blueSlot() { const G0 = this.M!.series.games.filter((x: DraftState) => x.result); if (!G0.length) return 1; const last = G0[G0.length - 1], w = +String(last.result.win).slice(3); return w === 1 ? 2 : 1; },   // 진 쪽이 블루
     // ---------- 시작 · 세트 ----------
     matchStart() {
       hook();
@@ -2324,7 +2329,7 @@ export function install5() {
       const S = $.Draft.make({ series: M!.series, teams, us: this.slot === b ? 'B' : 'R', mode: 'direct' });
       S.id = `ol:${this.room.seed}:${M!.set}`; S.online = true; S.game = M!.set; if (!this.room.rules.fearless) S.fearless = [];
       M!.S = S; this.dsel = null; this.drole = null; $.Draft.sel = null; $.Draft.q = ''; $.Draft.roleF = 'ALL'; this.turnAt = Date.now();
-      try { $.Draft.overlay((d: any) => showOnlineIntro(d, this, this.M!.S), 2400); } catch (e: any) {}
+      try { $.Draft.overlay((d: HTMLElement) => showOnlineIntro(d, this, this.M!.S), 2400); } catch (e: any) {}
       this.stageDraw(true);
     },
     // relay 처리 (서버 순서 그대로)
@@ -2350,7 +2355,7 @@ export function install5() {
     },
     // ---------- 밴픽 화면 ----------
     myTurn() { const S = this.M!.S, st = $.Draft.ORDER[S.step]; return !!st && st[0] === S.us && !S.done; },
-    tierOf(c: any, r?: any) { const T = this.meta || {}; const L = r && r !== 'ALL' ? [r] : $.G.ROLES; let best: any = null; L.forEach((x: any) => { const e = (T[x] || []).find((y: any) => y[0] === c); if (e && (!best || e[1] < best)) best = e[1]; }); return best; },
+    tierOf(c: string, r?: any) { const T = this.meta || {}; const L = r && r !== 'ALL' ? [r] : $.G.ROLES; let best: any = null; L.forEach((x: string) => { const e = (T[x] || []).find((y: string[]) => y[0] === c); if (e && (!best || e[1] < best)) best = e[1]; }); return best; },
     pool() {
       const S = this.M!.S, taken = $.Draft.taken(S), q = (this.dq || '').trim().toLowerCase(), rf = this.drf || 'ALL', rank: Dict = { S: 0, A: 1, B: 2, C: 3 };
       return $.Champions.list.filter((ch: any) => (rf === 'ALL' || (ch.positions || []).includes(rf)) && (!q || ch.name.toLowerCase().includes(q) || (ch.nameEn || '').toLowerCase().includes(q) || ch.id.toLowerCase().includes(q)))
@@ -2358,16 +2363,16 @@ export function install5() {
         .sort((a: any, b: any) => (a.used - b.used) || ((a.t ? rank[a.t] : 9) - (b.t ? rank[b.t] : 9)) || a.ch.name.localeCompare(b.ch.name, 'ko'));
     },
     // 시간이 다 되면: 밴은 메타 1순위, 픽은 빈 포지션에 맞는 메타 1순위
-    autoPick(k: any) {
+    autoPick(k: string) {
       const S = this.M!.S, taken = $.Draft.taken(S), kind = $.Draft.ORDER[S.step][1], rank: Dict = { S: 0, A: 1, B: 2, C: 3 };
       const roles = kind === 'pick' ? $.Draft.openRoles(S, k) : $.G.ROLES;
-      const L: any[] = []; roles.forEach((r: any) => (((this.meta || {})[r]) || []).forEach(([c, t]: any) => { if (!taken.has(c) && $.Champions.byId[c]) L.push([c, rank[t] ?? 5, r]); }));
+      const L: any[] = []; roles.forEach((r: string) => (((this.meta || {})[r]) || []).forEach(([c, t]: any) => { if (!taken.has(c) && $.Champions.byId[c]) L.push([c, rank[t] ?? 5, r]); }));
       L.sort((a: any, b: any) => a[1] - b[1]);
       if (L.length) return { c: L[0][0], role: kind === 'pick' ? L[0][2] : null };
       const any = $.Champions.list.find((ch: any) => !taken.has(ch.id) && (kind === 'ban' || roles.some((r: any) => $.Draft.fits(ch.id, r))));
       return any ? { c: any.id, role: null } : null;
     },
-    lock(c: any, role: any, by?: any) { const S = this.M!.S; if (!c) return; this.send({ t: 'relay', kind: 'mv', data: { set: this.M!.set, step: S.step, c, role: role || null, by: by || null } }); },
+    lock(c: string, role: string | null, by?: string) { const S = this.M!.S; if (!c) return; this.send({ t: 'relay', kind: 'mv', data: { set: this.M!.set, step: S.step, c, role: role || null, by: by || null } }); },
     tick() {
       const M = this.M; if (M && (M as any).sub === 'tac' && (M as any).S) return this.tacTick();
       if (!M || (M as any).sub !== 'draft' || !(M as any).S || (M as any).S.done) return;
@@ -2380,9 +2385,9 @@ export function install5() {
     },
     // ---------- 밴픽 화면: 커리어 밴픽 보드(draftui.js의 d2)를 그대로 쓴다. 코치 노트 자리에 채팅 ----------
     //   화면은 ui/react/screens/FantasyOnline.tsx OnlineDraft. 확정만 relay로 보낸다 (두 화면이 같은 순서로 Draft.act)
-    seatName(k: any) { const t = $.Draft.side(this.M!.S, k); return (this.room.seats[+t.id.slice(3)] || {}).name || t.short; },
+    seatName(k: string) { const t = $.Draft.side(this.M!.S, k); return (this.room.seats[+t.id.slice(3)] || {}).name || t.short; },
     // 메타 등급은 방장이 보낸 표 기준 (두 화면이 같은 등급을 본다)
-    withTier(fn: any) { const t0 = $.Draft.tier; $.Draft.tier = (c: any) => this.tierOf(c) || 'C'; try { return this.sim(fn); } finally { $.Draft.tier = t0; } },
+    withTier(fn: any) { const t0 = $.Draft.tier; $.Draft.tier = (c: string) => this.tierOf(c) || 'C'; try { return this.sim(fn); } finally { $.Draft.tier = t0; } },
     draftDraw() {
       const M: any = this.M, b = this.stage && this.stage.querySelector('.ols-body'); if (!b || !M || M.sub !== 'draft') return;
       const grid = () => b.querySelector('.d2-grid') || {}, top = grid().scrollTop || 0;
@@ -2405,14 +2410,14 @@ export function install5() {
     },
     ding() {
       try { const ac = PackFX.ac(); if (!ac) return; const v = ((typeof $.Settings !== 'undefined' && $.Settings.load().volume) ?? 60) / 100; if (v <= 0) return;
-        [[880, 0], [1320, .11]].forEach(([f, t]: any) => { const o = ac.createOscillator(), gn = ac.createGain(); o.type = 'sine'; o.frequency.value = f; const t0 = ac.currentTime + t;
+        [[880, 0], [1320, .11]].forEach(([f, t]) => { const o = ac.createOscillator(), gn = ac.createGain(); o.type = 'sine'; o.frequency.value = f; const t0 = ac.currentTime + t;
           gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(.18 * Math.max(.3, v), t0 + .02); gn.gain.exponentialRampToValueAtTime(.001, t0 + .35); o.connect(gn).connect(ac.destination); o.start(t0); o.stop(t0 + .4); }); } catch (e: any) {}
     },
     titleBlink(txt: any) {
       if (this._blink) return; const t0 = document.title; let on = false;
       this._blink = setInterval(() => { if (!document.hidden || !this.M || (this.M as any).sub !== 'draft' || !this.myTurn()) { clearInterval(this._blink); this._blink = null; document.title = t0; return; } on = !on; document.title = on ? txt : t0; }, 900);
     },
-    choose(c: any) { if (!c) return; $.Draft.sel = c; this.dsel = c; this.draftDraw(); },
+    choose(c: string) { if (!c) return; $.Draft.sel = c; this.dsel = c; this.draftDraw(); },
     lockSel() { const c = $.Draft.sel; if (!this.myTurn() || !c || $.Draft.taken(this.M!.S).has(c)) return; this.lock(c, null); },
     // ---------- 밴픽 끝 → 경기 ----------
     // ---------- 밴픽 끝 → 전술 회의 (60초) → 경기 ----------
@@ -2433,10 +2438,10 @@ export function install5() {
       const M: any = this.M, opp = M.S.us === 'B' ? 'R' : 'B', left = Math.max(0, Math.ceil((M.tacAt + this.TAC_TIME * 1000 - Date.now()) / 1000));
       return { left, low: false, limit: this.TAC_TIME, sent: !!M.tacSent, ready: !!M.tac[opp], opp: this.seatName(opp), send: () => this.tacSend() };
     },
-    tacPack(k: any, T: any) { const S = this.M!.S; return { set: this.M!.set, k, T: JSON.parse(JSON.stringify({ ...T, ins: $.Draft.insOf(T) })), picks: S.picks[k].map((x: any) => ({ c: x.c, role: x.role, pid: x.pid })) }; },
+    tacPack(k: string, T: any) { const S = this.M!.S; return { set: this.M!.set, k, T: JSON.parse(JSON.stringify({ ...T, ins: $.Draft.insOf(T) })), picks: S.picks[k].map((x: any) => ({ c: x.c, role: x.role, pid: x.pid })) }; },
     tacSend(by?: any) {
       const M = this.M, S = M && (M as any).S; if (!S || (M as any).sub !== 'tac' || (M as any).tacSent) return;
-      const T = (S as any).tactics[(S as any).us]; if ($.G.ROLES.some((r: any) => !T.roles[r])) T.roles = { ...((S as any).rec || {}).roles, ...T.roles };
+      const T = (S as any).tactics[(S as any).us]; if ($.G.ROLES.some((r) => !T.roles[r])) T.roles = { ...((S as any).rec || {}).roles, ...T.roles };
       (M as any).tacSent = true; this.send({ t: 'relay', kind: 'tac', data: { ...this.tacPack((S as any).us, T), by: by || null } }); this.tacDraw();
     },
     tacIn(d: any) {
@@ -2447,10 +2452,10 @@ export function install5() {
       if ((M as any).tac.B && (M as any).tac.R) return this.tacGo(); this.tacDraw();
     },
     // 상대가 응답이 없을 때: 상대 코치 추천 전술 (두 화면이 같은 값을 계산한다)
-    tacAway(k: any) { const S = this.M!.S; return this.sim(() => $.Draft.applyPlan(S, k, $.Draft.recPlan(S, k))); },
+    tacAway(k: string) { const S = this.M!.S; return this.sim(() => $.Draft.applyPlan(S, k, $.Draft.recPlan(S, k))); },
     tacGo() {
       const M = this.M, S = M!.S;
-      ['B', 'R'].forEach((k: any) => { const d = M!.tac[k]; const ok = (d.picks || []).length === 5 && d.picks.every((x: any) => $.Champions.byId[x.c] && $.G.ROLES.includes(x.role)) && new Set(d.picks.map((x: any) => x.c)).size === 5 && d.picks.every((x: any) => S.picks[k].some((y: any) => y.c === x.c));
+      ['B', 'R'].forEach((k) => { const d = M!.tac[k]; const ok = (d.picks || []).length === 5 && d.picks.every((x: any) => $.Champions.byId[x.c] && $.G.ROLES.includes(x.role)) && new Set(d.picks.map((x: any) => x.c)).size === 5 && d.picks.every((x: any) => S.picks[k].some((y: any) => y.c === x.c));
         if (ok) S.picks[k] = d.picks.map((x: any) => ({ c: x.c, role: x.role, pid: x.pid }));
         S.tactics[k] = d.T && d.T.roles ? d.T : this.tacAway(k); S.tactics[k].ins = $.Draft.insOf(S.tactics[k]); });
       S.phase = 'ready';
@@ -2487,15 +2492,15 @@ export function install5() {
       const b = this.stage.querySelector('.ols-body'), host = document.createElement('div'); host.className = 'ol-live-host'; b.replaceChildren(host);
       $.Live.g = this.sim(() => $.Sim.create((M as any).S, (M as any).S.game)); $.Live.speed = this.host() ? $.Live.prefSpeed() : ((M as any).spd || 1); $.Live.feedSeen = 0; $.Live.banners = []; $.Live.capQ = []; $.Live.capSeen = 0;
       await $.Live.render(host);
-      host.querySelectorAll('.lv-exit').forEach((x: any) => x.remove());
+      host.querySelectorAll('.lv-exit').forEach((x) => x.remove());
       this.liveCtl(host);
     },
     // 배속 · 일시정지 · 결과로: 방장만 정하고 손님 화면은 따라간다 (relay 'spd' { s, pz } · 'skip'). 예전에는 각자 바꿀 수 있어 두 화면 진행이 어긋났다 (베타 제보)
-    liveCtl(host: any) {
+    liveCtl(host: HTMLElement) {
       const M = this.M, c = host.querySelector('.lv-ctrl'); if (!c) return;
       if (this.host()) {
         const send = () => setTimeout(() => this.send({ t: 'relay', kind: 'spd', data: { set: M!.set, s: $.Live.speed, pz: !$.Live.playing && !($.Live.g && $.Live.g.over) } }), 0);
-        c.querySelectorAll('.lv-speed button, .lv-pause').forEach((b: any) => b.addEventListener('click', send));
+        c.querySelectorAll('.lv-speed button, .lv-pause').forEach((b) => b.addEventListener('click', send));
         const sk = c.querySelector('.lv-skip'); if (sk) sk.addEventListener('click', () => this.send({ t: 'relay', kind: 'skip', data: { set: M!.set } }), true);
         send();
         c.insertAdjacentHTML('beforeend', '<small class="od-ctl-note">배속 · 일시정지는 상대 화면에도 똑같이 적용됩니다</small>');
@@ -2507,7 +2512,7 @@ export function install5() {
     },
     // 다른 탭을 보는 동안에는 중계 화면(애니메이션)이 멈춘다 → 상대가 이미 경기를 다 봤으면 결과로 바로 넘긴다 (다음 세트가 안 넘어가던 원인)
     bgSkip() {
-      const M = this.M; if (!M || (M as any).sub !== 'live' || !document.hidden || !Object.keys((M as any).seen || {}).some((n: any) => +n !== this.slot)) return;
+      const M = this.M; if (!M || (M as any).sub !== 'live' || !document.hidden || !Object.keys((M as any).seen || {}).some((n) => +n !== this.slot)) return;
       const g = $.Live.g, sk = $.Live.el && $.Live.el.querySelector('.lv-skip'); if (g && !g.over && sk) sk.click();
     },
     liveApply() {
@@ -2520,9 +2525,9 @@ export function install5() {
     },
     liveStop() { try { $.Live.playing = false; clearInterval($.Live.timer); cancelAnimationFrame($.Live.raf); } catch (e: any) {} },
     // 세트 끝: 방장 결과가 있으면 그것으로 기록
-    liveOver(g: any) {
+    liveOver(g: Game) {
       const M = this.M; if (!M || (M as any).S !== g.S) return;
-      const game = (M as any).series.games.find((x: any) => x.game === g.S.game); if (!game) return;
+      const game = (M as any).series.games.find((x: DraftState) => x.game === g.S.game); if (!game) return;
       if (!game.result) {
         const local = +g.S.teams[g.over.win].slice(3), hr = (M as any).hostRes[(M as any).set], win = hr ? hr.win : local;
         game.result = { ...$.Season.gameResult(g), win: 'ol-' + win }; (M as any).diff = !!(hr && hr.win !== local);
@@ -2533,7 +2538,7 @@ export function install5() {
       this.liveStop(); this.resDraw();
       const fin = this.over(); if (fin && !(M as any).done) { (M as any).done = true; this.record(fin); }
     },
-    record(w: any) { try { const F = Fantasy.F(); const r = (F.duel ||= { w: 0, l: 0 }); if (w === this.slot) r.w++; else r.l++; } catch (e: any) {} },
+    record(w: number) { try { const F = Fantasy.F(); const r = (F.duel ||= { w: 0, l: 0 }); if (w === this.slot) r.w++; else r.l++; } catch (e: any) {} },
     resDraw() {
       const M = this.M; if (!M || (M as any).sub !== 'res') return; this.topDraw();
       let ov = $.Live.el && $.Live.el.isConnected && $.Live.el.querySelector('.lv-over');
@@ -2566,14 +2571,14 @@ export function install5() {
   Online.metaStart = function () {
     if (this.host()) {
       const T = $.MetaView.roleTiers(), tiers = Object.fromEntries(Object.entries(T).map(([r, L]: any) => [r, L.map((x: any) => [x.c, x.t])])), pow: Dict = {};
-      try { $.Champions.list.forEach((ch: any) => { const a = $.Patch.adj(ch.id); if (a) pow[ch.id + '|'] = Math.round(a * 1e4) / 1e4; $.G.ROLES.forEach((r: any) => { const v = $.Patch.pow ? $.Patch.pow(ch.id, r) : 0; if (v) pow[ch.id + '|' + r] = Math.round(v * 1e4) / 1e4; }); }); } catch (e: any) {}
+      try { $.Champions.list.forEach((ch: any) => { const a = $.Patch.adj(ch.id); if (a) pow[ch.id + '|'] = Math.round(a * 1e4) / 1e4; $.G.ROLES.forEach((r) => { const v = $.Patch.pow ? $.Patch.pow(ch.id, r) : 0; if (v) pow[ch.id + '|' + r] = Math.round(v * 1e4) / 1e4; }); }); } catch (e: any) {}
       this.meta = tiers; this.pow = pow; this.send({ t: 'relay', kind: 'meta', data: { tiers, pow } });
     }
     this.timeline(Date.now());
   };
   // 무대: 틀은 그대로 두고 가운데 칸(.ols-body)만 단계 · 세트가 바뀔 때 새로 만든다 (밴픽 · 관전 화면이 채팅 때문에 다시 그려지지 않게)
   //   vs · title · meta · ready는 React가 칸을 채우고, 밴픽 · 전술 · 중계 · 결과는 여기서 채운다 (결과는 중계 화면 위에 뜨므로 같은 칸)
-  Online.stageDraw = function (force: any) {
+  Online.stageDraw = function (force?: boolean) {
     const fresh = !this.stage || !document.body.contains(this.stage);
     if (fresh) {
       this._st = openOnlineStage(this); this.stage = this._st.el; document.body.classList.add('ol-live');
@@ -2597,14 +2602,14 @@ setInterval(() => Ranking.tick(), Ranking.EVERY);
 setTimeout(() => Ranking.tick(), 30000);   // 켠 뒤 30초에 한 번 (예전에는 첫 업로드까지 5분 — 짧게 하고 끄면 갱신이 안 됐다)
 document.addEventListener('visibilitychange', () => { if (document.hidden) Ranking.tick(true); });   // 다른 탭으로 가거나 창을 닫기 전에도
 // 대련이 끝나면 바로 올린다
-if (typeof Online !== 'undefined' && Online.record) { const rec = Online.record.bind(Online); Online.record = function (w: any) { rec(w); setTimeout(() => Ranking.tick(), 500); }; }
+if (typeof Online !== 'undefined' && Online.record) { const rec = Online.record.bind(Online); Online.record = function (w: number) { rec(w); setTimeout(() => Ranking.tick(), 500); }; }
 // 로그인하면 바로 한 번 올린다
 if (typeof $.Cloud !== 'undefined' && $.Cloud.sub) { let was: any = null; $.Cloud.sub(() => { const m = $.Cloud.member(); if (m && was === false) setTimeout(() => Ranking.tick(), 1500); was = m; }); }
 
 // 모드 안 랭킹 화면 (커리어 > 랭킹 · 판타지 > 랭킹): 창을 띄우지 않고 화면에 바로 순위표 (지금 모드 순위표만)
-Ranking.page = function (el: any, def: any) { showRanking(el, Ranking, Ranking.on() ? Ranking.board(def) : def); };
-$.Views['career-ranking'] = (el: any) => Ranking.page(el, 'career');
-$.Views['fantasy-ranking'] = (el: any) => Ranking.page(el, 'fz_value');
+Ranking.page = function (el: HTMLElement, def: string) { showRanking(el, Ranking, Ranking.on() ? Ranking.board(def) : def); };
+$.Views['career-ranking'] = (el: HTMLElement) => Ranking.page(el, 'career');
+$.Views['fantasy-ranking'] = (el: HTMLElement) => Ranking.page(el, 'fz_value');
 }
 // js/wallet.js 자리
 export function install7() {
@@ -2695,7 +2700,7 @@ export function install9() {
     await r0.call(this);
     const F = this.F(); if (!F || !FzVer.on()) return;
     F._wq = [];
-    const t = $.App.db && $.App.db.teams.find((x: any) => x.id === F.team);
+    const t = $.App.db && $.App.db.teams.find((x) => x.id === F.team);
     try {
       if (t && t.league) await FzSrv.call('fz_league', { p_league: t.league });
       await FzSrv.call('fz_cards_add', { p_cards: (F.cards || []).map((c: any) => ({ u: c.uid, id: c.id, k: FzVer.kind(c) })) });
@@ -2765,7 +2770,7 @@ export function install11() {
   // 결과 보내기
   if (Online.record) {
     const rec0 = Online.record;
-    Online.record = function (w: any) {
+    Online.record = function (w: number) {
       const r = rec0.call(this, w);
       try {
         const key = `${this.code}:${this.room && this.room.seed}`, opp = this._oppUid;

@@ -38,7 +38,7 @@ export function CardProfile({ data: { x, card, attrs, base, max, yy, traits, poo
           <div className="ip-sfx"><b>카드 시즌 효과</b>{(icon ? Packs.SEASON_FX.icon : rs ? Packs.SEASON_FX.rs : Packs.SEASON_FX.live).map((t: string) => <span key={t}>{t}</span>)}</div></div></div>
       </div></div><p className="ip-tag">카드를 눌러 뒤집기</p></div>
       <div className="ip-right">
-        <Head badge={badge} league={icon ? `${x.league} 레전드` : `${(x.team || {}).short || ''} · ${x.league || ''}`} x={x} sub={G.ROLE_KO[x.role]} small={x.lv ? `${x.lv}강` : 'OVR'} />
+        <Head badge={badge} league={icon ? `${x.league} 레전드` : `${(x.team || {}).short || ''} · ${x.league || ''}`} x={x} sub={G.ROLE_KO[x.role]!} small={x.lv ? `${x.lv}강` : 'OVR'} />
         <div className="ip-attrs">{['physical', 'macro', 'mental'].map(g => <Group key={g}>{group(g, groups[g].label, groups[g].keys)}</Group>)}{group('role', '포지션 특화', Attributes.role[x.role])}</div>
         <h4 className="ip-h">특성</h4>
         <div className="ip-traits">{traits.map((t, i) => <Trait key={i} icon={t.icon || '★'} name={t.name} desc={t.desc} />)}{x.trait && <Trait icon={x.trait.icon || '✦'} name={x.trait.name} desc={x.trait.desc || ''} />}</div>

@@ -1,4 +1,5 @@
 // 시상 포스터(뉴스 카드 · 기사) · 올프로 감독 투표 용지 · AP26 선수 투표. 계산과 규칙은 ui/pages.ts AwardPost · Vote
+import type { Player } from '../../../types/game';
 import { useEffect, type CSSProperties } from 'react';
 import { useGame, useRedraw, type Game } from '../game';
 import { cx, Img, LoginButtons, RoleIcon, TeamLogo } from '../common';
@@ -11,7 +12,7 @@ const Logo = ({ team, className = 'awp-lg' }: { team: Game; className?: string }
 /** 시상 포스터. aw: { k 종류, y 해, i 올프로 몇 번째 팀, ids 선수, tm 팀, label }. size 'sm': 뉴스 카드 */
 export function AwardPoster({ aw, size = '' }: { aw: Game; size?: string }) {
   const { AwardPost, G, Player } = useGame(), [en, ko] = AwardPost.TITLE[aw.k] || ['AWARD', '시상'], year = `${aw.y || ''} LCK`, ids: string[] = aw.ids || [];
-  const find = (id: string) => { const h = Player.find(id); return { p: h ? h.p : { name: id }, t: h && h.t }; };
+  const find = (id: string) => { const h = Player.find(id); return { p: h ? h.p : { name: id } as Player, t: h && h.t }; };
   if (aw.k === 'allpro') {
     const n = aw.i || 0;
     return (

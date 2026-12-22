@@ -1,0 +1,387 @@
+{
+  "src/core/env.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/draft/ai.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 98
+    }
+  },
+  "src/draft/style.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/draft/types.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/engine/base/champstats.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 29
+    }
+  },
+  "src/engine/base/kits.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/engine/base/lines.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/engine/base/skills.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 16
+    }
+  },
+  "src/engine/base/spells.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 15
+    }
+  },
+  "src/engine/combat/champs3.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 42
+    }
+  },
+  "src/engine/combat/combat3.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 55
+    }
+  },
+  "src/engine/combat/items-past.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/engine/combat/items3.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    }
+  },
+  "src/engine/combat/kit3.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 123
+    }
+  },
+  "src/engine/combat/kits-a.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 235
+    }
+  },
+  "src/engine/combat/kits-bcde.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 398
+    }
+  },
+  "src/engine/combat/kits-fghij.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 447
+    }
+  },
+  "src/engine/combat/kits-kl.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 415
+    }
+  },
+  "src/engine/combat/kits-mno.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 281
+    }
+  },
+  "src/engine/combat/kits-pqr.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 281
+    }
+  },
+  "src/engine/combat/kits-s.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 334
+    }
+  },
+  "src/engine/combat/kits-tuv.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 403
+    }
+  },
+  "src/engine/combat/kits-wxyz.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 291
+    }
+  },
+  "src/engine/flow/commentary.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 21
+    }
+  },
+  "src/engine/flow/core/comment.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/engine/flow/core/jungle.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/engine/flow/core/objectives.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/engine/flow/core/position.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/engine/flow/core/recall.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/engine/flow/core/setup.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 14
+    }
+  },
+  "src/engine/flow/core/shop.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 28
+    }
+  },
+  "src/engine/flow/core/step.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/engine/flow/core/structures.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/engine/flow/core/v3.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/engine/flow/objcall.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/engine/flow/sim2.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 79
+    }
+  },
+  "src/engine/flow/waves.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 28
+    }
+  },
+  "src/engine/globals.d.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/engine/index.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/engine/types.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 15
+    }
+  },
+  "src/engine/vision.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/game/away.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 19
+    }
+  },
+  "src/game/base.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 31
+    }
+  },
+  "src/game/club.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 91
+    }
+  },
+  "src/game/contract.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 182
+    }
+  },
+  "src/game/core.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 176
+    }
+  },
+  "src/game/fame.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 17
+    }
+  },
+  "src/game/fantasy.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 880
+    }
+  },
+  "src/game/finance.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 49
+    }
+  },
+  "src/game/growth.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 27
+    }
+  },
+  "src/game/life.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 39
+    }
+  },
+  "src/game/market.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 61
+    }
+  },
+  "src/game/mastery.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 84
+    }
+  },
+  "src/game/meta.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 278
+    }
+  },
+  "src/game/neg.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 105
+    }
+  },
+  "src/game/news.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 53
+    }
+  },
+  "src/game/people.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 238
+    }
+  },
+  "src/game/records.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 86
+    }
+  },
+  "src/game/recruit.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 229
+    }
+  },
+  "src/game/replay.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 19
+    }
+  },
+  "src/game/save.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 117
+    }
+  },
+  "src/game/season.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 252
+    }
+  },
+  "src/game/squad.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 89
+    }
+  },
+  "src/game/staff.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 34
+    }
+  },
+  "src/game/transfer.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 131
+    }
+  },
+  "src/game/world.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 168
+    }
+  },
+  "src/legacy/index.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/legacy/intl.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    }
+  },
+  "src/legacy/items.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/legacy/mode.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/legacy/source.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/legacy/timeline.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/types/game.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 44
+    }
+  },
+  "src/ui/pages.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 397
+    }
+  },
+  "src/ui/shell.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 205
+    }
+  },
+  "src/ui/title.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 107
+    }
+  },
+  "src/ui/updates.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 11
+    }
+  }
+}

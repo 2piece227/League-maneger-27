@@ -1,4 +1,5 @@
 // 커리어: 감독 프로필 · 평판 · 커리어 기록 · 다른 팀 보기(이력서). 계산은 game/core.ts Career · Manager
+import type { Team } from '../../../types/game';
 import { Fragment, useState, type ReactNode } from 'react';
 import { CardHead, cx, dots, EmptyRow, Face, Flag, Meter, OldHtml, Ovr, PageHead, RoleIcon, Seg, Stars, TeamLogo, useScrollTo } from '../common';
 import { useGame, useRedraw, type Game } from '../game';
@@ -17,7 +18,7 @@ export function ProfilePage({ career }: { career: Game }) {
   const { App, Draft, Faces, G, Manager, Schedule } = useGame(), redraw = useRedraw();
   const S = career.stats(), year = String(Schedule.season()), cur = S.years.find((r: Game) => r.y === year) || { w: 0, l: 0 };
   const m = career.m(), t = career.team(), c = career.contract(m, t), bg = Manager.BACKGROUNDS[m.background.type], out = App.state.unemployed;
-  const age = Manager.age(m, career.today()), ageText = age != null ? age + '세' : '나이 미상', teamOf = (id: string) => Schedule.team(id) || {};
+  const age = Manager.age(m, career.today()), ageText = age != null ? age + '세' : '나이 미상', teamOf = (id: string): Partial<Team> => Schedule.team(id) || {};
   const tactic = (Object.entries(App.state.tacUse || {}) as [string, number][]).sort((a, b) => b[1] - a[1])[0];
   const pickPhoto = () => { const me = App.state.manager; if (me) Faces.pick('감독 사진', me.photo || '', (url: string) => { if (url) me.photo = url; else delete me.photo; redraw(); }); };
   return (

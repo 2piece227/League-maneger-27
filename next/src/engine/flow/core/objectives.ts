@@ -10,20 +10,20 @@ export const objectivesPart = (env: Dict) => {
 
     // ---------- 오브젝트 ----------
     // 오브젝트 우선순위 (+1 우선 · 0 · -1 양보)
-    objPri(g: Game, k: any, o: any) { const x = g.side[k]!.ins.obj; if (x === 'bal') return 0; const top = o === 'grubs' || o === 'herald' || o === 'baron'; return x === 'top' ? (top ? 1 : -1) : (top ? (o === 'baron' ? 0 : -1) : 1); },
+    objPri(g: Game, k: string, o: string) { const x = g.side[k]!.ins.obj; if (x === 'bal') return 0; const top = o === 'grubs' || o === 'herald' || o === 'baron'; return x === 'top' ? (top ? 1 : -1) : (top ? (o === 'baron' ? 0 : -1) : 1); },
     elder(g: Game) { return g.side.B!.drag.length >= 4 || g.side.R!.drag.length >= 4; },
     // 오브젝트가 나오기 전 대기 자리: 둥지 입구에서 강 쪽으로. 둥지가 있는 쪽 팀은 입구 바로 앞, 건너편 팀은 강 건너 자기 정글 입구 (벽 뒤 X, 붙어 서면 생성 전부터 싸움이 난다)
-    objWait(o: any, k: any, off: any) {
+    objWait(o: string, k: string, off?: number[]) {
       const pit = Rift.pos(this.PIT[o]), door = Rift.MOUTH[this.PIT[o]] || pit, dx = door[0] - pit[0], dy = door[1] - pit[1], L = DMath.hypot(dx, dy) || 1, ox = dx / L, oy = dy / L, f = this.fountain(k);
       const mine = (f[0] - door[0]) * ox + (f[1] - door[1]) * oy <= 0, o2 = off || [0, 0];
-      const at = (d: any) => Rift.snap(this.clampP([door[0] + ox * d + o2[0] * .7, door[1] + oy * d + o2[1] * .7]), 1);
+      const at = (d: number) => Rift.snap(this.clampP([door[0] + ox * d + o2[0]! * .7, door[1] + oy * d + o2[1]! * .7]), 1);
       if (mine) return at(1.5);
       if (this.V35) return at(5);   // v3.5: 두 팀이 입구에서 같은 거리만큼. 예전에는 블루의 바론 · 전령 대기 자리만 자기 블루버프 옆이었다 (둥지까지 18, 레드는 7.5 — 피드백)
       for (let d = 12; d > 5; d -= 1) { const q = at(d); if (Rift.los(q, door)) return q; }   // 건너편 팀: 입구가 보이는(벽에 안 가린) 가장 먼 강가
       return at(5);
     },
-    objUp(g: Game, o: any) { const ob = g.obj[o]; return ob.at && g.t >= ob.at && (!ob.until || g.t < ob.until); },
-    baronCall(g: Game, k: any) {
+    objUp(g: Game, o: string) { const ob = g.obj[o]; return ob.at && g.t >= ob.at && (!ob.until || g.t < ob.until); },
+    baronCall(g: Game, k: string) {
       if (!this.objUp(g, 'baron')) return false;
       const deadO = g.pl.filter((p: MatchPlayer) => p.side !== k && p.dead).length, deadK = g.pl.filter((p: MatchPlayer) => p.side === k && p.dead).length;
       const m = this.min(g), lead = this.lead(g, k);

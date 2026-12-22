@@ -1,7 +1,8 @@
 // 타입 검사 켬 (4단계 정리: 경기 상태 Game · 선수 MatchPlayer · 교전 Fight는 engine/types.ts, 나머지 인자는 아직 any) — core.ts에서 나눈 구역 (4단계 정리). 속성 순서는 core.ts의 corePart이 정한다
+import type { DraftState } from '../../../draft/types';
 import { DMath } from '../../../core/dmath';
 import { part } from '../../types';
-import type { Game, MatchPlayer, Fight, Dict } from '../../types';
+import type { Game, MatchPlayer, Fight, Dict, Pt } from '../../types';
 
 export const v3Part = (env: Dict) => {
   const { Sim, Sim2, Sim3, Rift, Vision, JunglePet, Spells, Kits, Skills, Patch, CStats, Draft, Stats, Coach, Style, Player, Cond, Lines, Rivalry, Schedule, Season, Traits, Mastery, Champions } = env;
@@ -9,20 +10,20 @@ export const v3Part = (env: Dict) => {
 
     // ---------- v3 한 벌 (여러 파일이 겹겹이 덮던 것을 한 곳에) ----------
     //   create: 패치 덮어쓰기(patch.js) → 기본 → 와드(vision.js) → 소환사 주문(spells.js) → v2 · v3 준비(engine2.js)
-    create(S: any, n: any) {
+    create(S: DraftState, n: number) {
       try { Patch.overlay(); } catch (e) { console.warn('[patch]', e); }
-      const g = ((S: any, gameNo: any) => {
+      const g = ((S: DraftState, gameNo: number) => {
       this.T = 0;   // 전역 경기 시각: 직전 경기 끝 시각이 남아 있으면 올인 · 유체화 판단이 달라져, 같은 밴픽도 결과가 바뀌었음 (온라인 대련 결과 불일치 원인, 2026-12-10)
       Rift.init();
       const r = this.rng(S.id + ':sim'), g = { t: 0, r, S, over: null, feed: [], comm: [], ev: [], kills: [], fx: [], calm: 0 } as unknown as Game;
       if (S.tone0) g.tone = S.tone0; // 서버 다시 돌리기: 브라우저가 남긴 분위기 값을 그대로 씀 (브라우저에는 없음)
       g.side = {};
-      ['B', 'R'].forEach((k: any) => {
+      ['B', 'R'].forEach((k) => {
         const t = Draft.side(S, k), co = Draft.coach(t), picks = S.picks[k];
-        let syn = 0; picks.forEach((a: any, i: any) => picks.slice(i + 1).forEach((b: any) => { const q = Stats.synergy(a.role, a.c, b.role, b.c); if (q) syn += q.wr - .5; }));
+        let syn = 0; picks!.forEach((a, i: number) => picks!.slice(i + 1).forEach((b) => { const q = Stats.synergy(a.role, a.c, b.role, b.c); if (q) syn += q.wr - .5; }));
         g.side[k] = { k, t, coach: Coach.tacticFor(t, S.series && S.series.key, S.series && S.series.bo), ct: Coach.team(t), kills: 0,   // 전술 능력치 (js/coaches.js)
           syn, fit: Draft.fitTotal(S, k) || 50, form: (r() - .5) * 2,   // 그날의 작은 흔들림. 선수 컨디션 · 팀합 · 소통은 js/condition.js
-          tac: (S.tactics[k] || {}).team || 'bal', comp: Style.comp(picks.map((x: any) => x.c)),
+          tac: (S.tactics[k] || {}).team || 'bal', comp: Style.comp(picks!.map((x) => x.c)),
           towers: { top: 3, mid: 3, bot: 3 }, inhib: { top: 1, mid: 1, bot: 1 }, nexusT: 2, down: 0,
           thp: { top: [1, 1, 1], mid: [1, 1, 1], bot: [1, 1, 1] }, ihp: { top: 1, mid: 1, bot: 1 }, ntp: [1, 1], nxhp: 1,
           drag: [], grubs: 0, herald: 0, baron: 0, baronUntil: 0, push: null, reset: -999, jstart: r() < .5 ? 'top' : 'bot', ins: Draft.insOf(S.tactics[k]) };
@@ -31,15 +32,15 @@ export const v3Part = (env: Dict) => {
         g.side[k].focus = g.side[k].ins.focus !== 'none' ? g.side[k].ins.focus : pl.focus || null;
       });
       g.pl = [];
-      ['B', 'R'].forEach((k: any) => S.picks[k].slice().sort((a: any, b: any) => G.ROLES.indexOf(a.role) - G.ROLES.indexOf(b.role)).forEach((x: any) => {
+      ['B', 'R'].forEach((k) => S.picks[k]!.slice().sort((a, b) => G.ROLES.indexOf(a.role) - G.ROLES.indexOf(b.role)).forEach((x) => {
         const hit = x.pid && Player.find(x.pid), p = hit ? hit.p : { id: 'x' + x.role, name: '공석', ovr: 55 }, boost = ((S.series && S.series.boost) || {})[p.id] || 0;   // 라커룸에서 들은 말 (다음 세트만)
         const ms = Draft.mast(p, x.c);
         g.pl.push({ side: k, role: x.role, c: x.c, p, name: p.name, ovr: (p.ovr || 60) + boost + (hit ? Cond.ovr(p) : 0), patch: typeof Patch !== 'undefined' ? (Patch.pow ? Patch.pow(x.c, x.role) : Patch.adj(x.c)) : 0, m: ms.m, sig: ms.sig, meta: Draft.meta(x.c), st: Style.of(x.c), curve: Stats.curve(x.c),
           k: 0, d: 0, a: 0, cs: 0, gold: 500, spent: 0, inv: [], wards: 0, trinket: null, build: Stats.build(x.c, x.role),
-          tp: x.role === 'TOP' || (x.role !== 'JGL' && x.role !== 'SUP' && Stats.tp(x.c)), tpReady: 0, lvl: 1, hp: 1, dead: 0, pos: [...this.fountain(k)], trail: null, warp: 0,
+          tp: x.role === 'TOP' || (x.role !== 'JGL' && x.role !== 'SUP' && Stats.tp(x.c)), tpReady: 0, lvl: 1, hp: 1, dead: 0, pos: [...this.fountain(k)] as Pt, trail: null, warp: 0,
           recall: 0, lastBack: 0, jq: [], cleared: false, roam: 0, roamTo: null, off: [this.OFF[x.role][0] * (k === 'B' ? 1 : -1) + (r() - .5), this.OFF[x.role][1] * (k === 'B' ? 1 : -1) + (r() - .5)], goal: null, hold: null, tpCh: null, tac: ((S.tactics[k] || {}).roles || {})[x.role] });
       }));
-      ['B', 'R'].forEach((k: any) => { g.side[k]!.team = Cond.team(g.side[k]!.t, g.pl.filter((p: MatchPlayer) => p.side === k && !String(p.p.id).startsWith('x')).map((p: MatchPlayer) => p.p)); });   // 팀합 + 소통
+      ['B', 'R'].forEach((k) => { g.side[k]!.team = Cond.team(g.side[k]!.t, g.pl.filter((p: MatchPlayer) => p.side === k && !String(p.p.id).startsWith('x')).map((p: MatchPlayer) => p.p)); });   // 팀합 + 소통
       g.pl.forEach((p: MatchPlayer) => { const o = g.pl.find((q: MatchPlayer) => q.side !== p.side && q.role === p.role); p.mu = o ? Stats.matchup(p.role, p.c, o.c) : { wr: .5, gd: 0, g: 0 }; });
       this.traitsIn(g, S);
       // 사거리 · 이동 속도 · 마나: 챔피언별 실제 스탯 (js/champstats.js). 데이터가 없으면 유형 기본값
@@ -90,37 +91,37 @@ export const v3Part = (env: Dict) => {
       g.pl.forEach((p: MatchPlayer) => {
         if (p.tpCh && g.t >= p.tpCh.at) { p.pos = p.tpCh.to; p.trail = [p.pos]; p.warp = g.t; p.tpCh = null; p.rt = null; }
         if (p.dead && g.t >= p.dead) { p.dead = 0; this.atBase(g, p, m); }
-        if (p.dead) { if (p.dead - g.t > 0 && this.dist(p.pos, this.fountain(p.side)) > .1) { p.pos = [...this.fountain(p.side)]; p.trail = [p.pos]; p.warp = g.t; } return; }
+        if (p.dead) { if (p.dead - g.t > 0 && this.dist(p.pos, this.fountain(p.side)) > .1) { p.pos = [...this.fountain(p.side)] as Pt; p.trail = [p.pos]; p.warp = g.t; } return; }
         if (p.recall && g.t >= p.recall) { p.recall = 0; this.atBase(g, p, m); }
       });
       // 이동: 목적지(10초마다 정함) 또는 잠깐의 교전·후퇴 지점으로, 1초에 SPEED/10. 서 있을 때는 제자리에서 조금씩 움직인다
-      g.pl.forEach((p: MatchPlayer, i: any) => {
+      g.pl.forEach((p: MatchPlayer, i) => {
         if (p.dead || p.recall || p.tpCh || p.warp === g.t) return;
         if (p.hold && p.hold.until <= g.t) p.hold = null;
         if (p.gl && !p.hold && !dec) { const ng = this.laneSpot(g, p, m, p.gl), dg = this.dist(ng, p.goal); if (dg > 2.5 && !(dg > 6 && this.dist(p.pos, p.goal) > 2)) p.goal = ng; }   // v3: 작은 흔들림은 무시, 크게 튀는 갱신은 닿은 뒤에   // 라이너는 웨이브를 따라 움직인다
         let to = p.hold ? p.hold.to : p.goal; if (!to) return;
         // v3: 방금 피한 적 쪽으로 가는 길이면 그 자리에서 기다린다 (거리를 지킨다)
-        if (p.shy && !p.hold) { if (p.shy.until <= g.t || g.fights.some((f: any) => f.mem.has(p))) p.shy = null; else { const ds = this.dist(p.pos, p.shy.at); if (ds < 14 && this.dist(to, p.shy.at) < ds) to = p.pos; } }
+        if (p.shy && !p.hold) { if (p.shy.until <= g.t || g.fights.some((f) => f.mem.has(p))) p.shy = null; else { const ds = this.dist(p.pos, p.shy.at); if (ds < 14 && this.dist(to, p.shy.at) < ds) to = p.pos; } }
         // v3: 포탑 사거리에 막혀 포기한 목적지(p.ban)는 15초 동안 그 앞(30초는 제자리에 오래 서 있는 장면이 늘었다)(우리 쪽으로 9칸)에서 기다린다 — 막힘 → 억지 통과 → 밀려남을 되풀이하던 것
         if (p.ban && !p.hold) { if (p.ban.until <= g.t) p.ban = null; else if (this.dist(to, p.ban.at) < 6) to = p.ban.wait; }
         to = this.safeTo(g, p, to);   // 포탑 사거리 안으로는 웨이브가 있을 때 · 다이브 때만
-        if (this.dist(p.pos, to) < 2.5 && !(p.hold && p.fmt && g.fights.some((f: any) => f.id === p.fmt))) to = this.clampP([to[0] + DMath.sin((g.t + i * 13) / 6) * 1.1, to[1] + DMath.cos((g.t + i * 7) / 8) * 1.1]);
+        if (this.dist(p.pos, to) < 2.5 && !(p.hold && p.fmt && g.fights.some((f) => f.id === p.fmt))) to = this.clampP([to[0] + DMath.sin((g.t + i * 13) / 6) * 1.1, to[1] + DMath.cos((g.t + i * 7) / 8) * 1.1]);
         // 싸우지 않는 상대와는 몸이 겹치지 않게: 2.6 안에 들어오면 비켜 간다 (그대로 뚫고 지나가지 않는다)
-        if (this.AVOID !== false && !g.fights.some((f: any) => f.mem.has(p))) {
-          const e = g.pl.filter((q: MatchPlayer) => q.side !== p.side && !q.dead && !q.recall && !g.fights.some((f: any) => f.mem.has(q)) && this.dist(q.pos, p.pos) < 4).sort((a: any, b: any) => this.dist(a.pos, p.pos) - this.dist(b.pos, p.pos))[0];
+        if (this.AVOID !== false && !g.fights.some((f) => f.mem.has(p))) {
+          const e = g.pl.filter((q: MatchPlayer) => q.side !== p.side && !q.dead && !q.recall && !g.fights.some((f) => f.mem.has(q)) && this.dist(q.pos, p.pos) < 4).sort((a, b) => this.dist(a.pos, p.pos) - this.dist(b.pos, p.pos))[0];
           const d = e && (this.dist(e.pos, p.pos) || .1), face = e && this.laneMate(p, e);
           // 라인에서 마주 선 상대: 사거리만큼 떨어져 선다 (같은 자리에 겹쳐 서지 않는다) — 모자란 만큼만 한 발 물러난다
           //   라인을 지키고 있을 때만 (목적지가 가까울 때). 다른 곳으로 가는 중이면 아래처럼 비켜 간다 — 둘이 마주 선 채 벽 쪽으로 밀려 몇 분씩 멈추던 원인
-          if (e && face && this.dist(to, p.pos) < 6) { if (d < 3.6) to = this.clampP([p.pos[0]! + (p.pos[0]! - e.pos[0]!) / d * (3.8 - d), p.pos[1]! + (p.pos[1]! - e.pos[1]!) / d * (3.8 - d)]); }
+          if (e && face && this.dist(to, p.pos) < 6) { if (d < 3.6) to = this.clampP([p.pos[0] + (p.pos[0] - e.pos[0]) / d * (3.8 - d), p.pos[1] + (p.pos[1] - e.pos[1]) / d * (3.8 - d)]); }
           else if (e && d < 3.2) {
             // 비켜 가기: 튕겨 나갔다 돌아오지 않고, 가려던 쪽으로 상대를 끼고 돈다. 목적지가 상대 바로 옆이면 그 자리에 선다 (너무 붙었으면 한 발만 뗀다)
-            const ax = (p.pos[0]! - e.pos[0]!) / d, ay = (p.pos[1]! - e.pos[1]!) / d, tx = to[0] - p.pos[0]!, ty = to[1] - p.pos[1]!, tl = DMath.hypot(tx, ty) || 1;
-            if (this.dist(to, e.pos) < 3.2) to = d < 2.7 ? this.clampP([p.pos[0]! + ax * (2.9 - d), p.pos[1]! + ay * (2.9 - d)]) : p.pos;
-            else if (tx * -ax + ty * -ay > 0 || d < 2.7) { const sd = (tx * -ay + ty * ax) >= 0 ? 1 : -1, out = d < 2.7 ? 1 : .25; to = this.clampP([p.pos[0]! + (-ay * sd + ax * out) * 3, p.pos[1]! + (ax * sd + ay * out) * 3]); }
+            const ax = (p.pos[0] - e.pos[0]) / d, ay = (p.pos[1] - e.pos[1]) / d, tx = to[0] - p.pos[0], ty = to[1] - p.pos[1], tl = DMath.hypot(tx, ty) || 1;
+            if (this.dist(to, e.pos) < 3.2) to = d < 2.7 ? this.clampP([p.pos[0] + ax * (2.9 - d), p.pos[1] + ay * (2.9 - d)]) : p.pos;
+            else if (tx * -ax + ty * -ay > 0 || d < 2.7) { const sd = (tx * -ay + ty * ax) >= 0 ? 1 : -1, out = d < 2.7 ? 1 : .25; to = this.clampP([p.pos[0] + (-ay * sd + ax * out) * 3, p.pos[1] + (ax * sd + ay * out) * 3]); }
           }
         }
         const dv = (p.dash >= g.t && p.hold ? v * this.KIND[p.kind].dash : v) * (p.msF || 1); p.budget = dv; p.dv = dv;   // 감사(audit)용: 이번 초에 실제로 허용된 이동 거리 (이동 뒤 가속이 풀려도 오탐하지 않게)
-        if (Sim2.MV3 !== false && g.fights.some((f: any) => f.mem.has(p))) { p.mv3 = { to, dv, n: 0 }; return; }   // v3: 싸움 중 걸음은 0.25초 틱 안에서 나눠 걷는다 (Sim2.step3)
+        if (Sim2.MV3 !== false && g.fights.some((f) => f.mem.has(p))) { p.mv3 = { to, dv, n: 0 }; return; }   // v3: 싸움 중 걸음은 0.25초 틱 안에서 나눠 걷는다 (Sim2.step3)
         const was = p.pos; this.walk(p, to, dv);
         // 지나가는 길이라도 포탑 사거리는 밟지 않는다. 막히면 사거리를 피해 돌아가는 길로 (예전에는 매초 되돌리기만 해서 몇 분씩 제자리에 서 있었다 — 베타 제보)
         //   두 포탑 사거리 사이에 갇혀 피해 갈 길이 없으면 3초 뒤에는 사거리 가장자리를 스치며 빠져나간다 (4초)
@@ -144,11 +145,11 @@ export const v3Part = (env: Dict) => {
       if (g.t % 4 === 0 && !g.over) this.pickOff(g, m);
       if (dec && !g.over) this.decide(g, m);
       g.fx = g.fx.filter((f: any) => g.t - f.t <= (f.dur || 2));
-      if (prev) g.pl.forEach((p: MatchPlayer, i: any) => {
+      if (prev) g.pl.forEach((p: MatchPlayer, i) => {
         const d = this.dist(prev[i], p.pos);
         if (d > Math.max(p.dv || 0, v * (p.msF || 1) * (p.dash >= g.t - 1 ? this.KIND[p.kind].dash : 1)) + .6 && p.warp !== g.t && !p.dead) this.audit.push(`${this.clock(g.t)} 순간 이동 ${p.name} ${prev[i]!.map(Math.round)} → ${p.pos.map(Math.round)} (${d.toFixed(1)})`);
-        if (!p.dead && Rift.wall(p.pos)) this.audit.push(`${this.clock(g.t)} 벽 안 ${p.name} ${p.pos.map((v: any) => v.toFixed(1))}`);
-        if (p.pos[0]! < 2 || p.pos[0]! > 98 || p.pos[1]! < 2 || p.pos[1]! > 98) this.audit.push(`${this.clock(g.t)} 맵 밖 ${p.name} ${p.pos.map(Math.round)}`);
+        if (!p.dead && Rift.wall(p.pos)) this.audit.push(`${this.clock(g.t)} 벽 안 ${p.name} ${p.pos.map((v) => v.toFixed(1))}`);
+        if (p.pos[0] < 2 || p.pos[0] > 98 || p.pos[1] < 2 || p.pos[1] > 98) this.audit.push(`${this.clock(g.t)} 맵 밖 ${p.name} ${p.pos.map(Math.round)}`);
         if (!p.dead && m < 12 && dec && this.dist(p.pos, this.fountain(this.other(p.side))) < 22) this.audit.push(`${this.clock(g.t)} 초반 상대 본진 ${p.name} ${p.pos.map(Math.round)}`);
       });
     })(g);
@@ -156,10 +157,10 @@ export const v3Part = (env: Dict) => {
       if (!g.over) Sim3.tick(g);
     },
     //   decide (10초): 수행력 다시 계산(tick10) → 기본 → 시야(Vision.tick) → 정글 펫(skills.js)
-    decide(g: Game, m: any) {
+    decide(g: Game, m: number) {
       Sim3.tick10(g, m);
-      ((g: Game, m: any) => {
-      ['B', 'R'].forEach((k: any) => { const s = g.side[k]; if (s!.push && s!.push.until <= g.t) { s!.push = null; s!.reset = g.t; } });
+      ((g: Game, m: number) => {
+      ['B', 'R'].forEach((k) => { const s = g.side[k]; if (s!.push && s!.push.until <= g.t) { s!.push = null; s!.reset = g.t; } });
       g.pl.forEach((p: MatchPlayer) => {
         if (p.dead || p.recall) return;
         const lane = this.LANE_OF[p.role], inLane = p.role !== 'JGL' && p.role !== 'SUP' && this.distLane(p.pos, lane) < 6;
@@ -172,7 +173,7 @@ export const v3Part = (env: Dict) => {
         // 포지션별 경험치 속도(실제 30분 기준 탑·미드 16, 원딜·정글 15, 서폿 13 안팎) + 킬·어시 − 데스. 예전에는 30분이면 모두 18이 됐다
         if (p.xp == null) p.xp = this.XP[(p.lvl || 1) - 1];
         p.lvl = Math.max(p.lvl || 1, this.levelOf(p.xp));   // 경험치로만 (js 위 XP)
-        { const cap = typeof Kits !== 'undefined' ? Kits.hpCap(p, g) : 1; if (this.dist(p.pos, this.fountain(p.side)) < 14) p.hp = cap; else p.hp = Math.min(cap, p.hp + Sim3.regen(p) + (m < 14 && (inLane || (p.role === 'SUP' && this.distLane(p.pos, 'bot') < 6)) ? this.LANE_REGEN : 0) + (this.soul(g, p.side, '바다') ? .06 : 0) + g.side[p.side]!.drag.filter((d: any) => d[0] === '바다').length * .01); }   // 바다 드래곤 · 영혼: 회복   // 크산테 총공세: 체력 상한 65%
+        { const cap = typeof Kits !== 'undefined' ? Kits.hpCap(p, g) : 1; if (this.dist(p.pos, this.fountain(p.side)) < 14) p.hp = cap; else p.hp = Math.min(cap, p.hp + Sim3.regen(p) + (m < 14 && (inLane || (p.role === 'SUP' && this.distLane(p.pos, 'bot') < 6)) ? this.LANE_REGEN : 0) + (this.soul(g, p.side, '바다') ? .06 : 0) + g.side[p.side]!.drag.filter((d: string[]) => d[0] === '바다').length * .01); }   // 바다 드래곤 · 영혼: 회복   // 크산테 총공세: 체력 상한 65%
         this.refresh(p);
         // 라인전 견제 마나는 Sim2.laneTick(라인전 v2)이 맡는다
         if (p.mpMax && this.dist(p.pos, this.fountain(p.side)) < 14) p.mpCur = p.mpMax;
@@ -194,12 +195,12 @@ export const v3Part = (env: Dict) => {
     refresh(p: MatchPlayer) { ((p: MatchPlayer) => { const s = typeof CStats !== 'undefined' && CStats.now(p); p.msF = (s ? Math.max(.85, Math.min(1.25, s.ms / 345)) : 1) * (p._g && this.soul(p._g, p.side, '바람') ? 1.08 : 1); /* 바람 영혼: 이동 속도 */ p.mpMax = s ? s.mpMax : 0; if (p.mpCur == null || p.mpCur > p.mpMax) p.mpCur = p.mpMax; p.mp5 = s ? s.mp5 : 0; })(p); if (p.ghost && p.ghost > (Sim.T ?? 0)) p.msF *= 1.3; },
     // 아래는 판단 엔진(Sim3)으로 넘긴다 (옛 engine2.js가 g.v2면 넘기던 것)
     fightTick(g: Game) { return Sim3.fightTick(g); },
-    tpow(g: Game, k: any, who: any) { return Sim3.tpow(g, k, who); },
-    encounter(g: Game, m: any) { return Sim3.encounter(g, m); },
-    laning(g: Game, m: any) { return Sim3.laning(g, m); },
-    skirmish(g: Game, m: any) { return Sim3.skirmish(g, m); },
+    tpow(g: Game, k: string, who?: MatchPlayer[]) { return Sim3.tpow(g, k, who); },
+    encounter(g: Game, m: number) { return Sim3.encounter(g, m); },
+    laning(g: Game, m: number) { return Sim3.laning(g, m); },
+    skirmish(g: Game, m: number) { return Sim3.skirmish(g, m); },
     ultReady(g: Game, p: MatchPlayer) { return !p.dead && !p.recall && !p.tpCh && p.lvl >= 6 && g.t >= ((p.cd2 || {}).R || 0); },
-    target(g: Game, p: MatchPlayer, m: any) { return Sim3.target(g, p, m, (g: Game, p: MatchPlayer, m: any) => {
+    target(g: Game, p: MatchPlayer, m: number) { return Sim3.target(g, p, m, (g: Game, p: MatchPlayer, m: number) => {
       const s = g.side[p.side];
       // 본진이 뚫리고 있으면 하던 일을 멈추고 막으러 간다 · 상대 본진을 치고 있으면 다 같이 끝내러 간다
       const th = this.threat(g, p.side);
@@ -249,16 +250,16 @@ export const v3Part = (env: Dict) => {
       if (p.role === 'BOT' && setup === '131' && m < 36) return this.laneSpot(g, p, m, 'bot');
       if (p.role === 'BOT' && m < (setup === 'five' ? 18 : p.tac === 'join' ? 18 : p.tac === 'safe' ? 26 : 23) - e3) return this.laneSpot(g, p, m, 'bot');
       if (p.role === 'SUP' && m < 23 - e3) { const ad = g.pl.find((q: MatchPlayer) => q.side === p.side && q.role === 'BOT' && !q.dead); return ad && this.LANE_OF.BOT === 'bot' && ad.goal && this.distLane(ad.goal, 'bot') < 8 ? this.clampP([ad.goal[0] + p.off[0] * .7, ad.goal[1] + p.off[1] * .7]) : this.toward(Rift.pos('DRA'), p.side, 9); }
-      if (p.role === 'JGL' && m < 28 && !Object.keys(g.obj).some((k: any) => g.obj[k].at && g.obj[k].at - g.t < 90 && (!g.obj[k].until || g.t < g.obj[k].until))) return this.jungle(g, p, m);
+      if (p.role === 'JGL' && m < 28 && !Object.keys(g.obj).some((k) => g.obj[k].at && g.obj[k].at - g.t < 90 && (!g.obj[k].until || g.t < g.obj[k].until))) return this.jungle(g, p, m);
       if (p.role === 'MID' && !call) return this.laneSpot(g, p, m, 'mid');
       return this.groupSpot(g, p, m);
     }); },
-    fightAt(g: Game, at: any, radius: any, opt: Dict = {}) { return Sim3.fightAt(g, at, radius, opt, (g: Game, at: any, radius: any, opt: Dict = {}) => {
-      const pick = (k: any) => this.alive(g, k).filter((p: MatchPlayer) => !p.recall && !p.tpCh && !p.fled && this.dist(p.pos, at) <= this.joinR(p, at, radius) && this.reach(p.pos, at, this.joinR(p, at, radius)));
+    fightAt(g: Game, at: number[], radius: number, opt: Dict = {}) { return Sim3.fightAt(g, at, radius, opt, (g: Game, at: number[], radius: number, opt: Dict = {}) => {
+      const pick = (k: string) => this.alive(g, k).filter((p: MatchPlayer) => !p.recall && !p.tpCh && !p.fled && this.dist(p.pos, at) <= this.joinR(p, at, radius) && this.reach(p.pos, at, this.joinR(p, at, radius)));
       const A = pick('B'), Bp = pick('R');
       if (!A.length || !Bp.length) return null;
-      if (g.fights.some((f: any) => this.dist(f.at, at) < 12)) return null;        // 이미 근처에서 싸우는 중
-      if (A.length + Bp.length >= 5 && this.min(g) >= 4) ['B', 'R'].forEach((k: any) => this.alive(g, k).filter((p: MatchPlayer) => p.tp && g.t >= p.tpReady && this.dist(p.pos, at) > 40 && !p.recall && !p.tpCh && g.r() < .55).forEach((p: MatchPlayer) => {
+      if (g.fights.some((f) => this.dist(f.at, at) < 12)) return null;        // 이미 근처에서 싸우는 중
+      if (A.length + Bp.length >= 5 && this.min(g) >= 4) ['B', 'R'].forEach((k) => this.alive(g, k).filter((p: MatchPlayer) => p.tp && g.t >= p.tpReady && this.dist(p.pos, at) > 40 && !p.recall && !p.tpCh && g.r() < .55).forEach((p: MatchPlayer) => {
         this.teleport(g, p, this.toward(at, k, 6));
         this.line(g, 'tp', { p: p.name });
       }));
@@ -272,7 +273,7 @@ export const v3Part = (env: Dict) => {
       let bonus = opt.bonus ? (opt.bonus.side === 'B' ? opt.bonus.v : -opt.bonus.v) : 0;
       // 자기 포탑 근처에서 싸우는 쪽이 유리하다
       // (포탑은 실제로 쏘니까 보정은 작게, 억제기 · 넥서스 앞은 예전대로)
-      ['B', 'R'].forEach((k: any) => { const near = ['top', 'mid', 'bot'].map((l: any) => this.structOf(g, k, l)).filter((st: any) => st.kind !== 'nexus' && this.dist(st.pos, at) < 12); if (near.length) bonus += (near.some((st: any) => st.kind === 'inhib') ? 6 : 3) * (k === 'B' ? 1 : -1); });
+      ['B', 'R'].forEach((k) => { const near = ['top', 'mid', 'bot'].map((l) => this.structOf(g, k, l)).filter((st: any) => st.kind !== 'nexus' && this.dist(st.pos, at) < 12); if (near.length) bonus += (near.some((st: any) => st.kind === 'inhib') ? 6 : 3) * (k === 'B' ? 1 : -1); });
       // 포탑 다이브: 상대가 포탑 밑에 있으면 충분히 유리할 때만 들어간다. 못 들어가는데 상대가 전부 포탑 밑이면 싸움이 안 난다
       const dv = {}, mF = this.min(g);
       for (const k of ['B', 'R']) {
@@ -283,7 +284,7 @@ export const v3Part = (env: Dict) => {
         if (!(dv as Dict)[k] && under.length === foes.length && opt.dive !== o) return null;
       }
       g.calm = g.t + 40;
-      const f: Fight = { id: ++g.fid, at: [...at], r: radius + 4, t0: g.t, bonus, where: opt.where || null, onEnd: opt.onEnd || null, kills: { B: 0, R: 0 }, size: A.length + Bp.length, mem: new Set([...A, ...Bp]), dmg: new Map(), quiet: 0, dive: dv };
+      const f: Fight = { id: ++g.fid, at: [...at] as Pt, r: radius + 4, t0: g.t, bonus, where: opt.where || null, onEnd: opt.onEnd || null, kills: { B: 0, R: 0 }, size: A.length + Bp.length, mem: new Set([...A, ...Bp]), dmg: new Map(), quiet: 0, dive: dv };
       this.form(g, f, [...A, ...Bp]);
       g.fights.push(f);
       g.fx.push({ type: 'fight', at, t: g.t, side: null, dur: 6 });
@@ -291,13 +292,13 @@ export const v3Part = (env: Dict) => {
       if (f.size >= 5) this.sayOpen(g, f, A, Bp);
       return f;
     }); },
-    objHit(g: Game, o: any, ps: any) { return Sim3.objHit(g, o, ps, (g: Game, o: any, ps: any) => {
+    objHit(g: Game, o: string, ps: MatchPlayer[]) { return Sim3.objHit(g, o, ps, (g: Game, o: string, ps: MatchPlayer[]) => {
       if (typeof CStats === 'undefined' || !Object.keys(CStats.base).length) return 10 * ps.length;
       if (ps.length) this.objBite(g, o, ps);
-      return ps.reduce((a: any, p: MatchPlayer) => a + this.objDps(g, p, o) * Math.max(.5, p.hp > .3 ? 1 : .7), 0);
+      return ps.reduce((a: number, p: MatchPlayer) => a + this.objDps(g, p, o) * Math.max(.5, p.hp > .3 ? 1 : .7), 0);
     }); },
     // 갱 회피: 그 라인 강가 근처에 실제로 와드가 있을 때만 (vision.js). 천리안: 바텀 · 미드는 늘
-    wardOn(g: Game, k: any, lane: any) {
+    wardOn(g: Game, k: string, lane: string) {
       const pts = Vision.LANE_PTS[lane] || [];
       if ((g.wards || []).some((w: any) => w.side === k && pts.some((q: MatchPlayer) => Sim.dist(q, w.at) < 12))) return true;
       return lane !== 'top' && g.pl.some((p: MatchPlayer) => p.side === k && !p.dead && (p.fx || {}).vision);

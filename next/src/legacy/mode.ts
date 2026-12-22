@@ -4,9 +4,10 @@
 import type { Dict } from '../engine/types';
 import { SCENARIOS, type Scenario } from './scenarios';
 
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['SaveSystem', 'Store'] as const;
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 const KEY = 'lm27.legacyDb', GO = 'lm27.legacyGo';
 const ss = {

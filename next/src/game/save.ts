@@ -2,23 +2,25 @@
 //   Store(저장소 · 날짜 계산) · Settings · BigStore(IndexedDB) · SaveSystem(커리어 칸 · 판타지 칸 · 계정 묶기) · Backup · CloudSave(계정 서버본)
 //   세이브 버전 + 변환: next/src/save/migrate.ts — 불러오는 곳(load · resume · 백업 가져오기)에서 지금 버전으로 올린다
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import type { GameState } from '../types/game';
 import { legacyYear, stateYear } from '../legacy/mode';
 import { syncEra } from '../legacy/source';
 import type { Dict } from '../engine/types';
 import { upgrade, SAVE_VERSION } from '../save/migrate';
-let $: any = {};
+import type { Env } from '../core/env';
+let $ = {} as Env;
 export const ENV = ['App', 'Clock', 'Cloud', 'Draft', 'Engine', 'Fantasy', 'LZString', 'Live', 'Neg', 'Screens', 'Season', 'Sim', 'SoloQ', 'Transfer', 'UI'] as const;
-export function link(env: any) { $ = env; }
+export function link(env: Env) { $ = env; }
 
 // ---------- js/save.js ----------
 export const Store: Dict = {
   // 세이브 슬롯은 압축해서 둔다 (localStorage는 사이트당 약 5MB: 슬롯 3개 + 자동 저장이 시즌이 길어지면 넘칠 수 있었다)
   LZ: 'LZ1:',
-  get(k: any) { try { let s = this.big(k) && BigStore.ok ? BigStore.cache[k] ?? null : localStorage.getItem(k); if (s && s.startsWith(this.LZ)) s = $.LZString.decompressFromUTF16(s.slice(this.LZ.length)); return JSON.parse(s); } catch { return null; } },
+  get(k: string) { try { let s = this.big(k) && BigStore.ok ? BigStore.cache[k] ?? null : localStorage.getItem(k); if (s && s.startsWith(this.LZ)) s = $.LZString.decompressFromUTF16(s.slice(this.LZ.length)); return JSON.parse(s); } catch { return null; } },
   // 큰 키(세이브 슬롯 · 자동 저장 · 새로고침 대비 사본)는 압축한다. 공간이 모자라면 새로고침 대비 사본을 먼저 비우고 한 번 더 시도
   //   (예전에는 새로고침 대비 사본만 압축하지 않아, 몇 시즌이 지나면 그 사본 하나가 공간을 다 차지해 저장이 실패했다 — 베타 제보)
-  big(k: any) { return k.startsWith('lm27.save.') || k === 'lm27.resume'; },
-  set(k: any, v: any, pre: any) {   // pre: 미리 압축한 문자열 (같은 내용을 두 칸에 저장할 때 압축을 한 번만)
+  big(k: string) { return k.startsWith('lm27.save.') || k === 'lm27.resume'; },
+  set(k: string, v: any, pre: any) {   // pre: 미리 압축한 문자열 (같은 내용을 두 칸에 저장할 때 압축을 한 번만)
     if (this.big(k) && BigStore.ok && !pre && this.lzw()) {
       // 압축은 백그라운드 워커에서 (하루 진행마다 화면이 0.1~0.5초 멈추던 원인). 우선 압축 안 한 사본을 바로 넣어 두고, 압축이 끝나면 덮어씀
       const raw = JSON.stringify(v), id = (this._seq[k] = (this._seq[k] || 0) + 1);
@@ -43,21 +45,21 @@ export const Store: Dict = {
       const url = new URL('js/vendor/lz-string.min.js', location.href).href;
       const src = `importScripts(${JSON.stringify(url)});onmessage=e=>{const d=e.data;postMessage({k:d.k,id:d.id,s:'LZ1:'+LZString.compressToUTF16(d.s)});};`;
       this._w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
-      this._w.onmessage = (e: any) => { const { k, id, s } = e.data; if (this._seq[k] !== id || !(k in BigStore.cache)) return; BigStore.cache[k] = s; BigStore.put(k, s).then((ok: any) => { if (!ok && k !== 'lm27.resume' && typeof $.UI !== 'undefined' && $.UI.toast) $.UI.toast('저장하지 못했습니다. 기기 저장 공간을 확인해 주세요.', 5000); }); };
+      this._w.onmessage = (e: any) => { const { k, id, s } = e.data; if (this._seq[k] !== id || !(k in BigStore.cache)) return; BigStore.cache[k] = s; BigStore.put(k, s).then((ok: boolean) => { if (!ok && k !== 'lm27.resume' && typeof $.UI !== 'undefined' && $.UI.toast) $.UI.toast('저장하지 못했습니다. 기기 저장 공간을 확인해 주세요.', 5000); }); };
       this._w.onerror = () => { this._wf = true; this._w = null; };
       return true;
     } catch (e: any) { this._wf = true; return false; }
   },
   pack(v: any) { const s = JSON.stringify(v); return typeof $.LZString !== 'undefined' ? this.LZ + $.LZString.compressToUTF16(s) : s; },
   unpack(s: any) { if (s && s.startsWith(this.LZ)) s = $.LZString.decompressFromUTF16(s.slice(this.LZ.length)); return JSON.parse(s); },
-  del(k: any) { if (this.big(k) && BigStore.ok) { delete BigStore.cache[k]; BigStore.del(k); } try { localStorage.removeItem(k); } catch {} },
-  ageOn(birth: any, date: any) {
+  del(k: string) { if (this.big(k) && BigStore.ok) { delete BigStore.cache[k]; BigStore.del(k); } try { localStorage.removeItem(k); } catch {} },
+  ageOn(birth: string, date: string) {
     const b = new Date(birth), d = new Date(date);
     return d.getFullYear() - b.getFullYear() - (d < new Date(d.getFullYear(), b.getMonth(), b.getDate()) ? 1 : 0);
   },
-  addDays(ymd: any, n: any) {
+  addDays(ymd: string, n: number) {
     const [y, m, d] = ymd.split('-').map(Number);
-    const t = new Date(y, m - 1, d + n);
+    const t = new Date(y!, m! - 1, d! + n);
     return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
   },
 };
@@ -78,7 +80,7 @@ export const Settings: Dict = {
 // ---------- js/save.js ----------
 export const BigStore: Dict = {
   db: null, cache: {}, ok: false,
-  req(r: any) { return new Promise((res: any, rej: any) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  req(r: any) { return new Promise((res: any, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
   async init() {
     try {
       if (typeof indexedDB === 'undefined') return;
@@ -95,8 +97,8 @@ export const BigStore: Dict = {
       }
     } catch (e: any) { console.warn('[save] IndexedDB를 쓸 수 없어 localStorage에 저장합니다', e); this.ok = false; }
   },
-  put(k: any, v: any) { return new Promise((res: any) => { try { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => { console.warn('[save] IndexedDB 저장 실패', tx.error); res(false); }; } catch (e: any) { console.warn(e); res(false); } }); },
-  del(k: any) { try { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); } catch (e: any) {} },
+  put(k: string, v: string) { return new Promise((res: any) => { try { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => { console.warn('[save] IndexedDB 저장 실패', tx.error); res(false); }; } catch (e: any) { console.warn(e); res(false); } }); },
+  del(k: string) { try { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); } catch (e: any) {} },
 };
 
 // ---------- js/save.js ----------
@@ -105,23 +107,23 @@ export const SaveSystem: Dict = {
   VERSION: SAVE_VERSION,   // 저장 형식 번호 (next/src/save/migrate.ts)
   TAG: { main: '저장', auto: '자동 저장', p1: '저장 시점 1', p2: '저장 시점 2', p3: '저장 시점 3', s1: '예전 슬롯 1', s2: '예전 슬롯 2', s3: '예전 슬롯 3' },
   fz() { return typeof $.Fantasy !== 'undefined' && $.Fantasy.on(); },
-  cid(st: any = $.App.state) { return st && (st.cid ||= String(st.seed || Date.now().toString(36)).replace(/[^\w-]/g, '')); },
-  ckey(cid: any, tag: any) { return `${this.PRE}c.${cid}.${tag}`; },
-  parse(k: any) { const m = /^lm27\.save\.c\.([\w-]+)\.(\w+)$/.exec(k); return m ? { cid: m[1], tag: m[2] } : k === this.FZ ? { fz: 1 } : null; },
+  cid(st: GameState = $.App.state) { return st && (st.cid ||= String(st.seed || Date.now().toString(36)).replace(/[^\w-]/g, '')); },
+  ckey(cid: string, tag: string) { return `${this.PRE}c.${cid}.${tag}`; },
+  parse(k: string) { const m = /^lm27\.save\.c\.([\w-]+)\.(\w+)$/.exec(k); return m ? { cid: m[1], tag: m[2] } : k === this.FZ ? { fz: 1 } : null; },
   // 저장 키 목록 (IndexedDB + localStorage)
   keys() {
-    const s = new Set(); if (BigStore.ok) Object.keys(BigStore.cache).forEach((k: any) => k.startsWith(this.PRE) && s.add(k));
+    const s = new Set(); if (BigStore.ok) Object.keys(BigStore.cache).forEach((k) => k.startsWith(this.PRE) && s.add(k));
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(this.PRE)) s.add(k); } } catch (e: any) {}
     return [...s];
   },
-  has(k: any) { return BigStore.ok ? k in BigStore.cache || localStorage.getItem(k) != null : localStorage.getItem(k) != null; },
+  has(k: string) { return BigStore.ok ? k in BigStore.cache || localStorage.getItem(k) != null : localStorage.getItem(k) != null; },
   // 목록 화면용 요약 (큰 저장을 매번 풀지 않게 따로 둔다)
   metas() { if (!this._meta) { try { this._meta = JSON.parse((localStorage.getItem(this.META) as any)) || {}; } catch (e: any) { this._meta = {}; } } return this._meta; },
   metaSave() { try { localStorage.setItem(this.META, JSON.stringify(this._meta || {})); } catch (e: any) {} },
   sum(d: any) { return d ? { label: d.label, date: d.date, savedAt: d.savedAt, team: d.team, fantasy: !!d.fantasy } : null; },
-  meta(k: any) { const M = this.metas(); if (!M[k] && this.has(k)) { M[k] = this.sum(Store.get(k)); this.metaSave(); } return M[k] || null; },
-  put(k: any, d: any, quiet: any, pre: any) { if (!Store.set(k, d, pre)) return false; const u = (this.metas()[k] || {}).uid; this.metas()[k] = { ...this.sum(d), ...(u ? { uid: u } : {}) }; this.metaSave(); if (!quiet && typeof CloudSave !== 'undefined') CloudSave.queue(k); return true; },   // uid: 묶인 계정 · 로그인했으면 계정에도 올린다 (js/cloudsave.js)
-  drop(k: any) { Store.del(k); delete this.metas()[k]; this.metaSave(); },
+  meta(k: string) { const M = this.metas(); if (!M[k] && this.has(k)) { M[k] = this.sum(Store.get(k)); this.metaSave(); } return M[k] || null; },
+  put(k: string, d: any, quiet: boolean | undefined, pre: any) { if (!Store.set(k, d, pre)) return false; const u = (this.metas()[k] || {}).uid; this.metas()[k] = { ...this.sum(d), ...(u ? { uid: u } : {}) }; this.metaSave(); if (!quiet && typeof CloudSave !== 'undefined') CloudSave.queue(k); return true; },   // uid: 묶인 계정 · 로그인했으면 계정에도 올린다 (js/cloudsave.js)
+  drop(k: string) { Store.del(k); delete this.metas()[k]; this.metaSave(); },
   // 계정에 묶인 저장: 저장 요약의 uid가 주인 계정 (계정 세이브에 올린 저장 · js/cloudsave.js). 주인이 아닌 계정 · 로그아웃 상태에서는 목록에 보이지 않는다
   //   아직 어느 계정에도 안 묶인 저장(비로그인으로 만든 것)은 이 기기 전용이라 언제나 보이고, 처음 로그인한 계정에 묶인다
   //   판타지는 칸이 하나뿐이라, 계정이 바뀌면 그 계정 것과 바꿔 끼운다 (다른 계정 것은 STASH 칸에 보관 — 목록에는 안 나온다)
@@ -132,7 +134,7 @@ export const SaveSystem: Dict = {
     if (!u && !C.ready) { try { const s = JSON.parse(localStorage.getItem('lm27.cloud') || 'null'); u = s && (s.user || (s.currentSession && s.currentSession.user)); } catch (e: any) {} }
     return u && !u.is_anonymous ? u.id : null;
   },
-  visible(k: any) { const o = (this.metas()[k] || {}).uid; return !o || o === this.acct(); },
+  visible(k: string) { const o = (this.metas()[k] || {}).uid; return !o || o === this.acct(); },
   fzSwap() {
     if ($.App.careerActive && $.App.state && $.App.state.fantasy) return;   // 하고 있는 판타지는 건드리지 않는다
     const me = this.acct(), want = me || '_', here = this.has(this.FZ), o = here ? (this.metas()[this.FZ] || {}).uid || null : null;
@@ -142,24 +144,24 @@ export const SaveSystem: Dict = {
     this.unstash(want);
   },
   stash(o: any) { const d = Store.get(this.FZ); if (!d || !Store.set(this.STASH + o, d)) return false; this.drop(this.FZ); return true; },
-  unstash(o: any) { const k = this.STASH + o, d = Store.get(k); if (!d || !this.put(this.FZ, d, true)) return; if (o !== '_') { this.metas()[this.FZ].uid = o; this.metaSave(); } Store.del(k); },
+  unstash(o: string) { const k = this.STASH + o, d = Store.get(k); if (!d || !this.put(this.FZ, d, true)) return; if (o !== '_') { this.metas()[this.FZ].uid = o; this.metaSave(); } Store.del(k); },
   // 예전 저장 옮기기: 슬롯 1~3 · 자동 저장 → 그 커리어의 칸 (커리어는 시드로 구분), 판타지 칸 f1~f3 · fauto → 가장 최근 것 하나만
   migrate() {
     if (this._mig) return; this._mig = 1;
-    const M = this.metas(); Object.keys(M).forEach((k: any) => { if (!this.has(k)) delete M[k]; }); this.metaSave();
-    const raw = (s: any) => this.PRE + s;
-    [['1', 's1'], ['2', 's2'], ['3', 's3'], ['auto', 'auto']].forEach(([o, tag]: any) => {
-      const d = Store.get(raw(o)); if (!d || !d.state) return;
-      if (d.state.fantasy) { if (!Store.get(raw('f' + o))) Store.set(raw('f' + o), d); Store.del(raw(o)); return; }
+    const M = this.metas(); Object.keys(M).forEach((k) => { if (!this.has(k)) delete M[k]; }); this.metaSave();
+    const raw = (s: string) => this.PRE + s;
+    [['1', 's1'], ['2', 's2'], ['3', 's3'], ['auto', 'auto']].forEach(([o, tag]) => {
+      const d = Store.get(raw(o!)); if (!d || !d.state) return;
+      if (d.state.fantasy) { if (!Store.get(raw('f' + o))) Store.set(raw('f' + o), d); Store.del(raw(o!)); return; }
       const k = this.ckey(this.cid(d.state), tag), cur = this.meta(k);
       if (!cur || (cur.savedAt || '') < (d.savedAt || '')) { if (!this.put(k, d)) return; }
-      Store.del(raw(o));
+      Store.del(raw(o!));
     });
-    const old = ['f1', 'f2', 'f3', 'fauto'].map((s: any) => [raw(s), Store.get(raw(s))]).filter(([, d]: any) => d && d.state);
+    const old = ['f1', 'f2', 'f3', 'fauto'].map((s) => [raw(s), Store.get(raw(s))]).filter(([, d]) => d && d.state);
     if (old.length) {
-      const best = old.sort((a: any, b: any) => (b[1].savedAt || '').localeCompare(a[1].savedAt || ''))[0]![1], cur = this.meta(this.FZ);
+      const best = old.sort((a, b) => (b[1].savedAt || '').localeCompare(a[1].savedAt || ''))[0]![1], cur = this.meta(this.FZ);
       if (!cur || (cur.savedAt || '') < (best.savedAt || '')) { if (!this.put(this.FZ, best)) return; }
-      old.forEach(([k]: any) => Store.del(k));
+      old.forEach(([k]) => Store.del(k));
     }
   },
   // 레거시 모드 저장인가: 저장 이름 앞의 [레거시 2022] 표시로 본다 (snapshot — 예전에 만든 저장 · 계정 저장 요약에도 있다)
@@ -167,7 +169,7 @@ export const SaveSystem: Dict = {
   // 커리어 목록: [{ cid, saves: [{ k, tag, d }], last }] — 최근 순
   careers() {
     this.migrate(); const C: Dict = {};
-    this.keys().forEach((k: any) => { const p = this.parse(k); if (!p || !p.cid || !this.visible(k)) return; const d = this.meta(k); if (!d) return; (C[p.cid] ||= { cid: p.cid, saves: [] }).saves.push({ k, tag: p.tag, d }); });
+    this.keys().forEach((k: string) => { const p = this.parse(k); if (!p || !p.cid || !this.visible(k)) return; const d = this.meta(k); if (!d) return; (C[p.cid] ||= { cid: p.cid, saves: [] }).saves.push({ k, tag: p.tag, d }); });
     return Object.values(C).map((c: any) => { c.saves.sort((a: any, b: any) => (b.d.savedAt || '').localeCompare(a.d.savedAt || '')); c.last = c.saves[0]; return c; })
       .sort((a: any, b: any) => (b.last.d.savedAt || '').localeCompare(a.last.d.savedAt || ''));
   },
@@ -184,7 +186,7 @@ export const SaveSystem: Dict = {
   // 저장에 넣을 상태 (설정은 제외)
   snapshot() {
     const { settings, ...state } = $.App.state;
-    const team = $.App.db.teams.find((t: any) => t.id === state.teamId);
+    const team = $.App.db.teams.find((t) => t.id === state.teamId);
     const m = state.manager || {};
     return {
       version: this.VERSION,
@@ -209,7 +211,7 @@ export const SaveSystem: Dict = {
     if ($.App.careerActive) { Store.set(this.RESUME, d, pre); try { sessionStorage.setItem(this.TAB, '1'); } catch (e: any) {} }
     return true;
   },
-  remove(k: any) { this.drop(k); },
+  remove(k: string) { this.drop(k); },
   removeCareer(cid: any) { const ks = this.keys().filter((k: any) => (this.parse(k) || {}).cid === cid); if (typeof CloudSave !== 'undefined' && ks.some((k: any) => CloudSave.mine(k))) CloudSave.forget('c-' + cid); ks.forEach((k: any) => this.drop(k)); },   // 계정에서도 지운다
   // 새 판타지를 시작하면 예전 판타지는 바로 지운다 (되살려 두고 새 판으로 스타터를 다시 뽑지 못하게)
   dropFantasy() { if (typeof CloudSave !== 'undefined' && this.has(this.FZ) && CloudSave.mine(this.FZ)) CloudSave.forget('fz'); this.drop(this.FZ); try { localStorage.removeItem('lm27.fzSetup'); } catch (e: any) {} },
@@ -223,7 +225,7 @@ export const SaveSystem: Dict = {
   // 같은 탭이 다시 열리면(당겨서 새로고침 · 메모리 부족으로 브라우저가 다시 읽음) 그 진행으로 바로 들어간다. 메인 화면으로 직접 나가면 표시를 지운다
   //   판타지는 RESUME 대신 하나뿐인 저장 칸에 바로 쓴다
   RESUME: 'lm27.resume', TAB: 'lm27.tab',
-  keep(force: any) {
+  keep(force: boolean) {
     if (!$.App.careerActive || !this.canSave() || !document.querySelector('#screen-game.active')) return;
     const now = Date.now(); if (!force && now - (this._kept || 0) < 20000) return; this._kept = now;
     if (this.fz()) { this.commit(); return; }
@@ -281,7 +283,7 @@ export const SaveSystem: Dict = {
     return this.save('auto');
   },
 
-  when(iso: any) {
+  when(iso: string) {
     const d = new Date(iso);
     return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   },
@@ -294,7 +296,7 @@ export const Backup: Dict = {
   keys() {
     const s = new Set();
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('lm27.')) s.add(k); } } catch (e: any) {}
-    if (typeof BigStore !== 'undefined' && BigStore.ok) Object.keys(BigStore.cache).forEach((k: any) => { if (k.startsWith('lm27.')) s.add(k); });
+    if (typeof BigStore !== 'undefined' && BigStore.ok) Object.keys(BigStore.cache).forEach((k) => { if (k.startsWith('lm27.')) s.add(k); });
     // 로그인 정보(lm27.cloud…)는 넣지 않는다 (백업 코드로 남의 계정에 들어가지 않게) · 다른 계정에 묶인 저장 · 보관 칸도 빼고 지금 계정 것만
     const S = typeof SaveSystem !== 'undefined' ? SaveSystem : null;
     return [...s].filter((k: any) => !this.SKIP.includes(k) && !k.startsWith('lm27.cloud') && k !== 'lm27.login' && !(S && (k.startsWith(S.STASH) || (S.parse(k) && !S.visible(k))))).sort();
@@ -316,7 +318,7 @@ export const Backup: Dict = {
     const name = (k: any) => { const s = k.slice('lm27.save.'.length), p = SaveSystem.parse(k);
       if (p && p.fz) return '판타지'; if (p && p.cid) return '커리어 · ' + (SaveSystem.TAG[p.tag] || p.tag);
       const fz = s.startsWith('f'), b = fz ? s.slice(1) : s; return `${fz ? '판타지' : '커리어'} ${b === 'auto' ? '자동 저장' : '슬롯 ' + b}`; };
-    return Object.keys(o.items).filter((k: any) => k.startsWith('lm27.save.')).sort().map((k: any) => { const d = (o.items[k] || {}).j || {}; return { k, name: name(k), label: d.label || '', date: d.date || '' }; });
+    return Object.keys(o.items).filter((k) => k.startsWith('lm27.save.')).sort().map((k) => { const d = (o.items[k] || {}).j || {}; return { k, name: name(k), label: d.label || '', date: d.date || '' }; });
   },
   file() { const d = new Date(), p = (n: any) => String(n).padStart(2, '0'); return `lm27-backup-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.lm27`; },
   download(text: any) {
@@ -398,9 +400,9 @@ export const CloudSave: Dict = {
   uid() { const u = typeof $.Cloud !== 'undefined' && $.Cloud.user(); return u && !u.is_anonymous ? u.id : null; },
   slotOf(k: any) { const p = SaveSystem.parse(k); return !p ? null : p.fz ? 'fz' : 'c-' + p.cid; },
   // 이 저장의 주인 (SaveSystem 요약에 둔다). 없으면 아직 어느 계정에도 안 묶인 저장
-  owner(k: any) { const m = SaveSystem.metas()[k]; return m ? m.uid || null : null; },
+  owner(k: string) { const m = SaveSystem.metas()[k]; return m ? m.uid || null : null; },
   claim(k: any, uid: any) { const M = SaveSystem.metas(); if (M[k] && M[k].uid !== uid) { M[k].uid = uid; SaveSystem.metaSave(); } },
-  mine(k: any) { const o = this.owner(k), me = this.uid(); return !!me && (!o || o === me); },
+  mine(k: string) { const o = this.owner(k), me = this.uid(); return !!me && (!o || o === me); },
   async token() {
     const sb = await $.Cloud.sb(); if (!sb) return null;
     const { data } = await sb.auth.getSession(); const s = data && data.session;
@@ -490,14 +492,14 @@ export const CloudSave: Dict = {
     this.req(`/${this.ns()}/${slot}`, { method: 'DELETE' }).then(() => { const u = this.tombs(); if (u[me]) { delete u[me][slot]; this.setTombs(u); } }).catch(() => {});
   },
   // SaveSystem.put 뒤에 불린다
-  queue(k: any) {
+  queue(k: string) {
     if (k === 'lm27.resume' || !this.ok() || !this.mine(k)) return;
     const slot = this.slotOf(k); if (!slot) return;
     this._pend[slot] = k; clearTimeout(this._timer[slot]);
     this._timer[slot] = setTimeout(() => this.flush(slot), Math.max(3000, (this._last[slot] || 0) + this.GAP - Date.now()));
   },
   flush(only: any) {
-    Object.keys(this._pend).filter((s: any) => !only || s === only).forEach((s: any) => {
+    Object.keys(this._pend).filter((s) => !only || s === only).forEach((s) => {
       const k = this._pend[s]; delete this._pend[s]; clearTimeout(this._timer[s]);
       this.up(k).catch((e: any) => { console.warn('[cloudsave] 올리기', e.message); if (e.message !== 'login') { this._pend[s] ||= k; this._timer[s] = setTimeout(() => this.flush(s), 30000); } });
     });
@@ -541,7 +543,7 @@ export function install4() {
 //   경기(세트마다) · 스크림 끝은 js/live.js · js/scrim.js가 이미 저장한다. 판타지는 keep이 하나뿐인 저장 칸에 바로 쓴다
 (() => {
   const keep = () => setTimeout(() => { try { SaveSystem.keep(true); } catch (e: any) { console.warn('[keep]', e); } }, 0);   // 감싼 처리 · 뒤따르는 기록이 다 끝난 뒤
-  const after = (o: any, name: any) => {
+  const after = (o: any, name: string) => {
     if (!o || typeof o[name] !== 'function') return;
     const f = o[name];
     o[name] = function (...a: any[]) { const r = f.apply(this, a); if (r && typeof r.then === 'function') r.then(keep, () => {}); else keep(); return r; };
@@ -563,13 +565,13 @@ export function install4() {
   const get = () => { try { return JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e: any) { return null; } };
   const put = (v: any) => { try { v ? sessionStorage.setItem(KEY, JSON.stringify(v)) : sessionStorage.removeItem(KEY); } catch (e: any) {} };
   const adv0 = $.Live.advance;
-  $.Live.advance = function (dt: any) {
+  $.Live.advance = function (dt: number) {
     const r = adv0.call(this, dt), g = this.g, S = g && g.S;
     if (S && S.id) { if (g.over) { if (this._ltK) { put(null); this._ltK = null; } } else if (!this._ltA || performance.now() - this._ltA > 1000) { this._ltA = performance.now(); this._ltK = S.id; put({ id: S.id, game: S.game, t: g.t }); } }
     return r;
   };
   const render0 = $.Live.render;
-  $.Live.render = function (el: any) {
+  $.Live.render = function (el: HTMLElement) {
     const S = $.App.state.draft, L = get();
     if (!this.g && S && L && L.id === S.id && L.game === S.game && L.t > 0 && !(S.series && (S.series.games || []).find((x: any) => x.game === S.game && x.result))) {
       try {

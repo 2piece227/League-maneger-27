@@ -128,7 +128,7 @@ export function Scrims({ training }: { training: Game }) {
   return (
     <div className="cr-page">
       <PageHead title="스크림" sub={'날짜와 판수를 정해 신청합니다. 상대가 수락하면 그날 계속 버튼이 "스크림으로"가 되고, 실제 경기처럼 밴픽 → 전술 → 관전으로 치릅니다. 공식 기록에는 남지 않습니다.'} />
-      {today && <div className="card nx-draft"><span>{`오늘 ${Sim.josa(Schedule.team(today.team).name, '과', '와')} 스크림이 있습니다.`}</span><button className="btn-primary sm-go" onClick={() => Scrim.go()}>스크림 시작</button></div>}
+      {today && <div className="card nx-draft"><span>{`오늘 ${Sim.josa(Schedule.team(today.team)!.name, '과', '와')} 스크림이 있습니다.`}</span><button className="btn-primary sm-go" onClick={() => Scrim.go()}>스크림 시작</button></div>}
       <div className="cr-grid">
         <div className="card"><CardHead title="같은 리그 팀" />{d.home.map(row)}</div>
         <div className="card"><CardHead title="해외 팀 (온라인·부트캠프)" />{d.abroad.map(row)}
@@ -143,5 +143,5 @@ export function Scrims({ training }: { training: Game }) {
 function Booked({ s }: { s: Game }) {
   const { Clock, Fmt, Schedule } = useGame(), x = Schedule.team(s.team);
   const [label, cls] = !s.status ? ['답변 대기', 'seeking'] : s.status === 'declined' ? ['거절됨', 'stable'] : s.status === 'cancelled' ? ['취소됨 (공식전)', 'stable'] : s.result ? [`결과 ${s.result}`, 'mine'] : [`${Fmt.dayLabel(s.on)} 확정${s.on === Clock.today() ? ' · 오늘' : ''}`, 'vacant'];
-  return <div className="sm-row"><TeamLogo team={x} size="xs" /><div><b>{x.name}</b><span>{`${s.on ? Fmt.dayLabel(s.on) : dots(s.date)} · ${s.incoming ? '요청받음' : '신청'} · ${s.sets}판`}</span></div><span className={cx('ot-st', cls)}>{label}</span></div>;
+  return <div className="sm-row"><TeamLogo team={x} size="xs" /><div><b>{x!.name}</b><span>{`${s.on ? Fmt.dayLabel(s.on) : dots(s.date)} · ${s.incoming ? '요청받음' : '신청'} · ${s.sets}판`}</span></div><span className={cx('ot-st', cls)}>{label}</span></div>;
 }

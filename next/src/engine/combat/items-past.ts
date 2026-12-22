@@ -1,6 +1,7 @@
 // 그해 아이템 효과 (레거시 모드): 지금 아이템 효과(items3.ts)에 없는 것만 더한다. 능력치는 data/past/era/<연도>/item-stats.json
 //   createEngine의 itemsYear가 2021~2023일 때만 훅을 단다 → 지금 커리어 경기에는 아무 영향 없음
 //   기본 수치는 12.18 · 13.19 게임 데이터 값. 이동 · 은신처럼 엔진에 없는 효과와 조건은 어림. 같은 이름 아이템은 items3의 지금 효과를 그대로 쓴다
+import type { MatchPlayer, Fight } from '../types';
 import type { Game, Dict } from '../types';
 
 /** y: 지금 쓰는 아이템 자료의 연도 (0 = 지금 자료, 해가 바뀌면 legacy/source.ts가 바꾼다) · on: 신화 효과를 단 엔진인가 */
@@ -22,7 +23,7 @@ const MYTHIC: Record<number, Record<string, Dict>> = (() => {
   };
 })();
 /** 새로 계산한 능력치 s에 신화 지속 효과를 더한다 (CStats.now가 새 객체를 만들 때 한 번) */
-export function mythicStats(p: any, s: Dict, items: Dict | undefined, base: Dict): void {
+export function mythicStats(p: MatchPlayer, s: Dict, items: Dict | undefined, base: Dict): void {
   const M = MYTHIC[itemsPast.y]; if (!M || !p.inv) return;
   const my = p.inv.find((i: any) => M[i.n]); if (!my) return;
   // 전설 아이템: 장화 · 소모품 · 재료 · 신화 빼고 완성 아이템
@@ -40,12 +41,12 @@ export const installPast = (env: Dict, year: number) => {
   if (year < 2021 || year > 2023) return;
   itemsPast.y = year; itemsPast.on = true;
   const { Sim, Sim3, CStats, Items3: I } = env;
-  const has = (p: any, n: string) => p.inv && I.has(p, n), near = (g: Game, p: any, f: any, r: number, foe: boolean): any[] => [...f.mem].filter((q: any) => (foe ? q.side !== p.side : q.side === p.side) && !q.dead && Sim.dist(q.pos, p.pos) < r);
-  const bonusHP = (p: any, A: any) => A.maxHP - (CStats.of(p.c).hp + CStats.of(p.c).hpL * CStats.grow(p.lvl));
-  const hit1 = (g: Game, a: any, v: any, f: any, d: Dict) => { if (v && !v.dead) Sim3.deal(g, a, v, Sim3.frac(a, v, d) * Sim3.mul(g, a, v, true), f, { tag: 'item' }); };
+  const has = (p: MatchPlayer, n: string) => p.inv && I.has(p, n), near = (g: Game, p: MatchPlayer, f: Fight, r: number, foe: boolean): any[] => [...f.mem].filter((q: MatchPlayer) => (foe ? q.side !== p.side : q.side === p.side) && !q.dead && Sim.dist(q.pos, p.pos) < r);
+  const bonusHP = (p: MatchPlayer, A: any) => A.maxHP - (CStats.of(p.c).hp + CStats.of(p.c).hpL * CStats.grow(p.lvl));
+  const hit1 = (g: Game, a: MatchPlayer, v: MatchPlayer, f: Fight, d: Dict) => { if (v && !v.dead) Sim3.deal(g, a, v, Sim3.frac(a, v, d) * Sim3.mul(g, a, v, true), f, { tag: 'item' }); };
 
   // ---------- 평타 ----------
-  Sim3.hook('hit', (g: Game, a: any, v: any, ctx: any) => {
+  Sim3.hook('hit', (g: Game, a: MatchPlayer, v: MatchPlayer, ctx: any) => {
     const A = CStats.now(a), V = CStats.now(v), t = I.T(g), r = ctx.r; if (!A || !V) return;
     // 신성한 파괴자: 스킬 뒤 평타 (1.5초) — 기본 공격력 125%(2023: 160%) + 대상 최대 체력 6%(2023: 4%, 원거리 절반) + 그 피해의 55% 회복
     if (a.sbD && a.sbD > t - 10 && has(a, 'Divine Sunderer') && I.cd(a, 'sbD', t, 1.5)) {
@@ -56,40 +57,40 @@ export const installPast = (env: Dict, year: number) => {
     // 밤의 수확자 · 루덴은 스킬 쪽
   });
   // 신성한 파괴자의 주문검 표시 (지금 아이템의 주문검 a.sb와 따로)
-  Sim3.hook('skill', (g: Game, a: any, _: any, ctx: any) => {
+  Sim3.hook('skill', (g: Game, a: MatchPlayer, _: any, ctx: any) => {
     const A = CStats.now(a), t = I.T(g), hits = ctx.hits || []; if (!A) return;
     if (has(a, 'Divine Sunderer')) a.sbD = t;
     if (!hits.length) return;
     // 루덴의 폭풍: 10초에 한 번 스킬 적중 시 추가 마법 피해 (대상 + 주변 최대 3명은 어림으로 1.5배)
     if (has(a, "Luden's Tempest") && I.cd(a, 'luden', t, 10)) hit1(g, a, hits[0], ctx.f, { m: (100 + A.ap * .1) * 1.5 });
     // 밤의 수확자: 챔피언마다 30초에 한 번 추가 마법 피해
-    if (has(a, 'Night Harvester')) hits.forEach((v: any) => { if (I.cd(a, 'nh:' + g.pl.indexOf(v), t, 30)) hit1(g, a, v, ctx.f, { m: 125 + A.ap * .15 }); });
+    if (has(a, 'Night Harvester')) hits.forEach((v: MatchPlayer) => { if (I.cd(a, 'nh:' + g.pl.indexOf(v), t, 30)) hit1(g, a, v, ctx.f, { m: 125 + A.ap * .15 }); });
     // 제국의 명령: 둔화 · 속박을 건 대상에게 아군이 맞히면 추가 피해 (대상마다 6초에 한 번. 처음 피해 45~75 + 아군 피해 90~150을 한 번에, 스킬의 절반만 둔화 · 속박이라 보고 어림)
     if (has(a, 'Imperial Mandate') && I.cd(a, 'mandate:' + g.pl.indexOf(hits[0]), t, 6)) hit1(g, a, hits[0], ctx.f, { m: (itemsPast.y >= 2023 ? 120 + 60 * (a.lvl - 1) / 17 : 135 + 90 * (a.lvl - 1) / 17) * .5 });
   });
 
   // ---------- 피해 배율 ----------
-  Sim3.hook('amp', (g: Game, a: any, v: any) => {
+  Sim3.hook('amp', (g: Game, a: MatchPlayer, v: MatchPlayer) => {
     let k = 1;
     // 저녁갑주: 내가 건 군중 제어에 맞은 적은 받는 피해 10%(2023: 7%) 증가 (어림: 같은 싸움에 있는 우리 팀 누군가가 가졌으면 그 절반)
-    const f = g.fights.find((x: any) => x.mem.has(a));
-    if (f && [...f.mem].some((q: any) => q.side === a.side && !q.dead && has(q, 'Evenshroud'))) k *= itemsPast.y >= 2023 ? 1.035 : 1.05;
+    const f = g.fights.find((x) => x.mem.has(a));
+    if (f && [...f.mem].some((q) => q.side === a.side && !q.dead && has(q, 'Evenshroud'))) k *= itemsPast.y >= 2023 ? 1.035 : 1.05;
     // 드락사르의 황혼검 (2023): 대상이 다칠수록 스킬 피해 최대 18% 증가 (어림: 평타가 섞이므로 최대 14%)
     if (itemsPast.y >= 2023 && has(a, 'Duskblade of Draktharr')) k *= 1 + .14 * Math.min(1, (1 - v.hp) / .7);
     return k;
   });
 
   // ---------- 받는 피해 ----------
-  Sim3.hook('take', (g: Game, a: any, v: any, ctx: any) => {
+  Sim3.hook('take', (g: Game, a: MatchPlayer, v: MatchPlayer, ctx: any) => {
     const t = I.T(g); if (!v.inv) return;
     // 부서진 여왕의 왕관: 최근 피해를 받지 않았으면 받는 피해 크게 감소 (40초에 한 번 그 피해 75%, 2023은 40% 감소)
     if (has(v, 'Crown of the Shattered Queen') && I.cd(v, 'crown', t, 40)) ctx.fr *= itemsPast.y >= 2023 ? .6 : .25;
   });
 
   // ---------- 1초마다 (싸움 중) ----------
-  Sim3.hook('tick', (g: Game, p: any) => {
+  Sim3.hook('tick', (g: Game, p: MatchPlayer) => {
     if (!p.inv || !p.inv.length) return;
-    const t = g.t, f = g.fights.find((x: any) => x.mem.has(p)); if (!f) return;
+    const t = g.t, f = g.fights.find((x) => x.mem.has(p)); if (!f) return;
     const A = CStats.now(p); if (!A) return;
     const foes = near(g, p, f, 2.5, true), far = near(g, p, f, 6, true), us = near(g, p, f, 6, false);
     const low = (L: any[]) => L.slice().sort((x, y) => x.hp - y.hp)[0];

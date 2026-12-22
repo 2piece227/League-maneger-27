@@ -109,8 +109,8 @@ export class Rift {
     // 벽까지 거리 (칸 단위, 두 번 훑는 근사)
     for (let i = 0; i < n * n; i++) c[i] = w[i] ? 0 : 99;
     const at = (x: number, y: number) => x < 0 || y < 0 || x >= n || y >= n ? 0 : c[y * n + x]!;
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; if (c[i]) c[i] = Math.min(c[i]!, at(x - 1, y) + 1, at(x, y - 1) + 1, at(x - 1, y - 1) + 1.4, at(x + 1, y - 1) + 1.4); }
-    for (let y = n - 1; y >= 0; y--) for (let x = n - 1; x >= 0; x--) { const i = y * n + x; if (c[i]) c[i] = Math.min(c[i]!, at(x + 1, y) + 1, at(x, y + 1) + 1, at(x + 1, y + 1) + 1.4, at(x - 1, y + 1) + 1.4); }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; if (c[i]) c[i] = Math.min(c[i], at(x - 1, y) + 1, at(x, y - 1) + 1, at(x - 1, y - 1) + 1.4, at(x + 1, y - 1) + 1.4); }
+    for (let y = n - 1; y >= 0; y--) for (let x = n - 1; x >= 0; x--) { const i = y * n + x; if (c[i]) c[i] = Math.min(c[i], at(x + 1, y) + 1, at(x, y + 1) + 1, at(x + 1, y + 1) + 1.4, at(x - 1, y + 1) + 1.4); }
     this.G = n; this.W = w; this.C = c; this.K = n / 100; this.snapC = new Map();
   }
 

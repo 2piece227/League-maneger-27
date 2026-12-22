@@ -29,7 +29,7 @@ export const install = (env: Dict) => {
     },
     // 공격 속도를 바꾸는 챔피언 (combat3 autoHit이 부른다)
     //  진: 공격 속도가 늘지 않고(추가 공속은 공격력으로) 4발 뒤 2.5초 장전 → 실제 초당 약 0.5발
-    as(a: any, A: any) { return a.c === 'Jhin' ? .5 : A.as; },
+    as(a: MatchPlayer, A: any) { return a.c === 'Jhin' ? .5 : A.as; },
     has(c: any, k: any) { const x = this.K[c]; return !!(x && x[k]); },
 
     // ---------- 스킬 피해 데이터가 없거나 모자란 챔피언 (v3에서만 더한다) ----------
@@ -53,7 +53,7 @@ export const install = (env: Dict) => {
       Tristana: { E: { t: 'p', b: [112, 128, 144, 160, 176], r: [[[80, 120, 160, 200, 240], 'bad'], [[80, 80, 80, 80, 80], 'ap']] } },
     },
     KIND: { Sylas: { R: { kind: 'atk', shape: 'circle' } } },   // 강탈할 궁이 없을 때 (아래 stealPick)   // 데이터가 '본인'으로 잡은 스킬을 공격기로
-    patch(c: any) {
+    patch(c: string) {
       if (this._pt && this._pt[c]) return; (this._pt ||= {})[c] = 1;
       if (typeof CStats !== 'undefined' && this.DMO[c]) Object.assign((CStats.dmg[c] ||= {}), this.DMO[c]);
       const D = this.DM[c]; if (!D || typeof CStats === 'undefined') return;
@@ -63,16 +63,16 @@ export const install = (env: Dict) => {
     // ---------- 사일러스 R (강탈) ----------
     //  경기 시작 때 상대 궁극기 중 한타에서 가장 쓸 만한 것(묶기 · 범위 · 피해)을 골라 그 모양 · 효과로 쓴다.
     //  피해는 상대 궁 데이터를 쓰되 공격력 계수는 주문력 60%로 바꾸고 마법 피해로 (실제: 계수 변환). 예전엔 데이터상 '본인' 스킬이라 거의 안 썼다
-    stealPick(g: Game, p: any) {
-      const sc = (q: any) => { const r = Skills.of(q.c).find((x: any) => x.key === 'R'); if (!r) return -1; const d = (CStats.dmg[q.c] || {}).R;
+    stealPick(g: Game, p: MatchPlayer) {
+      const sc = (q: MatchPlayer) => { const r = Skills.of(q.c).find((x: any) => x.key === 'R'); if (!r) return -1; const d = (CStats.dmg[q.c] || {}).R;
         return (r.cc ? 2 : 0) + (['circle', 'cone'].includes(r.shape) || (r.fx || {}).z ? 1.5 : 0) + (d ? 1 : 0) + (['atk', 'init'].includes(r.kind) ? 1 : 0) - (['self', 'ally', 'esc'].includes(r.kind) ? 3 : 0); };
-      const best = g.pl.filter((q: any) => q.side !== p.side && q.c !== 'Sylas').map((q: any) => ({ q, v: sc(q) })).sort((x: any, y: any) => y.v - x.v)[0];
+      const best = g.pl.filter((q) => q.side !== p.side && q.c !== 'Sylas').map((q) => ({ q, v: sc(q) })).sort((x, y) => y.v - x.v)[0];
       if (!best || best.v < 1) return;
       const r = Skills.of(best.q.c).find((x: any) => x.key === 'R'), d = (CStats.dmg[best.q.c] || {}).R;
       p.stealR = { ...r, key: 'R', from: best.q.c };
-      if (d) p.dmgOv = { R: { ...d, t: d.t === 't' ? 't' : 'm', r: d.r.map(([v, k, ex]: any) => ['ad', 'bad'].includes(k) ? [Array.isArray(v) ? v.map((x: any) => x * .6) : v * .6, 'ap', ex] : [v, k, ex]) } };
+      if (d) p.dmgOv = { R: { ...d, t: d.t === 't' ? 't' : 'm', r: d.r.map(([v, k, ex]: any) => ['ad', 'bad'].includes(k) ? [Array.isArray(v) ? v.map((x: number) => x * .6) : v * .6, 'ap', ex] : [v, k, ex]) } };
     },
-    init(g: Game) { g.pl.forEach((p: any) => { if (p.c === 'Sylas') this.stealPick(g, p); }); },
+    init(g: Game) { g.pl.forEach((p) => { if (p.c === 'Sylas') this.stealPick(g, p); }); },
 
     // ---------- 변신 챔피언 ----------
     //  스킬 데이터(skill-dmg)에는 한쪽 폼만 있다. 두 번째 폼 스킬을 Q2 · W2 · E2로 더하고(피해 · 쿨타임은 아래 표, 모양 · 사거리는 skill-fx의 두 번째 줄 fx2),
@@ -126,7 +126,7 @@ export const install = (env: Dict) => {
     // 매초 폼 고르기 (Sim3 tick 훅)
     formTick(g: Game, p: any) {
       const F = this.FORM[p.c]; if (!F || p.dead) return;
-      const t = g.t, f = g.fights.find((x: any) => x.mem.has(p));
+      const t = g.t, f = g.fights.find((x) => x.mem.has(p));
       if (p.c === 'Gnar') {
         if ((p.mega || 0) > t) return;
         if (p.form === 'M') { p.form = ''; p.rage = 0; return; }
@@ -135,8 +135,8 @@ export const install = (env: Dict) => {
         return;
       }
       if ((p.swapT || 0) > t || p.lvl < 1) return;
-      const foes = g.pl.filter((q: any) => q.side !== p.side && !q.dead);
-      const d = foes.reduce((m: any, q: any) => Math.min(m, Sim.dist(q.pos, p.pos)), 99);
+      const foes = g.pl.filter((q) => q.side !== p.side && !q.dead);
+      const d = foes.reduce((m, q) => Math.min(m, Sim.dist(q.pos, p.pos)), 99);
       const want = d > 12 ? F.base : F.pick(g, p, d);
       if (want !== (p.form ?? F.base)) { p.form = want; p.swapT = t + F.swap; }
     },
@@ -146,29 +146,29 @@ export const install = (env: Dict) => {
     if (typeof Sim3 === 'undefined') return;
     const T = (g: Game) => g.tt ?? g.t;
     // Kit3 명세가 있는 챔피언은 여기 옛 훅을 타지 않는다 (js/kit3.js)
-    const H = (kind: any, fn: any) => Sim3.hook(kind, (g: Game, p: any, ...r: any[]) => (typeof Kit3 !== 'undefined' && p && Kit3.S[p.c]) ? (kind === 'amp' ? 1 : undefined) : fn(g, p, ...r));
+    const H = (kind: string, fn: any) => Sim3.hook(kind, (g: Game, p: MatchPlayer, ...r: any[]) => (typeof Kit3 !== 'undefined' && p && Kit3.S[p.c]) ? (kind === 'amp' ? 1 : undefined) : fn(g, p, ...r));
     H('tick', (g: Game, p: any) => Champs3.formTick(g, p));
     // 케인: 10분쯤 변신을 고른다 — 상대 근접이 셋 이상이면 라아스트(붉은 케인: 스킬 피해 1.15배 + 챔피언에게 준 피해의 25% 회복), 아니면 그림자 암살자(스킬 피해 1.3배)
     //   변신 전에는 데이터 그대로 (초반 케인은 약하다)
     H('tick', (g: Game, p: any) => {
       if (p.c !== 'Kayn' || p.kForm || g.t < 600) return;
-      const melee = g.pl.filter((q: any) => q.side !== p.side && ((CStats.of(q.c) || {}).range || 500) < 300).length;
+      const melee = g.pl.filter((q) => q.side !== p.side && ((CStats.of(q.c) || {}).range || 500) < 300).length;
       p.kForm = melee >= 3 ? 'R' : 'S';
     });
     // 케인 R · 우디르 R: 교전 스킬 고르기에서 거의 뽑히지 않아 직접 쓴다
     //   케인: 싸움 중 5칸 안 체력 50% 아래 적에게 (마무리 · 몸 숨기기). 우디르: 폭풍 오라 — 싸움 중 R이 준비되면 켜고 4초 동안 2.5칸 안 적에게 매초 1/4씩
     H('tick', (g: Game, p: any) => {
       if ((p.c !== 'Kayn' && p.c !== 'Udyr') || p.dead || p.lvl < 6 || (p.cc || 0) > g.t) return;
-      const f = g.fights.find((x: any) => x.mem.has(p)), t = g.tt ?? g.t;
+      const f = g.fights.find((x) => x.mem.has(p)), t = g.tt ?? g.t;
       if (p.c === 'Udyr' && p.storm > t) {
-        g.pl.filter((q: any) => q.side !== p.side && !q.dead && Sim.dist(q.pos, p.pos) <= 2.5).forEach((q: any) => { const d = CStats.skillDmg(p, 'R', q); if (d) Sim3.deal(g, p, q, Sim3.frac(p, q, { m: (d.m || 0) / 2 }) * Sim3.mul(g, p, q, true), f, { tag: 'skill:R' }); });
+        g.pl.filter((q) => q.side !== p.side && !q.dead && Sim.dist(q.pos, p.pos) <= 2.5).forEach((q) => { const d = CStats.skillDmg(p, 'R', q); if (d) Sim3.deal(g, p, q, Sim3.frac(p, q, { m: (d.m || 0) / 2 }) * Sim3.mul(g, p, q, true), f, { tag: 'skill:R' }); });
         return;
       }
       if (!f || (p.cd2 && p.cd2.R || 0) > t) return;
-      const foes = [...f.mem].filter((q: any) => q.side !== p.side && !q.dead && Sim.dist(q.pos, p.pos) <= (p.c === 'Kayn' ? 5 : 2.5));
+      const foes = [...f.mem].filter((q) => q.side !== p.side && !q.dead && Sim.dist(q.pos, p.pos) <= (p.c === 'Kayn' ? 5 : 2.5));
       if (!foes.length) return;
       if (p.c === 'Udyr') { p.storm = t + 4; (p.cd2 ||= {}).R = t + Sim3.cdReal(p, 'R'); return; }
-      const v = foes.filter((q: any) => q.hp < .5).sort((x: any, y: any) => x.hp - y.hp)[0]; if (!v) return;
+      const v = foes.filter((q) => q.hp < .5).sort((x, y) => x.hp - y.hp)[0]; if (!v) return;
       const d = CStats.skillDmg(p, 'R', v); if (!d) return;
       (p.cd2 ||= {}).R = t + Sim3.cdReal(p, 'R'); p.pos = [...v.pos];
       Sim3.deal(g, p, v, Sim3.frac(p, v, d) * Sim3.mul(g, p, v, true), f, { tag: 'skill:R' });
@@ -192,7 +192,7 @@ export const install = (env: Dict) => {
     });
     H('tick', (g: Game, p: any) => {
       if (p.c !== 'Rumble' || !p.heat) return;
-      const inF = g.fights.some((f: any) => f.mem.has(p));
+      const inF = g.fights.some((f) => f.mem.has(p));
       p.heat = Math.max(0, p.heat - (inF ? 4 : 8));
     });
     H('skill', (g: Game, a: any, _: any, ctx: any) => {
