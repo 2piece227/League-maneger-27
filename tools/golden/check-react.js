@@ -1,5 +1,5 @@
 // React로 옮긴 화면 비교: 옛 구조(index.html) ↔ 새 구조(next.html)에서 같은 곳을 누르며 모양(태그 · 글자 · class) · 그림(픽셀) · 이동한 주소가 같은지
-//   node tools/golden/check-react.js [--only 이름 일부] [--days 75] [--shots 폴더] [--pages 옛,새 (기본 ,next.html)] — 휴대폰 390×844 · PC 1280×800 동시에 (약 1분 30초)
+//   node tools/golden/check-react.js [--only 이름 일부] [--days 75 (순위표까지 채워 보려면 150)] [--shots 폴더] [--pages 옛,새 (기본 ,next.html)] — 휴대폰 390×844 · PC 1280×800 동시에 (약 1분 30초)
 //   화면을 React로 옮기면 아래 SCENES에 그 화면에서 누를 것을 더한다. [누를 곳, 몇 번째] · [선택 상자, '=값 순서'] · '↩'(원래 화면으로)
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), domShape = require('./domshape.js');
 const root = path.resolve(__dirname, '../..'), arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; }, DAYS = +(arg('--days') || 75), SHOTS = arg('--shots'), ONLY = arg('--only'), PORT = +(arg('--port') || 5591), PAGES = (arg('--pages') || ',next.html').split(',');
@@ -37,23 +37,23 @@ const settle = pg => pg.evaluate(async () => { for (let i = 0; i < 40; i++) { co
 // 그림 비교: 값 차이가 32를 넘는 점의 수 (그 아래와 20점 이하는 옛 ↔ 옛에서도 나오는 그리기 잡음)
 const pixels = (pg, a, b) => a.equals(b) ? 0 : pg.evaluate(async ([a, b]) => { const px = async s => { const im = await createImageBitmap(await (await fetch('data:image/png;base64,' + s)).blob()), c = new OffscreenCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height).data; }; const A = await px(a), B = await px(b); if (A.length !== B.length) return -1; let n = 0; for (let i = 0; i < A.length; i += 4) if (Math.abs(A[i] - B[i]) > 32 || Math.abs(A[i + 1] - B[i + 1]) > 32 || Math.abs(A[i + 2] - B[i + 2]) > 32) n++; return n; }, [a.toString('base64'), b.toString('base64')]);
 async function run(S, scene, out, tag, side) {
-  const { pg } = S, snap = async name => { await settle(pg); const s = await pg.evaluate(`[(${domShape})('#game-body .gb-host') , (${domShape})('#modal-root'), location.hash]`); out.push([name, ...s, await pg.screenshot({ animations: 'disabled' })]); if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `${tag}-${scene}-${out.length}-${side}.png`), out[out.length - 1][4]); } };
-  const go = async () => { await pg.evaluate(r => { document.querySelectorAll('.modal-back').forEach(x => x.remove()); document.querySelector('#modal-root').replaceChildren(); Router.go('portal-overview'); Router.go(r); }, scene); await pg.waitForTimeout(250); };
-  await go(); await snap(`${scene} 처음`);
+  const { pg } = S, snap = async name => { await settle(pg); const s = await pg.evaluate(`[(${domShape})('#game-body .gb-host') , JSON.stringify([...document.querySelectorAll('.modal-back, .pp-back')].map(x => (${domShape})(x))), location.hash]`); out.push([name, ...s, await pg.screenshot({ animations: 'disabled' })]); if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, `${tag}-${scene}-${out.length}-${side}.png`), out[out.length - 1][4]); } };
+  const go = async () => { await pg.evaluate(r => { document.querySelectorAll('.modal-back, .pp-back').forEach(x => x.remove()); document.querySelector('#modal-root').replaceChildren(); Router.go('portal-overview'); Router.go(r); }, scene); await pg.waitForTimeout(250); };
+  await go(); await snap(`${scene} 처음`); const covered = () => { if (out[out.length - 1][2] !== '[]') throw new Error(`${scene}: 앞 팝업이 남아 화면을 가린다`); }; covered();
   for (const st of SCENES[scene]) {
-    if (st === '↩') { await go(); await snap(`${scene} 돌아옴`); continue; }
+    if (st === '↩') { await go(); await snap(`${scene} 돌아옴`); covered(); continue; }
     if (st === '✕') { await pg.evaluate(() => document.querySelector('.modal-foot button')?.click()); continue; }
     const [sel, i] = st; const ok = await pg.evaluate(([sel, i]) => { const L = document.querySelectorAll('#game-body ' + sel), pick = typeof i === 'string', el = L[pick ? 0 : i]; if (!el) return false; if (pick) { el.selectedIndex = +i.slice(1); el.dispatchEvent(new Event('change', { bubbles: true })); } else el.click(); return true; }, [sel, i]);
-    await pg.waitForTimeout(150); if (await pg.evaluate(() => !!document.querySelector('.modal-back, .pp-modal, .modal'))) await pg.waitForTimeout(250); await snap(`${scene} ${sel} ${i}${ok ? '' : ' (없음)'}`);
+    await pg.waitForTimeout(150); if (await pg.evaluate(() => !!document.querySelector('.modal-back, .pp-back'))) await pg.waitForTimeout(250); await snap(`${scene} ${sel} ${i}${ok ? '' : ' (없음)'}`);
   }
 }
 (async () => {
-  const t0 = Date.now(), s1 = serve(PORT), s2 = serve(PORT + 1), b = await chromium.launch(), names = Object.keys(SCENES).filter(k => !ONLY || k.includes(ONLY)); let n = 0, bad = 0, none = 0;
+  const t0 = Date.now(), s1 = serve(PORT), s2 = serve(PORT + 1), b = await chromium.launch(), names = Object.keys(SCENES).filter(k => !ONLY || k.includes(ONLY)); let n = 0, bad = 0, none = 0, pops = 0;
   await Promise.all([['휴대폰', { width: 390, height: 844 }], ['PC', { width: 1280, height: 800 }]].map(async ([tag, vp]) => {
     const [A, B] = await Promise.all([[open(b, PAGES[0], PORT, vp), 'old'], [open(b, PAGES[1], PORT + 1, vp), 'new']].map(async ([p, side]) => { const S = await p, out = []; for (const k of names) await run(S, k, out, tag, side); return { out, errs: S.errs }; }));
-    const cmp = await b.newPage(); for (const [i, a] of A.out.entries()) { n++; const c = B.out[i]; if (/\(없음\)$/.test(a[0])) { none++; console.log('누를 곳 없음', tag, a[0]); } const d = ['화면', '팝업', '주소'].filter((_, k) => a[k + 1] !== c[k + 1]); const px = await pixels(cmp, a[4], c[4]); if (px < 0 || px > 20) d.push(`그림 ${px}점`); if (a[0] !== c[0]) d.push('단계');
+    const cmp = await b.newPage(); for (const [i, a] of A.out.entries()) { n++; if (a[2] !== '[]') pops++; const c = B.out[i]; if (/\(없음\)$/.test(a[0])) { none++; console.log('누를 곳 없음', tag, a[0]); } const d = ['화면', '팝업', '주소'].filter((_, k) => a[k + 1] !== c[k + 1]); const px = await pixels(cmp, a[4], c[4]); if (px < 0 || px > 20) d.push(`그림 ${px}점`); if (a[0] !== c[0]) d.push('단계');
       if (d.length) { bad++; console.log(`다름 ${tag} · ${a[0]} — ${d.join(' · ')}`); const k = [1, 2, 3].find(k => a[k] !== c[k]); if (k && bad < 12) { let j = 0; while (a[k][j] === c[k][j]) j++; console.log(`   옛 …${a[k].slice(Math.max(0, j - 80), j + 120)}\n   새 …${c[k].slice(Math.max(0, j - 80), j + 120)}`); } } }
     if (A.errs.length || B.errs.length) { bad += B.errs.length; console.log(tag, '페이지 오류 — 옛', [...new Set(A.errs)], '새', [...new Set(B.errs)]); }
   }));
-  console.log(`React 화면 ${names.length}개 · ${n}개 시점 · 다름 ${bad} · 누를 곳 없음 ${none} (${((Date.now() - t0) / 1000).toFixed(0)}초)`); await b.close(); s1.close(); s2.close(); process.exit(bad ? 1 : 0);
+  console.log(`React 화면 ${names.length}개 · ${n}개 시점 (팝업 ${pops}) · 다름 ${bad} · 누를 곳 없음 ${none} (${((Date.now() - t0) / 1000).toFixed(0)}초)`); await b.close(); s1.close(); s2.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -29,7 +29,7 @@ export function PlayTime({ play }: { play: Game }) {
       </div>
       {total ? <>
         <div className="pl-bar">{modes.map((x: Game) => <i key={x.key} style={{ width: (x.sec / total * 100).toFixed(1) + '%', background: x.color }} title={x.label} />)}</div>
-        <ul className="pl-modes">{modes.map((x: Game) => <li key={x.key}><i style={{ background: x.color }} />{x.label}<b>{play.fmt(x.sec, 1)}</b><small>{Math.round(x.sec / total * 100)}%</small></li>)}</ul>
+        <ul className="pl-modes">{modes.map((x: Game) => <li key={x.key}><i style={{ background: x.color }} />{x.label}<b>{play.fmt(x.sec, 1)}</b><small>{`${Math.round(x.sec / total * 100)}%`}</small></li>)}</ul>
       </> : <p className="pl-none">아직 기록이 없습니다. 플레이한 시간이 여기 쌓입니다.</p>}
       <h5>최근 7일</h5>
       <div className="pl-week">{days.map(d => (

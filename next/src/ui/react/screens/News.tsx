@@ -22,7 +22,7 @@ function List({ news, items, open, redraw }: Props & { open: (key: string) => vo
       <div className="ch-bar"><Seg className="nw-cat" data="c" items={Object.entries(news.CATS)} value={news.cat} onPick={cat => { news.cat = cat; news.shown = 40; redraw(); }} /></div>
       {hero ? card(hero, 0, true) : <p className="ms-none">기사가 없습니다.</p>}
       <div className="nw-grid">{rest.map((x, i) => card(x, i))}</div>
-      {left > 0 && <div className="nw-more-wrap"><button className="btn-ghost nw-more" onClick={() => { news.shown += 40; redraw(); }}>더 보기 ({left}개 남음)</button></div>}
+      {left > 0 && <div className="nw-more-wrap"><button className="btn-ghost nw-more" onClick={() => { news.shown += 40; redraw(); }}>{`더 보기 (${left}개 남음)`}</button></div>}
     </div>
   );
 }
@@ -34,7 +34,7 @@ function Card({ news, x, big, onOpen }: { news: Game; x: Game; big: boolean; onO
       {poster ? <OldHtml html={AwardPost.poster(x.aw, big ? '' : 'sm')} /> : <Visual news={news} x={x} className="nw-ph" />}
       <div className="nw-txt">
         <Tag news={news} cat={x.cat} /><small>{Fmt.dayLabel(x.date)}</small>
-        <b>{x.title}</b><p>{x.body}</p><small className="nw-cm">💬 댓글 {news.ncm(x)}</small>
+        <b>{x.title}</b><p>{x.body}</p><small className="nw-cm">{`💬 댓글 ${news.ncm(x)}`}</small>
       </div>
     </button>
   );
@@ -63,7 +63,7 @@ function Article({ news, items, x, open }: Props & { x: Game; open: (key: string
       <div className="nw-read-top"><button className="btn-ghost nw-back" onClick={() => open(null)}>← 뉴스 목록</button></div>
       <div className="nw-read-grid">
         <article className="card nw-art">
-          <div className="nw-art-meta"><Tag news={news} cat={x.cat} /><small>{Fmt.dayLabel(x.date)} · {A.by}</small>{A.rv && <RivalBadge rivalry={A.rv} />}</div>
+          <div className="nw-art-meta"><Tag news={news} cat={x.cat} /><small>{`${Fmt.dayLabel(x.date)} · ${A.by}`}</small>{A.rv && <RivalBadge rivalry={A.rv} />}</div>
           <h1><LinkText text={x.title} /></h1>
           <div className="nw-art-hero">
             {x.aw && AwardPost ? <OldHtml html={AwardPost.poster(x.aw)} />
@@ -73,8 +73,8 @@ function Article({ news, items, x, open }: Props & { x: Game; open: (key: string
           {A.paras.map((t: string, i: number) => <p key={i}><LinkText text={t} /></p>)}
           {A.facts.length > 0 && <dl className="nw-facts">{A.facts.map((f: Game, i: number) => <Fact key={i} name={f[0]} value={f[1]} change={f[2]} />)}</dl>}
           <div className="nw-rel">
-            {A.p && <button className="btn-ghost nw-go" data-pp-open={A.p.id} onClick={() => Player.open(A.p.id)}>{A.p.name} 프로필</button>}
-            {A.teams.map((t: Game) => <button key={t.id} className="btn-ghost nw-go" data-team={t.id} onClick={() => goTeam(t.id)}>{t.short} {t.id === my ? '로스터' : '분석'}</button>)}
+            {A.p && <button className="btn-ghost nw-go" data-pp-open={A.p.id} onClick={() => Player.open(A.p.id)}>{`${A.p.name} 프로필`}</button>}
+            {A.teams.map((t: Game) => <button key={t.id} className="btn-ghost nw-go" data-team={t.id} onClick={() => goTeam(t.id)}>{`${t.short} ${t.id === my ? '로스터' : '분석'}`}</button>)}
             {x.link && x.link !== '#portal-news' && <button className="btn-ghost nw-go" data-link={x.link} onClick={goLink}>관련 화면</button>}
           </div>
         </article>
@@ -84,7 +84,7 @@ function Article({ news, items, x, open }: Props & { x: Game; open: (key: string
         </aside>
       </div>
       <section className="card nw-cm-box">
-        <div className="card-head"><h3>커뮤니티 반응 <small>댓글 {Community.count(comments)}</small></h3></div>
+        <div className="card-head"><h3>커뮤니티 반응 <small>{`댓글 ${Community.count(comments)}`}</small></h3></div>
         <Comments list={comments || []} />
       </section>
     </div>
@@ -93,21 +93,21 @@ function Article({ news, items, x, open }: Props & { x: Game; open: (key: string
 
 /** 핵심 정보 한 줄. change: 패치 기사의 버프(up) · 너프(dn) */
 function Fact({ name, value, change }: { name: string; value: unknown; change?: 'up' | 'dn' }) {
-  return <><dt>{name}</dt><dd>{change ? <><em className={change}>{change === 'up' ? '▲ 버프' : '▼ 너프'}</em> {String(value)}</> : <LinkText text={value} />}</dd></>;
+  return <><dt>{name}</dt><dd>{change ? <><em className={change}>{change === 'up' ? '▲ 버프' : '▼ 너프'}</em>{` ${String(value)}`}</> : <LinkText text={value} />}</dd></>;
 }
 
 function RivalBadge({ rivalry }: { rivalry: Game }) {
   const full = Math.floor(rivalry.score), half = rivalry.score - full >= .5;
-  return <span className="rv-badge" title={rivalry.desc}>⚔ {rivalry.name} <b>{'★'.repeat(full)}{half && <s>★</s>}<i>{'★'.repeat(5 - full - (half ? 1 : 0))}</i></b></span>;
+  return <span className="rv-badge" title={rivalry.desc}>{`⚔ ${rivalry.name} `}<b>{'★'.repeat(full)}{half && <s>★</s>}<i>{'★'.repeat(5 - full - (half ? 1 : 0))}</i></b></span>;
 }
 
 function Comments({ list }: { list: Game[] }) {
   return (
     <div className="cm-list">{list.map((c, i) => (
       <div key={i} className="cm-row">
-        <div className="cm-top"><span className={'cm-site ' + c.cls}>{c.site}</span><b>{c.nick}</b><small>{c.ago || ''}</small><em>▲ {c.up}</em></div>
+        <div className="cm-top"><span className={'cm-site ' + c.cls}>{c.site}</span><b>{c.nick}</b><small>{c.ago || ''}</small><em>{`▲ ${c.up}`}</em></div>
         <p><LinkText text={c.text} /></p>
-        {(c.replies || []).map((r: Game, j: number) => <div key={j} className="cm-reply"><span>ㄴ</span><b>{r.nick}</b><p><LinkText text={r.text} /></p><em>▲ {r.up}</em></div>)}
+        {(c.replies || []).map((r: Game, j: number) => <div key={j} className="cm-reply"><span>ㄴ</span><b>{r.nick}</b><p><LinkText text={r.text} /></p><em>{`▲ ${r.up}`}</em></div>)}
       </div>
     ))}</div>
   );

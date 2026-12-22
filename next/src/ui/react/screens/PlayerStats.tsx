@@ -12,13 +12,13 @@ export function PlayerStats({ stats }: { stats: Game }) {
   const sort = (k: string) => set(f.sort === k ? { desc: !f.desc } : { sort: k, desc: k !== 'd' });
   return (
     <div className="cr-page">
-      <PageHead title={<>선수 통계 <small>{season} 시즌</small></>} sub="모든 공식 경기의 세트 기록 · 열 이름을 누르면 정렬 · 선수를 누르면 프로필" />
+      <PageHead title={<>선수 통계 <small>{`${season} 시즌`}</small></>} sub="모든 공식 경기의 세트 기록 · 열 이름을 누르면 정렬 · 선수를 누르면 프로필" />
       <div className="ch-bar">
         <Seg className="ps-lg" data="l" items={LEAGUES_INTL} value={f.league} onPick={league => set({ league, ev: 'all' })} />
         <Select data-ps="ev" value={f.ev} onPick={ev => set({ ev })} items={[['all', '시즌 전체'], ...events.map((e: Game) => [e.id, e.label])]} />
         <Select data-ps="role" value={f.role} onPick={role => set({ role })} items={[['ALL', '모든 포지션'], ...G.ROLES.map((r: string) => [r, G.ROLE_KO[r]])]} />
         <Select data-ps="min" value={f.min} onPick={v => set({ min: v })} items={[['auto', `최소 출전 자동 (${min}세트)`], ['1', '1세트 이상'], ['5', '5세트 이상'], ['10', '10세트 이상'], ['20', '20세트 이상']]} />
-        <span className="ch-count">{rows.length}명</span>
+        <span className="ch-count">{`${rows.length}명`}</span>
       </div>
       <div className="card rs-table-wrap" style={{ padding: 0 }}>
         {rows.length ? (

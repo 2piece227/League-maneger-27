@@ -17,7 +17,7 @@ export function MatchHistory({ match }: { match: Game }) {
         const w = ms.filter((m: Game) => Results.won(m, t.id)).length;
         return (
           <div key={id} className="card mh-card">
-            <div className="card-head"><h3>{Results.ev(id).name} <small>{w}승 {ms.length - w}패</small></h3></div>
+            <div className="card-head"><h3>{`${Results.ev(id).name} `}<small>{`${w}승 ${ms.length - w}패`}</small></h3></div>
             {ms.map((m: Game, i: number) => <Row key={m.id || i} m={m} teamId={t.id} match={match} />)}
           </div>
         );

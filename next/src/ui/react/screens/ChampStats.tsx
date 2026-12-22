@@ -40,7 +40,7 @@ function ByChamp({ rows, state, onSort }: TableProps) {
         <tr key={x.c}>
           <td className="num">{i + 1}</td><td><div className="ms-c"><ChampIcon id={x.c} />{name(x.c)}</div></td>
           <td className="num">{x.g}</td><td className="num">{percent(x.pr)}</td><td className="num">{x.w}</td><td className={cx('num', tone(x))}>{percent(x.wr)}</td><td className="num">{x.kda.toFixed(1)}</td>
-          <td className="cs-users">{x.users.map(([pid, r]: [string, number[]]) => <span key={pid} data-pid={pid} onClick={() => Player.open(pid)}><b>{(Player.find(pid) || { p: { name: pid } }).p.name}</b> {r[0]}판 {percent(r[1]! / r[0]!)}</span>)}</td>
+          <td className="cs-users">{x.users.map(([pid, r]: [string, number[]]) => <span key={pid} data-pid={pid} onClick={() => Player.open(pid)}><b>{(Player.find(pid) || { p: { name: pid } }).p.name}</b>{` ${r[0]}판 ${percent(r[1]! / r[0]!)}`}</span>)}</td>
         </tr>
       ))}</tbody>
     </table>
@@ -56,7 +56,7 @@ function ByPlayer({ rows, state, onSort }: TableProps) {
         <tr key={r.pid} data-pid={r.pid} className={cx(r.t && r.t.id === my.id && 'mine')} onClick={() => Player.open(r.pid)}>
           <td className="num">{i + 1}</td><td><PlayerTag player={r.p} /></td><td>{r.t ? <TeamTag team={r.t} /> : '-'}</td>
           <td className="num">{r.g}</td><td className="num">{percent(r.wr)}</td><td className="num">{r.n}</td>
-          <td className="cs-pool">{r.list.slice(0, 6).map((x: Game) => <span key={x.c} title={`${name(x.c)} ${x.g}판 ${x.w}승`}><ChampIcon id={x.c} /><small>{x.g} · {percent(x.w / x.g)}</small></span>)}</td>
+          <td className="cs-pool">{r.list.slice(0, 6).map((x: Game) => <span key={x.c} title={`${name(x.c)} ${x.g}판 ${x.w}승`}><ChampIcon id={x.c} /><small>{`${x.g} · ${percent(x.w / x.g)}`}</small></span>)}</td>
         </tr>
       ))}</tbody>
     </table>
