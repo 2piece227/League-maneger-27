@@ -256,7 +256,7 @@
   },
   "src/game/fantasy/events.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 138
+      "count": 78
     }
   },
   "src/game/fantasy/guard.ts": {
@@ -291,7 +291,7 @@
   },
   "src/game/fantasy/server.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 52
+      "count": 41
     }
   },
   "src/game/fantasy/verify.ts": {

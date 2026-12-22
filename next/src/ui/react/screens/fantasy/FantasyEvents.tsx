@@ -5,9 +5,9 @@ import { Coins, cx } from '../../common';
 import { Card, PackArt, TierOdds } from './FantasyCard';
 
 export const EventHead = ({ title, desc }: { title: string; desc: string }) => <div className="card pk-head"><div><h2>{title + ' '}<small>이벤트</small></h2><p><Coins text={desc} /></p></div></div>;
-const mmdd = (d: string) => d.slice(5).replace('-', '.');
+export const mmdd = (d: string) => d.slice(5).replace('-', '.');
 /** 1초마다 다시 그린다 */
-function useTick(): void { const [, set] = useState(0); useEffect(() => { const t = setInterval(() => set(n => n + 1), 1000); return () => clearInterval(t); }, []); }
+export function useTick(): void { const [, set] = useState(0); useEffect(() => { const t = setInterval(() => set(n => n + 1), 1000); return () => clearInterval(t); }, []); }
 
 // ---------- 일일보상 ----------
 type Day = 'got' | 'now' | 'miss' | 'soon';
@@ -41,11 +41,11 @@ export function CouponPage({ list, onUse }: { list: { code?: string; name: strin
 /** 진행 중 이벤트들 + 행운의 퍼즐판 */
 export function EventTabs({ ev, now, onPick }: { ev: Game; now: string; onPick: () => void }) {
   const fz: boolean = useGame().Fantasy.on(), tab = (id: string, name: string, key = id) => <button key={id} data-ev={id} className={id === now ? 'on' : ''} onClick={() => { ev._ev = id; onPick(); }}>{name}{fz && ev.claimable(key) && <i className="fe-ndot" />}</button>;
-  return <div className="fe-evtabs">{ev.lives().map((x: Game) => tab(x.id, x.name))}{tab('ap26', 'AP26')}{tab('puzzle', '행운의 퍼즐판', 'puz')}</div>;
+  return <div className="fe-evtabs">{ev.lives().map((x: Game) => tab(x.id, x.name))}{tab('ap26', 'AP26')}{tab('puzzle', '행운의 퍼즐판', ev.PUZ_EV.id)}</div>;
 }
 export const Until = ({ ev, e, data }: { ev: Game; e: Game; data: string }) => { useTick(); return <span>{`~ ${mmdd(e.until)} 오전 10시 · `}<b {...{ [data]: '' }}>{ev.left2(e)}</b> 남음</span>; };
 /** 미션 묶음. reward: 보상 칸 · onClaim(번호, 단추) */
-export function Missions({ ev, e, st, kind, title, note, data, reward, onClaim }: { ev: Game; e: Game; st: Game; kind: 'daily' | 'weekly'; title: string; note: string; data: string; reward: (m: Game) => ReactNode; onClaim: (i: number, b: HTMLButtonElement) => void }) {
+export function Missions({ ev, e, st, kind, title, note, data, reward, onClaim }: { ev: Game; e: Game; st: Game; kind: 'daily' | 'weekly' | 'once'; title: string; note: string; data: string; reward: (m: Game) => ReactNode; onClaim: (i: number, b: HTMLButtonElement) => void }) {
   return <div className="card"><div className="card-head"><h3>{title + ' '}<small>{note}</small></h3></div><div className="fe-ms">{e[kind].map((m: Game, i: number) => { const s = ev.mState(e, st, kind, i), [a, b] = ev.prog(e, st, kind, i);
     return <div key={i} className={cx('fe-m', s, m.k === 'all' && 'fin')}><div className="fe-mt"><b>{m.lb}</b><i><u style={{ width: (b ? a / b * 100 : 0) + '%' }} /></i><small>{`${a} / ${b}`}</small></div>{reward(m)}<button className={(s === 'ok' ? 'btn-primary' : 'btn-ghost') + ' sm'} {...{ [data]: `${kind}:${i}` }} disabled={s !== 'ok'} onClick={x => onClaim(i, x.currentTarget)}>{s === 'got' ? '받음 ✓' : s === 'ok' ? '받기' : '진행 중'}</button></div>; })}</div></div>;
 }

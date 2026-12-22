@@ -1,6 +1,6 @@
 // 이벤트 메뉴: 일일보상 · 쿠폰 · 기간 이벤트 · 퍼즐 (옛 js/fantasy.js)
 import type { Dict } from '../../engine/types';
-import { showApGift, openBoardsDone, openPackInfo, openPuzzleOdds, openPuzzleStage, showCoupons, showDaily, showEvent, showNoEvent, showPuzzle, showTrade } from '../../ui/react';
+import { showApGift, openPackInfo, showCoupons, showDaily, showEvent, showNoEvent, showPuzzle, showTrade } from '../../ui/react';
 import { $ } from './env';
 import { Fantasy } from './club';
 import { FzDraw } from './draw';
@@ -88,22 +88,6 @@ Object.assign(FzEvent, {
       trade: [[94, 120, 3], [88, 45, 1], [85, 30, 1], [0, 20, 0]],
     },
   ],
-  // 행운의 퍼즐판 미션 (상시): 퍼즐 토큰(파란 🎟) 지급 · 횟수는 서버 fz_events와 같은 값
-  PUZ_EV: { id: 'puz', name: '행운의 퍼즐판', title: 'LUCKY PUZZLE', from: '2026-12-08', until: '2026-12-22', conv: 50,   // 끝나면 남은 퍼즐 토큰 1개당 🪙 50
-    daily: [
-      { k: 'play', n: 5, lb: '공식 경기 5판 치르기', tok: 1 },
-      { k: 'win', n: 3, lb: '공식 경기 3승', tok: 1 },
-      { k: 'pack', n: 5, lb: '팩 5개 열기', tok: 1 },
-      { k: 'up', n: 5, lb: '강화 5번 시도', tok: 1 },
-      { k: 'all', lb: '오늘의 미션 4개 모두 완료', tok: 2 },
-    ],
-    weekly: [
-      { k: 'days', n: 6, lb: '일간 미션 6일 모두 완료', tok: 5 },
-      { k: 'win', n: 30, lb: '공식 경기 30승', tok: 3 },
-      { k: 'pack', n: 40, lb: '팩 40개 열기', tok: 3 },
-      { k: 'all', lb: '이번 주 미션 3개 모두 완료', tok: 5 },
-    ] },
-  PTK_BUY: [[1, 1800], [3, 5400], [5, 8700], [10, 17550]],   // 퍼즐 토큰 코인 구매 [개수, 🪙] — 서버 fz_puz_buy와 같은 값
   // 퍼즐판 완성 보상 팩 바로 열기: 받은 보상 팩 목록에서 하나 빼서 바로 연다
   // 보상 팩 눌러 자세히 보기: 무슨 팩인지 · 몇 장 · 확률 보기
   puzPackInfo(gid: any, n: any) {
@@ -125,19 +109,14 @@ Object.assign(FzEvent, {
     cs.sort((a: any, b: any) => b.ovr - a.ovr); Fantasy.gain(cs); this.save();
     Packs.play({ ...pk, bulkOf: n }, cs, () => { if (after) after(); });
   },
-  // 퍼즐 토큰 추가 구매 (코인). b: 누른 단추 — 서버가 코인을 빼고 토큰을 준 뒤 화면을 고친다
-  ptkBuy(n: any, c: any, b: any, redraw: any) {
-    const F = Fantasy.F(); if (!F.admin && (F.coins || 0) < c) return $.UI.toast('코인이 부족합니다');
-    const go = (r?: any) => { if (r !== 'srv') this.st('puz').tok += n; this.save(); $.UI.toast(`퍼즐 토큰 +${n} (🪙 -${c.toLocaleString()})`); redraw(); };
-    if (F.admin) return go(); b.disabled = true; (Fantasy.srvNo() ? Promise.resolve(false) : FzSrv.puzBuy(n)).then((ok: any) => { b.disabled = false; if (ok) go(ok); });
-  },
-  ev(id: string) { return id === 'puz' ? this.PUZ_EV : this.EVS.find((e: any) => e.id === id) || null; },
+  ev(id: string) { return id === this.PUZ_EV.id ? this.PUZ_EV : this.EVS.find((e: any) => e.id === id) || null; },
   live(id: string) { const e = this.ev(id), t = this.rday(); return !!e && t >= e.from && t <= e.until; },
   lives() { return this.EVS.filter((e: any) => this.live(e.id)); },
   monday() { const t = this.rday(), d = new Date(t + 'T00:00:00Z'); return new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10); },
   st(id: string) {
     const F = Fantasy.F(), X = ((F.evx ||= {})[id] ||= { tok: 0, d: {}, w: {}, buy: {}, once: {} }), t = this.rday(), wk = this.monday();
     if (X.d.day !== t) X.d = { day: t, c: {}, got: {} };
+    X.o ||= { c: {}, got: {} };   // 이벤트 기간 동안 한 번 (퍼즐판 이벤트 퀘스트)
     if (X.w.wk !== wk) X.w = { wk, c: {}, got: {} };
     if (X.buy.wk !== wk) X.buy = { wk, n: {} };
     return X;
@@ -145,17 +124,19 @@ Object.assign(FzEvent, {
   // 미션 집계: 판타지 경기 결과(Fantasy.daily) · 팩 열기(js/packs.js) · 강화(Fantasy 강화 화면)
   hit(k: string, n: number = 1) {
     if (!Fantasy.on() || !n) return;
-    [...this.lives(), this.PUZ_EV].forEach((e: any) => { const X = this.st(e.id); X.d.c[k] = (X.d.c[k] || 0) + n; if (e.weekly.some((m: any) => m.k === k)) X.w.c[k] = (X.w.c[k] || 0) + n; });
+    [...this.lives(), ...(this.live(this.PUZ_EV.id) ? [this.PUZ_EV] : [])].forEach((e: any) => { const X = this.st(e.id); if (e.once) X.o.c[k] = (X.o.c[k] || 0) + n; X.d.c[k] = (X.d.c[k] || 0) + n; if (e.weekly.some((m: any) => m.k === k)) X.w.c[k] = (X.w.c[k] || 0) + n; });
   },
+  /** 미션 종류별 기록: 일간 · 주간 · 기간 중 한 번 */
+  bag(X: Dict, kind: string) { return kind === 'daily' ? X.d : kind === 'weekly' ? X.w : X.o; },
   // 미션 상태: 'got' 받음 · 'ok' 받을 수 있음 · 'no' 진행 중
   mState(e: any, X: any, kind: string, i: number) {
-    const L = e[kind], m = L[i], S = kind === 'daily' ? X.d : X.w;
-    if (S.got[i]) return 'got';
+    const L = e[kind], m = L[i], S = this.bag(X, kind);
+    if (S.got[i]) return 'got'; if (!this.live(e.id)) return 'no';
     if (m.k === 'all') return L.every((x: any, j: number) => x.k === 'all' || S.got[j]) ? 'ok' : 'no';
     return (S.c[m.k] || 0) >= m.n ? 'ok' : 'no';
   },
-  prog(e: any, X: any, kind: any, i: any) { const L = e[kind], m = L[i], S = kind === 'daily' ? X.d : X.w; if (m.k === 'all') { const o = L.filter((x: any) => x.k !== 'all'); return [o.filter((x: any) => S.got[L.indexOf(x)]).length, o.length]; } return [Math.min(m.n, S.c[m.k] || 0), m.n]; },
-  claimable(id: string) { const e = this.ev(id); if (!e || !this.live(id) || !Fantasy.on()) return false; const X = this.st(id); return ['daily', 'weekly'].some((k) => (e as Dict)[k].some((m: any, i: number) => this.mState(e, X, k, i) === 'ok')); },
+  prog(e: any, X: any, kind: any, i: any) { const L = e[kind], m = L[i], S = this.bag(X, kind); if (m.k === 'all') { const o = L.filter((x: any) => x.k !== 'all'); return [o.filter((x: any) => S.got[L.indexOf(x)]).length, o.length]; } return [Math.min(m.n, S.c[m.k] || 0), m.n]; },
+  claimable(id: string) { const e = this.ev(id); if (!e || !this.live(id) || !Fantasy.on()) return false; const X = this.st(id); return ['daily', 'weekly', 'once'].some((k) => ((e as Dict)[k] || []).some((m: any, i: number) => this.mState(e, X, k, i) === 'ok')); },
   // 팩 바로 열기 (스카우트형은 고르기 전까지 저장)
   openPack(id: any, after: any) {
     if (Fantasy.srvNo()) return after && after();   // 서버 전용 (받은 팩은 서버에 남아 있다)
@@ -171,120 +152,12 @@ Object.assign(FzEvent, {
     if (!Fantasy.on()) return; if (FzSrv.on()) { FzSrv.settle(); return; }
     if (!Fantasy.F().admin) return;   // 서버 전용: 서버에 연결되면 서버가 바꾼다   // 서버가 남은 토큰을 코인으로
     const F = Fantasy.F(), t = this.rday();
-    [...this.EVS, this.PUZ_EV].forEach((e: any) => { const X = (F.evx || {})[e.id]; if (!X || X.conv || t <= e.until) return; X.conv = 1; const c = (X.tok || 0) * e.conv; X.tok = 0; if (!c) return;
+    [...this.EVS, this.PTK_OLD].forEach((e: any) => { const X = (F.evx || {})[e.id]; if (!X || X.conv || t <= e.until) return; X.conv = 1; const c = (X.tok || 0) * e.conv; X.tok = 0; if (!c) return;
       if (!F.admin) Wallet.gain(c, 'event', e.id); try { typeof $.Act !== 'undefined' && $.Act.gain('event', c, `${e.name} 이벤트 토큰 전환`); } catch (x: any) {}
       $.UI.toast(`${e.name} 이벤트 종료 — 남은 토큰을 🪙 ${c.toLocaleString()}로 바꿨어요`, 4500);
       if (typeof $.Inbox !== 'undefined') $.Inbox.push({ from: { name: '판타지', role: 'coach' }, subject: `${e.name} 이벤트 종료`, link: 'fantasy-shop', body: `${e.title} 이벤트가 끝났습니다. 남은 이벤트 토큰을 🪙 ${c.toLocaleString()}(토큰 1개당 ${e.conv})으로 바꿔 드렸어요.` }); });
   },
   left2(e: any) { return this.left(this.openAt(e.until) + 864e5 - Date.now()); },
-  // ---------- 추가 이벤트: 퍼즐 이벤트 (2026-12-08) ----------
-  //   퍼즐판 3개 × 9조각 (1-1 ~ 3-9). 퍼즐 토큰으로 조각 팩을 열면 27조각 중 하나가 같은 확률로 나온다 (중복 가능)
-  //   처음 나온 조각은 그 퍼즐판 자리에 끼워지고, 이미 있는 조각은 중복으로 따로 센다. 저장: F.puzzle.have { '1-1': 개수 }
-  PUZ: {
-    boards: [
-      { name: '퍼즐판 1', img: 'assets/img/puzzle/p1.webp', ar: '1000 / 562' },   // ar: 그림 비율 (판 모양이 그림을 따른다)
-      { name: '퍼즐판 2', img: 'assets/img/puzzle/p2.webp', ar: '1200 / 630' },
-      { name: '퍼즐판 3', img: 'assets/img/puzzle/p3.webp', ar: '236 / 420' },
-      // 스페셜 퍼즐판 (2×2): 조각 팩으로는 안 나온다. 4-1 = 비밀 쿠폰 · 4-2~4-4 = 퍼즐판 1~3 완성 보상 (확정). 뒤 그림 안 보임
-      { name: '스페셜 퍼즐판', img: 'assets/img/puzzle/p4.webp?v=3', ar: '1 / 1', n: 2, special: 1 },
-    ],
-    MULTI: 3, COST: { 1: 2, 3: 5 },   // 뽑는 개수 → 퍼즐 토큰 (1개 뽑기 2 · 3개 뽑기 5) — 서버 fz_puz_pull과 같은 값
-  },
-  // 퍼즐판 SVG: 뒤에 완성 그림을 흐리게 깔고, 조각은 직소 퍼즐 모양(볼록 · 오목)으로 잘라 끼운다
-  //   이웃한 두 조각은 같은 경계선을 쓰므로 빈틈없이 맞물린다. 경계마다 볼록 방향은 판 번호로 고정
-  puzGeo(bi: any) {
-    const B = this.PUZ.boards[bi], N = B!.n || 3;
-    const [W, Hh] = String(B!.ar || '1 / 1').split('/').map(Number), cw = W! / N, ch = Hh! / N, m = Math.min(cw, ch);
-    let seed = (bi + 1) * 9301; const rnd = () => (seed = (seed * 16807) % 2147483647) % 2 ? 1 : -1;
-    const R = (n: any) => Array.from({ length: n }, (_: any, i) => i), hs = R(N - 1).map(() => R(N).map(rnd)), vs = R(N).map(() => R(N - 1).map(rnd));   // hs[r][c]: r행 아래 경계 · vs[r][c]: c열 오른쪽 경계
-    const f = (n: any) => Math.round(n * 10) / 10;
-    // (x0,y0)→(x1,y1) 경계. bv: 볼록이 튀어나가는 절대 방향 벡터 (없으면 직선)
-    const edge = (x0: any, y0: any, x1: any, y1: any, bv: any) => {
-      if (!bv) return `L${f(x1)},${f(y1)}`;
-      const P = (a: any, k: any) => `${f(x0 + (x1 - x0) * a + bv[0] * k * m)},${f(y0 + (y1 - y0) * a + bv[1] * k * m)}`;
-      return `L${P(.36, 0)}C${P(.42, 0)} ${P(.28, .22)} ${P(.5, .22)}C${P(.72, .22)} ${P(.58, 0)} ${P(.64, 0)}L${f(x1)},${f(y1)}`;
-    };
-    const piece = (r: any, c: any) => { const x = c * cw, y = r * ch;
-      return `M${f(x)},${f(y)}` + edge(x, y, x + cw, y, r > 0 && [0, hs[r - 1]![c]]) + edge(x + cw, y, x + cw, y + ch, c < N - 1 && [vs[r]![c], 0])
-        + edge(x + cw, y + ch, x, y + ch, r < N - 1 && [0, hs[r]![c]]) + edge(x, y + ch, x, y, c > 0 && [vs[r]![c - 1], 0]) + 'Z'; };
-    return { B, N, W, Hh, cw, ch, m, piece };
-  },
-  puzPull(n: any) {
-    const F = Fantasy.F(), P = (F.puzzle ||= { have: {} }), X = this.st('puz'), cost = this.PUZ.COST[n];
-    if (!F.admin && X.tok < cost) { $.UI.toast('퍼즐 토큰이 부족합니다 — 위 미션으로 모을 수 있어요'); return null; }
-    if (!F.admin) X.tok -= cost;
-    const out: any[] = [];
-    for (let i = 0; i < n; i++) {
-      const k = `${1 + Math.floor(Math.random() * this.puzReg().length)}-${1 + Math.floor(Math.random() * 9)}`;   // 일반 퍼즐판 27조각 같은 확률 (스페셜 판은 안 나옴)
-      const isNew = !P.have[k]; P.have[k] = (P.have[k] || 0) + 1; out.push({ k, isNew });
-      const PL = (P.pulled ||= {}); PL[k] = (PL[k] || 0) + 1;   // 뽑은 기록 (조각별 뽑은 횟수)
-    }
-    const dn = out.filter((o: any) => !o.isNew).length; (out as any).coin = dn * this.DUP_COIN; if ((out as any).coin && !F.admin) Wallet.gain((out as any).coin, 'dup');
-    const g = this.puzReward(true); out.push(...g); (out as any).rw = (g as any).rw;
-    Fantasy.saveSoon();
-    return out;
-  },
-  puzReg() { return this.PUZ.boards.filter((B: any) => !B.special); },
-  // 퍼즐판 1~3 완성 보상 팩 (받은 보상 팩 → 팩 상점에서 연다) + 스페셜 조각 4-(번호+1)
-  PUZ_RW: [['rookie', 10], ['role:TOP', 1], ['role:MID', 1]],   // [팩 id, 개수]
-  PUZ_SP: { pack: 'rs-up', n: 2 },   // 스페셜 퍼즐판 완성 보상
-  pkLabel(pk: any) { return pk.fixed && pk.role ? `${$.G.ROLE_KO[pk.role] || pk.role} ${pk.name}` : pk.name; },
-  // 일반 퍼즐판 bi(0~2)를 다 채우면 스페셜 조각 4-(bi+2)를 확정으로 한 번 준다. 받은 조각 목록을 돌려준다
-  // 완성 확인: 보상은 자동으로 주지 않는다 — 퍼즐판 아래 [획득]을 눌러야 비밀 조각 + 보상 팩(바로 열림)을 받는다. 여기서는 완성 알림만 (판마다 한 번)
-  puzFull(bi: any) { const H = Fantasy.F().puzzle.have; for (let i = 1; i <= 9; i++) if (!H[`${bi + 1}-${i}`]) return false; return true; },
-  puzSpFull() { const H = Fantasy.F().puzzle.have, si = this.PUZ.boards.findIndex((B: any) => B.special); return si >= 0 && [1, 2, 3, 4].every((i) => H[`${si + 1}-${i}`]); },
-  puzReward(quiet?: any) {
-    const F = Fantasy.F(), P = F.puzzle, rw = (P.rew ||= {}), an = (P.ann ||= {}), got: any[] = [], msg: any[] = [];
-    this.puzReg().forEach((B: any, bi: any) => { if (rw[bi] || an[bi] || !this.puzFull(bi)) return; an[bi] = 1; msg.push(B.name); });
-    if (!rw.sp && !an.sp && this.puzSpFull()) { an.sp = 1; msg.push('sp'); }
-    (got as any).rw = msg;
-    if (msg.length && !quiet) openBoardsDone(msg);
-    return got;
-  },
-  // [획득]: bi = 0~2 (일반 판: 비밀 조각 + 보상 팩) · 'sp' (스페셜 판: 보상 팩). 팩은 한 번에 모두 열린다
-  puzClaim(bi: any, after: any) {
-    if (Fantasy.srvNo()) return after && after();
-    if (FzSrv.on()) return FzSrv.puzClaim(bi, after);   // 서버가 완성을 확인하고 보상 팩을 정한다
-    const F = Fantasy.F(), P = F.puzzle, H = P.have, rw = (P.rew ||= {});
-    if (bi === 'sp') { if (rw.sp || !this.puzSpFull()) return; rw.sp = 1; this.save(); return this.puzOpenMany(this.PUZ_SP.pack, this.PUZ_SP.n, after); }
-    if (rw[bi] || !this.puzFull(bi)) return;
-    const [gid, n] = this.PUZ_RW[bi] || []; rw[bi] = 1; H[`4-${bi + 2}`] = 1; this.save();
-    $.UI.toast(`🧩 비밀 조각 획득! (스페셜 퍼즐판)`, 3000);
-    if (this.puzSpFull() && !rw.sp) setTimeout(() => $.UI.toast('✦ 스페셜 퍼즐판 완성! 획득을 눌러 보상을 받으세요', 4000), 1200);
-    if (gid && n) this.puzOpenMany(gid, n, after); else if (after) after();
-  },
-  DUP_COIN: 100,   // 중복 조각이 나오면 1개당 🪙 100
-  DUP_FILL: 10,   // 한 퍼즐판의 중복 조각이 이만큼 모이면 원하는 빈 칸 하나를 채울 수 있다
-  // 확률: 퍼즐판 3개 × 9조각 = 27조각, 모두 같은 확률
-  puzN() { return this.puzReg().length * 9; },
-  puzPct() { return (100 / this.puzN()).toFixed(2) + '%'; },
-  puzOdds() { openPuzzleOdds(); },
-  // 퍼즐 조각 팩 열기 (선수 팩과 같은 연출)
-  puzOpen(n: any, out: any, done: any) {
-    const stage = openPuzzleStage(n, out, out.coin, out.rw || []), ov = stage.el; let st = 0, tm: any;
-    const draw = () => {
-      clearTimeout(tm); if (st) PackFX.sfx(st === 1 ? 'shake' : 'card'); stage.step(st);
-      if (st === 1) tm = setTimeout(() => { if (ov.isConnected) { st = 2; draw(); } }, 1150);
-    };
-    ov.onclick = (e: any) => {
-      if (e.target.closest('.pk-close')) { clearTimeout(tm); stage.close(); return done && done(); }
-      if (e.target.closest('.pk-skip')) { st = 2; return draw(); }
-      if (st === 0) { st = 1; draw(); }
-    };
-    draw();
-  },
-  // 한 퍼즐판의 중복 조각 수 · 중복 10개를 써서 빈 칸 k를 채운다 (많이 겹친 조각부터 쓴다)
-  puzDup(H: any, bi: any) { let n = 0; for (let i = 1; i <= 9; i++) n += Math.max(0, (H[`${bi + 1}-${i}`] || 0) - 1); return n; },
-  puzFill(bi: any, k: any) {
-    const F = Fantasy.F(), H = F.puzzle.have; if (H[k] || this.puzDup(H, bi) < this.DUP_FILL) return false;
-    for (let left = this.DUP_FILL; left > 0; left--) {
-      let best: any = null; for (let i = 1; i <= 9; i++) { const q = `${bi + 1}-${i}`; if ((H[q] || 0) > 1 && (!best || H[q] > H[best])) best = q; }
-      H[best]--;
-    }
-    H[k] = 1; this.puzReward();
-    Fantasy.saveSoon();
-    return true;
-  },
   more(el: any) {
     if (this._ev === 'puzzle') return this.puzzle(el);
     if (this._ev === 'ap26') return showApGift(el, this, () => { if (el.isConnected) this.more(el); });
@@ -325,9 +198,9 @@ Object.assign(FzEvent, {
     } catch (e) { FzDraw.fail(null, e); await this.giftLoad(); }
     finally { this._gb = 0; after?.(); }
   },
-  // 이벤트 › 기간 이벤트 › 행운의 퍼즐판 (2026-12-08: RS27 옆 탭으로)
+  // 이벤트 › 기간 이벤트 › 행운의 퍼즐판 (RS27 옆 탭). 퀘스트 · 조각 · 보상은 puzzle.ts
   puzzle(el: any) {
-    this._ev = 'puzzle'; if (Fantasy.on()) Fantasy.F().puzzle ||= { have: {} };
+    this._ev = 'puzzle'; if (Fantasy.on()) this.puzP();
     showPuzzle(el, this, () => { if (el.isConnected) this.more(el); }); this._pzEl = el;
   },
   // 미션 보상 받기 (b: 누른 단추)
@@ -337,7 +210,7 @@ Object.assign(FzEvent, {
     if (FzSrv.on()) { b.disabled = true; return FzSrv.claim(e.id, kind, i, X, m, redraw); }   // 서버가 미션 보상을 준다
     (kind === 'daily' ? X.d : X.w).got[i] = 1;
     if (kind === 'daily' && m.k === 'all') X.w.c.days = (X.w.c.days || 0) + 1;
-    if (m.tok) { X.tok += m.tok; $.UI.toast(e.id === 'puz' ? `미션 보상 — 퍼즐 토큰 +${m.tok}` : `미션 보상 🎟 +${m.tok}`); }
+    if (m.tok) { X.tok += m.tok; $.UI.toast(`미션 보상 🎟 +${m.tok}`); }
     this.save(); this.badge();
     if (m.pack) return this.openPack(m.pack, redraw);
     redraw();
@@ -352,21 +225,6 @@ Object.assign(FzEvent, {
     X.tok -= it.tok; if (it.once) X.once[it.id] = n + 1; else X.buy.n[it.id] = n + 1;
     if (it.prot) { Fantasy.F().prot = (Fantasy.F().prot || 0) + it.prot; this.save(); $.UI.toast(`강화 보호권 +${it.prot}`); return redraw(); }
     this.save(); this.openPack(it.pack, redraw);
-  },
-  puzPop(k: any) { const c = this._pzEl && this._pzEl.querySelector(`.pz-pc[data-k="${k}"]`); if (c) c.classList.add('pop'); },   // 방금 끼운 조각 강조
-  // 조각 팩 뽑기 (토큰 n개)
-  puzDraw(n: any, b: any, redraw: any) {
-    const show = (out: any) => this.puzOpen(n, out, () => { redraw(); out.forEach((o: any) => { if (o.isNew) this.puzPop(o.k); }); });
-    if (Fantasy.srvNo()) return;
-    if (FzSrv.on() && !Fantasy.F().admin) { b.disabled = true; return FzSrv.puzPull(n).then((out: any) => { b.disabled = false; if (out) show(out); }); }   // 서버가 뽑는다
-    const out = this.puzPull(n); if (out) show(out);
-  },
-  // 고른 빈 칸 k를 중복 조각으로 채운다
-  puzFillAt(bi: any, k: any, redraw: any) {
-    const done = () => { this._pzPick = null; redraw(); this.puzPop(k); $.UI.toast(`중복 조각 ${this.DUP_FILL}개로 ${$.UI.esc(this.PUZ.boards[bi]!.name)} 한 칸을 채웠어요`, 3000); };
-    if (Fantasy.srvNo()) return;
-    if (FzSrv.on() && !Fantasy.F().admin) return FzSrv.puzFill(bi, k).then((ok: any) => { if (ok) done(); });   // 서버가 채운다
-    if (this.puzFill(bi, k)) done();
   },
   // 교환: RS27 카드 → 이벤트 토큰(진행 중일 때) 또는 강화 보호권. 주전 · 강화한 카드는 빼고 고른다
   trade(el: any) { showTrade(el, this, () => { if (el.isConnected) this.trade(el); }); },

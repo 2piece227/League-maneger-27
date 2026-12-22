@@ -7,6 +7,7 @@ export { PackFX } from './pack-fx';
 export { Packs } from './packs';
 export { Fantasy } from './club';
 export { FzEvent } from './events';
+import './puzzle';
 export { FzAI } from './ai';
 export { Online } from './online';
 export { Ranking } from './ranking';

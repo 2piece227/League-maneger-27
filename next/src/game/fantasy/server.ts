@@ -25,7 +25,7 @@ export const FzSrv: Dict = {
     const F = this.F(); if (!F || !S || !S.ok) return;
     const B = S.bal || {};
     if (B.prot != null) F.prot = +B.prot;
-    ['rs27', 'puz'].forEach((id) => {
+    ['rs27'].forEach((id) => {
       if (typeof FzEvent === 'undefined' || !FzEvent.ev(id)) return;
       const X = FzEvent.st(id);
       if (B['tok:' + id] != null) X.tok = +B['tok:' + id];
@@ -37,10 +37,10 @@ export const FzSrv: Dict = {
       X.once = {}; Bu.filter((b: any) => b.period === 'once').forEach((b: any) => { X.once[b.item] = b.n; });
     });
     if (typeof Packs !== 'undefined') { const u: Dict = { wk: Packs.week() }; Object.entries(S.packs || {}).forEach(([k, n]: any) => { u[k] = n; }); Packs.used = u; }
-    if (S.puzzle) { const P = (F.puzzle ||= { have: {} }); P.have = { ...(S.puzzle.have || {}) }; P.rew = { ...(S.puzzle.rew || {}) }; }
+    if (S.puzzle) { const P = (F.puzzle ||= { have: {} }); P.v = FzEvent.PUZ_V; P.have = { ...(S.puzzle.have || {}) }; P.rew = { ...(S.puzzle.rew || {}) }; }
     try { if (typeof FzEvent !== 'undefined') FzEvent.badge(); } catch (e: any) {}
   },
-  // 맞추기: 처음이면 세이브의 보호권 · 토큰 · 퍼즐을 서버로 옮긴다
+  // 맞추기: 처음이면 세이브의 보호권 · 토큰을 서버로 옮긴다
   async sync() {
     const F = this.F(); if (typeof Wallet === 'undefined' || !Wallet.live() || Wallet.off2 || !F) return;
     try {
@@ -48,7 +48,6 @@ export const FzSrv: Dict = {
       if (S && !S.inited) {
         const tok: Dict = {}; ['rs27', 'puz'].forEach((id) => { const X = (F.evx || {})[id]; if (X) tok[id] = Math.max(0, Math.round(X.tok || 0)); });
         await this.call('fz_bal_init', { p_prot: Math.max(0, Math.round(F.prot || 0)), p_tok: tok });
-        if (F.puzzle) await this.call('fz_puz_init', { p_have: F.puzzle.have || {}, p_rew: F.puzzle.rew || {} });
         S = await this.call('fz_state');
       }
       if (S && S.ok) this.ok = true;
@@ -72,7 +71,7 @@ export const FzSrv: Dict = {
       (kind === 'daily' ? X.d : X.w).got[i] = 1;
       if (kind === 'daily' && m.k === 'all') X.w.c.days = (X.w.c.days || 0) + 1;
       if (d.bal != null) X.tok = +d.bal;
-      if (d.tok) $.UI.toast(ev === 'puz' ? `미션 보상 — 퍼즐 토큰 +${d.tok}` : `미션 보상 🎟 +${d.tok}`);
+      if (d.tok) $.UI.toast(`미션 보상 🎟 +${d.tok}`);
       FzEvent.save(); FzEvent.badge();
       if (d.pack) return FzEvent.openPack(d.pack, after);
       return after && after();
@@ -105,7 +104,7 @@ export const FzSrv: Dict = {
   // 이벤트 끝: 남은 토큰 → 코인 (서버가 계산)
   async settle() {
     if (typeof FzEvent === 'undefined') return; const t = FzEvent.rday();
-    for (const e of [...FzEvent.EVS, FzEvent.PUZ_EV]) {
+    for (const e of [...FzEvent.EVS, FzEvent.PTK_OLD]) {
       if (t <= e.until) continue; const F = this.F(), X = (F.evx || {})[e.id]; if (X && X.conv) continue;
       try {
         const d = await this.call('fz_ev_settle', { p_ev: e.id });
@@ -120,52 +119,44 @@ export const FzSrv: Dict = {
     }
   },
 
-  // ---------- 퍼즐 ----------
-  async puzBuy(n: any) {
-    const F = this.F();
+  // ---------- 퍼즐판 (supabase/migrations/20270101000000_fz_puz26.sql) ----------
+  // 상태: 조각 · 받은 보상 · 받은 퀘스트 · 서버가 센 진행
+  puzApply(d: Dict) {
+    const F = this.F(); if (!F || !d || !d.ok) return;
+    const P = FzEvent.puzP(), X = FzEvent.st(FzEvent.PUZ_EV.id); P.have = { ...d.have }; if (d.rew) P.rew = { ...d.rew };
+    if (!d.got) return;
+    const got: Dict = d.got, pick = (key: string): Dict => Object.fromEntries(Object.keys(got).filter((k) => k.startsWith(key + ':')).map((k) => [k.slice(key.length + 1), 1])), prog: Dict = d.prog || {};
+    if (X.d.day === d.rday) { X.d.got = pick('d:' + d.rday); if (prog.d) X.d.c = { ...prog.d }; }
+    if (X.w.wk === d.week) { X.w.got = pick('w:' + d.week); if (prog.w) X.w.c = { ...prog.w }; }
+    X.o.got = pick('o'); if (prog.o) X.o.c = { ...prog.o };
+  },
+  async puzLoad() { try { this.puzApply(await this.call('fz_puz_state', {})); return true; } catch { return false; } },
+  // 퀘스트 보상 조각: { out, coin } · 실패면 null
+  async puzQuest(kind: string, i: number) {
     try {
-      const d = await this.call('fz_puz_buy', { p_n: n });
-      if (d && d.coins != null) Wallet.show(F, +d.coins);
-      if (!d || !d.ok) { $.UI.toast(d && d.msg ? d.msg : '살 수 없습니다'); return false; }
-      FzEvent.st('puz').tok = +d.tok; return 'srv';
-    } catch (e: any) { $.UI.toast(this.bad(e), 3500); return false; }
+      const d = await this.call('fz_puz_quest', { p_kind: kind, p_idx: i });
+      if (!d || !d.ok) { $.UI.toast(d && d.msg ? d.msg : '받을 수 없습니다'); await this.puzLoad(); return null; }
+      this.puzApply(d); if (d.coins != null) Wallet.show(this.F(), +d.coins);
+      return { out: d.out || [], coin: d.coin || 0 };
+    } catch (e) { $.UI.toast(this.bad(e), 3500); return null; }
   },
   // 퍼즐 조각 쿠폰: { ok, used, msg, have } · 서버 오류면 { ok: false, msg }
   async puzCoupon(hash: string) {
     try { return await this.call('fz_puz_coupon', { p_hash: hash }); } catch (e) { return { ok: false, msg: this.bad(e) }; }
   },
-  async puzPull(n: any) {
-    const F = this.F();
+  async puzFill(k: string) {
     try {
-      const d = await this.call('fz_puz_pull', { p_n: n });
-      if (!d || !d.ok) { $.UI.toast(d && d.msg ? d.msg : '뽑을 수 없습니다'); return null; }
-      const P = (F.puzzle ||= { have: {} }); P.have = { ...d.have }; FzEvent.st('puz').tok = +d.tok;
-      const out = d.out || [], PL = (P.pulled ||= {}); out.forEach((o: any) => { PL[o.k] = (PL[o.k] || 0) + 1; });   // 뽑은 기록 (화면용)
-      out.coin = d.coin || 0; if (d.coins != null) Wallet.show(F, +d.coins);
-      const g = FzEvent.puzReward(true); out.push(...g); out.rw = g.rw;
-      Fantasy.saveSoon(); return out;
-    } catch (e: any) { $.UI.toast(this.bad(e), 3500); return null; }
-  },
-  async puzFill(bi: any, k: any) {
-    const F = this.F();
-    try {
-      const d = await this.call('fz_puz_fill', { p_bi: bi, p_k: k });
+      const d = await this.call('fz_puz_fill', { p_k: k });
       if (!d || !d.ok) { if (d && d.msg) $.UI.toast(d.msg); return false; }
-      F.puzzle.have = { ...d.have }; FzEvent.puzReward(); Fantasy.saveSoon(); return true;
-    } catch (e: any) { $.UI.toast(this.bad(e), 3500); return false; }
+      this.puzApply(d); return true;
+    } catch (e) { $.UI.toast(this.bad(e), 3500); return false; }
   },
-  async puzClaim(bi: any, after: any) {
-    const F = this.F(), P = F.puzzle;
+  async puzClaim(bi: number | 'sp') {
     try {
       const d = await this.call('fz_puz_claim', { p_b: String(bi) });
-      if (!d || !d.ok) { $.UI.toast(d && d.msg ? d.msg : '받을 수 없습니다'); return after && after(); }
-      const rw = (P.rew ||= {}); rw[bi] = 1;
-      if (bi !== 'sp') { P.have[`4-${bi + 2}`] = 1; $.UI.toast('🧩 비밀 조각 획득! (스페셜 퍼즐판)', 3000);
-        if (FzEvent.puzSpFull() && !rw.sp) setTimeout(() => $.UI.toast('✦ 스페셜 퍼즐판 완성! 획득을 눌러 보상을 받으세요', 4000), 1200); }
-      FzEvent.save();
-      if (d.pack && d.n) return FzEvent.puzOpenMany(d.pack, d.n, after);
-      return after && after();
-    } catch (e: any) { $.UI.toast(this.bad(e), 3500); }
+      if (!d || !d.ok) { $.UI.toast(d && d.msg ? d.msg : '받을 수 없습니다'); return null; }
+      this.puzApply(d); return d;
+    } catch (e) { $.UI.toast(this.bad(e), 3500); return null; }
   },
 };
 

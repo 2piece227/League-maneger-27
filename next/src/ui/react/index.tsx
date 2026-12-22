@@ -50,7 +50,8 @@ import { OnlineDraft, OnlineIntro, OnlinePage, OnlineStage, SetResult } from './
 import { RankingBoard, RankingPage } from './screens/career/Ranking';
 import { type PackSceneProps, PackStage } from './screens/fantasy/FantasyPlay';
 import { type CardAct, CardProfile, type ProfileData, StaffProfile } from './screens/fantasy/FantasyProfile';
-import { BoardsDone, PackInfo, type Pull, PuzzleOdds, PuzzlePage, PuzzleStage } from './screens/fantasy/FantasyPuzzle';
+import { BoardsDone, PackInfo, PuzzleOdds, PuzzlePage, PuzzleStage, PuzzleStoryView } from './screens/fantasy/FantasyPuzzle';
+import type { PuzzleBoard, PuzzlePull } from '../../game/fantasy/puzzle';
 import { FantasySetup } from './screens/fantasy/FantasySetup';
 import { ShopPage } from './screens/fantasy/FantasyShop';
 import { Upgrade, type UpView } from './screens/fantasy/FantasyUpgrade';
@@ -266,8 +267,9 @@ export const openBoardsDone = (boards: string[]) => openModal(game, { title: '�
 export function openPuzzleOdds() {
   const st = openStage(game, 'pk-ov'); st.draw(<PuzzleOdds onClose={st.close} />); st.el.onclick = e => { if (e.target === st.el) st.close(); };
 }
-export function openPuzzleStage(n: number, pulls: Pull[], coin: number, done: string[]): Stage & { step: (step: number) => void } {
-  const st = openStage(game, 'pk-stage f-none pz-stage'); return { ...st, step: step => st.draw(<PuzzleStage step={step} n={n} pulls={pulls} coin={coin} done={done} />) };
+export const openPuzzleStory = (b: PuzzleBoard) => openModal(game, { title: b.story.sub, body: <PuzzleStoryView b={b} />, actions: [{ label: '닫기', primary: true }] });
+export function openPuzzleStage(pulls: PuzzlePull[], coin: number, done: string[]): Stage & { step: (step: number) => void } {
+  const st = openStage(game, 'pk-stage f-none pz-stage'); return { ...st, step: step => st.draw(<PuzzleStage step={step} pulls={pulls} coin={coin} done={done} />) };
 }
 // 라인별 카드 비교: 밴픽 전에 뜨는 창
 export function openCardVersus(my: Game, opp: Game, actions: Game[]) {

@@ -484,3 +484,18 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 /* 접기 세모 아이콘 크게 (2026-12-15) */
 .fz-fold > .card-head h3::before { font-size: 2.7em; line-height: .5; vertical-align: -.12em; opacity: .75; }
 .pz-ogrp > summary::before { font-size: 2.7em; line-height: .5; }
+
+/* 행운의 퍼즐판 (2026 챔피언 퍼즐): 퀘스트 보상 칸 · 완성한 판 · 우승 이야기 */
+.pz-svg.done { cursor: pointer; border-radius: 8px; box-shadow: 0 0 0 1px rgba(255,210,90,.5), 0 0 26px rgba(255,200,80,.18); }
+.pz-qrw { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: #e3c8ff; } .pz-qrw .pz-ic { width: 18px; height: 18px; filter: none; }
+.pz-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; } .pz-top > button { flex: none; }
+@media (max-width: 760px) { .pz-board:last-child .pz-grid.pz-svg:not(.sp) { width: 100% !important; } }
+.pz-story { line-height: 1.7; } .pz-story > img { display: block; width: 100%; max-height: 340px; object-fit: cover; border-radius: 12px; } .pz-story.sp > img { max-height: 300px; }
+.pz-story h2 { margin: 16px 0 2px; font-size: 22px; line-height: 1.35; word-break: keep-all; } .pz-story p { margin: 10px 0; word-break: keep-all; } .pz-story .pz-swhen { margin: 0 0 12px; font-size: 13px; color: var(--muted, #8b93a7); } .pz-swhen b { color: #ffd76a; }
+.pz-story h4 { margin: 18px 0 8px; }
+.pz-path { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.pz-path li { display: grid; grid-template-columns: 64px 1fr auto; gap: 10px; align-items: center; padding: 7px 12px; border-radius: 9px; background: rgba(94,240,143,.06); border-left: 3px solid #5ef08f; font-size: 13px; line-height: 1.4; }
+.pz-path li.lose { background: rgba(255,110,110,.06); border-left-color: #ff7b7b; } .pz-path span { color: var(--muted, #8b93a7); } .pz-path em { font-style: normal; font-weight: 700; white-space: nowrap; }
+.pz-path.yr li { grid-template-columns: 40px minmax(76px, auto) 1fr; background: rgba(255,210,90,.06); border-left-color: #ffd76a; } .pz-path.yr em { text-align: right; white-space: normal; }
+@media (max-width: 600px) { .pz-quest .fe-m { grid-template-columns: 1fr auto; } .pz-quest .fe-m > button { grid-column: 1 / -1; } }
+.pz-quest .fe-mt b { display: block; margin-bottom: 4px; } .pz-quest .fe-mt i { margin-left: 0; } .pz-quest .fe-mt small { white-space: nowrap; }

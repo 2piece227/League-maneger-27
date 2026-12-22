@@ -1,99 +1,107 @@
-// 판타지 › 이벤트 › 행운의 퍼즐판: 미션 · 퍼즐판 · 토큰 구매 · 조각 팩 열기. 뽑기 · 보상 · 저장 · 조각 모양 계산은 game/fantasy/events.ts FzEvent
-import { useId, type ReactNode } from 'react';
+// 판타지 › 이벤트 › 행운의 퍼즐판: 퍼즐판 · 퀘스트 · 조각 받기 · 우승 이야기. 퀘스트 · 보상 · 저장 · 조각 모양 계산은 game/fantasy/puzzle.ts
+import { useEffect, useId, useRef } from 'react';
+import type { PuzzleBoard, PuzzlePull, PuzzleQuest } from '../../../../game/fantasy/puzzle';
 import { useGame, type Game } from '../../game';
 import { Coins, cx } from '../../common';
-import { EventHead, EventTabs, Missions, Until } from './FantasyEvents';
+import { EventHead, EventTabs, Missions, mmdd, useTick } from './FantasyEvents';
 import { PackArt, TierOdds } from './FantasyCard';
 
-const FIT = 'xMidYMid slice', nine = (bi: number) => Array.from({ length: 9 }, (_, i) => `${bi + 1}-${i + 1}`);
-/** 퍼즐 토큰: 이벤트 토큰 그림 그대로 파란색 */
-const Token = () => <span className="fe-ptk">🎟</span>;
-const PackIcon = () => <svg viewBox="0 0 64 64" className="pz-ic"><path d="M10 14h14a6 6 0 1 1 10 0h14v14a6 6 0 1 0 0 10v14H34a6 6 0 1 1-10 0H10V38a6 6 0 1 0 0-10z" /></svg>;
-const PuzzlePack = ({ n, className }: { n: number; className?: string }) => <div className={cx('pk-box k-puz', className)}><span className="pk-tag">PUZZLE EVENT</span>{n > 0 && <span className="pk-n">{n + '조각'}</span>}<div className="pk-em"><PackIcon /></div><div className="pk-bn">퍼즐 조각 팩<small>{n ? `조각 ${n}개` : '1개 · 3개 뽑기'}</small></div></div>;
+const FIT = 'xMidYMid slice';
+const PieceIcon = () => <svg viewBox="0 0 64 64" className="pz-ic"><path d="M10 14h14a6 6 0 1 1 10 0h14v14a6 6 0 1 0 0 10v14H34a6 6 0 1 1-10 0H10V38a6 6 0 1 0 0-10z" /></svg>;
+const PuzzlePack = ({ n, className }: { n: number; className?: string }) => <div className={cx('pk-box k-puz', className)}><span className="pk-tag">CHAMPIONS 2026</span><span className="pk-n">{n + '조각'}</span><div className="pk-em"><PieceIcon /></div><div className="pk-bn">퍼즐 조각<small>{`조각 ${n}개`}</small></div></div>;
 
 /** 조각 하나: 그 조각 모양 그대로 잘라서 보여 준다 */
 function Piece({ k, className }: { k: string; className?: string }) {
-  const [b, n] = k.split('-').map(Number) as [number, number], { B, N, W, Hh, cw, ch, m, piece } = useGame().FzEvent.puzGeo(b - 1), r = Math.floor((n - 1) / N), c = (n - 1) % N, pad = m * .25;
+  const [b, n] = k.split('-').map(Number) as [number, number], { B, W, Hh, cw, ch, m, piece } = useGame().FzEvent.puzGeo(b - 1), r = Math.floor((n - 1) / B.cols), c = (n - 1) % B.cols, pad = m * .25;
   const w = cw + pad * 2, h = ch + pad * 2, id = `pzp${b}${n}${useId().replace(/[^a-z0-9]/gi, '')}`, d = piece(r, c);
   return <svg className={cx('pz-thumb', className)} viewBox={`${c * cw - pad} ${r * ch - pad} ${w} ${h}`} style={{ aspectRatio: `${w} / ${h}` }}><defs><clipPath id={id}><path d={d} /></clipPath></defs><image href={B.img} width={W} height={Hh} preserveAspectRatio={FIT} clipPath={`url(#${id})`} /><path d={d} className="pz-ln" /></svg>;
 }
 
-/** 퍼즐판: 뒤에 완성 그림을 흐리게 깔고, 가진 조각은 직소 모양으로 잘라 끼운다. onHole: 빈 칸을 고르는 중일 때 */
-function Board({ bi, done, onHole }: { bi: number; done: boolean; onHole?: (k: string) => void }) {
-  const { Fantasy, FzEvent } = useGame(), have = Fantasy.F().puzzle.have, { B, N, W, Hh, piece } = FzEvent.puzGeo(bi), cells = Array.from({ length: N * N }, (_, i) => ({ i, k: `${bi + 1}-${i + 1}`, d: piece(Math.floor(i / N), i % N) }));
-  return <svg className={cx('pz-grid pz-svg', done && 'done', B.special && 'sp')} viewBox={`0 0 ${W} ${Hh}`} style={{ width: `min(100%, ${Math.round(300 * W / Hh)}px)` }}><defs>{cells.filter(c => have[c.k]).map(c => <clipPath key={c.k} id={`pz${bi}-${c.i}`}><path d={c.d} /></clipPath>)}</defs>
-    {!B.special && <image href={B.img} width={W} height={Hh} preserveAspectRatio={FIT} className="pz-ghost" />}{cells.map(({ i, k, d }) => have[k] ? <g key={k} className="pz-pc" data-k={k}><image href={B.img} width={W} height={Hh} preserveAspectRatio={FIT} clipPath={`url(#pz${bi}-${i})`} /><path d={d} className="pz-ln" /></g>
+/** 퍼즐판: 뒤에 완성 그림을 흐리게 깔고, 가진 조각은 직소 모양으로 잘라 끼운다. onHole: 빈 칸을 고르는 중 · onOpen: 완성한 판을 누르면 */
+function Board({ bi, onHole, onOpen }: { bi: number; onHole?: (k: string) => void; onOpen?: () => void }) {
+  const { FzEvent } = useGame(), have = FzEvent.puzP().have, { B, W, Hh, piece } = FzEvent.puzGeo(bi), cells = FzEvent.puzKeys(bi).map((k: string, i: number) => ({ i, k, d: piece(Math.floor(i / B.cols), i % B.cols) }));
+  return <svg className={cx('pz-grid pz-svg', onOpen && 'done', B.special && 'sp')} viewBox={`0 0 ${W} ${Hh}`} style={{ width: `min(100%, ${Math.round(300 * W / Hh)}px)` }} onClick={onOpen} role={onOpen && 'button'} aria-label={onOpen && `${B.name} 우승 이야기 보기`}><defs>{cells.filter((c: Game) => have[c.k]).map((c: Game) => <clipPath key={c.k} id={`pz${bi}-${c.i}`}><path d={c.d} /></clipPath>)}</defs>
+    {!B.special && <image href={B.img} width={W} height={Hh} preserveAspectRatio={FIT} className="pz-ghost" />}{cells.map(({ i, k, d }: Game) => have[k] ? <g key={k} className="pz-pc" data-k={k}><image href={B.img} width={W} height={Hh} preserveAspectRatio={FIT} clipPath={`url(#pz${bi}-${i})`} /><path d={d} className="pz-ln" /></g>
       : <g key={k} className="pz-hole" data-k={k} onClick={onHole && (() => onHole(k))}><path d={d} /></g>)}</svg>;
 }
 
-/** 완성 보상 줄. claim: 획득 단추를 누를 때 넘길 값 (판 번호 · 스페셜은 'sp') */
-function Reward({ ev, bi, pack, n, got, ready, label, extra, redraw }: { ev: Game; bi: number | 'sp'; pack?: string; n: number; got: boolean; ready: boolean; label: (pk: Game) => string; extra?: ReactNode; redraw: () => void }) {
-  const pk = pack && useGame().Packs.mk(pack), left = got && pack ? ev.puzGiftN(pack) : 0;
-  return <div className={cx('pz-rw', got && 'got')}><span className="pz-rwl">{'완성 보상' + (got ? ' · 받음 ✓' : '')}</span>{ready ? <button className="btn-primary sm pz-rwo" data-pzclaim={bi} onClick={() => ev.puzClaim(bi, redraw)}>획득</button> : left > 0 && <button className="btn-primary sm pz-rwo" data-pzgift={pack} onClick={() => ev.puzOpenGift(pack, redraw)}>획득</button>}
-    {pk && <span className="pz-rwi pz-rwp" data-pzinfo={`${pack}:${n}`} title="눌러서 팩 정보 · 확률 보기" onClick={() => ev.puzPackInfo(pack, n)}><span className="pz-mini"><PackArt pk={pk} /></span><b>{`${label(pk)} ×${n}`}</b></span>}{extra}</div>;
+/** 완성 보상 줄. bi: 판 번호 · 결산 판은 'sp' */
+function Reward({ ev, bi, pack, n, full, redraw }: { ev: Game; bi: number | 'sp'; pack: string; n: number; full: boolean; redraw: () => void }) {
+  const pk = useGame().Packs.mk(pack), got = !!ev.puzP().rew[bi], left = got ? ev.puzGiftN(pack) : 0, busy = useRef(false);
+  const claim = () => { if (busy.current) return; busy.current = true; ev.puzClaim(bi, () => { busy.current = false; redraw(); }); };
+  return <div className={cx('pz-rw', got && 'got')}><span className="pz-rwl">{'완성 보상' + (got ? ' · 받음 ✓' : '')}</span>{full && !got ? <button className="btn-primary sm pz-rwo" data-pzclaim={bi} onClick={claim}>획득</button> : left > 0 && <button className="btn-primary sm pz-rwo" data-pzgift={pack} onClick={() => ev.puzOpenGift(pack, redraw)}>획득</button>}
+    {pk && <span className="pz-rwi pz-rwp" data-pzinfo={`${pack}:${n}`} title="눌러서 팩 정보 · 확률 보기" onClick={() => ev.puzPackInfo(pack, n)}><span className="pz-mini"><PackArt pk={pk} /></span><b>{`${ev.pkLabel(pk)} ×${n}`}</b></span>}
+    {bi !== 'sp' && <span className="pz-rwi" title="2026 한 해 결산 조각"><Piece k={`${ev.puzSpI() + 1}-${bi + 2}`} className="blk" /><b>결산 조각 ×1</b></span>}</div>;
 }
+const StoryButton = ({ ev, bi }: { ev: Game; bi: number }) => <button className="btn-ghost sm pz-fillb" data-pzstory={bi} onClick={() => ev.puzStory(bi)}>📖 우승 이야기 보기</button>;
 
-function RegularBoard({ ev, B, bi, redraw }: { ev: Game; B: Game; bi: number; redraw: () => void }) {
-  const { have, rew } = useGame().Fantasy.F().puzzle, need: number = ev.DUP_FILL, got = nine(bi).filter(k => have[k]).length, d: number = ev.puzDup(have, bi), can = d >= need && got < 9, pick = ev._pzPick === bi && can, [pack, n] = ev.PUZ_RW[bi] || [], taken = !!(rew || {})[bi];
+function RegularBoard({ ev, B, bi, redraw }: { ev: Game; B: PuzzleBoard; bi: number; redraw: () => void }) {
+  const have = ev.puzP().have, keys: string[] = ev.puzKeys(bi), need: number = ev.DUP_FILL, got = keys.filter(k => have[k]).length, full = got === keys.length, d: number = ev.puzDup(have, bi), can = d >= need && !full, pick = ev._pzPick === bi && can, [pack, n] = ev.PUZ_RW[bi];
   const choose = (v: number | null) => { ev._pzPick = v; redraw(); };
-  return <div className={cx('card pz-board', pick && 'picking')} data-bi={bi}><div className="pz-bh"><b>{B.name}</b><small>{`${got}/9${got === 9 ? ' · 완성!' : ''}`}</small></div><Board bi={bi} done={got === 9} onHole={pick ? k => ev.puzFillAt(bi, k, redraw) : undefined} />
-    <div className="pz-bar"><div className="pz-bt"><span>중복 조각</span><b>{`${Math.min(d, need)}/${need}${d > need ? ' ' : ''}`}{d > need && <small>{`(보유 ${d})`}</small>}</b></div><i><u style={{ width: Math.min(100, d / need * 100) + '%' }} /></i>
-      <Reward ev={ev} bi={bi} pack={pack} n={n} got={taken} ready={!taken && ev.puzFull(bi)} label={pk => ev.pkLabel(pk)} redraw={redraw} extra={<span className="pz-rwi" title="스페셜 퍼즐 조각 (무엇이 나올지는 비밀)"><Piece k={`4-${bi + 2}`} className="blk" /><b>×1</b></span>} />
-      {got === 9 ? <p className="pz-bn">완성한 퍼즐판이에요</p> : pick ? <p className="pz-bn on">채울 빈 칸을 눌러 주세요 <button className="btn-ghost sm" data-pzc="" onClick={() => choose(null)}>취소</button></p> : can ? <button className="btn-primary sm pz-fillb" data-pzf={bi} onClick={() => choose(bi)}>{`중복 ${need}개로 원하는 칸 채우기`}</button> : <p className="pz-bn">{`중복 ${need}개를 모으면 원하는 칸을 골라 채울 수 있어요`}</p>}</div></div>;
+  return <div className={cx('card pz-board', pick && 'picking')} data-bi={bi}><div className="pz-bh"><b>{B.name}</b><small>{`${got}/${keys.length}${full ? ' · 완성!' : ''}`}</small></div><Board bi={bi} onHole={pick ? k => ev.puzFillAt(bi, k, redraw) : undefined} onOpen={full ? () => ev.puzStory(bi) : undefined} />
+    <div className="pz-bar">{!full && <><div className="pz-bt"><span>중복 조각</span><b>{`${Math.min(d, need)}/${need}`}{d > need && <small>{` (보유 ${d})`}</small>}</b></div><i><u style={{ width: Math.min(100, d / need * 100) + '%' }} /></i></>}
+      <Reward ev={ev} bi={bi} pack={pack} n={n} full={full} redraw={redraw} />
+      {full ? <StoryButton ev={ev} bi={bi} /> : pick ? <p className="pz-bn on">채울 빈 칸을 눌러 주세요 <button className="btn-ghost sm" data-pzc="" onClick={() => choose(null)}>취소</button></p> : can ? <button className="btn-primary sm pz-fillb" data-pzf={bi} onClick={() => choose(bi)}>{`중복 ${need}개로 원하는 칸 채우기`}</button> : <p className="pz-bn">{`중복 ${need}개를 모으면 원하는 칸을 골라 채울 수 있어요`}</p>}</div></div>;
 }
 
-function SpecialBoard({ ev, B, bi, redraw }: { ev: Game; B: Game; bi: number; redraw: () => void }) {
-  const { have, rew } = useGame().Fantasy.F().puzzle, keys = nine(bi).slice(0, 4), got = keys.filter(k => have[k]).length, taken = !!(rew || {}).sp, { pack, n } = ev.PUZ_SP;
-  return <div className="card pz-board pz-spb"><div className="pz-bh"><b>{'✦ ' + B.name}</b><small>{`${got}/4${got === 4 ? ' · 완성!' : ''}`}</small></div><div className="pz-spw"><Board bi={bi} done={got === 4} />
-    <ul className="pz-src">{['쿠폰센터 쿠폰', '퍼즐판 1 완성', '퍼즐판 2 완성', '퍼즐판 3 완성'].map((t, i) => <li key={t} className={have[keys[i]!] ? 'on' : ''}><span>{t}</span><em>{have[keys[i]!] ? '획득 ✓' : '미획득'}</em></li>)}</ul></div>
-    <Reward ev={ev} bi="sp" pack={pack} n={n} got={taken} ready={!taken && ev.puzSpFull()} label={pk => pk.name} redraw={redraw} />
-    <p className="pz-bn">조각 팩으로는 나오지 않는 스페셜 퍼즐이에요. 조각 하나는 쿠폰센터의 쿠폰, 나머지 셋은 퍼즐판 1~3을 완성하면 하나씩 확정으로 드려요.</p></div>;
+function SpecialBoard({ ev, B, bi, redraw }: { ev: Game; B: PuzzleBoard; bi: number; redraw: () => void }) {
+  const have = ev.puzP().have, keys: string[] = ev.puzKeys(bi), got = keys.filter(k => have[k]).length, full = got === keys.length, { pack, n } = ev.PUZ_SP;
+  return <div className="card pz-board pz-spb"><div className="pz-bh"><b>{'✦ ' + B.name}</b><small>{`${got}/${keys.length}${full ? ' · 완성!' : ''}`}</small></div><div className="pz-spw"><Board bi={bi} onOpen={full ? () => ev.puzStory(bi) : undefined} />
+    <ul className="pz-src">{['이벤트 퀘스트 모두 완료', ...ev.puzReg().map((r: PuzzleBoard) => `${r.name} 완성 보상`)].map((t: string, i: number) => <li key={t} className={have[keys[i]!] ? 'on' : ''}><span>{t}</span><em>{have[keys[i]!] ? '획득 ✓' : '미획득'}</em></li>)}</ul></div>
+    <Reward ev={ev} bi="sp" pack={pack} n={n} full={full} redraw={redraw} />
+    {full ? <StoryButton ev={ev} bi={bi} /> : <p className="pz-bn">위의 네 가지를 하나씩 해낼 때마다 조각을 1개씩 받아요. 무작위로는 나오지 않아요.</p>}</div>;
 }
 
-/** 뽑은 기록 (조각별 뽑은 횟수) */
-function Pulled({ boards }: { boards: Game[] }) {
-  const pulled: Record<string, number> = useGame().Fantasy.F().puzzle.pulled || {}, sum = (L: number[]) => L.reduce((a, b) => a + b, 0), total = sum(Object.values(pulled));
-  return <div className="card pz-dup"><div className="card-head"><h3>뽑은 조각 <small>{`총 ${total}개 뽑음`}</small></h3></div>{total ? boards.map((B, bi) => <div key={bi} className="pz-pl"><h4>{B.name + ' '}<small>{sum(nine(bi).map(k => pulled[k] || 0)) + '개'}</small></h4><div className="pz-dups">{nine(bi).map(k => <span key={k} className={cx('pz-dchip', !pulled[k] && 'none')}><Piece k={k} /><b>{`×${pulled[k] || 0}`}</b></span>)}</div></div>) : <p className="pk-note">아직 뽑은 조각이 없어요.</p>}</div>;
+/** 받은 기록 (조각별 받은 횟수) */
+function Pulled({ ev, boards }: { ev: Game; boards: PuzzleBoard[] }) {
+  const pulled: Record<string, number> = ev.puzP().pulled || {}, sum = (L: string[]) => L.reduce((a, k) => a + (pulled[k] || 0), 0), keys: string[][] = boards.map((_, bi) => ev.puzKeys(bi)), total = sum(keys.flat());
+  return <div className="card pz-dup"><div className="card-head"><h3>받은 조각 <small>{`총 ${total}개`}</small></h3></div>{total ? boards.map((B, bi) => <div key={bi} className="pz-pl"><h4>{B.name + ' '}<small>{sum(keys[bi]!) + '개'}</small></h4><div className="pz-dups">{keys[bi]!.map(k => <span key={k} className={cx('pz-dchip', !pulled[k] && 'none')}><Piece k={k} /><b>{`×${pulled[k] || 0}`}</b></span>)}</div></div>) : <p className="pk-note">아직 받은 조각이 없어요.</p>}</div>;
 }
 
-function BuyTokens({ ev, tokens, redraw }: { ev: Game; tokens: number; redraw: () => void }) {
-  const F = useGame().Fantasy.F();
-  return <div className="card"><div className="card-head"><h3>퍼즐 토큰 추가 구매 <small>코인으로 구매 · 1개 뽑기에 토큰 2개 · 3개 뽑기에 토큰 5개</small></h3></div>
-    <div className="pz-tbuy pz-tbuy4">{ev.PTK_BUY.map(([n, c]: [number, number]) => <button key={n} className="pz-tb" data-tb={n} disabled={!F.admin && (F.coins || 0) < c} onClick={e => ev.ptkBuy(n, c, e.currentTarget, redraw)}><span className="pz-tbn"><Token /><b>{'×' + n}</b></span><span className="pz-tbc"><Coins text={`🪙 ${c.toLocaleString()}`} /></span></button>)}</div>
-    <p className="pk-note pz-tbh"><Coins text="보유 🪙 " /><b>{F.admin ? '∞' : (F.coins || 0).toLocaleString()}</b> · 퍼즐 토큰 <b>{tokens.toLocaleString()}</b><Coins text={` · 이벤트가 끝나면 남은 토큰은 1개당 🪙 ${ev.PUZ_EV.conv}로 바뀌어요`} /></p></div>;
+/** 이벤트 기간: 시작 전 · 진행 중 · 끝남 */
+function Period({ ev }: { ev: Game }) {
+  useTick(); const E = ev.PUZ_EV, t: string = ev.rday();
+  if (t < E.from) return <span>{`${mmdd(E.from)} 오전 10시 시작 · `}<b data-cd3="">{ev.left(ev.openAt(E.from) - Date.now())}</b> 남음</span>;
+  const end: number = ev.openAt(E.until) + 864e5;
+  return t > E.until ? <span>끝난 이벤트예요</span> : <span>{`~ ${mmdd(new Date(end).toISOString().slice(0, 10))} 오전 10시 · `}<b data-cd3="">{ev.left(end - Date.now())}</b> 남음</span>;
 }
 
 export function PuzzlePage({ ev, redraw }: { ev: Game; redraw: () => void }) {
-  const { Fantasy } = useGame();
-  if (!Fantasy.on()) return <><EventHead title="기간 이벤트" desc="" /><EventTabs ev={ev} now="puzzle" onPick={redraw} /><div className="card"><p className="pk-note">판타지 모드에서 참여할 수 있어요.</p></div></>;
-  const E = ev.PUZ_EV, F = Fantasy.F(), st = ev.st('puz'), sub = ev._pzSub || 'board', boards: Game[] = ev.puzReg(), multi: number = ev.PUZ.MULTI;
+  const { Fantasy } = useGame(), fz: boolean = Fantasy.on();
+  useEffect(() => { if (fz) ev.puzSync(redraw); }, []);
+  if (!fz) return <><EventHead title="기간 이벤트" desc="" /><EventTabs ev={ev} now="puzzle" onPick={redraw} /><div className="card"><p className="pk-note">판타지 모드에서 참여할 수 있어요.</p></div></>;
+  const E = ev.PUZ_EV, st = ev.st(E.id), sub = ev._pzSub || 'board', boards: PuzzleBoard[] = ev.puzReg(), total: number = ev.puzAll().length, have = ev.puzP().have, got = ev.puzAll().filter((k: string) => have[k]).length;
   const tab = (id: string, name: string, dot?: boolean) => <button data-psub={id} className={sub === id ? 'on' : ''} onClick={() => { ev._pzSub = id; redraw(); }}>{name}{dot && <i className="fe-ndot" />}</button>;
-  const list = (kind: 'daily' | 'weekly', title: string, note: string) => <Missions ev={ev} e={E} st={st} kind={kind} title={title} note={note} data="data-pclaim" onClaim={(i, b) => ev.claim(E, kind, i, b, redraw)} reward={m => <span className="fe-rw"><Token />{' ' + m.tok}</span>} />;
-  const pull = (n: number) => <button data-pz={n} disabled={!F.admin && st.tok < ev.PUZ.COST[n]} onClick={e => ev.puzDraw(n, e.currentTarget, redraw)}>{`${n}개 뽑기 · `}<Token />{' ' + ev.PUZ.COST[n]}</button>;
+  const reward = (m: PuzzleQuest) => <span className="fe-rw pz-qrw"><PieceIcon />{m.sp ? '결산 조각' : m.b != null ? `${boards[m.b]!.name} 확정` : `조각 ${m.pc}개`}</span>;
+  const list = (kind: 'daily' | 'weekly' | 'once', title: string, note: string) => <Missions ev={ev} e={E} st={st} kind={kind} title={title} note={note} data="data-pclaim" onClaim={(i, b) => ev.puzQuest(kind, i, b, redraw)} reward={reward} />;
   return <>
-    <EventHead title="기간 이벤트" desc="행운의 퍼즐판 — 퍼즐 조각을 모아 그림을 완성하고 보상을 받아요." /><EventTabs ev={ev} now="puzzle" onPick={redraw} />
-    <div className="card fe-evhero ev-puz"><div><small>LUCKY PUZZLE</small><h2>🧩 행운의 퍼즐판</h2><p>미션으로 퍼즐 토큰을 모아 퍼즐 조각 팩을 열고, 조각을 끼워 그림을 완성하세요! 퍼즐판을 완성할 때마다 보상 팩과 비밀 조각을 드리고, 비밀 조각을 모두 모으면 스페셜 퍼즐판 보상까지.</p></div>
-      <div className="fe-evside"><Until ev={ev} e={E} data="data-cd3" /><b className="fe-tok"><Token />{' ' + st.tok.toLocaleString()}</b><small><Coins text={`퍼즐 토큰 · 끝나면 1개당 🪙 ${E.conv}`} /></small></div></div>
-    <div className="fe-evsub">{tab('mission', '미션', ev.claimable('puz'))}{tab('board', '퍼즐판')}{tab('buy', '추가 구매')}</div>
-    {sub === 'buy' ? <BuyTokens ev={ev} tokens={st.tok} redraw={redraw} /> : sub === 'mission' ? <>{list('daily', '일간 미션', '매일 오전 10시(한국 시간) 초기화')}{list('weekly', '주간 미션', '매주 월요일 오전 10시 초기화')}</> : <>
-      <div className="card pz-top"><div><h3>행운의 퍼즐판</h3><p>퍼즐 조각 팩을 열면 퍼즐판 3개의 27조각 중 하나가 <b>같은 확률</b>로 나와요. 새 조각은 퍼즐판 자기 자리에 끼워지고, 이미 가진 조각은 <b>중복</b>{`으로 모여요. 한 퍼즐판의 중복이 ${ev.DUP_FILL}개가 되면 원하는 칸을 골라 채울 수 있어요.`}</p></div></div>
-      <div className="pz-packs"><div className="pk-pack pz-pack"><PuzzlePack n={0} />
-        <div className="pk-odds pz-eq"><span>{`모든 조각 동일 확률 · 조각당 ${ev.puzPct()}`}</span></div>
-        <div className="pk-buy">{pull(1)}{pull(multi)}</div>
-        <div className="pk-pf"><span /><button className="pk-ob" data-pzodds="" onClick={() => ev.puzOdds()}>확률</button></div></div></div>
+    <EventHead title="기간 이벤트" desc="행운의 퍼즐판 — 퀘스트로 조각을 모아 2026년 우승팀 그림을 완성해요." /><EventTabs ev={ev} now="puzzle" onPick={redraw} />
+    <div className="card fe-evhero ev-puz"><div><small>{E.title}</small><h2>🧩 행운의 퍼즐판</h2><p>올해 정상에 오른 팀들의 그림을 조각으로 맞춰 보세요. 판을 완성하면 보상 팩을 받고, 그림을 눌러 우승 이야기를 볼 수 있어요.</p></div>
+      <div className="fe-evside"><Period ev={ev} /><b className="fe-tok">{`${got} / ${total}`}</b><small>모은 조각</small></div></div>
+    <div className="fe-evsub">{tab('board', '퍼즐판')}{tab('mission', '퀘스트', ev.claimable(E.id))}</div>
+    {sub === 'mission' ? <div className="pz-quest">{list('daily', '일일 퀘스트', '매일 오전 10시(한국 시간) 초기화')}{list('weekly', '주간 퀘스트', '매주 월요일 초기화')}{list('once', '이벤트 퀘스트', '이벤트 기간에 한 번 · 그 대회의 없는 조각을 줘요')}</div> : <>
+      <div className="card pz-top"><div><h3>조각 모으는 법</h3><p>{`퀘스트를 완료하면 조각 ${total}개 중 하나가 `}<b>같은 확률</b>{`로 나와요. 이미 가진 조각이 나오면 중복으로 모이고 `}<Coins text={`🪙 ${ev.DUP_COIN}`} />{`도 받아요. 한 판의 중복이 ${ev.DUP_FILL}개가 되면 원하는 칸을 채울 수 있어요.`}</p></div><button className="btn-ghost sm" data-pzodds="" onClick={() => ev.puzOdds()}>확률</button></div>
       <div className="pz-boards">{boards.map((B, bi) => <RegularBoard key={bi} ev={ev} B={B} bi={bi} redraw={redraw} />)}</div>
-      {ev.PUZ.boards.map((B: Game, bi: number) => B.special && <SpecialBoard key={bi} ev={ev} B={B} bi={bi} redraw={redraw} />)}
-      <Pulled boards={boards} /></>}</>;
+      <SpecialBoard ev={ev} B={ev.PUZ.boards[ev.puzSpI()]} bi={ev.puzSpI()} redraw={redraw} />
+      <Pulled ev={ev} boards={boards} /></>}</>;
 }
 
 // ---------- 창 · 무대 ----------
+/** 우승 이야기 */
+export function PuzzleStoryView({ b }: { b: PuzzleBoard }) {
+  const s = b.story;
+  return <div className={cx('pz-story', b.special && 'sp')}><img src={b.img} alt={b.name} /><h2>{s.title}</h2><p className="pz-swhen">{s.when}{s.mvp && <> · 결승 MVP <b>{s.mvp}</b></>}</p>
+    {s.text.map(t => <p key={t}>{t}</p>)}
+    <h4>{s.pathTitle}</h4><ul className={cx('pz-path', b.special && 'yr')}>{s.path.map(([round, name, score, win], i) => <li key={i} className={win === false ? 'lose' : ''}><span>{round}</span><b>{name}</b><em>{score}</em></li>)}</ul></div>;
+}
+
 /** 확률표: 팩 상점 확률표와 같은 창(.pk-ov) · 같은 줄 모양 */
 export function PuzzleOdds({ onClose }: { onClose: () => void }) {
-  const { FzEvent: ev } = useGame(), boards: Game[] = ev.puzReg(), pct = ev.puzPct(), each = (100 / boards.length).toFixed(2) + '%';
-  return <div className="pk-ovb"><div className="pk-ovh"><div><h3>퍼즐 조각 팩 <small>확률 · 1번 뽑기당</small></h3>
-    <p>{`조각 ${ev.puzN()}개 전부 같은 확률(${pct})로 나옵니다. 이미 가진 조각도 다시 나올 수 있고, 3개 뽑기는 1개 뽑기를 3번 한 것과 같아요.`}</p></div><button className="pk-ovx" onClick={onClose}>닫기</button></div>
-    <div className="pk-odds">{boards.map(B => <span key={B.name}>{`${B.name} ${each}`}</span>)}</div>
-    <div className="pk-ovl">{boards.map((B, bi) => <details key={bi} className="pz-ogrp" open={bi === 0}><summary><b>{B.name}</b><span>{`조각 9개 · 합계 ${each}`}</span></summary>{nine(bi).map(k => <div key={k} className="pk-orow t-star pz-orow"><span className="pz-oth"><Piece k={k} /></span><span>{B.name + ' 조각'}</span><em>{pct}</em></div>)}</details>)}</div></div>;
+  const { FzEvent: ev } = useGame(), boards: PuzzleBoard[] = ev.puzReg(), pct: string = ev.puzPct(), total: number = ev.puzAll().length, each = (bi: number) => (ev.puzKeys(bi).length / total * 100).toFixed(2) + '%';
+  return <div className="pk-ovb"><div className="pk-ovh"><div><h3>퍼즐 조각 <small>확률 · 조각 1개당</small></h3>
+    <p>{`조각 ${total}개가 모두 같은 확률(${pct})로 나와요. 이미 가진 조각도 다시 나올 수 있어요. 이벤트 퀘스트는 그 대회의 없는 조각 중 하나를 같은 확률로 줘요 (그 판을 완성했으면 다른 판의 없는 조각).`}</p></div><button className="pk-ovx" onClick={onClose}>닫기</button></div>
+    <div className="pk-odds">{boards.map((B, bi) => <span key={B.name}>{`${B.name} ${each(bi)}`}</span>)}</div>
+    <div className="pk-ovl">{boards.map((B, bi) => <details key={bi} className="pz-ogrp" open={bi === 0}><summary><b>{B.name}</b><span>{`조각 ${ev.puzKeys(bi).length}개 · 합계 ${each(bi)}`}</span></summary>{ev.puzKeys(bi).map((k: string) => <div key={k} className="pk-orow t-star pz-orow"><span className="pz-oth"><Piece k={k} /></span><span>{B.name + ' 조각'}</span><em>{pct}</em></div>)}</details>)}</div></div>;
 }
 
 /** 보상 팩 정보: 무슨 팩인지 · 몇 장 · 확률 */
@@ -105,16 +113,15 @@ export function PackInfo({ pk, n }: { pk: Game; n: number }) {
     <p className="pk-note">등급별 확률 (1장당)</p><TierOdds pk={pk} /></div></div>;
 }
 
-/** 새로 완성한 판 알림. boards: 판 이름 (스페셜 판은 'sp') */
+/** 새로 완성한 판 알림. boards: 판 이름 */
 export function BoardsDone({ boards }: { boards: string[] }) {
-  return <div className="pz-rwbox">{boards.map(b => <p key={b}>{b === 'sp' ? <>✦ <b>스페셜 퍼즐판 완성!</b> <b>획득</b>을 눌러 보상을 받으세요</> : <>🎉 <b>{b + ' 완성!'}</b> 퍼즐판 아래 <b>획득</b>을 눌러 보상을 받으세요</>}</p>)}</div>;
+  return <div className="pz-rwbox">{boards.map(b => <p key={b}>🎉 <b>{b + ' 완성!'}</b> 퍼즐판 아래 <b>획득</b>을 눌러 보상을 받고, 그림을 눌러 우승 이야기를 보세요</p>)}</div>;
 }
 
-export interface Pull { k: string; isNew?: boolean; reward?: unknown }
-/** 조각 팩 열기 무대 (선수 팩과 같은 연출): 0 누르기 전 → 1 흔들림 → 2 결과 */
-export function PuzzleStage({ step, n, pulls, coin, done }: { step: number; n: number; pulls: Pull[]; coin: number; done: string[] }) {
-  const fresh = pulls.filter(o => o.isNew).length;
-  return <><div key={step} className="pk-scene">{step < 2 ? <><PuzzlePack n={n} className={step ? 'big shake' : 'big idle'} />{step ? <div className="pk-whiteout" /> : <p className="pk-tap">팩을 눌러 여세요</p>}</>
-    : <><div className="pk-unflash" /><div className="pk-reveal pz-reveal"><h3>{`퍼즐 조각 ${pulls.length}개`}</h3><div className="pz-res">{pulls.map((o, i) => <span key={i} className={cx('pz-rchip', o.isNew && 'new')} style={{ animationDelay: i * .18 + 's' }}><Piece k={o.k} /><em>{o.reward !== undefined ? '완성 보상!' : o.isNew ? 'NEW' : '중복'}</em></span>)}</div><p className="pk-note"><Coins text={`새 조각 ${fresh}개 · 중복 ${pulls.length - fresh}개${coin ? ` — 중복 보상 🪙 +${coin.toLocaleString()}` : ''}`} /></p>{done.length > 0 && <BoardsDone boards={done} />}</div></>}</div>
+/** 조각 받기 무대 (선수 팩과 같은 연출): 0 누르기 전 → 1 흔들림 → 2 결과 */
+export function PuzzleStage({ step, pulls, coin, done }: { step: number; pulls: PuzzlePull[]; coin: number; done: string[] }) {
+  const n = pulls.length, fresh = pulls.filter(o => o.isNew).length;
+  return <><div key={step} className="pk-scene">{step < 2 ? <><PuzzlePack n={n} className={step ? 'big shake' : 'big idle'} />{step ? <div className="pk-whiteout" /> : <p className="pk-tap">눌러서 여세요</p>}</>
+    : <><div className="pk-unflash" /><div className="pk-reveal pz-reveal"><h3>{`퍼즐 조각 ${n}개`}</h3><div className="pz-res">{pulls.map((o, i) => <span key={i} className={cx('pz-rchip', o.isNew && 'new')} style={{ animationDelay: i * .18 + 's' }}><Piece k={o.k} /><em>{o.isNew ? 'NEW' : '중복'}</em></span>)}</div><p className="pk-note"><Coins text={`새 조각 ${fresh}개 · 중복 ${n - fresh}개${coin ? ` — 중복 보상 🪙 +${coin.toLocaleString()}` : ''}`} /></p>{done.length > 0 && <BoardsDone boards={done} />}</div></>}</div>
     <div className="pk-ctl">{step < 2 && <button className="pk-skip">건너뛰기</button>}<button className="pk-close">{step < 2 ? '닫기' : '확인'}</button></div></>;
 }
