@@ -34,7 +34,7 @@ export const Recruit: Dict = {
     age: (a: any, b: any) => (a.p.age || 99) - (b.p.age || 99),
     contract: (a: any, b: any) => (a.p.contractEnd || '9').localeCompare(b.p.contractEnd || '9'),
   },
-  // ---------- 전체 선수 ---------- (화면: ui/react/screens/Recruit.tsx)
+  // ---------- 전체 선수 ---------- (화면: ui/react/screens/recruit/Recruit.tsx)
   async search(el: HTMLElement) { await Promise.all([$.Portal.ready, $.Mastery.load()]); showSearch(el, Recruit); },
   // 자국 선수 = 그 선수가 뛰는 리그의 현지 선수 (LEC는 유럽 국적, LCS는 미국·캐나다). 무소속은 내 리그 기준
   EU: ['France', 'Spain', 'Germany', 'Poland', 'Denmark', 'Sweden', 'United Kingdom', 'Belgium', 'Netherlands', 'Italy', 'Portugal', 'Czech Republic', 'Slovakia', 'Slovenia', 'Croatia', 'Serbia', 'Bosnia and Herzegovina', 'Bulgaria', 'Romania', 'Greece', 'Hungary', 'Austria', 'Switzerland', 'Norway', 'Finland', 'Ireland', 'Lithuania', 'Latvia', 'Estonia', 'Ukraine', 'Belarus', 'Russia', 'Turkey', 'Israel', 'Cyprus', 'Malta', 'Iceland', 'Luxembourg', 'Albania', 'North Macedonia', 'Montenegro', 'Kosovo', 'Moldova'],

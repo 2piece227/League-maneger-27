@@ -165,7 +165,7 @@ export const Club: Dict = {
   staffPay(t: Team) { return (t.staff || []).reduce((s: number, p: Player) => s + $.Player.salary(p, t), 0); },
   money: (v: number) => $.Player.money(v),
 
-  // ---------- 재정 ---------- (화면: ui/react/screens/Finance.tsx)
+  // ---------- 재정 ---------- (화면: ui/react/screens/club/Finance.tsx)
   async finance(el: HTMLElement) { await Promise.all([$.Portal.ready, $.Mastery.load()]); showFinance(el, Club); },
   financeData() {
     const t = this.team(), year = this.annualNow(t), bal = $.Fin.bal(t), S = $.Fin.st(), hist = (S.hist || []).slice(-12), net = year.ti - year.te, month = $.Clock.today().slice(0, 7);
@@ -593,7 +593,7 @@ export const BoardMeet: Dict = {
   shift(t: Team) { const d = this.st().deal, [a, b] = this.range(t); return Math.max(a, Math.min(b, d.shift || 0)); },
 
   // ---------- 화면 ----------
-  // 화면: ui/react/screens/Board.tsx. 화면이 떠 있으면 redraw를 걸어 둔다
+  // 화면: ui/react/screens/club/Board.tsx. 화면이 떠 있으면 redraw를 걸어 둔다
   redraw: null,
   render(el: HTMLElement) { this.fix(); showMeeting(el, BoardMeet); },
   paint() { if (this.redraw) this.redraw(); },

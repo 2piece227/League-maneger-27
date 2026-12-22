@@ -157,7 +157,7 @@ export const Neg: Dict = {
   },
   table(p: Player, t: Team, mode: string) { const S = this.session(p, mode); openNegotiation(this, p, t, mode, S, this.start(p, mode, S)); },
 
-  // ---------- 협상 테이블의 계산 (화면: ui/react/screens/Negotiation.tsx) ----------
+  // ---------- 협상 테이블의 계산 (화면: ui/react/screens/recruit/Negotiation.tsx) ----------
   // 처음 보이는 우리 제안과 고를 수 있는 폭. 이어 하는 협상이면 지난 제안 그대로
   start(p: Player, mode: string, S: any) {
     const W = this.wants(p), my = $.Roster.team(), prev = S.deal || S.bid, life = $.Life.maxYears(p);

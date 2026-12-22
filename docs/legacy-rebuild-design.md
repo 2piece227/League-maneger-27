@@ -33,7 +33,7 @@ next/src/legacy/           레거시 모드에서만 쓰는 것
   mode.ts                  지금 읽은 연도 · 모드 전환
   index.ts                 설치(js/app.js 자리) · 시작 안내
 next/src/engine/combat/items-past.ts    옛 신화 아이템 효과 (createEngine의 itemsYear)
-next/src/ui/react/screens/Legacy.tsx    시즌 고르기 화면
+next/src/ui/react/screens/career/Legacy.tsx    시즌 고르기 화면
 ```
 
 ## 4. 규칙 한 벌 (EraRules)

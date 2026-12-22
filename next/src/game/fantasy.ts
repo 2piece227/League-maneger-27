@@ -1143,7 +1143,7 @@ export const Online: Dict = {
     this._mt = setInterval(tick, 200); tick();
   },
   // ---------- 화면 ----------
-  //   대기실 화면 · 무대 모양은 ui/react/screens/FantasyOnline.tsx. paint: 대기실 화면 다시 그리기 · logs: 떠 있는 채팅 목록들 (둘 다 React가 채운다)
+  //   대기실 화면 · 무대 모양은 ui/react/screens/fantasy/FantasyOnline.tsx. paint: 대기실 화면 다시 그리기 · logs: 떠 있는 채팅 목록들 (둘 다 React가 채운다)
   paint: null, logs: new Set(),
   view(el: HTMLElement) { this.el = el; showOnline(el, this); this.draw(); },
   draw() {
@@ -1180,7 +1180,7 @@ export const Ranking: Dict = {
     const div = ['IV', 'III', 'II', 'I'][d], nx = d < 3 ? `${name} ${['IV', 'III', 'II', 'I'][d + 1]}` : `${T[i + 1][1]} IV`;
     return { k, name, short: `${name} ${div}`, div, color, lp, label: `${name} ${div} · ${lp}LP`, next: nx, need: Math.ceil(lo + (d + 1) * step - score) };
   },
-  // 티어 문장 색 (밝은 · 가운데 · 어두운). 그림은 ui/react/screens/Ranking.tsx Emblem
+  // 티어 문장 색 (밝은 · 가운데 · 어두운). 그림은 ui/react/screens/career/Ranking.tsx Emblem
   EMB: { iron: ['#a89a93', '#5e504a', '#2a211e'], bronze: ['#f0b090', '#a8634a', '#43241a'], silver: ['#f2f7ff', '#93a2b8', '#36404f'], gold: ['#ffe6a0', '#cf963c', '#563510'],
     plat: ['#b5f6ff', '#36a9c4', '#0e3c48'], emerald: ['#9ff5bf', '#1fa35e', '#09361d'], dia: ['#d4e0ff', '#5b7be6', '#18215c'], master: ['#f5c4ff', '#a64fd6', '#36114c'],
     gm: ['#ffc0b0', '#d6402c', '#470c08'], chal: ['#fff5cc', '#e3b84e', '#1f4f9e'] },
@@ -2382,7 +2382,7 @@ export function install5() {
       if (left <= -8 && !this.myTurn() && this._autoStep !== S.step) { this._autoStep = S.step; const a = this.autoPick(k); if (a) this.lock(a.c, a.role, 'away'); }
     },
     // ---------- 밴픽 화면: 커리어 밴픽 보드(draftui.js의 d2)를 그대로 쓴다. 코치 노트 자리에 채팅 ----------
-    //   화면은 ui/react/screens/FantasyOnline.tsx OnlineDraft. 확정만 relay로 보낸다 (두 화면이 같은 순서로 Draft.act)
+    //   화면은 ui/react/screens/fantasy/FantasyOnline.tsx OnlineDraft. 확정만 relay로 보낸다 (두 화면이 같은 순서로 Draft.act)
     seatName(k: string) { const t = $.Draft.side(this.M!.S, k); return (this.room.seats[+t.id.slice(3)] || {}).name || t.short; },
     // 메타 등급은 방장이 보낸 표 기준 (두 화면이 같은 등급을 본다)
     withTier(fn: any) { const t0 = $.Draft.tier; $.Draft.tier = (c: string) => this.tierOf(c) || 'C'; try { return this.sim(fn); } finally { $.Draft.tier = t0; } },
@@ -2431,7 +2431,7 @@ export function install5() {
       const early = M!.tacEarly && M!.tacEarly[M!.set]; if (early) Object.values(early).forEach((d: any) => this.tacIn(d));
     },
     tacDraw() { const b = this.stage && this.stage.querySelector('.ols-body'); if (!b || !this.M || (this.M as any).sub !== 'tac') return; $.Draft.tacticsView(b, (this.M as any).S); },
-    // 커리어 전술 화면을 온라인에 맞게: 타이머 · 확정 버튼 · 코치 자리 글 (ui/react/screens/DraftTactics.tsx OnlineTactics)
+    // 커리어 전술 화면을 온라인에 맞게: 타이머 · 확정 버튼 · 코치 자리 글 (ui/react/screens/match/DraftTactics.tsx OnlineTactics)
     tacInfo() {
       const M: any = this.M, opp = M.S.us === 'B' ? 'R' : 'B', left = Math.max(0, Math.ceil((M.tacAt + this.TAC_TIME * 1000 - Date.now()) / 1000));
       return { left, low: false, limit: this.TAC_TIME, sent: !!M.tacSent, ready: !!M.tac[opp], opp: this.seatName(opp), send: () => this.tacSend() };

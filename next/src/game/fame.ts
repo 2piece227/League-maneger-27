@@ -136,7 +136,7 @@ export const Relations: Dict = {
       warm: players.filter((p) => rel(p) >= 75).length, cold: players.filter((p) => rel(p) < 35),
       foreign: line.filter((p: Player) => $.Cond.langOf(p.nation) !== home).map((p: any) => { const j = Fame.joined(p); return { p, years: j ? $.Fmt.daysBetween(j, $.Clock.today()) / 365 : 0 }; }) };
   },
-  // 화면: ui/react/screens/Relations.tsx
+  // 화면: ui/react/screens/roster/Relations.tsx
   async render(el: HTMLElement) { await Promise.all([$.Portal.ready, $.Mastery.load()]); showRelations(el, this.data()); },
 };
 

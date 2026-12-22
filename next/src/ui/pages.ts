@@ -220,7 +220,7 @@ Object.assign($.Draft, {
       : this.pick1(S, 'rp' + S.step, [`<b>${f}</b>${eul} 권합니다. ${$.UI.esc(sug[0].why.join(' · '))}.`, `지금은 <b>${f}</b>${ga} 가장 좋아 보입니다. ${$.UI.esc(sug[0].why.join(' · '))}.`]),
       chips: sug.map((x: any) => x.c) });
   },
-  // ---------- 보드 (그리는 것은 ui/react/screens/Draft.tsx) ----------
+  // ---------- 보드 (그리는 것은 ui/react/screens/match/Draft.tsx) ----------
   board(el: HTMLElement, S: DraftState) {
     this.turnNotes(S); showDraft(el, S);
     if (this._intro) this.overlay((d: HTMLElement) => showDraftIntro(d, S), 2600); else if (this._reveal) this.reveal(S, this._reveal, this._reveal.length > 1 ? 2400 : 1900);
@@ -366,7 +366,7 @@ Object.assign($.Draft, {
 
 Object.assign($.Draft, {
   setResult(S: DraftState) { return (S.series.games.find((x: any) => x.game === S.game) || {}).result || null; },
-  // online: 온라인 대련에서 다르게 보이는 것 (ui/react/screens/DraftTactics.tsx)
+  // online: 온라인 대련에서 다르게 보이는 것 (ui/react/screens/match/DraftTactics.tsx)
   tacticsView(el: HTMLElement, S: DraftState, online: any) {
     this.stop();
     const us = S.us; let T = S.tactics[us!];
@@ -425,7 +425,7 @@ const Live: Dict = {
   CAMP_KO: { JB: '블루 파수꾼', JD: '붉은 덩굴정령', JG: '심술두꺼비', JW: '어스름 늑대', JR: '칼날부리', JK: '돌거북', crab: '바위게' },
   // 시리즈 스코어 (이 세트 전까지 + 끝났으면 이 세트 포함)
   score(S: DraftState) { const sc = $.Season.seriesScore(S.series); return { B: sc[S.teams.B!] || 0, R: sc[S.teams.R!] || 0, need: S.series.fixed || Math.ceil((S.series.bo || 1) / 2) }; },   // 스크림: 정한 판수만큼 칸
-  // 화면(ui/react/screens/Live.tsx)에 알리는 자리. draw 경기 상태(초당 최대 10번) · ctl 단추 · cap 자막 · feed 가운데 알림
+  // 화면(ui/react/screens/match/Live.tsx)에 알리는 자리. draw 경기 상태(초당 최대 10번) · ctl 단추 · cap 자막 · feed 가운데 알림
   subs: { draw: new Set(), ctl: new Set(), cap: new Set(), feed: new Set() },
   listen(ch: string, f: any) { this.subs[ch].add(f); return () => this.subs[ch].delete(f); },
   signal(ch: string) { this.subs[ch].forEach((f: any) => f()); },
@@ -1507,7 +1507,7 @@ export function install6() {
   const daily = T.daily.bind(T);
   T.daily = function (today: string) { const s = this.plan(); if (s.auto && this.dayIdx(today) === 0) this.autoInd(); return daily(today); };
 
-  // ---------- 팀 훈련 화면: ui/react/screens/Training.tsx ----------
+  // ---------- 팀 훈련 화면: ui/react/screens/training/Training.tsx ----------
   T.brush = 'scrim';
   T.weekInfo = function () {
     const today = $.Clock.today(), mon = $.Store.addDays(today, -this.dayIdx(today)), my = $.App.state.teamId;
@@ -1665,7 +1665,7 @@ const CView: Dict = {
       until: x.kind === 'title' ? `${x.due} 시즌까지 리그 3위 안` : x.kind === 'playoff' || x.kind === 'rebuild' ? `${x.due} 시즌까지 플레이오프` : x.due ? `${String(x.due).replace(/-/g, '.')}까지` : '' };
   },
   thank(pid: string) { $.Lapse.thank(pid); },
-  // 화면: ui/react/screens/Contracts.tsx
+  // 화면: ui/react/screens/roster/Contracts.tsx
   async render(el: HTMLElement) { await Promise.all([$.Portal.ready, $.Mastery.load(), $.Traits.load()]); showContracts(el, this); },
 };
 if (typeof $.Views !== 'undefined') $.Views['roster-contracts'] = (el: HTMLElement) => CView.render(el);

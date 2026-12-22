@@ -544,7 +544,7 @@ export const Roster: Dict = {
     });
   },
 
-  // 화면: ui/react/screens/Roster.tsx
+  // 화면: ui/react/screens/roster/Roster.tsx
   isImport(p: PlayerT) { const t = this.team(); return !!t && Res.capOn($.App.state) && Res.isImport(p, t.league); },
   summary(t: Team) {
     const ps: any[] = t.players, home = this.homeNation(t), F = typeof $.Fantasy !== 'undefined' && $.Fantasy.on();   // 판타지: 표에는 주전 5명만, 후보 · 코치는 카드로
@@ -940,7 +940,7 @@ export const Player: Dict = {
   },
 
   // ---------- 프로필 창 ----------
-  // 화면: ui/react/screens/PlayerProfile.tsx. 은퇴해 명단에 없는 선수(뉴스 · 기록)는 은퇴 선수 창으로
+  // 화면: ui/react/screens/roster/PlayerProfile.tsx. 은퇴해 명단에 없는 선수(뉴스 · 기록)는 은퇴 선수 창으로
   async open(id: string) {
     if (id && $.Life.st().retired[id] && !this.find(id)) return $.Retired.open(id);
     if (/^fz-/.test(id || '') && $.App.state.fantasy) { const c = $.Fantasy.card(id.slice(3)); if (c) { await $.Packs.load(); return $.Fantasy.show(c); } }   // 판타지 카드 선수 → 카드 프로필
@@ -982,7 +982,7 @@ export const Player: Dict = {
     return x;
   },
   cmpOvr(p: PlayerT, lv: number) { return (p.ovr || 0) + this.cmpUP[lv || 0]; },
-  // 화면: ui/react/screens/Compare.tsx (처음에는 아무도 고르지 않은 상태)
+  // 화면: ui/react/screens/roster/Compare.tsx (처음에는 아무도 고르지 않은 상태)
   async compare(el: HTMLElement) { await Promise.all([$.Portal.ready, $.Mastery.load(), Traits.load()]); showCompare(el, this); },
 
   // ---------- 로스터 > 컨디션·폼 ----------

@@ -236,7 +236,7 @@
   },
   "src/game/fantasy.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 880
+      "count": 879
     }
   },
   "src/game/finance.ts": {
