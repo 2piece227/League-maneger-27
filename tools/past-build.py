@@ -126,10 +126,14 @@ for i, c in enumerate(load(COF)['coaches'] if os.path.exists(COF) else []):
 SUFFIX = re.compile(r'\s+(Challengers|Youth Team|Youth|Academy|Young Generation|Esports Academy)$', re.I)
 liveCl = {t['parent']: t for t in LIVE_CL.get('teams', []) if t.get('parent')}
 clTeams, clPlayers, clId = [], [], {}
+CL_PARENT = {  # 이름만으로는 1군을 알 수 없는 2군 (2022)
+    'Royal Club': '22-royal-never-give-up', 'Joy Dream': '22-jd-gaming', 'Oh My Dream': '22-oh-my-god', 'LNG Academy': '22-lng-esports',
+    'V5 87': '22-victory-five', 'CLG Academy': '22-counter-logic-gaming',
+}
 for p in CL:
     if p['team'] in clId: continue
     base = SUFFIX.sub('', p['team']).strip()
-    par = teamByName.get(base) or teamBySp.get(base)
+    par = TID.get(CL_PARENT.get(p['team'])) or teamByName.get(base) or teamBySp.get(base)
     if not par:  # 'Weibo Gaming Youth Team' 같은 이름: 앞부분이 맞는 1군
         par = next((teamByName[n] for n in sorted(teamByName, key=len, reverse=True) if p['team'].startswith(n)), None)
     if not par: clId[p['team']] = None; continue
@@ -356,6 +360,17 @@ for q in LIVE_CL.get('players', []):
 PLAY = [q for q in players if q['role'] != 'COACH'] + clPlayers   # 코치 빼고
 idByLink = {(q.get('sourcePage') or '').lower(): q['id'] for q in PLAY}
 idByLink.update({(d.get('link') or '').lower(): d['id'] for d in DEB})
+# 게임에 없는 독립 2군 팀에서 시작한 선수: 시작 명단에 자리가 없으므로, 실제로 게임 팀에 들어간 해에 신인으로 나온다 (신인 등장표에는 '이미 있던 선수'라 빠져 있다)
+for q in CL:
+    k = (q.get('link') or q['name']).lower()
+    yy = next((y for y in sorted(moves.get(k, {})) if moves[k][y]), None)
+    if clId.get(q['team']) or q['id'] in seen or k in idByLink or not yy or q['role'] not in ('TOP', 'JGL', 'MID', 'BOT', 'SUP'): continue
+    seen.add(q['id']); idByLink[k] = q['id']; tid = moves[k][yy]
+    path = (POT['detail'].get(q['id']) or {}).get('path', {}); ovr = next((v for y, v in path.items() if y[:4] == yy), None) or path.get(str(Y)) or ATTR['players'][q['id']]['ovr']
+    debuts.append({'id': q['id'], 'name': re.sub(r' \(.*\)$', '', q['name']), **real_name(q), 'nation': q.get('nation'), 'birthdate': q.get('birthdate'), 'role': q['role'],
+                   'join': f'{yy}-01-01', 'team': tid.split(':')[0], 'lvl': 'cl' if tid.endswith(':cl') else 'first', 'ovr': ovr, 'pot': max(ovr, POT['players'].get(q['id']) or ovr), 'last': seenY.get(k, int(yy))})
+    print('독립 2군 출신 신인', q['name'], yy, tid, ovr, debuts[-1]['pot'])
+debuts.sort(key=lambda d: d['join'])
 mvOut = {idByLink[k]: v for k, v in moves.items() if k in idByLink}
 dump('moves.json', {'_note': f'레거시 {Y}: 선수별 해마다 실제 소속 (게임 팀 id, 2군은 :cl, 게임에 없는 팀은 null). 그 해 스토브리그 때 AI 팀 선수를 옮긴다', 'moves': mvOut})
 
@@ -407,6 +422,7 @@ unknown = {x for v in tg['give'].values() for x in v} - {x['id'] for x in defs}
 if unknown: raise SystemExit(f'정의가 없는 특성: {sorted(unknown)}')   # 예전에는 조용히 빠졌다
 dump('traits.json', {**tr, 'giveAll': True, 'traits': defs, 'give': tg['give']})
 
+lostCl = sorted({q['team'] for q in CL if not clId.get(q['team'])}); print('1군이 없는 2군 팀(독립):', lostCl)
 print(f'레거시 {Y}: 팀 {len(teams)} · 1군 {len(players)} · 2군 팀 {len(clTeams)} · 2군 {len(clPlayers)} · 일정 {len(ev)}개 대회')
 print('팀 id:', {k: v for k, v in TID.items() if not v.startswith('22-')})
 miss = [p['id'] for p in PLAY if p['id'] not in sheet]

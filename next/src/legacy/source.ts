@@ -9,7 +9,7 @@ let $: any = {};
 export const ENV = ['CStats', 'Clock', 'Season', 'Stats'] as const;
 export function link(env: any) { $ = env; }
 
-const V = '2612223';   // data/past/ 자료를 바꾸면 올린다 (캐시 갱신)
+const V = '2612224';   // data/past/ 자료를 바꾸면 올린다 (캐시 갱신)
 /** 시작 연도 자료로 바꾸는 파일 */
 const START_FILES = new Set(['teams.json', 'players.json', 'cl.json', 'attributes.json', 'attributes-auto.json', 'attributes-auto-v2.json', 'potential.json',
   'reputation.json', 'reputation-auto.json', 'tenures.json', 'overrides.json', 'custom.json', 'loyalty.json', 'traits.json', 'season-template.json', 'sponsors.json', 'champion-pools.json', 'careers.json', 'coaches-auto.json']);
