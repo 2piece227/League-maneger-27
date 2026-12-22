@@ -1,4 +1,4 @@
-// 판타지 › 팩 상점. 사기 · 뽑기는 game/fantasy.ts Packs (buy · openGift)
+// 판타지 › 팩 상점. 사기 · 뽑기는 game/fantasy/packs.ts Packs (buy · openGift)
 import { useGame, type Game } from '../../game';
 import { Coins, cx, RoleIcon } from '../../common';
 import { Card, LeagueLogo, PackArt, TierOdds } from './FantasyCard';

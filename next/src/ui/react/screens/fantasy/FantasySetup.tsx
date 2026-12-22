@@ -1,4 +1,4 @@
-// 판타지 시작: 팀 선택 → 창단(스타터 팩) → 시즌 준비. 고른 것(fz.S) · 팩 열기 · 저장은 game/fantasy.ts Fantasy
+// 판타지 시작: 팀 선택 → 창단(스타터 팩) → 시즌 준비. 고른 것(fz.S) · 팩 열기 · 저장은 game/fantasy/club.ts Fantasy
 import type { CSSProperties, ReactNode } from 'react';
 import { useGame, type Game } from '../../game';
 import { Coins, cx, RoleIcon, TeamLogo } from '../../common';

@@ -1,4 +1,4 @@
-// 카드 강화 창과 강화 연출. 성공 여부 · 저장 · 연출의 시간은 game/fantasy.ts Fantasy.upgrade · ugPlay
+// 카드 강화 창과 강화 연출. 성공 여부 · 저장 · 연출의 시간은 game/fantasy/club.ts Fantasy.upgrade · ugPlay
 import { Fragment, useRef, type CSSProperties } from 'react';
 import { useGame, type Game } from '../../game';
 import { Coins, cx } from '../../common';

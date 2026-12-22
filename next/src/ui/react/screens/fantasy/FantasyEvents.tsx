@@ -1,4 +1,4 @@
-// 판타지 › 이벤트: 일일보상 · 쿠폰센터 · 기간 이벤트(미션 · 이벤트 상점) · 교환. 보상 · 구매 · 저장은 game/fantasy.ts FzEvent
+// 판타지 › 이벤트: 일일보상 · 쿠폰센터 · 기간 이벤트(미션 · 이벤트 상점) · 교환. 보상 · 구매 · 저장은 game/fantasy/events.ts FzEvent
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useGame, type Game } from '../../game';
 import { Coins, cx } from '../../common';

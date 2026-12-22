@@ -1,4 +1,4 @@
-// 팩 열기 무대의 장면들. 언제 다음 장면으로 넘어가는지 · 소리 · 누르기는 game/fantasy.ts Packs.play가 정한다
+// 팩 열기 무대의 장면들. 언제 다음 장면으로 넘어가는지 · 소리 · 누르기는 game/fantasy/packs.ts Packs.play가 정한다
 import { useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useGame, type Game } from '../../game';
 import { cx, RoleIcon, TeamLogo } from '../../common';

@@ -1,4 +1,4 @@
-// 판타지 카드 · 팩 그림: 상점 · 내 카드 · 팩 열기 · 강화 · 온라인 대전이 같이 쓴다. 계산(등급 · 확률 · 카드 풀)은 game/fantasy.ts Packs
+// 판타지 카드 · 팩 그림: 상점 · 내 카드 · 팩 열기 · 강화 · 온라인 대전이 같이 쓴다. 계산(등급 · 확률 · 카드 풀)은 game/fantasy/packs.ts Packs
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { useGame, type Game } from '../../game';
 import { cx, RoleIcon, TeamLogo } from '../../common';
@@ -102,7 +102,7 @@ export function OddsSheet({ pk, onPick, onClose }: { pk: Game; onPick: (v: strin
   );
 }
 
-/** 경기 전 라인별 카드 비교 (내 팀 · 예상 승률 · 상대). 계산은 game/fantasy.ts FzAI */
+/** 경기 전 라인별 카드 비교 (내 팀 · 예상 승률 · 상대). 계산은 game/fantasy/ai.ts FzAI */
 export function CardVersus({ my, opp }: { my: Game; opp: Game }) {
   const { FzAI, G } = useGame(), { L, R, ma, oa, pct } = FzAI.versus(my, opp);
   const side = (p: Game, t: Game) => <div className="vs-c">{p ? <Card c={FzAI.cardOf(p, t)} className="xs" /> : <div className="vs-empty">공석</div>}</div>;

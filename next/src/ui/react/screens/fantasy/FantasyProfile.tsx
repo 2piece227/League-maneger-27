@@ -1,4 +1,4 @@
-// 카드 프로필 (판타지 카드를 누르면 뜨는 큰 카드): 선수 · ICON · RS · 코치. 계산은 game/fantasy.ts Packs.profile
+// 카드 프로필 (판타지 카드를 누르면 뜨는 큰 카드): 선수 · ICON · RS · 코치. 계산은 game/fantasy/packs.ts Packs.profile
 import { useState, type ReactNode } from 'react';
 import { useGame, type Game } from '../../game';
 import { ChampIcon, Coins, cx } from '../../common';

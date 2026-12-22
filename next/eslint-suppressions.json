@@ -234,9 +234,74 @@
       "count": 17
     }
   },
-  "src/game/fantasy.ts": {
+  "src/game/fantasy/ai.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 879
+      "count": 11
+    }
+  },
+  "src/game/fantasy/club.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 205
+    }
+  },
+  "src/game/fantasy/draw.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 43
+    }
+  },
+  "src/game/fantasy/duel.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 14
+    }
+  },
+  "src/game/fantasy/events.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 138
+    }
+  },
+  "src/game/fantasy/guard.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 20
+    }
+  },
+  "src/game/fantasy/online-match.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 148
+    }
+  },
+  "src/game/fantasy/online.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 12
+    }
+  },
+  "src/game/fantasy/pack-fx.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 33
+    }
+  },
+  "src/game/fantasy/packs.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 118
+    }
+  },
+  "src/game/fantasy/ranking.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 28
+    }
+  },
+  "src/game/fantasy/server.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 52
+    }
+  },
+  "src/game/fantasy/verify.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 33
+    }
+  },
+  "src/game/fantasy/wallet.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 24
     }
   },
   "src/game/finance.ts": {

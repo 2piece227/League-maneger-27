@@ -1,4 +1,4 @@
-// 랭킹 화면 · 랭킹 창 · 감독 티어 문장 · 온라인 계정 줄. 점수 계산 · 올리기 · 읽기는 game/fantasy.ts Ranking, 로그인은 ui/shell.ts Cloud
+// 랭킹 화면 · 랭킹 창 · 감독 티어 문장 · 온라인 계정 줄. 점수 계산 · 올리기 · 읽기는 game/fantasy/ranking.ts Ranking, 로그인은 ui/shell.ts Cloud
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useGame, type Game } from '../../game';
 import { Coins, cx, Img, LoginButtons, PageHead } from '../../common';

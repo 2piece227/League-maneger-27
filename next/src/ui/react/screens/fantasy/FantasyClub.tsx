@@ -1,4 +1,4 @@
-// 판타지 › 내 카드 · 컬렉션, 그리고 거기서 뜨는 팝업(일괄 판매 · 최적 팀 · 재료 카드). 계산 · 저장은 game/fantasy.ts Fantasy
+// 판타지 › 내 카드 · 컬렉션, 그리고 거기서 뜨는 팝업(일괄 판매 · 최적 팀 · 재료 카드). 계산 · 저장은 game/fantasy/club.ts Fantasy
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useGame, useRedraw, type Game } from '../../game';
 import { Coins, cx, RoleIcon, TeamLogo } from '../../common';

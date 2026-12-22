@@ -3,7 +3,7 @@ import { useGame, type Game } from '../../game';
 import { ChampIcon, cx, Face, RoleIcon } from '../../common';
 import { DraftTop, LiveText, splash } from './Draft';
 
-/** 온라인 대련에서 다르게 보이는 것: 남은 시간 · 확정 뒤 기다리기 · 확정 단추 (game/fantasy.ts Online.tacInfo) */
+/** 온라인 대련에서 다르게 보이는 것: 남은 시간 · 확정 뒤 기다리기 · 확정 단추 (game/fantasy/online-match.ts Online.tacInfo) */
 export interface OnlineTactics { left: number; low: boolean; limit: number; sent: boolean; ready: boolean; opp: string; send: () => void }
 
 export function Tactics({ S, act, online }: { S: Game; act: (kind: string, v?: string, key?: string) => void; online?: OnlineTactics }) {

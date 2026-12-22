@@ -1,4 +1,4 @@
-// 판타지 › 이벤트 › 행운의 퍼즐판: 미션 · 퍼즐판 · 토큰 구매 · 조각 팩 열기. 뽑기 · 보상 · 저장 · 조각 모양 계산은 game/fantasy.ts FzEvent
+// 판타지 › 이벤트 › 행운의 퍼즐판: 미션 · 퍼즐판 · 토큰 구매 · 조각 팩 열기. 뽑기 · 보상 · 저장 · 조각 모양 계산은 game/fantasy/events.ts FzEvent
 import { useId, type ReactNode } from 'react';
 import { useGame, type Game } from '../../game';
 import { Coins, cx } from '../../common';

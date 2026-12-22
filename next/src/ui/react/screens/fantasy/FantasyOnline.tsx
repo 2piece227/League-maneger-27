@@ -1,5 +1,5 @@
 // 판타지 › 온라인 대련: 방 만들기 · 대기실 화면과 경기 무대(위 줄 · 입장 연출 · 메타 · 밴픽 완료 · 세트 결과 · 채팅).
-//   연결 · 규칙 · 시간 재기는 game/fantasy.ts Online. 밴픽판 · 전술 회의 · 중계는 커리어 화면(Draft · Live)을 무대 가운데 칸에 그대로 넣는다
+//   연결 · 규칙 · 시간 재기는 game/fantasy/online.ts Online. 밴픽판 · 전술 회의 · 중계는 커리어 화면(Draft · Live)을 무대 가운데 칸에 그대로 넣는다
 import { Fragment, useEffect, useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type RefObject } from 'react';
 import { useGame, useRedraw, type Game } from '../../game';
 import { ChampIcon, cx, RoleIcon, TeamLogo, useChampName } from '../../common';
