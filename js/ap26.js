@@ -26,8 +26,29 @@ const AP26 = {
     kiin: 'kiin.webp', xun: 'xun.webp', 'knight-zhuo-ding': 'knight.webp?v=2', ruler: 'ruler.webp', on: 'on.webp',
     'bin-chen-ze-bin': 'bin.webp', oner: 'oner.webp', faker: 'faker.webp', peyz: 'peyz.webp', duro: 'duro.webp' },
   SIG: { zeus: 'sig-zeus-gold.webp', canyon: 'sig-canyon-gold.webp', chovy: 'sig-chovy-gold.webp', 'viper-park-do-hyeon': 'sig-viper-gold.webp', keria: 'sig-keria-gold.webp' },   // 금색 사인 — 1위 카드에만 나온다
-  // 카드 뒷면 문구 (나중에 적기). 비어 있으면 '문구 준비 중'
-  BACK: { desc: '', fx: ['결승전에서 OVR +3'] },
+  // 카드 뒷면: 등급 이름 · 시즌 설명 · 약력 (2026년 성적 · 수상은 2026-12-22 확인)
+  RANK: { 1: 'AP26 1ST', 2: 'AP26 2ND', 3: 'AP26 3RD', 4: 'AP26 Nominated' },
+  BACK: {
+    desc: { 1: '2026년 한 해, 이 포지션에서 가장 빛난 선수에게 주어지는 카드입니다.', 2: '2026년 한 해, 정상을 두고 끝까지 다툰 선수를 기리는 카드입니다.', 3: '2026년 한 해, 포지션을 대표한 세 명 중 한 명을 기리는 카드입니다.', 4: '2026년 한 해, 팬들의 표를 받은 선수를 기리는 카드입니다.' },
+    fx: ['결승전에서 OVR +3'],
+  },
+  BIO: {
+    zeus: 'Zeus는 2026 MSI에서 한화생명e스포츠의 창단 첫 MSI 우승을 이끌고 결승 MVP에 올랐다. 월즈 · MSI · 퍼스트 스탠드를 모두 들어 올렸고, 아시안게임 2연속 금메달과 올 LCK 퍼스트 팀까지 더했다. 큰 무대일수록 더 커지는, 2026년 최고의 탑 라이너다.',
+    canyon: 'Canyon은 2026 LCK컵 결승 MVP를 차지하며 젠지의 LCK컵 · LCK 우승을 이끌었다. 올해의 정글에 선정됐고, 처음 나선 아시안게임에서 금메달을 목에 걸었다. 월즈에서는 준우승. 협곡의 흐름을 설계하는, 2026년 최고의 정글러다.',
+    chovy: 'Chovy는 2026년 젠지의 LCK컵 · LCK 우승을 이끌며 올해의 선수, 정규 시즌 MVP, 올해의 미드, 퍼스트 팀, 최다 POM까지 5관왕을 휩쓸었다. 올해의 선수는 데뷔 후 처음이다. 생애 첫 월즈 결승에도 올라 준우승을 거뒀다. 빈틈이 없는, 2026년 최고의 미드 라이너다.',
+    'viper-park-do-hyeon': 'Viper는 LPL로 돌아온 첫해에 스플릿 1 · 2와 퍼스트 스탠드, 월즈까지 네 번 우승했다. 퍼스트 스탠드는 2년 연속, 월즈는 2021년에 이은 두 번째 우승이다. 한국과 중국을 모두 제패한, 2026년 최고의 원딜이다.',
+    keria: 'Keria는 2026년 올 LCK 퍼스트 팀에 7번째로 뽑혀 역대 최다 기록을 세웠고, 6년 연속 올해의 서포터에 올랐다. 아시안게임에서는 2연속 금메달을 땄고, T1과 함께 월즈 4강에 진출했다. 서포터의 한계를 새로 쓰는, 2026년 최고의 서포터다.',
+    kiin: 'Kiin은 2026년 젠지의 LCK컵 · LCK 우승을 함께하며 2년 연속 올해의 탑에 선정됐다. 월즈에서는 결승에 올라 준우승을 거뒀다. 화려함보다 단단함으로 팀을 지탱하는, 누구보다 믿을 수 있는 탑 라이너다.',
+    xun: 'Xun은 BLG로 돌아온 첫해에 LPL 스플릿 1 · 2와 퍼스트 스탠드, 월즈를 모두 우승했다. MSI에서도 결승까지 올랐다. 돌아온 팀을 세계 정상에 올려놓은, 2026년 세계 챔피언 정글러다.',
+    'knight-zhuo-ding': 'Knight는 2026 월즈에서 BLG의 첫 우승을 이끌고 결승 MVP에 올랐다. 중국인 미드 라이너가 월즈를 우승한 것은 그가 처음이다. LPL 스플릿 1 · 2와 퍼스트 스탠드 우승까지 더해, 오랜 기다림을 가장 큰 무대에서 끝낸 미드 라이너다.',
+    ruler: 'Ruler는 2026 LCK 결승 MVP로 젠지의 2년 연속 우승을 이끌었다. LCK컵 우승과 올해의 바텀까지 차지했고, 월즈에서는 준우승을 거뒀다. 데뷔 10년이 넘어도 결승에서 가장 빛나는 원딜이다.',
+    on: 'ON은 2026년 BLG의 LPL 스플릿 1 · 2, 퍼스트 스탠드, 월즈 우승을 함께한 서포터다. 바텀에서 Viper와 호흡을 맞추며 팀의 교전을 열었다. BLG에서 네 시즌을 버틴 끝에 세계 정상에 오른 서포터다.',
+    'bin-chen-ze-bin': 'Bin은 2026 퍼스트 스탠드 결승 MVP로 BLG에 창단 첫 국제대회 우승을 안겼다. 이어 LPL 스플릿 1 · 2와 월즈까지 우승하며 2020년과 2024년 결승에서 놓쳤던 소환사의 컵을 마침내 들어 올렸다. 두려움 없는 탑 라이너다.',
+    oner: 'Oner는 2026년에도 T1의 정글을 지키며 팀을 월즈 4강으로 이끌었다. T1은 6년 연속 월즈 4강에 올랐고, 그는 그 모든 해를 함께했다. 2023년부터 월즈를 3연속 우승한, 가을에 가장 강한 정글러다.',
+    faker: 'Faker는 데뷔 14년 차인 2026년에도 T1을 월즈 4강으로 이끌었고, 아시안게임에서 2연속 금메달을 땄다. 월즈 6회 우승은 누구도 넘지 못한 기록이다. 세월이 흘러도 정상에서 경쟁하는, 살아 있는 전설이다.',
+    peyz: 'Peyz는 T1 유니폼을 입은 첫해인 2026년 올 LCK 퍼스트 팀에 선정됐다. Keria와 새 바텀 듀오를 이뤄 월즈 4강에 올랐다. 새 팀에서도 단숨에 리그 정상급임을 증명한 젊은 원딜이다.',
+    duro: 'Duro는 2026년 젠지의 LCK컵 · LCK 우승을 함께하며 2년 연속 LCK 정상에 올랐다. 월즈에서는 결승에 진출해 준우승을 거뒀다. Ruler의 곁을 지키며 조용히 승리를 만드는 서포터다.',
+  },
   // 카드 효과: 대회 결승전에서 OVR +3 (1 ~ 3위 · NOMINATED 모두). 예선 대회(플레이-인 · Road to MSI · 선발전)의 마지막 경기는 결승이 아니다
   FINAL_UP: 3,
   isFinal(S) {
@@ -67,10 +88,10 @@ const AP26 = {
   // 프로필 창: 현역 카드 창을 그대로 쓰고 시즌 이름 · 뒷면만 AP26으로
   dress(ov, c) {
     ov.classList.add('ap', 'ap' + c.ap);
-    ov.querySelectorAll('.ip-icon').forEach(x => { x.textContent = 'AP 26'; });
+    ov.querySelectorAll('.ip-icon').forEach(x => { x.textContent = this.RANK[c.ap]; });
     const d = ov.querySelector('.ip-desc'), s = ov.querySelector('.ip-sfx'), b = ov.querySelector('.ip-bio');
-    if (d) { d.textContent = this.BACK.desc || '문구 준비 중'; d.classList.toggle('ap-todo', !this.BACK.desc); }
-    if (b) b.textContent = `${G.nationName(c.nation)} · ${c.league} · OVR ${c.ovr} · ${c.ap === 4 ? 'NOMINATED' : `${c.role} ${c.ap}위`}`;
+    if (d) d.textContent = this.BACK.desc[c.ap];
+    if (b) b.textContent = this.BIO[c.pid] || `${G.nationName(c.nation)} · ${c.league} · OVR ${c.ovr}`;   // NOMINATED는 BIO에 한 줄 더하면 약력이 나온다
     if (s) { if (this.BACK.fx.length) s.innerHTML = '<b>카드 시즌 효과</b>' + this.BACK.fx.map(t => `<span>${UI.esc(t)}</span>`).join(''); else s.remove(); }
   },
   // 개발용 미리 보기: 15장을 한 화면에 (카드를 누르면 프로필)

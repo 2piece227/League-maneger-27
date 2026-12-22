@@ -19,7 +19,6 @@
 .ip-stage.ap .ip-bk { border-radius: 7.5px 30px 7.5px 30px; background: linear-gradient(170deg, #10284f, #050d20); box-shadow: inset 0 0 0 2px var(--ia), 0 0 28px color-mix(in srgb, var(--ia) 40%, transparent); color: #eef2fb; }
 .ip-stage.ap .ip-bk h3 { color: var(--ia); } .ip-stage.ap .ip-bk small { color: #b9c5de; }
 .ip-stage.ap .ip-desc { width: 100%; color: #dbe3f3; border-color: color-mix(in srgb, var(--ia) 35%, transparent); } .ip-stage.ap .ip-bio { color: #eef2fb; text-align: center; }
-.ip-stage.ap .ip-desc.ap-todo { opacity: .5; }
 .ip-stage.ap .ip-sfx b { color: var(--ia); }
 
 .ap-prev { position: fixed; inset: 0; z-index: 9000; overflow: auto; padding: 20px; background: #0a0d14; color: #fff; text-align: center; }
