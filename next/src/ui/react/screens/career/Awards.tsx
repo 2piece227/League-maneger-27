@@ -77,7 +77,7 @@ export function VotePopup({ vote, load }: { vote: Game; load: () => Promise<void
         <b>2026 시즌, 라인별 최고의 선수는?</b>
         <p>라인마다 <b>1~3명</b>을 골라 주세요. 득표 상위 <b>라인별 3명 · 총 15명</b>이 <b>AP26</b> 카드로 판타지 모드에 나옵니다. 왼쪽은 AP26 카드 시안이에요 (예: Chovy).</p>
         <p className="vt-gift">🎁 투표하신 분께는 AP26 출시 때 <b>AP26 카드 1장을 무작위로</b> 드립니다 (판타지 모드 · 로그인 계정당 1번).</p>
-        <small>{`마감 ${vote.END.replace(/-/g, '.')} · 디스코드 · 구글 계정 하나에 한 표 · 마감 전까지 바꿀 수 있습니다${vote.mine && member ? ' · ' : ''}`}{vote.mine && member && <b className="vt-ok">✓ 투표 완료 — 다시 고르면 바뀝니다</b>}</small>
+        <small>{`마감 ${vote.END_KO} · 디스코드 · 구글 계정 하나에 한 표 · 마감 전까지 바꿀 수 있습니다${vote.mine && member ? ' · ' : ''}`}{vote.mine && member && <b className="vt-ok">✓ 투표 완료 — 다시 고르면 바뀝니다</b>}</small>
         {vote.mine && !member && <p className="vt-warn">이 브라우저에 로그인 없이 한 예전 투표가 있습니다. 집계에는 로그인한 계정의 투표만 들어갑니다 — 아래에서 로그인하면 예전 투표가 그대로 확정됩니다.</p>}
       </div>
     </div>
