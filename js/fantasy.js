@@ -15,24 +15,41 @@ const Fantasy = {
   departures(t) { return [...t.players.filter(p => p.role !== 'COACH').map(p => ({ p })), ...(t.staff || []).map(s => ({ p: { ...s, role: 'COACH' } }))]; },
   async start() {
     await Packs.load(); if (typeof Traits !== 'undefined') Traits.load();
-    this.S = this.setupLoad() || { step: 1, lg: 'LCK', team: null, slots: {}, staff: null, lucky: this.ROLES[Math.floor(Math.random() * 5)] };   // lucky: 스타터 5개 중 한 라인은 OVR 80+ 확정 (어느 라인인지는 비밀)
+    this.S = this.setupLoad() || this.fresh();
     const ov = document.createElement('div'); ov.className = 'fz-stage'; document.body.appendChild(ov); this.ov = ov;
-    ov.onclick = e => this.click(e); this.draw();
+    ov.onclick = e => this.click(e); this.draw(); this.resume();
+  },
+  fresh() { return { step: 1, lg: 'LCK', team: null, slots: {}, staff: null, lucky: this.ROLES[Math.floor(Math.random() * 5)] }; },   // lucky: 스타터 5개 중 한 라인은 OVR 80+ 확정 (어느 라인인지는 비밀)
+  dev() { return typeof Coupon !== 'undefined' && Coupon.isDev(); },
+  // 창단을 하다 만 저장(새로고침 · 앱 종료): 서버의 안 연 스타터 팩 · 받은 카드와 맞으면 이어서, 맞지 않으면 팀 선택부터 (js/fzdraw.js resume)
+  resume() {
+    const S = this.S; if (S.step !== 2 || (!S.srv && this.dev())) return;
+    S.wait = FzDraw.resume(S).then(ok => {
+      S.wait = null; if (ok !== false || this.S !== S || !this.ov) return;
+      this.S = this.fresh(); this.draw(); UI.toast('이어서 할 창단 기록이 없어 팀 선택부터 다시 시작해요', 4000);
+    });
+  },
+  // 서버 창단이 확인된 뒤에 go() — 확인 중이면 기다리고, 연결이 안 되면 알린다
+  ready(go) {
+    const S = this.S; if (!S.wait && (S.srv || this.dev())) return go();
+    if (!S.wait) this.resume();
+    return S.wait.then(() => { if (this.S !== S || !this.ov) return; if (S.srv) return go(); UI.toast('서버에 연결할 수 없어요 — 잠시 후 다시 시도해 주세요', 3500); });
   },
   close() { PackFX.stopBgm(); this.ov && this.ov.remove(); this.ov = null; },
   // 창단 진행은 브라우저에 남긴다: 스타터 팩 결과가 마음에 안 든다고 닫거나 새로고침해서 다시 뽑지 못하게 (무한 리세마라 방지)
   //   카드는 id만 — 다시 열 때 팩 후보에서 찾는다
   SETUP: 'lm27.fzSetup',
   setupSave() {
-    const S = this.S; if (!S) return; const id = c => c && { id: c.id, icon: c.icon ? 1 : 0, staff: c.staff ? 1 : 0 };
-    try { localStorage.setItem(this.SETUP, JSON.stringify({ step: S.step, lg: S.lg, team: S.team, lucky: S.lucky, slots: Object.fromEntries(Object.entries(S.slots).map(([r, c]) => [r, id(c)])), staff: S.staff ? S.staff.map(id) : null })); } catch (e) {}
+    const S = this.S; if (!S) return; const id = c => c && { id: c.id, icon: c.icon ? 1 : 0, staff: c.staff ? 1 : 0, u: c._u };   // u: 서버 카드 번호
+    try { localStorage.setItem(this.SETUP, JSON.stringify({ step: S.step, srv: S.srv, lg: S.lg, team: S.team, lucky: S.lucky, slots: Object.fromEntries(Object.entries(S.slots).map(([r, c]) => [r, id(c)])), staff: S.staff ? S.staff.map(id) : null })); } catch (e) {}
   },
   findCard(x) { if (!x) return null; if (String(x.id).startsWith('mat-')) return Packs.matOf(x.id); const P = Packs.pool(); if (String(x.id).startsWith('rs27-')) return P.rs.find(c => c.id === x.id) || null; return (x.staff ? P.staff : x.icon ? P.icon : P.live).find(c => c.id === x.id) || P.all.find(c => c.id === x.id) || null; },
   setupLoad() {
     let o = null; try { o = JSON.parse(localStorage.getItem(this.SETUP)); } catch (e) {} if (!o || !o.lucky) return null;
-    const slots = {}; Object.entries(o.slots || {}).forEach(([r, x]) => { const c = this.findCard(x); if (c) slots[r] = c; });
-    const staff = o.staff ? o.staff.map(x => this.findCard(x)).filter(Boolean) : null;
-    return { step: o.step || 1, lg: o.lg || 'LCK', team: o.team || null, lucky: o.lucky, slots, staff: staff && staff.length ? staff : null };
+    const card = x => { const c = this.findCard(x); return c && x.u ? { ...c, _u: x.u } : c; };
+    const slots = {}; Object.entries(o.slots || {}).forEach(([r, x]) => { const c = card(x); if (c) slots[r] = c; });
+    const staff = o.staff ? o.staff.map(x => card(x)).filter(Boolean) : null;
+    return { step: o.step || 1, srv: o.srv, lg: o.lg || 'LCK', team: o.team || null, lucky: o.lucky, slots, staff: staff && staff.length ? staff : null };
   },
   draw() {
     this.setupSave();
@@ -80,7 +97,6 @@ const Fantasy = {
   },
   open(id, after) {
     if (this.S.srv) return FzDraw.setupOpen(id, after);   // 서버가 스타터 팩을 뽑는다 (js/fzdraw.js)
-    if (!(typeof Coupon !== 'undefined' && Coupon.isDev())) { UI.toast('서버에 연결된 뒤 열 수 있어요 — 창단을 다시 눌러 주세요', 3500); return after && after(); }   // 서버 전용: 관리자만 브라우저에서
     const key = id === 'staff-start' ? 'STAFF' : id.slice(6), pk = { ...Packs.mk(id), ...(key === this.S.lucky ? { sure: [80] } : {}) };
     const got = Packs.open(pk); if (got[0]) { if (key === 'STAFF') this.S.staff = got; else this.S.slots[key] = got[0]; } this.setupSave();   // 결과는 연출 전에 확정 · 저장
     Packs.play(pk, got, () => { if (this.ov) this.draw(); if (after) after(); });
@@ -90,13 +106,13 @@ const Fantasy = {
     if (act === 'close') return this.close();
     const lg = e.target.closest('[data-lg]'); if (lg) { S.lg = lg.dataset.lg; S.team = null; return this.draw(); }
     const tm = e.target.closest('[data-team]'); if (tm) { S.team = tm.dataset.team; return this.draw(); }
-    if (act === 'found') { if (a.disabled) return; a.disabled = true; return FzDraw.found(S).then(() => { if (!S.srv && !(typeof Coupon !== 'undefined' && Coupon.isDev())) { a.disabled = false; return UI.toast('서버에 연결할 수 없어 창단할 수 없어요 — 잠시 후 다시 시도해 주세요', 4000); } S.step = 2; this.setupSave(); this.draw(); }); }   // 서버를 쓰면 여기서 새 판타지 지갑 · 스타터 팩
-    const op = e.target.closest('[data-open]'); if (op) return this.open(op.dataset.open);
+    if (act === 'found') { if (a.disabled) return; a.disabled = true; return FzDraw.found(S).then(() => { if (!S.srv && !this.dev()) { a.disabled = false; return UI.toast('서버에 연결할 수 없어 창단할 수 없어요 — 잠시 후 다시 시도해 주세요', 4000); } S.step = 2; this.setupSave(); this.draw(); }); }   // 서버를 쓰면 여기서 새 판타지 지갑 · 스타터 팩
+    const op = e.target.closest('[data-open]'); if (op) return this.ready(() => this.open(op.dataset.open));
     if (act === 'all') {   // 남은 팩을 하나씩 차례로 (연출은 각각)
       const left = [...this.ROLES.filter(r => !S.slots[r]).map(r => 'start-' + r), ...(S.staff ? [] : ['staff-start'])];
-      const next = () => { const id = left.shift(); if (id && this.ov) this.open(id, next); }; return next();
+      const next = () => { const id = left.shift(); if (id && this.ov) this.open(id, next); }; return this.ready(next);
     }
-    if (act === 'season') return this.begin();
+    if (act === 'season') return this.ready(() => this.begin());
   },
 
   // ================= 본편 =================
