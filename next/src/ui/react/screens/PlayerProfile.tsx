@@ -1,7 +1,7 @@
 // 선수 · 코치 프로필 창, 은퇴 선수 창. 계산은 game/core.ts Player · game/recruit.ts PPCareer(경력 · 우승) · Retired
 import { useEffect, useState, type ReactNode } from 'react';
 import { useGame, useRedraw, type Game } from '../game';
-import { AttrTable, AwayTag, cx, dots, Face, Meter, Military, Nation, Ovr, RoleIcon, Stars, TeamLogo } from '../common';
+import { AttrTable, AwayTag, cx, dots, Face, FameLabel, Meter, Military, Nation, Ovr, RoleIcon, Stars, TeamLogo } from '../common';
 import { MasteryChip } from './Mastery';
 import { StaffStat, TraitTag } from './Staff';
 
@@ -72,7 +72,7 @@ function ContractInfo({ player, p, t }: { player: Game; p: Game; t: Game }) {
       <dt>연봉</dt><dd>{player.money(player.salary(p, t)) + ' 원'}</dd>
       {hired && <><dt>계약 종류</dt><dd>{Contract.clauseText(c)}</dd></>}
       {stance && days != null && days <= 365 && <><dt>재계약 입장</dt><dd>{Persona.stanceText(stance)}</dd></>}
-      {!coach && <><dt>평판</dt><dd>{Fame.label(p) + (Fame.icon(p) ? ' ' : '')}{Fame.icon(p) && <span className="ch-tag">종목 간판</span>}</dd></>}
+      {!coach && <><dt>평판</dt><dd><FameLabel p={p} />{Fame.icon(p) && <>{' '}<span className="ch-tag">종목 간판</span></>}</dd></>}
       <dt>생년월일</dt><dd>{p.birthdate ? dots(p.birthdate) : '-'}</dd>
       {p.military && <><dt>병역</dt><dd><Military p={p} /></dd></>}
     </dl></>;

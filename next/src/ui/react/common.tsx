@@ -145,6 +145,11 @@ export function AwayTag({ p }: { p: Game }) {
   const r = useGame().Away.why(p);
   return r && <i className={cx('aw-tag', r.kind)} title={r.why || ''}>{r.kind === 'leave' ? '휴가' : '일정'}</i>;
 }
+/** 평판: 점수 · 이름 · 한 팀에 있은 햇수 */
+export function FameLabel({ p }: { p: Game }) {
+  const [label, years] = useGame().Fame.label(p);
+  return <>{years ? label + ' ' : label}{years && <small className="cr-dim">{years}</small>}</>;
+}
 /** 병역 상태 */
 export function Military({ p }: { p: Game }) {
   const [label, cls] = useGame().Player.military(p) || [];
