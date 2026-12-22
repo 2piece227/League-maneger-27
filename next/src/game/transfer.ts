@@ -520,30 +520,6 @@ export const Persona = {
   //   사유는 실제 데이터에서: 팀 성적 · 출전 기회 · 감독과 관계 · 연봉 불만 · 우승 욕심 · 해외 진출 · 병역 · 나이
   STANCE_OLD: { early: ['조기 재계약 의향', 'g'], cond: ['조건부 잔류', 'n'], market: ['시장 평가 원함', 'w'], leave: ['떠날 생각', 'b'], retire: ['은퇴 · 병역 고민', 'w'] },
   REASON_OLD: { team: '팀 성적', play: '출전 기회', rel: '감독과 관계', money: '연봉', win: '우승 욕심', abroad: '해외 진출', military: '병역', age: '나이', loyal: '팀에 대한 애정', fav: '친정팀', core: '핵심 대우' },
-  stanceOld(p, t) {
-    if (!p || !t || p.free || p.role === 'COACH') return null;
-    const P = this.of(p), w = P.w, c = $.Contract.of(p, t), mkt = $.Contract.pay(p, $.Contract.score(p, t), t.league), yr = (c.end || $.Clock.today()).slice(0, 4);
-    const rk = this.rank(t), rel = typeof $.Rel !== 'undefined' ? $.Rel.of(p.id) : 50, mine = t.id === $.App.state.teamId, age = p.age || 22;
-    const neg = [], pos = [];
-    let v = .55 + w.loyal * .45 + ($.G.rand(p.id + yr, 'stn') - .5) * .2;
-    if (P.tag === 'oneclub' && P.club === t.id) { v += .5; pos.push('loyal'); }
-    if (rk >= .6) { v -= .12 + w.win * .2; neg.push('team'); } else if (rk <= .2) { v += .08; pos.push('team'); }
-    const lp = ($.App.state.lp || {})[p.id], recent = mine && lp && $.Fmt.daysBetween(lp, $.Clock.today()) <= 14;   // 최근 2주 안에 공식전에 뛴 후보는 출전 불만으로 치지 않는다
-    if (((p.sub && !recent) || p.level === 'cl') && (p.ovr || 0) >= 72) { v -= .1 + w.play * .25; neg.push('play'); }
-    if (mine && rel < 35) { v -= .2; neg.push('rel'); } else if (mine && rel >= 70) { v += .08; pos.push('rel'); }
-    if ((c.salary || 0) < mkt * .8) { v -= .08 + w.money * .25; neg.push('money'); }
-    if (w.win >= .55 && rk >= .4) { v -= .1; if (!neg.includes('team')) neg.push('win'); }
-    if (P.tag === 'abroad') { v -= .12; neg.push('abroad'); }
-    if (P.fav.length && !P.fav.includes(t.id)) { v -= .15; neg.push('fav'); }
-    if (P.avoid && P.avoid.includes(t.id)) v -= .3;
-    if (c.core) { v += .05; pos.push('core'); }
-    const mil = typeof $.Life !== 'undefined' && $.Life.maxYears ? $.Life.maxYears(p) : null;
-    let k = v >= .85 ? 'early' : v >= .58 ? 'cond' : v >= .45 ? ((p.ovr || 0) >= 78 ? 'market' : 'cond') : 'leave';
-    if ((mil != null && mil <= 0) || (age >= 30 && (p.ovr || 0) < 78)) { k = 'retire'; neg.unshift(mil != null && mil <= 0 ? 'military' : 'age'); }
-    // 조건부 잔류의 조건: 가장 큰 불만부터
-    const cond = k === 'cond' ? (neg[0] === 'play' ? { promise: 'starter' } : neg[0] === 'money' || !neg.length ? { salary: $.Contract.r1(Math.max(mkt, c.salary || 0) * 1.1) } : neg[0] === 'rel' ? { rel: true } : { salary: $.Contract.r1(Math.max(mkt, c.salary || 0) * 1.05) }) : null;
-    return { k, label: this.STANCE[k][0], cls: this.STANCE[k][1], why: (k === 'early' ? pos : neg).slice(0, 3).map(x => this.REASON[x]), cond, v };
-  },
   stanceText(S) {
     if (!S) return '';
     const c = S.cond, cw = c ? (c.promise ? '주전 보장이 있으면 남겠다' : c.salary ? `연봉 ${$.Player.money(c.salary)} 원 이상이면 남겠다` : c.rel ? '감독과 먼저 이야기하고 싶다' : '') : '';
@@ -556,47 +532,11 @@ export const Persona = {
     if (P.favCoach.length && (t.staff || []).some(s => P.favCoach.includes(s.id))) return 1;
     return 0;
   },
-  // FA · 이적 때 팀 매력: 연봉 · 우승 가능성 · 리그 · 선호 구단/코치 · 지금 팀과의 의리
-  appealOld(p, t, pay, fromId) {
-    const P = this.of(p), w = P.w;
-    const best = Math.max(1, ...$.App.db.teams.filter(x => x.league === t.league).map(x => (typeof $.Season !== 'undefined' ? $.Season.power(x) : 0)));
-    const power = Math.pow(typeof $.Season !== 'undefined' ? $.Season.power(t) / best : (t.rep || 2) / 5, 6);   // 1위 팀과의 전력 차를 크게 벌려 본다
-    const homeLg = p.nation === 'South Korea' ? 'LCK' : p.nation === 'China' ? 'LPL' : null;
-    return w.money * pay + w.win * power * 1.4 + w.home * (homeLg ? (t.league === homeLg ? .6 : -.4) : 0) + (t.rep || 2) * .05
-      + (fromId && fromId === t.id ? w.loyal * .8 : 0) + this.likes(p, t) * 1.2 + ($.Coach.has(t, 'network') ? .25 : 0);   // 인맥왕 (코치 특성)
-  },
-  // 지금 이 팀과는 이야기조차 하지 않는다: 'homecoming' 친정팀이 아직 그 자리를 비워 두고 있다 · 'oneclub' 원 소속팀과 먼저 ·
-  //   'home' 스토브 초반엔 익숙한 리그만 · 'win' 우승을 노리는 최상위 선수가 리그 하위권 팀을 스토브 초반에 거절. 이유 키 또는 null
-  refusesOld(p, t, today = $.Clock.today()) {
-    const P = this.of(p); if (!P || !t || this.likes(p, t)) return null;
-    const stv = $.Schedule.events.find(e => e.kind === 'stove' && e.start <= today && today <= e.end), day = stv ? $.Fmt.daysBetween(stv.start, today) : 999;
-    if (P.tag === 'homecoming' && stv) {
-      const open = P.fav.map(id => $.App.db.teams.find(x => x.id === id)).filter(Boolean).find(f => !f.players.some(x => !x.free && x.id !== p.id && x.role === p.role && $.Contract.score(x, f) >= (p.ovr || 0) - 2));
-      if (open) { this._fav = open; return 'homecoming'; }
-    }
-    if (P.tag === 'oneclub' && P.club && P.club !== t.id && day < 30) return 'oneclub';
-    if (P.avoid && P.avoid.includes(t.id) && day < 60) return 'avoid';   // 자기를 방출 · 트레이드한 팀
-    const homeLg = p.nation === 'South Korea' ? 'LCK' : p.nation === 'China' ? 'LPL' : null;
-    if (homeLg && t.league !== homeLg && P.w.home >= .45 && day < 45) return 'home';
-    if ((p.ovr || 0) >= 85 && (P.tag === 'win' || P.w.win >= .55) && this.rank(t) >= .7 && day < 30) return 'win';   // 하위권 팀은 스토브 첫 30일 거절, 그 뒤엔 웃돈 (js/negotiate.js)
-    return null;
-  },
   // 리그 안 전력 순위 (0 = 1위, 1에 가까울수록 하위권)
   rank(t) {
     if (typeof $.Season === 'undefined') return .5 - ((t.rep || 2) - 3) * .2;
     const L = $.App.db.teams.filter(x => x.league === t.league).map(x => $.Season.power(x)).sort((a, b) => b - a);
     return L.length > 1 ? L.indexOf($.Season.power(t)) / (L.length - 1) : 0;
-  },
-  // 계약이 끝날 때 지금 팀에 남을 마음이 있나 (AI 구단 재계약 · 우리 팀 표준 조건 제안 · 선수 옵션 모두 이 기준)
-  //   재계약 입장으로 판단: 조기 재계약은 남고, 조건부는 대체로(구단이 조건을 맞춰 주면) 남고, 시장 평가 · 떠날 생각 · 은퇴는 일단 나간다
-  staysOld(p, t, key = '') {
-    const P = this.of(p); if (!P || !t) return false;
-    if (P.tag === 'oneclub' && P.club === t.id) return true;
-    if (P.tag === 'career' || (P.tag === 'coach' && !this.likes(p, t))) return false;
-    const S = this.stance(p, t); if (!S) return false;
-    if (p.level === 'cl') return S.k !== 'leave' && $.G.rand(p.id + key, 'stay') < .85;
-    const r = $.G.rand(p.id + key, 'stay') - ($.Coach.has(t, 'network') ? .08 : 0);
-    return S.k === 'early' ? true : S.k === 'cond' ? r < .75 : S.k === 'market' ? r < .25 : false;
   },
   // 스카우트 보고 한 줄 (숫자 없이)
   line(p) {

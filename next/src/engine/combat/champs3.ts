@@ -103,6 +103,14 @@ export const install = (env: Dict) => {
         cd: { Q: [6], E: [22, 21, 20, 19, 18] },
         pick(g: Game, p: any, d: any) { const t = g.tt ?? g.t, hq = (p.cd2 || {}).Q || 0; return d < 3.2 && hq > t + 1.5 ? 'S' : ''; } },
     },
+    // 두 번째 폼 스킬의 피해 · 쿨타임을 CStats에 넣는다 (Q2 · W2 · E2). 명세 없는 챔피언의 예비 경로
+    formData(c: any) {
+      const F = this.FORM[c], b = CStats.of(c); if (!F || !b || F._in) return;
+      const D = (CStats.dmg[c] ||= {});
+      for (const [k, d] of Object.entries(F.dm)) D[k + '2'] = d;
+      const sk = (b.sk ||= {}); for (const [k, cd] of Object.entries(F.cd)) sk[k + '2'] = { cd, cost: null, resource: null };
+      F._in = 1;
+    },
     formKit(p: any, base: any) {
       const F = this.FORM[p.c]; this.formData(p.c);
       const out = base.map((s: any) => (['Q', 'W', 'E'].includes(s.key) ? { ...s, form: F.base } : s.key === 'R' && F.rOnly ? { ...s, form: F.rOnly } : s));

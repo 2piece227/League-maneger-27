@@ -59,12 +59,10 @@ function LoginButtons({ cloud }: { cloud: Game }) {
 }
 
 function Play({ game, settings, career }: { game: Game; settings: Props['settings']; career: boolean }) {
-  const { App, Settings: Store, Sim3, Tutorial, UI } = game;
+  const { App, Settings: Store, Tutorial, UI } = game;
   const [speed, setSpeed] = useState(settings.simSpeed);
   const [autoRenew, setAutoRenew] = useState(App.state.sxAuto !== false);
-  const [engine, setEngine] = useState<string>(Sim3 ? Sim3.pref() : 'v3');
   const pickSpeed = (v: string) => { settings.simSpeed = v; Store.save(settings); setSpeed(v); };
-  const pickEngine = (v: string) => { Sim3.setPref(v); setEngine(v); UI.toast(`경기 엔진 ${v} — 다음 경기부터`); };
   const toggleRenew = (on: boolean) => {
     App.state.sxAuto = on; setAutoRenew(on);
     UI.toast(on ? '코치 계약 자동 연장 켜짐' : '코치 계약 자동 연장 꺼짐 — 재계약하지 않은 코치는 계약이 끝나면 떠나요');
@@ -82,11 +80,6 @@ function Play({ game, settings, career }: { game: Game; settings: Props['setting
       {career && (
         <Row icon="🎓" title="튜토리얼 다시 보기" sub="코치진이 화면마다 처음 들어갈 때 안내해요">
           <button className="btn-ghost sm" data-su="tut" onClick={() => Tutorial.reset()}>처음부터</button>
-        </Row>
-      )}
-      {Sim3 && Sim3.beta() && (
-        <Row icon="⚙" title="경기 엔진 (베타)" sub="v3: 새 전투 · 운영 엔진 · v2: 예전 엔진. 다음 경기부터 적용돼요">
-          <Segments name="engine" value={engine} items={[['v3', 'v3'], ['v2', 'v2']]} onPick={pickEngine} />
         </Row>
       )}
     </Section>

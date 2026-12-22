@@ -374,7 +374,6 @@ const MatchLock = {
     if (typeof $.Live !== 'undefined' && $.Live.g && $.Live.g.S === D && !$.Live.g.over) return 'match-live';
     return 'match-draft';
   },
-  allows(route) { return !this.on() || this.ROUTES.includes(route); },
   // 하위 탭 자리에 보이는 진행 표시
   bar(route) {
     const D = $.App.state.draft, my = $.Roster.team(), opp = $.Draft.side(D, D.us === 'B' ? 'R' : 'B');

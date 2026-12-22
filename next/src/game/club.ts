@@ -426,17 +426,6 @@ export const Board = {
     const c = this.contract();
     try { BoardMeet.open('first'); c.met = $.Clock.today(); } catch (e) { console.warn('[boardmeet]', e); }   // 실패하면 met을 남기지 않아 다음에 다시 연다
   },
-  meetOld() {
-    const t = $.Roster.team(); if (!t || $.App.state.unemployed) return;
-    const c = this.contract(), T = this.terms(t), today = $.Clock.today();
-    c.offer = T;
-    $.Inbox.push({ from: { name: `${t.short} 이사회`, role: 'board' }, subject: `${t.short} 이사회 첫 미팅 — 감독 계약 조건`, priority: 'urgent', stop: true, ctx: {},
-      body: `${t.name} 감독 부임을 환영합니다. 이사회가 생각하는 조건입니다.\n\n계약 기간: ${T.years}년${T.years === 1 ? ' (첫 시즌 결과를 보고 다음을 결정합니다)' : ''}\n시즌 목표: ${T.goal.text} (리그 ${T.goal.rank}위 안)\n선수 연봉 예산: ${$.Player.money(T.wage)} 원\n영입 예산(바이아웃 · 이적): ${$.Player.money(T.transfer)} 원\n\n${T.d >= 12 ? '감독님의 경력이라면 길게 함께하고 싶습니다.' : T.d >= 0 ? '감독님께 충분한 시간을 드리겠습니다.' : '솔직히 말씀드리면 아직 검증이 필요합니다. 첫 시즌이 중요합니다.'}`,
-      choices: [{ label: '이 조건으로 서명한다', act: 'mgrSign', reply: '계약서에 서명했습니다.' },
-        { label: '계약 기간을 1년 더 요구한다', act: 'mgrSign', arg: 'years', reply: '이사회에 계약 기간 연장을 요청했습니다.' },
-        { label: '영입 예산을 더 요구한다', act: 'mgrSign', arg: 'budget', reply: '이사회에 영입 예산 증액을 요청했습니다.' }] });
-    c.met = today;
-  },
   // 영입 예산: 시즌마다 (스토브리그 시작에 새로) — 바이아웃 지급이 넘으면 이사회 신뢰가 있어야 승인
   transferLeft() { const c = this.contract(); if (!c || !c.budget) return Infinity; return c.budget.transfer - (c.spent || 0); },
   played(t) { const Y = String($.Schedule.season()); return $.Results.list.filter(m => m.cur && String(m.e).startsWith(Y) && (m.t1 === t.id || m.t2 === t.id)).length; },
@@ -799,7 +788,6 @@ export const FameDyn = {
   AWARD: { worlds: 5, intl: 3, league: 2, fmvp: 4, ap1: 3, ap2: 2, ap3: 1, mvp: 5, roty: 3 },
   on() { return !!($.App.state && $.App.state.teamId && $.App.db && $.App.db.teams && !(typeof $.Fantasy !== 'undefined' && $.Fantasy.on && $.Fantasy.on())); },
   st() { const s = ($.App.state.fameS ||= {}); s.ev ||= {}; s.yr ||= {}; s.head ||= {}; s.at ||= {}; s.crisis ||= {}; $.App.state.fameT ||= {}; $.App.state.fameP ||= {}; return s; },
-  clamp(v) { return Math.max(0, Math.min(100, v)); },
   // 위로 갈수록 오르기 어렵다 (명성 90 → 40%, 75 이하 그대로)
   up(f, d) { return d > 0 ? d * Math.max(.35, Math.min(1, (102 - f) / 27)) : d; },
   // 1.1.0 새 커리어(fameV2) 구단 명성: 중간대(70 아래)는 빠르게 오르내리고, 꼭대기로 갈수록 오르기도 · 내려가기도 어렵다 (관성)

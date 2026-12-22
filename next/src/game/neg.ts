@@ -27,16 +27,6 @@ export const Neg = {
       : p.nation === 'China' ? this.pick(this.CN1, r(1)) + this.pick(this.CN2, r(2)) : `${this.pick(this.EN1, r(1))} ${this.pick(this.EN2, r(2))}`;
     return { name, kind, agency: this.pick(this.AGENCY, r(3)) };
   },
-
-  // 선수의 바람: 우선순위 가중치 · 원하는 기간 · 옵션 · 역할
-  wants(p) {
-    const r = k => $.G.rand(p.id, 'w' + k), s = $.Contract.score(p, $.Player.find(p.id)?.t || {}), age = p.age || 22;
-    const w = typeof $.Persona !== 'undefined' ? { ...$.Persona.of(p).w } : { money: .3 + r(1) * .35, play: .15 + r(2) * .25 + (s >= 70 ? .1 : 0), win: .15 + r(3) * .2 + (s >= 80 ? .15 : 0), home: (p.nation === 'South Korea' ? .3 : .15) + r(4) * .2, loyal: r(5) * .35 };   // 성향 (js/persona.js)
-    const mx = typeof $.Life !== 'undefined' ? $.Life.maxYears(p) : null;   // 입대 기한까지
-    const years = Math.max(1, Math.min(mx ?? 9, age >= 27 ? 2 + (r(6) > .5 ? 1 : 0) : age <= 20 ? 1 + (r(6) > .6 ? 1 : 0) : s >= 85 ? 2 : 1 + (r(6) > .4 ? 1 : 0)));
-    const opt = s >= 80 ? 'player' : s < 65 ? 'any' : 'none';
-    return { w, years, opt, role: p.sub ? 'rotation' : 'starter', s };
-  },
   TOP: { money: '연봉', play: '출전 시간', win: '우승할 수 있는 팀', home: '익숙한 리그에서 뛰는 것', loyal: '지금 팀과의 의리' },
 
   // 협상 상태 (저장): 같은 선수와 3일 안에 다시 열면 이어간다
@@ -105,41 +95,6 @@ export const Neg = {
     })[st.k] || '';
   },
 
-  // 제안 평가: 1.0 = 요구를 딱 맞춤
-  judge(p, S, o) {
-    const W = this.wants(p), my = $.Roster.team(), K = this.KIND[this.agent(p).kind];
-    const why = [];
-    const money = (o.salary + (o.signing || 0) / o.years) / (S.ask * (o.prot ? $.Prospect.RAISE : 1));   // 유망주 보호: 요구 연봉 +10% (js/prospect.js)
-    let u = money + (o.prot ? .03 : 0);
-    if (money < .97) why.push('money');
-    const dy = Math.abs(o.years - W.years); u -= dy * .04; if (dy) why.push('years');
-    if (o.option === 'player') u += W.opt === 'player' ? .08 : .04;
-    if (o.option === 'team') { u -= W.opt === 'player' ? .12 : W.opt === 'any' ? .01 : .05; if (W.opt !== 'any') why.push('teamopt'); }
-    if (W.opt === 'player' && o.option !== 'player') why.push('wantopt');
-    const better = my.players.some(x => x !== p && x.role === p.role && !x.sub && $.Contract.score(x, my) > W.s + 3);
-    if (W.role === 'starter' && W.s >= 65) {
-      if (o.promise === 'starter') u += .06 + W.w.play * .1;
-      else { u -= (o.promise === 'rotation' ? .06 : .03) + (better ? .08 : 0) + W.w.play * .05; why.push('role'); }
-    } else if (o.promise === 'starter' || o.promise === 'rotation') u += .03;
-    u += Math.min(.06, (o.bonus || []).reduce((x, k) => x + ((typeof $.Bonus !== 'undefined' && $.Bonus.RATE[k]) || .1) * .18, 0));   // 성과 보너스: 비율이 큰 보너스일수록 (실제로 지급된다, js/bonus.js)
-    if (!o.core && o.buyout) { const sug = $.Contract.boSuggest(p, my, { salary: o.salary, end: $.Contract.addYears($.Contract.seasonEnd(my), o.years) }); u += .02 + Math.max(0, Math.min(.05, (1 - o.buyout / sug) * .08)); }   // 바이아웃은 선수에게 이적의 길: 낮을수록 좋아한다
-    u += ((my.rep || 2) - 3) * .02 * (1 + W.w.win);
-    u += Math.min(.04, S.rounds * .01);                         // 오래 이야기할수록 조금씩 누그러진다
-    // 재계약 입장 (js/persona.js stance): 조기 재계약은 쉽게, 조건부는 조건을 맞추면, 시장 평가 · 떠날 생각은 어렵다
-    if (S.mode === 'renew') {
-      const st = $.Persona.stance(p, my);
-      if (st) {
-        if (st.k === 'early') u += .06;
-        else if (st.k === 'cond' && st.cond) { const met = st.cond.promise ? o.promise === 'starter' : st.cond.salary ? o.salary >= st.cond.salary : true; u += met ? .04 : -.05; if (!met) why.push(st.cond.promise ? 'role' : 'money'); }
-        else if (st.k === 'market') { u -= $.Player.days(p) > 0 ? .08 : .02; why.push('market'); }
-        else if (st.k === 'leave') { u -= st.why.includes('출전 기회') && o.promise === 'starter' ? .08 : .25; why.push('leave'); }
-        else if (st.k === 'retire') { u -= .3; why.push('retire'); }
-      }
-    }
-    const need = 1 + K[2];
-    return { u, money, need, why, st: S.mode === 'renew' ? $.Persona.stance(p, my) : null };
-  },
-
   say: {
     accept: ['좋습니다. 이 조건이면 선수도 만족할 겁니다. 서류를 준비하겠습니다.', '선수와 통화했습니다. 이 조건으로 사인하겠다고 합니다.'],
     counter: ['거의 다 왔습니다. 다만 몇 가지는 조정이 필요합니다.', '선수 측 입장을 정리해서 말씀드리겠습니다.', '생각보다 차이가 크진 않네요. 조금만 더 맞춰 주시죠.'],
@@ -156,49 +111,6 @@ export const Neg = {
       leave: (a, W, st) => `솔직히 선수가 팀을 떠날 생각이 큽니다${st && st.why ? ` (${st.why})` : ''}.${st && st.why && st.why.includes('출전 기회') ? ' 주전 보장을 약속하시면 이야기가 달라질 수 있습니다.' : ' 연봉을 꽤 올려야 마음을 돌릴 수 있습니다.'}`,
       retire: () => '선수가 은퇴를 고민하고 있습니다. 연봉으로 마음을 돌리기는 어렵습니다.',
     },
-  },
-
-  // 제안 보내기 → 에이전트 답
-  offer(p, S, o) {
-    const W = this.wants(p), K = this.KIND[this.agent(p).kind], R = this.judge(p, S, o), r = $.G.rand(p.id + S.date + S.rounds, 'say');
-    S.rounds++;
-    S.log.push({ who: 'me', text: this.offerText(o) });
-    if (R.u >= R.need && S.mode === 'fa' && (S.pending || $.Market.bid(p, o) === 'wait')) {
-      const up = !S.pending; S.pending = true; S.bid = o; S.date = $.Clock.today();
-      const dl = $.Market.deadline(p), n = $.Market.rivals(p.id);
-      S.log.push({ who: 'agent', text: up ? `좋은 조건입니다. 다만 선수가 ${n ? `다른 팀 ${n}곳의 제안도 받아 둔 상태라` : '다른 팀 이야기도 들어 보고 싶어 해서'} 함께 검토하겠습니다. ${$.Fmt.dayLabel(dl)}까지 답을 드리겠습니다.\n\n(그 전에 조건을 올려 다시 제안할 수 있습니다)`
-        : `수정 조건 잘 받았습니다. 선수에게 전달하겠습니다. 결정은 ${$.Fmt.dayLabel(dl)}입니다.` });
-      return 'wait';
-    }
-    if (R.u >= R.need) {
-      S.done = true; S.deal = o; S.hold = $.Store.addDays($.Clock.today(), this.HOLD);
-      S.log.push({ who: 'agent', text: this.pick(this.say.accept, r) + `\n\n(${S.hold.replace(/-/g, '.')}까지 계약서에 사인해 주세요. 그때까지는 다른 팀과 계약하지 않습니다)` });
-      return 'deal';
-    }
-    const low = R.u < R.need - .25;
-    S.patience -= low ? 2 : 1;
-    if (S.patience <= 0) {
-      S.cool = $.Store.addDays($.Clock.today(), 7);
-      if (S.mode === 'transfer') { const b = $.Transfer.open$(p.id); if (b) b.status = 'rejected'; }
-      S.log.push({ who: 'agent', text: this.say.quit[0] + '\n\n(7일 동안 다시 협상할 수 없습니다)' });
-      if ($.Player.isMine($.Player.find(p.id).t)) { const m = $.World.morale(); m[p.id] = (m[p.id] || 0) - 2; }
-      return 'quit';
-    }
-    if (low) { S.log.push({ who: 'agent', text: this.pick(this.say.low, r) + (this.agent(p).kind === 'tough' ? ' 요구 조건을 다시 생각해 봐야겠군요.' : '') }); if (this.agent(p).kind === 'tough') S.ask = $.Contract.r1(S.ask * 1.03); return 'low'; }
-    // 요구 연봉은 S.ask(기본)에 두고, 유망주 보호면 그 위에 +10%를 얹어 비교한다.
-    //   예전에는 깎인 요구액(= 제시액)을 S.ask에 넣은 뒤 다시 +10%를 얹어, 말한 금액을 맞춰도 계속 거절했다 (베타 제보: "2.5억으로 맞춰 주시면" → 2.5억 제시 → 같은 답)
-    const eff = o.salary + (o.signing || 0) / o.years, mul = o.prot && typeof $.Prospect !== 'undefined' ? $.Prospect.RAISE : 1, A = S.ask * mul;
-    let A2 = $.Contract.r1(Math.max(eff, A - (A - eff) * K[3]));
-    // 조건부 잔류(연봉 조건)를 못 맞췄으면 그 조건 금액을 분명히 말한다 (예전에는 '방금 부른 금액은 돼야 한다'만 되풀이해 협상이 맴돌았다)
-    const cs = R.st && R.st.k === 'cond' && R.st.cond && R.st.cond.salary; if (cs && o.salary < cs) A2 = $.Contract.r1(Math.max(A2, cs + (o.signing || 0) / o.years));
-    const short = Math.max(0, R.need - R.u);   // 연봉 말고 모자란 몫: 연봉을 그만큼 더 올리면 된다
-    const bump = !R.why.includes('money') && A2 <= eff + .05;
-    if (bump) A2 = $.Contract.r1(Math.max(eff + .1, eff + A * Math.min(.5, short + .02)));   // 연봉은 맞았는데 다른 조건(재계약 입장 등)이 모자라면: 그만큼 연봉을 더 올리면 된다고 분명히 말한다
-    S.ask = $.Contract.r1(Math.min(S.ask, A2 / mul));   // 기본 요구액은 양보만 한다 (올라가면 연봉을 올려도 '요구액 대비'가 그대로라 협상이 끝나지 않는다)
-    const lines = R.why.filter(k => this.say.why[k]).slice(0, 2).map(k => this.say.why[k](A2, W, R.st));
-    if (bump) lines.push(`연봉을 ${$.Player.money(A2)} 원까지 올려 주시면 사인하겠습니다.${mul > 1 ? ' (유망주 보호 계약 포함)' : ''}`);
-    S.log.push({ who: 'agent', text: `${this.pick(this.say.counter, r)}\n\n${lines.join('\n') || `연봉을 ${$.Player.money(A2)} 원까지 올려 주시면 됩니다.${mul > 1 ? ' (유망주 보호 계약 포함)' : ''}`}` });
-    return 'counter';
   },
   offerText(o) {
     return [`연봉 ${$.Player.money(o.salary)} 원 · ${$.Contract.term(o.years, o.option)}`,

@@ -11,20 +11,19 @@ async function drive(b, page, P, vp, tag) {
     window.__log = []; const t0 = UI.toast; UI.toast = m => { __log.push('알림: ' + m); return t0.call(UI, m); };
     [['Backup', 'open'], ['Tutorial', 'reset'], ['Cloud', 'login'], ['Cloud', 'logout']].forEach(([o, f]) => { const O = eval(o); O[f] = async (...a) => { __log.push(`${o}.${f}(${a.join(',')})`); if (f === 'logout') __mem = null; }; });
     const sv = Settings.save; Settings.save = function (s) { __log.push('저장: ' + JSON.stringify(s)); return sv.apply(this, arguments); };
-    window.__mem = null; Cloud.on = () => true; Cloud.member = () => __mem; Cloud.via = () => '디<b>스코드'; Ranking.name = () => '이름&<i>'; Sim3.beta = () => true;
+    window.__mem = null; Cloud.on = () => true; Cloud.member = () => __mem; Cloud.via = () => '디<b>스코드'; Ranking.name = () => '이름&<i>';
     await import('/tools/bench.js'); await LMBench.setup();
   });
   const snap = (name, sel) => pg.evaluate(([name, sel]) => {   // 태그 · 속성(순서 무시) · 글자만 뽑는다. React가 끼운 상자는 건너뛴다
     const f = n => { if (n.nodeType === 3) return n.data.trim() ? [n.data.trim()] : []; if (n.nodeType !== 1) return []; const kids = [...n.childNodes].flatMap(f); if (n.style.display === 'contents') return kids;
       const at = [...n.attributes].filter(a => !['checked', 'value'].includes(a.name)).map(a => a.name + '=' + a.value.trim()).sort(); if (n.tagName === 'INPUT') at.push('값=' + (n.type === 'checkbox' ? n.checked : n.value)); return [[n.tagName, at.join('|'), kids]]; };
-    return [name, JSON.stringify(f(document.querySelector(sel))), { music: Music.pref, sx: App.state.sxAuto, set: App.state.settings, engine: Sim3.pref() }, __log.splice(0)];
+    return [name, JSON.stringify(f(document.querySelector(sel))), { music: Music.pref, sx: App.state.sxAuto, set: App.state.settings }, __log.splice(0)];
   }, [name, sel]).then(x => out.push(x));
   const click = async (sel, i = 0) => { await pg.locator(sel).nth(i).click({ force: true }); await pg.waitForTimeout(60); };
   const sweep = async (where, box, career) => {
     const S = box + ' '; await snap(where + ' 처음', box);
     if (SHOTS) { await pg.waitForTimeout(500); fs.mkdirSync(SHOTS, { recursive: true }); await pg.locator(box).first().screenshot({ path: path.join(SHOTS, `${tag}-${where}-${page ? 'new' : 'old'}.png`), animations: 'disabled' }); }
     for (const i of [2, 0, 1]) { await click(S + '[data-su=speed] button', i); await snap(where + ' 속도' + i, box); }
-    for (const i of [1, 0]) { await click(S + '[data-su=engine] button', i); await snap(where + ' 엔진' + i, box); }
     for (const id of ['music', 'music', 'muhide', 'music', 'muhide', 'muhide']) { await click(S + `label:has(#su-${id})`); await snap(where + ' ' + id, box); }
     if (career) for (let k = 0; k < 2; k++) { await click(S + 'label:has(#su-sxauto)'); await snap(where + ' 자동 연장', box); }
     const v = pg.locator(S + '#su-vol'); await v.scrollIntoViewIfNeeded(); const r = await v.boundingBox();

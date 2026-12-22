@@ -161,7 +161,6 @@ const TABLE = {
       '/js/player.js': 'const Player = __GAME.core.Player; __GAME.core.install10();',
       '/js/match.js': 'const Results = __GAME.core.Results, Match = __GAME.core.Match; __GAME.core.install11();',
       '/js/stats.js': 'const Stats = __GAME.core.Stats; __GAME.core.install12();',
-      '/js/champstats.js': 'const CStats = __GAME.core.CStats; __GAME.core.install13();',
     },
   },
   world: {   // 하루 진행 · 밴픽 AI · 뉴스 · 대회 결과 · 라커룸

@@ -133,21 +133,6 @@ export const NewsGen = {
       if (sg < 0 && [4, 6, 8].includes(-s) && this.cap(today, 3)) $.Market.post(`[연패] ${t.short} ${-s}연패 늪`, `${$.Sim.josa(t.name, '이', '가')} ${-s}연패에 빠졌다. 분위기 반전이 시급하다.${id === my ? '' : ' 감독 교체설까지 흘러나온다.'}`, null);
     });
   },
-  afterOld(m) {
-    const e = $.Schedule.eventOf(m); if (!this.mine(e)) return;
-    const r = this.rec(m); if (!r) return;
-    const w = r.w === 1 ? r.t1 : r.t2, l = r.w === 1 ? r.t2 : r.t1, W = this.T(w), L = this.T(l), today = $.Clock.today();
-    const ws = Math.max(r.s1, r.s2), ls = Math.min(r.s1, r.s2);
-    if (this.pw(l) - this.pw(w) >= 3.5 && this.cap(today)) {
-      const tb = e.kind === 'regular' ? $.Results.table(e.league, [e.id]) : [], rk = id => { const i = tb.findIndex(x => x.t.id === id); return i >= 0 ? `${i + 1}위 ` : ''; };
-      $.Market.post(`[이변] ${rk(w)}${W.short}, ${rk(l)}${L.short} 잡았다 — ${W.short} ${ws}:${ls} ${L.short}`, `${e.label}에서 이변이 일어났습니다. 전력상 열세로 평가받던 ${$.Sim.josa(W.name, '이', '가')} ${$.Sim.josa(L.name, '을', '를')} ${ws}:${$.Sim.josa(ls, '으로', '로')} 꺾었습니다.`, null);
-    }
-    [[w, 1], [l, -1]].forEach(([id, sg]) => {
-      const s = this.streak(id), t = this.T(id); if (!t) return;
-      if (sg > 0 && [5, 7, 10, 15].includes(s) && this.cap(today, 3)) $.Market.post(`[연승] ${t.short} ${s}연승 질주`, `${$.Sim.josa(t.name, '이', '가')} ${s}연승을 달리고 있습니다. 최근 경기력이면 당분간 막기 어려워 보입니다.`, null);
-      if (sg < 0 && [4, 6, 8].includes(-s) && this.cap(today, 3)) $.Market.post(`[연패] ${t.short} ${-s}연패 늪`, `${$.Sim.josa(t.name, '이', '가')} ${-s}연패에 빠졌습니다. 분위기 반전이 시급합니다.${id === $.App.state.teamId ? '' : ' 감독 교체설까지 나오고 있습니다.'}`, null);
-    });
-  },
 };
 
 // ---------- js/newsgen2.js ----------

@@ -198,8 +198,6 @@ export const Packs = {
     const b = this.LIST.find(x => x.id === id); if (!b) return null; const v = extra || this.sel[id], pk = { ...b };
     if (b.choose === 'role') { pk.role = v || 'MID'; if (fix) { pk.fixed = 1; delete pk.choose; } } if (b.choose === 'league') pk.league = v || 'LCK'; if (b.choose === 'field') pk.field = v || 'draft'; return pk; },
   FIELD: { draft: '밴픽', manage: '관리', tactic: '전술', develop: '육성' },
-  // 게임 날짜 기준 주 (월요일 시작) — 주간 한도 · 픽업 교체
-  week() { const d = new Date((typeof $.Schedule !== 'undefined' && $.Schedule.today ? $.Schedule.today() : '2027-01-04') + 'T00:00:00Z'); return Math.floor((d.getTime() / 864e5 + 3) / 7); },
   usedN(pk) { const w = this.week(); if (this.used.wk !== w) this.used = { wk: w }; return this.used[pk.id] || 0; },
   // 픽업: 주마다 현역 OVR 88+ 중 2명 (주 번호로 고정)
   pickups() { const w = this.week(); if (this._pk && this._pk.w === w) return this._pk.ids;
@@ -1449,11 +1447,6 @@ export const Online = {
   },
   here() { return this.el && document.body.contains(this.el); },
   host() { return this.room && this.room.seats[1] && this.room.seats[1].id === this.me(); },
-  // ---------- 메타 확인: 방장 화면의 메타(포지션별 상위 챔피언)를 둘이 같이 본다 ----------
-  metaStart() {
-    if (this.host()) { const T = $.MetaView.roleTiers(); const meta = Object.fromEntries(Object.entries(T).map(([r, L]) => [r, L.slice(0, 8).map(x => [x.c, x.t])])); this.meta = meta; this.send({ t: 'relay', kind: 'meta', data: meta }); }
-    this.timeline(Date.now());
-  },
   // 경기 입장 연출: VS (3초) → "메타를 확인하세요" (1.6초) → 메타 (12초) → 방장이 밴픽으로 넘긴다
   T: { vs: 3000, title: 4600, end: 16600 },
   timeline(t0) {
@@ -1517,23 +1510,6 @@ export const Online = {
         ${this.chatBox()}
       </div></div>`;
     this.bind();
-  },
-  // ---------- 경기 화면: 대련이 시작되면 게임 화면 전체를 덮는다 (메뉴 · 상단 바 없이) ----------
-  stageOff() { clearInterval(this._mt); this._t0 = null; if (this.stage) { this.stage.remove(); this.stage = null; } document.body.classList.remove('ol-live'); },
-  stageDraw() {
-    let st = this.stage; if (!st || !document.body.contains(st)) { st = this.stage = document.createElement('div'); st.className = 'ol-stage'; document.body.appendChild(st); document.body.classList.add('ol-live'); }
-    const inp = st.querySelector('#ol-msg'), keep = inp ? [inp.value, document.activeElement === inp] : null;
-    const R = this.room, S = R.seats, rules = this.RULES, rn = k => (rules[k].opts.find(([v]) => v === R.rules[k]) || [0, ''])[1];
-    const nm = n => S[n] ? $.UI.esc(S[n].name) : '-', sub = R.phase === 'meta' ? this.sub || 'meta' : R.phase;
-    st.className = `ol-stage s-${sub}`;
-    st.innerHTML = `<div class="ols-top"><b class="ols-brand">LM 27<span>RANKED DUEL</span></b>
-        <div class="ols-score"><span class="b">${nm(1)}</span><b>0 : 0</b><span class="r">${nm(2)}</span></div>
-        <div class="ols-info">SET 1 · ${rn('sets')}${R.rules.fearless ? ' · 피어리스' : ''}</div><button class="ols-x" data-o="forfeit">나가기</button></div>
-      <div class="ols-body">${this.stageBody(sub)}</div>
-      <div class="ols-chat${this.chatOpen ? ' open' : ''}"><button class="ols-ct" data-o="chat">채팅 <b class="ols-unread"${this.unread ? '' : ' hidden'}>${this.unread}</b></button>
-        <div class="ols-cb"><div class="ol-log">${this.chatHtml()}</div><div class="ol-say"><input id="ol-msg" maxlength="200" placeholder="메시지 입력 (Enter)" autocomplete="off"><button class="btn-ghost" data-o="say">보내기</button></div></div></div>`;
-    this.bind(st);
-    const ni = keep && st.querySelector('#ol-msg'); if (ni) { ni.value = keep[0]; if (keep[1]) ni.focus(); }
   },
   side(n, cls) { const s = this.room.seats[n]; if (!s) return ''; const avg = s.cards.length ? s.cards.reduce((a, c) => a + (c.ovr || 0), 0) / s.cards.length : 0;
     return `<div class="ols-team ${cls}"><small>${n}P${n === 1 ? ' · BLUE' : ' · RED'}</small><h2>${$.UI.esc(s.name)}</h2><p>${$.UI.esc(s.team)} · 평균 OVR <b>${avg.toFixed(1)}</b></p><div class="ols-cards">${s.cards.map((c, i) => `<div style="--d:${i * 90}ms">${Packs.card(c, 'xs')}</div>`).join('')}</div></div>`; },
@@ -1740,11 +1716,6 @@ export const Ranking = {
     if (board === 'fz_value') return [`🪙 ${Number(r.score).toLocaleString('ko-KR')}`, `주전 OVR ${d.ovr || '-'} · 카드 ${d.n || 0}장`];
     if (board === 'fz_duel') { const g = (d.w || 0) + (d.l || 0); return [`${d.w || 0}승 ${d.l || 0}패`, `승률 ${g ? Math.round(d.w / g * 100) : 0}%`]; }
     return [`${Number(r.score).toLocaleString('ko-KR')}점`, `우승 ${d.t || 0} · 업적 ${(d.cp || 0).toLocaleString('ko-KR')}점 · ${d.w || 0}승`];
-  },
-  teamCell(id) {
-    const t = this.team(id);
-    if (!t) return `<span class="rk-team"></span>`;
-    return `<span class="rk-team">${t.logo ? `<img src="${$.UI.esc(t.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${$.UI.esc(t.short || t.name || '')}</span>`;
   },
   // ---------- 화면 ----------
   ICON: { fz_value: '🪙', fz_duel: '⚔️', career: '🏆' },

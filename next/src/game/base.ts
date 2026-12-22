@@ -162,7 +162,6 @@ export const Game = {
 
 // ---------- js/stubs.js ----------
 export const GameStubs = {
-  advanceDay() { $.Engine.continue(); },
   // TODO: 기능 연결 — 메시지 읽음 상태 저장
   markAllRead() {},
   // TODO: 기능 연결 — 할 일 메시지에서 해당 화면/처리로 이동

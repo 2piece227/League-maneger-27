@@ -2,7 +2,7 @@
 //   훅 · Kit3.add 등록 순서가 결과를 정하므로, 설치 순서는 옛 index.html 순서 그대로 (engine/combat/index.ts)
 // 경기 엔진 v3: 전투 계층 (설계 · 진행 기록: docs/engine-v3-plan.md)
 //  Sim2를 물려받는다 (Object.create). 판단(누구를 치나 · 언제 빠지나 · 승률 예측)은 v2 그대로 쓰고, 바뀌는 것만 여기서 다시 정의한다
-//  켜기: 콘솔에서 Sim.V3 = true (다음 경기부터). 한 경기가 v3인지는 g.v3. engine2.js 맨 아래 연결부가 g.v3면 Sim3를 고른다
+//  모든 경기가 v3다 (예전 v2 선택은 3.0.0 새 구조에서 없앴다)
 //  여기서 바뀌는 것
 //   평타    한 대씩: 실제 공격 속도로 쌓아서 1타씩 · 치명타는 확률로 · 쉬다가 붙으면 바로 한 대. 1타마다 적중 효과(아이템 · 챔피언 훅)
 //   소환사  점화는 지속 피해 + 치유 감소, 탈진은 3초 · 35% · 둔화
@@ -272,6 +272,21 @@ export const install = (env: Dict) => {
     //  자기 보호: 달려든 적이 붙어 있고 체력이 낮으면 → 아지르한테서 멀리
     //  딜러 보호: 맞은 적이 우리 원딜 · 미드 바로 옆(3 안)이면 → 그 딜러한테서 멀리
     //  셔플: 그 밖에 근처에 아군이 있으면 → 우리 팀 한가운데로 (아군이 없으면 자기 보호와 같게)
+    // 스킬 명세(Kit3)가 없는 챔피언의 밀기 · 끌기 (지금은 모두 명세가 있어 안 불린다 — 새 챔피언을 넣었을 때의 예비 경로)
+    displace(g: Game, a: any, q: any, D: any, o: any, foes: any) {
+      let dx, dy;
+      if (D.dir === 'azir') { const m = this.azirDir(g, a, q); D = { ...D, dir: m.dir, from: m.from }; (g.azr ||= {})[m.why] = ((g.azr || {})[m.why] || 0) + 1; }
+      if (D.from) { dx = q.pos[0] - D.from[0]; dy = q.pos[1] - D.from[1]; }
+      else if (D.dir === 'home') { const h = Sim.fountain(q.side); dx = h[0] - q.pos[0]; dy = h[1] - q.pos[1]; }
+      else if (D.dir === 'ally') { const al = Sim.alive(g, a.side).filter((x: any) => x !== a && Sim.dist(x.pos, a.pos) < 15), c = al.length ? [al.reduce((s: number, x: any) => s + x.pos[0], 0) / al.length, al.reduce((s: number, x: any) => s + x.pos[1], 0) / al.length] : Sim.fountain(a.side); dx = c[0] - q.pos[0]; dy = c[1] - q.pos[1]; }
+      else if (D.dir === 'center') { const c = o.to || o.tg.pos; dx = q.pos[0] - c[0]; dy = q.pos[1] - c[1]; if (DMath.hypot(dx, dy) < .1) { dx = q.pos[0] - a.pos[0]; dy = q.pos[1] - a.pos[1]; } }
+      else { dx = q.pos[0] - a.pos[0]; dy = q.pos[1] - a.pos[1]; }
+      const L = DMath.hypot(dx, dy) || 1, from = [...q.pos];
+      for (const k of [1, .75, .5, .25]) { const to = Sim.clampP([q.pos[0] + dx / L * D.d * k, q.pos[1] + dy / L * D.d * k]); if (!Rift.wall(to)) { this.move(g, q, to); break; } }
+      if (D.up) q.cc = Math.max(q.cc || 0, (g.tt ?? g.t) + D.up);
+      // 리 신 R: 날아가는 길에 부딪힌 적도 띄우고 같은 피해
+      if (D.coll) foes.forEach((x: any) => { if (x === q || x.dead || this.seg(from, q.pos, x.pos) > 1) return; x.cc = Math.max(x.cc || 0, (g.tt ?? g.t) + 1); const d = CStats.skillDmg(a, o.s.key, x); if (d) this.deal(g, a, x, this.frac(a, x, d) * this.mul(g, a, x, true), g.fights.find(f => f.mem.has(x)), { tag: 'skill:' + o.s.key }); });
+    },
     azirDir(g: Game, a: any, q: any) {
       const d = Sim.dist(q.pos, a.pos);
       if (d < 3 && a.hp < .55) return { dir: 'away', why: 'self' };
@@ -471,12 +486,6 @@ export const install = (env: Dict) => {
     v.slowV = Math.max(v.slow > g.t ? v.slowV || 0 : 0, .1); v.slow = Math.max(v.slow || 0, g.t + 1.5);
   });
 
-  // 베타(관리자 빌드 · beta.lm27.party)에서는 v3가 기본. 설정 > 게임 설정 > 경기 엔진에서 v2로 바꿔 비교할 수 있다 (이 기기에만 저장)
-  // 정식 사이트(lm27.party · 라이브 복사본)도 2.0.0부터 v3 고정 (엔진 선택은 보이지 않는다). 예전엔 정식 사이트가 v2로 남아 정글 캠프 · 아이템 효과 등 v3가 빠져 있었다 (2026-12-16)
-  Sim3.beta = () => typeof window !== 'undefined' && !!(window as any).LM_BETA && !(window as any).LM_SITE;
-  Sim3.pref = () => { try { return localStorage.getItem('lm27.engine') === 'v2' ? 'v2' : 'v3'; } catch (e) { return 'v3'; } };
-  Sim3.setPref = (v: any) => { try { localStorage.setItem('lm27.engine', v); } catch (e) {} Sim.V3 = v === 'v3'; };
-  if (typeof Sim !== 'undefined' && Sim.V3 === undefined && typeof window !== 'undefined' && (Sim3.beta() || (window as any).LM_SITE)) Sim.V3 = Sim3.beta() ? Sim3.pref() === 'v3' : true;
 
   // 솔랭 선마 순서 (data/soloq-skillorder.json, 805판): 8판 이상 나온 챔피언은 표(SO0) 대신 이것을 쓴다
   if (typeof fetch !== 'undefined') fetch('data/soloq-skillorder.json?v=2612102000').then((r: any) => r.ok ? r.json() : null).then((d: any) => { if (d && d.champs) { Sim3.SO = d.champs; Sim3._ord = {}; } }).catch(() => {});

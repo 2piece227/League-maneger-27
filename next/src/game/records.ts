@@ -225,7 +225,6 @@ export const PStats = {
   },
   // 연도 · 리그 전체 (시상 근거)
   yearRows(Y, lg) { return this.rows(Object.keys(this.st()).filter(id => id.startsWith(Y + ':') && (!lg || ($.Schedule.byEvent[id] || {}).league === lg))); },
-  basis(pid, Y, lg = 'LCK') { const r = this.yearRows(Y, lg).find(x => x.pid === pid); return r ? `평점 ${r.rat.toFixed(1)} · KDA ${r.kda.toFixed(1)} · POG ${r.pog}` : ''; },
 
   // ---------- 화면 ----------
   f: { league: null, ev: 'all', role: 'ALL', min: 'auto', sort: 'rat', desc: true },
@@ -287,11 +286,6 @@ export const CLedger = {
       Object.entries(E.c).forEach(([c, r]) => plus(out.c[c] ||= [0, 0, 0, 0, 0], r));
       Object.entries(E.p).forEach(([pid, m]) => Object.entries(m).forEach(([c, r]) => plus((out.p[pid] ||= {})[c] ||= [0, 0, 0, 0, 0], r))); });
     return out;
-  },
-  // 선수 한 명의 챔피언 기록 (통산 · 판수 순)
-  ofPlayer(pid, ids = Object.keys(this.st())) {
-    const M = this.merge(ids).p[pid] || {};
-    return Object.entries(M).map(([c, r]) => ({ c, g: r[0], w: r[1], kda: (r[2] + r[4]) / Math.max(1, r[3]) })).sort((a, b) => b.g - a.g || b.w - a.w);
   },
 
   // ---------- 화면 ----------

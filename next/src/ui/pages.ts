@@ -2241,18 +2241,6 @@ export function install6() {
     const up = () => { if (down) { down = false; this.schedule(el); } };
     grid.onpointerup = up; grid.onpointerleave = up;
   };
-  // 개인 훈련: 맡겼으면 표 위에 안내, 바꾸면 맡기기가 풀린다
-  const ind = T.individual.bind(T);
-  T.individual = async function (el) {
-    await ind(el);
-    const s = this.plan(), pg = el.querySelector('.cr-page'); if (!pg) return;
-    const box = document.createElement('div'); box.className = 'card tr2-indbar';
-    box.innerHTML = `<span>${s.auto ? '코치가 매주 월요일 선수별로 가장 약한 분야를 집중 훈련하고, 컨디션에 맞춰 강도를 정합니다.' : '개인 훈련을 직접 정하고 있습니다.'}</span><button class="tr2-auto ${s.auto ? 'on' : ''}"><i></i>코치에게 맡기기</button>`;
-    pg.insertBefore(box, pg.children[1] || null);
-    box.querySelector('button').onclick = () => { s.auto = !s.auto; if (s.auto) this.autoInd(); this.individual(el); };
-    el.querySelector('.in-table') && el.querySelector('.in-table').addEventListener('change', e => { if (e.target.dataset.k !== 'prac' && s.auto) { s.auto = false; $.UI.toast('직접 바꿔서 코치 맡기기를 껐습니다'); } }, true);
-  };
-
   // ---------- 다음 상대 확정 알림 ----------
   $.Engine.on(today => {
     try {

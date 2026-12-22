@@ -132,15 +132,6 @@ export const Mastery = {
       else [m.t1, m.t2].forEach(tid => { const t = $.Schedule.team(tid); if (!t) return; $.Draft.lineup(t).forEach(p => { if (!p) return; const c = this.wpick(this.mains(p), $.G.rand(p.id + m.id + gi, 'mxp')); this.addPro(p.id, c, tid === res.win); }); });
     });
   },
-  // 솔랭: 1군 · 2군 선수가 매일 (시즌 중 3판 · 스토브 6판). 연습 지시를 내린 챔피언은 45%
-  soloDay(today) {
-    const stove = typeof $.Market !== 'undefined' && $.Market.stove(today), n = stove ? 6 : 3;
-    $.App.db.teams.forEach(t => { const wide = $.Coach.has(t, 'pool-wide') ? 1.4 : 1; [...t.players, ...(t.cl || [])].forEach(p => {   // 챔프폭 확장 (코치 특성)
-      if (p.role === 'COACH' || p.free) return;
-      const pc = typeof SoloQ !== 'undefined' && SoloQ.pracOn ? SoloQ.pracOn(p.id, today) : null, mains = this.mains(p);
-      for (let i = 0; i < n; i++) { const x = $.G.rand(p.id + today, 'mxs' + i); this.addSolo(p.id, pc && x < .45 ? pc : this.wpick(mains, $.G.rand(p.id + today, 'mxw' + i)), wide); }
-    }); });
-  },
 
   // 다른 화면(프로필·밴픽)에서도 쓰는 조회 함수
   pool(pid) {
@@ -359,7 +350,6 @@ export const SoloQ = {
     }
     return null;
   },
-  pracDaysLeft(pid) { const cur = this.practice()[pid]; return cur ? Math.max(0, $.Fmt.daysBetween(this.today(), $.Store.addDays(cur.from, this.PRACTICE_DAYS))) : 0; },
   offers() { return ($.App.state.testOffers ||= {}); },
 
   // 계정 목록: 리그 프로 + 가상 일반 계정

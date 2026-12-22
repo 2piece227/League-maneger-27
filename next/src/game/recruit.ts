@@ -577,7 +577,6 @@ export const Chal = {
     const total = L.reduce((s, x) => s + x.p, 0);
     return { L, total, grade: this.grade(total), titles: L.filter(x => x.title && x.t === 6).map(x => x.title) };
   },
-  gColor(g) { return { 아이언: '#8b8f99', 브론즈: '#b0703f', 실버: '#b9c4d4', 골드: '#e0b84f', 플래티넘: '#3fc6b2', 다이아몬드: '#6aa8ff', 마스터: '#c06cff' }[g] || '#4b5563'; },
   grade(p) { let g = this.GRADES[0]; this.GRADES.forEach(x => { if (p >= x[0]) g = x; }); return g[1]; },
 
   // 하루마다: 새로 오른 단계 알림 (처음 한 번은 조용히 지금 상태만 기억)

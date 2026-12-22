@@ -292,8 +292,6 @@ export const Meta2 = {
       Object.values(g.bans || {}).flat().forEach(c => { if (c) A['b|' + c] = (A['b|' + c] || 0) + 1; });
     });
   },
-  // 지난 패치 대비 등급 (패치 직전 우리 팀 등급)
-  snapshot() { const s = this.st(); s.snap = { ...($.Draft.tierMap ? $.Draft.tierMap() : {}) }; },
   // 이번 시즌 존재감 (패치 AI 대상 고르기): 공식전 픽 + 밴률, 기록이 적으면 합의 메타
   presence() {
     const s = this.st(), Y = String($.Schedule.season() % 100), out = {}, pk = {}, bn = {}; let games = 0;

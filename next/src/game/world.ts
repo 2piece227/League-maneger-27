@@ -32,7 +32,6 @@ export const Draft = {
   // ---------- 코치 ----------
   // 밴픽 역량: 스태프 중 밴픽 능력치가 가장 높은 코치가 밴픽을 맡는다 (헤드 코치는 ×1.15 — js/coaches.js). 세트 상황(특성)은 coachR
   coach(t) { const c = $.Coach.team(t), p = c.by.draft; return p ? { name: p.name, r: c.draft, p } : { name: '코치 없음', r: 6, p: null }; },
-  coachRating(s, t) { return Math.round($.Coach.val(s, t, 'draft')); },
   grade(r) { return r >= 17 ? '최상급' : r >= 13 ? '우수' : r >= 9 ? '보통' : r >= 5 ? '미흡' : '부족'; },
   // ---------- 프로 밴픽 학습 모델 (data/draft-model.json, tools/draft-learn.py) ----------
   // 2023~2026 4대 리그·국제대회 밴픽을 "그 순간의 판단 기준"으로 학습한 페이즈별 가중치. 챔피언 이름은 학습에 쓰지 않아 메타가 바뀌어도 같은 논리로 고른다.
@@ -926,7 +925,6 @@ export const CompResults = {
   league: null, eventId: null, status: 'done', teamId: 'all',
 
   rec(m) { return ($.App.state.season || {})[m.id]; },
-  leagueOf(m) { return m.league === 'INTL' ? 'INTL' : m.league; },
   events(league) {
     const Y = $.Schedule.season();
     return $.Schedule.events.filter(e => e.league === league && e.kind !== 'stove' && e.kind !== 'event' && (e.year === Y || e.past) && $.Schedule.all.some(m => m.event === e.id))
