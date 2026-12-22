@@ -1,5 +1,6 @@
 // 포털 › 뉴스: 목록과 기사 화면. 기사 모으기(items) · 본문 만들기(article) · 고른 분류 · 열어 둔 기사(open)는 game/world.ts News
-import { cx, Img, LinkText, OldHtml, PageHead, Seg } from '../common';
+import { AwardPoster } from './Awards';
+import { cx, Img, LinkText, PageHead, Seg } from '../common';
 import { useGame, useRedraw, type Game } from '../game';
 
 const FALLBACK: Record<string, string> = { patch: '패치', soloq: '솔랭', league: 'LoL', transfer: 'FA', team: '팀' };
@@ -31,7 +32,7 @@ function Card({ news, x, big, onOpen }: { news: Game; x: Game; big: boolean; onO
   const { AwardPost, Fmt } = useGame(), poster = x.aw && AwardPost;
   return (
     <button className={cx('card nw-card', big && 'hero', poster && 'nw-aw-card')} data-k={news.key(x)} onClick={onOpen}>
-      {poster ? <OldHtml html={AwardPost.poster(x.aw, big ? '' : 'sm')} /> : <Visual news={news} x={x} className="nw-ph" />}
+      {poster ? <AwardPoster aw={x.aw} size={big ? '' : 'sm'} /> : <Visual news={news} x={x} className="nw-ph" />}
       <div className="nw-txt">
         <Tag news={news} cat={x.cat} /><small>{Fmt.dayLabel(x.date)}</small>
         <b>{x.title}</b><p>{x.body}</p><small className="nw-cm">{`💬 댓글 ${news.ncm(x)}`}</small>
@@ -66,7 +67,7 @@ function Article({ news, items, x, open }: Props & { x: Game; open: (key: string
           <div className="nw-art-meta"><Tag news={news} cat={x.cat} /><small>{`${Fmt.dayLabel(x.date)} · ${A.by}`}</small>{A.rv && <RivalBadge rivalry={A.rv} />}</div>
           <h1><LinkText text={x.title} /></h1>
           <div className="nw-art-hero">
-            {x.aw && AwardPost ? <OldHtml html={AwardPost.poster(x.aw)} />
+            {x.aw && AwardPost ? <AwardPoster aw={x.aw} />
               : A.teams.length >= 2 && !A.p ? <><TeamPic team={A.teams[0]} className="nw-big" /><b className="nw-vs">VS</b><TeamPic team={A.teams[1]} className="nw-big" /></>
                 : <Visual news={news} x={x} className="nw-big" />}
           </div>
@@ -96,7 +97,7 @@ function Fact({ name, value, change }: { name: string; value: unknown; change?: 
   return <><dt>{name}</dt><dd>{change ? <><em className={change}>{change === 'up' ? '▲ 버프' : '▼ 너프'}</em>{` ${String(value)}`}</> : <LinkText text={value} />}</dd></>;
 }
 
-function RivalBadge({ rivalry }: { rivalry: Game }) {
+export function RivalBadge({ rivalry }: { rivalry: Game }) {
   const full = Math.floor(rivalry.score), half = rivalry.score - full >= .5;
   return <span className="rv-badge" title={rivalry.desc}>{`⚔ ${rivalry.name} `}<b>{'★'.repeat(full)}{half && <s>★</s>}<i>{'★'.repeat(5 - full - (half ? 1 : 0))}</i></b></span>;
 }

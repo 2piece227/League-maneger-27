@@ -3,6 +3,7 @@
 //   그대로 감싸는 것: community의 World.apply(하루 진행 모듈을 옮길 때) · actlog · fantasy의 Scrim.finish · fantasy의 Rel.add. 화면(Views · Community 화면)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 import type { Dict } from '../engine/types';
+import { showCupDraft, showCupGroups } from '../ui/react';
 import { flags } from './flags';
 let $: any = {};
 export const ENV = ['App', 'Awards', 'Away', 'Career', 'Champions', 'Clock', 'Cond', 'Draft', 'Engine', 'Fame', 'Fmt', 'G', 'Inbox', 'Life', 'Links', 'Market', 'Nav', 'Persona', 'Player', 'Portal', 'Recap', 'Results', 'Rivalry', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Season', 'Sim', 'StaffC', 'Store', 'UI', 'Views', 'World'] as const;
@@ -175,39 +176,7 @@ export const CupDraft: Dict = {
   },
 
   // ---------- 화면 ----------
-  async render(el: any) {
-    await $.Portal.ready;
-    if (!this.v2()) return this.legacyRender(el);
-    const Y = $.Schedule.season(), e = this.ev(Y), D = this.day(Y), my = $.App.state.teamId, T = (id: any) => $.Schedule.team(id);
-    if (!e || !D) { el.innerHTML = `<div class="cr-page">${$.Career.head('LCK컵 그룹 드래프트', '이번 시즌 LCK컵 일정이 아직 없습니다.')}</div>`; return; }
-    const S = this.st(), today = $.Clock.today(), live = today === D && this.mineIn(Y) && !(S[Y] && S[Y].done), before = today < D;
-    const d = live || (S[Y] && S[Y].done) ? this.cur(Y) : this.fresh(Y);
-    const t = this.turn(d), myTurn = live && t && t.by === my, seeds = this.seeds(Y), rank = (id: any) => seeds.indexOf(id) + 1;
-    const sum = (L: any) => L.reduce((a: any, id: any) => a + this.pw(id), 0) / L.length;
-    const col = (g: any, name: any) => {
-      const L = d[g], mine = L.includes(my);
-      return `<div class="card cd-group ${t && t.g === g && !d.done ? 'turn' : ''}"><div class="card-head"><h3>${name} <small>주장 ${$.UI.esc(T(L[0]).short)}</small></h3><span class="cd-pw">평균 전력 <b>${sum(L).toFixed(1)}</b></span></div>
-        ${[0, 1, 2, 3, 4].map((i: any) => { const id = L[i], lg = d.log.find((x: any) => x[1] === id); return id ? `<div class="cd-slot ${id === my ? 'me' : ''}"><span class="cd-n">${i ? i + '픽' : '주장'}</span>${$.G.team(T(id), 'xs')}<b>${$.UI.esc(T(id).name)}</b><small>${rank(id)}시드${lg ? ` · ${$.UI.esc(T(lg[0]).short)} 지목` : ''}</small></div>` : `<div class="cd-slot empty"><span class="cd-n">${i}픽</span><i>${t && t.g === g && L.length === i ? `${$.UI.esc(T(L[L.length - 1]).short)}의 지목 차례` : '—'}</i></div>`; }).join('')}
-        ${mine ? '<div class="cd-mine">우리 그룹</div>' : ''}</div>`;
-    };
-    const head = before ? `${$.Fmt.dayLabel(D)}에 열립니다. 주장(전 시즌 1 · 2위)이 먼저 지목하고, 지목된 팀이 그 그룹의 다음 팀을 지목합니다.`
-      : live ? (myTurn ? '<b class="cd-call">우리 차례입니다 — 다음 팀을 지목해 주세요</b>' : `${$.UI.esc($.Sim.josa(T(t.by).short, '이', '가'))} 고르는 중…`)
-      : d.done ? `드래프트가 끝났습니다${d.by === 'auto' ? ' (사무국이 마무리)' : ''}. 두 그룹은 서로 맞붙고, 승점이 많은 그룹이 승리 그룹이 됩니다.` : '드래프트 진행 중';
-    const left = this.left(Y, d);
-    el.innerHTML = `<div class="cr-page">
-      ${$.Career.head(`${Y} LCK컵 그룹 드래프트`, head)}
-      <div class="cd-board">${col('A', '바론 그룹')}${col('B', '장로 그룹')}</div>
-      ${left.length ? `<div class="card"><div class="card-head"><h3>남은 팀 <small>${left.length}팀 · 전력순</small></h3></div>
-        <div class="cd-left">${left.slice().sort((a: any, b: any) => this.pw(b) - this.pw(a)).map((id: any) => { const rv = typeof $.Rivalry !== 'undefined' && $.Rivalry.of(my, id);
-          return `<button class="cd-card ${myTurn ? '' : 'off'}" data-t="${id}" ${myTurn ? '' : 'disabled'}>${$.G.team(T(id), 'sm')}<b>${$.UI.esc(T(id).name)}</b><small>전력 ${this.pw(id).toFixed(1)} · 지난 시즌 ${rank(id)}위${rv ? ` · <em>⚔ ${$.UI.esc(rv.name)}</em>` : ''}</small>${myTurn ? '<span class="btn-primary btn-sm">지목</span>' : ''}</button>`; }).join('')}</div></div>` : ''}
-      ${d.log.length ? `<div class="card"><div class="card-head"><h3>지목 기록</h3></div><ol class="cd-log">${d.log.map(([a, b, g]: any) => `<li>${$.G.team(T(a), 'xs')} <b>${$.UI.esc(T(a).short)}</b>${$.Sim.josa(T(a).short, '이', '가').slice(T(a).short.length)} ${$.G.team(T(b), 'xs')} <b>${$.UI.esc(T(b).short)}</b>${$.Sim.josa(T(b).short, '을', '를').slice(T(b).short.length)} 지목 <small>${g === 'A' ? '바론' : '장로'}</small></li>`).join('')}</ol></div>` : ''}
-    </div>`;
-    el.querySelectorAll('.cd-card:not(.off)').forEach((b: any) => b.onclick = () => { this.pick(Y, d, b.dataset.t); $.UI.toast(`${$.Sim.josa(T(b.dataset.t).short, '을', '를')} 지목했습니다`, 1600); this.render(el); });
-    // AI 차례는 한 팀씩 보여 준다
-    clearTimeout(this._tm);
-    if (live && t && !myTurn) this._tm = setTimeout(() => { if (!el.isConnected || $.Router.current() !== 'match-cupdraft') return; this.aiStep(Y, d); this.render(el); }, 1100);
-    if (d.done && live === false && today === D) $.Nav.continueLabel();
-  },
+  async render(el: any) { await $.Portal.ready; (this.v2() ? showCupDraft : showCupGroups)(el, this); },
 
   // ---------- 예전 세이브 (cupV2 없음): 이전 방식 그대로 ----------
   legacyPick(Y: any, cap: any, left: any) { const w = left.map((id: any, i: any) => [id, (i + 1) * (.6 + $.G.rand(($.App.state.seed || '') + Y + cap + id, 'cd'))]); return w.sort((a: any, b: any) => b[1] - a[1])[0][0]; },
@@ -224,10 +193,6 @@ export const CupDraft: Dict = {
     const d = this.legacyGet(Y);
     if (d.by !== 'user' && $.Engine.once('cupdraft:' + Y)) $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${Y} LCK컵 그룹 드래프트 (${$.Fmt.dayLabel(e.pub)}까지)`, priority: 'todo', link: 'match-cupdraft',
       body: `지난 시즌 성적으로 우리 팀이 LCK컵 그룹 주장이 됐습니다.\n\n상대 주장과 번갈아 나머지 팀을 우리 그룹으로 데려옵니다. 두 그룹은 서로 맞붙습니다. ${$.Fmt.dayLabel(e.pub)} 일정 발표 전까지 정하지 않으면 사무국이 대신 정합니다.` });
-  },
-  legacyRender(el: any) {
-    const Y = $.Schedule.season(), T = (id: any) => $.Schedule.team(id), d = this.legacyGet(Y);
-    el.innerHTML = `<div class="cr-page">${$.Career.head(`${Y} LCK컵 그룹`, '이 세이브는 예전 방식의 그룹 배정을 씁니다. 새 드래프트는 새 커리어부터 적용됩니다.')}<div class="cd-board">${[['A', '바론 그룹'], ['B', '장로 그룹']].map(([g, n]: any) => `<div class="card cd-group"><div class="card-head"><h3>${n}</h3></div>${d[g].map((id: any) => `<div class="cd-slot">${$.G.team(T(id), 'xs')}<b>${$.UI.esc(T(id).name)}</b></div>`).join('')}</div>`).join('')}</div></div>`;
   },
 };
 

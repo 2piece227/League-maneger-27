@@ -1,6 +1,6 @@
 // 게임 화면 (3.0.0 10단계): 관리 기록 · 밴픽 · 전술 · 중계 · 라커룸 · 훈련 · 시상 포스터 · 계약 · 행사 · 메타 · 투표
 //   1차 옮김 (tools/port/screens.py가 만듦): 옛 파일 본문을 그대로 installN() 안에 (전역은 $.이름). 옛 파일 자리에서 불러 계산 시점 · 순서가 같다
-import { showContracts, showTeamTraining } from './react';
+import { champGrid, draftHtml, openBallot, openVote, showContracts, showDraft, showDraftIntro, showDone, showReveal, showTactics, voteSample, showEvent, showLive, showLiveResult, showLocker, showMeta, showNoLive, showTeamTraining } from './react';
 import type { Dict } from '../engine/types';
 import { flags, flatSeries } from '../game/flags';
 import { seriesAfter } from '../game/season';
@@ -372,8 +372,6 @@ Object.assign($.Draft, {
   pick1(S: any, key: any, arr: any) { return arr[Math.floor($.G.rand(S.id + ':' + key, 'nt') * arr.length) % arr.length]; },
   // 두 장 연속 차례 (블루 2·3픽 · 레드 1·2픽 등): 실제 대회처럼 두 챔피언을 같이 고르고 한 번에 확정한다
   pairAt(S: any, i: any = S.step) { const a: any = this.ORDER[i], b: any = this.ORDER[i + 1]; return !!(a && b && a[1] === 'pick' && b[1] === 'pick' && a[0] === b[0] && !(this.ORDER[i - 1] && this.ORDER[i - 1][0] === a[0] && this.ORDER[i - 1][1] === 'pick')); },
-  pairTurn(S: any) { return false; },   // 직접 할 때는 연속 픽도 한 장씩 고르고 확정한다 (AI · 위임 코치의 연속 픽은 두 장을 같이 공개)
-  sels: [],
   // 코치의 두 장 추천: 1순위를 고른 셈 치고 그다음 1순위
   pairSuggest(S: any, k: any) {
     const a: any = this.suggest(S, k, 4); if (!a.length) return null;
@@ -442,172 +440,52 @@ Object.assign($.Draft, {
       : this.pick1(S, 'rp' + S.step, [`<b>${f}</b>${eul} 권합니다. ${$.UI.esc(sug[0].why.join(' · '))}.`, `지금은 <b>${f}</b>${ga} 가장 좋아 보입니다. ${$.UI.esc(sug[0].why.join(' · '))}.`]),
       chips: sug.map((x: any) => x.c) });
   },
-  noteHtml(S: any) {
-    const L: Dict = { guess: '추측', rec: '추천', react: '반응', warn: '주의' };
-    const ns = (S.notes || []).slice().reverse(), taken = this.taken(S);
-    return ns.length ? ns.map((n: any) => `<div class="dn-note"><div class="dn-k ${n.t}"><i>${L[n.t]}</i><small>${$.UI.esc(n.when || '')}</small></div><p>${n.x}</p>${n.pair ? `<button class="dn-pair ${n.pair.some((c: any) => taken.has(c)) ? 'off' : ''}" data-pair="${n.pair.join(',')}">${n.pair.map((c: any) => $.SoloQ.ic(c) + $.UI.esc(this.nm(c))).join('<i>+</i>')}<em>${S.picks[S.us] && this.ourTurn(S) ? '첫 장 고르기' : '추천 조합'}</em></button>` : ''}${n.chips ? `<div class="dn-chips">${n.chips.map((c: any) => $.Champions.byId[c] ? `<button class="dn-chip ${taken.has(c) ? 'off' : ''}" data-c="${c}">${$.SoloQ.ic(c)}${$.UI.esc(this.nm(c))}</button>` : '').join('')}</div>` : ''}</div>`).join('')
-      : '<p class="dn-empty">밴픽이 시작되면 코치가 상대 의도와 추천을 여기에 적습니다.</p>';
-  },
-
-  // ---------- 칸 · 밴 ----------
-  slot(S: any, k: any, i: any) {
-    const t = this.side(S, k), x = S.picks[k][i], p = this.lineup(t)[i];
-    const st = this.ORDER[S.step], len = S.picks[k].length, pair = !S.done && this.pairAt(S);
-    const cur = !S.done && st[0] === k && st[1] === 'pick' && (len === i || (pair && len + 1 === i));
-    const hover = cur && k === S.us && this.ourTurn(S) ? (pair ? this.sels[i - len] : this.sel) || null : null, c = x ? x.c : hover, ch = c && $.Champions.byId[c];
-    const who = x && $.Player.find(x.pid)?.p, ms = x && who ? this.mast(who, x.c) : null;
-    return `<div class="d2-slot ${cur ? 'cur' : ''} ${x ? '' : 'empty'} ${hover ? 'hover' : ''}">${ch ? `<div class="d2-art" style="background-image:url('${new URL(ch.splash, location.href).href}')"></div>` : ''}
-      ${x && k === S.us && ms ? `<span class="d2-m ${ms.sig ? 'sig' : ''}" title="${$.UI.esc(who.name)} 숙련">${ms.sig ? 'SIG' : '숙련 ' + ms.m}</span>` : ''}
-      <div class="d2-in"><span class="d2-pl">${p ? $.UI.esc(p.name) : '공석'}</span><b class="d2-ch">${ch ? $.UI.esc(ch.name) : cur ? '고르는 중…' : '대기'}</b></div></div>`;
-  },
-  banRow(S: any, k: any) {
-    const cur = !S.done && this.ORDER[S.step][0] === k && this.ORDER[S.step][1] === 'ban';
-    return Array.from({ length: 5 }, (_: any, i: any) => { const c = S.bans[k][i], hv = cur && i === S.bans[k].length && k === S.us && this.sel, id = c || (hv ? this.sel : null);
-      return `<div class="d2-ban ${c ? 'x' : ''} ${cur && i === S.bans[k].length ? 'cur' : ''} ${i === 2 ? 'gap' : ''}">${id ? $.SoloQ.ic(id) : ''}</div>`; }).join('');
-  },
-
-  // ---------- 정보 카드 ----------
-  card(S: any) {
-    const c = this.sel || (S.us && this.ORDER[S.step] && this.ORDER[S.step][0] === S.us ? (this.suggest(S, S.us, 1)[0] || {}).c : null);
-    const ch = c && $.Champions.byId[c];
-    if (!ch) return '<div class="d2-card empty"><p>챔피언을 누르면 메타 · 숙련 정보가 여기에 나옵니다.</p></div>';
-    const pr = this.M ? this.metaNow(c) : this.meta(c), wr = typeof $.Stats !== 'undefined' ? $.Stats.wr(c) : .5, tr = this.tier(c), o = this.opp(S);
-    const roles = Object.entries(this.share(c)).filter(([, v]: any) => v >= .15).sort((a: any, b: any) => b[1] - a[1]).map(([r]: any) => $.G.ROLE_KO[r]).join(' · ') || '-';
-    const list = (k: any) => this.lineup(this.side(S, k)).map((p: any, i: any) => p ? { p, r: $.G.ROLES[i], ...this.mast(p, c) } : null).filter(Boolean).sort((a: any, b: any) => b.m + (b.sig ? 5 : 0) - a.m - (a.sig ? 5 : 0));
-    const row = (x: any, th: any, x3?: any) => `<div class="d2-who ${th ? 'th' : ''} ${x3 ? 'x3' : ''}"><span class="d2-ps">${$.G.ROLE_KO[x.r]}</span><span>${$.UI.esc(x.p.name)}<div class="d2-mb"><i style="width:${x.m * 5}%"></i></div></span><b class="${x.sig ? 'sig' : ''}">${x.sig ? 'SIG ' : ''}${x.m}</b></div>`;
-    const mine = this.ourTurn(S), kind = this.ORDER[S.step] ? this.ORDER[S.step][1] : 'pick', avail = !this.taken(S).has(c), pair = this.pairTurn(S), ok2 = pair && this.sels.length === 2 && !this.sels.some((x: any) => this.taken(S).has(x));
-    return `<div class="d2-card">
-      <div class="d2-cart" style="background-image:url('${new URL(ch.splash, location.href).href}')"><div><b>${$.UI.esc(ch.name)}</b><em>${tr !== 'C' ? tr + '급 메타' : '비주류'} · 프로 승률 ${Math.round(wr * 100)}%</em></div></div>
-      <div class="d2-col"><h5>메타 · 이번 패치</h5>
-        <div class="d2-rate">밴픽률<div class="d2-bb"><i style="width:${Math.round(pr * 100)}%"></i></div><b>${Math.round(pr * 100)}%</b></div>
-        <div class="d2-rate">승률<div class="d2-bb wr"><i style="width:${Math.round(wr * 100)}%"></i></div><b>${Math.round(wr * 100)}%</b></div>
-        <h5>갈 수 있는 포지션</h5><div class="d2-roles">${roles}</div></div>
-      <div class="d2-col"><h5>우리 팀 — 누가 할 수 있나</h5>${S.us ? list(S.us).slice(0, 3).map((x: any, i: any) => row(x, 0, i === 2)).join('') : ''}
-        <h5>상대 — 위협</h5>${S.us ? list(o).slice(0, 2).map((x: any) => row(x, 1)).join('') : ''}</div>
-      <div class="d2-go">${pair ? `<div class="d2-two">${[0, 1].map((j: any) => this.sels[j] ? `<span>${$.SoloQ.ic(this.sels[j])}</span>` : '<span class="e">?</span>').join('')}</div><button class="btn-primary dr-lockin" ${ok2 ? '' : 'disabled'}>두 장 확정</button><small>${this.sels.length < 2 ? `챔피언 두 개를 고르세요 (${this.sels.length}/2)` : '다시 누르면 빠집니다'}</small>` : `<button class="btn-primary dr-lockin" ${mine && this.sel && avail ? '' : 'disabled'}>${kind === 'ban' ? '밴 확정' : '픽 확정'}</button><small>${mine ? (this.sel ? (avail ? '확정하면 되돌릴 수 없습니다' : '이미 나온 챔피언입니다') : '추천 챔피언입니다. 목록에서 고르세요') : S.mode === 'delegate' && S.us ? '코치에게 맡긴 상태입니다' : '상대 차례입니다'}</small>`}</div></div>`;
-  },
-
-  // ---------- 보드 ----------
+  // ---------- 보드 (그리는 것은 ui/react/screens/Draft.tsx) ----------
   board(el: any, S: any) {
-    const B = this.side(S, 'B'), R = this.side(S, 'R'), step = this.ORDER[Math.min(S.step, this.ORDER.length - 1)], mine = this.ourTurn(S);
-    const keep = (el.querySelector('.d2-grid') || {}).scrollTop || 0, feedKeep = (el.querySelector('.d2-feed') || {}).scrollTop || 0;
-    const actK = step[0], actT = this.side(S, actK), sc = $.Season.seriesScore(S.series), us = S.us, o = us ? this.opp(S) : 'R', ct = this.coach(this.side(S, us || 'B'));
-    this.turnNotes(S);
-    const left = (k: any) => `<section class="d2-team ${k === 'B' ? 'b' : 'r'}"><h4>${k === 'B' ? `<span>${$.UI.esc(B.short)} · 블루</span>` : `<span>레드 · ${$.UI.esc(R.short)}</span>`}</h4>${[0, 1, 2, 3, 4].map((i: any) => this.slot(S, k, i)).join('')}
-      <p class="d2-hint">${k === us ? '포지션은 밴픽이 끝난 뒤 전술 화면에서 바꿀 수 있습니다.' : us ? '상대 포지션은 경기 시작 직전에 공개됩니다. 지금은 픽 순서대로 놓여 있습니다.' : ''}</p></section>`;
-    el.innerHTML = `
-      <div class="d2 dr-board">
-        <header class="d2-top">
-          <div class="d2-tm">${$.G.team(B, 'lg')}<b>${$.UI.esc(B.name)}</b><small>블루${us === 'B' ? ' · 우리' : ''}</small>${S.series.bo > 1 ? `<span class="d2-sc">${sc[B.id] || 0}</span>` : ''}</div>
-          <div class="d2-mid">
-            <div class="d2-ev">${S.series.bo > 1 ? $.UI.esc($.Season.tag(S.series, S.game)) : '단판'}${S.fearless.length ? ' · 피어리스' : ''}${S.official ? '' : S.scrim ? ' · 스크림' : ' · 연습'}</div>
-            <div class="d2-ph"><span>${this.PHASE(S.step)}</span><b class="${actK === 'B' ? 'b' : 'r'}">${$.UI.esc(actT.short)} ${step[1] === 'ban' ? '밴' : '픽'}${S.mode === 'delegate' && actK === us ? ' · 코치' : ''}</b><em class="dr-timer ${mine && this.timerOn ? '' : 'off'}">${mine && this.timerOn ? this.left : mine ? '시간 제한 없음' : ''}</em></div>
-            <div class="d2-steps">${this.ORDER.map(([k, kind]: any, i: any) => `<i class="${i < S.step ? k.toLowerCase() : i === S.step ? 'now' : ''} ${kind}"></i>`).join('')}</div>
-          </div>
-          <div class="d2-tm r">${S.series.bo > 1 ? `<span class="d2-sc">${sc[R.id] || 0}</span>` : ''}<small>${us === 'R' ? '우리 · ' : ''}레드</small><b>${$.UI.esc(R.name)}</b>${$.G.team(R, 'lg')}</div>
-          ${$.MatchLock.on() ? '' : '<button class="d2-exit" title="밴픽 화면 닫기">✕</button>'}
-        </header>
-        <div class="d2-bans"><div class="d2-bside">${this.banRow(S, 'B')}</div><div class="d2-lock">${S.fearless.length ? `<b>${S.fearless.length}</b>피어리스로 잠김` : ''}</div><div class="d2-bside r">${this.banRow(S, 'R')}</div></div>
-        <main class="d2-main">
-          ${left('B')}
-          <section class="d2-pool">
-            <div class="d2-bar">
-              <div class="d2-tabs">${['ALL', ...$.G.ROLES].map((r: any) => `<button class="${this.roleF === r ? 'on' : ''}" data-r="${r}">${r === 'ALL' ? '전체' : $.G.pos(r) + $.G.ROLE_KO[r]}</button>`).join('')}</div>
-              <input class="d2-q" type="search" placeholder="챔피언 검색" value="${$.UI.esc(this.q)}">
-              <select class="d2-sort">${[['meta', '메타 등급'], ['us', '우리 숙련도'], ['opp', '상대 숙련도'], ['name', '이름']].map(([v, l]: any) => `<option value="${v}" ${this.sort === v ? 'selected' : ''}>정렬: ${l}</option>`).join('')}</select>
-            </div>
-            <div class="d2-legend"><span><i class="d2-t S">S</i> 메타 등급</span><span><i class="d2-s">SIG</i> 우리 시그니처</span><span><i class="d2-o"></i> 상대가 잘함</span><span>어두운 칸 = 밴 · 픽 · 피어리스</span></div>
-            <div class="d2-grid"></div>
-            ${this.card(S)}
-          </section>
-          ${left('R')}
-          <aside class="d2-coach">
-            <div class="d2-ch-h">${ct.p ? $.G.face(ct.p, 'pl-ph') : '<div class="pl-ph pl-ph-empty">?</div>'}<div><b>${$.UI.esc(ct.name)} 코치의 노트</b><small>밴픽 ${ct.r}/20 · ${this.grade(ct.r)}</small></div></div>
-            ${S.mode === 'delegate' && us ? `<div class="d2-dg">위임 중 · ${$.UI.esc(ct.name)} 코치가 우리 차례를 고르고 전술도 추천대로 채워 둡니다.</div>` : ''}
-            <div class="d2-feed">${this.noteHtml(S)}</div>
-            <div class="d2-ft">
-              <div class="d2-tools">밴픽 타이머<div class="seg d2-tseg">${this.TIMES.map((v: any) => `<button class="${(this.timerOn ? this.TIME : 0) === v ? 'on' : ''}" data-v="${v}">${v ? v + '초' : '없음'}</button>`).join('')}</div></div>
-              <div class="d2-dgb">${S.mode === 'direct' ? `<button class="pri dr-deleg">${$.UI.esc(ct.name)} 코치에게 맡기기</button>` : us ? '<button class="pri dr-take">직접 하기</button>' : ''}${S.official || S.scrim ? '<button class="dr-result">결과만 보기</button>' : '<button class="dr-quit">밴픽 그만두기</button>'}</div>
-              <p>${S.mode === 'delegate' && us ? '언제든 직접 하기로 돌아올 수 있습니다.' : '추천 칩을 누르면 그 챔피언을 고릅니다. 코치의 밴픽 역량이 낮을수록 추측이 틀릴 때가 많습니다.'}</p>
-            </div>
-          </aside>
-        </main>
-      </div>`;
-    if (this._intro) this.overlay(this.introHtml(S), 2600); else if (this._reveal) this.overlay(this.revealHtml(S), this._reveal.length > 1 ? 2400 : 1900);
+    this.turnNotes(S); showDraft(el, S);
+    if (this._intro) this.overlay((d: any) => showDraftIntro(d, S), 2600); else if (this._reveal) this.reveal(S, this._reveal, this._reveal.length > 1 ? 2400 : 1900);
     this._reveal = null; this._intro = null;
-    this.drawGrid(S); $.$('.d2-grid', el).scrollTop = keep; $.$('.d2-feed', el).scrollTop = feedKeep;
-    $.$('.d2-tabs', el).onclick = (e: any) => { const b = e.target.closest('button'); if (!b) return; this.roleF = b.dataset.r; this.reboard(el, S); };
-    $.$('.d2-q', el).oninput = (e: any) => { this.q = e.target.value; this.drawGrid(S); };
-    $.$('.d2-sort', el).onchange = (e: any) => { this.sort = e.target.value; this.drawGrid(S); };
-    const choose = (c: any) => { if (this.pairTurn(S)) { const i = this.sels.indexOf((c as any)); if (i >= 0) this.sels.splice(i, 1); else { this.sels.push((c as any)); if (this.sels.length > 2) this.sels.shift(); } } this.sel = c; this.reboard(el, S); };
-    $.$('.d2-grid', el).onclick = (e: any) => { const b = e.target.closest('[data-c]'); if (!b || b.classList.contains('off')) return; choose(b.dataset.c); };   // 상대 차례에도 눌러서 정보를 볼 수 있다 (확정은 우리 차례만)
-    $.$('.d2-feed', el).onclick = (e: any) => { const pb = e.target.closest('[data-pair]'); if (pb && mine) { const c = pb.dataset.pair.split(',').find((x: any) => !this.taken(S).has(x)); if (c) { this.sel = c; return this.reboard(el, S); } return; }
-      const b = e.target.closest('[data-c]'); if (!b || b.classList.contains('off')) return; choose(b.dataset.c); };
-    const lk = $.$('.dr-lockin', el); if (lk) lk.onclick = () => {
-      if (this.pairTurn(S)) { const [a, b] = this.sels; if (!a || !b || this.taken(S).has(a) || this.taken(S).has(b)) return; this.act(S, a); this.act(S, b); return this.next(el, S); }
-      if (!mine || !this.sel || this.taken(S).has(this.sel)) return; this.act(S, this.sel); this.next(el, S); };
-    $.$('.d2-tseg', el).onclick = (e: any) => { const b = e.target.closest('button'); if (!b) return; const nx = +b.dataset.v; this.timerOn = nx > 0; if (nx) this.TIME = nx; try { localStorage.setItem('lm27.drtime', String(nx)); } catch (x: any) {} this.left = this.TIME; this.board(el, S); };
-    const dg = $.$('.dr-deleg', el); if (dg) dg.onclick = () => { S.mode = 'delegate'; this.next(el, S); };
-    const tk = $.$('.dr-take', el); if (tk) tk.onclick = () => { clearTimeout(this._ai); S.mode = 'direct'; S.mode0 = 'direct'; this.left = this.TIME; this.next(el, S); };
-    const rs = $.$('.dr-result', el); if (rs) rs.onclick = () => {
-      if (S.scrim) { if (!confirm('남은 판을 코치가 치르고 결과만 볼까요?')) return; clearInterval(this._tick); clearTimeout(this._ai); const sc2 = $.Scrim.find(S.scrim); $.Scrim.autoPlayAsync(sc2, S.series).then((r: any) => { $.Scrim.finish(S.scrim, r);  $.UI.toast(`스크림 ${sc2.result}`, 3500); $.Router.go('training-scrims'); }); return; }
-      const m = $.Schedule.all.find((x: any) => x.id === S.series.key); if (!m || !confirm('남은 세트를 코치가 치르고 결과만 볼까요?')) return;
-      clearInterval(this._tick); clearTimeout(this._ai);
-      const my = $.Roster.team(); $.Season.delegateAsync(m).then((s2: any) => { const sc2 = $.Season.seriesScore(s2), op = $.Schedule.opponent(m, my.id);
-      $.UI.toast(`${my.short} ${sc2[my.id] || 0} : ${sc2[op.id] || 0} ${op.short} — 코치가 치른 결과입니다`, 4000); $.Router.go('match-history'); });
-    };
-    const qt = $.$('.dr-quit', el); if (qt) qt.onclick = () => { if (!confirm('진행 중인 밴픽을 그만둘까요?')) return; clearInterval(this._tick); clearTimeout(this._ai); $.App.state.draft = null; $.Router.go('portal-overview'); };
-    const ex = $.$('.d2-exit', el); if (ex) ex.onclick = () => { clearInterval(this._tick); clearTimeout(this._ai); $.Router.go(S.scrim ? 'training-scrims' : 'portal-overview'); };
     this.drive(el, S);
   },
-  fit() {},
-  // 로딩 전환 · 픽 연출: 보드를 다시 그려도 끊기지 않게 body에 따로 띄운다
-  overlay(html: any, ms: any) {
-    const d = document.createElement('div'); d.className = 'd2-ov'; d.innerHTML = html; document.body.appendChild(d);
-    setTimeout(() => d.remove(), ms + 100);
-    const gone = () => { if (!document.querySelector('.d2')) d.remove(); }; setTimeout(gone, 300);
+  stop() { clearInterval(this._tick); clearTimeout(this._ai); },
+  lock(el: any, S: any) { if (!this.ourTurn(S) || !this.sel || this.taken(S).has(this.sel)) return; this.act(S, this.sel); this.next(el, S); },
+  setTime(el: any, S: any, sec: any) { this.timerOn = sec > 0; if (sec) this.TIME = sec; try { localStorage.setItem('lm27.drtime', String(sec)); } catch (x: any) {} this.left = this.TIME; this.board(el, S); },
+  take(el: any, S: any) { clearTimeout(this._ai); S.mode = 'direct'; S.mode0 = 'direct'; this.left = this.TIME; this.next(el, S); },
+  quit() { if (!confirm('진행 중인 밴픽을 그만둘까요?')) return; this.stop(); $.App.state.draft = null; $.Router.go('portal-overview'); },
+  exit(S: any) { this.stop(); $.Router.go(S.scrim ? 'training-scrims' : 'portal-overview'); },
+  // 결과만 보기: 남은 판을 코치가 치른다
+  resultOnly(S: any) {
+    if (S.scrim) { if (!confirm('남은 판을 코치가 치르고 결과만 볼까요?')) return; this.stop(); const sc2 = $.Scrim.find(S.scrim); $.Scrim.autoPlayAsync(sc2, S.series).then((r: any) => { $.Scrim.finish(S.scrim, r);  $.UI.toast(`스크림 ${sc2.result}`, 3500); $.Router.go('training-scrims'); }); return; }
+    const m = $.Schedule.all.find((x: any) => x.id === S.series.key); if (!m || !confirm('남은 세트를 코치가 치르고 결과만 볼까요?')) return;
+    this.stop();
+    const my = $.Roster.team(); $.Season.delegateAsync(m).then((s2: any) => { const sc2 = $.Season.seriesScore(s2), op = $.Schedule.opponent(m, my.id);
+      $.UI.toast(`${my.short} ${sc2[my.id] || 0} : ${sc2[op.id] || 0} ${op.short} — 코치가 치른 결과입니다`, 4000); $.Router.go('match-history'); });
   },
-  // 픽 연출 · 로딩 전환이 떠 있는 동안 AI가 기다린다
-  hold(ms: any) { this._holdUntil = Math.max(this._holdUntil || 0, Date.now() + ms); },
-  drawGrid(S: any) {
+  // 챔피언 목록에 보일 줄: { c 챔피언, t 등급, u 우리 최고 숙련, o 상대 최고 숙련, off 이미 나온 챔피언 }
+  gridRows(S: any) {
     const q = this.q.trim().toLowerCase(), taken = this.taken(S), us = S.us || 'B', o = us === 'B' ? 'R' : 'B';
     const lu = this.lineup(this.side(S, us)), lo = this.lineup(this.side(S, o)), TO: Dict = { S: 0, A: 1, B: 2, C: 3 };
     const best = (line: any, c: any) => line.reduce((b: any, p: any) => { if (!p) return b; const m = this.mast(p, c); return m.m + (m.sig ? 5 : 0) > b.m + (b.sig ? 5 : 0) ? m : b; }, { m: 0, sig: false });
     const rows = $.Champions.list.filter((c: any) => (this.roleF === 'ALL' || (this.M ? this.fitsR(c.id, this.roleF) : (c.positions || []).includes(this.roleF))) && (!q || c.name.toLowerCase().includes(q) || c.nameEn.toLowerCase().includes(q)))
       .map((c: any) => ({ c, t: this.tier(c.id), u: best(lu, c.id), o: best(lo, c.id), off: taken.has(c.id) }));
     const by: any = ({ meta: (a: any, b: any) => TO[a.t] - TO[b.t] || (this.M ? this.metaNow(b.c.id) - this.metaNow(a.c.id) : 0), us: (a: any, b: any) => b.u.m + (b.u.sig ? 5 : 0) - a.u.m - (a.u.sig ? 5 : 0), opp: (a: any, b: any) => b.o.m + (b.o.sig ? 5 : 0) - a.o.m - (a.o.sig ? 5 : 0), name: () => 0 } as Dict)[this.sort] || (() => 0);
-    rows.sort((a: any, b: any) => (a.off - b.off) || by(a, b) || a.c.name.localeCompare(b.c.name, 'ko'));
-    $.$('.d2-grid', this.el).innerHTML = rows.map((x: any) => `<button class="d2-c ${x.off ? 'off' : ''} ${(this.pairTurn(S) ? this.sels.includes((x.c.id as any)) : this.sel === x.c.id) ? 'sel' : ''}" data-c="${x.c.id}" title="${$.UI.esc(x.c.name)} · ${x.t}등급${x.u.m ? ` · 우리 최고 숙련 ${x.u.m}` : ''}${x.o.m ? ` · 상대 최고 숙련 ${x.o.m}` : ''}">
-      <img src="${x.c.icon}" alt="" loading="lazy">${x.t !== 'C' ? `<i class="d2-t ${x.t}">${x.t}</i>` : ''}${S.us && x.u.sig ? '<i class="d2-s">SIG</i>' : ''}${S.us && (x.o.sig || x.o.m >= 14) ? '<i class="d2-o"></i>' : ''}<span>${$.UI.esc(x.c.name)}</span></button>`).join('');
+    return rows.sort((a: any, b: any) => (a.off - b.off) || by(a, b) || a.c.name.localeCompare(b.c.name, 'ko'));
   },
-
-  // ---------- 픽 연출 ----------
-  revealHtml(S: any) {
-    const L = this._reveal, two = L.length > 1;
-    return `<div class="d2-reveal ${two ? 'two' : ''}">${L.map(({ c, k, n }: any) => { const ch = $.Champions.byId[c]; if (!ch) return '';
-      const pr = Math.round((this.M ? this.metaNow(c) : this.meta(c)) * 100), wr = Math.round((typeof $.Stats !== 'undefined' ? $.Stats.wr(c) : .5) * 100), t = this.side(S, k);
-      return `<div class="d2-rv ${k === 'B' ? 'b' : 'r'}" style="background-image:url('${new URL(ch.splash, location.href).href}')"><div class="d2-rvt"><small>${$.UI.esc(t.short)} ${n}픽</small><b>${$.UI.esc(ch.name)}</b>
-      <div class="d2-rr">밴픽률<div class="d2-rbb"><i style="--w:${pr}%"></i></div><span>${pr}%</span></div>
-      <div class="d2-rr">프로 승률<div class="d2-rbb wr"><i style="--w:${wr}%"></i></div><span>${wr}%</span></div></div></div>`; }).join('')}</div>`;
+  // 온라인 대련 보드(HTML 글자)에 끼우는 조각: 칸 · 밴 줄 · 정보 카드 · 챔피언 목록(this.el 안의 .d2-grid)
+  slot(S: any, k: any, i: any) { return draftHtml.slot(S, k, i); },
+  banRow(S: any, k: any) { return draftHtml.bans(S, k); },
+  card(S: any) { return draftHtml.card(S); },
+  drawGrid(S: any) { champGrid($.$('.d2-grid', this.el), S); },
+  // 전환 화면: 보드를 다시 그려도 끊기지 않게 body에 따로 띄운다. fill: HTML 글자 또는 상자를 받아 채우는 함수
+  overlay(fill: any, ms: any) {
+    const d = document.createElement('div'); d.className = 'd2-ov'; document.body.appendChild(d); if (typeof fill === 'string') d.innerHTML = fill; else fill(d);
+    setTimeout(() => d.remove(), ms + 100);
+    const gone = () => { if (!document.querySelector('.d2')) d.remove(); }; setTimeout(gone, 300);
   },
-  // ---------- 밴픽 완료 → 전술 회의 ----------
-  doneHtml(S: any) {
-    const row = (k: any) => { const t = this.side(S, k), mine = k === S.us, L = mine ? S.picks[k].slice().sort((a: any, b: any) => $.G.ROLES.indexOf(a.role) - $.G.ROLES.indexOf(b.role)) : S.picks[k];
-      return `<div class="d2-dn-row ${k === 'B' ? 'b' : 'r'}"><div class="d2-dn-tm">${$.G.team(t, 'lg')}<b>${$.UI.esc(t.name)}</b><small>${k === 'B' ? '블루' : '레드'}${mine ? ' · 우리' : ''}</small></div>
-        <div class="d2-dn-cards">${L.map((x: any, i: any) => { const ch = $.Champions.byId[x.c] || {}, p = mine && $.Player.find(x.pid)?.p;
-          return `<div class="d2-dn-c" style="background-image:url('${new URL(ch.splash || '', location.href).href}');animation-delay:${(k === 'B' ? 0 : .35) + i * .08}s"><span>${mine ? $.G.pos(x.role) + $.UI.esc(p ? p.name : '') : '포지션 비공개'}</span><b>${$.UI.esc(ch.name || x.c)}</b></div>`; }).join('')}</div></div>`; };
-    return `<div class="d2-done"><div class="d2-dn-h"><small>${S.series.bo > 1 ? $.UI.esc($.Season.tag(S.series, S.game)) : '단판'}</small><b>밴픽 완료</b></div>${row('B')}${row('R')}<div class="d2-dn-f">전술 회의로 넘어갑니다…</div></div>`;
-  },
-  // ---------- 로딩 전환 (세트 시작) ----------
-  introHtml(S: any) {
-    const B: any = this.side(S, 'B'), R: any = this.side(S, 'R'), sc = $.Season.seriesScore(S.series);
-    const m = S.official && $.Schedule.all.find((x: any) => x.id === S.series.key), ev = m ? $.Schedule.eventOf(m) : null;
-    return `<div class="d2-intro"><div class="d2-vs">
-      <div class="d2-vsd">${$.G.team(B, 'xl')}<b>${$.UI.esc(B.name)}</b><small>블루 진영</small></div>
-      <div class="d2-vsc"><small>${ev ? $.UI.esc(ev.label) : S.scrim ? '스크림' : '연습 밴픽'}</small>${S.series.bo > 1 ? `<b>${sc[B.id] || 0} : ${sc[R.id] || 0}</b><em>${$.UI.esc($.Season.tag(S.series, S.game))}</em>` : '<b>VS</b><em>단판</em>'}</div>
-      <div class="d2-vsd r">${$.G.team(R, 'xl')}<b>${$.UI.esc(R.name)}</b><small>레드 진영</small></div>
-    </div><div class="d2-lt">밴픽 준비 중…</div><div class="d2-lbar"><i></i></div></div>`;
-  },
+  reveal(S: any, picks: any, ms: any) { this.overlay((d: any) => showReveal(d, S, picks), ms); },
+  doneScreen(S: any, ms: any, foot: any = '전술 회의로 넘어갑니다…') { this.overlay((d: any) => showDone(d, S, foot), ms); },
+  // 픽 연출 · 로딩 전환이 떠 있는 동안 AI가 기다린다
+  hold(ms: any) { this._holdUntil = Math.max(this._holdUntil || 0, Date.now() + ms); },
 } as Dict);
 
 // act를 감싸 픽 연출 · 코치 반응을 붙인다 (AI끼리 치르는 경기는 그대로)
@@ -616,7 +494,6 @@ Object.assign($.Draft, {
   $.Draft.act = function (S: any, c: any, role: any) {
     const st = this.ORDER[S.step]; act0.call(this, S, c, role);
     if (!S.us || !st || S !== this.st()) return;   // 화면에 띄운 밴픽만 (결과만 보기 · AI 경기는 그대로)
-    this.sels = [];
     if (st[1] === 'pick') { (this._reveal ||= []).push({ c, k: st[0], n: S.picks[st[0]].length }); this.hold(this._reveal.length > 1 ? 2400 : 1900); }
     try { this.afterAct(S, st[0], st[1], c); } catch (e: any) { console.warn(e); }
   };
@@ -647,7 +524,7 @@ Object.assign($.Draft, {
   $.Draft.next = function (el: any, S: any) {
     if (!S.done || !S.us || S.doneShown) return next0.call(this, el, S);
     S.doneShown = true;
-    const go = () => { if (this.st() !== S || !document.body.contains(el)) return; this.overlay(this.doneHtml(S), 3000); setTimeout(() => { if (this.st() === S && document.body.contains(el)) next0.call(this, el, S); }, 900); };
+    const go = () => { if (this.st() !== S || !document.body.contains(el)) return; this.doneScreen(S, 3000); setTimeout(() => { if (this.st() === S && document.body.contains(el)) next0.call(this, el, S); }, 900); };
     const wait = (this._holdUntil || 0) - Date.now();
     this.board(el, S);
     if (wait > 0) setTimeout(go, wait); else go();
@@ -698,7 +575,7 @@ Object.assign($.Draft, {
   tacLine(S: any, k: any, P: any) {   // 코치 한 줄: 이 승리 공식이 왜 맞는지 / 왜 무리인지
     const fit = this.winFits(S, k)[P.win], W = (this.WIN as Dict)[P.win], who = P.key && $.Player.find(P.key)?.p;
     const base = fit >= 60 ? `'${W.n}'은(는) 이 조합과 잘 맞습니다.` : fit >= 42 ? `'${W.n}'도 가능하지만 조합이 딱 맞지는 않습니다.` : `'${W.n}'은(는) 이 조합으로는 무리입니다. 다른 공식을 권합니다.`;
-    return base.replace('은(는)', this.J(W.n, '은', '는')) + (who ? ` ${$.UI.esc(who.name)} 선수를 중심으로 풀겠습니다.` : '');
+    return base.replace('은(는)', this.J(W.n, '은', '는')) + (who ? ` ${who.name} 선수를 중심으로 풀겠습니다.` : '');
   },
 } as Dict);
 
@@ -713,93 +590,33 @@ Object.assign($.Draft, {
 })();
 
 Object.assign($.Draft, {
-  tacticsView(el: any, S: any) {
-    clearInterval(this._tick); clearTimeout(this._ai);
-    const us = S.us, opp = us === 'B' ? 'R' : 'B', my = this.side(S, us), ot = this.side(S, opp), ready = S.phase === 'ready';
-    let T = S.tactics[us];
+  setResult(S: any) { return (S.series.games.find((x: any) => x.game === S.game) || {}).result || null; },
+  // online: 온라인 대련에서 다르게 보이는 것 (ui/react/screens/DraftTactics.tsx)
+  tacticsView(el: any, S: any, online: any) {
+    this.stop();
+    const us = S.us; let T = S.tactics[us];
     if (!T.plan) { S.recPlan ||= this.recPlan(S, us); const keep: Dict = { ...T }; T = S.tactics[us] = { ...this.applyPlan(S, us, S.recPlan), ...(keep.team ? { team: keep.team, ins: this.insOf(keep), roles: keep.roles } : {}) }; T.plan.custom = !!keep.team; }   // 예전 저장
     if (!S.rec || !S.rec.plan) { S.recPlan ||= this.recPlan(S, us); S.rec = this.applyPlan(S, us, S.recPlan); }
-    T.ins = this.insOf(T); const I = T.ins, R = this.insOf(S.rec), P = T.plan, RP = S.rec.plan;
-    const played = (S.series.games.find((x: any) => x.game === S.game) || {}).result || null, lock = ready || !!played;
-    const sc = $.Season.seriesScore(S.series), fits = this.winFits(S, us), ct = this.coach(my);
-    const mine = S.picks[us].slice().sort((a: any, b: any) => $.G.ROLES.indexOf(a.role) - $.G.ROLES.indexOf(b.role));
-    const star = (on: any) => on ? '<i class="t3-star" title="코치 추천">★</i>' : '';
-    const card = (x: any) => { const ch = $.Champions.byId[x.c] || {}, p = $.Player.find(x.pid)?.p, ms = p ? this.mast(p, x.c) : { m: 0 }, off = !this.fits(x.c, x.role);
-      return `<button class="t3-pc ${this._swap === x.role ? 'on' : ''} ${P.key === x.pid ? 'key' : ''} ${off ? 'off-role' : ''}" data-swap="${x.role}" ${lock ? 'disabled' : ''} style="background-image:url('${new URL(ch.splash || '', location.href).href}')">
-        <span class="t3-pos">${$.G.pos(x.role)}${$.UI.esc(p ? p.name : '공석')}${P.key === x.pid ? '<em>핵심</em>' : ''}</span><b>${$.UI.esc(ch.name || x.c)}</b><small>${ms.m ? `숙련 ${ms.m}${ms.sig ? ' · SIG' : ''}` : '기록 없음'}${off ? ' · 주 포지션 아님' : ''}</small></button>`; };
-    const cU = $.Style.comp(S.picks[us].map((x: any) => x.c)), cO = $.Style.comp(S.picks[opp].map((x: any) => x.c));
-    const adv = this.advice(S, us);
-    el.innerHTML = `
-      <div class="d2 d3 dr-tac">
-        <header class="d2-top">
-          <div class="d2-tm">${$.G.team(this.side(S, 'B'), 'lg')}<b>${$.UI.esc(this.side(S, 'B').name)}</b><small>블루${us === 'B' ? ' · 우리' : ''}</small>${S.series.bo > 1 ? `<span class="d2-sc">${sc[this.side(S, 'B').id] || 0}</span>` : ''}</div>
-          <div class="d2-mid"><div class="d2-ev">${S.series.bo > 1 ? $.UI.esc($.Season.tag(S.series, S.game)) : '단판'}</div><div class="d2-ph"><span>전술 회의</span></div></div>
-          <div class="d2-tm r">${S.series.bo > 1 ? `<span class="d2-sc">${sc[this.side(S, 'R').id] || 0}</span>` : ''}<small>${us === 'R' ? '우리 · ' : ''}레드</small><b>${$.UI.esc(this.side(S, 'R').name)}</b>${$.G.team(this.side(S, 'R'), 'lg')}</div>
-        </header>
-        <main class="t3-main">
-          <section class="t3-left dr-tac-top">
-            <h4>${$.UI.esc(my.short)} 조합 <small>${lock ? '' : '두 장을 눌러 서로 바꾸기'}</small></h4>
-            ${mine.map(card).join('')}
-          </section>
-          <section class="t3-center">
-            <div class="t3-step"><h3><i>1</i>승리 공식 <small>이 경기를 어떻게 이길지 하나만 고르세요</small></h3>
-              <div class="t3-wins">${Object.entries(this.WIN).sort((a: any, b: any) => fits[b[0]] - fits[a[0]]).map(([id, w]: any) => `<button class="t3-win ${P.win === id ? 'on' : ''} ${fits[id] < 42 ? 'bad' : ''}" data-win="${id}" ${lock ? 'disabled' : ''}>
-                <b>${w.n}${star(RP.win === id)}</b><p>${w.d}</p><div class="t3-fit"><span>조합 적합</span><div><i style="width:${fits[id]}%"></i></div><em>${fits[id] >= 60 ? '잘 맞음' : fits[id] >= 42 ? '보통' : '무리'}</em></div></button>`).join('')}</div></div>
-            <div class="t3-row2">
-              <div class="t3-step"><h3><i>2</i>핵심 선수 <small>정글 동선과 공략 라인이 이 선수 쪽으로</small></h3>
-                <div class="t3-keys">${mine.map((x: any) => { const p = $.Player.find(x.pid)?.p; return p ? `<button class="${P.key === x.pid ? 'on' : ''}" data-key="${x.pid}" ${lock ? 'disabled' : ''}>${$.G.pos(x.role)}${$.UI.esc(p.name)}${star(RP.key === x.pid)}</button>` : ''; }).join('')}</div></div>
-              <div class="t3-step"><h3><i>3</i>공격성</h3>
-                <div class="seg t3-aggr">${this.AGGR.map(([v, n, d]: any) => `<button class="${I.aggr === v ? 'on' : ''}" data-aggr="${v}" title="${d}" ${lock ? 'disabled' : ''}>${n}${star(RP.aggr === v)}</button>`).join('')}</div></div>
-            </div>
-            <details class="t3-detail" ${this._detailOpen ? 'open' : ''}><summary>세부 설정 <small>${P.custom ? '직접 바꾼 내용이 있습니다 · 승리 공식을 다시 고르면 초기화' : '승리 공식이 채워 둔 값입니다. 필요할 때만 바꾸세요'}</small></summary>
-              <div class="dr-ins">${Object.entries(this.INS).map(([key, [label, opts]]: any) => `<div class="dr-ins-row"><span>${label}</span><div class="seg">${opts.map(([v, n, d]: any) => `<button class="${I[key] === v ? 'on' : ''}" data-ins="${key}" data-v="${v}" title="${$.UI.esc(d || '')}" ${lock ? 'disabled' : ''}>${n}${star(R[key] === v)}</button>`).join('')}</div></div>`).join('')}</div>
-              <div class="dr-rt">${$.G.ROLES.map((r: any) => { const x = S.picks[us].find((y: any) => y.role === r), p = x && $.Player.find(x.pid)?.p; return `<div class="dr-rt-row"><div class="dr-rt-who">${$.G.pos(r)}<b>${p ? $.UI.esc(p.name) : '공석'}</b></div><div class="dr-rt-opts">${this.ROLE_TAC[r].map(([id, n]: any) => `<button class="dr-opt sm ${T.roles[r] === id ? 'on' : ''}" data-role="${r}" data-v="${id}" ${lock ? 'disabled' : ''}>${n}${star(S.rec.roles[r] === id)}</button>`).join('')}</div></div>`; }).join('')}</div>
-            </details>
-          </section>
-          <aside class="t3-right">
-            <div class="d2-ch-h">${ct.p ? $.G.face(ct.p, 'pl-ph') : '<div class="pl-ph pl-ph-empty">?</div>'}<div><b>${$.UI.esc(ct.name)} 코치</b><small>밴픽 ${ct.r}/20 · ${this.grade(ct.r)}</small></div></div>
-            <div class="t3-coach dr-advice">
-              <p class="t3-say">${this.tacLine(S, us, P)}</p>
-              ${adv.map(([t, x]: any) => `<p class="adv ${t}">${$.UI.esc(x)}</p>`).join('')}
-            </div>
-            <div class="t3-cmp"><h5>조합 비교 <span><i class="u"></i>${$.UI.esc(my.short)} <i class="o"></i>${$.UI.esc(ot.short)}</span></h5>
-              ${Object.entries($.Style.DIMS).map(([d, l]: any) => `<div class="t3-dim"><span>${l}</span><div><i class="u" style="width:${Math.round(cU[d] * 100)}%"></i><i class="o" style="width:${Math.round(cO[d] * 100)}%"></i></div></div>`).join('')}</div>
-            <div class="t3-opp"><h5>${$.UI.esc(ot.short)} 조합 <small>포지션은 경기 시작 때 공개</small></h5><div>${S.picks[opp].map((x: any) => `<span title="${$.UI.esc(($.Champions.byId[x.c] || {}).name || '')}">${$.SoloQ.ic(x.c)}</span>`).join('')}</div>
-              <div class="t3-bans">${[...S.bans[us], ...S.bans[opp]].map((c: any) => $.SoloQ.ic(c, 'ban')).join('')}</div></div>
-          </aside>
-        </main>
-        <footer class="t3-foot dr-tac-foot">
-          <span class="cr-dim">${played ? `${S.game}${S.series.fixed ? '판' : '세트'}는 ${$.UI.esc($.Schedule.team(played.win).short)} 승리로 끝났습니다 (${$.Sim.clock(played.t)} · 킬 ${played.kills.B}:${played.kills.R}).` : `★ 코치 추천 · ${$.UI.esc(my.short)} ${sc[my.id] || 0} : ${sc[ot.id] || 0} ${$.UI.esc(ot.short)}`}</span>
-          ${ready ? (() => {
-            const over = played && $.Season.seriesOver(S.series), real = S.official || S.scrim;
-            if (over) return `<button class="btn-primary dr-done">${real ? '계속' : '밴픽 마치기'}</button>`;
-            if (played) return `<button class="btn-primary dr-nextset">${S.game + 1}${S.series.fixed ? '판' : '세트'} 밴픽 →</button>`;
-            return `<button class="btn-primary dr-watch">${S.game}세트 경기 시작</button>${$.MatchLock.on() ? '' : '<button class="btn-ghost dr-done">밴픽 마치기</button>'}`;
-          })() : `<button class="btn-ghost dr-rec">코치 추천대로</button><button class="btn-primary dr-ok">전술 확정 · 경기 시작 ▶</button>`}
-        </footer>
-      </div>`;
-    const dt = el.querySelector('.t3-detail'); if (dt) dt.ontoggle = () => { this._detailOpen = dt.open; };
-    el.querySelector('.dr-tac').onclick = (e: any) => {
-      const b = e.target.closest('button'); if (!b || b.disabled) return;
-      const set = (P2: any) => { S.tactics[us] = this.applyPlan(S, us, P2); };
-      if (b.dataset.swap) {   // 픽창 스왑: 챔피언만 바꾼다 (선수 · 라인은 그대로)
-        const r = b.dataset.swap;
-        if (!this._swap) this._swap = r; else if (this._swap === r) this._swap = null;
-        else { const PK = S.picks[us], a = PK.find((x: any) => x.role === this._swap), c = PK.find((x: any) => x.role === r); if (a && c) [a.c, c.c] = [c.c, a.c]; this._swap = null; if (!P.custom) set(P); }
-      }
-      else if (b.dataset.win) set({ ...P, win: b.dataset.win });
-      else if (b.dataset.key) set({ ...P, key: b.dataset.key });
-      else if (b.dataset.aggr) { if (P.custom) { T.ins = { ...I, aggr: b.dataset.aggr }; T.plan.aggr = b.dataset.aggr; } else set({ ...P, aggr: b.dataset.aggr }); }
-      else if (b.dataset.ins) { T.ins = { ...I, [b.dataset.ins]: b.dataset.v }; T.plan.custom = true; if (b.dataset.ins === 'aggr') T.plan.aggr = b.dataset.v; }
-      else if (b.dataset.role) { T.roles[b.dataset.role] = b.dataset.v; T.plan.custom = true; }
-      else if (b.classList.contains('dr-rec')) S.tactics[us] = JSON.parse(JSON.stringify(S.rec));
-      else if (b.classList.contains('dr-watch')) return $.Live.start(S);
-      else if (b.classList.contains('dr-ok')) { if (!this.confirm(S)) return; return $.Live.start(S); }
-      else if (b.classList.contains('dr-done')) { const real = S.official || S.scrim; $.App.state.draft = null; return real ? $.Router.go(S.official ? 'portal-overview' : 'training-scrims') : this.render(el); }
-      else if (b.classList.contains('dr-nextset')) { const lost = played.win !== my.id; this.start({ opp: ot.id, side: lost ? 'B' : 'R', mode: S.mode0 || S.mode, bo: S.series.bo, key: S.official ? S.series.key : null, continueSeries: true }); return this.render(el); }
-      else return;
-      this.tacticsView(el, S);
-    };
+    T.ins = this.insOf(T);
+    showTactics(el, S, (kind: any, v: any, key: any) => this.tacAct(el, S, kind, v, key), online);
+  },
+  // 전술 화면에서 누른 것. kind: swap 챔피언 바꾸기 · win 승리 공식 · key 핵심 선수 · aggr 공격성 · ins 세부 지시(key 항목) · role 포지션 지시(key 포지션) · rec · ok · watch · done · nextset
+  tacAct(el: any, S: any, kind: any, v: any, key: any) {
+    const us = S.us, T = S.tactics[us], I = T.ins, P = T.plan, set = (P2: any) => { S.tactics[us] = this.applyPlan(S, us, P2); };
+    if (kind === 'swap') {   // 픽창 스왑: 챔피언만 바꾼다 (선수 · 라인은 그대로)
+      if (!this._swap) this._swap = v; else if (this._swap === v) this._swap = null;
+      else { const PK = S.picks[us], a = PK.find((x: any) => x.role === this._swap), c = PK.find((x: any) => x.role === v); if (a && c) [a.c, c.c] = [c.c, a.c]; this._swap = null; if (!P.custom) set(P); }
+    }
+    else if (kind === 'win' || kind === 'key') set({ ...P, [kind]: v });
+    else if (kind === 'aggr') { if (P.custom) { T.ins = { ...I, aggr: v }; T.plan.aggr = v; } else set({ ...P, aggr: v }); }
+    else if (kind === 'ins') { T.ins = { ...I, [key]: v }; T.plan.custom = true; if (key === 'aggr') T.plan.aggr = v; }
+    else if (kind === 'role') { T.roles[key] = v; T.plan.custom = true; }
+    else if (kind === 'rec') S.tactics[us] = JSON.parse(JSON.stringify(S.rec));
+    else if (kind === 'watch') return $.Live.start(S);
+    else if (kind === 'ok') { if (!this.confirm(S)) return; return $.Live.start(S); }
+    else if (kind === 'done') { const real = S.official || S.scrim; $.App.state.draft = null; return real ? $.Router.go(S.official ? 'portal-overview' : 'training-scrims') : this.render(el); }
+    else if (kind === 'nextset') { const my = this.side(S, us), ot = this.side(S, us === 'B' ? 'R' : 'B'), lost = this.setResult(S).win !== my.id; this.start({ opp: ot.id, side: lost ? 'B' : 'R', mode: S.mode0 || S.mode, bo: S.series.bo, key: S.official ? S.series.key : null, continueSeries: true }); return this.render(el); }
+    this.tacticsView(el, S);
   },
 } as Dict);
 }
@@ -830,26 +647,13 @@ const Live: Dict = {
     return 2;
   },
   start(S: any) { $.Draft.useTac(S); this.g = $.Sim.create(S, S.game); this.speed = this.prefSpeed(); this.feedSeen = 0; this.banners = []; $.Router.go('match-live'); },
-  // 정글 캠프 아이콘 (그림 파일 없이 작은 SVG): 블루 · 레드는 버프 색 문장, 일반 캠프는 마리 수만큼 점, 바위게는 청록
   CAMP_KO: { JB: '블루 파수꾼', JD: '붉은 덩굴정령', JG: '심술두꺼비', JW: '어스름 늑대', JR: '칼날부리', JK: '돌거북', crab: '바위게' },
-  campIco(n: any) {
-    const dots = ({ JG: [[12, 12, 5]], JW: [[8, 13, 3.6], [16, 13, 3.6], [12, 7, 2.6]], JR: [[12, 9, 3.4], [7, 15, 2.4], [12, 16.5, 2.4], [17, 15, 2.4]], JK: [[9, 12, 4.4], [16, 13, 3.2]] } as Dict)[n];
-    const body = n === 'JB' || n === 'JD' ? '<path d="M12 4 L18 12 L12 20 L6 12 Z" fill="#fff" opacity=".9"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/>'
-      : n === 'crab' ? '<path d="M6 14 Q12 6 18 14 Z" fill="#fff" opacity=".85"/>' : dots.map(([x, y, r]: any) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".85"/>`).join('');
-    return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/>${body}</svg>`;
-  },
-  ico(n: any, cls: any = '') { return `<img class="ob-ic ${cls}" src="assets/obj/${n}.png" alt="">`; },
-  // 인벤토리: 아이템 6칸(제어 와드 포함) + 장신구
-  // 정글 펫 아이템: 자란 단계(●●○)와 강타 강화 표시
-  // 점수표 10명 (가운데 카드 · KDA 버튼 창)
-  boardHTML(g: any) {
-    return `<div class="lv-board">${$.G.ROLES.map((r: any) => { const a = g.pl.find((p: any) => p.side === 'B' && p.role === r), b = g.pl.find((p: any) => p.side === 'R' && p.role === r);
-      return `<div class="br"><span class="its">${this.inventory(a)}</span><em class="lvl">${a.lvl}</em><span class="kda">${a.k}/${a.d}/${a.a}</span><span class="cs">${Math.round(a.cs)}</span>${$.SoloQ.ic(a.c)}<i class="${a.gold >= b.gold ? 'b' : 'r'}">${a.gold >= b.gold ? '◀' : '▶'} ${(Math.abs(a.gold - b.gold) / 1000).toFixed(1)}K</i>${$.SoloQ.ic(b.c)}<span class="cs">${Math.round(b.cs)}</span><span class="kda">${b.k}/${b.d}/${b.a}</span><em class="lvl">${b.lvl}</em><span class="its r">${this.inventory(b)}</span></div>`; }).join('')}</div>`;
-  },
-  inventory(p: any) { const pet = (it: any) => p.role === 'JGL' && p.build.start && it.n === p.build.start.n && p.pet; return [...p.inv.map((it: any) => pet(it) ? `<span class="it-pet s${p.pet}" title="정글 펫 · ${$.JunglePet.NAME[p.pet - 1]}${p.pet === 3 ? ' (강타 강화)' : ''}">${$.Stats.icon(it)}<b>${'●'.repeat(p.pet)}${'○'.repeat(3 - p.pet)}</b></span>` : $.Stats.icon(it)), p.wards ? `<span class="it-w">${$.Stats.icon(p.build.ward)}<b>${p.wards}</b></span>` : '', p.trinket ? `<span class="it-t">${$.Stats.icon(p.trinket)}</span>` : '', p.smite2 && p.petItem ? `<span class="it-smite" title="강타 강화 (정글 펫 완전 성장)">${$.Stats.icon(p.petItem)}</span>` : ''].join(''); },
   // 시리즈 스코어 (이 세트 전까지 + 끝났으면 이 세트 포함)
   score(S: any) { const sc = $.Season.seriesScore(S.series); return { B: sc[S.teams.B] || 0, R: sc[S.teams.R] || 0, need: S.series.fixed || Math.ceil((S.series.bo || 1) / 2) }; },   // 스크림: 정한 판수만큼 칸
-  pips(n: any, need: any, cls: any) { if (need <= 1) return ''; return `<span class="lv-pips ${cls}">${Array.from({ length: need }, (_: any, i: any) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`; },
+  // 화면(ui/react/screens/Live.tsx)에 알리는 자리. draw 경기 상태(초당 최대 10번) · ctl 단추 · cap 자막 · feed 가운데 알림
+  subs: { draw: new Set(), ctl: new Set(), cap: new Set(), feed: new Set() },
+  listen(ch: any, f: any) { this.subs[ch].add(f); return () => this.subs[ch].delete(f); },
+  signal(ch: any) { this.subs[ch].forEach((f: any) => f()); },
 
   async render(el: any) {
     clearInterval(this.timer); cancelAnimationFrame(this.raf); this.el = el;
@@ -863,86 +667,46 @@ const Live: Dict = {
     }
   },
   build(el: any) {
-    const g = this.g, S = g.S, B = g.side.B.t, R = g.side.R.t, sc = this.score(S);
-    const info = `${S.series.bo > 1 ? $.Season.tag(S.series, S.game) : '단판'} · ${S.official ? '공식 경기' : S.scrim ? '스크림' : '연습 경기'}`;
+    const g = this.g;
     // 중계 화면 (2026-12-11 개편, LCK 옵저버 화면 분석 기준): 경기 화면(지도)이 화면 전체, 카메라가 장면을 따라간다
     //   위: 가운데 점수판(드래곤 · 바론 · 포탑 · 골드 · 킬) + 경기 시간 · 세트 칸 / 양 끝: 오브젝트 타이머
     //   양옆 가장자리: 얇은 선수 카드 5장씩 / 아래 띠: 선택 선수 상세 · 블루 선수 캠 · 정보 카드(점수표 · 이야깃거리 · 골드 흐름) · 레드 선수 캠 · 미니맵
     //   한타 중에는 아래 띠의 캠 · 정보 카드를 내려 화면을 넓힌다. 바론 버프 중에는 파워플레이, 억제기가 깨지면 재생성 타이머
-    el.innerHTML = `
-      <div class="lv-full lv4"><div class="lv-wrap"><div class="lv-bc">
-        <div class="lv-view"><div class="lv-map"><div class="lv-zoom"><img class="lv-bg" src="assets/map/rift.webp" alt=""><svg class="lv-svg" viewBox="0 0 100 100" preserveAspectRatio="none">${this.structures()}</svg><div class="lv-camps"></div><div class="lv-objs"></div></div></div><canvas class="lv-cv"></canvas><div class="lv-feed"></div></div>
-        <div class="lv-top">
-          <div class="lv-sb">
-            <div class="lv-tm b">${$.G.team(B, 'sm')}<b>${$.UI.esc(B.short)}</b><span class="lv-sp b" title="세트 승리">${this.pips(sc.B, sc.need, 'b')}</span></div>
-            <div class="lv-st b"><span class="dr" title="드래곤"></span><span class="bn" title="바론"></span><span class="tw" title="부순 포탑"></span><span class="gd" title="팀 골드"></span><b class="lv-k"></b></div>
-            <div class="lv-vs">${this.ico('kills', 'sw')}</div>
-            <div class="lv-st r"><b class="lv-k"></b><span class="gd" title="팀 골드"></span><span class="tw" title="부순 포탑"></span><span class="bn" title="바론"></span><span class="dr" title="드래곤"></span></div>
-            <div class="lv-tm r"><span class="lv-sp r" title="세트 승리">${this.pips(sc.R, sc.need, 'r')}</span><b>${$.UI.esc(R.short)}</b>${$.G.team(R, 'sm')}</div>
-          </div>
-          <div class="lv-sb2"><span class="lv-dr b"></span><em class="lv-clock"></em><span class="lv-dr r"></span></div>
-        </div>
-        <div class="lv-corner l"><div class="lv-otm top"></div><div class="lv-cbar">${$.MatchLock.on() ? '' : '<button class="lv-btn lv-exit" title="밴픽 화면으로">✕</button>'}<small class="lv-info">${$.UI.esc(info)}</small></div></div>
-        <div class="lv-corner r"><div class="lv-otm drag"></div><div class="lv-cbar">
-          <button class="lv-btn lv-pause" title="일시정지">❚❚</button>
-          <div class="seg lv-speed">${this.SPEEDS.map((s: any) => `<button class="${this.speed === s ? 'on' : ''}" data-s="${s}">${s}x</button>`).join('')}</div>
-          <button class="lv-btn lv-skip" title="남은 경기를 바로 계산">결과로</button>
-          <button class="lv-btn lv-kda${this.kdaOn ? ' on' : ''}" title="점수표: KDA · CS · 골드 · 아이템 (단축키 Tab)">KDA</button>
-          <details class="lv-opt"><summary class="lv-btn" title="보기 설정">보기 ▾</summary><div class="lv-optbox">
-            <label>화면</label><div class="seg lv-camm" title="자동 카메라: 싸움 · 오브젝트 · 선수를 따라가며 확대합니다. 전체 지도: 협곡 전체를 한 화면에">${[['auto', '자동 카메라'], ['manual', '수동'], ['map', '전체 지도']].map(([m, n]: any) => `<button class="${this.camMode === m ? 'on' : ''}" data-c="${m}">${n}</button>`).join('')}</div>
-            <label>배율</label><div class="seg lv-zf" title="카메라 확대 배율 (자동 · 수동 카메라). 수동 카메라는 끌어서 옮기고, 휠 · 두 손가락으로 확대합니다">${this.ZF.map(([v, n]: any) => `<button class="${this.zf === v ? 'on' : ''}" data-z="${v}">${n}</button>`).join('')}</div>
-            <label>진행</label><div class="seg lv-mode" title="하이라이트: 평소에는 빠르게 넘기고, 교전 · 오브젝트 · 순간이동 때는 느리게 보여 줍니다">${[['hl', '하이라이트'], ['full', '전체 보기']].map(([m, n]: any) => `<button class="${this.mode === m ? 'on' : ''}" data-m="${m}">${n}</button>`).join('')}</div>
-            <label>시야</label><div class="seg lv-vis" title="시야 보기: 와드와 시야가 닿는 곳. 한 팀을 고르면 그 팀이 못 보는 곳은 어둡게, 안 보이는 상대는 숨깁니다">${[['off', '끄기'], ['all', '양 팀'], ['B', B.short], ['R', R.short]].map(([m, n]: any) => `<button class="${this.vmode === m ? 'on' : ''}" data-v="${m}">${$.UI.esc(n)}</button>`).join('')}</div>
-            <span class="lv-vispct"></span>
-          </div></details>
-        </div></div>
-        <div class="lv-side b"></div><div class="lv-side r"></div>
-        <div class="lv-inh b"></div><div class="lv-inh r"></div>
-        <div class="lv-kfeed"></div>
-        <div class="lv-capbar"><div class="lv-cap"></div><button class="lv-btn lv-dopen" title="지난 해설 · 오브젝트 기록">해설 기록</button></div>
-        <div class="lv-drawer${this.drawer ? ' on' : ''}">
-          <div class="seg lv-tabs">${[['comm', '해설'], ['evs', '기록']].map(([v, n]: any) => `<button class="${(this.tab || 'comm') === v ? 'on' : ''}" data-tab="${v}">${n}</button>`).join('')}<button class="lv-dclose" title="닫기">✕</button></div>
-          <div class="lv-feedbox t-${this.tab || 'comm'}"><div class="lv-evs"></div><div class="lv-comm"></div></div>
-        </div>
-        <div class="lv-bot">
-          <div class="lv-sel"></div>
-          <div class="lv-pcam b"></div>
-          <div class="lv-card"></div>
-          <div class="lv-pcam r"></div>
-          <div class="lv-mini"><canvas></canvas></div>
-        </div>
-        <div class="lv-kdabox${this.kdaOn ? ' on' : ''}"></div>
-        <div class="lv-over"></div>
-      </div></div></div>`;
-    $.$('.lv-dopen', el).onclick = () => { this.drawer = !this.drawer; $.$('.lv-drawer', el).classList.toggle('on', this.drawer); const c = $.$('.lv-comm', el); c.scrollTop = c.scrollHeight; };
-    $.$('.lv-dclose', el).onclick = () => { this.drawer = false; $.$('.lv-drawer', el).classList.remove('on'); };
-    $.$('.lv-tabs', el).onclick = (e: any) => { const b = e.target.closest('button[data-tab]'); if (!b) return; this.tab = b.dataset.tab; try { localStorage.setItem('lm27.lvtab', this.tab); } catch (x: any) {} $.$$('.lv-tabs button[data-tab]', el).forEach((x: any) => x.classList.toggle('on', x === b)); $.$('.lv-feedbox', el).className = 'lv-feedbox t-' + this.tab; const c = $.$('.lv-comm', el); c.scrollTop = c.scrollHeight; };
-    $.$('.lv-speed', el).onclick = (e: any) => { const b = e.target.closest('button'); if (!b) return; this.acc = this.acc * this.speed / +b.dataset.s; this.speed = +b.dataset.s; try { localStorage.setItem('lm27.lvspeed', String(this.speed)); } catch (x: any) {} $.$$('.lv-speed button', el).forEach((x: any) => x.classList.toggle('on', x === b)); };
-    $.$('.lv-mode', el).onclick = (e: any) => { const b = e.target.closest('button'); if (!b) return; this.mode = b.dataset.m; try { localStorage.setItem('lm27.lvmode', this.mode); } catch (x: any) {} $.$$('.lv-mode button', el).forEach((x: any) => x.classList.toggle('on', x === b)); };
-    $.$('.lv-camm', el).onclick = (e: any) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c === 'manual' && this.camMode !== 'manual') { const z = this.zm || { x: 50, y: 50, s: 1.3 }; this.cm = { x: z.x, y: z.y, s: Math.max(1, z.s / (this.zf || 1)) }; } this.camMode = b.dataset.c; $.$('.lv-view', el).classList.toggle('lv-manual', this.camMode === 'manual'); try { localStorage.setItem('lm27.lvcam', this.camMode); } catch (x: any) {} $.$$('.lv-camm button', el).forEach((x: any) => x.classList.toggle('on', x === b)); this.fit(); };
-    const setKda = (on: any) => { this.kdaOn = on; try { localStorage.setItem('lm27.lvkda', on ? '1' : ''); } catch (x: any) {} $.$('.lv-kda', el).classList.toggle('on', on); const bx = $.$('.lv-kdabox', el); bx.classList.toggle('on', on); if (on) bx.innerHTML = this.boardHTML(g); };
-    $.$('.lv-kda', el).onclick = () => setKda(!this.kdaOn); $.$('.lv-kdabox', el).onclick = () => setKda(false);
+    $.Rift.init(); this.sc = this.score(g.S);
+    this.acc = 0; this.pk = 1; this.zm = null; this.cf = null; this.cardAt = 0; this.graph = null; this.capQ = []; this.capSeen = g.comm.length; this.capUntil = 0; this.capShow = null; this.kill = null; this.paused = false; this.skipping = false; this.pauseText = '';
+    this.feedSeen = Math.max(this.feedSeen, g.feed.length); this.banners = []; this.bannerOn = false; this.playing = !g.over;
+    this.update(); showLive(el, g); this.manualCam(el);
     if (this._kdaKey) window.removeEventListener('keydown', this._kdaKey);
-    this._kdaKey = (e: any) => { if (e.key !== 'Tab' || !this.el || !document.body.contains(this.el) || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return; e.preventDefault(); setKda(!this.kdaOn); }; window.addEventListener('keydown', this._kdaKey);
-    $.$('.lv-zf', el).onclick = (e: any) => { const b = e.target.closest('button'); if (!b) return; this.zf = +b.dataset.z; try { localStorage.setItem('lm27.lvzoom', String(this.zf)); } catch (x: any) {} $.$$('.lv-zf button', el).forEach((x: any) => x.classList.toggle('on', x === b)); };
-    this.manualCam(el);
-    $.$('.lv-vis', el).onclick = (e: any) => { const b = e.target.closest('button'); if (!b) return; this.vmode = b.dataset.v; try { localStorage.setItem('lm27.lvvis', this.vmode); } catch (x: any) {} $.$$('.lv-vis button', el).forEach((x: any) => x.classList.toggle('on', x === b)); };
-    $.$('.lv-pause', el).onclick = (e: any) => { if (g.over) return; this.playing = !this.playing; const b = e.target.closest('button'); b.textContent = this.playing ? '❚❚' : '▶'; b.title = this.playing ? '일시정지' : '계속'; b.classList.toggle('on', !this.playing); };
-    // 결과로: 남은 경기를 한 번에 계산하면 0.5~1초 멈춰서, 프레임마다 10ms씩 나눠 계산 (결과는 같음)
-    $.$('.lv-skip', el).onclick = () => {
-      if (g.skipped) return; this.playing = false; g.skipped = true; const b = $.$('.lv-skip', el); if (b) { b.disabled = true; b.textContent = '계산 중…'; }
-      const done = () => { this.feedSeen = g.feed.length; this.banners = []; this.capQ = []; this.capSeen = g.comm.length; this.acc = 1e9; this.draw(); this.finish(); };
-      const run = () => { const t = performance.now(); while (!g.over && performance.now() - t < 10) $.Sim.step(g); if (g.over) done(); else requestAnimationFrame(run); };
-      run();
-    };
-    const ex = $.$('.lv-exit', el); if (ex) ex.onclick = () => { this.playing = false; $.Router.go('match-draft'); };
-    // 미니맵을 누르면 카메라를 그 자리로 (자동 카메라는 6초 뒤 다시 장면을 따라간다)
-    $.$('.lv-mini canvas', el).onclick = (e: any) => { const r = e.target.getBoundingClientRect(); if (this.camMode === 'manual') { const m = this.cm ||= { x: 50, y: 50, s: 1.3 }; m.x = (e.clientX - r.left) / r.width * 100; m.y = (e.clientY - r.top) / r.height * 100; return; } this.cf = { x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100, s: 1.15, kind: 'user', at: performance.now(), hold: performance.now() + 6000 }; };
-    this.feedSeen = Math.max(this.feedSeen, g.feed.length); this.banners = []; this.bannerOn = false;
+    this._kdaKey = (e: any) => { if (e.key !== 'Tab' || !this.el || !document.body.contains(this.el) || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return; e.preventDefault(); this.setKda(!this.kdaOn); }; window.addEventListener('keydown', this._kdaKey);
     this.fit(); this._fit ||= (() => { if (this.el && document.body.contains(this.el)) this.fit(); }); window.removeEventListener('resize', this._fit); window.addEventListener('resize', this._fit);
-    this.acc = 0; this.pk = 1; this.zm = null; this.cf = null; this.cardAt = 0; this.capQ = []; this.capSeen = g.comm.length; this.capUntil = 0;
-    this.playing = !g.over; this.draw(); this.animate();
+    this.animate();
     if (g.over) this.finish();
+  },
+  // ---------- 단추 ----------
+  keep(key: any, v: any) { try { localStorage.setItem(key, v); } catch (x: any) {} },
+  setDrawer(on: any) { this.drawer = on; this.signal('ctl'); },
+  pickTab(v: any) { this.tab = v; this.keep('lm27.lvtab', v); this.signal('ctl'); },
+  setSpeed(v: any) { this.acc = this.acc * this.speed / v; this.speed = v; this.keep('lm27.lvspeed', String(v)); this.signal('ctl'); },
+  setOpt(k: any, v: any, key: any) { this[k] = v; this.keep(key, String(v)); this.signal('ctl'); },   // zf 배율 · mode 진행 · vmode 시야
+  setCam(v: any) {
+    if (v === 'manual' && this.camMode !== 'manual') { const z = this.zm || { x: 50, y: 50, s: 1.3 }; this.cm = { x: z.x, y: z.y, s: Math.max(1, z.s / (this.zf || 1)) }; }
+    this.camMode = v; $.$('.lv-view', this.el).classList.toggle('lv-manual', v === 'manual'); this.keep('lm27.lvcam', v); this.fit(); this.signal('ctl');
+  },
+  setKda(on: any) { this.kdaOn = on; this.keep('lm27.lvkda', on ? '1' : ''); this.signal('ctl'); },
+  togglePause() { if (this.g.over) return; this.playing = !this.playing; this.paused = !this.playing; this.signal('ctl'); },
+  // 결과로: 남은 경기를 한 번에 계산하면 0.5~1초 멈춰서, 프레임마다 10ms씩 나눠 계산 (결과는 같음)
+  skip() {
+    const g = this.g; if (g.skipped) return; this.playing = false; g.skipped = true; this.skipping = true; this.signal('ctl');
+    const done = () => { this.feedSeen = g.feed.length; this.banners = []; this.capQ = []; this.capSeen = g.comm.length; this.acc = 1e9; this.draw(); this.finish(); };
+    const run = () => { const t = performance.now(); while (!g.over && performance.now() - t < 10) $.Sim.step(g); if (g.over) done(); else requestAnimationFrame(run); };
+    run();
+  },
+  exit() { this.playing = false; $.Router.go('match-draft'); },
+  // 미니맵을 누르면 카메라를 그 자리로 (자동 카메라는 6초 뒤 다시 장면을 따라간다)
+  miniTap(e: any) {
+    const r = e.target.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 100, y = (e.clientY - r.top) / r.height * 100;
+    if (this.camMode === 'manual') { Object.assign(this.cm ||= { x: 50, y: 50, s: 1.3 }, { x, y }); return; }
+    this.cf = { x, y, s: 1.15, kind: 'user', at: performance.now(), hold: performance.now() + 6000 };
   },
   camMode: (() => { try { return localStorage.getItem('lm27.lvcam') || 'auto'; } catch (e: any) { return 'auto'; } })(),   // auto 자동 카메라 · manual 수동(끌기 · 휠 · 두 손가락) · map 전체 지도
   ZF: [[.85, '작게'], [1, '기본'], [1.2, '크게'], [1.45, '아주 크게']],
@@ -982,17 +746,6 @@ const Live: Dict = {
     const mc = this.el.querySelector('.lv-mini canvas');
     if (mc) { const box = mc.parentNode, s = Math.max(60, Math.min(box.clientWidth, box.clientHeight) - 8); mc.style.width = mc.style.height = s + 'px'; mc.width = mc.height = Math.round(s * d); this.ms = s; this.mctx = mc.getContext('2d'); }
     this._zk = null;
-  },
-  structures() {
-    $.Rift.init();
-    const out: any[] = [];
-    ['B', 'R'].forEach((k: any) => ['top', 'mid', 'bot'].forEach((l: any) => {
-      $.Rift.TOWER[k][l].forEach((n: any, i: any) => { const [x, y] = $.Rift.pos(n); out.push(`<circle class="tw ${k.toLowerCase()}" data-tw="${k}-${l}-${i}" cx="${x}" cy="${y}" r="1.25"/>`); });
-      const [x, y] = $.Rift.INHIB[k][l]; out.push(`<circle class="ih ${k.toLowerCase()}" data-ih="${k}-${l}" cx="${x}" cy="${y}" r="1.4"/>`);
-    }));
-    // 쌍둥이 포탑
-    ['B', 'R'].forEach((k: any) => [0, 1].forEach((ti: any) => { const [x, y] = $.Rift.twin(k, ti); out.push(`<circle class="tw ${k.toLowerCase()}" data-nt="${k}-${ti}" cx="${x}" cy="${y}" r="1.1"/>`); }));
-    return out.join('');
   },
   // 한 틱(경기 1초) = 실제 0.1초 / 배속 (1배속 = 경기 10초가 실제 1초). 화면 프레임마다 시간을 쌓고, 한 틱이 차면 그 프레임에서 바로 다음 틱을 계산한다
   TICK: 100,
@@ -1120,7 +873,7 @@ const Live: Dict = {
   },
   // 자막 해설: 맵 아래쪽에 한 줄씩. 선수 이름이 나오면 그 선수 사진, 아니면 중계진 표시
   caption(now: any) {
-    const g = this.g, box = this.el && this.el.querySelector('.lv-cap'); if (!box) return;
+    const g = this.g;
     for (; this.capSeen < g.comm.length; this.capSeen++) this.capQ.push(g.comm[this.capSeen]);
     // 지나간 장면 자막은 버린다: 오래 묵은 말(배속이 빠를수록 여유를 더 준다), 이미 결과가 뒤따라 나온 '위험해요' 콜
     const gt = g.t, keep = Math.max(10, 3 * this.speed), rd = Math.pow(this.speed, .3), URG = (c: any) => $.Lines.URGENT.includes(c.key);   // 키로 (문장이 바뀌어도 그대로)
@@ -1131,12 +884,10 @@ const Live: Dict = {
     if (now < this.capUntil && !behind) return;
     const c = this.capQ.shift();
     if (!c && now < this.capUntil + 900) return;   // 다음 말이 없으면 조금 더 남겨 두었다가 내린다
-    if (!c && box.closest('.lv3')) return;   // 중계 배치: 아래 띠에 자리가 있으니 다음 말이 나올 때까지 마지막 줄을 그대로 둔다
-    if (!c) { if (box.firstChild && !box.firstChild.classList.contains('out')) { box.firstChild.classList.add('out'); this.capCur = null; setTimeout(() => { if (box.firstChild && box.firstChild.classList.contains('out')) box.innerHTML = ''; }, 220); } return; }
+    if (!c) { if (this.capShow && !this.capShow.out) { this.capShow = { ...this.capShow, out: true }; this.capCur = null; this.signal('cap'); setTimeout(() => { if (this.capShow && this.capShow.out) { this.capShow = null; this.signal('cap'); } }, 220); } return; }
     this.capCur = c; this.capShown = now;
     const p = g.pl.filter((x: any) => x.name && x.name.length >= 2 && c.text.includes(x.name)).sort((a: any, b: any) => c.text.indexOf(a.name) - c.text.indexOf(b.name))[0];
-    const who = c.by || $.Sim.voice(g, c.who) || '', face = p && p.p.photo ? `<img class="${p.side === 'B' ? 'b' : 'r'}" src="${p.p.photo}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<i class=&quot;${c.who}&quot;>${$.UI.esc(who.slice(0, 1))}</i>'">` : p ? `<span class="${p.side === 'B' ? 'b' : 'r'}">${$.SoloQ.ic(p.c)}</span>` : `<i class="${c.who}">${$.UI.esc(who.slice(0, 1))}</i>`;
-    box.innerHTML = `<div class="lv-cap-in ${c.who}">${face}<div><b>${$.UI.esc(who)}</b><p>${$.UI.esc(c.text)}</p></div></div>`;
+    this.capShow = { n: this.capN = (this.capN || 0) + 1, c, p, who: c.by || $.Sim.voice(g, c.who) || '' }; this.signal('cap');
     this.capUntil = now + Math.max(3200, Math.min(5600, 1800 + c.text.length * 65)) / rd;   // 글자 수만큼 읽을 시간
   },
   // 맵 위 챔피언 · 효과를 캔버스 한 장에 그린다 (프레임마다). f = 이번 틱의 진행도 0~1
@@ -1689,138 +1440,27 @@ const Live: Dict = {
     }
   },
   draw() {
-    const g = this.g, el = this.el; if (!el || !document.body.contains(el) || !el.querySelector('.lv-wrap')) return;
-    const gb = $.Sim.gold(g, 'B'), gr = $.Sim.gold(g, 'R'), now = performance.now();
-    // 값이 바뀔 때만 DOM에 쓴다 (같은 값을 다시 써도 레이아웃을 다시 계산하게 됨)
-    const tx = (n: any, v: any) => { if (n && n._t !== (v = String(v))) { n._t = v; n.textContent = v; } }, sw = (n: any, w: any) => { if (n && n._w !== w) { n._w = w; n.style.width = w; } };
-    const set = (sel: any, html: any, root: any = el) => { const n = typeof sel === 'string' ? $.$(sel, root) : sel; if (n && n._h !== html) { n._h = html; n.innerHTML = html; } };   // 내용이 바뀔 때만 다시 그린다
-    if (this.kdaOn) set('.lv-kdabox', `<div class="hd"><b>점수표</b><small>KDA · CS · 골드 차이 · 아이템 — 누르면 닫힘</small></div>${this.boardHTML(g)}`);
-    const esc = $.UI.esc, sh = (k: any) => esc(g.side[k].t.short);
-    // ── 위 점수판: 드래곤 · 바론 · 포탑 · 골드 · 킬 (레드는 거울 배치) ──
-    ['B', 'R'].forEach((k: any) => {
-      const s = g.side[k], o = $.Sim.other(k), st = $.$('.lv-st.' + k.toLowerCase(), el); if (!st) return;
-      tx($.$('.lv-k', st), s.kills); set($.$('.gd', st), `${this.ico('icon_gold')}${((k === 'B' ? gb : gr) / 1000).toFixed(1)}K`);
-      set($.$('.tw', st), `${this.ico('tower')}${g.side[o].down}`); set($.$('.bn', st), `${this.ico('baron')}${s.baron || 0}`); set($.$('.dr', st), `${this.ico('dragon_infernal')}${s.drag.length}`);
-      // 시간 줄 양옆: 먹은 드래곤 속성 (영혼이면 강조)
-      set('.lv-dr.' + k.toLowerCase(), (k === 'B' ? s.drag : s.drag.slice().reverse()).map((d: any) => `<i title="${d[0]} 드래곤">${this.ico(d[1])}</i>`).join('') + (s.drag.length >= 4 ? '<b class="soul" title="드래곤 영혼">영혼</b>' : ''));
-    });
-    tx($.$('.lv-clock', el), $.Sim.clock(g.t));
-    const vis = g.vis || {}; set('.lv-vispct', `시야 장악 <b class="b">${sh('B')} ${vis.B || 0}%</b> · <b class="r">${sh('R')} ${vis.R || 0}%</b> · 와드 ${(g.wards || []).filter((w: any) => w.side === 'B').length}:${(g.wards || []).filter((w: any) => w.side === 'R').length}`);
-    // ── 양 끝 오브젝트 타이머: 왼쪽 = 위쪽 둥지(유충 → 전령 → 바론), 오른쪽 = 드래곤. 살아 있으면 LIVE. 바론 버프 중이면 왼쪽이 파워플레이 ──
-    const tm = (o: any) => { const ob = g.obj[o]; if (!ob || !ob.at || (ob.until && g.t >= ob.until)) return null; return $.Sim.objUp(g, o) ? 'LIVE' : $.Sim.clock(Math.max(0, ob.at - g.t)); };
+    if (!this.el || !document.body.contains(this.el) || !this.el.querySelector('.lv-wrap')) return;
+    this.update(); this.signal('draw');
+  },
+  // 화면에 보일 것 고르기: 파워플레이 · 가운데 알림 · 카메라가 보는 선수 · 정보 카드
+  update() {
+    const g = this.g, now = performance.now();
+    // 바론 버프 중인 팀: 버프를 얻은 때의 골드(g0)를 기억해 그 뒤로 번 골드를 보여 준다
     const ppK = ['B', 'R'].find((k: any) => (g.side[k].baronUntil || 0) > g.t);
-    if (ppK) {
-      const pp = (this._pp && this._pp.k === ppK && this._pp.until === g.side[ppK].baronUntil) ? this._pp : (this._pp = { k: ppK, until: g.side[ppK].baronUntil, g0: $.Sim.gold(g, ppK) });
-      set('.lv-otm.top', `<div class="lv-pp ${ppK === 'B' ? 'b' : 'r'}"><b>${sh(ppK)}</b><em>${$.Sim.clock(Math.max(0, pp.until - g.t))}</em>${this.ico('baron')}<span>+${Math.round($.Sim.gold(g, ppK) - pp.g0).toLocaleString()} G</span></div><small class="lv-pps">BARON POWER PLAY</small>`);
-    } else {
-      const ups = (g.t < 1185 ? ['grubs', 'herald'] : []).concat(g.t >= 840 ? ['baron'] : []).map((o: any) => [o, tm(o)]).filter((x: any) => x[1]);
-      set('.lv-otm.top', ups.map(([o, t]: any) => `<span class="lv-ot ${t === 'LIVE' ? 'live' : ''}" title="${$.Sim.OBJ[o]}">${this.ico($.Sim.ICON[o])}<b>${t}</b></span>`).join(''));
-    }
-    { const n = g.side.B.drag.length + g.side.R.drag.length, el2 = $.Sim.elder(g), t = tm('drag'), ic = el2 ? 'dragon_elder' : g.dragSeq[Math.min(n, 2)][1];
-      set('.lv-otm.drag', t ? `<span class="lv-ot ${t === 'LIVE' ? 'live' : ''}" title="${el2 ? '장로 드래곤' : g.dragSeq[Math.min(n, 2)][0] + ' 드래곤'}"><b>${t}</b>${this.ico(ic)}</span>` : ''); }
-    // ── 지도 위 오브젝트 · 정글 캠프 ──
-    set('.lv-objs', ['drag', 'grubs', 'herald', 'baron'].filter((o: any) => $.Sim.objUp(g, o)).map((o: any) => {
-      const [x, y] = $.Rift.pos($.Sim.PIT[o]), n = g.side.B.drag.length + g.side.R.drag.length;
-      const el2 = o === 'drag' && $.Sim.elder(g), ic = el2 ? 'dragon_elder' : o === 'drag' ? g.dragSeq[Math.min(n, 2)][1] : $.Sim.ICON[o], nm = el2 ? '장로 드래곤' : o === 'drag' ? `${g.dragSeq[Math.min(n, 2)][0]} 드래곤` : $.Sim.OBJ[o];
-      const ob = g.obj[o], pr = ob.prog || {}, hp = Math.max(0, 1 - Math.max(pr.B || 0, pr.R || 0) / $.Sim.objNeed(g, o)), who = (pr.B || 0) >= (pr.R || 0) ? 'b' : 'r';
-      return `<div class="lv-obj ${o}" style="left:${x}%;top:${y}%" title="${nm}">${this.ico(ic)}<i class="lv-ohp ${hp < 1 ? who : ''}"><b style="width:${(hp * 100).toFixed(0)}%"></b></i>${o === 'grubs' ? `<em class="lv-ogn">${ob.left ?? 3}</em>` : ''}</div>`;
-    }).join(''));
-    if (g.camps) set('.lv-camps', Object.entries(g.camps).map(([k, c]: any) => {
-      const [x, y] = $.Rift.pos(k), left = Math.ceil(c.at - g.t), up = left <= 0;
-      return `<div class="lv-camp ${c.n} ${up ? 'up' : 'dn'}" style="left:${x}%;top:${y}%" title="${this.CAMP_KO[c.n]}${up ? '' : ` · ${$.Sim.clock(left)} 뒤`}">${this.campIco(c.n)}${up ? '' : `<em>${left >= 60 ? $.Sim.clock(left) : left}</em>`}</div>`;
-    }).join(''));
-    ['B', 'R'].forEach((k: any) => ['top', 'mid', 'bot'].forEach((l: any) => {
-      $.Rift.TOWER[k][l].forEach((n: any, i: any) => { const c = el.querySelector(`[data-tw="${k}-${l}-${i}"]`), dn = g.side[k].thp[l][i] <= 0; if (c && c._dn !== dn) { c._dn = dn; c.classList.toggle('down', dn); } });
-      const ih = el.querySelector(`[data-ih="${k}-${l}"]`); if (ih) ih.classList.toggle('down', !g.side[k].inhib[l]);
-    }));
-    ['B', 'R'].forEach((k: any) => g.side[k].ntp.forEach((h: any, ti: any) => { const c = el.querySelector(`[data-nt="${k}-${ti}"]`); if (c) c.classList.toggle('down', h <= 0); }));
-    // ── 양옆 선수 카드 (얇게): 이름 · 소환사 주문 · 초상화(레벨 · 궁극기 · 부활 시간) · 체력 · 자원 ──
-    if (!el.querySelector('.lv-pc')) ['B', 'R'].forEach((k: any) => {
-      $.$('.lv-side.' + k.toLowerCase(), el).innerHTML = g.pl.filter((p: any) => p.side === k).map((p: any) => `
-        <div class="lv-pc" data-i="${g.pl.indexOf(p)}">
-          <small class="nm"><em>${sh(k)}</em> ${esc(p.name)}</small>
-          <div class="row"><div class="ss"></div><div class="pic">${$.SoloQ.ic(p.c)}<i class="lv"></i><em class="rs"></em><b class="ult" title="궁극기"></b></div></div>
-          <div class="bar hp"><i></i><b></b></div><div class="bar mp"><i></i></div>
-        </div>`).join('');
-    });
-    const ultUp = (p: any) => p.lvl >= 6 && g.t >= Math.max(p.ultAt || 0, (p.cd2 || {}).R || 0);
-    $.$$('.lv-pc', el).forEach((row: any) => {
-      const p = g.pl[row.dataset.i], dd = !!p.dead; if (row._dd !== dd) { row._dd = dd; row.classList.toggle('dead', dd); }
-      tx(row.querySelector('.lv'), p.lvl); tx(row.querySelector('.rs'), p.dead ? Math.max(0, Math.ceil(p.dead - g.t)) : '');
-      const u = row.querySelector('.ult'), uc = 'ult' + (p.lvl < 6 ? ' no' : ultUp(p) ? ' up' : ''); if (u.className !== uc) u.className = uc;
-      const shv = p.sh && p.sh.until > g.t ? p.sh.v : 0, hs = Math.max(1, p.hp + shv);
-      sw(row.querySelector('.hp i'), (Math.max(0, p.hp) / hs * 100).toFixed(1) + '%'); sw(row.querySelector('.hp b'), (shv / hs * 100).toFixed(1) + '%');
-      const mpb = row.querySelector('.mp'), rs = this.res(g, p), mv = rs ? '' : 'hidden'; if (mpb._v !== mv) { mpb._v = mv; mpb.style.visibility = mv; }
-      if (rs) { const cl = 'bar mp ' + rs[1]; if (mpb.className !== cl) mpb.className = cl; sw(mpb.firstChild, Math.round(Math.max(0, Math.min(1, rs[0])) * 100) + '%'); if (mpb.title !== rs[2]) mpb.title = rs[2]; }
-      const pic = row.querySelector('.pic img'), src = this.picOf(p); if (pic && pic.getAttribute('src') !== src) { pic.src = src; row.classList.toggle('mega', p.form === 'M'); }
-      const ssb = row.querySelector('.ss'); if (p.ss && typeof $.Spells !== 'undefined') { const sk = p.ss.map((s: any) => s + ':' + Math.max(0, Math.ceil(((p.ssCd || {})[s] || 0) - g.t))).join(','); if (ssb.dataset.k !== sk) { ssb.dataset.k = sk; ssb.innerHTML = p.ss.map((s: any) => { const r = Math.max(0, Math.ceil(((p.ssCd || {})[s] || 0) - g.t)); return `<span class="${r ? 'cd' : ''}" title="${$.Spells.KO[s]}"><img src="${$.Spells.icon(s)}" alt="">${r ? `<b>${r}</b>` : ''}</span>`; }).join(''); } }
-    });
-    // ── 억제기 재생성 타이머: 억제기를 잃은 팀 쪽, 선수 카드 아래 ──
-    ['B', 'R'].forEach((k: any) => { const s = g.side[k], ire = s.ire || {}, any = ['top', 'mid', 'bot'].some((l: any) => !s.inhib[l]);
-      set('.lv-inh.' + k.toLowerCase(), any ? `<b>INHIBITOR</b>${['top', 'mid', 'bot'].map((l: any) => { const left = !s.inhib[l] && ire[l] ? Math.max(0, ire[l] - g.t) : 0; return `<div class="${left ? 'on' : ''}"><span>${$.Sim.laneKo(l)}</span><em>${$.Sim.clock(left)}</em></div>`; }).join('')}` : ''); });
-    // ── 킬 피드: 미니맵 위, 최근 사건 몇 개 (경기 시간 25초 동안) ──
-    set('.lv-kfeed', g.feed.filter((f: any) => g.t - f.t <= 25).slice(-4).map((f: any) => f.obj
-      ? `<div class="lv-kf ${f.side === 'B' ? 'b' : 'r'}">${$.G.team(g.side[f.side].t, 'xs')}<b>${sh(f.side)}</b>${this.ico(f.icon)}<em>${esc(f.txt || '')}</em></div>`
-      : `<div class="lv-kf ${f.killer.side === 'B' ? 'b' : 'r'}">${$.SoloQ.ic(f.killer.c)}<b>${esc(f.killer.name)}</b>${this.ico('kills', 'sw')}${$.SoloQ.ic(f.victim.c)}<em>${esc(f.victim.name)}</em></div>`).join(''));
+    if (ppK && !(this._pp && this._pp.k === ppK && this._pp.until === g.side[ppK].baronUntil)) this._pp = { k: ppK, until: g.side[ppK].baronUntil, g0: $.Sim.gold(g, ppK) };
+    this.pp = ppK ? this._pp : null;
     for (; this.feedSeen < g.feed.length; this.feedSeen++) this.banners.push(g.feed[this.feedSeen]);
     this.banner();
-    // ── 아래 띠: 선택 선수(카메라가 보는 선수) 상세 ──
     const z = this.zm || { x: 50, y: 50 }, cf = this.cf, alive = g.pl.filter((p: any) => !p.dead);
     let sel = cf && cf.kind === 'solo' && g.pl[cf.pi];
     if (!sel || sel.dead) sel = (alive.length ? alive : g.pl).slice().sort((a: any, b: any) => $.Sim.dist(a.pos, [z.x, z.y]) - $.Sim.dist(b.pos, [z.x, z.y]))[0];
     if (sel !== this.selP && (!this.selAt || now - this.selAt > 2500 || !this.selP || this.selP.dead)) { this.selP = sel; this.selAt = now; }
-    sel = this.selP;
-    const sb = $.$('.lv-sel', el);
-    if (sb && sel) {
-      if (sb._p !== sel) { sb._p = sel; sb._h = null;
-        sb.innerHTML = `<div class="hd ${sel.side === 'B' ? 'b' : 'r'}"><em>${sh(sel.side)}</em><b>${esc(sel.name)}</b><span>${esc($.Sim.cn(sel))}</span></div>
-          <div class="mid"><div class="pic">${$.SoloQ.ic(sel.c)}<i class="lv"></i></div><div class="bars"><div class="bar hp"><i></i><span></span></div><div class="bar mp"><i></i><span></span></div></div></div>
-          <div class="sts"></div><div class="sk"></div>`; }
-      const cs = typeof $.CStats !== 'undefined' && $.CStats.now(sel), mhp = cs ? cs.maxHP : 0, rs = this.res(g, sel);
-      tx($.$('.lv', sb), sel.lvl); sw($.$('.hp i', sb), (Math.max(0, sel.hp) * 100).toFixed(1) + '%'); tx($.$('.hp span', sb), mhp ? `${Math.round(Math.max(0, sel.hp) * mhp)} / ${Math.round(mhp)}` : `${Math.round(sel.hp * 100)}%`);
-      const mb = $.$('.mp', sb); if (rs) { const cl = 'bar mp ' + rs[1]; if (mb.className !== cl) mb.className = cl; sw(mb.firstChild, Math.round(Math.max(0, Math.min(1, rs[0])) * 100) + '%'); tx($.$('span', mb), rs[1] === 'mp' ? `${Math.round(sel.mpCur)} / ${Math.round(sel.mpMax)}` : rs[2]); } else { sw(mb.firstChild, '0%'); tx($.$('span', mb), ''); }
-      set($.$('.sts', sb), cs ? `<span title="공격력">⚔ ${Math.round(cs.ad)}</span><span title="방어력">🛡 ${Math.round(cs.arm)}</span><span title="공격 속도">» ${cs.as.toFixed(2)}</span><span title="주문력">✦ ${Math.round(cs.ap)}</span><span title="마법 저항력">◈ ${Math.round(cs.mr)}</span><span title="이동 속도">➜ ${Math.round(cs.ms * (sel.msF || 1))}</span>` : '');
-      const ch = $.Champions.byId[sel.c] || {}, kit = g.v3 && typeof $.Sim3 !== 'undefined' ? $.Sim3.kit(sel) : [], cd = sel.cd2 || {};
-      const sk = ['Q', 'W', 'E', 'R'].map((k: any) => { const kk = kit.find((x: any) => x.key === k), sp = (ch.spells || []).find((x: any) => x.key === k) || {}, ic = (kk && kk.icon) || sp.icon || '', left = Math.max(0, Math.ceil((k === 'R' ? Math.max(cd.R || 0, sel.ultAt || 0) : cd[k] || 0) - g.t)), off = k === 'R' && sel.lvl < 6;
-        return `<span class="${off ? 'off' : left ? 'cd' : ''}" title="${esc(sp.name || k)}">${ic ? `<img src="${ic}" alt="">` : ''}<i>${k}</i>${left && !off ? `<b>${left}</b>` : ''}</span>`; }).join('')
-        + (sel.ss || []).map((s: any) => { const r = Math.max(0, Math.ceil(((sel.ssCd || {})[s] || 0) - g.t)); return `<span class="ss ${r ? 'cd' : ''}" title="${$.Spells.KO[s]}"><img src="${$.Spells.icon(s)}" alt="">${r ? `<b>${r}</b>` : ''}</span>`; }).join('');
-      set($.$('.sk', sb), sk);
-    }
-    // ── 선수 캠: 지금 보는 라인의 맞상대 둘 (선수 사진, 없으면 이니셜) ──
-    ['B', 'R'].forEach((k: any) => {
-      const p = sel && g.pl.find((q: any) => q.side === k && q.role === sel.role); const cam = $.$('.lv-pcam.' + k.toLowerCase(), el); if (!cam || !p) return;
-      if (cam._p === p) return; cam._p = p;
-      const ini = `<div class="lv-cam-empty">${esc((p.name || '?')[0])}</div>`;
-      cam.innerHTML = `${p.p.photo ? `<img src="${p.p.photo}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='${ini.replace(/"/g, '&quot;')}'">` : ini}<b>${esc(p.name.toUpperCase())}</b><small>${$.G.pos(p.role)}${esc($.Sim.cn(p))}</small>`;
-    });
-    // ── 가운데 정보 카드: 점수표(10명) → 이야깃거리 → 골드 흐름을 12초씩 번갈아 ──
-    if (!this.cardAt || now - this.cardAt > 12000) { this.cardAt = now; this.cardN = ((this.cardN ?? -1) + 1) % 3; this.story = this.cardN === 1 ? this.pickStory(g) : null; if (this.cardN === 1 && !this.story) this.cardN = 2; }
-    const card = $.$('.lv-card', el);
-    if (card) {
-      const mode = this.cardN === 0 ? 'board' : this.cardN === 1 ? 'story' : 'graph'; if (card._m !== mode) { card._m = mode; card.className = 'lv-card ' + mode; card._h = null; }
-      if (mode === 'board') set(card, this.boardHTML(g));
-      else if (mode === 'story') {
-        // 선수가 주인공인 이야기(노데스 · 딜량 · 연승)는 선수 사진, 챔피언 이야기(상성 · 드래곤)는 챔피언 그림. 사진이 없거나 안 뜨면 챔피언 그림으로
-        const s = this.story, sp = `assets/champions/splash/${s.c}.webp`, ph = s.pp && s.pp.p && s.pp.p.photo;
-        const art = ph ? `<img class="ph" src="${ph}" alt="" referrerpolicy="no-referrer" onerror="this.className='sp';this.onerror=null;this.src='${sp}'">` : `<img class="sp" src="${sp}" alt="">`;
-        set(card, `<div class="lv-story ${s.side || ''}"><div class="art">${art}</div><div class="tx"><em>${esc(s.tag)}</em><b>${esc(s.main)}</b>${s.rec ? `<strong class="rec">${s.rec[0]}<small>승</small> ${s.rec[1]}<small>패</small></strong>` : ''}${s.sub ? `<span>${esc(s.sub)}</span>` : ''}</div></div>`); }
-      else if (g.t % 10 === 0 || !card._h || g.over) {
-        const lh = (g._lh ||= []); if (!lh.length || g.t - lh[lh.length - 1][0] >= 20 || g.over) { if (!lh.length || lh[lh.length - 1][0] !== g.t) lh.push([g.t, $.Sim.lead(g, 'B')]); }
-        const T = Math.max(1500, g.t), M = Math.max(3000, ...lh.map((x: any) => Math.abs(x[1]))), px = (t: any) => (t / T * 100).toFixed(1), py = (v: any) => (20 - v / M * 18).toFixed(1);
-        const pts = lh.map(([t, v]: any) => `${px(t)},${py(v)}`).join(' '), area = `0,20 ${pts} ${px(lh[lh.length - 1][0])},20`, lead = $.Sim.lead(g, 'B');
-        const dots = g.ev.filter((e: any) => /drag|baron|elder/.test(e.kind) || /드래곤|바론/.test(e.txt)).map((e: any) => `<circle cx="${px(e.t)}" cy="${e.side === 'B' ? 3 : 37}" r="1.6" class="${e.side === 'B' ? 'b' : 'r'}"></circle>`).join('');
-        set(card, `<div class="lv-graph"><div class="lv-graph-h"><span>골드 차이</span><b class="${lead >= 0 ? 'b' : 'r'}">${lead >= 0 ? sh('B') : sh('R')} +${(Math.abs(lead) / 1000).toFixed(1)}K</b></div><svg viewBox="0 0 100 40" preserveAspectRatio="none"><line x1="0" y1="20" x2="100" y2="20" class="mid"/><clipPath id="lvgB"><rect x="0" y="0" width="100" height="20"/></clipPath><clipPath id="lvgR"><rect x="0" y="20" width="100" height="20"/></clipPath><polygon points="${area}" class="ab" clip-path="url(#lvgB)"/><polygon points="${area}" class="ar" clip-path="url(#lvgR)"/><polyline points="${pts}" class="ln"/>${dots}</svg></div>`);
-      }
-    }
-    // 골드 흐름 기록은 카드가 안 보일 때도 쌓는다
-    { const lh = (g._lh ||= []); if (!lh.length || g.t - lh[lh.length - 1][0] >= 20) lh.push([g.t, $.Sim.lead(g, 'B')]); }
-    set('.lv-evs', g.ev.slice(-7).reverse().map((e: any) => `<div class="lv-ev ${e.side === 'B' ? 'b' : 'r'}"><span>${$.Sim.clock(e.t)}</span>${this.ico(e.icon)}<b>${sh(e.side)}</b> ${esc(e.txt)}</div>`).join('') || '<p class="cr-dim">오브젝트·포탑 기록</p>');
-    const comm = $.$('.lv-comm', el);
-    if (comm.dataset.n != g.comm.length) {
-      comm.dataset.n = g.comm.length;
-      comm.innerHTML = g.comm.slice(-30).map((c: any) => `<div class="lv-line ${c.who}"><span>${$.Sim.clock(c.t)}</span><b>${esc(c.by || $.Sim.voice(g, c.who))}</b><p>${esc(c.text)}</p></div>`).join('');
-      comm.scrollTop = comm.scrollHeight;
-    }
+    // 가운데 정보 카드: 점수표(10명) → 이야깃거리 → 골드 흐름을 12초씩 번갈아
+    if (!this.cardAt || now - this.cardAt > 12000) { this.cardAt = now; this.cardN = ((this.cardN ?? -1) + 1) % 3; this.graph = null; this.story = this.cardN === 1 ? this.pickStory(g) : null; if (this.cardN === 1 && !this.story) this.cardN = 2; }
+    const lh = (g._lh ||= []), last = lh.length ? lh[lh.length - 1][0] : -1, redraw = this.cardN === 2 && (g.t % 10 === 0 || !this.graph || g.over);
+    if (!lh.length || g.t - last >= 20 || (redraw && g.over && last !== g.t)) lh.push([g.t, $.Sim.lead(g, 'B')]);   // 골드 흐름 기록은 카드가 안 보일 때도 쌓는다
+    if (redraw) this.graph = { t: g.t, lead: $.Sim.lead(g, 'B'), lh: lh.slice(), ev: g.ev.filter((e: any) => /drag|baron|elder/.test(e.kind) || /드래곤|바론/.test(e.txt)) };
   },
   // 정보 카드 이야깃거리: 경기에서 실제로 일어난 일 중 하나 (연승 · 노데스 · 딜량 1위 · 드래곤 경쟁 · 상성)
   pickStory(g: any) {
@@ -1840,21 +1480,17 @@ const Live: Dict = {
   // 가운데 알림: 처치 · 오브젝트를 하나씩 1.6초 (한꺼번에 많이 밀리면 최근 것만)
   banner() {
     if (this.bannerOn || !this.el) return;
-    const box = this.el.querySelector('.lv-feed'); if (!box) return;
     if (this.banners.length > 3) this.banners = this.banners.slice(-2);
-    const f = this.banners.shift(); if (!f) { box.innerHTML = ''; return; }
-    const g = this.g; this.bannerOn = true;
-    box.innerHTML = f.obj
-      ? `<div class="lv-kill obj ${f.side === 'B' ? 'b' : 'r'}">${$.G.team(g.side[f.side].t, 'sm')}<span><b>${$.UI.esc(g.side[f.side].t.short)}</b> ${$.UI.esc(f.txt)}</span>${this.ico(f.icon, 'lg')}</div>`
-      : `<div class="lv-kill ${f.killer.side === 'B' ? 'b' : 'r'}">${$.SoloQ.ic(f.killer.c)}<span><b>${$.UI.esc(g.side[f.killer.side].t.short)} ${$.UI.esc(f.killer.name)}</b> ${f.first ? '퍼스트 블러드!' : '처치'} <b>${$.UI.esc(g.side[f.victim.side].t.short)} ${$.UI.esc(f.victim.name)}</b></span>${$.SoloQ.ic(f.victim.c)}</div>`;
+    const f = this.banners.shift(); if (!f) { if (this.kill) { this.kill = null; this.signal('feed'); } return; }
+    this.bannerOn = true; this.kill = f; this.killN = (this.killN || 0) + 1; this.signal('feed');
     setTimeout(() => { this.bannerOn = false; this.banner(); }, 1600);
   },
   finish() {
-    const g = this.g, w = g.side[g.over.win], el = this.el, S = g.S;
+    const g = this.g, el = this.el, S = g.S;
     if (!el || !document.body.contains(el) || !el.querySelector('.lv-over')) return;
     const game = S.series.games.find((x: any) => x.game === S.game); if (game && !game.result) game.result = $.Season.gameResult(g);
     const plan = ($.App.state.plans || {})[S.series.key]; if (plan) plan.series = S.series;
-    const my = $.App.state.teamId, sc = this.score(S), over = $.Season.seriesOver(S.series), set2 = (q: any, h: any) => { const n = $.$(q, el); if (n) n.innerHTML = h; };
+    const over = $.Season.seriesOver(S.series);
     if (over && S.official) { if (typeof $.Act !== 'undefined') $.Act._direct = 1; try { $.Season.recordSeries(S.series.key, S.series); } finally { if (typeof $.Act !== 'undefined') $.Act._direct = 0; } }
     if (S.us && g.over.win === S.us && !g.skipped && typeof $.Music !== 'undefined') $.Music.victory(over && !S.scrim ? 'match' : 'set');   /* 결과로 건너뛴 경기는 승리 음악 없음 */   // 승리 음악 (세트 · 매치)
     if (over && S.scrim) $.Scrim.finish(S.scrim, S.series);
@@ -1862,39 +1498,19 @@ const Live: Dict = {
     if (!over) $.Locker.prepare(S, g);
     // 세트마다 진행을 바로 남긴다: 시리즈 중간에 페이지가 다시 읽혀도 '이어하기'로 라커룸부터 이어진다 (스크림 끝은 Scrim.finish가 저장)
     if (!(over && S.scrim)) try { $.SaveSystem.keep(true); } catch (e: any) { console.warn('[live] 저장', e); }
-    // 상단 매치 스코어 갱신
-    set2('.lv-sp.b', this.pips(sc.B, sc.need, 'b')); set2('.lv-sp.r', this.pips(sc.R, sc.need, 'r'));
-    const mine = w.t.id === my, us = S.teams.B === my ? 'B' : 'R', them = us === 'B' ? 'R' : 'B';
-    $.$('.lv-over', el).innerHTML = `<div class="lv-res ${mine ? 'win' : 'lose'}"><small>${$.Sim.clock(g.t)}${S.series.bo > 1 ? ` · ${S.game}${S.series.fixed ? '판' : '세트'}` : ''}</small><b>${mine ? 'VICTORY' : 'DEFEAT'}</b><span>${$.G.team(w.t, 'sm')} ${$.UI.esc(w.t.name)} 승리 · 킬 ${g.side.B.kills} : ${g.side.R.kills}</span>
-      ${S.series.fixed ? `<span class="lv-series">스크림 ${S.game}/${S.series.fixed}판 · ${$.UI.esc(g.side[us].t.short)} ${sc[us]}승 ${sc[them]}패${over ? ` · 스크림 종료 — ${sc[us] > sc[them] ? '우세' : sc[us] < sc[them] ? '열세' : '동률'}` : ''}</span>` : S.series.bo > 1 ? `<span class="lv-series">매치 스코어 ${$.UI.esc(g.side[us].t.short)} ${sc[us]} : ${sc[them]} ${$.UI.esc(g.side[them].t.short)}${over ? ' · 경기 종료' : ''}</span>` : ''}
-      <div class="lv-mvp">${$.SoloQ.ic(g.over.mvp.c)}<div><small>POG</small><b>${$.UI.esc(g.over.mvp.name)}</b><span>${g.over.mvp.k}/${g.over.mvp.d}/${g.over.mvp.a}</span></div></div>
-      <div class="lv-res-btn">${!over ? `<button class="btn-primary lv-next">라커룸으로 → <small class="lv-cd"></small></button>` : `<button class="btn-primary lv-back">${S.official || S.scrim ? '계속' : '닫기'}</button>`}${!over ? '<button class="btn-ghost lv-stay">결과 더 보기</button>' : ''}</div></div>`;
-    clearInterval(this._cd);
+    this.sc = this.score(S); this.signal('draw');   // 점수판 세트 칸
     // 다음 세트 전에 라커룸 회의 (진영 선택 · 밴 방향 · 선수에게 한마디)
-    const next = () => { clearInterval(this._cd); $.Router.go('match-locker'); };
-    const bk = $.$('.lv-back', el);
-    if (bk) bk.onclick = () => { if (S.official || S.scrim) $.App.state.draft = null; $.Router.go(S.official ? 'portal-overview' : S.scrim ? 'training-scrims' : 'match-draft'); };
-    const nx = $.$('.lv-next', el);
-    if (nx) {
-      nx.onclick = next;
-      // FM처럼 잠시 뒤 다음 세트 밴픽으로 자동으로 넘어간다 (결과 더 보기를 누르면 멈춘다)
-      let left = 8; const cd = $.$('.lv-cd', el); cd.textContent = `(${left})`;
-      this._cd = setInterval(() => { if (!document.body.contains(nx)) { clearInterval(this._cd); return; } left--; cd.textContent = `(${left})`; if (left <= 0) next(); }, 1000);
-      $.$('.lv-stay', el).onclick = (e: any) => { clearInterval(this._cd); cd.textContent = ''; e.target.remove(); };
-    }
+    showLiveResult($.$('.lv-over', el), g, over, () => $.Router.go('match-locker'),
+      () => { if (S.official || S.scrim) $.App.state.draft = null; $.Router.go(S.official ? 'portal-overview' : S.scrim ? 'training-scrims' : 'match-draft'); });
   },
   empty(el: any) {
     const S = $.App.state.draft, ready = S && S.phase === 'ready' && !(S.series.games.find((x: any) => x.game === S.game) || {}).result;
-    el.innerHTML = `<div class="cr-page">${$.Career.head('경기 관전', '밴픽과 전술을 확정하면 경기를 옵저버 화면으로 볼 수 있습니다.')}
-      <div class="card fx-empty"><b>${ready ? `${$.UI.esc($.Draft.side(S, 'B').short)} vs ${$.UI.esc($.Draft.side(S, 'R').short)} ${S.game}세트 준비 완료` : '관전할 경기가 없습니다'}</b><span>${ready ? '밴픽과 전술이 확정돼 있습니다.' : '경기날에는 계속 버튼이 경기로 바뀝니다. 연습으로 한 판 보려면 아래 버튼을 누르세요.'}</span>
-      <div style="display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap">${ready ? '<button class="btn-primary lv-go">경기 시작</button>' : ''}<button class="${ready ? 'btn-ghost' : 'btn-primary'} lv-quick">빠른 연습 경기 (양 팀 코치 밴픽)</button></div></div></div>`;
-    const go = $.$('.lv-go', el); if (go) go.onclick = () => { this.g = $.Sim.create(S, S.game); this.speed = this.prefSpeed(); this.feedSeen = 0; this.render(el); };
-    $.$('.lv-quick', el).onclick = () => {
+    const watch = (D: any) => { this.g = $.Sim.create(D, D.game); this.speed = this.prefSpeed(); this.feedSeen = 0; this.render(el); };
+    showNoLive(el, ready ? S : null, () => watch(S), () => {
       const my = $.Roster.team(), nm = $.Schedule.next(my.id, $.Clock.today()), opp = (nm && $.Schedule.opponent(nm, my.id)) || $.App.db.teams.find((t: any) => t.league === my.league && t.id !== my.id);
       $.Draft.start({ opp: opp.id, side: 'B', mode: 'delegate', bo: 1 });
-      const D = $.Draft.st(); while (!D.done) $.Draft.aiAct(D); $.Draft.confirm(D);
-      this.g = $.Sim.create(D, D.game); this.speed = this.prefSpeed(); this.feedSeen = 0; this.render(el);
-    };
+      const D = $.Draft.st(); while (!D.done) $.Draft.aiAct(D); $.Draft.confirm(D); watch(D);
+    });
   },
 };
 
@@ -1929,22 +1545,6 @@ Object.assign($.Locker, {
     else if (P.win === 'late') { v = m >= 30 ? (L.won ? 1 : 0) : L.won ? 0 : -1; txt = `${m}분 경기${m >= 30 ? ' — 원하던 후반까지 갔습니다' : ' — 후반까지 못 버텼습니다'}`; }
     const kt = key ? `핵심 ${key.name} 평점 ${key.r.toFixed(1)}${key.r >= 7.5 ? ' — 제 몫을 했습니다' : key.r < 5.5 ? ' — 막혔습니다' : ''}` : '';
     return { n: W.n, v, txt, kt, aggr: ($.Draft.AGGR.find((a: any) => a[0] === P.aggr) || [])[1], custom: P.custom };
-  },
-  report(L: any) {
-    const my = $.Roster.team(), opp = $.Schedule.team(L.oppTeam), m = Math.floor(L.t / 60), s = String(L.t % 60).padStart(2, '0');
-    const mine = L.pl.filter((x: any) => x.side === L.us).sort((a: any, b: any) => $.G.ROLES.indexOf(a.role) - $.G.ROLES.indexOf(b.role)), mvp = mine.slice().sort((a: any, b: any) => b.r - a.r)[0];
-    const star = L.pl.filter((x: any) => x.side === L.them).sort((a: any, b: any) => b.r - a.r)[0];
-    const stat = (l: any, a: any, b: any) => `<div class="l4-st"><b class="${a > b ? 'w' : ''}">${a}</b><span>${l}</span><b class="${b > a ? 'w' : ''}">${b}</b></div>`;
-    const lane = (r: any) => { const v = L.lanes[r] || 0, w = Math.min(50, Math.abs(v) / 120); return `<div class="l4-ln"><span>${$.G.pos(r)}</span><div><i class="${v >= 0 ? 'p' : 'n'}" style="width:${w}%;${v >= 0 ? 'left:50%' : `right:50%`}"></i></div><em class="${v >= 0 ? 'p' : 'n'}">${v >= 0 ? '+' : '−'}${(Math.abs(v) / 1000).toFixed(1)}K</em></div>`; };
-    const P = this.usedPlan(L), pc = P && this.planCheck(L, P);
-    return `
-      <div class="l4-res ${L.won ? 'win' : 'lose'}"><small>${L.game}${L.scrim ? '판' : '세트'} · ${m}:${s}</small><b>${L.won ? '승리' : '패배'}</b><span>${$.UI.esc(my.short)} ${L.kills.us} : ${L.kills.them} ${$.UI.esc(opp.short)}</span></div>
-      <div class="l4-sts">${stat('드래곤', L.drag.us, L.drag.them)}${stat('바론', L.baron.us, L.baron.them)}${stat('포탑', L.towers.us, L.towers.them)}${stat('15분 전 킬', L.early.us, L.early.them)}</div>
-      ${pc ? `<div class="l4-plan ${pc.v > 0 ? 'good' : pc.v < 0 ? 'bad' : ''}"><h5>승리 공식 · ${$.UI.esc(pc.n)}${pc.custom ? ' (세부 수정)' : ''} <em>${pc.v > 0 ? '먹혔다' : pc.v < 0 ? '안 먹혔다' : '반반'}</em></h5><p>${$.UI.esc(pc.txt)}</p>${pc.kt ? `<p>${$.UI.esc(pc.kt)}</p>` : ''}</div>` : ''}
-      <h5 class="l4-h">라인 골드 차이</h5>${['TOP', 'JGL', 'MID', 'BOT', 'SUP'].map(lane).join('')}
-      <h5 class="l4-h">선수 평점</h5>
-      <div class="l4-pls">${mine.map((x: any) => `<div class="l4-pl ${x === mvp ? 'mvp' : ''}">${$.SoloQ.ic(x.c)}<span>${$.G.pos(x.role)}${$.UI.esc(x.name)}${x === mvp ? `<em>${L.won ? 'MVP' : '팀 최고'}</em>` : ''}</span><small>${x.k}/${x.d}/${x.a}</small><b class="${x.r >= 7.5 ? 'hi' : x.r < 5.5 ? 'lo' : ''}">${x.r.toFixed(1)}</b></div>`).join('')}</div>
-      ${star ? `<div class="l4-star">상대 최고: ${$.SoloQ.ic(star.c)} <b>${$.UI.esc(star.name)}</b> ${star.k}/${star.d}/${star.a} · 평점 ${star.r.toFixed(1)}</div>` : ''}`;
   },
   // ---------- 팀 토크 (FM식) ----------
   //   선수마다 상태(자신감 · 집중 · 들뜸 · 무덤덤 · 긴장 · 의기소침 · 투지)가 있고, 감독은 대상(팀 · 라인 · 선수) × 톤 × 메시지를 고른다.
@@ -2039,67 +1639,12 @@ Object.assign($.Locker, {
     const mood = (() => { const c: Dict = {}; mine.forEach((x: any) => { const g = (this.ST as Dict)[T.st[x.id]][2]; c[g] = (c[g] || 0) + 1; }); return c.b || c.w >= 3 ? '분위기가 가라앉아 있습니다' : c.g >= 4 ? '분위기가 좋습니다' : '분위기는 무난합니다'; })();
     return { best, worry, mood };
   },
-  stCard(L: any, x: any) {
-    const T = this.tt(L), s = T.st[x.id], st = (this.ST as Dict)[s], hit = $.Player.find(x.id), ch0 = s !== T.st0[x.id];
-    return `<button class="t4-pc ${T.target === x.id ? 'on' : ''}" data-tg="${x.id}">${hit ? $.G.face(hit.p, 'lk-av') : '<div class="lk-av">?</div>'}
-      <div class="t4-nm">${$.G.pos(x.role)}<b>${$.UI.esc(x.name)}</b><small>평점 ${x.r.toFixed(1)}</small></div>
-      <span class="t4-st ${st[2]}">${ch0 ? `<s>${(this.ST as Dict)[T.st0[x.id]][0]}</s> → ` : ''}${st[0]}</span>
-      ${T.line[x.id] ? `<p>“${$.UI.esc(T.line[x.id])}”</p>` : '<p class="e">아직 아무 말도 안 했습니다</p>'}<i class="t4-n">${'●'.repeat(Math.min(3, T.n[x.id] || 0))}</i></button>`;
-  },
-  talkHtml(L: any) {
-    const T = this.tt(L), mine = L.pl.filter((x: any) => x.side === L.us).sort((a: any, b: any) => $.G.ROLES.indexOf(a.role) - $.G.ROLES.indexOf(b.role)), A = this.advise(L), sc = L.sc;
-    const solo = !['team', 'top', 'mid', 'bot'].includes(T.target) && T.target, msgs = this.msgsFor(L, solo);
-    const coachSay = [sc.say[0], ...sc.say.filter((x: any) => x[0] === 'coach').slice(1, 2)].filter(Boolean).map((x: any) => x[1]);
-    return `
-      <div class="t4-coach"><div class="lk-av">${(this.coach().name || '코')[0]}</div><div><small>${$.UI.esc(this.coach().name)} 코치</small>
-        ${coachSay.map((t: any) => `<p>${$.UI.esc(t)}</p>`).join('')}
-        <p class="adv">${A.mood}. ${A.best ? `팀 전체에는 <b>${this.TONES.find((t: any) => t[0] === A.best.tone)![1]}</b> “${$.UI.esc((this.MSG as Dict)[A.best.msg][0])}” 쪽을 권합니다.` : ''}${A.worry ? ` ${$.UI.esc(A.worry.name)} 선수는 ${(this.ST as Dict)[T.st[A.worry.id]][0]} 상태라 따로 챙기는 게 좋겠습니다.` : ''}</p></div></div>
-      <div class="t4-cards">${mine.map((x: any) => this.stCard(L, x)).join('')}</div>
-      <div class="t4-comp">
-        <div class="t4-row"><span>누구에게</span><div class="seg t4-tg">${[['team', '팀 전체'], ['top', '탑 · 정글'], ['mid', '미드'], ['bot', '바텀']].map(([v, n]: any) => `<button class="${T.target === v ? 'on' : ''}" data-tg="${v}">${n}</button>`).join('')}${solo ? `<button class="on" data-tg="${solo}">${$.UI.esc((mine.find((x: any) => x.id === solo) || {}).name || '')}</button>` : '<button disabled>선수 카드를 눌러 한 명에게</button>'}</div></div>
-        <div class="t4-row"><span>어떻게</span><div class="seg t4-tone">${this.TONES.map(([v, n]: any) => `<button class="${T.tone === v ? 'on' : ''}" data-tone="${v}">${n}</button>`).join('')}</div></div>
-        <div class="t4-row"><span>무슨 말을</span><div class="t4-msgs">${msgs.map((m: any) => `<button class="${A.best && T.target === 'team' && A.best.msg === m && A.best.tone === T.tone ? 'rec' : ''}" data-msg="${m}">${$.UI.esc((this.MSG as Dict)[m][solo ? 1 : 0])}</button>`).join('')}</div></div>
-      </div>`;
-  },
-  logHtml(L: any) {
-    const T = this.tt(L);
-    return T.log.length ? T.log.map((x: any) => x.who === 'me' ? `<div class="t4-lg me"><small>감독 → ${$.UI.esc(x.to)} · ${$.UI.esc(x.tone || '')}</small><p>${$.UI.esc(x.text)}</p></div>` : `<div class="t4-lg"><small>${$.UI.esc((L.pl.find((p: any) => p.id === x.who) || {}).name || '')} · <i class="t4-st ${(this.ST as Dict)[x.st][2]}">${(this.ST as Dict)[x.st][0]}</i></small><p>${$.UI.esc(x.text)}</p></div>`).join('')
-      : '<p class="cr-dim">아직 한 말이 없습니다. 말을 하지 않아도 다음 세트로 넘어갈 수 있습니다.</p>';
-  },
   async render(el: any) {
     el.innerHTML = '<div class="placeholder-view"><p>라커룸 준비 중…</p></div>';
-    await Promise.all([$.Portal.ready, $.Champions.load(), $.Mastery.load()]);
-    const L = this.st();
-    if (!L) { if ($.MatchLock.on()) return $.Router.go('match-draft'); el.innerHTML = `<div class="cr-page">${$.Career.head('라커룸', '경기 전 라커룸 토크가 없습니다.')}</div>`; return; }
-    this.el = el; L.sc ||= this.script(L); this.tt(L);
-    const my = $.Roster.team(), opp = $.Schedule.team(L.oppTeam), S = $.App.state.draft, sc = S && S.series ? $.Season.seriesScore(S.series) : {}, u = L.scrim ? '판' : '세트';
-    const side = !L.won && !L.scrim;
-    el.innerHTML = `<div class="d2 l4">
-      <header class="d2-top">
-        <div class="d2-tm">${$.G.team(my, 'lg')}<b>${$.UI.esc(my.name)}</b><small>우리</small>${L.bo > 1 ? `<span class="d2-sc">${sc[my.id] || 0}</span>` : ''}</div>
-        <div class="d2-mid"><div class="d2-ev">${L.game}${u} ${L.won ? '승리' : '패배'} 후</div><div class="d2-ph"><span>라커룸 · 팀 토크</span></div></div>
-        <div class="d2-tm r">${L.bo > 1 ? `<span class="d2-sc">${sc[opp.id] || 0}</span>` : ''}<b>${$.UI.esc(opp.name)}</b>${$.G.team(opp, 'lg')}</div>
-      </header>
-      <main class="l4-main">
-        <section class="l4-left">${this.report(L)}</section>
-        <section class="l4-mid t4">${this.talkHtml(L)}</section>
-        <aside class="l4-right"><h4>회의 기록</h4><div class="t4-log">${this.logHtml(L)}</div>
-          ${side ? `<div class="t4-side"><h5>다음 ${u} 진영 (진 팀이 고릅니다)</h5><div class="seg">${[['B', '블루 · 첫 픽'], ['R', '레드 · 마지막 픽']].map(([v, n]: any) => `<button class="${(L.picks.side || 'B') === v ? 'on' : ''}" data-side="${v}">${n}</button>`).join('')}</div></div>` : ''}
-          ${this.subHtml(my, u)}
-          <p class="l4-note">한 말은 숫자로 보이지 않고 다음 ${u} 집중과 사기에 작게 반영됩니다. 같은 선수에게 세 번 넘게 말하면 잔소리로 듣습니다. 다음 ${u} 작전은 전술 화면의 승리 공식에서 정합니다.</p>
-          <div class="t4-go"><button class="btn-ghost lk-skip">코치에게 맡기기</button><button class="btn-primary lk-go">${L.game + 1}${u} 밴픽으로 →</button></div></aside>
-      </main></div>`;
-    const re = () => { const keep = (el.querySelector('.t4-log') || {}).scrollTop; this.render(el).then(() => { const lg = el.querySelector('.t4-log'); if (lg) lg.scrollTop = lg.scrollHeight; }); };
-    el.querySelector('.l4').onclick = (e: any) => {
-      const b = e.target.closest('button'); if (!b || b.disabled) return; const T = this.tt(L);
-      if (b.dataset.tg) { T.target = T.target === b.dataset.tg && !['team', 'top', 'mid', 'bot'].includes(b.dataset.tg) ? 'team' : b.dataset.tg; return re(); }
-      if (b.dataset.tone) { T.tone = b.dataset.tone; return re(); }
-      if (b.dataset.msg) { this.apply(L, b.dataset.msg); return re(); }
-      if (b.dataset.side) { L.picks.side = b.dataset.side; return re(); }
-      if (b.dataset.subin) { const h = $.Player.find(b.dataset.subin); if (h && h.t.id === my.id) { $.Locker.subIn(h.p, L.key); $.UI.toast(`${h.p.name} → 다음 ${u} ${$.G.ROLE_KO[h.p.role]} 출전`); } return re(); }
-      if (b.classList.contains('lk-skip')) return this.finish(true);
-      if (b.classList.contains('lk-go')) return this.finish(false);
-    };
+    await Promise.all([$.Portal.ready, $.Champions.load(), $.Mastery.load()]);   // 새로고침 직후 라커룸으로 바로 올 수 있다
+    const L = this.st(); if (!L && $.MatchLock.on()) return $.Router.go('match-draft');
+    if (L) { L.sc ||= this.script(L); this.tt(L); }
+    showLocker(el, this, L);
   },
   // 교체는 이 시리즈에만: 처음 바꿀 때 원래 주전 지정을 기억해 두고, 시리즈가 끝나면 되돌린다 (Locker.subRestore)
   subIn(p: any, key: any) {
@@ -2114,12 +1659,13 @@ Object.assign($.Locker, {
     $.Squad.apply();
   },
   // 선수 교체 (디스코드 의견): 다음 세트에 뛸 선수를 라커룸에서 바로 바꾼다 — 이 시리즈에만 (끝나면 원래 주전으로) (국제대회는 등록 명단 안에서만)
-  subHtml(my: any, u: any) {
+  //   subRows: [포지션, 지금 나갈 선수, 바꿀 수 있는 선수들] (바꿀 선수가 있는 포지션만)
+  subRows(my: any) {
     const reg = typeof $.Register !== 'undefined' && $.Register.forTeam(my), inReg = (id: any) => !reg || Object.values(reg.starters || {}).includes(id) || (reg.subs || []).includes(id);
-    const line = $.Draft.lineup(my), rows = $.G.ROLES.map((r: any, i: any) => { const cur = line[i], alt = my.players.filter((p: any) => p.role === r && p !== cur && inReg(p.id)); return alt.length ? [r, cur, alt] : null; }).filter(Boolean);
-    if (!rows.length) return '';
-    return `<div class="t4-side l4-sub"><h5>선수 교체 <small>다음 ${u}에 뛸 선수 · 이 시리즈에만</small></h5>${rows.map(([r, cur, alt]: any) => `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0">${$.G.pos(r)}<b style="font-size:13px">${cur ? $.UI.esc(cur.name) : '공석'}</b><span class="cr-dim" style="font-size:12px">→</span>${alt.map((p: any) => `<button class="btn-ghost sm" data-subin="${p.id}" title="OVR ${p.ovr || '-'}">${$.UI.esc(p.name)} <small>${p.ovr || ''}</small></button>`).join('')}</div>`).join('')}</div>`;
+    const line = $.Draft.lineup(my);
+    return $.G.ROLES.map((r: any, i: any) => { const cur = line[i], alt = my.players.filter((p: any) => p.role === r && p !== cur && inReg(p.id)); return alt.length ? [r, cur, alt] : null; }).filter(Boolean);
   },
+  swapIn(pid: any, L: any, u: any) { const h = $.Player.find(pid); if (h && h.t.id === $.Roster.team().id) { this.subIn(h.p, L.key); $.UI.toast(`${h.p.name} → 다음 ${u} ${$.G.ROLE_KO[h.p.role]} 출전`); } },
   // 다음 세트로: 팀 토크 결과(상태 → 집중 보정 · 사기)를 시리즈에 남기고 밴픽 시작
   finish(skip: any) {
     const L = this.st(); if (!L) return;
@@ -2231,34 +1777,6 @@ const AwardPost: Dict = {
     fmvp: ['FINALS MVP', '파이널 MVP'], coy: ['COACH OF THE YEAR', '올해의 감독'],
   },
   team(id: any) { return (id && $.App.db && ($.App.db.teams.find((t: any) => t.id === id) || ($.Schedule.team && $.Schedule.team(id)))) || null; },
-  logo(t: any, cls: any = 'awp-lg') { return t && t.logo ? `<img class="${cls}" src="${t.logo}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">` : ''; },
-  photo(p: any) {
-    const ini = `<b class="awp-ini">${$.UI.esc((p && p.name || '?').slice(0, 1))}</b>`;
-    return p && p.photo ? `<img src="${p.photo}" alt="" referrerpolicy="no-referrer" loading="lazy" data-fb="${$.UI.esc(ini)}" onerror="this.outerHTML=this.dataset.fb">` : ini;
-  },
-
-  poster(aw: any, size: any = '') {
-    try {
-      const [en, ko] = this.TITLE[aw.k] || ['AWARD', '시상'], Y = aw.y || '';
-      if (aw.k === 'allpro') {
-        const tag = `${(aw.i || 0) + 1}${['ST', 'ND', 'RD'][aw.i || 0]}`;
-        return `<div class="awp awp-team r${(aw.i || 0) + 1} ${size}">
-          <div class="awp-head"><small>${Y} LCK</small><b>ALL-PRO ${tag} TEAM</b></div>
-          <div class="awp-row">${(aw.ids || []).map((id: any, j: any) => {
-            const h = $.Player.find(id), p = h ? h.p : { name: id }, t = this.team(aw.tm && aw.tm[j]) || (h && h.t);
-            return `<div class="awp-p" style="--c:${(t && t.color) || '#334'}"><div class="awp-ph">${this.photo(p)}</div><i>${$.G.ROLE_KO[p.role] || ''}</i><b>${$.UI.esc(p.name)}</b><span>${this.logo(t)}${$.UI.esc(t ? t.short : '')}</span></div>`;
-          }).join('')}</div></div>`;
-      }
-      const t = this.team(aw.tm && aw.tm[0]);
-      if (aw.k === 'coy') {
-        return `<div class="awp awp-one k-coy ${size}" style="--c:${(t && t.color) || '#334'}"><div class="awp-ph awp-tl">${this.logo(t, '') || `<b class="awp-ini">${$.UI.esc(t ? t.short : '?')}</b>`}</div>
-          <div class="awp-txt"><small>${Y} LCK</small><b>${en}</b><strong>${$.UI.esc(aw.label || '')}</strong><span>${$.UI.esc(t ? t.name : '')}</span></div></div>`;
-      }
-      const h = $.Player.find((aw.ids || [])[0]), p = h ? h.p : { name: (aw.ids || [])[0] || '-' }, tt = t || (h && h.t);
-      return `<div class="awp awp-one k-${aw.k} ${size}" style="--c:${(tt && tt.color) || '#334'}"><div class="awp-ph">${this.photo(p)}</div>
-        <div class="awp-txt"><small>${aw.k === 'fmvp' ? $.UI.esc(aw.label || '') : `${Y} LCK`}</small><b>${en}</b><em>${ko}</em><strong>${$.UI.esc(p.name)}</strong><span>${this.logo(tt)}${$.UI.esc(tt ? tt.name : '')}${$.G.ROLE_KO[p.role] ? ` · ${$.G.ROLE_KO[p.role]}` : ''}</span></div></div>`;
-    } catch (e: any) { console.warn('[awardpost]', e); return ''; }
-  },
 
   // ---------- 올프로 투표 ----------
   PTS: [5, 3, 1],
@@ -2289,32 +1807,18 @@ const AwardPost: Dict = {
   st(Y: any) { return (($.Awards.st().apVote ||= {})[Y] ||= {}); },
 
   ballot(Y: any, mid: any) {
-    const R = $.Awards.ranked(Y, 'LCK'), my = $.App.state.teamId, V = this.st(Y), picks: Dict = {};
-    $.G.ROLES.forEach((r: any) => { picks[r] = ((V.mine || {})[r] || []).slice(); });
-    let sent = false;
-    const body = `<div class="apb">
-      <p class="apb-how">포지션마다 최대 3명을 순서대로 누르세요 (1위 5점 · 2위 3점 · 3위 1점). 우리 팀 선수에게도 투표할 수 있습니다. 미디어 20표와 LCK 감독 10표를 합쳐 ${$.Fmt.dayLabel(V.due)}에 발표합니다.</p>
-      ${$.G.ROLES.map((role: any) => `<section class="apb-r" data-r="${role}"><h4>${$.G.ROLE_KO[role]}</h4><div class="apb-list">${this.cands(R, role, 9).slice(0, 6).map((x: any) =>
-        `<button type="button" class="apb-c" data-p="${x.pid}"><i class="apb-n"></i><span class="apb-ph">${this.photo(x.p)}</span><b>${$.UI.esc(x.p.name)}</b><small>${$.UI.esc(x.t.short)} · ${$.UI.esc($.Awards.why(x.pid, Y))}</small></button>`).join('') || '<small class="muted">후보가 없습니다</small>'}</div></section>`).join('')}
-    </div>`;
-    const back = $.UI.modal({ title: `${Y} LCK 올프로 투표`, body, actions: [
-      { label: '나중에', onClick: () => cancel() },
-      { label: '투표 제출', primary: true, onClick: () => {
+    const R = $.Awards.ranked(Y, 'LCK'), V = this.st(Y), picks: Dict = {}, cands: Dict = {};
+    $.G.ROLES.forEach((r: any) => { picks[r] = ((V.mine || {})[r] || []).slice(); cands[r] = this.cands(R, r, 6); });
+    let sent = false; const redraw = () => setTimeout(() => $.Portal.renderMessages && $.Portal.renderMessages(), 50);
+    openBallot({ year: Y, due: V.due, picks, cands }, {
+      submit: () => {
         if ($.G.ROLES.some((r: any) => !picks[r].length)) { $.UI.toast('포지션마다 적어도 1위는 골라 주세요'); return false; }
         sent = true; V.mine = picks; const m = $.Inbox.find(mid); if (m) m.reply = '투표를 제출했습니다. 결과는 발표 날 뉴스로 확인할 수 있습니다.';
-        $.UI.toast('올프로 투표를 제출했습니다'); setTimeout(() => $.Portal.renderMessages && $.Portal.renderMessages(), 50);
-      } },
-    ] });
-    const paint = () => back.querySelectorAll('.apb-r').forEach((sec: any) => { const L = picks[sec.dataset.r]; sec.querySelectorAll('.apb-c').forEach((b: any) => { const i = L.indexOf(b.dataset.p); b.classList.toggle('on', i >= 0); b.querySelector('.apb-n').textContent = i >= 0 ? i + 1 : ''; }); });
-    back.querySelectorAll('.apb-c').forEach((b: any) => b.onclick = () => {
-      const L = picks[b.closest('.apb-r').dataset.r], i = L.indexOf(b.dataset.p);
-      if (i >= 0) L.splice(i, 1); else if (L.length < 3) L.push(b.dataset.p); else $.UI.toast('포지션마다 3명까지 고를 수 있습니다');
-      paint();
+        $.UI.toast('올프로 투표를 제출했습니다'); redraw(); return true;
+      },
+      // 제출하지 않고 닫으면 메시지를 다시 답할 수 있게 되돌린다
+      cancel: () => { if (sent) return; const m = $.Inbox.find(mid); if (m && !m.expired) { m.answered = null; m.done = false; m.reply = ''; } redraw(); },
     });
-    paint();
-    // 제출하지 않고 닫으면 메시지를 다시 답할 수 있게 되돌린다
-    const cancel = () => { if (sent) return; const m = $.Inbox.find(mid); if (m && !m.expired) { m.answered = null; m.done = false; m.reply = ''; } setTimeout(() => $.Portal.renderMessages && $.Portal.renderMessages(), 50); };
-    back.addEventListener('click', (e: any) => { if (e.target === back) cancel(); });
   },
 };
 
@@ -2447,13 +1951,13 @@ export function install9(this: any) {
 const EventPage: Dict = {
   id: null, tab: 'over',
   ev() { return $.Schedule.byEvent && $.Schedule.byEvent[this.id]; },
-  // 탭에서 바로 열면: 우리 팀이 나가는 진행 중 대회 → 다음 대회 → 마지막 대회 (예전에는 탭이 숨겨져 다른 화면을 거쳐야 했다 — 베타 제보)
-  // 대회 고르기 (베타 제보: 다른 화면에서 대회를 연 뒤에는 대회 탭에서 바꿀 방법이 없었다). 이번 · 지난 시즌, 리그별로
-  picker(cur: any) {
+  // 대회 고르기 (베타 제보: 다른 화면에서 대회를 연 뒤에는 대회 탭에서 바꿀 방법이 없었다). 이번 · 지난 시즌, 리그별로: [묶음 이름, 대회들]
+  choices() {
     const Y = $.Schedule.season(), G = [['LCK', 'LCK'], ['INTL', '국제대회'], ['LPL', 'LPL'], ['LEC', 'LEC'], ['LCS', 'LCS']];
     const evs = $.Schedule.events.filter((e: any) => (e.year === Y || e.year === Y - 1) && e.kind !== 'stove' && $.Schedule.all.some((m: any) => m.event === e.id)).sort((a: any, b: any) => b.year - a.year || a.start.localeCompare(b.start));
-    return `<select class="ch-sort ev-pick" aria-label="대회 선택">${[Y, Y - 1].map((y: any) => G.map(([lg, nm]: any) => { const l = evs.filter((e: any) => e.year === y && e.league === lg); return l.length ? `<optgroup label="${y} ${nm}">${l.map((e: any) => `<option value="${e.id}" ${e.id === cur.id ? 'selected' : ''}>${$.UI.esc(e.label)}</option>`).join('')}</optgroup>` : ''; }).join('')).join('')}</select>`;
+    return [Y, Y - 1].flatMap((y: any) => G.map(([lg, nm]: any) => [`${y} ${nm}`, evs.filter((e: any) => e.year === y && e.league === lg)])).filter(([, l]: any) => l.length);
   },
+  // 탭에서 바로 열면: 우리 팀이 나가는 진행 중 대회 → 다음 대회 → 마지막 대회 (예전에는 탭이 숨겨져 다른 화면을 거쳐야 했다 — 베타 제보)
   pick() {
     const my = $.App.state.teamId, t = $.Roster.team(), today = $.Clock.today(), Y = $.Schedule.season();
     const mine = (e: any) => $.Schedule.all.some((m: any) => m.event === e.id && (m.t1 === my || m.t2 === my)) || (e.league === (t && t.league));
@@ -2469,7 +1973,6 @@ const EventPage: Dict = {
   swiss(e: any) { return e.base === 'worlds' || e.base === 'lcs-lockin'; },
   win(m: any) { const r = this.rec(m); return r ? (r.w === 1 ? r.t1 : r.t2) : null; },
   T(id: any) { return $.Schedule.team(id); },
-  tname(id: any, cls: any = '') { const t = this.T(id); return t ? `<span class="fx-team ${cls}">${$.G.team(t, 'xs')}<b>${$.UI.esc(t.short)}</b></span>` : `<span class="fx-team tbd ${cls}"><i class="fx-tbd">?</i><b>미정</b></span>`; },
   // 지난 우승팀: 이 커리어에서 같은 대회의 이전 해 우승
   past(e: any) { return Object.entries($.App.state.champs || {}).filter(([id]: any) => id !== e.id && ($.Schedule.byEvent[id] || {}).base === e.base).map(([id, tid]: any) => [$.Schedule.byEvent[id].year, tid]).sort((a: any, b: any) => b[0] - a[0]); },
   cupGroups(e: any) { if (e.base !== 'lck-cup' || typeof $.CupDraft === 'undefined') return null; try { const d = $.CupDraft.get(e.year); if (!d || !d.A || !d.B) return null; if (!$.CupDraft.v2()) return { '바론 그룹': d.A, '장로 그룹': d.B };
@@ -2484,70 +1987,21 @@ const EventPage: Dict = {
     return `${parts.join(' → ')} · ${bo.map((b: any) => 'Bo' + b).join(' / ')}`;
   },
 
-  async view(el: any) {
-    await $.Portal.ready; await $.Schedule.load();
-    if (!this.ev()) this.id = this.pick();
-    const e = this.ev(); if (!e) { el.innerHTML = '<div class="card fx-empty"><b>대회를 찾을 수 없습니다</b></div>'; return; }
-    const ms = this.matches(), done = ms.filter((m: any) => this.rec(m)), my = $.App.state.teamId, ko = ms.filter((m: any) => this.knock(e, m.tab)), grp = ms.filter((m: any) => !this.knock(e, m.tab));
-    const tabs = [['over', '개요'], ...(grp.length ? [['table', this.swiss(e) ? '스위스' : '순위']] : []), ...(ko.length ? [['bracket', '대진표']] : []), ['games', '일정 · 결과'], ['stats', '선수 통계']];
-    if (!tabs.some((t: any) => t[0] === this.tab)) this.tab = 'over';
-    const state = e.end < $.Clock.today() || (done.length && done.length === ms.length) ? '종료' : e.start <= $.Clock.today() ? '진행 중' : '예정';
-    el.innerHTML = `
-      <div class="cr-page">
-        <div class="card rs-head ev-head">
-          <div class="rs-title"><h2>${$.UI.esc(e.label)} <small class="ev-st ${state === '진행 중' ? 'on' : ''}">${state}</small></h2><span>${$.Schedule.KIND[e.kind][0]} · ${e.start.slice(5).replace('-', '.')} – ${e.end.slice(5).replace('-', '.')} · ${$.UI.esc(this.format(e, ms))}</span></div>
-          <div class="rs-stats"><div><span class="k">치른 경기</span><b>${done.length} / ${ms.length}</b></div>${this.champion(e) ? `<div><span class="k">우승</span><b>${$.UI.esc(this.T(this.champion(e)).short)}</b></div>` : ''}</div>
-        </div>
-        <div class="ch-bar"><div class="seg ev-tabs">${tabs.map(([k, l]: any) => `<button class="${this.tab === k ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div>${this.picker(e)}</div>
-        <div class="ev-body">${this[this.tab](e, ms, { done, ko, grp, my })}</div>
-      </div>`;
-    $.$('.ev-pick', el).onchange = (x: any) => { this.id = x.target.value; this.tab = 'over'; this.view(el); };
-    $.$('.ev-tabs', el).onclick = (x: any) => { const b = x.target.closest('button'); if (!b) return; this.tab = b.dataset.k; this.view(el); };
-    el.onclick = (x: any) => { const r = x.target.closest('[data-mid]'), p = x.target.closest('.ev-body [data-pid]'); if (r && this.rec($.Schedule.all.find((m: any) => m.id === r.dataset.mid))) $.CompResults.report(r.dataset.mid); else if (p) $.Player.open(p.dataset.pid); };
+  async view(el: any) { await $.Portal.ready; await $.Schedule.load(); showEvent(el, this); },
+  // ms: 이 대회의 모든 경기 · done: 치른 경기 · ko: 토너먼트 · group: 그 밖(풀리그 · 스위스)
+  data(e: any) {
+    const ms = this.matches();
+    return { ms, done: ms.filter((m: any) => this.rec(m)), my: $.App.state.teamId, ko: ms.filter((m: any) => this.knock(e, m.tab)), group: ms.filter((m: any) => !this.knock(e, m.tab)) };
   },
-
-  over(e: any, ms: any, { done, my }: any) {
-    const teams = [...new Set(ms.flatMap((m: any) => [m.t1, m.t2]).filter(Boolean))], mine = teams.includes(my);
-    const next = ms.find((m: any) => !this.rec(m) && m.t1 && m.t2), last = [...done].reverse().slice(0, 5);
-    const past = this.past(e);
-    return `<div class="cr-grid">
-      <div class="card"><div class="card-head"><h3>대회 정보</h3></div><ul class="op-notes">
-        <li>기간 <b>${$.Fmt.dayLabel(e.start)} ~ ${$.Fmt.dayLabel(e.end)}</b></li>
-        <li>방식 <b>${$.UI.esc(this.format(e, ms))}</b></li>
-        <li>참가 팀 <b>${teams.length || '미정'}</b>${mine ? ' · <em class="ev-mine">우리 팀 참가</em>' : ''}</li>
-        ${this.champion(e) ? `<li>우승 ${this.tname(this.champion(e))}</li>` : ''}
-        ${past.length ? `<li>역대 우승 (이 커리어) ${past.slice(0, 4).map(([y, t]: any) => `${y} ${this.tname(t)}`).join(' · ')}</li>` : ''}
-      </ul>${(() => { const G2 = this.cupGroups(e); return G2 ? Object.entries(G2).map(([gn, ids]: any) => `<h4 class="op-cap">${gn} <small>주장 ${$.UI.esc((this.T(ids[0]) || {}).short || '')}</small></h4><div class="ev-teams">${ids.map((id: any) => this.tname(id)).join('')}</div>`).join('') : teams.length ? `<div class="ev-teams">${teams.map((id: any) => this.tname(id)).join('')}</div>` : ''; })()}</div>
-      <div class="card"><div class="card-head"><h3>최근 결과 · 다음 경기</h3></div>
-        ${last.map((m: any) => this.row(m)).join('') || '<p class="ms-none">아직 치른 경기가 없습니다.</p>'}
-        ${next ? `<h4 class="op-cap">다음 경기</h4>${this.row(next)}` : ''}
-      </div></div>`;
-  },
-  row(m: any) {
-    const r = this.rec(m), t1 = r ? r.t1 : m.t1, t2 = r ? r.t2 : m.t2;
-    return `<div class="fx-row compact cr-row ${r ? 'played' : ''}" ${r ? `data-mid="${m.id}"` : ''}><span class="fx-time num">${m.t.slice(5, 10).replace('-', '.')}</span><div class="fx-vs">${this.tname(t1, 'l' + (r ? (r.w === 1 ? ' cr-win' : ' cr-lose') : ''))}${r ? `<b class="fx-score">${r.s1} : ${r.s2}</b>` : '<i>vs</i>'}${this.tname(t2, 'r' + (r ? (r.w === 2 ? ' cr-win' : ' cr-lose') : ''))}</div></div>`;
-  },
-
-  // 순위 (풀리그 · 그룹) / 스위스는 전적별
-  table(e: any, ms: any, { grp, my }: any) {
+  // 순위 (풀리그 · 그룹 · 스위스): 승 → 패 → 세트 득실
+  rows(group: any) {
     const rows: Dict = {};
-    grp.forEach((m: any) => { const r = this.rec(m); [m.t1, m.t2].forEach((id: any) => { if (id) rows[id] ||= { id, w: 0, l: 0, sw: 0, sl: 0, g: m.group }; }); if (!r) return;
+    group.forEach((m: any) => { const r = this.rec(m); [m.t1, m.t2].forEach((id: any) => { if (id) rows[id] ||= { id, w: 0, l: 0, sw: 0, sl: 0, g: m.group }; }); if (!r) return;
       [[r.t1, r.s1, r.s2, r.w === 1], [r.t2, r.s2, r.s1, r.w === 2]].forEach(([id, a, b, won]: any) => { const x = rows[id] ||= { id, w: 0, l: 0, sw: 0, sl: 0 }; won ? x.w++ : x.l++; x.sw += a; x.sl += b; }); });
-    const L = Object.values(rows).sort((a: any, b: any) => b.w - a.w || a.l - b.l || (b.sw - b.sl) - (a.sw - a.sl));
-    if (this.swiss(e)) {
-      const by: Dict = {}; L.forEach((x: any) => (by[`${x.w}-${x.l}`] ||= []).push(x));
-      return `<div class="ev-swiss">${Object.entries(by).sort((a: any, b: any) => b[0].split('-')[0] - a[0].split('-')[0] || a[0].split('-')[1] - b[0].split('-')[1]).map(([k, l]: any) => { const [w, lo] = k.split('-').map(Number);
-        return `<div class="card ev-sw ${w >= 3 ? 'up' : lo >= 3 ? 'out' : ''}"><div class="card-head"><h3>${k} <small>${w >= 3 ? '진출' : lo >= 3 ? '탈락' : ''}</small></h3></div>${l.map((x: any) => `<div class="ev-swr ${x.id === my ? 'mine' : ''}">${this.tname(x.id)}</div>`).join('')}</div>`; }).join('')}</div>`;
-    }
-    { const G2 = this.cupGroups(e); if (G2) L.forEach((x: any) => { x.g = Object.keys(G2).find((gn: any) => G2[gn].includes(x.id)) || x.g; }); }   // LCK컵: 그룹 드래프트로 나뉜 바론 · 장로 그룹
-    const groups = [...new Set(L.map((x: any) => x.g).filter(Boolean))];
-    const tbl = (list: any) => `<div class="card rs-table-wrap" style="padding:0"><table class="rs-table st-table"><thead><tr><th class="num">#</th><th>팀</th><th class="num">승</th><th class="num">패</th><th class="num">세트 득실</th></tr></thead><tbody>
-      ${list.map((x: any, i: any) => `<tr class="${x.id === my ? 'mine' : ''}"><td class="num"><b>${i + 1}</b></td><td>${this.tname(x.id)}</td><td class="num">${x.w}</td><td class="num">${x.l}</td><td class="num ${x.sw - x.sl > 0 ? 'good' : x.sw - x.sl < 0 ? 'bad' : ''}">${x.sw - x.sl > 0 ? '+' : ''}${x.sw - x.sl}</td></tr>`).join('')}</tbody></table></div>`;
-    return groups.length > 1 ? groups.map((gn: any) => `<h4 class="op-cap">${$.UI.esc(gn)}</h4>${tbl(L.filter((x: any) => x.g === gn))}`).join('') : tbl(L);
+    return Object.values(rows).sort((a: any, b: any) => b.w - a.w || a.l - b.l || (b.sw - b.sl) - (a.sw - a.sl));
   },
-
-  // 대진표: 라운드(탭)마다 한 열, 날짜순
-  bracket(e: any, ms: any, { ko, my }: any) {
+  // 대진표: 라운드(탭)마다 한 열 + 승자조 · 패자조 표시
+  bracket(e: any, ko: any) {
     const cols: any[] = [];
     ko.forEach((m: any) => { let c = cols.find((x: any) => x.tab === m.tab); if (!c) cols.push(c = { tab: m.tab, ms: [], t: m.t }); c.ms.push(m); });
     // 열 순서: 라운드 번호 → 결승은 맨 끝 (예전에는 첫 경기 날짜순이라 4라운드 승자조 결승이 3라운드 패자조보다 앞에 왔다)
@@ -2562,22 +2016,7 @@ const EventPage: Dict = {
       const byT = [...ko].sort((a: any, b: any) => a.t.localeCompare(b.t)), last = byT.length - 1;
       byT.forEach((m: any, i: any) => { if (i < last) side.set(m.id, low[i] ? '패자조' : '승자조'); });
     }
-    return `<div class="ev-bracket">${cols.map((c: any) => `<div class="ev-col"><h4>${$.UI.esc($.G.tab(c.tab))}</h4>${c.ms.map((m: any) => {
-      const r = this.rec(m), t1 = r ? r.t1 : m.t1, t2 = r ? r.t2 : m.t2, w = this.win(m), seed = (m.seeds || []).length ? m.seeds : null;
-      const line = (id: any, s: any, k: any) => `<div class="ev-bt ${w ? (w === id ? 'w' : 'l') : ''} ${id && id === my ? 'mine' : ''}">${id ? this.tname(id) : `<span class="fx-team tbd"><i class="fx-tbd">?</i><b>${seed ? `${seed[k]}번 시드` : '미정'}</b></span>`}<b class="num">${r ? s : ''}</b></div>`;
-      return `<div class="ev-match cr-row ${r ? 'played' : ''}" ${r ? `data-mid="${m.id}"` : ''}><small>${m.t.slice(5, 10).replace('-', '.')} · Bo${m.bo}${side.has(m.id) ? ` · <b class="ev-side ${side.get(m.id) === '패자조' ? 'lo' : 'up'}">${side.get(m.id)}</b>` : ''}</small>${line(t1, r && r.s1, 0)}${line(t2, r && r.s2, 1)}</div>`;
-    }).join('')}</div>`).join('')}</div>`;
-  },
-  games(e: any, ms: any) {
-    let last = '';
-    return `<div class="fx-list">${ms.map((m: any) => { const d = m.t.slice(0, 10), h = d !== last ? `<h3 class="fx-month">${$.Fmt.dayLabel(d)} · ${$.UI.esc($.G.tab(m.tab))}</h3>` : ''; last = d; return h + this.row(m); }).join('')}</div>`;
-  },
-  stats(e: any) {
-    const rows = typeof $.PStats !== 'undefined' ? $.PStats.rows([e.id]) : [], mx = Math.max(0, ...rows.map((r: any) => r.g)), L = rows.filter((r: any) => r.g >= Math.max(1, mx * .4));
-    if (!L.length) return '<div class="card fx-empty"><b>아직 기록이 없습니다</b></div>';
-    const top = (k: any, l: any, f: any) => `<div class="card"><div class="card-head"><h3>${l}</h3></div>${[...L].sort((a: any, b: any) => b[k] - a[k]).slice(0, 5).map((r: any, i: any) => `<div class="cr-pog" data-pid="${r.pid}"><span class="num">${i + 1}</span>${r.t ? $.G.team(r.t, 'xs') : ''}<b>${$.UI.esc(r.p.name)}</b><span class="num">${f(r[k])}</span></div>`).join('')}</div>`;
-    return `<div class="ev-tops">${top('rat', '평점', (v: any) => v.toFixed(1))}${top('kda', 'KDA', (v: any) => v.toFixed(1))}${top('pog', 'POG', (v: any) => v + '회')}${top('dpm', 'DPM', (v: any) => Math.round(v))}${top('kp', '킬 관여', (v: any) => Math.round(v * 100) + '%')}${top('cspm', 'CS/분', (v: any) => v.toFixed(1))}</div>
-      <p class="cr-dim" style="margin-top:8px">전체 순위는 <a href="#match-stats">경기 → 선수 통계</a>에서 볼 수 있습니다.</p>`;
+    return { cols, side };
   },
 
   // ---------- 경기 당일 프리뷰 ----------
@@ -2629,94 +2068,25 @@ const MetaView: Dict = {
     return out;
   },
   flat() { const m: Dict = {}; Object.entries(this.roleTiers()).forEach(([r, L]: any) => L.forEach((x: any) => { m[x.c + '@' + r] = x.t; })); return m; },
+  nm(c: any) { return ($.Champions.byId[c] || {}).name || c; },
   ic(c: any, t: any) { const ch = $.Champions.byId[c]; return ch ? `<img src="${ch.icon}" alt="" loading="lazy"${t ? ` title="${$.UI.esc(t)}"` : ''}>` : ''; },
-  nm(c: any) { return ($.Champions.byId[c] || { name: c }).name; },
-  pct(a: any, b: any) { return b ? Math.round(a / b * 1000) / 10 + '%' : '-'; },
-  // ---------- 상태 바 ----------
-  bar() {
-    const S = $.Patch.st(), st = $.Patch.state(), last = S.list.at(-1), since = last ? $.Fmt.daysBetween(last.date, $.Clock.today()) : null, nx = S.next;
-    const chip = (cls: any, t: any) => `<span class="mv-chip ${cls}">${t}</span>`;
-    return `<div class="card mv-bar">
-      <div class="mv-cur"><small>현재 패치</small><b>${$.UI.esc($.Patch.cur())}</b>${last ? `<span>${$.Fmt.dayLabel(last.date)} 적용${last.big ? ' · 프리시즌' : ''}</span>` : '<span>시즌 기본 메타</span>'}</div>
-      <div class="mv-chips">
-        ${since != null && since < 12 ? chip('warm', `메타 정립 중 · ${since}일째`) : chip('', '메타 안정')}
-        ${st.wLock ? chip('lock', `월즈 패치 — ${$.UI.esc(st.wLock.name)} 종료까지 고정`) : st.lock ? chip('lock', `${$.UI.esc(st.lock.short || st.lock.name)} 기간 패치 고정`) : ''}
-        ${nx ? `<button class="mv-chip next" data-pv="1">다음 패치 ${$.UI.esc(nx.v)} · D-${$.Fmt.daysBetween($.Clock.today(), nx.date)} · 예고 보기</button>` : st.next && !st.wLock ? chip('', `다음 패치 D-${st.days}${st.next.worlds ? ' (월즈 패치)' : ''}`) : st.wLock ? '' : chip('', '올해 패치 끝')}
-        ${chip('iq', `분석력 ${Math.round($.Meta2.iq($.Roster.team()) * 100)}`)}
-      </div></div>`;
-  },
-  // ---------- 티어 ----------
-  tierTab() {
-    const T = this.roleTiers(), snap = $.Meta2.st().snap || {}, R: Dict = { S: 0, A: 1, B: 2, C: 3 };
-    return `<p class="mv-note">우리 팀(코칭스태프 · 분석관)이 보는 지금 메타입니다. 실제 강도보다 늦게 따라가며, 분석력이 높을수록 빨리 맞춥니다.</p><p class="mv-note"><small>▲▼: 지난 패치 직전과 비교</small></p>
-      <div class="mv-tiers">${$.G.ROLES.map((r: any) => `<div class="mv-role"><h4>${$.G.pos(r, true)} ${$.G.ROLE_KO[r]}</h4>${['S', 'A', 'B', 'C'].map((tr: any) => { const L = T[r].filter((x: any) => x.t === tr); return L.length ? `<div class="mv-trow"><i class="mt-tier t${tr}">${tr}</i><div class="mv-ics">${L.map((x: any) => { const p = snap[x.c + '@' + r], d = p ? R[p] - R[tr] : 0; return `<span class="mv-ic${x.hot ? ' hot' : ''}${x.sec ? ' sec' : ''}" title="${$.UI.esc(this.nm(x.c))}${x.sec ? ' — 우리만 아는 숨은 카드' : x.hot ? ' — 떠오르는 픽' : ''}">${this.ic(x.c)}${d ? `<em class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'}</em>` : ''}${x.hot ? '<em class="fire">🔥</em>' : ''}${x.sec ? '<em class="fire">🔒</em>' : ''}</span>`; }).join('')}</div></div>` : ''; }).join('')}</div>`).join('')}</div>`;
-  },
-  // ---------- 기록 ----------
-  recTab() {
-    const my = $.Roster.team(); this.lg ||= ['LCK', 'LPL', 'LEC', 'LCS'].includes(my && my.league) ? my.league : 'LCK';
-    const { games, list } = $.Meta2.table(this.lg, this.scope), f = this.role === 'ALL' ? list : list.filter((x: any) => x.role === this.role);
-    const key = ({ pb: (x: any) => x.p + x.b, p: (x: any) => x.p, b: (x: any) => x.b, w: (x: any) => x.p >= 3 ? x.w / x.p : -1, n: (x: any) => x.p } as Dict)[this.sort];
-    const rows = f.sort((a: any, b: any) => key(b) - key(a)).slice(0, 40), btn = (k: any, v: any, l: any) => `<button class="${this[k] === v ? 'on' : ''}" data-${k}="${v}">${l}</button>`;
-    const th = (k: any, l: any) => `<th class="num mv-sort${this.sort === k ? ' on' : ''}" data-sort="${k}">${l}</th>`;
-    return `<div class="mv-filters">
-        <div class="mv-seg">${['LCK', 'LPL', 'LEC', 'LCS', 'INTL', 'ALL'].map((l: any) => btn('lg', l, l === 'INTL' ? '국제전' : l === 'ALL' ? '전체' : l)).join('')}</div>
-        <div class="mv-seg">${btn('scope', 'patch', `이번 패치 ${$.UI.esc($.Patch.cur())}`)}${btn('scope', 'season', '이번 시즌')}</div>
-        <div class="mv-seg">${btn('role', 'ALL', '전체')}${$.G.ROLES.map((r: any) => btn('role', r, $.G.ROLE_KO[r])).join('')}</div>
-      </div>
-      <p class="mv-note">공식전 ${games}세트 기록${games < 10 ? ' — 아직 표본이 적습니다' : ''}. 픽밴률 = (픽 + 밴) ÷ 세트 수.</p>
-      ${rows.length ? `<div class="rs-table-wrap"><table class="rs-table mv-table"><thead><tr><th>챔피언</th><th>포지션</th>${th('pb', '픽밴률')}${th('p', '픽')}${th('b', '밴')}${th('w', '승률')}</tr></thead><tbody>
-        ${rows.map((x: any) => `<tr><td><div class="ms-c">${$.SoloQ.ic(x.c)}${$.UI.esc(this.nm(x.c))}${$.Meta2.sl(x.c, x.role) ? ' <small class="mv-hot">🔥</small>' : ''}</div></td><td>${x.role ? $.G.pos(x.role) : ''}</td><td class="num"><b>${this.pct(x.p + x.b, games)}</b></td><td class="num">${x.p} <small>${this.pct(x.p, games)}</small></td><td class="num">${x.b} <small>${this.pct(x.b, games)}</small></td><td class="num ${x.p >= 3 ? (x.w / x.p >= .55 ? 'mv-g' : x.w / x.p <= .45 ? 'mv-r' : '') : ''}">${x.p ? this.pct(x.w, x.p) : '-'}</td></tr>`).join('')}
-      </tbody></table></div>` : '<p class="ms-none">아직 이 조건의 공식전 기록이 없습니다.</p>'}`;
-  },
-  // ---------- 패치 노트 ----------
-  notesTab() {
-    const S = $.Patch.st(), L = [...(S.next ? [{ ...S.next, pre: true }] : []), ...S.list.slice().reverse()];
-    if (!L.length) return '<p class="ms-none">아직 패치가 없습니다. 첫 패치는 프리시즌(스토브리그 4주 차)에 나옵니다.</p>';
-    const cur = L.find((x: any) => x.v === this.sel) || L[0];
-    const tag = (x: any) => `${x.pre ? '<i class="mv-tag pre">예고</i>' : ''}${x.big ? '<i class="mv-tag big">프리시즌</i>' : ''}${x.worlds ? '<i class="mv-tag w">월즈</i>' : ''}`;
-    const ch = (x: any) => `<div class="mv-chg ${x.d > 0 ? 'up' : 'dn'}">${$.SoloQ.ic(x.c)}<div><b>${$.UI.esc(this.nm(x.c))} <span>${x.d > 0 ? '상향' : '하향'}${x.big ? ' (대폭)' : ''}${x.sleeper ? ` · ${$.G.ROLE_KO[x.sleeper]}` : ''}</span></b>
-        <ul>${(x.lines || (x.txt ? [{ txt: x.txt }] : [])).map((l: any) => `<li>${$.UI.esc(l.txt)}</li>`).join('')}</ul><p>${$.UI.esc($.Patch.noteOf(x))}</p></div></div>`;
-    const dn = cur.changes.filter((x: any) => x.d < 0), up = cur.changes.filter((x: any) => x.d > 0);
-    return `<div class="mv-notes">
-      <div class="mv-plist">${L.map((x: any) => `<button class="${x === cur ? 'on' : ''}" data-sel="${$.UI.esc(x.v)}"><b>${$.UI.esc(x.v)}</b>${tag(x)}<small>${$.Fmt.dayLabel(x.date)} · ${x.changes.length}건</small></button>`).join('')}</div>
-      <div class="mv-pdet"><h3>패치 ${$.UI.esc(cur.v)} ${tag(cur)}</h3><p class="mv-note">${cur.pre ? `${$.Fmt.dayLabel(cur.date)} 적용 예정입니다. 내용은 바뀌지 않습니다.` : `${$.Fmt.dayLabel(cur.date)} 적용`}${cur.worlds ? ' · 월드 챔피언십이 이 패치로 치러집니다.' : ''}</p>
-        ${dn.length ? `<h4 class="mv-h dn">하향 ${dn.length}</h4>${dn.map(ch).join('')}` : ''}${up.length ? `<h4 class="mv-h up">상향 ${up.length}</h4>${up.map(ch).join('')}` : ''}</div></div>`;
-  },
-  // ---------- 주목할 흐름 ----------
-  side() {
-    const t = $.Roster.team(), iq = $.Meta2.iq(t), ris = $.Meta2.rising();
+  // 주목할 흐름: 떠오르는 픽 · 분석관 리포트('low' 분석력 낮음 · 'none' 없음 · { 챔피언, 포지션 }) · 이번 패치에서 바뀐 우리 주전의 주력 챔피언
+  trends() {
+    const t = $.Roster.team(), iq = $.Meta2.iq(t);
     const hint = (() => {
-      if (iq < .3) return '<p class="mv-note">분석력이 낮아 리포트가 없습니다. 통찰력 코치를 영입하거나 분석관 출신 감독이면 받아볼 수 있습니다.</p>';
+      if (iq < .3) return 'low';
       const hid = $.Meta2.live().find((x: any) => x.stage === 'hidden' && !$.Meta2.knows(t, x)), wk = Math.floor($.Fmt.daysBetween('2026-01-05', $.Clock.today()) / 7);
-      if (!hid) return '<p class="mv-note">특이 동향 없음 — 지금 메타는 대부분 드러나 있습니다.</p>';
+      if (!hid) return 'none';
       // 약 70%만 정확: 나머지는 엉뚱한 조합을 짚는다
       let c = hid.c, r = hid.role;
       if ($.G.rand($.App.state.seed + ':hint:' + wk, 'mh') > .7) { const L = $.Champions.list.filter((ch: any) => (ch.positions || []).length > 1); const ch = L[Math.floor($.G.rand($.App.state.seed + ':hint2:' + wk, 'mh') * L.length)]; c = ch.id; r = ch.positions.find((p: any) => ($.Draft.share(ch.id)[p] || 0) < .15) || ch.positions[1]; }
-      return `<p class="mv-rep">"솔랭 상위권과 해외 스크림에서 <b>${$.G.ROLE_KO[r]} ${$.UI.esc(this.nm(c))}</b> 얘기가 조금씩 나옵니다. 확실하진 않지만 지켜볼 만합니다."</p>`;
+      return { c, r };
     })();
-    const last = $.Patch.st().list.at(-1), imp: any[] = [];
-    if (t && last) t.players.filter((p: any) => !p.sub).forEach((p: any) => { const pool = $.Mastery.pool(p.id); last.changes.forEach((x: any) => { const e = pool.find((q: any) => q.c === x.c); if (e && e.m >= 12) imp.push({ p, x }); }); });
-    return `<div class="card mv-side"><div class="card-head"><h3>주목할 흐름</h3></div>
-      <h4>떠오르는 픽</h4>${ris.length ? ris.map((x: any) => `<div class="mv-ris">${$.SoloQ.ic(x.c)}<b>${x.role ? $.G.ROLE_KO[x.role] + ' ' : ''}${$.UI.esc(this.nm(x.c))}</b><small>${x.hot ? '🔥 ' : ''}${$.UI.esc(x.why)}</small></div>`).join('') : '<p class="mv-note">아직 눈에 띄는 변화가 없습니다.</p>'}
-      <h4>분석관 리포트</h4>${hint}
-      <h4>우리 팀 영향 <small>${last ? '패치 ' + $.UI.esc(last.v) : ''}</small></h4>${imp.length ? imp.slice(0, 6).map(({ p, x }: any) => `<div class="mv-ris">${$.SoloQ.ic(x.c)}<b>${$.UI.esc(p.name)}</b><small class="${x.d > 0 ? 'mv-g' : 'mv-r'}">${$.UI.esc(this.nm(x.c))} ${x.d > 0 ? '▲ 상향' : '▼ 하향'}</small></div>`).join('') : '<p class="mv-note">주전의 주력 챔피언은 이번 패치에서 바뀌지 않았습니다.</p>'}
-    </div>`;
+    const last = $.Patch.st().list.at(-1), impact: any[] = [];
+    if (t && last) t.players.filter((p: any) => !p.sub).forEach((p: any) => { const pool = $.Mastery.pool(p.id); last.changes.forEach((x: any) => { const e = pool.find((q: any) => q.c === x.c); if (e && e.m >= 12) impact.push({ p, x }); }); });
+    return { rising: $.Meta2.rising(), hint, last, impact };
   },
-  async render(el: any) {
-    await $.Match.ready(); await $.Champions.load(); await $.Stats.load();
-    const tabs = [['tier', '티어'], ['rec', '기록'], ['notes', '패치 노트']];
-    // 한 부분이 오류가 나도 화면 전체가 멈추지 않게 (예전: 이전 화면이 그대로 남았음)
-    const safe = (f: any, what: any) => { try { return f(); } catch (e: any) { console.error('[meta] ' + what, e); return `<p class="ms-none">${what}을(를) 불러오지 못했습니다.</p>`; } };
-    el.innerHTML = `<div class="cr-page mv-page">${safe(() => this.bar(), '상태 바')}
-      <div class="mv-grid"><div class="card mv-main"><div class="mv-tabs">${tabs.map(([k, l]: any) => `<button class="${this.tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>
-        <div class="mv-body">${safe(() => this.tab === 'rec' ? this.recTab() : this.tab === 'notes' ? this.notesTab() : this.tierTab(), '내용')}</div></div>${safe(() => this.side(), '주목할 흐름')}</div></div>`;
-    el.onclick = (e: any) => {
-      const b = e.target.closest('[data-tab],[data-lg],[data-scope],[data-role],[data-sort],[data-sel],[data-pv]'); if (!b) return; const d = b.dataset;
-      if (d.tab) this.tab = d.tab; if (d.lg) this.lg = d.lg; if (d.scope) this.scope = d.scope; if (d.role) this.role = d.role; if (d.sort) this.sort = d.sort; if (d.sel) this.sel = d.sel;
-      if (d.pv) { this.tab = 'notes'; this.sel = $.Patch.st().next && $.Patch.st().next.v; }
-      this.render(el);
-    };
-  },
+  async render(el: any) { await $.Match.ready(); await $.Champions.load(); await $.Stats.load(); showMeta(el, this); },
 };
 $.Views['match-meta'] = (el: any) => MetaView.render(el);
 // 지난 패치 대비 등급: 포지션별 등급을 저장
@@ -2732,23 +2102,10 @@ export function install11() {
 const Vote: Dict = {
   ROLES: ['TOP', 'JGL', 'MID', 'BOT', 'SUP'], MAX: 3,
   END: '2026-12-31',   // 화면 표시용 (실제 마감은 서버 ap26_open())
-  sel: null, role: 'TOP', q: '', mine: null, _el: null,
+  sel: null, role: 'TOP', q: '', mine: null, loaded: false, sending: false,
   on() { return typeof $.Cloud !== 'undefined' && $.Cloud.on(); },
   open() { const t = new Date(); return t < new Date('2027-01-01T00:00:00+09:00'); },
   cands(r: any) { return $.Packs.pool().live.filter((c: any) => !c.cl && c.role === r).sort((a: any, b: any) => b.ovr - a.ovr || a.name.localeCompare(b.name)); },
-  // 예시 카드: AP26 테두리 · 배경 (실제 AP26 카드 디자인의 시안)
-  // AP26 카드 시안 (1위 · 금 사인): 금 테두리 틀 + 누끼 + 사인 + 국기 · 팀 로고 · 리그 · AP26 — 그림은 assets/img/ap26/
-  sample(id: any = 'chovy') {
-    const c = $.Packs.pool().live.find((x: any) => x.id === id) || {}, t = c.team || {}, f = c.nation ? $.Packs.flagUrl(c.nation, 80) : '';
-    const A = 'assets/img/ap26/';
-    return `<div class="ap-card gold" style="background-image:url('${A}frame-gold.webp')">
-      <img class="ap-pl" src="${A}chovy.webp" alt=""><i class="ap-fade"></i>
-      <img class="ap-sig" src="${A}sig-chovy-gold.webp" alt="">
-      <div class="ap-ovr"><b>102</b><span>${$.UI.esc(c.role || 'MID')}</span></div>
-      <div class="ap-nm">${$.UI.esc(c.name || 'Chovy')}</div>
-      <div class="ap-mt">${f ? `<img class="ap-flag" src="${f}" alt="">` : ''}${t.logo ? `<img class="ap-logo" src="${$.UI.esc(t.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<b>${$.UI.esc(c.league || 'LCK')}</b><i>AP26</i></div>
-    </div>`;
-  },
   async voted() {
     if (!this.on() || !$.Cloud.user()) return null;
     const sb = await $.Cloud.sb(); if (!sb) return null;
@@ -2764,62 +2121,31 @@ const Vote: Dict = {
     this.sel = Object.fromEntries(this.ROLES.map((r: any) => [r, []])); this.role = 'TOP'; this.q = '';
     let kept: any = null; if (back) { try { kept = JSON.parse(localStorage.getItem(this.DRAFT) || 'null'); } catch (e: any) {} }
     try { localStorage.removeItem(this.DRAFT); } catch (e: any) {}
-    $.UI.modal({ title: 'AP26 올프로 투표', body: `<div class="vt"><div class="vt-load">불러오는 중…</div></div>`, actions: [{ label: '닫기' }] });
-    const el = this._el = [...(document.querySelectorAll('.modal-back .vt') as any)].pop(); if (!el) return;
-    el.closest('.modal').classList.add('vt-modal');
+    this.loaded = this.sending = false; openVote(this, () => this.load(kept));
+  },
+  // 이미 한 투표를 받아 와 고른 선수를 채운다
+  async load(kept: any) {
     try { await $.Cloud.sb(); this.mine = $.Cloud.user() ? await this.voted() : null; } catch (e: any) { this.mine = null; }
     const src = kept || (this.mine && this.mine.picks);
     if (src) this.ROLES.forEach((r: any) => { this.sel[r] = (src[r] || []).filter((x: any) => typeof x === 'string').slice(0, this.MAX); });
-    this.draw();
+    this.loaded = true;
   },
   done() { return this.ROLES.every((r: any) => this.sel[r].length >= 1); },
-  draw() {
-    const el = this._el; if (!el || !el.isConnected) return;
-    const L = this.cands(this.role), q = this.q.trim().toLowerCase(), team = (c: any) => c.team ? (c.team.short || c.team.name || '') : '';
-    const show = L.filter((c: any) => !q || c.name.toLowerCase().includes(q) || team(c).toLowerCase().includes(q));
-    const pick = this.sel[this.role], all = this.ROLES.reduce((s: any, r: any) => s + this.sel[r].length, 0);
-    const byId = (id: any) => $.Packs.pool().live.find((c: any) => c.id === id);
-    el.innerHTML = `
-      <div class="vt-hero">
-        <div class="vt-card">${this.sample()}</div>
-        <div class="vt-txt">
-          <b>2026 시즌, 라인별 최고의 선수는?</b>
-          <p>라인마다 <b>1~3명</b>을 골라 주세요. 득표 상위 <b>라인별 3명 · 총 15명</b>이 <b>AP26</b> 카드로 판타지 모드에 나옵니다. 왼쪽은 AP26 카드 시안이에요 (예: Chovy).</p>
-          <p class="vt-gift">🎁 투표하신 분께는 AP26 출시 때 <b>AP26 카드 1장을 무작위로</b> 드립니다 (판타지 모드 · 로그인 계정당 1번).</p>
-          <small>마감 ${this.END.replace(/-/g, '.')} · 디스코드 · 구글 계정 하나에 한 표 · 마감 전까지 바꿀 수 있습니다${this.mine && $.Cloud.member() ? ' · <b class="vt-ok">✓ 투표 완료 — 다시 고르면 바뀝니다</b>' : ''}</small>
-          ${this.mine && !$.Cloud.member() ? '<p class="vt-warn">이 브라우저에 로그인 없이 한 예전 투표가 있습니다. 집계에는 로그인한 계정의 투표만 들어갑니다 — 아래에서 로그인하면 예전 투표가 그대로 확정됩니다.</p>' : ''}
-        </div>
-      </div>
-      <div class="vt-tabs">${this.ROLES.map((r: any) => `<button data-vr="${r}"${r === this.role ? ' class="on"' : ''}>${$.G.pos ? $.G.pos(r) : ''}<span>${r}</span><em class="${this.sel[r].length ? 'ok' : ''}">${this.sel[r].length}/${this.MAX}</em></button>`).join('')}</div>
-      <div class="vt-picked">${pick.length ? pick.map((id: any) => { const c = byId(id); return c ? `<button data-vx="${c.id}">${$.UI.esc(c.name)} <small>${$.UI.esc(team(c))}</small> ✕</button>` : ''; }).join('') : `<span>${this.role}에서 1~3명을 골라 주세요</span>`}</div>
-      <input class="vt-q" placeholder="선수 · 팀 검색" value="${$.UI.esc(this.q)}" autocomplete="off">
-      <div class="vt-grid">${show.map((c: any) => { const on = pick.includes(c.id); return `<button class="vt-p${on ? ' on' : ''}" data-vp="${c.id}"${!on && pick.length >= this.MAX ? ' disabled' : ''}>
-        <span class="vt-ph">${c.photo ? `<img src="${$.UI.esc(c.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<i>${$.UI.esc(c.name.slice(0, 1))}</i></span>
-        <b>${$.UI.esc(c.name)}</b><small>${$.G.team ? $.G.team(c.team, 'xs') : ''}${$.UI.esc(team(c))} · ${$.UI.esc(c.league)}</small>${on ? '<em>✓</em>' : ''}</button>`; }).join('') || '<div class="vt-load">검색 결과가 없습니다</div>'}</div>
-      <div class="vt-foot"><span>${all}명 선택 · ${this.ROLES.filter((r: any) => !this.sel[r].length).map((r: any) => r).join(' · ') || '모든 라인 선택 완료'}${this.ROLES.some((r: any) => !this.sel[r].length) ? ' 남음' : ''}</span>
-        ${!this.open() ? '<button class="btn-primary" disabled>마감되었습니다</button>'
-          : $.Cloud.member() ? `<span class="vt-acct">${$.UI.esc(typeof $.Ranking !== "undefined" ? $.Ranking.name() : $.Cloud.name())} · ${$.UI.esc($.Cloud.via())}</span><button class="btn-primary" data-vs${this.done() ? '' : ' disabled'}>${this.mine ? '투표 바꾸기' : '투표하기'}</button>`
-          : `<span class="vt-need">투표는 로그인 후</span>${$.Cloud.loginBtns('vote')}`}</div>`;
-    el.querySelectorAll('[data-vr]').forEach((b: any) => b.onclick = () => { this.role = b.dataset.vr; this.q = ''; this.draw(); });
-    el.querySelectorAll('[data-vp]').forEach((b: any) => b.onclick = () => { const id = b.dataset.vp, a = this.sel[this.role], i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else if (a.length < this.MAX) a.push(id); this.draw(); });
-    el.querySelectorAll('[data-vx]').forEach((b: any) => b.onclick = () => { const a = this.sel[this.role]; a.splice(a.indexOf(b.dataset.vx), 1); this.draw(); });
-    const inp = el.querySelector('.vt-q'); inp.oninput = () => { this.q = inp.value; const p = inp.selectionStart; this.draw(); const n = this._el.querySelector('.vt-q'); n.focus(); n.setSelectionRange(p, p); };
-    const sb = el.querySelector('[data-vs]'); if (sb) sb.onclick = () => this.submit(sb);
-    el.querySelectorAll('[data-login]').forEach((b: any) => { b.onclick = () => { this.keep(); $.Cloud.login(b.dataset.login, 'vote'); }; });
-  },
-  async submit(btn: any) {
+  async submit(redraw: any) {
     if (!this.done()) return;
     if (!$.Cloud.member()) return $.UI.toast('디스코드 또는 구글로 로그인해 주세요');
-    btn.disabled = true; btn.textContent = '보내는 중…';
+    this.sending = true; redraw();
     try {
       await $.Cloud.call('cast_ap26_vote', { p_picks: this.sel });
       const first = !this.mine || !this.mine.member;
       this.mine = { picks: JSON.parse(JSON.stringify(this.sel)), member: true };
       try { localStorage.setItem('lm27.ap26vote2', '1'); } catch (e: any) {}
       $.UI.toast(first ? '투표했습니다! AP26 출시 때 카드 1장을 드려요 🎁' : '투표를 바꿨습니다', 3500);
-      this.draw(); this.badge();
-    } catch (e: any) { $.UI.toast('투표하지 못했습니다: ' + e.message, 4500); btn.disabled = false; btn.textContent = this.mine ? '투표 바꾸기' : '투표하기'; }
+      this.badge();
+    } catch (e: any) { $.UI.toast('투표하지 못했습니다: ' + e.message, 4500); }
+    this.sending = false; redraw();
   },
+  sample() { return voteSample(); },   // 카드 도감이 끼워 넣는 카드 시안
   local() { try { return localStorage.getItem('lm27.ap26vote2') === '1'; } catch (e: any) { return false; } },
   // 타이틀 화면 배너
   banner() {

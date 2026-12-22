@@ -34,9 +34,24 @@ export function showReact(box: Element, game: Globals, view: ReactNode): void {
 }
 
 /** 돌려주는 함수를 부르면 팝업이 닫힌다 */
-export function openModal(game: Globals, { title, body, actions }: { title: ReactNode; body: ReactNode; actions?: Game[] }): () => void {
+export function openModal(game: Globals, { title, body, actions, className, onBackdrop }: { title: ReactNode; body: ReactNode; actions?: Game[]; className?: string; onBackdrop?: () => void }): () => void {
   const back: HTMLElement = game.UI.modal({ title: '', body: '', ...(actions && { actions }) });
+  if (className) back.querySelector('.modal')!.classList.add(className);
+  if (onBackdrop) back.addEventListener('click', e => { if (e.target === back) onBackdrop(); });
   mountReact(back.querySelector('.modal-head')!, game, title);
   mountReact(back.querySelector('.modal-body')!, game, body);
   return () => back.remove();
+}
+
+/** 화면 전체를 다시 그린다. 이미 이 상자에 떠 있으면 바뀐 곳만 고친다 (밴픽처럼 자주 다시 그리는 화면) */
+export function drawReact(box: Element, game: Globals, view: ReactNode): void {
+  const root = box.childNodes.length === 1 && live.get(box.firstChild as HTMLElement);
+  if (root) flushSync(() => root.render(<GameContext value={game}>{view}</GameContext>)); else showReact(box, game, view);
+}
+
+/** 아직 HTML 글자로 만드는 화면에 끼울 조각: 그려진 모양을 글자로 돌려준다 (누름 처리는 바깥에서) */
+export function htmlOf(game: Globals, view: ReactNode): string {
+  const box = document.createElement('div'), root = createRoot(box);
+  flushSync(() => root.render(<GameContext value={game}>{view}</GameContext>));
+  const html = box.innerHTML; root.unmount(); return html;
 }

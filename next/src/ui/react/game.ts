@@ -14,6 +14,7 @@ export const GLOBALS = [
   'Player', 'Practice', 'Prospect', 'Ranking', 'Recruit', 'Rel', 'Relations', 'Results',
   'Rivalry', 'Roster', 'Router', 'Schedule', 'Scrim', 'Settings', 'Sim', 'SoloQ', 'Squad',
   'StaffC', 'Traits', 'Transfer', 'Tutorial', 'UI', 'World',
+  'Awards', 'CStats', 'Draft', 'FzAI', 'JunglePet', 'Live', 'MatchLock', 'Meta2', 'Nav', 'Packs', 'Patch', 'PStats', 'Rift', 'Season', 'Sim', 'Sim3', 'Spells', 'Stats', 'Style',   // 경기
 ] as const;
 export type Globals = Record<(typeof GLOBALS)[number], Game>;
 
