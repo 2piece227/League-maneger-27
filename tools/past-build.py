@@ -401,9 +401,11 @@ for t in teams:
 dump('sponsors.json', {'meta': {**sp.get('meta', {}), 'note': f'레거시 {Y}: 지금 스폰서 명단을 바탕으로, 이름이 바뀐 구단만 그해 메인 스폰서로'}, 'teams': spT})
 
 tr = load(D('traits.json'))
-known = {x['id'] for x in tr.get('traits', [])}
-tg = load(D('past', f'{Y}-traits.json'))['give']
-dump('traits.json', {**tr, 'give': {k: [x for x in v if x in known] for k, v in tg.items() if any(x in known for x in v)}})
+tg = load(D('past', f'{Y}-traits.json'))
+defs = tr.get('traits', []) + tg.get('traits', [])   # 그해에만 있는 전용 특성(소년 만화 …)은 지금 게임 목록에 없어 여기서 더한다
+unknown = {x for v in tg['give'].values() for x in v} - {x['id'] for x in defs}
+if unknown: raise SystemExit(f'정의가 없는 특성: {sorted(unknown)}')   # 예전에는 조용히 빠졌다
+dump('traits.json', {**tr, 'giveAll': True, 'traits': defs, 'give': tg['give']})
 
 print(f'레거시 {Y}: 팀 {len(teams)} · 1군 {len(players)} · 2군 팀 {len(clTeams)} · 2군 {len(clPlayers)} · 일정 {len(ev)}개 대회')
 print('팀 id:', {k: v for k, v in TID.items() if not v.startswith('22-')})

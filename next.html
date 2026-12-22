@@ -54,7 +54,7 @@
 <link rel="stylesheet" href="css/tutorial.css?v=2614187000">
 <link rel="stylesheet" href="css/shell.css?v=2616300000">
 <link rel="stylesheet" href="css/music.css?v=2612101030">
-<link rel="stylesheet" href="css/title2.css?v=2621190000">
+<link rel="stylesheet" href="css/title2.css?v=2627010000">
 <link rel="stylesheet" href="css/meta.css?v=2616300000">
 <link rel="stylesheet" href="css/packs.css?v=2620060000">
 <link rel="stylesheet" href="css/ranking.css?v=2616300000">
@@ -287,7 +287,7 @@
   <div class="lg-law">LM 27 was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</div>
 </footer>
 
-<script src="next-build/game.js?v=0f763b5c1a"></script>
+<script src="next-build/game.js?v=f8eda2a795"></script>
 <script src="js/mock-data.js?v=2612101030"></script>
 <script>/* js/attributes.js → 새 구조 */ const Attributes = __GAME.core.Attributes; __GAME.core.install1();</script>
 <script>/* js/clock.js → 새 구조 */ const Clock = __GAME.world.Clock; __GAME.world.install1();</script>
@@ -400,7 +400,7 @@
 <script>/* js/contract2.js → 새 구조 */ __GAME.contract.install2();</script>
 <script>/* js/boardmeet.js → 새 구조 */ const BoardMeet = __GAME.club.BoardMeet; __GAME.club.install4();</script>
 <script>/* js/patch.js → 새 구조 */ const Patch = __GAME.meta.Patch; __GAME.meta.install1();</script>
-<script>/* 새 엔진 조립 */ var __E = __GAME.engine.createEngine(__GAME.lazyGlobals(["Champions","Stats","Draft","Patch","Player","Cond","Coach","Style","Rivalry","Schedule","Season","Traits","Mastery","G"]), { fetch: u => fetch(u) }); var { Sim, Sim2, Sim3, Vision, Skills, JunglePet, Kits, Spells, Items3, Champs3, CStats, Lines, Rift, Kit3 } = __E; { const l0 = CStats.load.bind(CStats); CStats.load = function () { return l0().then(r => { try { Patch.overlay(); } catch (e) { console.warn('[patch]', e); } return r; }); }; }</script>
+<script>/* 새 엔진 조립 */ var __E = __GAME.engine.createEngine(__GAME.lazyGlobals(["Champions","Stats","Draft","Patch","Player","Cond","Coach","Style","Rivalry","Schedule","Season","Traits","Mastery","G"]), { fetch: u => __GAME.legacy.dataFetch(u), itemsYear: __GAME.legacy.legacyYear() }); var { Sim, Sim2, Sim3, Vision, Skills, JunglePet, Kits, Spells, Items3, Champs3, CStats, Lines, Rift, Kit3 } = __E; { const l0 = CStats.load.bind(CStats); CStats.load = function () { return l0().then(r => { try { Patch.overlay(); } catch (e) { console.warn('[patch]', e); } return r; }); }; }</script>
 <script src="js/kits3/hud.js?v=2612161000"></script>
 <script>/* js/awards.js → 새 구조 */ const Awards = __GAME.records.Awards; __GAME.records.install1();</script>
 <script>/* js/ppcareer.js → 새 구조 */ const PPCareer = __GAME.recruit.PPCareer; __GAME.recruit.install2();</script>
@@ -452,9 +452,7 @@
 <script>/* js/fzduel.js → 새 구조 */ __GAME.fantasy.install11();</script>
 <script>/* js/guard.js → 새 구조 */ const Guard = __GAME.fantasy.Guard; __GAME.fantasy.install12();</script>
 <script>/* js/keepsave.js → 새 구조 */ __GAME.save.install4();</script>
-<script src="js/items-past.js?v=2621160000"></script>
-<script src="js/legacy.js?v=2626030000"></script>
-<script>/* js/app.js → 새 구조 */ const { App } = __GAME.shell.install14();</script>
+<script>/* js/app.js → 새 구조 */ __GAME.legacy.install1(); const { App } = __GAME.shell.install14();</script>
 <script>/* js/music.js → 새 구조 */ const { Music } = __GAME.shell.install15();</script>
 <script>/* js/actlog.js → 새 구조 */ const { Act } = __GAME.shell.install16();</script>
 <script>/* 경기 입력 남기기 */ __GAME.replay.link(__GAME.lazyGlobals(__GAME.replay.ENV)); __GAME.replay.Replay.install(Sim);</script>
