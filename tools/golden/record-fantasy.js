@@ -13,7 +13,8 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   const b = await chromium.launch(), pg = await b.newPage({ viewport: { width: 390, height: 844 } }); const errs = []; pg.on('pageerror', e => errs.push(e.message));
   await pg.addInitScript(() => {
     let s = 20261221; window.__seed = v => { s = v; }; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    let now = 1797800000000; const tick = () => (now += 7), D0 = Date; window.Date = class extends D0 { constructor(...a) { super(...(a.length ? a : [tick()])); } static now() { return tick(); } };
+    const now = 1797800000000, tick = () => now, D0 = Date;   // 시계는 멈춰 둔다: 부를 때마다 흐르면 화면 코드가 시계를 몇 번 보느냐에 따라 경기까지 달라진다
+    window.Date = class extends D0 { constructor(...a) { super(...(a.length ? a : [tick()])); } static now() { return tick(); } };
     try { localStorage.clear(); } catch (e) {}
   });
   await pg.route('**/*', r => r.request().url().startsWith('http://localhost:' + P) ? r.continue() : r.abort());
