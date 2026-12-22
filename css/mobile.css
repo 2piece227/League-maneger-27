@@ -202,3 +202,10 @@
 
 /* 개인 훈련 카드: 이름 줄을 자르는(말줄임) 상자가 오버롤 배지 위 ▲숫자까지 잘라 먹던 것 — 위로 여유를 두고 같은 만큼 끌어올린다 (자리는 그대로) */
 .pc2-who b { padding-top: 8px; margin-top: -8px; }
+/* 회의실: 내용 높이만큼 늘려 아래로 스크롤 (고정 높이에 눌려 예산 막대 · 답 버튼이 잘리지 않게), 폭은 화면 안으로 */
+.bm { grid-template-columns: minmax(0, 1fr); }
+.bm-trust em.neg { display: inline; min-width: 0; }   /* 협상 화면의 .neg와 이름이 겹친다 */
+@media (max-width: 1100px) {
+  .bm, .bm.bm-full, .bm .bm-body, .bm .bm-room { display: flex; flex-direction: column; } .bm > *, .bm-body > *, .bm-room > * { flex: none; }
+  .bm:not(.bm-full) { height: auto; } .bm .bm-log { min-height: 180px; max-height: 36vh; } .bm-hd > div:nth-child(2) { flex: 1; min-width: 0; }
+}

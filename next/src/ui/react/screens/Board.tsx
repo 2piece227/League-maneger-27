@@ -32,7 +32,7 @@ function Contract() {
 }
 
 // ---------- 회의실 ----------
-const AGENDA: Record<string, string> = { goal: '시즌 목표', wage: '연봉 예산', transfer: '영입 예산', years: '계약 기간', renew: '재계약 기간', sign: '서명' };
+const AGENDA: Record<string, string> = { goal: '시즌 목표', budget: '예산', wage: '연봉 예산', transfer: '영입 예산', years: '계약 기간', renew: '재계약 기간', sign: '서명' };
 export function MeetingRoom({ meet }: { meet: Game }) {
   const { App, Fin, Router, World } = useGame(), redraw = useRedraw(), log = useRef<HTMLDivElement>(null), D = meet.st(), exit = () => Router.go('club-board');
   // 이사회가 답하는 데 시간이 걸린다(타이머) → 답이 오면 게임 쪽에서 다시 그리라고 부른다
@@ -54,13 +54,12 @@ export function MeetingRoom({ meet }: { meet: Game }) {
             <div className="bm-seat m"><div><b>{name}</b><small>감독</small></div><span className="bm-av me">{name.slice(0, 1)}</span></div>
           </div>
           <div className="bm-log" ref={log}>{D.log.map((x: Game, i: number) => <div key={i} className={cx('bm-say', x.who, x.mood > 0 ? 'up' : x.mood < 0 && 'down')}><p dangerouslySetInnerHTML={{ __html: x.text }} /></div>)}{D.busy && <div className="bm-say b typing"><p><i /><i /><i /></p></div>}</div>
-          <div className="bm-act">{D.done ? <button className="btn-ghost" onClick={exit}>회의실 나가기</button>
+          <div className="bm-act">{first && !D.done && !D.busy && ['budget', 'sign'].includes(now) && <Split meet={meet} t={t} onChange={redraw} />}{D.done ? <button className="btn-ghost" onClick={exit}>회의실 나가기</button>
             : now === 'sign' ? <button className="bm-sign" onClick={() => meet.sign()}>{renew ? '재계약서에 서명' : season ? '시즌 목표 확정' : '계약서에 서명'}</button>
             : options.map((o, i) => <button key={i} className="bm-opt" data-i={i} onClick={() => meet.pick(i)}><b>{o.label}</b>{o.sub && <small>{o.sub}</small>}</button>)}</div>
         </section>
         <aside className="bm-side">
           <div className="bm-card"><h4>{renew ? '재계약 조건' : season ? '이번 시즌' : '계약 조건'}</h4><Terms meet={meet} t={t} /></div>
-          {first && !D.done && <Split meet={meet} t={t} onChange={redraw} />}
           <div className="bm-card"><h4>참고</h4>
             <p>이사회는 감독 평판과 구단 위상을 보고 조건을 정합니다. 무리한 요구는 거절될 수 있고, 거절되면 신뢰가 깎입니다.</p>
             <p>{renew ? '재계약을 거절하면 계약이 끝날 때까지 팀을 맡고, 그 사이 다른 팀의 면접 제안을 기다립니다.' : '시즌 목표를 크게 밑돌면 신뢰가 떨어지고, 바닥나면 경질될 수 있습니다.'}</p></div>
@@ -71,22 +70,22 @@ export function MeetingRoom({ meet }: { meet: Game }) {
 }
 /** 지금까지 정한 조건들 */
 function Terms({ meet, t }: { meet: Game; t: Game }) {
-  const D = meet.st(), d = D.deal, { wage, transfer, shift } = meet.budgets(t), money = meet.money.bind(meet), end = +useGame().Board.contract().to.slice(0, 4);
+  const D = meet.st(), d = D.deal, money = meet.money.bind(meet), end = +useGame().Board.contract().to.slice(0, 4);
+  const B = D.kind === 'first' && meet.budgets(t);
   const goal: [string, string, string, string[]] = ['goal', D.kind === 'renew' ? '다음 시즌 목표' : '시즌 목표', d.goalText, [`리그 ${d.rank}위 안`]];
   const terms: [string, string, string, string[]][] = D.kind === 'season' ? [goal] : D.kind === 'renew' ? [goal, ['transfer', '영입 예산', money(d.transfer), []], ['renew', '재계약 기간', `${d.years}년 · ${end + d.years}.11.30까지`, []]]
-    : [goal, ['wage', '선수 연봉 예산', '연 ' + money(wage), [...(d.wageMul > 1 ? ['+10%'] : []), ...(shift ? [`조율 ${shift > 0 ? '+' : '−'}${money(Math.abs(shift))}`] : [])]], ['transfer', '영입 예산', money(transfer), []], ['years', '계약 기간', d.years + '년', d.years === 1 ? ['결과를 보고 결정'] : []]];
-  return <>{terms.map(([k, label, text, notes]) => { const [cls, state] = D.agreed[k] ? ['ok', '합의'] : D.agenda.indexOf(k) === D.step ? ['now', '논의 중'] : ['', '대기']; return (
+    : [goal, ['budget', '총예산', money(B.total), [`연봉 ${money(B.wage)} · 영입 ${money(B.transfer)}`]], ['years', '계약 기간', d.years + '년', d.years === 1 ? ['결과를 보고 결정'] : []]];
+  return <>{terms.map(([k, label, text, notes]) => { const [cls, state] = D.agreed[k] || (k === 'budget' && D.agreed.transfer) ? ['ok', '합의'] : D.agenda.indexOf(k) === D.step ? ['now', '논의 중'] : ['', '대기']; return (
     <div key={k} className={cx('bm-term', cls)}><span>{label}</span><b>{text + (notes.length ? ' ' : '')}{notes.map((n, i) => <Fragment key={n}>{i > 0 && ' '}<small>{n}</small></Fragment>)}</b><em>{state}</em></div>); })}</>;
 }
-/** 예산 조율 (연봉 ↔ 영입). 막대 오른쪽(+)이 '영입에 더' — deal.shift는 + 가 연봉 쪽이라 부호가 반대다 */
+/** 총예산을 연봉 ↔ 영입으로 나누는 막대. 오른쪽(+)이 '영입에 더' — deal.shift는 + 가 연봉 쪽이라 부호가 반대다 */
 function Split({ meet, t, onChange }: { meet: Game; t: Game; onChange: () => void }) {
-  const { wage, transfer, shift } = meet.budgets(t), [toTransfer, toWage] = meet.range(t);
+  const { wage, transfer, total, shift } = meet.budgets(t), [toTransfer, toWage] = meet.range(t), pay = useGame().Club.payroll(t), money = meet.money.bind(meet);
   return (
-    <div className="bm-card bm-split"><h4>{'예산 조율 '}<small>연봉 ↔ 영입</small></h4>
-      <div className="bm-sv"><div><small>선수 연봉 예산</small><b className="bm-w">{'연 ' + meet.money(wage)}</b></div><div><small>영입 예산</small><b className="bm-t">{meet.money(transfer)}</b></div></div>
-      <input type="range" className="bm-slide" min={-toWage} max={-toTransfer} step="1" value={-shift} onChange={e => { meet.st().deal.shift = -e.target.value; onChange(); }} />
-      <div className="bm-sl"><span>← 연봉에 더</span><span>영입에 더 →</span></div>
-      <p>영입 예산을 연봉으로 돌리면 선수단 연봉 한도가 늘고, 반대로 하면 바이아웃·이적에 쓸 돈이 늘어납니다. 서명 전까지 바꿀 수 있습니다.</p></div>
+    <div className="bm-split"><h4>{'예산 나누기 '}<small>{'총 ' + money(total)}</small></h4>
+      <div className="bm-sv"><div><small>선수 연봉</small><b className="bm-w">{money(wage)}</b></div><div><small>영입 (바이아웃 · 이적료)</small><b className="bm-t">{money(transfer)}</b></div></div>
+      <input type="range" className="bm-slide" aria-label="연봉과 영입 예산 나누기" min={-toWage} max={-toTransfer} step="1" value={-shift} onChange={e => { meet.st().deal.shift = -e.target.value; onChange(); }} />
+      <div className="bm-sl"><span>← 연봉에 더</span><span>영입에 더 →</span></div><p className="bm-rm">{`지금 선수단 연봉 ${money(pay)} · ` + (wage >= pay ? `여유 ${money(wage - pay)}` : `${money(pay - wage)} 모자람`)}</p></div>
   );
 }
 
