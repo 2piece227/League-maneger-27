@@ -2,6 +2,7 @@
 //   Squad.apply를 감싸던 겹 중 안쪽 네 겹(옛 contract.js 계약 장부 · loan.js 임대 배치 + 계약 만료일 맞추기 · life.js 앞뒤 처리 · staffc.js 뒤 처리)을 한 벌로 폈다
 //   바깥 겹(genmove · prospect · fantasy · faces)도 그 파일들이 모두 새것이면 apply 한 곳에서 차례대로 부른다 (flatSquad · flags.fzInject)
 //   확인: node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --next finance,contract,market,season,growth,transfer,squad
+import * as Res from '../rules/residency';
 import { legacyYear } from '../legacy/mode';
 import { openRelease, openYouthOffer, showAcademy, showChallengers } from '../ui/react';
 import type { Dict } from '../engine/types';
@@ -359,7 +360,7 @@ export const Squad: Dict = {
     return [['cl', '챌린저스 콜업', true], ['out', '방출']];
   },
   act(p: any, to: string, done?: () => void) {
-    if (to === 'starter') { ($.App.state.starters ||= {})[p.role] = p.id; this.apply(); $.UI.toast(`${p.name} → ${$.G.ROLE_KO[p.role]} 주전`); done && done(); }
+    if (to === 'starter') { ($.App.state.starters ||= {})[p.role] = p.id; this.apply(); const t = this.team(), n = Res.over($.App.state, t.players.filter((x: any) => !x.sub), t.league); $.UI.toast(`${p.name} → ${$.G.ROLE_KO[p.role]} 주전${n ? ` · 비거주 선수는 선발 ${Res.maxOf(t.league)}명까지라 이대로는 경기에 나갈 수 없습니다` : ''}`, n ? 4500 : undefined); done && done(); }
     else if (to === 'out') this.confirmRelease(p, done); else if (this.move(p.id, to)) done && done();
   },
 

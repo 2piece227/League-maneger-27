@@ -10,7 +10,7 @@ export function RegisterPage({ reg }: { reg: Game }) {
   if (!list.length) return <div className="cr-page"><PageHead title="국제대회 로스터 등록" sub="진출이 확정된 국제대회가 없습니다." /></div>;
   const e = list.find(x => x.id === reg.cur) || list[0]; reg.cur = e.id;
   const k = reg.key(e), saved = reg.st()[k], d = reg.draftFor(k, saved), pool: Game[] = reg.pool(), locked = Clock.today() > reg.deadline(e), needSub = reg.needSub(e);
-  const subs = pool.filter(p => !Object.values(d.starters).includes(p.id)), ok = G.ROLES.every((r: string) => d.starters[r]) && (!needSub || d.subs.length >= 1) && d.subs.length <= 2;
+  const subs = pool.filter(p => !Object.values(d.starters).includes(p.id)), ok = G.ROLES.every((r: string) => d.starters[r]) && (!needSub || d.subs.length >= 1) && d.subs.length <= 2 && !reg.over(d);
   const starter = (role: string, id: string) => { d.starters[role] = id || null; d.subs = d.subs.filter((x: string) => x !== id); redraw(); };
   const sub = (id: string, on: boolean) => { d.subs = on ? [...d.subs, id] : d.subs.filter((x: string) => x !== id); redraw(); };
   const save = () => { reg.save(k, d); UI.toast(`${reg.name(e)} 로스터를 등록했습니다`); redraw(); };
@@ -29,7 +29,7 @@ export function RegisterPage({ reg }: { reg: Game }) {
             : <p className="ms-none">후보로 올릴 선수가 없습니다. 2군에서 올리거나 영입하세요.</p>}
         </div>
       </div>
-      <div className="card rg-foot"><span className="cr-dim">{ok ? '등록 요건을 채웠습니다.' : needSub && !d.subs.length ? '월즈는 후보 1명 이상을 등록해야 합니다.' : '포지션마다 주전을 고르고, 후보는 2명까지입니다.'}</span>
+      <div className="card rg-foot"><span className="cr-dim">{ok ? '등록 요건을 채웠습니다.' : reg.over(d) ? '비거주 선수(용병)는 주전에 2명까지입니다. 거주 선수로 바꿔 주세요.' : needSub && !d.subs.length ? '월즈는 후보 1명 이상을 등록해야 합니다.' : '포지션마다 주전을 고르고, 후보는 2명까지입니다.'}</span>
         {locked ? <b>마감됨</b> : <><button className="btn-ghost rg-auto" onClick={() => { Object.assign(d, JSON.parse(JSON.stringify(reg.autoPick()))); redraw(); }}>지금 주전으로 채우기</button><button className="btn-primary rg-save" disabled={!ok} onClick={save}>등록</button></>}</div>
     </div>
   );

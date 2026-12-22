@@ -4,6 +4,7 @@
 //   확인: node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --next finance,contract,market
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
+import * as Res from '../rules/residency';
 let $: any = {};
 export const ENV = ['App', 'Champions', 'Clock', 'Club', 'Coach', 'Contract', 'Deal', 'Engine', 'Fame', 'Fin', 'Fmt', 'G', 'Inbox', 'Lapse', 'Neg', 'Persona', 'Player', 'Rivalry', 'Roster', 'Schedule', 'Sim', 'Squad', 'StaffC', 'Store', 'Surplus'] as const;
 export function link(env: any) { $ = env; flags.market = true; }
@@ -48,10 +49,12 @@ export const Market: Dict = {
   // LCK 구단의 외국인 선수 (용병 비선호): 한 팀 1명 · 리그 전체 3명까지, OVR 80 이상이면서 그 포지션 선수(비었으면 FA 한국 선수)보다 8 이상 나을 때만, 그래도 12%
   //   (예전에는 경로마다 달라 업그레이드는 금지 · FA 15% · 사전 계약과 바이아웃은 제한이 없었다)
   importOk(t: any, p: any, k: any = '') {
+    const cap = Res.capOn($.App.state);   // 새 커리어: 실제 규정(선발 2명까지)이 옛 임의 제한(한 팀 1명 · 리그 3명)을 대신한다. 한국 선수를 먼저 찾는 성향은 그대로
+    if (cap && !Res.room(t, p, $.G.ROLES)) return false;
     if (t.league !== 'LCK' || p.nation === 'South Korea' || !p.nation) return true;
     const imp = (x: any) => x.role !== 'COACH' && x.nation && x.nation !== 'South Korea';
-    if (t.players.some((x: any) => x !== p && imp(x))) return false;                                                       // 한 팀 1명
-    if ($.App.db.teams.filter((x: any) => x.league === 'LCK').reduce((s: any, x: any) => s + x.players.filter((y: any) => y !== p && imp(y)).length, 0) >= 3) return false;   // 리그 전체 3명까지
+    if (!cap && t.players.some((x: any) => x !== p && imp(x))) return false;                                                       // 한 팀 1명
+    if (!cap && $.App.db.teams.filter((x: any) => x.league === 'LCK').reduce((s: any, x: any) => s + x.players.filter((y: any) => y !== p && imp(y)).length, 0) >= 3) return false;   // 리그 전체 3명까지
     if ((p.ovr || 0) < 80) return false;
     // 비교 대상: 그 포지션 지금 선수, 비어 있으면 FA 시장의 가장 나은 한국 선수 (스토브 초반 빈자리에 용병이 몰리지 않게)
     const cur = this.bestOvr(t, p.role, p) || Math.max(0, ...(($.App.db.free || {}).players || []).filter((x: any) => x.role === p.role && x.nation === 'South Korea').map((x: any) => x.ovr || 0));
@@ -174,12 +177,13 @@ export const Market: Dict = {
       if (stove && sty === 'contend' && (empty || g.weak) && typeof $.Surplus !== 'undefined' && $.Surplus.buyFor(t, g.role, ((pick && pick.p.ovr) || 0) + 4, today)) { changed = true; return; }
       if (pick) { this.bidAdd(pick.p, t, today); return; }
       if (empty) {
-        const up = (t.cl || []).filter((p: any) => p.role === g.role).sort((a: any, b: any) => (b.ca || 0) - (a.ca || 0))[0];
+        const fits = (p: any) => !Res.capOn($.App.state) || Res.room(t, p, $.G.ROLES);
+        const up = (t.cl || []).filter((p: any) => p.role === g.role).sort((a: any, b: any) => ((fits(b) as any) - (fits(a) as any)) || (b.ca || 0) - (a.ca || 0))[0];
         if (up) { $.Contract.moveTo(up.id, t.id); changed = true; this.post(`${t.short}, 2군 ${up.name} 1군 콜업`, `${$.Sim.josa(t.name, '이', '가')} 비어 있던 ${$.G.ROLE_KO[g.role]} 자리에 2군 ${$.Sim.josa(up.name, '을', '를')} 올렸습니다.`, up.id); }
         else if (!stove || stale || (st && $.Fmt.daysBetween(st.start, today) >= 14)) {
           // 2군도 없으면 그 포지션 FA 중 감당되는 가장 나은 선수와 바로 계약 (주전 없이 공식전에 나가지 않게 — 이때는 용병 비선호를 따지지 않는다)
           const pool = free.filter((p: any) => p.role === g.role && !$.Neg.held($.Contract.st().neg[p.id])), fit = pool.filter((p: any) => this.affords(t, p, $.Deal.ask(p, t)));
-          const loc = (x: any) => t.league === 'LCK' && x.nation && x.nation !== 'South Korea' ? 1 : 0;   // LCK는 한국 선수 먼저
+          const loc = (x: any) => (t.league === 'LCK' && x.nation && x.nation !== 'South Korea') || !fits(x) ? 1 : 0;   // LCK는 한국 선수 먼저
           const kor = pool.filter((x: any) => !loc(x)), fitK = fit.filter((x: any) => !loc(x));   // 한국 선수가 있으면 감당되는 한국 선수 → 가장 싼 한국 선수 → 그다음 용병
           const fb = fitK.length ? fitK.sort((a: any, b: any) => $.Contract.score(b, t) - $.Contract.score(a, t))[0] : kor.length ? kor.sort((a: any, b: any) => $.Deal.ask(a, t) - $.Deal.ask(b, t))[0] : (fit.length ? fit.sort((a: any, b: any) => $.Contract.score(b, t) - $.Contract.score(a, t)) : pool.sort((a: any, b: any) => $.Deal.ask(a, t) - $.Deal.ask(b, t)))[0];
           if (fb) { this.write(fb, t, this.deal(fb, t)); changed = true; this.post(`[오피셜] ${fb.name}, ${t.short} 입단`, `${$.Sim.josa(t.name, '이', '가')} 비어 있던 ${$.G.ROLE_KO[g.role]} 자리에 FA ${$.Sim.josa(fb.name, '을', '를')} 영입했습니다.`, fb.id); }
@@ -205,7 +209,7 @@ export const Market: Dict = {
       if (dl >= today) { this.raise(hit.p, today); this.eve(hit.p, dl, today); return; }   // 결정일 당일까지는 기다린다 (그날 우리가 조건을 올리거나 합의할 수 있게). 예전에는 결정일이 시작되자마자 정해져 당일에 가 보면 이미 다른 팀과 계약해 있었다 — 베타 제보
       if ($.Lapse.waits(hit.p) && $.Lapse.of(pid).team === $.App.state.teamId) return;   // 만료 열흘: 원 소속팀(우리) 제안을 기다린다
       const p = hit.p, fl = this.floor(p, today);
-      const ok = this.ranked(p).filter(({ o, u }: any) => { if (o.mine) return u >= fl; const t = $.App.db.teams.find((y: any) => y.id === o.team); return t && u >= fl && (t.players.length < 6 || !t.players.some((y: any) => y.role === p.role) || (t.players.length < 8 && this.need(t, p))) && t.players.filter((y: any) => y.role === p.role).length < 2 && !$.Persona.refuses(p, t, today); });   // 그 자리 선수보다 확실히 나은 보강이면 로스터가 6명 이상이어도 유효 (0.3.26: 2군에서 올린 선수가 있다고 한화의 Kiin 제안이 계속 무효가 됐다)
+      const ok = this.ranked(p).filter(({ o, u }: any) => { if (o.mine) return u >= fl; const t = $.App.db.teams.find((y: any) => y.id === o.team); return t && u >= fl && (!Res.capOn($.App.state) || Res.room(t, p, $.G.ROLES)) && (t.players.length < 6 || !t.players.some((y: any) => y.role === p.role) || (t.players.length < 8 && this.need(t, p))) && t.players.filter((y: any) => y.role === p.role).length < 2 && !$.Persona.refuses(p, t, today); });   // 그 자리 선수보다 확실히 나은 보강이면 로스터가 6명 이상이어도 유효 (0.3.26: 2군에서 올린 선수가 있다고 한화의 Kiin 제안이 계속 무효가 됐다)
       const o = ok.length ? ok[0].o : null, n = ok.length;
       delete F[pid]; delete D[pid];
       if (mine) {

@@ -1,5 +1,6 @@
 // 게임 화면 (3.0.0 10단계): 관리 기록 · 밴픽 · 전술 · 중계 · 라커룸 · 훈련 · 시상 포스터 · 계약 · 행사 · 메타 · 투표
 //   1차 옮김 (tools/port/screens.py가 만듦): 옛 파일 본문을 그대로 installN() 안에 (전역은 $.이름). 옛 파일 자리에서 불러 계산 시점 · 순서가 같다
+import * as Res from '../rules/residency';
 import { openBallot, openVote, showAdmin, showContracts, showDone, showDraft, showDraftIntro, showLive, showLiveResult, showLocker, showMatchEvent, showMeta, showNoLive, showReveal, showTactics, showTeamTraining } from './react';
 import type { Dict } from '../engine/types';
 import { flags, flatSeries } from '../game/flags';
@@ -1433,7 +1434,7 @@ Object.assign($.Locker, {
   subRows(my: any) {
     const reg = typeof $.Register !== 'undefined' && $.Register.forTeam(my), inReg = (id: any) => !reg || Object.values(reg.starters || {}).includes(id) || (reg.subs || []).includes(id);
     const line = $.Draft.lineup(my);
-    return $.G.ROLES.map((r: any, i: any) => { const cur = line[i], alt = my.players.filter((p: any) => p.role === r && p !== cur && inReg(p.id)); return alt.length ? [r, cur, alt] : null; }).filter(Boolean);
+    return $.G.ROLES.map((r: any, i: any) => { const cur = line[i], alt = my.players.filter((p: any) => p.role === r && p !== cur && inReg(p.id) && !Res.over($.App.state, line.map((x: any, j: any) => j === i ? p : x), my.league)); return alt.length ? [r, cur, alt] : null; }).filter(Boolean);
   },
   swapIn(pid: any, L: any, u: any) { const h = $.Player.find(pid); if (h && h.t.id === $.Roster.team().id) { this.subIn(h.p, L.key); $.UI.toast(`${h.p.name} → 다음 ${u} ${$.G.ROLE_KO[h.p.role]} 출전`); } },
   // 다음 세트로: 팀 토크 결과(상태 → 집중 보정 · 사기)를 시리즈에 남기고 밴픽 시작

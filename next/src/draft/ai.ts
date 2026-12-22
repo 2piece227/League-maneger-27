@@ -3,6 +3,7 @@
 //   전역 대신 link(env)로 받은 값을 쓴다. 같은 시드에서 옛 밴픽과 같은 결과 (tools/golden/check-draft.js)
 //   6단계 정리: 옛 meta2 · away가 바꿔 끼우던 share · metaNow · metaMap · lineup을 여기 한 곳에. 남은 2차: Math.exp/log/log1p/pow → DMath (정답지가 바뀌므로 별도 기록)
 import { rulesAt } from '../rules';
+import * as Res from '../rules/residency';
 import { part } from '../engine/types';
 import type { Dict } from '../engine/types';
 import type { DraftState } from './types';
@@ -38,7 +39,13 @@ export const draftAI: any = part({
     // 국제대회 기간: 등록한 선수만 (우리 팀 · AI 팀 모두 — js/register.js). raw면 등록 명단을 보지 않는다 (등록할 명단을 고를 때)
     const reg = !raw && t && typeof $.Register !== 'undefined' && $.Register.forTeam(t);
     if (reg) return $.Register.lineupOf(t, reg);
-    return $.G.ROLES.map((r: any) => { const ps = t.players.filter((p: any) => p.role === r).sort((a: any, b: any) => (a.sub - b.sub) || (b.ovr || 0) - (a.ovr || 0)); return ps[0] || this.standIn(t, r); }); },
+    const line = $.G.ROLES.map((r: any) => { const ps = t.players.filter((p: any) => p.role === r).sort((a: any, b: any) => (a.sub - b.sub) || (b.ovr || 0) - (a.ovr || 0)); return ps[0] || this.standIn(t, r); });
+    // 비거주 선수 규정: AI 팀(무직일 때 옛 팀 포함)은 넘는 만큼 거주 선수로 바꿔 나온다. 우리 팀은 감독이 직접 고른다 (matchDay에서 막는다)
+    if (!t || (t.id === $.App.state.teamId && !$.App.state.unemployed) || !Res.over($.App.state, line, t.league)) return line;
+    const fa = ($.App.db.free && $.App.db.free.players) || [];
+    const res = (l: any, r: any) => (l || []).filter((p: any) => p.role === r && (p.ovr || 0) > 0 && !line.includes(p) && !Res.isImport(p, t.league));
+    return Res.fit(line, t.league, $.G.ROLES, (r: any) => { const own = [...res(t.players, r), ...res(t.cl, r), ...res(t.academy, r)]; return own.length ? own : res(fa, r); });
+  },
   // 상대 팀(AI) 1군에 빈 포지션이 있으면 경기 때만 대신 뛸 선수: 2군 · 아카데미 → 그 포지션 FA (스토브리그 트라이아웃처럼).
   // 계약은 하지 않는다 (빈자리는 Market.shop이 콜업 · 영입으로 채운다). 우리 팀은 대신 채우지 않는다 (출전 불가 안내)
   standIn(t: any, r: any) {

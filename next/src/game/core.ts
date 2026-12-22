@@ -1,6 +1,7 @@
 // 능력치 · 정체성 · 감독 · 일정 · 로스터 · 챔피언 · 특성 · 대진 · 커리어 · 선수 · 경기 결과 · 통계 (3.0.0 7단계): 옛 js/attributes.js + identity.js + manager.js + schedule.js + roster.js + champions.js + traits.js + fixtures.js + career.js + player.js + match.js + stats.js + champstats.js
 //   게임의 바탕 객체들. 뒤 파일들이 감싸는 것은 그 파일 쪽에서 (옮긴 모듈은 flags로 한 벌). 화면(Views · render)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import * as Res from '../rules/residency';
 import { likeChamp, startS12 } from '../legacy/items';
 import { legacyYear } from '../legacy/mode';
 import { dataFetch, pastReady } from '../legacy/source';
@@ -542,10 +543,12 @@ export const Roster: Dict = {
   },
 
   // 화면: ui/react/screens/Roster.tsx
+  isImport(p: any) { const t = this.team(); return !!t && Res.capOn($.App.state) && Res.isImport(p, t.league); },
   summary(t: any) {
     const ps: any[] = t.players, home = this.homeNation(t), F = typeof $.Fantasy !== 'undefined' && $.Fantasy.on();   // 판타지: 표에는 주전 5명만, 후보 · 코치는 카드로
     const avg = (arr: any[], k: string) => arr.length ? (arr.reduce((a: any, p: any) => a + p[k], 0) / arr.length).toFixed(1) : '-', subs = ps.filter((p: any) => p.sub).length;
     return { fantasy: F, count: ps.length, subs, starters: ps.length - subs, age: avg(ps.filter((p: any) => p.age), 'age'), ovr: avg(ps, 'ovr'),
+      imports: !F && Res.capOn($.App.state) ? [Res.imports(ps.filter((p: any) => !p.sub), t.league), Res.maxOf(t.league)] : null,
       foreign: home ? ps.filter((p: any) => p.nation && p.nation !== home).length : '-', expiring: ps.filter((p: any) => { const d = this.days(p); return d != null && d <= 60; }).length };
   },
   render(el: any) {

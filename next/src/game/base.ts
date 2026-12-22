@@ -156,6 +156,7 @@ export const Game: Dict = {
     fresh.fameV2 = true;   // 1.1.0 구단 명성 관성: 꼭대기일수록 오르내리기 어렵고, 한 해 상승 +15 · 명문 하락 −6까지 (js/fame2.js upT)
     fresh.bud27 = true;    // 예산 기준 연봉 = 2027 로스터 연봉 (js/club.js pay27). 예전 세이브는 시작 로스터 기준 그대로
     fresh.stoveV2 = true;   // 1.1.0 스토브리그: 아무것도 안 건드리면 2027 공식 결과대로 (js/stove.js)   // 1.1.0 잠재력: 2군 기록 기반 + 세이브마다 다른 유망주 (js/squad.js). 예전 세이브는 예전 방식   // LCK컵 새 그룹 드래프트 · 그룹 대항전 (js/cupdraft.js). 예전 세이브는 예전 방식
+    if (!fresh.fantasy && !fresh.legacy) fresh.impRule = true;   // 3.0.0 비거주 선수(용병) 규정: 선발 2명까지 (rules/residency.ts). 예전 세이브 · 판타지 · 레거시는 없음
     if ($.App.careerActive) return $.SaveSystem.restart({ state: fresh });
     $.App.state = fresh;
     $.App.careerActive = true;

@@ -1,6 +1,7 @@
 // 협상 테이블: 선수 계약 협상(재계약 · FA · 바이아웃 · 사전 계약) · 코치 재계약 · 코치 계약서. 규칙은 game/neg.ts Neg
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useGame, useRedraw, type Game } from '../game';
+import { imports, maxOf } from '../../../rules/residency';
 import { cx, dots, Face, Ovr, RoleIcon, TeamLogo } from '../common';
 
 const ROLE_ASK = [['none', '약속 없음'], ['rotation', '로테이션'], ['starter', '주전 보장']] as [string, string][];
@@ -43,6 +44,7 @@ export function Negotiation({ neg, p, t, mode, S, init, close }: { neg: Game; p:
   const { o, maxY, canProt, canCore } = init, my = Roster.team(), A = neg.agent(p), W = neg.wants(p), M = (v: number): string => Player.money(v);
   const cur = !p.free ? Contract.of(p, t) : null, bid = mode === 'transfer' ? Transfer.open$(p.id) : null, st = mode === 'renew' ? Persona.stance(p, my) : null, cond = st && st.k === 'cond' ? st.cond : null;
   const [who] = useState(() => <div className="nx-pl"><Face p={p} className="nx-ph" /><div><b><Ovr p={p} size="lg" />{p.name}</b><span><RoleIcon role={p.role} label />{` · ${p.age || '-'}세 · ${p.free ? 'FA' : t.short} · ${Squad.LV[Contract.tier(p)] || '1군'}`}</span></div></div>);   // 여는 순간의 기량 그대로
+  const impNote = Roster.isImport(p) ? `비거주 선수 · 선발은 ${maxOf(my.league)}명까지 (지금 다른 비거주 주전 ${imports(my.players.filter((x: Game) => !x.sub && x.id !== p.id && x.role !== p.role), my.league)}명)` : '';
   const over = !!(S.done || S.cool), raise = o.prot ? neg.protRaise() : 1, fit = neg.fits(p, S, o, maxY, cond), sug = neg.boSuggest(p, o);
   const change = (k: string, v: unknown) => { o[k] = v; redraw(); };
   const setNum = (k: string, min: number) => (v: number) => change(k, Math.max(min, Contract.r1(v)));
@@ -72,7 +74,7 @@ export function Negotiation({ neg, p, t, mode, S, init, close }: { neg: Game; p:
         <div className="nx-title"><small>{my.name}</small><b>{TITLE[mode] || '계약 협상'}</b><span>{
           mode === 'pre' && cur ? `${t.short} 계약이 끝나는 ${Fmt.dayLabel(cur.end)} 다음 날 합류 · 지금 팀 연봉 ${M(cur.salary)} 원`
             : bid ? `합의하면 ${t.short}에 바이아웃 ${M(bid.fee)} 원 지급`
-              : cur ? `현재 ${M(cur.salary)} 원 · ${Contract.label(cur)}까지 · ${Contract.clauseText(cur)}` : '현재 계약 없음'}</span></div>
+              : cur ? `현재 ${M(cur.salary)} 원 · ${Contract.label(cur)}까지 · ${Contract.clauseText(cur)}` : '현재 계약 없음'}{impNote && <><br />{impNote}</>}</span></div>
         <div className="nx-ag"><i className="nx-av">{A.name.slice(0, 1)}</i><div><b>{A.name}</b><span>{A.agency + ' · '}<em className={cx('nx-kind', A.kind)}>{neg.KIND[A.kind][0]}</em></span></div>
           <div className="nx-pat"><small>인내심</small><div className="nx-pips">{Array.from({ length: S.max }, (_, i) => <i key={i} className={i < S.patience ? 'on' : ''} />)}</div></div></div>
         <button className="nx-x" aria-label="닫기" onClick={close}>×</button>

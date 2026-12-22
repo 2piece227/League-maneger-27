@@ -15,7 +15,7 @@ export function Roster({ roster }: { roster: Game }) {
         <div className="rs-head panel">
           <TeamLogo team={t} size="lg" />
           <div className="rs-title"><h2>{t.name + ' '}<small>1군</small></h2><span>{`${t.league} · ${G.country(t)}`}</span></div>
-          <HeadStats num items={[['선수', S.count], ['평균 나이', S.age], ['평균 OVR', S.ovr], ['외국인', S.foreign],
+          <HeadStats num items={[['선수', S.count], ['평균 나이', S.age], ['평균 OVR', S.ovr], S.imports ? ['비거주 선발', `${S.imports[0]} / ${S.imports[1]}`, S.imports[0] > S.imports[1] && 'warn'] : ['외국인', S.foreign],
             fz ? ['카드', Fantasy.F().cards.length] : ['FA 예정 (60일 내)', S.expiring, S.expiring > 0 && 'warn']]} />
         </div>
 
@@ -54,7 +54,7 @@ function Cell({ p, k, roster }: { p: Game; k: string; roster: Game }) {
   switch (k) {
     case 'pos': return <RoleIcon role={p.role} label />;
     case 'name': return <PlayerCell p={p} tag={<AwayTag p={p} />}>{p.sub && <SubTag />}</PlayerCell>;
-    case 'nation': return <Nation nation={p.nation} />;
+    case 'nation': return <><Nation nation={p.nation} />{roster.isImport(p) && <small className="cr-dim" title="비거주 선수(용병): 선발 2명까지">{" 비거주"}</small>}</>;
     case 'age': return p.age ?? '-';
     case 'ovr': return <b className="ovr-v">{p.ovr}</b>;
     case 'condition': return <span className="cond"><span className="cond-bar"><i style={{ width: s.condition + '%' }} className={s.condition < 85 ? 'warn' : ''} /></span><span className="num">{s.condition + '%'}</span></span>;

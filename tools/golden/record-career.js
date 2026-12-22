@@ -35,7 +35,8 @@ const srv = http.createServer((q, r) => {
   await pg.goto('http://localhost:' + P + '/' + (opt('--page') || ''), { waitUntil: 'load' }); await pg.waitForTimeout(2500);
   const t0 = Date.now();
   const res = await pg.evaluate(async ([D, TEAM]) => {
-    await import('/tools/bench.js'); __seed(20261221); await LMBench.setup(TEAM); App.state.seed = 'golden-career'; Sim.V3 = true; Sim.V35 = false;   // 실제 사이트(라이브 · 베타)와 같은 v3 경기
+    await import('/tools/bench.js'); __seed(20261221); await LMBench.setup(TEAM); App.state.seed = 'golden-career'; delete App.state.impRule;   // 비거주 선수 규정은 끄고 비교한다 (예전 세이브와 같은 길) — 규정은 tools/check-imports.js
+    Sim.V3 = true; Sim.V35 = false;   // 실제 사이트(라이브 · 베타)와 같은 v3 경기
     await Promise.all([Events.load(), Results.load()].map(p => p && p.catch ? p.catch(() => null) : p));
     const H = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, '0'); };
     const J = v => { try { return JSON.stringify(v); } catch (e) { return 'ERR'; } };

@@ -1,6 +1,7 @@
 // 시계 · 밴픽(진행 · 화면) · 뉴스 · 하루 진행 · 대회 결과 · 라커룸 (3.0.0 7단계): 옛 js/clock.js + draft.js + news.js + engine.js + results.js + locker.js
 //   하루 진행(World · Engine · Proc · Events)과 받은 편지함(Inbox). 뒤 파일 · 옮긴 모듈이 감싸는 것은 그쪽 install에 (2차에서 정리). 화면(Views · render)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import * as Res from '../rules/residency';
 import { openReport, showMessages, showNews, showResults } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { install as installDraft } from '../draft';
@@ -64,6 +65,8 @@ export const Draft: Dict = {
   // 경기날: 이 경기의 밴픽이 진행 중이면 이어서, 아니면 준비 화면으로
   // 주전이 비어 있는 포지션 (공식전은 5포지션이 다 차야 치른다)
   missing(t: any = $.Roster.team()) { return $.G.ROLES.filter((r: any, i: any) => !this.lineup(t)[i]); },
+  // 비거주 선수(용병) 규정: 우리 선발이 넘긴 수 (0 = 문제없음)
+  overImports(t: any = $.Roster.team()) { return t ? Res.over($.App.state, this.lineup(t), t.league) : 0; },
   matchDay() {
     const m = $.Season.today(); if (!m) return;
     let miss = this.missing();
@@ -82,6 +85,12 @@ export const Draft: Dict = {
       if (Engine.once('miss:' + m.id + ':' + miss.join())) Inbox.push({ from: { name: '코칭스태프', role: 'coach' }, subject: `오늘 경기 출전 불가 — ${txt} 공석`, priority: 'urgent', link: 'roster-first-team', body: `오늘 경기에 나갈 ${txt} 선수가 1군에 없습니다.
 
 2군에서 올리거나 FA를 영입해 5포지션을 채워야 경기를 치를 수 있습니다.` });
+      $.Router.go('roster-first-team'); return;
+    }
+    if (this.overImports()) {
+      const t = $.Roster.team(), max = Res.maxOf(t.league), who = this.lineup(t).filter((p: any) => Res.isImport(p, t.league)).map((p: any) => p.name).join(' · ');
+      $.UI.toast(`비거주 선수(용병)는 선발에 ${max}명까지입니다 (${who}). 거주 선수로 주전을 바꿔 주세요.`, 5000);
+      if (Engine.once('imp:' + m.id)) Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `오늘 경기 출전 불가 — 비거주 선수 ${max}명 초과`, priority: 'urgent', link: 'roster-first-team', body: `${t.league} 규정상 선발 5명 중 3명 이상은 거주 선수여야 합니다. 지금 선발에는 비거주 선수가 ${max + this.overImports()}명 있습니다 (${who}).\n\n선수단에서 한 자리를 거주 선수로 바꾸거나, 2군에서 올리거나 FA를 영입해 주세요.` });
       $.Router.go('roster-first-team'); return;
     }
     const S = this.st(); if (S && S.series && S.series.key !== m.id) $.App.state.draft = null;

@@ -2,6 +2,7 @@
 //   Season을 감싸는 다른 파일들(awards · board · champledger · lockerui · meta2 · newsgen · pstats · actlog)은 그 파일을 옮길 때 편다
 //   Results 보강(옛 season.js 끝)은 results 모듈이 생기면 그쪽으로 · Views(화면 등록)는 10단계에서 화면 모듈로
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import * as Res from '../rules/residency';
 import { fillIntl, isPastIntlId, pastPool, pastSeeds } from '../legacy/intl';
 import { rulesAt } from '../rules';
 import type { Dict } from '../engine/types';
@@ -888,9 +889,11 @@ export const Register: Dict = {
   pool() { const t = $.Roster.team(); return [...t.players, ...(t.cl || [])].filter((p: any) => p.role !== 'COACH'); },
   // 자동 등록: 지금 주전 + 남은 선수 중 가장 높은 OVR 1명
   autoPick() {
+    // 비거주 선수 규정을 넘으면 거주 선수로 바꿔 등록한다
     // 지정 주전 기준 (휴가 · 선수단 일정으로 오늘 빠진 주전도 주전으로 — 예전에는 휴가 중인 주전이 후보로 등록됐다)
     const t = $.Roster.team(), line = this.designated(t), starters: Dict = {};
-    $.G.ROLES.forEach((r: any, i: any) => { if (line[i]) starters[r] = line[i].id; });
+    const five = Res.over($.App.state, line, t.league) ? Res.fit(line, t.league, $.G.ROLES, (r: any) => this.pool().filter((p: any) => p.role === r)) : line;
+    $.G.ROLES.forEach((r: any, i: any) => { if (five[i]) starters[r] = five[i]!.id; });
     const rest = this.pool().filter((p: any) => !Object.values(starters).includes(p.id)).sort((a: any, b: any) => (b.ovr || 0) - (a.ovr || 0));
     return { starters, subs: rest.slice(0, 1).map((p: any) => p.id) };
   },
@@ -947,6 +950,8 @@ export const Register: Dict = {
 
   // ---------- 화면 ----------
   async render(el: any) { await Promise.all([$.Portal.ready, $.Results.load()]); showRegister(el, this); },
+  // 고른 주전이 비거주 선수 규정을 넘긴 수
+  over(d: any) { const t = $.Roster.team(), P = this.pool(); return Res.over($.App.state, $.G.ROLES.map((r: any) => P.find((p: any) => p.id === d.starters[r]) || null), t.league); },
   save(k: any, d: any) { this.st()[k] = { starters: { ...d.starters }, subs: [...d.subs] }; delete this._d[k]; },
   _d: {},
   draftFor(k: any, saved: any) { return (this._d[k] ||= JSON.parse(JSON.stringify(saved ? { starters: saved.starters, subs: saved.subs } : this.autoPick()))); },
