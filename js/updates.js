@@ -1267,6 +1267,7 @@ const Updates = {
   // 타이틀: 메뉴 버튼에 NEW 표시, 버전 글자를 누르면 노트, 새 버전이면 처음 한 번 자동으로
   title() {
     this.noticeLater();
+    if (typeof Vote !== 'undefined') Vote.lastCall();
     const btn = document.querySelector('#screen-title [data-action="updates"]');
     if (btn && this.isNew() && !btn.querySelector('.upd-new')) btn.querySelector('b').insertAdjacentHTML('beforeend', ' <em class="upd-new">NEW</em>');
     const ver = document.querySelector('#screen-title .version');
