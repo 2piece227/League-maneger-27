@@ -38,7 +38,7 @@ export const Neg: Dict = {
     if (old && !old.done && !old.cool && $.Fmt.daysBetween(old.date, $.Clock.today()) <= 3 && old.mode === mode) return old;
     if (this.held(old) && old.mode === mode) return old;                                       // 합의했지만 아직 사인 전
     if (old && old.pending && old.mode === mode) return old;                                   // 다른 제안과 함께 검토 중
-    if (old && old.lost && old.mode === mode && $.Player.find(p.id) && $.Player.find(p.id).p.free && $.Fmt.daysBetween(old.date, $.Clock.today()) <= 3) return old;
+    if (old && old.lost && old.mode === mode && $.Player.find(p.id) && $.Player.find(p.id)!.p.free && $.Fmt.daysBetween(old.date, $.Clock.today()) <= 3) return old;
     const A = this.agent(p), W = this.wants(p), K = this.KIND[A.kind];
     const hit = $.Player.find(p.id), cur = hit && !p.free ? $.Contract.of(p, hit.t) : null;
     // 시기: 계약이 많이 남은 재계약은 급할 게 없고, 다른 팀이 계약 기간 중인 선수에게 제안할 수는 없다 (만료 60일 안 · 스토브리그에만 관심이 붙는다)
@@ -72,7 +72,7 @@ export const Neg: Dict = {
     const S = M.neg[p.id] = { pid: p.id, mode, date: $.Clock.today(), patience: K[1], max: K[1], ask, ask0: ask, rivals, asked: {}, log: [] as any[], rounds: 0 };
     const opening = `${my.name} 측 연락 감사합니다. ${p.name} 선수 에이전트 ${A.name}(${A.agency})입니다.\n\n`
       + (mode === 'renew' ? ({
-          early: `계약이 아직 ${Math.round(left / 30)}개월 남았는데 벌써 연장 이야기라니 반갑네요. 서두를 이유는 없으니, 미리 묶어 두시려면 그만한 대우가 필요합니다. `,
+          early: `계약이 아직 ${Math.round(left! / 30)}개월 남았는데 벌써 연장 이야기라니 반갑네요. 서두를 이유는 없으니, 미리 묶어 두시려면 그만한 대우가 필요합니다. `,
           mid: `계약이 ${left != null ? `${Math.max(1, Math.round(left / 30))}개월` : ''} 남아 있어서 ${stove ? '스토브리그라도 ' : ''}차분히 이야기할 수 있겠네요. `,
           late: (left != null && left <= 0 ? '계약이 오늘 끝납니다. ' : `계약 만료가 ${left != null ? `${left}일` : '얼마 안'} 남았습니다. `) + (rivals ? '다른 팀들도 연락을 해 오고 있어서 시간이 많지는 않습니다. ' : ''),
         } as Dict)[phase] + this.stanceLine(p, my) : mode === 'fa' && phase === 'season' ? `시즌 중이라 선수도 빨리 뛸 팀을 정하고 싶어 합니다. ` : mode === 'fa' && rivals ? `스토브리그라 여러 팀이 선수에게 관심을 보이고 있습니다. ` : mode === 'transfer' ? `바이아웃 조항 이야기는 들었습니다. 선수도 ${my.short} 이적에 관심이 있습니다. ` : `선수는 새 팀을 찾고 있고, ${rivals}개 팀과 이야기 중입니다. `)
@@ -141,7 +141,7 @@ export const Neg: Dict = {
     if ($.App.state.unemployed) return '무직 상태에서는 구단 업무를 볼 수 없습니다. 커리어 › 다른 팀 보기에서 새 팀을 구하세요.';
     const hit = $.Player.find(p.id); if (!hit) return '선수를 찾을 수 없습니다.';
     if (mode === 'transfer') { const b = $.Transfer.open$(p.id); if (!b || b.status !== 'agreed') return '바이아웃 조항이 있는 선수만 계약 기간 중에 데려올 수 있습니다.'; }
-    if (mode === 'fa' && !p.free && !($.Player.days(p) < 0)) return `계약 기간 중인 선수입니다. 계약이 끝나는 ${p.contractEnd ? p.contractEnd.replace(/-/g, '.') : '-'} 이후에 협상할 수 있습니다.`;
+    if (mode === 'fa' && !p.free && !($.Player.days(p)! < 0)) return `계약 기간 중인 선수입니다. 계약이 끝나는 ${p.contractEnd ? p.contractEnd.replace(/-/g, '.') : '-'} 이후에 협상할 수 있습니다.`;
     const S = $.Contract.st().neg[p.id];
     if (S && S.cool && S.cool > $.Clock.today()) return `협상이 결렬됐습니다. ${S.cool.replace(/-/g, '.')}부터 다시 협상할 수 있습니다.`;
     return null;
@@ -202,7 +202,7 @@ export const Neg: Dict = {
   // 사인할 수 있는 상태인지 (그사이 다른 팀과 계약했거나 이적 합의가 깨졌으면 불가)
   signable(p: any, t: any, S: any, mode: any) {
     if (!this.held(S)) return '합의 기한이 지났습니다. 다시 협상해야 합니다.';
-    if (mode === 'fa' && !p.free && !($.Player.days(p) < 0)) return `${$.Sim.josa(p.name, '은', '는')} 이미 ${$.Sim.josa(t.short, '과', '와')} 계약했습니다.`;
+    if (mode === 'fa' && !p.free && !($.Player.days(p)! < 0)) return `${$.Sim.josa(p.name, '은', '는')} 이미 ${$.Sim.josa(t.short, '과', '와')} 계약했습니다.`;
     if (mode === 'transfer') { const b = $.Transfer.open$(p.id); if (!b || b.status !== 'agreed') return '구단 간 이적 합의가 유효하지 않습니다.'; }
     if (mode === 'renew' && !$.Player.isMine(t)) return `${$.Sim.josa(p.name, '은', '는')} 이미 팀을 떠났습니다.`;
     // 연봉 예산: 이 계약으로 선수단 연봉이 예산의 65%를 넘으면 이사회 승인이 필요하다.
@@ -412,7 +412,7 @@ export function install3() {
       S.cool = $.Store.addDays(today(), 7); S.counter = null;
       if (S.mode === 'transfer') { const b = $.Transfer.open$(p.id); if (b) b.status = 'rejected'; }
       S.log.push({ who: 'agent', text: say(p, S, 'quit') + '\n\n(7일 동안 다시 협상할 수 없습니다)' });
-      if ($.Player.isMine($.Player.find(p.id).t)) { const m = $.World.morale(); m[p.id] = (m[p.id] || 0) - 2; }
+      if ($.Player.isMine($.Player.find(p.id)!.t)) { const m = $.World.morale(); m[p.id] = (m[p.id] || 0) - 2; }
       return 'quit';
     }
     // 양보: 조건을 올려 오면 에이전트도 요구를 낮춘다 (성격별 폭). 강경한 에이전트는 모욕적인 제안에 요구를 올린다
@@ -452,7 +452,7 @@ export function install3() {
     const head = say(p, S, 'hi', { p: p.name, a: A.name, ag: A.agency, my: my.short });
     // 예전 첫인사에서 상황 설명(남은 기간 · 입장 · 명문 할인 · 수상 경력)만 살리고, 요구 조건 문장은 새로 쓴다
     const body = (S.log[0].text.split('\n\n')[1] || '').replace(/연봉은 최소 .*?생각하고 있습니다\.( 주전으로 뛰는 것도 중요합니다\.)?/, '').replace(/바이아웃 조항 이야기는 들었습니다\. 선수도 [^.]*\. /, mode === 'transfer' ? '바이아웃 조항 이야기는 들었습니다. ' : '').trim();
-    const pre = mode === 'pre' ? fill(pick(L.pre, p.id + 'pre'), { end: $.Fmt.dayLabel($.Contract.of(p, t).end || today()) }) + ' ' : '';
+    const pre = mode === 'pre' ? fill(pick(L.pre, p.id + 'pre'), { end: $.Fmt.dayLabel($.Contract.of(p, t!).end || today()) }) + ' ' : '';
     const want = say(p, S, 'want', { ask: M$(S.ask), y: yrsRange(p, W).pref }) + (W.role === 'starter' && W.s >= 65 ? ' ' + pick(L.role, p.id + 'rl') : '');
     let rv = ''; if (mode === 'fa') { const r = rivalBest(p); if (r) rv = '\n\n' + fill(pick(L.rival[A.kind], p.id + 'rv0'), { team: r.t.short, teamS: $.Sim.josa(r.t.short, '이', '가'), v: M$(A.kind === 'normal' ? Math.max(1, Math.round(r.v)) : r.v), my: my.short }); }
     S.log[0].text = `${head}\n\n${pre}${body ? body + ' ' : ''}${want}${S.pitchU ? '\n\n감독님이 말씀하신 계획은 선수도 잘 들었습니다.' : ''}${rv}`;
@@ -685,18 +685,18 @@ export function install3() {
     const cands = [...my.players, ...(my.cl || [])].filter((p: any) => p.role !== 'COACH' && !p.gen && $.Contract.of(p, my).option !== 'team' && !Pre.ai()[p.id] && !Pre.offer()[p.id] && !Neg.held($.Contract.st().neg[p.id]) && (p.ovr || 0) >= 72).filter((p: any) => { const l = Pre.left(p, my); return l != null && l >= 0 && l <= Pre.WIN && !$.Persona.stays(p, my, 'pre' + ($.Contract.of(p, my).end || '')); });
     if (!cands.length) return;
     const p = cands[Math.floor($.G.rand(d, 'prep') * cands.length)];
-    if ($.G.rand(p.id + d, 'prer') > .12) return;   // 한 선수에게 매일 붙지는 않는다
+    if ($.G.rand(p!.id + d, 'prer') > .12) return;   // 한 선수에게 매일 붙지는 않는다
     const s = $.Contract.score(p, my);
-    const buyers = $.Market.ai().filter((t: any) => $.Market.importOk(t, p, 'pre') && (p.nation !== 'South Korea' || ['LCK', 'LPL'].includes(t.league)) && $.Market.best(t, p.role) < s - 2 && $.Market.affords(t, p, $.Contract.pay(p, s, t.league)) && !$.Persona.refuses(p, t, d));
+    const buyers = $.Market.ai().filter((t: any) => $.Market.importOk(t, p, 'pre') && (p!.nation !== 'South Korea' || ['LCK', 'LPL'].includes(t.league)) && $.Market.best(t, p!.role) < s - 2 && $.Market.affords(t, p, $.Contract.pay(p, s, t.league)) && !$.Persona.refuses(p, t, d));
     if (!buyers.length) return;
     const t = buyers.sort((a: any, b: any) => $.Persona.appeal(p, b, 1) - $.Persona.appeal(p, a, 1))[0];
     // 0.6.0 (디스코드 제보): 바로 합의하지 않고, 에이전트가 먼저 제안 내용을 알려 준다 — 7일 안에 재계약하면 남고, 아니면 사전 계약
-    const o = $.Market.deal(p, t, 1.08), e0 = $.Contract.of(p, my).end, w = $.Store.addDays(d, Pre.GRACE), last = e0 ? $.Store.addDays($.Contract.due(e0), -1) : w, until = w < last ? w : (last > d ? last : d);
-    Pre.offer()[p.id] = { team: t.id, date: d, until, salary: o.salary, years: o.years, end: $.Contract.of(p, my).end || '' };
-    $.Inbox.push({ from: { name: `${p.name} 에이전트`, role: 'agent' }, subject: `${p.name}, ${t.short}에게서 사전 계약 제안 — 연봉 ${$.Player.money(o.salary)} 원`, priority: 'urgent', link: 'roster-contracts', ctx: { pid: p.id },
-      body: `감독님, ${t.name}에서 ${p.name}에게 계약 만료(${$.Fmt.dayLabel($.Contract.of(p, my).end)}) 뒤 합류하는 사전 계약을 제안했습니다.\n\n제안: 연봉 ${$.Player.money(o.salary)} 원 · ${o.years}년\n\n${$.Fmt.dayLabel(until)}까지 재계약 이야기가 없으면 선수는 이 제안을 받아들일 생각입니다. 붙잡으시려면 그 전에 재계약을 맺어 주세요.`,
-      choices: [{ label: '재계약 협상을 연다', act: 'preKeep', reply: '재계약 협상을 엽니다.' }, { label: '보내 준다', act: 'preLet', reply: `${p.name}의 사전 계약을 막지 않기로 했습니다.` }] });
-    $.Market.post(`[이적설] ${p.name}, ${t.short}에게서 사전 계약 제안`, `${my.name}와 계약이 끝나는 ${$.G.ROLE_KO[p.role] || ''} ${$.Sim.josa(p.name, '이', '가')} ${t.name}로부터 사전 계약 제안을 받았다는 소식입니다. 선수 측은 ${my.short}의 재계약 제안을 기다리고 있다고 합니다.`, p.id);
+    const o = $.Market.deal(p, t, 1.08), e0 = $.Contract.of(p!, my).end, w = $.Store.addDays(d, Pre.GRACE), last = e0 ? $.Store.addDays($.Contract.due(e0), -1) : w, until = w < last ? w : (last > d ? last : d);
+    Pre.offer()[p!.id] = { team: t.id, date: d, until, salary: o.salary, years: o.years, end: $.Contract.of(p!, my).end || '' };
+    $.Inbox.push({ from: { name: `${p!.name} 에이전트`, role: 'agent' }, subject: `${p!.name}, ${t.short}에게서 사전 계약 제안 — 연봉 ${$.Player.money(o.salary)} 원`, priority: 'urgent', link: 'roster-contracts', ctx: { pid: p!.id },
+      body: `감독님, ${t.name}에서 ${p!.name}에게 계약 만료(${$.Fmt.dayLabel($.Contract.of(p!, my).end)}) 뒤 합류하는 사전 계약을 제안했습니다.\n\n제안: 연봉 ${$.Player.money(o.salary)} 원 · ${o.years}년\n\n${$.Fmt.dayLabel(until)}까지 재계약 이야기가 없으면 선수는 이 제안을 받아들일 생각입니다. 붙잡으시려면 그 전에 재계약을 맺어 주세요.`,
+      choices: [{ label: '재계약 협상을 연다', act: 'preKeep', reply: '재계약 협상을 엽니다.' }, { label: '보내 준다', act: 'preLet', reply: `${p!.name}의 사전 계약을 막지 않기로 했습니다.` }] });
+    $.Market.post(`[이적설] ${p!.name}, ${t.short}에게서 사전 계약 제안`, `${my.name}와 계약이 끝나는 ${$.G.ROLE_KO[p!.role] || ''} ${$.Sim.josa(p!.name, '이', '가')} ${t.name}로부터 사전 계약 제안을 받았다는 소식입니다. 선수 측은 ${my.short}의 재계약 제안을 기다리고 있다고 합니다.`, p!.id);
   });
   // 제안 기한: 그사이 재계약했으면 잔류, 아니면 사전 계약 합의
   $.Engine.on((d: any) => {

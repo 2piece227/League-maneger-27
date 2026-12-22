@@ -69,7 +69,7 @@ export const NewsGen: Dict = {
   ms.forEach((m: any) => (this.rec(m).games || []).forEach((g: any) => { const st = g.s || g.stats || []; if (st.length !== 10) return; games++; const wb = (g.teams || {}).B === g.win; st.forEach((x: any, i: any) => { const r = (c[x[1]] ||= { n: 0, w: 0 }); r.n++; if ((i < 5) === wb) r.w++; }); }));
   if (games < 4) return;
   const L = Object.entries(c).map(([id, r]: any) => ({ id, ...r, nm: Recap.cn(id) })).sort((a: any, b: any) => b.n - a.n), top = L.slice(0, 5), best = L.filter((x: any) => x.n >= 3).sort((a: any, b: any) => b.w / b.n - a.w / a.n)[0], worst = L.filter((x: any) => x.n >= 3).sort((a: any, b: any) => a.w / a.n - b.w / b.n)[0];
-  const wk = $.G.tab(ms[ms.length - 1].tab), pc = (x: any) => Math.round(x.w / x.n * 100);
+  const wk = $.G.tab(ms[ms.length - 1]!.tab), pc = (x: any) => Math.round(x.w / x.n * 100);
   $.Market.post(`[분석] ${e.league} ${wk} 메타 — 가장 많이 나온 챔피언은 ${top[0].nm}`, [`이번 주 ${games}세트에서 나온 챔피언을 정리했다.`, '', '많이 나온 챔피언', ...top.map((x: any, i: any) => `${i + 1}. ${x.nm} — ${x.n}회 · 승률 ${pc(x)}%`), '',
     best ? `가장 잘 이긴 챔피언: ${best.nm} (${best.n}회 ${pc(best)}%)` : '', worst && worst !== best ? `고전한 챔피언: ${worst.nm} (${worst.n}회 ${pc(worst)}%)` : ''].filter((x: any) => x !== '').join('\n'), null);
   },
@@ -79,7 +79,7 @@ export const NewsGen: Dict = {
     ms.forEach((m: any) => (this.rec(m).games || []).forEach((g: any) => { if (g.mvp) pog[g.mvp] = (pog[g.mvp] || 0) + 1; }));
     const best = Object.entries(pog).sort((a: any, b: any) => b[1] - a[1])[0], bp = best && $.Player.find(best[0]);
     const ups = ms.filter((m: any) => { const r = this.rec(m), w = r.w === 1 ? r.t1 : r.t2, l = r.w === 1 ? r.t2 : r.t1; return this.pw(l) - this.pw(w) >= 3; });
-    const wk = $.G.tab(ms[ms.length - 1].tab);
+    const wk = $.G.tab(ms[ms.length - 1]!.tab);
     const lines = ms.map((m: any) => { const r = this.rec(m); return `${this.T(r.t1).short} ${r.s1}:${r.s2} ${this.T(r.t2).short}`; });
     const hot = tb.map((r: any) => ({ r, s: this.streak(r.t.id) })).sort((a: any, b: any) => b.s - a.s)[0];
     $.Market.post(`[주간 결산] ${e.league} ${wk} — ${lead ? `${lead.t.short} 선두` : ''}${bp ? `, 이번 주 POG ${bp.p.name}` : ''}`,
@@ -89,16 +89,16 @@ export const NewsGen: Dict = {
   // ---------- 빅매치 · 결승 프리뷰 (전날) ----------
   preview(m: any) {
     const e = $.Schedule.eventOf(m), rv = typeof $.Rivalry !== 'undefined' && $.Rivalry.ofMatch(m), fin = /^(Grand )?Finals?$/i.test(m.tab);
-    const tb = e.kind === 'regular' ? $.Results.table(e.league, [e.id]) : [], ri = (id: any) => tb.findIndex((r: any) => r.t.id === id);
+    const tb = e!.kind === 'regular' ? $.Results.table(e!.league, [e!.id]) : [], ri = (id: any) => tb.findIndex((r: any) => r.t.id === id);
     const top = tb.length >= 6 && ri(m.t1) >= 0 && ri(m.t1) < 3 && ri(m.t2) >= 0 && ri(m.t2) < 3;
-    if (!rv && !fin && !top && !(e.kind === 'playoffs' && /Round [34]/.test(m.tab))) return;
+    if (!rv && !fin && !top && !(e!.kind === 'playoffs' && /Round [34]/.test(m.tab))) return;
     if (!this.once('pv:' + m.id)) return;
     const a = this.T(m.t1), b = this.T(m.t2), h = $.Results.h2h(a.id, b.id), aw = h.filter((x: any) => $.Results.won(x, a.id)).length;
     const La = $.Draft.lineup(a), Lb = $.Draft.lineup(b);
     const mu = $.G.ROLES.map((r: any, i: any) => { const x = La[i], y = Lb[i]; if (!x || !y) return ''; const d = (x.ovr || 0) - (y.ovr || 0); return `${$.G.ROLE_KO[r]}: ${x.name} ${x.ovr} vs ${y.ovr} ${y.name}${Math.abs(d) >= 4 ? (d > 0 ? ` (${a.short} 우위)` : ` (${b.short} 우위)`) : ''}`; }).filter(Boolean);
-    const ka = this.keyPlayer(a.id, e.year), kb = this.keyPlayer(b.id, e.year);
-    const head = fin ? `[결승 프리뷰] ${a.short} vs ${b.short}, ${e.short || e.label} 우승컵의 주인은?` : `[프리뷰] ${rv ? rv.name + ' ' : ''}${a.short} vs ${b.short}${top ? ' — 상위권 맞대결' : ''}`;
-    $.Market.post(head, [`내일 ${m.t.slice(11, 16)} ${e.label} ${$.G.tab(m.tab)} · Bo${m.bo}`, '',
+    const ka = this.keyPlayer(a.id, e!.year), kb = this.keyPlayer(b.id, e!.year);
+    const head = fin ? `[결승 프리뷰] ${a.short} vs ${b.short}, ${e!.short || e!.label} 우승컵의 주인은?` : `[프리뷰] ${rv ? rv.name + ' ' : ''}${a.short} vs ${b.short}${top ? ' — 상위권 맞대결' : ''}`;
+    $.Market.post(head, [`내일 ${m.t.slice(11, 16)} ${e!.label} ${$.G.tab(m.tab)} · Bo${m.bo}`, '',
       `최근 5경기: ${a.short} ${this.form(a.id) || '-'} / ${b.short} ${this.form(b.id) || '-'}`, h.length ? `상대 전적: ${a.short} ${aw}승 ${h.length - aw}패` : '상대 전적: 첫 맞대결',
       tb.length && ri(a.id) >= 0 ? `순위: ${a.short} ${ri(a.id) + 1}위 · ${b.short} ${ri(b.id) + 1}위` : '', '', '포지션 맞대결', ...mu, '',
       ka || kb ? `주목할 선수: ${[ka, kb].filter(Boolean).map((k: any) => `${k.p.name}(평점 ${k.rat.toFixed(1)})`).join(' · ')}` : ''].filter((x: any) => x !== null).join('\n').replace(/\n{3,}/g, '\n\n'), null);
@@ -126,7 +126,7 @@ export const NewsGen: Dict = {
       if (up && this.cap(today)) Recap.post(m, '이변');
       else if (Recap.notable(m, r) && this.cap(today, 3)) Recap.post(m, '결과');
     } else if (up && this.cap(today)) {
-      const s = Recap.story(m, r); $.Market.post(`[이변] ${up.w ? `${up.w}위 ` : ''}${s.W.short}, ${up.l ? `${up.l}위 ` : ''}${s.L.short} 잡았다 — ${s.W.short} ${s.ws}:${s.ls} ${s.L.short}`, `${e.label}에서 이변이 일어났다. ${up.w ? `순위표 ${up.w}위 ${$.Sim.josa(s.W.short, '이', '가')} ${up.l}위 ${$.Sim.josa(s.L.short, '을', '를')}` : `전력상 열세로 평가받던 ${$.Sim.josa(s.W.name, '이', '가')} ${$.Sim.josa(s.L.name, '을', '를')}`} ${s.ws}:${$.Sim.josa(s.ls, '으로', '로')} 꺾었다.`, null);
+      const s = Recap.story(m, r); $.Market.post(`[이변] ${up.w ? `${up.w}위 ` : ''}${s.W.short}, ${up.l ? `${up.l}위 ` : ''}${s.L.short} 잡았다 — ${s.W.short} ${s.ws}:${s.ls} ${s.L.short}`, `${e!.label}에서 이변이 일어났다. ${up.w ? `순위표 ${up.w}위 ${$.Sim.josa(s.W.short, '이', '가')} ${up.l}위 ${$.Sim.josa(s.L.short, '을', '를')}` : `전력상 열세로 평가받던 ${$.Sim.josa(s.W.name, '이', '가')} ${$.Sim.josa(s.L.name, '을', '를')}`} ${s.ws}:${$.Sim.josa(s.ls, '으로', '로')} 꺾었다.`, null);
     }
     [[r.w === 1 ? r.t1 : r.t2, 1], [r.w === 1 ? r.t2 : r.t1, -1]].forEach(([id, sg]: any) => {
       const s = this.streak(id), t = this.T(id); if (!t) return;

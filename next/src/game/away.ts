@@ -66,11 +66,11 @@ export const Away: Dict = {
     const r = $.G.rand(($.App.state.seed || '') + today, 'awq');
     if (r > ($.Market.stove(today) ? .035 : .015)) return;
     const ps = t.players.filter((p: any) => p.role !== 'COACH' && !this.on(p.id, today)); if (!ps.length) return;
-    const p = ps[Math.floor($.G.rand(today, 'awp') * ps.length)], RS = this.REASONS.filter((x: any) => x[0] !== '병역 서류' || ((p.nation || 'South Korea') === 'South Korea' && !['exempt', 'served'].includes(p.military))), [why, line, days] = RS[Math.floor($.G.rand(today + p.id, 'awr') * RS.length)];   // 병역 서류: 병역이 남은 한국 선수만 (대만 선수 HongQ가 병무청에 가던 문제)
+    const p = ps[Math.floor($.G.rand(today, 'awp') * ps.length)], RS = this.REASONS.filter((x: any) => x[0] !== '병역 서류' || ((p!.nation || 'South Korea') === 'South Korea' && !['exempt', 'served'].includes(p!.military!))), [why, line, days] = RS[Math.floor($.G.rand(today + p!.id, 'awr') * RS.length)];   // 병역 서류: 병역이 남은 한국 선수만 (대만 선수 HongQ가 병무청에 가던 문제)
     const from = this.nextFree(today, 1), to = this.clip(from, days); if (!to) return;
-    if (!$.Engine.once('awReq:' + p.id + ':' + today.slice(0, 7))) return;
+    if (!$.Engine.once('awReq:' + p!.id + ':' + today.slice(0, 7))) return;
     const n = $.Fmt.daysBetween(from, to) + 1;
-    $.Inbox.push({ from: { name: p.name, role: 'player', photo: p.photo }, subject: `${p.name}, 휴가를 요청합니다 (${why})`, priority: 'todo', ctx: { pid: p.id, player: p.name, from, to, why, on: $.Store.addDays(from, -1) >= today ? $.Store.addDays(from, -1) : today },
+    $.Inbox.push({ from: { name: p!.name, role: 'player', photo: p!.photo }, subject: `${p!.name}, 휴가를 요청합니다 (${why})`, priority: 'todo', ctx: { pid: p!.id, player: p!.name, from, to, why, on: $.Store.addDays(from, -1) >= today ? $.Store.addDays(from, -1) : today },
       body: `감독님, ${line}\n\n${$.Fmt.dayLabel(from)}${n > 1 ? ` ~ ${$.Fmt.dayLabel(to)} (${n}일)` : ' 하루'} 쉬고 싶습니다.\n\n(휴가 중에는 훈련 · 스크림에 빠집니다. 공식 경기 전에는 돌아옵니다)`,
       choices: [
         { label: '허락한다', act: 'awLeave', arg: 'ok', reply: '선수가 고마워합니다.' },

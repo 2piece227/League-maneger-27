@@ -222,8 +222,8 @@ export const Meta2: Dict = {
     const s = this.st(), Y = $.Schedule.season(); if (s.sleep.filter((x: any) => x.y === Y).length >= 2) return;
     const R = (k: any) => $.G.rand(($.App.state.seed || '') + ':slp:' + date + k, 'sl');
     const role = $.G.ROLES[Math.floor(R('r') * 5)], taken = new Set(s.sleep.map((x: any) => x.c));
-    const off = $.Champions.list.filter((ch: any) => !taken.has(ch.id) && (ch.positions || []).includes(role) && ($.Draft.share(ch.id)[role] || 0) < .08 && this.base(ch.id) < .25);
-    const low = $.Champions.list.filter((ch: any) => !taken.has(ch.id) && ($.Draft.share(ch.id)[role] || 0) >= .15 && this.base(ch.id) < .03);
+    const off = $.Champions.list.filter((ch: any) => !taken.has(ch.id) && (ch.positions || []).includes(role) && ($.Draft.share(ch.id)[role!] || 0) < .08 && this.base(ch.id) < .25);
+    const low = $.Champions.list.filter((ch: any) => !taken.has(ch.id) && ($.Draft.share(ch.id)[role!] || 0) >= .15 && this.base(ch.id) < .03);
     const pool = off.length && R('p') < .7 ? off : low.length ? low : off; if (!pool.length) return;
     const ch = pool[Math.floor(R('c') * pool.length)];
     s.sleep.push({ c: ch.id, role, pow: Math.round((2.6 + R('w') * 1.2) * 10) / 10, stage: 'hidden', born: date, y: Y });
@@ -276,7 +276,7 @@ export const Meta2: Dict = {
   roleMap() { const d = $.Clock.today(); if (this._rm && this._rm.d === d) return this._rm.m; const m = new Map(); $.Player.all().forEach(({ p }: any) => { if (p.role && p.role !== 'COACH') m.set(p.id, p.role); }); this._rm = { d, m }; return m; },
   record(id: any, series: any) {
     const m = $.Schedule.all.find((x: any) => x.id === id); if (!m) return;
-    const ev = $.Schedule.byEvent[m.event] || {}, lg = ev.league === 'INTL' ? 'INTL' : (m.league || ev.league || 'ETC'), big = ev.league === 'INTL' || ev.kind === 'playoffs';
+    const ev = $.Schedule.byEvent[m.event] || {} as Dict, lg = ev.league === 'INTL' ? 'INTL' : (m.league || ev.league || 'ETC'), big = ev.league === 'INTL' || ev.kind === 'playoffs';
     const s = this.st(), v = Patch.cur(), R = (s.rec[v] ||= {}), A = (R[lg] ||= {}), N = (s.n[v] ||= {}), rm = this.roleMap();
     series.games.filter((g: any) => g.result).forEach((g: any) => {
       N[lg] = (N[lg] || 0) + 1;

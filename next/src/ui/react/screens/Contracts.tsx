@@ -44,7 +44,7 @@ export function Contracts({ view }: { view: Game }) {
       </div>
       {(d.guarded.length > 0 || d.candidates.length > 0) && (
         <div className="card cv-prom"><CardHead title="유망주 보호" small={`${d.guarded.length}/${Prospect.MAX} · 만 20세 이하 · 예상 최고 OVR 85 이상 · 2군 · 아카데미 · 1군 후보. 재계약 때 '유망주 보호'를 고르면 고액 보호 바이아웃이 붙습니다 (요구 연봉 +10%)`} />
-          {d.guarded.map((p: Game) => <div key={p.id} className="cv-pr"><Face p={p} /><b>{p.name}</b><span>{`${view.lvl(p)} · ${p.age}세 · 예상 최고 OVR ${Prospect.top(p)} · 보호 바이아웃 `}<b>{money(Contract.of(p, t).buyout)}</b></span><small>보호 중 — 재계약 · 만료 · 이적 때까지</small></div>)}
+          {d.guarded.map((p: Game) => <div key={p.id} className="cv-pr"><Face p={p} /><b>{p.name}</b><span>{`${view.lvl(p)} · ${p.age}세 · 예상 최고 OVR ${Prospect.top(p)} · 보호 바이아웃 `}<b>{money(Contract.of(p, t).buyout!)}</b></span><small>보호 중 — 재계약 · 만료 · 이적 때까지</small></div>)}
           {d.candidates.map((p: Game) => <div key={p.id} className="cv-pr"><Face p={p} /><b>{p.name}</b><span>{`${view.lvl(p)} · ${p.age}세 · 예상 최고 OVR ${Prospect.top(p)}`}</span><button className="btn-primary btn-sm" data-prot={p.id} disabled={d.guarded.length >= Prospect.MAX} onClick={() => { Neg._preProt = p.id; act('neg', p.id); }}>보호 계약</button></div>)}
         </div>)}
       <div className="card cv-prom"><CardHead title="지켜야 할 약속" small="계약 때 한 약속 · 비전 제시" />

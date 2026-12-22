@@ -401,8 +401,8 @@ export function install3() {
     if (freq || !$.Mastery.base || !$.App.db) return freq;
     const F: Dict = {}; $.G.ROLES.forEach((r: any) => { F[r] = {}; });
     for (const [pid, list] of Object.entries($.Mastery.base)) {
-      const h = $.Player.find(pid), r = h && h.p.role; if (!F[r]) continue;
-      (list as any).forEach((e: any) => { if ($.Draft.fits(e.c, r)) F[r][e.c] = (F[r][e.c] || 0) + (e.g || 0); });
+      const h = $.Player.find(pid), r = h && h.p.role; if (!F[r!]) continue;
+      (list as any).forEach((e: any) => { if ($.Draft.fits(e.c, r)) F[r!][e.c] = (F[r!][e.c] || 0) + (e.g || 0); });
     }
     if (!Object.values(F).some((x: any) => Object.keys(x).length > 10)) return null;   // 아직 선수 데이터가 덜 읽혔다
     freq = F; return F;

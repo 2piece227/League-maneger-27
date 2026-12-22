@@ -244,7 +244,7 @@ export const Market: Dict = {
       this.post(back ? `[오피셜] ${p.name}, ${t!.short} 잔류` : `[오피셜] ${p.name}, ${t!.short} 입단`,
         (back ? `FA ${$.Sim.josa(p.name, '이', '가')} 원 소속팀 ${$.Sim.josa(t!.name, '과', '와')} 다시 계약했습니다.` : `FA ${$.Sim.josa(p.name, '이', '가')} ${$.Sim.josa(t!.name, '과', '와')} 계약했습니다.`) + (n > 1 ? ` ${n}개 팀이 경쟁한 끝에 ${$.Sim.josa(t!.short, '을', '를')} 택했습니다.` : ''), p.id);
       const neg = $.Contract.st().neg[pid], talking = !!(neg && !neg.signed && neg.mode === 'fa' && $.Fmt.daysBetween(neg.date, today) <= 14);
-      const from = p._o && p._o.team ? $.App.db.teams.find((x: any) => x.id === p._o.team) : null, myT = $.Roster.team();
+      const from = p._o && p._o.team ? $.App.db.teams.find((x: any) => x.id === p._o!.team) : null, myT = $.Roster.team();
       const shortl = $.Player.shortlist().includes(pid), rival = [t!.id, from && from.id].some((id: any) => id && $.Rivalry.isRival(id)), local = myT && [t, from].some((x: any) => x && x.league === myT.league && x.id !== myT.id);
       if (!$.App.state.unemployed && !(neg && neg._told) && (talking || shortl || rival || local))
         $.Inbox.push({ from: { name: '스카우트 팀', role: 'coach' }, subject: `${p.name}, ${$.Sim.josa(t!.short, '과', '와')} 계약${rival ? ' (라이벌)' : ''}`, priority: talking ? 'todo' : 'normal', link: 'portal-news', ctx: { pid },
@@ -348,7 +348,7 @@ export const Market: Dict = {
   // AI 쇼핑: 스토브 공식 흐름 정리를 먼저 (옛 stove) → 기본
   shop(today: any) { if (Stove.day(today)) $.Squad.apply(); return Market.shopBase(today); },
   // AI 구단 방출 · 재계약 안 함: 떠난 기록 (옛 contract2) → 기본
-  free(p: any) { const h = teamOf(p.id); if (h) $.Persona.leave(p, h.t, $.Player.days(p) != null && $.Player.days(p) > 1 ? 'released' : 'expired'); return Market.freeBase(p); },
+  free(p: any) { const h = teamOf(p.id); if (h) $.Persona.leave(p, h.t, $.Player.days(p) != null && $.Player.days(p)! > 1 ? 'released' : 'expired'); return Market.freeBase(p); },
   // AI 구단 영입 · 재계약: 다른 팀 선수면 떠난 기록 (옛 contract2) → 기본
   write(p: any, t: any, c: any) { const h = teamOf(p.id); if (h && h.t.id !== t.id) $.Persona.leave(p, h.t, 'moved'); return Market.writeBase(p, t, c); },
   // 아카데미 빼 가기: 보호 선수는 드물게만 (원래 판정 위에 10%, 옛 prospect) — 그동안만 Contract.of가 보호 선수를 '핵심 플랜'으로 보이게

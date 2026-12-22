@@ -70,6 +70,17 @@ export interface MatchResult {
   [k: string]: any;
 }
 
+/** 일정의 경기 하나 (Schedule.all의 한 칸) */
+export interface ScheduledMatch {
+  id: MatchId; event: EventId; league: string; year: number; /** 시작 시각 'YYYY-MM-DDTHH:MM' */ t: string; t1: TeamId; t2: TeamId; bo: number;
+  [k: string]: any;
+}
+/** 대회 · 스플릿 하나 (Schedule.events의 한 칸) */
+export interface LeagueEvent {
+  id: EventId; league: string; name: string; kind: string; year: number; start: Day; end: Day; /** 일정이 공개되는 날 */ pub: Day; /** 지난 시즌 기록 */ past?: boolean;
+  [k: string]: any;
+}
+
 // ---------- 커리어 상태 (App.state = 저장되는 것 전부) ----------
 export interface ManagerInfo { name: string; displayName?: string; reputation: number; nation?: string; background: { type: string; [k: string]: any }; [k: string]: any }
 export interface GameSettings { skipIntro: boolean; simSpeed: string; volume: number; autosave: boolean; [k: string]: any }
@@ -116,10 +127,33 @@ export interface SaveData {
   team: { id: TeamId; short: string; logo: string; league: string } | null; state: Omit<GameState, 'settings'>;
 }
 
-// ---------- App ----------
+// ---------- 게임 전역 객체 (모듈마다 $.이름으로 부른다) ----------
+//   많이 쓰는 것만 적었다. 나머지 이름 · 함수는 아직 any
 export interface AppGlobal {
   state: GameState; /** 커리어를 하고 있다 (메인 화면이면 false) */ careerActive: boolean;
   db: { leagues: Dict[]; teams: Team[]; history: Dict; source: string; /** 무소속 묶음 */ free?: Team; [k: string]: any };
   current: Dict; show(name: string, ...a: any[]): any;
   [k: string]: any;
+}
+export interface PlayerGlobal {
+  all(): PlayerHit[]; find(id: PlayerId | null | undefined): PlayerHit | null;
+  salary(p: Player, t: Team): number; value(p: Player, t: Team): number; /** '12.5억' */ money(v: number): string; /** 계약이 끝나기까지 */ days(p: Player): number | null;
+  [k: string]: any;
+}
+export interface ClockGlobal { /** 커리어 시작일 */ START: Day; today(): Day; year(d?: Day): number; set(d: Day): void; [k: string]: any }
+export interface FmtGlobal { dow(d: Day): string; date(d: Day): string; dayLabel(d: Day): string; /** a → b 며칠 */ daysBetween(a: Day, b: Day): number; dateTime(t: string): string; [k: string]: any }
+export interface RosterGlobal { /** 우리 팀 */ team(): Team; [k: string]: any }
+export interface ScheduleGlobal {
+  events: LeagueEvent[]; all: ScheduledMatch[]; /** 대진이 공개된 경기만 */ matches: ScheduledMatch[]; byEvent: Record<EventId, LeagueEvent>;
+  /** 지금 시즌의 해 */ season(today?: Day): number; worldsEnd(year: number): Day; team(id: TeamId | null | undefined): Team | null | undefined;
+  eventOf(m: ScheduledMatch): LeagueEvent | undefined; forTeam(id: TeamId): ScheduledMatch[]; forLeague(league: string): ScheduledMatch[]; opponent(m: ScheduledMatch, id: TeamId): Team | null | undefined;
+  [k: string]: any;
+}
+export interface ContractGlobal { of(p: Player, t: Team): ContractInfo; rec(id: PlayerId): ContractInfo | null; addYears(d: Day, n: number): Day; seasonEnd(t: Team): Day; [k: string]: any }
+export interface StoreGlobal { addDays(d: Day, n: number): Day; get(k: string): any; set(k: string, v: any, ...a: any[]): boolean; del(k: string): void; [k: string]: any }
+/** 화면 공용 이름표 · 색 · 무작위 */
+export interface GGlobal { ROLES: string[]; ROLE_KO: Record<string, string>; /** 0~1, 같은 열쇠면 늘 같은 값 */ rand(key: any, salt?: any): number; nationName(n: string): string; [k: string]: any }
+export interface UIGlobal { esc(s: any): string; toast(msg: string, ms?: number): void; [k: string]: any }
+export interface KnownGlobals {
+  App: AppGlobal; Player: PlayerGlobal; Clock: ClockGlobal; Fmt: FmtGlobal; Roster: RosterGlobal; Schedule: ScheduleGlobal; Contract: ContractGlobal; Store: StoreGlobal; G: GGlobal; UI: UIGlobal;
 }

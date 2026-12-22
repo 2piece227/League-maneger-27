@@ -89,26 +89,26 @@ export function CupDraftPage({ cup }: { cup: Game }) {
   useEffect(() => { if (d && d.done && !live && today === D) Nav.continueLabel(); });
   if (!ready) return <div className="cr-page"><PageHead title="LCK컵 그룹 드래프트" sub="이번 시즌 LCK컵 일정이 아직 없습니다." /></div>;
   const seeds: string[] = cup.seeds(Y), rank = (id: string) => seeds.indexOf(id) + 1, left: string[] = cup.left(Y, d);
-  const pick = (id: string) => { cup.pick(Y, d, id); UI.toast(`${Sim.josa(T(id).short, '을', '를')} 지목했습니다`, 1600); redraw(); };
+  const pick = (id: string) => { cup.pick(Y, d, id); UI.toast(`${Sim.josa(T(id)!.short, '을', '를')} 지목했습니다`, 1600); redraw(); };
   const head: ReactNode = today < D ? `${Fmt.dayLabel(D)}에 열립니다. 주장(전 시즌 1 · 2위)이 먼저 지목하고, 지목된 팀이 그 그룹의 다음 팀을 지목합니다.`
-    : live ? (myTurn ? <b className="cd-call">우리 차례입니다 — 다음 팀을 지목해 주세요</b> : `${Sim.josa(T(turn.by).short, '이', '가')} 고르는 중…`)
+    : live ? (myTurn ? <b className="cd-call">우리 차례입니다 — 다음 팀을 지목해 주세요</b> : `${Sim.josa(T(turn.by)!.short, '이', '가')} 고르는 중…`)
     : d.done ? `드래프트가 끝났습니다${d.by === 'auto' ? ' (사무국이 마무리)' : ''}. 두 그룹은 서로 맞붙고, 승점이 많은 그룹이 승리 그룹이 됩니다.` : '드래프트 진행 중';
   const slot = (g: string, i: number) => {
     const L = d[g], id = L[i], log = d.log.find((x: string[]) => x[1] === id);
-    if (!id) return <div key={i} className="cd-slot empty"><span className="cd-n">{i + '픽'}</span><i>{turn && turn.g === g && L.length === i ? `${T(L[L.length - 1]).short}의 지목 차례` : '—'}</i></div>;
-    return <div key={i} className={cx('cd-slot', id === my && 'me')}><span className="cd-n">{i ? i + '픽' : '주장'}</span><TeamLogo team={T(id)} size="xs" /><b>{T(id).name}</b><small>{`${rank(id)}시드${log ? ` · ${T(log[0]).short} 지목` : ''}`}</small></div>;
+    if (!id) return <div key={i} className="cd-slot empty"><span className="cd-n">{i + '픽'}</span><i>{turn && turn.g === g && L.length === i ? `${T(L[L.length - 1])!.short}의 지목 차례` : '—'}</i></div>;
+    return <div key={i} className={cx('cd-slot', id === my && 'me')}><span className="cd-n">{i ? i + '픽' : '주장'}</span><TeamLogo team={T(id)} size="xs" /><b>{T(id)!.name}</b><small>{`${rank(id)}시드${log ? ` · ${T(log[0])!.short} 지목` : ''}`}</small></div>;
   };
   return (
     <div className="cr-page">
       <PageHead title={`${Y} LCK컵 그룹 드래프트`} sub={head} />
       <div className="cd-board">{GROUPS.map(([g, name]) => { const L: string[] = d[g]; return (
-        <div key={g} className={cx('card cd-group', turn && turn.g === g && !d.done && 'turn')}><CardHead title={name} small={'주장 ' + T(L[0]!).short}><span className="cd-pw">평균 전력 <b>{(L.reduce((a, id) => a + cup.pw(id), 0) / L.length).toFixed(1)}</b></span></CardHead>
+        <div key={g} className={cx('card cd-group', turn && turn.g === g && !d.done && 'turn')}><CardHead title={name} small={'주장 ' + T(L[0]!)!.short}><span className="cd-pw">평균 전력 <b>{(L.reduce((a, id) => a + cup.pw(id), 0) / L.length).toFixed(1)}</b></span></CardHead>
           {[0, 1, 2, 3, 4].map(i => slot(g, i))}{L.includes(my) && <div className="cd-mine">우리 그룹</div>}</div>); })}</div>
       {left.length > 0 && <div className="card"><CardHead title="남은 팀" small={`${left.length}팀 · 전력순`} />
         <div className="cd-left">{left.slice().sort((a, b) => cup.pw(b) - cup.pw(a)).map(id => { const rival = Rivalry.of(my, id); return (
-          <button key={id} className={cx('cd-card', !myTurn && 'off')} data-t={id} disabled={!myTurn} onClick={() => pick(id)}><TeamLogo team={T(id)} size="sm" /><b>{T(id).name}</b><small>{`전력 ${cup.pw(id).toFixed(1)} · 지난 시즌 ${rank(id)}위${rival ? ' · ' : ''}`}{rival && <em>{'⚔ ' + rival.name}</em>}</small>{myTurn && <span className="btn-primary btn-sm">지목</span>}</button>); })}</div></div>}
+          <button key={id} className={cx('cd-card', !myTurn && 'off')} data-t={id} disabled={!myTurn} onClick={() => pick(id)}><TeamLogo team={T(id)} size="sm" /><b>{T(id)!.name}</b><small>{`전력 ${cup.pw(id).toFixed(1)} · 지난 시즌 ${rank(id)}위${rival ? ' · ' : ''}`}{rival && <em>{'⚔ ' + rival.name}</em>}</small>{myTurn && <span className="btn-primary btn-sm">지목</span>}</button>); })}</div></div>}
       {d.log.length > 0 && <div className="card"><CardHead title="지목 기록" /><ol className="cd-log">{d.log.map(([a, b, g]: string[]) => { const x = T(a!), y = T(b!), end = (t: Game, u: string, v: string) => Sim.josa(t.short, u, v).slice(t.short.length); return (
-        <li key={b}><TeamLogo team={x} size="xs" />{' '}<b>{x.short}</b>{end(x, '이', '가') + ' '}<TeamLogo team={y} size="xs" />{' '}<b>{y.short}</b>{end(y, '을', '를') + ' 지목 '}<small>{g === 'A' ? '바론' : '장로'}</small></li>); })}</ol></div>}
+        <li key={b}><TeamLogo team={x} size="xs" />{' '}<b>{x!.short}</b>{end(x, '이', '가') + ' '}<TeamLogo team={y} size="xs" />{' '}<b>{y!.short}</b>{end(y, '을', '를') + ' 지목 '}<small>{g === 'A' ? '바론' : '장로'}</small></li>); })}</ol></div>}
     </div>
   );
 }
@@ -118,6 +118,6 @@ export function CupGroups({ cup }: { cup: Game }) {
   const { Schedule } = useGame(), Y = Schedule.season(), d = cup.legacyGet(Y);
   return (
     <div className="cr-page"><PageHead title={`${Y} LCK컵 그룹`} sub="이 세이브는 예전 방식의 그룹 배정을 씁니다. 새 드래프트는 새 커리어부터 적용됩니다." />
-      <div className="cd-board">{GROUPS.map(([g, name]) => <div key={g} className="card cd-group"><CardHead title={name} />{d[g].map((id: string) => { const t = Schedule.team(id); return <div key={id} className="cd-slot"><TeamLogo team={t} size="xs" /><b>{t.name}</b></div>; })}</div>)}</div></div>
+      <div className="cd-board">{GROUPS.map(([g, name]) => <div key={g} className="card cd-group"><CardHead title={name} />{d[g].map((id: string) => { const t = Schedule.team(id); return <div key={id} className="cd-slot"><TeamLogo team={t} size="xs" /><b>{t!.name}</b></div>; })}</div>)}</div></div>
   );
 }

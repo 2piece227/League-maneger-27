@@ -106,7 +106,7 @@ export function HistoryPage({ club }: { club: Game }) {
         </div>
       </div>
       {rivals.length > 0 && <div className="card"><CardHead title="라이벌" /><div className="rv-list">{rivals.map(r => { const o = Schedule.team(Rivalry.other(r, t.id)), rec = t.id === App.state.teamId && Rivalry.record(r); return (
-        <div key={r.name} className="rv-row"><TeamLogo team={o} size="sm" /><div><OldHtml html={Rivalry.badge(r)} />{' '}<b>{'vs ' + o.name}</b><p>{r.desc}</p></div>{rec && <span className="num">{`${rec.w}승 ${rec.l}패`}</span>}</div>); })}</div></div>}
+        <div key={r.name} className="rv-row"><TeamLogo team={o} size="sm" /><div><OldHtml html={Rivalry.badge(r)} />{' '}<b>{'vs ' + o!.name}</b><p>{r.desc}</p></div>{rec && <span className="num">{`${rec.w}승 ${rec.l}패`}</span>}</div>); })}</div></div>}
     </div>
   );
 }

@@ -2266,7 +2266,7 @@ export function install5() {
   const hook = () => {
     if ((hook as any).done) return; (hook as any).done = true;
     const dt = $.Draft.team; $.Draft.team = function (id: any) { return isOl(id) ? Online.TM[id] : dt.apply(this, arguments); };
-    const pf = $.Player.find; $.Player.find = function (id: any) { if (isOl(id)) { for (const t of Object.values(Online.TM)) { const p = (t as any).players.find((x: any) => x.id === id); if (p) return { p, t }; } return null; } return pf.apply(this, arguments); };
+    const pf = $.Player.find; $.Player.find = function (id: any) { if (isOl(id)) { for (const t of Object.values(Online.TM)) { const p = (t as any).players.find((x: any) => x.id === id); if (p) return { p, t: t as Team }; } return null; } return pf.apply(this, arguments as any); };
     const mp = $.Mastery.pool; $.Mastery.pool = function (pid: any) { if (isOl(pid)) { const h = $.Player.find(pid); return (h && h.p.mast) || []; } return mp.apply(this, arguments); };
     if (typeof $.Traits !== 'undefined' && $.Traits.of) { const to = $.Traits.of; $.Traits.of = function (pid: any) { if (isOl(pid)) { const h = $.Player.find(pid); return ((h && h.p.tr) || []).map((id: any) => $.Traits.byId && $.Traits.byId[id]).filter(Boolean); } return to.apply(this, arguments); }; }
     if (typeof $.Cond !== 'undefined') {

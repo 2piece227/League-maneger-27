@@ -71,7 +71,7 @@ function Records({ meta, set }: TabProps) {
     <div className="mv-filters">
       {seg('lg', [...['LCK', 'LPL', 'LEC', 'LCS'].map((l): [string, string] => [l, l]), ['INTL', '국제전'], ['ALL', '전체']])}
       {seg('scope', [['patch', `이번 패치 ${Patch.cur()}`], ['season', '이번 시즌']])}
-      {seg('role', [['ALL', '전체'], ...G.ROLES.map((r: string) => [r, G.ROLE_KO[r]])])}
+      {seg('role', [['ALL', '전체'], ...G.ROLES.map((r: string) => [r, G.ROLE_KO[r]!] as [string, string])])}
     </div>
     <p className="mv-note">{`공식전 ${games}세트 기록${games < 10 ? ' — 아직 표본이 적습니다' : ''}. 픽밴률 = (픽 + 밴) ÷ 세트 수.`}</p>
     {rows.length ? <div className="rs-table-wrap"><table className="rs-table mv-table"><thead><tr><th>챔피언</th><th>포지션</th>{th('pb', '픽밴률')}{th('p', '픽')}{th('b', '밴')}{th('w', '승률')}</tr></thead><tbody>

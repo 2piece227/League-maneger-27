@@ -47,7 +47,7 @@ export const Transfer: Dict = {
     if ($.App.state.unemployed) { $.UI.toast('무직 상태에서는 구단 업무를 볼 수 없습니다. 커리어 › 다른 팀 보기에서 새 팀을 구하세요.', 3500); return; }
     const hit = $.Player.find(pid); if (!hit) return;
     const { p, t } = hit, my = $.Roster.team();
-    if (p.free || $.Player.days(p) < 0) { $.Neg.open(pid, 'fa'); return; }
+    if (p.free || $.Player.days(p)! < 0) { $.Neg.open(pid, 'fa'); return; }
     if (p.role === 'COACH') { const e = $.Contract.of(p, t).end; $.UI.toast(`코치는 FA로만 영입할 수 있습니다. ${p.name} 코치는 ${e ? $.Fmt.dayLabel(e) + ' ' : ''}계약이 끝나면 FA가 됩니다.`, 3500); return; }
     const c = $.Contract.of(p, t);
     if (!c.buyout) {
@@ -78,29 +78,29 @@ export const Transfer: Dict = {
     if (!stove) return;   // 바이아웃은 스토브리그에만 (0.6.0)
     const listed = $.Contract.st().listed || {};
     if ($.Engine.rnd('bid') > (stove ? .06 : .015) + (Object.keys(listed).length ? .1 : 0)) return;
-    const cands = [...my.players, ...(my.cl || [])].filter((p: any) => !p.free && !this.leaving(p) && $.Contract.of(p, my).buyout && $.Player.days(p) > 30 && (my.players.includes(p) && !p.sub || listed[p.id] || $.Engine.rnd('cl' + p.id) < .35) && !($.Contract.st().contracts[p.id]?.signed > $.Store.addDays(today, -60)) && !this.bids().some((b: any) => b.pid === p.id && b.dir === 'out' && b.date > $.Store.addDays(today, b.status === 'rejected' ? -90 : -30)));
+    const cands = [...my.players, ...(my.cl || [])].filter((p: any) => !p.free && !this.leaving(p) && $.Contract.of(p, my).buyout && $.Player.days(p)! > 30 && (my.players.includes(p) && !p.sub || listed[p.id] || $.Engine.rnd('cl' + p.id) < .35) && !($.Contract.st().contracts[p.id]?.signed > $.Store.addDays(today, -60)) && !this.bids().some((b: any) => b.pid === p.id && b.dir === 'out' && b.date > $.Store.addDays(today, b.status === 'rejected' ? -90 : -30)));
     if (!cands.length) return;
     const req = cands.filter((p: any) => listed[p.id]);
-    const p = (req.length ? req : cands)[Math.floor($.Engine.rnd('who') * (req.length || cands.length))], s = $.Contract.score(p, my), c = $.Contract.of(p, my);
-    const buyers = $.App.db.teams.filter((t: any) => t.id !== my.id && ((t.rep || 2) >= (my.rep || 2) - 1 || t.players.filter((x: any) => x.role === p.role).every((x: any) => $.Contract.score(x, t) < s)) && (p.nation !== 'South Korea' || ['LCK', 'LPL'].includes(t.league)) && t.players.filter((x: any) => x.role === p.role).every((x: any) => $.Contract.score(x, t) < s + 4)
-      && $.Market.importOk(t, p, 'bo') && $.Club.wageRoom(t) > $.Contract.pay(p, s, t.league) * .5 && (typeof $.Fin === 'undefined' || c.buyout <= $.Fin.bal(t) * .6));   // 잔고의 60% 안에서만 (AI끼리 바이아웃과 같은 기준). 예전에는 잔고가 1.2배만 되면 80억 바이아웃도 바로 냈다
+    const p = (req.length ? req : cands)[Math.floor($.Engine.rnd('who') * (req.length || cands.length))], s = $.Contract.score(p, my), c = $.Contract.of(p!, my);
+    const buyers = $.App.db.teams.filter((t: any) => t.id !== my.id && ((t.rep || 2) >= (my.rep || 2) - 1 || t.players.filter((x: any) => x.role === p!.role).every((x: any) => $.Contract.score(x, t) < s)) && (p!.nation !== 'South Korea' || ['LCK', 'LPL'].includes(t.league)) && t.players.filter((x: any) => x.role === p!.role).every((x: any) => $.Contract.score(x, t) < s + 4)
+      && $.Market.importOk(t, p, 'bo') && $.Club.wageRoom(t) > $.Contract.pay(p, s, t.league) * .5 && (typeof $.Fin === 'undefined' || c.buyout! <= $.Fin.bal(t) * .6));   // 잔고의 60% 안에서만 (AI끼리 바이아웃과 같은 기준). 예전에는 잔고가 1.2배만 되면 80억 바이아웃도 바로 냈다
     if (!buyers.length) return;
     const t = buyers[Math.floor($.Engine.rnd('buyer') * buyers.length)], fee = c.buyout;
-    const starterThere = t!.players.filter((x: any) => x.role === p.role).every((x: any) => $.Contract.score(x, t) < s), rel = typeof $.Rel !== 'undefined' ? $.Rel.of(p.id) : 50, mor = ($.World.morale()[p.id] || 0);
+    const starterThere = t!.players.filter((x: any) => x.role === p!.role).every((x: any) => $.Contract.score(x, t) < s), rel = typeof $.Rel !== 'undefined' ? $.Rel.of(p!.id) : 50, mor = ($.World.morale()[p!.id] || 0);
     // 선수의 선택 = 계약 엔진: 새 팀 제안의 만족도 vs 지금 계약으로 남는 만족도 (+ 주전 · 관계 · 사기, 이적 요청 선수는 떠나는 쪽)
-    const go = Deal.rate(p, t, $.Market.deal(p, t, 1.05)), cc = $.Contract.of(p, my);
-    const stayR = Deal.rate(p, my, { ...cc, promise: cc.promise || 'none' }, 'renew') + ($.Contract.starter(p) ? .05 : 0) + (rel - 50) / 400 + mor * .01 - (listed[p.id] ? .25 : 0) - (starterThere ? .03 : 0);
+    const go = Deal.rate(p, t, $.Market.deal(p, t, 1.05)), cc = $.Contract.of(p!, my);
+    const stayR = Deal.rate(p, my, { ...cc, promise: cc.promise || 'none' }, 'renew') + ($.Contract.starter(p) ? .05 : 0) + (rel - 50) / 400 + mor * .01 - (listed[p!.id] ? .25 : 0) - (starterThere ? .03 : 0);
     const agree = go > stayR + ($.Engine.rnd('agree') - .5) * .1;
-    const b: Dict = { id: 'b' + Date.now().toString(36) + p.id, dir: 'out', pid: p.id, from: my.id, to: t!.id, fee, status: agree ? 'pending' : 'rejected', date: today, buyout: true };
+    const b: Dict = { id: 'b' + Date.now().toString(36) + p!.id, dir: 'out', pid: p!.id, from: my.id, to: t!.id, fee, status: agree ? 'pending' : 'rejected', date: today, buyout: true };
     this.bids().push(b);
     if (agree) {
       this.sell(b);
-      $.Inbox.push({ from: { name: `${t!.short} 단장`, role: 'board' }, subject: `${t!.short}, ${p.name} 바이아웃 ${$.Player.money(fee)} 지급`, priority: 'urgent', link: 'roster-contracts',
-        body: `${$.Sim.josa(t!.name, '이', '가')} ${p.name}에게 ${starterThere ? '주전 자리를 약속하며 ' : ''}개인 조건을 제시했고, 선수가 동의했습니다. 계약서의 바이아웃 ${$.Player.money(fee)} 원을 지급했습니다.\n\n계약서 조항이라 구단은 이적을 막을 수 없습니다. 이적료는 구단 수입으로 들어옵니다.\n\n(핵심 선수를 지키려면 미리 재계약해 바이아웃 없는 핵심 플랜 계약으로 바꿔 두세요)` });
+      $.Inbox.push({ from: { name: `${t!.short} 단장`, role: 'board' }, subject: `${t!.short}, ${p!.name} 바이아웃 ${$.Player.money(fee!)} 지급`, priority: 'urgent', link: 'roster-contracts',
+        body: `${$.Sim.josa(t!.name, '이', '가')} ${p!.name}에게 ${starterThere ? '주전 자리를 약속하며 ' : ''}개인 조건을 제시했고, 선수가 동의했습니다. 계약서의 바이아웃 ${$.Player.money(fee!)} 원을 지급했습니다.\n\n계약서 조항이라 구단은 이적을 막을 수 없습니다. 이적료는 구단 수입으로 들어옵니다.\n\n(핵심 선수를 지키려면 미리 재계약해 바이아웃 없는 핵심 플랜 계약으로 바꿔 두세요)` });
     } else {
-      $.Inbox.push({ from: { name: p.name, role: 'player', photo: p.photo }, subject: `${p.name}, ${t!.short}의 제안을 거절했습니다`, link: 'roster-contracts',
+      $.Inbox.push({ from: { name: p!.name, role: 'player', photo: p!.photo }, subject: `${p!.name}, ${t!.short}의 제안을 거절했습니다`, link: 'roster-contracts',
         body: `감독님, ${$.Sim.josa(t!.short, '이', '가')} 제 바이아웃을 내고 데려가겠다고 연락이 왔었어요. 그래도 저는 여기서 더 해 보고 싶어서 거절했습니다.` });
-      if (typeof $.Rel !== 'undefined') $.Rel.add(p.id, 2, `${t!.short} 바이아웃 제안 거절`);
+      if (typeof $.Rel !== 'undefined') $.Rel.add(p!.id, 2, `${t!.short} 바이아웃 제안 거절`);
     }
   },
   // 다른 구단으로 이적: 이적료 수입 + 새 팀 계약
@@ -188,7 +188,7 @@ export const Loan: Dict = {
       if ($.Clock.today() >= l.until) return;
       const lists = [my.players, my.cl || [], my.academy || []], hit = lists.find((L: any) => L.some((p: any) => p.id === pid)); if (!hit) return;
       const p = hit.splice(hit.findIndex((x: any) => x.id === pid), 1)[0], t = $.App.db.teams.find((x: any) => x.id === l.to); if (!t) return;
-      p.loan = l; p.level = 'first'; t.players.push(p);
+      p!.loan = l; p!.level = 'first'; t.players.push(p!);
       t.players.sort((a: any, b: any) => $.Contract.score(b, t) - $.Contract.score(a, t)); $.MOCK.markSubs(t.players);
     });
   },
@@ -365,7 +365,7 @@ export const Deal: Dict = {
     if (st) {
       if (st.k === 'early') T.stance = .06;
       else if (st.k === 'cond' && st.cond) { const met = st.cond.promise ? o.promise === 'starter' : st.cond.salary ? o.salary >= st.cond.salary : true; T.stance = met ? .04 : -.05; if (!met) why.push(st.cond.promise ? 'role' : 'money'); }
-      else if (st.k === 'market') { T.stance = $.Player.days(p) > 0 ? -.08 : -.02; why.push('market'); }
+      else if (st.k === 'market') { T.stance = $.Player.days(p)! > 0 ? -.08 : -.02; why.push('market'); }
       else if (st.k === 'leave') { T.stance = st.why.includes('출전 기회') && o.promise === 'starter' ? -.08 : -.25; why.push('leave'); }
       else if (st.k === 'retire') { T.stance = -.3; why.push('retire'); }
     }

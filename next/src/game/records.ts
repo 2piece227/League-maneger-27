@@ -124,7 +124,7 @@ export const Awards: Dict = {
     });
     const mine = teams.flatMap((ids: any, i: any) => ids.map((pid: any) => ({ pid, i }))).filter((x: any) => { const h = $.Player.find(x.pid); return h && h.t.id === $.App.state.teamId; });
     if (mine.length && !$.App.state.unemployed) {
-      mine.forEach((x: any) => { const h = $.Player.find(x.pid); $.World.apply({ morale: 3 - x.i }, { pid: x.pid, player: h.p.name }); });
+      mine.forEach((x: any) => { const h = $.Player.find(x.pid); $.World.apply({ morale: 3 - x.i }, { pid: x.pid, player: h!.p.name }); });
       $.Inbox.push({ from: { name: 'LCK 운영사무국', role: 'media' }, subject: `${Y} LCK 올프로 — 우리 팀 ${mine.length}명 선정`, link: 'portal-news',
         body: `${Y} LCK 올프로가 발표됐습니다.\n\n${mine.map((x: any) => `${x.i + 1}${['st', 'nd', 'rd'][x.i]} 팀 · ${($.Player.find(x.pid) || { p: {} }).p.name}`).join('\n')}\n\n전체 명단\n${list}` });
     }
@@ -159,11 +159,11 @@ export const Awards: Dict = {
     if (roty) $.Market.post(`[LCK 어워드] ${Y} 신인상 ${pn(roty)}`, `${Y} LCK 신인상은 ${nm(roty)}에게 돌아갔습니다. ${this.why(roty, Y)}`, roty, 0, { aw: { k: 'roty', y: +Y, ids: [roty], tm: [tmOf(roty)] } });
     $.Market.post(`[LCK 어워드] ${Y} 올해의 선수 ${pn(poy)}`, body, poy, 0, { aw: { k: 'poy', y: +Y, ids: [poy], tm: [tmOf(poy)] } });
     if ($.App.state.unemployed) return;
-    const mine = [[poy, '올해의 선수'], [roty, '신인상']].filter(([id]: any) => id && h(id) && h(id).t.id === $.App.state.teamId);
-    mine.forEach(([id]: any) => $.World.apply({ morale: 3 }, { pid: id, player: h(id).p.name }));
+    const mine = [[poy, '올해의 선수'], [roty, '신인상']].filter(([id]: any) => id && h(id) && h(id)!.t.id === $.App.state.teamId);
+    mine.forEach(([id]: any) => $.World.apply({ morale: 3 }, { pid: id, player: h(id)!.p.name }));
     if (myCoach) $.World.apply({ rep: 5, board: 3, media: 3 }, { rep: `${Y} LCK 올해의 감독상` });
     if (mine.length || myCoach) $.Inbox.push({ from: { name: 'LCK 운영사무국', role: 'media' }, subject: `${Y} LCK 어워드 — 우리 팀 수상`, priority: 'todo', link: 'portal-news',
-      body: `${[...mine.map(([id, l]: any) => `${l}: ${h(id).p.name}`), myCoach ? `올해의 감독: ${coach}` : ''].filter(Boolean).join('\n')}\n\n축하합니다!\n\n${body}` });
+      body: `${[...mine.map(([id, l]: any) => `${l}: ${h(id)!.p.name}`), myCoach ? `올해의 감독: ${coach}` : ''].filter(Boolean).join('\n')}\n\n축하합니다!\n\n${body}` });
   },
 
   // ---------- 우승 축하 화면 ----------

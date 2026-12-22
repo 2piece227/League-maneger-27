@@ -57,7 +57,7 @@ export function Tactics({ S, act, online }: { S: Game; act: (kind: string, v?: s
           ? <><span className="cr-dim">{'전술을 확정했습니다. ' + (online.ready ? '' : `${online.opp} 님의 전술을 기다리는 중…`)}</span><button className="btn-primary" disabled>확정 완료</button></>
           : <><span className="cr-dim">{`★ 추천 · ${online.limit}초 안에 확정하지 않으면 지금 고른 전술로 시작합니다${online.ready ? ' · 상대는 확정했습니다' : ''}`}</span><button className="btn-ghost dr-rec" onClick={() => act('rec')}>추천대로</button><button className="btn-primary od-tac-ok" onClick={online.send}>전술 확정 ▶</button></>
         : <>
-          <span className="cr-dim">{played ? `${S.game}${unit}는 ${Schedule.team(played.win).short} 승리로 끝났습니다 (${Sim.clock(played.t)} · 킬 ${played.kills.B}:${played.kills.R}).` : `★ 코치 추천 · ${my.short} ${sc[my.id] || 0} : ${sc[ot.id] || 0} ${ot.short}`}</span>
+          <span className="cr-dim">{played ? `${S.game}${unit}는 ${Schedule.team(played.win)!.short} 승리로 끝났습니다 (${Sim.clock(played.t)} · 킬 ${played.kills.B}:${played.kills.R}).` : `★ 코치 추천 · ${my.short} ${sc[my.id] || 0} : ${sc[ot.id] || 0} ${ot.short}`}</span>
           {S.phase !== 'ready' ? <><button className="btn-ghost dr-rec" onClick={() => act('rec')}>코치 추천대로</button><button className="btn-primary dr-ok" onClick={() => act('ok')}>전술 확정 · 경기 시작 ▶</button></>
             : over ? <button className="btn-primary dr-done" onClick={() => act('done')}>{real ? '계속' : '밴픽 마치기'}</button>
             : played ? <button className="btn-primary dr-nextset" onClick={() => act('nextset')}>{`${S.game + 1}${unit} 밴픽 →`}</button>

@@ -234,7 +234,7 @@ export const Contract: Dict = {
   release(pid: any) {
     const g = gen()[pid];
     if (g && g.org === my()) { g.org = 'free'; delete g.pro; g.contractEnd = null; }
-    const h = teamOf(pid); if (h) $.Persona.leave(h.p, h.t, $.Player.days(h.p) != null && $.Player.days(h.p) > 1 ? 'released' : 'expired');
+    const h = teamOf(pid); if (h) $.Persona.leave(h.p, h.t, $.Player.days(h.p) != null && $.Player.days(h.p)! > 1 ? 'released' : 'expired');
     return Contract.releaseBase(pid);
   },
   // 계약 조회: 코치는 바이아웃 없음 · 유망주 보호 대상이면 바이아웃을 보호 금액으로 (옛 prospect)
@@ -518,7 +518,7 @@ $.Engine.on((today: any) => { if ($.App.state.teamId) Lapse.daily(today); });
 export function install2() {
   if (!flags.market) {   // 시장 모듈이 들어오면 Market.free/write에서 한 벌로 (market.ts)
     const free0 = $.Market.free.bind($.Market);
-    $.Market.free = (p: any) => { const h = teamOf(p.id); if (h) $.Persona.leave(p, h.t, $.Player.days(p) != null && $.Player.days(p) > 1 ? 'released' : 'expired'); return free0(p); };
+    $.Market.free = (p: any) => { const h = teamOf(p.id); if (h) $.Persona.leave(p, h.t, $.Player.days(p) != null && $.Player.days(p)! > 1 ? 'released' : 'expired'); return free0(p); };
     const write0 = $.Market.write.bind($.Market);
     $.Market.write = (p: any, t: any, c: any) => { const h = teamOf(p.id); if (h && h.t.id !== t.id) $.Persona.leave(p, h.t, 'moved'); return write0(p, t, c); };
   }

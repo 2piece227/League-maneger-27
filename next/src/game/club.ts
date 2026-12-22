@@ -214,8 +214,8 @@ export const Club: Dict = {
     const cur = $.Results.current(t.league), rows = $.Results.officialTable(t.league, cur.ids), i = rows.findIndex((r: any) => r.t.id === t.id), r = rows[i];
     const n = rows.length, cut = Math.ceil(n * .6);
     const league = !r ? ['기록 없음', 'stable'] : [`${i + 1}위 · ${r.w}승 ${r.l}패 (${cur.name.replace(/ \d{4}$/, '')})`, i < Math.ceil(n * .3) ? 'seeking' : i < cut ? 'stable' : i < n - 2 ? 'unstable' : 'vacant'];
-    const intl = Object.entries($.App.state.brk || {}).filter(([id, l]: any) => id.startsWith(Y + ':') && ($.Schedule.byEvent[id] || {}).league === 'INTL' && l.includes(t.id)).map(([id]: any) => $.Schedule.byEvent[id].name);
-    const won = Object.entries($.App.state.champs || {}).filter(([id, w]: any) => id.startsWith(Y + ':') && w === t.id).map(([id]: any) => $.Schedule.byEvent[id].name);
+    const intl = Object.entries($.App.state.brk || {}).filter(([id, l]: any) => id.startsWith(Y + ':') && ($.Schedule.byEvent[id] || {}).league === 'INTL' && l.includes(t.id)).map(([id]: any) => $.Schedule.byEvent[id]!.name);
+    const won = Object.entries($.App.state.champs || {}).filter(([id, w]: any) => id.startsWith(Y + ':') && w === t.id).map(([id]: any) => $.Schedule.byEvent[id]!.name);
     const pay = this.payroll(t) + this.staffPay(t), B = this.budget(t);
     const all = mine.length, w = mine.filter((m: any) => $.Results.won(m, t.id)).length;
     return {
@@ -364,8 +364,8 @@ export const Trade: Dict = {
   // 최종: 트레이드되는 선수는 옛 팀에 대한 마음을 정리한다 (옛 contract2, 계약 모듈이 있으면)
   swap(a: any, b: any) { if (flags.contract) [a, b].forEach((x: any) => { const h = $.Player.find(x.id); if (h && !h.p.free) $.Persona.leave(x, h.t, 'traded'); }); return Trade.swapBase(a, b); },
   swapBase(a: any, b: any) {
-    const A = $.Player.find(a.id).t, B = $.Player.find(b.id).t, M = $.Contract.st(), my = $.Roster.team();
-    [a, b].forEach((x: any) => { if ($.Player.find(x.id).t === my && typeof $.Meet !== 'undefined') $.Meet.traded(x.id); });   // '사실무근'이라 해 놓고 보내면
+    const A = $.Player.find(a.id)!.t, B = $.Player.find(b.id)!.t, M = $.Contract.st(), my = $.Roster.team();
+    [a, b].forEach((x: any) => { if ($.Player.find(x.id)!.t === my && typeof $.Meet !== 'undefined') $.Meet.traded(x.id); });   // '사실무근'이라 해 놓고 보내면
     $.Contract.moveTo(a.id, B.id); $.Contract.moveTo(b.id, A.id); void M; $.Squad.apply();
     const T = ($.App.state.traded ||= {}); T[a.id] = T[b.id] = this.season();
     $.Market.post(`[오피셜] ${A.short}·${B.short} 트레이드 — ${a.name} ↔ ${b.name}`, `${A.name}의 ${$.Sim.josa(a.name, '과', '와')} ${B.name}의 ${$.Sim.josa(b.name, '이', '가')} 맞교환됐습니다.`, a.id);
@@ -400,7 +400,7 @@ export const Trade: Dict = {
     const mine = my.players.filter((x: any) => x.role !== 'COACH' && !this.blocked(x));
     if (!mine.length) { $.UI.toast('트레이드로 보낼 수 있는 선수가 없습니다 (이번 시즌 이미 트레이드된 선수 · 사전 계약한 선수 제외).', 3500); return; }
     openTrade({ p, t, mine, stove: !!$.Market.stove($.Clock.today()) }, (id: string) => {
-      const out = $.Player.find(id).p;
+      const out = $.Player.find(id)!.p;
       const theirV = this.val(p, t), ourV = $.Contract.value(out, t) * (out.sub ? .8 : 1.1), locked = $.Transfer.price(p, t).locked;
       const ss = !$.Market.stove($.Clock.today());   // 시즌 중: 상대 구단은 전력이 흔들리는 트레이드를 꺼린다 (훨씬 좋은 조건이어야)
       if (!locked && ourV >= theirV * (ss ? 1.3 : .95) && this.roleOk(t, p, out) && this.roleOk(my, out, p)) { this.swap(out, p); $.UI.toast(`${$.Sim.josa(t.short, '이', '가')} 트레이드를 받아들였습니다`, 3500); $.Router.go($.Router.current()); }
@@ -413,7 +413,7 @@ export const Trade: Dict = {
     const ai = $.App.db.teams.filter((t: any) => t.id !== my.id && t.league === my.league);
     const t = ai[Math.floor($.G.rand(today, 'trt') * ai.length)]; if (!t) return;
     // 그 팀이 약한 포지션의 우리 선수를 노린다
-    const weak = $.G.ROLES.map((r: any) => [r, Math.max(0, ...t.players.filter((x: any) => x.role === r).map((x: any) => x.ovr || 0))]).sort((a: any, b: any) => a[1] - b[1])[0][0];
+    const weak = $.G.ROLES.map((r: any) => [r, Math.max(0, ...t.players.filter((x: any) => x.role === r).map((x: any) => x.ovr || 0))]).sort((a: any, b: any) => a[1] - b[1])[0]![0];
     const want = my.players.filter((x: any) => x.role === weak && x.role !== 'COACH' && !this.blocked(x)).sort((a: any, b: any) => (b.ovr || 0) - (a.ovr || 0))[0]; if (!want) return;
     // 맞교환 상대: 받는 선수보다 비싸거나 핵심 선수는 내주지 않는다. 가치가 가장 비슷한 선수를 낸다
     //   하한: 가치 55% 이상 · OVR 8 이내. 가치 80% 이상 · OVR 5 이내면 1:1, 그보다 모자라면 모자란 만큼 이적료를 얹는다. 그것도 안 되면 제안하지 않는다

@@ -97,7 +97,7 @@ interface ReportProps { m: Game; r: Game; upset: boolean }
 export function ReportTitle({ m, r, upset }: ReportProps) {
   const { G, Schedule } = useGame(), ev = Schedule.eventOf(m);
   return <>
-    <div className="cr-mh"><b>{Schedule.team(r.t1).name}</b><span className="num">{`${r.s1} : ${r.s2}`}</span><b>{Schedule.team(r.t2).name}</b></div>
+    <div className="cr-mh"><b>{Schedule.team(r.t1)!.name}</b><span className="num">{`${r.s1} : ${r.s2}`}</span><b>{Schedule.team(r.t2)!.name}</b></div>
     <small className="cr-msub">{ev && <span className="ev-link" data-ev={ev.id}>{ev.label}</span>}{` · ${G.tab(m.tab)} · ${m.t.slice(0, 10).replace(/-/g, '.')} · Bo${m.bo}`}{upset && <> · <em className="cr-upset">이변</em></>}</small>
   </>;
 }

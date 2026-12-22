@@ -1,5 +1,5 @@
 // React 부품이 게임 전역(G · UI · Player · App …)을 쓰는 통로. 부품마다 넘기지 않고 useGame()으로 꺼낸다
-import type { AppGlobal } from '../../types/game';
+import type { KnownGlobals } from '../../types/game';
 import { createContext, useContext, useReducer } from 'react';
 
 // 게임 모듈은 실행 중에 속성을 더해 가는 객체라 아직 any
@@ -19,7 +19,7 @@ export const GLOBALS = [
   'Spells', 'Squad', 'StaffC', 'Stats', 'Style', 'Trade', 'Traits', 'Transfer', 'Tutorial', 'UI',
   'Vote', 'Wallet', 'World',
 ] as const;
-export type Globals = Record<Exclude<(typeof GLOBALS)[number], 'App'>, Game> & { App: AppGlobal };
+export type Globals = Record<Exclude<(typeof GLOBALS)[number], keyof KnownGlobals>, Game> & KnownGlobals;
 
 export const GameContext = createContext<Globals | null>(null);
 export const useGame = (): Globals => useContext(GameContext)!;

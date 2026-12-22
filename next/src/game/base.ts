@@ -266,7 +266,7 @@ export const Portal: Dict = {
     if (nm) {
       const ev = $.Schedule.eventOf(nm);
       const ord = $.Schedule.orderLabel(nm);
-      Object.assign(d.nextMatch, { datetime: nm.t, competition: `${ev.label}${nm.tab ? ' · ' + $.G.tab(nm.tab) : ''}${ord ? ' · ' + ord : ''} · Bo${nm.bo}`, home: nm.t1 === team.id, matchId: nm.id });
+      Object.assign(d.nextMatch, { datetime: nm.t, competition: `${ev!.label}${nm.tab ? ' · ' + $.G.tab(nm.tab) : ''}${ord ? ' · ' + ord : ''} · Bo${nm.bo}`, home: nm.t1 === team.id, matchId: nm.id });
     } else if ($.Schedule.events.length) {
       // 아직 공개된 경기가 없음: 첫 대회와 일정 발표 예정일
       d.nextMatch.pending = { event: $.Schedule.firstEvent(team.league), release: $.Schedule.nextRelease(team.league, d.date) };
@@ -378,7 +378,7 @@ export const Portal: Dict = {
       j = j - i; // 주 시작 오프셋
       const date = $.Store.addDays(mon, j + i), events: any[] = [];
       const m = $.Schedule.matches.find((x: any) => (x.t1 === team.id || x.t2 === team.id) && x.t.slice(0, 10) === date);
-      if (m) events.push({ type: 'match', label: `vs ${$.Schedule.opponent(m, team.id).short}` });
+      if (m) events.push({ type: 'match', label: `vs ${$.Schedule.opponent(m, team.id)!.short}` });
       scr.filter((s: any) => s.status === 'accepted' && s.on === date).forEach((s: any) => events.push({ type: 'scrim', label: `스크림 vs ${($.Schedule.team(s.team) || {}).short}` }));
       $.Schedule.eventsFor(team.league).filter((e: any) => e.start === date && !e.past).forEach((e: any) => events.push({ type: 'event', label: e.label }));
       if (!m && i < 6) events.push({ type: 'training', label: '팀 훈련' });

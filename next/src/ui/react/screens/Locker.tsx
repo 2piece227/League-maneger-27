@@ -10,7 +10,7 @@ function Report({ locker, L }: { locker: Game; L: Game }) {
   const mine: Game[] = L.pl.filter((x: Game) => x.side === L.us).sort(byRole(G)), mvp = mine.slice().sort((a, b) => b.r - a.r)[0], star = best(L.them)[0], P = locker.usedPlan(L), pc = P && locker.planCheck(L, P);
   const stat = (label: string, a: number, b: number) => <div className="l4-st"><b className={cx(a > b && 'w')}>{a}</b><span>{label}</span><b className={cx(b > a && 'w')}>{b}</b></div>;
   return <>
-    <div className={'l4-res ' + (L.won ? 'win' : 'lose')}><small>{`${L.game}${L.scrim ? '판' : '세트'} · ${Math.floor(L.t / 60)}:${String(L.t % 60).padStart(2, '0')}`}</small><b>{L.won ? '승리' : '패배'}</b><span>{`${my.short} ${L.kills.us} : ${L.kills.them} ${opp.short}`}</span></div>
+    <div className={'l4-res ' + (L.won ? 'win' : 'lose')}><small>{`${L.game}${L.scrim ? '판' : '세트'} · ${Math.floor(L.t / 60)}:${String(L.t % 60).padStart(2, '0')}`}</small><b>{L.won ? '승리' : '패배'}</b><span>{`${my.short} ${L.kills.us} : ${L.kills.them} ${opp!.short}`}</span></div>
     <div className="l4-sts">{stat('드래곤', L.drag.us, L.drag.them)}{stat('바론', L.baron.us, L.baron.them)}{stat('포탑', L.towers.us, L.towers.them)}{stat('15분 전 킬', L.early.us, L.early.them)}</div>
     {pc && <div className={cx('l4-plan', pc.v > 0 ? 'good' : pc.v < 0 && 'bad')}><h5>{`승리 공식 · ${pc.n}${pc.custom ? ' (세부 수정)' : ''} `}<em>{pc.v > 0 ? '먹혔다' : pc.v < 0 ? '안 먹혔다' : '반반'}</em></h5><p>{pc.txt}</p>{pc.kt && <p>{pc.kt}</p>}</div>}
     <h5 className="l4-h">라인 골드 차이</h5>{G.ROLES.map((r: string) => { const v = L.lanes[r] || 0, sign = v >= 0 ? 'p' : 'n'; return (
@@ -62,7 +62,7 @@ export function LockerRoom({ locker, L }: { locker: Game; L: Game }) {
       <header className="d2-top">
         <div className="d2-tm"><TeamLogo team={my} size="lg" /><b>{my.name}</b><small>우리</small>{L.bo > 1 && <span className="d2-sc">{sc[my.id] || 0}</span>}</div>
         <div className="d2-mid"><div className="d2-ev">{`${L.game}${u} ${L.won ? '승리' : '패배'} 후`}</div><div className="d2-ph"><span>라커룸 · 팀 토크</span></div></div>
-        <div className="d2-tm r">{L.bo > 1 && <span className="d2-sc">{sc[opp.id] || 0}</span>}<b>{opp.name}</b><TeamLogo team={opp} size="lg" /></div>
+        <div className="d2-tm r">{L.bo > 1 && <span className="d2-sc">{sc[opp!.id] || 0}</span>}<b>{opp!.name}</b><TeamLogo team={opp} size="lg" /></div>
       </header>
       <main className="l4-main">
         <section className="l4-left"><Report locker={locker} L={L} /></section>

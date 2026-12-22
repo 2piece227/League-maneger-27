@@ -5,7 +5,7 @@ import { addRookies, realRetire } from '../legacy/timeline';
 import { openMutual } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
-import type { GameState } from '../types/game';
+import type { GameState, Team } from '../types/game';
 import type { Env } from '../core/env';
 let $ = {} as Env;
 export const ENV = ['$', 'App', 'Attributes', 'Career', 'Clock', 'Coach', 'Contract', 'Data', 'Deal', 'Engine', 'Fmt', 'G', 'Ident', 'Inbox', 'Market', 'Neg', 'Persona', 'Player', 'Rel', 'Roster', 'Schedule', 'Sim', 'Squad', 'Store', 'UI', 'World'] as const;
@@ -42,7 +42,7 @@ export const Life: Dict = {
     if (t && t.id === $.App.state.teamId) $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 입영 연기`, body: `${$.Sim.josa(p.name, '이', '가')} 입영을 연기했습니다 (만 30세 상한). 입대 기한은 ${this.year(p.birthdate) + 30}년 시즌 뒤입니다.` });
   },
   // 계약 가능 최대 연수 (입대 시즌까지). 기한이 없으면 null
-  maxYears(p: any) { const D = this.deadline(p); if (D == null) return null; return Math.max(0, D - this.year($.Contract.seasonEnd($.Player.find(p.id)?.t || {}))); },
+  maxYears(p: any) { const D = this.deadline(p); if (D == null) return null; return Math.max(0, D - this.year($.Contract.seasonEnd($.Player.find(p.id)?.t || {} as Team))); },
   capEnd(p: any, end: any) { const D = this.deadline(p); if (D == null || !end) return end; const cap = `${D}${end.slice(4)}`; return end > cap ? cap : end; },
   gone(pid: any) { const s = this.st(); return !!(s.retired[pid] || s.service[pid]); },
 
@@ -147,7 +147,7 @@ export const Life: Dict = {
     $.Squad.apply();
     const h = $.Player.find(pid);
     if (h && h.p.attributes) {   // 복무 공백: 피지컬 · 반응이 떨어져 돌아온다
-      const A = h.p.attributes; Object.keys(A.physical || {}).forEach((k: any) => { A.physical[k] = Math.max(1, A.physical[k] - (2 + this.r('dk', pid, k) * 2)); });
+      const A = h.p.attributes; Object.keys(A.physical || {}).forEach((k: any) => { A.physical[k] = Math.max(1, A.physical[k]! - (2 + this.r('dk', pid, k) * 2)); });
       h.p.ovr = $.Attributes.overall(A, h.p.role); $.Squad.dev()[pid] = { ...($.Squad.dev()[pid] || {}), attributes: A };
     }
     $.Market.post(`[복귀] ${x.name}, 전역 후 현역 복귀 선언`, `${$.Sim.josa(x.name, '이', '가')} 전역 후 현역 복귀를 선언했습니다. FA 시장에서 새 팀을 찾습니다.${h ? ` (OVR ${h.p.ovr})` : ''}`, pid);

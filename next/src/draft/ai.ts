@@ -232,7 +232,7 @@ export const draftAI: any = part({
     const line = this.lineup(this.side(S, k)), R = $.G.ROLES;
     const sc = P!.map((x: any) => { const sh = this.M ? this.share(x.c) : Object.fromEntries((($.Champions.byId[x.c] || {}).positions || []).map((r: any) => [r, 1])); return R.map((r: any, j: any) => (sh[r] || 0) * 3 + this.mast(line[j], x.c).m / 20); });
     let best: any = null, bs = -1;
-    const go = (i: any, used: any, acc: any, v: any) => { if (i === P!.length) { if (v > bs) { bs = v; best = acc.slice(); } return; } for (let j = 0; j < 5; j++) if (!(used & 1 << j)) { acc.push(j); go(i + 1, used | 1 << j, acc, v + sc[i][j]); acc.pop(); } };
+    const go = (i: any, used: any, acc: any, v: any) => { if (i === P!.length) { if (v > bs) { bs = v; best = acc.slice(); } return; } for (let j = 0; j < 5; j++) if (!(used & 1 << j)) { acc.push(j); go(i + 1, used | 1 << j, acc, v + sc[i]![j]); acc.pop(); } };
     go(0, 0, [], 0);
     P!.forEach((x: any, i: any) => { const p: any = line[best[i]]; x.role = R[best[i]]; x.pid = p ? p.id : null; });
   },

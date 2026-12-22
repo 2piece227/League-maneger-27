@@ -153,7 +153,7 @@ function OfferCard({ title, list, children }: { title: string; list: Game[]; chi
   return <div className="card"><CardHead title={title} small={list.length} />{rows.length ? rows.map((b, i) => <Offer key={i} b={b} />) : <p className="ms-none">{children}</p>}</div>;
 }
 function Offer({ b }: { b: Game }) {
-  const { App, Player, Router, Transfer } = useGame(), { p } = Player.find(b.pid), id = b.dir === 'in' ? b.from : b.to, other = App.db.teams.find((t: Game) => t.id === id) || { short: id, name: id };
+  const { App, Player, Router, Transfer } = useGame(), { p } = Player.find(b.pid)!, id = b.dir === 'in' ? b.from : b.to, other = App.db.teams.find((t: Game) => t.id === id) || { short: id, name: id };
   // 바이아웃 제안을 선수가 거절하면 '결렬'이 아니라 선수가 남기로 한 것
   const [label, cls] = b.status === 'void' ? [`무효 · ${b.why || '선수 이적'}`, 'vacant'] : b.status === 'rejected' && b.dir === 'out' && b.buyout ? ['선수 잔류 선택', 'stable'] : OFFER[b.status] || [b.status, ''];
   const open = () => { if (b.dir === 'out') Router.go('portal-messages'); else if (Transfer.open$(b.pid)) Transfer.open(b.pid); else Player.open(b.pid); };

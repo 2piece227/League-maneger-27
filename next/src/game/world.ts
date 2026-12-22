@@ -195,7 +195,7 @@ export const News: Dict = {
     } catch (e: any) { console.warn('[news] 기사 묶음 제외', e); }
     // 우리 팀
     try {
-    const exp = t.players.filter((p: any) => !p.free && p.contractEnd && p.contractEnd > today && $.Player.days(p) <= 30);
+    const exp = t.players.filter((p: any) => !p.free && p.contractEnd && p.contractEnd > today && $.Player.days(p)! <= 30);
     if (exp.length) out.push({ cat: 'team', date: $.Store.addDays(exp.map((p: any) => p.contractEnd).sort()[0], -30), title: `${t.short}, ${exp.map((p: any) => p.name).join('·')} 재계약 여부 주목`, body: `${t.name}의 ${exp.length}명이 곧 계약 만료를 맞습니다. 팬들의 시선이 재계약 협상에 쏠리고 있습니다.`, link: '#roster-contracts' });
     } catch (e: any) { console.warn('[news] 기사 묶음 제외', e); }
     // 감독 부임 기사 (커리어 시작일 · 팀을 옮긴 날)
@@ -229,7 +229,7 @@ export const News: Dict = {
       const h = $.Results.h2h(t1.id, t2.id); if (h.length) { const w = h.filter((m: any) => $.Results.won(m, t1.id)).length; paras.push(`${String(Clock.START).slice(0, 4)}년 이후 두 팀의 상대 전적은 ${t1.short} 기준 ${w}승 ${h.length - w}패입니다.`); }
     }
     if (rv) paras.push(`두 팀의 맞대결은 '${rv.name}'${rv.alt ? `(${rv.alt})` : ''}${$.Sim.josa(rv.alt || rv.name, '으로', '로').slice((rv.alt || rv.name).length)} 불립니다. ${rv.desc}`);
-    if (k === 'title' && t1) { const n = Object.values($.App.state.champs || {}).filter((id: any) => id === t1.id).length; paras.push(`${$.Sim.josa(t1.short, '은', '는')} ${String(Clock.START).slice(0, 4)}년 이후 ${n}번째 우승을 차지했습니다.${$.Rivalry.forTeam(t1.id).length ? ` 라이벌 ${$.Rivalry.forTeam(t1.id).map((r: any) => $.Schedule.team($.Rivalry.other(r, t1.id)).short).join('·')} 팬들의 속은 쓰릴 듯합니다.` : ''}`); }
+    if (k === 'title' && t1) { const n = Object.values($.App.state.champs || {}).filter((id: any) => id === t1.id).length; paras.push(`${$.Sim.josa(t1.short, '은', '는')} ${String(Clock.START).slice(0, 4)}년 이후 ${n}번째 우승을 차지했습니다.${$.Rivalry.forTeam(t1.id).length ? ` 라이벌 ${$.Rivalry.forTeam(t1.id).map((r: any) => $.Schedule.team($.Rivalry.other(r, t1.id))!.short).join('·')} 팬들의 속은 쓰릴 듯합니다.` : ''}`); }
     if (p && ['sign', 'fa', 'rumor', 'trade', 'rest', 'release', 'soloq', 'analysis'].includes(k)) {
       facts.push(['선수', `${p.name}${p.nativeName || p.realName ? ` (${p.nativeName || p.realName})` : ''}`], ['포지션', $.G.ROLE_KO[p.role] || '-'], ['나이', p.age ? p.age + '세' : '-'], ['국적', $.G.nationName(p.nation)], ['오버롤', p.ovr || '-']);
       if (F.pt && F.pt.id !== 'free') facts.push(['현 소속', F.pt.name]);
@@ -425,7 +425,7 @@ export const Engine: Dict = {
     }
     // 그날 처리 중에 대진이 채워진 우리 경기(플레이오프·국제대회)도 경기날로 멈춘다.
     // (경기일 확인이 대진 채우기보다 먼저 돌아서, 멈추지 않고 다음 날 코치가 대신 치르던 문제)
-    if (!reason && typeof $.Season !== 'undefined') { const m = $.Season.today(); if (m) reason = `오늘 ${$.Schedule.opponent(m, $.App.state.teamId).short}전 경기날입니다`; }
+    if (!reason && typeof $.Season !== 'undefined') { const m = $.Season.today(); if (m) reason = `오늘 ${$.Schedule.opponent(m, $.App.state.teamId)!.short}전 경기날입니다`; }
     const important = this.today.find((m: any) => m.stop || m.priority !== 'normal' || m.choices);
     return reason || (important ? `새 메시지: ${important.subject}` : null);
   },
@@ -521,7 +521,7 @@ export const Proc: Dict = {
     let next: any;
     if (nm) {
       const o = $.Schedule.opponent(nm, t.id), ev = $.Schedule.eventOf(nm);
-      next = `<small>다음 경기</small><span>${$.G.team(o, 'xs')} ${$.UI.esc(o.short)} (${nm.t1 === t.id ? '홈' : '원정'}) · ${$.Fmt.daysBetween(d, nm.t) || '오늘'}${$.Fmt.daysBetween(d, nm.t) ? '일 내' : ''}</span><span class="proc-sub">${$.UI.esc(ev.short || ev.label)}</span>`;
+      next = `<small>다음 경기</small><span>${$.G.team(o, 'xs')} ${$.UI.esc(o!.short)} (${nm.t1 === t.id ? '홈' : '원정'}) · ${$.Fmt.daysBetween(d, nm.t) || '오늘'}${$.Fmt.daysBetween(d, nm.t) ? '일 내' : ''}</span><span class="proc-sub">${$.UI.esc(ev!.short || ev!.label)}</span>`;
     } else {
       const e = $.Schedule.firstEvent(t.league);
       next = e ? `<small>다음 대회</small><span>${$.UI.esc(e.label)}</span><span class="proc-sub">개막까지 ${$.Fmt.daysBetween(d, e.start)}일 · 일정 발표 전</span>` : '<small>다음 경기</small><span>일정 없음</span>';
@@ -765,7 +765,7 @@ export const Locker: Dict = {
   coach() { const t = $.Roster.team(); return ((t.staff || [])[1] || (t.staff || [])[0] || { name: '코치' }); },
   // 선수 성격: 침착함(멘탈) · 야망(숨은) · 특성
   mind(pid: any) {
-    const hit = $.Player.find(pid), p = hit ? hit.p : {}, a = p.attributes || {}, tr = (typeof $.Traits !== 'undefined' ? $.Traits.of(pid) : []).map((t: any) => t.id);
+    const hit = $.Player.find(pid), p = hit ? hit.p : {} as Dict, a = p.attributes || {}, tr = (typeof $.Traits !== 'undefined' ? $.Traits.of(pid) : []).map((t: any) => t.id);
     return { calm: (a.mental || {}).composure || 12, amb: (a.hidden || {}).ambition || 11, vet: tr.includes('veteran') || (p.age || 20) >= 26, iron: tr.includes('iron-mind'), wild: tr.includes('dice') || tr.includes('killer'), young: (p.age || 20) <= 20, p };
   },
   laneOf: { TOP: 'top', JGL: 'jgl', MID: 'mid', BOT: 'bot', SUP: 'bot' },
@@ -820,7 +820,7 @@ export const Locker: Dict = {
     };
     if (best.r >= 7) say.push([best.id, line(best, true)]);
     if (worst.id !== best.id && worst.r < 6) say.push([worst.id, line(worst, false)]);
-    if (star && star.r >= 7.5) { const me = mine.find((x: any) => x.role === star.role); if (me && me.id !== worst.id) say.push([me.id, `${opp.short} ${star.name}의 ${$.Sim.josa(cn(star.c), '이', '가')} 오늘 제일 위험했어요. 다음 판엔 꼭 대비해야 해요.`]); }
+    if (star && star.r >= 7.5) { const me = mine.find((x: any) => x.role === star.role); if (me && me.id !== worst.id) say.push([me.id, `${opp!.short} ${star.name}의 ${$.Sim.josa(cn(star.c), '이', '가')} 오늘 제일 위험했어요. 다음 판엔 꼭 대비해야 해요.`]); }
     // 3. 주제
     const topics: any[] = [];
     if (worst.r < 5.6 && worst.id !== best.id) topics.push({ id: 'talk', pid: worst.id, ask: `${worst.name}에게 한마디 하시겠습니까?`, opts: [['enc', '격려한다', `${worst.name}, 괜찮아. 한 판 졌다고 네 실력이 어디 가는 거 아니야. 네 플레이 해.`], ['firm', '강하게 말한다', `${worst.name}, 이렇게 하면 다음 판 장담 못 한다. 정신 차려.`], ['calm', '무리하지 말라고 한다', `${worst.name}, 지금은 뭐 하려고 하지 마. 기본만 하자. 보여줄 건 더 큰 무대에서 보여줘.`], ['none', '넘어간다', '(아무 말 없이 다음으로 넘어간다)']] });
@@ -873,7 +873,7 @@ Engine.on((today: any) => {
       const mine = $.Schedule.matches.filter((m: any) => m.event === e.id && (m.t1 === t.id || m.t2 === t.id));
       const first = mine.sort((a: any, b: any) => a.t.localeCompare(b.t))[0];
       Inbox.push({ from: { name: `${e.league === 'ALL' ? '대회' : e.league} 운영사무국`, role: 'media' }, subject: `${e.label} 대진·일정 발표`, priority: 'normal', stop: true, link: 'portal-fixtures',
-        body: `${e.label} 대진과 경기 일정이 공개됐습니다.\n\n${first ? `${t.short}의 첫 경기는 ${$.Fmt.dateTime(first.t)} ${$.Schedule.team($.Schedule.opponent(first, t.id).id).name}전입니다.` : '대진은 경기 일정 화면에서 확인할 수 있습니다.'}` });
+        body: `${e.label} 대진과 경기 일정이 공개됐습니다.\n\n${first ? `${t.short}의 첫 경기는 ${$.Fmt.dateTime(first.t)} ${$.Schedule.team($.Schedule.opponent(first, t.id)!.id)!.name}전입니다.` : '대진은 경기 일정 화면에서 확인할 수 있습니다.'}` });
     }
     if (e.start === today && Engine.once('start:' + e.id)) {
       Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: e.kind === 'stove' ? `${e.label} 개장` : `${e.label} 개막`, priority: 'normal', stop: true, link: e.kind === 'stove' ? 'recruit-fa' : 'portal-fixtures',
@@ -882,7 +882,7 @@ Engine.on((today: any) => {
   });
   // 경기일
   const m = $.Schedule.matches.find((x: any) => (x.t1 === t.id || x.t2 === t.id) && x.t.slice(0, 10) === today);
-  if (m && !$.App.state.unemployed && !($.App.state.season || {})[m.id]) reason = `오늘 ${$.Schedule.opponent(m, t.id).short}전 경기날입니다`;
+  if (m && !$.App.state.unemployed && !($.App.state.season || {})[m.id]) reason = `오늘 ${$.Schedule.opponent(m, t.id)!.short}전 경기날입니다`;
   // 스크림 날도 멈춘다 (안 멈추면 그날이 지나가 코치가 대신 치르고 결과만 왔다)
   const sc = !reason && !$.App.state.unemployed && typeof $.Scrim !== 'undefined' && $.Scrim.today();
   if (sc) reason = `오늘 ${$.Sim.josa(($.Schedule.team(sc.team) || {}).short || '', '과', '와')} 스크림이 있습니다`;

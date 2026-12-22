@@ -236,7 +236,7 @@ Object.assign($.Draft, {
     const m = $.Schedule.all.find((x: any) => x.id === S.series.key); if (!m || !confirm('남은 세트를 코치가 치르고 결과만 볼까요?')) return;
     this.stop();
     const my = $.Roster.team(); $.Season.delegateAsync(m).then((s2: any) => { const sc2 = $.Season.seriesScore(s2), op = $.Schedule.opponent(m, my.id);
-      $.UI.toast(`${my.short} ${sc2[my.id] || 0} : ${sc2[op.id] || 0} ${op.short} — 코치가 치른 결과입니다`, 4000); $.Router.go('match-history'); });
+      $.UI.toast(`${my.short} ${sc2[my.id] || 0} : ${sc2[op!.id] || 0} ${op!.short} — 코치가 치른 결과입니다`, 4000); $.Router.go('match-history'); });
   },
   // 챔피언 목록에 보일 줄: { c 챔피언, t 등급, u 우리 최고 숙련, o 상대 최고 숙련, off 이미 나온 챔피언 }
   gridRows(S: any) {
@@ -1700,7 +1700,7 @@ const EventPage: Dict = {
   win(m: any) { const r = this.rec(m); return r ? (r.w === 1 ? r.t1 : r.t2) : null; },
   T(id: any) { return $.Schedule.team(id); },
   // 지난 우승팀: 이 커리어에서 같은 대회의 이전 해 우승
-  past(e: any) { return Object.entries($.App.state.champs || {}).filter(([id]: any) => id !== e.id && ($.Schedule.byEvent[id] || {}).base === e.base).map(([id, tid]: any) => [$.Schedule.byEvent[id].year, tid]).sort((a: any, b: any) => b[0] - a[0]); },
+  past(e: any) { return Object.entries($.App.state.champs || {}).filter(([id]: any) => id !== e.id && ($.Schedule.byEvent[id] || {} as Dict).base === e.base).map(([id, tid]: any) => [$.Schedule.byEvent[id]!.year, tid]).sort((a: any, b: any) => b[0] - a[0]); },
   cupGroups(e: any) { if (e.base !== 'lck-cup' || typeof $.CupDraft === 'undefined') return null; try { const d = $.CupDraft.get(e.year); if (!d || !d.A || !d.B) return null; if (!$.CupDraft.v2()) return { '바론 그룹': d.A, '장로 그룹': d.B };
     const ms = $.Schedule.all.filter((m: any) => m.event === e.id && !m.open), B = $.CupDraft.battle(e.year, ms), tag = (g: any) => ms.some((m: any) => $.Season.rec(m)) ? ` · 승점 ${B.P[g]}${B.win === g ? ' (승리 그룹)' : ''}` : '';
     return { ['바론 그룹' + tag('A')]: d.A, ['장로 그룹' + tag('B')]: d.B }; } catch (x: any) { return null; } },
