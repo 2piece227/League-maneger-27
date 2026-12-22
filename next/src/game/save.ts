@@ -185,8 +185,8 @@ export const SaveSystem: Dict = {
 
   // 저장 시각: 이 커리어의 마지막 저장보다 언제나 늦게 (시계가 늦은 기기에서 받은 저장을 이어서 해도 '이어하기'가 방금 한 것을 고르게)
   stamp(st: Dict) {
-    const now = new Date().toISOString(), id = !st.fantasy && this.cid(), M = this.metas();
-    const top = Object.keys(M).reduce((a: string, k) => { const p = this.parse(k); return p && (st.fantasy ? k === this.FZ : p.cid === id) && (M[k].savedAt || '') > a ? M[k].savedAt : a; }, '');
+    const now = new Date().toISOString(), id = st.cid, M = this.metas();
+    const top = Object.keys(M).reduce((a: string, k) => { const p = this.parse(k); return p && (st.fantasy ? k === this.FZ : id && p.cid === id) && (M[k].savedAt || '') > a ? M[k].savedAt : a; }, '');
     return top >= now ? new Date(Date.parse(top) + 1).toISOString() : now;
   },
   // 저장에 넣을 상태 (설정은 제외)
