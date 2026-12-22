@@ -65,7 +65,7 @@ const Portal = {
     });
     const others = sorted.filter(t => t.id !== team.id);
     // 다음 경기: 시즌 일정에서 내 팀의 첫 경기
-    const nm = team.id && Schedule.matches.length ? Schedule.next(team.id, d.date) : null;
+    const nm = team.id && Schedule.matches.length ? Schedule.upcoming(team.id, d.date) : null;
     const opp = (nm && Schedule.opponent(nm, team.id)) || others[1] || others[0];
     const opp2 = others.find(t => t !== opp) || opp;
     if (nm) {

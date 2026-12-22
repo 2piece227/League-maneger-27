@@ -176,6 +176,8 @@ const Schedule = {
   eventOf(m) { return this.byEvent[m.event]; },
   forTeam(id) { return this.matches.filter(m => m.t1 === id || m.t2 === id); },
   forLeague(league) { return this.matches.filter(m => m.league === league); },
+  // 화면에 보여 주는 '다음 경기': 오늘 이미 치른 경기는 빼고 (경기가 끝난 뒤 방금 경기가 다음 경기로 남던 문제)
+  upcoming(id, from) { const done = App.state.season || {}; return this.forTeam(id).find(m => m.t.slice(0, 10) >= from && !done[m.id]); },
   next(id, from) { return this.forTeam(id).find(m => m.t.slice(0, 10) >= from); },
   opponent(m, id) { return this.team(m.t1 === id ? m.t2 : m.t1); },
   orderLabel(m) { return m.ofDay > 1 ? `${m.order}경기` : ''; },

@@ -76,7 +76,7 @@ const Match = {
   // ---------- 다음 경기 ----------
   async next(el) {
     await this.ready();
-    const t = this.team(), nm = Schedule.next(t.id, this.today());
+    const t = this.team(), nm = Schedule.upcoming(t.id, this.today());
     if (!nm) {
       const ev = Schedule.firstEvent(t.league), rel = Schedule.nextRelease(t.league);
       el.innerHTML = `
@@ -131,7 +131,7 @@ const Match = {
   oppId: null,
   async opponent(el) {
     await this.ready();
-    const t = this.team(), nm = Schedule.next(t.id, this.today());
+    const t = this.team(), nm = Schedule.upcoming(t.id, this.today());
     const league = App.db.teams.filter(x => x.league === t.league && x.id !== t.id);
     // 상대를 못 찾으면(같은 리그 팀이 없거나 · 일정의 상대가 미정) 다른 아무 팀으로. 예전에는 여기서 undefined.id 오류로 화면이 깨졌다 (디스코드 제보)
     if (!this.oppId || !App.db.teams.some(x => x.id === this.oppId)) { const c = (nm && Schedule.opponent(nm, t.id)) || Results.table(t.league, Results.regularEvents(t.league)).map(r => r.t).find(x => x && x.id !== t.id) || league[0] || App.db.teams.find(x => x.id !== t.id); this.oppId = c ? c.id : null; }
