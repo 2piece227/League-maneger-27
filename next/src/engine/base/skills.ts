@@ -5,6 +5,7 @@
 //  모양(shape): line 직선 · circle 원형 · cone 부채꼴 · target 대상 지정 · global 전역 (없으면 자기 자신)
 //  효과(cc): up 띄움 · back 밀침 · pull 끌어당김 · stun 묶음(기절·속박·도발·매혹·공포·제압) · slow 둔화
 //  프로 경기에 자주 나오는 챔피언은 손으로 정했고(T), 나머지는 스킬 설명 문장으로 자동 분류한다
+import type { Pt } from '../types';
 import { DMath } from '../../core/dmath';
 import { def } from '../combat/def';
 import { part } from '../types';
@@ -176,7 +177,7 @@ export const install: any = (env: Dict) => {
     },
     cache: {},
     // 설명 문장으로 자동 분류 (T에 없는 챔피언)
-    auto(sp: any, key: any) {
+    auto(sp: any, key: string) {
       const d = (sp.desc || '') + ' ' + (sp.name || '');
       const cc = /에어본|공중으로|띄워|띄웁/.test(d) ? 'up' : /밀어|밀쳐|밀려|넉백|날려/.test(d) ? 'back' : /끌어|당겨|당깁/.test(d) ? 'pull' : /기절|속박|도발|매혹|공포|제압|묶/.test(d) ? 'stun' : /둔화|느려/.test(d) ? 'slow' : '';
       const dash = /돌진|도약|질주|뛰어|순간이동|점멸|날아|미끄러|돌격|구르|돌파/.test(d), dmg = /피해를 입|피해를 줍|피해를 가/.test(d);
@@ -191,10 +192,10 @@ export const install: any = (env: Dict) => {
       else kind = 'atk';
       return { kind, shape: kind === 'self' || kind === 'ally' && !shape ? '' : shape, cc };
     },
-    of(c: any) {
+    of(c: string) {
       if (this.cache[c]) return this.cache[c];
       const ch: any = (typeof Champions !== 'undefined' && Champions.byId[c]) || {}, sp = ch.spells || [], t = this.T[c] && this.T[c].split(' ');
-      return (this.cache[c] = this.KEYS.map((key: any, i: any) => {
+      return (this.cache[c] = this.KEYS.map((key: string, i: number) => {
         const s = sp.find((x: any) => x.key === key) || {}; let [kind, shape = '', cc = ''] = t ? t[i].split('.') : [];
         if (cc === 'global') { shape = 'global'; cc = ''; }   // 'atk.line.global' = 맵 전체를 가로지르는 직선 궁
         const names = (s.name || key).split(' / ');
@@ -208,23 +209,23 @@ export const install: any = (env: Dict) => {
     },
     // 맞는 대상 (수치 연출 기준). fx가 없으면 예전 고정 크기
     U: 150,
-    hits(p: any, s: any, fx: any, to: any, tg: any, foes: any, seg: any) {
+    hits(p: MatchPlayer, s: any, fx: any, to: Pt, tg: MatchPlayer, foes: MatchPlayer[], seg: any) {
       const D: any = Sim.dist, U = this.U;
       if (s.kind === 'ally' || s.kind === 'self' || s.kind === 'esc') return [];
-      if (!fx) return s.shape === 'global' ? foes : s.shape === 'circle' ? foes.filter((q: any) => D(q.pos, to) < 4) : s.shape === 'cone' ? foes.filter((q: any) => D(q.pos, p.pos) < 6 && D(q.pos, to) < 5) : s.shape === 'line' ? foes.filter((q: any) => seg(p.pos, to, q.pos) < 2) : tg ? [tg] : [];
+      if (!fx) return s.shape === 'global' ? foes : s.shape === 'circle' ? foes.filter((q) => D(q.pos, to) < 4) : s.shape === 'cone' ? foes.filter((q) => D(q.pos, p.pos) < 6 && D(q.pos, to) < 5) : s.shape === 'line' ? foes.filter((q) => seg(p.pos, to, q.pos) < 2) : tg ? [tg] : [];
       const r = Math.min(40, (fx.r || 600) / U + 1), dx = to[0] - p.pos[0], dy = to[1] - p.pos[1], L = DMath.hypot(dx, dy) || 1, end = [p.pos[0] + dx / L * r, p.pos[1] + dy / L * r];
       let h;
       switch (fx.s) {
         case 'global': return foes;
-        case 'line': h = foes.filter((q: any) => seg(p.pos, end, q.pos) < (fx.w || 90) / U / 2 + .8); break;
-        case 'cone': { const a0 = DMath.atan2(dy, dx), half = (fx.ang || 60) * Math.PI / 360; h = foes.filter((q: any) => { const d = D(q.pos, p.pos); if (d > r) return false; let da = Math.abs(DMath.atan2(q.pos[1] - p.pos[1], q.pos[0] - p.pos[0]) - a0); if (da > Math.PI) da = 2 * Math.PI - da; return da <= half + .15 || d < 1.2; }); break; }
-        case 'circle': { const c = L > r ? end : to; h = foes.filter((q: any) => D(q.pos, c) < (fx.rad || 200) / U + .8); break; }
-        case 'aura': h = foes.filter((q: any) => D(q.pos, p.pos) < (fx.rad || 300) / U + .8); break;
-        case 'wall': { const px = -dy / L, py = dx / L; h = foes.filter((q: any) => seg([to[0] - px * 3, to[1] - py * 3], [to[0] + px * 3, to[1] + py * 3], q.pos) < 1.2); break; }
-        case 'dash': case 'blink': h = fx.rad ? foes.filter((q: any) => D(q.pos, L > r ? end : to) < fx.rad / U + .8) : tg && L <= r + 1 ? [tg] : []; break;
+        case 'line': h = foes.filter((q: MatchPlayer) => seg(p.pos, end, q.pos) < (fx.w || 90) / U / 2 + .8); break;
+        case 'cone': { const a0 = DMath.atan2(dy, dx), half = (fx.ang || 60) * Math.PI / 360; h = foes.filter((q: MatchPlayer) => { const d = D(q.pos, p.pos); if (d > r) return false; let da = Math.abs(DMath.atan2(q.pos[1] - p.pos[1], q.pos[0] - p.pos[0]) - a0); if (da > Math.PI) da = 2 * Math.PI - da; return da <= half + .15 || d < 1.2; }); break; }
+        case 'circle': { const c = L > r ? end : to; h = foes.filter((q: MatchPlayer) => D(q.pos, c) < (fx.rad || 200) / U + .8); break; }
+        case 'aura': h = foes.filter((q: MatchPlayer) => D(q.pos, p.pos) < (fx.rad || 300) / U + .8); break;
+        case 'wall': { const px = -dy / L, py = dx / L; h = foes.filter((q: MatchPlayer) => seg([to[0] - px * 3, to[1] - py * 3], [to[0] + px * 3, to[1] + py * 3], q.pos) < 1.2); break; }
+        case 'dash': case 'blink': h = fx.rad ? foes.filter((q: MatchPlayer) => D(q.pos, L > r ? end : to) < fx.rad / U + .8) : tg && L <= r + 1 ? [tg] : []; break;
         default: h = tg ? [tg] : [];
       }
-      if (fx.stop && h.length > 1) h = h.sort((a: any, b: any) => D(a.pos, p.pos) - D(b.pos, p.pos)).slice(0, 1);
+      if (fx.stop && h.length > 1) h = h.sort((a: MatchPlayer, b: MatchPlayer) => D(a.pos, p.pos) - D(b.pos, p.pos)).slice(0, 1);
       return h;
     },
     // 회피: 논타겟(직선 · 원 · 부채꼴 · 벽 · 전역 · 착지 범위)은 빗나갈 수 있다. 대상 지정은 항상 맞는다.
@@ -236,9 +237,9 @@ export const install: any = (env: Dict) => {
   def(JunglePet, part({
     STAGE_CS: [0, 42, 80],                     // 정글 CS 기준 (실제 프로 정글: 첫 진화 약 5~6분, 완전 성장 약 13~15분)
     NAME: ['새끼', '성장', '완전 성장'],
-    stage(p: any) { return p.role !== 'JGL' ? 0 : this.STAGE_CS.filter((c: any) => p.cs >= c).length; },
+    stage(p: MatchPlayer) { return p.role !== 'JGL' ? 0 : this.STAGE_CS.filter((c: number) => p.cs >= c).length; },
     tick(g: Game) {
-      g.pl.forEach((p: any) => {
+      g.pl.forEach((p) => {
         if (p.role !== 'JGL' || p.dead) return;
         const st = this.stage(p); if (st <= (p.pet || 1)) { p.pet ||= 1; return; }
         p.pet = st;

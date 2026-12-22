@@ -9,7 +9,7 @@ export const positionPart = (env: Dict) => {
 
     // ---------- 위치 ----------
     // 라인 전선(front)은 실제 웨이브 위치 — js/waves.js. 자기 미니언 뒤에 선다 (원거리는 조금 더 뒤, 버티기 · 안전은 더 뒤)
-    laneSpot(g: Game, p: MatchPlayer, m: any, lane: any) {
+    laneSpot(g: Game, p: MatchPlayer, m: number, lane: string) {
       const sign = p.side === 'B' ? 1 : -1, back = (p.rng > 5 ? 4 : 2.4) + (['hold', 'safe'].includes(p.tac) ? 1.5 : 0);
       const pt = Rift.lane(lane, this.laneS(g, p.side, lane) - back / Rift.L[lane].len * sign);
       p.gl = lane;   // 라인에 서 있는 동안은 매초 웨이브를 따라간다 (step)
@@ -17,7 +17,7 @@ export const positionPart = (env: Dict) => {
     },
     // 상대 구조물 앞: 우리 웨이브가 포탑에 붙어 있을 때만 들어가서 친다. 웨이브가 없으면 사거리 밖에서 기다리고, 수비가 있고 숫자가 모자라면 더 멀리서 대치.
     // 상대가 셋 이상 죽어 수비가 없으면 미니언 없이도 포탑을 맞으면서 친다 (끝내기)
-    siegeSpot(g: Game, p: MatchPlayer, lane: any) {
+    siegeSpot(g: Game, p: MatchPlayer, lane: string) {
       const o = this.other(p.side), st = this.structOf(g, o, lane), shoot = st.kind === 'tower' || st.kind === 'nexusT';
       const def = this.near(g, o, st.pos, 14).length, atk = this.near(g, p.side, st.pos, 22).length;
       const tanked = shoot && !this.danger(g, p.side, st.pos);
@@ -41,19 +41,19 @@ export const positionPart = (env: Dict) => {
           const w = this.frontW && this.frontW(g, l, o); if (!w || w.n < 2) continue;
           const st = this.structOf(g, p.side, l); if (!st || st.kind === 'nexus' || this.dist(w.p, st.pos) > 22) continue;
           if (this.alive(g, p.side).some((q: MatchPlayer) => this.dist(q.pos, w.p) < 18)) continue;
-          const cand = this.alive(g, p.side).filter((q: MatchPlayer) => !['JGL', 'SUP'].includes(q.role) && !q.recall && !q.tpCh && !Object.values(s!.catch).includes(q.p.id) && this.dist(q.pos, w.p) < 70).sort((a: any, b: any) => this.dist(a.pos, w.p) - this.dist(b.pos, w.p))[0];
+          const cand = this.alive(g, p.side).filter((q: MatchPlayer) => !['JGL', 'SUP'].includes(q.role) && !q.recall && !q.tpCh && !Object.values(s!.catch).includes(q.p.id) && this.dist(q.pos, w.p) < 70).sort((a: MatchPlayer, b: MatchPlayer) => this.dist(a.pos, w.p) - this.dist(b.pos, w.p))[0];
           if (cand) s!.catch[l] = cand.p.id;
         }
       }
       return Object.entries(s!.catch || {}).find(([, id]: any) => id === p.p.id)?.[0] || null;
     },
-    pushLane(g: Game, k: any) {
+    pushLane(g: Game, k: string) {
       const s = g.side[k]; if (s!.grp && s!.grp.until > g.t) return s!.grp.lane;
       const o = g.side[this.other(k)], pref = { bot: 0, top: .05, mid: .35 };   // 미드는 덜 (미드 포탑 앞 한타만 반복되던 문제 — 사이드 공성 · 1-3-1 압박이 실제로 더 많다)
-      const lane = ['bot', 'top', 'mid'].map((l: any) => ({ l, v: o!.towers[l] + (o!.thp[l][3 - o!.towers[l]] ?? 1) * .9 + (pref as Dict)[l] + (o!.ihp[l] <= 0 ? -5 : 0) })).sort((a: any, b: any) => a.v - b.v)[0]!.l;
+      const lane = ['bot', 'top', 'mid'].map((l) => ({ l, v: o!.towers[l] + (o!.thp[l][3 - o!.towers[l]] ?? 1) * .9 + (pref as Dict)[l] + (o!.ihp[l] <= 0 ? -5 : 0) })).sort((a, b) => a.v - b.v)[0]!.l;
       s!.grp = { lane, until: g.t + 30 }; return lane;
     },
-    groupSpot(g: Game, p: MatchPlayer, m: any) {
+    groupSpot(g: Game, p: MatchPlayer, m: number) {
       const lead = this.lead(g, p.side);
       if (lead > 2500) return this.siegeSpot(g, p, this.pushLane(g, p.side));
       if (lead < -2500) { const st = this.structOf(g, p.side, 'mid'), q = this.before('mid', st.pos, this.other(p.side), 2); return this.clampP([q[0] + p.off[0], q[1] + p.off[1]]); }

@@ -8,15 +8,15 @@ export const structuresPart = (env: Dict) => {
   return part({
 
     // ---------- 구조물 ----------
-    structOf(g: Game, o: any, lane: any) {
+    structOf(g: Game, o: string, lane: string) {
       const s = g.side[o], nx = Rift.pos(o === 'B' ? 'bN' : 'rN');
       for (let i = 0; i < 3; i++) if (s!.thp[lane][i] > 0) return { kind: 'tower', i, pos: Rift.pos(Rift.TOWER[o][lane][i]) };
       if (s!.ihp[lane] > 0) return { kind: 'inhib', pos: Rift.INHIB[o][lane] };
-      const ti = s!.ntp.findIndex((h: any) => h > 0);
+      const ti = s!.ntp.findIndex((h: number) => h > 0);
       if (ti >= 0) return { kind: 'nexusT', i: ti, pos: Rift.twin(o, ti) };
       return { kind: 'nexus', pos: nx };
     },
-    hit(g: Game, k: any, lane: any, st: any, dmg: any) {
+    hit(g: Game, k: string, lane: string, st: any, dmg: number) {
       if (this.min(g) >= 50) dmg *= 1 + (this.min(g) - 50) * .6;   // 50분 뒤: 구조물이 점점 약해져 실제로 밀어서 끝나게 (예전엔 55분에 쌍둥이 포탑이 서 있어도 넥서스가 터졌다 — 베타 제보)
       const o = this.other(k), s = g.side[o], lk = this.laneKo(lane), ks = g.side[k]!.t.short;
       if (st.kind === 'tower') {

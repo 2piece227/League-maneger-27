@@ -264,25 +264,25 @@ export const install: any = (env: Dict) => {
       comeback: { who: 'anal', all: ['{l:이} {gk}K까지 앞섰던 경기예요. 현상 유지만 해도 괜찮았는데, 그 플랜이 다 무너졌습니다.'], cloud: ['{l:이} {gk}K 앞섰던 경기를 뒤집었어요! 이게 롤이에요, 진짜!'] },
       pog: { who: 'anal', all: ['오늘 POG는 {p}. {c:으로} {kda:을} 기록했습니다.', 'POG는 {p} 선수가 될 것 같습니다. {c} {kda}, 결정적인 순간마다 있었거든요.'] },
     },
-    fill(s: any, v: any) {
-      return s.replace(/\{(\w+)(?::([가-힣]+))?\}/g, (m: any, k: any, j: any) => {
+    fill(s: string, v: any) {
+      return s.replace(/\{(\w+)(?::([가-힣]+))?\}/g, (m: string, k: string, j?: string) => {
         const x = v[k] == null ? '' : String(v[k]); if (!j) return x;
         const P = this.JOSA[j]; return P ? Sim.josa(x, P[0], P[1]) : x + j;
       });
     },
     // 이번에 말할 해설: 왕자 · 구름 문장이 다 있으면 직전 해설자가 아닌 쪽을 70%로
-    voice(g: Game, key: any) {
+    voice(g: Game, key: string) {
       const e = this.L[key]; if (!e) return null;
       if (e.who !== 'anal' || !e.cloud) return e.who;
       const last = g.lastAn || 'hype', other = last === 'anal' ? 'hype' : 'anal';
       return g.r() < .7 ? other : last;
     },
     // 이번 경기에서 쓸 문장 하나: 캐스터별 → 공통, 아직 안 한 말부터
-    text(g: Game, key: any, v: any = {}, who: any) {
+    text(g: Game, key: string, v: any = {}, who?: string) {
       const e = this.L[key]; if (!e || this.OFF) return null;
       g.ltKey = key;
       const pool = (e.who === 'cast' && g.caster && e[g.caster]) || (who === 'hype' && e.cloud) || e.all || e.jin || [];
-      const filled = pool.map((s: any) => this.fill(s, v)), fresh = filled.filter((s: any) => !(g.said || {})[s]);
+      const filled = pool.map((s: string) => this.fill(s, v)), fresh = filled.filter((s: string) => !(g.said || {})[s]);
       const L = fresh.length ? fresh : filled; return L.length ? L[Math.floor(g.r() * L.length)] : null;
     },
   }));

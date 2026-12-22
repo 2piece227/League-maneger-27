@@ -12,48 +12,48 @@ export const install = (env: Dict) => {
   const { Sim, Sim3, Rift, CStats, Kit3, G } = env;
   (() => {
     if (typeof Kit3 === 'undefined') return;
-    const K = Kit3, D = (a: any, b: any) => Sim.dist(a.pos, b.pos), L = (a: any, x: any, y: any) => x + (y - x) * Math.min(1, Math.max(0, ((a.lvl || 1) - 1) / 17));
+    const K = Kit3, D = (a: MatchPlayer, b: MatchPlayer) => Sim.dist(a.pos, b.pos), L = (a: MatchPlayer, x: number, y: number) => x + (y - x) * Math.min(1, Math.max(0, ((a.lvl || 1) - 1) / 17));
 
     // 르블랑: Q 표식(다음 스킬이 터뜨림) · W 돌진 → 다시 쓰면 제자리 · E 사슬(1.5초 버티면 속박) · R 마지막 기본 스킬 따라 쓰기 · 패시브 분신
-    const pop = { call(g: Game, c: any, q: any) { for (const [m, ref] of [['sig', 'Q'], ['rsig', 'R']]) if (K.mark(q, m, c.a)) { K.takeMark(q, m, c.a); K.hurt(g, c.a, q, K.amt(c.a, ref, q), c.f, 'skill:' + ref![0]); } } };
-    const lastB = (a: any, k: any) => K.st(a).lastB === k;
+    const pop = { call(g: Game, c: any, q: MatchPlayer) { for (const [m, ref] of [['sig', 'Q'], ['rsig', 'R']]) if (K.mark(q, m, c.a)) { K.takeMark(q, m, c.a); K.hurt(g, c.a, q, K.amt(c.a, ref, q), c.f, 'skill:' + ref![0]); } } };
+    const lastB = (a: MatchPlayer, k: string) => K.st(a).lastB === k;
     K.def('Leblanc', {
       P: {
-        cast(g: Game, a: any, sk: any) { if ('QWE'.includes(sk.key)) K.st(a).lastB = sk.key; },
+        cast(g: Game, a: MatchPlayer, sk: any) { if ('QWE'.includes(sk.key)) K.st(a).lastB = sk.key; },
         // 거울 분신: 체력 40% 아래로 떨어지면 잠깐 사라지고 분신이 적을 끈다 (60초)
-        take(g: Game, src: any, v: any, ctx: any) { const k = K.st(v), t = K.t(g); if (v.hp >= .4 && v.hp - ctx.fr < .4 && t > (k.mi || 0)) { k.mi = t + 60; K.add(g, v, 'untarget', 1, .6, v); K.add(g, v, 'dr', .25, 2.5, v, { id: 'lbClone' }); } },
+        take(g: Game, src: MatchPlayer, v: MatchPlayer, ctx: any) { const k = K.st(v), t = K.t(g); if (v.hp >= .4 && v.hp - ctx.fr < .4 && t > (k.mi || 0)) { k.mi = t + 60; K.add(g, v, 'untarget', 1, .6, v); K.add(g, v, 'dr', .25, 2.5, v, { id: 'lbClone' }); } },
       },
       Q: { shape: 'target', r: 700, spd: 2000, hit: 'sure', fx: [pop, { dmg: 'Q', x: .5 }, { mark: 'sig', n: 1, dur: 3.5 }],
-        dmgEst(g: Game, a: any, q: any) { return Sim3.frac(a, q, K.amt(a, 'Q', q)) * .4; } },
+        dmgEst(g: Game, a: MatchPlayer, q: MatchPlayer) { return Sim3.frac(a, q, K.amt(a, 'Q', q)) * .4; } },
       W: { win: 4, stages: [
         { shape: 'circle', r: 600, rad: 260, hit: 'sure', kind: 'dash',
           self: [{ call(g: Game, c: any) { K.st(c.a).wFrom = [...c.a.pos]; } }, { dash: 'point', d: 4 }],
-          hits(a: any, to: any, tg: any, foes: any) { return Sim.dist(tg.pos, a.pos) < 600 / 150 + 2.5 ? foes.filter((q: any) => Sim.dist(q.pos, tg.pos) < 260 / 150 + .8) : []; },
+          hits(a: MatchPlayer, to: number[], tg: MatchPlayer, foes: MatchPlayer[]) { return Sim.dist(tg.pos, a.pos) < 600 / 150 + 2.5 ? foes.filter((q: MatchPlayer) => Sim.dist(q.pos, tg.pos) < 260 / 150 + .8) : []; },
           fx: [pop, { dmg: 'W' }] },
         { shape: 'self', kind: 'self', hit: 'sure', fx: [], self: [{ call(g: Game, c: any) { const p = K.st(c.a).wFrom; if (p) Sim3.move(g, c.a, p); } }],
-          when(g: Game, f: any, a: any, foes: any) { const p = K.st(a).wFrom; if (!p) return null; const th = foes.filter((q: any) => D(q, a) < 3.5).length; return (a.hp < .5 && th) || (th >= 2 && a.hp < .75) ? { v: .35, tg: a, to: [...p] } : null; } },
+          when(g: Game, f: Fight, a: MatchPlayer, foes: MatchPlayer[]) { const p = K.st(a).wFrom; if (!p) return null; const th = foes.filter((q: MatchPlayer) => D(q, a) < 3.5).length; return (a.hp < .5 && th) || (th >= 2 && a.hp < .75) ? { v: .35, tg: a, to: [...p] } : null; } },
       ] },
       E: { shape: 'line', r: 925, w: 110, spd: 1750, stop: 1,
-        fx: [pop, { dmg: 'E', x: .4 }, { delay: 1.5, if: (g: Game, c: any, q: any) => D(q, c.a) < 865 / 150 + 1.2, call(g: Game, c: any, q: any) { K.add(g, q, 'root', 1, 1.5, c.a); K.hurt(g, c.a, q, K.scale(K.amt(c.a, 'E', q), .6), c.f, 'skill:E'); } }],
-        dmgEst(g: Game, a: any, q: any) { return Sim3.frac(a, q, K.amt(a, 'E', q)) * .45; } },
+        fx: [pop, { dmg: 'E', x: .4 }, { delay: 1.5, if: (g: Game, c: any, q: MatchPlayer) => D(q, c.a) < 865 / 150 + 1.2, call(g: Game, c: any, q: MatchPlayer) { K.add(g, q, 'root', 1, 1.5, c.a); K.hurt(g, c.a, q, K.scale(K.amt(c.a, 'E', q), .6), c.f, 'skill:E'); } }],
+        dmgEst(g: Game, a: MatchPlayer, q: MatchPlayer) { return Sim3.frac(a, q, K.amt(a, 'E', q)) * .45; } },
       // R 흉내: 마지막으로 쓴 기본 스킬을 궁극기 피해로
       R: { modes: {
-        q: { shape: 'target', r: 700, hit: 'sure', need: (a: any) => lastB(a, 'Q'), fx: [pop, { dmg: 'R', x: .5 }, { mark: 'rsig', n: 1, dur: 3.5 }], dmgEst(g: Game, a: any, q: any) { return Sim3.frac(a, q, K.amt(a, 'R', q)) * .35; } },
-        w: { shape: 'circle', r: 600, rad: 260, hit: 'sure', kind: 'dash', need: (a: any) => lastB(a, 'W'), self: [{ dash: 'point', d: 4 }], fx: [pop, { dmg: 'R', x: .65 }] },
-        e: { shape: 'line', r: 925, w: 110, spd: 1750, stop: 1, need: (a: any) => lastB(a, 'E'),
-          fx: [pop, { dmg: 'R', x: .35 }, { delay: 1.5, if: (g: Game, c: any, q: any) => D(q, c.a) < 865 / 150 + 1.2, call(g: Game, c: any, q: any) { K.add(g, q, 'root', 1, 1.5, c.a); K.hurt(g, c.a, q, K.scale(K.amt(c.a, 'R', q), .5), c.f, 'skill:R'); } }],
-          dmgEst(g: Game, a: any, q: any) { return Sim3.frac(a, q, K.amt(a, 'R', q)) * .45; } },
+        q: { shape: 'target', r: 700, hit: 'sure', need: (a: MatchPlayer) => lastB(a, 'Q'), fx: [pop, { dmg: 'R', x: .5 }, { mark: 'rsig', n: 1, dur: 3.5 }], dmgEst(g: Game, a: MatchPlayer, q: MatchPlayer) { return Sim3.frac(a, q, K.amt(a, 'R', q)) * .35; } },
+        w: { shape: 'circle', r: 600, rad: 260, hit: 'sure', kind: 'dash', need: (a: MatchPlayer) => lastB(a, 'W'), self: [{ dash: 'point', d: 4 }], fx: [pop, { dmg: 'R', x: .65 }] },
+        e: { shape: 'line', r: 925, w: 110, spd: 1750, stop: 1, need: (a: MatchPlayer) => lastB(a, 'E'),
+          fx: [pop, { dmg: 'R', x: .35 }, { delay: 1.5, if: (g: Game, c: any, q: MatchPlayer) => D(q, c.a) < 865 / 150 + 1.2, call(g: Game, c: any, q: MatchPlayer) { K.add(g, q, 'root', 1, 1.5, c.a); K.hurt(g, c.a, q, K.scale(K.amt(c.a, 'R', q), .5), c.f, 'skill:R'); } }],
+          dmgEst(g: Game, a: MatchPlayer, q: MatchPlayer) { return Sim3.frac(a, q, K.amt(a, 'R', q)) * .45; } },
       } },
     });
 
     // 룰루: 픽스 평타 · Q 둔화 창 · W 적 변이 / 아군 가속 · E 아군 보호막 / 적 피해 · R 아군 크게 + 주변 적 띄움
     const big = { b: [300, 450, 600], r: [[[50, 50, 50], 'ap']] };
     K.def('Lulu', {
-      P: { hit(g: Game, a: any, v: any, ctx: any) { ctx.r.m += 3 * (5 + 2 * ((a.lvl || 1) - 1)) * .7 + ctx.A.ap * .15; } },
+      P: { hit(g: Game, a: MatchPlayer, v: MatchPlayer, ctx: any) { ctx.r.m += 3 * (5 + 2 * ((a.lvl || 1) - 1)) * .7 + ctx.A.ap * .15; } },
       Q: { shape: 'line', r: 925, w: 120, spd: 1450, fx: [{ dmg: 'Q' }, { slow: .6, dur: 1.5 }] },
       W: { modes: {
-        poly: { shape: 'target', r: 650, hit: 'sure', fx: [{ cc: 'polymorph', dur: [1.2, 1.4, 1.6, 1.8, 2] }].map((e: any) => ({ ...e, dur: 1.6 })), use: ['peel'],
-          bonus(g: Game, a: any, tg: any) { return (tg.kind === 'dive' || tg.kind === 'adc') ? .15 : 0; } },
+        poly: { shape: 'target', r: 650, hit: 'sure', fx: [{ cc: 'polymorph', dur: [1.2, 1.4, 1.6, 1.8, 2] }].map((e) => ({ ...e, dur: 1.6 })), use: ['peel'],
+          bonus(g: Game, a: MatchPlayer, tg: MatchPlayer) { return (tg.kind === 'dive' || tg.kind === 'adc') ? .15 : 0; } },
         buff: { shape: 'ally', r: 650, hit: 'sure', kind: 'ally', to: 'ally', use: ['buff'], v: .3,
           fx: [], self: [{ buff: 'as', v: .35, dur: 4, to: 'ally' }, { buff: 'ms', v: .3, dur: 4, to: 'ally' }] },
       } },
@@ -63,20 +63,20 @@ export const install = (env: Dict) => {
       } },
       R: { shape: 'ally', r: 900, hit: 'sure', kind: 'ally', to: 'ally', use: ['save'], saveHp: .35,
         self: [{ shield: big, dur: 7, to: 'ally' },
-          { call(g: Game, c: any) { const al = c.ally || c.a; g.pl.filter((q: any) => q.side !== c.a.side && !q.dead && Sim.dist(q.pos, al.pos) < 400 / 150 + .8).forEach((q: any) => { K.add(g, q, 'knockup', 1, 1, c.a); K.add(g, q, 'ms', -.5, 2, c.a, { id: 'luluR' }); }); } }] },
+          { call(g: Game, c: any) { const al = c.ally || c.a; g.pl.filter((q) => q.side !== c.a.side && !q.dead && Sim.dist(q.pos, al.pos) < 400 / 150 + .8).forEach((q) => { K.add(g, q, 'knockup', 1, 1, c.a); K.add(g, q, 'ms', -.5, 2, c.a, { id: 'luluR' }); }); } }] },
     });
     // ---------- 공통 도우미 (K · L 묶음) ----------
-    const stkN = (a: any, n: any) => { const s = K.st(a).stk[n]; return s && (!s.until || s.until > K.t(K.g || { t: 0 })) ? s.n : 0; };
-    const RK = (a: any, k: any, arr: any) => arr[Math.min(arr.length, Sim3.rank(a, k)) - 1];
-    const inFight = (g: Game, a: any) => !!g && g.fights.some((f: any) => f.mem.has(a));
-    const fOf = (g: Game, q: any) => g.fights.find((f: any) => f.mem.has(q));
-    const foesOf = (g: Game, a: any) => g.pl.filter((q: any) => q.side !== a.side && !q.dead && !q.recall);
-    const hurtX = (g: Game, a: any, q: any, ref: any, key: any, x: any = 1, tag?: any) => K.hurt(g, a, q, K.scale(K.amt(a, ref, q, key), x), fOf(g, q), tag || 'skill:' + key[0]);
-    const bAS = (a: any) => { const A = CStats.now(a), b = CStats.of(a.c); return A && b ? Math.max(0, A.as / (b.as || .65) - 1) : 0; };
-    const lineHits = (a: any, to: any, r: any, w: any, foes: any) => { const end = Sim3.past(a.pos, to, r / 150); return foes.filter((q: any) => Sim3.seg(a.pos, end, q.pos) < w / 300 + .8).sort((x: any, y: any) => D(x, a) - D(y, a)); };
+    const stkN = (a: MatchPlayer, n: string) => { const s = K.st(a).stk[n]; return s && (!s.until || s.until > K.t(K.g || { t: 0 })) ? s.n : 0; };
+    const RK = (a: MatchPlayer, k: string, arr: number[]) => arr[Math.min(arr.length, Sim3.rank(a, k)) - 1];
+    const inFight = (g: Game, a: MatchPlayer) => !!g && g.fights.some((f) => f.mem.has(a));
+    const fOf = (g: Game, q: MatchPlayer) => g.fights.find((f) => f.mem.has(q));
+    const foesOf = (g: Game, a: MatchPlayer) => g.pl.filter((q) => q.side !== a.side && !q.dead && !q.recall);
+    const hurtX = (g: Game, a: MatchPlayer, q: MatchPlayer, ref: any, key: string, x: number = 1, tag?: any) => K.hurt(g, a, q, K.scale(K.amt(a, ref, q, key), x), fOf(g, q), tag || 'skill:' + key[0]);
+    const bAS = (a: MatchPlayer) => { const A = CStats.now(a), b = CStats.of(a.c); return A && b ? Math.max(0, A.as / (b.as || .65) - 1) : 0; };
+    const lineHits = (a: MatchPlayer, to: number[], r: number, w: number, foes: MatchPlayer[]) => { const end = Sim3.past(a.pos, to, r / 150); return foes.filter((q: MatchPlayer) => Sim3.seg(a.pos, end, q.pos) < w / 300 + .8).sort((x: MatchPlayer, y: MatchPlayer) => D(x, a) - D(y, a)); };
     const atkReset = { call(g: Game, c: any) { c.a.atkT = Math.max(c.a.atkT || 0, 1); } };
     // 죽음 유예 (카서스 · 코그모 패시브): 죽을 피해를 받으면 dur초 동안 무적 · 대상 지정 불가, 끝나면 그 피해를 준 쪽 처치로 죽는다
-    const zombie = (g: Game, v: any, src: any, ctx: any, dur: any, lock: any, end: any) => {
+    const zombie = (g: Game, v: MatchPlayer, src: MatchPlayer, ctx: any, dur: number, lock: string[], end: any) => {
       const k = K.st(v), t = K.t(g); if (k.zomb || ctx.fr < v.hp || !src || src.side === v.side) return false;
       k.zomb = 1; ctx.fr = Math.max(0, v.hp - .01);
       for (const ty of ['invuln', 'untarget', 'nodie', 'unstop', ...lock]) K.add(g, v, ty, 1, dur, v, { id: 'zomb:' + ty });
@@ -85,36 +85,36 @@ export const install = (env: Dict) => {
     };
 
     // 크산테: 패시브 표식(평타가 터뜨림) · Q 2중첩 → 끌어당겨 기절 · W 막으며 돌진 · E 보호막 돌진(아군에게도) · R 날려 보내고 총공세(체력 상한 65% · 방어 → 공격)
-    const resB = (a: any) => { const A = CStats.now(a), b = CStats.of(a.c), G = CStats.grow(a.lvl); return { arm: Math.max(0, A.arm - (b.arm + b.armL * G)), mr: Math.max(0, A.mr - (b.mr + b.mrL * G)) }; };
-    const ksAll = (a: any) => !!K.g && K.is(a, 'ksAll', K.t(K.g));
-    const ksPct = (a: any) => { const r = resB(a); return (1 + (r.arm + r.mr) / 100) / 100; };
-    const ksM = { call(g: Game, c: any, q: any) { K.addMark(g, c.a, q, 'ksM', 1, 1, 4); } };
+    const resB = (a: MatchPlayer) => { const A = CStats.now(a), b = CStats.of(a.c), G = CStats.grow(a.lvl); return { arm: Math.max(0, A.arm - (b.arm + b.armL * G)), mr: Math.max(0, A.mr - (b.mr + b.mrL * G)) }; };
+    const ksAll = (a: MatchPlayer) => !!K.g && K.is(a, 'ksAll', K.t(K.g));
+    const ksPct = (a: MatchPlayer) => { const r = resB(a); return (1 + (r.arm + r.mr) / 100) / 100; };
+    const ksM = { call(g: Game, c: any, q: MatchPlayer) { K.addMark(g, c.a, q, 'ksM', 1, 1, 4); } };
     const ksSh = { b: [80, 120, 160, 200, 240], r: [[[15], 'bhp']] };
     // 총공세 추가 방어구 관통 50%: 대상의 추가 방어력만 절반 무시 → 물리 피해 배율 (받는 쪽 방어 계산과 같은 식으로)
-    const ksPenK = (g: Game, a: any, v: any) => {
+    const ksPenK = (g: Game, a: MatchPlayer, v: MatchPlayer) => {
       if (!ksAll(a)) return 1;
       const t = K.t(g), A = K.stat(a), V = CStats.now(v), b = CStats.of(v.c); if (!A || !V || !b) return 1;
       const k = 1 + K.sum(v, 'arm', t), arm = V.arm * k + K.sum(v, 'armF', t), barm = Math.max(0, V.arm - (b.arm + b.armL * CStats.grow(v.lvl))) * k;
-      const sh = v.shred && v.shred.until > t ? v.shred.v : 0, ea = (x: any) => Math.max(0, x * (1 - sh) * (1 - A.armPen) - A.leth);
+      const sh = v.shred && v.shred.until > t ? v.shred.v : 0, ea = (x: number) => Math.max(0, x * (1 - sh) * (1 - A.armPen) - A.leth);
       return (100 + ea(arm)) / (100 + ea(Math.max(0, arm - .5 * barm)));
     };
     // W 충전 시간: 총공세거나 · 대상이 묶여 있거나 · 바로 앞(375유닛 안)이라 못 빠져나가면 끝까지(0.9초: 기절 · 고정 피해 최대), 멀어지는 대상이면 최소 0.4초로 바로 튕겨 나간다
-    const ksCh = (g: Game, a: any, c: any) => (ksAll(a) || !c.tg || (c.tg.cc || 0) > K.t(g) || D(c.tg, a) <= 375 / 150 ? .9 : .4);
+    const ksCh = (g: Game, a: MatchPlayer, c: any) => (ksAll(a) || !c.tg || (c.tg.cc || 0) > K.t(g) || D(c.tg, a) <= 375 / 150 ? .9 : .4);
     K.def('KSante', {
       dm: { W2: { t: 't', b: [36, 60, 84, 108, 132], r: [[[6.4], 'tmax', { barm: 1.6, bmr: 1.6 }]] },   // 총공세 W 추가 고정 피해 (최대 충전)
         R1: { t: 'p', b: [80, 115, 150] }, R2: { t: 'p', b: [80, 115, 150], r: [[[5], 'bhp']] } },   // R 날리기 피해 · 벽 너머 일격 (데이터 R은 둘의 합)
       P: {
-        hit(g: Game, a: any, v: any, ctx: any) { const V = CStats.now(v); if (K.mark(v, 'ksM', a)) { K.takeMark(v, 'ksM', a); ctx.r.p += 12 + L(a, .01, .02) * V.maxHP; } if (ksAll(a)) ctx.r.p += ksPct(a) * V.maxHP; },
-        cast(g: Game, a: any, sk: any, hits: any) { if (ksAll(a) && hits[0] && sk.key[0] !== 'R') K.hurt(g, a, hits[0], { p: ksPct(a) * CStats.now(hits[0]).maxHP }, fOf(g, hits[0]), 'skill:P'); },
-        deal(g: Game, a: any, v: any, ctx: any) { if (ksAll(a) && !a.dead) Sim3.heal(g, a, ctx.fr * CStats.now(v).maxHP * .2); },   // 총공세 모든 피해 흡혈 20%
-        amp(g: Game, a: any, v: any) { return ksPenK(g, a, v); },
-        tick(g: Game, a: any) { if (ksAll(a)) a.hp = Math.min(a.hp, .65); },
+        hit(g: Game, a: MatchPlayer, v: MatchPlayer, ctx: any) { const V = CStats.now(v); if (K.mark(v, 'ksM', a)) { K.takeMark(v, 'ksM', a); ctx.r.p += 12 + L(a, .01, .02) * V.maxHP; } if (ksAll(a)) ctx.r.p += ksPct(a) * V.maxHP; },
+        cast(g: Game, a: MatchPlayer, sk: any, hits: MatchPlayer[]) { if (ksAll(a) && hits[0] && sk.key[0] !== 'R') K.hurt(g, a, hits[0], { p: ksPct(a) * CStats.now(hits[0]).maxHP }, fOf(g, hits[0]), 'skill:P'); },
+        deal(g: Game, a: MatchPlayer, v: MatchPlayer, ctx: any) { if (ksAll(a) && !a.dead) Sim3.heal(g, a, ctx.fr * CStats.now(v).maxHP * .2); },   // 총공세 모든 피해 흡혈 20%
+        amp(g: Game, a: MatchPlayer, v: MatchPlayer) { return ksPenK(g, a, v); },
+        tick(g: Game, a: MatchPlayer) { if (ksAll(a)) a.hp = Math.min(a.hp, .65); },
       },
       // Q 은토포 강타: 맞히면 중첩(6초, 2개) → 다음 Q는 충격파(끌어당김 + 0.8초 기절). 재사용 대기는 추가 방어 · 마저로 줄고(가속 무시), 총공세면 33% 더
-      Q: { cdFix: 1, ct: .4, cd(a: any) { const r = resB(a), c = Math.max(2, 3.5 - .0125 * Math.min(120, r.arm + r.mr)); return ksAll(a) ? Math.max(1.33, c * .67) : c; },
+      Q: { cdFix: 1, ct: .4, cd(a: MatchPlayer) { const r = resB(a), c = Math.max(2, 3.5 - .0125 * Math.min(120, r.arm + r.mr)); return ksAll(a) ? Math.max(1.33, c * .67) : c; },
         modes: {
-          n: { shape: 'line', r: 465, w: 150, need: (a: any) => stkN(a, 'ksq') < 2, fx: [{ dmg: 'Q' }, { slow: .8, dur: .5 }, ksM], after: [{ stack: 'ksq', n: 1, max: 2, dur: 6, if: (g: Game, c: any) => c.hits.length > 0 }, atkReset] },
-          wave: { shape: 'line', r: 800, w: 150, spd: 1800, need: (a: any) => stkN(a, 'ksq') >= 2,
+          n: { shape: 'line', r: 465, w: 150, need: (a: MatchPlayer) => stkN(a, 'ksq') < 2, fx: [{ dmg: 'Q' }, { slow: .8, dur: .5 }, ksM], after: [{ stack: 'ksq', n: 1, max: 2, dur: 6, if: (g: Game, c: any) => c.hits.length > 0 }, atkReset] },
+          wave: { shape: 'line', r: 800, w: 150, spd: 1800, need: (a: MatchPlayer) => stkN(a, 'ksq') >= 2,
             fx: [{ dmg: 'Q' }, { cc: 'pull', dur: .65, d: 2 }, { cc: 'stun', dur: .8, delay: .5 }, ksM], after: [{ call(g: Game, c: any) { K.st(c.a).stk.ksq = { n: 0 }; } }, atkReset] },
         } },
       // W 길잡이: 0.4~1초 모으며 피해 감소 30%(총공세 75%) · 밀려나지 않음 → 돌진하며 지나간 적에게 피해 · 함께 밀고 기절 0.5~1.75초 (처음 0.9초 충전에 비례)
@@ -125,7 +125,7 @@ export const install = (env: Dict) => {
           K.add(g, a, 'dr', ksAll(a) ? .75 : .3, ch, a, { id: 'ksWdr' }); K.add(g, a, 'unstop', 1, ch + .3, a, { id: 'ksWun' });
           K.later(g, t + ch, () => { if (a.dead) return; c.wFrom = [...a.pos]; K.dash(g, a, { dash: 'target', d: 4, gap: .4 }, c); });
         } }],
-        fx: [{ call(g: Game, c: any, q: any) {
+        fx: [{ call(g: Game, c: any, q: MatchPlayer) {
           const a = c.a, k = Math.min(1, c.ch / .9);
           K.later(g, K.t(g) + c.ch, () => {
             if (a.dead || q.dead || !(D(q, a) < 1.6 || (c.wFrom && Sim3.seg(c.wFrom, a.pos, q.pos) < 200 / 300 + .8))) return;
@@ -135,33 +135,33 @@ export const install = (env: Dict) => {
             ksM.call(g, c, q);
           });
         } }],
-        dmgEst(g: Game, a: any, q: any) { return Sim3.frac(a, q, K.amt(a, 'W', q)) + (ksAll(a) ? Sim3.frac(a, q, K.amt(a, 'W2', q, 'W')) * .6 : 0); },
-        bonus(g: Game, a: any, tg: any) { return ksAll(a) ? 0 : .15 * (Sim.isCarry(tg) ? 1.2 : 1); } },
+        dmgEst(g: Game, a: MatchPlayer, q: MatchPlayer) { return Sim3.frac(a, q, K.amt(a, 'W', q)) + (ksAll(a) ? Sim3.frac(a, q, K.amt(a, 'W2', q, 'W')) * .6 : 0); },
+        bonus(g: Game, a: MatchPlayer, tg: MatchPlayer) { return ksAll(a) ? 0 : .15 * (Sim.isCarry(tg) ? 1.2 : 1); } },
       // E 발놀림: 지점 · 아군에게 돌진 + 보호막 (아군이면 같이). 총공세면 재사용 대기 절반
-      E: { cd(a: any, r: any) { const c = [10, 9.5, 9, 8.5, 8][r - 1]; return ksAll(a) ? c! / 2 : c; },
+      E: { cd(a: MatchPlayer, r: number) { const c = [10, 9.5, 9, 8.5, 8][r - 1]; return ksAll(a) ? c! / 2 : c; },
         modes: {
           ally: { shape: 'ally', r: 800, hit: 'sure', kind: 'ally', to: 'ally', use: ['peel'], self: [{ dash: 'ally', d: 6 }, { shield: ksSh, rk: 'E', dur: 2, to: 'ally' }, { shield: ksSh, rk: 'E', dur: 2, if: (g: Game, c: any) => c.ally && c.ally !== c.a }] },
           go: { shape: 'target', r: 525, hit: 'sure', kind: 'dash', fx: [], self: [{ shield: ksSh, rk: 'E', dur: 2 }, { dash: 'target', d: 3.5, gap: 1 }],
-            when(g: Game, f: any, a: any, foes: any) { const tg = foes.filter((q: any) => D(q, a) > a.rng + .3 && D(q, a) < 525 / 150 + a.rng).sort((x: any, y: any) => x.hp - y.hp)[0]; return tg && a.hp > .35 ? { v: .18 + (tg.hp < .4 ? .12 : 0), tg, to: [...tg.pos] } : null; } },
+            when(g: Game, f: Fight, a: MatchPlayer, foes: MatchPlayer[]) { const tg = foes.filter((q: MatchPlayer) => D(q, a) > a.rng + .3 && D(q, a) < 525 / 150 + a.rng).sort((x: MatchPlayer, y: MatchPlayer) => x.hp - y.hp)[0]; return tg && a.hp > .35 ? { v: .18 + (tg.hp < .4 ? .12 : 0), tg, to: [...tg.pos] } : null; } },
         } },
       // R 총공세: 대상을 0.5초 묶고 시전 방향으로 300유닛 날려 보내며 그 뒤 175유닛으로 점멸 → 0.3초 기절
       //  대상 뒤 350유닛 안에 지형 벽이 있으면 벽 너머로(건너편 가장자리에서 450유닛) 날리고 100유닛 뒤로 점멸 → 띄움 0.264초 + 일격(추가 체력 5%) + 기절 0.5초
       //  뒤 15초 총공세: 체력 상한 65% · 추가 방어/마저 85% 잃음 · 공속 · 추가 방어구 관통 50% · 모든 피해 흡혈 20% · 기본 스킬 강화 · W 재사용 대기 초기화
       R: { shape: 'target', r: 350, hit: 'sure', ct: .4,
         self: [{ buff: 'unstop', v: 1, dur: .6 }],
-        fx: [{ cc: 'root', dur: .5 }, { call(g: Game, c: any, q: any) { ksR(g, c, q); } }],
+        fx: [{ cc: 'root', dur: .5 }, { call(g: Game, c: any, q: MatchPlayer) { ksR(g, c, q); } }],
         after: [{ buff: 'ksAll', v: 1, dur: 15 }, { buff: 'as', v: (g: Game, c: any) => RK(c.a, 'R', [.4, .6, .8]), dur: 15 },
           { buff: 'armF', v: (g: Game, c: any) => -.85 * resB(c.a).arm, dur: 15 }, { buff: 'mrF', v: (g: Game, c: any) => -.85 * resB(c.a).mr, dur: 15 },
           { call(g: Game, c: any) { const a = c.a; a.hp = Math.min(a.hp, .65); a.mpCur = a.mpMax; a.cd2.W = K.t(g); if (stkN(a, 'ksq') >= 2) a.cd2.Q = K.t(g); K.st(a).stk.ksq = { n: 0 }; } }],
-        dmgEst(g: Game, a: any, q: any) { return Sim3.frac(a, q, K.amt(a, 'R1', q, 'R')); },
+        dmgEst(g: Game, a: MatchPlayer, q: MatchPlayer) { return Sim3.frac(a, q, K.amt(a, 'R1', q, 'R')); },
         // 붙잡기 · 딜러 끊기 + 총공세 진입 자체의 가치 (싸움 중 몸이 성할 때)
-        bonus(g: Game, a: any, tg: any) { return (Sim.isCarry(tg) ? .18 : .05) + (a.hp > .45 ? .12 : 0); } },
+        bonus(g: Game, a: MatchPlayer, tg: MatchPlayer) { return (Sim.isCarry(tg) ? .18 : .05) + (a.hp > .45 ? .12 : 0); } },
     });
     // 크산테 R 날리기: 지형 벽(스킬 벽 아님)만 넘긴다. 건너편이 없거나(맵 끝) 너무 두꺼우면 그냥 300유닛
-    function ksR(g: Game, c: any, q: any) {
-      const a = c.a, f = fOf(g, q) || c.f, dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, ux = dx / Lh, uy = dy / Lh, at = (s: any) => [q.pos[0] + ux * s, q.pos[1] + uy * s];
+    function ksR(g: Game, c: any, q: MatchPlayer) {
+      const a = c.a, f = fOf(g, q) || c.f, dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1, ux = dx / Lh, uy = dy / Lh, at = (s: number) => [q.pos[0] + ux * s, q.pos[1] + uy * s];
       let w0 = null; for (let s = .25; s <= 350 / 150 + 1e-6; s += .25) if (Rift.wall(at(s))) { w0 = s; break; }
-      let w1 = null; if (w0 != null) for (let s = w0; s <= w0 + 2000 / 150; s += .25) { const p = at(s); if (p[0] < 1 || p[0] > 99 || p[1] < 1 || p[1] > 99) break; if (!Rift.wall(p)) { w1 = s; break; } }
+      let w1 = null; if (w0 != null) for (let s = w0; s <= w0 + 2000 / 150; s += .25) { const p = at(s); if (p[0]! < 1 || p[0]! > 99 || p[1]! < 1 || p[1]! > 99) break; if (!Rift.wall(p)) { w1 = s; break; } }
       if (w1 != null && !K.is(q, 'unstop', K.t(g))) {
         let s = w1 + 450 / 150; while (s > w1 && Rift.wall(at(s))) s -= .25;
         Sim3.move(g, q, at(s)); Sim3.move(g, a, at(s - 100 / 150));
@@ -177,20 +177,20 @@ export const install = (env: Dict) => {
 
     // 카이사: 플라즈마(평타 · W 중첩, 5번째에 잃은 체력 비례) · Q 미사일 6발(진화 12발) · W 공허추적자 · E 과충전(공속 · 진화 시 투명) · R 플라즈마 대상에게 돌진 + 보호막
     //  진화 조건: Q 아이템 · 성장 공격력 100 (1레벨 기본 공격력 뺀 몫) · W 아이템 주문력 100 · E 아이템 · 성장 공속 100%. 영구 스탯(CStats.now)만 보고 일시 버프는 빼며, 조건이 깨지면 진화도 풀린다
-    const kaiEvo = (a: any, k: any) => { const A = CStats.now(a), b = CStats.of(a.c); if (!A || !b) return false; return k === 'Q' ? A.ad - b.ad >= 100 : k === 'W' ? A.ap >= 100 : bAS(a) >= 1; };
-    const plasma = (g: Game, a: any, q: any, n: any) => {
+    const kaiEvo = (a: MatchPlayer, k: string) => { const A = CStats.now(a), b = CStats.of(a.c); if (!A || !b) return false; return k === 'Q' ? A.ad - b.ad >= 100 : k === 'W' ? A.ap >= 100 : bAS(a) >= 1; };
+    const plasma = (g: Game, a: MatchPlayer, q: MatchPlayer, n: number) => {
       const s = K.mark(q, 'plasma', a), A = K.stat(a); let m = L(a, 4, 24) + L(a, 1, 6) * s + A.ap * (.12 + .03 * Math.min(4, s));
       K.addMark(g, a, q, 'plasR', 1, 1, 4);
       if (s + n >= 5) { K.takeMark(q, 'plasma', a); m += (1 - q.hp) * CStats.now(q).maxHP * (.15 + .06 * A.ap / 100); } else K.addMark(g, a, q, 'plasma', n, 5, 4);
       return m;
     };
     K.def('Kaisa', {
-      P: { hit(g: Game, a: any, v: any, ctx: any) { ctx.r.m += plasma(g, a, v, 1); const t = K.t(g); if ((a.cd2.E || 0) > t) a.cd2.E -= .5; } },
+      P: { hit(g: Game, a: MatchPlayer, v: MatchPlayer, ctx: any) { ctx.r.m += plasma(g, a, v, 1); const t = K.t(g); if ((a.cd2.E || 0) > t) a.cd2.E -= .5; } },
       // Q 이케시아 폭우: 미사일이 주변 적에게 고르게 나뉜다. 한 대상에게 첫 발 100%, 다음부터 25% (데이터 값은 6발 단일 대상 합계 = 2.25발)
       Q: { shape: 'self', rad: 600, hit: 'sure',
         fx: [{ dmg: 'Q', xf: (g: Game, c: any) => { const m = (kaiEvo(c.a, 'Q') ? 12 : 6) / Math.max(1, c.hits.length); return (1 + (m - 1) * .25) / 2.25; } }] },
       W: { shape: 'line', r: 3000, w: 200, spd: 1750, stop: 1, ct: .4,
-        fx: [{ call(g: Game, c: any, q: any) { K.hurt(g, c.a, q, { m: plasma(g, c.a, q, kaiEvo(c.a, 'W') ? 3 : 2) }, c.f, 'skill:W'); } }, { dmg: 'W' }],
+        fx: [{ call(g: Game, c: any, q: MatchPlayer) { K.hurt(g, c.a, q, { m: plasma(g, c.a, q, kaiEvo(c.a, 'W') ? 3 : 2) }, c.f, 'skill:W'); } }, { dmg: 'W' }],
         after: [{ if: (g: Game, c: any) => c.hits.length > 0 && kaiEvo(c.a, 'W'), call(g: Game, c: any) { const t = K.t(g); c.a.cd2.W = t + (c.a.cd2.W - t) * .25; } }] },
       E: { shape: 'self', kind: 'self', use: ['buff'], v: .3, ct: .8,
         self: [{ buff: 'ms', v: .6, dur: 1 }, { buff: 'stealth', v: 1, dur: .5, if: (g: Game, c: any) => kaiEvo(c.a, 'E') }, { buff: 'as', v: (g: Game, c: any) => RK(c.a, 'E', [.4, .5, .6, .7, .8]), dur: 4, delay: .75 }] },
@@ -198,11 +198,11 @@ export const install = (env: Dict) => {
       R: { shape: 'target', r: 2250, hit: 'sure', kind: 'dash', fx: [],
         self: [{ shield: { b: [70, 90, 110], r: [[[90, 135, 180], 'ad'], [[120], 'ap']] }, rk: 'R', dur: 3 },
           { call(g: Game, c: any) { const tg = c.tg; if (tg) Sim3.moveToward(g, c.a, tg.pos, Math.max(0, D(tg, c.a) - Math.min(3.2, c.a.rng - .5))); } }, atkReset],
-        when(g: Game, f: any, a: any, foes: any) {
-          const R = 2250 / 150 + 1, L2 = foes.filter((q: any) => K.mark(q, 'plasR', a) && D(q, a) < R && D(q, a) > a.rng - .5); if (!L2.length) return null;
-          const tg = L2.sort((x: any, y: any) => x.hp - y.hp)[0];
-          if (tg.hp < .3 && a.hp > .25) return { v: .55, tg, to: [...tg.pos] };
-          if (f.size >= 4 && Sim.isCarry(tg) && tg.hp < .6 && a.hp > .5) return { v: .4, tg, to: [...tg.pos] };
+        when(g: Game, f: Fight, a: MatchPlayer, foes: MatchPlayer[]) {
+          const R = 2250 / 150 + 1, L2 = foes.filter((q: MatchPlayer) => K.mark(q, 'plasR', a) && D(q, a) < R && D(q, a) > a.rng - .5); if (!L2.length) return null;
+          const tg = L2.sort((x: MatchPlayer, y: MatchPlayer) => x.hp - y.hp)[0];
+          if (tg!.hp < .3 && a.hp > .25) return { v: .55, tg, to: [...tg!.pos] };
+          if (f.size >= 4 && Sim.isCarry(tg) && tg!.hp < .6 && a.hp > .5) return { v: .4, tg, to: [...tg!.pos] };
           return null;
         } },
     });
@@ -211,55 +211,55 @@ export const install = (env: Dict) => {
     //  전투 태세: 평타마다 짧은 도약 — 근접 적이 붙어 있으면 뒤로 225유닛(뒤쪽 최소 도약), 아니면 옆으로 뛰어 제자리 (위치 이득 없음)
     //  혼의 표식: 칼리스타와 서약자의 평타 · Q가 각자 표식(4초)을 남기고, 두 표식이 같은 대상에 모이면 터진다 (대상마다 6초에 한 번)
     //  설계: W 감시하는 혼(시야)은 운영 엔진의 시야 몫이라 교전에서 쓰지 않는다
-    const oath = (g: Game, a: any) => { const k = K.st(a); if (!k.oath || k.oath.side !== a.side) k.oath = g.pl.find((q: any) => q.side === a.side && q !== a && q.role === 'SUP') || g.pl.find((q: any) => q.side === a.side && q !== a); if (k.oath) k.oath.kalOf = a; return k.oath; };
-    const rend = (g: Game, a: any, q: any, n: any = 1) => K.addMark(g, a, q, 'rend', n, 254, 4);
-    const tether = (a: any, o: any) => !!o && !o.dead && !a.dead && D(o, a) <= 1100 / 150;
+    const oath = (g: Game, a: MatchPlayer) => { const k = K.st(a); if (!k.oath || k.oath.side !== a.side) k.oath = g.pl.find((q) => q.side === a.side && q !== a && q.role === 'SUP') || g.pl.find((q) => q.side === a.side && q !== a); if (k.oath) k.oath.kalOf = a; return k.oath; };
+    const rend = (g: Game, a: MatchPlayer, q: MatchPlayer, n: number = 1) => K.addMark(g, a, q, 'rend', n, 254, 4);
+    const tether = (a: MatchPlayer, o: MatchPlayer) => !!o && !o.dead && !a.dead && D(o, a) <= 1100 / 150;
     // 혼의 표식: by 'K' 칼리스타 · 'O' 서약자. 상대 표식이 이미 있으면 터진다 (반환 true)
-    const soulMark = (g: Game, kal: any, v: any, by: any) => {
+    const soulMark = (g: Game, kal: MatchPlayer, v: MatchPlayer, by: string) => {
       if (K.mark(v, 'soulCd', kal)) return false;
       const mine = by === 'K' ? 'soulK' : 'soulO', other = by === 'K' ? 'soulO' : 'soulK';
       if (K.mark(v, other, kal)) { K.takeMark(v, other, kal); K.takeMark(v, mine, kal); K.addMark(g, kal, v, 'soulCd', 1, 1, 6); return true; }
       K.addMark(g, kal, v, mine, 1, 1, 4); return false;
     };
     // 서약자의 평타 (어느 챔피언이든): 엔진 평타 계기로 본다
-    if (typeof Sim3 !== 'undefined' && Sim3.hook) Sim3.hook('hit', (g: Game, o: any, v: any, ctx: any) => {
+    if (typeof Sim3 !== 'undefined' && Sim3.hook) Sim3.hook('hit', (g: Game, o: MatchPlayer, v: MatchPlayer, ctx: any) => {
       const kal = o && o.kalOf; if (!kal || kal.side !== o.side || !kal.k3 || kal.k3.oath !== o || !tether(kal, o) || !v || v.side === o.side) return;
       if (soulMark(g, kal, v, 'O')) { const d = K.amt(kal, 'W', v); if (d) K.hurt(g, kal, v, d, ctx && ctx.f, 'skill:W'); }
     });
     K.def('Kalista', {
       dm: { E2: { t: 'p', b: [7, 14, 21, 28, 35], r: [[[20, 25, 30, 35, 40], 'ad'], [[20], 'ap']] } },
       P: {
-        init(g: Game, a: any) { oath(g, a); },
-        hit(g: Game, a: any, v: any, ctx: any) {
+        init(g: Game, a: MatchPlayer) { oath(g, a); },
+        hit(g: Game, a: MatchPlayer, v: MatchPlayer, ctx: any) {
           rend(g, a, v);
           const o = oath(g, a); if (!tether(a, o)) return;
           if (soulMark(g, a, v, 'K')) { const d = K.amt(a, 'W', v); if (d) ctx.r.m += d.m || 0; }
         },
-        after(g: Game, a: any, v: any) {
+        after(g: Game, a: MatchPlayer, v: MatchPlayer) {
           const t = K.t(g); if (a.dead || !K.canAct(a, t, 'dash')) return;
-          const foes = foesOf(g, a); if (foes.some((q: any) => q.rng < 5 && D(q, a) < q.rng + .5)) K.dash(g, a, { dash: 'away', d: 225 / 150 }, { foes });
+          const foes = foesOf(g, a); if (foes.some((q) => q.rng < 5 && D(q, a) < q.rng + .5)) K.dash(g, a, { dash: 'away', d: 225 / 150 }, { foes });
         },
       },
       Q: { shape: 'line', r: 1200, w: 80, spd: 2400, stop: 1, ct: .25,
-        fx: [{ call(g: Game, c: any, q: any) {
+        fx: [{ call(g: Game, c: any, q: MatchPlayer) {
           const n0 = K.mark(q, 'rend', c.a); hurtX(g, c.a, q, 'Q', 'Q');
           const o = oath(g, c.a); if (!q.dead && tether(c.a, o) && soulMark(g, c.a, q, 'K')) hurtX(g, c.a, q, 'W', 'W');
           if (!q.dead) { rend(g, c.a, q); return; }
-          const nx = foesOf(g, c.a).filter((x: any) => x !== q && Sim3.seg(c.a.pos, Sim3.past(c.a.pos, q.pos, 1200 / 150), x.pos) < .9 && D(x, c.a) > D(q, c.a)).sort((x: any, y: any) => D(x, q) - D(y, q))[0];
+          const nx = foesOf(g, c.a).filter((x) => x !== q && Sim3.seg(c.a.pos, Sim3.past(c.a.pos, q.pos, 1200 / 150), x.pos) < .9 && D(x, c.a) > D(q, c.a)).sort((x, y) => D(x, q) - D(y, q))[0];
           if (nx) rend(g, c.a, nx, n0 + 1);
         } }],
-        dmgEst(g: Game, a: any, q: any) { return Sim3.frac(a, q, K.amt(a, 'Q', q)); } },
+        dmgEst(g: Game, a: MatchPlayer, q: MatchPlayer) { return Sim3.frac(a, q, K.amt(a, 'Q', q)); } },
       W: { shape: 'point', r: 1400, kind: 'self', fx: [], need: () => false },   // 감시하는 혼: 시야만 (설계: 교전에 쓰지 않음)
       // E 뽑아내기: 창 1개 = E, 그 뒤 하나마다 E2. 둔화 2초. 처치하면 재사용 대기 초기화
       E: { shape: 'self', rad: 1100, hit: 'sure', ct: .25,
         hits(a: any, to: any, tg: any, foes: any) { return foes.filter((q: any) => K.mark(q, 'rend', a) && D(q, a) < 1100 / 150 + .8); },
-        fx: [{ call(g: Game, c: any, q: any) { const n = K.mark(q, 'rend', c.a); if (!n) return; K.takeMark(q, 'rend', c.a); const d1 = K.amt(c.a, 'E', q), d2 = K.amt(c.a, 'E2', q); K.hurt(g, c.a, q, { p: (d1.p || 0) + (d2.p || 0) * (n - 1) }, c.f, 'skill:E'); if (q.dead) c.killed = (c.killed || 0) + 1; } },
+        fx: [{ call(g: Game, c: any, q: MatchPlayer) { const n = K.mark(q, 'rend', c.a); if (!n) return; K.takeMark(q, 'rend', c.a); const d1 = K.amt(c.a, 'E', q), d2 = K.amt(c.a, 'E2', q); K.hurt(g, c.a, q, { p: (d1.p || 0) + (d2.p || 0) * (n - 1) }, c.f, 'skill:E'); if (q.dead) c.killed = (c.killed || 0) + 1; } },
           { slow: .25, dur: 2 }],
         after: [{ if: (g: Game, c: any) => c.killed > 0, call(g: Game, c: any) { c.a.cd2.E = K.t(g); c.a.mpCur = Math.min(c.a.mpMax || 0, c.a.mpCur + RK(c.a, 'E', [10, 15, 20, 25, 30])); } }],
-        when(g: Game, f: any, a: any, foes: any) {
-          const hs = foes.filter((q: any) => K.mark(q, 'rend', a) && D(q, a) < 1100 / 150 + .8); if (!hs.length) return null;
+        when(g: Game, f: Fight, a: MatchPlayer, foes: MatchPlayer[]) {
+          const hs = foes.filter((q: MatchPlayer) => K.mark(q, 'rend', a) && D(q, a) < 1100 / 150 + .8); if (!hs.length) return null;
           let tot = 0, kill = 0; for (const q of hs) { const n = K.mark(q, 'rend', a), d1 = K.amt(a, 'E', q), d2 = K.amt(a, 'E2', q), fr = Sim3.frac(a, q, { p: (d1.p || 0) + (d2.p || 0) * (n - 1) }) * Sim3.mul(g, a, q, true); tot += Math.min(fr, q.hp); if (fr >= q.hp) kill++; }
-          const leaving = hs.some((q: any) => D(q, a) > 1100 / 150 - .5);
+          const leaving = hs.some((q: MatchPlayer) => D(q, a) > 1100 / 150 - .5);
           if (kill) return part({ v: .5 + tot, hits: hs, tg: hs[0], to: [...a.pos] });
           if (tot >= .3 || (leaving && tot > .12) || (a.hp < .3 && tot > .1)) return part({ v: .2 + tot, hits: hs, tg: hs[0], to: [...a.pos] });
           return null;
@@ -276,56 +276,56 @@ export const install = (env: Dict) => {
             if (o.dead) return;
             if (!tg || tg.dead) { Sim3.moveToward(g, o, Sim.fountain(o.side), 4); return; }
             Sim3.moveToward(g, o, tg.pos, Math.max(0, D(tg, o) - 1.2));
-            foesOf(g, a).filter((q: any) => D(q, o) < 250 / 150 + 1).forEach((q: any) => K.add(g, q, 'knockup', 1, RK(a, 'R', [1, 1.5, 2]), a, { id: 'kalR' }));
+            foesOf(g, a).filter((q) => D(q, o) < 250 / 150 + 1).forEach((q) => K.add(g, q, 'knockup', 1, RK(a, 'R', [1, 1.5, 2]), a, { id: 'kalR' }));
           });
         } }],
-        when(g: Game, f: any, a: any, foes: any) {
+        when(g: Game, f: Fight, a: MatchPlayer, foes: MatchPlayer[]) {
           const o = oath(g, a); if (!o || o.dead || D(o, a) > 1100 / 150 + 1) return null;
           if (o.hp < .25 && Sim3.incoming(g, o, foes) > 0) return { v: .55, tg: a, to: [...a.pos] };
-          const tg = foes.filter((q: any) => D(q, a) < 1200 / 150).sort((x: any, y: any) => D(x, a) - D(y, a))[0]; if (!tg || f.size < 4 || o.hp < .45) return null;
-          const n = foes.filter((q: any) => D(q, tg) < 2.2).length;
+          const tg = foes.filter((q: MatchPlayer) => D(q, a) < 1200 / 150).sort((x: MatchPlayer, y: MatchPlayer) => D(x, a) - D(y, a))[0]; if (!tg || f.size < 4 || o.hp < .45) return null;
+          const n = foes.filter((q: MatchPlayer) => D(q, tg) < 2.2).length;
           return { v: .3 + n * .1, tg, to: [...tg.pos] };
         } },
     });
 
     // 카르마: 1레벨부터 R(만트라) · 패시브(스킬이 챔피언을 맞힐 때마다 R 4초 감소) · Q 폭발(만트라: 폭발 지대 → 터짐) · W 연결 2초 뒤 속박(만트라: 회복 · 더 오래) · E 보호막(만트라: 주변 아군에게도)
-    const mr = (a: any) => 1 + +(a.lvl >= 6) + +(a.lvl >= 11) + +(a.lvl >= 16);   // 만트라 랭크 (1 · 6 · 11 · 16레벨)
-    const MX = (a: any, arr: any) => arr[mr(a) - 1];
-    const mant = (a: any) => !!K.g && K.is(a, 'mantra', K.t(K.g));
+    const mr = (a: MatchPlayer) => 1 + +(a.lvl >= 6) + +(a.lvl >= 11) + +(a.lvl >= 16);   // 만트라 랭크 (1 · 6 · 11 · 16레벨)
+    const MX = (a: MatchPlayer, arr: number[]) => arr[mr(a) - 1];
+    const mant = (a: MatchPlayer) => !!K.g && K.is(a, 'mantra', K.t(K.g));
     const unMant = { call(g: Game, c: any) { K.clear(c.a, (x: any) => x.type === 'mantra'); } };
-    const kHits = (a: any, to: any, tg: any, foes: any) => { const h = lineHits(a, to, 950, 120, foes)[0]; return h ? foes.filter((q: any) => Sim.dist(q.pos, h.pos) < 280 / 150 + .8) : []; };
+    const kHits = (a: MatchPlayer, to: number[], tg: MatchPlayer, foes: MatchPlayer[]) => { const h = lineHits(a, to, 950, 120, foes)[0]; return h ? foes.filter((q: MatchPlayer) => Sim.dist(q.pos, h.pos) < 280 / 150 + .8) : []; };
     const kSh = { b: [80, 130, 180, 230, 280], r: [[[60], 'ap']] };
     K.def('Karma', {
       rLvl: 1, rFree: 1,
-      P: { cast(g: Game, a: any, sk: any, hits: any) { if ('QW'.includes(sk.key[0]) && hits.length) a.cd2.R = Math.max(K.t(g), (a.cd2.R || 0) - 4 * hits.length); } },
+      P: { cast(g: Game, a: MatchPlayer, sk: any, hits: MatchPlayer[]) { if ('QW'.includes(sk.key[0]) && hits.length) a.cd2.R = Math.max(K.t(g), (a.cd2.R || 0) - 4 * hits.length); } },
       Q: { modes: {
-        n: { shape: 'line', r: 950, w: 120, spd: 1700, ct: .25, need: (a: any) => !mant(a), hits: kHits, fx: [{ dmg: 'Q' }, { slow: .4, dur: 1.5 }] },
-        m: { shape: 'line', r: 950, w: 160, spd: 1700, ct: .25, need: (a: any) => mant(a), hits: kHits,
-          fx: [{ dmg: 'Q' }, { call(g: Game, c: any, q: any) { hurtX(g, c.a, q, { t: 'm', b: [MX(c.a, [40, 100, 160, 220])], r: [[[30], 'ap']] }, 'Q'); } }, { slow: .5, dur: 1.5 },
-            { delay: 1.5, if: (g: Game, c: any, q: any) => Sim.dist(q.pos, c.to) < 280 / 150 + 1.2, call(g: Game, c: any, q: any) { hurtX(g, c.a, q, { t: 'm', b: [MX(c.a, [40, 130, 220, 310])], r: [[[50], 'ap']] }, 'Q'); } }],
-          after: [unMant], dmgEst(g: Game, a: any, q: any) { return Sim3.frac(a, q, K.amt(a, { t: 'm', b: [MX(a, [80, 230, 380, 530])], r: [[[80], 'ap']] }, q)) * .8; } },
+        n: { shape: 'line', r: 950, w: 120, spd: 1700, ct: .25, need: (a: MatchPlayer) => !mant(a), hits: kHits, fx: [{ dmg: 'Q' }, { slow: .4, dur: 1.5 }] },
+        m: { shape: 'line', r: 950, w: 160, spd: 1700, ct: .25, need: (a: MatchPlayer) => mant(a), hits: kHits,
+          fx: [{ dmg: 'Q' }, { call(g: Game, c: any, q: MatchPlayer) { hurtX(g, c.a, q, { t: 'm', b: [MX(c.a, [40, 100, 160, 220])], r: [[[30], 'ap']] }, 'Q'); } }, { slow: .5, dur: 1.5 },
+            { delay: 1.5, if: (g: Game, c: any, q: MatchPlayer) => Sim.dist(q.pos, c.to) < 280 / 150 + 1.2, call(g: Game, c: any, q: MatchPlayer) { hurtX(g, c.a, q, { t: 'm', b: [MX(c.a, [40, 130, 220, 310])], r: [[[50], 'ap']] }, 'Q'); } }],
+          after: [unMant], dmgEst(g: Game, a: MatchPlayer, q: MatchPlayer) { return Sim3.frac(a, q, K.amt(a, { t: 'm', b: [MX(a, [80, 230, 380, 530])], r: [[[80], 'ap']] }, q)) * .8; } },
       } },
       // W 집중의 의지: 즉시 절반 → 2초 버티면 절반 더 + 속박
       W: { modes: {
-        n: { shape: 'target', r: 675, hit: 'sure', ct: .25, need: (a: any) => !mant(a),
-          fx: [{ dmg: 'W', x: .5 }, { delay: 2, if: (g: Game, c: any, q: any) => D(q, c.a) < 1000 / 150 + 1, call(g: Game, c: any, q: any) { hurtX(g, c.a, q, 'W', 'W', .5); K.add(g, q, 'root', 1, RK(c.a, 'W', [1.6, 1.7, 1.8, 1.9, 2]), c.a); c.a.cd2.R = Math.max(K.t(g), (c.a.cd2.R || 0) - 4); } }] },
-        m: { shape: 'target', r: 675, hit: 'sure', ct: .25, need: (a: any) => mant(a),
-          fx: [{ dmg: 'W', x: .5 }, { delay: 2, if: (g: Game, c: any, q: any) => D(q, c.a) < 1000 / 150 + 1, call(g: Game, c: any, q: any) { hurtX(g, c.a, q, 'W', 'W', .5); K.add(g, q, 'root', 1, RK(c.a, 'W', [1.6, 1.7, 1.8, 1.9, 2]) + MX(c.a, [.5, .75, 1, 1.25]), c.a); kHeal(g, c.a); } }],
+        n: { shape: 'target', r: 675, hit: 'sure', ct: .25, need: (a: MatchPlayer) => !mant(a),
+          fx: [{ dmg: 'W', x: .5 }, { delay: 2, if: (g: Game, c: any, q: MatchPlayer) => D(q, c.a) < 1000 / 150 + 1, call(g: Game, c: any, q: MatchPlayer) { hurtX(g, c.a, q, 'W', 'W', .5); K.add(g, q, 'root', 1, RK(c.a, 'W', [1.6, 1.7, 1.8, 1.9, 2]), c.a); c.a.cd2.R = Math.max(K.t(g), (c.a.cd2.R || 0) - 4); } }] },
+        m: { shape: 'target', r: 675, hit: 'sure', ct: .25, need: (a: MatchPlayer) => mant(a),
+          fx: [{ dmg: 'W', x: .5 }, { delay: 2, if: (g: Game, c: any, q: MatchPlayer) => D(q, c.a) < 1000 / 150 + 1, call(g: Game, c: any, q: MatchPlayer) { hurtX(g, c.a, q, 'W', 'W', .5); K.add(g, q, 'root', 1, RK(c.a, 'W', [1.6, 1.7, 1.8, 1.9, 2])! + MX(c.a, [.5, .75, 1, 1.25])!, c.a); kHeal(g, c.a); } }],
           self: [{ call(g: Game, c: any) { kHeal(g, c.a); } }], after: [unMant],
-          bonus(g: Game, a: any) { return a.hp < .6 ? .15 : 0; } },
+          bonus(g: Game, a: MatchPlayer) { return a.hp < .6 ? .15 : 0; } },
       } },
       E: { modes: {
-        n: { shape: 'ally', r: 800, hit: 'sure', kind: 'ally', to: 'ally', need: (a: any) => !mant(a), self: [{ shield: kSh, rk: 'E', dur: 2.5, to: 'ally' }, { buff: 'ms', v: .4, dur: 2, to: 'ally' }] },
-        m: { shape: 'ally', r: 800, hit: 'sure', kind: 'ally', to: 'ally', need: (a: any) => mant(a),
-          self: [{ shield: kSh, rk: 'E', dur: 2.5, to: 'ally' }, { call(g: Game, c: any) { const al = c.ally || c.a; Sim.alive(g, c.a.side).filter((x: any) => Sim.dist(x.pos, al.pos) < 700 / 150 + .8).forEach((x: any) => { const v = K.healAmt(c.a, { b: [MX(c.a, [50, 100, 150, 200])], r: [[[45], 'ap']] }, x, 'R'); Sim3.addShield(g, x, v / CStats.now(x).maxHP, 2.5); K.add(g, x, 'ms', x === al ? .4 : .15, 2, c.a, { id: 'karE' }); }); } }],
+        n: { shape: 'ally', r: 800, hit: 'sure', kind: 'ally', to: 'ally', need: (a: MatchPlayer) => !mant(a), self: [{ shield: kSh, rk: 'E', dur: 2.5, to: 'ally' }, { buff: 'ms', v: .4, dur: 2, to: 'ally' }] },
+        m: { shape: 'ally', r: 800, hit: 'sure', kind: 'ally', to: 'ally', need: (a: MatchPlayer) => mant(a),
+          self: [{ shield: kSh, rk: 'E', dur: 2.5, to: 'ally' }, { call(g: Game, c: any) { const al = c.ally || c.a; Sim.alive(g, c.a.side).filter((x: MatchPlayer) => Sim.dist(x.pos, al.pos) < 700 / 150 + .8).forEach((x: MatchPlayer) => { const v = K.healAmt(c.a, { b: [MX(c.a, [50, 100, 150, 200])], r: [[[45], 'ap']] }, x, 'R'); Sim3.addShield(g, x, v / CStats.now(x).maxHP, 2.5); K.add(g, x, 'ms', x === al ? .4 : .15, 2, c.a, { id: 'karE' }); }); } }],
           after: [unMant], v: .25 },
       } },
       // R 만트라: 8초 안에 다음 기본 스킬 강화. 싸움 중 쓸 만한 스킬이 있으면 켠다 (위급하면 W · E, 아니면 Q)
-      R: { shape: 'self', kind: 'self', hit: 'sure', free: 1, cdFix: 0, cd(a: any) { return [40, 38, 36, 34][mr(a) - 1]; },
+      R: { shape: 'self', kind: 'self', hit: 'sure', free: 1, cdFix: 0, cd(a: MatchPlayer) { return [40, 38, 36, 34][mr(a) - 1]; },
         self: [{ buff: 'mantra', v: 1, dur: 8 }], fx: [],
-        when(g: Game, f: any, a: any, foes: any, us: any) { const t = K.t(g), near = foes.filter((q: any) => D(q, a) < 950 / 150 + 1); if (!near.length) return null; const up = (k: any) => (a.cd2[k] || 0) <= t; if (!up('Q') && !up('W') && !up('E')) return null; return { v: .3 + (f.size >= 4 ? .1 : 0), tg: a, to: [...a.pos] }; } },
+        when(g: Game, f: Fight, a: MatchPlayer, foes: MatchPlayer[], us: MatchPlayer[]) { const t = K.t(g), near = foes.filter((q: MatchPlayer) => D(q, a) < 950 / 150 + 1); if (!near.length) return null; const up = (k: string) => (a.cd2[k] || 0) <= t; if (!up('Q') && !up('W') && !up('E')) return null; return { v: .3 + (f.size >= 4 ? .1 : 0), tg: a, to: [...a.pos] }; } },
     });
-    function kHeal(g: Game, a: any) { const A = CStats.now(a); Sim3.heal(g, a, (1 - a.hp) * A.maxHP * (.17 + .01 * A.ap / 100)); }
+    function kHeal(g: Game, a: MatchPlayer) { const A = CStats.now(a); Sim3.heal(g, a, (1 - a.hp) * A.maxHP * (.17 + .01 * A.ap / 100)); }
 
     // 카서스: 패시브 죽은 뒤 7초 동안 스킬 (무적 · 이동 · 평타 불가) · Q 지연 폭발(혼자 맞으면 2배) · W 고통의 벽(마저 감소 · 둔화) · E 토글 오라 · R 3초 채널 뒤 모든 적 챔피언
     K.def('Karthus', {
@@ -334,7 +334,7 @@ export const install = (env: Dict) => {
         death(g: Game, a: any) { K.st(a).zomb = 0; } },
       Q: { shape: 'circle', r: 875, rad: 160, land: .6, ct: .25, fx: [{ dmg: 'Q', xf: (g: Game, c: any) => (c.hits.length === 1 ? 2 : 1) }] },
       W: { shape: 'circle', r: 1000, rad: 450, ct: .25,
-        fx: [{ debuff: 'mr', v: -.25, dur: 5 }, { call(g: Game, c: any, q: any) { const s = RK(c.a, 'W', [.4, .5, .6, .7, .8]); K.add(g, q, 'ms', -s, 2.5, c.a, { id: 'karW1' }); K.add(g, q, 'ms', -s / 2, 5, c.a, { id: 'karW2' }); } }],
+        fx: [{ debuff: 'mr', v: -.25, dur: 5 }, { call(g: Game, c: any, q: any) { const s = RK(c.a, 'W', [.4, .5, .6, .7, .8]); K.add(g, q, 'ms', -s!, 2.5, c.a, { id: 'karW1' }); K.add(g, q, 'ms', -s! / 2, 5, c.a, { id: 'karW2' }); } }],
         bonus(g: Game, a: any, tg: any) { return (tg.kind === 'dive' || tg.kind === 'bruiser') && D(tg, a) < 5 ? .12 : 0; } },
       E: { shape: 'self', rad: 550, kind: 'self', hit: 'sure', fx: [],
         toggle: { rad: 550, every: .5, cost: 42, linger: 1.5, fx: [{ dmg: 'E', x: .5 }] },
@@ -358,7 +358,7 @@ export const install = (env: Dict) => {
         fx: [{ dmg: 'Q' }, { call(g: Game, c: any, q: any) { if (q.k3 && q.k3.chan) { q.k3.chan = null; q.castUntil = 0; } if (q.chan) { q.chan = null; q.castUntil = 0; } } }],
         self: [{ shield: { b: [80, 110, 140, 170, 200], r: [[[30], 'ap']] }, rk: 'Q', dur: 1.5 }] },
       W: { shape: 'self', kind: 'self', use: ['buff'], v: .3,
-        self: [{ next: { n: 1, add: 'W2', dur: 5, fx: [{ call(g: Game, c: any) { c.a.mpCur = Math.min(c.a.mpMax, c.a.mpCur + (c.a.mpMax - c.a.mpCur) * RK(c.a, 'W', [.2, .225, .25, .275, .3])); } }] } }, atkReset] },
+        self: [{ next: { n: 1, add: 'W2', dur: 5, fx: [{ call(g: Game, c: any) { c.a.mpCur = Math.min(c.a.mpMax, c.a.mpCur + (c.a.mpMax - c.a.mpCur) * RK(c.a, 'W', [.2, .225, .25, .275, .3])!); } }] } }, atkReset] },
       E: { shape: 'cone', r: 600, ang: 78, hit: 'sure', ct: .25, fx: [{ dmg: 'E' }, { slow: .7, dur: 1 }] },
       R: { cd: [5, 3.5, 2], need: (a: any) => a.mpCur >= CStats.cost(a, 'R') * DMath.pow(2, stkN(a, 'rift')),
         modes: {
@@ -377,10 +377,10 @@ export const install = (env: Dict) => {
     const katPick = (g: Game, a: any, u: any) => {
       const t = K.t(g); u.until = 0;
       const A = K.stat(a), apr = a.lvl >= 16 ? 1 : a.lvl >= 11 ? .9 : a.lvl >= 6 ? .8 : .7;
-      foesOf(g, a).filter((q: any) => D(q, a) < 340 / 150 + .8).forEach((q: any) => K.hurt(g, a, q, { m: L(a, 68, 240) + .6 * A.bonusAD + apr * A.ap }, fOf(g, q), 'skill:P'));
+      foesOf(g, a).filter((q) => D(q, a) < 340 / 150 + .8).forEach((q) => K.hurt(g, a, q, { m: L(a, 68, 240) + .6 * A.bonusAD + apr * A.ap }, fOf(g, q), 'skill:P'));
       const sk = Sim3.kit(a).find((s: any) => s.key === 'E'); if (sk && (a.cd2.E || 0) > t) a.cd2.E = Math.max(t, a.cd2.E - K.cdOf(a, sk) * (a.lvl >= 16 ? .96 : a.lvl >= 11 ? .9 : a.lvl >= 6 ? .84 : .78));
     };
-    const katTop3 = (g: Game, c: any, q: any) => foesOf(g, c.a).filter((x: any) => D(x, c.a) < 550 / 150 + .8).sort((x: any, y: any) => D(x, c.a) - D(y, c.a)).slice(0, 3).includes(q);
+    const katTop3 = (g: Game, c: any, q: any) => foesOf(g, c.a).filter((x) => D(x, c.a) < 550 / 150 + .8).sort((x, y) => D(x, c.a) - D(y, c.a)).slice(0, 3).includes(q);
     K.def('Katarina', {
       dm: { Rm: { t: 'm', b: [25, 37.5, 50], r: [[[19], 'ap']] }, Rp: { t: 'p', b: [0], r: [[[16], 'bad']] } },   // 단검 하나
       P: {
@@ -393,7 +393,7 @@ export const install = (env: Dict) => {
         fx: [{ dmg: 'Q' }],
         after: [{ call(g: Game, c: any) { const tg = c.tg; if (!tg) return; const dx = tg.pos[0] - c.a.pos[0], dy = tg.pos[1] - c.a.pos[1], Lh = DMath.hypot(dx, dy) || 1; dagger(g, c.a, [tg.pos[0] + dx / Lh * 2.33, tg.pos[1] + dy / Lh * 2.33], 1); } }] },
       W: { shape: 'self', kind: 'self', hit: 'sure', fx: [],
-        self: [{ buff: 'ms', v: (g: Game, c: any) => RK(c.a, 'W', [.5, .6, .7, .8, .9]) * .6, dur: 1.25 }, { call(g: Game, c: any) { dagger(g, c.a, [...c.a.pos], 1.25); } }],
+        self: [{ buff: 'ms', v: (g: Game, c: any) => RK(c.a, 'W', [.5, .6, .7, .8, .9])! * .6, dur: 1.25 }, { call(g: Game, c: any) { dagger(g, c.a, [...c.a.pos], 1.25); } }],
         when(g: Game, f: any, a: any, foes: any) { const n = foes.filter((q: any) => D(q, a) < 3.5).length; return n ? { v: .25 + n * .05, tg: a, to: [...a.pos] } : null; } },
       // E 순보: 대상 근처 단검이 있으면 그 단검으로 (바로 주워 베기), 없으면 대상 뒤로. 가장 가까운 적에게 피해 · 평타 초기화
       E: { shape: 'target', r: 725, hit: 'sure',
@@ -411,17 +411,17 @@ export const install = (env: Dict) => {
     });
 
     // 케일: 레벨 승천(1 열성 공속 중첩 · 6 원거리 525 · 11 불꽃 파도 · 16 사거리 625 · 열성 상시) · Q 둔화 + 방어 · 마저 감소 · W 회복 + 이속 · E 적중 시 추가 피해(활성: 잃은 체력 비례) · R 무적 2.5초 뒤 칼비
-    const zeal = (a: any) => (a.lvl >= 16 ? 5 : stkN(a, 'zeal'));
+    const zeal = (a: MatchPlayer) => (a.lvl >= 16 ? 5 : stkN(a, 'zeal'));
     K.def('Kayle', {
       dm: { E: { t: 'm', b: [0], r: [[[8, 8.5, 9, 9.5, 10], 'tmiss', { ap: 1.5 }]] }, E1: { t: 'm', b: [15, 20, 25, 30, 35], r: [[[10], 'bad'], [[20], 'ap']] } },
       P: {
-        init(g: Game, a: any) { K.st(a).rng0 = a.rng; },
-        tick(g: Game, a: any) { const k = K.st(a); a.rng = Math.max(k.rng0 || 3.6, 3.6 + (a.lvl >= 16 ? 500 : a.lvl >= 6 ? 400 : 0) / 150); if (zeal(a) >= 5) K.add(g, a, 'ms', .1, 1.5, a, { id: 'exalt' }); },
-        as(a: any, A: any, v: any) { const n = zeal(a); return n ? v * (1 + n * (.06 + .01 * A.ap / 100)) : v; },
-        hit(g: Game, a: any, v: any, ctx: any) {
+        init(g: Game, a: MatchPlayer) { K.st(a).rng0 = a.rng; },
+        tick(g: Game, a: MatchPlayer) { const k = K.st(a); a.rng = Math.max(k.rng0 || 3.6, 3.6 + (a.lvl >= 16 ? 500 : a.lvl >= 6 ? 400 : 0) / 150); if (zeal(a) >= 5) K.add(g, a, 'ms', .1, 1.5, a, { id: 'exalt' }); },
+        as(a: MatchPlayer, A: any, v: number) { const n = zeal(a); return n ? v * (1 + n * (.06 + .01 * A.ap / 100)) : v; },
+        hit(g: Game, a: MatchPlayer, v: MatchPlayer, ctx: any) {
           K.addStk(g, a, 'zeal', 1, 5, 5);
           const e = K.amt(a, 'E1', v, 'E'); if (e) ctx.r.m += e.m;
-          if (a.lvl >= 11 && zeal(a) >= 5) { const A = ctx.A, w = { m: (L(a, 20, 41) + .1 * A.bonusAD + .25 * A.ap) * (ctx.crit ? 1 + A.critX : 1) }; ctx.r.m += w.m; foesOf(g, a).filter((q: any) => q !== v && Sim3.seg(a.pos, Sim3.past(a.pos, v.pos, 7), q.pos) < 1.2 && D(q, a) < 9).forEach((q: any) => K.hurt(g, a, q, w, ctx.f, 'skill:P')); }
+          if (a.lvl >= 11 && zeal(a) >= 5) { const A = ctx.A, w = { m: (L(a, 20, 41) + .1 * A.bonusAD + .25 * A.ap) * (ctx.crit ? 1 + A.critX : 1) }; ctx.r.m += w.m; foesOf(g, a).filter((q) => q !== v && Sim3.seg(a.pos, Sim3.past(a.pos, v.pos, 7), q.pos) < 1.2 && D(q, a) < 9).forEach((q) => K.hurt(g, a, q, w, ctx.f, 'skill:P')); }
         },
       },
       Q: { shape: 'line', r: 900, w: 150, spd: 1600, ct: .3,
@@ -431,15 +431,15 @@ export const install = (env: Dict) => {
           { buff: 'ms', v: (g: Game, c: any) => RK(c.a, 'W', [.24, .28, .32, .36, .4]), dur: 2, to: 'ally' }, { buff: 'ms', v: .24, dur: 2 }] },
       // E 별빛 주문검: 다음 평타 잃은 체력 비례 (11레벨부터 대상 주변 폭발) · 평타 초기화
       E: { shape: 'self', kind: 'self', use: ['buff'], v: .3,
-        self: [{ next: { n: 1, add: 'E', dur: 6, fx: [{ if: (g: Game, c: any) => c.a.lvl >= 11, call(g: Game, c: any, q: any) { foesOf(g, c.a).filter((x: any) => x !== q && D(x, q) < 300 / 150 + .8).forEach((x: any) => hurtX(g, c.a, x, 'E', 'E')); } }] } }, atkReset] },
+        self: [{ next: { n: 1, add: 'E', dur: 6, fx: [{ if: (g: Game, c: any) => c.a.lvl >= 11, call(g: Game, c: any, q: MatchPlayer) { foesOf(g, c.a).filter((x) => x !== q && D(x, q) < 300 / 150 + .8).forEach((x) => hurtX(g, c.a, x, 'E', 'E')); } }] } }, atkReset] },
       // R 신성한 심판: 자신 · 아군 2.5초 무적 → 주변 칼비. 위급한 아군 살리기 · 한타 한가운데에서 자신에게
       R: { shape: 'ally', r: 900, hit: 'sure', kind: 'ally', to: 'ally', ct: .5,
         self: [{ buff: 'invuln', v: 1, dur: 2.5, to: 'ally' },
-          { call(g: Game, c: any) { const al = c.ally || c.a; K.later(g, K.t(g) + 2.5, () => { if (c.a.dead) return; foesOf(g, c.a).filter((q: any) => Sim.dist(q.pos, al.pos) < RK(c.a, 'R', [675, 675, 775]) / 150 + .8).forEach((q: any) => hurtX(g, c.a, q, 'R', 'R')); }); } }],
-        when(g: Game, f: any, a: any, foes: any, us: any) {
-          const L2 = us.filter((q: any) => !q.dead && D(q, a) < 900 / 150 + 1 && q.hp < .3 && Sim3.incoming(g, q, foes) > 0).sort((x: any, y: any) => (Sim.isCarry(y) - Sim.isCarry(x)) || x.hp - y.hp);
-          if (L2.length) return part({ v: .5, tg: L2[0], to: [...L2[0].pos], ally: [L2[0]] });
-          const n = foes.filter((q: any) => D(q, a) < 675 / 150 + .8).length;
+          { call(g: Game, c: any) { const al = c.ally || c.a; K.later(g, K.t(g) + 2.5, () => { if (c.a.dead) return; foesOf(g, c.a).filter((q) => Sim.dist(q.pos, al.pos) < RK(c.a, 'R', [675, 675, 775])! / 150 + .8).forEach((q) => hurtX(g, c.a, q, 'R', 'R')); }); } }],
+        when(g: Game, f: Fight, a: MatchPlayer, foes: MatchPlayer[], us: MatchPlayer[]) {
+          const L2 = us.filter((q: MatchPlayer) => !q.dead && D(q, a) < 900 / 150 + 1 && q.hp < .3 && Sim3.incoming(g, q, foes) > 0).sort((x, y) => (Sim.isCarry(y) - Sim.isCarry(x)) || x.hp - y.hp);
+          if (L2.length) return part({ v: .5, tg: L2[0], to: [...L2[0]!.pos], ally: [L2[0]] });
+          const n = foes.filter((q: MatchPlayer) => D(q, a) < 675 / 150 + .8).length;
           if (f.size >= 4 && n >= 2 && Sim3.incoming(g, a, foes) > .03) return part({ v: .35 + n * .05, tg: a, to: [...a.pos], ally: [a] });
           return null;
         } },
@@ -498,17 +498,17 @@ export const install = (env: Dict) => {
     });
 
     // 케넨: 폭풍의 표식 3개 → 기절 1.25초(6초 안에 다시면 0.5초) + 기력 25 · Q 표창 · W 평타 5번째 강화(활성: 표식 대상에게) · E 번개 질주(통과 피해 → 공속) · R 폭풍(3초, 0.5초마다 번개)
-    const storm = { call(g: Game, c: any, q: any) { const a = c.a, n = K.addMark(g, a, q, 'storm', 1, 3, 6); if (n < 3) return; K.takeMark(q, 'storm', a); K.add(g, q, 'stun', 1, K.mark(q, 'stormCd', a) ? .5 : 1.25, a, { id: 'storm' }); K.addMark(g, a, q, 'stormCd', 1, 1, 6); a.en = Math.min(200, (a.en || 0) + 25); } };
+    const storm = { call(g: Game, c: any, q: MatchPlayer) { const a = c.a, n = K.addMark(g, a, q, 'storm', 1, 3, 6); if (n < 3) return; K.takeMark(q, 'storm', a); K.add(g, q, 'stun', 1, K.mark(q, 'stormCd', a) ? .5 : 1.25, a, { id: 'storm' }); K.addMark(g, a, q, 'stormCd', 1, 1, 6); a.en = Math.min(200, (a.en || 0) + 25); } };
     K.def('Kennen', {
       dm: { W2: { t: 'm', b: [35, 45, 55, 65, 75], r: [[[80, 90, 100, 110, 120], 'bad'], [[35], 'ap']] } },
-      P: { hit(g: Game, a: any, v: any, ctx: any) { const n = K.addStk(g, a, 'surge', 1, 5); if (n >= 5) { K.st(a).stk.surge = { n: 0 }; const d = K.amt(a, 'W2', v, 'W'); if (d) ctx.r.m += d.m; storm.call(g, { a, f: ctx.f }, v); } } },
+      P: { hit(g: Game, a: MatchPlayer, v: MatchPlayer, ctx: any) { const n = K.addStk(g, a, 'surge', 1, 5); if (n >= 5) { K.st(a).stk.surge = { n: 0 }; const d = K.amt(a, 'W2', v, 'W'); if (d) ctx.r.m += d.m; storm.call(g, { a, f: ctx.f }, v); } } },
       Q: { shape: 'line', r: 1050, w: 100, spd: 1700, stop: 1, ct: .175, fx: [{ dmg: 'Q' }, storm] },
       W: { shape: 'self', rad: 775, hit: 'sure', ct: .25,
-        hits(a: any, to: any, tg: any, foes: any) { const t = K.t(K.g), R = K.is(a, 'kenR', t); return foes.filter((q: any) => D(q, a) < 775 / 150 + .8 && (K.mark(q, 'storm', a) || (R && D(q, a) < 550 / 150 + .8))); },
+        hits(a: MatchPlayer, to: number[], tg: MatchPlayer, foes: MatchPlayer[]) { const t = K.t(K.g), R = K.is(a, 'kenR', t); return foes.filter((q: MatchPlayer) => D(q, a) < 775 / 150 + .8 && (K.mark(q, 'storm', a) || (R && D(q, a) < 550 / 150 + .8))); },
         fx: [{ dmg: 'W' }, storm] },
       E: { modes: {
         go: { shape: 'line', r: 600, w: 200, hit: 'sure', kind: 'dash', self: [{ dash: 'target', d: 4, gap: -1 }],
-          hits(a: any, to: any, tg: any, foes: any) { return D(tg, a) < 600 / 150 + .5 ? lineHits(a, to, 700, 200, foes) : []; },
+          hits(a: MatchPlayer, to: number[], tg: MatchPlayer, foes: MatchPlayer[]) { return D(tg, a) < 600 / 150 + .5 ? lineHits(a, to, 700, 200, foes) : []; },
           fx: [{ dmg: 'E' }, storm], after: [{ if: (g: Game, c: any) => c.hits.length > 0, call(g: Game, c: any) { c.a.en = Math.min(200, (c.a.en || 0) + 40); } },
             { buff: 'as', v: (g: Game, c: any) => RK(c.a, 'E', [.4, .5, .6, .7, .8]), dur: 4, delay: .75 }, { buff: 'asUncap', v: 1, dur: 4, delay: .75 }] },
         run: { shape: 'self', kind: 'esc', use: ['escape'], self: [{ buff: 'ms', v: 1, dur: 2 }] },
@@ -517,13 +517,13 @@ export const install = (env: Dict) => {
       //  데이터 R = 한 대상이 여섯 번 다 맞은 합 (1 + 1.1 + … + 1.5 = 7.5번 몫)
       R: { shape: 'self', rad: 550, kind: 'self', hit: 'sure', ct: .25, fx: [],
         self: [{ buff: 'kenR', v: 1, dur: 3 }, { buff: 'armF', v: (g: Game, c: any) => RK(c.a, 'R', [20, 40, 60]), dur: 3 }, { buff: 'mrF', v: (g: Game, c: any) => RK(c.a, 'R', [20, 40, 60]), dur: 3 },
-          { zone: { rad: 550, dur: 3, every: .5, at: 'self', follow: 1, fx: [{ dmg: 'R', xf: (g: Game, c: any, q: any) => (1 + .1 * Math.min(5, c.zone.hitN.get(q) - 1)) / 7.5 }, { if: (g: Game, c: any, q: any) => c.zone.hitN.get(q) <= 3, ...storm }] } }],
-        when(g: Game, f: any, a: any, foes: any) { const n = foes.filter((q: any) => D(q, a) < 550 / 150 + .3).length; if (n >= 2 || (n && f.size <= 3 && foes.some((q: any) => D(q, a) < 3 && q.hp < .5))) return { v: .35 + n * .1, tg: a, to: [...a.pos] }; return null; } },
+          { zone: { rad: 550, dur: 3, every: .5, at: 'self', follow: 1, fx: [{ dmg: 'R', xf: (g: Game, c: any, q: MatchPlayer) => (1 + .1 * Math.min(5, c.zone.hitN.get(q) - 1)) / 7.5 }, { if: (g: Game, c: any, q: MatchPlayer) => c.zone.hitN.get(q) <= 3, ...storm }] } }],
+        when(g: Game, f: Fight, a: MatchPlayer, foes: MatchPlayer[]) { const n = foes.filter((q: MatchPlayer) => D(q, a) < 550 / 150 + .3).length; if (n >= 2 || (n && f.size <= 3 && foes.some((q: MatchPlayer) => D(q, a) < 3 && q.hp < .5))) return { v: .35 + n * .1, tg: a, to: [...a.pos] }; return null; } },
     });
 
     // 카직스: 고립된 대상(주변 500 안에 아군 없음) · 패시브 보이지 않는 위협(R · 싸움 시작 시 다음 평타 추가 피해 + 둔화) · R 랭크마다 진화
     //  설계: 진화 순서는 선수가 고르는 것 — 프로 표준 순서(6 Q · 11 E · 16 W)로 고정
-    const iso = (g: Game, q: any) => !g.pl.some((x: any) => x.side === q.side && x !== q && !x.dead && Sim.dist(x.pos, q.pos) < 500 / 150);
+    const iso = (g: Game, q: any) => !g.pl.some((x) => x.side === q.side && x !== q && !x.dead && Sim.dist(x.pos, q.pos) < 500 / 150);
     const evo = (a: any, k: any) => (({ Q: 6, E: 11, W: 16 }) as Dict)[k] <= a.lvl;
     K.def('Khazix', {
       P: {
@@ -576,12 +576,12 @@ export const install = (env: Dict) => {
       if (t < k.wolf) return;
       const m = kMarks(a), e = a.side === 'B' ? 'r' : 'b';
       if (m >= 8) { k.wolfM = { key: 'obj', at0: wolfObj(g, a.side), until: t + 180 }; return; }
-      const L2 = (m === 0 ? ['CRt', 'CRb'] : m <= 3 ? ['CRt', 'CRb', e + 'JR', e + 'JG'] : [e + 'JK', e + 'JB', e + 'JW', e + 'JD']).filter((x: any) => g.camps[x] && Sim3.campUp(g, x) && Rift.pos(x));
+      const L2 = (m === 0 ? ['CRt', 'CRb'] : m <= 3 ? ['CRt', 'CRb', e + 'JR', e + 'JG'] : [e + 'JK', e + 'JB', e + 'JW', e + 'JD']).filter((x) => g.camps[x] && Sim3.campUp(g, x) && Rift.pos(x));
       if (!L2.length) return;
       const key = L2[Math.floor(g.r() * L2.length)]; k.wolfM = { key, at0: g.camps[key!].at, until: t + 180 };
     };
     // 안식처 문턱: 어느 챔피언이 맞든 (받는 피해 계기)
-    if (typeof Sim3 !== 'undefined' && Sim3.hook) Sim3.hook('take', (g: Game, src: any, v: any, ctx: any) => {
+    if (typeof Sim3 !== 'undefined' && Sim3.hook) Sim3.hook('take', (g: Game, src: MatchPlayer, v: MatchPlayer, ctx: any) => {
       if (!v.k3 || !(ctx.fr > 0) || !K.is(v, 'kinR', K.t(g))) return;
       const sh = v.sh && v.sh.until > g.t ? v.sh.v : 0; ctx.fr = Math.min(ctx.fr, Math.max(0, v.hp + sh - .1 - 1e-6));
     });
@@ -619,7 +619,7 @@ export const install = (env: Dict) => {
         dmgEst(g: Game, a: any, q: any) { return Sim3.frac(a, q, K.amt(a, { t: 'p', b: [80, 110, 140, 170, 200], r: [[[100], 'bad'], [[5 + .5 * kMarks(a)], 'tmiss']] }, q, 'E')) * .8; } },
       R: { shape: 'self', rad: 535, kind: 'self', hit: 'sure', ct: .25, fx: [],
         self: [{ zone: { rad: 535, dur: 4, every: .25, at: 'to', fx: [{ call: (g: Game, c: any, q: any) => keep(g, c.a, q) }], ally: [{ call: (g: Game, c: any, q: any) => keep(g, c.a, q) }] } },
-          { call(g: Game, c: any) { const at = [...c.a.pos]; g.pl.filter((q: any) => !q.dead && Sim.dist(q.pos, at) < 535 / 150 + .8).forEach((q: any) => keep(g, c.a, q)); K.later(g, K.t(g) + 4, () => { const t = K.t(g); g.pl.filter((q: any) => !q.dead && !K.untargetable(q, t) && Sim.dist(q.pos, at) < 535 / 150 + .8).forEach((q: any) => Sim3.heal(g, q, RK(c.a, 'R', [225, 300, 375]))); }); } }],
+          { call(g: Game, c: any) { const at = [...c.a.pos]; g.pl.filter((q) => !q.dead && Sim.dist(q.pos, at) < 535 / 150 + .8).forEach((q) => keep(g, c.a, q)); K.later(g, K.t(g) + 4, () => { const t = K.t(g); g.pl.filter((q) => !q.dead && !K.untargetable(q, t) && Sim.dist(q.pos, at) < 535 / 150 + .8).forEach((q) => Sim3.heal(g, q, RK(c.a, 'R', [225, 300, 375]))); }); } }],
         when(g: Game, f: any, a: any, foes: any, us: any) {
           const L2 = us.filter((q: any) => !q.dead && D(q, a) < 535 / 150 + .5 && q.hp < .22 && Sim3.incoming(g, q, foes) > 0);
           return L2.length ? { v: .5 + .1 * L2.length + (L2.some((q: any) => Sim.isCarry(q)) ? .1 : 0), tg: a, to: [...a.pos] } : null;
@@ -633,23 +633,23 @@ export const install = (env: Dict) => {
     //  용기: 챔피언 평타 15 · 미니언 처치 5 · 권총 한 알 5(최대 25) · 본진에서는 바로 차오른다(0.25초에 25). 100이면 스칼이 40/50/60/70% 체력으로 돌아온다
     //   본진 밖에서 다시 탔으면 30초 동안 본진 밖에서 용기를 얻지 못한다 (겁먹은 스칼)
     //  엔진 한계: 탄 · 내린 상태의 기본 사거리 · 기본 이속 차이 (챔피언 스탯 표가 한 벌뿐)
-    const kT = (a: any) => (a.lvl >= 16 ? 3 : a.lvl >= 11 ? 2 : a.lvl >= 6 ? 1 : 0);
-    const kBase = (a: any) => { const b = CStats.of(a.c); return b.hp + b.hpL * CStats.grow(a.lvl); };
-    const skMax = (a: any) => { const A = CStats.now(a); return L(a, 400, 1400) + Math.max(0, (A ? A.maxHP : 0) - kBase(a)); };
-    const atBase = (a: any) => Sim.dist(a.pos, Sim.fountain(a.side)) < 14;
-    const mount = (g: Game, a: any, f: any) => { const k = K.st(a); k.form = ''; k.sk = skMax(a) * f; k.cour = 0; a.cd2.Q = 0; a.cd2.E = 0; };
-    const courage = (g: Game, a: any, n: any, home?: any) => { const k = K.st(a); if (k.form !== 'U' || (!home && (k.fray || 0) > K.t(g))) return; k.cour += n; if (k.cour >= 100) { mount(g, a, [.4, .5, .6, .7][kT(a)]); if (!home) k.fray = K.t(g) + 30; } };
+    const kT = (a: MatchPlayer) => (a.lvl >= 16 ? 3 : a.lvl >= 11 ? 2 : a.lvl >= 6 ? 1 : 0);
+    const kBase = (a: MatchPlayer) => { const b = CStats.of(a.c); return b.hp + b.hpL * CStats.grow(a.lvl); };
+    const skMax = (a: MatchPlayer) => { const A = CStats.now(a); return L(a, 400, 1400) + Math.max(0, (A ? A.maxHP : 0) - kBase(a)); };
+    const atBase = (a: MatchPlayer) => Sim.dist(a.pos, Sim.fountain(a.side)) < 14;
+    const mount = (g: Game, a: MatchPlayer, f: number) => { const k = K.st(a); k.form = ''; k.sk = skMax(a) * f; k.cour = 0; a.cd2.Q = 0; a.cd2.E = 0; };
+    const courage = (g: Game, a: MatchPlayer, n: number, home?: number) => { const k = K.st(a); if (k.form !== 'U' || (!home && (k.fray || 0) > K.t(g))) return; k.cour += n; if (k.cour >= 100) { mount(g, a, [.4, .5, .6, .7][kT(a)]!); if (!home) k.fray = K.t(g) + 30; } };
     // 권총 다섯 알(원뿔 40도): 대상에 닿는 알 수는 거리로 (몸통 + 알 폭 약 210유닛을 알 사이 간격으로 나눔)
-    const pellets = (from: any, q: any) => { const d = Math.max(.3, Sim.dist(from, q.pos)), gap = d * (40 * Math.PI / 180) / 4; return Math.max(1, Math.min(5, 1 + Math.floor(210 / 150 / gap))); };
+    const pellets = (from: number[], q: MatchPlayer) => { const d = Math.max(.3, Sim.dist(from, q.pos)), gap = d * (40 * Math.PI / 180) / 4; return Math.max(1, Math.min(5, 1 + Math.floor(210 / 150 / gap))); };
     // 돌격 시간(초): 이속이 3초 동안 950까지 오른다고 보고 거리로 되짚는다
-    const chargeT = (a: any, d: any) => { const A = CStats.now(a), v0 = Math.min(900, (A && A.ms) || 345), ac = (950 - v0) / 3, s = Math.max(0, d) * 150, s3 = v0 * 3 + ac * 4.5; return s >= s3 ? 3 + (s - s3) / 950 : (-v0 + Math.sqrt(v0 * v0 + 2 * ac * s)) / ac; };
+    const chargeT = (a: MatchPlayer, d: number) => { const A = CStats.now(a), v0 = Math.min(900, (A && A.ms) || 345), ac = (950 - v0) / 3, s = Math.max(0, d) * 150, s3 = v0 * 3 + ac * 4.5; return s >= s3 ? 3 + (s - s3) / 950 : (-v0 + Math.sqrt(v0 * v0 + 2 * ac * s)) / ac; };
     K.def('Kled', {
       forms: 1, alt: 'U',
       dm: { Q2: { t: 'p', b: [63, 90, 117, 144, 171], r: [[[117], 'bad']] }, W: { t: 'p', b: [20, 30, 40, 50, 60], r: [[[4.5, 5, 5.5, 6, 6.5], 'tmax', { bad: 2, bhp: .4 }]] },
         R: { t: 'm', b: [0], r: [[[12, 18, 24], 'tmax', { bad: 9 }]] } },   // 권총은 다섯 알 다 맞은 합(1 + 0.2 × 4) · 돌격은 최대 충전 기준
       P: {
-        init(g: Game, a: any) { mount(g, a, 1); K.st(a).cs0 = a.cs || 0; },
-        take(g: Game, src: any, v: any, ctx: any) {
+        init(g: Game, a: MatchPlayer) { mount(g, a, 1); K.st(a).cs0 = a.cs || 0; },
+        take(g: Game, src: MatchPlayer, v: MatchPlayer, ctx: any) {
           const k = K.st(v); if (!src || src.side === v.side || !(ctx.fr > 0)) return;
           if (k.form) { const A = CStats.now(v); if (A) ctx.fr *= A.maxHP / kBase(v); return; }
           const abs = ctx.fr * CStats.now(v).maxHP;
@@ -659,20 +659,20 @@ export const install = (env: Dict) => {
           K.clear(v, (x: any) => K.CCT[x.type]); v.cc = Math.min(v.cc || 0, t); K.add(g, v, 'untarget', 1, .5, v);
           k.ammo.Q2 = { n: 2, next: 0 }; v.cd2.Q2 = 0; Sim3.moveToward(g, v, Sim.fountain(v.side), 1.5);
         },
-        hit(g: Game, a: any, v: any, ctx: any) {
+        hit(g: Game, a: MatchPlayer, v: MatchPlayer, ctx: any) {
           const k = K.st(a), t = K.t(g);
           if (k.form === 'U') { ctx.r.p *= [.85, .9, .95, 1][kT(a)]!; const A = CStats.now(a); if (A) K.add(g, a, 'ms', L(a, 70, 155) / Math.max(200, A.ms), 1.5, a, { id: 'kledU' }); courage(g, a, 15); }
           const n = stkN(a, 'vt'); if (n > 0) { K.addStk(g, a, 'vt', -1, 4, 4); if (n === 1) { const d = K.amt(a, 'W', v); if (d) ctx.r.p += d.p; } }
           else if ((a.cd2.W || 0) > t) a.cd2.W -= 1.5;   // 재사용 대기는 강화 4타가 끝난 뒤의 평타로만 줄어든다
         },
-        as(a: any, A: any, v: any) { return stkN(a, 'vt') > 0 ? Math.min(2.5, v * 2.5) : v; },
-        cast(g: Game, a: any, sk: any, hits: any, ctx: any) { if (sk.key === 'Q2' && hits.length && ctx) courage(g, a, Math.min(25, 5 * hits.reduce((s: any, q: any) => s + pellets(ctx.q2From || a.pos, q), 0))); },
-        tick(g: Game, a: any) {
+        as(a: MatchPlayer, A: any, v: number) { return stkN(a, 'vt') > 0 ? Math.min(2.5, v * 2.5) : v; },
+        cast(g: Game, a: MatchPlayer, sk: any, hits: MatchPlayer[], ctx: any) { if (sk.key === 'Q2' && hits.length && ctx) courage(g, a, Math.min(25, 5 * hits.reduce((s: number, q: MatchPlayer) => s + pellets(ctx.q2From || a.pos, q), 0))); },
+        tick(g: Game, a: MatchPlayer) {
           const k = K.st(a), dcs = Math.max(0, (a.cs || 0) - (k.cs0 ?? (a.cs || 0))); k.cs0 = a.cs || 0;
           if (k.form === 'U') {
             if (atBase(a)) { k.fray = 0; courage(g, a, 100, 1); } else if (dcs > 0) courage(g, a, 5 * dcs);
             const A = CStats.now(a); if (k.form !== 'U' || !A) return;
-            const n = foesOf(g, a).filter((q: any) => D(q, a) < 1000 / 150).length, bh = Math.max(0, A.maxHP - kBase(a)), r = Math.min(10 + .025 * bh, (4 + .01 * bh) * (1 + .3 * n));
+            const n = foesOf(g, a).filter((q) => D(q, a) < 1000 / 150).length, bh = Math.max(0, A.maxHP - kBase(a)), r = Math.min(10 + .025 * bh, (4 + .01 * bh) * (1 + .3 * n));
             K.add(g, a, 'armF', r, 1.25, a, { id: 'kledUa' }); K.add(g, a, 'mrF', r, 1.25, a, { id: 'kledUm' });
             if (n) K.add(g, a, 'ms', L(a, 70, 155) / Math.max(200, A.ms), 1.25, a, { id: 'kledU' });
             return;
@@ -682,64 +682,64 @@ export const install = (env: Dict) => {
         death(g: Game, a: any) { mount(g, a, 1); K.st(a).fray = 0; },
       },
       Q: { shape: 'line', r: 800, w: 90, spd: 1600, stop: 1, ct: .25,
-        fx: [{ dmg: 'Q', x: 1 / 3 }, { delay: 1.75, if: (g: Game, c: any, q: any) => D(q, c.a) < 800 / 150 + 1 && !K.st(c.a).form, call(g: Game, c: any, q: any) { K.push(g, c.a, q, { dir: 'toward', d: 1 }, c); hurtX(g, c.a, q, 'Q', 'Q', 2 / 3); K.add(g, q, 'ms', -RK(c.a, 'Q', [.3, .35, .4, .45, .5]), 2.5, c.a, { id: 'kledQ' }); } }] },
+        fx: [{ dmg: 'Q', x: 1 / 3 }, { delay: 1.75, if: (g: Game, c: any, q: MatchPlayer) => D(q, c.a) < 800 / 150 + 1 && !K.st(c.a).form, call(g: Game, c: any, q: MatchPlayer) { K.push(g, c.a, q, { dir: 'toward', d: 1 }, c); hurtX(g, c.a, q, 'Q', 'Q', 2 / 3); K.add(g, q, 'ms', -RK(c.a, 'Q', [.3, .35, .4, .45, .5])!, 2.5, c.a, { id: 'kledQ' }); } }] },
       // Q2 권총(내렸을 때): 원뿔 다섯 알 + 300유닛 뒤로 · 충전 2. 첫 알 100% · 더 맞는 알마다 20% — 맞는 알 수는 쏜 자리에서의 거리로
-      Q2: { shape: 'cone', r: 700, ang: 40, hit: 'sure', ct: .25, ammo: { n: 2, re: 9 }, fx: [{ dmg: 'Q2', xf: (g: Game, c: any, q: any) => (1 + .2 * (pellets(c.q2From || c.a.pos, q) - 1)) / 1.8 }],
+      Q2: { shape: 'cone', r: 700, ang: 40, hit: 'sure', ct: .25, ammo: { n: 2, re: 9 }, fx: [{ dmg: 'Q2', xf: (g: Game, c: any, q: MatchPlayer) => (1 + .2 * (pellets(c.q2From || c.a.pos, q) - 1)) / 1.8 }],
         self: [{ call(g: Game, c: any) { c.q2From = [...c.a.pos]; } }, { dash: 'away', d: 2 }] },
       W: { shape: 'self', kind: 'self', form: '*', use: ['buff'], v: .25, noCost: 1, free: 1, cd: [13, 12, 11, 10, 9], self: [{ stack: 'vt', n: 4, max: 4, dur: 4 }] },
       E: { win: 3, stages: [
         { shape: 'line', r: 550, w: 200, hit: 'sure', kind: 'dash', self: [{ dash: 'behind' }],
           fx: [{ dmg: 'E', x: .5 }, { mark: 'joust', n: 1, max: 1, dur: 3 }], after: [{ buff: 'ms', v: .5, dur: 1 }] },
-        { shape: 'target', r: 750, hit: 'sure', kind: 'dash', hits: (a: any, to: any, tg: any) => (K.mark(tg, 'joust', a) ? [tg] : []), self: [{ dash: 'behind' }],
-          fx: [{ dmg: 'E', x: .5 }, { call(g: Game, c: any, q: any) { K.takeMark(q, 'joust', c.a); } }], after: [{ buff: 'ms', v: .5, dur: 1 }] },
+        { shape: 'target', r: 750, hit: 'sure', kind: 'dash', hits: (a: MatchPlayer, to: number[], tg: MatchPlayer) => (K.mark(tg, 'joust', a) ? [tg] : []), self: [{ dash: 'behind' }],
+          fx: [{ dmg: 'E', x: .5 }, { call(g: Game, c: any, q: MatchPlayer) { K.takeMark(q, 'joust', c.a); } }], after: [{ buff: 'ms', v: .5, dur: 1 }] },
       ] },
       // R 돌격!!!: 달린 시간만큼 피해(최대의 1/3 → 3초에 최대) · 보호막(10% → 2.25초에 최대)
-      R: { shape: 'target', r: 3500, hit: 'sure', need: (a: any, g: Game) => inFight(g, a), use: ['engage'],
+      R: { shape: 'target', r: 3500, hit: 'sure', need: (a: MatchPlayer, g: Game) => inFight(g, a), use: ['engage'],
         self: [{ call(g: Game, c: any) { c.kT = chargeT(c.a, c.tg ? D(c.tg, c.a) - .8 : 0); } }, { buff: 'unstop', v: 1, dur: 2 }, { dash: 'target', d: 30, gap: .8 }],
         fx: [{ dmg: 'R', x: .6, xf: (g: Game, c: any) => (1 + 2 * Math.min(1, (c.kT || 0) / 3)) / 3 / .6 }, { cc: 'knockback', dur: .3, d: 1 }],
-        after: [{ call(g: Game, c: any) { const a = c.a, v = K.healAmt(a, { b: [200, 300, 400], r: [[[300], 'bad']] }, a, 'R') * (.1 + .9 * Math.min(1, (c.kT || 0) / 2.25)); if (v > 0) Sim3.addShield(g, a, v / CStats.now(a).maxHP, 2); } }, { call(g: Game, c: any) { Sim.alive(g, c.a.side).filter((x: any) => x !== c.a && D(x, c.a) < 8).forEach((x: any) => K.add(g, x, 'ms', .4, 3, c.a, { id: 'kledR' })); } }],
-        bonus(g: Game, a: any, tg: any) { return D(tg, a) > 5 ? .1 : -.1; } },
+        after: [{ call(g: Game, c: any) { const a = c.a, v = K.healAmt(a, { b: [200, 300, 400], r: [[[300], 'bad']] }, a, 'R') * (.1 + .9 * Math.min(1, (c.kT || 0) / 2.25)); if (v > 0) Sim3.addShield(g, a, v / CStats.now(a).maxHP, 2); } }, { call(g: Game, c: any) { Sim.alive(g, c.a.side).filter((x: MatchPlayer) => x !== c.a && D(x, c.a) < 8).forEach((x: MatchPlayer) => K.add(g, x, 'ms', .4, 3, c.a, { id: 'kledR' })); } }],
+        bonus(g: Game, a: MatchPlayer, tg: MatchPlayer) { return D(tg, a) > 5 ? .1 : -.1; } },
     });
 
     // 코그모: 패시브 죽은 뒤 4초 뒤 폭발(고정 피해) · Q 공속(패시브) · 방어 · 마저 감소 · W 사거리 + 최대 체력 비례 평타 · E 둔화 점액 · R 포격(잃은 체력 비례 · 40% 아래 2배, 쓸수록 마나 +40)
     K.def('KogMaw', {
       dm: { W: { t: 'm', b: [0], r: [[[3, 3.75, 4.5, 5.25, 6], 'tmax', { ap: 1 }]] }, R: { t: 'm', b: [100, 140, 180], r: [[[75], 'bad'], [[35], 'ap']] } },
       P: {
-        init(g: Game, a: any) { K.st(a).rng0 = a.rng; },
-        take(g: Game, src: any, v: any, ctx: any) { const at = v.pos; zombie(g, v, src, ctx, 4, ['silence', 'disarm'], () => { foesOf(g, v).filter((q: any) => D(q, v) < 400 / 150 + .8).forEach((q: any) => K.hurt(g, v, q, { t: L(v, 140, 650) }, fOf(g, q), 'skill:P')); }); },
-        death(g: Game, a: any) { K.st(a).zomb = 0; },
-        tick(g: Game, a: any) { const k = K.st(a); if (!K.is(a, 'kogW', K.t(g))) a.rng = k.rng0 || a.rng; },
-        as(a: any, A: any, v: any) { const b = CStats.of(a.c); return v + (b.as || .665) * RK(a, 'Q', [.1, .15, .2, .25, .3]); },
-        hit(g: Game, a: any, v: any, ctx: any) { if (K.is(a, 'kogW', K.t(g))) { const d = K.amt(a, 'W', v); if (d) ctx.r.m += d.m; } },
+        init(g: Game, a: MatchPlayer) { K.st(a).rng0 = a.rng; },
+        take(g: Game, src: MatchPlayer, v: MatchPlayer, ctx: any) { const at = v.pos; zombie(g, v, src, ctx, 4, ['silence', 'disarm'], () => { foesOf(g, v).filter((q) => D(q, v) < 400 / 150 + .8).forEach((q) => K.hurt(g, v, q, { t: L(v, 140, 650) }, fOf(g, q), 'skill:P')); }); },
+        death(g: Game, a: MatchPlayer) { K.st(a).zomb = 0; },
+        tick(g: Game, a: MatchPlayer) { const k = K.st(a); if (!K.is(a, 'kogW', K.t(g))) a.rng = k.rng0 || a.rng; },
+        as(a: MatchPlayer, A: any, v: number) { const b = CStats.of(a.c); return v + (b.as || .665) * RK(a, 'Q', [.1, .15, .2, .25, .3])!; },
+        hit(g: Game, a: MatchPlayer, v: MatchPlayer, ctx: any) { if (K.is(a, 'kogW', K.t(g))) { const d = K.amt(a, 'W', v); if (d) ctx.r.m += d.m; } },
       },
       Q: { shape: 'line', r: 1175, w: 140, spd: 1650, stop: 1, ct: .25,
-        fx: [{ dmg: 'Q' }, { debuff: 'arm', v: (g: Game, c: any) => -RK(c.a, 'Q', [.16, .2, .24, .28, .32]), dur: 4 }, { debuff: 'mr', v: (g: Game, c: any) => -RK(c.a, 'Q', [.16, .2, .24, .28, .32]), dur: 4 }] },
+        fx: [{ dmg: 'Q' }, { debuff: 'arm', v: (g: Game, c: any) => -RK(c.a, 'Q', [.16, .2, .24, .28, .32])!, dur: 4 }, { debuff: 'mr', v: (g: Game, c: any) => -RK(c.a, 'Q', [.16, .2, .24, .28, .32])!, dur: 4 }] },
       W: { shape: 'self', kind: 'self', use: ['buff'], v: .4,
-        self: [{ buff: 'kogW', v: 1, dur: 8 }, { call(g: Game, c: any) { const k = K.st(c.a); c.a.rng = (k.rng0 || c.a.rng) + RK(c.a, 'W', [130, 150, 170, 190, 210]) / 150; } }],
-        when(g: Game, f: any, a: any, foes: any) { const n = foes.filter((q: any) => D(q, a) < a.rng + 1.4 + 2).length; return n ? { v: .4, tg: a, to: [...a.pos] } : null; } },
+        self: [{ buff: 'kogW', v: 1, dur: 8 }, { call(g: Game, c: any) { const k = K.st(c.a); c.a.rng = (k.rng0 || c.a.rng) + RK(c.a, 'W', [130, 150, 170, 190, 210])! / 150; } }],
+        when(g: Game, f: Fight, a: MatchPlayer, foes: MatchPlayer[]) { const n = foes.filter((q: MatchPlayer) => D(q, a) < a.rng + 1.4 + 2).length; return n ? { v: .4, tg: a, to: [...a.pos] } : null; } },
       E: { shape: 'line', r: 1200, w: 240, spd: 1400, ct: .25, fx: [{ dmg: 'E' }, { slow: (.4 + .6) / 2, dur: 1.5 }] },
       // R 살아있는 포격: 0.6초 뒤 떨어짐. 중첩(8초)마다 마나 40 더 → 마나가 넉넉할 때만
       R: { shape: 'circle', r: 1300, rad: 240, land: .6, ct: .25, cd: [2, 1.5, 1], need0: .06,   // 궁이지만 재사용 대기 1~2초 포격: 일반 스킬 문턱
-        need: (a: any) => a.mpCur >= CStats.cost(a, 'R') + 40 * stkN(a, 'kogR') + 80,
-        fx: [{ dmg: 'R', xf: (g: Game, c: any, q: any) => (q.hp < .4 ? 2 : 1 + .5 * (1 - q.hp)) }],
+        need: (a: MatchPlayer) => a.mpCur >= CStats.cost(a, 'R') + 40 * stkN(a, 'kogR') + 80,
+        fx: [{ dmg: 'R', xf: (g: Game, c: any, q: MatchPlayer) => (q.hp < .4 ? 2 : 1 + .5 * (1 - q.hp)) }],
         after: [{ call(g: Game, c: any) { c.a.mpCur = Math.max(0, c.a.mpCur - 40 * stkN(c.a, 'kogR')); } }, { stack: 'kogR', n: 1, max: 9, dur: 8 }],
-        bonus(g: Game, a: any, tg: any) { return tg.hp < .4 ? .1 : -.02 * stkN(a, 'kogR'); } },
+        bonus(g: Game, a: MatchPlayer, tg: MatchPlayer) { return tg.hp < .4 ? .1 : -.02 * stkN(a, 'kogR'); } },
     });
 
     // 리 신: 기력 · 패시브 연타(스킬 뒤 평타 2번 공속 + 기력) · Q 음파 → 공명타(잃은 체력 비례) · W 방호(아군에게 날아가 보호막) → 철갑(흡혈) · E 폭풍 → 무력화(둔화) · R 용의 분노(날려 보내 부딪힌 적도 띄움)
     //  엔진 한계: 와드 점프 · R 플래시(인섹)는 선수 손이라 '딜러를 우리 쪽으로 차기'를 기계적 숙련 비례 확률로
     K.def('LeeSin', {
       P: {
-        cast(g: Game, a: any) { K.addStk(g, a, 'flurry', 2, 2, 3); },
-        as(a: any, A: any, v: any) { return stkN(a, 'flurry') > 0 ? v * 1.4 : v; },
-        hit(g: Game, a: any, v: any) { const n = stkN(a, 'flurry'); if (!n) return; K.addStk(g, a, 'flurry', -1, 2, 3); const e = a.lvl >= 13 ? 40 : a.lvl >= 7 ? 30 : 20; a.en = Math.min(200, (a.en || 0) + (n === 2 ? e : e / 2)); },
-        deal(g: Game, a: any, v: any, ctx: any) { if (K.is(a, 'iron', K.t(g)) && !a.dead) Sim3.heal(g, a, ctx.fr * CStats.now(v).maxHP * RK(a, 'W', [.1, .14, .18, .22, .26])); },
+        cast(g: Game, a: MatchPlayer) { K.addStk(g, a, 'flurry', 2, 2, 3); },
+        as(a: MatchPlayer, A: any, v: number) { return stkN(a, 'flurry') > 0 ? v * 1.4 : v; },
+        hit(g: Game, a: MatchPlayer, v: MatchPlayer) { const n = stkN(a, 'flurry'); if (!n) return; K.addStk(g, a, 'flurry', -1, 2, 3); const e = a.lvl >= 13 ? 40 : a.lvl >= 7 ? 30 : 20; a.en = Math.min(200, (a.en || 0) + (n === 2 ? e : e / 2)); },
+        deal(g: Game, a: MatchPlayer, v: MatchPlayer, ctx: any) { if (K.is(a, 'iron', K.t(g)) && !a.dead) Sim3.heal(g, a, ctx.fr * CStats.now(v).maxHP * RK(a, 'W', [.1, .14, .18, .22, .26])!); },
       },
       Q: { win: 3, stages: [
         { shape: 'line', r: 1200, w: 120, spd: 1800, stop: 1, ct: .25, fx: [{ dmg: 'Q' }, { mark: 'sonic', n: 1, max: 1, dur: 3 }] },
-        { shape: 'target', r: 1300, hit: 'sure', kind: 'dash', free: 1, hits: (a: any, to: any, tg: any) => (K.mark(tg, 'sonic', a) ? [tg] : []),
-          self: [{ dash: 'target', d: 10, gap: .8 }], fx: [{ dmg: 'Q', xf: (g: Game, c: any, q: any) => 2 - q.hp }, { call(g: Game, c: any, q: any) { K.takeMark(q, 'sonic', c.a); } }],
-          bonus(g: Game, a: any, tg: any) { return tg.hp < .4 ? .15 : a.hp < .35 ? -.2 : 0; } },
+        { shape: 'target', r: 1300, hit: 'sure', kind: 'dash', free: 1, hits: (a: MatchPlayer, to: number[], tg: MatchPlayer) => (K.mark(tg, 'sonic', a) ? [tg] : []),
+          self: [{ dash: 'target', d: 10, gap: .8 }], fx: [{ dmg: 'Q', xf: (g: Game, c: any, q: MatchPlayer) => 2 - q.hp }, { call(g: Game, c: any, q: MatchPlayer) { K.takeMark(q, 'sonic', c.a); } }],
+          bonus(g: Game, a: MatchPlayer, tg: MatchPlayer) { return tg.hp < .4 ? .15 : a.hp < .35 ? -.2 : 0; } },
       ] },
       W: { win: 3, stages: [
         { shape: 'ally', r: 700, hit: 'sure', kind: 'ally', to: 'ally', self: [{ dash: 'ally', d: 700 / 150 }, { shield: { b: [70, 115, 160, 205, 250], r: [[[80], 'ap']] }, rk: 'W', dur: 2, to: 'ally' }, { shield: { b: [70, 115, 160, 205, 250], r: [[[80], 'ap']] }, rk: 'W', dur: 2, if: (g: Game, c: any) => c.ally && c.ally !== c.a }] },
@@ -748,21 +748,21 @@ export const install = (env: Dict) => {
       E: { win: 3, stages: [
         { shape: 'self', rad: 450, hit: 'sure', ct: .25, fx: [{ dmg: 'E' }, { mark: 'tempest', n: 1, max: 1, dur: 4 }] },
         { shape: 'self', rad: 550, hit: 'sure', free: 1, hits: (a: any, to: any, tg: any, foes: any) => foes.filter((q: any) => K.mark(q, 'tempest', a) && D(q, a) < 550 / 150 + .8),
-          fx: [{ call(g: Game, c: any, q: any) { const s = RK(c.a, 'E', [.35, .45, .55, .65, .75]); K.add(g, q, 'ms', -s, 2, c.a, { id: 'leeE1' }); K.add(g, q, 'ms', -s / 2, 4, c.a, { id: 'leeE2' }); K.takeMark(q, 'tempest', c.a); } }] },
+          fx: [{ call(g: Game, c: any, q: MatchPlayer) { const s = RK(c.a, 'E', [.35, .45, .55, .65, .75]); K.add(g, q, 'ms', -s!, 2, c.a, { id: 'leeE1' }); K.add(g, q, 'ms', -s! / 2, 4, c.a, { id: 'leeE2' }); K.takeMark(q, 'tempest', c.a); } }] },
       ] },
       R: { shape: 'target', r: 375, hit: 'sure', ct: .25,
-        fx: [{ dmg: 'R' }, { call(g: Game, c: any, q: any) {
-          const a = c.a, ins = Sim.isCarry(q) && Sim.alive(g, a.side).filter((x: any) => x !== a && D(x, a) < 10).length >= 2 && g.r() < .35 + Sim3.A(a, 'mechanics') * .3;
+        fx: [{ dmg: 'R' }, { call(g: Game, c: any, q: MatchPlayer) {
+          const a = c.a, ins = Sim.isCarry(q) && Sim.alive(g, a.side).filter((x: MatchPlayer) => x !== a && D(x, a) < 10).length >= 2 && g.r() < .35 + Sim3.A(a, 'mechanics') * .3;
           const bh = Math.max(0, CStats.now(q).maxHP - (CStats.of(q.c).hp + CStats.of(q.c).hpL * CStats.grow(q.lvl)));
-          K.push(g, a, q, { dir: ins ? 'ally' : 'away', d: 800 / 150, up: 1, coll: [{ dmg: 'R' }, { call(g2: any, c2: any, x: any) { K.hurt(g2, a, x, { p: bh * RK(a, 'R', [.12, .15, .18]) }, c2.f, 'skill:R'); } }, { cc: 'knockup', dur: 1 }] }, c);
+          K.push(g, a, q, { dir: ins ? 'ally' : 'away', d: 800 / 150, up: 1, coll: [{ dmg: 'R' }, { call(g2: Game, c2: any, x: MatchPlayer) { K.hurt(g2, a, x, { p: bh * RK(a, 'R', [.12, .15, .18])! }, c2.f, 'skill:R'); } }, { cc: 'knockup', dur: 1 }] }, c);
         } }],
-        bonus(g: Game, a: any, tg: any, hits: any) { return (Sim.isCarry(tg) ? .1 : 0) + (tg.kind === 'dive' && Sim.alive(g, a.side).some((x: any) => Sim.isCarry(x) && Sim.dist(x.pos, tg.pos) < 3.5) ? .15 : 0); } },
+        bonus(g: Game, a: MatchPlayer, tg: MatchPlayer, hits: MatchPlayer[]) { return (Sim.isCarry(tg) ? .1 : 0) + (tg.kind === 'dive' && Sim.alive(g, a.side).some((x: MatchPlayer) => Sim.isCarry(x) && Sim.dist(x.pos, tg.pos) < 3.5) ? .15 : 0); } },
     });
 
     // 레오나: 햇빛 표식(아군이 치면 추가 마법 피해) · Q 다음 평타 기절 · W 일식(방어 · 마저 → 3초 뒤 폭발, 맞히면 3초 더) · E 천공검(맞힌 챔피언에게 날아가 속박) · R 태양 섬광(가운데 기절 · 가장자리 둔화)
     //  햇빛: 스킬이 2.5초 표식 → 레오나가 아닌 아군 챔피언의 피해(평타 · 스킬)가 터뜨린다 (받는 피해 계기 — 터지는 피해는 다음 0.25초 틱에)
-    const sun = { call(g: Game, c: any, q: any) { K.addMark(g, c.a, q, 'sun', 1, 1, 2.5); } };
-    if (typeof Sim3 !== 'undefined' && Sim3.hook) Sim3.hook('take', (g: Game, src: any, v: any, ctx: any) => {
+    const sun = { call(g: Game, c: any, q: MatchPlayer) { K.addMark(g, c.a, q, 'sun', 1, 1, 2.5); } };
+    if (typeof Sim3 !== 'undefined' && Sim3.hook) Sim3.hook('take', (g: Game, src: MatchPlayer, v: MatchPlayer, ctx: any) => {
       if (!src || !v.k3 || !(ctx.fr > 0) || src.side === v.side) return;
       const id = 'sun:Leona' + src.side, m = v.k3.mk[id], t = K.t(g); if (!m || m.until <= t || !m.src || m.src === src) return;
       delete v.k3.mk[id]; const le = m.src;
@@ -771,15 +771,15 @@ export const install = (env: Dict) => {
     K.def('Leona', {
       Q: { shape: 'self', kind: 'self', use: ['buff'], v: .35,
         self: [{ next: { n: 1, add: 'Q', dur: 6, fx: [{ cc: 'stun', dur: 1 }, sun] } }, atkReset],
-        when(g: Game, f: any, a: any, foes: any) { const tg = foes.filter((q: any) => D(q, a) < a.rng + .8).sort((x: any, y: any) => (Sim.isCarry(y) - Sim.isCarry(x)))[0]; return tg ? { v: .35 + (Sim.isCarry(tg) ? .1 : 0), tg: a, to: [...a.pos] } : null; } },
+        when(g: Game, f: Fight, a: MatchPlayer, foes: MatchPlayer[]) { const tg = foes.filter((q: MatchPlayer) => D(q, a) < a.rng + .8).sort((x: MatchPlayer, y: MatchPlayer) => (Sim.isCarry(y) - Sim.isCarry(x)))[0]; return tg ? { v: .35 + (Sim.isCarry(tg) ? .1 : 0), tg: a, to: [...a.pos] } : null; } },
       W: { shape: 'self', kind: 'self', use: ['buff'], v: .3,
-        self: [{ buff: 'armF', v: (g: Game, c: any) => RK(c.a, 'W', [20, 27.5, 35, 42.5, 50]) + .2 * resB(c.a).arm, dur: 3 }, { buff: 'mrF', v: (g: Game, c: any) => RK(c.a, 'W', [20, 27.5, 35, 42.5, 50]) + .2 * resB(c.a).mr, dur: 3 },
-          { delay: 3, call(g: Game, c: any) { const a = c.a, L2 = foesOf(g, a).filter((q: any) => D(q, a) < 450 / 150 + .8); L2.forEach((q: any) => { hurtX(g, a, q, 'W', 'W'); sun.call(g, c, q); }); if (L2.length) { K.add(g, a, 'armF', RK(a, 'W', [20, 27.5, 35, 42.5, 50]) + .2 * resB(a).arm, 3, a, { id: 'leoW2' }); K.add(g, a, 'mrF', RK(a, 'W', [20, 27.5, 35, 42.5, 50]) + .2 * resB(a).mr, 3, a, { id: 'leoW3' }); } } }] },
+        self: [{ buff: 'armF', v: (g: Game, c: any) => RK(c.a, 'W', [20, 27.5, 35, 42.5, 50])! + .2 * resB(c.a).arm, dur: 3 }, { buff: 'mrF', v: (g: Game, c: any) => RK(c.a, 'W', [20, 27.5, 35, 42.5, 50])! + .2 * resB(c.a).mr, dur: 3 },
+          { delay: 3, call(g: Game, c: any) { const a = c.a, L2 = foesOf(g, a).filter((q) => D(q, a) < 450 / 150 + .8); L2.forEach((q) => { hurtX(g, a, q, 'W', 'W'); sun.call(g, c, q); }); if (L2.length) { K.add(g, a, 'armF', RK(a, 'W', [20, 27.5, 35, 42.5, 50])! + .2 * resB(a).arm, 3, a, { id: 'leoW2' }); K.add(g, a, 'mrF', RK(a, 'W', [20, 27.5, 35, 42.5, 50])! + .2 * resB(a).mr, 3, a, { id: 'leoW3' }); } } }] },
       E: { shape: 'line', r: 900, w: 140, spd: 2000, ct: .25,
-        fx: [{ dmg: 'E' }, sun, { call(g: Game, c: any, q: any) { if (c.leoE) return; c.leoE = 1; const a = c.a, dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1; Sim3.moveToward(g, a, q.pos, Math.max(0, Lh - .9)); } }, { cc: 'root', dur: .5 }],
-        bonus(g: Game, a: any, tg: any) { return Sim.isCarry(tg) ? .08 : 0; } },
+        fx: [{ dmg: 'E' }, sun, { call(g: Game, c: any, q: MatchPlayer) { if (c.leoE) return; c.leoE = 1; const a = c.a, dx = q.pos[0] - a.pos[0], dy = q.pos[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1; Sim3.moveToward(g, a, q.pos, Math.max(0, Lh - .9)); } }, { cc: 'root', dur: .5 }],
+        bonus(g: Game, a: MatchPlayer, tg: MatchPlayer) { return Sim.isCarry(tg) ? .08 : 0; } },
       R: { shape: 'circle', r: 1200, rad: 325, land: .625, ct: .25, use: ['engage'],
-        fx: [{ dmg: 'R' }, sun, { cc: 'stun', dur: 1.75, if: (g: Game, c: any, q: any) => Sim.dist(q.pos, c.to) < 175 / 150 + .7 }, { slow: .8, dur: 1.75, if: (g: Game, c: any, q: any) => Sim.dist(q.pos, c.to) >= 175 / 150 + .7 }] },
+        fx: [{ dmg: 'R' }, sun, { cc: 'stun', dur: 1.75, if: (g: Game, c: any, q: MatchPlayer) => Sim.dist(q.pos, c.to) < 175 / 150 + .7 }, { slow: .8, dur: 1.75, if: (g: Game, c: any, q: MatchPlayer) => Sim.dist(q.pos, c.to) >= 175 / 150 + .7 }] },
     });
 
     // 릴리아: 꿈가루(스킬이 맞히면 3초 지속 피해 + 회복) · 춤추기(스킬 적중마다 이속) · Q 바깥 고리 고정 피해 · W 가운데 3배 · E 굴러가는 씨앗 · R 꿈가루 묻은 적 모두 1.5초 뒤 2초 잠 (깨면 추가 피해)
@@ -797,7 +797,7 @@ export const install = (env: Dict) => {
     const dust = { call(g: Game, c: any, q: any) { const a = c.a; K.addMark(g, a, q, 'dust', 1, 1, 3); const d = K.amt(a, { t: 'm', b: [0], r: [[[5], 'tmax', { ap: 1.25 }]] }, q); if (d) Sim3.dot(g, a, q, K.scale(d, 1 / 3), 3, 'lilP', 'skill:P'); } };
     K.def('Lillia', {
       dm: { Qm: { t: 'm', b: [35, 45, 55, 65, 75], r: [[[35], 'ap']] }, Qt: { t: 't', b: [35, 45, 55, 65, 75], r: [[[35], 'ap']] } },
-      P: { cast(g: Game, a: any, sk: any, hits: any) { if (!hits.length) return; K.addStk(g, a, 'prance', 1, 4, 6.5); K.add(g, a, 'ms', stkN(a, 'prance') * RK(a, 'Q', [.03, .04, .05, .06, .07]), 6.5, a, { id: 'prance' }); const A = K.stat(a); Sim3.heal(g, a, (L(a, 6, 90) + .3 * A.ap) * (1 + .15 * (hits.length - 1))); } },
+      P: { cast(g: Game, a: any, sk: any, hits: any) { if (!hits.length) return; K.addStk(g, a, 'prance', 1, 4, 6.5); K.add(g, a, 'ms', stkN(a, 'prance') * RK(a, 'Q', [.03, .04, .05, .06, .07])!, 6.5, a, { id: 'prance' }); const A = K.stat(a); Sim3.heal(g, a, (L(a, 6, 90) + .3 * A.ap) * (1 + .15 * (hits.length - 1))); } },
       Q: { shape: 'self', rad: 485, hit: 'sure', ct: .25,
         fx: [{ dmg: 'Qm' }, { dmg: 'Qt', if: (g: Game, c: any, q: any) => D(q, c.a) > 225 / 150 + .4, ifEst: false }, dust], dmgEst(g: Game, a: any, q: any) { return D(q, a) > 225 / 150 + .4 ? Sim3.frac(a, q, K.amt(a, 'Qt', q)) : 0; } },
       W: { shape: 'circle', r: 500, rad: 250, ct: .5, self: [{ dash: 'target', d: 350 / 150, gap: 1 }],
@@ -817,46 +817,46 @@ export const install = (env: Dict) => {
     // 리산드라: 패시브 얼음 망령(근처 적 챔피언이 죽으면 4초 뒤 터짐) · Q 얼음 파편(관통) · W 서리 고리(속박) · E 얼음 발톱(다시 쓰면 발톱 자리로) · R 적에게 기절 / 자신에게 경직(무적 + 회복) · 둘 다 얼음 지대
     //  얼음 망령: 리산드라 근처(1200)에서 적 챔피언이 죽으면 (관여와 무관) 시체에서 생긴다 → 4초 동안 가까운 적을 쫓으며(이속 33 → 325) 주변을 25% 둔화 → 터져 주변에 마법 피해
     //   죽음은 리산드라 매초 계기에서 찾는다 (좀비 상태는 진짜로 죽은 뒤에)
-    const clawAt = (a: any, t: any) => { const c = K.st(a).claw; if (!c) return null; const k = Math.min(1, (t - c.t0) / 1.25); return Sim.clampP([c.from[0] + c.dx * k, c.from[1] + c.dy * k]); };
-    const thrall = (g: Game, a: any, at: any) => {
+    const clawAt = (a: MatchPlayer, t: number) => { const c = K.st(a).claw; if (!c) return null; const k = Math.min(1, (t - c.t0) / 1.25); return Sim.clampP([c.from[0] + c.dx * k, c.from[1] + c.dy * k]); };
+    const thrall = (g: Game, a: MatchPlayer, at: number[]) => {
       const t0 = K.t(g), u = { pos: [...at], n: 0 };
       // 0.25초씩 따라간다 (싸움 밖이라 큐가 1초마다 돌면 밀린 걸음을 한꺼번에)
       const step = () => K.later(g, t0 + (u.n + 1) * .25, () => {
         while (u.n < 16 && t0 + (u.n + 1) * .25 <= K.t(g) + 1e-6) {
           u.n++;
-          const q = foesOf(g, a).filter((x: any) => Sim.dist(x.pos, u.pos) < 8).sort((x: any, y: any) => Sim.dist(x.pos, u.pos) - Sim.dist(y.pos, u.pos))[0];
+          const q = foesOf(g, a).filter((x) => Sim.dist(x.pos, u.pos) < 8).sort((x, y) => Sim.dist(x.pos, u.pos) - Sim.dist(y.pos, u.pos))[0];
           const v = (33.48 + (325 - 33.48) * Math.min(1, u.n * .25 / 4)) / 150 * .25;
-          if (q) { const dx = q.pos[0]! - u.pos[0], dy = q.pos[1]! - u.pos[1], Lh = DMath.hypot(dx, dy) || 1, d = Math.min(Lh, v); u.pos = [u.pos[0] + dx / Lh * d, u.pos[1] + dy / Lh * d]; }
-          foesOf(g, a).filter((x: any) => Sim.dist(x.pos, u.pos) < 2).forEach((x: any) => K.add(g, x, 'ms', -.25, .5, a, { id: 'thrall' }));
+          if (q) { const dx = q.pos[0] - u.pos[0]!, dy = q.pos[1] - u.pos[1]!, Lh = DMath.hypot(dx, dy) || 1, d = Math.min(Lh, v); u.pos = [u.pos[0]! + dx / Lh * d, u.pos[1]! + dy / Lh * d]; }
+          foesOf(g, a).filter((x) => Sim.dist(x.pos, u.pos) < 2).forEach((x) => K.add(g, x, 'ms', -.25, .5, a, { id: 'thrall' }));
         }
         if (u.n < 16) return step();
-        const A = K.stat(a); foesOf(g, a).filter((x: any) => Sim.dist(x.pos, u.pos) < 2).forEach((x: any) => K.hurt(g, a, x, { m: L(a, 120, 520) + .5 * A.ap }, fOf(g, x), 'skill:P'));
+        const A = K.stat(a); foesOf(g, a).filter((x) => Sim.dist(x.pos, u.pos) < 2).forEach((x) => K.hurt(g, a, x, { m: L(a, 120, 520) + .5 * A.ap }, fOf(g, x), 'skill:P'));
       });
       step();
     };
     K.def('Lissandra', {
-      P: { tick(g: Game, a: any) {
+      P: { tick(g: Game, a: MatchPlayer) {
         const k = K.st(a), seen = k.thr ||= new Set(), t = g.t, fresh = k.thrT != null && t - k.thrT < 1.5; k.thrT = t;   // 리산드라가 죽어 있던 사이의 죽음은 넘긴다
         for (const v of g.pl) { if (v.side === a.side) continue; if (!v.dead) { seen.delete(v); continue; } if (seen.has(v)) continue; seen.add(v); if (fresh && Sim.dist(v.pos, a.pos) < 1200 / 150) thrall(g, a, v.pos); }
       } },
-      Q: { shape: 'line', r: 825, w: 150, spd: 2200, ct: .25, fx: [{ dmg: 'Q' }, { call(g: Game, c: any, q: any) { K.add(g, q, 'ms', -RK(c.a, 'Q', [.2, .24, .28, .32, .36]), 1.5, c.a, { id: 'lisQ' }); } }] },
+      Q: { shape: 'line', r: 825, w: 150, spd: 2200, ct: .25, fx: [{ dmg: 'Q' }, { call(g: Game, c: any, q: MatchPlayer) { K.add(g, q, 'ms', -RK(c.a, 'Q', [.2, .24, .28, .32, .36])!, 1.5, c.a, { id: 'lisQ' }); } }] },
       W: { shape: 'self', rad: 275, hit: 'sure', fx: [{ dmg: 'W' }, { cc: 'root', dur: 1.45 }] },
       E: { win: 1.5, stages: [
         { shape: 'line', r: 1050, w: 250, spd: 1200, ct: .25, fx: [{ dmg: 'E' }],
           self: [{ call(g: Game, c: any) { const a = c.a, dx = c.to[0] - a.pos[0], dy = c.to[1] - a.pos[1], Lh = DMath.hypot(dx, dy) || 1; K.st(a).claw = { from: [...a.pos], dx: dx / Lh * 7, dy: dy / Lh * 7, t0: K.t(g) }; } }] },
         { shape: 'self', kind: 'self', hit: 'sure', fx: [], free: 1,
           self: [{ call(g: Game, c: any) { const p = clawAt(c.a, K.t(g)); if (p) Sim3.move(g, c.a, p); K.st(c.a).claw = null; } }],
-          when(g: Game, f: any, a: any, foes: any, us: any) { const p = clawAt(a, K.t(g)); if (!p || a.hp < .45) return null; const t = K.t(g), up = (k: any) => (a.cd2[k] || 0) <= t; const tg = foes.find((q: any) => Sim.dist(q.pos, p) < 2.5); if (!tg || !(up('W') || (a.lvl >= 6 && up('R')))) return null; return { v: .3 + (Sim.isCarry(tg) ? .1 : 0), tg: a, to: p }; } },
+          when(g: Game, f: Fight, a: MatchPlayer, foes: MatchPlayer[], us: MatchPlayer[]) { const p = clawAt(a, K.t(g)); if (!p || a.hp < .45) return null; const t = K.t(g), up = (k: string) => (a.cd2[k] || 0) <= t; const tg = foes.find((q: MatchPlayer) => Sim.dist(q.pos, p) < 2.5); if (!tg || !(up('W') || (a.lvl >= 6 && up('R')))) return null; return { v: .3 + (Sim.isCarry(tg) ? .1 : 0), tg: a, to: p }; } },
       ] },
       R: { modes: {
         foe: { shape: 'target', r: 550, hit: 'sure', ct: .375,
-          hits(a: any, to: any, tg: any, foes: any) { return D(tg, a) < 550 / 150 + 1.3 ? [tg, ...foes.filter((q: any) => q !== tg && Sim.dist(q.pos, tg.pos) < 550 / 150 * .7)] : []; },
-          fx: [{ cc: 'stun', dur: 1.5, if: (g: Game, c: any, q: any) => q === c.tg }, { dmg: 'R' }, { call(g: Game, c: any, q: any) { K.add(g, q, 'ms', -RK(c.a, 'R', [.45, .6, .75]), 2, c.a, { id: 'lisR' }); } }],
-          bonus(g: Game, a: any, tg: any) { return Sim.isCarry(tg) ? .1 : 0; } },
+          hits(a: MatchPlayer, to: number[], tg: MatchPlayer, foes: MatchPlayer[]) { return D(tg, a) < 550 / 150 + 1.3 ? [tg, ...foes.filter((q: MatchPlayer) => q !== tg && Sim.dist(q.pos, tg.pos) < 550 / 150 * .7)] : []; },
+          fx: [{ cc: 'stun', dur: 1.5, if: (g: Game, c: any, q: MatchPlayer) => q === c.tg }, { dmg: 'R' }, { call(g: Game, c: any, q: MatchPlayer) { K.add(g, q, 'ms', -RK(c.a, 'R', [.45, .6, .75])!, 2, c.a, { id: 'lisR' }); } }],
+          bonus(g: Game, a: MatchPlayer, tg: MatchPlayer) { return Sim.isCarry(tg) ? .1 : 0; } },
         self: { shape: 'self', kind: 'self', use: ['save'], saveHp: .3,
           self: [{ buff: 'stasis', v: 1, dur: 2.5 }, { call(g: Game, c: any) { const a = c.a, A = K.stat(a), mh = 1 - a.hp; a.castUntil = Math.max(a.castUntil || 0, K.t(g) + 2.5);
-            const h = (RK(a, 'R', [100, 150, 200]) + .55 * A.ap) * (1 + Math.min(1, mh)); for (let i = 1; i <= 10; i++) K.later(g, K.t(g) + i * .25, () => { if (!a.dead) Sim3.heal(g, a, h / 10); });
-            foesOf(g, a).filter((q: any) => D(q, a) < 550 / 150 * .7).forEach((q: any) => { hurtX(g, a, q, 'R', 'R'); K.add(g, q, 'ms', -RK(a, 'R', [.45, .6, .75]), 2, a, { id: 'lisR' }); }); } }] },
+            const h = (RK(a, 'R', [100, 150, 200])! + .55 * A.ap) * (1 + Math.min(1, mh)); for (let i = 1; i <= 10; i++) K.later(g, K.t(g) + i * .25, () => { if (!a.dead) Sim3.heal(g, a, h / 10); });
+            foesOf(g, a).filter((q) => D(q, a) < 550 / 150 * .7).forEach((q) => { hurtX(g, a, q, 'R', 'R'); K.add(g, q, 'ms', -RK(a, 'R', [.45, .6, .75])!, 2, a, { id: 'lisR' }); }); } }] },
       } },
     });
 
@@ -866,8 +866,8 @@ export const install = (env: Dict) => {
       dm: { Q: { t: 'p', b: [90, 135, 180, 225, 270], r: [[[105], 'bad']] }, W: { t: 'p', b: [40, 60, 80, 100, 120], r: [[[50], 'bad']] }, R: { t: 'p', b: [150, 225, 300], r: [[[100], 'bad']] },
         E: { t: 'p', b: [60, 90, 120, 150, 180], r: [[[60], 'bad']] } },
       P: {
-        hit(g: Game, a: any, v: any, ctx: any) { ctx.r.m += (L(a, 10, 50) + .1 * ctx.A.bonusAD) * (2 - v.hp) + 10 * stkN(a, 'seal'); if (K.mark(v, 'lockQ', a)) { K.takeMark(v, 'lockQ', a); const d = K.amt(a, 'Q', v); if (d) ctx.r.p += d.p * .3; } },
-        take(g: Game, src: any, v: any, ctx: any) { const k = K.st(v); if (K.is(v, 'lockW', K.t(g))) k.wTaken = (k.wTaken || 0) + ctx.fr; },
+        hit(g: Game, a: MatchPlayer, v: MatchPlayer, ctx: any) { ctx.r.m += (L(a, 10, 50) + .1 * ctx.A.bonusAD) * (2 - v.hp) + 10 * stkN(a, 'seal'); if (K.mark(v, 'lockQ', a)) { K.takeMark(v, 'lockQ', a); const d = K.amt(a, 'Q', v); if (d) ctx.r.p += d.p * .3; } },
+        take(g: Game, src: MatchPlayer, v: MatchPlayer, ctx: any) { const k = K.st(v); if (K.is(v, 'lockW', K.t(g))) k.wTaken = (k.wTaken || 0) + ctx.fr; },
       },
       Q: { shape: 'line', r: 900, w: 100, spd: 1600, ct: .25, fx: [{ dmg: 'Q' }, { mark: 'lockQ', n: 1, max: 1, dur: 4 }] },
       W: { shape: 'self', kind: 'self', use: ['onFight'], v: .35,
@@ -877,30 +877,30 @@ export const install = (env: Dict) => {
       E: { shape: 'target', r: 600, hit: 'sure', kind: 'dash', self: [{ dash: 'target', d: 600 / 150, gap: .6 }, atkReset], fx: [{ dmg: 'E' }] },
       R: { shape: 'line', r: 1000, w: 160, spd: 1600, ct: .25,
         fx: [{ dmg: 'R' }, { cc: 'root', dur: 1 }, { execute: .15 }],
-        after: [{ call(g: Game, c: any) { const n = c.hits.filter((q: any) => q.dead).length; if (n) K.addStk(g, c.a, 'seal', n); } }],
-        bonus(g: Game, a: any, tg: any) { return tg.hp < .35 ? .15 : 0; } },
+        after: [{ call(g: Game, c: any) { const n = c.hits.filter((q: MatchPlayer) => q.dead).length; if (n) K.addStk(g, c.a, 'seal', n); } }],
+        bonus(g: Game, a: MatchPlayer, tg: MatchPlayer) { return tg.hp < .35 ? .15 : 0; } },
     });
 
     // 루시안: 패시브 빛의 사수(스킬 뒤 다음 평타 두 발 · E 재사용 대기 감소) · 경계(묶인 적이면 추가 마법) · Q 관통 광선 · W 십자 폭발(표식 → 이속) · E 돌진(평타 초기화) · R 3초 난사
     K.def('Lucian', {
       dm: { R: { t: 'p', b: [15, 30, 45], r: [[[25], 'ad'], [[15], 'ap']] } },   // 한 발
       P: {
-        cast(g: Game, a: any) { K.st(a).ls = K.t(g) + 3.5; },
-        hit(g: Game, a: any, v: any, ctx: any) {
+        cast(g: Game, a: MatchPlayer) { K.st(a).ls = K.t(g) + 3.5; },
+        hit(g: Game, a: MatchPlayer, v: MatchPlayer, ctx: any) {
           const k = K.st(a), t = K.t(g), A = ctx.A;
           if (k.ls > t) { k.ls = 0; ctx.r.p += A.ad * (a.lvl >= 13 ? .6 : a.lvl >= 7 ? .55 : .5) * (ctx.crit ? 1 + A.critX : 1); if ((a.cd2.E || 0) > t) a.cd2.E = Math.max(t, a.cd2.E - 4); if ((v.cc || 0) > t) ctx.r.m += 2 * (15 + .2 * A.ad); }
           if (K.mark(v, 'lucW', a)) K.add(g, a, 'ms', .2, 1, a, { id: 'lucW' });
         },
       },
       Q: { shape: 'target', r: 500, hit: 'sure', ct: .3,
-        hits(a: any, to: any, tg: any, foes: any) { if (D(tg, a) > 500 / 150 + 1.3) return []; return lineHits(a, tg.pos, 900, 120, foes); }, fx: [{ dmg: 'Q' }] },
+        hits(a: MatchPlayer, to: number[], tg: MatchPlayer, foes: MatchPlayer[]) { if (D(tg, a) > 500 / 150 + 1.3) return []; return lineHits(a, tg.pos, 900, 120, foes); }, fx: [{ dmg: 'Q' }] },
       W: { shape: 'line', r: 900, w: 110, spd: 1600, stop: 1, ct: .25,
-        hits(a: any, to: any, tg: any, foes: any) { const h = lineHits(a, to, 900, 110, foes)[0]; return h ? foes.filter((q: any) => Sim.dist(q.pos, h.pos) < 1.6) : []; },
+        hits(a: MatchPlayer, to: number[], tg: MatchPlayer, foes: MatchPlayer[]) { const h = lineHits(a, to, 900, 110, foes)[0]; return h ? foes.filter((q: MatchPlayer) => Sim.dist(q.pos, h.pos) < 1.6) : []; },
         fx: [{ dmg: 'W' }, { mark: 'lucW', n: 1, max: 1, dur: 6 }] },
       // E 끈질긴 추격: 멀면 다가가고, 가까우면 옆 · 뒤로 (평타 초기화 → 빛의 사수)
       E: { shape: 'target', r: 425, hit: 'sure', kind: 'dash', fx: [],
         self: [{ call(g: Game, c: any) { const a = c.a, tg = c.tg; if (tg && D(tg, a) > a.rng - .3) Sim3.moveToward(g, a, tg.pos, Math.min(425 / 150, D(tg, a) - a.rng + 1)); else K.dash(g, a, { dash: 'away', d: 425 / 150 }, c); } }, atkReset],
-        when(g: Game, f: any, a: any, foes: any) { const tg = foes.filter((q: any) => D(q, a) < a.rng + 425 / 150).sort((x: any, y: any) => x.hp - y.hp)[0]; if (!tg) return null; const melee = foes.some((q: any) => q.rng < 5 && D(q, a) < 2.5); return { v: .2 + (melee ? .12 : 0) + (D(tg, a) > a.rng ? .08 : 0), tg, to: [...tg.pos] }; } },
+        when(g: Game, f: Fight, a: MatchPlayer, foes: MatchPlayer[]) { const tg = foes.filter((q: MatchPlayer) => D(q, a) < a.rng + 425 / 150).sort((x: MatchPlayer, y: MatchPlayer) => x.hp - y.hp)[0]; if (!tg) return null; const melee = foes.some((q: MatchPlayer) => q.rng < 5 && D(q, a) < 2.5); return { v: .2 + (melee ? .12 : 0) + (D(tg, a) > a.rng ? .08 : 0), tg, to: [...tg.pos] }; } },
       // R 정화: 3초 채널, 첫 대상에게 22발(+ 치명타 4%마다 1발) → 0.25초에 약 2발
       R: { shape: 'line', r: 1200, w: 110, spd: 2800, stop: 1, chan: 3, every: .25, fx: [],
         tick: [{ dmg: 'R', x: 2, xf: (g: Game, c: any) => (22 + Math.floor(K.stat(c.a).crit * 25)) / 24 }] },
@@ -909,15 +909,15 @@ export const install = (env: Dict) => {
     // 럭스: 깨달음 표식(스킬 → 평타 · R이 터뜨림) · Q 빛의 속박(둘까지 2초 속박) · W 프리즘 보호막(갔다 오며 두 번) · E 광휘 특이점(둔화 지대 → 터뜨림) · R 최후의 섬광(맵 단위 직선)
     //  E: 날아가(1200/초) 떨어진 뒤 5초 동안 안의 적을 둔화(25~45%, 나가도 1초) → 다시 써서 터뜨린다: 안에 적이 있으면 바로(반응 0.25초), 없으면 5초 끝에 저절로
     const luxM = { mark: 'lux', n: 1, max: 1, dur: 6 };
-    const luxPop = { call(g: Game, c: any, q: any) { if (!K.mark(q, 'lux', c.a)) return; K.takeMark(q, 'lux', c.a); K.hurt(g, c.a, q, { m: L(c.a, 30, 200) + .3 * K.stat(c.a).ap }, fOf(g, q), 'skill:P'); } };
+    const luxPop = { call(g: Game, c: any, q: MatchPlayer) { if (!K.mark(q, 'lux', c.a)) return; K.takeMark(q, 'lux', c.a); K.hurt(g, c.a, q, { m: L(c.a, 30, 200) + .3 * K.stat(c.a).ap }, fOf(g, q), 'skill:P'); } };
     const luxW = { b: [40, 55, 70, 85, 100], r: [[[40], 'ap']] };
     function luxE(g: Game, c: any) {
       const a = c.a, at = [...c.to], t0 = K.t(g), land = t0 + Math.ceil(Sim.dist(a.pos, at) * 150 / 1200 / .25) * .25, R = 310 / 150 + .8, sl = RK(a, 'E', [.25, .3, .35, .4, .45]);
-      const inside = () => foesOf(g, a).filter((q: any) => Sim.dist(q.pos, at) < R && !K.untargetable(q, K.t(g)));
-      const boom = () => inside().forEach((q: any) => { hurtX(g, a, q, 'E', 'E'); K.add(g, q, 'ms', -sl, 1, a, { id: 'luxE' }); K.addMark(g, a, q, 'lux', 1, 1, 6); });
+      const inside = () => foesOf(g, a).filter((q) => Sim.dist(q.pos, at) < R && !K.untargetable(q, K.t(g)));
+      const boom = () => inside().forEach((q) => { hurtX(g, a, q, 'E', 'E'); K.add(g, q, 'ms', -sl!, 1, a, { id: 'luxE' }); K.addMark(g, a, q, 'lux', 1, 1, 6); });
       let seen: any = null;   // 처음 적이 안에 보인 시각 → 0.25초 뒤 터뜨린다 (싸움 밖에서 큐가 늦게 돌아도 시각으로 본다)
-      const step: any = (at2: any) => K.later(g, at2, () => {
-        const t = K.t(g), L2 = inside(); L2.forEach((q: any) => K.add(g, q, 'ms', -sl, 1.25, a, { id: 'luxE' }));
+      const step: any = (at2: number) => K.later(g, at2, () => {
+        const t = K.t(g), L2 = inside(); L2.forEach((q) => K.add(g, q, 'ms', -sl!, 1.25, a, { id: 'luxE' }));
         if (L2.length && seen == null) seen = t;
         if ((seen != null && t - seen >= .25 - 1e-6 && L2.length) || t >= land + 5 - 1e-6) return boom();
         if (seen != null && !L2.length) seen = null;
@@ -926,20 +926,20 @@ export const install = (env: Dict) => {
       step(land);
     }
     K.def('Lux', {
-      P: { hit(g: Game, a: any, v: any, ctx: any) { if (!K.mark(v, 'lux', a)) return; K.takeMark(v, 'lux', a); ctx.r.m += L(a, 30, 200) + .3 * ctx.A.ap; } },
+      P: { hit(g: Game, a: MatchPlayer, v: MatchPlayer, ctx: any) { if (!K.mark(v, 'lux', a)) return; K.takeMark(v, 'lux', a); ctx.r.m += L(a, 30, 200) + .3 * ctx.A.ap; } },
       Q: { shape: 'line', r: 1175, w: 140, spd: 1200, ct: .25,
-        hits(a: any, to: any, tg: any, foes: any) { return lineHits(a, to, 1175, 140, foes).slice(0, 2); },
+        hits(a: MatchPlayer, to: number[], tg: MatchPlayer, foes: MatchPlayer[]) { return lineHits(a, to, 1175, 140, foes).slice(0, 2); },
         fx: [{ dmg: 'Q' }, { cc: 'root', dur: 2 }, luxM] },
       W: { shape: 'ally', r: 1150, hit: 'sure', kind: 'ally', to: 'ally', ct: .25,
         self: [{ shield: luxW, rk: 'W', x: 2, dur: 2.5, to: 'ally' }, { shield: luxW, rk: 'W', x: 2, dur: 2.5, if: (g: Game, c: any) => c.ally && c.ally !== c.a },
-          { call(g: Game, c: any) { const al = c.ally; if (!al || al === c.a) return; Sim.alive(g, c.a.side).filter((x: any) => x !== al && x !== c.a && Sim3.seg(c.a.pos, al.pos, x.pos) < 1.3).forEach((x: any) => Sim3.addShield(g, x, K.healAmt(c.a, luxW, x, 'W') * 2 / CStats.now(x).maxHP, 2.5)); } }] },
+          { call(g: Game, c: any) { const al = c.ally; if (!al || al === c.a) return; Sim.alive(g, c.a.side).filter((x: MatchPlayer) => x !== al && x !== c.a && Sim3.seg(c.a.pos, al.pos, x.pos) < 1.3).forEach((x: MatchPlayer) => Sim3.addShield(g, x, K.healAmt(c.a, luxW, x, 'W') * 2 / CStats.now(x).maxHP, 2.5)); } }] },
       E: { shape: 'circle', r: 1100, rad: 310, spd: 1200, ct: .25, fx: [],
         self: [{ call(g: Game, c: any) { luxE(g, c); } }],
-        dmgEst(g: Game, a: any, q: any) { return Sim3.frac(a, q, K.amt(a, 'E', q)) * .9; } },
+        dmgEst(g: Game, a: MatchPlayer, q: MatchPlayer) { return Sim3.frac(a, q, K.amt(a, 'E', q)) * .9; } },
       // R 최후의 섬광: 1초 뒤 3340유닛 직선. 표식을 터뜨리고 다시 묻힌다. 싸움 밖에서는 엔진 전역 궁 판단(globalUlts)이 쓴다
       R: { shape: 'line', r: 3340, w: 200, ct: 1,
         fx: [luxPop, { dmg: 'R' }, luxM],
-        dmgEst(g: Game, a: any, q: any) { return K.mark(q, 'lux', a) ? Sim3.frac(a, q, { m: L(a, 30, 200) + .3 * K.stat(a).ap }) : 0; } },
+        dmgEst(g: Game, a: MatchPlayer, q: MatchPlayer) { return K.mark(q, 'lux', a) ? Sim3.frac(a, q, { m: L(a, 30, 200) + .3 * K.stat(a).ap }) : 0; } },
     });
   })();
 };
