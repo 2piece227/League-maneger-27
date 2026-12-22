@@ -4,6 +4,7 @@
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
+import { openCoachContract, openCoachRenewal, openNegotiation } from '../ui/react';
 let $: any = {};
 export const ENV = ['$', '$$', 'App', 'Awards', 'Bonus', 'Clock', 'Club', 'Contract', 'Deal', 'Engine', 'Fame', 'Fin', 'Fmt', 'G', 'Inbox', 'Life', 'Market', 'Persona', 'Player', 'Prospect', 'Rel', 'Roster', 'Router', 'Schedule', 'Season', 'Sim', 'Squad', 'Store', 'Trade', 'Transfer', 'UI', 'World'] as const;
 export function link(env: any) { $ = env; flags.neg = true; }
@@ -147,88 +148,52 @@ export const Neg: Dict = {
   open(pid: any, mode: any = 'renew') {
     const hit = $.Player.find(pid); if (!hit) return;
     const { p, t } = hit;
-    if (!$.Contract.agent(p) && mode !== 'transfer') return this.sheet(pid, mode);   // 1군 · OVR 75 이상은 에이전트 (js/contract.js agent). 바이아웃 영입은 2군 · 아카데미 선수라도 에이전트와 개인 조건부터
+    if (p.role === 'COACH') return mode === 'renew' && $.Player.isMine(t) ? this.renewCoach(p, t) : this.sheet(p, t, mode);
+    if ($.App.state.unemployed) { $.UI.toast('무직 상태에서는 구단 업무를 볼 수 없습니다. 커리어 › 다른 팀 보기에서 새 팀을 구하세요.', 3500); return; }
     const no = this.can(p, mode); if (no) { $.UI.toast(no, 3200); return; }
-    const S = this.session(p, mode), A = this.agent(p), my = $.Roster.team();
-    const cur = !p.free ? $.Contract.of(p, t) : null;
-    document.querySelectorAll('.ng-back').forEach((x: any) => x.remove());
-    const back = document.createElement('div');
-    back.className = 'ng-back';
-    const opts = (o: any, v: any) => Object.entries(o).map(([k, l]: any) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('');
-    const room = () => $.Club.wageRoom(my) + (mode === 'renew' && cur ? cur.salary : 0);
-    back.innerHTML = `
-      <div class="ng" role="dialog" aria-modal="true">
-        <button class="pp-x" aria-label="닫기">×</button>
-        <aside class="ng-side" style="--c:${t.color || '#555'}">
-          ${$.G.face(p, 'ng-ph')}
-          <b class="ng-name">${$.G.ovr(p, 'lg')}${$.UI.esc(p.name)}</b>
-          <span class="ng-sub">${$.G.pos(p.role, true)} · ${p.age || '-'}세 · ${$.UI.esc(t.short)}</span>
-          <dl class="cr-dl">
-            <dt>현재 계약</dt><dd>${cur ? `${$.Player.money(cur.salary)} · ${$.Contract.label(cur)}` : '없음 (FA)'}</dd>
-            <dt>에이전트</dt><dd>${$.UI.esc(A.name)} <small>${$.UI.esc(A.agency)}</small></dd>
-            <dt>성향</dt><dd>${this.KIND[A.kind][0]}</dd>
-            <dt>연봉 여유</dt><dd class="ng-room"></dd>
-            ${my.league === 'LCK' ? '<dt>균형 지출 부담금</dt><dd class="ng-tax"></dd>' : ''}
-          </dl>
-          <div class="ng-pat"><span>인내심</span><div class="ng-pbar"></div></div>
-        </aside>
-        <section class="ng-main">
-          <div class="ng-head">${(({ renew: '재계약 협상', fa: 'FA 계약 협상', transfer: `바이아웃 영입 · 개인 조건 협상 <small>합의하면 바이아웃 ${$.Player.money(($.Transfer.open$(p.id) || {}).fee || 0)} 원 지급</small>` }) as Dict)[mode]} <small>${$.UI.esc(my.name)}</small></div>
-          <div class="ng-log"></div>
-          <div class="ng-qs"></div>
-          <form class="ng-form" novalidate>
-            <label><span>연봉 (억 원)</span><input name="salary" type="number" step="any" min="0.1"></label>
-            <label><span>보장 기간${typeof $.Life !== 'undefined' && $.Life.maxYears(p) != null && $.Life.maxYears(p) <= 3 ? ` <small>입대 기한까지 최대 ${Math.max(1, $.Life.maxYears(p))}년</small>` : ''}</span><select name="years">${[1, 2, 3].filter((y: any) => y === 1 || typeof $.Life === 'undefined' || $.Life.maxYears(p) == null || y <= $.Life.maxYears(p)).map((y: any) => `<option value="${y}">${y}년</option>`).join('')}</select></label>
-            <label><span>+1년 연장 옵션</span><select name="option"><option value="">없음</option><option value="player">+1년 · 선수가 결정</option><option value="team">+1년 · 구단이 결정</option></select></label>
-            <div class="ng-term"><span>계약 형태</span><b></b></div>
-            <label><span>계약금 (억 원)</span><input name="signing" type="number" step="any" min="0" value="0"></label>
-            <label><span>역할 약속</span><select name="promise">${opts($.Contract.PROMISE, 'none')}</select></label>
-            <label><span>계약 종류</span><select name="core"><option value="1">핵심 플랜 · 바이아웃 없음</option><option value="0">로테이션 · 바이아웃 조항</option>${typeof $.Prospect !== 'undefined' && mode === 'renew' && $.Prospect.can(p) ? '<option value="2">유망주 보호 · 고액 바이아웃 (요구 연봉 +10%)</option>' : ''}</select></label>
-            <label class="ng-bo"><span>바이아웃 (억 원) <small>낮을수록 선수가 좋아합니다</small></span><input name="buyout" type="number" step="any" min="0.5"></label>
-            <div class="ng-bonus"><span>성과 보너스</span>${Object.entries($.Contract.BONUS).map(([k, l]: any) => `<label title="조건을 이루면 그해 연봉의 이 비율을 보너스로 지급합니다"><input type="checkbox" name="bonus" value="${k}"> ${typeof $.Bonus !== 'undefined' ? $.Bonus.label(k) : l}</label>`).join('')}</div>
-            <div class="ng-act"><button type="button" class="btn-ghost ng-quit">협상 종료</button><button type="submit" class="btn-primary ng-send">제안 보내기</button></div>
-          </form>
-        </section>
-      </div>`;
-    document.body.appendChild(back);
-    const f = $.$('.ng-form', back);
-    // 휴대폰: 버튼 줄을 창 맨 아래로 (입력 칸 안에 있으면 그 칸이 보일 때만 아래에 붙는다)
-    if (matchMedia('(max-width: 760px)').matches) { f.id = 'ng-form-live'; const act = $.$('.ng-act', back); act.querySelector('.ng-send').setAttribute('form', 'ng-form-live'); act.classList.add('ng-act-bottom'); back.querySelector('.ng')!.appendChild(act); }
-    f.salary.value = ((S.deal || S.bid) ? (S.deal || S.bid).salary : S.ask).toFixed(1);
-    f.years.value = String(this.wants(p).years);
-    { const sug = $.Contract.boSuggest(p, my, { salary: +f.salary.value || 1, end: $.Contract.addYears($.Contract.seasonEnd(my), +f.years.value || 1) }), prev = S.deal || S.bid;
-      const starterHere = !my.players.some((x: any) => x !== p && x.role === p.role && !x.sub && $.Contract.score(x, my) > $.Contract.score(p, my) + 2);
-      f.core.value = prev ? (prev.prot && f.core.querySelector('[value="2"]') ? '2' : prev.core === false ? '0' : '1') : starterHere ? '1' : '0'; f.buyout.value = String(prev && prev.buyout || sug); }
-    const close = () => { back.remove(); document.removeEventListener('keydown', onKey); $.Router.go($.Router.current()); };
-    const onKey = (e: any) => { if (e.key === 'Escape') close(); };
-    document.addEventListener('keydown', onKey);
-    const draw = () => {
-      $.$('.ng-log', back).innerHTML = S.log.map((m: any) => `<div class="ng-msg ${m.who}"><b>${m.who === 'me' ? '나' : $.UI.esc(A.name)}</b><p>${$.UI.esc(m.text).replace(/\n/g, '<br>')}</p></div>`).join('');
-      $.$('.ng-log', back).scrollTop = 1e6;
-      $.$('.ng-pbar', back).innerHTML = Array.from({ length: S.max }, (_: any, i: any) => `<i class="${i < S.patience ? 'on' : ''}"></i>`).join('');
-      $.$('.ng-term b', back).textContent = $.Contract.term(+f.years.value, f.option.value || null);
-      { const bo = $.$('.ng-bo', back); if (bo) bo.style.display = f.core.value !== '0' ? 'none' : ''; }
-      const rm = room(), off = +f.salary.value || 0;
-      const tx = $.$('.ng-tax', back); if (tx) { const a = $.Club.tax(my), b = $.Club.tax(my, { pid: p.id, salary: off }); tx.innerHTML = `${$.Player.money(b.tax)} <small>${b.tax > a.tax ? `+${$.Player.money(b.tax - a.tax)}` : '변화 없음'}</small>`; }
-      $.$('.ng-room', back).innerHTML = `<span class="${rm - off < 0 ? 'warn' : ''}">${rm - off >= 0 ? '' : '−'}${$.Player.money(Math.abs(rm - off))}</span> <small>제안 후</small>`;
-      const over = S.done || S.cool;
-      $.$('.ng-qs', back).innerHTML = S.pending ? `<small class="ng-hold">검토 중 · ${$.Fmt.dayLabel($.Market.deadline(p))} 결정 — 조건을 올려 다시 제안할 수 있습니다</small>` : over ? (this.held(S) ? `<button class="btn-primary ng-sign">계약서에 사인</button><small class="ng-hold">${S.hold.replace(/-/g, '.')}까지 사인하지 않으면 합의가 무효가 됩니다</small>` : '') : this.QUESTIONS.filter(([k]: any) => !S.asked[k]).map(([k, l]: any) => `<button class="btn-ghost btn-sm" data-q="${k}">${l}</button>`).join('');
-      $.$$('input,select,button', f).forEach((x: any) => { if (!x.classList.contains('ng-quit')) x.disabled = !!over; });
-      { const sd = $.$('.ng-send', back); if (sd) sd.disabled = !!over; }
-      $.$$('[data-q]', back).forEach((b: any) => b.onclick = () => { this.answer(p, S, b.dataset.q); draw(); });
-      const sign = $.$('.ng-sign', back); if (sign) sign.onclick = () => { if (this.finish(p, t, S, mode)) close(); else draw(); };
-    };
-    f.oninput = draw;
-    f.onsubmit = (e: any) => {
-      e.preventDefault();
-      const core = f.core.value === '1', prot = f.core.value === '2', o: Dict = { prot, salary: $.Contract.r1(+f.salary.value || 0), years: +f.years.value, option: f.option.value || null, signing: $.Contract.r1(+f.signing.value || 0), promise: f.promise.value, core, buyout: core || prot ? null : (+f.buyout.value || null), bonus: $.$$('[name=bonus]:checked', f).map((x: any) => x.value) };
-      if (o.salary <= 0) { $.UI.toast('연봉을 입력하세요'); return; }
-      this.offer(p, S, o); draw();
-    };
-    $.$('.ng-quit', back).onclick = close;
-    back.addEventListener('click', (e: any) => { if (e.target === back || e.target.closest('.pp-x')) close(); });
-    draw();
+    this.table(p, t, mode);
   },
+  table(p: any, t: any, mode: any) { const S = this.session(p, mode); openNegotiation(this, p, t, mode, S, this.start(p, mode, S)); },
+
+  // ---------- 협상 테이블의 계산 (화면: ui/react/screens/Negotiation.tsx) ----------
+  // 처음 보이는 우리 제안과 고를 수 있는 폭. 이어 하는 협상이면 지난 제안 그대로
+  start(p: any, mode: any, S: any) {
+    const W = this.wants(p), my = $.Roster.team(), prev = S.deal || S.bid, life = $.Life.maxYears(p);
+    const maxY = life != null ? Math.max(1, Math.min(3, life)) : 3, canProt = mode === 'renew' && $.Prospect.can(p);
+    const canCore = p.free || mode !== 'renew' || (p.level || 'first') === 'first';   // 핵심 플랜은 1군 선수만 (0.4.0: 2군 · 아카데미에 핵심 플랜을 걸어 바이아웃을 막는 꼼수 — 2군 유망주는 유망주 보호로)
+    const starterHere = !my.players.some((x: any) => x !== p && x.role === p.role && !x.sub && $.Contract.score(x, my) > $.Contract.score(p, my) + 2);
+    const o = prev ? { ...prev, bonus: [...(prev.bonus || [])] } : { salary: S.ask, years: Math.min(maxY, W.years), option: null, signing: 0, promise: 'none', core: starterHere && $.Contract.tier(p) === 'first', prot: false, buyout: null, bonus: [] };
+    if (o.years > maxY) o.years = maxY;
+    if (this._preProt === p.id && canProt && !prev) { o.prot = true; o.core = false; }   // 계약 현황의 '보호 계약' 버튼으로 열면 유망주 보호를 미리 고른다
+    this._preProt = null;
+    if (!canCore && o.core) o.core = false;
+    if (!o.core && !o.prot && !o.buyout) o.buyout = this.boSuggest(p, o);
+    return { o, maxY, canProt, canCore };
+  },
+  boSuggest(p: any, o: any) { const my = $.Roster.team(); return $.Contract.r1($.Contract.boSuggest(p, my, { salary: o.salary || 1, end: $.Contract.addYears($.Contract.seasonEnd(my), o.years || 1) })); },
+  // 판정에 넣는 모양: 핵심 플랜 · 유망주 보호에는 적어 둔 바이아웃이 없다
+  protRaise() { return $.Prospect.RAISE; },
+  asBid(o: any) { return { ...o, buyout: o.core || o.prot ? null : o.buyout }; },
+  // 조건마다 에이전트 요구에 맞는지 (true · false · 아직 모름 null)
+  fits(p: any, S: any, o: any, maxY: any, cond: any) {
+    const W = this.wants(p);
+    return {
+      salary: o.salary >= this.needSalary(p, S, this.asBid(o)) - .05 && !(cond && cond.salary && o.salary < cond.salary),
+      years: o.years === Math.min(maxY, W.years),
+      option: S.asked.years || S.rounds > 0 ? !((W.opt === 'player' && o.option !== 'player') || (o.option === 'team' && W.opt !== 'any')) : null,
+      promise: !(W.role === 'starter' && W.s >= 65 && o.promise !== 'starter'),
+    };
+  },
+  // 에이전트 반응: [한 마디, 색, 막대 %]
+  mood(p: any, S: any, o: any) {
+    if (S.refused) return ['대화 거절', 'bad', 0];
+    if (S.cool) return ['결렬', 'bad', 0];
+    if (S.done && S.deal) return ['합의', 'good', 100];
+    const R = this.judge(p, S, this.asBid(o)), r = R.u / R.need;
+    return [...(r >= 1 ? ['받아들일 만함', 'good'] : r >= .93 ? ['조금 모자람', 'warn'] : r >= .8 ? ['차이가 큼', 'warn'] : ['어림없음', 'bad']), Math.max(4, Math.min(100, (r - .6) / .4 * 100))];
+  },
+  // 이 선수가 받은 다른 팀 제안 (금액 높은 순)
+  rivalOffers(p: any) { return ($.Market.fa()[p.id] || []).map((x: any) => ({ t: $.App.db.teams.find((y: any) => y.id === x.team), v: $.Contract.r1($.Market.pay(p, x)) })).filter((x: any) => x.t).sort((a: any, b: any) => b.v - a.v); },
 
   // 합의 후 사인 대기: 이 기간에는 다른 팀이 데려가지 않는다. 지나면 합의가 무효
   HOLD: 3,
@@ -282,45 +247,37 @@ export const Neg: Dict = {
     return true;
   },
 
-  // ---------- 2군·아카데미·코치: 계약서 한 장 ----------
-  sheet(pid: any, mode: any) {
+  // ---------- 코칭스태프 ----------
+  // FA 코치 영입: 계약서 한 장. 요구 연봉 이상이면 사인한다
+  sheet(p: any, t: any, mode: any) {
     if ($.App.state.unemployed) { $.UI.toast('무직 상태에서는 구단 업무를 볼 수 없습니다. 커리어 › 다른 팀 보기에서 새 팀을 구하세요.', 3500); return; }
-    const { p, t } = $.Player.find(pid), my = $.Roster.team();
+    const my = $.Roster.team();
     if (mode === 'fa') { const no = this.can(p, mode); if (no) { $.UI.toast(no, 3200); return; } }
-    const tier = p.role === 'COACH' ? 'first' : $.Contract.tier(p);
     const cur = !p.free ? $.Contract.of(p, t) : null;
-    const ask = $.Contract.r1(Math.max($.Contract.pay(p, $.Contract.score(p, t), my.league) * 1.05, cur ? cur.salary : 0));
-    const bid = mode === 'transfer' ? $.Transfer.open$(p.id) : null, coach = p.role === 'COACH';
-    const sug = coach ? 0 : $.Contract.boSuggest(p, my, { salary: ask, end: $.Contract.addYears($.Contract.seasonEnd(my), 2) }), defCore = coach || (tier === 'first' && !p.sub);
-    $.UI.modal({
-      title: `${p.name} — ${mode === 'renew' ? '재계약' : mode === 'transfer' ? '바이아웃 영입' : '계약'} (${coach ? '코칭스태프' : $.Squad.LV[tier] || '1군'})`,
-      body: `<div class="neg">
-        <div class="neg-row"><span>현재 연봉</span><b>${cur ? $.Player.money(cur.salary) + ' 원' : '없음'}</b></div>
-        <div class="neg-row"><span>요구 연봉</span><b>${$.Player.money(ask)} 원</b></div>
-        <label class="field"><span>제시 연봉 (억 원)</span><input class="sh-sal" type="number" step="0.05" min="0.05" value="${ask.toFixed(1)}"></label>
-        <label class="field"><span>계약 기간</span><select class="sh-yrs"><option value="1">1년</option><option value="2" selected>2년</option><option value="3">3년</option></select></label>
-        ${coach ? '' : `<label class="field"><span>계약 종류</span><select class="sh-core"><option value="1" ${defCore ? 'selected' : ''}>핵심 플랜 · 바이아웃 없음</option><option value="0" ${defCore ? '' : 'selected'}>로테이션 · 바이아웃 조항</option>${typeof $.Prospect !== 'undefined' && t.id === my.id && $.Prospect.can(p) ? `<option value="2" ${$.Prospect.st()[p.id] ? 'selected' : ''}>유망주 보호 · 고액 바이아웃 (요구 연봉 +10%)</option>` : ''}</select></label>
-        <label class="field"><span>바이아웃 (억 원)</span><input class="sh-bo" type="number" step="0.5" min="0.5" value="${sug}"></label>`}
-        ${bid ? `<p class="cr-note">계약서에 사인하면 ${$.UI.esc(t.short)}에 바이아웃 ${$.Player.money(bid.fee)} 원을 지급합니다.</p>` : ''}
-        <p class="cr-note">${$.Sim.josa(p.role === 'COACH' ? '코칭스태프' : '2군·아카데미 선수', '은', '는')} 계약서 한 장으로 처리합니다. 요구 연봉 이상이면 사인합니다.</p></div>`,
-      actions: [{ label: '취소' }, {
-        label: '계약서 보내기', primary: true, onClick: (back: any) => {
-          const sal = $.Contract.r1(+$.$('.sh-sal', back).value || 0), yrs = +$.$('.sh-yrs', back).value;
-          const prot = !coach && ($.$('.sh-core', back) || {}).value === '2';   // 유망주 보호: 요구 연봉 +10% (js/prospect.js)
-          const core = coach || (!prot && ($.$('.sh-core', back) || {}).value !== '0'), bo = core || prot ? null : (+($.$('.sh-bo', back) || {}).value || null);
-          if (prot && sal < ask * $.Prospect.RAISE * .97) { $.UI.toast(`${p.name} 측이 유망주 보호 계약이면 ${$.Player.money($.Contract.r1(ask * $.Prospect.RAISE))} 원은 받아야 한다고 합니다.`, 3400); return false; }
-          if (sal < ask * .97 * (bo && bo < sug ? .97 : 1)) { $.UI.toast(`${p.name} 측이 거절했습니다. ${$.Player.money(ask)} 원은 받아야 한다고 합니다.`, 3200); return false; }
-          if (bid) { const bal = typeof $.Fin !== 'undefined' ? $.Fin.bal(my) : 999; if (bid.fee > bal + $.Club.budget(my) * .1) { $.UI.toast(`구단 잔고로는 바이아웃 ${$.Player.money(bid.fee)} 원을 낼 수 없습니다.`, 3500); return false; } if (!confirm(`${t.short}에 바이아웃 ${$.Player.money(bid.fee)} 원을 지급하고 영입을 확정할까요?`)) return false; $.Transfer.complete(p.id); }
-          // 2군 · 아카데미 · 코치 재계약도 1군과 같은 기준 (예전에는 남은 계약 끝에 덧붙어 계속 길어졌다)
-          const end = p.gen ? $.Store.addDays($.Clock.today(), 365 * yrs) : mode === 'renew' ? $.Contract.renewEnd(my, yrs, cur && cur.end) : $.Contract.addYears($.Contract.seasonEnd(my), yrs);
-          if (p.gen) { $.Squad.gen()[p.id].contractEnd = end; $.Squad.apply(); }
-          else $.Contract.sign(p.id, my.id, { salary: sal, end, years: yrs, option: null, bonus: [], core, buyout: bo || (prot ? $.Contract.boSuggest(p, my, { salary: sal, end }) : null) });
-          if (typeof $.Prospect !== 'undefined' && t.id === my.id) { if (prot) { if (!$.Prospect.st()[p.id] && typeof $.Rel !== 'undefined') $.Rel.add(p.id, 3, '유망주 보호 계약'); $.Prospect.lock(p); } else delete $.Prospect.st()[p.id]; }
-          $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} ${mode === 'renew' ? '재계약' : '계약'} 완료`, body: `${$.Sim.josa(p.name, '과', '와')} 연봉 ${$.Player.money(sal)} 원, ${yrs}년 계약을 맺었습니다.${p.gen ? '' : ' 오피셜은 내일 발표됩니다.'}` });
-          if (!p.gen) $.Market.post(mode === 'renew' ? `[오피셜] ${my.short}, ${$.Sim.josa(p.name, '과', '와')} 재계약` : `[오피셜] ${p.name}, ${my.short} 입단`, `${$.Sim.josa(my.name, '이', '가')} ${p.role === 'COACH' ? '코치' : `${$.Squad.LV[tier] || '1군'} ${$.G.ROLE_KO[p.role] || ''}`} ${$.Sim.josa(p.name, '과', '와')} ${yrs}년 계약을 맺었습니다.`, p.id, 1);
-          $.UI.toast('계약을 마쳤습니다'); $.Router.go($.Router.current());
-        },
-      }],
+    const ask = $.Contract.r1(Math.max($.Contract.pay(p, $.Contract.score(p, t), my.league) * 1.05, cur ? cur.salary : 0)), what = mode === 'renew' ? '재계약' : '계약';
+    openCoachContract({ title: `${p.name} — ${what} (코칭스태프)`, now: cur && cur.salary, ask }, (salary: any, yrs: any) => {
+      const sal = $.Contract.r1(salary);
+      if (sal < ask * .97) { $.UI.toast(`${p.name} 측이 거절했습니다. ${$.Player.money(ask)} 원은 받아야 한다고 합니다.`, 3200); return false; }
+      const end = mode === 'renew' ? $.Contract.renewEnd(my, yrs, cur && cur.end) : $.Contract.addYears($.Contract.seasonEnd(my), yrs);
+      $.Contract.sign(p.id, my.id, { salary: sal, end, years: yrs, option: null, bonus: [], core: true, buyout: null });
+      $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} ${what} 완료`, body: `${$.Sim.josa(p.name, '과', '와')} 연봉 ${$.Player.money(sal)} 원, ${yrs}년 계약을 맺었습니다. 오피셜은 내일 발표됩니다.` });
+      $.Market.post(mode === 'renew' ? `[오피셜] ${my.short}, ${$.Sim.josa(p.name, '과', '와')} 재계약` : `[오피셜] ${p.name}, ${my.short} 입단`, `${$.Sim.josa(my.name, '이', '가')} 코치 ${$.Sim.josa(p.name, '과', '와')} ${yrs}년 계약을 맺었습니다.`, p.id, 1);
+      $.UI.toast('계약을 마쳤습니다'); $.Router.go($.Router.current());
+      return true;
+    });
+  },
+  // 우리 코치 재계약: 협상 테이블 모양 (연봉 · 기간만)
+  renewCoach(p: any, t: any) {
+    const my = $.Roster.team(), cur = $.Contract.of(p, t);
+    if ($.App.state.unemployed) { $.UI.toast('무직 상태에서는 구단 업무를 볼 수 없습니다.', 3000); return; }
+    const ask = $.Contract.r1(Math.max($.Contract.pay(p, $.Contract.score(p, t), my.league) * 1.05, cur.salary || 0));
+    openCoachRenewal(p, t, cur, ask, (o: any) => {
+      if (o.salary < ask * .97) { $.UI.toast(`${p.name} 코치가 ${$.Player.money(ask)} 원은 받아야 한다고 합니다.`, 3000); return false; }
+      const end = $.Contract.renewEnd(my, o.years, cur.end);
+      $.Contract.put(p.id, { ...cur, salary: o.salary, end, years: o.years, core: true, buyout: null }, 'renew'); p.contractEnd = end; $.Squad.apply();
+      $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 코치 재계약 완료`, body: `${p.name} 코치와 연봉 ${$.Player.money(o.salary)} 원, ${o.years}년 계약을 맺었습니다. 계약은 ${end.replace(/-/g, '.')}까지입니다.` });
+      $.UI.toast('코치 재계약을 마쳤습니다');
+      return true;
     });
   },
 };
@@ -341,202 +298,6 @@ $.Engine.on((today: any) => {
 });
 $.Engine.ACTS.negSign = (m: any) => { const S = $.Contract.st().neg[m.ctx.pid], hit = $.Player.find(m.ctx.pid); if (S && hit) Neg.finish(hit.p, hit.t, S, S.mode); };
 $.Engine.ACTS.negDrop = (m: any) => { const S = $.Contract.st().neg[m.ctx.pid]; if (S) S.lapsed = true; };
-}
-// js/negotiate2.js 자리
-export function install2() {
-(() => {
-  if (typeof Neg === 'undefined') return;
-  const open0 = Neg.open.bind(Neg);
-  const M = (v: any) => $.Player.money(v), esc = (s: any) => $.UI.esc(String(s ?? ''));
-  const ROLE_ASK: Dict = { starter: '주전 보장', rotation: '로테이션', none: '약속 없음' };
-
-  Neg.open = function (pid: any, mode: any = 'renew') {
-    const hit = $.Player.find(pid); if (!hit) return;
-    const { p, t } = hit;
-    if (p.role === 'COACH') return this.sheet(pid, mode);
-    if ($.App.state.unemployed) { $.UI.toast('무직 상태에서는 구단 업무를 볼 수 없습니다. 커리어 › 다른 팀 보기에서 새 팀을 구하세요.', 3500); return; }
-    const no = this.can(p, mode); if (no) { $.UI.toast(no, 3200); return; }
-    try { return this.table(p, t, mode); } catch (e: any) { console.error('[nego]', e); return open0(pid, mode); }   // 새 화면에 문제가 있으면 예전 창으로
-  };
-
-  Neg.table = function (p: any, t: any, mode: any) {
-    const S = this.session(p, mode), A = this.agent(p), W = this.wants(p), my = $.Roster.team(), K = this.KIND[A.kind];
-    const cur = !p.free ? $.Contract.of(p, t) : null, tier = $.Contract.tier(p);
-    const maxY = typeof $.Life !== 'undefined' && $.Life.maxYears(p) != null ? Math.max(1, Math.min(3, $.Life.maxYears(p))) : 3;
-    const canProt = typeof $.Prospect !== 'undefined' && mode === 'renew' && $.Prospect.can(p);
-    const prev = S.deal || S.bid;
-    const starterHere = !my.players.some((x: any) => x !== p && x.role === p.role && !x.sub && $.Contract.score(x, my) > $.Contract.score(p, my) + 2);
-    // 우리 제안 (화면 상태)
-    const o = prev ? { ...prev, bonus: [...(prev.bonus || [])] } : { salary: S.ask, years: Math.min(maxY, W.years), option: null, signing: 0, promise: 'none', core: starterHere && tier === 'first', prot: false, buyout: null, bonus: [] };
-    if (o.years > maxY) o.years = maxY;
-    const kind = () => o.prot ? 'prot' : o.core ? 'core' : 'rot';
-    const sug = () => $.Contract.r1($.Contract.boSuggest(p, my, { salary: o.salary || 1, end: $.Contract.addYears($.Contract.seasonEnd(my), o.years || 1) }));
-    if (this._preProt === p.id && canProt && !prev) { o.prot = true; o.core = false; }
-    const canCore = p.free || mode !== 'renew' || (p.level || 'first') === 'first';   // 핵심 플랜은 1군 선수만 (0.4.0: 2군 · 아카데미에 핵심 플랜을 걸어 바이아웃을 막는 꼼수 — 2군 유망주는 유망주 보호로)
-    if (!canCore && o.core) { o.core = false; if (!o.prot && !o.buyout) o.buyout = sug(); }   // 계약 현황의 '보호 계약' 버튼으로 열면 유망주 보호를 미리 고른다
-    this._preProt = null;
-    if (!o.core && !o.prot && !o.buyout) o.buyout = sug();
-
-    document.querySelectorAll('.ng-back, .nx-back').forEach((x: any) => x.remove());
-    const back = document.createElement('div'); back.className = 'nx-back';
-    const title = ({ renew: '재계약 협상', fa: 'FA 계약 협상', transfer: '바이아웃 영입 · 개인 조건', pre: '사전 계약 협상' } as Dict)[mode] || '계약 협상';
-    const bid = mode === 'transfer' ? $.Transfer.open$(p.id) : null;
-    const st = mode === 'renew' && typeof $.Persona !== 'undefined' ? $.Persona.stance(p, my) : null;
-    const STK: Dict = { early: ['조기 재계약 의향', 'good'], cond: ['조건부 잔류', 'warn'], market: ['시장 평가 원함', 'warn'], leave: ['떠날 생각', 'bad'], retire: ['은퇴 고민', 'bad'] };
-    back.innerHTML = `
-      <div class="nx" role="dialog" aria-modal="true" style="--c:${t.color || '#3a4a6a'}">
-        <header class="nx-hd">
-          <div class="nx-pl">${$.G.face(p, 'nx-ph')}<div><b>${$.G.ovr(p, 'lg')}${esc(p.name)}</b><span>${$.G.pos(p.role, true)} · ${p.age || '-'}세 · ${esc(p.free ? 'FA' : t.short)} · ${esc($.Squad.LV[tier] || '1군')}</span></div></div>
-          <div class="nx-title"><small>${esc(my.name)}</small><b>${title}</b>${mode === 'pre' && cur ? `<span>${esc(t.short)} 계약이 끝나는 ${esc($.Fmt.dayLabel(cur.end))} 다음 날 합류 · 지금 팀 연봉 ${M(cur.salary)} 원</span>` : bid ? `<span>합의하면 ${esc(t.short)}에 바이아웃 ${M(bid.fee)} 원 지급</span>` : cur ? `<span>현재 ${M(cur.salary)} 원 · ${esc($.Contract.label(cur))}까지 · ${esc($.Contract.clauseText ? $.Contract.clauseText(cur) : '')}</span>` : '<span>현재 계약 없음</span>'}</div>
-          <div class="nx-ag"><i class="nx-av">${esc(A.name.slice(0, 1))}</i><div><b>${esc(A.name)}</b><span>${esc(A.agency)} · <em class="nx-kind ${A.kind}">${K[0]}</em></span></div>
-            <div class="nx-pat"><small>인내심</small><div class="nx-pips"></div></div></div>
-          <button class="nx-x" aria-label="닫기">×</button>
-        </header>
-        <div class="nx-body">
-          <section class="nx-terms">
-            <div class="nx-th"><h3>계약 조건</h3>${st && STK[st.k] ? `<em class="nx-stance ${STK[st.k][1]}" title="${esc(st.why.join(', '))}">${STK[st.k][0]}</em>` : ''}<div class="nx-mood"></div></div>
-            <div class="nx-head"><span>항목</span><span>우리 제안</span><span>에이전트 요구</span></div>
-            <div class="nx-rows"></div>
-            <div class="nx-fin"></div>
-          </section>
-          <section class="nx-talk">
-            <div class="nx-log"></div>
-            <div class="nx-offers"></div>
-            <div class="nx-ctr"></div>
-            <div class="nx-qs"></div>
-            <div class="nx-pitch"></div>
-          </section>
-        </div>
-        <footer class="nx-ft"><div class="nx-note"></div><button class="btn-ghost nx-quit">협상 종료</button><button class="btn-primary nx-send">제안하기</button></footer>
-      </div>`;
-    document.body.appendChild(back);
-    const $b = (s: any) => back.querySelector(s);
-
-    const mul = () => o.prot && typeof $.Prospect !== 'undefined' ? $.Prospect.RAISE : 1;
-    const known = (k: any) => k === 'salary' || k === 'years' || k === 'promise' || S.asked[k === 'option' ? 'years' : k] || (k === 'option' && S.rounds > 0);
-    const reqText: Dict = {
-      salary: () => !S.ask ? '<small>대화가 열리면 알 수 있습니다</small>' : `${M(this.needSalary ? this.needSalary(p, S, { ...o, buyout: o.core || o.prot ? null : o.buyout }) : $.Contract.r1(S.ask * mul()))} 원 <small>지금 조건 기준 · 다른 조건을 맞추면 내려갑니다</small>${st && st.k === 'cond' && st.cond && st.cond.salary ? ` <small>잔류 조건 ${M(st.cond.salary)} 원 이상</small>` : ''}${mul() > 1 ? ' <small>보호 +10%</small>' : ''}`,
-      years: () => `${Math.min(maxY, W.years)}년${maxY < 3 ? ` <small>입대 기한까지 최대 ${maxY}년</small>` : ''}`,
-      option: () => known('option') ? (({ player: '+1년 선수 옵션 원함', any: '상관없음', none: '구단 옵션은 피하고 싶음' }) as Dict)[W.opt] : '<small>기간을 물어보면 알 수 있습니다</small>',
-      promise: () => W.role === 'starter' && W.s >= 65 ? (st && st.cond && st.cond.promise ? '<b class="must">주전 보장 필수</b>' : '주전 보장 원함') : '상관없음',
-      kind: () => '바이아웃이 낮을수록 선호',
-      signing: () => '<small>있으면 연봉 부담을 덜 수 있습니다</small>',
-      bonus: () => '<small>조건을 이루면 연봉의 비율만큼 지급 · 클수록 만족</small>',
-    };
-    const okOf: Dict = {
-      salary: () => (this.needSalary ? o.salary >= this.needSalary(p, S, { ...o, buyout: o.core || o.prot ? null : o.buyout }) - .05 : o.salary + (o.signing || 0) / o.years >= S.ask * mul() * .97) && !(st && st.k === 'cond' && st.cond && st.cond.salary && o.salary < st.cond.salary),
-      years: () => o.years === Math.min(maxY, W.years),
-      option: () => known('option') ? !((W.opt === 'player' && o.option !== 'player') || (o.option === 'team' && W.opt !== 'any')) : null,
-      promise: () => !(W.role === 'starter' && W.s >= 65 && o.promise !== 'starter'),
-    };
-    const seg = (k: any, list: any) => `<div class="nx-seg" data-k="${k}">${list.map(([v, l, dis]: any) => `<button type="button" data-v="${v}" class="${String(o[k] ?? '') === String(v) ? 'on' : ''}" ${dis ? 'disabled' : ''}>${l}</button>`).join('')}</div>`;
-    const num = (k: any, step: any, min: any) => `<div class="nx-num" data-k="${k}"><button type="button" data-d="${-step * 10}">−</button><button type="button" data-d="${-step}">‹</button><input type="number" step="any" min="${min}" value="${(+o[k] || 0).toFixed(1)}"><button type="button" data-d="${step}">›</button><button type="button" data-d="${step * 10}">+</button></div>`;
-    const stars = (k: any) => { if (!S.asked.top) return ''; const v = ({ salary: W.w.money, promise: W.w.play } as Dict)[k]; return v == null ? '' : `<i class="nx-imp" title="선수가 중요하게 보는 정도">${'★'.repeat(v >= .45 ? 3 : v >= .3 ? 2 : 1)}</i>`; };
-    const row = (k: any, label: any, ctl: any) => { const ok = okOf[k] ? okOf[k]() : undefined; return `<div class="nx-row ${ok === true ? 'ok' : ok === false ? 'no' : ''}" data-row="${k}"><div class="nx-k">${label}${stars(k)}</div><div class="nx-ctl">${ctl}</div><div class="nx-req">${ok === true ? '<i class="nx-chk">✓</i>' : ok === false ? '<i class="nx-chk x">!</i>' : '<i class="nx-chk q">·</i>'}<span>${reqText[k]()}</span></div></div>`; };
-
-    const drawRows = () => {
-      const over = !!(S.done || S.cool);
-      $b('.nx-rows').innerHTML = [
-        row('salary', '연봉 <small>억 원 / 년</small>', num('salary', .1, .05) + `<div class="nx-quick"><button type="button" data-q="ask">요구액</button><button type="button" data-q="95">−5%</button><button type="button" data-q="90">−10%</button></div>`),
-        row('years', '계약 기간', seg('years', [1, 2, 3].map((y: any) => [y, y + '년', y > maxY]))),
-        row('option', '+1년 옵션', seg('option', [['', '없음'], ['player', '선수 옵션'], ['team', '구단 옵션']])),
-        row('promise', '팀 내 역할', seg('promise', [['none', ROLE_ASK.none], ['rotation', ROLE_ASK.rotation], ['starter', ROLE_ASK.starter]])),
-        row('kind', '계약 종류', `<div class="nx-seg" data-k="kind">${[...(canCore ? [['core', '핵심 플랜']] : []), ['rot', '로테이션 · 바이아웃'], ...(canProt ? [['prot', '유망주 보호']] : [])].map(([v, l]: any) => `<button type="button" data-v="${v}" class="${kind() === v ? 'on' : ''}">${l}</button>`).join('')}</div>`
-          + `<div class="nx-kind-note">${!canCore && kind() === 'rot' ? '<small>핵심 플랜은 1군 선수만 맺을 수 있습니다' + (canProt ? ' · 유망주는 유망주 보호로 지키세요' : '') + '</small> ' : ''}${kind() === 'core' ? '바이아웃 없음 — 다른 구단이 데려갈 수 없습니다 (1군에서 빠져 두 달이 지나면 선수가 바이아웃 조항을 요구합니다)' : kind() === 'prot' ? '고액 보호 바이아웃 (요구 연봉 +10%, 팀당 2명)' : `바이아웃 ${num('buyout', .5, .5)}<small>권장 ${M(sug())} 원</small>`}</div>`),
-        row('signing', '계약금 <small>억 원</small>', num('signing', .5, 0)),
-        row('bonus', '성과 보너스', `<div class="nx-chips">${Object.entries($.Contract.BONUS).map(([k, l]: any) => `<button type="button" data-b="${k}" class="${o.bonus.includes(k) ? 'on' : ''}" title="조건을 이루면 연봉의 ${typeof $.Bonus !== 'undefined' ? Math.round($.Bonus.RATE[k] * 100) : 0}%를 지급합니다">${l}${typeof $.Bonus !== 'undefined' ? ` <small>${Math.round($.Bonus.RATE[k] * 100)}% · ${$.Player.money($.Bonus.amount(o.salary, k))}</small>` : ''}</button>`).join('')}</div>`),
-      ].join('');
-      back.querySelectorAll('.nx-rows button, .nx-rows input').forEach((x: any) => { x.disabled = x.disabled || over; });
-    };
-    const drawMood = () => {
-      const over = S.done || S.cool;
-      let lab: any, cls: any, w: any;
-      if (S.refused) { lab = '대화 거절'; cls = 'bad'; w = 0; }
-      else if (S.cool) { lab = '결렬'; cls = 'bad'; w = 0; }
-      else if (S.done && S.deal) { lab = '합의'; cls = 'good'; w = 100; }
-      else { const R = this.judge(p, S, { ...o, buyout: o.core || o.prot ? null : o.buyout }), r = R.u / R.need; w = Math.max(4, Math.min(100, (r - .6) / .4 * 100)); [lab, cls] = r >= 1 ? ['받아들일 만함', 'good'] : r >= .93 ? ['조금 모자람', 'warn'] : r >= .8 ? ['차이가 큼', 'warn'] : ['어림없음', 'bad']; }
-      $b('.nx-mood').innerHTML = `<small>에이전트 반응</small><div class="nx-meter ${cls}"><i style="width:${w}%"></i></div><b class="${cls}">${lab}</b>`;
-      void over;
-    };
-    const drawFin = () => {
-      const room = $.Club.wageRoom(my) + (mode === 'renew' && cur ? cur.salary : 0), left = room - (o.salary || 0);
-      let tax = '';
-      if (my.league === 'LCK' && $.Club.tax) { const a = $.Club.tax(my), b2 = $.Club.tax(my, { pid: p.id, salary: o.salary || 0 }); tax = `<div><small>균형 지출 부담금</small><b>${M(b2.tax)}</b><em class="${b2.tax > a.tax ? 'neg' : ''}">${b2.tax > a.tax ? '+' + M(b2.tax - a.tax) : '변화 없음'}</em></div>`; }
-      const total = (o.salary || 0) * o.years + (o.signing || 0);
-      $b('.nx-fin').innerHTML = `<div><small>연봉 예산 여유 (제안 후)</small><b class="${left < 0 ? 'neg' : ''}">${left < 0 ? '−' : ''}${M(Math.abs(left))}</b><em>${cur && mode === 'renew' ? `지금 연봉 ${M(cur.salary)}` : ''}</em></div>${tax}<div><small>총 계약 규모</small><b>${M($.Contract.r1(total))}</b><em>${o.years}년${o.signing ? ` · 계약금 ${M(o.signing)}` : ''}</em></div>`;
-    };
-    const drawTalk = () => {
-      const log = $b('.nx-log');
-      log.innerHTML = S.log.map((m: any) => `<div class="nx-say ${m.who === 'me' ? 'm' : 'a'}">${m.who === 'me' ? '' : `<i class="nx-av sm">${esc(A.name.slice(0, 1))}</i>`}<p>${esc(m.text).replace(/\n/g, '<br>')}</p></div>`).join('');
-      log.scrollTop = 1e6;
-      const over = S.done || S.cool;
-      // 받은 제안 (FA · 사전 계약): 에이전트 성격에 따라 보이는 정도가 다르다 — 강경: 구단 · 연봉 / 무난: 수 · 대략 최고액 / 우호: 수만
-      if (mode === 'fa' || mode === 'pre') {
-        const RL = ((typeof $.Market !== 'undefined' && $.Market.fa()[p.id]) || []).map((x: any) => ({ t: $.App.db.teams.find((y: any) => y.id === x.team), v: $.Contract.r1($.Market.pay(p, x)) })).filter((x: any) => x.t).sort((a: any, b: any) => b.v - a.v);
-        const dl = (typeof $.Market !== 'undefined' && $.Market.dls()[p.id]) || null;
-        $b('.nx-offers').innerHTML = RL.length || S.pending ? `<div class="nx-of"><small>이 선수가 받은 제안${dl ? ` · 결정 ${esc($.Fmt.dayLabel(dl))}` : ''}</small>
-          ${A.kind === 'tough' ? RL.map((x: any) => `<span>${$.G.team(x.t, 'xs')} ${esc(x.t.short)} <b>${M(x.v)}</b></span>`).join('') : A.kind === 'normal' ? `<span>${RL.length}개 구단 · 최고 <b>${M(Math.max(1, Math.round(RL[0] ? RL[0].v : 0)))}</b> 안팎</span>` : `<span>${RL.length}개 구단에서 제안 <small>(금액은 말하지 않습니다)</small></span>`}
-          ${S.pending ? `<span class="me">우리 제안 <b>${M((S.bid || {}).salary || 0)}</b> · 검토 중</span>` : ''}</div>` : '';
-      }
-      // 에이전트 역제안 (A안: 선수가 원하는 조건표 · B안: 우리 조건 그대로 + 필요한 연봉)
-      const sheet = (x: any) => [`연봉 <b>${M(x.salary)}</b>`, `${x.years}년${x.option ? ' + ' + esc($.Contract.OPT[x.option]) : ''}`, x.promise && x.promise !== 'none' ? esc($.Contract.PROMISE[x.promise]) : '', x.prot ? '유망주 보호' : x.core ? '핵심 플랜' : x.buyout ? `바이아웃 ${M(x.buyout)}` : '', x.signing ? `계약금 ${M(x.signing)}` : ''].filter(Boolean).join(' · ');
-      $b('.nx-ctr').innerHTML = S.counter && !over && !S.pending ? `<div class="nx-cc"><small>에이전트 역제안</small>
-        <div class="nx-cc-r"><span><em>A안</em>${sheet(S.counter)}</span><button type="button" class="btn-primary btn-sm" data-cc="a">이 조건으로 제안</button><button type="button" class="btn-ghost btn-sm" data-ccl="a">불러오기</button></div>
-        ${S.counterB ? `<div class="nx-cc-r"><span><em>B안</em>${sheet(S.counterB)}</span><button type="button" class="btn-primary btn-sm" data-cc="b">이 조건으로 제안</button><button type="button" class="btn-ghost btn-sm" data-ccl="b">불러오기</button></div>` : ''}</div>` : '';
-      // 비전 제시: 협상마다 두 번까지 (대화를 거절한 우승 지향 선수에게도)
-      const PT = this.Pitch, used = S.pitches || {}, nUsed = Object.keys(used).length, canPitch = PT && !S.cool && !(S.done && !S.refused) && !S.pending && (!S.refused || S.refused === 'win');
-      $b('.nx-pitch').innerHTML = canPitch ? `<details class="nx-pt" ${this._ptOpen || S.refused ? 'open' : ''}><summary>비전 제시 <small>${2 - nUsed}번 남음 · 선수 성향에 맞는 약속일수록 효과가 큽니다</small></summary>
-        <div class="nx-pt-list">${PT.cards(p, S.mode).map((c: any) => { const u = used[c.k]; return `<button type="button" data-pitch="${c.k}" ${u || nUsed >= 2 ? 'disabled' : ''} class="${u ? (u.ok ? 'ok' : 'no') : ''}"><b>${esc(c.label)}</b><small>${esc(c.sub)}</small><i>설득력 ${'●'.repeat(Math.max(1, Math.round(c.cred * 3)))}${'○'.repeat(3 - Math.max(1, Math.round(c.cred * 3)))}${u ? (u.ok ? ' · 통했다' : ' · 안 통했다') : ''}</i></button>`; }).join('')}</div></details>` : '';
-      { const dt = $b('.nx-pt'); if (dt) dt.ontoggle = () => { this._ptOpen = dt.open; }; }
-      $b('.nx-qs').innerHTML = over || S.pending ? '' : this.QUESTIONS.filter(([k]: any) => !S.asked[k]).map(([k, l]: any) => `<button type="button" data-ask="${k}">${l}</button>`).join('');
-      $b('.nx-pips').innerHTML = Array.from({ length: S.max }, (_: any, i: any) => `<i class="${i < S.patience ? 'on' : ''}"></i>`).join('');
-    };
-    const drawFoot = () => {
-      const send = $b('.nx-send'), note = $b('.nx-note');
-      if (this.held(S)) { send.textContent = '계약서에 사인'; send.disabled = false; send.dataset.sign = '1'; note.innerHTML = `합의했습니다 · <b>${S.hold.replace(/-/g, '.')}</b>까지 사인하지 않으면 무효가 됩니다`; return; }
-      delete send.dataset.sign; send.textContent = '제안하기';
-      send.disabled = !!(S.done || S.cool || S.refused);
-      note.innerHTML = S.refused ? '선수 측이 지금은 협상하지 않겠다고 합니다' : S.cool ? `협상이 결렬됐습니다 · ${S.cool.replace(/-/g, '.')}부터 다시 협상할 수 있습니다` : S.pending ? `다른 팀 제안과 함께 검토 중 · <b>${$.Fmt.dayLabel($.Market.deadline(p))}</b> 결정 — 조건을 올려 다시 제안할 수 있습니다` : S.done ? '협상이 끝났습니다' : `제안 ${S.rounds}회 · 인내심이 바닥나면 7일 동안 다시 협상할 수 없습니다`;
-    };
-    const draw = () => { drawRows(); drawMood(); drawFin(); drawTalk(); drawFoot(); };
-
-    // 입력
-    const setNum = (k: any, v: any) => { o[k] = Math.max(k === 'signing' ? 0 : k === 'buyout' ? .5 : .05, $.Contract.r1(v)); };
-    back.addEventListener('click', (e: any) => {
-      const b = e.target.closest('button'); if (!b || b.disabled) return;
-      const sg = b.closest('.nx-seg'), nm = b.closest('.nx-num');
-      if (sg && b.dataset.v != null) {
-        const k = sg.dataset.k, v = b.dataset.v;
-        if (k === 'kind') { o.core = v === 'core'; o.prot = v === 'prot'; if (v === 'rot' && !o.buyout) o.buyout = sug(); }
-        else if (k === 'years') o.years = +v; else if (k === 'option') o.option = v || null; else o[k] = v;
-        draw(); return;
-      }
-      if (nm && b.dataset.d) { const k = nm.dataset.k; setNum(k, (+o[k] || 0) + +b.dataset.d); draw(); return; }
-      if (b.dataset.q) { const a = S.ask * mul(); o.salary = $.Contract.r1(b.dataset.q === 'ask' ? a : a * +b.dataset.q / 100); draw(); return; }
-      if (b.dataset.b) { const i = o.bonus.indexOf(b.dataset.b); if (i >= 0) o.bonus.splice(i, 1); else o.bonus.push(b.dataset.b); draw(); return; }
-      if (b.dataset.ask) { this.answer(p, S, b.dataset.ask); draw(); return; }
-      if (b.dataset.cc || b.dataset.ccl) { const x = (b.dataset.cc || b.dataset.ccl) === 'a' ? S.counter : S.counterB; if (!x) return; Object.assign(o, { ...x, bonus: [...(x.bonus || [])] }); if (b.dataset.cc) { $b('.nx-send').click(); return; } draw(); return; }
-      if (b.dataset.pitch) {
-        const wasRefused = !!S.refused, ok = this.Pitch.pitch(p, S, b.dataset.pitch);
-        if (ok && wasRefused) { this.pitchReopen(p); back.remove(); document.removeEventListener('keydown', onKey); return this.table(p, t, mode); }   // 대화가 열렸다: 새 협상으로
-        draw(); return;
-      }
-    });
-    back.addEventListener('change', (e: any) => { const nm = e.target.closest('.nx-num'); if (nm) { setNum(nm.dataset.k, +e.target.value || 0); draw(); } });
-    const close = () => { back.remove(); document.removeEventListener('keydown', onKey); $.Router.go($.Router.current()); };
-    const onKey = (e: any) => { if (e.key === 'Escape') close(); };
-    document.addEventListener('keydown', onKey);
-    $b('.nx-x').onclick = close; $b('.nx-quit').onclick = close;
-    $b('.nx-send').onclick = () => {
-      if ($b('.nx-send').dataset.sign) { if (this.finish(p, t, S, mode)) close(); else draw(); return; }
-      const offer: Dict = { prot: !!o.prot, salary: $.Contract.r1(o.salary || 0), years: o.years, option: o.option || null, signing: $.Contract.r1(o.signing || 0), promise: o.promise || 'none', core: !!o.core, buyout: o.core || o.prot ? null : (o.buyout || null), bonus: [...o.bonus] };
-      if (offer.salary <= 0) { $.UI.toast('연봉을 입력하세요'); return; }
-      this.offer(p, S, offer); draw();
-    };
-    draw();
-    requestAnimationFrame(() => back.classList.add('on'));
-  };
-})();
 }
 // js/negotiate3.js 자리
 export function install3() {
@@ -990,18 +751,5 @@ export function install3() {
   $.Engine.ACTS.buyOpen = (m: any) => { if (m.ctx && m.ctx.pid) setTimeout(() => $.Transfer.open(m.ctx.pid), 50); };
   // 문의가 잦아 불쾌해진 구단은 트레이드 제안을 받지 않는다
   if (!flags.club && typeof $.Trade !== 'undefined') { const tp0 = $.Trade.propose.bind($.Trade); $.Trade.propose = function (theirId: any) { const h = $.Player.find(theirId), ban = h && ($.App.state.inqBan || {})[h.t.id]; if (ban && ban > today()) { $.UI.toast(`${h.t.short}이(가) 잦은 문의에 불쾌해하며 ${$.Fmt.dayLabel(ban)}까지 제안을 받지 않겠다고 합니다.`, 3500); return; } return tp0(theirId); }; }
-  // 선수 프로필: 다른 팀 계약 선수에게 '관심 문의' · '사전 계약' 버튼
-  if (typeof $.Player !== 'undefined') {
-    const po = $.Player.open.bind($.Player);
-    $.Player.open = async function (id: any) {
-      await po(id);
-      const h = this.find(id), back = document.querySelector('.pp-back'); if (!h || !back) return;
-      const { p, t } = h; if (p.free || p.role === 'COACH' || this.isMine(t) || (p.gen && p.level === 'academy')) return;
-      const foot = back.querySelector('.pp-foot'); if (!foot) return;
-      const add = (cls: any, txt: any, fn: any, pri?: any) => { const b = document.createElement('button'); b.className = (pri ? 'btn-primary ' : 'btn-ghost ') + cls; b.textContent = txt; b.onclick = () => { back.remove(); fn(); }; foot.insertBefore(b, foot.firstChild); };
-      add('pp-inq', '관심 문의', () => Inq.ask(p.id));
-      const l = Pre.left(p, t); if (l != null && l <= Pre.WIN) add('pp-pre', '사전 계약 협상', () => Neg.open(p.id, 'pre'), true);
-    };
-  }
 })();
 }

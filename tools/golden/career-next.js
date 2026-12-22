@@ -76,7 +76,7 @@ const TABLE = {
   club: {   // 이사회 예산(Transfer.complete) · 무직(Season.today) · 트레이드 마음 정리(Trade.swap)는 transfer · season · contract 모듈과 함께일 때 한 벌
     link: '__GAME.club.link(__GAME.lazyGlobals(__GAME.club.ENV));',
     files: {
-      '/js/coaches.js': 'const Coach = __GAME.club.Coach; __GAME.club.install1();',
+      '/js/coaches.js': 'const Coach = __GAME.club.Coach;',
       '/js/club.js': 'const Club = __GAME.club.Club; __GAME.club.install2();',
       '/js/board.js': 'const Board = __GAME.club.Board, Trade = __GAME.club.Trade; __GAME.club.install3();',
       '/js/boardmeet.js': 'const BoardMeet = __GAME.club.BoardMeet; __GAME.club.install4();',
@@ -185,7 +185,7 @@ const TABLE = {
     link: '__GAME.neg.link(__GAME.lazyGlobals(__GAME.neg.ENV));',
     files: {
       '/js/negotiate.js': 'const Neg = __GAME.neg.Neg; __GAME.neg.install1();',
-      '/js/negotiate2.js': '__GAME.neg.install2();',
+      '/js/negotiate2.js': '/* game/neg.ts Neg에 합침 */',
       '/js/negotiate3.js': '__GAME.neg.install3();',
     },
   },

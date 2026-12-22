@@ -17,7 +17,6 @@ export const Away: Dict = {
   teamOn(d: any = $.Clock.today()) { return this.st().team[d] || null; },
   // 이 선수가 오늘 빠지는 이유 (팀 일정 포함)
   why(p: any, d: any = $.Clock.today()) { if (!p || !this.mine(p.id)) return null; const r = this.on(p.id, d); if (r) return r; const t = this.teamOn(d); return t ? { kind: 'event', why: t } : null; },
-  tag(p: any) { const r = this.why(p); return r ? `<i class="aw-tag ${r.kind}" title="${$.UI.esc(r.why || '')}">${r.kind === 'leave' ? '휴가' : '일정'}</i>` : ''; },
   matchDay(d: any) { return typeof $.Scrim !== 'undefined' && $.Scrim.busy(this.my(), d); },
   // 공식전 · 스크림 · 다른 일정이 없는 날 (from 다음 날부터)
   nextFree(from: any, min: any = 1) {
@@ -34,6 +33,13 @@ export const Away: Dict = {
     this.st().p[pid] = { ...r, to: $.Store.addDays($.Clock.today(), -1), recalled: $.Clock.today() };
     $.Rel.add(pid, -6, '휴가 중 조기 복귀'); const M = $.World.morale(); M[pid] = (M[pid] || 0) - 1;
     $.Inbox.push({ from: { name: h.p.name, role: 'player', photo: h.p.photo }, subject: `${h.p.name}, 휴가를 줄이고 복귀했습니다`, body: ['…알겠습니다. 바로 복귀하겠습니다.', '네, 팀이 필요하다면 돌아가야죠. 조금 아쉽긴 하네요.', '휴가가 짧아져서 아쉽지만 준비하겠습니다.'][Math.floor($.G.rand(pid + $.Clock.today(), 'rc') * 3)] });
+  },
+
+  // 감독이 먼저 이틀 쉬게 한다 (선수 프로필 '휴가 주기'). 오늘 경기가 있으면 못 준다
+  rest(p: any) {
+    const from = $.Clock.today(), to = this.clip(from, 2); if (!to) { $.UI.toast('오늘은 공식 경기가 있어 휴가를 줄 수 없습니다.'); return false; }
+    this.set(p.id, 'leave', from, to, '감독이 준 휴식'); $.Rel.add(p.id, 3, '감독이 휴가를 줌'); const M = $.World.morale(); M[p.id] = (M[p.id] || 0) + 1;
+    $.UI.toast(`${p.name}에게 ${$.Fmt.dayLabel(to)}까지 휴가를 줬습니다`); return true;
   },
 
   // ---------- 휴가 요청 ----------
@@ -106,19 +112,6 @@ $.Engine.on((today: any) => { try { if ($.App.state.teamId) Away.daily(today); }
     if (S) Object.entries(keep).forEach(([pid, v]: any) => { S.f[pid] = v; });
   } }
 
-  // 선수 프로필: 휴가 표시 · 빠른 복귀 · 휴가 주기
-  const open = $.Player.open.bind($.Player);
-  $.Player.open = async function (id: any) {
-    await open(id);
-    const back = document.querySelector('.pp-back'), hit = this.find(id); if (!back || !hit || !Away.mine(id) || hit.p.role === 'COACH') return;
-    const h2 = back.querySelector('.pp-head h2'); if (h2) h2.insertAdjacentHTML('beforeend', Away.tag(hit.p));
-    const foot = back.querySelector('.pp-foot'), r = Away.on(id); if (!foot) return;
-    const b = document.createElement('button'); b.className = 'btn-ghost';
-    if (r && r.kind === 'leave') { b.textContent = '휴가 중 — 빨리 복귀시키기'; b.title = `${r.why} · ${$.Fmt.dayLabel(r.to)}까지. 복귀시키면 관계가 떨어집니다`; b.onclick = () => { Away.recall(id); back.remove(); this.open(id); }; }
-    else if (!r) { b.textContent = '휴가 주기'; b.title = '이틀 쉬게 합니다 (공식전 전날까지)'; b.onclick = () => { const from = $.Clock.today(), to = Away.clip(from, 2); if (!to) { $.UI.toast('오늘은 공식 경기가 있어 휴가를 줄 수 없습니다.'); return; } Away.set(id, 'leave', from, to, '감독이 준 휴식'); $.Rel.add(id, 3, '감독이 휴가를 줌'); const M = $.World.morale(); M[id] = (M[id] || 0) + 1; $.UI.toast(`${hit.p.name}에게 ${$.Fmt.dayLabel(to)}까지 휴가를 줬습니다`); back.remove(); this.open(id); }; }
-    else return;
-    foot.insertBefore(b, foot.firstChild);
-  };
   // 면담: 지쳐 보이거나 사기가 낮으면 '며칠 쉬고 오라고 한다'
   if (!flags.people) {
   const tp = $.Meet.topics.bind($.Meet);

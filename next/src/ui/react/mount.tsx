@@ -2,6 +2,7 @@
 //   mountReact(상자, <화면 />) — 상자 끝에 끼운다. 부르고 나면 바로 화면에 그려져 있다 (옛 bind()와 같은 순서)
 //   showReact(상자, <화면 />) — 상자를 비우고 화면 전체를 React로 채운다
 //   openModal(game, { title, body }) — 게임 팝업(UI.modal)의 제목 · 내용을 React로 채운다
+//   openOverlay(game, 'pp-back', close => <창 />) — 화면을 덮는 창 (선수 프로필 · 협상 테이블)
 //   옛 화면은 상자를 innerHTML = '…'로 갈아 끼우므로, 화면에서 떨어져 나간 React는 다음에 끼울 때 정리한다
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -39,4 +40,18 @@ export function openModal(game: Globals, { title, body, actions }: { title: Reac
   mountReact(back.querySelector('.modal-head')!, game, title);
   mountReact(back.querySelector('.modal-body')!, game, body);
   return () => back.remove();
+}
+
+/** 화면을 덮는 창. 같은 class의 창이 떠 있으면 먼저 치운다. Esc로 닫힌다 (outside: 바탕을 눌러도). 돌려주는 함수를 부르면 닫힌다. onClose는 닫힌 뒤에 부른다 */
+export function openOverlay(game: Globals, className: string, view: (close: () => void) => ReactNode, { outside, onClose }: { outside?: boolean; onClose?: () => void } = {}): () => void {
+  document.querySelectorAll('.' + className).forEach(x => x.remove());
+  const back = document.createElement('div'); back.className = className;
+  const close = () => { back.remove(); document.removeEventListener('keydown', onKey); onClose?.(); };
+  const onKey = (e: KeyboardEvent) => { if (!back.isConnected) document.removeEventListener('keydown', onKey); else if (e.key === 'Escape') close(); };
+  document.body.append(back);
+  try { mountReact(back, game, view(close)); } catch (e) { back.remove(); throw e; }
+  document.addEventListener('keydown', onKey);
+  if (outside) back.addEventListener('click', e => { if (e.target === back) close(); });
+  requestAnimationFrame(() => back.classList.add('on'));
+  return close;
 }

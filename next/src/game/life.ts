@@ -1,6 +1,7 @@
 // 선수 생활 · 은퇴 · 성과 보너스 · 상호 해지 (3.0.0 7단계): 옛 js/life.js + bonus.js + mutual.js
 //   life의 Squad.apply 감싸기(앞뒤 처리)는 선수단 모듈이 있으면 그쪽 Squad.apply에서 한 벌로 (squad.ts)
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import { openMutual } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
 let $: any = {};
@@ -291,14 +292,11 @@ export const Mutual: Dict = {
   hint(o: any) { return o >= .7 ? ['받아들일 가능성 높음', 'good'] : o >= .4 ? ['반반', 'mid'] : ['거절할 가능성 높음', 'bad']; },
 
   // ---------- 우리가 제안 ----------
+  OPTIONS: [[0, '정산 없음'], [.25, '남은 연봉 25% 정산'], [.5, '남은 연봉 50% 정산']],   // 100%는 방출과 같다 (0.4.0: 방출 = 동의 없이 남은 연봉 전액)
   ask(p: any) {
     if ($.App.state.unemployed) return;
     if (this.cool(p.id)) { $.UI.toast(`${p.name} 측과는 ${this.st().cd[p.id].slice(5).replace('-', '.')} 이후에 다시 이야기할 수 있습니다`, 3000); return; }
-    const left = this.left(p), opts = [[0, '정산 없음'], [.25, '남은 연봉 25% 정산'], [.5, '남은 연봉 50% 정산']];   // 100%는 방출과 같다 (0.4.0: 방출 = 동의 없이 남은 연봉 전액)
-    $.UI.modal({ title: `${$.UI.esc(p.name)} 상호 계약 해지 제안`, body: `<p class="cr-dim">양쪽이 모두 동의해야 해지됩니다. 선수가 거절하면 관계가 조금 나빠지고 30일 동안 다시 제안할 수 없습니다. 해지되면 선수는 FA가 됩니다. (동의 없이 바로 끝내려면 <b>방출</b> — 남은 연봉을 모두 지급합니다)</p>
-      <div class="mu-info"><span>계약 ${$.UI.esc($.Contract.label($.Contract.of(p, this.team())))}</span><span>남은 연봉 약 ${$.Player.money(left)}</span><span>${p.sub || (p.level || 'first') !== 'first' ? '최근 출전 ' + (this.played(p) ? '있음' : '없음') : '주전'}</span></div>
-      <div class="ln-list">${opts.map(([v, l]: any, i: any) => { const [h, cls] = this.hint(this.odds(p, v) + ($.G.rand(p.id + v, 'mh') - .5) * .15); return `<label class="ln-row"><input type="radio" name="mu" value="${v}" ${i === 1 ? 'checked' : ''}><b>${l}</b><small>${v ? '약 ' + $.Player.money(left * v) : '0원'}</small><em class="ln-c ${cls}" title="코치진 예상">${h}</em></label>`; }).join('')}</div>`,
-      actions: [{ label: '취소' }, { label: '제안하기', primary: true, onClick: (back: any) => { const v = +($.$('input[name="mu"]:checked', back) || {}).value || 0; setTimeout(() => this.propose(p, v), 50); } }] });
+    openMutual(p, this, (pct: number) => { setTimeout(() => this.propose(p, pct), 50); });
   },
   propose(p: any, pct: any) {
     const ok = $.G.rand(p.id + $.Clock.today() + pct, 'mu') < this.odds(p, pct), ag = $.Neg.agent(p).name;

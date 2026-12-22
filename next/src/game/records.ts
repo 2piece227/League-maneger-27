@@ -54,10 +54,6 @@ export const Awards: Dict = {
   give(pid: any, Y: any, k: any, label: any) { this.giveBase(pid, Y, k, label); if (!flags.recruit) return; const h = (this.st().hon[pid] || []).find((x: any) => x.label === label); const f = $.Player.find(pid); if (h && !h.team && f && f.t) h.team = f.t.id; },
   giveBase(pid: any, Y: any, k: any, label: any) { const L = (this.st().hon[pid] ||= []); if (!L.some((h: any) => h.label === label)) L.push({ y: +Y, k, label }); },
   of(pid: any) { return (this.st().hon[pid] || []).slice().sort((a: any, b: any) => b.y - a.y); },
-  html(p: any) {
-    const L = this.of(p.id); if (!L.length) return '';
-    return `<h4>수상 경력</h4><div class="aw-hon">${L.slice(0, 12).map((h: any) => `<span class="aw-chip ${h.k}">${$.UI.esc(h.label)}</span>`).join('')}${L.length > 12 ? `<small>외 ${L.length - 12}개</small>` : ''}</div>`;
-  },
   // 에이전트가 근거로 삼는 최근 2년 수상 (연봉 요구 배수)
   W: { worlds: .05, intl: .03, league: .02, fmvp: .04, ap1: .04, ap2: .02, ap3: .01, mvp: .05, roty: .03 },
   bump(p: any) { const Y = +$.Clock.today().slice(0, 4); return Math.min(.15, this.of(p.id).filter((h: any) => h.y >= Y - 1).reduce((s: any, h: any) => s + (this.W[h.k] || 0), 0)); },

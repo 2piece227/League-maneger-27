@@ -1,6 +1,6 @@
 // 로스터 > 1군: 표(일반 · 능력치 · 계약) + 고른 선수 요약. 자료 · 정렬 값은 game/core.ts Roster
 import { useGame, useRedraw, type Game } from '../game';
-import { cx, dots, Face, HeadStats, Morale, Nation, OldHtml, Ovr, PlayerCell, RoleIcon, Seg, SubTag, TeamLogo, useScrollTo } from '../common';
+import { cx, dots, Face, HeadStats, Morale, Nation, OldHtml, Ovr, PlayerCell, RoleIcon, Seg, SubTag, TeamLogo, useScrollTo, AwayTag } from '../common';
 
 export function Roster({ roster }: { roster: Game }) {
   const { Fantasy, G } = useGame(), redraw = useRedraw(), [side, goSide] = useScrollTo();
@@ -52,7 +52,7 @@ function Cell({ p, k, roster }: { p: Game; k: string; roster: Game }) {
   const { Away } = useGame(), s = roster.status(p);
   switch (k) {
     case 'pos': return <RoleIcon role={p.role} label />;
-    case 'name': return <PlayerCell p={p} tag={<OldHtml html={Away.tag(p)} />}>{p.sub && <SubTag />}</PlayerCell>;
+    case 'name': return <PlayerCell p={p} tag={<AwayTag p={p} />}>{p.sub && <SubTag />}</PlayerCell>;
     case 'nation': return <Nation nation={p.nation} />;
     case 'age': return p.age ?? '-';
     case 'ovr': return <b className="ovr-v">{p.ovr}</b>;

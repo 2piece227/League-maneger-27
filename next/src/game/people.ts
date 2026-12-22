@@ -2,6 +2,7 @@
 //   한 벌로 편 것: Scrim.days · today · go · Meet.topics · react (옛 away.js의 선수 일정 처리, 일정 모듈이 있으면)
 //   그대로 감싸는 것: community의 World.apply(하루 진행 모듈을 옮길 때) · actlog · fantasy의 Scrim.finish · fantasy의 Rel.add. 화면(Views · Community 화면)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import { openMeeting } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
 let $: any = {};
@@ -758,30 +759,17 @@ export const Meet: Dict = {
     const hit = $.Player.find(pid); if (!hit) return;
     const p = hit.p, wait = this.left(pid);
     if (wait) { $.UI.toast(`${p.name} 선수와는 최근에 면담했습니다. ${wait}일 뒤에 다시 할 수 있어요.`, 3000); return; }
-    const pr = this.st().promise[pid];
-    const topics = this.topics(p);
-    $.UI.modal({
-      title: `${$.Sim.josa(p.name, '과', '와')} 면담`,
-      body: `<div class="mt-head">${$.G.face(p, 'pl-ph')}<div><b>${$.UI.esc(p.name)}</b><small>${$.G.ROLE_KO[p.role] || ''} · ${p.age || '-'}세 · 관계 ${Rel.word(pid)} · 사기 ${$.Roster.MORALE[$.Roster.status(p).morale][0]}</small></div></div>
-        ${pr ? `<p class="mt-note">지킬 약속: ${pr.kind === 'starter' ? '주전 기회' : '1군 콜업'} (${$.Fmt.dayLabel(pr.until)}까지)</p>` : ''}
-        <p class="mt-ask">무슨 이야기를 할까요?</p>
-        <div class="mt-list">${topics.map((t: any) => `<button class="mt-opt" data-k="${t.k}"><b>${t.label}</b><small>${t.desc}</small></button>`).join('')}</div>`,
-      actions: [{ label: '그만두기' }],
-    });
-    document.querySelectorAll('.mt-opt').forEach((b: any) => b.onclick = () => {
-      const k = b.dataset.k, label = b.querySelector('b').textContent, before = Rel.word(pid);
-      const [dr, dm, line] = this.react(p, k);
-      Rel.add(pid, dr, `면담: ${label}`);
-      const mor = $.World.morale(); mor[pid] = (mor[pid] || 0) + dm;
-      this.st().last[pid] = $.Clock.today();
-      const after = Rel.word(pid), face = dr >= 5 ? '😊' : dr > 0 ? '🙂' : dr === 0 ? '😐' : dr > -5 ? '😕' : '😠';
-      const box = document.querySelector('.mt-list')!.parentElement;
-      box!.innerHTML = `<div class="mt-head">${$.G.face(p, 'pl-ph')}<div><b>${$.UI.esc(p.name)}</b><small>${$.UI.esc(label)}</small></div></div>
-        <blockquote class="mt-say">${face} “${$.UI.esc(line)}”</blockquote>
-        <p class="mt-res">감독과의 관계: <b>${before}</b>${after !== before ? ` → <b>${after}</b>` : ' (그대로)'}</p>`;
-      document.querySelectorAll('#modal-root .modal-foot button').forEach((x: any) => { x.textContent = '닫기'; });
-      $.Inbox.push({ from: { name: p.name, role: 'player', photo: p.photo }, subject: `${$.Sim.josa(p.name, '과', '와')} 면담: ${label}`, body: `“${line}”\n\n감독과의 관계: ${before}${after !== before ? ' → ' + after : ''}` });
-    });
+    openMeeting(this, p);
+  },
+  // 고른 이야기 k를 한다 → 선수의 반응 · 관계가 어떻게 바뀌었는지
+  talk(p: any, k: any, label: any) {
+    const pid = p.id, before = Rel.word(pid), [dr, dm, line] = this.react(p, k);
+    Rel.add(pid, dr, `면담: ${label}`);
+    const mor = $.World.morale(); mor[pid] = (mor[pid] || 0) + dm;
+    this.st().last[pid] = $.Clock.today();
+    const after = Rel.word(pid);
+    $.Inbox.push({ from: { name: p.name, role: 'player', photo: p.photo }, subject: `${$.Sim.josa(p.name, '과', '와')} 면담: ${label}`, body: `“${line}”\n\n감독과의 관계: ${before}${after !== before ? ' → ' + after : ''}` });
+    return { label, line, before, after, face: dr >= 5 ? '😊' : dr > 0 ? '🙂' : dr === 0 ? '😐' : dr > -5 ? '😕' : '😠' };
   },
 
   // 매일: 약속 기한 확인
