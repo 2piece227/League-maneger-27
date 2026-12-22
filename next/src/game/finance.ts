@@ -389,17 +389,6 @@ $.Engine.on((today: any) => {
 // finance2.js 자리: 수입 이름 · 재정 화면 굿즈 상위 · 스폰서 행사 · 레드불 초청전
 export function install2() {
   Object.assign(Fin.INC_KO, { goodsTeam: '팀 굿즈·중계', goodsPlayer: '선수 굿즈', skin: '월즈 스킨 정산' });
-  // 재정 화면: 선수 굿즈 매출 상위
-  const fin = $.Club.finance.bind($.Club);
-  $.Club.finance = async (el: any) => {
-    await fin(el);
-    const t = $.Club.team(), box = el.querySelector('.fn2-split > div'); if (!box || !t) return;
-    const L = Fin.LG[t.league] || 1, top = t.players.map((p: any) => [p, Fin.goods(p) * L]).filter((x: any) => x[1] > 0).sort((a: any, b: any) => b[1] - a[1]).slice(0, 5);
-    if (!top.length) return;
-    const pEl = document.createElement('p'); pEl.className = 'fn2-goods';
-    pEl.innerHTML = `<small>선수 굿즈 상위</small> ${top.map(([p, v]: any) => `<b>${$.UI.esc(p.name)}</b> ${Fin.money(Math.round(v * 10) / 10)}`).join(' · ')}`;
-    box.appendChild(pEl);
-  };
   $.Engine.ACTS.sponEv = (m: any, how: any) => {
     const M = SponEv.mood(), k = m.ctx.slot, t = $.Roster.team();
     M[k] = Math.max(-5, Math.min(5, (M[k] || 0) + (({ all: 1, star: .5, no: -1 }) as Dict)[how]));

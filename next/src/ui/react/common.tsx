@@ -172,3 +172,29 @@ export function useScrollTo(): [React.RefObject<HTMLElement | null>, () => void]
   useEffect(() => { if (want.current) { want.current = false; box.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
   return [box, () => { want.current = matchMedia('(max-width: 1023px)').matches; }];
 }
+
+/** 긴 표의 줄: 앞 first줄만 그리고, 스크롤이 끝에 다가가면 step줄씩 더 그린다 (수천 줄을 한 번에 그리면 1초 넘게 멈춘다).
+ *  목록이 바뀌는 조건(필터 · 정렬)을 바깥 tbody의 key로 주면 처음부터 다시 센다. more: 표 끝에 놓을 '더 있음' 줄 (단추를 누르면 expand) */
+export function LazyRows({ items, first = 60, step = 60, slack = 0, row, more }: { items: Game[]; first?: number; step?: number; slack?: number; row: (x: Game, i: number) => ReactNode; more: (shown: number, expand: () => void, ref: (el: Element | null) => void) => ReactNode }) {
+  const [shown, setShown] = useState(items.length <= first + slack ? Infinity : first), [all, setAll] = useState(false), end = useRef<Element | null>(null), left = shown < items.length;
+  useEffect(() => {
+    if (!left) return;
+    if (all) { const id = requestAnimationFrame(() => setShown(n => n + 150)); return () => cancelAnimationFrame(id); }
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) setShown(n => n + step); }, { rootMargin: '600px' });
+    if (end.current) io.observe(end.current);
+    return () => io.disconnect();
+  }, [shown, left, all, step]);
+  return <>{items.slice(0, shown).map(row)}{left && more(shown, () => setAll(true), el => { end.current = el; })}</>;
+}
+/** LazyRows의 끝 줄: '전체 펼치기' 단추만 (옛 UI.lazyRows) */
+export const expandRow = (total: number) => (_: number, expand: () => void, ref: (el: Element | null) => void) => <tr className="lz-sent" ref={ref}><td colSpan={99}><button className="btn-ghost sm lz-all" onClick={e => { e.stopPropagation(); expand(); }}>{`전체 펼치기 (${total}줄)`}</button></td></tr>;
+
+/** 표가 비었을 때 한 줄 */
+export function EmptyRow({ span, pad = 30, children }: { span: number; pad?: number; children: ReactNode }) {
+  return <tr><td colSpan={span} className="ms-none" style={{ textAlign: 'center', padding: pad }}>{children}</td></tr>;
+}
+
+/** 가로 비율 막대 (연봉 · 상한). color를 안 주면 CSS 색 */
+export function Bar({ ratio, color }: { ratio: number; color?: string }) {
+  return <div className="cr-bar"><i style={{ width: ratio * 100 + '%', background: color }} /></div>;
+}

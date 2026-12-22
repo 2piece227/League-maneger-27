@@ -24,6 +24,22 @@ const SCENES = {
   'training-individual': [['[data-k=focus]', 2], ['[data-k=int]', 2], ['[data-k=int]', 3], ['.tr2-auto', 0], ['[data-pick]', 0], ['.pc2-q', '~아'], ['.pc2-ch', 3], ['[data-pick]', 0], '✕', ['.tr2-auto', 0]],
   'training-scrims': [['.sm-btn:not([disabled])', 0], ['.modal-foot .btn-primary', 0], ['.sm-btn:not([disabled])', 0], '✕'],
   'training-soloq': [['[data-f=mine]', 0], ['.sq-table tbody tr', 0], ['[data-f=pro]', 0], ['.sq-table tbody tr', 5], ['[data-f=prodigy]', 0], ['.sq-table tbody tr', 0], ['.sq-offer-btn', 0], ['.modal-foot .btn-primary', 0], ['[data-f=all]', 0], ['.sq-search', '~a'], ['.sq-search', '~'], ['.sq2-p[data-acc^="p"], .sq2-p:not(.out)', 0], ['.sq-detail [data-pick]', 0], ['.pc2-ch', 2], ['.sq2-mine [data-pick]', 1], '✕'],
+  'recruit-search': [['.rc-star', 1], ['.rc-table tbody tr', 0], '✕', ['[data-f=league]', '=1'], ['[data-f=sort]', '=1'], ['[data-f=lv]', '=2'], ['[data-f=sort]', '=2'], ['[data-f=lv]', '=0'], ['[data-f=nat]', '=2'], ['[data-f=age]', '=1'], ['[data-f=contract]', '=2'], ['[data-f=role]', '=3'], ['.rc-q', '~없는이름'], ['.rc-q', '~e'], ['[data-f=contract]', '=0'], ['[data-f=nat]', '=0'], ['[data-f=age]', '=0'], ['[data-f=role]', '=0'], ['.rc-q', '~'], ['.rc-all', 0, 900]],
+  'recruit-shortlist': [['.rc-table tbody tr', 0], '✕', ['[data-sf=sort]', '=1'], ['[data-sf=role]', '=2'], ['[data-sf=role]', '=0'], ['[data-ask]', 0], '✕', ['.rc-star', 0], { run: 'Player.shortlist().slice().forEach(id => Player.toggleShortlist(id)); Router.go("portal-news"); Router.go("recruit-shortlist")' }],
+  'recruit-fa': [['.rc-star', 2], ['.rc-table tbody tr', 1], '✕', ['.fa-seg button', 1], ['.fa-seg button', 0]],
+  'recruit-teams': [['[data-tf=sort]', '=1'], ['[data-tf=sort]', '=4'], ['[data-tf=league]', '=1'], ['.tf-pl', 3], '✕', ['.tf-q', '~faker'], ['.tf-q', '~없는팀'], ['.tf-q', '~'], ['.tf-table tbody tr', 2]],
+  'recruit-offers': [['.of-row', 0], '↩', ['[data-dir=in]', 1], '✕'],
+  'recruit-youth': [['.yt-rf button', 2], ['[data-poach]', 0], '✕', ['.sq-click', 1], '✕', ['.yt-rf button', 0]],
+  'recruit-coaches': [['.cf-f button', 1], ['.cf-go', 0], '✕', ['.cf-s', '=1'], ['.cf-f button', 2], ['.lz-all', 0, 900], ['.cf-pre', 0], '✕', ['.cf-f button', 0], ['.cf-s', '=0'], ['.cf-f button', 1], ['.cf-go', 1], ['.modal-foot .btn-primary', 0]],
+  'recruit-retired': [['[data-f=sort]', '=1'], ['[data-f=sort]', '=2'], ['[data-f=role]', '=1'], ['.rt-q', '~a'], ['.rt-q', '~없는이름'], ['.rt-q', '~'], ['[data-f=role]', '=0'], ['.lz-all', 0], ['.rt-table tbody tr', 1], '✕', ['[data-f=year]', '=1'], { run: 'Life.st().retired = {}; Router.go("portal-news"); Router.go("recruit-retired")' }],
+  'club-finance': [['.fn2-svg .hit', '@6'], { run: 'delete App.state.mgrContract.budget; Fin.st().hist = []; Router.go("portal-news"); Router.go("club-finance")' }],
+  'club-salary-cap': [['.cap-row', 1], '✕', { run: 'Roster.team().league = "LCS"; Router.go("portal-news"); Router.go("club-salary-cap")' }, { run: 'Roster.team().league = "LEC"; Router.go("portal-news"); Router.go("club-salary-cap")' }, { run: 'Roster.team().league = "LCK"; Router.go("portal-news"); Router.go("club-salary-cap")' }],
+  'club-staff': [['.sf-card[data-pid]', 0], '✕', ['.sx-auto-cb', 0], ['.sx-hire-btn', 1], ['.modal-foot .btn-primary', 0], ['.sx-focus', '=2'], ['.sx-go', 0]],
+  'club-sponsors': [['.sp-btn', 0], ['.ln-row input', 1], ['.modal-foot .btn-primary', 0], ['.sp-btn', 0], '✕', ['.sp-btn', 0]],
+  'club-board': [{ run: 'BoardMeet.open("season", { goalY: 2028 }); Router.go("portal-news"); Router.go("club-board")' }, ['.bm-banner button', 0]],
+  'club-meeting': [{ run: 'BoardMeet.open("first"); Router.go("portal-news"); Router.go("club-meeting")' }, ['.bm-slide', '~-20'], ['.bm-opt', 1, 900], ['.bm-opt', 1, 900], ['.bm-slide', '~15'], ['.bm-opt', 1, 900], ['.bm-opt', 0, 900], ['.bm-sign', 0, 3000], { run: 'document.querySelectorAll(".bm-fin").forEach(x => x.remove()); BoardMeet.open("renew", { yrs: 2 }); Router.go("portal-news"); Router.go("club-meeting")' }, ['.bm-opt', 0, 900], ['.bm-opt', 0, 900], ['.bm-opt', 0, 900], ['.bm-sign', 0, 3000], { run: 'document.querySelectorAll(".bm-fin").forEach(x => x.remove()); BoardMeet.open("renew", { yrs: 2 }); Router.go("portal-news"); Router.go("club-meeting")' }, ['.bm-opt', 3, 900], { run: 'document.querySelectorAll(".bm-fin").forEach(x => x.remove()); BoardMeet.open("season", { goalY: 2028 }); Router.go("portal-news"); Router.go("club-meeting")' }, ['.bm-opt', 0, 900], ['.bm-act button', 0]],
+  'club-history': [],
+  'career-chal': [['.ch-cats button', 2], ['.ch-cats button', 6], ['.ch-cats button', 0]],
 };
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 const type = f => ({ '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg' })[path.extname(f)] || 'text/html';
@@ -46,7 +62,14 @@ async function open(b, page, P, vp) {
     // 드문 상황도 화면에 나오게: 1군 후보 · 만료 임박 · 만료된 선수 · 사전 계약 · 약속
     const team = Squad.team(), [a, b, c] = team.cl, C = Contract.st().contracts, soon = Store.addDays(day, 40); Squad.move(a.id, 'first'); [b, c].forEach(p => { Contract.put(p.id, { ...Contract.of(p, team), end: soon }, 'test', true); p.contractEnd = soon; });
     (App.state.preAI ||= {})[c.id] = { team: App.db.teams.find(t => t.id !== me).id }; const fa = App.db.free.players[0]; if (fa) Contract.st().lapsed = { ...(Contract.st().lapsed || {}), [fa.id]: { team: me, date: day } };
-    (App.state.promises ||= []).push({ pid: ids[0], kind: 'title', due: 2028 }, { pid: ids[1], kind: 'partners', mates: [ids[2]], due: soon, strikes: 1 }, { pid: ids[2], kind: 'starter', due: soon }); __seed(7); SoloQ.cache = null; await Mastery.load(); SoloQ.build(); }, DAYS);
+    (App.state.promises ||= []).push({ pid: ids[0], kind: 'title', due: 2028 }, { pid: ids[1], kind: 'partners', mates: [ids[2]], due: soon, strikes: 1 }, { pid: ids[2], kind: 'starter', due: soon }); 
+    // 관심 목록 · 이적 제안 · 은퇴 선수 · 빈 스폰서 자리 · 정산 기록 · 코치 지원자 · 만료가 가까운 코치
+    const others = App.db.teams.filter(t => t.id !== me), pl = others.flatMap(t => t.players.map(p => [p, t])), B = Transfer.bids(); [3, 40, 41, 90, 120].forEach(i => { if (!Player.shortlist().includes(pl[i][0].id)) Player.toggleShortlist(pl[i][0].id); }); Player.toggleShortlist(others[0].cl[0].id);
+    [['out', 'pending', { fee: 12 }], ['out', 'rejected', { fee: 9, buyout: 1 }], ['in', 'talk', { ask: 20 }], ['in', 'done', { fee: 7.5 }], ['in', 'void', { ask: 5, why: '다른 팀 이적' }], ['in', 'rejected', {}]].forEach(([dir, status, x], i) => { const [p, t] = pl[60 + i * 7]; B.push({ dir, status, pid: dir === 'out' ? ids[i] : p.id, from: dir === 'in' ? t.id : me, to: dir === 'in' ? me : t.id, date: day, ...x }); });
+    const RT = Life.st().retired; pl.slice(150, 260).forEach(([p, t], i) => { RT['old-' + i] = { name: p.name, role: p.role, nation: p.nation, photo: p.photo, realName: p.realName, nativeName: i % 3 ? p.nativeName : '', age: 30 + i % 6, ovr: i % 9 ? 60 + i % 30 : 0, team: i % 5 ? t.id : 'free', date: (2027 + i % 2) + '-11-' + String(1 + i % 28).padStart(2, '0'), why: ['age', 'military', 'unsigned', 'service', ''][i % 5] }; });
+    Fin.ensure(Roster.team())[2] = Fin.ensure(Roster.team())[3] = null; Fin.st().hist = Array.from({ length: 7 }, (_, i) => ({ m: '2026-' + String(4 + i).padStart(2, '0'), net: (i % 3 - 1) * 2.4 + .3, bal: 20 + i * 3 - (i > 4 ? 30 : 0) })); World.ledger().push({ date: day, label: '시험 <이적료>', amount: -123000000 }, { date: day, amount: 45000000 });
+    const SC = StaffC.st(); SC.cands = [0, 1, 2].map(i => { const c = StaffC.gen('tactic', 9 + i * 3, 'test' + i); return { ...c, ask: StaffC.salaryFor(c.stats, Roster.team()) }; }); [2, 5, 9].forEach(i => { const c = (others[i].staff || []).at(-1); if (c) StaffC.move(c, others[i].id, null); }); (others[1].staff || []).slice(0, 1).forEach(p => { Contract.put(p.id, { ...Contract.of(p, others[1]), end: soon }, 'test', true); p.contractEnd = soon; });
+    __seed(7); SoloQ.cache = null; await Mastery.load(); SoloQ.build(); }, DAYS);
   return { pg, errs };
 }
 const settle = pg => pg.evaluate(async () => { for (let i = 0; i < 40; i++) { const busy = [...document.images].some(im => !im.complete && im.getBoundingClientRect().top < innerHeight * 3); await new Promise(r => setTimeout(r, 50)); if (!busy && i > 2) break; } });
@@ -60,15 +83,17 @@ async function run(S, scene, out, tag, side) {
     if (st === '↩') { await go(); await snap(`${scene} 돌아옴`); covered(); continue; }
     if (st === '✕') { await pg.evaluate(() => { const f = document.querySelector('.modal-foot button'); f ? f.click() : document.querySelectorAll('.pp-back').forEach(x => x.remove()); }); continue; }
     // 누를 곳은 화면 안에서 찾고, 없으면 떠 있는 팝업에서
-    const [sel, i] = st; const ok = await pg.evaluate(([sel, i]) => {
-      const L = document.querySelectorAll('.modal-back ' + sel).length ? document.querySelectorAll('.modal-back ' + sel) : document.querySelectorAll('#game-body ' + sel); const m = typeof i === 'string' && i.match(/^(?:#(\d+))?([=~!])(.*)$/), el = L[m ? m[2] === '!' ? +m[3] : +(m[1] || 0) : i]; if (!el) return false;
+    if (st.run) { await pg.evaluate(st.run); await pg.waitForTimeout(300); await snap(`${scene} ${st.run.slice(0, 60)}`); continue; }
+    const [sel, i, wait] = st; const ok = await pg.evaluate(([sel, i]) => {
+      const L = document.querySelectorAll('.modal-back ' + sel).length ? document.querySelectorAll('.modal-back ' + sel) : document.querySelectorAll('#game-body ' + sel); const m = typeof i === 'string' && i.match(/^(?:#(\d+))?([=~!@])(.*)$/), el = L[m ? /[!@]/.test(m[2]) ? +m[3] : +(m[1] || 0) : i]; if (!el) return false;
       const fire = (t, e, o = {}) => e.dispatchEvent(new (/^pointer/.test(t) ? PointerEvent : Event)(t, { bubbles: true, cancelable: true, ...o }));
       if (!m) { if (el.disabled) return false; el.click(); }
       else if (m[2] === '=') { el.selectedIndex = +m[3]; fire('change', el); }
       else if (m[2] === '~') { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, m[3]); fire('input', el); fire('change', el); }
+      else if (m[2] === '@') el.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
       else { fire('pointerdown', el); [1, 2].forEach(k => fire('pointerover', L[+m[3] + k])); fire('pointerup', L[+m[3] + 2]); }
       return true; }, [sel, i]);
-    await pg.waitForTimeout(150); if (await pg.evaluate(() => !!document.querySelector('.modal-back, .pp-back'))) await pg.waitForTimeout(250); await snap(`${scene} ${sel} ${i}${ok ? '' : ' (없음)'}`);
+    await pg.waitForTimeout(wait || 150); if (await pg.evaluate(() => !!document.querySelector('.modal-back, .pp-back'))) await pg.waitForTimeout(250); await snap(`${scene} ${sel} ${i}${ok ? '' : ' (없음)'}`);
   }
 }
 (async () => {

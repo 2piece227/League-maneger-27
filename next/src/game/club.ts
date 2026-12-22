@@ -5,6 +5,7 @@
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
+import { openSponsorOffers, showBoard, showFinance, showHistory, showMeeting, showSalaryCap, showSponsors, showStaff } from '../ui/react';
 let $: any = {};
 export const ENV = ['$', 'App', 'Awards', 'Career', 'Clock', 'Cond', 'Contract', 'Draft', 'Engine', 'Faces', 'Fame', 'Fantasy', 'Fin', 'Fmt', 'G', 'Game', 'Ident', 'Inbox', 'MOCK', 'Manager', 'Market', 'Mastery', 'MatchLock', 'Meet', 'Neg', 'Persona', 'Player', 'Portal', 'Rel', 'Results', 'Rivalry', 'Roster', 'Router', 'Schedule', 'Season', 'Sim', 'Squad', 'Store', 'Stove', 'Transfer', 'UI', 'Views', 'World'] as const;
 export function link(env: any) { $ = env; flags.club = true; }
@@ -160,67 +161,20 @@ export const Club: Dict = {
   payroll(t: any) { return t.players.reduce((s: any, p: any) => s + $.Player.salary(p, t), 0); },
   staffPay(t: any) { return (t.staff || []).reduce((s: any, p: any) => s + $.Player.salary(p, t), 0); },
   money: (v: any) => $.Player.money(v),
-  bar(label: any, v: any, max: any, color: any = 'var(--gold)') {
-    return `<div class="cr-meter"><span>${label}</span><div class="cr-bar"><i style="width:${Math.min(100, v / max * 100)}%;background:${color}"></i></div><b class="num">${$.Player.money(v)}</b></div>`;
-  },
 
-  // ---------- 재정 ---------- (js/finance.js)
-  //   위: 잔고(큰 숫자) · 연봉 예산 사용률 · 영입 예산 · 감독 계약 / 가운데: 수입 · 지출 구성(비중) · 잔고 추이(정산 기록, 없으면 12개월 예상)
-  //   아래: 월별 수지 · 주요 스폰서 · 최근 큰 거래(장부)
-  async finance(el: any) {
-    await Promise.all([$.Portal.ready, $.Mastery.load()]);
-    const t = this.team(), A = this.annualNow(t), bal = $.Fin.bal(t), S = $.Fin.st(), hist = (S.hist || []).slice(-12), net = A.ti - A.te, M = (v: any) => $.Fin.money(Math.round(v * 10) / 10);
-    const c = Board.contract(), wageLim = Club.budget(t) * .65, wage = this.payroll(t) - this.expiring(t).pay, expN = this.expiring(t).n, tLeft = Board.transferLeft(), tTot = c && c.budget ? c.budget.transfer : null;
-    const lastNet = hist.length ? hist.at(-1).net : net / 12, negN = S.neg[t.id] || 0;
+  // ---------- 재정 ---------- (화면: ui/react/screens/Finance.tsx)
+  async finance(el: any) { await Promise.all([$.Portal.ready, $.Mastery.load()]); showFinance(el, Club); },
+  financeData() {
+    const t = this.team(), year = this.annualNow(t), bal = $.Fin.bal(t), S = $.Fin.st(), hist = (S.hist || []).slice(-12), net = year.ti - year.te, month = $.Clock.today().slice(0, 7);
+    const contract = Board.contract(), ending = this.expiring(t), total = contract && contract.budget ? contract.budget.transfer : null;
     // 잔고 추이: 정산 기록 + 앞으로 12개월 예상 (지금 수지 그대로 가면)
-    const past = hist.map((x: any) => ({ m: x.m, v: x.bal, real: true })), start = past.length ? past.at(-1) : { m: $.Clock.today().slice(0, 7), v: bal, real: true };
-    const fut = Array.from({ length: 12 }, (_: any, k: any) => { const d = new Date(start.m + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + k + 1); return { m: d.toISOString().slice(0, 7), v: start.v + net / 12 * (k + 1), real: false }; });
-    const pts = [...(past.length ? past : [start]), ...fut], lo = Math.min(0, ...pts.map((x: any) => x.v)), hi = Math.max(1, ...pts.map((x: any) => x.v)), W = 600, H = 170, P = 8;
-    const X = (i: any) => P + i / Math.max(1, pts.length - 1) * (W - P * 2), Y = (v: any) => P + (hi - v) / (hi - lo || 1) * (H - P * 2);
-    const realN = past.length ? past.length : 1, path = (a: any, b: any) => pts.slice(a, b).map((x: any, k: any) => `${k ? 'L' : 'M'}${X(a + k).toFixed(1)},${Y(x.v).toFixed(1)}`).join(' ');
-    const zeroY = Y(0).toFixed(1), endV = pts.at(-1).v;
-    const part = (o: any, tot: any, ko: any, cls: any) => Object.entries(o).filter(([, v]: any) => v > 0).sort((a: any, b: any) => b[1] - a[1]).map(([k, v]: any) => `<div class="fn2-row"><span>${ko[k] || k}</span><div class="fn2-bar ${cls}"><i style="width:${Math.max(1.5, v / tot * 100)}%"></i></div><b>${M(v)}</b><em>${Math.round(v / tot * 100)}%</em></div>`).join('');
-    const mb = hist.length ? hist : [{ m: $.Clock.today().slice(0, 7), net: net / 12, est: true }], mx = Math.max(...mb.map((x: any) => Math.abs(x.net))) || 1;
-    const spon = $.Fin.ensure(t).filter(Boolean).sort((a: any, b: any) => b.value - a.value).slice(0, 5);
-    const led = ($.World.ledger() || []).slice(-6).reverse();
-    const gauge = (v: any, max: any, warn: any) => `<div class="fn2-gauge ${warn ? 'warn' : ''}"><i style="width:${Math.min(100, v / (max || 1) * 100)}%"></i></div>`;
-    el.innerHTML = `
-      <div class="cr-page fn2">
-        <div class="fn2-top">
-          <div class="card fn2-hero"><small>구단 잔고 · ${$.Fin.OWNER_KO[$.Fin.owner(t)]}</small><b class="${bal < 0 ? 'neg' : ''}">${$.Fin.money(bal)}</b>
-            <span class="${lastNet < 0 ? 'neg' : 'pos'}">${lastNet >= 0 ? '▲' : '▼'} ${M(Math.abs(lastNet))} ${hist.length ? `지난달(${hist.at(-1).m.slice(5)}월) 정산` : '한 달 예상'}</span>
-            <p>연 예상 수지 <b class="${net < 0 ? 'neg' : 'pos'}">${net >= 0 ? '+' : '−'}${M(Math.abs(net))}</b>${negN ? ` · <em class="neg">적자 ${negN}개월째</em>` : ''}</p></div>
-          <div class="card fn2-kpi"><small>선수 연봉 예산</small><b>${M(wage)} <i>/ ${M(wageLim)}</i></b>${gauge(wage, wageLim, wage > wageLim)}<p>${wage > wageLim ? `예산보다 ${M(wage - wageLim)} 많습니다` : `여유 ${M(wageLim - wage)}`}${expN ? ` <small class="cr-dim">· 오늘 계약이 끝나는 ${expN}명 제외</small>` : ''}</p></div>
-          <div class="card fn2-kpi"><small>이번 시즌 영입 예산 <span>바이아웃 · 이적</span></small>${tTot != null ? `<b>${M(Math.max(0, tLeft))} <i>남음 / ${M(tTot)}</i></b>${gauge(tTot - Math.max(0, tLeft), tTot, tLeft < 0)}<p>스토브리그마다 이사회가 새로 정합니다</p>` : '<b>-</b><p>이사회 미팅 뒤 정해집니다</p>'}</div>
-          <div class="card fn2-kpi"><small>감독 계약 · 시즌 목표</small><b>${c && c.to ? c.to.replace(/-/g, '.') : '-'}<i>까지</i></b><p>${c && c.goal ? `${$.UI.esc(c.goal.text)} (리그 ${c.goal.rank}위 안)` : '목표 미정'}</p><p>이사회 신뢰 <b>${Math.round($.World.rel().board)}</b></p></div>
-        </div>
-        <div class="fn2-mid">
-          <div class="card fn2-split">
-            <div><h3>수입 <small>연 ${M(A.ti)}</small></h3>${part(A.inc, A.ti, $.Fin.INC_KO, 'inc')}</div>
-            <div><h3>지출 <small>연 ${M(A.te)}</small></h3>${part(A.exp, A.te, $.Fin.EXP_KO, 'exp')}</div>
-          </div>
-          <div class="card fn2-trend"><h3>잔고 추이 <small>${past.length ? `실제 정산 ${past.length}개월` : '첫 정산 전'} · 점선은 지금 수지 그대로 갈 때 12개월 예상</small></h3>
-            <div class="fn2-svgw"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="fn2-svg">
-              <line x1="${P}" x2="${W - P}" y1="${zeroY}" y2="${zeroY}" class="zero"/>
-              ${realN > 1 ? `<path d="${path(0, realN)}" class="real"/>` : ''}
-              <path d="${path(realN - 1, pts.length)}" class="proj ${endV < 0 ? 'neg' : ''}"/>
-              ${pts.map((x: any, i: any) => `<rect x="${(X(i) - (W / pts.length) / 2).toFixed(1)}" y="0" width="${(W / pts.length).toFixed(1)}" height="${H}" class="hit" data-tip="${x.m.replace('-', '.')} ${x.real ? '잔고' : '예상'} ${$.Fin.money(Math.round(x.v * 10) / 10)}" data-x="${X(i).toFixed(1)}" data-y="${Y(x.v).toFixed(1)}"/>`).join('')}
-              <circle class="dot" r="4" cx="-10" cy="-10"/>
-            </svg><div class="fn2-tip"></div></div>
-            <div class="fn2-axis"><span>${pts[0].m.replace('-', '.')}</span><span>0억 선</span><span>${pts.at(-1).m.replace('-', '.')} 예상 ${$.Fin.money(Math.round(endV))}</span></div>
-          </div>
-        </div>
-        <div class="fn2-bot">
-          <div class="card"><h3>월별 수지 <small>${hist.length ? `최근 ${hist.length}개월 정산` : '첫 정산 전 · 예상'}</small></h3>
-            <div class="fn2-months">${mb.map((x: any) => `<div class="fn2-mo" title="${x.m} ${$.Fin.money(Math.round(x.net * 10) / 10)}"><div class="up">${x.net >= 0 ? `<i style="height:${x.net / mx * 80}%"><em>+${M(x.net)}</em></i>` : ''}</div><div class="dn">${x.net < 0 ? `<i style="height:${-x.net / mx * 80}%"><em>−${M(-x.net)}</em></i>` : ''}</div><small>${x.est ? '예상' : x.m.slice(5) + '월'}</small></div>`).join('')}</div></div>
-          <div class="card"><h3>주요 스폰서 <a class="fn2-link" href="#club-sponsors">전체 →</a></h3>${spon.map((d: any) => `<div class="fn2-sp"><b>${$.UI.esc($.Fin.label(t, d))}</b><span>${$.Fin.SLOTS[d.slot][0]}</span><em>연 ${$.Fin.money(d.value)}</em></div>`).join('') || '<p class="cr-dim">스폰서가 없습니다</p>'}</div>
-          <div class="card"><h3>최근 큰 거래 <small>이적료 · 바이아웃 · 계약금 · 추가 예산</small></h3>${led.length ? led.map((x: any) => `<div class="fn2-led"><span>${(x.date || '').replace(/-/g, '.').slice(2)}</span><b>${$.UI.esc(x.label || '기타 지출입')}</b><em class="${x.amount < 0 ? 'neg' : 'pos'}">${x.amount >= 0 ? '+' : '−'}${$.Fin.money(Math.abs(x.amount) / 1e8)}</em></div>`).join('') : '<p class="cr-dim">아직 기록이 없습니다</p>'}</div>
-        </div>
-      </div>`;
-    // 잔고 추이 마우스 오버: 세로 영역 전체가 맞는 자리 (선이 얇아도 잡히게)
-    const svg = $.$('.fn2-svg', el), tip = $.$('.fn2-tip', el), dot = $.$('.fn2-svg .dot', el);
-    svg.onmousemove = (e: any) => { const r = e.target.closest('.hit'); if (!r) return; dot.setAttribute('cx', r.dataset.x); dot.setAttribute('cy', r.dataset.y); const box = svg.getBoundingClientRect(); tip.textContent = r.dataset.tip; tip.style.left = Math.min(box.width - 150, Math.max(0, r.dataset.x / W * box.width - 70)) + 'px'; tip.style.top = Math.max(0, r.dataset.y / H * box.height - 34) + 'px'; tip.classList.add('on'); };
-    svg.onmouseleave = () => { tip.classList.remove('on'); dot.setAttribute('cx', -10); };
+    const past = hist.length ? hist.map((x: any) => ({ m: x.m, v: x.bal, real: true })) : [{ m: month, v: bal, real: true }], last = past.at(-1);
+    const future = Array.from({ length: 12 }, (_: any, k: any) => { const d = new Date(last.m + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() + k + 1); return { m: d.toISOString().slice(0, 7), v: last.v + net / 12 * (k + 1), real: false }; });
+    // 선수 굿즈 매출 상위 5명
+    const L = $.Fin.LG[t.league] || 1, goods = t.players.map((p: any) => [p, $.Fin.goods(p) * L]).filter((x: any) => x[1] > 0).sort((a: any, b: any) => b[1] - a[1]).slice(0, 5);
+    return { t, year, bal, hist, net, month, contract, goods, lastNet: hist.length ? hist.at(-1).net : net / 12, redMonths: S.neg[t.id] || 0, wage: this.payroll(t) - ending.pay, wageLim: Club.budget(t) * .65, ending: ending.n,
+      transfer: total != null ? { left: Board.transferLeft(), total } : null, trust: Math.round($.World.rel().board), trend: [...past, ...future],
+      sponsors: $.Fin.ensure(t).filter(Boolean).sort((a: any, b: any) => b.value - a.value).slice(0, 5), ledger: ($.World.ledger() || []).slice(-6).reverse() };
   },
 
   // ---------- 샐러리캡 ----------
@@ -233,89 +187,22 @@ export const Club: Dict = {
     const tax = t.league !== 'LCK' ? 0 : C.tiers.reduce((s: any, [a, b, r]: any) => s + Math.max(0, Math.min(used, b) - a) * parseFloat(r) / 100, 0);
     return { used, tax: Math.round(tax * 10) / 10 };
   },
-  async cap(el: any) {
-    await Promise.all([$.Portal.ready, $.Mastery.load()]);
-    const t = this.team(), L = $.App.db.leagues.find((l: any) => l.id === t.league), C = this.CAP[t.league];
-    const pays = t.players.map((p: any) => ({ p, v: $.Player.salary(p, t) })).sort((a: any, b: any) => b.v - a.v);
-    const top5 = pays.slice(0, 5).reduce((s: any, x: any) => s + x.v, 0), all = pays.reduce((s: any, x: any) => s + x.v, 0);
-    const used = C && t.league === 'LCK' ? top5 : all;
-    el.innerHTML = `
-      <div class="cr-page">
-        <div class="card rs-head">
-          <div class="rs-title"><h2>샐러리캡 <small>${t.league}</small></h2><span>${(L ? L.rules : []).map($.UI.esc).join(' · ')}</span></div>
-          <div class="rs-stats">
-            <div><span class="k">${C ? C.rule : '선수단 연봉 합계'}</span><b>${this.money(used)}</b></div>
-            <div><span class="k">상한</span><b>${C ? this.money(C.cap) : '없음'}</b></div>
-            <div><span class="k">여유</span><b class="${C && used > C.cap ? 'warn' : ''}">${C ? (used > C.cap ? '초과 ' : '') + this.money(Math.abs(C.cap - used)) : '-'}</b></div>
-            ${t.league === 'LCK' ? `<div><span class="k">예상 부담금 (11월 1일)</span><b class="${this.tax(t).tax ? 'warn' : ''}">${this.money(this.tax(t).tax)}</b></div>` : ''}
-          </div>
-        </div>
-        ${C ? `<div class="card"><div class="card-head"><h3>상한 사용률</h3></div>
-          <div class="cap-bar"><i style="width:${Math.min(100, used / C.cap * 100)}%" class="${used > C.cap ? 'over' : ''}"></i><span style="left:100%">상한</span></div>
-          ${C.tiers.length > 1 ? `<div class="cap-tiers">${C.tiers.map(([a, b, r]: any) => `<div class="${used > a ? 'on' : ''}"><b>${a}억 초과${b < 999 ? ` ~ ${b}억` : ''}</b><span>사치세 ${r}</span></div>`).join('')}</div>` : ''}
-        </div>` : '<div class="card fx-empty"><b>이 리그는 연봉 상한이 없습니다</b><span>예산 안에서 자유롭게 계약할 수 있습니다.</span></div>'}
-        <div class="card"><div class="card-head"><h3>선수 연봉</h3></div>
-          ${pays.map((x: any, i: any) => `<div class="cap-row ${t.league === 'LCK' && i < 5 ? 'top' : ''}" data-pid="${x.p.id}">${$.G.face(x.p, 'pl-ph')}${$.G.ovr(x.p)}<b>${$.UI.esc(x.p.name)}</b>${$.G.pos(x.p.role)}<div class="cr-bar"><i style="width:${x.v / pays[0].v * 100}%;background:var(--gold)"></i></div><span class="num">${this.money(x.v)}</span></div>`).join('')}
-          ${t.league === 'LCK' ? '<p class="cr-note">금색 표시 5명이 샐러리캡 계산에 들어갑니다.</p>' : ''}
-        </div>
-      </div>`;
-    el.addEventListener('click', (e: any) => { const r = e.target.closest('[data-pid]'); if (r) $.Player.open(r.dataset.pid); });
+  async cap(el: any) { await Promise.all([$.Portal.ready, $.Mastery.load()]); showSalaryCap(el, Club); },
+  capData() {
+    const t = this.team(), L = $.App.db.leagues.find((l: any) => l.id === t.league), pays = t.players.map((p: any) => ({ p, v: $.Player.salary(p, t) })).sort((a: any, b: any) => b.v - a.v);
+    return { t, rules: L ? L.rules : [], cap: this.CAP[t.league], pays, used: (t.league === 'LCK' ? pays.slice(0, 5) : pays).reduce((s: any, x: any) => s + x.v, 0), tax: this.tax(t).tax };
   },
 
   // ---------- 코칭스태프 ----------
-  VACANT: [['분석관', '상대·메타 분석'], ['데이터 분석가', '경기 데이터 정리'], ['피지컬 트레이너', '체력·자세 관리'], ['심리 상담사', '멘탈 관리']],
-  async staff(el: any) {
-    await $.Portal.ready;
-    const t = this.team(), m = $.Career.m();
-    el.innerHTML = `
-      <div class="cr-page">
-        ${$.Career.head('코칭스태프', `${$.UI.esc(t.name)} 스태프 · 능력치마다 가장 뛰어난 코치가 맡습니다 · 특성은 코치 전원 것을 모두 적용`)}
-        ${Coach.teamHtml(t)}
-        <div class="sf-grid">
-          <div class="card sf-card me"><div class="sf-av">${$.Faces.manager(m)}</div><b>${$.UI.esc(m.displayName || m.name)}</b><span>감독 (나)</span><small>${$.Career.contract(m, t).from.replace(/-/g, '.')} 부임</small></div>
-          ${(t.staff || []).map((s: any) => { const [cs, cc] = $.Player.contractState(s), CT = Coach.team(t), lead = Coach.STATS.filter(([k]: any) => CT.by[k] === s).map(([, l]: any) => l); return `
-            <div class="card sf-card" data-pid="${s.id}">${$.G.face(s, 'sf-photo')}<b>${$.UI.esc(s.name)}</b><span>${CT.head === s ? '헤드 코치' : '코치'}${lead.length ? ' · ' + lead.join('·') + ' 담당' : ''}</span>
-              ${Coach.statsHtml(s, t)}
-              <small>${$.G.flag(s.nation)} ${$.UI.esc(s.nativeName || s.realName || '')}</small>
-              <span class="ct-st ${cc}">${cs}</span></div>`; }).join('')}
-          ${this.VACANT.map(([r, d]: any) => `<div class="card sf-card empty"><div class="sf-photo pl-ph-empty">+</div><b>${r}</b><span>${d}</span><button class="btn-ghost sf-hire">채용 공고</button></div>`).join('')}
-        </div>
-      </div>`;
-    el.addEventListener('click', (e: any) => {
-      if (e.target.closest('.sf-hire')) { $.UI.toast('스태프 채용 기능 준비 중'); return; } // TODO: 기능 연결 — 스태프 채용
-      const r = e.target.closest('[data-pid]'); if (r) $.Player.open(r.dataset.pid);
-    });
-  },
+  async staff(el: any) { await $.Portal.ready; showStaff(el, Club); },
 
   // ---------- 스폰서 ---------- (js/finance.js)
-  get SLOTS() { return $.Fin.SLOTS; },
   sponsorRows(t: any) { return $.Fin.ensure(t).map((d: any, i: any) => d ? { slot: $.Fin.SLOTS[i][0], cat: $.Fin.SLOTS[i][1], st: d.end.slice(0, 4) <= $.Clock.today().slice(0, 4) ? 'talk' : 'ok', value: d.value, end: d.end, name: $.Fin.label(t, d), d } : { slot: $.Fin.SLOTS[i][0], cat: $.Fin.SLOTS[i][1], st: 'vacant', value: 0 }); },
-  sponsorIncome(t: any) { return $.Fin.sponsorIncome(t); },
-  async sponsors(el: any) {
-    await $.Portal.ready;
-    const t = this.team(), rows = this.sponsorRows(t), total = this.sponsorIncome(t), pend = $.Fin.st().pend || {};
-    const ST: Dict = { ok: ['계약 중', 'stable'], talk: ['올해 만료', 'unstable'], vacant: ['공석', 'vacant'] };
-    el.innerHTML = `
-      <div class="cr-page">
-        <div class="card rs-head">
-          <div class="rs-title"><h2>스폰서</h2><span>금액은 구단 명성 · 성적에 따라 정해지고, 국제대회 진출 · 우승 때 성과 보너스가 나옵니다</span></div>
-          <div class="rs-stats"><div><span class="k">연간 스폰서 수입</span><b>${this.money(total)}</b></div><div><span class="k">스폰서</span><b>${rows.filter((x: any) => x.st !== 'vacant').length}/${rows.length}</b></div></div>
-        </div>
-        <div class="sp-grid">${rows.map((x: any, i: any) => `
-          <div class="card sp-card ${x.st}">
-            <span class="ot-st ${ST[x.st][1]}">${pend[i] ? '재계약 제안 도착' : ST[x.st][0]}</span>
-            <b>${$.UI.esc(x.st === 'vacant' ? x.slot : x.name)}</b><span class="sp-cat">${x.st === 'vacant' ? x.cat : x.slot}</span>
-            ${x.st === 'vacant' ? `<button class="btn-ghost sp-btn" data-slot="${i}">스폰서 찾기</button>` : `<div class="sp-val"><b>${this.money(x.value)}</b><small>연 · ${x.end.slice(0, 4)}년 말까지</small><small>보너스 국제대회 ${this.money(x.d.bonus.intl)} · 우승 ${this.money(x.d.bonus.won)}</small></div>`}
-          </div>`).join('')}</div>
-      </div>`;
-    el.onclick = (e: any) => {
-      const b = e.target.closest('.sp-btn'); if (!b) return;
-      const i = +b.dataset.slot, L = $.Fin.offers(t, i);
-      if (!L) { $.UI.toast('이 자리는 최근에 알아봤습니다. 30일 뒤 다시 찾을 수 있습니다'); return; }
-      $.UI.modal({ title: `${$.Fin.SLOTS[i][0]} 스폰서 제안`, body: `<p class="cr-dim">${$.Fin.SLOTS[i][1]} 업계에서 제안 ${L.length}건이 왔습니다. 하나를 고르세요.</p>
-        <div class="ln-list">${L.map((d: any, k: any) => `<label class="ln-row"><input type="radio" name="sp" value="${k}" ${k ? '' : 'checked'}><b>연 ${this.money(d.value)}</b><small>${d.end.slice(0, 4)}년 말까지 · 보너스 국제대회 ${this.money(d.bonus.intl)} · 우승 ${this.money(d.bonus.won)}</small></label>`).join('')}</div>`,
-        actions: [{ label: '나중에' }, { label: '계약', primary: true, onClick: (back: any) => { const k = +(($.$('input[name="sp"]:checked', back) || {}).value || 0); $.Fin.ensure(t)[i] = L[k]; $.UI.toast('스폰서 계약을 맺었습니다'); this.sponsors(el); } }] });
-    };
+  async sponsors(el: any) { await $.Portal.ready; showSponsors(el, Club, this.findSponsor); },
+  findSponsor(slot: any, redraw: any) {
+    const t = Club.team(), L = $.Fin.offers(t, slot);
+    if (!L) { $.UI.toast('이 자리는 최근에 알아봤습니다. 30일 뒤 다시 찾을 수 있습니다'); return; }
+    openSponsorOffers(slot, L, (d: any) => { $.Fin.ensure(t)[slot] = d; $.UI.toast('스폰서 계약을 맺었습니다'); redraw(); });
   },
 
   // ---------- 이사회 기대치 ----------
@@ -338,9 +225,9 @@ export const Club: Dict = {
       won, w, all,
     };
   },
-  async board(el: any) {
-    await Promise.all([$.Portal.ready, $.Results.load()]);
-    const t = this.team(), m = $.Career.m(), conf = $.Career.relations(m)[0][1], st = this.boardStatus(t), pre = ['시즌 전', 'stable'];
+  async board(el: any) { await Promise.all([$.Portal.ready, $.Results.load()]); showBoard(el, Club); },
+  boardData() {
+    const t = this.team(), m = $.Career.m(), trust = $.Career.relations(m)[0][1], st = this.boardStatus(t), pre = ['시즌 전', 'stable'];
     const goals = [
       ['리그 성적', t.boardGoal || '플레이오프 진출', 5, st ? st.league : pre],
       ['국제대회', (t.rep || 2) >= 4 ? 'MSI·월즈 진출' : '국제대회 진출 도전', (t.rep || 2) >= 4 ? 4 : 2, st ? st.intl : pre],
@@ -348,32 +235,19 @@ export const Club: Dict = {
       ['유망주 기용', (t.rep || 2) <= 2 ? '2군 유망주 1군 기용' : '2군 유망주 관리', (t.rep || 2) <= 2 ? 4 : 2, st ? st.youth : pre],
       ['팬·미디어', '팬 지지 유지', 3, st ? st.fans : pre],
     ];
-    const name = $.UI.esc(m.displayName || m.name), goal = $.UI.esc(t.boardGoal || '좋은 성적');
+    const name = m.displayName || m.name, goal = t.boardGoal || '좋은 성적';
     const msg = !st ? `${$.Schedule.season()} 시즌 ${$.Sim.josa(goal, '을', '를')} 기대합니다. 예산은 확정됐으니 개막 전에 로스터를 완성해 주십시오.`
       : st.won.length ? `${st.won.join(', ')} 우승, 축하드립니다. 이 기세로 ${goal}까지 이어가 주십시오.`
       : st.league[1] === 'vacant' ? `시즌 ${st.w}승 ${st.all - st.w}패, 지금 순위는 받아들이기 어렵습니다. 반등 계획을 보여 주십시오.`
       : st.league[1] === 'unstable' ? `시즌 ${st.w}승 ${st.all - st.w}패입니다. ${$.Sim.josa(goal, '을', '를')} 위해서는 순위를 끌어올려야 합니다.`
       : `시즌 ${st.w}승 ${st.all - st.w}패, 순조롭습니다. ${$.Sim.josa(goal, '을', '를')} 향해 지금처럼 부탁드립니다.`;
-    el.innerHTML = `
-      <div class="cr-page">
-        ${$.Career.head('이사회 기대치', `${$.Schedule.season()} 시즌 이사회 목표와 지금 달성 정도입니다.`)}
-        <div class="cr-grid">
-          <div class="card cr-rep-main"><span class="cr-rep-k">이사회 신뢰</span><b class="cr-rep-l">${conf >= 70 ? '굳건함' : conf >= 50 ? '보통' : conf >= 30 ? '불안' : '위기'}</b>
-            <div class="cr-ladder"><div class="cr-ladder-bar"><i style="width:${conf}%"></i></div></div><small>신뢰가 바닥나면 경질될 수 있습니다.</small></div>
-          <div class="card"><div class="card-head"><h3>이사회 메시지</h3></div>
-            <p class="cr-bg">"${name} 감독님, ${msg}"</p></div>
-        </div>
-        <div class="card"><div class="card-head"><h3>시즌 목표</h3></div>
-          <table class="rs-table"><thead><tr><th>분야</th><th>목표</th><th>중요도</th><th>현재</th></tr></thead>
-          <tbody>${goals.map(([k, g, imp, [txt, cls]]: any) => `<tr><td><b>${k}</b></td><td>${$.UI.esc(g)}</td><td>${$.UI.stars(imp)}</td><td><span class="ot-st ${cls}">${$.UI.esc(txt)}</span></td></tr>`).join('')}</tbody></table>
-        </div>
-      </div>`;
+    return { trust, goals, message: `${name} 감독님, ${msg}` };
   },
 
   // ---------- 구단 역사 ----------
   ALIAS: { t1: ['T1', 'SK Telecom T1', 'SKT T1'], 'gen-g': ['Gen.G', 'Samsung Galaxy', 'Samsung White'], 'dplus-kia': ['Dplus KIA', 'DAMWON Gaming', 'DWG KIA'], 'kiwoom-drx': ['DRX'], 'edward-gaming': ['EDward Gaming'], 'invictus-gaming': ['Invictus Gaming'], fnatic: ['Fnatic'] },
-  async history(el: any) {
-    await Promise.all([$.Portal.ready, $.Results.load()]);
+  async history(el: any) { await Promise.all([$.Portal.ready, $.Results.load()]); showHistory(el, Club); },
+  historyData() {
     const t = this.team(), names = this.ALIAS[t.id] || [t.name];
     const titles = $.App.db.history.worlds.filter((w: any) => names.some((n: any) => w.team.toLowerCase() === n.toLowerCase()));
     Object.entries($.App.state.champs || {}).filter(([id, w]: any) => w === t.id && /:worlds$/.test(id)).forEach(([id]: any) => { const y = +id.slice(0, 4); if (!titles.some((w: any) => +w.year === y)) titles.push({ year: y, team: t.name }); });   // 이 커리어에서 딴 우승
@@ -383,21 +257,7 @@ export const Club: Dict = {
     let Y = $.Schedule.season(), list = yr(Y); if (!list.length && yr(Y - 1).length) { Y -= 1; list = yr(Y); }
     const evs: Dict = {}, rec: Dict = { w: 0, l: 0 };
     list.forEach((m: any) => { const w = $.Results.won(m, t.id); (evs[m.e] ||= { w: 0, l: 0 }); w ? (evs[m.e].w++, rec.w++) : (evs[m.e].l++, rec.l++); });
-    el.innerHTML = `
-      <div class="cr-page">
-        <div class="card cr-id">${$.G.team(t, 'lg')}<div class="cr-id-main"><h2>${$.UI.esc(t.name)}</h2><div class="cr-id-meta">${t.league} · ${$.UI.esc($.G.country(t))} · 구단 평판 ${$.UI.stars(t.rep || 2)} <b>${$.Fame.team(t)}</b> ${$.Fame.teamTitle($.Fame.team(t))}</div></div>
-          <div class="cr-id-rep"><span>월즈 우승</span><b>${titles.length}회</b></div></div>
-        <div class="cr-grid">
-          <div class="card"><div class="card-head"><h3>월드 챔피언십 우승</h3></div>
-            ${titles.length ? `<div class="hs-titles">${titles.map((w: any) => `<div class="hs-title">${w.photo ? `<img src="${w.photo}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">` : ''}<b>${w.year}</b><span>${$.UI.esc(w.team)}</span></div>`).join('')}</div>` : '<p class="ms-none">아직 월즈 우승이 없습니다. 첫 우승의 주인공이 되어 보세요.</p>'}
-          </div>
-          <div class="card"><div class="card-head"><h3>${Y} 시즌</h3><a href="#match-history">경기 기록</a></div>
-            <p class="pp-line">전체 <b>${rec.w}승 ${rec.l}패</b></p>
-            ${Object.entries(evs).map(([id, v]: any) => `<div class="mh-row hs-ev ${v.w >= v.l ? 'w' : 'l'}"><span>${$.UI.esc($.Results.ev(id).name)}</span><b>${v.w}승 ${v.l}패</b></div>`).join('') || '<p class="ms-none">기록 없음</p>'}
-          </div>
-        </div>
-        ${$.Rivalry.forTeam(t.id).length ? `<div class="card"><div class="card-head"><h3>라이벌</h3></div><div class="rv-list">${$.Rivalry.forTeam(t.id).map((r: any) => { const o = $.Schedule.team($.Rivalry.other(r, t.id)), rec = t.id === $.App.state.teamId ? $.Rivalry.record(r) : null; return `<div class="rv-row">${$.G.team(o, 'sm')}<div>${$.Rivalry.badge(r)} <b>vs ${$.UI.esc(o.name)}</b><p>${$.UI.esc(r.desc)}</p></div>${rec ? `<span class="num">${rec.w}승 ${rec.l}패</span>` : ''}</div>`; }).join('')}</div></div>` : ''}
-      </div>`;
+    return { t, titles, season: Y, events: Object.entries(evs), record: rec };
   },
 };
 
@@ -726,59 +586,15 @@ export const BoardMeet: Dict = {
   shift(t: any) { const d = this.st().deal, [a, b] = this.range(t); return Math.max(a, Math.min(b, d.shift || 0)); },
 
   // ---------- 화면 ----------
-  render(el: any) {
-    this.el = el;
-    const D = this.st();
-    if (!D || D.team !== $.App.state.teamId) { el.innerHTML = `<div class="cr-page"><div class="card"><h3>이사회 회의실</h3><p class="cr-dim">지금 잡힌 이사회 회의가 없습니다.</p><button class="btn-ghost" onclick="Router.go('club-board')">이사회 화면으로</button></div></div>`; return; }
-    this.paint();
-  },
-  paint() {
-    const el = this.el, D = this.st(); if (!el || !D || !el.isConnected) return;
-    const t = $.App.db.teams.find((x: any) => x.id === D.team), d = D.deal, k = this.item(), c = Board.contract(), trust = Math.round($.World.rel().board);
-    const mood = D.mood >= 3 ? ['만족', 'good'] : D.mood <= -5 ? ['불편', 'bad'] : D.mood < 0 ? ['신중', 'warn'] : ['보통', ''];
-    const lim = this.baseLim(t) * (d.wageMul || 1), sh = this.shift(t), wageV = lim + sh, trV = d.transfer - sh;
-    const NAMES: Dict = { goal: '시즌 목표', wage: '연봉 예산', transfer: '영입 예산', years: '계약 기간', renew: '재계약 기간', sign: '서명' };
-    const row = (key: any, label: any, val: any) => { const i = D.agenda.indexOf(key), st = D.agreed[key] ? 'ok' : i === D.step ? 'now' : ''; return `<div class="bm-term ${st}"><span>${label}</span><b>${val}</b><em>${st === 'ok' ? '합의' : st === 'now' ? '논의 중' : '대기'}</em></div>`; };
-    const terms = D.kind === 'season' ? row('goal', '시즌 목표', `${d.goalText} <small>리그 ${d.rank}위 안</small>`) : D.kind === 'renew'
-      ? [row('goal', '다음 시즌 목표', `${d.goalText} <small>리그 ${d.rank}위 안</small>`), row('transfer', '영입 예산', this.money(d.transfer)), row('renew', '재계약 기간', `${d.years}년 · ${+c.to.slice(0, 4) + d.years}.11.30까지`)].join('')
-      : [row('goal', '시즌 목표', `${d.goalText} <small>리그 ${d.rank}위 안</small>`), row('wage', '선수 연봉 예산', `연 ${this.money(wageV)}${d.wageMul > 1 ? ' <small>+10%</small>' : ''}${sh ? ` <small>조율 ${sh > 0 ? '+' : '−'}${this.money(Math.abs(sh))}</small>` : ''}`), row('transfer', '영입 예산', this.money(trV)), row('years', '계약 기간', `${d.years}년${d.years === 1 ? ' <small>결과를 보고 결정</small>' : ''}`)].join('');
-    const opts = D.done || D.busy ? [] : this.opts();
-    const name = $.UI.esc(($.App.state.manager || {}).name || '감독');
-    el.innerHTML = `
-      <div class="bm ${D.kind === 'first' && !D.done ? 'bm-full' : ''}">
-        <header class="bm-hd">${$.G.team(t, 'bm-logo')}<div><b>${D.kind === 'first' ? (D.legacy ? '이사회 정기 회의' : '부임 첫 이사회 미팅') : D.kind === 'season' ? '새 시즌 이사회 회의' : '이사회 회의실'}</b><span>${$.UI.esc(t.name)} · ${D.kind === 'renew' ? '감독 재계약' : D.kind === 'season' ? '시즌 목표' : '감독 계약 조건'}</span></div>
-          <div class="bm-steps">${D.agenda.map((a: any, i: any) => `<i class="${D.agreed[a] || (a === 'sign' && D.done) ? 'ok' : i === D.step && !D.done ? 'now' : ''}">${NAMES[a]}</i>`).join('')}</div>
-          <div class="bm-trust"><small>이사회 신뢰</small><b>${trust}</b>${D.mood ? `<em class="${D.mood > 0 ? 'pos' : 'neg'}">${D.mood > 0 ? '+' : ''}${D.mood}</em>` : ''}</div></header>
-        <div class="bm-body">
-          <section class="bm-room">
-            <div class="bm-table">
-              <div class="bm-seat b"><span class="bm-av" style="--c:${t.color || '#3a4a6a'}">대표</span><div><b>${$.UI.esc(t.short)} 대표이사</b><small>이사진 4명 배석</small></div><em class="bm-mood ${mood[1]}">${mood[0]}</em></div>
-              <div class="bm-seat m"><div><b>${name}</b><small>감독</small></div><span class="bm-av me">${name.slice(0, 1)}</span></div>
-            </div>
-            <div class="bm-log">${D.log.map((x: any) => `<div class="bm-say ${x.who}${x.mood > 0 ? ' up' : x.mood < 0 ? ' down' : ''}"><p>${x.text}</p></div>`).join('')}${D.busy ? '<div class="bm-say b typing"><p><i></i><i></i><i></i></p></div>' : ''}</div>
-            <div class="bm-act">${D.done ? `<button class="btn-ghost" onclick="Router.go('club-board')">회의실 나가기</button>`
-              : k === 'sign' ? `<button class="bm-sign">${D.kind === 'renew' ? '재계약서에 서명' : D.kind === 'season' ? '시즌 목표 확정' : '계약서에 서명'}</button>`
-              : opts.map((o: any, i: any) => `<button class="bm-opt" data-i="${i}"><b>${$.UI.esc(o.label)}</b>${o.sub ? `<small>${o.sub}</small>` : ''}</button>`).join('')}</div>
-          </section>
-          <aside class="bm-side">
-            <div class="bm-card"><h4>${D.kind === 'renew' ? '재계약 조건' : D.kind === 'season' ? '이번 시즌' : '계약 조건'}</h4>${terms}</div>
-            ${D.kind === 'first' && !D.done ? `<div class="bm-card bm-split"><h4>예산 조율 <small>연봉 ↔ 영입</small></h4>
-              <div class="bm-sv"><div><small>선수 연봉 예산</small><b class="bm-w">연 ${this.money(wageV)}</b></div><div><small>영입 예산</small><b class="bm-t">${this.money(trV)}</b></div></div>
-              <input type="range" class="bm-slide" min="${-this.range(t)[1]}" max="${-this.range(t)[0]}" step="1" value="${-sh}">
-              <div class="bm-sl"><span>← 연봉에 더</span><span>영입에 더 →</span></div>
-              <p>영입 예산을 연봉으로 돌리면 선수단 연봉 한도가 늘고, 반대로 하면 바이아웃·이적에 쓸 돈이 늘어납니다. 서명 전까지 바꿀 수 있습니다.</p></div>` : ''}
-            <div class="bm-card"><h4>참고</h4>
-              <p>이사회는 감독 평판과 구단 위상을 보고 조건을 정합니다. 무리한 요구는 거절될 수 있고, 거절되면 신뢰가 깎입니다.</p>
-              ${D.kind === 'renew' ? '<p>재계약을 거절하면 계약이 끝날 때까지 팀을 맡고, 그 사이 다른 팀의 면접 제안을 기다립니다.</p>' : '<p>시즌 목표를 크게 밑돌면 신뢰가 떨어지고, 바닥나면 경질될 수 있습니다.</p>'}</div>
-          </aside>
-        </div>
-      </div>`;
-    el.querySelectorAll('.bm-opt').forEach((b: any) => b.onclick = () => this.pick(+b.dataset.i));
-    const sl = el.querySelector('.bm-slide');
-    if (sl) { sl.oninput = () => { d.shift = -sl.value;   /* 막대 오른쪽(+)이 '영입에 더' — 내부 shift는 + 가 연봉 쪽이라 부호를 뒤집는다 */ const v = this.shift(t); el.querySelector('.bm-w').textContent = `연 ${this.money(lim + v)}`; el.querySelector('.bm-t').textContent = this.money(d.transfer - v); }; sl.onchange = () => this.paint(); }
-    const s = el.querySelector('.bm-sign'); if (s) s.onclick = () => this.sign();
-    const lg = el.querySelector('.bm-log'); if (lg) lg.scrollTop = lg.scrollHeight;
-  },
+  // 화면: ui/react/screens/Board.tsx. 화면이 떠 있으면 redraw를 걸어 둔다
+  redraw: null,
+  render(el: any) { showMeeting(el, BoardMeet); },
+  paint() { if (this.redraw) this.redraw(); },
+  // 조율까지 반영한 예산: 연봉 · 영입 · 옮긴 금액
+  budgets(t: any) { const d = this.st().deal, shift = this.shift(t); return { wage: this.baseLim(t) * (d.wageMul || 1) + shift, transfer: d.transfer - shift, shift }; },
+  // 회의가 잡혔다는 안내 (이사회 화면 · 대시보드)
+  CALL: '이사회가 회의실에서 기다리고 있습니다',
+  why() { return ({ renew: '재계약 · 다음 시즌 목표 · 영입 예산을 논의합니다.', season: '이번 시즌 목표를 정해야 날짜를 넘길 수 있습니다.' } as Dict)[this.st().kind] || '감독 계약 조건을 정해야 날짜를 넘길 수 있습니다.'; },
 };
 
 // ---------- js/fame2.js ----------
@@ -1027,13 +843,6 @@ Object.assign(Coach, {
     return `<div class="co-st">${this.STATS.map(([k, l]: any) => `<div class="co-row"><span>${l}</span>${this.bar(c[k])}<b>${Number.isInteger(+c[k]) ? c[k] : (+c[k]).toFixed(1)}${head ? `<small>→${Math.round(c[k] * this.HEAD * 10) / 10}</small>` : ''}</b></div>`).join('')}</div>`
       + ((c.traits || []).length ? (full ? (c.traits || []).map((x: any) => this.TRAITS[x] ? `<p class="pp-line">${this.chip(x)} ${$.UI.esc(this.TRAITS[x][1])}</p>` : '').join('') : `<div class="co-trs">${c.traits.map((x: any) => this.chip(x)).join('')}</div>`) : (full ? '<p class="ms-none">특성 없음</p>' : ''));
   },
-  // 팀 코칭 요약 (분업 결과)
-  teamHtml(t: any) {
-    const c: any = this.team(t);
-    return `<div class="card co-team"><div class="card-head"><h3>팀 코칭 <small>${this.mine(t) ? '분업 · 헤드 코치 자리는 감독(나)이 맡습니다' : `분업 · 헤드 코치 ×${this.HEAD}`}</small></h3></div>
-      <div class="co-st">${this.STATS.map(([k, l]: any) => `<div class="co-row"><span>${l}</span>${this.bar(c[k])}<b>${Number.isInteger(+c[k]) ? c[k] : (+c[k]).toFixed(1)}</b><small>${c.by[k] ? $.UI.esc(c.by[k].name) : '-'}</small></div>`).join('')}</div>
-      ${c.traits.size ? `<div class="co-trs">${[...c.traits].map((x: any) => this.chip(x)).join('')}</div>` : '<p class="ms-none">적용 중인 특성 없음</p>'}</div>`;
-  },
 } as Dict);
 }
 // js/club.js 자리
@@ -1144,20 +953,8 @@ $.Engine.on((today: any) => {
     if (!BoardMeet.pending() || !el.firstElementChild) return;
     const box = document.createElement('div');
     box.className = 'card bm-banner on bm-home';
-    box.innerHTML = `<div><b>이사회가 회의실에서 기다리고 있습니다</b><span>${BoardMeet.st().kind === 'renew' ? '재계약 · 다음 시즌 목표 · 영입 예산을 논의합니다.' : BoardMeet.st().kind === 'season' ? '이번 시즌 목표를 정해야 날짜를 넘길 수 있습니다.' : '감독 계약 조건을 정해야 날짜를 넘길 수 있습니다.'}</span></div><button class="btn-primary" onclick="Router.go('club-meeting')">회의실로</button>`;
+    box.innerHTML = `<div><b>${BoardMeet.CALL}</b><span>${BoardMeet.why()}</span></div><button class="btn-primary" onclick="Router.go('club-meeting')">회의실로</button>`;
     el.firstElementChild.prepend(box);
-  };
-  // 이사회 화면 위에 회의 안내 · 계약 요약
-  const brd = Club.board.bind(Club);
-  Club.board = async (el: any) => {
-    await brd(el);
-    const c = Board.contract(), pg = el.querySelector('.cr-page'); if (!pg || !c) return;
-    const box = document.createElement('div');
-    box.className = 'card bm-banner' + (BoardMeet.pending() ? ' on' : '');
-    box.innerHTML = BoardMeet.pending()
-      ? `<div><b>이사회가 회의실에서 기다리고 있습니다</b><span>${BoardMeet.st().kind === 'renew' ? '재계약 · 다음 시즌 목표 · 영입 예산을 논의합니다.' : BoardMeet.st().kind === 'season' ? '이번 시즌 목표를 정해야 날짜를 넘길 수 있습니다.' : '감독 계약 조건을 정해야 날짜를 넘길 수 있습니다.'}</span></div><button class="btn-primary" onclick="Router.go('club-meeting')">회의실로</button>`
-      : `<div><b>감독 계약 ${c.to ? c.to.replace(/-/g, '.') + '까지' : ''}</b><span>${c.goal ? `목표 ${$.UI.esc(c.goal.text)} (리그 ${c.goal.rank}위 안)` : ''}${c.budget ? ` · 영입 예산 ${$.Fin.money(c.budget.transfer)}` : ''}${c.leaving ? ' · 재계약 거절함' : c.renewed ? ' · 재계약 완료' : ''}</span></div>${BoardMeet.st() && BoardMeet.st().team === $.App.state.teamId ? `<button class="btn-ghost" onclick="Router.go('club-meeting')">지난 회의 기록</button>` : ''}`;
-    pg.insertBefore(box, pg.children[1] || null);
   };
 })();
 }

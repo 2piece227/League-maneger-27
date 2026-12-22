@@ -847,9 +847,6 @@ export const Traits: Dict = {
   },
 
   // 화면 표시: 아이콘만(목록) / 아이콘+이름(프로필)
-  icons(pid: any) {
-    return this.of(pid).map((t: any) => `<i class="tr-ic" title="${$.UI.esc(t.name)}: ${$.UI.esc(t.desc)}">${t.icon}</i>`).join('');
-  },
   chips(pid: any, empty: any = '') {
     const list = this.of(pid);
     if (!list.length) return empty;
