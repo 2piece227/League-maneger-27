@@ -78,10 +78,10 @@ export function PlayerTag({ player }: { player: Game }) {
   return <span className="ps-pl"><RoleIcon role={player.role} /><b>{player.name}</b></span>;
 }
 
-/** 챔피언 얼굴 (모르는 챔피언이면 비움) */
-export function ChampIcon({ id }: { id: string }) {
+/** 챔피언 얼굴 (모르는 챔피언이면 비움). plain: 크기를 바깥 상자가 정하는 자리 */
+export function ChampIcon({ id, plain }: { id: string; plain?: boolean }) {
   const ch = useGame().Champions.byId[id];
-  return ch ? <img key={id} className="sq-ic" src={ch.icon} alt="" title={ch.name} loading="lazy" /> : null;
+  return ch ? <img key={id} className={plain ? undefined : 'sq-ic'} src={ch.icon} alt="" title={plain ? undefined : ch.name} loading="lazy" /> : null;
 }
 export function useChampName(): (id: string) => string {
   const { Champions } = useGame();

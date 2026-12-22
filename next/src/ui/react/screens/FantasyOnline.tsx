@@ -76,11 +76,11 @@ function VersusSide({ ol, n }: { ol: Game; n: 1 | 2 }) {
   return <div className={'ols-team ' + (n === 1 ? 'b' : 'r')}><small>{n === 1 ? '1P · BLUE' : '2P · RED'}</small><h2>{s.name}</h2><p>{`${s.team} · 평균 OVR `}<b>{average(s)}</b></p><div className="ols-cards">{s.cards.map((c: Game, i: number) => <div key={i} style={delay(i, 90)}><Card c={c} className="xs" /></div>)}</div></div>;
 }
 function MetaLeft({ ol }: { ol: Game }) { const redraw = useRedraw(); useEffect(() => { const t = setInterval(redraw, 200); return () => clearInterval(t); }, []); return <b className="ols-left">{ol._left ?? 12}</b>; }
-/** 메타 확인: 방장이 보낸 포지션별 상위 8개 챔피언 */
+/** 메타 확인: 방장이 보낸 포지션별 상위 챔피언 */
 function MetaBody({ ol }: { ol: Game }) {
   const { G } = useGame(), name = useChampName(), M = ol.meta;
   return <div className="ols-meta"><div className="ols-mh"><div><small>PRE-GAME</small><h2>메타를 확인하세요</h2></div><div className="ols-cd"><MetaLeft ol={ol} /><small>초 뒤 밴픽</small></div></div>
-    {M ? <div className="ol-mgrid">{G.ROLES.map((r: string) => <div key={r} className="ols-role"><h4><RoleIcon role={r} />{' ' + G.ROLE_KO[r]}</h4>{(M[r] || []).slice(0, 8).map(([c, t]: [string, string], i: number) => <div key={c} className={'ol-mc t-' + t} style={delay(i, 50)}><ChampIcon id={c} /><span>{name(c)}</span><b>{t}</b></div>)}</div>)}</div> : <p className="ols-wait">방장 화면에서 메타를 받는 중…</p>}</div>;
+    {M ? <div className="ol-mgrid">{G.ROLES.map((r: string) => <div key={r} className="ols-role"><h4><RoleIcon role={r} />{' ' + G.ROLE_KO[r]}</h4>{(M[r] || []).map(([c, t]: [string, string], i: number) => <div key={c} className={'ol-mc t-' + t} style={delay(i, 50)}><ChampIcon id={c} plain /><span>{name(c)}</span><b>{t}</b></div>)}</div>)}</div> : <p className="ols-wait">방장 화면에서 메타를 받는 중…</p>}</div>;
 }
 function ReadyBody({ ol }: { ol: Game }) {
   const { Champions, G, Player } = useGame(), S = ol.M.S;
