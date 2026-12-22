@@ -1,0 +1,20 @@
+/* LC22 (레거시 2022) 카드: 아이보리 대리석 + 청동 — 틀 그림 assets/img/lc22/card.webp (720×1000, 바깥 투명) */
+.pk-card.t-lc { --tx: #fff; --ac: #dcb878; isolation: isolate; background: url(../assets/img/lc22/card.webp) center / 100% 100% no-repeat; border-radius: 7.5px 30px 7.5px 30px; box-shadow: 0 0 16px rgba(214,178,112,.28), 0 10px 22px #000a; }
+.pk-card.t-lc .pk-ovr { left: 13px; top: 11px; z-index: 3; }
+.pk-card.t-lc .pk-ovr b { font-size: 32px; background: linear-gradient(180deg, #7d5a29, #4c3312); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pk-card.t-lc .pk-ovr .pk-pos { font-size: 11.5px; color: #2f2212; text-shadow: none; }
+.pk-card.t-lc .pk-art { position: absolute; left: 22px; right: 20px; top: 34px; height: 144px; width: auto; margin: 0; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
+.pk-card.t-lc .pk-art img { max-width: none; max-height: none; width: auto; height: 144px; object-fit: contain; object-position: bottom; filter: drop-shadow(0 3px 5px #2a1c0a66); -webkit-mask-image: linear-gradient(#000 78%, transparent 100%); mask-image: linear-gradient(#000 78%, transparent 100%); }
+.pk-card.t-lc .lc-shade { position: absolute; left: 3px; right: 3px; top: 146px; height: 54px; background: linear-gradient(180deg, transparent, rgba(28,20,12,.86) 70%); }
+.pk-card.t-lc .pk-name { position: absolute; left: 10px; right: 10px; top: 170px; width: auto; margin: 0; padding: 0; border: 0; font-size: 21px; line-height: 27px; color: #fff; text-shadow: 0 1px 4px #000, 0 0 8px #1c140c; }
+.pk-card.t-lc .pk-meta { position: absolute; left: 14px; right: 14px; top: 206px; height: 22px; margin: 0; gap: 11px; color: #f0dcb2; }
+.pk-sea.s-lc { background: rgba(214,178,112,.2); color: #e6c78f; }
+
+.ip-stage.lc { --ia: #e0c08a; --ib: #3a2d1a; }
+.ip-stage.lc .ip-bk { border-radius: 7.5px 30px 7.5px 30px; background: linear-gradient(170deg, #efe8da, #cfc3ad); box-shadow: inset 0 0 0 2px #9a7440, 0 0 28px rgba(214,178,112,.35); color: #2f2212; }
+.ip-stage.lc .ip-bk h3 { color: #5b3f18; } .ip-stage.lc .ip-bk small { color: #6f5a3a; }
+.ip-stage.lc .ip-desc { width: 100%; color: #3a2b17; border-color: #9a744066; } .ip-stage.lc .ip-bio { color: #2f2212; text-align: center; }
+.ip-stage.lc .ip-desc.lc-todo { opacity: .55; } .ip-stage.lc .ip-sfx { border-color: #9a744066; } .ip-stage.lc .ip-sfx b { color: #5b3f18; } .ip-stage.lc .ip-sfx span { color: #3a2b17; background: #9a744022; border-color: #9a744066; }
+.pk-card.t-lc .pk-art > i { width: 128px; height: 140px; background-position: center bottom; } .pk-card.t-lc .pk-art > i::after { font-size: 24px; color: #fff; }
+/* 뒷면: 시즌 무늬 대신 대리석 · 연도 숫자는 새긴 듯 은은하게 */
+.ip-stage.lc .ip-bk::before { background: none; } .ip-stage.lc .ip-bk::after { color: #6f5a3a; opacity: .13; } .ip-stage.lc .ip-bk .ip-icon { background: #6b4a1f; color: #f6e8cb; }

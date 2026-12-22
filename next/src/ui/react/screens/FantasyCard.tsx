@@ -19,6 +19,7 @@ export function Card({ c, className }: { c: Game; className?: string }) {
   const { Packs } = useGame();
   if (c.staff) return <StaffCard c={c} className={className} />;
   if (c.mat) return <MatCard c={c} className={className} />;
+  if (c.ap || c.lc) return <SeasonCard c={c} className={className} />;
   const tier = Packs.tierOf(c.ovr), full = c.icon && c.photo, yy = Packs.yy();   // ICON 사진은 카드 전체 배경으로
   const look = c.icon ? 't-icon' : c.rs ? cx('t-rs rs-sv live sz3', c.ovr >= 94 && 'rs-top') : `t-${tier} live sz${yy % 4}`;
   return (
@@ -30,6 +31,20 @@ export function Card({ c, className }: { c: Game; className?: string }) {
       <div className="pk-name">{c.season && !c.rs && <small className="pk-yy">{c.season}</small>}{c.name}</div>
       {!c.icon && c.trait && c.trait.name && <div className="pk-trait" title={c.trait.desc || ''}>{'✦ ' + c.trait.name}</div>}
       <div className="pk-meta"><CardFlag nation={c.nation} />{c.icon ? <><LeagueLogo league={c.league} className="sm" /><span className="pk-ictag">ICON</span></> : <><TeamLogo team={c.team} size="xs" /><LeagueMark league={c.league} /></>}</div>
+    </div>
+  );
+}
+
+/** AP26 · LC22: 전용 틀 그림 위에 (js/ap26.js · js/lc22.js의 card()와 같은 모양 · css/ap26.css · lc22.css) */
+function SeasonCard({ c, className }: { c: Game; className?: string }) {
+  const lc = !!c.lc, t = c.team || {};
+  return (
+    <div className={cx('pk-card', lc ? 't-lc' : `t-ap ap${c.ap}`, className)} data-live={c.id}>
+      <div key={c.photo} className="pk-art">{c.photo ? <LazyImg src={c.photo} pf={c.name.slice(0, 1)} /> : <Initial name={c.name} />}</div><i className={lc ? 'lc-shade' : 'ap-shade'} />
+      {c.sig && <img className="ap-sign" src={c.sig} alt="" />}
+      <div className="pk-ovr"><b>{c.ovr}</b><span className="pk-pos">{c.role}</span>{c.lv > 0 && <em className={`pk-lv l${c.lv >= 8 ? 3 : c.lv >= 5 ? 2 : 1}`}>{c.lv}</em>}</div>
+      <div className="pk-name">{c.name}</div>
+      <div className="pk-meta"><CardFlag nation={c.nation} />{t.logo ? <TeamLogo team={t} size="xs" /> : <b>{t.short || ''}</b>}<LeagueMark league={c.league} /></div>
     </div>
   );
 }
@@ -63,7 +78,7 @@ function StaffCard({ c, className }: { c: Game; className?: string }) {
 }
 
 // ---------- 팩 ----------
-const PACK_MARK: Record<string, string> = { rookie: 'ROOKIE', pro: 'PRO', plus: 'PRO+', highlight: 'HL', mega: 'MEGA', pickup: 'PICK|UP', 'adm-top50': 'TOP|50', 'adm-top100': 'TOP|100', 'adm-top200': 'TOP|200', 'adm-top1000': 'TOP|1000', 'elite-pick': 'ELITE|PICK', rs27: 'RS|27', 'rs27-85': 'RS|85+', 'rs27-pick': 'RS|PICK', 'rs-up': 'RS|UP' };
+const PACK_MARK: Record<string, string> = { rookie: 'ROOKIE', pro: 'PRO', plus: 'PRO+', highlight: 'HL', mega: 'MEGA', pickup: 'PICK|UP', 'adm-top50': 'TOP|50', 'adm-top100': 'TOP|100', 'adm-top200': 'TOP|200', 'adm-top1000': 'TOP|1000', 'adm-ap26': 'AP|26', 'elite-pick': 'ELITE|PICK', rs27: 'RS|27', 'rs27-85': 'RS|85+', 'rs27-pick': 'RS|PICK', 'rs-up': 'RS|UP' };
 const PACK_TAG: Record<string, string> = { start: 'STARTER', shop: 'SEASON 27', prem: 'PREMIUM', pickup: 'PICK UP', special: 'REWARD', staff: 'COACHING STAFF', admin: 'ADMIN TEST', event: 'RISING STAR 27', evshop: 'RISING STAR 27' };
 const lines = (s: string): ReactNode => s.split('|').map((x, i) => <Fragment key={i}>{i > 0 && <br />}{x}</Fragment>);
 

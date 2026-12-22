@@ -1575,7 +1575,7 @@ export const FzSrv: Dict = {
 export const FzVer: Dict = {
   ok: false,   // 서버에 검증 SQL이 있음 (fz_state2가 응답)
   on() { return this.ok && typeof FzSrv !== 'undefined' && FzSrv.on(); },
-  kind(o: any) { return o.mat ? 'mat' : o.staff ? 'staff' : o.icon ? 'icon' : o.rs ? 'rs' : 'live'; },
+  kind(o: any) { return o.mat ? 'mat' : o.staff ? 'staff' : o.icon ? 'icon' : o.rs ? 'rs' : o.lc ? 'lc' : o.ap ? 'ap' : 'live'; },
   // 받기 (뒤에서 순서대로 보낸다 — js/wallet.js 대기열)
   rpc(fn: string, args: any, coins: number = 0) {
     const F = Wallet.F(); if (!F) return;

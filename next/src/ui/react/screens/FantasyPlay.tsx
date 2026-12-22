@@ -11,7 +11,7 @@ const Arena = () => <div className="pk-arena"><i className="sl l" /><i className
 /** 전광판: 뽑힌 카드 디자인을 따라간다 (시즌 무늬 · 등급 색 · 연도 · LIVE YY / ICON 칩) */
 function Board({ best, children }: { best: Game; children: ReactNode }) {
   const yy = useGame().Packs.yy() % 100;
-  return <><Arena /><div className="pk-board"><i className="pb-pat" /><span className="pb-wm">{best.icon ? 'ICON' : best.rs ? 27 : yy}</span><span className="pb-ed">{best.icon ? 'ICON' : best.staff ? <>STAFF <b>{yy}</b></> : best.rs ? <>RS <b>27</b></> : <>LIVE <b>{yy}</b></>}</span><div className="pk-step in">{children}</div></div></>;
+  return <><Arena /><div className="pk-board"><i className="pb-pat" /><span className="pb-wm">{best.icon ? 'ICON' : best.rs ? 27 : best.lc ? 22 : best.ap ? 26 : yy}</span><span className="pb-ed">{best.icon ? 'ICON' : best.staff ? <>STAFF <b>{yy}</b></> : best.rs ? <>RS <b>27</b></> : best.lc ? <>LC <b>22</b></> : best.ap ? <>AP <b>26</b></> : <>LIVE <b>{yy}</b></>}</span><div className="pk-step in">{children}</div></div></>;
 }
 const Confetti = () => <div className="pk-conf">{Array.from({ length: 34 }, (_, i) => <i key={i} style={{ left: (i * 37) % 100 + '%', animationDelay: (i % 9) * .12 + 's', animationDuration: 2.2 + (i % 5) * .35 + 's', '--r': (i * 53) % 360 + 'deg' } as CSSProperties} />)}</div>;
 

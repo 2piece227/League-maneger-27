@@ -1,0 +1,36 @@
+/* AP26 (ALL-PRO 26) 카드: 1위 금 틀(card-1) · 2위와 3위 은 틀 + 금 장식(card-2) · NOMINATED 은(card-3) — assets/img/ap26 (720×1000, 바깥 투명) */
+.pk-card.t-ap { --tx: #fff; --ac: #ffdf8c; --apg: rgba(240,200,106,.5); isolation: isolate; background: url(../assets/img/ap26/card-1.webp?v=5) center / 100% 100% no-repeat; border-radius: 7.5px 30px 7.5px 30px; box-shadow: 0 0 20px var(--apg), 0 10px 22px #000a; }
+.pk-card.t-ap.ap2, .pk-card.t-ap.ap3 { --apg: rgba(220,230,255,.34); background-image: url(../assets/img/ap26/card-2.webp?v=5); }
+.pk-card.t-ap.ap4 { --ac: #e4e9f3; --apg: rgba(200,212,235,.24); background-image: url(../assets/img/ap26/card-3.webp); }
+.pk-card.t-ap .pk-ovr b { background: linear-gradient(180deg, #fff6d6, #ffdf8c 45%, #d9a441); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 3px #000c); }
+.pk-card.t-ap.ap4 .pk-ovr b { background-image: linear-gradient(180deg, #fff, #d5dce8 50%, #97a2b4); }
+.pk-card.t-ap .pk-ovr { left: 11px; top: 11px; z-index: 3; }
+.pk-card.t-ap .pk-ovr b { font-size: 29px; } .pk-card.t-ap .pk-ovr .pk-pos { font-size: 11px; }
+.pk-card.t-ap .pk-art { position: absolute; left: 26px; right: 4px; top: 34px; height: 144px; width: auto; margin: 0; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
+.pk-card.t-ap .pk-art img { max-width: none; max-height: none; width: auto; height: 144px; object-fit: contain; object-position: bottom; -webkit-mask-image: linear-gradient(#000 74%, transparent 100%); mask-image: linear-gradient(#000 74%, transparent 100%); }
+.pk-card.t-ap .ap-shade { position: absolute; left: 4px; right: 4px; top: 128px; height: 72px; background: linear-gradient(180deg, transparent, rgba(4,9,22,.82) 62%, rgba(4,9,22,.9)); -webkit-mask: linear-gradient(90deg, transparent, #000 22% 78%, transparent); mask: linear-gradient(90deg, transparent, #000 22% 78%, transparent); }
+.pk-card.t-ap .ap-sign { position: absolute; left: 10px; top: 92px; width: 108px; height: 70px; object-fit: contain; object-position: left bottom; transform: rotate(-6deg); filter: drop-shadow(0 0 1px #0a1024) drop-shadow(0 1px 2px #000e) drop-shadow(0 0 5px #0a1024cc); }
+.pk-card.t-ap .pk-name { position: absolute; left: 10px; right: 10px; top: 170px; width: auto; margin: 0; padding: 0; border: 0; font-size: 22px; line-height: 27px; text-shadow: 0 2px 6px #000; }
+.pk-card.t-ap .pk-meta { position: absolute; left: 14px; right: 14px; top: 206px; height: 22px; margin: 0; gap: 11px; }
+
+/* 프로필 창 · 뒷면 */
+.ip-stage.ap { --ia: #ffdf8c; --ib: #14284f; }
+.ip-stage.ap.ap4 { --ia: #dfe6f2; }
+.ip-stage.ap .ip-bk { border-radius: 7.5px 30px 7.5px 30px; background: linear-gradient(170deg, #10284f, #050d20); box-shadow: inset 0 0 0 2px var(--ia), 0 0 28px color-mix(in srgb, var(--ia) 40%, transparent); color: #eef2fb; }
+.ip-stage.ap .ip-bk h3 { color: var(--ia); } .ip-stage.ap .ip-bk small { color: #b9c5de; }
+.ip-stage.ap .ip-desc { width: 100%; color: #dbe3f3; border-color: color-mix(in srgb, var(--ia) 35%, transparent); } .ip-stage.ap .ip-bio { color: #eef2fb; text-align: center; }
+.ip-stage.ap .ip-desc.ap-todo { opacity: .5; }
+.ip-stage.ap .ip-sfx b { color: var(--ia); }
+
+.ap-prev { position: fixed; inset: 0; z-index: 9000; overflow: auto; padding: 20px; background: #0a0d14; color: #fff; text-align: center; }
+.ap-prev h3 { margin: 14px 0 10px; } .ap-prev .pk-card { cursor: pointer; }
+/* 뒷면: 시즌 무늬 대신 카드 틀과 같은 남색 · 연도 숫자는 은은하게 */
+.ip-stage.ap .ip-bk::before { background: none; } .ip-stage.ap .ip-bk::after { color: var(--ia); opacity: .08; } .ip-stage.ap .ip-bk .ip-icon { background: var(--ia); color: #0a1836; } .ip-stage.ap .ip-sfx { border-color: color-mix(in srgb, var(--ia) 35%, transparent); } .ip-stage.ap .ip-sfx span { color: #eef2fb; border-color: color-mix(in srgb, var(--ia) 40%, transparent); background: color-mix(in srgb, var(--ia) 12%, transparent); }
+
+/* ---------- AP26 팩 · 전광판 ---------- */
+.pk-box.k-ap { --a: #2a5bd7; --b: #061030; --ac: #f3cf7a; background: linear-gradient(180deg, transparent 45%, rgba(4,9,30,.78)), url(../assets/img/ap26/card-1.webp) center / 100% 100% no-repeat, #0a1c5c; box-shadow: inset 0 0 0 2px #f3cf7a99, 0 0 18px #2a5bd766; }
+.pk-box.k-ap .pk-em { background: rgba(5,12,40,.72); }
+.pk-stage.ap.f-elite, .pk-stage.ap.f-star, .pk-stage.ap.f-none { --fc: #f3cf7a; --c1: #2456d8; --c2: #050e33; background: radial-gradient(ellipse at 50% 55%, #10286e, #03061a 70%); }
+/* 뒷배경: 전광판이 뜬 뒤로는 어둡게 눌러 글자 · 카드가 먼저 보이게 */
+.pk-stage.ap.bgimg { background: linear-gradient(180deg, rgba(3,6,24,.3), rgba(3,6,24,.62)), url(../assets/img/packs/bg-ap26.webp) 60% 40% / cover no-repeat, #050a26; }
+@media (max-aspect-ratio: 1/1) { .pk-stage.ap.bgimg { background-position: center, 76% 40%, center; } }

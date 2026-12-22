@@ -46,12 +46,13 @@ bySp = {t['sourcePage']: t for t in LIVE_T}
 byName = {t['name']: t for t in LIVE_T}
 liveById = {t['id']: t for t in LIVE_T}
 TID, teams = {}, []
+SHORT = {'DWG KIA': 'DK', 'Fredit BRION': 'BRO', 'Kwangdong Freecs': 'KDF', 'MAD Lions': 'MAD'}   # 약칭 자리에 전체 이름이 들어온 팀
 for t in PT:
     lt = liveById.get(MANUAL.get(t['id'])) or bySp.get(t['sourcePage']) or byName.get(t['name'])
     nid = lt['id'] if lt else t['id']
     TID[t['id']] = nid
     teams.append({
-        'id': nid, 'league': t['league'], 'name': t['name'], 'short': t.get('short') or t['name'][:3].upper(),
+        'id': nid, 'league': t['league'], 'name': t['name'], 'short': SHORT.get(t['name']) or t.get('short') or t['name'][:3].upper(),
         'city': (lt or {}).get('city', ''),
         'logo': t.get('logo') or (lt or {}).get('logo'),
         'photo': None,
@@ -62,6 +63,20 @@ for t in PT:
 teamByName = {t['name']: TID[t['id']] for t in PT}
 teamBySp = {t['sourcePage']: TID[t['id']] for t in PT}
 NEW = {t['id']: t for t in teams}
+# 선수 기록의 팀 이름은 위키 페이지 이름일 때가 있다 ('Rogue (European Team)' · 'Evil Geniuses.NA') — 이름만 비교하면 두 팀 1군이 통째로 빠졌다
+team_id = lambda nm: teamByName.get(nm) or teamBySp.get(nm)
+START = {   # 시즌 중에 옮긴 선수의 시작(1월) 팀. 기록에는 팀이 하나뿐이라 나중 팀으로 시작했다 — 1월 소속(careers)과 스프링 사진 · 스플릿별 경기 수가 함께 맞는 선수만
+    '22-breathe': '22-bilibili-gaming',      # → RNG (BLG 탑이 비어 있었다)
+    '22-summit': '22-cloud9',                # → FPX
+    '22-zoom': '22-top-esports',             # → UP
+    '22-xiaoxiang': '22-edward-gaming',      # → TT
+    '22-hoya': '22-dwg-kia',                 # → TT
+    '22-chelizi': '22-thundertalk-gaming',   # → LGD
+    '22-beichuan': '22-funplus-phoenix',     # → TT
+    '22-junjia': '22-anyone-s-legend',       # → EDG
+    '22-maple': '22-anyone-s-legend',        # → TSM
+    '22-nisqy': '22-fnatic',                 # → MAD
+}
 
 
 EMF = D('past', f'{Y}-emea.json')   # LEC 2군 (tools/scrape/past-emea.mjs)
@@ -107,7 +122,7 @@ def who(p):
     a, b = n[0] or p.get('realName'), n[3] or p.get('birth') or p.get('birthdate')
     return (a.lower(), b[:10]) if a and b else None
 SAME, first = {}, {}   # 버리는 페이지 → 남기는 선수
-for p in sorted([p for p in WORLD + CL if p.get('role') != 'COACH'], key=lambda p: (not (p.get('circuit') or (p.get('league') != 'INTL' and p.get('team') in teamByName)), -(p.get('g') or 0))) + DEB:
+for p in sorted([p for p in WORLD + CL if p.get('role') != 'COACH'], key=lambda p: (not (p.get('circuit') or (p.get('league') != 'INTL' and team_id(p.get('team')))), -(p.get('g') or 0))) + DEB:
     w = who(p); l = (p.get('link') or p['name']).lower()
     if not w: continue
     q = first.setdefault(w, p)
@@ -123,7 +138,7 @@ WORLD, CL, DEB = drop(WORLD), drop(CL), drop(DEB)
 # ---------- 1군 선수 ----------
 players, seen = [], set()
 for p in WORLD:
-    tid = teamByName.get(p.get('team'))
+    tid = TID.get(START.get(p['id'])) or team_id(p.get('team'))
     if not tid or p['role'] not in ('TOP', 'JGL', 'MID', 'BOT', 'SUP') or p['id'] in seen: continue
     seen.add(p['id'])
     a = ATTR['players'].get(p['id'], {})
@@ -181,6 +196,23 @@ for p in CL:
     clPlayers.append({'id': p['id'], 'team': cid, 'name': re.sub(r' \(.*\)$', '', p['name']), **real_name(p),
                       'role': p['role'], 'nation': p.get('nation'), 'birthdate': p.get('birthdate'),
                       'contractEnd': cl_end(p), 'photo': None, 'sourcePage': p.get('link') or p['name']})
+
+# ---------- 수집 뒤에 명단에 더해진 1군 선수: 챔피언 기록 · 경력 채우기 (다시 수집하면 그 값이 우선) ----------
+PF, CF = os.path.join(OUT, 'champion-pools.json'), os.path.join(OUT, 'careers.json')
+if os.path.exists(PF):
+    PO = load(PF); W1 = {p['id']: p for p in WORLD}; n = 0
+    for q in players:
+        if q['role'] == 'COACH' or PO['pools'].get(q['id']) or not W1[q['id']].get('champs'): continue
+        PO['pools'][q['id']] = [{**{k: c[k] for k in ('c', 'g', 'w', 'k', 'd', 'a')}, 'g26': c['g']} for c in W1[q['id']]['champs']]; n += 1   # 이전 기록이 없으면 그해 기록으로
+    if n: json.dump(PO, open(PF, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print('챔피언 기록 채움', n)
+if os.path.exists(CF):
+    CA, LC = load(CF), load(D('careers.json')); n = 0
+    liveId = {q['sourcePage'].lower(): q['id'] for q in load(D('players.json'))['players'] + LIVE_CL.get('players', []) if q.get('sourcePage')}
+    for q in players:
+        rows = [x for x in LC['teams'].get(liveId.get(q['sourcePage'].lower()), []) if x.get('from') and x['from'] < f'{Y}-01-01']
+        if q['role'] == 'COACH' or q['id'] in CA['teams'] or not rows: continue
+        CA['teams'][q['id']] = [{**x, 'team': x.get('team') or team_id(x.get('name')), 'to': x['to'] if x.get('to') and x['to'] < f'{Y}-01-01' else None} for x in rows]; n += 1
+    if n: json.dump(CA, open(CF, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print('경력 채움', n)
 
 meta = {'source': f'LM27 레거시 {Y} (tools/past-build.py)', 'season': str(Y), 'legacy': Y}
 dump('teams.json', {'meta': meta, 'teams': teams})
