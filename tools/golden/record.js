@@ -14,7 +14,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   await pg.route('**/*', r => r.request().url().startsWith('http://localhost:' + P) ? r.continue() : r.abort());   // 바깥 주소(음악 · 서버)는 막는다
   await pg.goto('http://localhost:' + P + '/', { waitUntil: 'load' }); await pg.waitForTimeout(2500);
   const games = await pg.evaluate(async N => {
-    await import('/tools/bench.js'); __seed(20261221); const now0 = Date.now; Date.now = () => 1797800000000; try { await LMBench.setup(); } finally { Date.now = now0; } Sim.V3 = true; App.state.seed = 'golden';
+    await import('/tools/bench.js'); __seed(20261221); const now0 = Date.now; Date.now = () => 1797800000000; try { await LMBench.setup(); } finally { Date.now = now0; } Sim.V3 = true; Sim.V35 = false; App.state.seed = 'golden';
     const R = v => Math.round(v * 100) / 100, out = [];
     // 경기 입력 (next/src/engine/input.ts의 MatchInput): 옛 Sim.create · traitsIn이 전역에서 읽는 값을 같은 계산으로
     const inputOf = (S, gameNo) => {

@@ -20,7 +20,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   const t0 = Date.now();
   const res = await pg.evaluate(async ({ N, NEXT }) => {
     if (NEXT && typeof __DRAFT === 'undefined') throw new Error('새 밴픽 모듈이 설치되지 않음');
-    await import('/tools/bench.js'); __seed(20261221); const now0 = Date.now; Date.now = () => 1797800000000; try { await LMBench.setup(); } finally { Date.now = now0; } Sim.V3 = true; App.state.seed = 'golden';
+    await import('/tools/bench.js'); __seed(20261221); const now0 = Date.now; Date.now = () => 1797800000000; try { await LMBench.setup(); } finally { Date.now = now0; } Sim.V3 = true; Sim.V35 = false; App.state.seed = 'golden';
     const out = [];
     for (let i = 0; i < N; i++) {
       const [a, b] = LMBench.pairs[Math.floor(i / 2) % LMBench.pairs.length], key = 'gm' + i;

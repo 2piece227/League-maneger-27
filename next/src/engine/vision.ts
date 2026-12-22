@@ -161,7 +161,7 @@ export class Vision {
   /** 그 팀의 시야 원 [x, y, r] */
   sources(g: VGame, k: Side): [number, number, number][] {
     const { Sim, Rift } = this.env, out: [number, number, number][] = [];
-    g.pl.forEach(p => { if (p.side === k && !p.dead) out.push([p.pos[0], p.pos[1], 10]); });
+    g.pl.forEach(p => { if (p.side === k && !p.dead) out.push([p.pos[0], p.pos[1], (p as any).sight || 10]); });
     (g.wards || []).forEach(w => { if (w.side === k) out.push([w.at[0], w.at[1], w.type === 'control' ? 8 : 9]); });
     LANES.forEach(l => Rift.TOWER[k][l].forEach((n, i) => { if (g.side[k].thp[l][i]! > 0) { const q = Rift.pos(n); out.push([q[0], q[1], 11]); } }));
     // 미니언 웨이브도 시야를 준다 (맵 7%)
@@ -173,7 +173,7 @@ export class Vision {
   /** sources()와 같은 시야 원들 안에 pos가 있나 (목록을 만들지 않고 바로 검사 — 아주 자주 불린다) */
   inSight(g: VGame, k: Side, pos: Pt): boolean {
     const { Sim, Rift } = this.env, px = pos[0], py = pos[1], hit = (x: number, y: number, r: number) => (x - px) * (x - px) + (y - py) * (y - py) < r * r;
-    for (const p of g.pl) if (p.side === k && !p.dead && hit(p.pos[0], p.pos[1], 10)) return true;
+    for (const p of g.pl) if (p.side === k && !p.dead && hit(p.pos[0], p.pos[1], (p as any).sight || 10)) return true;
     for (const w of g.wards || []) if (w.side === k && hit(w.at[0], w.at[1], w.type === 'control' ? 8 : 9)) return true;
     const T = Rift.TOWER[k], thp = g.side[k].thp;
     for (const l of LANES) { const L = T[l]; for (let i = 0; i < L.length; i++) if (thp[l][i]! > 0) { const q = Rift.pos(L[i]!); if (hit(q[0], q[1], 11)) return true; } }

@@ -542,7 +542,8 @@ export const install = (env: Dict) => {
       Q: { modes: {
         tap: { shape: 'line', r: 500, w: 200, hit: 'sure', ct: .25, fx: [{ dmg: 'Q1' }, { slow: .5, dur: .25 }] },
         // 길게: 1.5초 모아 내려친다 (그사이 범위를 벗어나면 빗나감)
-        full: { shape: 'line', r: 775, w: 250, rad: 300, hit: 'sure', ct: 1.5, land: 1.5, fx: [{ dmg: 'Q2', x: .85 }, { cc: 'knockup', dur: .85 }, { cc: 'stun', dur: 1.9 }],
+        full: { shape: 'line', r: 775, w: 250, rad: 300, hit: 'sure', ct: 1.5, land: 1.5, dodge: .4,   // dodge(v3.5): 모으는 1.5초 동안 걸어서 피할 확률 (묶여 있으면 못 피한다). 예전에는 반드시 맞아 피해의 30%가 Q였다
+          fx: [{ dmg: 'Q2', x: .85 }, { cc: 'knockup', dur: .85 }, { cc: 'stun', dur: 1.9 }],
           bonus(g: Game, a: any, tg: any) { return hard(tg, T(g)) ? .15 : 0; } },
       } },
       W: { win: 6, stages: [

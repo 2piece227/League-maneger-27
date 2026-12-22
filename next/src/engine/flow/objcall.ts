@@ -210,7 +210,8 @@ export const objcallPart = (env: Dict) => {
         if (p.dead || p.recall) return;
         const s = g.side[p.side];
         if (this.dist(p.pos, this.fountain(p.side)) < 14) return;
-        if (this.near(g, this.other(p.side), p.pos, 14).length) return;            // 적이 근처에 있으면 못 탄다
+        if (this.near(g, this.other(p.side), p.pos, 14).some((q: MatchPlayer) => !this.V35 || this.dist(q.pos, p.pos) < 5 || Sim2.known(g, p.side, q))) return;            // 적이 근처에 있으면 못 탄다 (v3.5: 안 보이는 적은 모른다)
+        if (this.V35 && p.hp >= .25 && this.finish(g, p.side)) return;   // v3.5: 끝낼 수 있으면 집에 가지 않는다
         if (this.danger(g, p.side, p.pos, 3, true)) return;                        // 상대 포탑 앞에서는 안 탄다 (먼저 빠진다)
         const th = this.threat(g, p.side), rush = th && this.dist(p.pos, th.st.pos) > 45;   // 본진이 위험한데 멀리 있으면 바로 귀환
         const hurt = p.hp < .45 && !g.fights.some((f: any) => this.dist(f.at, p.pos) < 20);   // 싸움 뒤 체력이 없으면 오브젝트를 기다리지 않고 귀환
@@ -218,7 +219,8 @@ export const objcallPart = (env: Dict) => {
         const money = this.free(p) >= Math.max(m < 14 ? 1250 : 1100, this.nextCost(p)) && g.t - p.lastBack >= (m < 14 ? 180 : 210) && m >= 3.3;
         const reset = g.t - s!.reset < 25 && g.t - p.lastBack > 60;
         const oom = p.mpMax && p.mpCur < p.mpMax * .15 && m >= 3;   // 마나가 바닥나면 귀환
-        if (p.hp < .25 || rush || (oom && !busy) || (!busy && (reset || (money && g.r() < .35)))) {
+        const weak = this.V35 && hurt && m >= 2 && (p.hp < .35 || g.r() < (m < 14 ? .25 : .6));   // v3.5: 체력이 25~45%여도 돌아간다 (예전에는 25% 아래일 때만 — 피드백)
+        if (p.hp < .25 || weak || rush || (oom && !busy) || (!busy && (reset || (money && g.r() < .35)))) {
           const ch = this.baronOn(g, p) ? Math.ceil(this.RECALL_CH / 2) : this.RECALL_CH;   // 바론 버프: 강화 귀환 (절반, 버프 가진 선수만)
           p.recall = g.t + ch; p.jq = []; p.hold = null;
           g.fx.push({ type: 'recall', side: p.side, at: [...p.pos], t: g.t, dur: ch, empowered: ch < this.RECALL_CH });

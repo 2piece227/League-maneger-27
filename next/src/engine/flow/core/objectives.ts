@@ -18,6 +18,7 @@ export const objectivesPart = (env: Dict) => {
       const mine = (f[0] - door[0]) * ox + (f[1] - door[1]) * oy <= 0, o2 = off || [0, 0];
       const at = (d: any) => Rift.snap(this.clampP([door[0] + ox * d + o2[0] * .7, door[1] + oy * d + o2[1] * .7]), 1);
       if (mine) return at(1.5);
+      if (this.V35) return at(5);   // v3.5: 두 팀이 입구에서 같은 거리만큼. 예전에는 블루의 바론 · 전령 대기 자리만 자기 블루버프 옆이었다 (둥지까지 18, 레드는 7.5 — 피드백)
       for (let d = 12; d > 5; d -= 1) { const q = at(d); if (Rift.los(q, door)) return q; }   // 건너편 팀: 입구가 보이는(벽에 안 가린) 가장 먼 강가
       return at(5);
     },

@@ -31,6 +31,7 @@ export const setupPart = (env: Dict) => {
       const v = ph * 100 / (100 + Math.max(0, arm * (1 - A.armPen) - A.leth)) + mg * 100 / (100 + Math.max(0, mr * (1 - A.mpenP) - A.mpen)) + tr + (p.role === 'JGL' ? 25 + p.lvl * 3 : 0);
       p._od = { k: key, v }; return v;
     },
+    V35: true,   // 엔진 v3.5 규칙 (2026-12-22). 끄면 v3와 결과가 똑같다 — 정답지 대조(tools/golden)가 끄고 돌린다
     LANE_OF: { TOP: 'top', MID: 'mid', BOT: 'bot', SUP: 'bot' },
     DRAGONS: [['화염', 'dragon_infernal'], ['바다', 'dragon_ocean'], ['바람', 'dragon_cloud'], ['대지', 'dragon_mountain'], ['마법공학', 'dragon_hextech'], ['화학공학', 'dragon_chemtech']],
     ICON: { baron: 'baron', herald: 'riftherald', grubs: 'grub', tower: 'tower', inhib: 'inhibitor', nexusT: 'tower', nexus: 'nexus' },

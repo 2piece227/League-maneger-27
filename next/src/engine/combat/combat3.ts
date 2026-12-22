@@ -134,6 +134,9 @@ export const install = (env: Dict) => {
     UP_C: { Azir: .3, Senna: .4, Zed: 1.35 },   // 챔피언별 평타 가동률 (유형값 대신). 아지르: 유형이 원딜이라 1이었는데, 실제로는 병사를 세우고 Q·E로 자리 잡느라 쉬는 시간이 많다 (DPM +54%였음) · 세나: 유형이 유틸이라 .2 (원딜로 서면 -32%였음) · 제드: 정글 돌진형 보정(×.55)을 상쇄 (-30%였음)
     // 유형 × 포지션별 평타 가동률 보정 (v3 173명 300판: 원딜 바텀 +25% · 탱커 정글 +34% · 돌진형 정글 +25% · 탱커 탑 +19% · 돌진형 미드 +37%, 평타 몫 37~67%)
     UP_R: { 'adc.BOT': .65, 'tank.JGL': .45, 'dive.JGL': .55, 'tank.TOP': .55, 'dive.MID': .5 },   // 1차(.75 · .6 · .65 · .75 · .7)로는 +16~36%가 남음
+    // v3.5: 바텀에만 있던 원딜 보정을 다른 라인에도 (탑 베인 82% 승 · DPM 944, 실제 652) · 탑 브루저/돌진형 (탑 DPM +18%)
+    UP_R35: { 'adc.TOP': .6, 'adc.MID': .65, 'bruiser.TOP': .75, 'dive.TOP': .7, 'adc.BOT': .6 },
+    UP_C35: { Caitlyn: .7, Ashe: .85, Yunara: .9 },
     UP_SUP_T: .2,   // 탱커 · 돌진형 서폿 (라칸 · 알리스타 · 노틸러스 +46~61%였음)
     UP_SUP: .7,   // 유틸 서폿 평타 가동률 (.5에서 룰루 -54% · 바드 -48%)
     ENG_SUP: { Rakan: 1, Thresh: 1 },   // 쓰레쉬: 유틸로 묶여 평타 · 스킬 보정을 받아 +142%였음   // 유형이 탱커 · 돌진형이 아니어도 이니시 서폿으로 묶는 챔피언 (라칸 +75%였음)
@@ -145,7 +148,7 @@ export const install = (env: Dict) => {
     autoHit(g: Game, a: any, v: any, f: any, k: any, opt: any = {}) {
       const A = CStats.now(a); if (!A || v.dead) return;
       const t = g.tt ?? g.t;
-      const up = (this.UP_C[a.c] ?? this.UP[a.kind] ?? .8) * (this.UP_R[a.kind + '.' + a.role] ?? 1) * (a.role === 'SUP' ? (this.supT(a) ? this.UP_SUP_T : this.UP_SUP) : 1), as = typeof Champs3 !== 'undefined' && Champs3.as ? Champs3.as(a, A) : A.as;
+      const v35 = Sim.V35, up = ((v35 ? this.UP_C35[a.c] : undefined) ?? this.UP_C[a.c] ?? this.UP[a.kind] ?? .8) * ((v35 ? this.UP_R35[a.kind + '.' + a.role] : undefined) ?? this.UP_R[a.kind + '.' + a.role] ?? 1) * (a.role === 'SUP' ? (this.supT(a) ? this.UP_SUP_T : this.UP_SUP) : 1), as = typeof Champs3 !== 'undefined' && Champs3.as ? Champs3.as(a, A) : A.as;
       if (t - a.atkLast > k + .01) a.atkT = Math.max(a.atkT, Math.min(1, a.atkT + (t - a.atkLast - k) * as * up));
       a.atkLast = t;
       a.atkT = Math.min(1.5, a.atkT + k * as * up);

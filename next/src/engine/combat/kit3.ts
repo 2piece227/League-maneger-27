@@ -635,7 +635,7 @@ export const install: any = (env: Dict) => {
       if (sp.chan) { k.chan = { key: sk.key, until: t + sp.chan, f, ctx, tick: sp.tick, every: sp.every || Sim3.DT, next: t + (sp.every || Sim3.DT), hits: hit.slice(), R: Sim3.range(a, sk) + 1.5 }; a.castUntil = Math.max(a.castUntil || 0, t + sp.chan); }
       if (sp.land && sp.land > .3) {   // 늦게 떨어지는 스킬 (직스 R · 카서스 Q · 제라스 W): 그때 범위 안에 남아 있는 대상만
         const at = ctx.to, R = (sk.fx.rad || 200) / this.U + .8;
-        this.later(g, t + sp.land, () => { const h2: any = hit.filter((q: any) => !q.dead && D(q.pos, at) < R + .8); ctx.hits = h2; h2.forEach((q: any) => this.run(g, ctx, sp.fx, q)); this.run(g, ctx, sp.after, a); });
+        this.later(g, t + sp.land, () => { const h2: any = hit.filter((q: any) => !q.dead && D(q.pos, at) < R + .8 && !(sp.dodge && Sim.V35 && !(q.cc > t) && g.r() < sp.dodge)); ctx.hits = h2; h2.forEach((q: any) => this.run(g, ctx, sp.fx, q)); this.run(g, ctx, sp.after, a); });
       } else {
         hit.forEach((q: any) => this.run(g, ctx, sp.fx, q));
         this.run(g, ctx, sp.after, a);

@@ -41,7 +41,8 @@ export const sim2Part: any = (env: Dict) => {
     // ---------- 준비 ----------
     init(g: Game) {
       g.v2 = true; g.mem2 = { B: {}, R: {} };
-      g.pl.forEach((p: MatchPlayer) => { p.cd2 = {}; p.at2 = this.attrs(p); p.ultAt = 0; });
+      g.pl.forEach((p: MatchPlayer) => { p.cd2 = {}; p.at2 = this.attrs(p); p.ultAt = 0;
+        if (Sim.V35) p.sight = 10 + (this.A(p, 'vision') + this.A(p, 'mapAwareness')) * .75; });   // v3.5: 시야 · 맵 리딩 능력치만큼 보는 거리가 다르다 (8.5 ~ 11.5). 관전 안개도 같은 값을 쓴다
       const raw = g.pl.map((p: MatchPlayer) => this.pp(g, p) + this.teamPP(g, p.side));
       g.pp0 = raw.reduce((a: any, v: any) => a + v, 0) / raw.length;
       g.pl.forEach((p: MatchPlayer) => this.exeOf(g, p));
@@ -292,6 +293,9 @@ export const sim2Part: any = (env: Dict) => {
       ['B', 'R'].forEach((k: any) => { const M = g.mem2[k]; g.pl.forEach((q: MatchPlayer) => { if (q.side !== k && !q.dead && Vision.seen(g, k, q.pos)) M[q.p.id] = { pos: [...q.pos], t: g.t }; }); });
     },
     known(g: Game, k: any, q: MatchPlayer) { if (typeof Vision === 'undefined' || !Vision.seen) return true; const M = g.mem2[k][q.p.id]; return !!M && g.t - M.t <= 6; },
+
+    // v3.5: 이 선수가 알아챘나 — 자기 눈앞이면 바로, 팀원 · 와드가 본 것은 맵 리딩만큼 (2초마다 45~95%)
+    notices(g: Game, p: MatchPlayer, q: MatchPlayer) { return this.known(g, p.side, q) && (Sim.dist(p.pos, q.pos) <= (p.sight || 10) || g.r() < .7 + this.A(p, 'mapAwareness') * .25); },
 
     // ---------- 교전 (1초마다, 안에서 0.25초씩 4번) ----------
     fightTick(g: Game) {
@@ -722,6 +726,9 @@ export const sim2Part: any = (env: Dict) => {
       });
     },
     CONTACT_GO3: .78,
+    EVEN35: .2,    // v3.5: EVEN3 대신 (14~25분 비슷한 힘끼리 붙을 확률)
+    GO35: .72,     // v3.5: CONTACT_GO3 대신 (귀환 · 후퇴가 늘어 줄어든 킬을 되돌린다)
+    KILL35: .5,   // v3.5: 빈사 상대를 봤을 때 잡으러 붙을 확률 추가
     EVEN3: 0,   // v3 14~25분: 비슷한 힘끼리 마주쳤을 때 붙을 확률
     CATCH3: { b: .24, t: .24 },   // v3 14분 이후: 밀리는 쪽이 빠지다 잡힐 확률 (기본 · 붙을 수단이 있을 때 추가). .06/.14는 14~25분 킬 6.3 (LCK 11) → 9.5   // v3: 마주쳤을 때 들어가는 기준 승률. .9는 거의 이길 때만 싸워 14~25분 킬이 LCK의 절반(5.1 vs 11.0) → 경기가 늘어졌다
     contact(g: Game) {
@@ -734,7 +741,8 @@ export const sim2Part: any = (env: Dict) => {
           && !(m < 14 && S.inLane(a) && S.inLane(q) && S.LANE_OF[a.role] === S.LANE_OF[q.role]));   // 라인전 맞상대는 견제(laneTick)에서
         if (!foes.length) continue;
         const v = foes.sort((x: any, y: any) => x.hp - y.hp)[0];
-        if (v!.hold && v!.hold.until > g.t + 1 && S.dist(v!.hold.to, a.pos) > S.dist(v!.pos, a.pos)) continue;   /* 이미 물러나는 중이면 쫓지 않는다 */
+        const kill = S.V35 && v!.hp < .3 && a.hp > .5 && !S.danger(g, a.side, v!.pos, .6);   // v3.5: 눈앞의 빈사 상대는 놔주지 않는다
+        if (!kill && v!.hold && v!.hold.until > g.t + 1 && S.dist(v!.hold.to, a.pos) > S.dist(v!.pos, a.pos)) continue;   /* 이미 물러나는 중이면 쫓지 않는다 */
         a.cT = g.t + 4;
         this.autoHit(g, a, v, null, .6, { floor: .4 }); a.hitTo = v; a.hitAt = g.t;   /* 한두 대 (견제로는 40% 아래로 안 깎는다) */
         if (S.dist(a.pos, v!.pos) <= v!.rng + .3) this.autoHit(g, v, a, null, .5, { floor: .4 });
@@ -745,9 +753,9 @@ export const sim2Part: any = (env: Dict) => {
         // 확실히 강한 쪽만 들어간다 (교전 성향 · 이니쉬 능력치). 비슷하면 약한 쪽이 거리를 벌린다 — 사거리 안에서 그냥 서 있지 않는다
         const ag = (k: any) => (({ safe: .05, norm: 0, aggr: -.05 }) as Dict)[g.side[k]!.ins.aggr] || 0, eng = (ps: any) => ps.reduce((s: any, q: MatchPlayer) => s + this.A(q, 'engage') + this.A(q, 'crack') * .5, 0) * .02;
         const edge = (us: any, them: any) => us.length > them.length || Math.min(...them.map((q: MatchPlayer) => q.hp)) < .5;   /* 끊기는 인원 우위나 빈사 상대가 있을 때만 (골드 차이만으로는 아니다) */
-        const CG = this.CONTACT_GO3, goA = eA >= CG + ag(a.side) - eng(A) && edge(A, Bv), goV = eV >= CG + ag(v!.side) - eng(Bv) && edge(Bv, A);
+        const CG = S.V35 ? this.GO35 : this.CONTACT_GO3, goA = eA >= CG + ag(a.side) - eng(A) && edge(A, Bv), goV = eV >= CG + ag(v!.side) - eng(Bv) && edge(Bv, A);
         // v3 14~25분: 비슷한 힘끼리 마주치면 가끔은 그냥 붙는다 (EVEN3) — 프로 중반의 주고받는 교전. 지는 쪽은 싸움 안에서 빠진다
-        const even = m >= 14 && m < 25 && this.EVEN3 > 0 && A.length >= 2 && Bv.length >= 2 && Math.abs(eA - eV) < .2 && g.r() < this.EVEN3;
+        const EV = S.V35 ? this.EVEN35 : this.EVEN3, even = m >= 14 && m < 25 && EV > 0 && A.length >= 2 && Bv.length >= 2 && Math.abs(eA - eV) < .2 && g.r() < EV;
         if (!goA && !goV && !even) { const [ps, k] = eA < eV ? [A, a.side] : [Bv, v!.side]; if (!home(k)) { ps.forEach((q: MatchPlayer) => S.retreat(g, q, 12)); this.cede(g, k, at); } continue; }
         if (even && !goA && !goV) { const lane = ['top', 'mid', 'bot'].sort((x: any, y: any) => S.distLane(at, x) - S.distLane(at, y))[0]; S.fightAt(g, at, 12, { where: S.distLane(at, lane) < 6 ? S.laneKo(lane) : '정글' }); continue; }
         // 밀리는 쪽은 보자마자 빠진다. 잡히는 건 강한 쪽에 붙을 수단(돌진기 · 묶기)이 준비됐거나 약한 쪽이 맵을 못 볼 때
@@ -757,7 +765,7 @@ export const sim2Part: any = (env: Dict) => {
             const tool = hs.some((q: MatchPlayer) => this.kit(q).some((x: any) => (['dash', 'init'].includes(x.kind) || ['stun', 'up', 'pull'].includes(x.cc)) && this.ready(g, q, x) && this.range(q, x) >= S.dist(q.pos, ws[0].pos)));
             const C3 = m >= 14 ? this.CATCH3 : null, catchP = (C3 ? C3.b : .06) + (tool ? (C3 ? C3.t : .14) : 0) - ws.reduce((s2: any, q: MatchPlayer) => s2 + this.A(q, 'mapAwareness'), 0) / Math.max(1, ws.length) * .12 + (ws.some((q: MatchPlayer) => (q.slow || 0) > g.t) ? .15 : 0);
             ws.forEach((q: MatchPlayer) => S.retreat(g, q, 14)); this.cede(g, wk, at);
-            if (g.r() > catchP) continue;
+            if (g.r() > catchP + (kill && hs.includes(a) ? this.KILL35 : 0)) continue;
           } }
         const lane = ['top', 'mid', 'bot'].sort((x: any, y: any) => S.distLane(at, x) - S.distLane(at, y))[0];
         S.fightAt(g, at, 12, { where: home('B') || home('R') ? '본진' : S.distLane(at, lane) < 6 ? S.laneKo(lane) : '정글' });
@@ -1049,8 +1057,17 @@ export const sim2Part: any = (env: Dict) => {
       const S = Sim; if (g.t % 2 || S.min(g) < 14) return;
       const busy = S.busySet(g);
       g.pl.forEach((p: MatchPlayer) => {
-        if (p.dead || p.recall || p.tpCh || p.hold || busy.has(p) || (p.isoT || 0) > g.t) return;
-        const o = S.other(p.side); if (S.dist(p.pos, S.fountain(o)) > S.dist(p.pos, S.fountain(p.side))) return;   // 우리 진영이면 괜찮다
+        if (p.dead || p.recall || p.tpCh || busy.has(p) || (p.isoT || 0) > g.t) return;
+        if (p.hold && !(S.V35 && S.dist(p.hold.to, S.fountain(p.side)) > S.dist(p.pos, S.fountain(p.side)) - 4)) return;   // v3.5: 앞으로 걸어가던 중(웨이브 · 오브젝트)이면 그것보다 먼저 살핀다
+        const o = S.other(p.side), own = S.dist(p.pos, S.fountain(o)) > S.dist(p.pos, S.fountain(p.side));
+        if (S.V35 && S.dist(p.pos, S.fountain(p.side)) > 20) {
+          const see = S.near(g, o, p.pos, 20).filter((q: MatchPlayer) => this.notices(g, p, q)), mates = S.near(g, p.side, p.pos, 15).length;   // mates: 나까지
+          // v3.5 빈사: 체력 35% 아래인데 멀쩡한 적이 보이면 먼저 빠진다 (빠진 뒤 귀환은 decideRecalls)
+          if (p.hp < .35 && see.some((q: MatchPlayer) => q.hp > p.hp + .1 && S.dist(q.pos, p.pos) < 15)) { S.retreat(g, p, 16); p.isoT = g.t + 8; return; }
+          // v3.5 고립: 우리 진영에서도 혼자 있는데 적 둘 이상이 보이면 빠진다 (고립사의 71%가 우리 진영이었다)
+          if (own && mates < 2 && see.length >= 2) { S.retreat(g, p, 16); p.isoT = g.t + 12; (g.isoN ||= 0); g.isoN++; return; }
+        }
+        if (own || p.hold) return;   // 우리 진영이면 괜찮다
         if (S.alive(g, p.side).some((q: MatchPlayer) => q !== p && S.dist(q.pos, p.pos) < 15)) return;
         if (S.threat(g, o) || S.finish(g, p.side)) return;   // 상대 본진을 밀고 있을 때는 다 같이 간다
         const foes = S.alive(g, o), vis = foes.filter((q: MatchPlayer) => this.known(g, p.side, q) && S.dist(q.pos, p.pos) < 22).length, miss = foes.filter((q: MatchPlayer) => !this.known(g, p.side, q)).length;

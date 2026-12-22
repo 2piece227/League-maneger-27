@@ -19,7 +19,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   await pg.route('**/*', r => r.request().url().startsWith('http://localhost:' + P) ? r.continue() : r.abort());
   await pg.goto('http://localhost:' + P + '/' + PAGE, { waitUntil: 'load' }); await pg.waitForTimeout(2500);
   const res = await pg.evaluate(async D => {
-    __seed(20261221); Sim.V3 = true;
+    __seed(20261221); Sim.V3 = true; Sim.V35 = false;
     await Packs.load(); if (typeof Traits !== 'undefined') await Traits.load();
     await Promise.all([Events.load(), Results.load()].map(p => p && p.catch ? p.catch(() => null) : p));
     const Pl = Packs.pool(), by = (L, f) => L.filter(f).sort((a, b) => (a.id > b.id ? 1 : -1));

@@ -55,7 +55,7 @@ exports.setup = async pg => {
   await pg.evaluate(async SLOW => {
     const st = window.setTimeout; window.setTimeout = (f, t, ...a) => st(f, SLOW.includes(t) ? t * 20 : t, ...a);
     Play.tick = () => {}; for (const k of Object.keys(Tutorial)) if (typeof Tutorial[k] === 'function' && /^(ask|offer|start|run|auto|show|page)/.test(k)) Tutorial[k] = () => {};
-    __seed(20261221); Sim.V3 = true; await Packs.load(); await Traits.load(); await Mastery.load(); await Promise.all([Events.load(), Results.load()]);
+    __seed(20261221); Sim.V3 = true; Sim.V35 = false; await Packs.load(); await Traits.load(); await Mastery.load(); await Promise.all([Events.load(), Results.load()]);
     const P = Packs.pool(), by = (L, f) => L.filter(f).sort((a, b) => (a.id > b.id ? 1 : -1)), slots = {}; Fantasy.ROLES.forEach(r => { slots[r] = by(P.live, c => c.role === r && (c.ovr || 0) >= 88)[0] || by(P.live, c => c.role === r)[0]; });
     Fantasy.S = { step: 2, lg: 'LCK', team: 'kt-rolster', slots, staff: by(P.staff, () => true).slice(0, 3), lucky: 'MID' };
     const inp = document.createElement('input'); inp.id = 'fz-mname'; inp.value = '테스트감독'; document.body.appendChild(inp); Fantasy.ov = document.createElement('div'); Fantasy.begin(); inp.remove();

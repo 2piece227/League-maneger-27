@@ -14,6 +14,7 @@ export const stepPart: any = (env: Dict) => {
     // 끊기: 아군 없이 혼자 있는 상대(와드 · 사이드 운영)를 근처 우리 선수 2~3명이 노리러 간다 (8분 이후, 상대 포탑 밖).
     //   교전 성향(신중 · 보통 · 적극)에 따라 빈도가 다르고, 실제로 붙으면 encounter가 싸움을 연다. 예전에는 혼자 와드 박는 서폿을 보고만 있었다 (베타 피드백)
     PICK: { safe: .05, norm: .1, aggr: .17 },
+    // v3.5: 보이는 상대만 끊으러 간다 (예전에는 안개 속 상대도 알고 쫓았다)
     pickOff(g: Game, m: any) {
       if (this.PICK_ON === false) return;
       if (m < 10) return;
@@ -21,7 +22,7 @@ export const stepPart: any = (env: Dict) => {
       const busy = new Set(); g.fights.forEach((f: any) => f.mem.forEach((p: MatchPlayer) => busy.add(p)));
       for (const k of (g.r() < .5 ? ['B', 'R'] : ['R', 'B'])) {
         const o = this.other(k);
-        const lone = this.alive(g, o).filter((v: any) => !v.recall && !v.tpCh && !busy.has(v) && !this.danger(g, k, v.pos, 2) && !this.alive(g, o).some((q: MatchPlayer) => q !== v && this.dist(q.pos, v.pos) < 12));
+        const lone = this.alive(g, o).filter((v: any) => (!this.V35 || Sim2.known(g, k, v)) && !v.recall && !v.tpCh && !busy.has(v) && !this.danger(g, k, v.pos, 2) && !this.alive(g, o).some((q: MatchPlayer) => q !== v && this.dist(q.pos, v.pos) < 12));
         for (const v of lone) {
           const hunt = this.alive(g, k).filter((p: MatchPlayer) => !p.recall && !p.tpCh && !busy.has(p) && p.hp > .5 && !(p.hold && p.hold.until > g.t) && this.dist(p.pos, v.pos) < 18 && Rift.los(p.pos, v.pos)).sort((a: any, b: any) => this.dist(a.pos, v.pos) - this.dist(b.pos, v.pos)).slice(0, 3);
           if (hunt.length < 2 || g.r() > this.PICK[g.side[k]!.ins.aggr || 'norm']) continue;

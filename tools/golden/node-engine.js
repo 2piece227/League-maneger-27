@@ -118,7 +118,7 @@ async function load(opt = {}) {
   const H = { seasonPerf: new Function('return ' + seasonPerf)() }, ctx = new Function('__H', 'fetch', 'localStorage', 'setInterval', 'clearInterval', src)(H, fetch, localStorage, () => 0, () => {});
   ctx.__H = H;
   await Promise.all([ctx.Champions.load(), ctx.Stats.load(), ctx.CStats.load ? ctx.CStats.load() : null, ctx.__ready]);
-  ctx.Sim.V3 = true;
+  ctx.Sim.V3 = true; ctx.Sim.V35 = !!opt.v35;   // v35: 새 규칙으로 (기본은 끔 — 정답지는 v3 결과)
   return { ctx, run: makeRun(ctx) };
 }
 // 경기 입력 하나 → 결과 (ctx: 위에서 만든 엔진 객체 묶음). 바깥 변수를 쓰지 않는다 (build-replay.js가 이 함수 글자를 그대로 옮겨 쓴다)
