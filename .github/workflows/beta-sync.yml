@@ -3,7 +3,7 @@ name: Sync beta to GitHub Pages
 # 개발 브랜치(관리자 빌드) · old-site(예전 사이트)에 올리면 바로 main의 Pages 배포를 다시 돌린다 → 1~2분 안에 최신 (main에 올리면 pages.yml이 직접 돈다)
 on:
   push:
-    branches: [claude/fervent-planck-qsjvs4, old-site]   # 관리자 빌드(개발) · 예전 사이트
+    branches: [beta, old-site]   # 관리자 빌드(개발) · 예전 사이트
 
 permissions:
   actions: write

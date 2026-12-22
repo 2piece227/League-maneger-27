@@ -23,7 +23,7 @@ on:
     types: [labeled]
 
 env:
-  DEV_BRANCH: claude/fervent-planck-qsjvs4   # 개발 브랜치(관리자 빌드). tools/discord-bot/config.json의 devBranch와 같게 둔다
+  DEV_BRANCH: beta   # 개발 브랜치(관리자 빌드). tools/discord-bot/config.json의 devBranch와 같게 둔다
 
 jobs:
   triage:
