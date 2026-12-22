@@ -4,7 +4,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { init, cargo, inList, OUT, log } from './lp.mjs';
 const Y = process.env.YEAR || '2022', DIR = path.join(OUT, 'past', Y), J = async f => JSON.parse(await readFile(path.join(DIR, f), 'utf8')).players;
-const links = [...new Set([...await J('players.json'), ...await J('cl.json')].map(p => p.sourcePage).filter(Boolean))], out = {};
+const links = [...new Set([...await J('players.json'), ...await J('cl.json')].map(p => p.sourcePage).filter(Boolean))];
+const out = JSON.parse(await readFile(path.join(OUT, 'past', `${Y}-names.json`), 'utf8').catch(() => '{}'));   // 받아 둔 이름은 남긴다 (past-build.py가 옛 이름 · 새 이름 페이지가 같은 사람인지 볼 때 쓴다)
 await init();
 for (let i = 0; i < links.length; i += 100) {
   (await cargo({ tables: 'Players', fields: 'OverviewPage,Name,NativeName,Country,NationalityPrimary,Birthdate', where: inList('OverviewPage', links.slice(i, i + 100)) })).forEach(r => { out[r.OverviewPage.toLowerCase()] = [r.Name || null, r.NativeName || null, r.NationalityPrimary || r.Country || null, r.Birthdate || null]; });

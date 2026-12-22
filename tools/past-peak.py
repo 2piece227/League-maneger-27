@@ -44,15 +44,19 @@ def intl_bonus(s):
     i = s.get('intl')
     if not i or i['g'] < 5: return 0
     return min(i['g'], 80) / 80 * .9 + (i['w'] / i['g'] - .5) * 2 * min(i['g'], 40) / 40
+EMF = os.path.join(PD, f'{Y}-emea.json')
+EM = J(EMF)['years'] if os.path.exists(EMF) else {}   # LEC 2군 선수의 해마다 유럽 지역 리그 기록 (tools/scrape/past-emea.mjs)
 def year_ovr(y):
     f = os.path.join(PD, f'{y}-stats.json')
     if not os.path.exists(f): return {}
-    rows = [{'s': s, 'm': metrics(s), 'role': s['role'], 'lg': s['league'], 'lvl': s['lvl']} for s in J(f)['players'] if s.get('role') in W]
+    ps = J(f)['players']; have = {s['link'].lower() for s in ps}; ps += [s for s in EM.get(str(y), []) if s['link'].lower() not in have]
+    rows = [{'s': s, 'm': metrics(s), 'role': s['role'], 'lg': s['league'], 'lvl': s['lvl']} for s in ps if s.get('role') in W]
     for r in rows: r['tier'] = (LG['leagues'].get(r['lg']) if r['lvl'] == 'first' else LG['circuits'].get(r['lg']) or TIER_EXTRA.get(r['lg'])) or LG['default']
     pool = {role: fit([r for r in rows if r['role'] == role and r['s']['g'] >= 15 and r['tier']['tier'] <= 3]) for role in W}
     fits = {}
     out = {}
     for r in rows:
+        if r['lg'] == 'EMEA Masters' and not r['s'].get('our'): continue   # 표준화에만 쓴다
         key = (r['role'], r['lg'])
         if key not in fits:
             rs = [x for x in rows if x['role'] == r['role'] and x['lg'] == r['lg'] and x['s']['g'] >= 15]

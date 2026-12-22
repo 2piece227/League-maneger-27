@@ -12,6 +12,9 @@ const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const champId = Object.fromEntries(champs.flatMap(c => [[norm(c.nameEn), c.id], [norm(c.id), c.id]]));
 const start = [...(await J(path.join(DIR, 'players.json'))).players, ...(await J(path.join(DIR, 'cl.json'))).players].filter(p => p.role !== 'COACH' && p.sourcePage).map(p => ({ id: p.id, link: p.sourcePage }));
 const debuts = (await J(path.join(OUT, 'past', `${Y}-debuts.json`))).players.filter(p => p.link).map(p => ({ id: p.id, link: p.link, y: +String(p.join || p.debut || p.year).slice(0, 4) }));
+// 독립 2군 출신 신인(tools/past-build.py가 더함)은 등장표에 없다 → 2군 명단의 페이지 이름으로
+const clLink = Object.fromEntries((await J(path.join(OUT, 'past', `${Y}-cl.json`))).players.map(p => [p.id, p.link])), has = new Set(debuts.map(p => p.id));
+(await J(path.join(DIR, 'debuts.json'))).players.filter(p => !has.has(p.id) && clLink[p.id]).forEach(p => debuts.push({ id: p.id, link: clLink[p.id], y: +p.join.slice(0, 4) }));
 await init();
 
 async function grouped(list, from, to) {
