@@ -344,7 +344,7 @@ const Packs = {
     ov.innerHTML = `<div class="ip-box">
       <div class="ip-left"><div class="ip-flip" title="카드를 눌러 뒤집기"><div class="ip-in">
           <div class="ip-front">${this.card(card, 'big2 in')}</div>
-          <div class="ip-back"><div class="ip-bk"><span class="ip-icon">${IC ? 'ICON' : RS ? 'RS 27' : `LIVE ${YY}`}</span><h3>${UI.esc(x.name)}</h3><small>${IC ? `${UI.esc(x.league)} 레전드` : `${UI.esc((x.team || {}).name || x.league || '')}`} · ${G.ROLE_KO[x.role]}</small>
+          <div class="ip-back"><div class="ip-bk"${IC ? '' : ` data-yy="${YY}"`}><span class="ip-icon">${IC ? 'ICON' : RS ? 'RS 27' : `LIVE ${YY}`}</span><h3>${UI.esc(x.name)}</h3><small>${IC ? `${UI.esc(x.league)} 레전드` : `${UI.esc((x.team || {}).name || x.league || '')}`} · ${G.ROLE_KO[x.role]}</small>
             <p class="ip-desc">${IC ? 'ICON — 각 리그를 빛낸 레전드들. 한 시즌이 아니라 커리어 전체를 기리는 카드입니다.' : RS ? 'RS 27 — 라이징 스타 27. 2027 시즌 떠오르는 신인을 기리는 카드로, 실제보다 높은 특별 OVR이 고정됩니다.' : `LIVE ${YY} — 20${YY} 시즌 능력치를 담은 카드입니다. 판타지 카드는 뽑은 날 능력치 그대로 고정됩니다.`}</p>
             ${IC ? (x.bio ? `<p class="ip-bio">${UI.esc(x.bio)}</p>` : '<p class="ip-bio">약력 준비 중</p>') : `<p class="ip-bio">${UI.esc(G.nationName(x.nation))} · ${UI.esc(x.league || '')} · OVR ${x.ovr} · ${this.TIER_KO[this.tierOf(x.ovr)]}</p>`}
             <div class="ip-sfx"><b>카드 시즌 효과</b>${(IC ? this.SEASON_FX.icon : RS ? this.SEASON_FX.rs : this.SEASON_FX.live).map(t => `<span>${t}</span>`).join('')}</div></div></div>

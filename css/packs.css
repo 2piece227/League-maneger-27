@@ -402,6 +402,22 @@
 .ip-sfx { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 3px; margin: auto 0 0; padding-top: 4px; border-top: 1px solid #f0d58a55; }
 .ip-sfx b { width: 100%; font-size: 6px; letter-spacing: .12em; color: #f0d58a; }
 .ip-sfx span { font-size: 6px; padding: 1px 4px; border-radius: 3px; background: #f0d58a22; border: 1px solid #f0d58a55; color: #fff1c2; }
+/* 카드 뒷면도 앞면과 같은 시즌 느낌으로: 등급 색 · 시즌 무늬와 모양 · 연도 (ICON만 위의 금색 그대로). 글씨가 작아 초록 · 보라는 앞면보다 조금 어둡게 */
+.ip-stage.t-base { --k1: #eef1f6; --k2: #98a2b1; --kt: #141a24; --kd: #2f3848; --kl: #141a2455; --kr: #ffffff; }
+.ip-stage.t-star { --k1: #10794a; --k2: #052e1c; --kt: #eafff3; --kd: #b5f5d3; --kl: #6dffb466; --kr: #6dffb4; }
+.ip-stage.t-elite { --k1: #5f2bd0; --k2: #12052a; --kt: #f5ebff; --kd: #dcc4ff; --kl: #c08cff77; --kr: #c08cff; }
+.ip-stage.rs { --k1: #1a1d23; --k2: #0b0b0d; --kt: #f2f4f8; --kd: #cfd6e1; --kl: #dfe6f066; --kr: #dfe6f0; }
+.ip-stage[class*=" t-"] .ip-bk { position: relative; isolation: isolate; background: linear-gradient(160deg, var(--k1), var(--k2)); color: var(--kt); box-shadow: inset 0 0 0 2px var(--kr), 0 0 20px color-mix(in srgb, var(--kr) 35%, transparent); }
+.ip-stage[class*=" t-"] .ip-bk::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--pat, none); pointer-events: none; }
+.ip-stage[class*=" t-"] .ip-bk::after { content: attr(data-yy); position: absolute; z-index: -1; left: 50%; top: 58px; transform: translateX(-54%); font: italic 900 118px/1 var(--f-ui); letter-spacing: -.04em; opacity: .1; pointer-events: none; }
+.ip-stage.sz3 .ip-bk { border-radius: 6px 34px 6px 34px; } .ip-stage.sz0 .ip-bk { border-radius: 18px; } .ip-stage.sz1 .ip-bk { border-radius: 40px 40px 14px 14px / 26px 26px 14px 14px; }
+.ip-stage.rs .ip-bk { border-radius: 4px 30px 4px 30px; background: linear-gradient(rgba(8,9,12,.5), rgba(8,9,12,.62)), #0b0b0d url(../assets/img/packs/rs27-silver.webp) center / 100% 100% no-repeat; box-shadow: 0 0 18px rgba(220,230,255,.28); }
+.ip-stage.rs .ip-bk::before { background: none; }
+.ip-stage[class*=" t-"] .ip-bk h3 { color: var(--kt); } .ip-stage[class*=" t-"] .ip-bk small { color: var(--kd); }
+.ip-stage[class*=" t-"] .ip-bk .ip-icon { background: var(--kt); color: var(--k2); } .ip-stage.t-base:not(.rs) .ip-bk .ip-icon { color: #fff; }
+.ip-stage[class*=" t-"] .ip-desc { color: var(--kd); border-bottom-color: var(--kl); } .ip-stage[class*=" t-"] .ip-bio { color: var(--kt); }
+.ip-stage[class*=" t-"] .ip-sfx { border-top-color: var(--kl); } .ip-stage[class*=" t-"] .ip-sfx b { color: var(--kd); }
+.ip-stage[class*=" t-"] .ip-sfx span { color: var(--kt); border-color: var(--kl); background: color-mix(in srgb, var(--kr) 14%, transparent); }
 /* 재료 카드: 강화 전용 (OVR 대신 등급 보석) — 선수 카드와 한눈에 다르게, 어두운 판 + 등급 금속색 */
 .pk-box.k-mat { --a: #5b4636; --b: #17110c; --ac: #e7b48a; } .pk-box.k-mat2 { --a: #7a5a1c; --b: #1d1404; --ac: #ffd77a; box-shadow: inset 0 0 0 2px #ffd77a, 0 0 18px #ffd77a44; }
 .pk-odds .t-m-bronze, .pk-orow.t-m-bronze b { color: #e0a679; } .pk-odds .t-m-silver, .pk-orow.t-m-silver b { color: #d7dde7; } .pk-odds .t-m-gold, .pk-orow.t-m-gold b { color: #ffd166; } .pk-odds .t-m-dia, .pk-orow.t-m-dia b { color: #8fe9ff; }

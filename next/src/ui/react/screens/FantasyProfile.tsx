@@ -32,7 +32,7 @@ export function CardProfile({ data: { x, card, attrs, base, max, yy, traits, poo
     <div className="ip-box">
       <div className="ip-left"><div className={cx('ip-flip', flip && 'flip')} title="카드를 눌러 뒤집기" onClick={() => setFlip(!flip)}><div className="ip-in">
         <div className="ip-front"><Card c={card} className="big2 in" /></div>
-        <div className="ip-back"><div className="ip-bk"><span className="ip-icon">{badge}</span><h3>{x.name}</h3><small>{`${icon ? `${x.league} 레전드` : (x.team || {}).name || x.league || ''} · ${G.ROLE_KO[x.role]}`}</small>
+        <div className="ip-back"><div className="ip-bk" data-yy={icon ? undefined : yy}><span className="ip-icon">{badge}</span><h3>{x.name}</h3><small>{`${icon ? `${x.league} 레전드` : (x.team || {}).name || x.league || ''} · ${G.ROLE_KO[x.role]}`}</small>
           <p className="ip-desc">{icon ? 'ICON — 각 리그를 빛낸 레전드들. 한 시즌이 아니라 커리어 전체를 기리는 카드입니다.' : rs ? 'RS 27 — 라이징 스타 27. 2027 시즌 떠오르는 신인을 기리는 카드로, 실제보다 높은 특별 OVR이 고정됩니다.' : `LIVE ${yy} — 20${yy} 시즌 능력치를 담은 카드입니다. 판타지 카드는 뽑은 날 능력치 그대로 고정됩니다.`}</p>
           <p className="ip-bio">{icon ? x.bio || '약력 준비 중' : `${G.nationName(x.nation)} · ${x.league || ''} · OVR ${x.ovr} · ${Packs.TIER_KO[Packs.tierOf(x.ovr)]}`}</p>
           <div className="ip-sfx"><b>카드 시즌 효과</b>{(icon ? Packs.SEASON_FX.icon : rs ? Packs.SEASON_FX.rs : Packs.SEASON_FX.live).map((t: string) => <span key={t}>{t}</span>)}</div></div></div>

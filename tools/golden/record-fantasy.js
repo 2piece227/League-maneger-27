@@ -3,7 +3,7 @@ const { chromium } = require('playwright'); const http = require('http'); const 
 //   고정 시드로 판타지(KT · 고정 스타터 카드)를 시작해 하루씩 넘긴다 (경기 = 코치에게 맡기기). 10일마다 상태 해시 · 코인 · 승패를 남긴다
 //   창단은 원래 서버(fz_found)를 거치지만 여기서는 스타터 칸을 직접 채우고 Fantasy.begin()을 부른다 (서버 연결 없음)
 //   끝에 조작 감지 확인: 게임 밖(평가 코드)에서 코인을 바꾸면 값이 그대로이고 tamper_coins 표시가 남아야 한다
-const root = '/home/user/League-maneger-27', args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+const root = path.resolve(__dirname, '../..'), args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const PAGE = opt('--page') || 'index.html', P = +(opt('--port') || 5550), D = +(args.find(x => /^\d+$/.test(x) && x !== opt('--port')) || 200);
 const OUT = opt('--out') || path.join(__dirname, 'fantasy-golden.json'), CHECK = opt('--check');
 const MIME = { '.js': 'text/javascript', '.json': 'application/json', '.html': 'text/html', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
