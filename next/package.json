@@ -1,0 +1,28 @@
+{
+  "name": "lm27-next",
+  "private": true,
+  "version": "3.0.0-dev",
+  "type": "module",
+  "description": "LM27 3.0.0 구조 개편 (동작은 그대로, 구조는 새로 짓기) — 관리자 빌드에서 먼저 확인",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "golden": "node ../tools/golden/check-node.js --next engine",
+    "golden:parts": "node ../tools/golden/check-node.js --next map,vision,combat,base",
+    "golden:draft": "node ../tools/golden/check-draft.js 200 --next"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.6.0",
+    "vite": "^6.0.0",
+    "vitest": "^2.1.0"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

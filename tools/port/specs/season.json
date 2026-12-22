@@ -1,0 +1,86 @@
+{
+ "out": "next/src/game/season.ts",
+ "title": "시즌 · 대회 진행 (3.0.0 7단계): 옛 js/season.js + swiss.js + kespa.js + lpl.js + register.js",
+ "notes": [
+  "Season을 감싸는 다른 파일들(awards · board · champledger · lockerui · meta2 · newsgen · pstats · actlog)은 그 파일을 옮길 때 편다",
+  "Results 보강(옛 season.js 끝)은 results 모듈이 생기면 그쪽으로 · Views(화면 등록)는 10단계에서 화면 모듈로"
+ ],
+ "local": [
+  "Season",
+  "Swiss",
+  "KeSPA",
+  "LPL",
+  "Register"
+ ],
+ "files": [
+  {
+   "file": "js/season.js",
+   "objects": [
+    [
+     5,
+     537
+    ]
+   ],
+   "install": [
+    [
+     539,
+     583
+    ]
+   ]
+  },
+  {
+   "file": "js/swiss.js",
+   "objects": [
+    [
+     7,
+     150
+    ]
+   ],
+   "install": [
+    [
+     152,
+     204
+    ]
+   ]
+  },
+  {
+   "file": "js/kespa.js",
+   "objects": [
+    [
+     6,
+     41
+    ]
+   ]
+  },
+  {
+   "file": "js/lpl.js",
+   "objects": [
+    [
+     10,
+     118
+    ]
+   ],
+   "install": [
+    [
+     120,
+     127
+    ]
+   ]
+  },
+  {
+   "file": "js/register.js",
+   "objects": [
+    [
+     4,
+     113
+    ]
+   ],
+   "install": [
+    [
+     114,
+     115
+    ]
+   ]
+  }
+ ]
+}

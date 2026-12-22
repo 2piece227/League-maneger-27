@@ -1,0 +1,18 @@
+{ "out": "next/src/game/core.ts", "title": "능력치 · 정체성 · 감독 · 일정 · 로스터 · 챔피언 · 특성 · 대진 · 커리어 · 선수 · 경기 결과 · 통계 (3.0.0 7단계): 옛 js/attributes.js + identity.js + manager.js + schedule.js + roster.js + champions.js + traits.js + fixtures.js + career.js + player.js + match.js + stats.js + champstats.js",
+  "notes": ["게임의 바탕 객체들. 뒤 파일들이 감싸는 것은 그 파일 쪽에서 (옮긴 모듈은 flags로 한 벌). 화면(Views · render)은 10단계"],
+  "local": ["Attributes", "Ident", "Manager", "Schedule", "Roster", "Champions", "Traits", "Fixtures", "Career", "Player", "Results", "Match", "Stats", "CStats"],
+  "files": [
+    { "file": "js/attributes.js", "objects": [[3, 119]] },
+    { "file": "js/identity.js", "objects": [[4, 103]] },
+    { "file": "js/manager.js", "objects": [[2, 71]] },
+    { "file": "js/schedule.js", "objects": [[13, 189]] },
+    { "file": "js/roster.js", "objects": [[2, 233]], "install": [[235, 235]] },
+    { "file": "js/champions.js", "objects": [[2, 170]], "install": [[172, 172]] },
+    { "file": "js/traits.js", "objects": [[3, 126]] },
+    { "file": "js/fixtures.js", "objects": [[2, 232]], "install": [[234, 235]] },
+    { "file": "js/career.js", "objects": [[2, 440]], "install": [[442, 480]] },
+    { "file": "js/player.js", "objects": [[3, 326]], "install": [[328, 330]] },
+    { "file": "js/match.js", "objects": [[3, 36], [38, 262]], "install": [[264, 269]] },
+    { "file": "js/stats.js", "objects": [[4, 69]] },
+    { "file": "js/champstats.js", "objects": [[4, 169]] }
+  ] }

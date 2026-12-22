@@ -1,0 +1,8 @@
+{ "out": "next/src/game/fame.ts", "title": "평판 · 라이벌리 · 선수 관계 화면 (3.0.0 7단계): 옛 js/fame.js + rivalry.js + relations.js",
+  "notes": ["명성 변화(FameDyn)는 구단 모듈(club.ts). 선수 관계 화면(Relations)은 10단계에서 화면 모듈로"],
+  "local": ["Fame", "Rivalry", "Relations"],
+  "files": [
+    { "file": "js/fame.js", "objects": [[5, 87]] },
+    { "file": "js/rivalry.js", "objects": [[4, 32]] },
+    { "file": "js/relations.js", "objects": [[2, 57]], "install": [[58, 58]] }
+  ] }

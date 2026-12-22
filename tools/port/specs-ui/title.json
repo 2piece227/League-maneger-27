@@ -1,0 +1,2 @@
+{ "out": "next/src/ui/title.ts", "mod": "title", "title": "처음 화면 (3.0.0 10단계): 인트로 · 타이틀 · 프로필 · 팀 고르기 · 튜토리얼",
+  "files": ["js/screens/intro.js", "js/screens/title.js", "js/screens/titleui.js", "js/screens/profile.js", "js/screens/team.js", "js/tutorial.js"] }

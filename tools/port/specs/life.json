@@ -1,0 +1,8 @@
+{ "out": "next/src/game/life.ts", "title": "선수 생활 · 은퇴 · 성과 보너스 · 상호 해지 (3.0.0 7단계): 옛 js/life.js + bonus.js + mutual.js",
+  "notes": ["life의 Squad.apply 감싸기(앞뒤 처리)는 선수단 모듈이 있으면 그쪽 Squad.apply에서 한 벌로 (squad.ts)"],
+  "local": ["Life", "Bonus", "Mutual"],
+  "files": [
+    { "file": "js/life.js", "objects": [[11, 224]], "install": [[225, 237]] },
+    { "file": "js/bonus.js", "objects": [[7, 39]], "install": [[40, 40]] },
+    { "file": "js/mutual.js", "objects": [[4, 89]], "install": [[90, 93]] }
+  ] }

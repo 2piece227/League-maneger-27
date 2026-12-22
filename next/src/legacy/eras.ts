@@ -1,0 +1,11 @@
+// 연도별 규칙 (레거시). until: 이 해까지. 표에 없는 해(2026~)는 지금 게임 규칙
+//   유충 · 전령: 공허 유충은 14.1 패치에서 추가. 그 전 전령은 8:00 등장 · 13:45 전에 잡으면 6분 뒤 한 번 더 · 19:45 사라짐
+//   피어리스는 2025년부터. 시작 아이템은 2024 시즌부터 지금과 같다
+import type { EraRules } from '../rules/types';
+
+const past = { ranking: false, realMeta: true };
+export const ERAS: { until: number; rules: EraRules }[] = [
+  { until: 2023, rules: { ...past, fearless: false, startItems: 's12', objectives: { grubs: false, herald: [480, 1185], heraldAgain: [825, 360] } } },
+  { until: 2024, rules: { ...past, fearless: false, startItems: 'now', objectives: null } },
+  { until: 2025, rules: { ...past, fearless: true, startItems: 'now', objectives: null } },
+];

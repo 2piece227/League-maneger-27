@@ -1,0 +1,18 @@
+{ "out": "next/src/game/fantasy.ts", "title": "판타지 · 카드팩 · 온라인 대전 · 랭킹 · 서버 지갑 · 조작 감지 (3.0.0 9단계): 옛 js/packs.js + fantasy.js + fzai.js + online.js + online-match.js + ranking.js + wallet.js + fzsrv.js + fzverify.js + fzdraw.js + fzduel.js + guard.js",
+  "notes": ["1차는 그대로 옮김 (감싸기도 옛 순서대로). 화면(Views)은 10단계",
+            "Guard.fromGame: 게임 코드에서 온 호출인지 스택 주소로 본다 — 새 구조에서는 게임 코드가 next-build/game.js에 있어 그 주소도 게임 코드로 본다"],
+  "local": ["PackFX", "Packs", "Fantasy", "FzEvent", "FzAI", "Online", "Ranking", "Wallet", "FzSrv", "FzVer", "FzDraw", "Guard"],
+  "files": [
+    { "file": "js/packs.js", "objects": [[5, 91], [93, 565]], "install": [[566, 605]] },
+    { "file": "js/fantasy.js", "objects": [[7, 674], [727, 789]], "install": [[675, 726], [790, 1278]] },
+    { "file": "js/fzai.js", "objects": [[9, 101]], "install": [[102, 111]] },
+    { "file": "js/online.js", "objects": [[5, 171]], "install": [[172, 172]] },
+    { "file": "js/online-match.js", "install": [[1, 462]] },
+    { "file": "js/ranking.js", "objects": [[6, 257]], "install": [[258, 275]] },
+    { "file": "js/wallet.js", "objects": [[7, 78]], "install": [[79, 90]] },
+    { "file": "js/fzsrv.js", "objects": [[6, 163]], "install": [[164, 171]] },
+    { "file": "js/fzverify.js", "objects": [[6, 57]], "install": [[58, 125]] },
+    { "file": "js/fzdraw.js", "objects": [[5, 109]], "install": [[110, 132]] },
+    { "file": "js/fzduel.js", "install": [[1, 47]] },
+    { "file": "js/guard.js", "objects": [[9, 64]], "install": [[65, 75]] }
+  ] }

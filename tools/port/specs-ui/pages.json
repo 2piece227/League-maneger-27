@@ -1,0 +1,30 @@
+{
+ "out": "next/src/ui/pages.ts",
+ "mod": "pages",
+ "title": "게임 화면 (3.0.0 10단계): 관리 기록 · 밴픽 · 전술 · 중계 · 라커룸 · 훈련 · 시상 포스터 · 계약 · 행사 · 메타 · 투표",
+ "files": [
+  "js/adminlog.js",
+  "js/draftui.js",
+  "js/tacticsui.js",
+  "js/live.js",
+  "js/lockerui.js",
+  "js/trainui.js",
+  "js/awardpost.js",
+  "js/contracts-ui.js",
+  "js/eventpage.js",
+  "js/metaview.js",
+  "js/ap26vote.js"
+ ],
+ "flag": true,
+ "imports": [
+  "import { flags, flatSeries } from '../game/flags';",
+  "import { seriesAfter } from '../game/season';"
+ ],
+ "edits": [
+  {
+   "why": "Season.recordSeries 사슬(lockerui) — 시즌 모듈의 recordSeries에서 한 벌로 (flatSeries)",
+   "old": "  const rec = $.Season.recordSeries.bind($.Season);\n  $.Season.recordSeries = (id, series) => { const r = rec(id, series); try { if ($.App.state.lockerSub && $.App.state.lockerSub.key === id) $.Locker.subRestore(); } catch (e) { console.warn('[locker]', e); } return r; };",
+   "new": "  const after = id => { if ($.App.state.lockerSub && $.App.state.lockerSub.key === id) $.Locker.subRestore(); };   // 시리즈가 끝나면 교체 출전 되돌리기\n  if (flatSeries()) seriesAfter.locker = after;   // 시즌 모듈의 recordSeries에서 (season.ts)\n  else { const rec = $.Season.recordSeries.bind($.Season); $.Season.recordSeries = (id, series) => { const r = rec(id, series); try { after(id); } catch (e) { console.warn('[locker]', e); } return r; }; }"
+  }
+ ]
+}

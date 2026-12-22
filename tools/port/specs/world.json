@@ -1,0 +1,11 @@
+{ "out": "next/src/game/world.ts", "title": "시계 · 밴픽 AI · 뉴스 · 하루 진행 · 대회 결과 · 라커룸 (3.0.0 7단계): 옛 js/clock.js + draft.js + news.js + engine.js + results.js + locker.js",
+  "notes": ["하루 진행(World · Engine · Proc · Events)과 받은 편지함(Inbox). 뒤 파일 · 옮긴 모듈이 감싸는 것은 그쪽 install에 (2차에서 정리). 화면(Views · render)은 10단계"],
+  "local": ["Clock", "Style", "Draft", "News", "Inbox", "World", "Engine", "Proc", "Events", "KEEP_ACTS", "CompResults", "Locker"],
+  "files": [
+    { "file": "js/clock.js", "objects": [[3, 9]] },
+    { "file": "js/draft.js", "objects": [[9, 55], [57, 688]], "install": [[690, 690]] },
+    { "file": "js/news.js", "objects": [[3, 186]], "install": [[188, 193]] },
+    { "file": "js/engine.js", "objects": [[5, 46], [49, 79], [82, 199], [203, 311], [315, 393], [503, 503]], "install": [[396, 501], [504, 519]] },
+    { "file": "js/results.js", "objects": [[3, 158]], "install": [[160, 160]] },
+    { "file": "js/locker.js", "objects": [[9, 218]], "install": [[219, 219]] }
+  ] }

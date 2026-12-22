@@ -1,0 +1,9 @@
+{ "out": "next/src/game/records.ts", "title": "시상 · 선수 기록 · 챔피언 통계 (3.0.0 7단계): 옛 js/awards.js + pstats.js + champledger.js",
+  "notes": ["Season.rate(세트마다 기록) · Season.champions(우승 뒤 시상) 감싸기는 시즌 모듈이 있으면 그쪽에서 한 벌로 (season.ts → recordsRate · recordsChampions)",
+            "그대로 감싸는 것: fame2 · ppcareer의 Awards.give. 화면(Views · 축하 화면)은 10단계"],
+  "local": ["Awards", "PStats", "CLedger"],
+  "files": [
+    { "file": "js/awards.js", "objects": [[8, 166]], "install": [[168, 194]] },
+    { "file": "js/pstats.js", "objects": [[4, 68]], "install": [[69, 85]] },
+    { "file": "js/champledger.js", "objects": [[5, 91]], "install": [[92, 95]] }
+  ] }

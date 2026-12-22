@@ -1,0 +1,4 @@
+{ "out": "next/src/game/staff.ts", "title": "코칭스태프 계약 · 코치 찾기 (3.0.0 7단계): 옛 js/staffc.js",
+  "notes": ["staffc의 Squad.apply 뒤 처리(StaffC.apply)는 선수단 모듈이 있으면 그쪽 Squad.apply에서 한 벌로 (squad.ts)", "Club.staff · Player.open 화면 감싸기는 10단계"],
+  "local": ["StaffC", "CoachFind"],
+  "files": [ { "file": "js/staffc.js", "objects": [[8, 135], [181, 263]], "install": [[136, 180], [264, 264]] } ] }

@@ -1,0 +1,12 @@
+{ "out": "next/src/game/club.ts", "title": "구단 · 코치 능력치 · 이사회 · 트레이드 · 이사회 회의실 · 명성 변화 (3.0.0 7단계): 옛 js/coaches.js + club.js + board.js + boardmeet.js + fame2.js",
+  "notes": ["한 벌로 편 것: Club.budget(옛 boardmeet 연봉 예산 조율) · Board.meet(옛 boardmeet 회의실) · Board.fire(옛 fame2 감독 교체) · Trade.swap(옛 contract2 선수 마음 정리)",
+            "다른 모듈에서 편 것: Transfer.complete의 이사회 영입 예산(transfer.ts) · Season.today의 무직 처리(season.ts)",
+            "그대로 감싸는 것: Engine.switchTeam · Game.start · Neg.finish · Awards.give (그 파일을 옮길 때) · 화면(Club.board · Portal.render · Views · Engine.continue)은 10단계"],
+  "local": ["Coach", "Club", "Board", "Trade", "BoardMeet", "FameDyn"],
+  "files": [
+    { "file": "js/coaches.js", "objects": [[5, 107]], "install": [[109, 126]] },
+    { "file": "js/club.js", "objects": [[3, 282]], "install": [[284, 289]] },
+    { "file": "js/board.js", "objects": [[8, 98], [123, 196]], "install": [[99, 121], [198, 225]] },
+    { "file": "js/boardmeet.js", "objects": [[5, 212]], "install": [[213, 278]] },
+    { "file": "js/fame2.js", "objects": [[16, 248]], "install": [[249, 264]] }
+  ] }

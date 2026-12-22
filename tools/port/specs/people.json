@@ -1,0 +1,12 @@
+{ "out": "next/src/game/people.ts", "title": "스크림 · 컵 드래프트 · 인터뷰 · 관계 · 커뮤니티 · 면담 · 아시안게임 (3.0.0 7단계): 옛 js/scrim.js + cupdraft.js + interviews.js + community.js + meet.js + asiangames.js",
+  "notes": ["한 벌로 편 것: Scrim.days · today · go · Meet.topics · react (옛 away.js의 선수 일정 처리, 일정 모듈이 있으면)",
+            "그대로 감싸는 것: community의 World.apply(하루 진행 모듈을 옮길 때) · actlog · fantasy의 Scrim.finish · fantasy의 Rel.add. 화면(Views · Community 화면)은 10단계"],
+  "local": ["Scrim", "CupDraft", "Talk", "Rel", "Community", "Meet", "AG"],
+  "files": [
+    { "file": "js/scrim.js", "objects": [[4, 61]], "install": [[62, 98]] },
+    { "file": "js/cupdraft.js", "objects": [[10, 166]], "install": [[167, 168]] },
+    { "file": "js/interviews.js", "objects": [[7, 149]], "install": [[150, 169]] },
+    { "file": "js/community.js", "objects": [[6, 18], [30, 320]], "install": [[20, 28]] },
+    { "file": "js/meet.js", "objects": [[6, 118]], "install": [[119, 119]] },
+    { "file": "js/asiangames.js", "objects": [[7, 138]], "install": [[139, 153]] }
+  ] }

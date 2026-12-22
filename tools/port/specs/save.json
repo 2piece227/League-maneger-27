@@ -1,0 +1,10 @@
+{ "out": "next/src/game/save.ts", "title": "저장 · 설정 · 백업 · 계정 세이브 (3.0.0 8단계): 옛 js/save.js + backup.js + cloudsave.js + keepsave.js",
+  "notes": ["Store(저장소 · 날짜 계산) · Settings · BigStore(IndexedDB) · SaveSystem(커리어 칸 · 판타지 칸 · 계정 묶기) · Backup · CloudSave(계정 서버본)",
+            "세이브 버전 + 변환: next/src/save/migrate.ts — 불러오는 곳(load · resume · 백업 가져오기)에서 지금 버전으로 올린다"],
+  "local": ["Store", "Settings", "BigStore", "SaveSystem", "Backup", "CloudSave"],
+  "files": [
+    { "file": "js/save.js", "objects": [[2, 51], [53, 63], [68, 89], [95, 267]], "install": [[269, 272]] },
+    { "file": "js/backup.js", "objects": [[5, 104]] },
+    { "file": "js/cloudsave.js", "objects": [[8, 120]], "install": [[121, 135]] },
+    { "file": "js/keepsave.js", "install": [[1, 47]] }
+  ] }
