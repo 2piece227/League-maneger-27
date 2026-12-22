@@ -19,6 +19,8 @@
 | `npm run check` (next 폴더) | 타입 검사 + 린트. 새 `any`가 늘면 실패한다 (`npm run build`도 먼저 이것을 돌린다). 남은 `any` 개수는 `next/eslint-suppressions.json`, 줄였으면 `npm run lint:prune` |
 | `next/src/core` | 공용 바탕 (시드 무작위 등) |
 | `next/src/types/game.ts` | 게임 자료의 타입: 선수 · 팀 · 커리어 상태(`App.state`) · 저장 파일. 상태에 칸을 더하면 여기도 적는다 |
+| `next/src/ui/pages` | 화면 계산 · 진행: 밴픽 · 전술 · 중계 · 라커룸 · 훈련 · 투표 등 기능마다 한 파일. `index.ts`가 옛 순서(installN)로 묶는다 |
+| `next/src/game/fantasy` | 판타지: 카드팩 · 구단 · 이벤트 · 온라인 대련 · 랭킹 · 지갑 · 서버 확인 등 기능마다 한 파일. 묶는 방법은 위와 같다 |
 | `next/src/ui/react/screens` | React 화면. 게임 메뉴와 같은 폴더로 나눈다: portal · roster · training · recruit · club · match · career · fantasy · settings. 여러 메뉴에서 뜨는 작은 팝업은 `Popups.tsx` |
 | `next/src/engine` | 경기 엔진 (옮기는 중) |
 | `next/test` | 옛 코드와 같은 값을 내는지 비교하는 시험 — 옛 함수는 `js/`에서 그대로 읽어 와 비교 |

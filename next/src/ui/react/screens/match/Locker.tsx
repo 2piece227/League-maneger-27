@@ -1,4 +1,4 @@
-// 라커룸: 왼쪽 세트 리포트 · 가운데 팀 토크 · 오른쪽 기록 · 진영 · 선수 교체. 상태 · 반응 · 효과 계산은 game/world.ts · ui/pages.ts Locker (L: 저장에 남는 방금 세트 요약, T: 팀 토크)
+// 라커룸: 왼쪽 세트 리포트 · 가운데 팀 토크 · 오른쪽 기록 · 진영 · 선수 교체. 상태 · 반응 · 효과 계산은 game/world.ts · ui/pages/locker.ts Locker (L: 저장에 남는 방금 세트 요약, T: 팀 토크)
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { useGame, useRedraw, type Game } from '../../game';
 import { ChampIcon, cx, Face, PageHead, RoleIcon, TeamLogo } from '../../common';

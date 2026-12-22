@@ -1,4 +1,4 @@
-// 경기 › 대회: 개요 · 순위(스위스) · 대진표 · 일정과 결과 · 선수 통계. 계산과 고른 값(id · tab)은 ui/pages.ts EventPage
+// 경기 › 대회: 개요 · 순위(스위스) · 대진표 · 일정과 결과 · 선수 통계. 계산과 고른 값(id · tab)은 ui/pages/event.ts EventPage
 import { Fragment } from 'react';
 import { useGame, useRedraw, type Game } from '../../game';
 import { CardHead, cx, goodBad, HeadStats, Seg, signed, TeamLogo, TeamTag } from '../../common';

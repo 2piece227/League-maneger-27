@@ -1,4 +1,4 @@
-// 경기 › 메타: 상태 바 · 티어 / 기록 / 패치 노트 탭 · 주목할 흐름. 계산과 고른 값(tab · lg · scope · role · sort · sel)은 ui/pages.ts MetaView
+// 경기 › 메타: 상태 바 · 티어 / 기록 / 패치 노트 탭 · 주목할 흐름. 계산과 고른 값(tab · lg · scope · role · sort · sel)은 ui/pages/meta.ts MetaView
 //   티어는 '우리 팀이 인식하는 메타'(분석력에 따라 실제보다 늦다), 기록은 실제 공식전 픽 · 밴 · 승률
 import { Component, type ReactNode } from 'react';
 import { useGame, useRedraw, type Game } from '../../game';

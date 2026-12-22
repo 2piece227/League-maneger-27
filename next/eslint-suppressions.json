@@ -429,9 +429,59 @@
       "count": 44
     }
   },
-  "src/ui/pages.ts": {
+  "src/ui/pages/admin-log.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 397
+      "count": 46
+    }
+  },
+  "src/ui/pages/award-poster.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 20
+    }
+  },
+  "src/ui/pages/contracts.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 33
+    }
+  },
+  "src/ui/pages/draft.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 57
+    }
+  },
+  "src/ui/pages/event.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 29
+    }
+  },
+  "src/ui/pages/live.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 108
+    }
+  },
+  "src/ui/pages/locker.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 41
+    }
+  },
+  "src/ui/pages/meta.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 17
+    }
+  },
+  "src/ui/pages/tactics.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 26
+    }
+  },
+  "src/ui/pages/training.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/ui/pages/vote.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 14
     }
   },
   "src/ui/shell.ts": {

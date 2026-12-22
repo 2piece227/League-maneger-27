@@ -1,4 +1,4 @@
-// 시상 포스터(뉴스 카드 · 기사) · 올프로 감독 투표 용지 · AP26 선수 투표. 계산과 규칙은 ui/pages.ts AwardPost · Vote
+// 시상 포스터(뉴스 카드 · 기사) · 올프로 감독 투표 용지 · AP26 선수 투표. 계산과 규칙은 ui/pages/award-poster.ts · vote.ts
 import type { Player } from '../../../../types/game';
 import { useEffect, type CSSProperties } from 'react';
 import { useGame, useRedraw, type Game } from '../../game';

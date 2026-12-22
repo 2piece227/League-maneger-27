@@ -1,4 +1,4 @@
-// 전술 회의(d3): 승리 공식 · 핵심 선수 · 공격성 · 세부 설정. 계산과 누름 처리(tacAct)는 ui/pages.ts Draft
+// 전술 회의(d3): 승리 공식 · 핵심 선수 · 공격성 · 세부 설정. 계산과 누름 처리(tacAct)는 ui/pages/tactics.ts Draft
 import { useGame, type Game } from '../../game';
 import { ChampIcon, cx, Face, RoleIcon } from '../../common';
 import { DraftTop, LiveText, splash } from './Draft';

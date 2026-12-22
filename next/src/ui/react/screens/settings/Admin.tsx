@@ -1,4 +1,4 @@
-// 관리자 메뉴: 통계 · 그래프 · 코인/쿠폰 · 로그 · 관리. 서버에서 불러오기와 계산은 ui/pages.ts AdminLog
+// 관리자 메뉴: 통계 · 그래프 · 코인/쿠폰 · 로그 · 관리. 서버에서 불러오기와 계산은 ui/pages/admin-log.ts AdminLog
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { cx } from '../../common';

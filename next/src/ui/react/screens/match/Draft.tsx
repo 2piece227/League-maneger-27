@@ -1,4 +1,4 @@
-// 밴픽 보드(d2)와 전환 화면(세트 시작 · 픽 공개 · 밴픽 완료). 규칙 · 코치 노트 문장 · 고른 챔피언(sel) · 필터는 ui/pages.ts Draft (밴픽 상태 S는 저장에 남는다)
+// 밴픽 보드(d2)와 전환 화면(세트 시작 · 픽 공개 · 밴픽 완료). 규칙 · 코치 노트 문장 · 고른 챔피언(sel) · 필터는 ui/pages/draft.ts Draft (밴픽 상태 S는 저장에 남는다)
 //   온라인 대련(game/fantasy/online-match.ts Online)도 칸 · 밴 줄 · 정보 카드 · 챔피언 목록을 같이 쓴다
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { useGame, type Game } from '../../game';

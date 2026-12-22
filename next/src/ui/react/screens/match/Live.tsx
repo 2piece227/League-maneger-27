@@ -1,4 +1,4 @@
-// 경기 관전 화면: 지도 그림판(canvas) 둘레의 점수판 · 타이머 · 선수 카드 · 정보 카드 · 해설 · 결과. 지도 · 카메라 · 미니맵은 ui/pages.ts Live가 프레임마다 직접 그린다
+// 경기 관전 화면: 지도 그림판(canvas) 둘레의 점수판 · 타이머 · 선수 카드 · 정보 카드 · 해설 · 결과. 지도 · 카메라 · 미니맵은 ui/pages/live.ts Live가 프레임마다 직접 그린다
 //   경기 진행 중에는 초당 최대 10번 다시 그리므로, Live가 자리(칸)별로 신호를 보내면 그 칸만 다시 그린다: draw 경기 상태 · ctl 단추 · cap 자막 · feed 가운데 알림
 //   .lv-zoom · .lv-map · canvas의 크기와 .lv4 · .lv-view에 붙는 class(lv-fight · lv-manual)는 Live가 직접 바꾼다 → 여기서는 고정된 값만 준다
 import { memo, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';

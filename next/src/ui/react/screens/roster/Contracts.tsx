@@ -1,4 +1,4 @@
-// 로스터 > 계약 현황: 요약 · 처리할 일 · 만료 타임라인 · 계약 표 · 유망주 보호 · 약속. 자료는 ui/pages.ts CView.data
+// 로스터 > 계약 현황: 요약 · 처리할 일 · 만료 타임라인 · 계약 표 · 유망주 보호 · 약속. 자료는 ui/pages/contracts.ts CView.data
 import { useGame, useRedraw, type Game } from '../../game';
 import { CardHead, cx, dots, Face, Ovr, RoleIcon, Seg } from '../../common';
 
