@@ -450,6 +450,8 @@ export const Schedule: Dict = {
   forTeam(id: any) { return this.matches.filter((m: any) => m.t1 === id || m.t2 === id); },
   forLeague(league: any) { return this.matches.filter((m: any) => m.league === league); },
   next(id: any, from: any) { return this.forTeam(id).find((m: any) => m.t.slice(0, 10) >= from); },
+  // 화면에 보여 주는 '다음 경기': 오늘 이미 치른 경기는 빼고 (경기가 끝난 뒤 방금 경기가 다음 경기로 남던 문제)
+  upcoming(id: any, from: any) { const done = $.App.state.season || {}; return this.forTeam(id).find((m: any) => m.t.slice(0, 10) >= from && !done[m.id]); },
   opponent(m: any, id: any) { return this.team(m.t1 === id ? m.t2 : m.t1); },
   orderLabel(m: any) { return m.ofDay > 1 ? `${m.order}경기` : ''; },
   // 리그 + 국제대회 일정
@@ -1022,7 +1024,7 @@ export const Fixtures: Dict = {
     await Schedule.load();
     const t = this.team();
     const mine = Schedule.forTeam(t.id);
-    const next = Schedule.next(t.id, this.today());
+    const next = Schedule.upcoming(t.id, this.today());
     const evs = Schedule.eventsFor(t.league).filter((e: any) => e.league !== 'ALL' && !e.past && Schedule.released(e));
     const rel = Schedule.nextRelease(t.league, this.today());
 
@@ -1073,7 +1075,7 @@ export const Fixtures: Dict = {
     if (this.eventId !== 'all') list = list.filter((m: any) => m.event === this.eventId);
     list.sort((a: any, b: any) => a.t.localeCompare(b.t));
     $.$('.fx-count', el).textContent = `${list.length}경기`;
-    const next = Schedule.next(t.id, this.today());
+    const next = Schedule.upcoming(t.id, this.today());
     let lastMonth = '', lastDay = '';
     $.$('.fx-list', el).innerHTML = list.length ? list.map((m: any) => {
       const ev = Schedule.eventOf(m);
@@ -2069,7 +2071,7 @@ export const Match: Dict = {
   // ---------- 다음 경기 ----------
   async next(el: any) {
     await this.ready();
-    const t = this.team(), nm = Schedule.next(t.id, this.today());
+    const t = this.team(), nm = Schedule.upcoming(t.id, this.today());
     if (!nm) {
       const ev = Schedule.firstEvent(t.league), rel = Schedule.nextRelease(t.league);
       el.innerHTML = `
@@ -2124,7 +2126,7 @@ export const Match: Dict = {
   oppId: null,
   async opponent(el: any) {
     await this.ready();
-    const t = this.team(), nm = Schedule.next(t.id, this.today());
+    const t = this.team(), nm = Schedule.upcoming(t.id, this.today());
     const league = $.App.db.teams.filter((x: any) => x.league === t.league && x.id !== t.id);
     // 상대를 못 찾으면(같은 리그 팀이 없거나 · 일정의 상대가 미정) 다른 아무 팀으로. 예전에는 여기서 undefined.id 오류로 화면이 깨졌다 (디스코드 제보)
     if (!this.oppId || !$.App.db.teams.some((x: any) => x.id === this.oppId)) { const c = (nm && Schedule.opponent(nm, t.id)) || Results.table(t.league, Results.regularEvents(t.league)).map((r: any) => r.t).find((x: any) => x && x.id !== t.id) || league[0] || $.App.db.teams.find((x: any) => x.id !== t.id); this.oppId = c ? c.id : null; }

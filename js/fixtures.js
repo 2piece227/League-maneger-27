@@ -28,7 +28,7 @@ const Fixtures = {
     await Schedule.load();
     const t = this.team();
     const mine = Schedule.forTeam(t.id);
-    const next = Schedule.next(t.id, this.today());
+    const next = Schedule.upcoming(t.id, this.today());
     const evs = Schedule.eventsFor(t.league).filter(e => e.league !== 'ALL' && !e.past && Schedule.released(e));
     const rel = Schedule.nextRelease(t.league, this.today());
 
@@ -79,7 +79,7 @@ const Fixtures = {
     if (this.eventId !== 'all') list = list.filter(m => m.event === this.eventId);
     list.sort((a, b) => a.t.localeCompare(b.t));
     $('.fx-count', el).textContent = `${list.length}경기`;
-    const next = Schedule.next(t.id, this.today());
+    const next = Schedule.upcoming(t.id, this.today());
     let lastMonth = '', lastDay = '';
     $('.fx-list', el).innerHTML = list.length ? list.map(m => {
       const ev = Schedule.eventOf(m);

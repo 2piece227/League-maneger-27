@@ -256,7 +256,7 @@ const Proc = {
 
   drawDay(reason) {
     const t = Roster.team(), d = Clock.today();
-    const nm = Schedule.next(t.id, d);
+    const nm = Schedule.upcoming(t.id, d);
     let next;
     if (nm) {
       const o = Schedule.opponent(nm, t.id), ev = Schedule.eventOf(nm);
