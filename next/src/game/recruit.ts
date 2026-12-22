@@ -4,7 +4,7 @@
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
-import { showChallenges, showFreeAgents, showOffers, showRetired, showSearch, showShortlist, showTeams, showYouth } from '../ui/react';
+import { openRetired, showChallenges, showFreeAgents, showOffers, showRetired, showSearch, showShortlist, showTeams, showYouth } from '../ui/react';
 let $: any = {};
 export const ENV = ['$', '$$', 'App', 'Attributes', 'Awards', 'Career', 'Champions', 'Clock', 'Club', 'Contract', 'Data', 'Draft', 'Engine', 'Fame', 'Fantasy', 'Fmt', 'G', 'Inbox', 'Life', 'Mastery', 'Match', 'Persona', 'Player', 'Portal', 'Ranking', 'Results', 'Roster', 'Router', 'Schedule', 'Season', 'SoloQ', 'Squad', 'Store', 'Traits', 'Transfer', 'UI', 'Views'] as const;
 export function link(env: any) { $ = env; flags.recruit = true; }
@@ -143,28 +143,7 @@ export const PPCareer: Dict = {
     return R;
   },
   yrs(a: any, b: any) { if (!a) return ''; const d = $.Fmt.daysBetween(a, b || $.Clock.today()) / 365; return d < 1 ? `${Math.max(1, Math.round(d * 12))}개월` : `${Math.round(d * 10) / 10}년`; },
-  careerHtml(p: any, t: any) {
-    const R = this.rows(p, t);
-    if (!R.length) return '<p class="ms-none">팀 경력이 없습니다.</p>';
-    return `<div class="pc-tl">${R.map((r: any) => `<div class="pc-row ${r.now ? 'now' : ''}">
-        <i class="pc-dot"></i>
-        <div class="pc-logo">${r.t ? $.G.team(r.t, 'sm') : `<span class="team-badge sm" style="--c:#2a3758">${$.UI.esc((r.name || '?').replace(/[^A-Za-z0-9가-힣 ]/g, '').split(' ').filter(Boolean).map((w: any) => w[0]).join('').slice(0, 3).toUpperCase() || '?')}</span>`}</div>
-        <div class="pc-main"><b>${$.UI.esc(r.sub || (r.t ? r.t.name : r.name || '알 수 없음'))}</b><span>${r.from ? this.ym(r.from) : '게임 시작 전'} ~ ${r.now ? '현재' : this.ym(r.to)}${r.t && r.t.league ? ` · ${r.t.league}` : ''}</span></div>
-        <div class="pc-side"><b>${this.yrs(r.from, r.to)}</b>${r.now ? '<em class="g">소속</em>' : r.how ? `<em>${r.how}</em>` : ''}</div>
-      </div>`).join('')}</div>
-      <p class="pc-note">게임 시작 전 경력: Leaguepedia 기록 · 2군·아카데미 포함</p>`;
-  },
   ICON: { worlds: '🏆', intl: '🌐', league: '🥇', fmvp: '⭐', mvp: '👑', roty: '🌱', ap1: '①', ap2: '②', ap3: '③' },
-  trophyHtml(p: any) {
-    const L = this.titles(p), team = L.filter((h: any) => this.TEAMK.includes(h.k)), ind = L.filter((h: any) => !this.TEAMK.includes(h.k));
-    if (!L.length) return '<div class="pc-empty"><b>🏆</b><span>아직 우승 기록이 없습니다.</span><small>게임에서 우승하면 여기에 쌓입니다.</small></div>';
-    const grp: Dict = {}; team.forEach((h: any) => { (grp[this.gname(h.label)] ||= []).push(h); });
-    const order = Object.entries(grp).sort((a: any, b: any) => this.TEAMK.indexOf(a[1][0].k) - this.TEAMK.indexOf(b[1][0].k) || b[1].length - a[1].length);
-    return `${order.length ? `<div class="pc-case">${order.map(([k, hs]: any) => `<div class="pc-cup ${hs[0].k}"><i>${this.ICON[hs[0].k]}</i><b>${$.UI.esc(k)}</b><span>×${hs.length}</span></div>`).join('')}</div>` : ''}
-      <h4>연도별 기록</h4>
-      <div class="pc-list">${L.map((h: any) => { const tt = h.team && this.team(h.team), tn = tt ? tt.short : h.teamName || ''; return `<div class="pc-li ${h.k}"><span>${h.y}</span><i>${this.ICON[h.k] || '·'}</i><b>${$.UI.esc(h.label)}</b><em>${$.UI.esc(tn)}</em></div>`; }).join('')}</div>
-      ${ind.length ? '' : ''}`;
-  },
 };
 
 // ---------- js/challenges.js ----------
@@ -375,36 +354,11 @@ export const Retired: Dict = {
         .sort((a: any, b: any) => f.sort === 'ovr' ? (b.ovr || 0) - (a.ovr || 0) : f.sort === 'titles' ? this.cups(b) - this.cups(a) : b.date.localeCompare(a.date) || (b.ovr || 0) - (a.ovr || 0)) };
   },
   cups(x: any) { return typeof PPCareer !== 'undefined' ? PPCareer.titles({ id: x.id }).filter((h: any) => PPCareer.TEAMK.includes(h.k)).length : 0; },
-  // 은퇴 선수 프로필: 기본 정보 + 팀 경력 + 우승 경력 (Player.open과 같은 창 모양)
+  // 은퇴 선수 프로필: 기본 정보 + 팀 경력 + 우승 경력
   async open(id: any) {
     const x = this.list().find((r: any) => r.id === id); if (!x) return;
-    if (typeof PPCareer !== 'undefined') await PPCareer.load();
-    const p = this.p(x), t = this.team(x.team);
-    document.querySelectorAll('.pp-back').forEach((b: any) => b.remove());
-    const back = document.createElement('div'); back.className = 'pp-back';
-    back.innerHTML = `<div class="pp" role="dialog" aria-modal="true">
-        <button class="pp-x" aria-label="닫기">×</button>
-        <div class="pp-head" style="--c:${(t && t.color) || '#555'}">
-          <div class="pp-photo-wrap">${$.G.face(p, 'pp-photo')}</div>
-          <div class="pp-id">
-            <div class="pp-team"><span class="ct-st fa">은퇴</span><span>${x.date ? $.Fmt.dayLabel(x.date) : ''} · ${this.WHY[x.why] || '은퇴'}</span></div>
-            <h2>${x.ovr ? $.G.ovr(x, 'xl') : ''}${$.UI.esc(x.name)}</h2>
-            <div class="pp-sub">${$.UI.esc(x.nativeName || x.realName || '')}</div>
-            <div class="pp-tags">${x.role ? $.G.pos(x.role, true) : ''}${x.nation ? `<span class="nat">${$.G.flag(x.nation)} ${$.G.nationName(x.nation)}</span>` : ''}${x.age ? `<span>은퇴 때 ${x.age}세</span>` : ''}</div>
-          </div>
-        </div>
-        <div class="pc-tabs"><button class="on" data-tab="car">팀 경력</button><button data-tab="cup">우승 경력${this.cups(x) ? ` <small>${this.cups(x)}</small>` : ''}</button></div>
-        <div class="pc-pane on" data-tab="car" style="padding:16px 24px">${typeof PPCareer !== 'undefined' ? PPCareer.careerHtml(p, null) : ''}</div>
-        <div class="pc-pane" data-tab="cup" style="padding:16px 24px">${typeof PPCareer !== 'undefined' ? PPCareer.trophyHtml(p) : ''}</div>
-        <div class="pp-foot"><span class="cr-dim" style="font-size:12px">마지막 소속: ${t ? $.UI.esc(x.sub || t.name) : 'FA'}${x.birthdate ? ` · 생년월일 ${x.birthdate.replace(/-/g, '.')}` : ''}</span></div>
-      </div>`;
-    document.body.appendChild(back);
-    const close = () => { back.remove(); document.removeEventListener('keydown', onKey); };
-    const onKey = (e: any) => { if (e.key === 'Escape') close(); };
-    document.addEventListener('keydown', onKey);
-    back.addEventListener('click', (e: any) => { if (e.target === back || e.target.closest('.pp-x')) close(); });
-    const tabs = back.querySelector('.pc-tabs');
-    (tabs as any)!.onclick = (e: any) => { const b = e.target.closest('button'); if (!b) return; tabs!.querySelectorAll('button').forEach((y: any) => y.classList.toggle('on', y === b)); back.querySelectorAll('.pc-pane').forEach((y: any) => y.classList.toggle('on', y.dataset.tab === b.dataset.tab)); };
+    await PPCareer.load();
+    openRetired(x, this.p(x), this.team(x.team), this.WHY[x.why] || '은퇴');
   },
 };
 
@@ -425,28 +379,6 @@ export function install2() {
   const give = $.Awards.give.bind($.Awards);
   $.Awards.give = (pid: any, Y: any, k: any, label: any) => { give(pid, Y, k, label); const h = ($.Awards.st().hon[pid] || []).find((x: any) => x.label === label); const f = $.Player.find(pid); if (h && !h.team && f && f.t) h.team = f.t.id; };
   }
-  const open = $.Player.open.bind($.Player);
-  $.Player.open = async function (id: any) {
-    await Promise.all([open(id), PPCareer.load()]);
-    const back = document.querySelector('.pp-back'), pp = back && back.querySelector('.pp'), hit = this.find(id);
-    if (!pp || !hit) return;
-    const { p, t } = hit, head = pp.querySelector('.pp-head'), foot = pp.querySelector('.pp-foot');
-    const prof = document.createElement('div'); prof.className = 'pc-pane on'; prof.dataset.tab = 'prof';
-    [...(pp.children as any)].filter((x: any) => x !== head && x !== foot && !x.classList.contains('pp-x')).forEach((x: any) => prof.appendChild(x));
-    const n = PPCareer.titles(p).filter((h: any) => PPCareer.TEAMK.includes(h.k)).length;
-    const tabs = document.createElement('div'); tabs.className = 'pc-tabs';
-    tabs.innerHTML = `<button class="on" data-tab="prof">프로필</button><button data-tab="car">팀 경력</button><button data-tab="cup">우승 경력${n ? ` <small>${n}</small>` : ''}</button>`;
-    const car = document.createElement('div'); car.className = 'pc-pane'; car.dataset.tab = 'car';
-    const cup = document.createElement('div'); cup.className = 'pc-pane'; cup.dataset.tab = 'cup';
-    head!.after(tabs); tabs.after(prof, car, cup);
-    tabs.onclick = (e: any) => {
-      const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.tab === 'car' && !car.innerHTML) car.innerHTML = PPCareer.careerHtml(p, t);
-      if (b.dataset.tab === 'cup' && !cup.innerHTML) cup.innerHTML = PPCareer.trophyHtml(p);
-      tabs.querySelectorAll('button').forEach((x: any) => x.classList.toggle('on', x === b));
-      pp.querySelectorAll('.pc-pane').forEach((x: any) => x.classList.toggle('on', x.dataset.tab === b.dataset.tab));
-    };
-  };
 })();
 }
 // js/genpool.js 자리
@@ -583,12 +515,4 @@ if (typeof $.Engine !== 'undefined') $.Engine.on(() => { try { Chal.daily(); } c
 // js/retired.js 자리
 export function install5() {
 $.Views['recruit-retired'] = (el: any) => Retired.render(el);
-// 뉴스 · 기록 등에서 은퇴한 선수를 누르면 (로스터에 없어 그냥은 안 열림) 은퇴 선수 프로필로
-(() => {
-  const open = $.Player.open;
-  $.Player.open = function (id: any, ...a: any[]) {
-    if (id && typeof $.Life !== 'undefined' && $.Life.st().retired[id] && !$.Player.find(id)) return Retired.open(id);
-    return open.call(this, id, ...a);
-  };
-})();
 }

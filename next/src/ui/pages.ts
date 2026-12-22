@@ -2166,52 +2166,6 @@ const CView: Dict = {
 };
 if (typeof $.Views !== 'undefined') $.Views['roster-contracts'] = (el: any) => CView.render(el);
 
-// 코칭스태프 재계약: 협상 테이블 모양 (연봉 · 기간만). 영입(FA 코치)은 코치 찾기 그대로
-(() => {
-  if (typeof $.Neg === 'undefined') return;
-  const open0 = $.Neg.open.bind($.Neg);
-  $.Neg.open = function (pid: any, mode: any = 'renew') {
-    const h = $.Player.find(pid);
-    if (!h || h.p.role !== 'COACH' || mode !== 'renew' || !$.Player.isMine(h.t)) return open0(pid, mode);
-    const { p, t } = h, my = $.Roster.team(), cur = $.Contract.of(p, t), M = (v: any) => $.Player.money(v), esc = (s: any) => $.UI.esc(String(s ?? ''));
-    if ($.App.state.unemployed) { $.UI.toast('무직 상태에서는 구단 업무를 볼 수 없습니다.', 3000); return; }
-    const ask = $.Contract.r1(Math.max($.Contract.pay(p, $.Contract.score(p, t), my.league) * 1.05, cur.salary || 0));
-    const o: Dict = { salary: ask, years: 2 };
-    document.querySelectorAll('.ng-back, .nx-back').forEach((x: any) => x.remove());
-    const back = document.createElement('div'); back.className = 'nx-back';
-    back.innerHTML = `<div class="nx nx-coach" style="--c:${t.color || '#3a4a6a'}">
-      <header class="nx-hd"><div class="nx-pl">${$.G.face(p, 'nx-ph')}<div><b>${esc(p.name)}</b><span>코칭스태프 · ${esc(t.short)}</span></div></div>
-        <div class="nx-title"><small>${esc(my.name)}</small><b>코치 재계약</b><span>현재 ${M(cur.salary || 0)} 원 · ${esc($.Contract.label(cur))}까지</span></div><div></div><button class="nx-x" aria-label="닫기">×</button></header>
-      <div class="nx-body"><section class="nx-terms"><div class="nx-th"><h3>계약 조건</h3></div><div class="nx-head"><span>항목</span><span>우리 제안</span><span>코치 요구</span></div><div class="nx-rows"></div></section>
-        <section class="nx-talk"><div class="nx-log"><div class="nx-say a"><i class="nx-av sm">${esc(p.name.slice(0, 1))}</i><p>감독님, 계속 함께하자고 해 주셔서 감사합니다. 연봉은 ${M(ask)} 원이면 좋겠습니다.</p></div></div></section></div>
-      <footer class="nx-ft"><div class="nx-note">코치는 바이아웃 없이 계약합니다 · 요구 연봉 이상이면 사인합니다</div><button class="btn-ghost nx-quit">닫기</button><button class="btn-primary nx-send">계약하기</button></footer></div>`;
-    document.body.appendChild(back);
-    const draw = () => {
-      back.querySelector('.nx-rows')!.innerHTML = `
-        <div class="nx-row ${o.salary >= ask * .97 ? 'ok' : 'no'}"><div class="nx-k">연봉 <small>억 원 / 년</small></div><div class="nx-ctl"><div class="nx-num" data-k="salary"><button type="button" data-d="-1">−</button><button type="button" data-d="-0.1">‹</button><input type="number" step="any" value="${o.salary.toFixed(1)}"><button type="button" data-d="0.1">›</button><button type="button" data-d="1">+</button></div></div><div class="nx-req"><i class="nx-chk ${o.salary >= ask * .97 ? '' : 'x'}">${o.salary >= ask * .97 ? '✓' : '!'}</i><span>${M(ask)} 원</span></div></div>
-        <div class="nx-row ok"><div class="nx-k">계약 기간</div><div class="nx-ctl"><div class="nx-seg" data-k="years">${[1, 2, 3].map((y: any) => `<button type="button" data-v="${y}" class="${o.years === y ? 'on' : ''}">${y}년</button>`).join('')}</div></div><div class="nx-req"><i class="nx-chk">✓</i><span>상관없음</span></div></div>`;
-      requestAnimationFrame(() => back.classList.add('on'));
-    };
-    const close = () => { back.remove(); document.removeEventListener('keydown', onKey); $.Router.go($.Router.current()); };
-    const onKey = (e: any) => { if (e.key === 'Escape') close(); };
-    document.addEventListener('keydown', onKey);
-    back.addEventListener('click', (e: any) => {
-      const b = e.target.closest('button'); if (!b) return;
-      if (b.classList.contains('nx-x') || b.classList.contains('nx-quit')) return close();
-      if (b.dataset.d) { o.salary = Math.max(.1, $.Contract.r1(o.salary + +b.dataset.d)); draw(); return; }
-      if (b.dataset.v) { o.years = +b.dataset.v; draw(); return; }
-      if (b.classList.contains('nx-send')) {
-        if (o.salary < ask * .97) { $.UI.toast(`${p.name} 코치가 ${M(ask)} 원은 받아야 한다고 합니다.`, 3000); return; }
-        const end = $.Contract.renewEnd(my, o.years, cur.end);
-        $.Contract.put(p.id, { ...cur, salary: o.salary, end, years: o.years, core: true, buyout: null }, 'renew'); p.contractEnd = end; $.Squad.apply();
-        $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 코치 재계약 완료`, body: `${p.name} 코치와 연봉 ${M(o.salary)} 원, ${o.years}년 계약을 맺었습니다. 계약은 ${end.replace(/-/g, '.')}까지입니다.` });
-        $.UI.toast('코치 재계약을 마쳤습니다'); close();
-      }
-    });
-    back.addEventListener('change', (e: any) => { const n = e.target.closest('.nx-num'); if (n) { o.salary = Math.max(.1, $.Contract.r1(+e.target.value || 0)); draw(); } });
-    draw();
-  };
-})();
   return { CView };
 }
 

@@ -2,7 +2,7 @@
 //   Training.daily를 감싸는 away.js · Cond를 감싸는 fantasy · online-match는 그 파일을 옮길 때 편다. practice의 SoloQ · Mastery 감싸기는 install4에서 그대로
 //   training의 매일 처리는 옛 코드처럼 DOMContentLoaded 때 등록한다 (등록 순서 = 하루 처리 순서)
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
-import { openPracticePicker, showPersonalTraining, showScrims } from '../ui/react';
+import { openPracticePicker, openScrimRequest, showPersonalTraining, showScrims } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
 let $: any = {};
@@ -278,12 +278,9 @@ export const Training: Dict = {
   askScrim(x: any, done: () => void) {
     const days = $.Scrim.days(x.id);
     if (!days.length) { $.UI.toast('앞으로 7일 안에 양 팀 모두 비는 날이 없습니다'); return; }
-    $.UI.modal({ title: `${x.name} 스크림 신청`, body: `<label class="rg-row"><span>날짜</span><select class="ch-sort sm-day">${days.map((d: any) => `<option value="${d}">${$.Fmt.dayLabel(d)}</option>`).join('')}</select></label>
-        <label class="rg-row"><span>판수</span><select class="ch-sort sm-sets"><option value="3">3판</option><option value="5">5판</option><option value="2">2판</option></select></label><p class="cr-dim">공식전이 있는 날은 고를 수 없습니다.</p>`,
-      actions: [{ label: '취소' }, { label: '신청', primary: true, onClick: () => {
-        const on = (document.querySelector('.sm-day') as any)!.value, sets = +(document.querySelector('.sm-sets') as any)!.value;
-        ($.App.state.scrims ||= []).push({ id: 's' + Date.now().toString(36), team: x.id, date: $.Clock.today(), on, sets }); $.UI.toast('스크림을 신청했습니다'); done();
-      } }] });
+    openScrimRequest(x, days, (on: string, sets: number) => {
+      ($.App.state.scrims ||= []).push({ id: 's' + Date.now().toString(36), team: x.id, date: $.Clock.today(), on, sets }); $.UI.toast('스크림을 신청했습니다'); done();
+    });
   },
   // 선수의 개인 훈련 (없으면 처음 값을 정해 둔다)
   goal(p: any) { return (($.App.state.individual ||= {})[p.id] ||= { focus: this.FOCUS[Math.floor($.G.rand(p.id, 'fc') * 4)][0], int: 'mid' }); },

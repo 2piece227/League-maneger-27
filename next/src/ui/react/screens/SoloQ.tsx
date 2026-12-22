@@ -1,6 +1,6 @@
 // 훈련 > 솔랭 순위: 우리 선수 줄 · 상위 100 표 · 고른 소환사 자세히. 계산은 game/mastery.ts SoloQ
 import { useGame, useRedraw, type Game } from '../game';
-import { ChampIcon, cx, dots, Face, HeadStats, OldHtml, Ovr, PageHead, RoleIcon, Seg, Stars, TeamLogo, useChampName, useScrollTo } from '../common';
+import { ChampIcon, cx, dots, Face, HeadStats, Ovr, PageHead, RoleIcon, Seg, Stars, TeamLogo, useChampName, useScrollTo, AttrTable } from '../common';
 import { PracticeSlot } from './Training';
 
 export function SoloQPage({ soloq }: { soloq: Game }) {
@@ -93,7 +93,7 @@ function Detail({ a, soloq, mine, onChange }: { a: Game; soloq: Game; mine: bool
             <button className="btn-primary sq-offer-btn" disabled={!!offered} onClick={() => soloq.offerTest(a, onChange)}>{offered ? '제의 완료' : '테스트 제의'}</button>
           </div>
         </div>
-        {tested && offered.attrs && <><h4>{'테스트 평가 '}<small>{offered.grade}</small></h4><OldHtml html={Attributes.table(offered.attrs, a.role)} /></>}
+        {tested && offered.attrs && <><h4>{'테스트 평가 '}<small>{offered.grade}</small></h4><AttrTable attrs={offered.attrs} role={a.role} /></>}
       </>}
 
       <h4>라인 분포</h4>

@@ -5,7 +5,7 @@
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
-import { openSponsorOffers, showBoard, showFinance, showHistory, showMeeting, showSalaryCap, showSponsors, showStaff } from '../ui/react';
+import { openSponsorOffers, openTrade, showBoard, showFinance, showHistory, showMeeting, showSalaryCap, showSponsors, showStaff } from '../ui/react';
 let $: any = {};
 export const ENV = ['$', 'App', 'Awards', 'Career', 'Clock', 'Cond', 'Contract', 'Draft', 'Engine', 'Faces', 'Fame', 'Fantasy', 'Fin', 'Fmt', 'G', 'Game', 'Ident', 'Inbox', 'MOCK', 'Manager', 'Market', 'Mastery', 'MatchLock', 'Meet', 'Neg', 'Persona', 'Player', 'Portal', 'Rel', 'Results', 'Rivalry', 'Roster', 'Router', 'Schedule', 'Season', 'Sim', 'Squad', 'Store', 'Stove', 'Transfer', 'UI', 'Views', 'World'] as const;
 export function link(env: any) { $ = env; flags.club = true; }
@@ -398,14 +398,13 @@ export const Trade: Dict = {
     if (this.blocked(p)) { $.UI.toast(`${p.name}: ${this.blocked(p)}라 트레이드할 수 없습니다.`, 3500); return; }
     const mine = my.players.filter((x: any) => x.role !== 'COACH' && !this.blocked(x));
     if (!mine.length) { $.UI.toast('트레이드로 보낼 수 있는 선수가 없습니다 (이번 시즌 이미 트레이드된 선수 · 사전 계약한 선수 제외).', 3500); return; }
-    $.UI.modal({ title: `${p.name} 트레이드 제안`, body: `<p>${$.UI.esc(t.name)}에 우리 선수 한 명과 ${$.UI.esc(p.name)}의 맞교환을 제안합니다.</p>${$.Market.stove($.Clock.today()) ? '' : '<p class="cr-dim">시즌 중입니다. 상대 구단은 시즌 도중 전력이 흔들리는 트레이드를 꺼려, 훨씬 좋은 조건이어야 받아들입니다. 이적은 대부분 스토브리그에 이뤄집니다.</p>'}<label class="rg-row"><span>보낼 선수</span><select class="ch-sort tr-out">${mine.map((x: any) => `<option value="${x.id}">${$.UI.esc(x.name)} · ${$.G.ROLE_KO[x.role]} · OVR ${x.ovr || '-'}</option>`).join('')}</select></label><p class="cr-dim">거절당하면 트레이드설이 퍼질 수 있습니다.</p>`,
-      actions: [{ label: '취소' }, { label: '제안한다', primary: true, onClick: (back: any) => {
-        const out = $.Player.find(back.querySelector('.tr-out').value).p;
-        const theirV = this.val(p, t), ourV = $.Contract.value(out, t) * (out.sub ? .8 : 1.1), locked = $.Transfer.price(p, t).locked;
-        const ss = !$.Market.stove($.Clock.today());   // 시즌 중: 상대 구단은 전력이 흔들리는 트레이드를 꺼린다 (훨씬 좋은 조건이어야)
-        if (!locked && ourV >= theirV * (ss ? 1.3 : .95) && this.roleOk(t, p, out) && this.roleOk(my, out, p)) { this.swap(out, p); $.UI.toast(`${$.Sim.josa(t.short, '이', '가')} 트레이드를 받아들였습니다`, 3500); $.Router.go($.Router.current()); }
-        else { $.UI.toast(`${$.Sim.josa(t.short, '이', '가')} 거절했습니다${locked ? ' (핵심 선수라 팔 생각이 없다고 합니다)' : ss ? ' (시즌 중이라 훨씬 좋은 조건이 아니면 응하지 않습니다)' : ''}`, 3500); if ($.G.rand(out.id + $.Clock.today(), 'leak') < .35) this.rumor(out, t, true); }
-      } }] });
+    openTrade({ p, t, mine, stove: !!$.Market.stove($.Clock.today()) }, (id: string) => {
+      const out = $.Player.find(id).p;
+      const theirV = this.val(p, t), ourV = $.Contract.value(out, t) * (out.sub ? .8 : 1.1), locked = $.Transfer.price(p, t).locked;
+      const ss = !$.Market.stove($.Clock.today());   // 시즌 중: 상대 구단은 전력이 흔들리는 트레이드를 꺼린다 (훨씬 좋은 조건이어야)
+      if (!locked && ourV >= theirV * (ss ? 1.3 : .95) && this.roleOk(t, p, out) && this.roleOk(my, out, p)) { this.swap(out, p); $.UI.toast(`${$.Sim.josa(t.short, '이', '가')} 트레이드를 받아들였습니다`, 3500); $.Router.go($.Router.current()); }
+      else { $.UI.toast(`${$.Sim.josa(t.short, '이', '가')} 거절했습니다${locked ? ' (핵심 선수라 팔 생각이 없다고 합니다)' : ss ? ' (시즌 중이라 훨씬 좋은 조건이 아니면 응하지 않습니다)' : ''}`, 3500); if ($.G.rand(out.id + $.Clock.today(), 'leak') < .35) this.rumor(out, t, true); }
+    });
   },
   // 다른 구단 → 우리
   daily(today: any) {
@@ -843,20 +842,6 @@ export const FameDyn: Dict = {
   },
 };
 
-// js/coaches.js 자리
-export function install1(): any {
-// ---------- 화면 ----------
-Object.assign(Coach, {
-  bar(v: any) { const c = v >= 17 ? 'var(--gold)' : v >= 13 ? '#3fbf7f' : v >= 9 ? '#8aa0c8' : '#e2575c'; return `<div class="co-bar"><i style="width:${Math.min(100, v / 20 * 100)}%;background:${c}"></i></div>`; },
-  chip(x: any) { const T: any = this.TRAITS[x]; return T ? `<span class="co-tr${T[3] ? ' only' : ''}" title="${$.UI.esc(T[1])}">${$.UI.esc(T[0])}</span>` : ''; },
-  // 코치 한 명: 능력치 4개 + 특성 (full: 프로필용, 설명까지)
-  statsHtml(s: any, t: any, full: any) {
-    const c: any = this.of(s, t), head = this.headOf(t) === s;
-    return `<div class="co-st">${this.STATS.map(([k, l]: any) => `<div class="co-row"><span>${l}</span>${this.bar(c[k])}<b>${Number.isInteger(+c[k]) ? c[k] : (+c[k]).toFixed(1)}${head ? `<small>→${Math.round(c[k] * this.HEAD * 10) / 10}</small>` : ''}</b></div>`).join('')}</div>`
-      + ((c.traits || []).length ? (full ? (c.traits || []).map((x: any) => this.TRAITS[x] ? `<p class="pp-line">${this.chip(x)} ${$.UI.esc(this.TRAITS[x][1])}</p>` : '').join('') : `<div class="co-trs">${c.traits.map((x: any) => this.chip(x)).join('')}</div>`) : (full ? '<p class="ms-none">특성 없음</p>' : ''));
-  },
-} as Dict);
-}
 // js/club.js 자리
 export function install2() {
 $.Views['club-finance'] = (el: any) => Club.finance(el);

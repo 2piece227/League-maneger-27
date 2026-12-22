@@ -2,7 +2,7 @@
 //   Squad.apply를 감싸던 겹 중 안쪽 네 겹(옛 contract.js 계약 장부 · loan.js 임대 배치 + 계약 만료일 맞추기 · life.js 앞뒤 처리 · staffc.js 뒤 처리)을 한 벌로 폈다
 //   바깥 겹(genmove · prospect · fantasy · faces)도 그 파일들이 모두 새것이면 apply 한 곳에서 차례대로 부른다 (flatSquad · flags.fzInject)
 //   확인: node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --next finance,contract,market,season,growth,transfer,squad
-import { showAcademy, showChallengers } from '../ui/react';
+import { openRelease, openYouthOffer, showAcademy, showChallengers } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
 import { cbook, sqx } from './contract';
@@ -263,18 +263,14 @@ export const Squad: Dict = {
     const g = this.gen()[gid]; if (!g || g.org === $.App.state.teamId) return;
     const me = this.team(), I = this.poachInfo(g);
     if ($.App.state.unemployed) return $.UI.toast('무직 상태에서는 구단 업무를 볼 수 없습니다.', 3000);
-    $.UI.modal({ title: `${g.name} 영입 제안 (${I.from.short} 아카데미)`, body: `<p>${$.UI.esc(I.from.name)} 아카데미의 ${$.G.ROLE_KO[g.role]} ${$.UI.esc(g.name)}(${g.age}세)를 데려옵니다.</p>
-      <dl class="cr-dl"><dt>스카우트 평가</dt><dd>현재 ${$.UI.stars($.Attributes.stars(g.ca))} · 잠재력 ${$.UI.stars($.Attributes.stars(g.pa))} (최고 OVR ${this.potRange(g, true)})</dd>
-      <dt>육성 보상금</dt><dd>${$.Player.money(I.fee)} 원</dd></dl>
-      ${I.locked ? `<p class="cr-dim">${$.UI.esc(I.from.short)}는 이 선수를 핵심 유망주로 보고 있어 보내지 않을 가능성이 큽니다.</p>` : ''}`,
-      actions: [{ label: '취소' }, { label: '제안한다', primary: true, onClick: () => {
-        if (I.locked) return $.UI.toast(`${$.Sim.josa(I.from.short, '이', '가')} 거절했습니다. 핵심 유망주라 보낼 생각이 없다고 합니다.`, 3500);
-        if (!I.willing) return $.UI.toast(`${$.Sim.josa(g.name, '이', '가')} 지금 아카데미에 남고 싶다며 거절했습니다.`, 3500);
-        g.org = me.id; g.joined = $.Clock.today(); g.contractEnd = $.Store.addDays($.Clock.today(), 730); this.moves()[g.id] = 'academy';
-        $.World.ledger().push({ date: $.Clock.today(), label: `${g.name} 육성 보상금`, amount: -Math.round(I.fee * 1e8) });
-        $.Market.post(`[유스] ${g.name}, ${I.from.short} 아카데미에서 ${me.short}로`, `${$.Sim.josa(me.name, '이', '가')} ${I.from.name} 아카데미의 ${$.G.ROLE_KO[g.role]} 유망주 ${$.Sim.josa(g.name, '을', '를')} 육성 보상금을 내고 데려왔습니다.`);
-        this.apply(); $.UI.toast(`${g.name} 영입 — 아카데미에 합류했습니다`, 3000); $.Router.go($.Router.current());
-      } }] });
+    openYouthOffer(g, I, () => {
+      if (I.locked) return $.UI.toast(`${$.Sim.josa(I.from.short, '이', '가')} 거절했습니다. 핵심 유망주라 보낼 생각이 없다고 합니다.`, 3500);
+      if (!I.willing) return $.UI.toast(`${$.Sim.josa(g.name, '이', '가')} 지금 아카데미에 남고 싶다며 거절했습니다.`, 3500);
+      g.org = me.id; g.joined = $.Clock.today(); g.contractEnd = $.Store.addDays($.Clock.today(), 730); this.moves()[g.id] = 'academy';
+      $.World.ledger().push({ date: $.Clock.today(), label: `${g.name} 육성 보상금`, amount: -Math.round(I.fee * 1e8) });
+      $.Market.post(`[유스] ${g.name}, ${I.from.short} 아카데미에서 ${me.short}로`, `${$.Sim.josa(me.name, '이', '가')} ${I.from.name} 아카데미의 ${$.G.ROLE_KO[g.role]} 유망주 ${$.Sim.josa(g.name, '을', '를')} 육성 보상금을 내고 데려왔습니다.`);
+      this.apply(); $.UI.toast(`${g.name} 영입 — 아카데미에 합류했습니다`, 3000); $.Router.go($.Router.current());
+    });
   },
 
   // 옛 저장(챌린저스 = 테스트 합격자 배열)을 아카데미 생성 선수로 옮긴다
@@ -343,11 +339,7 @@ export const Squad: Dict = {
     return true;
   },
   confirmRelease(p: any, done: any) {
-    const pay = this.relCost(p), first = (p.level || 'first') === 'first';
-    $.UI.modal({ title: '방출', body: `<p><b>${$.UI.esc(p.name)}</b> 선수와의 계약을 구단이 일방적으로 끝냅니다. 되돌릴 수 없습니다.</p>
-      <p>남은 연봉 <b>${pay >= .1 ? '약 ' + $.Player.money(pay) + ' 원' : '거의 없음'}</b>을 모두 지급합니다.</p>
-      <p class="muted">${this.vanish(p) ? `OVR ${this.GONE_OVR} 이하 선수라 방출하면 명단에서 사라집니다.` : 'FA 시장에 나가 다른 팀과 계약할 수 있습니다.'}${pay >= .1 ? ' 정산을 줄이고 싶다면 선수 프로필의 <b>상호 해지</b>로 동의를 구해 보세요.' : ''}</p>`,
-      actions: [{ label: '취소' }, { label: first && pay >= .1 ? `방출 (${$.Player.money(pay)} 지급)` : '방출', primary: true, onClick: () => { if (this.move(p.id, 'out')) done && done(); } }] });
+    openRelease(p, this.relCost(p), this.vanish(p), () => { if (this.move(p.id, 'out')) done && done(); });
   },
   // 프로필·목록에서 쓰는 이동 버튼 (data-mv)
   // 챌린저스 화면 자료 (LCK CL 순위 · 우리 2군 최근 5경기 · 아직 시작 전이면 시작하는 날)
@@ -368,14 +360,6 @@ export const Squad: Dict = {
   act(p: any, to: string, done?: () => void) {
     if (to === 'starter') { ($.App.state.starters ||= {})[p.role] = p.id; this.apply(); $.UI.toast(`${p.name} → ${$.G.ROLE_KO[p.role]} 주전`); done && done(); }
     else if (to === 'out') this.confirmRelease(p, done); else if (this.move(p.id, to)) done && done();
-  },
-  buttons(p: any) { return this.actions(p).map(([to, l, main]: any) => `<button class="${main ? 'btn-primary' : 'btn-ghost'} btn-sm" data-mv="${to}">${l}</button>`).join(''); },
-  bind(box: any, done: any) {
-    $.$$('[data-mv]', box).forEach((btn: any) => btn.onclick = (e: any) => {
-      e.stopPropagation();
-      const t = this.team(), p = [...t.players, ...t.cl, ...t.academy].find((x: any) => x.id === btn.closest('[data-pid]').dataset.pid);
-      if (p) this.act(p, btn.dataset.mv, done);
-    });
   },
 
   // 코치가 보는 최고 OVR: 실제 잠재력 ±3 (코치 눈이 완벽하지 않다)

@@ -3,6 +3,7 @@
 //   네 파일이 함께 바꾸던 다른 객체(Squad.apply · Market.free/write · Trade.swap · Transfer.* · Squad.poach…)는
 //   아직 그 객체의 모듈이 없어 옛 파일 자리의 installN()에서 그대로 감싼다 (등록 순서 = 결과). 시장 · 선수단 모듈을 옮길 때 그쪽에서 편다
 //   확인: node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --next finance,contract
+import { openProtectedYouth } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags, flatSquad } from './flags';
 let $: any = {};
@@ -678,10 +679,7 @@ export function install4() {
   $.Squad.poach = function (gid: any) {
     const g = this.gen()[gid], from = g && $.App.db.teams.find((t: any) => t.id === g.org);
     if (!g || !from || !Prospect.on(g, from) || $.App.state.unemployed) return poach0(gid);
-    const c = Contract.of(g, from);
-    $.UI.modal({ title: `${g.name} 영입 문의 (${from.short})`, body: `<p>${$.Sim.josa(from.short, '은', '는')} ${$.UI.esc(g.name)}(${g.age}세)를 <b>구단의 미래</b>로 보고 있어 팔 생각이 없다고 합니다.</p>
-      <p>다만 계약서에 <b>유망주 보호 바이아웃 ${$.Player.money(c.buyout)} 원</b>이 있습니다. 이 금액을 지급하면 구단은 막을 수 없습니다 (선수와 개인 조건 합의가 필요합니다).</p>`,
-      actions: [{ label: '취소' }, { label: '바이아웃 협상하기', primary: true, onClick: () => { setTimeout(() => $.Transfer.open(g.id), 30); } }] });
+    openProtectedYouth(g, from, Contract.of(g, from).buyout, () => { setTimeout(() => $.Transfer.open(g.id), 30); });
   };
 
   // 다른 구단이 보호 선수를 빼 가는 일은 드물게: AI는 자금이 넉넉하고 그 포지션이 급할 때만 (원래 판정 위에 15%)

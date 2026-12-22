@@ -1,7 +1,7 @@
 // 로스터 > 선수 비교: 두 명을 골라 나란히 · 능력치 막대 비교 (강화 단계 반영). 계산은 game/core.ts Player.cmp…
 import { Fragment, useCallback, type ReactNode } from 'react';
 import { useGame, useRedraw, type Game } from '../game';
-import { cx, dots, Face, Flag, Meter, OldHtml, Ovr, RoleIcon, TeamLogo, TraitChips } from '../common';
+import { cx, dots, Face, Flag, Meter, OldHtml, Ovr, RoleIcon, TeamLogo, TraitChips, Military, FameLabel } from '../common';
 import { MasteryChip } from './Mastery';
 
 export function Compare({ player }: { player: Game }) {
@@ -63,10 +63,10 @@ function Card({ p, t, lv, player, children }: { p: Game; t: Game; lv: number; pl
           {row('나이', `${p.age || '-'}세`)}
           {spark && row('OVR 추이', <OldHtml html={spark} />)}
           {row('국적', <><Flag nation={p.nation} />{' ' + G.nationName(p.nation)}</>)}
-          {p.military && row('병역', <OldHtml html={player.military(p)} />)}
+          {p.military && row('병역', <Military p={p} />)}
           {row('계약 만료', p.contractEnd ? dots(p.contractEnd) : '-')}
           {row('연봉', player.money(player.salary(p, t)))}
-          {row('평판', <OldHtml html={Fame.label(p)} />)}
+          {row('평판', <FameLabel p={p} />)}
           {row('시장 가치', player.money(player.value(p, t)))}
           {row('솔랭', rank ? `${rank.rank}위 · ${SoloQ.wr(rank)}%` : '100위 밖')}
         </dl>

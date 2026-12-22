@@ -140,6 +140,30 @@ export function Morale({ value, icon }: { value: number; icon?: boolean }) {
   return <span className={cx('morale', cls)}>{icon && <OldHtml html={Icons.morale} />}{label}</span>;
 }
 
+/** 휴가 · 팀 일정 중 표시 (없으면 비움) */
+export function AwayTag({ p }: { p: Game }) {
+  const r = useGame().Away.why(p);
+  return r && <i className={cx('aw-tag', r.kind)} title={r.why || ''}>{r.kind === 'leave' ? '휴가' : '일정'}</i>;
+}
+/** 평판: 점수 · 이름 · 한 팀에 있은 햇수 */
+export function FameLabel({ p }: { p: Game }) {
+  const [label, years] = useGame().Fame.label(p);
+  return <>{years ? label + ' ' : label}{years && <small className="cr-dim">{years}</small>}</>;
+}
+/** 병역 상태 */
+export function Military({ p }: { p: Game }) {
+  const [label, cls] = useGame().Player.military(p) || [];
+  return label && <span className={cx('ct-st', cls)}>{label}</span>;
+}
+
+/** 능력치 표: 묶음마다 한 칸. 그 포지션 OVR 계산에서 빠지는 능력치는 흐리게 */
+export function AttrTable({ attrs, role }: { attrs: Game; role: string }) {
+  const { Attributes: A, G } = useGame(), skip: string[] = A.SKIP[role] || [];
+  const groups: [string, Record<string, string>, Game][] = [...Object.entries(A.groups as Record<string, Game>).map(([g, d]) => [d.label, d.keys, attrs[g]] as [string, Record<string, string>, Game]), [G.ROLE_KO[role] || '포지션', A.role[role] || {}, attrs.role]];
+  return <div className="at-grid">{groups.map(([label, keys, vals], i) => <div key={i} className="at-grp"><h5>{label}</h5>{Object.entries(keys).map(([k, name]) => { const n = Math.round((vals || {})[k] ?? A.DEFAULT), off = skip.includes(k); return (
+    <div key={k} className={cx('at-row', off && 'off')}><span>{name}</span><b className={cx('at-v', off ? 'off' : n >= 15 ? 'hi' : n >= 10 ? 'mid' : 'lo')}>{n}</b></div>); })}</div>)}</div>;
+}
+
 /** 카드 머리: 제목 + 작은 설명 */
 export function CardHead({ title, small, children }: { title: string; small?: ReactNode; children?: ReactNode }) {
   return <div className="card-head"><h3>{small == null ? title : title + ' '}{small != null && <small>{small}</small>}</h3>{children}</div>;

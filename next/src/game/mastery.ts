@@ -1,7 +1,7 @@
 // 챔피언 숙련도 · 솔랭 (3.0.0 7단계): 옛 js/mastery-model.js + mastery.js + soloq.js
 //   그대로 감싸는 것: practice(SoloQ.pracOn · render · Mastery.soloDay) · genpool(Mastery.mains · load · refresh) · online-match(Mastery.pool) — 그 파일을 옮길 때 편다. 화면(Views)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
-import { showMastery, showSoloQ } from '../ui/react';
+import { openTestOffer, showMastery, showSoloQ } from '../ui/react';
 import type { Dict } from '../engine/types';
 let $: any = {};
 export const ENV = ['$', '$$', 'App', 'Attributes', 'Champions', 'Clock', 'Coach', 'Contract', 'Draft', 'Engine', 'Fantasy', 'Fmt', 'G', 'Market', 'Packs', 'Player', 'Portal', 'Roster', 'Schedule', 'Store', 'Traits', 'UI', 'Views'] as const;
@@ -398,11 +398,7 @@ export const SoloQ: Dict = {
   },
   // 입단 테스트 제의: 결과는 메시지로 온다
   offerTest(a: any, done: () => void) {
-    $.UI.modal({
-      title: '테스트 제의',
-      body: `<p><b>${$.UI.esc(a.name)}</b> (${a.age}세 · ${$.G.ROLE_KO[a.role]})에게 입단 테스트를 제의합니다.</p><p style="color:var(--muted);font-size:12px">수락하면 챌린저스 팀과 함께 일주일간 테스트를 진행합니다. 결과는 메시지로 전달됩니다.</p>`,
-      actions: [{ label: '취소' }, { label: '제의 보내기', primary: true, onClick: () => { this.offers()[a.id] = { date: this.today(), name: a.name, role: a.role, age: a.age, type: a.type, rank: a.rank, ca: a.ca, pa: a.pa, attrs: a.attrs }; done(); } }],
-    });
+    openTestOffer(a, () => { this.offers()[a.id] = { date: this.today(), name: a.name, role: a.role, age: a.age, type: a.type, rank: a.rank, ca: a.ca, pa: a.pa, attrs: a.attrs }; done(); });
   },
 
 

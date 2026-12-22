@@ -4,7 +4,7 @@
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
-import { showCoachFind } from '../ui/react';
+import { openCoachFire, openCoachPreOffer, openCoachTerms, showCoachFind } from '../ui/react';
 let $: any = {};
 export const ENV = ['$', 'App', 'Career', 'Clock', 'Club', 'Coach', 'CoachMkt', 'Contract', 'Engine', 'Fame', 'Fmt', 'G', 'Ident', 'Inbox', 'KEEP_ACTS', 'Market', 'Player', 'Roster', 'Router', 'Sim', 'Squad', 'Store', 'UI', 'Views', 'World'] as const;
 export function link(env: any) { $ = env; flags.staff = true; }
@@ -90,25 +90,22 @@ export const StaffC: Dict = {
   hire(i: any) {
     const s = this.st(), t = this.my(), c = s.cands[i]; if (!c) return;
     if ((t.staff || []).length >= this.MAX) { $.UI.toast(`코칭스태프는 ${this.MAX}명까지입니다. 먼저 한 명을 내보내세요.`, 3500); return; }
-    $.UI.modal({ title: `${c.name} 코치 계약`, body: `<p>${$.UI.esc(c.kind)} · 요구 연봉 <b>${$.Player.money(c.ask)} 원</b></p><label class="rg-row"><span>계약 기간</span><select class="ch-sort sx-yrs"><option value="1">1년</option><option value="2" selected>2년</option><option value="3">3년</option></select></label><p class="cr-dim">스태프 인건비는 구단 지출(재정)에 들어갑니다.</p>`,
-      actions: [{ label: '취소' }, { label: '계약', primary: true, onClick: () => {
-        const y = +((document.querySelector('.sx-yrs') || {}) as any).value || 2;
-        s.stats[c.id] = c.stats; this.move(c, null, t.id, { salary: c.ask, end: $.Contract.addYears($.Contract.seasonEnd(t), y), years: y });
-        s.cands.splice(i, 1);
-        $.Market.post(`[오피셜] ${t.short}, ${c.name} 코치 영입`, `${$.Sim.josa(t.name, '이', '가')} ${c.name} 코치와 ${y}년 계약을 맺었습니다.`, null);
-        $.UI.toast(`${c.name} 코치와 계약했습니다`); $.Router.go('club-staff');
-      } }] });
+    openCoachTerms({ name: c.name, kind: c.kind, ask: c.ask, note: '스태프 인건비는 구단 지출(재정)에 들어갑니다.', pre: 'sx' }, (y: number) => {
+      s.stats[c.id] = c.stats; this.move(c, null, t.id, { salary: c.ask, end: $.Contract.addYears($.Contract.seasonEnd(t), y), years: y });
+      s.cands.splice(i, 1);
+      $.Market.post(`[오피셜] ${t.short}, ${c.name} 코치 영입`, `${$.Sim.josa(t.name, '이', '가')} ${c.name} 코치와 ${y}년 계약을 맺었습니다.`, null);
+      $.UI.toast(`${c.name} 코치와 계약했습니다`); $.Router.go('club-staff');
+    });
   },
   fire(p: any) {
     const t = this.my(), c = $.Contract.of(p, t), yrs = c.end ? Math.max(0, $.Fmt.daysBetween($.Clock.today(), c.end) / 365) : 0, pen = $.Contract.r1(c.salary * yrs * .5), inSeason = !$.Market.stove($.Clock.today());
-    $.UI.modal({ title: `${p.name} 코치 해임`, body: `<p>남은 계약 연봉의 절반인 <b>${$.Player.money(pen)} 원</b>을 위약금으로 내고 바로 내보냅니다.</p>${inSeason ? '<p class="cr-dim">시즌 중이라 선수단 분위기가 조금 흔들립니다.</p>' : ''}`,
-      actions: [{ label: '취소' }, { label: '해임', primary: true, onClick: () => {
-        if (pen > 0) $.World.ledger().push({ date: $.Clock.today(), label: `${p.name} 코치 위약금`, amount: -Math.round(pen * 1e8) });
-        if (inSeason) $.World.apply({ squad: -2 }, {});
-        delete $.Contract.st().contracts[p.id]; this.move(p, t.id, null);
-        $.Market.post(`[오피셜] ${t.short}, ${p.name} 코치 해임`, `${$.Sim.josa(t.name, '이', '가')} ${p.name} 코치와의 계약을 해지했습니다.`, null);
-        document.querySelectorAll('.pp-back').forEach((x: any) => x.remove()); $.Router.go('club-staff');
-      } }] });
+    openCoachFire(p, pen, inSeason, () => {
+      if (pen > 0) $.World.ledger().push({ date: $.Clock.today(), label: `${p.name} 코치 위약금`, amount: -Math.round(pen * 1e8) });
+      if (inSeason) $.World.apply({ squad: -2 }, {});
+      delete $.Contract.st().contracts[p.id]; this.move(p, t.id, null);
+      $.Market.post(`[오피셜] ${t.short}, ${p.name} 코치 해임`, `${$.Sim.josa(t.name, '이', '가')} ${p.name} 코치와의 계약을 해지했습니다.`, null);
+      document.querySelectorAll('.pp-back').forEach((x: any) => x.remove()); $.Router.go('club-staff');
+    });
   },
 };
 
@@ -137,23 +134,17 @@ export const CoachFind: Dict = {
     if (!$.CoachMkt.local(x.c, my)) { $.UI.toast(`${x.c.name} 코치는 ${my.league} 팀으로 오지 않습니다 (지역).`, 3500); return; }
     const base = $.Contract.r1(Math.max(c.salary || 0, StaffC.salaryFor(x.st, my)) * 1.1), v = StaffC.sum(x.st) / 4, q = $.CoachMkt.q(my);
     const chance = (up: any) => Math.max(.08, Math.min(.92, .5 + ((my.rep || 2) - (x.t.rep || 2)) * .12 + (q - v) * .04 - (x.head ? .2 : 0) + up * 1.2));
-    const pct = (up: any) => Math.round(chance(up) * 100);
-    $.UI.modal({ title: `${x.c.name} 코치 사전 계약`, body: `<p>${$.UI.esc(x.t.name)} 소속${x.head ? ' 헤드 코치' : ''} · 계약 ${$.Fmt.dayLabel(c.end)} 만료 → <b>${$.Fmt.dayLabel($.Store.addDays(due, 1))} 합류</b> · 보상금 없음</p>
-      <label class="rg-row"><span>연봉</span><select class="ch-sort cf-pay">${[0, .1, .2, .35].map((u: any) => `<option value="${u}">${$.Player.money($.Contract.r1(base * (1 + u)))} 원${u ? ` (+${Math.round(u * 100)}%)` : ''} · 수락 가능성 ${pct(u)}%</option>`).join('')}</select></label>
-      <label class="rg-row"><span>계약 기간</span><select class="ch-sort cf-yrs"><option value="1">1년</option><option value="2" selected>2년</option><option value="3">3년</option></select></label>
-      <p class="cr-dim">합의하면 지금 소속 팀과의 계약이 끝나는 다음 날 우리 팀에 합류합니다 (그 사이 다른 팀과 재계약하지 않습니다). 거절하면 30일 동안 다시 제안할 수 없습니다.</p>`,
-      actions: [{ label: '취소' }, { label: '제안 보내기', primary: true, onClick: () => {
-        const up = +((document.querySelector('.cf-pay') || {}) as any).value || 0, y = +((document.querySelector('.cf-yrs') || {}) as any).value || 2;
-        if ($.G.rand(($.App.state.seed || '') + x.c.id + $.Clock.today(), 'cfpre') > chance(up)) {
-          (S.cool ||= {})[x.c.id] = $.Store.addDays($.Clock.today(), 30);
-          $.Inbox.push({ from: { name: x.c.name, role: 'coach' }, subject: `${x.c.name} 코치, 사전 계약을 거절했습니다`, body: `${x.t.short}에서의 일을 먼저 정리하고 싶다며 정중히 거절했습니다.` });
-          $.UI.toast(`${x.c.name} 코치가 거절했습니다`, 3000); return;
-        }
-        ($.CoachMkt.st().pre ||= {})[x.c.id] = { team: my.id, from: x.t.id, salary: $.Contract.r1(base * (1 + up)), years: y, on: $.Clock.today() };
-        S.stats[x.c.id] = x.st;
-        $.Market.post(`[사전 계약] ${x.c.name} 코치, ${$.Sim.josa(my.short, '과', '와')} 합의`, `${x.t.name}의 ${x.c.name} 코치가 계약이 끝나는 대로 ${my.name}에 합류하기로 했습니다.`, null);
-        $.UI.toast(`${x.c.name} 코치와 사전 계약했습니다 — ${$.Fmt.dayLabel($.Store.addDays(due, 1))} 합류`, 3500); onDone();
-      } }] });
+    openCoachPreOffer({ x, end: c.end, joins: $.Store.addDays(due, 1), base, chance }, (up: number, y: number) => {
+      if ($.G.rand(($.App.state.seed || '') + x.c.id + $.Clock.today(), 'cfpre') > chance(up)) {
+        (S.cool ||= {})[x.c.id] = $.Store.addDays($.Clock.today(), 30);
+        $.Inbox.push({ from: { name: x.c.name, role: 'coach' }, subject: `${x.c.name} 코치, 사전 계약을 거절했습니다`, body: `${x.t.short}에서의 일을 먼저 정리하고 싶다며 정중히 거절했습니다.` });
+        $.UI.toast(`${x.c.name} 코치가 거절했습니다`, 3000); return;
+      }
+      ($.CoachMkt.st().pre ||= {})[x.c.id] = { team: my.id, from: x.t.id, salary: $.Contract.r1(base * (1 + up)), years: y, on: $.Clock.today() };
+      S.stats[x.c.id] = x.st;
+      $.Market.post(`[사전 계약] ${x.c.name} 코치, ${$.Sim.josa(my.short, '과', '와')} 합의`, `${x.t.name}의 ${x.c.name} 코치가 계약이 끝나는 대로 ${my.name}에 합류하기로 했습니다.`, null);
+      $.UI.toast(`${x.c.name} 코치와 사전 계약했습니다 — ${$.Fmt.dayLabel($.Store.addDays(due, 1))} 합류`, 3500); onDone();
+    });
   },
   // 무소속 코치와 바로 계약 (다른 팀 코치는 사전 계약으로만)
   offer(x: any, onDone: any) {
@@ -161,14 +152,11 @@ export const CoachFind: Dict = {
     if ((my.staff || []).length >= StaffC.MAX) { $.UI.toast(`코칭스태프는 ${StaffC.MAX}명까지입니다. 먼저 한 명을 내보내세요.`, 3500); return; }
     if ((S.cool || {})[x.c.id] > $.Clock.today()) { $.UI.toast(`${x.c.name} 코치는 최근 제안을 거절했습니다. ${$.Fmt.dayLabel(S.cool[x.c.id])}부터 다시 제안할 수 있습니다.`, 3500); return; }
     const ask = $.Contract.r1(StaffC.salaryFor(x.st, my));
-    $.UI.modal({ title: `${x.c.name} 코치 계약`, body: `<p>FA · 요구 연봉 <b>${$.Player.money(ask)} 원</b></p>
-      <label class="rg-row"><span>계약 기간</span><select class="ch-sort cf-yrs"><option value="1">1년</option><option value="2" selected>2년</option><option value="3">3년</option></select></label>`,
-      actions: [{ label: '취소' }, { label: '계약', primary: true, onClick: () => {
-        const y = +((document.querySelector('.cf-yrs') || {}) as any).value || 2;
-        S.stats[x.c.id] = x.st; StaffC.move(x.c, x.from, my.id, { salary: ask, end: $.Contract.addYears($.Contract.seasonEnd(my), y), years: y });
-        $.Market.post(`[오피셜] ${my.short}, ${x.c.name} 코치 영입`, `${$.Sim.josa(my.name, '이', '가')} FA ${$.Sim.josa(x.c.name, '과', '와')} ${y}년 계약을 맺었습니다.`, null);
-        $.UI.toast(`${x.c.name} 코치와 계약했습니다`); onDone();
-      } }] });
+    openCoachTerms({ name: x.c.name, kind: 'FA', ask, pre: 'cf' }, (y: number) => {
+      S.stats[x.c.id] = x.st; StaffC.move(x.c, x.from, my.id, { salary: ask, end: $.Contract.addYears($.Contract.seasonEnd(my), y), years: y });
+      $.Market.post(`[오피셜] ${my.short}, ${x.c.name} 코치 영입`, `${$.Sim.josa(my.name, '이', '가')} FA ${$.Sim.josa(x.c.name, '과', '와')} ${y}년 계약을 맺었습니다.`, null);
+      $.UI.toast(`${x.c.name} 코치와 계약했습니다`); onDone();
+    });
   },
 };
 
@@ -187,14 +175,6 @@ $.Engine.ACTS.sxPoach = (m: any, how: any) => {
 (() => {
   if (!flags.squad) $.Squad.apply = ((ap: any) => (...a: any[]) => { const r = ap(...a); try { if ($.App.db && $.App.state) StaffC.apply(); } catch (e: any) { console.warn('[sx]', e); } return r; })($.Squad.apply);   // 선수단 모듈이 있으면 Squad.apply에서 (squad.ts)
   $.Engine.on((today: any) => { try { if ($.App.state.teamId) StaffC.daily(today); } catch (e: any) { console.warn('[sx]', e); } });
-  // 코치 프로필: 해임 버튼
-  const open = $.Player.open.bind($.Player);
-  $.Player.open = async function (id: any) {
-    await open(id);
-    const h = this.find(id), back = document.querySelector('.pp-back'); if (!h || !back || h.p.role !== 'COACH' || h.t.id !== $.App.state.teamId) return;
-    const foot = back.querySelector('.pp-foot'); if (!foot) return;
-    const b = document.createElement('button'); b.className = 'btn-ghost'; b.textContent = '해임'; b.onclick = () => StaffC.fire(h.p); foot.insertBefore(b, foot.firstChild);
-  };
 })();
 
 // ---------- 코치 검색 (영입 › 선수 찾기 › 코치) ----------

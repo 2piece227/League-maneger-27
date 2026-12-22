@@ -6,13 +6,17 @@ import { CardHead, cx, dots, EmptyRow, expandRow, Face, Flag, LazyRows, OldHtml,
 const value = (v: number) => Number.isInteger(+v) ? v : (+v).toFixed(1);
 
 /** 코치 능력치 한 줄: 이름 · 막대 · 값 */
-function Stat({ label, v, note, children }: { label: string; v: number; note?: string; children?: ReactNode }) {
+export function StaffStat({ label, v, note, children }: { label: string; v: number; note?: string; children?: ReactNode }) {
   const color = v >= 17 ? 'var(--gold)' : v >= 13 ? '#3fbf7f' : v >= 9 ? '#8aa0c8' : '#e2575c';
   return <div className="co-row"><span>{label}</span><div className="co-bar"><i style={{ width: Math.min(100, v / 20 * 100) + '%', background: color }} /></div><b>{value(v)}{note && <small>{note}</small>}</b>{children}</div>;
 }
 function TraitTags({ traits }: { traits: string[] }) {
   const { Coach } = useGame();
-  return <div className="co-trs">{traits.map(k => Coach.TRAITS[k]).filter(Boolean).map((T: Game) => <span key={T[0]} className={cx('co-tr', T[3] && 'only')} title={T[1]}>{T[0]}</span>)}</div>;
+  return <div className="co-trs">{traits.filter(k => Coach.TRAITS[k]).map(k => <TraitTag key={k} k={k} />)}</div>;
+}
+export function TraitTag({ k }: { k: string }) {
+  const [name, desc, , only] = useGame().Coach.TRAITS[k];
+  return <span className={cx('co-tr', only && 'only')} title={desc}>{name}</span>;
 }
 
 export function StaffPage({ club }: { club: Game }) {
@@ -21,13 +25,13 @@ export function StaffPage({ club }: { club: Game }) {
     <div className="cr-page">
       <PageHead title="코칭스태프" sub={`${t.name} 스태프 · 능력치마다 가장 뛰어난 코치가 맡습니다 · 특성은 코치 전원 것을 모두 적용`} />
       <div className="card co-team"><CardHead title="팀 코칭" small={Coach.mine(t) ? '분업 · 헤드 코치 자리는 감독(나)이 맡습니다' : `분업 · 헤드 코치 ×${Coach.HEAD}`} />
-        <div className="co-st">{Coach.STATS.map(([k, label]: [string, string]) => <Stat key={k} label={label} v={c[k]}><small>{c.by[k] ? c.by[k].name : '-'}</small></Stat>)}</div>
+        <div className="co-st">{Coach.STATS.map(([k, label]: [string, string]) => <StaffStat key={k} label={label} v={c[k]}><small>{c.by[k] ? c.by[k].name : '-'}</small></StaffStat>)}</div>
         {traits.length ? <TraitTags traits={traits} /> : <p className="ms-none">적용 중인 특성 없음</p>}</div>
       <div className="sf-grid">
         <div className="card sf-card me"><div className="sf-av"><OldHtml html={Faces.manager(m)} /></div><b>{m.displayName || m.name}</b><span>감독 (나)</span><small>{dots(Career.contract(m, t).from) + ' 부임'}</small></div>
         {(t.staff || []).map((s: Game) => { const [state, cls] = Player.contractState(s), lead = Coach.STATS.filter(([k]: [string]) => c.by[k] === s).map(([, l]: [string, string]) => l), own = Coach.of(s, t), head = Coach.headOf(t) === s; return (
           <div key={s.id} className="card sf-card" data-pid={s.id} onClick={() => Player.open(s.id)}><Face p={s} className="sf-photo" /><b>{s.name}</b><span>{(head ? '헤드 코치' : '코치') + (lead.length ? ` · ${lead.join('·')} 담당` : '')}</span>
-            <div className="co-st">{Coach.STATS.map(([k, label]: [string, string]) => <Stat key={k} label={label} v={own[k]} note={head ? '→' + Math.round(own[k] * Coach.HEAD * 10) / 10 : undefined} />)}</div>
+            <div className="co-st">{Coach.STATS.map(([k, label]: [string, string]) => <StaffStat key={k} label={label} v={own[k]} note={head ? '→' + Math.round(own[k] * Coach.HEAD * 10) / 10 : undefined} />)}</div>
             {(own.traits || []).length > 0 && <TraitTags traits={own.traits} />}
             <small><Flag nation={s.nation} />{' ' + (s.nativeName || s.realName || '')}</small>
             <span className={cx('ct-st', cls)}>{state}</span></div>); })}

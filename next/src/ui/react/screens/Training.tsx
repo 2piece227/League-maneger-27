@@ -1,7 +1,7 @@
 // 훈련 > 팀 훈련 · 개인 훈련 · 스크림. 규칙은 game/growth.ts Training · Practice
 import { useRef, useState } from 'react';
 import { useGame, useRedraw, type Game } from '../game';
-import { CardHead, cx, dots, Face, OldHtml, Ovr, PageHead, RoleIcon, Stars, TeamLogo } from '../common';
+import { CardHead, cx, dots, Face, Ovr, PageHead, RoleIcon, Stars, TeamLogo, AwayTag } from '../common';
 
 const color = (c: string) => ({ '--c': c }) as React.CSSProperties;
 
@@ -79,7 +79,7 @@ export function PersonalTraining({ training }: { training: Game }) {
         const picks = (k: 'focus' | 'int', items: [string, string][]) => items.map(([v, label]) => <button key={v} data-k={k} data-v={v} className={cur[k] === v ? 'on' : ''} onClick={() => set(p.id, k, v)}>{label}</button>);
         return (
           <div key={p.id} className="card pc2-card" data-id={p.id}>
-            <div className="pc2-who"><Face p={p} /><div><b><Ovr p={p} />{p.name}</b><span><RoleIcon role={p.role} /><OldHtml html={Away.tag(p)} /></span></div><div className="pc2-cond"><small>컨디션</small><b className={cond < 40 ? 'neg' : ''}>{cond}</b></div></div>
+            <div className="pc2-who"><Face p={p} /><div><b><Ovr p={p} />{p.name}</b><span><RoleIcon role={p.role} /><AwayTag p={p} /></span></div><div className="pc2-cond"><small>컨디션</small><b className={cond < 40 ? 'neg' : ''}>{cond}</b></div></div>
             <div className="pc2-row"><span>집중 분야</span><div className={cx('pc2-chips', auto && 'dis')}>{picks('focus', training.FOCUS)}</div></div>
             <div className="pc2-row"><span>강도</span><div className={cx('seg pc2-int', auto && 'dis')}>{picks('int', training.INT)}</div><small className="pc2-intnote">{cur.int === 'high' ? '성장 ↑ · 컨디션 매일 조금 ↓' : cur.int === 'low' ? '컨디션 회복 · 성장 ↓' : ''}</small></div>
             <div className="pc2-row"><span>연습 챔피언</span><PracticeSlot p={p} onChange={redraw} /></div>

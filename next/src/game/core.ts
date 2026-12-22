@@ -1,10 +1,10 @@
 // 능력치 · 정체성 · 감독 · 일정 · 로스터 · 챔피언 · 특성 · 대진 · 커리어 · 선수 · 경기 결과 · 통계 (3.0.0 7단계): 옛 js/attributes.js + identity.js + manager.js + schedule.js + roster.js + champions.js + traits.js + fixtures.js + career.js + player.js + match.js + stats.js + champstats.js
 //   게임의 바탕 객체들. 뒤 파일들이 감싸는 것은 그 파일 쪽에서 (옮긴 모듈은 flags로 한 벌). 화면(Views · render)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
-import { openResume, showCalendar, showCompare, showCondition, showFixtures, showMatchHistory, showOtherTeams, showPlayTime, showProfile, showRecord, showReputation, showRoster, showSaves, showSettings, showStandings } from '../ui/react';
+import { openProfile, openResume, showCalendar, showCompare, showCondition, showFixtures, showMatchHistory, showOtherTeams, showPlayTime, showProfile, showRecord, showReputation, showRoster, showSaves, showSettings, showStandings } from '../ui/react';
 import type { Dict } from '../engine/types';
 let $: any = {};
-export const ENV = ['$', '$$', 'App', 'Avatar', 'Awards', 'Board', 'Bonus', 'CStats', 'Clock', 'Coach', 'CompResults', 'Cond', 'Contract', 'CupDraft', 'Draft', 'Faces', 'Fame', 'Fantasy', 'Fmt', 'FzAI', 'G', 'GameStubs', 'Growth', 'Icons', 'Kits', 'LPL', 'Lapse', 'Life', 'Mastery', 'Meet', 'Mutual', 'Neg', 'Packs', 'Patch', 'Persona', 'Play', 'Portal', 'Rel', 'Rivalry', 'Router', 'SaveSystem', 'Season', 'SetUI', 'Settings', 'Sim', 'Sim3', 'Skills', 'SoloQ', 'Squad', 'Store', 'Style', 'Trade', 'Training', 'Transfer', 'UI', 'Views', 'World'] as const;
+export const ENV = ['$', '$$', 'App', 'Avatar', 'Awards', 'Board', 'Bonus', 'CStats', 'Clock', 'Coach', 'CompResults', 'Cond', 'Contract', 'CupDraft', 'Draft', 'Faces', 'Fame', 'Fantasy', 'Fmt', 'FzAI', 'G', 'GameStubs', 'Growth', 'Icons', 'Kits', 'LPL', 'Lapse', 'Life', 'Mastery', 'Meet', 'Mutual', 'Neg', 'Packs', 'Patch', 'Persona', 'Play', 'Portal', 'Rel', 'Retired', 'Rivalry', 'Router', 'SaveSystem', 'Season', 'SetUI', 'Settings', 'Sim', 'Sim3', 'Skills', 'SoloQ', 'Squad', 'Store', 'Style', 'Trade', 'Training', 'Transfer', 'UI', 'Views', 'World'] as const;
 export function link(env: any) { $ = env; }
 
 // ---------- js/attributes.js ----------
@@ -98,14 +98,6 @@ export const Attributes: Dict = {
   // 현재 기량·잠재력을 별 5개로 (1~20 → ★1~5)
   stars(v: any) { return Math.max(1, Math.min(5, Math.round(v / 4))); },
   starText(v: any) { const n = this.stars(v); return '★'.repeat(n) + '☆'.repeat(5 - n); },
-
-  // 능력치 표 (보이는 능력치만). 계산에서 빠지는 능력치는 흐리게
-  table(a: any, role: any) {
-    const skip = this.SKIP[role] || [];
-    const cell = (v: any, k: any) => { const n = Math.round(v); return `<b class="at-v ${skip.includes(k) ? 'off' : n >= 15 ? 'hi' : n >= 10 ? 'mid' : 'lo'}">${n}</b>`; };
-    const grp = (label: any, keys: any, vals: any = {}) => `<div class="at-grp"><h5>${label}</h5>${Object.entries(keys).map(([k, l]: any) => `<div class="at-row${skip.includes(k) ? ' off' : ''}"><span>${l}</span>${cell(vals[k] ?? this.DEFAULT, k)}</div>`).join('')}</div>`;
-    return `<div class="at-grid">${Object.entries(this.groups).map(([g, d]: any) => grp(d.label, d.keys, a[g])).join('')}${grp($.G.ROLE_KO[role] || '포지션', this.role[role] || {}, a.role)}</div>`;
-  },
 };
 
 // ---------- js/identity.js ----------
@@ -849,11 +841,6 @@ export const Traits: Dict = {
     if (!list.length) return empty;
     return `<div class="tr-chips">${list.map((t: any) => `<span class="tr-chip" title="${$.UI.esc(t.desc)}"><i>${t.icon}</i>${$.UI.esc(t.name)}</span>`).join('')}</div>`;
   },
-  rows(pid: any) {
-    const list = this.of(pid);
-    if (!list.length) return '<p class="ms-none">특별한 특성이 없습니다.</p>';
-    return `<ul class="tr-list">${list.map((t: any) => `<li><i>${t.icon}</i><div><b>${$.UI.esc(t.name)}</b><span>${$.UI.esc(t.desc)}</span></div></li>`).join('')}</ul>`;
-  },
 };
 
 // ---------- js/fixtures.js ----------
@@ -1044,7 +1031,11 @@ export const Player: Dict = {
   all() { if (!$.App.db) return []; return [...$.App.db.teams, ...($.App.db.free ? [$.App.db.free] : [])].flatMap((t: any) => [...t.players, ...(t.cl || []), ...(t.academy || []), ...(t.staff || [])].map((p: any) => ({ p, t }))); },
   MILITARY: { exempt: ['병역 혜택', 'ok'], served: ['군필', 'ok'], none: ['미필', 'soon'] },
   MIL_WHY: { ag2022: '2022 아시안게임', ag2026: '2026 아시안게임', special: '특수 사유', abroad: '해외 리그 5년 이상' },
-  military(p: any) { const m = this.MILITARY[p.military], D = typeof $.Life !== 'undefined' ? $.Life.deadline(p) : null; return m ? `<span class="ct-st ${m[1]}">${p.military === 'exempt' && this.MIL_WHY[p.militaryWhy] ? `면제 · ${this.MIL_WHY[p.militaryWhy]}` : D ? `미필 · ${D} 시즌 뒤 입대${($.Life.st().mil[p.id] || {}).ext ? ' (연기)' : ''}` : m[0]}</span>` : ''; },
+  // [글자, 색 class]. 정보가 없으면 null
+  military(p: any) {
+    const m = this.MILITARY[p.military], D = $.Life.deadline(p); if (!m) return null;
+    return [p.military === 'exempt' && this.MIL_WHY[p.militaryWhy] ? `면제 · ${this.MIL_WHY[p.militaryWhy]}` : D ? `미필 · ${D} 시즌 뒤 입대${($.Life.st().mil[p.id] || {}).ext ? ' (연기)' : ''}` : m[0], m[1]];
+  },
   // id → {p,t} 지도: 매번 전체 선수를 펼쳐 찾던 것(하루 진행 때 수천 번)을 지도로. 이적·승격으로 바뀌었으면 그 자리에서 다시 만듦
   _fm: null, _fdb: null,
   _hit(x: any) { const t = x.t; return t && (t.players.includes(x.p) || (t.cl || []).includes(x.p) || (t.academy || []).includes(x.p) || (t.staff || []).includes(x.p)); },
@@ -1078,91 +1069,18 @@ export const Player: Dict = {
   },
 
   // ---------- 프로필 창 ----------
+  // 화면: ui/react/screens/PlayerProfile.tsx. 은퇴해 명단에 없는 선수(뉴스 · 기록)는 은퇴 선수 창으로
   async open(id: any) {
-    if (/^fz-/.test(id || '') && typeof $.Fantasy !== 'undefined' && $.App.state.fantasy) { const c = $.Fantasy.card(id.slice(3)); if (c) { await $.Packs.load(); return $.Fantasy.show(c); } }   // 판타지 카드 선수 → 카드 프로필
+    if (id && $.Life.st().retired[id] && !this.find(id)) return $.Retired.open(id);
+    if (/^fz-/.test(id || '') && $.App.state.fantasy) { const c = $.Fantasy.card(id.slice(3)); if (c) { await $.Packs.load(); return $.Fantasy.show(c); } }   // 판타지 카드 선수 → 카드 프로필
     await Promise.all([$.Portal.ready, $.Mastery.load(), Traits.load()]);
     const hit = this.find(id);
     if (!hit) return;
     const { p, t } = hit;
     if (p.pa == null && p.attributes && p.role !== 'COACH') $.Squad.rate(p);   // FA · 무소속 선수도 잠재력 (팀 선수만 계산해서 FA는 평가 칸이 비었다)
-    const st = p.role !== 'COACH' ? Roster.status(p) : null;
-    const pool = $.Mastery.pool(p.id);
-    const sq = ($.SoloQ.cache || $.SoloQ.build()).ladder.find((a: any) => a.player && a.player.id === p.id);
-    const [cs, cc] = this.contractState(p);
-    const listed = this.shortlist().includes(p.id);
-    document.querySelectorAll('.pp-back').forEach((x: any) => x.remove());
-    const back = document.createElement('div');
-    back.className = 'pp-back';
-    back.innerHTML = `
-      <div class="pp" role="dialog" aria-modal="true">
-        <button class="pp-x" aria-label="닫기">×</button>
-        <div class="pp-head" style="--c:${t.color || '#555'}">
-          <div class="pp-photo-wrap">${$.G.face(p, 'pp-photo')}<button class="pp-photo-edit" title="사진 바꾸기 (이미지 주소 · 파일)">사진 바꾸기</button></div>
-          <div class="pp-id">
-            <div class="pp-team">${$.G.team(p.level === 'cl' && t.clTeam ? { ...t.clTeam, color: t.color } : t, 'xs')}<span>${$.UI.esc(p.level === 'cl' && t.clTeam ? t.clTeam.name : p.level === 'academy' ? t.name + ' 아카데미' : t.name)}</span>${p.sub ? '<i class="sub-tag">후보</i>' : ''}</div>
-            <h2>${$.G.ovr(p, 'xl')}${$.UI.esc(p.name)}</h2>
-            <div class="pp-sub">${p.made ? '<span class="pp-made" title="실제 2군 데이터가 없어 게임이 만든 선수입니다">가상 선수</span> ' : ''}${$.UI.esc(p.nativeName || p.realName || '')}${p.realName && p.nativeName ? ` · ${$.UI.esc(p.realName)}` : ''}</div>
-            <div class="pp-tags">${p.role !== 'COACH' ? $.G.pos(p.role, true) : '<span class="ch-tag">코칭스태프</span>'}<span class="nat">${$.G.flag(p.nation)} ${$.G.nationName(p.nation)}</span>${p.age ? `<span>${p.age}세</span>` : ''}</div>
-          </div>
-          <div class="pp-val"><span>시장 가치</span><b>${this.money(this.value(p, t))}</b></div>
-        </div>
-        <div class="pp-body">
-          <div class="pp-col">
-            <h4>계약</h4>
-            <dl class="cr-dl">
-              <dt>소속</dt><dd>${$.UI.esc(t.name)}${t.league ? ` (${t.league})` : ''}</dd>
-              <dt>계약 만료</dt><dd>${$.Contract.label($.Contract.of(p, t))} <span class="ct-st ${cc}">${cs}</span></dd>
-              <dt>연봉</dt><dd>${this.money(this.salary(p, t))} 원</dd>
-              ${!p.free && p.role !== 'COACH' ? `<dt>계약 종류</dt><dd>${$.UI.esc($.Contract.clauseText($.Contract.of(p, t)))}</dd>` : ''}
-              ${!p.free && p.role !== 'COACH' && $.Persona.stance(p, t) && this.days(p) != null && this.days(p) <= 365 ? `<dt>재계약 입장</dt><dd>${$.UI.esc($.Persona.stanceText($.Persona.stance(p, t)))}</dd>` : ''}
-              ${p.role !== 'COACH' ? `<dt>평판</dt><dd>${$.Fame.label(p)}${$.Fame.icon(p) ? ' <span class="ch-tag">종목 간판</span>' : ''}</dd>` : ''}
-              <dt>생년월일</dt><dd>${p.birthdate ? p.birthdate.replace(/-/g, '.') : '-'}</dd>
-              ${p.military ? `<dt>병역</dt><dd>${this.military(p)}</dd>` : ''}
-            </dl>
-            ${st ? `<h4>상태</h4>
-              ${Career.meter('컨디션', st.condition)}
-              <div class="pp-morale"><span>사기</span><b class="morale ${Roster.MORALE[st.morale][1]}">${Roster.MORALE[st.morale][0]}</b></div>
-              ${this.isMine(t) && typeof $.Rel !== 'undefined' ? `<div class="pp-morale"><span>감독과의 관계</span><b>${$.Rel.word(p.id)}</b></div>` : ''}
-              <div class="pp-morale"><span>최근 폼</span><span class="form-pts">${st.form.map((v: any) => `<i class="${Roster.formCls(v)}">${v}</i>`).join('')}</span></div>` : ''}
-            ${p.role !== 'COACH' && p.pa != null ? `<h4>평가 <small>${this.isMine(t) ? '코치진 평가' : '스카우트 추정'}</small></h4>
-              <div class="pp-morale"><span>현재 기량</span><b>${$.UI.stars(Attributes.stars(p.ca))} <small>OVR ${p.ovr}</small></b></div>
-              <div class="pp-morale"><span>잠재력</span><b>${$.UI.stars(Attributes.stars(p.pa))} <small>최고 OVR ${$.Squad.potRange(p, !this.isMine(t))} 예상</small></b></div>` : ''}
-            ${p.role !== 'COACH' && typeof $.Persona !== 'undefined' ? `<h4>계약 성향 <small>${this.isMine(t) ? '코치진 평가' : '스카우트 보고'}</small></h4><p class="pp-line">${$.Persona.of(p).label ? `<b>${$.Persona.of(p).label}</b> — ` : ''}${$.UI.esc($.Persona.line(p))}</p>` : ''}
-            ${sq ? `<h4>솔랭</h4><p class="pp-line">${$.SoloQ.SERVER[t.league]} 서버 <b>${sq.rank}위</b> · ${sq.lpNow.toLocaleString()} LP · 승률 ${$.SoloQ.wr(sq)}%</p>` : ''}
-          </div>
-          <div class="pp-col">
-            ${typeof $.Awards !== 'undefined' ? $.Awards.html(p) : ''}
-            ${p.role !== 'COACH' ? `<h4>특성</h4>${Traits.rows(p.id)}` : ''}
-            ${p.role !== 'COACH' ? `<h4>챔피언 폭 <small>최근 3시즌 프로 경기</small></h4>
-              ${pool.length ? `<div class="ms-sigs pp-pool">${pool.slice(0, 8).map((e: any) => $.Mastery.chip(e, true)).join('')}</div>` : '<p class="ms-none">프로 경기 기록이 없습니다.</p>'}
-              <a class="pp-link" href="#roster-mastery">숙련도 자세히 →</a>` : `<h4>코칭 정보</h4>${$.Coach.statsHtml(p, t, true)}`}
-          </div>
-        </div>
-        ${p.attributes && p.role !== 'COACH' ? `<div class="pp-attrs"><h4>능력치 <small>OVR ${p.ovr} · 기술 40% 운영 30% 멘탈 10% 특화 20%</small></h4>${Attributes.table(p.attributes, p.role)}</div>` : ''}
-        <div class="pp-foot">
-          ${this.isMine(t) && p.role !== 'COACH' ? `<span class="pp-mv" data-pid="${p.id}">${$.Squad.buttons(p)}</span>` : ''}
-          ${this.isMine(t) && p.role !== 'COACH' ? '<button class="btn-ghost pp-meet">면담</button><button class="btn-ghost pp-mutual" title="양쪽이 모두 동의해야 해지됩니다">상호 해지</button>' : ''}
-          <button class="btn-ghost pp-list">${listed ? '관심 목록에서 빼기' : '관심 목록에 추가'}</button>
-          ${typeof $.Fantasy !== 'undefined' && $.Fantasy.on() ? '' : !this.isMine(t) && p.gen && p.level === 'academy' ? '<button class="btn-primary pp-poach">유망주 영입 제안</button>' : this.isMine(t) ? '<button class="btn-primary pp-talk">재계약 협상</button>' : (p.free || this.days(p) < 0 ? '<button class="btn-primary pp-ask">계약 협상</button>' : `${p.role === 'COACH' ? '' : '<button class="btn-ghost pp-trade">트레이드 제안</button>'}${((c: any) => c.buyout ? `<button class="btn-primary pp-ask">바이아웃 영입 (${this.money(c.buyout)})</button>` : '<button class="btn-ghost pp-ask" title="바이아웃 조항이 없는 선수입니다">영입 문의</button>')($.Contract.of(p, t))}`)}
-        </div>
-      </div>`;
-    document.body.appendChild(back);
-    const close = () => { back.remove(); document.removeEventListener('keydown', onKey); };
-    const onKey = (e: any) => { if (e.key === 'Escape') close(); };
-    document.addEventListener('keydown', onKey);
-    back.addEventListener('click', (e: any) => { if (e.target === back || e.target.closest('.pp-x') || e.target.closest('.pp-link')) close(); });
-    $.Squad.bind(back, () => { close(); $.Router.go($.Router.current()); });
-    $.$('.pp-list', back).onclick = () => { this.toggleShortlist(p.id); close(); this.open(id); };
-    { const mu = $.$('.pp-mutual', back); if (mu) mu.onclick = () => { close(); $.Mutual.ask(p); }; }
-    const talk = $.$('.pp-talk', back), ask = $.$('.pp-ask', back);
-    // 협상 창을 열면 프로필은 닫는다 (사인 뒤 예전 정보가 뒤에 남지 않게)
-    if (talk) talk.onclick = () => { close(); this.contractModal(p.id); };
-    if (ask) ask.onclick = () => { close(); this.inquiryModal(p.id); };
-    const trd = $.$('.pp-trade', back); if (trd) trd.onclick = () => { close(); $.Trade.propose(p.id); };
-    const mt = $.$('.pp-meet', back); if (mt) mt.onclick = () => { close(); $.Meet.open(p.id); };
-    const pc = $.$('.pp-poach', back); if (pc) pc.onclick = () => { close(); $.Squad.poach(p.id); };
-    const pe = $.$('.pp-photo-edit', back); if (pe && typeof $.Faces !== 'undefined') pe.onclick = (e: any) => { e.stopPropagation(); $.Faces.pick(`${p.name} 사진`, ($.Faces.st()[p.id]) || '', (url: any) => { $.Faces.set(p.id, url); close(); this.open(p.id); }); };
+    openProfile(this, p, t, ($.SoloQ.cache || $.SoloQ.build()).ladder.find((a: any) => a.player && a.player.id === p.id));
   },
+  changePhoto(p: any, close: any) { $.Faces.pick(`${p.name} 사진`, $.Faces.st()[p.id] || '', (url: any) => { $.Faces.set(p.id, url); close(); this.open(p.id); }); },
 
   toggleShortlist(id: any) {
     const L = this.shortlist(), i = L.indexOf(id);

@@ -4,7 +4,7 @@ import type { Dict } from '../engine/types';
 import { flags, flatSeries } from '../game/flags';
 import { seriesAfter } from '../game/season';
 import { sqx } from '../game/contract';
-import { mountSettings } from './react';
+import { mountSettings, openHotkeyHelp, openPhotoPick, openSearch } from './react';
 let $: any = {};
 export const ENV = ['$', '$$', 'Act', 'App', 'Avatar', 'Backup', 'BigStore', 'Clock', 'Cloud', 'Cond', 'CupDraft', 'Data', 'Draft', 'Engine', 'FameDyn', 'Fantasy', 'Fin', 'FzEvent', 'G', 'LMHash', 'Live', 'Match', 'Music', 'NAV', 'Nav', 'Online', 'Packs', 'Play', 'Player', 'Portal', 'Ranking', 'Results', 'Rivalry', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Screens', 'Scrim', 'Season', 'Settings', 'Sim3', 'Squad', 'StaffC', 'Stats', 'Tutorial', 'UI', 'Updates', 'Vote', 'Wallet'] as const;
 export function link(env: any) { $ = env; flags.shell = true; }
@@ -629,28 +629,15 @@ const Hotkeys: Dict = {
   },
 
   // / : 선수 · 팀 검색 → Enter 또는 클릭으로 이동
-  search() {
-    $.UI.modal({ title: '선수 · 팀 검색', body: `<input class="ch-search hk-q" type="search" placeholder="이름 · 팀 약칭 (예: Faker, T1)" autocomplete="off"><div class="hk-res"></div>` });
-    const back = $.$$('.modal-back').pop(), q = $.$('.hk-q', back), res = $.$('.hk-res', back);
-    const norm = (s: any) => String(s || '').toLowerCase().replace(/\s/g, '');
-    const draw = () => {
-      const v = norm(q.value); if (!v) { res.innerHTML = '<p class="cr-dim">두 글자 이상 입력하세요</p>'; return; }
-      const teams = $.App.db.teams.filter((t: any) => norm(t.name).includes(v) || norm(t.short).includes(v)).slice(0, 4);
-      const pls = $.Player.all().filter(({ p }: any) => p.role !== 'COACH' && (norm(p.name).includes(v) || norm(p.realName).includes(v))).sort((a: any, b: any) => (norm(a.p.name) === v ? -1 : 0) - (norm(b.p.name) === v ? -1 : 0) || (b.p.ovr || 0) - (a.p.ovr || 0)).slice(0, 8);
-      res.innerHTML = [...teams.map((t: any) => `<button class="hk-row" data-tid="${t.id}">${$.G.team(t, 'xs')}<b>${$.UI.esc(t.name)}</b><small>${t.league}</small></button>`),
-        ...pls.map(({ p, t }: any) => `<button class="hk-row" data-pid="${p.id}">${$.G.pos(p.role)}<b>${$.UI.esc(p.name)}</b><small>${$.UI.esc(t.short || '')} · OVR ${p.ovr || '-'}</small></button>`)].join('') || '<p class="cr-dim">결과 없음</p>';
-    };
-    const open = (b: any) => { if (!b) return; $.$('.modal-foot button', back).click(); if (b.dataset.pid) $.Player.open(b.dataset.pid); else { const id = b.dataset.tid; if (id === $.App.state.teamId) $.Router.go('roster-first-team'); else { $.Match.oppId = id; $.Router.go('match-opponent'); } } };
-    q.oninput = draw; q.onkeydown = (e: any) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); open($.$('.hk-row', res)); } };
-    res.onclick = (e: any) => open(e.target.closest('.hk-row'));
-    draw(); setTimeout(() => q.focus(), 30);
+  search() { openSearch(this, (hit: any) => { if (hit.pid) $.Player.open(hit.pid); else if (hit.tid === $.App.state.teamId) $.Router.go('roster-first-team'); else { $.Match.oppId = hit.tid; $.Router.go('match-opponent'); } }); },
+  // 이름에 q가 든 팀 넷 · 선수 여덟 (이름이 꼭 같은 선수 먼저, 그다음 OVR 순). 빈 글자면 null
+  find(q: any) {
+    const norm = (s: any) => String(s || '').toLowerCase().replace(/\s/g, ''), v = norm(q); if (!v) return null;
+    return { teams: $.App.db.teams.filter((t: any) => norm(t.name).includes(v) || norm(t.short).includes(v)).slice(0, 4),
+      players: $.Player.all().filter(({ p }: any) => p.role !== 'COACH' && (norm(p.name).includes(v) || norm(p.realName).includes(v))).sort((a: any, b: any) => (norm(a.p.name) === v ? -1 : 0) - (norm(b.p.name) === v ? -1 : 0) || (b.p.ovr || 0) - (a.p.ovr || 0)).slice(0, 8) };
   },
 
-  help() {
-    $.UI.modal({ title: '단축키', body: `<label class="hk-toggle"><input type="checkbox" class="hk-on" ${this.on() ? 'checked' : ''}> 단축키 사용 <small>(PC · 글 입력 중에는 꺼짐)</small></label>
-      ${this.HELP.map(([h, l]: any) => `<h4 class="hk-h">${h}</h4><table class="hk-t">${l.map(([a, b]: any) => `<tr><td><kbd>${a}</kbd></td><td>${b}</td></tr>`).join('')}</table>`).join('')}` });
-    const back = $.$$('.modal-back').pop(); $.$('.hk-on', back).onchange = (e: any) => this.set(e.target.checked);
-  },
+  help() { openHotkeyHelp(this); },
 };
 document.addEventListener('DOMContentLoaded', () => Hotkeys.init());
   return { Hotkeys };
@@ -1141,18 +1128,7 @@ const Faces: Dict = {
     });
   },
   // 사진 고르기 창. cur: 지금 사진, orig: 원래 사진(있으면 '원래대로')
-  pick(title: any, cur: any, onSave: any) {
-    let val = cur || '';
-    const back = $.UI.modal({ title, body: `<div class="fc-pick">
-        <div class="fc-prev">${val ? `<img src="${$.UI.esc(val)}" alt="" referrerpolicy="no-referrer">` : '<span>사진 없음</span>'}</div>
-        <label class="field"><span>이미지 주소 (https://…)</span><input class="fc-url" type="url" placeholder="https://example.com/photo.png" value="${val.startsWith('data:') ? '' : $.UI.esc(val)}"></label>
-        <label class="btn-ghost fc-file">파일에서 고르기<input type="file" accept="image/*" hidden></label>
-        <p class="cr-note">사진은 이 브라우저의 저장 파일에만 남습니다. 정사각형으로 잘려 보입니다.</p></div>`,
-      actions: [{ label: '원래대로', onClick: () => { onSave(null); } }, { label: '취소' }, { label: '저장', primary: true, onClick: () => { onSave(val || null); } }] });
-    const prev = (u: any) => { back.querySelector('.fc-prev').innerHTML = u ? `<img src="${$.UI.esc(u)}" alt="" referrerpolicy="no-referrer">` : '<span>사진 없음</span>'; };
-    back.querySelector('.fc-url').oninput = (e: any) => { val = e.target.value.trim(); prev(val); };
-    back.querySelector('.fc-file input').onchange = async (e: any) => { const f = e.target.files && e.target.files[0]; if (!f) return; try { val = await this.shrink(f); prev(val); } catch (x: any) { $.UI.toast('이미지를 읽지 못했습니다'); } };
-  },
+  pick(title: any, cur: any, onSave: any) { openPhotoPick(title, cur || '', this, onSave); },
   // 감독 얼굴: 사진이 있으면 사진, 없으면 만든 아바타
   manager(m: any, cls: any = '') { return m && m.photo ? `<img class="fc-man ${cls}" src="${$.UI.esc(m.photo)}" alt="" referrerpolicy="no-referrer">` : (typeof $.Avatar !== 'undefined' && m ? $.Avatar.render(m.avatar) : ''); },
 };

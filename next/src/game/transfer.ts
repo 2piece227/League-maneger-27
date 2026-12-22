@@ -3,6 +3,7 @@
 //   Persona의 옛 판단은 xxxOld로 남겼다 (deal.js 뒤로는 쓰지 않음 — 2차에서 지운다)
 //   그대로 감싸는 것: board.js의 Transfer.complete(이사회 예산) · negotiate3의 Persona.refuses — 그 파일을 옮길 때 편다
 //   확인: node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --next finance,contract,market,season,growth,transfer
+import { openLoan, openNoBuyout, openStoveOnly } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
 let $: any = {};
@@ -50,14 +51,12 @@ export const Transfer: Dict = {
     const c = $.Contract.of(p, t);
     if (!c.buyout) {
       const listed = $.Player.shortlist().includes(pid);
-      $.UI.modal({ title: `${p.name} 영입 문의`, body: `<p><b>${$.UI.esc(p.name)}</b>${$.Sim.josa(p.name, '은', '는').slice(p.name.length)} 바이아웃 조항이 없습니다.</p>
-        <p class="cr-dim">${c.core ? `${$.UI.esc(t.short)}의 핵심 플랜 계약 선수입니다. ` : ''}계약이 끝나는 ${c.end ? $.Fmt.dayLabel(c.end) : '-'} 이후 FA가 되면 영입할 수 있습니다.</p>`,
-        actions: [{ label: '닫기' }, { label: listed ? '관심 목록에 있음' : '관심 목록에 추가', onClick: () => { if (!listed) $.Player.toggleShortlist(pid); } }, { label: '트레이드 제안', primary: true, onClick: () => { setTimeout(() => $.Trade.propose(pid), 30); } }] });
+      openNoBuyout(p, t, c, [{ label: '닫기' }, { label: listed ? '관심 목록에 있음' : '관심 목록에 추가', onClick: () => { if (!listed) $.Player.toggleShortlist(pid); } }, { label: '트레이드 제안', primary: true, onClick: () => { setTimeout(() => $.Trade.propose(pid), 30); } }]);
       return;
     }
     let b = this.open$(pid);
     if (b && b.buyout && !this.window()) { b.status = 'void'; b.why = '스토브리그 종료'; b = null; }   // 스토브리그에 시작한 협상도 시즌이 열리면 끝난다
-    if (!b && !this.window()) { const n = this.nextStove(); $.UI.modal({ title: `${p.name} 바이아웃`, body: `<p>바이아웃은 <b>스토브리그 기간</b>(월즈 결승 다음 날 ~ 새 시즌 개막 전)에만 지급할 수 있습니다.</p>${n ? `<p class="cr-dim">다음 스토브리그: ${$.Fmt.dayLabel(n.start)} ~ ${$.Fmt.dayLabel(n.end)}</p>` : ''}`, actions: [{ label: '닫기' }, { label: $.Player.shortlist().includes(pid) ? '관심 목록에 있음' : '관심 목록에 추가', onClick: () => { if (!$.Player.shortlist().includes(pid)) $.Player.toggleShortlist(pid); } }] }); return; }
+    if (!b && !this.window()) { openStoveOnly(p, this.nextStove(), [{ label: '닫기' }, { label: $.Player.shortlist().includes(pid) ? '관심 목록에 있음' : '관심 목록에 추가', onClick: () => { if (!$.Player.shortlist().includes(pid)) $.Player.toggleShortlist(pid); } }]); return; }
     if (!b) { b = { id: 'b' + Date.now().toString(36), dir: 'in', pid, from: t.id, to: my.id, status: 'agreed', buyout: true, fee: c.buyout, date: $.Clock.today(), log: [] }; this.bids().push(b); }
     b.fee = c.buyout;
     $.Neg.open(pid, 'transfer');
@@ -171,10 +170,7 @@ export const Loan: Dict = {
   ask(p: any, done: any) {
     const L = this.dests(p), T = this.terms();
     if (!L.length) { $.UI.toast('이 선수를 주전으로 쓸 만한 팀이 없습니다'); return; }
-    $.UI.modal({ title: `${$.UI.esc(p.name)} 임대 보내기`, body: `<p class="cr-dim">출전 시간을 얻으면 성장이 빨라집니다. 임대 기간에는 우리 팀에서 쓸 수 없고, 연봉은 임대 팀이 부담합니다.</p>
-      <label class="rg-row"><span>기간</span><select class="ch-sort ln-term">${T.map(([v, l]: any) => `<option value="${v}">${$.UI.esc(l)}</option>`).join('')}</select></label>
-      <div class="ln-list">${L.map((x: any, i: any) => { const [c, cls] = this.chance(x.d); return `<label class="ln-row"><input type="radio" name="ln" value="${x.t.id}" ${i ? '' : 'checked'}>${$.G.team(x.t, 'xs')}<b>${$.UI.esc(x.t.name)}</b><small>${x.t.league} · ${$.G.ROLE_KO[p.role]} 주전 ${x.ovr ? 'OVR ' + x.ovr : '없음'} (이 선수 ${p.ovr})</small><em class="ln-c ${cls}">${c}</em></label>`; }).join('')}</div>`,
-      actions: [{ label: '취소' }, { label: '임대 보내기', primary: true, onClick: (back: any) => { const to = ($.$('input[name="ln"]:checked', back) || {}).value, until = $.$('.ln-term', back).value; if (to) this.send(p, to, until); done && done(); } }] });
+    openLoan(p, this, L, T, (to: string, until: string) => { this.send(p, to, until); done && done(); });
   },
   send(p: any, to: any, until: any) {
     const t = $.App.db.teams.find((x: any) => x.id === to), my = $.Roster.team();
@@ -588,8 +584,6 @@ export function install2() {
     // 표시용 계약 만료일을 실제 계약에 맞춘다 (로스터를 다 짠 뒤: 2군 생성 선수는 계약 동기화 뒤에 들어와, 연장됐는데도 만료일이 지난 것처럼 보이고 이적료를 요구했다 — 베타 제보)
     try { const M = $.Contract.st().contracts || {}; $.App.db.teams.forEach((t: any) => [...t.players, ...(t.cl || []), ...(t.academy || [])].forEach((p: any) => { const c = M[p.id]; if (c && c.end && !p.free) p.contractEnd = c.end; })); } catch (e: any) { console.warn('[contract sync]', e); } };
   }
-  const btn = $.Squad.buttons.bind($.Squad); $.Squad.buttons = (p: any) => btn(p) + (Loan.can(p) ? `<button class="btn-ghost btn-sm" data-loan="${p.id}">임대</button>` : '');
-  const bind = $.Squad.bind.bind($.Squad); $.Squad.bind = (box: any, done: any) => { bind(box, done); $.$$('[data-loan]', box).forEach((b: any) => b.onclick = (e: any) => { e.stopPropagation(); const t = $.Squad.team(), p = [...t.players, ...t.cl, ...t.academy].find((x: any) => x.id === b.dataset.loan); if (p) Loan.ask(p, done); }); };
 })();
 $.Engine.on((today: any) => { try { Loan.day(today); } catch (e: any) { console.warn('[loan]', e); } });
 }
