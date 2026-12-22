@@ -27,10 +27,10 @@ export const style = part({
     Taliyah: { pick: .7, early: .6 }, Sylas: { fight: .8, pick: .6 }, Corki: { late: .8, poke: .7 }, Lulu: { peel: 1, late: .6 }, Braum: { peel: 1, engage: .5 },
   },
   cache: {},
-  of(c: any) {
+  of(c: string) {
     if (this.cache[c]) return this.cache[c];
     const ch = $.Champions.byId[c] || { roles: [] }, s = Object.fromEntries(Object.keys(this.DIMS).map((k: any) => [k, 0]));
-    (ch.roles || []).forEach((r: any) => Object.entries(this.ROLE_W[r] || {}).forEach(([k, v]: any) => { s[k] = Math.max(s[k], v); }));
+    (ch.roles || []).forEach((r: string) => Object.entries(this.ROLE_W[r] || {}).forEach(([k, v]: any) => { s[k] = Math.max(s[k], v); }));
     Object.assign(s, this.FIX[c] || {});
     // 실데이터: 짧은 경기(27분 미만) 승률과 긴 경기(33분 이상) 승률 차이로 초반/후반 성향을 보정
     if (typeof $.Stats !== 'undefined' && $.Stats.of(c) && $.Stats.of(c).g >= 15) {
@@ -39,16 +39,16 @@ export const style = part({
       s.real = true;
     }
     const roles = ch.roles || [];
-    s.front = roles.some((r: any) => ['TANK', 'VANGUARD', 'WARDEN', 'JUGGERNAUT'].includes(r)) ? 1 : 0;
+    s.front = roles.some((r: string) => ['TANK', 'VANGUARD', 'WARDEN', 'JUGGERNAUT'].includes(r)) ? 1 : 0;
     s.ap = ch.damageType === 'MAGIC_DAMAGE' ? 1 : ch.damageType === 'MIXED_DAMAGE' ? .5 : 0;
     s.ranged = ch.attackType === 'RANGED' ? 1 : 0;
     return (this.cache[c] = s);
   },
   // 조합 성향: 다섯 챔피언 평균 (이니시·보호는 가장 강한 챔피언 기준을 섞는다)
-  comp(cs: any) {
-    const list = cs.filter(Boolean).map((c: any) => this.of(c)), n = list.length || 1, o: Dict = {};
-    Object.keys(this.DIMS).forEach((k: any) => { const avg = list.reduce((a: any, s: any) => a + s[k], 0) / n, mx = Math.max(0, ...list.map((s: any) => s[k])); (o as Dict)[k] = ['engage', 'peel'].includes(k) ? avg * .5 + mx * .5 : avg; });
-    o.front = list.reduce((a: any, s: any) => a + s.front, 0); o.ap = list.reduce((a: any, s: any) => a + s.ap, 0) / n; o.n = list.length;
+  comp(cs: string[]) {
+    const list = cs.filter(Boolean).map((c: string) => this.of(c)), n = list.length || 1, o: Dict = {};
+    Object.keys(this.DIMS).forEach((k) => { const avg = list.reduce((a: number, s: any) => a + s[k], 0) / n, mx = Math.max(0, ...list.map((s: any) => s[k])); (o as Dict)[k] = ['engage', 'peel'].includes(k) ? avg * .5 + mx * .5 : avg; });
+    o.front = list.reduce((a: number, s: any) => a + s.front, 0); o.ap = list.reduce((a: number, s: any) => a + s.ap, 0) / n; o.n = list.length;
     return o;
   },
 });

@@ -1,5 +1,6 @@
 // 레거시 모드 (3.0.0 BETA): 과거 시즌부터 시작하는 커리어. 설계 docs/legacy-rebuild-design.md
 //   게임 모듈을 감싸지 않는다. 모듈이 묻는 것에 답만 한다: 자료(source) · 그해 규칙(../rules) · 실제 선수 시간표(timeline) · 국제대회 방식(intl)
+import type { Team } from '../types/game';
 import type { Dict } from '../engine/types';
 import * as intl from './intl';
 import * as mode from './mode';
@@ -16,9 +17,9 @@ export function link(env: Env) { $ = env; [intl, mode, source, timeline].forEach
 /** 새 커리어 상태에 넣을 값 */
 export const startState = (): Dict => mode.legacyYear() ? { legacy: { start: mode.legacyYear() } } : {};
 /** 첫날 메시지 · 기사 */
-export function welcome(manager: any, team: any): void {
+export function welcome(manager: any, team: Team): void {
   const Y = mode.legacyYear(), S = mode.scenario(); if (!S || !team) return;
-  const mine = team.id === S.team, rec = ($.App.db.teams.find((t: any) => t.id === S.team) || {}).name || S.teamName;
+  const mine = team.id === S.team, rec = ($.App.db.teams.find((t) => t.id === S.team) || {}).name || S.teamName;
   $.Inbox.push({ from: { name: '구단주', role: 'board' }, subject: `레거시 모드 ${Y}: 시즌이 시작됩니다`,
     body: `${Y}년 1월, 실제 선수와 실제 일정으로 시즌이 시작됩니다. 신인은 실제 데뷔 날 실제 팀으로 들어오고, 챔피언은 실제 출시일에 나옵니다.\n\n${mine ? '이 팀은 레거시 추천 팀입니다.' : `${Y} 시즌의 레거시 추천 팀은 ${rec}입니다.`} ${S.why}` });
   $.Market.post(`[레거시 ${Y}] ${team.name}, ${manager && manager.name ? manager.name + ' 감독 체제로 ' : ''}${Y} 시즌 출발`, `실제 ${Y}년 선수단 그대로 새 시즌에 들어갑니다.`, null);

@@ -1,5 +1,6 @@
 // 실제 선수들의 시간표: 신인은 실제 데뷔 날 실제 팀으로, 이적은 월즈 뒤 실제 다음 시즌 팀으로, 은퇴는 실제 마지막 해에
 //   챔피언은 실제 출시일 3주 뒤부터 대회에서 고를 수 있다
+import type { Player, Team } from '../types/game';
 import type { Dict } from '../engine/types';
 import { legacyYear } from './mode';
 import { past } from './source';
@@ -10,7 +11,7 @@ export const ENV = ['App', 'Attributes', 'Clock', 'Contract', 'Data', 'G', 'Iden
 export function link(env: Env) { $ = env; }
 
 const seasonEnd = (y: number) => `${y}-11-16`;
-const deal = (p: any, t: any): Dict | null => { try { return $.Market.deal(p, t, 1, 'fa'); } catch { return null; } };
+const deal = (p: Player, t: Team): Dict | null => { try { return $.Market.deal(p, t, 1, 'fa'); } catch { return null; } };
 
 // ---------- 신인 ----------
 function makeDebut(d: Dict, today: string): Dict {
@@ -32,7 +33,7 @@ export function debuts(today: string): void {
   $.Squad.apply();   // 먼저 FA 명단에 넣고(addRookies), 실제 데뷔 팀과 계약한다
   const my = $.App.state.teamId, mine: any[] = [], big: any[] = [];
   due.forEach(d => {
-    const t = d.team && $.App.db.teams.find((x: any) => x.id === d.team), h = $.Player.find(d.id); if (!t || !h) return;
+    const t = d.team && $.App.db.teams.find((x) => x.id === d.team), h = $.Player.find(d.id); if (!t || !h) return;
     const c = deal(h.p, t);
     $.Contract.put(d.id, { ...(c || {}), salary: (c && c.salary) || .5, end: seasonEnd(+d.join.slice(0, 4) + (d.lvl === 'first' ? 1 : 2)), option: null }, 'sign');
     $.Contract.st().moves[d.id] = d.lvl === 'cl' ? t.id + ':cl' : t.id;
@@ -59,7 +60,7 @@ export function realMoves(ny: number): void {
     const dest: string | undefined = M[String(ny)]; if (!dest) return;
     const h = $.Player.find(id); if (!h || h.t.id === my || $.Life.gone(id) || h.p.role === 'COACH') return;
     const cl = dest.endsWith(':cl'), tid = cl ? dest.slice(0, -3) : dest; if (tid === my) return;
-    const t = $.App.db.teams.find((x: any) => x.id === tid); if (!t) return;
+    const t = $.App.db.teams.find((x) => x.id === tid); if (!t) return;
     const c = C.of(h.p, h.t) || {};
     if (h.t.id === tid) { if (!c.end || c.end < end) C.put(id, { ...c, end }, 'renew'); if (!cl && h.p.level === 'cl') C.st().moves[id] = tid; return; }
     const o = deal(h.p, t);
@@ -73,7 +74,7 @@ export function realMoves(ny: number): void {
 
 // ---------- 은퇴 ----------
 /** 실제 마지막 해의 시즌 결산에서 은퇴 (1). 기록이 이어지는 선수는 그때까지 은퇴하지 않는다 (0). 게임 규칙대로면 null */
-export function realRetire(p: any, today: string): number | null {
+export function realRetire(p: Player, today: string): number | null {
   if (!legacyYear()) return null;
   const y = +today.slice(0, 4), last = past.last[p.id];
   if (last != null) return y >= last ? 1 : 0;
