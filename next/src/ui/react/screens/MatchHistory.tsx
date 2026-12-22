@@ -10,7 +10,7 @@ export function MatchHistory({ match }: { match: Game }) {
     <div className="cr-page">
       <PageHead title={<>경기 기록 <small>{t.name}</small></>}
         sub={years.length > 1 ? (list.length ? '' : hint) : `${season} 시즌${list.length ? '' : ` · ${hint}`}`}
-        below={years.length > 1 && <Seg className="mh-season" data="s" style={{ marginTop: 8 }} items={years.map((y: string) => [y, `${y} 시즌`])} value={season} onPick={y => { match.hSeason = y; redraw(); }} />}>
+        below={years.length > 1 && <>{' '}<Seg className="mh-season" data="s" style={{ marginTop: 8 }} items={years.map((y: string) => [y, `${y} 시즌`])} value={season} onPick={y => { match.hSeason = y; redraw(); }} /></>}>
         <HeadStats items={[['경기', `${rec.w}승 ${rec.l}패`], ['세트', `${sets.w}-${sets.l}`], ['승률', list.length ? percent(rec.w / list.length) : '-']]} />
       </PageHead>
       {Object.entries(byEvent).map(([id, ms]: [string, Game]) => {

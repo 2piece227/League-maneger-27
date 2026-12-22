@@ -2,6 +2,7 @@
 //   Training.daily를 감싸는 away.js · Cond를 감싸는 fantasy · online-match는 그 파일을 옮길 때 편다. practice의 SoloQ · Mastery 감싸기는 install4에서 그대로
 //   training의 매일 처리는 옛 코드처럼 DOMContentLoaded 때 등록한다 (등록 순서 = 하루 처리 순서)
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import { openPracticePicker, showPersonalTraining, showScrims } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
 let $: any = {};
@@ -258,92 +259,35 @@ export const Training: Dict = {
   teamPow(t: any) { return t && t.id === $.App.state.teamId && !$.App.state.unemployed ? (this.st().tw - 6) * .15 : 0; },
 
   // ---------- 팀 훈련 일정 ----------
-  async schedule(el: any) {
-    await $.Portal.ready;
-    const s = this.plan(), keys = Object.keys(this.ACT);
-    const count: Dict = {}; s.grid.flat().forEach((a: any) => count[a] = (count[a] || 0) + 1);
-    el.innerHTML = `
-      <div class="cr-page">
-        <div class="card rs-head">
-          <div class="rs-title"><h2>팀 훈련 일정</h2><span>칸을 누르면 활동이 바뀝니다 · 매일 그날 요일의 계획대로 컨디션 · 팀워크 · 피로가 움직입니다</span></div>
-          <select class="ch-sort tr-preset">${Object.entries(this.PRESETS).map(([k, p]: any) => `<option value="${k}" ${s.preset === k ? 'selected' : ''}>${p.label}</option>`).join('')}</select>
-        </div>
-        <div class="card tr-wrap">
-          <div class="tr-grid">
-            <div></div>${this.DAYS.map((d: any) => `<div class="tr-day">${d}</div>`).join('')}
-            ${this.SLOTS.map((sl: any, i: any) => `<div class="tr-slot">${sl}</div>${s.grid.map((day: any, j: any) => { const a = day[i], [l, c] = this.ACT[a]; return `<button class="tr-cell" data-d="${j}" data-s="${i}" style="--c:${c}">${l}</button>`; }).join('')}`).join('')}
-          </div>
-        </div>
-        <div class="cr-grid">
-          <div class="card"><div class="card-head"><h3>주간 비중</h3></div>
-            ${keys.map((k: any) => { const v = Math.round((count[k] || 0) / 21 * 100); return `<div class="cr-meter"><span><i class="tr-dot" style="background:${this.ACT[k][1]}"></i>${this.ACT[k][0]}</span><div class="cr-bar"><i style="width:${v}%;background:${this.ACT[k][1]}"></i></div><b class="num">${count[k] || 0}</b></div>`; }).join('')}
-          </div>
-          ${(() => { const F = this.st(), w = this.weekFx(s.grid), sg = (v: any) => (v > 0 ? '▲' : v < 0 ? '▼' : '–') + ' ' + Math.abs(v).toFixed(1);
-            return `<div class="card"><div class="card-head"><h3>지금 상태 · 이 계획의 한 주</h3></div>
-            ${$.Career.meter('팀워크', Math.round(F.tw * 10))}<p class="tr-fx">${(() => { const d = Math.round(w.tw * 100) / 10; return d >= .1 ? `이 계획이면 한 주에 약 ${d} 오릅니다.` : d <= -.1 ? `이 계획이면 한 주에 약 ${-d} 떨어집니다.` : '이 계획이면 지금 수준을 유지합니다.'; })()} 스크림과 리뷰로 오르고, 안 하면 조금씩 떨어집니다. 60을 넘으면 경기에서 다른 팀보다 손발이 잘 맞습니다.</p>
-            ${$.Career.meter('피로', Math.round(F.fat), 'inv')}<p class="tr-fx">${w.fat <= -F.fat ? '쉬는 날이 넉넉해 한 주면 피로가 거의 풀립니다.' : w.fat < 0 ? `이 계획이면 한 주에 약 ${Math.round(-w.fat)} 줄어듭니다.` : `이 계획이면 한 주에 약 ${Math.round(w.fat)} 쌓입니다.`} 60을 넘으면 매일 선수 컨디션이 깎이고, 25 아래면 조금씩 오릅니다.</p>
-            <p class="tr-fx">휴식은 컨디션을 회복하고, 미팅은 선수 사기를 올리고, 솔랭은 개인 훈련에서 정한 연습 챔피언 숙련도를 올립니다.</p></div>`; })()}
-        </div>
-      </div>`;
-    $.$('.tr-preset', el).onchange = (e: any) => { s.preset = e.target.value; s.touched = true; s.grid = this.PRESETS[s.preset].grid.map((r: any) => r.split(',')); this.schedule(el); };
-    $.$('.tr-grid', el).onclick = (e: any) => {
-      const c = e.target.closest('.tr-cell'); if (!c) return;
-      const row = s.grid[+c.dataset.d], i = +c.dataset.s;
-      row[i] = keys[(keys.indexOf(row[i]) + 1) % keys.length]; s.touched = true;
-      this.schedule(el);
-    };
-  },
 
   // ---------- 개인 훈련 ----------
   FOCUS: [['lane', '라인전'], ['macro', '운영·시야'], ['teamfight', '한타'], ['mechanics', '피지컬'], ['champ', '챔피언 연습'], ['mental', '멘탈 관리']],
   INT: [['low', '가볍게'], ['mid', '보통'], ['high', '강하게']],
 
-  scrimState(s: any) {
-    if (!s.status) return '<span class="ot-st seeking">답변 대기</span>';
-    if (s.status === 'declined') return '<span class="ot-st stable">거절됨</span>';
-    if (s.status === 'cancelled') return '<span class="ot-st stable">취소됨 (공식전)</span>';
-    if (s.result) return `<span class="ot-st mine">결과 ${s.result}</span>`;
-    return `<span class="ot-st vacant">${$.Fmt.dayLabel(s.on)} 확정${s.on === this.today() ? ' · 오늘' : ''}</span>`;
-  },
 
   // ---------- 스크림 ----------
-  async scrims(el: any) {
-    await $.Portal.ready;
-    const t = $.Roster.team(), booked = ($.App.state.scrims ||= []);
-    const others = $.App.db.teams.filter((x: any) => x.id !== t.id && x.league === t.league);
-    const intl = $.App.db.teams.filter((x: any) => x.league !== t.league).sort((a: any, b: any) => (b.rep || 0) - (a.rep || 0)).slice(0, 4);
-    const avail = (x: any) => $.G.rand(x.id, 'scrim:' + this.today()) > .35;
-    const row = (x: any) => {
-      const b = booked.find((s: any) => s.team === x.id && (!s.status || (s.status === 'accepted' && !s.result)));
-      return `<div class="sm-row">${$.G.team(x, 'sm')}<div><b>${$.UI.esc(x.name)}</b><span>${x.league} · ${$.UI.stars(x.rep || 2)}</span></div>
-        <span class="sm-av ${avail(x) ? 'ok' : 'no'}">${avail(x) ? '이번 주 가능' : '일정 꽉 참'}</span>
-        <button class="btn-ghost sm-btn" data-t="${x.id}" ${!avail(x) || b ? 'disabled' : ''}>${b ? '신청함' : '신청'}</button></div>`;
-    };
-    el.innerHTML = `
-      <div class="cr-page">
-        ${$.Career.head('스크림', '날짜와 판수를 정해 신청합니다. 상대가 수락하면 그날 계속 버튼이 "스크림으로"가 되고, 실제 경기처럼 밴픽 → 전술 → 관전으로 치릅니다. 공식 기록에는 남지 않습니다.')}
-        ${$.Scrim.today() ? `<div class="card nx-draft"><span>오늘 ${$.UI.esc($.Sim.josa($.Schedule.team($.Scrim.today().team).name, '과', '와'))} 스크림이 있습니다.</span><button class="btn-primary sm-go">스크림 시작</button></div>` : ''}
-        <div class="cr-grid">
-          <div class="card"><div class="card-head"><h3>같은 리그 팀</h3></div>${others.map(row).join('')}</div>
-          <div class="card"><div class="card-head"><h3>해외 팀 (온라인·부트캠프)</h3></div>${intl.map(row).join('')}
-            <h4 class="sv-h">신청한 스크림</h4>
-            ${booked.length ? booked.slice().reverse().slice(0, 12).map((s: any) => { const x = $.Schedule.team(s.team); return `<div class="sm-row">${$.G.team(x, 'xs')}<div><b>${$.UI.esc(x.name)}</b><span>${s.on ? $.Fmt.dayLabel(s.on) : s.date.replace(/-/g, '.')} · ${s.incoming ? '요청받음' : '신청'} · ${s.sets}판</span></div>${this.scrimState(s)}</div>`; }).join('') : '<p class="ms-none">아직 신청한 스크림이 없습니다.</p>'}
-          </div>
-        </div>
-      </div>`;
-    const go = el.querySelector('.sm-go'); if (go) go.onclick = () => $.Scrim.go();
-    el.querySelector('.cr-grid').onclick = (e: any) => {
-      const b = e.target.closest('.sm-btn'); if (!b || b.disabled) return;
-      const x = $.Schedule.team(b.dataset.t), days = $.Scrim.days(x.id);
-      if (!days.length) { $.UI.toast('앞으로 7일 안에 양 팀 모두 비는 날이 없습니다'); return; }
-      $.UI.modal({ title: `${x.name} 스크림 신청`, body: `<label class="rg-row"><span>날짜</span><select class="ch-sort sm-day">${days.map((d: any) => `<option value="${d}">${$.Fmt.dayLabel(d)}</option>`).join('')}</select></label>
-        <label class="rg-row"><span>판수</span><select class="ch-sort sm-sets"><option value="3">3판</option><option value="5">5판</option><option value="2">2판</option></select></label><p class="cr-dim">공식전이 있는 날은 고를 수 없습니다.</p>`,
-        actions: [{ label: '취소' }, { label: '신청', primary: true, onClick: () => {
-          const on = (document.querySelector('.sm-day') as any)!.value, sets = +(document.querySelector('.sm-sets') as any)!.value;
-          booked.push({ id: 's' + Date.now().toString(36), team: x.id, date: this.today(), on, sets }); $.UI.toast('스크림을 신청했습니다'); this.scrims(el);
-        } }] });
-    };
+  // 화면: ui/react/screens/Training.tsx (팀 훈련 · 개인 훈련 · 스크림)
+  scrimData() {
+    const t = $.Roster.team(), booked = ($.App.state.scrims ||= []), today = $.Clock.today();
+    return { booked, home: $.App.db.teams.filter((x: any) => x.id !== t.id && x.league === t.league),
+      abroad: $.App.db.teams.filter((x: any) => x.league !== t.league).sort((a: any, b: any) => (b.rep || 0) - (a.rep || 0)).slice(0, 4),
+      free: (x: any) => $.G.rand(x.id, 'scrim:' + today) > .35,
+      asked: (x: any) => booked.some((s: any) => s.team === x.id && (!s.status || (s.status === 'accepted' && !s.result))) };
   },
+  async scrims(el: any) { await $.Portal.ready; showScrims(el, this); },
+  askScrim(x: any, done: () => void) {
+    const days = $.Scrim.days(x.id);
+    if (!days.length) { $.UI.toast('앞으로 7일 안에 양 팀 모두 비는 날이 없습니다'); return; }
+    $.UI.modal({ title: `${x.name} 스크림 신청`, body: `<label class="rg-row"><span>날짜</span><select class="ch-sort sm-day">${days.map((d: any) => `<option value="${d}">${$.Fmt.dayLabel(d)}</option>`).join('')}</select></label>
+        <label class="rg-row"><span>판수</span><select class="ch-sort sm-sets"><option value="3">3판</option><option value="5">5판</option><option value="2">2판</option></select></label><p class="cr-dim">공식전이 있는 날은 고를 수 없습니다.</p>`,
+      actions: [{ label: '취소' }, { label: '신청', primary: true, onClick: () => {
+        const on = (document.querySelector('.sm-day') as any)!.value, sets = +(document.querySelector('.sm-sets') as any)!.value;
+        ($.App.state.scrims ||= []).push({ id: 's' + Date.now().toString(36), team: x.id, date: $.Clock.today(), on, sets }); $.UI.toast('스크림을 신청했습니다'); done();
+      } }] });
+  },
+  // 선수의 개인 훈련 (없으면 처음 값을 정해 둔다)
+  goal(p: any) { return (($.App.state.individual ||= {})[p.id] ||= { focus: this.FOCUS[Math.floor($.G.rand(p.id, 'fc') * 4)][0], int: 'mid' }); },
+  async individual(el: any) { await Promise.all([$.Portal.ready, $.Mastery.load(), $.Champions.load()]); showPersonalTraining(el, this); },
 };
 
 // ---------- js/practice.js ----------
@@ -357,23 +301,11 @@ export const Practice: Dict = {
     if (!e) return { m: 0, next: 0, days: null, per };
     return { m: e.m, next: e.next || 0, days: e.m >= $.MasteryModel.MAX ? 0 : Math.max(1, Math.ceil((e.need || 0) / Math.max(.01, per))), per };
   },
-  // 챔피언 고르기 창: 포지션 챔피언 → 나머지, 검색
+  // 챔피언 고르기 창
   pick(p: any, done: any) {
-    const cur = ($.SoloQ.practice()[p.id] || {}).c, mine = Object.fromEntries($.Mastery.pool(p.id).map((e: any) => [e.c, e.m]));
-    const list = $.Champions.list.slice().sort((a: any, b: any) => (b.positions.includes(p.role) - a.positions.includes(p.role)) || (mine[b.id] || 0) - (mine[a.id] || 0) || a.name.localeCompare(b.name, 'ko'));
-    const cell = (c: any) => `<button class="pc2-ch ${c.id === cur ? 'on' : ''} ${c.positions.includes(p.role) ? '' : 'off'}" data-c="${c.id}" data-n="${$.UI.esc(c.name)} ${$.UI.esc(c.nameEn || '')}"><img src="${c.icon}" alt="" loading="lazy"><b>${$.UI.esc(c.name)}</b>${mine[c.id] ? `<i class="${$.Mastery.tier(mine[c.id])}">${mine[c.id]}</i>` : ''}</button>`;
-    $.UI.modal({ title: `${p.name} 연습 챔피언`, body: `<input class="ch-search pc2-q" type="search" placeholder="챔피언 검색"><p class="cr-dim pc2-note">${$.G.ROLE_KO[p.role] || ''} 챔피언이 먼저 나옵니다. 다른 포지션 챔피언도 연습할 수 있습니다. 숫자는 지금 숙련도.</p><div class="pc2-grid">${list.map(cell).join('')}</div>`,
-      actions: [{ label: '닫기' }, ...(cur ? [{ label: '연습 그만두기', onClick: () => { $.SoloQ.setPractice(p.id, null); done && done(); } }] : [])] });
-    const root = document.querySelector('#modal-root') || document;
-    const q = root.querySelector('.pc2-q'); if (q) { (q as any).oninput = () => { const v = (q as any).value.trim().toLowerCase(); root.querySelectorAll('.pc2-ch').forEach((b: any) => { b.style.display = !v || b.dataset.n.toLowerCase().includes(v) ? '' : 'none'; }); }; setTimeout(() => (q as any).focus(), 50); }
-    root.querySelectorAll('.pc2-ch').forEach((b: any) => b.onclick = () => { $.SoloQ.setPractice(p.id, b.dataset.c); $.UI.toast(`${p.name} — ${$.Champions.byId[b.dataset.c].name} 연습을 시작합니다 (내일부터)`); (document.querySelectorAll('#modal-root .modal-foot button')[0] as any)?.click(); done && done(); });
-  },
-  // 연습 챔피언 칸 (아이콘 · 숙련도 · 진행)
-  slot(p: any) {
-    const x = $.SoloQ.practice()[p.id], c = x && $.Champions.byId[x.c];
-    if (!c) return `<button class="pc2-slot empty" data-pick="${p.id}"><i>＋</i><span>연습 챔피언 정하기</span></button>`;
-    const I = this.info(p.id, x.c);
-    return `<button class="pc2-slot" data-pick="${p.id}"><img src="${c.icon}" alt=""><div><b>${$.UI.esc(c.name)} <i class="${$.Mastery.tier(I.m)}">${I.m}</i></b><div class="pc2-prog"><i style="width:${Math.round(I.next * 100)}%"></i></div><small>${x.from >= $.Clock.today() ? '내일부터 연습' : I.m >= $.MasteryModel.MAX ? '최고 숙련도' : `다음 단계까지 약 ${I.days}일${this.focus(p.id) ? ' · 집중 연습' : ''}`}</small></div></button>`;
+    const cur = $.SoloQ.practice()[p.id], set = (c: any) => { $.SoloQ.setPractice(p.id, c); done && done(); };
+    const choose = (c: any) => { $.UI.toast(`${p.name} — ${$.Champions.byId[c].name} 연습을 시작합니다 (내일부터)`); set(c); };
+    openPracticePicker(p, choose, [{ label: '닫기' }, ...(cur ? [{ label: '연습 그만두기', onClick: () => set(null) }] : [])]);
   },
 };
 
@@ -423,60 +355,7 @@ export function install4() {
     }); });
   };
 
-  // ---------- 개인 훈련 화면 ----------
-  Training.individual = async function (el: any) {
-    await Promise.all([$.Portal.ready, $.Mastery.load(), $.Champions.load()]);
-    const t = $.Roster.team(), s = ($.App.state.individual ||= {}), auto = this.plan().auto;
-    const ps = t.players.filter((p: any) => p.role !== 'COACH');
-    el.innerHTML = `
-      <div class="cr-page pc2">
-        <div class="card tr2-head"><div><h2>개인 훈련</h2><span>집중 분야 · 강도 · 연습 챔피언을 선수마다 정합니다. 연습 챔피언은 바꿀 때까지 계속 솔랭에서 연습합니다.</span></div>
-          <button class="tr2-auto ${auto ? 'on' : ''}"><i></i>코치에게 맡기기</button></div>
-        ${auto ? '<p class="pc2-auto">코치가 매주 월요일 선수별로 가장 약한 분야를 집중 훈련하고 컨디션에 맞춰 강도를 정합니다. 연습 챔피언은 직접 정할 수 있습니다.</p>' : ''}
-        <div class="pc2-cards">${ps.map((p: any) => {
-          const cur = s[p.id] ||= { focus: this.FOCUS[Math.floor($.G.rand(p.id, 'fc') * 4)][0], int: 'mid' }, st = $.Roster.status(p);
-          return `<div class="card pc2-card" data-id="${p.id}">
-            <div class="pc2-who">${$.G.face(p, 'pl-ph')}<div><b>${$.G.ovr(p)}${$.UI.esc(p.name)}</b><span>${$.G.pos(p.role)}${typeof $.Away !== 'undefined' ? $.Away.tag(p) : ''}</span></div><div class="pc2-cond"><small>컨디션</small><b class="${st.condition < 40 ? 'neg' : ''}">${st.condition}</b></div></div>
-            <div class="pc2-row"><span>집중 분야</span><div class="pc2-chips ${auto ? 'dis' : ''}">${this.FOCUS.map(([v, l]: any) => `<button data-k="focus" data-v="${v}" class="${cur.focus === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-            <div class="pc2-row"><span>강도</span><div class="seg pc2-int ${auto ? 'dis' : ''}">${this.INT.map(([v, l]: any) => `<button data-k="int" data-v="${v}" class="${cur.int === v ? 'on' : ''}">${l}</button>`).join('')}</div><small class="pc2-intnote">${cur.int === 'high' ? '성장 ↑ · 컨디션 매일 조금 ↓' : cur.int === 'low' ? '컨디션 회복 · 성장 ↓' : ''}</small></div>
-            <div class="pc2-row"><span>연습 챔피언</span>${Practice.slot(p)}</div>
-          </div>`; }).join('')}</div>
-      </div>`;
-    $.$('.tr2-auto', el).onclick = () => { const S = this.plan(); S.auto = !S.auto; if (S.auto) { S.preset = null; S.touched = false; this.plan(); this.autoInd(); } this.individual(el); };
-    el.querySelector('.pc2-cards').onclick = (e: any) => {
-      const pk = e.target.closest('[data-pick]'); if (pk) { const h = $.Player.find(pk.dataset.pick); if (h) Practice.pick(h.p, () => this.individual(el)); return; }
-      const b = e.target.closest('button[data-k]'); if (!b) return;
-      const S = this.plan(); if (S.auto) { S.auto = false; $.UI.toast('직접 바꿔서 코치 맡기기를 껐습니다'); }
-      const id = b.closest('.pc2-card').dataset.id; s[id][b.dataset.k] = b.dataset.v; this.individual(el);
-    };
-  };
 
-  // ---------- 솔랭 순위: 위에 우리 선수 줄 · 연습 지시는 같은 고르기 창 ----------
-  const render = $.SoloQ.render.bind($.SoloQ);
-  $.SoloQ.render = async function (el: any) {
-    await render(el);
-    const { ladder, team } = this.cache || this.build(), main = el.querySelector('.sq-main'); if (!main) return;
-    const ps = team.players.filter((p: any) => p.role !== 'COACH');
-    const strip = document.createElement('div'); strip.className = 'sq2-mine';
-    strip.innerHTML = ps.map((p: any) => { const a = ladder.find((x: any) => x.player && x.player.id === p.id); return `<div class="card sq2-p ${a ? '' : 'out'}" data-acc="${a ? a.id : ''}">
-        <div class="sq2-top">${$.G.face(p, 'pl-ph')}<div><b>${$.UI.esc(p.name)}</b><span>${$.G.pos(p.role)}</span></div><div class="sq2-rank">${a ? `<b>${a.rank}</b><small>위</small>` : '<small>100위 밖</small>'}</div></div>
-        <div class="sq2-mid">${a ? `<span>${a.lpNow.toLocaleString()} LP</span><em class="${a.delta > 0 ? 'pos' : a.delta < 0 ? 'neg' : ''}">${a.delta > 0 ? '▲' + a.delta : a.delta < 0 ? '▼' + -a.delta : '–'}</em><span>${this.wr(a)}%</span>` : '<span>최근 판수가 적습니다</span>'}</div>
-        ${Practice.slot(p)}</div>`; }).join('');
-    main.insertBefore(strip, main.children[1] || null);
-    strip.onclick = (e: any) => {
-      const pk = e.target.closest('[data-pick]'); if (pk) { const h = $.Player.find(pk.dataset.pick); if (h) Practice.pick(h.p, () => { this.cache = null; this.render(el); }); return; }
-      const c = e.target.closest('.sq2-p'); if (c && c.dataset.acc) { this.selId = c.dataset.acc; this.drawTable(el); this.drawDetail(el); }
-    };
-  };
-  // 상세의 연습 지시 칸 → 고르기 창
-  const dd = $.SoloQ.drawDetail.bind($.SoloQ);
-  $.SoloQ.drawDetail = function (el: any) {
-    dd(el);
-    const box = el.querySelector('.sq-detail'), sel = box && box.querySelector('.sq-prac-sel'); if (!sel) return;
-    const a = this.cache.ladder.find((x: any) => x.id === this.selId); if (!a || !a.player) return;
-    const wrap = sel.closest('.sq-box'); wrap.innerHTML = `<div class="sq-box-head"><b>연습 챔피언</b><small>바꿀 때까지 솔랭에서 계속 연습합니다</small></div>${Practice.slot(a.player)}`;
-    wrap.querySelector('[data-pick]').onclick = () => Practice.pick(a.player, () => { this.cache = null; this.render(el); });
-  };
 })();
 
 }

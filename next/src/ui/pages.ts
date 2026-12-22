@@ -1,5 +1,6 @@
 // 게임 화면 (3.0.0 10단계): 관리 기록 · 밴픽 · 전술 · 중계 · 라커룸 · 훈련 · 시상 포스터 · 계약 · 행사 · 메타 · 투표
 //   1차 옮김 (tools/port/screens.py가 만듦): 옛 파일 본문을 그대로 installN() 안에 (전역은 $.이름). 옛 파일 자리에서 불러 계산 시점 · 순서가 같다
+import { showContracts, showTeamTraining } from './react';
 import type { Dict } from '../engine/types';
 import { flags, flatSeries } from '../game/flags';
 import { seriesAfter } from '../game/season';
@@ -2184,7 +2185,7 @@ export function install6() {
   const daily = T.daily.bind(T);
   T.daily = function (today: any) { const s = this.plan(); if (s.auto && this.dayIdx(today) === 0) this.autoInd(); return daily(today); };
 
-  // ---------- 팀 훈련 화면 ----------
+  // ---------- 팀 훈련 화면: ui/react/screens/Training.tsx ----------
   T.brush = 'scrim';
   T.weekInfo = function () {
     const today = $.Clock.today(), mon = $.Store.addDays(today, -this.dayIdx(today)), my = $.App.state.teamId;
@@ -2194,53 +2195,7 @@ export function install6() {
       return { day, today: day === today, tag: m ? `vs ${($.Schedule.opponent(m, my) || {}).short || '?'}` : ev ? '일정' : sc ? `스크림 ${($.Schedule.team(sc.team) || {}).short || ''}` : '', kind: m ? 'match' : ev ? 'ev' : sc ? 'scrim' : '' };
     });
   };
-  T.schedule = async function (el: any) {
-    await $.Portal.ready;
-    const s = this.plan(), keys = Object.keys(this.ACT), F = this.st(), w = this.weekFx(s.grid), W = this.weekInfo();
-    const count: Dict = {}; s.grid.flat().forEach((a: any) => count[a] = (count[a] || 0) + 1);
-    const delta = (v: any, unit: any = '') => v > .05 ? `<em class="pos">▲ ${v.toFixed(1)}${unit}</em>` : v < -.05 ? `<em class="neg">▼ ${(-v).toFixed(1)}${unit}</em>` : '<em>–</em>';
-    el.innerHTML = `
-      <div class="cr-page tr2">
-        <div class="card tr2-head">
-          <div><h2>팀 훈련</h2><span>${s.auto ? `코치가 맡고 있습니다 · ${$.UI.esc(s.why || '')}` : '활동을 고른 뒤 칸을 눌러 칠하세요 · 매일 그날 요일 계획대로 효과가 납니다'}</span></div>
-          <div class="tr2-tools">
-            <select class="ch-sort tr-preset" ${s.auto ? 'disabled' : ''}>${Object.entries(this.PRESETS).map(([k, p]: any) => `<option value="${k}" ${s.preset === k ? 'selected' : ''}>${p.label}</option>`).join('')}</select>
-            <button class="tr2-auto ${s.auto ? 'on' : ''}"><i></i>코치에게 맡기기</button>
-          </div>
-        </div>
-        <div class="tr2-main">
-          <div class="card tr2-board ${s.auto ? 'locked' : ''}">
-            <div class="tr2-pal">${keys.map((k: any) => `<button data-a="${k}" class="${this.brush === k ? 'on' : ''}" style="--c:${this.ACT[k][1]}"><i></i>${this.ACT[k][0]}<small>${count[k] || 0}</small></button>`).join('')}</div>
-            <div class="tr2-grid">
-              <div></div>${W.map((x: any, j: any) => `<div class="tr2-day ${x.today ? 'today' : ''}"><b>${this.DAYS[j]}</b><small>${x.day.slice(5).replace('-', '.')}</small>${x.tag ? `<i class="${x.kind}">${$.UI.esc(x.tag)}</i>` : '<i></i>'}</div>`).join('')}
-              ${this.SLOTS.map((sl: any, i: any) => `<div class="tr2-slot">${sl}</div>${s.grid.map((day: any, j: any) => { const a = day[i], [l, c] = this.ACT[a]; return `<button class="tr2-cell ${W[j].today ? 'today' : ''}" data-d="${j}" data-s="${i}" style="--c:${c}">${l}</button>`; }).join('')}`).join('')}
-            </div>
-            <p class="tr2-hint">${s.auto ? '직접 고치려면 "코치에게 맡기기"를 끄세요.' : '팁: 칸을 누른 채 옆으로 끌면 여러 칸을 한 번에 칠합니다.'}</p>
-          </div>
-          <div class="tr2-side">
-            <div class="card"><h3>지금 상태</h3>
-              <div class="tr2-kv"><span>팀워크</span><b>${F.tw.toFixed(1)} <small>/ 10</small></b>${delta(Math.max(0, Math.min(10, F.tw + w.tw)) - F.tw, ' · 1주 뒤')}</div>
-              <div class="tr2-bar"><i style="width:${F.tw * 10}%"></i></div>
-              <div class="tr2-kv"><span>피로</span><b>${Math.round(F.fat)} <small>/ 100</small></b>${delta(Math.max(0, Math.min(100, F.fat + w.fat)) - F.fat, ' · 1주 뒤').replace('pos', 'tmp').replace('neg', 'pos').replace('tmp', 'neg')}</div>
-              <div class="tr2-bar fat ${F.fat > 60 ? 'hot' : ''}"><i style="width:${F.fat}%"></i></div>
-              <p>${F.fat > 60 ? '피로가 60을 넘어 매일 컨디션이 깎입니다. 휴식을 늘리세요.' : '피로가 60을 넘으면 매일 컨디션이 깎입니다.'} 팀워크는 6이 평균이고 경기력에 더해집니다.</p></div>
-            <div class="card"><h3>활동 효과 <small>(1칸마다)</small></h3>
-              ${[['scrim'], ['review'], ['soloq', '연습 챔피언 숙련도'], ['ind', '개인 훈련 효과'], ['meet'], ['media'], ['rest']].map(([k, extra]: any) => { const E = $.Training.EFF[k] || {}, sg = (v: any) => (v > 0 ? '+' : '−') + Math.abs(v), d = [extra, E.tw ? `팀워크 ${sg(E.tw)}` : '', E.mor ? `사기 ${sg(E.mor)}` : '', E.cond ? `컨디션 ${sg(E.cond)}` : '', E.fat ? `피로 ${sg(E.fat)}` : ''].filter(Boolean).join(' · '); return [k, d]; }).map(([k, d]: any) => `<div class="tr2-fx"><i style="background:${this.ACT[k][1]}"></i><b>${this.ACT[k][0]}</b><span>${d}</span></div>`).join('')}<p class="tr2-fxn">활동과 상관없이 하루마다 팀워크 −0.03 · 피로 −3</p></div>
-          </div>
-        </div>
-      </div>`;
-    $.$('.tr-preset', el).onchange = (e: any) => { s.preset = e.target.value; s.touched = true; s.grid = this.PRESETS[s.preset].grid.map((r: any) => r.split(',')); this.schedule(el); };
-    $.$('.tr2-auto', el).onclick = () => { s.auto = !s.auto; if (s.auto) { s.preset = null; s.touched = false; this.plan(); this.autoInd(); } $.UI.toast(s.auto ? '코치가 팀 훈련 · 개인 훈련을 맡습니다' : '훈련을 직접 정합니다'); this.schedule(el); };
-    $.$('.tr2-pal', el).onclick = (e: any) => { const b = e.target.closest('button'); if (!b) return; this.brush = b.dataset.a; $.$$('.tr2-pal button', el).forEach((x: any) => x.classList.toggle('on', x === b)); };
-    if (s.auto) return;
-    let down = false;
-    const paint = (c: any) => { if (!c) return; const row = s.grid[+c.dataset.d], i = +c.dataset.s; if (row[i] === this.brush) return; row[i] = this.brush; s.touched = true; const [l, col] = this.ACT[this.brush]; c.textContent = l; c.style.setProperty('--c', col); };
-    const grid = $.$('.tr2-grid', el);
-    grid.onpointerdown = (e: any) => { const c = e.target.closest('.tr2-cell'); if (!c) return; down = true; paint(c); e.preventDefault(); };
-    grid.onpointerover = (e: any) => { if (down) paint(e.target.closest('.tr2-cell')); };
-    const up = () => { if (down) { down = false; this.schedule(el); } };
-    grid.onpointerup = up; grid.onpointerleave = up;
-  };
+  T.schedule = async function (el: any) { await $.Portal.ready; showTeamTraining(el, this); };
   // ---------- 다음 상대 확정 알림 ----------
   $.Engine.on((today: any) => {
     try {
@@ -2400,85 +2355,38 @@ const CView: Dict = {
       return { p, c, d, st, pre, prot, risk, sal: c.salary || 0 };
     });
   },
-  async render(el: any) {
-    await Promise.all([$.Portal.ready, $.Mastery.load(), $.Traits.load()]);
-    const t = $.Roster.team(), R = this.rows(t), M = this.M, esc = this.esc, my = t;
-    const players = R.filter((x: any) => x.p.role !== 'COACH'), first = R.filter((x: any) => x.p.level !== 'cl' && x.p.role !== 'COACH');
-    const total = first.reduce((s: any, x: any) => s + x.sal, 0), lim = $.Club.budget(t) * .65;
-    const soon = players.filter((x: any) => x.d != null && x.d <= 60).length, exposed = players.filter((x: any) => x.risk === 3).length;
-    const protN = typeof $.Prospect !== 'undefined' ? $.Prospect.mine().length : 0, preIn = Object.keys(($.App.state.pre || {})).length, preOut = players.filter((x: any) => x.pre).length;
-    // 처리할 일
-    const todo: any[] = [];
-    R.filter((x: any) => x.pre).forEach((x: any) => todo.push({ cls: 'bad', p: x.p, t: `${($.App.db.teams.find((y: any) => y.id === x.pre.team) || {}).short || '다른 팀'}과 사전 계약 합의 — 계약이 끝나면 떠납니다`, btn: null }));
-    Object.values($.Contract.st().neg || {}).filter((S: any) => $.Neg.held(S)).forEach((S: any) => { const h = $.Player.find(S.pid); if (h) todo.push({ cls: 'good', p: h.p, t: `합의 완료 · ${S.hold.replace(/-/g, '.')}까지 사인`, btn: ['사인', `data-sign="${S.pid}"`] }); });
-    players.filter((x: any) => x.risk === 3).forEach((x: any) => todo.push({ cls: 'warn', p: x.p, t: `주전인데 바이아웃 ${M(x.c.buyout)} 조항 — 다른 구단이 내면 막을 수 없습니다`, btn: ['재계약', `data-neg="${x.p.id}"`] }));
-    players.filter((x: any) => x.d != null && x.d <= 60 && !x.pre).sort((a: any, b: any) => a.d - b.d).forEach((x: any) => todo.push({ cls: x.d <= 14 ? 'bad' : 'warn', p: x.p, t: `${x.d < 0 ? '계약 만료 — 오늘 처리됩니다' : x.d === 0 ? '계약 만료 오늘' : `계약 만료 ${x.d}일 전`}${x.st ? ` · ${x.st.label}` : ''}`, btn: ['재계약', `data-neg="${x.p.id}"`] }));
-    (typeof $.Lapse !== 'undefined' ? $.Lapse.mine() : []).forEach((x: any) => todo.push({ cls: 'warn', p: x.p, t: `계약 만료 · ${$.Lapse.waits(x.p) ? '우리 제안을 기다리는 중' : '다른 팀 제안도 듣는 중'}`, btn: ['재계약', `data-re="${x.p.id}"`], ty: x.p.id }));
-    // 표
+  // 화면에 보일 것: 요약(k) · 처리할 일 · 시즌별로 풀리는 연봉 · 계약 표 · 유망주 보호 · 약속
+  data() {
+    const t = $.Roster.team(), R: any[] = this.rows(t), M = $.Player.money.bind($.Player), byDay = (a: any, b: any) => a.d - b.d;
+    const players = R.filter((x: any) => x.p.role !== 'COACH'), exposed = players.filter((x: any) => x.risk === 3), soon = players.filter((x: any) => x.d != null && x.d <= 60);
+    const guards = $.Prospect.mine(), guarded = guards.map((id: any) => $.Player.find(id)).filter(Boolean).map((h: any) => h.p);
+    const k = { total: players.filter((x: any) => x.p.level !== 'cl').reduce((s: any, x: any) => s + x.sal, 0), limit: $.Club.budget(t) * .65, soon: soon.length, exposed: exposed.length,
+      protected: guards.length, preIn: Object.keys($.App.state.pre || {}).length, preOut: players.filter((x: any) => x.pre).length };
+    const held = Object.values($.Contract.st().neg || {}).filter((S: any) => $.Neg.held(S)).map((S: any) => ({ S, h: $.Player.find(S.pid) })).filter((x: any) => x.h);
+    const todo = [
+      ...R.filter((x: any) => x.pre).map((x: any) => ({ cls: 'bad', p: x.p, text: `${($.App.db.teams.find((y: any) => y.id === x.pre.team) || {}).short || '다른 팀'}과 사전 계약 합의 — 계약이 끝나면 떠납니다` })),
+      ...held.map(({ S, h }: any) => ({ cls: 'good', p: h.p, text: `합의 완료 · ${S.hold.replace(/-/g, '.')}까지 사인`, act: 'sign' })),
+      ...exposed.map((x: any) => ({ cls: 'warn', p: x.p, text: `주전인데 바이아웃 ${M(x.c.buyout)} 조항 — 다른 구단이 내면 막을 수 없습니다`, act: 'neg' })),
+      ...soon.filter((x: any) => !x.pre).sort(byDay).map((x: any) => ({ cls: x.d <= 14 ? 'bad' : 'warn', p: x.p, text: `${x.d < 0 ? '계약 만료 — 오늘 처리됩니다' : x.d === 0 ? '계약 만료 오늘' : `계약 만료 ${x.d}일 전`}${x.st ? ` · ${x.st.label}` : ''}`, act: 'neg' })),
+      ...$.Lapse.mine().map((x: any) => ({ cls: 'warn', p: x.p, text: `계약 만료 · ${$.Lapse.waits(x.p) ? '우리 제안을 기다리는 중' : '다른 팀 제안도 듣는 중'}`, act: 're' })),
+    ];
     const F: Dict = { all: () => true, first: (x: any) => x.p.role !== 'COACH' && x.p.level !== 'cl', cl: (x: any) => x.p.level === 'cl', staff: (x: any) => x.p.role === 'COACH' };
-    const key: Dict = { risk: (x: any) => -x.risk * 1e5 + (x.d ?? 9999), name: (x: any) => x.p.name, sal: (x: any) => -x.sal, end: (x: any) => x.d ?? 9999, ovr: (x: any) => -(x.p.ovr || 0) };
-    const list = R.filter(F[this.f] || F.all).sort((a: any, b: any) => { const A = key[this.sort](a), B = key[this.sort](b); return (A > B ? 1 : A < B ? -1 : 0) * this.dir; });
-    const kind = (x: any) => x.p.role === 'COACH' ? '<span class="cv-k">코치</span>' : x.prot ? '<span class="cv-k prot">유망주 보호</span>' : x.c.core ? '<span class="cv-k core">핵심 플랜</span>' : '<span class="cv-k rot">로테이션</span>';
-    const row = (x: any) => { const { p, c, d, st } = x, pct = d == null ? 0 : Math.max(2, Math.min(100, d / 1095 * 100));
-      return `<tr class="r${x.risk}" data-id="${p.id}"><td><div class="cv-p">${$.G.face(p, 'pl-ph')}${p.role !== 'COACH' ? $.G.ovr(p) : ''}<b>${esc(p.name)}</b>${p.role !== 'COACH' ? $.G.pos(p.role) : ''}</div></td>
-        <td>${this.lvl(p)}</td><td>${kind(x)}</td><td class="num">${M(x.sal)}</td>
-        <td><div class="cv-end"><span>${c.end ? c.end.replace(/-/g, '.') : '-'}${c.option ? ` <small>+1 ${esc($.Contract.OPT[c.option])}</small>` : ''}${(c.bonus || []).length && typeof $.Bonus !== 'undefined' ? ` <small title="${esc(c.bonus.map((k: any) => `${$.Contract.BONUS[k]} ${$.Player.money($.Bonus.amount(c.salary, k))}`).join(' · '))}">보너스 ${c.bonus.length}</small>` : ''}</span><i><b class="${d != null && d <= 60 ? 'warn' : ''}" style="width:${pct}%"></b></i></div></td>
-        <td class="num">${p.role === 'COACH' || c.core ? '<small class="cr-dim">없음</small>' : c.buyout ? M(c.buyout) : '-'}</td>
-        <td>${x.pre ? '<span class="cv-st b">사전 계약 · 떠남</span>' : st ? `<span class="cv-st ${st.cls}" title="${esc($.Persona.stanceText(st))}">${esc(st.label)}</span><small>${esc(st.why.slice(0, 2).join(' · '))}</small>` : ''}</td>
-        <td><button class="btn-ghost btn-sm" data-neg="${p.id}" ${x.pre ? 'disabled' : ''}>재계약</button></td></tr>`; };
-    const th = (k: any, l: any, cls: any = '') => `<th class="${cls} ${this.sort === k ? 'on' : ''}" data-sort="${k}">${l}${this.sort === k ? (this.dir > 0 ? ' ▾' : ' ▴') : ''}</th>`;
-    // 만료 타임라인: 시즌별로 풀리는 연봉 (1군 · 2군)
-    const yrs: Dict = {}; players.forEach((x: any) => { if (!x.c.end) return; const y = +x.c.end.slice(0, 4); (yrs[y] ||= { s: 0, n: 0 }); yrs[y].s += x.sal; yrs[y].n++; });
-    const yk = Object.keys(yrs).sort().slice(0, 5), ymax = Math.max(1, ...yk.map((y: any) => yrs[y].s));
-    // 약속
-    const ids = new Set(R.map((x: any) => x.p.id)), PK: Dict = { starter: '주전 보장', rotation: '로테이션 보장', title: '2년 안에 우승 도전', partners: '동료와 함께', title1: '올해 우승 (연봉 양보)', playoff: '플레이오프 진출', rebuild: '리빌딩 · 2년 안 플레이오프' };
-    const proms = ($.App.state.promises || []).filter((x: any) => !x.over && ids.has(x.pid));
-    el.innerHTML = `
-      <div class="cr-page cv">
-        <div class="card cv-head">
-          <div class="cv-title"><h2>계약 현황 <small>${esc(my.name)}</small></h2><span>계약은 계약서대로 — 핵심 플랜은 바이아웃이 없고, 로테이션 · 유망주 보호의 바이아웃은 재계약 전까지 그대로입니다.</span></div>
-          <div class="cv-kpi">
-            <div><small>1군 연봉 / 한도</small><b class="${total > lim ? 'warn' : ''}">${M($.Contract.r1(total))}</b><em>/ ${M(Math.round(lim))}</em><i><b style="width:${Math.min(100, total / lim * 100)}%"></b></i></div>
-            <div><small>60일 내 만료</small><b class="${soon ? 'warn' : ''}">${soon}</b></div>
-            <div><small>바이아웃 노출 주전</small><b class="${exposed ? 'warn' : ''}">${exposed}</b></div>
-            <div><small>유망주 보호</small><b>${protN}<em>/2</em></b></div>
-            <div><small>사전 계약</small><b>${preIn}<em> 들어옴</em> · <span class="${preOut ? 'warn' : ''}">${preOut}</span><em> 나감</em></b></div>
-          </div>
-        </div>
-        <div class="cv-top">
-          <div class="card cv-todo"><div class="card-head"><h3>처리할 일 <small>${todo.length ? todo.length + '건' : '없음'}</small></h3></div>
-            ${todo.length ? todo.slice(0, 10).map((x: any) => `<div class="cv-td ${x.cls}">${$.G.face(x.p, 'pl-ph')}<div><b>${esc(x.p.name)}</b><span>${esc(x.t)}</span></div>${x.btn ? `<button class="btn-primary btn-sm" ${x.btn[1]}>${x.btn[0]}</button>` : ''}${x.ty ? `<button class="btn-ghost btn-sm" data-ty="${x.ty}">Thank you</button>` : ''}</div>`).join('') : '<p class="cr-dim cv-none">지금 급한 계약 일은 없습니다.</p>'}
-          </div>
-          <div class="card cv-time"><div class="card-head"><h3>만료 타임라인 <small>시즌별로 풀리는 연봉</small></h3></div>
-            <div class="cv-bars">${yk.map((y: any) => `<div><i style="height:${Math.max(4, yrs[y].s / ymax * 100)}%"></i><b>${M($.Contract.r1(yrs[y].s))}</b><small>${y} · ${yrs[y].n}명</small></div>`).join('')}</div>
-          </div>
-        </div>
-        <div class="card cv-table">
-          <div class="card-head"><h3>계약</h3><div class="seg cv-f">${[['all', '전체'], ['first', '1군'], ['cl', '2군'], ['staff', '코치']].map(([k, l]: any) => `<button data-f="${k}" class="${this.f === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-          <div class="rs-table-wrap"><table class="rs-table"><thead><tr>${th('name', '이름')}<th>위치</th><th>종류</th>${th('sal', '연봉', 'num')}${th('end', '만료')}<th class="num">바이아웃</th>${th('risk', '입장')}<th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>
-        </div>
-        ${(() => { if (typeof $.Prospect === 'undefined') return '';
-          const mine = $.Prospect.mine(), cand = [...t.players, ...(t.cl || []), ...(t.academy || [])].filter((p: any) => p.role !== 'COACH' && $.Prospect.elig(p) && !mine.includes(p.id));
-          if (!mine.length && !cand.length) return '';
-          const row = (p: any, on: any) => { const c = $.Contract.of(p, t); return `<div class="cv-pr">${$.G.face(p, 'pl-ph')}<b>${esc(p.name)}</b><span>${this.lvl(p)} · ${p.age}세 · 예상 최고 OVR ${$.Prospect.top(p)}${on ? ` · 보호 바이아웃 <b>${M(c.buyout)}</b>` : ''}</span>${on ? '<small>보호 중 — 재계약 · 만료 · 이적 때까지</small>' : `<button class="btn-primary btn-sm" data-prot="${p.id}" ${mine.length >= $.Prospect.MAX ? 'disabled' : ''}>보호 계약</button>`}</div>`; };
-          return `<div class="card cv-prom"><div class="card-head"><h3>유망주 보호 <small>${mine.length}/${$.Prospect.MAX} · 만 20세 이하 · 예상 최고 OVR 85 이상 · 2군 · 아카데미 · 1군 후보. 재계약 때 '유망주 보호'를 고르면 고액 보호 바이아웃이 붙습니다 (요구 연봉 +10%)</small></h3></div>
-            ${mine.map((id: any) => $.Player.find(id)).filter(Boolean).map((h: any) => row(h.p, true)).join('')}${cand.map((p: any) => row(p, false)).join('')}</div>`; })()}
-        <div class="card cv-prom"><div class="card-head"><h3>지켜야 할 약속 <small>계약 때 한 약속 · 비전 제시</small></h3></div>
-          ${proms.length ? proms.map((x: any) => { const h = $.Player.find(x.pid); return `<div class="cv-pr ${x.strikes ? 'warn' : ''}">${h ? $.G.face(h.p, 'pl-ph') : ''}<b>${esc(h ? h.p.name : x.pid)}</b><span>${PK[x.kind] || x.kind}${x.kind === 'partners' ? ` — ${esc((x.mates || []).map((id: any) => ($.Player.find(id) || { p: { name: id } }).p.name).join(', '))}` : ''}</span><small>${x.kind === 'title' ? `${x.due} 시즌까지 리그 3위 안` : x.kind === 'playoff' || x.kind === 'rebuild' ? `${x.due} 시즌까지 플레이오프` : x.due ? `${String(x.due).replace(/-/g, '.')}까지` : ''}${x.strikes ? ' · 경고 ' + x.strikes + '회' : ''}</small></div>`; }).join('') : '<p class="cr-dim cv-none">지금 지켜야 할 약속이 없습니다.</p>'}
-        </div>
-      </div>`;
-    el.querySelectorAll('[data-f]').forEach((b: any) => b.onclick = () => { this.f = b.dataset.f; this.render(el); });
-    el.querySelectorAll('[data-sort]').forEach((h: any) => h.onclick = () => { if (this.sort === h.dataset.sort) this.dir *= -1; else { this.sort = h.dataset.sort; this.dir = 1; } this.render(el); });
-    el.onclick = (e: any) => {
-      const b = e.target.closest('button');
-      if (b && b.dataset.neg) { e.stopPropagation(); $.Neg.open(b.dataset.neg, 'renew'); return; }
-      if (b && b.dataset.prot) { e.stopPropagation(); $.Neg._preProt = b.dataset.prot; $.Neg.open(b.dataset.prot, 'renew'); return; }
-      if (b && b.dataset.re) { $.Neg.open(b.dataset.re, 'fa'); return; }
-      if (b && b.dataset.sign) { const S = $.Contract.st().neg[b.dataset.sign], h = $.Player.find(b.dataset.sign); if (S && h && $.Neg.finish(h.p, h.t, S, S.mode)) this.render(el); return; }
-      if (b && b.dataset.ty) { $.Lapse.thank(b.dataset.ty); this.render(el); return; }
-      const tr = e.target.closest('tr[data-id]'); if (tr && !b) $.Player.open(tr.dataset.id);
-    };
+    const key: Dict = { risk: (x: any) => -x.risk * 1e5 + (x.d ?? 9999), name: (x: any) => x.p.name, sal: (x: any) => -x.sal, end: (x: any) => x.d ?? 9999 };
+    const list = R.filter(F[this.f]).sort((a: any, b: any) => { const A = key[this.sort](a), B = key[this.sort](b); return (A > B ? 1 : A < B ? -1 : 0) * this.dir; });
+    const years: Dict = {}; players.forEach((x: any) => { if (!x.c.end) return; const y = x.c.end.slice(0, 4); (years[y] ||= { year: y, sum: 0, count: 0 }); years[y].sum += x.sal; years[y].count++; });
+    const ids = new Set(R.map((x: any) => x.p.id)), promises = ($.App.state.promises || []).filter((x: any) => !x.over && ids.has(x.pid)).map((x: any) => ({ pid: x.pid, strikes: x.strikes, ...this.promise(x) }));
+    return { t, k, todo, list, years: Object.keys(years).sort().slice(0, 5).map((y: any) => years[y]), guarded, promises,
+      candidates: [...t.players, ...(t.cl || []), ...(t.academy || [])].filter((p: any) => p.role !== 'COACH' && $.Prospect.elig(p) && !guards.includes(p.id)) };
   },
+  PROMISE: { starter: '주전 보장', rotation: '로테이션 보장', title: '2년 안에 우승 도전', partners: '동료와 함께', title1: '올해 우승 (연봉 양보)', playoff: '플레이오프 진출', rebuild: '리빌딩 · 2년 안 플레이오프' },
+  promise(x: any) {
+    const mates = () => (x.mates || []).map((id: any) => ($.Player.find(id) || { p: { name: id } }).p.name).join(', ');
+    return { text: (this.PROMISE[x.kind] || x.kind) + (x.kind === 'partners' ? ` — ${mates()}` : ''),
+      until: x.kind === 'title' ? `${x.due} 시즌까지 리그 3위 안` : x.kind === 'playoff' || x.kind === 'rebuild' ? `${x.due} 시즌까지 플레이오프` : x.due ? `${String(x.due).replace(/-/g, '.')}까지` : '' };
+  },
+  thank(pid: any) { $.Lapse.thank(pid); },
+  // 화면: ui/react/screens/Contracts.tsx
+  async render(el: any) { await Promise.all([$.Portal.ready, $.Mastery.load(), $.Traits.load()]); showContracts(el, this); },
 };
 if (typeof $.Views !== 'undefined') $.Views['roster-contracts'] = (el: any) => CView.render(el);
 

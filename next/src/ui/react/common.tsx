@@ -1,7 +1,7 @@
 // 여러 화면이 같이 쓰는 부품: 제목 카드 · 고르기 단추 · 목록 상자 · 표 머리 · 팀 · 포지션 · 선수 · 챔피언 · 이름 링크
 //   모양(CSS)은 옛 화면과 같은 클래스를 쓴다. 옛 코드의 짝: G.team · G.pos · UI.img · SoloQ.ic · Links.text · Career.head
 //   주의: 글자에 🪙 · 🛡가 들어가면 shell.ts(코인 아이콘)가 글자를 그림으로 바꿔 끼운다 → 그 글자가 나중에 바뀌는 자리면 key를 달아 새로 그리게 한다
-import { Fragment, useCallback, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useGame, type Game } from './game';
 
 /** 참인 것만 이어 붙인 class 이름 */
@@ -16,13 +16,13 @@ export function PageHead({ title, sub, below, children }: { title: ReactNode; su
   return <div className="card rs-head"><div className="rs-title"><h2>{title}</h2>{sub != null && <span>{sub}</span>}{below}</div>{children}</div>;
 }
 
-/** 요약 숫자들: [이름, 값] */
-export function HeadStats({ items, className }: { items: [string, ReactNode][]; className?: string }) {
-  return <div className={cx('rs-stats', className)}>{items.map(([k, v]) => <div key={k}><span className="k">{k}</span><b>{v}</b></div>)}</div>;
+/** 요약 숫자들: [이름, 값, 값의 class(경고 색 등)] */
+export function HeadStats({ items, className, num }: { items: [string, ReactNode, (string | false)?][]; className?: string; num?: boolean }) {
+  return <div className={cx('rs-stats', className)}>{items.map(([k, v, cls]) => <div key={k}><span className="k">{k}</span><b className={cx(num && 'num', cls)}>{v}</b></div>)}</div>;
 }
 
 /** 나란히 붙은 고르기 단추 (LCK | LPL …). data: 단추에 붙는 data-이름 (튜토리얼 · 검사 도구가 쓴다) */
-export function Seg({ className, items, value, data, onPick, style }: { className: string; items: [string, string][]; value: string; data: string; onPick: (v: string) => void; style?: React.CSSProperties }) {
+export function Seg({ className, items, value, data, onPick, style }: { className?: string; items: [string, string][]; value: string; data: string; onPick: (v: string) => void; style?: React.CSSProperties }) {
   return <div className={cx('seg', className)} style={style}>{items.map(([v, label]) => <button key={v} className={v === value ? 'on' : ''} {...{ ['data-' + data]: v }} onClick={() => onPick(v)}>{label}</button>)}</div>;
 }
 
@@ -45,13 +45,13 @@ export function Empty({ title, children, padded }: { title: string; children?: R
   return <div className="fx-empty" style={padded ? { padding: 30 } : undefined}><b>{title}</b>{children != null && <span>{children}</span>}</div>;
 }
 
-/** 그림. 주소가 없거나 못 불러오면 fallback */
+/** 그림. 주소가 없거나 못 불러오면 fallback. key: 주소가 바뀌면 새 그림으로 (깨져서 숨겨 둔 그림을 다시 쓰지 않게 — shell.ts가 깨진 그림을 숨긴다) */
 export function Img({ src, className, fallback, lazy = true, ...rest }: { src?: string | null; className?: string; fallback: ReactNode; lazy?: boolean; [data: `data-${string}`]: string | undefined }) {
   const [bad, setBad] = useState<string | null>(null);
   // im.onerror로 단다: '깨진 그림 다시 받기'(shell.ts)는 onerror가 있는 그림을 건드리지 않는다
   const ref = useCallback((im: HTMLImageElement | null) => { if (im) im.onerror = () => setBad(src ?? ''); }, [src]);
   if (!src || bad === src) return <>{fallback}</>;
-  return <img ref={ref} className={className} src={src} alt="" loading={lazy ? 'lazy' : undefined} referrerPolicy="no-referrer" {...rest} />;
+  return <img key={src} ref={ref} className={className} src={src} alt="" loading={lazy ? 'lazy' : undefined} referrerPolicy="no-referrer" {...rest} />;
 }
 
 /** 팀 로고. 로고가 없거나 깨지면 팀 색 원 + 약칭 (누르면 팀 메뉴: data-tt) */
@@ -68,10 +68,10 @@ export function TeamTag({ team, full, className }: { team: Game; full?: boolean;
 }
 
 /** 포지션 아이콘 */
-export function RoleIcon({ role }: { role: string }) {
+export function RoleIcon({ role, label }: { role: string; label?: boolean }) {
   const { G } = useGame(), svg = G.POS_SVG[role];
   if (!svg) return <span className="pos-ic none">{role || '-'}</span>;
-  return <span className="pos-ic" title={G.ROLE_KO[role]}><svg viewBox="0 0 34 34" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} /></span>;
+  return <span className="pos-ic" title={G.ROLE_KO[role]}><svg viewBox="0 0 34 34" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />{label && <b>{role}</b>}</span>;
 }
 
 export function PlayerTag({ player }: { player: Game }) {
@@ -81,12 +81,71 @@ export function PlayerTag({ player }: { player: Game }) {
 /** 챔피언 얼굴 (모르는 챔피언이면 비움) */
 export function ChampIcon({ id }: { id: string }) {
   const ch = useGame().Champions.byId[id];
-  return ch ? <img className="sq-ic" src={ch.icon} alt="" title={ch.name} loading="lazy" /> : null;
+  return ch ? <img key={id} className="sq-ic" src={ch.icon} alt="" title={ch.name} loading="lazy" /> : null;
 }
 export function useChampName(): (id: string) => string {
   const { Champions } = useGame();
   return id => (Champions.byId[id] || { name: id }).name;
 }
+
+/** 선수 · 감독 사진. 없거나 깨지면 이름 첫 글자 (누르면 프로필: data-pp) */
+export function Face({ p, className = 'pl-ph' }: { p: Game; className?: string }) {
+  const pp = p.id && !(p.name || '').startsWith('?') ? p.id : undefined;
+  return <Img src={p.photo} className={className} data-pp={pp} fallback={<div className={cx(className, 'pl-ph-empty')} data-pp={pp}>{(p.name || '?').slice(0, 1)}</div>} />;
+}
+
+/** OVR 배지 + 컨디션으로 오르내린 만큼 ▲▼ (코치는 비움) */
+export function Ovr({ p, size }: { p: Game; size?: string }) {
+  const o = useGame().G.ovrInfo(p);
+  return o && <i className={cx('ovr-b', o.c, size)} data-pp={p.id} title={o.tip}>{o.v}{o.d !== 0 && <em className={cx('ovr-d', o.d > 0 ? 'up' : 'dn')}>{(o.d > 0 ? '▲' : '▼') + Math.abs(o.d)}</em>}</i>;
+}
+
+export function Flag({ nation }: { nation: string }) {
+  const hit = useGame().G.NATION[nation];
+  return hit ? <img key={nation} className="flag" src={`https://flagcdn.com/w40/${hit[0]}.png`} alt="" title={hit[1]} loading="lazy" /> : <span className="flag none" />;
+}
+/** 국기 + 나라 이름 */
+export function Nation({ nation }: { nation: string }) {
+  return <span className="nat"><Flag nation={nation} />{useGame().G.nationName(nation)}</span>;
+}
+
+/** 특성 아이콘들 (이름 옆 작은 것) */
+export function TraitIcons({ id }: { id: string }) {
+  return <>{useGame().Traits.of(id).map((t: Game, i: number) => <i key={i} className="tr-ic" title={`${t.name}: ${t.desc}`}>{t.icon}</i>)}</>;
+}
+export function TraitChips({ id, empty }: { id: string; empty?: ReactNode }) {
+  const list = useGame().Traits.of(id);
+  return list.length ? <div className="tr-chips">{list.map((t: Game, i: number) => <span key={i} className="tr-chip" title={t.desc}><i>{t.icon}</i>{t.name}</span>)}</div> : <>{empty}</>;
+}
+
+/** 표의 이름 칸: 사진 · OVR · 이름 · 특성 · 본명 */
+export function PlayerCell({ p, real, tag, children }: { p: Game; real?: ReactNode; tag?: ReactNode; children?: ReactNode }) {
+  return <div className="pl-cell"><Face p={p} /><div><Ovr p={p} /><b>{p.name}</b>{tag}<TraitIcons id={p.id} />{children}<small className="pl-real">{real ?? (p.nativeName || p.realName || '')}</small></div></div>;
+}
+export const SubTag = () => <i className="sub-tag">후보</i>;
+
+export function Stars({ n, max = 5 }: { n: number; max?: number }) {
+  return <span className="stars">{'★'.repeat(n)}<i>{'★'.repeat(max - n)}</i></span>;
+}
+
+/** 0~100 막대 (컨디션 · 피로도). low: 낮을수록 좋은 수치 */
+export function Meter({ label, value, low }: { label: string; value: number; low?: boolean }) {
+  const g = low ? 100 - value : value;
+  return <div className={cx('cr-meter', low && 'inv')}><span>{label}</span><div className="cr-bar"><i className={g >= 70 ? 'good' : g >= 45 ? 'mid' : 'bad'} style={{ width: value + '%' }} /></div><b className="num">{value}</b></div>;
+}
+
+/** 사기 한 마디 (매우 좋음 …) */
+export function Morale({ value, icon }: { value: number; icon?: boolean }) {
+  const { Roster, Icons } = useGame(), [label, cls] = Roster.MORALE[value];
+  return <span className={cx('morale', cls)}>{icon && <OldHtml html={Icons.morale} />}{label}</span>;
+}
+
+/** 카드 머리: 제목 + 작은 설명 */
+export function CardHead({ title, small, children }: { title: string; small?: ReactNode; children?: ReactNode }) {
+  return <div className="card-head"><h3>{small == null ? title : title + ' '}{small != null && <small>{small}</small>}</h3>{children}</div>;
+}
+
+export const dots = (ymd: string): string => ymd.replace(/-/g, '.');
 
 const ENTITY: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
 const plain = (s: string) => s.replace(/&(amp|lt|gt|quot|#39);/g, m => ENTITY[m]!);
@@ -105,4 +164,11 @@ export function LinkText({ text }: { text: unknown }) {
 /** 아직 React로 옮기지 않은 부품(HTML 글자)을 그대로 끼운다. html은 게임 코드가 만든 것만 (UI.esc를 거친 글자) */
 export function OldHtml({ html }: { html: string }) {
   return <span data-html="" style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+/** 고른 줄의 자세한 칸으로 내려가기: 좁은 화면에서는 그 칸이 표 위(아래)에 붙어 있다. [칸에 다는 ref, 다시 그린 뒤 내려가 달라는 함수] */
+export function useScrollTo(): [React.RefObject<HTMLElement | null>, () => void] {
+  const box = useRef<HTMLElement | null>(null), want = useRef(false);
+  useEffect(() => { if (want.current) { want.current = false; box.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
+  return [box, () => { want.current = matchMedia('(max-width: 1023px)').matches; }];
 }

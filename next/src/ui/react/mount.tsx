@@ -6,7 +6,7 @@
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
-import { GameContext, type Globals } from './game';
+import { GameContext, type Game, type Globals } from './game';
 
 const live = new Map<HTMLElement, Root>();
 
@@ -33,8 +33,10 @@ export function showReact(box: Element, game: Globals, view: ReactNode): void {
   mountReact(box, game, view);
 }
 
-export function openModal(game: Globals, { title, body }: { title: ReactNode; body: ReactNode }): void {
-  const back: HTMLElement = game.UI.modal({ title: '', body: '' });
+/** 돌려주는 함수를 부르면 팝업이 닫힌다 */
+export function openModal(game: Globals, { title, body, actions }: { title: ReactNode; body: ReactNode; actions?: Game[] }): () => void {
+  const back: HTMLElement = game.UI.modal({ title: '', body: '', ...(actions && { actions }) });
   mountReact(back.querySelector('.modal-head')!, game, title);
   mountReact(back.querySelector('.modal-body')!, game, body);
+  return () => back.remove();
 }

@@ -1,6 +1,7 @@
 // 챔피언 숙련도 · 솔랭 (3.0.0 7단계): 옛 js/mastery-model.js + mastery.js + soloq.js
 //   그대로 감싸는 것: practice(SoloQ.pracOn · render · Mastery.soloDay) · genpool(Mastery.mains · load · refresh) · online-match(Mastery.pool) — 그 파일을 옮길 때 편다. 화면(Views)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import { showMastery, showSoloQ } from '../ui/react';
 import type { Dict } from '../engine/types';
 let $: any = {};
 export const ENV = ['$', '$$', 'App', 'Attributes', 'Champions', 'Clock', 'Coach', 'Contract', 'Draft', 'Engine', 'Fantasy', 'Fmt', 'G', 'Market', 'Packs', 'Player', 'Portal', 'Roster', 'Schedule', 'Store', 'Traits', 'UI', 'Views'] as const;
@@ -85,11 +86,8 @@ export const Mastery: Dict = {
     }
   },
 
-  // 다음 단계까지 진행도
-  progress(e: any) {
-    if (e.m >= MasteryModel.MAX) return '<div class="ms-next max"><i style="width:100%"></i></div>';
-    return `<div class="ms-next" title="다음 단계(${e.m + 1})까지 ${Math.round(e.next * 100)}% · 대회 약 ${Math.max(1, Math.ceil(e.need / MasteryModel.PRO_XP))}판 필요"><i style="width:${Math.round(e.next * 100)}%"></i></div>`;
-  },
+  // 대회를 몇 판 더 뛰면 다음 단계가 되는지 (최고 단계면 0)
+  nextLevel(e: any) { return e.m >= MasteryModel.MAX ? 0 : Math.max(1, Math.ceil(e.need / MasteryModel.PRO_XP)); },
 
   // ---------- 게임 안에서 쌓이는 기록 (공식전 · 솔랭) ----------
   //   원본(data/champion-pools.json, 2024년 이후 실제 기록)은 그대로 두고, 게임에서 쌓인 판수를 App.state.mx에 따로 모아 합친다.
@@ -163,96 +161,13 @@ export const Mastery: Dict = {
       </div>`;
   },
 
+  // 화면: ui/react/screens/Mastery.tsx
   async render(el: any) {
     el.innerHTML = '<div class="placeholder-view"><p>챔피언 숙련도를 불러오는 중…</p></div>';
     await Promise.all([$.Portal.ready, this.load()]);
-    const t = $.Roster.team();
-    const ps = t.players.filter((p: any) => p.role !== 'COACH')
-      .sort((a: any, b: any) => (a.sub - b.sub) || $.G.ROLES.indexOf(a.role) - $.G.ROLES.indexOf(b.role));
-    if (!ps.some((p: any) => p.id === this.selId)) this.selId = ps[0] && ps[0].id;
-
-    const sigs = ps.flatMap((p: any) => this.signatures(p.id).map((e: any) => ({ p, e })));
-    const uniq = new Set(ps.flatMap((p: any) => this.pool(p.id).filter((e: any) => e.m >= 13).map((e: any) => e.c)));
-    const from = (this.meta.from || '2024').slice(0, 4);
-
-    el.innerHTML = `
-      <div class="ms-page">
-        <div class="ms-main">
-          <div class="card rs-head">
-            <div class="rs-title">
-              <h2>챔피언 숙련도 <small>${$.UI.esc(t.name)}</small></h2>
-              <span>${from}~${(this.meta.scrapedAt || '').slice(0, 4)} 프로 공식 경기 기록 기준 · 숙련도 0~20 · 단계가 오를수록 필요한 경험이 커짐</span>
-            </div>
-            <div class="rs-stats">
-              <div><span class="k">시그니처</span><b>${sigs.length}</b></div>
-              <div><span class="k">숙련 챔피언 (13+)</span><b>${uniq.size}</b></div>
-            </div>
-          </div>
-          <div class="ms-legend">
-            <span><i class="ms-m m4">18+</i>최상급</span><span><i class="ms-m m3">13+</i>숙련</span>
-            <span><i class="ms-m m2">9+</i>사용 가능</span><span><i class="ms-m m1">~8</i>미숙</span>
-            <span><i class="ms-sig static">SIG</i>시그니처 — 리그 최상급 장인 챔피언 (숙련도 18+, 선수당 최대 2개)</span>
-          </div>
-          <div class="ms-list">${ps.map((p: any) => {
-            const pool = this.pool(p.id);
-            return `
-            <div class="card ms-row ${p.id === this.selId ? 'sel' : ''}" data-id="${p.id}">
-              <div class="ms-pl">
-                ${$.G.face(p, 'pl-ph')}
-                <div>${$.G.ovr(p)}<b>${$.UI.esc(p.name)}</b>${p.sub ? '<i class="sub-tag">후보</i>' : ''}<div class="ms-pl-pos">${$.G.pos(p.role, true)}<small>${pool.length}개 챔피언 · ${pool.reduce((s: any, e: any) => s + e.g, 0)}판</small></div></div>
-              </div>
-              <div class="ms-chips">${pool.length ? pool.slice(0, 10).map((e: any) => this.chip(e)).join('') : '<span class="ms-none">최근 3시즌 프로 경기 기록 없음</span>'}</div>
-            </div>`;
-          }).join('')}</div>
-        </div>
-        <aside class="card ms-detail"></aside>
-      </div>`;
-
-    $.$('.ms-list', el).addEventListener('click', (e: any) => {
-      const row = e.target.closest('.ms-row');
-      if (!row) return;
-      this.selId = row.dataset.id;
-      $.$$('.ms-row', el).forEach((r: any) => r.classList.toggle('sel', r === row));
-      this.drawDetail(el, ps);
-      if (matchMedia('(max-width: 1023px)').matches) $.$('.ms-detail', el).scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-    this.drawDetail(el, ps);
+    showMastery(el, this);
   },
 
-  drawDetail(el: any, ps: any) {
-    const p = ps.find((x: any) => x.id === this.selId);
-    const box = $.$('.ms-detail', el);
-    if (!p) { box.innerHTML = ''; return; }
-    const pool = [...this.pool(p.id)];
-    const by = ({ m: (a: any, b: any) => b.mv - a.mv || b.g - a.g, g: (a: any, b: any) => b.g - a.g, wr: (a: any, b: any) => this.wr(b) - this.wr(a) || b.g - a.g, g26: (a: any, b: any) => b.g26 - a.g26 || b.g - a.g } as Dict)[this.sort];
-    pool.sort(by);
-    const th = (k: any, label: any) => `<th class="num sortable ${this.sort === k ? 'desc' : ''}" data-sort="${k}">${label}</th>`;
-    const sig = this.signatures(p.id);
-    box.innerHTML = `
-      <div class="ms-d-head">
-        ${$.G.face(p, 'pl-ph')}
-        <div><h3>${$.G.ovr(p, 'lg')}${$.UI.esc(p.name)}</h3><div class="ms-pl-pos">${$.G.pos(p.role, true)}<small>${$.UI.esc(p.nativeName || p.realName || '')}</small></div></div>
-      </div>
-      ${sig.length ? `<h4>시그니처</h4><div class="ms-sigs">${sig.map((e: any) => this.chip(e, true)).join('')}</div>` : ''}
-      <h4>챔피언 풀 <small>${pool.length}개</small></h4>
-      ${pool.length ? `
-      <div class="ms-table-wrap"><table class="rs-table ms-table">
-        <thead><tr><th>챔피언</th>${th('m', '숙련도')}<th>다음 단계</th>${th('g', '판수')}${th('wr', '승률')}<th class="num">KDA</th>${th('g26', (this.meta.recentFrom || '').slice(0, 4) || '최근')}</tr></thead>
-        <tbody>${pool.map((e: any) => {
-          const c = $.Champions.byId[e.c];
-          return `<tr>
-            <td><div class="ms-c"><img src="${c.icon}" alt="" loading="lazy">${$.UI.esc(c.name)}${e.sig ? '<i class="ms-sig static">SIG</i>' : ''}</div></td>
-            <td class="num"><b class="ms-m ${this.tier(e.m)}">${e.m}</b></td>
-            <td>${this.progress(e)}</td>
-            <td class="num">${e.g}</td>
-            <td class="num ${this.wr(e) >= 60 ? 'good' : this.wr(e) < 45 ? 'bad' : ''}">${this.wr(e)}%</td>
-            <td class="num">${this.kda(e)}</td>
-            <td class="num dim">${e.g26 || '-'}</td>
-          </tr>`;
-        }).join('')}</tbody>
-      </table></div>` : '<p class="ms-none">기록이 없어 숙련도를 계산할 수 없습니다. <!-- TODO: 기능 연결 — 솔랭·스크림 기반 숙련도 --></p>'}`;
-    $.$$('th[data-sort]', box).forEach((h: any) => h.onclick = () => { this.sort = h.dataset.sort; this.drawDetail(el, ps); });
-  },
 };
 
 // ---------- js/soloq.js ----------
@@ -475,174 +390,22 @@ export const SoloQ: Dict = {
   ic(c: any, cls: any = '') { const ch = $.Champions.byId[c]; return ch ? `<img class="sq-ic ${cls}" src="${ch.icon}" alt="" title="${$.UI.esc(ch.name)}" loading="lazy">` : ''; },
   dayLabel(d: any) { return d === 1 ? '오늘' : d === 2 ? '어제' : `${d - 1}일 전`; },
 
+  // 화면: ui/react/screens/SoloQ.tsx
   async render(el: any) {
     el.innerHTML = '<div class="placeholder-view"><p>솔랭 순위를 불러오는 중…</p></div>';
     await Promise.all([$.Portal.ready, Mastery.load()]);
-    const { ladder, team } = this.build();
-    const mine = ladder.filter((a: any) => a.team && a.team.id === team.id);
-    if (!ladder.some((a: any) => a.id === this.selId)) this.selId = (mine[0] || ladder[0]).id;
-    const count = (t: any) => ladder.filter((a: any) => a.type === t).length;
-    const F = [['all', '전체'], ['mine', `우리 팀 ${mine.length}`], ['pro', `프로 ${count('pro')}`], ['streamer', `스트리머 ${count('streamer')}`], ['amateur', `일반인 ${count('amateur')}`], ['otp', `장인 ${count('otp')}`], ['prodigy', '유망주']];
-
-    el.innerHTML = `
-      <div class="sq-page">
-        <div class="sq-main">
-          <div class="card rs-head">
-            <div class="rs-title">
-              <h2>솔랭 순위 <small>${this.SERVER[team.league]} 서버 상위 100</small></h2>
-              <span>${this.today().replace(/-/g, '.')} 기준 · ${$.Schedule.season()} 시즌 ${$.UI.esc(($.Schedule.eventsOn(team.league, this.today()).find((e: any) => !e.past) || { short: '' }).short)}</span>
-            </div>
-            <div class="rs-stats">
-              <div><span class="k">우리 팀 최고 순위</span><b>${mine.length ? mine[0].rank + '위' : '-'}</b></div>
-              <div><span class="k">100위 내 우리 선수</span><b>${mine.length}</b></div>
-              <div><span class="k">유망주</span><b>${ladder.filter((a: any) => a.prodigy).length}</b></div>
-            </div>
-          </div>
-          <div class="ch-bar">
-            <div class="seg sq-filter">${F.map(([k, l]: any) => `<button class="${this.filter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
-            <input class="ch-search sq-search" type="search" placeholder="소환사명 검색" value="${$.UI.esc(this.q)}">
-          </div>
-          <div class="card rs-table-wrap sq-wrap">
-            <table class="rs-table sq-table">
-              <thead><tr><th class="num">#</th><th>소환사</th><th>라인</th><th>티어</th><th class="num">LP</th><th>승패</th><th>모스트</th><th>최근 10판</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-        <aside class="card sq-detail"></aside>
-      </div>`;
-
-    $.$('.sq-filter', el).onclick = (e: any) => {
-      const b = e.target.closest('button'); if (!b) return;
-      this.filter = b.dataset.f;
-      $.$$('.sq-filter button', el).forEach((x: any) => x.classList.toggle('on', x === b));
-      this.drawTable(el);
-    };
-    $.$('.sq-search', el).oninput = (e: any) => { this.q = e.target.value; this.drawTable(el); };
-    $.$('.sq-table tbody', el).onclick = (e: any) => {
-      const tr = e.target.closest('tr[data-id]'); if (!tr) return;
-      this.selId = tr.dataset.id;
-      $.$$('.sq-table tbody tr', el).forEach((x: any) => x.classList.toggle('sel', x === tr));
-      this.drawDetail(el);
-      if (matchMedia('(max-width: 1023px)').matches) $.$('.sq-detail', el).scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
-    this.drawTable(el);
-    this.drawDetail(el);
+    showSoloQ(el, this);
   },
-
-  drawTable(el: any) {
-    const { ladder, team } = this.cache;
-    const q = this.q.trim().toLowerCase();
-    const rows = ladder.filter((a: any) =>
-      (this.filter === 'all' || (this.filter === 'mine' ? a.team && a.team.id === team.id : this.filter === 'prodigy' ? a.prodigy : a.type === this.filter)) &&
-      (!q || a.name.toLowerCase().includes(q)));
-    $.$('.sq-table tbody', el).innerHTML = rows.map((a: any) => {
-      const [tl, tc] = this.tier(a);
-      const [typeLabel, typeCls] = this.TYPES[a.type];
-      const wr = this.wr(a);
-      return `
-        <tr data-id="${a.id}" class="${a.id === this.selId ? 'sel' : ''} ${a.team && a.team.id === team.id ? 'mine' : ''}">
-          <td class="num"><b class="sq-rank">${a.rank}</b><small class="sq-delta ${a.delta > 0 ? 'up' : a.delta < 0 ? 'down' : ''}">${a.delta > 0 ? '▲' + a.delta : a.delta < 0 ? '▼' + -a.delta : '-'}</small></td>
-          <td><div class="sq-name">${a.team ? $.G.team(a.team, 'xs') : ''}${a.player ? $.G.ovr(a.player) : ''}<b>${$.UI.esc(a.name)}</b><i class="sq-type ${typeCls}">${typeLabel}</i>${a.prodigy ? '<i class="sq-type prodigy">유망주</i>' : ''}${this.offers()[a.id] ? '<i class="sq-type offered">제의함</i>' : ''}</div></td>
-          <td>${$.G.pos(a.role)}</td>
-          <td><span class="sq-tier ${tc}">${tl}</span></td>
-          <td class="num"><b>${a.lpNow.toLocaleString()}</b></td>
-          <td><div class="sq-wl"><span>${a.w}승 ${a.l}패</span><div class="sq-wr"><i style="width:${wr}%"></i></div><b class="${wr >= 58 ? 'good' : ''}">${wr}%</b></div></td>
-          <td><div class="sq-most">${this.topChamps(a, 3).map(([c]: any) => this.ic(c)).join('')}</div></td>
-          <td><div class="sq-form">${a.history.slice(0, 10).map((h: any) => `<i class="${h.win ? 'w' : 'l'}"></i>`).join('')}</div></td>
-        </tr>`;
-    }).join('') || '<tr><td colspan="8" class="ms-none" style="text-align:center;padding:30px">해당하는 소환사가 없습니다.</td></tr>';
-  },
-
-  drawDetail(el: any) {
-    const a = this.cache.ladder.find((x: any) => x.id === this.selId);
-    const box = $.$('.sq-detail', el);
-    if (!a) { box.innerHTML = ''; return; }
-    const mine = a.team && a.team.id === this.cache.team.id;
-    const [typeLabel, typeCls] = this.TYPES[a.type];
-    const total = a.w + a.l;
-    const prac = a.player && this.practice()[a.player.id];
-    const offered = this.offers()[a.id];
-
-    box.innerHTML = `
-      <div class="sq-d-head">
-        ${a.player ? $.G.face(a.player, 'pl-ph') : `<div class="pl-ph pl-ph-empty sq-anon">${$.G.pos(a.role)}</div>`}
-        <div>
-          <h3>${a.player ? $.G.ovr(a.player, 'lg') : ''}${$.UI.esc(a.name)}</h3>
-          <div class="sq-d-sub"><i class="sq-type ${typeCls}">${typeLabel}</i>${a.team ? `${$.G.team(a.team, 'xs')}<span>${$.UI.esc(a.team.name)}</span>` : `<span>${a.age}세</span>`}${a.prodigy ? '<i class="sq-type prodigy">유망주</i>' : ''}</div>
-        </div>
-        <div class="sq-d-rank"><b>${a.rank}</b><span>위</span></div>
-      </div>
-      <div class="sq-d-stats">
-        <div><span>LP</span><b class="num">${a.lpNow.toLocaleString()}</b></div>
-        <div><span>승률</span><b class="num">${this.wr(a)}%</b></div>
-        <div><span>${this.DAYS}일 판수</span><b class="num">${total}</b></div>
-      </div>
-
-      ${mine ? `
-        <div class="sq-box">
-          <div class="sq-box-head"><b>연습 챔피언 지시</b><small>지정하면 다음 날부터 ${this.PRACTICE_DAYS}일 동안 그 챔피언 판수가 늘어납니다</small></div>
-          <div class="sq-prac">
-            <select class="sq-prac-sel">
-              <option value="">지시 없음</option>
-              ${$.Champions.list.filter((c: any) => c.positions.includes(a.role)).map((c: any) => `<option value="${c.id}" ${prac && prac.c === c.id ? 'selected' : ''}>${$.UI.esc(c.name)}</option>`).join('')}
-            </select>
-            ${prac ? `${this.ic(prac.c)}<span class="sq-prac-on">${prac.from === this.today() ? '내일부터 연습' : this.pracDaysLeft(a.player.id) > 0 ? `연습 중 · ${this.pracDaysLeft(a.player.id)}일 남음` : '연습 끝'}</span>` : ''}
-          </div>
-        </div>` : ''}
-
-      ${!a.team && a.type !== 'streamer' ? `
-        <div class="sq-box ${a.prodigy ? 'hot' : ''}">
-          <div class="sq-box-head"><b>테스트 제의</b><small>${a.prodigy ? '스카우트 팀이 주목하는 유망주입니다' : '프로 경력이 없는 일반 소환사입니다'}</small></div>
-          <div class="sq-offer">
-            <span>${a.age}세 · ${$.G.ROLE_KO[a.role]} · ${offered && offered.status === 'done' && offered.ca != null ? `현재 기량 ${$.UI.stars($.Attributes.stars(offered.ca))} 잠재력 ${$.UI.stars($.Attributes.stars(offered.pa))}` : '능력치는 테스트 후 확인'}</span>
-            <button class="btn-primary sq-offer-btn" ${offered ? 'disabled' : ''}>${offered ? '제의 완료' : '테스트 제의'}</button>
-          </div>
-        </div>
-        ${offered && offered.status === 'done' && offered.attrs ? `<h4>테스트 평가 <small>${$.UI.esc(offered.grade)}</small></h4>${$.Attributes.table(offered.attrs, a.role)}` : ''}` : ''}
-
-      <h4>라인 분포</h4>
-      <div class="sq-roles">${$.G.ROLES.map((r: any) => {
-        const v = Math.round((a.roles[r] || 0) / total * 100);
-        return `<div class="${r === a.role ? 'main' : ''}">${$.G.pos(r)}<div class="sq-bar"><i style="width:${v}%"></i></div><span class="num">${v}%</span></div>`;
-      }).join('')}</div>
-
-      <h4>솔랭 챔피언 <small>${this.DAYS}일</small></h4>
-      <div class="sq-champs">${this.topChamps(a, 6).map(([c, s]: any) => `
-        <div>${this.ic(c)}<b>${$.UI.esc($.Champions.byId[c].name)}</b><span class="num">${s.g}판</span><span class="num ${s.w / s.g >= .6 ? 'good' : ''}">${Math.round(s.w / s.g * 100)}%</span></div>`).join('')}
-      </div>
-
-      <h4>최근 전적 <small>${this.HISTORY}판</small></h4>
-      <div class="sq-hist">${a.history.map((h: any) => `
-        <div class="sq-game ${h.win ? 'w' : 'l'}">
-          <b class="sq-res">${h.win ? '승' : '패'}</b>
-          ${this.ic(h.champ)}
-          <span class="sq-g-role ${h.role !== a.role ? 'off' : ''}" title="${h.role !== a.role ? '라인 튐' : ''}">${$.G.pos(h.role)}</span>
-          <span class="sq-kda num">${h.k} / <em>${h.d}</em> / ${h.a}</span>
-          <span class="sq-lp num">${h.lp > 0 ? '+' : ''}${h.lp}</span>
-          <span class="sq-when">${h.min}분 · ${this.dayLabel(h.day)}</span>
-          ${h.practice ? '<i class="sq-type prac">연습</i>' : ''}
-        </div>`).join('')}
-      </div>`;
-
-    const sel = $.$('.sq-prac-sel', box);
-    if (sel) sel.onchange = () => {
-      // TODO: 기능 연결 — 날짜 진행 시 만료, 솔랭 판수를 숙련도 경험치로 누적
-      this.setPractice(a.player.id, sel.value || null);
-      this.build();
-      this.drawTable(el);
-      this.drawDetail(el);
-    };
-    const offer = $.$('.sq-offer-btn', box);
-    if (offer) offer.onclick = () => $.UI.modal({
+  // 입단 테스트 제의: 결과는 메시지로 온다
+  offerTest(a: any, done: () => void) {
+    $.UI.modal({
       title: '테스트 제의',
       body: `<p><b>${$.UI.esc(a.name)}</b> (${a.age}세 · ${$.G.ROLE_KO[a.role]})에게 입단 테스트를 제의합니다.</p><p style="color:var(--muted);font-size:12px">수락하면 챌린저스 팀과 함께 일주일간 테스트를 진행합니다. 결과는 메시지로 전달됩니다.</p>`,
-      actions: [{ label: '취소' }, {
-        label: '제의 보내기', primary: true,
-        onClick: () => { this.offers()[a.id] = { date: this.today(), name: a.name, role: a.role, age: a.age, type: a.type, rank: a.rank, ca: a.ca, pa: a.pa, attrs: a.attrs }; this.drawTable(el); this.drawDetail(el); }, // TODO: 기능 연결 — 수락 여부·테스트 결과 메시지
-      }],
+      actions: [{ label: '취소' }, { label: '제의 보내기', primary: true, onClick: () => { this.offers()[a.id] = { date: this.today(), name: a.name, role: a.role, age: a.age, type: a.type, rank: a.rank, ca: a.ca, pa: a.pa, attrs: a.attrs }; done(); } }],
     });
   },
+
+
 };
 
 // js/mastery-model.js 자리

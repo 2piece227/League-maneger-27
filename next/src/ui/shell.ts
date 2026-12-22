@@ -711,14 +711,16 @@ const G: Dict = {
     return t.logo ? `<span class="team-logo ${cls}"${tt} title="${$.UI.esc(t.name)}">${$.UI.img(t.logo, '', mono)}</span>` : mono.replace('<span ', `<span${tt} `);
   },
 
-  // 선수 이름 앞에 붙는 OVR 배지 (코치·능력치 없는 선수는 비움)
-  ovr(p: any, cls: any = '') {
-    if (!p || p.role === 'COACH' || p.ovr == null) return '';
-    const v = p.ovr, c = v >= 90 ? 'top' : v >= 80 ? 'hi' : v >= 70 ? 'mid' : 'lo';
-    // 컨디션 · 사기 · 감독 관계로 오르내린 만큼 (경기에 실제로 들어가는 값). 1 미만이면 표시하지 않는다
-    const b = typeof $.Cond !== 'undefined' && $.App.state.teamId && !p.free ? $.Cond.parts(p) : null, d = b ? Math.round(b.total) : 0;
+  // 선수 이름 앞에 붙는 OVR 배지 (코치·능력치 없는 선수는 비움). d: 컨디션 · 사기 · 감독 관계로 오르내린 만큼 (경기에 실제로 들어가는 값). 1 미만이면 표시하지 않는다
+  ovrInfo(p: any) {
+    if (!p || p.role === 'COACH' || p.ovr == null) return null;
+    const v = p.ovr, b = typeof $.Cond !== 'undefined' && $.App.state.teamId && !p.free ? $.Cond.parts(p) : null, d = b ? Math.round(b.total) : 0;
     const tip = b ? `오버롤 ${v} · 컨디션 ${b.form >= 0 ? '+' : ''}${b.form.toFixed(1)} · 사기 ${b.morale >= 0 ? '+' : ''}${b.morale.toFixed(1)} · 관계 ${b.rel >= 0 ? '+' : ''}${b.rel.toFixed(1)} → 경기 오버롤 ${Math.round(v + b.total)}` : '오버롤 · 누르면 프로필';
-    return `<i class="ovr-b ${c} ${cls}" data-pp="${p.id}" title="${tip}">${v}${d ? `<em class="ovr-d ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</em>` : ''}</i>`;
+    return { v, c: v >= 90 ? 'top' : v >= 80 ? 'hi' : v >= 70 ? 'mid' : 'lo', d, tip };
+  },
+  ovr(p: any, cls: any = '') {
+    const o = this.ovrInfo(p); if (!o) return '';
+    return `<i class="ovr-b ${o.c} ${cls}" data-pp="${p.id}" title="${o.tip}">${o.v}${o.d ? `<em class="ovr-d ${o.d > 0 ? 'up' : 'dn'}">${o.d > 0 ? '▲' : '▼'}${Math.abs(o.d)}</em>` : ''}</i>`;
   },
 
   // 선수 사진(없으면 이니셜)

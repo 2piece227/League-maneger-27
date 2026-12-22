@@ -7,9 +7,12 @@ export type Game = any;
 
 // 화면들이 쓰는 전역 이름 (처음 쓸 때 찾는다). 새 화면이 다른 전역을 쓰면 여기 더한다 — 빠뜨리면 타입 검사가 알려 준다
 export const GLOBALS = [
-  'App', 'AwardPost', 'Backup', 'Champions', 'Cloud', 'Community', 'CompResults', 'Fmt',
-  'G', 'Links', 'Match', 'Music', 'Player', 'Ranking', 'Results', 'Roster',
-  'Router', 'Schedule', 'Settings', 'Sim', 'Tutorial', 'UI',
+  'App', 'Attributes', 'AwardPost', 'Away', 'Backup', 'Bonus', 'Champions', 'Clock', 'Cloud',
+  'Community', 'CompResults', 'Cond', 'Contract', 'Fame', 'Fantasy', 'Fmt', 'G', 'GameStubs',
+  'Growth', 'Icons', 'Links', 'Loan', 'Mastery', 'MasteryModel', 'Match', 'Meet', 'Music',
+  'Neg', 'Persona', 'Player', 'Practice', 'Prospect', 'Ranking', 'Rel', 'Relations', 'Results',
+  'Roster', 'Router', 'Schedule', 'Scrim', 'Settings', 'Sim', 'SoloQ', 'Traits', 'Tutorial',
+  'UI',
 ] as const;
 export type Globals = Record<(typeof GLOBALS)[number], Game>;
 

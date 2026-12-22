@@ -1,6 +1,6 @@
 // 선수 일정 · 휴가 (3.0.0 7단계): 옛 js/away.js
 //   away의 Training.daily 감싸기(팀 일정 날 훈련 없음 · 휴가 중인 선수는 훈련 효과 없음)는 성장 모듈이 있으면 그쪽 Training.daily에서 한 벌로 (growth.ts)
-//   그대로 감싸는 것: Draft.lineup · Scrim.days/today/go · Meet.topics/react (그 파일을 옮길 때) · Roster.cell · Player.open 화면은 10단계
+//   그대로 감싸는 것: Draft.lineup · Scrim.days/today/go · Meet.topics/react (그 파일을 옮길 때) · Player.open 화면은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
@@ -106,9 +106,6 @@ $.Engine.on((today: any) => { try { if ($.App.state.teamId) Away.daily(today); }
     if (S) Object.entries(keep).forEach(([pid, v]: any) => { S.f[pid] = v; });
   } }
 
-  // 로스터 이름 옆 표시
-  const cell = $.Roster.cell.bind($.Roster);
-  $.Roster.cell = function (p: any, key: any) { const h = cell(p, key); return key === 'name' ? h.replace(/<\/b>/, `</b>${Away.tag(p)}`) : h; };
   // 선수 프로필: 휴가 표시 · 빠른 복귀 · 휴가 주기
   const open = $.Player.open.bind($.Player);
   $.Player.open = async function (id: any) {

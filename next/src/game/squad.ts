@@ -2,6 +2,7 @@
 //   Squad.apply를 감싸던 겹 중 안쪽 네 겹(옛 contract.js 계약 장부 · loan.js 임대 배치 + 계약 만료일 맞추기 · life.js 앞뒤 처리 · staffc.js 뒤 처리)을 한 벌로 폈다
 //   바깥 겹(genmove · prospect · fantasy · faces)도 그 파일들이 모두 새것이면 apply 한 곳에서 차례대로 부른다 (flatSquad · flags.fzInject)
 //   확인: node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --next finance,contract,market,season,growth,transfer,squad
+import { showAcademy, showChallengers } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
 import { cbook, sqx } from './contract';
@@ -349,19 +350,31 @@ export const Squad: Dict = {
       actions: [{ label: '취소' }, { label: first && pay >= .1 ? `방출 (${$.Player.money(pay)} 지급)` : '방출', primary: true, onClick: () => { if (this.move(p.id, 'out')) done && done(); } }] });
   },
   // 프로필·목록에서 쓰는 이동 버튼 (data-mv)
-  buttons(p: any) {
-    const lv = p.level || 'first', b = (to: any, l: any, cls: any = 'btn-ghost') => `<button class="${cls} btn-sm" data-mv="${to}">${l}</button>`;
-    if (lv === 'first') return (p.sub ? b('starter', '주전으로', 'btn-primary') : '') + b('cl', '챌린저스로') + b('out', '방출');
-    if (lv === 'cl') return b('first', '1군 콜업', 'btn-primary') + b('academy', '아카데미로') + b('out', '방출');
-    return b('cl', '챌린저스 콜업', 'btn-primary') + b('out', '방출');
+  // 챌린저스 화면 자료 (LCK CL 순위 · 우리 2군 최근 5경기 · 아직 시작 전이면 시작하는 날)
+  clData() {
+    const t = this.team(), ct = t.clTeam, today = $.Clock.today(), year = +today.slice(0, 4), tb = ct ? this.clTable(year) : null, standings: any[] = tb ? this.standings(tb) : [];
+    return { t, ct, year, standings, played: !!standings.length && standings[0].w + standings[0].l > 0,
+      last: tb ? tb.log.filter((g: any) => g.a === t.id || g.b === t.id).slice(-5).reverse() : [],
+      start: standings.every((r: any) => !r.w && !r.l) ? this.clWindow(year + (today > this.clWindow(year)[1] ? 1 : 0))[0] : null,
+      name: (id: any) => ($.App.db.teams.find((x: any) => x.id === id) || {}).clTeam || { short: id } };
   },
+  // 선수를 옮기는 일들: [어디로, 단추 글자, 가장 권하는 것]
+  actions(p: any): [string, string, boolean?][] {
+    const lv = p.level || 'first';
+    if (lv === 'first') return [...(p.sub ? [['starter', '주전으로', true]] : []), ['cl', '챌린저스로'], ['out', '방출']] as [string, string, boolean?][];
+    if (lv === 'cl') return [['first', '1군 콜업', true], ['academy', '아카데미로'], ['out', '방출']];
+    return [['cl', '챌린저스 콜업', true], ['out', '방출']];
+  },
+  act(p: any, to: string, done?: () => void) {
+    if (to === 'starter') { ($.App.state.starters ||= {})[p.role] = p.id; this.apply(); $.UI.toast(`${p.name} → ${$.G.ROLE_KO[p.role]} 주전`); done && done(); }
+    else if (to === 'out') this.confirmRelease(p, done); else if (this.move(p.id, to)) done && done();
+  },
+  buttons(p: any) { return this.actions(p).map(([to, l, main]: any) => `<button class="${main ? 'btn-primary' : 'btn-ghost'} btn-sm" data-mv="${to}">${l}</button>`).join(''); },
   bind(box: any, done: any) {
     $.$$('[data-mv]', box).forEach((btn: any) => btn.onclick = (e: any) => {
       e.stopPropagation();
       const t = this.team(), p = [...t.players, ...t.cl, ...t.academy].find((x: any) => x.id === btn.closest('[data-pid]').dataset.pid);
-      if (!p) return;
-      if (btn.dataset.mv === 'starter') { ($.App.state.starters ||= {})[p.role] = p.id; this.apply(); $.UI.toast(`${p.name} → ${$.G.ROLE_KO[p.role]} 주전`); done && done(); }
-      else if (btn.dataset.mv === 'out') this.confirmRelease(p, done); else if (this.move(p.id, btn.dataset.mv)) done && done();
+      if (p) this.act(p, btn.dataset.mv, done);
     });
   },
 
@@ -372,8 +385,6 @@ export const Squad: Dict = {
     const v = Math.min(99, this.toOvr(p.pa, p.role)), w = wide ? 10 : $.Coach.has($.Coach.teamOf(p), 'scout-eye') ? 2 : 5, lo = Math.max(p.ovr || 0, v - Math.round(w * .6) - Math.round($.G.rand(p.id, 'pe')));   // 실제 최고치를 가운데쯤 감싼다 (예전엔 위로 치우쳐 최고치보다 3~4 높게 보였다)
     return lo >= 99 ? '99' : `${lo}~${Math.min(99, lo + w)}`;
   },
-  stars(p: any) { return p.ca != null ? `${$.UI.stars($.Attributes.stars(p.ca))}` : '-'; },
-  pot(p: any) { return p.pa != null ? `<span class="sq-pot">${$.UI.stars($.Attributes.stars(p.pa))}<small>최고 ${this.potRange(p)}</small></span>` : '-'; },
   coach() { const t = this.team(); return ((t.clStaff || [])[0] || (t.staff || [])[1] || {}).name || '2군'; },
 
   // 포지션별 가장 잘하는 1명씩 → 평균 현재 기량 (빈 자리는 6)
@@ -556,69 +567,6 @@ export const Squad: Dict = {
   },
 };
 
-// ---------- 화면: 로스터 > 챌린저스 · 아카데미 ----------
-export const SquadView: Dict = {
-  row(p: any) {
-    return `<tr data-pid="${p.id}" class="sq-click">
-      <td><div class="pl-cell">${$.G.face(p)}<div>${$.G.ovr(p)}<b>${$.UI.esc(p.name)}</b>${$.Traits.icons(p.id)}<small class="pl-real">${$.UI.esc(p.nativeName || p.realName || (p.gen ? '아카데미 출신' : ''))}</small></div></div></td>
-      <td>${$.G.pos(p.role)}</td><td class="num">${p.age || '-'}</td>
-      <td>${Squad.stars(p)}</td><td>${Squad.pot(p)}</td>
-      <td>${p.contractEnd ? p.contractEnd.slice(0, 7).replace('-', '.') : '-'}</td>
-      <td class="sq-acts">${Squad.buttons(p)}</td></tr>`;
-  },
-  table(list: any, empty: any) {
-    return `<div class="card rs-table-wrap" style="padding:0"><table class="rs-table sqv-table">
-      <thead><tr><th>이름</th><th>포지션</th><th class="num">나이</th><th>현재 기량</th><th>잠재력</th><th>계약</th><th></th></tr></thead>
-      <tbody>${list.map((p: any) => this.row(p)).join('') || `<tr><td colspan="7" class="ms-none" style="text-align:center;padding:30px">${empty}</td></tr>`}</tbody></table></div>`;
-  },
-  bind(el: any, again: any) {
-    Squad.bind(el, again);
-    $.$$('tr.sq-click', el).forEach((tr: any) => tr.onclick = (e: any) => { if (!e.target.closest('button')) $.Player.open(tr.dataset.pid); });
-  },
-
-  async cl(el: any) {
-    await Promise.all([$.Portal.ready, $.Traits.load()]);
-    const t = Squad.team(), ct = t.clTeam;
-    const y = +$.Clock.today().slice(0, 4), tb = ct ? Squad.clTable(y) : null;
-    const st = tb ? Squad.standings(tb) : [];
-    const last = tb ? tb.log.filter((g: any) => g.a === t.id || g.b === t.id).slice(-5).reverse() : [];
-    const tn = (id: any) => ($.App.db.teams.find((x: any) => x.id === id) || {}).clTeam || { short: id };
-    el.innerHTML = `
-      <div class="cr-page">
-        <div class="card rs-head">
-          <div class="rs-title"><h2>${ct ? `${$.G.team({ ...ct, color: t.color }, 'xs')} ${$.UI.esc(ct.name)}` : '챌린저스'}</h2><span>2군입니다. 경기는 2군 코치가 맡고, 결과와 내부 평가만 보고받습니다.</span>${typeof $.ClAuto !== 'undefined' ? $.ClAuto.btn() : ''}</div>
-          <div class="rs-stats"><div><span class="k">인원</span><b>${t.cl.length}/${Squad.CL_MAX}</b></div><div><span class="k">CL 순위</span><b>${ct && st.length && (st[0].w + st[0].l) ? (st.findIndex((r: any) => r.id === t.id) + 1) + '위' : '-'}</b></div><div><span class="k">2군 코치</span><b>${$.UI.esc(Squad.coach())}</b></div></div>
-        </div>
-        ${t.league !== 'LCK' ? `<div class="card ac-empty"><p class="ms-none">${ct.made ? '실제 2군 데이터가 없어 생성 선수로 꾸린 2군입니다.' : `최근 출전 대회: ${$.UI.esc(ct.circuit || '-')}`} 매월 2군 대회 순위가 메시지로 옵니다.</p>${($.App.state.secResults || []).slice(-6).reverse().map((r: any) => `<div class="sqv-res ${r.place <= 3 ? 'w' : ''}"><span>${r.d.slice(0, 7).replace('-', '.')}</span><b>${r.place}위</b><span>10팀 중</span></div>`).join('')}</div>` : ''}
-        ${this.table(t.cl, '챌린저스 선수가 없습니다.')}
-        ${typeof $.Loan !== 'undefined' ? $.Loan.card() : ''}
-        ${t.league === 'LCK' ? `<div class="sqv-two">
-          <div class="card"><div class="card-head"><h3>LCK CL ${y} 순위</h3></div>
-            <table class="rs-table"><thead><tr><th class="num">#</th><th>팀</th><th class="num">승</th><th class="num">패</th><th class="num">세트</th></tr></thead><tbody>
-            ${st.map((r: any, i: any) => `<tr class="${r.id === t.id ? 'mine' : ''}"><td class="num">${i + 1}</td><td>${$.UI.esc(tn(r.id).name || tn(r.id).short)}</td><td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num">${r.sw - r.sl > 0 ? '+' : ''}${r.sw - r.sl}</td></tr>`).join('')}
-            </tbody></table>${st.every((r: any) => !r.w && !r.l) ? `<p class="ms-none" style="padding:10px 14px">시즌은 ${Squad.clWindow(y + ($.Clock.today() > Squad.clWindow(y)[1] ? 1 : 0))[0].replace(/-/g, '.')}에 시작합니다.</p>` : ''}</div>
-          <div class="card"><div class="card-head"><h3>최근 경기</h3></div>
-            ${last.map((g: any) => { const me = g.a === t.id, a = me ? g.sa : g.sb, b = me ? g.sb : g.sa; return `<div class="sqv-res ${a > b ? 'w' : 'l'}"><span>${g.d.slice(5).replace('-', '.')}</span><b>${a}:${b}</b><span>vs ${$.UI.esc(tn(me ? g.b : g.a).short)}</span></div>`; }).join('') || '<p class="ms-none" style="padding:10px 14px">아직 경기가 없습니다.</p>'}</div>
-        </div>` : ''}
-      </div>`;
-    this.bind(el, () => this.cl(el));
-  },
-
-  async academy(el: any) {
-    await Promise.all([$.Portal.ready, $.Traits.load()]);
-    const t = Squad.team(), res = ($.App.state.acResults || []).slice(-6).reverse();
-    el.innerHTML = `
-      <div class="cr-page">
-        <div class="card rs-head">
-          <div class="rs-title"><h2>아카데미</h2><span>연습생입니다. 인원 제한은 없고, 매월 아카데미 대회에 5명 이상이면 참가합니다. 잘하는 선수는 챌린저스로 올리세요.</span></div>
-          <div class="rs-stats"><div><span class="k">연습생</span><b>${t.academy.length}명</b></div><div><span class="k">최근 대회</span><b>${res[0] ? res[0].place + '위' : '-'}</b></div></div>
-        </div>
-        ${this.table(t.academy, '아직 연습생이 없습니다. 훈련 › 솔랭 순위에서 테스트를 제의해 보세요.')}
-        ${res.length ? `<div class="card"><div class="card-head"><h3>아카데미 대회</h3></div>${res.map((r: any) => `<div class="sqv-res ${r.place <= 3 ? 'w' : ''}"><span>${r.d.slice(0, 7).replace('-', '.')}</span><b>${r.place}위</b><span>12팀 중</span></div>`).join('')}</div>` : ''}
-      </div>`;
-    this.bind(el, () => this.academy(el));
-  },
-};
 
 // squad.js 자리: 매일 처리 · 2군/아카데미 화면
 export function install1() {
@@ -637,6 +585,6 @@ $.Engine.on((today: any) => {
   Squad.evalDay(today);
 });
 
-$.Views['roster-challengers'] = (el: any) => SquadView.cl(el);
-$.Views['roster-academy'] = (el: any) => SquadView.academy(el);
+$.Views['roster-challengers'] = async (el: any) => { await Promise.all([$.Portal.ready, $.Traits.load()]); showChallengers(el, Squad); };
+$.Views['roster-academy'] = async (el: any) => { await Promise.all([$.Portal.ready, $.Traits.load()]); showAcademy(el, Squad); };
 }
