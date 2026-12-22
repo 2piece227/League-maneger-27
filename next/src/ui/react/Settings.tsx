@@ -54,7 +54,7 @@ function Account({ game, redraw }: { game: Globals; redraw?: () => void }) {
 function LoginButtons({ cloud }: { cloud: Game }) {
   const box = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => { if (box.current && cloud.bindLogin) cloud.bindLogin(box.current); }, [cloud]);
-  return cloud.loginBtns ? <span ref={box} style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: cloud.loginBtns('settings') }} /> : null;
+  return cloud.loginBtns ? <span ref={box} data-html="" style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: cloud.loginBtns('settings') }} /> : null;
 }
 
 function Play({ game, settings, career }: { game: Globals; settings: Props['settings']; career: boolean }) {

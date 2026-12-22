@@ -1,6 +1,7 @@
 // 업데이트 소식 (3.0.0 10단계): 옛 js/updates.js
 //   1차 옮김 (tools/port/screens.py가 만듦): 옛 파일 본문을 그대로 installN() 안에 (전역은 $.이름). 옛 파일 자리에서 불러 계산 시점 · 순서가 같다
 import type { Dict } from '../engine/types';
+import { openNotice, openUpdates } from './react';
 let $: any = {};
 export const ENV = ['Cloud', 'SaveSystem', 'Screens', 'UI', 'Views', 'Vote'] as const;
 export function link(env: any) { $ = env; }
@@ -1226,23 +1227,7 @@ const Updates: Dict = {
   isNew() { return this.seen() !== this.latest().v; },
   mark() { try { localStorage.setItem(this.KEY, this.latest().v); } catch (e: any) {} document.querySelectorAll('.upd-new').forEach((x: any) => x.remove()); document.querySelectorAll('.tb-upd.has-new').forEach((x: any) => x.classList.remove('has-new')); },
 
-  body(this: any, list: any = this.LIST) {
-    return list.map((u: any, i: any) => `
-      <details class="upd ${i ? 'old' : ''}"${i ? '' : ' open'}>
-        <summary><b>v${u.v}</b><span>${u.date}</span><h3>${(window as any).LM_BETA ? u.title : u.title.replace(/ · 판타지 팩 미리보기| \(베타\)/g, '')}</h3></summary>
-        <div class="upd-bd">${u.intro ? `<p class="upd-intro">${u.intro}</p>` : ''}
-        ${u.sections.filter((s: any) => (window as any).LM_BETA || !/판타지/.test(s.h)).map((s: any) => `<section><h4>${s.h}</h4><ul>${s.items.map((x: any) => `<li>${x.replace(/^\[버그\]\s*/, '<i class="upd-bug">버그 수정</i> ')}</li>`).join('')}</ul></section>`).join('')}</div>
-      </details>`).join('');
-  },
-  open() {
-    $.UI.modal({ title: `업데이트 노트 <small class="upd-cur">현재 v${this.latest().v} · 지금까지 업데이트 ${this.LIST.length}번</small>`, body: `<div class="upd-wrap">${this.body()}</div>`, actions: [{ label: '닫기', primary: true }] });
-    const m = document.querySelector('.modal-back:last-child .modal'); if (m) m.classList.add('upd-modal');
-    this.mark();
-  },
-  view(el: any) {
-    el.innerHTML = `<div class="cr-page"><div class="card rs-head"><div class="rs-title"><h2>업데이트 노트 <small>현재 v${this.latest().v}</small></h2><span>버그 제보 · 건의는 디스코드로 보내주세요</span></div></div><div class="card upd-wrap">${this.body()}</div></div>`;
-    this.mark();
-  },
+  open() { openUpdates(this.LIST, !!(window as any).LM_BETA); this.mark(); },
   // 바뀐 점 안내 팝업: 업데이트 노트와 따로, 안내마다(NOTICE.id) 기기에서 한 번씩. 예전에 비슷한 안내를 봤어도 id가 바뀌면 다시 뜬다
   //   타이틀에서 다른 창(업데이트 노트 등)이 닫힌 뒤에 연다
   NOTICE: {
@@ -1255,13 +1240,9 @@ const Updates: Dict = {
   NKEY: 'lm27.noticeSeen',
   noticeNew() { try { return localStorage.getItem(this.NKEY) !== this.NOTICE.id; } catch (e: any) { return false; } },
   notice() {
-    const N = this.NOTICE, on = typeof $.Cloud !== 'undefined' && $.Cloud.on(), mem = on && $.Cloud.member && $.Cloud.member(), vote = typeof $.Vote !== 'undefined' && $.Vote.on() && $.Vote.open();
+    const N = this.NOTICE, on = typeof $.Cloud !== 'undefined' && $.Cloud.on(), vote = typeof $.Vote !== 'undefined' && $.Vote.on() && $.Vote.open();
     try { localStorage.setItem(this.NKEY, N.id); } catch (e: any) {}
-    const back = $.UI.modal({ title: N.title, body: `<div class="ntc">${N.items.map(([ic, h, t]: any) => `<div class="ntc-i"><i>${ic}</i><div><b>${h}</b><p>${t}</p></div></div>`).join('')}
-      ${on ? (mem ? `<p class="ntc-me">✅ ${$.UI.esc($.Cloud.via())} 계정으로 로그인되어 있습니다 — 세이브가 이미 계정을 따라갑니다.</p>` : `<div class="ntc-lg"><span>지금 로그인하기</span>${$.Cloud.loginBtns(vote ? 'vote' : '')}</div>`) : ''}</div>`,
-      actions: [...(vote ? [{ label: 'AP26 투표하기', onClick: () => { setTimeout(() => $.Vote.show(), 50); } }] : []), { label: '확인', primary: true }] });
-    const m = back.querySelector('.modal'); if (m) m.classList.add('ntc-modal');
-    if (on && $.Cloud.bindLogin) $.Cloud.bindLogin(back);
+    openNotice(N, on, vote);
   },
   noticeLater() {
     if (this._ntc || !this.noticeNew()) return; this._ntc = true;
@@ -1283,7 +1264,6 @@ const Updates: Dict = {
     if (this.isNew() && !this._shown && this.returning()) { this._shown = true; const T = typeof $.Screens !== 'undefined' && $.Screens.title, wait = () => { if (T && !T.readyAt) return setTimeout(wait, 150); setTimeout(() => { if (!document.querySelector('.modal-back') && document.body.classList.contains('on-title')) this.open(); }, 1300); }; setTimeout(wait, 0); }   // 타이틀 등장 연출이 끝난 뒤에 연다   // 그사이 불러오기 등 다른 창을 열었으면 띄우지 않는다 (NEW 표시는 남는다)
   },
 };
-$.Views['career-updates'] = (el: any) => Updates.view(el);
 // 타이틀 버전 표시는 업데이트 노트 맨 앞 버전을 따른다 (index.html 고정값을 덮어쓴다)
 document.querySelectorAll('.version').forEach((e: any) => { e.textContent = `v${Updates.LIST[0].v}${(window as any).LM_BETA && !(window as any).LM_SITE ? " · 베타" : ""}`; });
   return { Updates };

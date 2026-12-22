@@ -872,11 +872,13 @@ const Cloud: Dict = {
     })().catch((e: any) => { this._sb = null; console.warn('[cloud] 연결 실패', e); return null; });
     return this._sb;
   },
+  // 로그인하고 돌아올 주소: 게임 폴더(…/play/). 서버에 등록된 주소라서, 새 구조 파일 이름(next.html)은 뗀다 — 돌아오면 index.html이 ?code를 붙인 채 다시 next.html로 보낸다
+  home() { return location.origin + location.pathname.replace(/next(\.html)?$/, ''); },
   // 로그인 (디스코드 · 구글). 이 브라우저에 익명 계정(예전 투표)이 있으면 그 계정에 연결해 투표를 그대로 살린다
   //   돌아오면 ?code=… 를 라이브러리가 받아 세션으로 바꾼다. after: 돌아온 뒤 할 일 (vote · rank)
   async login(provider: any = 'discord', after: any) {
     const sb = await this.sb(); if (!sb) return $.UI.toast('서버에 연결하지 못했습니다');
-    const back = location.origin + location.pathname;   // 게임 주소 그대로 (해시 라우트는 버린다)
+    const back = this.home();
     try { localStorage.setItem('lm27.login', JSON.stringify({ provider, after: after || '', at: Date.now() })); } catch (e: any) {}
     const opt: Dict = { provider, options: { redirectTo: back } };
     const { error } = this.anon() && sb.auth.linkIdentity ? await sb.auth.linkIdentity(opt) : await sb.auth.signInWithOAuth(opt);
@@ -891,7 +893,7 @@ const Cloud: Dict = {
       history.replaceState(null, '', location.pathname);
       if (L && /identity_already_exists|already linked|exists/i.test(err + ' ' + (q.get('error_description') || '')) && !L.retry) {
         try { localStorage.setItem('lm27.login', JSON.stringify({ ...L, retry: 1 })); } catch (e: any) {}
-        const sb = await this.sb(); if (sb) { await sb.auth.signOut(); await sb.auth.signInWithOAuth({ provider: L.provider, options: { redirectTo: location.origin + location.pathname } }); }
+        const sb = await this.sb(); if (sb) { await sb.auth.signOut(); await sb.auth.signInWithOAuth({ provider: L.provider, options: { redirectTo: this.home() } }); }
         return;
       }
       try { localStorage.removeItem('lm27.login'); } catch (e: any) {}

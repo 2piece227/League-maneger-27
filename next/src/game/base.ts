@@ -2,6 +2,7 @@
 //   Data(나이 · 자료 읽기) · Game(새 커리어) · Portal(자료 준비 · 개요 화면) · Fmt(날짜) · Icons. 화면(Views · render)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 import type { Dict } from '../engine/types';
+import { showHome } from '../ui/react';
 let $: any = {};
 export const ENV = ['$', '$$', 'App', 'Attributes', 'Champions', 'Clock', 'Coach', 'Contract', 'Engine', 'Fame', 'Fin', 'G', 'Ident', 'Inbox', 'Links', 'MOCK', 'Mastery', 'Persona', 'Player', 'Results', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Season', 'Sim', 'SoloQ', 'Squad', 'Store', 'Stove', 'UI', 'Views'] as const;
 export function link(env: any) { $ = env; }
@@ -327,19 +328,7 @@ export const Portal: Dict = {
     await this.ready;
     const d = await this.load();
     await Promise.all([$.Results.load(), $.Mastery.load(), $.Champions.load()]); this.liveStandings(d); this.liveSolo(d);
-    el.innerHTML = `
-      <div class="portal">
-        ${$.App.state.unemployed ? `<div class="card un-banner"><b>무직 — 구직 중</b><span>${Fmt.dayLabel($.App.state.unemployed.since)} 해임. 커리어 › 다른 팀 보기에서 이력서를 낼 수 있습니다.</span><a class="btn-primary" href="#career-other-teams">다른 팀 보기</a></div>` : ''}
-        <section class="msg-panel panel" id="msg-panel"></section>
-        <aside class="portal-cards">
-          ${this.cardNextMatch(d)}
-          ${this.cardStandings(d)}
-          ${this.cardSoloRank(d)}
-          ${this.cardChallengers(d)}
-          ${this.cardWeek(d)}
-        </aside>
-      </div>`;
-    this.renderMessages();
+    showHome(el, this, d);
   },
 
   // ---------- 메시지 ----------
@@ -360,57 +349,8 @@ export const Portal: Dict = {
     });
   },
 
-  renderMessages() {
-    const panel = $.$('#msg-panel');
-    if (!panel) return;
-    if (this.openId) { this.renderDetail(panel); return; }
-
-    const c = this.counts();
-    const chips = [['all', '전체'], ['new', '새 메시지'], ['todo', `할 일 (${c.todo})`], ['unread', `안 읽음 (${c.unread})`]];
-    const list = this.visibleMessages();
-    const groups: Dict = {};
-    list.forEach((m: any) => (groups[m.date] = groups[m.date] || []).push(m));
-
-    panel.innerHTML = `
-      <div class="msg-head">
-        <h2>메시지</h2>
-        <div class="chips">${chips.map(([k, l]: any) => `<button class="chip ${this.filter === k ? 'on' : ''}" data-filter="${k}">${l}</button>`).join('')}</div>
-        <div class="msg-tools">
-          <button class="icon-btn" id="msg-search-btn" title="검색">${Icons.search}</button>
-          <button class="icon-btn" id="msg-readall" title="모두 읽음">${Icons.checks}</button>
-        </div>
-      </div>
-      <div class="msg-search ${this.searchOpen ? 'open' : ''}"><input id="msg-search" placeholder="제목·보낸 사람 검색" value="${$.UI.esc(this.query)}"></div>
-      <div class="msg-list">
-        ${Object.keys(groups).length ? Object.entries(groups).map(([date, ms]: any) => `
-          <div class="msg-day">${Fmt.dayLabel(date)}</div>
-          ${ms.map((m: any) => `
-            <button class="msg-row pr-${m.done ? 'normal' : m.priority} ${m.read ? '' : 'unread'}" data-id="${m.id}">
-              <span class="msg-dot"></span>
-              <span class="msg-icon">${this.senderIcon(m)}</span>
-              <span class="msg-text"><small>${$.UI.esc(m.from.name)}</small><b>${$.UI.esc(m.subject)}</b></span>
-              <span class="msg-meta">${m.priority === 'urgent' ? '<i class="flag">!</i>' : ''}<time>${m.time}</time></span>
-            </button>`).join('')}`).join('') : '<p class="msg-empty">해당하는 메시지가 없습니다.</p>'}
-      </div>`;
-
-    $.$$('.chip', panel).forEach((b: any) => b.onclick = () => { this.filter = b.dataset.filter; this.renderMessages(); });
-    $.$$('.msg-row', panel).forEach((b: any) => b.onclick = () => this.open(b.dataset.id));
-    $.$('#msg-readall', panel).onclick = () => { this.data.messages.forEach((m: any) => m.read = true); GameStubs.markAllRead(); this.renderMessages(); };
-    $.$('#msg-search-btn', panel).onclick = () => { this.searchOpen = !this.searchOpen; this.renderMessages(); if (this.searchOpen) $.$('#msg-search').focus(); };
-    $.$('#msg-search', panel).oninput = (e: any) => {
-      this.query = e.target.value;
-      const pos = e.target.selectionStart;
-      this.renderMessages();
-      const input = $.$('#msg-search');
-      input.focus();
-      input.setSelectionRange(pos, pos);
-    };
-  },
-
-  senderIcon(m: any) {
-    const ic = (Icons.role as Dict)[m.from.role] || Icons.role.coach;
-    return m.from.photo ? $.UI.img(m.from.photo, 'msg-face', ic) : ic;
-  },
+  redraw: null,   // 메시지함 화면이 떠 있으면 다시 그리는 함수 (screens/Portal.tsx)
+  renderMessages() { if (this.redraw) this.redraw(); },
 
   open(id: any) {
     const m = this.data.messages.find((x: any) => x.id === id);
@@ -418,44 +358,6 @@ export const Portal: Dict = {
     m.read = true;
     this.openId = id;
     this.renderMessages();
-  },
-
-  renderDetail(panel: any) {
-    const m = this.data.messages.find((x: any) => x.id === this.openId);
-    panel.innerHTML = `
-      <div class="msg-detail pr-${m.priority}">
-        <button class="btn-ghost btn-sm" id="msg-back">← 목록으로</button>
-        <div class="md-head">
-          <span class="msg-icon lg">${this.senderIcon(m)}</span>
-          <div>
-            <h2>${$.UI.esc(m.subject)}</h2>
-            <div class="md-from">${$.UI.esc(m.from.name)} · ${Fmt.dayLabel(m.date)} ${m.time}</div>
-          </div>
-        </div>
-        ${m.done ? '<div class="md-badge done">처리함</div>' : m.priority !== 'normal' ? `<div class="md-badge">${m.priority === 'urgent' ? '긴급' : '할 일'}</div>` : ''}
-        <div class="md-body">${$.Links.text(m.body).split('\n\n').map((p: any) => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('')}</div>
-        ${this.detailActions(m)}
-      </div>`;
-    $.$$('.md-choice', panel).forEach((b: any) => b.onclick = () => { $.Inbox.answer(m.id, +b.dataset.i); this.renderMessages(); });
-    const go = $.$('#msg-go');
-    if (go) go.onclick = () => { $.Router.go(m.link === 'club' ? 'club-history' : m.link); };
-    $.$('#msg-back').onclick = () => { this.openId = null; this.renderMessages(); };
-    const act = $.$('#msg-act');
-    if (act) act.onclick = () => GameStubs.handleMessageTask(m.id);
-  },
-
-  // 선택지 / 고른 결과 / 처리하기 / 바로가기
-  detailActions(m: any) {
-    if (m.expired) return '<div class="md-answer"><small>지나간 제안</small><b>답하지 않아 기한이 지났습니다</b></div>';
-    if (m.choices && m.answered == null) return `${m.ctx && m.ctx.on && !m.required ? `<small class="md-due">답변 기한: ${+m.ctx.on.slice(5, 7)}월 ${+m.ctx.on.slice(8)}일까지${m.ctx.on === $.Clock.today() ? ' (오늘)' : ''}</small>` : ''}
-      <div class="md-choices">${m.choices.map((c: any, i: any) => `<button class="md-choice" data-i="${i}">${$.UI.esc(c.label)}</button>`).join('')}</div>`;
-    if (m.choices) return `
-      <div class="md-answer"><small>내 선택</small><b>${$.UI.esc(m.choices[m.answered].label)}</b>
-        ${m.reply ? `<p>${$.UI.esc(m.reply)}</p>` : ''}${m.fxText ? `<span class="md-fx">${$.UI.esc(m.fxText)}</span>` : ''}</div>
-      ${m.link ? '<div class="md-actions"><button class="btn-ghost btn-sm" id="msg-go">관련 화면으로</button></div>' : ''}`;
-    if (m.priority === 'todo' && !m.done) return '<div class="md-actions"><button class="btn-primary btn-sm" id="msg-act">처리하기</button></div>';
-    if (m.link) return '<div class="md-actions"><button class="btn-ghost btn-sm" id="msg-go">관련 화면으로</button></div>';
-    return '';
   },
 
   // 이번 주(월~일): 경기 · 스크림 · 대회 시작 · 훈련
@@ -473,109 +375,6 @@ export const Portal: Dict = {
       if (!m && i < 6) events.push({ type: 'training', label: '팀 훈련' });
       return { date, events };
     });
-  },
-
-  // ---------- 카드 ----------
-  badge(t: any, cls: any = '') {
-    return $.G.team(t, cls);
-  },
-
-  cardNextMatch(d: any) {
-    const n = d.nextMatch;
-    if (!n) return '';
-    if (n.pending) {
-      const e = n.pending.event, r = n.pending.release;
-      return `
-      <div class="card">
-        <div class="card-head"><h3>다음 경기</h3>${e ? `<span class="dday num">개막 D-${Fmt.daysBetween(d.date, e.start)}</span>` : ''}<a href="#portal-fixtures">일정</a></div>
-        <div class="nm-pending">
-          <b>일정 발표 전</b>
-          ${e ? `<span>${$.UI.esc(e.label)} · ${Fmt.dayLabel(e.start)} 개막</span>` : ''}
-          ${r ? `<small>${$.UI.esc(r.short)} 대진·일정은 ${Fmt.dayLabel(r.pub)}경 발표 예정</small>` : ''}
-        </div>
-      </div>`;
-    }
-    return `
-      <div class="card">
-        <div class="card-head"><h3>다음 경기</h3><span class="dday num">D-${Fmt.daysBetween(d.date, n.datetime)}</span><a href="#match-next">자세히</a></div>
-        <div class="nm-body">
-          ${this.badge(n.opponent, 'lg')}
-          <div class="nm-info">
-            <b>vs ${$.UI.esc(n.opponent.name)}</b>
-            <small>${$.UI.esc(n.competition)}</small>
-            <small class="num">${Fmt.dateTime(n.datetime)}</small>
-          </div>
-        </div>
-        <div class="nm-foot">
-          <div><span class="k">상대 최근 5경기</span><span class="form">${n.form.map((r: any) => `<i class="${r === 'W' ? 'w' : 'l'}" title="${r === 'W' ? '승' : '패'}"></i>`).join('')}</span></div>
-          <div><span class="k">상대 순위</span><b class="num">${n.opponent.rank ? n.opponent.rank + '위' : '-'}</b></div>
-        </div>
-      </div>`;
-  },
-
-  cardStandings(d: any) {
-    const rows = d.standings.rows;
-    const top = rows.slice(0, 5);
-    const mine = rows.find((r: any) => r.team.id === this.myTeamId);
-    const list = mine && !top.includes(mine) ? [...top, null, mine] : top;
-    return `
-      <div class="card">
-        <div class="card-head"><h3>리그 순위 <small>${$.UI.esc(d.standings.competition || '')}</small></h3><a href="#match-standings">전체 보기</a></div>
-        <table class="mini-table">
-          <thead><tr><th>#</th><th>팀</th><th>승</th><th>패</th><th>득실</th></tr></thead>
-          <tbody>${list.map((r: any) => r ? `
-            <tr class="${r === mine ? 'me' : ''}">
-              <td class="num">${r.rank}</td>
-              <td><span class="tm-cell">${this.badge(r.team, 'sm')}<span>${$.UI.esc(r.team.name)}</span></span></td>
-              <td class="num">${r.w}</td><td class="num">${r.l}</td>
-              <td class="num">${r.setDiff > 0 ? '+' : ''}${r.setDiff}</td>
-            </tr>` : '<tr class="gap"><td colspan="5">⋯</td></tr>').join('')}</tbody>
-        </table>
-      </div>`;
-  },
-
-  cardSoloRank(d: any) {
-    return `
-      <div class="card">
-        <div class="card-head"><h3>소속 선수 솔랭 순위</h3><a href="#training-soloq">전체</a></div>
-        <table class="mini-table">
-          <tbody>${d.soloRank.length ? '' : '<tr><td class="ms-none">서버 100위 안에 든 소속 선수가 없습니다</td></tr>'}${d.soloRank.map((p: any) => `
-            <tr>
-              <td><span class="tm-cell">${p.p ? $.G.face(p.p, 'pl-ph xs') + $.G.ovr(p.p) : ''}<b>${$.UI.esc(p.player)}</b></span></td>
-              <td>${$.G.pos(p.role)}</td>
-              <td class="tier">${p.tier} <span class="num">${p.lp.toLocaleString()} LP</span></td>
-              <td class="num delta ${p.change > 0 ? 'up' : p.change < 0 ? 'down' : ''}">${p.change > 0 ? '▲' + p.change : p.change < 0 ? '▼' + -p.change : '–'}</td>
-            </tr>`).join('')}</tbody>
-        </table>
-      </div>`;
-  },
-
-  cardChallengers(d: any) {
-    const c = d.challengers;
-    if (!c) return '';
-    const r = c.lastResult;
-    return `
-      <div class="card">
-        <div class="card-head"><h3>챌린저스 소식</h3><a href="#roster-challengers">2군 보기</a></div>
-        <div class="cl-line"><span class="res ${r.win ? 'w' : 'l'}">${r.win ? '승' : '패'}</span>
-          ${$.UI.esc(r.competition)} vs ${$.UI.esc(r.opponent)} <b class="num">${r.score}</b></div>
-        <div class="cl-line"><span class="k">콜업 추천</span>${c.callUp.p ? $.G.face(c.callUp.p, 'pl-ph xs') + $.G.ovr(c.callUp.p) : ''}<b>${$.UI.esc(c.callUp.player)}</b> ${c.callUp.role ? $.G.pos(c.callUp.role) : ''}
-          <small>${$.UI.esc(c.callUp.reason)}</small></div>
-      </div>`;
-  },
-
-  cardWeek(d: any) {
-    return `
-      <div class="card">
-        <div class="card-head"><h3>이번 주</h3><a href="#portal-calendar">캘린더</a></div>
-        <div class="week">${d.week.map((day: any) => `
-          <div class="wk-day ${day.date === d.date ? 'today' : ''}">
-            <div class="wk-dow">${Fmt.dow(day.date)}</div>
-            <div class="wk-num num">${+day.date.slice(8)}</div>
-            <div class="wk-ev">${day.events.map((e: any) => `<i class="ev ev-${e.type}" title="${$.UI.esc(e.label)}">${(Icons.event as Dict)[e.type] || ''}</i>`).join('')}</div>
-          </div>`).join('')}</div>
-        <div class="wk-legend"><span><i class="ev ev-match">${Icons.event.match}</i>경기</span><span><i class="ev ev-scrim">${Icons.event.scrim}</i>스크림</span><span><i class="ev ev-training">${Icons.event.training}</i>훈련</span><span><i class="ev ev-event">${Icons.event.event}</i>이벤트</span></div>
-      </div>`;
   },
 };
 

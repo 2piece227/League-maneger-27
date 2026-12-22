@@ -1,7 +1,7 @@
 // 구단 · 코치 능력치 · 이사회 · 트레이드 · 이사회 회의실 · 명성 변화 (3.0.0 7단계): 옛 js/coaches.js + club.js + board.js + boardmeet.js + fame2.js
 //   한 벌로 편 것: Club.budget(옛 boardmeet 연봉 예산 조율) · Board.meet(옛 boardmeet 회의실) · Board.fire(옛 fame2 감독 교체) · Trade.swap(옛 contract2 선수 마음 정리)
 //   다른 모듈에서 편 것: Transfer.complete의 이사회 영입 예산(transfer.ts) · Season.today의 무직 처리(season.ts)
-//   그대로 감싸는 것: Engine.switchTeam · Game.start · Neg.finish · Awards.give (그 파일을 옮길 때) · 화면(Club.board · Portal.render · Views · Engine.continue)은 10단계
+//   그대로 감싸는 것: Engine.switchTeam · Game.start · Neg.finish · Awards.give (그 파일을 옮길 때) · 화면(Club.board · Views · Engine.continue)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
@@ -958,16 +958,6 @@ $.Engine.on((today: any) => {
   // 새 커리어 첫 화면: 회의실로 바로
   const home = $.Views['portal-overview'];
   if (home) $.Views['portal-overview'] = (el: any) => { BoardMeet.ensure(); if (BoardMeet.pending() && (BoardMeet.st().kind === 'first' || !BoardMeet._shown)) { BoardMeet._shown = true; return $.Router.go('club-meeting'); } return home(el); };
-  // 홈 대시보드 맨 위: 회의 안내 (메시지 대신)
-  const pr = $.Portal.render.bind($.Portal);
-  $.Portal.render = async (el: any) => {
-    await pr(el);
-    if (!BoardMeet.pending() || !el.firstElementChild) return;
-    const box = document.createElement('div');
-    box.className = 'card bm-banner on bm-home';
-    box.innerHTML = `<div><b>${BoardMeet.CALL}</b><span>${BoardMeet.why()}</span></div><button class="btn-primary" onclick="Router.go('club-meeting')">회의실로</button>`;
-    el.firstElementChild.prepend(box);
-  };
 })();
 }
 // js/fame2.js 자리

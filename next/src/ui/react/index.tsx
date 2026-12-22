@@ -2,6 +2,12 @@
 import { lazyGlobals } from '../../core/env';
 import { GLOBALS, type Game, type Globals } from './game';
 import { mountReact, openModal, showReact } from './mount';
+import { AdminPage, type AdminTab } from './screens/Admin';
+import { CalendarPage, FixturesPage } from './screens/Calendar';
+import { OtherTeamsPage, ProfilePage, RecordPage, ReputationPage, Resume } from './screens/Career';
+import { HomePage, MessagesPage } from './screens/Portal';
+import { SavesPage, SettingsPage } from './screens/Saves';
+import { Notice, UpdateList } from './screens/Updates';
 import { ChampStats } from './screens/ChampStats';
 import { MatchHistory } from './screens/MatchHistory';
 import { NewsPage } from './screens/News';
@@ -80,3 +86,32 @@ export const showBoard = (el: Element, club: Game) => showReact(el, game, <Board
 export const showMeeting = (el: Element, meet: Game) => showReact(el, game, <MeetingRoom meet={meet} />);
 export const showHistory = (el: Element, club: Game) => showReact(el, game, <HistoryPage club={club} />);
 export const showChallenges = (el: Element, chal: Game) => showReact(el, game, <ChallengesPage chal={chal} />);
+
+// 홈 · 일정
+export const showHome = (el: Element, portal: Game, data: Game) => showReact(el, game, <HomePage portal={portal} d={data} />);
+export const showMessages = (el: Element, portal: Game) => showReact(el, game, <MessagesPage portal={portal} />);
+export const showFixtures = (el: Element, fixtures: Game) => showReact(el, game, <FixturesPage fx={fixtures} />);
+export const showCalendar = (el: Element, fixtures: Game) => showReact(el, game, <CalendarPage fx={fixtures} />);
+
+// 커리어 · 설정 · 업데이트 노트
+export const showProfile = (el: Element, career: Game) => showReact(el, game, <ProfilePage career={career} />);
+export const showReputation = (el: Element, career: Game) => showReact(el, game, <ReputationPage career={career} />);
+export const showRecord = (el: Element, career: Game, play: Game) => showReact(el, game, <RecordPage career={career} play={play} />);
+export const showOtherTeams = (el: Element, career: Game, list: Game[]) => showReact(el, game, <OtherTeamsPage career={career} list={list as []} />);
+export function openResume(career: Game, team: Game, send: (cv: Game) => void) {
+  const cv = {};
+  openModal(game, { title: `${team.name} — 이력서 보내기`, body: <Resume career={career} t={team} cv={cv} />, actions: [{ label: '취소' }, { label: '보내기', primary: true, onClick: () => send(cv) }] });
+}
+export const showSaves = (el: Element, career: Game) => showReact(el, game, <SavesPage career={career} />);
+export const showSettings = (el: Element, settings: Game, toTitle: () => void) => showReact(el, game, <SettingsPage settings={settings} toTitle={toTitle} />);
+export const openUpdates = (list: Game[], beta: boolean) => openModal(game, {
+  className: 'upd-modal', title: <>업데이트 노트 <small className="upd-cur">{`현재 v${list[0].v} · 지금까지 업데이트 ${list.length}번`}</small></>,
+  body: <div className="upd-wrap"><UpdateList list={list} beta={beta} /></div>, actions: [{ label: '닫기', primary: true }],
+});
+export function openNotice(notice: Game, login: boolean, vote: boolean) {
+  const actions = [...(vote ? [{ label: 'AP26 투표하기', onClick: () => { setTimeout(() => game.Vote.show(), 50); } }] : []), { label: '확인', primary: true }];
+  openModal(game, { className: 'ntc-modal', title: notice.title, body: <Notice items={notice.items} login={login} vote={vote} />, actions });
+}
+
+// 관리자 메뉴
+export const showAdmin = (el: Element, log: Game, tab: AdminTab) => showReact(el, game, <AdminPage key={tab} log={log} tab={tab} />);

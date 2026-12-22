@@ -1,7 +1,7 @@
 // 시계 · 밴픽(진행 · 화면) · 뉴스 · 하루 진행 · 대회 결과 · 라커룸 (3.0.0 7단계): 옛 js/clock.js + draft.js + news.js + engine.js + results.js + locker.js
 //   하루 진행(World · Engine · Proc · Events)과 받은 편지함(Inbox). 뒤 파일 · 옮긴 모듈이 감싸는 것은 그쪽 install에 (2차에서 정리). 화면(Views · render)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
-import { openReport, showNews, showResults } from '../ui/react';
+import { openReport, showMessages, showNews, showResults } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { install as installDraft } from '../draft';
 let $: any = {};
@@ -469,8 +469,7 @@ export const News: Dict = {
 
   async messages(el: any) {
     await $.Portal.ready;
-    el.innerHTML = '<div class="portal portal-full"><section class="msg-panel panel" id="msg-panel"></section></div>';
-    $.Portal.renderMessages();
+    showMessages(el, $.Portal);
   },
 };
 
@@ -1170,7 +1169,6 @@ $.Views['match-draft'] = (el: any) => Draft.render(el);
 export function install3() {
 $.Views['portal-news'] = (el: any) => News.render(el);
 $.Views['portal-messages'] = (el: any) => News.messages(el);
-
 
 // 다른 화면으로 가면 열어 둔 기사는 닫는다 (뉴스 탭을 다시 누르면 목록부터)
 $.Router.onRoute((r: any) => { if (r !== 'portal-news') News.open = null; });

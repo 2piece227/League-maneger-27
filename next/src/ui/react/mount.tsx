@@ -34,8 +34,9 @@ export function showReact(box: Element, game: Globals, view: ReactNode): void {
 }
 
 /** 돌려주는 함수를 부르면 팝업이 닫힌다 */
-export function openModal(game: Globals, { title, body, actions }: { title: ReactNode; body: ReactNode; actions?: Game[] }): () => void {
+export function openModal(game: Globals, { title, body, actions, className }: { title: ReactNode; body: ReactNode; actions?: Game[]; className?: string }): () => void {
   const back: HTMLElement = game.UI.modal({ title: '', body: '', ...(actions && { actions }) });
+  if (className) back.querySelector('.modal')!.classList.add(className);
   mountReact(back.querySelector('.modal-head')!, game, title);
   mountReact(back.querySelector('.modal-body')!, game, body);
   return () => back.remove();
