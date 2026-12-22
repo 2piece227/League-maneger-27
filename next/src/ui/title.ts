@@ -1,6 +1,7 @@
 // 처음 화면 (3.0.0 10단계): 인트로 · 타이틀 · 프로필 · 팀 고르기 · 튜토리얼
 //   1차 옮김 (tools/port/screens.py가 만듦): 옛 파일 본문을 그대로 installN() 안에 (전역은 $.이름). 옛 파일 자리에서 불러 계산 시점 · 순서가 같다
-import { mountPlayTime } from './react';
+import { legacyAllowed, legacyYear, scenario, switchData } from '../legacy/mode';
+import { mountPlayTime, openLegacyYears } from './react';
 import type { Dict } from '../engine/types';
 let $: any = {};
 export const ENV = ['$', '$$', 'App', 'Avatar', 'BANNED_NAMES', 'BoardMeet', 'Clock', 'Cond', 'Draft', 'Fame', 'Fantasy', 'Fmt', 'G', 'Game', 'LMHash', 'LMOnline', 'Live', 'Locker', 'Manager', 'MatchLock', 'Play', 'Ranking', 'Roster', 'Router', 'SaveSystem', 'Screens', 'SetUI', 'Sim', 'Store', 'Traits', 'Tutorial', 'UI', 'Updates', 'Vote', 'nameBanned'] as const;
@@ -172,7 +173,7 @@ $.Screens.title = {
     fantasy() { $.Fantasy.start(); },
 
     // 불러오기: 커리어마다 한 줄(가장 최근 저장) → 누르면 그 커리어의 저장 시점(저장 · 자동 저장 · 따로 남긴 시점)
-    //   레거시 모드 저장은 커리어 목록에 섞지 않는다: lg가 true면 레거시 저장만 (레거시 카드의 불러오기 — js/legacy.js)
+    //   레거시 모드 저장은 커리어 목록에 섞지 않는다: lg가 true면 레거시 저장만 (레거시 카드의 불러오기)
     load(lg?: any) {
       lg = lg === true; const list = () => $.SaveSystem.careers().filter((c: any) => $.SaveSystem.isLegacy(c.last.d) === lg);
       const ymd = (d: any) => (d || '').replace(/-/g, '.'), logo = (t: any) => t && t.logo ? `<img src="${t.logo}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : `<b>${$.UI.esc((t && t.short) || '?')}</b>`;
@@ -260,7 +261,7 @@ export function install3() {
     const modes = document.createElement('div'); modes.className = 't2-modes'; menu.before(modes);
     modes.onclick = (e: any) => { const b = e.target.closest('[data-m]'); if (!b || b.disabled) return; T.mode(b.dataset.m); };
     const info = document.createElement('div'); info.className = 't2-info';
-    info.innerHTML = `<span>실제 2026 시즌 데이터</span><i></i><span>LCK · LPL · LEC · LCS ${$.App.db.teams.length}개 팀</span><i></i><span>${$.App.db.teams.reduce((s: any, t: any) => s + t.players.length, 0)}명 선수</span><span class="t2-live" data-online-box hidden><i></i><span><em></em><b data-online></b>명 접속 중</span></span>`;
+    info.innerHTML = `<span>${legacyYear() ? `레거시 모드 · 실제 ${legacyYear()} 시즌 데이터` : '실제 2026 시즌 데이터'}</span><i></i><span>LCK · LPL · LEC · LCS ${$.App.db.teams.length}개 팀</span><i></i><span>${$.App.db.teams.reduce((s: any, t: any) => s + t.players.length, 0)}명 선수</span><span class="t2-live" data-online-box hidden><i></i><span><em></em><b data-online></b>명 접속 중</span></span>`;
     sub.after(info);
     if ((window as any).LMOnline) $.LMOnline.paint();
     // 2.0.0 메인 화면: 위 줄(작은 로고 · 보조 메뉴) / 가운데(큰 로고 · 투표 · 이어하기 · 모드 카드) / 아래 줄(정보 · 버전). 요소는 옮기기만 해서 버튼 동작은 그대로
@@ -307,17 +308,24 @@ export function install3() {
   // 모드 카드 (들어올 때마다 다시: 저장 수 · 판타지 진행 여부가 바뀐다)
   T.modes = function () {
     const box = $.$('.t2-modes', this.el); if (!box) return;
-    const n = $.SaveSystem.careers().filter((c: any) => !$.SaveSystem.isLegacy(c.last.d)).length, F = (window as any).LM_BETA && typeof $.Fantasy !== 'undefined' ? $.SaveSystem.fantasy() : null; let setup = false; try { setup = !!localStorage.getItem('lm27.fzSetup'); } catch (e: any) {}
+    const C = $.SaveSystem.careers(), lg = C.filter((c: any) => $.SaveSystem.isLegacy(c.last.d)).length, n = C.length - lg, F = (window as any).LM_BETA && typeof $.Fantasy !== 'undefined' ? $.SaveSystem.fantasy() : null; let setup = false; try { setup = !!localStorage.getItem('lm27.fzSetup'); } catch (e: any) {}
     box.innerHTML = `<div class="t2-mode">
         <div class="t2-mh"><b>커리어</b><span>실제 2026 시즌 일정 위에서 한 팀의 감독으로</span></div>
         <div class="t2-mb"><button data-m="new" class="${n ? '' : 'pri'}">새 커리어</button><button data-m="load"${n ? '' : ' disabled'}>불러오기${n ? ` <small>${n}</small>` : ''}</button></div>
       </div>${(window as any).LM_BETA && typeof $.Fantasy !== 'undefined' ? `<div class="t2-mode fz">
         <div class="t2-mh"><b>판타지 <em>BETA</em></b><span>팀을 고르면 선수는 전원 FA — 팩으로 로스터를 채웁니다 · 저장 1칸</span></div>
         <div class="t2-mb">${F ? `<button data-m="fz-go">이어하기</button><button data-m="fz-new">새로 시작</button>` : `<button data-m="fz-start">${setup ? '창단 이어서' : '시작하기'}</button>`}</div>
+      </div>` : ''}${legacyAllowed() ? `<div class="t2-mode legacy">
+        <div class="t2-mh"><b>레거시 모드 <em>BETA</em></b><span>지난 시즌으로 돌아가 실제 선수 · 실제 일정으로 시작하는 커리어</span></div>
+        <div class="t2-mb"><button data-m="lg-new">시즌 선택</button><button data-m="lg-load"${lg ? '' : ' disabled'}>불러오기${lg ? ` <small>${lg}</small>` : ''}</button></div>
       </div>` : ''}`;
   };
   T.mode = function (m: any) {
     const A = this.actions;
+    // 레거시: 시즌을 고르면 그해 자료로 새 커리어. 지금 읽은 자료와 누른 모드가 다르면 바꿔 읽고 그 화면으로 바로 들어간다 (불러오기는 SaveSystem이 알아서 바꾼다)
+    if (m === 'lg-new') return openLegacyYears((y: number) => legacyYear() === y ? A.new.call(this) : switchData(y, 'new'));
+    if (m === 'lg-load') return A.load.call(this, true);
+    if (legacyYear() && m !== 'load') return switchData(0, m);
     if (m === 'new') return A.new.call(this);
     if (m === 'load') return A.load.call(this);
     if (m === 'fz-go') return $.SaveSystem.load($.SaveSystem.FZ);
@@ -555,7 +563,7 @@ $.Screens.team = {
       <button class="team-card ${$.App.state.teamId === t.id ? 'on' : ''}" data-team="${t.id}" style="--c:${t.color}">
         <div class="tc-top">
           ${$.UI.img(t.logo, 'tc-logo', `<div class="tc-mono">${$.UI.esc(t.short)}</div>`)}
-          <div><div class="tc-name">${$.UI.esc(t.name)}</div><div class="tc-city">${$.UI.esc(this.country(t))}</div></div>
+          <div><div class="tc-name">${(scenario() || {} as any).team === t.id ? '<em class="lg-rec">추천</em> ' : ''}${$.UI.esc(t.name)}</div><div class="tc-city">${$.UI.esc(this.country(t))}</div></div>
         </div>
         <div class="tc-stats">
           <span class="k">명성</span><span>${$.UI.stars(t.rep)} <small>${$.Fame.team(t)} · ${$.Fame.teamTitle($.Fame.team(t))}</small></span>

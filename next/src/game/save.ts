@@ -2,6 +2,8 @@
 //   Store(저장소 · 날짜 계산) · Settings · BigStore(IndexedDB) · SaveSystem(커리어 칸 · 판타지 칸 · 계정 묶기) · Backup · CloudSave(계정 서버본)
 //   세이브 버전 + 변환: next/src/save/migrate.ts — 불러오는 곳(load · resume · 백업 가져오기)에서 지금 버전으로 올린다
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import { legacyYear, stateYear } from '../legacy/mode';
+import { syncEra } from '../legacy/source';
 import type { Dict } from '../engine/types';
 import { upgrade, SAVE_VERSION } from '../save/migrate';
 let $: any = {};
@@ -160,7 +162,7 @@ export const SaveSystem: Dict = {
       old.forEach(([k]: any) => Store.del(k));
     }
   },
-  // 레거시 모드 저장인가: 저장 이름 앞의 [레거시 2022] 표시로 본다 (js/legacy.js snapshot — 예전에 만든 저장 · 계정 저장 요약에도 있다)
+  // 레거시 모드 저장인가: 저장 이름 앞의 [레거시 2022] 표시로 본다 (snapshot — 예전에 만든 저장 · 계정 저장 요약에도 있다)
   isLegacy(d: any) { return /^\[레거시 \d{4}\]/.test((d && d.label) || ''); },
   // 커리어 목록: [{ cid, saves: [{ k, tag, d }], last }] — 최근 순
   careers() {
@@ -188,7 +190,7 @@ export const SaveSystem: Dict = {
       version: this.VERSION,
       savedAt: new Date().toISOString(),
       date: $.Clock.today(),
-      label: `${state.fantasy ? '[판타지] ' : ''}${m.displayName || m.name || '감독'} · ${team ? team.name : '팀 없음'}`, fantasy: !!state.fantasy,
+      label: `${state.fantasy ? '[판타지] ' : stateYear(state) ? `[레거시 ${stateYear(state)}] ` : ''}${m.displayName || m.name || '감독'} · ${team ? team.name : '팀 없음'}`, fantasy: !!state.fantasy, ...(stateYear(state) && { legacy: stateYear(state) }),
       team: team ? { id: team.id, short: team.short, logo: team.logo, league: team.league } : null,
       state,   // 복사하지 않는다: 저장하는 쪽(Store.set)이 곧바로 문자열로 바꾼다 (예전에는 통째로 한 번 더 복사해, 긴 세이브에서 저장 순간 메모리가 크게 뛰었다)
     };
@@ -241,6 +243,7 @@ export const SaveSystem: Dict = {
     $.App.state = { ...p.state, settings: $.App.state.settings };
     $.App.careerActive = true;
     $.App.show('game');
+    syncEra();
     return true;
   },
   // k: 저장 키 (예전처럼 '1' · 'auto' 같은 칸 이름이면 지금 커리어의 칸)
@@ -250,7 +253,7 @@ export const SaveSystem: Dict = {
     const s = Store.get(k);
     if (!s) return false;
     if (!this.upgrade(s)) return false;
-    if ($.App.careerActive) { this.restart({ state: s.state }); return true; }
+    if ($.App.careerActive || stateYear(s.state) !== legacyYear()) { this.restart({ state: s.state }); return true; }   // 다른 해 자료의 저장도 페이지를 새로 읽어 맞는 자료로
     const settings = $.App.state.settings;
     $.App.state = { ...s.state, settings };      // 합치지 않고 통째로 바꾼다 (이전 커리어 값이 남지 않게)
     this.cid();
@@ -259,6 +262,7 @@ export const SaveSystem: Dict = {
     // 이미 게임 화면이면 App.show가 아무것도 하지 않으므로 직접 다시 진입
     if ($.App.current && $.App.current.id === 'screen-game') $.Screens.game.enter();
     else $.App.show('game');
+    syncEra();
     return true;
   },
 

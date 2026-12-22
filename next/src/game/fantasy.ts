@@ -4,6 +4,7 @@
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 let $: any = {};
 export const ENV = ['Act', 'App', 'Attributes', 'Avatar', 'Board', 'BoardMeet', 'Career', 'Chal', 'Champions', 'Clock', 'Cloud', 'CloudSave', 'Coach', 'Cond', 'Contract', 'Coupon', 'Data', 'Draft', 'Engine', 'G', 'Game', 'Inbox', 'LMHash', 'Live', 'MOCK', 'Manager', 'Mastery', 'MasteryModel', 'Match', 'MetaView', 'Music', 'NAV', 'NAV_GONE', 'NAV_ICON', 'Nav', 'Neg', 'Patch', 'Play', 'Player', 'Register', 'Rel', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Scrim', 'Season', 'Settings', 'Sim', 'SoloQ', 'Squad', 'Stats', 'Store', 'Trade', 'Traits', 'Transfer', 'UI', 'Views', 'Vote', 'nameBanned'] as const;
+import { rulesAt } from '../rules';
 import type { Dict } from '../engine/types';
 import { flags, flatSquad } from './flags';
 import { openBestTeam, openBoardsDone, openBulkSell, openCardProfile, openCardVersus, openMatInfo, openOdds, openOnlineStage, openPackInfo, openPackStage, openPuzzleOdds, openPuzzleStage, openRanking, openSetupStage, openStaffProfile, openUpgradeStage, showClub, showCollection, showCoupons, showDaily, showEvent, showNoEvent, showOnline, showOnlineDraft, showOnlineIntro, showPuzzle, showRanking, showSetResult, showShop, showTrade } from '../ui/react';
@@ -1198,7 +1199,7 @@ export const Ranking: Dict = {
   // ---------- 지금 저장에서 점수 계산 ----------
   mine() {
     const out: any[] = [];
-    if (!$.App.state) return out;
+    if (!$.App.state || !rulesAt($.Clock.today()).ranking) return out;   // 레거시 커리어는 올리지 않는다
     if (this.fz()) {
       const F = Fantasy.F(); if (!F || F.admin || F.exAdmin) return out;   // 관리자 이름(무제한 코인)은 랭킹에 올리지 않는다
       const cards = (F.cards || []).filter((c: any) => !c.mat);

@@ -1,6 +1,9 @@
 // 자료 · 커리어 시작 · 포털 · 날짜 표기 · 아이콘 (3.0.0 7단계): 옛 js/stubs.js + portal.js
 //   Data(나이 · 자료 읽기) · Game(새 커리어) · Portal(자료 준비 · 개요 화면) · Fmt(날짜) · Icons. 화면(Views · render)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import { startState, welcome } from '../legacy';
+import { legacyYear } from '../legacy/mode';
+import { dataFetch, past, pastReady } from '../legacy/source';
 import type { Dict } from '../engine/types';
 import { showHome } from '../ui/react';
 let $: any = {};
@@ -11,13 +14,15 @@ export function link(env: any) { $ = env; }
 export const Data: Dict = {
   // data/*.json(수집 결과)을 읽고, 없으면 목업으로 대체한다.
   async loadDatabase() {
+    if (legacyYear()) await pastReady();
     const db: Dict = { leagues: $.MOCK.leagues, teams: $.MOCK.teams, history: { worlds: $.MOCK.worldsHistory }, source: 'mock' };
     try {
-      const get = (f: any) => fetch('data/' + f).then((r: any) => { if (!r.ok) throw new Error(f); return r.json(); });
+      const get = (f: any) => dataFetch('data/' + f).then((r: any) => { if (!r.ok) throw new Error(f); return r.json(); });
       const [t, p, h, o, c, cl, at, au, rp, ra, tn, cm, ca2, spn, pot, stv, au2, loyj] = await Promise.all([get('teams.json'), get('players.json'), get('history.json'), get('overrides.json').catch(() => ({})), get('custom.json').catch(() => ({})), get('cl.json').catch(() => ({ teams: [], players: [] })), get('attributes.json').catch(() => ({ players: {} })), get('attributes-auto.json').catch(() => ({ players: {} })), get('reputation.json').catch(() => ({})), get('reputation-auto.json').catch(() => ({ players: {} })), get('tenures.json').catch(() => ({ join: {} })), get('coaches.json').catch(() => ({})), get('coaches-auto.json').catch(() => ({})), get('sponsors.json').catch(() => ({})), get('potential.json').catch(() => ({ players: {} })), get('stove-2027.json').catch(() => null), get('attributes-auto-v2.json').catch(() => null), get('loyalty.json').catch(() => null)]);
       { const R = c.roles || {}; [...(p.players || []), ...((cl && cl.players) || [])].forEach((x: any) => { if (R[x.id] && x.role !== 'COACH') x.role = R[x.id]; if (x.role !== 'COACH' && !$.G.ROLES.includes(x.role)) x.role = $.G.role(x.role) || x.role; }); }   // 포지션 보정 (data/custom.json roles)
       $.Fame.load(rp, ra, tn); $.Coach.load(cm, ca2); $.Fin.load(spn);   // 실제 스폰서 명단 (js/finance.js)   // 코치 능력치 · 특성 (js/coaches.js)
       $.Squad.POT = pot.players || {};
+      past.debuts.forEach((d: any) => { if (d.pot) $.Squad.POT[d.id] = d.pot; });   // 레거시: 앞으로 데뷔할 신인의 잠재력
       if (typeof $.Persona !== 'undefined') $.Persona.LOY = (loyj && loyj.players) || {};   // 1.1.0: 실제 경력(한 팀 근속 · 팀을 옮긴 횟수)으로 만든 충성도 (tools/loyalty.py)
       if (typeof $.Stove !== 'undefined') $.Stove.load(stv, (cl && cl.teams) || []);   // 1.1.0: 2027 스토브리그 공식 흐름 (js/stove.js)   // 1.1.0: 2군 기록 기반 잠재력 (tools/attr-auto.py)
       this.sheet = { ...(au.players || {}), ...(at.players || {}) }; // 수동 산정표가 자동 산정보다 우선
@@ -141,7 +146,7 @@ export const Game: Dict = {
   // 새 커리어: 이전 커리어의 진행 상태(날짜·경기 결과·메시지·이적…)를 모두 비우고 시작한다.
   // 이미 다른 커리어를 한 번 돌린 페이지면 선수 데이터가 메모리에서 바뀌어 있으므로 페이지를 새로 읽고 시작한다.
   start(manager: any, team: any, extra: any) {   // extra: 처음부터 상태에 넣을 값 (판타지 모드: { fantasy })
-    const fresh: Dict = { settings: $.App.state.settings, manager, leagueId: $.App.state.leagueId || team.league, teamId: team.id, ...(extra || {}) };
+    const fresh: Dict = { settings: $.App.state.settings, manager, leagueId: $.App.state.leagueId || team.league, teamId: team.id, ...(extra || {}), ...startState() };
     fresh.seed = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}`;
     fresh.cupV2 = true;
     fresh.potV2 = true;
@@ -154,6 +159,7 @@ export const Game: Dict = {
     if ($.App.careerActive) return $.SaveSystem.restart({ state: fresh });
     $.App.state = fresh;
     $.App.careerActive = true;
+    try { welcome(manager, team); } catch (e: any) { console.warn('[legacy] 시작 안내', e); }
   },
   // TODO: 브라우저에서는 창을 닫을 수 없는 경우가 많다. 데스크톱 래핑 시 교체.
   quit() {

@@ -76,6 +76,7 @@ body.on-title .mu { bottom: calc(var(--footer-h, 34px) + 196px); }
 #screen-title.t2.play.go .t2-cont { animation: t2in .55s cubic-bezier(.2, .7, .2, 1) .22s forwards; }
 #screen-title.t2.play.go .t2-mode:nth-child(1) { animation: t2in .55s cubic-bezier(.2, .7, .2, 1) .32s forwards; }
 #screen-title.t2.play.go .t2-mode:nth-child(2) { animation: t2in .55s cubic-bezier(.2, .7, .2, 1) .4s forwards; }
+#screen-title.t2.play.go .t2-mode:nth-child(n+3) { animation: t2in .55s cubic-bezier(.2, .7, .2, 1) .48s forwards; }
 #screen-title.t2.play.go .t2-sub, #screen-title.t2.play.go .main-menu button { animation: t2in .55s cubic-bezier(.2, .7, .2, 1) .5s forwards; }
 #screen-title.t2.play.go .t2-info, #screen-title.t2.play.go .version { animation: fade .6s ease .62s forwards; }
 #screen-title.t2.play.go .winners-strip { animation: fade .8s ease .7s forwards; }
@@ -140,3 +141,29 @@ body.on-title .mu { bottom: calc(var(--footer-h, 34px) + 12px); }
 /* 띠를 없앤 뒤에도 main.css의 ':has(.winners-strip.has-photos)' 규칙(선택자가 더 강함)이 남아, 높이 641~820px 화면에서는 메뉴 영역이 아래 124~196px 일찍 끝났다.
    → 그 아래는 빈 화면인데 손가락으로 밀어도 메뉴가 안 움직이고, 메뉴는 그 선에서 잘렸다. 띠 높이(--strip, 지금은 0)만큼만 비운다 */
 #screen-title.t2 .title-layout, #screen-title.t2:has(.winners-strip) .title-layout, #screen-title.t2:has(.winners-strip.has-photos) .title-layout { bottom: var(--strip, 0px); }
+
+/* 레거시 모드: 시즌 고르기 (next/src/ui/react/screens/Legacy.tsx) */
+.lg-rec { font-style: normal; font-size: 11px; font-weight: 800; color: #1a1305; background: #e3b84e; border-radius: 6px; padding: 1px 6px; margin-right: 4px; vertical-align: 2px; }
+.lgy-back-layer { position: fixed; inset: 0; z-index: 900; background: #05070d; opacity: 0; transition: opacity .3s; } .lgy-back-layer.on { opacity: 1; }
+.lgy-bg, .lgy-bg div { position: absolute; inset: 0; overflow: hidden; }
+.lgy-bg div { background-size: cover; background-position: center 30%; opacity: 0; transition: opacity .6s; } .lgy-bg div.on { opacity: 1; }
+.lgy-bg div.shut { inset: -60px; filter: grayscale(1) blur(26px) brightness(.4); }
+.lgy-bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 7, 13, .72) 0%, rgba(5, 7, 13, .12) 26%, rgba(5, 7, 13, .5) 52%, rgba(5, 7, 13, .95) 82%); }
+.lgy { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 16px; padding: calc(18px + env(safe-area-inset-top)) max(20px, 6vw) calc(28px + env(safe-area-inset-bottom)); overflow-y: auto; color: #fff; }
+.lgy header { display: flex; justify-content: space-between; align-items: center; margin-bottom: auto; }
+.lgy header b { font-size: 15px; } .lgy header em { font-style: normal; font-size: 10.5px; color: #e3b84e; margin-left: 4px; }
+.lgy-back { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(5, 7, 13, .6); color: #fff; font: inherit; font-size: 13.5px; cursor: pointer; }
+.lgy-info { max-width: 680px; animation: t2in .35s ease; text-shadow: 0 1px 10px rgba(0, 0, 0, .8); word-break: keep-all; }
+.lgy-info h2 { margin: 0 0 8px; font-family: var(--f-title); font-size: clamp(60px, 11vw, 120px); line-height: .95; letter-spacing: .02em; } .lgy-info h2.shut { font-size: clamp(36px, 7vw, 76px); color: rgba(255, 255, 255, .75); }
+.lgy-info p { margin: 0 0 8px; font-size: 14.5px; line-height: 1.6; color: rgba(255, 255, 255, .86); }
+.lgy-rec { display: flex; gap: 10px; align-items: flex-start; } .lgy-rec i { flex: none; font-style: normal; font-size: 11.5px; font-weight: 800; color: #1a1305; background: #e3b84e; border-radius: 6px; padding: 2px 8px; margin-top: 2px; } .lgy-rec b { margin-right: 8px; color: #fff; }
+.lgy-years { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 820px; }
+.lgy-years button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 6px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(8, 12, 22, .78); color: #fff; font: inherit; cursor: pointer; }
+.lgy-years b { font-family: var(--f-title); font-size: 25px; line-height: 1.1; } .lgy-years small { font-size: 11px; color: #e3b84e; white-space: nowrap; }
+.lgy-years .shut b, .lgy-years .shut small { color: rgba(255, 255, 255, .6); }
+.lgy-years button:hover { border-color: rgba(255, 255, 255, .5); } .lgy-years button.on { border-color: #e3b84e; box-shadow: inset 0 0 0 1px #e3b84e; }
+.lgy-go { align-self: flex-start; min-width: 240px; min-height: 52px; padding: 0 28px; border: 0; border-radius: 12px; background: #e3b84e; color: #1a1305; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; } .lgy-go:disabled { background: rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .65); cursor: default; }
+.lgy button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 560px) { .lgy-years { gap: 7px; } .lgy-years button { padding: 12px 2px; } .lgy-years b { font-size: 20px; } .lgy-years small { font-size: 9.5px; } .lgy-go { align-self: stretch; } }
+@media (max-height: 500px) { .lgy { gap: 10px; padding-top: 10px; padding-bottom: 12px; } .lgy-info h2, .lgy-info h2.shut { font-size: 34px; margin-bottom: 2px; } .lgy-info p { margin-bottom: 4px; font-size: 13px; } .lgy-years button { padding: 7px 4px; } .lgy-go { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .lgy-bg div, .lgy-back-layer { transition: none; } .lgy-info { animation: none; } }

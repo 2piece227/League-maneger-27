@@ -6,6 +6,7 @@ import { drawReact, mountReact, openModal, openOverlay, openStage, showReact, ty
 import { AdminPage, type AdminTab } from './screens/Admin';
 import { CalendarPage, FixturesPage } from './screens/Calendar';
 import { OtherTeamsPage, ProfilePage, RecordPage, ReputationPage, Resume } from './screens/Career';
+import { LegacyYears } from './screens/Legacy';
 import { HomePage, MessagesPage } from './screens/Portal';
 import { SavesPage, SettingsPage } from './screens/Saves';
 import { Notice, UpdateList } from './screens/Updates';
@@ -67,6 +68,9 @@ export const showStandings = (el: Element, match: Game) => showReact(el, game, <
 export const showMatchHistory = (el: Element, match: Game) => showReact(el, game, <MatchHistory match={match} />);
 export const showResults = (el: Element, results: Game) => showReact(el, game, <ResultsPage results={results} />);
 export const openReport = (m: Game, r: Game, upset: boolean) => openModal(game, { title: <ReportTitle m={m} r={r} upset={upset} />, body: <ReportBody m={m} r={r} upset={upset} /> });
+
+// 타이틀
+export const openLegacyYears = (start: (year: number) => void) => openOverlay(game, 'lgy-back-layer', close => <LegacyYears onClose={close} onStart={y => { close(); start(y); }} />);
 
 // 선수단
 export const showRoster = (el: Element, roster: Game) => showReact(el, game, <Roster roster={roster} />);

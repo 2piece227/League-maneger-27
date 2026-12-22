@@ -4,11 +4,14 @@
 //   10일마다 저장 상태(App.state 항목별 · 팀 · 선수)의 해시를 남긴다. --check: 기록과 비교해 처음 어긋난 날 · 항목을 알려 준다
 //   --next: tools/golden/career-next.js의 표대로 옛 파일 대신(또는 뒤에) 새 모듈을 끼운다
 //   --page: index.html 대신 열 페이지 (tools/next-build.js가 만든 next.html — 경기 엔진까지 새 구조)
+//   --legacy 2022: 레거시 모드(그해 1월 1일 시작)로 돌린다. 기록은 tools/golden/legacy-golden.json (기본 이름)
+//   --team id: 맡을 팀 (기본 t1)
 //   경기는 v3(Sim.V3 = true): 실제 사이트(라이브 · 베타)와 같다. 로컬은 원래 v2로 돌아서 2026-12-21에 v3로 다시 기록함
 const { chromium } = require('playwright'); const http = require('http'); const fs = require('fs'); const path = require('path'); const crypto = require('crypto');
 const root = path.resolve(__dirname, '../..'), args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
-const P = +(opt('--port') || 5543), D = +(args.find(x => /^\d+$/.test(x) && x !== opt('--port')) || 200);
-const OUT = opt('--out') || path.join(__dirname, 'career-golden.json'), CHECK = opt('--check');
+const P = +(opt('--port') || 5543), D = +(args.find(x => /^\d+$/.test(x) && x !== opt('--port') && x !== opt('--legacy')) || 200);
+const LEGACY = opt('--legacy'), TEAM = opt('--team') || 't1';
+const OUT = opt('--out') || path.join(__dirname, LEGACY ? 'legacy-golden.json' : 'career-golden.json'), CHECK = opt('--check');
 const nextNames = (opt('--next') || '').split(',').filter(Boolean);
 let swap = {};   // 옛 파일 경로 → 대신 내보낼 내용
 if (nextNames.length) swap = require('./career-next.js').build(nextNames, root);
@@ -27,11 +30,12 @@ const srv = http.createServer((q, r) => {
     let now = 1797800000000; const tick = () => (now += 7), D0 = Date; window.Date = class extends D0 { constructor(...a) { super(...(a.length ? a : [tick()])); } static now() { return tick(); } };
     try { localStorage.clear(); } catch (e) {}
   });
+  if (LEGACY) await pg.addInitScript(y => { try { sessionStorage.setItem('lm27.legacyDb', y); } catch (e) {} }, LEGACY);
   await pg.route('**/*', r => r.request().url().startsWith('http://localhost:' + P) ? r.continue() : r.abort());
   await pg.goto('http://localhost:' + P + '/' + (opt('--page') || ''), { waitUntil: 'load' }); await pg.waitForTimeout(2500);
   const t0 = Date.now();
-  const res = await pg.evaluate(async D => {
-    await import('/tools/bench.js'); __seed(20261221); await LMBench.setup(); App.state.seed = 'golden-career'; Sim.V3 = true; Sim.V35 = false;   // 실제 사이트(라이브 · 베타)와 같은 v3 경기
+  const res = await pg.evaluate(async ([D, TEAM]) => {
+    await import('/tools/bench.js'); __seed(20261221); await LMBench.setup(TEAM); App.state.seed = 'golden-career'; Sim.V3 = true; Sim.V35 = false;   // 실제 사이트(라이브 · 베타)와 같은 v3 경기
     await Promise.all([Events.load(), Results.load()].map(p => p && p.catch ? p.catch(() => null) : p));
     const H = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16).padStart(8, '0'); };
     const J = v => { try { return JSON.stringify(v); } catch (e) { return 'ERR'; } };
@@ -54,7 +58,7 @@ const srv = http.createServer((q, r) => {
       if ((d + 1) % 10 === 0 || d === D - 1) out.push(snap());
     }
     return { snaps: out, log, end: Clock.today() };
-  }, D);
+  }, [D, TEAM]);
   const hash = crypto.createHash('sha256').update(JSON.stringify(res.snaps)).digest('hex').slice(0, 16);
   const sec = ((Date.now() - t0) / 1000).toFixed(0);
   if (CHECK) {

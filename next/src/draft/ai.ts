@@ -2,6 +2,7 @@
 // 밴픽 AI 1차 옮김 (js/draft.js에서 그대로). 화면 코드(setup · board · tacticsView …)는 옮기지 않는다
 //   전역 대신 link(env)로 받은 값을 쓴다. 같은 시드에서 옛 밴픽과 같은 결과 (tools/golden/check-draft.js)
 //   6단계 정리: 옛 meta2 · away가 바꿔 끼우던 share · metaNow · metaMap · lineup을 여기 한 곳에. 남은 2차: Math.exp/log/log1p/pow → DMath (정답지가 바뀌므로 별도 기록)
+import { rulesAt } from '../rules';
 import { part } from '../engine/types';
 import type { Dict } from '../engine/types';
 import type { DraftState } from './types';
@@ -192,10 +193,12 @@ export const draftAI: any = part({
 
   // 드래프트 상태 만들기 (us: 우리 진영, 없으면 AI 대 AI)
   make({ series, teams, us = null, mode = 'delegate', official = false }: any) {
+    const rules = rulesAt($.Clock.today());   // 그해 규칙: 피어리스 · 오브젝트
     return {
       id: `${series.key}:${series.games.length + 1}:${Date.now().toString(36)}`, series, game: series.games.length + 1, mode, mode0: mode, us,   // mode0: 세트를 시작할 때 고른 방식 (중간에 코치에게 맡겨도 다음 세트는 원래대로)
       teams, bans: { B: [], R: [] }, picks: { B: [], R: [] }, step: 0, done: false, phase: 'draft',
-      fearless: series.games.flatMap((g: any) => [...g.picks.B, ...g.picks.R].map((x: any) => x.c)), official,
+      fearless: rules.fearless ? series.games.flatMap((g: any) => [...g.picks.B, ...g.picks.R].map((x: any) => x.c)) : [], official,
+      ...(rules.objectives && { objectives: rules.objectives }),
     };
   },
   // 우리가 공식전에 쓴 팀 전술 (감독 프로필의 즐겨 쓰는 전술)

@@ -3,6 +3,7 @@
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 let $: any = {};
 export const ENV = ['App', 'CStats', 'Champions', 'Clock', 'Coach', 'Draft', 'Engine', 'Fmt', 'G', 'Inbox', 'Market', 'Mastery', 'Player', 'Roster', 'Schedule', 'Season', 'Sim', 'Stats', 'Store'] as const;
+import { rulesAt, rulesOf } from '../rules';
 import type { Dict } from '../engine/types';
 import { flags, flatSeries } from './flags';
 import { seriesAfter } from './season';
@@ -190,6 +191,7 @@ export const Meta2: Dict = {
     return { games, pb };
   },
   rebase(Y: any) {
+    if (rulesOf(Y).realMeta) { const s = this.st(); s.base = null; (s.hist ||= []).push({ y: Y, real: true }); return true; }   // 그해 실제 프로 밴픽 자료가 새 기본 메타 (게임 안 기록과 섞지 않는다)
     const { games, pb } = this.seasonPresence(Y - 1); if (games < 300) return false;
     const s = this.st(), nb: Dict = {}; $.Champions.list.forEach((ch: any) => { nb[ch.id] = Math.round((this.base(ch.id) * .5 + Math.min(1, (pb[ch.id] || 0) / games) * .5) * 1e4) / 1e4; });
     s.base = nb; (s.hist ||= []).push({ y: Y, games }); return true;
@@ -322,6 +324,7 @@ export const Meta2: Dict = {
   // ---------- 빠른 시뮬(다른 팀 경기) 밴픽: 팀 메타 인식으로 밴 5 · 픽, 챔피언 강도는 승부에 조금 ----------
   lightDraft(t1: any, t2: any, r: any, prev: any) {
     const L = [$.Draft.lineup(t1), $.Draft.lineup(t2)]; if (L.some((l: any) => l.filter(Boolean).length < 5)) return null;
+    if (!rulesAt($.Clock.today()).fearless) prev = [];
     const used = new Set(prev.flatMap((x: any) => [...((x.picks || {}).B || []), ...((x.picks || {}).R || [])].map((p: any) => p.c))), T = [t1, t2], bans: Dict = { B: [], R: [] }, picks: Dict = { B: [], R: [] };
     const pre = new Map();   // 팀별 후보 목록은 이 밴픽 안에서 바뀌지 않아 한 번만 만든다 (밴마다 다시 만들던 것 — 같은 순서 · 같은 값)
     const top = (t: any, k: any) => { let A = pre.get(t); if (!A) { const live = this.live().filter((x: any) => this.seenKey(t, x) >= .3).map((x: any) => [x.c, this.seenKey(t, x) + .2]); pre.set(t, A = [...live, ...$.Champions.list.map((ch: any) => [ch.id, this.seen(t, ch.id)])]); } const L2 = A.filter(([c]: any) => !used.has(c) && !bans.B.includes(c) && !bans.R.includes(c)).sort((a: any, b: any) => b[1] - a[1]).slice(0, 12); return L2; };

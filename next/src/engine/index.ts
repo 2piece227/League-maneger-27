@@ -12,6 +12,7 @@ import { commentaryPart } from './flow/commentary';
 import { sim2Part } from './flow/sim2';
 import * as base from './base/index';
 import * as combat from './combat/index';
+import { installPast } from './combat/items-past';
 
 /** 엔진이 부르는 게임 쪽 객체 (없으면 undefined — 옛 코드는 typeof로 확인한다) */
 export interface GameEnv {
@@ -21,6 +22,8 @@ export interface GameEnv {
 export interface EngineOpts {
   /** 자료 파일 읽기 (와드 자리 등). 없으면 읽지 않는다 */
   fetch?: (url: string) => Promise<{ ok: boolean; json(): Promise<any> }>;
+  /** 시작 아이템 자료의 연도 (레거시 모드). 신화 아이템 시대면 그 효과를 더한다. 없거나 0이면 지금 아이템 */
+  itemsYear?: number;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -29,7 +32,7 @@ type Obj = any;
 export function createEngine(game: GameEnv, opts: EngineOpts = {}) {
   // 1) 빈 객체
   const Sim: Obj = {}, Sim2: Obj = {};
-  const R: Obj = { ...game, Sim, Sim2, ...base.createShells(), ...combat.createShells(Sim2) };
+  const R: Obj = { ...game, fetch: opts.fetch, Sim, Sim2, ...base.createShells(), ...combat.createShells(Sim2) };
   const Rift: Obj = Object.assign(new RiftMap(true), MAP);
   R.Rift = Rift;
   const Vision: Obj = new VisionC(R);
@@ -47,6 +50,7 @@ export function createEngine(game: GameEnv, opts: EngineOpts = {}) {
   for (const [, M] of combat.ORDER) inst(M);
   Object.assign(Sim, objcallPart(R));
   Object.assign(Sim, commentaryPart(R));
+  installPast(R, opts.itemsYear || 0);
 
   // 자료: 와드 자리 (옛 vision.js가 읽던 것)
   const ready = opts.fetch

@@ -35,7 +35,7 @@ if (!NO_ENGINE) {
   const hud = (html.match(tag('kits3/hud')) || [])[0]; if (!hud) throw new Error('kits3/hud.js 자리 없음');
   html = one(html, 'kits3/hud', '');
   html = one(html, 'riftwalk', '');   // 옛 matchsim.js만 쓰던 지형 자료 (새 엔진은 next/src/data/riftwalk.ts)
-  html = one(html, 'patch', m => `${m.trimEnd()}\n<script>/* 새 엔진 조립 */ var __E = __GAME.engine.createEngine(__GAME.lazyGlobals(${JSON.stringify(GAME_FOR_ENGINE)}), { fetch: u => fetch(u) }); var { ${ENGINE_VARS.join(', ')} } = __E; { const l0 = CStats.load.bind(CStats); CStats.load = function () { return l0().then(r => { try { Patch.overlay(); } catch (e) { console.warn('[patch]', e); } return r; }); }; }</script>\n${hud.trimEnd()}\n`);
+  html = one(html, 'patch', m => `${m.trimEnd()}\n<script>/* 새 엔진 조립 */ var __E = __GAME.engine.createEngine(__GAME.lazyGlobals(${JSON.stringify(GAME_FOR_ENGINE)}), { fetch: u => __GAME.legacy.dataFetch(u), itemsYear: __GAME.legacy.legacyYear() }); var { ${ENGINE_VARS.join(', ')} } = __E; { const l0 = CStats.load.bind(CStats); CStats.load = function () { return l0().then(r => { try { Patch.overlay(); } catch (e) { console.warn('[patch]', e); } return r; }); }; }</script>\n${hud.trimEnd()}\n`);
 }
 for (const [f, code] of Object.entries(files)) {
   const re = new RegExp(`<script src="${f.slice(1).replace(/[.]/g, '\\.')}(\\?v=[^"]*)?"></script>`, 'g');

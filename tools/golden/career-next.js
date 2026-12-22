@@ -231,10 +231,14 @@ const TABLE = {
       '/js/coupon.js': '__GAME.shell.install11();',
       '/js/playstats.js': 'const { Play } = __GAME.shell.install12();',
       '/js/faces.js': 'const { Faces } = __GAME.shell.install13();',
-      '/js/app.js': 'const { App } = __GAME.shell.install14();',
+      '/js/app.js': '__GAME.legacy.install1(); const { App } = __GAME.shell.install14();',
       '/js/music.js': 'const { Music } = __GAME.shell.install15();',
       '/js/actlog.js': 'const { Act } = __GAME.shell.install16();',
     },
+  },
+  legacy: {   // 레거시 모드 (옛 파일 없음 — 새 구조에만 있다). 다른 매일 처리가 다 등록된 뒤 js/app.js 자리에서 설치한다
+    link: '__GAME.legacy.link(__GAME.lazyGlobals(__GAME.legacy.ENV));',
+    files: {},
   },
   title: {   // 처음 화면 — 인트로 · 타이틀 · 프로필 · 팀 고르기 · 튜토리얼 (10단계, 1차 그대로)
     link: '__GAME.title.link(__GAME.lazyGlobals(__GAME.title.ENV));',

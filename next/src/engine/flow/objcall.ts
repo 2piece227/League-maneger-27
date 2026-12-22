@@ -185,7 +185,10 @@ export const objcallPart = (env: Dict) => {
       }
       s!.reset = g.t;   // 오브젝트 뒤에는 다 같이 귀환해서 정비
       return wk;
-    }); const ob = g.obj[o]; if (ob) ob.cm = null; return r; },
+    }); const ob = g.obj[o]; if (ob) ob.cm = null;
+      const again = g.objectives && g.objectives.heraldAgain;   // 일찍 잡힌 전령은 한 번 더 (2023년까지)
+      if (o === 'herald' && again && !ob.re && g.t < again[0]) { ob.re = 1; ob.at = g.t + again[1]; ob.prog = {}; this.objGo(g, ob); }
+      return r; },
 
     // 오브젝트에 맞아도 30% 아래로는 안 깎는다 (예전 20% → 25% 미만이면 무조건 귀환이라 치던 도중 빠졌다)
     objBite(g: Game, o: any, ps: any) { const keep = ps.map((p: MatchPlayer) => p.hp); ((g: Game, o: any, ps: any) => {

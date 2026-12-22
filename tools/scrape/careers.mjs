@@ -2,14 +2,18 @@
 //   teams:  선수별 소속 이력 (Leaguepedia Tenures, 같은 구단 이름 변경은 합침)
 //   titles: 선수별 우승 (TournamentResults 1위 × TournamentPlayers 로스터, 리그 플레이오프/결승 · 국제대회 · 컵대회)
 // 실행: node tools/scrape/careers.mjs   (프록시 환경이면 NODE_USE_ENV_PROXY=1)
+//   PAST=2022: 레거시 모드 자료 (data/past/2022/ 의 선수 → 같은 폴더 careers.json). 시작 연도 전 기록만, 나중에 데뷔하는 선수는 데뷔 날 전까지
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { init, api, inList, OUT, log } from './lp.mjs';
 
-const first = JSON.parse(await readFile(path.join(OUT, 'players.json'), 'utf8')).players;
-const cl = JSON.parse(await readFile(path.join(OUT, 'cl.json'), 'utf8')).players;   // 2군 선수도 (베타 제보: 2군 선수 경력이 비어 있었다)
-const players = [...first, ...cl.filter(c => !first.some(f => f.id === c.id))].filter(p => p.role !== 'COACH' && p.sourcePage);
-const teamList = JSON.parse(await readFile(path.join(OUT, 'teams.json'), 'utf8')).teams;
+const PAST = process.env.PAST || '', DIR = PAST ? path.join(OUT, 'past', PAST) : OUT;
+const first = JSON.parse(await readFile(path.join(DIR, 'players.json'), 'utf8')).players;
+const cl = JSON.parse(await readFile(path.join(DIR, 'cl.json'), 'utf8')).players;   // 2군 선수도 (베타 제보: 2군 선수 경력이 비어 있었다)
+const debuts = PAST ? JSON.parse(await readFile(path.join(OUT, 'past', `${PAST}-debuts.json`), 'utf8')).players.filter(p => p.link).map(p => ({ id: p.id, role: p.role, sourcePage: p.link, cut: p.join })) : [];
+const cutOf = p => PAST ? p.cut || `${PAST}-01-01` : '9999';   // 이 날 전 기록만
+const players = [...first, ...cl.filter(c => !first.some(f => f.id === c.id)), ...debuts].filter(p => p.role !== 'COACH' && p.sourcePage);
+const teamList = JSON.parse(await readFile(path.join(DIR, 'teams.json'), 'utf8')).teams;
 const FAMILY = [
   ['T1', 'SK Telecom T1', 'SK Telecom T1 K'], ['Dplus Kia', 'DWG KIA', 'DAMWON Gaming'], ['Kiwoom DRX', 'DRX'], ['Gen.G', 'KSV', 'KSV eSports', 'Samsung Galaxy', 'Samsung Galaxy White', 'Samsung Galaxy Blue'],
   ['DN SOOPers', 'DN Freecs', 'Kwangdong Freecs', 'Afreeca Freecs'], ['BNK FEARX', 'FearX', 'Liiv SANDBOX', 'SANDBOX Gaming'],
@@ -35,7 +39,7 @@ for (let i = 0; i < players.length; i += 40) {
 const days = (a, b) => (new Date(b) - new Date(a)) / 864e5;
 const teams = {};
 for (const p of players) {
-  const L = ten.filter(r => r.Player.toLowerCase() === p.sourcePage.toLowerCase() && r.DateJoin).sort((a, b) => a.DateJoin.localeCompare(b.DateJoin));
+  const L = ten.filter(r => r.Player.toLowerCase() === p.sourcePage.toLowerCase() && r.DateJoin && r.DateJoin < cutOf(p)).map(r => r.DateLeave && r.DateLeave >= cutOf(p) ? { ...r, DateLeave: null } : r).sort((a, b) => a.DateJoin.localeCompare(b.DateJoin));
   const out = [];
   for (const r of L) {
     const f = fam(r.Team), last = out.at(-1);
@@ -85,13 +89,14 @@ const titles = {};
 for (const w of wins) {
   roster.filter(r => under(r, w.Page) && fam(r.Team) === fam(w.Team)).forEach(r => {
     const pid = bySrc[(r.Player || '').toLowerCase()]; if (!pid) return;
+    if (!(String(w.Date).slice(0, 10) < cutOf(players.find(p => p.id === pid)))) return;
     const L = (titles[pid] ||= []);
     if (!L.some(x => x.label === w.Event)) L.push({ y: +String(w.Date).slice(0, 4), k: kind(w.Event), label: w.Event, team: teamId(w.Team), teamName: fam(w.Team), real: true });
   });
 }
 // 초기 기록 (Leaguepedia 분류가 달라 위 조회에 안 잡힘): 2013 월즈 · OGN 챔피언스 서머 2013 · 윈터 2013-14 — SK Telecom T1 (K)
 const EARLY = [[2013, 'worlds', 'Worlds 2013'], [2013, 'league', 'OGN Champions Summer 2013'], [2014, 'league', 'OGN Champions Winter 2013-14']];
-['faker', 'impact'].forEach(pid => { if (!players.some(p => p.id === pid)) return; const L = (titles[pid] ||= []); EARLY.forEach(([y, k, label]) => { if (!L.some(x => x.label === label)) L.push({ y, k, label, team: 't1', teamName: 'SK Telecom T1', real: true }); }); });
+['faker', 'impact'].map(id => PAST ? `${PAST.slice(2)}-${id}` : id).forEach(pid => { if (!players.some(p => p.id === pid)) return; const L = (titles[pid] ||= []); EARLY.forEach(([y, k, label]) => { if (!L.some(x => x.label === label)) L.push({ y, k, label, team: 't1', teamName: 'SK Telecom T1', real: true }); }); });
 Object.values(titles).forEach(L => L.sort((a, b) => b.y - a.y));
-await writeFile(path.join(OUT, 'careers.json'), JSON.stringify({ meta: { source: 'Leaguepedia Tenures · TournamentResults · TournamentPlayers', scrapedAt: new Date().toISOString(), players: Object.keys(teams).length, withTitles: Object.keys(titles).length }, teams, titles }));
+await writeFile(path.join(DIR, 'careers.json'), JSON.stringify({ meta: { source: 'Leaguepedia Tenures · TournamentResults · TournamentPlayers', scrapedAt: new Date().toISOString(), players: Object.keys(teams).length, withTitles: Object.keys(titles).length }, teams, titles }));
 log(`경력 ${Object.keys(teams).length}명 · 우승 기록 ${Object.keys(titles).length}명`);

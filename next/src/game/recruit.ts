@@ -2,6 +2,7 @@
 //   한 벌로 편 것: ppcareer의 Awards.give(수상 기록에 소속팀) → records.ts의 Awards.give (기록 모듈이 있으면)
 //   그대로 감싸는 것: genpool의 Mastery.mains/load/refresh/merge/pool · Player.open(화면). 화면(Views · 프로필 탭)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import { dataFetch } from '../legacy/source';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
 import { openRetired, showChallenges, showFreeAgents, showOffers, showRetired, showSearch, showShortlist, showTeams, showYouth } from '../ui/react';
@@ -121,7 +122,7 @@ export const PPCareer: Dict = {
   ym(d: any) { return d ? d.slice(0, 7).replace('-', '.') : '?'; },
   // 실제 경력 (data/careers.json, tools/scrape/careers.mjs) — 처음 프로필을 열 때 한 번 읽는다
   data: null,
-  async load() { if (this.data) return this.data; try { this.data = await (await fetch('data/careers.json?v=3')).json(); } catch (e: any) { this.data = { teams: {}, titles: {} }; } return this.data; },
+  async load() { if (this.data) return this.data; try { this.data = await (await dataFetch('data/careers.json?v=3')).json(); } catch (e: any) { this.data = { teams: {}, titles: {} }; } return this.data; },
   real(p: any) { return ((this.data || {}).teams || {})[p.id] || []; },
   realTitles(p: any) { return ((this.data || {}).titles || {})[p.id] || []; },
   titles(p: any) { const G2 = $.Awards.of(p.id).filter((h: any) => !$.Awards.QUAL_RE.test(h.label || '')), R = this.realTitles(p).filter((x: any) => !G2.some((h: any) => h.label === x.label)); return [...G2, ...R].sort((a: any, b: any) => b.y - a.y); },

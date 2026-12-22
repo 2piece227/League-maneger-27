@@ -1,6 +1,11 @@
 // 능력치 · 정체성 · 감독 · 일정 · 로스터 · 챔피언 · 특성 · 대진 · 커리어 · 선수 · 경기 결과 · 통계 (3.0.0 7단계): 옛 js/attributes.js + identity.js + manager.js + schedule.js + roster.js + champions.js + traits.js + fixtures.js + career.js + player.js + match.js + stats.js + champstats.js
 //   게임의 바탕 객체들. 뒤 파일들이 감싸는 것은 그 파일 쪽에서 (옮긴 모듈은 flags로 한 벌). 화면(Views · render)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import { likeChamp, startS12 } from '../legacy/items';
+import { legacyYear } from '../legacy/mode';
+import { dataFetch, pastReady } from '../legacy/source';
+import { released } from '../legacy/timeline';
+import { rulesAt } from '../rules';
 import { openProfile, openResume, showCalendar, showCompare, showCondition, showFixtures, showMatchHistory, showNextMatch, showOpponent, showOtherTeams, showPlayTime, showProfile, showRecord, showReputation, showRoster, showSaves, showSettings, showStandings } from '../ui/react';
 import type { Dict } from '../engine/types';
 let $: any = {};
@@ -286,7 +291,7 @@ export const Schedule: Dict = {
   },
 
   load() {
-    if (!this._p) this._p = fetch('data/season-template.json').then((r: any) => r.json()).then((d: any) => { d.events.push(...this.EXTRA.filter((x: any) => !d.events.some((e: any) => e.id === x.id))); this.tpl = d; }).catch((e: any) => console.warn('[schedule] 일정 없음', e));
+    if (!this._p) this._p = (legacyYear() ? pastReady() : Promise.resolve()).then(() => dataFetch('data/season-template.json')).then((r: any) => r.json()).then((d: any) => { d.events.push(...this.EXTRA.filter((x: any) => !d.events.some((e: any) => e.id === x.id))); this.tpl = d; }).catch((e: any) => console.warn('[schedule] 일정 없음', e));
     return this._p.then(() => this.ensure());
   },
 
@@ -393,12 +398,13 @@ export const Schedule: Dict = {
     evs.push({ id: `${Y}:stove`, base: 'stove', year: Y, league: 'ALL', name: '스토브리그', short: '스토브리그', label: `${Y} 스토브리그 · FA 시장`, kind: 'stove', start: sStart, end: this.addDays(first, -1), pub: sStart });
     this.events.push(...evs);
 
-    let n = 0;
+    let n = 0; const real = legacyYear() > 0 && Y === this.BASE + 1;   // 레거시 첫 시즌은 실제 대진 그대로
     for (const e of this.tpl.events) {
+      const drop = this.DROPTAB[e.id] || (legacyYear() ? /^Tiebreak/ : null);   // 그해 순위 결정전은 치르지 않는다 (순위는 승 · 세트 득실 · 전력으로)
       if (this.DROP.includes(e.id)) { n += e.slots.length; continue; }   // 경기 번호는 건너뛴다 (뒤 대회의 경기 id가 바뀌면 저장된 결과가 엉뚱한 경기에 붙는다)
       // 이 단계의 팀 재배치 (리그별, 시즌·단계마다 새로 추첨)
       const ids = $.App.db.teams.filter((t: any) => t.league === e.league).map((t: any) => t.id).sort();
-      const perm = this.shuffle(ids, this.rng(`perm:${seed}:${Y}:${e.id}`));
+      const perm = real ? ids : this.shuffle(ids, this.rng(`perm:${seed}:${Y}:${e.id}`));
       // LCK컵: 전년도 시드 주장의 그룹 드래프트 결과로 (js/cupdraft.js)
       const cup = e.id === 'lck-cup' && typeof $.CupDraft !== 'undefined' && $.App.state.teamId ? $.CupDraft.map(e, Y)
         : e.id === 'lpl-s1' && typeof $.LPL !== 'undefined' && $.App.state.teamId ? $.LPL.mapS1(e, Y) : null;   // LPL 1스플릿: 전 시즌 성적 그룹 (js/lpl.js)
@@ -411,12 +417,13 @@ export const Schedule: Dict = {
         return i < 0 ? null : perm[i];
       };
       for (const s of e.slots) {
-        if (this.DROPTAB[e.id] && this.DROPTAB[e.id].test(s.tab || '')) { n++; continue; }   // 경기 번호는 그대로 건너뛴다
+        if (drop && drop.test(s.tab || '')) { n++; continue; }   // 경기 번호는 그대로 건너뛴다
         const t1 = map(s.a), t2 = map(s.b);
         if (t1 === false || t2 === false) continue;
         this.all.push({
           id: `${Y}-m${n++}`, event: `${Y}:${e.id}`, year: Y, league: e.league, kind: e.kind, t: this.kst(s.t, shift), bo: s.bo, tab: s.tab,
           t1, t2, group: s.g || null, seeds: s.a && s.a.startsWith('S:') ? [+s.a.slice(2), +s.b.slice(2)] : null, open: !t1 || !t2,
+          ...(s.x && { x: s.x }),   // 그해 국제대회의 단계 · 자리 (legacy/intl.ts)
         });
       }
     }
@@ -556,7 +563,9 @@ export const Roster: Dict = {
 
 // ---------- js/champions.js ----------
 export const Champions: Dict = {
-  list: null,
+  all: null,
+  get list() { return released(this.all); },   // 레거시: 출시 전 챔피언은 빠진다
+  set list(v: any) { this.all = v; },
   meta: null,
 
   // 처음 열 때 한 번만 불러온다. 다른 화면(밴픽·숙련도)에서도 Champions.load()를 쓴다.
@@ -574,7 +583,7 @@ export const Champions: Dict = {
   },
   load() {
     if (!this._p) {
-      this._p = fetch('data/champions.json').then((r: any) => r.json()).then((d: any) => {
+      this._p = dataFetch('data/champions.json').then((r: any) => r.json()).then((d: any) => {
         this.meta = d.meta;
         this.list = d.champions;
         this.byId = Object.fromEntries(d.champions.map((c: any) => [c.id, c]));
@@ -598,7 +607,7 @@ export const Traits: Dict = {
     if (!this._p) {
       this._p = Promise.all([
         $.Mastery.load(),
-        fetch('data/traits.json').then((r: any) => r.ok ? r.json() : { traits: [] }).catch(() => ({ traits: [] })),
+        dataFetch('data/traits.json').then((r: any) => r.ok ? r.json() : { traits: [] }).catch(() => ({ traits: [] })),
       ]).then(([, d]: any) => {
         this.cfg = d;
         this.defs = d.traits || [];
@@ -666,7 +675,8 @@ export const Traits: Dict = {
       // 몇 개를 가질지: 3개는 리그 최상위(OVR 94+)만. 보통은 1~2개, 없는 선수도 많다
       const o = p.ovr || 60, r = $.G.rand(p.id, 'trn');
       const want = o >= 94 ? (r < .35 ? 3 : r < .8 ? 2 : 1) : o >= 88 ? (r < .05 ? 0 : r < .55 ? 1 : 2) : o >= 78 ? (r < .15 ? 0 : r < .75 ? 1 : 2) : (r < .35 ? 0 : r < .85 ? 1 : 2);
-      const cap = Math.min(max, o >= 94 ? 3 : 2), n = Math.min(cap, Math.max(want, Math.min(got.length, cap)));
+      const cap = Math.min(max, Math.max(o >= 94 ? 3 : 2, c.giveAll ? got.length : 0)), n =   // giveAll(레거시 자료): 지정한 특성은 OVR과 상관없이 모두
+        Math.min(cap, Math.max(want, Math.min(got.length, cap)));
       // 후보가 모자라면: 이 선수가 가장 잘하는 능력치에 맞는 범용 특성으로 채운다
       if (new Set([...got, ...auto]).size < n) {
         const extra = this.defs.filter((t: any) => t.auto && t.auto.attr && !['clutch'].includes(t.id) && (!t.auto.roles || t.auto.roles.includes(p.role)) && !got.includes(t.id) && !auto.includes(t.id))
@@ -983,7 +993,7 @@ export const Player: Dict = {
 export const Results: Dict = {
   list: [], meta: {},
   load() {
-    if (!this._p) this._p = Schedule.load().then(() => fetch(`data/results-${Schedule.BASE}.json`)).then((r: any) => r.ok ? r.json() : { matches: [], meta: {} })
+    if (!this._p) this._p = Schedule.load().then(() => dataFetch(`data/results-${Schedule.BASE}.json`)).then((r: any) => r.ok ? r.json() : { matches: [], meta: {} })
       .then((d: any) => { this.list = d.matches.map((m: any) => ({ ...m, kst: Schedule.kst(m.t, 0) })); this.meta = d.meta; })
       .catch(() => { this.list = []; });
     return this._p;
@@ -1085,11 +1095,11 @@ export const Stats: Dict = {
   K: 12,   // 수축 강도: 12판 분량의 50%를 섞는다
   load() {
     if (!this._p) this._p = Promise.all([
-      fetch('data/champ-stats.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
-      fetch('data/items.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
+      dataFetch('data/champ-stats.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
+      dataFetch('data/items.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
       Champions.load().then(() => typeof Traits !== 'undefined' ? Traits.load() : null),
-      fetch('data/draft-model.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
-      fetch('data/soloq-meta.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
+      dataFetch('data/draft-model.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
+      dataFetch('data/soloq-meta.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
       typeof $.CStats !== 'undefined' ? $.CStats.load() : null,   // 전역 이름으로: 새 엔진을 붙이면 엔진의 CStats (관리자 빌드 next.html)
     ]).then(([s, it, , dm, sq]: any) => {
       this.soloq = sq;
@@ -1131,6 +1141,10 @@ export const Stats: Dict = {
   // 아이템 빌드 (실제로 많이 간 순서)
   // start: 시작 아이템 (라이너 도란 · 정글 펫 · 서폿 세계 지도집), sup: 서폿 퀘스트 완성 아이템, core: 핵심 아이템(신발 포함) 최대 6개
   build(c: any, role: any) {
+    const alt = legacyYear() && !this.of(c) ? likeChamp(this, Champions, c, role) : null, B = this.build0(alt || c, role);   // 레거시: 그해 기록이 없는 챔피언은 비슷한 챔피언의 빌드
+    return rulesAt($.Clock.today()).startItems === 's12' ? startS12(this, B, Champions.byId[c], this.of(alt || c), role) : B;
+  },
+  build0(c: any, role: any) {
     const x = this.of(c), ch = Champions.byId[c] || { roles: [] };
     const list = x ? x.items.map(([n, cnt]: any) => ({ n, cnt, ...(this.items[n] || {}) })).filter((i: any) => i.id) : [];
     let start: any = null, sup: any = null;

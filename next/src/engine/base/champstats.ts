@@ -4,6 +4,7 @@
 // 한타 피해 = (평타 DPS + 스킬 DPS)를 방어력 · 마저로 줄인 값 ÷ 상대 최대 체력. 엔진의 체력은 0~1 비율 그대로.
 import { DMath } from '../../core/dmath';
 import { def } from '../combat/def';
+import { itemsPast, mythicStats } from '../combat/items-past';
 import { part } from '../types';
 import type { Game, MatchPlayer, Fight, Dict } from '../types';
 
@@ -15,16 +16,17 @@ export const link = (env: Dict) => { ({ Sim, Sim3, Kits, Skills, CStats, Champio
 
 export const install: any = (env: Dict) => {
   link(env);
+  const get: (u: string) => Promise<any> = env.fetch || ((u: string) => fetch(u));   // 레거시 모드는 그해 자료로 (createEngine의 fetch)
   def(CStats, part({
     base: {}, items: {},
     load() {
       if (!this._p) this._p = Promise.all([
-        fetch('data/champ-base.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
-        fetch('data/item-stats.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
-        fetch('data/champ-shields.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
-        fetch('data/skill-fx.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
-        fetch('data/skill-dmg.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
-        fetch('data/champ-clear.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),   // 챔피언별 라인 클리어 계수 (tools/clear-auto.py) → Kits.clearOf
+        get('data/champ-base.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
+        get('data/item-stats.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
+        get('data/champ-shields.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
+        get('data/skill-fx.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
+        get('data/skill-dmg.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),
+        get('data/champ-clear.json').then((r: any) => r.ok ? r.json() : null).catch(() => null),   // 챔피언별 라인 클리어 계수 (tools/clear-auto.py) → Kits.clearOf
       ]).then(([b, i, sh, fx, dm, cl]: any) => { if (cl) this.clear = cl.clear; if (dm) this.dmg = dm.champs; if (b) this.base = b.champs; if (i) this.items = i.items; if (sh) this.shields = sh.champs; if (fx) { this.fx = fx.champs; if (typeof Skills !== 'undefined') Skills.cache = {}; } });
       return this._p;
     },
@@ -95,6 +97,7 @@ export const install: any = (env: Dict) => {
       // 스킬 피해 종류 비중 (스킬 데이터의 피해 종류로)
       const dm = Object.values(b.sk || {}).map((x: any) => x.dmg).filter(Boolean), mag = dm.length ? dm.filter((x: any) => /MAGIC/.test(x)).length / dm.length : .5;
       s.magic = mag;
+      if (itemsPast.on) mythicStats(p, s, env.Stats && env.Stats.items, b);
       p._cs = s; p._csk = key; this.mark(p, AO, X); return s;
     },
     // 평타에 붙는 스킬 (스킬 데이터 설명의 'basic attacks ... on-hit / bonus damage for N seconds'): 쓰면 지속 동안 평타마다 그 스킬 피해가 붙는다

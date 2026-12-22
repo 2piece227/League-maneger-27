@@ -61,6 +61,7 @@ export const sim2Part: any = (env: Dict) => {
       let v = p.ovr * .6 + p.m * .4 + (p.sig ? 2 : 0) + p.meta * 3 + (p.patch || 0) + (ph - .5) * Sim.CURVE_W;
       const ld = Sim.lead(g, p.side), fx = p.fx || {};
       if (ld < -3000) v += ((fx.behindOvr || 0) + Math.min(fx.behindScale || 0, -ld / 2000)) * .6;   // 클러치 · 중꺾마
+      if (m < 15 && fx.earlyOvr) v += fx.earlyOvr * .6;   // 15분 세체정: 15분까지
       if (m >= 25) v += this.A(p, 'lateCarry') * 1.5;
       return v;
     },

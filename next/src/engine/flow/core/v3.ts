@@ -68,6 +68,12 @@ export const v3Part = (env: Dict) => {
     })(S, n); g.wards = []; g.vis = { B: 0, R: 0 };
       if (g && g.pl) g.pl.forEach((p: MatchPlayer) => Spells.pick(g, p));
       if (g && g.pl) { Sim2.init(g); Sim3.init(g); }   // 3.0.0: 모든 경기가 v3 (v1 · v2 선택 없음)
+      const O = S.objectives;   // 그해 오브젝트 규칙 (Draft.make가 경기 입력에 넣는다. 없으면 지금 규칙)
+      if (O) {
+        g.objectives = O; const h = g.obj.herald;
+        if (!O.grubs) { g.obj.grubs.at = null; g.obj.grubs.go = null; }
+        h.at = O.herald[0]; h.until = O.herald[1]; this.objGo(g, h);
+      }
       return g;
     },
     //   step (1초): v3 준비(Sim3.pre) → 소환사 주문 → 기본 → 라인 스킬(Sim3.laneTick) → v2 · v3 판단(tick)

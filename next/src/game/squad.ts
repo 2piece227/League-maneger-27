@@ -2,6 +2,7 @@
 //   Squad.apply를 감싸던 겹 중 안쪽 네 겹(옛 contract.js 계약 장부 · loan.js 임대 배치 + 계약 만료일 맞추기 · life.js 앞뒤 처리 · staffc.js 뒤 처리)을 한 벌로 폈다
 //   바깥 겹(genmove · prospect · fantasy · faces)도 그 파일들이 모두 새것이면 apply 한 곳에서 차례대로 부른다 (flatSquad · flags.fzInject)
 //   확인: node tools/golden/record-career.js 400 --check tools/golden/career-golden.json --next finance,contract,market,season,growth,transfer,squad
+import { legacyYear } from '../legacy/mode';
 import { openRelease, openYouthOffer, showAcademy, showChallengers } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
@@ -57,7 +58,7 @@ export const Squad: Dict = {
     const top = $.Attributes.caFor(99, p.role);                            // 잠재력 상한 = OVR 99
     if (p.pa == null) {
       const pv = this.v2() && this.POT[p.id];
-      if (pv) { const r = this.rng(this.pkey(p) + ':cl'); p.pa = this.round($.Attributes.caFor(Math.min(99, pv + Math.round((r() - .5) * 6)), p.role)); }   // 2군 기록 기반 ± 3 (세이브마다)
+      if (pv) { const r = this.rng(this.pkey(p) + ':cl'); p.pa = this.round($.Attributes.caFor(Math.min(99, pv + Math.round((r() - .5) * (legacyYear() ? 4 : 6))), p.role)); }   // 2군 기록 기반 ± 3 (세이브마다). 레거시: 실제 커리어 정점 ± 2
       else p.pa = this.round(Math.min(top, p.ca + this.room(p, q)));
     }
     p.pa = Math.max(Math.min(p.pa, top), p.ca);

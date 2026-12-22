@@ -2,6 +2,8 @@
 //   Season을 감싸는 다른 파일들(awards · board · champledger · lockerui · meta2 · newsgen · pstats · actlog)은 그 파일을 옮길 때 편다
 //   Results 보강(옛 season.js 끝)은 results 모듈이 생기면 그쪽으로 · Views(화면 등록)는 10단계에서 화면 모듈로
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import { fillIntl, isPastIntlId, pastPool, pastSeeds } from '../legacy/intl';
+import { rulesAt } from '../rules';
 import type { Dict } from '../engine/types';
 import { showRegister, showSwiss } from '../ui/react';
 import { flags } from './flags';
@@ -103,6 +105,7 @@ export const Season: Dict = {
     cs: { TOP: 8.2, JGL: 6.1, MID: 8.7, BOT: 9.5, SUP: 1.3 }, dpm: { TOP: 480, JGL: 400, MID: 580, BOT: 640, SUP: 210 } },   // 정밀 엔진 평균(탑 470 · 정글 420 · 미드 570 · 원딜 670 · 서폿 200)에 맞춤
   fakeStats(res: any, t1: any, t2: any, r: any, prev: any = [], pre: any = null) {
     const L = [$.Draft.lineup(t1), $.Draft.lineup(t2)]; if (L.some((l: any) => l.filter(Boolean).length < 5)) return [];
+    if (!rulesAt($.Clock.today()).fearless) prev = [];
     const used = new Set(prev.flatMap((x: any) => [...(x.picks.B || []), ...(x.picks.R || [])].map((p: any) => p.c))), F = this.FK, min = res.t / 60;
     const pickW = (ps: any, key: any) => { const w = ps.map((p: any) => F[key][p.role] * Math.pow((p.ovr || 70) / 80, key === 'd' ? -2 : 2)); let x = r() * w.reduce((a: any, b: any) => a + b, 0); for (let i = 0; i < ps.length; i++) { x -= w[i]; if (x <= 0) return i; } return ps.length - 1; };
     const out: any[] = [];
@@ -264,7 +267,7 @@ export const Season: Dict = {
   // 시드는 한 번 정해지면 고정한다 (App.state.wseed). 예전에는 날마다 다시 계산해, 동률 순서(전력)가 바뀌면 같은 팀이 한 라운드에 두 번 배정되고 대회가 멈췄다
   wireSeeds(e: any, Wd: any, l: any) {
     const C = ($.App.state.wseed ||= {}); if (C[e.id]) return C[e.id];
-    const r = this.wireSeeds0(e, Wd, l); if (r) C[e.id] = r; return r;
+    const past = pastSeeds(e, Wd), r = past === undefined ? this.wireSeeds0(e, Wd, l) : past; if (r) C[e.id] = r; return r;   // 레거시: 그해 방식의 시드 (legacy/intl.ts)
   },
   wireSeeds0(e: any, Wd: any, l: any) {
     const fixed = l.filter((m: any) => !m.open || m.seeds);
@@ -354,7 +357,8 @@ export const Season: Dict = {
     return Object.values(rows).sort((a: any, b: any) => b.w - a.w || b.d - a.d || this.pw(b.id) - this.pw(a.id)).map((x: any) => x.id);
   },
   byPower(league: any) { return $.App.db.teams.filter((t: any) => t.league === league).map((t: any) => t.id).sort((a: any, b: any) => this.pw(b) - this.pw(a)); },
-  bracket(id: any) { return this.evMatches(id).filter((m: any) => m.open && !m.seeds && !m.dead); },
+  bracket(id: any) { if (isPastIntlId(id)) return this.evMatches(id).filter((m: any) => m.open && !m.dead && m.x && m.x.st === 'k');   // 조별 리그가 있는 국제대회: 토너먼트 경기만
+    return this.evMatches(id).filter((m: any) => m.open && !m.seeds && !m.dead); },
   // 대회 최종 순위: 우승 · 준우승 · 나머지는 승패 (대진이 없으면 순위표)
   ranking(e: any) {
     const br = this.bracket(e.id), Wd = this.WIRE[e.base];
@@ -384,7 +388,8 @@ export const Season: Dict = {
   feedOf(e: any) { return $.Schedule.events.find((x: any) => this.near(x, e) && this.bracket(x.id).length); },
   feeds(e: any) { return $.Schedule.events.find((x: any) => this.near(e, x) && this.bracket(x.id).length); },
   // 진출 후보 순서
-  pool(e: any) {
+  pool(e: any) { return pastPool(e, this.pool0(e)); },
+  pool0(e: any) {
     const Y = e.year;
     if (e.league === 'INTL') {
       const lists = Object.fromEntries(['LCK', 'LPL', 'LEC', 'LCS'].map((l: any) => [l, this.leagueRank(l, Y, e.start)])), out: any[] = [];
@@ -456,7 +461,7 @@ export const Season: Dict = {
   },
   resolve() {
     if (!$.App.db || !$.Schedule.all || !$.Schedule.all.length || !$.Schedule.events) return;
-    this._em = null; this._pw = {};
+    fillIntl(); this._em = null; this._pw = {};
     const evs = $.Schedule.events.filter((e: any) => !e.past && e.kind !== 'stove').sort((a: any, b: any) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
     for (let pass = 0; pass < 40; pass++) {
       let changed = false;

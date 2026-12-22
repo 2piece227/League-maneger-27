@@ -1,6 +1,7 @@
 // 챔피언 숙련도 · 솔랭 (3.0.0 7단계): 옛 js/mastery-model.js + mastery.js + soloq.js
 //   그대로 감싸는 것: practice(SoloQ.pracOn · render · Mastery.soloDay) · genpool(Mastery.mains · load · refresh) · online-match(Mastery.pool) — 그 파일을 옮길 때 편다. 화면(Views)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import { dataFetch } from '../legacy/source';
 import { openTestOffer, showMastery, showSoloQ } from '../ui/react';
 import type { Dict } from '../engine/types';
 let $: any = {};
@@ -62,7 +63,7 @@ export const Mastery: Dict = {
     if (!this._p) {
       this._p = Promise.all([
         $.Champions.load(),
-        fetch('data/champion-pools.json').then((r: any) => r.ok ? r.json() : { pools: {}, meta: {} }).catch(() => ({ pools: {}, meta: {} })),
+        dataFetch('data/champion-pools.json').then((r: any) => r.ok ? r.json() : { pools: {}, meta: {} }).catch(() => ({ pools: {}, meta: {} })),
       ]).then(([, d]: any) => { this.base = d.pools || {}; this.meta = d.meta; this.merge(); this.recalc(); });
     }
     return this._p;

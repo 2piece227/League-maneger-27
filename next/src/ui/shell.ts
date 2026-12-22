@@ -1,5 +1,6 @@
 // 화면 바탕 (3.0.0 10단계): 이미지 · 코인 · 아바타 · 라우터 · 메뉴 · 단축키 · 바닥글 · 게임 표시 · 앱 시작 · 음악 · 얼굴 · 행동 기록 · 플레이 통계 · 세트 · 계정 · 쿠폰
 //   1차 옮김 (tools/port/screens.py가 만듦): 옛 파일 본문을 그대로 installN() 안에 (전역은 $.이름). 옛 파일 자리에서 불러 계산 시점 · 순서가 같다
+import { takeGo } from '../legacy/mode';
 import type { Dict } from '../engine/types';
 import { flags, flatSeries } from '../game/flags';
 import { seriesAfter } from '../game/season';
@@ -1172,6 +1173,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   { let t: any = null; try { t = sessionStorage.getItem('lm27.toTitle'); sessionStorage.removeItem('lm27.toTitle'); } catch (e: any) {} if (t) { App.show('title'); return; } }   // 설정의 '메인 화면으로' (js/career.js)
   if ($.SaveSystem.resume()) return;      // 커리어를 바꾸느라 새로 읽은 페이지
   if ($.SaveSystem.reconnected) { App.show('title'); return; }   // 접속이 끊겼다 다시 열림: 모드 선택부터
+  { const go = takeGo(); if (go === 'new') return App.show('profile'); if (go) { App.show('title'); $.Screens.title.mode(go); return; } }   // 모드를 바꾸느라 새로 읽은 페이지: 인트로 없이 하려던 화면으로
   App.show('intro');   // 인트로 영상은 건너뛸 수 없다 (건너뛰기 설정 없음)
 });
   return { App };

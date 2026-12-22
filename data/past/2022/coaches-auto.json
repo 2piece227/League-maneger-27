@@ -1,0 +1,958 @@
+{
+ "_note": "tools/coach-auto.py가 만든 코치 능력치 · 특성. 수동 값(coaches.json)이 있으면 그쪽이 우선.",
+ "coaches": {
+  "22-afei": {
+   "draft": 19,
+   "manage": 9,
+   "tactic": 9,
+   "develop": 15,
+   "traits": [
+    "insight"
+   ],
+   "head": true
+  },
+  "22-assassin": {
+   "draft": 11,
+   "manage": 12,
+   "tactic": 13,
+   "develop": 14,
+   "traits": [],
+   "head": true
+  },
+  "22-bobo-he-wen-bo": {
+   "draft": 13,
+   "manage": 10,
+   "tactic": 5,
+   "develop": 7,
+   "traits": [],
+   "head": false
+  },
+  "22-byg97": {
+   "draft": 15,
+   "manage": 16,
+   "tactic": 13,
+   "develop": 11,
+   "traits": [],
+   "head": false
+  },
+  "22-chashao": {
+   "draft": 18,
+   "manage": 8,
+   "tactic": 18,
+   "develop": 15,
+   "traits": [
+    "macro-god",
+    "teamfight",
+    "comeback-arch"
+   ],
+   "head": true
+  },
+  "22-chris-siu-keung": {
+   "draft": 11,
+   "manage": 12,
+   "tactic": 11,
+   "develop": 13,
+   "traits": [
+    "comeback-arch",
+    "macro-god",
+    "scout-eye"
+   ],
+   "head": true
+  },
+  "22-clearlove": {
+   "draft": 12,
+   "manage": 15,
+   "tactic": 19,
+   "develop": 15,
+   "traits": [
+    "macro-god"
+   ],
+   "head": true
+  },
+  "22-crescent-luo-sheng": {
+   "draft": 15,
+   "manage": 15,
+   "tactic": 15,
+   "develop": 18,
+   "traits": [
+    "joker",
+    "dice",
+    "cl-master"
+   ],
+   "head": true
+  },
+  "22-despa1r": {
+   "draft": 9,
+   "manage": 13,
+   "tactic": 13,
+   "develop": 8,
+   "traits": [],
+   "head": false
+  },
+  "22-dian": {
+   "draft": 17,
+   "manage": 13,
+   "tactic": 17,
+   "develop": 15,
+   "traits": [
+    "big-stage",
+    "sure-plan",
+    "red-side"
+   ],
+   "head": true
+  },
+  "22-dog8": {
+   "draft": 11,
+   "manage": 10,
+   "tactic": 11,
+   "develop": 10,
+   "traits": [],
+   "head": false
+  },
+  "22-easyhoon": {
+   "draft": 15,
+   "manage": 10,
+   "tactic": 10,
+   "develop": 8,
+   "traits": [
+    "sure-plan",
+    "veteran-care"
+   ],
+   "head": false
+  },
+  "22-eimy": {
+   "draft": 19,
+   "manage": 6,
+   "tactic": 13,
+   "develop": 11,
+   "traits": [],
+   "head": false
+  },
+  "22-heart": {
+   "draft": 16,
+   "manage": 15,
+   "tactic": 13,
+   "develop": 14,
+   "traits": [
+    "sure-plan"
+   ],
+   "head": true
+  },
+  "22-homme": {
+   "draft": 11,
+   "manage": 17,
+   "tactic": 17,
+   "develop": 15,
+   "traits": [],
+   "head": true
+  },
+  "22-hua-chung-chen-hua": {
+   "draft": 13,
+   "manage": 15,
+   "tactic": 9,
+   "develop": 15,
+   "traits": [],
+   "head": false
+  },
+  "22-hunnypark": {
+   "draft": 15,
+   "manage": 14,
+   "tactic": 11,
+   "develop": 13,
+   "traits": [],
+   "head": false
+  },
+  "22-jmz-zhang-yu": {
+   "draft": 12,
+   "manage": 12,
+   "tactic": 9,
+   "develop": 10,
+   "traits": [
+    "red-side",
+    "veteran-care"
+   ],
+   "head": true
+  },
+  "22-kabe": {
+   "draft": 13,
+   "manage": 8,
+   "tactic": 13,
+   "develop": 15,
+   "traits": [
+    "comeback-arch"
+   ],
+   "head": true
+  },
+  "22-kenzhu": {
+   "draft": 11,
+   "manage": 14,
+   "tactic": 15,
+   "develop": 8,
+   "traits": [],
+   "head": true
+  },
+  "22-liet": {
+   "draft": 9,
+   "manage": 15,
+   "tactic": 16,
+   "develop": 13,
+   "traits": [],
+   "head": false
+  },
+  "22-loong": {
+   "draft": 16,
+   "manage": 14,
+   "tactic": 12,
+   "develop": 15,
+   "traits": [
+    "pillar",
+    "insight"
+   ],
+   "head": true
+  },
+  "22-maizijian": {
+   "draft": 14,
+   "manage": 17,
+   "tactic": 14,
+   "develop": 16,
+   "traits": [],
+   "head": true
+  },
+  "22-maokai-yang-ji-song": {
+   "draft": 16,
+   "manage": 16,
+   "tactic": 16,
+   "develop": 14,
+   "traits": [
+    "win-streak",
+    "cl-master",
+    "zhuge"
+   ],
+   "head": true
+  },
+  "22-nofe": {
+   "draft": 13,
+   "manage": 15,
+   "tactic": 12,
+   "develop": 8,
+   "traits": [],
+   "head": true
+  },
+  "22-noname-zhou-qi-lin": {
+   "draft": 13,
+   "manage": 14,
+   "tactic": 8,
+   "develop": 9,
+   "traits": [],
+   "head": true
+  },
+  "22-panda-ye-wei-jian": {
+   "draft": 14,
+   "manage": 6,
+   "tactic": 7,
+   "develop": 9,
+   "traits": [],
+   "head": false
+  },
+  "22-poppy-chang-po-hao": {
+   "draft": 13,
+   "manage": 14,
+   "tactic": 11,
+   "develop": 16,
+   "traits": [],
+   "head": false
+  },
+  "22-rather": {
+   "draft": 11,
+   "manage": 14,
+   "tactic": 10,
+   "develop": 14,
+   "traits": [],
+   "head": false
+  },
+  "22-rui-lyu-rui": {
+   "draft": 17,
+   "manage": 12,
+   "tactic": 14,
+   "develop": 11,
+   "traits": [
+    "veteran-care"
+   ],
+   "head": true
+  },
+  "22-steak": {
+   "draft": 11,
+   "manage": 14,
+   "tactic": 8,
+   "develop": 11,
+   "traits": [],
+   "head": true
+  },
+  "22-tabe": {
+   "draft": 9,
+   "manage": 9,
+   "tactic": 14,
+   "develop": 17,
+   "traits": [
+    "scout-eye",
+    "cl-master"
+   ],
+   "head": true
+  },
+  "22-tts": {
+   "draft": 8,
+   "manage": 11,
+   "tactic": 11,
+   "develop": 10,
+   "traits": [],
+   "head": false
+  },
+  "22-u": {
+   "draft": 10,
+   "manage": 10,
+   "tactic": 13,
+   "develop": 11,
+   "traits": [
+    "big-stage"
+   ],
+   "head": false
+  },
+  "22-viod-lu-fan": {
+   "draft": 18,
+   "manage": 10,
+   "tactic": 11,
+   "develop": 17,
+   "traits": [],
+   "head": false
+  },
+  "22-vusso": {
+   "draft": 13,
+   "manage": 15,
+   "tactic": 16,
+   "develop": 17,
+   "traits": [
+    "cl-master",
+    "pool-wide",
+    "scout-eye"
+   ],
+   "head": false
+  },
+  "22-water-fu-hui": {
+   "draft": 16,
+   "manage": 13,
+   "tactic": 14,
+   "develop": 12,
+   "traits": [
+    "joker"
+   ],
+   "head": false
+  },
+  "22-x1ri": {
+   "draft": 10,
+   "manage": 16,
+   "tactic": 12,
+   "develop": 11,
+   "traits": [
+    "pillar"
+   ],
+   "head": true
+  },
+  "22-xiaobai": {
+   "draft": 10,
+   "manage": 9,
+   "tactic": 10,
+   "develop": 12,
+   "traits": [
+    "teamfight",
+    "win-streak"
+   ],
+   "head": false
+  },
+  "22-xiasu": {
+   "draft": 15,
+   "manage": 9,
+   "tactic": 12,
+   "develop": 11,
+   "traits": [],
+   "head": false
+  },
+  "22-zero-yoon-kyung-sup": {
+   "draft": 14,
+   "manage": 9,
+   "tactic": 17,
+   "develop": 9,
+   "traits": [
+    "sure-plan"
+   ],
+   "head": false
+  },
+  "22-acorn": {
+   "draft": 16,
+   "manage": 14,
+   "tactic": 12,
+   "develop": 9,
+   "traits": [],
+   "head": false
+  },
+  "22-alvingo": {
+   "draft": 13,
+   "manage": 7,
+   "tactic": 12,
+   "develop": 15,
+   "traits": [
+    "red-side"
+   ],
+   "head": false
+  },
+  "22-bubbling": {
+   "draft": 16,
+   "manage": 16,
+   "tactic": 11,
+   "develop": 14,
+   "traits": [
+    "scout-eye",
+    "mood-maker"
+   ],
+   "head": false
+  },
+  "22-cain": {
+   "draft": 16,
+   "manage": 10,
+   "tactic": 12,
+   "develop": 14,
+   "traits": [
+    "network",
+    "zhuge"
+   ],
+   "head": true
+  },
+  "22-comet": {
+   "draft": 9,
+   "manage": 7,
+   "tactic": 11,
+   "develop": 8,
+   "traits": [],
+   "head": false
+  },
+  "22-daeny": {
+   "draft": 15,
+   "manage": 18,
+   "tactic": 12,
+   "develop": 15,
+   "traits": [
+    "pool-wide",
+    "insight",
+    "pillar"
+   ],
+   "head": true
+  },
+  "22-drinker": {
+   "draft": 6,
+   "manage": 11,
+   "tactic": 9,
+   "develop": 12,
+   "traits": [],
+   "head": false
+  },
+  "22-edgar": {
+   "draft": 13,
+   "manage": 16,
+   "tactic": 6,
+   "develop": 14,
+   "traits": [],
+   "head": true
+  },
+  "22-fantasy-jeong-myeong-hoon": {
+   "draft": 9,
+   "manage": 11,
+   "tactic": 18,
+   "develop": 13,
+   "traits": [
+    "comeback-will",
+    "veteran-care"
+   ],
+   "head": true
+  },
+  "22-hirai": {
+   "draft": 14,
+   "manage": 12,
+   "tactic": 11,
+   "develop": 11,
+   "traits": [],
+   "head": true
+  },
+  "22-joker-cho-jae-eup": {
+   "draft": 9,
+   "manage": 18,
+   "tactic": 12,
+   "develop": 9,
+   "traits": [],
+   "head": false
+  },
+  "22-kezman": {
+   "draft": 16,
+   "manage": 15,
+   "tactic": 7,
+   "develop": 14,
+   "traits": [],
+   "head": true
+  },
+  "22-kim-kim-jeong-soo": {
+   "draft": 15,
+   "manage": 10,
+   "tactic": 14,
+   "develop": 11,
+   "traits": [
+    "sure-plan",
+    "comeback-arch"
+   ],
+   "head": true
+  },
+  "22-kite-kim-yong-yeon": {
+   "draft": 8,
+   "manage": 11,
+   "tactic": 9,
+   "develop": 7,
+   "traits": [],
+   "head": false
+  },
+  "22-mafa": {
+   "draft": 16,
+   "manage": 10,
+   "tactic": 16,
+   "develop": 13,
+   "traits": [
+    "cl-master"
+   ],
+   "head": false
+  },
+  "22-micro-kim-mok-kyoung": {
+   "draft": 10,
+   "manage": 12,
+   "tactic": 14,
+   "develop": 15,
+   "traits": [],
+   "head": true
+  },
+  "22-minttea": {
+   "draft": 11,
+   "manage": 5,
+   "tactic": 12,
+   "develop": 11,
+   "traits": [],
+   "head": false
+  },
+  "22-moment": {
+   "draft": 15,
+   "manage": 12,
+   "tactic": 14,
+   "develop": 14,
+   "traits": [
+    "macro-god",
+    "win-streak",
+    "mood-maker"
+   ],
+   "head": false
+  },
+  "22-mowgli": {
+   "draft": 14,
+   "manage": 10,
+   "tactic": 11,
+   "develop": 9,
+   "traits": [
+    "macro-god"
+   ],
+   "head": false
+  },
+  "22-museong": {
+   "draft": 19,
+   "manage": 14,
+   "tactic": 15,
+   "develop": 15,
+   "traits": [
+    "insight"
+   ],
+   "head": false
+  },
+  "22-nova-park-chan-ho": {
+   "draft": 13,
+   "manage": 12,
+   "tactic": 10,
+   "develop": 14,
+   "traits": [],
+   "head": false
+  },
+  "22-polt": {
+   "draft": 16,
+   "manage": 18,
+   "tactic": 13,
+   "develop": 13,
+   "traits": [
+    "win-streak",
+    "mood-maker"
+   ],
+   "head": false
+  },
+  "22-sbs": {
+   "draft": 9,
+   "manage": 17,
+   "tactic": 11,
+   "develop": 14,
+   "traits": [
+    "mood-maker",
+    "pool-wide"
+   ],
+   "head": true
+  },
+  "22-score": {
+   "draft": 14,
+   "manage": 13,
+   "tactic": 15,
+   "develop": 13,
+   "traits": [
+    "big-stage"
+   ],
+   "head": true
+  },
+  "22-shine-shin-dong-wook": {
+   "draft": 11,
+   "manage": 10,
+   "tactic": 16,
+   "develop": 12,
+   "traits": [
+    "big-stage",
+    "teamfight"
+   ],
+   "head": false
+  },
+  "22-spirit": {
+   "draft": 18,
+   "manage": 11,
+   "tactic": 11,
+   "develop": 11,
+   "traits": [
+    "teamfight",
+    "red-side"
+   ],
+   "head": false
+  },
+  "22-ssong": {
+   "draft": 13,
+   "manage": 12,
+   "tactic": 15,
+   "develop": 12,
+   "traits": [
+    "macro-god"
+   ],
+   "head": true
+  },
+  "22-sudal": {
+   "draft": 8,
+   "manage": 11,
+   "tactic": 9,
+   "develop": 14,
+   "traits": [
+    "pool-wide"
+   ],
+   "head": false
+  },
+  "22-supreme": {
+   "draft": 14,
+   "manage": 13,
+   "tactic": 13,
+   "develop": 14,
+   "traits": [],
+   "head": false
+  },
+  "22-travel": {
+   "draft": 13,
+   "manage": 11,
+   "tactic": 16,
+   "develop": 11,
+   "traits": [],
+   "head": false
+  },
+  "22-zefa": {
+   "draft": 12,
+   "manage": 15,
+   "tactic": 16,
+   "develop": 9,
+   "traits": [
+    "win-streak"
+   ],
+   "head": false
+  },
+  "22-aod": {
+   "draft": 14,
+   "manage": 12,
+   "tactic": 12,
+   "develop": 13,
+   "traits": [],
+   "head": true
+  },
+  "22-blueknight": {
+   "draft": 10,
+   "manage": 11,
+   "tactic": 8,
+   "develop": 11,
+   "traits": [
+    "pillar"
+   ],
+   "head": false
+  },
+  "22-blumigan": {
+   "draft": 14,
+   "manage": 13,
+   "tactic": 14,
+   "develop": 13,
+   "traits": [],
+   "head": true
+  },
+  "22-carter": {
+   "draft": 13,
+   "manage": 13,
+   "tactic": 11,
+   "develop": 10,
+   "traits": [],
+   "head": false
+  },
+  "22-dylan-falco": {
+   "draft": 11,
+   "manage": 14,
+   "tactic": 15,
+   "develop": 16,
+   "traits": [
+    "pillar"
+   ],
+   "head": true
+  },
+  "22-fredy122": {
+   "draft": 12,
+   "manage": 11,
+   "tactic": 13,
+   "develop": 12,
+   "traits": [
+    "pool-wide"
+   ],
+   "head": true
+  },
+  "22-grabbz": {
+   "draft": 14,
+   "manage": 13,
+   "tactic": 12,
+   "develop": 16,
+   "traits": [
+    "cl-master"
+   ],
+   "head": true
+  },
+  "22-hansen": {
+   "draft": 10,
+   "manage": 11,
+   "tactic": 8,
+   "develop": 12,
+   "traits": [
+    "pillar",
+    "insight"
+   ],
+   "head": false
+  },
+  "22-hiiva": {
+   "draft": 12,
+   "manage": 9,
+   "tactic": 12,
+   "develop": 10,
+   "traits": [
+    "joker"
+   ],
+   "head": false
+  },
+  "22-kaas": {
+   "draft": 12,
+   "manage": 5,
+   "tactic": 13,
+   "develop": 12,
+   "traits": [],
+   "head": false
+  },
+  "22-mac": {
+   "draft": 18,
+   "manage": 15,
+   "tactic": 10,
+   "develop": 13,
+   "traits": [
+    "zhuge"
+   ],
+   "head": true
+  },
+  "22-mephisto": {
+   "draft": 19,
+   "manage": 11,
+   "tactic": 15,
+   "develop": 10,
+   "traits": [
+    "insight",
+    "teamfight"
+   ],
+   "head": true
+  },
+  "22-nelson": {
+   "draft": 11,
+   "manage": 16,
+   "tactic": 10,
+   "develop": 12,
+   "traits": [],
+   "head": false
+  },
+  "22-seeel": {
+   "draft": 13,
+   "manage": 7,
+   "tactic": 14,
+   "develop": 11,
+   "traits": [
+    "teamfight"
+   ],
+   "head": false
+  },
+  "22-swiffer": {
+   "draft": 13,
+   "manage": 10,
+   "tactic": 12,
+   "develop": 11,
+   "traits": [],
+   "head": true
+  },
+  "22-yamatocannon": {
+   "draft": 15,
+   "manage": 16,
+   "tactic": 12,
+   "develop": 15,
+   "traits": [
+    "cl-master"
+   ],
+   "head": true
+  },
+  "22-youngbuck": {
+   "draft": 17,
+   "manage": 11,
+   "tactic": 14,
+   "develop": 12,
+   "traits": [
+    "macro-god"
+   ],
+   "head": true
+  },
+  "22-akaadian": {
+   "draft": 12,
+   "manage": 10,
+   "tactic": 14,
+   "develop": 16,
+   "traits": [
+    "macro-god"
+   ],
+   "head": true
+  },
+  "22-enatron": {
+   "draft": 14,
+   "manage": 10,
+   "tactic": 14,
+   "develop": 14,
+   "traits": [
+    "win-streak"
+   ],
+   "head": true
+  },
+  "22-guilhoto": {
+   "draft": 10,
+   "manage": 17,
+   "tactic": 16,
+   "develop": 14,
+   "traits": [],
+   "head": true
+  },
+  "22-gunaso": {
+   "draft": 13,
+   "manage": 10,
+   "tactic": 9,
+   "develop": 11,
+   "traits": [],
+   "head": true
+  },
+  "22-invert": {
+   "draft": 9,
+   "manage": 9,
+   "tactic": 8,
+   "develop": 9,
+   "traits": [
+    "red-side"
+   ],
+   "head": false
+  },
+  "22-max-waldo": {
+   "draft": 12,
+   "manage": 9,
+   "tactic": 15,
+   "develop": 17,
+   "traits": [
+    "win-streak"
+   ],
+   "head": true
+  },
+  "22-reapered": {
+   "draft": 9,
+   "manage": 14,
+   "tactic": 12,
+   "develop": 8,
+   "traits": [],
+   "head": true
+  },
+  "22-sharkz": {
+   "draft": 13,
+   "manage": 14,
+   "tactic": 16,
+   "develop": 18,
+   "traits": [
+    "pool-wide",
+    "comeback-arch",
+    "scout-eye"
+   ],
+   "head": true
+  },
+  "22-spookz": {
+   "draft": 11,
+   "manage": 11,
+   "tactic": 9,
+   "develop": 13,
+   "traits": [],
+   "head": false
+  },
+  "22-thinkcard": {
+   "draft": 10,
+   "manage": 10,
+   "tactic": 17,
+   "develop": 9,
+   "traits": [
+    "big-stage"
+   ],
+   "head": true
+  },
+  "22-turtle-gabriel-peixoto": {
+   "draft": 11,
+   "manage": 9,
+   "tactic": 10,
+   "develop": 8,
+   "traits": [],
+   "head": false
+  },
+  "22-veigar-v2": {
+   "draft": 13,
+   "manage": 14,
+   "tactic": 13,
+   "develop": 13,
+   "traits": [
+    "win-streak"
+   ],
+   "head": false
+  }
+ }
+}

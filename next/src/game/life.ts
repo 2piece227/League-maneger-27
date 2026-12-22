@@ -1,6 +1,7 @@
 // 선수 생활 · 은퇴 · 성과 보너스 · 상호 해지 (3.0.0 7단계): 옛 js/life.js + bonus.js + mutual.js
 //   life의 Squad.apply 감싸기(앞뒤 처리)는 선수단 모듈이 있으면 그쪽 Squad.apply에서 한 벌로 (squad.ts)
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import { addRookies, realRetire } from '../legacy/timeline';
 import { openMutual } from '../ui/react';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
@@ -48,6 +49,7 @@ export const Life: Dict = {
     const F = $.App.db && $.App.db.free; if (!F) return;
     const base = (F._base ||= [...F.players]), have = new Set(base.map((p: any) => p.id));
     Object.values(this.st().rookies).forEach((p: any) => { if (!have.has(p.id)) base.push(p); });
+    addRookies(base);   // 레거시: 실제 데뷔한 신인
   },
   post() {
     const s = this.st(), out = (id: any) => !(s.retired[id] || s.service[id]);
@@ -100,6 +102,7 @@ export const Life: Dict = {
     $.Squad.apply();
   },
   retireP(p: any, t: any, today: any) {
+    const real = realRetire(p, today); if (real != null) return real;   // 레거시: 실제 마지막 해
     const age = p.age || 22, ovr = p.ovr || 60;
     let pr = age < 25 ? 0 : age === 25 ? .01 : age === 26 ? .02 : age === 27 ? .04 : age === 28 ? .07 : age === 29 ? .12 : age === 30 ? .18 : age === 31 ? .26 : .35 + (age - 32) * .08;
     if (p.level === 'cl' && age >= 24 && ovr < 66) pr += .05 * (age - 23);
