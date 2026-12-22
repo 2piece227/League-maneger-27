@@ -50,7 +50,7 @@ import { OnlineDraft, OnlineIntro, OnlinePage, OnlineStage, SetResult } from './
 import { RankingBoard, RankingPage } from './screens/career/Ranking';
 import { type PackSceneProps, PackStage } from './screens/fantasy/FantasyPlay';
 import { type CardAct, CardProfile, type ProfileData, StaffProfile } from './screens/fantasy/FantasyProfile';
-import { BoardsDone, PackInfo, PuzzleOdds, PuzzlePage, PuzzleStage, PuzzleStoryView } from './screens/fantasy/FantasyPuzzle';
+import { PackInfo, PuzzleOdds, PuzzlePage, PuzzleStage, PuzzleStoryView } from './screens/fantasy/FantasyPuzzle';
 import type { PuzzleBoard, PuzzlePull } from '../../game/fantasy/puzzle';
 import { FantasySetup } from './screens/fantasy/FantasySetup';
 import { ShopPage } from './screens/fantasy/FantasyShop';
@@ -263,7 +263,6 @@ export const showNoEvent = (el: Element) => showReact(el, game, <><EventHead tit
 export const showPuzzle = (el: Element, ev: Game, redraw: () => void) => showReact(el, game, <PuzzlePage ev={ev} redraw={redraw} />);
 export const showTrade = (el: Element, ev: Game, redraw: () => void) => showReact(el, game, <TradePage ev={ev} redraw={redraw} />);
 export const openPackInfo = (title: string, pk: Game, n: number, actions: Game[]) => openModal(game, { title, body: <PackInfo pk={pk} n={n} />, actions });
-export const openBoardsDone = (boards: string[]) => openModal(game, { title: '🧩 퍼즐판 완성', body: <BoardsDone boards={boards} />, actions: [{ label: '확인', primary: true }] });
 export function openPuzzleOdds() {
   const st = openStage(game, 'pk-ov'); st.draw(<PuzzleOdds onClose={st.close} />); st.el.onclick = e => { if (e.target === st.el) st.close(); };
 }

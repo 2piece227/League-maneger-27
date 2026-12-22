@@ -2,7 +2,7 @@
 //   조각은 무작위 (중복 있음) · 한 판의 중복 3개 = 그 판의 빈 칸 하나. 이벤트 퀘스트만 그 대회의 없는 조각을 확정으로 준다
 //   횟수 · 조각 수 · 보상은 서버와 같은 값: supabase/migrations/20270101000000_fz_puz26.sql. 화면은 ui/react/screens/fantasy/FantasyPuzzle.tsx
 import type { Dict } from '../../engine/types';
-import { openBoardsDone, openPuzzleOdds, openPuzzleStage, openPuzzleStory } from '../../ui/react';
+import { openPuzzleOdds, openPuzzleStage, openPuzzleStory } from '../../ui/react';
 import { $ } from './env';
 import { Fantasy } from './club';
 import { FzEvent } from './events';
@@ -17,6 +17,8 @@ export interface PuzzleQuest { k: 'play' | 'win' | 'pack' | 'up' | 'days' | 'all
 export interface PuzzlePull { k: string; isNew: boolean }
 type Kind = 'daily' | 'weekly' | 'once';
 type BoardId = number | 'sp';
+/** 조각 무대의 정리 화면 번호 */
+export const PZ_SUM = 99;
 
 const BOARDS: PuzzleBoard[] = [
   { name: '퍼스트 스탠드', img: 'assets/img/puzzle/fs26.webp', ar: '1032 / 671', cols: 2, rows: 2, story: STORY.fs },   // ar: 그림 비율 (판 모양이 그림을 따른다)
@@ -107,7 +109,7 @@ Object.assign(FzEvent, {
     else r = this.puzGive(E[kind][i], kind, i, X);
     this.save(); this.badge(); if (!r) return redraw();
     const { out, coin } = r, P = this.puzP(), PL = (P.pulled ||= {}); out.forEach(o => { PL[o.k] = (PL[o.k] || 0) + 1; });   // 받은 기록 (화면용)
-    this.puzOpen(out, coin, this.puzNews(), () => { redraw(); out.forEach(o => { if (o.isNew) this.puzPop(o.k); }); });
+    this.puzOpen(out, coin, this.puzNews(), redraw);
   },
   /** 관리자(서버 없이): 조각을 바로 준다 */
   puzGive(m: PuzzleQuest, kind: Kind, i: number, X: Dict): { out: PuzzlePull[]; coin: number } {
@@ -126,20 +128,37 @@ Object.assign(FzEvent, {
     BOARDS.forEach((B, bi) => { const id = B.special ? 'sp' : bi; if (told[id] || rew[id] || !this.puzFull(bi)) return; told[id] = 1; out.push(B.name); });
     return out;
   },
-  /** 조각 받기 무대 (선수 팩과 같은 연출) */
-  puzOpen(out: PuzzlePull[], coin: number, done: string[], after: () => void) {
-    const stage = openPuzzleStage(out, coin, done), ov = stage.el as HTMLElement; let st = 0, tm: ReturnType<typeof setTimeout> | undefined;
-    const draw = () => {
-      clearTimeout(tm); if (st) PackFX.sfx(st === 1 ? 'shake' : 'card'); stage.step(st);
-      if (st === 1) tm = setTimeout(() => { if (ov.isConnected) { st = 2; draw(); } }, 1150);
+  /**
+   * 조각 받기 무대: 0 팩 → 1 흔들림 → 2 조각 공개 → 3~ 새 조각을 하나씩 판에 끼움 (그 조각으로 완성되면 축하 장면) · PZ_SUM 건너뛰었을 때 정리 화면
+   * done: 이번에 완성한 판 이름들 · from: 3이면 팩 없이 바로 끼운다
+   */
+  puzOpen(out: PuzzlePull[], coin: number, done: string[], after: () => void, from = 0) {
+    const stage = openPuzzleStage(out, coin, done), ov = stage.el as HTMLElement, fresh = out.filter(o => o.isNew), last = 2 + fresh.length; let st = from, tm: ReturnType<typeof setTimeout>[] = [];
+    const later = (f: () => void, ms: number) => { tm.push(setTimeout(() => { if (ov.isConnected) f(); }, ms)); }, stop = () => { tm.forEach(clearTimeout); tm = []; };
+    const go = (n: number) => {
+      stop(); st = n; if (n) PackFX.sfx(n === 1 ? 'shake' : n === 2 ? 'card' : n <= last ? 'nation' : ''); stage.step(n);
+      if (n === 1) later(() => go(2), 1150);
+      if (n === 2 && fresh.length) later(() => go(3), 1100 + out.length * 180);
+      if (n > 2 && n <= last) {
+        const fin = this.puzFin(fresh, n - 3, done); later(() => PackFX.sfx('snap'), 700); if (fin) later(() => PackFX.cheer(), 1100);
+        if (n < last) later(() => go(n + 1), fin ? 4200 : 1700);
+      }
     };
     ov.onclick = e => {
-      const t = e.target as Element;
-      if (t.closest('.pk-close')) { clearTimeout(tm); stage.close(); return after(); }
-      if (t.closest('.pk-skip')) { st = 2; return draw(); }
-      if (st === 0) { st = 1; draw(); }
+      const t = e.target as Element, claim = t.closest('.pz-get');
+      if (claim || t.closest('.pk-close')) {
+        stop(); PackFX.stopCheer(); stage.close(); if (done.length) this._pzSub = 'board';   // 완성했으면 퍼즐판 탭으로
+        if (!claim) return after();
+        const bi = BOARDS.findIndex(B => B.name === done[0]); after(); return void this.puzClaim(BOARDS[bi]!.special ? 'sp' : bi, after);
+      }
+      if (t.closest('.pk-skip')) return go(st < 2 ? 2 : PZ_SUM);
+      if (st === 0) go(1); else if (st >= 2 && st < last) go(st + 1);
     };
-    draw();
+    go(st);
+  },
+  /** 새 조각 i를 끼우면 그 판이 완성되나 */
+  puzFin(fresh: PuzzlePull[], i: number, done: string[]): boolean {
+    const b = fresh[i]!.k.split('-')[0]; return done.includes(BOARDS[+b! - 1]!.name) && !fresh.slice(i + 1).some(o => o.k.split('-')[0] === b);
   },
   puzOdds() { openPuzzleOdds(); },
   puzPop(k: string) { this._pzEl?.querySelector(`.pz-pc[data-k="${k}"]`)?.classList.add('pop'); },   // 방금 끼운 조각 강조
@@ -154,17 +173,17 @@ Object.assign(FzEvent, {
       for (let n = 0; n < this.DUP_FILL; n++) { const top = keys.reduce((a, b) => (H[b] || 0) > (H[a] || 0) ? b : a); H[top]!--; }
       H[k] = 1; this.puzPay(this.puzNewCoin(k));
     }
-    this._pzPick = null; const done = this.puzNews(); this.save(); redraw(); this.puzPop(k);
-    if (done.length) openBoardsDone(done); else $.UI.toast(`중복 조각 ${this.DUP_FILL}개로 ${BOARDS[bi]!.name} 한 칸을 채웠어요 · 🪙 +${this.puzNewCoin(k).toLocaleString()}`, 3000);
+    this._pzPick = null; const done = this.puzNews(); this.save(); if (done.length) return this.puzOpen([{ k, isNew: true }], this.puzNewCoin(k), done, redraw, 3);   // 마지막 칸이면 완성 장면
+    redraw(); this.puzPop(k);
+    $.UI.toast(`중복 조각 ${this.DUP_FILL}개로 ${BOARDS[bi]!.name} 한 칸을 채웠어요 · 🪙 +${this.puzNewCoin(k).toLocaleString()}`, 3000);
   },
-  /** [획득]: 판 번호 (보상 팩 + 월즈 조각) · 'sp' (월즈 판: 보상 팩). 팩은 바로 열린다 */
+  /** [획득]: 판 번호 (보상 팩 + 월즈 조각) · 'sp' (월즈 판: 보상 팩). 팩이 바로 열리고, 닫으면 월즈 조각을 끼운다 */
   async puzClaim(bi: BoardId, after: () => void) {
     if (Fantasy.srvNo()) return after();
     const P = this.puzP(), sp = this.puzSpI() + 1; let [pack, n]: [string, number] = bi === 'sp' ? [this.PUZ_SP.pack, this.PUZ_SP.n] : this.PUZ_RW[bi];
     if (FzSrv.on() && !Fantasy.F().admin) { const d = await FzSrv.puzClaim(bi); if (!d) return after(); pack = d.pack; n = d.n; }   // 서버가 완성을 확인하고 보상 팩을 정한다
     else { if (P.rew[bi] || !(bi === 'sp' ? this.puzSpFull() : this.puzFull(bi))) return; P.rew[bi] = 1; if (bi !== 'sp') { P.have[`${sp}-${bi + 2}`] = 1; this.puzPay(this.NEW_COIN[1]!); } }
-    if (bi !== 'sp') { $.UI.toast(`🧩 월즈 조각 획득! 🪙 +${this.NEW_COIN[1]!.toLocaleString()}`, 3000); if (this.puzNews().length) setTimeout(() => $.UI.toast('✦ 월즈 퍼즐 완성! 획득을 눌러 보상을 받으세요', 4000), 1200); }
-    this.save(); this.puzOpenMany(pack, n, after);
+    this.save(); this.puzOpenMany(pack, n, bi === 'sp' ? after : () => { after(); this.puzOpen([{ k: `${sp}-${bi + 2}`, isNew: true }], this.NEW_COIN[1]!, this.puzNews(), after, 3); });
   },
   /** 완성한 판의 우승 이야기 */
   puzStory(bi: number) { if (this.puzFull(bi)) openPuzzleStory(BOARDS[bi]!); },

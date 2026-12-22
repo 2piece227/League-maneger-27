@@ -1,10 +1,11 @@
 // 판타지 › 이벤트 › 2026 한 해를 돌아보며: 퍼즐판 · 퀘스트 · 조각 받기 · 우승 이야기. 퀘스트 · 보상 · 저장 · 조각 모양 계산은 game/fantasy/puzzle.ts
 import { useEffect, useId, useRef } from 'react';
-import type { PuzzleBoard, PuzzlePull, PuzzleQuest } from '../../../../game/fantasy/puzzle';
+import { PZ_SUM, type PuzzleBoard, type PuzzlePull, type PuzzleQuest } from '../../../../game/fantasy/puzzle';
 import { useGame, type Game } from '../../game';
 import { Coins, cx } from '../../common';
 import { EventHead, EventTabs, Missions, mmdd, useTick } from './FantasyEvents';
 import { PackArt, TierOdds } from './FantasyCard';
+import { Confetti } from './FantasyPlay';
 
 const FIT = 'xMidYMid slice';
 const PieceIcon = () => <svg viewBox="0 0 64 64" className="pz-ic"><path d="M10 14h14a6 6 0 1 1 10 0h14v14a6 6 0 1 0 0 10v14H34a6 6 0 1 1-10 0H10V38a6 6 0 1 0 0-10z" /></svg>;
@@ -17,12 +18,14 @@ function Piece({ k, className }: { k: string; className?: string }) {
   return <svg className={cx('pz-thumb', className)} viewBox={`${c * cw - pad} ${r * ch - pad} ${w} ${h}`} style={{ aspectRatio: `${w} / ${h}` }}><defs><clipPath id={id}><path d={d} /></clipPath></defs><image href={B.img} width={W} height={Hh} preserveAspectRatio={FIT} clipPath={`url(#${id})`} /><path d={d} className="pz-ln" /></svg>;
 }
 
-/** 퍼즐판: 뒤에 완성 그림을 흐리게 깔고, 가진 조각은 직소 모양으로 잘라 끼운다. onHole: 빈 칸을 고르는 중 · onOpen: 완성한 판을 누르면 */
-function Board({ bi, onHole, onOpen }: { bi: number; onHole?: (k: string) => void; onOpen?: () => void }) {
-  const { FzEvent } = useGame(), have = FzEvent.puzP().have, { B, W, Hh, piece } = FzEvent.puzGeo(bi), cells = FzEvent.puzKeys(bi).map((k: string, i: number) => ({ i, k, d: piece(Math.floor(i / B.cols), i % B.cols) }));
-  return <svg className={cx('pz-grid pz-svg', onOpen && 'done', B.special && 'sp')} viewBox={`0 0 ${W} ${Hh}`} style={{ width: `min(100%, ${Math.round(300 * W / Hh)}px)` }} onClick={onOpen} role={onOpen && 'button'} aria-label={onOpen && `${B.name} 우승 이야기 보기`}><defs>{cells.filter((c: Game) => have[c.k]).map((c: Game) => <clipPath key={c.k} id={`pz${bi}-${c.i}`}><path d={c.d} /></clipPath>)}</defs>
-    {!B.special && <image href={B.img} width={W} height={Hh} preserveAspectRatio={FIT} className="pz-ghost" />}{cells.map(({ i, k, d }: Game) => have[k] ? <g key={k} className="pz-pc" data-k={k}><image href={B.img} width={W} height={Hh} preserveAspectRatio={FIT} clipPath={`url(#pz${bi}-${i})`} /><path d={d} className="pz-ln" /></g>
-      : <g key={k} className="pz-hole" data-k={k} onClick={onHole && (() => onHole(k))}><path d={d} /></g>)}</svg>;
+/** 퍼즐판: 뒤에 완성 그림을 흐리게 깔고, 가진 조각은 직소 모양으로 잘라 끼운다. onHole: 빈 칸을 고르는 중 · onOpen: 완성한 판을 누르면 · hide: 아직 안 끼운 것으로 볼 조각 · fly: 지금 날아와 끼워지는 조각 */
+function Board({ bi, onHole, onOpen, hide, fly }: { bi: number; onHole?: (k: string) => void; onOpen?: () => void; hide?: string[]; fly?: string }) {
+  const { FzEvent } = useGame(), H = FzEvent.puzP().have, uid = useId().replace(/[^a-z0-9]/gi, ''), { B, W, Hh, cw, ch, piece } = FzEvent.puzGeo(bi), at = (i: number): [number, number] => [(i % B.cols + .5) * cw, (Math.floor(i / B.cols) + .5) * ch];
+  const cells: Game[] = FzEvent.puzKeys(bi).map((k: string, i: number) => ({ i, k, d: piece(Math.floor(i / B.cols), i % B.cols), on: H[k] && !hide?.includes(k) })).sort((a: Game, b: Game) => +(a.k === fly) - +(b.k === fly));   // 날아오는 조각은 맨 위에
+  return <svg className={cx('pz-grid pz-svg', onOpen && 'done', B.special && 'sp')} viewBox={`0 0 ${W} ${Hh}`} style={{ width: fly ? '100%' : `min(100%, ${Math.round(300 * W / Hh)}px)` }} onClick={onOpen} role={onOpen && 'button'} aria-label={onOpen && `${B.name} 우승 이야기 보기`}><defs>{cells.filter(c => c.on).map(c => <clipPath key={c.k} id={`pz${uid}-${c.i}`}><path d={c.d} /></clipPath>)}</defs>
+    {!B.special && <image href={B.img} width={W} height={Hh} preserveAspectRatio={FIT} className="pz-ghost" />}{cells.map(({ i, k, d, on }) => { const [x, y] = at(i);
+      return on ? <g key={k} className={cx('pz-pc', k === fly && 'fly')} data-k={k} style={{ transformOrigin: `${x}px ${y}px`, '--dx': `${W / 2 - x}px`, '--dy': `${Hh + ch * .7 - y}px` } as React.CSSProperties}><image href={B.img} width={W} height={Hh} preserveAspectRatio={FIT} clipPath={`url(#pz${uid}-${i})`} /><path d={d} className="pz-ln" />{k === fly && <path d={d} className="pz-snap" />}</g>
+        : <g key={k} className="pz-hole" data-k={k} onClick={onHole && (() => onHole(k))}><path d={d} /></g>; })}</svg>;
 }
 
 /** 완성 보상 줄. bi: 판 번호 · 마지막 판(월즈)은 'sp' */
@@ -118,10 +121,19 @@ export function BoardsDone({ boards }: { boards: string[] }) {
   return <div className="pz-rwbox">{boards.map(b => <p key={b}>🎉 <b>{b + ' 완성!'}</b> 퍼즐판 아래 <b>획득</b>을 눌러 보상을 받고, 그림을 눌러 우승 이야기를 보세요</p>)}</div>;
 }
 
-/** 조각 받기 무대 (선수 팩과 같은 연출): 0 누르기 전 → 1 흔들림 → 2 결과 */
+/** 새 조각 하나를 판에 끼우는 장면. rest: 아직 안 끼운 뒤 조각들 · fin: 이 조각으로 판이 완성된다 */
+function Place({ k, rest, fin }: { k: string; rest: string[]; fin: boolean }) {
+  const { FzEvent: ev } = useGame(), [b, n] = k.split('-').map(Number) as [number, number], B: PuzzleBoard = ev.PUZ.boards[b - 1], have = ev.puzP().have, keys: string[] = ev.puzKeys(b - 1), got = keys.filter(x => have[x] && !rest.includes(x)).length, i = n - 1, [w, h] = B.ar.split('/').map(Number) as [number, number];
+  return <>{fin && B.special && <Confetti />}<div className={cx('pz-place', fin && 'fin', B.special && 'sp')} style={{ width: `min(92vw, 620px, ${Math.round(w / h * 50)}vh)` }}><h3>{B.name} <small>{`${got} / ${keys.length}`}</small></h3>
+    <div className="pz-pbox"><Board bi={b - 1} hide={rest} fly={k} /><i className="pz-shine" /><b className="pz-plus" style={{ left: (i % B.cols + .5) / B.cols * 100 + '%', top: (Math.floor(i / B.cols) + .5) / B.rows * 100 + '%' }}><Coins text={`🪙 +${ev.puzNewCoin(k).toLocaleString()}`} /></b></div>
+    {fin && <div className="pz-fin"><small>{B.special ? '모든 퍼즐 완성' : '퍼즐 완성'}</small><h2>{B.story.title}</h2></div>}</div></>;
+}
+
+/** 조각 받기 무대. step: 0 누르기 전 → 1 흔들림 → 2 조각 공개 → 3~ 새 조각 끼우기 · PZ_SUM 정리 (흐름은 game/fantasy/puzzle.ts puzOpen) */
 export function PuzzleStage({ step, pulls, coin, done }: { step: number; pulls: PuzzlePull[]; coin: number; done: string[] }) {
-  const n = pulls.length, fresh = pulls.filter(o => o.isNew).length;
+  const ev = useGame().FzEvent, n = pulls.length, new_ = pulls.filter(o => o.isNew), fresh = new_.length, i = step - 3, placing = i >= 0 && i < fresh, end = step === PZ_SUM || step === 2 + fresh;
   return <><div key={step} className="pk-scene">{step < 2 ? <><PuzzlePack n={n} className={step ? 'big shake' : 'big idle'} />{step ? <div className="pk-whiteout" /> : <p className="pk-tap">눌러서 여세요</p>}</>
-    : <><div className="pk-unflash" /><div className="pk-reveal pz-reveal"><h3>{`퍼즐 조각 ${n}개`}</h3><div className="pz-res">{pulls.map((o, i) => <span key={i} className={cx('pz-rchip', o.isNew && 'new')} style={{ animationDelay: i * .18 + 's' }}><Piece k={o.k} /><em>{o.isNew ? 'NEW' : '중복'}</em></span>)}</div><p className="pk-note"><Coins text={`새 조각 ${fresh}개 · 중복 ${n - fresh}개${coin ? ` — 🪙 +${coin.toLocaleString()}` : ''}`} /></p>{done.length > 0 && <BoardsDone boards={done} />}</div></>}</div>
-    <div className="pk-ctl">{step < 2 && <button className="pk-skip">건너뛰기</button>}<button className="pk-close">{step < 2 ? '닫기' : '확인'}</button></div></>;
+    : placing ? <Place k={new_[i]!.k} rest={new_.slice(i + 1).map(o => o.k)} fin={ev.puzFin(new_, i, done)} />
+      : <>{step === 2 && <div className="pk-unflash" />}<div className="pk-reveal pz-reveal"><h3>{`퍼즐 조각 ${n}개`}</h3><div className="pz-res">{pulls.map((o, j) => <span key={j} className={cx('pz-rchip', o.isNew && 'new')} style={{ animationDelay: j * .18 + 's' }}><Piece k={o.k} /><em>{o.isNew ? 'NEW' : '중복'}</em></span>)}</div><p className="pk-note"><Coins text={`새 조각 ${fresh}개 · 중복 ${n - fresh}개${coin ? ` — 🪙 +${coin.toLocaleString()}` : ''}`} /></p>{done.length > 0 && step === PZ_SUM && <BoardsDone boards={done} />}</div></>}</div>
+    <div className="pk-ctl">{!end && <button className="pk-skip">건너뛰기</button>}<button className="pk-close">{end ? '확인' : '닫기'}</button>{end && done.length === 1 && <button className="pz-get">완성 보상 받기</button>}</div></>;
 }

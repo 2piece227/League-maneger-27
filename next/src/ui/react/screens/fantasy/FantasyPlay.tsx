@@ -13,7 +13,7 @@ function Board({ best, children }: { best: Game; children: ReactNode }) {
   const yy = useGame().Packs.yy() % 100;
   return <><Arena /><div className="pk-board"><i className="pb-pat" /><span className="pb-wm">{best.icon ? 'ICON' : best.rs ? 27 : best.lc ? 22 : best.ap ? 26 : yy}</span><span className="pb-ed">{best.icon ? 'ICON' : best.staff ? <>STAFF <b>{yy}</b></> : best.rs ? <>RS <b>27</b></> : best.lc ? <>LC <b>22</b></> : best.ap ? <>AP <b>26</b></> : <>LIVE <b>{yy}</b></>}</span><div className="pk-step in">{children}</div></div></>;
 }
-const Confetti = () => <div className="pk-conf">{Array.from({ length: 34 }, (_, i) => <i key={i} style={{ left: (i * 37) % 100 + '%', animationDelay: (i % 9) * .12 + 's', animationDuration: 2.2 + (i % 5) * .35 + 's', '--r': (i * 53) % 360 + 'deg' } as CSSProperties} />)}</div>;
+export const Confetti = () => <div className="pk-conf">{Array.from({ length: 34 }, (_, i) => <i key={i} style={{ left: (i * 37) % 100 + '%', animationDelay: (i % 9) * .12 + 's', animationDuration: 2.2 + (i % 5) * .35 + 's', '--r': (i * 53) % 360 + 'deg' } as CSSProperties} />)}</div>;
 
 /** 나머지 카드: 한 프레임에 다 그리지 않고 6장씩 나눠 붙인다 (느린 기기에서 결과 화면으로 넘어갈 때 끊기지 않게) */
 function Rest({ pk, cards }: { pk: Game; cards: Game[] }) {

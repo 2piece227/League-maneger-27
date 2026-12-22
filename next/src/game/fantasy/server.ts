@@ -122,7 +122,7 @@ export const FzSrv: Dict = {
   // ---------- 퍼즐판 (supabase/migrations/20270101000000_fz_puz26.sql) ----------
   // 상태: 조각 · 받은 보상 · 받은 퀘스트 · 서버가 센 진행
   puzApply(d: Dict) {
-    const F = this.F(); if (!F || !d || !d.ok) return;
+    const F = this.F(); if (!F || !d || !d.ok) return; this._pzN = (this._pzN || 0) + 1;
     const P = FzEvent.puzP(), X = FzEvent.st(FzEvent.PUZ_EV.id); P.have = { ...d.have }; if (d.rew) P.rew = { ...d.rew };
     if (!d.got) return;
     const got: Dict = d.got, pick = (key: string): Dict => Object.fromEntries(Object.keys(got).filter((k) => k.startsWith(key + ':')).map((k) => [k.slice(key.length + 1), 1])), prog: Dict = d.prog || {};
@@ -130,7 +130,8 @@ export const FzSrv: Dict = {
     if (X.w.wk === d.week) { X.w.got = pick('w:' + d.week); if (prog.w) X.w.c = { ...prog.w }; }
     X.o.got = pick('o'); if (prog.o) X.o.c = { ...prog.o };
   },
-  async puzLoad() { try { this.puzApply(await this.call('fz_puz_state', {})); return true; } catch { return false; } },
+  /** 읽는 사이에 조각을 받았으면(puzApply) 늦게 온 옛 상태는 버린다 */
+  async puzLoad() { const n = this._pzN; try { const d = await this.call('fz_puz_state', {}); if (n !== this._pzN) return false; this.puzApply(d); return true; } catch { return false; } },
   // 퀘스트 보상 조각: { out, coin } · 실패면 null
   async puzQuest(kind: string, i: number) {
     try {

@@ -8,7 +8,7 @@ export const PackFX: Dict = {
   // 전광판(모니터에 빨려 들어간 뒤 ~ 카드 공개)에서만 튼다 — shop: LIVE · STAFF 전광판 / icon: ICON 전광판. 나머지 카드 목록으로 넘어가면 줄어들며 꺼진다
   BGM: { shop: 'assets/sfx/packs/shop-worlds26.mp3', icon: 'assets/sfx/packs/icon-hof.mp3', rs: 'sc:rise-ft-the-glitch-mob-mako-1@37' },   // sc:사운드클라우드 곡@시작 초 (라이엇 공식 사운드클라우드 · RS27 = RISE 37초부터)
   // 파일이 없을 때 쓰는 기본음
-  SYN: { shake: 'rumble', monitor: 'riser', flare: 'riser', nation: 'boom', role: 'boom', team: 'boom', icon: 'boom', card: 'boom', walkout: 'boom', cheer: 'cheer', reveal: 'whoosh', open: 'whoosh' },
+  SYN: { shake: 'rumble', monitor: 'riser', flare: 'riser', nation: 'boom', role: 'boom', team: 'boom', icon: 'boom', card: 'boom', walkout: 'boom', cheer: 'cheer', reveal: 'whoosh', open: 'whoosh', snap: 'snap' },
   vol: .8, _bgm: null,
   // 배경 음악 설정을 따른다: 음악을 끄거나 재생기를 숨기면 팩 소리도 끄고, 음량도 같이
   muted() { return typeof $.Music !== 'undefined' && $.Music.pref && (!$.Music.pref.on || $.Music.pref.hide); },
@@ -68,6 +68,9 @@ export const PackFX: Dict = {
       const n = this.noise(ac, .3), f = ac.createBiquadFilter(), ng = ac.createGain(); f.type = 'lowpass'; f.frequency.value = 900; this.env(ac, ng, t, [[.005, .45, 1], [.25, .0001]]); chain(n, f, ng, out); n.start(t);
     } else if (kind === 'whoosh') {
       const n = this.noise(ac, .6), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.Q.value = 2; f.frequency.setValueAtTime(3000, t); f.frequency.exponentialRampToValueAtTime(350, t + .5); this.env(ac, g, t, [[.12, .35], [.55, .0001]]); chain(n, f, g, out); n.start(t);
+    } else if (kind === 'snap') {   // 퍼즐 조각이 딱 끼워지는 소리
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(150, t + .09); this.env(ac, g, t, [[.004, .7, 1], [.14, .0001]]); chain(o, g, out); o.start(t); o.stop(t + .16);
+      const n = this.noise(ac, .04), f = ac.createBiquadFilter(), ng = ac.createGain(); f.type = 'highpass'; f.frequency.value = 2200; this.env(ac, ng, t, [[.002, .4, 1], [.035, .0001]]); chain(n, f, ng, out); n.start(t);
     } else if (kind === 'rumble') {
       const n = this.noise(ac, .6), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = 220; this.env(ac, g, t, [[.08, .5], [.55, .0001]]); chain(n, f, g, out); n.start(t);
     } else if (kind === 'cheer') {   // 관중 환호성: 여러 겹의 웅성거림 + 박수 + "와아" 소리
