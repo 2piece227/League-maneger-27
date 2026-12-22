@@ -1,5 +1,6 @@
 // 처음 화면 (3.0.0 10단계): 인트로 · 타이틀 · 프로필 · 팀 고르기 · 튜토리얼
 //   1차 옮김 (tools/port/screens.py가 만듦): 옛 파일 본문을 그대로 installN() 안에 (전역은 $.이름). 옛 파일 자리에서 불러 계산 시점 · 순서가 같다
+import type { Player, Team } from '../types/game';
 import { legacyAllowed, legacyYear, scenario, switchData } from '../legacy/mode';
 import { mountPlayTime, openLegacyYears } from './react';
 import type { Dict } from '../engine/types';
@@ -79,8 +80,8 @@ $.Screens.title = {
     if ((window as any).LM_BETA && typeof $.Fantasy !== 'undefined' && !$.$('.main-menu [data-action="fantasy"]', this.el)) $.$('.main-menu [data-action="new"]', this.el).insertAdjacentHTML('afterend', '<button data-action="fantasy"><b>판타지 모드 <small>미리보기</small></b><span>팀을 골라 선수 전원을 내보내고, 카드로 다시 꾸립니다</span></button>');
     // lm27.party: 게임은 /play/ 아래 — 소개 페이지로 돌아가는 길 (예전에는 한 번 들어오면 나갈 버튼이 없었다)
     if (/^\/play\//.test(location.pathname) && !$.$('.main-menu [data-action="home"]', this.el)) $.$('.main-menu', this.el).insertAdjacentHTML('beforeend', '<button data-action="home"><b>홈페이지</b><span>LM 27 소개 페이지로 나갑니다</span></button>');
-    $.$$('.main-menu button', this.el).forEach((b: any) => {
-      b.addEventListener('click', () => this.actions[b.dataset.action].call(this));
+    $.$$('.main-menu button', this.el).forEach((b: HTMLElement) => {
+      b.addEventListener('click', () => this.actions[b.dataset.action!].call(this));
     });
   },
 
@@ -121,7 +122,7 @@ $.Screens.title = {
     const show = (i: any) => {
       // 휴대폰(특히 아이폰 사파리) 그래픽 메모리: 지금 사진과 막 사라지는 사진 두 장만 그린다 (나머지는 display:none)
       const prev = slides.findIndex((x: any) => x.classList.contains('on'));
-      slides.forEach((s: any, j: any) => { s.classList.toggle('on', j === i); s.classList.toggle('off', j === prev && j !== i); });
+      slides.forEach((s: any, j) => { s.classList.toggle('on', j === i); s.classList.toggle('off', j === prev && j !== i); });
       clearTimeout(this._cerOff); this._cerOff = setTimeout(() => slides.forEach((s: any) => s.classList.remove('off')), 2500);
       const [, year, team, mvp] = this.CEREMONY[i];
       cap.classList.add('hide');
@@ -251,18 +252,18 @@ export function install3() {
     el.classList.add('t2');
     // 보조 메뉴(설정 · 업데이트 노트 · 디스코드)는 아래 한 줄로
     const sub = document.createElement('div'); sub.className = 't2-sub';
-    ['settings', 'updates', 'ranking', 'discord', 'instagram', 'home'].forEach((k: any) => { const b = menu.querySelector(`[data-action="${k}"]`); if (b) { b.classList.add('t2-mini'); sub.appendChild(b); } });
+    ['settings', 'updates', 'ranking', 'discord', 'instagram', 'home'].forEach((k) => { const b = menu.querySelector(`[data-action="${k}"]`); if (b) { b.classList.add('t2-mini'); sub.appendChild(b); } });
     menu.after(sub);
     // AP26 올프로 투표 배너 (진행 중일 때만)
     const vb = document.createElement('div'); vb.className = 't2-vbox'; sub.before(vb);
     if (typeof $.Vote !== 'undefined') { vb.innerHTML = $.Vote.banner(); vb.onclick = (e: any) => { if (e.target.closest('[data-vote]')) $.Vote.show(); }; }
     const cont = document.createElement('div'); cont.className = 't2-cont'; menu.before(cont);
     // 모드 선택: 커리어 · 판타지 카드 (각각 새로 시작 · 불러오기). 예전 목록 버튼(새 게임 · 불러오기 · 판타지)은 숨긴다
-    ['new', 'load', 'fantasy'].forEach((k: any) => { const b = menu.querySelector(`[data-action="${k}"]`); if (b) b.hidden = true; });
+    ['new', 'load', 'fantasy'].forEach((k) => { const b = menu.querySelector(`[data-action="${k}"]`); if (b) b.hidden = true; });
     const modes = document.createElement('div'); modes.className = 't2-modes'; menu.before(modes);
     modes.onclick = (e: any) => { const b = e.target.closest('[data-m]'); if (!b || b.disabled) return; T.mode(b.dataset.m); };
     const info = document.createElement('div'); info.className = 't2-info';
-    info.innerHTML = `<span>${legacyYear() ? `레거시 모드 · 실제 ${legacyYear()} 시즌 데이터` : '실제 2026 시즌 데이터'}</span><i></i><span>LCK · LPL · LEC · LCS ${$.App.db.teams.length}개 팀</span><i></i><span>${$.App.db.teams.reduce((s: any, t: any) => s + t.players.length, 0)}명 선수</span><span class="t2-live" data-online-box hidden><i></i><span><em></em><b data-online></b>명 접속 중</span></span>`;
+    info.innerHTML = `<span>${legacyYear() ? `레거시 모드 · 실제 ${legacyYear()} 시즌 데이터` : '실제 2026 시즌 데이터'}</span><i></i><span>LCK · LPL · LEC · LCS ${$.App.db.teams.length}개 팀</span><i></i><span>${$.App.db.teams.reduce((s: number, t) => s + t.players.length, 0)}명 선수</span><span class="t2-live" data-online-box hidden><i></i><span><em></em><b data-online></b>명 접속 중</span></span>`;
     sub.after(info);
     if ((window as any).LMOnline) $.LMOnline.paint();
     // 2.0.0 메인 화면: 위 줄(작은 로고 · 보조 메뉴) / 가운데(큰 로고 · 투표 · 이어하기 · 모드 카드) / 아래 줄(정보 · 버전). 요소는 옮기기만 해서 버튼 동작은 그대로
@@ -345,7 +346,7 @@ export function install4() {
 // 사용 금지 이름 — 커리어 · 판타지 모두 (공백 · 대소문자 무시, 포함만 해도 막음)
 //   원문 대신 [글자 수, SHA-256] (js/sha.js) — 이름 안의 같은 길이 조각마다 해시해서 비교 (예전 '포함만 해도 막음'과 같은 판단)
 (window as any).BANNED_NAMES = [[14, '6912a533aad0a0dffea3ef38ac362773742424e5222d37d4e904acf9f22e6756'], [4, '8475305659335041bb8c535b29d2baabc3b68434d19c6c26d90684401af3b054']];
-(window as any).nameBanned = (v: any) => { const n = String(v || '').replace(/\s+/g, '').toLowerCase(); return !!n && $.BANNED_NAMES.some(([len, h]: any) => { for (let i = 0; i + len <= n.length; i++) if ($.LMHash(n.slice(i, i + len)) === h) return true; return false; }); };
+(window as any).nameBanned = (v: string) => { const n = String(v || '').replace(/\s+/g, '').toLowerCase(); return !!n && $.BANNED_NAMES.some(([len, h]: any) => { for (let i = 0; i + len <= n.length; i++) if ($.LMHash(n.slice(i, i + len)) === h) return true; return false; }); };
 // 감독 생성: 기본 정보 · 경력 · 외형
 $.Screens.profile = {
   SECS: ['basic', 'career', 'look'],
@@ -356,10 +357,10 @@ $.Screens.profile = {
     this.reset();
 
     $.$('#pf-nation').innerHTML = $.Manager.NATIONS.map(([n]: any) => `<option value="${n}">${$.G.nationName(n)}</option>`).join('');
-    $.$('#pf-years').innerHTML = Array.from({ length: 12 }, (_: any, i: any) => `<option value="${i + 1}">${i + 1}년</option>`).join('');
+    $.$('#pf-years').innerHTML = Array.from({ length: 12 }, (_: any, i) => `<option value="${i + 1}">${i + 1}년</option>`).join('');
     $.$('#pf-peak').innerHTML = Object.entries($.Manager.PRO_PEAK).map(([k, [l]]: any) => `<option value="${k}">${l}</option>`).join('');
-    $.$('#pf-coach').innerHTML = Array.from({ length: 16 }, (_: any, i: any) => `<option value="${i}">${i ? i + '년' : '없음'}</option>`).join('');
-    $.$('#pf-former').innerHTML = ['LCK', 'LPL', 'LEC', 'LCS'].map((l: any) => `<optgroup label="${l}">${$.App.db.teams.filter((t: any) => t.league === l).map((t: any) => `<option value="${t.id}">${$.UI.esc(t.name)}</option>`).join('')}</optgroup>`).join('') + '<option value="">기타·해체된 팀</option>';
+    $.$('#pf-coach').innerHTML = Array.from({ length: 16 }, (_: any, i) => `<option value="${i}">${i ? i + '년' : '없음'}</option>`).join('');
+    $.$('#pf-former').innerHTML = ['LCK', 'LPL', 'LEC', 'LCS'].map((l) => `<optgroup label="${l}">${$.App.db.teams.filter((t) => t.league === l).map((t) => `<option value="${t.id}">${$.UI.esc(t.name)}</option>`).join('')}</optgroup>`).join('') + '<option value="">기타·해체된 팀</option>';
 
     $.$('#pf-tabs').onclick = (e: any) => { const b = e.target.closest('button'); if (b) this.go(b.dataset.sec); };
     $.$('#pf-prev').onclick = () => this.go(this.SECS[Math.max(0, this.SECS.indexOf(this.sec) - 1)]);
@@ -369,7 +370,7 @@ $.Screens.profile = {
     };
     $.$('#avatar-random').onclick = () => { this.m.avatar = $.Avatar.random(); this.renderLook(); this.update(); };
 
-    const bind = (sel: any, fn: any) => $.$(sel).addEventListener('input', () => { fn($.$(sel).value); this.update(); });
+    const bind = (sel: string, fn: any) => $.$(sel).addEventListener('input', () => { fn($.$(sel).value); this.update(); });
     bind('#pf-name', (v: any) => this.m.name = v.trim());
     bind('#pf-nick', (v: any) => this.m.nick = v.trim());
     // 관리자 빠른 시작 (베타): 닉네임에 '관리자계정'을 넣으면 감독 생성 단계를 건너뛰고 기본값으로 바로 리그 · 팀 선택으로
@@ -379,7 +380,7 @@ $.Screens.profile = {
       this.m.nick = '관리자'; if (!this.m.name) this.m.name = '관리자';
       this.m.display = 'nick'; this.submit();
       // 팀 T1 자동 · 이사회 첫 미팅(연봉 협상) 기본 조건으로 서명 · 튜토리얼 끄기 → 바로 메인 화면
-      const t = $.App.db.teams.find((x: any) => x.id === 't1'); if (!t || !$.App.state.manager) return;
+      const t = $.App.db.teams.find((x) => x.id === 't1'); if (!t || !$.App.state.manager) return;
       $.Game.start($.App.state.manager, t);
       $.App.state.tut = { mode: 'off', seen: {} };
       try { if (typeof $.BoardMeet !== 'undefined' && $.BoardMeet.st() && !$.BoardMeet.st().done) $.BoardMeet.sign(); } catch (e: any) { console.warn('[admin] 첫 미팅', e); }
@@ -387,7 +388,7 @@ $.Screens.profile = {
       try { if (typeof $.Tutorial !== 'undefined' && $.Tutorial.close) $.Tutorial.close(); } catch (e: any) {}
     };
     // 한글 IME: 조합 중엔 input 값이 늦게 반영되므로 조합 종료·변경·키 입력·포커스 해제에서도 검사
-    ['input', 'compositionend', 'change', 'keyup', 'blur'].forEach((ev: any) => $.$('#pf-nick').addEventListener(ev, () => setTimeout(adm, 0)));
+    ['input', 'compositionend', 'change', 'keyup', 'blur'].forEach((ev) => $.$('#pf-nick').addEventListener(ev, () => setTimeout(adm, 0)));
     bind('#pf-birth', (v: any) => this.m.birthdate = v);
     bind('#pf-birthplace', (v: any) => this.m.birthplace = v.trim());
     bind('#pf-display', (v: any) => this.m.display = v);
@@ -435,7 +436,7 @@ $.Screens.profile = {
   renderLangs() {
     $.$('#pf-langs').innerHTML = Object.entries($.Manager.LANGS).map(([k, l]: any) =>
       `<button class="opt-btn ${this.m.languages.includes(k) ? 'on' : ''}" data-l="${k}">${l}</button>`).join('');
-    $.$$('#pf-langs button').forEach((b: any) => b.onclick = () => {
+    $.$$('#pf-langs button').forEach((b: HTMLElement) => b.onclick = () => {
       const k = b.dataset.l, L = this.m.languages;
       if (L.includes(k)) { if (L.length > 1) L.splice(L.indexOf(k), 1); } else L.push(k);
       this.renderLangs(); this.update();
@@ -447,7 +448,7 @@ $.Screens.profile = {
       <button class="bg-card ${this.m.background.type === k ? 'on' : ''}" data-bg="${k}">
         <b>${b.label}</b><span>${b.desc}</span><small>시작 평판 ${$.Manager.repLabel(b.rep)}</small>
       </button>`).join('');
-    $.$$('#pf-bg .bg-card').forEach((c: any) => c.onclick = () => {
+    $.$$('#pf-bg .bg-card').forEach((c: HTMLElement) => c.onclick = () => {
       this.m.background.type = c.dataset.bg;
       if (c.dataset.bg === 'amateur') this.m.coachYears = 0;
       $.$('#pf-coach').value = this.m.coachYears;
@@ -459,16 +460,16 @@ $.Screens.profile = {
   renderLook() {
     const html = $.Avatar.groups.map(([key, label, type]: any) => {
       const opts = $.Avatar.options[key];
-      const btns = opts.map((o: any, i: any) => type === 'color'
+      const btns = opts.map((o: any, i: number) => type === 'color'
         ? `<button class="swatch ${this.m.avatar[key] === i ? 'on' : ''}" style="background:${o}" data-k="${key}" data-v="${i}" aria-label="${label} ${i + 1}"></button>`
         : `<button class="opt-btn ${this.m.avatar[key] === o.id ? 'on' : ''}" data-k="${key}" data-v="${o.id}">${o.label}</button>`).join('');
       return `<div class="opt-group"><div class="opt-label">${label}</div><div class="opt-row">${btns}</div></div>`;
     }).join('');
     const box = $.$('#avatar-options');
     box.innerHTML = html;
-    $.$$('button', box).forEach((b: any) => b.onclick = () => {
+    $.$$('button', box).forEach((b: HTMLElement) => b.onclick = () => {
       const k = b.dataset.k;
-      this.m.avatar[k] = typeof $.Avatar.options[k][0] === 'string' ? +b.dataset.v : b.dataset.v;
+      this.m.avatar[k!] = typeof $.Avatar.options[k!][0] === 'string' ? +b.dataset.v! : b.dataset.v;
       this.renderLook();
       this.update();
     });
@@ -516,9 +517,9 @@ $.Screens.team = {
   init() {
     this.el = $.$('#screen-team');
     const tabs = $.$('#league-tabs');
-    tabs.innerHTML = $.App.db.leagues.map((l: any) =>
+    tabs.innerHTML = $.App.db.leagues.map((l) =>
       `<button class="league-tab" data-league="${l.id}">${l.name}<small>${l.region}</small></button>`).join('');
-    $.$$('.league-tab', tabs).forEach((b: any) => b.onclick = () => this.selectLeague(b.dataset.league));
+    $.$$('.league-tab', tabs).forEach((b: HTMLElement) => b.onclick = () => this.selectLeague(b.dataset.league));
   },
 
   enter() {
@@ -531,9 +532,9 @@ $.Screens.team = {
 
   selectLeague(id: any) {
     $.App.state.leagueId = id;
-    const league = $.App.db.leagues.find((l: any) => l.id === id);
-    const teams = $.App.db.teams.filter((t: any) => t.league === id);
-    if (!teams.some((t: any) => t.id === $.App.state.teamId)) $.App.state.teamId = null as any;
+    const league = $.App.db.leagues.find((l) => l.id === id);
+    const teams = $.App.db.teams.filter((t) => t.league === id);
+    if (!teams.some((t) => t.id === $.App.state.teamId)) $.App.state.teamId = null as any;
 
     $.$$('.league-tab').forEach((b: any) => b.classList.toggle('on', b.dataset.league === id));
     $.$('#league-info').innerHTML = `
@@ -542,7 +543,7 @@ $.Screens.team = {
       <span><span class="li-k">FA 개장</span>${league!.faOpen}</span>
       ${$.App.db.source === 'mock' ? '<span class="mock-tag">목업 데이터 · 수집 스크립트 실행 전</span>' : ''}`;
 
-    $.$('#team-list').innerHTML = teams.map((t: any) => this.card(t)).join('');
+    $.$('#team-list').innerHTML = teams.map((t) => this.card(t)).join('');
     $.$$('.team-card').forEach((c: any) => c.onclick = () => this.selectTeam(c.dataset.team));
     this.renderDetail();
   },
@@ -576,17 +577,17 @@ $.Screens.team = {
 
   renderDetail() {
     const box = $.$('#team-detail');
-    const t = $.App.db.teams.find((x: any) => x.id === $.App.state.teamId);
+    const t = $.App.db.teams.find((x) => x.id === $.App.state.teamId);
     if (!t) {
       box.innerHTML = '<div class="td-empty">왼쪽에서 맡을 팀을 선택하세요.<br>명성·자본·로스터 정보가 여기에 표시됩니다.</div>';
       box.style.removeProperty('--c');
       return;
     }
-    const starters = t.players.filter((p: any) => !p.sub);
-    const ages = starters.filter((p: any) => p.age);
-    const avgAge = ages.length ? (ages.reduce((a: any, p: any) => a + p.age, 0) / ages.length).toFixed(1) : '-';
+    const starters = t.players.filter((p) => !p.sub);
+    const ages = starters.filter((p) => p.age);
+    const avgAge = ages.length ? (ages.reduce((a: any, p) => a + p.age, 0) / ages.length).toFixed(1) : '-';
     const initial = (p: any) => `<div class="pl-ph pl-ph-empty">${$.UI.esc(p.name.slice(0, 1))}</div>`;
-    const rows = t.players.map((p: any) => `
+    const rows = t.players.map((p) => `
       <tr class="${p.sub ? 'sub' : ''}">
         <td class="pos">${p.role || '-'}</td>
         <td><div class="pl-cell">${$.UI.img(p.photo, 'pl-ph', initial(p))}
@@ -616,7 +617,7 @@ $.Screens.team = {
       </div>
       ${t.tags.length ? `<div class="td-sec">
         <div class="panel-title">팀 스타일</div>
-        <div class="tags">${t.tags.map((x: any) => `<span>${x}</span>`).join('')}</div>
+        <div class="tags">${t.tags.map((x) => `<span>${x}</span>`).join('')}</div>
       </div>` : ''}
       <div class="td-sec">
         <div class="panel-title">로스터</div>
@@ -627,7 +628,7 @@ $.Screens.team = {
       </div>
       ${(t.staff || []).length ? `<div class="td-sec">
         <div class="panel-title">코칭스태프</div>
-        <div class="staff">${t.staff.map((s: any) => `<div class="pl-cell">${$.UI.img(s.photo, 'pl-ph', initial(s))}
+        <div class="staff">${t.staff.map((s) => `<div class="pl-cell">${$.UI.img(s.photo, 'pl-ph', initial(s))}
           <div><b>${$.UI.esc(s.name)}</b>${s.realName ? `<small class="pl-real">${$.UI.esc(s.nativeName || s.realName)}</small>` : ''}</div></div>`).join('')}</div>
       </div>` : ''}
       <div class="td-foot"><button class="btn-primary" id="td-start">이 팀으로 커리어 시작 →</button></div>`;
@@ -674,10 +675,10 @@ const Tutorial: Dict = {
   // ---------- 말하는 사람 ----------
   people() {
     const t = this.team(), staff = (t.staff || []).slice(), used = new Set();
-    const take = (p: any) => { if (p && !used.has(p)) { used.add(p); return p; } return null; };
+    const take = (p?: Player) => { if (p && !used.has(p)) { used.add(p); return p; } return null; };
     const head = take($.Draft.coach(t).p) || take(staff[0]);
-    const ops = take(typeof $.Locker !== 'undefined' ? $.Locker.coach() : null) || take(staff.find((s: any) => !used.has(s)));
-    const ana = take(staff.find((s: any) => !used.has(s)));
+    const ops = take(typeof $.Locker !== 'undefined' ? $.Locker.coach() : null) || take(staff.find((s: Player) => !used.has(s)));
+    const ana = take(staff.find((s: Player) => !used.has(s)));
     const fake = (n: any) => ({ name: n, id: null });
     return { fz: this.FZG, head: head || fake('수석 코치'), ops: ops || head || fake('코치'), ana: ana || ops || head || fake('분석 코치'), cap: this.captain(t) || fake('주장'), gm: this.GM };
   },
@@ -685,27 +686,27 @@ const Tutorial: Dict = {
   // 주장: 주전 중 리더십 특성이 있는 선수, 없으면 팀에 오래 있었고 나이 · 실력이 높은 선수
   // 팀별로 직접 정한 주장 (선수 id). 여기 없는 팀은 아래 자동 계산
   CAPTAIN: { t1: 'faker' },
-  captain(t: any) {
+  captain(t: Team) {
     const L = $.Draft.lineup(t).filter(Boolean); if (!L.length) return null;
-    const fix = this.CAPTAIN[t.id] && t.players.find((p: any) => p.id === this.CAPTAIN[t.id]); if (fix) return fix;   // 직접 정한 주장 (그 팀에 있는 동안)
-    const st = this.st(), kept = st.cap && L.find((p: any) => p.id === st.cap); if (kept) return kept;   // 한 번 정한 주장은 주전으로 있는 동안 그대로
-    const yrs = (p: any) => { const j = typeof $.Fame !== 'undefined' && $.Fame.joined(p); return j ? $.Fmt.daysBetween(j, $.Clock.today()) / 365 : 0; };
-    const sc = (p: any) => (typeof $.Traits !== 'undefined' && $.Traits.has(p.id, 'leader') ? 100 : 0) + yrs(p) * 3 + (p.age || 20) * 1.2 + (p.ovr || 60) * .3;
-    const c = L.slice().sort((a: any, b: any) => sc(b) - sc(a))[0]; if (typeof $.Traits === 'undefined' || $.Traits.cfg) st.cap = c.id; return c;
+    const fix = this.CAPTAIN[t.id] && t.players.find((p: Player) => p.id === this.CAPTAIN[t.id]); if (fix) return fix;   // 직접 정한 주장 (그 팀에 있는 동안)
+    const st = this.st(), kept = st.cap && L.find((p: Player) => p.id === st.cap); if (kept) return kept;   // 한 번 정한 주장은 주전으로 있는 동안 그대로
+    const yrs = (p: Player) => { const j = typeof $.Fame !== 'undefined' && $.Fame.joined(p); return j ? $.Fmt.daysBetween(j, $.Clock.today()) / 365 : 0; };
+    const sc = (p: Player) => (typeof $.Traits !== 'undefined' && $.Traits.has(p.id, 'leader') ? 100 : 0) + yrs(p) * 3 + (p.age || 20) * 1.2 + (p.ovr || 60) * .3;
+    const c = L.slice().sort((a: Player, b: Player) => sc(b) - sc(a))[0]; if (typeof $.Traits === 'undefined' || $.Traits.cfg) st.cap = c.id; return c;
   },
   ko: (r: any) => $.G.ROLE_KO[r] || r,
-  j: (w: any, a: any, b: any) => $.Sim.josa(w, a, b),
+  j: (w: string, a: string, b: string) => $.Sim.josa(w, a, b),
 
   // ---------- 어디를 보강하면 좋은가: 우리 주전 OVR vs 같은 리그 주전 평균, 후보 유무 ----------
   needs() {
-    const t = this.team(), L = $.App.db.teams.filter((x: any) => x.league === t.league && x.id !== t.id), mine = $.Draft.lineup(t);
-    const rows = $.G.ROLES.map((r: any, i: any) => {
-      const vs = L.map((x: any) => ($.Draft.lineup(x)[i] || {}).ovr || 0).filter((v: any) => v), avg = vs.length ? vs.reduce((a: any, v: any) => a + v, 0) / vs.length : 70;
+    const t = this.team(), L = $.App.db.teams.filter((x) => x.league === t.league && x.id !== t.id), mine = $.Draft.lineup(t);
+    const rows = $.G.ROLES.map((r, i) => {
+      const vs = L.map((x) => ($.Draft.lineup(x)[i] || {}).ovr || 0).filter((v: any) => v), avg = vs.length ? vs.reduce((a: any, v: any) => a + v, 0) / vs.length : 70;
       const p = mine[i], ovr = p ? p.ovr || 0 : 0;
       return { r, p, ovr, avg: Math.round(avg * 10) / 10, d: Math.round((ovr - avg) * 10) / 10, depth: t.players.filter((q: any) => q.role === r).length };
     });
-    const weak = rows.slice().sort((a: any, b: any) => a.d - b.d), thin = rows.filter((x: any) => x.depth < 2);
-    return { rows, weak, thin, best: rows.slice().sort((a: any, b: any) => b.d - a.d)[0] };
+    const weak = rows.slice().sort((a, b) => a.d - b.d), thin = rows.filter((x) => x.depth < 2);
+    return { rows, weak, thin, best: rows.slice().sort((a, b) => b.d - a.d)[0] };
   },
   needText(short: any) {
     const n = this.needs(), w = n.weak[0], w2 = n.weak[1], ko = this.ko;
@@ -728,10 +729,10 @@ const Tutorial: Dict = {
 
   // ---------- 화면별 안내 ----------
   // who: 말하는 사람 · at: 비출 곳(쉼표로 여러 후보, 처음 찾은 것) · text: 문장(함수면 그때 계산)
-  scenes() { const all = this.scenes0(); if (!this.fz()) return all; const k = ['match-draft', 'match-tactics', 'match-live', 'match-locker']; return { ...Object.fromEntries(k.filter((x: any) => all[x]).map((x: any) => [x, all[x]])), ...this.fzScenes() }; },
+  scenes() { const all = this.scenes0(); if (!this.fz()) return all; const k = ['match-draft', 'match-tactics', 'match-live', 'match-locker']; return { ...Object.fromEntries(k.filter((x) => all[x]).map((x) => [x, all[x]])), ...this.fzScenes() }; },
   // 판타지 모드 전용 안내 (커리어 안내 — 부임 · 훈련 · 이사회 · 영입 — 는 띄우지 않는다)
   fzScenes() {
-    const P = this.people(), F = $.Fantasy.F ? $.Fantasy.F() : {}, t = ($.App.db.teams || []).find((x: any) => x.id === F.team) || this.team() || {}, me = $.UI.esc(P.fz.name);
+    const P = this.people(), F = $.Fantasy.F ? $.Fantasy.F() : {}, t = ($.App.db.teams || []).find((x) => x.id === F.team) || this.team() || {}, me = $.UI.esc(P.fz.name);
     return {
       intro: [
         { who: 'fz', text: `판타지 모드에 오신 걸 환영합니다. 저는 판타지 매니저 ${me}입니다. 여기서는 선수와 계약하지 않습니다. <b>카드</b>를 모아 ${$.UI.esc(t.name || '우리 팀')}을 꾸려요.` },
@@ -768,7 +769,7 @@ const Tutorial: Dict = {
     };
   },
   scenes0() {
-    const P = this.people(), t = this.team(), N = (s: any) => $.UI.esc(s.name), cap = N(P.cap);
+    const P = this.people(), t = this.team(), N = (s: Player) => $.UI.esc(s.name), cap = N(P.cap);
     return {
       intro: [
         { who: 'head', text: `감독님, ${$.UI.esc(t.name)} 부임을 축하드립니다. 저는 ${N(P.head)}, 밴픽을 맡고 있습니다. 시즌 준비, 같이 하시죠.` },
@@ -867,7 +868,7 @@ const Tutorial: Dict = {
 
   // ---------- 진행 ----------
   init() {
-    $.Router.onRoute((route: any) => {
+    $.Router.onRoute((route: string) => {
       // 다른 화면으로 넘어가면 떠 있던 안내는 닫는다 (본 걸로 치지 않는다 — 그 화면에 다시 가면 다시 나온다)
       if (this.box && this.keyOf(route) !== this.key && this.key !== 'match-tactics') { this.close(); if (this.key === 'match-live' && typeof $.Live !== 'undefined' && this.wasPlaying) $.Live.playing = true; }
       clearTimeout(this._t); this._t = setTimeout(() => this.auto(route), 450);
@@ -889,8 +890,8 @@ const Tutorial: Dict = {
   },
   // 같은 주소 안에서 화면이 바뀌는 곳: 밴픽이 끝나면 전술 화면
   keyOf(route: any) { return route === 'match-draft' && document.querySelector('.dr-tac') ? 'match-tactics' : route; },
-  played() { return Object.keys($.App.state.season || {}).length > 0 || ($.App.state.scrims || []).some((s: any) => s.result); },
-  auto(route: any, n: any = 0) {
+  played() { return Object.keys($.App.state.season || {}).length > 0 || ($.App.state.scrims || []).some((s) => s.result); },
+  auto(route: string, n: number = 0) {
     if (!$.App.state.teamId || $.App.state.unemployed || this.box || $.Router.current() !== route) return;   // 그사이 다른 화면으로 넘어갔으면 (경기 화면이 포털로 돌려보내진 경우 등) 띄우지 않는다
     if (document.querySelector('#modal-root') && document.querySelector('#modal-root')!.children.length) { if (n < 40) this._t = setTimeout(() => this.auto(route, n + 1), 500); return; }   // 다른 창이 떠 있으면 닫힐 때까지 기다린다
     if (typeof $.Traits !== 'undefined' && !$.Traits.cfg) { $.Traits.load().then(() => this.auto(route, n)); return; }   // 주장(리더십 특성)을 정하려면 특성이 먼저 읽혀야 한다
@@ -906,8 +907,8 @@ const Tutorial: Dict = {
     this.close(); this.run(r, null, true);
   },
   reset() { $.App.state.tut = { mode: 'first', seen: {} }; $.UI.toast('튜토리얼을 처음부터 다시 봅니다'); },
-  run(key: any, then: any, manual: any) { try { this.run0(key, then, manual); } catch (e: any) { console.error('[tutorial]', e); this.close(); } },
-  run0(key: any, then: any, manual: any) {
+  run(key: string, then: string, manual: any) { try { this.run0(key, then, manual); } catch (e: any) { console.error('[tutorial]', e); this.close(); } },
+  run0(key: string, then: string, manual: any) {
     const steps = this.scenes()[key]; if (!steps) return;
     this.key = key; this.then = then; this.steps = steps; this.i = 0; this.manual = manual;
     // 경기 중계는 안내하는 동안 멈춘다
@@ -950,8 +951,8 @@ const Tutorial: Dict = {
     const bub = this.box.querySelector('.tut-bub');
     bub.className = 'tut-bub ' + s.who;
     bub.innerHTML = `<div class="tut-who">${$.G.face(who, 'tut-ph')}<div><b>${$.UI.esc(who.name)}</b><small>${this.ROLE[s.who]}</small></div></div><p>${text}</p><div class="tut-btns">${btns}</div>`;
-    bub.querySelectorAll('[data-m]').forEach((b: any) => b.onclick = () => { st.mode = b.dataset.m; this.finish(); });
-    const q = (c: any) => bub.querySelector(c);
+    bub.querySelectorAll('[data-m]').forEach((b: HTMLElement) => b.onclick = () => { st.mode = b.dataset.m; this.finish(); });
+    const q = (c: string) => bub.querySelector(c);
     if (q('.tut-next')) q('.tut-next').onclick = () => this.next();
     // 안내 끄기 확인은 말풍선 안에서 (예전에는 확인창을 UI.modal로 띄웠는데, 안내 층(z-index 9000) 뒤에 깔려 [끄기]를 누를 수 없었다 — 베타 제보)
     if (q('.tut-skip')) q('.tut-skip').onclick = () => {

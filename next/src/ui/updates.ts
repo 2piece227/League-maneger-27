@@ -1226,7 +1226,7 @@ const Updates: Dict = {
   returning() { try { return $.SaveSystem.any(); } catch (e: any) { return false; } },
   seen() { try { return localStorage.getItem(this.KEY); } catch (e: any) { return null; } },
   isNew() { return this.seen() !== this.latest().v; },
-  mark() { try { localStorage.setItem(this.KEY, this.latest().v); } catch (e: any) {} document.querySelectorAll('.upd-new').forEach((x: any) => x.remove()); document.querySelectorAll('.tb-upd.has-new').forEach((x: any) => x.classList.remove('has-new')); },
+  mark() { try { localStorage.setItem(this.KEY, this.latest().v); } catch (e: any) {} document.querySelectorAll('.upd-new').forEach((x) => x.remove()); document.querySelectorAll('.tb-upd.has-new').forEach((x) => x.classList.remove('has-new')); },
 
   open() { openUpdates(this.LIST, !!(window as any).LM_BETA); this.mark(); },
   // 바뀐 점 안내 팝업: 업데이트 노트와 따로, 안내마다(NOTICE.id) 기기에서 한 번씩. 예전에 비슷한 안내를 봤어도 id가 바뀌면 다시 뜬다
@@ -1266,6 +1266,6 @@ const Updates: Dict = {
   },
 };
 // 타이틀 버전 표시는 업데이트 노트 맨 앞 버전을 따른다 (index.html 고정값을 덮어쓴다)
-document.querySelectorAll('.version').forEach((e: any) => { e.textContent = `v${Updates.LIST[0].v}${(window as any).LM_BETA && !(window as any).LM_SITE ? " · 베타" : ""}`; });
+document.querySelectorAll('.version').forEach((e) => { e.textContent = `v${Updates.LIST[0].v}${(window as any).LM_BETA && !(window as any).LM_SITE ? " · 베타" : ""}`; });
   return { Updates };
 }

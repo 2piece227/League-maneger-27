@@ -1,5 +1,7 @@
 // 화면 바탕 (3.0.0 10단계): 이미지 · 코인 · 아바타 · 라우터 · 메뉴 · 단축키 · 바닥글 · 게임 표시 · 앱 시작 · 음악 · 얼굴 · 행동 기록 · 플레이 통계 · 세트 · 계정 · 쿠폰
 //   1차 옮김 (tools/port/screens.py가 만듦): 옛 파일 본문을 그대로 installN() 안에 (전역은 $.이름). 옛 파일 자리에서 불러 계산 시점 · 순서가 같다
+import type { Team, Player } from '../types/game';
+import type { DraftState } from '../draft/types';
 import { takeGo } from '../legacy/mode';
 import type { Dict } from '../engine/types';
 import { flags, flatSeries } from '../game/flags';
@@ -38,14 +40,14 @@ export function install1() {
   (window as any).LMImg = { small };
   try {
     const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
-    if (d && d.set) Object.defineProperty(HTMLImageElement.prototype, 'src', { ...d, set(v: any) { d.set!.call(this, small(String(v))); } });   // im.src = … · new Image()
+    if (d && d.set) Object.defineProperty(HTMLImageElement.prototype, 'src', { ...d, set(v: string) { d.set!.call(this, small(String(v))); } });   // im.src = … · new Image()
   } catch (e: any) {}
   const sa = Element.prototype.setAttribute;
-  Element.prototype.setAttribute = function (n: any, v: any) { return sa.call(this, n, this.tagName === 'IMG' && n === 'src' ? small(String(v)) : v); };
+  Element.prototype.setAttribute = function (n, v) { return sa.call(this, n, this.tagName === 'IMG' && n === 'src' ? small(String(v)) : v); };
   const fix = (im: any) => { const s = im.getAttribute('src'), t = small(s); if (t !== s) sa.call(im, 'src', t); };
   // innerHTML로 들어온 이미지: 화면에 붙자마자 (그리기 전) 주소를 바꿔 원본을 펼치지 않게
   const scan = (n: any) => { if (n.nodeType !== 1) return; if (n.tagName === 'IMG') fix(n); else if (n.firstElementChild) n.querySelectorAll('img[src*="static.wikia"]').forEach(fix); };
-  new MutationObserver((ms: any) => { for (const m of ms) m.addedNodes.forEach(scan); }).observe(document.documentElement, { childList: true, subtree: true });
+  new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach(scan); }).observe(document.documentElement, { childList: true, subtree: true });
 })();
 }
 
@@ -63,19 +65,19 @@ export function install2() {
     const p = n.parentNode; if (!p || SKIP[p.nodeName] || p.isContentEditable) return;
     const parts = n.nodeValue.split(/(🪙|🛡\uFE0F?)/); if (parts.length < 2) return;
     const f = document.createDocumentFragment();
-    parts.forEach((s: any, i: any) => { if (i % 2) { const [src, alt] = IMG[s.replace('\uFE0F', '')]; const im = document.createElement('img'); im.src = src; im.alt = alt; im.className = 'coin-i'; im.draggable = false; f.appendChild(im); } else if (s) f.appendChild(document.createTextNode(s)); });
+    parts.forEach((s: string, i: number) => { if (i % 2) { const [src, alt] = IMG[s.replace('\uFE0F', '')]; const im = document.createElement('img'); im.src = src; im.alt = alt; im.className = 'coin-i'; im.draggable = false; f.appendChild(im); } else if (s) f.appendChild(document.createTextNode(s)); });
     p.replaceChild(f, n);
   };
-  const scan = (root: any) => {
-    if (root.nodeType === 3) { if (RE.test(root.nodeValue)) fix(root); return; }
+  const scan = (root: Element | HTMLElement | Node) => {
+    if (root.nodeType === 3) { if (RE.test(root.nodeValue!)) fix(root); return; }
     if (root.nodeType !== 1 || SKIP[root.nodeName]) return;
-    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (t: any) => RE.test(t.nodeValue) ? 1 : 3 }), L: any[] = [];
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (t) => RE.test(t.nodeValue!) ? 1 : 3 }), L: any[] = [];
     while (w.nextNode()) L.push(w.currentNode);
     L.forEach(fix);
   };
   const start = () => {
     scan(document.body);
-    new MutationObserver((ms: any) => ms.forEach((m: any) => { if (m.type === 'characterData') scan(m.target); else m.addedNodes.forEach(scan); }))
+    new MutationObserver((ms) => ms.forEach((m) => { if (m.type === 'characterData') scan(m.target); else m.addedNodes.forEach(scan); }))
       .observe(document.body, { childList: true, subtree: true, characterData: true });
   };
   document.body ? start() : document.addEventListener('DOMContentLoaded', start);
@@ -123,10 +125,10 @@ const Avatar: Dict = {
     return a;
   },
 
-  shade(hex: any, amt: any) {
+  shade(hex: string, amt: number) {
     const n = parseInt(hex.slice(1), 16);
-    const f = (c: any) => Math.max(0, Math.min(255, Math.round(c + 255 * amt)));
-    return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map((v: any) => v.toString(16).padStart(2, '0')).join('');
+    const f = (c: number) => Math.max(0, Math.min(255, Math.round(c + 255 * amt)));
+    return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map((v) => v.toString(16).padStart(2, '0')).join('');
   },
 
   FACE: {
@@ -286,7 +288,7 @@ const Router: Dict = {
     this.handlers.push(fn);
   },
 
-  go(route: any) {
+  go(route: string) {
     if (location.hash === '#' + route) this.onChange();
     else location.hash = route;
   },
@@ -394,11 +396,11 @@ const Nav: Dict = {
   seg: {},   // 탭마다 마지막으로 본 세그먼트
 
   // 라우트 → { menu, tab, seg(세그먼트 라우트 | null), view(실제로 그릴 화면 라우트) }
-  parse(route: any) {
+  parse(route: string) {
     for (const menu of NAV) for (const t of menu.tabs) {
       const tab: Dict = { id: t[0], label: t[1], hidden: !!t[2], group: t[3] || null, key: menu.id + '-' + t[0] };
       if (route === tab.key) { const seg = tab.group ? (this.seg[tab.key] && tab.group.some((g: any) => g[0] === this.seg[tab.key]) ? this.seg[tab.key] : tab.group[0][0]) : null; return { menu, tab, seg, view: seg || route }; }
-      if (tab.group && tab.group.some((g: any) => g[0] === route)) return { menu, tab, seg: route, view: route };
+      if (tab.group && tab.group.some((g: string[]) => g[0] === route)) return { menu, tab, seg: route, view: route };
     }
     return null;
   },
@@ -413,11 +415,11 @@ const Nav: Dict = {
     if (el.innerHTML !== h) el.innerHTML = h;
     if (!this._resT) this._resT = setInterval(() => { if (!document.hidden && Nav.mode() !== 'top') Nav.resDraw(); }, 1500);
   },
-  icon(k: any) { return `<svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_ICON[k] || ''}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`; },
+  icon(k: string) { return `<svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${NAV_ICON[k] || ''}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`; },
 
   // 메뉴 모양: side(왼쪽 사이드바) | top(위쪽 툴바). 마지막 선택을 기억한다
   mode() { try { return localStorage.getItem('lm27.navmode') || 'top'; } catch (e: any) { return 'top'; } },   // 기본값: 위쪽 툴바
-  setMode(m: any) { try { localStorage.setItem('lm27.navmode', m); } catch (e: any) {} $.$('#screen-game').classList.toggle('nav-top', m === 'top'); },
+  setMode(m: string) { try { localStorage.setItem('lm27.navmode', m); } catch (e: any) {} $.$('#screen-game').classList.toggle('nav-top', m === 'top'); },
   init() {
     this.setMode(this.mode());
     $.$('#nav-mode').onclick = () => { this.setMode(this.mode() === 'top' ? 'side' : 'top'); $.UI.toast(this.mode() === 'top' ? '위쪽 툴바 메뉴' : '왼쪽 사이드바 메뉴', 1500); };
@@ -427,14 +429,14 @@ const Nav: Dict = {
     $.$('#nav-burger').onclick = () => $.$('#screen-game').classList.toggle('menu-open');
     $.$('#tb-menu').addEventListener('click', (e: any) => { if (e.target.closest('a')) $.$('#screen-game').classList.remove('menu-open'); });
     const sc = $.$('.sb-scrim'); if (sc) sc.onclick = () => $.$('#screen-game').classList.remove('menu-open');
-    $.$$('.btn-continue').forEach((b: any) => b.onclick = () => $.Engine.continue());
-    $.Router.onRoute((route: any) => this.render(route));
+    $.$$('.btn-continue').forEach((b: HTMLElement) => b.onclick = () => $.Engine.continue());
+    $.Router.onRoute((route: string) => this.render(route));
   },
   drawMenu(cur: any) {
-    $.$('#tb-menu').innerHTML = NAV.filter((m: any) => !m.hidden).map((m: any) => `
+    $.$('#tb-menu').innerHTML = NAV.filter((m) => !m.hidden).map((m) => `
       <div class="tb-item ${cur && cur.menu.id === m.id ? 'on' : ''}" data-menu="${m.id}">
-        <a class="tb-link" href="#${m.id}-${m.tabs[0][0]}">${this.icon(m.icon)}<span>${m.label}</span></a>
-        <div class="sb-tabs">${m.tabs.filter((t: any) => !t[2]).map(([id, label]: any) => `<a href="#${m.id}-${id}" class="${cur && cur.tab.key === m.id + '-' + id ? 'on' : ''}">${label}</a>`).join('')}</div>
+        <a class="tb-link" href="#${m.id}-${m.tabs[0]![0]}">${this.icon(m.icon)}<span>${m.label}</span></a>
+        <div class="sb-tabs">${m.tabs.filter((t) => !t[2]).map(([id, label]) => `<a href="#${m.id}-${id}" class="${cur && cur.tab.key === m.id + '-' + id ? 'on' : ''}">${label}</a>`).join('')}</div>
       </div>`).join('');
   },
 
@@ -442,11 +444,11 @@ const Nav: Dict = {
   continueLabel() {
     const lock = typeof MatchLock !== 'undefined' && MatchLock.on();
     document.querySelectorAll('.btn-continue').forEach((b: any) => { b.classList.toggle('locked', lock); b.disabled = lock; });
-    if (lock) { document.querySelectorAll('.btn-continue').forEach((b: any) => { b.classList.remove('match'); b.firstChild.textContent = '경기 중 '; }); return; }
+    if (lock) { document.querySelectorAll('.btn-continue').forEach((b) => { b.classList.remove('match'); b.firstChild!.textContent = '경기 중 '; }); return; }
     const cd = typeof $.CupDraft !== 'undefined' && $.CupDraft.todayLive(), day = !cd && typeof $.Season !== 'undefined' && $.App.state.teamId && $.Season.today(), scr = !cd && !day && typeof $.Scrim !== 'undefined' && $.App.state.teamId && $.Scrim.today();
-    document.querySelectorAll('.btn-continue').forEach((b: any) => { b.classList.toggle('match', !!(cd || day || scr)); b.firstChild.textContent = cd ? '드래프트로 ' : day ? '경기로 ' : scr ? '스크림으로 ' : '계속 '; });
+    document.querySelectorAll('.btn-continue').forEach((b) => { b.classList.toggle('match', !!(cd || day || scr)); b.firstChild!.textContent = cd ? '드래프트로 ' : day ? '경기로 ' : scr ? '스크림으로 ' : '계속 '; });
   },
-  render(route: any) {
+  render(route: string) {
     if (!$.App.current || $.App.current.id !== 'screen-game') return;
     if (NAV_GONE[route]) { history.replaceState(null, '', '#' + NAV_GONE[route]); $.Router.onChange(); return; }
     const hit = this.parse(route);
@@ -517,8 +519,8 @@ $.Screens.game = {
     const today = $.Clock.today();
     if ($.Data.useSheet() && typeof $.Squad !== 'undefined') $.Squad.apply();   // 1.1.0 새 커리어: 새 능력치표
     if (typeof $.FameDyn !== 'undefined') $.FameDyn.syncAll();   // 게임 중 바뀐 구단 명성 → 별 · 이사회 기대
-    $.Player.all().forEach(({ p }: any) => { if (p.birthdate) p.age = $.Data.ageOn(p.birthdate, today); });
-    const team = $.App.db.teams.find((t: any) => t.id === $.App.state.teamId);
+    $.Player.all().forEach(({ p }) => { if (p.birthdate) p.age = $.Data.ageOn(p.birthdate, today); });
+    const team = $.App.db.teams.find((t) => t.id === $.App.state.teamId);
     $.Portal.setTeam(team);
     $.Router.stack = [];
     $.Router.pos = -1;
@@ -548,7 +550,7 @@ export function install6() {
 const Hotkeys: Dict = {
   KEY: 'lm27.hotkeys', SLOT: 'lm27.lastSlot',
   on() { try { return localStorage.getItem(this.KEY) !== 'off'; } catch (e: any) { return true; } },
-  set(v: any) { try { localStorage.setItem(this.KEY, v ? 'on' : 'off'); } catch (e: any) {} },
+  set(v: boolean) { try { localStorage.setItem(this.KEY, v ? 'on' : 'off'); } catch (e: any) {} },
   slot() { try { return localStorage.getItem(this.SLOT) || '1'; } catch (e: any) { return '1'; } },
 
   HELP: [
@@ -560,7 +562,7 @@ const Hotkeys: Dict = {
   ],
 
   init() {
-    document.addEventListener('keydown', (e: any) => this.key(e));
+    document.addEventListener('keydown', (e) => this.key(e));
   },
   vis(el: any) { return !!el && !el.disabled && el.offsetParent !== null; },
   click(sel: any, root: any = document) { const b = typeof sel === 'string' ? $.$(sel, root) : sel; if (this.vis(b)) { b.click(); return true; } return false; },
@@ -631,12 +633,12 @@ const Hotkeys: Dict = {
   },
 
   // / : 선수 · 팀 검색 → Enter 또는 클릭으로 이동
-  search() { openSearch(this, (hit: any) => { if (hit.pid) $.Player.open(hit.pid); else if (hit.tid === $.App.state.teamId) $.Router.go('roster-first-team'); else { $.Match.oppId = hit.tid; $.Router.go('match-opponent'); } }); },
+  search() { openSearch(this, (hit) => { if (hit.pid) $.Player.open(hit.pid); else if (hit.tid === $.App.state.teamId) $.Router.go('roster-first-team'); else { $.Match.oppId = hit.tid; $.Router.go('match-opponent'); } }); },
   // 이름에 q가 든 팀 넷 · 선수 여덟 (이름이 꼭 같은 선수 먼저, 그다음 OVR 순). 빈 글자면 null
-  find(q: any) {
-    const norm = (s: any) => String(s || '').toLowerCase().replace(/\s/g, ''), v = norm(q); if (!v) return null;
-    return { teams: $.App.db.teams.filter((t: any) => norm(t.name).includes(v) || norm(t.short).includes(v)).slice(0, 4),
-      players: $.Player.all().filter(({ p }: any) => p.role !== 'COACH' && (norm(p.name).includes(v) || norm(p.realName).includes(v))).sort((a: any, b: any) => (norm(a.p.name) === v ? -1 : 0) - (norm(b.p.name) === v ? -1 : 0) || (b.p.ovr || 0) - (a.p.ovr || 0)).slice(0, 8) };
+  find(q: string) {
+    const norm = (s: string) => String(s || '').toLowerCase().replace(/\s/g, ''), v = norm(q); if (!v) return null;
+    return { teams: $.App.db.teams.filter((t) => norm(t.name).includes(v) || norm(t.short).includes(v)).slice(0, 4),
+      players: $.Player.all().filter(({ p }) => p.role !== 'COACH' && (norm(p.name).includes(v) || norm(p.realName).includes(v))).sort((a, b) => (norm(a.p.name) === v ? -1 : 0) - (norm(b.p.name) === v ? -1 : 0) || (b.p.ovr || 0) - (a.p.ovr || 0)).slice(0, 8) };
   },
 
   help() { openHotkeyHelp(this); },
@@ -654,11 +656,11 @@ export function install7() {
   if (!src || !body) return;
   const make = () => {
     const f = document.createElement('footer'); f.className = 'legal legal-in';
-    const ver = (src.querySelector('#lg-ver') || {}).textContent || '', law = [...(src.querySelectorAll('.lg-law') as any)].map((x: any) => x.textContent);
+    const ver = (src.querySelector('#lg-ver') || {}).textContent || '', law = [...(src.querySelectorAll('.lg-law') as any)].map((x: HTMLElement) => x.textContent);
     const ln = [...(src.querySelectorAll('.lg-row a') as any)].map((a: any) => `<a href="${a.href}" target="_blank" rel="noopener">${a.textContent}</a>`).join('<span class="lg-dot">·</span>');
     f.innerHTML = `<div class="li-line">제작 <b>TRIP1EC0DE Team</b></div>`
       + `<div class="li-line li-links">${ln}</div>`
-      + law.map((t: any) => `<p class="li-p">${t}</p>`).join('')
+      + law.map((t: string) => `<p class="li-p">${t}</p>`).join('')
       + `<div class="li-copy">© 2026 TRIP1EC0DE Team. Some rights reserved.</div>`
       + `<div class="li-brand"><b>LM 27</b><span class="li-ver">${ver}</span></div>`;
     return f;
@@ -668,7 +670,7 @@ export function install7() {
   new MutationObserver(fix).observe(body, { childList: true });
   fix();
   // 게임 밖 화면(시작 · 타이틀 · 프로필 · 팀 선택): 화면 한 장 바로 아래에 붙여, 끝까지 내리면 보인다
-  ['screen-intro', 'screen-title', 'screen-profile', 'screen-team'].forEach((id: any) => { const sc = document.getElementById(id); if (sc) { const f = make(); f.classList.add('legal-out'); f.addEventListener('click', (e: any) => e.stopPropagation()); sc.appendChild(f); } });
+  ['screen-intro', 'screen-title', 'screen-profile', 'screen-team'].forEach((id) => { const sc = document.getElementById(id); if (sc) { const f = make(); f.classList.add('legal-out'); f.addEventListener('click', (e) => e.stopPropagation()); sc.appendChild(f); } });
 })();
 }
 
@@ -686,7 +688,7 @@ const G: Dict = {
   },
   ROLES: ['TOP', 'JGL', 'MID', 'BOT', 'SUP'],
   // 포지션 정규화: 데이터에 'Bot,Support' · 'Support' 같은 값이 섞여 오면 다섯 포지션 중 하나로 (첫 항목 기준). 모르면 null
-  role(x: any) {
+  role(x: string) {
     if (G.ROLES.includes(x)) return x;
     const s = String(x || '').toLowerCase().split(/[,/]/)[0]!.trim();
     return /^top/.test(s) ? 'TOP' : /^(jun|jgl|jg)/.test(s) ? 'JGL' : /^mid/.test(s) ? 'MID' : /^(bot|adc|ad)/.test(s) ? 'BOT' : /^sup/.test(s) ? 'SUP' : null;
@@ -694,7 +696,7 @@ const G: Dict = {
   ROLE_KO: { TOP: '탑', JGL: '정글', MID: '미드', BOT: '원딜', SUP: '서포터' },
 
   // 팀 로고. 로고가 없거나 깨지면 팀 컬러 원 + 약칭.
-  team(t: any, cls: any = '') {
+  team(t: Team, cls: string = '') {
     if (!t) return '';
     const mono = `<span class="team-badge ${cls}" style="--c:${t.color || '#555'}">${$.UI.esc(t.short || '?')}</span>`;
     const tt = t.id && t.id !== 'free' ? ` data-tt="${t.id}"` : '';
@@ -702,7 +704,7 @@ const G: Dict = {
   },
 
   // 선수 이름 앞에 붙는 OVR 배지 (코치·능력치 없는 선수는 비움). d: 컨디션 · 사기 · 감독 관계로 오르내린 만큼 (경기에 실제로 들어가는 값). 1 미만이면 표시하지 않는다
-  ovrInfo(p: any) {
+  ovrInfo(p: Player) {
     if (!p || p.role === 'COACH' || p.ovr == null) return null;
     const v = p.ovr, b = typeof $.Cond !== 'undefined' && $.App.state.teamId && !p.free ? $.Cond.parts(p) : null, d = b ? Math.round(b.total) : 0;
     const tip = b ? `오버롤 ${v} · 컨디션 ${b.form >= 0 ? '+' : ''}${b.form.toFixed(1)} · 사기 ${b.morale >= 0 ? '+' : ''}${b.morale.toFixed(1)} · 관계 ${b.rel >= 0 ? '+' : ''}${b.rel.toFixed(1)} → 경기 오버롤 ${Math.round(v + b.total)}` : '오버롤 · 누르면 프로필';
@@ -714,7 +716,7 @@ const G: Dict = {
   },
 
   // 선수 사진(없으면 이니셜)
-  face(p: any, cls: any = 'pl-ph') {
+  face(p: Player, cls: string = 'pl-ph') {
     const pp = p.id && !(p.name || '').startsWith('?') ? ` data-pp="${p.id}"` : '';
     return $.UI.img(p.photo, cls, `<div class="${cls} pl-ph-empty"${pp}>${$.UI.esc((p.name || '?').slice(0, 1))}</div>`).replace('<img class=', `<img${pp} class=`);
   },
@@ -750,9 +752,9 @@ const G: Dict = {
     Latvia: ['lv', '라트비아'], Israel: ['il', '이스라엘'], Morocco: ['ma', '모로코'], Egypt: ['eg', '이집트'], Peru: ['pe', '페루'], Colombia: ['co', '콜롬비아'],
     Malaysia: ['my', '말레이시아'], Singapore: ['sg', '싱가포르'], Indonesia: ['id', '인도네시아'], Kazakhstan: ['kz', '카자흐스탄'], Mongolia: ['mn', '몽골'], Macau: ['mo', '마카오'],
   },
-  nationName(n: any) { return (this.NATION[n] || [null, n || '-'])[1]; },
+  nationName(n: string) { return (this.NATION[n] || [null, n || '-'])[1]; },
   // 팀 연고 국가 (데이터의 city 칸은 국가명, 비어 있으면 리그 기준)
-  country(t: any) { const c = t.city || ({ LCK: 'South Korea', LPL: 'China' } as Dict)[t.league] || ''; return c ? this.nationName(c) : t.league || ''; },
+  country(t: Team) { const c = t.city || ({ LCK: 'South Korea', LPL: 'China' } as Dict)[t.league] || ''; return c ? this.nationName(c) : t.league || ''; },
   flag(n: any) {
     const hit = this.NATION[n];
     if (!hit) return '<span class="flag none"></span>';
@@ -760,7 +762,7 @@ const G: Dict = {
   },
 
   // 같은 선수는 항상 같은 값이 나오는 목업 난수 (0~1). TODO: 실제 시뮬레이션 값으로 교체
-  rand(key: any, salt: any = '') {
+  rand(key: string, salt: string = '') {
     // 예전 for...of(글자 단위)와 같은 값: 글자마다 첫 코드 단위만 섞는다 (이모지 같은 두 칸 글자는 뒤 칸을 건너뜀) — 문자열을 쪼개지 않아 빠르다
     const s = key + '|' + salt, L = s.length; let h = 2166136261;
     for (let i = 0; i < L; i++) { const c = s.charCodeAt(i); h ^= c; h = Math.imul(h, 16777619); if (c >= 0xD800 && c <= 0xDBFF && i + 1 < L) { const d = s.charCodeAt(i + 1); if (d >= 0xDC00 && d <= 0xDFFF) i++; } }
@@ -776,23 +778,23 @@ const Links: Dict = {
   //   영문 이름은 앞뒤가 영문 · 숫자가 아닐 때만 (조사가 붙은 'Zeus가'는 된다). 긴 이름부터 맞춘다
   _ix: null, _ixN: -1,
   index() {
-    const teams = ($.App.db && $.App.db.teams) || [], n = teams.reduce((s: any, t: any) => s + t.players.length + (t.cl || []).length, 0) + (($.App.db && $.App.db.free && $.App.db.free.players.length) || 0) + Object.keys(($.App.state && $.App.state.gen) || {}).length;
+    const teams = ($.App.db && $.App.db.teams) || [], n = teams.reduce((s: number, t) => s + t.players.length + (t.cl || []).length, 0) + (($.App.db && $.App.db.free && $.App.db.free.players.length) || 0) + Object.keys(($.App.state && $.App.state.gen) || {}).length;
     if (this._ix && this._ixN === n) return this._ix;
-    const map = new Map(), add = (k: any, v: any) => { if (k && k.length >= 2 && !map.has(k)) map.set(k, v); };
-    teams.forEach((t: any) => { add(t.name, ['tt', t.id]); add(t.short, ['tt', t.id]); });
-    teams.forEach((t: any) => t.players.forEach((p: any) => { if (p.fz) add(p.name, ['pp', p.id]); }));   // 판타지: 같은 이름의 실제 선수보다 내 카드 선수가 먼저
+    const map = new Map(), add = (k: string, v: string[]) => { if (k && k.length >= 2 && !map.has(k)) map.set(k, v); };
+    teams.forEach((t) => { add(t.name, ['tt', t.id]); add(t.short, ['tt', t.id]); });
+    teams.forEach((t) => t.players.forEach((p: Player) => { if (p.fz) add(p.name, ['pp', p.id]); }));   // 판타지: 같은 이름의 실제 선수보다 내 카드 선수가 먼저
     // 같은 이름이 둘 이상이면(예전 저장의 유스 ↔ 실제 선수) 엉뚱한 선수로 가지 않게 링크하지 않는다
     const cnt = new Map(), seen = (p: any) => cnt.set(p.name, (cnt.get(p.name) || 0) + 1);
     const ppl = [...teams.flatMap((t: any) => [...t.players, ...(t.cl || [])]), ...(($.App.db.free || {}).players || [])].filter((p: any) => p.role !== 'COACH' && !p.made && !p.fz);
     ppl.forEach(seen); if (typeof $.Squad !== 'undefined' && $.App.state && $.App.state.gen) Object.values($.Squad.gen()).forEach((g: any) => { if (!ppl.some((p: any) => p.id === g.id)) seen(g); });
-    ppl.forEach((p: any) => { if (cnt.get(p.name) > 1) { if (!map.has(p.name)) map.set(p.name, null); } else add(p.name, ['pp', p.id]); });
-    const keys = [...map.keys()].sort((a: any, b: any) => b.length - a.length).map((k: any) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    ppl.forEach((p: Player) => { if (cnt.get(p.name) > 1) { if (!map.has(p.name)) map.set(p.name, null); } else add(p.name, ['pp', p.id]); });
+    const keys = [...map.keys()].sort((a: string, b: string) => b.length - a.length).map((k: string) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     this._ix = { map, re: keys.length ? new RegExp(`(?<![A-Za-z0-9])(${keys.join('|')})(?![A-Za-z0-9])`, 'g') : null }; this._ixN = n;
     return this._ix;
   },
-  text(s: any) {
+  text(s: number | string) {
     const e = $.UI.esc(s == null ? '' : String(s)), ix = this.index(); if (!ix.re) return e;
-    return e.replace(ix.re, (m: any) => { const v = ix.map.get(m); return v ? `<span class="lk" data-${v[0]}="${v[1]}">${m}</span>` : m; });
+    return e.replace(ix.re, (m) => { const v = ix.map.get(m); return v ? `<span class="lk" data-${v[0]}="${v[1]}">${m}</span>` : m; });
   },
   player(target: any) {
     const hit = target.closest('[data-pp]');
@@ -805,7 +807,7 @@ const Links: Dict = {
     return inner ? inner.dataset.pp : null;
   },
   init() {
-    document.addEventListener('click', (e: any) => {
+    document.addEventListener('click', (e) => {
       const t = e.target;
       if (!(t instanceof Element) || !t.closest('#screen-game')) return;
       if (t.closest('input, select, textarea, button, a, label, .modal, .modal-back, [role="dialog"], .pp-modal, .cr-row[data-mid]')) return;   /* 결과 행은 경기 리포트 */
@@ -846,7 +848,7 @@ const Cloud: Dict = {
   anon() { const u = this.user(); return !!(u && u.is_anonymous); },
   // 계정 이름: 디스코드 표시 이름 → 이름 → 이메일 앞부분
   name() { const m = (this.user() || {}).user_metadata || {}, c = m.custom_claims || {}; return String(c.global_name || m.full_name || m.name || m.user_name || (m.email || '').split('@')[0] || '감독').slice(0, 16); },
-  via() { const u = this.user(), p = u && u.app_metadata && u.app_metadata.provider; return (this.PROVIDERS.find((x: any) => x[0] === p) || [p, p || ''])[1]; },
+  via() { const u = this.user(), p = u && u.app_metadata && u.app_metadata.provider; return (this.PROVIDERS.find((x: string[]) => x[0] === p) || [p, p || ''])[1]; },
   sub(fn: any) { this._subs.push(fn); return () => { this._subs = this._subs.filter((f: any) => f !== fn); }; },
   emit() { this._subs.forEach((f: any) => { try { f(this.user()); } catch (e: any) { console.warn('[cloud]', e); } }); },
   // 라이브러리는 처음 쓸 때만 받는다 (게임 시작이 느려지지 않게)
@@ -902,7 +904,7 @@ const Cloud: Dict = {
     }, 1800);
   },
   // 로그인 버튼 줄 (투표 · 랭킹 · 설정)
-  icon(k: any) {
+  icon(k: string) {
     if (k === 'discord') return '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.8 19.8 0 0 0 6 3l1.3-2.1a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12.2 0l.5.4-2 1 1.3 2.1a19.7 19.7 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7ZM8 15.4c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.6 8 10.6s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>';
     return '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3a7.2 7.2 0 0 1-10.8-3.8h-4v3.1A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1A7.2 7.2 0 0 1 12 4.8Z"/></svg>';
   },
@@ -915,7 +917,7 @@ const Cloud: Dict = {
     this.session = data.session; this.emit(); return this.user();
   },
   async logout() { const sb = await this.sb(); if (sb) await sb.auth.signOut(); this.session = null; this.emit(); },
-  async call(fn: any, args: any) { const sb = await this.sb(); if (!sb) throw new Error('온라인 계정이 꺼져 있습니다'); const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; },
+  async call(fn: string, args: any) { const sb = await this.sb(); if (!sb) throw new Error('온라인 계정이 꺼져 있습니다'); const { data, error } = await sb.rpc(fn, args || {}); if (error) throw new Error(error.message); return data; },
   async wallet() { const sb = await this.sb(); if (!sb || !this.user()) return null; const { data } = await sb.from('wallets').select('tokens,last_daily').maybeSingle(); return data; },
   async myCards() { const sb = await this.sb(); if (!sb || !this.user()) return []; const { data } = await sb.from('cards').select('*').eq('owner', this.user().id).order('created_at', { ascending: false }); return data || []; },
   async market(limit: any = 50) { const sb = await this.sb(); if (!sb) return []; const { data } = await sb.from('listings').select('id,price,created_at,seller,card:cards(id,card_key,season,ovr,lvl)').order('created_at', { ascending: false }).limit(limit); return data || []; },
@@ -1060,18 +1062,18 @@ const Play: Dict = {
     try { fetch(`${$.Cloud.URL}/rest/v1/rpc/log_play`, { method: 'POST', keepalive: !!leaving, headers: { apikey: $.Cloud.KEY, 'Content-Type': 'application/json', ...this.auth() }, body }).catch(() => {}); } catch (e: any) {}
   },
 
-  fmt(sec: any, short: any) {
+  fmt(sec: number, short?: number) {
     const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60);
     if (short) return h ? `${h}시간${m ? ` ${m}분` : ''}` : `${m}분`;
     return h ? `${h.toLocaleString('ko-KR')}시간 ${m}분` : `${m}분`;
   },
-  label(r: any) {
+  label(r: string) {
     if (r === 'title') return '메인 화면';
     const fix: Dict = { 'online-duel': '온라인 대련', 'fantasy-online': '판타지 · 온라인 대련 로비', 'fantasy-club': '판타지 · 내 카드', 'fantasy-collection': '판타지 · 컬렉션', 'fantasy-shop': '판타지 · 팩 상점', 'match-live': '경기 · 경기 중계', 'match-draft': '경기 · 밴픽' };
     if (fix[r]) return fix[r];
     if (typeof $.NAV !== 'undefined') for (const g of $.NAV) for (const t of g.tabs) {
       if (`${g.id}-${t[0]}` === r) return `${g.label} · ${t[1]}`;
-      if (Array.isArray(t[3])) { const x = t[3].find((y: any) => y[0] === r); if (x) return `${g.label} · ${x[1]}`; }
+      if (Array.isArray(t[3])) { const x = t[3].find((y: string[]) => y[0] === r); if (x) return `${g.label} · ${x[1]}`; }
     }
     if (/^fantasy-/.test(r)) return `판타지 · ${r.slice(8)}`;
     return r;
@@ -1079,7 +1081,7 @@ const Play: Dict = {
 
   init() {
     const s = this.get(); s.sess++; this.put(s);
-    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((e: any) => addEventListener(e, () => { this.last = Date.now(); }, { passive: true, capture: true }));
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((e) => addEventListener(e, () => { this.last = Date.now(); }, { passive: true, capture: true }));
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.send(true); else this.last = Date.now(); });
     addEventListener('pagehide', () => this.send(true));
     setInterval(() => { try { this.tick(); } catch (e: any) { console.warn('[play]', e); } }, this.TICK * 1000);
@@ -1101,17 +1103,17 @@ const Faces: Dict = {
     // 원래 사진은 따로 적어 둔다 (0.3.11): 코치 풀 · 이적한 코치는 저장 파일에 든 객체라, 바꾼 사진이 그대로 저장돼
     //   다시 불러오면 바꾼 사진을 원래 사진으로 알아 '원래대로'가 듣지 않았다
     const O = ($.App.state.faces0 ||= {});
-    const put = (p: any) => { if (!p || !p.id) return;
+    const put = (p: Player) => { if (!p || !p.id) return;
       if (!('_ph0' in p)) { let ph = p.photo || null; if (F[p.id] && ph === F[p.id]) ph = O[p.id] ?? null; Object.defineProperty(p, '_ph0', { value: ph, writable: true, enumerable: false }); }
       if (F[p.id] && !(p.id in O)) O[p.id] = p._ph0;
       p.photo = F[p.id] || p._ph0; };
-    $.Player.all().forEach(({ p }: any) => put(p));
+    $.Player.all().forEach(({ p }) => put(p));
     if (typeof $.StaffC !== 'undefined' && $.StaffC.st) ($.StaffC.st().pool || []).forEach(put);   // 코치 찾기의 FA 코치 후보도 (코칭스태프 사진 바꾸기, 0.3.9)
   },
-  set(pid: any, url: any) { const F = this.st(); if (url) F[pid] = url; else delete F[pid]; this.apply(); },
+  set(pid: string, url: any) { const F = this.st(); if (url) F[pid] = url; else delete F[pid]; this.apply(); },
   // 파일 → 160px 정사각 JPEG (data URL)
   shrink(file: any) {
-    return new Promise((ok: any, no: any) => {
+    return new Promise((ok: any, no) => {
       const rd = new FileReader(); rd.onerror = no;
       rd.onload = () => { const im = new Image(); im.onerror = no; im.onload = () => {
         const S = 160, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), m = Math.min(im.width, im.height);
@@ -1120,9 +1122,9 @@ const Faces: Dict = {
     });
   },
   // 사진 고르기 창. cur: 지금 사진, orig: 원래 사진(있으면 '원래대로')
-  pick(title: any, cur: any, onSave: any) { openPhotoPick(title, cur || '', this, onSave); },
+  pick(title: string, cur: string, onSave: any) { openPhotoPick(title, cur || '', this, onSave); },
   // 감독 얼굴: 사진이 있으면 사진, 없으면 만든 아바타
-  manager(m: any, cls: any = '') { return m && m.photo ? `<img class="fc-man ${cls}" src="${$.UI.esc(m.photo)}" alt="" referrerpolicy="no-referrer">` : (typeof $.Avatar !== 'undefined' && m ? $.Avatar.render(m.avatar) : ''); },
+  manager(m: any, cls: string = '') { return m && m.photo ? `<img class="fc-man ${cls}" src="${$.UI.esc(m.photo)}" alt="" referrerpolicy="no-referrer">` : (typeof $.Avatar !== 'undefined' && m ? $.Avatar.render(m.avatar) : ''); },
 };
 document.addEventListener('DOMContentLoaded', () => {
   if (typeof $.Squad === 'undefined') return;
@@ -1144,7 +1146,7 @@ const App: Dict = {
     teamId: null,
   },
 
-  show(id: any) {
+  show(id: string) {
     const next = document.getElementById('screen-' + id);
     if (this.current === next) return;
     if (this.current) {
@@ -1221,7 +1223,7 @@ const Music: Dict = {
     this.files = this.scan();
     try { Object.assign(this.pref, JSON.parse(localStorage.getItem(this.KEY) || '{}')); } catch (e: any) {}
     this.mount();
-    $.Router.onRoute((r: any) => this.route(r));
+    $.Router.onRoute((r: string) => this.route(r));
     // 브라우저는 사용자가 화면을 한 번 누르기 전에는 소리를 못 낸다 (어느 사이트나 같다).
     // 그래서 첫 곡을 미리 불러와 대기시켜 두고, 첫 터치 · 클릭 · 키 입력 그 순간에 바로 튼다.
     // 휴대폰은 손을 뗄 때(touchend · click)가 '누름'으로 쳐지므로 여러 이벤트에서 시도하고, 소리가 나면 그만둔다
@@ -1232,15 +1234,15 @@ const Music: Dict = {
       this.unlocked = true; this.unlockAudio();
       if (this.pref.on && !this.playing) { if (this.cued && this.list === this.want()) this.play(); else this.start(); }
     };
-    this._unkick = () => EV.forEach((k: any) => document.removeEventListener(k, this._kick, true));
-    EV.forEach((k: any) => document.addEventListener(k, this._kick, true));
+    this._unkick = () => EV.forEach((k) => document.removeEventListener(k, this._kick, true));
+    EV.forEach((k) => document.addEventListener(k, this._kick, true));
     // 메인 화면 · 감독 만들기 화면에서도 같은 월즈 플레이리스트가 이어진다. 게임 화면에서는 화면에 맞는 목록으로
     const show = $.App.show.bind($.App);
-    $.App.show = (id: any) => { show(id); this.screen(); };
+    $.App.show = (id) => { show(id); this.screen(); };
   },
   save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.pref)); } catch (e: any) {} },
   inGame() { return !!document.querySelector('#screen-game.active'); },
-  want(r: any = $.Router.current()) { return this.inGame() && r === 'match-draft' ? 'draft' : 'worlds'; },
+  want(r: string = $.Router.current()) { return this.inGame() && r === 'match-draft' ? 'draft' : 'worlds'; },
   // 화면(메인 ↔ 게임)이 바뀔 때: 게임 밖에서는 늘 월즈 목록, 작게 줄인 소리도 원래대로
   screen() {
     const r = this.inGame() ? $.Router.current() : '';
@@ -1270,27 +1272,27 @@ const Music: Dict = {
       }
       // 폴더마다 API가 실패하면(로컬 · 시간당 60번 제한 초과) 그 폴더만 목록 파일로 채운다.
       //   예전에는 메뉴 · 밴픽이 둘 다 실패할 때만 목록 파일을 읽어, 밴픽만 실패하면 밴픽 곡이 사운드클라우드 기본 곡으로 바뀌고 그 상태로 30분 저장됐다 (베타 제보)
-      const K4 = ['worlds', 'draft', 'victory', 'decider'], full = K4.every((k: any) => got[k]);
-      if (!full) { try { const r = await fetch('assets/music/playlist.json', { cache: 'no-cache' }); if (r.ok) { const pl = await r.json(); K4.forEach((k: any) => { if (!got[k] && pl[k]) got[k] = pl[k]; }); } } catch (e: any) {} }
+      const K4 = ['worlds', 'draft', 'victory', 'decider'], full = K4.every((k) => got[k]);
+      if (!full) { try { const r = await fetch('assets/music/playlist.json', { cache: 'no-cache' }); if (r.ok) { const pl = await r.json(); K4.forEach((k) => { if (!got[k] && pl[k]) got[k] = pl[k]; }); } } catch (e: any) {} }
       if (full) try { localStorage.setItem(KEY, JSON.stringify({ t: now, d: got })); } catch (e: any) {}   // 다 읽었을 때만 저장
     }
     for (const k of ['worlds', 'draft', 'victory', 'decider']) {
-      const names = (got[k] || []).filter((n: any) => this.EXT.test(n));
+      const names = (got[k] || []).filter((n: string) => this.EXT.test(n));
       // 메뉴(worlds)만: 올린 파일 + 원래 사운드클라우드 월즈 주제가를 함께 (밴픽은 올린 연주곡만 — 사운드클라우드 곡은 폴더가 비었을 때만). 예전에는 파일을 올리면 사운드클라우드 곡이 목록에서 빠졌다). 같은 제목은 파일 쪽을 쓴다
       this._sc ||= Object.fromEntries(Object.entries(this.LISTS).map(([x, L]: any) => [x, L.tracks.filter((t: any) => t.sc)]));
-      if (names.length) { const files = names.map((n: any) => this.parse(n, `assets/music/${k}/`)), low = (t: any) => t.title.toLowerCase(); this.LISTS[k].tracks = [...files, ...(k === 'worlds' ? this._sc[k] || [] : []).filter((t: any) => !files.some((f: any) => low(f) === low(t)))]; }
+      if (names.length) { const files = names.map((n: string) => this.parse(n, `assets/music/${k}/`)), low = (t: any) => t.title.toLowerCase(); this.LISTS[k].tracks = [...files, ...(k === 'worlds' ? this._sc[k] || [] : []).filter((t: any) => !files.some((f: any) => low(f) === low(t)))]; }
       // 표지: 곡과 같은 이름의 이미지(예: "가수 - 제목 (2024).jpg"), 없으면 폴더의 cover.jpg
-      const imgs = (got[k] || []).filter((n: any) => this.IMG.test(n)), base = (n: any) => n.replace(this.EXT, '').replace(this.IMG, '');
-      const cover = imgs.find((n: any) => /^cover\./i.test(n));
-      names.forEach((n: any, i: any) => { const im = imgs.find((x: any) => base(x) === base(n)) || cover; if (im && this.LISTS[k].tracks[i]) this.art[this.LISTS[k].tracks[i].src] = `assets/music/${k}/` + encodeURIComponent(im); });
+      const imgs = (got[k] || []).filter((n: string) => this.IMG.test(n)), base = (n: string) => n.replace(this.EXT, '').replace(this.IMG, '');
+      const cover = imgs.find((n: string) => /^cover\./i.test(n));
+      names.forEach((n: string, i: number) => { const im = imgs.find((x: string) => base(x) === base(n)) || cover; if (im && this.LISTS[k].tracks[i]) this.art[this.LISTS[k].tracks[i].src] = `assets/music/${k}/` + encodeURIComponent(im); });
     }
     if (this.el) this.paint();
   },
   // "가수 - 제목 (2024).mp3" → { artist, title, year }. 하이픈이 없으면 파일 이름이 제목
-  parse(n: any, dir: any) {
+  parse(n: string, dir: string) {
     let b = n.replace(this.EXT, '').replace(/_/g, ' ').trim(), year: any = null, start = 0;
-    const st = b.match(/\s*\[(\d+)s\]/); if (st) { start = +st[1]; b = b.replace(st[0], '').trim(); }   // "[55s]": 55초부터 (하이라이트가 뒤에 있는 곡)
-    const y = b.match(/[\(\[]\s*((?:19|20)\d\d)\s*[\)\]]/); if (y) { year = +y[1]; b = b.replace(y[0], '').trim(); }
+    const st = b.match(/\s*\[(\d+)s\]/); if (st) { start = +st[1]!; b = b.replace(st[0], '').trim(); }   // "[55s]": 55초부터 (하이라이트가 뒤에 있는 곡)
+    const y = b.match(/[\(\[]\s*((?:19|20)\d\d)\s*[\)\]]/); if (y) { year = +y[1]!; b = b.replace(y[0], '').trim(); }
     const i = b.indexOf(' - ');
     return { src: dir + encodeURIComponent(n), title: i > 0 ? b.slice(i + 3).trim() : b, artist: i > 0 ? b.slice(0, i).trim() : 'League of Legends', year, start };
   },
@@ -1335,13 +1337,13 @@ const Music: Dict = {
     this.layout(); this.paint();
   },
   // 밴픽 · 중계 · 휴대폰에서는 접은 채로 (게임 화면을 가리지 않게), 그 밖에는 마지막으로 둔 대로
-  layout(r: any = $.Router.current()) {
+  layout(r: string = $.Router.current()) {
     // 밴픽 · 중계 · 라커룸, 그리고 게임 밖 화면(처음 화면 · 감독 만들기 · 팀 선택: 오른쪽 아래에 '다음' 버튼이 있다)에서는 접어 둔다
     const busy = !this.inGame() || r === 'match-draft' || r === 'match-live' || r === 'match-locker';
     this.el.classList.toggle('busy', busy);
     this.el.classList.toggle('open', busy ? !!this._userOpen : !!this.pref.open);
   },
-  ic(k: any) {
+  ic(k: string) {
     return ({ play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', pause: '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
       next: '<svg viewBox="0 0 24 24"><path d="M6 5v14l9-7zM16 5h2v14h-2z"/></svg>', prev: '<svg viewBox="0 0 24 24"><path d="M18 5v14l-9-7zM6 5h2v14H6z"/></svg>',
       list: '<svg viewBox="0 0 24 24"><path d="M4 6h12v2H4zM4 11h12v2H4zM4 16h8v2H4zM18 13v-7h3v2h-1.5v8a2.5 2.5 0 1 1-1.5-2.3z"/></svg>',
@@ -1360,7 +1362,7 @@ const Music: Dict = {
     img.style.visibility = a ? '' : 'hidden'; if (a && img.src !== a) img.src = a;
     $.$('.mu-list', el).textContent = L ? L.name : '';
     $.$('.mu-src', el).hidden = !!(t && t.src);
-    $.$('.mu-tracks', el).innerHTML = L ? L.tracks.map((x: any, i: any) => `<li data-i="${i}" class="${t === x ? 'cur' : ''} ${this.bad.has(this.url(x)) ? 'bad' : ''}"><b>${$.UI.esc(x.title)}</b><small>${x.year || ''}</small></li>`).join('') : '';
+    $.$('.mu-tracks', el).innerHTML = L ? L.tracks.map((x: any, i: number) => `<li data-i="${i}" class="${t === x ? 'cur' : ''} ${this.bad.has(this.url(x)) ? 'bad' : ''}"><b>${$.UI.esc(x.title)}</b><small>${x.year || ''}</small></li>`).join('') : '';
   },
 
   // ---------- 재생 ----------
@@ -1368,20 +1370,20 @@ const Music: Dict = {
   cue() {
     if (!this.pref.on || this.list) return;
     const L = this.LISTS[this.want()]; this.list = this.want();
-    this.order = L.tracks.map((_: any, i: any) => i);
+    this.order = L.tracks.map((_: any, i: number) => i);
     for (let i = this.order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.order[i], this.order[j]] = [this.order[j], this.order[i]]; }
     this.idx = 0; const t = this.track(); this.paint();
     if (t.src) { const a = this.mkAudio(); a.src = t.src; a.load(); this.cued = true; }
     else this.withSC(() => { this.cued = true; this.applyVol(); this.w.getCurrentSound((s: any) => { if (s && s.artwork_url) { this.art[this.url(t)] = s.artwork_url.replace('-large', '-t300x300'); this.paint(); } }); });
   },
   // 승리 음악: 세트 승리는 앞 25초(끝에서 서서히 줄임), 매치 승리는 최대 90초. 그동안 원래 음악은 멈췄다가 끝나면 이어서
-  victory(kind: any = 'set') { this.shot('victory', kind === 'match' ? 90 : 25); },
+  victory(kind: string = 'set') { this.shot('victory', kind === 'match' ? 90 : 25); },
   // Bo5 마지막(5)세트: 밴픽 들어가기 전에 입장 음악을 잠깐 (밴픽이 시작되거나 중계로 넘어가면 줄어들며 끝난다)
-  decider(S: any) {
+  decider(S: DraftState) {
     if (!S || S.series.bo !== 5 || S.game !== 5 || S.series._dec) return;
     S.series._dec = 1; this.shot('decider', 60);
   },
-  shot(list: any, lim: any) {
+  shot(list: string, lim: number) {
     const L = this.LISTS[list].tracks; if (!L.length || !this.pref.on || this.pref.hide || this.held || !this.unlocked) return;
     const t = L[Math.floor(Math.random() * L.length)], was = this.playing;
     if (this.vAudio) { this.vAudio.pause(); clearInterval(this._vf); }
@@ -1411,7 +1413,7 @@ const Music: Dict = {
     if (this.list !== w || !this.order.length) this.use(w); else this.play();
   },
   // 화면이 바뀌면: 밴픽 ↔ 메뉴 플레이리스트 전환, 중계 중에는 작게, 재생기 접기
-  route(r: any) {
+  route(r: string) {
     this._userOpen = false; this.layout(r);
     this.duck = r === 'match-live' ? .35 : 1; this.applyVol();
     if (!this.pref.on || !this.unlocked) return;
@@ -1419,10 +1421,10 @@ const Music: Dict = {
     if (this.endShot && this.shotKind === 'victory' && !/^match-(live|locker|draft)$/.test(r)) this.endShot();   // 승리 음악이 메인 화면까지 따라오지 않게
     const w = this.want(r); if (w !== this.list) this.fade(() => this.use(w));
   },
-  async use(name: any) {
+  async use(name: string) {
     await this.files;
     const L = this.LISTS[name]; this.list = name;
-    this.order = L.tracks.map((_: any, i: any) => i);
+    this.order = L.tracks.map((_: any, i: number) => i);
     for (let i = this.order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.order[i], this.order[j]] = [this.order[j], this.order[i]]; }   // 매번 다른 순서
     this.idx = 0; this.load(!this.held);   // 일시정지해 둔 상태면 목록만 바꾸고 멈춘 채로
   },
@@ -1432,7 +1434,7 @@ const Music: Dict = {
     if (!this.list) return this.start();
     const n = this.order.length; this.idx = (this.idx + d + n) % n; this.load(true);
   },
-  load(play: any) {
+  load(play: boolean) {
     const t = this.track(); if (!t) return;
     if (play && this.vAudio) { this._resume = true; play = false; }   // 승리 · 입장 음악이 끝나면 이어서 튼다
     this.paint();
@@ -1472,7 +1474,7 @@ const Music: Dict = {
   pause() { if (this.audio) this.audio.pause(); if (this.w && this.ready) this.w.pause(); this.set(false); },
   // 사용자가 직접 일시정지하면 화면을 옮겨도 다시 켜지 않는다 (베타 건의). 다시 재생 · 다음 곡을 누르면 풀린다
   toggle() { if (!this.pref.on) return this.setOn(true); this.unlocked = true; if (this.playing) { this.held = true; this.pause(); } else { this.held = false; if (!this.list) this.start(); else this.play(); } },
-  set(p: any) { this.playing = p; if (p) { clearTimeout(this._to); if (this._unkick) { this._unkick(); this._unkick = null; } } this.paint(); },
+  set(p: boolean) { this.playing = p; if (p) { clearTimeout(this._to); if (this._unkick) { this._unkick(); this._unkick = null; } } this.paint(); },
   vol() { return Math.round(this.pref.vol * this.duck * (this.fadeK ?? 1)); },
   applyVol() { const v = this.vol(); if (this.audio) this.audio.volume = v / 100; if (this.w && this.ready) this.w.setVolume(v); },
   // 플레이리스트가 바뀔 때 0.6초 동안 소리를 줄였다가 넘긴다
@@ -1521,16 +1523,16 @@ export function install16() {
 const Act: Dict = {
   HOUR: 'lm27.hour', EARN: 'lm27.earned', t0: Date.now(), active: 0,
   ok() { try { return typeof $.Play !== 'undefined' && $.Play.share() && typeof $.Cloud !== 'undefined' && $.Cloud.on(); } catch (e: any) { return false; } },
-  rpc(fn: any, args: any, leaving: any) {
+  rpc(fn: string, args: any, leaving: any) {
     if (!this.ok()) return;
     try { fetch(`${$.Cloud.URL}/rest/v1/rpc/${fn}`, { method: 'POST', keepalive: !!leaving, headers: { apikey: $.Cloud.KEY, 'Content-Type': 'application/json', ...$.Play.auth() }, body: JSON.stringify(args) }).catch(() => {}); } catch (e: any) {}
   },
   modeKo() { try { return typeof $.Fantasy !== 'undefined' && $.Fantasy.on() ? '판타지' : $.App.careerActive ? '커리어' : '메인'; } catch (e: any) { return ''; } },
-  ev(kind: any, sub: any = '', n: any = 1, v: any = 0, content: any = '', leaving: any) {
+  ev(kind: string, sub: string = '', n: number = 1, v: number = 0, content: string = '', leaving: any) {
     this.rpc('log_event', { p_dev: $.Play.dev(), p_kind: kind, p_sub: String(sub || '').slice(0, 40), p_n: Math.max(1, Math.round(n) || 1), p_v: Math.max(0, Math.round(v) || 0), p_mode: this.modeKo(), p_content: String(content || '').slice(0, 120) }, leaving);
   },
   // 자원(코인) 획득: 통계 + 로그, 번 코인 누적 → 보유 코인도 같이
-  gain(src: any, amt: any, label: any) {
+  gain(src: string, amt: number, label: string) {
     amt = Math.round(+amt || 0); if (amt <= 0) return;
     try { const F = $.Fantasy.on() && $.Fantasy.F(); if (F && F.admin) return; } catch (e: any) {}   // 관리자 모드(무제한 코인)는 빼고
     let e = 0; try { e = (+localStorage.getItem(this.EARN)! || 0) + amt; localStorage.setItem(this.EARN, String(e)); } catch (x: any) {}
@@ -1542,7 +1544,7 @@ const Act: Dict = {
       this.rpc('log_coins', { p_dev: $.Play.dev(), p_coins: Math.max(0, Math.round(F.coins || 0)), p_earned: Math.max(0, +localStorage.getItem(this.EARN)! || 0) }); } catch (e: any) {}
   },
   // 시간대별: Play.tick이 센 초를 지금 시(한국 시간)에 더하고, Play.send 때 오늘 몫을 보낸다
-  hourAdd(n: any) {
+  hourAdd(n: number) {
     const t = new Date(Date.now() + 9 * 36e5), day = t.toISOString().slice(0, 10), h = t.getUTCHours();
     let s: Dict = {}; try { s = JSON.parse(localStorage.getItem(this.HOUR) || '{}') || {}; } catch (e: any) {}
     if (s.day !== day) s = { day, h: {} };
@@ -1565,10 +1567,10 @@ const Act: Dict = {
       const sd = $.Play.send; $.Play.send = function (leaving: any) { const r = sd.apply(this, arguments); Act.hourSend(leaving); Act.coins(); return r; };
     }
     // 커리어 공식 경기: 내 팀 경기만 (직접 관전 = live.js, 그 밖 = 결과만 보기). 시간 = 직접 관전한 경기의 게임 시간(초), 결과만은 0. 판타지는 판타지 보상 때 따로
-    if (typeof $.Season !== 'undefined') { const after = function (this: any, id: any, series: any, had: any) {   // 공식 경기 기록 뒤 (this: Season)
-      try { const m = $.Schedule.all.find((x: any) => x.id === id), my = $.App.state && $.App.state.teamId;
+    if (typeof $.Season !== 'undefined') { const after = function (this: any, id: string, series: any, had: any) {   // 공식 경기 기록 뒤 (this: Season)
+      try { const m = $.Schedule.all.find((x) => x.id === id), my = $.App.state && $.App.state.teamId;
         if (!had && this.st()[id] && m && my && (m.t1 === my || m.t2 === my) && !this._stale && !$.Fantasy.on()) {
-          const gs = (series.games || []).filter((x: any) => x.result), sec = Act._direct ? gs.reduce((a: any, x: any) => a + (+x.result.t || 0), 0) : 0, won = this.winner(m) === my;
+          const gs = (series.games || []).filter((x: DraftState) => x.result), sec = Act._direct ? gs.reduce((a: any, x: any) => a + (+x.result.t || 0), 0) : 0, won = this.winner(m) === my;
           const kind = m.league === 'INTL' ? 'intl' : Act._direct ? 'official' : 'auto';
           Act.ev('match', kind, 1, sec, `${kind === 'intl' ? '국제대회' : '공식 경기'}${Act._direct ? ' · 직접 관전' : ' · 결과만'} · ${won ? '승리' : '패배'}`);
         } } catch (e: any) {}
