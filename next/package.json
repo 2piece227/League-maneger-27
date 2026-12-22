@@ -5,8 +5,8 @@
   "type": "module",
   "description": "LM27 3.0.0 구조 개편 (동작은 그대로, 구조는 새로 짓기) — 관리자 빌드에서 먼저 확인",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dev": "node ../tools/next-build.js --watch",
+    "build": "tsc --noEmit && node ../tools/next-build.js",
     "check": "tsc --noEmit",
     "test": "vitest run",
     "golden": "node ../tools/golden/check-node.js --next engine",
