@@ -12,18 +12,18 @@ import { FzSrv } from './server';
 import { Wallet } from './wallet';
 
 export interface PuzzleBoard { name: string; img: string; ar: string; cols: number; rows: number; story: PuzzleStory; special?: 1 }
-/** n: 목표 횟수 · pc: 무작위 조각 수 · b: 없는 조각을 확정으로 줄 판 번호 · sp: 결산 판 조각 */
+/** n: 목표 횟수 · pc: 무작위 조각 수 · b: 없는 조각을 확정으로 줄 판 번호 · sp: 월즈(마지막 판) 조각 */
 export interface PuzzleQuest { k: 'play' | 'win' | 'pack' | 'up' | 'days' | 'all'; n?: number; lb: string; pc?: number; b?: number; sp?: 1 }
 export interface PuzzlePull { k: string; isNew: boolean }
 type Kind = 'daily' | 'weekly' | 'once';
 type BoardId = number | 'sp';
 
 const BOARDS: PuzzleBoard[] = [
-  { name: '퍼스트 스탠드', img: 'assets/img/puzzle/fs26.webp', ar: '1200 / 750', cols: 2, rows: 2, story: STORY.fs },   // ar: 그림 비율 (판 모양이 그림을 따른다)
-  { name: 'MSI', img: 'assets/img/puzzle/msi26.webp', ar: '1200 / 750', cols: 3, rows: 2, story: STORY.msi },
-  { name: '월즈', img: 'assets/img/puzzle/worlds26.webp', ar: '1200 / 750', cols: 3, rows: 3, story: STORY.worlds },
-  // 결산 판 (2×2): 무작위로는 안 나온다. 4-1 = 이벤트 퀘스트를 모두 완료 · 4-2~4-4 = 위 세 판의 완성 보상
-  { name: '2026 한 해 결산', img: 'assets/img/puzzle/year26.webp', ar: '1 / 1', cols: 2, rows: 2, story: STORY.year, special: 1 },
+  { name: '퍼스트 스탠드', img: 'assets/img/puzzle/fs26.webp', ar: '1032 / 671', cols: 2, rows: 2, story: STORY.fs },   // ar: 그림 비율 (판 모양이 그림을 따른다)
+  { name: 'EWC', img: 'assets/img/puzzle/ewc26.webp', ar: '1000 / 667', cols: 3, rows: 2, story: STORY.ewc },
+  { name: 'MSI', img: 'assets/img/puzzle/msi26.webp', ar: '557 / 359', cols: 3, rows: 3, story: STORY.msi },
+  // 마지막 판 월즈 (2×2): 무작위로는 안 나온다. 4-1 = 이벤트 퀘스트를 모두 완료 · 4-2~4-4 = 위 세 판의 완성 보상
+  { name: '월즈', img: 'assets/img/puzzle/worlds26.webp', ar: '799 / 533', cols: 2, rows: 2, story: STORY.worlds, special: 1 },
 ];
 
 Object.assign(FzEvent, {
@@ -50,8 +50,9 @@ Object.assign(FzEvent, {
       { k: 'all', lb: '이벤트 퀘스트 6개 모두 완료', sp: 1 },
     ] } as { id: string; name: string; title: string; from: string; until: string } & Record<Kind, PuzzleQuest[]>,
   PUZ: { boards: BOARDS },
-  PUZ_RW: [['plus', 3], ['highlight', 2], ['elite-pick', 1]],   // 판 완성 보상 [팩 id, 개수] (+ 결산 판 조각 1개)
-  PUZ_SP: { pack: 'icon-sure', n: 1 },   // 결산 판 완성 보상
+  PUZ_RW: [['plus', 3], ['highlight', 2], ['elite-pick', 1]],   // 판 완성 보상 [팩 id, 개수] (+ 월즈 조각 1개)
+  PUZ_SP: { pack: 'icon-sure', n: 1 },   // 월즈 판 완성 보상
+  NEW_COIN: [1000, 3000],   // 새 조각을 하나 맞출 때마다 🪙 [보통 판, 월즈 판]
   DUP_COIN: 100,   // 중복 조각이 나오면 1개당 🪙
   DUP_FILL: 3,   // 한 판의 중복 조각이 이만큼 모이면 원하는 빈 칸 하나를 채운다
 
@@ -65,6 +66,10 @@ Object.assign(FzEvent, {
   puzKeys(bi: number): string[] { const B = BOARDS[bi]!; return Array.from({ length: B.cols * B.rows }, (_, i) => `${bi + 1}-${i + 1}`); },
   /** 무작위로 나오는 조각 전부 */
   puzAll(): string[] { return this.puzReg().flatMap((_: PuzzleBoard, bi: number) => this.puzKeys(bi)); },
+  /** 조각 k를 처음 맞췄을 때 받는 코인 */
+  puzNewCoin(k: string): number { return this.NEW_COIN[BOARDS[+k.split('-')[0]! - 1]!.special ? 1 : 0]!; },
+  /** 서버 없이 할 때 코인 주기 (관리자는 코인이 무한이라 표시만) */
+  puzPay(c: number) { if (c && !Fantasy.F().admin) Wallet.gain(c, 'dup'); },
   puzPct(): string { return (100 / this.puzAll().length).toFixed(2) + '%'; },
   puzFull(bi: number): boolean { const H = this.puzP().have; return this.puzKeys(bi).every((k: string) => H[k]); },
   puzSpI(): number { return BOARDS.findIndex(B => B.special); },
@@ -112,7 +117,7 @@ Object.assign(FzEvent, {
     if (m.sp) add(`${this.puzSpI() + 1}-1`);
     else if (m.b != null) { const a = miss(this.puzKeys(m.b)), b = miss(this.puzAll()); add(any(a.length ? a : b.length ? b : this.puzKeys(m.b))); }
     else for (let n = 0; n < (m.pc || 1); n++) add(any(this.puzAll()));
-    const coin = out.filter(o => !o.isNew).length * this.DUP_COIN; if (coin && !Fantasy.F().admin) Wallet.gain(coin, 'dup');
+    const coin = out.reduce((n, o) => n + (o.isNew ? this.puzNewCoin(o.k) : this.DUP_COIN), 0); this.puzPay(coin);
     return { out, coin };
   },
   /** 이번에 새로 완성한 판 이름들 (판마다 한 번만 알린다) */
@@ -147,18 +152,18 @@ Object.assign(FzEvent, {
     else {
       const H: Record<string, number> = this.puzP().have, keys: string[] = this.puzKeys(bi); if (H[k] || this.puzDup(H, bi) < this.DUP_FILL) return;
       for (let n = 0; n < this.DUP_FILL; n++) { const top = keys.reduce((a, b) => (H[b] || 0) > (H[a] || 0) ? b : a); H[top]!--; }
-      H[k] = 1;
+      H[k] = 1; this.puzPay(this.puzNewCoin(k));
     }
     this._pzPick = null; const done = this.puzNews(); this.save(); redraw(); this.puzPop(k);
-    if (done.length) openBoardsDone(done); else $.UI.toast(`중복 조각 ${this.DUP_FILL}개로 ${BOARDS[bi]!.name} 한 칸을 채웠어요`, 3000);
+    if (done.length) openBoardsDone(done); else $.UI.toast(`중복 조각 ${this.DUP_FILL}개로 ${BOARDS[bi]!.name} 한 칸을 채웠어요 · 🪙 +${this.puzNewCoin(k).toLocaleString()}`, 3000);
   },
-  /** [획득]: 판 번호 (보상 팩 + 결산 조각) · 'sp' (결산 판: 보상 팩). 팩은 바로 열린다 */
+  /** [획득]: 판 번호 (보상 팩 + 월즈 조각) · 'sp' (월즈 판: 보상 팩). 팩은 바로 열린다 */
   async puzClaim(bi: BoardId, after: () => void) {
     if (Fantasy.srvNo()) return after();
     const P = this.puzP(), sp = this.puzSpI() + 1; let [pack, n]: [string, number] = bi === 'sp' ? [this.PUZ_SP.pack, this.PUZ_SP.n] : this.PUZ_RW[bi];
     if (FzSrv.on() && !Fantasy.F().admin) { const d = await FzSrv.puzClaim(bi); if (!d) return after(); pack = d.pack; n = d.n; }   // 서버가 완성을 확인하고 보상 팩을 정한다
-    else { if (P.rew[bi] || !(bi === 'sp' ? this.puzSpFull() : this.puzFull(bi))) return; P.rew[bi] = 1; if (bi !== 'sp') P.have[`${sp}-${bi + 2}`] = 1; }
-    if (bi !== 'sp') { $.UI.toast('🧩 한 해 결산 조각 획득!', 3000); if (this.puzNews().length) setTimeout(() => $.UI.toast('✦ 2026 한 해 결산 완성! 획득을 눌러 보상을 받으세요', 4000), 1200); }
+    else { if (P.rew[bi] || !(bi === 'sp' ? this.puzSpFull() : this.puzFull(bi))) return; P.rew[bi] = 1; if (bi !== 'sp') { P.have[`${sp}-${bi + 2}`] = 1; this.puzPay(this.NEW_COIN[1]!); } }
+    if (bi !== 'sp') { $.UI.toast(`🧩 월즈 조각 획득! 🪙 +${this.NEW_COIN[1]!.toLocaleString()}`, 3000); if (this.puzNews().length) setTimeout(() => $.UI.toast('✦ 월즈 퍼즐 완성! 획득을 눌러 보상을 받으세요', 4000), 1200); }
     this.save(); this.puzOpenMany(pack, n, after);
   },
   /** 완성한 판의 우승 이야기 */

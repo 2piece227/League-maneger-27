@@ -1,9 +1,9 @@
 -- 행운의 퍼즐판 다시 만들기 (2026 챔피언 퍼즐): 토큰 뽑기 → 퀘스트로 조각 받기 (2026-12-22)
---   판: 1 퍼스트 스탠드 4조각 · 2 MSI 6조각 · 3 월즈 9조각 · 4 한 해 결산 4조각
---   게임 쪽 같은 값: next/src/game/fantasy/puzzle.ts (PUZ_EV · PUZ_RW · PUZ_SP · DUP_COIN · DUP_FILL)
+--   판: 1 퍼스트 스탠드 4조각 · 2 EWC 6조각 · 3 MSI 9조각 · 4 월즈(마지막 판) 4조각
+--   게임 쪽 같은 값: next/src/game/fantasy/puzzle.ts (PUZ_EV · PUZ_RW · PUZ_SP · NEW_COIN · DUP_COIN · DUP_FILL)
 --   ⚠ 3.0.0과 함께 적용한다. 다시 실행해도 받은 조각 · 보상은 그대로
 
--- 퀘스트: n 목표 횟수 · pc 무작위 조각 수 · b 그 판(1~3)의 없는 조각 확정 · sp 결산 판 조각
+-- 퀘스트: n 목표 횟수 · pc 무작위 조각 수 · b 그 판(1~3)의 없는 조각 확정 · sp 월즈 판 조각
 alter table public.fz_events add column if not exists once jsonb not null default '[]';
 insert into public.fz_events (id, cur, from_d, until_d, conv, daily, weekly, once) values
   ('puz26', 'tok:puz26', '2026-12-24', '2027-01-13', 0,
@@ -31,6 +31,9 @@ create or replace function public.fz_puz_keys(p_b int) returns text[] language s
   select array_agg(p_b || '-' || i order by i) from generate_series(1, (array[4, 6, 9, 4])[p_b]) i $$;
 create or replace function public.fz_puz_miss(p_h jsonb, p_keys text[]) returns text[] language sql immutable as $$
   select array_agg(k) from unnest(p_keys) k where coalesce((p_h ->> k)::int, 0) = 0 $$;
+
+-- 새 조각을 맞췄을 때 코인: 월즈 판 3000 · 나머지 1000
+create or replace function public.fz_puz_coin(p_k text) returns int language sql immutable as $$ select case when p_k like '4-%' then 3000 else 1000 end $$;
 
 -- 퀘스트 진행: 서버 기록으로 센다. p_kind: d 오늘 · w 이번 주 · o 이벤트 시작부터
 create or replace function public.fz_puz_prog(p_uid uuid, p_k text, p_kind text) returns int
@@ -71,7 +74,7 @@ language plpgsql security definer set search_path = public as $$ begin return fz
 create or replace function public.fz_puz_quest(p_kind text, p_idx int) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare u uuid := fz_u(); E fz_events; P fz_puzzle; L jsonb; m jsonb; kd text; pre text; key text; have int; need int;
-  H jsonb; pool text[] := fz_puz_keys(1) || fz_puz_keys(2) || fz_puz_keys(3); src text[]; k text; i int; dn int := 0; c bigint; out jsonb := '[]';
+  H jsonb; pool text[] := fz_puz_keys(1) || fz_puz_keys(2) || fz_puz_keys(3); src text[]; k text; i int; dn int := 0; nc int := 0; c bigint; out jsonb := '[]';
 begin
   select * into E from fz_events where id = 'puz26';
   if fz_rday() not between E.from_d and E.until_d then return '{"ok": false, "msg": "이벤트 기간이 아니에요"}'; end if;
@@ -94,18 +97,19 @@ begin
     src := case when m ? 'sp' then array['4-1'] when m ? 'b' then coalesce(fz_puz_miss(H, fz_puz_keys((m ->> 'b')::int)), fz_puz_miss(H, pool), pool) else pool end;
     k := src[1 + floor(random() * array_length(src, 1))::int];
     out := out || jsonb_build_object('k', k, 'isNew', coalesce((H ->> k)::int, 0) = 0);
-    if coalesce((H ->> k)::int, 0) > 0 then dn := dn + 1; end if;
+    if coalesce((H ->> k)::int, 0) > 0 then dn := dn + 1; else nc := nc + fz_puz_coin(k); end if;
     H := jsonb_set(H, array[k], to_jsonb(coalesce((H ->> k)::int, 0) + 1));
   end loop;
   update fz_puzzle set have = H, got = got || jsonb_build_object(key, 1), updated_at = now() where uid = u;
+  if nc > 0 then c := fz_coins_add(u, nc, 'puz', 'puz26:' || key); end if;   -- 새 조각 코인
   if dn > 0 then c := fz_coins_add(u, dn * 100, 'dup', 'puz26:' || key); end if;   -- 중복 1개당 100코인
-  return fz_puz_view(u) || jsonb_build_object('out', out, 'coin', dn * 100, 'coins', c);
+  return fz_puz_view(u) || jsonb_build_object('out', out, 'coin', nc + dn * 100, 'coins', c);
 end $$;
 
 -- 한 판의 중복 3개로 그 판의 빈 칸 하나 채우기 (많이 겹친 조각부터 쓴다)
 create or replace function public.fz_puz_fill(p_k text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare u uuid := fz_u(); H jsonb; ks text[]; b int; best text; i int;
+declare u uuid := fz_u(); H jsonb; ks text[]; b int; best text; i int; c bigint;
 begin
   for b in 1 .. 3 loop if p_k = any (fz_puz_keys(b)) then ks := fz_puz_keys(b); end if; end loop;
   if ks is null then return '{"ok": false, "msg": "채울 수 없는 칸이에요"}'; end if;
@@ -118,13 +122,14 @@ begin
   end loop;
   H := jsonb_set(H, array[p_k], '1');
   update fz_puzzle set have = H, updated_at = now() where uid = u;
-  return jsonb_build_object('ok', true, 'have', H);
+  c := fz_coins_add(u, fz_puz_coin(p_k), 'puz', 'puz26:' || p_k);
+  return jsonb_build_object('ok', true, 'have', H, 'coins', c);
 end $$;
 
--- 완성 보상: '0' · '1' · '2' (보상 팩 + 결산 조각 4-2 ~ 4-4) · 'sp' (결산 판). 이벤트가 끝나도 완성한 보상은 받을 수 있다
+-- 완성 보상: '0' · '1' · '2' (보상 팩 + 월즈 조각 4-2 ~ 4-4) · 'sp' (월즈 판). 이벤트가 끝나도 완성한 보상은 받을 수 있다
 create or replace function public.fz_puz_claim(p_b text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare u uuid := fz_u(); P fz_puzzle; b int; pk text; n int;
+declare u uuid := fz_u(); P fz_puzzle; b int; pk text; n int; c bigint;
 begin
   b := case p_b when '0' then 1 when '1' then 2 when '2' then 3 when 'sp' then 4 end;
   if b is null then return '{"ok": false}'; end if;
@@ -134,15 +139,16 @@ begin
   pk := (array['plus', 'highlight', 'elite-pick', 'icon-sure'])[b]; n := (array[3, 2, 1, 1])[b];
   P.rew := P.rew || jsonb_build_object(p_b, 1); if b < 4 then P.have := jsonb_set(P.have, array['4-' || (b + 1)], '1'); end if;
   update fz_puzzle set rew = P.rew, have = P.have, updated_at = now() where uid = u;
+  if b < 4 then c := fz_coins_add(u, fz_puz_coin('4-' || (b + 1)), 'puz', 'puz26:4-' || (b + 1)); end if;
   perform fz_pack_got(u, pk, n, 'puzzle');
-  return jsonb_build_object('ok', true, 'pack', pk, 'n', n, 'have', P.have, 'rew', P.rew);
+  return jsonb_build_object('ok', true, 'pack', pk, 'n', n, 'have', P.have, 'rew', P.rew, 'coins', c);
 end $$;
 
 do $$ declare f text; begin
   foreach f in array array['fz_puz_state()', 'fz_puz_quest(text, int)', 'fz_puz_fill(text)', 'fz_puz_claim(text)'] loop
     execute format('revoke all on function public.%s from public, anon', f); execute format('grant execute on function public.%s to authenticated', f);
   end loop;
-  foreach f in array array['fz_puz_keys(int)', 'fz_puz_miss(jsonb, text[])', 'fz_puz_prog(uuid, text, text)', 'fz_puz_view(uuid)'] loop
+  foreach f in array array['fz_puz_keys(int)', 'fz_puz_miss(jsonb, text[])', 'fz_puz_coin(text)', 'fz_puz_prog(uuid, text, text)', 'fz_puz_view(uuid)'] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
   end loop;
 end $$;

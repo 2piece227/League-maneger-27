@@ -1,15 +1,15 @@
 // 행운의 퍼즐판: 2026년 우승 이야기 (판을 완성한 뒤 그림을 누르면 나온다). 경기 결과는 data/results-2026.json · 월즈 결승은 기사로 확인
 export interface PuzzleStory {
-  /** 우승팀 · 대회 이름 · 날짜와 장소 · 결승 MVP */
-  title: string; sub: string; when: string; mvp?: string;
+  /** 우승팀 · 대회 이름 · 날짜와 장소 · MVP (mvpOf: 이름표, 없으면 '결승 MVP') */
+  title: string; sub: string; when: string; mvp?: string; mvpOf?: string;
   /** 문단 */
   text: string[];
-  /** 우승까지의 길: [라운드, 상대, 스코어, 이겼나] — 결산 판은 [날짜, 대회, 우승팀 · 스코어] */
+  /** 우승까지의 길: [라운드, 상대, 스코어, 이겼나] */
   path: [string, string, string, boolean?][];
   pathTitle: string;
 }
 
-export const STORY: Record<'fs' | 'msi' | 'worlds' | 'year', PuzzleStory> = {
+export const STORY: Record<'fs' | 'ewc' | 'msi' | 'worlds', PuzzleStory> = {
   fs: {
     title: 'BLG, 첫 국제대회 우승', sub: '2026 퍼스트 스탠드', when: '3월 22일 · 브라질 상파울루', mvp: 'Bin',
     text: [
@@ -19,6 +19,16 @@ export const STORY: Record<'fs' | 'msi' | 'worlds' | 'year', PuzzleStory> = {
     ],
     pathTitle: '우승까지의 길',
     path: [['그룹', 'BNK FEARX', '3 - 2', true], ['그룹', 'G2 Esports', '3 - 0', true], ['4강', 'JD Gaming', '3 - 0', true], ['결승', 'G2 Esports', '3 - 1', true]],
+  },
+  ewc: {
+    title: '디플러스 기아, 아무도 예상 못 한 우승', sub: '2026 e스포츠 월드컵', when: '7월 19일 · 프랑스 파리', mvp: 'Smash', mvpOf: '대회 MVP',
+    text: [
+      '첫 경기부터 AG.AL에게 졌다. 하지만 패자조에서 FURIA와 G2를 한 세트도 내주지 않고 꺾으며 8강에 올랐다.',
+      '8강에서는 BLG, 4강에서는 젠지를 만났다. 모두가 강팀의 승리를 점쳤지만, 디플러스 기아는 두 경기를 모두 2 대 1로 이겼다.',
+      '결승 상대는 홈 팬의 응원을 등에 업은 프랑스 팀 카르민 코프. 디플러스 기아는 3 대 0으로 끝냈다. 2020년 이후 6년 만에 든 큰 국제대회 트로피였고, Smash는 자신의 생일에 우승과 대회 MVP를 함께 받았다.',
+    ],
+    pathTitle: '우승까지의 길',
+    path: [['그룹', "Anyone's Legend", '0 - 1', false], ['그룹', 'FURIA', '2 - 0', true], ['그룹', 'G2 Esports', '2 - 0', true], ['8강', 'Bilibili Gaming', '2 - 1', true], ['4강', '젠지', '2 - 1', true], ['결승', 'Karmine Corp', '3 - 0', true]],
   },
   msi: {
     title: '한화생명, 대전에서 이룬 첫 MSI 우승', sub: '2026 MSI', when: '7월 12일 · 대한민국 대전', mvp: 'Zeus',
@@ -39,15 +49,5 @@ export const STORY: Record<'fs' | 'msi' | 'worlds' | 'year', PuzzleStory> = {
     ],
     pathTitle: '우승까지의 길',
     path: [['스위스 1', 'Movistar KOI', '0 - 1', false], ['스위스 2', 'Team Liquid', '1 - 0', true], ['스위스 3', 'Karmine Corp', '1 - 0', true], ['스위스 4', 'Top Esports', '1 - 2', false], ['스위스 5', '한화생명', '2 - 0', true], ['8강', '디플러스 기아', '3 - 0', true], ['4강', 'T1', '3 - 1', true], ['결승', '젠지', '3 - 1', true]],
-  },
-  year: {
-    title: '2026년, 이렇게 끝났다', sub: '2026 한 해 결산', when: '1월부터 11월까지',
-    text: [
-      'BLG의 해였다. 퍼스트 스탠드에서 첫 국제대회 트로피를 들었고, 월즈에서 소환사의 컵까지 들어 올렸다.',
-      '하지만 모두 가져가지는 못했다. MSI는 한화생명, e스포츠 월드컵은 디플러스 기아가 가져갔다. 국내에서는 젠지가 LCK컵과 LCK를 모두 우승했다.',
-      '네 판의 이야기를 모두 모아 주셔서 고맙습니다. 2027년의 우승팀은 직접 만들어 보세요.',
-    ],
-    pathTitle: '2026년 우승팀',
-    path: [['3.1', 'LCK컵', '젠지 3 - 0 BNK FEARX'], ['3.22', '퍼스트 스탠드', 'BLG 3 - 1 G2'], ['7.12', 'MSI', '한화생명 3 - 2 BLG'], ['7.19', 'e스포츠 월드컵', '디플러스 기아 3 - 0 KC'], ['8.18', 'KeSPA컵', 'DN 수퍼스 3 - 0 농심'], ['9.13', 'LCK', '젠지 3 - 1 한화생명'], ['11월', '월즈', 'BLG 3 - 1 젠지']],
   },
 };
