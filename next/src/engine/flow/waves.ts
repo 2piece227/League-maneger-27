@@ -205,7 +205,9 @@ export const wavesPart: any = (env: Dict) => {
         const shoot = st.kind === 'tower' || st.kind === 'nexusT', bare0 = shoot && !this.minNear(g, k, st.pos, this.TW_R + .5).length;
         const forced = bare0 && this.siegeGo(g, m, k, st);
         // 우리 미니언이 포탑을 받아 주고 있으면 사거리 안(8)에 선 챔피언도 같이 친다. 예전에는 6.5라 웨이브 뒤에 선 라이너가 경계 밖에서 구경만 했다 (미니언이 붙어 있고 2명 이상 근처일 때 67%가 안 쳤다 — 베타 피드백)
-        const atk = this.alive(g, k).filter((p: MatchPlayer) => !p.recall && !p.tpCh && !busy.has(p) && this.dist(p.pos, st.pos) <= (shoot && !bare0 ? 8 : 6.5)); if (!atk.length) continue;
+        // 넥서스는 싸우는 중이어도 친다: 수비가 바로 옆 우물에서 계속 살아나, 한 명만 붙어도 공격 쪽 모두가 넥서스를 못 쳤다
+        const free = this.V35 && st.kind === 'nexus';
+        const atk = this.alive(g, k).filter((p: MatchPlayer) => !p.recall && !p.tpCh && (free || !busy.has(p)) && this.dist(p.pos, st.pos) <= (shoot && !bare0 ? 8 : 6.5)); if (!atk.length) continue;
         const bare = bare0 && !forced;   // 탱킹 공성 중이면 미니언 없이도 제대로 친다
         const dmg = atk.reduce((a: number, p: MatchPlayer) => a + this.ctOf(p, m) * (this.dist(p.pos, st.pos) <= 6.5 ? 1 : .5), 0) * (st.kind === 'nexus' ? 1.4 : 1) * (/nexus/.test(st.kind) ? this.NEXUS3 : 1) * (bare ? .4 : 1) * (this.buffed(g, k, st.pos) ? Math.max(this.gate(st, m), .8) * this.BARON_SIEGE3 : this.gate(st, m)) * this.TW_K * (1 + Math.max(0, Math.min(1, (this.lead(g, k) - 6000) / 8000)) * (this.V35 ? this.CLOSE35 : this.CLOSE)) * (this.V35 && m >= 25 ? this.LATE35 : 1);
         // v3: 바론 버프를 든 공성은 시간 보정(G1 · G2)을 받지 않고 1.5배 — 바론을 잡고도 억제기를 못 깨 경기당 바론 1.9개 · 40분 넘는 경기가 많았다 (LCK 1.2개)

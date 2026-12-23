@@ -40,7 +40,7 @@
  "js/draft.js": "d6691976a78f4189",
  "js/draftui.js": "b341dfb6e0f0995f",
  "js/engine.js": "9560ac6a906d28fb",
- "js/engine2.js": "9988b5acac75ea85",
+ "js/engine2.js": "059ad71d7014b1a6",
  "js/eventpage.js": "ba3663d27525ca14",
  "js/faces.js": "b9e7166576bf1273",
  "js/fame.js": "5f645e9df2d19979",
@@ -155,5 +155,5 @@
  "js/updates.js": "6a81e90b59ffc3e9",
  "js/vision.js": "eed04823a3a75ce4",
  "js/wallet.js": "2b021876429afc4d",
- "js/waves.js": "dfafff9fe9f6e04a"
+ "js/waves.js": "ba66d5dea6993509"
 }

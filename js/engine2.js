@@ -313,6 +313,7 @@ const Sim2 = {
       else to = null;
     }
     if (!to) return;
+    if (Sim.V35 !== false) to = Sim.offLaser(g, p, to);   // 우물 레이저: 쫓는 대상이 상대 우물 안에 있어도 따라 들어가지 않는다 (safeTo는 m.to만 막아 준다)
     p.budget = m.dv / 4; Sim.walk(p, to, m.dv / 4); p.budget = 0;
   },
   mark3(g, p, i) { if (p.tr4 && p.tr4T === g.t) { p.tr4.push([(i + 1) / 4, [...p.pos], Math.max(0, p.hp)]); if (p.dead && !p.deadF) p.deadF = (i + 1) / 4; } },
