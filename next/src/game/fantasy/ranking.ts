@@ -164,7 +164,7 @@ export const Ranking: Dict = {
   },
   fmt(board: string, r: any) {
     const d = r.detail || {};
-    if (board === 'fz_value') return [`OVR ${d.ovr == null ? '-' : Number(d.ovr).toFixed(1)}`, `구단 가치 🪙 ${Number(r.score).toLocaleString('ko-KR')}`];
+    if (board === 'fz_value') return [`OVR ${d.ovr == null ? '-' : Number(d.ovr).toFixed(1)}`, `🪙 ${Number(r.score).toLocaleString('ko-KR')}`];
     if (board === 'fz_duel') { const g = (d.w || 0) + (d.l || 0); return [`${d.w || 0}승 ${d.l || 0}패`, `승률 ${g ? Math.round(d.w / g * 100) : 0}%`]; }
     return [`${Number(r.score).toLocaleString('ko-KR')}점`, `우승 ${d.t || 0} · 업적 ${(d.cp || 0).toLocaleString('ko-KR')}점 · ${d.w || 0}승`];
   },

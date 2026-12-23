@@ -281,7 +281,7 @@ export function openRanking(rk: Game, def: string) {
 }
 /** 순위표에서 누른 구단: 주전 5명 */
 export function openRankTeam(rk: Game, row: Game, rank: number) {
-  openModal(game, { className: 'rk-team-modal', title: `${row.name}의 팀`, body: <RankTeam rk={rk} row={row} rank={rank} />, actions: [{ label: '닫기' }] });
+  openModal(game, { className: 'rk-club-modal', title: `${row.name}의 팀`, body: <RankTeam rk={rk} row={row} rank={rank} />, actions: [{ label: '닫기' }] });
 }
 // 온라인 대련
 export const showOnline = (el: Element, ol: Game) => showReact(el, game, <OnlinePage ol={ol} />);

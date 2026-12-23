@@ -72,8 +72,8 @@ function Standing({ rk, board, data }: { rk: Game; board: Game; data: Loaded }) 
 /** 순위표에서 누른 구단: 소속 구단 · 순위 · 주전 5명 */
 export function RankTeam({ rk, row, rank }: { rk: Game; row: Game; rank: number }) {
   const { G } = useGame(), d = row.detail || {}, t = rk.team(row.team), line: Game[] | null = rk.lineOf(row);
-  return <div className="rk-team">
-    <div className="rk-team-top">{t && t.logo && <Img src={t.logo} lazy={false} fallback={null} />}<div><b>{t ? t.name : d.tn || '-'}</b><small>{`${rank}위${d.w != null ? ` · 대련 ${d.w}승 ${d.l}패` : ` · 카드 ${d.n || 0}장`}`}</small></div>{d.ovr != null && <span><small>주전 평균</small><b>{Number(d.ovr).toFixed(1)}</b></span>}</div>
+  return <div className="rk-club">
+    <div className="rk-club-top">{t && t.logo && <Img src={t.logo} lazy={false} fallback={null} />}<div><b>{t ? t.name : d.tn || '-'}</b><small>{`${rank}위${d.w != null ? ` · 대련 ${d.w}승 ${d.l}패` : ` · 카드 ${d.n || 0}장`}`}</small></div>{d.ovr != null && <span><small>주전 평균</small><b>{Number(d.ovr).toFixed(1)}</b></span>}</div>
     {line ? <ul>{line.map(p => <li key={p.role} className={cx(p.icon && 'icon', !p.name && 'none')}><em>{G.ROLE_KO[p.role] || p.role}</em><Avatar name={p.name || '-'} url={p.photo} /><b>{p.name || '빈 자리'}{p.lv > 0 && <i>{'+' + p.lv}</i>}</b><small>{p.icon ? 'ICON' : (p.team || {}).short || ''}</small>{p.name && <strong>{p.ovr}</strong>}</li>)}</ul>
       : <p className="rk-note">아직 주전 명단이 올라오지 않았어요. 이 감독이 새 버전으로 게임을 하면 보여요.</p>}
   </div>;
