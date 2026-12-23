@@ -281,3 +281,13 @@
 @media (max-width: 760px) { .su-wide { grid-template-columns: 1fr; } }
 /* 모드 안 랭킹 화면 (커리어 · 판타지 > 랭킹): 창 없이 화면에 바로 */
 .rk-inline { padding: 16px; }
+
+/* 순위표에서 누르면 그 구단의 주전 */
+.rk-pd.tap, .rk-list li.tap { cursor: pointer; } .rk-pd.tap:hover, .rk-list li.tap:hover { filter: brightness(1.15); } .rk .tap:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rk-club-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; } .rk-club-top img { width: 44px; height: 44px; object-fit: contain; flex: none; } .rk-club-top > div { flex: 1; min-width: 0; }
+.rk-club-top b { display: block; font-size: 16px; } .rk-club-top small { color: var(--muted); font-size: 12px; } .rk-club-top > span { text-align: right; } .rk-club-top > span b { font-size: 24px; line-height: 1.1; color: var(--accent); }
+.rk-club ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rk-club li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); } .rk-club li.icon { background: linear-gradient(90deg, rgba(240, 213, 138, .2), rgba(255, 255, 255, .04)); } .rk-club li.none { opacity: .5; }
+.rk-club li em { width: 40px; flex: none; font-style: normal; font-size: 12px; color: var(--muted); } .rk-club li .rk-av { width: 36px; height: 36px; flex: none; } .rk-club li b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-club li b i { margin-left: 6px; font-style: normal; font-size: 12px; color: #f0d58a; } .rk-club li small { font-size: 12px; color: var(--muted); } .rk-club li strong { width: 36px; text-align: right; font-size: 18px; }
+.rk-club { display: block; width: 100%; color: var(--text); } .rk-club li .rk-av { object-position: top; }
