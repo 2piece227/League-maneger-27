@@ -5544,14 +5544,14 @@ create index if not exists rankings_fz_ovr on public.rankings ((detail -> 'ovr')
 
 -- 명단을 서버 카드로 확인: 내 카드 · 그 포지션 카드만, 포지션마다 한 장. 빈 자리는 0으로 친다
 create or replace function public.fz_line(p_uid uuid, p_ln jsonb) returns jsonb language sql stable security definer set search_path = public as $$
-  with x as (
-    select distinct on (e.v ->> 0) e.v, c.ovr + (array[0, 2, 4, 6, 8, 11, 13, 15, 18, 21, 25])[c.lv + 1] o, c.lv, c.kind, c.cid, c.cuid
-    from jsonb_array_elements(case when jsonb_typeof(p_ln) = 'array' then p_ln else '[]' end) e(v)
-    join fz_cards c on c.uid = p_uid and c.st = 'own' and c.kind not in ('mat', 'staff') and jsonb_typeof(e.v) = 'array' and c.cuid::text = e.v ->> 6
-    join fz_pool p on p.id = c.cid and p.kind = c.kind and p.role = e.v ->> 0
-    where e.v ->> 0 in ('TOP', 'JGL', 'MID', 'BOT', 'SUP') order by e.v ->> 0, 2 desc
+  with e as (select v from jsonb_array_elements(case when jsonb_typeof(p_ln) = 'array' then p_ln else '[]' end) v where jsonb_typeof(v) = 'array'),
+  x as (   -- 명단을 안 보낸 예전 게임(p_ln null)은 가진 카드 중 포지션별 최고로
+    select distinct on (p.role) p.role, e.v, c.ovr + (array[0, 2, 4, 6, 8, 11, 13, 15, 18, 21, 25])[c.lv + 1] o, c.lv, c.kind, c.cid, c.cuid
+    from fz_cards c join fz_pool p on p.id = c.cid and p.kind = c.kind left join e on c.cuid::text = e.v ->> 6 and p.role = e.v ->> 0
+    where c.uid = p_uid and c.st = 'own' and c.kind not in ('mat', 'staff') and p.role in ('TOP', 'JGL', 'MID', 'BOT', 'SUP') and (p_ln is null or e.v is not null)
+    order by p.role, 3 desc
   ) select jsonb_build_object('ovr', round(coalesce(sum(o), 0) / 5.0, 1),
-      'ln', coalesce(jsonb_agg(jsonb_build_array(v ->> 0, kind, cid, left(v ->> 3, 24), o, lv, cuid)), '[]')) from x $$;
+      'ln', coalesce(jsonb_agg(jsonb_build_array(role, kind, cid, left(coalesce(v ->> 3, cid), 24), o, lv, cuid)), '[]')) from x $$;
 revoke all on function public.fz_line(uuid, jsonb) from public, anon, authenticated;
 
 create or replace function public.submit_score(p_board text, p_name text, p_team text, p_score bigint, p_detail jsonb)

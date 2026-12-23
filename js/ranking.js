@@ -1,11 +1,11 @@
 // 랭킹 (Supabase · supabase/migrations/20261207000000_rankings.sql)
-//   fz_value  판타지 구단 가치 — 가진 카드(재료 제외)의 판매가 합
+//   fz_value  판타지 평균 OVR — 주전 5명(강화 포함) 평균 detail.ovr 순, 같으면 구단 가치 score(가진 카드 판매가 합)
 //   fz_duel   판타지 온라인 대련 — 승 × 1000 + 승률(0~999)
 //   career    커리어 감독 점수 — 우승(대회 무게) + 국제대회 출전 + 경기 승리
 //   디스코드 · 구글로 로그인하면 자동 참여 (이름 = 계정 이름, 바꿀 수 있음). 5분마다 · 대련이 끝날 때 올린다. '빠지기'로 그만둘 수 있다
 const Ranking = {
   BOARDS: [
-    ['fz_value', '판타지 구단 가치', '가진 카드(재료 제외)의 판매가 합'],
+    ['fz_value', '판타지 평균 OVR', '주전 5명의 평균 OVR (강화 포함 · 같으면 구단 가치)'],
     ['fz_duel', '판타지 대련', '온라인 대련 승수 (같으면 승률)'],
     ['career', '커리어 감독 티어', '감독 점수(우승 포인트 + 업적 포인트 + 국제대회 · 승리)로 아이언 ~ 마스터 · 마스터 중 10위 안 그랜드마스터, 3위 안 챌린저'],
   ],
@@ -73,10 +73,11 @@ const Ranking = {
       const cards = (F.cards || []).filter(c => !c.mat);
       const value = cards.reduce((s, c) => s + (Fantasy.SELL(c) || 0), 0);
       const line = Fantasy.ROLES.map(r => Fantasy.card(F.lineup[r])).filter(Boolean);
-      const ovr = line.length ? Math.round(line.reduce((s, c) => s + Fantasy.cur(c), 0) / line.length) : 0;
-      out.push({ board: 'fz_value', team: F.team, score: value, detail: { ovr, n: cards.length } });
+      const ovr = Math.round(line.reduce((s, c) => s + Fantasy.cur(c), 0) / Fantasy.ROLES.length * 10) / 10;   // 빈 자리는 0 (한 명만 두고 평균을 높이지 못하게)
+      const ln = line.map(c => [c.role, c.icon ? 'icon' : c.rs ? 'rs' : c.lc ? 'lc' : c.ap ? 'ap' : 'live', c.id, c.name, Fantasy.cur(c), c.lv || 0, c.uid]);   // 주전 명단: 순위표에서 누르면 보인다
+      out.push({ board: 'fz_value', team: F.team, score: value, detail: { ovr, n: cards.length, ln } });
       const d = F.duel || { w: 0, l: 0 };
-      if (d.w + d.l > 0) out.push({ board: 'fz_duel', team: F.team, score: d.w * 1000 + Math.min(999, Math.round(d.w / (d.w + d.l) * 999)), detail: { w: d.w, l: d.l } });
+      if (d.w + d.l > 0) out.push({ board: 'fz_duel', team: F.team, score: d.w * 1000 + Math.min(999, Math.round(d.w / (d.w + d.l) * 999)), detail: { w: d.w, l: d.l, ovr, ln } });
     } else if (App.state.manager && typeof Career !== 'undefined') {
       const C = this.careerScore(); if (!C) return out;
       const { S, R, intl, cp, score } = C;
@@ -123,7 +124,7 @@ const Ranking = {
       //   예전 기록(판 표시 cid가 없고 기기 번호 dv만 있는 것)은 같은 기기일 때만 같은 판으로 본다
       const dv = this.dev(), cid = this.fz() ? 'fz' : SaveSystem.cid(), cur = await this.srv(r.board).catch(() => null), cd = cur && cur.detail;
       const same = cd && (cd.cid ? cd.cid === cid : cd.dv === dv);
-      if (cur && !same && r.score < cur.score) { this._last[r.board] = k; continue; }
+      if (cur && !same && this.below(r, cur)) { this._last[r.board] = k; continue; }
       const t = this.team(r.team), detail = { ...r.detail, tn: t ? (t.short || t.name || '') : '', dv, cid };
       this._at[r.board] = Date.now();
       await Cloud.call('submit_score', { p_board: r.board, p_name: this.name(), p_team: r.team, p_score: r.score, p_detail: detail });
@@ -152,10 +153,14 @@ const Ranking = {
     this.setPref({ ...this.pref(), off: true }); this._last = {}; UI.toast('랭킹에서 빠졌습니다'); return true;
   },
   tick(retry) { if (!this.joined() || (document.hidden && !retry)) return; this.submit().then(n => { const el = [...document.querySelectorAll('.modal-back .rk')].pop(); if (n && retry && el && el.dataset.board) this.draw(el, el.dataset.board); }).catch(e => console.warn('[ranking]', e)); },   // 미뤘다 올린 뒤 랭킹 창이 열려 있으면 다시 그린다
+  // 순위 기준: 판타지 평균 OVR은 detail.ovr 먼저, 같으면 점수(구단 가치). 나머지는 점수
+  below(a, b) { const o = x => Number((x.detail || {}).ovr) || 0, d = a.board === 'fz_value' ? o(a) - o(b) : 0; return d ? d < 0 : a.score < b.score; },
   // ---------- 읽기 ----------
   async top(board, limit = 50) {
     const sb = await Cloud.sb(); if (!sb) throw new Error('서버에 연결하지 못했습니다');
-    const { data, error, count } = await sb.from('rankings').select('user_id,name,team,score,detail,updated_at', { count: 'exact' }).eq('board', board).order('score', { ascending: false }).order('updated_at').limit(limit);
+    let q = sb.from('rankings').select('user_id,name,team,score,detail,updated_at', { count: 'exact' }).eq('board', board);
+    if (board === 'fz_value') q = q.order('detail->ovr', { ascending: false, nullsFirst: false });
+    const { data, error, count } = await q.order('score', { ascending: false }).order('updated_at').limit(limit);
     if (error) throw new Error(error.message);
     return { rows: data || [], total: count || 0 };
   },
@@ -163,12 +168,14 @@ const Ranking = {
     const sb = await Cloud.sb(), u = Cloud.user(); if (!sb || !u) return null;
     const { data } = await sb.from('rankings').select('name,team,score,detail,updated_at').eq('board', board).eq('user_id', u.id).maybeSingle();
     if (!data) return null;
-    const { count } = await sb.from('rankings').select('user_id', { count: 'exact', head: true }).eq('board', board).gt('score', data.score);
+    const from = () => sb.from('rankings').select('user_id', { count: 'exact', head: true }).eq('board', board), o = (data.detail || {}).ovr;
+    if (board === 'fz_value' && o != null) { const [hi, tie] = await Promise.all([from().gt('detail->ovr', o), from().eq('detail->ovr', o).gt('score', data.score)]); return { ...data, rank: (hi.count || 0) + (tie.count || 0) + 1 }; }
+    const { count } = await from().gt('score', data.score);
     return { ...data, rank: (count || 0) + 1 };
   },
   fmt(board, r) {
     const d = r.detail || {};
-    if (board === 'fz_value') return [`🪙 ${Number(r.score).toLocaleString('ko-KR')}`, `주전 OVR ${d.ovr || '-'} · 카드 ${d.n || 0}장`];
+    if (board === 'fz_value') return [`OVR ${d.ovr == null ? '-' : Number(d.ovr).toFixed(1)}`, `🪙 ${Number(r.score).toLocaleString('ko-KR')}`];
     if (board === 'fz_duel') { const g = (d.w || 0) + (d.l || 0); return [`${d.w || 0}승 ${d.l || 0}패`, `승률 ${g ? Math.round(d.w / g * 100) : 0}%`]; }
     return [`${Number(r.score).toLocaleString('ko-KR')}점`, `우승 ${d.t || 0} · 업적 ${(d.cp || 0).toLocaleString('ko-KR')}점 · ${d.w || 0}승`];
   },
@@ -177,8 +184,21 @@ const Ranking = {
     if (!t) return `<span class="rk-team"></span>`;
     return `<span class="rk-team">${t.logo ? `<img src="${UI.esc(t.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${UI.esc(t.short || t.name || '')}</span>`;
   },
+  // 순위표에서 누른 구단의 주전: 포지션마다 카드 (예전 기록에는 명단이 없다 → null)
+  lineOf(r) {
+    const ln = (r.detail || {}).ln; if (!Array.isArray(ln) || !ln.length) return null;
+    return Fantasy.ROLES.map(role => { const x = ln.find(y => Array.isArray(y) && y[0] === role); if (!x) return { role };
+      const [, k, id, name, ovr, lv] = x, c = Fantasy.findCard({ id, icon: k === 'icon' ? 1 : 0 }) || {};
+      return { role, icon: k === 'icon', name: String(name), ovr: Number(ovr) || 0, lv: Number(lv) || 0, photo: c.photo, team: c.team }; });
+  },
+  teamPop(r, rank) {
+    const E = UI.esc, d = r.detail || {}, t = this.team(r.team), line = this.lineOf(r);
+    const li = p => `<li class="${p.icon ? 'icon' : ''}${p.name ? '' : ' none'}"><em>${G.ROLE_KO[p.role] || p.role}</em>${this.avatar(p.name || '-', p.photo)}<b>${E(p.name || '빈 자리')}${p.lv > 0 ? `<i>+${p.lv}</i>` : ''}</b><small>${p.icon ? 'ICON' : E((p.team || {}).short || '')}</small>${p.name ? `<strong>${p.ovr}</strong>` : ''}</li>`;
+    UI.modal({ title: `${E(r.name)}의 팀`, actions: [{ label: '닫기' }], body: `<div class="rk-club"><div class="rk-club-top">${t && t.logo ? `<img src="${E(t.logo)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<div><b>${E(t ? t.name : d.tn || '-')}</b><small>${rank}위${d.w != null ? ` · 대련 ${Number(d.w) || 0}승 ${Number(d.l) || 0}패` : ` · 카드 ${Number(d.n) || 0}장`}</small></div>${d.ovr != null ? `<span><small>주전 평균</small><b>${(Number(d.ovr) || 0).toFixed(1)}</b></span>` : ''}</div>
+      ${line ? `<ul>${line.map(li).join('')}</ul>` : '<p class="rk-note">아직 주전 명단이 올라오지 않았어요. 이 감독이 다시 접속하면 보여요.</p>'}</div>` });
+  },
   // ---------- 화면 ----------
-  ICON: { fz_value: '🪙', fz_duel: '⚔️', career: '🏆' },
+  ICON: { fz_value: '⭐', fz_duel: '⚔️', career: '🏆' },
   // 지금 모드의 순위표만: 판타지 안 → 판타지 순위표, 커리어 안 → 커리어 순위표, 타이틀 등 모드 밖 → 전부
   boards() {
     if (this.fz()) return this.BOARDS.filter(b => b[0].startsWith('fz_'));
@@ -229,12 +249,14 @@ const Ranking = {
       const uid = (Cloud.user() || {}).id, team = r => board === 'career' ? [r.detail && r.detail.tt ? `🎖 ${r.detail.tt}` : '', r.detail && r.detail.s ? `감독 ${r.detail.s}시즌` : ''].filter(Boolean).join(' · ') : (r.detail && r.detail.tn) || ((this.team(r.team) || {}).short) || '';
       const cr = board === 'career', T = (r, i) => this.tier(r.score, i + 1);
       const tg = t => `<span class="rk-tg" style="--tc:${t.color}">${UI.esc(t.short)}</span>`;
-      const pod = (r, i) => { if (!r) return '<div class="rk-pd empty"></div>'; const [a, b] = this.fmt(board, r), t = cr && T(r, i); return `<div class="rk-pd p${i + 1}${r.user_id === uid ? ' me' : ''}${t ? ` t-${t.k}` : ''}"${t ? ` style="--tc:${t.color}"` : ''}><span class="rk-medal">${i + 1}</span>${this.avatar(r.name)}<b>${UI.esc(r.name)}</b>${t ? tg(t) : ''}<small>${UI.esc(team(r))}</small><em>${a}</em><span class="rk-sub">${UI.esc(b)}</span></div>`; };
-      const row = (r, i) => { const [a, b] = this.fmt(board, r), t = cr && T(r, i); return `<li class="${r.user_id === uid ? 'me' : ''}"><b class="rk-n">${i + 1}</b>${t ? this.emblem(t) : ''}<span class="rk-name">${UI.esc(r.name)}${t ? tg(t) : ''}<small>${UI.esc(team(r))}</small></span><span class="rk-sc"><b>${a}</b><small>${UI.esc(b)}</small></span></li>`; };
+      const tap = i => cr ? '' : ` data-rk-row="${i}" role="button" tabindex="0" title="팀 보기"`;   // 판타지: 누르면 그 구단의 주전
+      const pod = (r, i) => { if (!r) return '<div class="rk-pd empty"></div>'; const [a, b] = this.fmt(board, r), t = cr && T(r, i); return `<div class="rk-pd p${i + 1}${r.user_id === uid ? ' me' : ''}${t ? ` t-${t.k}` : ' tap'}"${tap(i)}${t ? ` style="--tc:${t.color}"` : ''}><span class="rk-medal">${i + 1}</span>${this.avatar(r.name)}<b>${UI.esc(r.name)}</b>${t ? tg(t) : ''}<small>${UI.esc(team(r))}</small><em>${a}</em><span class="rk-sub">${UI.esc(b)}</span></div>`; };
+      const row = (r, i) => { const [a, b] = this.fmt(board, r), t = cr && T(r, i); return `<li class="${r.user_id === uid ? 'me' : ''}${cr ? '' : ' tap'}"${tap(i)}><b class="rk-n">${i + 1}</b>${t ? this.emblem(t) : ''}<span class="rk-name">${UI.esc(r.name)}${t ? tg(t) : ''}<small>${UI.esc(team(r))}</small></span><span class="rk-sc"><b>${a}</b><small>${UI.esc(b)}</small></span></li>`; };
       const mineCard = cr ? this.myTier(me, total) : me ? `<div class="rk-me"><span>내 순위</span><b>${me.rank}<small>위</small></b><span>${this.fmt(board, me)[0]} · 참여 ${total.toLocaleString('ko-KR')}명 중</span></div>` : '';
       body.innerHTML = `<p class="rk-desc">${B[2]} · 참여 ${total.toLocaleString('ko-KR')}명</p>${note}${mineCard}${cr ? this.legend() : ''}`
         + (rows.length ? `<div class="rk-podium">${pod(rows[1], 1)}${pod(rows[0], 0)}${pod(rows[2], 2)}</div>${rows.length > 3 ? `<ol class="rk-list" start="4">${rows.slice(3).map((r, i) => row(r, i + 3)).join('')}</ol>` : ''}`
           : `<div class="rk-load">아직 기록이 없습니다. ${Cloud.member() ? '게임을 진행하면 첫 번째로 올라갑니다!' : '로그인하고 첫 번째로 올라가 보세요!'}</div>`);
+      body.querySelectorAll('[data-rk-row]').forEach(x => { const i = +x.dataset.rkRow, go = () => this.teamPop(rows[i], i + 1); x.onclick = go; x.onkeydown = e => { if (e.key === 'Enter') go(); }; });
     } catch (e) { if (el.dataset.board === board) body.innerHTML = `<p class="rk-desc">${B[2]}</p><div class="rk-load">랭킹을 불러오지 못했습니다: ${UI.esc(e.message)}</div>`; }
   },
   // 커리어: 내 티어 카드 (지금 저장 점수 → 다음 단계까지)
@@ -265,7 +287,7 @@ if (typeof Cloud !== 'undefined' && Cloud.sub) { let was = null; Cloud.sub(() =>
 
 // 모드 안 랭킹 화면 (커리어 > 랭킹 · 판타지 > 랭킹): 창을 띄우지 않고 화면에 바로 순위표 (지금 모드 순위표만)
 Ranking.page = function (el, def) {
-  const head = typeof Career !== 'undefined' && Career.head ? Career.head('랭킹', (Ranking.fz() ? '다른 구단과 구단 가치 · 대련 순위를 비교해요.' : '다른 감독들과 순위를 비교해요.') + ' 디스코드 · 구글로 로그인하면 자동으로 참여합니다.') : '<h2>랭킹</h2>';
+  const head = typeof Career !== 'undefined' && Career.head ? Career.head('랭킹', (Ranking.fz() ? '주전 평균 OVR · 대련 순위를 비교해요. 이름을 누르면 그 구단의 주전을 볼 수 있어요.' : '다른 감독들과 순위를 비교해요.') + ' 디스코드 · 구글로 로그인하면 자동으로 참여합니다.') : '<h2>랭킹</h2>';
   if (!Ranking.on()) { el.innerHTML = `<div class="cr-page rk-page">${head}<div class="card"><p>랭킹 서버가 아직 연결되지 않았습니다</p></div></div>`; return; }
   const BS = Ranking.boards(); if (!BS.some(b => b[0] === def)) def = BS[0][0];
   el.innerHTML = `<div class="cr-page rk-page">${head}<div class="card rk-inline">${Ranking.rkHtml(BS, def)}</div></div>`;
