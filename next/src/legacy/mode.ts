@@ -15,11 +15,11 @@ const ss = {
   set(k: string, v: string | null) { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch { /* 저장이 막힌 브라우저 */ } },
 };
 
-/** 베타 빌드에서만 (lm27.party 정식 주소도 LM_BETA가 켜져 있어 LM_SITE로 가른다) · 로컬 시험 */
+/** 3.0.0부터 정식 주소 · 베타 모두 (LM_BETA는 정식 주소에서도 켜져 있다: js/beta.js) · 로컬 시험 */
 export function legacyAllowed(): boolean {
   if (typeof window === 'undefined') return false;
   const w = window as any;
-  return (!!w.LM_BETA && !w.LM_SITE) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  return !!w.LM_BETA || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 }
 /** 저장 상태가 레거시 커리어면 시작 연도, 아니면 0 */
 export const stateYear = (st: Dict | null | undefined): number => +((st && st.legacy) || {}).start || 0;

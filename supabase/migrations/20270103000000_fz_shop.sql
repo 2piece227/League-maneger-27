@@ -250,3 +250,6 @@ do $$ begin
   revoke all on function public.fz_open(text, text, int), public.fz_state3() from public, anon;
   grant execute on function public.fz_open(text, text, int), public.fz_state3() to authenticated;
 end $$;
+
+-- AP26 카드 공개 (3.0.0): 투표한 사람은 이벤트 화면에서 투표 보상 팩을 한 번 받는다
+create or replace function public.ap26_released() returns boolean language sql stable as $$ select true $$;

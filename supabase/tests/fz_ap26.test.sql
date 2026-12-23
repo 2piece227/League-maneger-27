@@ -6,6 +6,7 @@ begin insert into auth.users (id) values (u) on conflict do nothing; perform set
 create or replace function pg_temp.ok(c boolean, t text) returns void language plpgsql as $$ begin if c is not true then raise exception '실패: %', t; end if; raise notice '통과: %', t; end $$;
 do $$ declare u uuid; r jsonb; i int; cnt jsonb := '{}'; q fz_pool; begin
   u := pg_temp.be(1); perform fz_wallet_reset(); insert into ap26_votes (user_id, picks) values (u, '{}');
+  execute 'create or replace function public.ap26_released() returns boolean language sql stable as ''select false''';   -- 공개 전 상태부터 (3.0.0부터 기본은 공개)
   r := ap26_gift_state(); perform pg_temp.ok((r ->> 'voted')::boolean and not (r ->> 'open')::boolean and not (r ->> 'got')::boolean, '상태: 투표함 · 출시 전');
   r := ap26_gift(); perform pg_temp.ok(not (r ->> 'ok')::boolean and not exists (select 1 from ap26_claims), '출시 전에는 못 받는다');
   execute 'create or replace function public.ap26_released() returns boolean language sql stable as ''select true''';
