@@ -107,7 +107,8 @@ Object.assign(Sim3, {
   // 실제 스킬 가속: 아이템 + 집중력 능력치
   cdReal(p, key) {
     const am = this.AMMO[p.c + '.' + key];
-    const rc = am ? am[Math.min(am.length, this.rank(p, key)) - 1] : CStats.cd(p, key) || ({ Q: 8, W: 12, E: 12, R: 100 })[key], A = CStats.now(p);
+    const base = Sim.V35 !== false ? key[0] : key;   // 변신 스킬(Q2 · W2 · E2)은 표에 없어 NaN이 됐다 → 원래 칸의 재사용 대기로. 제이스 · 나르 · 유나라가 낀 싸움은 승산 예측이 전부 NaN이라 붙지도 빠지지도 막지도 못했다
+    const rc = am ? am[Math.min(am.length, this.rank(p, key)) - 1] : CStats.cd(p, key) || CStats.cd(p, base) || ({ Q: 8, W: 12, E: 12, R: 100 })[base], A = CStats.now(p);
     const ah = (A ? A.ah : 0) + this.A(p, 'focus') * 3 + (this.buffOn(p, 'blue') ? this.BLUE_AH : 0);   // 블루 버프: 스킬 가속
     return rc * 100 / (100 + Math.max(0, ah));
   },

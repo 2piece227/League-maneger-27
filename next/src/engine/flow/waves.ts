@@ -15,7 +15,7 @@ import { part } from '../types';
 import type { Game, MatchPlayer, Fight, Dict } from '../types';
 
 export const wavesPart: any = (env: Dict) => {
-  const { Sim, Rift, Sim3, Kits } = env, C = Sim3;
+  const { Sim, Sim2, Rift, Sim3, Kits } = env, C = Sim3;
   return part({
     LANES3: ['top', 'mid', 'bot'],
     TW_R: 7,          // 포탑 사거리 (맵 %)
@@ -209,7 +209,9 @@ export const wavesPart: any = (env: Dict) => {
         const free = this.V35 && st.kind === 'nexus';
         const atk = this.alive(g, k).filter((p: MatchPlayer) => !p.recall && !p.tpCh && (free || !busy.has(p)) && this.dist(p.pos, st.pos) <= (shoot && !bare0 ? 8 : 6.5)); if (!atk.length) continue;
         const bare = bare0 && !forced;   // 탱킹 공성 중이면 미니언 없이도 제대로 친다
-        const dmg = atk.reduce((a: number, p: MatchPlayer) => a + this.ctOf(p, m) * (this.dist(p.pos, st.pos) <= 6.5 ? 1 : .5), 0) * (st.kind === 'nexus' ? 1.4 : 1) * (/nexus/.test(st.kind) ? this.NEXUS3 : 1) * (bare ? .4 : 1) * (this.buffed(g, k, st.pos) ? Math.max(this.gate(st, m), .8) * this.BARON_SIEGE3 : this.gate(st, m)) * this.TW_K * (1 + Math.max(0, Math.min(1, (this.lead(g, k) - 6000) / 8000)) * (this.V35 ? this.CLOSE35 : this.CLOSE)) * (this.V35 && m >= 25 ? this.LATE35 : 1);
+        // v3.5: 본진 건물 앞에 수비가 버티고 있으면 빨리 끝내기 배율(NEXUS3 · CLOSE35 · LATE35)을 수비 비율만큼 뺀다 — 다섯이 막고 있는데 넥서스가 몇 초 만에 녹던 것
+        const hold = this.V35 && (st.kind !== 'tower' || st.i === 2) ? Math.min(1, this.alive(g, this.other(k)).filter((q: MatchPlayer) => !q.recall && !q.tpCh && !q.fled && this.dist(q.pos, st.pos) <= 12).length / atk.length) : 0, fast = (v: number) => 1 + (v - 1) * (1 - hold);
+        const dmg = atk.reduce((a: number, p: MatchPlayer) => a + this.ctOf(p, m) * (this.dist(p.pos, st.pos) <= 6.5 ? 1 : .5), 0) * (st.kind === 'nexus' ? 1.4 : 1) * fast(/nexus/.test(st.kind) ? this.NEXUS3 : 1) * (bare ? .4 : 1) * (this.buffed(g, k, st.pos) ? Math.max(this.gate(st, m), .8) * this.BARON_SIEGE3 : this.gate(st, m)) * this.TW_K * fast(1 + Math.max(0, Math.min(1, (this.lead(g, k) - 6000) / 8000)) * (this.V35 ? this.CLOSE35 : this.CLOSE)) * fast(this.V35 && m >= 25 ? this.LATE35 : 1);
         // v3: 바론 버프를 든 공성은 시간 보정(G1 · G2)을 받지 않고 1.5배 — 바론을 잡고도 억제기를 못 깨 경기당 바론 1.9개 · 40분 넘는 경기가 많았다 (LCK 1.2개)
         // 공허 유충: 한 마리당 포탑 피해 +5% (최대 +15%), 전령: 잡은 뒤 처음 닿은 바깥 · 2차 포탑에 돌진 (포탑 체력 30%)
         const sd = g.side[k], grub = st.kind === 'tower' ? 1 + Math.min(3, sd!.grubs || 0) * .05 : 1;
@@ -316,7 +318,7 @@ export const wavesPart: any = (env: Dict) => {
       const giveUp = () => { W[k] = { t0: g.t, last: 0, give: g.t + 60 }; S.alive(g, k).filter((p: MatchPlayer) => S.dist(p.pos, st.pos) <= 30).forEach((p: MatchPlayer) => S.retreat(g, p, 24)); };
       if (atk.length < 2) return false;
       // v3.5: 라인 포탑은 상대가 둘 이상 죽고 수비가 없을 때만 미니언 없이 친다. 아니면 웨이브를 기다린다 (예전에는 이길 것 같으면 그냥 몸으로 들어가 '포탑에 꼬라박는다' — 피드백)
-      if (S.V35 && st.kind === 'tower' && (def.length || atk.length < 3 || g.pl.filter((q: MatchPlayer) => q.side === o && q.dead).length < 2)) return false;
+      if (S.V35 && st.kind === 'tower' && !Sim2.closing(g, k) && (def.length || atk.length < 3 || g.pl.filter((q: MatchPlayer) => q.side === o && q.dead).length < 2)) return false;
       const tanked = S.minNear(g, k, st.pos, S.TW_R + .5).reduce((a: any, w: any) => a + w.n, 0) >= 2;
       const tw = (tanked ? .25 : .75) * (st.kind === 'nexusT' || st.i >= 1 ? 1.15 : 1);
       const pw = C.pWin(g, atk, def, -tw), ag = (({ safe: .05, norm: 0, aggr: -.05 }) as Dict)[g.side[k]!.ins.aggr] || 0;
