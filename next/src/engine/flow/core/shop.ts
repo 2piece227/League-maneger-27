@@ -38,13 +38,13 @@ export const shopPart: any = (env: Dict) => {
       // 시작 아이템 정리: 라이너는 핵심 아이템 3개쯤에서 도란 · 인장류를 판다 (칸이 차기 전에도)
       if (p.role !== 'JGL' && p.role !== 'SUP' && b.start && this.has(p, b.start.n) && p.inv.filter((x: any) => x.gold >= 2000 && !x.boots).length >= 3) { const st = p.inv.find((x: any) => x.n === b.start.n); p.inv.splice(p.inv.indexOf(st), 1); p.spent -= Math.round(st.gold * .4); }
       if (p.role === 'SUP' && b.sup && m >= 7 && b.start && this.has(p, b.start.n)) { const i = p.inv.findIndex((x: any) => x.n === b.start.n); p.inv[i] = b.sup; }
-      const wmax = ['SUP', 'JGL'].includes(p.role) ? 2 : g.t > 300 ? 1 : 0;
+      const wmax = p.noWard ? 0 : ['SUP', 'JGL'].includes(p.role) ? 2 : g.t > 300 ? 1 : 0;
       while (p.wards < wmax && this.free(p) >= 75) { p.wards++; p.spent += 75; }
       for (let guard = 0; guard < 10; guard++) {
         const target = b.core.find((it: any) => !this.has(p, it.n)); if (!target) break;
         const parts = this.owned(p, target), cost = target.gold - parts.reduce((a: number, x: any) => a + x.gold, 0);
         if (this.free(p) >= cost) {
-          if (this.slots(p) - parts.length >= 6) { const sell = p.inv.find((x: any) => x === b.start && p.role !== 'JGL' && p.role !== 'SUP') || null; if (sell) { p.inv.splice(p.inv.indexOf(sell), 1); p.spent -= Math.round(sell.gold * .4); } else break; }
+          if (this.slots(p) - parts.length >= 6) { const sell = p.inv.find((x: any) => x === b.start && p.role !== 'JGL' && p.role !== 'SUP') || null; if (sell) { p.inv.splice(p.inv.indexOf(sell), 1); p.spent -= Math.round(sell.gold * .4); } else if (p.wards) { p.wards = 0; p.noWard = true; } else break; }   // 칸이 차면 제어 와드 자리를 비우고 마지막 아이템을 산다
           this.buy(p, target, cost, parts);
           // (3코어 완성 멘트는 귀환 뒤 아이템 완성 해설이 맡는다 — 같은 순간에 두 번 나오던 문제)
           continue;

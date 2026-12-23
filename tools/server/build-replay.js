@@ -6,7 +6,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const root = path.resolve(__dirname, '../..'), out = process.argv[2] || path.join(root, 'next-build/replay.mjs');
 const NE = require(path.join(root, 'tools/golden/node-engine.js'));
-const DATA_FILES = ['champions', 'champ-stats', 'champ-base', 'champ-shields', 'champ-clear', 'items', 'item-stats', 'draft-model', 'skill-fx', 'skill-dmg', 'soloq-meta', 'soloq-casts', 'soloq-skillorder', 'ward-spots'].map(f => 'data/' + f + '.json');
+const DATA_FILES = ['champions', 'champ-stats', 'champ-base', 'champ-shields', 'champ-clear', 'items', 'item-stats', 'draft-model', 'skill-fx', 'skill-dmg', 'soloq-meta', 'item-builds', 'soloq-casts', 'soloq-skillorder', 'ward-spots'].map(f => 'data/' + f + '.json');
 const { src, seasonPerf } = NE.source({ next: ['engine'] });
 const DATA = {}; DATA_FILES.forEach(f => { DATA[f] = JSON.parse(fs.readFileSync(path.join(root, f), 'utf8')); });
 const ver = crypto.createHash('sha256').update(src + JSON.stringify(DATA)).digest('hex').slice(0, 12);

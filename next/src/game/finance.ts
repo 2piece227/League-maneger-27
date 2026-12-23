@@ -8,7 +8,7 @@ import type { Dict } from '../engine/types';
 import type { GameState } from '../types/game';
 import type { Env } from '../core/env';
 let $ = {} as Env;
-export const ENV = ['App', 'G', 'Fame', 'Club', 'Store', 'Clock', 'Roster', 'World', 'Inbox', 'Player', 'Schedule', 'Coach', 'Fmt', 'Market', 'Away', 'Engine', 'Season', 'Sim', 'Awards', 'Fantasy', 'FameDyn', 'Persona', 'UI', 'MatchLock'] as const;
+export const ENV = ['App', 'G', 'Fame', 'Club', 'Store', 'Clock', 'Roster', 'World', 'Inbox', 'Player', 'Schedule', 'Coach', 'Fmt', 'Market', 'Away', 'Engine', 'Season', 'Sim', 'Awards', 'Fantasy', 'FameDyn', 'Persona', 'UI', 'MatchLock', 'Contract', 'StaffC'] as const;
 export function link(env: Env) { $ = env; }
 
 export const Fin: Dict = {
@@ -64,7 +64,16 @@ export const Fin: Dict = {
   budgetMulBase(t: Team) { if (!$.App.state || !$.App.state.fin) return 1; const b = this.st().bal[t.id]; if (b == null) return 1; const a = this.te(t) || 1; return b < -a * .3 ? .7 : b < 0 ? .85 : b > a * 1.5 ? 1.1 : 1; },
 
   // ---------- 매달 1일 정산 ----------
+  // 예전 버그로 망가진 세이브 정리: 코치 연봉이 100억을 넘으면(0을 잘못 붙인 계약) 능력에 맞는 연봉으로, 그 탓에 불어난 AI 구단 잔고(1만 억 넘음)는 처음 값으로
+  heal() {
+    const s = this.st(), C = $.Contract.st().contracts, my = $.App.state.teamId;
+    $.App.db.teams.forEach((t) => {
+      (t.staff || []).forEach((p: Player) => { const c = C[p.id]; if (c && !(c.salary <= 100)) c.salary = $.StaffC.salaryFor($.Coach.of(p, t), t); });
+      if (t.id !== my && s.bal[t.id] != null && !(Math.abs(s.bal[t.id]) <= 1e4)) { delete s.bal[t.id]; if (s.extra) delete s.extra[t.id]; }
+    });
+  },
   monthly(today: string) {
+    this.heal();
     const s = this.st(), mk = $.Store.addDays(today, -1).slice(0, 7), my = $.App.state.teamId;
     $.App.db.teams.forEach((t) => {
       const A = this.annual(t), inc = Object.fromEntries(Object.entries(A.inc).map(([k, v]: any) => [k, v / 12])), exp = Object.fromEntries(Object.entries(A.exp).map(([k, v]: any) => [k, v / 12]));

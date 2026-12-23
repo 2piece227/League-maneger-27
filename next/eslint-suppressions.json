@@ -226,7 +226,7 @@
   },
   "src/game/core.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 176
+      "count": 175
     }
   },
   "src/game/fame.ts": {

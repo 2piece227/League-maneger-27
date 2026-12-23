@@ -52,6 +52,8 @@ for (const it of Object.values(items)) {
   istats[it.name] = o;
 }
 if (!process.env.ONLY_ITEMS) await writeFile(path.join(ROOT, 'data/champ-base.json'), JSON.stringify({ meta: { source: 'Meraki Analytics (Riot game files)', fetched: new Date().toISOString() }, champs: base }));
+// 원본 자료에 없는 완성형(변신) 아이템: 게임 값으로 직접 넣는다 (없으면 사도 능력치가 0이 된다)
+Object.assign(istats, { "Seraph's Embrace": { ap: 70, mp: 1000, ah: 25 }, Muramana: { ad: 35, mp: 860, ah: 15 }, Fimbulwinter: { hp: 550, mp: 860, ah: 15 }, 'Diadem of Songs': { hp: 200, ah: 20, mp5: 125 }, "Luden's Companion": istats["Luden's Echo"] });
 await writeFile(path.join(ROOT, 'data/item-stats.json'), JSON.stringify({ meta: { source: 'Meraki Analytics (Riot game files)', fetched: new Date().toISOString() }, items: istats }));
 const ours = JSON.parse(await readFile(path.join(ROOT, 'data/champions.json'), 'utf8')), list = Array.isArray(ours) ? ours : (ours.champions || Object.values(ours));
 console.log(`챔피언 ${Object.keys(base).length} · 아이템 ${Object.keys(istats).length} · 게임에 있는데 없는 챔피언: ${list.map(c => c.id).filter(id => !base[id]).join(', ') || '없음'}`);

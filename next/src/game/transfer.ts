@@ -83,8 +83,9 @@ export const Transfer: Dict = {
     if (!cands.length) return;
     const req = cands.filter((p) => listed[p.id]);
     const p = (req.length ? req : cands)[Math.floor($.Engine.rnd('who') * (req.length || cands.length))], s = $.Contract.score(p, my), c = $.Contract.of(p!, my);
+    const worth = $.Contract.boSuggest(p, my, c) * 3;   // 아무리 돈이 많아도 권장 바이아웃의 3배가 넘으면 사지 않는다 (막으려고 적어 둔 10만 억을 그대로 내던 문제)
     const buyers = $.App.db.teams.filter((t) => t.id !== my.id && ((t.rep || 2) >= (my.rep || 2) - 1 || t.players.filter((x: Player) => x.role === p!.role).every((x: Player) => $.Contract.score(x, t) < s)) && (p!.nation !== 'South Korea' || ['LCK', 'LPL'].includes(t.league)) && t.players.filter((x: Player) => x.role === p!.role).every((x: Player) => $.Contract.score(x, t) < s + 4)
-      && $.Market.importOk(t, p, 'bo') && $.Club.wageRoom(t) > $.Contract.pay(p, s, t.league) * .5 && (typeof $.Fin === 'undefined' || c.buyout! <= $.Fin.bal(t) * .6));   // 잔고의 60% 안에서만 (AI끼리 바이아웃과 같은 기준). 예전에는 잔고가 1.2배만 되면 80억 바이아웃도 바로 냈다
+      && $.Market.importOk(t, p, 'bo') && $.Club.wageRoom(t) > $.Contract.pay(p, s, t.league) * .5 && (typeof $.Fin === 'undefined' || c.buyout! <= $.Fin.bal(t) * .6) && c.buyout! <= worth);   // 잔고의 60% 안에서만 (AI끼리 바이아웃과 같은 기준). 예전에는 잔고가 1.2배만 되면 80억 바이아웃도 바로 냈다
     if (!buyers.length) return;
     const t = buyers[Math.floor($.Engine.rnd('buyer') * buyers.length)], fee = c.buyout;
     const starterThere = t!.players.filter((x) => x.role === p!.role).every((x) => $.Contract.score(x, t) < s), rel = typeof $.Rel !== 'undefined' ? $.Rel.of(p!.id) : 50, mor = ($.World.morale()[p!.id] || 0);

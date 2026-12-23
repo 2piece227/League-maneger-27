@@ -8,7 +8,7 @@ import { flags } from './flags';
 import { openCoachContract, openCoachRenewal, openNegotiation } from '../ui/react';
 import type { Env } from '../core/env';
 let $ = {} as Env;
-export const ENV = ['$', '$$', 'App', 'Awards', 'Bonus', 'Clock', 'Club', 'Contract', 'Deal', 'Engine', 'Fame', 'Fin', 'Fmt', 'G', 'Inbox', 'Life', 'Market', 'Persona', 'Player', 'Prospect', 'Rel', 'Roster', 'Router', 'Schedule', 'Season', 'Sim', 'Squad', 'Store', 'Trade', 'Transfer', 'UI', 'World'] as const;
+export const ENV = ['$', '$$', 'App', 'Awards', 'Bonus', 'Clock', 'Club', 'CoachMkt', 'Contract', 'Deal', 'Engine', 'Fame', 'Fin', 'Fmt', 'G', 'Inbox', 'Life', 'Market', 'Persona', 'Player', 'Prospect', 'Rel', 'Roster', 'Router', 'Schedule', 'Season', 'Sim', 'Squad', 'StaffC', 'Store', 'Trade', 'Transfer', 'UI', 'World'] as const;
 export function link(env: Env) { $ = env; flags.neg = true; }
 
 // ---------- js/negotiate.js ----------
@@ -254,20 +254,28 @@ export const Neg: Dict = {
   sheet(p: Player, t: Team, mode: string) {
     if ($.App.state.unemployed) { $.UI.toast('무직 상태에서는 구단 업무를 볼 수 없습니다. 커리어 › 다른 팀 보기에서 새 팀을 구하세요.', 3500); return; }
     const my = $.Roster.team();
-    if (mode === 'fa') { const no = this.can(p, mode); if (no) { $.UI.toast(no, 3200); return; } }
+    if (mode === 'fa') {
+      const no = this.can(p, mode); if (no) { $.UI.toast(no, 3200); return; }
+      if ((my.staff || []).length + $.CoachMkt.pending() >= $.StaffC.MAX) { $.UI.toast(`코칭스태프는 ${$.StaffC.MAX}명까지입니다 (합류 예정 포함). 먼저 자리를 비우세요.`, 3500); return; }
+    }
     const cur = !p.free ? $.Contract.of(p, t) : null;
     const ask = $.Contract.r1(Math.max($.Contract.pay(p, $.Contract.score(p, t), my.league) * 1.05, cur ? cur.salary : 0)), what = mode === 'renew' ? '재계약' : '계약';
     openCoachContract({ title: `${p.name} — ${what} (코칭스태프)`, now: cur && cur.salary, ask }, (salary, yrs) => {
       const sal = $.Contract.r1(salary);
       if (sal < ask * .97) { $.UI.toast(`${p.name} 측이 거절했습니다. ${$.Player.money(ask)} 원은 받아야 한다고 합니다.`, 3200); return false; }
+      if (this.tooMuch(sal, ask)) return false;
       const end = mode === 'renew' ? $.Contract.renewEnd(my, yrs, cur && cur.end) : $.Contract.addYears($.Contract.seasonEnd(my), yrs);
-      $.Contract.sign(p.id, my.id, { salary: sal, end, years: yrs, option: null, bonus: [], core: true, buyout: null });
+      const deal = { salary: sal, end, years: yrs, option: null, bonus: [], core: true, buyout: null };
+      // 코치의 소속은 코치 장부(StaffC)가 정한다. 예전에는 선수처럼 계약서만 써서, 계약이 끝난 다른 팀 코치가 원래 팀에 남고 우리가 쓴 연봉이 그 팀 장부에 들어갔다
+      if ($.Player.isMine(t)) $.Contract.sign(p.id, my.id, deal); else $.StaffC.move(p, t.id, my.id, deal);
       $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} ${what} 완료`, body: `${$.Sim.josa(p.name, '과', '와')} 연봉 ${$.Player.money(sal)} 원, ${yrs}년 계약을 맺었습니다. 오피셜은 내일 발표됩니다.` });
       $.Market.post(mode === 'renew' ? `[오피셜] ${my.short}, ${$.Sim.josa(p.name, '과', '와')} 재계약` : `[오피셜] ${p.name}, ${my.short} 입단`, `${$.Sim.josa(my.name, '이', '가')} 코치 ${$.Sim.josa(p.name, '과', '와')} ${yrs}년 계약을 맺었습니다.`, p.id, 1);
       $.UI.toast('계약을 마쳤습니다'); $.Router.go($.Router.current());
       return true;
     });
   },
+  // 요구액의 3배가 넘는 연봉은 이사회가 막는다 (0을 잘못 붙인 계약 방지)
+  tooMuch(v: number, ask: number) { const max = $.Contract.r1(ask * 3); if (v <= max) return false; $.UI.toast(`이사회가 승인하지 않았습니다. 요구 연봉의 3배(${$.Player.money(max)} 원)까지만 제시할 수 있습니다.`, 3500); return true; },
   // 우리 코치 재계약: 협상 테이블 모양 (연봉 · 기간만)
   renewCoach(p: Player, t: Team) {
     const my = $.Roster.team(), cur = $.Contract.of(p, t);
@@ -275,6 +283,7 @@ export const Neg: Dict = {
     const ask = $.Contract.r1(Math.max($.Contract.pay(p, $.Contract.score(p, t), my.league) * 1.05, cur.salary || 0));
     openCoachRenewal(p, t, cur, ask, (o) => {
       if (o.salary < ask * .97) { $.UI.toast(`${p.name} 코치가 ${$.Player.money(ask)} 원은 받아야 한다고 합니다.`, 3000); return false; }
+      if (this.tooMuch(o.salary, ask)) return false;
       const end = $.Contract.renewEnd(my, o.years, cur.end);
       $.Contract.put(p.id, { ...cur, salary: o.salary, end, years: o.years, core: true, buyout: null }, 'renew'); p.contractEnd = end; $.Squad.apply();
       $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 코치 재계약 완료`, body: `${p.name} 코치와 연봉 ${$.Player.money(o.salary)} 원, ${o.years}년 계약을 맺었습니다. 계약은 ${end.replace(/-/g, '.')}까지입니다.` });
