@@ -47,7 +47,7 @@ import { CardVersus, OddsSheet } from './screens/fantasy/FantasyCard';
 import { type BestPick, BestTeam, type BulkSale, BulkSell, ClubPage, CollectionPage, MatInfo } from './screens/fantasy/FantasyClub';
 import { ApGiftPage, CouponPage, DailyPage, EventHead, EventPage, TradePage } from './screens/fantasy/FantasyEvents';
 import { OnlineDraft, OnlineIntro, OnlinePage, OnlineStage, SetResult } from './screens/fantasy/FantasyOnline';
-import { RankingBoard, RankingPage } from './screens/career/Ranking';
+import { RankingBoard, RankTeam, RankingPage } from './screens/career/Ranking';
 import { type PackSceneProps, PackStage } from './screens/fantasy/FantasyPlay';
 import { type CardAct, CardProfile, type ProfileData, StaffProfile } from './screens/fantasy/FantasyProfile';
 import { PackInfo, PuzzleOdds, PuzzlePage, PuzzleStage, PuzzleStoryView } from './screens/fantasy/FantasyPuzzle';
@@ -278,6 +278,10 @@ export function openCardVersus(my: Game, opp: Game, actions: Game[]) {
 export const showRanking = (el: Element, rk: Game, def: string) => showReact(el, game, <RankingPage rk={rk} def={def} />);
 export function openRanking(rk: Game, def: string) {
   openModal(game, { className: 'rk-modal', title: '랭킹', body: <RankingBoard rk={rk} def={def} popup />, actions: [{ label: '닫기' }] });
+}
+/** 순위표에서 누른 구단: 주전 5명 */
+export function openRankTeam(rk: Game, row: Game, rank: number) {
+  openModal(game, { className: 'rk-team-modal', title: `${row.name}의 팀`, body: <RankTeam rk={rk} row={row} rank={rank} />, actions: [{ label: '닫기' }] });
 }
 // 온라인 대련
 export const showOnline = (el: Element, ol: Game) => showReact(el, game, <OnlinePage ol={ol} />);

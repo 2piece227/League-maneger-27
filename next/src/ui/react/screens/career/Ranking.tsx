@@ -1,6 +1,7 @@
 // 랭킹 화면 · 랭킹 창 · 감독 티어 문장 · 온라인 계정 줄. 점수 계산 · 올리기 · 읽기는 game/fantasy/ranking.ts Ranking, 로그인은 ui/shell.ts Cloud
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { useGame, type Game } from '../../game';
+import { openRankTeam } from '../..';
 import { Coins, cx, Img, LoginButtons, PageHead } from '../../common';
 
 const n = (v: number) => v.toLocaleString('ko-KR'), color = (c: string) => ({ '--tc': c }) as CSSProperties;
@@ -56,15 +57,26 @@ function Standing({ rk, board, data }: { rk: Game; board: Game; data: Loaded }) 
   if ('error' in data) return <><p className="rk-desc">{desc}</p><div className="rk-load">{'랭킹을 불러오지 못했습니다: ' + data.error}</div></>;
   const { rows, total, me } = data, uid = (Cloud.user() || {}).id;
   const team = (r: Game): string => { const d = r.detail || {}; return cr ? [d.tt && `🎖 ${d.tt}`, d.s && `감독 ${d.s}시즌`].filter(Boolean).join(' · ') : d.tn || (rk.team(r.team) || {}).short || ''; };
+  const tap = (r: Game, i: number) => cr ? {} : { role: 'button', tabIndex: 0, title: '팀 보기', onClick: () => openRankTeam(rk, r, i + 1), onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter') openRankTeam(rk, r, i + 1); } };   // 판타지: 누르면 그 구단의 주전
   const tag = (t: Game) => <span className="rk-tg" style={color(t.color)}>{t.short}</span>;
   const pod = (r: Game, i: number) => { if (!r) return <div key={i} className="rk-pd empty" />; const [a, b] = rk.fmt(id, r), t = cr && rk.tier(r.score, i + 1);
-    return <div key={i} className={cx(`rk-pd p${i + 1}`, r.user_id === uid && 'me', t && `t-${t.k}`)} style={t ? color(t.color) : undefined}><span className="rk-medal">{i + 1}</span><Avatar name={r.name} /><b>{r.name}</b>{t && tag(t)}<small>{team(r)}</small><em><Coins text={a} /></em><span className="rk-sub">{b}</span></div>; };
+    return <div key={i} className={cx(`rk-pd p${i + 1}`, r.user_id === uid && 'me', t && `t-${t.k}`, !cr && 'tap')} style={t ? color(t.color) : undefined} {...tap(r, i)}><span className="rk-medal">{i + 1}</span><Avatar name={r.name} /><b>{r.name}</b>{t && tag(t)}<small>{team(r)}</small><em><Coins text={a} /></em><span className="rk-sub">{b}</span></div>; };
   const row = (r: Game, i: number) => { const [a, b] = rk.fmt(id, r), t = cr && rk.tier(r.score, i + 1);
-    return <li key={r.user_id} className={r.user_id === uid ? 'me' : ''}><b className="rk-n">{i + 1}</b>{t && <Emblem tier={t} />}<span className="rk-name">{r.name}{t && tag(t)}<small>{team(r)}</small></span><span className="rk-sc"><b><Coins text={a} /></b><small>{b}</small></span></li>; };
+    return <li key={r.user_id} className={cx(r.user_id === uid && 'me', !cr && 'tap')} {...tap(r, i)}><b className="rk-n">{i + 1}</b>{t && <Emblem tier={t} />}<span className="rk-name">{r.name}{t && tag(t)}<small>{team(r)}</small></span><span className="rk-sc"><b><Coins text={a} /></b><small>{b}</small></span></li>; };
   return <><p className="rk-desc">{`${desc} · 참여 ${n(total)}명`}</p>{note}
     {cr ? <MyTier rk={rk} me={me} total={total} /> : me && <div className="rk-me"><span>내 순위</span><b>{me.rank}<small>위</small></b><span><Coins text={`${rk.fmt(id, me)[0]} · 참여 ${n(total)}명 중`} /></span></div>}{cr && <Legend rk={rk} />}
     {rows.length ? <><div className="rk-podium">{pod(rows[1], 1)}{pod(rows[0], 0)}{pod(rows[2], 2)}</div>{rows.length > 3 && <ol className="rk-list" start={4}>{rows.slice(3).map((r, i) => row(r, i + 3))}</ol>}</>
       : <div className="rk-load">{`아직 기록이 없습니다. ${member ? '게임을 진행하면 첫 번째로 올라갑니다!' : '로그인하고 첫 번째로 올라가 보세요!'}`}</div>}</>;
+}
+
+/** 순위표에서 누른 구단: 소속 구단 · 순위 · 주전 5명 */
+export function RankTeam({ rk, row, rank }: { rk: Game; row: Game; rank: number }) {
+  const { G } = useGame(), d = row.detail || {}, t = rk.team(row.team), line: Game[] | null = rk.lineOf(row);
+  return <div className="rk-team">
+    <div className="rk-team-top">{t && t.logo && <Img src={t.logo} lazy={false} fallback={null} />}<div><b>{t ? t.name : d.tn || '-'}</b><small>{`${rank}위${d.w != null ? ` · 대련 ${d.w}승 ${d.l}패` : ` · 카드 ${d.n || 0}장`}`}</small></div>{d.ovr != null && <span><small>주전 평균</small><b>{Number(d.ovr).toFixed(1)}</b></span>}</div>
+    {line ? <ul>{line.map(p => <li key={p.role} className={cx(p.icon && 'icon', !p.name && 'none')}><em>{G.ROLE_KO[p.role] || p.role}</em><Avatar name={p.name || '-'} url={p.photo} /><b>{p.name || '빈 자리'}{p.lv > 0 && <i>{'+' + p.lv}</i>}</b><small>{p.icon ? 'ICON' : (p.team || {}).short || ''}</small>{p.name && <strong>{p.ovr}</strong>}</li>)}</ul>
+      : <p className="rk-note">아직 주전 명단이 올라오지 않았어요. 이 감독이 새 버전으로 게임을 하면 보여요.</p>}
+  </div>;
 }
 
 /** 계정 줄 + 순위표 고르기 + 순위표. popup: 랭킹 창 — 미뤘다 올린 뒤(Ranking.tick) 다시 읽는다 */
@@ -81,7 +93,7 @@ export function RankingBoard({ rk, def, popup }: { rk: Game; def: string; popup?
 }
 
 export function RankingPage({ rk, def }: { rk: Game; def: string }) {
-  return <div className="cr-page rk-page"><PageHead title="랭킹" sub={`${rk.fz() ? '다른 구단과 구단 가치 · 대련 순위를 비교해요.' : '다른 감독들과 순위를 비교해요.'} 디스코드 · 구글로 로그인하면 자동으로 참여합니다.`} />
+  return <div className="cr-page rk-page"><PageHead title="랭킹" sub={`${rk.fz() ? '주전 평균 OVR · 대련 순위를 비교해요. 이름을 누르면 그 구단의 주전을 볼 수 있어요.' : '다른 감독들과 순위를 비교해요.'} 디스코드 · 구글로 로그인하면 자동으로 참여합니다.`} />
     {rk.on() ? <div className="card rk-inline"><RankingBoard rk={rk} def={def} /></div> : <div className="card"><p>랭킹 서버가 아직 연결되지 않았습니다</p></div>}</div>;
 }
 

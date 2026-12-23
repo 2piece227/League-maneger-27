@@ -161,7 +161,7 @@ export const Fantasy: Dict = {
     if (admin) setTimeout(() => $.UI.toast('관리자 모드: 코인 · 강화 보호권 무제한, 팩 주간 한도 없음', 4000), 800);
   },
   // ---------- 카드 → 저장용 스냅숏 (능력치는 뽑은 날 그대로 고정) ----------
-  src(id: string) { for (const t of [...$.App.db.teams, $.App.db.free].filter(Boolean)) for (const p of [...t!.players, ...(t!.cl || []), ...(t!.staff || [])]) if (p.id === id) return [p, t]; return [null, null]; },
+  src(id: string) { for (const t of [...$.App.db.teams, $.App.db.free].filter(Boolean)) for (const p of [...t!.players, ...(t!.cl || []), ...(t!.staff || [])]) if (p.id === id) return [p, t]; const h = Packs.who(id); if (h) return [h.p, h.t]; for (const t of $.App.db.teams) for (const s of t._staff0 || []) if (s.id === id) return [s, t]; return [null, null]; },   // 은퇴 · 입대한 선수, 팀을 옮긴 코치는 원래 명단에서
   snap(c: any) {
     if (c.mat) return { id: c.id, name: c.name, role: c.role, nation: c.nation, league: c.league, ovr: c.ovr, mat: c.mat };   // 재료 카드: 등급(= 게이지 기준 OVR)만
     const o: Dict = { id: c.id, name: c.name, role: c.role, nation: c.nation, photo: c.photo, league: c.league, tm: c.team && c.team.id, ovr: c.ovr, yy: Packs.yy() % 100 };

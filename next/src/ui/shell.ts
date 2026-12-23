@@ -782,6 +782,7 @@ const Links: Dict = {
     if (this._ix && this._ixN === n) return this._ix;
     const map = new Map(), add = (k: string, v: string[]) => { if (k && k.length >= 2 && !map.has(k)) map.set(k, v); };
     teams.forEach((t) => { add(t.name, ['tt', t.id]); add(t.short, ['tt', t.id]); });
+    $.Fin.words().forEach((n: string) => { if (!map.has(n)) map.set(n, null); });   // 스폰서 이름 속 약칭은 링크하지 않는다 (SK Telecom → SK Gaming)
     teams.forEach((t) => t.players.forEach((p: Player) => { if (p.fz) add(p.name, ['pp', p.id]); }));   // 판타지: 같은 이름의 실제 선수보다 내 카드 선수가 먼저
     // 같은 이름이 둘 이상이면(예전 저장의 유스 ↔ 실제 선수) 엉뚱한 선수로 가지 않게 링크하지 않는다
     const cnt = new Map(), seen = (p: any) => cnt.set(p.name, (cnt.get(p.name) || 0) + 1);

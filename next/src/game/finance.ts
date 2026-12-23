@@ -90,6 +90,13 @@ export const Fin: Dict = {
 
   // ---------- 스폰서 ----------
   load(d: any) { this.names = Object.fromEntries(Object.entries((d && d.teams) || {}).map(([id, v]: any) => [id, (v.sponsors || []).map((x: any) => String(x.name || '').replace(/[\[\]]|https?:\/\/\S+\s?/g, '').replace(/\u202f/g, ' ').trim()).filter((n: string) => n && !/^Inc\.?$/.test(n))])); },
+  // 두 단어 이상인 스폰서 이름 (SK Telecom의 'SK'가 SK Gaming으로 읽히지 않게 — 글 속 링크 · 기사 관련 팀)
+  words() { return [...new Set(Object.values(this.names).flat())].filter((n) => /\s/.test(n as string)) as string[]; },
+  // 글에서 스폰서 이름을 가린다 (팀 이름은 그대로)
+  mask(txt: string) {
+    const sp = this.words(), W = [...sp, ...$.App.db.teams.map((t) => t.name).filter(Boolean)].sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    return sp.length ? txt.replace(new RegExp(`(?<![A-Za-z0-9])(${W.join('|')})(?![A-Za-z0-9])`, 'g'), (m) => sp.includes(m) ? '\u25a1'.repeat(m.length) : m) : txt;
+  },
   // 실제 명단 → 슬롯 배치: 업종이 맞는 첫 스폰서를 그 칸에, 메인은 모기업(팀 이름과 겹치는 회사) 우선, 남는 스폰서는 기타 파트너
   arrange(t: Team) {
     const real = [...(this.names[t.id] || [])]; if (!real.length && this.OWNER_SPON[t.id]) real.push(this.OWNER_SPON[t.id]);

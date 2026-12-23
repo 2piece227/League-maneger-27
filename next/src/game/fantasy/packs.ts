@@ -36,7 +36,7 @@ export const Packs: Dict = {
   ],
   // RS 카드 능력치: 실제 선수 능력치를 같은 비율로 키워 카드 OVR에 맞춘다 (상한 없음 — 판타지)
   rsAttrs(x: any) {
-    const h = $.Player.find(x.pid), A = h && h.p.attributes; if (!A) return $.Attributes.generate(x.role, $.Attributes.caFor(x.ovr, x.role), 20, $.Sim.rng('rs:' + x.id));
+    const h = this.who(x.pid), A = h && h.p.attributes; if (!A) return $.Attributes.generate(x.role, $.Attributes.caFor(x.ovr, x.role), 20, $.Sim.rng('rs:' + x.id));
     const a = JSON.parse(JSON.stringify(A)), G4 = ['physical', 'macro', 'mental', 'role'];
     for (let i = 0; i < 6; i++) { const b = $.Attributes.ovrFree(a, x.role) || 1; if (Math.abs(b - x.ovr) < .5) break; const k = x.ovr / b; G4.forEach((g) => Object.keys(a[g] || {}).forEach((q) => { a[g][q] *= k; })); }
     G4.forEach((g) => Object.keys(a[g] || {}).forEach((q) => { a[g][q] = Math.round(a[g][q] * 10) / 10; }));
@@ -135,6 +135,9 @@ export const Packs: Dict = {
   TIER_KO: { base: '베이스', star: '스타', elite: '엘리트', icon: 'ICON', 'm-bronze': '브론즈', 'm-silver': '실버', 'm-gold': '골드', 'm-dia': '다이아' },
   // 시즌 카드: 연도마다 무늬 · 모양이 바뀐다 (4가지가 돌아가며) · 'LIVE 27'
   yy() { let y = 0; try { y = typeof $.Schedule !== 'undefined' && $.Schedule.season ? +$.Schedule.season() : 0; } catch (e: any) {} return y > 2000 ? y : 2027; },
+  // 원래 명단에는 있는데 지금 게임 속에는 없는 선수 (은퇴 · 입대)
+  past() { const db = $.App.db; return [...db.teams.flatMap((t) => t._base ? [...t._base.players, ...(t._base.cl || [])] : []), ...((db.free && db.free._base) || [])]; },
+  who(id: string) { const h = $.Player.find(id); if (h) return h; const p = this.past().find((x: Player) => x.id === id); return p ? { p, t: $.App.db.teams.find((x) => x.id === ((p._o && p._o.team) || p.team)) } : null; },
   pool() {
     if (this._pool) return this._pool;
     const out: Dict = { base: [], star: [], elite: [], icon: [], live: [] };
@@ -142,17 +145,19 @@ export const Packs: Dict = {
     const home = (p: Player) => $.App.db.teams.find((x) => x.id === ((p._o && p._o.team) || p.team));
     // 2군(CL · 아카데미) 실명 선수도 현역 카드 — 게임이 만든 가상 2군(p.made)은 빼고, 카드 팀은 1군 팀 (T1 2군 Cloud → T1 카드)
     const seen = new Set();
-    const clIds = new Set($.App.db.teams.flatMap((t) => (t.cl || []).map((p: Player) => p.id)));
-    [...$.App.db.teams.map((t) => [...t.players, ...(t.cl || [])]), ($.App.db.free && $.App.db.free.players) || []].flat().forEach((p: Player) => { if (!p.ovr || p.role === 'COACH' || p.gen || p.made || p.rookie || p.fz || seen.has(p.id)) return; seen.add(p.id); const t = home(p); if (!t || !this.LGS.includes(t.league)) return;
+    const now = [...$.App.db.teams.map((t) => [...t.players, ...(t.cl || [])]), ($.App.db.free && $.App.db.free.players) || []].flat();
+    const clIds = new Set($.App.db.teams.flatMap((t) => ((t._base && t._base.cl) || t.cl || []).map((p: Player) => p.id)));   // 2군 표시는 원래 명단 기준 (서버와 같게)
+    // 은퇴 · 입대한 선수도 카드로 남는다: 지금 명단 뒤에 원래 명단에서 빠진 사람을 붙인다 (해가 지나면 팩 확률이 바뀌고, 서버가 뽑은 은퇴 선수 카드가 화면에서 사라졌다 — 베타 제보)
+    [...now, ...this.past()].forEach((p: Player) => { if (!p.ovr || p.role === 'COACH' || p.gen || p.made || p.rookie || p.fz || seen.has(p.id)) return; seen.add(p.id); const t = home(p); if (!t || !this.LGS.includes(t.league)) return;
       const c: Dict = { id: p.id, name: p.name, role: p.role, nation: p.nation, ovr: typeof FzAI !== 'undefined' ? FzAI.base(p) : p.ovr,   // 판타지 AI 강화분(+1~)은 카드 OVR에 넣지 않는다 (HongQ 89가 90 엘리트로 나왔다)
         photo: p.photo, team: t, league: t.league, ...(clIds.has(p.id) ? { cl: 1 } : {}) }; out[this.tierOf(p.ovr)].push(c); out.live.push(c); });
     out.icon = (this.iconData || this.ICONS).map((x: any) => ({ ...x, ovr: x.ovr || x.suggest || 100, tmp: !x.ovr, icon: true }));   // ovr을 아직 안 정한 ICON은 커리어 기록 참고값(suggest) · 없으면 100
     const TM = (id: string) => id && ($.App.db.teams.find((x) => x.id === id) || $.App.db.teams.find((x) => x.clTeam && x.clTeam.id === id));
-    out.rs = this.RS27.map(([pid, ovr, tm, ph]: any) => { const h = $.Player.find(pid), t = TM(tm) || (h && h.t); if (!h || !t) return null;
+    out.rs = this.RS27.map(([pid, ovr, tm, ph]: any) => { const h = this.who(pid), t = TM(tm) || (h && h.t); if (!h || !t) return null;
       return { id: 'rs27-' + pid, pid, rs: 1, season: 'RS27', name: h.p.name, role: h.p.role, nation: h.p.nation, ovr, photo: ph ? `assets/img/rs27/${pid}.webp` : h.p.photo, team: t, league: t.league || 'LCK' }; }).filter(Boolean);
     out.all = [...out.live, ...out.rs, ...out.icon];
     out.staff = [];
-    $.App.db.teams.filter((t) => this.LGS.includes(t.league)).forEach((t) => (t.staff || []).forEach((s: Player) => { const c = typeof $.Coach !== 'undefined' ? $.Coach.of(s, t) : null; if (!c) return;
+    $.App.db.teams.filter((t) => this.LGS.includes(t.league)).forEach((t) => (t._staff0 || t.staff || []).forEach((s: Player) => { const c = typeof $.Coach !== 'undefined' ? $.Coach.of(s, t) : null; if (!c) return;
       const st: Dict = { draft: c.draft, manage: c.manage, tactic: c.tactic, develop: c.develop }, avg = (st.draft + st.manage + st.tactic + st.develop) / 4, tr = (c.traits || []).map((k: string) => $.Coach.TRAITS[k]).filter(Boolean);
       out.staff.push({ id: s.id, name: s.name, role: 'COACH', staff: true, head: !!c.head, nation: s.nation, photo: s.photo, team: t, league: t.league, st, traits: tr.map((x: any) => x[0]), ovr: Math.min(99, Math.round(30 + avg * 3.4 + (c.head ? 2 : 0) + tr.length)) }); }));
     return (this._pool = out);
@@ -245,7 +250,7 @@ export const Packs: Dict = {
   // 카드 프로필: ICON · 현역(LIVE) 모두. o.attr: 판타지 카드처럼 고정해 둔 능력치
   profile(x: any, o: any = {}) {
     if (x.staff) return this.staffProfile(x, o);
-    const IC = !!x.icon, RS = !!x.rs, real = !IC && $.Player.find(x.pid || x.id), live = IC ? x.photoOf && $.Player.find(x.photoOf) : real;
+    const IC = !!x.icon, RS = !!x.rs, real = !IC && this.who(x.pid || x.id), live = IC ? x.photoOf && $.Player.find(x.photoOf) : real;
     const a = o.attr || (IC ? this.iconAttrs(x) : RS ? this.rsAttrs(x) : real && real.p.attributes); if (!a) return;
     const MAXV = Math.max(IC ? 30 : 20, ...(['physical', 'macro', 'mental', 'role'].flatMap((g) => Object.values(a[g] || {})) as any)), YY = x.yy || this.yy() % 100;
     const traits = IC ? (x.traits || []).map((id: any) => $.Traits.byId && $.Traits.byId[id]).filter(Boolean) : (typeof $.Traits !== 'undefined' ? $.Traits.of(x.pid || x.id) : []).filter(Boolean);

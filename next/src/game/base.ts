@@ -91,7 +91,7 @@ export const Data: Dict = {
         age: this.ageOn(p.birthdate, $.Clock.today()),
         sub: false,
       }));
-      team.staff = people.filter((p: Player) => p.role === 'COACH');
+      team.staff = people.filter((p: Player) => p.role === 'COACH'); team._staff0 = team.staff.slice();   // 처음 코치 명단: 판타지 코치 카드 목록 (packs.ts)
       team.players = people.filter((p: Player) => p.role !== 'COACH');
       $.MOCK.markSubs(team.players);
       return team;

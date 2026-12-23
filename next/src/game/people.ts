@@ -10,7 +10,7 @@ import { showCupDraft, showCupGroups } from '../ui/react';
 import { flags } from './flags';
 import type { Env } from '../core/env';
 let $ = {} as Env;
-export const ENV = ['App', 'Awards', 'Away', 'Career', 'Champions', 'Clock', 'Cond', 'Draft', 'Engine', 'Fame', 'Fmt', 'G', 'Inbox', 'Life', 'Links', 'Market', 'Nav', 'Persona', 'Player', 'Portal', 'Recap', 'Results', 'Rivalry', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Season', 'Sim', 'StaffC', 'Store', 'UI', 'Views', 'World'] as const;
+export const ENV = ['App', 'Awards', 'Away', 'Career', 'Champions', 'Clock', 'Cond', 'Draft', 'Engine', 'Fame', 'Fin', 'Fmt', 'G', 'Inbox', 'Life', 'Links', 'Market', 'Nav', 'Persona', 'Player', 'Portal', 'Recap', 'Results', 'Rivalry', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Season', 'Sim', 'StaffC', 'Store', 'UI', 'Views', 'World'] as const;
 export function link(env: Env) { $ = env; flags.people = true; }
 
 // ---------- js/scrim.js ----------
@@ -371,7 +371,7 @@ export const Community: Dict = {
   nick(seed: string, k: string) { const n = this.pick(seed, k + 'a', this.NICK_A) + this.pick(seed, k + 'b', this.NICK_B); return this.r(seed, k + 'n') < .3 ? n + Math.floor(this.r(seed, k + 'd') * 99 + 1) : n; },
   // 기사에서 팀 · 선수 찾기 (제목에 나오는 순서대로. 결과 기사는 앞 팀 점수가 앞)
   find(x: any) {
-    const txt = x.title + ' ' + (x.body || ''), at = (t: Team) => { const re = new RegExp(`(^|[^A-Za-z0-9가-힣])${t.short.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])`), m = txt.match(re), i = [m ? m.index! + m[1]!.length : -1, t.name ? txt.indexOf(t.name) : -1].filter((v) => v >= 0); return i.length ? Math.min(...i) : -1; };   // 약칭 앞뒤가 다른 글자면 안 된다 (DNS 안의 NS 제외)
+    const txt = $.Fin.mask(x.title + ' ' + (x.body || '')), at = (t: Team) => { const re = new RegExp(`(^|[^A-Za-z0-9가-힣])${t.short.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])`), m = txt.match(re), i = [m ? m.index! + m[1]!.length : -1, t.name ? txt.indexOf(t.name) : -1].filter((v) => v >= 0); return i.length ? Math.min(...i) : -1; };   // 약칭 앞뒤가 다른 글자면 안 된다 (DNS 안의 NS 제외)
     const teams = $.App.db.teams.filter((t) => at(t) >= 0).sort((a, b) => at(a) - at(b)), hit = x.pid && $.Player.find(x.pid);
     return { teams, p: hit ? hit.p : null, pt: hit ? hit.t : null };
   },
