@@ -7,6 +7,9 @@ import { Fantasy } from './club';
 
 export const FzAI: Dict = {
   OFF: { LCK: 1, LPL: 0, LEC: -2, LCS: -4 }, GAP: 3,
+  // 후반 난이도 (2026-12-24, 목표 승률 50~60%): 내 주전 평균이 FROM을 넘으면 SPAN에 걸쳐 서서히 켜진다. 그 아래(초반)는 예전 그대로
+  //   GAP: 상대 순위마다 약해지는 폭 3 → 1.5 · STEP: 한 주에 최대 2강 · F.aiX: 최근 승률이 HI를 넘으면 매주 +1, LO보다 낮으면 −1 (0 ~ MAX)
+  LATE: { FROM: 85, SPAN: 10, GAP: 1.5, STEP: 2, HI: .6, LO: .5, MAX: 5 },
   A() { const F = Fantasy.F(); return (F.ai ||= {}); },
   lv(p: Player) { return (p && Fantasy.on() && this.A()[p.id]) || 0; },
   base(p: Player) { return p._fzUp != null && p.ovr === p._fzOvr ? p._fzBase : p.ovr; },
@@ -37,7 +40,9 @@ export const FzAI: Dict = {
     const M = Fantasy.avg(Fantasy.starters(my));
     // 연패 보호: 최근 10경기 승률이 40% 아래면 목표 −2, 80% 위면 +2
     const fm = typeof $.Match !== 'undefined' ? $.Match.form(my.id, 10) : [], wr = fm.length >= 5 ? fm.filter((x: string) => x === 'W').length / fm.length : .6;
-    const adj = wr < .4 ? -2 : wr > .8 ? 2 : 0;
+    const Z = this.LATE, late = Math.max(0, Math.min(1, (M - Z.FROM) / Z.SPAN));
+    F.aiX = late && fm.length >= 5 ? Math.max(0, Math.min(Z.MAX, (F.aiX || 0) + (wr > Z.HI ? 1 : wr < Z.LO ? -1 : 0))) : late ? F.aiX || 0 : 0;
+    const adj = (wr < .4 ? -2 : wr > .8 ? 2 : 0) * (1 - late) + F.aiX * late, gap = this.GAP - (this.GAP - Z.GAP) * late;
     // 대상: 내 리그 + 내가 나가는 (곧 열리는) 국제대회 참가 팀
     const ids = new Set($.App.db.teams.filter((t) => t.league === my.league).map((t) => t.id)), b = $.App.state.brk || {};
     ($.Schedule.events || []).filter((e) => e.league === 'INTL' && !e.past && (b[e.id] || []).includes(my.id) && today <= e.end && $.Store.addDays(today, 14) >= e.start)
@@ -49,10 +54,10 @@ export const FzAI: Dict = {
     Object.entries(byLg).forEach(([lg, ts]) => {
       const st = (t: Team) => Fantasy.starters(t), bavg = (t: Team) => { const s = st(t); return s.length ? s.reduce((a: number, p: Player) => a + this.base(p), 0) / s.length : 0; };
       ts.sort((x: Team, y: Team) => bavg(y) - bavg(x)).forEach((t: Team, i: number) => {
-        const tgt = M + (this.OFF[lg] ?? -2) + adj - this.GAP * i;
+        const tgt = M + (this.OFF[lg] ?? -2) + adj - gap * i;
         st(t).forEach((p: Player) => {
           const want = this.need(tgt - this.base(p)), cur = A[p.id] || 0;
-          if (want > cur) { A[p.id] = cur + 1; ups.push([t, p, cur + 1]); }
+          if (want > cur) { const to = Math.min(want, cur + (late ? Z.STEP : 1)); A[p.id] = to; ups.push([t, p, to]); }
         });
       });
     });

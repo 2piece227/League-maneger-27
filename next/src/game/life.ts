@@ -82,8 +82,8 @@ export const Life: Dict = {
   },
   // 결산: 입대 → 은퇴 → 신인
   close(cy: number, today: string) {
-    const s = this.st(), byLg: Dict = {};
-    const all = $.Player.all().filter(({ p }) => p.role !== 'COACH' && !p.fz && !this.gone(p.id));   // 판타지 카드는 입대 · 은퇴 없음
+    const s = this.st(), byLg: Dict = {}, off = !!$.App.state.fantasy;   // 판타지: 상대 팀 선수도 입대 · 은퇴가 없다 (2026-12-24)
+    const all = off ? [] : $.Player.all().filter(({ p }) => p.role !== 'COACH' && !p.fz && !this.gone(p.id));   // 판타지 카드는 입대 · 은퇴 없음
     const my = $.App.state.teamId;
     all.forEach(({ p, t }) => {
       const lg = t.league || ($.App.db.teams.find((x) => x.id === p.team) || {}).league || 'FA';
@@ -120,6 +120,7 @@ export const Life: Dict = {
   },
   // 스토브리그 끝: 팀 없는 FA
   unsigned(today: string) {
+    if ($.App.state.fantasy) return;
     const cy = this.year(today), s = this.st();
     // 1년 넘게 팀을 못 찾은 생성 신인은 조용히 사라진다 (FA 풀이 끝없이 커지지 않게)
     Object.keys(s.rookies).forEach((id) => { const h = $.Player.find(id); if (h && h.t.id === 'free' && +id.split('-')[1]! < cy - 1) delete s.rookies[id]; });

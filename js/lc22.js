@@ -7,16 +7,23 @@ const LC22 = {
   // true: 컬렉션에만 연다 (팩 · 확률표에는 그대로 나오지 않는다). 데이터는 LC22 탭을 열 때 받는다. 새 구조(3.0.0)에서만
   COL: true, N: 656,   // N: 전체 장수 (데이터를 받기 전 표시용 · tools/lc22-build.py가 확인)
   BACK: { desc: '2022 시즌 그때의 실력 그대로 돌아온 카드입니다.', fx: ['2022년까지의 실제 챔피언 숙련도', 'OVR은 강화로만 오름'] },   // 카드 뒷면 문구
+  // 2022에만 있는 전용 특성 (data/past/2022/traits.json과 같은 값). 나머지는 data/traits.json
+  TR: [
+    {"id": "shonen", "icon": "📖", "name": "소년 만화", "desc": "기적이 일어날 확률이 높아집니다. 불리한 경기를 뒤집는 힘이 커집니다.", "fx": {"behindScale": 2.5}, "exclusive": true},
+    {"id": "ossns", "icon": "🧭", "name": "ㅇㅅㄴㅅ", "desc": "운영 능력치가 오릅니다.", "fx": {"at": {"mapAwareness": 2, "rotation": 2, "objective": 2, "vision": 1, "teamfight": 1}}, "exclusive": true},
+    {"id": "perfectionist", "icon": "🎯", "name": "완벽주의", "desc": "컨디션의 영향이 커집니다. 컨디션이 좋으면 더 잘하고, 나쁘면 더 아쉽습니다.", "fx": {"formFx": 1.5}, "exclusive": true},
+    {"id": "early-jungle", "icon": "⏱️", "name": "15분 세체정", "desc": "경기 시작 후 15분까지 기량이 오릅니다.", "fx": {"earlyOvr": 3}, "exclusive": true},
+  ],
   data: null,
-  load() { return this._ld ||= fetch('data/lc22.json').then(r => r.ok ? r.json() : null).then(d => { if (d) { this.data = d; this._L = null; Packs._pool = null; } }).catch(() => { this._ld = null; }); },
+  load() { return this._ld ||= fetch('data/lc22.json').then(r => r.ok ? r.json() : null).then(d => { if (d) { this.data = d; this._L = null; Packs._pool = null; if (typeof Traits !== 'undefined') Traits.cache = null; } }).catch(() => { this._ld = null; }); },
   list() {
     if (!this.data) return []; if (this._L) return this._L;
     const D = this.data, U = u => u.replace('~', D.ph), keys = o => Object.keys(o), zip = (k, v) => Object.fromEntries(k.map((x, i) => [x, v[i]])), A = Attributes;
     const T = Object.fromEntries(Object.entries(D.teams).map(([id, [name, short, league, logo]]) => [id, { id, name, short, league, logo: U(logo) }]));
-    return (this._L = D.players.map(([k, name, role, nation, tm, ovr, [t, o, m, s], ph, birthdate, cl, cp]) => ({
+    return (this._L = D.players.map(([k, name, role, nation, tm, ovr, [t, o, m, s], ph, birthdate, cl, cp, tr]) => ({
       id: 'lc22-' + k, pid: '22-' + k, lc: 1, season: 'LC22', yy: 22, name, role, nation, team: T[tm], league: T[tm].league, ovr, photo: U(ph), birthdate, ...(cl ? { cl: 1 } : {}),
       attr: { physical: zip(keys(A.groups.physical.keys), t), macro: zip(keys(A.groups.macro.keys), o), mental: zip(keys(A.groups.mental.keys), m), role: zip(keys(A.role[role] || {}), s), hidden: {} },
-      cp, champs: cp.slice().sort((a, b) => b[1] - a[1]).slice(0, 5).map(e => e[0]),
+      cp, tr: tr || [], champs: cp.slice().sort((a, b) => b[1] - a[1]).slice(0, 5).map(e => e[0]),
     })));
   },
   find(id) { return this.list().find(c => c.id === id) || null; },
@@ -62,6 +69,17 @@ const LC22 = {
     openAny(el) { const c = String(el.dataset.live || '').startsWith('lc22-') && LC22.find(el.dataset.live); return c ? this.profile(c) : P.openAny.call(this, el); },
     seaOf(c) { return c.lc ? ['LC22', 's-lc'] : P.seaOf.call(this, c); },
   });
+  // 특성: 카드 자료(tr)의 2022년 특성. 카드 번호(22-…)로 묻든 내 선수 번호(fz-…)로 묻든 같다
+  if (typeof Traits !== 'undefined') {
+    const B = Traits.build;
+    Traits.build = function (...a) {
+      const m = B.apply(this, a); LC22.TR.forEach(t => { this.byId[t.id] ||= t; });
+      const ok = L => (L || []).filter(id => this.byId[id]);
+      LC22.list().forEach(c => { m[c.pid] ||= ok(c.tr); });   // 레거시 모드에서는 그 커리어의 값을 그대로 둔다
+      if (typeof Fantasy !== 'undefined' && App.state && App.state.fantasy) (App.state.fantasy.cards || []).forEach(c => { if (c.lc) { const t = ok(c.tr || (LC22.find(c.id) || {}).tr); m['fz-' + c.uid] = t; m[c.pid] ||= t; } });
+      return m;
+    };
+  }
   const M = Mastery.pool;
   Mastery.pool = function (pid) {
     if (typeof Fantasy !== 'undefined' && /^fz-/.test(pid || '') && App.state && App.state.fantasy) { const c = Fantasy.card(pid.slice(3)); if (c && c.lc) return LC22['_m' + c.id] ||= LC22.mastery(c); }
