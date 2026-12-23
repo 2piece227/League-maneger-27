@@ -201,7 +201,7 @@ Object.assign(FzEvent, {
   // 이벤트 › 기간 이벤트 › 2026 한 해를 돌아보며 (RS27 옆 탭). 퀘스트 · 조각 · 보상은 puzzle.ts
   puzzle(el: any) {
     this._ev = 'puzzle'; if (Fantasy.on()) this.puzP();
-    showPuzzle(el, this, () => { if (el.isConnected) this.more(el); }); this._pzEl = el;
+    showPuzzle(el, this, () => { if (el.isConnected) this.more(el); });
   },
   // 미션 보상 받기 (b: 누른 단추)
   claim(e: any, kind: any, i: any, b: any, redraw: any) {

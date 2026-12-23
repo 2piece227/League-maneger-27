@@ -3,10 +3,10 @@
 //   packs.js · fantasy.js를 고치지 않고 함수를 감싸서 더한다 (index.html에서 ap26.js 뒤)
 const LC22 = {
   // false: 공개 전 — 데이터도 받지 않고 팩 · 확률표 · 컬렉션에 나오지 않는다. 미리 보기는 콘솔에서 LC22.preview()
-  OPEN: false,
+  OPEN: true,
   // true: 컬렉션에만 연다 (팩 · 확률표에는 그대로 나오지 않는다). 데이터는 LC22 탭을 열 때 받는다. 새 구조(3.0.0)에서만
   COL: true, N: 656,   // N: 전체 장수 (데이터를 받기 전 표시용 · tools/lc22-build.py가 확인)
-  BACK: { desc: '', fx: [] },   // 카드 뒷면 문구 (나중에 적기)
+  BACK: { desc: '2022 시즌 그때의 실력 그대로 돌아온 카드입니다.', fx: ['2022년까지의 실제 챔피언 숙련도', 'OVR은 강화로만 오름'] },   // 카드 뒷면 문구
   data: null,
   load() { return this._ld ||= fetch('data/lc22.json').then(r => r.ok ? r.json() : null).then(d => { if (d) { this.data = d; this._L = null; Packs._pool = null; } }).catch(() => { this._ld = null; }); },
   list() {

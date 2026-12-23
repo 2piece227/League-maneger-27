@@ -50,15 +50,29 @@ export const Packs: Dict = {
   LGS: ['LCK', 'LPL', 'LEC', 'LCS'],
   LIST: [
     ...['TOP', 'JGL', 'MID', 'BOT', 'SUP'].map((r) => ({ id: 'start-' + r, g: 'start', role: r, name: '스타터 팩', n: 1, price: 0, live: 1, mid: 77, k: 2.5 })),
-    { id: 'rookie', g: 'shop', name: '루키 팩', n: 3, price: 2000, mid: 72, k: 3, bulk: 'pro', skin: 'k-rookie' },
-    { id: 'pro', g: 'shop', name: '프로 팩', n: 5, price: 10000, mid: 80, k: 3, bulk: 'plus', skin: 'k-pro' },
-    { id: 'role', g: 'shop', choose: 'role', name: '라인 팩', n: 3, price: 15000, mid: 80, k: 3, bulk: 1, skin: 'k-role' },
-    { id: 'league', g: 'shop', choose: 'league', name: '리그 팩', n: 5, price: 20000, mid: 80, k: 3, bulk: 1 },
-    { id: 'plus', g: 'prem', name: '프로 플러스 팩', n: 5, price: 40000, mid: 82, k: 3, sure: [80], limit: 10, pity: 1, eMul: 2, skin: 'k-plus', desc: '80+ 1장 확정' },
-    { id: 'highlight', g: 'prem', name: '하이라이트 팩', n: 3, price: 70000, mid: 84, k: 3, sure: [85], limit: 5, pity: 1, eMul: 2, skin: 'k-hl', desc: '85+ 1장 확정' },
-    { id: 'scout', g: 'prem', choose: 'role', scout: 1, name: '스카우트 팩', n: 3, price: 50000, min: 80, mid: 86, k: 3, limit: 3, pity: 1, eMul: 2, skin: 'k-scout', desc: '3장 중 1장 선택' },
-    { id: 'mega', g: 'prem', name: '메가 팩', n: 12, price: 150000, mid: 82, k: 3, sure: [80, 80, 80], limit: 2, pity: 1, eMul: 2, skin: 'k-mega', desc: '80+ 3장 확정' },
-    { id: 'pickup', g: 'pickup', name: '픽업 팩', n: 3, price: 60000, mid: 84, k: 3, sure: [85], limit: 10, pity: 1, eMul: 2, pickup: 25, skin: 'k-pick', desc: '85+ 1장 · 픽업 확률 업' },
+    { id: 'rookie', g: 'shop', name: '루키 팩', n: 3, price: 2000, mid: 72, k: 3, noIcon: 1, bulk: 'pro', skin: 'k-rookie', desc: '모든 선수' },
+    // 상시 팩: 최저 OVR로 나눈다. OVR이 높을수록 급격히 드물다 (99는 스타 팩 약 1,600개에 한 장) · ICON은 안 나온다
+    { id: 'pro', g: 'shop', name: '프로 팩', n: 5, price: 10000, min: 75, mid: 75, k: 3, noIcon: 1, bulk: 'star', skin: 'k-pro', desc: 'OVR 75+' },
+    { id: 'star', g: 'shop', name: '스타 팩', n: 3, price: 30000, min: 80, mid: 80, k: 2.5, noIcon: 1, bulk: 1, pity: 1, eMul: 2, skin: 'k-plus', desc: 'OVR 80+' },
+    { id: 'super', g: 'shop', name: '슈퍼스타 팩', n: 1, price: 40000, min: 85, mid: 85, k: 2.5, noIcon: 1, bulk: 1, pity: 1, skin: 'k-hl', desc: 'OVR 85+' },
+    { id: 'elite', g: 'shop', name: '엘리트 팩', n: 1, price: 250000, min: 90, mid: 90, k: 2, noIcon: 1, limit: 1, pity: 1, skin: 'k-elite', desc: 'OVR 90+' },
+    { id: 'role', g: 'shop', choose: 'role', name: '라인 팩', n: 3, price: 30000, min: 80, mid: 80, k: 2.5, noIcon: 1, bulk: 1, pity: 1, eMul: 2, skin: 'k-role', desc: 'OVR 80+' },
+    { id: 'league', g: 'shop', choose: 'league', name: '리그 팩', n: 3, price: 30000, min: 80, mid: 80, k: 2.5, noIcon: 1, bulk: 1, pity: 1, eMul: 2, desc: 'OVR 80+' },
+    // 3.0.0부터 상점에서 팔지 않는 팩: 보상 · 이미 받은 팩으로만 연다
+    { id: 'plus', g: 'special', name: '프로 플러스 팩', n: 5, price: 0, mid: 82, k: 3, sure: [80], pity: 1, eMul: 2, skin: 'k-plus', desc: '80+ 1장 확정' },
+    { id: 'highlight', g: 'special', name: '하이라이트 팩', n: 3, price: 0, mid: 84, k: 3, sure: [85], pity: 1, eMul: 2, skin: 'k-hl', desc: '85+ 1장 확정' },
+    { id: 'scout', g: 'special', choose: 'role', scout: 1, name: '스카우트 팩', n: 3, price: 0, min: 80, mid: 86, k: 3, pity: 1, eMul: 2, skin: 'k-scout', desc: '3장 중 1장 선택' },
+    { id: 'mega', g: 'special', name: '메가 팩', n: 12, price: 0, mid: 82, k: 3, sure: [80, 80, 80], pity: 1, eMul: 2, skin: 'k-mega', desc: '80+ 3장 확정' },
+    { id: 'pickup', g: 'pickup', name: '픽업 팩', n: 3, price: 60000, mid: 84, k: 3, sure: [85], limit: 10, pity: 1, eMul: 2, pickup: 25, skin: 'k-pick', noIcon: 1, desc: '85+ 1장 · 픽업 확률 업' },
+    // 기간 팩 (from ~ until: 한국 실제 날짜 · total: 계정당 구매 횟수). 서버 값: supabase/migrations/20270103000000_fz_shop.sql (node tools/fz-shop-sql.js로 만든다)
+    { id: 'xmas26', g: 'time', from: '2026-12-24', until: '2026-12-28', bundle: ['ap26-mix', 'rs27', 'top1000'], prot: 3, name: '크리스마스 특가 패키지', n: 3, price: 30000, total: 1, skin: 'k-xmas', desc: 'AP26 · RS27 · TOP 1000 각 1장 + 강화 보호권 3장' },
+    { id: 'lc22', g: 'time', from: '2026-12-24', until: '2027-01-20', lcOnly: 1, name: 'LC22 팩', n: 3, price: 30000, min: 80, mid: 80, k: 2.5, bulk: 1, pity: 1, eMul: 2, skin: 'k-lc', desc: '2022 시즌 카드 · OVR 80+' },
+    { id: 'lc-scout', g: 'time', from: '2026-12-24', until: '2027-01-20', lcOnly: 1, choose: 'role', scout: 1, name: 'LC22 스카우트 팩', n: 3, price: 50000, min: 80, mid: 86, k: 3, total: 3, pity: 1, eMul: 2, skin: 'k-lc', desc: 'LC22 80+ · 3장 중 1장 선택' },
+    { id: 'lc-worlds', g: 'time', from: '2026-12-24', until: '2027-01-20', lcOnly: 1, name: '2022 월즈 우승 팩', n: 1, price: 60000, total: 3, logo: 'worlds', skin: 'k-lcw', desc: '2022 월즈 우승팀 DRX 6명 중 1장',
+      wt: { 'lc22-deft': 10, 'lc22-beryl': 10, 'lc22-zeka': 20, 'lc22-kingen': 20, 'lc22-pyosik': 20, 'lc22-juhan': 20 } },
+    // 패키지 안에 든 팩 (따로 팔지 않는다)
+    { id: 'ap26-mix', g: 'special', apOnly: 1, name: 'AP26 팩', n: 1, price: 0, apW: { 1: 5, 2: 10, 3: 20, 4: 65 }, skin: 'k-ap', desc: 'AP26 25장 중 1장' },
+    { id: 'top1000', g: 'special', top: 1000, name: 'TOP 1000 팩', n: 1, price: 0, skin: 'k-hl', desc: '모든 카드 OVR 상위 1000장 · 같은 확률' },
     // 코칭스태프 카드: 실제 코치 능력치(밴픽 · 관리 · 전술 · 육성 1~20)와 특성을 그대로 가져온다 · OVR = 30 + 평균 × 3.4 (+헤드 2 · 특성당 1)
     { id: 'staff-start', g: 'staff', staff: 1, name: '스태프 스타터', n: 3, price: 0, mid: 70, k: 3, skin: 'k-staff', desc: '판타지 시작 시 1개 무료 · 코치 3명' },
     { id: 'staff', g: 'staff', staff: 1, name: '스태프 팩', n: 1, price: 8000, mid: 76, k: 3, bulk: 1, skin: 'k-staff' },
@@ -85,8 +99,8 @@ export const Packs: Dict = {
     { id: 'rs-up', g: 'evshop', ev: 'rs27', name: 'RS27 확률업 팩', n: 3, price: 60000, mid: 84, k: 3, sure: [85], rsMul: 9, total: 3, pity: 1, eMul: 2, skin: 'k-rs', desc: '85+ 1장 · RS27 확률 ×9' },
   ],
   GROUPS: [['start', '스타터', '판타지 모드를 시작하면 라인마다 1개씩 무료로 받습니다 (그 라인 현역 선수만)'],
-    ['shop', '상설 팩', '단일 또는 10개 묶음 (10개 값 = 9개 · 루키 · 프로는 윗급 팩 1개 덤)'],
-    ['prem', '고급 팩', '단일만 · 주간 한도 · 천장 집계'],
+    ['time', '기간 팩', '정해진 기간에만 파는 팩'],
+    ['shop', '상시 팩', '최저 OVR이 높을수록 비쌉니다 · 10개 묶음은 9개 값 (루키 · 프로는 윗급 팩 1개 덤)'],
     ['staff', '코칭스태프', '감독 · 코치 카드 — 밴픽 · 선수 관리 · 전술 · 육성 능력치와 특성이 그대로 팀에 적용됩니다'],
     ['mat', '재료 카드', '강화 전용 — 경기에는 못 나갑니다. 등급이 높을수록 강화 게이지가 많이 찹니다 (승리할 때도 1장)'],
     ['admin', '관리자 테스트', '관리자 전용 — 모든 카드(현역 + ICON) OVR 상위 N장 · ICON 전원 안에서 모두 같은 확률'],
@@ -104,6 +118,12 @@ export const Packs: Dict = {
     return { id: `mat-${tier}-${name.toLowerCase()}`, name, role, nation, league: region, mat: tier, ovr: ref }; },
   matOf(id: any) { const m = /^mat-(bronze|silver|gold|dia)-(.+)$/.exec(id || ''); if (!m) return null; const i = this.MAT_P.findIndex((p: any) => p[0].toLowerCase() === m[2]); return i < 0 ? null : this.matCard(m[1], i); },
   CL_W: .25,   // 2군 카드 가중치: 2군이 들어와도 팩 등급 확률이 크게 안 흔들리게
+  LC_JOIN: '2027-01-21',   // LC22가 상시 팩에 섞이기 시작하는 날 (그 전에는 LC22 기간 팩에서만)
+  // 날짜로 정한 픽업 (그 밖의 주는 현역 88+ 중 2명을 자동으로). fix: 카드 1장당 확률 · 천장은 현역 선수만
+  PICKS: [{ from: '2026-12-24', until: '2026-12-30', ids: ['icon-faker', 'ruler'], fix: { 'icon-faker': .005, ruler: .03 } }] as { from: string; until: string; ids: string[]; fix: Record<string, number> }[],
+  kday() { return new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); },   // 한국 실제 날짜
+  open4(pk: Dict) { const t = this.kday(); return (!pk.from || t >= pk.from) && (!pk.until || t <= pk.until); },   // 지금 파는 기간인가
+  pickNow() { const t = this.kday(); return this.PICKS.find((x: Dict) => t >= x.from && t <= x.until) || null; },
   PITY: { e: 120, i: 600, p: 30 },   // ELITE(90+) · ICON 천장 (카드 장수) · 픽업 천장 (픽업 팩 개수)
   coins: 500000, opened: [], sel: { role: 'MID', league: 'LCK', scout: 'MID', 'icon-pick': 'LCK', 'staff-field': 'draft' }, pity: { e: 0, i: 0, p: 0 }, used: { wk: null },
   mk(id: any, extra: any) { let fix = 0; if (!extra && typeof id === 'string' && id.includes(':')) { [id, extra] = id.split(':'); fix = 1; }   // 'role:TOP' = 탑 고정 라인 팩 (보상 팩)
@@ -112,24 +132,28 @@ export const Packs: Dict = {
   FIELD: { draft: '밴픽', manage: '관리', tactic: '전술', develop: '육성' },
   usedN(pk: any) { const w = this.week(); if (this.used.wk !== w) this.used = { wk: w }; return this.used[pk.id] || 0; },
   // 픽업: 주마다 현역 OVR 88+ 중 2명 (주 번호로 고정)
-  pickups() { const w = this.week(); if (this._pk && this._pk.w === w) return this._pk.ids;
+  pickups() { const now = this.pickNow(); if (now) return now.ids; const w = this.week(); if (this._pk && this._pk.w === w) return this._pk.ids;
     const L = this.pool().live.filter((c: any) => c.ovr >= 88).sort((a: any, b: any) => a.id < b.id ? -1 : 1), r = $.Sim.rng('pickup:' + w), ids: any[] = [];
     while (ids.length < 2 && ids.length < L.length) { const c = L[Math.floor(r() * L.length)]; if (!ids.includes(c.id)) ids.push(c.id); }
     this._pk = { w, ids }; return ids; },
   cands(pk: any) {
-    const P = this.pool(), L = pk.staff ? P.staff : pk.iconOnly ? P.icon : pk.rsOnly ? P.rs : pk.live ? P.live : P.all;
-    return L.filter((c: any) => (!pk.role || c.role === pk.role) && (!pk.league || c.league === pk.league) && (!pk.min || c.ovr >= pk.min) && (!pk.only || pk.only.includes(c.id)));
+    const P = this.pool(), L = pk.staff ? P.staff : pk.iconOnly ? P.icon : pk.rsOnly ? P.rs : pk.lcOnly ? P.lc || [] : pk.live ? P.live : P.all, noLc = !pk.lcOnly && !pk.top && this.kday() < this.LC_JOIN;
+    return L.filter((c: Dict) => (!pk.role || c.role === pk.role) && (!pk.league || c.league === pk.league) && (!pk.min || c.ovr >= pk.min) && (!pk.only || pk.only.includes(c.id)) && (!pk.noIcon || !c.icon) && !(noLc && c.lc) && (!pk.wt || pk.wt[c.id]));
   },
   odds(pk: any) {
     if (pk.mat) { const O: any[] = []; Object.entries(pk.mat).forEach(([t, p]: any) => this.MAT_P.forEach((x: string[], i: number) => O.push({ c: this.matCard(t, i), p: p / this.MAT_P.length }))); return O.sort((a: any, b: any) => b.c.ovr - a.c.ovr); }
-    const L = this.cands(pk), up = this.pickups();
+    const now = pk.pickup && !pk.only && !pk.iconOnly ? this.pickNow() : null, fix: Record<string, number> = now ? now.fix : {};   // 확률을 못 박은 픽업 선수
+    const L = this.cands(pk).filter((c: Dict) => !fix[c.id]), up = this.pickups(), F = now ? this.pool().all.filter((c: Dict) => fix[c.id]) : [], rest = 1 - F.reduce((a: number, c: Dict) => a + fix[c.id]!, 0);
+    const byRank = (O: { c: Dict; p: number }[]) => O.sort((a: Dict, b: Dict) => b.c.ovr - a.c.ovr || b.p - a.p);
+    if (pk.apW) { const n: Dict = {}; L.forEach((c: Dict) => { n[c.ap] = (n[c.ap] || 0) + 1; }); return byRank(L.map((c: Dict) => ({ c, p: pk.apW[c.ap] / 100 / n[c.ap] }))); }   // AP26: 순위마다 정한 확률을 나눠 갖는다
+    if (pk.wt) { const t = L.reduce((a: number, c: Dict) => a + pk.wt[c.id], 0) || 1; return byRank(L.map((c: Dict) => ({ c, p: pk.wt[c.id] / t }))); }
     if (pk.flat) return L.map((c: any) => ({ c, p: 1 / L.length }));   // 관리자: 후보 전원 같은 확률
     if (pk.top) { const T = L.filter((c: any) => !c.staff).sort((a: any, b: any) => b.ovr - a.ovr).slice(0, pk.top); return T.map((c: any) => ({ c, p: 1 / T.length })); }
-    const w = L.map((c: any) => (c.icon && !pk.iconOnly ? .1 : 1) * (c.cl ? this.CL_W : 1) * (up.includes(c.id) ? pk.pickup || 3 : 1) * (!c.icon && c.ovr >= 90 ? pk.eMul || 1 : 1) * (c.rs ? pk.rsMul || 1 : 1) / (1 + Math.exp(((pk.field ? 30 + c.st[pk.field] * 3.4 : c.ovr) - pk.mid) / pk.k)));
+    const w = L.map((c: Dict) => (c.icon && !pk.iconOnly ? .1 : 1) * (c.cl ? this.CL_W : 1) * (up.includes(c.id) ? pk.pickup || 1 : 1) * (!c.icon && c.ovr >= 90 ? pk.eMul || 1 : 1) * (c.rs ? pk.rsMul || 1 : 1) / (1 + Math.exp(((pk.field ? 30 + c.st[pk.field] * 3.4 : c.ovr) - pk.mid) / pk.k)));
     const s = w.reduce((a: number, b: number) => a + b, 0) || 1;
-    return L.map((c: any, i: number) => ({ c, p: w[i] / s })).sort((a: any, b: any) => b.c.ovr - a.c.ovr || b.p - a.p);
+    return byRank([...L.map((c: Dict, i: number) => ({ c, p: w[i] / s * rest })), ...F.map((c: Dict) => ({ c, p: fix[c.id]! }))]);
   },
-  tierP(pk: any) { if (pk.mat) return Object.entries(pk.mat).map(([t, p]: any) => ['m-' + t, p]); const o: Dict = {}; this.odds(pk).forEach(({ c, p }: any) => { const t = c.icon ? 'icon' : this.tierOf(c.ovr); o[t] = (o[t] || 0) + p; }); return ['base', 'star', 'elite', 'icon'].filter((t) => o[t] > 0).map((t) => [t, o[t]]); },
+  tierP(pk: Dict) { if (pk.bundle) return []; if (pk.mat) return Object.entries(pk.mat).map(([t, p]: any) => ['m-' + t, p]); const o: Dict = {}; this.odds(pk).forEach(({ c, p }: any) => { const t = c.icon ? 'icon' : this.tierOf(c.ovr); o[t] = (o[t] || 0) + p; }); return ['base', 'star', 'elite', 'icon'].filter((t) => o[t] > 0).map((t) => [t, o[t]]); },
   pct(p: number) { const v = p * 100; return v >= 10 ? v.toFixed(0) + '%' : v >= 1 ? v.toFixed(1) + '%' : v >= .01 ? v.toFixed(2) + '%' : v > 0 ? v.toPrecision(2).replace(/e-(\d+)/, (m, e) => '×10⁻' + e) + '%' : '0%'; },
   tierOf(o: number) { return o >= 90 ? 'elite' : o >= 80 ? 'star' : 'base'; },   // 현역 카드 (ICON은 c.icon으로 따로) · 스타 기준 71 → 80 (스타가 너무 흔했다 — 베타 피드백)
   TIER_KO: { base: '베이스', star: '스타', elite: '엘리트', icon: 'ICON', 'm-bronze': '브론즈', 'm-silver': '실버', 'm-gold': '골드', 'm-dia': '다이아' },
@@ -167,12 +191,13 @@ export const Packs: Dict = {
   //   픽업 팩 30개 동안 픽업 선수가 안 나오면 다음 팩 1장은 픽업 선수
   open(pk: any) {
     if (pk.mat) { const O = this.odds(pk); return Array.from({ length: pk.n }, () => this.draw(O)).sort((a: any, b: any) => b.ovr - a.ovr); }
-    const cards: any[] = [], P = this.PITY, sure = pk.sure || [], up = this.pickups();
+    if (pk.bundle) return pk.bundle.flatMap((id: string) => this.open(this.mk(id))).sort((a: Dict, b: Dict) => b.ovr - a.ovr);   // 패키지: 안에 든 팩을 하나씩
+    const cards: any[] = [], P = this.PITY, sure = pk.sure || [], up = this.pickups().filter((id: string) => !id.startsWith('icon-'));   // 픽업 천장은 현역 선수로
     const forcePick = pk.pickup && this.pity.p >= P.p - 1;
     for (let i = 0; i < pk.n; i++) {
       let q: Dict = { ...pk, min: Math.max(pk.min || 0, sure[i] || 0) };
       if (pk.pity) {
-        if (this.pity.i >= P.i - 1) q = { ...q, iconOnly: 1, min: 0 };
+        if (this.pity.i >= P.i - 1 && (pk.pickup || !pk.noIcon)) q = { ...q, iconOnly: 1, noIcon: 0, min: 0 };
         else if (this.pity.e >= P.e - 1) q.min = 90;
         else if (this.pity.e > P.e * .8) q.eMul = (pk.eMul || 1) + 4 * (this.pity.e - P.e * .8) / (P.e * .2);
       }
@@ -180,7 +205,7 @@ export const Packs: Dict = {
       const O = this.odds(q); let c = this.draw(O);
       if (pk.scout) for (let t = 0; t < 30 && cards.some((x: any) => x.id === c.id && !!x.icon === !!c.icon); t++) c = this.draw(O);   // 3장 중 1장: 같은 카드가 두 번 나오지 않게
       cards.push(c);
-      if (pk.pity) { const el = c.icon || c.ovr >= 90; this.pity.e = el ? 0 : this.pity.e + 1; this.pity.i = c.icon ? 0 : this.pity.i + 1; }
+      if (pk.pity) { const el = c.icon || c.ovr >= 90; this.pity.e = el ? 0 : this.pity.e + 1; if (pk.pickup || !pk.noIcon) this.pity.i = c.icon ? 0 : this.pity.i + 1; }   // ICON 천장은 ICON이 나오는 팩만 센다
     }
     if (pk.pickup) this.pity.p = cards.some((c: any) => up.includes(c.id)) ? 0 : this.pity.p + 1;
     return pk.scout ? cards : cards.sort((a: any, b: any) => b.ovr - a.ovr);
@@ -313,7 +338,8 @@ export const Packs: Dict = {
     const pk = this.mk(id), FZ = Fantasy.on(), adm = Fantasy.admin(); if (!pk) return;
     if (pk.g === 'admin' && !adm) return $.UI.toast('관리자 전용 팩입니다');   // 화면에 안 보여도 구매 단계에서 한 번 더 막는다
     if (pk.limit && this.usedN(pk) >= pk.limit) return;
-    if (pk.total && this.totN(pk) >= pk.total) return $.UI.toast('이벤트 기간 구매 횟수를 다 썼습니다');
+    if (pk.total && this.totN(pk) >= pk.total) return $.UI.toast('구매 횟수를 다 썼습니다');
+    if (FZ && !this.open4(pk)) return $.UI.toast('판매 기간이 아닌 팩입니다');
     if (pk.ev && FZ && !FzEvent.live(pk.ev)) return $.UI.toast('이벤트가 끝난 팩입니다');
     const cost = pk.price * (x === 10 ? 9 : 1);
     if (FZ) { if (!pk.price) return; if (this.coins < cost) return $.UI.toast(`코인이 부족합니다 (🪙 ${(cost - this.coins).toLocaleString()} 더 필요)`); }
@@ -327,6 +353,7 @@ export const Packs: Dict = {
     }
     if (pk.limit) this.used[pk.id] = this.usedN(pk) + 1;
     if (pk.total) this.totAdd(pk);
+    if (FZ && pk.prot) Fantasy.F().prot = (Fantasy.F().prot || 0) + pk.prot;
     if (FZ) FzEvent.hit('pack', x === 10 ? 10 : 1);
     if (!paid) this.coins = FZ ? this.coins - cost : Math.max(0, this.coins - cost) || 500000; PackFX.sfx('open');   // 서버가 이미 뺐으면(paid) 화면 코인도 이미 맞춰져 있다
     const got = (cards: any) => { if (FZ) Fantasy.gain(cards); return cards; };

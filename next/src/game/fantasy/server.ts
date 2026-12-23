@@ -148,9 +148,9 @@ export const FzSrv: Dict = {
   async puzFill(k: string) {
     try {
       const d = await this.call('fz_puz_fill', { p_k: k });
-      if (!d || !d.ok) { if (d && d.msg) $.UI.toast(d.msg); return false; }
-      this.puzApply(d); if (d.coins != null) Wallet.show(this.F(), +d.coins); return true;
-    } catch (e) { $.UI.toast(this.bad(e), 3500); return false; }
+      if (!d || !d.ok) { if (d && d.msg) $.UI.toast(d.msg); return null; }
+      this.puzApply(d); if (d.coins != null) Wallet.show(this.F(), +d.coins); return d;
+    } catch (e) { $.UI.toast(this.bad(e), 3500); return null; }
   },
   async puzClaim(bi: number | 'sp') {
     try {
