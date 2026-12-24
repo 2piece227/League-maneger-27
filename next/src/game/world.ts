@@ -637,7 +637,7 @@ export const Events: Dict = {
     if ($.App.state.unemployed) return;                             // 무직이면 구단 이벤트는 오지 않는다
     if (!this.defs) { this.load(); return; }                     // 이벤트 목록을 아직 못 읽었으면 오늘은 건너뛴다
     const last = ($.App.state.evLast ||= {});
-    const FZ = typeof $.Fantasy !== 'undefined' && $.Fantasy.on(), FZ_OFF = ['player-contract-talk', 'board-checkin', 'rumor-poach'];   // 판타지: 계약 · 이사회 · 영입설 이벤트 없음
+    const FZ = typeof $.Fantasy !== 'undefined' && $.Fantasy.on(), FZ_OFF = ['player-contract-talk', 'board-checkin', 'rumor-poach', 'night-soloq'];   // 판타지: 계약 · 이사회 · 영입설 이벤트 없음
     const ok = this.defs.filter((d: any) => !(FZ && FZ_OFF.includes(d.id)) && (d.cond || []).every((c: string) => this.COND[c](today))
       && (!d.once || !last[d.id]) && (!last[d.id] || $.Fmt.daysBetween(last[d.id], today) >= (d.cooldown || 14)));
     for (const def of ok) {
@@ -647,7 +647,7 @@ export const Events: Dict = {
       last[def.id] = today;
       const f = (s: string) => this.fill(s, ctx);
       Inbox.push({
-        from: { name: f(def.from.name), role: def.from.role }, subject: f(def.subject), body: f(def.body),
+        from: { name: f(def.from.name), role: def.from.role }, subject: f(def.subject), body: f(def.bodies ? [def.body, ...def.bodies][Math.floor(Engine.rnd(def.id + ':b') * (def.bodies.length + 1))] : def.body),
         priority: def.priority || 'normal', link: def.link, required: def.required, ctx, ev: def.id,
         choices: def.choices && def.choices.map((c: any) => ({ ...c, label: f(c.label), arg: c.arg === '$team' ? { team: ctx.tid, on: ctx.on } : c.arg })),
       });
