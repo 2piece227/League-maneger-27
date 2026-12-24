@@ -448,7 +448,7 @@ export const Engine: Dict = {
     academy(m: any) { $.Squad.addGen(JSON.parse(JSON.stringify(m.ctx.acc)), 'academy'); $.Squad.apply(); },
     interview(m: any) { const a = $.Career.apps()[m.ctx.tid]; if (a) { a.status = '면접 예정'; a.on = $.Store.addDays(Clock.today(), 2); } },
     declineJob(m: any) { const a = $.Career.apps()[m.ctx.tid]; if (a) a.status = '거절함'; },
-    takeJob(m: any) { Engine.switchTeam($.Schedule.team(m.ctx.tid)); },
+    takeJob(m: any) { if ($.App.state.fantasy) return; Engine.switchTeam($.Schedule.team(m.ctx.tid)); },
   },
 
   switchTeam(t: any) {
@@ -934,6 +934,7 @@ Engine.on((today: string) => {
 
 Engine.on((today: string) => {
   // 이력서: 서류 결과 → 면접 → 최종 제안. 지원 사실이 현 구단에 알려질 수도 있다.
+  if ($.App.state.fantasy) { if (Object.keys($.App.state.applications || {}).length) $.App.state.applications = {}; return; }   // 판타지: 카드 구단이라 이직이 없다 (수락하면 구단이 바뀌던 것)
   const apps = $.App.state.applications || {};
   const P: Dict = { hi: .8, mid: .5, lo: .2, no: .03 };
   Object.entries(apps).forEach(([tid, a]: any) => {

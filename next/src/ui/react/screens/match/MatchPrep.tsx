@@ -81,7 +81,7 @@ export function Opponent({ match }: { match: Game }) {
             <li>가장 강한 라인: <b>{G.ROLE_KO[best[0]]}</b>{` (숙련 15+ 챔피언 ${best[1]}개)`}</li>
             <li>상대적으로 약한 라인: <b>{G.ROLE_KO[weak[0]]}</b></li>
             <li>시그니처 보유: <b>{o.players.reduce((s: number, p: Game) => s + Mastery.signatures(p.id).length, 0) + '개'}</b></li>
-            <li>최근 폼 <FormDots form={match.form(o.id)} /></li>
+            <li>최근 폼 {match.form(o.id).length ? <FormDots form={match.form(o.id)} /> : <span className="cr-dim">치른 경기 없음</span>}</li>
             {soloq.length > 0 && <li>{`솔랭 100위 내 ${soloq.length}명 (최고 ${soloq[0].rank}위 ${soloq[0].name})`}</li>}
           </ul>
         </div>

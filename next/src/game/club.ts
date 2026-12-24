@@ -333,7 +333,7 @@ export const Board: Dict = {
   },
   // 계약 만료가 다가오면 감독 자리가 빈 · 찾는 팀이 먼저 면접을 제안해 온다 (평판이 맞는 팀만, 며칠에 한 번)
   offersIn(today: any) {
-    const A = $.Career.apps(), m = $.App.state.manager; if (!m) return;
+    const A = $.Career.apps(), m = $.App.state.manager; if (!m || $.App.state.fantasy) return;
     $.App.db.teams.filter((t) => t.id !== $.App.state.teamId && $.Manager.canApply($.Manager.jobStatus(t, today)) && ['hi', 'mid'].includes($.Manager.chance(m, t)[1]) && !A[t.id]).forEach((t) => {
       if ($.G.rand(($.App.state.seed || '') + t.id + today, 'mgrOffer') > .04) return;
       A[t.id] = { status: '면접 제안', date: today, offer: true };
