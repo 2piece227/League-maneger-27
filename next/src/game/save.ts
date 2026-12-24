@@ -97,7 +97,7 @@ export const BigStore: Dict = {
       }
     } catch (e: any) { console.warn('[save] IndexedDB를 쓸 수 없어 localStorage에 저장합니다', e); this.ok = false; }
   },
-  put(k: string, v: string) { return new Promise((res: any) => { try { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); try { if (tx.commit) tx.commit(); } catch (e: any) {} /* 바로 확정: 페이지가 닫히는 순간(새로고침)의 저장이 확정 전에 끊겨 며칠 전으로 돌아가던 문제 */ tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => { console.warn('[save] IndexedDB 저장 실패', tx.error); res(false); }; } catch (e: any) { console.warn(e); res(false); } }); },
+  put(k: string, v: string) { return new Promise((res: any) => { try { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); try { if (tx.commit) tx.commit(); } catch {} /* 바로 확정: 페이지가 닫히는 순간(새로고침)의 저장이 확정 전에 끊겨 며칠 전으로 돌아가던 문제 */ tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => { console.warn('[save] IndexedDB 저장 실패', tx.error); res(false); }; } catch (e: any) { console.warn(e); res(false); } }); },
   del(k: string) { try { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); } catch (e: any) {} },
 };
 

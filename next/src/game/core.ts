@@ -1174,7 +1174,8 @@ export const Stats: Dict = {
   // 핵심 아이템 5개 + 신발: 기록이 20판 미만이면 정리해 둔 빌드 → 실제 기록 → 비슷한 챔피언 기록으로 빈칸을 채운다
   full(c: string, role: string, x: Dict | null, legend: Dict[], boots: Dict) {
     const g = x && x.roles && x.roles[role] ? x.roles[role].g : 0, T = !legacyYear() && g < 20 ? this.made[c + '@' + role] || this.made[c] : null, own = new Set(legend.map((i: Dict) => i.n));
-    let L = legend.slice(0, 5);
+    // 실제 기록에는 경기마다 다르게 간 아이템이 섞여 있다: 함께 살 수 없는 것끼리는 더 많이 간 쪽만 (영겁의 지팡이는 실제로 함께 간다). 레거시는 그해 규칙이 달라 그대로 둔다
+    let L: Dict[] = []; for (const i of legend) { if (L.length >= 5) break; if (legacyYear() || i.n === 'Rod of Ages' || !this.clash(i.n, L.filter((o: Dict) => o.n !== 'Rod of Ages'))) L.push(i); }
     if (T) { L = T.slice(1).map((n: string) => this.it(n)).filter(Boolean); boots = this.it(T[0]) || boots; }
     else if (role !== 'SUP' && g < 10) L = L.filter((i: Dict) => !this.ALLY.includes(i.n));
     const more: string[] = [...own, ...this.kin(c, role)];

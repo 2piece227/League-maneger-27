@@ -98,7 +98,7 @@ export function PracticeSlot({ p, onChange }: { p: Game; onChange: () => void })
   return (
     <button className="pc2-slot" data-pick={p.id} onClick={pick}><img src={c.icon} alt="" />
       <div><b>{c.name + ' '}<i className={Mastery.tier(I.m)}>{I.m}</i></b><div className="pc2-prog"><i style={{ width: Math.round(I.next * 100) + '%' }} /></div>
-        <small>{x.from >= Clock.today() ? '내일부터 연습' : I.m >= MasteryModel.MAX ? '최고 숙련도' : `다음 단계까지 약 ${I.days}일${Practice.focus(p.id) ? ' · 집중 연습' : ''}`}</small></div></button>
+        <small>{x.from >= Clock.today() ? '내일부터 연습' : I.m >= MasteryModel.MAX ? '최고 숙련도' : I.days == null ? '처음 배우는 중' : `다음 단계까지 약 ${I.days}일${Practice.focus(p.id) ? ' · 집중 연습' : ''}`}</small></div></button>
   );
 }
 

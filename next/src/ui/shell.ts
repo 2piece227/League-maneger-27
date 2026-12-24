@@ -573,14 +573,14 @@ const Hotkeys: Dict = {
   // 습관처럼 두 번 누를 때: 첫 번째에 열린 창이 두 번째(바깥 바탕)에 바로 닫히거나, 첫 번째에 닫힌 창 뒤의 단추가 눌리지 않게
   dbl() {
     const WIN = '[class*="-back"], [class*="-stage"], [class*="-ov"]';
-    let last: any = null, at = 0, win = false;
-    window.addEventListener('click', (e: any) => {
-      if (!e.isTrusted) return;
-      const t = e.target, now = e.timeStamp, quick = last && t !== last && now - at < 400;
+    let last: Element | null = null, at = 0, win = false;
+    window.addEventListener('click', (e) => {
+      const t = e.target; if (!e.isTrusted || !(t instanceof Element)) return;
+      const now = e.timeStamp, quick = !!last && t !== last && now - at < 400;
       const r = quick && t instanceof HTMLElement && getComputedStyle(t).position === 'fixed' ? t.getBoundingClientRect() : null;
       const onBack = !!r && r.width >= innerWidth * .9 && r.height >= innerHeight * .8 && !t.contains(last);
-      const behind = quick && win && !last.isConnected && e.detail >= 2 && !t.closest(WIN);
-      last = t; at = now; win = !!(t.closest && t.closest(WIN));
+      const behind = quick && win && !last!.isConnected && e.detail >= 2 && !t.closest(WIN);
+      last = t; at = now; win = !!t.closest(WIN);
       if (onBack || behind) { e.stopImmediatePropagation(); e.preventDefault(); }
     }, true);
   },
