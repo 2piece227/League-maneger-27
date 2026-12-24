@@ -2,12 +2,14 @@
 import { Fragment, useEffect, useRef } from 'react';
 import { cx, Face, Img, LinkText, OldHtml, Ovr, RoleIcon, TeamLogo } from '../../common';
 import { useGame, useRedraw, type Game } from '../../game';
+import { snow } from '../../../xmas';
 
 /** 홈: 왼쪽 메시지, 오른쪽 카드들 */
 export function HomePage({ portal, d }: { portal: Game; d: Game }) {
   const { App, BoardMeet, Fmt } = useGame(), out = App.state.unemployed;
   return (
     <div className="portal">
+      <div className="xm-home" ref={el => snow(el, 36)} />
       {BoardMeet.pending() && <MeetingCall />}
       {out && <div className="card un-banner"><b>무직 — 구직 중</b><span>{`${Fmt.dayLabel(out.since)} 해임. 커리어 › 다른 팀 보기에서 이력서를 낼 수 있습니다.`}</span><a className="btn-primary" href="#career-other-teams">다른 팀 보기</a></div>}
       <Messages portal={portal} />

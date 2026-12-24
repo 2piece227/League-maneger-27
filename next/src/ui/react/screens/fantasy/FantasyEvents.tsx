@@ -3,8 +3,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useGame, type Game } from '../../game';
 import { Coins, cx } from '../../common';
 import { Card, PackArt, TierOdds } from './FantasyCard';
+import { xmasTeaser } from '../../../xmas';
 
-export const EventHead = ({ title, desc }: { title: string; desc: string }) => <div className="card pk-head"><div><h2>{title + ' '}<small>이벤트</small></h2><p><Coins text={desc} /></p></div></div>;
+export const EventHead = ({ title, desc }: { title: string; desc: string }) => <><div className="card pk-head"><div><h2>{title + ' '}<small>이벤트</small></h2><p><Coins text={desc} /></p></div></div><XmasSoon /></>;
+function XmasSoon() { const t = xmasTeaser(); return t && <div className="card xm-soon"><img src="assets/img/xmas/santa-hat.svg" alt="" /><div><small>COMING SOON</small><b>{t}</b></div></div>; }
 export const mmdd = (d: string) => d.slice(5).replace('-', '.');
 /** 1초마다 다시 그린다 */
 export function useTick(): void { const [, set] = useState(0); useEffect(() => { const t = setInterval(() => set(n => n + 1), 1000); return () => clearInterval(t); }, []); }

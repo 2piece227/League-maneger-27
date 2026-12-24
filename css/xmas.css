@@ -1,0 +1,53 @@
+/* 크리스마스 꾸미기: <html class="xmas">일 때만 (next/src/ui/xmas.ts가 기간을 정한다) */
+.xm-snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.xm-snow i { position: absolute; top: 0; border-radius: 50%; background: radial-gradient(circle, #fff 35%, rgba(255, 255, 255, .25) 70%, transparent); animation: xmFall 14s linear infinite; }
+@keyframes xmFall { 0% { transform: translate3d(0, -12px, 0); } 50% { transform: translate3d(var(--x), 50vh, 0); } 100% { transform: translate3d(0, 102vh, 0); } }
+html:not(.xmas) .xm-snow { display: none; }
+/* 홈: 내용 위에 옅게 (누르기를 막지 않는다. 창 · 안내보다는 아래) */
+.xm-home { position: fixed; inset: 0; z-index: 5; opacity: .6; pointer-events: none; }
+
+/* 타이틀: 전구 줄 · 붉은 톤 · 산타 모자 */
+.xmas #screen-title.tt { --c1: #ffd98a; --c2: #e0323c; --edge: rgba(255, 217, 138, .2); }
+.xmas #screen-title.tt .title-bg { background: linear-gradient(180deg, #1a0a12, #06120d); }
+.xmas #screen-title.tt .ceremony::after { background:
+  radial-gradient(ellipse 75% 55% at 50% 38%, rgba(214, 34, 48, .3), transparent 70%),
+  radial-gradient(ellipse 90% 45% at 50% 100%, rgba(18, 120, 74, .38), transparent 70%),
+  linear-gradient(180deg, rgba(22, 5, 10, .55) 0%, rgba(8, 6, 12, .12) 32%, rgba(4, 12, 10, .3) 62%, rgba(3, 9, 8, .92) 100%); }
+.xmas #screen-title.tt .logo-main { position: relative; display: inline-block; filter: drop-shadow(0 6px 30px rgba(224, 50, 60, .45)); }
+.xmas #screen-title.tt .logo-main span { background: linear-gradient(180deg, #fff3cf 0%, #ffd98a 45%, #d99a3a 100%); -webkit-background-clip: text; background-clip: text; }
+.xmas #screen-title.tt .logo-main::before { content: ""; position: absolute; left: -.34em; top: -.24em; width: .86em; height: .65em; background: url(../assets/img/xmas/santa-hat.svg) center / contain no-repeat; transform: scaleX(-1) rotate(20deg); }
+.xmas #screen-title.tt .logo-sub { color: rgba(255, 226, 170, .85); }
+.xmas #screen-title.tt .logo-sub::before, .xmas #screen-title.tt .logo-sub::after { background: linear-gradient(90deg, transparent, rgba(255, 217, 138, .7)); }
+.xm-wish { margin-top: 12px; font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 19px; letter-spacing: .04em; color: #ffe7b8; text-shadow: 0 2px 14px rgba(224, 50, 60, .8); }
+html:not(.xmas) .xm-wish, html:not(.xmas) .xm-lights { display: none; }
+.xmas #screen-title.tt .t2-mode.fz { border-top-color: #ffd98a; }
+.xmas #screen-title.tt .t2-mode.legacy { border-top-color: #2fae72; }
+.xmas #screen-title.tt .t2-mb button.pri { background: linear-gradient(100deg, #c8222e, #ef4a4f); border-color: rgba(255, 170, 160, .5); color: #fff; box-shadow: 0 8px 22px rgba(214, 34, 48, .35); }
+.xmas #screen-title.tt .t2-mb button:hover:not(:disabled):not(.pri), .xmas #screen-title.tt .t2-mode.fz .t2-mb button:hover:not(:disabled) { border-color: #ffd98a; background: rgba(255, 217, 138, .12); }
+.xmas #screen-title.tt .t2-resume { background: linear-gradient(100deg, rgba(200, 34, 46, .42), rgba(8, 14, 20, .8) 70%); }
+.xmas #screen-title.tt .t2-vbox .t2-vote { background: linear-gradient(100deg, rgba(24, 120, 76, .4), rgba(8, 14, 20, .75) 65%); }
+.xm-lights { position: absolute; left: 0; right: 0; top: 0; height: 26px; pointer-events: none; background: radial-gradient(ellipse 60px 15px at 50% 0, transparent 92%, rgba(210, 225, 215, .35) 94%, transparent 100%) 0 0 / 120px 16px repeat-x; }
+.xm-lights::before, .xm-lights::after { content: ""; position: absolute; inset: 0; animation: xmGlow 1.8s ease-in-out infinite alternate; }
+.xm-lights::before { background: radial-gradient(circle at 60px 16px, #ff5a5a 0 3.5px, rgba(255, 90, 90, .35) 5px, transparent 11px) 0 0 / 240px 28px repeat-x, radial-gradient(circle at 180px 16px, #5fe08f 0 3.5px, rgba(95, 224, 143, .35) 5px, transparent 11px) 0 0 / 240px 28px repeat-x; }
+.xm-lights::after { background: radial-gradient(circle at 12px 11px, #ffd76a 0 3.5px, rgba(255, 215, 106, .35) 5px, transparent 11px) 14px 0 / 120px 28px repeat-x, radial-gradient(circle at 80px 11px, #7cc8ff 0 3.5px, rgba(124, 200, 255, .35) 5px, transparent 11px) 14px 0 / 120px 28px repeat-x; animation-direction: alternate-reverse; }
+@keyframes xmGlow { from { opacity: .45; } to { opacity: 1; } }
+
+/* 선수 · 코치 프로필: 사진 모서리에 산타 모자 */
+.xmas .pp-photo-wrap::before, .xmas .ip-front::before { content: ""; position: absolute; z-index: 3; pointer-events: none; background: url(../assets/img/xmas/santa-hat.svg) center / contain no-repeat; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45)); transform: scaleX(-1) rotate(24deg); }
+.xmas .pp-photo-wrap::before { left: -22px; top: -22px; width: 76px; height: 57px; }
+.xmas .ip-front::before { left: calc(50% + var(--hx, 72px)); top: -34px; width: 104px; height: 78px; transform: rotate(24deg); }   /* 카드는 왼쪽 위에 OVR이 있어 오른쪽 모서리에 */
+
+/* 이벤트 예고 */
+.xm-soon { position: relative; margin: 12px 0; display: flex; align-items: center; gap: 14px; overflow: hidden; padding: 16px 18px; border: 1px solid rgba(255, 217, 138, .4); background: linear-gradient(100deg, #7c1420, #a51f2b 45%, #12573a); color: #fff; }
+.xm-soon img { width: 52px; flex: none; }
+.xm-soon b { display: block; font-size: 18px; } .xm-soon small { color: #ffe2ae; font-weight: 700; letter-spacing: .12em; }
+@media (max-width: 900px) {
+  .xmas .pp-photo-wrap::before { left: -14px; top: -15px; width: 56px; height: 42px; }
+  .xmas .ip-front::before { --hx: 56px; top: -24px; width: 78px; height: 58px; }
+  .xm-wish { font-size: 16px; margin-top: 9px; }
+  .xm-snow i:nth-child(3n) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .xm-snow { display: none; } .xm-lights::before, .xm-lights::after { animation: none; } }
+/* 인트로 건너뛰기 단추 (항상) */
+button.intro-skip { z-index: 2; padding: 9px 16px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .28); background: rgba(6, 7, 11, .55); color: rgba(255, 255, 255, .85); font-size: 13px; letter-spacing: .04em; cursor: pointer; }
+button.intro-skip:hover { border-color: #fff; color: #fff; } #screen-intro.out .intro-skip { opacity: 0; }

@@ -11,7 +11,7 @@ export function LegacyYears({ onStart, onClose }: { onStart: (year: number) => v
       {SCENARIOS.map((s, i) => <div key={s.photo} className={cx(i === at && 'on', !s.open && 'shut')} style={{ backgroundImage: `url('assets/ceremony/${s.photo}.webp')` }} />)}
     </div>
     <div className="lgy" role="dialog" aria-modal="true" aria-label="레거시 모드 시즌 선택">
-      <header><button className="lgy-back" onClick={onClose}>← 메인 화면</button><b>레거시 모드 <em>BETA</em></b></header>
+      <header><button className="lgy-back" onClick={onClose}>← 메인 화면</button><b>레거시 모드</b></header>
       <div className="lgy-info" key={at} aria-live="polite">
         {now.open ? <>
           <h2>{now.year}</h2>

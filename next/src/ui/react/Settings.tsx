@@ -6,7 +6,7 @@ import { LoginButtons } from './common';
 import { Row, Section, Segments, Switch } from './parts';
 
 export interface SettingsOptions { career?: number; toTitle?: () => void; redraw?: () => void }
-interface Props { game: Globals; settings: { simSpeed: string; volume: number }; options: SettingsOptions }
+interface Props { game: Globals; settings: { simSpeed: string; volume: number; skipIntro?: boolean }; options: SettingsOptions }
 
 export function Settings({ game, settings, options }: Props) {
   const career = !!options.career;
@@ -56,6 +56,8 @@ function Play({ game, settings, career }: { game: Globals; settings: Props['sett
   const [speed, setSpeed] = useState(settings.simSpeed);
   const [autoRenew, setAutoRenew] = useState(App.state.sxAuto !== false);
   const pickSpeed = (v: string) => { settings.simSpeed = v; Store.save(settings); setSpeed(v); };
+  const [skip, setSkip] = useState(!!settings.skipIntro);
+  const toggleSkip = (on: boolean) => { settings.skipIntro = on; Store.save(settings); setSkip(on); };
   const toggleRenew = (on: boolean) => {
     App.state.sxAuto = on; setAutoRenew(on);
     UI.toast(on ? '코치 계약 자동 연장 켜짐' : '코치 계약 자동 연장 꺼짐 — 재계약하지 않은 코치는 계약이 끝나면 떠나요');
@@ -65,6 +67,7 @@ function Play({ game, settings, career }: { game: Globals; settings: Props['sett
       <Row icon="⏱" title="기본 시뮬레이션 속도" sub="경기 화면에서도 언제든 바꿀 수 있어요">
         <Segments name="speed" value={speed} items={[['slow', '느리게'], ['normal', '보통'], ['fast', '빠르게']]} onPick={pickSpeed} />
       </Row>
+      <Row icon="⏩" title="인트로 건너뛰기" sub="켜 두면 게임을 열 때 영상 없이 바로 메인 화면이 나와요"><Switch id="su-skip" on={skip} onChange={toggleSkip} /></Row>
       {career && (
         <Row icon="🤝" title="코치 계약 자동 연장" sub="켜 두면 재계약을 정하지 않은 코치는 사무국이 1년 연장해요. 끄면 계약이 끝나는 날 팀을 떠나요">
           <Switch id="su-sxauto" on={autoRenew} onChange={toggleRenew} />

@@ -4,6 +4,7 @@ import type { Player, Team } from '../types/game';
 import { legacyAllowed, legacyYear, scenario, switchData } from '../legacy/mode';
 import { mountPlayTime, openLegacyYears } from './react';
 import type { Dict } from '../engine/types';
+import { snow, xmasOn } from './xmas';
 import type { Env } from '../core/env';
 let $ = {} as Env;
 export const ENV = ['$', '$$', 'App', 'Avatar', 'BANNED_NAMES', 'BoardMeet', 'Clock', 'Cond', 'Draft', 'Fame', 'Fantasy', 'Fmt', 'G', 'Game', 'LMHash', 'LMOnline', 'Live', 'Locker', 'Manager', 'MatchLock', 'Play', 'Ranking', 'Roster', 'Router', 'SaveSystem', 'Screens', 'SetUI', 'Sim', 'Store', 'Traits', 'Tutorial', 'UI', 'Updates', 'Vote', 'nameBanned'] as const;
@@ -12,7 +13,7 @@ export function link(env: Env) { $ = env; }
 // ---------- js/screens/intro.js ----------
 export function install1() {
 // 인트로: 스튜디오 영상(TRIP1EC0DE, 약 7초) → 한 줄 고지(잠깐 떴다 사라짐) → 메인 타이틀
-//   소리: 브라우저가 소리 있는 자동 재생을 막으면 소리 없이 재생한다 (첫 방문 등). 영상은 끝까지 보고(건너뛰기 없음), 고지 화면은 누르면 바로 넘어간다
+//   소리: 브라우저가 소리 있는 자동 재생을 막으면 소리 없이 재생한다 (첫 방문 등). 누르거나 키를 누르면 영상 → 고지 → 타이틀로 바로 넘어간다 (오른쪽 아래 건너뛰기 단추). 설정 › 인트로 건너뛰기를 켜면 처음부터 타이틀
 //   고지 전문은 예전처럼 길게 띄우지 않고 요약만 잠깐 (Riot 정책 문구 영어 원문은 화면 아래 바닥글에 늘 있다)
 $.Screens.intro = {
   NOTE_MS: 2600,     // 고지가 떠 있는 시간
@@ -46,7 +47,7 @@ $.Screens.intro = {
     try { this.vid.pause(); } catch (e: any) {}
   },
 
-  next() { if (this.phase === 'note') this.finish(); },   // 영상은 건너뛸 수 없고, 그다음 고지 화면만 눌러서 넘긴다
+  next() { if (this.phase === 'video') this.note(); else if (this.phase === 'note') this.finish(); },
 
   note() {
     if (this.phase !== 'video') return;
@@ -308,17 +309,25 @@ export function install3() {
     box.querySelector('.t2-resume').onclick = () => $.SaveSystem.load(slot);
   };
   // 모드 카드 (들어올 때마다 다시: 저장 수 · 판타지 진행 여부가 바뀐다)
+  // 크리스마스 기간: 눈 · 전구 · 인사말 (css/xmas.css)
+  T.xmas = function () {
+    if (!xmasOn() || $.$('.xm-lights', this.el)) return;
+    snow($.$('.title-bg', this.el), 70);
+    $.$('.title-bg', this.el).insertAdjacentHTML('beforeend', '<div class="xm-lights"></div>');
+    $.$('.logo-sub', this.el).insertAdjacentHTML('afterend', '<div class="xm-wish">Merry Christmas</div>');
+  };
   T.modes = function () {
+    this.xmas();
     const box = $.$('.t2-modes', this.el); if (!box) return;
     const C = $.SaveSystem.careers(), lg = C.filter((c: any) => $.SaveSystem.isLegacy(c.last.d)).length, n = C.length - lg, F = (window as any).LM_BETA && typeof $.Fantasy !== 'undefined' ? $.SaveSystem.fantasy() : null; let setup = false; try { setup = !!localStorage.getItem('lm27.fzSetup'); } catch (e: any) {}
     box.innerHTML = `<div class="t2-mode">
         <div class="t2-mh"><b>커리어</b><span>실제 2026 시즌 일정 위에서 한 팀의 감독으로</span></div>
         <div class="t2-mb"><button data-m="new" class="${n ? '' : 'pri'}">새 커리어</button><button data-m="load"${n ? '' : ' disabled'}>불러오기${n ? ` <small>${n}</small>` : ''}</button></div>
       </div>${(window as any).LM_BETA && typeof $.Fantasy !== 'undefined' ? `<div class="t2-mode fz">
-        <div class="t2-mh"><b>판타지 <em>BETA</em></b><span>팀을 고르면 선수는 전원 FA — 팩으로 로스터를 채웁니다 · 저장 1칸</span></div>
+        <div class="t2-mh"><b>판타지</b><span>팀을 고르면 선수는 전원 FA — 팩으로 로스터를 채웁니다 · 저장 1칸</span></div>
         <div class="t2-mb">${F ? `<button data-m="fz-go">이어하기</button><button data-m="fz-new">새로 시작</button>` : `<button data-m="fz-start">${setup ? '창단 이어서' : '시작하기'}</button>`}</div>
       </div>` : ''}${legacyAllowed() ? `<div class="t2-mode legacy">
-        <div class="t2-mh"><b>레거시 모드 <em>BETA</em></b><span>지난 시즌으로 돌아가 실제 선수 · 실제 일정으로 시작하는 커리어</span></div>
+        <div class="t2-mh"><b>레거시 모드</b><span>지난 시즌으로 돌아가 실제 선수 · 실제 일정으로 시작하는 커리어</span></div>
         <div class="t2-mb"><button data-m="lg-new">시즌 선택</button><button data-m="lg-load"${lg ? '' : ' disabled'}>불러오기${lg ? ` <small>${lg}</small>` : ''}</button></div>
       </div>` : ''}`;
   };
