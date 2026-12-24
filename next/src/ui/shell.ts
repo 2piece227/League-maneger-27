@@ -482,6 +482,8 @@ const Nav: Dict = {
     if (lock) { sub.innerHTML = MatchLock.bar(route); sub.hidden = false; }
     else if (tab.group) { sub.innerHTML = tab.group.map(([r, l]: any) => `<a href="#${r}" class="${r === seg ? 'on' : ''}">${l}</a>`).join(''); sub.hidden = false; }
     else { sub.innerHTML = ''; sub.hidden = true; }
+    // 휴대폰: 옆으로 밀리는 메뉴에서 지금 고른 칸이 화면 밖에 있으면 보이는 자리로 (코치 · 은퇴 선수 · 다른 팀 보기 등)
+    const now = sub.querySelector('a.on'); if (now && sub.scrollWidth > sub.clientWidth) sub.scrollLeft = now.offsetLeft - (sub.clientWidth - now.offsetWidth) / 2; else sub.scrollLeft = 0;
 
     $.$('#nav-back').disabled = !$.Router.canBack();
     $.$('#nav-fwd').disabled = !$.Router.canForward();

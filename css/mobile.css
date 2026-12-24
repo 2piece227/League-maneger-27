@@ -209,3 +209,16 @@
   .bm, .bm.bm-full, .bm .bm-body, .bm .bm-room { display: flex; flex-direction: column; } .bm > *, .bm-body > *, .bm-room > * { flex: none; }
   .bm:not(.bm-full) { height: auto; } .bm .bm-log { min-height: 180px; max-height: 36vh; } .bm-hd > div:nth-child(2) { flex: 1; min-width: 0; }
 }
+/* 휴대폰 표: 얼굴 아래로 이름이 내려가 줄이 두 배로 높아지던 것 — 이름 칸은 얼굴 옆에 둔다 */
+@media (max-width: 760px) {
+  .rs-table td:not(.num) > :is(.pl-cell, .fx-team, .ms-c, .sq-most, .cv-p, .sq-acts) { flex-wrap: nowrap; }
+  .rs-table td > :is(.fx-team, .ms-c), .rs-table td > .cv-p b, .rs-table td button { white-space: nowrap; }
+  .rs-table td:has(> :is(.fx-team, .ms-c, .cv-p, .sq-most, .sq-acts, button)):not(.num):not(:first-child) { min-width: 0; max-width: none; }
+  .rs-table td:has(> .pl-cell):not(.num) { min-width: 132px; max-width: 190px; }
+  .rs-table td.sq-acts:not(.num) { white-space: nowrap; max-width: none; }
+  .rs-table td:has(> .sq-name):not(.num) { min-width: 140px; }
+  .rs-table td .team-badge { flex: none; overflow: hidden; }
+  /* 뉴스 큰 기사: 그림 옆 좁은 칸에 본문이 길게 갇히던 것 — 그림 아래로, 본문은 몇 줄만 (누르면 전체) */
+  .nw-card.hero:not(.nw-aw-card) { flex-direction: column; padding: 16px; }
+  .nw-card.hero .nw-txt p { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+}

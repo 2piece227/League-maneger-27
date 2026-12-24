@@ -43,7 +43,7 @@
 .ct-bar i.ok { background: #3fbf7f; }
 .ct-btn { padding: 4px 10px; font-size: 12px; white-space: nowrap; }
 .ct-table tbody tr, .rc-table tbody tr { cursor: pointer; }
-.neg { display: flex; flex-direction: column; gap: 10px; min-width: min(420px, 80vw); }
+div.neg { display: flex; flex-direction: column; gap: 10px; min-width: min(420px, 80vw); }
 .neg-row { display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #1b2438; }
 .neg-row span { color: var(--muted); }
 

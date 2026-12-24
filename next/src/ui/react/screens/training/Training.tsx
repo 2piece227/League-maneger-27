@@ -67,16 +67,16 @@ function AutoButton({ on, onClick }: { on: boolean; onClick: () => void }) {
 
 // ---------- 개인 훈련 ----------
 export function PersonalTraining({ training }: { training: Game }) {
-  const { App, Roster, UI } = useGame(), redraw = useRedraw(), auto = training.plan().auto, goals = App.state.individual;
+  const { Roster, UI } = useGame(), redraw = useRedraw(), auto = training.plan().auto;
   const toggleAuto = () => { const S = training.plan(); S.auto = !S.auto; if (S.auto) { S.preset = null; S.touched = false; training.plan(); training.autoInd(); } redraw(); };
-  const set = (id: string, k: 'focus' | 'int', v: string) => { const S = training.plan(); if (S.auto) { S.auto = false; UI.toast('직접 바꿔서 코치 맡기기를 껐습니다'); } goals[id][k] = v; redraw(); };
+  const set = (p: Game, k: 'focus' | 'int', v: string) => { const S = training.plan(); if (S.auto) { S.auto = false; UI.toast('직접 바꿔서 코치 맡기기를 껐습니다'); } training.goal(p)[k] = v; redraw(); };
   return (
     <div className="cr-page pc2">
       <div className="card tr2-head"><div><h2>개인 훈련</h2><span>집중 분야 · 강도 · 연습 챔피언을 선수마다 정합니다. 연습 챔피언은 바꿀 때까지 계속 솔랭에서 연습합니다.</span></div><AutoButton on={auto} onClick={toggleAuto} /></div>
       {auto && <p className="pc2-auto">코치가 매주 월요일 선수별로 가장 약한 분야를 집중 훈련하고 컨디션에 맞춰 강도를 정합니다. 연습 챔피언은 직접 정할 수 있습니다.</p>}
       <div className="pc2-cards">{Roster.team().players.filter((p: Game) => p.role !== 'COACH').map((p: Game) => {
         const cur = training.goal(p), cond = Roster.status(p).condition;
-        const picks = (k: 'focus' | 'int', items: [string, string][]) => items.map(([v, label]) => <button key={v} data-k={k} data-v={v} className={cur[k] === v ? 'on' : ''} onClick={() => set(p.id, k, v)}>{label}</button>);
+        const picks = (k: 'focus' | 'int', items: [string, string][]) => items.map(([v, label]) => <button key={v} data-k={k} data-v={v} className={cur[k] === v ? 'on' : ''} onClick={() => set(p, k, v)}>{label}</button>);
         return (
           <div key={p.id} className="card pc2-card" data-id={p.id}>
             <div className="pc2-who"><Face p={p} /><div><b><Ovr p={p} />{p.name}</b><span><RoleIcon role={p.role} /><AwayTag p={p} /></span></div><div className="pc2-cond"><small>컨디션</small><b className={cond < 40 ? 'neg' : ''}>{cond}</b></div></div>
