@@ -492,8 +492,8 @@ const Nav: Dict = {
     const body = $.$('#game-body');
     body.scrollTop = 0;
     // 무직이면 구단 운영 화면(선수단 · 훈련 · 구단)은 볼 수 없다
-    if ($.App.state.unemployed && ['roster', 'training', 'club'].includes(menu.id)) {
-      body.innerHTML = `<div class="cr-page"><div class="card fx-empty"><b>무직 — 맡은 구단이 없습니다</b><span>${menu.label} 화면은 새 팀에 부임하면 다시 열립니다.</span><a class="btn-primary" href="#career-other-teams">다른 팀 보기</a></div></div>`;
+    if ($.App.state.unemployed && (['roster', 'training', 'club'].includes(menu.id) || view === 'match-next')) {
+      body.innerHTML = `<div class="cr-page"><div class="card fx-empty"><b>무직 — 맡은 구단이 없습니다</b><span>${view === 'match-next' ? '경기 준비' : menu.label} 화면은 새 팀에 부임하면 다시 열립니다.</span><a class="btn-primary" href="#career-other-teams">다른 팀 보기</a></div></div>`;
       return;
     }
     // 화면마다 새 자리에 그린다: 자료를 읽고 늦게 그리는 화면(메타 등)이 그 사이 바뀐 화면(경기 중 밴픽)을 덮어써

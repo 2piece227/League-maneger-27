@@ -193,10 +193,10 @@ export function RetiredPage({ view }: { view: Game }) {
         <span className="ch-count">{list.length + '명'}</span>
       </div>
       <div className="card rs-table-wrap" style={{ padding: 0 }}><table className="rs-table rt-table"><thead><tr><th>선수</th><th>마지막 팀</th><th>포지션</th><th className="num">은퇴 나이</th><th className="num">OVR</th><th>은퇴</th><th className="num">우승</th></tr></thead>
-        <tbody key={JSON.stringify(f)}>{list.length ? <LazyRows items={list} slack={20} more={expandRow(list.length)} row={x => { const t = view.team(x.team), cups = view.cups(x); return (
+        <tbody key={JSON.stringify(f)}>{list.length ? <LazyRows items={list} slack={20} more={expandRow(list.length)} row={x => { const last = view.last(x), t = last && last.t, cups = view.cups(x); return (
           <tr key={x.id} data-rid={x.id} style={{ cursor: 'pointer' }} onClick={() => view.open(x.id)}>
             <td><div className="pl-cell"><Face p={view.p(x)} /><div><b>{x.name}</b><small className="pl-real">{x.nativeName || x.realName || ''}</small></div></div></td>
-            <td>{t ? <span className="fx-team"><TeamLogo team={t} size="xs" /><b>{x.sub || t.short}</b></span> : <span className="cr-dim">FA</span>}</td>
+            <td>{t ? <span className="fx-team"><TeamLogo team={t} size="xs" /><b>{last.name || t.short}</b></span> : <span className="cr-dim">{(last && last.name) || 'FA'}</span>}</td>
             <td><RoleIcon role={x.role} /></td><td className="num">{x.age || '-'}</td><td className="num">{x.ovr ? <Ovr p={x} /> : '-'}</td>
             <td><small>{`${x.date ? x.date.slice(0, 7).replace('-', '.') : '-'} · ${view.WHY[x.why] || '은퇴'}`}</small></td><td className="num">{cups || <span className="cr-dim">-</span>}</td></tr>); }} />
           : <EmptyRow span={7}>아직 은퇴한 선수가 없습니다. 시즌이 끝나면(월즈 결승 다음 날) 은퇴하는 선수가 생깁니다.</EmptyRow>}</tbody></table></div>

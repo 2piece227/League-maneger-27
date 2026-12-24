@@ -350,7 +350,9 @@ export const Retired: Dict = {
   },
   team(id: string) { return id && id !== 'free' ? ($.App.db.teams || []).find((t) => t.id === id) || null : null; },
   p(x: Player) { return { id: x.id, name: x.name, role: x.role, nation: x.nation, photo: x.photo, realName: x.realName, nativeName: x.nativeName, birthdate: x.birthdate, age: x.age, ovr: x.ovr, free: true, retired: true }; },
-  render(el: HTMLElement) { showRetired(el, Retired); },
+  // 팀 없이 은퇴한 선수(FA로 지내다 은퇴): 경력에서 마지막으로 뛴 팀을 찾는다
+  last(x: Dict): { t: Team | null; name?: string } | null { const t = this.team(x.team); if (t) return { t, name: x.sub }; const r = PPCareer.rows({ id: x.id, free: true } as Player, null)[0]; return r ? { t: r.t, name: r.sub || r.name } : null; },
+  render(el: HTMLElement) { showRetired(el, Retired); if (!PPCareer.data) PPCareer.load().then(() => { if (el.isConnected) showRetired(el, Retired); }); },
   found() {
     const all = this.list(), f = this.f, q = f.q.toLowerCase();
     return { years: [...new Set(all.map((x: Player) => x.date.slice(0, 4)).filter(Boolean))].sort().reverse(),
