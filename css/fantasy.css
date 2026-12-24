@@ -522,3 +522,9 @@ a.fe-dot > span::after, a.fe-dot:not(:has(> span))::after { content: ''; positio
 @keyframes pzLine { from { opacity: 1; } }
 @keyframes pzTitle { from { opacity: 0; transform: translateY(18px) scale(.94); } }
 @media (prefers-reduced-motion: reduce) { .pz-place, .pz-place * { animation-duration: .01s !important; animation-delay: 0s !important; } }
+/* 휴대폰: 일일보상 '1일 6시간 후 열림'이 옆 칸과 겹치던 것 · 카드가 왼쪽으로 쏠려 한 줄에 둘씩만 놓이던 것 */
+@media (max-width: 760px) {
+  .fe-day { padding: 12px 4px; min-width: 0; } .fe-day .fe-cd { white-space: normal; word-break: keep-all; font-size: 10.5px; line-height: 1.35; text-align: center; }
+  .fe-bonus { grid-template-columns: 1fr auto; gap: 8px 12px; } .fe-bonus i { grid-column: 1; } .fe-bonus em { white-space: nowrap; }
+  .fc-line { justify-content: center; } .fz-colg { justify-content: center; gap: 8px 4px; }
+}
