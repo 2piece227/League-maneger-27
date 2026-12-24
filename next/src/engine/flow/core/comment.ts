@@ -33,8 +33,9 @@ export const commentPart = (env: Dict) => {
       let jong = 0, rieul = false;
       if (ch >= 0xAC00 && ch <= 0xD7A3) { jong = (ch - 0xAC00) % 28; rieul = jong === 8; }
       else if (/[0-9]/.test(last)) { jong = '013678'.includes(last) ? 1 : 0; rieul = '178'.includes(last); }
-      else if (/[A-Z]/.test(last) && !/[a-z]/.test(w.slice(-2, -1))) { jong = 'LMN'.includes(last) ? 1 : 0; rieul = last === 'L'; }
-      else if (/[a-z]/i.test(last)) { jong = /(l|m|n|ng|ck|[aeiou][kptc])$/i.test(w) ? 1 : 0; rieul = /l$/i.test(w); }   // 끝소리: Paduck(덕) · Peanut(넛) · Top(톱)도 받침
+      else if (/[A-Z]/.test(last) && !/[a-z]/.test(w.slice(-2, -1)) && !/^[A-Z]{5,}$/.test(w)) { jong = 'LMN'.includes(last) ? 1 : 0; rieul = last === 'L'; }
+      else if (/[a-z]/i.test(last)) { jong = /(l|m|n|ng|ck|[aeiou][kptc]|ble|ine|one|ame|eme)$/i.test(w) ? 1 : 0; rieul = /(l|ble)$/i.test(w); }   // 소리 안 나는 끝 e: Diable(블) · Shine(인) · GotoOne(원) · Creme(렘). 다섯 글자부터는 대문자뿐이어도 단어로 읽는다 (MISSING이)
+        // 끝소리: Paduck(덕) · Peanut(넛) · Top(톱)도 받침
       return w + (jong && !(ro && rieul) ? a : b);
     },
     // 오브젝트 · 구조물 기록: 기록 목록(ev)과 화면 알림(feed)에 함께 남긴다

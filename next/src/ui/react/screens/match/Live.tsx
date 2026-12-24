@@ -186,6 +186,11 @@ function Caption() {
   const ini = <i className={x.c.who}>{x.who.slice(0, 1)}</i>, side = x.p && low(x.p.side);
   return <div className="lv-cap"><div key={x.n} className={cx('lv-cap-in', x.c.who, x.out && 'out')}>{x.p ? x.p.p.photo ? <Img src={x.p.p.photo} className={side} lazy={false} fallback={ini} /> : <span className={side}><ChampIcon id={x.p.c} /></span> : ini}<div><b>{x.who}</b><p>{x.c.text}</p></div></div></div>;
 }
+/** 지나간 해설 몇 줄 (휴대폰에서만 보인다: 자막 아래 빈 자리) */
+function PastCaptions() {
+  const { live, g } = useLive('cap'), x = live.capShow, now = x ? g.comm.indexOf(x.c) : live.capSeen;
+  return <div className="lv-past">{g.comm.slice(Math.max(0, now - 4), Math.max(0, now)).reverse().map((c: Game) => <p key={c.t + c.text}>{c.text}</p>)}</div>;
+}
 /** 가운데 알림: 처치 · 오브젝트 */
 function Banner() {
   const { live, g } = useLive('feed'), f = live.kill, name = (p: Game) => `${g.side[p.side].t.short} ${p.name}`;
@@ -244,6 +249,7 @@ export function LiveScreen({ g }: { g: Game }) {
       <Inhibs k="B" /><Inhibs k="R" />
       <KillFeed />
       <div className="lv-capbar"><Caption /><button className="lv-btn lv-dopen" title="지난 해설 · 오브젝트 기록" onClick={() => Live.setDrawer(!Live.drawer)}>해설 기록</button></div>
+      <PastCaptions />
       <Drawer />
       <div className="lv-bot"><Selected /><Cam k="B" /><InfoCard /><Cam k="R" /><div className="lv-mini"><canvas onClick={e => Live.miniTap(e)} /></div></div>
       <KdaBox />

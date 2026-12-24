@@ -296,3 +296,10 @@ body:has(.lv4) .mu:hover { opacity: 1; }
   .lv4 .lv-corner .lv-cbar .lv-info { display: none; }
   .lv4 .lv-corner.l .lv-cbar { left: 0; right: auto; } .lv4 .lv-corner.r .lv-cbar { right: 0; left: auto; }
 }
+/* 휴대폰: 자막 아래 비어 있던 자리에 지나간 해설을 흐리게 이어 보여 준다 */
+.lv4 .lv-past { display: none; }
+@media (max-width: 600px) {
+  .lv4 .lv-past { display: block; position: absolute; left: 12px; right: 12px; top: calc(52px + var(--vh) + 282px); bottom: calc(var(--bh) + 6px); overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
+  .lv4 .lv-past p { margin: 0; padding: 4px 0; font-size: 12px; line-height: 1.4; color: #8d97b3; border-top: 1px solid rgba(255, 255, 255, .06); }
+  .lv4 .lv-past p:first-child { border-top: 0; }
+}
