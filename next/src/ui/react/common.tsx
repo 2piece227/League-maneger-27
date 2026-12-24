@@ -58,7 +58,7 @@ export function Img({ src, className, fallback, lazy = true, ...rest }: { src?: 
 export function TeamLogo({ team, size }: { team: Game; size?: string }) {
   if (!team) return null;
   const tt = team.id && team.id !== 'free' ? team.id : undefined;
-  const mono = (id?: string) => <span className={cx('team-badge', size)} data-tt={id} style={{ '--c': team.color || '#555' } as React.CSSProperties}>{team.short || '?'}</span>;
+  const mono = (id?: string) => <span className={cx('team-badge', size)} data-tt={id} style={{ '--c': team.color || '#555' } as React.CSSProperties}>{(team.short || '?').split('.')[0]!.slice(0, 4)}</span>;
   return team.logo ? <span className={cx('team-logo', size)} data-tt={tt} title={team.name}><Img src={team.logo} className="" fallback={mono()} /></span> : mono(tt);
 }
 

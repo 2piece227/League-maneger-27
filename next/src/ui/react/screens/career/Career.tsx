@@ -85,11 +85,11 @@ export function RecordPage({ career, play }: { career: Game; play: Game }) {
       <div className="card"><CardHead title="트로피 진열장" />
         <div className="cr-trophies">{career.trophyNames(t.league).map(([kind, label]: [string, string]) => { const won = S.titles.filter((x: Game) => x.kind === kind); return <div key={kind} className={cx('cr-trophy', !won.length && 'locked')}><i>🏆</i><b>{label}</b><small>{won.map((x: Game) => x.e.year).join(' · ') || '아직 없음'}</small></div>; })}</div></div>
       <div className="card"><CardHead title="경력 이력" />
-        <table className="rs-table cr-table"><thead><tr><th>기간</th><th>소속</th><th>역할</th><th>기간</th><th>주요 성과</th></tr></thead>
-          <tbody>{career.historyRows(S).map(([when, team, role, len, note]: [string, Game, string, string, string], i: number) => <tr key={i}><td className="num">{when}</td><td>{team ? <TeamName team={team} name={team.name} /> : <span className="cr-dim">-</span>}</td><td>{role}</td><td>{len}</td><td>{note}</td></tr>)}</tbody></table></div>
+        <table className="rs-table cr-table"><thead><tr><th>시기</th><th>소속</th><th>역할</th><th>기간</th><th>주요 성과</th></tr></thead>
+          <tbody>{career.historyRows(S).map(([when, team, role, len, note]: [string, Game, string, string, string], i: number) => <tr key={i}><td>{when}</td><td>{team ? <TeamName team={team} name={team.name} /> : <span className="cr-dim">-</span>}</td><td>{role}</td><td>{len}</td><td>{note}</td></tr>)}</tbody></table></div>
       <div className="card"><CardHead title="시즌별 기록" />
         {S.years.length ? <table className="rs-table cr-table"><thead><tr><th>시즌</th><th>팀</th><th className="num">승</th><th className="num">패</th><th className="num">승률</th><th>우승</th></tr></thead>
-          <tbody>{S.years.map((r: Game) => { const team = Schedule.team(r.team); return <tr key={r.y}><td className="num">{r.y}</td><td><TeamName team={team} name={team ? team.short : '-'} /></td><td className="num">{r.w}</td><td className="num">{r.l}</td><td className="num">{winRate(r.w, r.l)}</td><td>{r.titles.join(', ') || '-'}</td></tr>; })}</tbody></table>
+          <tbody>{S.years.map((r: Game) => { const team = Schedule.team(r.team); return <tr key={r.y}><td>{r.y}</td><td><TeamName team={team} name={team ? team.short : '-'} /></td><td className="num">{r.w}</td><td className="num">{r.l}</td><td className="num">{winRate(r.w, r.l)}</td><td>{r.titles.join(', ') || '-'}</td></tr>; })}</tbody></table>
           : <p className="ms-none">{`아직 치른 경기가 없습니다. ${Schedule.season()} 시즌 경기를 치르면 여기에 쌓입니다.`}</p>}</div>
       <div className="card"><CardHead title="플레이 기록" small="이 기기에서 플레이한 시간 · 자리를 비운 시간은 빠집니다" /><div id="st-play"><PlayTime play={play} /></div></div>
     </div>
