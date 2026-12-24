@@ -363,8 +363,8 @@ export const Trade: Dict = {
   recent(id: string) { return ($.App.state.traded || {})[id] === this.season(); },
   blocked(p: Player) { return this.recent(p.id) ? '이번 시즌에 이미 트레이드된 선수' : ($.App.state.preAI || {})[p.id] ? '다른 팀과 사전 계약한 선수' : ''; },
   val(p: Player, t: Team) { return $.Transfer.price(p, t).v; },
-  // 바꾼 뒤에도 그 팀이 다섯 포지션을 다 채우는지
-  roleOk(t: Team, out: Player, inn: Player) { const ps = t.players.filter((x: Player) => x !== out).concat([inn]); return $.G.ROLES.every((r) => ps.some((x: Player) => x.role === r)); },
+  // 바꾼 뒤 새로 비는 포지션이 없는지 (원래 비어 있던 자리는 따지지 않는다 — 2군 콜업 · FA로 메운다)
+  roleOk(t: Team, out: Player, inn: Player) { const ps = t.players.filter((x: Player) => x !== out).concat([inn]); return $.G.ROLES.every((r) => !t.players.some((x: Player) => x.role === r) || ps.some((x: Player) => x.role === r)); },
   // 최종: 트레이드되는 선수는 옛 팀에 대한 마음을 정리한다 (옛 contract2, 계약 모듈이 있으면)
   swap(a: Player, b: Player) { if (flags.contract) [a, b].forEach((x: Player) => { const h = $.Player.find(x.id); if (h && !h.p.free) $.Persona.leave(x, h.t, 'traded'); }); return Trade.swapBase(a, b); },
   swapBase(a: Player, b: Player) {
@@ -403,12 +403,18 @@ export const Trade: Dict = {
     if (this.blocked(p)) { $.UI.toast(`${p.name}: ${this.blocked(p)}라 트레이드할 수 없습니다.`, 3500); return; }
     const mine = my.players.filter((x) => x.role !== 'COACH' && !this.blocked(x));
     if (!mine.length) { $.UI.toast('트레이드로 보낼 수 있는 선수가 없습니다 (이번 시즌 이미 트레이드된 선수 · 사전 계약한 선수 제외).', 3500); return; }
-    openTrade({ p, t, mine, stove: !!$.Market.stove($.Clock.today()) }, (id: string) => {
+    // 보내고 나면 어느 한쪽 포지션이 비는 맞교환은 어차피 안 된다 — 제안만 하고 트레이드설이 퍼지는 헛수고를 막는다
+    const fit = mine.filter((x) => this.roleOk(t, p, x) && this.roleOk(my, x, p));
+    if (!fit.length) { $.UI.toast(`${$.Sim.josa(p.name, '과', '와')} 맞바꿀 선수가 없습니다. 바꾸고 나면 우리나 ${t.short}의 포지션이 비게 됩니다.`, 4000); return; }
+    openTrade({ p, t, mine: fit, stove: !!$.Market.stove($.Clock.today()), locked: !!$.Transfer.price(p, t).locked }, (id: string) => {
       const out = $.Player.find(id)!.p;
       const theirV = this.val(p, t), ourV = $.Contract.value(out, t) * (out.sub ? .8 : 1.1), locked = $.Transfer.price(p, t).locked;
       const ss = !$.Market.stove($.Clock.today());   // 시즌 중: 상대 구단은 전력이 흔들리는 트레이드를 꺼린다 (훨씬 좋은 조건이어야)
       if (!locked && ourV >= theirV * (ss ? 1.3 : .95) && this.roleOk(t, p, out) && this.roleOk(my, out, p)) { this.swap(out, p); $.UI.toast(`${$.Sim.josa(t.short, '이', '가')} 트레이드를 받아들였습니다`, 3500); $.Router.go($.Router.current()); }
-      else { $.UI.toast(`${$.Sim.josa(t.short, '이', '가')} 거절했습니다${locked ? ' (핵심 선수라 팔 생각이 없다고 합니다)' : ss ? ' (시즌 중이라 훨씬 좋은 조건이 아니면 응하지 않습니다)' : ''}`, 3500); if ($.G.rand(out.id + $.Clock.today(), 'leak') < .35) this.rumor(out, t, true); }
+      else {
+        const gap = ourV / Math.max(.1, theirV);
+        const reason = locked ? '핵심 선수라 팔 생각이 없다고 합니다.' : gap < .6 ? `${$.Sim.josa(out.name, '으로', '로')}는 한참 모자란다고 합니다.` : gap < .95 ? `${out.name}보다 ${p.name}의 가치를 높게 보고 있습니다.` : '시즌 중이라 훨씬 좋은 조건이 아니면 응하지 않는다고 합니다.';
+        $.UI.toast(`${$.Sim.josa(t.short, '이', '가')} 거절했습니다. ${reason}`, 4000); if ($.G.rand(out.id + $.Clock.today(), 'leak') < .35) this.rumor(out, t, true); }
     });
   },
   // 다른 구단 → 우리

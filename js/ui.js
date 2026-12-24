@@ -47,7 +47,12 @@ const UI = {
     const el = document.createElement('div');
     el.className = 'toast';
     el.textContent = text;
+    // 먼저 뜬 알림이 남아 있으면 겹치지 않게 위로 밀어 올린다. 똑같은 글이면 새것으로 바꾼다
+    const old = [...document.querySelectorAll('.toast')], same = old.filter(o => o.textContent === text);
+    same.forEach(o => o.remove());
     document.body.appendChild(el);
+    const up = el.offsetHeight + 8;
+    if (!same.length) old.forEach(o => { o.style.marginBottom = (parseFloat(o.style.marginBottom) || 0) + up + 'px'; });
     requestAnimationFrame(() => el.classList.add('on'));
     setTimeout(() => { el.classList.remove('on'); setTimeout(() => el.remove(), 300); }, ms);
   },

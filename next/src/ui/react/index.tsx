@@ -164,8 +164,8 @@ export const openNoBuyout = (p: Game, t: Game, c: Game, actions: Game[]) => open
 export const openStoveOnly = (p: Game, next: { start: string; end: string } | null, actions: Game[]) => openModal(game, { title: `${p.name} 바이아웃`, body: <StoveOnly next={next} />, actions });
 export const openYouthOffer = (g: Game, info: Game, offer: () => void) => ask(`${g.name} 영입 제안 (${info.from.short} 아카데미)`, <YouthOffer g={g} info={info} />, '제안한다', offer);
 export const openProtectedYouth = (g: Game, from: Game, buyout: number, talk: () => void) => ask(`${g.name} 영입 문의 (${from.short})`, <ProtectedYouth g={g} from={from} buyout={buyout} />, '바이아웃 협상하기', talk);
-export function openTrade({ p, t, mine, stove }: { p: Game; t: Game; mine: Game[]; stove: boolean }, offer: (outId: string) => void) {
-  const form = { out: mine[0]!.id as string }; ask(`${p.name} 트레이드 제안`, <TradeOffer p={p} t={t} mine={mine} stove={stove} form={form} />, '제안한다', () => offer(form.out));
+export function openTrade({ p, t, mine, stove, locked }: { p: Game; t: Game; mine: Game[]; stove: boolean; locked: boolean }, offer: (outId: string) => void) {
+  const form = { out: mine[0]!.id as string }; ask(`${p.name} 트레이드 제안`, <TradeOffer p={p} t={t} mine={mine} stove={stove} locked={locked} form={form} />, '제안한다', () => offer(form.out));
 }
 export const openRelease = (p: Game, pay: number, gone: boolean, release: () => void) => ask('방출', <ReleaseConfirm p={p} pay={pay} gone={gone} />, (p.level || 'first') === 'first' && pay >= .1 ? `방출 (${game.Player.money(pay)} 지급)` : '방출', release);
 export function openMutual(p: Game, mutual: Game, offer: (pct: number) => void) {

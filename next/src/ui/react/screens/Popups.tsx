@@ -40,12 +40,13 @@ export function ProtectedYouth({ g, from, buyout }: { g: Game; from: Game; buyou
     <p>{'다만 계약서에 '}<b>{`유망주 보호 바이아웃 ${Player.money(buyout)} 원`}</b>이 있습니다. 이 금액을 지급하면 구단은 막을 수 없습니다 (선수와 개인 조건 합의가 필요합니다).</p></>;
 }
 /** 1:1 맞교환 제안: 보낼 선수 고르기 */
-export function TradeOffer({ p, t, mine, stove, form }: { p: Game; t: Game; mine: Game[]; stove: boolean; form: { out: string } }) {
-  const { G } = useGame();
+export function TradeOffer({ p, t, mine, stove, locked, form }: { p: Game; t: Game; mine: Game[]; stove: boolean; locked: boolean; form: { out: string } }) {
+  const { G, Sim } = useGame();
   return <><p>{`${t.name}에 우리 선수 한 명과 ${p.name}의 맞교환을 제안합니다.`}</p>
     {!stove && <Dim>시즌 중입니다. 상대 구단은 시즌 도중 전력이 흔들리는 트레이드를 꺼려, 훨씬 좋은 조건이어야 받아들입니다. 이적은 대부분 스토브리그에 이뤄집니다.</Dim>}
     <PickRow label="보낼 선수" className="tr-out" items={mine.map(x => [x.id, `${x.name} · ${G.ROLE_KO[x.role]} · OVR ${x.ovr || '-'}`])} form={form} k="out" />
-    <Dim>거절당하면 트레이드설이 퍼질 수 있습니다.</Dim></>;
+    {locked && <Dim>{`${Sim.josa(t.short, '은', '는')} ${Sim.josa(p.name, '을', '를')} 핵심 선수로 보고 있어 응하지 않을 가능성이 큽니다.`}</Dim>}
+    <Dim>양쪽 모두 포지션이 비지 않는 선수만 나옵니다. 거절당하면 트레이드설이 퍼질 수 있습니다.</Dim></>;
 }
 /** 방출 확인. pay: 남은 연봉, gone: 명단에서 사라지는 선수 */
 export function ReleaseConfirm({ p, pay, gone }: { p: Game; pay: number; gone: boolean }) {

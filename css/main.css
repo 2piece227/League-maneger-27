@@ -522,7 +522,7 @@ input:focus, select:focus { outline: none; border-color: var(--gold); }
 @media (prefers-reduced-motion: reduce) { .cer-slide.on { animation: none; } }
 
 /* 토스트 알림 */
-.toast {
+.toast { width: max-content; max-width: min(440px, calc(100vw - 32px)); word-break: keep-all;
   position: fixed; left: 50%; bottom: calc(var(--footer-h) + 70px); transform: translate(-50%, 12px); opacity: 0;
   background: var(--panel-2); border: 1px solid var(--gold); color: var(--gold-2); padding: 9px 18px; border-radius: 8px;
   font-size: 13px; z-index: 200; transition: opacity .25s, transform .25s; pointer-events: none;
