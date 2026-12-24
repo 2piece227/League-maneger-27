@@ -138,6 +138,8 @@ export const install = (env: Dict) => {
     // v3.5: 바텀에만 있던 원딜 보정을 다른 라인에도 (탑 베인 82% 승 · DPM 944, 실제 652) · 탑 브루저/돌진형 (탑 DPM +18%)
     UP_R35: { 'adc.TOP': .6, 'adc.MID': .65, 'bruiser.TOP': .68, 'dive.TOP': .62, 'adc.BOT': .6 },
     UP_C35: { Sion: .55, Caitlyn: .7, Ashe: .85, Yunara: .9 },
+    // v3.5 챔피언별 피해 배율: 자동 밴픽 경기의 DPM ÷ 프로 실제 DPM(data/champ-dpm.json)과 승률로 맞췄다 (tools/dpm-compare.md)
+    DMG35: { 'Ahri.MID': 1.2, 'Akali.MID': 0.79, 'Alistar.SUP': 0.85, 'Ambessa.TOP': 1.5, 'Anivia.MID': 0.81, 'Annie.MID': 1.13, 'Ashe.BOT': 0.87, 'Aurora.MID': 1.49, 'Azir.MID': 1.43, 'Bard.SUP': 1.24, 'Caitlyn.BOT': 0.89, 'Camille.TOP': 1.13, 'Cassiopeia.MID': 0.78, 'Galio.MID': 0.8, 'Gnar.TOP': 1.15, 'Gwen.TOP': 1.24, 'Jax.TOP': 1.06, 'Jayce.TOP': 1.11, 'Jhin.BOT': 0.89, 'KSante.TOP': 0.75, 'Kaisa.BOT': 1.17, 'Karma.SUP': 1.14, 'LeeSin.JGL': 0.78, 'Leona.SUP': 0.9, 'Locke.MID': 1.15, 'Lucian.BOT': 1.37, 'Lulu.SUP': 1.16, 'Milio.SUP': 0.83, 'MissFortune.BOT': 0.8, 'Naafiri.JGL': 1.3, 'Nautilus.SUP': 0.84, 'Neeko.SUP': 1.11, 'Nocturne.JGL': 1.5, 'Olaf.TOP': 0.78, 'Orianna.MID': 0.88, 'Pantheon.JGL': 0.91, 'Qiyana.JGL': 1.46, 'Renata.SUP': 1.22, 'Renekton.TOP': 1.08, 'Rumble.TOP': 0.77, 'Seraphine.SUP': 0.89, 'Shen.SUP': 1.4, 'Sivir.BOT': 1.39, 'Skarner.JGL': 1.5, 'Sylas.MID': 0.91, 'Syndra.MID': 1.1, 'Taliyah.MID': 0.75, 'Trundle.JGL': 0.86, 'Vayne.TOP': 0.93, 'Vi.JGL': 0.79, 'Xayah.BOT': 1.1, 'Yone.MID': 0.83, 'Yorick.TOP': 1.24, 'Ziggs.BOT': 1.06 } as Record<string, number>,
     UP_SUP_T: .2,   // 탱커 · 돌진형 서폿 (라칸 · 알리스타 · 노틸러스 +46~61%였음)
     UP_SUP: .7,   // 유틸 서폿 평타 가동률 (.5에서 룰루 -54% · 바드 -48%)
     ENG_SUP: { Rakan: 1, Thresh: 1 },   // 쓰레쉬: 유틸로 묶여 평타 · 스킬 보정을 받아 +142%였음   // 유형이 탱커 · 돌진형이 아니어도 이니시 서폿으로 묶는 챔피언 (라칸 +75%였음)
@@ -313,6 +315,7 @@ export const install = (env: Dict) => {
       let k = 1; for (const fn of this.H.amp) k *= fn(g, a, v, skill);
       if (skill && this.supT(a)) k *= this.SK_SUP_T;
       if (skill && a.role === 'SUP' && !this.supT(a)) k *= this.SK_SUP_U;
+      if (Sim.V35 && !(K.OLD && K.OLD[a.c] && K.S[a.c] === K.OLD[a.c])) k *= this.DMG35[a.c + '.' + a.role] ?? 1;   // 리메이크 전 스킬(레거시)에는 쓰지 않는다
       return k * Sim2.mul.call(this, g, a, v, skill)
         * (ins(v.side).target === 'peel' && carry ? .85 : 1) * (ins(a.side).target === 'peel' ? .95 : 1)
         * (f && [...f.mem].some((q) => q.side === a.side && !q.dead && (q.fx || {}).teamDmg) ? 1.03 : 1);
