@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LM 27 — LoL e스포츠 감독 게임</title>
-<meta name="description" content="LCK · LPL · LEC · LCS 팀의 감독이 되어 밴픽을 짜고, 경기를 지휘하고, 선수단을 꾸리는 LoL e스포츠 감독 게임. 커리어 모드와 판타지 모드, 그리고 새 경기 엔진 v3.">
+<meta name="description" content="LCK · LPL · LEC · LCS 팀의 감독이 되어 밴픽을 짜고, 경기를 지휘하고, 선수단을 꾸리는 LoL e스포츠 감독 게임. 커리어 · 판타지 · 레거시 모드와 경기 엔진 v3.5.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="LM 27 — LoL e스포츠 감독 게임">
-<meta property="og:description" content="실제 2026 시즌 일정 위에서 감독이 되어 보세요. 2.0.0 — 새 경기 엔진 v3와 새 중계 화면.">
+<meta property="og:description" content="실제 2026 시즌 일정 위에서 감독이 되어 보세요. 3.0.0 — 레거시 모드와 경기 엔진 v3.5.">
 <meta property="og:image" content="assets/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -87,7 +87,9 @@ h2 { margin: 8px 0 14px; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.25;
 .mode li { display: flex; gap: 10px; }
 .mode li::before { content: ''; flex: none; width: 6px; height: 6px; margin-top: 9px; transform: rotate(45deg); background: var(--gold); }
 .mode .shot { margin-top: auto; }
-.mode .new { position: absolute; top: 24px; right: 24px; font-family: var(--f-ui); font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 99px; background: var(--violet); color: #fff; letter-spacing: .1em; }
+.mode.lg { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1.15fr; gap: 28px; align-items: center; background: linear-gradient(160deg, #2e2412, #14100a 70%); border-color: #54431f; }
+.mode.lg .tag { color: #e8c26a; } .mode.lg .shot { margin: 0; }
+.feats.up { grid-template-columns: repeat(4, 1fr); }
 
 /* 기능 */
 .feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
@@ -164,21 +166,58 @@ footer .brand { font-size: 16px; }
 /* ---------- 모바일 ---------- */
 @media (max-width: 900px) {
   .hero { padding-top: 48px; }
-  .hero .wrap, .modes { grid-template-columns: 1fr; }
+  .hero .wrap, .modes, .mode.lg { grid-template-columns: 1fr; }
   .hero-art .float { width: 42%; right: -2%; bottom: -10%; }
-  .feats, .online { grid-template-columns: 1fr 1fr; }
+  .feats, .feats.up, .online { grid-template-columns: 1fr 1fr; }
   .nav-links { display: none; }
   .move { flex-direction: column; align-items: flex-start; }
   .move .btn { margin-left: 0; }
 }
 @media (max-width: 560px) {
-  .feats, .online { grid-template-columns: 1fr; }
+  .feats, .feats.up, .online { grid-template-columns: 1fr; }
   section { padding: 60px 0; }
   .mode { padding: 22px; }
   .cta .btn { flex: 1; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+/* ---------- 크리스마스 (<html class="xmas">일 때만. 기간은 아래 머리 스크립트 = 게임의 next/src/ui/xmas.ts) ---------- */
+.xm-wish, .xm-lights { display: none; }
+.xmas { --bg: #0d0a10; --bg2: #10130f; --card: #17161a; --line: #35292c; --line2: #57413c; --gold: #ff5a5f; --gold-2: #ffd98a; --blue: #ff8a7a; }
+.xmas .btn-gold { background: linear-gradient(180deg, #ef4a4f, #c0202c); color: #fff; box-shadow: 0 6px 24px rgba(214, 34, 48, .4); }
+.xmas .btn-gold:hover { box-shadow: 0 8px 30px rgba(214, 34, 48, .6); }
+.xmas .nav { background: rgba(18, 8, 12, .8); border-bottom-color: rgba(255, 217, 138, .18); }
+.xmas .brand { position: relative; } .xmas .nav .brand::before { content: ''; position: absolute; left: -17px; top: -7px; width: 31px; height: 23px; background: url(play/assets/img/xmas/santa-hat.svg) center / contain no-repeat; transform: scaleX(-1) rotate(20deg); }
+.xmas .hero { background: linear-gradient(180deg, #26090f 0%, #14100f 55%, #0b1f16 100%); }
+.xmas .hero::before { background: radial-gradient(ellipse at 28% 30%, rgba(224, 50, 60, .34), transparent 55%), radial-gradient(ellipse at 78% 70%, rgba(24, 140, 86, .3), transparent 55%); }
+.xmas .hero .ver { border-color: rgba(255, 217, 138, .5); }
+.xmas .xm-wish { display: block; margin: 20px 0 -8px; font: italic 24px Georgia, 'Times New Roman', serif; color: #ffe7b8; text-shadow: 0 2px 16px rgba(224, 50, 60, .8); }
+.xmas .hero h1 em { background: linear-gradient(90deg, #fff3cf, #ffd98a 45%, #ff7a6b); -webkit-background-clip: text; background-clip: text; }
+.xm-soon { display: inline-flex; align-items: center; margin-left: 8px; padding: 5px 13px; border-radius: 99px; background: linear-gradient(100deg, #a51f2b, #12673f); color: #fff; font-weight: 700; font-size: 13px; }
+.xmas .shot { border-color: rgba(255, 217, 138, .28); }
+.xmas .hero-art::before { content: ''; position: absolute; z-index: 2; left: -44px; top: -50px; width: 120px; height: 90px; background: url(play/assets/img/xmas/santa-hat.svg) center / contain no-repeat; transform: scaleX(-1) rotate(24deg); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
+.xmas .mode { background: linear-gradient(160deg, #3a1218, #150c10 70%); border-color: #5f2a30; }
+.xmas .mode.fz { background: linear-gradient(160deg, #10352a, #0b1512 70%); border-color: #235a45; } .xmas .mode.fz .tag { color: #6fe0ab; }
+.xmas .mode.lg { background: linear-gradient(160deg, #3a2c12, #15110a 70%); border-color: #6b5426; }
+.xmas .feat .ic { background: rgba(255, 90, 95, .14); }
+.xmas .gal-tabs button.on { color: #2a0d10; }
+.xmas .move { background: linear-gradient(120deg, rgba(224, 50, 60, .14), rgba(24, 140, 86, .14)); }
+.xmas .final { background: radial-gradient(ellipse at 50% 0, rgba(224, 50, 60, .28), transparent 60%), linear-gradient(180deg, transparent, rgba(18, 103, 63, .25)); }
+.xmas .xm-lights { display: block; position: absolute; left: 0; right: 0; top: 0; height: 28px; pointer-events: none; background: radial-gradient(ellipse 60px 15px at 50% 0, transparent 92%, rgba(210, 225, 215, .35) 94%, transparent 100%) 0 0 / 120px 16px repeat-x; }
+.xm-lights::before, .xm-lights::after { content: ''; position: absolute; inset: 0; animation: xmGlow 1.8s ease-in-out infinite alternate; }
+.xm-lights::before { background: radial-gradient(circle at 60px 16px, #ff5a5a 0 3.5px, rgba(255, 90, 90, .35) 5px, transparent 11px) 0 0 / 240px 28px repeat-x, radial-gradient(circle at 180px 16px, #5fe08f 0 3.5px, rgba(95, 224, 143, .35) 5px, transparent 11px) 0 0 / 240px 28px repeat-x; }
+.xm-lights::after { background: radial-gradient(circle at 26px 11px, #ffd76a 0 3.5px, rgba(255, 215, 106, .35) 5px, transparent 11px) 0 0 / 120px 28px repeat-x, radial-gradient(circle at 94px 11px, #7cc8ff 0 3.5px, rgba(124, 200, 255, .35) 5px, transparent 11px) 0 0 / 120px 28px repeat-x; animation-direction: alternate-reverse; }
+@keyframes xmGlow { from { opacity: .45; } to { opacity: 1; } }
+.xm-snow { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
+.xm-snow i { position: absolute; top: 0; border-radius: 50%; background: radial-gradient(circle, #fff 35%, rgba(255, 255, 255, .25) 70%, transparent); animation: xmFall 14s linear infinite; }
+@keyframes xmFall { 0% { transform: translate3d(0, -12px, 0); } 50% { transform: translate3d(var(--x), 50vh, 0); } 100% { transform: translate3d(0, 102vh, 0); } }
+@media (max-width: 900px) { .xmas .hero-art::before { left: -14px; top: -40px; width: 84px; height: 63px; } .xm-snow i:nth-child(2n) { display: none; } .xm-soon { margin: 8px 0 0; } .nav .wrap { gap: 12px; } }
+@media (prefers-reduced-motion: reduce) { .xm-snow { display: none; } .xm-lights::before, .xm-lights::after { animation: none; } }
 </style>
+<script>
+  // 크리스마스 꾸미기: 한국 날짜 2026-12-24 ~ 28에만
+  window.LM_XM = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+  if (LM_XM >= '2026-12-24' && LM_XM <= '2026-12-28') document.documentElement.classList.add('xmas');
+</script>
 </head>
 <body>
 
@@ -195,9 +234,12 @@ footer .brand { font-size: 16px; }
 <main>
   <!-- 히어로 -->
   <section class="hero">
+    <div class="xm-lights"></div>
     <div class="wrap">
       <div>
-        <a class="ver" href="#update"><i></i>v2.0.0 · 새 경기 엔진 v3</a>
+        <a class="ver" href="#update"><i></i>v3.0.0 · 레거시 모드 · 경기 엔진 v3.5</a>
+        <a class="xm-soon" href="play/" data-xm-soon hidden></a>
+        <p class="xm-wish">Merry Christmas</p>
         <h1>오늘부터 당신이<br><em>LCK 감독</em>입니다</h1>
         <p class="lead">실제 2026 시즌 일정 위에서 팀을 맡아 밴픽을 짜고, 경기를 지휘하고, 선수와 계약하세요. 이적 시장의 눈치 싸움부터 월즈 결승 5세트까지, 시즌의 모든 결정이 당신 몫입니다.</p>
         <div class="cta">
@@ -207,28 +249,28 @@ footer .brand { font-size: 16px; }
         </div>
         <div class="hero-meta">
           <span><b>4개</b>리그 (LCK · LPL · LEC · LCS)</span>
-          <span><b>2</b>게임 모드</span>
+          <span><b>3</b>게임 모드</span>
           <span class="live" data-online-box hidden><b><i></i><span><em data-online></em>명</span></b>지금 접속 중</span>
         </div>
       </div>
       <div class="hero-art">
         <div class="shot"><div class="bar"><i></i><i></i><i></i></div><img src="img/career-mastery.webp" alt="챔피언 숙련도 화면" width="1440" height="900"></div>
-        <div class="shot float"><img src="img/fantasy-enhance.webp" alt="판타지 카드 강화 결과" width="1280" height="800"></div>
+        <div class="shot float"><img src="img/fantasy-card.webp" alt="판타지 ICON 카드" width="1440" height="900"></div>
       </div>
     </div>
   </section>
 
-  <!-- 2.0.0 -->
+  <!-- 3.0.0 -->
   <section id="update">
     <div class="wrap">
-      <span class="eyebrow">Update 2.0.0</span>
-      <h2>경기가 완전히 새로 짜였습니다</h2>
-      <p class="sub">챔피언 173명의 스킬과 전투 · 운영을 처음부터 다시 만든 경기 엔진 v3, 그리고 그 경기를 보여 줄 새 중계 화면.</p>
-      <div class="feats">
-        <div class="feat"><h4>경기 엔진 v3</h4><p>스킬 하나하나가 실제처럼 맞고, 끊기고, 엇갈립니다. 한타 · 다이브 · 오브젝트 싸움이 매 판 다르게 흘러갑니다.</p></div>
-        <div class="feat"><h4>새 중계 화면</h4><p>회색 체력, 패시브 버프, 강타 스틸까지 — 경기 중 무슨 일이 일어나는지 한눈에 보입니다.</p></div>
-        <div class="feat"><h4>커리어 개편</h4><p>감독 재계약 협상, 라커룸 선수 교체, 평판 기록, 2군 자동 콜업, 다시 맞춘 구단 재정.</p></div>
-        <div class="feat"><h4>새 얼굴</h4><p>새 메인 화면과 청록 · 파랑 색감, 그리고 TRIP1EC0DE 스튜디오 인트로.</p></div>
+      <span class="eyebrow">Update 3.0.0</span>
+      <h2>2022 시즌으로 돌아갑니다</h2>
+      <p class="sub">지난 시즌을 다시 치르는 레거시 모드, 더 실제 같은 경기 엔진 v3.5, 그리고 새 시즌 카드.</p>
+      <div class="feats up">
+        <div class="feat"><h4>레거시 모드</h4><p>2022 시즌의 선수 · 구단 · 일정으로 시작합니다. 신인은 실제 데뷔 날에 나오고, 패치도 실제 날짜에 바뀝니다.</p></div>
+        <div class="feat"><h4>경기 엔진 v3.5</h4><p>귀환과 오브젝트 대기, 본진 수비 판단이 좋아졌습니다. 경기 시간과 킬 수가 실제 프로 경기에 더 가깝습니다.</p></div>
+        <div class="feat"><h4>LC22 · AP26 카드</h4><p>2022 시즌 카드와 올해의 선수 카드가 나왔습니다. 팩 상점은 상시 팩과 기간 팩으로 나뉩니다.</p></div>
+        <div class="feat"><h4>계정 세이브</h4><p>로그인하면 진행이 서버에 저장되어 다른 기기에서도 이어서 할 수 있습니다.</p></div>
       </div>
     </div>
   </section>
@@ -237,8 +279,8 @@ footer .brand { font-size: 16px; }
   <section id="modes">
     <div class="wrap">
       <span class="eyebrow">Game Modes</span>
-      <h2>두 가지 방식으로 팀을 만드세요</h2>
-      <p class="sub">실제 선수단으로 시즌을 치르는 커리어, 카드를 모아 나만의 드림팀을 만드는 판타지.</p>
+      <h2>세 가지 방식으로 팀을 만드세요</h2>
+      <p class="sub">실제 선수단으로 시즌을 치르는 커리어, 카드를 모아 드림팀을 만드는 판타지, 지난 시즌을 다시 치르는 레거시.</p>
       <div class="modes">
         <article class="mode">
           <span class="tag">CAREER</span>
@@ -253,7 +295,6 @@ footer .brand { font-size: 16px; }
           <div class="shot"><img src="img/career-profile.webp" alt="선수 프로필" width="1440" height="900" loading="lazy"></div>
         </article>
         <article class="mode fz">
-          <span class="new">NEW</span>
           <span class="tag">FANTASY</span>
           <h3>판타지 모드</h3>
           <p>팀을 고르면 선수단이 전부 사라집니다. 팩을 열어 하위권에서 정상까지 올라가세요.</p>
@@ -264,6 +305,19 @@ footer .brand { font-size: 16px; }
             <li>대회 순위 보상으로 코인 · 보호권 획득</li>
           </ul>
           <div class="shot"><img src="img/fantasy-club.webp" alt="판타지 내 카드" width="1440" height="900" loading="lazy"></div>
+        </article>
+        <article class="mode lg">
+          <div>
+            <span class="tag">LEGACY</span>
+            <h3>레거시 모드</h3>
+            <p>2022년 1월로 돌아가 그때의 팀을 맡으세요. 역사대로 갈지, 새로 쓸지는 당신이 정합니다.</p>
+            <ul>
+              <li>그해의 실제 선수 · 구단 이름 · 로고 · 일정</li>
+              <li>실제 날짜에 데뷔하는 신인과 실제 이적</li>
+              <li>그 시절 챔피언 능력치 · 스킬 · 패치</li>
+            </ul>
+          </div>
+          <div class="shot"><img src="img/legacy.webp" alt="레거시 모드 시즌 선택" width="1440" height="900" loading="lazy"></div>
         </article>
       </div>
     </div>
@@ -291,7 +345,7 @@ footer .brand { font-size: 16px; }
       <span class="eyebrow">Screenshots</span>
       <h2>둘러보기</h2>
       <div class="gal-tabs" role="tablist">
-        <button class="on" data-i="0">숙련도</button><button data-i="1">선수 프로필</button><button data-i="2">이사회 미팅</button><button data-i="3">팩 상점</button><button data-i="4">카드 강화</button>
+        <button class="on" data-i="0">숙련도</button><button data-i="1">선수 프로필</button><button data-i="2">레거시 모드</button><button data-i="3">팩 상점</button><button data-i="4">ICON 카드</button>
       </div>
       <figure class="gal" style="margin:0">
         <div class="shot"><div class="bar"><i></i><i></i><i></i></div><img id="gal-img" src="img/career-mastery.webp" alt="" width="1440" height="900" loading="lazy"></div>
@@ -308,7 +362,7 @@ footer .brand { font-size: 16px; }
       <p class="sub">판타지 모드에서 키운 내 팀으로 친구와 실시간 대련을 할 수 있습니다. 디스코드나 구글로 로그인하면 내 기록이 랭킹에 자동으로 올라갑니다.</p>
       <div class="online">
         <div class="on-card now"><small>FANTASY · 지금 가능</small><h4>실시간 대련</h4><p>방을 만들고 6자리 코드로 친구를 부르세요. 세트 수 · 피어리스 · 강화 적용 · 픽 시간을 정하고, 실시간 밴픽 → 같은 경기를 함께 관전 → 다음 세트(진 쪽이 블루)로 이어집니다.</p><a class="on-go" href="play/">판타지 모드에서 시작 ›</a></div>
-        <div class="on-card rk" data-b="fz_value"><small>FANTASY · 랭킹</small><h4>구단 가치 TOP 5</h4><ol class="rk-top"><li class="rk-wait">불러오는 중…</li></ol></div>
+        <div class="on-card rk" data-b="fz_value"><small>FANTASY · 랭킹</small><h4>평균 OVR TOP 5</h4><ol class="rk-top"><li class="rk-wait">불러오는 중…</li></ol></div>
         <div class="on-card rk" data-b="career"><small>CAREER · 랭킹</small><h4>감독 티어 TOP 5</h4><ol class="rk-top"><li class="rk-wait">불러오는 중…</li></ol></div>
       </div>
     </div>
@@ -357,12 +411,12 @@ footer .brand { font-size: 16px; }
 <footer>
   <div class="wrap">
     <div class="ft-cols">
-      <div><h5>바로가기</h5><a href="#update">2.0.0 업데이트</a><a href="#modes">게임 모드</a><a href="#features">주요 기능</a><a href="#screens">스크린샷</a><a href="#online">온라인 · 랭킹</a><a href="#faq">자주 묻는 질문</a></div>
-      <div><h5>플레이</h5><a href="play/">지금 플레이</a><a href="play/">커리어 모드</a><a href="play/">판타지 모드</a></div>
+      <div><h5>바로가기</h5><a href="#update">3.0.0 업데이트</a><a href="#modes">게임 모드</a><a href="#features">주요 기능</a><a href="#screens">스크린샷</a><a href="#online">온라인 · 랭킹</a><a href="#faq">자주 묻는 질문</a></div>
+      <div><h5>플레이</h5><a href="play/">지금 플레이</a><a href="play/">커리어 모드</a><a href="play/">판타지 모드</a><a href="play/">레거시 모드</a></div>
       <div><h5>커뮤니티</h5><a href="https://discord.com/invite/exEqjKpTQ" target="_blank" rel="noopener">디스코드 참여 ↗</a><a href="https://discord.com/invite/exEqjKpTQ" target="_blank" rel="noopener">버그 제보 · 피드백 ↗</a><a href="https://www.instagram.com/trip1ec0de/" target="_blank" rel="noopener">공식 인스타그램 @trip1ec0de ↗</a></div>
     </div>
     <div class="ft-info">
-      <p><b>LM 27</b> · League Manager 27 <span class="ft-sep">|</span> 제작 <b>TRIP1EC0DE Team</b> (Lee · Kim) <span class="ft-sep">|</span> 버전 <b id="ft-ver">v2.0.0</b> <span id="ft-date">(2026.12.17)</span></p>
+      <p><b>LM 27</b> · League Manager 27 <span class="ft-sep">|</span> 제작 <b>TRIP1EC0DE Team</b> (Lee · Kim) <span class="ft-sep">|</span> 버전 <b id="ft-ver">v3.0.1</b> <span id="ft-date">(2026.12.24)</span></p>
       <p>팬이 만든 비영리 LoL e스포츠 감독 게임입니다. 세이브는 지금 쓰는 브라우저에 저장되고, 로그인하면 계정에도 함께 보관됩니다.</p>
       <p>LM 27은 팬이 만든 비영리 게임이며 Riot Games 및 각 리그 · 구단과 공식적인 관계가 없습니다. 팀 · 선수 명칭과 로고 등 모든 권리는 각 권리자에게 있습니다.</p>
       <p>비인가 프로그램 사용 · 데이터 조작 · 서비스 방해 등 허가되지 않은 행위로 생기는 모든 불이익과 책임은 본인에게 있습니다.</p>
@@ -383,14 +437,21 @@ footer .brand { font-size: 16px; }
   }).catch(() => {});
 </script>
 
+<script>
+  if (document.documentElement.classList.contains('xmas')) {
+    const r = (a, b) => (a + Math.random() * (b - a)).toFixed(2), d = document.createElement('div'); d.className = 'xm-snow'; d.setAttribute('aria-hidden', 'true');
+    d.innerHTML = Array.from({ length: 60 }, () => { const s = r(2, 6.5); return `<i style="left:${r(-4, 100)}%;width:${s}px;height:${s}px;opacity:${r(.3, .85)};--x:${r(-50, 90)}px;animation-duration:${r(9, 20)}s;animation-delay:-${r(0, 20)}s"></i>`; }).join(''); document.body.appendChild(d);
+    const e = document.querySelector('[data-xm-soon]'); if (LM_XM <= '2026-12-25') { e.textContent = `🎁 크리스마스 이벤트 ${LM_XM < '2026-12-25' ? '내일' : '오늘'} 공개`; e.hidden = false; }
+  }
+</script>
 <script src="play/js/presence.js" data-r="view"></script>
 <script>
   const G = [
     ['img/career-mastery.webp', '선수마다 다른 챔피언 폭 — 실제 프로 경기 기록 기반 숙련도와 시그니처'],
     ['img/career-profile.webp', '선수 프로필 — 계약 · 평판 · 특성 · 계약 성향 · 챔피언 폭'],
-    ['img/career-board.webp', '부임 첫 이사회 미팅 — 시즌 목표와 예산을 협상'],
-    ['img/fantasy-shop.webp', '판타지 팩 상점 — 픽업 배너와 천장'],
-    ['img/fantasy-enhance.webp', '카드 강화 — 오른 능력치를 한 줄씩 확인'],
+    ['img/legacy.webp', '레거시 모드 — 2022 시즌으로 돌아가 다시 시작'],
+    ['img/fantasy-shop.webp', '판타지 팩 상점 — 픽업과 기간 팩'],
+    ['img/fantasy-card.webp', 'ICON 카드 — 레전드 선수의 능력치 · 특성 · 대표 챔피언'],
   ];
   const img = document.getElementById('gal-img'), cap = document.getElementById('gal-cap'), tabs = document.querySelectorAll('.gal-tabs button');
   const show = i => { img.src = G[i][0]; img.alt = G[i][1]; cap.textContent = G[i][1]; tabs.forEach((b, j) => b.classList.toggle('on', i === j)); };
@@ -405,7 +466,7 @@ footer .brand { font-size: 16px; }
     for (const card of document.querySelectorAll('.on-card.rk')) {
       const b = card.dataset.b, ol = card.querySelector('.rk-top');
       try {
-        const r = await fetch(`${URL}/rest/v1/rankings?select=name,team,score,detail&board=eq.${b}&order=score.desc,updated_at.asc&limit=5`, { headers: { apikey: KEY } });
+        const r = await fetch(`${URL}/rest/v1/rankings?select=name,team,score,detail&board=eq.${b}&order=${b === 'fz_value' ? 'detail->ovr.desc.nullslast,' : ''}score.desc,updated_at.asc&limit=5`, { headers: { apikey: KEY } });
         if (!r.ok) throw new Error(r.status);
         const rows = await r.json();
         if (!rows.length) { ol.innerHTML = '<li class="rk-wait">아직 기록이 없습니다. 첫 번째 감독이 되어 보세요!</li>'; continue; }
@@ -415,7 +476,7 @@ footer .brand { font-size: 16px; }
         ol.innerHTML = rows.map((x, i) => {
           const d = x.detail || {}, n = Number(x.score) || 0;
           if (b === 'career') { const [tn, tc] = tier(n, i + 1); return `<li><i>${i + 1}</i><b>${esc(x.name)}<small class="rk-tg" style="--tc:${tc}">${tn}</small></b><em>${n.toLocaleString('ko-KR')}점</em></li>`; }
-          const sc = b === 'fz_value' ? `<img class="coin-i" src="play/assets/img/coin.png" alt="코인" width="16" height="16" style="display:inline-block;width:1.05em;height:1.05em;vertical-align:-.17em;margin-right:.25em">${n.toLocaleString('ko-KR')}` : `${n.toLocaleString('ko-KR')}점`;
+          const sc = b === 'fz_value' ? (d.ovr != null ? `OVR ${Number(d.ovr).toFixed(1)}` : '-') : `${n.toLocaleString('ko-KR')}점`;
           return `<li><i>${i + 1}</i><b>${esc(x.name)}${b === 'career' ? (d.s ? `<small>감독 ${esc(d.s)}시즌</small>` : '') : d.tn ? `<small>${esc(d.tn)}</small>` : ''}</b><em style="white-space:nowrap">${sc}</em></li>`;
         }).join('');
       } catch (e) { ol.innerHTML = '<li class="rk-wait">랭킹을 불러오지 못했습니다.</li>'; }
