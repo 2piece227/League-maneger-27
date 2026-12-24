@@ -129,7 +129,7 @@ export function DraftBoard({ el, S }: { el: HTMLElement; S: Game }) {
             <div className="d2-tools">밴픽 타이머<div className="seg d2-tseg">{Draft.TIMES.map((v: number) => <button key={v} className={cx((Draft.timerOn ? Draft.TIME : 0) === v && 'on')} data-v={v} onClick={() => Draft.setTime(el, S, v)}>{v ? v + '초' : '없음'}</button>)}</div></div>
             <div className="d2-dgb">{S.mode === 'direct' ? <button className="pri dr-deleg" onClick={() => { S.mode = 'delegate'; Draft.next(el, S); }}>{ct.name + ' 코치에게 맡기기'}</button> : us && <button className="pri dr-take" onClick={() => Draft.take(el, S)}>직접 하기</button>}
               {S.official || S.scrim ? <button className="dr-result" onClick={() => Draft.resultOnly(S)}>결과만 보기</button> : <button className="dr-quit" onClick={() => Draft.quit()}>밴픽 그만두기</button>}</div>
-            <p>{S.mode === 'delegate' && us ? '언제든 직접 하기로 돌아올 수 있습니다.' : '추천 칩을 누르면 그 챔피언을 고릅니다. 코치의 밴픽 역량이 낮을수록 추측이 틀릴 때가 많습니다.'}</p>
+            <p className="d2-note">{S.mode === 'delegate' && us ? '언제든 직접 하기로 돌아올 수 있습니다.' : '추천 칩을 누르면 그 챔피언을 고릅니다. 코치의 밴픽 역량이 낮을수록 추측이 틀릴 때가 많습니다.'}</p>
           </div>
         </aside>
       </main>

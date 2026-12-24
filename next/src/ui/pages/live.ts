@@ -79,7 +79,7 @@ const Live: Dict = {
   // 결과로: 남은 경기를 한 번에 계산하면 0.5~1초 멈춰서, 프레임마다 10ms씩 나눠 계산 (결과는 같음)
   skip() {
     const g = this.g; if (g.skipped) return; this.playing = false; g.skipped = true; this.skipping = true; this.signal('ctl');
-    const done = () => { this.feedSeen = g.feed.length; this.banners = []; this.capQ = []; this.capSeen = g.comm.length; this.acc = 1e9; this.draw(); this.finish(); };
+    const done = () => { this.feedSeen = g.feed.length; this.banners = []; this.capQ = []; this.capSeen = g.comm.length; this.capShow = this.capCur = null; this.capUntil = 0; this.signal('cap'); this.acc = 1e9; this.draw(); this.finish(); };
     const run = () => { const t = performance.now(); try { while (!g.over && performance.now() - t < 10) $.Sim.step(g); } catch (e) { console.error('[sim]', e); g.skipped = this.skipping = false; this.signal('ctl'); $.UI.toast('경기 진행 중 오류: ' + (e as Error).message, 5000); return; } if (g.over) done(); else requestAnimationFrame(run); };
     run();
   },

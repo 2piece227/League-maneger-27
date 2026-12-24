@@ -415,3 +415,14 @@
   .d2-vsd b { font-size: 18px; line-height: 1.25; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
   .d2-vsc b { font-size: 42px; }
 }
+/* 밴픽 · 전술 · 라커룸 다듬기: 밝은 단추 위 흰 글씨(.d2 button이 색을 덮음) · 포지션 아이콘이 글씨를 덮던 것 · 잘리던 제목 · 줄이 접히던 단추 */
+.d2 .btn-primary { color: #04121f; }
+.d2 .d2-tabs .pos-ic svg, .d2 .t3-keys .pos-ic svg, .d2 .t3-pos .pos-ic svg, .d2 .t3-detail .pos-ic svg, .d2 .l4-pl .pos-ic svg, .d2 .t4-nm .pos-ic svg { width: 100%; height: 100%; }
+.d2-col h5 { flex: none; line-height: 1.35; }
+.d2-tseg button { padding: 5px 7px; white-space: nowrap; }
+.t4-go button { white-space: nowrap; }
+@media (max-width: 1400px) { .t4-go { flex-wrap: wrap; } }
+@media (max-width: 620px) { .d2-tabs button { gap: 5px; } .t3-detail summary small { display: block; margin: 4px 0 0; } }
+.d2 .d2-note { padding-right: 46px; }   /* 오른쪽 아래 음악 단추 자리 */
+.t3-detail summary::marker { font-size: 12px; }
+@media (max-width: 1400px) and (min-width: 621px) { .d2-col { padding: 8px 12px; gap: 3px; } }
