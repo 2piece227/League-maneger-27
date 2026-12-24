@@ -122,7 +122,8 @@ export const install = (env: Dict) => {
     // 실제 스킬 가속: 아이템 + 집중력 능력치
     cdReal(p: MatchPlayer, key: string) {
       const am = this.AMMO[p.c + '.' + key];
-      const rc = am ? am[Math.min(am.length, this.rank(p, key)) - 1] : CStats.cd(p, key) || (({ Q: 8, W: 12, E: 12, R: 100 }) as Dict)[key], A = CStats.now(p);
+      const base = Sim.V35 ? key[0]! : key;   // v3.5: 변신 스킬(Q2 · W2 · E2)은 표에 없어 NaN이 됐다 → 원래 칸의 재사용 대기로. 제이스 · 나르 · 유나라가 낀 싸움은 승산 예측이 전부 NaN이라 붙지도 빠지지도 막지도 못했다 (경기의 2/3)
+      const rc = am ? am[Math.min(am.length, this.rank(p, key)) - 1] : CStats.cd(p, key) || CStats.cd(p, base) || (({ Q: 8, W: 12, E: 12, R: 100 }) as Dict)[base], A = CStats.now(p);
       const ah = (A ? A.ah : 0) + this.A(p, 'focus') * 3 + (this.buffOn(p, 'blue') ? this.BLUE_AH : 0);   // 블루 버프: 스킬 가속
       return rc * 100 / (100 + Math.max(0, ah));
     },
@@ -376,7 +377,7 @@ export const install = (env: Dict) => {
     },
     GATE35: { o14: .4, out: 3, in25: 1.8 },   // v3.5: 미니언 없이 치지 않는 만큼, 웨이브와 함께 칠 때 더 빨리
     GATE: { o14: .35, out: 1.3, in25: .8 },   // 외곽 포탑 피해 보정 (14분 전 · 뒤). v1 · v2는 1 · 2.5 → 14분 포탑 0.9개 (LCK 0.2)
-    TRADE35: .06, GANK35: 9.5,   // v3.5 라인전 교전 확률 · 갱을 거는 거리
+    TRADE35: .1, GANK35: 9.5,   // v3.5 라인전 교전 확률 · 갱을 거는 거리
     TRADE0: .03,   // 라인전 교전(10초마다) 기본 확률. v2 .018 — LCK 0~14분 킬 6.1인데 v3는 3.5
 
     // 10초마다 체력 회복 (최대 체력 대비): 실제 재생 10초어치 + REGEN_X

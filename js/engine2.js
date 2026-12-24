@@ -86,7 +86,8 @@ const Sim2 = {
   },
   // 재사용 대기 (실제 초, 현재 랭크 · 스킬 가속: 완성 아이템 하나에 12, 최대 60)
   cdReal(p, key) {
-    const rc = (typeof CStats !== 'undefined' && CStats.cd(p, key)) || ({ Q: 8, W: 12, E: 12, R: 100 })[key];
+    const base = Sim.V35 !== false ? key[0] : key;   // 변신 스킬(Q2 · W2 · E2)은 원래 칸의 재사용 대기로 (combat3.js cdReal 참고)
+    const rc = (typeof CStats !== 'undefined' && (CStats.cd(p, key) || CStats.cd(p, base))) || ({ Q: 8, W: 12, E: 12, R: 100 })[base];
     const ah = Math.min(60, p.inv.filter(i => i.gold >= 2500).length * 12) + this.A(p, 'focus') * 3;
     return rc * 100 / (100 + Math.max(0, ah));
   },
@@ -265,6 +266,7 @@ const Sim2 = {
         const ord = act.slice(); for (let j = ord.length - 1; j > 0; j--) { const r = Math.floor(g.r() * (j + 1)); [ord[j], ord[r]] = [ord[r], ord[j]]; }   /* 같은 0.25초 안에서는 순서를 섞는다 (늘 블루가 먼저 치던 편향) */
         if (g.v3) for (const p of act) this.step3(g, f, p, i);   // v3: 0.25초마다 조금씩 걷고 → 친다 (예전: 1초어치를 먼저 걷고 그 자리에 서서 4번)
         for (const a of ord) this.act(g, f, a, !!chase);
+        if (S.V35 !== false) for (const p of act) if (!p.dead && S.dist(p.pos, S.fountain(S.other(p.side))) < S.LASER_R) p.pos = S.offLaser(g, p, p.pos);   // 돌진 스킬 · 점멸도 상대 우물 앞에서 멈춘다
         if (g.v3) for (const p of act) this.mark3(g, p, i);
         if (!mem.some(p => p.side === 'B' && !p.dead) || !mem.some(p => p.side === 'R' && !p.dead)) break;
       }
@@ -313,6 +315,7 @@ const Sim2 = {
       else to = null;
     }
     if (!to) return;
+    if (Sim.V35 !== false) to = Sim.offLaser(g, p, to);   // 우물 레이저: 쫓는 대상이 상대 우물 안에 있어도 따라 들어가지 않는다 (safeTo는 m.to만 막아 준다)
     p.budget = m.dv / 4; Sim.walk(p, to, m.dv / 4); p.budget = 0;
   },
   mark3(g, p, i) { if (p.tr4 && p.tr4T === g.t) { p.tr4.push([(i + 1) / 4, [...p.pos], Math.max(0, p.hp)]); if (p.dead && !p.deadF) p.deadF = (i + 1) / 4; } },

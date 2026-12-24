@@ -24,10 +24,10 @@ export const junglePart = (env: Dict) => {
           p.jq.push({ pos: Rift.pos(cr), wait: 10, kind: 'crab', camp: cr });
           p.cleared = true;
         } else {
-          const gankRate = .35 + p.st.early * .3 + (p.tac === 'gank' ? .25 : 0) - (p.tac === 'farm' ? .2 : 0) - (p.tac === 'invade' ? .1 : 0);
+          const gankRate = (this.V35 ? this.GANKP35 : .35) + p.st.early * .3 + (p.tac === 'gank' ? .25 : 0) - (p.tac === 'farm' ? .2 : 0) - (p.tac === 'invade' ? .1 : 0);
           const plan = p.l3; p.l3 = false;   // 3레벨 갱: 세 캠프를 돈 직후 한 번은 반드시 공략 라인으로
           if (m < 15 && (plan || g.r() < gankRate)) {
-            const L = ['top', 'mid', 'bot'].map((l) => { const e = g.pl.find((q: MatchPlayer) => q.side !== p.side && !q.dead && !q.recall && this.LANE_OF[q.role] === l && q.role !== 'SUP' && this.distLane(q.pos, l) < 6 && this.dist(q.pos, this.fountain(q.side)) > 40); return { l, e, w: e ? (1.3 - e.hp) + g.r() * .6 + (s!.focus === l ? (plan ? 5 : .5) + (p.tac === 'gank' ? .4 : 0) : 0) : 0 }; }).sort((a, b) => b.w - a.w)[0];   // 라커룸 · 팀 지시의 공략 라인을 먼저
+            const L = ['top', 'mid', 'bot'].map((l) => { const e = g.pl.find((q: MatchPlayer) => q.side !== p.side && !q.dead && !q.recall && this.LANE_OF[q.role] === l && q.role !== 'SUP' && this.distLane(q.pos, l) < 6 && this.dist(q.pos, this.fountain(q.side)) > 40); return { l, e, w: e ? (1.3 - e.hp) + g.r() * .6 + (this.V35 && l === 'bot' ? this.GANKB35 : 0) + (s!.focus === l ? (plan ? 5 : .5) + (p.tac === 'gank' ? .4 : 0) : 0) : 0 }; }).sort((a, b) => b.w - a.w)[0];   // 라커룸 · 팀 지시의 공략 라인을 먼저
             if (plan && L!.e && L!.l === s!.focus) this.line(g, 'gankPlan', { p: p.name, lane: this.laneKo(L!.l) });
             // 상대 서폿이 시야를 깔아 둔 쪽(바텀·미드)은 동선이 들켜 갱을 접기도 한다
             const seen = L!.e && this.wardOn(g, this.other(p.side), L!.l) && g.r() < .35;

@@ -13,6 +13,7 @@ import { part } from '../types';
 import type { Game, MatchPlayer, Fight, Dict } from '../types';
 
 const OBJS = ['drag', 'grubs', 'herald', 'baron'];
+type ObjCall = { t: number; go: number };   // 드래곤 · 바론 팀 콜: 모이기 시작한 시각 · 들어간 시각 (0 = 아직)
 const cm = (ob: any, k: string) => ob.cm && ob.cm[k];
 const deadN = (g: Game, k: string) => g.pl.filter((q: MatchPlayer) => q.side === k && q.dead).length;
 
@@ -51,16 +52,71 @@ export const objcallPart = (env: Dict) => {
       return ['ocPrio', {}];
     },
 
+    // v3.5 드래곤 · 바론 팀 콜 (14분부터): 우리 쪽 강가에 모인 다음 같이 들어가거나, 다 같이 내준다
+    //   예전에는 한 명씩 둥지로 걸어가 먼저 만난 둘이 싸우고 흩어졌다 (중반 드래곤 앞 싸움이 보통 2대4 · 9초, 3킬 이상 나온 바론 18% — LCK 57%). 상대가 바론을 쳐도 막으러 가는 규칙이 없었다
+    //   from: 몇 분부터 · lead: 나오기 몇 초 전부터 모이나 · stage: 입구에서 우리 쪽으로 떨어진 거리 · need: 이만큼 모이면 들어간다 · wait: 그만큼 안 모여도 min명이면 들어가는 시간 · lose: 이보다 질 것 같으면 내준다 · soul: 상대가 영혼을 앞뒀을 때의 lose · quit: 내준 뒤 다시 안 보는 시간
+    OBJ35: { from: 14, lead: 40, stage: 13, need: 4, wait: 20, min: 3, lose: { drag: .33, baron: .1 }, soul: 0, hp: .35, quit: 15 },
+    objTeam(g: Game, k: string, o: string): ObjCall | null { const ob = g.obj[o]; return (this.V35 && ob && ob.gp && ob.gp[k]) || null; },
+    objMember(g: Game, p: MatchPlayer) { return !p.dead && !p.recall && !p.tpCh && p.hp >= this.OBJ35.hp && !(p.role === 'TOP' && p.tac === 'split') && !Sim2.baseJob(g, p); },
+    // 모이는 자리: 둥지 입구에서 우리 본진으로 걸어가는 길을 따라 stage만큼. 직선으로 재면 블루의 드래곤 자리가 벽 뒤 정글이라 둥지까지 34칸(레드 19칸)을 돌아가야 했다
+    objStage(k: string, o: string): number[] {
+      const C = (this._stage ||= {}) as Record<string, number[]>; if (C[o + k]) return C[o + k]!;
+      let q = Rift.MOUTH[this.PIT[o]] as number[], left = this.OBJ35.stage;
+      for (const w of Rift.path(q, this.fountain(k))) { const d = this.dist(q, w); if (d >= left) { q = [q[0]! + (w[0] - q[0]!) / d * left, q[1]! + (w[1] - q[1]!) / d * left]; break; } left -= d; q = w; }
+      return (C[o + k] = q);
+    },
+    objSpot35(g: Game, p: MatchPlayer, o: string, c: ObjCall) {
+      if (c.go) return spot(g, p, o);
+      const q = this.objStage(p.side, o);
+      return Rift.snap(this.clampP([q[0] + p.off[0], q[1] + p.off[1]]), 1);
+    },
+    objCallSpot(g: Game, p: MatchPlayer) { for (const o of ['baron', 'drag']) { const c = this.objTeam(g, p.side, o); if (c && this.objMember(g, p)) return this.objSpot35(g, p, o, c); } return null; },
+    objWant(g: Game, k: string, o: string) {
+      const e = this.other(k), ob = g.obj[o], us = this.alive(g, k).filter((p: MatchPlayer) => this.objMember(g, p)), them = this.alive(g, e).filter((p: MatchPlayer) => !p.recall && !p.tpCh);
+      if (us.length < this.OBJ35.min || this.threat(g, k) || this.finish(g, k) || Sim2.closing(g, k)) return false;
+      if (((ob.quit || {})[k] || 0) > g.t) return false;
+      if (us.length < them.length - 1 || Sim2.pWin(g, us, them) < (o === 'drag' && g.side[e]!.drag.length === 3 ? this.OBJ35.soul : this.OBJ35.lose[o])) { (ob.quit ||= {})[k] = g.t + this.OBJ35.quit; return false; }   // 질 싸움이면 잠시 내준다
+      // 바론은 칠 이유가 있거나(baronCall), 상대가 치고 있는 걸 알 때
+      if (o === 'baron' && !this.baronCall(g, k)) {
+        const hit = ((ob.prog || {})[e] || 0) > 0 || this.objTeam(g, e, o), seen = this.near(g, e, Rift.pos('BAR'), 20).filter((q: MatchPlayer) => Sim2.known(g, k, q)).length;
+        if (!hit || !seen) return false;
+      }
+      return true;
+    },
+    objPlan(g: Game, m: number) {
+      const C = this.OBJ35; if (!this.V35 || m < C.from) return;
+      for (const o of ['drag', 'baron']) {
+        const ob = g.obj[o]; if (!ob.at || g.t < ob.at - C.lead) { ob.gp = null; continue; }
+        const pit = Rift.pos(this.PIT[o]);
+        if (g.fights.some((f) => this.dist(f.at, pit) < 24)) continue;
+        for (const k of ['B', 'R']) {
+          const G2 = (ob.gp ||= {}), was = G2[k] as ObjCall | null, busy = this.busySet(g);
+          const alt = this.objTeam(g, k, o === 'drag' ? 'baron' : 'drag');   // 둘 다 나와 있으면 드래곤부터 — 바론은 이미 들어갔을 때만 먼저 (바론 앞에서 기다리느라 드래곤을 몇 분씩 버려두던 것)
+          if ((alt && (o === 'baron' ? !(was && was.go) : alt.go)) || !this.objWant(g, k, o)) { G2[k] = null; continue; }
+          const us = this.alive(g, k).filter((p: MatchPlayer) => this.objMember(g, p)), c: ObjCall = was || { t: g.t, go: 0 };
+          const st = this.objStage(k, o), here = us.filter((p: MatchPlayer) => this.dist(p.pos, st) < 11 || this.dist(p.pos, pit) < 16).length;
+          const late = ((ob.prog || {})[this.other(k)] || 0) > this.objNeed(g, o) * .35;
+          const go = !c.go && g.t >= ob.at - 4 && (here >= Math.min(C.need, us.length) || (here >= C.min && (late || !this.near(g, this.other(k), pit, 26).some((q: MatchPlayer) => Sim2.known(g, k, q)) || g.t - Math.max(c.t, ob.at - 4) > C.wait)));
+          if (go) c.go = g.t;
+          G2[k] = c; if (was && !go) continue;
+          const s = g.side[k]!; if (s.push && s.push.until > g.t && !(s.baronUntil > g.t)) s.push = null;
+          us.forEach((p: MatchPlayer) => { if (busy.has(p) || (s.wasg || {})[p.p.id] || (s.asg || {})[p.p.id]) return; p.shy = null; p.goal = this.objSpot35(g, p, o, c); p.gl = null; });
+        }
+      }
+    },
+
     // 선수 이동: 팀이 콜한 오브젝트면 다른 조건 없이 둥지로 (포기 직후 30초는 다시 가지 않는다)
     objFor(g: Game, p: MatchPlayer, m: number) {
+      const T = this.V35 && m >= this.OBJ35.from, tc = this.objCallSpot(g, p); if (tc) return tc;
       for (const o of OBJS) {
+        if (T && (o === 'drag' || o === 'baron')) continue;
         const ob = g.obj[o]; if (!ob || !cm(ob, p.side) || !this.objUp(g, o)) continue;
         const roles = o === 'baron' || m >= 20 ? null : this.OBJ_ROLES[o];
         if (roles && !roles.includes(p.role) && this.dist(p.pos, Rift.pos(this.PIT[o])) > 30) continue;
         return spot(g, p, o);
       }
       const r = ((g: Game, p: MatchPlayer, m: number) => {
-      for (const o of ['drag', 'grubs', 'herald', 'baron']) {
+      for (const o of T ? ['grubs', 'herald'] : ['drag', 'grubs', 'herald', 'baron']) {
         const ob = g.obj[o]; if (!ob.at || (ob.until && g.t >= ob.until)) continue;
         const pri = this.objPri(g, p.side, o), vis = ({ deep: 20, norm: 0, home: -20 } as Dict)[g.side[p.side]!.ins.vision];
         const go = (ob.go && ob.go[p.side]) || ob.at, early = ((p.role === 'JGL' && p.tac === 'obj') || (p.role === 'MID' && p.tac === 'join') ? 40 : 0) + pri * 30 + vis;   // 우선 오브젝트·깊은 시야는 먼저 자리 잡는다
@@ -86,12 +142,13 @@ export const objcallPart = (env: Dict) => {
 
     // 진행: 처음 치기 시작한 팀이 콜 → 해설 · 콜한 팀은 상대가 더 많이 붙거나 싸움에서 밀리면 포기
     objectives(g: Game, m: number) {
+      this.objPlan(g, m);
       const before = {};
       OBJS.forEach((o) => { const ob = g.obj[o]; if (ob) (before as Dict)[o] = { B: (ob.prog || {}).B || 0, R: (ob.prog || {}).R || 0 }; });
       ((g: Game, m: number) => {
       for (const o of ['drag', 'grubs', 'herald', 'baron']) {
         if (!this.objUp(g, o) || g.over) continue;
-        const ob = g.obj[o], pit = Rift.pos(this.PIT[o]), ready = (k: string) => g.t >= ((ob.go && ob.go[k]) || ob.at);
+        const ob = g.obj[o], pit = Rift.pos(this.PIT[o]), T = this.V35 && m >= this.OBJ35.from && (o === 'drag' || o === 'baron'), ready = (k: string) => T || g.t >= ((ob.go && ob.go[k]) || ob.at);
         // 리셋: 치던 팀이 둥지 근처를 모두 떠나 8초가 지나면 체력이 다시 다 찬다 (실제 게임의 어그로 풀림)
         for (const k of ['B', 'R']) { const hp = ob.prog[k] || 0; if (this.near(g, k, pit, 16).length) (ob.hitT ||= {})[k] = g.t; if (hp > 0 && g.t - ((ob.hitT || {})[k] ?? g.t) > 8) { ob.prog[k] = 0; if (hp >= this.objNeed(g, o) * .4 && g.r() < .5) this.line(g, 'objReset', { o: this.OBJ[o], t: g.side[k]!.t.short }); } }
         const door = Rift.MOUTH[this.PIT[o]] || pit, inPit = (k: string) => this.near(g, k, pit, 16).filter((p: MatchPlayer) => this.reach(p.pos, door, 7));   // 둥지 안이나 입구 앞까지 온 선수만 (벽 건너편은 아직 안 온 것)
@@ -99,13 +156,13 @@ export const objcallPart = (env: Dict) => {
         const hitters = (ps: MatchPlayer[]) => ps.filter((p: MatchPlayer) => Rift.los(p.pos, pit) ? this.dist(p.pos, pit) <= 12 : Rift.wdist(p.pos, pit) <= 12);   // 실제로 몬스터를 치는 선수: 둥지 안 · 벽에 가리지 않은 곳
         let wk = null;
         if (g.fights.some((f) => this.dist(f.at, pit) < 22)) continue;          // 둥지 앞에서 싸우는 중에는 못 친다
-        if (nb.length && nr.length && !ob.fought) {
-          ob.fought = true;                                              // 오브젝트 한타는 생성마다 한 번
+        if (nb.length && nr.length && (!ob.fought || (T && g.t - ob.foughtT > 20 && nb.length >= 2 && nr.length >= 2))) {
+          ob.fought = true; ob.foughtT = g.t;                            // 오브젝트 한타는 생성마다 한 번 (v3.5 팀 콜: 다시 모여 오면 또 붙는다)
           this.fightAt(g, Rift.MOUTH[this.PIT[o]] || pit, 20, { where: `${this.OBJ[o]} 앞` });
           continue;
         } else if (nb.length && nr.length) {
           const db = this.tpow(g, 'B', nb) + nb.length * 6 - this.tpow(g, 'R', nr) - nr.length * 6, k = db > 0 || (db === 0 && g.r() < .5) ? 'B' : 'R';
-          this.near(g, this.other(k), pit, 20).forEach((p: MatchPlayer) => this.retreat(g, p, 16)); (ob.cede ||= {})[this.other(k)] = g.t + 45;   // v3: 밀린 팀은 45초 동안 이 오브젝트를 내준다 (다시 걸어 들어왔다 또 빠지는 오락가락 방지)
+          this.near(g, this.other(k), pit, 20).forEach((p: MatchPlayer) => this.retreat(g, p, 16)); if (T) { if (ob.gp) ob.gp[this.other(k)] = null; (ob.quit ||= {})[this.other(k)] = g.t + this.OBJ35.quit; } else (ob.cede ||= {})[this.other(k)] = g.t + 45;   // v3: 밀린 팀은 45초 동안 이 오브젝트를 내준다 (다시 걸어 들어왔다 또 빠지는 오락가락 방지)
           ob.prog[k] = (ob.prog[k] || 0) + this.objHit(g, o, hitters(k === 'B' ? nb : nr)); (ob.hitT ||= {})[k] = g.t; if (ob.prog[k] >= this.objNeed(g, o)) wk = k;
         } else for (const [k, ps] of [['B', nb], ['R', nr]]) {
           const hs = hitters(ps); if (!hs.length) continue;
@@ -136,7 +193,7 @@ export const objcallPart = (env: Dict) => {
           const out = them.length - us.length >= 2 && now < this.objNeed(g, o) * .75;
           const gone = !us.length && g.t - c.t > 25;
           if (lost || out || gone) {
-            ob.cm[k] = null; (ob.quit ||= {})[k] = g.t + 30;
+            ob.cm[k] = null; (ob.quit ||= {})[k] = g.t + 30; if (ob.gp) ob.gp[k] = null;
             if (!gone) this.line(g, lost ? 'ocAbortLost' : 'ocAbort', { t: g.side[k]!.t.short, o: this.OBJ[o] });
             us.forEach((p: MatchPlayer) => this.retreat && this.retreat(g, p, 18));
           }
@@ -163,7 +220,7 @@ export const objcallPart = (env: Dict) => {
           this.mark(g, wk, 'drag', d[1], `${d[0]} 드래곤 처치`);
           if (s!.drag.length === 3) this.line(g, 'drag3', { t: s!.t.short });
           if (s!.drag.length === 4) { (this.line(g, 'soul', { t: s!.t.short, d: d[0] }), this.line(g, 'soulWhy', { t: s!.t.short })); ob.at = g.t + 360; }
-          else ob.at = g.t + 330;
+          else ob.at = g.t + (this.V35 ? 300 : 330);   // v3.5: 실제 재생성 5분
           this.objGo(g, ob);
         }
       } else if (o === 'grubs') {
@@ -214,9 +271,9 @@ export const objcallPart = (env: Dict) => {
         const s = g.side[p.side];
         if (this.dist(p.pos, this.fountain(p.side)) < 14) return;
         if (this.near(g, this.other(p.side), p.pos, 14).some((q: MatchPlayer) => !this.V35 || this.dist(q.pos, p.pos) < 5 || Sim2.known(g, p.side, q))) return;            // 적이 근처에 있으면 못 탄다 (v3.5: 안 보이는 적은 모른다)
-        if (this.V35 && p.hp >= .25 && this.finish(g, p.side)) return;   // v3.5: 끝낼 수 있으면 집에 가지 않는다
+        if (this.V35 && p.hp >= .25 && (this.finish(g, p.side) || Sim2.closing(g, p.side))) return;   // v3.5: 끝낼 수 있으면 집에 가지 않는다
         if (this.danger(g, p.side, p.pos, 3, true)) return;                        // 상대 포탑 앞에서는 안 탄다 (먼저 빠진다)
-        const th = this.threat(g, p.side), rush = th && this.dist(p.pos, th.st.pos) > 45;   // 본진이 위험한데 멀리 있으면 바로 귀환
+        const th = this.threat(g, p.side), bc = Sim2.baseJob(g, p), rush = (th && this.dist(p.pos, th.st.pos) > 45) || (bc && this.dist(p.pos, bc.at) > Sim2.BASE35.far);   // 본진이 위험한데 멀리 있으면 바로 귀환
         const hurt = p.hp < .45 && !g.fights.some((f) => this.dist(f.at, p.pos) < 20);   // 싸움 뒤 체력이 없으면 오브젝트를 기다리지 않고 귀환
         const busy = !rush && !hurt && ((s!.push && s!.push.until > g.t) || this.objFor(g, p, m) || (p.jq[0] && p.jq[0].kind === 'gank') || this.threat(g, this.other(p.side)));
         const money = this.free(p) >= Math.max(m < 14 ? 1250 : 1100, this.nextCost(p)) && g.t - p.lastBack >= (m < 14 ? 180 : 210) && m >= 3.3;
