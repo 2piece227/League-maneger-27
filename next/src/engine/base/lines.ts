@@ -142,6 +142,7 @@ export const install: any = (env: Dict) => {
       preGrubs: { who: 'anal', all: ['곧 공허 유충입니다. 탑 · 정글이 먼저 움직이는 쪽이 가져갈 것 같고요.', '유충 타이밍이에요. 탑 주도권이 있는 쪽이 조금 더 편해 보입니다.'], cloud: ['유충 나와요! 탑 · 정글, 먼저 가는 쪽이 세 마리 다 먹어요!', '유충 타이밍! 탑 라이너들 지금 \'나 가야 돼?\' 하고 있을 거예요!'] },
       preHerald: { who: 'anal', all: ['1분 뒤 전령입니다. 먹으면 포탑 하나가 따라오거든요.', '전령이 곧 나옵니다. 사실 포탑 골드까지 생각하면 꽤 큰 오브젝트예요.'], cloud: ['전령 나와요! 이거 먹으면 포탑 하나 공짜예요!', '전령! 이거 놓치면 포탑 하나 그냥 줘요!'] },
       preDrag: { who: 'anal', all: ['1분 뒤 첫 드래곤이에요. 바텀 주도권 있는 쪽이 먼저 자리 잡을 것 같고요.', '첫 드래곤이 곧 나옵니다. 지금 타이밍에 첫 용이 원래 그렇게 쉽지는 않거든요.'], cloud: ['첫 용 나와요! 바텀 먼저 미는 쪽이 자리 잡아요!', '용 타이밍! 바텀, 라인 밀어야 돼요, 밀어야 돼요!'] },
+      preDragN: { who: 'anal', all: ['다음 드래곤이 1분 뒤에 나옵니다. {t} 입장에서는 이번에도 챙겨서 스택을 쌓고 싶을 거예요.', '곧 다음 드래곤이에요. 먼저 자리를 잡는 쪽이 편할 것 같고요.'], cloud: ['다음 용 나와요! 자리부터, 자리부터 잡아요!', '또 용 타이밍! 바텀, 미드 라인 밀고 내려와요!'] },
       preDrag3: { who: 'anal', all: ['1분 뒤 드래곤. {t:은} 이번에 가져가면 3스택이에요.', '다음 드래곤이 {t} 3스택입니다. 상대 입장에서는 여기서 끊어야 할 것 같고요.'], cloud: ['다음 용이 {t} 3스택! 상대는 여기서 무조건 막아야 돼요!', '{t} 3스택 걸렸어요! 이거 주면 진짜 큰일 나요!'] },
       preSoul: { who: 'anal', all: ['다음 드래곤에 {t} 영혼이 걸려 있어요. 상대는 무조건 막아야 하는 상황이고요.', '{t}, 다음 드래곤이 영혼입니다. 사실 이번 싸움에 경기가 걸려 있다고 봐도 될 것 같아요.'], cloud: ['{t} 영혼 용이에요! 이거 주면 끝이에요, 목숨 걸고 막아야 돼요!', '영혼! 영혼! 상대 지금 \'이거 어떻게 막아?\' 이거예요!'] },
       preBaron: { who: 'anal', all: ['곧 바론입니다. 앞서 있는 {t:이} 시야부터 잡고 상대를 불러낼 것 같고요.', '바론 타이밍이에요. {t} 입장에서는 서두르지 않고 시야만 잡아도 충분해 보입니다.'], cloud: ['바론 나와요! {t:이} 시야 잡고 불러낼 거예요, 지는 쪽은 끌려가면 안 돼요!', '바론! {t}, 와드부터! 와드부터!'] },
@@ -162,6 +163,7 @@ export const install: any = (env: Dict) => {
       baronWhy: { who: 'anal', all: ['바론 버프 들고 정비하면 {l:은} 막기가 쉽지 않을 것 같아요. 포탑 하나씩 내줘야 할 수도 있어요.', '{l} 입장에서는 이제 웨이브 정리하면서 버티는 수밖에 없어 보입니다.'], cloud: ['바론 들었으면 이제 포탑 깨러 가야죠! {l:은} 버텨야 돼요, 버텨야 돼요!', '{l}, 이제 \'우리 이거 어떻게 막아?\' 이거예요! 진짜 힘들어요!'] },
 
       // ── 포탑 · 본진 ──
+      towerOuter: { who: 'cast', jin: ['{t}, {lane} 외곽 포탑까지! 포탑 또 깨집니다!'], castle: ['{t:이} {lane} 외곽 포탑을 무너뜨립니다.', '{lane} 외곽 포탑도 {t}의 몫입니다.'] },
       towerFirst: { who: 'cast', jin: ['첫 포탑! {t}, {lane} 첫 포탑!'], castle: ['{t:이} {lane}에서 첫 포탑을 가져갑니다.', '자, 첫 포탑은 {t}의 몫입니다. {lane} 포탑이 무너집니다.'] },
       towerTake: { who: 'anal', all: ['{t:이} {lane} {tw:을} 가져갑니다.', '{lane} {tw}까지 {t}. 맵이 조금씩 넓어지는 것 같습니다.'] },
       inhibUp: { who: 'cast', jin: ['{t} {lane} 억제기, 다시 섭니다.'], castle: ['자, {t}의 {lane} 억제기가 다시 일어섭니다. 슈퍼 미니언 압박이 풀립니다.'] },
@@ -275,7 +277,7 @@ export const install: any = (env: Dict) => {
       const e = this.L[key]; if (!e) return null;
       if (e.who !== 'anal' || !e.cloud) return e.who;
       const last = g.lastAn || 'hype', other = last === 'anal' ? 'hype' : 'anal';
-      return g.r() < .7 ? other : last;
+      return g.tr() < .7 ? other : last;
     },
     // 이번 경기에서 쓸 문장 하나: 캐스터별 → 공통, 아직 안 한 말부터
     text(g: Game, key: string, v: any = {}, who?: string) {
@@ -283,7 +285,7 @@ export const install: any = (env: Dict) => {
       g.ltKey = key;
       const pool = (e.who === 'cast' && g.caster && e[g.caster]) || (who === 'hype' && e.cloud) || e.all || e.jin || [];
       const filled = pool.map((s: string) => this.fill(s, v)), fresh = filled.filter((s: string) => !(g.said || {})[s]);
-      const L = fresh.length ? fresh : filled; return L.length ? L[Math.floor(g.r() * L.length)] : null;
+      const L = fresh.length ? fresh : filled; return L.length ? L[Math.floor(g.tr() * L.length)] : null;
     },
   }));
 };

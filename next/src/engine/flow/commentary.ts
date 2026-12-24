@@ -1,7 +1,7 @@
 // 타입 검사 켬 (4단계 정리: 경기 상태 Game · 선수 MatchPlayer · 교전 Fight는 engine/types.ts, 나머지 인자는 아직 any) — 4단계 1차 옮김: 옛 js/commentary2.js · commentary3.js(중계)를 한 파일로. 옛 파일은 Sim의 말하기 함수를 두 겹으로 감쌌다
 //   4단계 정리: 엔진 기본 판(core.ts의 lineBase · sayBase · sayFightBase · sayOpenBase · killBase · crisisBase · fightEndBase)을 감싸던 함수 안에 합쳤다
 //   남은 두 이름: line2(옛 commentary2 + 엔진 기본, 해설 꾸밈 없이 바로 말하기) · line(옛 commentary3, 묶음 말하기) — 부르는 곳이 골라 쓴다
-//   중계 문구가 경기 무작위(g.r())를 같이 쓰므로, 문구를 바꾸면 경기 결과도 바뀐다 (계획 문서 '알려진 차이')
+//   중계는 중계 전용 무작위(g.tr())만 쓴다 — 문구를 바꾸거나 늘려도 경기 결과는 그대로다. 여기서 g.r()을 쓰지 말 것 (싸움 승패를 정하는 fightEnd의 wk만 예외)
 //
 // ---- commentary2.js ----
 // 중계 (개편): 시간마다 나오던 일반론을 줄이고, 조용할 때만 실제 경기 숫자로 말한다. 작은 싸움은 누가 누구를 잡았는지 말한다.
@@ -29,10 +29,10 @@ export const commentaryPart = (env: Dict) => {
     trade11: { who: 'cast', jin: ['{v1} 잡히고, {v2}! 1대1! 1대1!', '{k1:이} {v1:을}, 바로 {k2:이} {v2:을}! 1대1!'], castle: ['{k1:이} {v1:을} 잡지만, {k2:이} 바로 갚아 줍니다!', '{v1} 잡히고 {v2}도 쓰러집니다! 하나씩 주고받습니다!'] },
     kill2: { who: 'cast', jin: ['{t}! {v1}, {v2}! 둘! 둘!', '{v1}에 {v2}까지! {t}, 더블!'], castle: ['칠 수 있나요? 잡아냅니다! {v1}, 그리고 {v2}! {t}!', '{t:이} 둘을 잡아냅니다! {v1}, {v2}!'] },
     noDeath: { who: 'anal', all: ['{p}, 아직 한 번도 안 죽었어요. {k}킬 0데스로 판을 끌고 가고 있다고 보시면 될 것 같고요.', '{p:은} 지금 {k}킬 0데스입니다. 결국 이 선수를 못 잡으면 한타가 쉽지 않아 보여요.'], cloud: ['{p} 노데스! {k}킬 0데스예요! 이 선수 못 잡으면 못 이겨요!', '{p}, {k}킬 0데스! 상대 지금 \'쟤 어떻게 잡아?\' 이거예요!'] },
-    dmgLead: { who: 'anal', all: ['지금 딜량 1위는 {p}, {c:으로} 벌써 {d}을 넣었습니다.', '딜량 보시면 {p:이} 제일 많아요. {c:으로} {d}, 한타마다 제 몫을 하고 있는 것 같습니다.'], cloud: ['{p} 딜 보세요! {c:으로} 벌써 {d}! 혼자 다 하고 있어요!', '{c} 딜이 좀 이상합니다! {p}, {d}예요!'] },
+    dmgLead: { who: 'anal', all: ['지금 딜량 1위는 {p}, {c:으로} 벌써 {d}을 넣었습니다.', '딜량 보시면 {p:이} 제일 많아요. {c:으로} {d}, 한타마다 제 몫을 하고 있는 것 같습니다.'], cloud: ['{p} 딜 보세요! {c:으로} 벌써 {d}! 혼자 다 하고 있어요!', '{c} 딜이 좀 이상합니다! {p}, 벌써 {d}!'] },
     wardGap: { who: 'anal', all: ['와드 수 {a} 대 {b}. {t:이} 시야를 훨씬 많이 잡고 있어요. 다음 오브젝트는 {t} 쪽이 편해 보입니다.', '시야 점수를 보시면 {a} 대 {b}예요. 사실 이런 차이가 오브젝트 앞에서 크게 나오거든요.'], cloud: ['와드 {a} 대 {b}! {t:이} 맵을 다 보고 있어요! 상대는 들어갈 데가 없어요!'] },
     dragRace: { who: 'anal', all: ['드래곤 {a} 대 {b}. {t:은} 영혼까지 {n}마리 남았습니다.', '드래곤 스코어 {a} 대 {b}예요. 결국 다음 드래곤 싸움이 꽤 중요해 보입니다.'], cloud: ['드래곤 {a} 대 {b}! {t}, 영혼까지 {n}마리! 다음 용은 무조건 싸워야 돼요!', '이번 턴은 용 먹어야 돼요! {a} 대 {b}, 또 주면 크게 흔들려요!'] },
-    goldPlayer: { who: 'anal', all: ['골드 1위는 {p}. {c:으로} 아이템이 상대보다 한 단계 앞서 있는 것 같고요.'], cloud: ['{p}, 골드 제일 많아요! {c} 템 보세요, 벌써 다 나왔어요!'] },
+    goldPlayer: { who: 'anal', all: ['골드 1위는 {p}. {c:으로} 아이템이 상대보다 한 단계 앞서 있는 것 같고요.'], cloud: ['{p}, 골드 제일 많아요! {c} 템 보세요, 상대보다 훨씬 빨라요!'] },
   });
   Object.assign(Lines.L, {
     startBig: { who: 'cast',
@@ -91,7 +91,7 @@ export const commentaryPart = (env: Dict) => {
       all: ['정말 잔잔하게 흘러가다가, 결국 {W:이} 운영으로 가져간 경기였던 것 같습니다.'],
       cloud: ['조용하다, 조용하다 하다가 {W:이} 그냥 가져가요! 이런 게 더 무서운 거예요!'] },
   });
-  const ch = (g: Game, p: number) => g.r() < p;
+  const ch = (g: Game, p: number) => g.tr() < p;
   // 경기 성격: 이벤트 종류 · 시리즈 상황 · 정규 시즌 순위 · 이번 대회 연승
   const tone = (g: Game) => {
     if (g.tone) return g.tone;
@@ -154,7 +154,7 @@ export const commentaryPart = (env: Dict) => {
       if (m < 12) { const lp = g.pl.filter((p: MatchPlayer) => p.side === 'B' && p.role !== 'JGL' && p.role !== 'SUP').sort((a, b) => Math.abs(b.mu.gd) - Math.abs(a.mu.gd))[0], o = lp && g.pl.find((q: MatchPlayer) => q.side === 'R' && q.role === lp.role);
         if (lp && Math.abs(lp.mu.gd) > 40 && !(S.cs || {})[lp.role]) C.push(['csLead', { role: G.ROLE_KO[lp.role], p: lp.mu.gd > 0 ? lp.name : o!.name }, () => { (S.cs ||= {})[lp.role] = 1; }]); }
       if (!C.length) return false;
-      const [key, v, done] = C[Math.floor(g.r() * C.length)];
+      const [key, v, done] = C[Math.floor(g.tr() * C.length)];
       if (this.line(g, key, v)) { done(); return true; }
       return false;
     },
@@ -176,10 +176,10 @@ export const commentaryPart = (env: Dict) => {
       if (big && g.t % 90 === 0) { g.leadSaid = dg; return this.line(g, m > 25 ? 'leadBigLate' : 'leadBig', { t: s!.t.short, o: g.side[dg > 0 ? 'R' : 'B']!.t.short, gk: (Math.abs(dg) / 1000).toFixed(1) }); }
       if (!quiet) return;
       const ultDown = (k: string) => g.pl.filter((p: MatchPlayer) => p.side === k && !p.dead && p.lvl >= 6 && (p.ultAt || 0) > g.t).length, uB = ultDown('B'), uR = ultDown('R');
-      if (m >= 8 && Math.abs(uB - uR) >= 2 && g.r() < .5) { const dn = uB > uR ? 'B' : 'R'; return this.line(g, 'ultTurn', { d: g.side[dn]!.t.short, n: Math.max(uB, uR), u: g.side[this.other(dn)]!.t.short }); }
+      if (m >= 8 && Math.abs(uB - uR) >= 2 && g.tr() < .5) { const dn = uB > uR ? 'B' : 'R'; return this.line(g, 'ultTurn', { d: g.side[dn]!.t.short, n: Math.max(uB, uR), u: g.side[this.other(dn)]!.t.short }); }
       if (this.statTalk(g, m)) return;
       if (m < 10) { if ((g.earlyN || 0) < 2 && g.t >= 150) { g.earlyN = (g.earlyN || 0) + 1; this.line(g, 'early'); } return; }   // 라인전 일반론은 한 경기 두 번까지
-      if (g.r() < .5) this.flow(g, m);
+      if (g.tr() < .5) this.flow(g, m);
       else if (m >= 20 && !g.fights.length && !(g.lateSaid)) { g.lateSaid = 1; Math.abs(dg) < 3000 ? this.line(g, 'lateClose') : this.line(g, 'lateBig', { t: s!.t.short, o: g.side[dg > 0 ? 'R' : 'B']!.t.short }); }
     },
     // 운영 해설: 크게 뒤진 팀에는 '적극적으로 싸운다'를 붙이지 않고, 아무 데나 붙는 일반론(사이드 · 시야)은 뺐다
@@ -216,14 +216,14 @@ export const commentaryPart = (env: Dict) => {
       if (wl >= 3 && deadL >= 2 && this.min(g) >= 10) { const lane = ['top', 'mid', 'bot'].sort((a, b) => this.distLane(f.at, a) - this.distLane(f.at, b))[0]; g.side[wk]!.push = { lane, until: g.t + (ace ? 110 : 70) }; }
       if (f.onEnd) f.onEnd(res); else this.sayFight(g, res, f.where);
       this.sayWhy(g, f, res);
-      if (f.size >= 6 && res.n + res.t >= 2 && g.r() < .25) this.line(g, 'killScore', { Bs: g.side.B!.t.short, bk: g.side.B!.kills, Rs: g.side.R!.t.short, rk: g.side.R!.kills });
-      if (f.dang && !f.dang.dead && f.dang.fled !== f.id && g.r() < .7) this.line(g, 'survived', { p: f.dang.name });
+      if (f.size >= 6 && res.n + res.t >= 2 && g.tr() < .25) this.line(g, 'killScore', { Bs: g.side.B!.t.short, bk: g.side.B!.kills, Rs: g.side.R!.t.short, rk: g.side.R!.kills });
+      if (f.dang && !f.dang.dead && f.dang.fled !== f.id && g.tr() < .7) this.line(g, 'survived', { p: f.dang.name });
       // 궁극기 장면: 그 싸움에서 가장 많이 잡은 선수
       const star = f.kb && [...f.kb.entries()].filter(([p]: any) => p.side === wk).sort((a: any, b: any) => b[1] - a[1])[0];
-      if (star && star[1] >= 2 && g.r() < .8) {
+      if (star && star[1] >= 2 && g.tr() < .8) {
         const [p] = star, R = this.rName(p);
         this.line(g, res.big ? 'mvpBig' : 'mvpSmall', { p: p.name, c: this.cn(p), u: R });
-        if (res.big && g.r() < .45) this.line(g, 'mvpHype', { p: p.name, u: R });
+        if (res.big && g.tr() < .45) this.line(g, 'mvpHype', { p: p.name, u: R });
       }
     })(g, f); } finally { g._fx = null; } },
     sayFight2(g: Game, res: any, where: string | null) {
@@ -237,7 +237,7 @@ export const commentaryPart = (env: Dict) => {
       return ((g: Game, f: any, where: string | null) => {
       if (!f) return;
       const ws = g.side[f.wk]!.t.short;
-      if (!f.n && !f.t) { if (f.size >= 4 && g.r() < .4) this.line(g, 'fightNone', { where: where ? where + '에서 ' : '' }); return; }
+      if (!f.n && !f.t) { if (f.size >= 4 && g.tr() < .4) this.line(g, 'fightNone', { where: where ? where + '에서 ' : '' }); return; }
       if (f.ace) {
         this.line(g, 'ace', { t: ws });
         // 억제기가 깨진 채로 전멸하면 본진이 빈다: 경기가 끝날 수 있는 위기
@@ -247,7 +247,7 @@ export const commentaryPart = (env: Dict) => {
       // '대규모 교전'은 킬이 4개 이상 오간 한타에만 (킬 2~3개짜리에 붙던 문제)
       else if (f.big && f.n + f.t >= 4) (f.n === f.t ? this.line(g, 'bigTrade', { n: f.n }) : this.line(g, f.n - f.t >= 3 ? 'bigWin' : 'bigEdge', { t: ws, n: f.n, l: f.t }));
       else if (f.big && f.n + f.t >= 3) this.line(g, f.n === f.t ? 'bigTrade' : f.n - f.t >= 3 ? 'bigWin' : 'bigEdge', { t: ws, n: f.n, l: f.t });
-      else if (where === '정글' && f.n && !f.t && f.size <= 4 && g.r() < .6) this.line(g, 'jungleCut', { l: g.side[this.other(f.wk)]!.t.short });
+      else if (where === '정글' && f.n && !f.t && f.size <= 4 && g.tr() < .6) this.line(g, 'jungleCut', { l: g.side[this.other(f.wk)]!.t.short });
       else if (where) this.line(g, !f.t ? 'fightWin' : f.n === f.t ? 'fightTrade' : 'fightEdge', { where, t: ws, n: f.n, l: f.t });
     })(g, res, where);
     },
@@ -299,7 +299,7 @@ export const commentaryPart = (env: Dict) => {
       if (A.length === Bp.length || Math.max(A.length, Bp.length) < 4) return;   // 3대2 같은 작은 싸움은 인원 설명을 하지 않는다
       const big = A.length > Bp.length ? 'B' : 'R', small = this.other(big), ins = small === 'B' ? A : Bp;
       const ms = g.pl.filter((p: MatchPlayer) => p.side === small && !ins.includes(p));
-      if (ms.length && g.r() < .55 && g.t - (g.outT ?? -999) > 120 && (g.outT = g.t)) this.reply(g, 'outnumber', { big: g.side[big]!.t.short, small: g.side[small]!.t.short, n1: Math.max(A.length, Bp.length), n2: Math.min(A.length, Bp.length), miss: ms.map((p: MatchPlayer) => p.name).join(' · ') });
+      if (ms.length && g.tr() < .55 && g.t - (g.outT ?? -999) > 120 && (g.outT = g.t)) this.reply(g, 'outnumber', { big: g.side[big]!.t.short, small: g.side[small]!.t.short, n1: Math.max(A.length, Bp.length), n2: Math.min(A.length, Bp.length), miss: ms.map((p: MatchPlayer) => p.name).join(' · ') });
     })(g, f, A, Bp);
       if (A.length + Bp.length < 5 || g.t - (g.predT ?? -999) < 120 || !ch(g, .55)) return r;
       const d = this.tpow(g, 'B', A) - this.tpow(g, 'R', Bp) + (A.length - Bp.length) * 6;

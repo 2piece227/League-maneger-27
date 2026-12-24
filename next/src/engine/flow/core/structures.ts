@@ -28,7 +28,7 @@ export const structuresPart = (env: Dict) => {
         const nm = ['외곽 포탑', '내부 포탑', '억제기 포탑'][st.i];
         this.towerGold(g, k, st);
         this.mark(g, k, 'tower', 'tower', `${lk} ${nm} 파괴`); g.fx.push({ type: 'tower', at: st.pos, t: g.t, side: k });
-        if (g.r() < .5) this.line(g, st.i === 0 ? 'towerFirst' : 'towerTake', { t: ks, lane: lk, tw: nm });
+        if (g.r() < .5) this.line(g, st.i === 0 ? (s!.down + g.side[k]!.down === 1 ? 'towerFirst' : 'towerOuter') : 'towerTake', { t: ks, lane: lk, tw: nm });
       } else if (st.kind === 'inhib') {
         s!.ihp[lane] -= dmg; if (s!.ihp[lane] > 0) return;
         s!.ihp[lane] = 0; s!.inhib[lane] = 0;

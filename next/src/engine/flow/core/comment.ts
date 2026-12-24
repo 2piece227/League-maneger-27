@@ -21,9 +21,9 @@ export const commentPart = (env: Dict) => {
     rName(p: MatchPlayer) { const ch = Champions.byId[p.c]; return ((((ch && ch.spells || []).find((s: any) => s.key === 'R') || {}).name) || '궁극기').split('/')[0].trim(); },
     lt(g: Game, key: string, v: any) { return Lines.text(g, key, v); },
     // 왕자 해설이 캐스터 말을 바로 받을 때만 '네, / 그렇죠.'를 붙인다
-    reply(g: Game, key: string, v: any) { const who = Lines.voice(g, key), t = Lines.text(g, key, v, who); if (!t) return; const last = g.comm[g.comm.length - 1]; this.say(g, who, (who === 'anal' && last && last.who === 'cast' && g.t - last.t <= 2 && g.r() < .4 ? this.pick(g, Lines.REPLY) : '') + t); g.lastAn = who; },   // 같은 문장은 한 경기에 두 번까지
+    reply(g: Game, key: string, v: any) { const who = Lines.voice(g, key), t = Lines.text(g, key, v, who); if (!t) return; const last = g.comm[g.comm.length - 1]; this.say(g, who, (who === 'anal' && last && last.who === 'cast' && g.t - last.t <= 2 && g.tr() < .4 ? this.pick(g, Lines.REPLY) : '') + t); g.lastAn = who; },   // 같은 문장은 한 경기에 두 번까지
     clock: (t: number) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`,
-    pick(g: Game, arr: any) { return arr[Math.floor(g.r() * arr.length)]; },
+    pick(g: Game, arr: any) { return arr[Math.floor(g.tr() * arr.length)]; },
     cn: (p: MatchPlayer) => Champions.byId[p.vgC || p.c].name,
     laneKo: (l: string) => (({ top: '탑', mid: '미드', bot: '바텀' }) as Dict)[l],
     // 받침에 맞는 조사 (이/가, 을/를, 과/와, 은/는, 으로/로). 숫자는 읽는 소리, 영문 약칭은 알파벳 이름, 영문 단어는 끝소리로 판정

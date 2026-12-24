@@ -150,7 +150,7 @@ export const shopPart: any = (env: Dict) => {
         if (o === 'drag') {
           if (this.elder(g)) { this.line(g, 'preElder'); continue; }
           const s3 = [B, R].find((x) => x!.drag.length === 3), s2 = [B, R].find((x) => x!.drag.length === 2);
-          (s3 ? this.line(g, 'preSoul', { t: s3.t.short }) : s2 ? this.line(g, 'preDrag3', { t: s2.t.short }) : this.line(g, 'preDrag'));
+          (s3 ? this.line(g, 'preSoul', { t: s3.t.short }) : s2 ? this.line(g, 'preDrag3', { t: s2.t.short }) : B!.drag.length + R!.drag.length ? this.line(g, 'preDragN', { t: (B!.drag.length >= R!.drag.length ? B! : R!).t.short }) : this.line(g, 'preDrag'));
         } else if (o === 'baron') this.line(g, 'preBaron', { t: ahead!.t.short });
         else if (o === 'herald') this.line(g, 'preHerald');
         else this.line(g, 'preGrubs');

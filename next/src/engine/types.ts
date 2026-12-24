@@ -30,6 +30,7 @@ export interface Fight {
 export interface Game {
   /** 경기 시각 (초) */ t: number;
   /** 경기 무작위 (시드 고정) */ r: () => number;
+  /** 중계 문구용 무작위: 경기 결과에 영향을 주지 않는다 */ tr: () => number;
   S: any; over: any; feed: any[]; comm: any[]; ev: any[]; kills: any[]; fx: any[]; calm: number;
   pl: MatchPlayer[]; /** 진영 (B · R) */ side: Record<string, TeamSide>; fights: Fight[];
   [k: string]: any;
