@@ -4,6 +4,7 @@ import type { Team } from '../types/game';
 import type { Dict } from '../engine/types';
 import * as intl from './intl';
 import * as mode from './mode';
+import * as reworks from './reworks';
 import * as source from './source';
 import * as timeline from './timeline';
 export { dataFetch } from './source';
@@ -11,8 +12,8 @@ export { legacyYear } from './mode';
 
 import type { Env } from '../core/env';
 let $ = {} as Env;
-export const ENV = [...new Set(['App', 'Clock', 'Engine', 'Inbox', 'MOCK', 'Market', 'Schedule', 'Store', 'Swiss', ...intl.ENV, ...mode.ENV, ...source.ENV, ...timeline.ENV])];
-export function link(env: Env) { $ = env; [intl, mode, source, timeline].forEach(m => m.link(env)); }
+export const ENV = [...new Set(['App', 'Clock', 'Engine', 'Inbox', 'MOCK', 'Market', 'Schedule', 'Store', 'Swiss', ...intl.ENV, ...mode.ENV, ...reworks.ENV, ...source.ENV, ...timeline.ENV])];
+export function link(env: Env) { $ = env; [intl, mode, reworks, source, timeline].forEach(m => m.link(env)); }
 
 /** 새 커리어 상태에 넣을 값 */
 export const startState = (): Dict => mode.legacyYear() ? { legacy: { start: mode.legacyYear() } } : {};

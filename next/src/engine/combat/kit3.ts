@@ -81,6 +81,7 @@ export const install: any = (env: Dict) => {
       for (const k of Object.keys(p.vgCd)) delete p.cd2[k];
       p.vgC = p.c; p.c = c; p.k2 = null; p._csk = null; p.vgUntil = this.t(g) + dur;
       try { const P = this.S[c].P; if (P && P.init) P.init(g, p); } catch (e) { this.unpossess(g, p); return false; }
+      p.k2 = null; this.kit(p);   // 스킬 목록을 바로 만든다: 비워 두면 판단 엔진(Sim2.kit)이 옛 방식 목록으로 먼저 채워 경기가 멈췄다 (비에고 → 카이사)
       const tok = p.vgTok = (p.vgTok || 0) + 1; this.later(g, this.t(g) + dur, () => { if (p.vgTok === tok) this.unpossess(g, p); });
       return true;
     },
@@ -88,7 +89,7 @@ export const install: any = (env: Dict) => {
       if (!p.vgC) return;
       p.vgLast = p.c; p.c = p.vgC; p.vgC = null; p.k2 = null; p._csk = null; p.vgTok = (p.vgTok || 0) + 1; p.vgUntil = 0;
       for (const k of Object.keys(p.cd2 || {})) if (k[0] !== 'R') delete p.cd2[k];
-      Object.assign(p.cd2, p.vgCd || {}); p.vgCd = null;
+      Object.assign(p.cd2, p.vgCd || {}); p.vgCd = null; this.kit(p);
     },
     // 패시브 명세: 빙의(비에고 R)로 다른 챔피언 킷을 쓰는 동안에도 패시브는 자기 것 (p.vgC = 원래 챔피언)
     P(p: MatchPlayer) { const S = this.S[p.vgC || p.c]; return S && S.P; },
@@ -123,7 +124,7 @@ export const install: any = (env: Dict) => {
       const c = own ? p.vgC : p.c, S = this.S[c] || {};
       if (S.dm && S.dm[ref]) return S.dm[ref];
       if (typeof Champs3 !== 'undefined') Champs3.patch(c);
-      return ((own || !p.vgC) && p.dmgOv && p.dmgOv[ref]) || (CStats.dmg[c] || {})[ref] || (p.vgC && !own ? this.data({ c: p.vgC }, ref) : p.vgLast && !p.vgC ? this.data({ c: p.vgLast }, ref) : null);   // 빙의가 끝난 뒤 터지는 빌린 스킬 (잔나 Q 모으기 등)
+      return ((own || !p.vgC) && p.dmgOv && p.dmgOv[ref]) || (CStats.dmg[c] || {})[ref] || (p.vgC && !own ? this.data({ c: p.vgC }, ref) || (p.vgLast ? this.data({ c: p.vgLast }, ref) : null) : p.vgLast && !p.vgC ? this.data({ c: p.vgLast }, ref) : null);   // 빙의가 끝난 뒤 터지는 빌린 스킬 (잔나 Q 모으기 등)
     },
     // 스킬 한 방의 실제 피해 {p, m, t} (CStats.skillDmg와 같은 식, ADJ 없이 · 버프 스탯으로). rk: 랭크 기준 스킬 (기본: ref 첫 글자)
     amt(p: MatchPlayer, ref: any, v: MatchPlayer, rk?: string) {

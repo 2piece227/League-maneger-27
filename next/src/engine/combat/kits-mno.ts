@@ -556,7 +556,7 @@ export const install = (env: Dict) => {
       const m = 1 - q.hp, left = Math.max(0, (q.k3.mk['naQ:' + a.c + a.side].until - t) / 5);
       q.dots = (q.dots || []).filter((x: any) => !(x.id === 'naQ' && x.a === a)); K.takeMark(q, 'naQ', a);
       const bb = K.amt(a, { t: 'p', b: [30, 45, 60, 75, 90] }, q, 'Q'), br = K.amt(a, { t: 'p', b: [0], r: [[[40, 40, 40, 40, 40], 'bad']] }, q, 'Q');
-      K.hurt(g, a, q, { p: K.amt(a, 'Qb', q, 'Q').p * left + bb.p * (1 + m) + br.p * (1 + 2.5 * m) }, c.f, 'skill:Q');
+      K.hurt(g, a, q, { p: ((K.amt(a, 'Qb', q, 'Q') || {}).p || 0) * left + bb.p * (1 + m) + br.p * (1 + 2.5 * m) }, c.f, 'skill:Q');
       Sim3.heal(g, a, K.healAmt(a, { b: [45, 60, 75, 90, 105], r: [[[40, 40, 40, 40, 40], 'bad']] }, a, 'Q'));
     } };
     K.def('Naafiri', {

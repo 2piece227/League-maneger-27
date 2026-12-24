@@ -515,7 +515,7 @@ export const install = (env: Dict) => {
         hits(a: any, to: any, tg: any, foes: any) { return foes.filter((q: any) => D(q, a) < 1200 / 150 + .8 && K.mark(q, 'venom', a)); },
         fx: [{ call(g: Game, c: any, q: any) { const n = K.mark(q, 'venom', c.a), a = c.a, s = K.amt(a, 'Es', q, 'E'), m = K.amt(a, 'Em', q, 'E'), b = K.amt(a, 'E0', q, 'E');
           hurt(g, a, q, { p: (b.p || 0) + n * (s.p || 0), m: n * (m.m || 0) }, 'E', c.f); } }],
-        dmgEst(g: Game, a: any, q: any) { const n = K.mark(q, 'venom', a), s = K.amt(a, 'Es', q, 'E'), b = K.amt(a, 'E0', q, 'E'); return Sim3.frac(a, q, { p: (b.p || 0) + n * (s.p || 0), m: n * ((K.amt(a, 'Em', q, 'E') || {}).m || 0) }); },
+        dmgEst(g: Game, a: any, q: any) { const n = K.mark(q, 'venom', a), s = K.amt(a, 'Es', q, 'E') || {}, b = K.amt(a, 'E0', q, 'E') || {}; return Sim3.frac(a, q, { p: (b.p || 0) + n * (s.p || 0), m: n * ((K.amt(a, 'Em', q, 'E') || {}).m || 0) }); },
         when(g: Game, f: any, a: any, foes: any) { return foes.some((q: any) => D(q, a) < 8.8 && (K.mark(q, 'venom', a) >= 6 || (K.mark(q, 'venom', a) >= 3 && q.hp < .3))) ? {} : null; } },
       // R: 6초 동안 공격력 30~60 · 사거리 +300 · 평타 관통
       R: { shape: 'self', kind: 'self', hit: 'sure', fx: [],

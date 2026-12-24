@@ -698,7 +698,7 @@ export const install = (env: Dict) => {
           K.add(g, a, 'disarm', 1, .3, a, { id: 'asQ' });
           K.hurt(g, a, q, K.scale(K.amt(a, 'Q1', q, 'Q'), q === p ? 1 : .5), c.f, 'skill:Q');
           if (q !== p || k.qT === t) return; k.qT = t;
-          if (++k.qN % 4 === 0) { const d = K.amt(a, 'Qb', q, 'Q'); d.m += mhp(q) * .00031 * sd(a); K.hurt(g, a, q, d, c.f, 'skill:Q'); sdAdd(g, a, 2); }
+          if (++k.qN % 4 === 0) { const d = K.amt(a, 'Qb', q, 'Q') || { m: 0 }; d.m += mhp(q) * .00031 * sd(a); K.hurt(g, a, q, d, c.f, 'skill:Q'); sdAdd(g, a, 2); }
         } }],
         dmgEst(g: Game, a: any, q: any) { return (Sim3.frac(a, q, K.amt(a, 'Q1', q, 'Q')) * 8 + Sim3.frac(a, q, K.amt(a, 'Qb', q, 'Q')) * 2) * .7; } },
       // W 별빛 비행: 대상 쪽 / 도망 쪽으로 멀리 · Q 재사용 대기 초기화 · 처치 관여하면 W 90% 감소

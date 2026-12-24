@@ -31,7 +31,7 @@ export const MasteryModel: Dict = {
 
   xpOf(e: any, mods: any = {}) {
     const solo = e.solo != null ? e.solo : this.estSoloGames(e.g);
-    return solo * this.SOLO_XP * (mods.soloMul || 1)
+    return (e.x0 || 0) + solo * this.SOLO_XP * (mods.soloMul || 1)   // x0: 레거시 — 기록에 없는 더 오래된 경력 (tools/past-pools-fill.py)
       + e.g * this.PRO_XP * this.perf(e.g, e.w, e.k, e.d, e.a) * (mods.proMul || 1);
   },
   level(xp: number) { return Math.min(this.MAX, this.A * Math.log1p(xp / this.K)); },

@@ -131,7 +131,9 @@ export const draftAI: any = part({
   },
   // 게임 안 메타: 시즌 전체 픽밴 비율을 기준으로, 2주마다 바뀌는 "패치"가 챔피언마다 위아래로 흔든다 (같은 메타가 시즌 내내 고정되지 않게)
   // 시즌 메타 = 2026 프로 밴픽률 70% + 상위권 솔랭 밴픽률 30% (솔랭 자료 data/soloq-meta.json 이 없으면 프로만)
+  //   레거시: 그달의 실제 메타 (meta_by, tools/past-meta.py) — 리메이크 · 큰 패치가 나온 때에 맞춰 바뀐다
   blend(nm: string) {
+    if (this.M && this.M.meta_by) return (this.M.meta_by[$.Clock.today().slice(5, 7)] || this.M.meta)[nm] || 0;
     const pro = this.M ? (this.M.meta_season || this.M.meta)[nm] || 0 : 0, sq = $.Stats.soloq && $.Stats.soloq.champs;
     return sq ? pro * .7 + ((sq[nm] || {}).presence || 0) * .3 : pro;
   },
@@ -163,7 +165,7 @@ export const draftAI: any = part({
   // 코치 추천 (n개). 페이즈별 학습 가중치로 점수를 매긴다. 역량이 낮을수록 잡음이 크고, 상대 분석(상대 숙련·카운터·우리 카운터 견제) 비중이 줄어든다
   suggest(S: DraftState, k: string, n: number = 3) {
     if (!this.M) return this.suggestOld(S, k, n);
-    const i = S.step, kind = this.ORDER[i][1], w = ((this.M.by_mode || {}).fearless || this.M.phases)[this.PHASE_OF(i)] || this.M.phases[this.PHASE_OF(i)],   // 게임은 피어리스 규칙이라 피어리스 시기 가중치
+    const i = S.step, kind = this.ORDER[i][1], mode = rulesAt($.Clock.today()).fearless ? 'fearless' : 'classic', w = ((this.M.by_mode || {})[mode] || this.M.phases)[this.PHASE_OF(i)] || this.M.phases[this.PHASE_OF(i)],   // 피어리스면 피어리스 시기 가중치, 아니면(레거시 2024년까지) 그 전 시기 가중치
       taken = this.taken(S), r20 = this.coachR(S, k) / 20, joker = $.Coach.has(this.side(S, k), 'joker');
     const insight = .5 + .5 * r20, W = w.map((v: number, j: number) => [2, 7, 8].includes(j) ? v * insight : v);
     const out: any = [], L0 = this.lineup, lc = new Map();

@@ -185,7 +185,8 @@ export const Meta2: Dict = {
   //   → 한 해 지배한 챔피언은 다음 해에도 강하게 시작하지만, 안 쓰이면 점점 내려온다 (2026 메타에 영원히 묶이지 않게)
   base(c: any) { const b = this.st().base; return b && c in b ? b[c] : $.Draft.blend($.Stats.name(c)); },
   // 실제 강도: 기본값 × 패치 보정 + 상향 덧셈 (기본값이 0이어도 크게 상향되면 메타에 들어올 수 있다)
-  target(c: any) { const a = Patch.adj(c); return Math.min(.9, this.base(c) * Math.exp(a * .3) + Math.max(0, a) * .025); },
+  //   레거시: 달마다의 실제 메타에 그때 패치가 이미 들어 있어, 게임 안 패치 몫은 줄인다
+  target(c: any) { const a = Patch.adj(c); const k = $.Draft.M && $.Draft.M.meta_by ? .35 : 1; return Math.min(.9, this.base(c) * Math.exp(a * .3 * k) + Math.max(0, a) * .025 * k); },
   // 지난 시즌 실제 픽밴률 (모든 리그 · 국제전 합산)
   seasonPresence(Y: any) {
     const s = this.st(), y = String(Y % 100), pb: Dict = {}; let games = 0;

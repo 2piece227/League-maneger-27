@@ -4,13 +4,14 @@
 import type { Dict } from '../engine/types';
 import { itemsPast } from '../engine/combat/items-past';
 import { legacyYear } from './mode';
+import { syncReworks } from './reworks';
 
 import type { Env } from '../core/env';
 let $ = {} as Env;
 export const ENV = ['CStats', 'Clock', 'Season', 'Stats'] as const;
 export function link(env: Env) { $ = env; }
 
-const V = '2612226';   // data/past/ 자료를 바꾸면 올린다 (캐시 갱신)
+const V = '2612241';   // data/past/ 자료를 바꾸면 올린다 (캐시 갱신)
 /** 시작 연도 자료로 바꾸는 파일 */
 const START_FILES = new Set(['teams.json', 'players.json', 'cl.json', 'attributes.json', 'attributes-auto.json', 'attributes-auto-v2.json', 'potential.json',
   'reputation.json', 'reputation-auto.json', 'tenures.json', 'overrides.json', 'custom.json', 'loyalty.json', 'traits.json', 'season-template.json', 'sponsors.json', 'champion-pools.json', 'careers.json', 'coaches-auto.json']);
@@ -42,15 +43,17 @@ export function syncEra(): void {
   const e = eraOf(+String($.Clock.today()).slice(0, 4)); if (e === eraNow()) return;
   era = e; itemsPast.y = e;
   [$.Stats, $.CStats].forEach((O: any) => { const p0 = O._p || Promise.resolve(); O._p = p0.catch(() => null).then(() => { O._p = null; return O.load(); }); });
+  $.CStats._p.then(() => syncReworks($.Clock.today()));   // 다시 읽은 자료에 리메이크 전 챔피언을 다시 얹는다
 }
 
 // ── 레거시에만 있는 자료 ──
-export const past: { debuts: Dict[]; last: Dict; intl: Dict; exempt: string[]; moves: Dict } = { debuts: [], last: {}, intl: {}, exempt: [], moves: {} };
+export const past: { debuts: Dict[]; last: Dict; intl: Dict; exempt: string[]; moves: Dict; old: Dict } = { debuts: [], last: {}, intl: {}, exempt: [], moves: {}, old: {} };
 let ready: Promise<void> | null = null;
 /** 신인 · 은퇴 · 국제대회 방식 · 이적 · 그해 대진 연결표. 일정과 선수 자료보다 먼저 읽는다 */
 export function pastReady(): Promise<void> {
-  const get = (n: string): Promise<Dict> => fetch(`data/past/${legacyYear()}/${n}.json?v=${V}`).then(r => r.ok ? r.json() : null).catch(() => null).then(d => d || {});
-  return ready ||= Promise.all(['debuts', 'retire', 'intl', 'custom', 'moves', 'brackets'].map(get)).then(([d, r, i, c, m, b]) => {
+  const get = (n: string): Promise<Dict> => fetch(`data/past/${n === 'old-champs' ? '' : legacyYear() + '/'}${n}.json?v=${V}`).then(r => r.ok ? r.json() : null).catch(() => null).then(d => d || {});
+  return ready ||= Promise.all(['debuts', 'retire', 'intl', 'custom', 'moves', 'brackets', 'old-champs'].map(get)).then(([d, r, i, c, m, b, o]) => {
+    past.old = o!.champs || {};
     past.debuts = d!.players || []; past.last = r!.last || {}; past.intl = i!; past.exempt = (c!.military || {}).exempt || []; past.moves = m!.moves || {};
     const B: Dict = b!.brackets || {}, S = $.Season; S._wire = { ...B };   // 2026 연결표 대신 그해 연결표
     // 진출 팀 수: 연결표에 나오는 정규 시즌 순위(R숫자) 중 가장 큰 값

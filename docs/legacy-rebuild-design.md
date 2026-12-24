@@ -47,6 +47,7 @@ next/src/ui/react/screens/career/Legacy.tsx    시즌 고르기 화면
 | `intlFormat` | 지금 방식 | `intl.json` 조별 리그 | 시즌 |
 | `retire` · `moves` · `debuts` | 게임 규칙 · 생성 신인 | 실제 기록 | 선수 생활 · 이적 |
 | `releaseLag` | 없음 | 출시 21일 뒤 | 챔피언 |
+| 리메이크 | 없음 | 리메이크 날짜 전이면 옛 챔피언 (`legacy/reworks.ts`) | 챔피언 |
 | `ranking` | 올림 | 올리지 않음 | 랭킹 |
 | `salaryCap` ★ | 40억 · 4단계 | 없음 (도입 연도 확인 뒤) | 구단 · 재정 · 협상 |
 | `patchLabel` ★ | `27.n` | `12.n` | 패치 |

@@ -3,6 +3,7 @@
 import type { Player, Team } from '../types/game';
 import type { Dict } from '../engine/types';
 import { legacyYear } from './mode';
+import { syncReworks } from './reworks';
 import { past } from './source';
 
 import type { Env } from '../core/env';
@@ -83,11 +84,12 @@ export function realRetire(p: Player, today: string): number | null {
 
 // ---------- 챔피언 출시 ----------
 const LAG = 21;   // 출시 후 이 날수가 지나야 대회에서 고를 수 있다
-let day = '', from: any[] | null = null, cut: any[] = [];
+let rw = '', day = '', from: any[] | null = null, cut: any[] = [];
 /** 오늘 고를 수 있는 챔피언 (도감 · 밴픽 모두) */
 export function released(all: any[] | null): any[] | null {
   if (!all || !legacyYear()) return all;
   const d = $.Clock.today();
+  if (rw !== d && syncReworks(d)) rw = d;
   if (d !== day || from !== all) { day = d; from = all; const lim = $.Store.addDays(d, -LAG); cut = all.filter(c => !c.releaseDate || c.releaseDate <= lim); }
   return cut;
 }
