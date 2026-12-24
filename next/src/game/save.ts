@@ -97,7 +97,7 @@ export const BigStore: Dict = {
       }
     } catch (e: any) { console.warn('[save] IndexedDB를 쓸 수 없어 localStorage에 저장합니다', e); this.ok = false; }
   },
-  put(k: string, v: string) { return new Promise((res: any) => { try { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => { console.warn('[save] IndexedDB 저장 실패', tx.error); res(false); }; } catch (e: any) { console.warn(e); res(false); } }); },
+  put(k: string, v: string) { return new Promise((res: any) => { try { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); try { if (tx.commit) tx.commit(); } catch (e: any) {} /* 바로 확정: 페이지가 닫히는 순간(새로고침)의 저장이 확정 전에 끊겨 며칠 전으로 돌아가던 문제 */ tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => { console.warn('[save] IndexedDB 저장 실패', tx.error); res(false); }; } catch (e: any) { console.warn(e); res(false); } }); },
   del(k: string) { try { const tx = this.db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); } catch (e: any) {} },
 };
 
@@ -243,6 +243,8 @@ export const SaveSystem: Dict = {
     let p: any = null; try { p = Store.unpack(sessionStorage.getItem(this.PENDING)); sessionStorage.removeItem(this.PENDING); } catch {}
     if (!p) { let tab: any = null; try { tab = sessionStorage.getItem(this.TAB); } catch (e: any) {} let r = tab && Store.get(this.RESUME);
       if (r && r.state && r.state.fantasy) { const f = this.visible(this.FZ) && Store.get(this.FZ); r = f && f.state && f.state.fantasy ? f : null; }   // 판타지: 저장 칸이 언제나 가장 새것
+      // 커리어: 하루마다 남기는 자동 저장이 사본보다 새것이면 그쪽으로 (사본은 20초에 한 번이라, 닫히는 순간의 저장이 안 남은 브라우저에서 며칠이 사라지지 않게)
+      if (r && r.state && r.state.manager && !r.state.fantasy) { const k = this.ckey(this.cid(r.state), 'auto'), a = this.visible(k) && Store.get(k); if (a && a.state && a.state.cid === r.state.cid && String(a.savedAt) > String(r.savedAt)) r = a; }
       // 같은 탭이 다시 열리면(휴대폰 메모리 부족으로 브라우저가 강제로 새로고침 · 당겨서 새로고침) 남겨 둔 진행으로 하던 화면에 바로 들어간다 (2.0.4)
       //   남겨 둔 진행이 없으면 예전처럼 모드 선택(메인 타이틀)부터
       if (r && !this.upgrade(r, true)) r = null;
