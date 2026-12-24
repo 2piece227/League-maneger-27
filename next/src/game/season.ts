@@ -179,8 +179,15 @@ export const Season: Dict = {
       if (typeof $.Recap !== 'undefined') $.Recap.post(m, '결과'); else $.Market.post(`[결과] ${t1!.short} ${s1}:${s2} ${t2!.short}${rv ? ` · ${rv.name}` : ''}`, `${ev ? ev.label + ' ' : ''}${rv ? `라이벌전 '${rv.name}'에서` : '경기에서'} ${$.Sim.josa(W!.name, '이', '가')} ${$.Sim.josa(Lt!.name, '을', '를')} ${ws}:${$.Sim.josa(ls, '으로', '로')} ${ls ? '꺾었습니다' : '완파했습니다'}.`, null);
       // 결과 메시지 시각: 오늘 경기면 경기 시작 + 세트당 약 50분, 지난 경기를 오늘 처리하면 아침
       const end = m.t.slice(0, 10) === $.Clock.today() ? Math.min(23 * 60 + 50, +m.t.slice(11, 13) * 60 + +m.t.slice(14, 16) + (s1 + s2) * 50) : 8 * 60, time = `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
-      if (typeof $.Inbox !== 'undefined') $.Inbox.push({ time, from: { name: '코칭스태프', role: 'coach' }, subject: `${won ? '승리' : '패배'} — ${t1!.short} ${s1}:${s2} ${t2!.short}`, link: 'match-history', body: (() => { const us = m.t1 === my ? s1 : s2, them = m.t1 === my ? s2 : s1, o = m.t1 === my ? t2 : t1; return `${ev ? ev.label + ' 경기에서 ' : ''}${won ? `${$.Sim.josa(o!.name, '을', '를')} ${us}:${$.Sim.josa(them, '으로', '로')} 이겼습니다.` : `${o!.name}에 ${us}:${$.Sim.josa(them, '으로', '로')} 졌습니다.`}\n\n경기 기록에서 세트별 내용을 볼 수 있습니다.`; })() });
+      if (typeof $.Inbox !== 'undefined') $.Inbox.push({ time, from: { name: '코칭스태프', role: 'coach' }, subject: `${won ? '승리' : '패배'} — ${t1!.short} ${s1}:${s2} ${t2!.short}`, link: 'match-history', body: (() => { const us = m.t1 === my ? s1 : s2, them = m.t1 === my ? s2 : s1, o = m.t1 === my ? t2 : t1; return `${ev ? ev.label + ' 경기에서 ' : ''}${won ? `${$.Sim.josa(o!.name, '을', '를')} ${us}:${$.Sim.josa(them, '으로', '로')} 이겼습니다.` : `${o!.name}에 ${us}:${$.Sim.josa(them, '으로', '로')} 졌습니다.`}\n\n${this.setLines(m)}`; })() });
     }
+  },
+  // 결과 메시지: 세트별 한 줄과 시리즈 최고 선수 (예전에는 '이겼습니다'뿐이었다)
+  setLines(m: ScheduledMatch) {
+    const more = '경기 기록에서 세트별 내용을 볼 수 있습니다.', r = ($.App.state.season || {})[m.id], my = $.App.state.teamId; if (!r || typeof $.Recap === 'undefined') return more;
+    const s = $.Recap.story(m, r), L = s.G.filter((g: { min: number }) => g.min).map((g: { n: number; w: Team; min: number; kw: number; kl: number }) => { const w = g.w.id === my; return `${g.n}세트 ${w ? '승' : '패'} · ${g.min}분 · 킬 ${w ? g.kw : g.kl}:${w ? g.kl : g.kw}`; });
+    if (s.pog) L.push(`${s.W.id === my ? '최고의 선수' : '상대 최고의 선수'}: ${s.pog.name} (${s.pog.k}/${s.pog.d}/${s.pog.a})`);
+    return [...L, L.length ? '\n' + more : more].join('\n');
   },
   // 경기 평점 (1~10): 정식 엔진 경기는 KDA·승패·POG로, 경량 시뮬은 승패와 약간의 편차로. 선수마다 최근 5경기만 둔다
   // 한 경기 평점. 보통 승리 7점대 · 캐리 8~9 · 패배 4~5 (예전 식은 이긴 팀 대부분이 10점 상한에 걸렸다)

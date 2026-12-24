@@ -51,7 +51,9 @@ export const Growth: Dict = {
         prac.push(`• ${p.name} — ${nm} 연습 ${Math.max(1, $.Fmt.daysBetween(x.from || today, today))}일째 · ${gain}`);   // 연습은 바꿀 때까지 계속 (js/practice.js)
       }
       const left = (p.pa || 0) - (p.ca || 0);
-      if ((p.age || 30) <= 23 && left > .3 && $.Fmt.daysBetween(S.up[p.id], today) >= 28) stall.push(`• ${p.name} (${lv}) — 4주 넘게 성장이 없습니다. ${lv === '1군' && p.sub ? '벤치에서는 성장이 느립니다. 출전 기회나 2군 경기가 필요합니다.' : '출전 시간을 늘려 보세요.'}`);
+      // 4주마다 한 번만 (같은 선수가 매주 적히던 것) · 이미 뛰고 있는 선수에게 '출전 시간'을 권하지 않는다
+      const still = $.Fmt.daysBetween(S.up[p.id], today);
+      if ((p.age || 30) <= 23 && left > .3 && still >= 28 && still % 28 < 7) stall.push(`• ${p.name} (${lv}) — ${Math.floor(still / 7)}주째 성장이 없습니다. ${lv === '1군' && p.sub ? '벤치에서는 성장이 느립니다. 출전 기회나 2군 경기가 필요합니다.' : lv === '2군' ? '1군 공식전에 나가면 더 빨리 성장합니다.' : '육성 능력이 좋은 코치가 있으면 더 빨리 성장합니다.'}`);
     });
     if (!up.length && !down.length && !prac.length && !stall.length) return;
     const sec = (h: string, l: string[]) => l.length ? `${h}\n${l.join('\n')}` : '';
