@@ -146,8 +146,6 @@ export const News: Dict = {
   async items() {
     await Promise.all([$.Portal.ready, $.Mastery.load(), $.Results.load(), $.Champions.load()]);
     const t = $.Roster.team(), today = this.today(), d = (n: number) => $.Store.addDays(today, -n);
-    // 처음 실린 날을 저장해 두는 기사(패치·결산 등): 날이 지나도 날짜가 따라 움직이지 않는다
-    const seen = (k: string) => (($.App.state.newsSeen ||= {})[k] ||= today);
     const out: any[] = [];
     // 진행 중인 국제대회 (실제)
     try {
@@ -196,7 +194,7 @@ export const News: Dict = {
     // 패치
     try {
     const pv = realPatches(Clock.today()) ? realVer(Clock.START) : $.Champions.meta.patch;
-    out.push({ cat: 'patch', date: seen('patch:' + pv), title: `패치 ${pv} 적용`, body: `새 시즌을 앞두고 패치 ${$.Sim.josa(pv, '이', '가')} 적용됐습니다. 프로 경기 픽 순위는 메타·패치 노트에서 확인할 수 있습니다.`, link: '#match-meta' });
+    out.push({ cat: 'patch', date: Clock.START, title: `패치 ${pv} 적용`, body: `새 시즌을 앞두고 패치 ${$.Sim.josa(pv, '이', '가')} 적용됐습니다. 프로 경기 픽 순위는 메타·패치 노트에서 확인할 수 있습니다.`, link: '#match-meta' });
     } catch (e: any) { console.warn('[news] 기사 묶음 제외', e); }
     // 우리 팀
     try {
@@ -971,6 +969,16 @@ Engine.on((today: string) => {
 });
 
 Engine.on((today: string) => Events.run(today));
+// 개막 14일 · 5일 전: 1군 주전이 비어 있으면 미리 알린다 (예전에는 경기 당일에야 알 수 있었다)
+Engine.on((today: string) => {
+  if (!$.App.state.teamId || $.App.state.unemployed || (typeof $.Fantasy !== 'undefined' && $.Fantasy.on())) return;
+  const t = $.Roster.team(), e = t && $.Schedule.nextEvent(t.league, today); if (!e) return;
+  const left = $.Fmt.daysBetween(today, e.start); if (left !== 14 && left !== 5) return;
+  const miss = Draft.missing(t); if (!miss.length) return;
+  const txt = miss.map((r: string) => $.G.ROLE_KO[r]).join('·'), top = (l: Player[], r: string, n: number) => l.filter((p) => p.role === r).sort((a, b) => (b.ovr || 0) - (a.ovr || 0)).slice(0, n).map((p) => `${p.name} (OVR ${Math.floor(p.ovr || 0)})`).join(' · ') || '없음';
+  const body = miss.map((r: string) => `■ ${$.G.ROLE_KO[r]}\n  2군: ${top(t.cl || [], r, 2)}\n  FA: ${top(($.App.db.free || { players: [] }).players, r, 3)}`).join('\n\n');
+  Inbox.push({ from: { name: '코칭스태프', role: 'coach' }, subject: `${txt} 주전 공석 — ${e.label} 개막 ${left}일 전`, priority: 'todo', link: 'roster-first-team', body: `${txt} 주전이 아직 비어 있습니다. 개막 전에 FA를 영입하거나 2군에서 올려 주세요.\n\n${body}\n\n경기 당일까지 비어 있으면 2군 선수가 대신 올라옵니다.` });
+});
 // 답하지 않은 제안은 기한이 지나면 넘어간다 (날짜가 있는 요청은 그날이 지나면, 이벤트·이적 제안은 7일 뒤).
 // 꼭 답해야 하는 메시지(required)와 계약 옵션·구직처럼 자기 기한이 따로 있는 메시지는 건드리지 않는다.
 Engine.on((today: string) => {
