@@ -127,7 +127,7 @@ export const Life: Dict = {
     (($.App.db.free && $.App.db.free.players) || []).forEach((p) => {
       if (p.role === 'COACH' || this.gone(p.id)) return;
       const age = p.age || 22; if (age < 24) return;   // 젊은 FA는 계속 팀을 찾는다
-      const pr = (age >= 27 ? .55 : .3) * ((p.ovr || 0) >= 75 ? .25 : 1);
+      const ovr = p.ovr || 0, pr = (age >= 27 ? .55 : .3) * (ovr >= 80 ? (age >= 27 ? .12 : 0) : ovr >= 75 ? .25 : 1);   // 아직 한창인 좋은 선수(80+)가 두 달 만에 은퇴하지 않게
       if (this.r('fa', p.id, cy) < pr) this.retire(p, $.App.db.free, 'unsigned', true);
     });
     $.Squad.apply();

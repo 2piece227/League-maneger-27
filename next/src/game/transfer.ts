@@ -335,8 +335,15 @@ export const Deal: Dict = {
       else if (cur && (p.age || 22) < 28) a = Math.max(a, cur.salary * 1.05);                                     // 젊은 선수는 연봉 삭감을 받지 않는다
     } else if (p._o && p._o.team === t.id) a *= 1 - w.loyal * .2;                                                // FA로 나왔다가 원 소속팀으로
     if (typeof $.Awards !== 'undefined' && $.Awards.best(p)) a *= 1 + $.Awards.bump(p);
+    if (p.free && mode === 'fa') a *= 1 - this.wait(p);
     const tier = $.Contract.tier(p), fl = tier === 'first' ? $.Contract.MIN.first : $.Contract.MIN[tier] * ($.Contract.LG[t.league] || .8);
     return $.Contract.r1(Math.min(typeof $.Fame !== 'undefined' ? $.Fame.cap(t.league) : Infinity, Math.max(fl, a)));
+  },
+  // FA로 오래 남을수록 요구액을 낮춘다: 3주 뒤부터 일주일에 8%, 최대 40%
+  //   (예전에는 끝까지 그대로라, 감당할 팀이 없는 최고 선수(OVR 95+)가 몇 해씩 무소속으로 남았다)
+  wait(p: Player) {
+    const L = $.Lapse.of(p.id), H = Persona.hist(p), since = L ? L.date : H.length ? H[H.length - 1].to : null; if (!since) return 0;
+    return Math.max(0, Math.min(.4, ($.Fmt.daysBetween(since, $.Clock.today()) - 21) / 7 * .08));
   },
   // ---------- 판정 ----------
   //   ctx: { mode, ask(그 협상의 지금 요구액), rounds, pitchU, stance(재계약 입장) }

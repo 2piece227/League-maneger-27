@@ -200,7 +200,7 @@ export const Squad: Dict = {
       });
       out.forEach((g: Player) => this.drop(g));
       const rest = list().sort((a: any, b: any) => a.pa - b.pa); while (rest.length > this.ACADEMY_MAX) this.drop(rest.shift(), out);
-      if (mine) $.Inbox.push({ from: { name: `${this.coach()} 코치`, role: 'coach' }, subject: `아카데미 유스 입단 · 정리 (${+today.slice(5, 7)}월)`, link: 'roster-academy',
+      if (mine && !$.App.state.unemployed) $.Inbox.push({ from: { name: `${this.coach()} 코치`, role: 'coach' }, subject: `아카데미 유스 입단 · 정리 (${+today.slice(5, 7)}월)`, link: 'roster-academy',
         body: `새로 들어온 유스:\n${added.map((g: Player) => `■ ${g.name} (${$.G.ROLE_KO[g.role]} · ${g.age}세) 현재 ${$.Attributes.starText(g.ca)} · 잠재력 ${$.Attributes.starText(g.pa)}`).join('\n')}`
           + (out.length ? `\n\n내보낸 선수:\n${out.map((g: Player) => `■ ${g.name} (${$.G.ROLE_KO[g.role]} · ${g.age}세 · OVR ${g.ovr}) — ${g.age >= 20 && g.ovr < 60 ? '나이에 비해 기량이 부족합니다' : g.pa - g.ca < .3 ? '성장이 멈췄습니다' : '계약 만료'}`).join('\n')}` : '') });
     });
@@ -217,7 +217,7 @@ export const Squad: Dict = {
       const miss = $.G.ROLES.filter((r: any) => !list.some((g: any) => g.role === r)).slice(0, Math.max(0, this.ACADEMY_MAX - list.length));
       if (!miss.length) return;
       const added = miss.map((role) => this.youth(t, `af-${today}-${role}`, [16, 18], [42, 56], role));
-      if (mine) $.Inbox.push({ from: { name: `${this.coach()} 코치`, role: 'coach' }, subject: `아카데미 충원 — ${added.map((g: Player) => $.G.ROLE_KO[g.role]).join(' · ')}`, link: 'roster-academy',
+      if (mine && !$.App.state.unemployed) $.Inbox.push({ from: { name: `${this.coach()} 코치`, role: 'coach' }, subject: `아카데미 충원 — ${added.map((g: Player) => $.G.ROLE_KO[g.role]).join(' · ')}`, link: 'roster-academy',
         body: `아카데미에 비어 있던 포지션을 채우려고 유스를 새로 뽑았습니다.\n\n${added.map((g: Player) => `■ ${g.name} (${$.G.ROLE_KO[g.role]} · ${g.age}세) 현재 ${$.Attributes.starText(g.ca)} · 잠재력 ${$.Attributes.starText(g.pa)}`).join('\n')}` });
     });
     this.apply();
@@ -243,7 +243,7 @@ export const Squad: Dict = {
       this.extend(g, today); n++; if (me) mine.push(g.name);
     });
     if (out.length || n) this.apply();   // 로스터의 선수 사본에도 새 만료일을 반영
-    if (mine.length) $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `아카데미 계약 1년 연장 (${mine.length}명)`, link: 'roster-academy', body: `계약이 끝난 아카데미 선수 ${mine.join(', ')}의 계약을 1년 연장했습니다.\n\n내보낼 선수는 아카데미 화면에서 방출할 수 있습니다.` });
+    if (mine.length && !$.App.state.unemployed) $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `아카데미 계약 1년 연장 (${mine.length}명)`, link: 'roster-academy', body: `계약이 끝난 아카데미 선수 ${mine.join(', ')}의 계약을 1년 연장했습니다.\n\n내보낼 선수는 아카데미 화면에서 방출할 수 있습니다.` });
   },
   drop(g: Player, out?: Player[]) { delete this.gen()[g.id]; delete this.moves()[g.id]; if (out) out.push(g); },
   // 생일이 지나면 나이를 올린다 (생성 선수는 입단일 기준 1년마다)
@@ -418,7 +418,7 @@ export const Squad: Dict = {
       rx.sw += a; rx.sl += b; rz.sw += b; rz.sl += a;
       (a > b ? (rx.w++, rz.l++) : (rz.w++, rx.l++));
       tb.log.push({ d: today, a: x, b: z, sa: a, sb: b });
-      if (x === $.App.state.teamId || z === $.App.state.teamId) this.clReport(today, tx, tz, a, b);
+      if (!$.App.state.unemployed && (x === $.App.state.teamId || z === $.App.state.teamId)) this.clReport(today, tx, tz, a, b);
     });
     if (tb.log.length > 200) tb.log.splice(0, tb.log.length - 200);
   },
@@ -501,14 +501,16 @@ export const Squad: Dict = {
     $.Attributes.AGE_DOWN.forEach((k: string) => { if (p.attributes.physical && k in p.attributes.physical) p.attributes.physical[k] = Math.max(1, p.attributes.physical[k]! - down); });
     if (up) $.Attributes.AGE_UP.forEach((k: string) => { if (p.attributes.macro && k in p.attributes.macro) p.attributes.macro[k] = Math.min(20, p.attributes.macro[k]! + up); });
     p.ovr = $.Attributes.overall(p.attributes, p.role); p.ca = this.round($.Attributes.raw(p.attributes, p.role));
-    this.dev()[p.id] = { ...(this.dev()[p.id] || {}), ca: p.ca, pa: p.pa, attributes: p.attributes };
+    if (!p.gen) this.dev()[p.id] = { ...(this.dev()[p.id] || {}), ca: p.ca, pa: p.pa, attributes: p.attributes };
   },
   growReal(today: any) {
     if (typeof $.Fantasy !== 'undefined' && $.Fantasy.on()) return;   // 판타지: 성장 · 노쇠 없음
+    const me = this.team();
     $.App.db.teams.forEach((t: any) => [...t.players.map((p: Player) => [p, 'first']), ...(t.cl || []).map((p: Player) => [p, 'cl'])].forEach(([p, lv]: any) => {
-      if (p.gen || p.fz || p.role === 'COACH' || !p.attributes || p.free) return;
+      if (p.fz || p.role === 'COACH' || !p.attributes || p.free) return;
       const age = p.age || 22;
       if (age >= 27) return this.ageReal(p, age);
+      if (p.gen && t === me) return;   // 우리 팀 생성 선수는 매일 처리에서 따로 키운다. 다른 팀에 간 생성 선수는 실제 선수와 같게 (예전에는 우리가 팔거나 다른 팀이 올린 유망주가 그대로 멈췄다)
       this.grow(p, lv, this.GROW_REAL[lv] * (.5 + $.G.rand(p.id + today, 'gr')) * this.playMul(p, lv, today));
     }));
   },
@@ -563,7 +565,8 @@ export const Squad: Dict = {
 export function install1() {
 
 $.Engine.on((today: string) => {
-  const me = Squad.team(); if (!me || $.App.state.unemployed) return;
+  // 무직이어도 세상은 흐른다: 성장 · 노쇠 · 유스 입단 · 2군 리그는 그대로 돌고, 우리 구단 소식만 오지 않는다 (예전에는 해임된 동안 모든 선수의 성장이 멈췄다)
+  const me = Squad.team(); if (!me) return;
   me.academy.forEach((p: Player) => Squad.grow(p, 'academy'));
   $.App.db.teams.forEach((x) => { if (x !== me) (x.academy || []).forEach((p: Player) => Squad.grow(p, 'academy')); });   // 다른 팀 유스도 같은 속도로 자란다
   Squad.ageGen(today); try { Squad.academyExpire(today); } catch (e: any) { console.warn('[acx]', e); } Squad.intake(today); Squad.fillAcademy(today, ['01-10', '07-10'].includes(today.slice(5)));
@@ -571,6 +574,7 @@ $.Engine.on((today: string) => {
   Squad.growReal(today);   // 모든 팀 실제 선수 성장 · 노쇠
   me.players.filter((p: Player) => p.gen).forEach((p: any) => Squad.grow(p, 'first'));
   Squad.clDay(today);
+  if ($.App.state.unemployed) return;
   Squad.academyDay(today);
   Squad.secondDay(today);
   Squad.evalDay(today);

@@ -456,7 +456,14 @@ export const Engine: Dict = {
     $.App.state.applications = {};
     $.App.state.rel = null as any; World.rel();
     $.App.state.morale = {};
+    // 1군 · 2군에 올려 둔 생성 선수: 우리 팀은 이동 기록(moves), 다른 팀은 소속 표시(pro)로 적는다. 옮길 때 서로 바꿔 적지 않으면 아카데미로 떨어지고 21세가 넘으면 정리 날에 사라졌다
+    const mv = $.Squad.moves(), up: Dict = {};
+    (Object.values($.Squad.gen()) as { id: string; org: string; pro?: string }[]).forEach((g) => {
+      if (g.org === old.id && ['first', 'cl'].includes(mv[g.id])) g.pro = mv[g.id];
+      else if (g.org === t.id && g.pro) { up[g.id] = g.pro; delete g.pro; }
+    });
     $.App.state.squad = {}; $.App.state.clTable = null;   // 성장 기록(App.state.dev)은 리그 전체 선수 것이라 지우지 않는다 // 하부 선수단은 옛 구단에 남는다 (생성 유스는 소속(org)이 있어 그대로 둔다 — 비우면 리그 전체 아카데미가 사라졌다)
+    Object.assign($.Squad.moves(), up);
     $.Squad.apply();
     $.Contract.grace(t);   // 부임하자마자 계약이 끝나는 선수는 열흘 유예
     Inbox.push({ from: { name: `${t.short} 사무국장`, role: 'board' }, subject: `${t.name} 감독 부임을 환영합니다`, priority: 'urgent', stop: true,
