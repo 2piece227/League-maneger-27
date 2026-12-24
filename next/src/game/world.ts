@@ -189,7 +189,7 @@ export const News: Dict = {
     try {
     const sigs = Object.entries($.Mastery.pools).flatMap(([pid, l]: any) => l.filter((e: any) => e.sig).map((e: any) => ({ pid, e })));
     const pick = sigs[Math.floor($.G.rand(today, 'sig') * sigs.length)];
-    if (pick) { const hit = $.Player.find(pick.pid), c = $.Champions.byId[pick.e.c]; if (hit && c) out.push({ cat: 'league', date: today, title: `[분석] ${hit.p.name}의 ${c.name}, 최근 3시즌 ${pick.e.g}판 승률 ${$.Mastery.wr(pick.e)}%`, body: `${hit.t.name} ${hit.p.name}의 시그니처 챔피언 ${c.name}. 상대 팀들은 밴픽에서 이 챔피언을 먼저 의식할 수밖에 없습니다.`, pid: hit.p.id, link: '#match-meta' }); }
+    if (pick) { const hit = $.Player.find(pick.pid), c = $.Champions.byId[pick.e.c]; if (hit && c && pick.e.g >= 5) out.push({ cat: 'league', date: today, title: `[분석] ${hit.p.name}의 ${c.name}, 공식 경기 ${pick.e.g}판 승률 ${$.Mastery.wr(pick.e)}%`, body: `${hit.t.name} ${hit.p.name}의 시그니처 챔피언 ${c.name}. 상대 팀들은 밴픽에서 이 챔피언을 먼저 의식할 수밖에 없습니다.`, pid: hit.p.id, link: '#match-meta' }); }
     } catch (e: any) { console.warn('[news] 기사 묶음 제외', e); }
     // 패치
     try {

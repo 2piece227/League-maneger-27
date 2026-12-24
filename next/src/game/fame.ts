@@ -133,7 +133,7 @@ export const Relations: Dict = {
     const team = $.Roster.team(), players = team.players.filter((p) => p.role !== 'COACH').sort((a: any, b: any) => (a.sub - b.sub) || $.G.ROLES.indexOf(a.role) - $.G.ROLES.indexOf(b.role));
     const line = $.Draft.lineup(team).filter(Boolean), home = $.Cond.LEAGUE_LANG[team.league], rel = (p: Player) => $.Rel.of(p.id);
     return { team, players, line, chem: $.Cond.chem(line), comm: $.Cond.comm(team, line), average: players.length ? Math.round(players.reduce((s: number, p) => s + rel(p), 0) / players.length) : 0,
-      warm: players.filter((p) => rel(p) >= 75).length, cold: players.filter((p) => rel(p) < 35),
+      warm: players.filter((p) => rel(p) >= 80).length, low: players.filter((p) => rel(p) < 40).length, cold: players.filter((p) => rel(p) < 35),
       foreign: line.filter((p: Player) => $.Cond.langOf(p.nation) !== home).map((p: any) => { const j = Fame.joined(p); return { p, years: j ? $.Fmt.daysBetween(j, $.Clock.today()) / 365 : 0 }; }) };
   },
   // 화면: ui/react/screens/roster/Relations.tsx

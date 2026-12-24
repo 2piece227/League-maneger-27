@@ -747,6 +747,7 @@ export const Fixtures: Dict = {
   list() {
     const t = this.team();
     let list = this.scope === 'mine' ? Schedule.forTeam(t.id) : [...Schedule.forLeague(t.league), ...Schedule.matches.filter((m: ScheduledMatch) => m.league === 'INTL')];
+    if (this.eventId === 'all') { const y = String(Schedule.season()); list = list.filter((m: ScheduledMatch) => String(m.event).slice(0, 4) === y); }   // 이번 시즌만 (몇 년 지난 저장에서 첫 시즌 경기부터 나오던 것). 지난 시즌은 대회를 골라 본다
     if (this.eventId !== 'all') list = list.filter((m: ScheduledMatch) => m.event === this.eventId);
     return list.sort((a: ScheduledMatch, b: ScheduledMatch) => a.t.localeCompare(b.t));
   },
@@ -825,7 +826,8 @@ export const Career: Dict = {
     const m = this.m(), start = m.createdAt ? m.createdAt.slice(0, 10) : $.Clock.START, out: any[] = [];
     let from = start;
     ($.App.state.jobs || []).forEach((j: any) => { out.push({ team: j.team, from, to: j.until }); from = j.until; });
-    out.push({ team: $.App.state.teamId, from, to: null });
+    const un = $.App.state.unemployed;   // 무직이면 마지막 팀은 떠난 날까지 (예전에는 쉬는 동안 전 소속팀이 거둔 성적 · 우승도 내 기록이 됐다)
+    out.push({ team: $.App.state.teamId, from, to: un ? un.since : null });
     return out;
   },
   stats() {

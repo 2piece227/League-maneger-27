@@ -20,7 +20,7 @@ function Card({ p, player }: { p: Game; player: Game }) {
   const form = (st.form.reduce((s: number, v: string) => s + +v, 0) / st.form.length).toFixed(1);
   return (
     <div className="card cd-card" data-id={p.id} onClick={() => player.open(p.id)}>
-      <div className="cd-head"><Face p={p} /><div><Ovr p={p} /><b>{p.name}</b><RoleIcon role={p.role} label />{p.sub && <SubTag />}</div><Morale value={st.morale} /></div>
+      <div className="cd-head"><Face p={p} /><div><Ovr p={p} /><b>{p.name}</b><RoleIcon role={p.role} label />{p.sub && <SubTag />}</div><span className="cd-mo"><small>사기</small><Morale value={st.morale} /></span></div>
       <Meter label="컨디션" value={st.condition} />
       <div className="cd-eff"><span>경기 오버롤</span><b className="num">{`${p.ovr} → ${Math.round(p.ovr + parts.total)}`}</b><small>{`컨디션 ${plus(parts.form)} · 사기 ${plus(parts.morale)} · 관계 ${plus(parts.rel)}`}</small></div>
       <div className="cd-form"><span>컨디션 흐름</span>

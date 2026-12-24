@@ -90,7 +90,9 @@ div.neg { display: flex; flex-direction: column; gap: 10px; min-width: min(420px
 .cd-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
 .cd-head .pl-ph { width: 40px; height: 40px; }
 .cd-head b { display: block; }
-.cd-head .morale { margin-left: auto; font-size: 12px; font-weight: 700; }
+.cd-mo { margin-left: auto; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cd-mo small { font-size: 11px; color: var(--muted, #93a4bd); }
+.cd-head .morale { font-size: 12px; font-weight: 700; }
 .cd-form { display: grid; grid-template-columns: 90px 1fr 34px; gap: 10px; align-items: center; font-size: 13px; }
 .cd-form span { color: var(--muted); }
 .cd-form svg { width: 100%; height: 26px; }

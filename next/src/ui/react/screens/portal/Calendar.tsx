@@ -1,4 +1,5 @@
 // 홈 > 경기 일정 · 캘린더. 일정 자료는 game/core.ts Schedule, 고른 값(범위 · 대회 · 달 · 날짜)은 Fixtures에 남는다
+import { useState } from 'react';
 import { cx, Seg, Select, TeamLogo, useScrollTo } from '../../common';
 import { useGame, useRedraw, type Game } from '../../game';
 
@@ -30,21 +31,24 @@ function EventBadge({ ev }: { ev: Game }) {
 // ---------- 경기 일정 ----------
 export function FixturesPage({ fx }: { fx: Game }) {
   const { Fmt, G, Schedule } = useGame(), redraw = useRedraw(), t = fx.team(), today = fx.today();
-  const next = Schedule.upcoming(t.id, today), release = Schedule.nextRelease(t.league, today), events = Schedule.eventsFor(t.league).filter((e: Game) => e.league !== 'ALL' && !e.past && Schedule.released(e));
-  const list: Game[] = fx.list();
+  const next = Schedule.upcoming(t.id, today), release = Schedule.nextRelease(t.league, today), events = Schedule.eventsFor(t.league).filter((e: Game) => e.league !== 'ALL' && !e.past && Schedule.released(e)).sort((a: Game, b: Game) => b.year - a.year);
+  const cup = Schedule.nextEvent(t.league, today), soon = cup && (!next || cup.start < next.t.slice(0, 10)) ? cup : null;   // 대진은 아직이지만 먼저 열리는 대회 (진출한 국제대회 등)
+  // 두 주 넘게 지난 경기는 접어 둔다 (6월에 열면 1월 경기부터 보이던 것). 대회를 골라 보면 모두 보인다
+  const [past, setPast] = useState(false), all: Game[] = fx.list(), old = fx.eventId === 'all' && !past ? all.filter(m => Fmt.daysBetween(m.t.slice(0, 10), today) > 14).length : 0, list = old < all.length ? all.slice(old) : all;
   let month = '', day = '';
   return (
     <div className="fx-page">
       <div className="fx-main">
         <div className="card rs-head">
           <div className="rs-title"><h2>{'경기 일정 '}<small>{`${t.name} · ${Schedule.season()} 시즌`}</small></h2><span>{`${Schedule.realYear()} 실제 ${t.league} 일정 틀 · 한국 시간 · 일정은 실제와 비슷한 시기에 단계별로 발표됩니다`}</span></div>
-          <div className="rs-stats">{[['확정 경기', Schedule.forTeam(t.id).length], ['다음 경기', next ? 'D-' + Fmt.daysBetween(today, next.t) : '-'], ['다음 일정 발표', release ? md(release.pub) : '-']].map(([k, v]) => <div key={k}><span className="k">{k}</span><b>{v}</b></div>)}</div>
+          <div className="rs-stats">{[['확정 경기', Schedule.forTeam(t.id).filter((m: Game) => String(m.event).slice(0, 4) === String(Schedule.season())).length], soon ? [`다음 대회 (${soon.short})`, 'D-' + Fmt.daysBetween(today, soon.start)] : ['다음 경기', next ? 'D-' + Fmt.daysBetween(today, next.t) : '-'], ['다음 일정 발표', release ? md(release.pub) : '-']].map(([k, v]) => <div key={k}><span className="k">{k}</span><b>{v}</b></div>)}</div>
         </div>
         <div className="ch-bar">
           <Seg className="fx-scope" data="s" items={[['mine', '우리 팀'], ['league', `${t.league} 전체`]]} value={fx.scope} onPick={v => { fx.scope = v; redraw(); }} />
           <Select className="fx-ev-sel" items={[['all', '모든 대회'], ...events.map((e: Game) => [e.id, e.label] as [string, string])]} value={fx.eventId} onPick={v => { fx.eventId = v; redraw(); }} />
-          <span className="ch-count fx-count">{`${list.length}경기`}</span>
+          <span className="ch-count fx-count">{`${all.length}경기`}</span>
         </div>
+        {old > 0 && old < all.length && <button className="btn-ghost btn-sm fx-old" onClick={() => setPast(true)}>{`지난 경기 ${old}개 보기`}</button>}
         <div className="fx-list">{list.length ? list.map(m => {
           const ym = m.t.slice(0, 7), d = m.t.slice(0, 10), newMonth = ym !== month, newDay = d !== day, isNext = next && next.id === m.id;
           month = ym; day = d;

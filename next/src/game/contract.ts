@@ -667,13 +667,15 @@ export function install3() {
     $.App.db.teams.forEach((t: any) => {
       if (t.id === my() || !t._base || !t._base.cl || !t._base.cl.length) return;   // 원래 2군이 있는 팀만
       const miss = [...new Set(t._base.cl.map((p: Player) => p.role))].filter((r: any) => $.G.ROLES.includes(r) && !(t.cl || []).some((p: any) => p.role === r));   // 원래 있던 포지션이 빈 경우만
+      const ups: { g: Player; role: string }[] = [];
       miss.forEach((role: any) => {
         let g = (t.academy || []).filter((x: any) => x.role === role && x.gen).sort((a: any, b: any) => (b.ovr || 0) - (a.ovr || 0))[0];
         if (!g && !($.Squad.NATION || {})[t.league]) return;
         if (!g) g = $.Squad.youth(t, `cl-${today}-${role}`, [17, 20], [52, 66], role);
-        g.org = t.id; g.pro = 'cl'; changed = true;
-        if (typeof $.Market !== 'undefined' && ['LCK', 'LPL'].includes(t.league)) $.Market.post(`${t.short} 2군, ${g.name} 콜업`, `${$.Sim.josa(t.name, '이', '가')} 비어 있던 2군 ${$.G.ROLE_KO[role] || role} 자리에 ${g.name}(${g.age}세) 선수를 올렸습니다.`, g.id);
+        g.org = t.id; g.pro = 'cl'; changed = true; ups.push({ g, role });
       });
+      // 팀마다 하루 한 건으로 묶는다 (예전에는 선수마다 한 건이라 스토브리그 뉴스의 5분의 1이 2군 콜업이었다)
+      if (ups.length && t.league === 'LCK') $.Market.post(`${t.short} 2군, ${ups.map((x) => x.g.name).join(' · ')} 콜업`, `${$.Sim.josa(t.name, '이', '가')} 비어 있던 2군 자리를 채웠습니다.\n\n${ups.map((x) => `${$.G.ROLE_KO[x.role] || x.role} ${x.g.name} (${x.g.age}세)`).join('\n')}`, ups[0]!.g.id);
     });
     if (changed) $.Squad.apply();
   });

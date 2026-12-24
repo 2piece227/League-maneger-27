@@ -277,10 +277,10 @@ export const Chal: Dict = {
     c.longest = Math.max(0, ...[...c.teams].map((id: string) => new Set(ser.filter((x: any) => x.my === id).map((x: any) => x.year)).size));
     // 시상 (우리 팀 소속일 때)
     const aw = ($.App.state.aw || {}), mineAt = (tid: string, y: string) => S.ten.some((x: any) => x.team === tid && String(x.from).slice(0, 4) <= y && (!x.to || String(x.to).slice(0, 4) >= y));
-    const pTeam = (pid: string) => { const h = typeof $.Player !== 'undefined' && $.Player.find(pid); return h ? h.t.id : null; };
+    const pTeam = (pid: string, y: string) => { const at = $.Awards.teamOf(pid, y); if (at) return at.id; const h = $.Player.find(pid); return h ? h.t.id : null; };   // 상을 받은 해에 뛴 팀 (지금 팀으로 보면 나중에 영입한 · 떠난 선수의 상이 붙었다 사라진다)
     c.coy = Object.entries(aw.gala || {}).filter(([y, g]: any) => g && mineAt(g.coy, y)).length;
-    c.gala = (k: string) => Object.entries(aw.gala || {}).filter(([y, g]: any) => g && g[k] && mineAt(pTeam(g[k])!, y)).length;
-    c.allpro = Object.entries(aw.allpro || {}).reduce((s: number, [y, a]: any) => s + ((a && a.teams) || []).flat().filter((pid: string) => mineAt(pTeam(pid)!, y)).length, 0);
+    c.gala = (k: string) => Object.entries(aw.gala || {}).filter(([y, g]: any) => g && g[k] && mineAt(pTeam(g[k], y)!, y)).length;
+    c.allpro = Object.entries(aw.allpro || {}).reduce((s: number, [y, a]: any) => s + ((a && a.teams) || []).flat().filter((pid: string) => mineAt(pTeam(pid, y)!, y)).length, 0);
     // 우리 팀 우승 멤버 (우승 축하 기록)
     const evEnd = (id: string) => ($.Schedule.byEvent[id] || {}).end || $.Clock.today();
     c.cele = (aw.cele || []).filter((x: any) => S.ten.some((t: any) => t.team === x.tid)).map((x: any) => ({ ...x, base: bkey(base(x.eid)), five: x.five || [], ages: (x.five || []).map((id: string) => { const h = typeof $.Player !== 'undefined' && $.Player.find(id); return h && h.p.birthdate ? $.Data.ageOn(h.p.birthdate, evEnd(x.eid)) : null; }).filter((a: number) => a != null) }));
@@ -312,7 +312,7 @@ export const Chal: Dict = {
     const R = this.eval(); if (!R) return;
     this.promo();
     const seen = $.App.state.chal, now = Object.fromEntries(R.L.map((x: any) => [x.id, x.t]));
-    $.App.state.chal = now; if (!seen) return;
+    $.App.state.chal = seen ? Object.fromEntries(Object.keys(now).map((id) => [id, Math.max(now[id], seen[id] ?? -1)])) : now; if (!seen) return;   // 한 번 알린 단계는 다시 알리지 않는다
     const ups = R.L.filter((x: any) => x.t > (seen[x.id] ?? -1));
     if (!ups.length) return;
     const line = (x: any) => `${x.name} → ${this.TIERS[x.t][1]}${x.t === 6 && x.title ? ` (칭호 '${x.title}')` : ''}`;

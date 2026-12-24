@@ -45,8 +45,10 @@ export const Awards: Dict = {
   // 그 해에 뛴 팀 (12월 시상 때는 계약이 끝나 FA인 선수가 많다 → 뉴스에 '무소속'으로 나오던 문제, 2.0.1)
   teamOf(pid: string, Y: string) {
     const h = $.Player.find(pid); if (!h) return null;
+    // 그 해 10월 중순에 있던 팀 (12월 시상 전에 다른 팀으로 옮긴 선수가 새 팀 소속으로 상을 받던 문제)
+    const L = ((($.App.state || {}).careerT || {})[pid] || []).filter((x) => x.to && x.to >= Y + '-01-01' && !x.lvl), day = Y + '-10-15';
+    const at = L.filter((x) => (x.from || '') <= day && x.to! >= day).pop(), was = at && $.App.db.teams.find((t) => t.id === at.team); if (was) return was;
     if (h.t && h.t.id !== 'free') return h.t;
-    const L = ((($.App.state || {}).careerT || {})[pid] || []).filter((x) => x.to && x.to >= Y + '-01-01' && !x.lvl);
     const last = L[L.length - 1]; return (last && $.App.db.teams.find((t) => t.id === last.team)) || h.t;
   },
   honorPts(pid: string, Y: number | string) { return (this.st().hon[pid] || []).filter((h: any) => h.y === +Y).reduce((s: number, h: any) => s + ((({ worlds: .6, fmvp: .4, intl: .3, league: .2 }) as Dict)[h.k] || 0), 0); },

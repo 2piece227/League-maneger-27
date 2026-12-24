@@ -11,7 +11,7 @@ export function MasteryPage({ mastery }: { mastery: Game }) {
   return (
     <div className="ms-page">
       <div className="ms-main">
-        <PageHead title={<>{'챔피언 숙련도 '}<small>{t.name}</small></>} sub={`${(from || '2024').slice(0, 4)}~${(scrapedAt || '').slice(0, 4)} 프로 공식 경기 기록 기준 · 숙련도 0~20 · 단계가 오를수록 필요한 경험이 커짐`}>
+        <PageHead title={<>{'챔피언 숙련도 '}<small>{t.name}</small></>} sub={`${(from || '2024').slice(0, 4)}년 이후 프로 공식 경기 기록 기준 (이 커리어에서 치른 경기 포함) · 숙련도 0~20 · 단계가 오를수록 필요한 경험이 커짐`}>
           <HeadStats items={[['시그니처', ps.reduce((n, p) => n + mastery.signatures(p.id).length, 0)], ['숙련 챔피언 (13+)', skilled.size]]} />
         </PageHead>
         <div className="ms-legend">
@@ -24,7 +24,7 @@ export function MasteryPage({ mastery }: { mastery: Game }) {
           return (
             <div key={p.id} className={cx('card ms-row', p === picked && 'sel')} data-id={p.id} onClick={() => { mastery.selId = p.id; goDetail(); redraw(); }}>
               <div className="ms-pl"><Face p={p} /><div><Ovr p={p} /><b>{p.name}</b>{p.sub && <SubTag />}<div className="ms-pl-pos"><RoleIcon role={p.role} label /><small>{`${pool.length}개 챔피언 · ${pool.reduce((s, e) => s + e.g, 0)}판`}</small></div></div></div>
-              <div className="ms-chips">{pool.length ? pool.slice(0, 10).map(e => <MasteryChip key={e.c} e={e} />) : <span className="ms-none">최근 3시즌 프로 경기 기록 없음</span>}</div>
+              <div className="ms-chips">{pool.length ? pool.slice(0, 10).map(e => <MasteryChip key={e.c} e={e} />) : <span className="ms-none">프로 경기 기록 없음</span>}</div>
             </div>);
         })}</div>
       </div>
@@ -45,15 +45,15 @@ function Detail({ p, mastery, onSort }: { p: Game; mastery: Game; onSort: (k: st
       <h4>{'챔피언 풀 '}<small>{`${pool.length}개`}</small></h4>
       {pool.length ? (
         <div className="ms-table-wrap"><table className="rs-table ms-table">
-          <thead><tr><th>챔피언</th>{th('m', '숙련도')}<th>다음 단계</th>{th('g', '판수')}{th('wr', '승률')}<th className="num">KDA</th>{th('g26', (mastery.meta.recentFrom || '').slice(0, 4) || '최근')}</tr></thead>
+          <thead><tr><th>챔피언</th>{th('m', '숙련도')}<th>다음 단계</th>{th('g', '판수')}{th('wr', '승률')}<th className="num">KDA</th>{th('g26', mastery.recent())}</tr></thead>
           <tbody>{pool.map(e => (
             <tr key={e.c}>
               <td><div className="ms-c"><img src={Champions.byId[e.c].icon} alt="" loading="lazy" />{name(e.c)}{e.sig && <i className="ms-sig static">SIG</i>}</div></td>
               <td className="num"><MasteryLevel m={e.m} plain /></td>
               <td><NextLevel e={e} mastery={mastery} /></td>
               <td className="num">{e.g}</td>
-              <td className={cx('num', wr(e) >= 60 ? 'good' : wr(e) < 45 && 'bad')}>{wr(e) + '%'}</td>
-              <td className="num">{mastery.kda(e)}</td>
+              <td className={cx('num', e.g > 0 && (wr(e) >= 60 ? 'good' : wr(e) < 45 && 'bad'))}>{e.g ? wr(e) + '%' : '-'}</td>
+              <td className="num">{e.g ? mastery.kda(e) : '-'}</td>
               <td className="num dim">{e.g26 || '-'}</td>
             </tr>))}</tbody>
         </table></div>) : <p className="ms-none">기록이 없어 숙련도를 계산할 수 없습니다.</p>}
@@ -75,7 +75,7 @@ export function MasteryChip({ e, big }: { e: Game; big?: boolean }) {
   const { Champions, Mastery } = useGame(), c = Champions.byId[e.c];
   if (!c) return null;
   return (
-    <div className={cx('ms-chip', e.sig && 'sig', big && 'big')} title={`${c.name} · ${e.icon ? 'ICON 숙련도 20' : `${e.g}판 ${Mastery.wr(e)}% · KDA ${Mastery.kda(e)}`}`}>
+    <div className={cx('ms-chip', e.sig && 'sig', big && 'big')} title={`${c.name} · ${e.icon ? 'ICON 숙련도 20' : e.g ? `${e.g}판 ${Mastery.wr(e)}% · KDA ${Mastery.kda(e)}` : '공식 경기 기록 없음'}`}>
       <div className="ms-ic"><img src={c.icon} alt="" loading="lazy" />{e.sig && <i className="ms-sig">SIG</i>}</div>
       <MasteryLevel m={e.m} />
       {big && <span>{c.name}</span>}

@@ -26,7 +26,7 @@ export const wavesPart: any = (env: Dict) => {
     MIN_D: .035,      // 미니언 한 마리가 1초에 상대 웨이브를 깎는 양
     MIN_T: .003,      // 미니언 한 마리가 1초에 포탑을 깎는 양
     MIN_G: 19.5,      // 미니언 한 마리 골드 (근접 21 · 원거리 14 · 대포 60 평균)
-    TW_OUT: 2.5, G1: .18, G2: .45, PLATE_G: 120, LH: .78, PUSH: 1, DIVE_P: .7,
+    TW_OUT: 2.5, G1: .18, G2: .45, PLATE_G: 120, LH: .78, CSK: { TOP: 1.13, MID: 1.17, BOT: 1.26 } as Record<string, number>, PUSH: 1, DIVE_P: .7,
 
     wavesInit(g: Game) {
       g.wv = { top: { B: [], R: [] }, mid: { B: [], R: [] }, bot: { B: [], R: [] } };
@@ -303,7 +303,7 @@ export const wavesPart: any = (env: Dict) => {
         const zoned = m < 14 && p.hp < .4 && g.pl.some((q: MatchPlayer) => q.side !== k && !q.dead && q.role !== 'JGL' && S.dist(q.pos, p.pos) < 7);
         // v3: 실력 차 절반 · 포탑 밑 .9 · 주도권 패널티 .6→.3 — 14분 CS 차이 라인당 26 (같은 라인 시간 · 같은 미니언 수인데 막타율 .83 vs .68, LCK ~12)
         const lh = Math.min(.97, (S.LH + (p.ovr - 75) * .003 + C.A(p, 'farming') * .025) * ((p.fx || {}).cs || 1) * (['farm', 'safe', 'hold'].includes(p.tac) ? 1.05 : 1) * (tower ? .9 + C.A(p, 'farming') * .05 : 1) * (1 + Math.min(0, pr) * .3) * (zoned ? .8 : 1)) * (p.role === 'SUP' ? .5 : 1);
-        const c = dn / L.length * lh; p.cs += c; p.gold += c * gold;
+        const c = dn / L.length; p.gold += c * lh * gold; p.cs += c * (p.role === 'SUP' ? lh : Math.min(.97, lh * (S.CSK[p.role] || 1)));   // 골드는 그대로, 막타 수만 실제 프로에 맞춘다 (분당 원딜 7.3 · 탑 7.1로 원딜이 탑과 같던 것 — LCK 원딜 약 9 · 미드 8.5 · 탑 8)
       });
     },
     // 공성 (미니언 없이 포탑을 칠지): 포탑 피해를 넣은 예측으로. 본진 앞은 오래 기다리면 문턱이 내려가고, 90초가 지나도 못 들어가면 빠진다 (옛 engine2.js siegeGo)

@@ -3,6 +3,7 @@
 .fx-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
 .fx-list { display: flex; flex-direction: column; }
+.fx-old { align-self: flex-start; margin: 0 0 12px; }
 .fx-month { font-size: 14px; margin: 16px 0 6px; color: var(--gold-2); }
 .fx-month:first-child { margin-top: 0; }
 .fx-row {

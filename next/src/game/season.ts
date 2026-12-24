@@ -107,11 +107,11 @@ export const Season: Dict = {
   // 빠른 시뮬 세트의 선수 기록 [pid, 챔피언, K, D, A, CS, 이름, 피해량] — 킬은 포지션 · OVR 가중으로 나누고, 데스는 상대 킬만큼, 어시스트는 킬마다 팀원 확률로
   //   챔피언은 그 선수의 주력 챔피언에서 (같은 세트 · 같은 매치에서 겹치지 않게)
   FK: { k: { TOP: 1.1, JGL: .95, MID: 1.22, BOT: 1.4, SUP: .34 }, d: { TOP: .92, JGL: 1.32, MID: .87, BOT: .92, SUP: .92 }, a: { TOP: .41, JGL: .5, MID: .43, BOT: .44, SUP: .52 },   // 정밀 엔진(2026-12, 우리 경기)에 맞춤: 킬 비중 탑 22 · 정글 19 · 미드 24 · 원딜 28 · 서폿 7%, 킬 관여 50~58%
-    cs: { TOP: 8.2, JGL: 6.1, MID: 8.7, BOT: 9.5, SUP: 1.3 }, dpm: { TOP: 480, JGL: 400, MID: 580, BOT: 640, SUP: 210 } },   // 정밀 엔진 평균(탑 470 · 정글 420 · 미드 570 · 원딜 670 · 서폿 200)에 맞춤
+    cs: { TOP: 7.9, JGL: 6.7, MID: 8.2, BOT: 8.3, SUP: 1.2 }, dpm: { TOP: 620, JGL: 450, MID: 630, BOT: 750, SUP: 250 } },   // 정밀 엔진 평균(161경기)에 맞춤 — 다르면 우리 팀(정밀 엔진)과 다른 팀(빠른 시뮬) 선수의 통계 순위가 갈린다
   fakeStats(res: any, t1: Team, t2: Team, r: any, prev: any = [], pre: any = null) {
     const L = [$.Draft.lineup(t1), $.Draft.lineup(t2)]; if (L.some((l: Player[]) => l.filter(Boolean).length < 5)) return [];
     if (!rulesAt($.Clock.today()).fearless) prev = [];
-    const used = new Set(prev.flatMap((x: any) => [...(x.picks.B || []), ...(x.picks.R || [])].map((p: any) => p.c))), F = this.FK, min = res.t / 60;
+    const used = new Set(prev.flatMap((x: any) => [...(x.picks.B || []), ...(x.picks.R || [])].map((p: any) => p.c))), F = this.FK, min = res.t / 60, mid = L.flat().reduce((a: number, p: Player) => a + (p.ovr || 70), 0) / 10;   // 기량은 이 경기 열 명 평균과 견준다 (해가 갈수록 리그 OVR이 올라 CS · 피해량이 저절로 불어나던 것)
     const pickW = (ps: Player[], key: string) => { const w = ps.map((p: Player) => F[key][p.role] * Math.pow((p.ovr || 70) / 80, key === 'd' ? -2 : 2)); let x = r() * w.reduce((a: number, b: number) => a + b, 0); for (let i = 0; i < ps.length; i++) { x -= w[i]!; if (x <= 0) return i; } return ps.length - 1; };
     const out: any[] = [];
     [['B', L[0]], ['R', L[1]]].forEach(([k, ps]) => {
@@ -124,7 +124,7 @@ export const Season: Dict = {
         let mains = typeof $.Mastery !== 'undefined' && $.Mastery.mains ? $.Mastery.mains(p).filter((e: (number | string)[]) => !used.has(e[0]) && $.Draft.fits(e[0], p.role)).map(([c, w]: any) => [c, w * mw(c)]) : [];
         if (!mains.length) mains = $.Champions.list.filter((c: any) => (c.positions || []).includes(p.role) && !used.has(c.id)).map((c: any) => [c.id, mw(c.id)]).sort((a: any, b: any) => b[1] - a[1]).slice(0, 12);   // 주력을 다 쓰면 그 포지션 메타 챔피언
         const c = pre && pre.picks[k][j] && pre.picks[k][j].c ? pre.picks[k][j].c : mains.length ? $.Mastery.wpick(mains, r()) : null; if (c) used.add(c);
-        const q = .9 + ((p.ovr || 70) - 70) / 150, wf = won ? 1.05 : .95, n = () => .85 + r() * .3;
+        const q = 1 + ((p.ovr || 70) - mid) / 150, wf = won ? 1.05 : .95, n = () => .85 + r() * .3;
         out.push([p.id, c, kk[j], dd[j], aa[j], Math.round(F.cs[p.role] * min * q * wf * n()), 0, Math.round(F.dpm[p.role] * min * q * wf * n() * (1 + (kk[j] - 2) * .02))]);
       });
     });
@@ -176,7 +176,8 @@ export const Season: Dict = {
       const won = (m.t1 === my) === (s1 > s2), ev = $.Schedule.eventOf(m);
       const rv = typeof $.Rivalry !== 'undefined' && $.Rivalry.ofMatch(m);
       const W = s1 > s2 ? t1 : t2, Lt = s1 > s2 ? t2 : t1, ws = Math.max(s1, s2), ls = Math.min(s1, s2);
-      if (typeof $.Recap !== 'undefined') $.Recap.post(m, '결과'); else $.Market.post(`[결과] ${t1!.short} ${s1}:${s2} ${t2!.short}${rv ? ` · ${rv.name}` : ''}`, `${ev ? ev.label + ' ' : ''}${rv ? `라이벌전 '${rv.name}'에서` : '경기에서'} ${$.Sim.josa(W!.name, '이', '가')} ${$.Sim.josa(Lt!.name, '을', '를')} ${ws}:${$.Sim.josa(ls, '으로', '로')} ${ls ? '꺾었습니다' : '완파했습니다'}.`, null);
+      if (typeof $.Recap !== 'undefined') $.Recap.post(m, $.Recap.upset(m, $.App.state.season![m.id]!) ? '이변' : '결과');   // 우리 경기 기사는 한 건 (이변이면 '이변'과 '결과'가 따로 나오던 것)
+      else $.Market.post(`[결과] ${t1!.short} ${s1}:${s2} ${t2!.short}${rv ? ` · ${rv.name}` : ''}`, `${ev ? ev.label + ' ' : ''}${rv ? `라이벌전 '${rv.name}'에서` : '경기에서'} ${$.Sim.josa(W!.name, '이', '가')} ${$.Sim.josa(Lt!.name, '을', '를')} ${ws}:${$.Sim.josa(ls, '으로', '로')} ${ls ? '꺾었습니다' : '완파했습니다'}.`, null);
       // 결과 메시지 시각: 오늘 경기면 경기 시작 + 세트당 약 50분, 지난 경기를 오늘 처리하면 아침
       const end = m.t.slice(0, 10) === $.Clock.today() ? Math.min(23 * 60 + 50, +m.t.slice(11, 13) * 60 + +m.t.slice(14, 16) + (s1 + s2) * 50) : 8 * 60, time = `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
       if (typeof $.Inbox !== 'undefined') $.Inbox.push({ time, from: { name: '코칭스태프', role: 'coach' }, subject: `${won ? '승리' : '패배'} — ${t1!.short} ${s1}:${s2} ${t2!.short}`, link: 'match-history', body: (() => { const us = m.t1 === my ? s1 : s2, them = m.t1 === my ? s2 : s1, o = m.t1 === my ? t2 : t1; return `${ev ? ev.label + ' 경기에서 ' : ''}${won ? `${$.Sim.josa(o!.name, '을', '를')} ${us}:${$.Sim.josa(them, '으로', '로')} 이겼습니다.` : `${o!.name}에 ${us}:${$.Sim.josa(them, '으로', '로')} 졌습니다.`}\n\n${this.setLines(m)}`; })() });

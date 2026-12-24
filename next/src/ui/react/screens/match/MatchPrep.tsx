@@ -85,7 +85,7 @@ export function Opponent({ match }: { match: Game }) {
             {soloq.length > 0 && <li>{`솔랭 100위 내 ${soloq.length}명 (최고 ${soloq[0].rank}위 ${soloq[0].name})`}</li>}
           </ul>
         </div>
-        <div className="card"><CardHead title="팀 주력 챔피언" small={`시그니처 우선 · ${(Mastery.meta.recentFrom || '').slice(0, 4)} 판수`} />
+        <div className="card"><CardHead title="팀 주력 챔피언" small={`시그니처 우선 · ${Mastery.recent()} 판수`} />
           <div className="op-champs">{match.teamChamps(o, 10).map((x: Game) => { const c = Champions.byId[x.c]; return c && <div key={x.c}><ChampIcon id={x.c} /><b>{c.name}</b><span>{x.g + '판'}</span>{x.sig > 0 && <><i className="ms-sig static">SIG</i><small>{x.by.join(', ')}</small></>}</div>; })}</div>
         </div>
       </div>

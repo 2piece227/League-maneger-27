@@ -39,7 +39,7 @@ export function PlayerProfile({ player, p, t, solo, close }: { player: Game; p: 
           <Honors p={p} />
           {coach ? <CoachInfo p={p} t={t} /> : <>
             <h4>특성</h4><TraitList id={p.id} />
-            <h4>{'챔피언 폭 '}<small>최근 3시즌 프로 경기</small></h4>
+            <h4>{'챔피언 폭 '}<small>2024년 이후 프로 경기</small></h4>
             {pool.length ? <div className="ms-sigs pp-pool">{pool.slice(0, 8).map(e => <MasteryChip key={e.c} e={e} big />)}</div> : <p className="ms-none">프로 경기 기록이 없습니다.</p>}
             <a className="pp-link" href="#roster-mastery" onClick={close}>숙련도 자세히 →</a></>}
         </div>

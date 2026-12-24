@@ -3,11 +3,11 @@ import { useGame, type Game } from '../../game';
 import { CardHead, cx, Face, HeadStats, Morale, Ovr, PageHead, RoleIcon } from '../../common';
 
 export function RelationsPage({ data }: { data: Game }) {
-  const { team, players, line, chem, comm, average, warm, cold, foreign } = data;
+  const { team, players, line, chem, comm, average, warm, low, cold, foreign } = data;
   return (
     <div className="cr-page">
       <PageHead title={<>{'선수 관계 '}<small>{team.name}</small></>} sub="감독과의 관계는 면담 · 약속 · 라커룸 한마디 · 트레이드설 같은 일로 움직입니다. 재계약 협상과 이적 요청에 크게, 경기력에는 아주 조금 영향을 줍니다.">
-        <HeadStats items={[['평균 관계', average], ['두터움 이상', warm], ['서먹함 이하', cold.length, cold.length > 0 && 'warn'], ['팀합', <>{chem.toFixed(1)}<small>/12</small></>]]} />
+        <HeadStats items={[['평균 관계', average], ['두터움 이상', warm], ['서먹함 이하', low, low > 0 && 'warn'], ['팀합', <>{chem.toFixed(1)}<small>/12</small></>]]} />
       </PageHead>
       {cold.length > 0 && <div className="card rl-alert"><b>관계가 나쁜 선수</b><span>{`${cold.map((p: Game) => p.name).join(', ')} — 재계약 협상이 어렵고, 계속 나빠지면 이적을 요청할 수 있습니다. 면담이나 약속으로 풀어 보세요.`}</span></div>}
       <div className="card" style={{ padding: 0 }}><div className="card-head" style={{ padding: '14px 16px 0' }}><h3>감독과의 관계</h3></div>

@@ -126,9 +126,7 @@ export const NewsGen: Dict = {
     if (!mine) {
       if (up && this.cap(today)) Recap.post(m, '이변');
       else if (Recap.notable(m, r) && this.cap(today, 3)) Recap.post(m, '결과');
-    } else if (up && this.cap(today)) {
-      const s = Recap.story(m, r); $.Market.post(`[이변] ${up.w ? `${up.w}위 ` : ''}${s.W.short}, ${up.l ? `${up.l}위 ` : ''}${s.L.short} 잡았다 — ${s.W.short} ${s.ws}:${s.ls} ${s.L.short}`, `${e!.label}에서 이변이 일어났다. ${up.w ? `순위표 ${up.w}위 ${$.Sim.josa(s.W.short, '이', '가')} ${up.l}위 ${$.Sim.josa(s.L.short, '을', '를')}` : `전력상 열세로 평가받던 ${$.Sim.josa(s.W.name, '이', '가')} ${$.Sim.josa(s.L.name, '을', '를')}`} ${s.ws}:${$.Sim.josa(s.ls, '으로', '로')} 꺾었다.`, null);
-    }
+    }   // 우리 경기 기사는 season.ts recordSeries에서
     [[r.w === 1 ? r.t1 : r.t2, 1], [r.w === 1 ? r.t2 : r.t1, -1]].forEach(([id, sg]) => {
       const s = this.streak(id), t = this.T(id); if (!t) return;
       if (sg > 0 && [5, 7, 10, 15].includes(s) && this.cap(today, 3)) $.Market.post(`[연승] ${t.short} ${s}연승 질주`, $.Market.say('ws' + id, [

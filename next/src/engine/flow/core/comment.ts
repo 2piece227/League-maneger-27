@@ -27,13 +27,13 @@ export const commentPart = (env: Dict) => {
     cn: (p: MatchPlayer) => Champions.byId[p.vgC || p.c].name,
     laneKo: (l: string) => (({ top: '탑', mid: '미드', bot: '바텀' }) as Dict)[l],
     // 받침에 맞는 조사 (이/가, 을/를, 과/와, 은/는, 으로/로). 숫자는 읽는 소리, 영문 약칭은 알파벳 이름, 영문 단어는 끝소리로 판정
-    // 받침: 0(영)·1(일)·3(삼)·6(육)·7(칠)·8(팔) / L(엘)·M(엠)·N(엔) / 단어 끝 l·m·n·ng. (으)로는 ㄹ 받침이면 '로'
+    // 받침: 0(영)·1(일)·3(삼)·6(육)·7(칠)·8(팔) / L(엘)·M(엠)·N(엔)·R(알) / 단어 끝 l·m·n·ng. (으)로는 ㄹ 받침이면 '로'
     josa(word: number | string, a: string, b: string) {
       const w = String(word ?? ''), last = w.slice(-1), ch = w.charCodeAt(w.length - 1), ro = a === '으로';
       let jong = 0, rieul = false;
       if (ch >= 0xAC00 && ch <= 0xD7A3) { jong = (ch - 0xAC00) % 28; rieul = jong === 8; }
       else if (/[0-9]/.test(last)) { jong = '013678'.includes(last) ? 1 : 0; rieul = '178'.includes(last); }
-      else if (/[A-Z]/.test(last) && !/[a-z]/.test(w.slice(-2, -1)) && !/^[A-Z]{5,}$/.test(w)) { jong = 'LMN'.includes(last) ? 1 : 0; rieul = last === 'L'; }
+      else if (/[A-Z]/.test(last) && !/[a-z]/.test(w.slice(-2, -1)) && !/^[A-Z]{5,}$/.test(w)) { jong = 'LMNR'.includes(last) ? 1 : 0; rieul = 'LR'.includes(last); }
       else if (/[a-z]/i.test(last)) { jong = /(l|m|n|ng|ck|[aeiou][kptc]|ble|ine|one|ame|eme)$/i.test(w) ? 1 : 0; rieul = /(l|ble)$/i.test(w); }   // 소리 안 나는 끝 e: Diable(블) · Shine(인) · GotoOne(원) · Creme(렘). 다섯 글자부터는 대문자뿐이어도 단어로 읽는다 (MISSING이)
         // 끝소리: Paduck(덕) · Peanut(넛) · Top(톱)도 받침
       return w + (jong && !(ro && rieul) ? a : b);

@@ -152,6 +152,8 @@ export const Mastery: Dict = {
   signatures(pid: string) { return this.pool(pid).filter((e: any) => e.sig); },
 
   tier(m: number) { return m >= MasteryModel.SIG_MIN ? 'm4' : m >= 13 ? 'm3' : m >= 9 ? 'm2' : 'm1'; },
+  /** 최근 판수(g26) 칸 이름: 실제 기록이 시작된 해부터 지금까지 쌓인다 */
+  recent() { const y = String((this.meta || {}).recentFrom || '').slice(0, 4), now = String($.Schedule.season()); return !y ? '최근' : now > y ? `${y}~` : y; },
   wr(e: any) { return e.g ? Math.round(e.w / e.g * 100) : 0; },
   kda(e: any) { return ((e.k + e.a) / Math.max(1, e.d)).toFixed(1); },
 

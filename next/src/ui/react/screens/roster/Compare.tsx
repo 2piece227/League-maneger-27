@@ -80,7 +80,7 @@ function Card({ p, t, lv, player, children }: { p: Game; t: Game; lv: number; pl
       <div className="cmp-stats">
         <div><span>챔피언 폭 (9+)</span><b>{pool.filter(e => e.m >= 9).length}</b></div>
         <div><span>시그니처</span><b>{pool.filter(e => e.sig).length}</b></div>
-        <div><span>3시즌 판수</span><b>{pool.reduce((s, e) => s + e.g, 0)}</b></div>
+        <div><span>프로 판수</span><b>{pool.reduce((s, e) => s + e.g, 0)}</b></div>
       </div>
     </div>
   );

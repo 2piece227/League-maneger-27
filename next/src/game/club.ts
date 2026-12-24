@@ -220,11 +220,11 @@ export const Club: Dict = {
     const league = !r ? ['기록 없음', 'stable'] : [`${i + 1}위 · ${r.w}승 ${r.l}패 (${cur.name.replace(/ \d{4}$/, '')})`, i < Math.ceil(n * .3) ? 'seeking' : i < cut ? 'stable' : i < n - 2 ? 'unstable' : 'vacant'];
     const intl = Object.entries($.App.state.brk || {}).filter(([id, l]: any) => id.startsWith(Y + ':') && ($.Schedule.byEvent[id] || {}).league === 'INTL' && l.includes(t.id)).map(([id]: any) => $.Schedule.byEvent[id]!.name);
     const won = Object.entries($.App.state.champs || {}).filter(([id, w]) => id.startsWith(Y + ':') && w === t.id).map(([id]) => $.Schedule.byEvent[id]!.name);
-    const pay = this.payroll(t) + this.staffPay(t), B = this.budget(t);
+    const pay = this.payroll(t), lim = this.budget(t) * .65;   // 재정 화면 · 매달 점검과 같은 기준 (여기만 전체 예산을 보여 줘 숫자가 달랐다)
     const all = mine.length, w = mine.filter((m: any) => $.Results.won(m, t.id)).length;
     return {
       league, intl: intl.length ? [`${intl.join(' · ')} 진출`, 'seeking'] : ['아직 진출 없음', 'stable'],
-      fin: [`인건비 ${this.money(pay)} / 예산 ${this.money(B)}`, pay > B * .75 ? 'vacant' : pay > B * .6 ? 'unstable' : 'seeking'],
+      fin: [`선수 연봉 ${this.money(pay)} / 한도 ${this.money(lim)}`, pay > lim ? 'vacant' : pay > lim * .92 ? 'unstable' : 'seeking'],
       youth: [`2군 출신 1군 ${t.players.filter((p: any) => p.made || (p._o && p._o.level === 'cl')).length}명`, 'stable'],
       fans: [`시즌 ${w}승 ${all - w}패`, w / all >= .6 ? 'seeking' : w / all >= .4 ? 'stable' : 'unstable'],
       won, w, all,
