@@ -49,11 +49,12 @@ export const FzDraw: Dict = {
   },
   // 받은 팩 열기 (보상 · 미션 · 퍼즐 · 상점 토큰 팩). before: 열기 성공 뒤 (보상 팩 목록에서 빼기 등)
   async ent(pack: any, n: any = 1, after: any, before: any) {
+    this._gv++;
     try {
       await Wallet.flush(true);
       const d = await FzSrv.call('fz_open_ent', { p_pack: pack, p_n: n, p_choose: null });
-      if (!d || !d.ok) { this.fail(d); if (after) after(); return; }
-      if (before) before();
+      if (!d || !d.ok) { this.fail(d); await this.gifts(); if (after) after(); return; }   // 서버에 없는 팩이면 목록에서도 정리
+      this._gv++; if (before) before();
       try { if (typeof FzEvent !== 'undefined') FzEvent.hit('pack', n); } catch (e: any) {}
       PackFX.sfx('open');
       const pk = Packs.mk(pack) || { id: pack, name: '팩', n: 1 }, cs = this.cards(d.cards);
@@ -61,6 +62,22 @@ export const FzDraw: Dict = {
       Fantasy.gain(cs); FzEvent.save();
       Packs.play(n > 1 ? { ...pk, bulkOf: n } : pk, cs, () => { if (after) after(); });
     } catch (e: any) { this.fail(null, e); if (after) after(); }
+  },
+  // 받은 보상 팩 목록을 서버 기록과 맞춘다 (서버가 정본). 예전 세이브에 남아 있던 팩은 처음 한 번 서버로 옮긴다
+  _gv: 0,   // 목록이 바뀔 때마다 +1 — 서버 답을 기다리는 사이 바뀌었으면 이번에는 맞추지 않는다
+  async gifts(S?: Dict) {
+    const F = Wallet.F(); if (!F || Wallet.q(F).length) return;   // 아직 보내지 않은 보상이 있으면 다음에
+    const v = this._gv;
+    try {
+      S ||= await FzSrv.call('fz_state3'); if (!S || S.carried == null) return;   // 서버에 옮기기 SQL이 없음
+      let ent = S.ent || {};
+      if (!S.carried) { const d = await FzSrv.call('fz_carry', { p_gifts: F.gift || [], p_year: +$.Schedule.season() || 0 }); if (!d || !d.ok) return; ent = d.ent || {}; }
+      if (v !== this._gv || Wallet.F() !== F || Wallet.q(F).length) return;
+      const left: Dict = {}; (Object.entries(ent) as [string, number][]).forEach(([k, n]) => { if (!/^start-|^staff-start$|^mat-win$/.test(k) && Packs.mk(k)) left[k] = +n; });
+      const old: string[] = F.gift || [], keep = old.filter((k) => left[k] > 0 && left[k]--);
+      (Object.entries(left) as [string, number][]).forEach(([k, n]) => { for (let i = 0; i < n; i++) keep.push(k); });
+      if (keep.join() !== old.join()) { F.gift = keep; FzEvent.save(); }
+    } catch { /* 연결 안 됨 — 다음 맞추기에서 다시 */ }
   },
   // 스카우트: 서버에 맡긴 3장 중 1장
   scout(pk: any, cs: any, after: any) {
@@ -140,11 +157,12 @@ export function install() {
     await s0.call(this);
     if (!FzVer.ok) { FzDraw.ok = false; return; }
     try {
-      const S = await this.call('fz_state3'); FzDraw.ok = true;
+      const v = FzDraw._gv, S = await this.call('fz_state3'); FzDraw.ok = true;
       const F = Wallet.F(); if (F && F._mw && FzDraw.on()) { const n = F._mw; F._mw = 0; FzDraw.winMats(n); }
       if (S.tot) Fantasy.F().tot = { ...Fantasy.F().tot, ...S.tot };   // 계정당 구매 횟수는 서버 기록으로
       if (S.pity) Packs.pity = { ...Packs.pity, ...S.pity };
       if (S.pickups && S.pickups.length) Packs._pk = { w: Packs.week(), ids: S.pickups };   // 이번 주 픽업은 서버가 정한 2명
+      if (v === FzDraw._gv) await FzDraw.gifts(S);
     } catch (e: any) { if (Wallet.missing(e)) FzDraw.ok = false; }
   };
   // 새 판타지: 창단 때 서버에서 이미 새로 만들었으면(스타터 카드가 서버에 있다) 다시 비우지 않는다

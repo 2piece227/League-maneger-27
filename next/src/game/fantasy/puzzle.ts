@@ -80,7 +80,7 @@ Object.assign(FzEvent, {
   puzRoll(k: string): PuzzlePrize { const L = this.PUZ_PRIZE[BOARDS[+k.split('-')[0]! - 1]!.special ? 1 : 0]!; let x = Math.random() * 100; return L.find((r: PuzzlePrize) => (x -= r.w!) < 0) || L[0]!; },
   puzPrizeName(r: PuzzlePrize): string { return r.p ? this.pkLabel(Packs.mk(r.p)) : `🪙 ${r.c!.toLocaleString()}`; },
   /** 조각 보상으로 받은 팩을 받은 팩 목록에 넣는다 (코인은 서버 · puzPay가 이미 줬다) */
-  puzKeep(out: PuzzlePull[]) { const F = Fantasy.F(); out.forEach(o => { if (o.r?.p) (F.gift ||= []).push(o.r.p); }); this.save(); },
+  puzKeep(out: PuzzlePull[]) { const F = Fantasy.F(); out.forEach(o => { if (o.r?.p) (F.gift ||= []).push(o.r.p); }); FzDraw._gv++; this.save(); },
   /** 조각 보상 팩들을 이어서 연다. 못 열면 받은 팩 목록에 그대로 남는다 */
   puzOpenPrizes(ids: string[], after: () => void) {
     const id = ids[0]; if (!id) return after();

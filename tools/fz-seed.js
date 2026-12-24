@@ -13,9 +13,10 @@ const ROOT = path.resolve(__dirname, '..');
     const P = Packs.pool(), kind = c => c.mat ? 'mat' : c.staff ? 'staff' : c.icon ? 'icon' : c.rs ? 'rs' : 'live';
     const pool = [...P.live, ...P.rs, ...P.icon, ...P.staff].map(c => [c.id, kind(c), c.ovr, c.staff ? (c.st || {}).develop || 0 : 0, c.role || '', c.league || '', c.cl ? 1 : 0, c.st ? JSON.stringify(c.st) : null]);
     Object.keys(Packs.MAT).forEach(t => Packs.MAT_P.forEach((x, i) => { const m = Packs.matCard(t, i); pool.push([m.id, 'mat', m.ovr, 0, m.role, m.league, 0, null]); }));
-    const tpl = await (await fetch('data/season-template.json')).json();
+    await Schedule.load(); const tpl = Schedule.tpl;   // 게임이 더한 대회(Road to EWC)까지
     const evs = tpl.events.map(e => [e.id, e.league, e.kind, Season.qual(e.id) ? 'qual' : e.kind, Fantasy.champPack({ base: e.id, id: '0:' + e.id, kind: e.kind }) || '']);
-    let n = 0; const slots = []; tpl.events.forEach(e => e.slots.forEach(() => slots.push([n++, e.id, e.league, Schedule.DROP.includes(e.id) ? 1 : 0])));
+    let n = 0; const slots = []; const X = v => !!v && v.startsWith('X:');
+    tpl.events.forEach(e => { const drop = Schedule.DROP.includes(e.id); e.slots.forEach(s => { if (drop || !(X(s.a) || X(s.b))) slots.push([n++, e.id, e.league, drop ? 1 : 0]); }); });   // 게임에 없는 팀(X:)의 경기는 번호를 세지 않는다 (Schedule.buildSeason과 같게)
     const prize = Object.entries(Fantasy.PRIZE).flatMap(([k, rows]) => rows.map((r, i) => [k, i, r[0], r[1]]));
     const packs = Packs.LIST.map(x => [x.id, x.n || 1, typeof x.bulk === 'string' ? x.bulk : '']);
     const KEEP = ['n', 'mid', 'k', 'sure', 'pity', 'eMul', 'pickup', 'choose', 'min', 'live', 'iconOnly', 'rsOnly', 'staff', 'top', 'flat', 'mat', 'scout', 'rsMul', 'role', 'league', 'only'];

@@ -326,7 +326,7 @@ export const Packs: Dict = {
   openGift(b: any, i: any, redraw: any) {
     if (Fantasy.srvNo()) return;   // 서버 전용
     const F = Fantasy.F(), gid = F.gift[i];
-    if (FzDraw.on() && !Fantasy.admin()) { if (!gid || b._w) return; b._w = 1; return FzDraw.ent(gid, 1, redraw, () => { F.gift.splice(F.gift.indexOf(gid), 1); }); }   // 서버가 뽑는다
+    if (FzDraw.on() && !Fantasy.admin()) { if (!gid || b._w) return; b._w = 1; return FzDraw.ent(gid, 1, redraw, () => { const at = F.gift.indexOf(gid); if (at >= 0) F.gift.splice(at, 1); }); }   // 서버가 뽑는다
     const pk = this.mk(gid); if (!pk) return; F.gift.splice(i, 1); PackFX.sfx('open');   // 목록에서 빼고 바로 연다 (빼는 것도 같은 저장에 묶인다)
     const cs = this.open(pk); if (pk.scout) return this.scout(pk, cs, redraw);
     FzEvent.hit('pack'); Fantasy.gain(cs); this.play(pk, cs, redraw);
