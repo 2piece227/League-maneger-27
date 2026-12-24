@@ -60,7 +60,7 @@ export const StaffC: Dict = {
     return { ...o, made: true, kind, stats: st };
   },
   post(focus: string) {
-    const s = this.st(), t = this.my(); if (!t) return;
+    const s = this.st(), t = this.my(); if (!t || (s.ad && !s.ad.done)) return;   // 이미 올린 공고가 있으면 다시 올리지 않는다 (빠르게 두 번 누름)
     s.ad = { focus, date: $.Clock.today(), ready: $.Store.addDays($.Clock.today(), 5) }; s.cands = [];
     $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `코치 채용 공고를 올렸습니다 (${this.ROLES.find((x: string[]) => x[0] === focus)[1]})`, link: 'club-staff', body: '5일 뒤 지원자 명단을 정리해 드리겠습니다.' });
   },
