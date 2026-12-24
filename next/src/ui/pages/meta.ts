@@ -35,7 +35,7 @@ const MetaView: Dict = {
       return { c, r };
     })();
     const last = $.Patch.st().list.at(-1), impact: any[] = [];
-    if (t && last) t.players.filter((p) => !p.sub).forEach((p) => { const pool = $.Mastery.pool(p.id); last.changes.forEach((x: any) => { const e = pool.find((q: any) => q.c === x.c); if (e && e.m >= 12) impact.push({ p, x }); }); });
+    if (t && last) t.players.filter((p) => !p.sub).forEach((p) => { const pool = $.Mastery.pool(p.id); $.Patch.changesOf(last).forEach((x: any) => { const e = pool.find((q: any) => q.c === x.c); if (e && e.m >= 12) impact.push({ p, x }); }); });
     return { rising: $.Meta2.rising(), hint, last, impact };
   },
   async render(el: HTMLElement) { await $.Match.ready(); await $.Champions.load(); await $.Stats.load(); showMeta(el, this); },

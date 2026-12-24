@@ -137,7 +137,7 @@ function BonusChips({ o, off, onToggle }: { o: Game; off: boolean; onToggle: (k:
 /** 이 제안이면: 연봉 예산 여유 · 균형 지출 부담금(LCK) · 총 계약 규모. cur은 재계약일 때 지금 계약 */
 function Totals({ my, p, cur, o }: { my: Game; p: Game; cur: Game; o: Game }) {
   const { Club, Contract, Player } = useGame(), M = (v: number): string => Player.money(v), left = Club.wageRoom(my) + (cur ? cur.salary : 0) - (o.salary || 0);
-  const tax = my.league === 'LCK' ? { now: Club.tax(my).tax, then: Club.tax(my, { pid: p.id, salary: o.salary || 0 }).tax } : null;
+  const tax = my.league === 'LCK' && Club.capOn('LCK') ? { now: Club.tax(my).tax, then: Club.tax(my, { pid: p.id, salary: o.salary || 0 }).tax } : null;
   return (
     <div className="nx-fin">
       <div><small>연봉 예산 여유 (제안 후)</small><b className={left < 0 ? 'neg' : ''}>{(left < 0 ? '−' : '') + M(Math.abs(left))}</b><em>{cur && `지금 연봉 ${M(cur.salary)}`}</em></div>

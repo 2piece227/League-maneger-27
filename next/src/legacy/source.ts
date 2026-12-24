@@ -11,7 +11,7 @@ let $ = {} as Env;
 export const ENV = ['CStats', 'Clock', 'Season', 'Stats'] as const;
 export function link(env: Env) { $ = env; }
 
-const V = '2612246';   // data/past/ 자료를 바꾸면 올린다 (캐시 갱신)
+const V = '2612247';   // data/past/ 자료를 바꾸면 올린다 (캐시 갱신)
 /** 시작 연도 자료로 바꾸는 파일 */
 const START_FILES = new Set(['teams.json', 'players.json', 'cl.json', 'attributes.json', 'attributes-auto.json', 'attributes-auto-v2.json', 'potential.json',
   'reputation.json', 'reputation-auto.json', 'tenures.json', 'overrides.json', 'custom.json', 'loyalty.json', 'traits.json', 'season-template.json', 'sponsors.json', 'champion-pools.json', 'careers.json', 'coaches-auto.json']);
@@ -47,12 +47,13 @@ export function syncEra(): void {
 }
 
 // ── 레거시에만 있는 자료 ──
-export const past: { debuts: Dict[]; last: Dict; intl: Dict; exempt: string[]; moves: Dict; old: Dict; patches: Dict; damage: Dict; icons: Dict } = { debuts: [], last: {}, intl: {}, exempt: [], moves: {}, old: {}, patches: {}, damage: {}, icons: {} };
+export const past: { debuts: Dict[]; last: Dict; intl: Dict; exempt: string[]; moves: Dict; old: Dict; patches: Dict; damage: Dict; icons: Dict; names: Dict; patchDays: [string, string][] } = { debuts: [], last: {}, intl: {}, exempt: [], moves: {}, old: {}, patches: {}, damage: {}, icons: {}, names: {}, patchDays: [] };
 let ready: Promise<void> | null = null;
 /** 신인 · 은퇴 · 국제대회 방식 · 이적 · 그해 대진 연결표. 일정과 선수 자료보다 먼저 읽는다 */
 export function pastReady(): Promise<void> {
-  const get = (n: string): Promise<Dict> => fetch(`data/past/${n === 'old-champs' || n.startsWith('champ-') ? '' : legacyYear() + '/'}${n}.json?v=${V}`).then(r => r.ok ? r.json() : null).catch(() => null).then(d => d || {});
-  return ready ||= Promise.all(['debuts', 'retire', 'intl', 'custom', 'moves', 'brackets', 'old-champs', 'champ-patches', 'champ-damage', 'champ-icons'].map(get)).then(([d, r, i, c, m, b, o, p, dm, ic]) => {
+  const get = (n: string): Promise<Dict> => fetch(`data/past/${n === 'old-champs' || n.startsWith('champ-') || n === 'team-names' ? '' : legacyYear() + '/'}${n}.json?v=${V}`).then(r => r.ok ? r.json() : null).catch(() => null).then(d => d || {});
+  return ready ||= Promise.all(['debuts', 'retire', 'intl', 'custom', 'moves', 'brackets', 'old-champs', 'champ-patches', 'champ-damage', 'champ-icons', 'team-names'].map(get)).then(([d, r, i, c, m, b, o, p, dm, ic, nm]) => {
+    past.names = nm!.names || {}; past.patchDays = (p!.meta || {}).patches || p!.patches || [];
     past.patches = p!.champs || {}; past.damage = dm!; past.icons = ic!;
     past.old = o!.champs || {};
     past.debuts = d!.players || []; past.last = r!.last || {}; past.intl = i!; past.exempt = (c!.military || {}).exempt || []; past.moves = m!.moves || {};

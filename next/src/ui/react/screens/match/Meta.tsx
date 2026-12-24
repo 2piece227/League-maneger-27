@@ -87,21 +87,22 @@ function Tags({ x }: { x: Game }) {
 }
 function Notes({ meta, set }: TabProps) {
   const { Fmt, Patch } = useGame(), S = Patch.st(), list: Game[] = [...(S.next ? [{ ...S.next, pre: true }] : []), ...S.list.slice().reverse()];
-  if (!list.length) return <p className="ms-none">아직 패치가 없습니다. 첫 패치는 프리시즌(스토브리그 4주 차)에 나옵니다.</p>;
-  const cur = list.find(x => x.v === meta.sel) || list[0], down = cur.changes.filter((x: Game) => x.d < 0), up = cur.changes.filter((x: Game) => x.d > 0);
+  if (!list.length) return <p className="ms-none">아직 패치가 없습니다. {Patch.real() ? '곧 첫 패치가 나옵니다.' : '첫 패치는 프리시즌(스토브리그 4주 차)에 나옵니다.'}</p>;
+  const cur = list.find(x => x.v === meta.sel) || list[0], CH: Game[] = Patch.changesOf(cur), down = CH.filter(x => x.d < 0), up = CH.filter(x => x.d > 0), mid = CH.filter(x => !x.d);
   return (
     <div className="mv-notes">
-      <div className="mv-plist">{list.map(x => <button key={x.v} className={x === cur ? 'on' : ''} data-sel={x.v} onClick={() => set({ sel: x.v })}><b>{x.v}</b><Tags x={x} /><small>{`${Fmt.dayLabel(x.date)} · ${x.changes.length}건`}</small></button>)}</div>
+      <div className="mv-plist">{list.map(x => <button key={x.v} className={x === cur ? 'on' : ''} data-sel={x.v} onClick={() => set({ sel: x.v })}><b>{x.v}</b><Tags x={x} /><small>{`${Fmt.dayLabel(x.date)} · ${Patch.changesOf(x).length}건`}</small></button>)}</div>
       <div className="mv-pdet"><h3>{`패치 ${cur.v} `}<Tags x={cur} /></h3><p className="mv-note">{(cur.pre ? `${Fmt.dayLabel(cur.date)} 적용 예정입니다. 내용은 바뀌지 않습니다.` : `${Fmt.dayLabel(cur.date)} 적용`) + (cur.worlds ? ' · 월드 챔피언십이 이 패치로 치러집니다.' : '')}</p>
         {down.length > 0 && <><h4 className="mv-h dn">{`하향 ${down.length}`}</h4>{down.map((x: Game, i: number) => <Change key={cur.v + i} x={x} />)}</>}
-        {up.length > 0 && <><h4 className="mv-h up">{`상향 ${up.length}`}</h4>{up.map((x: Game, i: number) => <Change key={cur.v + i} x={x} />)}</>}</div>
+        {up.length > 0 && <><h4 className="mv-h up">{`상향 ${up.length}`}</h4>{up.map((x: Game, i: number) => <Change key={cur.v + i} x={x} />)}</>}
+        {mid.length > 0 && <><h4 className="mv-h">{`조정 ${mid.length}`}</h4>{mid.map((x: Game, i: number) => <Change key={cur.v + i} x={x} />)}</>}</div>
     </div>
   );
 }
 function Change({ x }: { x: Game }) {
   const { G, Patch } = useGame(), name = useChampName(), lines: Game[] = x.lines || (x.txt ? [{ txt: x.txt }] : []);
   return (
-    <div className={cx('mv-chg', x.d > 0 ? 'up' : 'dn')}><ChampIcon id={x.c} /><div><b>{name(x.c) + ' '}<span>{(x.d > 0 ? '상향' : '하향') + (x.big ? ' (대폭)' : '') + (x.sleeper ? ` · ${G.ROLE_KO[x.sleeper]}` : '')}</span></b>
+    <div className={cx('mv-chg', x.d > 0 ? 'up' : x.d < 0 && 'dn')}><ChampIcon id={x.c} /><div><b>{name(x.c) + ' '}<span>{(x.d > 0 ? '상향' : x.d < 0 ? '하향' : '조정') + (x.big ? ' (대폭)' : '') + (x.sleeper ? ` · ${G.ROLE_KO[x.sleeper]}` : '')}</span></b>
       <ul>{lines.map((l, i) => <li key={i}>{l.txt}</li>)}</ul><p>{Patch.noteOf(x)}</p></div></div>
   );
 }
@@ -116,7 +117,7 @@ function Trends({ meta }: { meta: Game }) {
       {hint === 'low' ? <p className="mv-note">분석력이 낮아 리포트가 없습니다. 통찰력 코치를 영입하거나 분석관 출신 감독이면 받아볼 수 있습니다.</p>
         : hint === 'none' ? <p className="mv-note">특이 동향 없음 — 지금 메타는 대부분 드러나 있습니다.</p>
         : <p className="mv-rep">"솔랭 상위권과 해외 스크림에서 <b>{`${G.ROLE_KO[hint.r]} ${name(hint.c)}`}</b> 얘기가 조금씩 나옵니다. 확실하진 않지만 지켜볼 만합니다."</p>}
-      <h4>{'우리 팀 영향 '}<small>{last ? '패치 ' + last.v : ''}</small></h4>{impact.length ? impact.slice(0, 6).map(({ p, x }: Game, i: number) => row(i, x.c, p.name, `${name(x.c)} ${x.d > 0 ? '▲ 상향' : '▼ 하향'}`, x.d > 0 ? 'mv-g' : 'mv-r')) : <p className="mv-note">주전의 주력 챔피언은 이번 패치에서 바뀌지 않았습니다.</p>}
+      <h4>{'우리 팀 영향 '}<small>{last ? '패치 ' + last.v : ''}</small></h4>{impact.length ? impact.slice(0, 6).map(({ p, x }: Game, i: number) => row(i, x.c, p.name, `${name(x.c)} ${x.d > 0 ? '▲ 상향' : x.d < 0 ? '▼ 하향' : '조정'}`, x.d > 0 ? 'mv-g' : x.d < 0 ? 'mv-r' : undefined)) : <p className="mv-note">주전의 주력 챔피언은 이번 패치에서 바뀌지 않았습니다.</p>}
     </div>
   );
 }

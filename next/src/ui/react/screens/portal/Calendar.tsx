@@ -37,7 +37,7 @@ export function FixturesPage({ fx }: { fx: Game }) {
     <div className="fx-page">
       <div className="fx-main">
         <div className="card rs-head">
-          <div className="rs-title"><h2>{'경기 일정 '}<small>{`${t.name} · ${Schedule.season()} 시즌`}</small></h2><span>{`${Schedule.BASE} 실제 ${t.league} 일정 틀 · 한국 시간 · 일정은 실제와 비슷한 시기에 단계별로 발표됩니다`}</span></div>
+          <div className="rs-title"><h2>{'경기 일정 '}<small>{`${t.name} · ${Schedule.season()} 시즌`}</small></h2><span>{`${Schedule.realYear()} 실제 ${t.league} 일정 틀 · 한국 시간 · 일정은 실제와 비슷한 시기에 단계별로 발표됩니다`}</span></div>
           <div className="rs-stats">{[['확정 경기', Schedule.forTeam(t.id).length], ['다음 경기', next ? 'D-' + Fmt.daysBetween(today, next.t) : '-'], ['다음 일정 발표', release ? md(release.pub) : '-']].map(([k, v]) => <div key={k}><span className="k">{k}</span><b>{v}</b></div>)}</div>
         </div>
         <div className="ch-bar">

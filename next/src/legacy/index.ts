@@ -4,17 +4,20 @@ import type { Team } from '../types/game';
 import type { Dict } from '../engine/types';
 import * as intl from './intl';
 import * as mode from './mode';
+import * as names from './names';
 import * as patches from './patches';
+import * as patchnotes from './patchnotes';
 import * as reworks from './reworks';
 import * as source from './source';
 import * as timeline from './timeline';
 export { dataFetch } from './source';
 export { legacyYear } from './mode';
+export { syncNames } from './names';
 
 import type { Env } from '../core/env';
 let $ = {} as Env;
-export const ENV = [...new Set(['App', 'Clock', 'Engine', 'Inbox', 'MOCK', 'Market', 'Schedule', 'Store', 'Swiss', ...intl.ENV, ...mode.ENV, ...patches.ENV, ...reworks.ENV, ...source.ENV, ...timeline.ENV])];
-export function link(env: Env) { $ = env; [intl, mode, patches, reworks, source, timeline].forEach(m => m.link(env)); }
+export const ENV = [...new Set(['App', 'Clock', 'Engine', 'Inbox', 'MOCK', 'Market', 'Schedule', 'Store', 'Swiss', ...intl.ENV, ...mode.ENV, ...names.ENV, ...patches.ENV, ...patchnotes.ENV, ...reworks.ENV, ...source.ENV, ...timeline.ENV])];
+export function link(env: Env) { $ = env; [intl, mode, names, patches, patchnotes, reworks, source, timeline].forEach(m => m.link(env)); }
 
 /** 새 커리어 상태에 넣을 값 */
 export const startState = (): Dict => mode.legacyYear() ? { legacy: { start: mode.legacyYear() } } : {};
@@ -36,6 +39,7 @@ export function install1() {
   $.Swiss.CFG = {};               // 2026 방식 스위스 설정은 끈다 (LCS 락인은 이름만 같고 방식이 다르다)
   const W = ($.MOCK && $.MOCK.worldsHistory) || []; for (let i = W.length - 1; i >= 0; i--) if (+W[i].year >= Y) W.splice(i, 1);   // 그해 이전 월즈 역사만
   const daily = (name: string, f: (today: string) => void) => $.Engine.on((today: string) => { if ($.App.state.legacy) { try { f(today); } catch (e) { console.warn('[legacy] ' + name, e); } } });
+  daily('구단 이름', names.syncNames);
   daily('신인', timeline.debuts);
   // 월즈 결승 사흘 뒤 (결산 · 은퇴 다음, 계약 만료 처리보다 먼저)
   daily('이적', today => { if (!$.Schedule.tpl) return; const y = +today.slice(0, 4); if (today === $.Store.addDays($.Schedule.worldsEnd(y), 3)) timeline.realMoves(y + 1); });

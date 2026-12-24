@@ -3,6 +3,7 @@
 import type { Player, Team } from '../types/game';
 import type { Dict } from '../engine/types';
 import { legacyYear } from './mode';
+import { syncNames } from './names';
 import { syncReworks } from './reworks';
 import { past } from './source';
 
@@ -18,7 +19,7 @@ const deal = (p: Player, t: Team): Dict | null => { try { return $.Market.deal(p
 function makeDebut(d: Dict, today: string): Dict {
   const A = $.Attributes, r = $.Squad.rng(($.App.state.seed || '') + ':deb:' + d.id), role = d.role;
   const ca = A.caFor(d.ovr, role), pa = A.caFor(Math.max(d.ovr + 1, d.pot || d.ovr + 6), role);
-  const p: Dict = { id: d.id, name: d.name, realName: d.realName || '', nativeName: d.nativeName || '', role, nation: d.nation || '', photo: null, team: 'free', free: true, contractEnd: null, sub: false,
+  const p: Dict = { id: d.id, name: d.name, realName: d.realName || '', nativeName: d.nativeName || '', role, nation: d.nation || '', photo: d.photo || null, team: 'free', free: true, contractEnd: null, sub: false,
     debut: d.join, attributes: A.generate(role, ca, pa, r) };
   if (d.birthdate) p.birthdate = d.birthdate;
   if (p.nation === 'South Korea') p.military = past.exempt.includes(d.id) ? 'exempt' : 'none';
@@ -84,11 +85,12 @@ export function realRetire(p: Player, today: string): number | null {
 
 // ---------- 챔피언 출시 ----------
 const LAG = 21;   // 출시 후 이 날수가 지나야 대회에서 고를 수 있다
-let rw = '', day = '', from: any[] | null = null, cut: any[] = [];
+let named: unknown = null, rw = '', day = '', from: any[] | null = null, cut: any[] = [];
 /** 오늘 고를 수 있는 챔피언 (도감 · 밴픽 모두) */
 export function released(all: any[] | null): any[] | null {
   if (!all || !legacyYear()) return all;
   const d = $.Clock.today();
+  if ($.App.db && named !== $.App.db.teams) { named = $.App.db.teams; syncNames(d); }   // 팀 자료를 새로 읽었으면 그해 구단 이름으로
   if (rw !== d && syncReworks(d)) rw = d;
   // 출시일이 비어 있으면 아직 안 나온 것으로 본다 (자헨 · 로크가 2022년에 나오던 문제)
   if (d !== day || from !== all) { day = d; from = all; const lim = $.Store.addDays(d, -LAG), n = cut.length; cut = all.filter(c => c.releaseDate && c.releaseDate <= lim); if (n && n !== cut.length) $.Mastery.dirty = true; }   // 새로 나온 챔피언의 숙련 기록도 이때부터

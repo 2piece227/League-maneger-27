@@ -3,6 +3,7 @@
 //   다른 모듈에서 편 것: Transfer.complete의 이사회 영입 예산(transfer.ts) · Season.today의 무직 처리(season.ts)
 //   그대로 감싸는 것: Engine.switchTeam · Game.start · Neg.finish · Awards.give (그 파일을 옮길 때) · 화면(Club.board · Views · Engine.continue)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
+import { rulesAt } from '../rules';
 import type { Player, Team, LeagueEvent, ScheduledMatch } from '../types/game';
 import type { DraftState } from '../draft/types';
 import type { Dict } from '../engine/types';
@@ -187,13 +188,14 @@ export const Club: Dict = {
     const C = this.CAP.LCK, pays = t.players.filter((p: Player) => !extra || p.id !== extra.pid).map((p: Player) => $.Player.salary(p, t));
     if (extra) pays.push(extra.salary);
     const used = pays.sort((a: number, b: number) => b - a).slice(0, 5).reduce((s: number, v: number) => s + v, 0);
-    const tax = t.league !== 'LCK' ? 0 : C.tiers.reduce((s: number, [a, b, r]: any) => s + Math.max(0, Math.min(used, b) - a) * parseFloat(r) / 100, 0);
+    const tax = t.league !== 'LCK' || !this.capOn('LCK') ? 0 : C.tiers.reduce((s: number, [a, b, r]: any) => s + Math.max(0, Math.min(used, b) - a) * parseFloat(r) / 100, 0);
     return { used, tax: Math.round(tax * 10) / 10 };
   },
+  capOn(league: string): boolean { return rulesAt($.Clock.today()).salaryCap.includes(league); },   // 레거시: 제도가 생기기 전에는 없다
   async cap(el: HTMLElement) { await Promise.all([$.Portal.ready, $.Mastery.load()]); showSalaryCap(el, Club); },
   capData() {
     const t = this.team(), L = $.App.db.leagues.find((l) => l.id === t.league), pays = t.players.map((p: Player) => ({ p, v: $.Player.salary(p, t) })).sort((a: any, b: any) => b.v - a.v);
-    return { t, rules: L ? L.rules : [], cap: this.CAP[t.league], pays, used: (t.league === 'LCK' ? pays.slice(0, 5) : pays).reduce((s: number, x: any) => s + x.v, 0), tax: this.tax(t).tax };
+    return { t, rules: !this.CAP[t.league] || this.capOn(t.league) ? (L ? L.rules : []) : [`${$.Clock.today().slice(0, 4)}년에는 아직 연봉 상한 제도가 없습니다`], cap: this.capOn(t.league) ? this.CAP[t.league] : null, pays, used: (t.league === 'LCK' ? pays.slice(0, 5) : pays).reduce((s: number, x: any) => s + x.v, 0), tax: this.tax(t).tax };
   },
 
   // ---------- 코칭스태프 ----------

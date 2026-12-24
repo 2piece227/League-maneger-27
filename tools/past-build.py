@@ -10,6 +10,8 @@
 - brackets.json : 플레이오프 연결표 (bracket-wire.py)
 - reputation.json · overrides.json · tenures.json · custom.json · traits.json · loyalty.json · stove-2027.json(없음)
 사용: python3 tools/past-build.py   (YEAR=2022 기본)
+이어서 꼭: tools/past-rep.py(평판) · tools/scrape/past-sponsors.mjs(스폰서) · tools/scrape/past-photos.py(사진) — 이 파일이 새로 쓰면 그 값이 지워진다
+구단 이름 변화는 data/past/team-names.json (손으로 관리)
 """
 import json, os, re, datetime, unicodedata
 
@@ -166,6 +168,14 @@ for i, c in enumerate(load(COF)['coaches'] if os.path.exists(COF) else []):
     seen.add(pid)
     players.append({'id': pid, 'team': tid, 'name': c['name'], 'realName': c.get('realName'), 'nativeName': c.get('nativeName'), 'role': 'COACH', 'nation': c.get('nation'),
                     'birthdate': c.get('birth'), 'contractEnd': f'{Y + (2 if c.get("head") else 1)}-11-16', 'photo': c.get('photo'), 'sourcePage': c['link'], **({'headCoach': True} if c.get('head') else {})})
+
+# 감독 = 코칭스태프 첫 번째 (게임의 Manager.headCoach). 이름순이면 코치가 감독으로 나온다
+#   위키에 헤드 코치가 둘이거나 없는 팀은 1~2월 합류 기록(RosterChanges)으로 고른다. DRX는 KIM이 2022-02-04에 떠나고 Ssong이 이어받았다
+HEAD = {'kiwoom-drx': 'Ssong', 'bnk-fearx': 'Micro', 't1': 'Polt', '22-rogue': 'fredy122', 'bilibili-gaming': 'Dian', 'edward-gaming': 'Maokai', 'lgd-gaming': 'X1ri', '22-royal-never-give-up': 'KenZhu',
+        'thundertalk-gaming': 'Heart', '22-evil-geniuses-na': 'Turtle', '22-immortals': 'Invert', '22-golden-guardians': 'Spookz'}
+def boss(p):
+    h = HEAD.get(p['team']); return p['name'] == h if h else bool(p.get('headCoach'))
+co = [p for p in players if p['role'] == 'COACH']; players = [p for p in players if p['role'] != 'COACH'] + sorted(co, key=lambda p: not boss(p))
 
 # ---------- 2군 ----------
 SUFFIX = re.compile(r'\s+(Challengers|Youth Team|Youth|Academy|Young Generation|Esports Academy)$', re.I)
@@ -368,22 +378,31 @@ ALIAS = {  # 이름이 바뀌었거나 2군 이름이 다른 구단 → 2022 구
     'Nongshim Esports Academy': '22-nongshim-redforce', 'BRION Challengers': '22-fredit-brion', 'OKSavingsBank BRION Challengers': '22-fredit-brion',
     'FearX': '22-liiv-sandbox', 'FearX Youth': '22-liiv-sandbox', 'MAD Lions KOI': '22-mad-lions', 'KOI (Spanish Team)': '22-mad-lions',
     'Team Heretics': '22-misfits-gaming', 'Karmine Corp': '22-astralis', 'GIANTX': '22-excel-esports', 'Natus Vincere': '22-rogue',
-    'Shopify Rebellion': '22-golden-guardians', 'Ninjas in Pyjamas.CN': '22-victory-five',
+    'Shopify Rebellion': '22-tsm', 'Ninjas in Pyjamas.CN': '22-victory-five', 'NRG': '22-counter-logic-gaming', 'DN Freecs': '22-kwangdong-freecs', 'DN Freecs Challengers': '22-kwangdong-freecs',
+    'Movistar KOI': '22-mad-lions', 'LYON (2024 American Team)': '22-immortals', 'Disguised': '22-counter-logic-gaming', 'Dplus Kia': '22-dwg-kia', 'Dplus Kia Challengers': '22-dwg-kia',
+    'BNK FEARX': '22-liiv-sandbox', 'BNK FEARX Youth': '22-liiv-sandbox', 'OKSavingsBank BRION': '22-fredit-brion', 'BRION': '22-fredit-brion', 'Shifters': '22-team-bds', 'Sentinels': '22-100-thieves',
 }
+# 2023년 LEC의 KOI는 로그가 이름을 바꾼 팀 (2024년부터의 KOI는 매드 라이온즈 쪽)
+YEAR_ALIAS = {(2023, 'KOI (Spanish Team)'): '22-rogue'}
+# 지금 게임의 팀 id → 그 자리를 이어받은 2022 구단
+LIVE_ID = {'ninjas-in-pyjamas-cn': '22-victory-five', 'giantx': '22-excel-esports', 'karmine-corp': '22-astralis', 'movistar-koi': '22-mad-lions', 'natus-vincere': '22-rogue', 'shifters': '22-team-bds',
+           'team-heretics': '22-misfits-gaming', 'shopify-rebellion': '22-tsm', 'lyon-2024-american-team': '22-immortals', 'disguised': '22-counter-logic-gaming', 'sentinels': '22-100-thieves'}
+heir = lambda tid: tid if tid in ourIds else TID.get(LIVE_ID.get(tid))
 MAJOR = {'LCK', 'LPL', 'LEC', 'LCS'}
 allNames = {**{n: teamByName[n] for n in teamByName}, **{t['name']: t['id'] for t in LIVE_T if t['id'] in ourIds}}
 
 
 def deb_team(d):
-    return map_team(d.get('team') or '', d.get('league'), d.get('teamId'))
+    return map_team(d.get('team') or '', d.get('league'), d.get('teamId'), d.get('year'))
 
 
-def map_team(nm, league, tid=None):
+def map_team(nm, league, tid=None, yy=None):
     # 실제 팀 이름 → 게임 팀 (1군 id 또는 2군). 게임에 없는 팀(LDL 독립 팀 등)이면 None
     lv = 'first' if league in MAJOR else 'cl'
-    if tid in ourIds: return tid, lv
+    if heir(tid): return heir(tid), lv
+    if (int(yy or 0), nm) in YEAR_ALIAS: return TID[YEAR_ALIAS[(int(yy), nm)]], lv
     if tid in clIds: return clIds[tid], 'cl'
-    if tid and liveClParent.get(tid) in ourIds: return liveClParent[tid], 'cl'
+    if tid and heir(liveClParent.get(tid)): return heir(liveClParent[tid]), 'cl'
     if nm in ALIAS: return TID[ALIAS[nm]], lv
     if nm in EM['teams']: return teamByName[EM['teams'][nm]], 'cl'
     base = SUFFIX.sub('', nm).strip()
@@ -398,7 +417,7 @@ debuts, nofit = [], 0
 for d in DEB:
     tid, lv = deb_team(d)
     if not tid: nofit += 1
-    debuts.append({'id': d['id'], 'name': d['name'], 'realName': d.get('realName'), 'nativeName': d.get('nativeName'), 'nation': d.get('nation'),
+    debuts.append({'id': d['id'], 'name': re.sub(r' \([^)]*\)$', '', d['name']), 'realName': d.get('realName'), 'nativeName': d.get('nativeName'), 'nation': d.get('nation'),
                    'birthdate': d.get('birth'), 'role': d['role'], 'join': d['join'], 'team': tid, 'lvl': lv if tid else None,
                    'ovr': d['ovr'], 'pot': d.get('pot'), 'last': max(int(str(k)[:4]) for k in (d.get('path') or {str(d['year']): 0}))})
 # ---------- 실제 이적: 해마다 실제 소속 (스토브리그 때 AI 팀 선수를 그 팀으로) ----------
@@ -411,14 +430,14 @@ for yy in range(Y + 1, 2026):
         k = r['link'].lower()
         if k not in best or r.get('g', 0) > best[k].get('g', 0): best[k] = r
     for k, r in best.items():
-        tid, lv = map_team(r.get('team') or '', r.get('league'))
+        tid, lv = map_team(r.get('team') or '', r.get('league'), None, yy)
         moves.setdefault(k, {})[str(yy)] = (tid + (':cl' if lv == 'cl' else '')) if tid else None
 liveP = load(D('players.json'))['players']
 for q in liveP:
-    if q.get('role') != 'COACH' and q.get('sourcePage') and q.get('team') in ourIds: moves.setdefault(q['sourcePage'].lower(), {})['2026'] = q['team']
+    if q.get('role') != 'COACH' and q.get('sourcePage') and heir(q.get('team')): moves.setdefault(q['sourcePage'].lower(), {})['2026'] = heir(q['team'])
 for q in LIVE_CL.get('players', []):
-    par = liveClParent.get(q.get('team'))
-    if q.get('role') != 'COACH' and q.get('sourcePage') and par in ourIds: moves.setdefault(q['sourcePage'].lower(), {}).setdefault('2026', par + ':cl')
+    par = heir(liveClParent.get(q.get('team')))
+    if q.get('role') != 'COACH' and q.get('sourcePage') and par: moves.setdefault(q['sourcePage'].lower(), {}).setdefault('2026', par + ':cl')
 for k, q in SAME.items():   # 닉네임을 바꾼 뒤의 소속
     for yy, t in moves.pop(k, {}).items(): moves.setdefault((q.get('link') or q['name']).lower(), {}).setdefault(yy, t)
 PLAY = [q for q in players if q['role'] != 'COACH'] + clPlayers   # 코치 빼고

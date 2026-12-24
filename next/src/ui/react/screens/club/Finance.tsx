@@ -75,7 +75,7 @@ function Months({ hist, net, month, short }: { hist: Game[]; net: number; month:
 
 // ---------- 샐러리캡 ----------
 export function SalaryCap({ club }: { club: Game }) {
-  const { Player } = useGame(), { t, rules, cap, pays, used, tax } = club.capData(), money = Player.money.bind(Player), lck = t.league === 'LCK', over = cap && used > cap.cap;
+  const { Player } = useGame(), { t, rules, cap, pays, used, tax } = club.capData(), money = Player.money.bind(Player), lck = t.league === 'LCK' && !!cap, over = cap && used > cap.cap;
   return (
     <div className="cr-page">
       <PageHead title={<>{'샐러리캡 '}<small>{t.league}</small></>} sub={rules.join(' · ')}>

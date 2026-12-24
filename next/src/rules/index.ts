@@ -4,7 +4,7 @@ import { legacyYear } from '../legacy/mode';
 import { ERAS } from '../legacy/eras';
 export type { EraRules, ObjectiveRules } from './types';
 
-export const NOW: EraRules = { fearless: true, realMeta: false, startItems: 'now', ranking: true, objectives: null };
+export const NOW: EraRules = { fearless: true, realMeta: false, startItems: 'now', ranking: true, salaryCap: ['LCK', 'LEC'], objectives: null };
 
 export function rulesOf(year: number): EraRules {
   if (!legacyYear()) return NOW;

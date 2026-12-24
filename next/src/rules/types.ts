@@ -17,6 +17,8 @@ export interface EraRules {
   startItems: 'now' | 's12';
   /** 커리어 기록을 랭킹에 올린다 */
   ranking: boolean;
+  /** 샐러리캡 · 사치세가 있는 리그 */
+  salaryCap: string[];
   /** null = 지금 게임 그대로 */
   objectives: ObjectiveRules | null;
 }

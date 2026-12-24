@@ -4,6 +4,7 @@
 import type { Team, Player, Message, ScheduledMatch, LeagueEvent, MatchResult } from '../types/game';
 import type { DraftState } from '../draft/types';
 import type { Game, MatchPlayer } from '../engine/types';
+import { realPatches, realVer } from '../legacy/patchnotes';
 import * as Res from '../rules/residency';
 import { openReport, showMessages, showNews, showResults } from '../ui/react';
 import type { Dict } from '../engine/types';
@@ -194,7 +195,8 @@ export const News: Dict = {
     } catch (e: any) { console.warn('[news] 기사 묶음 제외', e); }
     // 패치
     try {
-    out.push({ cat: 'patch', date: seen('patch:' + $.Champions.meta.patch), title: `패치 ${$.Champions.meta.patch} 적용`, body: `새 시즌을 앞두고 패치 ${$.Sim.josa($.Champions.meta.patch, '이', '가')} 적용됐습니다. 프로 경기 픽 순위는 메타·패치 노트에서 확인할 수 있습니다.`, link: '#match-meta' });
+    const pv = realPatches(Clock.today()) ? realVer(Clock.START) : $.Champions.meta.patch;
+    out.push({ cat: 'patch', date: seen('patch:' + pv), title: `패치 ${pv} 적용`, body: `새 시즌을 앞두고 패치 ${$.Sim.josa(pv, '이', '가')} 적용됐습니다. 프로 경기 픽 순위는 메타·패치 노트에서 확인할 수 있습니다.`, link: '#match-meta' });
     } catch (e: any) { console.warn('[news] 기사 묶음 제외', e); }
     // 우리 팀
     try {
@@ -422,6 +424,7 @@ export const Engine: Dict = {
   step() {
     this.today = [];
     Clock.set($.Store.addDays(Clock.today(), 1));
+    if ($.Schedule.key && !$.Schedule.key.endsWith('|' + $.Schedule.season())) $.Schedule.ensure();   // 시즌이 바뀌면 다음 해 일정까지 바로 (화면을 열 때만 만들면 그해 대회가 통째로 빈다)
     let reason: any = null;
     for (const fn of this.daily) {
       try { const r = fn(Clock.today()); reason = reason || r; } catch (e: any) { console.error('[engine]', e); }

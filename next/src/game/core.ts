@@ -298,6 +298,7 @@ export const Schedule: Dict = {
     return this._p.then(() => this.ensure());
   },
 
+  realYear(): number { return this.BASE + (legacyYear() ? 1 : 0); },   // 일정 틀이 된 실제 시즌 (레거시는 첫 시즌이 그해 그대로)
   get BASE() { return (this.tpl && this.tpl.meta.baseYear) || $.Clock.year($.Clock.START); },
 
   // 커리어 시드나 현재 시즌이 바뀌면 다시 만든다 (지금 시즌 + 다음 시즌)

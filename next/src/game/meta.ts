@@ -5,6 +5,7 @@ import type { GameState } from '../types/game';
 import type { Env } from '../core/env';
 let $ = {} as Env;
 export const ENV = ['App', 'CStats', 'Champions', 'Clock', 'Coach', 'Draft', 'Engine', 'Fmt', 'G', 'Inbox', 'Market', 'Mastery', 'Player', 'Roster', 'Schedule', 'Season', 'Sim', 'Stats', 'Store'] as const;
+import { major, realChanges, realPatches, realPlan, realVer } from '../legacy/patchnotes';
 import { rulesAt, rulesOf } from '../rules';
 import type { Dict } from '../engine/types';
 import { flags, flatSeries } from './flags';
@@ -15,10 +16,12 @@ export function link(env: Env) { $ = env; flags.meta = true; }
 export const Patch: Dict = {
   st() { const s = ($.App.state.patch ||= { list: [], adj: {} } as unknown as GameState['patch']); s.adj ||= {}; s.data ||= {}; s.list ||= []; return s; },
   adj(c: any) { return this.st().adj[c] || 0; },
+  real(d: string = $.Clock.today()): boolean { return realPatches(d); },   // 레거시: 실제 패치를 따라간다
+  changesOf(P: Dict): Dict[] { return P.real ? realChanges(P.real) : P.changes; },
   // 경기 엔진이 쓰는 챔피언 강도 (패치 방향 + 숨은 카드)
   pow(c: any, role: any) { return this.adj(c) + (typeof Meta2 !== 'undefined' ? Meta2.sleepPow(c, role) : 0); },
-  label(Y: any, n: any) { return `${Y % 100}.${n}`; },
-  cur() { const p = this.st().list.at(-1); return p ? p.v : `${$.Schedule.season() % 100}.0`; },
+  label(Y: any, n: any) { return `${major(Y)}.${n}`; },
+  cur() { if (this.real()) return realVer($.Clock.today()); const p = this.st().list.at(-1); return p ? p.v : `${major($.Schedule.season())}.0`; },
   R(k: any) { return $.G.rand(($.App.state.seed || '') + ':patch:' + k, 'pt'); },
 
   // ---------- 달력 ----------
@@ -27,6 +30,7 @@ export const Patch: Dict = {
   // 이 날 국제대회 고정 기간인가 (그 대회)
   locked(d: any) { return $.Schedule.events.find((e: any) => e.league === 'INTL' && e.base !== 'worlds' && d >= $.Store.addDays(e.start, -7) && d <= e.end) || null; },
   plan(Y: any) {
+    if (this.real(`${Y}-01-01`)) return realPlan(Y);
     const c = (this._cal ||= {}), key = Y + ':' + $.Schedule.events.length; if (c[key]) return c[key];   // 다음 해 일정이 나중에 생기면 다시 계산 (예전: 일정이 생기기 전 달력이 굳어 3년 차부터 프리시즌 패치 · 월즈 고정이 빠졌다)
     const out: any[] = [], stove = $.Schedule.events.find((e: any) => e.kind === 'stove' && e.year === Y), W = this.worlds(Y), last = W ? $.Store.addDays(W.start, -28) : `${Y}-09-25`;
     if (stove) out.push({ date: $.Store.addDays(stove.start, 21), big: true });
@@ -34,7 +38,7 @@ export const Patch: Dict = {
     const lastI = out.map((x: any) => x.date).filter((d: any) => d <= last).length - 1; if (lastI > 0) out[lastI].worlds = true;
     return (c[key] = out);
   },
-  nextDate(today: any) { for (const Y of [$.Schedule.season(), $.Schedule.season() + 1]) { const n = this.plan(Y).find((x: any) => x.date > today); if (n) return { ...n, Y }; } return null; },
+  nextDate(today: any) { const S = $.Schedule.season(); for (const Y of this.real(today) ? [S - 1, S, S + 1] : [S, S + 1]) { const n = this.plan(Y).find((x: any) => x.date > today); if (n) return { ...n, Y }; } return null; },
   state(today: any = $.Clock.today()) {
     const W = this.worlds($.Schedule.season()), lk = this.locked(today), nx = this.nextDate(today), lastP = this.st().list.at(-1);
     const wLock = W && today <= W.end && lastP && lastP.worlds;
@@ -103,6 +107,7 @@ export const Patch: Dict = {
     if (x.sleeper) return `${$.G.ROLE_KO[x.sleeper]} 기용을 겨냥한 대폭 하향입니다`;
     if (tank) return up ? '생존력을 높입니다' : '초반 생존력을 낮춥니다';
     if (late) return up ? '성장 이후 힘을 살립니다' : '후반 성장 폭을 줄입니다';
+    if (!x.d) return '수치를 다듬었습니다';
     const L = this.NOTE_ROLE[up ? 'up' : 'dn'][this.roleOf(x)] || (up ? this.NOTE_UP : this.NOTE_DN);
     return L[Math.floor(r * L.length)];
   },
@@ -141,27 +146,49 @@ export const Patch: Dict = {
       x.lines.forEach((l: any) => { (S.data[x.c] ||= {})[l.f] = l.pct; });
       if (x.sleeper && typeof Meta2 !== 'undefined') Meta2.nerfed(x.c, x.sleeper, P.date);
     });
+    this.post(P);
+  },
+  // 목록에 넣고 기사 · 코치 메시지
+  post(P: Dict) {
+    const S = this.st(), CH = this.changesOf(P), many = CH.length > 24;   // 많으면 기사에는 크게 바뀐 챔피언만
     S.list.push(P); if (S.list.length > 60) S.list.splice(0, S.list.length - 60);
     this.overlay();
     if ($.Draft) { $.Draft._meta = null; $.Draft._tier = null; }
-    const nm = (c: any) => $.Champions.byId[c].name, up = P.changes.filter((x: any) => x.d > 0), dn = P.changes.filter((x: any) => x.d < 0);
-    $.Market.post(`[패치] ${P.v} ${P.big ? '프리시즌 대규모 ' : P.worlds ? '월즈 ' : ''}패치 적용 — ${dn.slice(0, 3).map((x: any) => nm(x.c)).join('·')}${dn.length ? ' 너프' : ''}${up.length ? `, ${up.slice(0, 3).map((x: any) => nm(x.c)).join('·')} 버프` : ''}`,
-      `패치 ${$.Sim.josa(P.v, '이', '가')} 적용됐습니다.${P.worlds ? ' 월드 챔피언십은 이 패치로 치러집니다.' : ''} 메타가 자리 잡기까지는 1~2주가 걸릴 전망입니다. ${P.changes.map((x: any) => `${nm(x.c)} ${x.d > 0 ? '▲' : '▼'} ${x.lines.map((l: any) => l.txt).join(', ')}`).join(' / ')}`, null);
+    const nm = (c: any) => $.Champions.byId[c].name, up = CH.filter((x: any) => x.d > 0), dn = CH.filter((x: any) => x.d < 0);
+    $.Market.post(`[패치] ${P.v} ${P.big ? '프리시즌 대규모 ' : P.worlds ? '월즈 ' : ''}패치 적용 — ${dn.slice(0, 3).map((x: any) => nm(x.c)).join('·')}${dn.length ? ' 너프' : ''}${up.length ? `${dn.length ? ', ' : ''}${up.slice(0, 3).map((x: any) => nm(x.c)).join('·')} 버프` : ''}${dn.length + up.length ? '' : '밸런스 조정'}`,
+      `패치 ${$.Sim.josa(P.v, '이', '가')} 적용됐습니다.${P.worlds ? ' 월드 챔피언십은 이 패치로 치러집니다.' : ''} 메타가 자리 잡기까지는 1~2주가 걸릴 전망입니다. ${CH.slice(0, 24).map((x: any) => `${nm(x.c)} ${x.d > 0 ? '▲' : x.d < 0 ? '▼' : '·'} ${x.lines.map((l: any) => l.txt).join(', ')}`).join(' / ')}${many ? ` / 외 ${CH.length - 24}명` : ''}`, null);
     const t = $.Roster.team(); if (!t || $.App.state.unemployed) return;
-    const tips = up.map((x: any) => { const ch = $.Champions.byId[x.c], r = this.roleOf(x), p = t.players.find((q: any) => q.role === r && !q.sub); if (!p) return null; const e = $.Mastery.pool(p.id).find((q: any) => q.c === x.c); return (!e || e.m < 12) ? { p: p.name, c: ch.name } : null; }).filter(Boolean);
+    const tips = (many ? up.slice(0, 12) : up).map((x: any) => { const ch = $.Champions.byId[x.c], r = this.roleOf(x), p = t.players.find((q: any) => q.role === r && !q.sub); if (!p) return null; const e = $.Mastery.pool(p.id).find((q: any) => q.c === x.c); return (!e || e.m < 12) ? { p: p.name, c: ch.name } : null; }).filter(Boolean);
     if (tips.length) $.Inbox.push({ from: { name: '코칭스태프', role: 'coach' }, subject: `패치 ${P.v} — 연습이 필요한 챔피언`, link: 'training-individual', body: `이번 패치로 ${$.Sim.josa(tips.map((x: any) => x.c).join(', '), '이', '가')} 좋아졌는데, ${tips.map((x: any) => `${x.p}의 ${x.c}`).join(', ')} 숙련도가 아직 낮습니다.\n\n개인 훈련에서 연습 챔피언으로 지정하는 걸 추천합니다.` });
   },
   preview(P: any) {
-    const nm = (c: any) => $.Champions.byId[c].name, up = P.changes.filter((x: any) => x.d > 0), dn = P.changes.filter((x: any) => x.d < 0), sl = P.changes.filter((x: any) => x.sleeper);
+    const CH = this.changesOf(P);
+    const nm = (c: any) => $.Champions.byId[c].name, up = CH.filter((x: any) => x.d > 0), dn = CH.filter((x: any) => x.d < 0), sl = CH.filter((x: any) => x.sleeper);
     $.Market.post(`[패치 예고] ${P.v} — ${sl.length ? `${sl.map((x: any) => `${$.G.ROLE_KO[x.sleeper]} ${nm(x.c)}`).join('·')} 대폭 너프, ` : ''}${dn.filter((x: any) => !x.sleeper).slice(0, 2).map((x: any) => nm(x.c)).join('·')}${dn.filter((x: any) => !x.sleeper).length ? ' 너프' : ''}${up.length ? `${dn.length ? ', ' : ''}${up.slice(0, 2).map((x: any) => nm(x.c)).join('·')} 버프` : ''} 예정`,
-      `다음 주 ${$.Fmt.dayLabel(P.date)} 적용될 패치 ${P.v} 내용이 공개됐습니다.${P.worlds ? ' 이 패치가 월드 챔피언십 패치가 됩니다.' : ''} ${P.changes.map((x: any) => `${nm(x.c)} ${x.d > 0 ? '▲' : '▼'} ${x.lines.map((l: any) => l.txt).join(', ')}`).join(' / ')}`, null);
+      `다음 주 ${$.Fmt.dayLabel(P.date)} 적용될 패치 ${P.v} 내용이 공개됐습니다.${P.worlds ? ' 이 패치가 월드 챔피언십 패치가 됩니다.' : ''} ${CH.slice(0, 24).map((x: any) => `${nm(x.c)} ${x.d > 0 ? '▲' : x.d < 0 ? '▼' : '·'} ${x.lines.map((l: any) => l.txt).join(', ')}`).join(' / ')}`, null);
     const t = $.Roster.team(); if (!t || $.App.state.unemployed) return;
     const hit = dn.map((x: any) => { const p = t.players.find((q: any) => !q.sub && ($.Mastery.pool(q.id).find((e: any) => e.c === x.c) || {}).m >= 14); return p ? `${p.name}의 ${nm(x.c)}` : null; }).filter(Boolean);
     if (hit.length) $.Inbox.push({ from: { name: '분석관', role: 'coach' }, subject: `패치 ${P.v} 예고 — 우리 팀 영향`, link: 'match-meta', body: `다음 주 패치에서 ${hit.join(', ')}이(가) 하향됩니다.\n\n대체 챔피언 연습을 미리 시작하는 게 좋겠습니다.` });
   },
+  // 레거시: 실제 패치 날에 실제 내용. 수치는 legacy/patches.ts가 이미 바꾸므로 번호와 날짜만 남긴다
+  realDaily(today: string) {
+    const S = this.st(), Y = $.Schedule.season(), y = +today.slice(0, 4), days = [...realPlan(y - 1), ...realPlan(y), ...realPlan(y + 1)];
+    if (S.list.some((p: Dict) => !p.real) || Object.keys(S.adj).length) { S.list = []; S.adj = {}; S.data = {}; }   // 예전 저장의 지어낸 패치는 지운다
+    const stove = $.Schedule.events.find((e: Dict) => e.kind === 'stove' && e.year === Y);
+    if (stove && today === $.Store.addDays(stove.start, 21)) { Meta2.snapshot(); Meta2.rebase(Y); }
+    const pack = (x: Dict) => ({ v: x.v, y: x.y, date: x.date, real: x.real, big: x.big, worlds: x.worlds, changes: [] });
+    const now = days.filter((x: Dict) => x.date === today), soon = days.find((x: Dict) => x.date === $.Store.addDays(today, 7));
+    if (now.length) { if (S.next && S.next.date === today) S.next = null; Meta2.snapshot(); now.forEach((x: Dict) => { if (realChanges(x.real).length) this.post(pack(x)); }); if ($.Draft) { $.Draft._meta = null; $.Draft._tier = null; } }
+    if (soon && realChanges(soon.real).length) { S.next = pack(soon); this.preview(S.next); }
+    this.intlNote(today);
+  },
+  intlNote(today: string) {
+    $.Schedule.events.filter((e: any) => e.league === 'INTL' && e.start === $.Store.addDays(today, 7)).forEach((e: any) => { if ($.Engine.once('ptIntl:' + e.id)) $.Market.post(`[국제] ${e.name}, 패치 ${this.cur()}로 진행`, `${e.name}${e.base === 'worlds' ? '' : '는 대회가 끝날 때까지'} 패치 ${this.cur()}로 치러집니다. 대회 기간에는 새 패치가 적용되지 않습니다.`, null); });
+  },
   daily(today: any) {
     const S = this.st(), Y = $.Schedule.season();
     if (S.list.some((p: any) => p.date === today)) return;
+    if (this.real(today)) return this.realDaily(today);
     const days = [...this.plan(Y), ...this.plan(Y + 1)];
     // 1주 전 예고
     const soon = days.find((x: any) => x.date === $.Store.addDays(today, 7));
@@ -169,8 +196,7 @@ export const Patch: Dict = {
     // 적용
     const now = days.find((x: any) => x.date === today);
     if (now) { const P = S.next && S.next.date === today ? S.next : this.make(today, now.big, now.worlds); S.next = null; if (P.changes.length) this.apply(P); }
-    // 국제대회 패치 안내 (대회 1주 전)
-    $.Schedule.events.filter((e: any) => e.league === 'INTL' && e.start === $.Store.addDays(today, 7)).forEach((e: any) => { if ($.Engine.once('ptIntl:' + e.id)) $.Market.post(`[국제] ${e.name}, 패치 ${this.cur()}로 진행`, `${e.name}${e.base === 'worlds' ? '' : '는 대회가 끝날 때까지'} 패치 ${this.cur()}로 치러집니다. 대회 기간에는 새 패치가 적용되지 않습니다.`, null); });
+    this.intlNote(today);   // 국제대회 패치 안내 (대회 1주 전)
   },
   // 메타 화면 패치 노트 (예전 호출 호환)
   notes() { return ''; },
@@ -189,7 +215,7 @@ export const Meta2: Dict = {
   target(c: any) { const a = Patch.adj(c); const k = $.Draft.M && $.Draft.M.meta_by ? .35 : 1; return Math.min(.9, this.base(c) * Math.exp(a * .3 * k) + Math.max(0, a) * .025 * k); },
   // 지난 시즌 실제 픽밴률 (모든 리그 · 국제전 합산)
   seasonPresence(Y: any) {
-    const s = this.st(), y = String(Y % 100), pb: Dict = {}; let games = 0;
+    const s = this.st(), y = String(major(Y)), pb: Dict = {}; let games = 0;
     Object.entries(s.rec).filter(([v]: any) => v.split('.')[0] === y).forEach(([v, L]: any) => Object.entries(L).forEach(([lg, A]: any) => { games += (s.n[v] || {})[lg] || 0; Object.entries(A).forEach(([k, a]: any) => { if (k.startsWith('b|')) pb[k.slice(2)] = (pb[k.slice(2)] || 0) + a; else { const c = k.split('|')[0]; pb[c] = (pb[c] || 0) + a[0]; } }); }));
     return { games, pb };
   },
@@ -220,6 +246,7 @@ export const Meta2: Dict = {
   },
   // 숨은 카드 후보: 포지션 데이터에는 있는데 프로에서 거의 안 쓰는 조합 → 없으면 그 포지션 비주류 챔피언
   spawn(date: any) {
+    if (Patch.real()) return;   // 레거시: 실제 패치를 따라가는 동안에는 지어낸 숨은 카드가 없다
     const s = this.st(), Y = $.Schedule.season(); if (s.sleep.filter((x: any) => x.y === Y).length >= 2) return;
     const R = (k: any) => $.G.rand(($.App.state.seed || '') + ':slp:' + date + k, 'sl');
     const role = $.G.ROLES[Math.floor(R('r') * 5)], taken = new Set(s.sleep.map((x: any) => x.c));
@@ -299,7 +326,7 @@ export const Meta2: Dict = {
   },
   // 이번 시즌 존재감 (패치 AI 대상 고르기): 공식전 픽 + 밴률, 기록이 적으면 합의 메타
   presence() {
-    const s = this.st(), Y = String($.Schedule.season() % 100), out: Dict = {}, pk: Dict = {}, bn: Dict = {}; let games = 0;
+    const s = this.st(), Y = String(major($.Schedule.season())), out: Dict = {}, pk: Dict = {}, bn: Dict = {}; let games = 0;
     Object.entries(s.rec).filter(([v]: any) => v.split('.')[0] === Y).forEach(([v, L]: any) => Object.entries(L).forEach(([lg, A]: any) => { games += (s.n[v] || {})[lg] || 0; Object.entries(A).forEach(([k, a]: any) => { if (k.startsWith('b|')) bn[k.slice(2)] = (bn[k.slice(2)] || 0) + a; else { const c = k.split('|')[0]; pk[c] = (pk[c] || 0) + a[0]; } }); }));
     $.Champions.list.forEach((ch: any) => { const m = s.cons[ch.id] ?? this.target(ch.id), ing = games >= 40 ? Math.min(1, ((pk[ch.id] || 0) + (bn[ch.id] || 0)) / games) : null; out[ch.id] = ing == null ? m : ing * .6 + m * .4; });
     return out;

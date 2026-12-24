@@ -1,0 +1,187 @@
+{
+ "_note": "레거시: 구단 이름 · 약칭 · 로고가 실제로 바뀐 날. 북미처럼 구단이 자리를 넘긴 경우도 같은 자리로 본다. 날짜는 시즌 시작 · 서머 시작으로 맞췄다",
+ "names": {
+  "dplus-kia": [
+   [
+    "2023-01-01",
+    "Dplus Kia",
+    "DK",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/7/7e/Dplus_Kialogo_profile.png/revision/latest/scale-to-width-down/512?cb=20230512045312"
+   ]
+  ],
+  "hanjin-brion": [
+   [
+    "2023-01-01",
+    "BRION",
+    "BRO",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/1/14/BRIONlogo_profile.png/revision/latest?cb=20260310005016"
+   ],
+   [
+    "2023-06-01",
+    "OKSavingsBank BRION",
+    "BRO",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/1/14/OKSavingsBank_BRIONlogo_profile.png/revision/latest?cb=20260309073755"
+   ],
+   [
+    "2026-01-01",
+    "HANJIN BRION",
+    "BRO",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/3/32/HANJIN_BRIONlogo_profile.png/revision/latest/scale-to-width-down/512?cb=20260309061908"
+   ]
+  ],
+  "bnk-fearx": [
+   [
+    "2024-01-01",
+    "FearX",
+    "FOX",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/0/0e/FearXlogo_square.png/revision/latest?cb=20231216070208"
+   ],
+   [
+    "2024-06-01",
+    "BNK FEARX",
+    "FOX",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/5/5b/BNK_FEARXlogo_square.png/revision/latest?cb=20260102063007"
+   ],
+   [
+    "2025-01-01",
+    "BNK FEARX",
+    "BFX",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/0/0f/BNK_FEARXlogo_profile.png/revision/latest/scale-to-width-down/512?cb=20241225073827"
+   ]
+  ],
+  "dn-soopers": [
+   [
+    "2025-01-01",
+    "DN Freecs",
+    "DNF",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/7/77/DN_Freecslogo_square.png/revision/latest?cb=20241226151200"
+   ],
+   [
+    "2026-01-01",
+    "DN SOOPers",
+    "DNS",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/2/25/DN_SOOPerslogo_profile.png/revision/latest/scale-to-width-down/512?cb=20251222013254"
+   ]
+  ],
+  "kiwoom-drx": [
+   [
+    "2026-01-01",
+    "Kiwoom DRX",
+    "KRX",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/6/62/Kiwoom_DRXlogo_profile.png/revision/latest/scale-to-width-down/512?cb=20260327112704"
+   ]
+  ],
+  "22-victory-five": [
+   [
+    "2023-01-01",
+    "Ninjas in Pyjamas",
+    "NIP",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/1/12/Ninjas_in_Pyjamas.CNlogo_profile.png/revision/latest/scale-to-width-down/512?cb=20230107093945"
+   ]
+  ],
+  "22-rogue": [
+   [
+    "2023-01-01",
+    "KOI",
+    "KOI",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/a/a5/KOI_%28Spanish_Team%29logo_square.png/revision/latest?cb=20221224091735"
+   ],
+   [
+    "2024-01-01",
+    "Rogue",
+    "RGE",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/a/a4/Rogue_%28European_Team%29logo_square.png/revision/latest?cb=20231125191715"
+   ],
+   [
+    "2026-01-01",
+    "Natus Vincere",
+    "NAVI",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/e/ef/Natus_Vincerelogo_square.png/revision/latest/scale-to-width-down/512?cb=20250519222608"
+   ]
+  ],
+  "22-misfits-gaming": [
+   [
+    "2023-01-01",
+    "Team Heretics",
+    "TH",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/b/bf/Team_Hereticslogo_square.png/revision/latest/scale-to-width-down/512?cb=20251230025102"
+   ]
+  ],
+  "22-excel-esports": [
+   [
+    "2024-01-01",
+    "GIANTX",
+    "GX",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/9/93/GIANTXlogo_profile.png/revision/latest/scale-to-width-down/512?cb=20231214160221"
+   ]
+  ],
+  "22-astralis": [
+   [
+    "2024-01-01",
+    "Karmine Corp",
+    "KC",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/f/f7/Karmine_Corplogo_profile.png/revision/latest/scale-to-width-down/512?cb=20260110072533"
+   ]
+  ],
+  "22-mad-lions": [
+   [
+    "2024-01-01",
+    "MAD Lions KOI",
+    "MDK",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/8/84/MAD_Lions_KOIlogo_square.png/revision/latest?cb=20230703140443"
+   ],
+   [
+    "2025-01-01",
+    "Movistar KOI",
+    "MKOI",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/b/bd/Movistar_KOIlogo_square.png/revision/latest/scale-to-width-down/512?cb=20240528162718"
+   ]
+  ],
+  "22-team-bds": [
+   [
+    "2026-01-01",
+    "Shifters",
+    "SHFT",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/2/2a/Shifterslogo_profile.png/revision/latest/scale-to-width-down/512?cb=20260114130755"
+   ]
+  ],
+  "22-counter-logic-gaming": [
+   [
+    "2023-06-01",
+    "NRG",
+    "NRG",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/e/e7/NRGlogo_square.png/revision/latest?cb=20260111203709"
+   ],
+   [
+    "2025-01-01",
+    "Disguised",
+    "DSG",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/8/8a/Disguisedlogo_profile.png/revision/latest/scale-to-width-down/512?cb=20231215200933"
+   ]
+  ],
+  "22-immortals": [
+   [
+    "2025-01-01",
+    "LYON",
+    "LYON",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/0/01/LYON_%282024_American_Team%29logo_profile.png/revision/latest/scale-to-width-down/512?cb=20251223131015"
+   ]
+  ],
+  "22-tsm": [
+   [
+    "2024-01-01",
+    "Shopify Rebellion",
+    "SR",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/1/16/Shopify_Rebellionlogo_profile.png/revision/latest/scale-to-width-down/512?cb=20251229053755"
+   ]
+  ],
+  "22-100-thieves": [
+   [
+    "2026-01-01",
+    "Sentinels",
+    "SEN",
+    "https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/2/26/Sentinelslogo_profile.png/revision/latest/scale-to-width-down/512?cb=20251010181029"
+   ]
+  ]
+ }
+}

@@ -47,8 +47,8 @@ export const Squad: Dict = {
   AGE_OVR: { 16: 58, 17: 61, 18: 64, 19: 67, 20: 69, 21: 71, 22: 73, 23: 74, 24: 75 },
   ovrFactor(p: Player, age: number) { const e = this.AGE_OVR[Math.max(16, Math.min(24, age))]; return Math.max(.75, Math.min(1.25, 1 + ((p.ovr || e) - e) / 30)); },
   room(p: Player, q: number = 50) {
-    // 나이는 데이터 기준일(2026-11-21) 나이로 고정: 해가 바뀌어 다시 읽어도 잠재력이 흔들리지 않게
-    const age = p.birthdate ? $.Data.ageOn(p.birthdate, '2026-11-21') : (p.age0 ?? p.age ?? 21), base = age <= 17 ? 4.2 : this.AGE_ROOM[age] ?? 0;
+    // 나이는 데이터 기준일(2026-11-21, 레거시는 시작 전 겨울) 나이로 고정: 해가 바뀌어 다시 읽어도 잠재력이 흔들리지 않게
+    const age = p.birthdate ? $.Data.ageOn(p.birthdate, legacyYear() ? `${legacyYear() - 1}-11-21` : '2026-11-21') : (p.age0 ?? p.age ?? 21), base = age <= 17 ? 4.2 : this.AGE_ROOM[age] ?? 0;
     if (!base) return 0;
     const r = this.rng(this.pkey(p)), m = (.75 + q / 100 * .5) * (this.v2() ? this.ovrFactor(p, age) : 1);   // 수준 30 → 0.9배, 50 → 1배, 100 → 1.25배
     const gem = r() < .01 + q / 100 * .05;                                // 대박 유망주: 수준 100이면 6%, 30이면 2.5%
