@@ -296,14 +296,14 @@ export const Squad: Dict = {
       t.players.forEach((p: Player) => { p.level = 'first'; }); t.cl.forEach((p: Player) => { p.level = 'cl'; });
     });
     $.Contract.applyWorld();
-    // 다른 팀은 포지션별로 가치가 높은 선수가 주전
-    $.App.db.teams.filter((t) => t.id !== $.App.state.teamId).forEach((t) => { t.players.sort((a: Player, b: Player) => ((b.ovr || 0) - (a.ovr || 0)) || ($.Contract.score(b, t) - $.Contract.score(a, t))); $.MOCK.markSubs(t.players); });   // 실력(OVR)순 — 예전에는 가치 점수(후보면 -12)로 정해 한 번 후보가 되면 OVR 92가 84에게 계속 밀렸다
     // 모든 팀 선수: 현재 기량은 능력치에서, 잠재력은 없으면 나이 · 아카데미 수준으로 (1군 선수는 보통 수준 50)
     { const dev = this.dev(), use = (p: Player) => { if (dev[p.id] && !p.gen && !p.fz && !(typeof $.Fantasy !== 'undefined' && $.Fantasy.on())) {   // 판타지: 예전에 쌓인 성장 기록도 쓰지 않는다 (초기 OVR)
  Object.assign(p, dev[p.id]); if (p.attributes && p.role !== 'COACH') p.ovr = $.Attributes.overall(p.attributes, p.role); } };
       $.App.db.teams.forEach((x) => [...x.players, ...(x.cl || [])].forEach(use)); (($.App.db.free || {}).players || []).forEach(use); }   // 성장 · 노쇠 기록 (모든 팀 + FA). 예전에는 FA에 빠져 불러온 뒤 FA 목록에 처음 능력치가 보이다가 영입하면 자란 능력치로 튀었고, OVR도 다시 계산하지 않았다
     $.App.db.teams.forEach((x) => { x.players.forEach((p: Player) => this.rate(p)); (x.cl || []).forEach((p: Player) => this.rate(p, this.q(x.id))); });
     (($.App.db.free || {}).players || []).forEach((p) => this.rate(p));   // FA도
+    // 다른 팀은 포지션별로 가치가 높은 선수가 주전 (성장 기록을 입힌 뒤에 정한다 — 예전에는 그 전에 정해, 저장을 불러온 직후 자라기 전 OVR로 주전이 바뀌었다)
+    $.App.db.teams.filter((t) => t.id !== $.App.state.teamId).forEach((t) => { t.players.sort((a: Player, b: Player) => ((b.ovr || 0) - (a.ovr || 0)) || ($.Contract.score(b, t) - $.Contract.score(a, t))); $.MOCK.markSubs(t.players); });   // 실력(OVR)순 — 예전에는 가치 점수(후보면 -12)로 정해 한 번 후보가 되면 OVR 92가 84에게 계속 밀렸다
     const t = this.team(); if (!t) return;
     this.migrate(); this.ageGen($.Clock.today());   // 예전 저장의 생성 선수에게도 생년월일 · 본명을 붙이고 나이를 오늘 기준으로
     Object.values(this.gen()).forEach((g: any) => { g.org ||= t.id; });           // 예전 저장의 연습생은 지금 팀 소속

@@ -65,7 +65,7 @@ export const Life: Dict = {
     let touched = false;
     Object.entries(s.coaches).forEach(([id, c]: any) => {
       const t = $.App.db.teams.find((x) => x.id === c.team); if (!t) return;
-      t.staff ||= []; if (!t.staff.some((x) => x.id === id)) { t.staff.push({ ...c.p, id, role: 'COACH', team: t.id, contractEnd: c.end }); touched = true; }
+      t.staff ||= []; if (!t.staff.some((x) => x.id === id)) { t.staff.push({ ...c.p, id, role: 'COACH', team: t.id, contractEnd: c.end, age: c.p.birthdate ? $.Store.ageOn(c.p.birthdate, $.Clock.today()) : c.p.age }); touched = true; }
       $.Coach.data[id] = c.stats;
     });
     if (touched) $.Coach._c = {};

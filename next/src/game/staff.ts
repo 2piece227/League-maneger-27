@@ -29,9 +29,10 @@ export const StaffC: Dict = {
     // 코치가 옮겨 간 팀(add)이 소유자: 원래 팀 기본 명단에도 남아 있으면 뺀다 (시즌이 바뀌며 팀 ID · 명단이 새로 깔려 데려온 코치가 이전 팀 소속으로도 잡히고, 계약 연장 창이 이전 팀으로 뜨던 문제)
     const own: Dict = {}; Object.entries(s.add).forEach(([tid, L]: any) => (L || []).forEach((o: Player) => { own[o.id] = tid; }));
     const me = $.App.state && $.App.state.teamId; (s.add[me] || []).forEach((o: Player) => { own[o.id] = me; });
+    const K = $.Contract.st().contracts || {};   // 데려온 코치의 계약 만료일은 계약서에서 (불러온 직후 비어 보이던 문제)
     $.App.db.teams.forEach((t) => {
       const rem = s.rem[t.id] || {}; t.staff = (t.staff || []).filter((x: Player) => !rem[x.id] && (!own[x.id] || own[x.id] === t.id));
-      (s.add[t.id] || []).forEach((o: Player) => { if (!t.staff.some((x: Player) => x.id === o.id)) t.staff.push({ ...o, team: t.id }); });
+      (s.add[t.id] || []).forEach((o: Player) => { if (!t.staff.some((x: Player) => x.id === o.id)) t.staff.push({ ...o, team: t.id, ...(K[o.id]?.end && { free: false, contractEnd: K[o.id].end }) } as Player); });
     });
     if ($.App.db.free && s.rem.free) $.App.db.free.players = $.App.db.free.players.filter((x) => !s.rem.free[x.id]);   // FA 목록에서 데려간 코치
     Object.entries(s.stats).forEach(([id, v]: any) => { $.Coach.data[id] = v; });
