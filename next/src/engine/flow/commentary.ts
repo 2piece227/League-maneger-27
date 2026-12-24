@@ -346,8 +346,8 @@ export const commentaryPart = (env: Dict) => {
       victim.dead = g.t + Math.round(Sim3.respawn(g, victim)); victim.d++; victim.hp = 0; victim.recall = 0; victim.jq = []; victim.tpCh = null; victim.hold = null; victim.fled = 0;
       // 처치 골드 (실제 규칙): 300 + 현상금(2킬 이상 앞서 있던 상대부터, 최대 700) + 첫 킬 100. 어시스트는 150을 나눠 갖는다 (예전에는 한 명당 120이라 초반 골드가 실제의 약 2배로 벌어졌다 — 베타 피드백)
       killer.k++; killer.gold += 300 + Math.min(700, Math.max(0, victim.k - victim.d - 1) * 100) + (first ? 100 : 0);
-      { const as = assists.filter((a: MatchPlayer) => a !== killer && !a.dead); as.forEach((a: MatchPlayer) => { a.a++; a.gold += Math.max(50, 150 / as.length); }); }
-      { const kx = 90 + victim.lvl * 28 + Math.max(0, victim.lvl - killer.lvl) * 35, as = assists.filter((a: MatchPlayer) => a !== killer && !a.dead); this.gainXp(killer, kx); as.forEach((a: MatchPlayer) => this.gainXp(a, kx * .55 / Math.max(1, as.length) + 25)); }   // 처치 경험치 (레벨이 높은 상대일수록)
+      { const as = assists.filter((a: MatchPlayer) => a !== killer); as.forEach((a: MatchPlayer) => { a.a++; a.gold += Math.max(50, 150 / as.length); }); }
+      { const kx = 90 + victim.lvl * 28 + Math.max(0, victim.lvl - killer.lvl) * 35, as = assists.filter((a: MatchPlayer) => a !== killer); this.gainXp(killer, kx); as.forEach((a: MatchPlayer) => this.gainXp(a, kx * .55 / Math.max(1, as.length) + 25)); }   // 처치 경험치 (레벨이 높은 상대일수록)
       g.side[killer.side]!.kills++;
       g.kills.push({ t: g.t, k: killer, v: victim, at: [...victim.pos] });
       g.feed.push({ t: g.t, killer, victim, first });

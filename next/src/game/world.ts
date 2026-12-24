@@ -752,7 +752,7 @@ export const Locker: Dict = {
   prepare(S: DraftState, g: Game) {
     const cur = this.st(); if (cur && cur.key === S.series.key && cur.game === S.game) return;
     const us = S.teams.B === $.App.state.teamId ? 'B' : 'R', them = us === 'B' ? 'R' : 'B', won = g.over.win === us;
-    const rate = (p: MatchPlayer) => Math.round(Math.max(3, Math.min(10, $.Season.rating(p.k, p.d, p.a, p.side === g.over.win, g.over.mvp === p))) * 10) / 10;
+    const res = $.Season.gameResult(g), rate = (p: MatchPlayer) => Math.round($.Season.lineRate(res, g.pl.indexOf(p)) * 10) / 10;
     const pl = g.pl.map((p: MatchPlayer) => ({ id: p.p.id, name: p.name, role: p.role, side: p.side, c: p.c, k: p.k, d: p.d, a: p.a, gold: Math.round(p.gold), r: rate(p) }));
     const lane = (r: string) => { const a = pl.find((x) => x.side === us && x.role === r), b = pl.find((x) => x.side === them && x.role === r); return a && b ? a.gold - b.gold : 0; };
     const early = (s: string) => g.kills.filter((x: any) => x.t < 900 && x.k.side === s).length;

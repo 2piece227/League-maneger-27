@@ -222,11 +222,16 @@ export const sim2Part: any = (env: Dict) => {
       if (v.hp <= 0) this.slay(g, a, v, f, opt.far);
       return fr;
     },
+    // 도움 기록: 적에게 건 상태이상 · 아군에게 준 치유 · 보호막 · 강화 (10초 안에 처치가 나오면 어시스트)
+    aid(g: Game, a: MatchPlayer, q: MatchPlayer) { (q.aidBy ||= new Map<MatchPlayer, number>()).set(a, g.t); },
+    aided(g: Game, q: MatchPlayer, side: string) { return q.aidBy ? [...(q.aidBy as Map<MatchPlayer, number>).entries()].filter(([x, at]) => x.side === side && g.t - at <= 10).map(([x]) => x) : []; },
     slay(g: Game, a: MatchPlayer, v: MatchPlayer, f: Fight | undefined, far?: boolean) {
       let k = a;
       const ctb = f && f.dmg.get(v);
       if (ctb) { const L = [...ctb.entries()].filter(([x]: any) => !x.dead && x.side === a.side), w = ([x, d]: any) => DMath.pow(d, 1.2) * (Sim.KILL_CR[x.kind] || 1), tot = L.reduce((s: number, e: (MatchPlayer | number)[]) => s + w(e), 0); if (tot > 0) { let r = g.r() * tot; for (const e of L) { r -= w(e); if (r <= 0) { k = e[0]; break; } } } }
-      const helpers = ctb ? [...ctb.keys()].filter((x: MatchPlayer) => x !== k && !x.dead && x.side === k.side) : [];
+      // 어시스트 (실제 규칙): 피해를 준 선수 + 10초 안에 상태이상을 건 선수 + 처치한 선수를 돕던 선수. 먼저 죽었어도 받는다 (예전에는 살아 있고 피해를 준 선수만 — 우리 경기만 서포터 어시스트가 적었다)
+      const helpers = [...new Set<MatchPlayer>([...(ctb ? [...ctb.keys()] : []), ...this.aided(g, v, k.side), ...this.aided(g, k, k.side)])].filter((x) => x !== k && x.side === k.side);
+      v.aidBy = null;
       Sim.kill(g, k, v, helpers, far || Sim.dist(k.pos, v.pos) > 12);
       v.cc = 0; v.castUntil = 0; v.slow = 0;
       if (f) {

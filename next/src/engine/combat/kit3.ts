@@ -59,6 +59,7 @@ export const install: any = (env: Dict) => {
       k.st = k.st.filter((x: any) => !(x.id === id && x.type === type));
       k.st.push({ id, type, v, until: t + dur, src, tags: o.tags, ...(this.curKey && this.curKey[0] === 'R' && src === q && dur >= .9 ? { ult: 1, t0: t } : this.curKey && 'QWE'.includes(this.curKey[0]) && src === q && dur >= 1.2 && type !== 'ms' ? { sk: this.curKey[0], t0: t }
         : !this.curKey && !this.inTick && (!this.curRK || this.curRK === 'P') && src === q && dur >= 1.2 && dur <= 20 && !['ms', 'stealth', 'unseen', 'untarget', 'disarm'].includes(type) && !this.CCT[type] ? { sk: 'P', t0: t } : {}) });   // 패시브로 자신에게 건 효과 (다리우스 녹서스의 힘 · 트런들 등): 화면 P 아이콘   // 궁으로 자신에게 건 효과: 화면 궁 아이콘에 남은 시간 (올라프 R처럼 늘어나면 같이)
+      if (src && src !== q && (src.side === q.side || C || (type === 'ms' && v < 0))) Sim3.aid(g, src, q);   // 아군 강화 · 적 상태이상
       if (C && C.hard) { q.cc = Math.max(q.cc || 0, t + dur); if (q.chan || (q.k3 && q.k3.chan)) { q.chan = null; if (q.k3) q.k3.chan = null; q.castUntil = 0; } }
       if (type === 'root') { q.slow = Math.max(q.slow || 0, g.t + dur); q.slowV = Math.max(q.slow > g.t ? q.slowV || 0 : 0, .95); }
       if (type === 'stasis') q.stasis = Math.max(q.stasis || 0, t + dur);
@@ -284,12 +285,12 @@ export const install: any = (env: Dict) => {
       else if (mode === 'ally') { const al = ctx.ally || this.pickAlly(g, a, ctx.us || [], d + 2); if (al) Sim3.moveToward(g, a, al.pos, Math.max(0, D(al.pos, a.pos) - .5)); }
     },
     // 지연 실행 (0.25초 단위로 처리)
-    later(g: Game, at: number, fn: any) { (g.k3q ||= []).push({ at, fn, key: this.curKey || this.curRK || null }); },   // key: 예약한 스킬 (늦게 걸리는 버프도 그 스킬 아이콘으로)
+    later(g: Game, at: number, fn: any) { (g.k3q ||= []).push({ at, fn, key: this.curKey || this.curRK || null, who: this.curA }); },   // key: 예약한 스킬 (늦게 걸리는 버프도 그 스킬 아이콘으로)
     flush(g: Game, t: number) {
       if (!g.k3q || !g.k3q.length) return;
       const due = g.k3q.filter((x: any) => x.at <= t + 1e-6); if (!due.length) return;
       g.k3q = g.k3q.filter((x: any) => x.at > t + 1e-6);
-      due.forEach((x: any) => { const k0 = this.curKey; this.curKey = x.key || k0; try { x.fn(); } finally { this.curKey = k0; } });
+      due.forEach((x: any) => { const k0 = this.curKey, a0 = this.curA; this.curKey = x.key || k0; this.curA = x.who; try { x.fn(); } finally { this.curKey = k0; this.curA = a0; } });
     },
 
     // ---------- 소환수 · 지역 ----------
@@ -564,8 +565,8 @@ export const install: any = (env: Dict) => {
 
     // ---------- 시전 ----------
     cast(g: Game, f: Fight | null, a: MatchPlayer, o: any, foes: MatchPlayer[], us: MatchPlayer[], far?: boolean) {
-      const k0 = this.curKey; this.curKey = o.s.key;
-      try { return this.cast0(g, f, a, o, foes, us, far); } finally { this.curKey = k0; }
+      const k0 = this.curKey, a0 = this.curA; this.curKey = o.s.key; this.curA = a;   // curA: 지금 스킬을 쓰는 선수 (치유 · 보호막을 준 사람 = 어시스트)
+      try { return this.cast0(g, f, a, o, foes, us, far); } finally { this.curKey = k0; this.curA = a0; }
     },
     // 궁 효과 남은 시간 (화면): [남은 초, 전체 초] — 궁으로 자신에게 건 상태 중 가장 오래 남은 것
     //  Q · W · E로 자신에게 건 효과 (이동 속도 빼고 1.2초 이상): 화면 얼굴 오른쪽에 그 스킬 아이콘 + 남은 시간. [[키, 남은, 전체], …] 최대 2개

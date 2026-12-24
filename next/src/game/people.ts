@@ -310,7 +310,7 @@ export const Talk: Dict = {
     if (S.promise && series.games.some((x: any) => x.result && x.result.stats && x.result.stats.some((s: any) => s[0] === S.promise.pid))) { const hit = $.Player.find(S.promise.pid); if (hit) $.World.apply({ morale: 2, squad: 1 }, { pid: hit.p.id, player: hit.p.name, why: '출전 약속 지킴' }); S.promise = null; }
     // ---------- 경기 후 감독 한마디 (FM 팀 토크): 공식 매치마다, 이겼는지 · 졌는지에 따라 선택지가 다르다 ----------
     const ids = new Set(t.players.map((p: Player) => p.id)), pog: Dict = {}, rat: Dict = {};
-    series.games.forEach((x: DraftState) => { const r = x.result; if (!r) return; if (r.mvp && ids.has(r.mvp)) pog[r.mvp] = (pog[r.mvp] || 0) + 1; (r.stats || []).forEach(([pid, , k, d, a]: any) => { if (ids.has(pid)) (rat[pid] ||= []).push($.Season.rating(k, d, a, r.win === t.id, r.mvp === pid)); }); });
+    series.games.forEach((x: DraftState) => { const r = x.result; if (!r) return; if (r.mvp && ids.has(r.mvp)) pog[r.mvp] = (pog[r.mvp] || 0) + 1; (r.stats || []).forEach(([pid]: [string], i: number) => { if (ids.has(pid)) (rat[pid] ||= []).push($.Season.lineRate(r, i)); }); });
     const avg = (pid: string) => (rat[pid] || []).reduce((a: number, b: number) => a + b, 0) / ((rat[pid] || []).length || 1);
     const best = Object.keys(pog).sort((a, b) => pog[b] - pog[a] || avg(b) - avg(a))[0] || Object.keys(rat).sort((a, b) => avg(b) - avg(a))[0];
     const worst = Object.keys(rat).sort((a, b) => avg(a) - avg(b))[0];

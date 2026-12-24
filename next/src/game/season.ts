@@ -106,7 +106,7 @@ export const Season: Dict = {
   },
   // 빠른 시뮬 세트의 선수 기록 [pid, 챔피언, K, D, A, CS, 이름, 피해량] — 킬은 포지션 · OVR 가중으로 나누고, 데스는 상대 킬만큼, 어시스트는 킬마다 팀원 확률로
   //   챔피언은 그 선수의 주력 챔피언에서 (같은 세트 · 같은 매치에서 겹치지 않게)
-  FK: { k: { TOP: 1, JGL: .85, MID: 1.1, BOT: 1.7, SUP: .35 }, d: { TOP: .9, JGL: 1.3, MID: 1, BOT: .9, SUP: .8 }, a: { TOP: .42, JGL: .62, MID: .55, BOT: .5, SUP: .78 },   // 정밀 엔진 비중에 맞춤 (킬: 원딜 약 35% · 미드 22% · 탑 20% · 정글 16% · 서폿 8%)
+  FK: { k: { TOP: 1.1, JGL: .95, MID: 1.22, BOT: 1.4, SUP: .34 }, d: { TOP: .92, JGL: 1.32, MID: .87, BOT: .92, SUP: .92 }, a: { TOP: .41, JGL: .5, MID: .43, BOT: .44, SUP: .52 },   // 정밀 엔진(2026-12, 우리 경기)에 맞춤: 킬 비중 탑 22 · 정글 19 · 미드 24 · 원딜 28 · 서폿 7%, 킬 관여 50~58%
     cs: { TOP: 8.2, JGL: 6.1, MID: 8.7, BOT: 9.5, SUP: 1.3 }, dpm: { TOP: 480, JGL: 400, MID: 580, BOT: 640, SUP: 210 } },   // 정밀 엔진 평균(탑 470 · 정글 420 · 미드 570 · 원딜 670 · 서폿 200)에 맞춤
   fakeStats(res: any, t1: Team, t2: Team, r: any, prev: any = [], pre: any = null) {
     const L = [$.Draft.lineup(t1), $.Draft.lineup(t2)]; if (L.some((l: Player[]) => l.filter(Boolean).length < 5)) return [];
@@ -192,13 +192,20 @@ export const Season: Dict = {
   // 경기 평점 (1~10): 정식 엔진 경기는 KDA·승패·POG로, 경량 시뮬은 승패와 약간의 편차로. 선수마다 최근 5경기만 둔다
   // 한 경기 평점. 보통 승리 7점대 · 캐리 8~9 · 패배 4~5 (예전 식은 이긴 팀 대부분이 10점 상한에 걸렸다)
   rating(k: number, d: number, a: number, won: boolean | null, mvp: boolean, role: string | null | undefined, share: number | undefined, kp?: number) { return 5.5 + (won ? .5 : -.4) + (role ? this.perfR(role, k, d, a, share, kp) : this.perf(k, d, a)) + (mvp ? .7 : 0); },
+  // 세트 기록(10명, 블루 탑~서폿 · 레드 탑~서폿)의 i번째 선수 평점. 최근 폼 · 시즌 기록 · 대회 통계 · 라커룸이 모두 이 값을 쓴다 (예전에는 화면마다 식이 달라 같은 세트 평점이 다르게 나왔다)
+  lineRate(res: { stats: any[]; win: string; mvp: string; teams?: Record<string, string> }, i: number) {
+    const L = res.stats, x = L[i], full = L.length === 10, five = full ? (i < 5 ? L.slice(0, 5) : L.slice(5)) : L, tk = five.reduce((s: number, y) => s + y[2], 0), td = five.reduce((s: number, y) => s + (y[7] || 0), 0), hit = $.Player.find(x[0]);
+    const won = full && res.teams ? res.teams[i < 5 ? 'B' : 'R'] === res.win : !!hit && hit.t.id === res.win, role = full ? $.G.ROLES[i % 5] : hit && hit.p.role;
+    return Math.max(3, Math.min(10, this.rating(x[2], x[3], x[4], won, res.mvp === x[0], role, td ? (x[7] || 0) / td : undefined, (x[2] + x[4]) / Math.max(1, tk))));
+  },
   // 포지션 기준 활약 (POG · 평점): 포지션 평균(엔진 측정값)과 비교한다. 서폿 · 정글은 어시 · 킬 관여, 원딜 · 미드 · 탑은 킬 · 피해 비중을 더 본다
   //   예전 식은 포지션 구분 없이 킬 · 딜 위주라 POG가 원딜 33% · 서폿 8%로 쏠렸다 (베타 제보)
-  PB: { TOP: { k: 3, d: 2.6, a: 4.1, sh: .2 }, JGL: { k: 3, d: 4.3, a: 4.9, sh: .17 }, MID: { k: 4.5, d: 3.1, a: 4, sh: .26 }, BOT: { k: 3.6, d: 2.8, a: 4.8, sh: .26 }, SUP: { k: 1.5, d: 2.9, a: 5.9, sh: .11 } },
-  PW: { TOP: { k: .22, a: .1, d: .32, sh: 5, kp: .7 }, JGL: { k: .21, a: .15, d: .26, sh: 3.5, kp: 1.5 }, MID: { k: .21, a: .1, d: .3, sh: 5, kp: .6 }, BOT: { k: .16, a: .07, d: .3, sh: 3.4, kp: .4 }, SUP: { k: .2, a: .16, d: .3, sh: 3, kp: 1.25 } },
+  // 2026-12에 다시 잼: 옛 기준(서폿 어시 5.9 …)이 지금 엔진과 어긋나 POG의 절반을 서폿이 받고 올해의 선수도 서폿이 휩쓸었다. 목표 비중은 탑 15 · 정글 23 · 미드 27 · 원딜 23 · 서폿 12%
+  PB: { TOP: { k: 3.5, d: 2.96, a: 4.99, sh: 0.22, kp: 0.53 }, JGL: { k: 3.1, d: 4.23, a: 6.29, sh: 0.17, kp: 0.58 }, MID: { k: 3.94, d: 2.7, a: 5.01, sh: 0.24, kp: 0.56 }, BOT: { k: 4.15, d: 2.89, a: 5.01, sh: 0.28, kp: 0.57 }, SUP: { k: 1.09, d: 3.02, a: 7.41, sh: 0.09, kp: 0.53 } },
+  PW: { TOP: { k: 0.204, a: 0.092, d: 0.296, sh: 4.62, kp: 0.649 }, JGL: { k: 0.199, a: 0.142, d: 0.247, sh: 3.32, kp: 1.42 }, MID: { k: 0.254, a: 0.121, d: 0.362, sh: 6.032, kp: 0.722 }, BOT: { k: 0.182, a: 0.08, d: 0.342, sh: 3.88, kp: 0.46 }, SUP: { k: 0.172, a: 0.138, d: 0.258, sh: 2.58, kp: 1.07 } },
   perfR(role: string, k: number, d: number, a: number, share: number, kp: number) {
     const B = this.PB[role] || this.PB.MID, W = this.PW[role] || this.PW.MID;
-    return .35 + W.k * (k - B.k) + W.a * (a - B.a) - W.d * (d - B.d) + (share != null ? W.sh * (share - B.sh) : 0) + (kp != null ? W.kp * (kp - .55) : 0);
+    return .35 + W.k * (k - B.k) + W.a * (a - B.a) - W.d * (d - B.d) + (share != null ? W.sh * (share - B.sh) : 0) + (kp != null ? W.kp * (kp - B.kp) : 0);
   },
   // 한 세트 활약 점수: 평점과 POG가 같은 기준을 쓴다 (예전에는 POG가 킬 위주라 데스가 많은 선수가 평점 1위 선수 대신 POG를 받았다 — 베타 제보). dmgShare: 팀 피해량 중 비율(동점 정리용)
   perf(k: number, d: number, a: number, dmgShare: number = 0) { return k * .22 + a * .09 - d * .3 + dmgShare * .5; },
@@ -208,7 +215,7 @@ export const Season: Dict = {
     const R = ($.App.state.ratings ||= {}), push = (id: string, v: number) => { if (!id) return; const l = R[id] ||= []; l.push(Math.round(Math.max(3, Math.min(10, v)) * 10) / 10); if (l.length > 5) l.shift(); };
     series.games.forEach((x: any, gi: number) => {
       const res = x.result; if (!res) return;
-      if (res.stats && res.stats.length) { const tk: Dict = { B: 0, R: 0 }, td: Dict = { B: 0, R: 0 }; res.stats.forEach((x: (number | string)[], i: number) => { const k0 = i < 5 ? 'B' : 'R'; tk[k0] += x[2]; td[k0] += x[7] || 0; }); res.stats.forEach(([pid, , k, d, a, , , dm]: any, i: number) => { const t = $.Player.find(pid), won = t && t.t.id === res.win, sd = i < 5 ? 'B' : 'R'; push(pid, Season.rating(k, d, a, won, res.mvp === pid, t && t.p.role, (dm || 0) / Math.max(1, td[sd]), (k + a) / Math.max(1, tk[sd]))); }); }
+      if (res.stats && res.stats.length) res.stats.forEach(([pid]: [string], i: number) => push(pid, Season.lineRate(res, i)));
       else [m.t1, m.t2].forEach((tid) => { const t = $.Schedule.team(tid); if (!t) return; $.Draft.lineup(t).forEach((p: any, i: any) => { if (p) push(p.id, 6.3 + (tid === res.win ? .6 : -.5) + ($.G.rand(p.id + m.id + gi, 'rt') - .5) * 2 + (res.mvp === p.id ? .9 : 0)); }); });
     });
   },

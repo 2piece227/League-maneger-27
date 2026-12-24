@@ -215,11 +215,13 @@ export const install = (env: Dict) => {
     heal(g: Game, p: MatchPlayer, amt: number, src?: MatchPlayer) {
       if (p.dead || !(amt > 0)) return;
       if (this.H.heal.length) { const ctx = { amt, src }; for (const fn of this.H.heal) fn(g, p, ctx); amt = ctx.amt; if (!(amt > 0)) return; }   // 받는 회복 증가 · 회복 계기 (v3)
+      const by = src || K.curA; if (by && by !== p && by.side === p.side) Sim2.aid(g, by, p);
       const gw = p.gw && p.gw.until > g.t ? 1 - p.gw.v : 1;
       p.hp = Math.min(1, p.hp + amt * gw / this.maxHP(p));
     },
     // 보호막: 이미 있으면 더한다 (지속은 긴 쪽)
-    addShield(g: Game, q: MatchPlayer, v: number, dur: number) {
+    addShield(g: Game, q: MatchPlayer, v: number, dur: number, src?: MatchPlayer) {
+      const by = src || K.curA; if (by && by !== q && by.side === q.side) Sim2.aid(g, by, q);
       if (this.H.shield.length) { const ctx = { v, dur }; for (const fn of this.H.shield) fn(g, q, ctx); v = ctx.v; if (!(v > 0)) return; }   // 받는 보호막 계기 (v3)
       const on = q.sh && q.sh.until > g.t;
       q.sh = { v: (on ? q.sh.v : 0) + v, until: Math.max(on ? q.sh.until : 0, g.t + dur) };

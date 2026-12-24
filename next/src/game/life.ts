@@ -126,7 +126,14 @@ export const Life: Dict = {
     Object.keys(s.rookies).forEach((id) => { const h = $.Player.find(id); if (h && h.t.id === 'free' && +id.split('-')[1]! < cy - 1) delete s.rookies[id]; });
     (($.App.db.free && $.App.db.free.players) || []).forEach((p) => {
       if (p.role === 'COACH' || this.gone(p.id)) return;
-      const age = p.age || 22; if (age < 24) return;   // 젊은 FA는 계속 팀을 찾는다
+      const age = p.age || 22;
+      if (age < 24) {   // 젊은 FA는 계속 팀을 찾는다. 다만 기량이 낮으면(OVR 70 미만, 생성 선수는 78 미만) 일부는 꿈을 접는다 (해마다 백 명씩 쌓여 FA 명단이 400명까지 불어났다)
+        const N = $.Contract.st().neg[p.id];
+        const quit = (p.ovr || 0) < 70 ? .6 : p.gen && (p.ovr || 0) < 78 ? .4 : 0;
+        if (!quit || $.Player.shortlist().includes(p.id) || (N && !N.done && !N.lapsed) || this.r('fay', p.id, cy) >= quit) return;
+        if (p.gen) { delete $.Squad.gen()[p.id]; delete $.Squad.moves()[p.id]; delete $.Contract.st().contracts[p.id]; } else this.retire(p, $.App.db.free, 'unsigned', true);
+        return;
+      }
       const ovr = p.ovr || 0, pr = (age >= 27 ? .55 : .3) * (ovr >= 80 ? (age >= 27 ? .12 : 0) : ovr >= 75 ? .25 : 1);   // 아직 한창인 좋은 선수(80+)가 두 달 만에 은퇴하지 않게
       if (this.r('fa', p.id, cy) < pr) this.retire(p, $.App.db.free, 'unsigned', true);
     });

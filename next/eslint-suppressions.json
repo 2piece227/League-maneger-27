@@ -346,12 +346,12 @@
   },
   "src/game/people.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 238
+      "count": 237
     }
   },
   "src/game/records.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 86
+      "count": 85
     }
   },
   "src/game/recruit.ts": {

@@ -138,7 +138,7 @@ export const Awards: Dict = {
     const R = this.ranked(Y, 'LCK'); if (R.length < 15) return;
     const all = this.ranked(Y, 'ALL', .3, 2.5)   // 올해의 선수는 한 해 성적 + 우승 · 파이널 MVP를 크게 본다
      .filter((x: any) => (s.ps[Y].LCK || {})[x.pid]);
-    const poy = (all[0] || R[0]).pid, roty = (R.find((x: any) => this.rookie(x.pid, Y)) || {}).pid || null;
+    const poy = (all[0] || R[0]).pid, fresh = (x: { pid: string }) => this.rookie(x.pid, Y), roty = (R.find(fresh) || this.ranked(Y, 'LCK', .15).find(fresh) || {}).pid || null;   // 많이 뛴 신인이 없으면 15% 이상 뛴 신인까지 본다
     // 올해의 감독: 우승 점수 + 승률이 가장 높은 LCK 팀
     const PTS: Dict = { worlds: 10, msi: 6, ewc: 4, 'first-stand': 3, 'lck-po': 5, 'lck-cup': 3, kespa: 1, 'lck-summerpo': 5, 'lck-springpo': 3 };
     const champs = Object.entries($.App.state.champs || {}).filter(([id]) => id.startsWith(Y + ':'));
@@ -208,7 +208,7 @@ export const PStats: Dict = {
         const side = i < 5 ? 'B' : 'R', tid = (res.teams || {})[side], won = tid === res.win, pog = res.mvp === pid;
         const r = (E[pid] ||= [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, tid]);
         r[0]++; r[1] += won ? 1 : 0; r[2] += k; r[3] += d; r[4] += a; r[5] += cs || 0; r[6] += dmg || 0; r[7] += res.t || 1800; r[8] += pog ? 1 : 0;
-        r[9] = Math.round((r[9] + Math.max(3, Math.min(10, $.Season.rating(k, d, a, won, pog)))) * 10) / 10; r[10] += (res.kills || {})[side] || 0; r[11] = tid;
+        r[9] = Math.round((r[9] + $.Season.lineRate(res, i)) * 10) / 10; r[10] += (res.kills || {})[side] || 0; r[11] = tid;
       });
     });
   },
@@ -310,7 +310,7 @@ export const CLedger: Dict = {
 export function awardsRate(series: any, m: ScheduledMatch) {
     series.games.forEach((x: any, gi: number) => {
       const res = x.result; if (!res) return;
-      if (res.stats && res.stats.length) res.stats.forEach(([pid, , k, d, a]: any, i: number) => { const won = res.stats.length === 10 && res.teams ? res.teams[i < 5 ? 'B' : 'R'] === res.win : ($.Player.find(pid) || { t: {} }).t.id === res.win; Awards.add(pid, m, 6.5 + ($.Season.rating(k, d, a, won, res.mvp === pid) - 6.5) * .7, won, res.mvp === pid, [k, d, a]); });   // 정밀 엔진(우리 경기)은 KDA로 평점이 더 벌어져 경량 시뮬 폭에 맞춘다
+      if (res.stats && res.stats.length) res.stats.forEach(([pid, , k, d, a]: any, i: number) => { const won = res.stats.length === 10 && res.teams ? res.teams[i < 5 ? 'B' : 'R'] === res.win : ($.Player.find(pid) || { t: {} }).t.id === res.win; Awards.add(pid, m, 6.5 + ($.Season.lineRate(res, i) - 6.5) * .7, won, res.mvp === pid, [k, d, a]); });   // 정밀 엔진(우리 경기)은 KDA로 평점이 더 벌어져 경량 시뮬 폭에 맞춘다
       else [m.t1, m.t2].forEach((tid) => { const t = $.Schedule.team(tid); if (!t) return; $.Draft.lineup(t).forEach((p: any) => { if (!p) return; const won = tid === res.win; Awards.add(p.id, m, 6.3 + (won ? .6 : -.5) + ($.G.rand(p.id + m.id + gi, 'rt') - .5) * 2 + (res.mvp === p.id ? .9 : 0), won, res.mvp === p.id); }); });
     });
 }
