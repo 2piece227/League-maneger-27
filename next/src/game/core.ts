@@ -750,6 +750,7 @@ export const Fixtures: Dict = {
     el.innerHTML = '<div class="placeholder-view"><p>캘린더를 불러오는 중…</p></div>';
     await $.Portal.ready;
     await Schedule.load();
+    if (this.calDay !== this.today()) { this.calDay = this.today(); this.month = this.selDay = null; }   // 날짜가 지났으면 오늘 달부터 (마지막에 본 달이 계속 열리던 문제)
     this.month = this.month || this.today().slice(0, 7);
     this.selDay = this.selDay || this.today();
     showCalendar(el, this);
@@ -811,7 +812,9 @@ export const Career: Dict = {
   // ---------- 감독 기록 (이 커리어에서 맡은 팀 · 치른 경기 · 우승) ----------
   // 우승 종류: 대회 단계 → 트로피 칸
   TROPHY_OF: { worlds: 'worlds', msi: 'msi', 'first-stand': 'fs', ewc: 'ewc', kespa: 'kespa', 'lck-po': 'league', 'lpl-gf': 'league', 'lec-summerpo': 'league', 'lcs-summerpo': 'league',
-    'lck-cup': 'cup', 'lpl-s1po': 'cup', 'lec-versuspo': 'cup', 'lcs-lockin': 'cup', 'lck-rtm': 'other', 'lpl-s2po': 'other', 'lpl-rf': 'other', 'lec-springpo': 'other', 'lcs-springpo': 'other' },
+    'lck-cup': 'cup', 'lpl-s1po': 'cup', 'lec-versuspo': 'cup', 'lcs-lockin': 'cup', 'lck-rtm': 'other', 'lpl-s2po': 'other', 'lpl-rf': 'other', 'lec-springpo': 'other', 'lcs-springpo': 'other',
+    'lck-springpo': 'league', 'lck-summerpo': 'league', 'lpl-springpo': 'league', 'lpl-summerpo': 'league', 'lcs-champ': 'league' },   // 레거시(2022): 스프링 · 서머 우승이 각각 리그 우승
+  trophyOf(base: string) { return legacyYear() && /^(lec|lcs)-springpo$/.test(base) ? 'league' : this.TROPHY_OF[base] || 'other'; },
   tenures() {
     const m = this.m(), start = m.createdAt ? m.createdAt.slice(0, 10) : $.Clock.START, out: any[] = [];
     let from = start;
@@ -824,7 +827,7 @@ export const Career: Dict = {
     const games = (Results.list || []).filter((m: any) => m.cur && mine(m)).map((m: any) => ({ m, team: mine(m).team }));
     const won = games.filter((x: any) => Results.won(x.m, x.team));
     const sets = games.reduce((s: any, x: any) => { const a = x.m.t1 === x.team; s.w += a ? x.m.s1 : x.m.s2; s.l += a ? x.m.s2 : x.m.s1; return s; }, { w: 0, l: 0 });
-    const titles = Object.entries($.App.state.champs || {}).filter(([id, tid]) => { const e = Schedule.byEvent[id]; return e && ten.some((x: any) => x.team === tid && e.end >= x.from && (!x.to || e.end <= x.to)); }).filter(([id]) => !$.Awards.qual(Schedule.byEvent[id].base)).map(([id, tid]) => ({ e: Schedule.byEvent[id], team: tid, kind: this.TROPHY_OF[Schedule.byEvent[id].base] || 'other' }));   // 선발전 1위는 우승에서 뺀다
+    const titles = Object.entries($.App.state.champs || {}).filter(([id, tid]) => { const e = Schedule.byEvent[id]; return e && ten.some((x: any) => x.team === tid && e.end >= x.from && (!x.to || e.end <= x.to)); }).filter(([id]) => !$.Awards.qual(Schedule.byEvent[id].base)).map(([id, tid]) => ({ e: Schedule.byEvent[id], team: tid, kind: this.trophyOf(Schedule.byEvent[id].base) }));   // 선발전 1위는 우승에서 뺀다
     const intl = Object.entries($.App.state.brk || {}).filter(([id, l]: any) => { const e = Schedule.byEvent[id]; return e && e.league === 'INTL' && ten.some((x: any) => l.includes(x.team) && e.start >= x.from && (!x.to || e.start <= x.to)); }).map(([id]: any) => Schedule.byEvent[id]);
     const years: Dict = {};
     games.forEach((x: any) => { const y = String(x.m.e).slice(0, 4), r = years[y] ||= { y, team: x.team, w: 0, l: 0, titles: [] }; Results.won(x.m, x.team) ? r.w++ : r.l++; });
@@ -857,7 +860,7 @@ export const Career: Dict = {
   },
   // 경력 이력 [기간, 소속, 역할, 길이, 성과]. S: stats()
   historyRows(S: any) {
-    const m = this.m(), y = +this.today().slice(0, 4);
+    const m = this.m(), y = +(m.createdAt || $.Clock.START).slice(0, 4);   // 커리어를 시작한 해 기준 (오늘로 재서 해마다 밀리던 문제)
     const rows = S.ten.slice().reverse().map((x: any) => { const g = S.games.filter((q: any) => q.team === x.team), w = g.filter((q: any) => Results.won(q.m, q.team)).length, ti = S.titles.filter((q: any) => q.team === x.team);
       return [`${this.ymd(x.from)} – ${x.to ? this.ymd(x.to) : ''}`, Schedule.team(x.team), '감독', x.to ? `${Math.max(1, Math.round($.Fmt.daysBetween(x.from, x.to) / 30))}개월` : '현재', `${w}승 ${g.length - w}패${ti.length ? ' · ' + ti.map((q: any) => q.e.name).join(', ') + ' 우승' : ''}`]; });
     if (m.coachYears) rows.push([`${y - m.coachYears} – ${y}`, null, '코칭스태프', `${m.coachYears}년`, '-']);
@@ -868,7 +871,8 @@ export const Career: Dict = {
     return rows;
   },
   // 트로피 칸 [종류, 이름] (TROPHY_OF의 종류)
-  trophyNames(league: string) { return [['worlds', '월드 챔피언십'], ['msi', 'MSI'], ['fs', '퍼스트 스탠드'], ['ewc', 'e스포츠 월드컵'], ['league', `${league} 우승`], ['cup', ({ LCK: 'LCK컵', LPL: '스플릿 우승', LEC: 'Versus 우승', LCS: 'Lock-In 우승' } as Dict)[league]], ['kespa', 'KeSPA컵']]; },
+  trophyNames(league: string) { const past = legacyYear() ? ['fs', 'ewc', 'kespa', ...(league === 'LCS' ? [] : ['cup'])] : [];   // 2022에는 없던 대회
+    return [['worlds', '월드 챔피언십'], ['msi', 'MSI'], ['fs', '퍼스트 스탠드'], ['ewc', 'e스포츠 월드컵'], ['league', `${league} 우승`], ['cup', ({ LCK: 'LCK컵', LPL: '스플릿 우승', LEC: 'Versus 우승', LCS: 'Lock-In 우승' } as Dict)[league]], ['kespa', 'KeSPA컵']].filter(([k]) => !past.includes(k!)); },
 
   // ---------- 다른 팀 보기 ----------
   filter: 'all',

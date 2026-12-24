@@ -28,8 +28,26 @@ const EventPage: Dict = {
   open(id?: string) { if (!id || !$.Schedule.byEvent[id]) return; this.id = id; this.tab = 'over'; $.Router.go('match-event'); },
   matches(this: any, id: string = this.id) { return $.Schedule.all.filter((m) => m.event === id && !m.dead && !m.void).sort((a, b) => a.t.localeCompare(b.t)); },
   // 녹아웃(대진표)인 라운드: 주차 · 그룹 · 스위스가 아닌 것. 월즈 1~5라운드는 스위스
-  knock(e: LeagueEvent, tab: string) { if (/Week|Groups? (Day|Stage)|Swiss|Tiebreak|Last Chance/i.test(tab)) return false; if (e.base === 'worlds' && /^Round \d/.test(tab)) return false; return true; },
-  swiss(e: LeagueEvent) { return e.base === 'worlds' || e.base === 'lcs-lockin'; },
+  knock(e: LeagueEvent, tab: string) { if (/Week|Groups? (Day|Stage)|^Day \d|^Rumble|Swiss|Tiebreak|Last Chance/i.test(tab)) return false; if (e.base === 'worlds' && /^Round \d/.test(tab)) return false; return true; },
+  // 스위스 방식인가: 레거시(2022) 월즈 · 락인은 조별 리그라 경기 이름으로 가린다
+  swiss(e: LeagueEvent) { return (e.base === 'worlds' || e.base === 'lcs-lockin') && !$.Schedule.all.some((m) => m.event === e.id && /^Day \d/.test(m.tab)); },
+  // 실제 첫 경기 · 마지막 경기 날짜 (한국 시간). 자료의 기간은 현지 날짜라 월즈 · LEC · LCS 결승이 하루 뒤인데 '종료'로 나왔다
+  span(e: LeagueEvent, ms: ScheduledMatch[]): [string, string] { const d = ms.map((m) => m.t.slice(0, 10)).sort(); return d.length ? [d[0]!, d[d.length - 1]!] : [e.start, e.end]; },
+  // 조별 리그가 있는 대회: [단계 이름, 순위] (A조 · B조 …, 럼블 스테이지). 없으면 null
+  stages(e: LeagueEvent, group: ScheduledMatch[]): [string, Dict[]][] | null {
+    if (!group.some((m) => /^(Groups? )?Day \d|^Rumble/.test(m.tab)) || !group.some((m) => m.x || /^Day \d/.test(m.tab))) return null;
+    const by: Record<string, ScheduledMatch[]> = {};
+    if (group.some((m) => m.x)) group.forEach((m) => { (by[m.x && m.x.st === 'r' ? '럼블 스테이지' : `${m.x ? m.x.g : ''}조`] ||= []).push(m); });
+    else {   // 조 이름이 없는 대회(락인): 서로 붙는 팀끼리 한 조
+      const of: Record<string, number> = {}; let n = 0;
+      group.forEach((m) => { if (!m.t1 || !m.t2) return; const a = of[m.t1], b = of[m.t2], k = a ?? b ?? n++; if (a != null && b != null && a !== b) Object.keys(of).forEach((id) => { if (of[id] === b) of[id] = a; }); of[m.t1] = of[m.t2] = k; });
+      const ks = [...new Set(Object.values(of))]; group.forEach((m) => { if (m.t1) (by[`${'ABCD'[ks.indexOf(of[m.t1]!)] || ''}조`] ||= []).push(m); });
+    }
+    return Object.entries(by).sort((a, b) => +(a[0] === '럼블 스테이지') - +(b[0] === '럼블 스테이지') || a[0].localeCompare(b[0])).map(([k, l]) => {
+      const order: string[] = $.Season.standings(l.filter((m) => !m.dead), null);   // 진출 팀을 정하는 순서 그대로
+      return [k, (this.rows(l) as Dict[]).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))];
+    });
+  },
   win(m: ScheduledMatch) { const r = this.rec(m); return r ? (r.w === 1 ? r.t1 : r.t2) : null; },
   T(id: string | null) { return $.Schedule.team(id); },
   // 지난 우승팀: 이 커리어에서 같은 대회의 이전 해 우승
@@ -41,7 +59,7 @@ const EventPage: Dict = {
   format(e: LeagueEvent, ms: ScheduledMatch[]) {
     const tabs = [...new Set(ms.map((m: ScheduledMatch) => m.tab))], ko = tabs.filter((t: string) => this.knock(e, t)), grp = tabs.filter((t: string) => !this.knock(e, t)), bo = [...new Set(ms.map((m: ScheduledMatch) => m.bo))].sort();
     const parts: any[] = [];
-    if (grp.length) parts.push(this.swiss(e) ? '스위스 스테이지' : /Group|Groups/i.test((grp[0] as any)) ? '그룹 스테이지' : `풀리그 (${grp.length}주)`);
+    if (grp.length) parts.push(this.swiss(e) ? '스위스 스테이지' : /^Groups?|^Day \d/i.test((grp[0] as any)) ? '그룹 스테이지' + (/Rumble/.test(grp.join()) ? ' → 럼블 스테이지' : '') : `풀리그 (${grp.length}주)`);
     if (ko.length) parts.push(`${/Play-In/i.test(ko.join()) ? '플레이-인 + ' : ''}토너먼트 ${ko.filter((t: string) => !/Play-In|Knight/i.test(t)).length}라운드`);
     return `${parts.join(' → ')} · ${bo.map((b: number) => 'Bo' + b).join(' / ')}`;
   },
@@ -92,7 +110,8 @@ const EventPage: Dict = {
         const sim = (won: boolean) => { const c = tb.map((r: any) => ({ id: r.t.id, w: r.w + (r.t.id === my ? +won : r.t.id === o.id ? +!won : 0), l: r.l + (r.t.id === my ? +!won : r.t.id === o.id ? +won : 0), d: r.sw - r.sl })); c.sort((a: any, b: any) => b.w - a.w || a.l - b.l || b.d - a.d); return c.findIndex((x: any) => x.id === my) + 1; };
         lines.push(`현재 ${ri + 1}위 (${tb[ri].w}승 ${tb[ri].l}패)${oi >= 0 ? ` · 상대 ${oi + 1}위 (${tb[oi].w}승 ${tb[oi].l}패)` : ''}`, `이기면 ${sim(true)}위 · 지면 ${sim(false)}위`);
       }
-    } else lines.push(/^(Grand )?Finals?$/i.test(m.tab) ? '결승전입니다. 이기면 우승입니다.' : '토너먼트 경기입니다. 지면 탈락하거나 하위 대진으로 내려갑니다.');
+    } else if (!this.knock(e, m.tab)) lines.push(this.swiss(e) ? '스위스 스테이지 경기입니다.' : '조별 리그 경기입니다. 조 순위로 다음 단계 진출이 정해집니다.');
+    else lines.push(/^(Grand )?Finals?$/i.test(m.tab) ? '결승전입니다. 이기면 우승입니다.' : '토너먼트 경기입니다. 지면 탈락하거나 하위 대진으로 내려갑니다.');
     const form = $.Match.form(o.id), h = $.Results.h2h(my, o.id), hw = h.filter((x: any) => $.Results.won(x, my)).length;
     lines.push(`상대 최근 5경기 ${form.join('') || '-'}${h.length ? ` · 상대 전적 ${hw}승 ${h.length - hw}패` : ''}`);
     const key = typeof $.PStats !== 'undefined' ? $.PStats.rows(Object.keys($.PStats.st()).filter((id) => id.startsWith(e.year + ':'))).filter((r: any) => r.t && r.t.id === o.id && r.g >= 3).sort((a: any, b: any) => b.rat - a.rat)[0] : null;

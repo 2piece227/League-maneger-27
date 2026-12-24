@@ -65,7 +65,7 @@ export const Awards: Dict = {
   qual(b: string) { return /rtm|-rf$|playin|ewcq/.test(b || ''); },
   QUAL_RE: /Road to|선발전|Regional Finals|지역 결승|Play-?In|플레이 ?인/i,
   KIND: { worlds: 'worlds', msi: 'intl', 'first-stand': 'intl', ewc: 'intl' },
-  PRIZE: { worlds: 15, msi: 4, 'first-stand': 2, ewc: 6, 'lck-po': 3, 'lck-cup': 2, kespa: .5 },
+  PRIZE: { worlds: 15, msi: 4, 'first-stand': 2, ewc: 6, 'lck-po': 3, 'lck-cup': 2, kespa: .5, 'lck-summerpo': 3, 'lck-springpo': 2 },
   base(eid: string) { const e = $.Schedule.byEvent && $.Schedule.byEvent[eid]; return e ? e.base : String(eid).split(':')[1] || ''; },
   // 결승 시리즈에서 POG를 가장 많이 받은 우승팀 선수 (같으면 기량)
   finalsMvp(eid: string, tid: string) {
@@ -85,7 +85,7 @@ export const Awards: Dict = {
       $.Market.post(`[파이널 MVP] ${e.label} — ${fm.name} (${t.short})`, `${e.label} 결승 MVP는 ${t.name}의 ${$.G.ROLE_KO[fm.role] || ''} ${$.Sim.josa(fm.name, '이', '가')} 차지했습니다. 결승 무대에서 팀 우승을 이끈 활약이었습니다.`, fm.id, 0, { aw: { k: 'fmvp', y: +Y, ids: [fm.id], tm: [tid], label: e.label } });
     }
     if (tid === $.App.state.teamId && !$.App.state.unemployed) this.ours(e, t, five, fm);
-    if (b === 'lck-po') (this.apStart || this.allPro).call(this, Y);   // 감독 투표가 있으면 투표 뒤 발표 (js/awardpost.js)
+    if (b === 'lck-po' || b === 'lck-summerpo') (this.apStart || this.allPro).call(this, Y);   // 감독 투표가 있으면 투표 뒤 발표 (js/awardpost.js)
   },
   // 우리 팀 우승: 보상 + 축하 화면 예약
   ours(e: LeagueEvent, t: Team, five: Player[], fm: Player) {
@@ -140,7 +140,7 @@ export const Awards: Dict = {
      .filter((x: any) => (s.ps[Y].LCK || {})[x.pid]);
     const poy = (all[0] || R[0]).pid, roty = (R.find((x: any) => this.rookie(x.pid, Y)) || {}).pid || null;
     // 올해의 감독: 우승 점수 + 승률이 가장 높은 LCK 팀
-    const PTS: Dict = { worlds: 10, msi: 6, ewc: 4, 'first-stand': 3, 'lck-po': 5, 'lck-cup': 3, kespa: 1 };
+    const PTS: Dict = { worlds: 10, msi: 6, ewc: 4, 'first-stand': 3, 'lck-po': 5, 'lck-cup': 3, kespa: 1, 'lck-summerpo': 5, 'lck-springpo': 3 };
     const champs = Object.entries($.App.state.champs || {}).filter(([id]) => id.startsWith(Y + ':'));
     const coy = $.App.db.teams.filter((t) => t.league === 'LCK').map((t) => {
       const pts = champs.filter(([, w]) => w === t.id).reduce((a: number, [id]) => a + (PTS[this.base(id)] || 1), 0);

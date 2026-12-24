@@ -613,7 +613,7 @@ export const BoardMeet: Dict = {
 
 // ---------- js/fame2.js ----------
 export const FameDyn: Dict = {
-  W: { worlds: 1, msi: .7, 'first-stand': .45, ewc: .35, 'lck-po': .5, 'lpl-gf': .5, 'lec-summerpo': .5, 'lcs-summerpo': .5, kespa: .1 },
+  W: { worlds: 1, msi: .7, 'first-stand': .45, ewc: .35, 'lck-po': .5, 'lpl-gf': .5, 'lec-summerpo': .5, 'lcs-summerpo': .5, kespa: .1, 'lck-summerpo': .5, 'lpl-summerpo': .5, 'lcs-champ': .5 },
   SLOTS: { LCK: 4, LPL: 4, LEC: 3, LCS: 3 },
   AWARD: { worlds: 5, intl: 3, league: 2, fmvp: 4, ap1: 3, ap2: 2, ap3: 1, mvp: 5, roty: 3 },
   on() { return !!($.App.state && $.App.state.teamId && $.App.db && $.App.db.teams && !(typeof $.Fantasy !== 'undefined' && $.Fantasy.on && $.Fantasy.on())); },

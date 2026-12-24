@@ -3,6 +3,7 @@
 //   그대로 감싸는 것: genpool의 Mastery.mains/load/refresh/merge/pool · Player.open(화면). 화면(Views · 프로필 탭)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 import type { Player, PlayerHit, Team, LeagueEvent } from '../types/game';
+import { legacyYear } from '../legacy/mode';
 import { dataFetch } from '../legacy/source';
 import type { Dict } from '../engine/types';
 import { flags } from './flags';
@@ -230,7 +231,7 @@ export const Chal: Dict = {
       ['lm27', 'scene', 'LM 27', '2027년에 우승', N(_, _, _, 1, _, _, _), (c: any) => c.titles.some((t: any) => +t.e.year === 2027) ? 1 : 0],
       ['xmas', 'scene', '크리스마스 출근', '12월 25일에 공식 경기', N(_, _, 1, _, _, _, _), (c: any) => c.ser.some((x: any) => x.day.slice(5) === '12-25') ? 1 : 0],
       ['newyear', 'scene', '새해 첫 승', '1월 1일 공식 경기 승리', N(_, _, 1, _, _, _, _), (c: any) => c.ser.some((x: any) => x.win && x.day.slice(5) === '01-01') ? 1 : 0],
-    ].map(([id, cat, name, desc, th, f, title]) => ({ id, cat, name, desc, th, f, title }));
+    ].filter(([id]) => !(legacyYear() && (id === 'ewc' || id === 'fs'))).map(([id, cat, name, desc, th, f, title]) => ({ id, cat, name, desc, th, f, title }));   // 레거시: 그때 없던 대회의 업적은 뺀다
   },
 
   // ---------- 기록 모으기 ----------

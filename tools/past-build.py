@@ -47,6 +47,12 @@ byName = {t['name']: t for t in LIVE_T}
 liveById = {t['id']: t for t in LIVE_T}
 TID, teams = {}, []
 SHORT = {'DWG KIA': 'DK', 'Fredit BRION': 'BRO', 'Kwangdong Freecs': 'KDF', 'MAD Lions': 'MAD'}   # 약칭 자리에 전체 이름이 들어온 팀
+W = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/'
+LOGO = {  # 지금 로고가 새 이름의 것인 팀 → 그해 로고 (Leaguepedia)
+    'DRX': W + '8/81/DRXlogo_profile.png/revision/latest?cb=20260114034916', 'DWG KIA': W + '3/32/DWG_KIAlogo_square.png/revision/latest?cb=20221028045526',
+    'Fredit BRION': W + '1/14/BRIONlogo_profile.png/revision/latest?cb=20260310005016', 'Kwangdong Freecs': W + '1/16/Kwangdong_Freecslogo_profile.png/revision/latest?cb=20221024190132',
+    'MAD Lions': W + 'e/e5/MAD_Lionslogo_profile.png/revision/latest?cb=20230703140254',
+}
 for t in PT:
     lt = liveById.get(MANUAL.get(t['id'])) or bySp.get(t['sourcePage']) or byName.get(t['name'])
     nid = lt['id'] if lt else t['id']
@@ -54,7 +60,7 @@ for t in PT:
     teams.append({
         'id': nid, 'league': t['league'], 'name': t['name'], 'short': SHORT.get(t['name']) or t.get('short') or t['name'][:3].upper(),
         'city': (lt or {}).get('city', ''),
-        'logo': t.get('logo') or (lt or {}).get('logo'),
+        'logo': LOGO.get(t['name']) or t.get('logo') or (lt or {}).get('logo'),
         'photo': None,
         # overrides.json(색 · 재정 · 성향)는 sourcePage로 찾으므로 같은 구단은 지금 페이지 이름을 쓴다
         'sourcePage': (lt or {}).get('sourcePage') or t['sourcePage'],
@@ -179,8 +185,8 @@ for p in CL:
     lc = liveCl.get(par); same = lc and (p['team'] not in EM['teams'] or lc['name'] == p['team'])   # LEC 2군은 이름이 자주 바뀌어(G2 Arctic → G2 NORD) 같은 팀일 때만 지금 약칭 · 로고
     cid = (lc['id'] if lc else par + '-cl')
     clId[p['team']] = cid
-    clTeams.append({'id': cid, 'name': p['team'], 'short': (lc['short'] if same else None) or NEW[par]['short'] + '.C',
-                    'logo': (lc.get('logo') if same else None) or NEW[par]['logo'], 'sourcePage': p['team'], 'parent': par, 'circuit': p['circuit']})
+    clTeams.append({'id': cid, 'name': p['team'], 'short': NEW[par]['short'] + '.C',   # 약칭 · 로고는 그해 1군에서 (지금 2군 것을 쓰면 KIWO · BFX.Y처럼 뒤에 바뀐 이름이 나온다)
+                    'logo': NEW[par]['logo'], 'sourcePage': p['team'], 'parent': par, 'circuit': p['circuit']})
 def cl_end(p):
     # 2군 계약: 실제로 다음 해에도 뛴 선수는 최소 1년 더, 20세 이하 유망주는 2년 (예전에는 전원 그해 만료라 스토브에 한꺼번에 풀렸다)
     ly = seenY.get((p.get('link') or p['name']).lower(), Y)

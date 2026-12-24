@@ -13,12 +13,12 @@ export function EventPage({ page }: { page: Game }) {
   const d = page.data(ev), { ms, done, ko, group } = d, champ = page.champion(ev);
   const tabs: [string, string][] = [['over', '개요'], ...(group.length ? [['table', page.swiss(ev) ? '스위스' : '순위'] as [string, string]] : []), ...(ko.length ? [['bracket', '대진표'] as [string, string]] : []), ['games', '일정 · 결과'], ['stats', '선수 통계']];
   if (!tabs.some(t => t[0] === page.tab)) page.tab = 'over';
-  const state = ev.end < Clock.today() || (done.length && done.length === ms.length) ? '종료' : ev.start <= Clock.today() ? '진행 중' : '예정';
+  const [from, to] = page.span(ev, ms), state = to < Clock.today() || (done.length && done.length === ms.length) ? '종료' : from <= Clock.today() ? '진행 중' : '예정';
   const Body = { over: Overview, table: page.swiss(ev) ? Swiss : Tables, bracket: Bracket, games: Games, stats: Tops }[page.tab as 'over']!;
   return (
     <div className="cr-page">
       <div className="card rs-head ev-head">
-        <div className="rs-title"><h2>{ev.label + ' '}<small className={cx('ev-st', state === '진행 중' && 'on')}>{state}</small></h2><span>{`${Schedule.KIND[ev.kind][0]} · ${md(ev.start)} – ${md(ev.end)} · ${page.format(ev, ms)}`}</span></div>
+        <div className="rs-title"><h2>{ev.label + ' '}<small className={cx('ev-st', state === '진행 중' && 'on')}>{state}</small></h2><span>{`${Schedule.KIND[ev.kind][0]} · ${md(from)} – ${md(to)} · ${page.format(ev, ms)}`}</span></div>
         <HeadStats items={[['치른 경기', `${done.length} / ${ms.length}`], ...(champ ? [['우승', page.T(champ).short] as [string, string]] : [])]} />
       </div>
       <div className="ch-bar"><Seg className="ev-tabs" data="k" items={tabs} value={page.tab} onPick={k => { page.tab = k; redraw(); }} /><Picker page={page} ev={ev} onPick={id => { page.id = id; page.tab = 'over'; redraw(); }} /></div>
@@ -54,7 +54,7 @@ function Overview({ page, ev, d: { ms, done, my } }: Props) {
   return (
     <div className="cr-grid">
       <div className="card"><CardHead title="대회 정보" /><ul className="op-notes">
-        <li>기간 <b>{`${Fmt.dayLabel(ev.start)} ~ ${Fmt.dayLabel(ev.end)}`}</b></li>
+        <li>기간 <b>{page.span(ev, ms).map((d: string) => Fmt.dayLabel(d)).join(' ~ ')}</b></li>
         <li>방식 <b>{page.format(ev, ms)}</b></li>
         <li>참가 팀 <b>{teams.length || '미정'}</b>{teams.includes(my) && <>{' · '}<em className="ev-mine">우리 팀 참가</em></>}</li>
         {champ && <li>우승 <Team page={page} id={champ} /></li>}
@@ -83,6 +83,8 @@ function Tables({ page, ev, d: { group, my } }: Props) {
   const table = (list: Game[]) => (
     <div className="card rs-table-wrap" style={{ padding: 0 }}><table className="rs-table st-table"><thead><tr><th className="num">#</th><th>팀</th><th className="num">승</th><th className="num">패</th><th className="num">세트 득실</th></tr></thead>
       <tbody>{list.map((x, i) => <tr key={x.id} className={cx(x.id === my && 'mine')}><td className="num"><b>{i + 1}</b></td><td><Team page={page} id={x.id} /></td><td className="num">{x.w}</td><td className="num">{x.l}</td><td className={cx('num', goodBad(x.sw - x.sl))}>{signed(x.sw - x.sl)}</td></tr>)}</tbody></table></div>);
+  const stages: [string, Game[]][] | null = page.stages(ev, group);   // 레거시 국제대회: 조별 · 럼블 순위를 따로
+  if (stages) return <>{stages.map(([name, list]) => <Fragment key={name}><h4 className="op-cap">{name}</h4>{table(list)}</Fragment>)}</>;
   return groups.length > 1 ? <>{groups.map(name => <Fragment key={name}><h4 className="op-cap">{name}</h4>{table(all.filter(x => of(x) === name))}</Fragment>)}</> : table(all);
 }
 

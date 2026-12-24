@@ -153,7 +153,7 @@ function SecondTeamNews({ c }: { c: Game }) {
   const r = c.lastResult, up = c.callUp;
   return (
     <div className="card"><Head title="챌린저스 소식" link="#roster-challengers" label="2군 보기" />
-      <div className="cl-line"><span className={'res ' + (r.win ? 'w' : 'l')}>{r.win ? '승' : '패'}</span>{` ${r.competition} vs ${r.opponent} `}<b className="num">{r.score}</b></div>
+      {r ? <div className="cl-line"><span className={'res ' + (r.win ? 'w' : 'l')}>{r.win ? '승' : '패'}</span>{` ${r.competition} vs ${r.opponent} `}<b className="num">{r.score}</b></div> : <div className="cl-line"><small>올해 치른 2군 경기가 아직 없습니다</small></div>}
       <div className="cl-line"><span className="k">콜업 추천</span>{up.p && <MiniFace p={up.p} />}<b>{up.player}</b>{' '}{up.role && <RoleIcon role={up.role} />}{' '}<small>{up.reason}</small></div></div>
   );
 }

@@ -6,6 +6,7 @@
 import type { Team, Player } from '../types/game';
 import type { Dict } from '../engine/types';
 import type { GameState } from '../types/game';
+import { legacyYear } from '../legacy/mode';
 import type { Env } from '../core/env';
 let $ = {} as Env;
 export const ENV = ['App', 'G', 'Fame', 'Club', 'Store', 'Clock', 'Roster', 'World', 'Inbox', 'Player', 'Schedule', 'Coach', 'Fmt', 'Market', 'Away', 'Engine', 'Season', 'Sim', 'Awards', 'Fantasy', 'FameDyn', 'Persona', 'UI', 'MatchLock', 'Contract', 'StaffC'] as const;
@@ -108,7 +109,7 @@ export const Fin: Dict = {
   },
   // 실제 명단 → 슬롯 배치: 업종이 맞는 첫 스폰서를 그 칸에, 메인은 모기업(팀 이름과 겹치는 회사) 우선, 남는 스폰서는 기타 파트너
   arrange(t: Team) {
-    const real = [...(this.names[t.id] || [])]; if (!real.length && this.OWNER_SPON[t.id]) real.push(this.OWNER_SPON[t.id]);
+    const real = [...(this.names[t.id] || [])]; if (!real.length && !legacyYear() && this.OWNER_SPON[t.id]) real.push(this.OWNER_SPON[t.id]);
     const out = Array(this.SLOTS.length).fill(null), used = new Set();
     const tw = (t.name + ' ' + t.short).toLowerCase(), owner = real.find((n: string) => !n.toLowerCase().startsWith(t.short.toLowerCase() + ' ') && n.toLowerCase().split(/\s+/).some((w: string) => w.length >= 2 && tw.includes(w.toLowerCase())));   // 구단 자체 브랜드(T1 Esports Academy 등)는 제외
     if (owner) { out[0] = owner; used.add(owner); }

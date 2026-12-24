@@ -301,7 +301,10 @@ export const Portal: Dict = {
     d.week = this.week(d.date, team);
     d.nextMatch.competition = fill(d.nextMatch.competition);
     d.standings.competition = fill(d.standings.competition || '');
-    d.challengers.lastResult = fill(d.challengers.lastResult);
+    // 2군 최근 경기: 실제로 치른 마지막 챌린저스 리그 경기 (예전에는 견본 'HLE 2군 2:1'이 늘 떠 있었다)
+    const cl = ((($.App.state.clTable || {}).log || []) as Dict[]).filter((x) => x.a === team.id || x.b === team.id).at(-1);
+    const co = cl && $.App.db.teams.find((t: Team) => t.id === (cl.a === team.id ? cl.b : cl.a));
+    d.challengers.lastResult = cl && co ? { competition: tok.cl, opponent: `${co.short} 2군`, score: cl.a === team.id ? `${cl.sa}:${cl.sb}` : `${cl.sb}:${cl.sa}`, win: (cl.sa > cl.sb) === (cl.a === team.id), date: cl.d } : null;
     d.messages.forEach((m: Message) => {
       if (m.from.role === 'player') m.from.photo = (team.players.find((p: Player) => p.name === m.from.name) || {}).photo;
     });

@@ -1,5 +1,6 @@
 // 화면 바탕 (3.0.0 10단계): 이미지 · 코인 · 아바타 · 라우터 · 메뉴 · 단축키 · 바닥글 · 게임 표시 · 앱 시작 · 음악 · 얼굴 · 행동 기록 · 플레이 통계 · 세트 · 계정 · 쿠폰
 //   1차 옮김 (tools/port/screens.py가 만듦): 옛 파일 본문을 그대로 installN() 안에 (전역은 $.이름). 옛 파일 자리에서 불러 계산 시점 · 순서가 같다
+import { legacyYear } from '../legacy/mode';
 import type { Team, Player } from '../types/game';
 import type { DraftState } from '../draft/types';
 import { takeGo } from '../legacy/mode';
@@ -341,6 +342,7 @@ const NAV = [
   { id: 'admin', get hidden() { try { return localStorage.getItem('lm27.adminStats') !== '1'; } catch (e: any) { return true; } }, label: '관리자', icon: 'career', tabs: [['log', '통계'], ['graph', '그래프'], ['events', '코인 · 쿠폰'], ['access', '로그'], ['ban', '관리']] },   // 베타: 접속 통계 (js/adminlog.js)
   { id: 'test', get hidden() { try { return localStorage.getItem('lm27.adminStats') !== '1'; } catch (e: any) { return true; } }, label: '테스트', icon: 'career', tabs: [['main', '테스트']] },   // APK 자동 업로드 확인용 — 지우지 않는다 (관리자 메뉴가 보이는 기기에서만)
 ];
+if (legacyYear()) NAV.forEach((m) => (m.tabs as unknown[][]).forEach((t) => { if (t[3]) t[3] = (t[3] as string[][]).filter((g) => g[0] !== 'match-swiss'); }));   // 레거시(2022): 스위스 방식이 없던 때
 // 메뉴에서 뺀 화면 → 갈 곳
 const NAV_GONE: Dict = { 'match-champions': 'match-meta', 'recruit-reports': 'recruit-shortlist', 'recruit-assignments': 'recruit-shortlist', 'portal-opponent-report': 'match-opponent', 'career-settings': 'settings-save', 'settings-play': 'career-record', 'career-play': 'career-record', 'career-updates': 'career-profile', 'training-personal': 'training-individual' };
 const NAV_ICON: Dict = {
@@ -682,7 +684,7 @@ const G: Dict = {
   // 경기 단계 이름 (일정 데이터는 영어): Week 3 → 3주 차, Playoffs Round 1 → 플레이오프 1라운드
   tab(t: any) {
     if (!t) return '';
-    const R = [[/^Week (\d+)$/, '$1주 차'], [/^Group Stage Day (\d+)$/, '그룹 $1일 차'], [/^Groups Day (\d+)$/, '그룹 $1일 차'], [/^Group Stage$/, '그룹 스테이지'], [/^Playoffs Round (\d+)$/, '플레이오프 $1라운드'], [/^Bracket Round (\d+)$/, '토너먼트 $1라운드'], [/^Swiss Round (\d+)$/, '스위스 스테이지 $1라운드'], [/^Play-In Round (\d+)$/, '플레이-인 $1라운드'], [/^Play-In Day (\d+)$/, '플레이-인 $1일 차'], [/^Play-In$/, '플레이-인'], [/^Round (\d+)$/, '$1라운드'], [/^Quarterfinals$/, '8강'], [/^Semifinals$/, '4강'], [/^Finals$/, '결승'], [/^Third-Place Match$/, '3·4위전'], [/^Tiebreakers$/, '순위 결정전'], [/^Last Chance$/, '최종 선발전'], [/^Knight's Road$/, '나이츠 로드']];
+    const R = [[/^Week (\d+)$/, '$1주 차'], [/^Group Stage Day (\d+)$/, '그룹 $1일 차'], [/^(?:Groups )?Day (\d+)$/, '그룹 $1일 차'], [/^Rumble Day (\d+)$/, '럼블 $1일 차'], [/^Group Stage$/, '그룹 스테이지'], [/^Playoffs Round (\d+)$/, '플레이오프 $1라운드'], [/^Bracket Round (\d+)$/, '토너먼트 $1라운드'], [/^Swiss Round (\d+)$/, '스위스 스테이지 $1라운드'], [/^Play-In Round (\d+)$/, '플레이-인 $1라운드'], [/^Play-In Day (\d+)$/, '플레이-인 $1일 차'], [/^Play-In$/, '플레이-인'], [/^Round (\d+)$/, '$1라운드'], [/^Quarterfinals$/, '8강'], [/^Semifinals$/, '4강'], [/^Finals$/, '결승'], [/^Third-Place Match$/, '3·4위전'], [/^Tiebreakers$/, '순위 결정전'], [/^Last Chance$/, '최종 선발전'], [/^Knight's Road$/, '나이츠 로드']];
     for (const [re, to] of R) if ((re! as any).test(t)) return t.replace(re, to);
     return t;
   },
