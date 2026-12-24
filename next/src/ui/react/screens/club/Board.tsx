@@ -27,7 +27,7 @@ function Contract() {
   const { App, Board, BoardMeet, Fin, Router } = useGame(), c = Board.contract(), go = () => Router.go('club-meeting'), st = BoardMeet.st();
   if (!c) return null;
   if (BoardMeet.pending()) return <div className="card bm-banner on"><div><b>{BoardMeet.CALL}</b><span>{BoardMeet.why()}</span></div><button className="btn-primary" onClick={go}>회의실로</button></div>;
-  const text = (c.goal ? `목표 ${c.goal.text} (리그 ${c.goal.rank}위 안)` : '') + (c.budget ? ` · 영입 예산 ${Fin.money(c.budget.transfer)}` : '') + (c.leaving ? ' · 재계약 거절함' : c.renewed ? ' · 재계약 완료' : '');
+  const text = (c.goal ? `목표 ${c.goal.text} (리그 ${c.goal.rank}위${c.goal.rank > 1 ? ' 안' : ''})` : '') + (c.budget ? ` · 영입 예산 ${Fin.money(c.budget.transfer)}` : '') + (c.leaving ? ' · 재계약 거절함' : c.renewed ? ' · 재계약 완료' : '');
   return <div className="card bm-banner"><div><b>{'감독 계약 ' + (c.to ? dots(c.to) + '까지' : '')}</b><span>{text}</span></div>{st && st.team === App.state.teamId && <button className="btn-ghost" onClick={go}>지난 회의 기록</button>}</div>;
 }
 
@@ -72,7 +72,7 @@ export function MeetingRoom({ meet }: { meet: Game }) {
 function Terms({ meet, t }: { meet: Game; t: Game }) {
   const D = meet.st(), d = D.deal, money = meet.money.bind(meet), end = +useGame().Board.contract().to.slice(0, 4);
   const B = D.kind === 'first' && meet.budgets(t);
-  const goal: [string, string, string, string[]] = ['goal', D.kind === 'renew' ? '다음 시즌 목표' : '시즌 목표', d.goalText, [`리그 ${d.rank}위 안`]];
+  const goal: [string, string, string, string[]] = ['goal', D.kind === 'renew' ? '다음 시즌 목표' : '시즌 목표', d.goalText, [`리그 ${d.rank}위${d.rank > 1 ? ' 안' : ''}`]];
   const terms: [string, string, string, string[]][] = D.kind === 'season' ? [goal] : D.kind === 'renew' ? [goal, ['transfer', '영입 예산', money(d.transfer), []], ['renew', '재계약 기간', `${d.years}년 · ${end + d.years}.11.30까지`, []]]
     : [goal, ['budget', '총예산', money(B.total), [`연봉 ${money(B.wage)} · 영입 ${money(B.transfer)}`]], ['years', '계약 기간', d.years + '년', d.years === 1 ? ['결과를 보고 결정'] : []]];
   return <>{terms.map(([k, label, text, notes]) => { const [cls, state] = D.agreed[k] || (k === 'budget' && D.agreed.transfer) ? ['ok', '합의'] : D.agenda.indexOf(k) === D.step ? ['now', '논의 중'] : ['', '대기']; return (

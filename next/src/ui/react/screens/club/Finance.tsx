@@ -17,7 +17,7 @@ export function FinancePage({ club }: { club: Game }) {
           <p>{'연 예상 수지 '}<b className={net < 0 ? 'neg' : 'pos'}>{minus(net, short(Math.abs(net)))}</b>{d.redMonths > 0 && <>{' · '}<em className="neg">{`적자 ${d.redMonths}개월째`}</em></>}</p></div>
         <div className="card fn2-kpi"><small>선수 연봉 예산</small><b>{short(wage) + ' '}<i>{'/ ' + short(wageLim)}</i></b><Gauge value={wage} max={wageLim} warn={wage > wageLim} /><p>{wage > wageLim ? `예산보다 ${short(wage - wageLim)} 많습니다` : `여유 ${short(wageLim - wage)}`}{d.ending > 0 && <>{' '}<small className="cr-dim">{`· 오늘 계약이 끝나는 ${d.ending}명 제외`}</small></>}</p></div>
         <div className="card fn2-kpi"><small>{'이번 시즌 영입 예산 '}<span>바이아웃 · 이적</span></small>{transfer ? <><b>{short(Math.max(0, transfer.left)) + ' '}<i>{'남음 / ' + short(transfer.total)}</i></b><Gauge value={transfer.total - Math.max(0, transfer.left)} max={transfer.total} warn={transfer.left < 0} /><p>스토브리그마다 이사회가 새로 정합니다</p></> : <><b>-</b><p>이사회 미팅 뒤 정해집니다</p></>}</div>
-        <div className="card fn2-kpi"><small>감독 계약 · 시즌 목표</small><b>{c && c.to ? dots(c.to) : '-'}<i>까지</i></b><p>{c && c.goal ? `${c.goal.text} (리그 ${c.goal.rank}위 안)` : '목표 미정'}</p><p>{'이사회 신뢰 '}<b>{d.trust}</b></p></div>
+        <div className="card fn2-kpi"><small>감독 계약 · 시즌 목표</small><b>{c && c.to ? dots(c.to) : '-'}<i>까지</i></b><p>{c && c.goal ? `${c.goal.text} (리그 ${c.goal.rank}위${c.goal.rank > 1 ? ' 안' : ''})` : '목표 미정'}</p><p>{'이사회 신뢰 '}<b>{d.trust}</b></p></div>
       </div>
       <div className="fn2-mid">
         <div className="card fn2-split">

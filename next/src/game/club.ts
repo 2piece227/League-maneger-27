@@ -325,7 +325,7 @@ export const Board: Dict = {
     won.forEach(([id]) => { ($.App.state.boardSeen ||= {})[id] = 1; });
     $.World.apply({ board: d + won.length * 10 }, {});
     const r = $.World.rel().board;
-    if (r <= 12 && n >= 6) { this.fire(today, `${cur.name} ${rank}위. 구단이 기대한 성적(${exp}위 안)과 너무 멉니다. 이사회는 오늘부로 감독님과의 계약을 해지하기로 했습니다.`); return; }
+    if (r <= 12 && n >= 6) { this.fire(today, `${cur.name} ${rank}위. 구단이 기대한 성적(${exp}위${exp > 1 ? ' 안' : ''})과 너무 멉니다. 이사회는 오늘부로 감독님과의 계약을 해지하기로 했습니다.`); return; }
     if (r <= 25 && $.Engine.once('boardWarn:' + today.slice(0, 7))) $.Inbox.push({ from: board, subject: '이사회 경고', priority: 'urgent', body: `지금 성적(${rank}위)으로는 이사회의 인내심이 오래가지 않습니다. 반등이 필요합니다.` });
     if (r >= 85 && $.Engine.once('earlyExt:' + $.Schedule.season())) $.Inbox.push({ from: board, subject: '조기 재계약 제안', priority: 'todo',
       body: `이사회가 감독님의 성과에 매우 만족하고 있습니다. 계약 기간이 남아 있지만, 지금 2년 연장 계약을 맺고 싶어 합니다.`,
@@ -471,7 +471,7 @@ export const BoardMeet: Dict = {
     const D = this.st(), d = D.deal, t = $.Roster.team(), k = this.item();
     const pay = Club.payroll(t);
     const L: Dict = {
-      goal: `먼저 시즌 목표입니다. ${D.kind === 'renew' ? '다음' : '이번'} 시즌 이사회의 기대는 <b>${d.goalText}</b>, 리그 <b>${d.rank}위 안</b>입니다.`,
+      goal: `먼저 시즌 목표입니다. ${D.kind === 'renew' ? '다음' : '이번'} 시즌 이사회의 기대는 <b>${d.goalText}</b>, 리그 <b>${d.rank}위${d.rank > 1 ? ' 안' : ''}</b>입니다.`,
       budget: `이번 시즌 예산은 모두 합쳐 <b>${D.kind === 'first' ? this.money(this.budgets(t).total) : ''}</b>입니다. 선수 연봉과 영입(바이아웃 · 이적료)에 어떻게 나눠 쓸지는 감독님이 정해 주십시오. 지금 선수단 연봉은 ${this.money(pay)}입니다.`,
       transfer: `영입 예산은 <b>${this.money(d.transfer)}</b>입니다. 바이아웃과 이적료가 여기서 나가고, 스토브리그마다 새로 정합니다.`,
       years: d.years === 1 ? `계약 기간은 <b>1년</b>입니다. 첫 시즌 결과를 보고 다음을 이야기하죠.` : `계약 기간은 <b>${d.years}년</b>을 제안합니다.`,
@@ -486,8 +486,8 @@ export const BoardMeet: Dict = {
     const O: Dict = {
       goal: [
         { label: '그 목표에 맞추겠습니다', fn: () => ({ reply: '좋습니다. 그 정도면 이사진도 만족할 겁니다.' }) },
-        d.rank > 1 && { label: `더 높게 잡겠습니다 — 리그 ${d.rank - 1}위 안`, sub: '이사회 신뢰 ↑, 기대도 ↑', fn: () => { d.rank--; d.goalText = this.rankText(d.rank); return { reply: '자신감이 마음에 드는군요. 그 약속, 이사회 기록에 남겨 두겠습니다.', mood: 4 }; } },
-        d.rank < Math.min(8, ((T.goal || {}).rank || d.rank) + 2) && { label: `목표를 낮춰 주십시오 — 리그 ${d.rank + 1}위 안`   /* 처음 기대보다 2단계까지 · 8위 안까지만 (예전에는 10위 = 꼴찌까지 받아들였다 — 베타 제보) */, sub: '거절되면 신뢰 ↓', fn: () => this.r('goal') < chance(.3 + T.d / 50, .1, .7)
+        d.rank > 1 && { label: `더 높게 잡겠습니다 — 리그 ${d.rank - 1}위${d.rank - 1 > 1 ? ' 안' : ''}`, sub: '이사회 신뢰 ↑, 기대도 ↑', fn: () => { d.rank--; d.goalText = this.rankText(d.rank); return { reply: '자신감이 마음에 드는군요. 그 약속, 이사회 기록에 남겨 두겠습니다.', mood: 4 }; } },
+        d.rank < Math.min(8, ((T.goal || {}).rank || d.rank) + 2) && { label: `목표를 낮춰 주십시오 — 리그 ${d.rank + 1}위${d.rank + 1 > 1 ? ' 안' : ''}`   /* 처음 기대보다 2단계까지 · 8위 안까지만 (예전에는 10위 = 꼴찌까지 받아들였다 — 베타 제보) */, sub: '거절되면 신뢰 ↓', fn: () => this.r('goal') < chance(.3 + T.d / 50, .1, .7)
           ? (d.rank++, d.goalText = this.rankText(d.rank), { reply: '…현실적인 판단일 수도 있겠죠. 이번만 받아들이겠습니다.', mood: -2 })
           : { reply: `그건 어렵습니다. ${t.short}의 위상을 생각해 주십시오. 목표는 그대로 가겠습니다.`, mood: -4 } },
         D.kind === 'renew' && { label: '이 조건으로는 합의할 수 없습니다', sub: '협상 결렬 — 만료 5일 전에 다시 회의', fn: () => ({ reply: '…알겠습니다. 오늘은 여기까지 하죠. 만료 전에 다시 이야기하겠습니다.', mood: -2, broke: true }) },
@@ -499,13 +499,13 @@ export const BoardMeet: Dict = {
           ? (d.wageMul = 1.1, { reply: `선수단 경쟁력이 중요하다는 데는 동의합니다. 총예산을 <b>${this.money(this.budgets(t).total)}</b>까지 늘리겠습니다. 대신 결과로 보여 주십시오.`, mood: -1, stay: true })
           : { reply: $.Fin.bal(t) < 0 ? '지금 구단 재정으로는 불가능합니다. 적자를 먼저 줄여야 합니다.' : '올해는 그 이상은 어렵습니다. 제시한 예산 안에서 나눠 주십시오.', mood: -3, stay: true }; } },
         !(D.asked || {}).goal && { label: '목표를 높일 테니 더 투자해 주십시오', sub: '받아들여지면 목표도 한 단계 ↑', fn: () => { (D.asked ||= {}).goal = 1; return this.r('tr') < .5
-          ? (d.transfer = Math.round(d.transfer * 1.3), d.budgetMul = 1.3, d.rank = Math.max(1, d.rank - 1), d.goalText = this.rankText(d.rank), { reply: `총예산을 <b>${this.money(this.budgets(t).total)}</b>까지 늘리겠습니다. 대신 목표를 리그 ${d.rank}위 안으로 올리죠. 투자한 만큼 기대하겠습니다.`, stay: true })
+          ? (d.transfer = Math.round(d.transfer * 1.3), d.budgetMul = 1.3, d.rank = Math.max(1, d.rank - 1), d.goalText = this.rankText(d.rank), { reply: `총예산을 <b>${this.money(this.budgets(t).total)}</b>까지 늘리겠습니다. 대신 목표를 리그 ${d.rank}위${d.rank > 1 ? ' 안' : ''}으로 올리죠. 투자한 만큼 기대하겠습니다.`, stay: true })
           : { reply: '지금 예산이 이사회가 쓸 수 있는 최대치입니다. 시즌을 보고 다시 이야기하죠.', mood: -2, stay: true }; } },
       ],
       transfer: [
         { label: '충분합니다', fn: () => ({ reply: '좋습니다. 영입은 감독님 판단을 존중하겠습니다.' }) },
         { label: '영입 예산을 더 주십시오', sub: '받아들여지면 목표도 한 단계 ↑', fn: () => this.r('tr') < .5
-          ? (d.transfer = Math.round(d.transfer * 1.3), d.budgetMul = 1.3, d.rank = Math.max(1, d.rank - 1), d.goalText = this.rankText(d.rank), { reply: `${this.money(d.transfer)}까지 늘리겠습니다. 대신 목표를 리그 ${d.rank}위 안으로 올리죠. 투자한 만큼 기대하겠습니다.` })
+          ? (d.transfer = Math.round(d.transfer * 1.3), d.budgetMul = 1.3, d.rank = Math.max(1, d.rank - 1), d.goalText = this.rankText(d.rank), { reply: `${this.money(d.transfer)}까지 늘리겠습니다. 대신 목표를 리그 ${d.rank}위${d.rank > 1 ? ' 안' : ''}으로 올리죠. 투자한 만큼 기대하겠습니다.` })
           : { reply: '지금 예산이 이사회가 쓸 수 있는 최대치입니다. 시즌을 보고 다시 이야기하죠.', mood: -2 } },
         D.kind === 'renew' && { label: '이 조건으로는 합의할 수 없습니다', sub: '협상 결렬 — 만료 5일 전에 다시 회의', fn: () => ({ reply: '…알겠습니다. 오늘은 여기까지 하죠. 만료 전에 다시 이야기하겠습니다.', mood: -2, broke: true }) },
       ],
@@ -547,7 +547,7 @@ export const BoardMeet: Dict = {
     if (D.kind === 'season') {
       c.goal = { rank: d.rank, text: d.goalText }; c.goalY = D.goalY;
       $.World.apply({ board: D.mood }, {}); D.done = true; D.signed = from;
-      this.finale('시즌 목표 확정', `${d.goalText} · 리그 ${d.rank}위 안`); return;
+      this.finale('시즌 목표 확정', `${d.goalText} · 리그 ${d.rank}위${d.rank > 1 ? ' 안' : ''}`); return;
     }
     if (D.kind === 'renew') {
       c.goalY = Math.max(c.goalY || 0, +c.to.slice(0, 4) + 1);   // 재계약 회의에서 정한 목표 = 다음 시즌 목표 → 그 시즌 스토브리그 목표 회의는 열지 않는다
@@ -562,7 +562,7 @@ export const BoardMeet: Dict = {
     }
     $.World.apply({ board: D.mood }, {});
     D.done = true; D.signed = from;
-    this.finale(D.kind === 'renew' ? `${d.years}년 재계약` : D.legacy ? '계약 조건 정리' : '감독 계약 체결', D.kind === 'renew' ? `새 계약은 ${$.Fmt.dayLabel(c.to)}까지 · 목표 리그 ${d.rank}위 안 · 영입 예산 ${this.money(d.transfer)}` : `${$.Fmt.dayLabel(c.to)}까지 · 목표 리그 ${d.rank}위 안 · 연봉 ${this.money(B.wage)} · 영입 ${this.money(B.transfer)}`);
+    this.finale(D.kind === 'renew' ? `${d.years}년 재계약` : D.legacy ? '계약 조건 정리' : '감독 계약 체결', D.kind === 'renew' ? `새 계약은 ${$.Fmt.dayLabel(c.to)}까지 · 목표 리그 ${d.rank}위${d.rank > 1 ? ' 안' : ''} · 영입 예산 ${this.money(d.transfer)}` : `${$.Fmt.dayLabel(c.to)}까지 · 목표 리그 ${d.rank}위${d.rank > 1 ? ' 안' : ''} · 연봉 ${this.money(B.wage)} · 영입 ${this.money(B.transfer)}`);
   },
   // 협상 결렬: 첫 회의(만료 30일 전)면 만료 5일 전에 다시 회의, 두 번째면 만료일에 원래 규칙(신뢰 50 미만 경질 · 아니면 1년 자동 연장)
   breakoff() {
@@ -864,7 +864,7 @@ $.Engine.ACTS.mgrSign = (m: any, ask: any) => {
   const c = Board.contract(), T = c.offer || Board.terms($.Roster.team()), r = $.G.rand(($.App.state.seed || '') + c.team + $.Clock.today(), 'mgrAsk');
   let years = T.years, transfer = T.transfer, goal = T.goal, note = '';
   if (ask === 'years') { if (r < Math.max(.1, Math.min(.8, .35 + T.d / 40))) { years++; note = `이사회가 ${years}년 계약을 받아들였습니다.`; } else { $.World.apply({ board: -3 }, {}); note = `이사회가 기간 연장은 어렵다고 했습니다. ${years}년 계약으로 서명합니다.`; } }
-  if (ask === 'budget') { if (r < .5) { transfer = Math.round(transfer * 1.3); goal = { ...goal, rank: Math.max(1, goal.rank - 1) }; c.budgetMul = 1.3; note = `영입 예산을 ${$.Player.money(transfer)} 원으로 늘리는 대신, 목표를 리그 ${goal.rank}위 안으로 올렸습니다.`; } else { $.World.apply({ board: -2 }, {}); note = '이사회가 예산 증액은 어렵다고 했습니다. 제시한 예산으로 시작합니다.'; } }
+  if (ask === 'budget') { if (r < .5) { transfer = Math.round(transfer * 1.3); goal = { ...goal, rank: Math.max(1, goal.rank - 1) }; c.budgetMul = 1.3; note = `영입 예산을 ${$.Player.money(transfer)} 원으로 늘리는 대신, 목표를 리그 ${goal.rank}위${goal.rank > 1 ? ' 안' : ''}으로 올렸습니다.`; } else { $.World.apply({ board: -2 }, {}); note = '이사회가 예산 증액은 어렵다고 했습니다. 제시한 예산으로 시작합니다.'; } }
   const from = $.Clock.today(), Y = $.Clock.year(from) + (from.slice(5) >= '11-01' ? 0 : -1) + years;
   Object.assign(c, { from, to: `${Y}-11-30`, years, goal, budget: { wage: T.wage, transfer }, spent: 0, signed: from });
   if (note) m.choices.find((x: any) => x.arg === ask).reply = note;
