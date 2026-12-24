@@ -426,3 +426,8 @@
 .d2 .d2-note { padding-right: 46px; }   /* 오른쪽 아래 음악 단추 자리 */
 .t3-detail summary::marker { font-size: 12px; }
 @media (max-width: 1400px) and (min-width: 621px) { .d2-col { padding: 8px 12px; gap: 3px; } }
+/* 가로로 눕힌 휴대폰 · 낮은 창: 구역이 겹치지 않게 내용 높이만큼 늘리고, 경기 시작 단추는 늘 보이게 */
+@media (min-width: 601px) and (max-width: 1100px) and (max-height: 700px) {
+  .d2.d3 { grid-template-rows: 56px max-content 52px; }
+  .d3 .t3-foot { position: sticky; bottom: 0; z-index: 5; }
+}

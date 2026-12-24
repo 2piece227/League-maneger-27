@@ -303,3 +303,17 @@ body:has(.lv4) .mu:hover { opacity: 1; }
   .lv4 .lv-past p { margin: 0; padding: 4px 0; font-size: 12px; line-height: 1.4; color: #8d97b3; border-top: 1px solid rgba(255, 255, 255, .06); }
   .lv4 .lv-past p:first-child { border-top: 0; }
 }
+/* 가로로 눕힌 휴대폰: 선수 다섯 명이 아래 정보판에 가리지 않게 줄 높이를 줄인다 */
+@media (min-width: 601px) and (max-height: 480px) {
+  .lv4 { --bh: 100px; }
+  .lv4 .lv-side { top: 74px; bottom: calc(var(--bh) + 2px); gap: 2px; }
+  .lv4 .lv-pc { padding: 1px 5px 2px; gap: 1px; }
+  .lv4 .lv-pc .nm { font-size: 9.5px; line-height: 1.05; }
+  .lv4 .lv-pc .pic .sq-ic { width: 20px; height: 20px; }
+  .lv4 .lv-pc .ss { flex-direction: row; }
+  .lv4 .lv-side.r .lv-pc .ss { flex-direction: row-reverse; }
+  .lv4 .lv-pc .ss { gap: 4px; }
+  .lv4 .lv-pc .ss img { width: 14px; height: 14px; }
+  .lv4 .lv-pc .ss b { font-size: 7.5px; letter-spacing: -.03em; }
+  .lv4 .lv-pc .bar { height: 4px; } .lv4 .lv-pc .bar.mp { height: 2px; }
+}
