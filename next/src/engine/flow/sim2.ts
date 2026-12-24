@@ -376,7 +376,7 @@ export const sim2Part: any = (env: Dict) => {
       if (!p.tr4 || p.tr4T !== g.t) { p.tr4 = [[i / 4, [...p.pos], p.hp]]; p.tr4T = g.t; p.deadF = 0; }
       m.n = i + 1;
       if ((p.cc || 0) > g.tt || (p.castUntil || 0) > g.tt || p.chan) return;
-      const D = Sim.dist, chasing = f.chase && g.t - f.chase <= (Sim.V35 ? this.CH35 : this.CH3).dur, foes = [...f.mem].filter((q: MatchPlayer) => q.side !== p.side && !q.dead && (q.fled !== f.id || chasing));   // 도망간 적은 추격 판단이 섰을 때만 쫓는다 (진형 · form과 같게)
+      const D = Sim.dist, chasing = f.chase && g.t - f.chase <= (Sim.V35 ? this.CH35 : this.CH3).dur, foes = [...f.mem].filter((q: MatchPlayer) => q.side !== p.side && !q.dead && (q.fled !== f.id || chasing || this.prey35(g, f, p, q)));   // 도망간 적은 추격 판단이 섰을 때만 쫓는다 (진형 · form과 같게)
       let to = m.to;
       if (p.fled !== f.id && !(p.flank === f.id && g.t - f.t0 < 3)) {
         const tg = [p.kind === 'dive' ? p.dt : null, p.hitTo, p.ft].find((q: MatchPlayer) => q && foes.includes(q)) || foes.sort((a: MatchPlayer, b: MatchPlayer) => D(a.pos, p.pos) - D(b.pos, p.pos))[0];
@@ -421,7 +421,7 @@ export const sim2Part: any = (env: Dict) => {
       const tg = g.side[a.side]!.ins.target, carry = (q: MatchPlayer) => q.role === 'BOT' || q.role === 'MID', tf = this.A(a, 'teamfight');
       const near = (q: MatchPlayer) => Math.max(0, (reach - D(q.pos, a.pos)) / reach);
       const kf = (q: MatchPlayer) => a.kind === 'tank' ? .5 + near(q) * 1.5 : a.kind === 'bruiser' ? .8 + near(q) * .7 : a.kind === 'dive' ? (this.isCarry(q) || q.kind === 'ench' ? 1.7 : .7) : a.kind === 'adc' ? .7 + near(q) : 1;
-      const w = (q: MatchPlayer) => (1.4 - q.hp) * Sim.KIND[q.kind].take * kf(q) * (q.fled ? .6 : 1) * (q === a.hitTo ? 1.25 : 1)
+      const w = (q: MatchPlayer) => (1.4 - q.hp) * Sim.KIND[q.kind].take * kf(q) * (q.fled ? (this.prey35(g, f, a, q) ? 1.2 : .6) : 1) * (q === a.hitTo ? 1.25 : 1)
         * (tg === 'carry' ? (carry(q) ? 1.6 : .75) : tg === 'front' ? (carry(q) ? .8 : 1.25) + near(q) * .5 : 1) * (1 + tf * (this.isCarry(q) ? .25 : -.1));
       return L.sort((x: MatchPlayer, y: MatchPlayer) => w(y) - w(x))[0];
     },
@@ -531,22 +531,31 @@ export const sim2Part: any = (env: Dict) => {
     // v3.5 한타(14분부터 7명 이상): 조금 밀린다고 바로 흩어지지 않는다. 예전에는 4대4 이상의 66%에서 한쪽이 10초 안팎, 1킬쯤에 빠졌다 (5킬 이상 한타 경기당 .6번, LCK 1.7번)
     TF25: { t: 3, pw: .25, hp: .4, out: 2 },   // 25분부터는 질 싸움에서 더 일찍 빠진다 (뒤쪽 큰 싸움이 LCK보다 길고 많이 죽었다)
     TF35: { n: 7, from: 14, t: 6, pw: .08, hp: .2, out: 3, max: 45 },   // max: 한타가 이어지는 최대 시간 (보통 싸움은 25초)
+    // v3.5 작은 싸움 (14분부터 6명 이하): 시작하자마자 승률만 보고 돌아서지 않는다. 예전에는 4~6명 싸움의 절반 이상이 킬 없이 6초 만에 흩어졌다
+    //   t · pw · out: 위 TF35와 같다 · full · stay: 체력이 이보다 많은 선수는 팀이 빠질 때도 stay 확률로 남는다 (둘 이상 적으면 그대로 빠진다)
+    SM35: { t: 4, pw: .14, hp: .3, out: 2, full: .6, stay: .5 },
+    PREY35: { hp: .35, reach: 3 },   // 아직 싸움이 이어지는 중에도, 바로 앞에서 빠지는 체력 낮은 적은 마무리하러 간다 (지고 있지 않을 때)
+    prey35(g: Game, f: Fight, p: MatchPlayer, q: MatchPlayer) {
+      const P = this.PREY35; if (!Sim.V35 || !P || Sim.min(g) < 14 || q.hp >= P.hp || q.recall || p.hp < .35 || (p.side === 'B' ? f.pB ?? .5 : 1 - (f.pB ?? .5)) < .5) return false;
+      return Sim.dist(q.pos, p.pos) <= p.rng + P.reach && Rift.los(p.pos, q.pos) && ((p.dive || 0) > g.t || !Sim.danger(g, p.side, q.pos, .6));
+    },
     retreat(g: Game, f: Fight) {
       const live = [...f.mem].filter((p: MatchPlayer) => !p.dead && !p.fled), B = live.filter((p: MatchPlayer) => p.side === 'B'), R = live.filter((p: MatchPlayer) => p.side === 'R');
       if (!B.length || !R.length) return;
-      const pB = this.pWin(g, B, R), go = new Set<any>(), T = Sim.V35 && Sim.min(g) >= this.TF35.from && f.mem.size >= this.TF35.n ? (Sim.min(g) >= 25 ? this.TF25 : this.TF35) : null;
+      const pB = this.pWin(g, B, R), go = new Set<any>(), T = Sim.V35 && Sim.min(g) >= this.TF35.from && f.mem.size >= this.TF35.n ? (Sim.min(g) >= 25 ? this.TF25 : this.TF35) : null, small = Sim.V35 && !T && Sim.min(g) >= this.TF35.from ? this.SM35 : null, Q = T || small;
+      f.pB = pB;
       // v3: 거의 죽은 적을 칠 수 있고 나는 한 대 더 버틸 수 있으면 마무리하고 빠진다 (한 틱 남은 적을 두고 돌아서던 것)
       const fin = (q: MatchPlayer, foes: MatchPlayer[]) => this.FIN3 && !(!((q.dive || 0) > g.t) && Sim.danger(g, q.side, q.pos, .6)) && q.hp > this.incoming(g, q, foes) * this.FIN3[0] && foes.some((e: MatchPlayer) => { const d = Sim.dist(e.pos, q.pos), reach = q.rng < 5 ? q.rng + 1.2 : q.rng + .3; if (d > reach + 1 || !Rift.los(q.pos, e.pos)) return false; const A = this.autoRaw(q, e); return !!A && this.frac(q, e, A) * this.mul(g, q, e) * this.FIN3[1] >= e.hp + (e.sh && e.sh.until > g.t ? e.sh.v : 0); });
       for (const [k, us, foes, pw] of [['B', B, R, pB], ['R', R, B, 1 - pB]]) {
         const ag = (({ safe: .06, norm: 0, aggr: -.06 }) as Dict)[g.side[k]!.ins.aggr] || 0;
         const home = ['top', 'mid', 'bot'].some((l) => { const st = Sim.structOf(g, k, l); return /nexus|inhib/.test(st.kind) && Sim.dist(st.pos, f.at) < 18; });
-        if (g.t - f.t0 >= (T ? T.t : 2) && pw < (T ? T.pw : .2) + ag && !home) { us.forEach((q: MatchPlayer) => { if (!fin(q, foes) && g.r() < .75 + this.A(q, 'composure') * .15) go.add(q); }); continue; }
+        if (g.t - f.t0 >= (Q ? Q.t : 2) && pw < (Q ? Q.pw : .2) + ag && !home) { us.forEach((q: MatchPlayer) => { if (small && q.hp > small.full && foes.length - us.length < 2 && g.r() < small.stay) return; if (!fin(q, foes) && g.r() < .75 + this.A(q, 'composure') * .15) go.add(q); }); continue; }
         us.forEach((q: MatchPlayer) => {
-          const inc = this.incoming(g, q, foes), thr = (T ? T.hp : Sim.V35 && Sim.min(g) < 14 ? this.RTE35 : Sim.min(g) < 10 ? .4 : .3) + ag - this.A(q, 'survival') * .05 + this.RT3;   // v3: 도망도 0.25초씩 걸어서 빠지므로(예전엔 1초어치를 한 번에) 조금 일찍 판단
+          const inc = this.incoming(g, q, foes), thr = (Q ? Q.hp : Sim.V35 && Sim.min(g) < 14 ? this.RTE35 : Sim.min(g) < 10 ? .4 : .3) + ag - this.A(q, 'survival') * .05 + this.RT3;   // v3: 도망도 0.25초씩 걸어서 빠지므로(예전엔 1초어치를 한 번에) 조금 일찍 판단
           if (q.hp < thr && (inc * 2 > q.hp || pw < .45) && !home && !fin(q, foes) && g.r() < .65 + this.A(q, 'survival') * .15 + this.A(q, 'composure') * .1) go.add(q);
         });
         // 둘 이상 잘렸고 숫자에서 밀리면 남은 팀원도 빠진다
-        const o = Sim.other(k); if (f.kills[o] >= (T ? T.out : 2) && us.length < foes.length && !home) us.forEach((q: MatchPlayer) => { if (!fin(q, foes) && g.r() < .75) go.add(q); });
+        const o = Sim.other(k); if (f.kills[o] >= (Q ? Q.out : 2) && us.length < foes.length && !home) us.forEach((q: MatchPlayer) => { if (!fin(q, foes) && g.r() < .75) go.add(q); });
       }
       go.forEach((p: MatchPlayer) => { p.fled = f.id; Sim.retreat(g, p, 18); });
     },
@@ -742,8 +751,8 @@ export const sim2Part: any = (env: Dict) => {
     },
     CONTACT_GO3: .78,
     EVEN35: .2,    // v3.5: EVEN3 대신 (14~25분 비슷한 힘끼리 붙을 확률)
-    GO35: .74,     // v3.5: CONTACT_GO3 대신 (.66이면 25분 뒤 흩어져 싸우는 킬이 많았다 — 드래곤 · 바론 팀 콜 뒤로 올렸다)
-    CATCH35: { b: .4, t: .35 },   // v3.5: CATCH3 대신
+    GO35: .8,     // v3.5: CONTACT_GO3 대신. 작은 싸움이 끝까지 이어지게 되면서(SM35) .74 → .8: 덜 자주 붙고, 붙으면 결판을 낸다 (킬 수는 그대로)
+    CATCH35: { b: .25, t: .2 },   // v3.5: CATCH3 대신
     KILL35: .5,   // v3.5: 빈사 상대를 봤을 때 잡으러 붙을 확률 추가
     EVEN3: 0,   // v3 14~25분: 비슷한 힘끼리 마주쳤을 때 붙을 확률
     CATCH3: { b: .24, t: .24 },   // v3 14분 이후: 밀리는 쪽이 빠지다 잡힐 확률 (기본 · 붙을 수단이 있을 때 추가). .06/.14는 14~25분 킬 6.3 (LCK 11) → 9.5   // v3: 마주쳤을 때 들어가는 기준 승률. .9는 거의 이길 때만 싸워 14~25분 킬이 LCK의 절반(5.1 vs 11.0) → 경기가 늘어졌다
