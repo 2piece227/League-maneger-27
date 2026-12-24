@@ -607,7 +607,7 @@ export const sim2Part: any = (env: Dict) => {
       const S = Sim;
       if (g.over || g.t < 100) return;
       const busy = new Set(); g.fights.forEach((f) => f.mem.forEach((p: MatchPlayer) => busy.add(p)));
-      const ok = (p: MatchPlayer) => !p.recall && !p.tpCh && !p.fled && !busy.has(p);
+      const ok = (p: MatchPlayer) => !p.recall && !p.tpCh && !p.fled && !busy.has(p) && !(m >= 14 && ['drag', 'baron'].some((o) => S.objTeam(g, p.side, o) && S.dist(p.pos, Rift.pos(S.PIT[o])) < 24));   // v3.5: 드래곤 · 바론 팀 콜 중에는 contact · 둥지 앞 한타가 맡는다
       if (m >= 8) g.pl.forEach((p: MatchPlayer) => { if (p.dead || !ok(p) || p.hold) return; const foes = S.near(g, S.other(p.side), p.pos, 13).filter((q: MatchPlayer) => this.known(g, p.side, q)); if (foes.length < 3) return; const mates = S.near(g, p.side, p.pos, 12); if (this.pWin(g, mates, foes) < .4 && !/nexus|inhib/.test(((S.threat(g, p.side) || {}).st || {}).kind || '')) S.retreat(g, p, 14); });
       if (S.OVL_ON !== false) { const O = (g.ovl ||= {}), now = {};
         S.alive(g, 'B').forEach((a: MatchPlayer) => { if (ok(a)) S.alive(g, 'R').forEach((b: MatchPlayer) => { if (!ok(b) || S.dist(a.pos, b.pos) > 1.6) return; const key = a.p.id + '|' + b.p.id; (now as Dict)[key] = (O[key] || 0) + 1;
@@ -739,7 +739,7 @@ export const sim2Part: any = (env: Dict) => {
     },
     CONTACT_GO3: .78,
     EVEN35: .2,    // v3.5: EVEN3 대신 (14~25분 비슷한 힘끼리 붙을 확률)
-    GO35: .66,     // v3.5: CONTACT_GO3 대신 (귀환 · 후퇴가 늘어 줄어든 킬을 되돌린다)
+    GO35: .74,     // v3.5: CONTACT_GO3 대신 (.66이면 25분 뒤 흩어져 싸우는 킬이 많았다 — 드래곤 · 바론 팀 콜 뒤로 올렸다)
     CATCH35: { b: .4, t: .35 },   // v3.5: CATCH3 대신
     KILL35: .5,   // v3.5: 빈사 상대를 봤을 때 잡으러 붙을 확률 추가
     EVEN3: 0,   // v3 14~25분: 비슷한 힘끼리 마주쳤을 때 붙을 확률
@@ -761,6 +761,9 @@ export const sim2Part: any = (env: Dict) => {
         if (S.dist(a.pos, v!.pos) <= v!.rng + .3) this.autoHit(g, v, a, null, .5, { floor: .4 });
         const at = [(a.pos[0] + v!.pos[0]) / 2, (a.pos[1] + v!.pos[1]) / 2];
         const A = S.near(g, a.side, at, 12).filter(free), Bv = S.near(g, v!.side, at, 12).filter(free);
+        // v3.5: 드래곤 · 바론 앞에 두 팀이 모였으면 한두 명씩 밀고 당기지 않는다. 셋 이상씩 붙었을 때 한타로 연다
+        const oc = m >= 14 && ['drag', 'baron'].find((o) => S.objTeam(g, a.side, o) && S.objTeam(g, v!.side, o) && S.dist(at, Rift.pos(S.PIT[o])) < 24);
+        if (oc && A.length >= 2 && Bv.length >= 2) { if (A.length >= 3 && Bv.length >= 3) S.fightAt(g, at, 18, { where: `${S.OBJ[oc]} 앞` }); continue; }
         const home = (k: string) => ['top', 'mid', 'bot'].some((l) => /nexus|inhib/.test(S.structOf(g, k, l).kind) && S.dist(S.structOf(g, k, l).pos, at) < 20);
         const eA = this.pWin(g, A, Bv.filter((q: MatchPlayer) => this.known(g, a.side, q))), eV = this.pWin(g, Bv, A.filter((q: MatchPlayer) => this.known(g, v!.side, q)));
         // 확실히 강한 쪽만 들어간다 (교전 성향 · 이니쉬 능력치). 비슷하면 약한 쪽이 거리를 벌린다 — 사거리 안에서 그냥 서 있지 않는다
@@ -833,6 +836,7 @@ export const sim2Part: any = (env: Dict) => {
       const us = S.alive(g, k), them = S.alive(g, o).length;
       if (s.close && (s.close.until <= g.t || us.length <= them)) s.close = null;
       if (s.close || 5 - them < E.dead || us.length < them + E.up || S.threat(g, k)) return;
+      if (S.objUp(g, 'baron') && S.LANES3.every((l: string) => S.structOf(g, o, l).kind === 'tower')) return;   // 억제기가 하나도 안 열렸고 바론이 있으면 끝내러 가지 않고 바론부터
       const c = this.cen(us), dep = (st: Front['st']) => st.kind === 'nexus' ? 6 : st.kind === 'nexusT' ? 5 : st.kind === 'inhib' ? 4 : st.i || 0;
       const lane = S.LANES3.map((l: string) => ({ lane: l, st: S.structOf(g, o, l) })).sort((a: Front, b: Front) => dep(b.st) - dep(a.st) || S.dist(a.st.pos, c) - S.dist(b.st.pos, c))[0].lane;
       s.close = { lane, until: g.t + E.dur }; s.push = { lane, until: g.t + E.dur };
@@ -963,6 +967,7 @@ export const sim2Part: any = (env: Dict) => {
         if (w && w.n > .5 && (!th || this.waveOk(g, p.side, w))) return this.waveSpot(g, p, w, wv.lane);
       }
       const amb = g.side[p.side]!.amb; if (amb && amb.id === p.p.id && amb.until > g.t && !Sim.threat(g, p.side)) return amb.at;
+      const oc = Sim.objCallSpot(g, p); if (oc) return oc;   // v3.5 드래곤 · 바론 팀 콜은 공성(push)보다 먼저
       return old(g, p, m);
     },
     // ---------- 다이브 ----------

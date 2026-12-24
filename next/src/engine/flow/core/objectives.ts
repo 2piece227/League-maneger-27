@@ -32,6 +32,7 @@ export const objectivesPart = (env: Dict) => {
       //   엔진 1.83개 · 바론 팀 승률 .69 · 22분에 골드 뒤진 팀이 먹기도 했다
       const up = deadO - deadK;
       const mine3 = lead > 7000 || (up >= 3 && lead > -3000) || (up >= 2 && m >= 22) || (m >= 24 && lead > 3000) || (m >= 27 && lead > 1500 && up >= 0) || (m >= 31 && lead > 0 && up >= 0) || (m >= 38 && up >= 1);
+      if (this.V35 && up >= 0 && ((m >= 23 && lead > 1500) || (m >= 26 && lead > 0) || m >= 32)) return true;   // v3.5: 팀 콜(objPlan)로 모여서 치므로 앞서기만 해도 건다 (LCK 첫 바론 중앙값 25분 · 경기당 1.3개)
       return mine3 || (contest && (lead > -2500 || up >= 1));
     },
     GRP3: { e: 3, m: 27, lead: 3000 },   // v3 모이기: 원딜 · 서폿이 라인을 떠나는 시간을 e분 당김 · m분이면(또는 골드 lead 차이) 미드도 모인다

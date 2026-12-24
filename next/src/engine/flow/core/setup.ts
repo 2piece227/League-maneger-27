@@ -90,7 +90,8 @@ export const setupPart = (env: Dict) => {
     // 오브젝트가 생기면 팀마다 준비되는 시각이 다르다 (시야 정리 · 라인 정리 · 귀환 타이밍). 생성 직후 바로 싸우지 않는다
     objGo(g: Game, ob: any) {
       if (!ob.at) return;
-      const d = () => Math.round(10 + g.r() * g.r() * 170);
+      const first = this.V35 && ob === (g.obj || {}).drag && ob.at <= 300;   // v3.5 첫 드래곤: 라인 주도권이 날 때까지 서두르지 않는다 (예전 중앙값 6:00 · LCK 7:25)
+      const d = () => first ? Math.round(20 + g.r() * 330) : Math.round(10 + g.r() * g.r() * 170);
       ob.go = { B: ob.at + d(), R: ob.at + d() };
     },
     // 밴픽 해설: 밴이 누구를 노렸나 · 시그니처 · 스왑 픽 · 메타 픽. 엔진이 아는 사실로만

@@ -194,7 +194,8 @@ export const wavesPart: any = (env: Dict) => {
         }); });
     },
     BARON_SIEGE3: 1.5,
-    CLOSE35: 6, LATE35: 1.7,   // v3.5: 앞선 팀이 25분부터 더 빨리 끝낸다 (경기 시간 38분 → 실제 LCK 32.6분 쪽으로)
+    BARON_SIEGE35: 2.5,   // v3.5: 바론 뒤 3분 동안 포탑 1.9개 → LCK 3.0개 쪽으로
+    CLOSE35: 6, LATE35: 2.2,   // v3.5: 앞선 팀이 25분부터 더 빨리 끝낸다 (경기 시간 38분 → 실제 LCK 32.6분 쪽으로)
     NEXUS3: 1.8,   // v3: 쌍둥이 포탑 · 넥서스 공성 배율. 1이면 한타 대승(상대 4명 이상 사망) 뒤 끝내는 비율 .42 · 50분 넘는 경기 10% → 1.8에서 .73 · 90% 44분 (LCK 40분)
     siegeTick(g: Game, m: number) {
       const busy = this.busySet(g), seen = new Set();
@@ -211,7 +212,7 @@ export const wavesPart: any = (env: Dict) => {
         const bare = bare0 && !forced;   // 탱킹 공성 중이면 미니언 없이도 제대로 친다
         // v3.5: 본진 건물 앞에 수비가 버티고 있으면 빨리 끝내기 배율(NEXUS3 · CLOSE35 · LATE35)을 수비 비율만큼 뺀다 — 다섯이 막고 있는데 넥서스가 몇 초 만에 녹던 것
         const hold = this.V35 && (st.kind !== 'tower' || st.i === 2) ? Math.min(1, this.alive(g, this.other(k)).filter((q: MatchPlayer) => !q.recall && !q.tpCh && !q.fled && this.dist(q.pos, st.pos) <= 12).length / atk.length) : 0, fast = (v: number) => 1 + (v - 1) * (1 - hold);
-        const dmg = atk.reduce((a: number, p: MatchPlayer) => a + this.ctOf(p, m) * (this.dist(p.pos, st.pos) <= 6.5 ? 1 : .5), 0) * (st.kind === 'nexus' ? 1.4 : 1) * fast(/nexus/.test(st.kind) ? this.NEXUS3 : 1) * (bare ? .4 : 1) * (this.buffed(g, k, st.pos) ? Math.max(this.gate(st, m), .8) * this.BARON_SIEGE3 : this.gate(st, m)) * this.TW_K * fast(1 + Math.max(0, Math.min(1, (this.lead(g, k) - 6000) / 8000)) * (this.V35 ? this.CLOSE35 : this.CLOSE)) * fast(this.V35 && m >= 25 ? this.LATE35 : 1);
+        const dmg = atk.reduce((a: number, p: MatchPlayer) => a + this.ctOf(p, m) * (this.dist(p.pos, st.pos) <= 6.5 ? 1 : .5), 0) * (st.kind === 'nexus' ? 1.4 : 1) * fast(/nexus/.test(st.kind) ? this.NEXUS3 : 1) * (bare ? .4 : 1) * (this.buffed(g, k, st.pos) ? Math.max(this.gate(st, m), .8) * (this.V35 ? this.BARON_SIEGE35 : this.BARON_SIEGE3) : this.gate(st, m)) * this.TW_K * fast(1 + Math.max(0, Math.min(1, (this.lead(g, k) - 6000) / 8000)) * (this.V35 ? this.CLOSE35 : this.CLOSE)) * fast(this.V35 && m >= 25 ? this.LATE35 : 1);
         // v3: 바론 버프를 든 공성은 시간 보정(G1 · G2)을 받지 않고 1.5배 — 바론을 잡고도 억제기를 못 깨 경기당 바론 1.9개 · 40분 넘는 경기가 많았다 (LCK 1.2개)
         // 공허 유충: 한 마리당 포탑 피해 +5% (최대 +15%), 전령: 잡은 뒤 처음 닿은 바깥 · 2차 포탑에 돌진 (포탑 체력 30%)
         const sd = g.side[k], grub = st.kind === 'tower' ? 1 + Math.min(3, sd!.grubs || 0) * .05 : 1;
