@@ -316,7 +316,7 @@ export const sim2Part: any = (env: Dict) => {
         const B = mem.filter((p: MatchPlayer) => p.side === 'B' && !p.fled), R = mem.filter((p: MatchPlayer) => p.side === 'R' && !p.fled);
         // 추격: 한쪽이 다 빠졌는데 체력이 바닥난 채 도망가는 상대가 가까우면 잠깐(5초) 쫓는다 — 쫓아가도 질 싸움이 아닐 때만
         let chase = null;
-        const CH = S.V35 ? this.CH35 : this.CH3;   // v3: 추격을 조금 더 길게 · 벽 뒤로 막 돌아간 상대도 (보이지 않아도 3칸 안이면)
+        const CH = S.V35 ? (S.min(g) < 14 ? this.CHE35 : this.CH35) : this.CH3;   // v3: 추격을 조금 더 길게 · 벽 뒤로 막 돌아간 상대도 (보이지 않아도 3칸 안이면)
         if ((!B.length || !R.length) && (B.length || R.length) && g.t - f.t0 <= CH.t0) {
           const k = B.length ? 'B' : 'R', hunters = (k === 'B' ? B : R).filter((p: MatchPlayer) => p.hp > .25);
           const prey = g.pl.filter((q: MatchPlayer) => q.side !== k && q.fled === f.id && !q.dead && !q.recall && q.hp < CH.hp && hunters.some((p: MatchPlayer) => S.dist(p.pos, q.pos) < p.rng + 6 && (Rift.los(p.pos, q.pos) || S.dist(p.pos, q.pos) < p.rng + CH.see) && ((p.dive || 0) > g.t || !S.danger(g, p.side, q.pos, .6))));   // v3: 포탑 아래로 도망간 적은 다이브 허가가 있을 때만
@@ -362,6 +362,8 @@ export const sim2Part: any = (env: Dict) => {
       c.hit.forEach((q: MatchPlayer) => { const d = CStats.skillDmg(a, c.key, q); if (d) this.deal(g, a, q, this.frac(a, q, d) / c.n * this.mul(g, a, q, true) * this.sx(a), c.f, { far: c.far, tag: 'skill:' + c.key }); });
       if (--c.left <= 0 || !c.hit.length) { a.chan = null; if (!c.hit.length) a.castUntil = Math.min(a.castUntil || 0, g.tt + this.DT); }
     },
+    RTE35: .15,   // v3.5: 14분 전 혼자 빠지는 체력 (.4면 체력 절반에서 돌아서 싸움이 안 났다)
+    CHE35: { t0: 35, hp: 1, see: 3, dur: 9 },   // v3.5 14분 전 추격: 갱 맞은 쪽은 2초 만에 돌아서는데 체력 45% 아래만 쫓아, 거의 다 멀쩡히 걸어 나갔다 (갱 킬 22~30%)
     CH35: { t0: 35, hp: .45, see: 3, dur: 9 },   // v3.5 추격
     CH3: { t0: 35, hp: .3, see: 3, dur: 5 },   // v3 추격: 싸움 시작 뒤 몇 초까지 · 상대 체력 · 벽 뒤 몇 칸 · 최대 몇 초
     FIN3: [1.5, 1],
@@ -527,11 +529,12 @@ export const sim2Part: any = (env: Dict) => {
     cede(g: Game, k: string, at: number[]) { for (const o of ['drag', 'grubs', 'herald', 'baron']) { const ob = g.obj[o]; if (Sim.objUp(g, o) || (ob.at && ob.at - g.t < 60)) if (Sim.dist(Rift.pos(Sim.PIT[o]), at) < 22) (ob.cede ||= {})[k] = g.t + 45; } },
     // 후퇴 (1초마다): 예측이 크게 밀리면 팀이 빠지고, 받는 피해로 곧 죽을 선수는 혼자라도 빠진다. 본진 안에서는 버틴다
     // v3.5 한타(14분부터 7명 이상): 조금 밀린다고 바로 흩어지지 않는다. 예전에는 4대4 이상의 66%에서 한쪽이 10초 안팎, 1킬쯤에 빠졌다 (5킬 이상 한타 경기당 .6번, LCK 1.7번)
+    TF25: { t: 3, pw: .25, hp: .4, out: 2 },   // 25분부터는 질 싸움에서 더 일찍 빠진다 (뒤쪽 큰 싸움이 LCK보다 길고 많이 죽었다)
     TF35: { n: 7, from: 14, t: 6, pw: .08, hp: .2, out: 3, max: 45 },   // max: 한타가 이어지는 최대 시간 (보통 싸움은 25초)
     retreat(g: Game, f: Fight) {
       const live = [...f.mem].filter((p: MatchPlayer) => !p.dead && !p.fled), B = live.filter((p: MatchPlayer) => p.side === 'B'), R = live.filter((p: MatchPlayer) => p.side === 'R');
       if (!B.length || !R.length) return;
-      const pB = this.pWin(g, B, R), go = new Set<any>(), T = Sim.V35 && Sim.min(g) >= this.TF35.from && f.mem.size >= this.TF35.n ? this.TF35 : null;
+      const pB = this.pWin(g, B, R), go = new Set<any>(), T = Sim.V35 && Sim.min(g) >= this.TF35.from && f.mem.size >= this.TF35.n ? (Sim.min(g) >= 25 ? this.TF25 : this.TF35) : null;
       // v3: 거의 죽은 적을 칠 수 있고 나는 한 대 더 버틸 수 있으면 마무리하고 빠진다 (한 틱 남은 적을 두고 돌아서던 것)
       const fin = (q: MatchPlayer, foes: MatchPlayer[]) => this.FIN3 && !(!((q.dive || 0) > g.t) && Sim.danger(g, q.side, q.pos, .6)) && q.hp > this.incoming(g, q, foes) * this.FIN3[0] && foes.some((e: MatchPlayer) => { const d = Sim.dist(e.pos, q.pos), reach = q.rng < 5 ? q.rng + 1.2 : q.rng + .3; if (d > reach + 1 || !Rift.los(q.pos, e.pos)) return false; const A = this.autoRaw(q, e); return !!A && this.frac(q, e, A) * this.mul(g, q, e) * this.FIN3[1] >= e.hp + (e.sh && e.sh.until > g.t ? e.sh.v : 0); });
       for (const [k, us, foes, pw] of [['B', B, R, pB], ['R', R, B, 1 - pB]]) {
@@ -539,7 +542,7 @@ export const sim2Part: any = (env: Dict) => {
         const home = ['top', 'mid', 'bot'].some((l) => { const st = Sim.structOf(g, k, l); return /nexus|inhib/.test(st.kind) && Sim.dist(st.pos, f.at) < 18; });
         if (g.t - f.t0 >= (T ? T.t : 2) && pw < (T ? T.pw : .2) + ag && !home) { us.forEach((q: MatchPlayer) => { if (!fin(q, foes) && g.r() < .75 + this.A(q, 'composure') * .15) go.add(q); }); continue; }
         us.forEach((q: MatchPlayer) => {
-          const inc = this.incoming(g, q, foes), thr = (T ? T.hp : Sim.min(g) < 10 ? .4 : .3) + ag - this.A(q, 'survival') * .05 + this.RT3;   // v3: 도망도 0.25초씩 걸어서 빠지므로(예전엔 1초어치를 한 번에) 조금 일찍 판단
+          const inc = this.incoming(g, q, foes), thr = (T ? T.hp : Sim.V35 && Sim.min(g) < 14 ? this.RTE35 : Sim.min(g) < 10 ? .4 : .3) + ag - this.A(q, 'survival') * .05 + this.RT3;   // v3: 도망도 0.25초씩 걸어서 빠지므로(예전엔 1초어치를 한 번에) 조금 일찍 판단
           if (q.hp < thr && (inc * 2 > q.hp || pw < .45) && !home && !fin(q, foes) && g.r() < .65 + this.A(q, 'survival') * .15 + this.A(q, 'composure') * .1) go.add(q);
         });
         // 둘 이상 잘렸고 숫자에서 밀리면 남은 팀원도 빠진다
@@ -649,7 +652,7 @@ export const sim2Part: any = (env: Dict) => {
       S.fightAt(g, at, 14, { where: home('B') || home('R') ? '본진' : S.distLane(at, lane) < 6 ? S.laneKo(lane) : '정글' });
     },
     // 라인전 교전 (10초마다): 맞상대끼리 — 예측이 크게 앞서거나 상대 체력이 낮으면 들어간다. 대부분은 견제(laneTick)로 끝난다
-    TRADE0: .018,
+    TRADE0: .018, BOT35: 2.5,   // v3.5: 바텀 교전 확률 배율 (LCK 14분 전 킬의 절반이 바텀)
     laning(g: Game, m: number) {
       const S = Sim;
       ['TOP', 'MID'].forEach((role) => {
@@ -665,7 +668,7 @@ export const sim2Part: any = (env: Dict) => {
       const bb = S.near(g, 'B', Rift.lane('bot', .5), 60).filter((p: MatchPlayer) => ['BOT', 'SUP'].includes(p.role)), rb = S.near(g, 'R', Rift.lane('bot', .5), 60).filter((p: MatchPlayer) => ['BOT', 'SUP'].includes(p.role));
       if (g.t >= 90 && bb.length && rb.length && S.dist(bb[0].pos, rb[0].pos) < 13 && S.distLane(bb[0].pos, 'bot') < 5) {
         const pB = this.pWin(g, bb, rb), edge = Math.abs(pB - .5), weakHp = Math.min(...(pB > .5 ? rb : bb).map((p: MatchPlayer) => p.hp));
-        if (g.r() < (S.V35 ? this.TRADE35 : this.TRADE0) * .9 * S.agr(g) + Math.max(0, edge - .12) * .6 * (weakHp < .5 ? 1.6 : 1)) S.fightAt(g, [(bb[0].pos[0] + rb[0].pos[0]) / 2, (bb[0].pos[1] + rb[0].pos[1]) / 2], 10, { where: '바텀' });
+        if (g.r() < (S.V35 ? this.TRADE35 : this.TRADE0) * (S.V35 ? this.BOT35 : .9) * S.agr(g) + Math.max(0, edge - .12) * .6 * (weakHp < .5 ? 1.6 : 1)) S.fightAt(g, [(bb[0].pos[0] + rb[0].pos[0]) / 2, (bb[0].pos[1] + rb[0].pos[1]) / 2], 10, { where: '바텀' });
       }
     },
     // 라인 견제 (1초마다, 14분 전): 사거리가 길수록 · 라인전 능력치가 높을수록 자주 친다. 견제로는 죽지 않는다(체력 18% 아래로는 안 깎음) — 마무리는 교전으로
@@ -830,15 +833,24 @@ export const sim2Part: any = (env: Dict) => {
     },
     // v3.5 끝내러 가기: 후반 한타를 크게 이기면(상대 둘 이상 사망 · 둘 이상 많음) 가장 많이 뚫린 라인으로 다 같이 간다
     //   예전에는 이기고도 40초 중 건물을 친 시간이 5%뿐이라(나머지는 웨이브 · 사이드) 75초 안에 끝낸 경우가 20%였다
-    END35: { from: 25, dead: 2, up: 2, dur: 75, hp: .2 },   // dead: 죽은 상대 수 · up: 인원 차이 · dur: 미는 시간 (초) · hp: 이보다 낮으면 빠진다
+    END35: { from: 25, dead: 2, up: 2, dur: 75, hp: .2, fit: .4, spd: 2.3, bld: 5, keep: .5 },   // dead: 죽은 상대 수 · up: 인원 차이 · dur: 미는 시간 (초) · hp: 이보다 낮으면 빠진다 · fit: 이만큼 성한 선수만 센다 · spd · bld: 걷는 속도(초당 칸) · 건물 하나에 걸리는 시간 · keep: 본진에서 이보다 질 것 같으면 다 같이 뺀다
     closeCall(g: Game, k: string) {
       const S = Sim, s = g.side[k]!, o = S.other(k), E = this.END35; if (!S.V35 || S.min(g) < E.from) return;
       const us = S.alive(g, k), them = S.alive(g, o).length;
       if (s.close && (s.close.until <= g.t || us.length <= them)) s.close = null;
+      if (s.close) {
+        // 치러 간 자리에서 되살아난 수비에 밀리면 남아서 하나씩 잡히지 않고 같이 뺀다
+        const at = S.structOf(g, o, s.close.lane).pos, atk = us.filter((p: MatchPlayer) => S.dist(p.pos, at) < 20), def = S.alive(g, o).filter((p: MatchPlayer) => S.dist(p.pos, at) < 26);
+        if (atk.length && def.length && !(g.side[o]!.nxhp < .35) && this.pWin(g, atk, def) < E.keep) { s.close = null; s.push = null; atk.forEach((p: MatchPlayer) => { if (!g.fights.some((f) => f.mem.has(p))) S.retreat(g, p, 24); }); }
+      }
       if (s.close || 5 - them < E.dead || us.length < them + E.up || S.threat(g, k)) return;
       if (S.objUp(g, 'baron') && S.LANES3.every((l: string) => S.structOf(g, o, l).kind === 'tower')) return;   // 억제기가 하나도 안 열렸고 바론이 있으면 끝내러 가지 않고 바론부터
       const c = this.cen(us), dep = (st: Front['st']) => st.kind === 'nexus' ? 6 : st.kind === 'nexusT' ? 5 : st.kind === 'inhib' ? 4 : st.i || 0;
       const lane = S.LANES3.map((l: string) => ({ lane: l, st: S.structOf(g, o, l) })).sort((a: Front, b: Front) => dep(b.st) - dep(a.st) || S.dist(a.st.pos, c) - S.dist(b.st.pos, c))[0].lane;
+      // 가서 부수는 동안 되살아날 상대까지 세고도 성한 우리 쪽이 많을 때만 (한타를 이기고 달려갔다가 되살아난 수비에 상대 본진에서 잡히던 것 — 25분 뒤 큰 싸움이 LCK 19초 · 우리 51초)
+      const fit = us.filter((p: MatchPlayer) => p.hp >= E.fit && !p.recall && !p.tpCh), st = S.structOf(g, o, lane), left = st.kind === 'nexus' ? 1 : st.kind === 'nexusT' ? 2 : st.kind === 'inhib' ? 3 : 4 + (2 - (st.i || 0));
+      const eta = g.t + S.dist(st.pos, c) / E.spd + left * E.bld, back = g.pl.filter((p: MatchPlayer) => p.side === o && p.dead && p.dead < eta).length;
+      if (fit.length < them + back + 1) return;
       s.close = { lane, until: g.t + E.dur }; s.push = { lane, until: g.t + E.dur };
       us.forEach((p: MatchPlayer) => { if (p.recall || p.tpCh || p.hp < E.hp || g.fights.some((f) => f.mem.has(p))) return; p.goal = S.siegeSpot(g, p, lane); p.gl = null; p.hold = null; });
     },

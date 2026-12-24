@@ -122,6 +122,7 @@ export const setupPart = (env: Dict) => {
       return this.lt(g, 'compEven');
     },
     STAT_K: 15,   // 스탯 피해(체력 비율/초) → 엔진 피해 배율. 예전 유형 배율(deal·take·초반 보정)의 평균과 맞춘 값
+    GANKP35: .65, GANKB35: .3,   // v3.5: 캠프를 돌고 갱을 갈 확률 (예전 .35) · 바텀을 더 노리는 만큼
     LANE_SKILL: 0,   // 라인전: 맞상대보다 OVR이 1 높을 때마다 10초 골드 (실험: .4는 강팀 승률에 뚜렷한 효과가 없어 보류)
     OVR_X: 0, CURVE_W: 20,   // 전투력: OVR 차이 추가 가중(평균은 그대로, 80 기준 차이만 키운다) · 챔피언 시기 곡선 폭
     ppow(p: MatchPlayer, m: number = 15) {

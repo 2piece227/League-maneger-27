@@ -54,13 +54,20 @@ export const objcallPart = (env: Dict) => {
 
     // v3.5 드래곤 · 바론 팀 콜 (14분부터): 우리 쪽 강가에 모인 다음 같이 들어가거나, 다 같이 내준다
     //   예전에는 한 명씩 둥지로 걸어가 먼저 만난 둘이 싸우고 흩어졌다 (중반 드래곤 앞 싸움이 보통 2대4 · 9초, 3킬 이상 나온 바론 18% — LCK 57%). 상대가 바론을 쳐도 막으러 가는 규칙이 없었다
-    //   from: 몇 분부터 · lead: 나오기 몇 초 전부터 모이나 · stage: 입구에서 우리 쪽으로 떨어진 거리 · need: 이만큼 모이면 들어간다 · wait: 그만큼 안 모여도 min명이면 들어가는 시간 · lose: 이보다 질 것 같으면 내준다 · quit: 내준 뒤 다시 안 보는 시간
-    OBJ35: { from: 14, lead: 40, stage: 13, need: 4, wait: 20, min: 3, lose: { drag: .33, baron: .1 }, hp: .35, quit: 15 },
+    //   from: 몇 분부터 · lead: 나오기 몇 초 전부터 모이나 · stage: 입구에서 우리 쪽으로 떨어진 거리 · need: 이만큼 모이면 들어간다 · wait: 그만큼 안 모여도 min명이면 들어가는 시간 · lose: 이보다 질 것 같으면 내준다 · soul: 상대가 영혼을 앞뒀을 때의 lose · quit: 내준 뒤 다시 안 보는 시간
+    OBJ35: { from: 14, lead: 40, stage: 13, need: 4, wait: 20, min: 3, lose: { drag: .33, baron: .1 }, soul: 0, hp: .35, quit: 15 },
     objTeam(g: Game, k: string, o: string): ObjCall | null { const ob = g.obj[o]; return (this.V35 && ob && ob.gp && ob.gp[k]) || null; },
     objMember(g: Game, p: MatchPlayer) { return !p.dead && !p.recall && !p.tpCh && p.hp >= this.OBJ35.hp && !(p.role === 'TOP' && p.tac === 'split') && !Sim2.baseJob(g, p); },
+    // 모이는 자리: 둥지 입구에서 우리 본진으로 걸어가는 길을 따라 stage만큼. 직선으로 재면 블루의 드래곤 자리가 벽 뒤 정글이라 둥지까지 34칸(레드 19칸)을 돌아가야 했다
+    objStage(k: string, o: string): number[] {
+      const C = (this._stage ||= {}) as Record<string, number[]>; if (C[o + k]) return C[o + k]!;
+      let q = Rift.MOUTH[this.PIT[o]] as number[], left = this.OBJ35.stage;
+      for (const w of Rift.path(q, this.fountain(k))) { const d = this.dist(q, w); if (d >= left) { q = [q[0]! + (w[0] - q[0]!) / d * left, q[1]! + (w[1] - q[1]!) / d * left]; break; } left -= d; q = w; }
+      return (C[o + k] = q);
+    },
     objSpot35(g: Game, p: MatchPlayer, o: string, c: ObjCall) {
       if (c.go) return spot(g, p, o);
-      const door = Rift.MOUTH[this.PIT[o]], q = this.toward(door, p.side, this.OBJ35.stage);
+      const q = this.objStage(p.side, o);
       return Rift.snap(this.clampP([q[0] + p.off[0], q[1] + p.off[1]]), 1);
     },
     objCallSpot(g: Game, p: MatchPlayer) { for (const o of ['baron', 'drag']) { const c = this.objTeam(g, p.side, o); if (c && this.objMember(g, p)) return this.objSpot35(g, p, o, c); } return null; },
@@ -68,7 +75,7 @@ export const objcallPart = (env: Dict) => {
       const e = this.other(k), ob = g.obj[o], us = this.alive(g, k).filter((p: MatchPlayer) => this.objMember(g, p)), them = this.alive(g, e).filter((p: MatchPlayer) => !p.recall && !p.tpCh);
       if (us.length < this.OBJ35.min || this.threat(g, k) || this.finish(g, k) || Sim2.closing(g, k)) return false;
       if (((ob.quit || {})[k] || 0) > g.t) return false;
-      if (us.length < them.length - 1 || Sim2.pWin(g, us, them) < this.OBJ35.lose[o]) { (ob.quit ||= {})[k] = g.t + this.OBJ35.quit; return false; }   // 질 싸움이면 잠시 내준다
+      if (us.length < them.length - 1 || Sim2.pWin(g, us, them) < (o === 'drag' && g.side[e]!.drag.length === 3 ? this.OBJ35.soul : this.OBJ35.lose[o])) { (ob.quit ||= {})[k] = g.t + this.OBJ35.quit; return false; }   // 질 싸움이면 잠시 내준다
       // 바론은 칠 이유가 있거나(baronCall), 상대가 치고 있는 걸 알 때
       if (o === 'baron' && !this.baronCall(g, k)) {
         const hit = ((ob.prog || {})[e] || 0) > 0 || this.objTeam(g, e, o), seen = this.near(g, e, Rift.pos('BAR'), 20).filter((q: MatchPlayer) => Sim2.known(g, k, q)).length;
@@ -78,15 +85,16 @@ export const objcallPart = (env: Dict) => {
     },
     objPlan(g: Game, m: number) {
       const C = this.OBJ35; if (!this.V35 || m < C.from) return;
-      for (const o of ['baron', 'drag']) {
+      for (const o of ['drag', 'baron']) {
         const ob = g.obj[o]; if (!ob.at || g.t < ob.at - C.lead) { ob.gp = null; continue; }
-        const pit = Rift.pos(this.PIT[o]), door = Rift.MOUTH[this.PIT[o]];
+        const pit = Rift.pos(this.PIT[o]);
         if (g.fights.some((f) => this.dist(f.at, pit) < 24)) continue;
         for (const k of ['B', 'R']) {
           const G2 = (ob.gp ||= {}), was = G2[k] as ObjCall | null, busy = this.busySet(g);
-          if ((o === 'drag' && this.objTeam(g, k, 'baron')) || !this.objWant(g, k, o)) { G2[k] = null; continue; }
+          const alt = this.objTeam(g, k, o === 'drag' ? 'baron' : 'drag');   // 둘 다 나와 있으면 드래곤부터 — 바론은 이미 들어갔을 때만 먼저 (바론 앞에서 기다리느라 드래곤을 몇 분씩 버려두던 것)
+          if ((alt && (o === 'baron' ? !(was && was.go) : alt.go)) || !this.objWant(g, k, o)) { G2[k] = null; continue; }
           const us = this.alive(g, k).filter((p: MatchPlayer) => this.objMember(g, p)), c: ObjCall = was || { t: g.t, go: 0 };
-          const st = this.toward(door, k, C.stage), here = us.filter((p: MatchPlayer) => this.dist(p.pos, st) < 11 || this.dist(p.pos, pit) < 16).length;
+          const st = this.objStage(k, o), here = us.filter((p: MatchPlayer) => this.dist(p.pos, st) < 11 || this.dist(p.pos, pit) < 16).length;
           const late = ((ob.prog || {})[this.other(k)] || 0) > this.objNeed(g, o) * .35;
           const go = !c.go && g.t >= ob.at - 4 && (here >= Math.min(C.need, us.length) || (here >= C.min && (late || !this.near(g, this.other(k), pit, 26).some((q: MatchPlayer) => Sim2.known(g, k, q)) || g.t - Math.max(c.t, ob.at - 4) > C.wait)));
           if (go) c.go = g.t;

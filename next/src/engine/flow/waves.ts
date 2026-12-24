@@ -195,7 +195,7 @@ export const wavesPart: any = (env: Dict) => {
     },
     BARON_SIEGE3: 1.5,
     BARON_SIEGE35: 2.5,   // v3.5: 바론 뒤 3분 동안 포탑 1.9개 → LCK 3.0개 쪽으로
-    CLOSE35: 6, LATE35: 2.2,   // v3.5: 앞선 팀이 25분부터 더 빨리 끝낸다 (경기 시간 38분 → 실제 LCK 32.6분 쪽으로)
+    CLOSE35: 6, LATE35: 4,   // v3.5: 앞선 팀이 25분부터 더 빨리 끝낸다 (경기 시간 38분 → 실제 LCK 32.6분 쪽으로)
     NEXUS3: 1.8,   // v3: 쌍둥이 포탑 · 넥서스 공성 배율. 1이면 한타 대승(상대 4명 이상 사망) 뒤 끝내는 비율 .42 · 50분 넘는 경기 10% → 1.8에서 .73 · 90% 44분 (LCK 40분)
     siegeTick(g: Game, m: number) {
       const busy = this.busySet(g), seen = new Set();
