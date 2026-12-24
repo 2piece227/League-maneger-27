@@ -103,5 +103,5 @@ export function TradePage({ ev, redraw }: { ev: Game; redraw: () => void }) {
     <EventHead title="교환" desc={`RS27 카드 1장을 ${live ? '이벤트 토큰이나 ' : ''}강화 보호권(OVR 85 이상)으로 바꿀 수 있어요. 주전으로 뛰는 카드는 교환할 수 없어요.`} />
     <div className="card"><div className="card-head"><h3>RS27 카드 <small>{`${list.length}장${live ? ` · 🎟 ${ev.st('rs27').tok.toLocaleString()} 보유` : ' · 이벤트가 끝나 토큰 교환은 닫혔어요'}`}</small></h3></div>
       <div className="fe-trg">{list.length ? list.map(c => { const [, tok, prot] = ev.tradeOf(c), on = busy.includes(c.uid); return <div key={c.uid} className={cx('fe-tr', on && 'busy')}><div data-uid={c.uid}><Card c={Fantasy.view(c)} className="xs" /></div><div className="fe-tra">{on ? <small>주전 출전 중</small> : <>{live && button(c, 'tok', `🎟 ${tok}`)}{prot > 0 && button(c, 'prot', `🛡 ${prot}`)}</>}{c.lv > 0 && <small>{c.lv + '강'}</small>}</div></div>; })
-        : <p className="pk-note" style={{ padding: '20px 0' }}>RS27 카드가 없어요. 이벤트 미션 · 이벤트 상점 · 팩에서 얻을 수 있어요.</p>}</div></div></>;
+        : <p className="pk-note" style={{ padding: '20px 0', gridColumn: '1 / -1', maxWidth: 'none' }}>RS27 카드가 없어요. 이벤트 미션 · 이벤트 상점 · 팩에서 얻을 수 있어요.</p>}</div></div></>;
 }

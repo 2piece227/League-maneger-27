@@ -8,6 +8,9 @@ import { FormDots } from './Standings';
 
 const PREP: [string, string][] = [['#roster-contracts', '계약 만료 선수 정리'], ['#recruit-fa', 'FA 시장에서 빈자리 보강'], ['#training-scrims', '프리시즌 스크림 잡기'], ['#match-meta', '새 패치 메타 확인'], ['#match-opponent', '경쟁 팀 전력 분석']];
 
+/** 판타지에는 계약 · FA · 스크림 대신 카드 준비 */
+const PREP_FZ: [string, string][] = [['#fantasy-club', '주전 카드 배치'], ['#fantasy-shop', '팩 열기'], ['#event-daily', '일일보상 받기'], ['#training-scrims', '스크림 잡기'], ['#match-meta', '새 패치 메타 확인'], ['#match-opponent', '경쟁 팀 전력 분석']];
+
 export function NextMatch({ match }: { match: Game }) {
   const { Fantasy, Fmt, G, Results, Rivalry, Schedule } = useGame(), t = match.team(), nm = Schedule.upcoming(t.id, match.today());
   if (!nm) return <BeforeSeason league={t.league} today={match.today()} />;
@@ -38,7 +41,7 @@ export function NextMatch({ match }: { match: Game }) {
 }
 
 function BeforeSeason({ league, today }: { league: string; today: string }) {
-  const { Fmt, Schedule } = useGame(), ev = Schedule.firstEvent(league), rel = Schedule.nextRelease(league);
+  const { Fantasy, Fmt, Schedule } = useGame(), ev = Schedule.firstEvent(league), rel = Schedule.nextRelease(league);
   return (
     <div className="cr-page">
       <PageHead title="다음 경기" sub="아직 발표된 공식 경기가 없습니다." />
@@ -48,7 +51,7 @@ function BeforeSeason({ league, today }: { league: string; today: string }) {
           <b>{ev ? 'D-' + Fmt.daysBetween(today, ev.start) : '-'}</b>
           <small>{(ev ? Fmt.dayLabel(ev.start) + ' 개막' : '') + (rel ? ` · 대진 ${Fmt.dayLabel(rel.pub)}경 발표` : '')}</small>
         </div>
-        <div className="card"><CardHead title="개막 전 준비" /><ul className="nx-todo">{PREP.map(([href, label]) => <li key={href}><a href={href}>{label}</a></li>)}</ul></div>
+        <div className="card"><CardHead title="개막 전 준비" /><ul className="nx-todo">{(Fantasy.on() ? PREP_FZ : PREP).map(([href, label]) => <li key={href}><a href={href}>{label}</a></li>)}</ul></div>
       </div>
     </div>
   );

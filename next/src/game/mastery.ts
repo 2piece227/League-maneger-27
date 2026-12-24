@@ -374,7 +374,7 @@ export const SoloQ: Dict = {
 
   build() {
     const team = $.Roster.team();
-    const key = team.league + '|' + this.today() + '|' + JSON.stringify(this.practice()) + JSON.stringify(this.practiceLog());
+    const key = team.league + '|' + team.id + ':' + team.players.map((p: Player) => p.id).join() + '|' + this.today()   /* 팀 · 선수단까지: 타이틀에서 미리 만든 다른 팀 결과가 새 게임에 그대로 남던 것 */ + '|' + JSON.stringify(this.practice()) + JSON.stringify(this.practiceLog());
     if (this.cache && this.cache.key === key) return this.cache;
     const accs = this.accounts(team.league);
     const avg = accs.reduce((s: number, a: any) => s + a.skill, 0) / accs.length;
