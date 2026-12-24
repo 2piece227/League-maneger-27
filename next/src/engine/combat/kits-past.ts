@@ -79,6 +79,8 @@ export const install = (env: Dict) => {
 
   // 시비르: W 다음 평타 3번만 튕긴다(공속 없음) · E 막으면 마나 회복(체력 · 이속 없음) · R 이속 + W 동안 공속 (재사용 대기 감소 없음)
   const sivMana = (g: Game, a: MatchPlayer) => { const k = K.st(a); if (k.sivB) k.sivB.used = 1; if (a.mpMax) a.mpCur = Math.min(a.mpMax, a.mpCur + by(a, 'E', [60, 80, 100, 120, 140])); };
+  // 코르키: 특수 배달(꾸러미) — 14.10(2024-05-15)에 없어졌다. 레거시에서는 그대로
+  VER.Corki = [{ until: '2024-05-15', kit: (S) => ({ P: { ...S.P, tick(g: Game, a: MatchPlayer) { K.st(a).pkgOn = 1; S.P.tick(g, a); } } }) }];
   VER.Sivir = [{ until: '2022-07-12', kit: (S) => ({
     P: {
       ...S.P,

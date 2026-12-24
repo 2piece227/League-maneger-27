@@ -162,6 +162,12 @@ export const shopPart: any = (env: Dict) => {
       g.fx.push({ type: 'tp', side: p.side, at: to, from: [...p.pos], t: g.t, dur: this.TP_CH });
       p.tpCh = { to, at: g.t + this.TP_CH }; p.tpReady = g.t + (this.min(g) < 14 ? 360 : 240); p.hold = null; (p.ssCd ||= {}).Teleport = p.tpReady;   /* 중계 화면의 주문 쿨타임 표시 (예전에는 텔레포트만 늘 준비로 보였다) */
     },
+    // v3.5: 마주쳤다가 안 싸우고 빠질 때는 상대 사거리 밖(가장 가까운 상대에서 BACK35)까지만 물러난다.
+    //   예전에는 이미 멀어도 늘 12~20칸을 뛰어가 버려, 라인 · 대치에서 멀리 갔다가 되돌아오기를 되풀이했다
+    fallBack(g: Game, p: MatchPlayer, d: number) {
+      if (this.V35 && this.BACK35) { const e = g.pl.filter((q: MatchPlayer) => q.side !== p.side && !q.dead).reduce((a: number, q: MatchPlayer) => Math.min(a, this.dist(q.pos, p.pos)), 99); d = Math.min(d, Math.max(5, this.BACK35 - e)); }
+      this.retreat(g, p, d);
+    },
     // 본진 쪽으로 d만큼 물러난다
     retreat(g: Game, p: MatchPlayer, d: number, wait: number = 0) {
       p.hold = { to: this.toward(p.pos, p.side, d), until: g.t + wait + Math.ceil(d / (this.SPEED / 10)) };

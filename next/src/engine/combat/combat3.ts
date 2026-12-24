@@ -175,7 +175,9 @@ export const install = (env: Dict) => {
     })(g, a, v, f, opt, A); },
     // deal: 전투 기본 + Kit3 명세 (옛 kit3.js가 감싸던 것을 한 곳에 — 5단계 정리)
     deal(g: Game, a: MatchPlayer, v: MatchPlayer, fr: number, f?: Fight | null, opt: any = {}) {
-      if (v.k3 && fr >= v.hp && fr > 0) {
+      // v3.5: 막기(시비르 E · 사미라 W · 신 짜오 R …) · 보호막까지 보고 정말 죽을 피해일 때만 부활이 쓰인다 (save를 막기 뒤에 부른다). 예전에는 막을 수 있는 피해에도 부활이 먼저 빠졌다
+      const save = (sh: number) => {
+        if (!(v.k3 && fr >= v.hp + sh && fr > 0)) return;
         const t = T(g);
         if (K.is(v, 'nodie', t)) fr = Math.max(0, v.hp - .01);
         else { const rv = K.live(v, t).find((x: any) => x.type === 'revive');
@@ -183,15 +185,17 @@ export const install = (env: Dict) => {
           //   (예전에는 애니비아가 맞는 쪽 계기(take)에서 대기를 셌는데, 부활이 여기서 먼저 쓰여 대기가 안 걸려 매번 부활했다 — 제보)
           if (rv) { const Pv = on(v) && K.P(v), ok = !(Pv && Pv.revive) || Pv.revive(g, v, rv, a) !== false; K.clear(v, (x: any) => x === rv);
             if (ok) { fr = 0; v.hp = rv.v; K.add(g, v, 'stasis', 1, 2, v, { id: 'rev:' + (rv.id || '') }); K.add(g, v, 'untarget', 1, 2, v); } } }
-      }
-      return ((g: Game, a: MatchPlayer, v: MatchPlayer, fr: number, f?: Fight | null, opt: any = {}) => {
+      };
+      if (!Sim.V35) save(0);
+      return (() => {
       if (!(fr > 0) || v.dead) return 0;
       const tag = opt.tag || 'skill';
       // dt: 피해 종류 몫 { p, m, t } (합 1). 직전 frac이 같은 두 사람이면 그 몫, 처형 등 frac 없는 피해는 고정
       const L = this.LD && this.LD.a === a && this.LD.v === v ? this.LD : null, sum = L ? L.P + L.M + L.T : 0; this.LD = null;
       const dt = opt.dt || (sum > 0 ? { p: L.P / sum, m: L.M / sum, t: L.T / sum } : { p: 0, m: 0, t: 1 });
       if (this.H.take.length) { const ctx = { fr, tag, dt }; for (const fn of this.H.take) fn(g, a, v, ctx); fr = ctx.fr; if (!(fr > 0)) return 0; }
-      const hp0 = v.hp, sh0 = v.sh && v.sh.until > g.t ? v.sh.v : 0, mhp = Sim.hpOf(v);
+      const sh0 = v.sh && v.sh.until > g.t ? v.sh.v : 0; if (Sim.V35) { save(sh0); if (!(fr > 0)) return 0; }
+      const hp0 = v.hp, mhp = Sim.hpOf(v);
       const out = Sim2.deal.call(this, g, a, v, fr, f, opt);
       const sh1 = v.sh && v.sh.until > g.t ? v.sh.v : 0, got = Math.max(0, hp0 - Math.max(0, v.hp)) + Math.max(0, sh0 - sh1);
       if (got > 0) {
@@ -203,7 +207,7 @@ export const install = (env: Dict) => {
       }
       if (v.dead) { v.sh = null; v.dots = []; }
       return out;
-    })(g, a, v, fr, f, opt);
+    })();
     },
     // 회복 (실제 수치): 치유 감소(p.gw) 반영
     heal(g: Game, p: MatchPlayer, amt: number, src?: MatchPlayer) {

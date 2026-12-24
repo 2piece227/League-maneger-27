@@ -408,7 +408,7 @@ export const install = (env: Dict) => {
         tick(g: Game, a: MatchPlayer) { const k = K.st(a), t = K.t(g); if (t - (k.furyT || 0) > 8) k.res = Math.max(0, k.res - 5); },
         // R은 행동 불가 중에도 쓸 수 있다: 준비돼 있으면 죽을 피해를 받는 순간 켠다
         take(g: Game, src: MatchPlayer, v: MatchPlayer, ctx: any) {
-          const t = K.t(g); if (!src || ctx.fr < v.hp || K.is(v, 'nodie', t) || v.lvl < 6 || (v.cd2.R || 0) > t) return;
+          const t = K.t(g); if (!src || ctx.fr < v.hp + (Sim.V35 && v.sh && v.sh.until > g.t ? v.sh.v : 0) || K.is(v, 'nodie', t) || v.lvl < 6 || (v.cd2.R || 0) > t) return;
           const sk = Sim3.kit(v).find((s: any) => s.key === 'R'); if (!sk) return;
           v.cd2.R = t + K.cdOf(v, sk); v.ultAt = Math.ceil(v.cd2.R); K.add(g, v, 'nodie', 1, 5, v, { id: 'trynR' }); const k = K.st(v); k.res = Math.min(100, k.res + by(v, 'R', [50, 75, 100]));
           ctx.fr = Math.max(0, v.hp - .01);

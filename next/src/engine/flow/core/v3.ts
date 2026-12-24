@@ -186,7 +186,10 @@ export const v3Part = (env: Dict) => {
       this.filler(g, m);
       // 시간 제한 없음: 넥서스는 실제로 부숴야만 끝난다 (50분부터 구조물이 점점 약해져 결국 밀린다 — hit())
       // 목적지가 조금만 바뀐 건 무시한다 (10초마다 앞뒤로 왔다 갔다 하지 않게)
-      g.pl.forEach((p: MatchPlayer) => { if (p.dead || p.recall) return; p.gl = null; const ng = this.target(g, p, m); if (p.gl && this.dist(ng, p.glPt) > .1) p.gl = null; if (!p.goal || this.dist(ng, p.goal) > 2.5) { if (p.goalPrev && g.t - p.goalT < 20 && this.dist(ng, p.goalPrev) < 3 && !p.gl) return; p.goalPrev = p.goal; p.goalT = g.t; p.goal = ng; } });   // v3: 20초 안에 바로 전 목적지로 되돌아가는 결정은 미룬다 (A → B → A)
+      g.pl.forEach((p: MatchPlayer) => { if (p.dead || p.recall) return; const gl0 = p.gl; p.gl = null; const ng = this.target(g, p, m);
+        // v3.5: 멀리 가던 길에 20초도 안 돼 아까 그 자리로 되돌아가지 않는다 (사이드로 걷다가 돌아서고, 다시 사이드로 가는 헛걸음이 경기당 30번쯤 있었다). 본진 위기 · 드래곤 · 바론 콜은 바로 따른다
+        if (this.V35 && this.STAY35 && m >= 14 && p.goalPrev && p.goal && g.t - p.goalT < this.STAY35 && this.dist(ng, p.goalPrev) < 12 && this.dist(ng, p.goal) > 18 && !this.threat(g, p.side) && !this.objCallSpot(g, p)) { p.gl = gl0; return; }
+        if (p.gl && this.dist(ng, p.glPt) > .1) p.gl = null; if (!p.goal || this.dist(ng, p.goal) > 2.5) { if (p.goalPrev && g.t - p.goalT < 20 && this.dist(ng, p.goalPrev) < 3 && !p.gl) return; p.goalPrev = p.goal; p.goalT = g.t; p.goal = ng; } });   // v3: 20초 안에 바로 전 목적지로 되돌아가는 결정은 미룬다 (A → B → A)
     })(g, m);
       if (!g.over) Vision.tick(g, m);
       if (!g.over) JunglePet.tick(g);

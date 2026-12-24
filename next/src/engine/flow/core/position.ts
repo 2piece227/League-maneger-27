@@ -36,10 +36,12 @@ export const positionPart = (env: Dict) => {
     catchLane(g: Game, p: MatchPlayer) {
       const s = g.side[p.side], o = this.other(p.side);
       if (s!.catchT !== g.t) {
-        s!.catchT = g.t; s!.catch = {};
+        const old = s!.catch || {}; s!.catchT = g.t; s!.catch = {};
         for (const l of this.LANES3) {
           const w = this.frontW && this.frontW(g, l, o); if (!w || w.n < 2) continue;
           const st = this.structOf(g, p.side, l); if (!st || st.kind === 'nexus' || this.dist(w.p, st.pos) > 22) continue;
+          // v3.5: 받으러 간 사람은 웨이브를 다 지울 때까지 맡는다 (예전에는 곁에 닿는 순간 '이미 우리 편이 있다'며 풀려, 돌아섰다가 다시 가기를 되풀이했다)
+          const own = this.V35 && this.STAY35 && old[l] && this.alive(g, p.side).find((q: MatchPlayer) => q.p.id === old[l] && !q.recall && !q.tpCh); if (own) { s!.catch[l] = old[l]; continue; }
           if (this.alive(g, p.side).some((q: MatchPlayer) => this.dist(q.pos, w.p) < 18)) continue;
           const cand = this.alive(g, p.side).filter((q: MatchPlayer) => !['JGL', 'SUP'].includes(q.role) && !q.recall && !q.tpCh && !Object.values(s!.catch).includes(q.p.id) && this.dist(q.pos, w.p) < 70).sort((a: MatchPlayer, b: MatchPlayer) => this.dist(a.pos, w.p) - this.dist(b.pos, w.p))[0];
           if (cand) s!.catch[l] = cand.p.id;

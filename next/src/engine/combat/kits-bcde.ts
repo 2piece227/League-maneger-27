@@ -548,7 +548,8 @@ export const install: any = (env: Dict) => {
       bonus(g: Game, a: MatchPlayer, tg: MatchPlayer) { return pkg ? .1 : tg.hp < .3 ? .15 : -.08; } });
     K.def('Corki', {
       P: {
-        tick(g: Game, a: MatchPlayer) { const k = K.st(a); if (!k.pkg && !a.dead && g.t >= (k.pkgAt ?? 240) && Sim.dist(a.pos, Sim.fountain(a.side)) < 14) { k.pkg = 1; k.pkgAt = g.t + 240; } },
+        // 특수 배달(꾸러미)은 2024년 5월(14.10)에 없어졌다. 그 전 레거시는 kits-past.ts가 다시 붙인다
+        tick(g: Game, a: MatchPlayer) { const k = K.st(a); if (Sim.V35 && !k.pkgOn) return; if (!k.pkg && !a.dead && g.t >= (k.pkgAt ?? 240) && Sim.dist(a.pos, Sim.fountain(a.side)) < 14) { k.pkg = 1; k.pkgAt = g.t + 240; } },
         hit(g: Game, a: MatchPlayer, v: MatchPlayer, ctx: any) {
           ctx.r.t += .2 * ctx.A.ad * (ctx.crit ? 1 + ctx.A.critX : 1);
           const am = K.st(a).ammo.R, t = NOW(g); if (am && am.next > t) am.next = Math.max(t, am.next - (2 + 2 * Math.min(1, ctx.A.crit)));

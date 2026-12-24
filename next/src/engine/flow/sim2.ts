@@ -620,7 +620,7 @@ export const sim2Part: any = (env: Dict) => {
       if (g.over || g.t < 100) return;
       const busy = new Set(); g.fights.forEach((f) => f.mem.forEach((p: MatchPlayer) => busy.add(p)));
       const ok = (p: MatchPlayer) => !p.recall && !p.tpCh && !p.fled && !busy.has(p) && !(m >= 14 && ['drag', 'baron'].some((o) => S.objTeam(g, p.side, o) && S.dist(p.pos, Rift.pos(S.PIT[o])) < 24));   // v3.5: 드래곤 · 바론 팀 콜 중에는 contact · 둥지 앞 한타가 맡는다
-      if (m >= 8) g.pl.forEach((p: MatchPlayer) => { if (p.dead || !ok(p) || p.hold) return; const foes = S.near(g, S.other(p.side), p.pos, 13).filter((q: MatchPlayer) => this.known(g, p.side, q)); if (foes.length < 3) return; const mates = S.near(g, p.side, p.pos, 12); if (this.pWin(g, mates, foes) < .4 && !/nexus|inhib/.test(((S.threat(g, p.side) || {}).st || {}).kind || '')) S.retreat(g, p, 14); });
+      if (m >= 8) g.pl.forEach((p: MatchPlayer) => { if (p.dead || !ok(p) || p.hold) return; const foes = S.near(g, S.other(p.side), p.pos, 13).filter((q: MatchPlayer) => this.known(g, p.side, q)); if (foes.length < 3) return; const mates = S.near(g, p.side, p.pos, 12); if (this.pWin(g, mates, foes) < .4 && !/nexus|inhib/.test(((S.threat(g, p.side) || {}).st || {}).kind || '')) S.fallBack(g, p, 14); });
       if (S.OVL_ON !== false) { const O = (g.ovl ||= {}), now = {};
         S.alive(g, 'B').forEach((a: MatchPlayer) => { if (ok(a)) S.alive(g, 'R').forEach((b: MatchPlayer) => { if (!ok(b) || S.dist(a.pos, b.pos) > 1.6) return; const key = a.p.id + '|' + b.p.id; (now as Dict)[key] = (O[key] || 0) + 1;
           if ((now as Dict)[key] >= 2 && S.fightAt(g, [(a.pos[0] + b.pos[0]) / 2, (a.pos[1] + b.pos[1]) / 2], 8, { where: '' })) (now as Dict)[key] = 0; }); });
@@ -649,7 +649,7 @@ export const sim2Part: any = (env: Dict) => {
       const lowB = A.some((p: MatchPlayer) => p.hp < .2), lowR = Bp.some((p: MatchPlayer) => p.hp < .2), kill = ((lowR && !lowB && A.length && A.every((p: MatchPlayer) => p.hp > .5)) || (lowB && !lowR && Bp.length && Bp.every((p: MatchPlayer) => p.hp > .5))) && g.r() < (S.KILLP ?? .6);
       if (!best.face && !kill) {
         let back = false;
-        [['B', A, eB], ['R', Bp, eR]].forEach(([k, ps, e]) => { if (e < .3 && !home(k) && g.r() < .8 + ps.reduce((s: number, p: MatchPlayer) => s + this.A(p, 'mapAwareness'), 0) / Math.max(1, ps.length) * .15) { ps.forEach((p: MatchPlayer) => S.retreat(g, p, 14 + (tries >= 2 ? 6 : 0))); back = true; if (A.length + Bp.length >= 4 && g.r() < .35) S.line(g, 'standoff', { t: g.side[k]!.t.short }); } });
+        [['B', A, eB], ['R', Bp, eR]].forEach(([k, ps, e]) => { if (e < .3 && !home(k) && g.r() < .8 + ps.reduce((s: number, p: MatchPlayer) => s + this.A(p, 'mapAwareness'), 0) / Math.max(1, ps.length) * .15) { ps.forEach((p: MatchPlayer) => S.fallBack(g, p, 14 + (tries >= 2 ? 6 : 0))); back = true; if (A.length + Bp.length >= 4 && g.r() < .35) S.line(g, 'standoff', { t: g.side[k]!.t.short }); } });
         if (back) return;
       }
       // 대치 끊기: 세 번째 마주침부터는 견제만 하지 않는다 — 비슷하면 붙고, 밀리는 쪽은 멀리 빠진다
@@ -750,9 +750,9 @@ export const sim2Part: any = (env: Dict) => {
       });
     },
     CONTACT_GO3: .78,
-    EVEN35: .2,    // v3.5: EVEN3 대신 (14~25분 비슷한 힘끼리 붙을 확률)
-    GO35: .8,     // v3.5: CONTACT_GO3 대신. 작은 싸움이 끝까지 이어지게 되면서(SM35) .74 → .8: 덜 자주 붙고, 붙으면 결판을 낸다 (킬 수는 그대로)
-    CATCH35: { b: .25, t: .2 },   // v3.5: CATCH3 대신
+    EVEN35: .1,    // v3.5: EVEN3 대신 (14~25분 비슷한 힘끼리 붙을 확률)
+    GO35: .83,     // v3.5: CONTACT_GO3 대신. 작은 싸움이 끝까지 이어지게 되면서(SM35) .74 → .83: 덜 자주 붙고, 붙으면 결판을 낸다 (킬 수는 그대로)
+    CATCH35: { b: .2, t: .15 },   // v3.5: CATCH3 대신
     KILL35: .5,   // v3.5: 빈사 상대를 봤을 때 잡으러 붙을 확률 추가
     EVEN3: 0,   // v3 14~25분: 비슷한 힘끼리 마주쳤을 때 붙을 확률
     CATCH3: { b: .24, t: .24 },   // v3 14분 이후: 밀리는 쪽이 빠지다 잡힐 확률 (기본 · 붙을 수단이 있을 때 추가). .06/.14는 14~25분 킬 6.3 (LCK 11) → 9.5   // v3: 마주쳤을 때 들어가는 기준 승률. .9는 거의 이길 때만 싸워 14~25분 킬이 LCK의 절반(5.1 vs 11.0) → 경기가 늘어졌다
@@ -784,7 +784,7 @@ export const sim2Part: any = (env: Dict) => {
         const CG = S.V35 ? this.GO35 : this.CONTACT_GO3, goA = eA >= CG + ag(a.side) - eng(A) && edge(A, Bv), goV = eV >= CG + ag(v!.side) - eng(Bv) && edge(Bv, A);
         // v3 14~25분: 비슷한 힘끼리 마주치면 가끔은 그냥 붙는다 (EVEN3) — 프로 중반의 주고받는 교전. 지는 쪽은 싸움 안에서 빠진다
         const EV = S.V35 ? this.EVEN35 : this.EVEN3, even = m >= 14 && m < 25 && EV > 0 && A.length >= 2 && Bv.length >= 2 && Math.abs(eA - eV) < .2 && g.r() < EV;
-        if (!goA && !goV && !even) { const [ps, k] = eA < eV ? [A, a.side] : [Bv, v!.side]; if (!home(k)) { ps.forEach((q: MatchPlayer) => S.retreat(g, q, 12)); this.cede(g, k, at); } continue; }
+        if (!goA && !goV && !even) { const [ps, k] = eA < eV ? [A, a.side] : [Bv, v!.side]; if (!home(k)) { ps.forEach((q: MatchPlayer) => S.fallBack(g, q, 12)); this.cede(g, k, at); } continue; }
         if (even && !goA && !goV) { const lane = ['top', 'mid', 'bot'].sort((x, y) => S.distLane(at, x) - S.distLane(at, y))[0]; S.fightAt(g, at, 12, { where: S.distLane(at, lane) < 6 ? S.laneKo(lane) : '정글' }); continue; }
         // 밀리는 쪽은 보자마자 빠진다. 잡히는 건 강한 쪽에 붙을 수단(돌진기 · 묶기)이 준비됐거나 약한 쪽이 맵을 못 볼 때
         { const [hs, ws, wk] = goA ? [A, Bv, v!.side] : [Bv, A, a.side];
@@ -792,7 +792,7 @@ export const sim2Part: any = (env: Dict) => {
           if (!home(wk)) {
             const tool = hs.some((q: MatchPlayer) => this.kit(q).some((x: any) => (['dash', 'init'].includes(x.kind) || ['stun', 'up', 'pull'].includes(x.cc)) && this.ready(g, q, x) && this.range(q, x) >= S.dist(q.pos, ws[0].pos)));
             const C3 = m >= 14 ? (S.V35 ? this.CATCH35 : this.CATCH3) : null, catchP = (C3 ? C3.b : .06) + (tool ? (C3 ? C3.t : .14) : 0) - ws.reduce((s2: number, q: MatchPlayer) => s2 + this.A(q, 'mapAwareness'), 0) / Math.max(1, ws.length) * .12 + (ws.some((q: MatchPlayer) => (q.slow || 0) > g.t) ? .15 : 0);
-            ws.forEach((q: MatchPlayer) => S.retreat(g, q, 14)); this.cede(g, wk, at);
+            ws.forEach((q: MatchPlayer) => S.fallBack(g, q, 14)); this.cede(g, wk, at);
             if (g.r() > catchP + (kill && hs.includes(a) ? this.KILL35 : 0)) continue;
           } }
         const lane = ['top', 'mid', 'bot'].sort((x, y) => S.distLane(at, x) - S.distLane(at, y))[0];
