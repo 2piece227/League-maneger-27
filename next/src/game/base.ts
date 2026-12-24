@@ -398,7 +398,8 @@ export const Fmt: Dict = {
   parse(s: string) { const k = s.slice(0, 10); let t = this._pc.get(k); if (t === undefined) { const [y, m, d] = k.split('-').map(Number); t = new Date(y!, m! - 1, d).getTime(); if (this._pc.size > 20000) this._pc.clear(); this._pc.set(k, t); } return new Date(t); },
   dow(s: string) { return this.DOW[this.parse(s).getDay()]; },
   date(s: string) { return `${s.slice(0, 4)}.${s.slice(5, 7)}.${s.slice(8, 10)} (${this.dow(s)})`; },
-  dayLabel(s: string) { const d = this.parse(s); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${this.dow(s)})`; },
+  /** 오늘과 반년 넘게 떨어진 날짜에는 연도를 붙인다 ('새 만료일은 11월 16일'이 올해인지 내년인지 알 수 없던 것) */
+  dayLabel(s: string) { const d = this.parse(s), now = $.App.state && $.App.state.date, y = now && s.slice(0, 4) !== String(now).slice(0, 4) && Math.abs(this.daysBetween(now, s)) > 183 ? `${s.slice(0, 4)}년 ` : ''; return `${y}${d.getMonth() + 1}월 ${d.getDate()}일 (${this.dow(s)})`; },
   _ms(s: string) { const k = s.slice(0, 10), t = this._pc.get(k); if (t !== undefined) return t; this.parse(s); return this._pc.get(k); },   // 날짜 객체를 만들지 않고 기억해 둔 값만 (결과 같음)
   daysBetween(a: string, b: string) { return Math.round((this._ms(b) - this._ms(a)) / 864e5); },
   dateTime(s: string) { return `${this.dayLabel(s)} ${s.slice(11, 16)}`; },
