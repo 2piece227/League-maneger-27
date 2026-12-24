@@ -2,6 +2,7 @@
 //   그대로 감싸는 것: practice(SoloQ.pracOn · render · Mastery.soloDay) · genpool(Mastery.mains · load · refresh) · online-match(Mastery.pool) — 그 파일을 옮길 때 편다. 화면(Views)은 10단계
 //   1차 옮김: 옛 코드 그대로 (전역은 $.이름). 옛 파일 자리마다 installN()을 불러 매일 처리 · 감싸기를 같은 순서로 등록한다
 import type { Player, ScheduledMatch } from '../types/game';
+import { legacyYear } from '../legacy/mode';
 import { dataFetch } from '../legacy/source';
 import { openTestOffer, showMastery, showSoloQ } from '../ui/react';
 import type { Dict } from '../engine/types';
@@ -111,6 +112,7 @@ export const Mastery: Dict = {
         e.solo = (g0 ? MasteryModel.estSoloGames(g0) : 0) + (x as any).s;   // 원본 기록이 있으면 그만큼 추정한 솔랭 + 게임 안 솔랭
       }
     }
+    if (legacyYear() && $.Champions.list) { const ok = new Set(($.Champions.list as Dict[]).map((c) => c.id)); for (const k of Object.keys(out)) out[k] = (out[k] as Dict[]).filter((e) => ok.has(e.c)); }   // 아직 나오지 않은 챔피언의 기록은 출시 뒤에
     this.pools = out; this._st = $.App.state;
   },
   // 불러오기 · 새 커리어로 App.state가 통째로 바뀌었으면 게임 기록(mx)을 다시 합친다

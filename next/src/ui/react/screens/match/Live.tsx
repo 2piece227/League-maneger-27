@@ -159,7 +159,8 @@ function Cam({ k }: { k: SideKey }) {
 }
 /** 이야깃거리: 선수가 주인공이면 선수 사진, 챔피언 이야기면 챔피언 그림 (사진이 없거나 안 뜨면 챔피언 그림) */
 function Story({ s }: { s: Game }) {
-  const photo = s.pp && s.pp.p && s.pp.p.photo, art = <img className="sp" src={`assets/champions/splash/${s.c}.webp`} alt="" referrerPolicy={photo ? 'no-referrer' : undefined} />;
+  const { Champions } = useGame();
+  const photo = s.pp && s.pp.p && s.pp.p.photo, art = <img className="sp" src={(Champions.byId[s.c] || {}).splash || `assets/champions/splash/${s.c}.webp`} alt="" referrerPolicy={photo ? 'no-referrer' : undefined} />;
   return <div className={cx('lv-story', s.side)}><div className="art"><Img src={photo} className="ph" lazy={false} fallback={art} /></div><div className="tx"><em>{s.tag}</em><b>{s.main}</b>{s.rec && <strong className="rec">{s.rec[0]}<small>승</small>{' ' + s.rec[1]}<small>패</small></strong>}{s.sub && <span>{s.sub}</span>}</div></div>;
 }
 /** 골드 흐름. gr: { t 그린 때, lead 골드 차이, lh [[시각, 차이]], ev 오브젝트 } (Live.draw가 10초마다 새로 만든다) */

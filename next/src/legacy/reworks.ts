@@ -3,6 +3,7 @@
 //   날짜가 바뀔 때마다 timeline.released()가 부른다. 여러 번 불러도 같다
 import type { Dict } from '../engine/types';
 import { legacyYear } from './mode';
+import { syncPatches, syncRoles } from './patches';
 import { past } from './source';
 
 import type { Env } from '../core/env';
@@ -18,7 +19,7 @@ const on = new Set<string>();   // 지금 옛 모습인 챔피언
 export const oldOn = (today: string): string[] => legacyYear() ? Object.keys(past.old).filter(c => today < past.old[c].date) : [];
 
 export function syncReworks(today: string): boolean {   // false = 아직 자료를 다 읽지 않았다
-  if (!legacyYear() || !$.CStats || !$.CStats.base || !Object.keys($.CStats.base).length || !$.Champions.byId || !$.Kit3) return false;
+  if (!legacyYear() || !$.CStats || !$.CStats.base || !Object.keys($.CStats.base).length || !$.Champions.byId || !$.Kit3 || !$.Draft.M || !Object.keys(past.old).length) return false;
   const want = new Set(oldOn(today)); let ch = false;
   for (const c of Object.keys(past.old)) {
     const O = past.old[c], C = $.Champions.byId[c], S = $.CStats; if (!C || !$.Kit3.OLD[c]) continue;
@@ -33,6 +34,8 @@ export function syncReworks(today: string): boolean {   // false = 아직 자료
     }
     delete $.Skills.cache[c];
   }
+  if (syncPatches(today, on)) ch = true;
+  syncRoles(today, on);
   if (ch && $.App.state.teamId) $.Patch.overlay();
   return true;
 }

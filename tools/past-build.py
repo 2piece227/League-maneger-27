@@ -316,7 +316,7 @@ teamsRep = {t['id']: REP.get(t['id'], rep['teams'].get(t['id'], 50)) for t in te
 dump('reputation.json', {**rep, '_note': f'레거시 {Y}: 지금 평판 설정 + {Y} 팀 평판', 'teams': teamsRep, 'players': {}, 'adjust': {},
                          'icon': ['22-faker'], 'franchise': {**rep.get('franchise', {}), 'asOf': f'{Y}-01-01'}})
 dump('reputation-auto.json', {'players': {}})
-dump('tenures.json', {'join': {}})
+dump('tenures.json', {'join': {}})   # 선수 평판 · 입단일은 tools/past-rep.py가 채운다 (이 도구 다음에 꼭 실행)
 # 팀 색깔 태그: 그해 기록으로 (같은 리그 팀끼리 비교해 가장 두드러진 두 가지)
 def team_tags():
     by = {}
@@ -477,6 +477,7 @@ for t in teams:
         nm, drop = TITLE[t['id']]
         L = ([{'name': nm}] if nm else []) + [x for x in L if not re.search(drop, str(x.get('name', ''))) or drop == r'^$']
     spT[t['id']] = {**v, 'team': t['name'], 'sponsors': L}
+# 그다음 tools/scrape/past-sponsors.mjs가 그해 위키 문서의 명단으로 바꾼다 (꼭 실행)
 dump('sponsors.json', {'meta': {**sp.get('meta', {}), 'note': f'레거시 {Y}: 지금 스폰서 명단을 바탕으로, 이름이 바뀐 구단만 그해 메인 스폰서로'}, 'teams': spT})
 
 tr = load(D('traits.json'))

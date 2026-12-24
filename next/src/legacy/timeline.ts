@@ -8,7 +8,7 @@ import { past } from './source';
 
 import type { Env } from '../core/env';
 let $ = {} as Env;
-export const ENV = ['App', 'Attributes', 'Clock', 'Contract', 'Data', 'G', 'Ident', 'Inbox', 'Life', 'Market', 'Player', 'Sim', 'Squad', 'Store'] as const;
+export const ENV = ['App', 'Attributes', 'Clock', 'Contract', 'Data', 'G', 'Ident', 'Inbox', 'Life', 'Market', 'Mastery', 'Player', 'Sim', 'Squad', 'Store'] as const;
 export function link(env: Env) { $ = env; }
 
 const seasonEnd = (y: number) => `${y}-11-16`;
@@ -90,6 +90,7 @@ export function released(all: any[] | null): any[] | null {
   if (!all || !legacyYear()) return all;
   const d = $.Clock.today();
   if (rw !== d && syncReworks(d)) rw = d;
-  if (d !== day || from !== all) { day = d; from = all; const lim = $.Store.addDays(d, -LAG); cut = all.filter(c => !c.releaseDate || c.releaseDate <= lim); }
+  // 출시일이 비어 있으면 아직 안 나온 것으로 본다 (자헨 · 로크가 2022년에 나오던 문제)
+  if (d !== day || from !== all) { day = d; from = all; const lim = $.Store.addDays(d, -LAG), n = cut.length; cut = all.filter(c => c.releaseDate && c.releaseDate <= lim); if (n && n !== cut.length) $.Mastery.dirty = true; }   // 새로 나온 챔피언의 숙련 기록도 이때부터
   return cut;
 }

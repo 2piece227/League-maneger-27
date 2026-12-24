@@ -23,7 +23,7 @@ export const Fin: Dict = {
   CORE: 6,   // 앞 6칸은 업종 슬롯, 뒤는 실제 명단에 남는 스폰서를 담는 기타 파트너 (AI가 임의로 채우지 않는다)
   // 실제 스폰서를 업종으로 나눈다 (예전에는 명단 순서대로 넣어 SK텔레콤이 유니폼, SOOP이 음료 칸에 들어가고 9번째 레드불은 빠졌다)
   CAT: [
-    [0, /SK Telecom|^kt$|Hanwha Life|BNK|Woori|Kbank|Bank|Financial|DN Solutions|HANJIN|nongshim$|Kiwoom|Kia|Weibo$|Bilibili$|JD\.com|Orange|Movistar|Credit Agricole|Audi|Hycan|DreamSmart|Ninebot/i],
+    [0, /SK Telecom|^SKT |^kt$|Hanwha Life|BNK|Woori|Kbank|Bank|Financial|DN Solutions|HANJIN|nongshim$|Kiwoom|Kia|Weibo$|Bilibili$|JD\.com|Orange|Movistar|Credit Agricole|Audi|Hycan|DreamSmart|Ninebot/i],
     [1, /Nike|Adidas|Puma|Descente|GOALSTUDIO|Brooks Brothers|Rockport|Millet|FCMM|Red Sea Global|Air Busan|Cruise|Otoki|Shin Ramyun|Nongshim Mall|bread|Chevrolet|CUPRA|Mercedes|BMW|Topsports|Celio|Charal|SAUCONY|Lilbetter|W\.Y\.W\.K|DIOR|Aldi|Denglao|Mahou/i],
     [2, /Logitech|Razer|SteelSeries|Corsair|HyperX|Zowie|Samsung|LG UltraGear|Klevv|MSI|ASUS|ROG|Intel|GIGABYTE|Xtrfy|Redmi|iQOO|TCL|Philips|EVNIA|iGame|ZOTAC|Starforge|i-Rocks|NETGEAR|RhinoShield|Fulllife/i],
     [3, /Red\s?Bull|MONSTER|Cider|Baeksansoo|Coca-Cola|Mirinda|NOCCO|luckin|coffee|Exxon/i],
