@@ -274,7 +274,12 @@ export const Lapse: Dict = {
     L.thanked = $.Clock.today();
     const t = $.App.db.teams.find((x: any) => x.id === L.team), p = hit.p, me = $.Roster.team();
     if (silent && !(me && t!.league === me.league) && (p.ovr || 0) < 85) return;   // 다른 리그 작별 기사는 정상급 선수만 (뉴스가 넘치지 않게)
-    $.Market.post(`[Thank you] ${t!.short}, ${$.Sim.josa(p.name, '과', '와')} 작별`, `${$.Sim.josa(t!.name, '이', '가')} 계약이 끝난 ${$.G.ROLE_KO[p.role] || ''} ${p.name}에게 작별 인사를 전했습니다. "${p.name} 선수, 그동안 ${t!.short}에서 보여 준 모든 순간에 감사합니다. 앞날을 응원합니다." ${$.Sim.josa(p.name, '은', '는')} 이제 FA 시장에서 새 팀을 찾습니다.`, pid);
+    $.Market.post(`[Thank you] ${t!.short}, ${$.Sim.josa(p.name, '과', '와')} 작별`, `${$.Sim.josa(t!.name, '이', '가')} 계약이 끝난 ${$.G.ROLE_KO[p.role] || ''} ${p.name}에게 작별 인사를 전했습니다. ${$.Market.say('bye' + pid, [
+      `"${p.name} 선수, 그동안 ${t!.short}에서 보여 준 모든 순간에 감사합니다. 앞날을 응원합니다."`,
+      `"함께한 시간을 잊지 않겠습니다. 고마웠습니다, ${p.name} 선수."`,
+      `"${t!.short}의 ${p.name}, 최고였습니다. 어디서든 빛나길 바랍니다."`,
+      `"좋은 날도 힘든 날도 함께해 줘서 고맙습니다. 새로운 길을 응원합니다."`,
+    ])} ${$.Sim.josa(p.name, '은', '는')} 이제 FA 시장에서 새 팀을 찾습니다.`, pid);
     if (!silent && t!.id === $.App.state.teamId) $.UI.toast(`${p.name} 선수에게 작별 인사를 전했습니다`, 3000);
   },
   // 누군가와 계약하면 명단에서 뺀다

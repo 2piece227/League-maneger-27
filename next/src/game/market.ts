@@ -18,6 +18,17 @@ export const Market: Dict = {
   post(title: string, body: string, pid: string | null | undefined, delay: number = 0, extra: any) { const n = this.news(); n.unshift({ date: delay ? $.Store.addDays($.Clock.today(), delay) : $.Clock.today(), title, body, pid, ...(extra || {}) });   /* extra.aw: 시상 기사 포스터 (js/awardpost.js) */ if (n.length > 300) n.length = 300; },
   fa() { return ($.Contract.st().fa ||= {}); },
   ai() { return $.App.db.teams.filter((t) => $.App.state.unemployed || t.id !== $.App.state.teamId); },
+  /** 같은 기사가 늘 똑같은 문장으로 나오지 않게 하나를 고른다 (사람 · 날짜마다 정해져 있다) */
+  say(key: string, L: string[]) { return L[Math.floor(this.rnd('say', key, $.Clock.today()) * L.length)]!; },
+  /** 입단 기사에 붙는 한 줄: 나이와 기량을 보고 고른다 */
+  joinLine(p: Player, t: Team) {
+    const r = $.G.ROLE_KO[p.role] || '', o = p.ovr || 0, a = p.age || 0;
+    if (p.role === 'COACH' || !r) return '';
+    return ' ' + this.say('join' + p.id, o >= 85 ? [`리그 정상급 ${r}의 합류로 전력이 크게 오를 전망입니다.`, `팬들은 벌써 새 ${r}의 첫 경기를 기다리고 있습니다.`, `우승을 노리는 영입이라는 평가가 나옵니다.`]
+      : a && a <= 20 ? [`${a}세 ${r}로, 구단은 앞으로의 성장을 기대하고 있습니다.`, `어린 ${r}에게 기회를 주는 선택입니다.`, `${t.short}에서 얼마나 성장할지 관심이 모입니다.`]
+      : a >= 26 ? [`경험 많은 ${r}로, 어린 선수들을 이끄는 역할도 기대됩니다.`, `${a}세 베테랑의 새로운 도전입니다.`, `큰 경기 경험이 팀에 도움이 될 전망입니다.`]
+      : [`${r} 자리의 새 얼굴입니다.`, `새 팀에서 다시 경쟁을 시작합니다.`, `구단은 ${r} 전력을 채웠다는 평가입니다.`]);
+  },
   rnd(...k: any[]) { return $.G.rand(($.App.state.seed || '') + '|' + k.join('|'), 'mk'); },
   stove(today: string) { return $.Schedule.events.some((e) => e.kind === 'stove' && e.start <= today && today <= e.end); },
   stoveOf(today: string) { return $.Schedule.events.find((e) => e.kind === 'stove' && e.start <= today && today <= e.end) || null; },
@@ -233,17 +244,22 @@ export const Market: Dict = {
       }
       if (!o) return;
       const best = $.App.db.teams.find((x) => x.id === o.team), stove = this.stove(today);
-      if ((p.ovr || 0) >= 80 && (best!.rep || 2) <= 2 && (p.age || 25) >= 23 && $.Persona.of(p).w.play < .6 && this.rnd(pid, today, 'rest') < .55) {   // 높은 OVR 선수에게 약팀 제안만 왔다면 휴식을 택하기도 한다
+      const weak = ok.every(({ o: x }: { o: { team: string } }) => (($.App.db.teams.find((y) => y.id === x.team) || {}).rep || 2) <= 2);   // 1순위만 약팀이고 강팀 제안도 있었는데 1년을 쉬던 것 (18개 팀 제안을 받고도)
+      if ((p.ovr || 0) >= 80 && weak && (p.age || 25) >= 23 && $.Persona.of(p).w.play < .6 && this.rnd(pid, today, 'rest') < .55) {   // 높은 OVR 선수에게 약팀 제안만 왔다면 휴식을 택하기도 한다
         const nx = $.Schedule.events.find((e) => e.kind === 'stove' && e.start > today), until = stove ? (nx ? nx.start : $.Store.addDays(today, 300)) : $.Store.addDays(today, 90);
         ($.Contract.st().rest ||= {})[pid] = until;
-        this.post(`[FA] ${p.name}, 휴식 선언`, `FA ${$.Sim.josa(p.name, '이', '가')} ${ok.length}개 팀의 제안을 받았지만 원하는 조건이 아니라며 당분간 휴식하기로 했습니다. ${$.Fmt.dayLabel(until)}까지 다른 구단의 제안을 받지 않을 전망입니다.`, pid);
+        this.post(`[FA] ${p.name}, 휴식 선언`, this.say('rest' + pid, [
+          `FA ${$.Sim.josa(p.name, '이', '가')} ${ok.length}개 팀의 제안을 받았지만 원하는 조건이 아니라며 휴식하기로 했습니다.`,
+          `${ok.length}개 팀이 손을 내밀었지만 ${p.name}의 마음을 움직이지는 못했습니다. 잠시 쉬면서 다음을 준비합니다.`,
+          `${$.Sim.josa(p.name, '이', '가')} ${ok.length}개 팀과의 협상을 모두 정리하고 쉬어 가기로 했습니다. "서두르지 않겠다"는 뜻을 전했습니다.`,
+        ]) + (stove && nx ? ' 다음 스토브리그까지 다른 구단의 제안을 받지 않을 전망입니다.' : ` ${$.Fmt.dayLabel(until)}까지 다른 구단의 제안을 받지 않을 전망입니다.`), pid);
         return;
       }
       const t = best, { team, until, mine: _m, ...deal } = o; void team; void until; void _m;
       this.write(p, t, deal.salary ? deal : this.deal(p, t)); changed = true;
       const back = p._o && p._o.team === t!.id;
       this.post(back ? `[오피셜] ${p.name}, ${t!.short} 잔류` : `[오피셜] ${p.name}, ${t!.short} 입단`,
-        (back ? `FA ${$.Sim.josa(p.name, '이', '가')} 원 소속팀 ${$.Sim.josa(t!.name, '과', '와')} 다시 계약했습니다.` : `FA ${$.Sim.josa(p.name, '이', '가')} ${$.Sim.josa(t!.name, '과', '와')} 계약했습니다.`) + (n > 1 ? ` ${n}개 팀이 경쟁한 끝에 ${$.Sim.josa(t!.short, '을', '를')} 택했습니다.` : ''), p.id);
+        (back ? `FA ${$.Sim.josa(p.name, '이', '가')} 원 소속팀 ${$.Sim.josa(t!.name, '과', '와')} 다시 계약했습니다.` : `FA ${$.Sim.josa(p.name, '이', '가')} ${$.Sim.josa(t!.name, '과', '와')} 계약했습니다.` + (n > 1 ? '' : this.joinLine(p, t!))) + (n > 1 ? ` ${n}개 팀이 경쟁한 끝에 ${$.Sim.josa(t!.short, '을', '를')} 택했습니다.` : ''), p.id);
       const neg = $.Contract.st().neg[pid], talking = !!(neg && !neg.signed && neg.mode === 'fa' && $.Fmt.daysBetween(neg.date, today) <= 14);
       const from = p._o && p._o.team ? $.App.db.teams.find((x) => x.id === p._o!.team) : null, myT = $.Roster.team();
       const shortl = $.Player.shortlist().includes(pid), rival = [t!.id, from && from.id].some((id) => id && $.Rivalry.isRival(id)), local = myT && [t, from].some((x) => x && x.league === myT.league && x.id !== myT.id);
@@ -289,7 +305,12 @@ export const Market: Dict = {
     if (today !== dl) return;   /* 결정일 당일: 막판 저울질 소문 */
     const R = this.ranked(p); if (R.length < 2 || !this.near(p, R.map((x: any) => x.o), 85) || !$.Engine.once('eve:' + p.id + dl)) return;
     const a = $.App.db.teams.find((x) => x.id === R[0].o.team), b = $.App.db.teams.find((x) => x.id === R[1].o.team); if (!a || !b) return;
-    this.post(`[루머] ${p.name}, ${a.short} · ${b.short} 막판 저울질`, `FA ${$.Sim.josa(p.name, '이', '가')} 결정을 앞두고 있습니다. 업계에서는 ${$.Sim.josa(a.short, '과', '와')} ${$.Sim.josa(b.short, '이', '가')} 마지막까지 경쟁하고 있다고 전합니다. 이르면 내일 행선지가 정해질 전망입니다.`, p.id);
+    this.post(`[루머] ${p.name}, ${a.short} · ${b.short} 막판 저울질`, this.say('dl' + p.id, [
+      `FA ${$.Sim.josa(p.name, '이', '가')} 결정을 앞두고 있습니다. 업계에서는 ${$.Sim.josa(a.short, '과', '와')} ${$.Sim.josa(b.short, '이', '가')} 마지막까지 경쟁하고 있다고 전합니다. 이르면 내일 행선지가 정해질 전망입니다.`,
+      `${p.name}의 선택지가 ${$.Sim.josa(a.short, '과', '와')} ${$.Sim.josa(b.short, '으로', '로')} 좁혀졌다는 소식입니다. 두 팀 모두 최종 조건을 전한 것으로 알려졌습니다.`,
+      `${a.short}일까, ${b.short}일까. ${p.name} 측은 "아직 정해진 것은 없다"고 했지만 발표가 임박했다는 관측이 나옵니다.`,
+      `${$.Sim.josa(p.name, '을', '를')} 두고 ${$.Sim.josa(a.short, '과', '와')} ${$.Sim.josa(b.short, '이', '가')} 막바지 협상을 벌이고 있습니다. 하루 이틀 안에 결론이 날 전망입니다.`,
+    ]), p.id);
   },
   nudge(p: any, S: any, dl: any, today: any) {
     const R = this.ranked(p), top = R[0]; if (!top || top.o.mine) return;
@@ -483,9 +504,9 @@ export const Stove: Dict = {
     $.Contract.put(p.id, { ...o, team: X.id }, 'sign');
     $.Contract.moveTo(p.id, P.cl ? X.id + ':cl' : X.id);
     delete Market.fa()[p.id]; delete Market.dls()[p.id];
-    const lv = P.cl ? ` ${X.clTeam ? X.clTeam.short : '2군'}` : '';
-    if (from) Market.post(`[오피셜] ${p.name}, ${from.short} → ${X.short}${lv}`, `${$.Sim.josa(X.name, '이', '가')} ${from.name}의 ${$.G.ROLE_KO[p.role] || ''} ${$.Sim.josa(p.name, '을', '를')} 영입했습니다.`, p.id);
-    else Market.post(`[오피셜] ${p.name}, ${X.short}${lv} 입단`, `FA ${$.Sim.josa(p.name, '이', '가')} ${$.Sim.josa(X.name + (P.cl ? ' 2군' : ''), '과', '와')} 계약했습니다.`, p.id);
+    const xs = P.cl ? X.clTeam ? X.clTeam.short : X.short + ' 2군' : X.short;
+    if (from) Market.post(`[오피셜] ${p.name}, ${from.short} → ${xs}`, `${$.Sim.josa(X.name, '이', '가')} ${from.name}의 ${$.G.ROLE_KO[p.role] || ''} ${$.Sim.josa(p.name, '을', '를')} 영입했습니다.`, p.id);
+    else Market.post(`[오피셜] ${p.name}, ${xs} 입단`, `FA ${$.Sim.josa(p.name, '이', '가')} ${$.Sim.josa(X.name + (P.cl ? ' 2군' : ''), '과', '와')} 계약했습니다.${P.cl ? '' : Market.joinLine(p, X)}`, p.id);
   },
   out(p: Player, P: any) {
     const R = ($.Contract.st().rest ||= {}); if (R[p.id]) return;

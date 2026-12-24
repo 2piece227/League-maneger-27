@@ -18,6 +18,9 @@ let $ = {} as Env;
 export const ENV = ['$$', 'App', 'Attributes', 'ClAuto', 'Clock', 'Coach', 'Contract', 'Data', 'Engine', 'Fantasy', 'Fmt', 'G', 'Ident', 'Inbox', 'Loan', 'MOCK', 'Market', 'Mutual', 'Player', 'Portal', 'Router', 'Sim', 'Store', 'Traits', 'UI', 'Views', 'World'] as const;
 export function link(env: Env) { $ = env; flags.squad = true; }
 
+/** 탑 · 정글 · 미드 · 원딜 · 서포터 순서로 (출전 명단이 뒤섞여 나오던 것) */
+const byRole = (l: Player[]) => [...l].sort((a, b) => $.G.ROLES.indexOf(a.role) - $.G.ROLES.indexOf(b.role));
+
 export const Squad: Dict = {
   CL_MAX: 10,
   // ── 잠재력 기준 ──
@@ -427,7 +430,7 @@ export const Squad: Dict = {
     const mvp = ln.sort((x: Player, y: Player) => (y.ca || 0) + $.G.rand(today + y.id, 'mvp') * 3 - (x.ca || 0) - $.G.rand(today + x.id, 'mvp') * 3)[0];
     const row = this.clTable(+today.slice(0, 4)), rank = this.standings(row).findIndex((r: any) => r.id === me.id) + 1;
     $.Inbox.push({ from: { name: `${this.coach()} 코치`, role: 'coach' }, subject: `[CL] ${me.clTeam.short} ${ma}:${mb} ${opp.clTeam!.short} ${ma > mb ? '승리' : '패배'}`, link: 'roster-challengers',
-      body: `챌린저스 리그 경기 결과입니다.\n\n${me.clTeam.name} ${ma} : ${mb} ${opp.clTeam!.name}\n출전: ${ln.map((p: Player) => p.name).join(', ') || '-'}\n${mvp && ma > mb ? `MVP: ${mvp.name}\n` : ''}\n현재 순위 ${rank}위` });
+      body: `챌린저스 리그 경기 결과입니다.\n\n${me.clTeam.name} ${ma} : ${mb} ${opp.clTeam!.name}\n출전: ${byRole(ln).map((p: Player) => p.name).join(', ') || '-'}\n${mvp && ma > mb ? `MVP: ${mvp.name}\n` : ''}\n현재 순위 ${rank}위` });
   },
   standings(tb: any) {
     return Object.entries(tb.rows).map(([id, r]: any) => ({ id, ...r })).sort((x: any, y: any) => y.w - x.w || (y.sw - y.sl) - (x.sw - x.sl));
@@ -448,7 +451,7 @@ export const Squad: Dict = {
     $.Inbox.push({ from: { name: `${this.coach()} 코치`, role: 'coach' }, subject: `[2군] ${me.clTeam.short} ${name} ${place}위 (${+today.slice(5, 7)}월)`, link: 'roster-challengers',
       body: `이번 달 2군 성적입니다. ${name}에서 10팀 중 ${place}위를 기록했습니다.
 
-출전: ${ln.map((p: any) => p.name).join(', ')}` });
+출전: ${byRole(ln).map((p: any) => p.name).join(', ')}` });
   },
 
   // ---------- 아카데미 대회: 매월 20일, 5명 이상이면 참가 ----------
@@ -464,7 +467,7 @@ export const Squad: Dict = {
     const mvp = [...ln].sort((x: Player, y: Player) => (y.ca || 0) + $.G.rand(today + y.id, 'm') * 3 - (x.ca || 0) - $.G.rand(today + x.id, 'm') * 3)[0];
     ($.App.state.acResults ||= []).push({ d: today, place });
     $.Inbox.push({ from: { name: `${this.coach()} 코치`, role: 'coach' }, subject: `아카데미 대회 ${place}위 (${+today.slice(5, 7)}월)`, link: 'roster-academy',
-      body: `이번 달 아카데미 대회 결과입니다. 12팀 중 ${place}위를 기록했습니다.\n\n출전: ${ln.map((p: Player) => p.name).join(', ')}\n팀 내 MVP: ${mvp.name}` });
+      body: `이번 달 아카데미 대회 결과입니다. 12팀 중 ${place}위를 기록했습니다.\n\n출전: ${byRole(ln).map((p: Player) => p.name).join(', ')}\n팀 내 MVP: ${mvp.name}` });
   },
 
   // ---------- 성장 ----------

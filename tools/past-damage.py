@@ -1,6 +1,7 @@
 # 레거시 모드: 스킬 피해량 · 계수를 그 시절 패치 값으로 → data/past/champ-damage.json {챔피언: {칸: [[날짜, 피해, 계수], …]}}
 #   게임 파일(CommunityDragon이 패치마다 모아 둔 것)의 스킬 계산식을 읽어, 지금 우리 값(data/skill-dmg.json · 엔진 명세의 dm)과 숫자가 똑같은 식을 찾고, 같은 이름의 식의 옛 값을 쓴다
 #   짝을 못 찾은 칸은 지금 값 그대로 둔다. 시점은 패치를 띄엄띄엄 골라 한두 패치쯤 늦을 수 있다
+#   손으로 고친 칸: Rengar Q — 2022-03부터 2026-02까지 게임 파일이 평타 피해 100%를 계수에 함께 적어 둔다. 우리 값은 추가분만이라 100을 뺐다 (다시 만들면 다시 빼기)
 # 실행: python3 tools/past-damage.py <계산식 폴더> <우리 값 dump.json> <Data Dragon 폴더>
 import json, os, sys, collections
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); DIR, OURS, DD = sys.argv[1:4]

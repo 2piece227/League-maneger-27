@@ -98,6 +98,7 @@ export const stepPart: any = (env: Dict) => {
     endGame(g: Game, k: string) {
       if (g.over) return;
       g.over = { win: k, t: g.t };
+      if (env.Kit3) g.pl.forEach((p: MatchPlayer) => { if (p.vgC) env.Kit3.unpossess(g, p); });   // 비에고가 빙의한 채 끝나면 기록 · 기사 · 숙련도에 빌린 챔피언으로 남던 것
       const s = g.side[k], nx = Rift.pos(k === 'B' ? 'rN' : 'bN');
       g.fx.push({ type: 'nexus', at: nx, t: g.t, side: k });
       this.mark(g, k, 'nexus', 'nexus', '넥서스 파괴');

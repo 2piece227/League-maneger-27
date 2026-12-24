@@ -24,7 +24,7 @@ export const commentPart = (env: Dict) => {
     reply(g: Game, key: string, v: any) { const who = Lines.voice(g, key), t = Lines.text(g, key, v, who); if (!t) return; const last = g.comm[g.comm.length - 1]; this.say(g, who, (who === 'anal' && last && last.who === 'cast' && g.t - last.t <= 2 && g.r() < .4 ? this.pick(g, Lines.REPLY) : '') + t); g.lastAn = who; },   // 같은 문장은 한 경기에 두 번까지
     clock: (t: number) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`,
     pick(g: Game, arr: any) { return arr[Math.floor(g.r() * arr.length)]; },
-    cn: (p: MatchPlayer) => Champions.byId[p.c].name,
+    cn: (p: MatchPlayer) => Champions.byId[p.vgC || p.c].name,
     laneKo: (l: string) => (({ top: '탑', mid: '미드', bot: '바텀' }) as Dict)[l],
     // 받침에 맞는 조사 (이/가, 을/를, 과/와, 은/는, 으로/로). 숫자는 읽는 소리, 영문 약칭은 알파벳 이름, 영문 단어는 끝소리로 판정
     // 받침: 0(영)·1(일)·3(삼)·6(육)·7(칠)·8(팔) / L(엘)·M(엠)·N(엔) / 단어 끝 l·m·n·ng. (으)로는 ㄹ 받침이면 '로'

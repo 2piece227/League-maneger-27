@@ -257,13 +257,20 @@ export const Talk: Dict = {
     }
     // 4. 중요 경기 전 티저 트래시토크 (2일 전)
     $.Schedule.forTeam(t.id).filter((m) => m.t1 && m.t2 && $.Fmt.daysBetween(today, m.t) === 2 && !$.Season.st()[m.id] && this.big(m)).forEach((m) => {
+      if (S.teaser && $.Fmt.daysBetween(S.teaser, today) < 10 && !/^(grand )?finals?$/i.test(m.tab || '')) return;   // 큰 경기가 이어져도 열흘에 한 번까지 (결승은 언제나)
       if (!$.Engine.once('talk:trash:' + m.id)) return;
-      const o = $.Schedule.opponent(m, t.id);
+      S.teaser = today;
+      const say = (k: string, L: string[]) => this.say(m.id, 'tz' + k, L), o = $.Schedule.opponent(m, t.id);
       this.push({ from: { name: '구단 콘텐츠팀', role: 'board' }, subject: `${o!.short}전 티저 촬영 — 트래시토크 허용할까요?`, ctx: { mid: m.id },
-        body: `${o!.name}전을 앞두고 티저 영상을 찍습니다. 선수들이 상대를 도발하는 멘트를 넣고 싶어 합니다.\n\n허용하면 분위기는 확실히 올라가지만, 지면 그대로 돌아옵니다.`,
+        body: say('b', [
+          `${o!.name}전을 앞두고 티저 영상을 찍습니다. 선수들이 상대를 도발하는 멘트를 넣고 싶어 합니다.`,
+          `${o!.name}전 예고 영상 대본이 나왔습니다. 상대 선수 이름을 직접 부르는 장면이 있어 감독님 확인이 필요합니다.`,
+          `이틀 뒤 ${o!.name}전입니다. 촬영장에서 선수들이 "이번엔 세게 가자"며 도발 멘트를 여러 개 준비해 왔습니다.`,
+          `${o!.name} 쪽 티저에 우리를 겨냥한 듯한 말이 있었습니다. 우리 티저에서도 받아치자는 의견이 나옵니다.`,
+        ]) + '\n\n허용하면 분위기는 확실히 올라가지만, 지면 그대로 돌아옵니다.',
         choices: [
-          { label: '허용한다', act: 'trash', arg: m.id, fx: { fans: 3, moraleAll: 1, media: 1 }, reply: '티저가 화제가 됐습니다. 이제 이겨야 합니다.' },
-          { label: '허용하지 않는다', reply: '무난한 티저로 갑니다.' },
+          { label: '허용한다', act: 'trash', arg: m.id, fx: { fans: 3, moraleAll: 1, media: 1 }, reply: say('y', ['티저가 화제가 됐습니다. 이제 이겨야 합니다.', '공개하자마자 댓글이 쏟아집니다. 물러설 곳이 없어졌습니다.', '상대 팬들까지 영상을 퍼 나르고 있습니다. 경기 날이 기다려집니다.']) },
+          { label: '허용하지 않는다', reply: say('n', ['무난한 티저로 갑니다.', '선수들이 아쉬워하지만 담백한 영상으로 마무리했습니다.', '도발 대신 훈련 장면을 담았습니다.']) },
         ] });
     });
     // 6. 후보 선수의 출전 요청 (후보가 있을 때 두 달에 한 번쯤)
@@ -286,6 +293,9 @@ export const Talk: Dict = {
     }
   },
 
+  /** 같은 상황에도 말이 매번 똑같지 않게: 경기마다 정해진 한 가지를 고른다 (효과는 같고 말만 다르다) */
+  say(id: string, key: string, L: string[]) { return L[Math.floor($.G.rand(($.App.state.seed || '') + id, 'say:' + key) * L.length)]!; },
+
   // 공식전 시리즈가 끝난 뒤 (Season.recordSeries)
   after(m: ScheduledMatch, series: any) {
     const t = this.my(); if (!t || $.App.state.unemployed || (m.t1 !== t.id && m.t2 !== t.id)) return;
@@ -305,28 +315,37 @@ export const Talk: Dict = {
     const best = Object.keys(pog).sort((a, b) => pog[b] - pog[a] || avg(b) - avg(a))[0] || Object.keys(rat).sort((a, b) => avg(b) - avg(a))[0];
     const worst = Object.keys(rat).sort((a, b) => avg(a) - avg(b))[0];
     const fin = /^(grand )?finals?$/i.test(m.tab || ''); const nm = (id: string) => ($.Player.find(id) || { p: { name: '' } }).p.name, sw = (sc[t.id] || 0), sl = (sc[o!.id] || 0), clean = won ? sl === 0 : sw === 0;
+    const say = (k: string, L: string[]) => this.say(m.id, k, L), diff = Math.abs(sw - sl);
     if ($.Engine.once('talk:team:' + m.id)) this.push({ from: { name: '라커룸', role: 'coach' }, subject: `${o!.short}전 ${won ? '승리' : '패배'} — 선수단에게 한마디`, priority: 'normal', due: 0, ctx: { best, worst, won, clean },
-      body: `${o!.name}전 ${sw}:${sl} ${won ? '승리' : '패배'}. 선수들이 라커룸에 모였습니다. 감독님의 한마디를 기다리고 있습니다.${best ? `\n\n이번 경기 가장 좋았던 선수: ${nm(best)}` : ''}`,
+      body: `${o!.name}전 ${sw}:${sl} ${won ? '승리' : '패배'}. ${say('tb', won ? clean ? [
+        '선수들이 라커룸에 모였습니다. 감독님의 한마디를 기다리고 있습니다.', '한 세트도 내주지 않았습니다. 라커룸이 시끌벅적합니다.', '깔끔한 완승입니다. 장비를 정리하던 선수들이 감독님을 바라봅니다.', '웃음소리가 복도까지 들립니다. 들어서자 선수들이 자리에 앉습니다.',
+      ] : diff === 1 ? [
+        '끝까지 손에 땀을 쥐게 한 경기였습니다. 선수들이 긴 숨을 내쉽니다.', '마지막 세트까지 간 접전이었습니다. 지쳤지만 표정은 밝습니다.', '아슬아슬했지만 이겼습니다. 선수들이 감독님의 한마디를 기다립니다.', '한 끗 차이였습니다. 몇몇은 아직 손이 떨린다고 합니다.',
+      ] : ['선수들이 라커룸에 모였습니다. 감독님의 한마디를 기다리고 있습니다.', '한 세트를 내줬지만 흐름은 놓치지 않았습니다. 분위기가 좋습니다.', '선수들이 하이파이브를 나누며 돌아왔습니다.'] : clean ? [
+        '라커룸이 조용합니다. 아무도 먼저 입을 열지 않습니다.', '선수들이 라커룸에 모였습니다. 감독님의 한마디를 기다리고 있습니다.', '한 세트도 따내지 못했습니다. 선수들이 바닥만 보고 있습니다.', '헤드셋을 내려놓은 선수들이 말없이 앉아 있습니다.',
+      ] : diff === 1 ? [
+        '한 세트가 모자랐습니다. 다들 아쉬움을 감추지 못합니다.', '마지막 세트의 한타 하나가 갈랐습니다. 선수들이 그 장면을 곱씹고 있습니다.', '이길 수 있던 경기였습니다. 라커룸 공기가 무겁습니다.', '접전 끝에 졌습니다. 누군가 조용히 책상을 칩니다.',
+      ] : ['선수들이 라커룸에 모였습니다. 감독님의 한마디를 기다리고 있습니다.', '한 세트를 따냈지만 뒤집지는 못했습니다. 선수들이 고개를 떨굽니다.', '흐름을 가져올 기회가 있었기에 더 아쉬운 패배입니다.'])}${best ? `\n\n이번 경기 가장 좋았던 선수: ${nm(best)}` : ''}`,
       choices: won ? [
-        { label: '"잘했다. 오늘은 마음껏 즐겨라"', act: 'teamTalk', arg: 'enjoy', reply: '선수들이 환하게 웃습니다.' },
-        (fin ? { label: '"우승은 오늘까지만 즐기자. 내일부터 다시 시작이다"', act: 'teamTalk', arg: 'focus', reply: '선수들이 고개를 끄덕입니다. 들뜬 분위기가 조금 가라앉았습니다.' } : { label: '"좋았지만 만족하지 마라. 다음 경기가 더 중요하다"', act: 'teamTalk', arg: 'focus', reply: '선수들이 고개를 끄덕입니다. 들뜬 분위기가 가라앉았습니다.' }),
+        { label: say('w1', ['"잘했다. 오늘은 마음껏 즐겨라"', '"최고였다. 오늘 저녁은 내가 산다"', '"이 맛에 하는 거다. 푹 쉬어라"', '"오늘만큼은 경기 생각 말고 쉬어라"']), act: 'teamTalk', arg: 'enjoy', reply: say('w1r', ['선수들이 환하게 웃습니다.', '라커룸에 환호성이 터집니다.', '선수들이 벌써 저녁 메뉴를 두고 다툽니다.']) },
+        (fin ? { label: '"우승은 오늘까지만 즐기자. 내일부터 다시 시작이다"', act: 'teamTalk', arg: 'focus', reply: '선수들이 고개를 끄덕입니다. 들뜬 분위기가 조금 가라앉았습니다.' } : { label: say('w2', ['"좋았지만 만족하지 마라. 다음 경기가 더 중요하다"', '"오늘 이긴 건 오늘로 끝이다. 다음 상대를 보자"', '"잘했다. 그런데 우리 목표는 여기가 아니다"', '"들뜨지 말자. 내일 연습 시간은 그대로다"']), act: 'teamTalk', arg: 'focus', reply: '선수들이 고개를 끄덕입니다. 들뜬 분위기가 가라앉았습니다.' }),
         ...(best ? [{ label: `"${nm(best)}, 오늘 정말 잘했다"`, act: 'teamTalk', arg: 'praise', reply: `${nm(best)}의 표정이 밝아졌습니다.` }] : []),
-        { label: '"이겼어도 실수가 많았다. 반성하자"', act: 'teamTalk', arg: 'harsh', reply: clean ? '완승이었던 만큼 몇몇은 서운한 눈치입니다.' : '선수들이 진지하게 받아들였습니다.' },
+        { label: say('w4', ['"이겼어도 실수가 많았다. 반성하자"', '"이겨서 넘어갈 뿐, 졌으면 크게 혼났을 경기다"', '"오늘 리플레이는 다 같이 다시 본다"', '"강팀 상대였으면 졌을 장면이 여럿 있었다"']), act: 'teamTalk', arg: 'harsh', reply: clean ? '완승이었던 만큼 몇몇은 서운한 눈치입니다.' : '선수들이 진지하게 받아들였습니다.' },
       ] : [
-        { label: fin ? '"고개 들어라. 결승까지 온 것만으로도 자랑스럽다"' : '"괜찮다. 고개 들어라, 다음에 갚아 주자"', act: 'teamTalk', arg: 'lift', reply: '선수들이 조금 기운을 차렸습니다.' },
-        { label: '"내 밴픽 탓이다. 너희는 잘 싸웠다"', act: 'teamTalk', arg: 'blameMe', reply: '선수들이 감독을 믿는 눈치입니다.' },
-        { label: '"준비한 걸 하나도 못 보여 줬다. 실망스럽다"', act: 'teamTalk', arg: 'angry', reply: clean ? '완패라 선수들도 받아들입니다. 분위기는 무겁습니다.' : '접전이었는데 너무 몰아붙였다는 표정입니다.' },
+        { label: fin ? '"고개 들어라. 결승까지 온 것만으로도 자랑스럽다"' : say('l1', ['"괜찮다. 고개 들어라, 다음에 갚아 주자"', '"한 경기 졌다고 시즌이 끝나지 않는다"', '"너희가 얼마나 준비했는지 내가 안다. 다시 해 보자"', '"오늘은 털어 버리자. 내일 다시 시작이다"']), act: 'teamTalk', arg: 'lift', reply: say('l1r', ['선수들이 조금 기운을 차렸습니다.', '몇몇이 고개를 들고 서로 어깨를 두드립니다.', '"네!" 하는 대답이 생각보다 큽니다.']) },
+        { label: say('l2', ['"내 밴픽 탓이다. 너희는 잘 싸웠다"', '"준비를 잘못 시킨 내 책임이다"', '"조합을 어렵게 짰다. 내가 더 고민하마"', '"오늘 진 건 감독이 진 거다"']), act: 'teamTalk', arg: 'blameMe', reply: say('l2r', ['선수들이 감독을 믿는 눈치입니다.', '주장이 "저희도 더 잘하겠습니다"라고 답합니다.', '무거웠던 분위기가 조금 풀립니다.']) },
+        { label: say('l3', ['"준비한 걸 하나도 못 보여 줬다. 실망스럽다"', '"이런 경기를 하려고 밤새 연습했나"', '"집중력이 없었다. 변명할 말이 없는 경기다"', '"오늘 같은 모습이면 누구도 못 이긴다"']), act: 'teamTalk', arg: 'angry', reply: clean ? '완패라 선수들도 받아들입니다. 분위기는 무겁습니다.' : '접전이었는데 너무 몰아붙였다는 표정입니다.' },
         ...(worst ? [{ label: `"${nm(worst)}, 오늘은 많이 아쉬웠다"`, act: 'teamTalk', arg: 'single', reply: `${$.Sim.josa(nm(worst), '이', '가')} 고개를 숙입니다.` }] : []),
       ] });
     // 승리 기자회견: 중요한 경기 · 3연승 이상일 때, 일주일에 한 번까지
     const wstreak = $.Results.forTeam(t.id).slice(-3).length === 3 && $.Results.forTeam(t.id).slice(-3).every((x: any) => $.Results.won(x, t.id));
     const wpress = won && (this.big(m) || wstreak) && !(S.wpress && $.Fmt.daysBetween(S.wpress, $.Clock.today()) < 7);
     if (wpress && $.Engine.once('talk:win:' + m.id)) { S.wpress = $.Clock.today(); this.push({ from: { name: '경기 후 기자회견', role: 'media' }, subject: `${o!.short}전 승리 — 소감을 묻습니다`, ctx: {}, due: 0,
-      body: `${o!.name}${$.Sim.josa(o!.name, '을', '를').slice(o!.name.length)} ${sw}:${$.Sim.josa(sl, '으로', '로')} 꺾었습니다. ${wstreak ? '연승 행진에 기자들이 비결을 묻습니다.' : '중요한 경기를 잡자 기자들이 소감을 묻습니다.'}`,
+      body: `${o!.name}${$.Sim.josa(o!.name, '을', '를').slice(o!.name.length)} ${sw}:${$.Sim.josa(sl, '으로', '로')} 꺾었습니다. ${wstreak ? say('pw', ['연승 행진에 기자들이 비결을 묻습니다.', '요즘 기세가 무섭다며 기자들이 몰려들었습니다.', '"언제까지 이길 것 같으냐"는 질문이 나왔습니다.']) : say('pw', ['중요한 경기를 잡자 기자들이 소감을 묻습니다.', '기자회견장이 가득 찼습니다. 첫 질문은 역시 오늘 승리입니다.', '"승부처가 어디였다고 보느냐"는 질문이 나왔습니다.'])}`,
       choices: [
-        { label: '"선수들이 정말 잘해 줬습니다. 선수들 덕분입니다"', fx: { squad: 2, fans: 1 }, reply: '선수들이 기사를 보고 뿌듯해합니다.' },
-        { label: '"준비한 대로 됐습니다. 이대로 우승까지 갑니다"', fx: { fans: 3, media: 1, board: 1 }, reply: '팬들이 들끓습니다. 기대가 커진 만큼 부담도 생겼습니다.' },
-        { label: '"상대도 강했습니다. 운이 조금 따랐습니다"', fx: { media: 2 }, reply: '겸손한 소감이 좋게 받아들여졌습니다.' },
+        { label: say('p1', ['"선수들이 정말 잘해 줬습니다. 선수들 덕분입니다"', '"오늘은 선수들에게 박수를 보내 주세요"', '"저는 한 게 없습니다. 선수들이 만든 승리입니다"']), fx: { squad: 2, fans: 1 }, reply: '선수들이 기사를 보고 뿌듯해합니다.' },
+        { label: say('p2', ['"준비한 대로 됐습니다. 이대로 우승까지 갑니다"', '"저희를 막을 팀은 없다고 생각합니다"', '"우승 후보가 누군지 보여 드린 경기였습니다"']), fx: { fans: 3, media: 1, board: 1 }, reply: '팬들이 들끓습니다. 기대가 커진 만큼 부담도 생겼습니다.' },
+        { label: say('p3', ['"상대도 강했습니다. 운이 조금 따랐습니다"', '"다시 붙으면 결과는 모릅니다. 좋은 상대였습니다"', '"상대가 잘해서 저희도 끝까지 긴장했습니다"']), fx: { media: 2 }, reply: '겸손한 소감이 좋게 받아들여졌습니다.' },
         { label: '"아직 보완할 점이 많습니다"', fx: { board: 2, squad: -1 }, reply: '이사회는 냉정한 평가를 반겼지만 선수들은 조금 김이 샜습니다.' },
       ] }); }
     // 패배 소감
@@ -335,12 +354,12 @@ export const Talk: Dict = {
     const press = !won && (this.big(m) || streak) && !(S.press && $.Fmt.daysBetween(S.press, $.Clock.today()) < 7);
     if (press) S.press = $.Clock.today();
     if (press && $.Engine.once('talk:loss:' + m.id)) this.push({ from: { name: '경기 후 기자회견', role: 'media' }, subject: `${o!.short}전 패배 — 소감을 묻습니다`, ctx: {}, due: 0,
-      body: `${o!.name}에 ${sc[t.id] || 0}:${$.Sim.josa(sc[o!.id] || 0, '으로', '로')} 졌습니다. ${streak ? '연패에 빠지자 기자들이 원인을 묻습니다.' : '중요한 경기를 내주자 기자들이 원인을 묻습니다.'}`,
+      body: `${o!.name}에 ${sc[t.id] || 0}:${$.Sim.josa(sc[o!.id] || 0, '으로', '로')} 졌습니다. ${streak ? say('pl', ['연패에 빠지자 기자들이 원인을 묻습니다.', '연패가 길어지자 질문이 날카로워졌습니다.', '"반등할 방법이 있느냐"는 질문이 나왔습니다.']) : say('pl', ['중요한 경기를 내주자 기자들이 원인을 묻습니다.', '"어디서 흐름이 넘어갔느냐"는 질문이 나왔습니다.', '기자회견장 분위기가 무겁습니다. 첫 질문은 패인입니다.'])}`,
       choices: [
-        { label: '"상대가 준비를 잘해왔습니다"', fx: { media: 2 }, reply: '깔끔한 인정에 여론이 나쁘지 않습니다.' },
-        { label: '"밴픽이 전반적으로 아쉬웠습니다. 제 책임입니다"', fx: { squad: 2, board: -1 }, reply: '선수들이 감독이 책임을 졌다고 받아들였습니다.' },
+        { label: say('q1', ['"상대가 준비를 잘해왔습니다"', '"오늘은 상대가 더 잘했습니다. 축하합니다"', '"상대의 밴픽과 운영이 좋았습니다"']), fx: { media: 2 }, reply: '깔끔한 인정에 여론이 나쁘지 않습니다.' },
+        { label: say('q2', ['"밴픽이 전반적으로 아쉬웠습니다. 제 책임입니다"', '"준비 방향이 틀렸습니다. 제가 책임지겠습니다"', '"선수들 탓이 아닙니다. 제 판단이 늦었습니다"']), fx: { squad: 2, board: -1 }, reply: '선수들이 감독이 책임을 졌다고 받아들였습니다.' },
         { label: '"선수들에게 미안하다고 전하고 싶습니다"', fx: { squad: 2, fans: 1, board: -1 }, reply: '팬들이 따뜻하게 반응했습니다.' },
-        { label: '"팀 전체적으로 아쉬운 경기였습니다"', fx: { squad: -2, board: 1 }, reply: '이사회는 냉정한 평가를 반겼지만 선수단 분위기는 무거워졌습니다.' },
+        { label: say('q4', ['"팀 전체적으로 아쉬운 경기였습니다"', '"기본적인 실수가 너무 많았습니다"', '"이런 경기력이면 할 말이 없습니다"']), fx: { squad: -2, board: 1 }, reply: '이사회는 냉정한 평가를 반겼지만 선수단 분위기는 무거워졌습니다.' },
       ] });
   },
 };

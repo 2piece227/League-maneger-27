@@ -131,8 +131,18 @@ export const NewsGen: Dict = {
     }
     [[r.w === 1 ? r.t1 : r.t2, 1], [r.w === 1 ? r.t2 : r.t1, -1]].forEach(([id, sg]) => {
       const s = this.streak(id), t = this.T(id); if (!t) return;
-      if (sg > 0 && [5, 7, 10, 15].includes(s) && this.cap(today, 3)) $.Market.post(`[연승] ${t.short} ${s}연승 질주`, `${$.Sim.josa(t.name, '이', '가')} ${s}연승을 달리고 있다. 최근 경기력이면 당분간 막기 어려워 보인다.`, null);
-      if (sg < 0 && [4, 6, 8].includes(-s) && this.cap(today, 3)) $.Market.post(`[연패] ${t.short} ${-s}연패 늪`, `${$.Sim.josa(t.name, '이', '가')} ${-s}연패에 빠졌다. 분위기 반전이 시급하다.${id === my ? '' : ' 감독 교체설까지 흘러나온다.'}`, null);
+      if (sg > 0 && [5, 7, 10, 15].includes(s) && this.cap(today, 3)) $.Market.post(`[연승] ${t.short} ${s}연승 질주`, $.Market.say('ws' + id, [
+        `${$.Sim.josa(t.name, '이', '가')} ${s}연승을 달리고 있다. 최근 경기력이면 당분간 막기 어려워 보인다.`,
+        `누가 ${$.Sim.josa(t.short, '을', '를')} 멈출까. 어느새 ${s}연승, 다음 상대의 부담이 커졌다.`,
+        `${t.name}의 기세가 식지 않는다. ${s}경기를 내리 이기며 분위기를 완전히 가져왔다.`,
+        `${s}연승. ${$.Sim.josa(t.short, '은', '는')} 지는 법을 잊은 듯하다. 팬들의 기대도 함께 커지고 있다.`,
+      ]), null);
+      if (sg < 0 && [4, 6, 8].includes(-s) && this.cap(today, 3)) $.Market.post(`[연패] ${t.short} ${-s}연패 늪`, $.Market.say('ls' + id, [
+        `${$.Sim.josa(t.name, '이', '가')} ${-s}연패에 빠졌다. 분위기 반전이 시급하다.`,
+        `${t.name}의 부진이 길어지고 있다. 벌써 ${-s}경기째 승리가 없다.`,
+        `${-s}연패. ${$.Sim.josa(t.short, '은', '는')} 어디서부터 풀어야 할지 고민이 깊다. 팬들의 한숨도 늘었다.`,
+        `또 졌다. ${$.Sim.josa(t.name, '이', '가')} ${-s}연패로 내려앉으며 순위 싸움에서 밀리고 있다.`,
+      ]) + (id === my || -s < 6 ? '' : ' 감독 교체설까지 흘러나온다.'), null);
     });
   },
 };

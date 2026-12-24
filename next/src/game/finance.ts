@@ -277,10 +277,11 @@ const SponEv: Dict = {
     const L = Fin.ensure(t).map((d: any, i: number) => d && d.name ? [d, i] : null).filter(Boolean); if (!L.length) return;
     const [d, i] = L[Math.floor(Fin.r('sevp', today) * L.length)], [name, what] = EV[i] || EV.x, nm = Fin.label(t, d);
     const fee = Math.max(.1, Math.round(d.value * (i === 0 ? .1 : .07) * 10) / 10);
+    const won = (v: number) => v >= 1 ? Fin.money(v) + ' 원' : `${Math.round(v * 1e4).toLocaleString()}만 원`;   // 억으로 반올림하면 전원 · 한 명 행사비가 같아 보인다
     const day = $.Away.nextFree(today, 3), dl = $.Fmt.dayLabel(day);
     const star = t.players.filter((p) => p.role !== 'COACH' && !p.sub).sort((a, b) => ($.Fame.icon(b) ? 200 : $.Fame.player(b)) - ($.Fame.icon(a) ? 200 : $.Fame.player(a)))[0];
     $.Inbox.push({ from: { name: `${nm} 마케팅팀`, role: 'board' }, subject: `${nm} — ${name} 참석 요청 (${dl})`, priority: 'todo', ctx: { slot: i, ledger: `${nm} ${name}`, ev: `${nm} ${name}`, date: day, pid: star && star.id, on: $.Store.addDays(day, -1) },
-      body: `${nm}(${Fin.SLOTS[i][0]})이 ${what}.\n\n일정: ${dl} 하루 — 전원 참석이면 그날은 훈련 · 스크림이 없습니다.\n행사비: 전원 참석 ${Fin.money(fee)} · ${star ? `${star.name}만 참석 ${Fin.money(Math.round(fee * .6 * 10) / 10)}` : ''}\n스폰서와의 관계는 다음 재계약 금액에 반영됩니다.`,
+      body: `${nm}(${$.Sim.josa(Fin.SLOTS[i][0], '이', '가').replace(/(이|가)$/, ')$1')} ${what}.\n\n일정: ${dl} 하루 — 전원 참석이면 그날은 훈련 · 스크림이 없습니다.\n행사비: 전원 참석 ${won(fee)}${star ? ` · ${star.name}만 참석 ${won(fee * .6)}` : ''}\n스폰서와의 관계는 다음 재계약 금액에 반영됩니다.`,
       choices: [
         { label: '선수단 전원 참석', act: 'sponEv', arg: 'all', fx: { money: Math.round(fee * 1e8), board: 1, fans: 1 }, reply: `${dl} 선수단 일정으로 잡았습니다. 스폰서가 반가워합니다.` },
         star && { label: `${star.name}만 보낸다`, act: 'sponEv', arg: 'star', fx: { money: Math.round(fee * .6 * 1e8) }, reply: `${dl}에 ${$.Sim.josa(star.name, '이', '가')} 대표로 참석합니다.` },
