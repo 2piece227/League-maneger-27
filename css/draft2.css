@@ -406,3 +406,12 @@
 .d3 { grid-template-rows: 64px minmax(500px, 1fr) 60px; }
 .l4 { grid-template-rows: 64px minmax(500px, 1fr); }
 @media (max-height: 820px) { .d2:not(.d3):not(.l4) { grid-template-rows: 56px 58px minmax(480px, 1fr); } }
+/* 휴대폰: 밴픽 시작 화면에서 상대 팀이 화면 밖으로 밀려 안 보이던 것 — 로고 · 글씨 · 간격을 줄여 두 팀이 함께 보이게 */
+@media (max-width: 620px) {
+  .d2-vs { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; width: 94vw; }
+  .d2-vsd { min-width: 0; }
+  .d2-vsd .team-logo, .d2-vsd .team-badge, .d2-vsd .team-logo img { width: 92px; height: 92px; }
+  .d2-vsd .team-logo, .d2-vsd .team-badge { font-size: 26px; }
+  .d2-vsd b { font-size: 18px; line-height: 1.25; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+  .d2-vsc b { font-size: 42px; }
+}
