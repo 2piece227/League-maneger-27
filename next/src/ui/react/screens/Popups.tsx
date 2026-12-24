@@ -27,11 +27,11 @@ export function StoveOnly({ next }: { next: { start: string; end: string } | nul
 }
 /** 다른 구단 아카데미 선수 영입 제안. info: Squad.poachInfo */
 export function YouthOffer({ g, info }: { g: Game; info: Game }) {
-  const { Attributes, G, Player, Squad } = useGame();
+  const { Attributes, G, Player, Sim, Squad } = useGame();
   return <><p>{`${info.from.name} 아카데미의 ${G.ROLE_KO[g.role]} ${g.name}(${g.age}세)를 데려옵니다.`}</p>
     <dl className="cr-dl"><dt>스카우트 평가</dt><dd>{'현재 '}<Stars n={Attributes.stars(g.ca)} />{' · 잠재력 '}<Stars n={Attributes.stars(g.pa)} />{` (최고 OVR ${Squad.potRange(g, true)})`}</dd>
       <dt>육성 보상금</dt><dd>{Player.money(info.fee) + ' 원'}</dd></dl>
-    {info.locked && <Dim>{`${info.from.short}는 이 선수를 핵심 유망주로 보고 있어 보내지 않을 가능성이 큽니다.`}</Dim>}</>;
+    {info.locked && <Dim>{`${Sim.josa(info.from.short, '은', '는')} 이 선수를 핵심 유망주로 보고 있어 보내지 않을 가능성이 큽니다.`}</Dim>}</>;
 }
 /** 보호 유망주: 보호 바이아웃을 내야만 데려올 수 있다 */
 export function ProtectedYouth({ g, from, buyout }: { g: Game; from: Game; buyout: number }) {

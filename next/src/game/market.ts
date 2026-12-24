@@ -87,7 +87,7 @@ export const Market: Dict = {
         // 1.1.0 공식 흐름 (js/stove.js): AI 구단은 실제 결과대로 재계약 · 결별
         const sv = typeof Stove !== 'undefined' ? Stove.verdict(p, t) : null;
         if (sv === 'stay') { $.Contract.put(p.id, { ...this.deal(p, t, 1, 'renew'), team: t.id }, 'renew'); return; }   // 그 자리 그대로 (2군은 2군)
-        if (sv === 'leave') { this.free(p); if (p.level !== 'cl') $.Lapse.add(p, t); if ($.Contract.score(p, t) >= 65) this.post(`[FA] ${p.name}, ${$.Sim.josa(t.short, '과', '와')} 계약 만료 — FA 시장으로`, `${t.name}의 ${$.G.ROLE_KO[p.role] || ''} ${p.name}(${p.age || '-'}세)이(가) 재계약하지 않고 FA 시장에 나왔습니다.`, p.id); return; }
+        if (sv === 'leave') { this.free(p); if (p.level !== 'cl') $.Lapse.add(p, t); if ($.Contract.score(p, t) >= 65) this.post(`[FA] ${p.name}, ${$.Sim.josa(t.short, '과', '와')} 계약 만료 — FA 시장으로`, `${t.name}의 ${$.G.ROLE_KO[p.role] || ''} ${p.name}(${p.age || '-'}세)가 재계약하지 않고 FA 시장에 나왔습니다.`, p.id); return; }
         if (p.made) { $.Contract.put(p.id, { ...c, end: $.Contract.addYears(c.end, 1 + (this.rnd(p.id, 'm') > .5 ? 1 : 0)) }, 'auto', true); return; }
         const s = $.Contract.score(p, t), cl = p.level === 'cl', top = !cl && s >= this.best(t, p.role, p) - 3, P0 = $.Persona.of(p);
         const stay = (cur: ContractInfo) => $.Deal.rate(p, t, { ...cur, promise: cur.promise || 'none' }, 'renew') >= 1;   // 선수: 이 조건이면 남는가 (재계약 입장 포함)
@@ -107,7 +107,7 @@ export const Market: Dict = {
         } else {
           this.free(p); if (!cl) $.Lapse.add(p, t);
           if (blocked) this.post(`[FA] 유망주 ${p.name}, 1군 기회 찾아 FA 시장으로`, `${t.name} 2군의 ${$.G.ROLE_KO[p.role] || ''} ${p.name}(${p.age || '-'}세 · OVR ${p.ovr})이 1군 자리를 찾아 FA 시장에 나왔습니다.`, p.id);
-          else if (s >= 65 || (cl && (p.ovr || 0) >= 74)) this.post(`[FA] ${p.name}, ${$.Sim.josa(t.short, '과', '와')} 계약 만료 — FA 시장으로`, `${t.name}의 ${$.G.ROLE_KO[p.role] || ''} ${p.name}(${p.age || '-'}세)이(가) ${p._capOut === t.id ? '구단 재정 사정으로' : keep ? '조건이 맞지 않아' : '재계약하지 않고'} FA 시장에 나왔습니다.`, p.id);
+          else if (s >= 65 || (cl && (p.ovr || 0) >= 74)) this.post(`[FA] ${p.name}, ${$.Sim.josa(t.short, '과', '와')} 계약 만료 — FA 시장으로`, `${t.name}의 ${$.G.ROLE_KO[p.role] || ''} ${p.name}(${p.age || '-'}세)가 ${p._capOut === t.id ? '구단 재정 사정으로' : keep ? '조건이 맞지 않아' : '재계약하지 않고'} FA 시장에 나왔습니다.`, p.id);
         }
       });
     });

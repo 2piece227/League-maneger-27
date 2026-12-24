@@ -42,7 +42,7 @@ export function debuts(today: string): void {
     if (t.id === my) mine.push(h.p); else if ((d.pot || 0) >= 88 || d.lvl === 'first') big.push([h.p, t]);
   });
   $.Squad.apply();
-  big.slice(0, 6).forEach(([p, t]) => $.Market.post(`[오피셜] ${t.short}, 신인 ${p.name} 영입`, `${t.name}이 ${p.role} ${p.name}과 계약했습니다.`, p.id, 2));
+  big.slice(0, 6).forEach(([p, t]) => $.Market.post(`[오피셜] ${t.short}, 신인 ${p.name} 영입`, `${$.Sim.josa(t.name, '이', '가')} ${p.role} ${$.Sim.josa(p.name, '과', '와')} 계약했습니다.`, p.id, 2));
   if (mine.length) $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `신인 ${mine.map(p => p.name).join(' · ')} 합류`, link: 'roster-challengers',
     body: `${mine.map(p => `${p.name}(${p.role})`).join(', ')} 선수가 우리 구단과 첫 계약을 맺었습니다. 선수단 화면에서 확인해 주세요.` });
 }
@@ -71,7 +71,7 @@ export function realMoves(ny: number): void {
     if (!h.t.free && h.t.id !== 'free' && !cl && (h.p.ovr || 0) >= 82) news.push([h.p, h.t, t]);
   });
   $.Squad.apply();
-  news.sort((a, b) => (b[0].ovr || 0) - (a[0].ovr || 0)).slice(0, 8).forEach(([p, f, t]) => $.Market.post(`[오피셜] ${p.name}, ${f.short} → ${t.short}`, `${$.G.ROLE_KO[p.role] || ''} ${$.Sim.josa(p.name, '이', '가')} ${f.name}을 떠나 ${t.name}에 합류합니다.`, p.id, 3));
+  news.sort((a, b) => (b[0].ovr || 0) - (a[0].ovr || 0)).slice(0, 8).forEach(([p, f, t]) => $.Market.post(`[오피셜] ${p.name}, ${f.short} → ${t.short}`, `${$.G.ROLE_KO[p.role] || ''} ${$.Sim.josa(p.name, '이', '가')} ${$.Sim.josa(f.name, '을', '를')} 떠나 ${t.name}에 합류합니다.`, p.id, 3));
 }
 
 // ---------- 은퇴 ----------

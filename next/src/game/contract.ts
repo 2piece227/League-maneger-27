@@ -393,7 +393,7 @@ $.Engine.on((today: string) => {
       $.Inbox.push({ from: board, subject: `${p.name}, 선수 옵션 포기 — FA 시장으로`, priority: 'urgent', link: 'recruit-fa', body: `${$.Sim.josa(p.name, '이', '가')} 선수 옵션을 쓰지 않고 FA 시장에 나가기로 했습니다.\n\n다시 데려오려면 FA 시장에서 새 계약을 제시해야 합니다.` });
     } else $.Inbox.push({ from: board, subject: `${p.name}, 계약 만료`, priority: 'urgent', link: 'roster-contracts',
       body: `${p.name}의 계약이 끝났습니다. 계약 현황의 '계약 만료 선수'에 남아 있습니다.\n\n${(p._stay = $.Persona.stays(p, t, c.end)) ? `선수는 ${t.short}에 남는 쪽을 먼저 생각하고 있어 열흘 동안은 우리 제안을 기다립니다.` : '선수는 다른 팀 제안도 들어 보고 싶어 합니다. 서두르지 않으면 다른 팀이 먼저 데려갈 수 있습니다.'} 재계약하려면 재계약 협상을, 보내려면 Thank you를 눌러 작별 인사를 전하세요.` });
-    $.Market.post(`[FA] ${p.name}, ${$.Sim.josa(t.short, '과', '와')} 계약 만료 — FA 시장으로`, `${t.name}의 ${$.G.ROLE_KO[p.role] || ''} ${p.name}(${p.age || '-'}세)이(가) 재계약하지 않고 FA 시장에 나왔습니다.`, p.id);
+    $.Market.post(`[FA] ${p.name}, ${$.Sim.josa(t.short, '과', '와')} 계약 만료 — FA 시장으로`, `${t.name}의 ${$.G.ROLE_KO[p.role] || ''} ${p.name}(${p.age || '-'}세)가 재계약하지 않고 FA 시장에 나왔습니다.`, p.id);
     Contract.release(p.id); Lapse.add(p, t, p._stay ?? (c.option === 'player' ? false : undefined)); delete p._stay;   // 선수 옵션을 버리고 나간 선수는 기다리지 않는다   // 메시지에서 말한 것과 같은 판정으로 기다린다
   });
 });
@@ -540,7 +540,7 @@ $.Engine.on((today: string) => {
           : `${p.name} 선수는 이번 계약을 끝으로 팀을 떠나고 싶어 합니다. 사유: ${S.why.join(' · ') || '본인 결정'}.\n\n사유가 해결되지 않으면 재계약은 어렵습니다.` });
       return;
     }
-    $.Market.post(S.k === 'market' ? `[이적설] ${p.name}, ${t.short}와 재계약 보류… "시장 평가 받아 보겠다"` : `[이적설] ${p.name}, ${t.short}와 결별 수순?`,
+    $.Market.post(S.k === 'market' ? `[이적설] ${p.name}, ${$.Sim.josa(t.short, '과', '와')} 재계약 보류… "시장 평가 받아 보겠다"` : `[이적설] ${p.name}, ${$.Sim.josa(t.short, '과', '와')} 결별 수순?`,
       `${t.name}의 ${$.G.ROLE_KO[p.role] || ''} ${p.name}의 계약이 ${$.Fmt.dayLabel(p.contractEnd!)}에 끝난다. ${S.k === 'market' ? '선수 측은 재계약 협상을 미루고 FA 시장에서 평가를 받아 보겠다는 입장으로 알려졌다.' : '선수 측이 재계약에 소극적이라는 이야기가 흘러나온다.'}${S.why.length ? ` 업계에서는 ${S.why.join(' · ')} 문제를 이유로 꼽는다.` : ''}`, p.id);
   }));
 });

@@ -222,3 +222,9 @@
   .nw-card.hero:not(.nw-aw-card) { flex-direction: column; padding: 16px; }
   .nw-card.hero .nw-txt p { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 }
+/* 휴대폰 표: 선수 관계의 '최근 변화'가 한 글자 폭으로 접혀 줄이 길어지던 것 · 시그니처 표시가 두 줄로 갈라지던 것 */
+@media (max-width: 760px) {
+  .rs-table td.rl-log:not(.num) { min-width: 230px; max-width: none; }
+  .ms-sig { white-space: nowrap; display: inline-block; }
+  .rs-table td:has(> .pl-cell .ms-sig):not(.num) { min-width: 176px; }
+}

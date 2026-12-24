@@ -721,7 +721,7 @@ export const Swiss: Dict = {
   notify(e: LeagueEvent, r: number | string) {
     const S = this.st()[e.id], mine = S.teams.some((t: any) => t.id === $.App.state.teamId), lab = r === 'qf' ? '8강 대진 추첨' : `${r}라운드 대진 추첨`;
     if (typeof $.Market !== 'undefined') $.Market.post(`[${this.CFG[e.base].name}] ${lab}`, `${e.label} ${lab} 결과가 나왔습니다.`);
-    if (mine && typeof $.Inbox !== 'undefined') $.Inbox.push({ from: { name: '대회 사무국', role: 'media' }, subject: `${e.label} ${lab}`, link: 'match-swiss', body: `${lab}이 진행됐습니다. 추첨 화면에서 과정을 볼 수 있습니다.` });
+    if (mine && typeof $.Inbox !== 'undefined') $.Inbox.push({ from: { name: '대회 사무국', role: 'media' }, subject: `${e.label} ${lab}`, link: 'match-swiss', body: `${$.Sim.josa(lab, '이', '가')} 진행됐습니다. 추첨 화면에서 과정을 볼 수 있습니다.` });
   },
 };
 

@@ -816,7 +816,7 @@ export const AG: Dict = {
       this.askMine(Y, today);
     }
     // 3. 소집
-    if (md === '11-20' && E.roster && !E.camp) { E.camp = 1; this.called(Y).forEach((id: any) => { if (typeof $.Away !== 'undefined') $.Away.set(id, 'event', today, `${Y}-12-12`, `국가대표 소집 (${this.label(Y)})`); }); $.Market.post(`[아시안게임] 대표팀 소집 — ${this.host(Y) || '개최지'}로 출국 준비`, `대한민국 대표팀이 ${this.label(Y)}을 앞두고 소집됐습니다. 선수들은 대회가 끝나는 12월 12일까지 소속팀을 떠나 합숙합니다.`, null); }
+    if (md === '11-20' && E.roster && !E.camp) { E.camp = 1; this.called(Y).forEach((id: any) => { if (typeof $.Away !== 'undefined') $.Away.set(id, 'event', today, `${Y}-12-12`, `국가대표 소집 (${this.label(Y)})`); }); $.Market.post(`[아시안게임] 대표팀 소집 — ${$.Sim.josa(this.host(Y) || '개최지', '으로', '로')} 출국 준비`, `대한민국 대표팀이 ${this.label(Y)}을 앞두고 소집됐습니다. 선수들은 대회가 끝나는 12월 12일까지 소속팀을 떠나 합숙합니다.`, null); }
     // 4. 대회 (12/5 조별 · 12/8 8강 · 12/10 4강 · 12/12 결승)
     if (md === '12-05' && E.roster && !E.groups) this.groups(Y);
     if (md === '12-08' && E.groups && !E.qf) this.qf(Y);
@@ -832,7 +832,7 @@ export const AG: Dict = {
         const p = h.p, mand = n === 'South Korea' && $.Life.mil(p) === 'none', nk = (this.NATIONS.find((x: any) => x[0] === n) || [])[1];
         $.Inbox.push({ from: { name: `${nk} 국가대표팀`, role: 'board' }, subject: `${p.name}, ${this.label(Y)} 로스터에 차출해도 되겠습니까?`, priority: 'urgent', stop: true, ctx: { pid: id, y: Y, nation: n, mand, on: $.Store.addDays(today, 7) },
           body: `${nk} 국가대표팀이 ${$.Sim.josa(p.name, '을', '를')} ${this.label(Y)} 로스터에 뽑았습니다.\n\n소집: 11월 20일 ~ 12월 12일 (이 기간 팀 훈련 · 스크림에서 빠집니다)\n${mand ? '\n미필 선수입니다. 금메달이면 병역 면제를 받을 수 있어 사실상 거절하기 어렵습니다. 거절하면 선수와 팬 · 미디어의 반발이 큽니다.' : n === 'South Korea' ? `\n${$.Life.mil(p) === 'served' ? '군필' : '병역 면제'} 선수라 구단이 정할 수 있습니다.` : '\n구단이 정할 수 있습니다.'}`,
-          choices: [{ label: '차출을 허락한다', act: 'agCall', arg: 'ok', reply: `${p.name}이(가) 국가대표로 나갑니다.` }, { label: mand ? '차출을 거절한다 (반발 큼)' : '차출을 거절한다', act: 'agCall', arg: 'no', reply: mand ? '선수와 팬들이 크게 반발하고 있습니다.' : '국가대표팀이 다른 선수를 뽑습니다.' }] });
+          choices: [{ label: '차출을 허락한다', act: 'agCall', arg: 'ok', reply: `${$.Sim.josa(p.name, '이', '가')} 국가대표로 나갑니다.` }, { label: mand ? '차출을 거절한다 (반발 큼)' : '차출을 거절한다', act: 'agCall', arg: 'no', reply: mand ? '선수와 팬들이 크게 반발하고 있습니다.' : '국가대표팀이 다른 선수를 뽑습니다.' }] });
       });
     });
   },

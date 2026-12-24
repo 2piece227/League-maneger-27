@@ -270,7 +270,7 @@ export const Portal: Dict = {
       Object.assign(d.nextMatch, { datetime: nm.t, competition: `${ev!.label}${nm.tab ? ' · ' + $.G.tab(nm.tab) : ''}${ord ? ' · ' + ord : ''} · Bo${nm.bo}`, home: nm.t1 === team.id, matchId: nm.id });
     } else if ($.Schedule.events.length) {
       // 아직 공개된 경기가 없음: 첫 대회와 일정 발표 예정일
-      d.nextMatch.pending = { event: $.Schedule.firstEvent(team.league), release: $.Schedule.nextRelease(team.league, d.date) };
+      d.nextMatch.pending = { event: $.Schedule.nextEvent(team.league), release: $.Schedule.nextRelease(team.league, d.date) };
     }
     const scrim = others.filter((t) => t !== opp && t !== opp2);
     d.nextMatch.opponent = { ...opp, rank: sorted.indexOf(opp) + 1 };

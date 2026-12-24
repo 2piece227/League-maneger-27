@@ -291,7 +291,7 @@ export const Fantasy: Dict = {
       const pl = `${q ? '예선 ' : ''}${place}위`, msg = `${e.label || e.name} ${pl} — 🪙 +${c.toLocaleString()}${pr ? ` · 강화 보호권 +${pr}` : ''}${gpk ? ` · 🎁 ${gpk.name}` : ''}`;
       $.UI.toast(`판타지 순위 보상: ${msg}`, 5000);
       $.Inbox.push({ from: { name: '판타지', role: 'coach' }, subject: `판타지 순위 보상: ${e.label || e.name} ${pl}`, priority: 'normal', link: 'fantasy-club',
-        body: `${e.label || e.name}이(가) 끝났습니다. 최종 ${pl} (${R.length}팀).\n\n보상: 🪙 ${c.toLocaleString()}${pr ? `, 강화 보호권 ${pr}장` : ''}${gpk ? `, ${gpk.name} (팩 상점 → 받은 보상 팩에서 열기)` : ''}\n\n강화 보호권: 강화에 실패해도 단계가 내려가지 않습니다 (강화 화면에서 사용).` });
+        body: `${$.Sim.josa(e.label || e.name, '이', '가')} 끝났습니다. 최종 ${pl} (${R.length}팀).\n\n보상: 🪙 ${c.toLocaleString()}${pr ? `, 강화 보호권 ${pr}장` : ''}${gpk ? `, ${gpk.name} (팩 상점 → 받은 보상 팩에서 열기)` : ''}\n\n강화 보호권: 강화에 실패해도 단계가 내려가지 않습니다 (강화 화면에서 사용).` });
     });
   },
   daily() {

@@ -11,7 +11,7 @@ class Safe extends Component<{ what: string; children: ReactNode }, { bad: boole
   override state = { bad: false };
   static getDerivedStateFromError() { return { bad: true }; }
   override componentDidCatch(e: unknown) { console.error('[meta] ' + this.props.what, e); }
-  override render() { return this.state.bad ? <p className="ms-none">{`${this.props.what}을(를) 불러오지 못했습니다.`}</p> : this.props.children; }
+  override render() { return this.state.bad ? <p className="ms-none">{`'${this.props.what}' 부분을 불러오지 못했습니다.`}</p> : this.props.children; }
 }
 
 export function MetaPage({ meta }: { meta: Game }) {

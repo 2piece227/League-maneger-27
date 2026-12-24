@@ -168,7 +168,7 @@ export const Patch: Dict = {
       `다음 주 ${$.Fmt.dayLabel(P.date)} 적용될 패치 ${P.v} 내용이 공개됐습니다.${P.worlds ? ' 이 패치가 월드 챔피언십 패치가 됩니다.' : ''} ${CH.slice(0, 24).map((x: any) => `${nm(x.c)} ${x.d > 0 ? '▲' : x.d < 0 ? '▼' : '·'} ${x.lines.map((l: any) => l.txt).join(', ')}`).join(' / ')}`, null);
     const t = $.Roster.team(); if (!t || $.App.state.unemployed) return;
     const hit = dn.map((x: any) => { const p = t.players.find((q: any) => !q.sub && ($.Mastery.pool(q.id).find((e: any) => e.c === x.c) || {}).m >= 14); return p ? `${p.name}의 ${nm(x.c)}` : null; }).filter(Boolean);
-    if (hit.length) $.Inbox.push({ from: { name: '분석관', role: 'coach' }, subject: `패치 ${P.v} 예고 — 우리 팀 영향`, link: 'match-meta', body: `다음 주 패치에서 ${hit.join(', ')}이(가) 하향됩니다.\n\n대체 챔피언 연습을 미리 시작하는 게 좋겠습니다.` });
+    if (hit.length) $.Inbox.push({ from: { name: '분석관', role: 'coach' }, subject: `패치 ${P.v} 예고 — 우리 팀 영향`, link: 'match-meta', body: `다음 주 패치에서 ${$.Sim.josa(hit.join(', '), '이', '가')} 하향됩니다.\n\n대체 챔피언 연습을 미리 시작하는 게 좋겠습니다.` });
   },
   // 레거시: 실제 패치 날에 실제 내용. 수치는 legacy/patches.ts가 이미 바꾸므로 번호와 날짜만 남긴다
   realDaily(today: string) {
@@ -183,7 +183,7 @@ export const Patch: Dict = {
     this.intlNote(today);
   },
   intlNote(today: string) {
-    $.Schedule.events.filter((e: any) => e.league === 'INTL' && e.start === $.Store.addDays(today, 7)).forEach((e: any) => { if ($.Engine.once('ptIntl:' + e.id)) $.Market.post(`[국제] ${e.name}, 패치 ${this.cur()}로 진행`, `${e.name}${e.base === 'worlds' ? '' : '는 대회가 끝날 때까지'} 패치 ${this.cur()}로 치러집니다. 대회 기간에는 새 패치가 적용되지 않습니다.`, null); });
+    $.Schedule.events.filter((e: any) => e.league === 'INTL' && e.start === $.Store.addDays(today, 7)).forEach((e: any) => { if ($.Engine.once('ptIntl:' + e.id)) $.Market.post(`[국제] ${e.name}, 패치 ${$.Sim.josa(this.cur(), '으로', '로')} 진행`, `${e.name}${e.base === 'worlds' ? '' : '는 대회가 끝날 때까지'} 패치 ${$.Sim.josa(this.cur(), '으로', '로')} 치러집니다. 대회 기간에는 새 패치가 적용되지 않습니다.`, null); });
   },
   daily(today: any) {
     const S = this.st(), Y = $.Schedule.season();
@@ -277,7 +277,7 @@ export const Meta2: Dict = {
       if (mine && !$.App.state.unemployed && !this.knows(mine, x) && $.G.rand(($.App.state.seed || '') + today + x.c, 'sme') < .03 + this.iq(mine) * .18) {
         (s.know[mine.id] ||= {})[this.key(x.c, x.role)] = 1; x.mine = today;
         $.Inbox.push({ from: { name: '분석관', role: 'coach' }, subject: `숨은 카드 발견 — ${this.label(x)}`, priority: 'todo', link: 'match-meta',
-          body: `스크림에서 ${$.Champions.byId[x.c].name}를 ${$.G.ROLE_KO[x.role]}로 실험해 봤는데 생각보다 훨씬 좋았습니다.\n\n아직 다른 팀들은 모르는 카드일 수 있습니다. 공식전에서 먼저 꺼내면 상대가 밴하지 않을 겁니다. 다만 한 번 보여 주면 금방 퍼집니다.` });
+          body: `스크림에서 ${$.Sim.josa($.Champions.byId[x.c].name, '을', '를')} ${$.Sim.josa($.G.ROLE_KO[x.role], '으로', '로')} 실험해 봤는데 생각보다 훨씬 좋았습니다.\n\n아직 다른 팀들은 모르는 카드일 수 있습니다. 공식전에서 먼저 꺼내면 상대가 밴하지 않을 겁니다. 다만 한 번 보여 주면 금방 퍼집니다.` });
       }
     });
   },
@@ -289,9 +289,9 @@ export const Meta2: Dict = {
       const k = this.key(x.c, x.role), tg = this.keyTarget(x), rate = ({ hidden: 0, emerged: .008, rising: .03, dominant: .05, nerfed: .09 } as Dict)[x.stage] || 0, c = s.cons[k] || 0;
       s.cons[k] = Math.round((c + (tg - c) * rate) * 1e4) / 1e4;
       const nm = this.label(x);
-      if (x.stage === 'emerged' && s.cons[k] >= .22) { x.stage = 'rising'; this.post(`[메타] '${nm}' 열풍 — 리그 곳곳에서 따라 한다`, `${this.tn(x.by || '')}${x.by ? '이(가) 처음 꺼낸 ' : ''}${nm}가 빠르게 퍼지고 있습니다. 승률이 높아 다른 팀들도 연구에 들어갔다는 소식입니다.`); }
-      else if (x.stage === 'rising' && s.cons[k] >= .45) { x.stage = 'dominant'; x.dom = today; this.post(`[메타] ${nm}, 사실상 필밴 — 판을 지배하는 카드`, `${nm}가 밴픽의 중심이 됐습니다. 풀어 주면 가져가고, 가져가면 이긴다는 평가입니다. 너프 요구가 커지고 있습니다.`); }
-      else if (x.stage === 'nerfed' && s.cons[k] < .08) { x.stage = 'over'; this.post(`[메타] ${nm}의 시대, 막을 내리다`, `대폭 하향 이후 ${nm}는 대회에서 자취를 감췄습니다. 한동안 판을 흔들었던 카드는 이렇게 역사 속으로 들어갑니다.`); }
+      if (x.stage === 'emerged' && s.cons[k] >= .22) { x.stage = 'rising'; this.post(`[메타] '${nm}' 열풍 — 리그 곳곳에서 따라 한다`, `${x.by ? $.Sim.josa(this.tn(x.by), '이', '가') + ' 처음 꺼낸 ' : ''}${$.Sim.josa(nm, '이', '가')} 빠르게 퍼지고 있습니다. 승률이 높아 다른 팀들도 연구에 들어갔다는 소식입니다.`); }
+      else if (x.stage === 'rising' && s.cons[k] >= .45) { x.stage = 'dominant'; x.dom = today; this.post(`[메타] ${nm}, 사실상 필밴 — 판을 지배하는 카드`, `${$.Sim.josa(nm, '이', '가')} 밴픽의 중심이 됐습니다. 풀어 주면 가져가고, 가져가면 이긴다는 평가입니다. 너프 요구가 커지고 있습니다.`); }
+      else if (x.stage === 'nerfed' && s.cons[k] < .08) { x.stage = 'over'; this.post(`[메타] ${nm}의 시대, 막을 내리다`, `대폭 하향 이후 ${$.Sim.josa(nm, '은', '는')} 대회에서 자취를 감췄습니다. 한동안 판을 흔들었던 카드는 이렇게 역사 속으로 들어갑니다.`); }
       else if (x.stage === 'emerged' && x.seen && $.Fmt.daysBetween(x.seen, today) > 70) x.stage = 'over';   // 퍼지지 못하고 사라진 카드
       else if (x.stage === 'hidden' && $.Fmt.daysBetween(x.born, today) > 200) x.stage = 'over';
     });
@@ -316,7 +316,7 @@ export const Meta2: Dict = {
         const sx = this.sl(x.c, role);
         if (sx) {
           const kk = this.key(x.c, role);
-          if (sx.stage === 'hidden') { sx.stage = 'emerged'; sx.seen = $.Clock.today(); sx.by ||= teams[x.k]; const tm = this.tn(teams[x.k]); this.post(`[메타] 깜짝 카드! ${tm}, ${this.label(sx)} 꺼내 들었다`, `${tm}이(가) ${ev.short || ev.name || '공식전'}에서 ${this.label(sx)}를 선보였습니다.${won ? ' 결과는 승리. 상대는 준비가 안 된 모습이었습니다.' : ' 이번에는 졌지만 가능성을 보였다는 평가입니다.'} 다른 팀들도 주목하고 있습니다.`); }
+          if (sx.stage === 'hidden') { sx.stage = 'emerged'; sx.seen = $.Clock.today(); sx.by ||= teams[x.k]; const tm = this.tn(teams[x.k]); this.post(`[메타] 깜짝 카드! ${tm}, ${this.label(sx)} 꺼내 들었다`, `${$.Sim.josa(tm, '이', '가')} ${ev.short || ev.name || '공식전'}에서 ${$.Sim.josa(this.label(sx), '을', '를')} 선보였습니다.${won ? ' 결과는 승리. 상대는 준비가 안 된 모습이었습니다.' : ' 이번에는 졌지만 가능성을 보였다는 평가입니다.'} 다른 팀들도 주목하고 있습니다.`); }
           if (sx.stage !== 'nerfed') s.cons[kk] = Math.min(.7, (s.cons[kk] || 0) + (won ? .045 : -.01) * (big ? 2 : 1));
           (s.know[teams[x.k]] ||= {})[kk] = 1;
         }

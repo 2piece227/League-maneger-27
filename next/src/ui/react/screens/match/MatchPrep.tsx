@@ -41,7 +41,7 @@ export function NextMatch({ match }: { match: Game }) {
 }
 
 function BeforeSeason({ league, today }: { league: string; today: string }) {
-  const { Fantasy, Fmt, Schedule } = useGame(), ev = Schedule.firstEvent(league), rel = Schedule.nextRelease(league);
+  const { Fantasy, Fmt, Schedule } = useGame(), ev = Schedule.nextEvent(league), rel = Schedule.nextRelease(league);
   return (
     <div className="cr-page">
       <PageHead title="다음 경기" sub="아직 발표된 공식 경기가 없습니다." />

@@ -180,7 +180,7 @@ export const Loan: Dict = {
     this.st()[p.id] = { to, from: my.id, start: $.Clock.today(), until, ovr0: p.ovr || 0, name: p.name, gen: !!p.gen };
     $.Squad.apply();
     $.UI.toast(`${p.name} → ${t!.short} 임대 (${until.slice(5).replace('-', '.')}까지)`, 3000);
-    $.Market.post(`[오피셜] ${p.name}, ${t!.short}로 임대`, `${$.Sim.josa(my.name, '이', '가')} ${$.G.ROLE_KO[p.role]} ${$.Sim.josa(p.name, '을', '를')} ${$.Fmt.dayLabel(until)}까지 ${$.Sim.josa(t!.name, '으로', '로')} 임대 보냈습니다. 출전 시간을 얻어 성장하기 위한 선택입니다.`, p.id);
+    $.Market.post(`[오피셜] ${p.name}, ${$.Sim.josa(t!.short, '으로', '로')} 임대`, `${$.Sim.josa(my.name, '이', '가')} ${$.G.ROLE_KO[p.role]} ${$.Sim.josa(p.name, '을', '를')} ${$.Fmt.dayLabel(until)}까지 ${$.Sim.josa(t!.name, '으로', '로')} 임대 보냈습니다. 출전 시간을 얻어 성장하기 위한 선택입니다.`, p.id);
   },
   // Squad.apply 뒤: 임대 중인 선수를 임대 팀 1군으로 옮긴다
   place() {

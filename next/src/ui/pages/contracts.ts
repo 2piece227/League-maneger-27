@@ -30,7 +30,7 @@ const CView: Dict = {
       protected: guards.length, preIn: Object.keys($.App.state.pre || {}).length, preOut: players.filter((x: any) => x.pre).length };
     const held = Object.values($.Contract.st().neg || {}).filter((S: any) => $.Neg.held(S)).map((S: any) => ({ S, h: $.Player.find(S.pid) })).filter((x) => x.h);
     const todo = [
-      ...R.filter((x: any) => x.pre).map((x: any) => ({ cls: 'bad', p: x.p, text: `${($.App.db.teams.find((y) => y.id === x.pre.team) || {}).short || '다른 팀'}과 사전 계약 합의 — 계약이 끝나면 떠납니다` })),
+      ...R.filter((x: any) => x.pre).map((x: any) => ({ cls: 'bad', p: x.p, text: `${$.Sim.josa(($.App.db.teams.find((y) => y.id === x.pre.team) || {}).short || '다른 팀', '과', '와')} 사전 계약 합의 — 계약이 끝나면 떠납니다` })),
       ...held.map(({ S, h }) => ({ cls: 'good', p: h!.p, text: `합의 완료 · ${S.hold.replace(/-/g, '.')}까지 사인`, act: 'sign' })),
       ...exposed.map((x: any) => ({ cls: 'warn', p: x.p, text: `주전인데 바이아웃 ${M(x.c.buyout)} 조항 — 다른 구단이 내면 막을 수 없습니다`, act: 'neg' })),
       ...soon.filter((x: any) => !x.pre).sort(byDay).map((x: any) => ({ cls: x.d <= 14 ? 'bad' : 'warn', p: x.p, text: `${x.d < 0 ? '계약 만료 — 오늘 처리됩니다' : x.d === 0 ? '계약 만료 오늘' : `계약 만료 ${x.d}일 전`}${x.st ? ` · ${x.st.label}` : ''}`, act: 'neg' })),

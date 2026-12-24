@@ -7,13 +7,13 @@ import { Card, LeagueLogo, PackArt } from './FantasyCard';
 const color = (t: Game) => ({ '--c': t.color || '#888' }) as CSSProperties;
 
 function TeamDetail({ fz, t }: { fz: Game; t: Game }) {
-  const gone: { p: Game }[] = fz.departures(t), [level, stars] = fz.diff(t.league) as [string, number], rivals: number = fz.avg(fz.teams(t.league).filter((x: Game) => x.id !== t.id).flatMap((x: Game) => fz.starters(x)));
+  const { Sim } = useGame(), gone: { p: Game }[] = fz.departures(t), [level, stars] = fz.diff(t.league) as [string, number], rivals: number = fz.avg(fz.teams(t.league).filter((x: Game) => x.id !== t.id).flatMap((x: Game) => fz.starters(x)));
   return <>
     <div className="fz-th" style={color(t)}><TeamLogo team={t} size="fz-biglogo" /><div><small>{t.league}</small><h2>{t.name}</h2>
       <p>{`난이도 ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)} `}<b>{level}</b>{` · 상대 팀 주전 평균 OVR ${rivals.toFixed(1)}`}</p></div></div>
     <h4>떠나는 선수 · 코칭스태프 <small>{`${gone.length}명 — 전원 FA`}</small></h4>
     <div className="fz-leave">{gone.map(({ p }, i) => <div key={i}><span className="fz-r">{p.role === 'COACH' ? '코치' : p.role}</span><b>{p.name}</b><em>{p.ovr || null}</em><i>→</i><small className="fz-fa">FA</small></div>)}</div>
-    <button className="fz-go" data-a="found" onClick={e => fz.found(e.currentTarget)}>{t.short + '(으)로 창단하기'}</button></>;
+    <button className="fz-go" data-a="found" onClick={e => fz.found(e.currentTarget)}>{Sim.josa(t.short, '으로', '로') + ' 창단하기'}</button></>;
 }
 
 function PickTeam({ fz }: { fz: Game }) {

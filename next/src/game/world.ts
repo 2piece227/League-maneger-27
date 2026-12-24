@@ -529,7 +529,7 @@ export const Proc: Dict = {
       const o = $.Schedule.opponent(nm, t.id), ev = $.Schedule.eventOf(nm);
       next = `<small>다음 경기</small><span>${$.G.team(o, 'xs')} ${$.UI.esc(o!.short)} (${nm.t1 === t.id ? '홈' : '원정'}) · ${$.Fmt.daysBetween(d, nm.t) || '오늘'}${$.Fmt.daysBetween(d, nm.t) ? '일 내' : ''}</span><span class="proc-sub">${$.UI.esc(ev!.short || ev!.label)}</span>`;
     } else {
-      const e = $.Schedule.firstEvent(t.league);
+      const e = $.Schedule.nextEvent(t.league);
       next = e ? `<small>다음 대회</small><span>${$.UI.esc(e.label)}</span><span class="proc-sub">개막까지 ${$.Fmt.daysBetween(d, e.start)}일 · 일정 발표 전</span>` : '<small>다음 경기</small><span>일정 없음</span>';
     }
     $.$('.proc-day', this.el).innerHTML = `

@@ -461,6 +461,11 @@ export const Schedule: Dict = {
   eventsFor(league: string) { return this.events.filter((e: LeagueEvent) => e.league === league || e.league === 'INTL' || e.league === 'ALL'); },
   eventsOn(league: string, ymd: string) { return this.eventsFor(league).filter((e: LeagueEvent) => e.start <= ymd && ymd <= e.end); },
   // 리그의 다음 공식 대회 (오늘 이후 시작)
+  /** 우리 팀의 다음 대회: 리그 대회와, 진출이 확정된 국제대회 가운데 먼저 열리는 것 (스프링 우승 뒤 MSI를 건너뛰고 서머를 다음이라고 하던 것) */
+  nextEvent(league: string, today: string = Schedule.today()) {
+    const own = typeof $.Register !== 'undefined' ? $.Register.events().filter((e: LeagueEvent) => e.start >= today) : [], lg = Schedule.firstEvent(league, today);
+    return [...own, ...(lg ? [lg] : [])].sort((a: LeagueEvent, b: LeagueEvent) => a.start.localeCompare(b.start))[0];
+  },
   firstEvent(this: any, league: string, today: string = this.today()) { return this.events.filter((e: LeagueEvent) => e.league === league && e.kind !== 'event' && !e.past && e.start >= today).sort((a: LeagueEvent, b: LeagueEvent) => a.start.localeCompare(b.start))[0]; },
   // 시즌 Y의 단계들 (+ 지금 진행 중인 실제 기록)
   seasonEvents(this: any, league: string, Y: number = this.season()) { return this.eventsFor(league).filter((e: LeagueEvent) => e.year === Y || (e.past && e.end >= this.today())); },

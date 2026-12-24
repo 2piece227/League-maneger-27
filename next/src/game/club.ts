@@ -389,16 +389,16 @@ export const Trade: Dict = {
   },
   // 우리 → 다른 구단
   // 최종: 문의가 잦아 불쾌해진 구단은 트레이드 제안을 받지 않는다 (옛 negotiate3 · 협상 모듈이 있으면)
-  propose(theirId: string) { if (flags.neg) { const h = $.Player.find(theirId), ban = h && ($.App.state.inqBan || {})[h.t.id]; if (ban && ban > $.Clock.today()) { $.UI.toast(`${h.t.short}이(가) 잦은 문의에 불쾌해하며 ${$.Fmt.dayLabel(ban)}까지 제안을 받지 않겠다고 합니다.`, 3500); return; } } return Trade.proposeBase(theirId); },
+  propose(theirId: string) { if (flags.neg) { const h = $.Player.find(theirId), ban = h && ($.App.state.inqBan || {})[h.t.id]; if (ban && ban > $.Clock.today()) { $.UI.toast(`${$.Sim.josa(h.t.short, '이', '가')} 잦은 문의에 불쾌해하며 ${$.Fmt.dayLabel(ban)}까지 제안을 받지 않겠다고 합니다.`, 3500); return; } } return Trade.proposeBase(theirId); },
   proposeBase(theirId: string) {
     if ($.App.state.unemployed) { $.UI.toast('무직 상태에서는 구단 업무를 볼 수 없습니다. 커리어 › 다른 팀 보기에서 새 팀을 구하세요.', 3500); return; }
     const hit = $.Player.find(theirId); if (!hit) return;
     const { p, t } = hit, my = $.Roster.team();
     // 1군 · 2군(CL) 선수만 트레이드 — 예전에는 1군 명단만 보고 2군 선수까지 '코치는 트레이드할 수 없습니다'로 막았다 (디스코드 제보)
     const why = p.role === 'COACH' || (t.staff || []).includes(p) ? '코치는 트레이드할 수 없습니다. 계약이 끝나 FA가 되면 영입할 수 있습니다.'
-      : t.id === 'free' ? `${p.name}은(는) FA라 트레이드가 아니라 영입 제안으로 데려올 수 있습니다.`
+      : t.id === 'free' ? `${$.Sim.josa(p.name, '은', '는')} FA라 트레이드가 아니라 영입 제안으로 데려올 수 있습니다.`
       : t === my ? '우리 팀 선수입니다.'
-      : !(t.players.includes(p) || (t.cl || []).includes(p)) ? `${p.name}은(는) 아카데미 선수라 트레이드할 수 없습니다.` : '';
+      : !(t.players.includes(p) || (t.cl || []).includes(p)) ? `${$.Sim.josa(p.name, '은', '는')} 아카데미 선수라 트레이드할 수 없습니다.` : '';
     if (why) { $.UI.toast(why, 3500); return; }
     if (this.blocked(p)) { $.UI.toast(`${p.name}: ${this.blocked(p)}라 트레이드할 수 없습니다.`, 3500); return; }
     const mine = my.players.filter((x) => x.role !== 'COACH' && !this.blocked(x));
@@ -670,7 +670,7 @@ export const FameDyn: Dict = {
       const tail = upw ? `선수 영입과 스폰서 협상에서 ${t.short}의 목소리가 한층 커질 것으로 보입니다.` : `선수 영입과 스폰서 협상에도 적잖은 영향이 있을 것이라는 전망이 나옵니다.`;
       this.post(`[명성] ${head}`, `${why ? why + '. ' : ''}${$.Sim.josa(t.name, "을", "를")} 바라보는 시선이 달라지고 있습니다. ${tail}\n\n구단 명성 ${Math.round(f0)} → ${Math.round(f1)}`, null, upw ? 'fameUp' : 'fameDown');
     }
-    if (mine && (a !== b || Math.abs(f1 - f0) >= 2)) $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `구단 명성 ${f1 > f0 ? '상승' : '하락'}: ${Math.round(f0)} → ${Math.round(f1)}`, link: 'club-history', body: `${why || '최근 일'}로 ${t.name}의 명성이 ${f1 > f0 ? '올랐습니다' : '떨어졌습니다'}. 지금 '${b}'입니다.\n\n구단 명성은 선수 · 코치 영입, 스폰서, 연봉 협상, 이사회 기대에 영향을 줍니다.` });
+    if (mine && (a !== b || Math.abs(f1 - f0) >= 2)) $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `구단 명성 ${f1 > f0 ? '상승' : '하락'}: ${Math.round(f0)} → ${Math.round(f1)}`, link: 'club-history', body: `${$.Sim.josa(why || '최근 일', '으로', '로')} ${t.name}의 명성이 ${f1 > f0 ? '올랐습니다' : '떨어졌습니다'}. 지금 '${b}'입니다.\n\n구단 명성은 선수 · 코치 영입, 스폰서, 연봉 협상, 이사회 기대에 영향을 줍니다.` });
   },
   // 별(1~5)을 명성에 맞춘다: 원래 별 + (지금 명성의 별 − 원래 명성의 별)
   sync(t: Team) {

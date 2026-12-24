@@ -163,7 +163,7 @@ export const Life: Dict = {
       s.dance[p.id] = { y: cy, type: fire ? 'fire' : 'fade' };
       const m = $.World.morale(); m[p.id] = (m[p.id] || 0) + (fire ? 2 : -2);
       if ((p.ovr || 0) >= 80 || t.id === $.App.state.teamId) $.Market.post(`${p.name}, 입대 전 마지막 시즌`, fire ? `${$.Sim.josa(p.name, '이', '가')} 입대 전 마지막 시즌을 맞아 "후회 없이 불태우겠다"고 각오를 밝혔습니다.` : `${p.name}에게 올해는 입대 전 마지막 시즌입니다. 주변에서는 마음이 조금 떠난 것 같다는 이야기도 나옵니다.`, p.id);
-      if (t.id === $.App.state.teamId) $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name}, 입대 전 마지막 시즌`, link: 'roster-first-team', body: `${p.name}은(는) 올해 시즌이 끝나면 입대해야 합니다.\n\n${fire ? '마지막 불꽃을 태우겠다며 의욕이 넘칩니다 (사기 상승).' : '마지막이라는 생각에 마음이 조금 떠난 듯합니다 (사기 하락).'}\n계약은 입대 시점을 넘길 수 없습니다.` });
+      if (t.id === $.App.state.teamId) $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name}, 입대 전 마지막 시즌`, link: 'roster-first-team', body: `${$.Sim.josa(p.name, '은', '는')} 올해 시즌이 끝나면 입대해야 합니다.\n\n${fire ? '마지막 불꽃을 태우겠다며 의욕이 넘칩니다 (사기 상승).' : '마지막이라는 생각에 마음이 조금 떠난 듯합니다 (사기 하락).'}\n계약은 입대 시점을 넘길 수 없습니다.` });
     });
   },
   // 1월 2일: 특수 사유 면제 (요즘은 드물다)
@@ -322,7 +322,7 @@ export const Mutual: Dict = {
     if ($.Squad.vanish(p)) { delete $.Squad.gen()[p.id]; delete $.Squad.moves()[p.id]; $.Squad.apply(); } else $.Contract.release(p.id);   // OVR 55 이하 생성 선수는 사라지고 나머지는 FA로 (0.4.0)
     $.Market.post(`[오피셜] ${t.short}, ${$.Sim.josa(p.name, '과', '와')} 상호 합의로 계약 해지`, `${$.Sim.josa(t.name, '이', '가')} ${$.G.ROLE_KO[p.role] || ''} ${$.Sim.josa(p.name, '과', '와')} ${by === 'player' ? '선수 측 요청에 따라' : '논의 끝에'} 상호 합의로 계약을 해지했습니다.${pay ? ` 남은 연봉 일부(${$.Player.money(pay)})를 정산했습니다.` : ''} ${$.Sim.josa(p.name, '은', '는')} FA 신분이 됩니다.`, p.id);
     $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${p.name} 상호 계약 해지 완료`, body: `${$.Sim.josa(p.name, '과', '와')}의 계약을 상호 합의로 해지했습니다.${pay ? `\n정산금 ${$.Player.money(pay)} 원을 지급했습니다.` : '\n정산금은 없습니다.'}\n\n선수는 FA 시장으로 나갑니다.` });
-    $.UI.toast(`${p.name}와 상호 합의로 계약을 해지했습니다`, 3000);
+    $.UI.toast(`${$.Sim.josa(p.name, '과', '와')} 상호 합의로 계약을 해지했습니다`, 3000);
   },
 
   // ---------- 선수가 요청 (매일 아주 낮은 확률) ----------

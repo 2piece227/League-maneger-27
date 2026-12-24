@@ -169,7 +169,7 @@ export const Fin: Dict = {
     $.App.db.teams.forEach((t) => {
       const P = this.perf(t, Y), L = this.ensure(t).filter(Boolean); if (!P.intl && !P.won) return;
       const v = L.reduce((a: number, d: any) => a + (P.intl ? d.bonus.intl : 0) + (P.won ? d.bonus.won : 0), 0); if (v > 0) this.add(t, 'bonus', v);
-      if (t.id === $.App.state.teamId && v > 0) $.Inbox.push({ from: { name: '마케팅 담당', role: 'board' }, subject: `스폰서 성과 보너스 ${this.money(v)}`, link: 'club-finance', body: `올해 ${P.won ? '우승' : ''}${P.won && P.intl ? '과 ' : ''}${P.intl ? '국제대회 진출' : ''}로 스폰서 성과 보너스 ${this.money(v)}이(가) 다음 달 정산에 들어옵니다.` });
+      if (t.id === $.App.state.teamId && v > 0) $.Inbox.push({ from: { name: '마케팅 담당', role: 'board' }, subject: `스폰서 성과 보너스 ${this.money(v)}`, link: 'club-finance', body: `올해 ${P.won ? '우승' : ''}${P.won && P.intl ? '과 ' : ''}${P.intl ? '국제대회 진출' : ''}로 스폰서 성과 보너스 ${$.Sim.josa(this.money(v), '이', '가')} 다음 달 정산에 들어옵니다.` });
     });
   },
   // 상금: 대회 우승 (실제 상금 규모를 단순화)
@@ -248,7 +248,7 @@ export const Fin: Dict = {
     s.skin[wY] = 1;
     const v = Fin.skinValue(t); Fin.add(t, 'skin', v);
     if (t.id === $.App.state.teamId && !$.App.state.unemployed) $.Inbox.push({ from: { name: '마케팅 담당', role: 'board' }, subject: `${wY} 월즈 우승 스킨 판매 정산 ${Fin.money(v)}`, link: 'club-finance',
-      body: `${wY} 월즈 우승 기념 스킨의 ${Y}년 판매 정산금 ${Fin.money(v)}이(가) 다음 달 정산에 들어옵니다.\n\n스킨 판매는 팀 명성과 우승 멤버들의 인기에 따라 달라집니다.` });
+      body: `${wY} 월즈 우승 기념 스킨의 ${Y}년 판매 정산금 ${$.Sim.josa(Fin.money(v), '이', '가')} 다음 달 정산에 들어옵니다.\n\n스킨 판매는 팀 명성과 우승 멤버들의 인기에 따라 달라집니다.` });
   },
   // 재계약 금액: 스폰서 관계 1당 ±3% (최대 ±15%), 재계약하면 관계는 새로 쌓는다 (옛 finance2)
   mkDeal(t: Team, i: number, name: string | null, start: string, perf: number = 1, salt: string = '') {
@@ -283,7 +283,7 @@ const SponEv: Dict = {
       body: `${nm}(${Fin.SLOTS[i][0]})이 ${what}.\n\n일정: ${dl} 하루 — 전원 참석이면 그날은 훈련 · 스크림이 없습니다.\n행사비: 전원 참석 ${Fin.money(fee)} · ${star ? `${star.name}만 참석 ${Fin.money(Math.round(fee * .6 * 10) / 10)}` : ''}\n스폰서와의 관계는 다음 재계약 금액에 반영됩니다.`,
       choices: [
         { label: '선수단 전원 참석', act: 'sponEv', arg: 'all', fx: { money: Math.round(fee * 1e8), board: 1, fans: 1 }, reply: `${dl} 선수단 일정으로 잡았습니다. 스폰서가 반가워합니다.` },
-        star && { label: `${star.name}만 보낸다`, act: 'sponEv', arg: 'star', fx: { money: Math.round(fee * .6 * 1e8) }, reply: `${dl}에 ${star.name}이(가) 대표로 참석합니다.` },
+        star && { label: `${star.name}만 보낸다`, act: 'sponEv', arg: 'star', fx: { money: Math.round(fee * .6 * 1e8) }, reply: `${dl}에 ${$.Sim.josa(star.name, '이', '가')} 대표로 참석합니다.` },
         { label: '일정상 거절한다', act: 'sponEv', arg: 'no', fx: { board: -1 }, reply: '스폰서가 아쉬워했습니다. 다음 재계약 때 영향이 있을 수 있습니다.' },
       ].filter(Boolean) });
   },
@@ -383,7 +383,7 @@ const F3: Dict = {
           const bid = Fin.mkDeal(t, i, null, `${+today.slice(0, 4) + 1}-01-01`, Fin.perf(t, $.Clock.year()).mul, 'rival'); bid.value = Math.round(Math.max(bid.value, d.value * 1.15) * 1.05 * 10) / 10; bid.bonus = { intl: Math.round(bid.value * .15 * 10) / 10, won: Math.round(bid.value * .25 * 10) / 10 }; bid.rival = 1;
           const rn = `${Fin.SLOTS[i][1]} 업계의 경쟁 업체`;
           if (this.mine(t)) $.Inbox.push({ from: { name: '마케팅 담당', role: 'board' }, subject: `${Fin.SLOTS[i][0]} — 경쟁 업체가 접근했습니다`, priority: 'todo', link: 'club-sponsors', ctx: { slot: i, deal: bid },
-            body: `${$.Sim.josa(nm, '과', '와')}의 ${Fin.SLOTS[i][0]} 계약이 올해 말 끝납니다. ${rn}가 더 큰 금액으로 자리를 원합니다.\n\n지금: ${nm} 연 ${Fin.money(d.value)}\n제안: 연 ${Fin.money(bid.value)} · ${bid.end.slice(0, 4)}년 말까지 (내년 1월부터)\n\n갈아타면 ${$.Sim.josa(nm, '과', '와')}는 올해 말로 끝납니다. 남으면 연말에 ${$.Sim.josa(nm, '과', '와')} 평소대로 재계약 협상을 합니다.`,
+            body: `${$.Sim.josa(nm, '과', '와')}의 ${Fin.SLOTS[i][0]} 계약이 올해 말 끝납니다. ${$.Sim.josa(rn, '이', '가')} 더 큰 금액으로 자리를 원합니다.\n\n지금: ${nm} 연 ${Fin.money(d.value)}\n제안: 연 ${Fin.money(bid.value)} · ${bid.end.slice(0, 4)}년 말까지 (내년 1월부터)\n\n갈아타면 ${$.Sim.josa(nm, '과', '와')}는 올해 말로 끝납니다. 남으면 연말에 ${$.Sim.josa(nm, '과', '와')} 평소대로 재계약 협상을 합니다.`,
             choices: [{ label: '연말에 경쟁 업체로 갈아탄다', act: 'f3Swap', reply: '연말에 새 스폰서로 바꾸기로 했습니다.' }, { label: `${$.Sim.josa(nm, '과', '와')} 간다`, act: 'f3Keep', reply: `${$.Sim.josa(nm, '과', '와')}의 관계를 지키기로 했습니다.` }] });
           else { d.swap = bid; if (main) this.post(`[스폰서] ${t.short} 메인 스폰서 바뀐다`, `${$.Sim.josa(nm, '과', '와')} ${t.name}의 동행이 올해로 끝납니다. 같은 업종 경쟁 업체가 더 큰 금액을 내걸고 자리를 차지했습니다.`, 'sponRival'); }
         }
