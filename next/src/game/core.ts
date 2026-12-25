@@ -699,7 +699,7 @@ export const Traits: Dict = {
     });
     if (keep) { const R = ($.App.state.life || {}).retired || {}; Object.keys(keep).forEach((id) => { if (R[id]) delete keep[id]; }); }
     // 판타지 카드 선수(fz-): 자동 특성 대신 카드의 특성 — 라이브 카드는 원래 선수 특성, ICON은 지정 특성 + 전용 특성
-    Player.all().forEach(({ p }: any) => {
+    [...Player.all(), ...(typeof $.Fantasy !== 'undefined' && $.Fantasy.santa ? $.Fantasy.santa() : [])].forEach(({ p }: any) => {   // 산타 팀은 게임 속 팀 명단에 없다 (fantasy/xmas.ts)
       if (!p.fz || typeof $.Fantasy === 'undefined' || !$.App.state.fantasy) return;
       const fc = $.Fantasy.card(p.fz); if (!fc) { map[p.id] = []; return; }
       if (!fc.icon) { map[p.id] = (map[fc.pid || fc.id] || []).slice(); return; }   // RS 카드: 원래 선수(pid) 특성

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useGame, type Game } from '../../game';
 import { Coins, cx } from '../../common';
 import { Card, PackArt, TierOdds } from './FantasyCard';
-import { xmasTeaser } from '../../../xmas';
+import { xmasEvent, xmasLeft, xmasTeaser } from '../../../xmas';
 
 export const EventHead = ({ title, desc }: { title: string; desc: string }) => <><div className="card pk-head"><div><h2>{title + ' '}<small>이벤트</small></h2><p><Coins text={desc} /></p></div></div><XmasSoon /></>;
 function XmasSoon() { const t = xmasTeaser(); return t && <div className="card xm-soon"><img src="assets/img/xmas/santa-hat.svg" alt="" /><div><small>COMING SOON</small><b>{t}</b></div></div>; }
@@ -42,8 +42,8 @@ export function CouponPage({ list, onUse }: { list: { code?: string; name: strin
 // ---------- 기간 이벤트 ----------
 /** 진행 중 이벤트들 + 2026 한 해를 돌아보며 */
 export function EventTabs({ ev, now, onPick }: { ev: Game; now: string; onPick: () => void }) {
-  const fz: boolean = useGame().Fantasy.on(), tab = (id: string, name: string, key = id) => <button key={id} data-ev={id} className={id === now ? 'on' : ''} onClick={() => { ev._ev = id; onPick(); }}>{name}{fz && ev.claimable(key) && <i className="fe-ndot" />}</button>;
-  return <div className="fe-evtabs">{ev.lives().map((x: Game) => tab(x.id, x.name))}{tab('ap26', 'AP26')}{tab('puzzle', '2026 한 해를 돌아보며', ev.PUZ_EV.id)}</div>;
+  const fz: boolean = useGame().Fantasy.on(), tab = (id: string, name: string, key = id) => <button key={id} data-ev={id} className={id === now ? 'on' : ''} onClick={() => { ev._ev = id; onPick(); }}>{name}{fz && (id === 'xmas' ? ev.xmTodo() : ev.claimable(key)) && <i className="fe-ndot" />}</button>;
+  return <div className="fe-evtabs">{xmasEvent() && tab('xmas', '크리스마스')}{ev.lives().map((x: Game) => tab(x.id, x.name))}{tab('ap26', 'AP26')}{tab('puzzle', '2026 한 해를 돌아보며', ev.PUZ_EV.id)}</div>;
 }
 export const Until = ({ ev, e, data }: { ev: Game; e: Game; data: string }) => { useTick(); return <span>{`~ ${mmdd(e.until)} 오전 10시 · `}<b {...{ [data]: '' }}>{ev.left2(e)}</b> 남음</span>; };
 /** 미션 묶음. reward: 보상 칸 · onClaim(번호, 단추) */
@@ -89,6 +89,38 @@ export function ApGiftPage({ ev, redraw }: { ev: Game; redraw: () => void }) {
     <div className="card fe-gift"><PackArt pk={pk} /><div><small>AP26 투표 보상</small><h2>AP26 카드 1장</h2><p>AP26 <b>1ST · 2ND · 3RD</b> 15장 중 1장이 <b>같은 확률</b>로 나와요. Nominated 카드는 나오지 않아요. 로그인 계정마다 1번.</p>
       <div className="fe-giftb"><button className="btn-primary" data-gift="" disabled={!act} onClick={() => act?.()}>{label}</button><button className="btn-ghost" data-godds="" onClick={() => Packs.showOdds(pk)}>확률</button></div>{note && <p className="pk-note">{note}</p>}</div></div>
     {[1, 2, 3].map(r => <div key={r} className="card"><div className="card-head"><h3>{AP26.RANK[r]}</h3></div><div className="pk-grid">{Packs.cands(pk).filter((c: Game) => c.ap === r).map((c: Game) => <Card key={c.id} c={c} className="xs" />)}</div></div>)}</>;
+}
+
+// ---------- 크리스마스: 선물 받기 · 산타와 승부하기 (game/fantasy/xmas.ts) ----------
+function XmasPacks({ list }: { list: [string, number][] }) {
+  const { Packs } = useGame();
+  return <div className="xe-packs">{list.map(([id, n]) => { const pk = Packs.mk(id); return <div key={id}><PackArt pk={pk} /><b>{`${pk.name}${n > 1 ? ` ×${n}` : ''}`}</b><button className="btn-ghost sm" data-xodds={id} onClick={() => Packs.showOdds(pk)}>확률</button></div>; })}</div>;
+}
+export function XmasPage({ ev, xm, redraw }: { ev: Game; xm: Game; redraw: () => void }) {
+  useTick();
+  const { Fantasy, Packs } = useGame(), fz: boolean = Fantasy.on(), [busy, setBusy] = useState(fz), [ready, setReady] = useState(false);
+  const load = () => { if (!fz) return; setBusy(true); void xm.load().then(() => { setBusy(false); ev.badge(); }); };
+  useEffect(() => { load(); void Packs.load().then(() => setReady(true)); }, []);
+  const tab = (id: string, name: string, dot?: boolean) => <button data-xt={id} className={xm.tab === id ? 'on' : ''} onClick={() => { xm.tab = id; redraw(); }}>{name}{dot && <i className="fe-ndot" />}</button>;
+  const box: [string, number][] = fz ? xm.save().box || [] : [], got: boolean = fz && xm.gifted(), lv: number = fz ? xm.lv() : 0, last = xm.last;
+  return <>
+    <EventHead title="기간 이벤트" desc="메리 크리스마스! 선물을 받고 산타 팀에 도전하세요." /><EventTabs ev={ev} now="xmas" onPick={redraw} />
+    <div className="card xe-hero"><img src={xm.LOGO} alt="" /><div><small>MERRY CHRISTMAS</small><h2>크리스마스 이벤트</h2><p>12월 28일 자정까지 · <b>{ev.left(xmasLeft())}</b> 남음</p></div></div>
+    {!fz ? <div className="card"><p className="pk-note">판타지 모드에서 참여할 수 있어요.</p></div> : <>
+      <div className="fe-evsub">{tab('gift', '선물 받기', !got)}{tab('santa', '산타와 승부하기')}</div>
+      {box.length > 0 && <div className="card xe-box"><div><b>아직 열지 않은 보상이 있어요</b><p>{box.map(([id, n]) => `${Packs.mk(id).name}${n > 1 ? ` ×${n}` : ''}`).join(' · ')}</p></div><button className="btn-primary" data-xbox="" onClick={() => xm.openBox(redraw)}>팩 열기</button></div>}
+      {xm.err && !busy && <div className="card xe-box"><p>서버와 연결하지 못했어요. 잠시 뒤 다시 확인해 주세요.</p><button className="btn-ghost" onClick={load}>다시 확인</button></div>}
+      {xm.tab === 'gift' ? <div className="card xe-gift"><XmasPacks list={xm.GIFT} /><div><h3>크리스마스 선물</h3><p>모든 카드 OVR 상위 100장이 <b>같은 확률</b>로 나오는 TOP 100 팩 1개와 프로 팩 10개를 드려요. 계정마다 한 번.</p>
+        <button className="btn-primary" data-xgift="" disabled={busy || got || xm.err} onClick={() => { setBusy(true); void xm.gift(redraw).then(() => setBusy(false)); }}>{got ? '받음 ✓' : busy ? '확인 중…' : '선물 받기'}</button></div></div>
+      : <>
+        <p className="pk-note xe-rule">내 주전 카드로 단판 승부! 이기면 다음 난이도가 열려요. 져도 몇 번이든 다시 도전할 수 있고, 보상은 난이도마다 한 번이에요.</p>
+        {last && <div className={cx('card xe-last', last.won && 'win')}><b>{last.won ? `${xm.LV[last.n - 1].name} 승리!` : `${xm.LV[last.n - 1].name} 패배`}</b><span>{last.won ? last.first ? '보상 팩을 받았어요.' : '이미 받은 난이도예요.' : '카드를 다듬고 다시 도전해 보세요.'}</span></div>}
+        {ready && xm.LV.map((L: Game) => { const done = L.n <= lv, open = L.n <= lv + 1, cards: Game[] = xm.cardsOf(L), pk = Packs.mk(L.pack);
+          return <div key={L.n} className={cx('card xe-lv', 'l' + L.n, !open && 'lock', done && 'done')}>
+            <div className="xe-lh"><div><small>{L.name}</small><h3>{L.team} <em>{`전원 +${L.up}강`}</em></h3><p>{`감독 ${L.staff[0][0]} · 코치 ${L.staff.slice(1).map((s: Game) => s[0]).join(' · ')}`}</p></div>
+              <div className="xe-rw"><small>승리 보상</small><b>{`${pk.name}${L.cnt > 1 ? ` ×${L.cnt}` : ''}`}</b><button className="btn-ghost sm" onClick={() => Packs.showOdds(pk)}>확률</button></div></div>
+            <div className="pk-grid xe-five">{cards.map(c => <Card key={c.uid} c={Fantasy.view(c)} className="xs" />)}</div>
+            <button className={done ? 'btn-ghost' : 'btn-primary'} data-xlv={L.n} disabled={!open || busy} onClick={() => void xm.start(L.n)}>{!open ? `🔒 ${xm.LV[L.n - 2].name}을 이기면 열려요` : done ? '이김 ✓ · 다시 붙기' : '도전하기'}</button></div>; })}</>}</>}</>;
 }
 
 // ---------- 교환 ----------

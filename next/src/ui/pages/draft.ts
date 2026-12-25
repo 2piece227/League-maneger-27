@@ -1,4 +1,5 @@
 // 밴픽 (옛 js/draftui.js)
+import { isSanta } from '../xmas';
 import type { DraftState } from '../../draft/types';
 import type { Dict } from '../../engine/types';
 import type { Player } from '../../types/game';
@@ -98,10 +99,10 @@ Object.assign($.Draft, {
   setTime(el: any, S: any, sec: any) { this.timerOn = sec > 0; if (sec) this.TIME = sec; try { localStorage.setItem('lm27.drtime', String(sec)); } catch (x: any) {} this.left = this.TIME; this.board(el, S); },
   take(el: any, S: any) { clearTimeout(this._ai); S.mode = 'direct'; S.mode0 = 'direct'; this.left = this.TIME; this.next(el, S); },
   quit() { if (!confirm('진행 중인 밴픽을 그만둘까요?')) return; this.stop(); $.App.state.draft = null; $.Router.go('portal-overview'); },
-  exit(S: any) { this.stop(); $.Router.go(S.scrim ? 'training-scrims' : 'portal-overview'); },
+  exit(S: any) { this.stop(); $.Router.go(S.scrim ? (isSanta(S.scrim) ? 'event-more' : 'training-scrims') : 'portal-overview'); },
   // 결과만 보기: 남은 판을 코치가 치른다
   resultOnly(S: any) {
-    if (S.scrim) { if (!confirm('남은 판을 코치가 치르고 결과만 볼까요?')) return; this.stop(); const sc2 = $.Scrim.find(S.scrim); $.Scrim.autoPlayAsync(sc2, S.series).then((r: any) => { $.Scrim.finish(S.scrim, r);  $.UI.toast(`스크림 ${sc2.result}`, 3500); $.Router.go('training-scrims'); }); return; }
+    if (S.scrim) { if (!confirm('남은 판을 코치가 치르고 결과만 볼까요?')) return; this.stop(); const sc2 = $.Scrim.find(S.scrim); $.Scrim.autoPlayAsync(sc2, S.series).then((r: any) => { const w = $.Scrim.finish(S.scrim, r); if (isSanta(S.scrim)) $.App.state.draft = null; $.UI.toast(isSanta(S.scrim) ? (w ? '산타를 이겼습니다!' : '산타에게 졌습니다. 다시 도전해 보세요') : `스크림 ${sc2.result}`, 3500); $.Router.go(isSanta(S.scrim) ? 'event-more' : 'training-scrims'); }); return; }
     const m = $.Schedule.all.find((x) => x.id === S.series.key); if (!m || !confirm('남은 세트를 코치가 치르고 결과만 볼까요?')) return;
     this.stop();
     const my = $.Roster.team(); $.Season.delegateAsync(m).then((s2: any) => { const sc2 = $.Season.seriesScore(s2), op = $.Schedule.opponent(m, my.id);

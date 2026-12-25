@@ -1,5 +1,6 @@
 // 밴픽 보드(d2)와 전환 화면(세트 시작 · 픽 공개 · 밴픽 완료). 규칙 · 코치 노트 문장 · 고른 챔피언(sel) · 필터는 ui/pages/draft.ts Draft (밴픽 상태 S는 저장에 남는다)
 //   온라인 대련(game/fantasy/online-match.ts Online)도 칸 · 밴 줄 · 정보 카드 · 챔피언 목록을 같이 쓴다
+import { isSanta } from '../../../xmas';
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { useGame, type Game } from '../../game';
 import { ChampIcon, cx, Face, RoleIcon, TeamLogo } from '../../common';
@@ -103,7 +104,7 @@ export function DraftBoard({ el, S }: { el: HTMLElement; S: Game }) {
       <p className="d2-hint">{k === us ? '포지션은 밴픽이 끝난 뒤 전술 화면에서 바꿀 수 있습니다.' : us ? '상대 포지션은 경기 시작 직전에 공개됩니다. 지금은 픽 순서대로 놓여 있습니다.' : ''}</p></section>);
   return (
     <div className="d2 dr-board">
-      <DraftTop S={S} title={(S.series.bo > 1 ? Season.tag(S.series, S.game) : '단판') + (S.fearless.length ? ' · 피어리스' : '') + (S.official ? '' : S.scrim ? ' · 스크림' : ' · 연습')}
+      <DraftTop S={S} title={(S.series.bo > 1 ? Season.tag(S.series, S.game) : '단판') + (S.fearless.length ? ' · 피어리스' : '') + (S.official ? '' : S.scrim ? (isSanta(S.scrim) ? ' · 산타와 승부하기' : ' · 스크림') : ' · 연습')}
         phase={<><span>{Draft.PHASE(S.step)}</span><b className={actK.toLowerCase()}>{`${Draft.side(S, actK).short} ${step[1] === 'ban' ? '밴' : '픽'}${S.mode === 'delegate' && actK === us ? ' · 코치' : ''}`}</b><LiveText className={cx('dr-timer', !(mine && Draft.timerOn) && 'off')} text={mine ? Draft.timerOn ? Draft.left : '시간 제한 없음' : ''} /></>}
         steps={<div className="d2-steps">{Draft.ORDER.map(([k, kind]: [string, string], i: number) => <i key={i} className={cx(i < S.step ? k.toLowerCase() : i === S.step && 'now', kind)} />)}</div>}
         exit={!MatchLock.on() && <button className="d2-exit" title="밴픽 화면 닫기" onClick={() => Draft.exit(S)}>✕</button>} />
@@ -143,7 +144,7 @@ export function DraftIntro({ S }: { S: Game }) {
   return (
     <div className="d2-intro"><div className="d2-vs">
       <div className="d2-vsd"><TeamLogo team={B} size="xl" /><b>{B.name}</b><small>블루 진영</small></div>
-      <div className="d2-vsc"><small>{ev ? ev.label : S.scrim ? '스크림' : '연습 밴픽'}</small>{S.series.bo > 1 ? <><b>{`${sc[B.id] || 0} : ${sc[R.id] || 0}`}</b><em>{Season.tag(S.series, S.game)}</em></> : <><b>VS</b><em>단판</em></>}</div>
+      <div className="d2-vsc"><small>{ev ? ev.label : S.scrim ? (isSanta(S.scrim) ? '산타와 승부하기' : '스크림') : '연습 밴픽'}</small>{S.series.bo > 1 ? <><b>{`${sc[B.id] || 0} : ${sc[R.id] || 0}`}</b><em>{Season.tag(S.series, S.game)}</em></> : <><b>VS</b><em>단판</em></>}</div>
       <div className="d2-vsd r"><TeamLogo team={R} size="xl" /><b>{R.name}</b><small>레드 진영</small></div>
     </div><div className="d2-lt">밴픽 준비 중…</div><div className="d2-lbar"><i /></div></div>
   );

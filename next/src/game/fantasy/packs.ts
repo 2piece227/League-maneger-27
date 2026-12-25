@@ -82,6 +82,10 @@ export const Packs: Dict = {
     // 대회 우승 보상 (판타지): 월즈 = 모든 카드 OVR 상위 50장 · MSI = 상위 100장 (둘 다 같은 확률) · 퍼스트 스탠드 / EWC = 현역 90+ 3장 중 1장
     { id: 'worlds', g: 'special', top: 50, logo: 'worlds', name: '월즈 우승 팩', n: 1, price: 0, mid: 101, k: 3, skin: 'k-worlds', desc: '모든 카드 OVR 상위 50장 · 같은 확률' },
     { id: 'msi', g: 'special', top: 100, logo: 'msi', name: 'MSI 우승 팩', n: 1, price: 0, mid: 101, k: 3, skin: 'k-msi', desc: '모든 카드 OVR 상위 100장 · 같은 확률' },
+    // 크리스마스 이벤트 보상 (game/fantasy/xmas.ts · 서버 20270107000001_fz_xmas_event.sql)
+    { id: 'xmas-top100', g: 'special', top: 100, name: 'TOP 100 팩', n: 1, price: 0, skin: 'k-xmas', desc: '모든 카드 OVR 상위 100장 · 같은 확률' },
+    { id: 'xmas-ap26', g: 'special', apOnly: 1, apMax: 3, flat: 1, name: 'AP26 1ST ~ 3RD 팩', n: 1, price: 0, mid: 101, k: 3, skin: 'k-ap', desc: 'Nominated 제외 15장 · 같은 확률' },
+    { id: 'xmas-top50', g: 'special', top: 50, name: 'TOP 50 팩', n: 1, price: 0, skin: 'k-xmas', desc: '모든 카드 OVR 상위 50장 · 같은 확률' },
     { id: 'elite-pick', g: 'special', live: 1, min: 90, flat: 1, scout: 1, name: 'ELITE 선택 팩', n: 3, price: 0, mid: 95, k: 3, skin: 'k-elite', desc: '현역 90+ · 3장 중 1장' },
     // 관리자 전용: 현역 OVR 상위 N명 중 동일 확률 — 팩 설계 체감용
     // 모든 선수 카드(현역 + ICON, 앞으로 나올 시즌 카드도) OVR 상위 N장 — TOP 1000은 사실상 전체
@@ -137,7 +141,7 @@ export const Packs: Dict = {
     while (ids.length < 2 && ids.length < L.length) { const c = L[Math.floor(r() * L.length)]; if (!ids.includes(c.id)) ids.push(c.id); }
     this._pk = { w, ids }; return ids; },
   cands(pk: any) {
-    const P = this.pool(), L = pk.staff ? P.staff : pk.iconOnly ? P.icon : pk.rsOnly ? P.rs : pk.lcOnly ? P.lc || [] : pk.live ? P.live : P.all, noLc = !pk.lcOnly && !pk.top && this.kday() < this.LC_JOIN;
+    const P = this.pool(), L = pk.staff ? P.staff : pk.iconOnly ? P.icon : pk.rsOnly ? P.rs : pk.lcOnly ? P.lc || [] : pk.live ? P.live : pk.top && !P.all.some((c: Dict) => c.ap) ? [...P.all, ...(P.ap || [])] : P.all, noLc = !pk.lcOnly && !pk.top && this.kday() < this.LC_JOIN;
     return L.filter((c: Dict) => (!pk.role || c.role === pk.role) && (!pk.league || c.league === pk.league) && (!pk.min || c.ovr >= pk.min) && (!pk.only || pk.only.includes(c.id)) && (!pk.noIcon || !c.icon) && !(noLc && c.lc) && (!pk.wt || pk.wt[c.id]));
   },
   odds(pk: any) {
@@ -148,7 +152,7 @@ export const Packs: Dict = {
     if (pk.apW) { const n: Dict = {}; L.forEach((c: Dict) => { n[c.ap] = (n[c.ap] || 0) + 1; }); return byRank(L.map((c: Dict) => ({ c, p: pk.apW[c.ap] / 100 / n[c.ap] }))); }   // AP26: 순위마다 정한 확률을 나눠 갖는다
     if (pk.wt) { const t = L.reduce((a: number, c: Dict) => a + pk.wt[c.id], 0) || 1; return byRank(L.map((c: Dict) => ({ c, p: pk.wt[c.id] / t }))); }
     if (pk.flat) return L.map((c: any) => ({ c, p: 1 / L.length }));   // 관리자: 후보 전원 같은 확률
-    if (pk.top) { const T = L.filter((c: any) => !c.staff).sort((a: any, b: any) => b.ovr - a.ovr).slice(0, pk.top); return T.map((c: any) => ({ c, p: 1 / T.length })); }
+    if (pk.top) { const T = L.filter((c: any) => !c.staff).sort((a: Dict, b: Dict) => b.ovr - a.ovr || (a.id < b.id ? -1 : 1)).slice(0, pk.top); return T.map((c: any) => ({ c, p: 1 / T.length })); }
     const w = L.map((c: Dict) => (c.icon && !pk.iconOnly ? .1 : 1) * (c.cl ? this.CL_W : 1) * (up.includes(c.id) ? pk.pickup || 1 : 1) * (!c.icon && c.ovr >= 90 ? pk.eMul || 1 : 1) * (c.rs ? pk.rsMul || 1 : 1) / (1 + Math.exp(((pk.field ? 30 + c.st[pk.field] * 3.4 : c.ovr) - pk.mid) / pk.k)));
     const s = w.reduce((a: number, b: number) => a + b, 0) || 1;
     return byRank([...L.map((c: Dict, i: number) => ({ c, p: w[i] / s * rest })), ...F.map((c: Dict) => ({ c, p: fix[c.id]! }))]);
@@ -364,9 +368,20 @@ export const Packs: Dict = {
     this.play(pk, got(this.open(pk)));
   },
   title(pk: any) { return `${pk.role ? this.RK[pk.role] + ' ' : ''}${pk.league && !pk.iconOnly ? pk.league + ' ' : ''}${pk.name}${pk.bulkOf ? ' ×' + pk.bulkOf + (pk.bonusName ? ' + ' + pk.bonusName : '') : ''}`; },
+  // 패키지로 받은 카드를 팩마다 나눈다 (서버는 한꺼번에 준다). 나올 수 있는 카드가 적은 팩부터 자기 카드를 가져간다
+  unbundle(pk: Dict, cards: Dict[]): { pk: Dict; cards: Dict[] }[] {
+    const left = cards.slice(), L = (pk.bundle as string[]).map((id) => { const p = { ...this.mk(id), part: 1 } as Dict; return { pk: p, ok: new Set(this.cands(p).map((c: Dict) => c.id)), cards: [] as Dict[] }; });
+    [...L].sort((a, b) => a.ok.size - b.ok.size).forEach((x) => { while (x.cards.length < x.pk.n) { const i = left.findIndex((c) => x.ok.has(c.id)); if (i < 0) break; x.cards.push(...left.splice(i, 1)); } });
+    if (left.length) L[L.length - 1]!.cards.push(...left);
+    return L.filter((x) => x.cards.length);
+  },
   // ---------- 팩깡 · 전광판 ----------
   // done(받은 카드들): 판타지 창단처럼 상점 밖에서 열 때 — 닫으면 호출
   play(pk: any, cards: any, done: any) {
+    if (pk.bundle) {   // 패키지: 안에 든 팩을 하나씩 차례로 깐다
+      const L = this.unbundle(pk, cards), next = (i: number) => { const x = L[i]; if (!x) return done && done(cards); this.play(x.pk, x.cards, i < L.length - 1 || done ? () => next(i + 1) : undefined); };
+      return next(0);
+    }
     // 스카우트(3장 중 1장): 다른 팩처럼 가장 좋은 카드로 전광판을 띄운 뒤, 마지막 화면에서 1장을 고른다. 고르기 전엔 닫을 수 없다 (새로고침하면 같은 3장)
     const SC = !!pk.scout, best = SC ? cards.reduce((a: any, c: any) => (c.ovr > a.ovr ? c : a), cards[0]) : cards[0], walk = !best.mat && (best.icon || best.ovr >= 80), tr = best.icon ? 'icon' : this.tierOf(best.ovr);
     this.warm(best);

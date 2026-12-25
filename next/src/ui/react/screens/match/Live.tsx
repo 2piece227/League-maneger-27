@@ -1,6 +1,7 @@
 // 경기 관전 화면: 지도 그림판(canvas) 둘레의 점수판 · 타이머 · 선수 카드 · 정보 카드 · 해설 · 결과. 지도 · 카메라 · 미니맵은 ui/pages/live.ts Live가 프레임마다 직접 그린다
 //   경기 진행 중에는 초당 최대 10번 다시 그리므로, Live가 자리(칸)별로 신호를 보내면 그 칸만 다시 그린다: draw 경기 상태 · ctl 단추 · cap 자막 · feed 가운데 알림
 //   .lv-zoom · .lv-map · canvas의 크기와 .lv4 · .lv-view에 붙는 class(lv-fight · lv-manual)는 Live가 직접 바꾼다 → 여기서는 고정된 값만 준다
+import { isSanta } from '../../../xmas';
 import { memo, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { useGame, type Game } from '../../game';
 import { ChampIcon, cx, Img, PageHead, RoleIcon, TeamLogo } from '../../common';
@@ -243,7 +244,7 @@ export function LiveScreen({ g }: { g: Game }) {
     <div className="lv-full lv4"><div className="lv-wrap"><div className="lv-bc">
       <div className="lv-view"><div className="lv-map"><div className="lv-zoom"><img className="lv-bg" src="assets/map/rift.webp" alt="" /><Structures /><Camps /><Objects /></div></div><canvas className="lv-cv" /><Banner /></div>
       <Score />
-      <div className="lv-corner l"><TopTimer /><div className="lv-cbar">{!MatchLock.on() && !S.online && <button className="lv-btn lv-exit" title="밴픽 화면으로" onClick={() => Live.exit()}>✕</button>}<small className="lv-info">{`${S.series.bo > 1 ? Season.tag(S.series, S.game) : '단판'} · ${S.official ? '공식 경기' : S.scrim ? '스크림' : '연습 경기'}`}</small></div></div>
+      <div className="lv-corner l"><TopTimer /><div className="lv-cbar">{!MatchLock.on() && !S.online && <button className="lv-btn lv-exit" title="밴픽 화면으로" onClick={() => Live.exit()}>✕</button>}<small className="lv-info">{`${S.series.bo > 1 ? Season.tag(S.series, S.game) : '단판'} · ${S.official ? '공식 경기' : S.scrim ? (isSanta(S.scrim) ? '산타와 승부하기' : '스크림') : '연습 경기'}`}</small></div></div>
       <div className="lv-corner r"><DragTimer /><Controls /></div>
       <SideCards k="B" /><SideCards k="R" />
       <Inhibs k="B" /><Inhibs k="R" />

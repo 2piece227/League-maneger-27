@@ -1,4 +1,5 @@
 // 전술 회의 (옛 js/tacticsui.js)
+import { isSanta } from '../xmas';
 import type { DraftState } from '../../draft/types';
 import type { Dict } from '../../engine/types';
 import { showTactics } from '../react';
@@ -85,7 +86,7 @@ Object.assign($.Draft, {
     else if (kind === 'rec') S.tactics[us!] = JSON.parse(JSON.stringify(S.rec));
     else if (kind === 'watch') return $.Live.start(S);
     else if (kind === 'ok') { if (!this.confirm(S)) return; return $.Live.start(S); }
-    else if (kind === 'done') { const real = S.official || S.scrim; $.App.state.draft = null; return real ? $.Router.go(S.official ? 'portal-overview' : 'training-scrims') : this.render(el); }
+    else if (kind === 'done') { const real = S.official || S.scrim; $.App.state.draft = null; return real ? $.Router.go(S.official ? 'portal-overview' : isSanta(S.scrim) ? 'event-more' : 'training-scrims') : this.render(el); }
     else if (kind === 'nextset') { const my = this.side(S, us), ot = this.side(S, us === 'B' ? 'R' : 'B'), lost = this.setResult(S).win !== my.id; this.start({ opp: ot.id, side: lost ? 'B' : 'R', mode: S.mode0 || S.mode, bo: S.series.bo, key: S.official ? S.series.key : null, continueSeries: true }); return this.render(el); }
     this.tacticsView(el, S);
   },

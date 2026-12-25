@@ -1,4 +1,5 @@
 // 경기 중계 (옛 js/live.js)
+import { isSanta } from '../xmas';
 import type { DraftState } from '../../draft/types';
 import type { Dict, Fight, Game, MatchPlayer } from '../../engine/types';
 import { showLive, showLiveResult, showNoLive } from '../react';
@@ -885,7 +886,7 @@ const Live: Dict = {
     this.sc = this.score(S); this.signal('draw');   // 점수판 세트 칸
     // 다음 세트 전에 라커룸 회의 (진영 선택 · 밴 방향 · 선수에게 한마디)
     showLiveResult($.$('.lv-over', el), g, over, () => $.Router.go('match-locker'),
-      () => { if (S.official || S.scrim) $.App.state.draft = null; $.Router.go(S.official ? 'portal-overview' : S.scrim ? 'training-scrims' : 'match-draft'); });
+      () => { if (S.official || S.scrim) $.App.state.draft = null; $.Router.go(S.official ? 'portal-overview' : S.scrim ? (isSanta(S.scrim) ? 'event-more' : 'training-scrims') : 'match-draft'); });
   },
   empty(el: HTMLElement) {
     const S = $.App.state.draft, ready = S && S.phase === 'ready' && !(S.series.games.find((x: DraftState) => x.game === S.game) || {}).result;

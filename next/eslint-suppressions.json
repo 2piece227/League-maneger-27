@@ -281,7 +281,7 @@
   },
   "src/game/fantasy/packs.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 112
+      "count": 110
     }
   },
   "src/game/fantasy/ranking.ts": {

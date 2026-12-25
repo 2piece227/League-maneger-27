@@ -37,6 +37,21 @@ html:not(.xmas) .xm-wish, html:not(.xmas) .xm-lights { display: none; }
 .xmas .pp-photo-wrap::before { left: -22px; top: -22px; width: 76px; height: 57px; }
 .xmas .ip-front::before { left: calc(50% + var(--hx, 72px)); top: -34px; width: 104px; height: 78px; transform: rotate(24deg); }   /* 카드는 왼쪽 위에 OVR이 있어 오른쪽 모서리에 */
 
+/* 크리스마스 이벤트 (이벤트 › 기간 이벤트 › 크리스마스) */
+.xe-hero { display: flex; align-items: center; gap: 18px; background: linear-gradient(100deg, #7c1420, #a51f2b 45%, #12573a); color: #fff; }
+.xe-hero img { width: 74px; flex: none; } .xe-hero small { color: #ffe2ae; font-weight: 700; letter-spacing: .16em; } .xe-hero h2 { margin: 4px 0; font-size: 24px; } .xe-hero p { margin: 0; color: #ffeede; font-size: 13px; }
+.xe-packs { display: flex; gap: 18px; flex: none; } .xe-packs > div { width: 140px; display: flex; flex-direction: column; align-items: center; gap: 8px; } .xe-packs .pk-box { width: 100%; }
+.xe-gift { display: flex; align-items: center; gap: 26px; } .xe-gift h3 { margin: 0 0 6px; font-size: 20px; } .xe-gift p { margin: 0 0 14px; line-height: 1.6; max-width: 460px; }
+.xe-box, .xe-last { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-color: rgba(255, 217, 138, .5); } .xe-box p { margin: 4px 0 0; }
+.xe-last { justify-content: flex-start; border-color: rgba(224, 82, 92, .5); } .xe-last.win { border-color: rgba(47, 174, 114, .7); }
+.xe-rule { max-width: none; margin: 0 0 12px; }
+.xe-lv { border-left: 4px solid #2fae72; } .xe-lv.l2 { border-left-color: #ffd98a; } .xe-lv.l3 { border-left-color: #e0323c; }
+.xe-lv.lock .xe-five { filter: grayscale(.8) brightness(.6); }
+.xe-lh { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 12px; } .xe-lh h3 { margin: 2px 0; font-size: 19px; } .xe-lh h3 em { font-style: normal; font-size: 13px; color: #ffd98a; } .xe-lh p { margin: 0; font-size: 13px; opacity: .8; } .xe-lh small { opacity: .75; font-weight: 700; }
+.xe-rw { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
+.pk-grid.xe-five { grid-template-columns: repeat(5, minmax(0, 150px)); margin-bottom: 14px; }
+@media (max-width: 640px) { .xe-gift { flex-direction: column; text-align: center; } .xe-packs { gap: 12px; } .xe-packs > div { width: 128px; } .pk-grid.xe-five { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .xe-lv > button { width: 100%; } }
+
 /* 이벤트 예고 */
 .xm-soon { position: relative; margin: 12px 0; display: flex; align-items: center; gap: 14px; overflow: hidden; padding: 16px 18px; border: 1px solid rgba(255, 217, 138, .4); background: linear-gradient(100deg, #7c1420, #a51f2b 45%, #12573a); color: #fff; }
 .xm-soon img { width: 52px; flex: none; }

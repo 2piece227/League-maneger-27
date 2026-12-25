@@ -76,7 +76,7 @@ const LC22 = {
       const m = B.apply(this, a); LC22.TR.forEach(t => { this.byId[t.id] ||= t; });
       const ok = L => (L || []).filter(id => this.byId[id]);
       LC22.list().forEach(c => { m[c.pid] ||= ok(c.tr); });   // 레거시 모드에서는 그 커리어의 값을 그대로 둔다
-      if (typeof Fantasy !== 'undefined' && App.state && App.state.fantasy) (App.state.fantasy.cards || []).forEach(c => { if (c.lc) { const t = ok(c.tr || (LC22.find(c.id) || {}).tr); m['fz-' + c.uid] = t; m[c.pid] ||= t; } });
+      if (typeof Fantasy !== 'undefined' && App.state && App.state.fantasy) [...(App.state.fantasy.cards || []), ...((App.state.fantasy.xmas || {}).cards || [])].forEach(c => { if (c.lc) { const t = ok(c.tr || (LC22.find(c.id) || {}).tr); m['fz-' + c.uid] = t; m[c.pid] ||= t; } });
       return m;
     };
   }

@@ -5,7 +5,7 @@ import { legacyYear } from '../legacy/mode';
 import type { Team, Player } from '../types/game';
 import type { DraftState } from '../draft/types';
 import { takeGo } from '../legacy/mode';
-import { xmasMark } from './xmas';
+import { xmasMark, isSanta } from './xmas';
 import type { Dict } from '../engine/types';
 import { flags, flatSeries } from '../game/flags';
 import { seriesAfter } from '../game/season';
@@ -381,7 +381,7 @@ const MatchLock: Dict = {
       if (!m) return !($.Schedule.all || []).length;   // 일정을 읽었는데 그 경기가 없으면(예전 저장을 옮긴 뒤 경기 번호가 바뀜) 갇히지 않게 푼다
       return m.t.slice(0, 10) === today;
     }
-    if (D.scrim) { const s = ($.App.state.scrims || []).find((x: any) => x.id === D.scrim); return !!s && !s.result && (!s.on || s.on === today); }
+    if (D.scrim) { if (isSanta(D.scrim)) return !$.Season.seriesOver(D.series) && !!$.Draft.team('xm-' + D.scrim.split(':')[1]); const s = ($.App.state.scrims || []).find((x: any) => x.id === D.scrim); return !!s && !s.result && (!s.on || s.on === today); }
     return false;
   },
   // 지금 있어야 할 화면
@@ -1631,7 +1631,7 @@ const Act: Dict = {
       return r; }; }
     // 팩 개봉 (판타지): 연출(Packs.play)을 시작할 때 한 번
     if (typeof $.Packs !== 'undefined') { const pl = $.Packs.play; $.Packs.play = function (pk: any, cards: any) {
-      try { if ($.Fantasy.on() && pk && !pk.mat) { const n = pk.bulkOf || 1, best = Math.max(0, ...(cards || []).map((c: any) => +c.ovr || 0));
+      try { if ($.Fantasy.on() && pk && !pk.mat && !pk.part) { const n = pk.bulkOf || 1, best = Math.max(0, ...(cards || []).map((c: any) => +c.ovr || 0));
         Act.ev('pack', pk.id, n, 0, `팩 개봉 · ${pk.name || pk.id}${n > 1 ? ` ×${n}` : ''}${best ? ` · 최고 OVR ${best}` : ''}`); } } catch (e: any) {}
       return pl.apply(this, arguments); }; }
     // 온라인 대련: 무대(ol-live)가 열리면 시작, 닫히면 끝 (승리 · 패배 · 기권/끊김)

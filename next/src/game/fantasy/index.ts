@@ -5,7 +5,8 @@
 export { ENV, link } from './env';
 export { PackFX } from './pack-fx';
 export { Packs } from './packs';
-export { Fantasy } from './club';
+import { Fantasy } from './club';
+export { Fantasy };
 export { FzEvent } from './events';
 import './puzzle';
 export { FzAI } from './ai';
@@ -31,4 +32,5 @@ export { install as install11 } from './duel';
 export { install as install12 } from './guard';
 import { install as career } from './club';
 import { install as events } from './events';
-export function install2() { career(); events(); }
+import { install as xmas, Xmas } from './xmas';
+export function install2() { career(); events(); xmas(); Fantasy.santa = () => Xmas.squad(); }
