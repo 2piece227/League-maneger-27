@@ -953,6 +953,7 @@ Engine.on((today: string) => {
   const offers = $.App.state.testOffers || {};
   Object.entries(offers).forEach(([id, o]: any) => {
     if (!o.name) return; // 이름 없이 저장된 옛 제의는 건너뜀
+    if (o.status !== 'done' && ($.App.state.unemployed || (o.tid && o.tid !== $.App.state.teamId))) { delete offers[id]; return; }   // 팀을 떠났으면 그 팀에서 보던 테스트도 끝난다
     const r = (salt: any) => $.G.rand($.App.state.seed + id + o.date, salt);
     const from: Dict = { name: o.name, role: 'player' };
     if (!o.status && $.Fmt.daysBetween(o.date, today) >= 1 + Math.floor(r('w') * 2)) {
@@ -973,7 +974,7 @@ Engine.on((today: string) => {
       o.status = 'done'; o.grade = ['합격 권고', '보류', '불합격'][roll];
       Inbox.push({
         from: { name: `${(($.Roster.team().staff || [])[1] || {}).name || '2군'} 코치`, role: 'coach' }, subject: `${o.name} 테스트 결과: ${o.grade}`, priority: roll < 2 ? 'todo' : 'normal',
-        body: `${$.G.ROLE_KO[o.role]} ${o.name}(${o.age}세)의 일주일 테스트가 끝났습니다.\n\n현재 기량 ${$.Attributes.starText(o.ca)}\n잠재력 ${$.Attributes.starText(o.pa)}\n\n${['피지컬과 라인전은 바로 2군 주전감입니다. 계약을 추천합니다.', '재능은 보이지만 팀 게임 이해도가 아직 부족합니다. 판단은 감독님께 맡기겠습니다.', '솔랭 성적만큼의 팀 게임은 보여주지 못했습니다. 계약은 추천하지 않습니다.'][roll]}`,
+        body: `${$.G.ROLE_KO[o.role]} ${o.name}(${o.age}세)의 일주일 테스트가 끝났습니다.\n\n현재 기량 ${$.Attributes.starText(o.ca)}\n잠재력 ${$.Attributes.starText(o.pa)}\n\n${[o.ca >= 9.5 ? '피지컬과 라인전은 바로 2군 주전감입니다. 계약을 추천합니다.' : '당장 경기에 나설 기량은 아니지만 잠재력이 눈에 띕니다. 아카데미에서 키워 보시길 추천합니다.', '재능은 보이지만 팀 게임 이해도가 아직 부족합니다. 판단은 감독님께 맡기겠습니다.', '솔랭 성적만큼의 팀 게임은 보여주지 못했습니다. 계약은 추천하지 않습니다.'][roll]}`,
         ctx: { acc: { id, name: o.name, role: o.role, age: o.age, grade: o.grade, ca: o.ca, pa: o.pa, attrs: o.attrs } },
         choices: roll < 2 ? [{ label: '아카데미 연습생 계약 제안', act: 'academy', reply: '선수가 기뻐하며 연습생 계약서에 서명했습니다. 아카데미 명단에 추가됩니다.', fx: { squad: 1 } }, { label: '이번에는 보내기', reply: '선수에게 감사 인사와 함께 결과를 전했습니다.' }] : undefined,
       });

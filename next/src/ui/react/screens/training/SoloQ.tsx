@@ -83,7 +83,7 @@ function Detail({ a, soloq, mine, onChange }: { a: Game; soloq: Game; mine: bool
         <div><span>{soloq.DAYS + '일 판수'}</span><b className="num">{total}</b></div>
       </div>
 
-      {mine && <div className="sq-box"><div className="sq-box-head"><b>연습 챔피언</b><small>바꿀 때까지 솔랭에서 계속 연습합니다</small></div><PracticeSlot p={a.player} onChange={onChange} /></div>}
+      {mine && a.type !== 'acad' && <div className="sq-box"><div className="sq-box-head"><b>연습 챔피언</b><small>바꿀 때까지 솔랭에서 계속 연습합니다</small></div><PracticeSlot p={a.player} onChange={onChange} /></div>}
 
       {!a.team && a.type !== 'streamer' && <>
         <div className={cx('sq-box', a.prodigy && 'hot')}>

@@ -145,11 +145,14 @@ export const Squad: Dict = {
   },
 
   // 테스트 합격자 → 아카데미 연습생 (생성 선수)
+  genId(accId: string) { return 'gen-' + String(accId).toLowerCase().replace(/[^a-z0-9]+/g, '-'); },
+  /** 솔랭에서 온 선수의 국적: 그 서버 지역 (예전: 유럽 · 북미 · 중국 서버 소환사도 모두 한국인이라 용병 자리를 차지했다) */
+  accNation(id: string) { const m = /^gen-[a-z]+-(lck|lpl|lec|lcs)-(\d+)/.exec(id), L = m && this.NATION[m[1]!.toUpperCase()].filter((n: string) => m[1] === 'lck' || n !== 'South Korea'); return L ? L[+m![2]! % L.length] : 'South Korea'; },
   addGen(acc: any, level: any) {
-    const id = 'gen-' + String(acc.id).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const id = this.genId(acc.id);
     const today = $.Clock.today();
     this.gen()[id] = {
-      id, gen: true, name: acc.name, role: acc.role, age: acc.age, nation: 'South Korea', photo: null,
+      id, gen: true, name: acc.name, role: acc.role, age: acc.age, nation: this.accNation(id), photo: null,
       ca: acc.ca ?? 7, pa: acc.pa ?? 9, ca0: acc.ca0 ?? acc.ca ?? 7, evalCa: acc.ca ?? 7,
       attributes: acc.attrs || $.Attributes.create(acc.role), grade: acc.grade || '',
       joined: acc.date || today, contractEnd: $.Store.addDays(today, 730), military: 'none', org: $.App.state.teamId,
@@ -250,6 +253,7 @@ export const Squad: Dict = {
   //   예전 저장의 생성 선수(생년월일 없음)는 입단일에 입단 나이였던 것으로 보고 생년월일을 만든다 — 테스트 합격자는 age0가 없어 나이가 멈춰 있었다 (베타 제보: 2027년에 16세로 뽑은 선수가 2031년에도 16세)
   ageGen(today: any) {
     Object.values(this.gen()).forEach((g: any) => {
+      const nat = this.accNation(g.id); if (/^gen-(amateur|otp|streamer)-/.test(g.id) && g.nation === 'South Korea' && nat !== g.nation) { g.nation = nat; if (g.synthName) { delete g.realName; delete g.nativeName; } }   // 예전 저장
       if (!g.birthdate) $.Ident.fill(g, { ref: g.joined || today, age: g.age0 ?? g.age ?? 17 });
       else if (!g.realName && !g.nativeName) $.Ident.fill(g);
       const a = $.Data.ageOn(g.birthdate, today); if (a !== g.age) g.age = a;

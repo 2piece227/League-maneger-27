@@ -8,7 +8,7 @@ import { openTestOffer, showMastery, showSoloQ } from '../ui/react';
 import type { Dict } from '../engine/types';
 import type { Env } from '../core/env';
 let $ = {} as Env;
-export const ENV = ['$', '$$', 'App', 'Attributes', 'Champions', 'Clock', 'Coach', 'Contract', 'Draft', 'Engine', 'Fantasy', 'Fmt', 'G', 'Market', 'Packs', 'Player', 'Portal', 'Roster', 'Schedule', 'Store', 'Traits', 'UI', 'Views'] as const;
+export const ENV = ['$', '$$', 'App', 'Attributes', 'Champions', 'Clock', 'Coach', 'Contract', 'Draft', 'Engine', 'Fantasy', 'Fmt', 'G', 'Market', 'Packs', 'Player', 'Portal', 'Roster', 'Schedule', 'Squad', 'Store', 'Traits', 'UI', 'Views'] as const;
 export function link(env: Env) { $ = env; }
 
 // ---------- js/mastery-model.js ----------
@@ -188,7 +188,7 @@ export const SoloQ: Dict = {
   cache: null,
 
   SERVER: { LCK: '한국', LPL: '중국', LEC: '유럽 서부', LCS: '북미' },
-  TYPES: { pro: ['프로', 'pro'], streamer: ['스트리머', 'str'], amateur: ['일반인', 'ama'], otp: ['장인', 'otp'] },
+  TYPES: { pro: ['프로', 'pro'], streamer: ['스트리머', 'str'], amateur: ['일반인', 'ama'], otp: ['장인', 'otp'], acad: ['연습생', 'pro'] },
 
   // 시드 고정 난수 (mulberry32)
   rng(seed: string) {
@@ -286,7 +286,7 @@ export const SoloQ: Dict = {
       const pool = Mastery.pool(p.id).filter((e: any) => $.Champions.byId[e.c]);
       out.push({
         id: 'pro:' + p.id, type: 'pro', player: p, team: t, name: p.name, role: $.G.role(p.role),
-        skill: 58 + pr() * 18 + (p.sub ? -4 : 0),
+        skill: 58 + (pr() * .5 + Math.max(0, Math.min(1, (Math.round(p.ovr || 70) - 58) / 32)) * .5) * 18 + (p.sub ? -4 : 0),   // 절반은 실력, 절반은 솔랭 성향 (예전: 실력과 아무 상관이 없었다)
         games: [4, 9], // 스토브 시즌이라 하루 판수가 많다
         pool: pool.length ? pool.map((e: any) => [e.c, e.g + e.g26 * 2 + 1]) : byPos($.G.role(p.role)).slice(0, 8).map((c: any) => [c.id, 1]),
       });
@@ -303,32 +303,37 @@ export const SoloQ: Dict = {
         const c = this.pick(r, cands).id;
         if (!pool.some((x) => x[0] === c)) pool.push([c, 1 + r() * 3]);
       }
-      const id = `${type}:${league}:${i}`;
-      const g = this.genAbility(id, type, role);
+      // 3년이 지난 자리는 새 소환사로 바뀐다 (해마다 3분의 1씩). 그대로 있는 동안은 나이를 먹고 기량이 는다 (예전: 몇 년이 지나도 같은 사람 · 같은 나이)
+      const Y = $.Schedule.season(), ep = Math.floor((Y - 2026 + i % 3) / 3), yrs = Math.max(0, Y - (ep ? 2026 + ep * 3 - i % 3 : 2026));
+      const id = `${type}:${league}:${i}` + (ep ? ':' + ep : ''), r1 = ep ? this.rng('re:' + id) : r;
+      const g = this.genAbility(id, type, role, yrs), nick = this.nick(r1, lang, type, main);
+      // 테스트로 우리와 계약한 소환사: 더는 일반인이 아니다 (1군이면 위 프로 목록에 이미 있다)
+      const own = $.Squad.gen()[$.Squad.genId(id)] && $.Player.find($.Squad.genId(id));
       out.push({
-        id, type, role, name: this.nick(r, lang, type, main),
+        id, type, role, name: nick,
         ...g,
         skill: 46 + g.ca * 1.8 + (g.pa - g.ca) * .6 + r() * 6,
-        age: type === 'streamer' ? 21 + Math.floor(r() * 9) : 16 + Math.floor(r() * (g.pa >= 14 ? 4 : 9)),
+        age: yrs + (type === 'streamer' ? 21 + Math.floor(r() * 9) : 16 + Math.floor(r() * (g.pa >= 14 ? 4 : 9))),
         games: type === 'streamer' ? [7, 13] : type === 'otp' ? [5, 10] : [2, 8],
         pool,
       });
+      if (own) { const a = out.at(-1); if (own.t.players.includes(own.p)) out.pop(); else Object.assign(a, { type: own.p.level === 'cl' ? 'pro' : 'acad', player: own.p, team: own.t, age: own.p.age, prodigy: false }); }
     }
     return out;
   },
 
   // 생성 선수 능력: 현재 기량 ca / 잠재력 pa (1~20). 잠재력이 아주 높은 솔랭 괴물은 1%.
   // prodigy(유망주)는 스카우트 사이의 소문일 뿐이라 틀릴 때도 있다. 실제 수치는 테스트 후에 보인다.
-  genAbility(id: string, type: string, role: string) {
+  genAbility(id: string, type: string, role: string, yrs: number = 0) {
     const r = this.rng('gen:' + id);
-    const ca = type === 'streamer' ? 8 + r() * 4 : type === 'otp' ? 7 + r() * 4 : 5 + r() * 5;
+    let ca = type === 'streamer' ? 8 + r() * 4 : type === 'otp' ? 7 + r() * 4 : 5 + r() * 5;
     const roll = r();
     let pa = type === 'streamer' ? ca + r() * 1.5
       : roll < .01 ? 17 + r() * 3
       : roll < .08 ? 14 + r() * 3
       : roll < .40 ? 11 + r() * 3
       : ca + r() * 3;
-    pa = Math.max(pa, ca);
+    pa = Math.max(pa, ca); ca += (pa - ca) * Math.min(.6, yrs * .25);
     const round = (v: number) => Math.round(v * 10) / 10;
     return { ca: round(ca), pa: round(pa), attrs: $.Attributes.generate(role, ca, pa, r), prodigy: type !== 'streamer' && (pa >= 14 ? r() < .75 : r() < .06) };
   },
@@ -405,7 +410,7 @@ export const SoloQ: Dict = {
   },
   // 입단 테스트 제의: 결과는 메시지로 온다
   offerTest(a: any, done: () => void) {
-    openTestOffer(a, () => { this.offers()[a.id] = { date: this.today(), name: a.name, role: a.role, age: a.age, type: a.type, rank: a.rank, ca: a.ca, pa: a.pa, attrs: a.attrs }; done(); });
+    openTestOffer(a, () => { this.offers()[a.id] = { tid: $.App.state.teamId, date: this.today(), name: a.name, role: a.role, age: a.age, type: a.type, rank: a.rank, ca: a.ca, pa: a.pa, attrs: a.attrs }; done(); });
   },
 
 
