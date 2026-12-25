@@ -12,7 +12,7 @@ import { openProfile, openResume, showCalendar, showCompare, showCondition, show
 import type { Dict } from '../engine/types';
 import type { Env } from '../core/env';
 let $ = {} as Env;
-export const ENV = ['$', '$$', 'App', 'Avatar', 'Awards', 'Board', 'Bonus', 'CStats', 'Clock', 'Coach', 'CompResults', 'Cond', 'Contract', 'CupDraft', 'Draft', 'Faces', 'Fame', 'Fantasy', 'Fmt', 'FzAI', 'G', 'GameStubs', 'Growth', 'Icons', 'Kits', 'LPL', 'Lapse', 'Life', 'Mastery', 'Meet', 'Mutual', 'Neg', 'Packs', 'Patch', 'Persona', 'Play', 'Portal', 'Rel', 'Retired', 'Rivalry', 'Router', 'SaveSystem', 'Season', 'SetUI', 'Settings', 'Sim', 'Sim3', 'Skills', 'SoloQ', 'Squad', 'Store', 'Style', 'Trade', 'Training', 'Transfer', 'UI', 'Views', 'World'] as const;
+export const ENV = ['$', '$$', 'App', 'Avatar', 'Awards', 'Board', 'Bonus', 'CStats', 'Clock', 'Coach', 'CompResults', 'Cond', 'Contract', 'CupDraft', 'Draft', 'Engine', 'Faces', 'Fame', 'Fantasy', 'Fmt', 'FzAI', 'G', 'GameStubs', 'Growth', 'Icons', 'Inbox', 'Kits', 'LPL', 'Lapse', 'Life', 'Mastery', 'Meet', 'Mutual', 'Neg', 'Packs', 'Patch', 'Persona', 'Play', 'Portal', 'Rel', 'Retired', 'Rivalry', 'Router', 'SaveSystem', 'Season', 'SetUI', 'Settings', 'Sim', 'Sim3', 'Skills', 'SoloQ', 'Squad', 'Store', 'Style', 'Trade', 'Training', 'Transfer', 'UI', 'Views', 'World'] as const;
 export function link(env: Env) { $ = env; }
 
 // ---------- js/attributes.js ----------
@@ -613,6 +613,7 @@ export const Traits: Dict = {
   byId: {},
   cfg: null,
   cache: null,
+  gained: [] as [string, string][],   // 새로 얻은 특성 (다음 날 메시지로)
 
   load() {
     if (!this._p) {
@@ -670,6 +671,8 @@ export const Traits: Dict = {
   // 부여: 지정(give) 먼저, 그다음 자동 규칙. 한 사람당 최대 max(3)개. 특성이 없는 선수도 있다
   build() {
     const c = this.cfg || {}, give = c.give || {}, max = c.max || 3, ranked = this.ranked(), map: Dict = {};
+    // 한번 얻은 특성은 남는다 (예전: 볼 때마다 지금 능력치 순위로 다시 정해 시즌 중에 특성이 소리 없이 바뀌고, OVR이 조금 떨어지면 전용 특성까지 사라졌다)
+    const keep: Record<string, string> | null = $.App.state.teamId && !$.App.state.fantasy ? ($.App.state.tr ||= {}) : null;
     Player.all().forEach(({ p }: any) => {
       if (p.role === 'COACH') return;
       const got = [...(give[p.id] || [])];
@@ -694,8 +697,12 @@ export const Traits: Dict = {
           .map((t: any) => [t.id, this.val(p, t.auto, null) || 0]).sort((x: any, y: any) => y[1] - x[1]).map((x: (number | string)[]) => x[0]);
         auto.push(...extra);
       }
-      map[p.id] = [...new Set([...got, ...auto])].filter((id: string) => this.byId[id]).slice(0, n);
+      const old = keep && keep[p.id] ? keep[p.id]!.split(',').filter((id: string) => this.byId[id]) : [];
+      const ids = [...new Set([...got, ...old, ...auto])].filter((id: string) => this.byId[id]).slice(0, Math.max(n, old.length));
+      map[p.id] = ids;
+      if (keep && ids.length && ids.join() !== keep[p.id]) { if (keep[p.id]) ids.filter((id: string) => !old.includes(id)).forEach((id: string) => this.gained.push([p.id, id])); keep[p.id] = ids.join(); }
     });
+    if (keep) { const R = ($.App.state.life || {}).retired || {}; Object.keys(keep).forEach((id) => { if (R[id]) delete keep[id]; }); }
     // 판타지 카드 선수(fz-): 자동 특성 대신 카드의 특성 — 라이브 카드는 원래 선수 특성, ICON은 지정 특성 + 전용 특성
     Player.all().forEach(({ p }: any) => {
       if (!p.fz || typeof $.Fantasy === 'undefined' || !$.App.state.fantasy) return;
@@ -1233,7 +1240,14 @@ export function install6() {
 }
 // js/traits.js 자리
 export function install7() {
-
+// 우리 선수가 성장해서 새 특성을 얻으면 다음 날 알려 준다
+document.addEventListener('DOMContentLoaded', () => $.Engine.on(() => {
+  const L = Traits.gained.splice(0), t = Roster.team(); if (!L.length || !t || $.App.state.unemployed) return;
+  L.forEach(([pid, id]: [string, string]) => {
+    const p = [...t.players, ...(t.cl || [])].find((q) => q.id === pid), x = Traits.byId[id]; if (!p || !x) return;
+    $.Inbox.push({ from: { name: '코칭스태프', role: 'coach' }, subject: `${p.name}, 새 특성 — ${x.icon} ${x.name}`, link: 'roster-first-team', ctx: { pid }, body: `${$.Sim.josa(p.name, '이', '가')} 성장하면서 새 특성을 얻었습니다.\n\n${x.icon} ${x.name}\n${x.desc || ''}` });
+  });
+}));
 }
 // js/fixtures.js 자리
 export function install8() {

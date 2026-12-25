@@ -149,12 +149,13 @@ export const Life: Dict = {
   },
   discharge(pid: any, x: any, today: any) {
     const s = this.st(); delete s.service[pid];
+    if (x.birthdate) x.age = $.Data.ageOn(x.birthdate, today);   // 복무하는 동안에도 나이를 먹는다 (예전: 입대할 때 나이로 돌아왔다)
     const back = this.r('back', pid) < this.BACK[x.ovr0 >= 85 ? 1 : 0];
     if (!back) { s.retired[pid] = { date: today, why: 'service', name: x.name, role: x.role, team: x.team, ovr: x.ovr0, age: x.age, nation: x.nation, realName: x.realName, nativeName: x.nativeName, birthdate: x.birthdate, photo: x.photo }; $.Market.post(`[오피셜] ${x.name}, 전역 후 은퇴`, `${$.Sim.josa(x.name, '이', '가')} 전역과 함께 선수 생활을 마무리합니다.`, pid); $.Squad.apply(); return; }
     s.mil[pid] = { v: 'served' };
     $.Contract.moveTo(pid, 'free'); delete $.Contract.st().contracts[pid];
     $.Squad.apply();
-    const h = $.Player.find(pid);
+    const h = $.Player.find(pid); if (h && h.p.birthdate) h.p.age = $.Data.ageOn(h.p.birthdate, today);
     if (h && h.p.attributes) {   // 복무 공백: 피지컬 · 반응이 떨어져 돌아온다
       const A = h.p.attributes; Object.keys(A.physical || {}).forEach((k) => { A.physical[k] = Math.max(1, A.physical[k]! - (2 + this.r('dk', pid, k) * 2)); });
       h.p.ovr = $.Attributes.overall(A, h.p.role); $.Squad.dev()[pid] = { ...($.Squad.dev()[pid] || {}), attributes: A };
