@@ -454,6 +454,7 @@ export const Engine: Dict = {
     ($.App.state.jobs ||= []).push({ team: old.id, until: Clock.today() });
     $.App.state.teamId = t.id;
     $.App.state.applications = {};
+    (Inbox.list() as Message[]).forEach((x) => { if (x.choices && x.answered == null && x.choices.some((c) => ['interview', 'declineJob'].includes(String(c.act)))) { x.expired = true; x.done = true; } });   // 새 팀에 부임하면 남은 감독직 제안은 닫는다 (또 수락할 수 있던 것)
     $.App.state.rel = null as any; World.rel();
     $.App.state.morale = {};
     // 1군 · 2군에 올려 둔 생성 선수: 우리 팀은 이동 기록(moves), 다른 팀은 소속 표시(pro)로 적는다. 옮길 때 서로 바꿔 적지 않으면 아카데미로 떨어지고 21세가 넘으면 정리 날에 사라졌다
@@ -879,7 +880,7 @@ Engine.on((today: string) => {
   // 대회 일정 발표 · 개막 · 스토브리그 개장
   const t = $.Roster.team();
   let reason: any = null;
-  $.Schedule.eventsFor(t.league).filter((e: LeagueEvent) => !e.past).forEach((e: LeagueEvent) => {
+  if (!$.App.state.unemployed) $.Schedule.eventsFor(t.league).filter((e: LeagueEvent) => !e.past).forEach((e: LeagueEvent) => {
     if (e.kind !== 'stove' && e.pub <= today && e.start > today && Engine.once('pub:' + e.id)) {
       const mine = $.Schedule.matches.filter((m) => m.event === e.id && (m.t1 === t.id || m.t2 === t.id));
       const first = mine.sort((a, b) => a.t.localeCompare(b.t))[0];
@@ -941,6 +942,15 @@ Engine.on((today: string) => {
   // 이력서: 서류 결과 → 면접 → 최종 제안. 지원 사실이 현 구단에 알려질 수도 있다.
   if ($.App.state.fantasy) { if (Object.keys($.App.state.applications || {}).length) $.App.state.applications = {}; return; }   // 판타지: 카드 구단이라 이직이 없다 (수락하면 구단이 바뀌던 것)
   const apps = $.App.state.applications || {};
+  // 답을 안 한 제안은 30일 뒤 거둬지고, 끝난 지원은 90일이 지나면 다시 낼 수 있다 (예전에는 한 번 떨어진 팀에 평생 지원할 수 없었다)
+  (Object.entries(apps) as [string, { date: string; status: string }][]).forEach(([tid, a]) => {
+    const n = $.Fmt.daysBetween(a.date, today);
+    if (n > 30 && ['면접 제안', '최종 제안'].includes(a.status)) {
+      a.status = '제안 만료';
+      (Inbox.list() as Message[]).forEach((x) => { if (x.ctx && x.ctx.tid === tid && x.choices && x.answered == null) { x.expired = true; x.done = true; } });
+    }
+    if (n > 90 && ['불합격', '거절함', '제안 만료'].includes(a.status)) delete apps[tid];
+  });
   const P: Dict = { hi: .8, mid: .5, lo: .2, no: .03 };
   Object.entries(apps).forEach(([tid, a]: any) => {
     const t = $.Schedule.team(tid); if (!t) return;
@@ -966,7 +976,7 @@ Engine.on((today: string) => {
         a.status = '최종 제안';
         Inbox.push({ from, subject: `${t.name}, 감독직 공식 제안`, priority: 'urgent', ctx: { tid }, stop: true,
           body: `면접에서 보여주신 비전에 이사회가 깊은 인상을 받았습니다.\n\n${t.name}의 새 감독으로 모시고 싶습니다. 수락하시면 즉시 부임하게 됩니다. 이사회 기대는 '${t.boardGoal || '좋은 성적'}'입니다.`,
-          choices: [{ label: `수락하고 ${$.Sim.josa(t.short, '으로', '로')} 간다`, act: 'takeJob', reply: `${t.name} 감독직을 수락했습니다.` }, { label: '거절한다', act: 'declineJob', reply: '제안을 거절했습니다. 현 구단에 남습니다.' }] });
+          choices: [{ label: `수락하고 ${$.Sim.josa(t.short, '으로', '로')} 간다`, act: 'takeJob', reply: `${t.name} 감독직을 수락했습니다.` }, { label: '거절한다', act: 'declineJob', reply: $.App.state.unemployed ? '제안을 거절했습니다.' : '제안을 거절했습니다. 현 구단에 남습니다.' }] });
       } else {
         a.status = '불합격';
         Inbox.push({ from, subject: `${t.name} 면접 결과`, body: '면접에 응해 주셔서 감사합니다. 고심 끝에 다른 후보를 선임하기로 했습니다.' });

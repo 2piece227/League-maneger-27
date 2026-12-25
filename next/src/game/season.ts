@@ -578,7 +578,7 @@ export const Season: Dict = {
       const id = this.ranking(e)[0], t = $.Schedule.team(id); if (!t) return;
       c[e.id] = id;
       if (typeof $.Market !== 'undefined' && $.Market.post) $.Market.post(`[우승] ${t.short} ${e.label} 우승`, `${$.Sim.josa(t.name, '이', '가')} ${e.label} 정상에 올랐습니다.`, null);
-      if (id === $.App.state.teamId && typeof $.Inbox !== 'undefined') $.Inbox.push({ from: { name: '구단 사무국', role: 'board' }, subject: `${e.label} 우승!`, link: 'match-history', body: `${e.label} 우승을 축하합니다. 구단 모두가 자랑스러워합니다.` });
+      if (id === $.App.state.teamId && !$.App.state.unemployed && typeof $.Inbox !== 'undefined') $.Inbox.push({ from: { name: '구단 사무국', role: 'board' }, subject: `${e.label} 우승!`, link: 'match-history', body: `${e.label} 우승을 축하합니다. 구단 모두가 자랑스러워합니다.` });
     });
   },
   // Results.list = 이 커리어에서 치른 경기만 (실제 지난 시즌 기록은 보여 주지 않는다)
@@ -736,7 +736,7 @@ export const Swiss: Dict = {
   notify(e: LeagueEvent, r: number | string) {
     const S = this.st()[e.id], mine = S.teams.some((t: any) => t.id === $.App.state.teamId), lab = r === 'qf' ? '8강 대진 추첨' : `${r}라운드 대진 추첨`;
     if (typeof $.Market !== 'undefined') $.Market.post(`[${this.CFG[e.base].name}] ${lab}`, `${e.label} ${lab} 결과가 나왔습니다.`);
-    if (mine && typeof $.Inbox !== 'undefined') $.Inbox.push({ from: { name: '대회 사무국', role: 'media' }, subject: `${e.label} ${lab}`, link: 'match-swiss', body: `${$.Sim.josa(lab, '이', '가')} 진행됐습니다. 추첨 화면에서 과정을 볼 수 있습니다.` });
+    if (mine && !$.App.state.unemployed && typeof $.Inbox !== 'undefined') $.Inbox.push({ from: { name: '대회 사무국', role: 'media' }, subject: `${e.label} ${lab}`, link: 'match-swiss', body: `${$.Sim.josa(lab, '이', '가')} 진행됐습니다. 추첨 화면에서 과정을 볼 수 있습니다.` });
   },
 };
 

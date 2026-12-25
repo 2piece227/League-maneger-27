@@ -295,7 +295,8 @@ export const Board: Dict = {
   transferLeft() { const c = this.contract(); if (!c || !c.budget) return Infinity; return c.budget.transfer - (c.spent || 0); },
   played(t: Team) { const Y = String($.Schedule.season()); return $.Results.list.filter((m: any) => m.cur && String(m.e).startsWith(Y) && (m.t1 === t.id || m.t2 === t.id)).length; },
   monthly(today: string) {
-    const t = $.Roster.team(); if (!t || $.App.state.unemployed) return;
+    if ($.App.state.unemployed) { if (!(Object.values($.App.state.applications || {}) as { status: string }[]).some((a) => ['서류 검토 중', '면접 제안', '면접 예정', '최종 제안'].includes(a.status))) this.offersIn(today); return; }   // 쉬는 동안에도 평판이 맞는 팀이 먼저 찾아온다 (한 번에 한 곳)
+    const t = $.Roster.team(); if (!t) return;
     const board: Dict = { name: '이사회', role: 'board' }, c = this.contract();
     if (c && !c.met) this.meet();
     // 재계약: 만료 60일 전부터. 신뢰가 높으면 이사회가 먼저 제안, 애매하면 시즌을 보고 결정, 낮으면 재계약 없음. 그동안 다른 팀 제안이 올 수 있다
@@ -334,11 +335,13 @@ export const Board: Dict = {
   // 계약 만료가 다가오면 감독 자리가 빈 · 찾는 팀이 먼저 면접을 제안해 온다 (평판이 맞는 팀만, 며칠에 한 번)
   offersIn(today: any) {
     const A = $.Career.apps(), m = $.App.state.manager; if (!m || $.App.state.fantasy) return;
+    let sent = 0;
     $.App.db.teams.filter((t) => t.id !== $.App.state.teamId && $.Manager.canApply($.Manager.jobStatus(t, today)) && ['hi', 'mid'].includes($.Manager.chance(m, t)[1]) && !A[t.id]).forEach((t) => {
-      if ($.G.rand(($.App.state.seed || '') + t.id + today, 'mgrOffer') > .04) return;
+      if (($.App.state.unemployed && sent) || $.G.rand(($.App.state.seed || '') + t.id + today, 'mgrOffer') > .04) return;
+      sent++;
       A[t.id] = { status: '면접 제안', date: today, offer: true };
       $.Inbox.push({ from: { name: `${t.short} 사무국`, role: 'board' }, subject: `${t.name}, 감독직 면접 제안`, priority: 'todo', ctx: { tid: t.id },
-        body: `감독님 계약이 곧 끝난다는 소식을 들었습니다. ${t.name}의 다음 시즌을 맡아 주실 수 있을지 이야기를 나누고 싶습니다.`,
+        body: `${$.App.state.unemployed ? '감독님이 새 팀을 찾고 계신다고' : '감독님 계약이 곧 끝난다는 소식을'} 들었습니다. ${t.name}의 ${$.App.state.unemployed ? '선수단을' : '다음 시즌을'} 맡아 주실 수 있을지 이야기를 나누고 싶습니다.`,
         choices: [{ label: '면접에 응한다', act: 'interview', reply: '면접 일정을 확정했습니다.' }, { label: '정중히 사양한다', act: 'declineJob', reply: '면접을 사양한다고 회신했습니다.' }] });
     });
   },

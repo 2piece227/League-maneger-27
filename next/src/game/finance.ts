@@ -169,7 +169,7 @@ export const Fin: Dict = {
     $.App.db.teams.forEach((t) => {
       const P = this.perf(t, Y), L = this.ensure(t).filter(Boolean); if (!P.intl && !P.won) return;
       const v = L.reduce((a: number, d: any) => a + (P.intl ? d.bonus.intl : 0) + (P.won ? d.bonus.won : 0), 0); if (v > 0) this.add(t, 'bonus', v);
-      if (t.id === $.App.state.teamId && v > 0) $.Inbox.push({ from: { name: '마케팅 담당', role: 'board' }, subject: `스폰서 성과 보너스 ${this.money(v)}`, link: 'club-finance', body: `올해 ${P.won ? '우승' : ''}${P.won && P.intl ? '과 ' : ''}${P.intl ? '국제대회 진출' : ''}로 스폰서 성과 보너스 ${$.Sim.josa(this.money(v), '이', '가')} 다음 달 정산에 들어옵니다.` });
+      if (t.id === $.App.state.teamId && !$.App.state.unemployed && v > 0) $.Inbox.push({ from: { name: '마케팅 담당', role: 'board' }, subject: `스폰서 성과 보너스 ${this.money(v)}`, link: 'club-finance', body: `올해 ${P.won ? '우승' : ''}${P.won && P.intl ? '과 ' : ''}${P.intl ? '국제대회 진출' : ''}로 스폰서 성과 보너스 ${$.Sim.josa(this.money(v), '이', '가')} 다음 달 정산에 들어옵니다.` });
     });
   },
   // 상금: 대회 우승 (실제 상금 규모를 단순화)
