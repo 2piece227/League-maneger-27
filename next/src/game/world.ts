@@ -602,6 +602,7 @@ export const Events: Dict = {
     stove: (d: string) => Events.stove(d),
     season: (d: any) => !Events.stove(d),
     noMatch: (d: string) => !Events.matchOn(d) && !Events.matchOn($.Store.addDays(d, 1)),
+    quiet: (d: string) => Events.quiet(d),
     hasExpiring: () => $.Roster.team().players.some((p) => { const x = $.Player.days(p); return x != null && x >= 0 && x <= 30; }),
     hasSub: () => $.Roster.team().players.some((p) => p.sub),
     boardLow: () => World.rel().board < 45,
@@ -640,6 +641,8 @@ export const Events: Dict = {
     return String(s).replace(/\{(\w+)\}(이\(가\)|을\(를\)|은\(는\)|과\(와\)|\(으\)로)?/g, (m, k, j?: string) => !(k in ctx) ? m : j ? $.Sim.josa(ctx[k], ...P[j]) : ctx[k]);
   },
 
+  // 휴식기: 지난 4일과 앞으로 6일 동안 우리 경기가 없다
+  quiet(d: string) { const id = $.App.state.teamId, a = $.Store.addDays(d, -4), z = $.Store.addDays(d, 6); return !$.Schedule.matches.some((m) => { if (m.t1 !== id && m.t2 !== id) return false; const x = m.t.slice(0, 10); return x >= a && x <= z; }); },
   // 하루에 무작위 이벤트는 최대 하나
   run(today: string) {
     if ($.App.state.unemployed) return;                             // 무직이면 구단 이벤트는 오지 않는다
@@ -648,8 +651,10 @@ export const Events: Dict = {
     const FZ = typeof $.Fantasy !== 'undefined' && $.Fantasy.on(), FZ_OFF = ['player-contract-talk', 'board-checkin', 'rumor-poach', 'night-soloq'];   // 판타지: 계약 · 이사회 · 영입설 이벤트 없음
     const ok = this.defs.filter((d: any) => !(FZ && FZ_OFF.includes(d.id)) && (d.cond || []).every((c: string) => this.COND[c](today))
       && (!d.once || !last[d.id]) && (!last[d.id] || $.Fmt.daysBetween(last[d.id], today) >= (d.cooldown || 14)));
+    // 휴식기에 이레 넘게 아무 일도 없었으면 이벤트가 더 잘 나온다 (MSI를 못 나간 6월처럼 날짜만 넘기던 구간)
+    const past = Object.values(last as Record<string, string>).sort().pop(), mul = (!past || $.Fmt.daysBetween(past, today) >= 6) && this.quiet(today) ? 2.5 : 1;
     for (const def of ok) {
-      if (Engine.rnd(def.id) >= def.chance) continue;
+      if (Engine.rnd(def.id) >= def.chance * mul) continue;
       const ctx = this.ctx(def, today);
       if (!ctx) continue;
       last[def.id] = today;

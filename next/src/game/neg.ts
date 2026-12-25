@@ -307,7 +307,7 @@ $.Engine.on((today: string) => {
     if (S.hold < today) { S.lapsed = true; $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${hit.p.name} 계약 합의 무효`, body: `기한 안에 계약서에 사인하지 않아 ${hit.p.name} 측과의 합의가 무효가 됐습니다. 다시 협상해야 합니다.` }); }
   });
 });
-$.Engine.ACTS.negSign = (m: any) => { const S = $.Contract.st().neg[m.ctx.pid], hit = $.Player.find(m.ctx.pid); if (S && hit) Neg.finish(hit.p, hit.t, S, S.mode); };
+$.Engine.ACTS.negSign = (m: any) => { const S = $.Contract.st().neg[m.ctx.pid], hit = $.Player.find(m.ctx.pid); if (S && hit && !Neg.finish(hit.p, hit.t, S, S.mode)) m.choices[0].reply = `${Neg.signable(hit.p, hit.t, S, S.mode) || '계약을 마무리하지 못했습니다.'}\n\n오늘 안에 문제를 풀면 협상 창에서 다시 사인할 수 있습니다.`; };   // 이사회가 막았는데도 '사인했습니다'라고 답하던 것
 $.Engine.ACTS.negDrop = (m: any) => { const S = $.Contract.st().neg[m.ctx.pid]; if (S) S.lapsed = true; };
 }
 // js/negotiate3.js 자리

@@ -165,7 +165,7 @@ export const CoachFind: Dict = {
 
 // js/staffc.js 자리
 export function install1() {
-$.Engine.ACTS.sxRenew = (m: any, y: any) => { const h = $.Player.find(m.ctx.pid); if (!h) return; const c = $.Contract.of(h.p, h.t); $.Contract.put(h.p.id, { ...c, salary: m.ctx.raise, end: $.Contract.addYears(c.end, y || 1), years: y || 1 }, 'renew'); h.p.contractEnd = $.Contract.st().contracts[h.p.id].end; };
+$.Engine.ACTS.sxRenew = (m: any, y: any) => { const h = $.Player.find(m.ctx.pid), c = h && $.Contract.of(h.p, h.t), say = (x: string) => { m.choices.forEach((o: { reply: string }) => { o.reply = x; }); }; if (!h || !c || h.t !== $.Roster.team()) return say('이미 팀을 떠난 코치라 재계약할 수 없습니다.'); if (c.end !== m.ctx.end) return say('그사이 계약이 이미 바뀌어 그대로 두었습니다.');   /* 화면에서 재계약한 뒤 메시지로 또 하면 기간이 두 번 늘던 것 */ $.Contract.put(h.p.id, { ...c, salary: m.ctx.raise, end: $.Contract.addYears(c.end, y || 1), years: y || 1 }, 'renew'); h.p.contractEnd = $.Contract.st().contracts[h.p.id].end; };
 $.Engine.ACTS.sxLet = (m: any) => { StaffC.st().renew['let:' + m.ctx.pid] = 1; };
 $.Engine.ACTS.sxPoach = (m: any, how: any) => {
   const h = $.Player.find(m.ctx.pid), to = $.App.db.teams.find((x) => x.id === m.ctx.to); if (!h || !to) return;

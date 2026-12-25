@@ -362,12 +362,12 @@ export const Mutual: Dict = {
 export function install1() {
 $.Engine.ACTS.lifeKeep = (m: any) => {
   const pid = m.ctx.pid, s = Life.st(); delete s.ask[pid];
-  const h = $.Player.find(pid); if (!h) return;
+  const h = $.Player.find(pid); if (!h || h.t !== $.Roster.team()) { m.choices[0].reply = '이미 팀을 떠난 선수입니다.'; return; }
   const loyal = $.Persona.hid(h.p, 'loyalty'), stay = Life.r('keep', pid, $.Clock.today()) < .45 + loyal / 20 * .3 + (typeof $.Rel !== 'undefined' ? ($.Rel.of(pid) - 50) / 200 : 0);
   if (stay) { const mo = $.World.morale(); mo[pid] = (mo[pid] || 0) + 1; $.Inbox.push({ from: { name: h.p.name, role: 'player' }, subject: `${h.p.name}, 한 시즌 더 뛰기로`, body: '감독님 말씀 듣고 마음을 바꿨습니다. 한 시즌 더 해 보겠습니다.' }); }
   else { $.Inbox.push({ from: { name: h.p.name, role: 'player' }, subject: `${h.p.name}, 은퇴 결정`, body: '붙잡아 주셔서 감사합니다. 그래도 지금이 떠날 때인 것 같습니다.' }); Life.retire(h.p, h.t, 'age'); }
 };
-$.Engine.ACTS.lifeLet = (m: any) => { const pid = m.ctx.pid; delete Life.st().ask[pid]; const h = $.Player.find(pid); if (h) Life.retire(h.p, h.t, 'age'); };
+$.Engine.ACTS.lifeLet = (m: any) => { const pid = m.ctx.pid; delete Life.st().ask[pid]; const h = $.Player.find(pid); if (h && h.t === $.Roster.team()) Life.retire(h.p, h.t, 'age'); };
 if (!flags.squad) (() => {   // 선수단 모듈이 있으면 Squad.apply에서 (squad.ts)
   const apply = $.Squad.apply.bind($.Squad);
   $.Squad.apply = () => { try { Life.pre(); } catch (e: any) { console.warn('[life]', e); } apply(); try { Life.post(); } catch (e: any) { console.warn('[life]', e); } };

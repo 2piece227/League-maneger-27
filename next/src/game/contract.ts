@@ -332,8 +332,10 @@ Prospect._of0 = (p: Player, t: Team) => Contract.ofBase(p, t);   // 보호를 �
 export function install1() {
 
 // 계약 만료 처리 (우리 팀): 구단 옵션은 7일 전에 묻고, 선수 옵션은 만료일에 선수가 정한다. 그 외에는 FA.
-$.Engine.ACTS.optExercise = (m: any) => Contract.exercise(m.ctx.pid);
-$.Engine.ACTS.optDecline = (m: any) => { const h = $.Player.find(m.ctx.pid); if (h) Contract.put(m.ctx.pid, { ...Contract.of(h.p, h.t), option: null }, 'option', true); };
+// 메시지에 답하기 전에 재계약 · 이적으로 옵션이 없어졌으면 그대로 둔다 (재계약 뒤 1년이 더 붙던 것)
+const optLive = (m: Dict) => { const h = $.Player.find(m.ctx.pid), k = h && Contract.of(h.p, h.t), ok = !!h && h.t === $.Roster.team() && k.option === 'team' && (!m.ctx.end || m.ctx.end === k.end); if (!ok) m.choices.forEach((c: { reply: string }) => { c.reply = '그사이 계약이 바뀌어 이 옵션은 쓸 수 없습니다.'; }); return ok; };
+$.Engine.ACTS.optExercise = (m: any) => { if (optLive(m)) Contract.exercise(m.ctx.pid); };
+$.Engine.ACTS.optDecline = (m: any) => { const h = $.Player.find(m.ctx.pid); if (h && optLive(m)) Contract.put(m.ctx.pid, { ...Contract.of(h.p, h.t), option: null }, 'option', true); };
 $.Engine.on((today: string) => {
   const t = $.Roster.team(); if (!t || $.App.state.unemployed) return;   // 무직이면 옛 구단 계약은 AI가 처리한다 (Market.ai)
   const board: Dict = { name: '사무국장', role: 'board' };
@@ -369,7 +371,7 @@ $.Engine.on((today: string) => {
       $.Inbox.push({ from: board, subject: `${p.name}, 선수 옵션을 쓰지 않겠다고 통보`, priority: 'todo', link: 'roster-contracts', ctx: { pid: p.id },
         body: `${$.Sim.josa(p.name, '이', '가')} 계약이 끝나는 ${$.Fmt.dayLabel(c.end)}에 선수 옵션을 쓰지 않고 FA 시장에 나가겠다고 미리 알려 왔습니다.\n\n붙잡으려면 그 전에 재계약 협상을 여세요.` });
     }
-    if (c.option === 'team' && d <= 60 && d >= 0 && $.Engine.once('topt:' + p.id + c.end)) $.Inbox.push({ from: board, subject: `${p.name} 구단 옵션 행사 여부`, priority: 'todo', ctx: { pid: p.id, player: p.name },
+    if (c.option === 'team' && d <= 60 && d >= 0 && $.Engine.once('topt:' + p.id + c.end)) $.Inbox.push({ from: board, subject: `${p.name} 구단 옵션 행사 여부`, priority: 'todo', ctx: { pid: p.id, player: p.name, end: c.end },
       body: `${p.name}의 계약(${c.end.replace(/-/g, '.')} 만료)에는 1년 연장 구단 옵션이 있습니다. 만료 전까지 언제든 정할 수 있고, 옵션이 남아 있는 동안은 다른 팀이 사전 계약을 제안하지 못합니다.\n\n옵션을 행사하면 지금 연봉(${$.Player.money(c.salary)} 원) 그대로 1년 더 함께합니다. 포기하면 계약 만료일에 FA로 풀립니다.`,
       choices: [{ label: '옵션 행사 (1년 연장)', act: 'optExercise', reply: '옵션 행사를 선수 측에 통보했습니다.' }, { label: '옵션 포기', act: 'optDecline', reply: '옵션을 행사하지 않기로 했습니다. 재계약하지 않으면 만료일에 FA가 됩니다.' }] });
     // 미리 알림 (60일 · 30일 전) + 14일 전에 '재계약 의사 확인': 다른 팀이 만료 때 하는 판정과 같은 조건 · 같은 기준으로 붙잡아 볼 수 있다
