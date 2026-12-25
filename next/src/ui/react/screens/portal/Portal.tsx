@@ -120,10 +120,10 @@ function NextMatch({ n, today }: { n: Game; today: string }) {
     );
   }
   return (
-    <div className="card"><Head title="다음 경기" dday={`D-${Fmt.daysBetween(today, n.datetime)}`} link="#match-next" label="자세히" />
+    <div className="card"><Head title="다음 경기" dday={Fmt.daysBetween(today, n.datetime) > 0 ? `D-${Fmt.daysBetween(today, n.datetime)}` : 'D-DAY'} link="#match-next" label="자세히" />
       <div className="nm-body"><TeamLogo team={n.opponent} size="lg" /><div className="nm-info"><b>{`vs ${n.opponent.name}`}</b><small>{n.competition}</small><small className="num">{Fmt.dateTime(n.datetime)}</small></div></div>
       <div className="nm-foot">
-        <div><span className="k">상대 최근 5경기</span><span className="form">{n.form.map((r: string, i: number) => <i key={i} className={r === 'W' ? 'w' : 'l'} title={r === 'W' ? '승' : '패'} />)}</span></div>
+        <div><span className="k">상대 최근 5경기</span><span className="form">{n.form.map((r: string, i: number) => <i key={i} className={r === 'W' ? 'w' : 'l'} title={r === 'W' ? '승' : '패'} />)}{!n.form.length && '-'}</span></div>
         <div><span className="k">상대 순위</span><b className="num">{n.opponent.rank ? n.opponent.rank + '위' : '-'}</b></div>
       </div></div>
   );

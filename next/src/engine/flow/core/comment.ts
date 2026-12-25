@@ -17,6 +17,8 @@ export const commentPart = (env: Dict) => {
     // 캐스터마다 다른 말: { jin, castle } 중 이번 캐스터 것
     // 궁극기 연출: 전장 어디든 합류하는 궁(텔레포트처럼 정신집중 3초) · 멀리서 도망가는 적을 잡는 궁
     ULT_JOIN: ['Shen', 'TwistedFate', 'Galio', 'Pantheon', 'Nocturne', 'Taliyah'],
+    // 합류 궁 사거리 (R 1 · 2 · 3레벨, 게임 단위 · 1칸 = 150). 쉔만 맵 어디든
+    ULT_RANGE: { Shen: [25000, 25000, 25000], TwistedFate: [5500, 5500, 5500], Galio: [4000, 4750, 5500], Pantheon: [5500, 5500, 5500], Nocturne: [2500, 3250, 4000], Taliyah: [2500, 4500, 6000] } as Record<string, number[]>,
     ULT_SNIPE: ['Jinx', 'Ezreal', 'Ashe', 'Senna', 'Draven', 'Karthus'],
     rName(p: MatchPlayer) { const ch = Champions.byId[p.c]; return ((((ch && ch.spells || []).find((s: any) => s.key === 'R') || {}).name) || '궁극기').split('/')[0].trim(); },
     lt(g: Game, key: string, v: any) { return Lines.text(g, key, v); },

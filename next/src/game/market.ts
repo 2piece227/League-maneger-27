@@ -171,9 +171,9 @@ export const Market: Dict = {
       const sty = this.style(t), lv = this.level(t), slack = ({ contend: 5, stable: 7, develop: 10, austerity: 12 } as Dict)[sty];
       const gaps = $.G.ROLES.filter((r) => n(r) < 2 && !asked(r) && !(typeof Stove !== 'undefined' && Stove.incoming(t, r, today))).map((role) => ({ role, cur: this.best(t, role) })).map((g) => ({ ...g, weak: g.cur > 0 && g.cur < lv - slack })).sort((a, b) => a.cur - b.cur);
       if (stove && this.upgrade(t, sty, today)) { changed = true; return; }
+      const VS = ($.Contract.st().vac ||= {}); $.G.ROLES.forEach((r) => { if (n(r)) delete VS[t.id + ':' + r]; });   // 빈자리가 난 날: 채워지면 지운다 (예전에는 몇 해 전 날짜가 남아, 다음 스토브리그에 자리가 비자마자 '오래 빈 자리'로 보고 급히 아무나 채웠다)
       const g = gaps[0]; if (!g) return;
-      const empty = !g.cur;
-      const VS = ($.Contract.st().vac ||= {}), vk = t.id + ':' + g.role; if (empty) VS[vk] ||= today; else delete VS[vk];
+      const empty = !g.cur, vk = t.id + ':' + g.role; if (empty) VS[vk] ||= today;
       const stale = empty && $.Fmt.daysBetween(VS[vk], today) >= (stove ? 28 : 14);
       if (!empty && !(g.weak && stove && t.players.length < 7 && this.rnd(t.id, today, 'shopw') < (sty === 'contend' ? .8 : sty === 'stable' ? .5 : .25)) && (t.players.length >= 6 || this.rnd(t.id, today, 'shop') > (stove ? .35 : .08))) return;
       if (!stove && !empty) return;

@@ -323,7 +323,7 @@ export const Portal: Dict = {
     d.standings.competition = cur.name;
     if (d.nextMatch && d.nextMatch.opponent) {
       const o = d.nextMatch.opponent, i = rows.findIndex((r: any) => r.t.id === o.id);
-      o.rank = i < 0 ? null : i + 1;
+      o.rank = i < 0 || !(rows[i].w + rows[i].l) ? null : i + 1;   // 아직 한 경기도 안 한 팀의 순위는 뜻이 없다
       d.nextMatch.form = $.Results.forTeam(o.id).slice(-5).map((m: any) => $.Results.won(m, o.id) ? 'W' : 'L');
     }
   },

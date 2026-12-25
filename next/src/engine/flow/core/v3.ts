@@ -267,7 +267,7 @@ export const v3Part = (env: Dict) => {
         this.line(g, 'tp', { p: p.name });
       }));
       // 전장 어디든 합류하는 궁극기 (쉔 · 트페 · 갈리오 · 판테온 · 녹턴 · 탈리야)
-      if (A.length + Bp.length >= 4) g.pl.filter((p: MatchPlayer) => this.ULT_JOIN.includes(p.c) && this.ultReady(g, p) && !A.includes(p) && !Bp.includes(p) && this.dist(p.pos, at) > 30 && g.r() < .5).forEach((p: MatchPlayer) => {
+      if (A.length + Bp.length >= 4) g.pl.filter((p: MatchPlayer) => this.ULT_JOIN.includes(p.c) && this.ultReady(g, p) && !A.includes(p) && !Bp.includes(p) && this.dist(p.pos, at) > 14 && this.dist(p.pos, at) <= this.ULT_RANGE[p.c]![p.lvl >= 16 ? 2 : p.lvl >= 11 ? 1 : 0]! / 150 && g.r() < .5).forEach((p: MatchPlayer) => {
         const to = this.toward(at, p.side, 4); this.useUlt(g, p);
         g.fx.push({ type: 'tp', side: p.side, at: to, from: [...p.pos], t: g.t, dur: 3, c: p.c, name: this.rName(p) }); p.tpCh = { to, at: g.t + 3 }; p.hold = null;
         if (p.c === 'Nocturne') g.fx.push({ type: 'dark', side: p.side, at: to, t: g.t, dur: 4 });   // 녹턴 궁: 상대 시야가 어두워진다
