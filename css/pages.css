@@ -293,7 +293,7 @@ div.neg { display: flex; flex-direction: column; gap: 10px; min-width: min(420px
   .pp-foot > * { flex: 1 1 calc(50% - 6px); min-width: 0; white-space: nowrap; }
   .pp-foot .pp-mv { flex-basis: 100%; margin-right: 0; display: flex; }
   .pp-foot .pp-mv > * { flex: 1; }
-  .nx-head { grid-template-columns: 1fr; }
+  .nx-head.card { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; padding: 16px 10px; } .nx-head.card .nx-side b { font-size: 13px; text-align: center; }
   .nw-grid, .rp-cols, .op-champs { grid-template-columns: 1fr; }
   .cap-tiers { grid-template-columns: repeat(2, 1fr); }
   .op-pl { grid-template-columns: 40px 1fr; }

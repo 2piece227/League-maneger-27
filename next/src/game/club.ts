@@ -211,6 +211,8 @@ export const Club: Dict = {
   },
 
   // ---------- 이사회 기대치 ----------
+  // 이사회 기대 문구: 우리 팀은 이사회 회의에서 정한 목표, 다른 팀은 구단 위상 기준 (회의에서 목표를 바꿔도 화면마다 처음 문구가 남아 서로 달랐다)
+  goalOf(t: Team): string { const c = $.App.state.mgrContract, g = c && c.team === t.id && t.id === $.App.state.teamId && !$.App.state.unemployed && c.goal; return g && g.text ? `${g.text} (리그 ${g.rank}위${g.rank > 1 ? ' 안' : ''})` : t.boardGoal || ''; },
   // 목표별 현재 상태 [문구, 클래스(seeking 좋음 · unstable 주의 · vacant 위험 · stable 보통)]
   boardStatus(t: Team) {
     const Y = $.Schedule.season(), mine = $.Results.list.filter((m: any) => m.cur && String(m.e).startsWith(Y + ':') && (m.t1 === t.id || m.t2 === t.id));
@@ -234,13 +236,13 @@ export const Club: Dict = {
   boardData() {
     const t = this.team(), m = $.Career.m(), trust = $.Career.relations(m)[0][1], st = this.boardStatus(t), pre = ['시즌 전', 'stable'];
     const goals = [
-      ['리그 성적', t.boardGoal || '플레이오프 진출', 5, st ? st.league : pre],
+      ['리그 성적', this.goalOf(t) || '플레이오프 진출', 5, st ? st.league : pre],
       ['국제대회', (t.rep || 2) >= 4 ? 'MSI·월즈 진출' : '국제대회 진출 도전', (t.rep || 2) >= 4 ? 4 : 2, st ? st.intl : pre],
       ['재정', '시즌 예산 안에서 운영', 4, st ? st.fin : pre],
       ['유망주 기용', (t.rep || 2) <= 2 ? '2군 유망주 1군 기용' : '2군 유망주 관리', (t.rep || 2) <= 2 ? 4 : 2, st ? st.youth : pre],
       ['팬·미디어', '팬 지지 유지', 3, st ? st.fans : pre],
     ];
-    const name = m.displayName || m.name, goal = t.boardGoal || '좋은 성적';
+    const name = m.displayName || m.name, goal = this.goalOf(t).replace(/ \(.*/, '') || '좋은 성적';
     const msg = !st ? `${$.Schedule.season()} 시즌 ${$.Sim.josa(goal, '을', '를')} 기대합니다. 예산은 확정됐으니 개막 전에 로스터를 완성해 주십시오.`
       : st.won.length ? `${st.won.join(', ')} 우승, 축하드립니다. 이 기세로 ${goal}까지 이어가 주십시오.`
       : st.league[1] === 'vacant' ? `시즌 ${st.w}승 ${st.all - st.w}패, 지금 순위는 받아들이기 어렵습니다. 반등 계획을 보여 주십시오.`
@@ -478,10 +480,10 @@ export const BoardMeet: Dict = {
   item() { const D = this.st(); return D.agenda[D.step]; },
   say() {
     const D = this.st(), d = D.deal, t = $.Roster.team(), k = this.item();
-    const pay = Club.payroll(t);
+    const end = Club.expiring(t), pay = Club.payroll(t) - end.pay;   // 오늘 끝나는 계약은 이번 시즌 예산에서 나가지 않는다 (첫날 선수단 전원 연봉을 세어 '14억 모자람'이라고 하던 것)
     const L: Dict = {
       goal: `먼저 시즌 목표입니다. ${D.kind === 'renew' ? '다음' : '이번'} 시즌 이사회의 기대는 <b>${d.goalText}</b>, 리그 <b>${d.rank}위${d.rank > 1 ? ' 안' : ''}</b>입니다.`,
-      budget: `이번 시즌 예산은 모두 합쳐 <b>${D.kind === 'first' ? this.money(this.budgets(t).total) : ''}</b>입니다. 선수 연봉과 영입(바이아웃 · 이적료)에 어떻게 나눠 쓸지는 감독님이 정해 주십시오. 지금 선수단 연봉은 ${this.money(pay)}입니다.`,
+      budget: `이번 시즌 예산은 모두 합쳐 <b>${D.kind === 'first' ? this.money(this.budgets(t).total) : ''}</b>입니다. 선수 연봉과 영입(바이아웃 · 이적료)에 어떻게 나눠 쓸지는 감독님이 정해 주십시오. 계약이 남은 선수들의 연봉은 ${this.money(pay)}입니다.${end.n ? ` 오늘 계약이 끝나는 ${end.n}명은 다시 계약하거나 새로 뽑아야 합니다.` : ''}`,
       transfer: `영입 예산은 <b>${this.money(d.transfer)}</b>입니다. 바이아웃과 이적료가 여기서 나가고, 스토브리그마다 새로 정합니다.`,
       years: d.years === 1 ? `계약 기간은 <b>1년</b>입니다. 첫 시즌 결과를 보고 다음을 이야기하죠.` : `계약 기간은 <b>${d.years}년</b>을 제안합니다.`,
       renew: `<b>${d.years}년</b> 재계약을 제안합니다. 시즌 목표와 영입 예산은 방금 정한 대로입니다.`,
@@ -571,7 +573,15 @@ export const BoardMeet: Dict = {
     }
     $.World.apply({ board: D.mood }, {});
     D.done = true; D.signed = from;
+    if (D.kind === 'first' && !D.legacy && !($.App.state.jobs || []).length) { try { this.firstDay(t); } catch (e) { console.warn('[boardmeet]', e); } }
     this.finale(D.kind === 'renew' ? `${d.years}년 재계약` : D.legacy ? '계약 조건 정리' : '감독 계약 체결', D.kind === 'renew' ? `새 계약은 ${$.Fmt.dayLabel(c.to)}까지 · 목표 리그 ${d.rank}위${d.rank > 1 ? ' 안' : ''} · 영입 예산 ${this.money(d.transfer)}` : `${$.Fmt.dayLabel(c.to)}까지 · 목표 리그 ${d.rank}위${d.rank > 1 ? ' 안' : ''} · 연봉 ${this.money(B.wage)} · 영입 ${this.money(B.transfer)}`);
+  },
+  // 첫 커리어 첫날 안내: 오늘 계약이 끝나는 선수를 미리 알린다 (예고 없이 [계속]을 누르면 주전이 한꺼번에 FA로 나가 당황했다)
+  firstDay(t: Team) {
+    const d = $.Clock.today(), L = t.players.filter((p) => { const c = $.Contract.of(p, t); return c && c.end && c.end <= d; }), n = L.length;
+    const list = L.map((p) => `· ${$.G.ROLE_KO[p.role] || p.role} ${p.name} (OVR ${p.ovr})`).join('\n');
+    $.Inbox.push({ from: { name: `${t.short} 사무국장`, role: 'board' }, subject: n ? `감독님 환영합니다 — 오늘 계약이 끝나는 선수 ${n}명` : '감독님, 부임을 환영합니다', priority: n ? 'urgent' : 'normal', link: n ? 'roster-contracts' : 'roster-first-team',
+      body: `${t.name} 부임을 환영합니다.\n\n${n ? `먼저 급한 일부터 말씀드립니다. 아래 선수들은 오늘로 계약이 끝나 내일부터 FA가 됩니다.\n\n${list}\n\n잡고 싶은 선수가 있으면 선수단 › 계약에서 재계약 협상을 하시면 됩니다. FA가 된 뒤에도 '계약 만료 선수' 명단에서 다시 제안할 수 있지만, 다른 팀이 먼저 데려갈 수 있습니다. 빈자리는 영입 › FA 시장에서 채우세요.` : '올해 계약이 끝나는 주전은 없습니다. 선수단을 둘러보시고, 보강할 자리가 있으면 영입 › FA 시장을 살펴보세요.'}\n\n준비가 되면 [계속]을 눌러 하루씩 넘기시면 됩니다.` });
   },
   // 협상 결렬: 첫 회의(만료 30일 전)면 만료 5일 전에 다시 회의, 두 번째면 만료일에 원래 규칙(신뢰 50 미만 경질 · 아니면 1년 자동 연장)
   breakoff() {

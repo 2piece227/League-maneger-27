@@ -145,7 +145,7 @@ body > footer.legal { display: none !important; }
 #screen-intro.note .intro-vid { opacity: 0; }
 #screen-intro.note .intro-note { opacity: 1; } #screen-intro.note .intro-note-in { transform: none; }
 #screen-intro.out .intro-note, #screen-intro.out .intro-vid, #screen-intro.out .intro-skip { opacity: 0; }
-@media (max-width: 600px) { .intro-note-in p { font-size: 12.5px; } .intro-note-in p br { display: none; } .intro-skip { right: 0; left: 0; text-align: center; } }
+@media (max-width: 600px) { .intro-note-in p { font-size: 12.5px; } .intro-note-in p br { display: none; } .intro-skip { right: 14px; bottom: 22px; } }
 
 @keyframes rise { to { opacity: 1; transform: none; } }
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
@@ -530,7 +530,7 @@ input:focus, select:focus { outline: none; border-color: var(--gold); }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---------- 감독 생성 (섹션형) ---------- */
-.pf-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; overflow-x: auto; }
+.pf-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 18px; overflow-x: auto; flex: none; }
 .pf-tabs button { background: none; border: 0; padding: 10px 14px; color: var(--muted); font-weight: 700; font-size: 14px; border-bottom: 2px solid transparent; white-space: nowrap; }
 .pf-tabs button.on { color: var(--gold-2); border-bottom-color: var(--gold); }
 .pf-sec { display: none; flex-direction: column; gap: 16px; }
@@ -561,7 +561,7 @@ input:focus, select:focus { outline: none; border-color: var(--gold); }
 .pfs-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
 .pfs-row span { color: var(--muted); width: 64px; flex: none; }
 .pfs-row b { font-weight: 500; }
-.pfs-row .stars { margin-left: auto; }
+.pfs-row .stars { margin-left: auto; width: auto; white-space: nowrap; }
 .nc-meta .flag { vertical-align: -2px; }
 #pf-prev { margin-left: auto; }
 @media (max-width: 900px) {
@@ -569,10 +569,10 @@ input:focus, select:focus { outline: none; border-color: var(--gold); }
 }
 @media (max-width: 900px) {
   .profile-layout { display: flex; flex-direction: column; gap: 12px; }
-  .avatar-panel { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 14px; gap: 12px; }
+  .avatar-panel { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 14px; gap: 12px; flex: none; }
   .avatar-stage { width: 96px; flex: none; }
   .avatar-namecard { text-align: left; flex: 1; min-width: 0; }
-  .profile-form { overflow: visible; padding: 16px; }
+  .profile-form { overflow: visible; padding: 16px; flex: none; }
   .form-foot { flex-wrap: wrap; }
 }
 
@@ -593,6 +593,13 @@ input:focus, select:focus { outline: none; border-color: var(--gold); }
 .avatar-panel { overflow: auto; }
 .form-foot { position: sticky; bottom: -22px; margin-bottom: -22px; padding-bottom: 14px; background: linear-gradient(to top, var(--panel) 75%, transparent); z-index: 2; }
 .td-foot { position: sticky; bottom: 0; background: linear-gradient(to top, var(--panel) 75%, transparent); z-index: 2; }
+/* 휴대폰: 팀 목록 아래에 팀 정보가 이어진다 (예전에는 팀을 고르면 목록이 높이 0으로 접혀 다른 팀으로 바꿀 수 없었다). 고르면 팀 정보로 내려간다 — title.ts selectTeam */
+@media (max-width: 900px) {
+  .team-layout { grid-template-rows: max-content max-content; align-content: start; }
+  .team-list { overflow: visible; padding-right: 0; }
+  .team-detail { overflow: visible; }
+  .team-detail:has(.td-empty) { display: none; }
+}
 /* 아주 낮은 화면: 머리말 · 여백을 줄인다 */
 @media (max-height: 620px) {
   .screen-head { padding-top: 8px; padding-bottom: 8px; }

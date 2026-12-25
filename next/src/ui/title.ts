@@ -7,7 +7,7 @@ import type { Dict } from '../engine/types';
 import { snow, xmasOn } from './xmas';
 import type { Env } from '../core/env';
 let $ = {} as Env;
-export const ENV = ['$', '$$', 'App', 'Avatar', 'BANNED_NAMES', 'BoardMeet', 'Clock', 'Cond', 'Draft', 'Fame', 'Fantasy', 'Fmt', 'G', 'Game', 'LMHash', 'LMOnline', 'Live', 'Locker', 'Manager', 'MatchLock', 'Play', 'Ranking', 'Roster', 'Router', 'SaveSystem', 'Screens', 'SetUI', 'Sim', 'Store', 'Traits', 'Tutorial', 'UI', 'Updates', 'Vote', 'nameBanned'] as const;
+export const ENV = ['Contract', '$', '$$', 'App', 'Avatar', 'BANNED_NAMES', 'BoardMeet', 'Clock', 'Cond', 'Draft', 'Fame', 'Fantasy', 'Fmt', 'G', 'Game', 'LMHash', 'LMOnline', 'Live', 'Locker', 'Manager', 'MatchLock', 'Play', 'Ranking', 'Roster', 'Router', 'SaveSystem', 'Screens', 'SetUI', 'Sim', 'Store', 'Traits', 'Tutorial', 'UI', 'Updates', 'Vote', 'nameBanned'] as const;
 export function link(env: Env) { $ = env; }
 
 // ---------- js/screens/intro.js ----------
@@ -455,11 +455,13 @@ $.Screens.profile = {
   renderBg() {
     $.$('#pf-bg').innerHTML = Object.entries($.Manager.BACKGROUNDS).map(([k, b]: any) => `
       <button class="bg-card ${this.m.background.type === k ? 'on' : ''}" data-bg="${k}">
-        <b>${b.label}</b><span>${b.desc}</span><small>시작 평판 ${$.Manager.repLabel(b.rep)}</small>
+        <b>${b.label}</b><span>${b.desc}</span><small></small>
       </button>`).join('');
     $.$$('#pf-bg .bg-card').forEach((c: HTMLElement) => c.onclick = () => {
+      const was = this.m.background.type;
       this.m.background.type = c.dataset.bg;
-      if (c.dataset.bg === 'amateur') this.m.coachYears = 0;
+      if (c.dataset.bg === 'amateur') { if (was !== 'amateur') this._coachWas = this.m.coachYears; this.m.coachYears = 0; }
+      else if (was === 'amateur' && !this.m.coachYears) this.m.coachYears = this._coachWas || 0;   // 일반인을 눌러 봤다가 돌아오면 지도자 경력도 되돌린다
       $.$('#pf-coach').value = this.m.coachYears;
       this.renderBg(); this.update();
     });
@@ -498,6 +500,7 @@ $.Screens.profile = {
     const age = $.Store.ageOn(m.birthdate, $.Clock.today());
     $.$('#nc-meta').innerHTML = `${$.G.flag(m.nation)} ${$.G.nationName(m.nation)} · ${age}세 · ${$.Manager.BACKGROUNDS[m.background.type].label}`;
     const rep = $.Manager.startRep(m);
+    $.$$('#pf-bg .bg-card').forEach((c: HTMLElement) => { const k = c.dataset.bg!; c.querySelector('small')!.textContent = `시작 평판 ${$.Manager.repLabel($.Manager.startRep({ ...m, coachYears: k === 'amateur' ? 0 : m.coachYears || (m.background.type === 'amateur' && this._coachWas) || 0, background: { ...m.background, type: k } }))}`; });   // 고르면 실제로 받는 평판 (경력 · 최고 성적 포함)
     $.$('#pf-summary').innerHTML = `
       <div class="pfs-row"><span>시작 평판</span><b>${$.Manager.repLabel(rep)}</b>${$.UI.stars($.Manager.repStars(rep))}</div>
       <div class="pfs-row"><span>지도자 경력</span><b>${m.coachYears ? m.coachYears + '년' : '없음'}</b></div>
@@ -561,6 +564,7 @@ $.Screens.team = {
     $.App.state.teamId = id;
     $.$$('.team-card').forEach((c: any) => c.classList.toggle('on', c.dataset.team === id));
     this.renderDetail();
+    if (window.innerWidth <= 900) { const d = $.$('#team-detail'), L = d.parentElement!; L.scrollTo({ top: L.scrollTop + d.getBoundingClientRect().top - L.getBoundingClientRect().top - 10, behavior: 'smooth' }); }   // 휴대폰: 목록 아래에 있는 팀 정보로 내려간다
   },
 
   country(t: any) { return $.G.country(t); },
@@ -588,7 +592,7 @@ $.Screens.team = {
     const box = $.$('#team-detail');
     const t = $.App.db.teams.find((x) => x.id === $.App.state.teamId);
     if (!t) {
-      box.innerHTML = '<div class="td-empty">왼쪽에서 맡을 팀을 선택하세요.<br>명성·자본·로스터 정보가 여기에 표시됩니다.</div>';
+      box.innerHTML = '<div class="td-empty">맡을 팀을 선택하세요.<br>명성·자본·로스터 정보가 여기에 표시됩니다.</div>';
       box.style.removeProperty('--c');
       return;
     }
@@ -616,7 +620,7 @@ $.Screens.team = {
       </div>
       <div class="td-sec td-grid">
         <div class="td-stat"><div class="k">명성</div><div class="v">${$.UI.stars(t.rep)}</div></div>
-        <div class="td-stat"><div class="k">자본 (연간 예산)</div><div class="v">${t.budget}</div></div>
+        <div class="td-stat"><div class="k">구단 자본</div><div class="v">${t.budget}</div></div>
         <div class="td-stat"><div class="k">주전 평균 OVR</div><div class="v">${this.avgOvr(t)}</div></div>
         <div class="td-stat"><div class="k">주전 평균 나이</div><div class="v">${avgAge}</div></div>
       </div>
@@ -668,7 +672,7 @@ export function install6() {
 /* LM 27 — 튜토리얼 (FM 방식: 우리 팀 코치들이 화면마다 처음 들어갈 때 안내한다)
    말하는 사람: 수석 코치(밴픽 담당) · 운영 코치(라커룸 담당) · 분석 코치(나머지) · 주장(선수 대표) · 사무국장(가상 인물)
    보는 방식: App.state.tut.mode — all(차례대로 다음 화면까지 데려간다) / first(화면마다 처음 들어갈 때만) / off(안 뜬다, ? 단추로만)
-   진행: App.state.tut.seen[route] = 1 (저장 파일에 남는다). 위쪽 ? 단추 = 지금 화면 안내 다시 보기, 커리어 › 설정 = 처음부터 다시 */
+   진행: App.state.tut.seen[route] = 1 (저장 파일에 남는다). 위쪽 ? 단추 = 지금 화면 안내 다시 보기, 설정 = 처음부터 다시 */
 const Tutorial: Dict = {
   GM: { name: '한서진', role: '사무국장', id: null },   // 가상 인물
   FZG: { name: '윤하람', role: '판타지 매니저', id: null },   // 판타지 모드 안내인 (가상 인물)
@@ -728,6 +732,11 @@ const Tutorial: Dict = {
     if (n.thin.length) s += ` 그리고 ${this.j(n.thin.map((x: any) => ko(x.r)).join(' · '), '은', '는')} 1군 후보가 없어서, 주전이 빠지면 대신 뛸 선수가 없습니다.`;
     else if (!short) s += ' 포지션마다 후보도 있어요.';
     return s;
+  },
+  // 오늘 계약이 끝나는 선수가 있으면 가장 먼저 알린다 (첫날 주전이 모두 만료인 팀도 있다)
+  endText(t: Team) {
+    const d = $.Clock.today(), L = t.players.filter((p) => { const c = $.Contract.of(p, t); return c && c.end && c.end <= d; }); if (!L.length) return [];
+    return [{ who: 'gm', at: '.rs-table-wrap', text: `급한 일부터 말씀드리겠습니다. ${this.j(L.slice(0, 5).map((p) => $.UI.esc(p.name)).join(' · '), '은', '는')} 오늘로 계약이 끝납니다. <b>선수단 › 계약</b>에서 재계약하거나, <b>영입 › FA 시장</b>에서 대신할 선수를 찾으셔야 해요.` }];
   },
   capRoster() {
     const t = this.team(), L = $.Draft.lineup(t).filter(Boolean), cap = this.captain(t);
@@ -790,9 +799,9 @@ const Tutorial: Dict = {
         { who: 'head', choose: true, text: '감독님, 코치진이 화면마다 안내를 준비했습니다. 보시겠어요? 위쪽 <b>?</b> 단추로 언제든 다시 볼 수 있습니다.' },
       ],
       'portal-overview': [
-        { who: 'head', at: '#tb-menu', text: '왼쪽 메뉴가 감독실입니다. 홈 · 선수단 · 영입 · 경기 · 훈련 · 구단 · 커리어, 아래 줄은 그 메뉴의 세부 화면이에요.' },
+        { who: 'head', at: '#tb-menu', text: '이 메뉴가 감독실입니다. 홈 · 선수단 · 영입 · 경기 · 훈련 · 구단 · 커리어, 아래 줄은 그 메뉴의 세부 화면이에요.' },
         { who: 'head', at: '.msg-panel', text: '중요한 일은 전부 메시지로 옵니다. 계약 · 이적 제안 · 이사회 연락 · 선수 면담 요청은 여기서 답하시면 됩니다.' },
-        { who: 'head', at: '.portal-cards', text: '오른쪽에는 다음 경기, 리그 순위, 이번 주 일정이 있습니다.' },
+        { who: 'head', at: '.portal-cards', text: '여기에는 다음 경기, 리그 순위, 이번 주 일정이 있습니다.' },
         { who: 'head', at: '.btn-continue', text: '준비가 끝나면 <b>계속</b>을 누르세요. 하루씩 시간이 흐르고, 경기 날에는 <b>경기로</b>, 스크림 날에는 <b>스크림으로</b> 단추로 바뀝니다.' },
       ],
       'portal-messages': [
@@ -800,10 +809,11 @@ const Tutorial: Dict = {
       ],
       'roster-first-team': [
         { who: 'ops', at: '.rs-table-wrap', text: `선수단 관리를 맡은 ${N(P.ops)}입니다. 여기가 1군 명단이에요. OVR은 지금 실력이고, 이름을 누르면 능력치 · 계약 · 특성이 열립니다.` },
-        { who: 'ops', at: '.rs-bar', text: '위쪽 단추로 보기를 바꿀 수 있습니다. 1군 · 챌린저스 · 아카데미는 아래 줄 탭에서요.' },
+        { who: 'ops', at: '.rs-bar', text: '이 단추로 명단에 보이는 내용을 바꿉니다. 챌린저스 · 아카데미 선수는 화면 위쪽 탭에서 볼 수 있어요.' },
+        ...this.endText(t),
         { who: 'ops', at: '.rs-table-wrap', text: () => this.needText() },
         { who: 'cap', text: () => `${this.capRoster()}` },
-        { who: 'ops', at: '.rs-staff', text: '아래는 코칭스태프입니다. 저희 셋이 각자 맡은 화면에서 계속 도와드릴게요.' },
+        { who: 'ops', at: '.rs-staff', text: '코칭스태프 명단입니다. 저희 셋이 각자 맡은 화면에서 계속 도와드릴게요.' },
       ],
       'roster-condition': [
         { who: 'ops', at: '.cd-grid', text: '컨디션입니다. 지면 떨어지고 연패하면 더 떨어지고, 이기면 올라요. 바닥까지 가면 선수가 먼저 면담을 요청합니다.' },
@@ -811,25 +821,28 @@ const Tutorial: Dict = {
       ],
       'roster-mastery': [
         { who: 'ana', at: '.ms-list', text: '선수마다 챔피언 숙련도가 있습니다. 밴픽 때 숙련도 높은 챔피언을 주면 그만큼 잘해요.' },
-        { who: 'ana', at: '.ms-detail', text: '오른쪽은 고른 선수의 챔피언 목록입니다. 패치로 강해진 챔피언은 연습이 필요하다고 따로 알려 드릴게요.' },
+        { who: 'ana', at: '.ms-detail', text: '여기는 고른 선수의 챔피언 목록입니다. 패치로 강해진 챔피언은 연습이 필요하다고 따로 알려 드릴게요.' },
       ],
       'training-schedule': [
-        { who: 'ops', at: '.tr-wrap', text: '한 주 훈련표입니다. 칸을 눌러 바꾸세요. 스크림과 리뷰는 팀합을, 휴식은 컨디션을 올립니다.' },
+        { who: 'ops', at: '.tr2-main', text: '한 주 훈련표입니다. 칸을 눌러 바꾸세요. 스크림과 리뷰는 팀합을, 휴식은 컨디션을 올립니다.' },
         { who: 'ops', at: '.tr-preset', text: '바쁘실 땐 미리 만든 계획을 고르시면 됩니다.' },
-        { who: 'ops', at: '.tr-fx, .cr-grid', text: '아래에 이 계획대로 한 주를 보내면 어떻게 되는지 나옵니다. 피로가 60을 넘으면 컨디션이 깎여요.' },
+        { who: 'ops', at: '.tr2-side', text: '이 계획대로 한 주를 보내면 어떻게 되는지는 여기 나옵니다. 피로가 60을 넘으면 컨디션이 깎여요.' },
         { who: 'cap', text: '대회 앞두고는 하루쯤 쉬게 해 주시면 선수들이 고마워할 겁니다.' },
       ],
       'training-scrims': [
         { who: 'ops', at: '.cr-grid', text: '스크림 상대를 잡는 곳입니다. 결과는 순위에 안 들어가니 실전 연습으로 쓰세요.' },
         { who: 'head', text: '첫 공식전 전에 한 판 잡아 보시죠. 스크림 날에는 밴픽 → 경기 → 라커룸이 실제 경기와 똑같이 진행됩니다. 처음 들어가실 때 제가 하나씩 설명드릴게요.' },
       ],
-      'match-next': [
+      'match-next': !document.querySelector('.op-roster') ? [
+        { who: 'head', text: '아직 다음 상대가 정해지지 않았습니다. 여기에는 개막까지 남은 날과 그 전에 할 일이 나와요.' },
+        { who: 'ana', text: `분석 담당 ${N(P.ana)}입니다. 대진이 발표되면 이 화면에 상대 전적, 주력 챔피언, 예상 선발이 나옵니다. 경기 전에는 분석 리포트도 메시지로 보내 드릴게요.` },
+      ] : [
         { who: 'head', at: '.nx-head', text: '다음 상대입니다. 날짜, 대회, 양 팀 전력이 나와요.' },
         { who: 'ana', at: '.cr-grid', text: `분석 담당 ${N(P.ana)}입니다. 상대 전적과 상대 주력 챔피언이에요. 밴할 챔피언은 여기서 먼저 보시면 됩니다.` },
-        { who: 'ana', at: '.op-roster', text: '아래는 상대 예상 선발입니다. 상대 분석 리포트 메시지도 경기 전에 보내 드립니다.' },
+        { who: 'ana', at: '.op-roster', text: '상대 예상 선발입니다. 상대 분석 리포트 메시지도 경기 전에 보내 드립니다.' },
       ],
       'match-draft': [
-        { who: 'head', at: '.d2-coach, .dr-coach', text: '밴픽입니다. 오른쪽 노트에 상대 포지션 추측과 추천을 적어 드립니다. 추천 챔피언을 누르면 바로 고를 수 있어요.' },
+        { who: 'head', at: '.d2-coach, .dr-coach', text: '밴픽입니다. 이 노트에 상대 포지션 추측과 추천을 적어 드립니다. 추천 챔피언을 누르면 바로 고를 수 있어요.' },
         { who: 'head', at: '.d2-pool, .dr-pool', text: '챔피언 칸입니다. 포지션은 고르지 않고 챔피언만 고르시면 됩니다. 누가 어느 자리를 맡을지는 밴픽이 끝난 뒤 전술 화면에서 바꿀 수 있어요. 등급은 지금 메타, SIG는 우리 시그니처, 빨간 점은 상대가 잘하는 챔피언입니다.' },
         { who: 'head', at: '.d2-ft, .dr-tools', text: '차례마다 시간 제한이 있습니다. 급하시면 타이머를 끄시거나 저에게 맡기세요. 이 안내를 읽는 동안은 시간이 멈춥니다.' },
         { who: 'cap', text: '저희가 자신 있는 챔피언을 주시면 꼭 보답하겠습니다.' },
@@ -848,21 +861,21 @@ const Tutorial: Dict = {
         { who: 'head', at: '.lv-visrow, .lv-vis', text: '시야 보기를 켜면 와드와 시야가 닿는 곳이 보입니다. 한 팀을 고르면 그 팀이 못 보는 곳은 어둡게 나와요.' },
       ],
       'match-locker': [
-        { who: 'ops', at: '.lk-chat', text: '세트가 끝나면 라커룸입니다. 제가 방금 세트에서 결정적이었던 장면을 짚고, 선수들이 한마디씩 합니다.' },
-        { who: 'cap', at: '.lk-chat', text: '저희 얘기도 들어 주세요. 감독님 말투에 따라 다음 세트 분위기가 달라집니다.' },
-        { who: 'ops', at: '.lk-opts', text: '말투, 밴 방향, 공략 라인, 진영을 고르면 다음 세트에 반영됩니다.' },
+        { who: 'ops', at: '.l4-sts, .l4-h', text: '세트가 끝나면 라커룸입니다. 방금 세트에서 어디가 잘됐고 어디가 밀렸는지 먼저 보세요.' },
+        { who: 'ops', at: '.t4-coach', text: '제가 지금 선수들에게 어떤 말이 좋을지 조언해 드립니다. 선수 카드에는 저마다의 심리 상태가 보여요.' },
+        { who: 'cap', at: '.t4-msgs', text: '누구에게, 어떤 말투로, 무슨 말을 할지 골라 주세요. 감독님 한마디에 다음 세트 집중력이 달라집니다.' },
       ],
       'recruit-search': [
         { who: 'ana', at: '.ch-bar', text: '스카우트 검색입니다. 이름이나 포지션으로 찾고, 정렬로 실력 · 나이 · 몸값을 비교해 보세요.' },
         { who: 'ana', at: '.rs-table-wrap', text: () => `${this.needText(true)} 이 포지션부터 보시죠.` },
-        { who: 'ana', at: '.rs-table-wrap', text: '마음에 드는 선수는 관심 목록에 넣어 두세요. 스카우트 리포트 탭에서 자세히 볼 수 있고, FA 시장에서는 이적료 없이 데려올 수 있습니다.' },
+        { who: 'ana', at: '.rs-table-wrap', text: '마음에 드는 선수는 관심 목록에 넣어 두세요. 이름을 누르면 프로필을 자세히 볼 수 있고, FA 시장에서는 이적료 없이 데려올 수 있습니다.' },
       ],
       'recruit-fa': [
         { who: 'ana', at: '.rs-table-wrap', text: () => `FA 시장입니다. 이적료 없이 연봉만으로 데려올 수 있어요. ${this.needText(true)}` },
       ],
       'club-finance': [
-        { who: 'gm', at: '.rs-stats, .rs-head', text: `사무국장 ${P.gm.name}입니다. 구단 살림은 제가 봅니다. 위쪽이 지금 잔고와 예산이에요.` },
-        { who: 'gm', at: '.cr-grid', text: '수입은 스폰서 · 상금 · 굿즈, 지출은 대부분 연봉입니다. 샐러리캡을 넘기면 영입이 막혀요.' },
+        { who: 'gm', at: '.fn2-hero', text: `사무국장 ${P.gm.name}입니다. 구단 살림은 제가 봅니다. 여기가 지금 잔고와 한 달 예상 수지예요.` },
+        { who: 'gm', at: '.fn2-split', text: '수입은 스폰서 · 상금 · 굿즈, 지출은 대부분 연봉입니다. 연봉이 예산을 넘으면 이사회 신뢰가 달마다 깎입니다.' },
       ],
       'club-board': [
         { who: 'gm', at: '.cr-rep-main, .cr-grid', text: '이사회는 시즌 목표로 감독님을 평가합니다.' },
@@ -966,7 +979,7 @@ const Tutorial: Dict = {
     // 안내 끄기 확인은 말풍선 안에서 (예전에는 확인창을 UI.modal로 띄웠는데, 안내 층(z-index 9000) 뒤에 깔려 [끄기]를 누를 수 없었다 — 베타 제보)
     if (q('.tut-skip')) q('.tut-skip').onclick = () => {
       const bt = q('.tut-btns'), keep = bt.innerHTML, p = bub.querySelector('p'), was = p.innerHTML;
-      p.innerHTML = '앞으로 화면 안내를 띄우지 않습니다. 위쪽 <b>?</b> 단추나 커리어 › 설정에서 다시 볼 수 있어요.';
+      p.innerHTML = '앞으로 화면 안내를 띄우지 않습니다. 위쪽 <b>?</b> 단추나 설정에서 다시 볼 수 있어요.';
       bt.innerHTML = '<button class="btn-ghost tut-no">취소</button><button class="btn-primary tut-yes">안내 끄기</button>';
       q('.tut-yes').onclick = () => this.finish(true);
       q('.tut-no').onclick = () => this.show();

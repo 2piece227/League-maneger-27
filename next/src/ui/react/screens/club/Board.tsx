@@ -80,12 +80,12 @@ function Terms({ meet, t }: { meet: Game; t: Game }) {
 }
 /** 총예산을 연봉 ↔ 영입으로 나누는 막대. 오른쪽(+)이 '영입에 더' — deal.shift는 + 가 연봉 쪽이라 부호가 반대다 */
 function Split({ meet, t, onChange }: { meet: Game; t: Game; onChange: () => void }) {
-  const { wage, transfer, total, shift } = meet.budgets(t), [toTransfer, toWage] = meet.range(t), pay = useGame().Club.payroll(t), money = meet.money.bind(meet);
+  const { wage, transfer, total, shift } = meet.budgets(t), [toTransfer, toWage] = meet.range(t), { Club } = useGame(), end = Club.expiring(t), pay = Club.payroll(t) - end.pay, money = meet.money.bind(meet);
   return (
     <div className="bm-split"><h4>{'예산 나누기 '}<small>{'총 ' + money(total)}</small></h4>
       <div className="bm-sv"><div><small>선수 연봉</small><b className="bm-w">{money(wage)}</b></div><div><small>영입 (바이아웃 · 이적료)</small><b className="bm-t">{money(transfer)}</b></div></div>
       <input type="range" className="bm-slide" aria-label="연봉과 영입 예산 나누기" min={-toWage} max={-toTransfer} step="1" value={-shift} onChange={e => { meet.st().deal.shift = -e.target.value; onChange(); }} />
-      <div className="bm-sl"><span>← 연봉에 더</span><span>영입에 더 →</span></div><p className="bm-rm">{`지금 선수단 연봉 ${money(pay)} · ` + (wage >= pay ? `여유 ${money(wage - pay)}` : `${money(pay - wage)} 모자람`)}</p></div>
+      <div className="bm-sl"><span>← 연봉에 더</span><span>영입에 더 →</span></div><p className="bm-rm">{`${end.n ? '계약이 남은 선수 연봉' : '지금 선수단 연봉'} ${money(pay)} · ` + (wage >= pay ? `여유 ${money(wage - pay)}` : `${money(pay - wage)} 모자람`)}</p></div>
   );
 }
 

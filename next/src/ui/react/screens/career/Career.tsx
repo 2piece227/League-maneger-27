@@ -15,7 +15,7 @@ const winRate = (w: number, l: number) => w + l ? Math.round(w / (w + l) * 100) 
 
 // ---------- 감독 프로필 ----------
 export function ProfilePage({ career }: { career: Game }) {
-  const { App, Draft, Faces, G, Manager, Schedule } = useGame(), redraw = useRedraw();
+  const { App, Club, Draft, Faces, G, Manager, Schedule } = useGame(), redraw = useRedraw();
   const S = career.stats(), year = String(Schedule.season()), cur = S.years.find((r: Game) => r.y === year) || { w: 0, l: 0 };
   const m = career.m(), t = career.team(), c = career.contract(m, t), bg = Manager.BACKGROUNDS[m.background.type], out = App.state.unemployed;
   const age = Manager.age(m, career.today()), ageText = age != null ? age + '세' : '나이 미상', teamOf = (id: string): Partial<Team> => Schedule.team(id) || {};
@@ -34,7 +34,7 @@ export function ProfilePage({ career }: { career: Game }) {
         <div className="card"><CardHead title="개인 정보" />
           <Facts rows={[['이름', <>{m.nick ? m.name + ' ' : m.name}{m.nick && <small>{`(${m.nick})`}</small>}</>], ['생년월일', `${dots(m.birthdate || '')} (${ageText})`], ['국적', <NationName nation={m.nation} />], ['출생지', m.birthplace || '-'], ['사용 언어', Manager.langs(m).join(', ')]]} />
           <div className="card-head" style={{ marginTop: 16 }}><h3>계약</h3></div>
-          <Facts rows={out ? [['소속', '없음 (무직)'], ['이전 소속', `${t.name} · ${dots(out.since)} 해임`]] : [['소속', t.name], ['직책', '감독 (Head Coach)'], ['계약 기간', `${dots(c.from)} – ${dots(c.to)}`], ['연봉', c.salary], ['이사회 기대', t.boardGoal || '-']]} />
+          <Facts rows={out ? [['소속', '없음 (무직)'], ['이전 소속', `${t.name} · ${dots(out.since)} 해임`]] : [['소속', t.name], ['직책', '감독 (Head Coach)'], ['계약 기간', `${dots(c.from)} – ${dots(c.to)}`], ['연봉', c.salary], ['이사회 기대', Club.goalOf(t) || '-']]} />
         </div>
         <div className="card"><CardHead title="경력 배경" />
           <p className="cr-bg"><b>{bg.label}</b>{` — ${bg.desc}`}</p>
@@ -99,7 +99,7 @@ export function RecordPage({ career, play }: { career: Game; play: Game }) {
 // ---------- 다른 팀 보기 ----------
 interface Row { t: Game; st: string }
 export function OtherTeamsPage({ career, list }: { career: Game; list: Row[] }) {
-  const { Fantasy, Manager } = useGame(), fz = Fantasy.on(), redraw = useRedraw(), [side, scrollToSide] = useScrollTo(), apps = career.apps(), open = (st: string) => Manager.canApply(st), m = career.m();
+  const { Club, Fantasy, Manager } = useGame(), fz = Fantasy.on(), redraw = useRedraw(), [side, scrollToSide] = useScrollTo(), apps = career.apps(), open = (st: string) => Manager.canApply(st), m = career.m();
   const rows = list.filter(({ t, st }) => (career.league === 'ALL' || t.league === career.league) && (career.filter === 'all' || (career.filter === 'open' ? open(st) : career.filter === 'applied' ? apps[t.id] : st === career.filter)));
   const hit = list.find(x => x.t.id === career.selTeam);
   return (
@@ -119,7 +119,7 @@ export function OtherTeamsPage({ career, list }: { career: Game; list: Row[] }) 
                 <tr key={t.id} data-id={t.id} className={cx(t.id === career.selTeam && 'sel', mine && 'mine')} onClick={() => { career.selTeam = t.id; scrollToSide(); redraw(); }}>
                   <td><TeamName team={t} name={t.name} /></td><td>{t.league}</td>
                   <td>{mine ? <b>나</b> : coach ? <>{coach.contractEnd ? coach.name + ' ' : coach.name}{coach.contractEnd && <small className="cr-dim">{`~${coach.contractEnd.slice(0, 7).replace('-', '.')}`}</small>}</> : <span className="cr-dim">공석</span>}</td>
-                  <td><JobStatus st={st} />{apps[t.id] && <i className="sq-type offered">지원함</i>}</td><td><Stars n={t.rep || 2} /></td><td className="ot-goal">{t.boardGoal || '-'}</td>{!fz && <td>{mine ? '-' : <Chance m={m} t={t} />}</td>}
+                  <td><JobStatus st={st} />{apps[t.id] && <i className="sq-type offered">지원함</i>}</td><td><Stars n={t.rep || 2} /></td><td className="ot-goal">{Club.goalOf(t) || '-'}</td>{!fz && <td>{mine ? '-' : <Chance m={m} t={t} />}</td>}
                 </tr>
               );
             }) : <EmptyRow span={fz ? 6 : 7}>조건에 맞는 팀이 없습니다.</EmptyRow>}</tbody></table>
@@ -134,7 +134,7 @@ function Chance({ m, t }: { m: Game; t: Game }) { const [label, cls] = useGame()
 
 /** 고른 팀: 감독 자리 상황 · 주전 · 이력서 보내기 */
 function TeamJob({ career, m, t, st, redraw }: { career: Game; m: Game; t: Game; st: string; redraw: () => void }) {
-  const { Fantasy, Manager } = useGame(), fz = Fantasy.on(), coach = Manager.headCoach(t), app = career.apps()[t.id], mine = st === 'mine', can = Manager.canApply(st);
+  const { Club, Fantasy, Manager } = useGame(), fz = Fantasy.on(), coach = Manager.headCoach(t), app = career.apps()[t.id], mine = st === 'mine', can = Manager.canApply(st);
   const why: Record<string, string> = {
     vacant: '감독 자리가 비어 있습니다. 구단이 새 감독을 찾고 있습니다.',
     seeking: coach && coach.contractEnd ? `현 감독 ${coach.name}의 계약이 ${dots(coach.contractEnd)}에 끝납니다. 구단이 후임을 알아보고 있습니다.` : '구단이 새 감독 후보를 찾고 있습니다.',
@@ -143,7 +143,7 @@ function TeamJob({ career, m, t, st, redraw }: { career: Game; m: Game; t: Game;
   return <>
     <div className="ot-head"><TeamLogo team={t} size="lg" /><div><h3>{t.name}</h3><span>{t.league + ' · '}<Stars n={t.rep || 2} /></span></div></div>
     <div className="ot-status"><JobStatus st={st} /><p>{why[st]}</p></div>
-    <Facts rows={[['현 감독', mine ? '나' : coach ? coach.name : '공석'], ['이사회 기대', t.boardGoal || '-'], ['예산', t.budget || '-'], ...(fz ? [] : [['내 가능성', mine ? '-' : <><Chance m={m} t={t} />{' '}<small className="cr-dim">{`${t.league} 평판 ${Manager.regionRep(m)[t.league]}`}</small></>] as [string, ReactNode]])]} />
+    <Facts rows={[['현 감독', mine ? '나' : coach ? coach.name : '공석'], ['이사회 기대', Club.goalOf(t) || '-'], ['구단 자본', t.budget || '-'], ...(fz ? [] : [['내 가능성', mine ? '-' : <><Chance m={m} t={t} />{' '}<small className="cr-dim">{`${t.league} 평판 ${Manager.regionRep(m)[t.league]}`}</small></>] as [string, ReactNode]])]} />
     <h4>주전 로스터</h4>
     <div className="ot-roster">{[...t.players].sort((a: Game, b: Game) => a.sub - b.sub).slice(0, 5).map((p: Game) => <div key={p.id}><Face p={p} /><Ovr p={p} /><b>{p.name}</b><RoleIcon role={p.role} /></div>)}</div>
     {!mine && !fz && <div className="ot-apply">{app ? <div className="ot-applied"><b>이력서 제출 완료</b><span>{`${dots(app.date)} 제출 · ${app.status}`}</span></div>

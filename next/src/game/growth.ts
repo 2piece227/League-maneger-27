@@ -87,7 +87,7 @@ export const Cond: Dict = {
     const S = this.st(), Y = $.Schedule.season();
     if (S.season === Y) return;
     S.season = Y; S.f = {}; S.streak = {};
-    this.ALL().forEach((p: Player) => { const r = $.G.rand(($.App.state.seed || '') + ':cond:' + Y + ':' + p.id, 'c0'); S.f[p.id] = this.half((r * 2 - 1) * this.amp(p)); });
+    this.ALL().forEach((p: Player) => { const r = (s: string) => $.G.rand(($.App.state.seed || '') + ':cond:' + Y + ':' + p.id, s); S.f[p.id] = this.half((r('c0') + r('c1') - 1) * this.amp(p)); });   // 두 번 뽑아 평균: 보통이 흔하고 바닥 · 최상은 드물게 (첫날부터 컨디션 5%인 주전이 흔했다)
   },
   // 대황란 (도란 전용): 하루 중 낮은 확률로 최고의 상태 (그날만). 같은 세이브 · 같은 날이면 같은 결과
   peak(pid: string) { if (typeof $.Traits === 'undefined' || !$.Traits.cfg) return 0; const p = $.Traits.fx(pid, 'peakDay', 0); return p && $.G.rand(($.App.state.seed || '') + ':peak:' + $.Clock.today() + ':' + pid, 'pk') < p ? $.Traits.fx(pid, 'peakV', 24) : 0; },
