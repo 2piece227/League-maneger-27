@@ -3,7 +3,7 @@
 import type { Dict } from '../../engine/types';
 import type { Player, Team } from '../../types/game';
 import { showXmas } from '../../ui/react';
-import { isSanta, xmasEvent } from '../../ui/xmas';
+import { isSanta, xmasEvent, xmasNow, xmasWait } from '../../ui/xmas';
 import { $ } from './env';
 import { Fantasy } from './club';
 import { FzDraw } from './draw';
@@ -26,8 +26,8 @@ export const SANTA: SantaLevel[] = [
 const LOGO = 'assets/img/xmas/santa-hat.svg', GIFT: [string, number][] = [['pro', 10], ['xmas-top100', 1]];
 export const XM_IDS = { LOGO, GIFT };
 
-/** 저장에 남기는 것: gift 선물 받음 · lv 이긴 난이도 · win 서버에 아직 못 알린 승리 · box 받고 아직 안 연 팩 · cards 지금 상대하는 산타 카드 */
-interface XmasSave { gift?: 1; lv?: number; win?: number; box?: [string, number][]; at?: number; cards?: Dict[] }
+/** 저장에 남기는 것: gift 선물 받음 · lv 이긴 난이도 · win 서버에 아직 못 알린 승리 · box 받고 아직 안 연 팩 · cards 지금 상대하는 산타 카드 · t 마지막 도전 경기를 시작한 때 · seen 중계로 시작함 */
+interface XmasSave { gift?: 1; lv?: number; win?: number; box?: [string, number][]; at?: number; cards?: Dict[]; t?: number; seen?: 1 }
 const st = (): XmasSave => (Fantasy.F().xmas ||= {}), peek = (): XmasSave => Fantasy.F().xmas || {};   // peek: 보기만 (저장에 빈 칸을 만들지 않는다)
 
 function cardsOf(L: SantaLevel): Dict[] {
@@ -54,6 +54,10 @@ export const Xmas = {
   squad(): { p: Player; t: Team }[] { if (!Fantasy.on() || !peek().at) return []; const t = teamOf('xm-' + peek().at); return t ? t.players.map((p) => ({ p, t })) : []; },
   lv() { return Math.max(this.state ? this.state.lv : 0, peek().lv || 0); },
   gifted() { return this.state ? this.state.gift : !!peek().gift; },
+  /** 다음 도전까지 남은 ms. 결과로 건너뛰며 이길 때까지 되풀이하지 못하게, 진 뒤에는 8배속 한 판만큼 지나야 한다. 이미 이긴 난이도는 바로 */
+  wait(n: number) { return n > this.lv() ? xmasWait(peek().t) : 0; },
+  /** 경기가 시작됨 (새로고침해도 남게 바로 저장) */
+  begin(n: number) { if (n <= this.lv()) return; const X = st(); X.t = xmasNow(); X.seen = 1; FzEvent.save(); },
   todo() { return Fantasy.on() && xmasEvent() && (!this.gifted() || !!(peek().box || []).length); },
   async load() {
     this.err = false; if (Fantasy.admin()) { this.state = null; return this.report(); }   // 관리자 모드 저장: 서버 없이 이 저장에만
@@ -99,9 +103,10 @@ export const Xmas = {
   },
   async start(n: number) {
     const L = SANTA[n - 1]; if (!L || n > this.lv() + 1 || !xmasEvent()) return;
+    if (this.wait(n)) { $.UI.toast('조금 뒤에 다시 도전할 수 있습니다', 2500); return; }
     await Packs.load(); const cards = cardsOf(L); if (cards.length < 5) { $.UI.toast('산타 팀을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요', 3500); return; }
     const miss = $.Draft.missing(); if (miss.length) { $.UI.toast('다섯 라인 주전 카드를 먼저 배치해 주세요', 3500); $.Router.go('fantasy-club'); return; }
-    const X = st(); X.cards = cards; X.at = n; $.App.state.draft = null;
+    const X = st(); X.cards = cards; X.at = n; delete X.seen; $.App.state.draft = null;
     if (typeof $.Traits !== 'undefined') $.Traits.cache = null;   // 같은 날 바꾼 주전의 특성도 새로 읽는다
     $.Draft.start({ opp: 'xm-' + n, side: 'B', mode: 'direct', bo: 1, scrim: 'xmas:' + n });
     $.Router.go('match-draft');
@@ -111,6 +116,8 @@ export const Xmas = {
     const n = +id.split(':')[1]!, g = (series.games || []).find((x: Dict) => x.result), won = !!g && g.result.win === $.App.state.teamId;
     if (this.done === series) return won; this.done = series; this.tab = 'santa';
     const X = st(), first = won && n === this.lv() + 1;
+    if (first) delete X.t; else if (n > this.lv() && !X.seen) X.t = xmasNow();   // 중계 없이 '결과만 보기'로 끝낸 경기는 여기서부터 센다
+    delete X.seen;
     if (first) { X.lv = n; X.win = n; if (this.state) this.state.lv = n; }
     this.last = { n, won, first }; FzEvent.save();
     if (first) void this.report().catch(() => {}).then(() => { if ($.Router.current() === 'event-more') $.Router.go('event-more'); });
@@ -131,6 +138,7 @@ export function install() {
     if (!c.xm) return show.call(this, c);
     const base = c.icon ? Packs.pool().icon.find((x: Dict) => x.id === c.id) || {} : {}; Packs.profile({ ...base, ...this.view(c) }, { attr: this.attrOf(c), base: c.attr });
   };
+  const ls = $.Live.start; $.Live.start = function (S: Dict) { if (isSanta(S.scrim)) Xmas.begin(+S.scrim.split(':')[1]!); return ls.call(this, S as never); };
   const find = $.Scrim.find, fin = $.Scrim.finish;
   $.Scrim.find = function (id: string) { return isSanta(id) ? { id, team: 'xm-' + id.split(':')[1], sets: 1 } : find.call(this, id); };
   $.Scrim.finish = function (id: string, series: Dict, ...a: unknown[]) { return isSanta(id) ? Xmas.finish(id, series) : fin.call(this, id, series, ...a); };

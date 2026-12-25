@@ -113,14 +113,14 @@ export function XmasPage({ ev, xm, redraw }: { ev: Game; xm: Game; redraw: () =>
       {xm.tab === 'gift' ? <div className="card xe-gift"><XmasPacks list={xm.GIFT} /><div><h3>크리스마스 선물</h3><p>모든 카드 OVR 상위 100장이 <b>같은 확률</b>로 나오는 TOP 100 팩 1개와 프로 팩 10개를 드려요. 계정마다 한 번.</p>
         <button className="btn-primary" data-xgift="" disabled={busy || got || xm.err} onClick={() => { setBusy(true); void xm.gift(redraw).then(() => setBusy(false)); }}>{got ? '받음 ✓' : busy ? '확인 중…' : '선물 받기'}</button></div></div>
       : <>
-        <p className="pk-note xe-rule">내 주전 카드로 단판 승부! 이기면 다음 난이도가 열려요. 져도 몇 번이든 다시 도전할 수 있고, 보상은 난이도마다 한 번이에요.</p>
+        <p className="pk-note xe-rule">내 주전 카드로 단판 승부! 이기면 다음 난이도가 열려요. 져도 몇 번이든 다시 도전할 수 있어요 (경기 시작 1분 15초 뒤부터). 보상은 난이도마다 한 번이에요.</p>
         {last && <div className={cx('card xe-last', last.won && 'win')}><b>{last.won ? `${xm.LV[last.n - 1].name} 승리!` : `${xm.LV[last.n - 1].name} 패배`}</b><span>{last.won ? last.first ? '보상 팩을 받았어요.' : '이미 받은 난이도예요.' : '카드를 다듬고 다시 도전해 보세요.'}</span></div>}
-        {ready && xm.LV.map((L: Game) => { const done = L.n <= lv, open = L.n <= lv + 1, cards: Game[] = xm.cardsOf(L), pk = Packs.mk(L.pack);
+        {ready && xm.LV.map((L: Game) => { const done = L.n <= lv, open = L.n <= lv + 1, cards: Game[] = xm.cardsOf(L), pk = Packs.mk(L.pack), sec = open ? Math.ceil(xm.wait(L.n) / 1000) : 0;
           return <div key={L.n} className={cx('card xe-lv', 'l' + L.n, !open && 'lock', done && 'done')}>
             <div className="xe-lh"><div><small>{L.name}</small><h3>{L.team} <em>{`전원 +${L.up}강`}</em></h3><p>{`감독 ${L.staff[0][0]} · 코치 ${L.staff.slice(1).map((s: Game) => s[0]).join(' · ')}`}</p></div>
               <div className="xe-rw"><small>승리 보상</small><b>{`${pk.name}${L.cnt > 1 ? ` ×${L.cnt}` : ''}`}</b><button className="btn-ghost sm" onClick={() => Packs.showOdds(pk)}>확률</button></div></div>
             <div className="pk-grid xe-five">{cards.map(c => <Card key={c.uid} c={Fantasy.view(c)} className="xs" />)}</div>
-            <button className={done ? 'btn-ghost' : 'btn-primary'} data-xlv={L.n} disabled={!open || busy} onClick={() => void xm.start(L.n)}>{!open ? `🔒 ${xm.LV[L.n - 2].name}을 이기면 열려요` : done ? '이김 ✓ · 다시 붙기' : '도전하기'}</button></div>; })}</>}</>}</>;
+            <button className={done ? 'btn-ghost' : 'btn-primary'} data-xlv={L.n} disabled={!open || busy || sec > 0} onClick={() => void xm.start(L.n)}>{!open ? `🔒 ${xm.LV[L.n - 2].name}을 이기면 열려요` : done ? '이김 ✓ · 다시 붙기' : sec ? `⏳ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} 뒤 다시 도전` : '도전하기'}</button></div>; })}</>}</>}</>;
 }
 
 // ---------- 교환 ----------

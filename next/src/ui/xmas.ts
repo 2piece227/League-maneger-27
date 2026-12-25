@@ -10,6 +10,9 @@ export const xmasTeaser = () => { const t = today(); return t < FROM || t > REVE
 /** 크리스마스 이벤트가 열렸나 (12.25 저녁 6시 ~ 12.28). 베타 · 내 컴퓨터는 미리 볼 수 있게 시작 시각 전에도 연다 */
 const beta = () => (/github\.io$/.test(location.hostname) && !(window as { LM_COPY?: boolean }).LM_COPY) || /^(localhost|127\.)/.test(location.hostname);   // CloudSave.ns()의 'dev'와 같은 기준
 export const xmasEvent = () => { const t = now(); return (t >= OPEN || beta()) && t < CLOSE; };
+/** 산타에게 진 뒤 다시 도전하기까지: 8배속으로 한 판을 다 보는 평균 시간 (36판을 재서 53~103초, 평균 72초) */
+const WAIT = 75e3;
+export const xmasNow = now, xmasWait = (at?: number) => { const d = at ? now() - at : WAIT; return d < 0 ? WAIT : Math.max(0, WAIT - d); };
 export const xmasLeft = () => Math.max(0, CLOSE - now());
 /** 산타와 승부하기 경기인가 (경기 화면은 스크림 자리를 쓴다) */
 export const isSanta = (scrim: unknown): scrim is string => typeof scrim === 'string' && scrim.startsWith('xmas:');
