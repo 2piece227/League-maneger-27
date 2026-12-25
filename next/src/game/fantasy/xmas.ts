@@ -28,7 +28,7 @@ export const XM_IDS = { LOGO, GIFT };
 
 /** 저장에 남기는 것: gift 선물 받음 · lv 이긴 난이도 · win 서버에 아직 못 알린 승리 · box 받고 아직 안 연 팩 · cards 지금 상대하는 산타 카드 */
 interface XmasSave { gift?: 1; lv?: number; win?: number; box?: [string, number][]; at?: number; cards?: Dict[] }
-const st = (): XmasSave => (Fantasy.F().xmas ||= {});
+const st = (): XmasSave => (Fantasy.F().xmas ||= {}), peek = (): XmasSave => Fantasy.F().xmas || {};   // peek: 보기만 (저장에 빈 칸을 만들지 않는다)
 
 function cardsOf(L: SantaLevel): Dict[] {
   const P = Packs.pool(), all: Dict[] = [...P.icon, ...(P.ap || []), ...(P.lc || [])];
@@ -37,7 +37,7 @@ function cardsOf(L: SantaLevel): Dict[] {
 const teams: Record<string, { key: string; t: Team }> = {};
 /** 산타 팀 (경기 엔진이 쓰는 모양). 저장해 둔 카드로 만들어 새로고침 뒤에도 이어진다 */
 function teamOf(id: string): Team | null {
-  const L = SANTA.find((x) => 'xm-' + x.n === id), cards = Fantasy.on() && L && st().at === L.n && st().cards; if (!L || !cards) return null;
+  const L = SANTA.find((x) => 'xm-' + x.n === id), cards = Fantasy.on() && L && peek().at === L.n && peek().cards; if (!L || !cards) return null;
   const key = cards.map((c: Dict) => c.uid + c.ovr).join() + Fantasy.F().team; if (teams[id] && teams[id]!.key === key) return teams[id]!.t;
   const t = { id, name: L.team, short: L.short, league: 'LCK', color: L.color, logo: LOGO, rep: 5, cl: [], academy: [] } as Dict;
   t.staff = L.staff.map(([name, draft, manage, tactic, develop, traits], i) => { const sid = `xm-c${L.n}${i}`; $.Coach.data[sid] = { draft, manage, tactic, develop, traits, head: !i }; return { id: sid, name, role: 'COACH', team: id }; });
@@ -51,10 +51,10 @@ export const Xmas = {
   state: null as { open: boolean; gift: boolean; lv: number } | null, err: false, busy: false, tab: 'gift' as 'gift' | 'santa',
   save: st, cardsOf, teamOf,
   /** 경기 화면에 띄울 산타 선수들 (특성 표가 쓴다) */
-  squad(): { p: Player; t: Team }[] { if (!Fantasy.on() || !st().at) return []; const t = teamOf('xm-' + st().at); return t ? t.players.map((p) => ({ p, t })) : []; },
-  lv() { return Math.max(this.state ? this.state.lv : 0, st().lv || 0); },
-  gifted() { return this.state ? this.state.gift : !!st().gift; },
-  todo() { return Fantasy.on() && xmasEvent() && (!this.gifted() || !!(st().box || []).length); },
+  squad(): { p: Player; t: Team }[] { if (!Fantasy.on() || !peek().at) return []; const t = teamOf('xm-' + peek().at); return t ? t.players.map((p) => ({ p, t })) : []; },
+  lv() { return Math.max(this.state ? this.state.lv : 0, peek().lv || 0); },
+  gifted() { return this.state ? this.state.gift : !!peek().gift; },
+  todo() { return Fantasy.on() && xmasEvent() && (!this.gifted() || !!(peek().box || []).length); },
   async load() {
     this.err = false; if (Fantasy.admin()) { this.state = null; return this.report(); }   // 관리자 모드 저장: 서버 없이 이 저장에만
     try {
@@ -125,7 +125,7 @@ export function install() {
   const sc = $.Schedule.team; $.Schedule.team = function (id: string) { return santa(id) ? teamOf(id) : sc.call(this, id); };
   const pf = $.Player.find; $.Player.find = function (id) { if (typeof id === 'string' && id.startsWith('fz-xm')) return Xmas.squad().find((x) => x.p.id === id) || null; return pf.call(this, id); };
   // 카드 번호 'xm…': 숙련도 · 특성 · 프로필이 내 카드와 같은 길로 찾는다
-  const card = Fantasy.card; Fantasy.card = function (uid: number | string) { return typeof uid === 'string' && uid.startsWith('xm') ? (st().cards || []).find((c) => c.uid === uid) : card.call(this, uid); };
+  const card = Fantasy.card; Fantasy.card = function (uid: number | string) { return typeof uid === 'string' && uid.startsWith('xm') ? (peek().cards || []).find((c) => c.uid === uid) : card.call(this, uid); };
   const show = Fantasy.show; Fantasy.show = function (c: Dict) {
     if (!c.xm) return show.call(this, c);
     const base = c.icon ? Packs.pool().icon.find((x: Dict) => x.id === c.id) || {} : {}; Packs.profile({ ...base, ...this.view(c) }, { attr: this.attrOf(c), base: c.attr });
