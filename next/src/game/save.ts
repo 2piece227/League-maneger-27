@@ -490,7 +490,7 @@ export const CloudSave: Dict = {
   },
   // ── 양쪽 진행이 갈렸을 때: 묻지 않고 더 최근에 한 쪽을 쓴다 (3.0.5) ──
   // _act: 이 기기에서 마지막으로 직접 만진 시각. 켜 두기만 한 기기도 화면이 가려질 때 저장 시각이 새로 찍혀서, 저장 시각만 보면 놀고 있던 기기가 이긴다
-  _act: Date.now(), _hold: false, IDLE: 2 * 60 * 1000,
+  _act: Math.round(performance.timeOrigin + performance.now()), _hold: false, IDLE: 2 * 60 * 1000,
   touch() {
     if (this._hold) return; const idle = Date.now() - this._act > this.IDLE;
     if (idle && this._uid) this.back(); else this._act = Date.now();
