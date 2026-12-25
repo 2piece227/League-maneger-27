@@ -49,8 +49,9 @@ export const v3Part = (env: Dict) => {
       // 드래곤: 첫 두 마리는 서로 다른 속성, 세 번째부터는 같은 속성(협곡 속성)
       const ds = this.shuffle(this.DRAGONS.slice(), r); g.dragSeq = [ds[0], ds[1], ds[2]];
       g.pl.forEach((p: MatchPlayer) => Object.defineProperty(p, '_g', { value: g, enumerable: false, writable: true }));   // 선수 → 경기 (바람 영혼 이동 속도 등). 저장 · 복사에 끼지 않게 숨긴다
-      g.obj = { drag: { at: 300, prog: {} }, grubs: { at: 360, prog: {}, until: 840 }, herald: { at: 900, prog: {}, until: 1185 }, baron: { at: 1200, prog: {} } };
+      g.obj = { drag: { at: 300, prog: {} }, grubs: this.V35 && !S.objectives ? { at: 480, prog: {}, until: 885 } : { at: 360, prog: {}, until: 840 }, herald: { at: 900, prog: {}, until: 1185 }, baron: { at: 1200, prog: {} } };
       Object.values(g.obj).forEach((ob: any) => this.objGo(g, ob));
+      if (this.V35) g.rotT = 730 + r() * 120;   // 바텀 듀오가 미드로 올라가기 시작하는 시각: 포탑이 안 깨져도 14분쯤 (LCK 원딜이 미드에 있는 비율 13분 21% · 14분 53% · 15분 67%)
       g.wph = { top: r() * 6.283, mid: r() * 6.283, bot: r() * 6.283 };
       g.said = {}; g.fights = []; g.fid = 0; g.core3 = {};
       this.wavesInit(g);   // 미니언 웨이브 · 포탑 (js/waves.js)
@@ -158,7 +159,7 @@ export const v3Part = (env: Dict) => {
     },
     //   decide (10초): 수행력 다시 계산(tick10) → 기본 → 시야(Vision.tick) → 정글 펫(skills.js)
     decide(g: Game, m: number) {
-      Sim3.tick10(g, m);
+      Sim3.tick10(g, m); this.lanePlan(g);
       ((g: Game, m: number) => {
       ['B', 'R'].forEach((k) => { const s = g.side[k]; if (s!.push && s!.push.until <= g.t) { s!.push = null; s!.reset = g.t; } });
       g.pl.forEach((p: MatchPlayer) => {
@@ -214,12 +215,14 @@ export const v3Part = (env: Dict) => {
       if (m >= 20 && !gave) { const fin = this.finish(g, p.side); if (fin) return this.siegeSpot(g, p, fin); }   /* 끝낼 수 있으면 끝내러 간다 */
       if (s!.push && s!.push.until > g.t) {
         const st = this.structOf(g, this.other(p.side), s!.push.lane), deep = st.kind !== 'tower' || st.i === 2;
-        if (!(deep && m < 14)) return this.siegeSpot(g, p, s!.push.lane);           // 14분 전에는 억제기 쪽까지 밀고 들어가지 않는다
+        const stay = this.V35 && m >= 14 && m < this.OWN35.until && ['TOP', 'MID'].includes(p.role) && !['mid', s!.push.lane].includes(this.laneNow(g, p)) && this.dist(p.pos, st.pos) > this.OWN35.siege;   // v3.5: 사이드 담당은 멀리서 공성에 합류하지 않고 자기 라인을 민다
+        if (!(deep && m < 14) && !stay) return this.siegeSpot(g, p, s!.push.lane);           // 14분 전에는 억제기 쪽까지 밀고 들어가지 않는다
       }
       // 포탑 수비: 상대가 우리 포탑 · 억제기를 공성하는데 지키는 인원이 모자라면 가까운 선수가 간다 (예전에는 본진만 지켜, 싸움을 피한 약팀이 사이드 포탑을 다 털어 이기는 경기가 많았다 — 베타 피드백)
       if (m >= 8) { const df = this.defendSpot(g, p); if (df) return df; }
       const ob = this.objFor(g, p, m); if (ob) return ob;
-      const mine = this.laneNow(g, p);   // v3.5: 바텀 라인전이 끝나면 바텀 듀오 ↔ 미드
+      const mine = this.laneNow(g, p);   // v3.5: 바텀 라인전이 끝나면 바텀 듀오가 미드로, 탑 · 미드가 양쪽 사이드로
+      if (s!.swap && s!.swap.on && !['JGL', 'MID'].includes(p.role)) return this.laneSpot(g, p, m, mine);   // 유충 스왑 중
       if (m < 14 && (p.role === 'JGL' || (mine === this.LANE_OF[p.role] && !this.laneOver(g, mine)))) {
         if (p.role === 'JGL') return this.jungle(g, p, m);
         if (p.roam > g.t) return p.roamTo;
@@ -250,7 +253,7 @@ export const v3Part = (env: Dict) => {
       // 운영 구도 지시: 5인 뭉치기(18분부터 다 같이) / 1-4(탑이 사이드) / 1-3-1(탑·원딜이 양 사이드)
       const lead = this.lead(g, p.side), call = Math.abs(lead) > this.GRP3.lead || m >= this.GRP3.m, setup = s!.ins.setup, e3 = this.GRP3.e;   // v3: 프로는 솔랭보다 일찍 모인다 (14~25분 킬이 LCK의 절반이었다)
       if (p.role === 'TOP' && setup === 'five' && m >= 18 && p.tac !== 'split') return this.groupSpot(g, p, m);
-      if (p.role === 'TOP' && (setup === '131' || p.tac === 'split' || m < 28 || !call) && !(p.tac === 'skirm' && m >= 18)) return this.laneSpot(g, p, m, 'top');
+      if (p.role === 'TOP' && (setup === '131' || p.tac === 'split' || m < 28 || !call) && !(p.tac === 'skirm' && m >= 18)) return this.laneSpot(g, p, m, mine);
       if (p.role === 'BOT' && setup === '131' && m < 36) return this.laneSpot(g, p, m, 'bot');
       if (p.role === 'BOT' && m < (setup === 'five' ? 18 : p.tac === 'join' ? 18 : p.tac === 'safe' ? 26 : 23) - e3) return this.laneSpot(g, p, m, mine);
       if (p.role === 'SUP' && m < 23 - e3) { const ad = g.pl.find((q: MatchPlayer) => q.side === p.side && q.role === 'BOT' && !q.dead); return ad && ad.goal && this.distLane(ad.goal, mine) < 8 ? this.clampP([ad.goal[0] + p.off[0] * .7, ad.goal[1] + p.off[1] * .7]) : this.toward(Rift.pos('DRA'), p.side, 9); }

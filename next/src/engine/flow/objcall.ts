@@ -30,6 +30,8 @@ export const objcallPart = (env: Dict) => {
     ocPrio: { who: 'anal', all: ['{t}, 라인을 먼저 밀어 두고 {o:으로} 모입니다. 주도권이 있으니까 먼저 칠 수 있는 것 같고요.', '라인 주도권이 {t} 쪽이에요. {o:을} 먼저 시작합니다.'] },
     ocPlan: { who: 'anal', all: ['{t:은} 처음부터 {o:을} 중요하게 보는 팀이에요. 준비해 둔 대로 가는 것 같습니다.'] },
     ocLate: { who: 'anal', all: ['이 시간대 바론은 누가 먼저 치느냐 싸움이에요. {t:이} 시작합니다.', '{t}, 상대 시야가 비었어요. 바론 치는 것 같습니다.'] },
+    swapGo: { who: 'anal', all: ['{t}, 바텀 듀오가 탑으로 올라갑니다. 유충을 노린 라인 스왑이에요.', '{t:이} 탑과 바텀을 바꿨습니다. 유충과 탑 방패를 챙기고, 바텀 쪽은 조금 내주겠다는 거죠.'], cloud: ['스왑이에요, 스왑! {t} 바텀 듀오, 탑으로 갑니다! 유충 먹겠다는 거예요!'] },
+    swapBack: { who: 'anal', all: ['{t}도 바로 따라 바꿉니다. 탑에서 바텀 듀오끼리 다시 만나겠네요.', '상대 스왑을 보고 {t}도 바텀 듀오를 탑으로 올립니다.'] },
     ocAbort: { who: 'anal', all: ['{t}, 상대가 합류하자 {o:을} 포기하고 빠집니다. 무리하지 않는 판단으로 보입니다.', '{o:은} 여기까지. {t:이} 숫자에서 밀리니까 바로 빠지네요.'], cloud: ['{t} 빠져요! 상대 다 왔어요, {o:은} 포기!', '빠져, 빠져! {o} 욕심내면 안 돼!'] },
     ocAbortLost: { who: 'anal', all: ['앞에서 붙은 싸움이 불리해요. {t:은} {o:을} 치던 걸 멈추고 물러날 수밖에 없어 보입니다.'] },
   });
@@ -105,14 +107,22 @@ export const objcallPart = (env: Dict) => {
       }
     },
 
+    // 그 오브젝트에 모이는 선수인가. v3.5에서는 포지션이 아니라 지금 맡은 라인으로 (드래곤은 미드 · 바텀, 유충 · 전령은 탑 · 미드 라인에 있는 선수)
+    objRole(g: Game, p: MatchPlayer, o: string) {
+      if (!this.V35 || p.role === 'JGL' || o === 'baron') return this.OBJ_ROLES[o].includes(p.role);
+      const l = this.laneNow(g, p);
+      if (p.role === 'BOT' && l === 'top') return false;   // 유충 스왑: 원딜은 탑 포탑에 남아 방패를 뜯는다 (LCK 스왑 팀 원딜의 유충 관여 15%)
+      if (p.role === 'TOP' && o === 'herald') return false;   // 탑은 전령을 미리 기다리지 않는다. 팀이 치기 시작했을 때 가까우면 간다 (LCK 탑 관여 21%)
+      return l === 'mid' ? p.role !== 'SUP' || o !== 'grubs' : l === (o === 'drag' ? 'bot' : 'top') || (p.role === 'SUP' && o === 'herald');
+    },
+
     // 선수 이동: 팀이 콜한 오브젝트면 다른 조건 없이 둥지로 (포기 직후 30초는 다시 가지 않는다)
     objFor(g: Game, p: MatchPlayer, m: number) {
       const T = this.V35 && m >= this.OBJ35.from, tc = this.objCallSpot(g, p); if (tc) return tc;
       for (const o of OBJS) {
         if (T && (o === 'drag' || o === 'baron')) continue;
         const ob = g.obj[o]; if (!ob || !cm(ob, p.side) || !this.objUp(g, o)) continue;
-        const roles = o === 'baron' || m >= 20 ? null : this.OBJ_ROLES[o];
-        if (roles && !roles.includes(p.role) && this.dist(p.pos, Rift.pos(this.PIT[o])) > 30) continue;
+        if (o !== 'baron' && m < 20 && !this.objRole(g, p, o) && this.dist(p.pos, Rift.pos(this.PIT[o])) > 30) continue;
         return spot(g, p, o);
       }
       const r = ((g: Game, p: MatchPlayer, m: number) => {
@@ -122,8 +132,7 @@ export const objcallPart = (env: Dict) => {
         const go = (ob.go && ob.go[p.side]) || ob.at, early = ((p.role === 'JGL' && p.tac === 'obj') || (p.role === 'MID' && p.tac === 'join') ? 40 : 0) + pri * 30 + vis;   // 우선 오브젝트·깊은 시야는 먼저 자리 잡는다
         const win = m < 14 ? (['TOP', 'MID', 'BOT'].includes(p.role) ? this.OBJ_EARLY_LANER : this.OBJ_EARLY) : this.OBJ_SETUP + early;   // 14분 전에는 라인을 오래 비우지 않는다 (예전에는 교전 중시면 첫 용 2분 30초 전부터 다 모여 라인을 버렸다 — 베타 피드백)
         if (o === 'baron' ? !this.baronCall(g, p.side) || g.t < go - 30 - early : go - g.t > win) continue;
-        const roles = m >= 20 && o === 'drag' ? ['JGL', 'MID', 'BOT', 'SUP', p.tac === 'split' ? '' : 'TOP'] : this.OBJ_ROLES[o];
-        if (!roles.includes(p.role)) continue;
+        if (m >= 20 && o === 'drag' ? p.role === 'TOP' && p.tac === 'split' : !this.objRole(g, p, o)) continue;
         if (ob.cede && ob.cede[p.side] > g.t) continue;   // 방금 밀려서 내준 오브젝트
         // 많이 밀리거나 2명 이상 죽었으면 내준다
         const k = p.side, deadK = g.pl.filter((q: MatchPlayer) => q.side === k && q.dead).length, deadO = g.pl.filter((q: MatchPlayer) => q.side !== k && q.dead).length;

@@ -236,16 +236,22 @@ export const wavesPart: any = (env: Dict) => {
     inLane(p: MatchPlayer) { return p.role !== 'JGL' && this.distLane(p.pos, this.laneNow(p._g, p)) < 8; },
     // 라인전이 끝났나: 14분, 또는 (v3.5) 그 라인의 바깥 포탑이 어느 쪽이든 먼저 깨졌을 때 — 예전에는 모든 라인이 14분에 한꺼번에 끝났다
     laneOver(g: Game, lane: string) { return this.min(g) >= 14 || (!!this.V35 && (g.side.B!.thp[lane][0] <= 0 || g.side.R!.thp[lane][0] <= 0)); },
-    // 지금 맡은 라인 (v3.5): 바텀 라인전이 끝나면 바텀 듀오가 미드로, 미드가 바텀 사이드로 간다. 1-3-1은 원딜이 사이드를 맡으므로 그대로
+    // 지금 맡은 라인 (v3.5): 바텀 라인전이 끝나면 바텀 듀오가 미드로 가고, 탑 · 미드가 양쪽 사이드를 나눠 맡는다 (탑이 어느 쪽인지는 lanePlan). 1-3-1은 원딜이 사이드를 맡으므로 그대로
+    //   유충 스왑 중(side.swap.on)에는 바텀 듀오 ↔ 탑
     laneNow(g: Game, p: MatchPlayer) {
-      const l = this.LANE_OF[p.role]; if (!this.V35 || !l || l === 'top' || g.side[p.side]!.ins.setup === '131' || !this.laneOver(g, 'bot')) return l;
-      return l === 'bot' ? 'mid' : 'bot';
+      const l = this.LANE_OF[p.role], s = g.side[p.side]!; if (!this.V35 || !l) return l;
+      if (s.swap && s.swap.on) return l === 'bot' ? 'top' : l === 'top' ? 'bot' : l;
+      if (s.ins.setup === '131' || !(g.t >= g.rotT || g.side.B!.thp.bot[0] <= 0 || g.side.R!.thp.bot[0] <= 0)) return l;
+      return l === 'bot' ? 'mid' : (l === 'top') === (s.topAt === 'bot') ? 'bot' : 'top';
     },
+    // 상대가 유충 스왑으로 올려 보낸 바텀 듀오를 혼자 상대하는 탑: 웨이브에 잘 못 다가간다 (이게 없으면 혼자서도 웨이브를 다 지워, 듀오가 포탑을 칠 틈이 없었다)
+    //   스왑한 팀의 탑은 준비하고 내려가 포탑 밑에서 받으므로 그대로 (LCK 스왑 팀이 얻은 탑 방패 · 잃은 바텀 방패 모두 1.04장)
+    alone(g: Game, p: MatchPlayer) { const on = (k: string) => !!(g.side[k]!.swap && g.side[k]!.swap.on); return p.role === 'TOP' && on(this.other(p.side)) && !on(p.side) && g.pl.some((q: MatchPlayer) => q.side !== p.side && q.role === 'BOT' && !q.dead && !q.recall && this.dist(q.pos, p.pos) < 16); },
     // 챔피언이 1초에 정리하는 미니언 수
     pushRate(g: Game, p: MatchPlayer, m: number) {
       // 챔피언 차이는 Kits.clearOf(챔피언별 계수)가 맡는다. 여기서는 원딜이 초반엔 약하고 아이템이 붙으면 세지는 시간 흐름만 (예전: 유형별 고정값 메이지 1.2 · 탱커 .85 …)
       const kf = p.kind === 'adc' ? (m < 10 ? .88 : 1.08) : 1;
-      return Math.min(.7, .08 + .017 * m) * kf * (typeof Kits !== 'undefined' ? (m < 14 ? 1 + (Kits.clearOf(p.c, m) - 1) * .5 : Kits.clearOf(p.c, m)) : 1) * this.PUSH * (p.role === 'SUP' ? .3 : p.role === 'JGL' ? .6 : 1) * (m < 14 && this.inLane(p) ? 1 + this.prio(g, p, m) * (this.cur3 ? .3 : 1) : 1);   // v3: 주도권이 라인 정리 속도에 주는 몫 절반 (14분 CS 차이 탑 37 · 원딜 33, 프로는 10~15)
+      return Math.min(.7, .08 + .017 * m) * kf * (this.alone(g, p) ? this.SWAP35.alone : 1) * (typeof Kits !== 'undefined' ? (m < 14 ? 1 + (Kits.clearOf(p.c, m) - 1) * .5 : Kits.clearOf(p.c, m)) : 1) * this.PUSH * (p.role === 'SUP' ? .3 : p.role === 'JGL' ? .6 : 1) * (m < 14 && this.inLane(p) ? 1 + this.prio(g, p, m) * (this.cur3 ? .3 : 1) : 1);   // v3: 주도권이 라인 정리 속도에 주는 몫 절반 (14분 CS 차이 탑 37 · 원딜 33, 프로는 10~15)
     },
     waves(g: Game, m: number) {
       const busy = this.busySet(g), ok = (p: MatchPlayer) => !p.recall && !p.tpCh && !busy.has(p);
@@ -301,6 +307,7 @@ export const wavesPart: any = (env: Dict) => {
     prio(g: Game, p: MatchPlayer, m: number) { return ((g: Game, p: MatchPlayer, m: number, v: number) => {
       if (p.role === 'JGL') return v;
       const key = p.role === 'SUP' ? 'BOT' : p.role, me = p.role === 'SUP' ? (g.pl.find((q: MatchPlayer) => q.side === p.side && q.role === 'BOT') || p) : p, o = g.pl.find((q: MatchPlayer) => q.side !== p.side && q.role === key);
+      if (this.V35 && o && this.laneNow(g, me) !== this.laneNow(g, o)) return key === 'BOT' ? .3 : key === 'TOP' ? -.3 : 0;   // 맞상대가 다른 라인에 있다 (유충 스왑: 바텀 듀오 대 탑 혼자)
       if (!o || Math.abs(v) >= .5) return v;
       return Math.max(-.5, Math.min(.5, v + (me.rng - o.rng) * .04 + (C.A(me, 'laning') - C.A(o, 'laning')) * .12));
     })(g, p, m, ((g: Game, p: MatchPlayer, m: number) => {

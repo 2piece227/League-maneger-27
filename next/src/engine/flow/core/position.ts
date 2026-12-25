@@ -15,6 +15,34 @@ export const positionPart = (env: Dict) => {
       p.gl = lane;   // 라인에 서 있는 동안은 매초 웨이브를 따라간다 (step)
       return (p.glPt = this.clampP(p.role === 'SUP' ? [pt[0] + p.off[0] * .6 + sign, pt[1] + p.off[1] * .6 + sign] : [pt[0] + p.off[0] * .4, pt[1] + p.off[1] * .4]));
     },
+    // 라인 배정 계획 (v3.5, 10초마다). 값은 LCK 2026 502경기의 1분 단위 선수 위치에서
+    //   라인전 뒤: 탑은 다음 오브젝트의 반대쪽 사이드로 간다 (TOPBOT35: 탑이 바텀으로 갈 확률 — 드래곤이 나와 있을 때 · 드래곤이 먼저일 때 · 전령이나 바론이 먼저일 때).
+    //   두 팀 탑은 71%가 같은 라인에 선다 (TOPDIFF35: 팀마다 반대로 갈 확률). 이걸 섞으면 바텀 비율이 25 · 46 · 63%로 LCK와 같다
+    //   유충 스왑: 유충(8분) 직전에 바텀 듀오 ↔ 탑. 유충과 탑 방패를 얻고 바텀 방패 · 드래곤을 내준다. 상대도 가끔 맞바꾼다
+    //   p: 스왑할 확률 (오브젝트 지시가 드래곤 · 균형 · 탑 쪽) · match: 상대가 따라 바꿀 확률 · min · max: 스왑이 이어지는 시간 (초) · alone: 듀오를 혼자 상대하는 탑의 웨이브 정리 속도
+    TOPBOT35: { up: .12, first: .44, top: .7 } as Record<string, number>, TOPDIFF35: .17,
+    SWAP35: { from: 400, p: [.09, .15, .28], match: .35, min: 155, max: 205, alone: .1 },
+    // 14분부터 until분까지는 라인 담당이 자기 라인을 지킨다: 밀려오는 웨이브는 담당부터 (wave초 가까운 셈), 사이드 담당은 siege보다 먼 다른 라인 공성에 가지 않는다
+    //   예전에는 가장 가까운 선수가 아무 웨이브나 받아, 탑 · 미드가 사이드 라인에 있는 시간이 30% 안팎이었다 (LCK 15~18분 70%)
+    OWN35: { until: 24, wave: 30, siege: 35 },
+    lanePlan(g: Game) {
+      if (!this.V35) return;
+      const D = g.obj.drag, C = this.SWAP35, ks = ['B', 'R'], H = g.obj.herald, top = Math.min(H.at && g.t < H.until ? H.at : Infinity, g.obj.baron.at || Infinity), ph = this.objUp(g, 'drag') ? 'up' : D.at <= top ? 'first' : 'top';
+      if (g.sidePh !== ph) { g.sidePh = ph; const bot = g.r() < this.TOPBOT35[ph]!; ks.forEach((k) => { g.side[k]!.topAt = bot !== (g.r() < this.TOPDIFF35) ? 'bot' : 'top'; }); }
+      if (g.objectives) return;   // 예전 시즌에는 유충 스왑이 없다
+      if (!g.swapT && g.t >= C.from) { g.swapT = g.t; ks.forEach((k) => { if (g.r() < C.p[this.objPri(g, k, 'grubs') + 1]!) g.side[k]!.swap = { at: g.t + 10 * Math.floor(g.r() * 3), on: 0 }; }); }
+      for (const k of ks) {
+        const s = g.side[k]!, w = s.swap; if (!w) continue;
+        if (!w.on) {
+          if (g.t < w.at) continue;
+          // 셋 다 살아 있고 탑 · 바텀 바깥 포탑이 모두 있을 때만. 40초 안에 못 바꾸면 접는다
+          if (g.t > w.at + 40 || ['top', 'bot'].some((l) => ks.some((x) => g.side[x]!.thp[l][0] <= 0))) { s.swap = null; continue; }
+          if (g.pl.some((p: MatchPlayer) => p.side === k && ['TOP', 'BOT', 'SUP'].includes(p.role) && (p.dead || g.fights.some((f) => f.mem.has(p))))) continue;
+          w.on = g.t; this.line(g, w.re ? 'swapBack' : 'swapGo', { t: s.t.short });
+          const e = g.side[this.other(k)]!; if (!w.re && !e.swap && g.r() < C.match) e.swap = { at: g.t + 20, on: 0, re: 1 };
+        } else if (g.t - w.on >= C.max || (g.t - w.on >= C.min && !this.objUp(g, 'grubs'))) s.swap = null;
+      }
+    },
     // 상대 구조물 앞: 우리 웨이브가 포탑에 붙어 있을 때만 들어가서 친다. 웨이브가 없으면 사거리 밖에서 기다리고, 수비가 있고 숫자가 모자라면 더 멀리서 대치.
     // 상대가 셋 이상 죽어 수비가 없으면 미니언 없이도 포탑을 맞으면서 친다 (끝내기)
     siegeSpot(g: Game, p: MatchPlayer, lane: string) {
@@ -43,7 +71,8 @@ export const positionPart = (env: Dict) => {
           // v3.5: 받으러 간 사람은 웨이브를 다 지울 때까지 맡는다 (예전에는 곁에 닿는 순간 '이미 우리 편이 있다'며 풀려, 돌아섰다가 다시 가기를 되풀이했다)
           const own = this.V35 && this.STAY35 && old[l] && this.alive(g, p.side).find((q: MatchPlayer) => q.p.id === old[l] && !q.recall && !q.tpCh); if (own) { s!.catch[l] = old[l]; continue; }
           if (this.alive(g, p.side).some((q: MatchPlayer) => this.dist(q.pos, w.p) < 18)) continue;
-          const cand = this.alive(g, p.side).filter((q: MatchPlayer) => !['JGL', 'SUP'].includes(q.role) && !q.recall && !q.tpCh && !Object.values(s!.catch).includes(q.p.id) && this.dist(q.pos, w.p) < 70).sort((a: MatchPlayer, b: MatchPlayer) => this.dist(a.pos, w.p) - this.dist(b.pos, w.p))[0];
+          const far = (q: MatchPlayer) => this.dist(q.pos, w.p) - (this.V35 && this.min(g) < this.OWN35.until && this.laneNow(g, q) === l ? this.OWN35.wave * 2.4 : 0);
+          const cand = this.alive(g, p.side).filter((q: MatchPlayer) => !['JGL', 'SUP'].includes(q.role) && !q.recall && !q.tpCh && !Object.values(s!.catch).includes(q.p.id) && this.dist(q.pos, w.p) < 70).sort((a: MatchPlayer, b: MatchPlayer) => far(a) - far(b))[0];
           if (cand) s!.catch[l] = cand.p.id;
         }
       }

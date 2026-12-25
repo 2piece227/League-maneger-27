@@ -679,10 +679,11 @@ export const sim2Part: any = (env: Dict) => {
         const press = (a.tac === 'press' ? 3 : 0) - (b.tac === 'press' ? 3 : 0) + ((a.fx || {}).duel || 0) - ((b.fx || {}).duel || 0), muE = (a.mu.wr - .5) * 25;
         S.fightAt(g, [(a.pos[0] + b.pos[0]) / 2, (a.pos[1] + b.pos[1]) / 2], 8, { bonus: { side: 'B', v: press + muE }, onEnd: (f: any) => { if (f.n && g.kills.length > 1) { const w = g.pl.find((x) => x.side === f.wk && x.role === role), l = g.pl.find((x) => x.side !== f.wk && x.role === role); (S.line(g, 'solo', { w: w!.name, l: l!.name, lane: S.laneKo(lane) }), g.r() < .4 && S.line(g, 'soloHype', { w: w!.name })); } } });
       });
-      const bb = S.near(g, 'B', Rift.lane('bot', .5), 60).filter((p: MatchPlayer) => ['BOT', 'SUP'].includes(p.role)), rb = S.near(g, 'R', Rift.lane('bot', .5), 60).filter((p: MatchPlayer) => ['BOT', 'SUP'].includes(p.role));
-      if (g.t >= 90 && bb.length && rb.length && S.dist(bb[0].pos, rb[0].pos) < 13 && S.distLane(bb[0].pos, 'bot') < 5) {
+      const [bl, rl] = ['B', 'R'].map((k) => S.laneNow(g, g.pl.find((p: MatchPlayer) => p.side === k && p.role === 'BOT')!)), duo = bl === rl ? bl : 'bot';   // 두 팀 바텀 듀오가 지금 만나는 라인 (둘 다 스왑했으면 탑)
+      const bb = S.near(g, 'B', Rift.lane(duo, .5), 60).filter((p: MatchPlayer) => ['BOT', 'SUP'].includes(p.role)), rb = S.near(g, 'R', Rift.lane(duo, .5), 60).filter((p: MatchPlayer) => ['BOT', 'SUP'].includes(p.role));
+      if (g.t >= 90 && bb.length && rb.length && S.dist(bb[0].pos, rb[0].pos) < 13 && S.distLane(bb[0].pos, duo) < 5) {
         const pB = this.pWin(g, bb, rb), edge = Math.abs(pB - .5), weakHp = Math.min(...(pB > .5 ? rb : bb).map((p: MatchPlayer) => p.hp));
-        if (g.r() < (S.V35 ? this.TRADE35 : this.TRADE0) * (S.V35 ? this.BOT35 : .9) * S.agr(g) + Math.max(0, edge - .12) * .6 * (weakHp < .5 ? 1.6 : 1)) S.fightAt(g, [(bb[0].pos[0] + rb[0].pos[0]) / 2, (bb[0].pos[1] + rb[0].pos[1]) / 2], 10, { where: '바텀' });
+        if (g.r() < (S.V35 ? this.TRADE35 : this.TRADE0) * (S.V35 ? this.BOT35 : .9) * S.agr(g) + Math.max(0, edge - .12) * .6 * (weakHp < .5 ? 1.6 : 1)) S.fightAt(g, [(bb[0].pos[0] + rb[0].pos[0]) / 2, (bb[0].pos[1] + rb[0].pos[1]) / 2], 10, { where: S.laneKo(duo) });
       }
     },
     // 라인 견제 (1초마다, 14분 전): 사거리가 길수록 · 라인전 능력치가 높을수록 자주 친다. 견제로는 죽지 않는다(체력 18% 아래로는 안 깎음) — 마무리는 교전으로
@@ -709,8 +710,8 @@ export const sim2Part: any = (env: Dict) => {
       for (const a of g.pl) {
         if (a.dead || a.recall || a.tpCh || busy.has(a) || (a.cc || 0) > g.t) continue;
         if (late ? S.dist(a.pos, S.fountain(a.side)) < 20 : (a.role === 'JGL' || !S.inLane(a))) continue;
-        const lane = S.LANE_OF[a.role];
-        const foes = g.pl.filter((q: MatchPlayer) => q.side !== a.side && !q.dead && !q.recall && !busy.has(q) && (late || (q.role !== 'JGL' && S.LANE_OF[q.role] === lane)) && S.dist(q.pos, a.pos) < (late && m < 25 && L.seeMid ? L.seeMid : (L.see || 9)) && Rift.los(a.pos, q.pos)); if (!foes.length) continue;
+        const lane = S.laneNow(g, a);
+        const foes = g.pl.filter((q: MatchPlayer) => q.side !== a.side && !q.dead && !q.recall && !busy.has(q) && (late || (q.role !== 'JGL' && S.laneNow(g, q) === lane)) && S.dist(q.pos, a.pos) < (late && m < 25 && L.seeMid ? L.seeMid : (L.see || 9)) && Rift.los(a.pos, q.pos)); if (!foes.length) continue;
         const v = foes.sort((x, y) => x.hp - y.hp)[0], d = S.dist(a.pos, v!.pos);
         let w = L.w0 + this.A(a, 'laning') * .15 + (a.tac === 'press' ? .15 : ['safe', 'farm', 'hold'].includes(a.tac) ? -.12 : 0) + (a.hp - v!.hp) * .4
           + ((a.tradeT || -99) >= g.t - 2 ? .25 : 0) + (a.kind === 'arti' || a.kind === 'mage' ? .08 : 0) + ((a.fx || {}).trade ? (a.fx.trade - 1) * .5 : 0);
@@ -768,7 +769,7 @@ export const sim2Part: any = (env: Dict) => {
       for (const a of order) {
         if (!free(a) || a.hp < .3 || (a.cT || 0) > g.t || S.danger(g, a.side, a.pos, 0)) continue;
         const foes = g.pl.filter((q: MatchPlayer) => q.side !== a.side && free(q) && S.dist(q.pos, a.pos) <= a.rng + .3 && Rift.los(a.pos, q.pos) && this.known(g, a.side, q)
-          && !(m < 14 && S.inLane(a) && S.inLane(q) && S.LANE_OF[a.role] === S.LANE_OF[q.role]));   // 라인전 맞상대는 견제(laneTick)에서
+          && !(m < 14 && S.inLane(a) && S.inLane(q) && S.laneNow(g, a) === S.laneNow(g, q)));   // 라인전 맞상대는 견제(laneTick)에서
         if (!foes.length) continue;
         const v = foes.sort((x, y) => x.hp - y.hp)[0];
         const kill = S.V35 && v!.hp < .3 && a.hp > .5 && !S.danger(g, a.side, v!.pos, .6);   // v3.5: 눈앞의 빈사 상대는 놔주지 않는다
@@ -963,7 +964,7 @@ export const sim2Part: any = (env: Dict) => {
           const cands = S.alive(g, k).filter((q: MatchPlayer) => !q.recall && !q.tpCh && !busy.has(q) && !used.has(q) && !def[q.p.id] && q.p.id !== amb && S.dist(q.pos, j.w.p) < 90
               && (q.hp > .35 || (j.must && q.hp > .2))
               && (j.must || !((soon || push) && S.objFor(g, q, m))))   // 바깥 포탑 웨이브는 오브젝트 · 공성을 깨면서까지 가지 않는다
-            .map((q: MatchPlayer) => ({ q, sc: S.dist(q.pos, j.w.p) / 2.4 - (S.laneNow(g, q) === j.lane && q.role !== 'SUP' ? 8 : 0) - (typeof Kits !== 'undefined' ? (Kits.clearOf(q.c, g.t / 60) - 1) * 10 : 0)
+            .map((q: MatchPlayer) => ({ q, sc: S.dist(q.pos, j.w.p) / 2.4 - (S.laneNow(g, q) === j.lane && q.role !== 'SUP' ? (S.V35 && m < S.OWN35.until && S.dist(q.pos, j.w.p) < 72 ? S.OWN35.wave : 8) : 0) - (typeof Kits !== 'undefined' ? (Kits.clearOf(q.c, g.t / 60) - 1) * 10 : 0)
               - (['mage', 'arti', 'adc'].includes(q.kind) ? 4 : 0) + (q.role === 'SUP' ? 22 : q.role === 'JGL' ? 6 : 0) - this.A(q, 'rotation') * 4 + (prev[q.p.id] && prev[q.p.id].lane === j.lane ? -20 : 0) }))
             .sort((x: any, y: any) => x.sc - y.sc).map((x: any) => x.q);
           const pick = [];
