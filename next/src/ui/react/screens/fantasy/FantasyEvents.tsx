@@ -30,13 +30,13 @@ export function DailyPage({ ev, onReset, onClaim }: { ev: Game; onReset: () => v
 // ---------- 쿠폰센터 ----------
 /** list: { code 보여 줄 코드(비밀 쿠폰이면 없음), name, desc, used } */
 export function CouponPage({ list, onUse }: { list: { code?: string; name: string; desc?: string; used: boolean }[]; onUse: (code: string) => void }) {
-  const [code, setCode] = useState(''), box = useRef<HTMLInputElement>(null);
-  const type = (i: HTMLInputElement) => { const p = i.selectionStart; i.value = i.value.toUpperCase(); i.setSelectionRange(p, p); setCode(i.value); };   // 고치는 자리(커서)는 그대로
+  const { UI } = useGame(), [code, setCode] = useState(''), box = useRef<HTMLInputElement>(null);
+// 글자를 치는 도중에 값을 바꾸면 휴대폰 키보드에서 코드가 깨진다: 친 그대로 두고 화면에만 대문자로 (맞춰 보기는 Coupon.norm)
   const fill = (c: string) => { setCode(c); box.current!.focus(); box.current!.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
   return <>
     <EventHead title="쿠폰센터" desc="받은 쿠폰 코드를 입력하세요. 대소문자 · 띄어쓰기는 상관없고, 쿠폰마다 한 번씩만 받을 수 있어요." />
-    <div className="card"><div className="fe-cp"><input id="fe-coupon" ref={box} type="text" maxLength={40} placeholder="쿠폰 코드 입력" autoComplete="off" spellCheck={false} value={code} onChange={e => type(e.target)} onKeyDown={e => { if (e.key === 'Enter') onUse(code); }} /><button className="btn-primary" data-use="" onClick={() => onUse(code)}>사용</button></div></div>
-    <h3 className="fe-cps-h">쿠폰 목록 <small>{`${list.length}개 · 사용하기를 누르면 코드가 입력돼요`}</small></h3>{list.length ? <div className="fe-cps">{list.map((c, i) => <div key={i} className={cx('card fe-cpi', c.used && 'used')}><div><b><Coins text={c.name} /></b>{c.code && <small>{c.code}</small>}{c.desc && <p><Coins text={c.desc} /></p>}</div>{c.used ? <em>사용함 ✓</em> : c.code ? <button className="btn-ghost sm" data-fill={c.code} onClick={() => fill(c.code!)}>사용하기</button> : <em className="fe-cp-sec">코드 입력</em>}</div>)}</div> : <div className="card"><p className="pk-note">지금 받을 수 있는 쿠폰이 없어요.</p></div>}</>;
+    <div className="card"><div className="fe-cp"><input id="fe-coupon" ref={box} type="text" maxLength={40} placeholder="쿠폰 코드 입력" autoComplete="off" spellCheck={false} value={code} style={{ textTransform: code ? 'uppercase' : 'none' }} onChange={e => setCode(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') onUse(code); }} /><button className="btn-primary" data-use="" onClick={() => onUse(code)}>사용</button></div></div>
+    <h3 className="fe-cps-h">쿠폰 목록 <small>{`${list.length}개 · 사용하기를 누르면 코드가 입력돼요 · 코드 입력은 받은 코드를 직접 넣는 쿠폰이에요`}</small></h3>{list.length ? <div className="fe-cps">{list.map((c, i) => <div key={i} className={cx('card fe-cpi', c.used && 'used')}><div><b><Coins text={c.name} /></b>{c.code && <small>{c.code}</small>}{c.desc && <p><Coins text={c.desc} /></p>}</div>{c.used ? <em>사용함 ✓</em> : c.code ? <button className="btn-ghost sm" data-fill={c.code} onClick={() => fill(c.code!)}>사용하기</button> : <button className="btn-ghost sm" data-fill="" onClick={() => { fill(''); UI.toast('받은 쿠폰 코드를 위 칸에 입력하고 사용을 누르세요', 3200); }}>코드 입력</button>}</div>)}</div> : <div className="card"><p className="pk-note">지금 받을 수 있는 쿠폰이 없어요.</p></div>}</>;
 }
 
 // ---------- 기간 이벤트 ----------
