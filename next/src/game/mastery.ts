@@ -36,7 +36,7 @@ export const MasteryModel: Dict = {
       + e.g * this.PRO_XP * this.perf(e.g, e.w, e.k, e.d, e.a) * (mods.proMul || 1);
   },
   level(xp: number) { return Math.min(this.MAX, this.A * Math.log1p(xp / this.K)); },
-  xpFor(level: number) { return this.K * Math.expm1(level / this.A); },
+  xpFor(level: number) { return (this._xf ||= {})[level] ??= this.K * Math.expm1(level / this.A); },   // 단계는 0~20뿐이라 한 번만 계산
 
   // e: { g, w, k, d, a, solo? } → { xp, value, level, next(0~1), need }
   calc(e: any, mods: any) {
@@ -78,7 +78,9 @@ export const Mastery: Dict = {
     const M = MasteryModel, T = typeof $.Traits !== 'undefined' && $.Traits.cfg ? $.Traits : null;
     for (const [pid, list] of Object.entries(this.pools)) {
       const solo = T ? T.fx(pid, 'soloqXp', 1) : 1, xr = T && T.fx(pid, 'xpRole', null), fast = T && T.fx(pid, 'xpFast17', null), plus = T ? T.fx(pid, 'mastery', 0) : 0;
+      const plain = solo === 1 && !xr && !fast;   // 경험치에 닿는 특성이 없는 선수(대부분)
       (list as any).forEach((e: any) => {
+        if (plain) { const r = M.calc(e); e.xp = r.xp; e.mv = Math.min(M.MAX, r.value + plus); e.m = Math.min(M.MAX, r.level + plus); e.next = r.next; e.need = r.need; e.sig = false; return; }
         const pos = (($.Champions.byId[e.c] || {}).positions || [])[0];
         let mul = xr && pos === xr[0] ? xr[1] : 1;
         if (fast && pos === fast[0] && M.calc(e).value < 17) mul *= fast[1];

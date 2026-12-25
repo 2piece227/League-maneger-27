@@ -540,6 +540,16 @@ export const Persona: Dict = {
   },
   // 리그 안 전력 순위 (0 = 1위, 1에 가까울수록 하위권)
   rank(t: any) {
+    const m = this._hold && this._hold.rank; if (!m) return this.rank0(t);
+    let v = m.get(t); if (v === undefined) m.set(t, v = this.rank0(t)); return v;
+  },
+  // 고르기만 하고 아무것도 바꾸지 않는 계산을 묶는다: 그동안 전력 순위 · 예산 · 연봉 여유는 변하지 않으므로 한 번만 센다
+  hold<T>(fn: () => T): T {
+    if (this._hold) return fn();
+    this._hold = { rank: new Map(), budget: new Map(), room: new Map() };
+    try { return fn(); } finally { this._hold = null; }
+  },
+  rank0(t: Dict) {
     if (typeof $.Season === 'undefined') return .5 - ((t.rep || 2) - 3) * .2;
     const L = $.App.db.teams.filter((x: any) => x.league === t.league).map((x: any) => $.Season.power(x)).sort((a: any, b: any) => b - a);
     return L.length > 1 ? L.indexOf($.Season.power(t)) / (L.length - 1) : 0;
