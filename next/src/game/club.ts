@@ -192,10 +192,11 @@ export const Club: Dict = {
     return { used, tax: Math.round(tax * 10) / 10 };
   },
   capOn(league: string): boolean { return rulesAt($.Clock.today()).salaryCap.includes(league); },   // 레거시: 제도가 생기기 전에는 없다
+  capRules(L: { id: string; rules: string[] } | undefined): string[] { return !L ? [] : !this.CAP[L.id] || this.capOn(L.id) ? L.rules : [`${$.Clock.today().slice(0, 4)}년에는 아직 연봉 상한 제도가 없습니다`]; },
   async cap(el: HTMLElement) { await Promise.all([$.Portal.ready, $.Mastery.load()]); showSalaryCap(el, Club); },
   capData() {
     const t = this.team(), L = $.App.db.leagues.find((l) => l.id === t.league), pays = t.players.map((p: Player) => ({ p, v: $.Player.salary(p, t) })).sort((a: any, b: any) => b.v - a.v);
-    return { t, rules: !this.CAP[t.league] || this.capOn(t.league) ? (L ? L.rules : []) : [`${$.Clock.today().slice(0, 4)}년에는 아직 연봉 상한 제도가 없습니다`], cap: this.capOn(t.league) ? this.CAP[t.league] : null, pays, used: (t.league === 'LCK' ? pays.slice(0, 5) : pays).reduce((s: number, x: any) => s + x.v, 0), tax: this.tax(t).tax };
+    return { t, rules: this.capRules(L), cap: this.capOn(t.league) ? this.CAP[t.league] : null, pays, used: (t.league === 'LCK' ? pays.slice(0, 5) : pays).reduce((s: number, x: any) => s + x.v, 0), tax: this.tax(t).tax };
   },
 
   // ---------- 코칭스태프 ----------
@@ -581,7 +582,7 @@ export const BoardMeet: Dict = {
     const d = $.Clock.today(), L = t.players.filter((p) => { const c = $.Contract.of(p, t); return c && c.end && c.end <= d; }), n = L.length;
     const list = L.map((p) => `· ${$.G.ROLE_KO[p.role] || p.role} ${p.name} (OVR ${p.ovr})`).join('\n');
     $.Inbox.push({ from: { name: `${t.short} 사무국장`, role: 'board' }, subject: n ? `감독님 환영합니다 — 오늘 계약이 끝나는 선수 ${n}명` : '감독님, 부임을 환영합니다', priority: n ? 'urgent' : 'normal', link: n ? 'roster-contracts' : 'roster-first-team',
-      body: `${t.name} 부임을 환영합니다.\n\n${n ? `먼저 급한 일부터 말씀드립니다. 아래 선수들은 오늘로 계약이 끝나 내일부터 FA가 됩니다.\n\n${list}\n\n잡고 싶은 선수가 있으면 선수단 › 계약에서 재계약 협상을 하시면 됩니다. FA가 된 뒤에도 '계약 만료 선수' 명단에서 다시 제안할 수 있지만, 다른 팀이 먼저 데려갈 수 있습니다. 빈자리는 영입 › FA 시장에서 채우세요.` : '올해 계약이 끝나는 주전은 없습니다. 선수단을 둘러보시고, 보강할 자리가 있으면 영입 › FA 시장을 살펴보세요.'}\n\n준비가 되면 [계속]을 눌러 하루씩 넘기시면 됩니다.` });
+      body: `${t.name} 부임을 환영합니다.\n\n${n ? `먼저 급한 일부터 말씀드립니다. 아래 선수들은 오늘로 계약이 끝나 내일부터 FA가 됩니다.\n\n${list}\n\n잡고 싶은 선수가 있으면 선수단 › 계약에서 재계약 협상을 하시면 됩니다. FA가 된 뒤에도 '계약 만료 선수' 명단에서 다시 제안할 수 있지만, 다른 팀이 먼저 데려갈 수 있습니다. 빈자리는 영입 › FA 시장에서 채우세요.` : '당장 계약이 끝나는 선수는 없습니다. 선수단을 둘러보시고, 보강할 자리가 있으면 영입 › FA 시장을 살펴보세요.'}\n\n준비가 되면 [계속]을 눌러 하루씩 넘기시면 됩니다.` });
   },
   // 협상 결렬: 첫 회의(만료 30일 전)면 만료 5일 전에 다시 회의, 두 번째면 만료일에 원래 규칙(신뢰 50 미만 경질 · 아니면 1년 자동 연장)
   breakoff() {

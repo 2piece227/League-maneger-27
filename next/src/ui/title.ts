@@ -7,7 +7,7 @@ import type { Dict } from '../engine/types';
 import { snow, xmasOn } from './xmas';
 import type { Env } from '../core/env';
 let $ = {} as Env;
-export const ENV = ['Contract', '$', '$$', 'App', 'Avatar', 'BANNED_NAMES', 'BoardMeet', 'Clock', 'Cond', 'Draft', 'Fame', 'Fantasy', 'Fmt', 'G', 'Game', 'LMHash', 'LMOnline', 'Live', 'Locker', 'Manager', 'MatchLock', 'Play', 'Ranking', 'Roster', 'Router', 'SaveSystem', 'Screens', 'SetUI', 'Sim', 'Store', 'Traits', 'Tutorial', 'UI', 'Updates', 'Vote', 'nameBanned'] as const;
+export const ENV = ['Club', 'Contract', '$', '$$', 'App', 'Avatar', 'BANNED_NAMES', 'BoardMeet', 'Clock', 'Cond', 'Draft', 'Fame', 'Fantasy', 'Fmt', 'G', 'Game', 'LMHash', 'LMOnline', 'Live', 'Locker', 'Manager', 'MatchLock', 'Play', 'Ranking', 'Roster', 'Router', 'SaveSystem', 'Screens', 'SetUI', 'Sim', 'Store', 'Traits', 'Tutorial', 'UI', 'Updates', 'Vote', 'nameBanned'] as const;
 export function link(env: Env) { $ = env; }
 
 // ---------- js/screens/intro.js ----------
@@ -551,7 +551,7 @@ $.Screens.team = {
     $.$$('.league-tab').forEach((b: any) => b.classList.toggle('on', b.dataset.league === id));
     $.$('#league-info').innerHTML = `
       <span><span class="li-k">참가 팀</span>${teams.length}</span>
-      <span><span class="li-k">연봉 규정</span>${league!.rules.join(' · ')}</span>
+      <span><span class="li-k">연봉 규정</span>${$.Club.capRules(league).join(' · ')}</span>
       <span><span class="li-k">FA 개장</span>${league!.faOpen}</span>
       ${$.App.db.source === 'mock' ? '<span class="mock-tag">목업 데이터 · 수집 스크립트 실행 전</span>' : ''}`;
 

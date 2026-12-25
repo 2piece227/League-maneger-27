@@ -93,7 +93,9 @@
 }
 @media (max-width: 767px) {
   .fx-row { grid-template-columns: 36px 40px minmax(0, 1fr) 34px; gap: 6px; padding: 7px 8px; }
-  .fx-row .fx-ev, .fx-row .fx-tab, .fx-row .fx-next { display: none; }
+  .fx-row .fx-tab, .fx-row .fx-next { display: none; }
+  .fx-row.compact .fx-ev, .cr-list .fx-row .fx-ev { display: none; }
+  .fx-row:not(.compact) .fx-ev { grid-column: 1 / -1; grid-row: 2; font-size: 10px; padding: 1px 6px; margin-top: -2px; }
   .fx-row.compact { grid-template-columns: 40px minmax(0, 1fr) 34px; }
   .fx-team b { font-size: 12px; }
   .cal-cell { min-height: 64px; padding: 3px; }

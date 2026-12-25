@@ -10,7 +10,7 @@ const MOCK = (() => {
     },
     {
       id: 'LPL', name: 'LPL', region: '중국', currency: 'CNY',
-      rules: ['연봉 규정 확인 후 반영 예정'],
+      rules: ['연봉 상한 없음'],
       faOpen: '11월 중순',
     },
     {

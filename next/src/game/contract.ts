@@ -290,6 +290,7 @@ export const Lapse: Dict = {
       const hit = $.Player.find(pid);
       if (!hit || !hit.p.free) { delete this.st()[pid]; return; }          // 이미 어딘가와 계약
       if (L.thanked) { if ($.Fmt.daysBetween(L.thanked, today) > 60) delete this.st()[pid]; return; }
+      if (L.team === $.App.state.teamId && !$.App.state.unemployed && $.Fmt.daysBetween(L.date, today) >= 30) { this.thank(pid, true); return; }   // 한 달이 지나도록 답하지 않으면 작별한 것으로 (계약 화면 '처리할 일'에 몇 달씩 남던 것)
       if (L.team !== $.App.state.teamId && $.Fmt.daysBetween(L.date, today) >= 3 + Math.floor($.G.rand(pid, 'ty') * 5)) this.thank(pid, true);
     });
   },
