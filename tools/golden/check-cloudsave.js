@@ -27,7 +27,7 @@ const [,,root,page,port,wk]=process.argv,fs=require('fs'),http=require('http'),p
  await e(A,()=>CloudSave.sync());ok(await e(A,()=>day('c1'))==='d2','A가 시계 늦은 B의 진행을 받음',await e(A,()=>day('c1')));
  let n=puts;await e(A,()=>CloudSave.sync());await e(B,()=>CloudSave.sync());ok(puts===n,'바뀐 것이 없으면 안 올림',puts-n);
  // 양쪽 진행: 묻지 않고 더 최근에 한 쪽. at(기기, 분): 마지막으로 만진 시각
- const at=(p,m)=>e(p,m=>{CloudSave._act=Date.now()+m*6e4},m),lost=(p,s)=>e(p,s=>(Store.get(CloudSave.LOST+s)||{state:{}}).state.day,s);
+ const at=(p,m)=>e(p,m=>{CloudSave._act=CloudSave._seen=Date.now()+m*6e4;CloudSave._ready=true},m),lost=(p,s)=>e(p,s=>(Store.get(CloudSave.LOST+s)||{state:{}}).state.day,s);
  await e(A,()=>mk('c1','d3a'));await e(A,()=>push());await at(B,-30);await e(B,()=>mk('c1','d3b'));r=await e(B,()=>push());ok(r==='false'&&!await e(B,()=>modal())&&await e(B,()=>day('c1'))==='d3a'&&await lost(B,'c-c1')==='d3b','계정이 더 최근: 묻지 않고 받음 · 진 쪽 보관',[r,await e(B,()=>day('c1')),await lost(B,'c-c1')]);
  await w(20);await e(B,()=>mk('c1','d4b'));await e(B,()=>push());await w(30);await at(A,0);await e(A,()=>mk('c1','d4a'));r=await e(A,()=>push());await e(B,()=>CloudSave.sync());ok(r==='true'&&!await e(A,()=>modal())&&await e(B,()=>day('c1'))==='d4a'&&await lost(A,'c-c1')==='d4b','이 기기가 더 최근: 묻지 않고 올림 · 진 쪽 보관',[r,await e(B,()=>day('c1')),await lost(A,'c-c1')]);
  await w(20);await e(B,()=>mk('c1','d4c'));await e(B,()=>push());down=true;await w(20);await at(A,0);await e(A,()=>mk('c1','d4d'));await e(A,()=>push());down=false;await A.boot();await e(A,()=>CloudSave.sync());await e(B,()=>CloudSave.sync());ok(await e(B,()=>day('c1'))==='d4d','못 올린 채 닫은 쪽이 더 최근: 다시 켜면 올라감',await e(B,()=>day('c1')));
@@ -43,6 +43,15 @@ const [,,root,page,port,wk]=process.argv,fs=require('fs'),http=require('http'),p
  ok(await e(A,()=>day('c1'))===await e(B,()=>day('c1')),'동시에 올려도 결국 둘이 같다',[z,await e(A,()=>day('c1')),await e(B,()=>day('c1'))]);
  // 판타지: 새로 시작(지우고 새로)
  await e(A,()=>mk('fz','f1'));await e(A,()=>push());await e(B,()=>CloudSave.sync());await e(A,()=>{SaveSystem.dropFantasy();mk('fz','f2')});r=await e(A,()=>push());ok(r==='true'&&!await e(A,()=>modal()),'새 판타지는 묻지 않고 올림',r);await e(B,()=>CloudSave.sync());ok(await e(B,()=>day('fz'))==='f2','B도 새 판타지',await e(B,()=>day('fz')));
+ // 예전 진행이 남은 기기를 다시 열었을 때: 여는 순간 새로 찍힌 저장이 다른 기기의 최근 진행을 덮지 않는다 (12-25 제보: 롤드컵 → 퍼스트 스탠드로 돌아감)
+ for(const rev of [1,0]){const v=rev?'번호 있음':'번호 없음',a='w'+rev,q=a+'2';await e(A,a=>mk('fz',a),a);await e(A,()=>push());await e(B,()=>CloudSave.sync());await w(20);
+  const C=await dev('C'+rev,0);await e(C,()=>CloudSave.sync());await e(C,q=>mk('fz',q),q);await at(C,0);await e(C,()=>push());await w(20);
+  if(!rev)await e(A,()=>localStorage.removeItem('lm27.cloudRev'));await A.boot();await e(A,a=>{App.careerActive=true;App.state.fantasy=true;SaveSystem.restart=()=>{};document.dispatchEvent(new Event('pointerdown'));mk('fz',a+'old')},a);await e(A,()=>push());await e(A,()=>CloudSave.sync());
+  await e(C,()=>CloudSave.sync());ok(await e(A,()=>day('fz'))===q&&await e(C,()=>day('fz'))===q,'옛 진행 기기를 다시 열어도 최근 진행이 남는다 ('+v+')',[await e(A,()=>day('fz')),await e(C,()=>day('fz'))]);await C.close();await A.boot();await e(A,()=>CloudSave.sync());await e(B,()=>CloudSave.sync())}
+ // 옛 진행이 계정에 올라가 있어도, 더 앞선 날짜의 이 기기 것은 받기 전에 남겨 둔다
+ await e(B,()=>{Store.del(CloudSave.LOST+'fz');mk('fz','far');const d=Store.get(SaveSystem.FZ);d.date='2031-10-01';SaveSystem.put(SaveSystem.FZ,d)});await e(B,()=>push());await e(A,()=>CloudSave.sync());await w(20);await at(A,0);await e(A,()=>{mk('fz','back');const d=Store.get(SaveSystem.FZ);d.date='2031-03-01';SaveSystem.put(SaveSystem.FZ,d)});await e(A,()=>push());await e(B,()=>CloudSave.sync());
+ ok(await e(B,()=>day('fz'))==='back'&&await lost(B,'fz')==='far','더 앞선 진행은 받기 전에 남겨 둔다',[await e(B,()=>day('fz')),await lost(B,'fz'),await e(B,()=>(Store.get(CloudSave.LOST+'fz')||{}).date)]);
+ await e(A,()=>mk('fz','f2'));await e(A,()=>push());await e(B,()=>CloudSave.sync());
  // 지우기
  await e(A,()=>SaveSystem.removeCareer('c1'));await w(400);await e(B,()=>CloudSave.sync());const l=await e(B,()=>CloudSave.list().then(x=>x.map(s=>s.slot).join()));ok(l==='fz','지운 커리어를 B가 되살리지 않는다',l);
  // 번호가 없던 예전 유저: 같으면 번호만 받고, 이 기기가 더 최근이면 올리고, 계정이 더 최근이면 받는다

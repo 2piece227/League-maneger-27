@@ -466,7 +466,7 @@ export const CloudSave: Dict = {
         const c = (e as { cur?: Cell }).cur, at = (c && c.meta && c.meta.savedAt) || '';
         if (!c) base = 'none';                                              // 다른 기기에서 지운 칸: 새로 올린다
         else if (at && (at === d.savedAt || at === mineTry)) base = c.rev;   // 내가 올렸는데 답을 못 받은 것
-        else if ((!R || !R.rev) && this.owner(k) === me && (d.savedAt || '') > at) base = c.rev;   // 번호가 생기기 전부터 이 계정 것이던 저장: 예전 방식대로 최근 것
+        else if ((!R || !R.rev) && this.owner(k) === me && (d.savedAt || '') > at && this.acted(slot, k) > at) base = c.rev;   // 번호가 생기기 전부터 이 계정 것이던 저장: 예전 방식대로 최근 것
         else if (this.newer(slot, k, c)) { await this.lose(slot, c); base = c.rev; }   // 양쪽 다 진행: 더 최근에 한 쪽을 쓴다
         else { if (!(await this.take(slot, c))) throw e; return false; }
       }
@@ -481,6 +481,8 @@ export const CloudSave: Dict = {
     const me = this.uid(), r = await this.req(`/${this.ns()}/${s.slot}`), rev = r.headers.get('X-Save-Rev') || s.rev, d = await this.unpack(await r.arrayBuffer());
     if (!d || !d.state || !me || me !== this.uid()) return null;
     const want = s.meta && s.meta.k, k = want && this.slotOf(want) === s.slot ? want : s.slot === 'fz' ? SaveSystem.FZ : SaveSystem.ckey(SaveSystem.cid(d.state), 'main');
+    // 이 기기 것이 게임 날짜로 더 앞서 있으면 덮기 전에 남겨 둔다
+    const own = this.local().find((v: Dict) => v.slot === s.slot); if (own && String(own.d.date) > String(d.date)) await this.lose(s.slot, null, own.k);
     // 이 기기의 다른 칸(자동 저장 등)이 시계상 더 늦으면 '이어하기'가 그쪽을 고른다 → 받은 것을 가장 최근으로
     const c = s.slot !== 'fz' && SaveSystem.careers().find((x: Dict) => 'c-' + x.cid === s.slot), top = c && c.last && c.last.k !== k ? c.last.d.savedAt || '' : '';
     if (top && top >= (d.savedAt || '')) d.savedAt = new Date(Date.parse(top) + 1).toISOString();
@@ -490,22 +492,35 @@ export const CloudSave: Dict = {
   },
   // ── 양쪽 진행이 갈렸을 때: 묻지 않고 더 최근에 한 쪽을 쓴다 (3.0.5) ──
   // _act: 이 기기에서 마지막으로 직접 만진 시각. 켜 두기만 한 기기도 화면이 가려질 때 저장 시각이 새로 찍혀서, 저장 시각만 보면 놀고 있던 기기가 이긴다
-  _act: Math.round(performance.timeOrigin + performance.now()), _hold: false, IDLE: 2 * 60 * 1000,
+  //   게임을 막 열었을 때는 0(모름): 계정과 처음 맞춰 볼 때까지 만진 것은 _early에만 적어 둔다.
+  //   (여는 시각을 '만진 시각'으로 쳤더니, 며칠 전 진행이 남은 기기를 여는 것만으로 다른 기기의 최근 진행을 덮었다 — 12-25 제보)
+  _act: 0, _early: 0, _ready: false, _was: {} as Dict, _hold: false, IDLE: 2 * 60 * 1000,
   touch() {
-    if (this._hold) return; const idle = Date.now() - this._act > this.IDLE;
-    if (idle && this._uid) this.back(); else this._act = Date.now();
+    if (this._hold) return; const now = Date.now();
+    if (!this._ready && performance.now() < 60000 && (!$.Cloud.ready || this.ok())) {   // 1분이 지나도 못 맞췄으면 연결 없이 하는 것으로 본다
+      this._early = now; return;
+    }
+    if (this._uid && now - Math.max(this._act, this._seen || 0) > this.IDLE) this.back(); else this._act = now;
   },
+  // 처음 맞추기가 끝났다. 연결이 안 됐으면 그동안 만진 것을 '한 것'으로 친다
+  settle(ok: boolean) { if (this._ready) return; this._ready = true; if (ok) this._seen = Date.now(); else this._act = Math.max(this._act, this._early); },
   // 쉬다가 돌아왔다: 그 사이 다른 기기에서 했는지 먼저 본다. 다 볼 때까지는 '만진 시각'을 그대로 둔다
   back() { if (this._hold) return; this._hold = true; this._seen = Date.now(); this.sync().catch(() => {}).then(() => { this._hold = false; this._act = Date.now(); }); },
+  // 그 칸을 이 기기에서 마지막으로 직접 한 시각. 연 뒤로 만진 적이 없으면 전에 적어 둔 시각 → 게임을 열 때 있던 저장의 시각
+  acted(slot: string, k: string): string {
+    if (this._act && this.live() === slot) return new Date(this._act).toISOString();
+    return (this.rec(slot) || {}).act || (!this._act && this._was[k]) || (SaveSystem.metas()[k] || {}).savedAt || '';
+  },
   newer(slot: string, k: string, c: Cell) {
-    const m = SaveSystem.metas()[k] || {}, R = this.rec(slot) || {}, cAt = (c.meta && c.meta.savedAt) || '', at: string = m.savedAt || '', act: string = this.live() === slot ? new Date(this._act).toISOString() : R.act || at;
+    const cAt = (c.meta && c.meta.savedAt) || '', at: string = (SaveSystem.metas()[k] || {}).savedAt || '', act = this.acted(slot, k);
     return (act < at ? act : at) > cAt;
   },
   // 안 쓰게 된 쪽도 칸마다 하나씩 이 기기에 남겨 둔다 (목록에는 안 나온다 · 되살려 달라는 문의용). c가 있으면 계정 것, 없으면 이 기기 것
+  //   남겨 둔 것이 사흘 안의 것이고 게임 날짜가 더 앞서 있으면 그대로 둔다 (되돌아간 저장이 진짜 진행을 밀어내지 않게)
   LOST: 'lm27.save.x.lost.', _lost: {},
   async lose(slot: string, c: Cell | null, k?: string) {
     if (!BigStore.ok || (c && Date.now() - (this._lost[slot] || 0) < 10 * 60 * 1000)) return;
-    try { const d = c ? await this.unpack(await (await this.req(`/${this.ns()}/${slot}`)).arrayBuffer()) : k && Store.get(k); if (d && d.state) { Store.set(this.LOST + slot, d); if (c) this._lost[slot] = Date.now(); } } catch (e) { console.warn('[cloudsave] 보관', slot, emsg(e)); }
+    try { const d = c ? await this.unpack(await (await this.req(`/${this.ns()}/${slot}`)).arrayBuffer()) : k && Store.get(k); const o = Store.get(this.LOST + slot); if (o && o.state && d && d.state && o.state.seed === d.state.seed && String(o.date) > String(d && d.date) && Date.now() - Date.parse(o.savedAt) < 3 * 864e5) return; if (d && d.state) { Store.set(this.LOST + slot, d); if (c) this._lost[slot] = Date.now(); } } catch (e) { console.warn('[cloudsave] 보관', slot, emsg(e)); }
   },
   // 계정 것을 받아 바꾼다. 하고 있던 판이면 그 저장으로 다시 들어간다
   async take(slot: string, c: Cell) {
@@ -536,7 +551,7 @@ export const CloudSave: Dict = {
       this.state = 'sync';
       const tb = this.tombs()[me] || {};
       for (const s of Object.keys(tb)) { try { await this.req(`/${this.ns()}/${s}`, { method: 'DELETE' }); const u = this.tombs(); delete u[me][s]; this.setTombs(u); } catch (e) {} }
-      let C: any; try { C = (await this.list()).filter((s: any) => !(this.tombs()[me] || {})[s.slot]); } catch (e) { this.state = 'err'; console.warn('[cloudsave] 목록', emsg(e)); return; }
+      let C: any; try { C = (await this.list()).filter((s: any) => !(this.tombs()[me] || {})[s.slot]); } catch (e) { this.state = 'err'; this.settle(false); console.warn('[cloudsave] 목록', emsg(e)); return; }
       // 이 기기의 안 묶인 판타지(비로그인으로 한 것)는 계정에 판타지가 있으면 덮어쓰지 않고 보관해 둔다 (로그아웃하면 다시 나온다)
       if (live !== 'fz' && C.some((s: any) => s.slot === 'fz') && SaveSystem.has(SaveSystem.FZ) && !this.owner(SaveSystem.FZ)) SaveSystem.stash('_');
       const L = this.local(), byL = Object.fromEntries(L.map((x: any) => [x.slot, x])); let got = 0, put = 0;
@@ -570,7 +585,7 @@ export const CloudSave: Dict = {
         if (!c && this.owner(x.k)) continue;   // 계정에 올렸던 것이 계정에 없으면 다른 기기에서 지운 것 — 되살리지 않는다 (이 기기 것은 그대로 둔다)
         if (!c || (x.d.savedAt || '') > cAt) { try { if (await this.up(x.k)) put++; } catch (e) { console.warn('[cloudsave] 올리기', x.slot, emsg(e)); } }
       }
-      this.state = 'ok'; this._uid = me;
+      this.state = 'ok'; this._uid = me; this.settle(true);
       if (got) this.title();
       if (got || put) console.info(`[cloudsave] 계정과 맞춤: 받음 ${got} · 올림 ${put}`);
       if (got) $.UI.toast(`계정에 있던 저장 ${got}개를 불러왔습니다`, 3000);
@@ -589,7 +604,7 @@ export const CloudSave: Dict = {
   // SaveSystem.put 뒤에 불린다
   queue(k: string) {
     const slot = this.slotOf(k); if (!slot) return;
-    const o = this.owner(k); if (o && this.rec(slot, o)) this.setRec(slot, { dirty: k, act: new Date(this._act).toISOString() }, o);   // 연결이 안 돼 못 올려도 '더 진행했다'는 표시는 남긴다
+    const o = this.owner(k); if (o && this.rec(slot, o)) this.setRec(slot, { dirty: k, act: this._act ? new Date(this._act).toISOString() : this.acted(slot, k) }, o);   // 연결이 안 돼 못 올려도 '더 진행했다'는 표시는 남긴다
     if (!this.ok() || !this.mine(k)) return;
     this._pend[slot] = k; clearTimeout(this._timer[slot]);
     this._timer[slot] = setTimeout(() => this.flush(slot), Math.max(3000, (this._last[slot] || 0) + this.GAP - Date.now()));
@@ -615,6 +630,7 @@ export function install2() {
 }
 // js/cloudsave.js 자리
 export function install3() {
+Object.entries(SaveSystem.metas()).forEach(([k, m]) => { CloudSave._was[k] = (m as Dict | null)?.savedAt; });   // 게임을 열 때 있던 저장의 시각
 // 로그인 상태가 바뀌면(로그인 · 게임을 열 때 세션 복구) 계정과 맞춘다
 if (typeof $.Cloud !== 'undefined' && $.Cloud.sub) $.Cloud.sub(() => { const me = CloudSave.uid(); if (me && me !== CloudSave._uid) setTimeout(() => CloudSave.sync(), 300); if (!me) CloudSave._uid = null; });
 // 계정이 바뀌면(로그아웃 · 다른 계정) 그 계정의 저장만 보이게: 게임 중이면 지금 진행을 저장하고 처음 화면으로, 처음 화면이면 목록을 다시 그린다
