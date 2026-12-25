@@ -7,6 +7,7 @@
 .fz-steps { display: flex; gap: 18px; margin: 0 auto; } .fz-steps span { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .fz-steps i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1px solid #ffffff33; font-size: 11px; }
 .fz-steps .on { color: #fff; } .fz-steps .on i { background: #9ae6ff; color: #04121f; border-color: #9ae6ff; } .fz-steps .done i { background: #ffffff22; }
+.fz-top .fz-x { margin-left: auto; }
 .fz-x { font: inherit; font-size: 12px; padding: 5px 14px; background: transparent; color: var(--text); border: 1px solid #ffffff33; border-radius: 6px; cursor: pointer; }
 .fz-body { flex: 1; overflow: auto; padding: 20px 24px; }
 /* 1) 팀 선택 */
@@ -26,7 +27,7 @@
 .fz-th { display: flex; gap: 16px; align-items: center; padding-bottom: 12px; border-bottom: 1px solid #ffffff14; } .fz-th h2 { margin: 2px 0; } .fz-th small { color: var(--c); font-weight: 700; letter-spacing: .1em; } .fz-th p { margin: 0; font-size: 12px; color: var(--muted); } .fz-th p b { color: #9ae6ff; }
 .fz-detail h4 { margin: 6px 0 0; font-size: 13px; } .fz-detail h4 small { color: var(--muted); font-weight: 400; }
 .fz-leave { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; overflow: auto; max-height: 46vh; }
-.fz-leave div { display: grid; grid-template-columns: 34px 1fr 26px 14px 20px 44px; align-items: center; gap: 6px; font-size: 12px; padding: 4px 6px; background: #ffffff08; border-radius: 5px; }
+.fz-leave div { display: grid; grid-template-columns: 34px 1fr 26px 14px auto; align-items: center; gap: 6px; font-size: 12px; padding: 4px 6px; background: #ffffff08; border-radius: 5px; }
 .fz-leave .fz-r { font-size: 10px; color: var(--muted); } .fz-leave em { font-style: normal; font-family: var(--f-ui); color: var(--muted); } .fz-leave i { font-style: normal; color: var(--muted); } .fz-leave small { color: var(--muted); }
 .fz-leave .team-logo img, .fz-leave .team-badge { width: 18px; height: 18px; }
 .fz-go { font: inherit; font-weight: 700; font-size: 15px; margin-top: auto; padding: 12px; border: 0; border-radius: 8px; cursor: pointer; color: #04121f; background: linear-gradient(90deg, #9ae6ff, #33bfff); box-shadow: 0 6px 20px #33bfff44; }
@@ -49,7 +50,7 @@
 .fz-sum { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 12px; align-items: center; padding: 16px 18px; border-radius: 12px; background: linear-gradient(90deg, #9ae6ff14, #8a4dff14); border: 1px solid #9ae6ff44; animation: pkIn .6s ease-out; }
 .fz-sum > div { display: flex; flex-direction: column; } .fz-sum small { color: var(--muted); font-size: 11px; } .fz-sum b { font-family: var(--f-ui); font-size: 22px; } .fz-sum em { font-style: normal; color: var(--muted); font-size: 12px; }
 .fz-sum .fz-go { margin: 0; padding: 12px 26px; }
-@media (max-width: 900px) { .fz-sum { grid-template-columns: 1fr 1fr; } .fz-leave { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .fz-sum { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .fz-sum .fz-name, .fz-sum .fz-go { grid-column: 1 / -1; } .fz-sum .fz-name input { width: 100%; box-sizing: border-box; } .fz-sum b { font-size: 18px; } .fz-slots .fz-sep { display: none; } .fz-leave { grid-template-columns: 1fr; } }
 .main-menu [data-action="fantasy"] b small { font-size: 11px; font-weight: 400; opacity: .7; }
 
 /* ---------- 판타지 본편: 내 카드 ---------- */
@@ -69,7 +70,7 @@
 .fc-detail { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; } .fc-detail h3 { margin: 0 0 6px; } .fc-detail p { margin: 0 0 10px; color: var(--muted); }
 .fc-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; } .fc-acts button { font: inherit; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer; }
 .fc-acts .btn-primary { background: var(--gold); color: #1a1205; border-color: var(--gold); }
-.fz-fa { padding: 1px 6px; border-radius: 3px; background: #ffffff14; color: var(--muted); font-weight: 700; }
+.fz-fa { padding: 1px 6px; border-radius: 3px; background: #ffffff14; color: var(--muted); font-weight: 700; white-space: nowrap; }
 .fz-slot.fz-staff3 { flex-direction: row !important; align-items: center; gap: 4px; width: auto !important; min-width: 0; } .fz-staff3 .pk-card.xs { margin: -46px -31px; }
 
 /* ---------- 강화 (+1~+10) ---------- */

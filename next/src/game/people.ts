@@ -750,6 +750,7 @@ export const Meet: Dict = {
   clear(pid: any) { const e = Rel.log(pid).find((x: any) => /트레이드설/.test(x.why || '')); if (e) (this.st().cleared ||= {})[pid + e.d] = 1; },
 
   open(pid: string) {
+    if ($.App.state.unemployed) { $.UI.toast('무직 상태에서는 선수와 면담할 수 없습니다.', 3000); return; }
     const hit = $.Player.find(pid); if (!hit) return;
     const p = hit.p, wait = this.left(pid);
     if (wait) { $.UI.toast(`${p.name} 선수와는 최근에 면담했습니다. ${wait}일 뒤에 다시 할 수 있어요.`, 3000); return; }

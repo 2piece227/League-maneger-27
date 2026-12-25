@@ -948,7 +948,7 @@ export const Player: Dict = {
     if (d < 0) return ['계약 만료 (FA)', 'fa'];
     if (d <= 60) return [`D-${d} · 만료 임박`, 'soon'];
     if (d <= 365) return ['1년 이내 만료', 'mid'];
-    return ['장기 계약', 'ok'];
+    return [d <= 700 ? '1년 이상 남음' : '장기 계약', 'ok'];
   },
 
   // ---------- 프로필 창 ----------

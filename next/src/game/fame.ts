@@ -72,7 +72,7 @@ export const Fame: Dict = {
   title(p: Player) { return this.icon(p) ? '종목 스타' : this.TITLES.find(([n]: any) => this.player(p) >= n)[1]; },
   // 프로필 등에 붙이는 표기: "100 · 세계적인 선수 (프랜차이즈 +13)"
   // [평판, 한 팀에 오래 있었으면 그 햇수]
-  label(p: Player) { const f = this.franchise(p); return [`${this.player(p)} · ${this.title(p)}`, f >= 9 ? `· ${Math.round(f / 3)}년째 한 팀` : '']; },
+  label(p: Player) { const j = this.franchise(p) >= 9 && this.joined(p); return [`${this.player(p)} · ${this.title(p)}`, j ? `· ${Math.floor($.Fmt.daysBetween(j, $.Clock.today()) / 365) + 1}년째 한 팀` : '']; },
 
   // ---------- 연봉 ----------
   // 실력 연봉(억): OVR 99 = 20억, OVR 1당 약 10%, 최저 6천만 원

@@ -110,6 +110,7 @@ body > footer.legal { display: none !important; }
   color: #04121f;
   border: 0;
 }
+a.btn-primary, a.btn-ghost { text-decoration: none; text-align: center; }
 .btn-primary:hover { filter: brightness(1.08); }
 .btn-primary:disabled { opacity: .4; cursor: not-allowed; filter: none; }
 .btn-ghost {

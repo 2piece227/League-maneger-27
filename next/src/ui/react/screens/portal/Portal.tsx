@@ -64,7 +64,7 @@ function MessageList({ portal, redraw }: { portal: Game; redraw: () => void }) {
             <span className="msg-meta">{m.priority === 'urgent' && <i className="flag">!</i>}<time>{m.time}</time></span>
           </button>
         ))}
-      </Fragment>) : <p className="msg-empty">해당하는 메시지가 없습니다.</p>}
+      </Fragment>) : <p className="msg-empty">{portal.data.messages.length ? '해당하는 메시지가 없습니다.' : '아직 받은 메시지가 없습니다.'}</p>}
     </div>
   </>;
 }

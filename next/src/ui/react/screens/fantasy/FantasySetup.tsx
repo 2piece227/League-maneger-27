@@ -21,9 +21,9 @@ function PickTeam({ fz }: { fz: Game }) {
   return (
     <div className="fz-pick"><div className="fz-left">
       <div className="fz-lgs">{fz.LGS.map((l: string) => <button key={l} data-lg={l} className={l === S.lg ? 'on' : ''} onClick={() => set({ lg: l, team: null })}><LeagueLogo league={l} /><span>{l}</span><small>{'난이도 ' + fz.diff(l)[0]}</small></button>)}</div>
-      <div className="fz-teams">{teams.map(x => <button key={x.id} data-team={x.id} className={x.id === S.team ? 'on' : ''} style={color(x)} onClick={() => set({ team: x.id })}><TeamLogo team={x} size="fz-tlogo" /><b>{x.short}</b><small>{x.name}</small></button>)}</div>
+      <div className="fz-teams">{teams.map(x => <button key={x.id} data-team={x.id} className={x.id === S.team ? 'on' : ''} style={color(x)} onClick={() => { set({ team: x.id }); if (innerWidth <= 900) setTimeout(() => document.querySelector('.fz-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }}><TeamLogo team={x} size="fz-tlogo" /><b>{x.short}</b><small>{x.name}</small></button>)}</div>
     </div>
-      <div className="fz-detail">{t ? <TeamDetail fz={fz} t={t} /> : <div className="fz-empty"><b>어느 팀으로 다시 시작할까요?</b><p>고른 팀의 선수와 코칭스태프는 <b>전원 FA가 됩니다.</b><br />팀 이름 · 로고 · 리그 자리만 남고, 카드로 새 로스터를 꾸립니다.<br /><br />내 카드는 실제 선수와 별개인 <b>클론</b>이라, FA가 된 Faker가 다른 팀과 계약하면 내 Faker 카드와 맞붙을 수도 있습니다.</p></div>}</div></div>
+      <div className="fz-detail">{t ? <TeamDetail fz={fz} t={t} /> : <div className="fz-empty"><b>어느 팀으로 시작할까요?</b><p>고른 팀의 선수와 코칭스태프는 <b>전원 FA가 됩니다.</b><br />팀 이름 · 로고 · 리그 자리만 남고, 카드로 새 로스터를 꾸립니다.<br /><br />내 카드는 실제 선수와 별개인 <b>클론</b>이라, FA가 된 Faker가 다른 팀과 계약하면 내 Faker 카드와 맞붙을 수도 있습니다.</p></div>}</div></div>
   );
 }
 

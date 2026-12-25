@@ -331,7 +331,7 @@ export const Deal: Dict = {
     if (typeof $.Coach !== 'undefined' && $.Coach.has && $.Coach.has(t, 'network')) a *= .95;                           // 인맥왕 코치
     if (mode === 'renew') {
       a *= 1 - w.loyal * .15 - (typeof $.Fame !== 'undefined' ? $.Fame.franchise(p) : 0) * .01;                       // 재계약 의리 할인 + 프랜차이즈
-      if (P0 && P0.tag === 'oneclub' && P0.club === t.id) a *= P0.cut;
+      if (P0 && P0.tag === 'oneclub' && P0.club === t.id) { a *= P0.cut; if (cur && (p.ovr || 0) >= 90) a = Math.max(a, cur.salary * .8); }   // 원클럽맨 할인이 겹쳐 최고 선수가 지금 연봉의 절반만 부르던 것: 80%까지만 깎아 준다
       else if (cur && (p.age || 22) < 28) a = Math.max(a, cur.salary * 1.05);                                     // 젊은 선수는 연봉 삭감을 받지 않는다
     } else if (p._o && p._o.team === t.id) a *= 1 - w.loyal * .2;                                                // FA로 나왔다가 원 소속팀으로
     if (typeof $.Awards !== 'undefined' && $.Awards.best(p)) a *= 1 + $.Awards.bump(p);
