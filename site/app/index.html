@@ -38,9 +38,9 @@ ol { margin: 0; padding-left: 22px; } ol li { padding: 4px 0; } ol li::marker { 
 .note { margin: 14px 0 0; color: var(--dim); font-size: 14px; }
 table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 12px; overflow: hidden; }
 th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--line); font-size: 15px; } tr:last-child > * { border-bottom: 0; }
-thead th { color: var(--dim); font-size: 13px; font-weight: 500; } tbody th { font-weight: 500; } td { width: 26%; } .no { color: var(--dim); }
+thead th { color: var(--dim); font-size: 13px; font-weight: 500; } tbody th { font-weight: 500; } td { width: 26%; } .o, .x { font-size: 18px; font-weight: 700; line-height: 1; } .o { color: #3ddc84; } .x { color: #ff6b6b; }
 footer { border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--dim); font-size: 13px; } footer p { margin: 0 0 6px; }
-@media (max-width: 700px) { .top { grid-template-columns: 1fr; padding: 28px 0 40px; } .qr { display: none; } .dl { display: flex; } th, td { padding: 11px 12px; font-size: 14px; } }
+@media (max-width: 700px) { .top { grid-template-columns: 1fr; padding: 28px 0 40px; } .qr { display: none; } .dl { display: flex; } th, td { padding: 11px 12px; font-size: 14px; } .o, .x { font-size: 17px; } }
 </style>
 </head>
 <body>
@@ -75,10 +75,10 @@ footer { border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--d
     <table>
       <thead><tr><th scope="col"></th><th scope="col">앱</th><th scope="col">웹</th></tr></thead>
       <tbody>
-        <tr><th scope="row">커리어 · 레거시 모드</th><td>됨</td><td>됨</td></tr>
-        <tr><th scope="row">판타지 모드 · 온라인 대련 · 랭킹</th><td class="no">안 됨</td><td>됨</td></tr>
-        <tr><th scope="row">인터넷 없이 플레이</th><td>됨</td><td class="no">안 됨</td></tr>
-        <tr><th scope="row">로그인 · 계정 세이브</th><td class="no">안 됨</td><td>됨</td></tr>
+        <tr><th scope="row">커리어 · 레거시 모드</th><td class="o"><span role="img" aria-label="됨">✓</span></td><td class="o"><span role="img" aria-label="됨">✓</span></td></tr>
+        <tr><th scope="row">판타지 모드 · 온라인 대련 · 랭킹</th><td class="x"><span role="img" aria-label="안 됨">✕</span></td><td class="o"><span role="img" aria-label="됨">✓</span></td></tr>
+        <tr><th scope="row">인터넷 없이 플레이</th><td class="o"><span role="img" aria-label="됨">✓</span></td><td class="x"><span role="img" aria-label="안 됨">✕</span></td></tr>
+        <tr><th scope="row">로그인 · 계정 세이브</th><td class="x"><span role="img" aria-label="안 됨">✕</span></td><td class="o"><span role="img" aria-label="됨">✓</span></td></tr>
         <tr><th scope="row">세이브 위치</th><td>기기 안</td><td>브라우저 · 계정</td></tr>
       </tbody>
     </table>
