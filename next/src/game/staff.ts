@@ -66,6 +66,7 @@ export const StaffC: Dict = {
   },
   daily(today: string) {
     const s = this.st(), t = this.my(); if (!t || $.App.state.unemployed) return;
+    if (s.cands.length && s.ad && s.ad.done && $.Fmt.daysBetween(s.ad.ready, today) > 30) s.cands = [];   // 지원자는 한 달 뒤 다른 자리를 찾아 떠난다 (몇 해 전 지원자가 그대로 남아 있던 것)
     // 채용 공고 → 지원자
     if (s.ad && !s.ad.done && today >= s.ad.ready) {
       const f = s.ad.focus, q = 9 + $.Fame.team(t) * .06, n = 3 + Math.floor(this.r(today + 'n') * 3);
@@ -73,7 +74,7 @@ export const StaffC: Dict = {
       s.cands = [...fa, ...Array.from({ length: Math.max(1, n - fa.length) }, (_: any, i) => this.gen(f, q + (this.r(today + i) - .4) * 4, today + ':' + i))];
       s.cands.forEach((c: any) => { c.ask = this.salaryFor(c.stats, t); });
       s.ad.done = true;
-      $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `코치 지원자 ${s.cands.length}명`, priority: 'todo', link: 'club-staff', body: `채용 공고에 ${s.cands.length}명이 지원했습니다. 코칭스태프 화면에서 확인하고 계약할 수 있습니다.` });
+      $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `코치 지원자 ${s.cands.length}명`, priority: 'todo', link: 'club-staff', body: `채용 공고에 ${s.cands.length}명이 지원했습니다. 코칭스태프 화면에서 확인하고 한 달 안에 계약할 수 있습니다.` });
     }
     // 재계약: 만료 60일 전
     (t.staff || []).forEach((p: Player) => {
@@ -92,6 +93,8 @@ export const StaffC: Dict = {
   },
   hire(i: number) {
     const s = this.st(), t = this.my(), c = s.cands[i]; if (!c) return;
+    const at = $.App.db.teams.find((x) => (x.staff || []).some((y: Player) => y.id === c.id));   // 지원한 뒤에 다른 팀(또는 우리 팀)과 먼저 계약한 FA 코치: 그대로 계약하면 두 팀에 동시에 있게 됐다
+    if (at) { s.cands.splice(i, 1); $.UI.toast(`${c.name} 코치는 그사이 ${$.Sim.josa(at.short, '과', '와')} 계약했습니다.`, 3500); $.Router.go('club-staff'); return; }
     if ((t.staff || []).length >= this.MAX) { $.UI.toast(`코칭스태프는 ${this.MAX}명까지입니다. 먼저 한 명을 내보내세요.`, 3500); return; }
     openCoachTerms({ name: c.name, kind: c.kind, ask: c.ask, note: '스태프 인건비는 구단 지출(재정)에 들어갑니다.', pre: 'sx' }, (y: number) => {
       s.stats[c.id] = c.stats; this.move(c, null, t.id, { salary: c.ask, end: $.Contract.addYears($.Contract.seasonEnd(t), y), years: y });

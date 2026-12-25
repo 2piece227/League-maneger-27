@@ -311,18 +311,19 @@ export const Board: Dict = {
     if (c && !c.met) this.meet();
     // 재계약: 만료 60일 전부터. 신뢰가 높으면 이사회가 먼저 제안, 애매하면 시즌을 보고 결정, 낮으면 재계약 없음. 그동안 다른 팀 제안이 올 수 있다
     if (c && c.to) {
+      // 재계약하면 만료일이 바로 뒤로 밀리므로 표시는 그때만 쓴다 (예전: 한 번 재계약하면 표시가 계속 남아, 그다음 만료 때는 회의도 만료 처리도 없이 계약이 끝난 채로 이어졌다)
+      if (c.renewed) { c.renewed = false; if (c.to <= today) c.to = `${+today.slice(0, 4) + (today.slice(5) >= '10-01' ? 1 : 0)}-11-30`; }   // 이미 만료일이 지난 저장: 다음 11월 30일까지로 맞춘다
       const left = $.Fmt.daysBetween(today, c.to), r = $.World.rel().board;
-      if (left <= 60 && left > 0 && !c.renewed && !c.leaving) {
+      if (left <= 60 && left > 0 && !c.leaving) {
         // 재계약 회의: 만료 30일 전 필수, 결렬되면 5일 전에 한 번 더 (시즌 목표 · 영입 예산 · 기간을 함께 정한다)
         const yrs = r >= 85 ? 3 : r >= 65 ? 2 : 1, broke = (c.renewBroke || {})[c.to] || 0;
         if (left <= 30 && !BoardMeet.pending() && $.Engine.once('mgrRenew30:' + c.to)) Board.meetRenew(yrs);
         else if (left <= 5 && broke === 1 && !BoardMeet.pending() && $.Engine.once('mgrRenew5:' + c.to)) Board.meetRenew(yrs, true);
-        if (left <= 45 && !c.renewed) this.offersIn(today);
+        if (left <= 45) this.offersIn(today);
       }
       if (today >= c.to && $.Engine.once('mgrEnd:' + c.to)) {
-        if (c.renewed) { /* 이미 재계약 */ }
-        else if (c.leaving || r < 50) { this.fire(today, c.leaving ? `감독님 계약이 ${$.Fmt.dayLabel(c.to)}에 끝났습니다. 재계약 대신 새 도전을 택하셨습니다.` : `계약이 ${$.Fmt.dayLabel(c.to)}에 끝났습니다. 이사회는 재계약하지 않기로 했습니다.`, true); return; }
-        else { $.App.state.mgrContract = { team: t.id, from: today, to: $.Store.addDays(c.to, 365), met: today, budget: c.budget }; $.Inbox.push({ from: board, subject: '감독 1년 재계약', body: `이사회가 감독님과 1년 재계약을 결정했습니다. 다음 시즌 결과가 중요합니다. 새 계약은 ${$.Fmt.dayLabel($.App.state.mgrContract.to)}까지입니다.` }); }
+        if (c.leaving || r < 50) { this.fire(today, c.leaving ? `감독님 계약이 ${$.Fmt.dayLabel(c.to)}에 끝났습니다. 재계약 대신 새 도전을 택하셨습니다.` : `계약이 ${$.Fmt.dayLabel(c.to)}에 끝났습니다. 이사회는 재계약하지 않기로 했습니다.`, true); return; }
+        else { $.App.state.mgrContract = { ...c, from: today, to: `${+c.to.slice(0, 4) + 1}-11-30`, years: 1, met: today }; $.Inbox.push({ from: board, subject: '감독 1년 재계약', body: `이사회가 감독님과 1년 재계약을 결정했습니다. 다음 시즌 결과가 중요합니다. 새 계약은 ${$.Fmt.dayLabel($.App.state.mgrContract.to)}까지입니다.` }); }
       }
     }
     // 스토브리그 시작: 영입 예산 새로
@@ -338,7 +339,7 @@ export const Board: Dict = {
     const r = $.World.rel().board;
     if (r <= 12 && n >= 6) { this.fire(today, `${cur.name} ${rank}위. 구단이 기대한 성적(${exp}위${exp > 1 ? ' 안' : ''})과 너무 멉니다. 이사회는 오늘부로 감독님과의 계약을 해지하기로 했습니다.`); return; }
     if (r <= 25 && $.Engine.once('boardWarn:' + today.slice(0, 7))) $.Inbox.push({ from: board, subject: '이사회 경고', priority: 'urgent', body: `지금 성적(${rank}위)으로는 이사회의 인내심이 오래가지 않습니다. 반등이 필요합니다.` });
-    if (r >= 85 && $.Engine.once('earlyExt:' + $.Schedule.season())) $.Inbox.push({ from: board, subject: '조기 재계약 제안', priority: 'todo',
+    if (r >= 85 && !(c && c.leaving) && $.Engine.once('earlyExt:' + $.Schedule.season())) $.Inbox.push({ from: board, subject: '조기 재계약 제안', priority: 'todo',
       body: `이사회가 감독님의 성과에 매우 만족하고 있습니다. 계약 기간이 남아 있지만, 지금 2년 연장 계약을 맺고 싶어 합니다.`,
       choices: [{ label: '연장 계약에 서명한다', act: 'mgrExtend', fx: { board: 3 }, reply: '연장 계약을 맺었습니다.' }, { label: '시즌이 끝나고 이야기하자고 한다', fx: { board: -2 }, reply: '이사회가 조금 아쉬워합니다.' }] });
   },
@@ -550,9 +551,9 @@ export const BoardMeet: Dict = {
     D.log.push({ who: 'm', text: o.label });
     const res = o.fn() || {};
     D.mood += res.mood || 0; if (!res.stay) D.agreed[this.item()] = 1;
-    D.busy = true; this.paint();
+    D.busy = true; this._wait = D; this.paint();
     setTimeout(() => {
-      D.busy = false; D.log.push({ who: 'b', text: res.reply, mood: res.mood || 0 });
+      D.busy = false; this._wait = null; D.log.push({ who: 'b', text: res.reply, mood: res.mood || 0 });
       if (res.leave) { this.leave(); return; }
       if (res.broke) { this.breakoff(); return; }
       if (!res.stay) { D.step++; this.say(); }
@@ -629,8 +630,10 @@ export const BoardMeet: Dict = {
   // 조율까지 반영한 예산: 연봉 · 영입 · 합계 · 옮긴 금액
   budgets(t: Team) { const d = this.st().deal, shift = this.shift(t), lim = this.baseLim(t) * (d.wageMul || 1); return { wage: lim + shift, transfer: d.transfer - shift, total: lim + d.transfer, shift }; },
   // 예전 방식(연봉 → 영입을 따로 논의)으로 열린 채 저장된 회의를 지금 안건으로 바꾼다
+  _wait: null,
   fix() {
-    const D = this.st(), i = D && !D.done ? D.agenda.indexOf('wage') : -1; if (i < 0) return;
+    const D = this.st(); if (D && D.busy && this._wait !== D) D.busy = false;   // 대답을 기다리는 사이에 저장된 회의: 불러오면 답이 영영 오지 않아 회의가 멈췄다
+    const i = D && !D.done ? D.agenda.indexOf('wage') : -1; if (i < 0) return;
     const now = D.step === i || D.step === i + 1; D.agenda.splice(i, 2, 'budget'); if (D.step > i) D.step--;
     if (D.step > i) D.agreed.budget = 1;
     if (now) this.say();

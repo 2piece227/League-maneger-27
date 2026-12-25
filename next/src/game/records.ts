@@ -55,7 +55,7 @@ export const Awards: Dict = {
 
   // ---------- 수상 경력 ----------
   // 수상 기록에 그때 소속팀 (옛 ppcareer, 영입 모듈이 있으면)
-  give(pid: string, Y: string, k: string, label: string) { this.giveBase(pid, Y, k, label); if (!flags.recruit) return; const h = (this.st().hon[pid] || []).find((x: any) => x.label === label); const f = $.Player.find(pid); if (h && !h.team && f && f.t) h.team = f.t.id; },
+  give(pid: string, Y: string, k: string, label: string) { this.giveBase(pid, Y, k, label); if (!flags.recruit) return; const h = (this.st().hon[pid] || []).find((x: any) => x.label === label); const f = $.Player.find(pid); if (h && !h.team && f && f.t) h.team = (['mvp', 'roty'].includes(k) && this.teamOf(pid, Y) || f.t).id; },   // 연말 시상은 그 시즌에 뛴 팀으로
   giveBase(pid: string, Y: string, k: string, label: string) { const L = (this.st().hon[pid] ||= []); if (!L.some((h: any) => h.label === label)) L.push({ y: +Y, k, label }); },
   of(pid: string) { return (this.st().hon[pid] || []).slice().sort((a: any, b: any) => b.y - a.y); },
   // 에이전트가 근거로 삼는 최근 2년 수상 (연봉 요구 배수)
@@ -162,7 +162,7 @@ export const Awards: Dict = {
     if (roty) $.Market.post(`[LCK 어워드] ${Y} 신인상 ${pn(roty)}`, `${Y} LCK 신인상은 ${nm(roty)}에게 돌아갔습니다. ${this.why(roty, Y)}`, roty, 0, { aw: { k: 'roty', y: +Y, ids: [roty], tm: [tmOf(roty)] } });
     $.Market.post(`[LCK 어워드] ${Y} 올해의 선수 ${pn(poy)}`, body, poy, 0, { aw: { k: 'poy', y: +Y, ids: [poy], tm: [tmOf(poy)] } });
     if ($.App.state.unemployed) return;
-    const mine = [[poy, '올해의 선수'], [roty, '신인상']].filter(([id]) => id && h(id) && h(id)!.t.id === $.App.state.teamId);
+    const mine = [[poy, '올해의 선수'], [roty, '신인상']].filter(([id]) => id && h(id) && tmOf(id) === $.App.state.teamId);   // 그 시즌 우리 팀에서 받은 상만 (12월에 막 영입한 선수의 상을 우리 팀 수상으로 축하하던 것)
     mine.forEach(([id]) => $.World.apply({ morale: 3 }, { pid: id, player: h(id)!.p.name }));
     if (myCoach) $.World.apply({ rep: 5, board: 3, media: 3 }, { rep: `${Y} LCK 올해의 감독상` });
     if (mine.length || myCoach) $.Inbox.push({ from: { name: 'LCK 운영사무국', role: 'media' }, subject: `${Y} LCK 어워드 — 우리 팀 수상`, priority: 'todo', link: 'portal-news',
