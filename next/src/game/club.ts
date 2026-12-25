@@ -886,7 +886,7 @@ $.Engine.ACTS.mgrLeave = () => { const c = Board.contract(); c.leaving = true; }
   const sw = $.Engine.switchTeam.bind($.Engine); $.Engine.switchTeam = (t: any) => {
     const un = $.App.state.unemployed; $.App.state.unemployed = null; sw(t);
     // 무직이었으면 옛 구단 재임 기간은 해임일까지. 상단 배지·포털도 새 팀으로
-    if (un) { const j = ($.App.state.jobs || []).at(-1); if (j && j.team === un.from) j.until = un.since; }
+    if (un) { const j = ($.App.state.jobs || []).at(-1); if (j && j.team === un.from) { j.until = un.since; j.next = $.Clock.today(); } }
     if (typeof $.Portal !== 'undefined') $.Portal.setTeam($.Roster.team()); $.App.state.mgrContract = { team: t.id, from: $.Clock.today(), to: `${$.Clock.year($.Clock.today()) + 2}-11-30`, met: false }; Board.meet(); };   // 새 팀: 이사회 첫 미팅
 })();
 $.Engine.on((today: string) => { if ($.App.state.teamId && $.Results.list) Board.monthly(today); });

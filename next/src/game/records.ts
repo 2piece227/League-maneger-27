@@ -356,20 +356,22 @@ document.addEventListener('DOMContentLoaded', () => {
   setInterval(() => { if ($.App.state && $.App.state.aw && $.App.state.aw.cele && $.App.state.aw.cele.length) Awards.flush(); }, 2000);
 });
 }
+// 감독이 맡았던 팀 전부 (지금 팀 + 옛 팀): 이 팀들의 경기 기록은 줄이지 않는다 (이직하면 옛 팀에서 치른 경기의 세트 기록이 지워지던 것)
+const managed = () => new Set<string | null | undefined>([$.App.state.teamId, ...(($.App.state.jobs || []) as { team: string }[]).map((j) => j.team)]);
 // js/pstats.js 자리
 export function install2() {
 $.Views['match-stats'] = (el: HTMLElement) => PStats.view(el);
 $.Engine.on(() => {
   const Y = $.Schedule.season && $.Schedule.season(); if (!Y || ($.App.state.pruned || 0) >= Y - 1) return;
-  const my = $.App.state.teamId, S = $.App.state.season || {};
-  ($.Schedule.all || []).forEach((m) => { if (m.year >= Y || m.t1 === my || m.t2 === my) return; const r = S[m.id]; if (r && r.games) r.games.forEach((g: any) => { delete g.s; delete g.picks; delete g.pp; }); });
+  const S = $.App.state.season || {}, my = managed();
+  ($.Schedule.all || []).forEach((m) => { if (m.year >= Y || my.has(m.t1) || my.has(m.t2)) return; const r = S[m.id]; if (r && r.games) r.games.forEach((g: any) => { delete g.s; delete g.picks; delete g.pp; }); });
   $.App.state.pruned = Y - 1;
 });
 // 2시즌 전보다 오래된 다른 팀 경기는 시리즈 점수만 남긴다 (세트 상세 삭제). 저장 공간: 시즌이 쌓이면 브라우저 한도(약 5MB)를 넘어 저장이 실패했다 — 베타 제보
 $.Engine.on(() => {
   const Y = $.Schedule.season && $.Schedule.season(); if (!Y || ($.App.state.pruned2 || 0) >= Y - 2) return;
-  const my = $.App.state.teamId, S = $.App.state.season || {};
-  ($.Schedule.all || []).forEach((m) => { if (m.year >= Y - 1 || m.t1 === my || m.t2 === my) return; const r = S[m.id]; if (r && r.games) delete (r as Dict).games; });
+  const S = $.App.state.season || {}, my = managed();
+  ($.Schedule.all || []).forEach((m) => { if (m.year >= Y - 1 || my.has(m.t1) || my.has(m.t2)) return; const r = S[m.id]; if (r && r.games) delete (r as Dict).games; });
   $.App.state.pruned2 = Y - 2;
 });
 

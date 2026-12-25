@@ -825,7 +825,7 @@ export const Career: Dict = {
   tenures() {
     const m = this.m(), start = m.createdAt ? m.createdAt.slice(0, 10) : $.Clock.START, out: any[] = [];
     let from = start;
-    ($.App.state.jobs || []).forEach((j: any) => { out.push({ team: j.team, from, to: j.until }); from = j.until; });
+    ($.App.state.jobs || []).forEach((j: any) => { out.push({ team: j.team, from, to: j.until }); from = j.next || j.until; });   // next: 다음 팀에 부임한 날 (무직이던 동안 그 팀이 치른 경기까지 내 기록이 되던 것)
     const un = $.App.state.unemployed;   // 무직이면 마지막 팀은 떠난 날까지 (예전에는 쉬는 동안 전 소속팀이 거둔 성적 · 우승도 내 기록이 됐다)
     out.push({ team: $.App.state.teamId, from, to: un ? un.since : null });
     return out;

@@ -190,7 +190,7 @@ export const Chal: Dict = {
       ['i_apps', 'intl', '국제대회 단골', '국제 대회 출전', N(1, 3, 5, 8, 12, 18, 25), (c: any) => c.intlApps],
       ['i_wins', 'intl', '세계를 상대로', '국제 대회 시리즈 승리', N(3, 10, 25, 50, 100, 175, 250), (c: any) => c.ser.filter((x: any) => x.intl && x.win).length],
       ['rival', 'intl', '숙명의 지역 대결', '국제 대회에서 라이벌 리그(LCK ↔ LPL) 팀 상대 시리즈 승리', N(1, 5, 10, 20, 35, 50, 80), (c: any) => c.ser.filter((x: any) => x.intl && x.win && x.oppLg === (x.myLg === 'LCK' ? 'LPL' : 'LCK')).length],
-      ['regions', 'intl', '세계 일주', '국제 대회에서 이겨 본 지역 수', N(1, 2, 3, 4, 5, 6, 7), (c: any) => new Set(c.ser.filter((x: any) => x.intl && x.win && x.oppLg).map((x: any) => x.oppLg)).size],
+      ['regions', 'intl', '세계 일주', '국제 대회에서 이겨 본 지역 수 (LCK · LPL · LEC · LCS)', N(1, _, 2, 3, 4, _, _), (c: any) => new Set(c.ser.filter((x: any) => x.intl && x.win && x.oppLg).map((x: any) => x.oppLg)).size],
       ['ewc', 'intl', '사막의 왕', 'EWC 우승', N(1, 2, 3, 4, 5, 7, 10), (c: any) => c.titles.filter((t: any) => t.kind === 'ewc').length],
       ['fs', 'intl', '첫 번째 깃발', '퍼스트 스탠드 우승', N(1, 2, 3, 4, 5, 7, 10), (c: any) => c.titles.filter((t: any) => t.kind === 'fs').length],
       // ⚔️ 경기력
@@ -229,8 +229,8 @@ export const Chal: Dict = {
       ['deja', 'scene', '데자뷔', '같은 대회 결승에서 같은 상대를 2년 연속 꺾기', N(_, _, _, _, 1, 2, 3), (c: any) => c.deja],
       ['rivals', 'scene', '숙명의 라이벌', '같은 팀과 결승에서 만난 횟수 (최다)', N(_, 2, 3, 4, 5, 7, 10), (c: any) => Math.max(0, ...(Object.values(c.finals.reduce((o: any, x: any) => (o[x.opp] = (o[x.opp] || 0) + 1, o), {})) as any))],
       ['lm27', 'scene', 'LM 27', '2027년에 우승', N(_, _, _, 1, _, _, _), (c: any) => c.titles.some((t: any) => +t.e.year === 2027) ? 1 : 0],
-      ['xmas', 'scene', '크리스마스 출근', '12월 25일에 공식 경기', N(_, _, 1, _, _, _, _), (c: any) => c.ser.some((x: any) => x.day.slice(5) === '12-25') ? 1 : 0],
-      ['newyear', 'scene', '새해 첫 승', '1월 1일 공식 경기 승리', N(_, _, 1, _, _, _, _), (c: any) => c.ser.some((x: any) => x.win && x.day.slice(5) === '01-01') ? 1 : 0],
+      ['xmas', 'scene', '크리스마스 출근', '12월 25일에 경기하기 (스크림 포함)', N(_, _, 1, _, _, _, _), (c: any) => c.ser.some((x: any) => x.day.slice(5) === '12-25') || c.scrims.some((s: Dict) => s.on.slice(5) === '12-25') ? 1 : 0],
+      ['newyear', 'scene', '새해 첫 승', '1월 1일 경기에서 승리 (스크림 포함)', N(_, _, 1, _, _, _, _), (c: any) => c.ser.some((x: any) => x.win && x.day.slice(5) === '01-01') || c.scrims.some((s: Dict) => s.on.slice(5) === '01-01' && +s.result.split(':')[0] > +s.result.split(':')[1]) ? 1 : 0],
     ].filter(([id]) => !(legacyYear() && (id === 'ewc' || id === 'fs'))).map(([id, cat, name, desc, th, f, title]) => ({ id, cat, name, desc, th, f, title }));   // 레거시: 그때 없던 대회의 업적은 뺀다
   },
 
@@ -244,7 +244,7 @@ export const Chal: Dict = {
     }).sort((x: any, y: any) => x.m.kst.localeCompare(y.m.kst));
     const titles = S.titles.map((t: any) => ({ ...t, lg: lg(t.team) }));
     const finals = ser.filter((x: any) => x.final);
-    const c: Dict = { S, ser, titles, finals };
+    const c: Dict = { S, ser, titles, finals, scrims: ($.App.state.scrims || []).filter((s: Dict) => s.result && s.on) };   // 겨울(12월 말 ~ 1월 초)에는 공식 경기가 없어 스크림도 센다 (예전에는 이룰 수 없는 업적이었다)
     c.league = (L: string) => titles.filter((t: any) => t.kind === 'league' && t.lg === L).length;
     c.cup = (k: string, L: string) => titles.filter((t: any) => t.kind === k && t.lg === L).length;
     c.run = (years: number[]) => { const ys = [...new Set(years.map(Number))].sort((a, b) => a - b); let best = 0, cur = 0; ys.forEach((y: number, i) => { cur = i && y === (ys[i - 1] as any) + 1 ? cur + 1 : 1; best = Math.max(best, cur); }); return best; };
@@ -281,9 +281,11 @@ export const Chal: Dict = {
     c.coy = Object.entries(aw.gala || {}).filter(([y, g]: any) => g && mineAt(g.coy, y)).length;
     c.gala = (k: string) => Object.entries(aw.gala || {}).filter(([y, g]: any) => g && g[k] && mineAt(pTeam(g[k], y)!, y)).length;
     c.allpro = Object.entries(aw.allpro || {}).reduce((s: number, [y, a]: any) => s + ((a && a.teams) || []).flat().filter((pid: string) => mineAt(pTeam(pid, y)!, y)).length, 0);
-    // 우리 팀 우승 멤버 (우승 축하 기록)
-    const evEnd = (id: string) => ($.Schedule.byEvent[id] || {}).end || $.Clock.today();
-    c.cele = (aw.cele || []).filter((x: any) => S.ten.some((t: any) => t.team === x.tid)).map((x: any) => ({ ...x, base: bkey(base(x.eid)), five: x.five || [], ages: (x.five || []).map((id: string) => { const h = typeof $.Player !== 'undefined' && $.Player.find(id); return h && h.p.birthdate ? $.Data.ageOn(h.p.birthdate, evEnd(x.eid)) : null; }).filter((a: number) => a != null) }));
+    // 우리 팀 우승 멤버: 선수 수상 기록('… 우승' · 그때 소속팀)에서 찾는다
+    //   예전에는 우승 축하 화면의 대기열(aw.cele)로 세어, 축하 화면을 보고 나면 MVP 공장 · 막내 군단 · 영원한 동료 같은 업적이 0으로 돌아갔다
+    const roll: Record<string, string[]> = {}; Object.entries((aw.hon || {}) as Record<string, { y: number; label: string; team?: string }[]>).forEach(([pid, L]) => L.forEach((h) => { if (h.team) (roll[h.y + '|' + h.label + '|' + h.team] ||= []).push(pid); }));
+    const born = (id: string) => { const h = $.Player.find(id); return (h && h.p.birthdate) || ($.Life.st().retired[id] || {}).birthdate || ''; };
+    c.cele = titles.map((t: Dict) => { const five = roll[t.e.year + '|' + t.e.label + ' 우승|' + t.team] || []; return { eid: t.e.id, tid: t.team, fm: (aw.fmvp || {})[t.e.id], base: bkey(base(t.e.id)), five, ages: five.map(born).filter(Boolean).map((b) => $.Data.ageOn(b, t.e.end)) }; });
     c.fmvp = c.cele.filter((x: any) => x.fm).length;
     // 결승 이야기: 연속 준우승 · 복수 · 데자뷔
     let lr = 0; c.lossRun = 0; finals.forEach((x: any) => { lr = x.win ? 0 : lr + 1; c.lossRun = Math.max(c.lossRun, lr); });

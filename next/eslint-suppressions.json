@@ -356,7 +356,7 @@
   },
   "src/game/recruit.ts": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 229
+      "count": 226
     }
   },
   "src/game/replay.ts": {
