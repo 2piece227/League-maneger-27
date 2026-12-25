@@ -78,6 +78,7 @@ export function install() {
           const d = x.fn ? await $.Cloud.call(x.fn, x.args) : await $.Cloud.call('fz_coin', { p_reason: x.r, p_amount: x.a, p_ref: x.ref });
           Q.shift();
           if (d && d.ok === false) rej = true;   // 서버가 거절 (의심 기록) — 화면을 서버 값으로 다시
+          if (d && d.ok === false && x.fn === 'fz_scrim') $.UI.toast('스크림 보상이 들어오지 않았어요 — 하루에 받을 수 있는 횟수를 다 썼습니다. 조금 뒤에 다시 받을 수 있어요', 5000);   // 말없이 코인이 빠져 버그로 보였다 (제보)
           if (d && Number.isFinite(d.coins)) this.show(F, d.coins);
           if (x.fn === 'fz_prize' && d && d.protBal != null) F.prot = +d.protBal;
         }

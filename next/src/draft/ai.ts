@@ -139,6 +139,17 @@ export const draftAI: any = part({
   },
   // 메타 등급 · 화면: 우리 팀이 인식하는 메타 (옛 js/meta2.js가 바꿔 끼우던 것 — 예전의 14일 달력 무작위 흔들림은 쓰지 않는다)
   metaNow(c: string) { return $.Meta2.seen($.Roster.team(), c); },
+  // 화면(카드 · 정보 · 목록 등급): 퍼지고 있는 숨은 카드까지 넣은 값 — 코치 노트의 픽밴(Meta2.seenFor)과 같은 기준 (제보: 노트는 66%인데 등급표에는 없음)
+  metaShow(c: string) {
+    if (!this.M) return this.meta(c); const t = $.Roster.team(); let v = this.metaNow(c);
+    if ($.App.state.meta2) $.Meta2.live().forEach((x: { c: string }) => { if (x.c === c) v = Math.max(v, $.Meta2.seenKey(t, x)); });
+    return v;
+  },
+  tierShow(c: string) {
+    const t = this.tier(c); if (!this.M || !(this.metaShow(c) > this.metaNow(c))) return t;
+    const v = this.metaShow(c), n = $.Champions.list.length, i = $.Champions.list.filter((ch: { id: string }) => ch.id !== c && this.metaNow(ch.id) > v).length;
+    return i < n * .05 ? 'S' : i < n * .15 ? 'A' : i < n * .35 ? 'B' : t;
+  },
   // 픽 순서별 포지션 비율 (프로 피어리스 시기): 탑·서폿을 늦게 고르는 경향 등
   slotRole(S: DraftState, c: string, k: string) { const sr = this.M.slot_role && this.M.slot_role[S.step]; if (!sr) return 0; const open = this.openRoles(S, k).filter((r: string) => this.fitsR(c, r)); return open.length ? Math.log(Math.max(...open.map((r: string) => sr[r] || .02)) * 5) : 0; },
   bestRole(S: DraftState, k: string, c: string) {

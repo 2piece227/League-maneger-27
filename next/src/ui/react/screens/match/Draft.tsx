@@ -55,7 +55,7 @@ export function PickCard({ S, onLock }: { S: Game; onLock: () => void }) {
   const { Draft, G, Stats } = useGame(), champs = useChamps(), us = S.us, step = Draft.ORDER[S.step];
   const c = Draft.sel || (us && step && step[0] === us ? (Draft.suggest(S, us, 1)[0] || {}).c : null), ch = c && champs[c];
   if (!ch) return <div className="d2-card empty"><p>챔피언을 누르면 메타 · 숙련 정보가 여기에 나옵니다.</p></div>;
-  const pr = Math.round((Draft.M ? Draft.metaNow(c) : Draft.meta(c)) * 100), wr = Math.round(Stats.wr(c) * 100), tier = Draft.tier(c), worth = (x: Game) => x.m + (x.sig ? 5 : 0);
+  const pr = Math.round(Draft.metaShow(c) * 100), wr = Math.round(Stats.wr(c) * 100), tier = Draft.tierShow(c), worth = (x: Game) => x.m + (x.sig ? 5 : 0);
   const roles = (Object.entries(Draft.share(c)) as [string, number][]).filter(([, v]) => v >= .15).sort((a, b) => b[1] - a[1]).map(([r]) => G.ROLE_KO[r]).join(' · ') || '-';
   const list = (k: Side): Game[] => Draft.lineup(Draft.side(S, k)).map((p: Game, i: number) => p ? { p, r: G.ROLES[i], ...Draft.mast(p, c) } : null).filter(Boolean).sort((a: Game, b: Game) => worth(b) - worth(a));
   const row = (x: Game, threat: boolean, third: boolean) => <div key={x.r} className={cx('d2-who', threat && 'th', third && 'x3')}><span className="d2-ps">{G.ROLE_KO[x.r]}</span><span>{x.p.name}<div className="d2-mb"><i style={{ width: x.m * 5 + '%' }} /></div></span><b className={cx(x.sig && 'sig')}>{(x.sig ? 'SIG ' : '') + x.m}</b></div>;
@@ -155,7 +155,7 @@ export function PickReveal({ S, picks }: { S: Game; picks: Game[] }) {
   return (
     <div className={cx('d2-reveal', picks.length > 1 && 'two')}>{picks.map(({ c, k, n }) => { const ch = champs[c]; return ch && (
       <div key={c} className={'d2-rv ' + k.toLowerCase()} style={splash(ch)}><div className="d2-rvt"><small>{`${Draft.side(S, k).short} ${n}픽`}</small><b>{ch.name}</b>
-        {rate('밴픽률', Math.round((Draft.M ? Draft.metaNow(c) : Draft.meta(c)) * 100))}{rate('프로 승률', Math.round(Stats.wr(c) * 100), true)}</div></div>); })}</div>
+        {rate('밴픽률', Math.round(Draft.metaShow(c) * 100))}{rate('프로 승률', Math.round(Stats.wr(c) * 100), true)}</div></div>); })}</div>
   );
 }
 /** 밴픽 완료: 두 팀 조합. 상대 포지션은 숨긴다 */

@@ -34,7 +34,7 @@ Object.assign($.Draft, {
     if (!S.us || kind !== 'pick') return;
     const o = this.opp(S), r20 = this.coachR(S, S.us) / 20, nm = this.nm(c), when = `${k === S.us ? '우리' : '상대'} ${S.picks[k]!.length}픽`;
     if (k === o) {
-      const who = this.bestWho(S, o, c), meta = this.M ? this.metaNow(c) : this.meta(c);
+      const who = this.bestWho(S, o, c), meta = this.metaShow(c);
       let cand = this.roleGuess(S, o, c);
       if (cand.length > 1 && $.G.rand(S.id + c, 'gs') < (1 - r20) * .5) cand = [cand[1], cand[0], ...cand.slice(2)];   // 역량이 낮으면 추측이 틀리기도
       const R = (r: string) => $.G.ROLE_KO[r], pl = (r: string) => { const p = this.lineup(this.side(S, o))[$.G.ROLES.indexOf(r)]; return p ? p.name : R(r); };
@@ -48,7 +48,7 @@ Object.assign($.Draft, {
         `<b>${nm}</b>${this.J(nm, '은', '는')} ${$.UI.esc(pl(cand[0]))} 선수의 ${R(cand[0])}${this.J(R(cand[0]), '으로', '로')} 보입니다.`,
         `${R(cand[0])} 자리가 정해졌네요. <b>${nm}</b>, ${$.UI.esc(pl(cand[0]))} 선수 차례입니다.`]) });
     } else {
-      const meta = this.M ? this.metaNow(c) : this.meta(c), x = S.picks[k]!.find((y) => y.c === c), p = x && $.Player.find(x.pid)?.p, m = p ? this.mast(p, c) : { m: 0 };
+      const meta = this.metaShow(c), x = S.picks[k]!.find((y) => y.c === c), p = x && $.Player.find(x.pid)?.p, m = p ? this.mast(p, c) : { m: 0 };
       if (meta < .06) this.addNote(S, { t: 'react', when, x: m.m >= 10 ? `<b>${nm}</b>, 과감하네요. ${$.UI.esc(p!.name)} 선수가 잘 다루는 챔피언이라 상대가 대비하기 어려울 겁니다.` : `<b>${nm}</b>${this.J(nm, '은', '는')} 연습이 덜 된 카드입니다. 지금이라도 다른 조합으로 받쳐 줘야 합니다.` });
     }
   },
@@ -113,8 +113,8 @@ Object.assign($.Draft, {
     const lu = this.lineup(this.side(S, us)), lo = this.lineup(this.side(S, o)), TO: Dict = { S: 0, A: 1, B: 2, C: 3 };
     const best = (line: any, c: string) => line.reduce((b: any, p: any) => { if (!p) return b; const m = this.mast(p, c); return m.m + (m.sig ? 5 : 0) > b.m + (b.sig ? 5 : 0) ? m : b; }, { m: 0, sig: false });
     const rows = $.Champions.list.filter((c: any) => (this.roleF === 'ALL' || (this.M ? this.fitsR(c.id, this.roleF) : (c.positions || []).includes(this.roleF))) && (!q || c.name.toLowerCase().includes(q) || c.nameEn.toLowerCase().includes(q)))
-      .map((c: any) => ({ c, t: this.tier(c.id), u: best(lu, c.id), o: best(lo, c.id), off: taken.has(c.id) }));
-    const by: any = ({ meta: (a: any, b: any) => TO[a.t] - TO[b.t] || (this.M ? this.metaNow(b.c.id) - this.metaNow(a.c.id) : 0), us: (a: any, b: any) => b.u.m + (b.u.sig ? 5 : 0) - a.u.m - (a.u.sig ? 5 : 0), opp: (a: any, b: any) => b.o.m + (b.o.sig ? 5 : 0) - a.o.m - (a.o.sig ? 5 : 0), name: () => 0 } as Dict)[this.sort] || (() => 0);
+      .map((c: any) => ({ c, t: this.tierShow(c.id), u: best(lu, c.id), o: best(lo, c.id), off: taken.has(c.id) }));
+    const by: any = ({ meta: (a: any, b: any) => TO[a.t] - TO[b.t] || (this.M ? this.metaShow(b.c.id) - this.metaShow(a.c.id) : 0), us: (a: any, b: any) => b.u.m + (b.u.sig ? 5 : 0) - a.u.m - (a.u.sig ? 5 : 0), opp: (a: any, b: any) => b.o.m + (b.o.sig ? 5 : 0) - a.o.m - (a.o.sig ? 5 : 0), name: () => 0 } as Dict)[this.sort] || (() => 0);
     return rows.sort((a: any, b: any) => (a.off - b.off) || by(a, b) || a.c.name.localeCompare(b.c.name, 'ko'));
   },
   // 전환 화면: 보드를 다시 그려도 끊기지 않게 body에 따로 띄운다. fill: 상자를 받아 채우는 함수
