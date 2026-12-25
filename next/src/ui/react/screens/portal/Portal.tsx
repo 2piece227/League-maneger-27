@@ -93,7 +93,7 @@ function Message({ portal, m, redraw }: { portal: Game; m: Game; redraw: () => v
 function Reply({ m, redraw }: { m: Game; redraw: () => void }) {
   const { Clock, GameStubs, Inbox, Router } = useGame();
   const link = m.link && <div className="md-actions"><button className="btn-ghost btn-sm" id="msg-go" onClick={() => Router.go(m.link === 'club' ? 'club-history' : m.link)}>관련 화면으로</button></div>;
-  if (m.expired) return <div className="md-answer"><small>지나간 제안</small><b>답하지 않아 기한이 지났습니다</b></div>;
+  if (m.expired) return <div className="md-answer"><small>지나간 제안</small><b>{m.gone ? '선수가 이미 팀을 떠났습니다' : '답하지 않아 기한이 지났습니다'}</b></div>;
   if (m.choices && m.answered == null) {
     const due = !m.required && m.ctx && m.ctx.on;
     return <>

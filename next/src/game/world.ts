@@ -11,7 +11,7 @@ import type { Dict } from '../engine/types';
 import { install as installDraft } from '../draft';
 import type { Env } from '../core/env';
 let $ = {} as Env;
-export const ENV = ['$', '$$', 'App', 'Attributes', 'AwardPost', 'Career', 'Champions', 'Coach', 'Community', 'Contract', 'CupDraft', 'Data', 'Faces', 'Fantasy', 'Fmt', 'G', 'Icons', 'Links', 'Live', 'Manager', 'Mastery', 'Match', 'MatchLock', 'Meta2', 'Music', 'Nav', 'Patch', 'Player', 'Portal', 'Register', 'Rel', 'Results', 'Rivalry', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Scrim', 'Season', 'Sim', 'SoloQ', 'Squad', 'Stats', 'Store', 'Traits', 'Transfer', 'Tutorial', 'UI', 'Views'] as const;
+export const ENV = ['$', '$$', 'App', 'Attributes', 'AwardPost', 'Career', 'Champions', 'Coach', 'Community', 'Fin', 'Contract', 'CupDraft', 'Data', 'Faces', 'Fantasy', 'Fmt', 'G', 'Icons', 'Links', 'Live', 'Manager', 'Mastery', 'Match', 'MatchLock', 'Meta2', 'Music', 'Nav', 'Patch', 'Player', 'Portal', 'Register', 'Rel', 'Results', 'Rivalry', 'Roster', 'Router', 'SaveSystem', 'Schedule', 'Scrim', 'Season', 'Sim', 'SoloQ', 'Squad', 'Stats', 'Store', 'Traits', 'Transfer', 'Tutorial', 'UI', 'Views'] as const;
 export function link(env: Env) { $ = env; }
 
 // ---------- js/clock.js ----------
@@ -289,9 +289,17 @@ export const Inbox: Dict = {
   pending() { return this.list().filter((m: Message) => m.choices && m.answered == null && !m.expired); },
   blocking() { return this.pending().filter((m: Message) => m.required); },
 
+  // 우리 선수가 보낸 메시지인데 그 선수가 이미 팀을 떠났다 (이적 · 방출 · 은퇴): 답할 수 없는 지난 메시지로
+  gone(m: Message) {
+    if (!m.choices || m.answered != null || m.expired || !m.from || m.from.role !== 'player' || !m.ctx || !m.ctx.pid) return false;
+    const h = $.Player.find(m.ctx.pid), my = $.App.state.teamId;
+    if (h && h.t.id === my && !h.p.free) return false;
+    m.expired = true; m.done = true; m.gone = true; return true;
+  },
   answer(id: string, i: number) {
     const m = this.find(id);
     if (!m || m.answered != null || m.expired) return;
+    if (this.gone(m)) return;
     const c = m.choices[i];
     let out = c;
     // 결과가 확률로 갈리는 선택지: odds = 숫자 또는 관계 수치 이름(board 등, 0~100 → 확률)
@@ -446,15 +454,43 @@ export const Engine: Dict = {
     academy(m: any) { $.Squad.addGen(JSON.parse(JSON.stringify(m.ctx.acc)), 'academy'); $.Squad.apply(); },
     interview(m: any) { const a = $.Career.apps()[m.ctx.tid]; if (a) { a.status = '면접 예정'; a.on = $.Store.addDays(Clock.today(), 2); } },
     declineJob(m: any) { const a = $.Career.apps()[m.ctx.tid]; if (a) a.status = '거절함'; },
-    takeJob(m: any) { if ($.App.state.fantasy) return; Engine.switchTeam($.Schedule.team(m.ctx.tid)); },
+    takeJob(m: any) { if ($.App.state.fantasy) return; Engine.switchTeam($.Schedule.team(m.ctx.tid)); m.expired = false; },   // 옛 팀 메시지를 닫을 때 지금 답하는 이 메시지는 뺀다
   },
+
+  // 옛 구단의 일은 옛 구단에 두고 간다: 잡아 둔 스크림 · 선수단 일정 · 스폰서 제안 · 협상 · 사전 계약 · 약속 · 답하지 않은 메시지 · 이번 달 장부
+  //   예전에는 그대로 따라와서 새 팀이 옛 팀의 스크림을 치르고, 옛 팀에서 사전 계약한 선수가 새 팀에 합류하고, 옛 팀의 이적료가 새 팀 정산에서 빠졌다
+  leaveClub(old: Team, t: Team) {
+    const S = $.App.state, today = Clock.today();
+    S.draft = null; S.locker = null; S.plans = {}; delete (S as Dict).starters;   // 주전은 새 팀에서 OVR 순으로 다시
+    (S.scrims || []).forEach((s) => { if (!s.result && s.status !== 'declined') s.status = 'cancelled'; });
+    if (S.away) S.away.team = {};
+    if (S.talk) S.talk.promise = null;
+    if (S.meet) { S.meet.promise = {}; S.meet.denied = {}; }
+    S.trainFx = { tw: 5, fat: 25 };
+    Inbox.list().forEach((x: Message) => { if (x.choices && x.answered == null && !x.expired) { x.expired = true; x.done = true; } });
+    // 사전 계약: 옛 구단이 우리 이름으로 합의한 선수는 옛 구단으로 간다. 그 선수가 새 팀 소속이면 '떠나기로 한 선수'가 된다
+    Object.entries((S.pre || {}) as Record<string, { from: string; to?: string; date: string }>).forEach(([pid, x]) => {
+      x.to ||= old.id;
+      if (x.from === t.id && x.to !== t.id) { (S.preAI ||= {})[pid] = { team: x.to, date: x.date }; delete S.pre[pid]; }
+    });
+    S.preOffer = {}; S.inq = {};
+    const K = S.market; if (K) {
+      K.neg = {}; K.listed = {};
+      (K.bids || []).forEach((b) => { if (['talk', 'agreed', 'pending'].includes(b.status)) { b.status = 'void'; b.why = '감독이 팀을 떠남'; } });
+    }
+    const F = S.fin; if (F) {
+      const sum = this.ledgerSum(today.slice(0, 7)); if (sum) $.Fin.add(old, 'ledger', sum);
+      F.pend = {}; F.sponMood = {}; F.hist = []; S.ledger = [];
+    }
+  },
+  ledgerSum(ym: string) { return World.ledger().filter((x: { date: string }) => (x.date || '').slice(0, 7) === ym).reduce((a: number, x: { amount: number }) => a + x.amount / 1e8, 0); },
 
   switchTeam(t: any) {
     const old = $.Roster.team();
+    this.leaveClub(old, t);
     ($.App.state.jobs ||= []).push({ team: old.id, until: Clock.today() });
     $.App.state.teamId = t.id;
     $.App.state.applications = {};
-    (Inbox.list() as Message[]).forEach((x) => { if (x.choices && x.answered == null && x.choices.some((c) => ['interview', 'declineJob'].includes(String(c.act)))) { x.expired = true; x.done = true; } });   // 새 팀에 부임하면 남은 감독직 제안은 닫는다 (또 수락할 수 있던 것)
     $.App.state.rel = null as any; World.rel();
     $.App.state.morale = {};
     // 1군 · 2군에 올려 둔 생성 선수: 우리 팀은 이동 기록(moves), 다른 팀은 소속 표시(pro)로 적는다. 옮길 때 서로 바꿔 적지 않으면 아카데미로 떨어지고 21세가 넘으면 정리 날에 사라졌다
@@ -1005,7 +1041,7 @@ Engine.on((today: string) => {
 // 꼭 답해야 하는 메시지(required)와 계약 옵션·구직처럼 자기 기한이 따로 있는 메시지는 건드리지 않는다.
 Engine.on((today: string) => {
   Inbox.list().forEach((m: Message) => {
-    if (!m.choices || m.answered != null || m.expired || m.required) return;
+    if (!m.choices || m.answered != null || m.expired || Inbox.gone(m) || m.required) return;
     // 자기 기한이 따로 있는 메시지(계약 옵션 · 사인 대기 · 구직 · 감독 재계약)는 제외. 나머지 선택 메시지(이벤트 · 인터뷰 · 면담 · 트레이드 · 이적 제안)는 모두 만료 대상
     if (m.choices.some((c) => KEEP_ACTS.includes(c.act))) return;
     const bid = m.ctx && m.ctx.bid, ctx = m.ctx || {};
@@ -1015,6 +1051,7 @@ Engine.on((today: string) => {
     if (today <= (ctx.on || (mt ? mt.t.slice(0, 10) : live ? m.date : $.Store.addDays(m.date, 7)))) return;
     m.expired = true; m.done = true;
     if (bid && typeof $.Transfer !== 'undefined') { const b = $.Transfer.bids().find((x: any) => x.id === bid); if (b && b.status === 'pending') b.status = 'rejected'; }
+    if (m.choices.some((c) => c.act === 'sponRenew')) $.Fin.late(ctx.slot);
   });
 });
 }

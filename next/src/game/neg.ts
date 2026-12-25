@@ -668,16 +668,17 @@ export function install3() {
     const my = $.Roster.team();
     Object.entries(Pre.st()).forEach(([pid, x]: any) => {
       const hit = $.Player.find(pid); if (!hit) { delete Pre.st()[pid]; return; }
-      if (hit.t.id === my.id) { delete Pre.st()[pid]; return; }
+      const to = x.to && x.to !== my.id ? $.App.db.teams.find((y) => y.id === x.to) : null, say = !to && !$.App.state.unemployed;   // to: 감독이 떠난 옛 구단이 합의한 선수
+      if (hit.t.id === (to || my).id) { delete Pre.st()[pid]; return; }
       if (hit.t.id !== x.from || ($.Contract.of(hit.p, hit.t).end || '') !== (x.at || '')) {   // 다른 팀으로 갔거나 지금 팀과 재계약
-        delete Pre.st()[pid]; $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${hit.p.name} 사전 계약 무효`, body: `${hit.p.name}의 상황이 바뀌어(이적 · 재계약) 사전 계약이 무효가 됐습니다.` }); return; }
+        delete Pre.st()[pid]; if (say) $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${hit.p.name} 사전 계약 무효`, body: `${hit.p.name}의 상황이 바뀌어(이적 · 재계약) 사전 계약이 무효가 됐습니다.` }); return; }
       if (!($.Contract.due(x.at) < d)) return;
       delete Pre.st()[pid];
-      $.Contract.sign(pid, my.id, { ...x.deal, end: x.end, core: x.deal.core !== false, buyout: x.deal.core === false ? x.deal.buyout || null : null });
-      Pitch.record(hit.p, $.Contract.st().neg[pid]);
-      if (x.deal.promise === 'starter' || x.deal.promise === 'rotation') ($.App.state.promises ||= []).push({ pid, kind: x.deal.promise, date: d, due: x.end, src: 'contract' });
-      $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${hit.p.name} 합류 (사전 계약)`, priority: 'urgent', link: 'roster-first-team', body: `${hit.t.short}와의 계약이 끝나 ${hit.p.name} 선수가 사전 계약대로 합류했습니다. 계약은 ${x.end.replace(/-/g, '.')}까지입니다.` });
-      $.Market.post(`[오피셜] ${hit.p.name}, ${$.Sim.josa(my.short, '으로', '로')} — 사전 계약`, `${$.Sim.josa(hit.t.name, '과', '와')} 계약이 끝난 ${$.G.ROLE_KO[hit.p.role] || ''} ${$.Sim.josa(hit.p.name, '이', '가')} 사전 합의대로 ${my.name}에 합류했습니다.`, pid);
+      $.Contract.sign(pid, (to || my).id, { ...x.deal, end: x.end, core: x.deal.core !== false, buyout: x.deal.core === false ? x.deal.buyout || null : null });
+      if (say) Pitch.record(hit.p, $.Contract.st().neg[pid]);
+      if (say && (x.deal.promise === 'starter' || x.deal.promise === 'rotation')) ($.App.state.promises ||= []).push({ pid, kind: x.deal.promise, date: d, due: x.end, src: 'contract' });
+      if (say) $.Inbox.push({ from: { name: '사무국장', role: 'board' }, subject: `${hit.p.name} 합류 (사전 계약)`, priority: 'urgent', link: 'roster-first-team', body: `${hit.t.short}와의 계약이 끝나 ${hit.p.name} 선수가 사전 계약대로 합류했습니다. 계약은 ${x.end.replace(/-/g, '.')}까지입니다.` });
+      $.Market.post(`[오피셜] ${hit.p.name}, ${$.Sim.josa((to || my).short, '으로', '로')} — 사전 계약`, `${$.Sim.josa(hit.t.name, '과', '와')} 계약이 끝난 ${$.G.ROLE_KO[hit.p.role] || ''} ${$.Sim.josa(hit.p.name, '이', '가')} 사전 합의대로 ${(to || my).name}에 합류했습니다.`, pid);
     });
     Object.entries(Pre.ai()).forEach(([pid, x]: any) => {
       const hit = $.Player.find(pid); if (!hit || hit.t.id !== my.id) { delete Pre.ai()[pid]; return; }

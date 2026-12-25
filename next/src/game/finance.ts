@@ -86,6 +86,8 @@ export const Fin: Dict = {
       s.neg[t.id] = s.bal[t.id] < 0 ? (s.neg[t.id] || 0) + 1 : 0;
     });
     s.extra = {};
+    // 답할 메시지가 이미 지나간 재계약 제안 정리 (예전 세이브에 '재계약 제안 도착'이 계속 남던 것)
+    Object.keys(s.pend || {}).forEach((i) => { if (!$.Inbox.pending().some((m: { ctx?: Dict; choices?: { act: string }[] }) => m.ctx && String(m.ctx.slot) === i && m.choices!.some((c) => c.act === 'sponRenew'))) delete s.pend[i]; });
     // 우리 팀 적자 압박
     const t = $.Roster.team(); if (!t || $.App.state.unemployed) return;
     const n = s.neg[t.id], b = s.bal[t.id];
@@ -156,7 +158,7 @@ export const Fin: Dict = {
         const nd = this.mkDeal(t, i, d.name, $.Store.addDays(today, 1), P.mul, 'renew');
         if (t.id === my && !$.App.state.unemployed) {
           L[i] = null; (s.pend ||= {})[i] = nd;
-          $.Inbox.push({ from: { name: '마케팅 담당', role: 'board' }, subject: `스폰서 재계약 제안 — ${this.label(t, d)}`, priority: 'todo', link: 'club-sponsors', ctx: { slot: i },
+          $.Inbox.push({ from: { name: '마케팅 담당', role: 'board' }, subject: `스폰서 재계약 제안 — ${this.label(t, d)}`, priority: 'todo', link: 'club-sponsors', ctx: { slot: i, on: $.Store.addDays(today, 7) },
             body: `${this.label(t, d)} (${this.SLOTS[i][0]}) 계약이 끝났습니다. 재계약 조건을 보내왔습니다.\n\n연 ${this.money(nd.value)} (이전 ${this.money(d.value)}) · ${nd.end.slice(0, 4)}년 말까지\n성과 보너스: 국제대회 진출 ${this.money(nd.bonus.intl)} · 우승 ${this.money(nd.bonus.won)}`,
             choices: [{ label: '재계약', act: 'sponRenew', reply: '재계약을 맺었습니다.' }, { label: '거절 (새 스폰서 찾기)', act: 'sponDecline', reply: '재계약을 거절했습니다.' }] });
         } else L[i] = nd;
@@ -209,6 +211,13 @@ export const Fin: Dict = {
   skinValue: (t: Team) => {
   const top = t.players.filter((p: Player) => p.role !== 'COACH').map((p: Player) => $.Fame.icon(p) ? 130 : $.Fame.player(p)).sort((a: number, b: number) => b - a).slice(0, 5);
   return Math.round((12 + Fin.fame(t) * .08 + top.reduce((s: number, v: number) => s + v / 100 * 2.5, 0)) * 10) / 10;
+  },
+
+  // 답하지 않고 기한이 지난 재계약 제안: 마케팅 담당이 제안한 조건 그대로 맺는다 (예전에는 말없이 스폰서를 잃고 '재계약 제안 도착'이 계속 남았다)
+  late(slot: number) {
+    const s = Fin.st(), d = (s.pend || {})[slot], t = $.Roster.team(); if (!d) return; delete s.pend[slot];
+    if (!t || $.App.state.unemployed || Fin.ensure(t)[slot]) return; Fin.ensure(t)[slot] = d;
+    $.Inbox.push({ from: { name: '마케팅 담당', role: 'board' }, subject: `스폰서 재계약 — ${Fin.label(t, d)}`, link: 'club-sponsors', body: `${Fin.label(t, d)}의 재계약 제안에 답할 기한이 지나, 제안받은 조건 그대로 재계약했습니다.\n\n연 ${Fin.money(d.value)} · ${d.end.slice(0, 4)}년 말까지` });
   },
 
   // ---------- 최종 계산 (덮어쓰기를 편 것) ----------
@@ -395,7 +404,7 @@ const F3: Dict = {
 
 // finance.js 자리: 스폰서 재계약 답 · 매일 정산
 export function install1() {
-$.Engine.ACTS.sponRenew = (m: any) => { const s = Fin.st(), i = m.ctx.slot, t = $.Roster.team(), d = (s.pend || {})[i]; if (!d) return; Fin.ensure(t)[i] = d; delete s.pend[i]; };
+$.Engine.ACTS.sponRenew = (m: any) => { const s = Fin.st(), i = m.ctx.slot, t = $.Roster.team(), d = (s.pend || {})[i]; if (!d) return; delete s.pend[i]; if (Fin.ensure(t)[i]) { m.choices[0].reply = '그 자리에는 이미 새 스폰서가 있어 재계약하지 않았습니다.'; return; } Fin.ensure(t)[i] = d; };
 $.Engine.ACTS.sponDecline = (m: any) => { const s = Fin.st(); delete (s.pend || {})[m.ctx.slot]; };
 $.Engine.on((today: string) => {
   try {

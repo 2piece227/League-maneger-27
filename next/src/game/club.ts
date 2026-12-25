@@ -207,7 +207,7 @@ export const Club: Dict = {
   findSponsor(slot: number, redraw: any) {
     const t = Club.team(), L = $.Fin.offers(t, slot);
     if (!L) { $.UI.toast('이 자리는 최근에 알아봤습니다. 30일 뒤 다시 찾을 수 있습니다'); return; }
-    openSponsorOffers(slot, L, (d: any) => { $.Fin.ensure(t)[slot] = d; $.UI.toast('스폰서 계약을 맺었습니다'); redraw(); });
+    openSponsorOffers(slot, L, (d: any) => { $.Fin.ensure(t)[slot] = d; delete ($.Fin.st().pend || {})[slot]; $.UI.toast('스폰서 계약을 맺었습니다'); redraw(); });
   },
 
   // ---------- 이사회 기대치 ----------
