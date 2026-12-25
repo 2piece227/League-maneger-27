@@ -390,13 +390,14 @@ const Live: Dict = {
       const t = p.hitAt === g.t && p.hitTo && where.get(p.hitTo); if (!t) continue;
       c.strokeStyle = `rgba(${col(p.side)},${(.75 - f * .5).toFixed(2)})`; c.lineWidth = p.rng > 5 ? 1.6 : 2.6; c.beginPath(); c.moveTo(X(pos[0]), Y(pos[1])); c.lineTo(X(t[0]), Y(t[1])); c.stroke();
     }
-    // 포탑: 깎인 체력 막대(외곽 포탑은 14분까지 방패 5칸) · 이번 1초에 쏜 포탑은 대상까지 노란 선
+    // 포탑: 깎인 체력 막대(방패 칸 — 레거시는 외곽 포탑만 14분까지) · 이번 1초에 쏜 포탑은 대상까지 노란 선
     if (g.tw) for (const k of ['B', 'R']) for (const tw of $.Sim.twList(g, k)) {
       const x = X(tw.pos[0]), y = Y(tw.pos[1]), st = g.tw[tw.key];
       if (tw.hp < 1) {
         const bw = R * 2, bh = Math.max(3, R * .2), bx = x - bw / 2, by = y - R * .95;
         c.fillStyle = 'rgba(5,8,14,.85)'; c.fillRect(bx - 1, by - 1, bw + 2, bh + 2); c.fillStyle = k === 'B' ? '#3b8cff' : '#ef4b5f'; c.fillRect(bx, by, bw * Math.max(0, tw.hp), bh);
-        if (tw.i === 0 && g.t < 840) { c.fillStyle = 'rgba(5,8,14,.9)'; for (let i = 1; i < 5; i++) c.fillRect(bx + bw * i / 5 - .5, by, 1, bh); }
+        const now = $.Sim.plateNow(g), cut = now ? (tw.nt == null ? $.Sim.PLATE_AT.slice(0, 4) : []) : tw.i === 0 && g.t < 840 ? [.2, .4, .6, .8] : [];
+        c.fillStyle = 'rgba(5,8,14,.9)'; for (const h of cut) c.fillRect(bx + bw * h - .5, by, 1, bh);
       }
       if (st && st.at === g.t && st.to) {
         const t = st.to.role ? where.get(st.to) : st.to.p; if (!t) continue;

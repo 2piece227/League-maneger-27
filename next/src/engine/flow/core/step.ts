@@ -45,7 +45,7 @@ export const stepPart: any = (env: Dict) => {
     // 라인 위 대치 (후반 미드 대치 포함): 싸움은 가끔만
     laneFace(a: MatchPlayer, b: MatchPlayer) { return ['top', 'mid', 'bot'].some((l) => this.distLane(a.pos, l) < 5 && this.distLane(b.pos, l) < 5); },
     // 라인 맞상대끼리 라인 위에서 마주 선 것: 사거리만큼 떨어져 선다
-    laneMate(a: MatchPlayer, b: MatchPlayer) { const ln = (p: MatchPlayer) => this.LANE_OF[p.role]; return ['top', 'mid', 'bot'].some((l) => ln(a) === l && ln(b) === l && this.distLane(a.pos, l) < 5 && this.distLane(b.pos, l) < 5); },
+    laneMate(a: MatchPlayer, b: MatchPlayer) { const ln = (p: MatchPlayer) => this.laneNow(p._g, p); return ['top', 'mid', 'bot'].some((l) => ln(a) === l && ln(b) === l && this.distLane(a.pos, l) < 5 && this.distLane(b.pos, l) < 5); },
     // 본진 위협: k팀의 쌍둥이 포탑 · 넥서스 앞에 상대가 둘 이상 와 있나 (억제기까지 넣으면 본진 앞 대치가 길어져 경기가 늘어진다 — DEF 2)
     DEF_R: 14,
     defendSpot(g: Game, p: MatchPlayer) {

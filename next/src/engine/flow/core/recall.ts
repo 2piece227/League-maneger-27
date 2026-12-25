@@ -15,7 +15,7 @@ export const recallPart = (env: Dict) => {
       const big0 = p.inv.filter((i: any) => i.gold >= 2500).length; this.shop(g, p); this.refresh(p); p.mpCur = p.mpMax;
       const bigs = p.inv.filter((i: any) => i.gold >= 2500); if (g.t > 0 && bigs.length > big0 && this.isCarry(p) && g.r() < .3) this.line(g, 'item', { p: p.name, i: bigs[bigs.length - 1].ko, n: bigs.length });
       if (!p.tp || g.t < p.tpReady || m < 3 || (g.side[p.side]!.push && g.side[p.side]!.push.until > g.t)) return;
-      const lane = this.LANE_OF[p.role], spot = this.laneSpot(g, p, m, lane);
+      const lane = this.laneNow(g, p), spot = this.laneSpot(g, p, m, lane);
       if (this.dist(this.target(g, p, m), spot) > 12 || this.dist(p.pos, spot) < 45 || this.near(g, this.other(p.side), spot, 6).length > 1) return;
       this.teleport(g, p, spot);
     },
