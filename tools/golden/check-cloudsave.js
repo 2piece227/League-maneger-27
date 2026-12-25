@@ -51,6 +51,7 @@ const [,,root,page,port,wk]=process.argv,fs=require('fs'),http=require('http'),p
  // 옛 진행이 계정에 올라가 있어도, 더 앞선 날짜의 이 기기 것은 받기 전에 남겨 둔다
  await e(B,()=>{Store.del(CloudSave.LOST+'fz');mk('fz','far');const d=Store.get(SaveSystem.FZ);d.date='2031-10-01';SaveSystem.put(SaveSystem.FZ,d)});await e(B,()=>push());await e(A,()=>CloudSave.sync());await w(20);await at(A,0);await e(A,()=>{mk('fz','back');const d=Store.get(SaveSystem.FZ);d.date='2031-03-01';SaveSystem.put(SaveSystem.FZ,d)});await e(A,()=>push());await e(B,()=>CloudSave.sync());
  ok(await e(B,()=>day('fz'))==='back'&&await lost(B,'fz')==='far','더 앞선 진행은 받기 전에 남겨 둔다',[await e(B,()=>day('fz')),await lost(B,'fz'),await e(B,()=>(Store.get(CloudSave.LOST+'fz')||{}).date)]);
+ r=await e(B,()=>{const R=SaveSystem.restart;SaveSystem.restart=p=>{window._rs=p.state.day};return CloudSave.restore('fz').then(x=>{SaveSystem.restart=R;return [x,window._rs]})});await e(A,()=>CloudSave.sync());ok(r[0]===true&&r[1]==='far'&&await e(A,()=>day('fz'))==='far'&&await lost(B,'fz')==='back','덮인 저장 되돌리기: 계정 · 다른 기기에도 이어진다',[r,await e(A,()=>day('fz')),await lost(B,'fz')]);
  await e(A,()=>mk('fz','f2'));await e(A,()=>push());await e(B,()=>CloudSave.sync());
  // 지우기
  await e(A,()=>SaveSystem.removeCareer('c1'));await w(400);await e(B,()=>CloudSave.sync());const l=await e(B,()=>CloudSave.list().then(x=>x.map(s=>s.slot).join()));ok(l==='fz','지운 커리어를 B가 되살리지 않는다',l);

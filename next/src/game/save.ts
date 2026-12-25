@@ -520,7 +520,22 @@ export const CloudSave: Dict = {
   LOST: 'lm27.save.x.lost.', _lost: {},
   async lose(slot: string, c: Cell | null, k?: string) {
     if (!BigStore.ok || (c && Date.now() - (this._lost[slot] || 0) < 10 * 60 * 1000)) return;
-    try { const d = c ? await this.unpack(await (await this.req(`/${this.ns()}/${slot}`)).arrayBuffer()) : k && Store.get(k); const o = Store.get(this.LOST + slot); if (o && o.state && d && d.state && o.state.seed === d.state.seed && String(o.date) > String(d && d.date) && Date.now() - Date.parse(o.savedAt) < 3 * 864e5) return; if (d && d.state) { Store.set(this.LOST + slot, d); if (c) this._lost[slot] = Date.now(); } } catch (e) { console.warn('[cloudsave] 보관', slot, emsg(e)); }
+    try { const d = c ? await this.unpack(await (await this.req(`/${this.ns()}/${slot}`)).arrayBuffer()) : k && Store.get(k); const o = Store.get(this.LOST + slot); if (o && o.state && d && d.state && o.state.seed === d.state.seed && String(o.date) > String(d && d.date) && Date.now() - Date.parse(o.savedAt) < 3 * 864e5) return; if (d && d.state) { Store.set(this.LOST + slot, { ...d, uid: this.uid() }); if (c) this._lost[slot] = Date.now(); } } catch (e) { console.warn('[cloudsave] 보관', slot, emsg(e)); }
+  },
+  // 남겨 둔 저장 목록 (설정 › 데이터 › 덮인 저장 되돌리기). 다른 계정 것은 빼고
+  kept() { const me = this.uid(); return SaveSystem.keys().filter((k: string) => k.startsWith(this.LOST)).map((k: string) => ({ slot: k.slice(this.LOST.length), d: Store.get(k) })).filter((x: Dict) => x.d && x.d.state && (!x.d.uid || x.d.uid === me)); },
+  // 남겨 둔 저장으로 되돌린다: 지금 저장과 자리를 바꾸고, 계정에도 올린 뒤 그 저장으로 들어간다
+  async restore(slot: string) {
+    const x = this.kept().find((v: Dict) => v.slot === slot); if (!x || !SaveSystem.upgrade(x.d)) return false;
+    if (this.live() === slot) { if (SaveSystem.fz()) SaveSystem.commit(); else SaveSystem.save('main'); }
+    const cur = this.local().find((v: Dict) => v.slot === slot), now = cur && Store.get(cur.k), d = x.d, k = slot === 'fz' ? SaveSystem.FZ : SaveSystem.ckey(slot.slice(2), 'main');
+    delete d.uid; d.savedAt = new Date(Math.max(Date.now(), cur ? Date.parse(cur.d.savedAt) + 1 : 0)).toISOString();
+    if (d.state.fantasy && typeof d.state.fantasy === 'object') d.state.fantasy.fix = 1;   // 다시 들어가면 카드 목록을 서버 기록에 맞춘다 (fantasy/verify.ts)
+    if (!SaveSystem.put(k, d)) return false;
+    if (now && now.state) Store.set(this.LOST + slot, { ...now, uid: this.uid() }); else Store.del(this.LOST + slot);
+    clearTimeout(this._timer[slot]); delete this._pend[slot]; this.setRec(slot, { act: d.savedAt });
+    try { if (this.ok()) await this.up(k); } catch (e) { console.warn('[cloudsave] 되돌리기', slot, emsg(e)); }   // 못 올려도 표시가 남아 다음에 맞출 때 올라간다
+    $.App.careerActive = false; SaveSystem.restart({ state: d.state }); return true;
   },
   // 계정 것을 받아 바꾼다. 하고 있던 판이면 그 저장으로 다시 들어간다
   async take(slot: string, c: Cell) {

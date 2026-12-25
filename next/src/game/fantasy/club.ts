@@ -175,6 +175,7 @@ export const Fantasy: Dict = {
   gain(cards: any) {
     const F = this.F(); if (!F) return;
     cards.forEach((c: any) => {
+      if (c._u && F.cards.some((x: Dict) => x.uid === c._u)) return;   // 서버 기록에 맞추면서 이미 들어온 카드
       const o: Dict = { ...this.snap(c), uid: c._u || ++F.n, got: $.Clock.today() }; if (c._u) F.n = Math.max(F.n || 0, c._u);   // _u: 서버가 뽑아 붙인 번호 (js/fzdraw.js)
       F.cards.push(o); if (!c.mat && !c.staff) (F.seen ||= {})[this.colKey(o)] = 1;
       if (!c._u) FzVer.card(o);   // 서버 카드 기록 (js/fzverify.js)

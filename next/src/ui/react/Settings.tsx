@@ -8,6 +8,17 @@ import { Row, Section, Segments, Switch } from './parts';
 export interface SettingsOptions { career?: number; toTitle?: () => void; redraw?: () => void }
 interface Props { game: Globals; settings: { simSpeed: string; volume: number; skipIntro?: boolean }; options: SettingsOptions }
 
+/** 다른 기기 저장과 맞출 때 안 쓰게 되어 남겨 둔 저장 (game/save.ts CloudSave.kept) */
+interface Kept { slot: string; d: { date: string } }
+
+function askRestore(game: Props['game'], x: Kept) {
+  game.UI.modal({
+    title: '이 저장으로 되돌릴까요?',
+    body: `<p>게임 날짜 <b>${String(x.d.date).replace(/-/g, '.')}</b>의 저장으로 돌아갑니다.</p><p>지금 저장은 이 자리에 남겨 두므로 다시 바꿀 수 있습니다.${x.slot === 'fz' ? '<br>코인과 카드는 서버 기록에 맞춥니다.' : ''}</p>`,
+    actions: [{ label: '취소' }, { label: '되돌리기', primary: true, onClick: () => { game.CloudSave.restore(x.slot).then((ok: boolean) => { if (!ok) game.UI.toast('되돌리지 못했습니다'); }); } }],
+  });
+}
+
 export function Settings({ game, settings, options }: Props) {
   const career = !!options.career;
   return (
@@ -19,6 +30,11 @@ export function Settings({ game, settings, options }: Props) {
         <Row icon="📦" title="세이브 백업" sub={game.Backup.EXPORT ? '모든 저장을 파일로 내보내거나, 다른 기기 · 주소에서 가져와요' : '예전에 내보낸 백업을 가져와요 · 기기를 바꿀 때는 로그인하면 이어져요'}>
           <button className="btn-ghost sm" data-su="backup" onClick={() => game.Backup.open()}>{game.Backup.EXPORT ? '내보내기 / 가져오기' : '가져오기'}</button>
         </Row>
+        {(game.CloudSave.kept() as Kept[]).map((x) => (
+          <Row key={x.slot} icon="⏪" title="덮인 저장 되돌리기" sub={`${x.slot === 'fz' ? '판타지' : '커리어'} · 게임 날짜 ${String(x.d.date).replace(/-/g, '.')} · 다른 기기 저장과 맞출 때 남겨 둔 것`}>
+            <button className="btn-ghost sm" data-su="restore" onClick={() => askRestore(game, x)}>되돌리기</button>
+          </Row>
+        ))}
       </Section>
       {career && (
         <Section icon="🚪" title="나가기" desc="저장하지 않은 진행은 사라져요 — 먼저 저장하세요" className="su-exit">

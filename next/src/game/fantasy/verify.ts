@@ -2,6 +2,7 @@
 import type { Dict } from '../../engine/types';
 import { $ } from './env';
 import { Fantasy } from './club';
+import { FzDraw } from './draw';
 import { FzEvent } from './events';
 import { FzSrv } from './server';
 import { Wallet } from './wallet';
@@ -31,7 +32,7 @@ export const FzVer: Dict = {
       await Wallet.flush(true);   // 방금 얻은 카드 기록이 먼저 가게
       const d = await FzSrv.call('fz_sell', { p_cuids: cards.map((c: any) => c.uid) });
       if (d && d.coins != null) Wallet.show(F, +d.coins);
-      if (!d || !d.ok) { $.UI.toast(d && d.msg ? d.msg : '팔 수 없습니다', 3500); return; }
+      if (!d || !d.ok) { if (!(await this.heal(d))) $.UI.toast(d && d.msg ? d.msg : '팔 수 없습니다', 3500); return; }
       cards.forEach((c: any) => { try { typeof $.Act !== 'undefined' && $.Act.gain('sell', 0, `${c.name} 카드 판매`); } catch (x: any) {} });
       done(d.add);
     } catch (e: any) { $.UI.toast(FzSrv.bad(e), 3500); }
@@ -42,7 +43,7 @@ export const FzVer: Dict = {
       await Wallet.flush(true);
       const F = Wallet.F();
       const d = await FzSrv.call('fz_up', { p_cuid: c.uid, p_mats: sel, p_guard: !!guard, p_staff: (F.staff || []).slice(0, 3) });
-      if (!d || !d.ok) { $.UI.toast(d && d.msg ? d.msg : '강화할 수 없습니다', 3500); return null; }
+      if (!d || !d.ok) { if (!(await this.heal(d))) $.UI.toast(d && d.msg ? d.msg : '강화할 수 없습니다', 3500); return null; }
       return d;
     } catch (e: any) { $.UI.toast(FzSrv.bad(e), 3500); return null; }
   },
@@ -51,6 +52,29 @@ export const FzVer: Dict = {
     const F = Wallet.F(); if (!F || !S || !S.cards) return;
     F.cards.forEach((c: any) => { const k = S.cards[c.uid]; if (k) { if (k.lv) c.lv = k.lv; else delete c.lv; } });
   },
+  // 카드 목록을 서버 기록에 맞춘다: 이미 팔거나 쓴 카드는 빼고, 빠진 카드는 넣는다
+  //   옛 저장으로 되돌아간 경우에만 부른다 (저장 되돌리기 뒤 · 서버가 '기록에 없는 카드'라고 답했을 때). 서버에 아예 기록이 없는 카드는 건드리지 않는다
+  async fix(): Promise<number> {
+    const F = Wallet.F(); if (!F || F.admin || !this.on()) return -1;
+    await Wallet.flush(true); if (Wallet.q(F).length) return -1;
+    const d = await FzSrv.call('fz_cards_diff', { p_have: F.cards.map((c: Dict) => c.uid) }); if (!d || !d.ok || Wallet.F() !== F) return -1;
+    const gone = new Set<number>(d.gone), had = new Set<number>(F.cards.map((c: Dict) => c.uid)), add = (d.add as Dict[]).filter((x) => !had.has(x.u)), lv: Dict = { ...d.lv };
+    add.forEach((x) => { lv[x.u] = x.lv; });
+    if (gone.size) {
+      F.cards = F.cards.filter((c: Dict) => !gone.has(c.uid)); gone.forEach((u) => delete Fantasy._cl['fz-' + u]); F.staff = F.staff.filter((u: number) => !gone.has(u));
+      Fantasy.ROLES.forEach((r: string) => { if (gone.has(F.lineup[r])) delete F.lineup[r]; });
+    }
+    const got = FzDraw.cards(add); if (got.length) Fantasy.gain(got);
+    F.cards.forEach((c: Dict) => { const n = +(lv[c.uid] ?? c.lv ?? 0); if (n !== (c.lv || 0)) { if (n) c.lv = n; else delete c.lv; delete Fantasy._cl['fz-' + c.uid]; } });
+    // 주전이 빠진 자리는 가진 카드 중 가장 좋은 카드로
+    Fantasy.ROLES.forEach((r: string) => { if (Fantasy.card(F.lineup[r])) return; const b = F.cards.filter((c: Dict) => !c.staff && !c.mat && c.role === r).sort((x: Dict, y: Dict) => Fantasy.cur(y) - Fantasy.cur(x))[0]; if (b) F.lineup[r] = b.uid; });
+    delete F.fix; const n = gone.size + got.length;
+    if (n) { if ($.App.careerActive && typeof $.Squad !== 'undefined') $.Squad.apply(); $.UI.toast(`카드 목록을 서버 기록에 맞췄습니다 (넣음 ${got.length} · 뺌 ${gone.size})`, 5000); if (Fantasy._el && Fantasy._el.isConnected) Fantasy.club(Fantasy._el); }
+    if ($.App.careerActive) $.SaveSystem.commit();
+    return n;
+  },
+  // 서버가 카드를 거절했다: 목록을 맞춰 본다. 고친 것이 있으면 true (알림은 fix가 띄운다)
+  async heal(d: Dict | null): Promise<boolean> { if (!d || !/기록되지 않은 카드/.test(d.msg || '')) return false; try { return (await this.fix()) > 0; } catch { return false; } },
   // 처음: 세이브 카드 옮기기 · 리그 정하기
   async setup(S: any) {
     const F = Wallet.F(); if (!F) return;
@@ -99,6 +123,7 @@ export function install() {
       if (S && (!S.cardsIn || !S.league)) { await FzVer.setup(S); S = await this.call('fz_state2'); }
       if (S && S.ok) this.ok = true;
       this.apply(S); FzVer.apply(S);
+      if (F.fix) setTimeout(() => FzVer.fix().catch(() => {}), 0);   // 되돌린 저장: 카드 목록을 서버 기록에 맞춘다
     } catch (e: any) { if (Wallet.missing(e)) { FzVer.ok = false; return s0.call(this); } }
   };
   // 교환: 서버 기록의 카드로
@@ -109,7 +134,7 @@ export function install() {
     try {
       await Wallet.flush(true);
       const d = await this.call('fz_trade', { p_cuid: c.uid, p_how: how });
-      if (!d || !d.ok) { $.UI.toast(d && d.msg ? d.msg : '교환할 수 없습니다'); return after && after(); }
+      if (!d || !d.ok) { if (!(await FzVer.heal(d))) $.UI.toast(d && d.msg ? d.msg : '교환할 수 없습니다'); return after && after(); }
       F.cards = F.cards.filter((x: any) => x !== c); delete Fantasy._cl['fz-' + c.uid]; F.staff = F.staff.filter((x: any) => x !== c.uid);
       if (d.tok) { FzEvent.st('rs27').tok = +d.bal; $.UI.toast(`${c.name} RS27 → 🎟 +${d.tok}`); } else { F.prot = +d.protBal; $.UI.toast(`${c.name} RS27 → 🛡 강화 보호권 +${d.prot}`); }
       if ($.App.careerActive) $.SaveSystem.commit(); else FzEvent.save();
