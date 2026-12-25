@@ -102,6 +102,7 @@ export const Xmas = {
     await Packs.load(); const cards = cardsOf(L); if (cards.length < 5) { $.UI.toast('산타 팀을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요', 3500); return; }
     const miss = $.Draft.missing(); if (miss.length) { $.UI.toast('다섯 라인 주전 카드를 먼저 배치해 주세요', 3500); $.Router.go('fantasy-club'); return; }
     const X = st(); X.cards = cards; X.at = n; $.App.state.draft = null;
+    if (typeof $.Traits !== 'undefined') $.Traits.cache = null;   // 같은 날 바꾼 주전의 특성도 새로 읽는다
     $.Draft.start({ opp: 'xm-' + n, side: 'B', mode: 'direct', bo: 1, scrim: 'xmas:' + n });
     $.Router.go('match-draft');
   },

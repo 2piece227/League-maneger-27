@@ -929,7 +929,9 @@ export const Player: Dict = {
     if (this._fdb !== $.App.db) { this._fm = null; this._fdb = $.App.db; }
     let x = this._fm && this._fm.get(id);
     if (x && this._hit(x) && ($.App.db.teams.includes(x.t) || x.t === $.App.db.free)) return x;
-    if (x === undefined && this._fm && this._fmAt === this._ver()) return null;
+    // 판타지 카드는 같은 날 주전을 바꾸면 인원수 · 날짜가 그대로라 지도가 옛 명단으로 남는다 → 우리 팀에 있으면 다시 만든다 (경기에서 '공석'으로 나오던 원인)
+    const swap = typeof id === 'string' && id.startsWith('fz-') && $.App.db.teams.some((t) => t.id === $.App.state.teamId && t.players.some((p) => p.id === id));
+    if (x === undefined && this._fm && !swap && this._fmAt === this._ver()) return null;
     this._fm = new Map(this.all().map((e: PlayerHit) => [e.p.id, e])); this._fmAt = this._ver();
     return this._fm.get(id) || null;
   },
