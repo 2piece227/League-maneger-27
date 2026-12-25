@@ -1,4 +1,4 @@
--- 크리스마스 이벤트 (2026-12-25 19:00 ~ 12-28 24:00 · 한국 시간): 선물 받기 · 산타와 승부하기
+-- 크리스마스 이벤트 (2026-12-25 18:00 ~ 12-28 24:00 · 한국 시간): 선물 받기 · 산타와 승부하기
 --   선물: 계정마다 한 번, TOP 100 팩 1개 + 프로 팩 10개
 --   산타와 승부하기: 쉬움 → 보통 → 어려움 순서로 열리고 난이도마다 보상 한 번 (프로 팩 5개 · AP26 1ST~3RD 팩 · TOP 50 팩)
 --   보상은 받은 보상 팩(fz_ent)으로 준다 — 응답이 끊겨도 팩은 남는다. 공개 전에는 관리자 계정만 받을 수 있다. 여러 번 실행해도 된다
@@ -11,7 +11,7 @@ alter table public.fz_xmas enable row level security;
 revoke all on public.fz_xmas from public, anon, authenticated;
 
 create or replace function public.fz_xmas_open() returns boolean language sql stable security definer set search_path = public as $$
-  select (now() >= timestamptz '2026-12-25 19:00:00+09' or is_admin()) and now() < timestamptz '2026-12-29 00:00:00+09' $$;
+  select (now() >= timestamptz '2026-12-25 18:00:00+09' or is_admin()) and now() < timestamptz '2026-12-29 00:00:00+09' $$;
 
 create or replace function public.fz_xmas_state() returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare u uuid := fz_u(); X fz_xmas;

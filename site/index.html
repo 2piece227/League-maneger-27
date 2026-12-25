@@ -442,7 +442,7 @@ footer .brand { font-size: 16px; }
   if (document.documentElement.classList.contains('xmas')) {
     const r = (a, b) => (a + Math.random() * (b - a)).toFixed(2), d = document.createElement('div'); d.className = 'xm-snow'; d.setAttribute('aria-hidden', 'true');
     d.innerHTML = Array.from({ length: 60 }, () => { const s = r(2, 6.5); return `<i style="left:${r(-4, 100)}%;width:${s}px;height:${s}px;opacity:${r(.3, .85)};--x:${r(-50, 90)}px;animation-duration:${r(9, 20)}s;animation-delay:-${r(0, 20)}s"></i>`; }).join(''); document.body.appendChild(d);
-    const e = document.querySelector('[data-xm-soon]'); e.textContent = Date.now() >= Date.parse('2026-12-25T19:00:00+09:00') ? '🎁 크리스마스 이벤트 진행 중' : `🎁 크리스마스 이벤트 ${LM_XM < '2026-12-25' ? '내일' : '오늘'} 저녁 7시 공개`; e.hidden = false;
+    const e = document.querySelector('[data-xm-soon]'); e.textContent = Date.now() >= Date.parse('2026-12-25T18:00:00+09:00') ? '🎁 크리스마스 이벤트 진행 중' : `🎁 크리스마스 이벤트 ${LM_XM < '2026-12-25' ? '내일' : '오늘'} 저녁 6시 공개`; e.hidden = false;
   }
 </script>
 <script src="play/js/presence.js" data-r="view"></script>
