@@ -13,12 +13,13 @@ export const PackFX: Dict = {
   // 배경 음악 설정을 따른다: 음악을 끄거나 재생기를 숨기면 팩 소리도 끄고, 음량도 같이
   muted() { return typeof $.Music !== 'undefined' && $.Music.pref && (!$.Music.pref.on || $.Music.pref.hide); },
   mv() { return typeof $.Music !== 'undefined' && $.Music.pref ? $.Music.pref.vol / 100 : 1; },
+  sv() { const v = typeof $.Settings !== 'undefined' ? $.Settings.load().volume : 70; return Math.max(0, (Number.isFinite(+v) ? +v : 70) / 70); },   // 설정 › 효과음 볼륨 (기본 70 = 원래 크기)
   resume() { if (this._mu && typeof $.Music !== 'undefined' && $.Music.play) { this._mu = 0; if ($.Music.pref.on && !$.Music.pref.hide && !$.Music.held) $.Music.play(); } },
   sfx(k: any) {
     if (this.muted()) return;
     const u = this.SOUND[k];
     if (!u) { if (this.SYN[k]) this.synth(this.SYN[k]); return; }
-    try { const a = new Audio(u); a.volume = this.vol * this.mv(); a.play().catch(() => {}); } catch (e: any) {}
+    try { const a = new Audio(u); a.volume = Math.min(1, this.vol * this.mv() * this.sv()); a.play().catch(() => {}); } catch (e: any) {}
   },
   // 사운드클라우드 브금: 화면 밖 퍼가기 재생기 (팩을 열기 전에 미리 만들어 둔다 — warm)
   scPrep(slug: any) {
@@ -56,7 +57,7 @@ export const PackFX: Dict = {
   env(ac: any, g: any, t: any, pts: any) { g.gain.setValueAtTime(0.0001, t); pts.forEach(([dt, v, lin]: any) => lin ? g.gain.linearRampToValueAtTime(v, t + dt) : g.gain.exponentialRampToValueAtTime(Math.max(.0001, v), t + dt)); },
   synth(kind: any) {
     if (this.muted()) return;
-    const ac = this.ac(); if (!ac) return; const t = ac.currentTime + .02, out = ac.createGain(); out.gain.value = this.vol * this.mv(); out.connect(ac.destination);
+    const ac = this.ac(); if (!ac) return; const t = ac.currentTime + .02, out = ac.createGain(); out.gain.value = this.vol * this.mv() * this.sv(); out.connect(ac.destination);
     const chain = (...n: any[]) => { n.reduce((a: any, b: any) => (a.connect(b), b)); return n[0]; };
     if (kind === 'riser') {   // 모니터로 빨려 들어가는 상승음
       const n = this.noise(ac, 2), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.Q.value = 4; f.frequency.setValueAtTime(250, t); f.frequency.exponentialRampToValueAtTime(7000, t + 1.8);

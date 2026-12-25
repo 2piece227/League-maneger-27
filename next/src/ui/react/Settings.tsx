@@ -64,7 +64,7 @@ function Play({ game, settings, career }: { game: Globals; settings: Props['sett
   };
   return (
     <Section icon="🎮" title="플레이" desc="경기 진행과 안내">
-      <Row icon="⏱" title="기본 시뮬레이션 속도" sub="경기 화면에서도 언제든 바꿀 수 있어요">
+      <Row icon="⏱" title="날짜 넘기는 속도" sub="[계속]을 눌렀을 때 하루하루가 지나가는 빠르기예요. 경기 배속은 경기 화면에서 정해요">
         <Segments name="speed" value={speed} items={[['slow', '느리게'], ['normal', '보통'], ['fast', '빠르게']]} onPick={pickSpeed} />
       </Row>
       <Row icon="⏩" title="인트로 건너뛰기" sub="켜 두면 게임을 열 때 영상 없이 바로 메인 화면이 나와요"><Switch id="su-skip" on={skip} onChange={toggleSkip} /></Row>

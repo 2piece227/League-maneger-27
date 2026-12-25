@@ -275,7 +275,8 @@ export const Talk: Dict = {
     });
     // 6. 후보 선수의 출전 요청 (후보가 있을 때 두 달에 한 번쯤)
     const lp = $.App.state.lp || {}, subs = t.players.filter((p: Player) => p.sub && p.role !== 'COACH' && !(lp[p.id] && $.Fmt.daysBetween(lp[p.id], today) <= 14));   // 최근 2주 안에 공식전에 뛴 후보(라커룸 교체 · 로테이션)는 출전 기회를 묻지 않는다
-    if (subs.length && !S.promise && this.r(today + 'sub') < .02) {
+    const soon = (a: string, z: string) => $.Schedule.forTeam(t.id).some((m) => { const d = m.t.slice(0, 10); return d > a && d <= z; });
+    if (subs.length && !S.promise && this.r(today + 'sub') < .02 && soon(today, $.Store.addDays(today, 14))) {   // 2주 안에 경기가 있을 때만
       const p = subs[Math.floor(this.r(today + 'sb') * subs.length)];
       if ($.Engine.once('talk:sub:' + p.id + ':' + today.slice(0, 7))) this.push({ from: { name: p.name, role: 'player', photo: p.photo }, subject: `${p.name}, 출전 기회를 묻습니다`, due: 3, ctx: { pid: p.id, player: p.name },
         body: `감독님, 저도 준비는 되어 있습니다. 언제쯤 경기에 나갈 수 있을까요?`,
@@ -288,7 +289,9 @@ export const Talk: Dict = {
     // 약속 기한
     if (S.promise && today > S.promise.due) {
       const hit = $.Player.find(S.promise.pid);
-      if (hit) { $.World.apply({ morale: -4, squad: -2 }, { pid: hit.p.id, player: hit.p.name, why: '출전 약속 어김' }); $.Inbox.push({ from: { name: hit.p.name, role: 'player', photo: hit.p.photo }, subject: `${hit.p.name}, 약속이 지켜지지 않았다며 실망했습니다`, body: '감독님이 기회를 주신다고 하셨는데… 솔직히 실망했습니다.', priority: 'normal' }); }
+      // 그사이 우리 경기가 없었으면 어긴 게 아니다: 다음 경기까지 기다린다 (휴식기에 약속하면 무조건 벌점을 받던 것)
+      if (hit && hit.t === t && !soon($.Store.addDays(S.promise.due, -14), $.Store.addDays(today, -1))) { S.promise.due = $.Store.addDays(today, 7); return; }
+      if (hit && hit.t === t) { $.World.apply({ morale: -4, squad: -2 }, { pid: hit.p.id, player: hit.p.name, why: '출전 약속 어김' }); $.Inbox.push({ from: { name: hit.p.name, role: 'player', photo: hit.p.photo }, subject: `${hit.p.name}, 약속이 지켜지지 않았다며 실망했습니다`, body: '감독님이 기회를 주신다고 하셨는데… 솔직히 실망했습니다.', priority: 'normal' }); }
       S.promise = null;
     }
   },
@@ -848,7 +851,7 @@ export const AG: Dict = {
   },
   called(Y: any) { const E = this.st()[Y] || {}; if (!E.roster) return []; return Object.values(E.roster).flatMap((R: any) => [...R.start.filter((x: any) => !x.fake).map((x: any) => x.id), ...(R.sub ? [R.sub] : [])]).filter((id: any) => !(E.no || {})[id]); },
   askMine(Y: any, today: any) {
-    const E = this.st()[Y], my = $.Roster.team();
+    const E = this.st()[Y], my = $.Roster.team(); if ($.App.state.unemployed) return;   // 무직이면 옛 구단이 답한다
     Object.entries(E.roster).forEach(([n, R]: any) => {
       [...R.start.filter((x: any) => !x.fake).map((x: any) => x.id), ...(R.sub ? [R.sub] : [])].forEach((id: any) => {
         const h = $.Player.find(id); if (!h || h.t.id !== my.id) return;
