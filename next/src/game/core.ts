@@ -636,14 +636,9 @@ export const Traits: Dict = {
     const pool = ($.Mastery.pools && $.Mastery.pools[pid]) || [];
     const g = pool.reduce((s: number, e: any) => s + e.g, 0);
     if (g < 40) return null;
-    const sum = (k: string) => pool.reduce((s: number, e: any) => s + e[k], 0) / g;
-    return {
-      deathsLow: -sum('d'),
-      killsHigh: sum('k'),
-      assistsHigh: sum('a'),
-      poolWide: pool.filter((e: any) => e.g >= 3).length,
-      oneTrick: Math.max(...pool.map((e: any) => e.g)) / g,
-    };
+    let k = 0, d = 0, a = 0, wide = 0, top = -Infinity;
+    for (const e of pool) { k += e.k; d += e.d; a += e.a; if (e.g >= 3) wide++; if (e.g > top) top = e.g; }
+    return { deathsLow: -(d / g), killsHigh: k / g, assistsHigh: a / g, poolWide: wide, oneTrick: top / g };
   },
 
   // 자동 부여 후보: 포지션 안에서 기준 값 상위 top 비율 (능력치 attr · 프로 기록 stat · 숨은 능력치 hidden)
@@ -654,11 +649,11 @@ export const Traits: Dict = {
   },
   ranked() {
     const players = Player.all().map((x: PlayerHit) => x.p).filter((p: PlayerT) => p.role !== 'COACH');
-    const sums = new Map(players.map((p: PlayerT) => [p.id, this.summary(p.id)]));
+    const sums = players.map((p: PlayerT) => this.summary(p.id));
     const out: Dict = {};
     this.defs.filter((t: any) => t.auto && (t.auto.attr || t.auto.stat)).forEach((t: any) => {
       const a = t.auto, byRole: Dict = {};
-      players.forEach((p: PlayerT) => { if (a.roles && !a.roles.includes(p.role)) return; const v = this.val(p, a, sums.get(p.id)); if (v == null) return; (byRole[p.role] ||= []).push([p.id, v]); });
+      players.forEach((p: PlayerT, i: number) => { if (a.roles && !a.roles.includes(p.role)) return; const v = this.val(p, a, sums[i]); if (v == null) return; (byRole[p.role] ||= []).push([p.id, v]); });
       Object.entries(byRole).forEach(([role, l]) => {
         l.sort((x: any, y: any) => y[1] - x[1]);
         const top = a.top * ((a.roleBoost || {})[role] || 1);
@@ -670,22 +665,22 @@ export const Traits: Dict = {
 
   // 부여: 지정(give) 먼저, 그다음 자동 규칙. 한 사람당 최대 max(3)개. 특성이 없는 선수도 있다
   build() {
-    const c = this.cfg || {}, give = c.give || {}, max = c.max || 3, ranked = this.ranked(), map: Dict = {};
+    const c = this.cfg || {}, give = c.give || {}, max = c.max || 3, ranked = this.ranked(), map: Dict = {}, rest = this.defs.filter((t: any) => t.auto && !t.auto.attr && !t.auto.stat);
     // 한번 얻은 특성은 남는다 (예전: 볼 때마다 지금 능력치 순위로 다시 정해 시즌 중에 특성이 소리 없이 바뀌고, OVR이 조금 떨어지면 전용 특성까지 사라졌다)
     const keep: Record<string, string> | null = $.App.state.teamId && !$.App.state.fantasy ? ($.App.state.tr ||= {}) : null;
     Player.all().forEach(({ p }: any) => {
       if (p.role === 'COACH') return;
       const got = [...(give[p.id] || [])];
       const auto = [...(ranked[p.id] || [])];
-      this.defs.forEach((t: any) => {
-        const a = t.auto; if (!a || a.attr || a.stat) return;
+      rest.forEach((t: any) => {
+        const a = t.auto;
         if (a.hidden) { const v = ((p.attributes || {}).hidden || {})[a.hidden]; if (v == null || (a.min != null && v < a.min) || (a.max != null && v > a.max)) return; if ($.G.rand(p.id, 'tr:' + t.id) < (a.chance ?? 1)) auto.push(t.id); return; }
         if (a.age) { if (!p.age || (a.age.max && p.age > a.age.max) || (a.age.min && p.age < a.age.min)) return; if ($.G.rand(p.id, 'tr:' + t.id) < (a.chance ?? 1)) auto.push(t.id); return; }
         const pr = typeof a.rand === 'number' ? a.rand : (a.rand || {})[p.role] || 0;
         if ($.G.rand(p.id, 'tr:' + t.id) < pr) auto.push(t.id);
       });
       // 자동 특성은 무작위 순서로 (같은 선수는 항상 같은 순서)
-      auto.sort((x: string, y: string) => $.G.rand(p.id, 'ord:' + x) - $.G.rand(p.id, 'ord:' + y));
+      if (auto.length > 1) { const ord: Dict = {}; for (const x of auto) ord[x] = $.G.rand(p.id, 'ord:' + x); auto.sort((x: string, y: string) => ord[x] - ord[y]); }
       // 몇 개를 가질지: 3개는 리그 최상위(OVR 94+)만. 보통은 1~2개, 없는 선수도 많다
       const o = p.ovr || 60, r = $.G.rand(p.id, 'trn');
       const want = o >= 94 ? (r < .35 ? 3 : r < .8 ? 2 : 1) : o >= 88 ? (r < .05 ? 0 : r < .55 ? 1 : 2) : o >= 78 ? (r < .15 ? 0 : r < .75 ? 1 : 2) : (r < .35 ? 0 : r < .85 ? 1 : 2);

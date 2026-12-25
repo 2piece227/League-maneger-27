@@ -90,7 +90,7 @@ function source(opt = {}) {
     Patch.pow = (c, r) => (__H.ix.cr[c + '|' + r] || {}).patch || 0;
     // 다전제 입력(series)이 있으면 그 경기 하나만 있는 일정으로 (중요 경기 여부 · 시리즈 점수). 없으면 일정 없음 (정답지 단판)
     var Schedule = { get all() { return __H.in && __H.in.series ? [{ id: 'node' }] : []; }, eventOf: () => __H.in && __H.in.series ? { id: 'node', kind: __H.in.big ? 'playoffs' : 'regular' } : null };
-    // 시즌 객체 중 경기 엔진이 쓰는 것: 시리즈 점수(입력에서는 단판) · MVP 평점 식(js/season.js의 PB · PW · perfR를 그대로 꺼내 쓴다)
+    // 시즌 객체 중 경기 엔진이 쓰는 것: 시리즈 점수(입력에서는 단판) · MVP 평점 식(next/src/game/season.ts의 PB · PW · perfR를 그대로 꺼내 쓴다)
     var Season = { seriesScore: () => (__H.in && __H.in.series && __H.in.series.score) || {}, ...__H.seasonPerf };
     var Rivalry = { of: () => __H.in.rivalry };
     Draft.side = (S, k) => S.__t[k];
@@ -105,8 +105,8 @@ function source(opt = {}) {
   if (FULL) src += part(`var __E = __NEXT.engine.createEngine({ Champions, Stats, Draft, Patch, Player, Cond, Coach, Style: typeof Style !== 'undefined' ? Style : undefined, Rivalry, Schedule, Season, Traits, Mastery, G }, { fetch });
     var { Sim, Sim2, Sim3, Vision, Skills, JunglePet, Kits, Spells, Items3, Champs3, CStats, Lines, Rift, Kit3 } = __E;`, '새 엔진 조립');
   src += '\n    return { Sim, Sim2, Sim3, Vision, Skills, JunglePet, Kits, Spells, Items3, Champs3, Traits, App, Champions, Stats, CStats, Lines, Draft, Rift, Kit3' + (FULL ? ', __ready: __E.ready' : '') + ' };';
-  // MVP 평점 식은 js/season.js에서 그대로 꺼낸다 (파일 전체는 화면 · 일정 코드라 읽지 않는다)
-  const sea = js('season.js'), grab = re => { const m = sea.match(re); if (!m) throw new Error('season.js에서 ' + re + '를 찾지 못했습니다'); return m[0]; };
+  // MVP 평점 식은 게임이 쓰는 next/src/game/season.ts에서 그대로 꺼낸다 (파일 전체는 화면 · 일정 코드라 읽지 않는다)
+  const sea = fs.readFileSync(path.join(root, 'next/src/game/season.ts'), 'utf8'), grab = re => { const m = sea.match(re); if (!m) throw new Error('season.ts에서 ' + re + '를 찾지 못했습니다'); return m[0].replace(/^  perfR\([^)]*\)/, h => h.replace(/: \w+/g, '')); };
   const seasonPerf = '{' + grab(/  PB: \{[^\n]*\n/) + grab(/  PW: \{[^\n]*\n/) + grab(/  perfR\(role[\s\S]*?\n  \},/) + '}';
   return { src, seasonPerf };
 }

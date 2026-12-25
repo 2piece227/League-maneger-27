@@ -138,9 +138,9 @@ export const Market: Dict = {
     for (const role of $.G.ROLES) {
       if (t.players.filter((x: Player) => x.role === role).length >= 2 || (typeof Stove !== 'undefined' && Stove.incoming(t, role, today))) continue;
       const st = t.players.filter((x: Player) => x.role === role).sort((a, b) => (b.ovr || 0) - (a.ovr || 0))[0]; if (!st) continue;
-      const c = free.filter((p) => p.role === role && (p.ovr || 0) >= (st.ovr || 0) + ((st.ovr || 0) >= 85 ? 9 : sty === 'develop' && (p.age || 30) <= 21 ? 2 : 4) && !this.resting(p.id, today) && !(F[p.id] || []).some((o: ContractInfo) => o.team === t.id)
-        && this.can(t, p, $.Deal.ask(p, t), today))
-        .sort((a, b) => (b.ovr || 0) + $.Persona.likes(b, t) * 6 - (a.ovr || 0) - $.Persona.likes(a, t) * 6)[0];
+      const c: Player | undefined = $.Persona.hold(() => free.filter((p) => p.role === role && (p.ovr || 0) >= (st.ovr || 0) + ((st.ovr || 0) >= 85 ? 9 : sty === 'develop' && (p.age || 30) <= 21 ? 2 : 4) && !this.resting(p.id, today) && !(F[p.id] || []).some((o: ContractInfo) => o.team === t.id)
+        && $.Persona.rank(t) != null && !$.Persona.refuses(p, t, today) && this.importOk(t, p) && this.affords(t, p, $.Deal.ask(p, t)))   // can과 같은 판정 (요구 연봉은 마지막에만 계산)
+        .sort((a, b) => (b.ovr || 0) + $.Persona.likes(b, t) * 6 - (a.ovr || 0) - $.Persona.likes(a, t) * 6)[0]);
       if (!c) continue;
       this.bidAdd(c, t, today);
       return true;
@@ -167,8 +167,8 @@ export const Market: Dict = {
     const stove = this.stove(today), free = $.App.db.free!.players, F = this.fa();
     let changed = false;
     this.ai().forEach((t: Team) => {
-      const n = (r: string) => t.players.filter((x: Player) => x.role === r).length, asked = (r: string) => Object.entries(F).some(([pid, os]: any) => os.some((o: ContractInfo) => o.team === t.id && (!o.until || o.until >= today)) && !$.Neg.held($.Contract.st().neg[pid]) && ($.Player.find(pid) || { p: {} }).p.role === r);   /* 기한이 지난 제안 · 우리와 합의해 사인 대기 중인 선수에게 넣은 제안은 치지 않는다 (예전에는 그 제안이 계속 남아 AI가 빈자리를 영영 안 채웠다 — 베타 제보: 개막까지 GEN 2명) */
-      const sty = this.style(t), lv = this.level(t), slack = ({ contend: 5, stable: 7, develop: 10, austerity: 12 } as Dict)[sty];
+      const n = (r: string) => t.players.filter((x: Player) => x.role === r).length, bids = new Set(Object.entries(F).filter(([pid, os]: any) => os.some((o: ContractInfo) => o.team === t.id && (!o.until || o.until >= today)) && !$.Neg.held($.Contract.st().neg[pid])).map(([pid]) => $.Player.find(pid)?.p.role)), asked = (r: string) => bids.has(r);   /* 기한이 지난 제안 · 우리와 합의해 사인 대기 중인 선수에게 넣은 제안은 치지 않는다 (예전에는 그 제안이 계속 남아 AI가 빈자리를 영영 안 채웠다 — 베타 제보: 개막까지 GEN 2명) */
+      const sty = $.Persona.hold(() => this.style(t)), lv = this.level(t), slack = ({ contend: 5, stable: 7, develop: 10, austerity: 12 } as Dict)[sty];
       const gaps = $.G.ROLES.filter((r) => n(r) < 2 && !asked(r) && !(typeof Stove !== 'undefined' && Stove.incoming(t, r, today))).map((role) => ({ role, cur: this.best(t, role) })).map((g) => ({ ...g, weak: g.cur > 0 && g.cur < lv - slack })).sort((a, b) => a.cur - b.cur);
       if (stove && this.upgrade(t, sty, today)) { changed = true; return; }
       const VS = ($.Contract.st().vac ||= {}); $.G.ROLES.forEach((r) => { if (n(r)) delete VS[t.id + ':' + r]; });   // 빈자리가 난 날: 채워지면 지운다 (예전에는 몇 해 전 날짜가 남아, 다음 스토브리그에 자리가 비자마자 '오래 빈 자리'로 보고 급히 아무나 채웠다)
@@ -178,9 +178,10 @@ export const Market: Dict = {
       if (!empty && !(g.weak && stove && t.players.length < 7 && this.rnd(t.id, today, 'shopw') < (sty === 'contend' ? .8 : sty === 'stable' ? .5 : .25)) && (t.players.length >= 6 || this.rnd(t.id, today, 'shop') > (stove ? .35 : .08))) return;
       if (!stove && !empty) return;
       const room = $.Club.wageRoom(t) + (empty ? 3 : 0) + ($.App.state.econV2 ? $.Club.budget(t) * .08 : 0);   // 1.1.0 새 커리어: AI 영입 여유 (예산 8%)
-      const cands = free.filter((p) => p.role === g.role && !this.resting(p.id, today) && !(F[p.id] || []).some((o: ContractInfo) => o.team === t.id)).map((p) => ({ p, s: $.Contract.score(p, t) + ($.Persona.likes(p, t) ? 15 : 0), ask: $.Deal.ask(p, t) }))
-        .filter(({ p, s, ask }) => s > g.cur + (g.cur >= 80 ? 9 : 4) && (s < 85 || (t.rep || 2) >= 3 || $.Persona.likes(p, t)) && ask <= room && this.importOk(t, p) && this.affords(t, p, ask))
-        .sort(this.order(sty, t));
+      const cands: { p: Player; s: number; ask: number }[] = $.Persona.hold(() => free.filter((p) => p.role === g.role && !this.resting(p.id, today) && !(F[p.id] || []).some((o: ContractInfo) => o.team === t.id)).map((p) => ({ p, s: $.Contract.score(p, t), ask: 0 }))
+        .filter((x) => { $.Persona.rank(t); const min = g.cur + (g.cur >= 80 ? 9 : 4); if (!(x.s + 15 > min)) return false; if ($.Persona.likes(x.p, t)) x.s += 15; if (!(x.s > min)) return false; x.ask = $.Deal.ask(x.p, t); return true; })   // 점수가 모자란 후보는 성향 · 요구 연봉을 계산하지 않는다 (rank: 하루짜리 전력 캐시는 늘 같은 때 채운다)
+        .filter(({ p, s, ask }) => (s < 85 || (t.rep || 2) >= 3 || $.Persona.likes(p, t)) && ask <= room && this.importOk(t, p) && this.affords(t, p, ask))
+        .sort(this.order(sty, t)));
       const st = this.stoveOf(today);
       const late = !st || $.Fmt.daysBetween(st.start, today) >= ({ contend: 21, stable: 10, develop: 4, austerity: 6 } as Dict)[sty];
       const bestFa = Math.max(0, ...cands.filter((x) => !$.Persona.refuses(x.p, t, today)).map((x) => x.p.ovr || 0));
@@ -252,7 +253,7 @@ export const Market: Dict = {
       if (dl >= today) { this.raise(hit.p, today); this.eve(hit.p, dl, today); return; }   // 결정일 당일까지는 기다린다 (그날 우리가 조건을 올리거나 합의할 수 있게). 예전에는 결정일이 시작되자마자 정해져 당일에 가 보면 이미 다른 팀과 계약해 있었다 — 베타 제보
       if ($.Lapse.waits(hit.p) && $.Lapse.of(pid).team === $.App.state.teamId) return;   // 만료 열흘: 원 소속팀(우리) 제안을 기다린다
       const p = hit.p, fl = this.floor(p, today);
-      const ok = this.ranked(p).filter(({ o, u }: any) => { if (o.mine) return u >= fl; const t = $.App.db.teams.find((y) => y.id === o.team); return t && u >= fl && (!Res.capOn($.App.state) || Res.room(t, p, $.G.ROLES)) && (t.players.length < 6 || !t.players.some((y) => y.role === p.role) || (t.players.length < 10 && this.need(t, p))) && t.players.filter((y) => y.role === p.role).length < 2 && !$.Persona.refuses(p, t, today); });   // 그 자리 선수보다 확실히 나은 보강이면 로스터가 6명 이상이어도 유효 (0.3.26: 2군에서 올린 선수가 있다고 한화의 Kiin 제안이 계속 무효가 됐다)
+      const ok = $.Persona.hold(() => this.ranked(p).filter(({ o, u }: any) => { if (o.mine) return u >= fl; const t = $.App.db.teams.find((y) => y.id === o.team); return t && u >= fl && (!Res.capOn($.App.state) || Res.room(t, p, $.G.ROLES)) && (t.players.length < 6 || !t.players.some((y) => y.role === p.role) || (t.players.length < 10 && this.need(t, p))) && t.players.filter((y) => y.role === p.role).length < 2 && !$.Persona.refuses(p, t, today); }));   // 그 자리 선수보다 확실히 나은 보강이면 로스터가 6명 이상이어도 유효 (0.3.26: 2군에서 올린 선수가 있다고 한화의 Kiin 제안이 계속 무효가 됐다)
       const o = ok.length ? ok[0].o : null, n = ok.length;
       delete F[pid]; delete D[pid];
       if (mine) {

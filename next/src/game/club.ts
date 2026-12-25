@@ -153,7 +153,11 @@ export const Club: Dict = {
   },
   budgetBase(t: Team) { if ($.App.state && $.App.state.econV2) return this.budgetV2(t); return Math.round((Math.round(Math.max(((t.fin || 2) * 40 + 30) * (({ LCK: 1, LPL: 1.3, LEC: .6, LCS: .7 } as Dict)[t.league] || 1), this.pay0(t) / .65 * 1.02))) * (typeof $.Fin !== 'undefined' ? $.Fin.budgetMul(t) : 1)); },   // 잔고 배율 (js/finance.js): 적자면 줄고 넉넉하면 는다
   // 최종: 이사회 회의실에서 조율한 연봉 예산(배율 · 증감)을 우리 팀 예산에 (옛 boardmeet). 연봉 한도(65%)가 조율한 만큼 늘거나 준다
-  budget(t: Team) { return Math.round(Club.budgetBase(t) * Club._bmMul(t) + Club._bmAdd(t) / .65); },
+  budget(t: Team) {
+    const m = $.Persona && $.Persona._hold && $.Persona._hold.budget; if (!m) return this.budgetNow(t);
+    let v = m.get(t); if (v === undefined) m.set(t, v = this.budgetNow(t)); return v;
+  },
+  budgetNow(t: Team) { return Math.round(Club.budgetBase(t) * Club._bmMul(t) + Club._bmAdd(t) / .65); },
   _bud0(t: Team) { return Club.budgetBase(t); },
   _bmMul(t: Team) { const c = $.App.state.mgrContract; return t && t.id === $.App.state.teamId && c && c.team === t.id && c.budget && c.budget.wageMul ? c.budget.wageMul : 1; },
   _bmAdd(t: Team) { const c = $.App.state.mgrContract; return t && t.id === $.App.state.teamId && c && c.team === t.id && c.budget && c.budget.wageAdd ? c.budget.wageAdd : 0; },
@@ -161,7 +165,10 @@ export const Club: Dict = {
   expiring(t: Team) { const d = $.Clock.today(), L = t.players.filter((p: Player) => { const c = $.Contract.of(p, t); return c && c.end && c.end <= d; }); return { n: L.length, pay: L.reduce((s: any, p) => s + $.Player.salary(p, t), 0) }; },
   // 재정 화면의 연간 수지도 오늘 끝나는 계약은 빼고 본다 (첫날 '연 예상 수지 −11억'처럼 끝나는 2026 연봉 기준으로 빨갛게 뜨던 것)
   annualNow(t: Team) { const d = $.Clock.today(), keep = t.players, L = keep.filter((p: Player) => { const c = $.Contract.of(p, t); return !(c && c.end && c.end <= d); }); if (L.length === keep.length) return $.Fin.annual(t); t.players = L; try { return $.Fin.annual(t); } finally { t.players = keep; } },
-  wageRoom(t: Team) { return this.budget(t) * .65 - this.payroll(t); },
+  wageRoom(t: Team) {
+    const m = $.Persona && $.Persona._hold && $.Persona._hold.room; if (!m) return this.budget(t) * .65 - this.payroll(t);
+    let v = m.get(t); if (v === undefined) m.set(t, v = this.budget(t) * .65 - this.payroll(t)); return v;
+  },
   payroll(t: Team) { return t.players.reduce((s: number, p: Player) => s + $.Player.salary(p, t), 0); },
   staffPay(t: Team) { return (t.staff || []).reduce((s: number, p: Player) => s + $.Player.salary(p, t), 0); },
   money: (v: number) => $.Player.money(v),

@@ -70,7 +70,9 @@ const Stats = {
   // 핵심 아이템 5개 + 신발: 기록이 20판 미만이면 정리해 둔 빌드 → 실제 기록 → 비슷한 챔피언 기록으로 빈칸을 채운다
   full(c, role, x, legend, boots) {
     const g = x && x.roles && x.roles[role] ? x.roles[role].g : 0, T = g < 20 ? this.made[c + '@' + role] || this.made[c] : null, own = new Set(legend.map((i) => i.n));
-    let L = legend.slice(0, 5);
+    // 함께 살 수 없는 것끼리는 더 많이 간 쪽만 (새 구조 game/core.ts와 같은 규칙 — 서버 다시 돌리기가 이 파일을 읽는다)
+    const L0 = []; for (const i of legend) { if (L0.length >= 5) break; if (i.n === 'Rod of Ages' || !this.clash(i.n, L0.filter(o => o.n !== 'Rod of Ages'))) L0.push(i); }
+    let L = L0;
     if (T) { L = T.slice(1).map((n) => this.it(n)).filter(Boolean); boots = this.it(T[0]) || boots; }
     else if (role !== 'SUP' && g < 10) L = L.filter((i) => !this.ALLY.includes(i.n));
     const more = [...own, ...this.kin(c, role)];
