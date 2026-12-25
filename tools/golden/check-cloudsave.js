@@ -26,11 +26,12 @@ const [,,root,page,port,wk]=process.argv,fs=require('fs'),http=require('http'),p
  await e(B,()=>mk('c1','d2'));r=await e(B,()=>push());ok(r==='true','시계 늦은 B가 이어서 올림',r);
  await e(A,()=>CloudSave.sync());ok(await e(A,()=>day('c1'))==='d2','A가 시계 늦은 B의 진행을 받음',await e(A,()=>day('c1')));
  let n=puts;await e(A,()=>CloudSave.sync());await e(B,()=>CloudSave.sync());ok(puts===n,'바뀐 것이 없으면 안 올림',puts-n);
- await e(A,()=>mk('c1','d3a'));await e(A,()=>push());await e(B,()=>mk('c1','d3b'));r=await e(B,()=>push());ok(r==='conflict'&&(await e(B,()=>modal())).includes('다른 기기'),'양쪽 진행: B에게 묻는다',[r,await e(B,()=>modal())]);
- await B.screenshot({path:process.env.D+'/cs-'+port+'.png'});ok(await e(B,()=>document.documentElement.scrollWidth<=innerWidth),'묻는 창 휴대폰 폭');
- await e(B,()=>CloudSave.sync());ok(await e(B,()=>day('c1'))==='d3b','고르기 전에는 그대로');
- await e(B,()=>pick('계정 것'));await w(500);ok(await e(B,()=>day('c1'))==='d3a','계정 것 고름',await e(B,()=>day('c1')));
- await e(B,()=>mk('c1','d4b'));await e(B,()=>push());await e(A,()=>mk('c1','d4a'));r=await e(A,()=>push());await e(A,()=>pick('이 기기'));await w(500);await e(B,()=>CloudSave.sync());ok(r==='conflict'&&await e(B,()=>day('c1'))==='d4a','이 기기 것 고름 → B도 받음',[r,await e(B,()=>day('c1'))]);
+ // 양쪽 진행: 묻지 않고 더 최근에 한 쪽. at(기기, 분): 마지막으로 만진 시각
+ const at=(p,m)=>e(p,m=>{CloudSave._act=Date.now()+m*6e4},m),lost=(p,s)=>e(p,s=>(Store.get(CloudSave.LOST+s)||{state:{}}).state.day,s);
+ await e(A,()=>mk('c1','d3a'));await e(A,()=>push());await at(B,-30);await e(B,()=>mk('c1','d3b'));r=await e(B,()=>push());ok(r==='false'&&!await e(B,()=>modal())&&await e(B,()=>day('c1'))==='d3a'&&await lost(B,'c-c1')==='d3b','계정이 더 최근: 묻지 않고 받음 · 진 쪽 보관',[r,await e(B,()=>day('c1')),await lost(B,'c-c1')]);
+ await w(20);await e(B,()=>mk('c1','d4b'));await e(B,()=>push());await w(30);await at(A,0);await e(A,()=>mk('c1','d4a'));r=await e(A,()=>push());await e(B,()=>CloudSave.sync());ok(r==='true'&&!await e(A,()=>modal())&&await e(B,()=>day('c1'))==='d4a'&&await lost(A,'c-c1')==='d4b','이 기기가 더 최근: 묻지 않고 올림 · 진 쪽 보관',[r,await e(B,()=>day('c1')),await lost(A,'c-c1')]);
+ await w(20);await e(B,()=>mk('c1','d4c'));await e(B,()=>push());down=true;await w(20);await at(A,0);await e(A,()=>mk('c1','d4d'));await e(A,()=>push());down=false;await A.boot();await e(A,()=>CloudSave.sync());await e(B,()=>CloudSave.sync());ok(await e(B,()=>day('c1'))==='d4d','못 올린 채 닫은 쪽이 더 최근: 다시 켜면 올라감',await e(B,()=>day('c1')));
+ down=true;await at(A,0);await e(A,()=>mk('c1','d4e'));await e(A,()=>push());down=false;await w(30);const C=await dev('C',0);await e(C,()=>CloudSave.sync());await e(C,()=>mk('c1','d4f'));await e(C,()=>push());await C.close();await e(B,()=>CloudSave.sync());await A.boot();await e(A,()=>CloudSave.sync());ok(await e(A,()=>day('c1'))==='d4f'&&!await e(A,()=>modal()),'못 올린 채 닫은 뒤 다른 기기에서 더 함: 계정 것',await e(A,()=>day('c1')));
  // 다른 칸(자동 저장)이 더 늦은 시각일 때
  await e(A,()=>mk('c1','d5','auto'));await e(A,()=>push());await e(B,()=>CloudSave.sync());await e(B,()=>mk('c1','d6'));await e(B,()=>push());await e(A,()=>CloudSave.sync());ok(await e(A,()=>day('c1'))==='d6','받은 것이 이어하기에 뜬다',await e(A,()=>day('c1')));
  // 끊김: 못 올린 진행이 남아 있다가 다음에 올라간다
@@ -38,8 +39,8 @@ const [,,root,page,port,wk]=process.argv,fs=require('fs'),http=require('http'),p
  // 올렸는데 답을 못 받음 → 묻지 않고 이어진다
  await e(A,()=>mk('c1','d8'));lose=true;r=await e(A,()=>push());lose=false;await e(A,()=>mk('c1','d9'));const r2=await e(A,()=>push());ok(r!=='true'&&r2==='true'&&!await e(A,()=>modal()),'답을 못 받은 올리기는 묻지 않는다',[r,r2]);
  // 동시에
- await e(B,()=>CloudSave.sync());await Promise.all([e(A,()=>mk('c1','xa')),e(B,()=>mk('c1','xb'))]);const z=await Promise.all([e(A,()=>push()),e(B,()=>push())]);ok(z.filter(x=>x==='true').length===1&&z.includes('conflict'),'동시에 올리면 하나만',z);
- const L=z[0]==='conflict'?A:B;await e(L,()=>pick('계정 것'));await w(500);ok(await e(A,()=>day('c1'))===await e(B,()=>day('c1')),'고른 뒤 둘이 같다');
+ await e(B,()=>CloudSave.sync());await Promise.all([e(A,()=>mk('c1','xa')),e(B,()=>mk('c1','xb'))]);const z=await Promise.all([e(A,()=>push()),e(B,()=>push())]);await e(A,()=>CloudSave.sync());await e(B,()=>CloudSave.sync());
+ ok(await e(A,()=>day('c1'))===await e(B,()=>day('c1')),'동시에 올려도 결국 둘이 같다',[z,await e(A,()=>day('c1')),await e(B,()=>day('c1'))]);
  // 판타지: 새로 시작(지우고 새로)
  await e(A,()=>mk('fz','f1'));await e(A,()=>push());await e(B,()=>CloudSave.sync());await e(A,()=>{SaveSystem.dropFantasy();mk('fz','f2')});r=await e(A,()=>push());ok(r==='true'&&!await e(A,()=>modal()),'새 판타지는 묻지 않고 올림',r);await e(B,()=>CloudSave.sync());ok(await e(B,()=>day('fz'))==='f2','B도 새 판타지',await e(B,()=>day('fz')));
  // 지우기
@@ -49,10 +50,10 @@ const [,,root,page,port,wk]=process.argv,fs=require('fs'),http=require('http'),p
  await e(A,()=>{localStorage.removeItem('lm27.cloudRev');mk('c2','m2')});await e(A,()=>CloudSave.sync());await e(B,()=>CloudSave.sync());ok(await e(B,()=>day('c2'))==='m2'&&!await e(A,()=>modal()),'예전 유저: 이 기기가 최근이면 올림',await e(B,()=>day('c2')));
  await e(A,()=>mk('c2','m3'));await e(A,()=>push());await e(B,()=>{localStorage.removeItem('lm27.cloudRev')});await e(B,()=>CloudSave.sync());ok(await e(B,()=>day('c2'))==='m3'&&!await e(B,()=>modal()),'예전 유저: 계정이 최근이면 받음',await e(B,()=>day('c2')));
  await e(A,()=>SaveSystem.removeCareer('c2'));await w(300);
- // 하고 있는 판: 다른 기기가 먼저 저장 → 묻고, 계정 것을 고르면 그 저장으로 다시 들어간다
- await e(A,()=>{App.careerActive=true;App.state.fantasy=true});await e(B,()=>mk('fz','f3'));await e(B,()=>push());await e(A,()=>CloudSave.sync());ok((await e(A,()=>modal())).includes('다른 기기')&&await e(A,()=>Store.get(SaveSystem.FZ).state.day)==='f2','하고 있는 판은 바로 바꾸지 않고 묻는다');
- await e(A,()=>{SaveSystem.restart=p=>{window._re=[p.state.day,App.careerActive]};pick('계정 것')});await w(500);r=await e(A,()=>window._re);ok(r&&r[0]==='f3'&&r[1]===false,'계정 것으로 다시 들어감',r);
- }else{ // 라이브의 지금 서버(번호 없음)
+ // 하고 있는 판을 켜 둔 채 다른 기기에서 진행 → 돌아와 누르면 그 저장으로 다시 들어간다 (가려질 때 새로 찍힌 저장 시각에 지지 않는다)
+ await e(A,()=>{SaveSystem.restart=p=>{(window._re||=[]).push([p.state.day,App.careerActive])};App.careerActive=true;App.state.fantasy=true;CloudSave._uid='user-1'});await e(B,()=>mk('fz','f3'));await e(B,()=>push());await w(20);await at(A,-30);await e(A,()=>mk('fz','idle'));
+ await e(A,()=>document.dispatchEvent(new Event('pointerdown')));await w(700);r=await e(A,()=>window._re);ok(r&&r.length===1&&r[0][0]==='f3'&&r[0][1]===false&&!await e(A,()=>modal())&&await e(A,()=>Date.now()-CloudSave._act<2000),'켜 둔 판: 돌아와 누르면 다른 기기 것으로',r);
+ await e(A,()=>{App.careerActive=true;mk('fz','f4')});r=await e(A,()=>push());ok(r==='true','이어서 한 것이 올라감',r); }else{ // 라이브의 지금 서버(번호 없음)
  await w(20);await e(A,()=>mk('c1','d2'));r=await e(A,()=>push());await e(B,()=>CloudSave.sync());ok(r==='true'&&await e(B,()=>day('c1'))==='d2'&&!await e(A,()=>localStorage.getItem('lm27.cloudRev')),'예전 서버: 예전처럼 최근 것',[r,await e(B,()=>day('c1'))]);
  }}catch(x){bad++;console.log('멈춤',x.message.slice(0,400))}
  console.log('페이지 오류',errs.length,errs.slice(0,3));console.log(bad?'실패 '+bad:'모두 통과');await br.close();await mf.dispose();process.exit(0)})();

@@ -16,8 +16,8 @@ export function Settings({ game, settings, options }: Props) {
       <Play game={game} settings={settings} career={career} />
       <Sound game={game} settings={settings} />
       <Section icon="💾" title="데이터" desc="저장 파일 옮기기 · 지키기">
-        <Row icon="📦" title="세이브 백업" sub="모든 저장을 파일로 내보내거나, 다른 기기 · 주소에서 가져와요">
-          <button className="btn-ghost sm" data-su="backup" onClick={() => game.Backup.open()}>내보내기 / 가져오기</button>
+        <Row icon="📦" title="세이브 백업" sub={game.Backup.EXPORT ? '모든 저장을 파일로 내보내거나, 다른 기기 · 주소에서 가져와요' : '예전에 내보낸 백업을 가져와요 · 기기를 바꿀 때는 로그인하면 이어져요'}>
+          <button className="btn-ghost sm" data-su="backup" onClick={() => game.Backup.open()}>{game.Backup.EXPORT ? '내보내기 / 가져오기' : '가져오기'}</button>
         </Row>
       </Section>
       {career && (

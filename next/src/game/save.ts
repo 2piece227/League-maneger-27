@@ -354,14 +354,15 @@ export const Backup: Dict = {
   },
 
   // ---------- 화면 ----------
+  EXPORT: false,   // 내보내기는 잠깐 막아 둠 (계정 연동으로 대신). true면 설정 · 창에 다시 나온다
   open() {
     const n = this.keys().filter((k: any) => k.startsWith('lm27.save.')).length;
     const back = $.UI.modal({
       title: '세이브 백업',
-      body: `<p class="bk-p">저장은 이 브라우저에만, 사이트 주소별로 남습니다. <b>새 주소로 옮기거나 기기를 바꿀 때</b> 여기서 내보내고 새 곳에서 가져오세요.</p>
-        <div class="bk-sec"><h4>내보내기 <small>지금 이 기기의 저장 ${n}개 + 설정</small></h4>
+      body: `<p class="bk-p">${this.EXPORT ? '저장은 이 브라우저에만, 사이트 주소별로 남습니다. <b>새 주소로 옮기거나 기기를 바꿀 때</b> 여기서 내보내고 새 곳에서 가져오세요.' : '예전에 내보내 둔 백업 파일이나 코드를 가져옵니다. 기기를 바꿀 때는 로그인하면 저장이 이어집니다.'}</p>
+        ${this.EXPORT ? `<div class="bk-sec"><h4>내보내기 <small>지금 이 기기의 저장 ${n}개 + 설정</small></h4>
           <div class="bk-btns"><button class="btn-primary" data-b="file">파일로 내보내기</button><button class="btn-ghost" data-b="code">코드 복사</button></div>
-          <small class="bk-dim">파일이 안 받아지는 기기(일부 모바일 앱 안 브라우저)에서는 코드 복사 → 메모장 · 메신저 나에게 보내기에 붙여 넣어 두세요.</small></div>
+          <small class="bk-dim">파일이 안 받아지는 기기(일부 모바일 앱 안 브라우저)에서는 코드 복사 → 메모장 · 메신저 나에게 보내기에 붙여 넣어 두세요.</small></div>` : ''}
         <div class="bk-sec"><h4>가져오기</h4>
           <div class="bk-btns"><button class="btn-ghost" data-b="pick">파일 선택</button><input type="file" accept=".lm27,.txt,text/plain" hidden></div>
           <textarea class="bk-ta" placeholder="또는 복사한 코드(LM27B1:로 시작)를 여기에 붙여 넣으세요"></textarea>
@@ -373,8 +374,8 @@ export const Backup: Dict = {
     root.addEventListener('click', async (e: any) => {
       const b = e.target.closest('[data-b]'); if (!b) return;
       const k = b.dataset.b;
-      if (k === 'file') { this.download(this.encode(this.collect())); $.UI.toast('백업 파일을 내려받았습니다'); }
-      if (k === 'code') $.UI.toast(await this.copy(this.encode(this.collect())) ? '백업 코드를 복사했습니다. 메모장 등에 붙여 넣어 두세요' : '복사하지 못했습니다. 파일로 내보내기를 써 주세요', 4000);
+      if (k === 'file' && this.EXPORT) { this.download(this.encode(this.collect())); $.UI.toast('백업 파일을 내려받았습니다'); }
+      if (k === 'code' && this.EXPORT) $.UI.toast(await this.copy(this.encode(this.collect())) ? '백업 코드를 복사했습니다. 메모장 등에 붙여 넣어 두세요' : '복사하지 못했습니다. 파일로 내보내기를 써 주세요', 4000);
       if (k === 'pick') inp.click();
       if (k === 'paste') this.confirm($q('.bk-ta').value);
     });
@@ -447,9 +448,8 @@ export const CloudSave: Dict = {
   _q: {},
   run(slot: string, fn: () => Promise<unknown>) { const p = (this._q[slot] || Promise.resolve()).catch(() => {}).then(fn); this._q[slot] = p; return p; },
   up(k: string, over?: string) { const slot = this.slotOf(k); return slot ? this.run(slot, () => this._up(k, slot, over)) : Promise.resolve(false); },
-  // over: 이 서버 번호 위에 덮어쓴다 (물어보고 고른 경우)
+  // over: 이 서버 번호 위에 덮어쓴다 (이 기기 것이 더 최근일 때)
   async _up(k: string, slot: string, over?: string) {
-    if (!over && Date.now() - (this._conf[slot] || 0) < this.ASK) throw new Error('conflict');   // 아직 고르지 않았다
     if (!this._v) await this.list();
     const d = Store.get(k), me = this.uid(); if (!d || !d.state || !me || !this.mine(k)) return false;
     const meta = { k, label: d.label, date: d.date, savedAt: d.savedAt, team: d.team && d.team.short, fantasy: !!d.fantasy }, body = await this.pack(d);
@@ -467,10 +467,11 @@ export const CloudSave: Dict = {
         if (!c) base = 'none';                                              // 다른 기기에서 지운 칸: 새로 올린다
         else if (at && (at === d.savedAt || at === mineTry)) base = c.rev;   // 내가 올렸는데 답을 못 받은 것
         else if ((!R || !R.rev) && this.owner(k) === me && (d.savedAt || '') > at) base = c.rev;   // 번호가 생기기 전부터 이 계정 것이던 저장: 예전 방식대로 최근 것
-        else { this.ask(slot, k, c); throw e; }
+        else if (this.newer(slot, k, c)) { await this.lose(slot, c); base = c.rev; }   // 양쪽 다 진행: 더 최근에 한 쪽을 쓴다
+        else { if (!(await this.take(slot, c))) throw e; return false; }
       }
     }
-    this.claim(k, me); this._last[slot] = Date.now(); delete this._conf[slot];
+    this.claim(k, me); this._last[slot] = Date.now();
     if (v2 && res && res.rev) { const m = SaveSystem.metas()[k]; this.setRec(slot, { rev: res.rev, at: d.savedAt, try: null, ...(m && m.savedAt === d.savedAt ? { dirty: null } : {}) }, me); }
     const t = this.tombs(); if (t[me] && t[me][slot]) { delete t[me][slot]; this.setTombs(t); }   // 같은 칸에 새로 올렸으면 지울 표시도 없앤다
     return true;
@@ -487,30 +488,34 @@ export const CloudSave: Dict = {
     this.claim(k, me); if (rev) this.setRec(s.slot, { rev, at: d.savedAt, dirty: null, try: null }, me);
     return k;
   },
-  // 다른 기기에서 먼저 저장했다: 어느 쪽을 쓸지 묻는다. 고르기 전에는 어느 쪽도 지우지 않는다 (닫으면 10분 뒤 다시)
-  ASK: 10 * 60 * 1000, _conf: {},
-  ask(slot: string, k: string, c: Cell) {
-    if (Date.now() - (this._conf[slot] || 0) < this.ASK) return; this._conf[slot] = Date.now();
-    const x = SaveSystem.metas()[k] || {}, m = c.meta || {}, tm = (t?: string) => { const d = new Date(t || NaN); return isNaN(+d) ? '-' : `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-    const row = (n: string, v: Dict) => `<p><b>${n}</b><br>게임 날짜 ${$.UI.esc(v.date || '-')} · 저장 ${tm(v.savedAt)}</p>`;
-    $.UI.modal({
-      title: '다른 기기에서 한 저장이 있습니다',
-      body: `<p>${$.UI.esc(m.label || x.label || '')}</p>${row('이 기기', x)}${row('계정 (다른 기기)', m)}<p>고르지 않은 쪽은 사라집니다.</p>`,
-      actions: [
-        { label: '이 기기 것 쓰기', onClick: () => { delete this._conf[slot]; this.up(k, c.rev).then(() => $.UI.toast('이 기기 저장을 계정에 올렸습니다')).catch((e: unknown) => { if (emsg(e) !== 'conflict') { $.UI.toast('올리지 못했습니다. 잠시 뒤 다시 시도합니다'); this.queue(k); } }); } },
-        { label: '계정 것 쓰기', primary: true, onClick: () => { this.take(slot, c); } },
-      ],
-    });
+  // ── 양쪽 진행이 갈렸을 때: 묻지 않고 더 최근에 한 쪽을 쓴다 (3.0.5) ──
+  // _act: 이 기기에서 마지막으로 직접 만진 시각. 켜 두기만 한 기기도 화면이 가려질 때 저장 시각이 새로 찍혀서, 저장 시각만 보면 놀고 있던 기기가 이긴다
+  _act: Date.now(), _hold: false, IDLE: 2 * 60 * 1000,
+  touch() {
+    if (this._hold) return; const idle = Date.now() - this._act > this.IDLE;
+    if (idle && this._uid) this.back(); else this._act = Date.now();
+  },
+  // 쉬다가 돌아왔다: 그 사이 다른 기기에서 했는지 먼저 본다. 다 볼 때까지는 '만진 시각'을 그대로 둔다
+  back() { if (this._hold) return; this._hold = true; this._seen = Date.now(); this.sync().catch(() => {}).then(() => { this._hold = false; this._act = Date.now(); }); },
+  newer(slot: string, k: string, c: Cell) {
+    const m = SaveSystem.metas()[k] || {}, R = this.rec(slot) || {}, cAt = (c.meta && c.meta.savedAt) || '', at: string = m.savedAt || '', act: string = this.live() === slot ? new Date(this._act).toISOString() : R.act || at;
+    return (act < at ? act : at) > cAt;
+  },
+  // 안 쓰게 된 쪽도 칸마다 하나씩 이 기기에 남겨 둔다 (목록에는 안 나온다 · 되살려 달라는 문의용). c가 있으면 계정 것, 없으면 이 기기 것
+  LOST: 'lm27.save.x.lost.', _lost: {},
+  async lose(slot: string, c: Cell | null, k?: string) {
+    if (!BigStore.ok || (c && Date.now() - (this._lost[slot] || 0) < 10 * 60 * 1000)) return;
+    try { const d = c ? await this.unpack(await (await this.req(`/${this.ns()}/${slot}`)).arrayBuffer()) : k && Store.get(k); if (d && d.state) { Store.set(this.LOST + slot, d); if (c) this._lost[slot] = Date.now(); } } catch (e) { console.warn('[cloudsave] 보관', slot, emsg(e)); }
   },
   // 계정 것을 받아 바꾼다. 하고 있던 판이면 그 저장으로 다시 들어간다
   async take(slot: string, c: Cell) {
     clearTimeout(this._timer[slot]); delete this._pend[slot];
     try {
+      const x = this.local().find((v: Dict) => v.slot === slot), R = this.rec(slot); if (x && (!R || !R.rev || this.dirty(R, x))) await this.lose(slot, null, R && R.dirty && SaveSystem.has(R.dirty) ? R.dirty : x.k);
       const k = await this.down({ ...c, slot }); if (!k) throw new Error('put');
-      delete this._conf[slot];
-      if (this.live() === slot) { const s = Store.get(k); $.App.careerActive = false; SaveSystem.restart({ state: s.state }); return; }   // careerActive를 먼저 꺼야 나가면서 옛 진행을 다시 저장하지 않는다
-      this.title(); $.UI.toast('계정의 저장을 불러왔습니다');
-    } catch (e) { delete this._conf[slot]; console.warn('[cloudsave] 받기', slot, emsg(e)); $.UI.toast('불러오지 못했습니다. 잠시 뒤 다시 시도합니다'); }
+      if (this.live() === slot) { const s = Store.get(k); $.App.careerActive = false; SaveSystem.restart({ state: s.state }); return true; }   // careerActive를 먼저 꺼야 나가면서 옛 진행을 다시 저장하지 않는다
+      this.title(); $.UI.toast('다른 기기에서 한 최근 저장을 불러왔습니다'); return true;
+    } catch (e) { console.warn('[cloudsave] 받기', slot, emsg(e)); return false; }
   },
   live() { return $.App.careerActive ? ($.App.state.fantasy ? 'fz' : 'c-' + SaveSystem.cid()) : null; },
   title() { if (!$.App.careerActive && $.App.current && $.App.current.id === 'screen-title' && $.Screens.title && $.Screens.title.enter) $.Screens.title.enter(); },
@@ -541,8 +546,12 @@ export const CloudSave: Dict = {
         if (R && R.rev) {   // 서버본이 원본: 번호가 그대로면 둘 것이 없고, 바뀌었으면 받는다. 이 기기에도 안 올린 진행이 있으면 묻는다
           if (R.rev === s.rev || (x && !this.mine(x.k))) continue;
           if (cAt && cAt === R.try) { this.setRec(s.slot, { rev: s.rev, at: cAt, try: null }, me); continue; }
-          if (x && (s.slot === live || this.dirty(R, x))) { this.ask(s.slot, R.dirty || x.k, s); continue; }
-          if (s.slot === live) continue;
+          if (x && (s.slot === this.live() || this.dirty(R, x))) {
+            const k = R.dirty && SaveSystem.has(R.dirty) ? R.dirty : x.k;
+            if (this.dirty(R, x) && this.newer(s.slot, k, s)) { try { if (await this.up(k)) put++; } catch (e) { console.warn('[cloudsave] 올리기', s.slot, emsg(e)); } }
+            else await this.take(s.slot, s);
+            continue;
+          }
           try { if (await this.down(s)) got++; } catch (e) { console.warn('[cloudsave] 받기', s.slot, emsg(e)); }
           continue;
         }
@@ -574,13 +583,13 @@ export const CloudSave: Dict = {
   setTombs(t: any) { try { localStorage.setItem(this.TOMB, JSON.stringify(t)); } catch (e) {} },
   forget(slot: any) {
     const me = this.uid(); if (!me) return; const t = this.tombs(); (t[me] ||= {})[slot] = 1; this.setTombs(t);
-    clearTimeout(this._timer[slot]); delete this._pend[slot]; delete this._conf[slot]; this.setRec(slot, null, me);
+    clearTimeout(this._timer[slot]); delete this._pend[slot]; this.setRec(slot, null, me);
     this.run(slot, () => this.req(`/${this.ns()}/${slot}`, { method: 'DELETE' })).then(() => { const u = this.tombs(); if (u[me]) { delete u[me][slot]; this.setTombs(u); } }).catch(() => {});
   },
   // SaveSystem.put 뒤에 불린다
   queue(k: string) {
     const slot = this.slotOf(k); if (!slot) return;
-    const o = this.owner(k); if (o && this.rec(slot, o)) this.setRec(slot, { dirty: k }, o);   // 연결이 안 돼 못 올려도 '더 진행했다'는 표시는 남긴다
+    const o = this.owner(k); if (o && this.rec(slot, o)) this.setRec(slot, { dirty: k, act: new Date(this._act).toISOString() }, o);   // 연결이 안 돼 못 올려도 '더 진행했다'는 표시는 남긴다
     if (!this.ok() || !this.mine(k)) return;
     this._pend[slot] = k; clearTimeout(this._timer[slot]);
     this._timer[slot] = setTimeout(() => this.flush(slot), Math.max(3000, (this._last[slot] || 0) + this.GAP - Date.now()));
@@ -588,7 +597,7 @@ export const CloudSave: Dict = {
   flush(only: any) {
     Object.keys(this._pend).filter((s) => !only || s === only).forEach((s) => {
       const k = this._pend[s]; delete this._pend[s]; clearTimeout(this._timer[s]);
-      this.up(k).catch((e: unknown) => { console.warn('[cloudsave] 올리기', emsg(e)); if (emsg(e) !== 'login') { this._pend[s] ||= k; this._timer[s] = setTimeout(() => this.flush(s), emsg(e) === 'conflict' ? this.ASK : 30000); } });
+      this.up(k).catch((e: unknown) => { console.warn('[cloudsave] 올리기', emsg(e)); if (emsg(e) !== 'login') { this._pend[s] ||= k; this._timer[s] = setTimeout(() => this.flush(s), 30000); } });
     });
   },
 };
@@ -623,8 +632,10 @@ if (typeof $.Cloud !== 'undefined' && $.Cloud.sub) { let was = SaveSystem.acct()
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') return CloudSave.flush();
   // 다시 돌아왔을 때: 그 사이 다른 기기에서 저장했는지 본다 (1분에 한 번까지)
-  if (CloudSave._uid && Date.now() - (CloudSave._seen || 0) > 60000) { CloudSave._seen = Date.now(); CloudSave.sync(); }
+  if (CloudSave._uid && Date.now() - (CloudSave._seen || 0) > 60000) CloudSave.back();
 });
+// 직접 만진 시각. 창을 켜 둔 채 다른 기기에서 하다 돌아온 경우(화면이 가려진 적이 없음)도 첫 조작 때 먼저 확인한다
+['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, () => CloudSave.touch(), { capture: true, passive: true }));
 }
 // js/keepsave.js 자리
 export function install4() {
