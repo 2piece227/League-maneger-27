@@ -21,8 +21,8 @@ export const structuresPart = (env: Dict) => {
       const o = this.other(k), s = g.side[o], lk = this.laneKo(lane), ks = g.side[k]!.t.short;
       if (st.kind === 'tower') {
         // 외곽 포탑 방패(14분까지 5장): 뜯길수록 단단해진다
-        const pl = st.i === 0 && this.min(g) < 14;
-        s!.thp[lane][st.i] -= dmg * (pl ? 1 - .07 * (5 - s!.plate[lane]) : 1); if (pl) this.plateCheck(g, k, lane, st);
+        const pl = st.i === 0 && this.min(g) < 14, was = s!.thp[lane][st.i];
+        s!.thp[lane][st.i] -= dmg * (pl ? 1 - .07 * (5 - s!.plate[lane]) : 1); if (this.plateNow(g)) this.plateHit(g, k, lane, st, was, s!.thp[lane][st.i]); else if (pl) this.plateCheck(g, k, lane, st);
         if (s!.thp[lane][st.i] > 0) return;
         s!.thp[lane][st.i] = 0; s!.towers[lane]--; s!.down++;
         const nm = ['외곽 포탑', '내부 포탑', '억제기 포탑'][st.i];

@@ -5,7 +5,7 @@
 // 상대 웨이브가 없으면 포탑까지 가서 포탑을 친다.
 // 포탑:   사거리(TW_R) 안의 미니언을 먼저 쏜다. 미니언이 없거나, 사거리 안에서 아군 챔피언을 때린 적이 있으면 그 챔피언을 쏜다 (맞을수록 아프다).
 // 그래서 챔피언은 자기 웨이브가 포탑에 붙어 있을 때만 들어가고, 아니면 사거리 밖에서 기다린다. 다이브는 유리할 때만 한다.
-// 외곽 포탑은 14분까지 방패 5장(장당 PLATE_G 골드를 근처 선수끼리), 파괴 골드는 근처 선수 몫 + 팀 전체 몫. */
+// 방패는 포탑마다 5장(plateHit. 레거시 · v3는 외곽만 14분까지 — plateCheck), 골드는 근처 선수끼리 + 파괴 때 팀 전체 몫. */
 //
 // 옮기며 바뀐 것: engine2.js가 g.v2면 바꾸던 prio · csGive · siegeGo를 v3에서 실제로 쓰이는 한 벌로 합쳤다 (v1 갈래는 버림)
 //   엔진 객체(Sim) · 맵(Rift) · 전투(Sim3 = C) · 스킬(Kits)은 받아서 쓴다
@@ -106,6 +106,17 @@ export const wavesPart: any = (env: Dict) => {
       v.dead = g.t + Math.round(8 + this.min(g) * 1.3); v.d++; v.hp = 0; v.recall = 0; v.jq = []; v.tpCh = null; v.hold = null; v.fled = 0; g.twExec++;
       this.mark(g, k, 'exec', 'tower', `포탑이 ${this.josa(v.name, '을', '를')} 처형`);
     },
+    // 방패 규칙 (v3.5, 26.1 패치): 방패가 14분에 떨어지지 않고 2차 · 억제기 포탑에도 있다. 깎인 체력 10 · 25 · 45 · 70 · 100%마다 한 장, 파괴 골드(근처 몫)는 방패에 들어 있다
+    //   한 장 값: 바깥 포탑 120 → 11분부터 분마다 10씩 줄어 14분 뒤 80, 안쪽은 120 (합계 600). 예전 시즌(레거시)은 옛 규칙
+    PLATE_AT: [.9, .75, .55, .3, 0],
+    plateNow(g: Game) { return !!this.V35 && !g.objectives; },
+    plateHit(g: Game, k: string, lane: string, st: { i: number; pos: Pt }, was: number, now: number) {
+      const n = this.PLATE_AT.filter((h: number) => was > h && now <= h).length; if (!n) return;
+      if (st.i === 0) g.side[this.other(k)]!.plate[lane] -= n; g.plateN += n;
+      const gold = n * (this.PLATE_G - (st.i === 0 ? 10 * Math.max(0, Math.min(4, Math.floor(this.min(g)) - 10)) : 0)), ps = this.alive(g, k).filter((p: MatchPlayer) => this.dist(p.pos, st.pos) <= 14);
+      ps.forEach((p: MatchPlayer) => { p.gold += gold / ps.length; });
+      if (ps.length && now > 0 && st.i === 0 && g.r() < .25) this.line(g, 'plate', { p: ps.sort((a: MatchPlayer, b: MatchPlayer) => this.dist(a.pos, st.pos) - this.dist(b.pos, st.pos))[0].name, lane: this.laneKo(lane) });
+    },
     // 포탑 방패 · 파괴 골드
     plateCheck(g: Game, k: string, lane: string, st: any) {
       const s = g.side[this.other(k)], m = this.min(g); if (st.i !== 0 || m >= 14) return;
@@ -117,7 +128,7 @@ export const wavesPart: any = (env: Dict) => {
       }
     },
     towerGold(g: Game, k: string, st: any) {
-      const local = st.kind === 'nexusT' ? 0 : [250, 300, 250][st.i], ps = this.alive(g, k).filter((p: MatchPlayer) => this.dist(p.pos, st.pos) <= 16);
+      const local = st.kind === 'nexusT' || this.plateNow(g) ? 0 : [250, 300, 250][st.i], ps = this.alive(g, k).filter((p: MatchPlayer) => this.dist(p.pos, st.pos) <= 16);
       ps.forEach((p: MatchPlayer) => { p.gold += local! / ps.length; });
       g.pl.forEach((p: MatchPlayer) => { if (p.side === k) p.gold += 50; });
       this.bounty(g, k, 'tower');   // 뒤진 팀이 포탑을 깨면 오브젝트 현상금
@@ -127,6 +138,7 @@ export const wavesPart: any = (env: Dict) => {
       const deep = st.kind === 'inhib' || (st.kind === 'tower' && st.i === 2) || st.kind === 'nexusT' || st.kind === 'nexus';
       if ((deep && m < 14) || ((st.kind === 'nexusT' || st.kind === 'nexus') && m < 21)) return 0;
       const V = this.V35 ? Sim3.GATE35 : Sim3.GATE;   // v3 경기: LCK 실제 포탑 시간대(14분 0.2개 · 20분 3.0개 · 25분 5.3개)에 맞춘 값
+      if (this.V35 && st.kind === 'tower' && st.i === 0) return V.o8 + (V.out - V.o8) * Math.max(0, Math.min(1, (m - 8) / 6));   // v3.5: 8분부터 14분까지 서서히 (예전에는 14분에 .4 → 3으로 갑자기 뛰어, 14분 전에 깨지는 포탑이 없었다 — LCK 19%)
       if (V && st.kind === 'tower' && st.i === 0) return m < 14 ? V.o14 : V.out;
       if (V && st.kind === 'tower' && st.i === 1 && m >= 14 && m < 25) return V.in25;   // 2차 포탑 25분 전 (LCK 20분 3.0개 · 25분 5.3개)
       return st.kind === 'tower' && st.i === 1 && m < 14 ? .6 : deep && m < 23 ? this.G1 : deep && m < 28 ? (this.V35 ? .8 : this.G2) : st.kind === 'tower' && st.i === 0 && m >= 14 ? this.TW_OUT : 1;   // 방패가 떨어진 외곽 포탑은 무르다
@@ -221,7 +233,14 @@ export const wavesPart: any = (env: Dict) => {
         if (dmg > 0) { atk.forEach((p: MatchPlayer) => { p.hitTw = g.t; p.hitTwAt = st.pos; }); this.hit(g, k, lane, st, dmg * grub * laneK); }
       }
     },
-    inLane(p: MatchPlayer) { return p.role !== 'JGL' && this.distLane(p.pos, this.LANE_OF[p.role]) < 8; },
+    inLane(p: MatchPlayer) { return p.role !== 'JGL' && this.distLane(p.pos, this.laneNow(p._g, p)) < 8; },
+    // 라인전이 끝났나: 14분, 또는 (v3.5) 그 라인의 바깥 포탑이 어느 쪽이든 먼저 깨졌을 때 — 예전에는 모든 라인이 14분에 한꺼번에 끝났다
+    laneOver(g: Game, lane: string) { return this.min(g) >= 14 || (!!this.V35 && (g.side.B!.thp[lane][0] <= 0 || g.side.R!.thp[lane][0] <= 0)); },
+    // 지금 맡은 라인 (v3.5): 바텀 라인전이 끝나면 바텀 듀오가 미드로, 미드가 바텀 사이드로 간다. 1-3-1은 원딜이 사이드를 맡으므로 그대로
+    laneNow(g: Game, p: MatchPlayer) {
+      const l = this.LANE_OF[p.role]; if (!this.V35 || !l || l === 'top' || g.side[p.side]!.ins.setup === '131' || !this.laneOver(g, 'bot')) return l;
+      return l === 'bot' ? 'mid' : 'bot';
+    },
     // 챔피언이 1초에 정리하는 미니언 수
     pushRate(g: Game, p: MatchPlayer, m: number) {
       // 챔피언 차이는 Kits.clearOf(챔피언별 계수)가 맡는다. 여기서는 원딜이 초반엔 약하고 아이템이 붙으면 세지는 시간 흐름만 (예전: 유형별 고정값 메이지 1.2 · 탱커 .85 …)
@@ -287,7 +306,7 @@ export const wavesPart: any = (env: Dict) => {
     })(g, p, m, ((g: Game, p: MatchPlayer, m: number) => {
       if (p.role === 'JGL') return 0;
       if (p.prC && g.t - p.prC.t < 5) return p.prC.v;
-      const key = p.role === 'SUP' ? 'BOT' : p.role, me = p.role === 'SUP' ? (g.pl.find((q: MatchPlayer) => q.side === p.side && q.role === 'BOT') || p) : p, o = g.pl.find((q: MatchPlayer) => q.side !== p.side && q.role === key), lane = this.LANE_OF[key];
+      const key = p.role === 'SUP' ? 'BOT' : p.role, me = p.role === 'SUP' ? (g.pl.find((q: MatchPlayer) => q.side === p.side && q.role === 'BOT') || p) : p, o = g.pl.find((q: MatchPlayer) => q.side !== p.side && q.role === key), lane = this.laneNow(g, me);
       const here = (q: MatchPlayer) => !q.dead && !q.recall && this.distLane(q.pos, lane) < 8, tv = (q: MatchPlayer) => q.tac === 'press' ? .2 : ['hold', 'safe', 'farm'].includes(q.tac) ? -.2 : 0;
       const v = !o ? 0 : !here(o) || this.dist(o.pos, me.pos) > 25 ? .5 : !here(me) ? -.5 : Math.max(-.5, Math.min(.5, (me.mu.wr - .5) * 2 + (this.ppow(me, m) - this.ppow(o, m)) / 30 + tv(me) - tv(o) + (me.hp - o.hp) * .4));
       p.prC = { t: g.t, v }; return v;
