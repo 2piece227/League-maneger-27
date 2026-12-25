@@ -44,12 +44,16 @@ export function openModal(game: Globals, { title, body, actions, className, onBa
   return () => back.remove();
 }
 
+/** 휴대폰 뒤로 가기로 닫을 수 있는 창 (ui/shell.ts Router.popup) */
+export type Popup = HTMLElement & { _close?: () => void };
+
 /** 화면을 덮는 창. 같은 class의 창이 떠 있으면 먼저 치운다. Esc로 닫힌다 (outside: 바탕을 눌러도). 돌려주는 함수를 부르면 닫힌다. onClose는 닫힌 뒤에 부른다 */
 export function openOverlay(game: Globals, className: string, view: (close: () => void) => ReactNode, { outside, onClose }: { outside?: boolean; onClose?: () => void } = {}): () => void {
   document.querySelectorAll('.' + className).forEach(x => x.remove());
   const back = document.createElement('div'); back.className = className;
   const close = () => { back.remove(); document.removeEventListener('keydown', onKey); onClose?.(); };
   const onKey = (e: KeyboardEvent) => { if (!back.isConnected) document.removeEventListener('keydown', onKey); else if (e.key === 'Escape') close(); };
+  (back as Popup)._close = close;
   document.body.append(back);
   try { mountReact(back, game, view(close)); } catch (e) { back.remove(); throw e; }
   document.addEventListener('keydown', onKey);
@@ -67,7 +71,7 @@ export function drawReact(box: Element, game: Globals, view: ReactNode): void {
 /** 화면 전체를 덮는 무대(카드 프로필 · 팩 열기 · 강화 …). 상자 자체가 React의 뿌리라 사이에 낀 상자가 없다 */
 export interface Stage { el: HTMLElement; draw: (view: ReactNode) => void; close: () => void }
 export function openStage(game: Globals, className: string, view?: ReactNode): Stage {
-  const el = document.createElement('div'), root = createRoot(el); el.className = className;
+  const el = document.createElement('div'), root = createRoot(el); el.className = className; el.dataset.stage = '1';
   const draw = (v: ReactNode) => flushSync(() => root.render(<GameContext value={game}>{v}</GameContext>));
   if (view) draw(view);
   document.body.appendChild(el);

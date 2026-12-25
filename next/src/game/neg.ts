@@ -592,7 +592,7 @@ export function install3() {
       const broke = (why: any) => { pr.over = true; pr.broken = true; ($.App.state.visionBroken ||= {})[pr.pid] = d;   // 비전 약속을 어기면 2년 동안 재계약을 거부한다 (Deal.stance)
  mor[pr.pid] = (mor[pr.pid] || 0) - 4; if (typeof $.Rel !== 'undefined') $.Rel.add(pr.pid, -10, '비전 약속 위반'); $.World.apply({ squad: -2 }, {});
         $.Inbox.push({ from: { name: hit.p.name, role: 'player', photo: hit.p.photo }, subject: `${hit.p.name}, 약속이 지켜지지 않았습니다`, priority: 'urgent', link: 'roster-first-team', body: `감독님, 계약할 때 ${why}\n\n솔직히 실망했습니다. 이 팀에서의 미래를 다시 생각해 보겠습니다.` }); };
-      if (pr.kind === 'partners') { if (pr.due < d) { pr.over = true; return; } const gone = (pr.mates || []).filter((id: any) => !ids.has(id)).map((id: any) => ($.Player.find(id) || { p: { name: id } }).p.name); if (gone.length) broke(`${gone.join(', ')} 선수와 함께 뛴다고 하셨는데 이미 팀을 떠났습니다.`); }
+      if (pr.kind === 'partners') { if (pr.due < d) { pr.over = true; return; } const gone = (pr.mates || []).filter((id: any) => !ids.has(id) && !$.Life.gone(id)).map((id: any) => ($.Player.find(id) || { p: { name: id } }).p.name); if (gone.length) broke(`${gone.join(', ')} 선수와 함께 뛴다고 하셨는데 이미 팀을 떠났습니다.`); }
       if (pr.kind === 'title1' && $.Schedule.worldsEnd && d === $.Store.addDays($.Schedule.worldsEnd(+pr.due), 2)) {   // 연봉 양보: 그 시즌 우승(아무 대회) 또는 리그 1위
         let first = false; try { first = $.Season.leagueRank(t.league, +pr.due, d).indexOf(t.id) === 0; } catch (e: any) { first = false; }
         const won = Object.entries($.App.state.champs || {}).some(([id, w2]) => id.startsWith(pr.due + ':') && w2 === t.id);

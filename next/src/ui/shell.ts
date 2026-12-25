@@ -1,5 +1,6 @@
 // 화면 바탕 (3.0.0 10단계): 이미지 · 코인 · 아바타 · 라우터 · 메뉴 · 단축키 · 바닥글 · 게임 표시 · 앱 시작 · 음악 · 얼굴 · 행동 기록 · 플레이 통계 · 세트 · 계정 · 쿠폰
 //   1차 옮김 (tools/port/screens.py가 만듦): 옛 파일 본문을 그대로 installN() 안에 (전역은 $.이름). 옛 파일 자리에서 불러 계산 시점 · 순서가 같다
+import type { Popup } from './react/mount';
 import { legacyYear } from '../legacy/mode';
 import type { Team, Player } from '../types/game';
 import type { DraftState } from '../draft/types';
@@ -303,10 +304,18 @@ const Router: Dict = {
   current() {
     return location.hash.replace(/^#/, '');
   },
+  // 지금 맨 위에 떠 있는 창
+  popup() {
+    const L = Array.from(document.querySelectorAll<HTMLElement>('body > div, #modal-root > div')).filter((e: Popup) => (e._close || e.dataset.stage) && e.offsetHeight > 0);
+    return L.sort((a, b) => (+getComputedStyle(a).zIndex || 0) - (+getComputedStyle(b).zIndex || 0)).pop() as Popup | undefined;
+  },
 
   onChange() {
     const route = this.current();
     if (!route) return;
+    // 창이 떠 있을 때 뒤로 가기(휴대폰): 뒤 화면을 바꾸지 않고 맨 위 창만 닫는다. 닫는 단추가 따로 있는 무대(강화 · 팩 열기 등)는 그대로 둔다
+    const now = this.stack[this.pos], pop = now && now !== route && this.stack[this.pos - 1] === route && this.popup();
+    if (pop) { history.pushState(null, '', '#' + now); if (pop._close) pop._close(); return; }
     // 브라우저 뒤로/앞으로와 우리 기록을 맞춘다
     if (this.stack[this.pos] === route) {
       // 같은 화면 재요청

@@ -27,6 +27,7 @@ const UI = {
     });
     back.addEventListener('click', e => { if (e.target === back) close(); });
     document.addEventListener('keydown', onKey);
+    back._close = close;   // 휴대폰 뒤로 가기로도 닫는다 (Router)
     $('#modal-root').appendChild(back);
     return back;
   },

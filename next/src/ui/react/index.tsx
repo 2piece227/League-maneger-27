@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { lazyGlobals } from '../../core/env';
 import { GLOBALS, type Game, type Globals } from './game';
-import { drawReact, mountReact, openModal, openOverlay, openStage, showReact, type Stage } from './mount';
+import { drawReact, mountReact, openModal, openOverlay, openStage, showReact, type Popup, type Stage } from './mount';
 import { AdminPage, type AdminTab } from './screens/settings/Admin';
 import { CalendarPage, FixturesPage } from './screens/portal/Calendar';
 import { OtherTeamsPage, ProfilePage, RecordPage, ReputationPage, Resume } from './screens/career/Career';
@@ -227,13 +227,13 @@ export const showNoLive = (el: Element, ready: Game | null, start: () => void, q
 export const showShop = (el: Element, packs: Game, redraw: () => void) => showReact(el, game, <ShopPage packs={packs} redraw={redraw} />);
 /** 확률표. onClose: 닫으면 돌아갈 창 (예: 보상 팩 정보) */
 export function openOdds(pk: Game, onClose?: () => void) {
-  const st = openStage(game, 'pk-ov'), close = () => { st.close(); onClose?.(); };
+  const st = openStage(game, 'pk-ov'), close = () => { st.close(); onClose?.(); }; (st.el as Popup)._close = close;
   const draw = () => st.draw(<OddsSheet pk={pk} onClose={close} onPick={v => { pk = { ...pk, [pk.choose]: v }; draw(); }} />);
   draw(); st.el.onclick = e => { if (e.target === st.el) close(); };
 }
 /** 카드 프로필 무대. act: 아래 할 일 단추를 누르면 (무대를 닫은 뒤) */
 function profileStage(className: string, act: ((key: string) => void) | undefined, view: (pick: (key: string) => void, close: () => void) => ReactNode) {
-  const st = openStage(game, className); st.draw(view(k => { st.close(); act?.(k); }, st.close));
+  const st = openStage(game, className); (st.el as Popup)._close = st.close; st.draw(view(k => { st.close(); act?.(k); }, st.close));
   st.el.onclick = e => { if (e.target === st.el) st.close(); };
 }
 export const openCardProfile = (className: string, data: ProfileData, act?: (key: string) => void) => profileStage(className, act, (pick, close) => <CardProfile data={data} onAct={pick} onClose={close} />);
@@ -264,7 +264,7 @@ export const showPuzzle = (el: Element, ev: Game, redraw: () => void) => showRea
 export const showTrade = (el: Element, ev: Game, redraw: () => void) => showReact(el, game, <TradePage ev={ev} redraw={redraw} />);
 export const openPackInfo = (title: string, pk: Game, n: number, actions: Game[]) => openModal(game, { title, body: <PackInfo pk={pk} n={n} />, actions });
 export function openPuzzleOdds() {
-  const st = openStage(game, 'pk-ov'); st.draw(<PuzzleOdds onClose={st.close} />); st.el.onclick = e => { if (e.target === st.el) st.close(); };
+  const st = openStage(game, 'pk-ov'); (st.el as Popup)._close = st.close; st.draw(<PuzzleOdds onClose={st.close} />); st.el.onclick = e => { if (e.target === st.el) st.close(); };
 }
 export const openPuzzleStory = (b: PuzzleBoard) => openModal(game, { title: b.story.sub, body: <PuzzleStoryView b={b} />, actions: [{ label: '닫기', primary: true }] });
 export function openPuzzleStage(pulls: PuzzlePull[], coin: number, done: string[]): Stage & { step: (step: number) => void } {
