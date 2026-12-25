@@ -49,6 +49,8 @@
    - `select * from play_daily;` — 날짜별 플레이한 기기 수 · 커리어/판타지/온라인/메인 화면 시간 · 모바일 비율 · 1인당 평균 분
    - `select * from play_modes;` — 최근 30일 모드별 해 본 사람 수 · 총 시간 · 비율
    - `select * from play_screens limit 30;` — 최근 30일 많이 쓰는 화면 순 (라우트 이름: `portal-overview` 대시보드, `fantasy-shop` 팩 상점, `match-live` 경기 중계, `online-duel` 대련 중 …)
+   - 레거시 모드 시간: `select * from play_screens where screen = 'mode-legacy';` (2026-12-25 업데이트부터 쌓인다. 커리어 시간 `career`에 들어 있는 것 중 레거시 몫이라, 둘을 더하면 두 번 세는 것이다)
+     - 날짜별: `select day, count(*) players, round(sum((r->>'mode-legacy')::int)/3600.0, 1) hours from play_stats where r ? 'mode-legacy' group by day order by day desc;`
 3. 이 표들은 브라우저 API로는 읽을 수 없습니다 (운영자 전용). 기기 번호는 브라우저마다 새로 생기니 "사람 수"는 대략입니다.
 
 ---

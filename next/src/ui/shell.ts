@@ -1088,6 +1088,8 @@ const Play: Dict = {
     if (s.t.day !== day) s.t = { day, m: {}, r: {} };          // 오늘 몫 (익명 통계로 보낼 것)
     s.t.m[m] = (s.t.m[m] || 0) + n;
     if (s.t.r[r] || Object.keys(s.t.r).length < 80) s.t.r[r] = (s.t.r[r] || 0) + n;
+    // 레거시 모드 몫: m.career에는 그대로 들어가고(합계 · 서버 SQL이 안 바뀌게), 화면별 표에 'mode-legacy'로 한 번 더 적는다 → select * from play_screens where screen = 'mode-legacy'
+    if (m === 'career' && legacyYear()) s.t.r['mode-legacy'] = (s.t.r['mode-legacy'] || 0) + n;
     const days = Object.keys(s.d).sort(); while (days.length > 90) delete s.d[(days.shift() as any)];
     this.put(s);
     if (Date.now() - this.sentAt > 5 * 60e3) this.send();

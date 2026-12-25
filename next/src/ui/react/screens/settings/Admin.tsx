@@ -71,10 +71,11 @@ function Usage({ log, redraw }: Part) {
   </>;
 }
 function Mode({ log, redraw, id, title, nav }: Part & { id: 'career' | 'fantasy'; title: string; nav: Game[] }) {
-  const M = log.M(id), H = (s: number) => log.hms(s), boxes = (log.openBox ||= {}), career = id === 'career';
+  const M = log.M(id), H = (s: number) => log.hms(s), boxes = (log.openBox ||= {}), career = id === 'career', lg = log.tabTime('mode', 'legacy');
   return (
     <section className="al-mode"><h3>{title}</h3>
       <Table head={['비로그인 기기', '로그인 기기', '총 사용 시간', '비로그인 사용 시간', '로그인 사용 시간']}>{[<tr key="s"><Num>{log.N(M.gd) + '대'}</Num><Num>{log.N(M.md) + '대'}</Num><Num bold>{H(M.gs + M.ms)}</Num><Num>{H(M.gs)}</Num><Num>{H(M.ms)}</Num></tr>]}</Table>
+      {career && <div className="al-sub">{'그중 레거시 모드 '}<small>{`${H(lg.gs + lg.ms)} (비로그인 ${H(lg.gs)} · 로그인 ${H(lg.ms)}) · 2026.12.25 업데이트부터 셈`}</small></div>}
       <details className="al-fold" data-k={id} open={!!boxes[id]} onToggle={e => { if (boxes[id] !== e.currentTarget.open) { boxes[id] = e.currentTarget.open; redraw(); } }}>
         <summary>{(career ? '경기 판 수 · ' : '경기 · 온라인 대련 · 팩 · 강화 · ') + '메뉴 · 탭별 이용 시간 '}<small>펼치기</small></summary>
         {log.kinds(id).map((k: Game) => <Kinds key={k.title} log={log} {...k} />)}
