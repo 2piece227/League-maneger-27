@@ -164,7 +164,9 @@ export const News: Dict = {
     const rumorDay = (p: Player) => $.Store.addDays(p.contractEnd!, -(10 + Math.floor($.G.rand(p.id + p.contractEnd, 'rd') * 21)));
     $.App.db.teams.flatMap((x) => x.players.map((p: Player) => ({ p, t: x }))).filter(({ p, t: x }) => x.id !== t.id && !p.free && p.contractEnd && p.contractEnd > today && rumorDay(p) <= today)
       .sort((a, b) => $.Player.value(b.p, b.t) - $.Player.value(a.p, a.t)).slice(0, 6).forEach(({ p, t: x }) => {
-        const to = $.App.db.teams.filter((y) => y.id !== x.id && !(typeof $.Fantasy !== 'undefined' && $.Fantasy.on() && y.id === $.App.state.teamId) && (y.rep || 2) >= (x.rep || 2) - 1)[Math.floor($.G.rand(p.id, 'rumor') * 6)] || $.App.db.teams[0];
+        const near = $.App.db.teams.filter((y) => y.id !== x.id && !(typeof $.Fantasy !== 'undefined' && $.Fantasy.on() && y.id === $.App.state.teamId) && (y.rep || 2) >= (x.rep || 2) - 1);
+        const home = near.filter((y) => y.league === x.league), pool = home.length && $.G.rand(p.id, 'rumorLg') < .8 ? home : near;   // 대개 같은 리그 (예전에는 목록 앞 6팀에서만 골라 늘 같은 LCK 팀 이름만 나왔다)
+        const to = pool[Math.floor($.G.rand(p.id + p.contractEnd, 'rumor') * pool.length)] || $.App.db.teams[0];
         out.push({ cat: 'transfer', date: rumorDay(p), title: `[이적설] ${p.name}, ${$.Sim.josa(x.short, '과', '와')} 계약 만료 앞두고 ${to!.short} 관심설`, body: `${x.name}의 ${$.G.ROLE_KO[p.role]} ${p.name}(${p.age}세)의 계약이 ${p.contractEnd!.replace(/-/g, '.')}에 끝납니다. 업계에서는 ${$.Sim.josa(to!.name, '이', '가')} 영입을 검토하고 있다는 이야기가 나옵니다.`, pid: p.id, link: '#recruit-fa' });
       });
     } catch (e: any) { console.warn('[news] 기사 묶음 제외', e); }
@@ -232,7 +234,7 @@ export const News: Dict = {
       const h = $.Results.h2h(t1.id, t2.id); if (h.length) { const w = h.filter((m: any) => $.Results.won(m, t1.id)).length; paras.push(`${String(Clock.START).slice(0, 4)}년 이후 두 팀의 상대 전적은 ${t1.short} 기준 ${w}승 ${h.length - w}패입니다.`); }
     }
     if (rv) paras.push(`두 팀의 맞대결은 '${rv.name}'${rv.alt ? `(${rv.alt})` : ''}${$.Sim.josa(rv.alt || rv.name, '으로', '로').slice((rv.alt || rv.name).length)} 불립니다. ${rv.desc}`);
-    if (k === 'title' && t1) { const n = Object.values($.App.state.champs || {}).filter((id) => id === t1.id).length; paras.push(`${$.Sim.josa(t1.short, '은', '는')} ${String(Clock.START).slice(0, 4)}년 이후 ${n}번째 우승을 차지했습니다.${$.Rivalry.forTeam(t1.id).length ? ` 라이벌 ${$.Rivalry.forTeam(t1.id).map((r: any) => $.Schedule.team($.Rivalry.other(r, t1.id))!.short).join('·')} 팬들의 속은 쓰릴 듯합니다.` : ''}`); }
+    if (k === 'title' && t1) { const n = Object.values($.App.state.champs || {}).filter((id) => id === t1.id).length; paras.push(`${$.Sim.josa(t1.short, '은', '는')} ${String(Clock.START).slice(0, 4)}년 이후 ${n === 1 ? '첫' : `${n}번째`} 우승을 차지했습니다.${$.Rivalry.forTeam(t1.id).length ? ` 라이벌 ${$.Rivalry.forTeam(t1.id).map((r: any) => $.Schedule.team($.Rivalry.other(r, t1.id))!.short).join('·')} 팬들의 속은 쓰릴 듯합니다.` : ''}`); }
     if (p && ['sign', 'fa', 'rumor', 'trade', 'rest', 'release', 'soloq', 'analysis'].includes(k)) {
       facts.push(['선수', `${p.name}${p.nativeName || p.realName ? ` (${p.nativeName || p.realName})` : ''}`], ['포지션', $.G.ROLE_KO[p.role] || '-'], ['나이', p.age ? p.age + '세' : '-'], ['국적', $.G.nationName(p.nation)], ['오버롤', p.ovr || '-']);
       if (F.pt && F.pt.id !== 'free') facts.push(['현 소속', F.pt.name]);

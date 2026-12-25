@@ -217,7 +217,7 @@ export const Recap: Dict = {
     else if (s.full) lead.push('마지막 세트까지 가는 접전이었다.');
     if (s.endL) lead.push(`${$.Sim.josa(s.W.short, '은', '는')} 이 승리로 ${s.endL}연패에서 벗어났다.`);
     else if (s.runW) lead.push(`${$.Sim.josa(s.W.short, '은', '는')} ${s.runW}연승을 달렸다.`);
-    if (s.rv) lead.push(`라이벌전 '${s.rv.name}'의 이번 승자는 ${s.W.short}다.`);
+    if (s.rv) lead.push(`라이벌전 '${s.rv.name}'의 이번 승자는 ${$.Sim.josa(s.W.short, '이다', '다')}.`);
     const sets = s.G.map((g: any) => `${g.n}세트 — ${g.w ? g.w.short : ''} 승 · ${g.min}분 · 킬 ${g.kw}:${g.kl}${g.mvp ? ` · POG ${g.mvp.name} (${g.mvp.c} ${g.mvp.kda})` : ''}`);
     const out = [lead.join(' '), '', ...sets];
     if (s.pog) out.push('', `시리즈 POG는 ${s.pog.name}. ${s.pog.c} 등으로 합계 ${s.pog.k}킬 ${s.pog.d}데스 ${s.pog.a}어시스트를 기록했다.`);

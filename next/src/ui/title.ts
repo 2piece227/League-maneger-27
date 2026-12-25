@@ -848,17 +848,17 @@ const Tutorial: Dict = {
         { who: 'cap', text: '저희가 자신 있는 챔피언을 주시면 꼭 보답하겠습니다.' },
       ],
       'match-tactics': [
-        { who: 'head', at: '.dr-tac-top', text: '밴픽이 끝났습니다. 이제 경기 전 전술이에요. 위는 양 팀 조합입니다.' },
-        { who: 'head', at: '.dr-ins', text: '팀 지시입니다. 교전 성향 · 오브젝트 우선순위 · 운영 구도 · 공략 라인 · 한타 목표 · 시야, 경기 중 판단이 이대로 바뀝니다.' },
-        { who: 'head', at: '.dr-rt', text: '포지션별 지시입니다. 미드 로밍, 원딜 합류, 탑 스플릿 같은 선수 동선을 정해요.' },
+        { who: 'head', at: '.dr-tac-top', text: '밴픽이 끝났습니다. 이제 경기 전 전술이에요. 여기는 우리 조합입니다. 두 장을 차례로 누르면 자리를 서로 바꿀 수 있어요.' },
+        { who: 'head', at: '.t3-wins', text: '먼저 <b>승리 공식</b>을 하나 고르세요. 이 경기를 어떻게 이길지 정하는 자리예요. ★는 제 추천이고, 조합과 잘 맞을수록 막대가 깁니다.' },
+        { who: 'head', at: '.t3-row2', text: '<b>핵심 선수</b>와 <b>공격성</b>을 정합니다. 정글러가 핵심 선수 쪽으로 움직여요. 교전 성향이나 선수별 동선까지 손보고 싶으시면 아래 <b>세부 설정</b>을 여세요.' },
         { who: 'head', at: '.dr-advice', text: '제 조언은 여기 있습니다. 상대 조합을 보고 드리는 말이니 참고하세요.' },
         { who: 'cap', at: '.dr-tac-foot', text: '준비되시면 경기 시작을 눌러 주세요. 저희가 해내겠습니다.' },
       ],
       'match-live': [
         { who: 'head', at: '.lv-map', text: '경기 화면입니다. 결과는 미리 정해지지 않고, 밴픽 · 전술 · 선수 실력으로 매 순간 계산됩니다.' },
-        { who: 'head', at: '.lv-mode', text: '하이라이트는 조용할 땐 빨리 넘기고 싸움은 천천히 보여 줍니다. 전체 보기는 같은 속도로 봐요.' },
+        { who: 'head', at: '.lv-opt > summary', text: '보는 방식은 <b>보기</b>에서 바꿉니다. 하이라이트는 조용할 땐 빨리 넘기고 싸움은 천천히 보여 줍니다. 전체 보기는 같은 속도로 봐요.' },
         { who: 'head', at: '.lv-speed', text: '배속은 여기서 바꿉니다. 결과만 보고 싶으시면 <b>결과로</b>를 누르세요.' },
-        { who: 'head', at: '.lv-visrow, .lv-vis', text: '시야 보기를 켜면 와드와 시야가 닿는 곳이 보입니다. 한 팀을 고르면 그 팀이 못 보는 곳은 어둡게 나와요.' },
+        { who: 'head', at: '.lv-opt > summary', text: '같은 <b>보기</b>에서 시야 보기를 켜면 와드와 시야가 닿는 곳이 보입니다. 한 팀을 고르면 그 팀이 못 보는 곳은 어둡게 나와요.' },
       ],
       'match-locker': [
         { who: 'ops', at: '.l4-sts, .l4-h', text: '세트가 끝나면 라커룸입니다. 방금 세트에서 어디가 잘됐고 어디가 밀렸는지 먼저 보세요.' },
@@ -916,6 +916,7 @@ const Tutorial: Dict = {
   auto(route: string, n: number = 0) {
     if (!$.App.state.teamId || $.App.state.unemployed || this.box || $.Router.current() !== route) return;   // 그사이 다른 화면으로 넘어갔으면 (경기 화면이 포털로 돌려보내진 경우 등) 띄우지 않는다
     if (document.querySelector('#modal-root') && document.querySelector('#modal-root')!.children.length) { if (n < 40) this._t = setTimeout(() => this.auto(route, n + 1), 500); return; }   // 다른 창이 떠 있으면 닫힐 때까지 기다린다
+    if (document.querySelector('.d2-ov')) { if (n < 40) this._t = setTimeout(() => this.auto(route, n + 1), 300); return; }   // 밴픽 시작 · 완료 전환 화면이 걷힌 뒤에
     if (typeof $.Traits !== 'undefined' && !$.Traits.cfg) { $.Traits.load().then(() => this.auto(route, n)); return; }   // 주장(리더십 특성)을 정하려면 특성이 먼저 읽혀야 한다
     const st = this.st(), sc = this.scenes();
     if (!st.mode) { if (route !== 'portal-overview' && !(this.fz() && /^fantasy-/.test(route)) && !this.played()) return; return this.run(this.played() ? 'returning' : 'intro', route); }
@@ -991,7 +992,7 @@ const Tutorial: Dict = {
     if (this.target) this.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     requestAnimationFrame(() => { try { this.place(); } catch (e: any) { console.error('[tutorial]', e); this.close(); } if (this.box && !this.box.querySelector('.tut-bub').textContent.trim()) this.close(); });
   },
-  find(sel: any) { if (!sel) return null; for (const c of sel.split(',')) { const el = document.querySelector(c.trim()); if (el && el.getClientRects().length) return el; } return null; },
+  find(sel: any) { if (!sel) return null; for (const c of sel.split(',')) { const el = document.querySelector(c.trim()); const box = el && el.closest('details:not([open])'), sum = box && box.querySelector('summary'); if (sum && sum !== el && !sum.contains(el)) return sum; if (el && el.getClientRects().length) return el; } return null; },
   // 비출 곳 둘레에 구멍, 말풍선은 그 아래(자리가 없으면 위 · 옆), 비출 곳이 없으면 가운데
   place() {
     if (!this.box) return;
@@ -1009,7 +1010,7 @@ const Tutorial: Dict = {
     else if (W - x2 >= bw + 24) { left = x2 + 12; top = Math.max(16, Math.min(H - bh - 16, y)); }
     else if (x >= bw + 24) { left = x - bw - 12; top = Math.max(16, Math.min(H - bh - 16, y)); }
     else top = H - bh - 16;   // 비출 곳이 화면을 거의 다 차지하면 아래쪽에 겹쳐 띄운다
-    bub.style.left = left + 'px'; bub.style.top = top + 'px';
+    bub.style.left = left + 'px'; bub.style.top = Math.max(16, Math.min(H - bh - 16, top)) + 'px';   // 어떤 경우에도 화면 안에 (비출 곳이 접혀 있으면 말풍선이 밖으로 나가 어두운 막만 남았다)
   },
 };
   return { Tutorial };
