@@ -134,7 +134,7 @@ export const Squad: Dict = {
       const p: Dict = {
         id: `made-${t.id}-${role.toLowerCase()}`, made: true, team: t.id, name: this.uniqueName(r, t.league), realName: '', nativeName: '', role,
         nation: this.NATION[t.league][Math.floor(r() * this.NATION[t.league].length)], age: 17 + Math.floor(r() * 5), photo: null,
-        contractEnd: `${2026 + Math.floor(r() * 2)}-11-16`, sub: false, level: 'cl',
+        contractEnd: `${(legacyYear() || 2026) + Math.floor(r() * 2)}-11-16`, sub: false, level: 'cl',
         ca: this.round(ca), pa: this.round(pa), attributes: $.Attributes.generate(role, ca, pa, r),
       };
       if (p.nation === 'South Korea') p.military = 'none';

@@ -28,7 +28,7 @@ export const Away: Dict = {
   // 공식전 전날까지로 자른다
   clip(from: string, days: number) { let to = from; for (let i = 1; i < days; i++) { const d = $.Store.addDays(from, i); if (this.matchDay(d)) break; to = d; } return this.matchDay(from) ? null : to; },
   set(pid: any, kind: any, from: any, to: any, why: any) { this.st().p[pid] = { kind, from, to, why }; },
-  teamEvent(d: any, why: any) { this.st().team[d] = why; ($.App.state.scrims || []).forEach((s) => { if (s.on === d && !s.result && s.status !== 'declined') { s.status = 'cancelled'; } }); },
+  teamEvent(d: any, why: any) { this.st().team[d] = why; ($.App.state.scrims || []).forEach((s) => { if (s.on === d && !s.result && s.status !== 'declined' && s.status !== 'cancelled') { s.status = 'cancelled'; s.why = why; } }); },
   recall(pid: any) {
     const r = this.on(pid); if (!r || r.kind !== 'leave') return;
     const h = $.Player.find(pid); if (!h) return;

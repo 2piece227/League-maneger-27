@@ -204,7 +204,7 @@ export const Fin: Dict = {
   },
   SKIN_SEED: { 2025: 't1', 2026: 'bilibili-gaming' },   // 게임 시작 전 우승 (스킨 정산이 게임 중에 들어온다)
   worldsWinner: (Y: number) => {
-  if (Fin.SKIN_SEED[Y]) return Fin.SKIN_SEED[Y];
+  const seed = legacyYear() ? ({ 2021: 'edward-gaming' } as Dict)[Y] : Fin.SKIN_SEED[Y]; if (seed) return seed;   // 레거시: 2025 · 2026 우승도 그 세이브의 결과를 따른다
   const hit = Object.entries($.App.state.champs || {}).find(([id]) => id.startsWith(Y + ':') && /worlds/.test(typeof $.Awards !== 'undefined' ? $.Awards.base(id) : id));
   return hit ? hit[1] : null;
   },
@@ -348,7 +348,7 @@ const F3: Dict = {
         : this.pick([`${t.short} ${who}, 지원 축소`, `${t.short}, ${who} 투자 기조 '긴축'`, `${t.short} ${who} 지원 줄어든다`], t.id);
       if (loud) this.post(`[구단] ${head}`, `${$.Sim.josa(why, '을', '를')} 이유로 ${t.name}의 ${$.Sim.josa(who, '이', '가')} 다음 시즌 지원 규모를 ${up ? '늘리기' : '줄이기'}로 했습니다. 지원 규모는 평소보다 ${nv >= 1 ? pct + '% 많은' : pct + '% 적은'} 수준이 될 전망입니다.`, up ? 'invUp' : 'invDown');
       if (this.mine(t)) $.Inbox.push({ from: { name: '재무 담당', role: 'board' }, subject: `${who} 지원 ${up ? '확대' : '축소'}: 평소의 ${Math.round(nv * 100)}%`, priority: up ? 'normal' : 'todo', link: 'club-finance',
-        body: `${$.Sim.josa(who, '이', '가')} ${$.Sim.josa(why, '을', '를')} 보고 다음 시즌 지원 규모를 정했습니다.\n\n모기업 지원금 평소의 ${Math.round(prev * 100)}% → ${Math.round(nv * 100)}%\n영입 예산 ${up ? '+' : '−'}${Math.round(Math.abs(nv - 1) * 50)}% 안팎\n\n구단 명성과 국제무대 성적이 다음 해 지원 규모를 좌우합니다.` });
+        body: `${$.Sim.josa(who, '이', '가')} ${$.Sim.josa(why, '을', '를')} 보고 다음 시즌 지원 규모를 정했습니다.\n\n${who} 지원금: 평소의 ${Math.round(prev * 100)}% → ${Math.round(nv * 100)}%\n영입 예산: 평소보다 ${nv >= 1 ? '+' : '−'}${Math.round(Math.abs(nv - 1) * 50)}% 안팎\n\n구단 명성과 국제무대 성적이 다음 해 지원 규모를 좌우합니다.` });
     });
   },
 
@@ -438,12 +438,10 @@ export function install2() {
       const pool = $.App.db.teams.filter((x) => x.league !== t.league && ['LPL', 'LEC', 'LCK'].includes(x.league)).sort((a, b) => $.Season.power(b) - $.Season.power(a)).slice(0, 4);
       const o = pool[Math.floor(Fin.r('rbo', today) * pool.length)] || $.App.db.teams.find((x) => x.id !== t.id);
       const p = Math.max(.2, Math.min(.8, .5 + ($.Season.power(t) - $.Season.power(o)) / 40)), fee = 1, prize = 1.5, day = $.Away.nextFree(today, 6), dl = $.Fmt.dayLabel(day);
-      $.Inbox.push({ from: { name: 'Red Bull 이스포츠', role: 'board' }, subject: `Red Bull League of Its Own ${today.slice(0, 4)} 초청`, priority: 'todo', ctx: { slot: i, ledger: 'Red Bull 초청전', date: day, on: $.Store.addDays(day, -1) },
+      $.Inbox.push({ from: { name: 'Red Bull 이스포츠', role: 'board' }, subject: `Red Bull League of Its Own ${today.slice(0, 4)} 초청`, priority: 'todo', ctx: { slot: i, ledger: 'Red Bull 초청전', date: day, rb: { date: day, tid: t.id, o: o!.id, p, fee, prize }, on: $.Store.addDays(day, -1) },
         body: `레드불이 주관하는 초청전 'Red Bull League of Its Own'에 ${$.Sim.josa(t.name, '을', '를')} 초대합니다.\n\n일정: ${dl} (그날은 선수단 전원 일정 — 훈련 · 스크림 없음)\n상대: ${o!.name} (${o!.league})\n출전료 ${Fin.money(fee)} · 승리 상금 ${Fin.money(prize)}\n\n쇼매치라 순위에는 영향이 없지만, 팬들과 스폰서가 크게 주목하는 무대입니다. 선수들은 조금 지칩니다.`,
         choices: [
-          { label: '참가한다', odds: p, outcomes: [
-            { act: 'rbEv', arg: 'win', fx: { money: Math.round((fee + prize) * 1e8), fans: 4, board: 2, moraleAll: 1 }, reply: `${dl} 초청전에서 ${$.Sim.josa(o!.short, '을', '를')} 꺾었습니다! 레드불 무대에서 이겨 팬들이 열광합니다.` },
-            { act: 'rbEv', arg: 'lose', fx: { money: Math.round(fee * 1e8), fans: 1 }, reply: `${dl} 초청전에서 ${o!.short}에 졌습니다. 그래도 팬들은 즐거운 쇼매치였다고 합니다.` }] },
+          { label: '참가한다', act: 'rbEv', arg: 'go', reply: `참가하기로 했습니다. ${dl}에 ${$.Sim.josa(o!.short, '과', '와')} 겨룹니다.` },
           { label: '이번에는 사양한다', act: 'rbEv', arg: 'no', fx: { board: -1 }, reply: '레드불이 아쉬워했습니다.' },
         ] });
     } catch (e: any) { console.warn('[rb]', e); }
@@ -451,8 +449,18 @@ export function install2() {
   $.Engine.ACTS.rbEv = (m: any, how: any) => {
     const M = SponEv.mood(), k = m.ctx.slot;
     M[k] = Math.max(-5, Math.min(5, (M[k] || 0) + (how === 'no' ? -2 : 2)));
-    if (how !== 'no') { $.Away.teamEvent(m.ctx.date || $.Clock.today(), 'Red Bull 초청전'); $.Engine.ACTS.condAll(m, -.3); }
+    if (how !== 'no') { $.Away.teamEvent(m.ctx.date || $.Clock.today(), 'Red Bull 초청전'); if (m.ctx.rb) Fin.st().rb = m.ctx.rb; }
   };
+  // 초청전 당일: 결과가 나온다 (예전에는 참가를 누르는 순간 며칠 뒤 경기의 결과가 나왔다)
+  $.Engine.on((today: string) => {
+    const s = Fin.st(), R = s.rb, t = $.Roster.team(); if (!R || today < R.date) return;
+    delete s.rb; if (!t || t.id !== R.tid || $.App.state.unemployed) return;
+    const o = $.App.db.teams.find((x) => x.id === R.o), on = o ? o.short : '상대', win = Fin.r('rbw', R.date) < R.p, ctx = { ledger: 'Red Bull 초청전' };
+    $.Engine.ACTS.condAll({ ctx }, -.3);
+    const fx = $.World.apply(win ? { money: Math.round((R.fee + R.prize) * 1e8), fans: 4, board: 2, moraleAll: 1 } : { money: Math.round(R.fee * 1e8), fans: 1 }, ctx);
+    $.Inbox.push({ from: { name: 'Red Bull 이스포츠', role: 'board' }, subject: win ? `초청전 승리 — ${$.Sim.josa(on, '을', '를')} 꺾었습니다` : `초청전 패배 — ${on}에 졌습니다`,
+      body: (win ? `Red Bull 초청전에서 ${$.Sim.josa(on, '을', '를')} 꺾었습니다! 레드불 무대에서 이겨 팬들이 열광합니다.` : `Red Bull 초청전에서 ${on}에 졌습니다. 그래도 팬들은 즐거운 쇼매치였다고 합니다.`) + `\n\n${fx}` });
+  });
 }
 // finance3.js 자리: 투자 · 스폰서 조항 답 · 매일 처리
 export function install3() {

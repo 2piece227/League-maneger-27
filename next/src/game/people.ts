@@ -944,10 +944,10 @@ $.Engine.on((today: string) => {
     const r = (salt: any) => $.G.rand($.App.state.seed + s.team + s.date, salt), from: Dict = { name: `${o.short} 코칭스태프`, role: 'coach' };
     if (!s.status && $.Fmt.daysBetween(s.date, today) >= 1) {
       const p = Math.max(.15, Math.min(.92, .72 - ((o.rep || 2) - (my.rep || 2)) * .14 - (o.league !== my.league ? .2 : 0)));
-      if (s.on && s.on <= today) { s.status = 'declined'; return; }
+      if (s.on && s.on < today) { s.status = 'declined'; return; }   // 당일(어제 신청한 '내일' 스크림)은 아침에 답이 온다. 예전에는 내일로 신청하면 답장도 없이 늘 거절됐다
       if (r('yes') < p) {
         s.status = 'accepted'; s.on ||= $.Store.addDays(today, 1 + Math.floor(r('on') * 3));
-        $.Inbox.push({ from, subject: `${o.short}, 스크림 수락`, link: 'training-scrims', body: `${my.short} 측 스크림 제안을 받아들입니다.\n\n${$.Fmt.dayLabel(s.on)} 저녁, ${s.sets}판 진행하겠습니다.` });
+        $.Inbox.push({ from, subject: `${o.short}, 스크림 수락`, link: 'training-scrims', body: `${my.short} 측 스크림 제안을 받아들입니다.\n\n${s.on === today ? '오늘' : $.Fmt.dayLabel(s.on)} 저녁, ${s.sets}판 진행하겠습니다.` });
       } else {
         s.status = 'declined';
         $.Inbox.push({ from, subject: `${o.short}, 스크림 정중히 거절`, link: 'training-scrims', body: '제안 감사합니다. 그날은 일정이 이미 차 있어 어렵겠습니다. 다음 기회에 다시 이야기 나누시죠.' });

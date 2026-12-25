@@ -142,6 +142,6 @@ export function Scrims({ training }: { training: Game }) {
 
 function Booked({ s }: { s: Game }) {
   const { Clock, Fmt, Schedule } = useGame(), x = Schedule.team(s.team);
-  const [label, cls] = !s.status ? ['답변 대기', 'seeking'] : s.status === 'declined' ? ['거절됨', 'stable'] : s.status === 'cancelled' ? ['취소됨 (공식전)', 'stable'] : s.result ? [`결과 ${s.result}`, 'mine'] : [`${Fmt.dayLabel(s.on)} 확정${s.on === Clock.today() ? ' · 오늘' : ''}`, 'vacant'];
+  const [label, cls] = !s.status ? ['답변 대기', 'seeking'] : s.status === 'declined' ? ['거절됨', 'stable'] : s.status === 'cancelled' ? [`취소됨 (${s.why || '공식전'})`, 'stable'] : s.result ? [`결과 ${s.result}`, 'mine'] : [`${Fmt.dayLabel(s.on)} 확정${s.on === Clock.today() ? ' · 오늘' : ''}`, 'vacant'];
   return <div className="sm-row"><TeamLogo team={x} size="xs" /><div><b>{x!.name}</b><span>{`${s.on ? Fmt.dayLabel(s.on) : dots(s.date)} · ${s.incoming ? '요청받음' : '신청'} · ${s.sets}판`}</span></div><span className={cx('ot-st', cls)}>{label}</span></div>;
 }
