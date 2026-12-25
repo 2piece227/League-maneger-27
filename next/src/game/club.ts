@@ -360,7 +360,7 @@ export const Board: Dict = {
   fire(today: any, ...a: any[]) { const t = $.Roster.team(); const r = Board.fireBase(today, ...a); if (t && FameDyn.on()) FameDyn.changed(t, today); return r; },
   fireBase(today: any, why: any, expired: any) {
     const t = $.Roster.team();
-    $.App.state.unemployed = { since: today, from: t.id };
+    $.App.state.unemployed = { since: today, from: t.id, ...(expired ? { why: 'end' } : {}) };
     if ($.App.state.manager) { const r0 = $.App.state.manager.reputation || 50; $.App.state.manager.reputation = Math.max(0, r0 - 5); $.World.repLog(`${t.short} 감독 ${expired ? '계약 만료' : '해임'}`, $.App.state.manager.reputation - r0); }
     $.App.state.draft = null; $.App.state.locker = null;
     ($.App.state.scrims || []).forEach((s) => { if (!s.result && s.status !== 'declined') s.status = 'cancelled'; });

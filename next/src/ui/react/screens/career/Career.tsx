@@ -16,7 +16,7 @@ const winRate = (w: number, l: number) => w + l ? Math.round(w / (w + l) * 100) 
 // ---------- 감독 프로필 ----------
 export function ProfilePage({ career }: { career: Game }) {
   const { App, Club, Draft, Faces, G, Manager, Schedule } = useGame(), redraw = useRedraw();
-  const S = career.stats(), year = String(Schedule.season()), cur = S.years.find((r: Game) => r.y === year) || { w: 0, l: 0 };
+  const S = career.stats(), year = String(Schedule.season()), cur = S.years.filter((r: Game) => r.y === year).reduce((a: { w: number; l: number }, r: Game) => ({ w: a.w + r.w, l: a.l + r.l }), { w: 0, l: 0 });
   const m = career.m(), t = career.team(), c = career.contract(m, t), bg = Manager.BACKGROUNDS[m.background.type], out = App.state.unemployed;
   const age = Manager.age(m, career.today()), ageText = age != null ? age + '세' : '나이 미상', teamOf = (id: string): Partial<Team> => Schedule.team(id) || {};
   const tactic = (Object.entries(App.state.tacUse || {}) as [string, number][]).sort((a, b) => b[1] - a[1])[0];
@@ -27,14 +27,14 @@ export function ProfilePage({ career }: { career: Game }) {
         <div className="cr-av" title="눌러서 사진 바꾸기" onClick={pickPhoto}><OldHtml html={Faces.manager(m)} /><button className="cr-av-edit">사진 바꾸기</button></div>
         <div className="cr-id-main"><h2>{m.displayName || m.name}</h2>{m.nick && m.display === 'name' && <span className="cr-nick">{`'${m.nick}'`}</span>}
           <div className="cr-id-meta"><Flag nation={m.nation} />{` ${G.nationName(m.nation)} · ${ageText} · ${bg.label}`}</div>
-          <div className="cr-job">{out ? <div><b>무직 — 구직 중</b><small>{`전 ${t.name} 감독 · ${dots(out.since)} 해임`}</small></div> : <><TeamLogo team={t} size="sm" /><div><b>{t.name + ' 감독'}</b><small>{`${t.league} · ${dots(c.from)} 부임`}</small></div></>}</div></div>
+          <div className="cr-job">{out ? <div><b>무직 — 구직 중</b><small>{`전 ${t.name} 감독 · ${dots(out.since)} ${out.why === 'end' ? '계약 만료' : '해임'}`}</small></div> : <><TeamLogo team={t} size="sm" /><div><b>{t.name + ' 감독'}</b><small>{`${t.league} · ${dots(c.from)} 부임`}</small></div></>}</div></div>
         <div className="cr-id-rep"><span>평판</span><b>{Manager.repLabel(m.reputation)}</b><Stars n={Manager.repStars(m.reputation)} /></div>
       </div>
       <div className="cr-grid">
         <div className="card"><CardHead title="개인 정보" />
           <Facts rows={[['이름', <>{m.nick ? m.name + ' ' : m.name}{m.nick && <small>{`(${m.nick})`}</small>}</>], ['생년월일', `${dots(m.birthdate || '')} (${ageText})`], ['국적', <NationName nation={m.nation} />], ['출생지', m.birthplace || '-'], ['사용 언어', Manager.langs(m).join(', ')]]} />
           <div className="card-head" style={{ marginTop: 16 }}><h3>계약</h3></div>
-          <Facts rows={out ? [['소속', '없음 (무직)'], ['이전 소속', `${t.name} · ${dots(out.since)} 해임`]] : [['소속', t.name], ['직책', '감독 (Head Coach)'], ['계약 기간', `${dots(c.from)} – ${dots(c.to)}`], ['연봉', c.salary], ['이사회 기대', Club.goalOf(t) || '-']]} />
+          <Facts rows={out ? [['소속', '없음 (무직)'], ['이전 소속', `${t.name} · ${dots(out.since)} ${out.why === 'end' ? '계약 만료' : '해임'}`]] : [['소속', t.name], ['직책', '감독 (Head Coach)'], ['계약 기간', `${dots(c.from)} – ${dots(c.to)}`], ['연봉', c.salary], ['이사회 기대', Club.goalOf(t) || '-']]} />
         </div>
         <div className="card"><CardHead title="경력 배경" />
           <p className="cr-bg"><b>{bg.label}</b>{` — ${bg.desc}`}</p>
@@ -89,7 +89,7 @@ export function RecordPage({ career, play }: { career: Game; play: Game }) {
           <tbody>{career.historyRows(S).map(([when, team, role, len, note]: [string, Game, string, string, string], i: number) => <tr key={i}><td>{when}</td><td>{team ? <TeamName team={team} name={team.name} /> : <span className="cr-dim">-</span>}</td><td>{role}</td><td>{len}</td><td>{note}</td></tr>)}</tbody></table></div>
       <div className="card"><CardHead title="시즌별 기록" />
         {S.years.length ? <table className="rs-table cr-table"><thead><tr><th>시즌</th><th>팀</th><th className="num">승</th><th className="num">패</th><th className="num">승률</th><th>우승</th></tr></thead>
-          <tbody>{S.years.map((r: Game) => { const team = Schedule.team(r.team); return <tr key={r.y}><td>{r.y}</td><td><TeamName team={team} name={team ? team.short : '-'} /></td><td className="num">{r.w}</td><td className="num">{r.l}</td><td className="num">{winRate(r.w, r.l)}</td><td>{r.titles.join(', ') || '-'}</td></tr>; })}</tbody></table>
+          <tbody>{S.years.map((r: Game) => { const team = Schedule.team(r.team); return <tr key={r.y + r.team}><td>{r.y}</td><td><TeamName team={team} name={team ? team.short : '-'} /></td><td className="num">{r.w}</td><td className="num">{r.l}</td><td className="num">{winRate(r.w, r.l)}</td><td>{r.titles.join(', ') || '-'}</td></tr>; })}</tbody></table>
           : <p className="ms-none">{`아직 치른 경기가 없습니다. ${Schedule.season()} 시즌 경기를 치르면 여기에 쌓입니다.`}</p>}</div>
       <div className="card"><CardHead title="플레이 기록" small="이 기기에서 플레이한 시간 · 자리를 비운 시간은 빠집니다" /><div id="st-play"><PlayTime play={play} /></div></div>
     </div>

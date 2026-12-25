@@ -792,7 +792,8 @@ export const Career: Dict = {
   contract(m: any, t: Team) {
     const mc = typeof $.Board !== 'undefined' && $.Board.contract();
     const pay = ({ LCK: ['원', [0, 1.2, 2, 3.5, 5.5, 8]], LPL: ['원', [0, 1.5, 2.5, 4, 6.5, 9]], LEC: ['원', [0, .8, 1.3, 2, 3, 4.5]], LCS: ['원', [0, .9, 1.4, 2.2, 3.2, 4.8]] } as Dict)[t.league];
-    const v = pay[1][t.rep || 2] * (0.8 + m.reputation / 100);
+    let v = pay[1][t.rep || 2] * (0.8 + m.reputation / 100);
+    if (mc) { if (mc.payAt !== mc.from) { mc.payAt = mc.from; mc.pay = v; } v = mc.pay; }   // 연봉은 계약할 때 정한 대로 (계약 중에 평판이 오르내릴 때마다 바뀌어 보이던 것). 재계약하면 새로 정한다
     const from = m.createdAt || $.Clock.START;
     return { from: mc ? mc.from : from, to: mc ? mc.to : `${$.Clock.year(from) + 2}-11-30`, salary: `연 ${v.toFixed(1)}억 원` };
   },
@@ -840,9 +841,9 @@ export const Career: Dict = {
     const titles = Object.entries($.App.state.champs || {}).filter(([id, tid]) => { const e = Schedule.byEvent[id]; return e && ten.some((x: any) => x.team === tid && e.end >= x.from && (!x.to || e.end <= x.to)); }).filter(([id]) => !$.Awards.qual(Schedule.byEvent[id].base)).map(([id, tid]) => ({ e: Schedule.byEvent[id], team: tid, kind: this.trophyOf(Schedule.byEvent[id].base) }));   // 선발전 1위는 우승에서 뺀다
     const intl = Object.entries($.App.state.brk || {}).filter(([id, l]: any) => { const e = Schedule.byEvent[id]; return e && e.league === 'INTL' && ten.some((x: any) => l.includes(x.team) && e.start >= x.from && (!x.to || e.start <= x.to)); }).map(([id]: any) => Schedule.byEvent[id]);
     const years: Dict = {};
-    games.forEach((x: any) => { const y = String(x.m.e).slice(0, 4), r = years[y] ||= { y, team: x.team, w: 0, l: 0, titles: [] }; Results.won(x.m, x.team) ? r.w++ : r.l++; });
-    titles.forEach((t) => { (years[t.e.year] ||= { y: String(t.e.year), team: t.team, w: 0, l: 0, titles: [] }).titles.push(t.e.name); });
-    return { ten, games, won, sets, titles, intl, years: Object.values(years).sort((a: any, b: any) => b.y.localeCompare(a.y)), seasons: Object.keys(years).length };
+    games.forEach((x: any) => { const y = String(x.m.e).slice(0, 4), r = years[y + x.team] ||= { y, team: x.team, w: 0, l: 0, titles: [] }; Results.won(x.m, x.team) ? r.w++ : r.l++; });
+    titles.forEach((t) => { (years[t.e.year + t.team] ||= { y: String(t.e.year), team: t.team, w: 0, l: 0, titles: [] }).titles.push(t.e.name); });
+    return { ten, games, won, sets, titles, intl, years: Object.values(years).sort((a: any, b: any) => b.y.localeCompare(a.y)), seasons: new Set(Object.values(years).map((r: Dict) => r.y)).size };
   },
 
   async profile(el: HTMLElement) {

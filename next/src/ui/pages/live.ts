@@ -134,7 +134,7 @@ const Live: Dict = {
   advance(dt: number) {
     // 느려질 때는 바로. 빨라지는 건 장면이 끝나고 2.5초 지난 뒤부터 천천히 (잠깐 빨라졌다 다시 느려지는 출렁임을 막는다)
     const g = this.g, want = this.pace(g), nowT = performance.now(), old = this.period;
-    if (want < this.pk - .01) { this.pk += (want - this.pk) * .35; this.slowAt = nowT; }
+    if (want < this.pk - .01) { this.pk += (want - this.pk) * (1 - Math.pow(.65, Math.min(250, dt) * .06)); this.slowAt = nowT; }
     else if (want > this.pk && nowT - (this.slowAt || 0) > 2500) this.pk += Math.min(want - this.pk, dt / 1000 * .3);
     const period = this.period = this.TICK / (this.speed * this.pk);
     if (old && old !== period) this.acc *= period / old;   // 속도가 바뀌어도 쌓인 시간이 한꺼번에 여러 틱으로 터지지 않게
@@ -174,11 +174,11 @@ const Live: Dict = {
     let last = performance.now();
     const tick = (now: number) => {
       if (!this.el || !document.body.contains(this.el) || !this.el.querySelector('.lv-wrap')) return;
-      this.advance(now - last); last = now;
+      const dt = now - last; this.advance(dt); last = now;
       // 옆 패널 · 점수(DOM)는 초당 최대 10번만 (맵 그림은 매 프레임). 빠른 배속에서 매 프레임 DOM을 다시 쓰던 렉 (2026-12-10)
       if (this.dirty && (this.g.over || now - (this._dAt || 0) >= 100)) { this.dirty = false; this._dAt = now; this.draw(); }
       const g = this.g, f = g.over ? 1 : Math.min(1, this.acc / (this.period || this.TICK / this.speed));
-      this.camera(g, now); this.caption(now);
+      this.camera(g, now, dt); this.caption(now);
       this.paint(g, f); this.mini(g, f);
       this.raf = requestAnimationFrame(tick);
     };
@@ -222,10 +222,11 @@ const Live: Dict = {
     return c;
   },
   // 카메라: 지도 층(.lv-zoom)을 대상 쪽으로 부드럽게 옮기고 당긴다. 캔버스는 paint에서 같은 변환으로 그린다
-  camera(g: Game, now: number) {
+  camera(g: Game, now: number, dt: number = 1000 / 60) {
+    const ez = (v: number) => 1 - Math.pow(1 - v, Math.min(250, Math.max(0, dt)) * .06);   // 프레임 수가 아니라 지난 시간만큼 따라간다 (120Hz 화면에서 두 배 빠르고, 느린 기기에서 굼뜨던 것). 60Hz에서는 예전과 같다
     const T = this.camTarget(g, now), mul = this.camMode === 'auto' ? this.ZB * this.zf : this.camMode === 'manual' ? this.zf : 1, ts = T.s * mul;   // 배율: 자동은 기본 확대 × 옵션, 수동은 옵션만
-    const z = this.zm ||= { x: T.x, y: T.y, s: ts }, k = T.kind === 'manual' ? .35 : T.kind === 'fight' ? .09 : .045;
-    z.x += (T.x - z.x) * k; z.y += (T.y - z.y) * k; z.s += (ts - z.s) * (T.kind === 'manual' ? .35 : k * .8);
+    const z = this.zm ||= { x: T.x, y: T.y, s: ts }, k0 = T.kind === 'manual' ? .35 : T.kind === 'fight' ? .09 : .045, k = ez(k0);
+    z.x += (T.x - z.x) * k; z.y += (T.y - z.y) * k; z.s += (ts - z.s) * (T.kind === 'manual' ? k : ez(k0 * .8));
     const W = this.mw, H = this.mh, VW = this.vw, VH = this.vh, s = z.s, cy = VH * (this.camMode === 'map' ? .5 : .44);   // 아래 띠가 덮는 만큼 화면 중심을 조금 위로
     const fitc = (v: number, len: number, V: number) => len * s <= V ? (V - len * s) / 2 : Math.max(V - len * s, Math.min(0, v));
     const tx = fitc(VW / 2 - z.x / 100 * W * s, W, VW);

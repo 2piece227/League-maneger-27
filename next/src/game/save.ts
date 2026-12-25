@@ -343,7 +343,8 @@ export const Backup: Dict = {
     for (const [k, x] of Object.entries(o.items)) {
       if (!k.startsWith('lm27.') || this.SKIP.includes(k)) continue;
       if ('j' in (x as any)) {
-        if (Store.big(k) && BigStore.ok) { const s = Store.pack((x as any).j); if (!(await BigStore.put(k, s))) return -1; BigStore.cache[k] = s; try { localStorage.removeItem(k); } catch (e: any) {} }
+        if (Store.big(k) && BigStore.ok) { const s = Store.pack((x as any).j); Store._seq[k] = (Store._seq[k] || 0) + 1;   // 뒤에서 압축 중이던 옛 저장이 가져온 저장을 덮지 않게
+          if (!(await BigStore.put(k, s))) return -1; BigStore.cache[k] = s; try { localStorage.removeItem(k); } catch (e: any) {} }
         else if (!Store.set(k, (x as any).j)) return -1;
       } else { try { localStorage.setItem(k, (x as any).r); } catch (e: any) { return -1; } }
       n++;
