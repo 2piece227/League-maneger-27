@@ -68,6 +68,9 @@ $.Screens.intro = {
 };
 }
 
+/** 안드로이드 앱(Capacitor) 안에서 열렸나 */
+const inApp = () => { const w = window as unknown as { LM_APP?: number; Capacitor?: { isNativePlatform?: () => boolean } }; return !!(w.LM_APP || w.Capacitor?.isNativePlatform?.()); };
+
 // ---------- js/screens/title.js ----------
 export function install2() {
 // 메인 타이틀: 트로피 + 역대 우승팀 스트립 + 메뉴
@@ -81,6 +84,8 @@ $.Screens.title = {
     if ((window as any).LM_BETA && typeof $.Fantasy !== 'undefined' && !$.$('.main-menu [data-action="fantasy"]', this.el)) $.$('.main-menu [data-action="new"]', this.el).insertAdjacentHTML('afterend', '<button data-action="fantasy"><b>판타지 모드 <small>미리보기</small></b><span>팀을 골라 선수 전원을 내보내고, 카드로 다시 꾸립니다</span></button>');
     // lm27.party: 게임은 /play/ 아래 — 소개 페이지로 돌아가는 길 (예전에는 한 번 들어오면 나갈 버튼이 없었다)
     if (/^\/play\//.test(location.pathname) && !$.$('.main-menu [data-action="home"]', this.el)) $.$('.main-menu', this.el).insertAdjacentHTML('beforeend', '<button data-action="home"><b>홈페이지</b><span>LM 27 소개 페이지로 나갑니다</span></button>');
+    // 안드로이드 앱 다운로드: 웹 브라우저에서만 (앱은 app-src/lm27app-guard.js가 LM_APP을 켠다)
+    if (!inApp() && !$.$('.main-menu [data-action="app"]', this.el)) $.$('.main-menu', this.el).insertAdjacentHTML('beforeend', '<button data-action="app"><b>앱 다운로드</b><span>안드로이드 앱으로 설치</span></button>');
     $.$$('.main-menu button', this.el).forEach((b: HTMLElement) => {
       b.addEventListener('click', () => this.actions[b.dataset.action!].call(this));
     });
@@ -169,6 +174,7 @@ $.Screens.title = {
     discord() { window.open($.G.DISCORD, '_blank', 'noopener'); },
     instagram() { window.open('https://www.instagram.com/trip1ec0de/', '_blank', 'noopener'); },
     home() { location.href = '/'; },
+    app() { window.open(/^\/play\//.test(location.pathname) ? '/app/' : 'https://lm27.party/app/', '_blank', 'noopener'); },
     updates() { $.Updates.open(); },
     new() {
       $.App.show('profile');
@@ -253,7 +259,7 @@ export function install3() {
     el.classList.add('t2');
     // 보조 메뉴(설정 · 업데이트 노트 · 디스코드)는 아래 한 줄로
     const sub = document.createElement('div'); sub.className = 't2-sub';
-    ['settings', 'updates', 'ranking', 'discord', 'instagram', 'home'].forEach((k) => { const b = menu.querySelector(`[data-action="${k}"]`); if (b) { b.classList.add('t2-mini'); sub.appendChild(b); } });
+    ['settings', 'updates', 'ranking', 'discord', 'instagram', 'app', 'home'].forEach((k) => { const b = menu.querySelector(`[data-action="${k}"]`); if (b) { b.classList.add('t2-mini'); sub.appendChild(b); } });
     menu.after(sub);
     // AP26 올프로 투표 배너 (진행 중일 때만)
     const vb = document.createElement('div'); vb.className = 't2-vbox'; sub.before(vb);

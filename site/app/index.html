@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LM 27 안드로이드 앱 다운로드</title>
+<meta name="description" content="LoL e스포츠 감독 게임 LM 27을 안드로이드 앱으로. 커리어와 레거시 모드를 인터넷 없이 플레이할 수 있습니다.">
+<meta property="og:title" content="LM 27 안드로이드 앱 다운로드">
+<meta property="og:description" content="커리어와 레거시 모드를 인터넷 없이 플레이할 수 있습니다.">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 색 · 글꼴은 소개 페이지(site/index.html)와 같다 */
+:root { --bg: #070b14; --card: #111a2c; --line: #24304a; --line2: #33415f; --text: #e8ecf5; --dim: #9aa5bd; --gold: #33bfff; --gold-2: #9ae6ff; --amber: #ffcf7a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(ellipse 900px 520px at 50% -80px, rgba(58, 160, 255, .2), transparent 70%) no-repeat var(--bg); color: var(--text); font-family: 'Noto Sans KR', system-ui, sans-serif; line-height: 1.65; word-break: keep-all; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+.wrap { width: min(880px, 100% - 32px); margin: 0 auto; }
+header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.brand { font-family: 'Cinzel', serif; font-weight: 800; font-size: 22px; letter-spacing: .06em; color: var(--gold-2); }
+.back { color: var(--dim); font-size: 14px; padding: 8px 0; } .back:hover { color: var(--text); }
+.top { display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: center; padding: 48px 0 56px; }
+.icon { width: 92px; height: 92px; border-radius: 22px; box-shadow: 0 14px 40px rgba(0, 0, 0, .5); display: block; }
+h1 { margin: 22px 0 10px; font-size: clamp(28px, 5vw, 42px); line-height: 1.25; font-weight: 900; letter-spacing: -.02em; }
+.lead { margin: 0 0 24px; color: var(--dim); font-size: 16px; max-width: 32em; }
+.dl { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 30px; border-radius: 12px; font-weight: 700; font-size: 17px; background: linear-gradient(180deg, var(--gold-2), var(--gold)); color: #04121f; box-shadow: 0 6px 24px rgba(51, 191, 255, .28); }
+.dl:hover { box-shadow: 0 8px 30px rgba(51, 191, 255, .45); } .dl svg { width: 20px; height: 20px; }
+:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 3px; }
+.meta { margin: 12px 0 0; color: var(--dim); font-size: 14px; }
+.ios { margin: 16px 0 0; padding: 12px 16px; border: 1px solid rgba(255, 207, 122, .45); border-radius: 10px; color: var(--amber); font-size: 14px; } .ios a { text-decoration: underline; }
+[hidden] { display: none !important; }
+.qr { width: 190px; text-align: center; color: var(--dim); font-size: 13px; } .qr img { width: 100%; border-radius: 12px; display: block; margin-bottom: 10px; }
+section { padding: 36px 0; border-top: 1px solid var(--line); }
+h2 { margin: 0 0 16px; font-size: 22px; font-weight: 900; }
+ol { margin: 0; padding-left: 22px; } ol li { padding: 4px 0; } ol li::marker { color: var(--gold); font-weight: 700; }
+.note { margin: 14px 0 0; color: var(--dim); font-size: 14px; }
+table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 12px; overflow: hidden; }
+th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--line); font-size: 15px; } tr:last-child > * { border-bottom: 0; }
+thead th { color: var(--dim); font-size: 13px; font-weight: 500; } tbody th { font-weight: 500; } td { width: 26%; } .no { color: var(--dim); }
+footer { border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--dim); font-size: 13px; } footer p { margin: 0 0 6px; }
+@media (max-width: 700px) { .top { grid-template-columns: 1fr; padding: 28px 0 40px; } .qr { display: none; } .dl { display: flex; } th, td { padding: 11px 12px; font-size: 14px; } }
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="../">LM 27</a><a class="back" href="../play/">웹에서 플레이</a></div></header>
+<main class="wrap">
+  <div class="top">
+    <div>
+      <img class="icon" src="icon.png" alt="" width="92" height="92">
+      <h1>LM 27 안드로이드 앱</h1>
+      <p class="lead">한 번 설치하면 커리어와 레거시 모드를 인터넷 없이도 플레이할 수 있습니다. 새 버전이 나오면 앱 안에서 바로 업데이트됩니다.</p>
+      <!-- 받는 파일: 아래 스크립트가 앱 저장소의 가장 새 배포용 APK로 바꾼다. 못 읽으면 이 주소 그대로 -->
+      <a class="dl" id="dl" href="https://github.com/YuzenAPK/LM27-APK/releases/download/v3.0.4/LM27-3.0.4.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>APK 다운로드</a>
+      <p class="meta"><span id="ver">버전 3.0.4 · 118MB</span> · 안드로이드 7.0 이상</p>
+      <p class="ios" id="ios" hidden>아이폰 · 아이패드에는 설치할 수 없습니다. <a href="../play/">웹에서 플레이</a>해 주세요.</p>
+    </div>
+    <div class="qr"><img src="qr.svg" alt="이 페이지를 여는 QR 코드" width="190" height="190">폰 카메라로 찍으면<br>이 페이지가 열립니다</div>
+  </div>
+
+  <section>
+    <h2>설치 방법</h2>
+    <ol>
+      <li><b>APK 다운로드</b>를 누릅니다. 파일이 크니 와이파이에서 받는 것이 좋습니다.</li>
+      <li>다 받으면 알림이나 <b>내 파일 › 다운로드</b>에서 파일을 엽니다.</li>
+      <li>"출처를 알 수 없는 앱" 안내가 나오면 <b>설정</b>에서 <b>이 출처 허용</b>을 켜고 돌아옵니다.</li>
+      <li><b>설치</b>를 누릅니다.</li>
+    </ol>
+    <p class="note">구글 플레이 스토어를 거치지 않는 앱이라 처음 설치할 때 휴대폰이 확인 창을 띄웁니다. 이 페이지에서 받은 파일만 설치해 주세요.</p>
+  </section>
+
+  <section>
+    <h2>웹과 다른 점</h2>
+    <table>
+      <thead><tr><th scope="col"></th><th scope="col">앱</th><th scope="col">웹</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">커리어 · 레거시 모드</th><td>됨</td><td>됨</td></tr>
+        <tr><th scope="row">판타지 모드 · 온라인 대련 · 랭킹</th><td class="no">안 됨</td><td>됨</td></tr>
+        <tr><th scope="row">인터넷 없이 플레이</th><td>됨</td><td class="no">안 됨</td></tr>
+        <tr><th scope="row">로그인 · 계정 세이브</th><td class="no">안 됨</td><td>됨</td></tr>
+        <tr><th scope="row">세이브 위치</th><td>기기 안</td><td>브라우저 · 계정</td></tr>
+      </tbody>
+    </table>
+    <p class="note">웹에서 하던 세이브는 앱에 자동으로 나타나지 않습니다. 앱을 지우면 앱에 있던 세이브도 함께 지워집니다.</p>
+  </section>
+</main>
+<footer><div class="wrap">
+  <p>LM 27은 팬이 만든 비영리 게임이며 Riot Games 및 각 리그 · 구단과 공식적인 관계가 없습니다.</p>
+  <p>설치가 안 되면 <a href="https://discord.com/invite/exEqjKpTQ" target="_blank" rel="noopener" style="text-decoration:underline">디스코드</a>에 기기 이름과 함께 알려 주세요.</p>
+</div></footer>
+<script>
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.getElementById('ios').hidden = false;
+  // 가장 새 배포용 APK 고르기: 앱 안 업데이트와 같은 규칙 (제작용 dev- 제외 · 릴리스 설명의 lm27-update 표시에서 버전 코드가 가장 큰 것)
+  (async () => {
+    try {
+      const R = 'YuzenAPK/LM27-APK', r = await fetch(`https://api.github.com/repos/${R}/releases?per_page=60`); if (!r.ok) return;
+      let best = null;
+      for (const x of await r.json()) {
+        if (x.draft || /^dev-/.test(x.tag_name)) continue;
+        const m = /<!--\s*lm27-update\s*(\{.*?\})\s*-->/.exec(x.body || ''); if (!m) continue;
+        let u; try { u = JSON.parse(m[1]); } catch (e) { continue; }
+        const a = (x.assets || []).find(y => y.name === u.apk); if (!a || !(+u.code > 0)) continue;
+        if (!a.browser_download_url.startsWith(`https://github.com/${R}/releases/download/`)) continue;
+        if (!best || +u.code > best.code) best = { code: +u.code, name: String(u.name), url: a.browser_download_url, size: a.size };
+      }
+      if (!best) return;
+      document.getElementById('dl').href = best.url;
+      document.getElementById('ver').textContent = `버전 ${best.name} · ${Math.round(best.size / 1048576)}MB`;
+    } catch (e) { /* 못 읽으면 적어 둔 주소 그대로 */ }
+  })();
+</script>
+</body>
+</html>
