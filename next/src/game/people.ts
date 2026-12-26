@@ -62,13 +62,21 @@ export const Scrim: Dict = {
       return series;
     } finally { off(); }
   },
-  finish(id: any, series: any) {
+  // 판마다 한 줄: 승패 · 시간 · 킬 · 가장 잘한 선수 (예전에는 '밀렸습니다' 한 줄뿐이라 어떤 경기였는지 알 수 없었다)
+  lines(series: Dict): string {
+    const my = $.App.state.teamId;
+    return series.games.filter((x: Dict) => x.result).map((x: Dict, i: number) => {
+      const r = x.result, us = r.teams && r.teams.R === my ? 'R' : 'B', k = r.kills || {}, mvp = r.mvp && $.Player.find(r.mvp);
+      return `${i + 1}판 ${r.win === my ? '승' : '패'} · ${Math.round(r.t / 60)}분 · 킬 ${k[us] || 0}:${k[us === 'B' ? 'R' : 'B'] || 0}${mvp ? ` · 최고의 선수 ${mvp.p.name}` : ''}`;
+    }).join('\n');
+  },
+  finish(id: any, series: any, coach?: boolean) {   // coach: 날이 지나 코치가 대신 치렀다
     const s = this.find(id); if (!s || s.result) return;
     const my = $.App.state.teamId, w = series.games.filter((x: any) => x.result && x.result.win === my).length, n = series.games.filter((x: any) => x.result).length;
     s.result = `${w}:${n - w}`; s.games = series.games.filter((x: any) => x.result).map((x: any) => ({ win: x.result.win, t: x.result.t, k: x.result.kills }));
     const o = $.Schedule.team(s.team), t = $.Roster.team();
     $.Inbox.push({ from: { name: `${((t.staff || [])[1] || (t.staff || [])[0] || {}).name || '코치'} 코치`, role: 'coach' }, subject: `${o!.short} 스크림 결과 ${s.result}`, link: 'training-scrims',
-      body: `${$.Sim.josa(o!.name, '과', '와')}의 스크림 ${n}판을 ${$.Sim.josa(s.result, '으로', '로')} 마쳤습니다.\n\n${w > n / 2 ? '준비한 운영이 잘 통했습니다.' : w === n / 2 ? '주고받은 스크림이었습니다. 보완할 점을 정리하겠습니다.' : '초반 설계에서 밀렸습니다. 다음 스크림 전에 보완하겠습니다.'}` });
+      body: `${$.Sim.josa(o!.name, '과', '와')}의 스크림 ${n}판을 ${$.Sim.josa(s.result, '으로', '로')} 마쳤습니다.${coach ? ' 그날 직접 치르지 않아 코치가 대신 진행했습니다.' : ''}\n\n${this.lines(series)}\n\n${w > n / 2 ? '준비한 운영이 잘 통했습니다.' : w === n / 2 ? '주고받은 스크림이었습니다. 보완할 점을 정리하겠습니다.' : '초반 설계에서 밀렸습니다. 다음 스크림 전에 보완하겠습니다.'}` });
     if ($.App.state.draft && $.App.state.draft.scrim === id) $.App.state.draft = null;
     if ($.App.state.plans) delete $.App.state.plans['scrim:' + id];   // 끝난 스크림의 밴픽 기록은 더 쓰지 않는다 (예전에는 세이브에 계속 쌓였다)
     // 결과가 나오면 바로 저장: 예전에는 날짜를 넘길 때만 저장해, 스크림 뒤 페이지가 다시 읽히면(휴대폰 메모리 부족 · 탭 전환) 스크림과 그날 진행이 사라졌다 — 제보
@@ -961,7 +969,7 @@ $.Engine.on((today: string) => {
       return;
     }
     if (s.status === 'accepted' && s.on < today && !s.result) {
-      const D = $.App.state.draft; Scrim.finish(s.id, Scrim.autoPlay(s, D && D.scrim === s.id ? D.series : null));
+      const D = $.App.state.draft; Scrim.finish(s.id, Scrim.autoPlay(s, D && D.scrim === s.id ? D.series : null), true);
     }
   });
 });

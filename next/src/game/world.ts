@@ -440,6 +440,8 @@ export const Engine: Dict = {
     // 그날 처리 중에 대진이 채워진 우리 경기(플레이오프·국제대회)도 경기날로 멈춘다.
     // (경기일 확인이 대진 채우기보다 먼저 돌아서, 멈추지 않고 다음 날 코치가 대신 치르던 문제)
     if (!reason && typeof $.Season !== 'undefined') { const m = $.Season.today(); if (m) reason = `오늘 ${$.Schedule.opponent(m, $.App.state.teamId)!.short}전 경기날입니다`; }
+    // 스크림도 같다: '내일'로 신청한 스크림은 당일 아침에 수락 답장이 오는데, 스크림 날 확인이 그보다 먼저 돌아 멈추지 않고 다음 날 코치가 대신 치렀다 (제보)
+    if (!reason && !$.App.state.unemployed) { const s = $.Scrim.today(); if (s) reason = `오늘 ${$.Sim.josa(($.Schedule.team(s.team) || {}).short || '', '과', '와')} 스크림이 있습니다`; }
     const important = this.today.find((m: Message) => m.stop || m.priority !== 'normal' || m.choices);
     return reason || (important ? `새 메시지: ${important.subject}` : null);
   },

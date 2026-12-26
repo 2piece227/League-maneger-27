@@ -151,6 +151,11 @@ export const Season: Dict = {
   // 공식전 시리즈 기록 → 그 뒤: 라커룸 교체 출전 되돌리기(옛 lockerui) → 경기 뒤 기사(옛 newsgen) → 메타 기록(옛 meta2) → 활동 기록(옛 actlog).
   //   네 파일이 모두 새것이면(flatSeries) 여기서 차례대로, 아니면 옛 파일들이 감싼다 (seriesAfter가 비어 기록만)
   recordSeries(id: string, series: any) {
+    this.recordAll(id, series);
+    const m = $.Schedule.all.find((x) => x.id === id), my = $.App.state.teamId, today = $.Clock.today();
+    if (m && (m.t1 === my || m.t2 === my) && m.t.slice(0, 10) === today && $.Schedule.all.some((x) => x.event === m.event && x.t.slice(0, 10) === today && !x.dead && (!x.t1 || !x.t2))) this.sameDay(today);   // 이 대회에 오늘 아직 상대가 안 정해진 경기가 있을 때만
+  },
+  recordAll(id: string, series: Dict) {
     const A = seriesAfter; if (!A.act) return this.recordBase(id, series);
     const had = this.st()[id];
     this.recordBase(id, series);
@@ -235,9 +240,14 @@ export const Season: Dict = {
       const series = mine && !stale ? this.autoSeries(m, plan ? plan.series : null) : this.lightSeries(m);
       this._stale = stale; try { this.recordSeries(m.id, series); } finally { this._stale = false; }
     }
-    // 같은 날 앞 경기 결과로 그날 다음 대진이 정해지는 대회(EWC · 퍼스트 스탠드 조별, KeSPA컵, MSI 플레이인 등):
-    //   오늘 경기 중 '우리 경기 또는 아직 대진이 비어 있는 경기'보다 앞 시간의 다른 팀 경기는 오늘 미리 처리한다.
-    //   예전에는 다음 날에야 처리돼 우리 대진이 그날이 지난 뒤 정해지고, 다음 날 코치가 대신 치러 버렸다 (베타 제보: 일부 대회가 멈추지 않고 즉시 계산)
+    this.sameDay(today);
+  },
+  // 같은 날 앞 경기 결과로 그날 다음 대진이 정해지는 대회(EWC · 퍼스트 스탠드 조별, KeSPA컵, MSI 플레이인 등):
+  //   오늘 경기 중 '우리 경기 또는 아직 대진이 비어 있는 경기'보다 앞 시간의 다른 팀 경기는 오늘 미리 처리한다.
+  //   예전에는 다음 날에야 처리돼 우리 대진이 그날이 지난 뒤 정해지고, 다음 날 코치가 대신 치러 버렸다 (베타 제보: 일부 대회가 멈추지 않고 즉시 계산)
+  //   우리 경기를 치른 바로 뒤에도 부른다: EWC 조별은 하루에 두 경기라, 첫 경기 뒤에 남은 경기를 처리해야 그날 밤 우리 상대가 정해진다 (베타 제보: 밴픽 없이 다음 날 결과만 나옴)
+  sameDay(today: string) {
+    const my = $.App.state.teamId;
     if (!$.App.state.unemployed) for (let guard = 0; guard < 60; guard++) {
       this.resolve();
       const todays = $.Schedule.all.filter((m) => m.t.slice(0, 10) === today && !m.dead && !this.st()[m.id]);
