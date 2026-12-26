@@ -53,7 +53,24 @@ export const Life: Dict = {
     const base = (F._base ||= [...F.players]), have = new Set(base.map((p: any) => p.id));
     Object.values(this.st().rookies).forEach((p: any) => { if (!have.has(p.id)) base.push(p); });
     addRookies(base);   // 레거시: 실제 데뷔한 신인
+    if ($.App.state.fantasy) this.unretire(base);
   },
+  // 판타지에는 은퇴 · 입대가 없다: 예전 버전에서 떠난 실제 선수를 FA로 돌려놓는다 (다음 스토브리그에 팀들이 데려간다). 전향한 코치 자리는 없앤다. 게임이 만든 선수는 그대로
+  unretire(free: Player[]) {
+    const s = this.st(), ids = [...new Set([...Object.keys(s.retired), ...Object.keys(s.service)])]; s.ask = {}; if (!ids.length) return;
+    const real = new Map<string, Player>(); [...$.App.db.teams.flatMap((t) => t._base ? [...t._base.players, ...(t._base.cl || [])] : [...t.players, ...(t.cl || [])]), ...free].forEach((p: Player) => { if (p.role !== 'COACH' && !p.gen && !p.rookie && !p.fz) real.set(p.id, p); });
+    const M = $.Contract.st(), sx = $.App.state.sx || {}, back: string[] = [];
+    ids.forEach((id) => {
+      const p = real.get(id); if (!p) return;
+      delete s.retired[id]; delete s.service[id]; delete s.coaches[id]; delete M.contracts[id]; M.moves[id] = 'free'; back.push(id);
+      if (p.nation === 'South Korea') s.mil[id] = { v: 'served' };   // 입대 기한이 다시 걸려 계약이 잘리지 않게
+      Object.values((sx.add || {}) as Dict).concat(Object.values((sx.rem || {}) as Dict)).forEach((o: Dict) => { if (Array.isArray(o)) { const i = o.findIndex((x: Dict) => x.id === id); if (i >= 0) o.splice(i, 1); } else delete o[id]; });
+      if (sx.pool) sx.pool = sx.pool.filter((x: Dict) => x.id !== id); if (sx.stats) delete sx.stats[id];
+    });
+    if (back.length) $.App.db.teams.forEach((t) => { if (t.staff) t.staff = t.staff.filter((x: Player) => !back.includes(x.id)); });
+    this._back = back;
+  },
+  _back: null as string[] | null,
   post() {
     const s = this.st(), out = (id: string) => !(s.retired[id] || s.service[id]);
     $.App.db.teams.forEach((t) => {
@@ -69,6 +86,8 @@ export const Life: Dict = {
       $.Coach.data[id] = c.stats;
     });
     if (touched) $.Coach._c = {};
+    const B = this._back; this._back = null;
+    if (B && B.length && $.App.state.teamId) $.Market.post(`은퇴 · 입대했던 선수 ${B.length}명, FA로 복귀`, '리그를 떠났던 선수들이 현역으로 돌아옵니다. FA 시장에서 새 팀을 찾습니다.', null, 3);
   },
 
   // ---------- 매일 ----------
