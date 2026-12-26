@@ -106,7 +106,7 @@ export function OddsSheet(p: { pk: Game; onPick: (v: string) => void; onClose: (
   return L ? <Odds {...p} pk={Packs.mk(L[i])} tabs2={L.map((id, j) => <button key={id} className={i === j ? 'on' : ''} onClick={() => setI(j)}>{Packs.mk(id).name}</button>)} /> : <Odds {...p} />;
 }
 function Odds({ pk, onPick, onClose, tabs2 }: { pk: Game; onPick: (v: string) => void; onClose: () => void; tabs2?: ReactNode }) {
-  const { G, Packs } = useGame(), up: string[] = Packs.pickups();
+  const { G, Packs } = useGame(), up: string[] = pk.pickup ? Packs.ups() : Packs.pickups();
   const list: { c: Game; p: number }[] = Packs.odds(pk), best = list.reduce((m, o) => o.c.ovr > m.c.ovr ? o : m, list[0]!);
   const tabs: string[] | null = pk.choose ? (pk.choose === 'role' ? Object.keys(Packs.RK) : pk.choose === 'field' ? Object.keys(Packs.FIELD) : Packs.LGS) : null;
   const seasons: Record<string, [string, number]> = {}; list.forEach(({ c, p }) => { const [n, k] = Packs.seaOf(c); (seasons[n] ||= [k, 0])[1] += p; });

@@ -41,6 +41,7 @@ export const FzDraw: Dict = {
       if (d.prot != null) Fantasy.F().prot = +d.prot;
       try { if (typeof FzEvent !== 'undefined') FzEvent.hit('pack', x === 10 ? 10 : 1); } catch (e: any) {}
       PackFX.sfx('open');
+      if (pk.pickup) Packs.pickHit((d.cards || []).map((c: { id: string }) => c.id));
       const cs = this.cards(d.cards);
       if (d.scout) return this.scout(pk, cs, after);
       Fantasy.gain(cs);
@@ -161,7 +162,7 @@ export function install() {
       const F = Wallet.F(); if (F && F._mw && FzDraw.on()) { const n = F._mw; F._mw = 0; FzDraw.winMats(n); }
       if (S.tot) Fantasy.F().tot = { ...Fantasy.F().tot, ...S.tot };   // 계정당 구매 횟수는 서버 기록으로
       if (S.pity) Packs.pity = { ...Packs.pity, ...S.pity };
-      if (S.pickups && S.pickups.length) Packs._pk = { w: Packs.week(), ids: S.pickups };   // 이번 주 픽업은 서버가 정한 2명
+      if (S.pickups && S.pickups.length) Packs._pk = { w: Packs.week(), ids: S.pickups }; if (S.pickGot) Packs.got = { k: Packs.pickKey(), ids: S.pickGot };   // 이번 주 픽업은 서버가 정한 2명
       if (v === FzDraw._gv) await FzDraw.gifts(S);
     } catch (e: any) { if (Wallet.missing(e)) FzDraw.ok = false; }
   };

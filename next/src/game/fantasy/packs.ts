@@ -128,10 +128,20 @@ export const Packs: Dict = {
   kday() { return new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10); },   // 한국 실제 날짜
   open4(pk: Dict) { const t = this.kday(); return (!pk.from || t >= pk.from) && (!pk.until || t <= pk.until); },   // 지금 파는 기간인가
   pickNow() { const t = this.kday(); return this.PICKS.find((x: Dict) => t >= x.from && t <= x.until) || null; },
+  // 2026-12-31부터: 픽업 배율 ×12 · 한 번 뽑은 픽업 선수는 그 픽업 동안 일반 확률 (서버: fz_const 'PICK2' · 20270109000000_fz_pick_once.sql)
+  PICK2: { from: '2026-12-31', mul: 12 },
+  got: { k: '', ids: [] } as { k: string; ids: string[] },
+  once(): boolean { return this.kday() >= this.PICK2.from; },
+  pickKey(): string { const n = this.pickNow(); return n ? n.from : 'w' + this.week(); },
+  gotIds(): string[] { return this.once() && this.got.k === this.pickKey() ? this.got.ids : []; },
+  /** 아직 안 뽑아 확률이 오른 픽업 선수 */
+  ups(): string[] { const g = this.gotIds(); return this.pickups().filter((id: string) => !g.includes(id)); },
+  /** 픽업 팩에서 나온 카드 id들: 픽업 선수면 뽑은 것으로 */
+  pickHit(ids: string[]) { if (!this.once()) return; const hit = ids.filter((id) => this.ups().includes(id)); if (hit.length) this.got = { k: this.pickKey(), ids: [...new Set([...this.gotIds(), ...hit])] }; },
   PITY: { e: 120, i: 600, p: 30 },   // ELITE(90+) · ICON 천장 (카드 장수) · 픽업 천장 (픽업 팩 개수)
   coins: 500000, opened: [], sel: { role: 'MID', league: 'LCK', scout: 'MID', 'icon-pick': 'LCK', 'staff-field': 'draft' }, pity: { e: 0, i: 0, p: 0 }, used: { wk: null },
   mk(id: any, extra: any) { let fix = 0; if (!extra && typeof id === 'string' && id.includes(':')) { [id, extra] = id.split(':'); fix = 1; }   // 'role:TOP' = 탑 고정 라인 팩 (보상 팩)
-    const b = this.LIST.find((x: any) => x.id === id); if (!b) return null; const v = extra || this.sel[id], pk: Dict = { ...b };
+    const b = this.LIST.find((x: any) => x.id === id); if (!b) return null; const v = extra || this.sel[id], pk: Dict = { ...b }; if (pk.pickup && this.once()) pk.pickup = this.PICK2.mul;
     if (b.choose === 'role') { pk.role = v || 'MID'; if (fix) { pk.fixed = 1; delete pk.choose; } } if (b.choose === 'league') pk.league = v || 'LCK'; if (b.choose === 'field') pk.field = v || 'draft'; return pk; },
   FIELD: { draft: '밴픽', manage: '관리', tactic: '전술', develop: '육성' },
   byDay: true,   // 서버가 하루 한도로 세는가 (FzSrv.apply가 맞춘다. 서버가 아직 주간이면 limitWk · '이번 주'로)
@@ -148,8 +158,8 @@ export const Packs: Dict = {
   },
   odds(pk: any) {
     if (pk.mat) { const O: any[] = []; Object.entries(pk.mat).forEach(([t, p]: any) => this.MAT_P.forEach((x: string[], i: number) => O.push({ c: this.matCard(t, i), p: p / this.MAT_P.length }))); return O.sort((a: any, b: any) => b.c.ovr - a.c.ovr); }
-    const now = pk.pickup && !pk.only && !pk.iconOnly ? this.pickNow() : null, fix: Record<string, number> = now ? now.fix : {};   // 확률을 못 박은 픽업 선수
-    const L = this.cands(pk).filter((c: Dict) => !fix[c.id]), up = this.pickups(), F = now ? this.pool().all.filter((c: Dict) => fix[c.id]) : [], rest = 1 - F.reduce((a: number, c: Dict) => a + fix[c.id]!, 0);
+    const now = pk.pickup && !pk.only && !pk.iconOnly ? this.pickNow() : null, up: string[] = pk.pickup ? this.ups() : [], fix: Record<string, number> = {}; if (now) Object.entries(now.fix).forEach(([id, p]) => { if (up.includes(id)) fix[id] = p as number; });   // 확률을 못 박은 픽업 선수
+    const L = this.cands(pk).filter((c: Dict) => !fix[c.id]), F = now ? this.pool().all.filter((c: Dict) => fix[c.id]) : [], rest = 1 - F.reduce((a: number, c: Dict) => a + fix[c.id]!, 0);
     const byRank = (O: { c: Dict; p: number }[]) => O.sort((a: Dict, b: Dict) => b.c.ovr - a.c.ovr || b.p - a.p);
     if (pk.apW) { const n: Dict = {}; L.forEach((c: Dict) => { n[c.ap] = (n[c.ap] || 0) + 1; }); return byRank(L.map((c: Dict) => ({ c, p: pk.apW[c.ap] / 100 / n[c.ap] }))); }   // AP26: 순위마다 정한 확률을 나눠 갖는다
     if (pk.wt) { const t = L.reduce((a: number, c: Dict) => a + pk.wt[c.id], 0) || 1; return byRank(L.map((c: Dict) => ({ c, p: pk.wt[c.id] / t }))); }
@@ -198,8 +208,8 @@ export const Packs: Dict = {
   open(pk: any) {
     if (pk.mat) { const O = this.odds(pk); return Array.from({ length: pk.n }, () => this.draw(O)).sort((a: any, b: any) => b.ovr - a.ovr); }
     if (pk.bundle) return pk.bundle.flatMap((id: string) => this.open(this.mk(id))).sort((a: Dict, b: Dict) => b.ovr - a.ovr);   // 패키지: 안에 든 팩을 하나씩
-    const cards: any[] = [], P = this.PITY, sure = pk.sure || [], up = this.pickups().filter((id: string) => !id.startsWith('icon-'));   // 픽업 천장은 현역 선수로
-    const forcePick = pk.pickup && this.pity.p >= P.p - 1;
+    const cards: any[] = [], P = this.PITY, sure = pk.sure || [], up = this.ups().filter((id: string) => !id.startsWith('icon-'));   // 픽업 천장은 현역 선수로
+    const forcePick = pk.pickup && up.length && this.pity.p >= P.p - 1;
     for (let i = 0; i < pk.n; i++) {
       let q: Dict = { ...pk, min: Math.max(pk.min || 0, sure[i] || 0) };
       if (pk.pity) {
@@ -210,10 +220,10 @@ export const Packs: Dict = {
       if (forcePick && i === 0) q = { ...q, only: up, min: 0 };
       const O = this.odds(q); let c = this.draw(O);
       if (pk.scout) for (let t = 0; t < 30 && cards.some((x: any) => x.id === c.id && !!x.icon === !!c.icon); t++) c = this.draw(O);   // 3장 중 1장: 같은 카드가 두 번 나오지 않게
-      cards.push(c);
+      cards.push(c); if (pk.pickup) this.pickHit([c.id]);
       if (pk.pity) { const el = c.icon || c.ovr >= 90; this.pity.e = el ? 0 : this.pity.e + 1; if (pk.pickup || !pk.noIcon) this.pity.i = c.icon ? 0 : this.pity.i + 1; }   // ICON 천장은 ICON이 나오는 팩만 센다
     }
-    if (pk.pickup) this.pity.p = cards.some((c: any) => up.includes(c.id)) ? 0 : this.pity.p + 1;
+    if (pk.pickup) this.pity.p = cards.some((c: any) => up.includes(c.id)) ? 0 : this.pity.p + (up.length ? 1 : 0);
     return pk.scout ? cards : cards.sort((a: any, b: any) => b.ovr - a.ovr);
   },
   // ---------- 카드 ----------
