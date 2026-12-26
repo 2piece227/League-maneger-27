@@ -208,6 +208,28 @@ export const Market: Dict = {
     if (this.decide(today)) changed = true;
     if (changed) $.Squad.apply();
   },
+  // 판타지: 은퇴 · 입대에서 돌아온 선수(life.back)는 스토브리그가 아니어도 데려간다. 주전보다 나은 팀만, 팀마다 하루 한 명 · 하루 모두 8명까지 (며칠에 걸쳐 흩어지게)
+  //   OVR은 강화분을 뺀 값으로 견주고, 밀려난 주전의 강화 단계를 새 주전이 이어받는다 (안 그러면 강화된 옛 주전에 밀려 벤치에 앉는다)
+  returnees(today: string) {
+    const back = $.App.state.life.back as Dict | undefined, FZ = $.App.state.fantasy as Dict | undefined; if (!back || !FZ || this.stove(today)) return false;
+    const ai: Dict = (FZ.ai ||= {}), raw = (p: Player): number => p._fzUp != null && p.ovr === p._fzOvr ? p._fzBase : p.ovr || 0, used = new Set<string>(), F = this.fa(), teams = this.ai() as Team[];
+    const open = $.App.db.free!.players.filter((p) => back[p.id]), ids = new Set(open.map((p) => p.id)); Object.keys(back).forEach((id) => { if (!ids.has(id)) delete back[id]; });
+    open.sort((a, b) => raw(b) - raw(a)).forEach((p) => {
+      if (used.size >= 8) return;
+      const L = teams.filter((t) => !used.has(t.id) && t.players.length < 12).map((t) => ({ t, same: t.players.filter((x: Player) => x.role === p.role).sort((a, b) => raw(b) - raw(a)) }))
+        .filter((x) => raw(p) >= (x.same[0] ? raw(x.same[0]) : 0) + 2 && !$.Persona.refuses(p, x.t, today) && this.importOk(x.t, p, 'back')).map((x) => {
+          const ask = $.Deal.ask(p, x.t), room = $.Club.wageRoom(x.t) + $.Club.budget(x.t) * .1, k = [1, .85, .7, .55].find((r) => ask * r <= room && this.affords(x.t, p, ask * r)); return { ...x, pay: k ? $.Contract.r1(ask * k) : 0 };
+        }).filter((x) => x.pay > 0).sort((a, b) => b.pay + (b.t.rep || 2) * 1.5 + $.Persona.likes(p, b.t) * 3 - a.pay - (a.t.rep || 2) * 1.5 - $.Persona.likes(p, a.t) * 3);
+      const x = L[0]; if (!x) return;
+      const d = this.deal(p, x.t), old = x.same[0], out = x.same.length >= 2 ? x.same[x.same.length - 1]! : null; used.add(x.t.id); delete F[p.id]; delete back[p.id];
+      if (out) { this.free(out); back[out.id] = 1; }   // 밀려난 후보도 더 약한 팀이 데려갈 수 있다
+      if (old) ai[p.id] = Math.max(ai[p.id] || 0, ai[old.id] || 0);
+      this.write(p, x.t, { ...d, salary: x.pay });
+      this.post(`[오피셜] ${p.name}, ${x.t.short} 입단`, `현역으로 돌아온 ${$.Sim.josa(p.name, '이', '가')} ${$.Sim.josa(x.t.name, '과', '와')} 계약했습니다.`, p.id);
+    });
+    if (used.size) $.Squad.apply();
+    return used.size > 0;
+  },
   // 스토브 마지막 주: 요구액을 맞춰 줄 팀이 없어 남은 최고 선수(OVR 88+)는 몸값을 낮춰 1년만 계약한다 (예전에는 OVR 95+ 선수가 몇 해씩 무소속으로 남았다)
   oneYear(today: string) {
     const st = this.stoveOf(today), left = st ? $.Fmt.daysBetween(today, st.end) : 99; if (left > 6) return false;

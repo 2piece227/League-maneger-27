@@ -69,6 +69,7 @@ export const Life: Dict = {
     });
     if (back.length) $.App.db.teams.forEach((t) => { if (t.staff) t.staff = t.staff.filter((x: Player) => !back.includes(x.id)); });
     this._back = back;
+    s.back ||= {}; back.forEach((id) => { s.back[id] = 1; });   // 시즌 중에도 AI 팀이 데려간다 (Market.returnees)
   },
   _back: null as string[] | null,
   post() {
@@ -98,6 +99,10 @@ export const Life: Dict = {
     const stv = $.Schedule.events.find((e) => e.kind === 'stove' && e.end === today); if (stv) this.unsigned(today);
     Object.entries(s.service).forEach(([pid, x]: any) => { if (x.until <= today) this.discharge(pid, x, today); });
     Object.entries(s.ask).forEach(([pid, a]: any) => { if (a.due <= today) { delete s.ask[pid]; const h = $.Player.find(pid); if (h) this.retire(h.p, h.t, 'age'); } });
+    if ($.App.state.fantasy) {
+      if (!s.back && $.Market.news().some((n: Dict) => /^은퇴 · 입대했던 선수 \d+명, FA로 복귀$/.test(n.title))) { s.back = {}; $.App.db.free!.players.forEach((p) => { if (p.role !== 'COACH' && !p.gen && !p.rookie) s.back[p.id] = 1; }); }   // 3.0.9에서 이미 돌아온 저장
+      if (s.back) $.Market.returnees(today);
+    }
   },
   // 결산: 입대 → 은퇴 → 신인
   close(cy: number, today: string) {
