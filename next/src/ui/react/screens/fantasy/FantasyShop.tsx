@@ -17,13 +17,13 @@ const md = (d: string): string => `${+d.slice(5, 7)}.${+d.slice(8)}`;   // 2026-
 
 function PackCard({ base, redraw }: { base: Game; redraw: () => void }) {
   const { Packs } = useGame(), pk = Packs.mk(base.id) || base, used = pk.limit ? Packs.usedN(pk) : 0, total = pk.total ? Packs.totN(pk) : 0;
-  const out = (pk.limit && used >= pk.limit) || (pk.total && total >= pk.total), bonus = typeof pk.bulk === 'string' ? Packs.LIST.find((x: Game) => x.id === pk.bulk) : null, role = pk.g === 'start' ? pk.role : undefined;
+  const out = (pk.limit && used >= Packs.limN(pk)) || (pk.total && total >= pk.total), bonus = typeof pk.bulk === 'string' ? Packs.LIST.find((x: Game) => x.id === pk.bulk) : null, role = pk.g === 'start' ? pk.role : undefined;
   return (
     <div className={cx('pk-pack', out && 'out')}><PackArt pk={pk} /><Chooser pk={pk} onSel={v => { Packs.sel[pk.id] = v; redraw(); }} />
       <TierOdds pk={pk} />
       <div className="pk-buy"><button data-buy={pk.id} data-x="1" data-role={role} disabled={!!out} onClick={e => Packs.buy(e.currentTarget, pk.id, 1, redraw)}><Coins text={pk.price ? '🪙 ' + pk.price.toLocaleString() : '무료'} /></button>
         {pk.bulk && <button data-buy={pk.id} data-x="10" onClick={e => Packs.buy(e.currentTarget, pk.id, 10, redraw)}><Coins text={`10개 🪙 ${(pk.price * 9).toLocaleString()}`} />{bonus && <small>{'+ ' + bonus.name}</small>}</button>}</div>
-      <div className="pk-pf">{pk.total ? <span className="pk-lim">{`${pk.ev ? '이벤트 기간' : '계정당'} ${total}/${pk.total}`}</span> : pk.limit ? <span className="pk-lim">{`이번 주 ${used}/${pk.limit}`}</span> : <span />}{pk.until && <span className="pk-lim">{`~ ${md(pk.until)}`}</span>}<button className="pk-ob" data-odds={pk.id} data-role={role} onClick={() => Packs.showOdds(Packs.mk(pk.id))}>확률</button></div></div>
+      <div className="pk-pf">{pk.total ? <span className="pk-lim">{`${pk.ev ? '이벤트 기간' : '계정당'} ${total}/${pk.total}`}</span> : pk.limit ? <span className="pk-lim">{`${Packs.byDay ? '오늘' : '이번 주'} ${used}/${Packs.limN(pk)}`}</span> : <span />}{pk.until && <span className="pk-lim">{`~ ${md(pk.until)}`}</span>}<button className="pk-ob" data-odds={pk.id} data-role={role} onClick={() => Packs.showOdds(Packs.mk(pk.id))}>확률</button></div></div>
   );
 }
 

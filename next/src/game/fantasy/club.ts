@@ -158,7 +158,7 @@ export const Fantasy: Dict = {
     m.age = $.Store.ageOn(m.birthdate, $.Clock.today()); m.reputation = $.Manager.startRep(m); m.createdAt = $.Clock.today();
     $.App.state.manager = m as ManagerInfo; this.close();
     $.Game.start(m, t, { fantasy: F }); $.App.show('game'); $.SaveSystem.commit();
-    if (admin) setTimeout(() => $.UI.toast('관리자 모드: 코인 · 강화 보호권 무제한, 팩 주간 한도 없음', 4000), 800);
+    if (admin) setTimeout(() => $.UI.toast('관리자 모드: 코인 · 강화 보호권 무제한, 팩 구매 한도 없음', 4000), 800);
   },
   // ---------- 카드 → 저장용 스냅숏 (능력치는 뽑은 날 그대로 고정) ----------
   src(id: string) { for (const t of [...$.App.db.teams, $.App.db.free].filter(Boolean)) for (const p of [...t!.players, ...(t!.cl || []), ...(t!.staff || [])]) if (p.id === id) return [p, t]; const h = Packs.who(id); if (h) return [h.p, h.t]; for (const t of $.App.db.teams) for (const s of t._staff0 || []) if (s.id === id) return [s, t]; return [null, null]; },   // 은퇴 · 입대한 선수, 팀을 옮긴 코치는 원래 명단에서
@@ -549,9 +549,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof $.Engine !== 'undefined') { const md = $.Engine.MAX_DAYS; Object.defineProperty($.Engine, 'MAX_DAYS', { get() { return Fantasy.on() ? 30 : md; }, configurable: true }); 
     const dl = $.Engine.delay; $.Engine.delay = function (k: any, ...x: any[]) { const v = dl.call(this, k, ...x); return Fantasy.on() && k === 'day' ? v * .2 : v; }; }   // 하루 넘기는 연출도 빠르게 (한 달 ≈ 11초)
   const nr = $.Nav.render; $.Nav.render = function (...a: any[]) { Fantasy.nav(); return nr.apply(this, a); };
-  // 팩 상점의 코인 · 천장 · 주간 한도는 판타지 저장에 (미리보기는 메모리)
+  // 팩 상점의 코인 · 천장 · 하루 한도는 판타지 저장에 (미리보기는 메모리)
   ['coins', 'pity', 'used'].forEach((k) => { let v = Packs[k]; Object.defineProperty(Packs, k, { get() { if (k === 'coins' && Fantasy.admin()) Fantasy.F().coins = Fantasy.INF; return Fantasy.on() ? Fantasy.F()[k] : v; }, set(x: any) { if (Fantasy.on()) Fantasy.F()[k] = x; else v = x; } }); });
-  const un = Packs.usedN; Packs.usedN = function (...a: any[]) { return Fantasy.admin() ? 0 : un.apply(this, a); };   // 관리자: 주간 한도 없음
+  const un = Packs.usedN; Packs.usedN = function (...a: any[]) { return Fantasy.admin() ? 0 : un.apply(this, a); };   // 관리자: 한도 없음
 });
 // 판타지 스크림 보상: 팀합(케미)이 없는 대신 코인 — 경기 보상(승 6,000 · 패 2,000)보다 적게, 판마다
 Fantasy.SCRIM_WIN = 800; Fantasy.SCRIM_LOSS = 300;

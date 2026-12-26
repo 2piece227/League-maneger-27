@@ -45,7 +45,7 @@ export const Packs: Dict = {
   // 팩 = 후보 조건(라인 · 리그 · 최소 OVR) + 확률 곡선. FC 모바일처럼 조건에 맞는 선수는 전부 목록에 있지만,
   // 뽑힐 무게 = 1 / (1 + e^((OVR − mid) / k)) 라서 mid보다 높을수록 급격히 희귀해진다 (최상위는 사실상 안 나온다)
   //   ICON 팩이 아니면 ICON 무게 ×0.1 · 픽업 선수 ×3 (픽업 팩은 ×pickup)
-  //   sure: 앞 칸부터 최소 OVR 확정 (예: [80] = 1장은 80+) · bulk: 10개 묶음 (9개 값 · 문자열이면 그 팩 1개 덤) · limit: 주간 한도 · pity: 천장 집계 대상
+  //   sure: 앞 칸부터 최소 OVR 확정 (예: [80] = 1장은 80+) · bulk: 10개 묶음 (9개 값 · 문자열이면 그 팩 1개 덤) · limit: 하루 한도 (한국 0시 초기화) · pity: 천장 집계 대상
   RK: { TOP: '탑', JGL: '정글', MID: '미드', BOT: '원딜', SUP: '서포터' },
   LGS: ['LCK', 'LPL', 'LEC', 'LCS'],
   LIST: [
@@ -63,7 +63,7 @@ export const Packs: Dict = {
     { id: 'highlight', g: 'special', name: '하이라이트 팩', n: 3, price: 0, mid: 84, k: 3, sure: [85], pity: 1, eMul: 2, skin: 'k-hl', desc: '85+ 1장 확정' },
     { id: 'scout', g: 'special', choose: 'role', scout: 1, name: '스카우트 팩', n: 3, price: 0, min: 80, mid: 86, k: 3, pity: 1, eMul: 2, skin: 'k-scout', desc: '3장 중 1장 선택' },
     { id: 'mega', g: 'special', name: '메가 팩', n: 12, price: 0, mid: 82, k: 3, sure: [80, 80, 80], pity: 1, eMul: 2, skin: 'k-mega', desc: '80+ 3장 확정' },
-    { id: 'pickup', g: 'pickup', name: '픽업 팩', n: 3, price: 60000, mid: 84, k: 3, sure: [85], limit: 10, pity: 1, eMul: 2, pickup: 25, skin: 'k-pick', noIcon: 1, desc: '85+ 1장 · 픽업 확률 업' },
+    { id: 'pickup', g: 'pickup', name: '픽업 팩', n: 3, price: 60000, mid: 84, k: 3, sure: [85], limit: 3, limitWk: 10, pity: 1, eMul: 2, pickup: 25, skin: 'k-pick', noIcon: 1, desc: '85+ 1장 · 픽업 확률 업' },
     // 기간 팩 (from ~ until: 한국 실제 날짜 · total: 계정당 구매 횟수). 서버 값: supabase/migrations/20270103000000_fz_shop.sql (node tools/fz-shop-sql.js로 만든다)
     { id: 'xmas26', g: 'time', from: '2026-12-24', until: '2026-12-28', bundle: ['ap26-mix', 'rs27', 'top1000'], prot: 3, name: '크리스마스 특가 패키지', n: 3, price: 30000, total: 1, skin: 'k-xmas', desc: 'AP26 · RS27 · TOP 1000 각 1장 + 강화 보호권 3장' },
     { id: 'lc22', g: 'time', from: '2026-12-24', until: '2027-01-20', lcOnly: 1, name: 'LC22 팩', n: 3, price: 30000, min: 80, mid: 80, k: 2.5, bulk: 1, pity: 1, eMul: 2, skin: 'k-lc', desc: '2022 시즌 카드 · OVR 80+' },
@@ -134,7 +134,9 @@ export const Packs: Dict = {
     const b = this.LIST.find((x: any) => x.id === id); if (!b) return null; const v = extra || this.sel[id], pk: Dict = { ...b };
     if (b.choose === 'role') { pk.role = v || 'MID'; if (fix) { pk.fixed = 1; delete pk.choose; } } if (b.choose === 'league') pk.league = v || 'LCK'; if (b.choose === 'field') pk.field = v || 'draft'; return pk; },
   FIELD: { draft: '밴픽', manage: '관리', tactic: '전술', develop: '육성' },
-  usedN(pk: any) { const w = this.week(); if (this.used.wk !== w) this.used = { wk: w }; return this.used[pk.id] || 0; },
+  byDay: true,   // 서버가 하루 한도로 세는가 (FzSrv.apply가 맞춘다. 서버가 아직 주간이면 limitWk · '이번 주'로)
+  limN(pk: Dict): number { return (!this.byDay && pk.limitWk) || pk.limit || 0; },
+  usedN(pk: any) { const w = this.byDay ? this.kday() : this.week(); if (this.used.wk !== w) this.used = { wk: w }; return this.used[pk.id] || 0; },
   // 픽업: 주마다 현역 OVR 88+ 중 2명 (주 번호로 고정)
   pickups() { const now = this.pickNow(); if (now) return now.ids; const w = this.week(); if (this._pk && this._pk.w === w) return this._pk.ids;
     const L = this.pool().live.filter((c: any) => c.ovr >= 88).sort((a: any, b: any) => a.id < b.id ? -1 : 1), r = $.Sim.rng('pickup:' + w), ids: any[] = [];
@@ -341,7 +343,7 @@ export const Packs: Dict = {
   buy(b: any, id: any, x: any, redraw: any, paid = false): any {
     const pk = this.mk(id), FZ = Fantasy.on(), adm = Fantasy.admin(); if (!pk) return;
     if (pk.g === 'admin' && !adm) return $.UI.toast('관리자 전용 팩입니다');   // 화면에 안 보여도 구매 단계에서 한 번 더 막는다
-    if (pk.limit && this.usedN(pk) >= pk.limit) return;
+    if (pk.limit && this.usedN(pk) >= this.limN(pk)) return;
     if (pk.total && this.totN(pk) >= pk.total) return $.UI.toast('구매 횟수를 다 썼습니다');
     if (FZ && !this.open4(pk)) return $.UI.toast('판매 기간이 아닌 팩입니다');
     if (pk.ev && FZ && !FzEvent.live(pk.ev)) return $.UI.toast('이벤트가 끝난 팩입니다');

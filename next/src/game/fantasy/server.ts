@@ -36,7 +36,7 @@ export const FzSrv: Dict = {
       if (X.buy.wk === S.week) { X.buy.n = {}; Bu.filter((b: any) => b.period === S.week).forEach((b: any) => { X.buy.n[b.item] = b.n; }); }
       X.once = {}; Bu.filter((b: any) => b.period === 'once').forEach((b: any) => { X.once[b.item] = b.n; });
     });
-    if (typeof Packs !== 'undefined') { const u: Dict = { wk: Packs.week() }; Object.entries(S.packs || {}).forEach(([k, n]: any) => { u[k] = n; }); Packs.used = u; }
+    if (typeof Packs !== 'undefined') { Packs.byDay = !!S.packDay; const u: Dict = { wk: Packs.byDay ? Packs.kday() : Packs.week() }; Object.entries(S.packs || {}).forEach(([k, n]: any) => { u[k] = n; }); Packs.used = u; }
     if (S.puzzle) { const P = (F.puzzle ||= { have: {} }); P.v = FzEvent.PUZ_V; P.have = { ...(S.puzzle.have || {}) }; P.rew = { ...(S.puzzle.rew || {}) }; }
     try { if (typeof FzEvent !== 'undefined') FzEvent.badge(); } catch (e: any) {}
   },
@@ -164,7 +164,7 @@ export const FzSrv: Dict = {
 export function install() {
 
 (() => {
-  // 주간 초기화: 실제 시간 한국 월요일 0시 (팩 주간 한도 · 픽업 교체 · 이벤트 주간 미션 · 이벤트 상점 주간 한도)
+  // 주간 초기화: 실제 시간 한국 월요일 0시 (픽업 교체 · 이벤트 주간 미션 · 이벤트 상점 주간 한도)
   if (typeof Packs !== 'undefined') Packs.week = () => FzSrv.weekNo();
   if (typeof FzEvent !== 'undefined') FzEvent.monday = () => FzSrv.monday();
   // 지갑을 맞출 때 나머지 재화도 같이
