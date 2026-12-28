@@ -469,16 +469,21 @@ export const BoardMeet: Dict = {
     const T = Board.terms(t), c = Board.contract();
     c.offer = T;
     if (kind === 'first') { const f = (c.from || $.Clock.START); extra.legacy = f < $.Store.addDays($.Clock.today(), -7); }   // 이미 진행 중인 커리어(예전 세이브)는 '부임' 대신 정기 회의로
-    const deal = kind === 'renew' ? { years: extra.yrs || 2, rank: T.goal.rank, goalText: T.goal.text, transfer: T.transfer, budgetMul: 1 } : kind === 'season' ? { rank: T.goal.rank, goalText: T.goal.text } : { years: T.years, rank: T.goal.rank, goalText: T.goal.text, wageMul: 1, transfer: T.transfer, budgetMul: 1 };
+    const deal = kind === 'renew' ? { years: extra.yrs || 2, rank: T.goal.rank, goalText: T.goal.text, transfer: T.transfer, budgetMul: 1 } : kind === 'season' ? { ...(extra.only ? { rank: c.goal.rank, goalText: c.goal.text } : { rank: T.goal.rank, goalText: T.goal.text }), ...this.carry(c, T) } : { years: T.years, rank: T.goal.rank, goalText: T.goal.text, wageMul: 1, transfer: T.transfer, budgetMul: 1 };
     $.App.state.boardMeet = { kind, team: t.id, date: $.Clock.today(), step: 0, log: [], deal, mood: 0, done: false, agreed: {}, ...extra };
-    const D = this.st();
-    D.agenda = kind === 'renew' ? ['goal', 'transfer', 'renew', 'sign'] : kind === 'season' ? ['goal', 'sign'] : ['goal', 'budget', 'years', 'sign'];
+    const D = this.st(); if (kind === 'season') D.asked = this.had(deal);
+    D.agenda = kind === 'renew' ? ['goal', 'transfer', 'renew', 'sign'] : kind === 'season' ? (extra.only ? ['budget', 'sign'] : ['goal', 'budget', 'sign']) : ['goal', 'budget', 'years', 'sign'];
     D.log.push({ who: 'b', text: this.hello(t, T, kind, extra) });
     this.say();
   },
+  // 시즌 회의의 예산: 지난번에 정한 증액 · 배분에서 시작해 다시 나눈다 (예전에는 부임 첫 회의에서만 나눌 수 있어, 그때 정한 배분이 몇 시즌이고 그대로 갔다 — 제보)
+  carry(c: Dict, T: Dict): Dict { const m = c.budgetMul || 1, b = c.budget || {}; return { transfer: Math.round(T.transfer * m), budgetMul: m, wageMul: b.wageMul || 1, shift: b.wageAdd || 0 }; },
+  had(d: Dict): Dict | undefined { const a: Dict = {}; if (d.wageMul > 1) a.total = 1; if (d.budgetMul > 1) a.goal = 1; return Object.keys(a).length ? a : undefined; },   // 이미 받아 둔 증액은 또 요구할 수 없다
+  splits(): boolean { const D = this.st(); return !!D && D.agenda.includes('budget') && D.deal.transfer != null; },
   hello(t: Team, T: any, kind: string, x: any) {
     const name = $.UI.esc(($.App.state.manager || {}).name || '');
-    if (kind === 'season') return `${name} 감독님, 새 시즌을 앞두고 모셨습니다. 감독 계약과는 별개로, 시즌마다 이사회와 이번 시즌 목표를 새로 정합니다.`;
+    if (kind === 'season' && x.only) return `${name} 감독님, 시즌 목표는 이미 정했으니 오늘은 새 시즌 예산만 이야기하겠습니다.`;
+    if (kind === 'season') return `${name} 감독님, 새 시즌을 앞두고 모셨습니다. 감독 계약과는 별개로, 시즌마다 이사회와 이번 시즌 목표와 예산을 새로 정합니다.`;
     if (kind === 'renew') return `${name} 감독님, 와 주셔서 감사합니다. 감독님 계약이 ${$.Fmt.dayLabel(Board.contract().to)}에 끝나는데, ${x && x.retry ? '지난번에는 합의하지 못했지만, 계약 만료가 코앞이라 다시 자리를 마련했습니다.' : '오늘은 다음 시즌 목표와 영입 예산, 그리고 재계약 기간을 함께 이야기하고 싶습니다.'}`;
     if (x && x.legacy) return `${name} 감독님, 바쁘신 중에 와 주셔서 감사합니다. 구단 운영 체계를 새로 정비하면서 감독님 계약 조건 — 시즌 목표 · 예산 · 계약 기간 — 을 다시 정리하려고 합니다.`;
     return `${name} 감독님, ${t.name}에 오신 것을 환영합니다. ${T.d >= 12 ? '감독님 같은 분을 모시게 되어 이사진 모두 기대가 큽니다.' : T.d >= 0 ? '이사회는 감독님께 충분한 시간을 드릴 생각입니다.' : '솔직히 말씀드리면, 이사진 사이에서는 아직 검증이 필요하다는 의견도 있습니다.'} 계약 조건을 하나씩 정리해 보죠.`;
@@ -492,11 +497,11 @@ export const BoardMeet: Dict = {
     const end = Club.expiring(t), pay = Club.payroll(t) - end.pay;   // 오늘 끝나는 계약은 이번 시즌 예산에서 나가지 않는다 (첫날 선수단 전원 연봉을 세어 '14억 모자람'이라고 하던 것)
     const L: Dict = {
       goal: `먼저 시즌 목표입니다. ${D.kind === 'renew' ? '다음' : '이번'} 시즌 이사회의 기대는 <b>${d.goalText}</b>, 리그 <b>${d.rank}위${d.rank > 1 ? ' 안' : ''}</b>입니다.`,
-      budget: `이번 시즌 예산은 모두 합쳐 <b>${D.kind === 'first' ? this.money(this.budgets(t).total) : ''}</b>입니다. 선수 연봉과 영입(바이아웃 · 이적료)에 어떻게 나눠 쓸지는 감독님이 정해 주십시오. 계약이 남은 선수들의 연봉은 ${this.money(pay)}입니다.${end.n ? ` 오늘 계약이 끝나는 ${end.n}명은 다시 계약하거나 새로 뽑아야 합니다.` : ''}`,
+      budget: `이번 시즌 예산은 모두 합쳐 <b>${this.splits() ? this.money(this.budgets(t).total) : ''}</b>입니다. 선수 연봉과 영입(바이아웃 · 이적료)에 어떻게 나눠 쓸지는 감독님이 정해 주십시오. 계약이 남은 선수들의 연봉은 ${this.money(pay)}입니다.${end.n ? ` 오늘 계약이 끝나는 ${end.n}명은 다시 계약하거나 새로 뽑아야 합니다.` : ''}`,
       transfer: `영입 예산은 <b>${this.money(d.transfer)}</b>입니다. 바이아웃과 이적료가 여기서 나가고, 스토브리그마다 새로 정합니다.`,
       years: d.years === 1 ? `계약 기간은 <b>1년</b>입니다. 첫 시즌 결과를 보고 다음을 이야기하죠.` : `계약 기간은 <b>${d.years}년</b>을 제안합니다.`,
       renew: `<b>${d.years}년</b> 재계약을 제안합니다. 시즌 목표와 영입 예산은 방금 정한 대로입니다.`,
-      sign: D.kind === 'season' ? '이번 시즌 목표로 이사회 기록에 남기겠습니다. 확인해 주십시오.' : D.kind === 'renew' ? '그럼 재계약서를 준비하겠습니다.' : '정리한 조건으로 계약서를 준비했습니다. 확인하시고 서명해 주십시오.',
+      sign: D.kind === 'season' ? `이번 시즌 ${D.only ? '예산' : '목표와 예산'}을 이사회 기록에 남기겠습니다. 확인해 주십시오.` : D.kind === 'renew' ? '그럼 재계약서를 준비하겠습니다.' : '정리한 조건으로 계약서를 준비했습니다. 확인하시고 서명해 주십시오.',
     };
     if (L[k]) D.log.push({ who: 'b', text: L[k] });
   },
@@ -563,11 +568,12 @@ export const BoardMeet: Dict = {
 
   // ---------- 마무리 ----------
   sign() {
-    const D = this.st(), d = D.deal, c = Board.contract(), t = $.Roster.team(), from = $.Clock.today(), B = this.budgets(t);
+    const D = this.st(), d = D.deal, c = Board.contract(), t = $.Roster.team(), from = $.Clock.today(), B: Dict = D.deal.transfer != null ? this.budgets(t) : {};
     if (D.kind === 'season') {
       c.goal = { rank: d.rank, text: d.goalText }; c.goalY = D.goalY;
+      if (this.splits()) { c.budget = { ...(c.budget || {}), wage: (c.offer || Board.terms(t)).wage, transfer: B.transfer, wageMul: d.wageMul, wageAdd: B.shift }; c.budgetMul = d.budgetMul; c.budY = D.goalY; }
       $.World.apply({ board: D.mood }, {}); D.done = true; D.signed = from;
-      this.finale('시즌 목표 확정', `${d.goalText} · 리그 ${d.rank}위${d.rank > 1 ? ' 안' : ''}`); return;
+      this.finale(D.only ? '시즌 예산 확정' : '시즌 목표 · 예산 확정', `${d.goalText} · 리그 ${d.rank}위${d.rank > 1 ? ' 안' : ''}${this.splits() ? ` · 연봉 ${this.money(B.wage)} · 영입 ${this.money(B.transfer)}` : ''}`); return;
     }
     if (D.kind === 'renew') {
       c.goalY = Math.max(c.goalY || 0, +c.to.slice(0, 4) + 1);   // 재계약 회의에서 정한 목표 = 다음 시즌 목표 → 그 시즌 스토브리그 목표 회의는 열지 않는다
@@ -577,7 +583,7 @@ export const BoardMeet: Dict = {
     } else {
       const T = c.offer || Board.terms(t), Y = $.Clock.year(from) + (from.slice(5) >= '11-01' ? 0 : -1) + d.years;
       const prevTo = D.legacy ? c.to : null;
-      Object.assign(c, { from, to: `${Y}-11-30`, years: d.years, goal: { rank: d.rank, text: d.goalText }, goalY: BoardMeet.goalY(), budget: { wage: T.wage, transfer: d.transfer - this.shift(t), wageMul: d.wageMul, wageAdd: this.shift(t) }, budgetMul: d.budgetMul, spent: 0, signed: from, met: from });
+      Object.assign(c, { from, to: `${Y}-11-30`, years: d.years, goal: { rank: d.rank, text: d.goalText }, goalY: BoardMeet.goalY(), budY: BoardMeet.goalY(), budget: { wage: T.wage, transfer: d.transfer - this.shift(t), wageMul: d.wageMul, wageAdd: this.shift(t) }, budgetMul: d.budgetMul, spent: 0, signed: from, met: from });
       if (prevTo && prevTo > c.to) { c.to = prevTo; c.years = Math.max(1, Math.round($.Fmt.daysBetween(from, prevTo) / 365)); }   // 예전 세이브: 원래 계약보다 짧아지지 않게 (기간 표시도 남은 기간으로)
     }
     $.World.apply({ board: D.mood }, {});
@@ -619,7 +625,11 @@ export const BoardMeet: Dict = {
 
   // 예산 조율 (연봉 ↔ 영입): 부호 + 는 영입 예산을 연봉으로, − 는 연봉을 영입 예산으로
   baseLim(t: Team) { return (Club._bud0 ? Club._bud0(t) : Club.budget(t)) * .65; },
-  range(t: Team) { const d = this.st().deal; return [-Math.round(this.baseLim(t) * (d.wageMul || 1) * .15), Math.round(d.transfer * .8)]; },
+  //   시즌 회의: 연봉으로 옮기는 건 연봉 예산의 50%까지 (연봉 예산은 모기업이 해마다 메워 줘서, 잔고가 쌓인 구단이 매년 제한 없이 옮기면 연봉이 몇 배가 된다. 첫 회의에서 LCK 팀이 옮길 수 있는 폭이 17~53%) · 이미 쓴 영입 예산은 못 옮긴다
+  range(t: Team) {
+    const D = this.st(), d = D.deal, lim = this.baseLim(t) * (d.wageMul || 1), lo = -Math.round(lim * .15), hi = Math.round(d.transfer * .8); if (D.kind !== 'season') return [lo, hi];
+    const c = Board.contract(); return [lo, Math.max(lo, Math.min(hi, Math.max(Math.round(lim * .5), (c.budget || {}).wageAdd || 0), Math.floor(d.transfer - (c.spent || 0))))];
+  },
   shift(t: Team) { const d = this.st().deal, [a, b] = this.range(t); return Math.max(a, Math.min(b, d.shift || 0)); },
 
   // ---------- 화면 ----------
@@ -633,6 +643,9 @@ export const BoardMeet: Dict = {
   _wait: null,
   fix() {
     const D = this.st(); if (D && D.busy && this._wait !== D) D.busy = false;   // 대답을 기다리는 사이에 저장된 회의: 불러오면 답이 영영 오지 않아 회의가 멈췄다
+    if (D && !D.done && D.kind === 'season' && !D.agenda.includes('budget')) {   // 예산 안건이 없던 때 열린 시즌 회의: 서명 앞에 예산을 넣는다
+      const c = Board.contract(), j = D.agenda.indexOf('sign'), at = D.step >= j; Object.assign(D.deal, this.carry(c, c.offer || Board.terms($.Roster.team()))); D.asked = this.had(D.deal); D.agenda.splice(j, 0, 'budget'); if (at) this.say();
+    }
     const i = D && !D.done ? D.agenda.indexOf('wage') : -1; if (i < 0) return;
     const now = D.step === i || D.step === i + 1; D.agenda.splice(i, 2, 'budget'); if (D.step > i) D.step--;
     if (D.step > i) D.agreed.budget = 1;
@@ -640,7 +653,7 @@ export const BoardMeet: Dict = {
   },
   // 회의가 잡혔다는 안내 (이사회 화면 · 대시보드)
   CALL: '이사회가 회의실에서 기다리고 있습니다',
-  why() { return ({ renew: '재계약 · 다음 시즌 목표 · 영입 예산을 논의합니다.', season: '이번 시즌 목표를 정해야 날짜를 넘길 수 있습니다.' } as Dict)[this.st().kind] || '감독 계약 조건을 정해야 날짜를 넘길 수 있습니다.'; },
+  why() { return ({ renew: '재계약 · 다음 시즌 목표 · 영입 예산을 논의합니다.', season: `이번 시즌 ${this.st().only ? '예산을' : '목표와 예산을'} 정해야 날짜를 넘길 수 있습니다.` } as Dict)[this.st().kind] || '감독 계약 조건을 정해야 날짜를 넘길 수 있습니다.'; },
 };
 
 // ---------- js/fame2.js ----------
@@ -959,11 +972,14 @@ BoardMeet.goalY = () => { const d = $.Clock.today(), y = +d.slice(0, 4), st = ($
 $.Engine.on((today: string) => {
   const t = $.Roster.team(); if (!t || $.App.state.unemployed || !$.App.state.teamId) return;
   const c = Board.contract(); if (!c || !(c.signed || c.met) || c.team !== t.id || BoardMeet.pending()) return;
-  const Y = BoardMeet.goalY(); if ((c.goalY || 0) >= Y) return;
+  const Y = BoardMeet.goalY(); if ((c.goalY || 0) >= Y && (c.budY || 0) >= Y) return;
   const stv = ($.Schedule.events || []).find((e) => e.kind === 'stove' && e.start && e.start.slice(0, 4) === String(Y - 1));
-  if (!c.goalY) { const at = [c.signed, c.met, c.from].find((v: any) => /^\d{4}-\d\d-\d\d/.test(String(v || ''))) || ''; c.goalY = at && stv && at >= stv.start ? Y : Y - 1; if (c.goalY >= Y) return; }   // 예전 세이브: 이번 스토브리그 안에 계약 · 목표를 정했으면 이번 시즌 목표로 본다, 아니면 지난 시즌 것
+  if (!c.goalY) { const at = [c.signed, c.met, c.from].find((v: any) => /^\d{4}-\d\d-\d\d/.test(String(v || ''))) || ''; c.goalY = at && stv && at >= stv.start ? Y : Y - 1; }   // 예전 세이브: 이번 스토브리그 안에 계약 · 목표를 정했으면 이번 시즌 목표로 본다, 아니면 지난 시즌 것
   if (!stv || stv.start > today) return;   // 스토브리그가 시작된 뒤에만
-  try { BoardMeet.open('season', { goalY: Y }); } catch (e: any) { console.warn('[boardmeet]', e); }
+  if (!c.budY) c.budY = c.signed && c.signed >= stv.start ? Y : Y - 1;   // 예산을 나눈 시즌 (이 표시가 없던 세이브: 이번 스토브리그에 부임했으면 이미 나눴다)
+  // 목표는 재계약 회의에서 이미 정했으면 예산만. 예산만 다시 정하는 건 해가 바뀌기 전까지 (시즌 중에는 바꾸지 않는다)
+  const only = c.goalY >= Y && !!c.goal; if (only && (c.budY >= Y || today >= `${Y}-01-01`)) return;
+  try { BoardMeet.open('season', { goalY: Y, ...(only ? { only: 1 } : {}) }); } catch (e: any) { console.warn('[boardmeet]', e); }
 });
 // 연봉 예산 증액(+10%)은 우리 팀 예산에 반영
 (() => {

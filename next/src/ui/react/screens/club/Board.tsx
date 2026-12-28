@@ -44,7 +44,7 @@ export function MeetingRoom({ meet }: { meet: Game }) {
   const name = (App.state.manager || {}).name || '감독', options: Game[] = D.done || D.busy ? [] : meet.opts();
   return (
     <div className={cx('bm', first && !D.done && 'bm-full')}>
-      <header className="bm-hd"><TeamLogo team={t} size="bm-logo" /><div><b>{first ? (D.legacy ? '이사회 정기 회의' : '부임 첫 이사회 미팅') : season ? '새 시즌 이사회 회의' : '이사회 회의실'}</b><span>{`${t!.name} · ${renew ? '감독 재계약' : season ? '시즌 목표' : '감독 계약 조건'}`}</span></div>
+      <header className="bm-hd"><TeamLogo team={t} size="bm-logo" /><div><b>{first ? (D.legacy ? '이사회 정기 회의' : '부임 첫 이사회 미팅') : season ? '새 시즌 이사회 회의' : '이사회 회의실'}</b><span>{`${t!.name} · ${renew ? '감독 재계약' : season ? (D.only ? '시즌 예산' : '시즌 목표 · 예산') : '감독 계약 조건'}`}</span></div>
         <div className="bm-steps">{D.agenda.map((a: string, i: number) => <i key={a} className={D.agreed[a] || (a === 'sign' && D.done) ? 'ok' : i === D.step && !D.done ? 'now' : ''}>{AGENDA[a]}</i>)}</div>
         <div className="bm-trust"><small>이사회 신뢰</small><b>{Math.round(World.rel().board)}</b>{D.mood !== 0 && <em className={D.mood > 0 ? 'pos' : 'neg'}>{(D.mood > 0 ? '+' : '') + D.mood}</em>}</div></header>
       <div className="bm-body">
@@ -54,8 +54,8 @@ export function MeetingRoom({ meet }: { meet: Game }) {
             <div className="bm-seat m"><div><b>{name}</b><small>감독</small></div><span className="bm-av me">{name.slice(0, 1)}</span></div>
           </div>
           <div className="bm-log" ref={log}>{D.log.map((x: Game, i: number) => <div key={i} className={cx('bm-say', x.who, x.mood > 0 ? 'up' : x.mood < 0 && 'down')}><p dangerouslySetInnerHTML={{ __html: x.text }} /></div>)}{D.busy && <div className="bm-say b typing"><p><i /><i /><i /></p></div>}</div>
-          <div className="bm-act">{first && !D.done && !D.busy && ['budget', 'sign'].includes(now) && <Split meet={meet} t={t} onChange={redraw} />}{D.done ? <button className="btn-ghost" onClick={exit}>회의실 나가기</button>
-            : now === 'sign' ? <button className="bm-sign" onClick={() => meet.sign()}>{renew ? '재계약서에 서명' : season ? '시즌 목표 확정' : '계약서에 서명'}</button>
+          <div className="bm-act">{meet.splits() && !D.done && !D.busy && ['budget', 'sign'].includes(now) && <Split meet={meet} t={t} onChange={redraw} />}{D.done ? <button className="btn-ghost" onClick={exit}>회의실 나가기</button>
+            : now === 'sign' ? <button className="bm-sign" onClick={() => meet.sign()}>{renew ? '재계약서에 서명' : season ? (D.only ? '시즌 예산 확정' : '목표 · 예산 확정') : '계약서에 서명'}</button>
             : options.map((o, i) => <button key={i} className="bm-opt" data-i={i} onClick={() => meet.pick(i)}><b>{o.label}</b>{o.sub && <small>{o.sub}</small>}</button>)}</div>
         </section>
         <aside className="bm-side">
@@ -71,11 +71,11 @@ export function MeetingRoom({ meet }: { meet: Game }) {
 /** 지금까지 정한 조건들 */
 function Terms({ meet, t }: { meet: Game; t: Game }) {
   const D = meet.st(), d = D.deal, money = meet.money.bind(meet), end = +useGame().Board.contract().to.slice(0, 4);
-  const B = D.kind === 'first' && meet.budgets(t);
+  const B = meet.splits() && meet.budgets(t);
   const goal: [string, string, string, string[]] = ['goal', D.kind === 'renew' ? '다음 시즌 목표' : '시즌 목표', d.goalText, [`리그 ${d.rank}위${d.rank > 1 ? ' 안' : ''}`]];
-  const terms: [string, string, string, string[]][] = D.kind === 'season' ? [goal] : D.kind === 'renew' ? [goal, ['transfer', '영입 예산', money(d.transfer), []], ['renew', '재계약 기간', `${d.years}년 · ${end + d.years}.11.30까지`, []]]
+  const only = !!D.only, terms: [string, string, string, string[]][] = D.kind === 'season' ? [goal, ...(B ? [['budget', '총예산', money(B.total), [`연봉 ${money(B.wage)} · 영입 ${money(B.transfer)}`]] as [string, string, string, string[]]] : [])] : D.kind === 'renew' ? [goal, ['transfer', '영입 예산', money(d.transfer), []], ['renew', '재계약 기간', `${d.years}년 · ${end + d.years}.11.30까지`, []]]
     : [goal, ['budget', '총예산', money(B.total), [`연봉 ${money(B.wage)} · 영입 ${money(B.transfer)}`]], ['years', '계약 기간', d.years + '년', d.years === 1 ? ['결과를 보고 결정'] : []]];
-  return <>{terms.map(([k, label, text, notes]) => { const [cls, state] = D.agreed[k] || (k === 'budget' && D.agreed.transfer) ? ['ok', '합의'] : D.agenda.indexOf(k) === D.step ? ['now', '논의 중'] : ['', '대기']; return (
+  return <>{terms.map(([k, label, text, notes]) => { const [cls, state] = D.agreed[k] || (only && k === 'goal') || (k === 'budget' && D.agreed.transfer) ? ['ok', '합의'] : D.agenda.indexOf(k) === D.step ? ['now', '논의 중'] : ['', '대기']; return (
     <div key={k} className={cx('bm-term', cls)}><span>{label}</span><b>{text + (notes.length ? ' ' : '')}{notes.map((n, i) => <Fragment key={n}>{i > 0 && ' '}<small>{n}</small></Fragment>)}</b><em>{state}</em></div>); })}</>;
 }
 /** 총예산을 연봉 ↔ 영입으로 나누는 막대. 오른쪽(+)이 '영입에 더' — deal.shift는 + 가 연봉 쪽이라 부호가 반대다 */
