@@ -445,7 +445,7 @@ export const Community: Dict = {
     if (/도발.*이겼|티저 화제/.test(t)) return 'trashWin';
     if (/트레이드/.test(t)) return /이적설|카드/.test(t) ? 'rumor' : 'trade';
     if (/→|이적료|바이아웃/.test(t)) return 'transfer';
-    if (/결별/.test(t)) return 'fire';
+    if (/결별/.test(t)) return /감독과 결별|헤드 코치, /.test(t) ? 'fire' : 'coachOut';
     if (/방출/.test(t)) return 'release';
     if (/휴식/.test(t)) return 'rest';
     if (/^\[(결과|이변)\]/.test(t)) return 'win';
