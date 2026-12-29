@@ -17,5 +17,9 @@ describe('기사 댓글 종류', () => {
     ['[오피셜] T1, Faker와 재계약', 'stay'],
     ['[오피셜] Faker, T1 잔류', 'stay'],
     ['[오피셜] T1, 홍길동 감독과 결별', 'fire'],
+    ['[FA] cvMax 헤드 코치, DK와 결별', 'fire'],
+    ['[FA] Hachani 코치, DK와 결별', 'coachOut'],
+    ['[오피셜] DK, Hachani와 결별', 'coachOut'],
+    ['[오피셜] DK, Hachani 코치와 결별', 'coachOut'],
   ])('확정: %s', (title, want) => { expect(pool(title)).toBe(want); });
 });
