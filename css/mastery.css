@@ -1,5 +1,4 @@
 /* 로스터 > 챔피언 숙련도 */
-/* 오른쪽 560px: 가장 긴 챔피언 이름에 SIG가 붙어도 표의 마지막 칸까지 들어가는 폭 */
 .ms-page { display: grid; grid-template-columns: minmax(0, 1fr) 560px; gap: 16px; max-width: 1440px; margin: 0 auto; align-items: start; }
 .ms-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 
