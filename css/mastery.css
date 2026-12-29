@@ -1,5 +1,6 @@
 /* 로스터 > 챔피언 숙련도 */
-.ms-page { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; max-width: 1440px; margin: 0 auto; align-items: start; }
+/* 오른쪽 560px: 가장 긴 챔피언 이름에 SIG가 붙어도 표의 마지막 칸까지 들어가는 폭 */
+.ms-page { display: grid; grid-template-columns: minmax(0, 1fr) 560px; gap: 16px; max-width: 1440px; margin: 0 auto; align-items: start; }
 .ms-main { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 
 .ms-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 11px; color: var(--muted); align-items: center; }
@@ -58,6 +59,7 @@
 @media (max-width: 1023px) {
   .ms-page { grid-template-columns: 1fr; }
   .ms-detail { position: static; max-height: none; }
+  .ms-table-wrap { overflow-x: auto; }
 }
 @media (max-width: 767px) {
   .ms-row { grid-template-columns: 1fr; gap: 8px; }
