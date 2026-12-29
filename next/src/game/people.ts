@@ -421,7 +421,7 @@ export const Community: Dict = {
     if (/^\[메타\]/.test(t)) return /막을 내리다/.test(t) ? 'metaEnd' : /깜짝/.test(t) ? 'metaNew' : 'metaHot';   // 숨은 카드 (js/meta2.js)
     if (/^\[(패치|패치 예고)\]/.test(t) || /^패치 .*적용/.test(t)) return 'patch';
     // 예전에는 아래 기사들이 분류되지 않아 모두 '정리 깔끔하네 · 오 몰랐던 내용이다' 댓글만 달렸다
-    if (/^\[루머\]/.test(t)) return 'rumor';
+    if (/^\[(루머|이적설)\]/.test(t)) return 'rumor';
     if (/^\[아시안게임\]/.test(t)) return 'asian';
     if (/^\[논란\]/.test(t)) return 'controversy';
     if (/^\[복귀\]|병역 면제/.test(t)) return 'militaryBack';
@@ -445,7 +445,7 @@ export const Community: Dict = {
     if (/도발.*이겼|티저 화제/.test(t)) return 'trashWin';
     if (/트레이드/.test(t)) return /이적설|카드/.test(t) ? 'rumor' : 'trade';
     if (/→|이적료|바이아웃/.test(t)) return 'transfer';
-    if (/결별/.test(t)) return 'fire';
+    if (/결별/.test(t)) return /감독과 결별|헤드 코치, /.test(t) ? 'fire' : 'coachOut';
     if (/방출/.test(t)) return 'release';
     if (/휴식/.test(t)) return 'rest';
     if (/^\[(결과|이변)\]/.test(t)) return 'win';
