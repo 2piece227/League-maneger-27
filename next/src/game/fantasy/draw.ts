@@ -49,12 +49,14 @@ export const FzDraw: Dict = {
     } catch (e: any) { this.fail(null, e); }
   },
   // 받은 팩 열기 (보상 · 미션 · 퍼즐 · 상점 토큰 팩). before: 열기 성공 뒤 (보상 팩 목록에서 빼기 등)
-  async ent(pack: any, n: any = 1, after: any, before: any) {
-    this._gv++;
+  async ent(pack: any, n: any = 1, after: any, before: any): Promise<void> {
+    // 3장 중 1장 고르는 팩은 여러 개여도 하나씩: 한 번에 열면 카드는 개수 × 3장이 깔리는데 1장만 받아 나머지 팩이 사라졌다 (제보)
+    if (n > 1 && (Packs.mk(pack) || {}).scout) return this.ent(pack, 1, () => { if (this._bad) { if (after) after(); } else void this.ent(pack, n - 1, after); }, before);
+    this._gv++; this._bad = false;
     try {
       await Wallet.flush(true);
       const d = await FzSrv.call('fz_open_ent', { p_pack: pack, p_n: n, p_choose: null });
-      if (!d || !d.ok) { this.fail(d); await this.gifts(); if (after) after(); return; }   // 서버에 없는 팩이면 목록에서도 정리
+      if (!d || !d.ok) { this._bad = true; this.fail(d); await this.gifts(); if (after) after(); return; }   // 서버에 없는 팩이면 목록에서도 정리
       this._gv++; if (before) before();
       try { if (typeof FzEvent !== 'undefined') FzEvent.hit('pack', n); } catch (e: any) {}
       PackFX.sfx('open');
@@ -62,9 +64,10 @@ export const FzDraw: Dict = {
       if (d.scout) return this.scout(pk, cs, after);
       Fantasy.gain(cs); FzEvent.save();
       Packs.play(n > 1 ? { ...pk, bulkOf: n } : pk, cs, () => { if (after) after(); });
-    } catch (e: any) { this.fail(null, e); if (after) after(); }
+    } catch (e: any) { this._bad = true; this.fail(null, e); if (after) after(); }
   },
   // 받은 보상 팩 목록을 서버 기록과 맞춘다 (서버가 정본). 예전 세이브에 남아 있던 팩은 처음 한 번 서버로 옮긴다
+  _bad: false,   // 방금 연 팩이 실패했나 (여러 개를 이어서 열 때 멈춘다)
   _gv: 0,   // 목록이 바뀔 때마다 +1 — 서버 답을 기다리는 사이 바뀌었으면 이번에는 맞추지 않는다
   async gifts(S?: Dict) {
     const F = Wallet.F(); if (!F || Wallet.q(F).length) return;   // 아직 보내지 않은 보상이 있으면 다음에
@@ -86,12 +89,20 @@ export const FzDraw: Dict = {
     Packs.play(pk, cs, (sel: any) => this.pick(cs.indexOf(sel[0]), after));
   },
   async pick(i: any, after: any) {
+    this._gv++;
     try {
-      const d = await FzSrv.call('fz_scout_pick', { p_i: i });
+      const d = await FzSrv.call('fz_scout_pick', { p_i: i }); this._gv++;
       if (!d || !d.ok) { this.fail(d); return after && after(); }
       Fantasy.gain(this.cards(d.cards)); Fantasy.pendScout(null);
       if (after) after();
     } catch (e: any) { this.fail(null, e); }
+  },
+  // 고르지 않은 스카우트 카드를 서버 기록과 맞춘다: 저장되기 전에 꺼졌으면 다시 고를 수 있게, 이미 골랐으면 지운다
+  pend(S: Dict) {
+    const F = Wallet.F(); if (!F || S.scout === undefined || document.querySelector('.pk-stage')) return;
+    const L: Dict[] | null = S.scout && S.scout.cards, ids = L && L.map((x) => x.id).join(); if (ids === (F.scout ? F.scout.ids.map((x: Dict) => x.id).join() : null)) return;
+    if (!L) return Fantasy.pendScout(null);
+    const cs = this.cards(L), pk = Packs.mk(S.scout.pack); if (pk && cs.length === L.length) Fantasy.pendScout(pk, cs);
   },
   resumeScout(after: any) {
     const F = Wallet.F(); if (!F || !F.scout) return false;
@@ -163,7 +174,7 @@ export function install() {
       if (S.tot) Fantasy.F().tot = { ...Fantasy.F().tot, ...S.tot };   // 계정당 구매 횟수는 서버 기록으로
       if (S.pity) Packs.pity = { ...Packs.pity, ...S.pity };
       if (S.pickups && S.pickups.length) Packs._pk = { w: Packs.week(), ids: S.pickups }; if (S.pickGot) Packs.got = { k: Packs.pickKey(), ids: S.pickGot };   // 이번 주 픽업은 서버가 정한 2명
-      if (v === FzDraw._gv) await FzDraw.gifts(S);
+      if (v === FzDraw._gv) { FzDraw.pend(S); await FzDraw.gifts(S); }
     } catch (e: any) { if (Wallet.missing(e)) FzDraw.ok = false; }
   };
   // 새 판타지: 창단 때 서버에서 이미 새로 만들었으면(스타터 카드가 서버에 있다) 다시 비우지 않는다
