@@ -52,8 +52,17 @@ export const FzVer: Dict = {
     const F = Wallet.F(); if (!F || !S || !S.cards) return;
     F.cards.forEach((c: any) => { const k = S.cards[c.uid]; if (k) { if (k.lv) c.lv = k.lv; else delete c.lv; } });
   },
+  // 서버에는 있는데 화면에 없는 카드가 있나 (받자마자 꺼지거나 연결이 끊겨 저장되지 않은 카드 — '카드가 사라졌다' 제보)
+  //   같은 판타지의 저장일 때만: 화면의 카드 절반 이상이 서버 기록에 있어야 한다 (예전 판타지 저장에 지금 판타지 카드가 섞이지 않게)
+  _miss: '',
+  miss(S: Dict): boolean {
+    const F = Wallet.F(); if (!F || F.admin || !S || !S.cards || !F.cards.length || Wallet.q(F).length) return false;
+    const had = new Set<string>(F.cards.map((c: Dict) => String(c.uid))), own = Object.keys(S.cards), lost = own.filter((u) => !had.has(u));
+    if (!lost.length || (own.length - lost.length) * 2 < had.size) return false;
+    const k = lost.join(); if (k === this._miss) return false; this._miss = k; return true;   // 게임이 모르는 카드면 되풀이하지 않는다
+  },
   // 카드 목록을 서버 기록에 맞춘다: 이미 팔거나 쓴 카드는 빼고, 빠진 카드는 넣는다
-  //   옛 저장으로 되돌아간 경우에만 부른다 (저장 되돌리기 뒤 · 서버가 '기록에 없는 카드'라고 답했을 때). 서버에 아예 기록이 없는 카드는 건드리지 않는다
+  //   저장이 서버 기록과 다를 때만 부른다 (저장 되돌리기 뒤 · 화면에 빠진 카드가 있을 때 · 서버가 '기록에 없는 카드'라고 답했을 때). 서버에 아예 기록이 없는 카드는 건드리지 않는다
   async fix(): Promise<number> {
     const F = Wallet.F(); if (!F || F.admin || !this.on()) return -1;
     await Wallet.flush(true); if (Wallet.q(F).length) return -1;
@@ -123,7 +132,7 @@ export function install() {
       if (S && (!S.cardsIn || !S.league)) { await FzVer.setup(S); S = await this.call('fz_state2'); }
       if (S && S.ok) this.ok = true;
       this.apply(S); FzVer.apply(S);
-      if (F.fix) setTimeout(() => FzVer.fix().catch(() => {}), 0);   // 되돌린 저장: 카드 목록을 서버 기록에 맞춘다
+      if (F.fix || FzVer.miss(S)) setTimeout(() => FzVer.fix().catch(() => {}), 0);   // 되돌린 저장: 카드 목록을 서버 기록에 맞춘다
     } catch (e: any) { if (Wallet.missing(e)) { FzVer.ok = false; return s0.call(this); } }
   };
   // 교환: 서버 기록의 카드로
