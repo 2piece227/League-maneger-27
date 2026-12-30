@@ -97,6 +97,15 @@ export const FzDraw: Dict = {
       if (after) after();
     } catch (e: any) { this.fail(null, e); }
   },
+  // 운영자가 이 계정에 보낸 편지를 메시지함에 넣는다 (보상은 서버가 보낼 때 이미 넣었다). 저장한 뒤에 받았다고 알린다
+  mail(S: Dict) {
+    const F = Wallet.F(), L: Dict[] = S.mail || []; if (!F || !L.length || !$.App.careerActive) return;
+    const now = L.filter((x) => !$.Inbox.list().some((m: Dict) => m.mail === x.id));
+    now.forEach((x) => $.Inbox.push({ from: { name: 'LM27 운영팀', role: 'coach' }, subject: x.subject, body: x.body, priority: 'urgent', link: 'fantasy-shop', mail: x.id }));
+    $.SaveSystem.commit();
+    if (now.length) $.UI.toast('LM27 운영팀에서 편지가 왔습니다 — 메시지함을 확인해 주세요', 6000);
+    FzSrv.call('fz_mail_ack', { p_ids: L.map((x) => x.id) }).catch(() => {});
+  },
   // 고르지 않은 스카우트 카드를 서버 기록과 맞춘다: 저장되기 전에 꺼졌으면 다시 고를 수 있게, 이미 골랐으면 지운다
   pend(S: Dict) {
     const F = Wallet.F(); if (!F || S.scout === undefined || document.querySelector('.pk-stage')) return;
@@ -174,6 +183,7 @@ export function install() {
       if (S.tot) Fantasy.F().tot = { ...Fantasy.F().tot, ...S.tot };   // 계정당 구매 횟수는 서버 기록으로
       if (S.pity) Packs.pity = { ...Packs.pity, ...S.pity };
       if (S.pickups && S.pickups.length) Packs._pk = { w: Packs.week(), ids: S.pickups }; if (S.pickGot) Packs.got = { k: Packs.pickKey(), ids: S.pickGot };   // 이번 주 픽업은 서버가 정한 2명
+      FzDraw.mail(S);
       if (v === FzDraw._gv) { FzDraw.pend(S); await FzDraw.gifts(S); }
     } catch (e: any) { if (Wallet.missing(e)) FzDraw.ok = false; }
   };
