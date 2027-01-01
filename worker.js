@@ -37,7 +37,7 @@ export default {
 //     서버 것이 그 번호일 때만 바꾸고, 아니면 409 conflict + 지금 서버 것(cur) → 다른 기기의 진행을 모르고 덮어쓰지 않는다. 안 보내면 예전처럼 바로 덮어쓴다 (예전 게임)
 //   토큰 확인은 Supabase에 직접 묻는다 (/auth/v1/user). 공개 키(publishable)만 쓴다 — 비밀 키는 여기 두지 않는다
 const SB_URL = 'https://hehqavwgpeuwlzehwtst.supabase.co', SB_KEY = 'sb_publishable_kusdYrAnhdngNNM3hK5Jqw_wLadC6nr';
-const SAVE_ORIGIN = /^https:\/\/((www\.|beta\.)?lm27\.party|2piece227\.github\.io|[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev)$/;
+const SAVE_ORIGIN = /^https:\/\/(localhost|(www\.|beta\.)?lm27\.party|2piece227\.github\.io|[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev)$/;
 const SAVE_NS = /^(live|dev)$/, SAVE_SLOT = /^(fz|c-[\w-]{1,48})$/, SAVE_MAX = 20, SAVE_SIZE = 12 << 20;
 const authCache = new Map();   // 토큰 → { uid, until } (같은 워커 안에서 잠깐만)
 async function saveUser(req) {
